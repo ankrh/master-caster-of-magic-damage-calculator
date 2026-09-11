@@ -874,7 +874,8 @@ function executingInvocationFields(invocation, executionIndex) {
 }
 
 function projectedInvocationFields(event) {
-  return event.occurrence ? { occurrence: event.occurrence, invocation: event.invocation } : {};
+  return { ...(event.occurrence ? { occurrence: event.occurrence, invocation: event.invocation } : {}),
+    ...(event.destination ? { destination: event.destination } : {}) };
 }
 
 function runStatInvocation(run, specification, steps, unit, context = {}) {
@@ -910,18 +911,20 @@ function runStatSteps(steps, unit, ctx) {
       const invocation = context.invocation;
       const ordinal = invocation ? invocation.nextOrdinal++ : null;
       const executionIndex = invocation ? invocation.run.nextExecutionIndex++ : null;
+      const target = step.record ? step.record(unit, context) : unit;
       if (invocation) {
         context.callArguments = invocation.descriptor.arguments;
         context.callRecords = invocation.records;
       }
-      if (step.when && !step.when(unit, context)) {
+      if (step.when && !step.when(target, context)) {
         if (executionTrace) recordStepExecution(executionTrace, step, order, 'skipped', invocation, ordinal, executionIndex);
         continue;
       }
-      const before = (trace || validate) ? { ...unit } : null;
-      const result = step.apply(unit, context);
-      if (validate) assertStepWrites(step, before, unit);
-      if (trace) recordStepTrace(trace, step, before, unit, order, invocation, ordinal, executionIndex);
+      const before = (trace || validate)
+        ? (step.recordValues ? copyStatInvocationValue(target) : { ...target }) : null;
+      const result = step.apply(target, context);
+      if (validate) assertStepWrites(step, before, target);
+      if (trace) recordStepTrace(trace, step, before, target, order, invocation, ordinal, executionIndex);
       if (executionTrace) recordStepExecution(executionTrace, step, order, 'applied', invocation, ordinal, executionIndex);
       if (result === HALT) break;
     }
@@ -943,9 +946,20 @@ function assertStepWrites(step, before, unit) {
   const declared = new Set(step.writes);
   const fields = new Set([...Object.keys(before), ...Object.keys(unit)]);
   for (const field of fields) {
-    if (before[field] === unit[field] || declared.has(field)) continue;
+    if (statStepValueEqual(step, before[field], unit[field]) || declared.has(field)) continue;
     throw new Error(`step ${step.id} wrote undeclared field ${field} (${before[field]} -> ${unit[field]})`);
   }
+}
+
+// Cast records contain nested flag layers. Compare their values and retain immutable snapshots;
+// flat scalar steps keep their existing inexpensive identity comparison.
+function statStepValueEqual(step, left, right) {
+  if (left === right) return true;
+  if (!step.recordValues || !left || !right || typeof left !== 'object' || typeof right !== 'object') return false;
+  if (Array.isArray(left) !== Array.isArray(right)) return false;
+  const keys = Object.keys(left);
+  return keys.length === Object.keys(right).length && keys.every(key =>
+    Object.prototype.hasOwnProperty.call(right, key) && statStepValueEqual(step, left[key], right[key]));
 }
 
 // --- Channel attribution (F87) ---
@@ -1159,9 +1173,9 @@ function collectStepChanges(step, before, unit) {
   const changes = {};
   if (!before) return changes;
   for (const field of step.writes) {
-    if (before[field] === unit[field]) continue;
-    const from = before[field];
-    const to = unit[field];
+    if (statStepValueEqual(step, before[field], unit[field])) continue;
+    const from = step.recordValues ? copyStatInvocationValue(before[field]) : before[field];
+    const to = step.recordValues ? copyStatInvocationValue(unit[field]) : unit[field];
     changes[field] = (typeof from === 'number' && typeof to === 'number')
       ? { from, to, delta: to - from }
       : { from, to };
@@ -1179,6 +1193,7 @@ function recordStepTrace(trace, step, before, unit, order, invocation, ordinal, 
       order,
       traceOrder: trace.length,
       changes,
+      ...(step.destination ? { destination: step.destination } : {}),
       ...invocationTraceFields(invocation, step, ordinal, executionIndex),
     };
     if (isBoundaryStep(step)) event.boundary = true;
@@ -1212,6 +1227,7 @@ function recordStepExecution(trace, step, order, status, invocation, ordinal, ex
     traceOrder: trace.length,
     executionOrder: trace.length,
     status,
+    ...(step.destination ? { destination: step.destination } : {}),
     ...invocationTraceFields(invocation, step, ordinal, executionIndex),
     ...executingInvocationFields(invocation, executionIndex),
   };
@@ -1275,6 +1291,7 @@ function createStatExecutionTraceLedger() {
           traceOrder,
           executionOrder: traceOrder,
           status,
+          ...(step.destination ? { destination: step.destination } : {}),
           ...invocationTraceFields(invocation, step, ordinal, executionIndex),
           ...executingInvocationFields(invocation, executionIndex),
           ...(typeof step.projectionOf === 'string' ? { projectionOf: step.projectionOf } : {}),

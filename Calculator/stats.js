@@ -6,6 +6,8 @@
 // Derive all effective stats for a unit from raw UI state.
 // Pure stat logic: no DOM reads or rendering side effects.
 function deriveUnitStats(input) {
+  const castSelection = selectUnitCastExecution(input);
+  if (castSelection.mode === 'cast') return executeQualifiedUnitCasts(input, castSelection);
   const prefix = input.prefix;
   const version = input.version;
   // A CoM2/Warlord record that states no attack is four empty channels, never a missing record:
@@ -3359,6 +3361,10 @@ function deriveUnitStats(input) {
   Object.defineProperty(result, 'statInvocations', {
     enumerable: false,
     get: () => Object.freeze(statExecutionRun.invocations.slice()),
+  });
+  Object.defineProperty(result, 'castExecution', {
+    enumerable: false,
+    get: () => ({ mode: 'flat', qualification: castSelection.qualification() }),
   });
 
   // Modern units have four independent attack fields, all derived by the one walk above. The

@@ -1,0 +1,377 @@
+// Attempted-cast orchestration. Source records and qualified programs are separate from the
+// current flat calculator. No routine here calls deriveUnitStats or replays an earlier request.
+
+function copyCastRecord(value) {
+  if (Array.isArray(value)) return value.map(copyCastRecord);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value)
+    .map(([key, item]) => [key, copyCastRecord(item)]));
+  return value;
+}
+
+function requiredCastField(record, field, owner) {
+  if (!record || !Object.prototype.hasOwnProperty.call(record, field)) {
+    throw new Error(`cast execution: ${owner}.${field} is required; no initialization default is established`);
+  }
+  return record[field];
+}
+
+function createCastState(version, records) {
+  if (!ENGINE_VERSIONS.includes(version)) throw new Error(`cast execution: unknown version ${version}`);
+  const state = { version, execution: createStatExecutionRun(), trace: [],
+    executionTrace: createStatExecutionTraceLedger(), events: [], attempted: new Set(), initialized: false };
+  for (const name of ['template', 'persistent', 'calculated', 'external']) {
+    const value = requiredCastField(records, name, 'records');
+    state[name] = name === 'template' ? copyStatInvocationValue(value) : copyCastRecord(value);
+  }
+  return state;
+}
+
+// Routines own their source steps; the scheduler owns when those steps are called. A segment
+// name identifies an interval inside a routine, not a newly recovered binary function.
+function invokeCastRoutine(state, routines, name, args = {}, request = null) {
+  const routine = routines[name];
+  if (!routine || typeof routine.steps !== 'function' || typeof routine.record !== 'function') {
+    throw new Error(`cast execution: missing implemented routine ${name}`);
+  }
+  const record = routine.record(state, args);
+  const destination = typeof routine.destination === 'function' ? routine.destination(state, args) : routine.destination;
+  if (typeof destination !== 'string' || !destination) throw new Error(`cast routine ${name} has no destination record`);
+  const id = `call:${state.execution.invocations.length}:${name}`;
+  const context = { version: state.version, state, request,
+    trace: state.trace, executionTrace: state.executionTrace, assertExecutionTraceOrder: true };
+  return runStatInvocation(state.execution, { id, routine: name, label: routine.label || name,
+    requestId: request ? request.id : null, arguments: args,
+    records: { persistent: state.persistent, calculated: state.calculated, external: state.external, destination: record },
+    recordReads: routine.recordReads ? routine.recordReads(state, args) : {},
+  }, routine.steps(state, args, request).map((step, sourceOrder) => {
+    const stepDestination = step.destination || destination;
+    // One routine may write more than one engine record. Each atomic source write
+    // identifies its destination; it remains in the same invocation and source order.
+    const target = stepDestination === destination ? record
+      : requiredCastField(state, stepDestination, 'state');
+    return { sourceOrder, ...step, destination: stepDestination,
+      record: () => target, recordValues: true };
+  }), record, context);
+}
+
+function castRecordOperation(state, name, phase, record, fields, apply, request = null, destination = 'calculated') {
+  const operation = { [name]: { record: () => record, destination, steps: () => [statStep({
+    id: name, sourceId: name, sourceLabel: name, phase, writes: fields,
+    apply,
+  })] } };
+  return invokeCastRoutine(state, operation, name, {}, request);
+}
+
+function executeCastRequests(state, program, requests) {
+  if (state.initialized) throw new Error('cast execution: initial preparation cannot be replayed');
+  program.initialize(state);
+  state.initialized = true;
+  for (const request of requests) {
+    if (state.attempted.has(request.id)) throw new Error(`cast execution: request ${request.id} was already attempted`);
+    state.attempted.add(request.id);
+    const handler = program.handlers[request.key];
+    if (!handler) throw new Error(`cast execution: missing handler ${request.key}`);
+    const reads = [];
+    const read = (recordName, field) => {
+      const value = requiredCastField(state[recordName], field, recordName);
+      const snapshot = copyStatInvocationValue(value);
+      reads.push({ record: recordName, field, value: snapshot });
+      return snapshot;
+    };
+    const admission = handler.admit(state, request, read);
+    if (!admission || typeof admission.admitted !== 'boolean' || typeof admission.reason !== 'string') {
+      throw new Error(`cast execution: ${request.key} returned no explicit admission result/reason`);
+    }
+    state.events.push(Object.freeze({ kind: 'admission', requestId: request.id,
+      executionIndex: state.execution.nextExecutionIndex++, reads: Object.freeze(reads),
+      admitted: admission.admitted, reason: admission.reason }));
+    if (!admission.admitted) {
+      if (handler.refused) handler.refused(state, request, admission);
+      continue;
+    }
+    // Store/no-op status comes from the executed writes. An unchanged store does not suppress
+    // its continuation, and a rejected request does not enter an admitted continuation.
+    const beforeWrite = state.trace.length;
+    invokeCastRoutine(state, program.routines, handler.writeRoutine, request.parameters || {}, request);
+    state.events.push(Object.freeze({ kind: 'application', requestId: request.id,
+      executionIndex: state.execution.nextExecutionIndex++,
+      changed: state.trace.slice(beforeWrite).some(event => event.changes && Object.keys(event.changes).length > 0) }));
+    handler.continue(state, request, admission);
+  }
+  return state;
+}
+
+// Modelled projection of Load_Battle_Unit's import/clears, not a whole-record zeroing operation.
+// unitcalc.c D41: 8EAEA type copy and the listed subset of 8EAF5..8EC11 clears (CoM
+// 8EAFB..8EC53). This does NOT model the intervening Gold/Grey caches, status/picture/target
+// sentinels, CoM-only writes, upkeep or poison setup. Unlisted fields are untouched here,
+// not claimed retained by the engine; a domain depending on them needs their source writes.
+// PROVENANCE[castDosLoadProjection]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=projected record and complete dependency qualification remain F279.3b; pointer=Reference docs/DOS reconstructed/unitcalc.c
+function prepareDosBattleProjection(state) {
+  if (state.version.startsWith('com2')) throw new Error('DOS load requested for modern records');
+  const prefix = requiredCastField(state.template, 'battlePrefix', 'template');
+  const clears = ['Combat_Effects', 'melee_tohit', 'ranged_tohit', 'tohit', 'toblock',
+    'Weapon_Plus1', 'melee_attack_attributes', 'ranged_attack_attributes', 'item_enchantments',
+    'Extra_Hits', 'Web_HP', 'enchantments', 'Suppression', 'mana_max', 'Item_Charges', 'Poison_Strength'];
+  const fields = [...new Set([...Object.keys(prefix), ...clears, 'damage', 'unit_idx', 'controller_idx'])];
+  castRecordOperation(state, 'dos.load.typeImportAndClears', 'template', state.calculated, fields, () => {
+    Object.assign(state.calculated, copyCastRecord(prefix));
+    for (const field of clears) state.calculated[field] = 0;
+    state.calculated.damage = [0, 0, 0];
+    state.calculated.unit_idx = requiredCastField(state.persistent, 'unit_idx', 'persistent');
+    state.calculated.controller_idx = requiredCastField(state.persistent, 'owner_idx', 'persistent');
+  });
+}
+
+// D41 imports regular damage AFTER the constructor. Damage-dependent figure/HP work belongs
+// to the load suffix implementation; it must not be replaced by a second constructor.
+// PROVENANCE[castDosRegularDamage]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=projected record and complete dependency qualification remain F279.3b; pointer=Reference docs/DOS reconstructed/unitcalc.c
+function importDosRegularDamage(state) {
+  castRecordOperation(state, 'dos.load.regularDamage', 'template', state.calculated, ['damage'], () => {
+    state.calculated.damage = [requiredCastField(state.persistent, 'Damage', 'persistent'),
+      state.calculated.damage[1], state.calculated.damage[2]];
+  });
+}
+
+// P8.1 / F277.1: mutation and enchantment arguments are saved at different source positions.
+// The supplied intervals must include their complete qualified writes. Holy Weapon is inline
+// before Specials in 1.31; its later-build consumer belongs inside the shared Specials routine.
+// PROVENANCE[castDosConstructorArguments]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=projected record and complete dependency qualification remain F279.3b; pointer=Reference docs/DOS reconstructed/unitcalc.c
+function runDosConstructor(state, routines, request = null) {
+  const mutations = requiredCastField(state.persistent, 'mutations', 'persistent');
+  invokeCastRoutine(state, routines, 'dos.constructor.toMask', { mutations }, request);
+  if (state.version === 'com_6.08') castRecordOperation(state, 'dos.constructor.itemLandLinkClear', 'a',
+    state.calculated, ['item_enchantments'], () => { state.calculated.item_enchantments &= ~0x80; }, request);
+  const enchantments = (requiredCastField(state.persistent, 'enchantments', 'persistent')
+    | requiredCastField(state.calculated, 'item_enchantments', 'calculated')) >>> 0;
+  const args = { enchantments, mutations };
+  invokeCastRoutine(state, routines, 'dos.constructor.maskToSpecials', args, request);
+  invokeCastRoutine(state, routines, 'dos.specials', args, request);
+  invokeCastRoutine(state, routines, 'dos.constructor.afterSpecials', args, request);
+}
+
+// PROVENANCE[castDosBattlefieldArguments]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=projected record and complete dependency qualification remain F279.3b; pointer=Reference docs/DOS reconstructed/unitcalc.c
+function runDosBattlefield(state, routines, request = null) {
+  invokeCastRoutine(state, routines, 'dos.battlefield.toMutationRead', {}, request);
+  const savedMutations = requiredCastField(state.persistent, 'mutations', 'persistent');
+  invokeCastRoutine(state, routines, 'dos.battlefield.toMask', { mutations: savedMutations }, request);
+  const enchantments = (requiredCastField(state.calculated, 'enchantments', 'calculated')
+    & ~requiredCastField(state.persistent, 'enchantments', 'persistent')) >>> 0;
+  invokeCastRoutine(state, routines, 'dos.specials', {
+    enchantments, mutations: state.version === 'mom_1.31' ? savedMutations : 0,
+  }, request);
+  invokeCastRoutine(state, routines, 'dos.battlefield.afterSpecials', {}, request);
+}
+
+function initializeDosCastState(state, routines) {
+  prepareDosBattleProjection(state);
+  invokeCastRoutine(state, routines, 'dos.load.beforeConstructor');
+  runDosConstructor(state, routines);
+  castRecordOperation(state, 'dos.load.currentMana', 'template', state.calculated, ['mana'], () => {
+    state.calculated.mana = requiredCastField(state.calculated, 'mana_max', 'calculated');
+  });
+  importDosRegularDamage(state);
+  invokeCastRoutine(state, routines, 'dos.load.afterDamage');
+  // Fresh combat composition approved in F279.2, not claimed as 1.31's load-wrapper sequence.
+  invokeCastRoutine(state, routines, 'dos.initial.externalContext');
+  runDosBattlefield(state, routines);
+}
+
+// R5.1a $59997D..$599C2D: eligibility, incoming movement, complete projected-record copy,
+// then clear EncMagic and self-inclusively merge base/item/combat/overland flag layers.
+// PROVENANCE[castModernUnitFilter]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=projected record and complete dependency qualification remain F279.3b; pointer=Reference docs/Caster binary/Units.RecalculateUnits.pas
+function modernUnitInRecalculation(base, args) {
+  if (requiredCastField(base, 'dead', 'BaseUnits')) return false;
+  if (args.com && !requiredCastField(base, 'incombat', 'BaseUnits')) return false;
+  return args.tax === -1 || (requiredCastField(base, 'plane', 'BaseUnits') === args.tap
+    && requiredCastField(base, 'overlandx', 'BaseUnits') === args.tax
+    && requiredCastField(base, 'overlandy', 'BaseUnits') === args.tay);
+}
+
+// PROVENANCE[castModernResetMerge]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=projected record and complete dependency qualification remain F279.3b; pointer=Reference docs/Caster binary/Units.RecalculateUnits.pas
+function resetModernUnitProjection(base, calculated) {
+  // Movement can be opaque only if no qualified modeled reader needs it. Preserve that
+  // absence explicitly, rather than inventing zero before the engine's read-before-copy.
+  const savedMovement = Object.prototype.hasOwnProperty.call(calculated, 'combatmaxmoves')
+    ? { known: true, value: calculated.combatmaxmoves } : { known: false };
+  for (const field of Object.keys(calculated)) delete calculated[field];
+  Object.assign(calculated, copyCastRecord(base));
+  const aggregate = requiredCastField(calculated, 'EnchantmentFlags', 'Units');
+  aggregate.EncMagic = false;
+  const layers = ['ItemEnchantmentFlags', 'CombatEnchantmentFlags', 'OverlandEnchantmentFlags']
+    .map(field => requiredCastField(calculated, field, 'Units'));
+  // The qualified field projection includes every modeled flag in any supplied layer.
+  const flags = new Set([Object.keys(aggregate), ...layers.map(Object.keys)].flat());
+  for (const flag of flags) aggregate[flag] = !!(aggregate[flag] || layers.some(layer => layer[flag]));
+  return savedMovement;
+}
+
+function runModernRecalculation(state, routines, args, request = null) {
+  const bases = requiredCastField(state.persistent, 'units', 'persistent');
+  const units = requiredCastField(state.calculated, 'units', 'calculated');
+  const previousMovement = [];
+  invokeCastRoutine(state, routines, 'modern.recalculate.entry', args, request);
+  for (let slot = 0; slot < bases.length; slot++) {
+    if (!modernUnitInRecalculation(bases[slot], args)) continue;
+    if (!units[slot]) throw new Error(`cast execution: missing calculated unit slot ${slot}`);
+    const fields = [...new Set([...Object.keys(units[slot]), ...Object.keys(bases[slot])])];
+    castRecordOperation(state, 'modern.recalculate.baseCopyAndMerge', 'a', units[slot], fields,
+      () => { previousMovement[slot] = resetModernUnitProjection(bases[slot], units[slot]); }, request, `Units[${slot}]`);
+    invokeCastRoutine(state, routines, 'modern.recalculate.firstLoop',
+      { ...args, slot }, request);
+  }
+  invokeCastRoutine(state, routines, 'modern.recalculate.auraBoundary', args, request);
+  // The later loop owns its own versioned eligibility/read rules. Do not reuse the first
+  // loop filter or manufacture an army to satisfy its aura dependencies.
+  invokeCastRoutine(state, routines, 'modern.recalculate.secondLoop', { ...args, previousMovement }, request);
+}
+
+// P2's known combat store tail ($5CBBCD, $5CBBDC). This is entered only after
+// a qualified handler admits and writes the cast; script effects remain version-specific.
+function continueModernCombatCast(state, routines, request) {
+  invokeCastRoutine(state, routines, 'modern.cast.script', {}, request);
+  runModernRecalculation(state, routines, { com: true, tap: -1, tax: -1, tay: -1 }, request);
+}
+
+// Only the approved pilot is constructed here. Other candidate casts remain unimplemented
+// input cells, not guessed attempts; marked nonRecord/training sources remain context.
+function holyWeaponCastRequests(input) {
+  if (!input.markedAbilities || !input.markedAbilities.holyWeapon) return [];
+  const definition = ENCHANTMENT_DEFS.find(def => def.key === 'holyWeapon');
+  if (!definition) throw new Error('Holy Weapon pilot has no enchantment definition');
+  const origin = ABILITY_KEY_ORIGINS.holyWeapon.find(row => row.versions.includes(input.version)
+    && row.origin === 'buffs');
+  if (!origin) throw new Error(`Holy Weapon has no cast origin for ${input.version}`);
+  return [Object.freeze({ id: `${input.prefix || 'unit'}:holyWeapon:0`, key: definition.key,
+    label: definition.label, phase: ORIGIN_PHASE[origin.origin],
+    source: 'markedAbilities', parameters: copyStatInvocationValue({ value: input.markedAbilities.holyWeapon }) })];
+}
+
+function castInputCells(input) {
+  const cells = [{ key: 'initialization', category: 'initialization' },
+    { key: 'records', category: 'record ownership' },
+    { key: 'externalScope', category: 'external scope' },
+    { key: 'publication', category: 'output readers' }];
+  const addInput = (key, value) => {
+    if (value && typeof value === 'object' && Object.keys(value).length) {
+      for (const [field, item] of Object.entries(value)) addInput(`${key}.${field}`, item);
+    } else cells.push({ key: `input:${key}`, category: 'input', value });
+  };
+  for (const [key, value] of Object.entries(input)) {
+    if (key !== 'innateAbilities' && key !== 'markedAbilities') {
+      addInput(key, value);
+    }
+  }
+  for (const source of ['innateAbilities', 'markedAbilities']) {
+    for (const [key, value] of Object.entries(input[source] || {})) {
+      if (value === false || value === 0 || value === '' || value === 'none' || value == null) continue;
+      const origins = (ABILITY_KEY_ORIGINS[key] || []).filter(row => row.versions.includes(input.version));
+      cells.push({ key: `${source}:${key}`, category: source, value,
+        origins: origins.map(row => row.origin) });
+    }
+  }
+  // Potential grant/read dependencies include hidden producers. Absence of a selected spell
+  // does not prove they are inactive. A program must cover each cell or provide an evidenced
+  // exclusion for this input; the origin table alone is not evidence of its predicate.
+  for (const [key, rows] of Object.entries(ABILITY_KEY_ORIGINS)) {
+    rows.forEach((row, index) => {
+      if (!row.versions.includes(input.version) || !['training', 'regionA', 'regionB', 'regionC', 'regionD'].includes(row.origin)) return;
+      cells.push({ key: `producer:${key}:${index}`, category: row.origin,
+        producers: row.producers.slice(), admits: row.admits });
+    });
+  }
+  return cells;
+}
+
+function qualifyCastProgram(input, program) {
+  const cells = castInputCells(input).map(cell => {
+    const coverage = program.coverage[cell.key];
+    if (!coverage) return { ...cell, status: 'unresolved', owner: 'existing control-census owner',
+      reason: 'No implemented coverage or evidenced input exclusion' };
+    if (typeof coverage.evidence !== 'string' || !coverage.evidence) {
+      throw new Error(`cast coverage ${cell.key} has no evidence locator`);
+    }
+    if (coverage.excludes && coverage.excludes(input)) return { ...cell, status: 'inapplicable', evidence: coverage.evidence };
+    if (coverage.implemented === true) return { ...cell, status: 'qualified', evidence: coverage.evidence };
+    return { ...cell, status: 'unresolved', owner: coverage.owner,
+      reason: coverage.reason, evidence: coverage.evidence };
+  });
+  const missing = [];
+  for (const cell of cells) {
+    if (cell.category === 'markedAbilities' && cell.origins.some(origin =>
+      ['immunities', 'buffs', 'debuffs'].includes(origin)) && cell.key !== 'markedAbilities:holyWeapon') {
+      missing.push(`request-construction:${cell.key}`);
+    }
+  }
+  for (const name of ['prepare', 'initialize', 'publish']) {
+    if (typeof program[name] !== 'function') missing.push(name);
+  }
+  for (const request of holyWeaponCastRequests(input)) {
+    const handler = program.handlers[request.key];
+    if (!handler || ['admit', 'continue'].some(key => typeof handler[key] !== 'function')
+        || typeof handler.writeRoutine !== 'string' || !castRoutineImplemented(program.routines[handler.writeRoutine])) {
+      missing.push(`handler:${request.key}`);
+    }
+  }
+  for (const routine of program.requiredRoutines) {
+    if (!castRoutineImplemented(program.routines[routine])) missing.push(`routine:${routine}`);
+  }
+  return { mode: missing.length || cells.some(cell => cell.status === 'unresolved') ? 'flat' : 'cast',
+    cells, missing };
+}
+
+function castRoutineImplemented(routine) {
+  return !!(routine && typeof routine.record === 'function' && typeof routine.steps === 'function'
+    && (typeof routine.destination === 'string' || typeof routine.destination === 'function'));
+}
+
+const DOS_CAST_ROUTINES = Object.freeze(['dos.load.beforeConstructor', 'dos.load.afterDamage',
+  'dos.initial.externalContext', 'dos.constructor.toMask', 'dos.constructor.maskToSpecials',
+  'dos.specials', 'dos.constructor.afterSpecials', 'dos.battlefield.toMutationRead',
+  'dos.battlefield.toMask', 'dos.battlefield.afterSpecials']);
+const MODERN_CAST_ROUTINES = Object.freeze(['modern.recalculate.entry', 'modern.recalculate.firstLoop',
+  'modern.recalculate.auraBoundary', 'modern.recalculate.secondLoop']);
+
+// Executable pilot composition with deliberately absent migration bodies. F279.3b fills these
+// capabilities and their input/producer coverage; there is no always-false qualification flag.
+function holyWeaponCastProgram(version) {
+  const modern = version.startsWith('com2');
+  const routines = {};
+  return { version, routines, handlers: {}, coverage: {}, prepare: null, publish: null,
+    requiredRoutines: modern ? MODERN_CAST_ROUTINES : DOS_CAST_ROUTINES,
+    initialize: state => modern
+      ? runModernRecalculation(state, routines, { com: true, tap: -1, tax: -1, tay: -1 })
+      : initializeDosCastState(state, routines) };
+}
+
+function selectUnitCastExecution(input) {
+  const program = holyWeaponCastProgram(input.version);
+  const capturedInput = copyStatInvocationValue(input);
+  // Diagnostic cell enumeration is lazy for the current unimplemented pilot. Once migration
+  // supplies its entry/publication bodies, the same selector evaluates the complete closure.
+  if (!program.prepare || !program.publish) return { mode: 'flat', program,
+    qualification: () => qualifyCastProgram(capturedInput, program) };
+  const qualification = qualifyCastProgram(capturedInput, program);
+  return { mode: qualification.mode, program, qualification: () => qualification };
+}
+
+function executeQualifiedUnitCasts(input, selection) {
+  const qualification = selection.qualification();
+  if (qualification.mode !== 'cast') throw new Error('cast execution: input domain is not qualified');
+  const program = selection.program;
+  const state = createCastState(input.version, program.prepare(input));
+  executeCastRequests(state, program, holyWeaponCastRequests(input));
+  const result = program.publish(state, input);
+  // Publishers own numeric output and its field projections. Invocation/full execution
+  // properties are supplied here so every cast-mode result retains the F279.3a interface.
+  // publish must not define statInvocations or statExecutionTrace on its returned object.
+  Object.defineProperties(result, {
+    statInvocations: { enumerable: false, get: () => Object.freeze(state.execution.invocations.slice()) },
+    statExecutionTrace: { enumerable: false, get: () => state.executionTrace.materialize() },
+  });
+  Object.defineProperty(result, 'castExecution', { enumerable: false,
+    get: () => ({ mode: 'cast', qualification, invocations: Object.freeze(state.execution.invocations.slice()),
+      admissions: Object.freeze(state.events.slice()), trace: state.trace,
+      executionTrace: state.executionTrace.materialize() }) });
+  return result;
+}

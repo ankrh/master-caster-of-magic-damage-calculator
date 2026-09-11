@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="850" viewBox="0 0 1000 850">
+<style>text{font:16px system-ui;fill:#e2e8f0}.title{font-size:26px;font-weight:bold}.small{font-size:14px}.box{fill:#163344;stroke:#47b6ac;stroke-width:2}.defer{fill:#432f18;stroke:#e6b259;stroke-width:2}path{stroke:#91a9bd;stroke-width:2;fill:none;marker-end:url(#arrow)}</style>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#91a9bd" stroke="none"/></marker></defs>
+<rect width="1000" height="850" fill="#0b1725"/>
+<text x="35" y="45" class="title">F279.3c · Outer attempted-cast execution</text>
+<text x="35" y="74">Green: implemented structure. Amber: deferred production migration.</text>
+<rect x="35" y="100" width="930" height="90" rx="12" class="box"/>
+<text x="55" y="130">deriveUnitStats → selectUnitCastExecution → qualifyCastProgram</text>
+<text x="55" y="158" class="small">Qualification covers inputs, innate/training producers, initialization, records, external scope and readers.</text>
+<path d="M270 190V220"/><path d="M725 190V220"/>
+<rect x="35" y="220" width="430" height="100" rx="12" class="defer"/>
+<text x="55" y="250">Current production: one flat calculation</text>
+<text x="55" y="278" class="small">Ledger states missing coverage. F279.5 owns removal.</text>
+<text x="55" y="300" class="small">No new admission uses this calculation's final result.</text>
+<rect x="500" y="220" width="465" height="100" rx="12" class="defer"/>
+<text x="520" y="250">F279.3b: qualify Holy Weapon in five versions</text>
+<text x="520" y="278" class="small">Supply preparation, admission, writes, routines and readers.</text>
+<text x="520" y="300" class="small">Existing scaffold alone qualifies no production domain.</text>
+<path d="M730 320V350"/>
+<rect x="35" y="350" width="930" height="90" rx="12" class="box"/>
+<text x="55" y="380">createCastState → executeCastRequests → initialize once</text>
+<text x="55" y="410" class="small">Template, persistent, calculated and external records have separate ownership.</text>
+<path d="M500 440V470"/>
+<rect x="35" y="470" width="930" height="100" rx="12" class="box"/>
+<text x="55" y="500">Current-record admission → admitted write once → versioned continuation</text>
+<text x="55" y="529" class="small">Rejected, admitted unchanged, and changed writes have distinct events. Earlier writes are not replayed.</text>
+<text x="55" y="551" class="small">Nested write/read snapshots remain stable; one execution index orders admissions and write occurrences.</text>
+<path d="M280 570V600"/><path d="M735 570V600"/>
+<rect x="35" y="600" width="450" height="135" rx="12" class="box"/>
+<text x="55" y="630">DOS: constructor / battlefield call schedules</text>
+<text x="55" y="658" class="small">Load projection → constructor → damage import.</text>
+<text x="55" y="680" class="small">Shared Specials has copied masks per invocation.</text>
+<text x="55" y="702" class="small">Persistent mutations survive; retained fields stay live.</text>
+<text x="55" y="724" class="small">F277.3 owns remaining schedule and summon placement.</text>
+<rect x="515" y="600" width="450" height="135" rx="12" class="box"/>
+<text x="535" y="630">Modern: script → runModernRecalculation</text>
+<text x="535" y="658" class="small">Eligible first loop: save incoming movement, base copy,</text>
+<text x="535" y="680" class="small">clear magic and merge carriers → aura → second loop.</text>
+<text x="535" y="702" class="small">Callbacks need their own evidenced scope and effects.</text>
+<text x="535" y="724" class="small">Opaque calls are never presumed inert.</text>
+<text x="35" y="785">Structural probes exercise the scheduler. No calculator numbers change in this subtask.</text>
+<text x="35" y="813" class="small">Known source boundaries: F279.2 design, DOS unitcalc.c/P1.1, modern Units.RecalculateUnits.pas/P2.</text>
+</svg>

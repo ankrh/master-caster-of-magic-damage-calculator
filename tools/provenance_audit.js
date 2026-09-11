@@ -25,6 +25,7 @@ const verifiedManifestPath = path.join(__dirname, 'provenance_verified_anchors.j
 const calculatorFiles = [
   'Calculator/stats_identity.js',
   'Calculator/stats_sequence.js',
+  'Calculator/cast_execution.js',
   'Calculator/stats.js',
   'Calculator/combat_abilities.js',
   'Calculator/combat_special_attacks.js',
@@ -77,6 +78,12 @@ const directFormulaPattern = /STAT-FORMULA\[([^\]]+)\]/g;
 const stableSpanPrefixLength = 24;
 const sourceSnapshotCache = new Map();
 const directFunctionIds = new Map([
+  ['resetModernUnitProjection', 'castModernResetMerge'],
+  ['modernUnitInRecalculation', 'castModernUnitFilter'],
+  ['runDosBattlefield', 'castDosBattlefieldArguments'],
+  ['runDosConstructor', 'castDosConstructorArguments'],
+  ['importDosRegularDamage', 'castDosRegularDamage'],
+  ['prepareDosBattleProjection', 'castDosLoadProjection'],
   ['mergeAbilityCalcValue', 'abilityCalcKeyMerge'],
   ['clampPct', 'clampPct'],
   ['woundedTopFigHP', 'woundedTopFigureHp'],

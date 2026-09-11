@@ -4,6 +4,17 @@
 
 # Journal
 
+## 2026-09-11 — F279.3c outer cast executor
+
+The separate-record outer executor, versioned call scaffolding and nested write snapshots are
+implemented. [Handoff and call diagram](Reference%20docs/F279.3c.cast-execution.md) describe the
+qualification boundary. Production remains on one flat run pending F279.3b coverage; this change
+claims no numeric correction. Source-projection qualification is explicit in the ledger and
+provenance audit; no opaque-call or whole-lifecycle equivalence is assumed. Claude review fixes
+are resolved. Final test:all passed 1,179 fixtures, 34,290 Node assertions and 81 browser tests.
+The TESTS family-description update is proposed in PROPOSALS.md.
+
+
 ## 2026-09-11 — F279.3a invocation and trace representation complete
 
 Existing calculation calls now carry separate invocation and source-occurrence identities,

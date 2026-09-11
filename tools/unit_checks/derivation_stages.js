@@ -48,6 +48,7 @@ function runToBlockChecks(ctx) {
 }
 
 function runDerivationStageChecks(ctx) {
+  runCastExecutionChecks(ctx);
   const version = 'com2_warlord_1.5.12.9';
 
   // Phase attribution is a step's declared position, so these assert on the emitted step
@@ -367,3 +368,162 @@ function runDerivationStageChecks(ctx) {
 }
 
 module.exports = { runToBlockChecks, runDerivationStageChecks };
+
+// Structural executor probes use synthetic writes, not sourced game-number claims.
+function runCastExecutionChecks(ctx) {
+  const routine = (name, recordName, fields, apply) => ({
+    destination: recordName, record: state => state[recordName],
+    steps: (state, args) => [{ id: name, phase: 'c', writes: fields,
+      apply: record => apply(record, state, args) }],
+  });
+  const state = ctx.createCastState('mom_1.31', {
+    template: {}, persistent: { flags: { first: false, locked: false }, stores: 0 },
+    calculated: { temporary: 0 }, external: { recalculations: 0 },
+  });
+  const routines = {
+    store: routine('store', 'persistent', ['flags', 'stores'], record => {
+      record.flags.first = true; record.stores++;
+    }),
+    same: routine('same', 'persistent', ['flags'], record => { record.flags.first = true; }),
+    recalc: routine('recalc', 'persistent', ['flags'], record => { record.flags.locked = true; }),
+  };
+  const continuation = (s, request) => {
+    ctx.invokeCastRoutine(s, routines, 'recalc', {}, request);
+    s.calculated.temporary = 0;
+    s.external.recalculations++;
+  };
+  const program = { routines, initialize: s => { s.calculated.temporary = 9; }, handlers: {
+    first: { admit: () => ({ admitted: true, reason: 'probe first' }), writeRoutine: 'store', continue: continuation },
+    later: { admit: (s, req, read) => ({ admitted: !read('persistent', 'flags').locked,
+      reason: 'probe current persistent lock' }), writeRoutine: 'store', continue: continuation },
+    unchanged: { admit: () => ({ admitted: true, reason: 'probe unchanged store' }), writeRoutine: 'same', continue: continuation },
+  } };
+  ctx.executeCastRequests(state, program, ['first', 'later', 'unchanged'].map(key => ({ id: key, key })));
+  assertEqual(state.persistent.stores, 1, 'earlier cast store is not replayed by recalculation or refusal');
+  assertEqual(state.external.recalculations, 2, 'unchanged admitted store continues; refused cast does not');
+  assertEqual(state.calculated.temporary, 0, 'calculated-only write follows the supplied reset');
+  assert(state.persistent.flags.first && state.persistent.flags.locked, 'cast and recalculation mutations both survive');
+  const admissions = state.events.filter(event => event.kind === 'admission');
+  assertEqual(admissions.map(event => event.admitted).join(','), 'true,false,true', 'later admission sees earlier recalculation');
+  assertEqual(state.events.filter(event => event.kind === 'application').map(event => event.changed).join(','),
+    'true,false', 'nested changed store and admitted unchanged store are distinct');
+  const firstWrite = state.trace.find(event => event.id === 'store');
+  assertEqual(firstWrite.changes.flags.from.first, false, 'nested trace records pre-write flag');
+  assertEqual(firstWrite.changes.flags.to.locked, false, 'later recalculation cannot rewrite cast trace');
+  state.persistent.flags.locked = false;
+  assertEqual(admissions[1].reads[0].value.locked, true, 'admission snapshot is not a live alias');
+  assertEqual(firstWrite.destination, 'persistent', 'write trace identifies destination');
+  const indices = [...state.events.map(event => event.executionIndex),
+    ...state.executionTrace.materialize().map(event => event.executionIndex)];
+  assertEqual(new Set(indices).size, indices.length, 'admission/application/write indices share one unique sequence');
+  assert(state.executionTrace.materialize().some(event => event.id === 'same' && event.status === 'applied'),
+    'complete ledger retains unchanged store');
+
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    const s = ctx.createCastState(version, { template: { battlePrefix: { Melee: 3 } },
+      persistent: { unit_idx: 4, owner_idx: 2, Damage: 7, mutations: 5, enchantments: 1 },
+      calculated: { retained: 23, item_enchantments: 0, enchantments: 0 }, external: {} });
+    const calls = [];
+    const names = ['dos.load.beforeConstructor', 'dos.load.afterDamage', 'dos.initial.externalContext',
+      'dos.constructor.toMask', 'dos.constructor.maskToSpecials', 'dos.specials',
+      'dos.constructor.afterSpecials', 'dos.battlefield.toMutationRead', 'dos.battlefield.toMask',
+      'dos.battlefield.afterSpecials'];
+    const rs = Object.fromEntries(names.map(name => [name, routine(name, 'calculated', ['probe', 'item_enchantments', 'enchantments'], (r, live, args) => {
+      calls.push({ name, args: { ...args }, damage: r.damage[0] });
+      if (name === 'dos.constructor.toMask') r.item_enchantments = 0x82;
+      if (name === 'dos.constructor.maskToSpecials') r.item_enchantments = 0;
+      if (name === 'dos.specials') {
+        r.enchantments = 7;
+      }
+      r.probe = name;
+    })]));
+    const specialsSteps = rs['dos.specials'].steps;
+    rs['dos.specials'].steps = (live, args) => [...specialsSteps(live, args), {
+      id: 'probe.persistentMutation', phase: 'c', destination: 'persistent', writes: ['mutations'],
+      apply: record => { record.mutations = 9; },
+    }];
+    ctx.initializeDosCastState(s, rs);
+    const specials = calls.filter(call => call.name === 'dos.specials');
+    assertEqual(specials.length, 2, `${version}: one constructor and one battlefield Specials call`);
+    assertEqual(specials[0].args.enchantments, version === 'com_6.08' ? 3 : 0x83,
+      `${version}: constructor uses saved mask and versioned item Land Link clear`);
+    assertEqual(specials[0].args.mutations, 5, `${version}: constructor captures mutations before its prefix`);
+    assertEqual(specials[1].args.enchantments, 6, `${version}: battlefield mask excludes permanent flags`);
+    assertEqual(specials[1].args.mutations, version === 'mom_1.31' ? 9 : 0,
+      `${version}: second call uses its own versioned mutation argument`);
+    assertEqual(specials[0].damage, 0, `${version}: constructor precedes damage import`);
+    assertEqual(specials[1].damage, 7, `${version}: battlefield sees regular damage`);
+    assertEqual(s.calculated.retained, 23, `${version}: load projection retains unowned fields`);
+    assertEqual(s.persistent.mutations, 9, `${version}: permanent routine mutation survives subsequent calls`);
+    const mutationWrite = s.trace.find(event => event.id === 'probe.persistentMutation');
+    assertEqual(mutationWrite.destination, 'persistent', `${version}: routine persistent write has its own destination`);
+    assertEqual(mutationWrite.changes.mutations.from, 5, `${version}: persistent write trace starts at earlier state`);
+    assertEqual(mutationWrite.changes.mutations.to, 9, `${version}: persistent write trace records carried state`);
+    const invocations = s.execution.invocations.filter(call => call.routine === 'dos.specials');
+    assert(invocations[0].id !== invocations[1].id, `${version}: shared routine has separate invocation identities`);
+  }
+
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const base = (extra = {}) => ({ dead: false, incombat: true, plane: 0, overlandx: 2, overlandy: 3,
+      EnchantmentFlags: { EncMagic: true, aggregate: true }, ItemEnchantmentFlags: { item: true },
+      CombatEnchantmentFlags: { combat: true }, OverlandEnchantmentFlags: { overland: true }, ...extra });
+    const s = ctx.createCastState(version, { template: {}, persistent: { units: [base(), base({ dead: true }), base({ incombat: false })] },
+      calculated: { units: [{ combatmaxmoves: 11, old: true }, { old: true }, { old: true }] }, external: {} });
+    const order = [];
+    const rs = Object.fromEntries(['entry', 'firstLoop', 'auraBoundary', 'secondLoop'].map(suffix => {
+      const name = `modern.recalculate.${suffix}`;
+      return [name, routine(name, 'external', ['probe'], (record, live, args) => {
+        order.push(suffix);
+        if (suffix === 'firstLoop') {
+          assert(live.calculated.units[0].EnchantmentFlags.combat, `${version}: sources merged before first loop`);
+        }
+        if (suffix === 'secondLoop') {
+          assertEqual(args.previousMovement[0].value, 11, `${version}: later movement reader receives value saved before copy`);
+          assertEqual(args.previousMovement[1], undefined, `${version}: skipped slot has no invented movement value`);
+        }
+        record.probe = suffix;
+      })];
+    }));
+    ctx.runModernRecalculation(s, rs, { com: true, tap: -1, tax: -1, tay: -1 });
+    assertEqual(order.join(','), 'entry,firstLoop,auraBoundary,secondLoop', `${version}: eligible first loop before aura and later loop`);
+    assert(!('old' in s.calculated.units[0]), `${version}: full copy drops calculated-only fields`);
+    assert(s.calculated.units[1].old && s.calculated.units[2].old, `${version}: filtered units retained`);
+    const flags = s.calculated.units[0].EnchantmentFlags;
+    assert(!flags.EncMagic && flags.aggregate && flags.item && flags.combat && flags.overland,
+      `${version}: reset clears magic then merges all distinct carriers`);
+    flags.aggregate = false;
+    assert(s.persistent.units[0].EnchantmentFlags.aggregate, `${version}: calculated nested layers do not alias permanent layers`);
+    assert(!ctx.modernUnitInRecalculation(base(), { com: false, tap: 0, tax: 9, tay: 3 }),
+      `${version}: local tile filtering is not all-unit recalculation`);
+  }
+
+  const input = baseUnitInput();
+  input.version = 'mom_1.31';
+  input.markedAbilities = { holyWeapon: true };
+  const selected = ctx.selectUnitCastExecution(input);
+  assertEqual(selected.mode, 'flat', 'unmigrated pilot stays on one whole flat run');
+  const qualification = selected.qualification();
+  assert(qualification.missing.includes('handler:holyWeapon'), 'ledger identifies unmigrated pilot admission/writer');
+  assert(qualification.cells.some(cell => cell.key.startsWith('producer:') && cell.status === 'unresolved'),
+    'qualification includes unselected recalculation producers');
+  const pilot = { ...program, requiredRoutines: ['store', 'recalc'],
+    prepare: () => ({ template: {}, persistent: { flags: { first: false, locked: false }, stores: 0 },
+      calculated: { temporary: 0 }, external: { recalculations: 0 } }),
+    handlers: { holyWeapon: program.handlers.first }, publish: live => ({ stores: live.persistent.stores }),
+    coverage: Object.fromEntries(ctx.castInputCells(input).map(cell => [cell.key,
+      { implemented: true, evidence: 'synthetic structural probe, not a production qualification' }])),
+  };
+  const qualified = ctx.qualifyCastProgram(input, pilot);
+  assertEqual(qualified.mode, 'cast', 'complete synthetic program can enter the executor');
+  const result = ctx.executeQualifiedUnitCasts(input, { program: pilot, qualification: () => qualified });
+  assertEqual(result.stores, 1, 'qualified program publishes one admitted application');
+  assertEqual(result.statInvocations.length, result.castExecution.invocations.length,
+    'cast result preserves the public invocation interface');
+  assertEqual(result.statExecutionTrace.length, result.castExecution.executionTrace.length,
+    'cast result preserves the public complete trace interface');
+  const request = ctx.holyWeaponCastRequests(input)[0];
+  assertEqual(request.key, 'holyWeapon', 'pilot requests come from marked source');
+  input.markedAbilities = {};
+  input.innateAbilities = { holyWeapon: true };
+  assertEqual(ctx.holyWeaponCastRequests(input).length, 0, 'innate Holy Weapon is not a cast request');
+}
