@@ -262,6 +262,9 @@ function lineNumberAt(text, offset) {
 function discoverFormulaSites(file, text) {
   const sites = [];
   const patterns = [
+    { kind: 'cast source step', regex: /nativeStep\(\s*'([^']+)'/g },
+    { kind: 'cast record operation', regex: /castRecordOperation\(state,\s*'([^']+)'/g },
+    { kind: 'constructor projection', regex: /id:\s*'(constructorBase)'/g },
     { kind: 'statStep', regex: /statStep\(\{\s*id:\s*'([^']+)'/g },
     { kind: 'attackSpecificStep', regex: /attackSpecificStep\(\s*'([^']+)'/g },
     { kind: 'base preparation', regex: /traceBasePreparation\(\s*'([^']+)'/g },
@@ -328,6 +331,18 @@ function readProvenanceComments(file, lines) {
   return comments;
 }
 
+function isReconstructedCodeFence(resolved, root = repoRoot) {
+  if (!resolved.sourcePath.endsWith('.reconstruction.md')) return false;
+  const lines = fs.readFileSync(path.join(root, resolved.sourcePath), 'utf8').split(/\r?\n/);
+  let language = null;
+  for (let i = 0; i < resolved.start - 1; i++) {
+    const fence = /^\s*```(\w*)\s*$/.exec(lines[i]);
+    if (fence) language = language === null ? fence[1].toLowerCase() : null;
+  }
+  return ['pascal', 'c'].includes(language)
+    && !lines.slice(resolved.start - 1, resolved.end).some(line => /^\s*```/.test(line));
+}
+
 function validateSourceCitation(comment, citation) {
   let resolved;
   try {
@@ -339,7 +354,8 @@ function validateSourceCitation(comment, citation) {
   if (!allowedImplementationRoots.some(root => sourcePath.startsWith(root))) {
     fail(`${comment.file}:${comment.line} cites non-implementation source ${sourcePath}`);
   }
-  if (forbiddenSourceSuffixes.some(suffix => sourcePath.toLowerCase().endsWith(suffix))) {
+  if (forbiddenSourceSuffixes.some(suffix => sourcePath.toLowerCase().endsWith(suffix))
+    && !isReconstructedCodeFence(resolved)) {
     fail(`${comment.file}:${comment.line} cites prose instead of implementation: ${sourcePath}`);
   }
   // A strong implementation citation must carry the eligibility/control-flow gate and the
@@ -471,6 +487,6 @@ if (require.main === module) {
 }
 
 module.exports = {
-  calculatorFiles, computeVerifiedBinding, discoverFormulaSites, hasImplementationWrite,
+  calculatorFiles, computeVerifiedBinding, discoverFormulaSites, hasImplementationWrite, isReconstructedCodeFence,
   makeStableSpanCitation, parseSourceCitation, readProvenanceComments, runAudit, stripCasComments,
 };

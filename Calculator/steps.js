@@ -113,7 +113,29 @@ const SCOPE_COM1_COM2 = Object.freeze(['com_6.08', 'com2_1.05.11']);
 const SCOPE_MODERN = Object.freeze(['com2_1.05.11', 'com2_warlord_1.5.12.9']);
 const SCOPE_WARLORD = Object.freeze(['com2_warlord_1.5.12.9']);
 
+const CAST_STEP_VERSION_SCOPES = Object.freeze({
+  'a:constructorBase': SCOPE_DOS,
+  'c:holyWeapon:fantasticMagic': SCOPE_MODERN,
+  'template:dos.load.typeImportAndClears': SCOPE_DOS,
+  'template:dos.load.regularDamage': SCOPE_DOS,
+  'template:dos.load.currentMana': SCOPE_DOS,
+  'a:dos.constructor.itemLandLinkClear': SCOPE_COM1,
+  'a:modern.recalculate.baseCopyAndMerge': SCOPE_MODERN,
+  'a:holyWeapon:constructorReset': SCOPE_DOS,
+  'c:holyWeapon:melee': SCOPE_DOS,
+  'c:holyWeapon:secondary': SCOPE_DOS,
+  'c:holyWeapon:weapon': SCOPE_DOS,
+  'c:fantastic:weapon': SCOPE_DOS,
+  'c:toHitNormalize:secondary': Object.freeze(['mom_cp_1.60.00', 'com_6.08']),
+  'c:toHitNormalize:melee': Object.freeze(['mom_cp_1.60.00', 'com_6.08']),
+  'c:toHitNormalize:common': Object.freeze(['mom_cp_1.60.00', 'com_6.08']),
+  'c:toHitNormalize:absentSecondary': Object.freeze(['mom_cp_1.60.00', 'com_6.08']),
+  'buffs:holyWeapon:battleSource': SCOPE_DOS,
+  'buffs:holyWeapon:combatSource': SCOPE_MODERN,
+});
+
 const STEP_VERSION_SCOPES = Object.freeze({
+  ...CAST_STEP_VERSION_SCOPES,
   // --- template: the record the unit template ships, plus the construction patches ---
   'template:baseHitChance': SCOPE_MODERN,
   'template:baseThresholds': SCOPE_ALL,

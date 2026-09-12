@@ -503,9 +503,72 @@ function runCastExecutionChecks(ctx) {
   const selected = ctx.selectUnitCastExecution(input);
   assertEqual(selected.mode, 'flat', 'unmigrated pilot stays on one whole flat run');
   const qualification = selected.qualification();
-  assert(qualification.missing.includes('handler:holyWeapon'), 'ledger identifies unmigrated pilot admission/writer');
+  assert(qualification.cells.some(cell => cell.status === 'unresolved'
+    && cell.reason.includes('race')), 'ledger names the unknown DOS race dependency');
   assert(qualification.cells.some(cell => cell.key.startsWith('producer:') && cell.status === 'unresolved'),
     'qualification includes unselected recalculation producers');
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08',
+    'com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const supplied = baseUnitInput({ version, identity: { templateId: 50, baseRace: 'High Men' },
+      markedAbilities: { holyWeapon: true } });
+    const result = ctx.deriveUnitStats(supplied);
+    const ledger = result.castExecution;
+    assertEqual(ledger.mode, 'cast', `${version}: complete basic domain executes the pilot`);
+    const admissions = ledger.admissions.filter(event => event.kind === 'admission');
+    assertEqual(admissions.length, 1, `${version}: one selected cast is attempted once`);
+    assert(admissions[0].admitted, `${version}: named ordinary target admitted`);
+    assert(admissions[0].reads.some(read => read.record === 'calculated'),
+      `${version}: admission records its current calculated reads`);
+    const calls = result.statInvocations;
+    if (version.startsWith('com2')) {
+      assertEqual(calls.filter(call => call.routine === 'modern.recalculate.firstLoop').length, 2,
+        `${version}: initial and post-cast recalculation are distinct calls`);
+    } else {
+      const specials = calls.filter(call => call.routine === 'dos.specials');
+      assertEqual(specials.length, 4, `${version}: two Specials calls per calculation`);
+      assertEqual(specials[2].arguments.enchantments, 0, `${version}: constructor reads permanent/item mask`);
+      assertEqual(specials[3].arguments.enchantments, 0x00800000, `${version}: battlefield reads battle-only mask`);
+    }
+    const repeatProgram = ctx.buildHolyWeaponPilotProgram(version);
+    const repeatState = ctx.createCastState(version, repeatProgram.prepare(supplied));
+    const first = ctx.holyWeaponCastRequests(supplied)[0];
+    ctx.executeCastRequests(repeatState, repeatProgram,
+      [first, { ...first, id: `${first.id}:second` }]);
+    const repeated = repeatState.events.filter(event => event.kind === 'admission');
+    assert(repeated[0].admitted && !repeated[1].admitted,
+      `${version}: a later attempt reads presence left by the earlier admitted cast`);
+    assertEqual(repeatState.events.filter(event => event.kind === 'application').length, 1,
+      `${version}: the already-present second cast never writes its source again`);
+    assertEqual(repeatState.execution.invocations.filter(call => call.requestId === `${first.id}:second`).length, 0,
+      `${version}: the refused second attempt adds no recalculation`);
+    const refused = { ...supplied, identity: { templateId: version === 'com_6.08' ? 151 : 50,
+      baseRace: version.startsWith('com2') || version === 'com_6.08' ? 'High Men' : 'Nature',
+      baseFantastic: version.startsWith('com2') } };
+    const denied = ctx.deriveUnitStats(refused).castExecution;
+    assertEqual(denied.mode, 'cast', `${version}: refusal belongs to the migrated domain`);
+    assert(!denied.admissions.find(event => event.kind === 'admission').admitted,
+      `${version}: the source-specific kind gate refuses`);
+    assert(!denied.admissions.some(event => event.kind === 'application'),
+      `${version}: refused cast has no source-layer application`);
+  }
+  // Exercise the public preset-to-card projection, but leave all numeric expectations to
+  // the preset runner. A green numeric fixture must not conceal whole-run fallback.
+  const presetContext = require('../calculator_sources').loadPresetContext();
+  const projected = require('vm').runInContext(`Object.entries(PRESETS)
+    .filter(([key]) => key.startsWith('holyWeaponPilot'))
+    .map(([key, preset]) => {
+      const card = presetToCardState(key, preset);
+      const input = cardStateToDerivationInput(card.a, card.globals);
+      const execution = deriveUnitStats(input).castExecution;
+      return { key, mode: execution.mode,
+        admitted: execution.admissions.find(event => event.kind === 'admission').admitted };
+    })`, presetContext);
+  assertEqual(projected.length, 10, 'all five versions carry admitted/refused pilot fixtures');
+  for (const fixture of projected) {
+    assertEqual(fixture.mode, 'cast', `${fixture.key}: actual card input executes the pilot`);
+    assertEqual(fixture.admitted, fixture.key.endsWith('Admitted'),
+      `${fixture.key}: actual card input reaches the expected source gate`);
+  }
   const pilot = { ...program, requiredRoutines: ['store', 'recalc'],
     prepare: () => ({ template: {}, persistent: { flags: { first: false, locked: false }, stores: 0 },
       calculated: { temporary: 0 }, external: { recalculations: 0 } }),

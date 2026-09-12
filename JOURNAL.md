@@ -4,12 +4,27 @@
 
 # Journal
 
+## 2026-09-12 — F279.3b Holy Weapon pilot complete
+
+The [five-version pilot](Reference%20docs/F279.3b.holy-weapon-pilot.md) now supplies qualified
+record initialization, admission, native source writes, repeated routine arguments and shared
+publication. [Function-call diagram](Reference%20docs/F279.3b.holy-weapon-flow.html) shows the
+qualified domain and temporary flat fallback. A fresh qualified 1.31 combat cast is present
+but not consumed by its constructor's permanent/item mask; unqualified inputs can retain the
+old flat result until their migration. Other active effects/grants remain outside this pilot.
+
+Claude Fable 5.1 medium review found no reachable faithfulness error; trace/field projection,
+validation and documentation findings are resolved. Ordered repeated production requests
+verify first-admitted/second-already-present behavior. Final test:all passed 1,189 fixtures,
+34,554 Node assertions, citations and 81 browser tests. Desktop/mobile diagram QA passed.
+
 ## 2026-09-11 — F279.3c outer cast executor
 
 The separate-record outer executor, versioned call scaffolding and nested write snapshots are
 implemented. [Handoff and call diagram](Reference%20docs/F279.3c.cast-execution.md) describe the
-qualification boundary. Production remains on one flat run pending F279.3b coverage; this change
-claims no numeric correction. Source-projection qualification is explicit in the ledger and
+qualification boundary; the qualified production integration is described in the
+[Holy Weapon pilot](Reference%20docs/F279.3b.holy-weapon-pilot.md). The executor alone
+claimed no numeric correction. Source-projection qualification is explicit in the ledger and
 provenance audit; no opaque-call or whole-lifecycle equivalence is assumed. Claude review fixes
 are resolved. Final test:all passed 1,179 fixtures, 34,290 Node assertions and 81 browser tests.
 The TESTS family-description update is proposed in PROPOSALS.md.
@@ -21,7 +36,8 @@ Existing calculation calls now carry separate invocation and source-occurrence i
 copied arguments and live record bindings. Repeated calls retain their trace order; hovers
 show call labels only when a routine repeats. Numerical schedules remain unchanged.
 [Execution diagram](Reference%20docs/F279.3a.execution-representation.svg) marks the remaining
-outer-executor and Holy Weapon work. Claude review findings are resolved. Validation passed:
+outer-executor and Holy Weapon integration sites; their current state is in the pilot handoff.
+Claude review findings are resolved. Validation passed:
 81 browser tests, then final assertion corrections passed 34,211 Node assertions, all presets
 and citations, plus 13 affected hover tests. The 64,456-case comparison found no numeric changes.
 

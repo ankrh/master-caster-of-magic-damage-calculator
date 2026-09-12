@@ -1586,11 +1586,11 @@ function magicCalcBinaryStatSteps(ctx) {
     statStep({ id: 'holyWeapon', sourceId: 'holyWeapon',
       sourceLabel: 'Holy Weapon', phase: 'c',
       writes: ['toHitMelee', ...secondaryHitFieldsFor(['ranged', 'thrown'])],
-      when: u => hwMeleeToHit !== 0
+      when: u => hwMeleeToHit(u) !== 0
         || secondaryHitTargets.some(target =>
           hitTargetValue(u, target, holyWeaponHitPick) !== 0),
       apply: u => {
-        if (hwMeleeToHit !== 0) u.toHitMelee += hwMeleeToHit;
+        if (hwMeleeToHit(u) !== 0) u.toHitMelee += hwMeleeToHit(u);
         for (const target of secondaryHitTargets) {
           u[target.field] += hitTargetValue(u, target, holyWeaponHitPick);
         }

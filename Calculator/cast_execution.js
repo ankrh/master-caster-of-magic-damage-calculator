@@ -37,7 +37,8 @@ function invokeCastRoutine(state, routines, name, args = {}, request = null) {
   const destination = typeof routine.destination === 'function' ? routine.destination(state, args) : routine.destination;
   if (typeof destination !== 'string' || !destination) throw new Error(`cast routine ${name} has no destination record`);
   const id = `call:${state.execution.invocations.length}:${name}`;
-  const context = { version: state.version, state, request,
+  const context = { ...(routine.context ? routine.context(state, args) : {}),
+    version: state.version, state, request,
     trace: state.trace, executionTrace: state.executionTrace, assertExecutionTraceOrder: true };
   return runStatInvocation(state.execution, { id, routine: name, label: routine.label || name,
     requestId: request ? request.id : null, arguments: args,
@@ -106,17 +107,21 @@ function executeCastRequests(state, program, requests) {
 // 8EAFB..8EC53). This does NOT model the intervening Gold/Grey caches, status/picture/target
 // sentinels, CoM-only writes, upkeep or poison setup. Unlisted fields are untouched here,
 // not claimed retained by the engine; a domain depending on them needs their source writes.
-// PROVENANCE[castDosLoadProjection]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=projected record and complete dependency qualification remain F279.3b; pointer=Reference docs/DOS reconstructed/unitcalc.c
+// PROVENANCE[castDosLoadProjection]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=larger record and input projections remain with the F279.4 migration census; pointer=Reference docs/DOS reconstructed/unitcalc.c
 function prepareDosBattleProjection(state) {
   if (state.version.startsWith('com2')) throw new Error('DOS load requested for modern records');
   const prefix = requiredCastField(state.template, 'battlePrefix', 'template');
-  const clears = ['Combat_Effects', 'melee_tohit', 'ranged_tohit', 'tohit', 'toblock',
+  const clears = ['Combat_Effects', 'toHitMelee', 'toHitRtb', 'toHit', 'toBlk',
     'Weapon_Plus1', 'melee_attack_attributes', 'ranged_attack_attributes', 'item_enchantments',
     'Extra_Hits', 'Web_HP', 'enchantments', 'Suppression', 'mana_max', 'Item_Charges', 'Poison_Strength'];
   const fields = [...new Set([...Object.keys(prefix), ...clears, 'damage', 'unit_idx', 'controller_idx'])];
+  // STAT-FORMULA[dos.load.typeImportAndClears]
+  // PROVENANCE[dos.load.typeImportAndClears]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:3a36ea116663d45030e994b2 | Reference docs/DOS reconstructed/unitcalc.c@span:35:8b6660e9e9beb002edce5037 | Reference docs/DOS reconstructed/unitcalc.c@span:35:e88bafc90de1a9aa7fda5845 | Reference docs/DOS reconstructed/unitcalc.c@span:35:17c7d66eebb40847aa258d3d | Reference docs/DOS reconstructed/unitcalc.c@span:35:6d578794244e9d701dfb72b4
   castRecordOperation(state, 'dos.load.typeImportAndClears', 'template', state.calculated, fields, () => {
     Object.assign(state.calculated, copyCastRecord(prefix));
     for (const field of clears) state.calculated[field] = 0;
+    // To Block is a percentage projection of the native zero offset.
+    state.calculated.toBlk = 30;
     state.calculated.damage = [0, 0, 0];
     state.calculated.unit_idx = requiredCastField(state.persistent, 'unit_idx', 'persistent');
     state.calculated.controller_idx = requiredCastField(state.persistent, 'owner_idx', 'persistent');
@@ -125,8 +130,10 @@ function prepareDosBattleProjection(state) {
 
 // D41 imports regular damage AFTER the constructor. Damage-dependent figure/HP work belongs
 // to the load suffix implementation; it must not be replaced by a second constructor.
-// PROVENANCE[castDosRegularDamage]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=projected record and complete dependency qualification remain F279.3b; pointer=Reference docs/DOS reconstructed/unitcalc.c
+// PROVENANCE[castDosRegularDamage]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=larger record and input projections remain with the F279.4 migration census; pointer=Reference docs/DOS reconstructed/unitcalc.c
 function importDosRegularDamage(state) {
+  // STAT-FORMULA[dos.load.regularDamage]
+  // PROVENANCE[dos.load.regularDamage]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:9bd0881b716049baa02c6cbe | Reference docs/DOS reconstructed/unitcalc.c@span:35:f921d08cb5c1ffe7cd0d3b97
   castRecordOperation(state, 'dos.load.regularDamage', 'template', state.calculated, ['damage'], () => {
     state.calculated.damage = [requiredCastField(state.persistent, 'Damage', 'persistent'),
       state.calculated.damage[1], state.calculated.damage[2]];
@@ -136,10 +143,12 @@ function importDosRegularDamage(state) {
 // P8.1 / F277.1: mutation and enchantment arguments are saved at different source positions.
 // The supplied intervals must include their complete qualified writes. Holy Weapon is inline
 // before Specials in 1.31; its later-build consumer belongs inside the shared Specials routine.
-// PROVENANCE[castDosConstructorArguments]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=projected record and complete dependency qualification remain F279.3b; pointer=Reference docs/DOS reconstructed/unitcalc.c
+// PROVENANCE[castDosConstructorArguments]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=larger record and input projections remain with the F279.4 migration census; pointer=Reference docs/DOS reconstructed/unitcalc.c
 function runDosConstructor(state, routines, request = null) {
   const mutations = requiredCastField(state.persistent, 'mutations', 'persistent');
   invokeCastRoutine(state, routines, 'dos.constructor.toMask', { mutations }, request);
+  // STAT-FORMULA[dos.constructor.itemLandLinkClear]
+  // PROVENANCE[dos.constructor.itemLandLinkClear]: VERIFIED versions=com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:29:1def85f7c183f5384e6d014b
   if (state.version === 'com_6.08') castRecordOperation(state, 'dos.constructor.itemLandLinkClear', 'a',
     state.calculated, ['item_enchantments'], () => { state.calculated.item_enchantments &= ~0x80; }, request);
   const enchantments = (requiredCastField(state.persistent, 'enchantments', 'persistent')
@@ -150,7 +159,7 @@ function runDosConstructor(state, routines, request = null) {
   invokeCastRoutine(state, routines, 'dos.constructor.afterSpecials', args, request);
 }
 
-// PROVENANCE[castDosBattlefieldArguments]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=projected record and complete dependency qualification remain F279.3b; pointer=Reference docs/DOS reconstructed/unitcalc.c
+// PROVENANCE[castDosBattlefieldArguments]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=larger record and input projections remain with the F279.4 migration census; pointer=Reference docs/DOS reconstructed/unitcalc.c
 function runDosBattlefield(state, routines, request = null) {
   invokeCastRoutine(state, routines, 'dos.battlefield.toMutationRead', {}, request);
   const savedMutations = requiredCastField(state.persistent, 'mutations', 'persistent');
@@ -167,6 +176,8 @@ function initializeDosCastState(state, routines) {
   prepareDosBattleProjection(state);
   invokeCastRoutine(state, routines, 'dos.load.beforeConstructor');
   runDosConstructor(state, routines);
+  // STAT-FORMULA[dos.load.currentMana]
+  // PROVENANCE[dos.load.currentMana]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:7:5d659d7c4cfb6468ad57a977
   castRecordOperation(state, 'dos.load.currentMana', 'template', state.calculated, ['mana'], () => {
     state.calculated.mana = requiredCastField(state.calculated, 'mana_max', 'calculated');
   });
@@ -179,7 +190,7 @@ function initializeDosCastState(state, routines) {
 
 // R5.1a $59997D..$599C2D: eligibility, incoming movement, complete projected-record copy,
 // then clear EncMagic and self-inclusively merge base/item/combat/overland flag layers.
-// PROVENANCE[castModernUnitFilter]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=projected record and complete dependency qualification remain F279.3b; pointer=Reference docs/Caster binary/Units.RecalculateUnits.pas
+// PROVENANCE[castModernUnitFilter]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=larger record and input projections remain with the F279.4 migration census; pointer=Reference docs/Caster binary/Units.RecalculateUnits.pas
 function modernUnitInRecalculation(base, args) {
   if (requiredCastField(base, 'dead', 'BaseUnits')) return false;
   if (args.com && !requiredCastField(base, 'incombat', 'BaseUnits')) return false;
@@ -188,7 +199,7 @@ function modernUnitInRecalculation(base, args) {
     && requiredCastField(base, 'overlandy', 'BaseUnits') === args.tay);
 }
 
-// PROVENANCE[castModernResetMerge]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=projected record and complete dependency qualification remain F279.3b; pointer=Reference docs/Caster binary/Units.RecalculateUnits.pas
+// PROVENANCE[castModernResetMerge]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=larger record and input projections remain with the F279.4 migration census; pointer=Reference docs/Caster binary/Units.RecalculateUnits.pas
 function resetModernUnitProjection(base, calculated) {
   // Movement can be opaque only if no qualified modeled reader needs it. Preserve that
   // absence explicitly, rather than inventing zero before the engine's read-before-copy.
@@ -215,6 +226,8 @@ function runModernRecalculation(state, routines, args, request = null) {
     if (!modernUnitInRecalculation(bases[slot], args)) continue;
     if (!units[slot]) throw new Error(`cast execution: missing calculated unit slot ${slot}`);
     const fields = [...new Set([...Object.keys(units[slot]), ...Object.keys(bases[slot])])];
+  // STAT-FORMULA[modern.recalculate.baseCopyAndMerge]
+  // PROVENANCE[modern.recalculate.baseCopyAndMerge]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:35:3ec46b9d955eaba67e943769 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:35:3297b91de9254d6ef10e39a8
     castRecordOperation(state, 'modern.recalculate.baseCopyAndMerge', 'a', units[slot], fields,
       () => { previousMovement[slot] = resetModernUnitProjection(bases[slot], units[slot]); }, request, `Units[${slot}]`);
     invokeCastRoutine(state, routines, 'modern.recalculate.firstLoop',
@@ -332,8 +345,8 @@ const DOS_CAST_ROUTINES = Object.freeze(['dos.load.beforeConstructor', 'dos.load
 const MODERN_CAST_ROUTINES = Object.freeze(['modern.recalculate.entry', 'modern.recalculate.firstLoop',
   'modern.recalculate.auraBoundary', 'modern.recalculate.secondLoop']);
 
-// Executable pilot composition with deliberately absent migration bodies. F279.3b fills these
-// capabilities and their input/producer coverage; there is no always-false qualification flag.
+// Unmigrated request domains retain a capability manifest so their lazy ledger names
+// missing preparation/publication and source coverage.
 function holyWeaponCastProgram(version) {
   const modern = version.startsWith('com2');
   const routines = {};
@@ -345,10 +358,12 @@ function holyWeaponCastProgram(version) {
 }
 
 function selectUnitCastExecution(input) {
-  const program = holyWeaponCastProgram(input.version);
+  const program = input.markedAbilities && input.markedAbilities.holyWeapon
+    ? buildHolyWeaponPilotProgram(input.version) : holyWeaponCastProgram(input.version);
+  if (program.prepare) qualifyHolyWeaponPilotInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
-  // Diagnostic cell enumeration is lazy for the current unimplemented pilot. Once migration
-  // supplies its entry/publication bodies, the same selector evaluates the complete closure.
+  // Unmigrated domains enumerate diagnostic cells lazily; implemented programs qualify
+  // their complete dependency closure before execution.
   if (!program.prepare || !program.publish) return { mode: 'flat', program,
     qualification: () => qualifyCastProgram(capturedInput, program) };
   const qualification = qualifyCastProgram(capturedInput, program);
@@ -374,4 +389,310 @@ function executeQualifiedUnitCasts(input, selection) {
       admissions: Object.freeze(state.events.slice()), trace: state.trace,
       executionTrace: state.executionTrace.materialize() }) });
   return result;
+}
+// Restricted dependency closure for the first cast-to-consumer migration. Additional
+// controls keep the explicit whole-run fallback until their assigned migrations land.
+function holyWeaponPilotDomain(input) {
+  const identity = unitIdentityRecordSeed(input);
+  const reasons = [];
+  if (!input.version.startsWith('com2') && dosRaceByte(identity.race) === null) {
+    reasons.push('DOS current race has no established source byte');
+  }
+  if (identity.ishero) reasons.push('hero constructor and equipment');
+  if (Object.values(unittypeIdsForVersion(input.version)).includes(identity.unittype)) {
+    reasons.push('special unit constructor or conversion');
+  }
+  if (input.version === 'com_6.08' && !Number.isInteger(identity.unittype)) {
+    reasons.push('CoM direct admission requires the permanent unit type byte');
+  }
+  if (input.version === 'com_6.08' && (identity.unittype < 0 || identity.unittype > 255)) {
+    reasons.push('CoM permanent unit type outside byte domain');
+  }
+  for (const source of ['innateAbilities', 'markedAbilities']) {
+    for (const [key, value] of Object.entries(input[source] || {})) {
+      if (value === false || value === 0 || value === '' || value === 'none' || value == null) continue;
+      if (source === 'markedAbilities' && key === 'marionettePrimary'
+        && !input.markedAbilities.channeler && !(input.innateAbilities || {}).channeler) continue;
+      if (source !== 'markedAbilities' || key !== 'holyWeapon') reasons.push(`${source}:${key}`);
+    }
+  }
+  for (const key of ['level', 'weapon', 'armor']) {
+    if (input[key] && input[key] !== 'normal') reasons.push(`training:${key}`);
+  }
+  for (const key of ['nodeAura', 'wallOfFire', 'trueLight', 'darkness', 'enemyEternalNight',
+    'enemyEyeOfHeaven', 'chaosSurge', 'warpReality', 'hurricane', 'poxHost', 'noHealing',
+    'irrecoverableDamage', 'undeadDamage', 'baseBonusHp', 'toBlkMod',
+    'hitChance', 'hitMelee', 'hitRanged', 'hitThrown', 'hitBreath', 'chaosChannels']) {
+    if (input[key] && input[key] !== 'none' && input[key] !== '0') reasons.push(`input:${key}`);
+  }
+  for (const key of ['atk', 'rtb', 'def', 'res', 'hp', 'figs', 'dmg']) {
+    const value = Number(input[key] == null ? (key === 'hp' || key === 'figs' ? 1 : 0) : input[key]);
+    if (!Number.isInteger(value) || value < 0 || value > 127) reasons.push(`native numeric domain:${key}`);
+  }
+  if (Number(input.figs ?? 1) <= 0 || Number(input.hp ?? 1) <= 0
+    || Number(input.dmg || 0) >= Number(input.figs ?? 1) * Number(input.hp ?? 1)) reasons.push('dead or exhausted unit');
+  if (!input.version.startsWith('com2') && (Number(input.toHitMod || 0) !== Number(input.toHitRtbMod || 0)
+    || Number(input.toHitMod || 0) < 0 || Number(input.toHitMod || 0) > 90
+    || Number(input.toHitMod || 0) % 10 !== 0)) reasons.push('DOS input thresholds do not describe one template To_Hit byte');
+  // Death's implicit immunity and race-dependent scripted terms have separate migration
+  // owners. Other supported races are either ordinary (<15) or named DOS realm bytes.
+  for (const [channel, attack] of Object.entries(input.modernAttacks || {})) {
+    const strength = Number(attack && attack.strength || 0);
+    if (!Number.isInteger(strength) || strength < 0 || strength > 127) {
+      reasons.push(`native numeric domain:modernAttacks.${channel}.strength`);
+    }
+  }
+  if (identity.race === 'Death') reasons.push('Death race implicit immunity');
+  return { identity, reasons };
+}
+
+function buildHolyWeaponPilotProgram(version) {
+  const modern = version.startsWith('com2');
+  const routines = {};
+  let plan;
+  let input;
+  const unit = state => modern ? state.calculated.units[0] : state.calculated;
+  const base = state => modern ? state.persistent.units[0] : state.persistent;
+  const context = state => ({ ...plan.context, base: base(state) });
+  const make = (name, select, record = unit, extra = {}) => {
+    routines[name] = { destination: modern ? 'Units[0]' : 'calculated', record,
+      context, steps: (state, args) => select(state, args), ...extra };
+  };
+  const selected = (predicate) => plan.steps.filter(predicate);
+  const noSteps = () => [];
+  const initPhases = new Set(['template', 'training']);
+  const flag = 0x00800000;
+  const nativeStep = (id, phase, writes, apply) => statStep({ id, phase,
+    sourceId: 'holyWeapon', sourceLabel: 'Holy Weapon', writes, apply });
+  const program = { version, routines, handlers: {}, coverage: {},
+    requiredRoutines: modern ? MODERN_CAST_ROUTINES : DOS_CAST_ROUTINES,
+    prepare: value => {
+      input = value;
+      // The selected cast is a request. It is absent from the source-step environment;
+      // admission and the source-layer write are the only route into the record.
+      plan = prepareUnitStatCalculation({ ...value,
+        markedAbilities: { ...value.markedAbilities, holyWeapon: false } }, true);
+      const seed = { ...copyCastRecord(plan.seed), holyWeaponPresent: false,
+        holyWeaponConsumed: false };
+      if (modern) {
+        const record = { ...seed, dead: false, incombat: true, owner: 0,
+          plane: 0, overlandx: 0, overlandy: 0,
+          EnchantmentFlags: { EncHolyWeapon: false, EncMagic: false },
+          ItemEnchantmentFlags: {}, CombatEnchantmentFlags: {}, OverlandEnchantmentFlags: {} };
+        return { template: { seed }, persistent: { units: [record] },
+          calculated: { units: [{}] }, external: { modeledUnitCount: 1, holyArms: false } };
+      }
+      return { template: { battlePrefix: seed, toHit: 30 + Number(value.toHitMod || 0) },
+        persistent: { ...seed, type: seed.unittype, unit_idx: 0, owner_idx: 0,
+          mutations: 0, enchantments: 0, Damage: Math.max(0, parseInt(value.dmg) || 0) },
+        calculated: {}, external: { modeledUnitCount: 1, holyArms: false } };
+    },
+    initialize: state => {
+      invokeCastRoutine(state, routines, 'pilot.prepare');
+      if (modern) runModernRecalculation(state, routines, { com: true, tap: -1, tax: -1, tay: -1 });
+      else initializeDosCastState(state, routines);
+    },
+    publish: state => {
+      const current = unit(state);
+      const root = { descriptor: state.execution.invocations[0] };
+      const statTrace = state.trace.filter(event => !['persistent', 'BaseUnits[0]'].includes(event.destination));
+      return plan.publish(current, context(state), statTrace, state.execution, root,
+        state.executionTrace, false);
+    } };
+  make('pilot.prepare', () => selected(step => initPhases.has(step.phase)), base,
+    { destination: modern ? 'BaseUnits[0]' : 'persistent' });
+  if (modern) {
+    make('modern.recalculate.entry', noSteps);
+    make('modern.recalculate.firstLoop', () => selected(step => !initPhases.has(step.phase)
+      && (step.phase !== 'e' || ['modernClampCommon', 'clamp'].includes(step.id)))
+  // STAT-FORMULA[holyWeapon:fantasticMagic]
+  // PROVENANCE[holyWeapon:fantasticMagic]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:11:b632ecc3e82f6c2d66e78d32
+      .flatMap(step => step.id === 'chaosSurge' ? [{ ...nativeStep('holyWeapon:fantasticMagic', 'c',
+        ['EnchantmentFlags'], u => { if (u.fantastic) u.EnchantmentFlags.EncMagic = true; }),
+        sourceId: 'fantastic', sourceLabel: 'Fantastic magical weapon',
+        sourceOrder: step.sourceOrder }, step] : [step])
+      .map(step => step.id === 'holyWeapon' ? { ...step,
+        when: u => !!u.EnchantmentFlags.EncHolyWeapon,
+        apply: (u, ctx) => {
+          u.holyWeaponConsumed = true;
+          step.apply(u, ctx);
+          u.EnchantmentFlags.EncMagic = true;
+          u.holyWeaponPresent = true;
+        }, writes: [...step.writes, 'holyWeaponConsumed', 'holyWeaponPresent', 'EnchantmentFlags'],
+      } : step).map((step, sourceOrder) => ({ ...step, sourceOrder })));
+    make('modern.recalculate.auraBoundary', noSteps);
+    make('modern.recalculate.secondLoop', () => selected(step => step.phase === 'e'
+      && !['modernClampCommon', 'clamp'].includes(step.id)));
+    make('modern.cast.script', noSteps);
+  // STAT-FORMULA[holyWeapon:combatSource]
+  // PROVENANCE[holyWeapon:combatSource]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F250.2.combat.reconstruction.md@span:26:9e097ad3a0b501e61a0fab92
+    make('holyWeapon.write', () => [nativeStep('holyWeapon:combatSource', 'buffs',
+      ['CombatEnchantmentFlags'], u => { u.CombatEnchantmentFlags.EncHolyWeapon = true; })], base,
+      { destination: 'BaseUnits[0]' });
+    program.handlers.holyWeapon = {
+      admit: (state, request, read) => {
+        const permanent = read('persistent', 'units')[0];
+        const current = read('calculated', 'units')[0];
+        if (current.owner !== 0) return { admitted: false, reason: 'current owner is not the caster' };
+        if (permanent.fantastic) return { admitted: false, reason: 'group 15 rejects permanent Fantastic' };
+        if (permanent.OverlandEnchantmentFlags.EncHolyWeapon
+          || permanent.CombatEnchantmentFlags.EncHolyWeapon) {
+          return { admitted: false, reason: 'Holy Weapon already occupies an overland or combat source' };
+        }
+        return { admitted: true, reason: 'friendly non-Fantastic target with an empty cast source' };
+      }, writeRoutine: 'holyWeapon.write',
+      continue: (state, request) => continueModernCombatCast(state, routines, request),
+    };
+  } else {
+    make('dos.load.beforeConstructor', () => selected(step => initPhases.has(step.phase)));
+    make('dos.load.afterDamage', noSteps);
+    make('dos.initial.externalContext', noSteps);
+    make('dos.cast.aggregation', noSteps);
+  // STAT-FORMULA[holyWeapon:constructorReset]
+  // PROVENANCE[holyWeapon:constructorReset]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:34:20d77020accf9f4d3794d92b
+    make('dos.constructor.toMask', state => [{ ...nativeStep('holyWeapon:constructorReset', 'a',
+      ['toHit', 'toHitMelee', 'toHitRtb', 'toBlk', 'holyWeaponConsumed'], u => {
+        u.toHit = state.template.toHit; u.toHitMelee = 0; u.toHitRtb = 0; u.toBlk = 30;
+        u.holyWeaponConsumed = false;
+      }), sourceId: 'constructorReset', sourceLabel: 'Constructor threshold reset' }, ...selected(step => step.id === 'stat:base').map(step => ({ ...step,
+  // STAT-FORMULA[constructorBase]
+  // PROVENANCE[constructorBase]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:79c228373f112fc330213fc3 | Reference docs/DOS reconstructed/unitcalc.c@span:35:914e8e5cdd2a0a54da6da3a3
+        id: 'constructorBase', phase: 'a', sourceOrder: 1,
+        writes: ['atk', 'rtb', 'def', 'res'], apply: (u, ctx) => {
+          const copied = { ...u }; step.apply(copied, ctx);
+          for (const field of ['atk', 'rtb', 'def', 'res']) u[field] = copied[field];
+        } })),
+      ...selected(step => step.phase === 'c' && ['level', 'lucky', 'weapon'].includes(step.id))]);
+    make('dos.constructor.maskToSpecials', noSteps);
+    make('dos.constructor.afterSpecials', noSteps);
+    make('dos.battlefield.toMutationRead', noSteps);
+    make('dos.battlefield.toMask', noSteps);
+    make('dos.battlefield.afterSpecials', () => selected(step => step.phase === 'e'));
+    // The source argument is a saved mask. In 1.31 the consumer is inline in the
+    // constructor, while the two later builds execute it in each Specials invocation.
+    const hwSteps = (state, args) => {
+      const present = !!(args.enchantments & flag);
+      const rows = [
+  // STAT-FORMULA[holyWeapon:melee]
+  // PROVENANCE[holyWeapon:melee]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:ad8180e26b7f5de1397ad6b2 | Reference docs/DOS reconstructed/unitcalc.c@span:35:f9111a8055fdc011273007af | Reference docs/DOS reconstructed/unitcalc.c@span:35:8515a9b92424ba7452e700ce | Reference docs/DOS reconstructed/unitcalc.c@span:35:174df4abd09c94c5077e3b00 | Reference docs/DOS reconstructed/unitcalc.c@span:35:31d97043b2d13f84f1d80775 | Reference docs/DOS reconstructed/unitcalc.c@span:35:55817194328659f428b39f39
+        nativeStep('holyWeapon:melee', 'c', ['toHitMelee', 'holyWeaponConsumed'], u => {
+          if (present) { u.toHitMelee += 10; u.holyWeaponConsumed = true; }
+        }),
+  // STAT-FORMULA[holyWeapon:secondary]
+  // PROVENANCE[holyWeapon:secondary]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:ad8180e26b7f5de1397ad6b2 | Reference docs/DOS reconstructed/unitcalc.c@span:35:f9111a8055fdc011273007af | Reference docs/DOS reconstructed/unitcalc.c@span:35:8515a9b92424ba7452e700ce | Reference docs/DOS reconstructed/unitcalc.c@span:35:174df4abd09c94c5077e3b00 | Reference docs/DOS reconstructed/unitcalc.c@span:35:31d97043b2d13f84f1d80775 | Reference docs/DOS reconstructed/unitcalc.c@span:35:55817194328659f428b39f39
+        nativeStep('holyWeapon:secondary', 'c', ['toHitRtb'], u => {
+          if (present && (['missile', 'boulder'].includes(u.rangedType) || u.thrownType === 'thrown'
+            || (version !== 'mom_1.31' && u.rangedType === 'none' && u.thrownType === 'none'))) u.toHitRtb += 10;
+        }),
+  // STAT-FORMULA[holyWeapon:weapon]
+  // PROVENANCE[holyWeapon:weapon]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:ad8180e26b7f5de1397ad6b2 | Reference docs/DOS reconstructed/unitcalc.c@span:35:f9111a8055fdc011273007af | Reference docs/DOS reconstructed/unitcalc.c@span:35:8515a9b92424ba7452e700ce | Reference docs/DOS reconstructed/unitcalc.c@span:35:174df4abd09c94c5077e3b00 | Reference docs/DOS reconstructed/unitcalc.c@span:35:31d97043b2d13f84f1d80775 | Reference docs/DOS reconstructed/unitcalc.c@span:35:55817194328659f428b39f39
+        nativeStep('holyWeapon:weapon', 'c', ['Weapon_Plus1'], u => {
+          if (present && !u.Weapon_Plus1) u.Weapon_Plus1 = 1;
+        }),
+  // STAT-FORMULA[fantastic:weapon]
+  // PROVENANCE[fantastic:weapon]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:ad8180e26b7f5de1397ad6b2 | Reference docs/DOS reconstructed/unitcalc.c@span:35:f9111a8055fdc011273007af | Reference docs/DOS reconstructed/unitcalc.c@span:35:8515a9b92424ba7452e700ce | Reference docs/DOS reconstructed/unitcalc.c@span:35:174df4abd09c94c5077e3b00 | Reference docs/DOS reconstructed/unitcalc.c@span:35:31d97043b2d13f84f1d80775 | Reference docs/DOS reconstructed/unitcalc.c@span:35:55817194328659f428b39f39
+        { ...nativeStep('fantastic:weapon', 'c', ['Weapon_Plus1'], u => {
+          if ((u.fantastic || dosRaceByte(u.race) >= (version === 'mom_1.31' ? 14 : 15))
+            && !u.Weapon_Plus1) u.Weapon_Plus1 = 1;
+        }), sourceId: 'fantastic', sourceLabel: 'Intrinsic magical weapon' },
+      ];
+      if (version !== 'mom_1.31') {
+        // One invocation's normalization block captures its selected common value
+        // before the three source-ordered subtraction/addition writes.
+        let common;
+        let shift;
+        const none = u => u.rangedType === 'none' && u.thrownType === 'none';
+        rows.push(
+  // STAT-FORMULA[toHitNormalize:secondary]
+  // PROVENANCE[toHitNormalize:secondary]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:28:42b00139fa69c4a74a57ff56 | Reference docs/DOS reconstructed/unitcalc.c@span:35:9081715dc3a0045727a4a3ff | Reference docs/DOS reconstructed/unitcalc.c@span:35:174df4abd09c94c5077e3b00
+          { ...nativeStep('toHitNormalize:secondary', 'c', ['toHitRtb'], u => { u.toHitRtb -= common; }),
+            sourceId: 'toHitNormalize', sourceLabel: 'Shared To Hit normalization',
+            when: u => {
+              common = none(u) ? u.toHitMelee : Math.min(u.toHitMelee, u.toHitRtb);
+              shift = none(u) || common > 0;
+              return !none(u) && shift;
+            } },
+  // STAT-FORMULA[toHitNormalize:melee]
+  // PROVENANCE[toHitNormalize:melee]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:28:42b00139fa69c4a74a57ff56 | Reference docs/DOS reconstructed/unitcalc.c@span:35:9081715dc3a0045727a4a3ff | Reference docs/DOS reconstructed/unitcalc.c@span:35:174df4abd09c94c5077e3b00
+          { ...nativeStep('toHitNormalize:melee', 'c', ['toHitMelee'], u => { u.toHitMelee -= common; }),
+            sourceId: 'toHitNormalize', sourceLabel: 'Shared To Hit normalization', when: () => shift },
+  // STAT-FORMULA[toHitNormalize:common]
+  // PROVENANCE[toHitNormalize:common]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:28:42b00139fa69c4a74a57ff56 | Reference docs/DOS reconstructed/unitcalc.c@span:35:9081715dc3a0045727a4a3ff | Reference docs/DOS reconstructed/unitcalc.c@span:35:174df4abd09c94c5077e3b00
+          { ...nativeStep('toHitNormalize:common', 'c', ['toHit'], u => { u.toHit += common; }),
+            sourceId: 'toHitNormalize', sourceLabel: 'Shared To Hit normalization', when: () => shift },
+  // STAT-FORMULA[toHitNormalize:absentSecondary]
+  // PROVENANCE[toHitNormalize:absentSecondary]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:28:42b00139fa69c4a74a57ff56 | Reference docs/DOS reconstructed/unitcalc.c@span:35:9081715dc3a0045727a4a3ff | Reference docs/DOS reconstructed/unitcalc.c@span:35:174df4abd09c94c5077e3b00
+          { ...nativeStep('toHitNormalize:absentSecondary', 'c', ['toHitRtb'], u => { u.toHitRtb = 0; }),
+            sourceId: 'toHitNormalize', sourceLabel: 'Absent secondary attack', when: none },
+        );
+      }
+      return rows;
+    };
+    make('dos.specials', version === 'mom_1.31' ? noSteps : hwSteps);
+    if (version === 'mom_1.31') make('dos.constructor.maskToSpecials', hwSteps);
+  // STAT-FORMULA[holyWeapon:battleSource]
+  // PROVENANCE[holyWeapon:battleSource]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:22:19f4eaf7bdd41f759eb6e2dc
+    make('holyWeapon.write', () => [nativeStep('holyWeapon:battleSource', 'buffs',
+      ['enchantments', 'holyWeaponPresent'], u => {
+        u.enchantments = (u.enchantments | flag) >>> 0;
+        u.holyWeaponPresent = true;
+      })]);
+    program.handlers.holyWeapon = {
+      admit: (state, request, read) => {
+        if (read('calculated', 'controller_idx') !== 0) {
+          return { admitted: false, reason: 'current controller is not the caster' };
+        }
+        const kind = version === 'com_6.08'
+          ? read('persistent', 'type') : dosRaceByte(read('calculated', 'race'));
+        if (!Number.isInteger(kind) || kind < 0 || kind > 255) {
+          throw new Error(`Holy Weapon ${version}: admission record kind ${JSON.stringify(kind)}; expected an established byte`);
+        }
+        const eligible = kind < (version === 'com_6.08' ? 0x97 : 0x0F);
+        if (!eligible) return { admitted: false, reason: version === 'com_6.08'
+          ? 'permanent type byte is at least 0x97' : 'current battle race is at least 0x0F' };
+        const present = read('persistent', 'enchantments')
+          | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
+        return { admitted: !(present & flag), reason: present & flag
+          ? 'Holy Weapon is already present on a permanent, item or battle carrier'
+          : 'friendly target passes kind and three-carrier presence tests' };
+      }, writeRoutine: 'holyWeapon.write',
+      continue: (state, request) => {
+        if (version === 'com_6.08') invokeCastRoutine(state, routines, 'dos.cast.aggregation',
+          { slots: state.external.modeledUnitCount }, request);
+        runDosConstructor(state, routines, request);
+        runDosBattlefield(state, routines, request);
+      },
+    };
+  }
+  return program;
+}
+
+function qualifyHolyWeaponPilotInputs(input, program) {
+  const domain = holyWeaponPilotDomain(input);
+  const evidence = 'Reference docs/F279.3b.holy-weapon-pilot.md';
+  const inputRoots = new Set(['version', 'prefix', 'identity', 'name', 'unitType', 'race',
+    'level', 'weapon', 'armor', 'rtbType', 'figs', 'atk', 'rtb', 'modernAttacks', 'def', 'res',
+    'hp', 'dmg', 'irrecoverableDamage', 'undeadDamage', 'baseBonusHp', 'noHealing',
+    'toHitMod', 'toHitRtbMod', 'toBlkMod', 'hitChance', 'hitMelee', 'hitRanged', 'hitThrown',
+    'hitBreath', 'cityWalls', 'nodeAura', 'wallOfFire', 'trueLight', 'darkness',
+    'enemyEternalNight', 'enemyEyeOfHeaven', 'chaosSurge', 'rangedCheck', 'rangedDist',
+    'warpReality', 'hurricane', 'poxHost', 'generic', 'chaosChannels']);
+  // These are the explicitly inspected producer families. Unknown census producers are
+  // unresolved, even if a future origin-table addition happens to name an inactive input.
+  const excludedProducer = producer => /^(step:(?:b:marionette:|training:(?:militaryWorkshop|armorclad|militaryDrilling|lavaSmelter:|energyCannon|temporalDrive|altarOfTheMoon|malnourished|motherFungus|powerEngine|magitekScience)|d:(?:blazeOfGlory|energyWeaponry|fortification|rust|pneumaField|venom)|b:(?:insulation|divineProtection|magitekEngine|eyeOfHeaven|bombsGrenades)|c:trueSight)|postChain:apply(?:HierophanyAbilityStrip|AngelicGuardiansEffects)|transform:(?:golemShaping|applySanctaBasilicaGrant|applyPillarOfFaithGrant)|control:hillfort|grant:the item-power loop sets U.darkforce)/.test(producer);
+  for (const cell of castInputCells(input)) {
+    if (domain.reasons.length) {
+      program.coverage[cell.key] = { evidence, owner: 'F279.4 / assigned migration owners',
+        reason: `Outside Holy Weapon pilot closure: ${domain.reasons.join(', ')}` };
+      continue;
+    }
+    if (cell.key.startsWith('producer:')) {
+      if (cell.producers.every(excludedProducer)) program.coverage[cell.key] = {
+        evidence, excludes: () => true };
+    } else if (['initialization', 'records', 'externalScope', 'publication',
+      'markedAbilities:holyWeapon', 'markedAbilities:marionettePrimary'].includes(cell.key)
+      || (cell.key.startsWith('input:') && inputRoots.has(cell.key.slice(6).split('.')[0]))) {
+      program.coverage[cell.key] = { implemented: true, evidence };
+    }
+  }
 }

@@ -84,6 +84,15 @@ function constructibleStepKeys() {
       const phase = new RegExp(`phase:\\s*'(${phases})'`).exec(text.slice(match.index, end));
       if (phase) keys.add(`${phase[1]}:${match[1]}`);
     }
+    for (const match of text.matchAll(new RegExp(`nativeStep\\(\\s*'([^']+)',\\s*'(${phases})'`, 'g'))) {
+      keys.add(`${match[2]}:${match[1]}`);
+    }
+    for (const match of text.matchAll(new RegExp(`castRecordOperation\\(state,\\s*'([^']+)',\\s*'(${phases})'`, 'g'))) {
+      keys.add(`${match[2]}:${match[1]}`);
+    }
+    for (const match of text.matchAll(new RegExp(`id:\\s*'constructorBase',\\s*phase:\\s*'(${phases})'`, 'g'))) {
+      keys.add(`${match[1]}:constructorBase`);
+    }
     // attackSpecificStep(id, …) hard-codes phase 'attackSpecific' in its own body.
     for (const match of text.matchAll(/attackSpecificStep\(\s*'([^']+)'/g)) {
       keys.add(`attackSpecific:${match[1]}`);
@@ -106,6 +115,7 @@ function constructibleStepKeys() {
 function runCanonicalVersionScopeChecks(ctx) {
   const engineVersions = evalInContext(ctx, 'ENGINE_VERSIONS');
   const scopes = evalInContext(ctx, 'STEP_VERSION_SCOPES');
+  const castScopes = evalInContext(ctx, 'CAST_STEP_VERSION_SCOPES');
   const resolveScope = evalInContext(ctx, 'resolveStepVersionScope');
   const sequenceViolations = evalInContext(ctx, 'sequenceVersionScopeViolations');
   const assertSequenceScope = evalInContext(ctx, 'assertSequenceVersionScope');
@@ -233,7 +243,7 @@ function runCanonicalVersionScopeChecks(ctx) {
     // but never composed into a sequence, so it has a scope row and no chain entry.
     const positioned = new Set(keys);
     const needsPosition = Object.keys(scopes).filter(key => scopes[key].includes(version)
-      && !key.startsWith('attackSpecific:') && key !== 'd:rust:ranged');
+      && !key.startsWith('attackSpecific:') && key !== 'd:rust:ranged' && !castScopes[key]);
     assertSameKeyList(needsPosition.filter(key => !positioned.has(key)).sort(), [],
       `${version} gives every in-scope derivation write a position in its chain`);
     // `provisional` is a claim about evidence, so it is asserted key by key rather than left as
@@ -535,6 +545,11 @@ function runCanonicalVersionScopeChecks(ctx) {
           unitType: 'fantastic_chaos', rtbType: 'thrown', level: 'elite' }));
       }
     }
+    // Native cast routines have their own invocation positions; visit their complete
+    // ledger under a qualified input, in addition to the ordinary flat-domain sweep.
+    record(baseUnitInput({ version,
+      identity: { templateId: 50, baseRace: 'High Men', baseFantastic: false },
+      markedAbilities: { holyWeapon: true } }));
     // The stage-2 invariant. `members` is the strongest of the three — an out-of-scope step
     // that is never composed can neither fire nor write — but all three are asserted, because
     // they are read from different traces and a projection could reintroduce one on its own.

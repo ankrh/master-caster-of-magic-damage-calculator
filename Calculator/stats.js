@@ -8,6 +8,15 @@
 function deriveUnitStats(input) {
   const castSelection = selectUnitCastExecution(input);
   if (castSelection.mode === 'cast') return executeQualifiedUnitCasts(input, castSelection);
+  const result = prepareUnitStatCalculation(input).runFlat();
+  Object.defineProperty(result, 'castExecution', { enumerable: false,
+    get: () => ({ mode: 'flat', qualification: castSelection.qualification() }) });
+  return result;
+}
+
+// Build source steps and the shared result projection without executing a calculation.
+// The cast executor uses the same bodies at their engine invocation sites.
+function prepareUnitStatCalculation(input, castMode = false) {
   const prefix = input.prefix;
   const version = input.version;
   // A CoM2/Warlord record that states no attack is four empty channels, never a missing record:
@@ -1422,8 +1431,8 @@ function deriveUnitStats(input) {
   // in all versions except MoM 1.31 (bug). Does NOT affect magic ranged, fire/lightning
   // breath, or gaze attacks. Also upgrades normal weapon to magic (bypasses Weapon Immunity).
   // The write is `PROVENANCE[holyWeapon]` (`stats_sequence.js`), which carries all five builds.
-  const hwActive = !!(abilities && abilities.holyWeapon);
-  const hwMeleeToHit = hwActive ? 10 : 0;
+  const hwActiveAt = u => castMode ? !!u.holyWeaponConsumed : !!abilities.holyWeapon;
+  const hwMeleeToHit = u => hwActiveAt(u) ? 10 : 0;
   // Rust clears the persistent material flags before recalculation (`debuffs:rust:material`), so Heavenly
   // Light reads the record the permanent phases leave rather than the UI selection. The write
   // itself is `PROVENANCE[heavenlyLight]` (`stats_sequence.js`); this is its material gate.
@@ -1461,7 +1470,7 @@ function deriveUnitStats(input) {
   // disjunction is position-independent.
   const modernEncMagicOtherTermsAt = (u, runCtx) => version.startsWith('com2_')
     && (isHero
-      || nonWarlordFlameBlade || hasWarlordBladeAt(u) || ffRegularBonusAt(runCtx) || hwActive
+      || nonWarlordFlameBlade || hasWarlordBladeAt(u) || ffRegularBonusAt(runCtx) || hwActiveAt(u)
       || !!abilities.wraithForm || !!abilities.rulerOfUnderworld
       || !!abilities.blazingMarch || wofDefenderBonusActiveAt(runCtx) || heavenlyLightActive);
 
@@ -2266,8 +2275,8 @@ function deriveUnitStats(input) {
     : runCtx => makeSecondaryHitPick(
       u => heavenlyLightMaterialTail(u, runCtx),
       u => heavenlyLightThrownToHit(u, runCtx));
-  const holyWeaponHitPick = makeSecondaryHitPick(hwActive,
-    hwActive && version !== 'mom_1.31' ? 10 : 0);
+  const holyWeaponHitPick = makeSecondaryHitPick(hwActiveAt,
+    u => hwActiveAt(u) && version !== 'mom_1.31' ? 10 : 0);
   // --- Steps spliced into the sequence (R1) at more than one position ---
   // Built here rather than in stats_sequence.js because each reads the locals above; the
   // sequence itself, and what its ordering means, is stats_sequence.js.
@@ -2627,7 +2636,7 @@ function deriveUnitStats(input) {
       return { ...step,
         when: (u, runCtx) => {
           for (const key of keys) {
-            if (identitySamples.get(key) === null) identitySamples.set(key, identityPairAt(u));
+            identitySamples.set(key, identityPairAt(u));
           }
           return when ? when(u, runCtx) : true;
         } };
@@ -2738,13 +2747,8 @@ function deriveUnitStats(input) {
   // Two record shapes: the modern engines separate Ranged, Thrown and Breath modifiers,
   // the DOS engines keep one shared secondary slot. See `secondaryHitTargets` above.
   for (const field of secondaryHitFields) statRecord[field] = 0;
-  const statRunContext = { version, invocation: flatInvocation,
-    trace: statTrace,
-    executionTrace: statExecutionLedger,
-    assertExecutionTraceOrder: true,
-    channels: derivationContexts,
-    slots: recordContext.slots };
-  const statUnit = runStatSteps(sampledStatSteps, statRecord, statRunContext);
+  function publish(statUnit, statRunContext, statTrace, statExecutionRun,
+    flatInvocation, statExecutionLedger, ownsExecutionMetadata = true) {
   // The identity the recalculation **left**, which is what every combat-time classification asks
   // for: the published unit type, the `liveRace` / `liveFantastic` pair combat resolution is
   // handed, Supreme Light's published eligibility and the `identityAtRank` fallback. It is read
@@ -2784,7 +2788,7 @@ function deriveUnitStats(input) {
   // leave
   // (F244.2).
   const finishedWeaponMaterial = statUnit.weaponMaterial;
-  const weaponUpgradedByHW = hwActive && finishedWeaponMaterial === 'normal';
+  const weaponUpgradedByHW = hwActiveAt(statUnit) && finishedWeaponMaterial === 'normal';
   // Two effects with different scopes shared one test here: Wraith Form is an all-versions
   // enchantment whose bypass arm is CoM 1 on, while Ruler of Underworld is Caster.exe only —
   // `PROVENANCE[rulerOfUnderworldEligibility]` (`combat_special_attacks.js`) carries the two
@@ -2807,7 +2811,9 @@ function deriveUnitStats(input) {
   // (see meleeWeaponWI in combat_effects.js). Its ranged/thrown attacks stay non-magical, so
   // Weapon Immunity still raises the target's defense against them.
   const weaponUpgradedByHeavenlyLight = heavenlyLightActive && finishedWeaponMaterial === 'normal';
-  const effectiveWeapon = ((fbAtkBonusAt(statUnit) > 0 || metalFiresActiveAt(statUnit))
+  const effectiveWeapon = castMode && !isCoM2
+    ? (statUnit.Weapon_Plus1 ? 'magic' : finishedWeaponMaterial)
+    : ((fbAtkBonusAt(statUnit) > 0 || metalFiresActiveAt(statUnit))
       && finishedWeaponMaterial === 'normal') ? 'magic'
     : (ffRegularBonusAt(statRunContext) && finishedWeaponMaterial === 'normal') ? 'magic'
     : (weaponUpgradedByHW ? 'magic'
@@ -2827,7 +2833,8 @@ function deriveUnitStats(input) {
     && finishedWeaponMaterial !== 'normal';
   const modernEncMagicIndependentOfMaterial = modernEncMagicOtherTermsAt(statUnit, statRunContext)
     || (version.startsWith('com2_') && !!identityAtRank('c:chaosSurge').fantastic);
-  const modernEncMagic = modernEncMagicFromMaterial || modernEncMagicIndependentOfMaterial;
+  const modernEncMagic = castMode && isCoM2 ? !!statUnit.EnchantmentFlags.EncMagic
+    : modernEncMagicFromMaterial || modernEncMagicIndependentOfMaterial;
   const hp = statUnit.hp;
   const effectiveGazeRanged = statUnit.gaze;
   const effectiveDoomGaze = statUnit.doomGaze;
@@ -2918,6 +2925,7 @@ function deriveUnitStats(input) {
   // (`stats_identity.js`). The calculator models only the landed outcome, so the strip is
   // unconditional when active.
   combatAbilities = applyHierophanyAbilityStrip(combatAbilities, isWarlord);
+  if (castMode) combatAbilities = { ...combatAbilities, holyWeapon: !!statUnit.holyWeaponPresent };
 
   // Compatibility breakdowns retained for the card. The authoritative values now come
   // directly from the ordered record above.
@@ -3089,16 +3097,22 @@ function deriveUnitStats(input) {
         continue;
       }
       const deltas = {};
-      const commonHitDelta = event.changes.toHit ? event.changes.toHit.delta : 0;
+      // Record allocation has no previous threshold. The projection starts at the
+      // same neutral 30/0 seed; only changes with two numeric endpoints add a delta.
+      const delta = (change, seed = 0) => {
+        if (!change) return 0;
+        if (typeof change.delta === 'number') return change.delta;
+        return typeof change.to === 'number' && change.from === undefined ? change.to - seed : 0;
+      };
+      const commonHitDelta = delta(event.changes.toHit, 30);
       const meleeHitDelta = commonHitDelta
-        + (event.changes.toHitMelee ? event.changes.toHitMelee.delta : 0);
+        + delta(event.changes.toHitMelee);
       const rtbHitDelta = commonHitDelta
-        + (event.changes[context.secondaryHitField]
-          ? event.changes[context.secondaryHitField].delta : 0);
+        + delta(event.changes[context.secondaryHitField]);
       deltas[chanceFields.common] = commonHitDelta;
       deltas[chanceFields.melee] = meleeHitDelta;
       deltas[chanceFields.rtb] = rtbHitDelta;
-      if (event.changes.toBlk) deltas[chanceFields.block] = event.changes.toBlk.delta;
+      if (event.changes.toBlk) deltas[chanceFields.block] = delta(event.changes.toBlk, 30);
       // `chance:` is this ledger's namespace and nothing else's: no stat step's id begins with
       // it (M13), so the projected id is mechanical and can never collide with the id of the
       // write it projects. Every entry produced here re-presents a stat write, so it also
@@ -3354,18 +3368,14 @@ function deriveUnitStats(input) {
   // but out of the enumerable combat payload. Matrix workers clone many derived records and do
   // not consume trace metadata; cloning the complete ledger there would turn a debug contract
   // into a UI performance cost.
-  Object.defineProperty(result, 'statExecutionTrace', {
-    enumerable: false,
-    get: () => statExecutionLedger.materialize(),
-  });
-  Object.defineProperty(result, 'statInvocations', {
-    enumerable: false,
-    get: () => Object.freeze(statExecutionRun.invocations.slice()),
-  });
-  Object.defineProperty(result, 'castExecution', {
-    enumerable: false,
-    get: () => ({ mode: 'flat', qualification: castSelection.qualification() }),
-  });
+  if (ownsExecutionMetadata) {
+    Object.defineProperty(result, 'statExecutionTrace', {
+      enumerable: false, get: () => statExecutionLedger.materialize(),
+    });
+    Object.defineProperty(result, 'statInvocations', {
+      enumerable: false, get: () => Object.freeze(statExecutionRun.invocations.slice()),
+    });
+  }
 
   // Modern units have four independent attack fields, all derived by the one walk above. The
   // assembly reads each slot's finished strength, type and To Hit out of that record and
@@ -3407,4 +3417,18 @@ function deriveUnitStats(input) {
   }
 
   return result;
+  }
+  return { seed: statRecord, steps: sampledStatSteps,
+    context: { channels: derivationContexts, slots: recordContext.slots }, publish,
+    runFlat: () => {
+  const statRunContext = { version, invocation: flatInvocation,
+    trace: statTrace,
+    executionTrace: statExecutionLedger,
+    assertExecutionTraceOrder: true,
+    channels: derivationContexts,
+    slots: recordContext.slots };
+  const statUnit = runStatSteps(sampledStatSteps, statRecord, statRunContext);
+      return publish(statUnit, statRunContext, statTrace, statExecutionRun,
+        flatInvocation, statExecutionLedger);
+    } };
 }

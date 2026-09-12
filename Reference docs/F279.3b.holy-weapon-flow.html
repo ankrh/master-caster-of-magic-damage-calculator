@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Holy Weapon execution pilot</title><style>body{background:#111827;color:#e5e7eb;font:16px system-ui;margin:0;padding:32px}main{max-width:1120px;margin:auto}h1{font-size:28px;margin:0 0 8px}p{line-height:1.55}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.box{background:#1f2937;border:1px solid #4b5563;border-radius:10px;padding:18px;margin:14px 0}.box h2{font-size:18px;color:#93c5fd;margin:0 0 8px}.arrow{text-align:center;color:#a5b4fc;font-size:24px}.warn{border-color:#fbbf24}.warn h2{color:#fbbf24}code{color:#c4b5fd;font-size:14px}.path{white-space:pre-line;line-height:1.8}.tag{color:#86efac}details{margin-top:14px}summary{cursor:pointer;color:#93c5fd}li{margin:9px 0}@media(max-width:700px){.grid{grid-template-columns:1fr}body{padding:16px}}</style><main>
+<h1>Holy Weapon: request → record → consumer</h1><p>F279.3b • Five independent version paths • Shared source steps and result publisher</p>
+<div class="box"><h2>deriveUnitStats → selectUnitCastExecution</h2><p>Qualification covers supplied inputs and recalculation producers. The pilot accepts normal nonhero units without other active abilities, training, globals or auras; unknown DOS races and missing CoM type IDs stay outside this projection.</p></div>
+<div class="grid"><div><div class="box"><h2 class="tag">Qualified whole run</h2><div class="path"><code>prepareUnitStatCalculation(input, true)</code>
+Build seed + reusable source steps + shared publisher
+↓
+<code>program.prepare → program.initialize</code>
+Fresh projected permanent/template records → initial calculation
+↓
+<code>executeCastRequests → handler.admit</code>
+Read the current admission records; attempt Holy Weapon once</div></div></div><div><div class="box warn"><h2>Temporary flat fallback • removal F279.5</h2><p>An uncovered dependency selects <code>runFlat()</code> once. Its final result never becomes new admission state. The execution ledger names the mode and unresolved coverage.</p><p>Broader effect and producer migration remains in F279.4; remaining DOS schedules in F277.3. No independent Holy Arms input exists; its distinct grant route remains F236.2.</p></div></div></div>
+<div class="grid"><div class="box"><h2>DOS • MoM 1.31 / CP 1.60 / CoM 6.08</h2><p>Friendly current controller; absent permanent/item/battle presence. MoM/CP gate on signed battle race &lt; 15. CoM gates on permanent type byte &lt; 151.</p><div class="path"><b>Admitted:</b> write battle enchantment carrier
+↓
+Constructor → Specials(permanent | item)
+↓
+Battlefield → Specials(battle &amp; ~permanent)</div><p>CP/CoM consume the battle mask, upgrade Weapon_Plus1 and normalize To Hit fields. MoM 1.31 has its Holy Weapon consumer only in the constructor: a fresh combat cast is present but supplies no hit bonus through these calls.</p><details><summary>Repeated calls and retained state</summary><p>Initialization and post-cast rebuild have distinct invocation IDs and captured arguments. Damage is imported after the initial constructor; later rebuild retains the appropriate native fields. CoM's bounded cast-exit aggregation enters the constructor/battlefield loop without projected aura producers.</p></details></div>
+<div class="box"><h2>Modern • CoM2 / Warlord</h2><p>Read current owner and permanent Fantastic; check permanent combat/overland presence.</p><div class="path"><b>Admitted:</b> write BaseUnits.CombatEnchantmentFlags
+↓
+Versioned cast script
+↓
+RecalculateUnits(true, -1, -1, -1)
+↓
+Copy BaseUnits → Units; clear EncMagic; merge sources
+↓
+First loop: Holy Weapon consumer → clamps
+↓
+BuildAuraTable → second loop</div><p>The merged flag drives hit consumers and EncMagic. Fantastic's EncMagic write is a separate source step. Both modern versions retain their own canonical step sequence.</p></div></div>
+<div class="box"><h2>Shared publisher → combat and hover traces</h2><p><code>program.publish → publish</code> reads calculated state, native weapon classification and admitted presence. Calculated-record events produce the numeric modifier chains; the full ledger also retains permanent writes, admission reads, skipped operations and every routine invocation.</p><p><b>Refused casts:</b> no source write and no post-cast application. The initially calculated result remains available.</p></div>
+</main></html>

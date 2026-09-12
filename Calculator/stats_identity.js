@@ -2215,3 +2215,13 @@ function applyHierophanyAbilityStrip(combatAbilities, isWarlord) {
     teleporting: false,
   };
 }
+// DOS unit-type table +0x0D, all three versioned executables; raw row joins are
+// recorded in Reference docs/F279.3b.holy-weapon-pilot.md. The input vocabulary is
+// preserved by parse_tweaker_unit_data.py. An unnamed/custom race has no byte.
+const DOS_RACE_BYTES = Object.freeze({ Barbarian: 0, Beastmen: 1, 'Dark Elf': 2,
+  Draconian: 3, Dwarven: 4, Gnoll: 5, Halfling: 6, 'High Elf': 7, 'High Men': 8,
+  Klackon: 9, Lizardman: 10, Nomad: 11, Orc: 12, Troll: 13, Generic: 14,
+  Arcane: 15, Nature: 16, Sorcery: 17, Chaos: 18, Life: 19, Death: 20 });
+function dosRaceByte(race) {
+  return Object.prototype.hasOwnProperty.call(DOS_RACE_BYTES, race) ? DOS_RACE_BYTES[race] : null;
+}
