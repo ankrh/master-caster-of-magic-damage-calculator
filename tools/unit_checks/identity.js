@@ -201,6 +201,17 @@ function runTemplateRankPermanentIdentityChecks(ctx) {
           markedAbilities: { combatSummoned },
         }));
         const label = `${version}/${shapeName}/combatSummoned=${combatSummoned}`;
+        if (result.castExecution.mode === 'cast') {
+          const execution = result.castExecution;
+          const load = execution.invocations.find(call => call.routine === 'dos.load.typeImportAndClears');
+          const caller = execution.invocations.find(call => call.routine === 'dos.initial.externalContext');
+          assert(!!load && !!caller, `${label}: migrated identity has explicit load and caller boundaries`);
+          for (const field of ['race', 'fantastic']) {
+            assertEqual(result.abilities[field === 'race' ? 'baseRace' : 'baseFantastic'], shape[field === 'race' ? 'baseRace' : 'baseFantastic'],
+              `${label}: permanent ${field} retains template identity`);
+          }
+          continue;
+        }
         for (const field of ['race', 'fantastic']) {
           const trace = result.modifierTraces[field];
           assertEqual(trace.entries.filter(entry => entry.phase === 'template').length, 0,

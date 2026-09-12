@@ -433,6 +433,20 @@ definePresets({
   },
 
   // --- Holy Weapon ---
+  f277SummonBeforeSurvival: {
+    desc: 'CoM summon caller runs after constructor Survival Instinct: mundane custom Catapult keeps only its source Magic Weapons +10% hit; two dice at 40% give mean 0.8 (unitcalc.c 8EEAF/8F277, combat.c 75D65).',
+    version: 'com_6.08',
+    a: { atk:2, hp:10, identity:{specialUnit:'catapult',baseRace:'High Men',baseFantastic:false}, abilities:{combatSummoned:true,survivalInstinct:true} },
+    b: { hp:20 },
+    expected: { dmgToA:0, sdDmgToA:0.000, dmgToB:0.800, sdDmgToB:0.693 },
+  },
+  f277SummonThenHolyWeapon: {
+    desc: 'CoM Holy Weapon after summon reruns constructor: Nature race survives, template Fantastic is recopied false, Survival Instinct adds 10%, then second Specials adds Holy Weapon 10%; two dice at 60% give mean 1.2.',
+    version: 'com_6.08',
+    a: { atk:2, hp:10, identity:{specialUnit:'catapult',baseRace:'High Men',baseFantastic:false}, abilities:{combatSummoned:true,survivalInstinct:true,holyWeapon:true} },
+    b: { hp:20 },
+    expected: { dmgToA:0, sdDmgToA:0.000, dmgToB:1.200, sdDmgToB:0.693 },
+  },
   holyWeaponPilotmom131Admitted: {
     desc: 'MoM 1.31 Holy Weapon is admitted and present on the battle carrier, but its constructor consumer does not receive that mask; melee mean 0.3.',
     version: 'mom_1.31',

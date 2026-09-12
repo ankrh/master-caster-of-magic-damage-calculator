@@ -49,6 +49,7 @@ function runToBlockChecks(ctx) {
 
 function runDerivationStageChecks(ctx) {
   runCastExecutionChecks(ctx);
+  runDosScheduleChecks(ctx);
   const version = 'com2_warlord_1.5.12.9';
 
   // Phase attribution is a step's declared position, so these assert on the emitted step
@@ -368,6 +369,92 @@ function runDerivationStageChecks(ctx) {
 }
 
 module.exports = { runToBlockChecks, runDerivationStageChecks };
+
+function runDosScheduleChecks(ctx) {
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    const input = baseUnitInput({ version, identity: ctx.createUnitIdentity({version, templateId:50,
+      baseRace:'High Men', baseFantastic:false}), markedAbilities:{} });
+    const program = ctx.buildHolyWeaponPilotProgram(version);
+    const state = ctx.createCastState(version, program.prepare(input));
+    program.initialize(state);
+    state.persistent.enchantments = 0x1000;
+    state.calculated.item_enchantments = 0x100000;
+    state.calculated.enchantments = 0x801000;
+    state.calculated.fantastic = true;
+    const start = state.execution.invocations.length;
+    ctx.runDosConstructor(state, program.routines);
+    if (version !== 'mom_1.31') assertEqual(state.calculated.fantastic, false,
+      `${version}: constructor recopies the template Fantastic bit`);
+    ctx.runDosBattlefield(state, program.routines);
+    const calls = state.execution.invocations.slice(start);
+    const specials = calls.filter(call => call.routine === 'dos.specials');
+    assertEqual(specials[0].arguments.enchantments, 0x101000, `${version}: constructor source P|I`);
+    assertEqual(specials[1].arguments.enchantments, 0x800000, `${version}: field source B & ~P`);
+    assertEqual(calls.find(call => call.routine === 'dos.constructor.hp').arguments.enchantments, 0x1000,
+      `${version}: constructor HP receives persistent mask independently`);
+    assertEqual(calls.find(call => call.routine === 'dos.battlefield.hp').arguments.enchantments, 0x901000,
+      `${version}: field HP receives P|B|I independently`);
+    if (version === 'mom_1.31') {
+      const maskInterval = calls.find(call => call.routine === 'dos.battlefield.toMask');
+      assert(state.executionTrace.materialize().some(event => event.id === 'trueLight'
+        && event.invocation?.id === maskInterval.id),
+      '1.31 field globals execute after the persistent mutation snapshot');
+    }
+  }
+  const input = baseUnitInput({ version:'com_6.08', identity:ctx.createUnitIdentity({version:'com_6.08',
+    templateId:50,baseRace:'High Men',baseFantastic:false}),markedAbilities:{} });
+  const program = ctx.buildHolyWeaponPilotProgram(input.version);
+  const state = ctx.createCastState(input.version,program.prepare(input));
+  program.initialize(state);
+  state.calculated.enchantments = 4;
+  ctx.runDosBattlefield(state,program.routines);
+  const call = state.execution.invocations.filter(call=>call.routine==='dos.specials').at(-1);
+  const local = state.executionTrace.materialize().filter(event=>event.invocation?.id===call.id);
+  assertEqual(call.arguments.mutations,0,'Blood Lust starts with the immutable field-call zero argument');
+  assert(local.find(event=>event.id==='undead')?.status==='applied',
+    'Blood Lust local mutation reaches the later Undead block within the same invocation');
+  assert(state.trace.some(event=>event.id==='bloodLust:persistentMutation' && event.destination==='persistent'),
+    'Blood Lust mutation has its own persistent write in the actual source invocation');
+  const presetContext = require('../calculator_sources').loadPresetContext();
+  const rows = require('vm').runInContext(`['f277SummonBeforeSurvival', 'f277SummonThenHolyWeapon'].map(key => {
+    const card = presetToCardState(key, PRESETS[key]);
+    const result = deriveUnitStats(cardStateToDerivationInput(card.a, card.globals));
+    return { key, execution: result.castExecution, traces: result.modifierTraces };
+  })`, presetContext);
+  for (const row of rows) {
+    const cast = row.key.endsWith('HolyWeapon');
+    assertEqual(row.execution.mode, 'cast', `${row.key}: public fixture reaches the DOS executor`);
+    const calls = row.execution.invocations;
+    const names = calls.map(call => call.routine);
+    assertEqual(names.filter(name => name === 'dos.initial.externalContext').length, 1,
+      `${row.key}: caller conversion occurs once, never at the post-cast constructor`);
+    const firstHp = names.indexOf('dos.constructor.hp');
+    const caller = names.indexOf('dos.initial.externalContext');
+    const field = names.indexOf('dos.battlefield.toMutationRead');
+    assert(firstHp < caller && caller < field, `${row.key}: complete constructor precedes caller and battlefield`);
+    const specials = calls.filter(call => call.routine === 'dos.specials');
+    assertEqual(specials.map(call => call.arguments.mutations).join(','), cast ? '0,0,1,0' : '0,0',
+      `${row.key}: Catapult persistent overwrite does not rewrite the first saved mutations argument`);
+    assertEqual(specials.map(call => call.arguments.enchantments).join(','), cast ? '0,0,0,8388608' : '0,0',
+      `${row.key}: only final battlefield Specials receives the cast mask`);
+    const helpers = calls.filter(call => ['dos.constructor.hp', 'dos.battlefield.hp'].includes(call.routine));
+    assertEqual(helpers.map(call => call.routine).join(','), cast
+      ? 'dos.constructor.hp,dos.battlefield.hp,dos.constructor.hp,dos.battlefield.hp'
+      : 'dos.constructor.hp,dos.battlefield.hp', `${row.key}: distinct HP helpers occupy both calls`);
+    const trace = row.execution.trace;
+    assert(trace.some(event => event.id === 'dos.constructor.catapultMutation' && event.destination === 'persistent'),
+      `${row.key}: constructor mutation is traced on its permanent destination`);
+    if (cast) {
+      const reset = trace.find(event => event.id === 'dos.constructor.abilitiesCopy' && event.changes.fantastic);
+      assert(reset && reset.changes.fantastic.from === true && reset.changes.fantastic.to === false,
+        'Holy Weapon constructor recopies Fantastic after the caller grant');
+      const second = calls.filter(call => call.routine === 'dos.constructor.toMask')[1];
+      assertEqual(second.recordReads.calculated.race, 'Nature', 'recast constructor sees the retained caller race');
+      assert(row.traces.toHitMelee.entries.some(event => event.occurrence?.invocationId),
+        'hover projection retains executed invocation identity');
+    }
+  }
+}
 
 // Structural executor probes use synthetic writes, not sourced game-number claims.
 function runCastExecutionChecks(ctx) {

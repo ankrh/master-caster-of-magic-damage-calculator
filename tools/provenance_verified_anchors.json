@@ -362,5 +362,18 @@
   "toHitNormalize:secondary": "fdc0089b7b4e472214ebc8d1644d170b15b9f5b07a07c7d953d179b8aac632d5",
   "toHitNormalize:melee": "fdc0089b7b4e472214ebc8d1644d170b15b9f5b07a07c7d953d179b8aac632d5",
   "toHitNormalize:common": "fdc0089b7b4e472214ebc8d1644d170b15b9f5b07a07c7d953d179b8aac632d5",
-  "toHitNormalize:absentSecondary": "fdc0089b7b4e472214ebc8d1644d170b15b9f5b07a07c7d953d179b8aac632d5"
+  "toHitNormalize:absentSecondary": "fdc0089b7b4e472214ebc8d1644d170b15b9f5b07a07c7d953d179b8aac632d5",
+  "holyArms:battleGrant": "78d5c61f7c3ffe8db8d0dd59b905fa6c0ec65078a4e65d08f33328120ba1dc83",
+  "dos.constructor.catapultMutation": "a1b8f0e5677610b784c58b0ac8397bcfb6fbef996bf28605dacee89c117d0e17",
+  "dos.constructor.abilitiesCopy": "ef215d2cef891a67318a6fad7d7092349ff3b73eba3efd69aa807de457782312",
+  "dos.constructor.materialRead": "389e24cd8dabf607edac480bafe5ac1f8a4a06fa304c5e9bd3418ee3a43ba261",
+  "dos.constructor.weaponPresence": "35f08ff2fb29846ff55f977daadd15388873e8e51caa14cd6dca4f92af3556fc",
+  "animated:race": "c3487c1015f47c3ca15aa1fdf05cab8be00b0a499efec1295640eff63c7869e4",
+  "bloodLust:persistentMutation": "3bb1b17df56b8f8f7aba7fcc1dbc8cb42b26d1ab2cac26b2a7ebae3c5c271152",
+  "dos.hp.template": "1ed5e17127d38418c144f0782e544535eae3c087b20c6a87ea0f0963b73eeb9f",
+  "dos.hp.blackChannels": "b8eeb8a445c5747ce3c780d0aaf35aadee4057aa92f6b9ba3994c0867d49eb78",
+  "dos.hp.lionheart": "4276cd9a58451685464d041287e46dccc884ddc92af03fbdc180fa755bf67e44",
+  "dos.hp.level": "25fb06dc4a5ab2921b05b7e1a3ee616844750d29ba791031f6a8f017c538e883",
+  "dos.hp.charmOfLife": "4e64d2637c6de1da8c76ae332003f2b485841dca9559e08938395d0714522365",
+  "dos.hp.extraHits": "84fafa2dacc9a52ee9ad6e7e3af79b88276fcbb35e9b6e0085128fb6757459de"
 }

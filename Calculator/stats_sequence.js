@@ -1694,10 +1694,9 @@ function magicCalcBinaryStatSteps(ctx) {
       when: () => classicBerserk, apply: u => { u.def = 0; u.atk *= 2; } }),
 
     // CoM2/Warlord's Eternal Night resistance write (+0x089A8/+0x0A8A2) precedes the
-    // compiled Darkness block (+0x0A8DA/+0x0A90F). Both are before the Warps. CoM 1 instead
-    // writes its Eternal Night penalty after Tactician, below.
-    // CoM 1 makes the same write, but as the final stat write before its terminal clamp
-    // (0x90B31) rather than before the Darkness block; each version's chain places it.
+    // compiled Darkness block (+0x0A8DA/+0x0A90F). Both are before the Warps. CoM 1 calls
+    // its helper from the constructor at 0x8F2A3; dos_stat_schedule.js places that call.
+    // The legacy flat rank after Tactician remains temporary under F279.5.
     // PROVENANCE[eternalNight:enemyResistance]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:10:3810e1c47b8eb421a7ebb24f | Reference docs/DOS reconstructed/unitcalc.c@span:17:72658795c2f8899328df83db
     statStep({ id: 'eternalNight:enemyResistance', phase: 'c', writes: ['res'],
       when: u => eternalNightEnemyResPenalty(u) !== 0,

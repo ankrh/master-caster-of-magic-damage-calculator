@@ -236,31 +236,10 @@ const CHAIN_COM_6_08 = versionChain('com_6.08', [
   'debuffs:vertigo:cast', 'debuffs:warpAttack:cast', 'debuffs:warpDefense:cast',
   'debuffs:warpResist:cast', 'debuffs:mindStorm:cast',
   'a:baseCopy',
-  // The two combat-summon identity conversions, at the head of the calculated region as the
-  // modern chains rank theirs. `bu->race` (com1:0x75D56/0x75D65) and `bu->Abilities |=
-  // UA_FANTASTIC` (com1:0x75D6C) are written on the battle unit in `BU_UnitLoadToBattle` and
-  // never reach `_UNITS[]`, so they stand behind `a:baseCopy` and cannot move the permanent
-  // record the copy publishes. Their two `when`s are disjoint, so their order here is inert.
-  //
-  // **This rank is a named deviation, not the engine's position, and it is deliberately
-  // temporary.** CoM 1 reaches those three stores between two execution stages, and region `c`
-  // draws from both:
-  //   - `Load_Battle_Unit` (com1:0x75C8A..0x8F30A) applies the constructor effects, including
-  //     Survival Instinct at com1:0x8F277..0x8F29E, and returns **before** the stores. Its
-  //     `race >= RACE_FIRST_FANTASTIC` gate therefore cannot see the conversion: summoned High Men
-  //     Paladins meet that gate while still High Men.
-  //   - `BU_Apply_Battlefield_Effects` runs **after** the stores. Its second `BU_Apply_Specials`
-  //     call, com1:0x90743, is passed `battleEnchantments & ~persistentEnchantments` with the
-  //     mutations byte zero — it does not repeat the constructor's effects — so Darkness, Supreme
-  //     Light and the node effects do see the converted realm.
-  // The faithful rank is therefore *inside* region `c`, on that boundary: behind the
-  // `Load_Battle_Unit` steps and ahead of the `BU_Apply_Battlefield_Effects` ones. Head-of-`a`
-  // is neither that nor the end-of-`c` alternative; it is the rank that reproduces the behaviour
-  // the `template` misfiling had, so that F267.1 stays a reclassification and moves no number
-  // (measured: 0 of 52,440 and 0 of 7,360; end-of-`c` would move 101 census cases, and the
-  // boundary rank a subset of those). Splitting region `c` at the routine boundary is a
-  // faithfulness change with its own numbers and its own fixtures, and is not F267.1's
-  // (F267.1, and its GPT review, which supplied com1:0x90743).
+  // F279.5's temporary whole-run flat fallback only. The authoritative DOS schedule
+  // is dos_stat_schedule.js: these calculated writes run once after Load_Battle_Unit
+  // and before battlefield effects, not at this legacy head-of-a rank. The flat
+  // composer cannot represent repeated calls and remains for unqualified combinations.
   'a:constructCatapult', 'a:summonBranch',
   'a:holyBonus', 'a:resistanceToAll',
   'c:level', 'c:lucky', 'c:weapon',

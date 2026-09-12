@@ -157,6 +157,9 @@ function runDosConstructor(state, routines, request = null) {
   invokeCastRoutine(state, routines, 'dos.constructor.maskToSpecials', args, request);
   invokeCastRoutine(state, routines, 'dos.specials', args, request);
   invokeCastRoutine(state, routines, 'dos.constructor.afterSpecials', args, request);
+  if (routines['dos.constructor.hp']) invokeCastRoutine(state, routines, 'dos.constructor.hp', {
+    enchantments: requiredCastField(state.persistent, 'enchantments', 'persistent'),
+  }, request);
 }
 
 // PROVENANCE[castDosBattlefieldArguments]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=larger record and input projections remain with the F279.4 migration census; pointer=Reference docs/DOS reconstructed/unitcalc.c
@@ -170,6 +173,10 @@ function runDosBattlefield(state, routines, request = null) {
     enchantments, mutations: state.version === 'mom_1.31' ? savedMutations : 0,
   }, request);
   invokeCastRoutine(state, routines, 'dos.battlefield.afterSpecials', {}, request);
+  if (routines['dos.battlefield.hp']) invokeCastRoutine(state, routines, 'dos.battlefield.hp', {
+    enchantments: (state.persistent.enchantments | state.calculated.enchantments
+      | state.calculated.item_enchantments) >>> 0,
+  }, request);
 }
 
 function initializeDosCastState(state, routines) {
@@ -358,7 +365,9 @@ function holyWeaponCastProgram(version) {
 }
 
 function selectUnitCastExecution(input) {
-  const program = input.markedAbilities && input.markedAbilities.holyWeapon
+  const scheduleOnly = input.version === 'com_6.08'
+    && !!(input.markedAbilities?.combatSummoned || input.innateAbilities?.combatSummoned);
+  const program = (input.markedAbilities && input.markedAbilities.holyWeapon) || scheduleOnly
     ? buildHolyWeaponPilotProgram(input.version) : holyWeaponCastProgram(input.version);
   if (program.prepare) qualifyHolyWeaponPilotInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -399,7 +408,11 @@ function holyWeaponPilotDomain(input) {
     reasons.push('DOS current race has no established source byte');
   }
   if (identity.ishero) reasons.push('hero constructor and equipment');
-  if (Object.values(unittypeIdsForVersion(input.version)).includes(identity.unittype)) {
+  const dos = !input.version.startsWith('com2');
+  const summon = input.version === 'com_6.08'
+    && !!(input.markedAbilities?.combatSummoned || input.innateAbilities?.combatSummoned);
+  if (Object.values(unittypeIdsForVersion(input.version)).includes(identity.unittype)
+      && !(summon && identity.unittype === 37)) {
     reasons.push('special unit constructor or conversion');
   }
   if (input.version === 'com_6.08' && !Number.isInteger(identity.unittype)) {
@@ -413,6 +426,7 @@ function holyWeaponPilotDomain(input) {
       if (value === false || value === 0 || value === '' || value === 'none' || value == null) continue;
       if (source === 'markedAbilities' && key === 'marionettePrimary'
         && !input.markedAbilities.channeler && !(input.innateAbilities || {}).channeler) continue;
+      if (dos && ['combatSummoned', 'survivalInstinct', 'charmOfLife'].includes(key)) continue;
       if (source !== 'markedAbilities' || key !== 'holyWeapon') reasons.push(`${source}:${key}`);
     }
   }
@@ -423,6 +437,7 @@ function holyWeaponPilotDomain(input) {
     'enemyEyeOfHeaven', 'chaosSurge', 'warpReality', 'hurricane', 'poxHost', 'noHealing',
     'irrecoverableDamage', 'undeadDamage', 'baseBonusHp', 'toBlkMod',
     'hitChance', 'hitMelee', 'hitRanged', 'hitThrown', 'hitBreath', 'chaosChannels']) {
+    if (dos && ['nodeAura', 'chaosSurge', 'enemyEternalNight', 'darkness', 'trueLight'].includes(key)) continue;
     if (input[key] && input[key] !== 'none' && input[key] !== '0') reasons.push(`input:${key}`);
   }
   for (const key of ['atk', 'rtb', 'def', 'res', 'hp', 'figs', 'dmg']) {
@@ -443,6 +458,7 @@ function holyWeaponPilotDomain(input) {
     }
   }
   if (identity.race === 'Death') reasons.push('Death race implicit immunity');
+  if (summon && ![37, 54, 113].includes(identity.unittype)) reasons.push('summon caller outside the three converted unit types');
   return { identity, reasons };
 }
 
@@ -472,7 +488,7 @@ function buildHolyWeaponPilotProgram(version) {
       // admission and the source-layer write are the only route into the record.
       plan = prepareUnitStatCalculation({ ...value,
         markedAbilities: { ...value.markedAbilities, holyWeapon: false } }, true);
-      const seed = { ...copyCastRecord(plan.seed), holyWeaponPresent: false,
+      const seed = { ...copyCastRecord(plan.seed), Max_Figures: Number(value.figs || 1), holyWeaponPresent: false,
         holyWeaponConsumed: false };
       if (modern) {
         const record = { ...seed, dead: false, incombat: true, owner: 0,
@@ -499,7 +515,8 @@ function buildHolyWeaponPilotProgram(version) {
       return plan.publish(current, context(state), statTrace, state.execution, root,
         state.executionTrace, false);
     } };
-  make('pilot.prepare', () => selected(step => initPhases.has(step.phase)), base,
+  make('pilot.prepare', () => selected(step => initPhases.has(step.phase)
+    && (modern || step.id !== 'constructCatapult:weapon')), base,
     { destination: modern ? 'BaseUnits[0]' : 'persistent' });
   if (modern) {
     make('modern.recalculate.entry', noSteps);
@@ -562,7 +579,7 @@ function buildHolyWeaponPilotProgram(version) {
           const copied = { ...u }; step.apply(copied, ctx);
           for (const field of ['atk', 'rtb', 'def', 'res']) u[field] = copied[field];
         } })),
-      ...selected(step => step.phase === 'c' && ['level', 'lucky', 'weapon'].includes(step.id))]);
+      ...selected(step => step.phase === 'c' && ['level', 'lucky'].includes(step.id)).map(dosWithoutHp)]);
     make('dos.constructor.maskToSpecials', noSteps);
     make('dos.constructor.afterSpecials', noSteps);
     make('dos.battlefield.toMutationRead', noSteps);
@@ -571,8 +588,16 @@ function buildHolyWeaponPilotProgram(version) {
     // The source argument is a saved mask. In 1.31 the consumer is inline in the
     // constructor, while the two later builds execute it in each Specials invocation.
     const hwSteps = (state, args) => {
-      const present = !!(args.enchantments & flag);
+      let present = !!(args.enchantments & flag);
       const rows = [
+  // STAT-FORMULA[holyArms:battleGrant]
+  // PROVENANCE[holyArms:battleGrant]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:ad8180e26b7f5de1397ad6b2 | Reference docs/DOS reconstructed/unitcalc.c@span:35:f9111a8055fdc011273007af | Reference docs/DOS reconstructed/unitcalc.c@span:35:8515a9b92424ba7452e700ce | Reference docs/DOS reconstructed/unitcalc.c@span:35:174df4abd09c94c5077e3b00 | Reference docs/DOS reconstructed/unitcalc.c@span:35:31d97043b2d13f84f1d80775 | Reference docs/DOS reconstructed/unitcalc.c@span:35:55817194328659f428b39f39
+        { ...nativeStep('holyArms:battleGrant', 'c', ['enchantments', 'holyWeaponPresent'], u => {
+          u.enchantments = (u.enchantments | flag) >>> 0;
+          u.holyWeaponPresent = true;
+          if (version === 'mom_1.31') present = true;
+        }), sourceId: 'holyArms', sourceLabel: 'Holy Arms', when: u => state.external.holyArms
+          && (version === 'com_6.08' ? state.persistent.type < 0x97 : !u.fantastic && !(args.mutations & 32)) },
   // STAT-FORMULA[holyWeapon:melee]
   // PROVENANCE[holyWeapon:melee]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:ad8180e26b7f5de1397ad6b2 | Reference docs/DOS reconstructed/unitcalc.c@span:35:f9111a8055fdc011273007af | Reference docs/DOS reconstructed/unitcalc.c@span:35:8515a9b92424ba7452e700ce | Reference docs/DOS reconstructed/unitcalc.c@span:35:174df4abd09c94c5077e3b00 | Reference docs/DOS reconstructed/unitcalc.c@span:35:31d97043b2d13f84f1d80775 | Reference docs/DOS reconstructed/unitcalc.c@span:35:55817194328659f428b39f39
         nativeStep('holyWeapon:melee', 'c', ['toHitMelee', 'holyWeaponConsumed'], u => {
@@ -664,6 +689,7 @@ function buildHolyWeaponPilotProgram(version) {
       },
     };
   }
+  if (!modern) installDosStatSchedule(program, () => plan, () => input);
   return program;
 }
 
@@ -691,6 +717,7 @@ function qualifyHolyWeaponPilotInputs(input, program) {
         evidence, excludes: () => true };
     } else if (['initialization', 'records', 'externalScope', 'publication',
       'markedAbilities:holyWeapon', 'markedAbilities:marionettePrimary'].includes(cell.key)
+      || (!input.version.startsWith('com2') && /^(?:markedAbilities|innateAbilities):(?:combatSummoned|survivalInstinct|charmOfLife)$/.test(cell.key))
       || (cell.key.startsWith('input:') && inputRoots.has(cell.key.slice(6).split('.')[0]))) {
       program.coverage[cell.key] = { implemented: true, evidence };
     }

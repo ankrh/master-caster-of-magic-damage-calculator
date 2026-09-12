@@ -26,6 +26,7 @@ const calculatorFiles = [
   'Calculator/stats_identity.js',
   'Calculator/stats_sequence.js',
   'Calculator/cast_execution.js',
+  'Calculator/dos_stat_schedule.js',
   'Calculator/stats.js',
   'Calculator/combat_abilities.js',
   'Calculator/combat_special_attacks.js',

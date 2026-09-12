@@ -540,22 +540,12 @@ function identityConversionSteps(u, abilities, version) {
     // `units_com.js` already carries it as `baseFantastic` on templateId 174. A step re-asserting
     // it was a no-op for every roster unit, and for a custom unit it let the special-unit selector
     // override the Fantastic control the user had set. The roster owns the fact (F203).
-    // No CoM 1 identity conversion in the `template` phase either, since F267.1. The two that
-    // used to sit there — the Construct Catapult conversion and the combat-summon branch — write
-    // the **calculated** record, so they are region-`a` steps beside their modern counterparts.
-    // `BU_UnitLoadToBattle` calls `Load_Battle_Unit` (`combat.c`, com1:0x75C8A), which imports the
-    // persistent record and runs the whole unit calculation, and only *after* it returns does the
-    // summon path reach `bu->race = RACE_LIFE` (com1:0x75D56), `bu->race = RACE_NATURE`
-    // (com1:0x75D65) and `bu->Abilities |= UA_FANTASTIC` (com1:0x75D6C) — all three on the battle
-    // unit `bu`, none on `_UNITS[]`. No CoM 1 write makes the *permanent* record Fantastic, which
-    // is what lets `u.fantastic` at `template` rank be the permanent flag in all five versions.
-    // The one CoM 1 construction patch that is genuinely persistent keeps its `template` rank:
-    // `_UNITS[si].mutations = UM_MAGIC_WEAPONS` at com1:0x8EEAF, which is
-    // `template:constructCatapult:weapon` (`stats_sequence.js`), written inside `Load_Battle_Unit`
-    // ahead of the quality read at com1:0x8F024 that re-reads the record. *Where* in the
-    // calculated regions the two conversions then stand is a separate question, and the CoM 1
-    // chain entry in `stats_manifests.js` carries it: the rank they were given is a named
-    // temporary deviation, not the engine's own position.
+    // CoM's caller writes calculated race/Fantastic after Load_Battle_Unit returns
+    // (combat.c 0x75D56/0x75D65/0x75D6C). dos_stat_schedule.js executes these steps at
+    // that initial caller boundary, retaining phase a as provenance. The constructor's
+    // Catapult mutation assignment instead occurs after its saved mutation read;
+    // it is a separate persistent destination there. Only the temporary flat fallback
+    // retains the old single-pass placement until F279.5 removes that path.
     // PROVENANCE[combatSummoned]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:3:8b5b382b46651d5d1ddfb014
     statStep({ id: 'combatSummoned', phase: 'a', writes: ['fantastic'],
       when: () => isModern && combatSummonedValue,
