@@ -27,7 +27,8 @@ vocabulary matches.
 | `F250.3.reconciliation.md` | DOS cast-store coverage and remaining claims; routes to the Mind Storm/combat True Sight, Warp and overland True Sight writer evidence and diagrams |
 | `F250.4.dos.evidence.md` | Player-target Vertigo/Mind Storm Illusion refusal; bounded `combat.c` splice, raw packet and flow diagram |
 | `P1.1.evidence.md` | Shared DOS cast-exit calls and CoM's connection to existing aggregation/rebuild source; raw packet and flow diagram |
-| `P1.2.packet.md` | Prepared DOS Holy Weapon human-admission packet and known-source subtraction; proposed reconstruction remains unapproved |
+| `P1.2.packet.md` | DOS Holy Weapon human-admission raw-packet inventory and known-source subtraction |
+| `P1.3.evidence.md` | DOS Holy Weapon local admission, current record/carrier reads and conditional common-return joins; source and flow diagram |
 
 The `.c` files are shared across items and grow as items land. Reconstruction bodies go in the
 `.c`; ledgers and prose go in the evidence markdown.

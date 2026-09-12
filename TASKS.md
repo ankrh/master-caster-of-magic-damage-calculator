@@ -18,7 +18,7 @@ Unrelated work keeps its relative order after this block.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F279.3b** | Migrate Holy Weapon admission and consumers in all five versions. Uses completed F279.3c; needs the admission reconstruction proposed in Reference docs/DOS reconstructed/P1.2.packet.md (not yet approved/filed). |
+| 1 | **F279.3b** | Migrate Holy Weapon admission and consumers in all five versions. Uses completed F279.3c and P1.3. |
 | 2 | **F277.3** | Extend the DOS schedule and position CoM 1 summon conversions. Needs F279.3b. |
 | 3 | **F209.1** | Reopen F202 rulings against the settled model. Uses completed F279.2. |
 | 4 | **F209.2** | Reopen F200 stage 4 narrowing and CoM2 training coverage. Needs F209.1. |
@@ -945,8 +945,9 @@ reviewed. The user approved its rulings on 2026-09-11; they are applied in `CLAU
   with a different enchantment argument, so do not blindly apply the same bonus twice. Exercise
   admitted/refused, innate/granted where applicable, and order-sensitive combinations; report
   expected numerical corrections and traces. Use F279.3c's outer sequence; F277.3 owns the
-  remaining affected DOS schedule and summon conversion migration. Uses completed F279.3c. Missing cast
-  evidence must be resolved before claiming a faithful pilot; propose bounded reconstruction
+  remaining affected DOS schedule and summon conversion migration. Uses completed F279.3c and
+  [P1.3 local DOS admission](Reference%20docs/DOS%20reconstructed/P1.3.evidence.md). Any further cast
+  evidence gap must be resolved before claiming a faithful pilot; propose bounded reconstruction
   work rather than inferring eligibility from the recalculation reader.
 - **F279.4** after the representative cases, reconcile the entire census with the implementation.
   Fix the exact control/version lists for F272.2b and F272.2c; map every other outstanding

@@ -1748,6 +1748,9 @@ static int16_t A32_ai_shatter_candidate(int16_t spell_idx, int16_t battle_unit_i
 
 /* Combat_Spell_Target_Screen class dispatch is 131:0x85C29..0x85C4C 160:= com1:=;
    class-16 blocks are 131:0x85C55..0x85C5E, 160:0x85C50..0x85C70, com1:=. */
+/* Shatter-only projection under its dispatched type 11, not a generic target
+ * predicate for arbitrary target_type. P1.3's address entries below own the full
+ * controller splice, including CP's signed JL at 0x85F36 and earlier AL exit. */
 static int16_t A32_human_shatter_target(int16_t target_type, int16_t battle_unit_idx)
 {
     struct s_BATTLE_UNIT __far *bu = &_battle_units[battle_unit_idx];
@@ -1756,8 +1759,8 @@ static int16_t A32_human_shatter_target(int16_t target_type, int16_t battle_unit
         return ST_FALSE;                            /* 131:0x85F0F..0x85F19 160:= com1:= */
     if (target_type != COMBAT_TARGET_ENEMY_NORMAL)
         return ST_FALSE;
-    return (uint8_t)bu->race < RACE_FIRST_FANTASTIC;
-                                                    /* 131:0x85F31..0x85F50 160:= com1:= */
+    return (int8_t)bu->race < RACE_FIRST_FANTASTIC;
+                                                    /* 131:0x85F46..0x85F50 160:= com1:= */
 }
 
 /* Cast_Spell_On_Battle_Unit class dispatch is 131:0x81F4C..0x81F6F 160:= com1:=;
@@ -5987,8 +5990,8 @@ static void F250_W_draw_wrapper_notation(void)
 #undef WARP_ARG
 
 /* ===========================================================================
- * F250.4 DOS player-target predicate: bounded source splice.
- * Canonical evidence: F250.4.dos.evidence.md; raw: F250.4.dos.raw.md.
+ * F250.4 / P1.3 DOS player-target predicates: shared bounded source splice.
+ * Canonical evidence: F250.4.dos.evidence.md and P1.3.evidence.md; raw packets linked there.
  * Existing layout join: DS:922A -> BATTLE_UNIT[], stride6E; +22 Combat_Effects;
  * +18 Attribs_1; mask0008 Illusion Immunity; mask0040 Death Immunity.
  * DS:912C -> spell records, stride24; +17 magic_realm (1 Sorcery,4 Death).
@@ -6022,6 +6025,11 @@ static void F250_W_draw_wrapper_notation(void)
  * `RETF16()` pops runtime `IP`, then `CS`, and transfers there, with no immediate stack adjustment. File-offset labels are never used as pushed runtime return words.
  */
 /* Encoded/resolved FCALL_AT mapping (all builds); every route remains opaque.
+ * P1.3 sites 0x864A2/0x864B2/0x864C1/0x864D0/0x864DB use respectively
+ * 0048:00E1 / 0000:3C37 / 0000:3BFE / 0000:3BFE / 04A8:002A,
+ * the same resolved targets as the corresponding F250.4 calls below.
+ * Their continuations are 0x864A7/0x864B7/0x864C6/0x864D5/0x864E0.
+ * Runtime return IP = continuation file offset - 0x858B0 in this overlay.
  * FCALL_AT(0x086229): 0048:00E1 -> file0x8211; continuation0x8622E.
  * FCALL_AT(0x086239): 0000:3C37 -> file0x6637; continuation0x8623E.
  * FCALL_AT(0x086248): 0000:3BFE -> file0x65FE; continuation0x8624D.
@@ -6136,8 +6144,105 @@ enum {
     F250_4_PFRAME();                                       \
 } while (0)
 
-void F250_4_supplied_player_target_slices(enum F250_4_Build build)
+
+/* P1.3 uses the same live architectural notation. Additional primitives:
+ * W16 writes a word with the same segmented/wrapping rules as R16.
+ * AL/CL are low-byte register aliases; CBW_AX sign-extends AL to AX without flags.
+ * SHL16 is x86 SHL including flags; XCHG16 exchanges two words without flags;
+ * NOP_BYTES(n) represents n literal one-byte NOPs. SF/OF/CF are live flags.
+ * New entries are labels, not recovered function boundaries. Existing L86128,
+ * L8675C, L868C9 and L8692E remain the sole common class/return bodies.
+ * DS:9EC2 is _UNITS (stride20); the battle +30 word selects it. Source naming
+ * joins: unitcalc.c constructor/enchantment reads; F250.3 writer field layout.
+ * Frame P1_3_FRAME_MASK_FROM_S22 is the assembled HIGH word despite its address;
+ * P1_3_FRAME_MASK_FROM_S20 is LOW. All three builds have the same composition.
+ */
+enum {
+    P1_3_UNIT_RECORD_SHIFT      = 0x05,
+    P1_3_UNITS_POINTER      = 0x9EC2,
+    P1_3_SPELL_RECORD_SEGMENT_WORD    = 0x912E,
+    P1_3_TARGET_TYPE_WORD     = 0xC8A6,
+    P1_3_COORD_TABLE_UNKNOWN_C524     = 0xC524,
+
+    P1_3_FRAME_COORD_ROW_UNKNOWN_0A   = 0x0A,
+    P1_3_FRAME_COORD_ADD_UNKNOWN_08   = 0x08,
+    P1_3_FRAME_SELECTED              = -0x0C,
+    P1_3_FRAME_MASK_FROM_S22          = -0x10,
+    P1_3_FRAME_MASK_FROM_S20          = -0x12,
+    P1_3_FRAME_UNKNOWN_MINUS_28      = -0x28,
+    P1_3_FRAME_T_WORD_UNKNOWN_05      = -0x2A,
+
+    P1_3_BU_RACE                 = 0x0B,
+    P1_3_BU_ITEM_ENCHANTMENTS_LO                 = 0x2C,
+    P1_3_BU_ITEM_ENCHANTMENTS_HI                 = 0x2E,
+    P1_3_BU_UNIT_IDX      = 0x30,
+    P1_3_BU_CONTROLLER_IDX                 = 0x35,
+    P1_3_UNIT_TYPE                 = 0x05,
+    P1_3_UNIT_ENCHANTMENTS_LO                 = 0x18,
+    P1_3_UNIT_ENCHANTMENTS_HI                 = 0x1A,
+    P1_3_SPELL_CLASS_UNKNOWN_01       = 0x01,
+    P1_3_SPELL_CLASS_UNKNOWN_0F       = 0x0F,
+    P1_3_SPELL_HOLY_WEAPON_ID         = 0x007C,
+    P1_3_HOLY_WEAPON_MASK_WORD_20     = 0x0000,
+    P1_3_HOLY_WEAPON_MASK_WORD_22     = 0x0080,
+
+    P1_3_TYPE_UNKNOWN_01              = 0x01,
+    P1_3_TYPE_UNKNOWN_02              = 0x02,
+    P1_3_TYPE_UNKNOWN_04              = 0x04,
+    P1_3_TYPE_UNKNOWN_05              = 0x05,
+    P1_3_TYPE_UNKNOWN_0A              = 0x0A,
+    P1_3_TYPE_UNKNOWN_0B              = 0x0B,
+    P1_3_TYPE_UNKNOWN_14              = 0x14,
+    P1_3_TYPE_UNKNOWN_15              = 0x15,
+    P1_3_TYPE_UNKNOWN_17              = 0x17,
+    P1_3_TYPE_UNKNOWN_1E              = 0x1E,
+    P1_3_SELECTED_REPLACEMENT_UNKNOWN_63 = 0x0063,
+    P1_3_SPELL_ID_UNKNOWN_1F = 0x1F,
+    P1_3_SPELL_ID_UNKNOWN_3E = 0x3E,
+    P1_3_SPELL_ID_UNKNOWN_3F = 0x3F,
+    P1_3_SPELL_ID_UNKNOWN_40 = 0x40,
+    P1_3_SPELL_ID_UNKNOWN_45 = 0x45,
+    P1_3_SPELL_ID_UNKNOWN_49 = 0x49,
+    P1_3_SPELL_ID_UNKNOWN_51 = 0x51,
+    P1_3_SPELL_ID_UNKNOWN_63 = 0x63,
+    P1_3_SPELL_ID_UNKNOWN_7A = 0x7A,
+    P1_3_SPELL_ID_UNKNOWN_7D = 0x7D,
+    P1_3_SPELL_ID_UNKNOWN_83 = 0x83,
+    P1_3_SPELL_ID_UNKNOWN_86 = 0x86,
+    P1_3_SPELL_ID_UNKNOWN_8A = 0x8A,
+    P1_3_SPELL_ID_UNKNOWN_94 = 0x94,
+    P1_3_SPELL_ID_UNKNOWN_A4 = 0xA4,
+    P1_3_SPELL_ID_UNKNOWN_A8 = 0xA8,
+    P1_3_SPELL_ID_UNKNOWN_AC = 0xAC,
+    P1_3_SPELL_ID_UNKNOWN_B5 = 0xB5,
+    P1_3_SPELL_ID_UNKNOWN_CC = 0xCC
+};
+
+#define P1_3_FRAME(d) R16(SS, U16(BP + (d)))
+#define P1_3_WRITE_FRAME(d,v) W16(SS, U16(BP + (d)), (v))
+#define P1_3_LOAD_BU_PLUS_AX() do { \
+    LES_BX(F250_4_TARGET_POINTER); \
+    BX = ADD16(BX, AX); \
+} while (0)
+#define P1_3_SELECT_UNIT() do { \
+    AX = R16(ES, U16(BX + P1_3_BU_UNIT_IDX)); \
+    CL = P1_3_UNIT_RECORD_SHIFT; \
+    AX = SHL16(AX, CL); \
+    LES_BX(P1_3_UNITS_POINTER); \
+    BX = ADD16(BX, AX); \
+} while (0)
+
+/* Analysis wrapper only. Each build shares the same address-entry splice. */
+void F250_4_supplied_player_target_slices(void)
 {
+#if BUILD == MOM131
+    const enum F250_4_Build build = F250_4_MOM_131;
+#elif BUILD == CP160
+    const enum F250_4_Build build = F250_4_MOM_160;
+#else
+    const enum F250_4_Build build = F250_4_COM1;
+#endif
+L86128:
     /* 0x086128–0x08613A: first class probe, all builds. */ /* 131:0x086128,0x08613A 160:= com1:= */
     F250_4_SPELL_VIA_DX();
     CMP8(R8(ES, U16(BX + F250_4_SPELL_CLASS_OFFSET)), F250_4_CLASS_0D);
@@ -6430,9 +6535,417 @@ L86953:
     SI = POP16();
     SP = BP;
     BP = POP16();
-    RETF16();
+    RETF16(); /* terminal machine transfer; no fallthrough to P1.3 */
+
+    /* P1.3 Holy Weapon target-admission entries; evidence: P1.3.evidence.md.
+     * Live SI=124/class15/mask and DI=0 at L85E82 are bounded entry premises.
+     * Excluded arms export the actual state; returning opaque calls are conditional.
+     */
+
+#if (BUILD == MOM131)
+L85C70:
+    W16(DS, P1_3_TARGET_TYPE_WORD, P1_3_TYPE_UNKNOWN_15);  /*131:0x85C70 160:— com1:—*/
+    EXIT_TO(0x85D0E);  /*131:0x85C76 160:— com1:—*/
+#endif
+
+#if (BUILD == MOM131) || (BUILD == COM1)
+L85D63:
+    DI = XOR16(DI, DI);  /*131:0x85D63 160:— com1:0x85D63*/
+    goto L8692E;  /*131:0x85D65 160:— com1:0x85D65*/
+#endif
+
+#if (BUILD == CP160)
+L85D9E:
+    DI = XOR16(DI, DI);  /*131:— 160:0x85D9E com1:—*/
+    FALLTHROUGH_TO(0x85DA0); /* extent-end fallthrough, not an added instruction */
+#endif
+
+L85E82:
+    BX = P1_3_FRAME(P1_3_FRAME_COORD_ROW_UNKNOWN_0A);  /*131:0x85E82 160:= com1:=*/
+    BX = R16(DS, BX);  /*131:0x85E85 160:= com1:=*/
+    BX = SHL16(BX, 1);  /*131:0x85E87 160:= com1:=*/
+    AX = R16(DS, BX + P1_3_COORD_TABLE_UNKNOWN_C524);  /*131:0x85E89 160:= com1:=*/
+    BX = P1_3_FRAME(P1_3_FRAME_COORD_ADD_UNKNOWN_08);  /*131:0x85E8D 160:= com1:=*/
+    AX = ADD16(AX, R16(DS, BX));  /*131:0x85E90 160:= com1:=*/
+    BX = AX;  /*131:0x85E92 160:= com1:=*/
+    AL = R8(DS, BX);  /*131:0x85E94 160:= com1:=*/
+    CBW_AX();  /*131:0x85E96 160:= com1:=*/
+    P1_3_WRITE_FRAME(P1_3_FRAME_SELECTED, AX);  /*131:0x85E97 160:= com1:=*/
+    CMP16(P1_3_FRAME(P1_3_FRAME_SELECTED), 0);  /*131:0x85E9A 160:= com1:=*/
+    if ((SF == OF)) goto L85EA3;  /*131:0x85E9E 160:= com1:=*/
+    goto L8675F;  /*131:0x85EA0 160:= com1:=*/
+
+L85EA3:
+    F250_4_TARGET_VIA_DX();  /*131:[0x85EA3,0x85EB1) 160:= com1:=*/
+    P1_3_SELECT_UNIT();  /*131:[0x85EB1,0x85EBF) 160:= com1:=*/
+    AX = R16(ES, BX + P1_3_UNIT_ENCHANTMENTS_HI);  /*131:0x85EBF 160:= com1:=*/
+    DX = R16(ES, BX + P1_3_UNIT_ENCHANTMENTS_LO);  /*131:0x85EC3 160:= com1:=*/
+    PUSH16(AX);  /*131:0x85EC7 160:= com1:=*/
+
+#if (BUILD == COM1)
+    AX = R16(ES, BX + P1_3_UNIT_TYPE); /* word from T */  /*131:— 160:— com1:0x85EC8*/
+    P1_3_WRITE_FRAME(P1_3_FRAME_T_WORD_UNKNOWN_05, AX);  /*131:— 160:— com1:0x85ECC*/
+    NOP_BYTES(24);  /*131:— 160:— com1:[0x85ECF,0x85EE7)*/
+#endif
+
+    AX = P1_3_FRAME(P1_3_FRAME_SELECTED);  /*131:0x85EC8 160:= com1:0x85EE7*/
+    BX = F250_4_TARGET_STRIDE;  /*131:0x85ECB 160:= com1:0x85EEA*/
+    PUSH16(DX);  /*131:0x85ECE 160:= com1:0x85EED*/
+    IMUL_AX(BX);  /*131:0x85ECF 160:= com1:0x85EEE*/
+    P1_3_LOAD_BU_PLUS_AX();  /*131:[0x85ED1,0x85ED7) 160:= com1:[0x85EF0,0x85EF6)*/
+    AX = POP16(); /* saved T.word[18] */  /*131:0x85ED7 160:= com1:0x85EF6*/
+    AX = OR16(AX, R16(ES, BX + P1_3_BU_ITEM_ENCHANTMENTS_LO));  /*131:0x85ED8 160:= com1:0x85EF7*/
+    DX = POP16(); /* saved T.word[1A] */  /*131:0x85EDC 160:= com1:0x85EFB*/
+    DX = OR16(DX, R16(ES, BX + P1_3_BU_ITEM_ENCHANTMENTS_HI));  /*131:0x85EDD 160:= com1:0x85EFC*/
+
+#if (BUILD == COM1)
+    XCHG16(DX, AX); /* flags unchanged */  /*131:— 160:— com1:0x85F00*/
+#else
+    PUSH16(AX);  /*131:0x85EE1 160:= com1:—*/
+    AX = P1_3_FRAME(P1_3_FRAME_SELECTED);  /*131:0x85EE2 160:= com1:—*/
+    BX = F250_4_TARGET_STRIDE;  /*131:0x85EE5 160:= com1:—*/
+    PUSH16(DX);  /*131:0x85EE8 160:= com1:—*/
+    IMUL_AX(BX);  /*131:0x85EE9 160:= com1:—*/
+    P1_3_LOAD_BU_PLUS_AX();  /*131:[0x85EEB,0x85EF1) 160:= com1:—*/
+    AX = POP16(); /* saved accumulated DX */  /*131:0x85EF1 160:= com1:—*/
+    DX = POP16(); /* saved accumulated AX */  /*131:0x85EF2 160:= com1:—*/
+#endif
+
+    DX = OR16(DX, R16(ES, BX + F250_MT_BU_ENCHANTMENTS_LO));  /*131:0x85EF3 160:= com1:0x85F01*/
+    AX = OR16(AX, R16(ES, BX + F250_MT_BU_ENCHANTMENTS_HI));  /*131:0x85EF7 160:= com1:0x85F05*/
+    P1_3_WRITE_FRAME(P1_3_FRAME_MASK_FROM_S22, AX);  /*131:0x85EFB 160:= com1:0x85F09*/
+    P1_3_WRITE_FRAME(P1_3_FRAME_MASK_FROM_S20, DX);  /*131:0x85EFE 160:= com1:0x85F0C*/
+
+#if (BUILD == MOM131) || (BUILD == CP160)
+    F250_4_TARGET_VIA_DX();  /*131:[0x85F01,0x85F0F) 160:= com1:—*/
+#endif
+    /* Existing controller context, joined on the actual ES:BX from above. */
+L85F0F:
+    CMP8(R8(ES, BX + P1_3_BU_CONTROLLER_IDX), HUMAN_PLAYER);  /*131:0x85F0F 160:= com1:=*/
+    if (!ZF) goto L85F19;  /*131:0x85F14 160:= com1:=*/
+    goto L862F9;  /*131:0x85F16 160:= com1:=*/
+
+L85F19:
+#if (BUILD == CP160)
+    AX = R16(DS, P1_3_TARGET_TYPE_WORD);  /*131:— 160:0x85F19 com1:—*/
+    CMP8(AL, P1_3_TYPE_UNKNOWN_1E);  /*131:— 160:0x85F1C com1:—*/
+    if (ZF) goto L85F2E;  /*131:— 160:0x85F1E com1:—*/
+    CMP8(AL, P1_3_TYPE_UNKNOWN_02);  /*131:— 160:0x85F20 com1:—*/
+    if (ZF) goto L85F2E;  /*131:— 160:0x85F22 com1:—*/
+    CMP8(AL, P1_3_TYPE_UNKNOWN_14);  /*131:— 160:0x85F24 com1:—*/
+    if ((SF == OF)) goto L868C9; /* signed AL */  /*131:— 160:0x85F26 com1:—*/
+    CMP8(AL, P1_3_TYPE_UNKNOWN_0A);  /*131:— 160:0x85F2A com1:—*/
+#else
+    CMP16(R16(DS, P1_3_TARGET_TYPE_WORD), P1_3_TYPE_UNKNOWN_0A);  /*131:0x85F19 160:— com1:0x85F19*/
+    if (ZF) goto L85F2E;  /*131:0x85F1E 160:— com1:0x85F1E*/
+    CMP16(R16(DS, P1_3_TARGET_TYPE_WORD), P1_3_TYPE_UNKNOWN_02);  /*131:0x85F20 160:— com1:0x85F20*/
+    if (ZF) goto L85F2E;  /*131:0x85F25 160:— com1:0x85F25*/
+    CMP16(R16(DS, P1_3_TARGET_TYPE_WORD), P1_3_TYPE_UNKNOWN_1E);  /*131:0x85F27 160:— com1:0x85F27*/
+#endif
+    if (!ZF) goto L85F31;  /*131:0x85F2C 160:= com1:=*/
+L85F2E:
+    DI = 1;  /*131:0x85F2E 160:= com1:=*/
+
+L85F31:
+    /* A32 context supplies the old-build equality gate; CP's JL is P1.3. */
+    CMP16(R16(DS, P1_3_TARGET_TYPE_WORD), P1_3_TYPE_UNKNOWN_0B);  /*131:0x85F31 160:= com1:=*/
+#if (BUILD == CP160)
+    if ((SF != OF)) goto L85F50; /* signed word */  /*131:— 160:0x85F36 com1:—*/
+#else
+    if (!ZF) goto L85F50;  /*131:0x85F36 160:— com1:0x85F36*/
+#endif
+    F250_4_TARGET_VIA_DX();  /*131:[0x85F38,0x85F46) 160:= com1:=*/
+    CMP8(R8(ES, BX + P1_3_BU_RACE), RACE_FIRST_FANTASTIC);  /*131:0x85F46 160:= com1:=*/
+    if ((SF == OF)) goto L85F50;  /*131:0x85F4B 160:= com1:=*/
+    DI = 1;  /*131:0x85F4D 160:= com1:=*/
+
+L85F50:
+    CMP16(SI, P1_3_SPELL_ID_UNKNOWN_49);  /*131:0x85F50 160:= com1:=*/
+    if (!ZF) goto L85FC5;  /*131:0x85F53 160:= com1:=*/
+    EXIT_TO(0x85F55); /* excluded fallthrough */
+
+L85FC5:
+    CMP16(SI, P1_3_SPELL_ID_UNKNOWN_40);  /*131:0x85FC5 160:= com1:=*/
+    if (!ZF) goto L8603A;  /*131:0x85FC8 160:= com1:=*/
+    EXIT_TO(0x85FCA); /* excluded fallthrough */
+
+L8603A:
+#if (BUILD == COM1)
+    goto L8689A;  /*131:— 160:— com1:0x8603A*/
+L8603D:
+#endif
+    CMP16(SI, P1_3_SPELL_ID_UNKNOWN_7A);  /*131:0x8603A 160:= com1:0x8603D*/
+
+#if (BUILD == MOM131)
+    if (!ZF) goto L86094;  /*131:0x8603D 160:— com1:—*/
+    EXIT_TO(0x8603F);
+#elif (BUILD == CP160)
+    if (ZF) EXIT_TO(0x8604D);  /*131:— 160:0x8603D com1:—*/
+    CMP16(SI, P1_3_SPELL_ID_UNKNOWN_86);  /*131:— 160:0x8603F com1:—*/
+    if (!ZF) goto L86094;  /*131:— 160:0x86043 com1:—*/
+    EXIT_TO(0x86045);
+#else
+    if (ZF) EXIT_TO(0x86048);  /*131:— 160:— com1:0x86040*/
+    CMP16(SI, P1_3_SPELL_ID_UNKNOWN_86);  /*131:— 160:— com1:0x86042*/
+    if (!ZF) goto L86094;  /*131:— 160:— com1:0x86046*/
+    EXIT_TO(0x86048);
+#endif
+
+L86094:
+    CMP16(SI, F250_4_SPELL_ID5_EXTERNAL);  /*131:0x86094 160:= com1:=*/
+    if (!ZF) goto L860DA;  /*131:0x86097 160:= com1:=*/
+    EXIT_TO(0x86099);
+
+L860DA:
+    CMP16(SI, P1_3_SPELL_ID_UNKNOWN_51);  /*131:0x860DA 160:= com1:=*/
+    if (!ZF) goto L86128; /* supplied class context */  /*131:0x860DD 160:= com1:=*/
+    EXIT_TO(0x860DF);
+
+L862F9:
+    CMP16(R16(DS, P1_3_TARGET_TYPE_WORD), P1_3_TYPE_UNKNOWN_14);  /*131:0x862F9 160:= com1:=*/
+    if (ZF) goto L8630E;  /*131:0x862FE 160:= com1:=*/
+    CMP16(R16(DS, P1_3_TARGET_TYPE_WORD), P1_3_TYPE_UNKNOWN_02);  /*131:0x86300 160:= com1:=*/
+    if (ZF) goto L8630E;  /*131:0x86305 160:= com1:=*/
+    CMP16(R16(DS, P1_3_TARGET_TYPE_WORD), P1_3_TYPE_UNKNOWN_1E);  /*131:0x86307 160:= com1:=*/
+    if (!ZF) goto L86311;  /*131:0x8630C 160:= com1:=*/
+L8630E:
+    DI = 1;  /*131:0x8630E 160:= com1:=*/
+
+L86311:
+#if (BUILD == COM1)
+    F250_4_TARGET_VIA_DX();  /*131:— 160:— com1:[0x86311,0x8631F)*/
+    P1_3_SELECT_UNIT();  /*131:— 160:— com1:[0x8631F,0x8632D)*/
+    CMP16(R16(DS, P1_3_TARGET_TYPE_WORD), P1_3_TYPE_UNKNOWN_15);  /*131:— 160:— com1:0x8632D*/
+    if (!ZF) goto L8633E;  /*131:— 160:— com1:0x86332*/
+    CMP8(R8(ES, BX + P1_3_UNIT_TYPE), COM1_UNITTYPE_NORMAL_CEILING);  /*131:— 160:— com1:0x86334*/
+    if (!CF) goto L8633E; /* unsigned byte */  /*131:— 160:— com1:0x86339*/
+    DI = 1;  /*131:— 160:— com1:0x8633B*/
+L8633E:
+    NOP_BYTES(7);  /*131:— 160:— com1:[0x8633E,0x86345)*/
+    CMP16(R16(DS, P1_3_TARGET_TYPE_WORD), P1_3_TYPE_UNKNOWN_17);  /*131:— 160:— com1:0x86345*/
+    if (!ZF) goto L86356;  /*131:— 160:— com1:0x8634A*/
+    EXIT_TO(0x8634C);
+#else
+    CMP16(R16(DS, P1_3_TARGET_TYPE_WORD), P1_3_TYPE_UNKNOWN_15);  /*131:0x86311 160:= com1:—*/
+    if (!ZF) goto L86330;  /*131:0x86316 160:= com1:—*/
+    F250_4_TARGET_VIA_DX();  /*131:[0x86318,0x86326) 160:= com1:—*/
+    CMP8(R8(ES, BX + P1_3_BU_RACE), RACE_FIRST_FANTASTIC);  /*131:0x86326 160:= com1:—*/
+    if ((SF == OF)) goto L86330; /* signed byte */  /*131:0x8632B 160:= com1:—*/
+    DI = 1;  /*131:0x8632D 160:= com1:—*/
+L86330:
+    CMP16(R16(DS, P1_3_TARGET_TYPE_WORD), P1_3_TYPE_UNKNOWN_17);  /*131:0x86330 160:= com1:—*/
+    if (!ZF) goto L8635D;  /*131:0x86335 160:= com1:—*/
+    EXIT_TO(0x86337);
+#endif
+
+#if (BUILD == COM1)
+L86356:
+    NOP_BYTES(1);  /*131:— 160:— com1:0x86356*/
+    CMP16(SI, P1_3_SPELL_ID_UNKNOWN_CC);  /*131:— 160:— com1:0x86357*/
+    if (ZF) EXIT_TO(0x86368);  /*131:— 160:— com1:0x8635B*/
+#endif
+
+L8635D:
+    CMP16(SI, P1_3_SPELL_ID_UNKNOWN_7D);  /*131:0x8635D 160:= com1:=*/
+#if (BUILD == COM1)
+    if (ZF) EXIT_TO(0x86368);  /*131:— 160:— com1:0x86360*/
+    CMP16(SI, P1_3_SPELL_ID_UNKNOWN_94);  /*131:— 160:— com1:0x86362*/
+    if (!ZF) goto L863C5;  /*131:— 160:— com1:0x86366*/
+    EXIT_TO(0x86368);
+#else
+    if (!ZF) goto L863C5;  /*131:0x86360 160:= com1:—*/
+    EXIT_TO(0x86362);
+#endif
+
+L863C5:
+    F250_4_SPELL_VIA_DX();  /*131:[0x863C5,0x863D2) 160:= com1:=*/
+    CMP8(R8(ES, BX + F250_4_SPELL_CLASS_OFFSET), P1_3_SPELL_CLASS_UNKNOWN_01);  /*131:0x863D2 160:= com1:=*/
+    if (ZF) goto L863F0;  /*131:0x863D7 160:= com1:=*/
+    F250_4_SPELL_VIA_DX();  /*131:[0x863D9,0x863E6) 160:= com1:=*/
+    CMP8(R8(ES, BX + F250_4_SPELL_CLASS_OFFSET), P1_3_SPELL_CLASS_UNKNOWN_0F);  /*131:0x863E6 160:= com1:=*/
+    if (ZF) goto L863F0;  /*131:0x863EB 160:= com1:=*/
+    goto L8675C;  /*131:0x863ED 160:= com1:=*/
+
+L863F0:
+#if (BUILD == COM1)
+    CMP16(SI, F250_MT_SPECIAL_INDEX_COM1);  /*131:— 160:— com1:0x863F0*/
+#else
+    CMP16(SI, F250_MT_SPECIAL_INDEX_131_160);  /*131:0x863F0 160:= com1:—*/
+#endif
+    if (!ZF) goto L86468;  /*131:0x863F3 160:= com1:=*/
+    EXIT_TO(0x863F5);
+
+L86468:
+    F250_4_SPELL_VIA_DX();  /*131:[0x86468,0x86475) 160:= com1:=*/
+    AX = P1_3_FRAME(P1_3_FRAME_MASK_FROM_S22);  /*131:0x86475 160:= com1:=*/
+    DX = P1_3_FRAME(P1_3_FRAME_MASK_FROM_S20);  /*131:0x86478 160:= com1:=*/
+    DX = AND16(DX, R16(ES, BX + F250_4_SPELL_MASK_LOW_OFFSET));  /*131:0x8647B 160:= com1:=*/
+    AX = AND16(AX, R16(ES, BX + F250_4_SPELL_MASK_HIGH_OFFSET));  /*131:0x8647F 160:= com1:=*/
+    DX = OR16(DX, AX);  /*131:0x86483 160:= com1:=*/
+    if (ZF) goto L864E4;  /*131:0x86485 160:= com1:=*/
+
+    DI = XOR16(DI, DI);  /*131:0x86487 160:= com1:=*/
+    AX = SI;  /*131:0x86489 160:= com1:=*/
+    DX = F250_4_SPELL_STRIDE;  /*131:0x8648B 160:= com1:=*/
+    IMUL_AX(DX);  /*131:0x8648E 160:= com1:=*/
+    DX = R16(DS, F250_4_SPELL_POINTER);  /*131:0x86490 160:= com1:=*/
+    DX = ADD16(DX, AX);  /*131:0x86494 160:= com1:=*/
+    PUSH16(R16(DS, P1_3_SPELL_RECORD_SEGMENT_WORD));  /*131:0x86496 160:= com1:=*/
+    PUSH16(DX);  /*131:0x8649A 160:= com1:=*/
+    AX = XOR16(AX, AX);  /*131:0x8649B 160:= com1:=*/
+    PUSH16(AX);  /*131:0x8649D 160:= com1:=*/
+    AX = U16(BP + P1_3_FRAME_UNKNOWN_MINUS_28); /* LEA: flags unchanged */  /*131:0x8649E 160:= com1:=*/
+    PUSH16(AX);  /*131:0x864A1 160:= com1:=*/
+    FCALL_AT(0x864A2);  /*131:0x864A2 160:= com1:=*/
+
+L864A7: /* only actual arrival here establishes this continuation */
+    SP = ADD16(SP, 8);  /*131:0x864A7 160:= com1:=*/
+    AX = F250_4_DATA_5B48;  /*131:0x864AA 160:= com1:=*/
+    PUSH16(AX);  /*131:0x864AD 160:= com1:=*/
+    AX = F250_4_BUFFER_C7FC;  /*131:0x864AE 160:= com1:=*/
+    PUSH16(AX);  /*131:0x864B1 160:= com1:=*/
+    FCALL_AT(0x864B2);  /*131:0x864B2 160:= com1:=*/
+
+L864B7:
+    CX = POP16();  /*131:0x864B7 160:= com1:=*/
+    CX = POP16();  /*131:0x864B8 160:= com1:=*/
+    AX = U16(BP + P1_3_FRAME_UNKNOWN_MINUS_28); /* actual current BP */  /*131:0x864B9 160:= com1:=*/
+    PUSH16(AX);  /*131:0x864BC 160:= com1:=*/
+    AX = F250_4_BUFFER_C7FC;  /*131:0x864BD 160:= com1:=*/
+    PUSH16(AX);  /*131:0x864C0 160:= com1:=*/
+    FCALL_AT(0x864C1);  /*131:0x864C1 160:= com1:=*/
+
+L864C6:
+    CX = POP16();  /*131:0x864C6 160:= com1:=*/
+    CX = POP16();  /*131:0x864C7 160:= com1:=*/
+    AX = F250_4_DATA_5B5F;  /*131:0x864C8 160:= com1:=*/
+    PUSH16(AX);  /*131:0x864CB 160:= com1:=*/
+    AX = F250_4_BUFFER_C7FC;  /*131:0x864CC 160:= com1:=*/
+    PUSH16(AX);  /*131:0x864CF 160:= com1:=*/
+    FCALL_AT(0x864D0);  /*131:0x864D0 160:= com1:=*/
+
+L864D5:
+    CX = POP16();  /*131:0x864D5 160:= com1:=*/
+    CX = POP16();  /*131:0x864D6 160:= com1:=*/
+    AX = F250_4_BUFFER_C7FC;  /*131:0x864D7 160:= com1:=*/
+    PUSH16(AX);  /*131:0x864DA 160:= com1:=*/
+    FCALL_AT(0x864DB);  /*131:0x864DB 160:= com1:=*/
+
+L864E0:
+    CX = POP16();  /*131:0x864E0 160:= com1:=*/
+    goto L8675C; /* actual state, including unconstrained DI */  /*131:0x864E1 160:= com1:=*/
+
+L864E4:
+    CMP16(SI, P1_3_SPELL_ID_UNKNOWN_63);  /*131:0x864E4 160:= com1:=*/
+    if (!ZF) goto L86529;  /*131:0x864E7 160:= com1:=*/
+    EXIT_TO(0x864E9);
+
+L86529:
+    CMP16(SI, P1_3_SPELL_ID_UNKNOWN_A4);  /*131:0x86529 160:= com1:=*/
+    if (!ZF) goto L8656F;  /*131:0x8652D 160:= com1:=*/
+    EXIT_TO(0x8652F);
+
+L8656F:
+    CMP16(SI, P1_3_SPELL_ID_UNKNOWN_83);  /*131:0x8656F 160:= com1:=*/
+    if (!ZF) goto L865B6;  /*131:0x86573 160:= com1:=*/
+    EXIT_TO(0x86575);
+
+L865B6:
+    CMP16(SI, P1_3_SPELL_ID_UNKNOWN_45);  /*131:0x865B6 160:= com1:=*/
+    if (!ZF) goto L865FC;  /*131:0x865B9 160:= com1:=*/
+    EXIT_TO(0x865BB);
+
+L865FC:
+    CMP16(SI, P1_3_SPELL_ID_UNKNOWN_8A);  /*131:0x865FC 160:= com1:=*/
+    if (!ZF) goto L86643;  /*131:0x86600 160:= com1:=*/
+    EXIT_TO(0x86602);
+
+L86643:
+    CMP16(SI, P1_3_SPELL_ID_UNKNOWN_3E);  /*131:0x86643 160:= com1:=*/
+    if (!ZF) goto L86689;  /*131:0x86646 160:= com1:=*/
+    EXIT_TO(0x86648);
+
+L86689:
+#if (BUILD == COM1)
+    CMP16(SI, P1_3_SPELL_ID_UNKNOWN_A8);  /*131:— 160:— com1:0x86689*/
+#else
+    CMP16(SI, P1_3_SPELL_ID_UNKNOWN_B5);  /*131:0x86689 160:= com1:—*/
+#endif
+    if (!ZF) goto L866D0;  /*131:0x8668D 160:= com1:=*/
+    EXIT_TO(0x8668F);
+
+L866D0:
+    CMP16(SI, P1_3_SPELL_ID_UNKNOWN_3F);  /*131:0x866D0 160:= com1:=*/
+    if (!ZF) goto L86716;  /*131:0x866D3 160:= com1:=*/
+    EXIT_TO(0x866D5);
+
+L86716:
+    CMP16(SI, P1_3_SPELL_ID_UNKNOWN_1F);  /*131:0x86716 160:= com1:=*/
+    if (!ZF) goto L8675C;  /*131:0x86719 160:= com1:=*/
+    EXIT_TO(0x8671B);
+
+L8675F:
+    CMP16(R16(DS, P1_3_TARGET_TYPE_WORD), P1_3_TYPE_UNKNOWN_01);  /*131:0x8675F 160:= com1:=*/
+    if (ZF) goto L8676D;  /*131:0x86764 160:= com1:=*/
+    CMP16(R16(DS, P1_3_TARGET_TYPE_WORD), P1_3_TYPE_UNKNOWN_02);  /*131:0x86766 160:= com1:=*/
+    if (!ZF) goto L86775;  /*131:0x8676B 160:= com1:=*/
+L8676D:
+    DI = 1;  /*131:0x8676D 160:= com1:=*/
+    P1_3_WRITE_FRAME(P1_3_FRAME_SELECTED, P1_3_SELECTED_REPLACEMENT_UNKNOWN_63);  /*131:0x86770 160:= com1:=*/
+
+L86775:
+#if (BUILD == MOM131)
+    CMP16(R16(DS, P1_3_TARGET_TYPE_WORD), P1_3_TYPE_UNKNOWN_05);  /*131:0x86775 160:— com1:—*/
+    if (ZF) EXIT_TO(0x8677F);  /*131:0x8677A 160:— com1:—*/
+    goto L8681F;  /*131:0x8677C 160:— com1:—*/
+#else
+    CMP8(R8(DS, P1_3_TARGET_TYPE_WORD), P1_3_TYPE_UNKNOWN_05);  /*131:— 160:0x86775 com1:0x86775*/
+    if (ZF) EXIT_TO(0x86786);  /*131:— 160:0x8677A com1:0x8677A*/
+    CMP8(R8(DS, P1_3_TARGET_TYPE_WORD), P1_3_TYPE_UNKNOWN_04);  /*131:— 160:0x8677C com1:0x8677C*/
+    if (ZF) EXIT_TO(0x86791);  /*131:— 160:0x86781 com1:0x86781*/
+    goto L86898;  /*131:— 160:0x86783 com1:0x86783*/
+#endif
+
+#if (BUILD == MOM131)
+L8681F:
+    CMP16(R16(DS, P1_3_TARGET_TYPE_WORD), P1_3_TYPE_UNKNOWN_04);  /*131:0x8681F 160:— com1:—*/
+    if (ZF) EXIT_TO(0x86829);  /*131:0x86824 160:— com1:—*/
+    goto L868C9;  /*131:0x86826 160:— com1:—*/
+#endif
+
+#if (BUILD == CP160)
+L86898:
+    NOP_BYTES(45);  /*131:— 160:[0x86898,0x868C5) com1:—*/
+    goto L868C9;  /*131:— 160:0x868C5 com1:—*/
+#endif
+
+#if (BUILD == COM1)
+L86898:
+    goto L868BB;  /*131:— 160:— com1:0x86898*/
+
+L8689A:
+    CMP16(SI, P1_3_SPELL_ID_UNKNOWN_AC);  /*131:— 160:— com1:0x8689A*/
+    if (ZF) EXIT_TO(0x868A5);  /*131:— 160:— com1:0x8689E*/
+    CMP16(SI, P1_3_SPELL_ID_UNKNOWN_49);  /*131:— 160:— com1:0x868A0*/
+    goto L868B8; /* EB 13: unconditional, not guarded by that CMP */  /*131:— 160:— com1:0x868A3*/
+
+L868B8:
+    goto L8603D;  /*131:— 160:— com1:0x868B8*/
+    /* The flags from 0x868A0 are unused on this route;
+       0x8603D overwrites them with CMP SI,0x7A. */
+
+L868BB:
+    NOP_BYTES(10);  /*131:— 160:— com1:[0x868BB,0x868C5)*/
+    goto L868C9;  /*131:— 160:— com1:0x868C5*/
+#endif
+
+
 }
 
+#undef P1_3_FRAME
+#undef P1_3_WRITE_FRAME
+#undef P1_3_LOAD_BU_PLUS_AX
+#undef P1_3_SELECT_UNIT
 #undef F250_4_SPELL_VIA_DX
 #undef F250_4_TARGET_VIA_DX
 #undef F250_4_PAX
