@@ -18,7 +18,7 @@ Unrelated work keeps its relative order after this block.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F279.3b** | Migrate Holy Weapon admission and consumers in all five versions. Uses completed F279.3c. |
+| 1 | **F279.3b** | Migrate Holy Weapon admission and consumers in all five versions. Uses completed F279.3c; needs the admission reconstruction proposed in Reference docs/DOS reconstructed/P1.2.packet.md (not yet approved/filed). |
 | 2 | **F277.3** | Extend the DOS schedule and position CoM 1 summon conversions. Needs F279.3b. |
 | 3 | **F209.1** | Reopen F202 rulings against the settled model. Uses completed F279.2. |
 | 4 | **F209.2** | Reopen F200 stage 4 narrowing and CoM2 training coverage. Needs F209.1. |
