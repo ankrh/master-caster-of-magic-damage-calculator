@@ -349,7 +349,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'training:militaryWorkshop', 'training:lightningBlade:breath',
   'training:poolOfRepentance', 'training:dragonMound', 'training:ludusAgoge',
   'training:altarOfTheSun:holyMother', 'training:altarOfTheSun:figures',
-  'training:altarOfTheMoon', 'training:sanctaBasilica', 'training:motherFungus',
+  'training:altarOfTheMoon', 'training:sanctaBasilica', 'training:sanctaBasilica:legacySanctify', 'training:motherFungus',
   'training:alumniOfAcademy:figures',
   // The Lava Smelter block, `CreateUnit.CAS`:494-498 — five writes in one `ISBUILT(C,BLavaSmelter)`
   // block between `!NOACADEMY!` (473) and `!NOLAVASMELTER!` (502), in the file's own order. Like
@@ -403,7 +403,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // so re-reads the record itself (F263); the level reset stands behind it and takes the gate
   // latched rather than re-reading the record the clear just falsified; `stats_sequence.js` says
   // so at `buffs:spiritLink:level` (F245).
-  'buffs:rebuild', 'buffs:spiritLink',
+  'buffs:sanctify:overlandSource', 'buffs:rebuild', 'buffs:spiritLink',
   'buffs:spiritLink:sapiens', 'buffs:spiritLink:fantastic', 'buffs:spiritLink:level',
   'buffs:destiny', 'buffs:destiny:supernatural', 'buffs:destiny:level',
   // Then the detrimental ones. Rust's material clear, the nine curse writes and Destiny's writes
@@ -413,7 +413,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'debuffs:weakness:cast', 'debuffs:blackSleep:cast', 'debuffs:shatter:cast',
   'debuffs:vertigo:cast', 'debuffs:warpAttack:cast', 'debuffs:warpDefense:cast',
   'debuffs:warpResist:cast', 'debuffs:nausea:cast', 'debuffs:mindStorm:cast',
-  'a:baseCopy',
+  'a:baseCopy', 'a:modernEnchantmentMerge',
   'a:combatSummoned', 'a:chosen',
   'a:constructCatapult', 'a:callToArmsPaladins', 'a:chaosChannels:fireBreath:race',
   'a:chaosChannels:fireBreath', 'b:spiritLink', 'b:marionetteChanneler', 'b:marionette:stats',
@@ -445,7 +445,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'b:outlanderXenoveterinary', 'b:magitekEngine', 'b:bombsGrenades',
   'b:upgradedExplosive:ranged', 'b:upgradedExplosive:fireBreath',
   'b:outlanderBallisticsTraining', 'b:outlanderXenopsychology', 'b:outlanderRadio',
-  'b:battleArmor', 'b:berserkWarlord', 'b:nausea', 'b:uphillBattle', 'b:soulFlay', 'b:sanctify',
+  'b:battleArmor', 'b:berserkWarlord', 'b:nausea', 'b:uphillBattle', 'b:soulFlay', 'b:sanctify', 'b:sanctify:fantastic',
   'b:eternalNight:poorVision',
   'b:greatUnbinding', 'b:prayer', 'b:rally', 'b:trueLight', 'b:plague', 'b:goblinPox',
   'b:luckyStar', 'b:disheartenProphecy', 'b:wallOfFire:garrison', 'b:godsPlayDices',
@@ -470,7 +470,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'c:vertigo', 'c:weakness', 'c:mindStorm', 'c:warpAttack', 'c:warpDefense', 'c:warpResist',
   'c:shatter', 'c:spellWard', 'c:tactician',
   // `UnitCalc.CAS!NOTPLANEWALK!+2..+12 ", +1 poison and gain poison immunity :" "!NOVENOM!"`, ahead of every other represented write of that file.
-  'd:venom',
+  'd:venom', 'd:sanctify:lateRace',
   'd:mechanicalExpert', 'd:weakness',
   // `UnitCalc.CAS!NOANGELICGUARDIAN!+2..+12 ": on the opposite, Night Goblin gain bonus from Darkness or Eternal Night :"`, between combat Flame Blade (`UnitCalc.CAS!NOTZEAL!+8 "IF (GETCOMBATENCHANTMENTFLAG(U,EncFlameBlade,0)>0) THEN {"`) and Rust (`UnitCalc.CAS!NOTCITY!+11 "IF (GETENCHANTMENTFLAG(U,EncRust,0)=0) THEN { GOTO"`).
   'd:trueSight', 'd:flameBlade', 'd:nightGoblinsNightVision', 'd:rust', 'd:hurricane',
@@ -502,3 +502,14 @@ function statChain(version) {
   if (!chain) throw new Error(`no execution chain for version ${version}`);
   return chain;
 }
+
+// Assumed order of the currently migrated cast requests. The overland source must be
+// applied before the fresh-combat transition and combat-only requests. Other requests
+// remain uncovered until their source schedules join this versioned manifest.
+const CAST_REQUEST_CHAINS = Object.freeze({
+  'mom_1.31': Object.freeze(['holyWeapon']),
+  'mom_cp_1.60.00': Object.freeze(['holyWeapon']),
+  'com_6.08': Object.freeze(['holyWeapon']),
+  'com2_1.05.11': Object.freeze(['holyWeapon']),
+  'com2_warlord_1.5.12.9': Object.freeze(['sanctify', 'holyWeapon']),
+});

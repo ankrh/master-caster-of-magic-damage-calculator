@@ -614,28 +614,25 @@ function identityConversionSteps(u, abilities, version) {
       phase: 'b', writes: ['race', 'fantastic'],
       when: (u, ctx) => hasAbil(abilities, 'fieryFury') && !!ctx.base.fantastic,
       apply: u => { u.race = 'Chaos'; u.fantastic = true; } }),
-    // Sanctify writes the Life realm unconditionally; its separate Fantastic write is gated on
-    // a non-hero clergy unit. Two writes, not the three-branch compact-token approximation the
-    // realm-less `hero` token used to force.
-    //
-    // The `sanctify` gate is the one grantable-ability read F202 left standing that a positioned
-    // grant really can move, and it cannot move under F202 alone. Sancta Basilica's block writes
-    // `SETSTAT(U,SResist,1,+3)` and then `SETENCHANTMENTFLAG(U,EncSanctify,ABase,1)` in two of its
-    // four `STypeID` branches (`CreateUnit.CAS!NOFROSTCLUB!+5..+14 "SETSTAT(U,SResist,1,(GetStat(U,SResist,1)+3));" "SETENCHANTMENTFLAG(U,EncSanctify,ABase,1);"`), and it carries a stat delta rather than a bare
-    // flag, so it is already
-    // `training:sanctaBasilica`. F200 stage 3 widens that step onto these branches, at which point the
-    // flag is a positioned write and this gate must read the record. What used to block doing it
-    // here was the identity projection, which replayed the conversion list alone and so could not
-    // see `training:sanctaBasilica`; F246 deleted the projection, so nothing stands in the way of
-    // the record read any more and F200 stage 3 can simply make it.
+    // The early script is behind INCOMBAT; its Life and clergy-Fantastic writes are
+    // independent. Both execution modes read the positioned calculated aggregate carrier.
     // PROVENANCE[sanctify]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:9:e23e1931b3ccaf4ea86bae2e
-    statStep({ id: 'sanctify', sourceLabel: 'Sanctify', phase: 'b',
-      writes: ['race', 'fantastic'],
-      when: () => hasAbil(abilities, 'sanctify'),
-      apply: u => {
-        u.race = 'Life';
-        if (hasAbil(abilities, 'clergy') && !isHero) u.fantastic = true;
-      } }),
+    statStep({ id: 'sanctify', sourceLabel: 'Sanctify', phase: 'b', writes: ['race'],
+      when: u => !!u.incombat && !!u.EnchantmentFlags.EncSanctify,
+      apply: u => { u.race = 'Life'; } }),
+    // PROVENANCE[sanctify:fantastic]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:9:e23e1931b3ccaf4ea86bae2e
+    statStep({ id: 'sanctify:fantastic', sourceId: 'sanctify', sourceLabel: 'Sanctify',
+      phase: 'b', writes: ['fantastic'],
+      when: (u, ctx) => !!u.incombat && !!u.EnchantmentFlags.EncSanctify
+        && !!ctx.base.clergy && !u.ishero,
+      apply: u => { u.fantastic = true; } }),
+    // UnitCalc's late correction precedes its INCOMBAT guard. Compiled conversion may
+    // overwrite the earlier Life race, so this is a separate write in both contexts.
+    // PROVENANCE[sanctify:lateRace]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:14:90644dfc7df6d99cd8c8157a
+    statStep({ id: 'sanctify:lateRace', sourceId: 'sanctify', sourceLabel: 'Sanctify',
+      phase: 'd', writes: ['race'],
+      when: u => !!u.EnchantmentFlags.EncSanctify && u.race !== 'Life',
+      apply: u => { u.race = 'Life'; } }),
     // PROVENANCE[chaosChannels:flight]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:5:2ae7951f1bbf4272fb3fb151 | Reference docs/DOS reconstructed/unitcalc.c@span:6:e09942f2ee9f377d85168241 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:11:81ed5af7fe4aa5e7b8bcf958
     statStep({ id: 'chaosChannels:flight',
       sourceLabel: 'Chaos Channels', phase: 'c', writes: ['race', 'fantastic'],

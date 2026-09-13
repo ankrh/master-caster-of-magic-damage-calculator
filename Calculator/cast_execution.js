@@ -55,11 +55,16 @@ function invokeCastRoutine(state, routines, name, args = {}, request = null) {
   }), record, context);
 }
 
-function castRecordOperation(state, name, phase, record, fields, apply, request = null, destination = 'calculated') {
+function castRecordOperation(state, name, phase, record, fields, apply, request = null, destination = 'calculated', stepOptions = {}) {
+  const { boundary, ...metadata } = stepOptions;
   const operation = { [name]: { record: () => record, destination, steps: () => [statStep({
     id: name, sourceId: name, sourceLabel: name, phase, writes: fields,
-    apply,
-  })] } };
+    apply, ...metadata,
+  }), ...(boundary ? [statStep({ id: metadata.sourceId || name, sourceId: metadata.sourceId || name,
+    sourceLabel: metadata.sourceLabel || name, phase, writes: [], boundary: true,
+    projectionOf: `${phase}:${metadata.sourceId || name}`, apply: () => {} })] : [])] } };
+  // A nonwriting hover boundary belongs to the same invocation as its actual record copy;
+  // it must not turn the copy into a boundary step that declares engine writes.
   return invokeCastRoutine(state, operation, name, {}, request);
 }
 
@@ -70,6 +75,7 @@ function executeCastRequests(state, program, requests) {
   for (const request of requests) {
     if (state.attempted.has(request.id)) throw new Error(`cast execution: request ${request.id} was already attempted`);
     state.attempted.add(request.id);
+    if (program.beforeRequest) program.beforeRequest(state, request);
     const handler = program.handlers[request.key];
     if (!handler) throw new Error(`cast execution: missing handler ${request.key}`);
     const reads = [];
@@ -92,6 +98,7 @@ function executeCastRequests(state, program, requests) {
     }
     // Store/no-op status comes from the executed writes. An unchanged store does not suppress
     // its continuation, and a rejected request does not enter an admitted continuation.
+    if (handler.enter) handler.enter(state, request, admission);
     const beforeWrite = state.trace.length;
     invokeCastRoutine(state, program.routines, handler.writeRoutine, request.parameters || {}, request);
     state.events.push(Object.freeze({ kind: 'application', requestId: request.id,
@@ -99,6 +106,7 @@ function executeCastRequests(state, program, requests) {
       changed: state.trace.slice(beforeWrite).some(event => event.changes && Object.keys(event.changes).length > 0) }));
     handler.continue(state, request, admission);
   }
+  if (program.finalize) program.finalize(state);
   return state;
 }
 
@@ -214,14 +222,19 @@ function resetModernUnitProjection(base, calculated) {
     ? { known: true, value: calculated.combatmaxmoves } : { known: false };
   for (const field of Object.keys(calculated)) delete calculated[field];
   Object.assign(calculated, copyCastRecord(base));
-  const aggregate = requiredCastField(calculated, 'EnchantmentFlags', 'Units');
+  mergeModernEnchantmentFlags(calculated);
+  return savedMovement;
+}
+
+// Shared merge implementation; both callers identify their own source position.
+function mergeModernEnchantmentFlags(record) {
+  const aggregate = requiredCastField(record, 'EnchantmentFlags', 'Units');
   aggregate.EncMagic = false;
   const layers = ['ItemEnchantmentFlags', 'CombatEnchantmentFlags', 'OverlandEnchantmentFlags']
-    .map(field => requiredCastField(calculated, field, 'Units'));
+    .map(field => requiredCastField(record, field, 'Units'));
   // The qualified field projection includes every modeled flag in any supplied layer.
   const flags = new Set([Object.keys(aggregate), ...layers.map(Object.keys)].flat());
   for (const flag of flags) aggregate[flag] = !!(aggregate[flag] || layers.some(layer => layer[flag]));
-  return savedMovement;
 }
 
 function runModernRecalculation(state, routines, args, request = null) {
@@ -236,7 +249,8 @@ function runModernRecalculation(state, routines, args, request = null) {
   // STAT-FORMULA[modern.recalculate.baseCopyAndMerge]
   // PROVENANCE[modern.recalculate.baseCopyAndMerge]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:35:3ec46b9d955eaba67e943769 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:35:3297b91de9254d6ef10e39a8
     castRecordOperation(state, 'modern.recalculate.baseCopyAndMerge', 'a', units[slot], fields,
-      () => { previousMovement[slot] = resetModernUnitProjection(bases[slot], units[slot]); }, request, `Units[${slot}]`);
+      () => { previousMovement[slot] = resetModernUnitProjection(bases[slot], units[slot]); }, request, `Units[${slot}]`,
+      { boundary: true, sourceId: 'baseCopy', sourceLabel: 'Calculated record seeded from the permanent record' });
     invokeCastRoutine(state, routines, 'modern.recalculate.firstLoop',
       { ...args, slot }, request);
   }
@@ -253,18 +267,32 @@ function continueModernCombatCast(state, routines, request) {
   runModernRecalculation(state, routines, { com: true, tap: -1, tax: -1, tay: -1 }, request);
 }
 
-// Only the approved pilot is constructed here. Other candidate casts remain unimplemented
-// input cells, not guessed attempts; marked nonRecord/training sources remain context.
-function holyWeaponCastRequests(input) {
-  if (!input.markedAbilities || !input.markedAbilities.holyWeapon) return [];
-  const definition = ENCHANTMENT_DEFS.find(def => def.key === 'holyWeapon');
-  if (!definition) throw new Error('Holy Weapon pilot has no enchantment definition');
-  const origin = ABILITY_KEY_ORIGINS.holyWeapon.find(row => row.versions.includes(input.version)
-    && row.origin === 'buffs');
-  if (!origin) throw new Error(`Holy Weapon has no cast origin for ${input.version}`);
-  return [Object.freeze({ id: `${input.prefix || 'unit'}:holyWeapon:0`, key: definition.key,
-    label: definition.label, phase: ORIGIN_PHASE[origin.origin],
-    source: 'markedAbilities', parameters: copyStatInvocationValue({ value: input.markedAbilities.holyWeapon }) })];
+// Overland requests precede combat requests in the approved fresh-combat composition.
+// Only implemented cast handlers are constructed; other marked casts remain unresolved cells.
+// One native store implementation, shared by the executor and F279.5's temporary flat
+// cast-source phase. The latter assumes admission/timing and does not claim qualification.
+function sanctifySourceStep(when = () => true) {
+      // F250.2.overland-store $5C4D79: group 1 stores into the OVERLAND layer.
+      // STAT-FORMULA[sanctify:overlandSource]
+      // PROVENANCE[sanctify:overlandSource]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F250.2.overland-store.reconstruction.md@span:25:a2f2e4e39294350d4cf34f65
+  return statStep({ id: 'sanctify:overlandSource', sourceId: 'sanctify', sourceLabel: 'Sanctify',
+    phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true, when,
+    apply: u => { u.OverlandEnchantmentFlags.EncSanctify = true; } });
+}
+
+function unitCastRequests(input) {
+  const keys = CAST_REQUEST_CHAINS[input.version];
+  if (!keys) throw new Error(`No cast request chain for ${input.version}`);
+  return keys.filter(key => input.markedAbilities?.[key]).map((key, index) => {
+    const definition = ENCHANTMENT_DEFS.find(def => def.key === key);
+    const origin = ABILITY_KEY_ORIGINS[key].find(row => row.versions.includes(input.version)
+      && row.origin === 'buffs');
+    if (!definition || !origin) throw new Error(`Cast ${key} has no definition/origin for ${input.version}`);
+    return Object.freeze({ id: `${input.prefix || 'unit'}:${key}:${index}`, key,
+      label: definition.label, phase: ORIGIN_PHASE[origin.origin],
+      context: key === 'sanctify' ? 'overland' : 'combat',
+      source: 'markedAbilities', parameters: copyStatInvocationValue({ value: input.markedAbilities[key] }) });
+  });
 }
 
 function castInputCells(input) {
@@ -312,21 +340,22 @@ function qualifyCastProgram(input, program) {
       throw new Error(`cast coverage ${cell.key} has no evidence locator`);
     }
     if (coverage.excludes && coverage.excludes(input)) return { ...cell, status: 'inapplicable', evidence: coverage.evidence };
-    if (coverage.implemented === true) return { ...cell, status: 'qualified', evidence: coverage.evidence };
+    if (coverage.implemented === true) return { ...cell, status: 'qualified', evidence: coverage.evidence,
+      ...(coverage.scope ? { scope: coverage.scope } : {}) };
     return { ...cell, status: 'unresolved', owner: coverage.owner,
       reason: coverage.reason, evidence: coverage.evidence };
   });
   const missing = [];
   for (const cell of cells) {
     if (cell.category === 'markedAbilities' && cell.origins.some(origin =>
-      ['immunities', 'buffs', 'debuffs'].includes(origin)) && cell.key !== 'markedAbilities:holyWeapon') {
+      ['immunities', 'buffs', 'debuffs'].includes(origin)) && !unitCastRequests(input).some(request => cell.key === `markedAbilities:${request.key}`)) {
       missing.push(`request-construction:${cell.key}`);
     }
   }
   for (const name of ['prepare', 'initialize', 'publish']) {
     if (typeof program[name] !== 'function') missing.push(name);
   }
-  for (const request of holyWeaponCastRequests(input)) {
+  for (const request of unitCastRequests(input)) {
     const handler = program.handlers[request.key];
     if (!handler || ['admit', 'continue'].some(key => typeof handler[key] !== 'function')
         || typeof handler.writeRoutine !== 'string' || !castRoutineImplemented(program.routines[handler.writeRoutine])) {
@@ -354,7 +383,7 @@ const MODERN_CAST_ROUTINES = Object.freeze(['modern.recalculate.entry', 'modern.
 
 // Unmigrated request domains retain a capability manifest so their lazy ledger names
 // missing preparation/publication and source coverage.
-function holyWeaponCastProgram(version) {
+function unimplementedCastProgram(version) {
   const modern = version.startsWith('com2');
   const routines = {};
   return { version, routines, handlers: {}, coverage: {}, prepare: null, publish: null,
@@ -367,9 +396,10 @@ function holyWeaponCastProgram(version) {
 function selectUnitCastExecution(input) {
   const scheduleOnly = input.version === 'com_6.08'
     && !!(input.markedAbilities?.combatSummoned || input.innateAbilities?.combatSummoned);
-  const program = (input.markedAbilities && input.markedAbilities.holyWeapon) || scheduleOnly
-    ? buildHolyWeaponPilotProgram(input.version) : holyWeaponCastProgram(input.version);
-  if (program.prepare) qualifyHolyWeaponPilotInputs(input, program);
+  const program = (input.markedAbilities && (input.markedAbilities.holyWeapon
+    || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify))) || scheduleOnly
+    ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
+  if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
   // Unmigrated domains enumerate diagnostic cells lazily; implemented programs qualify
   // their complete dependency closure before execution.
@@ -384,7 +414,7 @@ function executeQualifiedUnitCasts(input, selection) {
   if (qualification.mode !== 'cast') throw new Error('cast execution: input domain is not qualified');
   const program = selection.program;
   const state = createCastState(input.version, program.prepare(input));
-  executeCastRequests(state, program, holyWeaponCastRequests(input));
+  executeCastRequests(state, program, unitCastRequests(input));
   const result = program.publish(state, input);
   // Publishers own numeric output and its field projections. Invocation/full execution
   // properties are supplied here so every cast-mode result retains the F279.3a interface.
@@ -401,7 +431,7 @@ function executeQualifiedUnitCasts(input, selection) {
 }
 // Restricted dependency closure for the first cast-to-consumer migration. Additional
 // controls keep the explicit whole-run fallback until their assigned migrations land.
-function holyWeaponPilotDomain(input) {
+function unitCastDomain(input) {
   const identity = unitIdentityRecordSeed(input);
   const reasons = [];
   if (!input.version.startsWith('com2') && dosRaceByte(identity.race) === null) {
@@ -427,6 +457,9 @@ function holyWeaponPilotDomain(input) {
       if (source === 'markedAbilities' && key === 'marionettePrimary'
         && !input.markedAbilities.channeler && !(input.innateAbilities || {}).channeler) continue;
       if (dos && ['combatSummoned', 'survivalInstinct', 'charmOfLife'].includes(key)) continue;
+      if (input.version === 'com2_warlord_1.5.12.9'
+        && ((source === 'markedAbilities' && key === 'sanctify')
+          || (source === 'innateAbilities' && key === 'clergy'))) continue;
       if (source !== 'markedAbilities' || key !== 'holyWeapon') reasons.push(`${source}:${key}`);
     }
   }
@@ -462,7 +495,7 @@ function holyWeaponPilotDomain(input) {
   return { identity, reasons };
 }
 
-function buildHolyWeaponPilotProgram(version) {
+function buildUnitCastProgram(version) {
   const modern = version.startsWith('com2');
   const routines = {};
   let plan;
@@ -481,22 +514,38 @@ function buildHolyWeaponPilotProgram(version) {
   const nativeStep = (id, phase, writes, apply) => statStep({ id, phase,
     sourceId: 'holyWeapon', sourceLabel: 'Holy Weapon', writes, apply });
   const program = { version, routines, handlers: {}, coverage: {},
-    requiredRoutines: modern ? MODERN_CAST_ROUTINES : DOS_CAST_ROUTINES,
+    requiredRoutines: modern ? [...MODERN_CAST_ROUTINES,
+      ...(version === 'com2_warlord_1.5.12.9' ? ['modern.overland.initialize',
+        'modern.overland.entry', 'modern.overland.script', 'modern.overland.checkForDrowning.entry',
+        'modern.overland.checkForDrowning.survivalBoundary', 'modern.overland.refreshUnitsOnMapStatus',
+        'modern.overland.recalculateVisibility', 'modern.overland.resetAllCityData'] : [])] : DOS_CAST_ROUTINES,
     prepare: value => {
       input = value;
       // The selected cast is a request. It is absent from the source-step environment;
       // admission and the source-layer write are the only route into the record.
       plan = prepareUnitStatCalculation({ ...value,
-        markedAbilities: { ...value.markedAbilities, holyWeapon: false } }, true);
+        markedAbilities: { ...value.markedAbilities, holyWeapon: false,
+          ...(version === 'com2_warlord_1.5.12.9' ? { sanctify: false } : {}) } }, true);
       const seed = { ...copyCastRecord(plan.seed), Max_Figures: Number(value.figs || 1), holyWeaponPresent: false,
         holyWeaponConsumed: false };
       if (modern) {
-        const record = { ...seed, dead: false, incombat: true, owner: 0,
-          plane: 0, overlandx: 0, overlandy: 0,
-          EnchantmentFlags: { EncHolyWeapon: false, EncMagic: false },
+        // Explicit overland/combat starting context; F273.1e does not prove a template
+        // incombat zero (NewUnit's noncombat branch retains that byte).
+        const record = { ...seed, dead: false, incombat: !value.markedAbilities?.sanctify, owner: 0,
+          clergy: !!value.innateAbilities?.clergy,
+          // F273.1e: LoadUnitsINI word +$506 zero survives the nonhero NewUnit copy.
+          // Normal RTL/INI ownership and nonaliasing are the source composition boundary.
+          Totaldamage: Number(value.dmg || 0), Overdamage: 0,
+          // F273.1e $629BB7/$629BC4/$629BD1 initialize the template location to 1.
+          // Representative valid indices only; no terrain or stack state is inferred.
+          plane: 1, overlandx: 1, overlandy: 1,
+          EnchantmentFlags: { EncHolyWeapon: false, EncSanctify: false, EncMagic: false },
           ItemEnchantmentFlags: {}, CombatEnchantmentFlags: {}, OverlandEnchantmentFlags: {} };
-        return { template: { seed }, persistent: { units: [record] },
-          calculated: { units: [{}] }, external: { modeledUnitCount: 1, holyArms: false } };
+        return { template: { seed, spells: version === 'com2_warlord_1.5.12.9'
+          ? { sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 } } : {} },
+          persistent: { units: [record] }, calculated: { units: [{}] },
+          external: { modeledUnitCount: 1, holyArms: false,
+            isCombat: record.incombat, caster: 0, target: 1 } };
       }
       return { template: { battlePrefix: seed, toHit: 30 + Number(value.toHitMod || 0) },
         persistent: { ...seed, type: seed.unittype, unit_idx: 0, owner_idx: 0,
@@ -505,7 +554,9 @@ function buildHolyWeaponPilotProgram(version) {
     },
     initialize: state => {
       invokeCastRoutine(state, routines, 'pilot.prepare');
-      if (modern) runModernRecalculation(state, routines, { com: true, tap: -1, tax: -1, tay: -1 });
+      if (modern) {
+        runModernRecalculation(state, routines, { com: base(state).incombat, tap: -1, tax: -1, tay: -1 });
+      }
       else initializeDosCastState(state, routines);
     },
     publish: state => {
@@ -519,8 +570,10 @@ function buildHolyWeaponPilotProgram(version) {
     && (modern || step.id !== 'constructCatapult:weapon')), base,
     { destination: modern ? 'BaseUnits[0]' : 'persistent' });
   if (modern) {
-    make('modern.recalculate.entry', noSteps);
-    make('modern.recalculate.firstLoop', () => selected(step => !initPhases.has(step.phase)
+    const modernReads = () => ({ persistent: ['units'], calculated: ['units'], external: ['isCombat'] });
+    make('modern.recalculate.entry', noSteps, unit, { recordReads: modernReads });
+    make('modern.recalculate.firstLoop', () => selected(step => ['a', 'b', 'c', 'd', 'e'].includes(step.phase)
+      && !['baseCopy', 'modernEnchantmentMerge'].includes(step.id)
       && (step.phase !== 'e' || ['modernClampCommon', 'clamp'].includes(step.id)))
   // STAT-FORMULA[holyWeapon:fantasticMagic]
   // PROVENANCE[holyWeapon:fantasticMagic]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:11:b632ecc3e82f6c2d66e78d32
@@ -536,11 +589,94 @@ function buildHolyWeaponPilotProgram(version) {
           u.EnchantmentFlags.EncMagic = true;
           u.holyWeaponPresent = true;
         }, writes: [...step.writes, 'holyWeaponConsumed', 'holyWeaponPresent', 'EnchantmentFlags'],
-      } : step).map((step, sourceOrder) => ({ ...step, sourceOrder })));
+      } : step).map((step, sourceOrder) => ({ ...step, sourceOrder })), unit, { recordReads: modernReads });
     make('modern.recalculate.auraBoundary', noSteps);
     make('modern.recalculate.secondLoop', () => selected(step => step.phase === 'e'
-      && !['modernClampCommon', 'clamp'].includes(step.id)));
+      && !['modernClampCommon', 'clamp'].includes(step.id)), unit, { recordReads: modernReads });
     make('modern.cast.script', noSteps);
+    // F273.1a: selected slot 138 skips every OLSpell unit-writing branch. The common
+    // script still performs external reads/counter updates; this is only its unit projection.
+    make('modern.overland.initialize', noSteps);
+    make('modern.overland.entry', noSteps);
+    make('modern.overland.script', noSteps);
+    // F273.1f: these source intervals retain their real order. Only their unit-stat
+    // projection is empty, conditional on normal surviving preparation without death/report/error calls;
+    // actual secondary-coordinate, map, discovery, contact and cache writes are not absent.
+    make('modern.overland.checkForDrowning.entry', noSteps, unit,
+      { label: 'Checkfordrowning entry: unconditional recalculation follows' });
+    make('modern.overland.checkForDrowning.survivalBoundary', noSteps, unit,
+      { label: 'Drowning predicates: conditional surviving-participant projection; no terrain/stack default' });
+    make('modern.overland.refreshUnitsOnMapStatus', noSteps, unit,
+      { label: 'Map refresh: secondary-coordinate/map writes outside qualified unit-stat readers' });
+    make('modern.overland.recalculateVisibility', noSteps, unit,
+      { label: 'Visibility: discovery/contact writes outside qualified unit-stat readers' });
+    make('modern.overland.resetAllCityData', noSteps, unit,
+      { label: 'City reset: invalidation writes outside qualified unit-stat readers' });
+    const enterCombat = state => {
+      if (base(state).incombat) return;
+      // The established fresh-combat starting-state convention, not another spell cast.
+      // PROVENANCE[modern.enterCombat]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=fresh-combat starting-state convention, not a reconstructed combat-entry write; pointer=CLAUDE.md
+      castRecordOperation(state, 'modern.enterCombat', 'a', base(state), ['incombat'],
+        u => { u.incombat = true; }, null, 'BaseUnits[0]');
+      // PROVENANCE[modern.enterCombat.context]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=separate global combat context supplied by the fresh-combat starting-state convention, not a reconstructed entry write; pointer=CLAUDE.md
+      castRecordOperation(state, 'modern.enterCombat.context', 'a', state.external, ['isCombat'],
+        external => { external.isCombat = true; }, null, 'external');
+      runModernRecalculation(state, routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    };
+    program.beforeRequest = (state, request) => {
+      if (request.context === 'combat') enterCombat(state);
+      else if (request.context === 'overland') {
+        if (state.external.isCombat || base(state).incombat) {
+          throw new Error('overland Sanctify request cannot enter after the combat transition');
+        }
+      }
+    };
+    program.finalize = enterCombat;
+    if (version === 'com2_warlord_1.5.12.9') {
+      make('sanctify.write', () => [sanctifySourceStep()], base, { destination: 'BaseUnits[0]' });
+      program.handlers.sanctify = {
+        admit: (state, request, read) => {
+          const permanent = read('persistent', 'units')[0];
+          const current = read('calculated', 'units')[0];
+          const spells = read('template', 'spells');
+          const caster = read('external', 'caster');
+          if (spells.sanctify.slot !== 138 || spells.sanctify.group !== 1
+              || spells.sanctify.enchantment !== 42 || spells.sanctify.location !== 1) {
+            throw new Error('Sanctify runtime definition is outside the qualified source slice');
+          }
+          // F264.1 is a last-result ladder. Group 1 has no Fantastic refusal.
+          // Heroes are outside this qualified domain: NonHero runtime loading is unresolved.
+          let reason = current.owner === caster ? 'friendly group-1 target with an empty cast source'
+            : 'current owner is not the caster';
+          let admitted = current.owner === caster;
+          if (permanent.OverlandEnchantmentFlags.EncSanctify
+              || permanent.CombatEnchantmentFlags.EncSanctify) {
+            admitted = false; reason = 'Sanctify already occupies an overland or combat source';
+          }
+          return { admitted, reason };
+        }, writeRoutine: 'sanctify.write',
+        enter: (state, request) => {
+          invokeCastRoutine(state, routines, 'modern.overland.initialize', { spell: 138 }, request);
+          invokeCastRoutine(state, routines, 'modern.overland.entry',
+            { spell: 138, target: state.external.target, caster: state.external.caster }, request);
+        },
+        continue: (state, request) => {
+          const target = unit(state);
+          // $5C5032 is the local pass before OLSpell. Checkfordrowning subsequently
+          // enters another real pass at $5F299C (F273.1f), without a location filter.
+          runModernRecalculation(state, routines, { com: false,
+            tap: target.plane, tax: target.overlandx, tay: target.overlandy }, request);
+          invokeCastRoutine(state, routines, 'modern.overland.script', { spell: 138 }, request);
+          invokeCastRoutine(state, routines, 'modern.overland.checkForDrowning.entry', {}, request);
+          runModernRecalculation(state, routines, { com: false, tap: -1, tax: -1, tay: -1 }, request);
+          invokeCastRoutine(state, routines, 'modern.overland.checkForDrowning.survivalBoundary', {}, request);
+          invokeCastRoutine(state, routines, 'modern.overland.refreshUnitsOnMapStatus', { ownerset: true }, request);
+          invokeCastRoutine(state, routines, 'modern.overland.recalculateVisibility', {}, request);
+          invokeCastRoutine(state, routines, 'modern.overland.resetAllCityData', {}, request);
+        },
+      };
+    }
+
   // STAT-FORMULA[holyWeapon:combatSource]
   // PROVENANCE[holyWeapon:combatSource]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F250.2.combat.reconstruction.md@span:26:9e097ad3a0b501e61a0fab92
     make('holyWeapon.write', () => [nativeStep('holyWeapon:combatSource', 'buffs',
@@ -693,9 +829,10 @@ function buildHolyWeaponPilotProgram(version) {
   return program;
 }
 
-function qualifyHolyWeaponPilotInputs(input, program) {
-  const domain = holyWeaponPilotDomain(input);
-  const evidence = 'Reference docs/F279.3b.holy-weapon-pilot.md';
+function qualifyUnitCastInputs(input, program) {
+  const domain = unitCastDomain(input);
+  const evidence = input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities?.sanctify
+    ? 'Reference docs/F273.1c.sanctify-execution.md' : 'Reference docs/F279.3b.holy-weapon-pilot.md';
   const inputRoots = new Set(['version', 'prefix', 'identity', 'name', 'unitType', 'race',
     'level', 'weapon', 'armor', 'rtbType', 'figs', 'atk', 'rtb', 'modernAttacks', 'def', 'res',
     'hp', 'dmg', 'irrecoverableDamage', 'undeadDamage', 'baseBonusHp', 'noHealing',
@@ -705,21 +842,27 @@ function qualifyHolyWeaponPilotInputs(input, program) {
     'warpReality', 'hurricane', 'poxHost', 'generic', 'chaosChannels']);
   // These are the explicitly inspected producer families. Unknown census producers are
   // unresolved, even if a future origin-table addition happens to name an inactive input.
-  const excludedProducer = producer => /^(step:(?:b:marionette:|training:(?:militaryWorkshop|armorclad|militaryDrilling|lavaSmelter:|energyCannon|temporalDrive|altarOfTheMoon|malnourished|motherFungus|powerEngine|magitekScience)|d:(?:blazeOfGlory|energyWeaponry|fortification|rust|pneumaField|venom)|b:(?:insulation|divineProtection|magitekEngine|eyeOfHeaven|bombsGrenades)|c:trueSight)|postChain:apply(?:HierophanyAbilityStrip|AngelicGuardiansEffects)|transform:(?:golemShaping|applySanctaBasilicaGrant|applyPillarOfFaithGrant)|control:hillfort|grant:the item-power loop sets U.darkforce)/.test(producer);
+  const excludedProducer = producer => /^(step:(?:b:marionette:|training:(?:sanctaBasilica:legacySanctify|militaryWorkshop|armorclad|militaryDrilling|lavaSmelter:|energyCannon|temporalDrive|altarOfTheMoon|malnourished|motherFungus|powerEngine|magitekScience)|d:(?:blazeOfGlory|energyWeaponry|fortification|rust|pneumaField|venom)|b:(?:insulation|divineProtection|magitekEngine|eyeOfHeaven|bombsGrenades)|c:trueSight)|postChain:apply(?:HierophanyAbilityStrip|AngelicGuardiansEffects)|transform:(?:golemShaping|applySanctaBasilicaGrant|applyPillarOfFaithGrant)|control:hillfort|grant:the item-power loop sets U.darkforce)/.test(producer);
   for (const cell of castInputCells(input)) {
     if (domain.reasons.length) {
       program.coverage[cell.key] = { evidence, owner: 'F279.4 / assigned migration owners',
-        reason: `Outside Holy Weapon pilot closure: ${domain.reasons.join(', ')}` };
+        reason: `Outside shared cast closure: ${domain.reasons.join(', ')}` };
       continue;
     }
     if (cell.key.startsWith('producer:')) {
       if (cell.producers.every(excludedProducer)) program.coverage[cell.key] = {
         evidence, excludes: () => true };
     } else if (['initialization', 'records', 'externalScope', 'publication',
-      'markedAbilities:holyWeapon', 'markedAbilities:marionettePrimary'].includes(cell.key)
+      'markedAbilities:holyWeapon', 'markedAbilities:marionettePrimary',
+      ...(input.version === 'com2_warlord_1.5.12.9' ? ['markedAbilities:sanctify', 'innateAbilities:clergy'] : [])].includes(cell.key)
       || (!input.version.startsWith('com2') && /^(?:markedAbilities|innateAbilities):(?:combatSummoned|survivalInstinct|charmOfLife)$/.test(cell.key))
       || (cell.key.startsWith('input:') && inputRoots.has(cell.key.slice(6).split('.')[0]))) {
-      program.coverage[cell.key] = { implemented: true, evidence };
+      program.coverage[cell.key] = { implemented: true, evidence,
+        ...(cell.key === 'externalScope' && input.version === 'com2_warlord_1.5.12.9'
+          && input.markedAbilities?.sanctify ? {
+            evidence: evidence + '#cleanup-and-world-validity-boundary',
+            scope: 'Unit-stat/admission projection conditional on normal surviving preparation: no scanned unit reaches death/report/error calls, unchanged survival environment, and valid bounded nonaliasing runtime storage. No terrain/stack default or whole-world equivalence.',
+          } : {}) };
     }
   }
 }

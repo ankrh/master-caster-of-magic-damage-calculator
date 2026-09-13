@@ -951,7 +951,7 @@ function runIdentityChecks(ctx) {
     ['Chaos', 'fantastic_chaos'],
     ['Death', 'fantastic_death'],
     ['No Heal', 'fantastic_unaligned'],
-    ['No Heal', 'fantastic_unaligned'],
+    ['Life', 'fantastic_life'],
   ];
   orderedRealmInputs.forEach((sourceInput, index) => {
     const unit = ctx.deriveUnitStats(baseUnitInput({

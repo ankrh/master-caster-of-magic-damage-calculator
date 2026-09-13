@@ -1161,9 +1161,9 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   ],
   sanctify: [
     { origin: 'buffs', versions: SCOPE_WARLORD,
-      producers: ['cast:EncSanctify on the unit'] },
+      producers: ['step:buffs:sanctify:overlandSource'] },
     { origin: 'training', versions: SCOPE_WARLORD,
-      producers: ['transform:applySanctaBasilicaGrant'] },
+      producers: ['transform:applySanctaBasilicaGrant', 'step:training:sanctaBasilica:legacySanctify'] },
   ],
   sapiens: [
     { origin: 'template', versions: SCOPE_WARLORD,

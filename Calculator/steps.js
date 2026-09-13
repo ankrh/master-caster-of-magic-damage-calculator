@@ -324,7 +324,12 @@ const STEP_VERSION_SCOPES = Object.freeze({
   // branch, so the Marionette-flavoured id and source label had become wrong on the card.
   'b:transmuteEquipment:heroAugment': SCOPE_WARLORD,
   'b:natureLink': SCOPE_WARLORD,
+  'training:sanctaBasilica:legacySanctify': SCOPE_WARLORD,
+  'buffs:sanctify:overlandSource': SCOPE_WARLORD,
+  'a:modernEnchantmentMerge': SCOPE_WARLORD,
   'b:sanctify': SCOPE_WARLORD,
+  'b:sanctify:fantastic': SCOPE_WARLORD,
+  'd:sanctify:lateRace': SCOPE_WARLORD,
   'b:outlanderBallisticsTraining': SCOPE_WARLORD,
   'b:outlanderRadio': SCOPE_WARLORD,
   'b:outlanderXenopsychology': SCOPE_WARLORD,

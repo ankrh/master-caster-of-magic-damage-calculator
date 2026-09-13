@@ -375,5 +375,9 @@
   "dos.hp.lionheart": "4276cd9a58451685464d041287e46dccc884ddc92af03fbdc180fa755bf67e44",
   "dos.hp.level": "25fb06dc4a5ab2921b05b7e1a3ee616844750d29ba791031f6a8f017c538e883",
   "dos.hp.charmOfLife": "4e64d2637c6de1da8c76ae332003f2b485841dca9559e08938395d0714522365",
-  "dos.hp.extraHits": "84fafa2dacc9a52ee9ad6e7e3af79b88276fcbb35e9b6e0085128fb6757459de"
+  "dos.hp.extraHits": "84fafa2dacc9a52ee9ad6e7e3af79b88276fcbb35e9b6e0085128fb6757459de",
+  "sanctify:fantastic": "c9395f933ab01956e5ffa635ae7a3325b1f732e9c29864c99f60188be7c64b57",
+  "sanctify:lateRace": "59698929bd2ed93cf955eb184968e8c04ce7900584ecc1edc1528ad135404597",
+  "modernEnchantmentMerge": "755999ccd643a8eba05e646ba3e4257fe3d372ebf8b76575754bf9ddee2baf46",
+  "sanctify:overlandSource": "ad376ead7f238c8e245cdfbcc265e5510c45b8fa7f53d403c10e97af5f212ded"
 }

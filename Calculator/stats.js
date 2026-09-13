@@ -98,6 +98,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // and a position; a permanent one names the record at `template` rank or `ctx.base`.
   const statRecord = {
     ...unitIdentityRecordSeed(input),
+    ...(version === 'com2_warlord_1.5.12.9' ? { incombat: true,
+      clergy: !!input.innateAbilities?.clergy,
+      EnchantmentFlags: { EncSanctify: false, EncMagic: false },
+      ItemEnchantmentFlags: {}, CombatEnchantmentFlags: {}, OverlandEnchantmentFlags: {} } : {}),
     // The stat fields at their zero defaults; the real base values are the base phase's own
     // writes, which is why these are placeholders rather than the input's numbers.
     res: 0, def: 0, atk: 0, hp: 0, gaze: 0, doomGaze: 0,
@@ -221,12 +225,14 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // `training:magitekScience`, `training:militaryDrilling` and `training:temporalDrive`'s three
   // fields; and Energy Weaponry's calculated-record write is `d:energyWeaponry`. The record rather
   // than this map is where all of them land.
+  // F273.1 replaces the old training producer. Its temporary carrier adapter must
+  // distinguish its grant from the selected cast, which is now a positioned source write.
+  const legacyBasilicaAbilities = applySanctaBasilicaGrant(
+    version === 'com2_warlord_1.5.12.9' && 'sanctify' in marionetteDerivation.abilities
+      ? { ...marionetteDerivation.abilities, sanctify: false } : marionetteDerivation.abilities,
+    version, isHero ? 'hero' : baseUnitType, baseUnitRace, unitName);
   const outlanderDerivation = deriveOutlanderReformRecord(
-    applyPillarOfFaithGrant(
-      applySanctaBasilicaGrant(
-        marionetteDerivation.abilities,
-        version, isHero ? 'hero' : baseUnitType, baseUnitRace, unitName),
-      version),
+    applyPillarOfFaithGrant(legacyBasilicaAbilities, version),
     // Nothing about the Sapiens label travels here any more. Spirit Link's cast writes it —
     // `SETSTAT(TU,SMultiLabel,1,14)`, under the same gate as the Fantastic clear — and the
     // reform's `NOTSAPIENS` test reads it beside the permanent Fantastic flag, the two able to
@@ -2592,6 +2598,9 @@ function prepareUnitStatCalculation(input, castMode = false) {
     // that never happened. The merged set is still what the seed and the rest of the sequence
     // read; it is only the marked phases that need the half.
     cardMarkedAbilities: abilityHalves.markedAbilities,
+    // Temporary preservation of the old building producer; F273.1 replaces this adapter.
+    // Remove the selected cast before asking the existing helper about its training grant.
+    legacySanctaSanctifyAt: () => !!legacyBasilicaAbilities.sanctify,
   });
   // The raw assembly intentionally keeps the implementation fragments close to their formulas.
   // F20 performs one explicit manifest walk here so the executed list is source ordered, every
@@ -2931,6 +2940,9 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // unconditional when active.
   combatAbilities = applyHierophanyAbilityStrip(combatAbilities, isWarlord);
   if (castMode) combatAbilities = { ...combatAbilities, holyWeapon: !!statUnit.holyWeaponPresent };
+  if (isWarlord && ('sanctify' in combatAbilities || statUnit.EnchantmentFlags.EncSanctify)) {
+    combatAbilities = { ...combatAbilities, sanctify: !!statUnit.EnchantmentFlags.EncSanctify };
+  }
 
   // Compatibility breakdowns retained for the card. The authoritative values now come
   // directly from the ordered record above.
@@ -3288,7 +3300,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   const toHitRtbHasModifiers = traceHasWrites(modifierTraces.toHitShared);
   const toBlockHasModifiers = traceHasWrites(modifierTraces.toBlock);
 
-  const totalDamage = Math.max(0, parseInt(input.dmg) || 0);
+  const totalDamage = castMode && isCoM2 ? statUnit.Totaldamage
+    : Math.max(0, parseInt(input.dmg) || 0);
   const carriesHealingState = true;
   const irrecoverableDamage = carriesHealingState
     ? Math.min(totalDamage, Math.max(0, parseInt(input.irrecoverableDamage) || 0)) : 0;

@@ -47,7 +47,7 @@ function baseStatSteps(ctx) {
     pillarOfFaithAt, pillarOfFaithCountAt, poolOfRepentance,
     rangedTypeFields, recordContext, sanctaBasilica, secondaryHitFields, strengthFields,
     survivalInstinctToBlkBonus, thrownTypeFields, version, markedAbilities,
-    cardMarkedAbilities,
+    cardMarkedAbilities, legacySanctaSanctifyAt,
     eyeOfHeavenActive,
     baseUnitType,
   } = ctx;
@@ -72,6 +72,9 @@ function baseStatSteps(ctx) {
     // `magicImmunity` is a pre-sequence transform and reaches the seed that way, not this step.
     ...markedImmunitySteps(cardMarkedAbilities),
     ...permanentCastFlagSteps(version, cardMarkedAbilities),
+    // F279.5 removes this flat assumed-admission placement; the native store is shared.
+    ...(version === 'com2_warlord_1.5.12.9'
+      ? [sanctifySourceStep(() => !!cardMarkedAbilities.sanctify)] : []),
     ...curseCastSteps(version, cardMarkedAbilities, eyeOfHeavenActive),
     // Destiny's third permanent write, beside the `B.race` / `B.Fantastic` pair `buffs:destiny`
     // makes — one block, $0059A35E..$0059A633, whose permanent half runs in executable order.
@@ -466,6 +469,11 @@ function baseStatSteps(ctx) {
     // PROVENANCE[altarOfTheSun:holyMother]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:12:08e36e60187df8bc650c42c7
     statStep({ id: 'altarOfTheSun:holyMother', phase: 'training', writes: ['atk'],
       when: () => altarOfTheSunHolyMother, apply: u => { u.atk += 1; } }),
+    // Temporary commit-boundary adapter, replaced by F273.1's exact source branches.
+    // PROVENANCE[sanctaBasilica:legacySanctify]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=old helper grants Sanctify too widely, F273.1 replaces this preservation adapter with the exact source writes; pointer=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS
+    statStep({ id: 'sanctaBasilica:legacySanctify', sourceId: 'sanctaBasilica', sourceLabel: 'Sancta Basilica',
+      phase: 'training', writes: ['EnchantmentFlags'], recordValues: true, when: legacySanctaSanctifyAt,
+      apply: u => { u.EnchantmentFlags.EncSanctify = true; } }),
     // PROVENANCE[sanctaBasilica]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:4:39fc91fc980453890ebc8f7f
     statStep({ id: 'sanctaBasilica', phase: 'training', writes: ['res'],
       when: () => sanctaBasilica, apply: u => { u.res += 3; } }),
@@ -598,7 +606,11 @@ function precalcBinaryStatSteps(ctx) {
     // PROVENANCE[baseCopy]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:28:e36802655d63290611f09fd0 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:29:9fda496284e9cc5ce35d2054 | Reference docs/DOS reconstructed/unitcalc.c@span:18:bb8d36599d9d2bd2b02bee0c | Reference docs/DOS reconstructed/unitcalc.c@span:25:8574bd2cdb77420cd7e6944f | Reference docs/DOS reconstructed/combat.c@span:20:e924307a18dae0fabc03587e | Reference docs/DOS reconstructed/combat.c@span:21:22cef47774bb901361eed569
     statStep({ id: 'baseCopy', sourceLabel: 'Calculated record seeded from the permanent record',
       phase: 'a', boundary: true, writes: [],
-      apply: (u, runCtx) => { runCtx.base = { ...u }; } }),
+      apply: (u, runCtx) => { runCtx.base = copyCastRecord(u); } }),
+    // The flat projection still merges separate base/item/combat/overland layers.
+    // PROVENANCE[modernEnchantmentMerge]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:35:3297b91de9254d6ef10e39a8
+    statStep({ id: 'modernEnchantmentMerge', phase: 'a', writes: ['EnchantmentFlags'], recordValues: true,
+      apply: u => { mergeModernEnchantmentFlags(u); } }),
     // Region `a` is narrow: the modern Chaos Channels Fire Breath write is its represented
     // strength write; its other represented writes are identity/flags. City Walls is not here:
     // ApplyAttack passes it as EffectiveDefense's

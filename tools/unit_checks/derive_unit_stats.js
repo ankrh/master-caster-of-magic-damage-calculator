@@ -643,8 +643,8 @@ function runDeriveUnitStatsChecks(ctx) {
     version: 'com2_warlord_1.5.12.9',
     innateAbilities: { clergy: true }, markedAbilities: { sanctify: true, raiseDead: true },
   }));
-  assertEqual(sanctifyBeforeRaiseDead.unitType, 'fantastic_unaligned',
-    'Raise Dead No-Heal conversion runs after Warlord Sanctify identity writes');
+  assertEqual(sanctifyBeforeRaiseDead.unitType, 'fantastic_life',
+    'Late Warlord Sanctify restores Life after compiled Raise Dead conversion');
 
   const sanctifiedClergyHero = ctx.deriveUnitStats(baseUnitInput({
     version: 'com2_warlord_1.5.12.9', unitType: 'hero', atk: 1, trueLight: true,

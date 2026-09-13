@@ -374,7 +374,7 @@ function runDosScheduleChecks(ctx) {
   for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
     const input = baseUnitInput({ version, identity: ctx.createUnitIdentity({version, templateId:50,
       baseRace:'High Men', baseFantastic:false}), markedAbilities:{} });
-    const program = ctx.buildHolyWeaponPilotProgram(version);
+    const program = ctx.buildUnitCastProgram(version);
     const state = ctx.createCastState(version, program.prepare(input));
     program.initialize(state);
     state.persistent.enchantments = 0x1000;
@@ -403,7 +403,7 @@ function runDosScheduleChecks(ctx) {
   }
   const input = baseUnitInput({ version:'com_6.08', identity:ctx.createUnitIdentity({version:'com_6.08',
     templateId:50,baseRace:'High Men',baseFantastic:false}),markedAbilities:{} });
-  const program = ctx.buildHolyWeaponPilotProgram(input.version);
+  const program = ctx.buildUnitCastProgram(input.version);
   const state = ctx.createCastState(input.version,program.prepare(input));
   program.initialize(state);
   state.calculated.enchantments = 4;
@@ -616,9 +616,9 @@ function runCastExecutionChecks(ctx) {
       assertEqual(specials[2].arguments.enchantments, 0, `${version}: constructor reads permanent/item mask`);
       assertEqual(specials[3].arguments.enchantments, 0x00800000, `${version}: battlefield reads battle-only mask`);
     }
-    const repeatProgram = ctx.buildHolyWeaponPilotProgram(version);
+    const repeatProgram = ctx.buildUnitCastProgram(version);
     const repeatState = ctx.createCastState(version, repeatProgram.prepare(supplied));
-    const first = ctx.holyWeaponCastRequests(supplied)[0];
+    const first = ctx.unitCastRequests(supplied)[0];
     ctx.executeCastRequests(repeatState, repeatProgram,
       [first, { ...first, id: `${first.id}:second` }]);
     const repeated = repeatState.events.filter(event => event.kind === 'admission');
@@ -638,6 +638,111 @@ function runCastExecutionChecks(ctx) {
     assert(!denied.admissions.some(event => event.kind === 'application'),
       `${version}: refused cast has no source-layer application`);
   }
+  const sanctifyInput = baseUnitInput({ version: 'com2_warlord_1.5.12.9',
+    identity: { templateId: 50, baseRace: 'High Men', baseFantastic: false },
+    innateAbilities: { clergy: true }, markedAbilities: { sanctify: true, holyWeapon: true } });
+  const sanctifyProgram = ctx.buildUnitCastProgram(sanctifyInput.version);
+  const sanctifyState = ctx.createCastState(sanctifyInput.version, sanctifyProgram.prepare(sanctifyInput));
+  const sanctifyRequests = ctx.unitCastRequests(sanctifyInput);
+  assertEqual(sanctifyRequests.map(request => request.context).join(','), 'overland,combat',
+    'fresh combat composition orders overland Sanctify before combat Holy Weapon');
+  assert(!sanctifyState.persistent.units[0].EnchantmentFlags.EncSanctify
+    && !sanctifyState.persistent.units[0].OverlandEnchantmentFlags.EncSanctify,
+    'selected Sanctify is absent from both fresh record carriers');
+  ctx.executeCastRequests(sanctifyState, sanctifyProgram, [sanctifyRequests[0],
+    { ...sanctifyRequests[0], id: 'sanctify:duplicate' }, sanctifyRequests[1]]);
+  const sanctifyAdmissions = sanctifyState.events.filter(event => event.kind === 'admission');
+  assertEqual(sanctifyAdmissions.map(event => event.admitted).join(','), 'true,false,true',
+    'duplicate cast sees the overland carrier; Holy Weapon sees permanent non-Fantastic');
+  assert(sanctifyAdmissions[0].reads.some(read => read.record === 'template' && read.field === 'spells'),
+    'Sanctify admission records its runtime spell definition read');
+  const sanctifyBase = sanctifyState.persistent.units[0];
+  assert(sanctifyBase.OverlandEnchantmentFlags.EncSanctify
+    && !sanctifyBase.CombatEnchantmentFlags.EncSanctify
+    && !sanctifyBase.EnchantmentFlags.EncSanctify,
+    'admitted Sanctify writes only its permanent overland source layer');
+  assert(!sanctifyBase.fantastic && sanctifyState.calculated.units[0].fantastic,
+    'clergy Fantastic remains calculated; permanent admission identity is retained');
+  assert(sanctifyState.trace.filter(event => event.id === 'baseCopy')
+    .every(event => event.boundary), 'native reset/copy calls carry the hover boundary marker');
+  for (const castCarrier of [false, true]) {
+    const presenceProgram = ctx.buildUnitCastProgram(sanctifyInput.version);
+    const presenceState = ctx.createCastState(sanctifyInput.version, presenceProgram.prepare(sanctifyInput));
+    presenceState.persistent.units[0].EnchantmentFlags.EncSanctify = true;
+    if (castCarrier) {
+      presenceState.persistent.units[0].CombatEnchantmentFlags.EncSanctify = true;
+      presenceState.persistent.units[0].owner = 1;
+    }
+    ctx.executeCastRequests(presenceState, presenceProgram, [sanctifyRequests[0]]);
+    const admission = presenceState.events.find(event => event.kind === 'admission');
+    assertEqual(admission.admitted, !castCarrier,
+      'aggregate training presence does not refuse Sanctify; a combat carrier does');
+    if (castCarrier) assert(admission.reason.includes('already occupies'),
+      'duplicate-carrier result replaces the earlier foreign-owner error');
+  }
+  const sanctifyCalls = sanctifyState.execution.invocations;
+  assert(!sanctifyCalls.some(call => call.requestId === 'sanctify:duplicate'),
+    'refused Sanctify enters neither initializer, common prefix, store nor continuation');
+  const passCalls = sanctifyCalls.filter(call => call.routine === 'modern.recalculate.firstLoop');
+  assertEqual(passCalls.map(call => call.arguments.com).join(','), 'false,false,false,true,true',
+    'initial overland, admitted local, post-OLSpell drowning, combat entry and combat cast passes');
+  assertEqual(JSON.stringify([passCalls[1].arguments.tap, passCalls[1].arguments.tax,
+    passCalls[1].arguments.tay]), '[1,1,1]', 'overland continuation passes the sourced template coordinates');
+  const scriptCall = sanctifyCalls.find(call => call.routine === 'modern.overland.script');
+  assert(sanctifyCalls.indexOf(scriptCall) > sanctifyCalls.indexOf(passCalls[1])
+    && sanctifyCalls.indexOf(scriptCall) < sanctifyCalls.indexOf(passCalls[2]),
+    'OLSpell follows the local recalc and precedes the Checkfordrowning recalc');
+  assertEqual(JSON.stringify([passCalls[2].arguments.com, passCalls[2].arguments.tap,
+    passCalls[2].arguments.tax, passCalls[2].arguments.tay]), '[false,-1,-1,-1]',
+    'Checkfordrowning invokes an overland pass without a location filter');
+  assertEqual(passCalls[2].requestId, sanctifyRequests[0].id,
+    'the post-script pass belongs to the admitted Sanctify continuation');
+  assertEqual(passCalls[2].recordReads.external.isCombat, false,
+    'the post-script pass does not establish the later combat context');
+  const cleanupNames = ['modern.overland.checkForDrowning.entry',
+    'modern.overland.checkForDrowning.survivalBoundary', 'modern.overland.refreshUnitsOnMapStatus',
+    'modern.overland.recalculateVisibility', 'modern.overland.resetAllCityData'];
+  const cleanupCalls = sanctifyCalls.filter(call => cleanupNames.includes(call.routine));
+  assertEqual(cleanupCalls.map(call => call.routine).join(','), cleanupNames.join(','),
+    'post-script cleanup intervals retain their source order once per admitted request');
+  assert(sanctifyCalls.indexOf(cleanupCalls[0]) < sanctifyCalls.indexOf(passCalls[2])
+    && sanctifyCalls.indexOf(cleanupCalls[1]) > sanctifyCalls.indexOf(passCalls[2])
+    && sanctifyCalls.indexOf(cleanupCalls[4]) < sanctifyCalls.indexOf(passCalls[3]),
+    'the real drowning recalc is inside its cleanup interval before combat context preparation');
+  assertEqual(cleanupCalls[2].arguments.ownerset, true, 'map refresh preserves the native ownerset argument');
+  const externalScope = ctx.selectUnitCastExecution(sanctifyInput).qualification()
+    .cells.find(cell => cell.key === 'externalScope');
+  assert(externalScope.scope.includes('unchanged survival environment')
+    && externalScope.evidence.endsWith('#cleanup-and-world-validity-boundary'),
+    'qualified ledger states its conditional world boundary instead of inventing map inputs');
+  const overlandIds = new Set(passCalls.filter(call => !call.arguments.com).map(call => call.id));
+  const overlandWrites = sanctifyState.trace.filter(event => overlandIds.has(event.occurrence?.invocationId));
+  assert(overlandWrites.some(event => event.id === 'sanctify:lateRace'),
+    'late Life correction executes on the overland pass');
+  assert(!overlandWrites.some(event => event.id === 'sanctify' || event.id === 'sanctify:fantastic'),
+    'overland context skips both combat-only early writes');
+  assert(sanctifyState.external.isCombat && sanctifyBase.incombat,
+    'global and unit combat context are represented separately at publication');
+  // Uncovered combinations still run the flat chain once, with positioned source layers.
+  const flatSanctify = ctx.deriveUnitStats({ ...sanctifyInput,
+    markedAbilities: { sanctify: true, ccDefense: true } });
+  assertEqual(flatSanctify.castExecution.mode, 'flat', 'Chaos Channels remains an uncovered complete domain');
+  const flatStore = flatSanctify.statTrace.find(event => event.id === 'sanctify:overlandSource');
+  const flatConsumer = flatSanctify.statTrace.find(event => event.id === 'sanctify');
+  assert(flatStore && flatConsumer && flatStore.traceOrder < flatConsumer.traceOrder,
+    'fallback executes the shared native source store before its record-only consumer');
+  const trainingSanctify = ctx.deriveUnitStats({ ...sanctifyInput,
+    markedAbilities: { sanctaBasilica: true } });
+  assertEqual(trainingSanctify.castExecution.mode, 'flat', 'unresolved Basilica domain remains whole-run fallback');
+  assert(trainingSanctify.statTrace.some(event => event.id === 'sanctaBasilica:legacySanctify')
+    && !trainingSanctify.statTrace.some(event => event.id === 'sanctify:overlandSource'),
+    'training-only preservation adapter writes the base carrier without inventing a cast');
+  const damagedSanctify = ctx.deriveUnitStats({ ...sanctifyInput, hp: 5, dmg: 1 });
+  assertEqual(damagedSanctify.castExecution.mode, 'cast', 'living supplied regular damage joins the qualified domain');
+  assert(damagedSanctify.statInvocations.filter(call => call.routine === 'modern.recalculate.secondLoop')
+    .every(call => call.recordReads.persistent.units[0].Totaldamage === 1
+      && call.recordReads.persistent.units[0].Overdamage === 0),
+    'supplied regular damage and sourced zero deferred damage are retained at each second-loop boundary');
   // Exercise the public preset-to-card projection, but leave all numeric expectations to
   // the preset runner. A green numeric fixture must not conceal whole-run fallback.
   const presetContext = require('../calculator_sources').loadPresetContext();
@@ -656,6 +761,22 @@ function runCastExecutionChecks(ctx) {
     assertEqual(fixture.admitted, fixture.key.endsWith('Admitted'),
       `${fixture.key}: actual card input reaches the expected source gate`);
   }
+  const sanctifyFixtures = require('vm').runInContext(`Object.entries(PRESETS)
+    .filter(([key]) => key.startsWith('sanctifyOverland'))
+    .map(([key, preset]) => {
+      const card = presetToCardState(key, preset);
+      const result = deriveUnitStats(cardStateToDerivationInput(card.a, card.globals));
+      return { key, mode: result.castExecution.mode, present: result.abilities.sanctify,
+        admitted: result.castExecution.admissions.find(event => event.kind === 'admission')?.admitted,
+        trace: result.statTrace.filter(event => event.id.startsWith('sanctify'))
+          .every(event => !!event.occurrence?.invocationId) };
+    })`, presetContext);
+  assertEqual(sanctifyFixtures.length, 2, 'both overland numeric fixtures exercise the actual card input path');
+  for (const fixture of sanctifyFixtures) {
+    assertEqual(fixture.mode, 'cast', `${fixture.key}: numeric success cannot conceal whole-run fallback`);
+    assert(fixture.admitted && fixture.present, `${fixture.key}: published presence follows admitted record state`);
+    assert(fixture.trace, `${fixture.key}: published modifier events identify their actual invocation`);
+  }
   const pilot = { ...program, requiredRoutines: ['store', 'recalc'],
     prepare: () => ({ template: {}, persistent: { flags: { first: false, locked: false }, stores: 0 },
       calculated: { temporary: 0 }, external: { recalculations: 0 } }),
@@ -671,9 +792,9 @@ function runCastExecutionChecks(ctx) {
     'cast result preserves the public invocation interface');
   assertEqual(result.statExecutionTrace.length, result.castExecution.executionTrace.length,
     'cast result preserves the public complete trace interface');
-  const request = ctx.holyWeaponCastRequests(input)[0];
+  const request = ctx.unitCastRequests(input)[0];
   assertEqual(request.key, 'holyWeapon', 'pilot requests come from marked source');
   input.markedAbilities = {};
   input.innateAbilities = { holyWeapon: true };
-  assertEqual(ctx.holyWeaponCastRequests(input).length, 0, 'innate Holy Weapon is not a cast request');
+  assertEqual(ctx.unitCastRequests(input).length, 0, 'innate Holy Weapon is not a cast request');
 }
