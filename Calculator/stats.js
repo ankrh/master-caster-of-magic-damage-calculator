@@ -426,65 +426,23 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // city proxies have their evidence limits in Engine verification evidence.md, D38.
   const sanctaBasilica = isWarlord
     && !!abilities.sanctaBasilica && baseUnitRace === 'High Men' && !isHero;
-  // Rust (Warlord Chaos common combat curse): the unit "loses Magical weapons their bonuses and
-  // permanent enchantments permanently", takes "-3 to its Melee and Physical Ranged Attack" and
-  // loses "Thrown Attack and Large Shield abilities until the end of combat"
-  // (`Unit rosters/Warlord mod unit data/HELP.TXT:2782`), whose "Target: enemy regular unit"
-  // line is the fantastic exclusion. The melee half is in combat_abilities.js and the ranged
-  // half is `PROVENANCE[rust:ranged]` below.
+  // Rust's group-16 target test reads calculated Units.Fantastic at request time
+  // (F264.1.evidence.md). F276 positions that single decision in the cast executor,
+  // after preceding requests and their recalculations. A later final record is not
+  // an input to admission. The native region-d block reads EncRust alone; it does
+  // not repeat the Fantastic test (UnitCalc.CAS!NOTCITY!+11 "IF (GETENCHANTMENTFLAG(U,EncRust,0)=0) THEN { GOTO").
   //
-  // The exclusion is a **targeting** restriction, not a term of the block. (a) The recalculation
-  // block, `UnitCalc.CAS!NOTCITY!+10..+21 "unit loses 1/2 of melee/physical range/thrown strength :"`, is gated on `GETENCHANTMENTFLAG(U,EncRust,0)` alone and makes
-  // no Fantastic test of either record, so there is no block term to position. (b) The helptext's
-  // Target lines spell "regular", "Fantastic" and "non-hero" as three separate words — "enemy
-  // regular non-hero unit" and "friendly non-hero regular unit" both occur — so "regular" is the
-  // non-Fantastic class and a hero is targetable.
-  //
-  // (c) The record a targeting gate reads is the **permanent** one (`SPEC.md`, *Architecture*:
-  // spell targeting is assumed to read the permanent (base) record). F183 read it at the record
-  // the recalculation *leaves* instead, on Spirit Link's tail clear
-  // (`UnitCalc.CAS!NOTICEAGE!+2..+3 ": Effect of Sentience, enchanted fantastic unit could not be targeted by fantastic-only spell and gain +2 resistance :" "IF GETENCHANTMENTFLAG(U,EncSpiritLink,1) THEN { SETSTAT(U,AFantastic,0,0); }"`), which reaches the same verdict for the case that
-  // motivated it: F245 established that the *cast* clears the permanent flag as well
-  // (`buffs:spiritLink:fantastic`), so a Spirit-Linked Fantastic unit is a legal Rust target on
-  // either reading and `rustAppliesToSpiritLinkedFantasticWarlord` still pins 7. The two readings
-  // part where a conversion writes the calculated record alone (Chaos Channels, Undead, Mystic
-  // Surge, a clergy Sanctify) and where Destiny re-asserts the permanent flag behind Spirit
-  // Link's cast; the permanent record is what the ruling takes (F246).
-  //
-  // **The record choice rests on the ruling, not on a read of the target-selection path.** No
-  // reconstruction of Warlord's `SpellTypeGroup=16` dispatch exists yet, and the tail clear's own
-  // comment says the *calculated* flag is what changes targetability — which is evidence pointing
-  // the other way in exactly the Spirit-Link-plus-Destiny case where the two records disagree.
-  // Reading that dispatch is a separate item; until it is read, the cases this gate moves are
-  // ruled, not proven (F246 review, finding 1).
-  //
-  // One decision, read at four writes: this `d`-phase pair, the melee -3 in
-  // `combat_abilities.js`, and `debuffs:rust:material` (`stats_sequence.js`). The first three
-  // stand behind `a:baseCopy` and read `ctx.base`; `rust:material` stands ahead of it, where the
-  // running record *is* the permanent one, so it reads that. No identity conversion ranks between
-  // `debuffs:rust:material` and `a:baseCopy` in the Warlord chain, so the four answer alike.
-  // That is the *eligibility* decision — the Fantastic exclusion below. Three of the four reach it
-  // through `rustActiveAt`; the melee -3 states its own `hasAbil(abilities, 'rust')` with no
-  // Fantastic term at all, so it is a fourth write of the same effect rather than a fourth caller
-  // of this predicate.
+  // Unqualified input closures still use F279.5's explicit whole-run flat fallback.
+  // Its old permanent-record approximation below is retained only in that mode;
+  // it is not the source rule or pre-cast state for the qualified executor.
   const permanentFantasticAt = (u, runCtx) => (runCtx && runCtx.base
     ? !!runCtx.base.fantastic : !!u.fantastic);
-  // **The cast term reads the marked half (F252.6).** `debuffs:rust:material` is a `debuffs`-phase
-  // write, so under F252's rule "did the Rust cast land" is stated by the `ENCHANTMENT_DEFS` half
-  // and not by the merged map, which cannot say whether a cast or the roster template put the key
-  // there. The eligibility half above is untouched — the Fantastic exclusion and its record choice
-  // are `permanentFantasticAt`'s, and sharing an eligibility test does not oblige sharing a cast's
-  // input source (F252.6 review, finding 1).
-  //
-  // The two region-`d` reads take the same source because the predicate stays single-homed; that
-  // is not a migration of them, and it moves nothing, because `rust` has only an
-  // `ENCHANTMENT_DEFS` control and the two maps carry the same bit. The melee −3 in
-  // `combat_abilities.js` is a *different* predicate — a bare `hasAbil(abilities, 'rust')` with no
-  // Fantastic term, inside `getAbilityStatSteps`, which is handed the merged map and nothing else
-  // — so it is untouched here and is part of `rust`'s open record-field question rather than of
-  // this one.
+  // Qualified consumers read the admitted native carrier. The fallback keeps its
+  // marked-input term until the outstanding dependency closures are migrated.
+  // F272.7 owns public Rust publication and retirement of bare requested emission.
   const rustActiveAt = (u, runCtx) => version.startsWith('com2_warlord')
-    && !!abilityHalves.markedAbilities.rust && !permanentFantasticAt(u, runCtx);
+    && (castMode ? !!u.EnchantmentFlags?.EncRust
+      : !!abilityHalves.markedAbilities.rust && !permanentFantasticAt(u, runCtx));
   // The material block has no Fantastic gate in either engine family: it reads
   // `_UNITS[si].mutations & UM_WEAPON_QUALITY_MASK` and nothing else (`unitcalc.c`,
   // 131:0x8F02A / com1:0x8F024). The `!isFantasticBase` term in `weaponEligibleAt` below is the
@@ -1120,10 +1078,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // own position rather than the unit's training-time flag. Both `buffs` writes are inside the
   // snapshot, so the flag it carries is True for a Destiny unit (`B.Fantastic := True`,
   // $0059A390) and False for a Spirit-Linked one (`SETSTAT(TU,AFantastic,1,0)`) (F244.3h).
-  // Rust's exclusion is the same shape and takes the same record since F246: `rustActiveAt`
-  // reads `ctx.base.fantastic` at its three `d`-phase halves, and the running record at
-  // `debuffs:rust:material`, which stands ahead of `a:baseCopy` where that record still is the
-  // permanent one.
+  // Rust has its own source-established record choice: F276 reads calculated
+  // Fantastic at targeting time. This existing Soul Flay projection is separate.
   const soulFlayActiveAt = runCtx => version.startsWith('com2_warlord')
     && !!(abilities && abilities.soulFlay)
     && !runCtx.base.fantastic;
@@ -2009,11 +1965,9 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // one of the thirteen keys that moved a number. Each writes a `statRecord` field at its own
   // block's rank and is read back after the chain.
   //
-  // The inert-Rust drop went with them, deleted rather than positioned: no engine block clears
-  // `EncRust`, and the Fantastic exclusion it stood for is a cast-time *targeting* class, which
-  // `rustActiveAt` — `d:rust`'s own `when` — already carries at the one place `SPEC.md`, *The step
-  // model* puts it. Nothing reads the published flag, so emission is a superset and the `when` is
-  // the gate (`SPEC.md`, *Version scope*).
+  // Rust is admitted at the positioned cast request. Its recalculation block
+  // consumes native EncRust without testing Fantastic again. F272.7 owns the
+  // remaining public ability projection; F279.5 owns the unqualified flat path.
   //
   // Inner Power's suppression went the same way with F200's Insulation stage, but as a gate
   // rather than a drop: `c:innerPower` had no `when`, so suppressing the published key *was* the
@@ -2077,6 +2031,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
     // The Outlander reform block's eligibility record: the gate of `b:battleArmor` and
     // `b:magitekEngine`, neither of which has an ability key any more (F198).
     outlanderReform,
+    emitRustStep: castMode,
+    emitSpiritLinkStep: castMode,
     strengthFields,
     // What a stackmate provides, kept apart from what this unit provides so the maximum is taken
     // at the aura step's own position rather than at the input boundary (F252.2).

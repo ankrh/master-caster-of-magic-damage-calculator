@@ -45,7 +45,7 @@ const CROSS_BOUNDARY_READS = [
     why: 'The identity the run left, read off `statUnit` below the run. Every consumer is a '
       + 'combat-time classification, which is the class `SPEC.md`, *The step model* gives the '
       + 'finished record. The cast-time *targeting* predicates that used to share it are gone: '
-      + "Rust's Fantastic exclusion reads the permanent record at `rustActiveAt`, and Metal "
+      + "Rust's qualified Fantastic exclusion reads the calculated record at request time, and Metal "
       + "Fires' block term reads the calculated record at its own rank (F246).",
     sites: [
       'Calculator/stats.js#finishedIdentity',        // the declaration, below the run
@@ -168,12 +168,12 @@ const LANDED_CORRECTIONS = [
     preset: 'chaosSurgeChaosChannelsArmorMoM' },
   { id: 'F179', at: 'c:breakthrough:normal', record: 'permanent',
     preset: 'breakthroughLiveFantasticStillNormalCoM2' },
-  // F183 filed this as a `finished` read and F246 moved it, on the user's ruling that spell
-  // targeting reads the permanent record. The preset is unmoved: F245 established that Spirit
-  // Link's cast clears the permanent Fantastic flag too, so the Spirit-Linked Fantastic target
-  // F183 was filed for is a legal Rust target on either record.
-  { id: 'F183+F246', at: "Rust's target class", record: 'permanent',
-    preset: 'rustAppliesToSpiritLinkedFantasticWarlord' },
+  // F264.1 establishes calculated Fantastic at targeting time; F276 supplies
+  // that record through positioned requests and recalculations. Spirit Link
+  // alone clears both copies; the Spirit Link + Apotheosis witness distinguishes
+  // the permanent and calculated records. Unqualified closures remain explicit.
+  { id: 'F276', at: "Rust's request-time target class", record: 'positional',
+    preset: 'rustCalculatedAdmissionAfterSpiritLinkApotheosisWarlord' },
   // F184's second row, "Warp Reality's Immolation To Hit arm", stood here. F190 deleted the arm,
   // so there is no longer a second read to fix a record for.
   { id: 'F184', at: 'c:warpReality', record: 'positional',

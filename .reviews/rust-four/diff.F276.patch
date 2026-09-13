@@ -1,0 +1,1305 @@
+diff --git a/Calculator/cast_execution.js b/Calculator/cast_execution.js
+index 133cb03..afdea3a 100644
+--- a/Calculator/cast_execution.js
++++ b/Calculator/cast_execution.js
+@@ -304,12 +304,13 @@ function unitCastRequests(input) {
+   return keys.filter(key => input.markedAbilities?.[key]).map((key, index) => {
+     const definition = ENCHANTMENT_DEFS.find(def => def.key === key);
+     const origin = ABILITY_KEY_ORIGINS[key].find(row => row.versions.includes(input.version)
+-      && row.origin === 'buffs');
++      && ['immunities', 'buffs', 'debuffs'].includes(row.origin));
+     if (!definition || !origin) throw new Error(`Cast ${key} has no definition/origin for ${input.version}`);
+     return Object.freeze({ id: `${input.prefix || 'unit'}:${key}:${index}`, key,
+       label: definition.label, phase: ORIGIN_PHASE[origin.origin],
+-      context: key === 'sanctify' ? 'overland' : 'combat',
+-      source: 'markedAbilities', parameters: copyStatInvocationValue({ value: input.markedAbilities[key] }) });
++      context: ['sanctify', 'spiritLink', 'destiny'].includes(key) ? 'overland' : 'combat',
++      source: 'markedAbilities', parameters: copyStatInvocationValue({ value: input.markedAbilities[key],
++        caster: key === 'rust' ? 1 : 0 }) });
+   });
+ }
+ 
+@@ -419,7 +420,9 @@ function selectUnitCastExecution(input) {
+   const elemental = ['resistElements', 'elementalArmor', 'lavaSmelterResistElements',
+     'lavaSmelterElementalArmor'].some(key => input.markedAbilities?.[key]);
+   const golem = unittypeIs(input.version, unitIdentityRecordSeed(input).unittype, 'golem');
+-  const program = golem || elemental || dualSource || (input.markedAbilities && (input.markedAbilities.holyWeapon
++  const warlordRustSequence = input.version === 'com2_warlord_1.5.12.9'
++    && ['spiritLink', 'destiny', 'rust'].some(key => input.markedAbilities?.[key]);
++  const program = golem || elemental || dualSource || warlordRustSequence || (input.markedAbilities && (input.markedAbilities.holyWeapon
+     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify))) || scheduleOnly
+     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
+   if (program.prepare) qualifyUnitCastInputs(input, program);
+@@ -499,7 +502,7 @@ function unitCastDomain(input) {
+       if (!dos && ['fear', 'immolation'].includes(key)) continue;
+       if (dos && ['combatSummoned', 'survivalInstinct', 'charmOfLife'].includes(key)) continue;
+       if (input.version === 'com2_warlord_1.5.12.9'
+-        && ((source === 'markedAbilities' && key === 'sanctify')
++        && ((source === 'markedAbilities' && ['sanctify', 'spiritLink', 'destiny', 'rust'].includes(key))
+           || (source === 'innateAbilities' && key === 'clergy'))) continue;
+       if (source === 'markedAbilities' && ['resistElements', 'elementalArmor'].includes(key)) continue;
+       if (input.version === 'com2_warlord_1.5.12.9' && source === 'markedAbilities'
+@@ -547,12 +550,13 @@ function buildUnitCastProgram(version) {
+   const routines = {};
+   let plan;
+   let input;
++  let overlandScriptSteps = () => [];
+   const unit = state => modern ? state.calculated.units[0] : state.calculated;
+   const base = state => modern ? state.persistent.units[0] : state.persistent;
+   const context = state => ({ ...plan.context, base: base(state) });
+   const make = (name, select, record = unit, extra = {}) => {
+     routines[name] = { destination: modern ? 'Units[0]' : 'calculated', record,
+-      context, steps: (state, args) => select(state, args), ...extra };
++      context, steps: (state, args, request) => select(state, args, request), ...extra };
+   };
+   const selected = (predicate) => plan.steps.filter(predicate);
+   const noSteps = () => [];
+@@ -570,28 +574,35 @@ function buildUnitCastProgram(version) {
+       input = value;
+       // The selected cast is a request. It is absent from the source-step environment;
+       // admission and the source-layer write are the only route into the record.
+-      plan = prepareUnitStatCalculation({ ...value,
+-        markedAbilities: { ...value.markedAbilities, holyWeapon: false,
++      const castMarks = { ...value.markedAbilities, holyWeapon: false,
+           resistElements: false, elementalArmor: false,
+           ...(modern ? { fear: false, immolation: false } : {}),
+-          ...(version === 'com2_warlord_1.5.12.9' ? { sanctify: false } : {}) } }, true);
++          ...(version === 'com2_warlord_1.5.12.9'
++            ? { sanctify: false, spiritLink: false, destiny: false, rust: false } : {}) };
++      plan = prepareUnitStatCalculation({ ...value, markedAbilities: castMarks }, true);
+       const seed = { ...copyCastRecord(plan.seed), Max_Figures: Number(value.figs || 1), holyWeaponPresent: false,
+         holyWeaponConsumed: false };
+       if (modern) {
+         // Explicit overland/combat starting context; F273.1e does not prove a template
+         // incombat zero (NewUnit's noncombat branch retains that byte).
+-        const record = { ...seed, dead: false, incombat: !value.markedAbilities?.sanctify, owner: 0,
++        const overlandRequested = version === 'com2_warlord_1.5.12.9'
++          && ['sanctify', 'spiritLink', 'destiny'].some(key => value.markedAbilities?.[key]);
++        const record = { ...seed, dead: false, incombat: !overlandRequested, owner: 0,
+           clergy: !!value.innateAbilities?.clergy,
+           // F273.1e: LoadUnitsINI word +$506 zero survives the nonhero NewUnit copy.
+           // Normal RTL/INI ownership and nonaliasing are the source composition boundary.
+-          Totaldamage: Number(value.dmg || 0), Overdamage: 0,
++          Totaldamage: Number(value.dmg || 0), Overdamage: 0, experience: 0,
+           // F273.1e $629BB7/$629BC4/$629BD1 initialize the template location to 1.
+           // Representative valid indices only; no terrain or stack state is inferred.
+           plane: 1, overlandx: 1, overlandy: 1,
+-          EnchantmentFlags: { EncHolyWeapon: false, EncSanctify: false, EncMagic: false },
++          EnchantmentFlags: { EncHolyWeapon: false, EncSanctify: false, EncSpiritLink: false,
++            EncDestiny: false, EncRust: false, EncMagic: false },
+           ItemEnchantmentFlags: {}, CombatEnchantmentFlags: {}, OverlandEnchantmentFlags: {} };
+         return { template: { seed, spells: version === 'com2_warlord_1.5.12.9'
+-          ? { sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 } } : {} },
++          ? { sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 },
++            spiritLink: { slot: 344, group: 1, enchantment: 95, location: 1 },
++            destiny: { slot: 229, group: 15, enchantment: 57, location: 1 },
++            rust: { slot: 88, group: 16, enchantment: 83, location: 255 } } : {} },
+           persistent: { units: [record] }, calculated: { units: [{}] },
+           external: { modeledUnitCount: 1, holyArms: false,
+             isCombat: record.incombat, caster: 0, target: 1 } };
+@@ -612,8 +623,13 @@ function buildUnitCastProgram(version) {
+       const current = unit(state);
+       const root = { descriptor: state.execution.invocations[0] };
+       const statTrace = state.trace.filter(event => !['persistent', 'BaseUnits[0]'].includes(event.destination));
+-      return plan.publish(current, context(state), statTrace, state.execution, root,
++      const result = plan.publish(current, context(state), statTrace, state.execution, root,
+         state.executionTrace, false);
++      if (version === 'com2_warlord_1.5.12.9') {
++        result.abilities.spiritLink = !!current.EnchantmentFlags.EncSpiritLink;
++        result.abilities.destiny = !!current.EnchantmentFlags.EncDestiny;
++      }
++      return result;
+     } };
+   make('pilot.prepare', () => selected(step => initPhases.has(step.phase)
+     && (modern || step.id !== 'constructCatapult:weapon')), base,
+@@ -630,6 +646,33 @@ function buildUnitCastProgram(version) {
+         ['EnchantmentFlags'], u => { if (u.fantastic) u.EnchantmentFlags.EncMagic = true; }),
+         sourceId: 'fantastic', sourceLabel: 'Fantastic magical weapon',
+         sourceOrder: step.sourceOrder }, step] : [step])
++      .flatMap(step => version === 'com2_warlord_1.5.12.9' && step.id === 'destiny' ? [
++        // STAT-FORMULA[destiny:permanent:destiny]
++        // PROVENANCE[destiny:permanent:destiny]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=executor occurrence of the reviewed Destiny persistent write; pointer=Reference docs/Caster binary/Units.RecalculateUnits.pas
++        statStep({ id: 'destiny:permanent:destiny',
++          ...selected(candidate => candidate.phase === 'buffs' && candidate.id === 'destiny')[0],
++          id: 'destiny:permanent:destiny', sourceId: 'destiny', phase: 'c', destination: 'BaseUnits[0]' }),
++        // STAT-FORMULA[destiny:permanent:destiny:supernatural]
++        // PROVENANCE[destiny:permanent:destiny:supernatural]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=executor occurrence of the reviewed Destiny persistent write; pointer=Reference docs/Caster binary/Units.RecalculateUnits.pas
++        statStep({ id: 'destiny:permanent:destiny:supernatural',
++          ...selected(candidate => candidate.phase === 'buffs' && candidate.id === 'destiny:supernatural')[0],
++          id: 'destiny:permanent:destiny:supernatural', sourceId: 'destiny', phase: 'c', destination: 'BaseUnits[0]' }),
++        // STAT-FORMULA[destiny:permanent:destiny:level]
++        // PROVENANCE[destiny:permanent:destiny:level]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=executor occurrence of the reviewed Destiny persistent write; pointer=Reference docs/Caster binary/Units.RecalculateUnits.pas
++        statStep({ id: 'destiny:permanent:destiny:level',
++          ...selected(candidate => candidate.phase === 'buffs' && candidate.id === 'destiny:level')[0],
++          id: 'destiny:permanent:destiny:level', sourceId: 'destiny', phase: 'c', destination: 'BaseUnits[0]' }),
++        step,
++      ] : [step])
++      .map(step => (step.sourceId === 'destiny' || step.id === 'destiny') ? { ...step,
++        when: (u, ctx) => !!ctx.state.calculated.units[0].EnchantmentFlags.EncDestiny,
++      } : step)
++      .map(step => step.id === 'spiritLink' && ['b', 'd'].includes(step.phase) ? { ...step,
++        when: (u, ctx) => !!ctx.base.EnchantmentFlags.EncSpiritLink,
++      } : step)
++      .map(step => step.sourceId === 'rust' && step.phase === 'd' ? { ...step,
++        when: u => !!u.EnchantmentFlags.EncRust,
++      } : step)
+       .map(step => step.id === 'holyWeapon' ? { ...step,
+         when: u => !!u.EnchantmentFlags.EncHolyWeapon,
+         apply: (u, ctx) => {
+@@ -664,7 +707,8 @@ function buildUnitCastProgram(version) {
+     // script still performs external reads/counter updates; this is only its unit projection.
+     make('modern.overland.initialize', noSteps);
+     make('modern.overland.entry', noSteps);
+-    make('modern.overland.script', noSteps);
++    make('modern.overland.script', (state, args, request) => overlandScriptSteps(state, args, request), base,
++      { destination: 'BaseUnits[0]' });
+     // F273.1f: these source intervals retain their real order. Only their unit-stat
+     // projection is empty, conditional on normal surviving preparation without death/report/error calls;
+     // actual secondary-coordinate, map, discovery, contact and cache writes are not absent.
+@@ -741,6 +785,144 @@ function buildUnitCastProgram(version) {
+           invokeCastRoutine(state, routines, 'modern.overland.resetAllCityData', {}, request);
+         },
+       };
++
++      const finishOverlandRequest = (state, request, spell) => {
++        invokeCastRoutine(state, routines, 'modern.overland.script', { spell }, request);
++        invokeCastRoutine(state, routines, 'modern.overland.checkForDrowning.entry', {}, request);
++        runModernRecalculation(state, routines, { com: false, tap: -1, tax: -1, tay: -1 }, request);
++        invokeCastRoutine(state, routines, 'modern.overland.checkForDrowning.survivalBoundary', {}, request);
++        invokeCastRoutine(state, routines, 'modern.overland.refreshUnitsOnMapStatus', { ownerset: true }, request);
++        invokeCastRoutine(state, routines, 'modern.overland.recalculateVisibility', {}, request);
++        invokeCastRoutine(state, routines, 'modern.overland.resetAllCityData', {}, request);
++      };
++      const localOverlandRecalculation = (state, request) => {
++        const target = base(state);
++        runModernRecalculation(state, routines, { com: false,
++          tap: target.plane, tax: target.overlandx, tay: target.overlandy }, request);
++      };
++      const installOverlandHandler = (key, field, spell, continuation) => {
++        make(`${key}.write`, () => [statStep({ id: `${key}:overlandSource`, sourceId: key,
++          sourceLabel: key === 'destiny' ? 'Apotheosis' : 'Spirit Link', phase: 'buffs',
++          writes: ['OverlandEnchantmentFlags'], recordValues: true,
++          apply: u => { u.OverlandEnchantmentFlags[field] = true; } })],
++        base, { destination: 'BaseUnits[0]' });
++        program.handlers[key] = {
++          admit: (state, request, read) => {
++            const permanent = read('persistent', 'units')[0];
++            const current = read('calculated', 'units')[0];
++            const runtime = read('template', 'spells')[key];
++            if (!runtime || runtime.slot !== spell.slot || runtime.group !== spell.group
++                || runtime.enchantment !== spell.enchantment || runtime.location !== 1) {
++              throw new Error(`${key} runtime definition is outside the qualified source slice`);
++            }
++            if (current.owner !== read('external', 'caster')) return { admitted: false, reason: 'current owner is not the caster' };
++            if (spell.group === 15 && permanent.fantastic) return { admitted: false, reason: 'group 15 rejects permanent Fantastic' };
++            const present = permanent.OverlandEnchantmentFlags[field] || permanent.CombatEnchantmentFlags[field];
++            return { admitted: !present, reason: present ? 'overland or combat cast source already occupied'
++              : `friendly group-${spell.group} target with an empty cast source` };
++          }, writeRoutine: `${key}.write`,
++          enter: (state, request) => {
++            invokeCastRoutine(state, routines, 'modern.overland.initialize', { spell: spell.slot }, request);
++            invokeCastRoutine(state, routines, 'modern.overland.entry',
++              { spell: spell.slot, target: state.external.target, caster: state.external.caster }, request);
++          }, continue: continuation,
++        };
++      };
++      overlandScriptSteps = (state, args, request) => {
++        if (!request || request.key !== 'spiritLink') return [];
++        let wasFantastic = false;
++        return [
++          // STAT-FORMULA[spiritLink:script:clearOverlandSource]
++          // PROVENANCE[spiritLink:script:clearOverlandSource]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=executor occurrence has no formula-specific reviewed-anchor entry; pointer=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS
++          statStep({ id: 'spiritLink:script:clearOverlandSource', sourceId: 'spiritLink',
++            sourceLabel: 'Spirit Link', phase: 'buffs', writes: ['OverlandEnchantmentFlags'],
++            recordValues: true, apply: u => {
++              wasFantastic = !!u.fantastic;
++              u.OverlandEnchantmentFlags.EncSpiritLink = false;
++            } }),
++          // STAT-FORMULA[spiritLink:script:persistentSource]
++          // PROVENANCE[spiritLink:script:persistentSource]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=executor occurrence has no formula-specific reviewed-anchor entry; pointer=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS
++          statStep({ id: 'spiritLink:script:persistentSource', sourceId: 'spiritLink',
++            sourceLabel: 'Spirit Link', phase: 'buffs', writes: ['EnchantmentFlags'],
++            recordValues: true, apply: u => { u.EnchantmentFlags.EncSpiritLink = true; } }),
++          // STAT-FORMULA[spiritLink:script:resistance]
++          // PROVENANCE[spiritLink:script:resistance]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=executor occurrence has no formula-specific reviewed-anchor entry; pointer=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS
++          statStep({ id: 'spiritLink:script:resistance', sourceId: 'spiritLink',
++            sourceLabel: 'Spirit Link', phase: 'buffs', writes: ['res'], apply: u => { u.res += 2; } }),
++          // STAT-FORMULA[spiritLink:script:sapiens]
++          // PROVENANCE[spiritLink:script:sapiens]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=executor occurrence has no formula-specific reviewed-anchor entry; pointer=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS
++          statStep({ id: 'spiritLink:script:sapiens', sourceId: 'spiritLink', sourceLabel: 'Spirit Link',
++            phase: 'buffs', writes: ['sapiens'], when: () => wasFantastic,
++            apply: u => { u.sapiens = true; } }),
++          // STAT-FORMULA[spiritLink:script:fantastic]
++          // PROVENANCE[spiritLink:script:fantastic]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=executor occurrence has no formula-specific reviewed-anchor entry; pointer=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS
++          statStep({ id: 'spiritLink:script:fantastic', sourceId: 'spiritLink', sourceLabel: 'Spirit Link',
++            phase: 'buffs', writes: ['fantastic'], when: () => wasFantastic,
++            apply: u => { u.fantastic = false; } }),
++          // STAT-FORMULA[spiritLink:script:level]
++          // PROVENANCE[spiritLink:script:level]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=executor occurrence has no formula-specific reviewed-anchor entry; pointer=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS
++          statStep({ id: 'spiritLink:script:level', sourceId: 'spiritLink', sourceLabel: 'Spirit Link',
++            phase: 'buffs', writes: ['level'], when: () => wasFantastic,
++            apply: u => { u.level = 'normal'; } }),
++        ];
++      };
++      installOverlandHandler('spiritLink', 'EncSpiritLink',
++        { slot: 344, group: 1, enchantment: 95 }, (state, request) => {
++          localOverlandRecalculation(state, request);
++          finishOverlandRequest(state, request, 344);
++        });
++      // F276-source.evidence.md reconstructs these fourteen stores in this exact order.
++      make('apotheosis.removeNormalUnitEffects', () => {
++        const clears = ['EncHeroism', 'EncHolyWeapon', 'EncHolyArmor', 'EncFlameBlade',
++          'EncCCBreath', 'EncCCFlight', 'EncCCArmor', 'EncOrihalcon', 'EncAnimated',
++          'EncMithril', 'EncAdamant', 'EncMagic'];
++        return [
++          ...clears.map(field => statStep({ id: `apotheosis:clear:${field}`,
++            sourceId: 'destiny', sourceLabel: 'Apotheosis', phase: 'buffs',
++            writes: ['OverlandEnchantmentFlags'], recordValues: true,
++            apply: u => { u.OverlandEnchantmentFlags[field] = false; } })),
++          // STAT-FORMULA[apotheosis:experience]
++          // PROVENANCE[apotheosis:experience]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=address-backed reconstruction is complete but this non-CAS evidence file has no provenance span grammar; pointer=Reference docs/Caster binary/F276-source.evidence.md
++          statStep({ id: 'apotheosis:experience', sourceId: 'destiny', sourceLabel: 'Apotheosis',
++            phase: 'buffs', writes: ['experience'], apply: u => { u.experience = 0; } }),
++          // STAT-FORMULA[apotheosis:level]
++          // PROVENANCE[apotheosis:level]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=address-backed reconstruction is complete but this non-CAS evidence file has no provenance span grammar; pointer=Reference docs/Caster binary/F276-source.evidence.md
++          statStep({ id: 'apotheosis:level', sourceId: 'destiny', sourceLabel: 'Apotheosis',
++            phase: 'buffs', writes: ['level'], apply: u => { u.level = 'normal'; } }),
++        ];
++      }, base,
++      { destination: 'BaseUnits[0]' });
++      installOverlandHandler('destiny', 'EncDestiny',
++        { slot: 229, group: 15, enchantment: 57 }, (state, request) => {
++          invokeCastRoutine(state, routines, 'apotheosis.removeNormalUnitEffects', {}, request);
++          localOverlandRecalculation(state, request); // slot 229's extra $5C4F00 call
++          localOverlandRecalculation(state, request); // shared $5C5032 call
++          finishOverlandRequest(state, request, 229);
++        });
++      // STAT-FORMULA[rust:combatSource]
++      // PROVENANCE[rust:combatSource]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=internal admitted carrier for F276, public carrier publication belongs to F272.7; pointer=Reference docs/Caster binary/F250.2.combat.reconstruction.md
++      make('rust.write', () => [statStep({ id: 'rust:combatSource', sourceId: 'rust',
++        sourceLabel: 'Rust', phase: 'debuffs', writes: ['CombatEnchantmentFlags', 'weaponMaterial'],
++        recordValues: true, apply: u => {
++          u.CombatEnchantmentFlags.EncRust = true;
++          u.weaponMaterial = 'normal';
++        } })], base, { destination: 'BaseUnits[0]' });
++      program.handlers.rust = {
++        admit: (state, request, read) => {
++          const current = read('calculated', 'units')[0];
++          const runtime = read('template', 'spells').rust;
++          if (!runtime || runtime.slot !== 88 || runtime.group !== 16
++              || runtime.enchantment !== 83 || runtime.location !== 255) {
++            throw new Error('Rust runtime definition is outside the qualified source slice');
++          }
++          if (current.owner === request.parameters.caster) {
++            return { admitted: false, reason: 'group 16 requires an enemy target' };
++          }
++          return { admitted: !current.fantastic, reason: current.fantastic
++            ? 'group 16 rejects calculated Fantastic' : 'group 16 admits calculated non-Fantastic' };
++        }, writeRoutine: 'rust.write',
++        continue: (state, request) => continueModernCombatCast(state, routines, request),
++      };
+     }
+ 
+   // STAT-FORMULA[holyWeapon:combatSource]
+@@ -990,6 +1172,7 @@ function qualifyUnitCastInputs(input, program) {
+       ...(input.version.startsWith('com2') ? ['markedAbilities:fear', 'innateAbilities:fear',
+         'markedAbilities:immolation', 'innateAbilities:immolation'] : []),
+       ...(input.version === 'com2_warlord_1.5.12.9' ? ['markedAbilities:sanctify', 'innateAbilities:clergy',
++        'markedAbilities:spiritLink', 'markedAbilities:destiny', 'markedAbilities:rust',
+         'markedAbilities:lavaSmelterResistElements', 'markedAbilities:lavaSmelterElementalArmor'] : [])].includes(cell.key)
+       || (!input.version.startsWith('com2') && /^(?:markedAbilities|innateAbilities):(?:combatSummoned|survivalInstinct|charmOfLife)$/.test(cell.key))
+       || (cell.key.startsWith('input:') && inputRoots.has(cell.key.slice(6).split('.')[0]))) {
+diff --git a/Calculator/combat_abilities.js b/Calculator/combat_abilities.js
+index e367f68..5018fc3 100644
+--- a/Calculator/combat_abilities.js
++++ b/Calculator/combat_abilities.js
+@@ -1182,7 +1182,8 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
+   // Rust (Warlord): -3 melee attack. The matching -3 to physical ranged (missile/boulder),
+   // weapon stripping, thrown removal, and Large Shield removal are handled in stats.js.
+   // Phase d — UnitCalc.CAS!NOTCITY!+10..+22 "unit loses 1/2 of melee/physical range/thrown strength :" "!NOTRUST!".
+-  if (version && version.startsWith('com2_warlord') && hasAbil(abilities, 'rust')) {
++  if (version && version.startsWith('com2_warlord')
++      && (hasAbil(abilities, 'rust') || identityPredicates.emitRustStep)) {
+     // PROVENANCE[rust]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:10:98745d26b4fbf74694b1a932
+     // `SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)-3))` (UnitCalc.CAS!NOTCITY!+13 "SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)-3));") is ungated, while the
+     // ranged half three lines down tests `GetStat(U,SRangedType,0)>0 %AND <30` (UnitCalc.CAS!NOTCITY!+17 "IF (GetStat(U,SRangedType,0)>0) %AND (GetStat(U,SRangedType,0)<30) THEN {") — the same
+@@ -1575,7 +1576,7 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
+   // permanently to ABase when the spell lands, before the encounter-time pipeline. Its later
+   // non-fantastic targeting status is handled at the target-gating sites; the phase-c EncMagic
+   // write deliberately survives that phase-d identity change.
+-  if (isWarlord && hasAbil(abilities, 'spiritLink')) {
++  if (isWarlord && (hasAbil(abilities, 'spiritLink') || identityPredicates.emitSpiritLinkStep)) {
+     abilityStep('spiritLink', 'buffs', { writes: ['res'], apply: u => { u.res += 2; } });
+   }
+ 
+diff --git a/Calculator/presets_buildings_and_machines.js b/Calculator/presets_buildings_and_machines.js
+index e7c2f42..e6ba6bb 100644
+--- a/Calculator/presets_buildings_and_machines.js
++++ b/Calculator/presets_buildings_and_machines.js
+@@ -1087,16 +1087,34 @@ definePresets({
+     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
+     vacuity: {
+       'a.ability.rust':
+-        'Keep, and the absence is the rule under test: `rustActiveAt` reads the permanent record\'s Fantastic flag (stats.js), so on a fantastic creature the curse is inactive and every half of it closes at once - the -3 melee (combat_abilities.js:1107, from `SETSTAT(U,SAttack,0,…-3)` at UnitCalc.CAS!NOTCITY!+13 "SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)-3));"), the weapon strip (stats.js:276), the Large Shield clear (stats.js:1622) and the Thrown clear (stats.js:1628-1632). The exclusion is a targeting restriction read at the permanent record rather than at the step\'s own rank, which `rustActiveAt` (stats.js) states and the script supports: its Rust block is gated on `GETENCHANTMENTFLAG(U,EncRust,0)` alone (UnitCalc.CAS!NOTCITY!+11 "IF (GETENCHANTMENTFLAG(U,EncRust,0)=0) THEN { GOTO") and makes no Fantastic test of either record. a.unitType=fantastic_chaos is the live half. rustMeleePenaltyWarlord is this fixture without that field and pins 7 against this 10; ablation assigns `unitType: \'normal\'` (tools/preset_vacuity_sweep.js:204, written at :300), which semantically matches it rather than reproducing it, since that fixture omits the field and setUnit merges an omitted `unitType` to the same \'normal\' (UNIT_DEFAULTS, data.js:110, spread at ui_state.js:362). rustAppliesToSpiritLinkedFantasticWarlord adds only `spiritLink` to a.abilities and reaches 7 because that cast clears the permanent Fantastic flag the targeting read sees.',
++        'Keep: the creature remains Fantastic in both permanent and calculated records, so Rust is refused and removing its request leaves damage at 10. F264.1 establishes the calculated target-time read; this static fixture also has the same result in the retained whole-run flat fallback. The live field is a.unitType=fantastic_chaos: a normal target takes the Rust penalty, as rustMeleePenaltyWarlord pins at 7. Spirit Link clears both copies and admits the later Rust request; rustCalculatedAdmissionAfterSpiritLinkApotheosisWarlord separately distinguishes the two record choices.',
+     },
+   },
+   rustAppliesToSpiritLinkedFantasticWarlord: {
+-    desc: 'Rust’s "regular unit" exclusion is a targeting restriction, and targeting reads the permanent record: Spirit Link’s cast clears the permanent Fantastic flag, which is the same effect its tail clear inside the recalculation (UnitCalc.CAS!NOTICEAGE!+2..+3 ": Effect of Sentience, enchanted fantastic unit could not be targeted by fantastic-only spell and gain +2 resistance :" "IF GETENCHANTMENTFLAG(U,EncSpiritLink,1) THEN { SETSTAT(U,AFantastic,0,0); }") describes — the unit "could not be targeted by fantastic-only spell". So a spirit-linked Chaos creature is a legal Rust target and takes the −3. Base atk 10 → 7, 100% hit, def 0 → 7 (without Rust, 10; without Spirit Link the permanent flag stands and Rust does not land, which rustFantasticUnaffectedWarlord pins at 10). The record choice is the contract ruling that spell targeting reads the permanent record, not a read of Warlord’s target-selection path, which is unreconstructed; this fixture pins the same 7 on either record, because the cast clears both.',
++    desc: 'Spirit Link’s OLSpell continuation clears the permanent Fantastic flag and its late UnitCalc write clears the calculated flag. Rust group 16 reads the calculated flag once at request time, so the later Rust request is admitted and its native region-d block reduces melee 10 → 7. Without Spirit Link, rustFantasticUnaffectedWarlord pins the calculated-Fantastic refusal at 10.',
+     version: V_WARLORD,
+     a: { unitType:'fantastic_chaos', atk:10, hitChance:70, hp:10, abilities: { rust: true, spiritLink: true } },
+     b: { def:0, toBlkMod:70, hp:20 },
+     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7, sdDmgToB: 0.000 },
+   },
++  rustCalculatedAdmissionAfterSpiritLinkApotheosisWarlord: {
++    desc: 'Spirit Link then Apotheosis then Rust: Apotheosis reasserts permanent Fantastic, while Spirit Link’s later UnitCalc clear leaves calculated Fantastic false. Rust group 16 reads that calculated record once and lands; Apotheosis doubles missile strength 10 → 20, then Rust reduces it to 17.',
++    version: V_WARLORD,
++    a: { atk:0, modernAttacks:{ ranged:{ strength:10, type:'missile' } }, hp:10,
++      abilities: { spiritLink:true, apotheosis:true, rust:true } },
++    b: { def:0, hp:30 },
++    rangedCheck:true, rangedDist:1,
++    expected: { dmgToA:0, sdDmgToA:0.000, dmgToB:5.1, sdDmgToB:1.889 },
++  },
++  rustRefusedBySanctifiedClergyCalculatedFantasticWarlord: {
++    desc: 'Sanctify leaves a clergy target permanently normal but calculated Fantastic. Rust group 16 reads the calculated record, refuses the request, and missile strength remains 10.',
++    version: V_WARLORD,
++    a: { atk:0, modernAttacks:{ ranged:{ strength:10, type:'missile' } }, hp:10,
++      abilities: { clergy:true, sanctify:true, rust:true } },
++    b: { def:0, hp:20 },
++    rangedCheck:true, rangedDist:1,
++    expected: { dmgToA:0, sdDmgToA:0.000, dmgToB:3, sdDmgToB:1.449 },
++  },
+   divineProtectionLuckyToHitWarlord: {
+     desc: 'Divine Protection (Warlord): grants Lucky. 1 atk, base 30% + Lucky +10% = 40% hit vs 0 def → E[dmg] = 0.4 (without Divine Protection, 30% → 0.3)',
+     version: V_WARLORD,
+diff --git a/Calculator/stats.js b/Calculator/stats.js
+index 842cba1..2fbd8cb 100644
+--- a/Calculator/stats.js
++++ b/Calculator/stats.js
+@@ -426,65 +426,23 @@ function prepareUnitStatCalculation(input, castMode = false) {
+   // city proxies have their evidence limits in Engine verification evidence.md, D38.
+   const sanctaBasilica = isWarlord
+     && !!abilities.sanctaBasilica && baseUnitRace === 'High Men' && !isHero;
+-  // Rust (Warlord Chaos common combat curse): the unit "loses Magical weapons their bonuses and
+-  // permanent enchantments permanently", takes "-3 to its Melee and Physical Ranged Attack" and
+-  // loses "Thrown Attack and Large Shield abilities until the end of combat"
+-  // (`Unit rosters/Warlord mod unit data/HELP.TXT:2782`), whose "Target: enemy regular unit"
+-  // line is the fantastic exclusion. The melee half is in combat_abilities.js and the ranged
+-  // half is `PROVENANCE[rust:ranged]` below.
+-  //
+-  // The exclusion is a **targeting** restriction, not a term of the block. (a) The recalculation
+-  // block, `UnitCalc.CAS!NOTCITY!+10..+21 "unit loses 1/2 of melee/physical range/thrown strength :"`, is gated on `GETENCHANTMENTFLAG(U,EncRust,0)` alone and makes
+-  // no Fantastic test of either record, so there is no block term to position. (b) The helptext's
+-  // Target lines spell "regular", "Fantastic" and "non-hero" as three separate words — "enemy
+-  // regular non-hero unit" and "friendly non-hero regular unit" both occur — so "regular" is the
+-  // non-Fantastic class and a hero is targetable.
+-  //
+-  // (c) The record a targeting gate reads is the **permanent** one (`SPEC.md`, *Architecture*:
+-  // spell targeting is assumed to read the permanent (base) record). F183 read it at the record
+-  // the recalculation *leaves* instead, on Spirit Link's tail clear
+-  // (`UnitCalc.CAS!NOTICEAGE!+2..+3 ": Effect of Sentience, enchanted fantastic unit could not be targeted by fantastic-only spell and gain +2 resistance :" "IF GETENCHANTMENTFLAG(U,EncSpiritLink,1) THEN { SETSTAT(U,AFantastic,0,0); }"`), which reaches the same verdict for the case that
+-  // motivated it: F245 established that the *cast* clears the permanent flag as well
+-  // (`buffs:spiritLink:fantastic`), so a Spirit-Linked Fantastic unit is a legal Rust target on
+-  // either reading and `rustAppliesToSpiritLinkedFantasticWarlord` still pins 7. The two readings
+-  // part where a conversion writes the calculated record alone (Chaos Channels, Undead, Mystic
+-  // Surge, a clergy Sanctify) and where Destiny re-asserts the permanent flag behind Spirit
+-  // Link's cast; the permanent record is what the ruling takes (F246).
+-  //
+-  // **The record choice rests on the ruling, not on a read of the target-selection path.** No
+-  // reconstruction of Warlord's `SpellTypeGroup=16` dispatch exists yet, and the tail clear's own
+-  // comment says the *calculated* flag is what changes targetability — which is evidence pointing
+-  // the other way in exactly the Spirit-Link-plus-Destiny case where the two records disagree.
+-  // Reading that dispatch is a separate item; until it is read, the cases this gate moves are
+-  // ruled, not proven (F246 review, finding 1).
+-  //
+-  // One decision, read at four writes: this `d`-phase pair, the melee -3 in
+-  // `combat_abilities.js`, and `debuffs:rust:material` (`stats_sequence.js`). The first three
+-  // stand behind `a:baseCopy` and read `ctx.base`; `rust:material` stands ahead of it, where the
+-  // running record *is* the permanent one, so it reads that. No identity conversion ranks between
+-  // `debuffs:rust:material` and `a:baseCopy` in the Warlord chain, so the four answer alike.
+-  // That is the *eligibility* decision — the Fantastic exclusion below. Three of the four reach it
+-  // through `rustActiveAt`; the melee -3 states its own `hasAbil(abilities, 'rust')` with no
+-  // Fantastic term at all, so it is a fourth write of the same effect rather than a fourth caller
+-  // of this predicate.
++  // Rust's group-16 target test reads calculated Units.Fantastic at request time
++  // (F264.1.evidence.md). F276 positions that single decision in the cast executor,
++  // after preceding requests and their recalculations. A later final record is not
++  // an input to admission. The native region-d block reads EncRust alone; it does
++  // not repeat the Fantastic test (UnitCalc.CAS!NOTCITY!+11 "IF (GETENCHANTMENTFLAG(U,EncRust,0)=0) THEN { GOTO").
++  //
++  // Unqualified input closures still use F279.5's explicit whole-run flat fallback.
++  // Its old permanent-record approximation below is retained only in that mode;
++  // it is not the source rule or pre-cast state for the qualified executor.
+   const permanentFantasticAt = (u, runCtx) => (runCtx && runCtx.base
+     ? !!runCtx.base.fantastic : !!u.fantastic);
+-  // **The cast term reads the marked half (F252.6).** `debuffs:rust:material` is a `debuffs`-phase
+-  // write, so under F252's rule "did the Rust cast land" is stated by the `ENCHANTMENT_DEFS` half
+-  // and not by the merged map, which cannot say whether a cast or the roster template put the key
+-  // there. The eligibility half above is untouched — the Fantastic exclusion and its record choice
+-  // are `permanentFantasticAt`'s, and sharing an eligibility test does not oblige sharing a cast's
+-  // input source (F252.6 review, finding 1).
+-  //
+-  // The two region-`d` reads take the same source because the predicate stays single-homed; that
+-  // is not a migration of them, and it moves nothing, because `rust` has only an
+-  // `ENCHANTMENT_DEFS` control and the two maps carry the same bit. The melee −3 in
+-  // `combat_abilities.js` is a *different* predicate — a bare `hasAbil(abilities, 'rust')` with no
+-  // Fantastic term, inside `getAbilityStatSteps`, which is handed the merged map and nothing else
+-  // — so it is untouched here and is part of `rust`'s open record-field question rather than of
+-  // this one.
++  // Qualified consumers read the admitted native carrier. The fallback keeps its
++  // marked-input term until the outstanding dependency closures are migrated.
++  // F272.7 owns public Rust publication and retirement of bare requested emission.
+   const rustActiveAt = (u, runCtx) => version.startsWith('com2_warlord')
+-    && !!abilityHalves.markedAbilities.rust && !permanentFantasticAt(u, runCtx);
++    && (castMode ? !!u.EnchantmentFlags?.EncRust
++      : !!abilityHalves.markedAbilities.rust && !permanentFantasticAt(u, runCtx));
+   // The material block has no Fantastic gate in either engine family: it reads
+   // `_UNITS[si].mutations & UM_WEAPON_QUALITY_MASK` and nothing else (`unitcalc.c`,
+   // 131:0x8F02A / com1:0x8F024). The `!isFantasticBase` term in `weaponEligibleAt` below is the
+@@ -1120,10 +1078,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
+   // own position rather than the unit's training-time flag. Both `buffs` writes are inside the
+   // snapshot, so the flag it carries is True for a Destiny unit (`B.Fantastic := True`,
+   // $0059A390) and False for a Spirit-Linked one (`SETSTAT(TU,AFantastic,1,0)`) (F244.3h).
+-  // Rust's exclusion is the same shape and takes the same record since F246: `rustActiveAt`
+-  // reads `ctx.base.fantastic` at its three `d`-phase halves, and the running record at
+-  // `debuffs:rust:material`, which stands ahead of `a:baseCopy` where that record still is the
+-  // permanent one.
++  // Rust has its own source-established record choice: F276 reads calculated
++  // Fantastic at targeting time. This existing Soul Flay projection is separate.
+   const soulFlayActiveAt = runCtx => version.startsWith('com2_warlord')
+     && !!(abilities && abilities.soulFlay)
+     && !runCtx.base.fantastic;
+@@ -2009,11 +1965,9 @@ function prepareUnitStatCalculation(input, castMode = false) {
+   // one of the thirteen keys that moved a number. Each writes a `statRecord` field at its own
+   // block's rank and is read back after the chain.
+   //
+-  // The inert-Rust drop went with them, deleted rather than positioned: no engine block clears
+-  // `EncRust`, and the Fantastic exclusion it stood for is a cast-time *targeting* class, which
+-  // `rustActiveAt` — `d:rust`'s own `when` — already carries at the one place `SPEC.md`, *The step
+-  // model* puts it. Nothing reads the published flag, so emission is a superset and the `when` is
+-  // the gate (`SPEC.md`, *Version scope*).
++  // Rust is admitted at the positioned cast request. Its recalculation block
++  // consumes native EncRust without testing Fantastic again. F272.7 owns the
++  // remaining public ability projection; F279.5 owns the unqualified flat path.
+   //
+   // Inner Power's suppression went the same way with F200's Insulation stage, but as a gate
+   // rather than a drop: `c:innerPower` had no `when`, so suppressing the published key *was* the
+@@ -2077,6 +2031,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
+     // The Outlander reform block's eligibility record: the gate of `b:battleArmor` and
+     // `b:magitekEngine`, neither of which has an ability key any more (F198).
+     outlanderReform,
++    emitRustStep: castMode,
++    emitSpiritLinkStep: castMode,
+     strengthFields,
+     // What a stackmate provides, kept apart from what this unit provides so the maximum is taken
+     // at the aura step's own position rather than at the input boundary (F252.2).
+diff --git a/Calculator/stats_identity.js b/Calculator/stats_identity.js
+index 5ddfb69..d782146 100644
+--- a/Calculator/stats_identity.js
++++ b/Calculator/stats_identity.js
+@@ -1319,13 +1319,11 @@ function curseRefusedByImmunity(record, key, version, eyeOfHeaven) {
+ // (`tools/unit_checks/ability_origins.js`) guard against treating a template statement as a cast.
+ // The seed's positioned-write check verifies producer availability, a separate claim.
+ //
+-// The nine are the `debuffs` phase's record-field half, and the phase has four other keys none of
+-// which is one. `rust` takes the phase's tenth step, `debuffs:rust:material`, whose own cast term
+-// F252.6 re-sourced with these (`rustActiveAt`, `stats.js`) but which writes `weaponMaterial`
+-// rather than a flag of its own; `hierophany`, `mislead` and `soulFlay` carry `cast:` producers
+-// and no record field at all, so the merged ability map is their only carrier. All four are still
+-// unfinished, not exempt — see the note on `runMarkedDebuffPhaseChecks`
+-// (`tools/unit_checks/ability_origins.js`).
++// The nine have dedicated native curse carriers. Rust's qualified handler now
++// writes EncRust after F276's calculated target-time admission; its older flat
++// placement still projects weaponMaterial. F272.7 owns public Rust state and
++// F242 the remaining permanent clears. Hierophany, Mislead and Soul Flay retain
++// their separate unfinished migrations; see runMarkedDebuffPhaseChecks.
+ function curseCastSteps(version, marked, eyeOfHeaven) {
+   const isWarlord = !!(version && version.startsWith('com2_warlord'));
+   // The body every one of them has: the mark is the value, and the immunities on the record at
+diff --git a/Calculator/stats_manifests.js b/Calculator/stats_manifests.js
+index 31f94a7..3d97c15 100644
+--- a/Calculator/stats_manifests.js
++++ b/Calculator/stats_manifests.js
+@@ -515,5 +515,6 @@ const CAST_REQUEST_CHAINS = Object.freeze({
+   'mom_cp_1.60.00': Object.freeze(['holyWeapon', 'resistElements', 'elementalArmor']),
+   'com_6.08': Object.freeze(['holyWeapon', 'resistElements', 'elementalArmor']),
+   'com2_1.05.11': Object.freeze(['holyWeapon', 'resistElements', 'elementalArmor', 'fear', 'immolation']),
+-  'com2_warlord_1.5.12.9': Object.freeze(['sanctify', 'holyWeapon', 'resistElements', 'elementalArmor', 'fear', 'immolation']),
++  'com2_warlord_1.5.12.9': Object.freeze(['sanctify', 'spiritLink', 'destiny', 'holyWeapon',
++    'resistElements', 'elementalArmor', 'fear', 'immolation', 'rust']),
+ });
+diff --git a/Calculator/stats_sequence.js b/Calculator/stats_sequence.js
+index 5f8bd7c..a1685bb 100644
+--- a/Calculator/stats_sequence.js
++++ b/Calculator/stats_sequence.js
+@@ -323,10 +323,10 @@ function baseStatSteps(ctx) {
+     // today; the other six — `EncOrihalcon` included, whose record field `training:armorQuality`
+     // above has just given the calculator — are **F242**'s, and belong here beside these three.
+     //
+-    // Whether the curse landed at all is `rustActiveAt` (`stats.js`), the curse's cast-time
+-    // targeting gate. This step stands in the permanent phases, ahead of `a:baseCopy`, so the
+-    // record it reads the Fantastic exclusion off is the running one — which *is* the permanent
+-    // record at this rank. The three `d`-phase halves read the same fact off `ctx.base` (F246).
++    // This placement belongs to F279.5's temporary flat path and retains its
++    // old admission approximation. Qualified execution uses F276's calculated
++    // target-time decision and its positioned Rust handler before recalculation.
++    // F242 owns the remaining permanent clears in both applicable placements.
+     // PROVENANCE[rust:material]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS@span:20:9d36f0f6f97ce1a589f5428a
+     statStep({ id: 'rust:material', sourceId: 'rust', sourceLabel: 'Rust',
+       phase: 'debuffs', writes: ['weaponMaterial'],
+diff --git a/Calculator/steps.js b/Calculator/steps.js
+index 8ead7de..a3ab4bd 100644
+--- a/Calculator/steps.js
++++ b/Calculator/steps.js
+@@ -128,6 +128,15 @@ const CAST_STEP_VERSION_SCOPES = Object.freeze({
+   'c:bloodLust:persistentMutation': SCOPE_COM1,
+   'c:animated:race': SCOPE_COM1,
+   'c:holyWeapon:fantasticMagic': SCOPE_MODERN,
++  'c:destiny:permanent:destiny': SCOPE_WARLORD,
++  'c:destiny:permanent:destiny:supernatural': SCOPE_WARLORD,
++  'c:destiny:permanent:destiny:level': SCOPE_WARLORD,
++  'buffs:spiritLink:script:clearOverlandSource': SCOPE_WARLORD,
++  'buffs:spiritLink:script:persistentSource': SCOPE_WARLORD,
++  'buffs:spiritLink:script:resistance': SCOPE_WARLORD,
++  'buffs:spiritLink:script:sapiens': SCOPE_WARLORD,
++  'buffs:spiritLink:script:fantastic': SCOPE_WARLORD,
++  'buffs:spiritLink:script:level': SCOPE_WARLORD,
+   'template:dos.load.typeImportAndClears': SCOPE_DOS,
+   'template:dos.load.regularDamage': SCOPE_DOS,
+   'template:dos.load.currentMana': SCOPE_DOS,
+diff --git a/Calculator/test_tree.js b/Calculator/test_tree.js
+index e146716..38e6e50 100644
+--- a/Calculator/test_tree.js
++++ b/Calculator/test_tree.js
+@@ -975,6 +975,8 @@ const TEST_TREE = [
+           'rustEliminatesLargeShieldWarlord',
+           'rustFantasticUnaffectedWarlord',
+           'rustAppliesToSpiritLinkedFantasticWarlord',
++          'rustCalculatedAdmissionAfterSpiritLinkApotheosisWarlord',
++          'rustRefusedBySanctifiedClergyCalculatedFantasticWarlord',
+         ],
+       },
+       {
+diff --git a/JOURNAL.md b/JOURNAL.md
+index b0c8a88..9dddf51 100644
+--- a/JOURNAL.md
++++ b/JOURNAL.md
+@@ -9149,3 +9149,10 @@ rebuild exists in 1.31/1.60 and is skipped in CoM1; this does not establish abse
+ elsewhere or full-pass equivalence. Both independent derivations, reciprocal reviews and fresh
+ revisions completed. No numeric change or provenance promotion. Validation and remaining
+ F250.3 scope: `.reviews/F250.3-warp/REPORT.F250.3.md`.
++# 2026-09-13 — F276 Rust targeting
++
++F276 moved qualified Warlord Rust targeting into the structural cast executor. Spirit Link and
++Apotheosis now supply the prior overland continuations needed to form the calculated record at the
++Rust request boundary. Two fixtures distinguish calculated from permanent Fantastic; unresolved
++producer and identity families continue through the explicit flat fallback. Source reconstruction
++and review artifacts are under `Reference docs/Caster binary/F276-source.*` and `.reviews/rust-four/`.
+diff --git a/TASKS.md b/TASKS.md
+index 90fd91c..472e109 100644
+--- a/TASKS.md
++++ b/TASKS.md
+@@ -18,79 +18,78 @@ Unrelated work keeps its relative order after this block.
+ 
+ | # | Subtask | Next outcome |
+ |---|---|---|
+-| 1 | **F276** | Implement the single Rust targeting decision at the evidenced record/time. Uses completed F279.3b. |
+-| 2 | **F272.7** | Publish admitted Rust state and migrate its melee reader. Needs F276; uses completed F272.2a. |
+-| 3 | **F242** | Apply Rust permanent clears using the admitted state and fields. Needs F272.7; uses completed F251.3. |
+-| 4 | **F226.1** | Model Create Undead in the settled record/admission design and extend the census. Uses completed F279.3b. |
+-| 5 | **F279.4** | Assign every remaining census gap; fix batch lists and propose any additional bounded tasks. Needs F242; uses completed F275, F273.2 and F277.3. |
+-| 6 | **F272.2b** | Migrate the first dependency-ordered group of remaining condition flags, exactly listed by F279.4. Needs F279.4. |
+-| 7 | **F272.2c** | Migrate the second group of that list. Needs F272.2b. |
+-| 8 | **F272.5** | Migrate teleporting/undead admission and readers. Needs F279.4. |
+-| 9 | **F272.6** | Migrate hierophany/mislead/soulFlay admission and readers. Needs F279.4. |
+-| 10 | **F257.3** | The six writes become positioned steps at their `UnitCalcPre.CAS` ranks, one per engine write. Needs F279.4; the retort inputs are already implemented. |
+-| 11 | **F243** | Resolve the figure-dependent writes using the settled record schedule. Uses completed F279.2. |
+-| 12 | **F249** | Position CoM 1 Raise Dead with the settled creation schedule. Uses completed F279.2. |
+-| 13 | **F236.2** | Implement remaining global-grant eligibility, preserving the pilot cast distinction. Needs F279.4; uses completed F279.3b. |
+-| 14 | **F235** | Determine when the known Vampirism/Revenant `EncUndead` writes reach the classifier and Eternal Night / True Light readers. |
+-| 15 | **F231** | Resolve the No Heal missing producer/healing reader. Needs F249. |
+-| 16 | **F207** | Remove the obsolete Supreme Light published-value suppression. Needs F279.4. |
+-| 17 | **F279.5** | Audit every live control/version and remove obsolete paths/docs; BLOCKED until all assigned migration/evidence work is resolved. See body for prerequisites. |
+-| 18 | **F226.2** | Create Undead routes the damage it colours into the undead bucket, in both engine families. Needs F226.1. |
+-| 19 | **F233** | The post-combat composition states a normalisation rule for overkill cells, where uncapped riders sum past the capped published total. |
+-| 20 | **F229** | Exorcise's created-undead penalty loses the `fantastic_death` term no version's block tests. |
+-| 21 | **F230** | Supreme Light stops testing the compact type token, so a Life-race hero passes the gate the binary passes it on. |
+-| 22 | **F234** | The DOS Warp Reality exemption sheds the Fantastic term its block does not test, keeping a scalar race compare. |
+-| 23 | **F180** | The four keys live in some versions and silent in others get a source reading each. |
+-| 24 | **F159.1** | Rule on what "same implementation in all versions" has to mean. |
+-| 25 | **F159.2** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
+-| 26 | **F159.3** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
+-| 27 | **F159.4** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
+-| 28 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
+-| 29 | **F215.2** | CoM 1 gains a positive Land Linking assertion. |
+-| 30 | **F216** | The Land Linking version-difference subgroup asserts a version difference. Needs F215.2. |
+-| 31 | **F145.1** | Family predicates are added over the existing `SCOPE_*` sets. |
+-| 32 | **F145.2** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
+-| 33 | **F145.3** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
+-| 34 | **F145.4** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
+-| 35 | **F145.5** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
+-| 36 | **T8.1** | The unsourced engine claims in `combat.js` get a citation or an evidence home. |
+-| 37 | **T8.2** | The unsourced engine claims in `combat_special_attacks.js` get a citation or an evidence home. |
+-| 38 | **T8.3** | The unsourced engine claims in `combat_effects.js` get a citation or an evidence home. |
+-| 39 | **T8.4** | The unsourced engine claims in `combat_abilities.js` and `combat_phases.js` get a citation or an evidence home. |
+-| 40 | **T8.5** | The unsourced engine claims in the remaining sources get a citation or an evidence home. |
+-| 41 | **F153** | The modern gaze rider exclusion gets one home. |
+-| 42 | **F146** | The seven roster facts the card and matrix decode separately get one reader each. |
+-| 43 | **F147** | Five derivation values read by nothing go. |
+-| 44 | **F140** | The matrix stops computing a row and column for the card that nothing renders. |
+-| 45 | **F151** | A version's default-state map is built without resetting the live page. |
+-| 46 | **F128** | The `Other` unit category no roster can fill goes. |
+-| 47 | **F129** | The version-scope sweep's shared attack slot gets a strength. |
+-| 48 | **F182** | `derivation_equivalence.js`'s dead `chaos-channels` env is dropped or fixed. |
+-| 49 | **F240** | The dead `traceBasePreparation` trace in `stats.js` goes. |
+-| 50 | **F237** | The CAS audit attributes and gates a `/N` after a locator and a bare `:N` under a `@span` line or bare mention, keeping non-script numbers reported and ungated. |
+-| 51 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
+-| 52 | **T15** | The Markdown roster tools' drift from the roster JSON is fixed. |
+-| 53 | **F238** | The Warlord source-order tables in `CoM2 binary - unit recalculation.md` are re-derived against 1.5.12.9 with label-bounded rows. |
+-| 54 | **F41.1** | The DOS eight-threshold hero ladders. |
+-| 55 | **F41.2** | The DOS template-ability formulas. |
+-| 56 | **F41.3** | The modern nine-step hero table. |
+-| 57 | **F41.4** | How the level control exposes them. Needs F41.1–F41.3. |
+-| 58 | **M3** | The DOS Destruction path. Needs F41. |
+-| 59 | **Q1** | Troll Shaman/Magician roster values versus the manual. |
+-| 60 | **Q2** | The apparent Draconian common-unit +1 Resistance racial modifier. |
+-| 61 | **Q6** | CoM High Prayer's +3-attack text versus the +2 used elsewhere. |
+-| 62 | **Q8** | Whether Wraiths use Life Steal −4 or −3. |
+-| 63 | **Q12** | When "ranged" includes each attack kind, across versions and effects. |
+-| 64 | **Q19** | CoM 1 Realm Ward helptext against the executed −2/−3/−3 writes. |
+-| 65 | **Q21** | CoM 1 helptext's retained powers against the manual's replacements. |
+-| 66 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
+-| 67 | **Q28** | What realm a Fantastic unit with a mundane base race has. |
+-| 68 | **H1** | Contact Seravy about the Blur bug. |
+-| 69 | **H2** | Contact Seravy about the Bless defense term's missing breath flag. |
+-| 70 | **F265** | The ~60 `SPEC.md` references in `Calculator/*.js` name `CLAUDE.md`, the file that actually holds the content. |
+-| 71 | **F269** | The post-combat panel stops showing `Bonus HP / figure` / `Extra Hits / figure`; the quantity stays internal. |
+-| 72 | **F270** | The tooltip system is overhauled. Low priority, deliberately late: nothing depends on it and the F268 pass left tooltip wording unasserted in the meantime. |
+-| 73 | **F278** | The cost of having the matrix worker import all 24 core sources instead of nine is measured, and the subset either goes or is kept with the number stated. |
++| 1 | **F272.7** | Publish admitted Rust state and migrate its melee reader. Uses completed F276 and F272.2a. |
++| 2 | **F242** | Apply Rust permanent clears using the admitted state and fields. Needs F272.7; uses completed F251.3. |
++| 3 | **F226.1** | Model Create Undead in the settled record/admission design and extend the census. Uses completed F279.3b. |
++| 4 | **F279.4** | Assign every remaining census gap; fix batch lists and propose any additional bounded tasks. Needs F242; uses completed F275, F273.2 and F277.3. |
++| 5 | **F272.2b** | Migrate the first dependency-ordered group of remaining condition flags, exactly listed by F279.4. Needs F279.4. |
++| 6 | **F272.2c** | Migrate the second group of that list. Needs F272.2b. |
++| 7 | **F272.5** | Migrate teleporting/undead admission and readers. Needs F279.4. |
++| 8 | **F272.6** | Migrate hierophany/mislead/soulFlay admission and readers. Needs F279.4. |
++| 9 | **F257.3** | The six writes become positioned steps at their `UnitCalcPre.CAS` ranks, one per engine write. Needs F279.4; the retort inputs are already implemented. |
++| 10 | **F243** | Resolve the figure-dependent writes using the settled record schedule. Uses completed F279.2. |
++| 11 | **F249** | Position CoM 1 Raise Dead with the settled creation schedule. Uses completed F279.2. |
++| 12 | **F236.2** | Implement remaining global-grant eligibility, preserving the pilot cast distinction. Needs F279.4; uses completed F279.3b. |
++| 13 | **F235** | Determine when the known Vampirism/Revenant `EncUndead` writes reach the classifier and Eternal Night / True Light readers. |
++| 14 | **F231** | Resolve the No Heal missing producer/healing reader. Needs F249. |
++| 15 | **F207** | Remove the obsolete Supreme Light published-value suppression. Needs F279.4. |
++| 16 | **F279.5** | Audit every live control/version and remove obsolete paths/docs; BLOCKED until all assigned migration/evidence work is resolved. See body for prerequisites. |
++| 17 | **F226.2** | Create Undead routes the damage it colours into the undead bucket, in both engine families. Needs F226.1. |
++| 18 | **F233** | The post-combat composition states a normalisation rule for overkill cells, where uncapped riders sum past the capped published total. |
++| 19 | **F229** | Exorcise's created-undead penalty loses the `fantastic_death` term no version's block tests. |
++| 20 | **F230** | Supreme Light stops testing the compact type token, so a Life-race hero passes the gate the binary passes it on. |
++| 21 | **F234** | The DOS Warp Reality exemption sheds the Fantastic term its block does not test, keeping a scalar race compare. |
++| 22 | **F180** | The four keys live in some versions and silent in others get a source reading each. |
++| 23 | **F159.1** | Rule on what "same implementation in all versions" has to mean. |
++| 24 | **F159.2** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
++| 25 | **F159.3** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
++| 26 | **F159.4** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
++| 27 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
++| 28 | **F215.2** | CoM 1 gains a positive Land Linking assertion. |
++| 29 | **F216** | The Land Linking version-difference subgroup asserts a version difference. Needs F215.2. |
++| 30 | **F145.1** | Family predicates are added over the existing `SCOPE_*` sets. |
++| 31 | **F145.2** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
++| 32 | **F145.3** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
++| 33 | **F145.4** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
++| 34 | **F145.5** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
++| 35 | **T8.1** | The unsourced engine claims in `combat.js` get a citation or an evidence home. |
++| 36 | **T8.2** | The unsourced engine claims in `combat_special_attacks.js` get a citation or an evidence home. |
++| 37 | **T8.3** | The unsourced engine claims in `combat_effects.js` get a citation or an evidence home. |
++| 38 | **T8.4** | The unsourced engine claims in `combat_abilities.js` and `combat_phases.js` get a citation or an evidence home. |
++| 39 | **T8.5** | The unsourced engine claims in the remaining sources get a citation or an evidence home. |
++| 40 | **F153** | The modern gaze rider exclusion gets one home. |
++| 41 | **F146** | The seven roster facts the card and matrix decode separately get one reader each. |
++| 42 | **F147** | Five derivation values read by nothing go. |
++| 43 | **F140** | The matrix stops computing a row and column for the card that nothing renders. |
++| 44 | **F151** | A version's default-state map is built without resetting the live page. |
++| 45 | **F128** | The `Other` unit category no roster can fill goes. |
++| 46 | **F129** | The version-scope sweep's shared attack slot gets a strength. |
++| 47 | **F182** | `derivation_equivalence.js`'s dead `chaos-channels` env is dropped or fixed. |
++| 48 | **F240** | The dead `traceBasePreparation` trace in `stats.js` goes. |
++| 49 | **F237** | The CAS audit attributes and gates a `/N` after a locator and a bare `:N` under a `@span` line or bare mention, keeping non-script numbers reported and ungated. |
++| 50 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
++| 51 | **T15** | The Markdown roster tools' drift from the roster JSON is fixed. |
++| 52 | **F238** | The Warlord source-order tables in `CoM2 binary - unit recalculation.md` are re-derived against 1.5.12.9 with label-bounded rows. |
++| 53 | **F41.1** | The DOS eight-threshold hero ladders. |
++| 54 | **F41.2** | The DOS template-ability formulas. |
++| 55 | **F41.3** | The modern nine-step hero table. |
++| 56 | **F41.4** | How the level control exposes them. Needs F41.1–F41.3. |
++| 57 | **M3** | The DOS Destruction path. Needs F41. |
++| 58 | **Q1** | Troll Shaman/Magician roster values versus the manual. |
++| 59 | **Q2** | The apparent Draconian common-unit +1 Resistance racial modifier. |
++| 60 | **Q6** | CoM High Prayer's +3-attack text versus the +2 used elsewhere. |
++| 61 | **Q8** | Whether Wraiths use Life Steal −4 or −3. |
++| 62 | **Q12** | When "ranged" includes each attack kind, across versions and effects. |
++| 63 | **Q19** | CoM 1 Realm Ward helptext against the executed −2/−3/−3 writes. |
++| 64 | **Q21** | CoM 1 helptext's retained powers against the manual's replacements. |
++| 65 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
++| 66 | **Q28** | What realm a Fantastic unit with a mundane base race has. |
++| 67 | **H1** | Contact Seravy about the Blur bug. |
++| 68 | **H2** | Contact Seravy about the Bless defense term's missing breath flag. |
++| 69 | **F265** | The ~60 `SPEC.md` references in `Calculator/*.js` name `CLAUDE.md`, the file that actually holds the content. |
++| 70 | **F269** | The post-combat panel stops showing `Bonus HP / figure` / `Extra Hits / figure`; the quantity stays internal. |
++| 71 | **F270** | The tooltip system is overhauled. Low priority, deliberately late: nothing depends on it and the F268 pass left tooltip wording unasserted in the meantime. |
++| 72 | **F278** | The cost of having the matrix worker import all 24 core sources instead of nine is measured, and the subset either goes or is kept with the number stated. |
+ 
+ ## T2 — Adjudicate the non-discriminating presets and declare the result
+ 
+@@ -596,35 +595,6 @@ The old boundary-OR alternative is a possible user decision, not an implicit exe
+ chosen deviation must be explicit under the contract's proposals process. F279.5 checks coverage
+ of the whole census, including effects that are not members of F272's original list.
+ 
+-### F276 — Rust's targeting gate reads the wrong record
+-
+-Uses completed F279.3b. Owns Rust's one targeting decision, reused by F272.7 and F242.
+-Use the calculated record at targeting time under F279.2's design, not the final post-Rust
+-record; this must not introduce a circular derivation.
+-
+-*Category: faithfulness.* Approved 2026-09-08 as low priority, out of the F264.1 close. Warlord.
+-
+-F264.1 read the dispatch: a `SpellTypeGroup = 16` (`SGUnitCurseNormalUnit`) gate reads the
+-**calculated** `Units[u].Fantastic` (`Reference docs/Caster binary/F264.1.evidence.md`). Warlord Rust
+-is spell 88, group 16, so that is the record its targeting gate reads.
+-
+-F246 implemented `rustActiveAt` on `permanentFantasticAt` (`Calculator/stats.js`) — the permanent
+-record — on the strength of the `CLAUDE.md` ruling F264.1 overturns. The implementation is therefore
+-known-wrong rather than merely unconfirmed, and the 40-line comment that labels the choice a ruling
+-is now stale.
+-
+-Flip the gate to the calculated record and retire the ruling comment. **2,117 measured Warlord cases
+-turn on it**: 1,485 where Rust currently lands and would stop, 632 Spirit-Link-plus-Destiny cases
+-where it currently does not land and would start — the direction `UnitCalc.CAS`'s Spirit-Link
+-tail-clear comment predicted. Enumerate both classes rather than accepting whatever moves.
+-
+-Consumers to check: `stats.js` (two sites), `stats_sequence.js`. The melee −3 is a separate bare
+-`hasAbil(abilities, 'rust')` in `combat_abilities.js` with no Fantastic term at all, and F272.7 owns
+-that one.
+-
+-Shatter is **not** in scope: Warlord moves it to id 272 with `SpellTypeGroup = 13`. Base-CoM2 Shatter
+-(id 88) is group 16, but base CoM2 has no Rust.
+-
+ ### F278 — Measure what the matrix worker's nine-source subset buys
+ 
+ *Category: other.* Approved 2026-09-09 as low priority, out of the F269.1 removal.
+diff --git a/tools/unit_checks/derivation_stages.js b/tools/unit_checks/derivation_stages.js
+index 289db80..d8112bc 100644
+--- a/tools/unit_checks/derivation_stages.js
++++ b/tools/unit_checks/derivation_stages.js
+@@ -1051,9 +1051,58 @@ function runCastExecutionChecks(ctx) {
+     .every(call => call.recordReads.persistent.units[0].Totaldamage === 1
+       && call.recordReads.persistent.units[0].Overdamage === 0),
+     'supplied regular damage and sourced zero deferred damage are retained at each second-loop boundary');
++  const rustSequenceInput = baseUnitInput({ version: 'com2_warlord_1.5.12.9',
++    identity: { templateId: null, baseRace: 'High Men', baseFantastic: false },
++    markedAbilities: { spiritLink: true, destiny: true, rust: true } });
++  const rustSequence = ctx.deriveUnitStats(rustSequenceInput);
++  assertEqual(rustSequence.castExecution.mode, 'cast',
++    'Spirit Link, Apotheosis and Rust execute through the qualified structural path');
++  const rustAdmissions = rustSequence.castExecution.admissions.filter(event => event.kind === 'admission');
++  assertEqual(rustAdmissions.map(event => `${event.requestId.split(':')[1]}:${event.admitted}`).join(','),
++    'spiritLink:true,destiny:true,rust:true', 'Warlord requests retain their assumed cast order');
++  const rustAdmission = rustAdmissions[2];
++  assertEqual(rustAdmission.reads.length, 2, 'Rust makes one calculated target read plus its runtime-definition read');
++  assertEqual(rustAdmission.reads[0].record, 'calculated', 'Rust targets the calculated record');
++  assertEqual(rustAdmission.reads[0].value[0].fantastic, false,
++    'Spirit Link late clear leaves the calculated record non-Fantastic after Apotheosis reasserts permanent Fantastic');
++  assert(rustSequence.statTrace.some(event => event.id === 'rust'),
++    'one admitted Rust carrier drives the native region-d arithmetic');
++  const apotheosisCalls = rustSequence.statInvocations.filter(call =>
++    call.requestId === rustAdmissions[1].requestId && call.routine === 'modern.recalculate.firstLoop');
++  assertEqual(apotheosisCalls.length, 3,
++    'Apotheosis keeps slot 229 extra local, shared local and cleanup recalculations distinct');
++  const removalInput = { ...rustSequenceInput, level: 'elite' };
++  const rustProgram = ctx.buildUnitCastProgram(rustSequenceInput.version);
++  const rustState = ctx.createCastState(rustSequenceInput.version, rustProgram.prepare(removalInput));
++  rustState.persistent.units[0].experience = 20;
++  const rustRequests = ctx.unitCastRequests(rustSequenceInput);
++  ctx.executeCastRequests(rustState, rustProgram, rustRequests.slice(0, 2));
++  const removeCallIds = new Set(rustState.execution.invocations.filter(call =>
++    call.routine === 'apotheosis.removeNormalUnitEffects').map(call => call.id));
++  const removeWrites = rustState.trace.filter(event => removeCallIds.has(event.occurrence?.invocationId));
++  assertEqual(removeWrites.length, 14, 'RemoveNormalUnitEffects exposes twelve flag stores, experience zero and level one');
++  const clergyRust = ctx.deriveUnitStats(baseUnitInput({ version: 'com2_warlord_1.5.12.9',
++    identity: { templateId: 50, baseRace: 'High Men', baseFantastic: false },
++    innateAbilities: { clergy: true }, markedAbilities: { sanctify: true, rust: true } }));
++  const clergyRustAdmission = clergyRust.castExecution.admissions.filter(event => event.kind === 'admission')[1];
++  assert(!clergyRustAdmission.admitted && clergyRustAdmission.reads[0].value[0].fantastic,
++    'Sanctify clergy Fantastic is visible to Rust on the calculated record and refuses the curse');
++  const unsupportedRust = ctx.deriveUnitStats({ ...rustSequenceInput,
++    markedAbilities: { rust: true, ccFlight: true } });
++  assertEqual(unsupportedRust.castExecution.mode, 'flat',
++    'unmigrated identity-producing combinations retain explicit whole-run fallback');
+   // Exercise the public preset-to-card projection, but leave all numeric expectations to
+   // the preset runner. A green numeric fixture must not conceal whole-run fallback.
+   const presetContext = require('../calculator_sources').loadPresetContext();
++  const rustFixtureModes = require('vm').runInContext(`[
++    'rustCalculatedAdmissionAfterSpiritLinkApotheosisWarlord',
++    'rustRefusedBySanctifiedClergyCalculatedFantasticWarlord'
++  ].map(key => {
++    const card = presetToCardState(key, PRESETS[key]);
++    return deriveUnitStats(cardStateToDerivationInput(card.a, card.globals)).castExecution.mode;
++  })`, presetContext);
++  assertEqual(rustFixtureModes.join(','), 'cast,cast',
++    'both calculated-record numeric witnesses reach the qualified executor from card state');
+   const projected = require('vm').runInContext(`Object.entries(PRESETS)
+     .filter(([key]) => key.startsWith('holyWeaponPilot'))
+     .map(([key, preset]) => {
+diff --git a/tools/unit_checks/identity_record_choice.js b/tools/unit_checks/identity_record_choice.js
+index 7579a47..0c06b3d 100644
+--- a/tools/unit_checks/identity_record_choice.js
++++ b/tools/unit_checks/identity_record_choice.js
+@@ -45,7 +45,7 @@ const CROSS_BOUNDARY_READS = [
+     why: 'The identity the run left, read off `statUnit` below the run. Every consumer is a '
+       + 'combat-time classification, which is the class `SPEC.md`, *The step model* gives the '
+       + 'finished record. The cast-time *targeting* predicates that used to share it are gone: '
+-      + "Rust's Fantastic exclusion reads the permanent record at `rustActiveAt`, and Metal "
++      + "Rust's qualified Fantastic exclusion reads the calculated record at request time, and Metal "
+       + "Fires' block term reads the calculated record at its own rank (F246).",
+     sites: [
+       'Calculator/stats.js#finishedIdentity',        // the declaration, below the run
+@@ -168,12 +168,12 @@ const LANDED_CORRECTIONS = [
+     preset: 'chaosSurgeChaosChannelsArmorMoM' },
+   { id: 'F179', at: 'c:breakthrough:normal', record: 'permanent',
+     preset: 'breakthroughLiveFantasticStillNormalCoM2' },
+-  // F183 filed this as a `finished` read and F246 moved it, on the user's ruling that spell
+-  // targeting reads the permanent record. The preset is unmoved: F245 established that Spirit
+-  // Link's cast clears the permanent Fantastic flag too, so the Spirit-Linked Fantastic target
+-  // F183 was filed for is a legal Rust target on either record.
+-  { id: 'F183+F246', at: "Rust's target class", record: 'permanent',
+-    preset: 'rustAppliesToSpiritLinkedFantasticWarlord' },
++  // F264.1 establishes calculated Fantastic at targeting time; F276 supplies
++  // that record through positioned requests and recalculations. Spirit Link
++  // alone clears both copies; the Spirit Link + Apotheosis witness distinguishes
++  // the permanent and calculated records. Unqualified closures remain explicit.
++  { id: 'F276', at: "Rust's request-time target class", record: 'positional',
++    preset: 'rustCalculatedAdmissionAfterSpiritLinkApotheosisWarlord' },
+   // F184's second row, "Warp Reality's Immolation To Hit arm", stood here. F190 deleted the arm,
+   // so there is no longer a second read to fix a record for.
+   { id: 'F184', at: 'c:warpReality', record: 'positional',
+diff --git a/tools/unit_checks/version_scope.js b/tools/unit_checks/version_scope.js
+index ddf47e5..9ceab31 100644
+--- a/tools/unit_checks/version_scope.js
++++ b/tools/unit_checks/version_scope.js
+@@ -588,6 +588,14 @@ function runCanonicalVersionScopeChecks(ctx) {
+     'training:altarOfTheSun:figures', 'training:alumniOfAcademy:figures',
+     // A write behind a prerequisite the sweep does not build: the Outlander armorclad reform.
+     'b:battleArmor',
++    // F276's OLSpell continuation steps execute only through the cast executor. The flat
++    // derivation sweep cannot reach them; derivation_stages exercises their invocation.
++    'buffs:spiritLink:script:clearOverlandSource',
++    'buffs:spiritLink:script:persistentSource',
++    'buffs:spiritLink:script:resistance',
++    'buffs:spiritLink:script:sapiens',
++    'buffs:spiritLink:script:fantastic',
++    'buffs:spiritLink:script:level',
+   ];
+   const unreachedByTheSweep = [...new Set(unreachedByTheSweepEntries)].sort();
+   const orphans = scopeKeys.filter(key => !visitedKeys.has(key)).sort();
+
+diff --git a/Reference docs/Caster binary/F276-source.evidence.md b/Reference docs/Caster binary/F276-source.evidence.md
+new file mode 100644
+--- /dev/null
++++ b/Reference docs/Caster binary/F276-source.evidence.md
++# F276-source: Apotheosis/Destiny overland continuation
++
++The slot-229 branch removes twelve **overland** enchantment flags, resets experience and
++level, then calls `RecalculateUnits(False, plane, x, y)` before rejoining the shared
++continuation. That is an additional invocation before the generic local recalculation;
++it cannot be replaced by Sanctify's schedule without accounting for the extra call.
++
++Method B, 2026-09-13: independent Sol and Opus derivations, reciprocal reviews, fresh
++revisions, then coordinator merge. Both revised outputs agree on the writes, call setup
++and rejoin. [Raw packet](F276-source.raw.md) · [Flow](F276-source.flow.svg).
++
++| Artifact | Path |
++|---|---|
++| GPT initial / revised | `.derivations/F276-source.GPT.md`, `.derivations/F276-source.GPT.revised.md` |
++| Claude initial / revised | `.derivations/F276-source.Claude.md`, `.derivations/F276-source.Claude.revised.md` |
++| Reciprocal reviews | `.reviews/F276-source.review-of-GPT.md`, `.reviews/F276-source.review-of-Claude.md` |
++
++## Binary and extent
++
++Shared CoM2 1.05.11 / Warlord 1.5.12.9 `Caster.exe`,
++`Raw install files/CoM2ModWarlord1.5.12.9/CoMWin1511/Caster.exe`.
++Length 10,584,041; SHA256
++`3cc24227765987871476274149bd1d691906e724357fb21494f78e28c1af8d1e`;
++MD5 `540c22dbd701fb2caa95bd3ecccd9447`.
++
++| Extent (end exclusive) | Instructions | Purpose |
++|---|---:|---|
++| `$5C4E57..$5C4F12` | 46 | Slot229 head/body and next dispatch head |
++| `$5C4328..$5C459C` | 161 | TD32 `@Spells@RemoveNormalUniteffects` |
++
++Initial and final total: 207 instructions; no expansion after the common packet.
++The packet includes raw bytes, range hashes, PE mapping and extraction commands.
++`RecalculateUnits` is an existing reconstruction, not rederived by these agents.
++
++## Address-backed reconstruction
++
++`M8/M16/M32` are exact-width memory accesses; address/register arithmetic wraps to 32
++bits. `CallOpaque` preserves the call and consumes whatever state it actually returns;
++it does not assert preservation, nonreturn or an ABI.
++
++Each indexed access below performs its own `Index` sequence, reloading the stated source:
++
++```pascal
++EAX := source;
++EAX := EAX - 1;
++if U32(EAX) > $9C3F then CallOpaque($406EE0);
++EAX := EAX + 1;
++(EAX, OF) := SignedMultiply32(EAX, $1E1);
++if OF then CallOpaque($406EE8);
++EDX := M32[$709188];
++{ The access uses EDX + EAX*4 + displacement, without a second multiplication. }
++```
++
++With a valid source in `1..40000`, neither helper runs and the stride is `$784`.
++On a returning-helper path, all unpreserved machine state remains unconstrained;
++the literal access uses the post-call EAX. The helpers can affect EBP/ESP or memory too.
++
++```pascal
++if M32[EBP-4] <> 229 then goto L5C4F05;                 { $5C4E57/$5C4E5E }
++EAX := M32[M32[$70802C]];
++Call($5C4328);                                        { $5C4E6B }
++
++Index(M32[M32[$70802C]]);                             { $5C4E70..$5C4E92 }
++EAX := M32[EDX + EAX*4 + $1AC1C48];
++Push32(EAX);                                         { $5C4E9F }
++Index(M32[M32[$70802C]]);                             { $5C4EA0..$5C4EC2 }
++ECX := M32[EDX + EAX*4 + $1AC1C44];                   { $5C4EC8 }
++Index(M32[M32[$70802C]]);                             { $5C4ECF..$5C4EF1 }
++EDX := M32[EDX + EAX*4 + $1AC1C74];                   { $5C4EF7 }
++EAX := 0;                                            { $5C4EFE }
++CallOpaque($599920);                                 { $5C4F00; RecalculateUnits }
++L5C4F05:
++if M32[EBP-4] <> 168 then goto External_5C4FA2;        { $5C4F05/$5C4F0C }
++goto External_5C4F12;
++```
++
++The body falls through to `$5C4F05` on a normal return. If the caller's frame and slot229
++remain intact, it takes `$5C4FA2`. ECX equals the `$5C4EC8` load only if later helpers
++do not alter it; the pushed argument remains at pre-call ESP only if intervening helpers
++preserve that stack. EAX=0 and the final EDX load are explicit immediately before the call.
++The source extent alone does not establish the opaque callee's cleanup convention.
++
++`RemoveNormalUniteffects` pushes EBP, sets EBP=ESP, pushes ECX, then overwrites that local
++slot with entry EAX (`$5C432C`). For **each** table row, it reloads `M32[EBP-4]`, performs
++the independent `Index` sequence above, and executes the listed store in this order:
++
++| Store VA | Width / value | Displacement from `EDX + EAX*4` | Existing record mapping |
++|---|---|---|---|
++| `$5C4353` | byte 0 | `$1AC1D2C` | Overland `EncHeroism` (40) |
++| `$5C437F` | byte 0 | `$1AC1D2B` | Overland `EncHolyWeapon` (39) |
++| `$5C43AB` | byte 0 | `$1AC1D2A` | Overland `EncHolyArmor` (38) |
++| `$5C43D7` | byte 0 | `$1AC1D23` | Overland `EncFlameBlade` (31) |
++| `$5C4403` | byte 0 | `$1AC1D25` | Overland `EncCCBreath` (33) |
++| `$5C442F` | byte 0 | `$1AC1D26` | Overland `EncCCFlight` (34) |
++| `$5C445B` | byte 0 | `$1AC1D27` | Overland `EncCCArmor` (35) |
++| `$5C4487` | byte 0 | `$1AC1D08` | Overland `EncOrihalcon` (4) |
++| `$5C44B3` | byte 0 | `$1AC1D3C` | Overland `EncAnimated` (50) |
++| `$5C44DF` | byte 0 | `$1AC1D06` | Overland `EncMithril` (2) |
++| `$5C450B` | byte 0 | `$1AC1D07` | Overland `EncAdamant` (3) |
++| `$5C4537` | byte 0 | `$1AC1D05` | Overland `EncMagic` (1) |
++| `$5C4563` | word 0 | `$1AC1C96` | `experience` |
++| `$5C4591` | byte 1 | `$1AC1C95` | `level` |
++
++The epilogue pops ECX, pops EBP, then plain RET (`$5C4599..$5C459B`). Under intact,
++nonaliasing normal storage, ECX receives the saved entry EAX, not entry ECX. Arbitrary
++returning-helper or aliasing paths retain the raw memory/register semantics above.
++Besides these fourteen target stores, the local MOV and PUSH/CALL stack writes are real
++machine writes; they are not modelled unit fields.
++
++## Coordinator mapping and schedule composition
++
++The agents derived raw addresses. The field names in the table are the coordinator's
++join against `tools/caster_record_layout.py` and
++[Units.RecalculateUnits.pas](Units.RecalculateUnits.pas): BaseUnits displacement
++`$1AC1798`, stride `$784`, Overland flags at `$56D`, level at `$4FD`, experience at `$4FE`.
++Both versioned `MASTER.CAS` files bind the twelve indexes to the names above.
++These stores leave the aggregate, combat and item arrays untouched.
++
++The argument displacements map to permanent overlandy (`$4B0`, pushed first), overlandx
++(`$4AC`, ECX) and plane (`$4DC`, EDX). Combined with the existing named routine's signature,
++the ordinary call is `RecalculateUnits(False, target.plane, target.overlandx, target.overlandy)`.
++Each argument reloads the target pointer and base; the composition assumes the established
++valid runtime storage/target stability, not a claim about arbitrary helper-return paths.
++
++[F250.2's continuation](F250.2.truesight-continuation.reconstruction.md) already supplies
++`$5C4FA2..$5C503C`: slot229 skips the slot168 body and reaches the additional generic local
++recalculation at `$5C5032`, followed by the overland script/tail. The separately recovered
++CheckForDrowning recalculation follows that tail; reuse the
++[F273.1f cleanup boundary](F273.1f.evidence.md) when modelling it.
++Do not collapse the two pre-script calls merely because their arguments match: each runs
++against the persistent/calculated state left by its predecessor.
++
++This source closes the previously excluded slot229 continuation extent. It does not
++qualify full prior-cast dependencies, unrelated script grants, heroes, world-state paths
++or arbitrary ongoing games; F276's implementation must establish its own bounded closure.
+
+diff --git a/Reference docs/Caster binary/F276-source.raw.md b/Reference docs/Caster binary/F276-source.raw.md
+new file mode 100644
+--- /dev/null
++++ b/Reference docs/Caster binary/F276-source.raw.md
++# F276-source: slot 229 overland branch evidence
++
++Derive only the supplied x86-32 extent, especially the branch body [0x5C4E64,0x5C4F05). State every memory write, branch, opaque call and external exit. Supply address-backed pseudocode preserving operation widths and actual call arguments. Determine whether and where the body rejoins its dispatch continuation. Do not invent record-field names from addresses, callees' effects, preservation through opaque returning calls, or an original ABI. No prior reconstruction of this target is supplied. Initial [EBP-4]=229 is the relevant requested route; preserve all shown tests and returning-call caveats. No other registers/memory contents are assumed.
++
++Binary: CoM2 1.05.11 / Warlord 1.5.12.9 shared CASTER.EXE.
++Path: `C:/CoM2-damage-calculator/Raw install files/CoM2ModWarlord1.5.12.9/CoMWin1511/Caster.exe`
++Size: 10584041. MD5: `540c22dbd701fb2caa95bd3ecccd9447`. SHA256: `3cc24227765987871476274149bd1d691906e724357fb21494f78e28c1af8d1e`.
++PE image base: 0x400000. VA range [0x5C4E57,0x5C4F12), file offset 0x1C4257; 46 instructions. Raw SHA256: `875880cdd3de44bf6691f0e953ac29c765ae27df379b4dcdb4d692aace41a6b3`.
++Reproduce: `python .reviews/rust-four/extract-apotheosis.py`; pefile maps VA minus image base, raw bytes decoded with Capstone CS_ARCH_X86/CS_MODE_32. All end addresses exclusive.
++
++You may request further binary evidence from the coordinator if required. Initial packet is below 1200 instructions; any extension including context must remain below 1800. Do not independently read outside this evidence-only directory. Existing reconstructions and the other derivation are forbidden in this initial stage. Calls/exits outside the supplied range are explicit boundaries, not missing implementations you must invent.
++
++```text
++005C4E57 81 7d fc e5 00 00 00               cmp      dword ptr [ebp - 4], 0xe5
++005C4E5E 0f 85 a1 00 00 00                  jne      0x5c4f05
++005C4E64 a1 2c 80 70 00                     mov      eax, dword ptr [0x70802c]
++005C4E69 8b 00                              mov      eax, dword ptr [eax]
++005C4E6B e8 b8 f4 ff ff                     call     0x5c4328
++005C4E70 a1 2c 80 70 00                     mov      eax, dword ptr [0x70802c]
++005C4E75 8b 00                              mov      eax, dword ptr [eax]
++005C4E77 48                                 dec      eax
++005C4E78 3d 3f 9c 00 00                     cmp      eax, 0x9c3f
++005C4E7D 76 05                              jbe      0x5c4e84
++005C4E7F e8 5c 20 e4 ff                     call     0x406ee0
++005C4E84 40                                 inc      eax
++005C4E85 69 c0 e1 01 00 00                  imul     eax, eax, 0x1e1
++005C4E8B 71 05                              jno      0x5c4e92
++005C4E8D e8 56 20 e4 ff                     call     0x406ee8
++005C4E92 8b 15 88 91 70 00                  mov      edx, dword ptr [0x709188]
++005C4E98 8b 84 82 48 1c ac 01               mov      eax, dword ptr [edx + eax*4 + 0x1ac1c48]
++005C4E9F 50                                 push     eax
++005C4EA0 a1 2c 80 70 00                     mov      eax, dword ptr [0x70802c]
++005C4EA5 8b 00                              mov      eax, dword ptr [eax]
++005C4EA7 48                                 dec      eax
++005C4EA8 3d 3f 9c 00 00                     cmp      eax, 0x9c3f
++005C4EAD 76 05                              jbe      0x5c4eb4
++005C4EAF e8 2c 20 e4 ff                     call     0x406ee0
++005C4EB4 40                                 inc      eax
++005C4EB5 69 c0 e1 01 00 00                  imul     eax, eax, 0x1e1
++005C4EBB 71 05                              jno      0x5c4ec2
++005C4EBD e8 26 20 e4 ff                     call     0x406ee8
++005C4EC2 8b 15 88 91 70 00                  mov      edx, dword ptr [0x709188]
++005C4EC8 8b 8c 82 44 1c ac 01               mov      ecx, dword ptr [edx + eax*4 + 0x1ac1c44]
++005C4ECF a1 2c 80 70 00                     mov      eax, dword ptr [0x70802c]
++005C4ED4 8b 00                              mov      eax, dword ptr [eax]
++005C4ED6 48                                 dec      eax
++005C4ED7 3d 3f 9c 00 00                     cmp      eax, 0x9c3f
++005C4EDC 76 05                              jbe      0x5c4ee3
++005C4EDE e8 fd 1f e4 ff                     call     0x406ee0
++005C4EE3 40                                 inc      eax
++005C4EE4 69 c0 e1 01 00 00                  imul     eax, eax, 0x1e1
++005C4EEA 71 05                              jno      0x5c4ef1
++005C4EEC e8 f7 1f e4 ff                     call     0x406ee8
++005C4EF1 8b 15 88 91 70 00                  mov      edx, dword ptr [0x709188]
++005C4EF7 8b 94 82 74 1c ac 01               mov      edx, dword ptr [edx + eax*4 + 0x1ac1c74]
++005C4EFE 33 c0                              xor      eax, eax
++005C4F00 e8 1b 4a fd ff                     call     0x599920
++005C4F05 81 7d fc a8 00 00 00               cmp      dword ptr [ebp - 4], 0xa8
++005C4F0C 0f 85 90 00 00 00                  jne      0x5c4fa2
++```
++
++## Binary TD32 procedure metadata
++
++- `@Units@RecalculateUnits`: VA 0x599920, file 0x198D20, length 0xE150, module `Units`.
++- `@Spells@RemoveNormalUniteffects`: VA 0x5C4328, file 0x1C3728, length 0x274, module `Spells`.
++
++## Required callee extent [0x5C4328,0x5C459C)
++
++161 instructions; raw SHA256 `e1118b6d3030d937deea93b9c2049b71566e101481d3d630b89d6880b43177d3`. This callee is part of the initial assignment. RecalculateUnits remains an opaque call, whose already reconstructed body is deliberately not an input here.
++
++```text
++005C4328 55                                 push     ebp
++005C4329 8b ec                              mov      ebp, esp
++005C432B 51                                 push     ecx
++005C432C 89 45 fc                           mov      dword ptr [ebp - 4], eax
++005C432F 8b 45 fc                           mov      eax, dword ptr [ebp - 4]
++005C4332 48                                 dec      eax
++005C4333 3d 3f 9c 00 00                     cmp      eax, 0x9c3f
++005C4338 76 05                              jbe      0x5c433f
++005C433A e8 a1 2b e4 ff                     call     0x406ee0
++005C433F 40                                 inc      eax
++005C4340 69 c0 e1 01 00 00                  imul     eax, eax, 0x1e1
++005C4346 71 05                              jno      0x5c434d
++005C4348 e8 9b 2b e4 ff                     call     0x406ee8
++005C434D 8b 15 88 91 70 00                  mov      edx, dword ptr [0x709188]
++005C4353 c6 84 82 2c 1d ac 01 00            mov      byte ptr [edx + eax*4 + 0x1ac1d2c], 0
++005C435B 8b 45 fc                           mov      eax, dword ptr [ebp - 4]
++005C435E 48                                 dec      eax
++005C435F 3d 3f 9c 00 00                     cmp      eax, 0x9c3f
++005C4364 76 05                              jbe      0x5c436b
++005C4366 e8 75 2b e4 ff                     call     0x406ee0
++005C436B 40                                 inc      eax
++005C436C 69 c0 e1 01 00 00                  imul     eax, eax, 0x1e1
++005C4372 71 05                              jno      0x5c4379
++005C4374 e8 6f 2b e4 ff                     call     0x406ee8
++005C4379 8b 15 88 91 70 00                  mov      edx, dword ptr [0x709188]
++005C437F c6 84 82 2b 1d ac 01 00            mov      byte ptr [edx + eax*4 + 0x1ac1d2b], 0
++005C4387 8b 45 fc                           mov      eax, dword ptr [ebp - 4]
++005C438A 48                                 dec      eax
++005C438B 3d 3f 9c 00 00                     cmp      eax, 0x9c3f
++005C4390 76 05                              jbe      0x5c4397
++005C4392 e8 49 2b e4 ff                     call     0x406ee0
++005C4397 40                                 inc      eax
++005C4398 69 c0 e1 01 00 00                  imul     eax, eax, 0x1e1
++005C439E 71 05                              jno      0x5c43a5
++005C43A0 e8 43 2b e4 ff                     call     0x406ee8
++005C43A5 8b 15 88 91 70 00                  mov      edx, dword ptr [0x709188]
++005C43AB c6 84 82 2a 1d ac 01 00            mov      byte ptr [edx + eax*4 + 0x1ac1d2a], 0
++005C43B3 8b 45 fc                           mov      eax, dword ptr [ebp - 4]
++005C43B6 48                                 dec      eax
++005C43B7 3d 3f 9c 00 00                     cmp      eax, 0x9c3f
++005C43BC 76 05                              jbe      0x5c43c3
++005C43BE e8 1d 2b e4 ff                     call     0x406ee0
++005C43C3 40                                 inc      eax
++005C43C4 69 c0 e1 01 00 00                  imul     eax, eax, 0x1e1
++005C43CA 71 05                              jno      0x5c43d1
++005C43CC e8 17 2b e4 ff                     call     0x406ee8
++005C43D1 8b 15 88 91 70 00                  mov      edx, dword ptr [0x709188]
++005C43D7 c6 84 82 23 1d ac 01 00            mov      byte ptr [edx + eax*4 + 0x1ac1d23], 0
++005C43DF 8b 45 fc                           mov      eax, dword ptr [ebp - 4]
++005C43E2 48                                 dec      eax
++005C43E3 3d 3f 9c 00 00                     cmp      eax, 0x9c3f
++005C43E8 76 05                              jbe      0x5c43ef
++005C43EA e8 f1 2a e4 ff                     call     0x406ee0
++005C43EF 40                                 inc      eax
++005C43F0 69 c0 e1 01 00 00                  imul     eax, eax, 0x1e1
++005C43F6 71 05                              jno      0x5c43fd
++005C43F8 e8 eb 2a e4 ff                     call     0x406ee8
++005C43FD 8b 15 88 91 70 00                  mov      edx, dword ptr [0x709188]
++005C4403 c6 84 82 25 1d ac 01 00            mov      byte ptr [edx + eax*4 + 0x1ac1d25], 0
++005C440B 8b 45 fc                           mov      eax, dword ptr [ebp - 4]
++005C440E 48                                 dec      eax
++005C440F 3d 3f 9c 00 00                     cmp      eax, 0x9c3f
++005C4414 76 05                              jbe      0x5c441b
++005C4416 e8 c5 2a e4 ff                     call     0x406ee0
++005C441B 40                                 inc      eax
++005C441C 69 c0 e1 01 00 00                  imul     eax, eax, 0x1e1
++005C4422 71 05                              jno      0x5c4429
++005C4424 e8 bf 2a e4 ff                     call     0x406ee8
++005C4429 8b 15 88 91 70 00                  mov      edx, dword ptr [0x709188]
++005C442F c6 84 82 26 1d ac 01 00            mov      byte ptr [edx + eax*4 + 0x1ac1d26], 0
++005C4437 8b 45 fc                           mov      eax, dword ptr [ebp - 4]
++005C443A 48                                 dec      eax
++005C443B 3d 3f 9c 00 00                     cmp      eax, 0x9c3f
++005C4440 76 05                              jbe      0x5c4447
++005C4442 e8 99 2a e4 ff                     call     0x406ee0
++005C4447 40                                 inc      eax
++005C4448 69 c0 e1 01 00 00                  imul     eax, eax, 0x1e1
++005C444E 71 05                              jno      0x5c4455
++005C4450 e8 93 2a e4 ff                     call     0x406ee8
++005C4455 8b 15 88 91 70 00                  mov      edx, dword ptr [0x709188]
++005C445B c6 84 82 27 1d ac 01 00            mov      byte ptr [edx + eax*4 + 0x1ac1d27], 0
++005C4463 8b 45 fc                           mov      eax, dword ptr [ebp - 4]
++005C4466 48                                 dec      eax
++005C4467 3d 3f 9c 00 00                     cmp      eax, 0x9c3f
++005C446C 76 05                              jbe      0x5c4473
++005C446E e8 6d 2a e4 ff                     call     0x406ee0
++005C4473 40                                 inc      eax
++005C4474 69 c0 e1 01 00 00                  imul     eax, eax, 0x1e1
++005C447A 71 05                              jno      0x5c4481
++005C447C e8 67 2a e4 ff                     call     0x406ee8
++005C4481 8b 15 88 91 70 00                  mov      edx, dword ptr [0x709188]
++005C4487 c6 84 82 08 1d ac 01 00            mov      byte ptr [edx + eax*4 + 0x1ac1d08], 0
++005C448F 8b 45 fc                           mov      eax, dword ptr [ebp - 4]
++005C4492 48                                 dec      eax
++005C4493 3d 3f 9c 00 00                     cmp      eax, 0x9c3f
++005C4498 76 05                              jbe      0x5c449f
++005C449A e8 41 2a e4 ff                     call     0x406ee0
++005C449F 40                                 inc      eax
++005C44A0 69 c0 e1 01 00 00                  imul     eax, eax, 0x1e1
++005C44A6 71 05                              jno      0x5c44ad
++005C44A8 e8 3b 2a e4 ff                     call     0x406ee8
++005C44AD 8b 15 88 91 70 00                  mov      edx, dword ptr [0x709188]
++005C44B3 c6 84 82 3c 1d ac 01 00            mov      byte ptr [edx + eax*4 + 0x1ac1d3c], 0
++005C44BB 8b 45 fc                           mov      eax, dword ptr [ebp - 4]
++005C44BE 48                                 dec      eax
++005C44BF 3d 3f 9c 00 00                     cmp      eax, 0x9c3f
++005C44C4 76 05                              jbe      0x5c44cb
++005C44C6 e8 15 2a e4 ff                     call     0x406ee0
++005C44CB 40                                 inc      eax
++005C44CC 69 c0 e1 01 00 00                  imul     eax, eax, 0x1e1
++005C44D2 71 05                              jno      0x5c44d9
++005C44D4 e8 0f 2a e4 ff                     call     0x406ee8
++005C44D9 8b 15 88 91 70 00                  mov      edx, dword ptr [0x709188]
++005C44DF c6 84 82 06 1d ac 01 00            mov      byte ptr [edx + eax*4 + 0x1ac1d06], 0
++005C44E7 8b 45 fc                           mov      eax, dword ptr [ebp - 4]
++005C44EA 48                                 dec      eax
++005C44EB 3d 3f 9c 00 00                     cmp      eax, 0x9c3f
++005C44F0 76 05                              jbe      0x5c44f7
++005C44F2 e8 e9 29 e4 ff                     call     0x406ee0
++005C44F7 40                                 inc      eax
++005C44F8 69 c0 e1 01 00 00                  imul     eax, eax, 0x1e1
++005C44FE 71 05                              jno      0x5c4505
++005C4500 e8 e3 29 e4 ff                     call     0x406ee8
++005C4505 8b 15 88 91 70 00                  mov      edx, dword ptr [0x709188]
++005C450B c6 84 82 07 1d ac 01 00            mov      byte ptr [edx + eax*4 + 0x1ac1d07], 0
++005C4513 8b 45 fc                           mov      eax, dword ptr [ebp - 4]
++005C4516 48                                 dec      eax
++005C4517 3d 3f 9c 00 00                     cmp      eax, 0x9c3f
++005C451C 76 05                              jbe      0x5c4523
++005C451E e8 bd 29 e4 ff                     call     0x406ee0
++005C4523 40                                 inc      eax
++005C4524 69 c0 e1 01 00 00                  imul     eax, eax, 0x1e1
++005C452A 71 05                              jno      0x5c4531
++005C452C e8 b7 29 e4 ff                     call     0x406ee8
++005C4531 8b 15 88 91 70 00                  mov      edx, dword ptr [0x709188]
++005C4537 c6 84 82 05 1d ac 01 00            mov      byte ptr [edx + eax*4 + 0x1ac1d05], 0
++005C453F 8b 45 fc                           mov      eax, dword ptr [ebp - 4]
++005C4542 48                                 dec      eax
++005C4543 3d 3f 9c 00 00                     cmp      eax, 0x9c3f
++005C4548 76 05                              jbe      0x5c454f
++005C454A e8 91 29 e4 ff                     call     0x406ee0
++005C454F 40                                 inc      eax
++005C4550 69 c0 e1 01 00 00                  imul     eax, eax, 0x1e1
++005C4556 71 05                              jno      0x5c455d
++005C4558 e8 8b 29 e4 ff                     call     0x406ee8
++005C455D 8b 15 88 91 70 00                  mov      edx, dword ptr [0x709188]
++005C4563 66 c7 84 82 96 1c ac 01 00 00      mov      word ptr [edx + eax*4 + 0x1ac1c96], 0
++005C456D 8b 45 fc                           mov      eax, dword ptr [ebp - 4]
++005C4570 48                                 dec      eax
++005C4571 3d 3f 9c 00 00                     cmp      eax, 0x9c3f
++005C4576 76 05                              jbe      0x5c457d
++005C4578 e8 63 29 e4 ff                     call     0x406ee0
++005C457D 40                                 inc      eax
++005C457E 69 c0 e1 01 00 00                  imul     eax, eax, 0x1e1
++005C4584 71 05                              jno      0x5c458b
++005C4586 e8 5d 29 e4 ff                     call     0x406ee8
++005C458B 8b 15 88 91 70 00                  mov      edx, dword ptr [0x709188]
++005C4591 c6 84 82 95 1c ac 01 01            mov      byte ptr [edx + eax*4 + 0x1ac1c95], 1
++005C4599 59                                 pop      ecx
++005C459A 5d                                 pop      ebp
++005C459B c3                                 ret      
++```
++
++Initial total: 207 instructions.
+
+diff --git a/Reference docs/Caster binary/F276-source.flow.svg b/Reference docs/Caster binary/F276-source.flow.svg
+new file mode 100644
+--- /dev/null
++++ b/Reference docs/Caster binary/F276-source.flow.svg
++<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="730" viewBox="0 0 1050 730" role="img" aria-labelledby="title desc">
++<title id="title">Apotheosis overland continuation</title><desc id="desc">The slot229 branch calls RemoveNormalUniteffects, recalculates, rejoins the existing generic local recalculation and overland script tail. Repeated calls are separate occurrences.</desc>
++<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6" fill="#315673"/></marker></defs>
++<style>text{font-family:system-ui,sans-serif;fill:#182f43}.title{font-size:28px;font-weight:700}.body{font-size:17px}.small{font-size:14px}.head{font-size:19px;font-weight:650}.box{fill:#fff;stroke:#9fb3c4;stroke-width:1.5}.new{fill:#e8f2fc;stroke:#417cad;stroke-width:1.5}.line{stroke:#315673;stroke-width:2;fill:none;marker-end:url(#arrow)}</style>
++<rect width="1050" height="730" fill="#f4f7fa"/><text x="35" y="46" class="title">Apotheosis / Destiny: the missing overland branch</text><text x="35" y="77" class="body">F276-source · 207 instructions · normal valid-record route shown</text>
++<rect x="35" y="105" width="600" height="74" rx="10" class="box"/><text x="55" y="134" class="head">Generic overland source store (existing evidence)</text><text x="55" y="160" class="body">Slot229 / group15 → BaseUnits.OverlandEnchantmentFlags</text>
++<path d="M335 180 V210" class="line"/>
++<rect x="35" y="212" width="600" height="117" rx="10" class="new"/><text x="55" y="241" class="head">RemoveNormalUniteffects · call $5C4E6B</text><text x="55" y="270" class="body">Twelve ordered overland flag clears</text><text x="55" y="297" class="body">Then experience := 0; level := 1</text><text x="665" y="251" class="head">Other carriers survive</text><text x="665" y="279" class="body">Aggregate, combat and item</text><text x="665" y="304" class="body">arrays are not cleared here.</text>
++<path d="M335 330 V360" class="line"/>
++<rect x="35" y="362" width="600" height="76" rx="10" class="new"/><text x="55" y="392" class="head">RecalculateUnits · $5C4F00</text><text x="55" y="419" class="body">False, target.plane, target.overlandx, target.overlandy</text>
++<path d="M335 439 V469" class="line"/>
++<rect x="35" y="471" width="600" height="76" rx="10" class="box"/><text x="55" y="501" class="head">Shared local recalculation · $5C5032</text><text x="55" y="528" class="body">A distinct call, reached through the slot168 dispatch head</text><text x="665" y="486" class="head">Reuse, do not collapse</text><text x="665" y="514" class="body">The second call sees the state</text><text x="665" y="539" class="body">left by the first call.</text>
++<path d="M335 548 V578" class="line"/>
++<rect x="35" y="580" width="600" height="76" rx="10" class="box"/><text x="55" y="610" class="head">Overland script and common tail (existing evidence)</text><text x="55" y="637" class="body">Later CheckForDrowning has its own recalculation call.</text>
++<text x="35" y="690" class="small">Blue boxes: newly reconstructed branch. Opaque error-helper returns and target/frame aliasing retain raw-machine caveats.</text><text x="35" y="712" class="small">See F276-source.evidence.md for every store address, width, guard and the source joins used to name record fields.</text>
++</svg>

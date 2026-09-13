@@ -588,6 +588,31 @@ function runCanonicalVersionScopeChecks(ctx) {
     'training:altarOfTheSun:figures', 'training:alumniOfAcademy:figures',
     // A write behind a prerequisite the sweep does not build: the Outlander armorclad reform.
     'b:battleArmor',
+    // F276's OLSpell continuation steps execute only through the cast executor. The flat
+    // derivation sweep cannot reach them; derivation_stages exercises their invocation.
+    'buffs:spiritLink:overlandSource',
+    'buffs:destiny:overlandSource',
+    'debuffs:rust:combatSource',
+    'buffs:apotheosis:clear:EncHeroism',
+    'buffs:apotheosis:clear:EncHolyWeapon',
+    'buffs:apotheosis:clear:EncHolyArmor',
+    'buffs:apotheosis:clear:EncFlameBlade',
+    'buffs:apotheosis:clear:EncCCBreath',
+    'buffs:apotheosis:clear:EncCCFlight',
+    'buffs:apotheosis:clear:EncCCArmor',
+    'buffs:apotheosis:clear:EncOrihalcon',
+    'buffs:apotheosis:clear:EncAnimated',
+    'buffs:apotheosis:clear:EncMithril',
+    'buffs:apotheosis:clear:EncAdamant',
+    'buffs:apotheosis:clear:EncMagic',
+    'buffs:apotheosis:experience',
+    'buffs:apotheosis:level',
+    'buffs:spiritLink:script:clearOverlandSource',
+    'buffs:spiritLink:script:persistentSource',
+    'buffs:spiritLink:script:resistance',
+    'buffs:spiritLink:script:sapiens',
+    'buffs:spiritLink:script:fantastic',
+    'buffs:spiritLink:script:level',
   ];
   const unreachedByTheSweep = [...new Set(unreachedByTheSweepEntries)].sort();
   const orphans = scopeKeys.filter(key => !visitedKeys.has(key)).sort();

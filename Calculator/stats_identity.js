@@ -1319,13 +1319,11 @@ function curseRefusedByImmunity(record, key, version, eyeOfHeaven) {
 // (`tools/unit_checks/ability_origins.js`) guard against treating a template statement as a cast.
 // The seed's positioned-write check verifies producer availability, a separate claim.
 //
-// The nine are the `debuffs` phase's record-field half, and the phase has four other keys none of
-// which is one. `rust` takes the phase's tenth step, `debuffs:rust:material`, whose own cast term
-// F252.6 re-sourced with these (`rustActiveAt`, `stats.js`) but which writes `weaponMaterial`
-// rather than a flag of its own; `hierophany`, `mislead` and `soulFlay` carry `cast:` producers
-// and no record field at all, so the merged ability map is their only carrier. All four are still
-// unfinished, not exempt — see the note on `runMarkedDebuffPhaseChecks`
-// (`tools/unit_checks/ability_origins.js`).
+// The nine have dedicated native curse carriers. Rust's qualified handler now
+// writes EncRust after F276's calculated target-time admission; its older flat
+// placement still projects weaponMaterial. F272.7 owns public Rust state and
+// F242 the remaining permanent clears. Hierophany, Mislead and Soul Flay retain
+// their separate unfinished migrations; see runMarkedDebuffPhaseChecks.
 function curseCastSteps(version, marked, eyeOfHeaven) {
   const isWarlord = !!(version && version.startsWith('com2_warlord'));
   // The body every one of them has: the mark is the value, and the immunities on the record at

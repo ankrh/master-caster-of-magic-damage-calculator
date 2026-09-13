@@ -323,10 +323,10 @@ function baseStatSteps(ctx) {
     // today; the other six — `EncOrihalcon` included, whose record field `training:armorQuality`
     // above has just given the calculator — are **F242**'s, and belong here beside these three.
     //
-    // Whether the curse landed at all is `rustActiveAt` (`stats.js`), the curse's cast-time
-    // targeting gate. This step stands in the permanent phases, ahead of `a:baseCopy`, so the
-    // record it reads the Fantastic exclusion off is the running one — which *is* the permanent
-    // record at this rank. The three `d`-phase halves read the same fact off `ctx.base` (F246).
+    // This placement belongs to F279.5's temporary flat path and retains its
+    // old admission approximation. Qualified execution uses F276's calculated
+    // target-time decision and its positioned Rust handler before recalculation.
+    // F242 owns the remaining permanent clears in both applicable placements.
     // PROVENANCE[rust:material]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS@span:20:9d36f0f6f97ce1a589f5428a
     statStep({ id: 'rust:material', sourceId: 'rust', sourceLabel: 'Rust',
       phase: 'debuffs', writes: ['weaponMaterial'],

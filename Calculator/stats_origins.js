@@ -1173,7 +1173,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     // record field since then, so the `NOTSAPIENS` gate reads it off `ctx.base` rather than off a
     // pre-sequence term.
     { origin: 'buffs', versions: SCOPE_WARLORD,
-      producers: ['step:buffs:spiritLink:sapiens'] },
+      producers: ['step:buffs:spiritLink:sapiens', 'step:buffs:spiritLink:script:sapiens'] },
   ],
   shadowStrike: [
     { origin: 'buffs', versions: SCOPE_WARLORD,

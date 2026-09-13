@@ -4,6 +4,19 @@
 
 # Journal
 
+## 2026-09-13 - F276 calculated Rust admission complete
+
+Warlord Spirit Link and Apotheosis now run through their evidenced overland stores, native
+recalculation schedule and persistent transformations before Rust reads the calculated Fantastic
+field once at request admission. Qualified Spirit Link + Apotheosis admits Rust; qualified clergy
++ Sanctify refuses it. Other historical identity/control families remain on the explicit whole-run
+flat fallback until their dependencies are sourced.
+
+Claude Opus low review found one medium executable defect and audit/completeness findings; all were
+resolved. Final `npm test` passed 1,248 fixtures, 4,960 moment comparisons, 24,960 category
+comparisons, 36,407 Node assertions and the 459-formula provenance audit. Source, review and closure
+artifacts are in `Reference docs/Caster binary/F276-*` and `.reviews/rust-four/REPORT.F276.md`.
+
 ## 2026-09-13 - F272.2a native Rust clear-target presence complete
 
 [Source and handoff](Reference%20docs/F272.2a.rust-presence.md) records native Guardian Wind,
@@ -9149,3 +9162,10 @@ rebuild exists in 1.31/1.60 and is skipped in CoM1; this does not establish abse
 elsewhere or full-pass equivalence. Both independent derivations, reciprocal reviews and fresh
 revisions completed. No numeric change or provenance promotion. Validation and remaining
 F250.3 scope: `.reviews/F250.3-warp/REPORT.F250.3.md`.
+# 2026-09-13 — F276 Rust targeting
+
+F276 moved qualified Warlord Rust targeting into the structural cast executor. Spirit Link and
+Apotheosis now supply the prior overland continuations needed to form the calculated record at the
+Rust request boundary. Two fixtures distinguish calculated from permanent Fantastic; unresolved
+producer and identity families continue through the explicit flat fallback. Source reconstruction
+and review artifacts are under `Reference docs/Caster binary/F276-source.*` and `.reviews/rust-four/`.

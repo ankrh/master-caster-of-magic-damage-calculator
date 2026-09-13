@@ -1087,15 +1087,33 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.rust':
-        'Keep, and the absence is the rule under test: `rustActiveAt` reads the permanent record\'s Fantastic flag (stats.js), so on a fantastic creature the curse is inactive and every half of it closes at once - the -3 melee (combat_abilities.js:1107, from `SETSTAT(U,SAttack,0,…-3)` at UnitCalc.CAS!NOTCITY!+13 "SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)-3));"), the weapon strip (stats.js:276), the Large Shield clear (stats.js:1622) and the Thrown clear (stats.js:1628-1632). The exclusion is a targeting restriction read at the permanent record rather than at the step\'s own rank, which `rustActiveAt` (stats.js) states and the script supports: its Rust block is gated on `GETENCHANTMENTFLAG(U,EncRust,0)` alone (UnitCalc.CAS!NOTCITY!+11 "IF (GETENCHANTMENTFLAG(U,EncRust,0)=0) THEN { GOTO") and makes no Fantastic test of either record. a.unitType=fantastic_chaos is the live half. rustMeleePenaltyWarlord is this fixture without that field and pins 7 against this 10; ablation assigns `unitType: \'normal\'` (tools/preset_vacuity_sweep.js:204, written at :300), which semantically matches it rather than reproducing it, since that fixture omits the field and setUnit merges an omitted `unitType` to the same \'normal\' (UNIT_DEFAULTS, data.js:110, spread at ui_state.js:362). rustAppliesToSpiritLinkedFantasticWarlord adds only `spiritLink` to a.abilities and reaches 7 because that cast clears the permanent Fantastic flag the targeting read sees.',
+        'Keep: the creature remains Fantastic in both permanent and calculated records, so Rust is refused and removing its request leaves damage at 10. F264.1 establishes the calculated target-time read; this static fixture also has the same result in the retained whole-run flat fallback. The live field is a.unitType=fantastic_chaos: a normal target takes the Rust penalty, as rustMeleePenaltyWarlord pins at 7. Spirit Link clears both copies and admits the later Rust request; rustCalculatedAdmissionAfterSpiritLinkApotheosisWarlord separately distinguishes the two record choices.',
     },
   },
   rustAppliesToSpiritLinkedFantasticWarlord: {
-    desc: 'Rust’s "regular unit" exclusion is a targeting restriction, and targeting reads the permanent record: Spirit Link’s cast clears the permanent Fantastic flag, which is the same effect its tail clear inside the recalculation (UnitCalc.CAS!NOTICEAGE!+2..+3 ": Effect of Sentience, enchanted fantastic unit could not be targeted by fantastic-only spell and gain +2 resistance :" "IF GETENCHANTMENTFLAG(U,EncSpiritLink,1) THEN { SETSTAT(U,AFantastic,0,0); }") describes — the unit "could not be targeted by fantastic-only spell". So a spirit-linked Chaos creature is a legal Rust target and takes the −3. Base atk 10 → 7, 100% hit, def 0 → 7 (without Rust, 10; without Spirit Link the permanent flag stands and Rust does not land, which rustFantasticUnaffectedWarlord pins at 10). The record choice is the contract ruling that spell targeting reads the permanent record, not a read of Warlord’s target-selection path, which is unreconstructed; this fixture pins the same 7 on either record, because the cast clears both.',
+    desc: 'Spirit Link’s OLSpell continuation clears the permanent Fantastic flag and its late UnitCalc write clears the calculated flag. Rust group 16 reads the calculated flag once at request time, so the later Rust request is admitted and its native region-d block reduces melee 10 → 7. Without Spirit Link, rustFantasticUnaffectedWarlord pins the calculated-Fantastic refusal at 10.',
     version: V_WARLORD,
     a: { unitType:'fantastic_chaos', atk:10, hitChance:70, hp:10, abilities: { rust: true, spiritLink: true } },
     b: { def:0, toBlkMod:70, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7, sdDmgToB: 0.000 },
+  },
+  rustCalculatedAdmissionAfterSpiritLinkApotheosisWarlord: {
+    desc: 'Spirit Link then Apotheosis then Rust: Apotheosis reasserts permanent Fantastic, while Spirit Link’s later UnitCalc clear leaves calculated Fantastic false. Rust group 16 reads that calculated record once and lands; Apotheosis doubles missile strength 10 → 20, then Rust reduces it to 17.',
+    version: V_WARLORD,
+    a: { atk:0, modernAttacks:{ ranged:{ strength:10, type:'missile' } }, hp:10,
+      abilities: { spiritLink:true, apotheosis:true, rust:true } },
+    b: { def:0, hp:30 },
+    rangedCheck:true, rangedDist:1,
+    expected: { dmgToA:0, sdDmgToA:0.000, dmgToB:5.1, sdDmgToB:1.889 },
+  },
+  rustRefusedBySanctifiedClergyCalculatedFantasticWarlord: {
+    desc: 'Sanctify leaves a clergy target permanently normal but calculated Fantastic. Rust group 16 reads the calculated record, refuses the request, and missile strength remains 10.',
+    version: V_WARLORD,
+    a: { atk:0, modernAttacks:{ ranged:{ strength:10, type:'missile' } }, hp:10,
+      abilities: { clergy:true, sanctify:true, rust:true } },
+    b: { def:0, hp:20 },
+    rangedCheck:true, rangedDist:1,
+    expected: { dmgToA:0, sdDmgToA:0.000, dmgToB:3, sdDmgToB:1.449 },
   },
   divineProtectionLuckyToHitWarlord: {
     desc: 'Divine Protection (Warlord): grants Lucky. 1 atk, base 30% + Lucky +10% = 40% hit vs 0 def → E[dmg] = 0.4 (without Divine Protection, 30% → 0.3)',

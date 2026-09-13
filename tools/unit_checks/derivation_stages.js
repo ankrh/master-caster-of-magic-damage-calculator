@@ -1051,9 +1051,59 @@ function runCastExecutionChecks(ctx) {
     .every(call => call.recordReads.persistent.units[0].Totaldamage === 1
       && call.recordReads.persistent.units[0].Overdamage === 0),
     'supplied regular damage and sourced zero deferred damage are retained at each second-loop boundary');
+  const rustSequenceInput = baseUnitInput({ version: 'com2_warlord_1.5.12.9',
+    identity: { templateId: null, baseRace: 'High Men', baseFantastic: false },
+    markedAbilities: { spiritLink: true, destiny: true, rust: true } });
+  const rustSequence = ctx.deriveUnitStats(rustSequenceInput);
+  assertEqual(rustSequence.castExecution.mode, 'cast',
+    'Spirit Link, Apotheosis and Rust execute through the qualified structural path');
+  const rustAdmissions = rustSequence.castExecution.admissions.filter(event => event.kind === 'admission');
+  assertEqual(rustAdmissions.map(event => `${event.requestId.split(':')[1]}:${event.admitted}`).join(','),
+    'spiritLink:true,destiny:true,rust:true', 'Warlord requests retain their assumed cast order');
+  const rustAdmission = rustAdmissions[2];
+  assertEqual(rustAdmission.reads.length, 3,
+    'Rust makes one calculated target read plus runtime-definition and enemy-caster reads');
+  assertEqual(rustAdmission.reads[0].record, 'calculated', 'Rust targets the calculated record');
+  assertEqual(rustAdmission.reads[0].value[0].fantastic, false,
+    'Spirit Link late clear leaves the calculated record non-Fantastic after Apotheosis reasserts permanent Fantastic');
+  assert(rustSequence.statTrace.some(event => event.id === 'rust'),
+    'one admitted Rust carrier drives the native region-d arithmetic');
+  const apotheosisCalls = rustSequence.statInvocations.filter(call =>
+    call.requestId === rustAdmissions[1].requestId && call.routine === 'modern.recalculate.firstLoop');
+  assertEqual(apotheosisCalls.length, 3,
+    'Apotheosis keeps slot 229 extra local, shared local and cleanup recalculations distinct');
+  const removalInput = { ...rustSequenceInput, level: 'elite' };
+  const rustProgram = ctx.buildUnitCastProgram(rustSequenceInput.version);
+  const rustState = ctx.createCastState(rustSequenceInput.version, rustProgram.prepare(removalInput));
+  rustState.persistent.units[0].experience = 20;
+  const rustRequests = ctx.unitCastRequests(rustSequenceInput);
+  ctx.executeCastRequests(rustState, rustProgram, rustRequests.slice(0, 2));
+  const removeCallIds = new Set(rustState.execution.invocations.filter(call =>
+    call.routine === 'apotheosis.removeNormalUnitEffects').map(call => call.id));
+  const removeWrites = rustState.trace.filter(event => removeCallIds.has(event.occurrence?.invocationId));
+  assertEqual(removeWrites.length, 14, 'RemoveNormalUnitEffects exposes twelve flag stores, experience zero and level one');
+  const clergyRust = ctx.deriveUnitStats(baseUnitInput({ version: 'com2_warlord_1.5.12.9',
+    identity: { templateId: 50, baseRace: 'High Men', baseFantastic: false },
+    innateAbilities: { clergy: true }, markedAbilities: { sanctify: true, rust: true } }));
+  const clergyRustAdmission = clergyRust.castExecution.admissions.filter(event => event.kind === 'admission')[1];
+  assert(!clergyRustAdmission.admitted && clergyRustAdmission.reads[0].value[0].fantastic,
+    'Sanctify clergy Fantastic is visible to Rust on the calculated record and refuses the curse');
+  const unsupportedRust = ctx.deriveUnitStats({ ...rustSequenceInput,
+    markedAbilities: { rust: true, ccFlight: true } });
+  assertEqual(unsupportedRust.castExecution.mode, 'flat',
+    'unmigrated identity-producing combinations retain explicit whole-run fallback');
   // Exercise the public preset-to-card projection, but leave all numeric expectations to
   // the preset runner. A green numeric fixture must not conceal whole-run fallback.
   const presetContext = require('../calculator_sources').loadPresetContext();
+  const rustFixtureModes = require('vm').runInContext(`[
+    'rustCalculatedAdmissionAfterSpiritLinkApotheosisWarlord',
+    'rustRefusedBySanctifiedClergyCalculatedFantasticWarlord'
+  ].map(key => {
+    const card = presetToCardState(key, PRESETS[key]);
+    return deriveUnitStats(cardStateToDerivationInput(card.a, card.globals)).castExecution.mode;
+  })`, presetContext);
+  assertEqual(rustFixtureModes.join(','), 'cast,cast',
+    'both calculated-record numeric witnesses reach the qualified executor from card state');
   const projected = require('vm').runInContext(`Object.entries(PRESETS)
     .filter(([key]) => key.startsWith('holyWeaponPilot'))
     .map(([key, preset]) => {

@@ -1182,7 +1182,8 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // Rust (Warlord): -3 melee attack. The matching -3 to physical ranged (missile/boulder),
   // weapon stripping, thrown removal, and Large Shield removal are handled in stats.js.
   // Phase d — UnitCalc.CAS!NOTCITY!+10..+22 "unit loses 1/2 of melee/physical range/thrown strength :" "!NOTRUST!".
-  if (version && version.startsWith('com2_warlord') && hasAbil(abilities, 'rust')) {
+  if (version && version.startsWith('com2_warlord')
+      && (hasAbil(abilities, 'rust') || identityPredicates.emitRustStep)) {
     // PROVENANCE[rust]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:10:98745d26b4fbf74694b1a932
     // `SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)-3))` (UnitCalc.CAS!NOTCITY!+13 "SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)-3));") is ungated, while the
     // ranged half three lines down tests `GetStat(U,SRangedType,0)>0 %AND <30` (UnitCalc.CAS!NOTCITY!+17 "IF (GetStat(U,SRangedType,0)>0) %AND (GetStat(U,SRangedType,0)<30) THEN {") — the same
@@ -1575,7 +1576,7 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // permanently to ABase when the spell lands, before the encounter-time pipeline. Its later
   // non-fantastic targeting status is handled at the target-gating sites; the phase-c EncMagic
   // write deliberately survives that phase-d identity change.
-  if (isWarlord && hasAbil(abilities, 'spiritLink')) {
+  if (isWarlord && (hasAbil(abilities, 'spiritLink') || identityPredicates.emitSpiritLinkStep)) {
     abilityStep('spiritLink', 'buffs', { writes: ['res'], apply: u => { u.res += 2; } });
   }
 

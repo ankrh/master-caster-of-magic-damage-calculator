@@ -2047,16 +2047,16 @@ function runSapiensLabelChecks(ctx, deps) {
   assert(seeded.includes('sapiens'),
     'the Sapiens label is a sequence record field — the NOTSAPIENS gate reads it at a rank');
   const buffsRow = (table.sapiens || []).find(row => row.origin === 'buffs');
-  assert(!!buffsRow && buffsRow.producers.length === 1
-    && buffsRow.producers[0] === `step:${stepKey}`,
-    'and its buffs origin is the positioned Spirit Link write, not a bare cast producer');
+  assert(!!buffsRow && buffsRow.producers.includes(`step:${stepKey}`)
+    && buffsRow.producers.includes('step:buffs:spiritLink:script:sapiens'),
+    'and its buffs origin names both positioned Spirit Link write occurrences');
   assertSameKeyList([...(scopes[stepKey] || [])].sort(), [warlord],
     `${stepKey} is Warlord's alone`);
 
   const run = (version, unitType, innate, marked) => derive(baseUnitInput({
     version, unitType, innateAbilities: innate, markedAbilities: marked }));
-  const event = result => result.statExecutionTrace
-    .find(entry => entry.phase === 'buffs' && entry.id === 'spiritLink:sapiens');
+  const event = result => result.statExecutionTrace.find(entry => entry.phase === 'buffs'
+    && ['spiritLink:sapiens', 'spiritLink:script:sapiens'].includes(entry.id));
 
   for (const version of versions) {
     const inScope = version === warlord;

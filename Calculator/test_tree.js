@@ -975,6 +975,8 @@ const TEST_TREE = [
           'rustEliminatesLargeShieldWarlord',
           'rustFantasticUnaffectedWarlord',
           'rustAppliesToSpiritLinkedFantasticWarlord',
+          'rustCalculatedAdmissionAfterSpiritLinkApotheosisWarlord',
+          'rustRefusedBySanctifiedClergyCalculatedFantasticWarlord',
         ],
       },
       {

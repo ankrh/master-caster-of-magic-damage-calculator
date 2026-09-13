@@ -304,12 +304,13 @@ function unitCastRequests(input) {
   return keys.filter(key => input.markedAbilities?.[key]).map((key, index) => {
     const definition = ENCHANTMENT_DEFS.find(def => def.key === key);
     const origin = ABILITY_KEY_ORIGINS[key].find(row => row.versions.includes(input.version)
-      && row.origin === 'buffs');
+      && ['immunities', 'buffs', 'debuffs'].includes(row.origin));
     if (!definition || !origin) throw new Error(`Cast ${key} has no definition/origin for ${input.version}`);
     return Object.freeze({ id: `${input.prefix || 'unit'}:${key}:${index}`, key,
       label: definition.label, phase: ORIGIN_PHASE[origin.origin],
-      context: key === 'sanctify' ? 'overland' : 'combat',
-      source: 'markedAbilities', parameters: copyStatInvocationValue({ value: input.markedAbilities[key] }) });
+      context: ['sanctify', 'spiritLink', 'destiny'].includes(key) ? 'overland' : 'combat',
+      source: 'markedAbilities', parameters: copyStatInvocationValue({ value: input.markedAbilities[key],
+        caster: key === 'rust' ? 1 : 0 }) });
   });
 }
 
@@ -419,7 +420,9 @@ function selectUnitCastExecution(input) {
   const elemental = ['resistElements', 'elementalArmor', 'lavaSmelterResistElements',
     'lavaSmelterElementalArmor'].some(key => input.markedAbilities?.[key]);
   const golem = unittypeIs(input.version, unitIdentityRecordSeed(input).unittype, 'golem');
-  const program = golem || elemental || dualSource || (input.markedAbilities && (input.markedAbilities.holyWeapon
+  const warlordRustSequence = input.version === 'com2_warlord_1.5.12.9'
+    && ['spiritLink', 'destiny', 'rust'].some(key => input.markedAbilities?.[key]);
+  const program = golem || elemental || dualSource || warlordRustSequence || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify))) || scheduleOnly
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -499,7 +502,7 @@ function unitCastDomain(input) {
       if (!dos && ['fear', 'immolation'].includes(key)) continue;
       if (dos && ['combatSummoned', 'survivalInstinct', 'charmOfLife'].includes(key)) continue;
       if (input.version === 'com2_warlord_1.5.12.9'
-        && ((source === 'markedAbilities' && key === 'sanctify')
+        && ((source === 'markedAbilities' && ['sanctify', 'spiritLink', 'destiny', 'rust'].includes(key))
           || (source === 'innateAbilities' && key === 'clergy'))) continue;
       if (source === 'markedAbilities' && ['resistElements', 'elementalArmor'].includes(key)) continue;
       if (input.version === 'com2_warlord_1.5.12.9' && source === 'markedAbilities'
@@ -547,12 +550,13 @@ function buildUnitCastProgram(version) {
   const routines = {};
   let plan;
   let input;
+  let overlandScriptSteps = () => [];
   const unit = state => modern ? state.calculated.units[0] : state.calculated;
   const base = state => modern ? state.persistent.units[0] : state.persistent;
   const context = state => ({ ...plan.context, base: base(state) });
   const make = (name, select, record = unit, extra = {}) => {
     routines[name] = { destination: modern ? 'Units[0]' : 'calculated', record,
-      context, steps: (state, args) => select(state, args), ...extra };
+      context, steps: (state, args, request) => select(state, args, request), ...extra };
   };
   const selected = (predicate) => plan.steps.filter(predicate);
   const noSteps = () => [];
@@ -570,31 +574,38 @@ function buildUnitCastProgram(version) {
       input = value;
       // The selected cast is a request. It is absent from the source-step environment;
       // admission and the source-layer write are the only route into the record.
-      plan = prepareUnitStatCalculation({ ...value,
-        markedAbilities: { ...value.markedAbilities, holyWeapon: false,
+      const castMarks = { ...value.markedAbilities, holyWeapon: false,
           resistElements: false, elementalArmor: false,
           ...(modern ? { fear: false, immolation: false } : {}),
-          ...(version === 'com2_warlord_1.5.12.9' ? { sanctify: false } : {}) } }, true);
+          ...(version === 'com2_warlord_1.5.12.9'
+            ? { sanctify: false, spiritLink: false, destiny: false, rust: false } : {}) };
+      plan = prepareUnitStatCalculation({ ...value, markedAbilities: castMarks }, true);
       const seed = { ...copyCastRecord(plan.seed), Max_Figures: Number(value.figs || 1), holyWeaponPresent: false,
         holyWeaponConsumed: false };
       if (modern) {
         // Explicit overland/combat starting context; F273.1e does not prove a template
         // incombat zero (NewUnit's noncombat branch retains that byte).
-        const record = { ...seed, dead: false, incombat: !value.markedAbilities?.sanctify, owner: 0,
+        const overlandRequested = version === 'com2_warlord_1.5.12.9'
+          && ['sanctify', 'spiritLink', 'destiny'].some(key => value.markedAbilities?.[key]);
+        const record = { ...seed, dead: false, incombat: !overlandRequested, owner: 0,
           clergy: !!value.innateAbilities?.clergy,
           // F273.1e: LoadUnitsINI word +$506 zero survives the nonhero NewUnit copy.
           // Normal RTL/INI ownership and nonaliasing are the source composition boundary.
-          Totaldamage: Number(value.dmg || 0), Overdamage: 0,
+          Totaldamage: Number(value.dmg || 0), Overdamage: 0, experience: 0,
           // F273.1e $629BB7/$629BC4/$629BD1 initialize the template location to 1.
           // Representative valid indices only; no terrain or stack state is inferred.
           plane: 1, overlandx: 1, overlandy: 1,
-          EnchantmentFlags: { EncHolyWeapon: false, EncSanctify: false, EncMagic: false },
+          EnchantmentFlags: { EncHolyWeapon: false, EncSanctify: false, EncSpiritLink: false,
+            EncDestiny: false, EncRust: false, EncMagic: false },
           ItemEnchantmentFlags: {}, CombatEnchantmentFlags: {}, OverlandEnchantmentFlags: {} };
         return { template: { seed, spells: version === 'com2_warlord_1.5.12.9'
-          ? { sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 } } : {} },
+          ? { sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 },
+            spiritLink: { slot: 344, group: 1, enchantment: 95, location: 1 },
+            destiny: { slot: 229, group: 15, enchantment: 57, location: 1 },
+            rust: { slot: 88, group: 16, enchantment: 83, location: 255 } } : {} },
           persistent: { units: [record] }, calculated: { units: [{}] },
           external: { modeledUnitCount: 1, holyArms: false,
-            isCombat: record.incombat, caster: 0, target: 1 } };
+            isCombat: record.incombat, caster: 0, enemyCaster: 1, target: 1 } };
       }
       return { template: { battlePrefix: seed, toHit: 30 + Number(value.toHitMod || 0) },
         persistent: { ...seed, type: seed.unittype, unit_idx: 0, owner_idx: 0,
@@ -612,14 +623,24 @@ function buildUnitCastProgram(version) {
       const current = unit(state);
       const root = { descriptor: state.execution.invocations[0] };
       const statTrace = state.trace.filter(event => !['persistent', 'BaseUnits[0]'].includes(event.destination));
-      return plan.publish(current, context(state), statTrace, state.execution, root,
+      const result = plan.publish(current, context(state), statTrace, state.execution, root,
         state.executionTrace, false);
+      if (version === 'com2_warlord_1.5.12.9') {
+        result.abilities.spiritLink = !!current.EnchantmentFlags.EncSpiritLink;
+        result.abilities.destiny = !!current.EnchantmentFlags.EncDestiny;
+      }
+      return result;
     } };
   make('pilot.prepare', () => selected(step => initPhases.has(step.phase)
     && (modern || step.id !== 'constructCatapult:weapon')), base,
     { destination: modern ? 'BaseUnits[0]' : 'persistent' });
   if (modern) {
     const modernReads = () => ({ persistent: ['units'], calculated: ['units'], external: ['isCombat'] });
+    const requiredSelectedStep = (phase, id) => {
+      const step = selected(candidate => candidate.phase === phase && candidate.id === id)[0];
+      if (!step) throw new Error(`required ${phase}:${id} template step is missing`);
+      return step;
+    };
     make('modern.recalculate.entry', noSteps, unit, { recordReads: modernReads });
     make('modern.recalculate.firstLoop', () => selected(step => ['a', 'b', 'c', 'd', 'e'].includes(step.phase)
       && !['baseCopy', 'modernEnchantmentMerge'].includes(step.id)
@@ -630,6 +651,37 @@ function buildUnitCastProgram(version) {
         ['EnchantmentFlags'], u => { if (u.fantastic) u.EnchantmentFlags.EncMagic = true; }),
         sourceId: 'fantastic', sourceLabel: 'Fantastic magical weapon',
         sourceOrder: step.sourceOrder }, step] : [step])
+      .flatMap(step => version === 'com2_warlord_1.5.12.9' && step.id === 'destiny' ? [
+        // STAT-FORMULA[destiny:permanent:destiny]
+        // PROVENANCE[destiny:permanent:destiny]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:19:e90777a680ce0ccd0df5ea87
+        statStep({ id: 'destiny:permanent:destiny',
+          ...requiredSelectedStep('buffs', 'destiny'),
+          id: 'destiny:permanent:destiny', sourceId: 'destiny', phase: 'c', destination: 'BaseUnits[0]' }),
+        // STAT-FORMULA[destiny:permanent:destiny:supernatural]
+        // PROVENANCE[destiny:permanent:destiny:supernatural]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:19:e90777a680ce0ccd0df5ea87
+        statStep({ id: 'destiny:permanent:destiny:supernatural',
+          ...requiredSelectedStep('buffs', 'destiny:supernatural'),
+          id: 'destiny:permanent:destiny:supernatural', sourceId: 'destiny', phase: 'c', destination: 'BaseUnits[0]' }),
+        // STAT-FORMULA[destiny:permanent:experience]
+        // PROVENANCE[destiny:permanent:experience]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:8:62eca77040eb653b523e1598
+        statStep({ id: 'destiny:permanent:experience', sourceId: 'destiny', sourceLabel: 'Apotheosis',
+          phase: 'c', destination: 'BaseUnits[0]', writes: ['experience'], apply: u => { u.experience = 0; } }),
+        // STAT-FORMULA[destiny:permanent:destiny:level]
+        // PROVENANCE[destiny:permanent:destiny:level]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:19:e90777a680ce0ccd0df5ea87
+        statStep({ id: 'destiny:permanent:destiny:level',
+          ...requiredSelectedStep('buffs', 'destiny:level'),
+          id: 'destiny:permanent:destiny:level', sourceId: 'destiny', phase: 'c', destination: 'BaseUnits[0]' }),
+        step,
+      ] : [step])
+      .map(step => (step.sourceId === 'destiny' || step.id === 'destiny') ? { ...step,
+        when: (u, ctx) => !!ctx.state.calculated.units[0].EnchantmentFlags.EncDestiny,
+      } : step)
+      .map(step => step.id === 'spiritLink' && ['b', 'd'].includes(step.phase) ? { ...step,
+        when: (u, ctx) => !!ctx.base.EnchantmentFlags.EncSpiritLink,
+      } : step)
+      .map(step => step.sourceId === 'rust' && step.phase === 'd' ? { ...step,
+        when: u => !!u.EnchantmentFlags.EncRust,
+      } : step)
       .map(step => step.id === 'holyWeapon' ? { ...step,
         when: u => !!u.EnchantmentFlags.EncHolyWeapon,
         apply: (u, ctx) => {
@@ -664,7 +716,8 @@ function buildUnitCastProgram(version) {
     // script still performs external reads/counter updates; this is only its unit projection.
     make('modern.overland.initialize', noSteps);
     make('modern.overland.entry', noSteps);
-    make('modern.overland.script', noSteps);
+    make('modern.overland.script', (state, args, request) => overlandScriptSteps(state, args, request), base,
+      { destination: 'BaseUnits[0]' });
     // F273.1f: these source intervals retain their real order. Only their unit-stat
     // projection is empty, conditional on normal surviving preparation without death/report/error calls;
     // actual secondary-coordinate, map, discovery, contact and cache writes are not absent.
@@ -740,6 +793,202 @@ function buildUnitCastProgram(version) {
           invokeCastRoutine(state, routines, 'modern.overland.recalculateVisibility', {}, request);
           invokeCastRoutine(state, routines, 'modern.overland.resetAllCityData', {}, request);
         },
+      };
+
+      const finishOverlandRequest = (state, request, spell) => {
+        invokeCastRoutine(state, routines, 'modern.overland.script', { spell }, request);
+        invokeCastRoutine(state, routines, 'modern.overland.checkForDrowning.entry', {}, request);
+        runModernRecalculation(state, routines, { com: false, tap: -1, tax: -1, tay: -1 }, request);
+        invokeCastRoutine(state, routines, 'modern.overland.checkForDrowning.survivalBoundary', {}, request);
+        invokeCastRoutine(state, routines, 'modern.overland.refreshUnitsOnMapStatus', { ownerset: true }, request);
+        invokeCastRoutine(state, routines, 'modern.overland.recalculateVisibility', {}, request);
+        invokeCastRoutine(state, routines, 'modern.overland.resetAllCityData', {}, request);
+      };
+      const localOverlandRecalculation = (state, request) => {
+        const target = base(state);
+        runModernRecalculation(state, routines, { com: false,
+          tap: target.plane, tax: target.overlandx, tay: target.overlandy }, request);
+      };
+      const installOverlandHandler = (key, field, spell, sourceStep, continuation) => {
+        make(`${key}.write`, () => [sourceStep],
+        base, { destination: 'BaseUnits[0]' });
+        program.handlers[key] = {
+          admit: (state, request, read) => {
+            const permanent = read('persistent', 'units')[0];
+            const current = read('calculated', 'units')[0];
+            const runtime = read('template', 'spells')[key];
+            if (!runtime || runtime.slot !== spell.slot || runtime.group !== spell.group
+                || runtime.enchantment !== spell.enchantment || runtime.location !== 1) {
+              throw new Error(`${key} runtime definition is outside the qualified source slice`);
+            }
+            if (current.owner !== read('external', 'caster')) return { admitted: false, reason: 'current owner is not the caster' };
+            if (spell.group === 15 && permanent.fantastic) return { admitted: false, reason: 'group 15 rejects permanent Fantastic' };
+            const present = permanent.OverlandEnchantmentFlags[field] || permanent.CombatEnchantmentFlags[field];
+            return { admitted: !present, reason: present ? 'overland or combat cast source already occupied'
+              : `friendly group-${spell.group} target with an empty cast source` };
+          }, writeRoutine: `${key}.write`,
+          enter: (state, request) => {
+            invokeCastRoutine(state, routines, 'modern.overland.initialize', { spell: spell.slot }, request);
+            invokeCastRoutine(state, routines, 'modern.overland.entry',
+              { spell: spell.slot, target: state.external.target, caster: state.external.caster }, request);
+          }, continue: continuation,
+        };
+      };
+      overlandScriptSteps = (state, args, request) => {
+        if (!request || request.key !== 'spiritLink') return [];
+        let wasFantastic = false;
+        return [
+          // STAT-FORMULA[spiritLink:script:clearOverlandSource]
+          // PROVENANCE[spiritLink:script:clearOverlandSource]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:11:0779aa5369f878b5c80daf10
+          statStep({ id: 'spiritLink:script:clearOverlandSource', sourceId: 'spiritLink',
+            sourceLabel: 'Spirit Link', phase: 'buffs', writes: ['OverlandEnchantmentFlags'],
+            recordValues: true, apply: u => {
+              wasFantastic = !!u.fantastic;
+              u.OverlandEnchantmentFlags.EncSpiritLink = false;
+            } }),
+          // STAT-FORMULA[spiritLink:script:persistentSource]
+          // PROVENANCE[spiritLink:script:persistentSource]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:11:0779aa5369f878b5c80daf10
+          statStep({ id: 'spiritLink:script:persistentSource', sourceId: 'spiritLink',
+            sourceLabel: 'Spirit Link', phase: 'buffs', writes: ['EnchantmentFlags'],
+            recordValues: true, apply: u => { u.EnchantmentFlags.EncSpiritLink = true; } }),
+          // STAT-FORMULA[spiritLink:script:resistance]
+          // PROVENANCE[spiritLink:script:resistance]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:11:0779aa5369f878b5c80daf10
+          statStep({ id: 'spiritLink:script:resistance', sourceId: 'spiritLink',
+            sourceLabel: 'Spirit Link', phase: 'buffs', writes: ['res'], apply: u => { u.res += 2; } }),
+          // STAT-FORMULA[spiritLink:script:sapiens]
+          // PROVENANCE[spiritLink:script:sapiens]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:11:0779aa5369f878b5c80daf10
+          statStep({ id: 'spiritLink:script:sapiens', sourceId: 'spiritLink', sourceLabel: 'Spirit Link',
+            phase: 'buffs', writes: ['sapiens'], when: () => wasFantastic,
+            apply: u => { u.sapiens = true; } }),
+          // STAT-FORMULA[spiritLink:script:fantastic]
+          // PROVENANCE[spiritLink:script:fantastic]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:11:0779aa5369f878b5c80daf10
+          statStep({ id: 'spiritLink:script:fantastic', sourceId: 'spiritLink', sourceLabel: 'Spirit Link',
+            phase: 'buffs', writes: ['fantastic'], when: () => wasFantastic,
+            apply: u => { u.fantastic = false; } }),
+          // STAT-FORMULA[spiritLink:script:level]
+          // PROVENANCE[spiritLink:script:level]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:11:0779aa5369f878b5c80daf10
+          statStep({ id: 'spiritLink:script:level', sourceId: 'spiritLink', sourceLabel: 'Spirit Link',
+            phase: 'buffs', writes: ['level'], when: () => wasFantastic,
+            apply: u => { u.level = 'normal'; } }),
+        ];
+      };
+      // STAT-FORMULA[spiritLink:overlandSource]
+      // PROVENANCE[spiritLink:overlandSource]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F250.2.overland-store.reconstruction.md@span:25:a2f2e4e39294350d4cf34f65
+      const spiritLinkOverlandSource = statStep({ id: 'spiritLink:overlandSource', sourceId: 'spiritLink',
+        sourceLabel: 'Spirit Link', phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+        apply: u => { u.OverlandEnchantmentFlags.EncSpiritLink = true; } });
+      installOverlandHandler('spiritLink', 'EncSpiritLink',
+        { slot: 344, group: 1, enchantment: 95 }, spiritLinkOverlandSource, (state, request) => {
+          localOverlandRecalculation(state, request);
+          finishOverlandRequest(state, request, 344);
+        });
+      // F276-source.evidence.md reconstructs these fourteen stores in this exact order.
+      make('apotheosis.removeNormalUnitEffects', () => {
+        return [
+        // STAT-FORMULA[apotheosis:clear:EncHeroism]
+        // PROVENANCE[apotheosis:clear:EncHeroism]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+        statStep({ id: 'apotheosis:clear:EncHeroism', sourceId: 'destiny', sourceLabel: 'Apotheosis',
+          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+          apply: u => { u.OverlandEnchantmentFlags.EncHeroism = false; } }),
+        // STAT-FORMULA[apotheosis:clear:EncHolyWeapon]
+        // PROVENANCE[apotheosis:clear:EncHolyWeapon]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+        statStep({ id: 'apotheosis:clear:EncHolyWeapon', sourceId: 'destiny', sourceLabel: 'Apotheosis',
+          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+          apply: u => { u.OverlandEnchantmentFlags.EncHolyWeapon = false; } }),
+        // STAT-FORMULA[apotheosis:clear:EncHolyArmor]
+        // PROVENANCE[apotheosis:clear:EncHolyArmor]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+        statStep({ id: 'apotheosis:clear:EncHolyArmor', sourceId: 'destiny', sourceLabel: 'Apotheosis',
+          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+          apply: u => { u.OverlandEnchantmentFlags.EncHolyArmor = false; } }),
+        // STAT-FORMULA[apotheosis:clear:EncFlameBlade]
+        // PROVENANCE[apotheosis:clear:EncFlameBlade]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+        statStep({ id: 'apotheosis:clear:EncFlameBlade', sourceId: 'destiny', sourceLabel: 'Apotheosis',
+          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+          apply: u => { u.OverlandEnchantmentFlags.EncFlameBlade = false; } }),
+        // STAT-FORMULA[apotheosis:clear:EncCCBreath]
+        // PROVENANCE[apotheosis:clear:EncCCBreath]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+        statStep({ id: 'apotheosis:clear:EncCCBreath', sourceId: 'destiny', sourceLabel: 'Apotheosis',
+          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+          apply: u => { u.OverlandEnchantmentFlags.EncCCBreath = false; } }),
+        // STAT-FORMULA[apotheosis:clear:EncCCFlight]
+        // PROVENANCE[apotheosis:clear:EncCCFlight]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+        statStep({ id: 'apotheosis:clear:EncCCFlight', sourceId: 'destiny', sourceLabel: 'Apotheosis',
+          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+          apply: u => { u.OverlandEnchantmentFlags.EncCCFlight = false; } }),
+        // STAT-FORMULA[apotheosis:clear:EncCCArmor]
+        // PROVENANCE[apotheosis:clear:EncCCArmor]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+        statStep({ id: 'apotheosis:clear:EncCCArmor', sourceId: 'destiny', sourceLabel: 'Apotheosis',
+          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+          apply: u => { u.OverlandEnchantmentFlags.EncCCArmor = false; } }),
+        // STAT-FORMULA[apotheosis:clear:EncOrihalcon]
+        // PROVENANCE[apotheosis:clear:EncOrihalcon]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+        statStep({ id: 'apotheosis:clear:EncOrihalcon', sourceId: 'destiny', sourceLabel: 'Apotheosis',
+          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+          apply: u => { u.OverlandEnchantmentFlags.EncOrihalcon = false; } }),
+        // STAT-FORMULA[apotheosis:clear:EncAnimated]
+        // PROVENANCE[apotheosis:clear:EncAnimated]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+        statStep({ id: 'apotheosis:clear:EncAnimated', sourceId: 'destiny', sourceLabel: 'Apotheosis',
+          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+          apply: u => { u.OverlandEnchantmentFlags.EncAnimated = false; } }),
+        // STAT-FORMULA[apotheosis:clear:EncMithril]
+        // PROVENANCE[apotheosis:clear:EncMithril]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+        statStep({ id: 'apotheosis:clear:EncMithril', sourceId: 'destiny', sourceLabel: 'Apotheosis',
+          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+          apply: u => { u.OverlandEnchantmentFlags.EncMithril = false; } }),
+        // STAT-FORMULA[apotheosis:clear:EncAdamant]
+        // PROVENANCE[apotheosis:clear:EncAdamant]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+        statStep({ id: 'apotheosis:clear:EncAdamant', sourceId: 'destiny', sourceLabel: 'Apotheosis',
+          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+          apply: u => { u.OverlandEnchantmentFlags.EncAdamant = false; } }),
+        // STAT-FORMULA[apotheosis:clear:EncMagic]
+        // PROVENANCE[apotheosis:clear:EncMagic]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+        statStep({ id: 'apotheosis:clear:EncMagic', sourceId: 'destiny', sourceLabel: 'Apotheosis',
+          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+          apply: u => { u.OverlandEnchantmentFlags.EncMagic = false; } }),
+          // STAT-FORMULA[apotheosis:experience]
+          // PROVENANCE[apotheosis:experience]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+          statStep({ id: 'apotheosis:experience', sourceId: 'destiny', sourceLabel: 'Apotheosis',
+            phase: 'buffs', writes: ['experience'], apply: u => { u.experience = 0; } }),
+          // STAT-FORMULA[apotheosis:level]
+          // PROVENANCE[apotheosis:level]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+          statStep({ id: 'apotheosis:level', sourceId: 'destiny', sourceLabel: 'Apotheosis',
+            phase: 'buffs', writes: ['level'], apply: u => { u.level = 'normal'; } }),
+        ];
+      }, base,
+      { destination: 'BaseUnits[0]' });
+      // STAT-FORMULA[destiny:overlandSource]
+      // PROVENANCE[destiny:overlandSource]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F250.2.overland-store.reconstruction.md@span:25:a2f2e4e39294350d4cf34f65
+      const destinyOverlandSource = statStep({ id: 'destiny:overlandSource', sourceId: 'destiny',
+        sourceLabel: 'Apotheosis', phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+        apply: u => { u.OverlandEnchantmentFlags.EncDestiny = true; } });
+      installOverlandHandler('destiny', 'EncDestiny',
+        { slot: 229, group: 15, enchantment: 57 }, destinyOverlandSource, (state, request) => {
+          invokeCastRoutine(state, routines, 'apotheosis.removeNormalUnitEffects', {}, request);
+          localOverlandRecalculation(state, request); // slot 229's extra $5C4F00 call
+          localOverlandRecalculation(state, request); // shared $5C5032 call
+          finishOverlandRequest(state, request, 229);
+        });
+      // STAT-FORMULA[rust:combatSource]
+      // PROVENANCE[rust:combatSource]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F250.2.combat.reconstruction.md@span:26:9e097ad3a0b501e61a0fab92
+      make('rust.write', () => [statStep({ id: 'rust:combatSource', sourceId: 'rust',
+        sourceLabel: 'Rust', phase: 'debuffs', writes: ['CombatEnchantmentFlags'],
+        recordValues: true, apply: u => { u.CombatEnchantmentFlags.EncRust = true; } })],
+      base, { destination: 'BaseUnits[0]' });
+      program.handlers.rust = {
+        admit: (state, request, read) => {
+          const current = read('calculated', 'units')[0];
+          const runtime = read('template', 'spells').rust;
+          if (!runtime || runtime.slot !== 88 || runtime.group !== 16
+              || runtime.enchantment !== 83 || runtime.location !== 255) {
+            throw new Error('Rust runtime definition is outside the qualified source slice');
+          }
+          if (current.owner === read('external', 'enemyCaster')) {
+            return { admitted: false, reason: 'group 16 requires an enemy target' };
+          }
+          return { admitted: !current.fantastic, reason: current.fantastic
+            ? 'group 16 rejects calculated Fantastic' : 'group 16 admits calculated non-Fantastic' };
+        }, writeRoutine: 'rust.write',
+        continue: (state, request) => continueModernCombatCast(state, routines, request),
       };
     }
 
@@ -990,6 +1239,7 @@ function qualifyUnitCastInputs(input, program) {
       ...(input.version.startsWith('com2') ? ['markedAbilities:fear', 'innateAbilities:fear',
         'markedAbilities:immolation', 'innateAbilities:immolation'] : []),
       ...(input.version === 'com2_warlord_1.5.12.9' ? ['markedAbilities:sanctify', 'innateAbilities:clergy',
+        'markedAbilities:spiritLink', 'markedAbilities:destiny', 'markedAbilities:rust',
         'markedAbilities:lavaSmelterResistElements', 'markedAbilities:lavaSmelterElementalArmor'] : [])].includes(cell.key)
       || (!input.version.startsWith('com2') && /^(?:markedAbilities|innateAbilities):(?:combatSummoned|survivalInstinct|charmOfLife)$/.test(cell.key))
       || (cell.key.startsWith('input:') && inputRoots.has(cell.key.slice(6).split('.')[0]))) {
