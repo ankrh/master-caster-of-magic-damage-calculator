@@ -18,77 +18,76 @@ Unrelated work keeps its relative order after this block.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F242** | Apply Rust permanent clears using the admitted state and fields. Needs F272.7; uses completed F251.3. |
-| 2 | **F226.1** | Model Create Undead in the settled record/admission design and extend the census. Uses completed F279.3b. |
-| 3 | **F279.4** | Assign every remaining census gap; fix batch lists and propose any additional bounded tasks. Needs F242; uses completed F275, F273.2 and F277.3. |
-| 4 | **F272.2b** | Migrate the first dependency-ordered group of remaining condition flags, exactly listed by F279.4. Needs F279.4. |
-| 5 | **F272.2c** | Migrate the second group of that list. Needs F272.2b. |
-| 6 | **F272.5** | Migrate teleporting/undead admission and readers. Needs F279.4. |
-| 7 | **F272.6** | Migrate hierophany/mislead/soulFlay admission and readers. Needs F279.4. |
-| 8 | **F257.3** | The six writes become positioned steps at their `UnitCalcPre.CAS` ranks, one per engine write. Needs F279.4; the retort inputs are already implemented. |
-| 9 | **F243** | Resolve the figure-dependent writes using the settled record schedule. Uses completed F279.2. |
-| 10 | **F249** | Position CoM 1 Raise Dead with the settled creation schedule. Uses completed F279.2. |
-| 11 | **F236.2** | Implement remaining global-grant eligibility, preserving the pilot cast distinction. Needs F279.4; uses completed F279.3b. |
-| 12 | **F235** | Determine when the known Vampirism/Revenant `EncUndead` writes reach the classifier and Eternal Night / True Light readers. |
-| 13 | **F231** | Resolve the No Heal missing producer/healing reader. Needs F249. |
-| 14 | **F207** | Remove the obsolete Supreme Light published-value suppression. Needs F279.4. |
-| 15 | **F279.5** | Audit every live control/version and remove obsolete paths/docs; BLOCKED until all assigned migration/evidence work is resolved. See body for prerequisites. |
-| 16 | **F226.2** | Create Undead routes the damage it colours into the undead bucket, in both engine families. Needs F226.1. |
-| 17 | **F233** | The post-combat composition states a normalisation rule for overkill cells, where uncapped riders sum past the capped published total. |
-| 18 | **F229** | Exorcise's created-undead penalty loses the `fantastic_death` term no version's block tests. |
-| 19 | **F230** | Supreme Light stops testing the compact type token, so a Life-race hero passes the gate the binary passes it on. |
-| 20 | **F234** | The DOS Warp Reality exemption sheds the Fantastic term its block does not test, keeping a scalar race compare. |
-| 21 | **F180** | The four keys live in some versions and silent in others get a source reading each. |
-| 22 | **F159.1** | Rule on what "same implementation in all versions" has to mean. |
-| 23 | **F159.2** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
-| 24 | **F159.3** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
-| 25 | **F159.4** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
-| 26 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
-| 27 | **F215.2** | CoM 1 gains a positive Land Linking assertion. |
-| 28 | **F216** | The Land Linking version-difference subgroup asserts a version difference. Needs F215.2. |
-| 29 | **F145.1** | Family predicates are added over the existing `SCOPE_*` sets. |
-| 30 | **F145.2** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
-| 31 | **F145.3** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
-| 32 | **F145.4** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
-| 33 | **F145.5** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
-| 34 | **T8.1** | The unsourced engine claims in `combat.js` get a citation or an evidence home. |
-| 35 | **T8.2** | The unsourced engine claims in `combat_special_attacks.js` get a citation or an evidence home. |
-| 36 | **T8.3** | The unsourced engine claims in `combat_effects.js` get a citation or an evidence home. |
-| 37 | **T8.4** | The unsourced engine claims in `combat_abilities.js` and `combat_phases.js` get a citation or an evidence home. |
-| 38 | **T8.5** | The unsourced engine claims in the remaining sources get a citation or an evidence home. |
-| 39 | **F153** | The modern gaze rider exclusion gets one home. |
-| 40 | **F146** | The seven roster facts the card and matrix decode separately get one reader each. |
-| 41 | **F147** | Five derivation values read by nothing go. |
-| 42 | **F140** | The matrix stops computing a row and column for the card that nothing renders. |
-| 43 | **F151** | A version's default-state map is built without resetting the live page. |
-| 44 | **F128** | The `Other` unit category no roster can fill goes. |
-| 45 | **F129** | The version-scope sweep's shared attack slot gets a strength. |
-| 46 | **F182** | `derivation_equivalence.js`'s dead `chaos-channels` env is dropped or fixed. |
-| 47 | **F240** | The dead `traceBasePreparation` trace in `stats.js` goes. |
-| 48 | **F237** | The CAS audit attributes and gates a `/N` after a locator and a bare `:N` under a `@span` line or bare mention, keeping non-script numbers reported and ungated. |
-| 49 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
-| 50 | **T15** | The Markdown roster tools' drift from the roster JSON is fixed. |
-| 51 | **F238** | The Warlord source-order tables in `CoM2 binary - unit recalculation.md` are re-derived against 1.5.12.9 with label-bounded rows. |
-| 52 | **F41.1** | The DOS eight-threshold hero ladders. |
-| 53 | **F41.2** | The DOS template-ability formulas. |
-| 54 | **F41.3** | The modern nine-step hero table. |
-| 55 | **F41.4** | How the level control exposes them. Needs F41.1–F41.3. |
-| 56 | **M3** | The DOS Destruction path. Needs F41. |
-| 57 | **Q1** | Troll Shaman/Magician roster values versus the manual. |
-| 58 | **Q2** | The apparent Draconian common-unit +1 Resistance racial modifier. |
-| 59 | **Q6** | CoM High Prayer's +3-attack text versus the +2 used elsewhere. |
-| 60 | **Q8** | Whether Wraiths use Life Steal −4 or −3. |
-| 61 | **Q12** | When "ranged" includes each attack kind, across versions and effects. |
-| 62 | **Q19** | CoM 1 Realm Ward helptext against the executed −2/−3/−3 writes. |
-| 63 | **Q21** | CoM 1 helptext's retained powers against the manual's replacements. |
-| 64 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
-| 65 | **Q28** | What realm a Fantastic unit with a mundane base race has. |
-| 66 | **H1** | Contact Seravy about the Blur bug. |
-| 67 | **H2** | Contact Seravy about the Bless defense term's missing breath flag. |
-| 68 | **F265** | The ~60 `SPEC.md` references in `Calculator/*.js` name `CLAUDE.md`, the file that actually holds the content. |
-| 69 | **F269** | The post-combat panel stops showing `Bonus HP / figure` / `Extra Hits / figure`; the quantity stays internal. |
-| 70 | **F270** | The tooltip system is overhauled. Low priority, deliberately late: nothing depends on it and the F268 pass left tooltip wording unasserted in the meantime. |
-| 71 | **F278** | The cost of having the matrix worker import all 24 core sources instead of nine is measured, and the subset either goes or is kept with the number stated. |
+| 1 | **F226.1** | Model Create Undead in the settled record/admission design and extend the census. Uses completed F279.3b. |
+| 2 | **F279.4** | Assign every remaining census gap; fix batch lists and propose any additional bounded tasks. Uses completed F242, F275, F273.2 and F277.3. |
+| 3 | **F272.2b** | Migrate the first dependency-ordered group of remaining condition flags, exactly listed by F279.4. Needs F279.4. |
+| 4 | **F272.2c** | Migrate the second group of that list. Needs F272.2b. |
+| 5 | **F272.5** | Migrate teleporting/undead admission and readers. Needs F279.4. |
+| 6 | **F272.6** | Migrate hierophany/mislead/soulFlay admission and readers. Needs F279.4. |
+| 7 | **F257.3** | The six writes become positioned steps at their `UnitCalcPre.CAS` ranks, one per engine write. Needs F279.4; the retort inputs are already implemented. |
+| 8 | **F243** | Resolve the figure-dependent writes using the settled record schedule. Uses completed F279.2. |
+| 9 | **F249** | Position CoM 1 Raise Dead with the settled creation schedule. Uses completed F279.2. |
+| 10 | **F236.2** | Implement remaining global-grant eligibility, preserving the pilot cast distinction. Needs F279.4; uses completed F279.3b. |
+| 11 | **F235** | Determine when the known Vampirism/Revenant `EncUndead` writes reach the classifier and Eternal Night / True Light readers. |
+| 12 | **F231** | Resolve the No Heal missing producer/healing reader. Needs F249. |
+| 13 | **F207** | Remove the obsolete Supreme Light published-value suppression. Needs F279.4. |
+| 14 | **F279.5** | Audit every live control/version and remove obsolete paths/docs; BLOCKED until all assigned migration/evidence work is resolved. See body for prerequisites. |
+| 15 | **F226.2** | Create Undead routes the damage it colours into the undead bucket, in both engine families. Needs F226.1. |
+| 16 | **F233** | The post-combat composition states a normalisation rule for overkill cells, where uncapped riders sum past the capped published total. |
+| 17 | **F229** | Exorcise's created-undead penalty loses the `fantastic_death` term no version's block tests. |
+| 18 | **F230** | Supreme Light stops testing the compact type token, so a Life-race hero passes the gate the binary passes it on. |
+| 19 | **F234** | The DOS Warp Reality exemption sheds the Fantastic term its block does not test, keeping a scalar race compare. |
+| 20 | **F180** | The four keys live in some versions and silent in others get a source reading each. |
+| 21 | **F159.1** | Rule on what "same implementation in all versions" has to mean. |
+| 22 | **F159.2** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
+| 23 | **F159.3** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
+| 24 | **F159.4** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
+| 25 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
+| 26 | **F215.2** | CoM 1 gains a positive Land Linking assertion. |
+| 27 | **F216** | The Land Linking version-difference subgroup asserts a version difference. Needs F215.2. |
+| 28 | **F145.1** | Family predicates are added over the existing `SCOPE_*` sets. |
+| 29 | **F145.2** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
+| 30 | **F145.3** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
+| 31 | **F145.4** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
+| 32 | **F145.5** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
+| 33 | **T8.1** | The unsourced engine claims in `combat.js` get a citation or an evidence home. |
+| 34 | **T8.2** | The unsourced engine claims in `combat_special_attacks.js` get a citation or an evidence home. |
+| 35 | **T8.3** | The unsourced engine claims in `combat_effects.js` get a citation or an evidence home. |
+| 36 | **T8.4** | The unsourced engine claims in `combat_abilities.js` and `combat_phases.js` get a citation or an evidence home. |
+| 37 | **T8.5** | The unsourced engine claims in the remaining sources get a citation or an evidence home. |
+| 38 | **F153** | The modern gaze rider exclusion gets one home. |
+| 39 | **F146** | The seven roster facts the card and matrix decode separately get one reader each. |
+| 40 | **F147** | Five derivation values read by nothing go. |
+| 41 | **F140** | The matrix stops computing a row and column for the card that nothing renders. |
+| 42 | **F151** | A version's default-state map is built without resetting the live page. |
+| 43 | **F128** | The `Other` unit category no roster can fill goes. |
+| 44 | **F129** | The version-scope sweep's shared attack slot gets a strength. |
+| 45 | **F182** | `derivation_equivalence.js`'s dead `chaos-channels` env is dropped or fixed. |
+| 46 | **F240** | The dead `traceBasePreparation` trace in `stats.js` goes. |
+| 47 | **F237** | The CAS audit attributes and gates a `/N` after a locator and a bare `:N` under a `@span` line or bare mention, keeping non-script numbers reported and ungated. |
+| 48 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
+| 49 | **T15** | The Markdown roster tools' drift from the roster JSON is fixed. |
+| 50 | **F238** | The Warlord source-order tables in `CoM2 binary - unit recalculation.md` are re-derived against 1.5.12.9 with label-bounded rows. |
+| 51 | **F41.1** | The DOS eight-threshold hero ladders. |
+| 52 | **F41.2** | The DOS template-ability formulas. |
+| 53 | **F41.3** | The modern nine-step hero table. |
+| 54 | **F41.4** | How the level control exposes them. Needs F41.1–F41.3. |
+| 55 | **M3** | The DOS Destruction path. Needs F41. |
+| 56 | **Q1** | Troll Shaman/Magician roster values versus the manual. |
+| 57 | **Q2** | The apparent Draconian common-unit +1 Resistance racial modifier. |
+| 58 | **Q6** | CoM High Prayer's +3-attack text versus the +2 used elsewhere. |
+| 59 | **Q8** | Whether Wraiths use Life Steal −4 or −3. |
+| 60 | **Q12** | When "ranged" includes each attack kind, across versions and effects. |
+| 61 | **Q19** | CoM 1 Realm Ward helptext against the executed −2/−3/−3 writes. |
+| 62 | **Q21** | CoM 1 helptext's retained powers against the manual's replacements. |
+| 63 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
+| 64 | **Q28** | What realm a Fantastic unit with a mundane base race has. |
+| 65 | **H1** | Contact Seravy about the Blur bug. |
+| 66 | **H2** | Contact Seravy about the Bless defense term's missing breath flag. |
+| 67 | **F265** | The ~60 `SPEC.md` references in `Calculator/*.js` name `CLAUDE.md`, the file that actually holds the content. |
+| 68 | **F269** | The post-combat panel stops showing `Bonus HP / figure` / `Extra Hits / figure`; the quantity stays internal. |
+| 69 | **F270** | The tooltip system is overhauled. Low priority, deliberately late: nothing depends on it and the F268 pass left tooltip wording unasserted in the meantime. |
+| 70 | **F278** | The cost of having the matrix worker import all 24 core sources instead of nine is measured, and the subset either goes or is kept with the number stated. |
 
 ## T2 — Adjudicate the non-discriminating presets and declare the result
 
@@ -493,7 +492,8 @@ not a second home for it; and the engine grants the same permanent flag from sev
 outside the Marionette package, one of them a live cast, while Rust's cast clears it from an
 eighth. Those sites are recorded with citations on the `transmuteEquipment` entry in
 `Calculator/stats_origins.js`. F256 closed over them — the cast is a control (F256.2) and the six
-equip-rule sites are out of scope (F256.3) — and F242 owns the clear; the key is not write-only,
+equip-rule sites are out of scope (F256.3) — and `rustPermanentClearSteps` implements the clear
+(F242, complete); the key is not write-only,
 and this item leaves it alone.
 
 `package.grantedAbilities` publishes the same eight grants as display labels and nothing reads that
@@ -687,8 +687,8 @@ reviewed. The user approved its rulings on 2026-09-11; they are applied in `CLAU
   scope, dependencies and acceptance criteria. Group by interacting records and effects, not
   arbitrary batches that split one grant from its reader. Additional items require the user's
   approval before filing; do not treat approval of this planning row as approval of unknown
-  implementation work. Insert approved required work before F279.5. Needs F242; uses completed F275, F273.2
-  and F277.3. Re-size F279.5 into individually queued, one-prompt audit slices if the finished
+  implementation work. Insert approved required work before F279.5. Uses completed F242, F275,
+  F273.2 and F277.3. Re-size F279.5 into individually queued, one-prompt audit slices if the finished
   census is too large for a single review. This row does not close F279 or establish mechanism
   completeness.
 - **F279.5** review the completed mechanism against every control/version row in the census,
@@ -710,26 +710,6 @@ The ordered migration below uses F273 for training grants, completed F272.4 and 
 and F276/F272.7/F242 for Rust. Completed F251 and F272.3 supply the independent elemental fields
 Rust clears. These are representative checks on the design; the remaining census rows must
 still be migrated or explicitly accounted for before F279.5 can finish.
-
-### F242 — Rust's cast clears nine permanent flags, and the calculator clears one
-
-Needs F272.7; uses completed F251.3. The destructive-cast pilot: F276 owns admission, F272.7 owns Rust's
-admitted state/readers, and completed F272.2a/F272.3 provide the clear targets' presence writes. Reuse those
-fields and gates; this item owns the permanent clears and their downstream consequences.
-Recheck which clears already exist at execution time; the historical count below is not a work list.
-
-*Category: faithfulness.* Approved 2026-09-02. Warlord only.
-
-The Rust cast (`COSpell.CAS`, the `SRust` block after `!NOTHIEROPHANY!`) clears, on the target's
-permanent record after its resistance roll: `EncMagic`, `EncMithril`, `EncAdamant`, `EncOrihalcon`,
-`EncTransmuteEquipment`, `EncResistElements`, `EncElementalArmor`, `EncFlameBlade`,
-`EncGuardianWind`. F244.2 made the first three of those a step — `debuffs:rust:material`, which
-clears the record's `weaponMaterial` — so the weapon half is done and shows in the chain. The
-remaining six are not modelled: `EncOrihalcon` has a record field (`armorMaterial`, written by
-`training:armorQuality`) and no clear, and the other five have neither, so a unit with Rust and
-Flame Blade both marked still keeps Flame Blade. Add the six clears beside `debuffs:rust:material`,
-under the admission F276 settles and the state F272.7 publishes. Measure: `EncOrihalcon` and the other five will move numbers.
-One subtask.
 
 ### F243 — The figure count crosses the sequence split
 

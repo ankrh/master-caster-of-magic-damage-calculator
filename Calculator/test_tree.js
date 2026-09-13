@@ -666,6 +666,7 @@ const TEST_TREE = [
           'lavaSmelterUpgradeRetrainHeroWarlord',
           'lavaSmelterFantasticExcludedWarlord',
           'lavaSmelterProtectionsStackWarlord',
+          'rustClearsLavaSmelterProtectionsWarlord',
         ],
       },
       {
@@ -1074,6 +1075,7 @@ const TEST_TREE = [
           'golemElementalArmorCoM2',
           'golemElementalBothCoM2',
           'golemElementalIntrinsicWarlord',
+          'rustPreservesGolemItemProtectionWarlord',
           'golemElementalArmorWarlord',
           'golemElementalBothWarlord',
           'constructCatapultRefusedOnHeroCoM',

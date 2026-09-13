@@ -1074,6 +1074,52 @@ function runCastExecutionChecks(ctx) {
     'admitted Rust writes its native combat-source carrier before recalculation');
   assertEqual(rustSequence.abilities.rust, true,
     'final publication reads admitted EncRust from the recalculated native aggregate');
+  const clearInput = baseUnitInput({ version: 'com2_warlord_1.5.12.9',
+    identity: { templateId: null, baseRace: 'High Men', baseFantastic: false },
+    markedAbilities: { rust: true } });
+  const clearProgram = ctx.buildUnitCastProgram(clearInput.version);
+  const clearState = ctx.createCastState(clearInput.version, clearProgram.prepare(clearInput));
+  const permanent = clearState.persistent.units[0];
+  const flags = ['EncMagic', 'EncMithril', 'EncAdamant', 'EncOrihalcon',
+    'EncTransmuteEquipment', 'EncResistElements', 'EncElementalArmor',
+    'EncFlameBlade', 'EncGuardianWind'];
+  for (const flag of flags) permanent.EnchantmentFlags[flag] = true;
+  permanent.weaponMaterial = 'adamantium';
+  permanent.armorMaterial = 'orihalcon';
+  permanent.CombatEnchantmentFlags.EncFlameBlade = true;
+  permanent.CombatEnchantmentFlags.EncGuardianWind = true;
+  permanent.ItemEnchantmentFlags.EncResistElements = true;
+  permanent.ItemEnchantmentFlags.EncElementalArmor = true;
+  permanent.missileImmunity = true;
+  ctx.executeCastRequests(clearState, clearProgram, ctx.unitCastRequests(clearInput));
+  const rustScriptCall = clearState.execution.invocations.find(call =>
+    call.routine === 'modern.cast.script' && call.requestId.endsWith(':rust:0'));
+  assert(rustScriptCall, 'admitted Rust enters the COSpell script projection before recalculation');
+  const clears = clearState.trace.filter(event => event.occurrence?.invocationId === rustScriptCall.id);
+  assertEqual(clears.map(event => event.id.replace('rust:clear:', '')).join(','), flags.join(','),
+    'Rust exposes the nine permanent flag clears in source order under one script invocation');
+  assert(clears.every(event => event.destination === 'BaseUnits[0]'),
+    'every Rust clear owns the permanent aggregate record');
+  assert(flags.every(flag => !permanent.EnchantmentFlags[flag]),
+    'all nine permanent aggregate flags are absent after the Rust script');
+  assertEqual(`${permanent.weaponMaterial},${permanent.armorMaterial}`, 'normal,normal',
+    'material scalar projections clear beside their matching native flags');
+  assert(!clears[0].changes.weaponMaterial && !clears[1].changes.weaponMaterial
+    && clears[2].changes.weaponMaterial.from === 'adamantium'
+    && clears[2].changes.weaponMaterial.to === 'normal',
+    'Adamant clears the adamantium scalar at its own native occurrence, not an earlier material store');
+  assert(clears[3].changes.armorMaterial.from === 'orihalcon'
+    && clears[3].changes.armorMaterial.to === 'normal',
+    'Orihalcon clears the armor scalar at its matching native occurrence');
+  assert(permanent.missileImmunity,
+    'the Rust script leaves the permanent innate Missile Immunity field untouched');
+  const afterRust = clearState.calculated.units[0];
+  assert(afterRust.EnchantmentFlags.EncFlameBlade && afterRust.EnchantmentFlags.EncGuardianWind,
+    'combat Flame Blade and Guardian Wind carriers survive the permanent clears and re-merge');
+  assert(afterRust.EnchantmentFlags.EncResistElements && afterRust.EnchantmentFlags.EncElementalArmor,
+    'item elemental carriers survive the permanent clears and re-merge');
+  assert(!afterRust.EnchantmentFlags.EncTransmuteEquipment,
+    'a cleared permanent flag with no surviving carrier stays absent after recalculation');
   const apotheosisCalls = rustSequence.statInvocations.filter(call =>
     call.requestId === rustAdmissions[1].requestId && call.routine === 'modern.recalculate.firstLoop');
   assertEqual(apotheosisCalls.length, 3,

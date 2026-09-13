@@ -1352,7 +1352,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   //
   // One further site **clears** the permanent flag: Rust's cast, at
   // `COSpell.CAS!NOTRUST!-9 "SETENCHANTMENTFLAG(TU,EncTransmuteEquipment,1,0);"`, one of the nine
-  // flags that block clears. **F242 owns it**, and it is a second reason the key must survive:
+  // flags that block clears. `rustPermanentClearSteps` owns it, and it is a second reason the key must survive:
   // a clear needs something to clear.
   //
   // Not every site that names the flag is a writer of this field. The recast/dispel guard at

@@ -285,6 +285,33 @@ function continueModernCombatCast(state, routines, request) {
   runModernRecalculation(state, routines, { com: true, tap: -1, tax: -1, tay: -1 }, request);
 }
 
+// COSpell's SRust arm clears the permanent aggregate after its own resistance test. The
+// calculator's one marked Rust control represents both successful resistance tests: the cast
+// application that stores combat EncRust and this script-local roll. Keep each source store as a
+// separate step so the native order and the material projections remain visible in the trace.
+function rustPermanentClearSteps(request) {
+  if (!request || request.key !== 'rust') return [];
+  const clear = (flag, scalar = null, value = null) => statStep({
+    id: `rust:clear:${flag}`, sourceId: 'rust', sourceLabel: 'Rust', phase: 'debuffs',
+    destination: 'BaseUnits[0]', writes: scalar ? ['EnchantmentFlags', scalar] : ['EnchantmentFlags'],
+    recordValues: true, apply: u => {
+      u.EnchantmentFlags[flag] = false;
+      if (scalar && u[scalar] === value) u[scalar] = 'normal';
+    },
+  });
+  return [
+    clear('EncMagic', 'weaponMaterial', 'magic'),
+    clear('EncMithril', 'weaponMaterial', 'mithril'),
+    clear('EncAdamant', 'weaponMaterial', 'adamantium'),
+    clear('EncOrihalcon', 'armorMaterial', 'orihalcon'),
+    clear('EncTransmuteEquipment'),
+    clear('EncResistElements'),
+    clear('EncElementalArmor'),
+    clear('EncFlameBlade'),
+    clear('EncGuardianWind'),
+  ];
+}
+
 // Overland requests precede combat requests in the approved fresh-combat composition.
 // Only implemented cast handlers are constructed; other marked casts remain unresolved cells.
 // One native store implementation, shared by the executor and F279.5's temporary flat
@@ -551,6 +578,7 @@ function buildUnitCastProgram(version) {
   let plan;
   let input;
   let overlandScriptSteps = () => [];
+  let combatScriptSteps = () => [];
   const unit = state => modern ? state.calculated.units[0] : state.calculated;
   const base = state => modern ? state.persistent.units[0] : state.persistent;
   const context = state => ({ ...plan.context, base: base(state) });
@@ -711,7 +739,7 @@ function buildUnitCastProgram(version) {
         continue: (state, request) => continueModernCombatCast(state, routines, request),
       };
     }
-    make('modern.cast.script', noSteps);
+    make('modern.cast.script', (state, args, request) => combatScriptSteps(state, args, request));
     // F273.1a: selected slot 138 skips every OLSpell unit-writing branch. The common
     // script still performs external reads/counter updates; this is only its unit projection.
     make('modern.overland.initialize', noSteps);
@@ -752,6 +780,7 @@ function buildUnitCastProgram(version) {
     };
     program.finalize = enterCombat;
     if (version === 'com2_warlord_1.5.12.9') {
+      combatScriptSteps = (state, args, request) => rustPermanentClearSteps(request);
       make('sanctify.write', () => [sanctifySourceStep()], base, { destination: 'BaseUnits[0]' });
       program.handlers.sanctify = {
         admit: (state, request, read) => {

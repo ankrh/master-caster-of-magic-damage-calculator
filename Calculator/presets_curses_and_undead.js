@@ -1648,6 +1648,13 @@ definePresets({
     bUnitName:'Golem', b: { abilities: {} },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 15.600, sdDmgToB: 1.625 },
   },
+  rustPreservesGolemItemProtectionWarlord: {
+    desc: 'Rust after Spirit Link (Warlord): Spirit Link makes the Golem a calculated non-Fantastic target, so Rust is admitted and clears its permanent Resist Elements flag. Recalculation restores the Golem item-derived carrier from native type 81; magic ranged 20 still meets defense 7 + 4 and deals 15.6.',
+    version: V_WARLORD, rangedCheck:true, rangedDist:1,
+    a: { figs:1, atk:0, hp:20, hitRanged:70, modernAttacks: { ranged: { strength:20, type:'magic' } } },
+    bUnitName:'Golem', b: { abilities: { spiritLink:true, rust:true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 15.600, sdDmgToB: 1.625 },
+  },
   golemElementalArmorWarlord: {
     desc: 'Warlord roster Golem, armor protection. Twenty certain magic hits meet defense 7 plus intrinsic Resist Elements +4 and independently cast Elemental Armor +12. Its first 15 defense dice block at 40%; later dice use the source cap of 30%.',
     version: V_WARLORD, rangedCheck:true, rangedDist:1,

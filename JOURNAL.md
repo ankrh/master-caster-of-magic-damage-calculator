@@ -4,6 +4,15 @@
 
 # Journal
 
+## 2026-09-13 - F242 Rust permanent clears
+
+Admitted Warlord Rust now runs nine source-ordered permanent aggregate clears inside
+`modern.cast.script`, after the native combat `EncRust` store and before combat recalculation.
+Material scalars clear at the matching Magic/Mithril/Adamant/Orihalcon store. Combat, overland and
+item carriers survive and can re-merge; innate Missile Immunity remains independent. Numeric
+witnesses distinguish cleared Lava Smelter protection from the Golem item grant that reasserts.
+The whole-run flat path retains its old weapon-only Rust approximation for F279.5.
+
 ## 2026-09-13 - F276 calculated Rust admission complete
 
 Warlord Spirit Link and Apotheosis now run through their evidenced overland stores, native

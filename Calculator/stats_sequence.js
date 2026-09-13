@@ -319,14 +319,14 @@ function baseStatSteps(ctx) {
     // is the `SRust` arm of `COSpell.CAS` after `!NOTHIEROPHANY!`, and it clears nine flags:
     // `EncMagic`, `EncMithril`, `EncAdamant`, `EncOrihalcon`, `EncTransmuteEquipment`,
     // `EncResistElements`, `EncElementalArmor`, `EncFlameBlade` and `EncGuardianWind`. This step
-    // makes the three weapon-quality clears, which is the calculator's whole model of the block
-    // today; the other six — `EncOrihalcon` included, whose record field `training:armorQuality`
-    // above has just given the calculator — are **F242**'s, and belong here beside these three.
+    // is the temporary flat path's weapon-quality projection. Qualified execution applies the
+    // nine native aggregate clears in `rustPermanentClearSteps`, including `EncOrihalcon` and
+    // the matching material scalar projections.
     //
     // This placement belongs to F279.5's temporary flat path and retains its
     // old admission approximation. Qualified execution uses F276's calculated
     // target-time decision and its positioned Rust handler before recalculation.
-    // F242 owns the remaining permanent clears in both applicable placements.
+    // F279.5 owns removal of this fallback-only projection.
     // PROVENANCE[rust:material]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS@span:20:9d36f0f6f97ce1a589f5428a
     statStep({ id: 'rust:material', sourceId: 'rust', sourceLabel: 'Rust',
       phase: 'debuffs', writes: ['weaponMaterial'],

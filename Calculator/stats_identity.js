@@ -1321,9 +1321,9 @@ function curseRefusedByImmunity(record, key, version, eyeOfHeaven) {
 //
 // The nine have dedicated scalar curse carriers. Rust's qualified handler writes native EncRust
 // after F276's calculated target-time admission; its final publication and region-d readers use
-// that carrier, while the older flat placement still projects weaponMaterial. F242 owns the
-// remaining permanent clears. Hierophany, Mislead and Soul Flay retain their separate unfinished
-// migrations; see runMarkedDebuffPhaseChecks.
+// that carrier, while the older flat placement still projects weaponMaterial. Qualified Rust
+// clears its nine permanent targets inside `modern.cast.script`. Hierophany, Mislead and Soul
+// Flay retain their separate unfinished migrations; see runMarkedDebuffPhaseChecks.
 function curseCastSteps(version, marked, eyeOfHeaven) {
   const isWarlord = !!(version && version.startsWith('com2_warlord'));
   // The body every one of them has: the mark is the value, and the immunities on the record at

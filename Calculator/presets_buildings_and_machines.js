@@ -435,6 +435,18 @@ definePresets({
         'Keep. A tokenisation artefact - containsRun looks for \'lava smelter resist elements\' / \'lava smelter resist elem\' and \'lava smelter elemental armor\' / \'lava smelter elem armor\', and the key says \'lava smelter protections stack warlord\'. The key names the interaction rather than either operand, and the sweep binds one candidate at a time, so a stacking claim can have no single named candidate. Both operands are live: they are two separate writes to effectiveDefense with independent gates, +4 at combat_effects.js:438-440 and +12 at :442-444, so ablating either leaves the other\'s write standing.',
     },
   },
+  rustClearsLavaSmelterProtectionsWarlord: {
+    desc: 'Rust (Warlord): an admitted cast clears permanent Lava Smelter Resist Elements and Elemental Armor before recalculation. Magic ranged 20 therefore meets defense 0 and deals 20.0; without Rust the two grants stack and deal 4.7.',
+    version: V_WARLORD,
+    a: { modernAttacks: { ranged: { strength:20, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
+    b: { def:0, hp:30, abilities: {
+      lavaSmelterResistElements: true,
+      lavaSmelterElementalArmor: true,
+      rust: true,
+    } },
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 20.000, sdDmgToB: 0.000 },
+  },
 
   // --- Lightning Blade ---
   lightningBladeConvertsThrownWarlord: {
