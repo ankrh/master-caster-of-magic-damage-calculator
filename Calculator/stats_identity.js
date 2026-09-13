@@ -1032,7 +1032,8 @@ function lavaSmelterGrantSteps(unitType, marked) {
 // it is display only and grants no stat. Not corrected here: this round is comment-only and the
 // fix needs a preset plus a full suite run.
 // The High Men race term is a retained city proxy; evidence and missing equivalence proof:
-// `Reference docs/Engine verification evidence.md`, D38.
+// `Reference docs/Engine verification evidence.md`, D38. The hero exclusion is retained
+// with unresolved creation-hook eligibility in that entry's Hero terms subsection.
 function applySanctaBasilicaGrant(abilities, version, unitType, race, name) {
   if (!version || !version.startsWith('com2_warlord') || !abilities.sanctaBasilica
       || race !== 'High Men' || unitType === 'hero') return abilities;

@@ -209,7 +209,7 @@ Warlord 1.5.12.9. The seven unit-race comparisons in `Calculator/stats.js` subst
 unit's template race for the training city's building eligibility. They are retained in this
 evidence pass; a city-exclusive building alone does not prove that substitution for every unit.
 `Calculator/stats_identity.js`, `applySanctaBasilicaGrant`, repeats the High Men comparison for
-the early ability grants. Hero eligibility is a separate question, outside this race-term reading.
+the early ability grants. Hero terms are assessed separately below.
 
 | Building / calculator race | Training block in `CreateUnit.CAS` | Version-matched prose |
 |---|---|---|
@@ -256,3 +256,61 @@ compiled enforcement of the field was not read here. The unresolved scope of all
 relationship between the city-based creation condition and the calculator's unit-race proxy
 over the supported input domain. The off-race preset reasons in
 `Calculator/presets_buildings_and_machines.js` describe current calculator behavior, not that proof.
+
+
+#### Hero terms
+
+All eight exclusions are retained. The seven race-building `!isHero` terms have an evidence
+home here, not a verified script predicate. The same applies to the hero rejection in
+`applySanctaBasilicaGrant`. `CreateUnit.CAS` contains no `ISHERO` (case-insensitive, whole
+file); its input comment names a city and the unit it produced. The seven training blocks
+listed above have no hero check. Neither that interface description nor the absence of a
+script check establishes which heroes, if any, the engine can pass to this hook.
+
+| Calculator term | Hero evidence / remaining gap |
+|---|---|
+| Altar of the Moon | Manual p. 51 says all new units; no explicit hero exclusion found in its entry or named changelog updates. Creation-hook eligibility remains unproved. |
+| Altar of the Sun | Manual p. 52 excludes Holy Mother from the figure grant, not heroes as a class. Creation-hook eligibility remains unproved. |
+| Dragon Mound | Manual p. 51 says newly trained units from the city; no explicit hero exclusion found. Creation-hook eligibility remains unproved. |
+| Ludus Agoge | Manual p. 52 gives Legionaries an alternative benefit, not a hero-class exclusion. Creation-hook eligibility remains unproved. |
+| Mother Fungus | Manual p. 52 names new Goblin units; a race designation is not a hero test. Creation-hook eligibility remains unproved. |
+| Pool of Repentance | Manual p. 52 says new units produced in the city; no explicit hero exclusion found. Creation-hook eligibility remains unproved. |
+| Sancta Basilica | Manual p. 51 says all units trained here; the named clergy/Crusader/Paladin branches do not establish a blanket hero exclusion. Creation-hook eligibility remains unproved. |
+| Military Workshop (`baseNormalTrainingUnit`) | Direct script support for the garrison upgrade, below; the common calculator gate covers additional paths whose equivalence is not established. |
+
+The manual and embedded changelog were searched by all eight building names and the relevant
+entries read. The Workshop changelog v1.5.7.4 (PDF p. 122) describes "base normal units" for
+Armor Piercing and Fire Breath, but separately says "any defending units" for the city upgrade.
+This is prose evidence for a normal-unit restriction, not proof of the calculator's common
+hero gate over every acquisition path.
+
+There is stronger, path-specific evidence:
+`OverlandEndTurn.CAS~"IF ISHERO(U) %OR BASEFANTASTIC(U) THEN"` skips the garrison
+unit before `OverlandEndTurn.CAS~": Garrison without blackpowder upgrade get one from Military Workshop :"`.
+This directly supports the Workshop hero exclusion for that overland garrison upgrade.
+The creation block `CreateUnit.CAS~": new effect of Military Workshop or have Rocketry :"`
+has neither a hero nor a Fantastic test. The separate
+`OverlandEndTurn.CAS~": Rocketry give blackpowder upgrade :"` block is behind
+`OverlandEndTurn.CAS~"IF (BASEFANTASTIC(U)>0) THEN"`; the preceding hero read
+`OverlandEndTurn.CAS~"IF ISHERO(U) THEN { HEROES=HEROES+1; }"` counts heroes rather
+than excluding them. The enclosing per-unit loop checks ownership and
+`OverlandEndTurn.CAS~"IF (SPELLSTATE(W,STObsolescenceRearmament)<>2) THEN"`
+before the Rocketry block. With that research and Rocketry both at state 2, an owned hero
+whose base Fantastic flag is clear and who has an eligible attack receives the upgrade
+if it is not already present. The calculator rejects that same hero through
+`baseNormalTrainingUnit`. This is a script-backed conditional non-equivalence for overland
+Rocketry, not merely missing proof. The common hero gate is retained under this task.
+`DisAbil.CAS~": new effect of Military Workshop :"` only adds a display line and cannot
+supply a grant rule. These distinctions do not change Rocketry or Workshop behavior in this pass.
+
+`UNITS.INI` also does not establish the exclusion: hero entries retain ordinary race IDs.
+Examples are Draconian `[17]` (`HeroType=18`, `Race=3`), Warmaster `[272]`
+(`HeroType=36`, `Race=5`), Crone `[277]` (`HeroType=41`, `Race=12`), and Healer `[7]`
+(`HeroType=8`, `Race=8`). The matching constants are
+`MASTER.CAS~"RCDraconian = 3;"`, `MASTER.CAS~"RCGnoll =5;"`,
+`MASTER.CAS~"RCOrc = 12;"`, and `MASTER.CAS~"RCHighMen = 8;"`.
+A roster identity is not proof of creation-hook reachability. No caller reconstruction was
+added: this task accepts an evidence home for the missing fact and makes no binary claim.
+
+The hero-excluded reasons in `Calculator/presets_buildings_and_machines.js` preserve the
+calculator's current results; they do not turn these missing equivalences into game evidence.

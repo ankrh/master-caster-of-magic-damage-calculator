@@ -244,7 +244,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.altarOfTheSun':
-        'Keep, and the absence is the rule under test: the hero term of the same eligibility expression (`&& !isHero`, stats.js:178-179) closes the building to a Hawkmen hero, so the `altarOfTheSun:figures` step never fires (stats.js:2493-2495) and the flag moves nothing. a.unitType=hero is the live half - dropping the hero marker lets the +1 figure land and doubles the melee total from 2.000 to 4. No one-value sibling exists: altarOfTheSunFigureWarlord also differs in a.figs, and altarOfTheSunHolyMotherMeleeWarlord in a.name.',
+        'Keep: current calculator behavior; hero evidence and path limits are in Reference docs/Engine verification evidence.md, D38 (Hero terms). The `!isHero` term in `altarOfTheSunEligible` skips `altarOfTheSun:figures` for this Hawkmen hero. a.unitType=hero is the live half: removing it lets +1 figure land and doubles melee damage from 2 to 4. The non-hero fixtures also differ in figure count or name, so neither is a one-value sibling.',
     },
   },
 
@@ -322,7 +322,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.dragonMound':
-        'Keep, and the absence is the rule under test: the `!isHero` term of the eligibility expression (stats.js:188-189) closes Dragon Mound to a Draconian hero, so the `training:dragonMound` step never fires (stats_sequence.js:222) and the +1 Defense at stats_sequence.js:224 never lands. That hero term is the calculator\'s own, and stats.js:182-187 is where it is stated. The script carries no unit-level hero test anywhere in the unique-building region: CreateUnit.CAS!NOBARAY!+36 "IF (ISBUILT(C,BDragonMound)=0) THEN { GOTO" gates on `ISBUILT(C,BDragonMound)`, `RACE` in that file is `CITYRACE(C)` (CreateUnit.CAS!NOTLINK!-20 "RACE=CITYRACE(C);") rather than the unit\'s race, and the writes at CreateUnit.CAS!NOBARAY!+39..+40 "SETSTAT(U,SDefense,1,(GETSTAT(U,SDefense,1)+1)" "SETSTAT(U,SFireBreath,1,(GETSTAT(U,SFireBreath,1)+2)" are unconditional apart from the `AFlying` movement branch at CreateUnit.CAS!NOBARAY!+41 "IF (GETSTAT(U,AFlying,1)>0) THEN {". The calculator has no city, so it asks the unit. b.unitType=hero is the live half, and dragonMoundArmorWarlord differs only in b.unitType and pins 4.000 against this 5.000.',
+        'Keep: current calculator behavior; hero evidence and path limits are in Reference docs/Engine verification evidence.md, D38 (Hero terms). The `!isHero` term in `dragonMound` skips `training:dragonMound` and its +1 Defense for this Draconian hero. b.unitType=hero is the live half; dragonMoundArmorWarlord is the non-hero comparison.',
     },
   },
   dragonMoundNonDraconianWarlord: {
@@ -511,7 +511,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.ludusAgoge':
-        'Keep, and the absence is the rule under test: the `!isHero` term of the same eligibility expression (stats.js:196-197) closes the Agoge to an Orc hero, so the `training:ludusAgoge` step never fires (stats_sequence.js:237) and the +1 Attack at :239 never lands. That hero term is the calculator\'s own, stated at stats.js:190-195; CreateUnit.CAS carries no unit-level hero test in the unique-building region, and `RACE` there is `CITYRACE(C)` (CreateUnit.CAS!NOTLINK!-20 "RACE=CITYRACE(C);"), the city\'s race rather than the unit\'s. a.unitType=hero is the live half, and ludusAgogeAttackWarlord differs only in a.unitType and pins 4.000 against this 3.000.',
+        'Keep: current calculator behavior; hero evidence and path limits are in Reference docs/Engine verification evidence.md, D38 (Hero terms). The `!isHero` term in `ludusAgoge` skips `training:ludusAgoge` and its +1 Attack for this Orc hero. a.unitType=hero is the live half; ludusAgogeAttackWarlord differs only in a.unitType and pins 4 against this 3.',
     },
   },
 
@@ -572,7 +572,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.motherFungus':
-        'Keep, and the absence is the rule under test: the `!isHero` term of the same eligibility expression (stats.js:204-205) closes the building to a Goblin hero, so the `training:motherFungus` step never fires (stats_sequence.js:248) and neither the +2 Attack (:250) nor the Poison increment (:257) lands. The defender deliberately carries no Poison Immunity, so an erroneous poison grant would surface in the total rather than be absorbed. That hero term is the calculator\'s own, stated at stats.js:198-203; CreateUnit.CAS carries no unit-level hero test in the unique-building region, and `RACE` there is `CITYRACE(C)` (CreateUnit.CAS!NOTLINK!-20 "RACE=CITYRACE(C);"). a.unitType=hero is the live half. motherFungusAttackWarlord is the non-hero arm at 5.000 against this 3.000; it is not a one-value sibling, since it also gives b poisonImmunity.',
+        'Keep: current calculator behavior; hero evidence and path limits are in Reference docs/Engine verification evidence.md, D38 (Hero terms). The `!isHero` term in `motherFungus` skips `training:motherFungus`, including +2 Attack and Poison, for this Goblin hero. a.unitType=hero is the live half. The defender has no Poison Immunity, so an erroneous poison grant can surface. motherFungusAttackWarlord pins 5 against this 3 but also gives b Poison Immunity.',
     },
   },
 
@@ -614,7 +614,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.poolOfRepentance':
-        'Keep, and the absence is the rule under test: the `!isHero` term of the same eligibility expression (stats.js:210-211) closes the Pool to a Rakhshasa hero, so the `training:poolOfRepentance` step never fires (stats_sequence.js:217) and the `u.def += 1` at :218 never lands. That hero term is the calculator\'s own, stated at stats.js:206-209; CreateUnit.CAS carries no unit-level hero test in the unique-building region, and `RACE` there is `CITYRACE(C)` (CreateUnit.CAS!NOTLINK!-20 "RACE=CITYRACE(C);"), the city\'s race rather than the unit\'s. b.unitType=hero is the live half, and poolOfRepentanceArmorWarlord differs only in b.unitType and pins 4.000 against this 5.000.',
+        'Keep: current calculator behavior; hero evidence and path limits are in Reference docs/Engine verification evidence.md, D38 (Hero terms). The `!isHero` term in `poolOfRepentance` skips `training:poolOfRepentance` and its +1 Defense for this Rakhshasa hero. b.unitType=hero is the live half; poolOfRepentanceArmorWarlord differs only in b.unitType and pins 4 against this 5.',
     },
   },
 
@@ -671,7 +671,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 4.583 },
     vacuity: {
       'b.ability.sanctaBasilica':
-        'Keep, and the absence is the rule under test: the `!isHero` term of the same eligibility expression (stats.js:219) closes the Basilica to a High Men hero, so the `training:sanctaBasilica` step never fires (stats_sequence.js:263) and the `u.res += 3` at :264 never lands; applySanctaBasilicaGrant refuses on the same term (stats_identity.js:570). That hero term is the calculator\'s own, stated at stats.js:212-217. CreateUnit.CAS contains no `ISHERO` at all - a file-wide negative, checked case-insensitively over the whole file - so there is no unit-level hero test to model. The race side is a block-level negative and is claimed only as one: the Basilica block gates on `ISBUILT(C,BBasilica)=0` (CreateUnit.CAS!NOFROSTCLUB!+3 "IF (ISBUILT(C,BBasilica)=0) THEN { GOTO"), writes +3 Resistance unconditionally (CreateUnit.CAS!NOFROSTCLUB!+5 "SETSTAT(U,SResist,1,(GetStat(U,SResist,1)+3));"), and branches on `STypeID` alone (CreateUnit.CAS!NOFROSTCLUB!+6..+27 "IF (GetStat(U,STypeID,1)=108) THEN {" "}"), with `RACE` in that file being `CITYRACE(C)` (CreateUnit.CAS!NOTLINK!-20 "RACE=CITYRACE(C);"), the city\'s race rather than the unit\'s. The file does read the unit\'s own race elsewhere - `GETSTAT(U,SRace,1)` at CreateUnit.CAS!NOLOGISTIC!+50 "IF (GETSTAT(U,SRace,1)<>RCGeneric) %OR (GETSTAT(U,STypeID,1)=44) THEN { GOTO", in the generic-to-racial conversion - but not in this block. b.unitType=hero is the live half - dropping the hero marker lets the +3 land, res 7 reaches 10 and the Death Gaze scores nothing. sanctaBasilicaResistanceWarlord differs only by not carrying `unitType:\'hero\'` on b and pins 0 against this 3.000.',
+        'Keep: current calculator behavior; hero evidence and path limits are in Reference docs/Engine verification evidence.md, D38 (Hero terms). The `!isHero` term in `sanctaBasilica` skips `training:sanctaBasilica` and its +3 Resistance for this High Men hero; `applySanctaBasilicaGrant` rejects the same hero. b.unitType=hero is the live half: removing it raises resistance from 7 to 10 and negates the Death Gaze. sanctaBasilicaResistanceWarlord is that one-value non-hero sibling, pinning 0 against this 3.',
     },
   },
 
@@ -734,7 +734,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.militaryWorkshop':
-        'Keep, and the absence is the rule under test: `baseNormalTrainingUnit` is `!isHero && !isFantasticBase` (stats.js:320) and it is a term of `blackpowder` (stats.js:1183-1184), so on a hero no channel is marked, `training:militaryWorkshop`\'s `when` is false (stats_sequence.js:157), and neither the Armor Piercing grant nor the `<>100` poison increment lands. That hero term is the calculator\'s own, stated at stats.js:299-305 from the changelog\'s "base normal units" wording (`Reference docs/Warlord manual v1.5.12.9.html`). The script makes no hero test: CreateUnit.CAS contains no `ISHERO` anywhere, checked case-insensitively over the whole file. Its Workshop block gates only on the city or Rocketry (CreateUnit.CAS!NOTGENERIC!+38..+40 "IF (ISBUILT(C,BMilitaryWorkshop)=0)" "THEN { GOTO") and then on the attack-presence test at CreateUnit.CAS!NOTGENERIC!+42..+44 "IF ( (GetStat(U,SRanged,1)>0) %AND (GetStat(U,SRangedType,1)<30) )" "%OR (GetStat(U,SFireBreath,1)>0)", and carries no unit-race term either - a block-level negative, since the file does test the unit\'s own `SRace` at CreateUnit.CAS!NOLOGISTIC!+50 "IF (GETSTAT(U,SRace,1)<>RCGeneric) %OR (GETSTAT(U,STypeID,1)=44) THEN { GOTO", in the generic-to-racial conversion. a.unitType=hero is the live half. The defender deliberately carries no Poison Immunity, so an erroneous poison grant would surface in the total rather than be absorbed. militaryWorkshopArmorPiercingWarlord is the normal-unit arm at 6.000 against this 2.000; it is not a one-value sibling, since it also gives b Poison Immunity.',
+        'Keep: current calculator behavior; hero evidence and path limits are in Reference docs/Engine verification evidence.md, D38 (Hero terms). The `!isHero` term in `baseNormalTrainingUnit` prevents `blackpowder`, so `training:militaryWorkshop` grants neither Armor Piercing nor Poison. a.unitType=hero is the live half. The defender has no Poison Immunity, so an erroneous poison grant can surface. militaryWorkshopArmorPiercingWarlord pins 6 against this 2 but also gives b Poison Immunity. The garrison script supports this hero exclusion; D38 distinguishes creation and the divergent overland Rocketry path.',
     },
   },
 

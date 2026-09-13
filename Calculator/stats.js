@@ -373,6 +373,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // unit ability in Warlord (`enchantments.js`). The version decides which arithmetic the shared
   // block does, so the input carries no version of its own.
   const warlordCombatFlameBlade = isWarlord && !!abilities.flameBlade;
+  // The seven building hero exclusions below are retained with unresolved creation-hook
+  // eligibility in `Reference docs/Engine verification evidence.md`, D38, Hero terms.
   // Altar of the Moon (Warlord, Gnoll building): Gnoll units trained here gain Rage and
   // Poison Immunity; ranged units also gain +2 Ranged Attack. The granted abilities are
   // folded into effectiveAbilities below; the ranged bonus is added to the rtb total.
@@ -585,9 +587,11 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // garrisoned in, or fighting from the city — not race-gated, per the "any defending units
   // of the city" + "base normal units" changelog wording. Heroes and fantastic creatures are
   // excluded, and Rocketry is an alternative cause of the same permanent Blackpowder upgrade,
-  // which the scripts grant only to a normal unit that already has physical ranged, Thrown or
-  // Fire Breath. What the upgrade then writes is `PROVENANCE[militaryWorkshop]`
-  // (`training:militaryWorkshop`, `stats_sequence.js`) and the Blackpowder gate further down.
+  // with path-specific hero evidence in `Reference docs/Engine verification evidence.md`,
+  // D38, Hero terms. The garrison script excludes heroes; CreateUnit.CAS does not. The
+  // attack-presence gate asks for physical ranged, Thrown or Fire Breath. The writes are
+  // `PROVENANCE[militaryWorkshop]` (`training:militaryWorkshop`, `stats_sequence.js`);
+  // see also the Blackpowder gate further down.
   //
   // The magnitudes are patch history, and the changelog in
   // `Reference docs/Warlord manual v1.5.12.9.html` is what records them: the missile-to-boulder
