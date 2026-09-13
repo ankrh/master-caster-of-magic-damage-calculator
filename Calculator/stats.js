@@ -98,7 +98,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // and a position; a permanent one names the record at `template` rank or `ctx.base`.
   const statRecord = {
     ...unitIdentityRecordSeed(input),
-    ...(version === 'com2_warlord_1.5.12.9' ? { incombat: true,
+    ...(version.startsWith('com2') ? { incombat: true,
+      fear: !!input.innateAbilities?.fear, immolation: !!input.innateAbilities?.immolation,
       clergy: !!input.innateAbilities?.clergy,
       EnchantmentFlags: { EncSanctify: false, EncMagic: false },
       ItemEnchantmentFlags: {}, CombatEnchantmentFlags: {}, OverlandEnchantmentFlags: {} } : {}),
@@ -2879,6 +2880,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Witchdoctor branch's spelling of the scripts' 100 sentinel — is published rather than
   // dropped.
   const grantedAbilities = { ...curseGatedAbilities };
+  // Modern consumers read the calculated fields; DOS retains its distinct Cause Fear sources.
+  if (isCoM2) for (const key of ['fear', 'immolation']) {
+    if (statUnit[key] || key in grantedAbilities) grantedAbilities[key] = !!statUnit[key];
+  }
   for (const key of POSITIONED_GRANT_WRITES) {
     if (statUnit[key] || key in curseGatedAbilities) grantedAbilities[key] = statUnit[key];
   }

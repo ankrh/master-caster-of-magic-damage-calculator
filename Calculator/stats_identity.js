@@ -1081,6 +1081,35 @@ const SEEDED_NON_STAT_KEYS = Object.freeze([...new Set([
   ...POSITIONED_GRANT_FIELDS, ...POSITIONED_GRANT_WRITES,
 ])]);
 
+function modernDualSourceCastSteps(marked = null) {
+  return [
+    // PROVENANCE[fear:combatSource]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F250.2.combat.reconstruction.md@span:26:9e097ad3a0b501e61a0fab92
+    statStep({ id: 'fear:combatSource', sourceId: 'fear', sourceLabel: 'Cloak of Fear',
+      phase: 'buffs', writes: ['CombatEnchantmentFlags'], recordValues: true,
+      when: () => marked === null || !!marked.fear,
+      apply: u => { u.CombatEnchantmentFlags.EncCloakofFear = true; } }),
+    // PROVENANCE[immolation:combatSource]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F250.2.combat.reconstruction.md@span:26:9e097ad3a0b501e61a0fab92
+    statStep({ id: 'immolation:combatSource', sourceId: 'immolation', sourceLabel: 'Immolation',
+      phase: 'buffs', writes: ['CombatEnchantmentFlags'], recordValues: true,
+      when: () => marked === null || !!marked.immolation,
+      apply: u => { u.CombatEnchantmentFlags.EncImmolation = true; } }),
+  ];
+}
+
+function modernDualSourceConsumerSteps() {
+  return [
+    // PROVENANCE[fear:enchantment]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:3:d1844d244bd04995abd57169
+    statStep({ id: 'fear:enchantment', sourceId: 'fear', sourceLabel: 'Cloak of Fear',
+      phase: 'c', writes: ['fear'], when: u => !!u.EnchantmentFlags.EncCloakofFear,
+      apply: u => { u.fear = true; } }),
+    // F275 owns the following source-specific Cold Immunity write.
+    // PROVENANCE[immolation:enchantment]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:7:1451cde64dab1128c8c33789
+    statStep({ id: 'immolation:enchantment', sourceId: 'immolation', sourceLabel: 'Immolation',
+      phase: 'c', writes: ['immolation'], when: u => !!u.EnchantmentFlags.EncImmolation,
+      apply: u => { u.immolation = true; } }),
+  ];
+}
+
 // Whether an ability map's value for a key is a **statement** rather than the control's off
 // position (F253.1). The card hands `deriveUnitStats` its whole control surface on every call and
 // a version-gated control is reset rather than omitted (`applyVersionGating`, `card_state.js`), so

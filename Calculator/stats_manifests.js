@@ -287,22 +287,22 @@ const CHAIN_COM2_1_05_11 = versionChain('com2_1.05.11', [
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
-  'buffs:invisibility:cast',
+  'buffs:invisibility:cast', 'buffs:fear:combatSource', 'buffs:immolation:combatSource',
   'buffs:destiny', 'buffs:destiny:supernatural', 'buffs:destiny:level',
   'debuffs:weakness:cast', 'debuffs:blackSleep:cast', 'debuffs:shatter:cast',
   'debuffs:vertigo:cast', 'debuffs:warpAttack:cast', 'debuffs:warpDefense:cast',
   'debuffs:warpResist:cast', 'debuffs:mindStorm:cast',
-  'a:baseCopy',
+  'a:baseCopy', 'a:modernEnchantmentMerge',
   'a:combatSummoned', 'a:chosen', 'a:constructCatapult', 'a:callToArmsPaladins',
   'a:chaosChannels:fireBreath:race', 'a:chaosChannels:fireBreath',
   'c:level:fantastic', 'c:destiny', 'c:level', 'c:focusMagic',
   'c:lucky', 'c:darkForce', 'c:heavenlyLight', 'c:weapon',
   // $0059E810, between `ApplyMagicWeapons` ($0059E4AD) and Endurance ($0059EC03).
   'c:trueSight',
-  'c:endurance', 'c:discipline', 'c:chaosChannels:flight',
+  'c:fear:enchantment', 'c:endurance', 'c:discipline', 'c:chaosChannels:flight',
   'c:chaosChannels:armor', 'c:chaosChannels:armor:race',
   'c:bloodLust', 'c:animated', 'c:undead',
-  'c:flameBlade', 'c:mysticSurge', 'c:noHealConversion', 'c:lionheart',
+  'c:flameBlade', 'c:immolation:enchantment', 'c:mysticSurge', 'c:noHealConversion', 'c:lionheart',
   'c:ironSkin',
   'c:landLinking', 'c:holyArmor', 'c:orihalcon', 'c:holyWeapon', 'c:chaosSurge',
   'c:survivalInstinct', 'c:innerPower', 'c:blazingEyes', 'c:reinforceMagic',
@@ -400,7 +400,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
-  'buffs:invisibility:cast',
+  'buffs:invisibility:cast', 'buffs:fear:combatSource', 'buffs:immolation:combatSource',
   // Spirit Link's four permanent writes, in the `SSpiritLink` block's own order: the +2
   // Resistance, then the `IF BASEFANTASTIC(TU)` trio — the Sapiens label, the Fantastic clear,
   // the level reset. The engine evaluates that gate once. The label stands ahead of the clear and
@@ -461,9 +461,9 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'c:weapon',
   // $0059E810, between `ApplyMagicWeapons` ($0059E4AD) and Endurance ($0059EC03).
   'c:trueSight',
-  'c:endurance', 'c:discipline', 'c:chaosChannels:flight',
+  'c:fear:enchantment', 'c:endurance', 'c:discipline', 'c:chaosChannels:flight',
   'c:chaosChannels:armor', 'c:chaosChannels:armor:race', 'c:animated', 'c:undead',
-  'c:flameBlade', 'c:mysticSurge', 'c:noHealConversion',
+  'c:flameBlade', 'c:immolation:enchantment', 'c:mysticSurge', 'c:noHealConversion',
   'c:lionheart', 'c:ironSkin', 'c:landLinking', 'c:holyArmor', 'c:orihalcon',
   'c:holyWeapon', 'c:chaosSurge', 'c:survivalInstinct',
   'c:innerPower', 'c:blazingEyes', 'c:reinforceMagic',
@@ -514,6 +514,6 @@ const CAST_REQUEST_CHAINS = Object.freeze({
   'mom_1.31': Object.freeze(['holyWeapon']),
   'mom_cp_1.60.00': Object.freeze(['holyWeapon']),
   'com_6.08': Object.freeze(['holyWeapon']),
-  'com2_1.05.11': Object.freeze(['holyWeapon']),
-  'com2_warlord_1.5.12.9': Object.freeze(['sanctify', 'holyWeapon']),
+  'com2_1.05.11': Object.freeze(['holyWeapon', 'fear', 'immolation']),
+  'com2_warlord_1.5.12.9': Object.freeze(['sanctify', 'holyWeapon', 'fear', 'immolation']),
 });

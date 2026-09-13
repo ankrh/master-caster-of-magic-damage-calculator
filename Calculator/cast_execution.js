@@ -396,7 +396,9 @@ function unimplementedCastProgram(version) {
 function selectUnitCastExecution(input) {
   const scheduleOnly = input.version === 'com_6.08'
     && !!(input.markedAbilities?.combatSummoned || input.innateAbilities?.combatSummoned);
-  const program = (input.markedAbilities && (input.markedAbilities.holyWeapon
+  const dualSource = input.version.startsWith('com2') && ['fear', 'immolation'].some(key =>
+    input.markedAbilities?.[key] || input.innateAbilities?.[key]);
+  const program = dualSource || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify))) || scheduleOnly
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -456,6 +458,7 @@ function unitCastDomain(input) {
       if (value === false || value === 0 || value === '' || value === 'none' || value == null) continue;
       if (source === 'markedAbilities' && key === 'marionettePrimary'
         && !input.markedAbilities.channeler && !(input.innateAbilities || {}).channeler) continue;
+      if (!dos && ['fear', 'immolation'].includes(key)) continue;
       if (dos && ['combatSummoned', 'survivalInstinct', 'charmOfLife'].includes(key)) continue;
       if (input.version === 'com2_warlord_1.5.12.9'
         && ((source === 'markedAbilities' && key === 'sanctify')
@@ -525,6 +528,7 @@ function buildUnitCastProgram(version) {
       // admission and the source-layer write are the only route into the record.
       plan = prepareUnitStatCalculation({ ...value,
         markedAbilities: { ...value.markedAbilities, holyWeapon: false,
+          ...(modern ? { fear: false, immolation: false } : {}),
           ...(version === 'com2_warlord_1.5.12.9' ? { sanctify: false } : {}) } }, true);
       const seed = { ...copyCastRecord(plan.seed), Max_Figures: Number(value.figs || 1), holyWeaponPresent: false,
         holyWeaponConsumed: false };
@@ -593,6 +597,23 @@ function buildUnitCastProgram(version) {
     make('modern.recalculate.auraBoundary', noSteps);
     make('modern.recalculate.secondLoop', () => selected(step => step.phase === 'e'
       && !['modernClampCommon', 'clamp'].includes(step.id)), unit, { recordReads: modernReads });
+    for (const sourceStep of modernDualSourceCastSteps()) {
+      const key = sourceStep.sourceId;
+      const enchantment = key === 'fear' ? 'EncCloakofFear' : 'EncImmolation';
+      make(`${key}.write`, () => [sourceStep], base, { destination: 'BaseUnits[0]' });
+      program.handlers[key] = {
+        admit: (state, request, read) => {
+          const permanent = read('persistent', 'units')[0];
+          const current = read('calculated', 'units')[0];
+          if (current.owner !== read('external', 'caster')) return { admitted: false, reason: 'current owner is not the caster' };
+          const present = permanent.OverlandEnchantmentFlags[enchantment]
+            || permanent.CombatEnchantmentFlags[enchantment];
+          return { admitted: !present, reason: present ? 'overland or combat cast source already occupied'
+            : 'friendly group-1 target with an empty cast source; innate ability does not refuse the cast' };
+        }, writeRoutine: `${key}.write`,
+        continue: (state, request) => continueModernCombatCast(state, routines, request),
+      };
+    }
     make('modern.cast.script', noSteps);
     // F273.1a: selected slot 138 skips every OLSpell unit-writing branch. The common
     // script still performs external reads/counter updates; this is only its unit projection.
@@ -850,10 +871,17 @@ function qualifyUnitCastInputs(input, program) {
       continue;
     }
     if (cell.key.startsWith('producer:')) {
+      if (cell.producers.every(producer => ['step:c:fear:enchantment', 'step:c:immolation:enchantment'].includes(producer))) {
+        program.coverage[cell.key] = { implemented: true,
+          evidence: 'Reference docs/F272.4.dual-source-pilot.md' };
+        continue;
+      }
       if (cell.producers.every(excludedProducer)) program.coverage[cell.key] = {
         evidence, excludes: () => true };
     } else if (['initialization', 'records', 'externalScope', 'publication',
       'markedAbilities:holyWeapon', 'markedAbilities:marionettePrimary',
+      ...(input.version.startsWith('com2') ? ['markedAbilities:fear', 'innateAbilities:fear',
+        'markedAbilities:immolation', 'innateAbilities:immolation'] : []),
       ...(input.version === 'com2_warlord_1.5.12.9' ? ['markedAbilities:sanctify', 'innateAbilities:clergy'] : [])].includes(cell.key)
       || (!input.version.startsWith('com2') && /^(?:markedAbilities|innateAbilities):(?:combatSummoned|survivalInstinct|charmOfLife)$/.test(cell.key))
       || (cell.key.startsWith('input:') && inputRoots.has(cell.key.slice(6).split('.')[0]))) {

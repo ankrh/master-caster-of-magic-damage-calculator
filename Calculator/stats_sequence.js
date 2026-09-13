@@ -72,6 +72,8 @@ function baseStatSteps(ctx) {
     // own earlier training write to the same field.
     ...markedImmunitySteps(cardMarkedAbilities),
     ...permanentCastFlagSteps(version, cardMarkedAbilities),
+    // F279.5 removes flat assumed-admission placement; executor uses these native stores.
+    ...modernDualSourceCastSteps(cardMarkedAbilities),
     // F279.5 removes this flat assumed-admission placement; the native store is shared.
     ...(version === 'com2_warlord_1.5.12.9'
       ? [sanctifySourceStep(() => !!cardMarkedAbilities.sanctify)] : []),
@@ -643,7 +645,7 @@ function precalcBinaryStatSteps(ctx) {
       phase: 'a', boundary: true, writes: [],
       apply: (u, runCtx) => { runCtx.base = copyCastRecord(u); } }),
     // The flat projection still merges separate base/item/combat/overland layers.
-    // PROVENANCE[modernEnchantmentMerge]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:35:3297b91de9254d6ef10e39a8
+    // PROVENANCE[modernEnchantmentMerge]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:35:3297b91de9254d6ef10e39a8
     statStep({ id: 'modernEnchantmentMerge', phase: 'a', writes: ['EnchantmentFlags'], recordValues: true,
       apply: u => { mergeModernEnchantmentFlags(u); } }),
     // Region `a` is narrow: the modern Chaos Channels Fire Breath write is its represented
@@ -1245,6 +1247,7 @@ function magicCalcBinaryStatSteps(ctx) {
     return 0;
   };
   return [
+    ...modernDualSourceConsumerSteps(),
     // `$0059A02C..$0059A172`, the first represented block after the UnitCalcPre hook: an
     // `EncHeroism` arm that floors the calculated level at 4, and an else arm that forces it to 1
     // for a unit whose **permanent** record is Fantastic. Only the else arm is modelled — the

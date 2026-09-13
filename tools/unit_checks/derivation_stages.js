@@ -636,6 +636,39 @@ function runCastExecutionChecks(ctx) {
     assert(!denied.admissions.some(event => event.kind === 'application'),
       `${version}: refused cast has no source-layer application`);
   }
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    for (const key of ['fear', 'immolation']) {
+      const flag = key === 'fear' ? 'EncCloakofFear' : 'EncImmolation';
+      const supplied = baseUnitInput({ version, identity: { templateId: 50, baseRace: 'Chaos', baseFantastic: true },
+        innateAbilities: { [key]: true }, markedAbilities: { [key]: true } });
+      const result = ctx.deriveUnitStats(supplied);
+      assertEqual(result.castExecution.mode, 'cast', `${version}/${key}: dual-source domain is qualified`);
+      assert(result.castExecution.admissions.find(event => event.kind === 'admission').admitted,
+        `${version}/${key}: innate ability and Fantastic do not refuse group 1`);
+      assert(result.abilities[key], `${version}/${key}: calculated field reaches consumers`);
+      const program = ctx.buildUnitCastProgram(version);
+      const state = ctx.createCastState(version, program.prepare(supplied));
+      const request = ctx.unitCastRequests(supplied)[0];
+      ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+      assertEqual(state.events.filter(event => event.kind === 'admission' && event.admitted).length, 1,
+        `${version}/${key}: repeated cast is refused from its native source carrier`);
+      assert(state.persistent.units[0][key], `${version}/${key}: intrinsic field survives on base record`);
+      assert(state.persistent.units[0].CombatEnchantmentFlags[flag], `${version}/${key}: cast writes separate base source`);
+      assert(state.calculated.units[0].EnchantmentFlags[flag], `${version}/${key}: recalculation merges cast source`);
+      const innate = ctx.deriveUnitStats({ ...supplied, markedAbilities: {} });
+      assertEqual(innate.castExecution.admissions.length, 0, `${version}/${key}: innate alone is not attempted`);
+      assert(!innate.statTrace.some(event => event.id === `${key}:enchantment`),
+        `${version}/${key}: innate alone does not execute enchantment grant`);
+      const castOnly = ctx.createCastState(version, program.prepare({ ...supplied, innateAbilities: {} }));
+      ctx.executeCastRequests(castOnly, program, [request]);
+      assert(!castOnly.persistent.units[0][key] && castOnly.calculated.units[0][key],
+        `${version}/${key}: derived ability does not leak into the intrinsic record`);
+      const flat = ctx.deriveUnitStats({ ...supplied, innateAbilities: { lucky: true }, markedAbilities: { [key]: true } });
+      assertEqual(flat.castExecution.mode, 'flat', `${version}/${key}: unrelated closure stays on whole-run fallback`);
+      assert(flat.abilities[key] && flat.statTrace.some(event => event.id === `${key}:enchantment`),
+        `${version}/${key}: fallback publishes shared source consumer, not requested-map presence`);
+    }
+  }
   const sanctifyInput = baseUnitInput({ version: 'com2_warlord_1.5.12.9',
     identity: { templateId: 50, baseRace: 'High Men', baseFantastic: false },
     innateAbilities: { clergy: true }, markedAbilities: { sanctify: true, holyWeapon: true } });

@@ -243,12 +243,13 @@ function runAbilityOriginChecks(ctx) {
     const seen = new Set();
     for (const row of rows) {
       assert(origins.includes(row.origin), `${key}: '${row.origin}' is a declared origin`);
-      assert(!seen.has(row.origin), `${key}: one row per origin (${row.origin} appears once)`);
-      seen.add(row.origin);
       assert(Array.isArray(row.versions) && row.versions.length > 0,
         `${key}/${row.origin}: the version scope is a non-empty list`);
       for (const version of row.versions) {
         assert(versions.includes(version), `${key}/${row.origin}: '${version}' is an engine version`);
+        const cell = `${row.origin}:${version}`;
+        assert(!seen.has(cell), `${key}: origin/version scopes must not overlap (${cell})`);
+        seen.add(cell);
       }
       assert(Array.isArray(row.producers) && row.producers.length > 0,
         `${key}/${row.origin}: at least one producer is named`);
@@ -424,6 +425,12 @@ function runAbilityOriginChecks(ctx) {
     'Lucky is a template intrinsic in MoM 1.31, where the ability control offers it');
   assert(!abilityOriginIsTemplate('destiny', 'com2_1.05.11'),
     'Destiny is a cast, not a template intrinsic, so the seed may not carry it');
+  for (const key of ['fear', 'immolation']) {
+    for (const version of versions) {
+      assertEqual(read('abilityMarkedWriteIsPositioned')(key, version), version.startsWith('com2'),
+        `${key}/${version}: positioned cast classification follows this version's writer only`);
+    }
+  }
   let halted = false;
   try {
     read('abilityOriginRows')('notAnAbilityKey');

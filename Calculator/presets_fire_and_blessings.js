@@ -1,6 +1,20 @@
 // Numeric presets. The predefined-unit matchups, the fire effects (Immolation, Wall of Fire,
 // Warp Reality), Bless and the elemental protections, and the prayers.
 definePresets({
+  dualSourceImmolationCoM2: {
+    desc: 'Modern innate plus cast Immolation sets one ability: 1 melee die and 10 fire dice at 30%, no defense or HP cap. Mean 3.3.',
+    version: 'com2_1.05.11',
+    a: { atk:1, hp:20, abilities: { immolation:true } },
+    b: { hp:20, def:0 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 3.300, sdDmgToB: 1.520 },
+  },
+  dualSourceImmolationWarlord: {
+    desc: 'Warlord innate plus cast Immolation sets one ability: 1 melee die and 10 fire dice at 30%, no defense or HP cap. Mean 3.3.',
+    version: 'com2_warlord_1.5.12.9',
+    a: { atk:1, hp:20, abilities: { immolation:true } },
+    b: { hp:20, def:0 },
+    expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 3.300, sdDmgToB: 1.520 },
+  },
   // --- Predefined-unit Tests ---
   predefBarbSwordsVsSpears: {
     desc: 'Barbarian Swordsmen vs Barbarian Spearmen: basic normal-vs-normal melee',

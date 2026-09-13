@@ -1,6 +1,20 @@
 // Numeric presets. Weapon, Missile and Fire Immunity, Cause Fear, Illusion and Invisibility,
 // and the modern unit abilities from Doom Damage through Fortification.
 definePresets({
+  dualSourceFearCoM2: {
+    desc: 'Modern innate plus Cloak of Fear triggers one -3 save: Resistance 5 leaves 20% active, 1 die at 30% gives defender mean 0.06.',
+    version: 'com2_1.05.11',
+    a: { atk:1, hp:20, def:0, abilities: { fear:true } },
+    b: { atk:1, hp:20, def:0, res:5 },
+    expected: { dmgToA: 0.060, sdDmgToA: 0.237, dmgToB: 0.300, sdDmgToB: 0.458 },
+  },
+  dualSourceFearWarlord: {
+    desc: 'Warlord innate plus Cloak of Fear triggers one -3 save: Resistance 5 leaves 20% active, 1 die at 30% gives defender mean 0.06.',
+    version: 'com2_warlord_1.5.12.9',
+    a: { atk:1, hp:20, def:0, abilities: { fear:true } },
+    b: { atk:1, hp:20, def:0, res:5 },
+    expected: { dmgToA: 0.060, sdDmgToA: 0.237, dmgToB: 0.300, sdDmgToB: 0.458 },
+  },
   // --- Weapon Immunity (MoM 1.31) ---
   weaponImmunityMelee: {
     desc: 'Weapon Immunity Melee (MoM 1.31): normal melee vs WI (def 0→10), 100% block → all 10 hits blocked',

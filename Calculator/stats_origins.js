@@ -27,8 +27,8 @@
 //              retort or research state, a city/terrain/army condition, or a query input
 //   derived    a calculator-internal key standing for no engine flag at all
 //
-// A key with more than one origin carries one row per origin, with the version scope of that
-// origin and the producers that make it.
+// Each origin/version pair has one row. Separate rows for the same origin may have disjoint
+// version scopes, so a version's producer account never names another engine's writer.
 //
 // **What the check pins, and what it does not.** `tools/unit_checks/ability_origins.js` re-derives
 // two classes of `versions` and halts on a disagreement: a `template` row must cover exactly the
@@ -519,8 +519,12 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   fear: [
     { origin: 'template', versions: SCOPE_ALL,
       producers: ['control'] },
-    { origin: 'buffs', versions: SCOPE_ALL,
-      producers: ['cast:Cloak of Fear writes its flag on the unit'] },
+    { origin: 'buffs', versions: SCOPE_DOS,
+      producers: ['cast:Cloak of Fear remains a distinct enchantment contribution at BU_CauseFear'] },
+    { origin: 'buffs', versions: SCOPE_MODERN,
+      producers: ['step:buffs:fear:combatSource'] },
+    { origin: 'regionC', versions: SCOPE_MODERN,
+      producers: ['step:c:fear:enchantment'] },
   ],
   fieryBlade: [
     { origin: 'training', versions: SCOPE_WARLORD,
@@ -677,8 +681,12 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   immolation: [
     { origin: 'template', versions: SCOPE_ALL,
       producers: ['control'] },
-    { origin: 'buffs', versions: SCOPE_ALL,
+    { origin: 'buffs', versions: SCOPE_DOS,
       producers: ['cast:Immolation writes its flag on the unit'] },
+    { origin: 'buffs', versions: SCOPE_MODERN,
+      producers: ['step:buffs:immolation:combatSource'] },
+    { origin: 'regionC', versions: SCOPE_MODERN,
+      producers: ['step:c:immolation:enchantment'] },
   ],
   innerPower: [
     // `Units.RecalculateUnits.pas:1867` `Wizards[U.owner].GlobalEnchantments[GEInnerPower]`.
