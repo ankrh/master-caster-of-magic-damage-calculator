@@ -18,7 +18,7 @@ Unrelated work keeps its relative order after this block.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F273.1c** | Extend the overland cast executor for Sanctify; absorbs F232. Uses completed F273.1a/b/d/e. |
+| 1 | **F273.1c** | Extend the overland cast executor for Sanctify; absorbs F232. Uses completed F273.1a/b/d/e/f. |
 | 2 | **F273.1** | Position Sancta Basilica grants and fix the over-wide Sanctify grant; owns Q30/F200 stage 3. Needs F273.1c; uses completed F273.1a, F209.2, F213.2 and F279.3b. |
 | 3 | **F273.2** | Position Pillar of Faith and remove early grant/seed-carry paths. Needs F273.1. |
 | 4 | **F272.4** | Migrate innate/cast Fear and Immolation as the dual-source pilot. Needs F273.2; uses completed F279.3b. |
@@ -710,6 +710,8 @@ supplies the conditional handler route; the implementation must retain its evide
 
 Completed [F273.1d helper reconstruction](Reference%20docs/Caster%20binary/F273.1d.evidence.md) closes the cost/TimeStop unit-store boundary.
 
+Completed [F273.1f cleanup reconstruction](Reference%20docs/Caster%20binary/F273.1f.evidence.md) establishes the additional recalculation and conditional cleanup write footprint.
+
 - **F273.1c** (*category: faithfulness*) extend the shared modern cast executor to Sanctify's
   overland admission, permanent overland flag store and evidenced recalculation/script sequence.
   Distinguish overland and combat hook contexts, then calculate the combat-ready result using
@@ -718,7 +720,7 @@ Completed [F273.1d helper reconstruction](Reference%20docs/Caster%20binary/F273.
   Qualify complete dependency closures and identify remaining whole-run fallback coverage under
   F279.5. Reuse F273.1a/b and existing validator/store/tail evidence; no invented helper purity or
   unrelated retained-state defaults. Method A, fixtures, existing structural suites and diagram.
-  Authorized by the user's structural overland choice. Uses completed F273.1a/b/d/e; precedes F273.1.
+  Authorized by the user's structural overland choice. Uses completed F273.1a/b/d/e/f; precedes F273.1.
 
 `lucky` (`applySanctaBasilicaGrant`, `applyPillarOfFaithGrant`) and `magicImmunity` (Sancta
 Basilica's Paladin grant) currently enter the sequence through the template seed's

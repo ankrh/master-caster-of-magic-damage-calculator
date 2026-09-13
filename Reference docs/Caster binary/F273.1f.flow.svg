@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="800" viewBox="0 0 1120 800">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L7 4L0 8" fill="none" stroke="#52647a"/></marker></defs>
+<style>text{font-family:Segoe UI,Arial;fill:#1e3045}.h{font-size:21px;font-weight:600}.b{font-size:16px}.n{font-size:14px}.box{fill:#eaf3ff;stroke:#6089b5}.note{fill:#fff5df;stroke:#c29848}.line{fill:none;stroke:#52647a;stroke-width:2;marker-end:url(#arrow)}</style>
+<rect width="1120" height="800" fill="white"/>
+<text x="30" y="39" class="h">F273.1f: cleanup after OLSpell</text>
+<text x="30" y="66" class="b">Four ordered calls at 0x5C89F5..0x5C8A0B; helpers retain their own effects.</text>
+<rect x="30" y="92" width="670" height="135" rx="9" class="box"/>
+<text x="50" y="122" class="h">1. Checkfordrowning</text>
+<text x="50" y="153" class="b">First: RecalculateUnits(false, -1, -1, -1).</text>
+<text x="50" y="181" class="b">Then inspect each non-dead unit and its saved location.</text>
+<text x="50" y="207" class="n">Seaworthy → IsNonlandTile → SeaworthyStack, with ordered skips.</text>
+<path d="M700 159H742" class="line"/>
+<rect x="744" y="92" width="346" height="135" rx="9" class="note"/>
+<text x="764" y="122" class="h">Conditional death path</text>
+<text x="764" y="153" class="b">UnitDies may be reached.</text>
+<text x="764" y="181" class="n">Report owner gate does not prevent death.</text>
+<text x="764" y="207" class="n">No safe-land or stack default is inferred.</text>
+<path d="M365 227V267" class="line"/>
+<rect x="30" y="269" width="1060" height="118" rx="9" class="box"/>
+<text x="50" y="300" class="h">2. RefreshUnitsOnMapStatus(true)</text>
+<text x="50" y="330" class="b">Updates map occupancy and membership; writes unit alternate-coordinate fields.</text>
+<text x="50" y="359" class="n">lairontile is called on matching links. These unit fields can feed later mirrored scouting.</text>
+<path d="M365 387V425" class="line"/>
+<rect x="30" y="427" width="1060" height="132" rx="9" class="box"/>
+<text x="50" y="458" class="h">3. Recalculatevisibility</text>
+<text x="50" y="488" class="b">Calls ScoutInRange and AIScoutInRange; updates visibility and exploration state.</text>
+<text x="50" y="517" class="n">Helpers use coordinate/map getters; ScoutInRange can also call SetContact.</text>
+<text x="50" y="540" class="n">Unit, city and player-wide branches remain distinct; isolation does not imply empty world counts.</text>
+<path d="M365 559V597" class="line"/>
+<rect x="30" y="599" width="1060" height="88" rx="9" class="box"/>
+<text x="50" y="629" class="h">4. ResetAllCityData → ResetCitydata for each entered city</text>
+<text x="50" y="659" class="b">Retain the city-cache write census, including the repeated store.</text>
+<rect x="30" y="712" width="1060" height="61" rx="9" class="note"/>
+<text x="50" y="738" class="b">Source reconstruction only. F273.1c separately defines the calculator's supported projection.</text>
+<text x="50" y="760" class="n">No cleanup-purity claim; no temporary runtime implementation is added by this source task.</text>
+</svg>
