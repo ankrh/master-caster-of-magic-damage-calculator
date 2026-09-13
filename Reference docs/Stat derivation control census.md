@@ -862,7 +862,7 @@ Each non-dash cell is independent version coverage. INI metadata names the shipp
 | enchantment:divineProtection | — | O; WS-CC; INI spells.ini [278] group 15; MG-target/MG-cast/MG-time; WS-HA; MS-W |
 | enchantment:angelicGuardians | — | O; INI spells.ini [261] group 9; MG-context/MG-time (context cast, no unit-target claim) |
 | enchantment:eyeOfHeaven | — | O; WS-EYE; INI spells.ini [279] group 10; MG-context/MG-time (context cast, no unit-target claim) |
-| enchantment:sanctify | — | O; INI spells.ini [138] group 1; MG-target/MG-cast/MG-time |
+| enchantment:sanctify | — | O; INI spells.ini [138] group 1, index42, overland only; MG-target/MG-cast/MG-time remain for the bounded gaps below. [F273.1a source boundary](Caster%20binary/F273.1a.sanctify-overland-sources.md) reuses the unit validator, generic BaseUnits overland carrier and pass-before-hook continuation. Entry/initialization seam needs its bounded Method B packet; hero NonHero default and outer domains remain separately unqualified. |
 | enchantment:zeal | — | O; WS-CC; INI spells.ini [240] group 1; MG-target/MG-cast/MG-time; MS-W |
 | enchantment:hierophany | — | O; WS-HI; INI spells.ini [239] group 14; MG-target/MG-cast/MG-time |
 | enchantment:pillarOfFaithLucky | — | PF; WS-SB/PF; MG-context |
@@ -1342,7 +1342,7 @@ Each applicable version cell is populated independently; identical wording denot
 | enchantment:divineProtection | — | Q b captured flag ->u.deathImmunity/lucky; A c:lucky subsequently reads live grant; final immunity consumed at attacks. MC-script. |
 | enchantment:angelicGuardians | — | E/applyAngelicGuardiansEffects after normalization reads final Exorcise definedness/liveRace and captured baseFantastic to alter/grant Exorcise; P touch placement then consumes. MC-script/MC-attack. |
 | enchantment:eyeOfHeaven | — | I curse gate reads own captured Eye context; Q b own mark grants trueSight. Cross-side enemyEye S0/Q d zeros doomGaze and postrun clears Stoning/Death Gaze modifiers. WS-EYE. |
-| enchantment:sanctify | — | I b:sanctify captured mark/clergy/initialhero ->Life race, Fantastic on clergy only; downstream live realm/type consumers see result. WS-CS; MG-time. |
+| enchantment:sanctify | — | I b:sanctify captured mark/clergy/initialhero ->Life race, Fantastic on clergy only; downstream live realm/type consumers see result. [F273.1a](Caster%20binary/F273.1a.sanctify-overland-sources.md): script early conversion is combat-only, late Life correction also runs overland; current flat membership does not model that call distinction. WS-CS; MG-time. F232 retains the late-write decision/implementation; F273.1 owns structural integration. |
 | enchantment:zeal | — | E normalize reads final mark ->FirstStrike/NegateFirstStrike before TemporalTwist/Tactician; C phase selection. MC-script/MC-action. |
 | enchantment:hierophany | — | Q d captured flag halves current def; I postrun applyHierophanyAbilityStrip reads final flag, clears13 immunity/movement/negate fields; E normalization can grant some back afterward. WS-HI; schedule mismatch candidate below. |
 | enchantment:pillarOfFaithLucky | — | I/applyPillarOfFaithGrant captured mark ->lucky before seed; A c:lucky consumes live u.lucky. WS-SB/PF; producer positioning caveat. |

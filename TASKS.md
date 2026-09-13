@@ -1,4 +1,4 @@
-<!-- Tier: TASKS. Deferred work. Items are added only on explicit approval, one at a time. -->
+<!-- Tier: TASKS. Deferred work. Write authority is defined by the shared contracts and current conversation. -->
 
 # Tasks
 
@@ -18,7 +18,7 @@ Unrelated work keeps its relative order after this block.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F273.1** | Position Sancta Basilica grants and fix the over-wide Sanctify grant; owns Q30/F200 stage 3. Uses completed F209.2, F213.2 and F279.3b. |
+| 1 | **F273.1** | Position Sancta Basilica grants and fix the over-wide Sanctify grant; owns Q30/F200 stage 3. Uses completed F273.1a, F209.2, F213.2 and F279.3b. |
 | 2 | **F273.2** | Position Pillar of Faith and remove early grant/seed-carry paths. Needs F273.1. |
 | 3 | **F272.4** | Migrate innate/cast Fear and Immolation as the dual-source pilot. Needs F273.2; uses completed F279.3b. |
 | 4 | **F275** | Add cast-only modern Immolation Cold Immunity. Needs F272.4. |
@@ -720,6 +720,8 @@ of the whole census, including effects that are not members of F272's original l
 
 *Category: faithfulness.* Warlord. The training-grant pilot. Absorbs F200 stage 3 and Q30; those are no
 longer separate implementation owners. Uses completed F209.2, F213.2 and F279.3b.
+
+Completed prerequisite [F273.1a source collation](Reference%20docs/Caster%20binary/F273.1a.sanctify-overland-sources.md) identifies the bounded overland-entry reconstruction required before this structural migration.
 
 `lucky` (`applySanctaBasilicaGrant`, `applyPillarOfFaithGrant`) and `magicImmunity` (Sancta
 Basilica's Paladin grant) currently enter the sequence through the template seed's
