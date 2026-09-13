@@ -12,81 +12,132 @@ The first block completes the stat-derivation mechanism across the full control 
 F279 owns the census and completion; the other items own named evidence or implementation slices.
 Holy Weapon is the first pilot, followed by training grants, a dual-source case and Rust. An
 unresolved census gap blocks its dependent implementation; it is not permission to guess a gate.
-The census reconciliation proposes additional required work; F279.4 refines later batches. Approved rows precede their consumers.
+The completed census reconciliation fixes the batches and proposes additional required work. Approved rows precede their consumers.
 The final audit cannot run to completion while those proposals or their implementation remain open.
 Unrelated work keeps its relative order after this block.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F279.4** | Assign every remaining census gap; fix batch lists and propose any additional bounded tasks. Uses completed F242, F275, F273.2 and F277.3. |
-| 2 | **F272.2b** | Migrate the first dependency-ordered group of remaining condition flags, exactly listed by F279.4. Needs F279.4. |
-| 3 | **F272.2c** | Migrate the second group of that list. Needs F272.2b. |
-| 4 | **F272.5** | Migrate teleporting/undead admission and readers. Needs F279.4. |
-| 5 | **F272.6** | Migrate hierophany/mislead/soulFlay admission and readers. Needs F279.4. |
-| 6 | **F257.3** | The six writes become positioned steps at their `UnitCalcPre.CAS` ranks, one per engine write. Needs F279.4; the retort inputs are already implemented. |
-| 7 | **F243** | Resolve the figure-dependent writes using the settled record schedule. Uses completed F279.2. |
-| 8 | **F249** | Position CoM 1 Raise Dead with the settled creation schedule. Uses completed F279.2. |
-| 9 | **F236.2** | Implement remaining global-grant eligibility, preserving the pilot cast distinction. Needs F279.4; uses completed F279.3b. |
-| 10 | **F235** | Determine when the known Vampirism/Revenant `EncUndead` writes reach the classifier and Eternal Night / True Light readers. |
+| 1 | **F180** | The four keys live in some versions and silent in others get a source reading each. |
+| 2 | **F272.2b** | Bless, Holy Armor and Invulnerability, all five versions. Blocked until proposed B01/N02 preparation is approved/resolved; uses completed F279.4. |
+| 3 | **F272.2c** | True Sight all five plus W Eye of Heaven and their Illusion Immunity reader. Needs F272.2b and proposed N02 preparation. |
+| 4 | **F235** | Determine when the known Vampirism/Revenant `EncUndead` writes reach the classifier and Eternal Night / True Light readers. |
+| 5 | **F272.5** | Migrate teleporting/undead admission and readers. Uses completed F279.4. |
+| 6 | **F272.6** | Migrate hierophany/mislead/soulFlay admission and readers. Uses completed F279.4. |
+| 7 | **F257.3** | The six writes become positioned steps at their `UnitCalcPre.CAS` ranks, one per engine write. Uses completed F279.4; the retort inputs are already implemented. |
+| 8 | **F243** | Resolve the figure-dependent writes using the settled record schedule. Uses completed F279.2. |
+| 9 | **F249** | Position CoM 1 Raise Dead with the settled creation schedule. Uses completed F279.2. |
+| 10 | **F236.2** | Implement remaining global-grant eligibility, preserving the pilot cast distinction. Uses completed F279.4; uses completed F279.3b. |
 | 11 | **F231** | Resolve the No Heal missing producer/healing reader. Needs F249. |
-| 12 | **F207** | Remove the obsolete Supreme Light published-value suppression. Needs F279.4. |
-| 13 | **F279.5** | Audit every live control/version and remove obsolete paths/docs; BLOCKED until all assigned migration/evidence work is resolved. See body for prerequisites. |
-| 14 | **F226.2** | Create Undead routes the damage it colours into the undead bucket, in both engine families. Uses completed F226.1. |
-| 15 | **F233** | The post-combat composition states a normalisation rule for overkill cells, where uncapped riders sum past the capped published total. |
-| 16 | **F229** | Exorcise's created-undead penalty loses the `fantastic_death` term no version's block tests. |
-| 17 | **F230** | Supreme Light stops testing the compact type token, so a Life-race hero passes the gate the binary passes it on. |
-| 18 | **F234** | The DOS Warp Reality exemption sheds the Fantastic term its block does not test, keeping a scalar race compare. |
-| 19 | **F180** | The four keys live in some versions and silent in others get a source reading each. |
-| 20 | **F159.1** | Rule on what "same implementation in all versions" has to mean. |
-| 21 | **F159.2** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
-| 22 | **F159.3** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
-| 23 | **F159.4** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
-| 24 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
-| 25 | **F215.2** | CoM 1 gains a positive Land Linking assertion. |
-| 26 | **F216** | The Land Linking version-difference subgroup asserts a version difference. Needs F215.2. |
-| 27 | **F145.1** | Family predicates are added over the existing `SCOPE_*` sets. |
-| 28 | **F145.2** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
-| 29 | **F145.3** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
-| 30 | **F145.4** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
-| 31 | **F145.5** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
-| 32 | **T8.1** | The unsourced engine claims in `combat.js` get a citation or an evidence home. |
-| 33 | **T8.2** | The unsourced engine claims in `combat_special_attacks.js` get a citation or an evidence home. |
-| 34 | **T8.3** | The unsourced engine claims in `combat_effects.js` get a citation or an evidence home. |
-| 35 | **T8.4** | The unsourced engine claims in `combat_abilities.js` and `combat_phases.js` get a citation or an evidence home. |
-| 36 | **T8.5** | The unsourced engine claims in the remaining sources get a citation or an evidence home. |
-| 37 | **F153** | The modern gaze rider exclusion gets one home. |
-| 38 | **F146** | The seven roster facts the card and matrix decode separately get one reader each. |
-| 39 | **F147** | Five derivation values read by nothing go. |
-| 40 | **F140** | The matrix stops computing a row and column for the card that nothing renders. |
-| 41 | **F151** | A version's default-state map is built without resetting the live page. |
-| 42 | **F128** | The `Other` unit category no roster can fill goes. |
-| 43 | **F129** | The version-scope sweep's shared attack slot gets a strength. |
-| 44 | **F182** | `derivation_equivalence.js`'s dead `chaos-channels` env is dropped or fixed. |
-| 45 | **F240** | The dead `traceBasePreparation` trace in `stats.js` goes. |
-| 46 | **F237** | The CAS audit attributes and gates a `/N` after a locator and a bare `:N` under a `@span` line or bare mention, keeping non-script numbers reported and ungated. |
-| 47 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
-| 48 | **T15** | The Markdown roster tools' drift from the roster JSON is fixed. |
-| 49 | **F238** | The Warlord source-order tables in `CoM2 binary - unit recalculation.md` are re-derived against 1.5.12.9 with label-bounded rows. |
-| 50 | **F41.1** | The DOS eight-threshold hero ladders. |
-| 51 | **F41.2** | The DOS template-ability formulas. |
-| 52 | **F41.3** | The modern nine-step hero table. |
-| 53 | **F41.4** | How the level control exposes them. Needs F41.1–F41.3. |
-| 54 | **M3** | The DOS Destruction path. Needs F41. |
-| 55 | **Q1** | Troll Shaman/Magician roster values versus the manual. |
-| 56 | **Q2** | The apparent Draconian common-unit +1 Resistance racial modifier. |
-| 57 | **Q6** | CoM High Prayer's +3-attack text versus the +2 used elsewhere. |
-| 58 | **Q8** | Whether Wraiths use Life Steal −4 or −3. |
-| 59 | **Q12** | When "ranged" includes each attack kind, across versions and effects. |
-| 60 | **Q19** | CoM 1 Realm Ward helptext against the executed −2/−3/−3 writes. |
-| 61 | **Q21** | CoM 1 helptext's retained powers against the manual's replacements. |
-| 62 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
-| 63 | **Q28** | What realm a Fantastic unit with a mundane base race has. |
-| 64 | **H1** | Contact Seravy about the Blur bug. |
-| 65 | **H2** | Contact Seravy about the Bless defense term's missing breath flag. |
-| 66 | **F265** | The ~60 `SPEC.md` references in `Calculator/*.js` name `CLAUDE.md`, the file that actually holds the content. |
-| 67 | **F269** | The post-combat panel stops showing `Bonus HP / figure` / `Extra Hits / figure`; the quantity stays internal. |
-| 68 | **F270** | The tooltip system is overhauled. Low priority, deliberately late: nothing depends on it and the F268 pass left tooltip wording unasserted in the meantime. |
-| 69 | **F278** | The cost of having the matrix worker import all 24 core sources instead of nine is measured, and the subset either goes or is kept with the number stated. |
+| 12 | **F207** | Remove the obsolete Supreme Light published-value suppression. Uses completed F279.4. |
+| 13 | **F230** | Supreme Light stops testing the compact type token, so a Life-race hero passes the gate the binary passes it on. |
+| 14 | **F234** | The DOS Warp Reality exemption sheds the Fantastic term its block does not test, keeping a scalar race compare. |
+| 15 | **F279.5a** | Re-enumerate live controls/options/aliases and U02 availability; surface only. |
+| 16 | **F279.5b1** | Audit preparation / DOS (58 cells); exact groups and dependencies in F279 body/plan. |
+| 17 | **F279.5b2** | Audit preparation / modern (50 cells); exact groups and dependencies in F279 body/plan. |
+| 18 | **F279.5b3** | Audit innate immunity / DOS (45 cells); exact groups and dependencies in F279 body/plan. |
+| 19 | **F279.5b4** | Audit innate immunity / modern (30 cells); exact groups and dependencies in F279 body/plan. |
+| 20 | **F279.5b5** | Audit innate attack/context / DOS / 1 (54 cells); exact groups and dependencies in F279 body/plan. |
+| 21 | **F279.5b6** | Audit innate attack/context / DOS / 2 (12 cells); exact groups and dependencies in F279 body/plan. |
+| 22 | **F279.5b7** | Audit innate attack/context / modern (54 cells); exact groups and dependencies in F279 body/plan. |
+| 23 | **F279.5b8** | Audit protection and perception / DOS (38 cells); exact groups and dependencies in F279 body/plan. |
+| 24 | **F279.5b9** | Audit protection and perception / modern (26 cells); exact groups and dependencies in F279 body/plan. |
+| 25 | **F279.5b10** | Audit curses and mutations / DOS (35 cells); exact groups and dependencies in F279 body/plan. |
+| 26 | **F279.5b11** | Audit curses and mutations / modern (29 cells); exact groups and dependencies in F279 body/plan. |
+| 27 | **F279.5b12** | Audit conversion and persistent layers / DOS (25 cells); exact groups and dependencies in F279 body/plan. |
+| 28 | **F279.5b13** | Audit conversion and persistent layers / modern (35 cells); exact groups and dependencies in F279 body/plan. |
+| 29 | **F279.5b14** | Audit offensive grants / DOS (18 cells); exact groups and dependencies in F279 body/plan. |
+| 30 | **F279.5b15** | Audit offensive grants / modern (24 cells); exact groups and dependencies in F279 body/plan. |
+| 31 | **F279.5b16** | Audit global stat/identity / DOS (26 cells); exact groups and dependencies in F279 body/plan. |
+| 32 | **F279.5b17** | Audit global stat/identity / modern (32 cells); exact groups and dependencies in F279 body/plan. |
+| 33 | **F279.5b18** | Audit external battlefield/aura / DOS (37 cells); exact groups and dependencies in F279 body/plan. |
+| 34 | **F279.5b19** | Audit external battlefield/aura / modern (51 cells); exact groups and dependencies in F279 body/plan. |
+| 35 | **F279.5b20** | Audit training buildings/resources / modern (25 cells); exact groups and dependencies in F279 body/plan. |
+| 36 | **F279.5b21** | Audit Outlander / modern (20 cells); exact groups and dependencies in F279 body/plan. |
+| 37 | **F279.5b22** | Audit hero packages / modern (14 cells); exact groups and dependencies in F279 body/plan. |
+| 38 | **F279.5c1** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 39 | **F279.5c2** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 40 | **F279.5c3** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 41 | **F279.5c4** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 42 | **F279.5c5** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 43 | **F279.5c6** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 44 | **F279.5c7** | Audit 3 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 45 | **F279.5c8** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 46 | **F279.5c9** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 47 | **F279.5c10** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 48 | **F279.5c11** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 49 | **F279.5c12** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 50 | **F279.5c13** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 51 | **F279.5c14** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 52 | **F279.5c15** | Audit 1 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 53 | **F279.5c16** | Audit 3 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 54 | **F279.5c17** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 55 | **F279.5c18** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 56 | **F279.5c19** | Audit 1 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 57 | **F279.5c20** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 58 | **F279.5c21** | Audit 3 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 59 | **F279.5c22** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 60 | **F279.5c23** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 61 | **F279.5c24** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 62 | **F279.5c25** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 63 | **F279.5c26** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 64 | **F279.5c27** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 65 | **F279.5c28** | Audit 1 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 66 | **F279.5c29** | Audit 1 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 67 | **F279.5d** | Re-enumerate additions; remove proven fallback/aliases and reconcile docs after all bounded audits and required decisions. |
+| 68 | **F226.2** | Create Undead routes the damage it colours into the undead bucket, in both engine families. Uses completed F226.1. |
+| 69 | **F233** | The post-combat composition states a normalisation rule for overkill cells, where uncapped riders sum past the capped published total. |
+| 70 | **F229** | Exorcise's created-undead penalty loses the `fantastic_death` term no version's block tests. |
+| 71 | **F159.1** | Rule on what "same implementation in all versions" has to mean. |
+| 72 | **F159.2** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
+| 73 | **F159.3** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
+| 74 | **F159.4** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
+| 75 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
+| 76 | **F215.2** | CoM 1 gains a positive Land Linking assertion. |
+| 77 | **F216** | The Land Linking version-difference subgroup asserts a version difference. Needs F215.2. |
+| 78 | **F145.1** | Family predicates are added over the existing `SCOPE_*` sets. |
+| 79 | **F145.2** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
+| 80 | **F145.3** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
+| 81 | **F145.4** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
+| 82 | **F145.5** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
+| 83 | **T8.1** | The unsourced engine claims in `combat.js` get a citation or an evidence home. |
+| 84 | **T8.2** | The unsourced engine claims in `combat_special_attacks.js` get a citation or an evidence home. |
+| 85 | **T8.3** | The unsourced engine claims in `combat_effects.js` get a citation or an evidence home. |
+| 86 | **T8.4** | The unsourced engine claims in `combat_abilities.js` and `combat_phases.js` get a citation or an evidence home. |
+| 87 | **T8.5** | The unsourced engine claims in the remaining sources get a citation or an evidence home. |
+| 88 | **F153** | The modern gaze rider exclusion gets one home. |
+| 89 | **F146** | The seven roster facts the card and matrix decode separately get one reader each. |
+| 90 | **F147** | Five derivation values read by nothing go. |
+| 91 | **F140** | The matrix stops computing a row and column for the card that nothing renders. |
+| 92 | **F151** | A version's default-state map is built without resetting the live page. |
+| 93 | **F128** | The `Other` unit category no roster can fill goes. |
+| 94 | **F129** | The version-scope sweep's shared attack slot gets a strength. |
+| 95 | **F182** | `derivation_equivalence.js`'s dead `chaos-channels` env is dropped or fixed. |
+| 96 | **F240** | The dead `traceBasePreparation` trace in `stats.js` goes. |
+| 97 | **F237** | The CAS audit attributes and gates a `/N` after a locator and a bare `:N` under a `@span` line or bare mention, keeping non-script numbers reported and ungated. |
+| 98 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
+| 99 | **T15** | The Markdown roster tools' drift from the roster JSON is fixed. |
+| 100 | **F238** | The Warlord source-order tables in `CoM2 binary - unit recalculation.md` are re-derived against 1.5.12.9 with label-bounded rows. |
+| 101 | **F41.1** | The DOS eight-threshold hero ladders. |
+| 102 | **F41.2** | The DOS template-ability formulas. |
+| 103 | **F41.3** | The modern nine-step hero table. |
+| 104 | **F41.4** | How the level control exposes them. Needs F41.1–F41.3. |
+| 105 | **M3** | The DOS Destruction path. Needs F41. |
+| 106 | **Q1** | Troll Shaman/Magician roster values versus the manual. |
+| 107 | **Q2** | The apparent Draconian common-unit +1 Resistance racial modifier. |
+| 108 | **Q6** | CoM High Prayer's +3-attack text versus the +2 used elsewhere. |
+| 109 | **Q8** | Whether Wraiths use Life Steal −4 or −3. |
+| 110 | **Q12** | When "ranged" includes each attack kind, across versions and effects. |
+| 111 | **Q19** | CoM 1 Realm Ward helptext against the executed −2/−3/−3 writes. |
+| 112 | **Q21** | CoM 1 helptext's retained powers against the manual's replacements. |
+| 113 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
+| 114 | **Q28** | What realm a Fantastic unit with a mundane base race has. |
+| 115 | **H1** | Contact Seravy about the Blur bug. |
+| 116 | **H2** | Contact Seravy about the Bless defense term's missing breath flag. |
+| 117 | **F265** | The ~60 `SPEC.md` references in `Calculator/*.js` name `CLAUDE.md`, the file that actually holds the content. |
+| 118 | **F269** | The post-combat panel stops showing `Bonus HP / figure` / `Extra Hits / figure`; the quantity stays internal. |
+| 119 | **F270** | The tooltip system is overhauled. Low priority, deliberately late: nothing depends on it and the F268 pass left tooltip wording unasserted in the meantime. |
+| 120 | **F278** | The cost of having the matrix worker import all 24 core sources instead of nine is measured, and the subset either goes or is kept with the number stated. |
 
 ## T2 — Adjudicate the non-discriminating presets and declare the result
 
@@ -233,7 +284,7 @@ applied across a filter must land on the eligible units and not the rest.
 The completed source distinction establishes that Heavenly Light withholds the To Hit increments
 through its local weapon-quality substitution, without rejecting its whole stat package.
 
-Remaining subtask: **F236.2** implement the remaining grant behavior (needs F279.3b and F279.4),
+Remaining subtask: **F236.2** implement the remaining grant behavior (uses completed F279.3b and F279.4),
 using the completed source distinction. Enclosing direct-cast admission/store/timing gaps remain
 qualified by the completed P1/P2 inventories; P1.1 supplies the DOS exit bridge; P2.1 supplies the bounded modern links.
 No new reconstruction of the known grants is needed.
@@ -553,18 +604,22 @@ Use source-backed preset cases for admitted/refused and order-sensitive combinat
 innate versus cast cases where both exist. Existing suites carry structural/trace claims; no new
 suite is implied by this migration.
 
-- **F272.2b** migrate the first dependency-ordered group of the remaining same-named condition
-  flags identified by the full control census, excluding the owners above and the dedicated rows below.
-  F279.4 fixes the exact list before execution. Needs F279.4.
-- **F272.2c** migrate the second group of that same fixed list. Needs F272.2b. Keep each effect's
-  admission, grants and consumers together; F279.4 must size both groups for one prompt each.
+- **F272.2b** migrate `enchantment:bless`, `enchantment:holyArmor` and
+  `enchantment:invulnerability`, each in all five versions. Admission, native carriers,
+  complete stat/combat readers and invocation traces stay together. Uses completed F279.4;
+  its [preparation dependencies](Reference%20docs/F279.4.migration-plan.md#fixed-approved-batches)
+  remain proposed, not approved by this sizing.
+- **F272.2c** migrate `enchantment:trueSight` in all five and `enchantment:eyeOfHeaven`
+  in Warlord, including the early calculated True Sight grant and Illusion Immunity reader.
+  Needs F272.2b and the plan's proposed N02 preparation. Direct cast and global grant
+  sources remain distinct. C03 owns mental curses' own stores and penalty projections.
 - **F272.5** migrate `teleporting` and `undead` using the census's source-specific record and
   consumer mapping. Preserve the intended meaning of innate controls; resolve unsupported
-  assumptions rather than treating a historical deviation reference as proof. Needs F279.4.
+  assumptions rather than treating a historical deviation reference as proof. Uses completed F279.4.
 - **F272.6** migrate `hierophany`, `mislead` and `soulFlay`, with their admission, grants and
-  record readers. Needs F279.4.
+  record readers. Uses completed F279.4.
 The old boundary-OR alternative is a possible user decision, not an implicit exemption. Any
-chosen deviation must be explicit under the contract's proposals process. F279.5 checks coverage
+chosen deviation must be explicit under the contract's proposals process. The F279.5 audits check coverage
 of the whole census, including effects that are not members of F272's original list.
 
 ### F278 — Measure what the matrix worker's nine-source subset buys
@@ -648,45 +703,104 @@ F279.1b–F279.1e also record available evidence for recalculation boundaries ar
 including which writes during recalculation mutate the permanent record and which rebuild or modify
 the calculated record. Identify missing caller/timing evidence explicitly; reading a calculated
 field does not by itself establish that a full recalculation runs before every cast. The census
-reconciliation names existing owners and individually enumerated unfiled P-family/U1–U3 proposals;
-these are not approved tasks. Dependent .3c/.3b work remains gated on any required pilot
-timing/target evidence outside the completed design's qualified entry conditions. P1/P2/P8.1 preparation is complete; the DOS cast-exit and modern
-Holy Weapon admission/animation packets are completed in P1.1 and P2.1. Their canonical
-evidence retains live-state and external-entry conditions; completion does not establish whole-lifecycle equivalence.
-Later-only gaps gate their own migrations and .5.
+reconciliation distinguishes completed pilot schedules and qualified runtime domains from
+remaining migration work. P1/P2/P8.1 preparation and the .3a/.3c/.3b pilot implementation
+are complete; their bounded live-state/external-entry conditions still apply. The current
+plan replaces historical P/U proposals with individually scoped remaining owners.
 
 The [F279.2 design](Reference%20docs/F279.2.cast-execution-design.md) is complete and independently
 reviewed. The user approved its rulings on 2026-09-11; they are applied in `CLAUDE.md`.
 
-- **F279.4** after the representative cases, reconcile the entire census with the implementation.
-  Fix the exact control/version lists for F272.2b and F272.2c; map every other outstanding
-  migration/evidence gap to one existing owner or propose a concrete new subtask with category,
-  scope, dependencies and acceptance criteria. Group by interacting records and effects, not
-  arbitrary batches that split one grant from its reader. Additional items require the user's
-  approval before filing; do not treat approval of this planning row as approval of unknown
-  implementation work. Insert approved required work before F279.5. Uses completed F242, F275,
-  F273.2 and F277.3. Re-size F279.5 into individually queued, one-prompt audit slices if the finished
-  census is too large for a single review. This row does not close F279 or establish mechanism
-  completeness.
-- **F279.5** review the completed mechanism against every control/version row in the census,
-  then check supporting documentation and remove remaining obsolete migration paths within this
-  scope. Re-enumerate the live input surfaces so additions since F279.1f cannot escape the audit.
-  Look for early transformations seeded as innate data, requested-map reads bypassing admission,
-  lost grant/clear producers, wrong record/time reads, duplicate invocations and obsolete aliases.
-  Audit cast-to-cast interactions across the migrated controls: admission sees the correct pre-cast
-  records, recalculation occurs at evidenced boundaries, permanent mutations survive between casts,
-  calculated state follows its reset/copy rules, and recalculation does not replay prior cast writes.
-  Verify that admission and execution traces are emitted by the actual calculating path and that
-  each numerical change has evidence and discriminating coverage. Passing preset totals alone
-  is insufficient. Needs F279.4, F272.2c, F272.5, F272.6, F257.3, F243, F249, F236.2,
-  F235, F231, F207, and all further migration/evidence subtasks assigned by F279.4. **Blocked until
-  that work is resolved:** an unapproved proposal, unresolved gap or merely deferred migration
-  is not completion. Only an explicit accepted deviation can exempt a census row.
+The completed [F279.4 reconciliation](Reference%20docs/F279.4.migration-plan.md) fixes
+F272.2b/.2c, assigns every remaining input/effect/source gap and proposes individually
+bounded additional work. Those proposals remain unapproved; planning completion does
+not establish mechanism completeness or authorize their implementation.
+
+- **F279.5a** re-enumerate live definitions, every option, projection root and alias,
+  including U02's matrix-only availability cells; surface only. Uses completed F279.4.
+
+Each following family audit needs F279.5a and its own assigned implementation/source/
+decision owners. Independent slices do not depend on the previous numbered audit.
+Each checks actual pre-attempt records, native layers, invocation arguments, reset/carry,
+permanent changes, clears/regrants, reader time, traces and discriminating coverage.
+
+- **F279.5b1** preparation / DOS: B01, B02, B03, B04, T07.
+- **F279.5b2** preparation / modern: B01, B02, B04, T07.
+- **F279.5b3** innate immunity / DOS: N02, N04.
+- **F279.5b4** innate immunity / modern: N02, N04.
+- **F279.5b5** innate attack/context / DOS / 1: N01, N03, F226.1.
+- **F279.5b6** innate attack/context / DOS / 2: N05.
+- **F279.5b7** innate attack/context / modern: N01, N03, F226.1, N05, N06.
+- **F279.5b8** protection and perception / DOS: F272.2b, F272.2c, C01, C09.
+- **F279.5b9** protection and perception / modern: F272.2b, F272.2c, C01, C09, C15.
+- **F279.5b10** curses and mutations / DOS: C02, C03, C04.
+- **F279.5b11** curses and mutations / modern: C02, C03, C04, C13, F272.6.
+- **F279.5b12** conversion and persistent layers / DOS: C05, C06, C10, C11, F272.5.
+- **F279.5b13** conversion and persistent layers / modern: C05, C06, C10, C11, C12, F272.5.
+- **F279.5b14** offensive grants / DOS: C07, C08.
+- **F279.5b15** offensive grants / modern: C07, C08, C14, G08.
+- **F279.5b16** global stat/identity / DOS: G01, G05, F236.2.
+- **F279.5b17** global stat/identity / modern: G01, G05, F236.2.
+- **F279.5b18** external battlefield/aura / DOS: G02, G03, G04, G06.
+- **F279.5b19** external battlefield/aura / modern: G02, G03, G04, G06, G07.
+- **F279.5b20** training buildings/resources / modern: T01, T02, T03, F243.
+- **F279.5b21** Outlander / modern: T04, T05, T06.
+- **F279.5b22** hero packages / modern: H01, F257.3.
+
+The following pair audits each contain at most five exact producer → reader pairs from
+the [bounded cross-domain table](Reference%20docs/F279.4.migration-plan.md#bounded-cross-domain-audits).
+Each needs the family audits for its named producers/consumers and their implementation
+owners; independent pair audits are not chained. Added live-source interactions discovered
+by a family audit must receive another bounded pair row before final removal.
+
+- **F279.5c1** DOS: C01 → C02; DOS: C01 → C03; DOS: C04 → C03; DOS: F272.2c → C03; DOS: N02 → C04.
+- **F279.5c2** DOS: C01 → C10; DOS: C08 → C11; DOS: F231 → C05; DOS: F249 → C05; DOS: F272.5 → C05.
+- **F279.5c3** DOS: F272.5 → C06; DOS: N01 → C06; DOS: N02 → C10; DOS: N02 → C11; DOS: N04 → C06.
+- **F279.5c4** DOS: N05 → C10; DOS: T07 → C11.
+- **F279.5c5** DOS: C06 → G01; DOS: F236.2 → G01.
+- **F279.5c6** DOS: N02 → C01; DOS: N04 → C01.
+- **F279.5c7** DOS: N02 → C08; DOS: N03 → C07; DOS: N04 → C07.
+- **F279.5c8** DOS: N05 → G02; DOS: N05 → G04.
+- **F279.5c9** modern: C01 → C02; modern: C01 → C03; modern: C01 → C13; modern: C04 → C03; modern: C12 → C13.
+- **F279.5c10** modern: C15 → C03; modern: F272.2c → C03; modern: H01 → C03; modern: N02 → C04; modern: T02 → C02.
+- **F279.5c11** modern: T02 → C03; modern: T06 → C03.
+- **F279.5c12** modern: C01 → C10; modern: C06 → C10; modern: C08 → C11; modern: F231 → C05; modern: F272.5 → C05.
+- **F279.5c13** modern: F272.5 → C06; modern: H01 → C11; modern: N01 → C06; modern: N02 → C10; modern: N02 → C11.
+- **F279.5c14** modern: N04 → C06; modern: N05 → C10; modern: N06 → C12; modern: T01 → C11; modern: T04 → C11.
+- **F279.5c15** modern: T07 → C11.
+- **F279.5c16** modern: C06 → G01; modern: F236.2 → G01; modern: N06 → G05.
+- **F279.5c17** modern: C08 → G08; modern: G08 → C08; modern: N01 → C14; modern: N01 → G08; modern: N02 → C08.
+- **F279.5c18** modern: N03 → C07; modern: N03 → C14; modern: N04 → C07; modern: N04 → C14; modern: N06 → G08.
+- **F279.5c19** modern: T01 → C08.
+- **F279.5c20** modern: C08 → T01; modern: C11 → T01; modern: N02 → T01; modern: N02 → T02; modern: N03 → T02.
+- **F279.5c21** modern: N04 → T01; modern: N04 → T02; modern: T07 → T01.
+- **F279.5c22** modern: C10 → H01; modern: C11 → H01; modern: C12 → H01; modern: F257.3 → H01; modern: F272.6 → H01.
+- **F279.5c23** modern: C12 → T04; modern: F243 → T05; modern: N06 → T04; modern: T04 → T05; modern: T04 → T06.
+- **F279.5c24** modern: T05 → T06; modern: T07 → T04.
+- **F279.5c25** modern: F243 → C09; modern: F272.6 → C15; modern: G07 → C01; modern: H01 → C01; modern: N02 → C01.
+- **F279.5c26** modern: N02 → C15; modern: N04 → C01; modern: N04 → C15; modern: T02 → C01; modern: T02 → C15.
+- **F279.5c27** modern: F272.6 → G07; modern: N01 → G07; modern: N02 → G07; modern: N04 → G07; modern: N05 → G02.
+- **F279.5c28** modern: N05 → G04.
+- **F279.5c29** modern: G07 → N04.
+
+- **F279.5d** after every assigned F279.5b/c audit, F279.5a/U02, F226.1 and all required
+  implementation/source/decision work, re-enumerate additions and remove the now-proven
+  whole-run fallback, obsolete cast placements/aliases and migration paths. Reconcile
+  documentation, citations and discriminating coverage. This is cleanup against completed
+  bounded audit reports, not an unsized review of all combinations. An unresolved or rejected
+  proposal does not exempt a row; only an explicit accepted deviation can do so.
+
+These individually queued slices replace the former F279.5 audit under F279.4's authorized
+resizing. B/N/T/C/G/H/E/U ids remain unapproved proposals, not filed execution tasks.
+The plan explicitly lists proposed dependencies for existing tasks. If their prerequisite
+proposals are rejected, revisit scope/source or request an explicit deviation; do not
+silently treat the flat result as coverage. Existing F235/F180/F230/F234 rows are reordered
+before their consumers. F226.2/M3 remain separate damage scopes; equipment stays deferred.
 
 The ordered migration below uses F273 for training grants, completed F272.4 and F275 for the dual-source case,
 and F276/F272.7/F242 for Rust. Completed F251 and F272.3 supply the independent elemental fields
 Rust clears. These are representative checks on the design; the remaining census rows must
-still be migrated or explicitly accounted for before F279.5 can finish.
+still be migrated or explicitly accounted for before F279.5d can finish.
 
 ### F243 — The figure count crosses the sequence split
 
@@ -772,7 +886,7 @@ reuses the `artificer` control that already states the same wizard fact. The con
 and move no number until F257.3 positions the writes.
 
 - **F257.3** the six writes become positioned steps gated on the new inputs, at their ranks in
-  `UnitCalcPre.CAS` 303–356, one step per engine write. Report what moves. Needs F279.4;
+  `UnitCalcPre.CAS` 303–356, one step per engine write. Report what moves. Uses completed F279.4;
   F257.2's input work is already implemented.
 
 ### T8 — Give the code's unsourced engine claims a citation or an evidence home

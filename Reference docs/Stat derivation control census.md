@@ -2,7 +2,7 @@
 
 CP160/CoM1 invocation and per-step coverage is now documented in the [F277.1 execution census](DOS%20reconstructed/F277.1.execution-census.md). References below assigning that local pass work to F277.1 resolve there; outer cast timing and other named gaps remain open.
 
-Reference inventory of the current calculator input surface, reconciled by F279.1f on 2026-09-10. All current-input/admission/writer/consumer columns are populated; unknown engine facts remain explicit below. This completes the census, not engine verification or F279's mechanism. No new disassembly is included.
+Reference inventory of the calculator input surface. [F279.4 reconciliation](F279.4.migration-plan.md) re-enumerates the live controls on 2026-09-14 and assigns remaining migration work; the engine-source bindings below retain their bounded evidence claims. All current-input/admission/writer/consumer columns are populated; unknown engine facts remain explicit below. This completes the census, not engine verification or F279's mechanism. No new disassembly is included.
 
 ## Keys and scope
 
@@ -104,7 +104,7 @@ There are **225 definition rows** (49 ability, 176 enchantment), with **210 dist
 | enchantment:ironSkin | Iron Skin | ironSkin → ironSkin | bool | All | cast: Iron Skin |
 | enchantment:invisibility | Invisibility | enchantment_invisibility → invisibility | bool | All | cast: Invisibility |
 | enchantment:magicImmunity | Magic Immunity | enchantment_magicImmunity → magicImmunity | bool | All | cast: Magic Immunity |
-| enchantment:guardianWind | Guardian Wind | guardianWind → missileImmunity | bool | All | cast: Guardian Wind |
+| enchantment:guardianWind | Guardian Wind | guardianWind → guardianWind | bool | All | cast: Guardian Wind |
 | enchantment:blur | Blur | blur → blur | bool | All | cast (side/army context): Blur |
 | enchantment:resistMagic | Resist Magic | resistMagic → resistMagic | bool | All | cast: Resist Magic |
 | enchantment:haste | Haste | haste → haste | bool | All | cast: Haste |
@@ -256,7 +256,7 @@ The mapping above records every alias, including disjoint-version labels. Sharin
 | resistanceToAll | ability:resistanceToAll; enchantment:resistanceToAll |
 | fear | ability:fear; enchantment:fear |
 | magicImmunity | ability:magicImmunity; enchantment:magicImmunity |
-| missileImmunity | ability:missileImmunity; enchantment:guardianWind; enchantment:hillfort |
+| missileImmunity | ability:missileImmunity; enchantment:hillfort |
 | teleporting | ability:teleporting; enchantment:planewalking |
 | immolation | ability:immolation; enchantment:immolation |
 | undead | ability:undead; enchantment:undead |
@@ -352,11 +352,25 @@ Buttons (Swap, Reset, Copy link, fixture selection, Show/hide inactive, drawer/m
 
 ## Coverage checkpoint
 
-The row set is the union of 223 definitions, 31 additional card rows, 12 global rows and 9 non-calculation UI rows: **275 stable rows**. Special mirrors and A/B instances are aliases, not added rows. Definition offered-version pairs total **578**. The matrix side inventory is all 175 enchantment definitions after version filtering plus level/weapon/armor/cityWalls/damageTaken; its global inventory is the ten MATRIX_GLOBAL_DEFS rows. Static input/select/textarea surfaces in index.html and dynamically built special controls were inspected independently of the definition count.
+The live row set is 225 definitions (49 abilities, 176 enchantments), 31 card rows,
+12 global rows and 9 non-calculation UI rows: **277 stable rows**, including **268
+calculation rows** and **758 offered calculation row/version pairs** (131:117,
+160:117, C1:127, C2:149, W:248). Definition pairs total **588**. These counts include
+the current Guardian Wind key separation and F226.1 Create Undead extension.
+The [F279.4 ownership appendix](F279.4.migration-plan.md#ownership-appendix) is a finite
+partition of those calculation rows. The matrix side inventory is all 176 enchantments
+after version filtering plus level/weapon/armor/cityWalls/damageTaken; its globals remain
+the ten MATRIX_GLOBAL_DEFS rows. A/B and special mirrors are aliases, not extra effects.
 
 For each calculation row and applicable version, subsequent evidence sections must key back to this inventory and provide admission gate and record/time read; grant/clear writer locations; permanent versus calculated writes; available recalculation caller/boundary evidence; consumers and record/execution-pass reads; and explicit evidence gaps. A version-hidden surface is not evidence about whether the engine has the underlying ability. Base input and external context rows may identify no cast admission, but that does not excuse tracing their reads.
 
 ## DOS admission and grant/clear writers (F279.1b)
+
+The calculator-location columns are the original source-census snapshot, with targeted
+updates for completed work. For the current calculating path and remaining ownership of
+**every** row/version, use [F279.4](F279.4.migration-plan.md); historical flat positions
+below neither claim migration nor override the strict executor domain. Engine-source
+locators retain their stated evidence boundaries.
 
 This column census inspected executable calculator bodies and the existing address-annotated C reconstructions. It does **not** re-derive or freshly verify binary instructions. The evidence below is a locator into those bodies, not authority delegated to their prose. Later consumer/record/pass columns are in the DOS consumers section below. A gap is a positive statement of missing evidence, not a claim the engine has no writer.
 
@@ -590,6 +604,12 @@ The existing code comments in stats_identity.js claiming there is no DOS curse w
 
 ## Modern admission and grant/clear writers (F279.1c)
 
+The calculator-location columns are the original source-census snapshot, with targeted
+updates for completed work. For the current calculating path and remaining ownership of
+**every** row/version, use [F279.4](F279.4.migration-plan.md); historical flat positions
+below neither claim migration nor override the strict executor domain. Engine-source
+locators retain their stated evidence boundaries.
+
 This section binds every modern calculation row above separately to C2 and W. A dash means the surface does not offer that version. The calculator map is an observation of executable code, not proof of an engine writer. An input retained in an ability/context map is **not** an admitted engine flag. Later numeric/ability consumers and all their pass predicates belong to F279.1e.
 
 ### Current calculator admission and destination map
@@ -601,7 +621,7 @@ All definition rows first pass the version gate in ability_gating.js. ui_abiliti
 | I | Innate input, no cast validation. stats.js/deriveUnitStats and stats_identity.js/seedNonStatRecordFields seed listed non-stat fields from innateAbilities (with explicit transform overrides); baseStatSteps and getAbilityStatSteps carry numeric fields. Unseeded values stay in effectiveAbilities. Selection does not prove the engine's original ability writer. |
 | O | Mark/context passes into suppliedAbilities → effectiveAbilities without a dedicated cast-admission write. Its subsequent effect predicates in stats.js, stats_sequence.js or combat_abilities.js are consumers, to be traced in .1e. This records the absence of a cast executor for this row, not an unknown current-code location. |
 | B | stats_identity.js/permanentCastFlagSteps, buffs:<key>:cast: marked key alone admits a true flag on running u before a:baseCopy. Invisibility uses a set preserving an innate true value. No target-record eligibility is tested. |
-| M | stats_identity.js/markedImmunitySteps, immunities:<key>:marked: marked key alone writes magicImmunity or missileImmunity on pre-copy u. Guardian Wind and Hillfort share missileImmunity; neither has its own target gate here. |
+| M | stats_identity.js/markedImmunitySteps, immunities:<key>:marked: marked Magic Immunity or Hillfort writes its ability field on pre-copy u. Hillfort shares missileImmunity. Guardian Wind now has a separate native enchantment carrier and recalculated ability grant (F272.2a). |
 | D | stats_identity.js/curseCastSteps writes <key>=true in debuffs. Reads pre-copy u.magicImmunity and, for Mind Storm/Vertigo, u.illusionImmunity or u.trueSight; W also reads the external Eye of Heaven mark. No normal-unit gate is applied to C2 Shatter here. Eight common flags; W adds Nausea. |
 | DC | permanentCastFlagSteps/disciplineCastTargetAdmitted: marked combat/overland option; pre-copy u.fantastic must be false, C2 also requires !u.ishero. Writes the selected discipline value in buffs. W does not exclude heroes. |
 | SL | O plus identityConversionSteps/buffs:spiritLink:fantastic clears pre-copy Fantastic when true; stats_sequence.js/baseStatSteps writes level/Sapiens under that gate and Resistance for the mark. |
@@ -940,6 +960,12 @@ Coverage: 252 unique modern rows; 147 C2 cells and 246 W cells. Original admissi
 
 ## DOS consumers and record/pass reads (F279.1d)
 
+The calculator-location columns are the original source-census snapshot, with targeted
+updates for completed work. For the current calculating path and remaining ownership of
+**every** row/version, use [F279.4](F279.4.migration-plan.md); historical flat positions
+below neither claim migration nor override the strict executor domain. Engine-source
+locators retain their stated evidence boundaries.
+
 This is the current-code consumer inventory for the same 133 keys / 355 offered DOS pairs as the admission table. A missing engine fact is explicit; it does not stand in for an unread calculator consumer. Positions name actual calculator execution, not an inferred engine pass. This inventory does not change provenance status or establish a recalculation before each cast.
 
 ### Read locations and execution boundaries
@@ -999,7 +1025,7 @@ Every listed version shares the stated current path unless its cell explicitly s
 | ability:charmed | 131,160,C1 | E/DOS_RESISTANCE_WRITES.charmed reads target final hero identity and abilities.charmed for +30 before the roll. | R-res |
 | ability:magicImmunity | 131,160,C1 | I/curseCastSteps reads pre-copy u.magicImmunity (admission already mapped .1b); E DOS defense/resistance and S touch/gaze/Immolation gates read final target map. Fear reaches resistance +30 rather than skip. | R-res; R-defense; R-attack; E-G; G-pass |
 | ability:coldImmunity | 131,160,C1 | Final seeded field is published/normalized, but no DOS cold-attack numeric query is represented: DOS defense immunity mask uses missile/fire; coldSpell branch belongs to modern defense. | E-G grants; G-engine: no assertion that engine Cold Immunity is inert |
-| ability:missileImmunity | 131,160,C1 | Guardian Wind becomes u.missileImmunity before baseCopy; E/dosDefenseForAttack reads final target missileImmunity through DOS immunity mask for admitted ranged kinds. | R-defense; E-G |
+| ability:missileImmunity | 131,160,C1 | Guardian Wind has native battle enchantment presence; Specials grants calculated Missile Immunity from the current invocation mask; E/dosDefenseForAttack reads final target missileImmunity through DOS immunity mask for admitted ranged kinds. | R-defense; E-G |
 | ability:deathImmunity | 131,160,C1 | S death touch/gaze/life-steal skip and F/fearFailProb read target final map deathImmunity; DOS Fear does not use modern baseDeathImmunity marker. | R-attack; R-res; E-G |
 | ability:dispelEvil | 131,160 | P/touchParams source flag; S/dispelEvil gate reads target final magicImmunity/type/undead/animated. MoM modifier distinguishes created undead and Chaos/Death. | R-attack; R-res |
 | ability:negateFirstStrike | 131,160,C1 | C initial melee gate reads defending final map negateFirstStrike against initiating final firstStrike. | R-dispatch |
@@ -1052,7 +1078,7 @@ Every listed version shares the stated current path unless its cell explicitly s
 | enchantment:ironSkin | 131,160,C1 | A c:ironSkin or c:stoneSkin reads map; ironSkin branch precedes/excludes stoneSkin and adds to live defense. | R-specials named skin blocks; G-pass |
 | enchantment:invisibility | 131,160,C1 | Seed/cast field reaches final map; P pair visibility reads opponent invisibility and observer illusionImmunity; E/getBlurChance adds C1 invisibility only. | E-G; R-blur; R-attack |
 | enchantment:magicImmunity | 131,160,C1 | I/curseCastSteps reads pre-copy u.magicImmunity (admission already mapped .1b); E DOS defense/resistance and S touch/gaze/Immolation gates read final target map. Fear reaches resistance +30 rather than skip. | R-res; R-defense; R-attack; E-G; G-pass |
-| enchantment:guardianWind | 131,160,C1 | Guardian Wind becomes u.missileImmunity before baseCopy; E/dosDefenseForAttack reads final target missileImmunity through DOS immunity mask for admitted ranged kinds. | R-defense; E-G |
+| enchantment:guardianWind | 131,160,C1 | Guardian Wind has native battle enchantment presence; Specials grants calculated Missile Immunity from the current invocation mask; E/dosDefenseForAttack reads final target missileImmunity through DOS immunity mask for admitted ranged kinds. | R-defense; E-G |
 | enchantment:blur | 131,160,C1 | E/getBlurChance called for both target/source directions from C, reads current target map blur (army control projection). 131 target illusionImmunity;160/C1 attacker immunity. C1 stacks target invisibility. | R-blur |
 | enchantment:resistMagic | 131,160,C1 | E/DOS_RESISTANCE_WRITES.resistMagic reads target final map under non-null realm; +5. | R-res |
 | enchantment:haste | 131,160,C1 | C reads final map before phase construction, repeats initiating melee/short/ranged by channel; counter repeats MoM only. Haste/Fear and C1 First Strike use joint state later. | R-dispatch; E-G item-Haste source |
@@ -1123,6 +1149,12 @@ The raw matrix global reader offers True Light in C1 and Hurricane/Pox in all DO
 F279.1f should reconcile the concrete consumer mismatches with existing owners: c:shatter mixes cast identity into its flag-only numeric block (F250.3/F279.3c); C1 Raise Dead's direct cast race write is represented at c (F249); the DOS Warp Reality compact Fantastic+Chaos predicate (F234) is narrower than UC's race-only test; MoM Vertigo displayDef and pair-defense projection disagree after a later immunity because the latter re-tests final immunities. A bounded MoM1.31 custom normal-unit probe (base defense4, marked Vertigo and Black Channels) yields derived def5/displayDef4 and Vertigo=true; normalization grants Illusion Immunity, and buildVertigoContext returns defense penalty0. The last two are code observations, not approved fixes. Offered DOS Destruction/Supernatural and Cold Immunity have the limited/inactive current consumers recorded above; do not translate that into engine absence. Destruction remains with M3/F41; the caster-mark substitution in ranged Haste is a known calculator deviation, with resource counts outside this model. Per-pass Specials, durable C1 Blood Lust/level/weapon mutations and late field preservation remain F277.1/.3c inputs. No new task, code fix, consumer migration or source reconstruction is included.
 
 ## Modern consumers and record/pass reads (F279.1e)
+
+The calculator-location columns are the original source-census snapshot, with targeted
+updates for completed work. For the current calculating path and remaining ownership of
+**every** row/version, use [F279.4](F279.4.migration-plan.md); historical flat positions
+below neither claim migration nor override the strict executor domain. Engine-source
+locators retain their stated evidence boundaries.
 
 The following table covers the same 252 keys / 393 offered modern pairs as the modern admission table: 147 C2 and 246 W. Each version cell describes current calculator consumers, not a claim that the engine reads the same object. Admission/grant evidence remains in the same-key modern admission row and its MR/WS/MS locators above; repeating the control here is necessary to distinguish the reader from its writer. A dash means the version does not offer the control.
 
@@ -1433,12 +1465,12 @@ No calculator code, source reconstruction, migration or provenance status change
 
 ## Final reconciliation (F279.1f)
 
-The current F250 scopes and work classification are in [TASKS.md](../TASKS.md). Use those
-corrected scopes when acting on the source gaps below; the old packet plans are preflight leads.
-
-The live `abilityUiDefs`/`abilityVersionGated` enumeration agrees with every definition's stable key, UI key, calc key, type, option list and offered versions. The input inventory yields 748 calculation key/version pairs. Exact set comparison, including keys rather than counts alone, finds the DOS admission and consumer sets both equal to the 355 offered DOS pairs (133 keys), and the modern sets both equal to the 393 offered modern pairs (252 keys: 147 C2 cells, 246 W). All applicable table cells have a current admission/carrier and writer location plus consumer/record/position, or an explicit current no-op. Engine evidence is independently sourced or gapped. No unread current-code cell is being excused as an engine gap.
-
-The 275-row total includes nine UI-only rows. It is not 275 independent engine flags: 15 calc-key alias groups, A/B mirrors, nine modern special mirrors and six DOS flag mirrors retain the relationships above. `collectCardState`, `collectGlobals`, `cardStateToDerivationInput`, the index.html input/select list, matrix candidates and the special-control builders were checked independently of origins. No new live control was found. Roster/custom selectors and version-specific options remain inputs even when roster selection locks their widgets.
+The source binding tables are the completed F279.1f inventory. Their old counts and
+planning-owner text are superseded by the current Coverage checkpoint and
+[F279.4 plan](F279.4.migration-plan.md). The live definition key/UI key/calc key/type/options/
+offered-version set was checked against `abilityUiDefs` and `abilityVersionGated`.
+The appended Create Undead bindings cover its new five cells. No populated source
+column or flat-chain position is a claim of qualified executor coverage.
 
 ### Remaining select vocabularies
 
@@ -1452,242 +1484,20 @@ Definition select options are exact in their rows above. Card Level/Weapon/Armor
 
 BaseRace is not version-filtered and `ensureBaseRaceOption` can add the selected roster's value. SpecialUnit's HTML starts with none; `SPECIAL_UNIT_DEFS` and `specialUnitScopedToVersion` supply the versioned options enumerated above. Unit selection is the version's roster plus custom state, not a fixed spell list. These values share the admission/consumer row of their selector; they are not missing effect rows.
 
-### Ownership of established findings
+### Current ownership
 
-Owners below cover only their stated scope. F264.1 is completed evidence, not an open implementation owner; F200 is historical work, not a blanket owner. F279.4 is a sizing/assignment task and cannot authorize unnamed implementation or close an evidence gap.
+The [F279.4 source reconciliation and ownership plan](F279.4.migration-plan.md) replaces
+the historical completed-pilot owners and unapproved P3–P10/U1–U3 preparation proposals.
+It assigns each live cell, identifies bounded qualified domains, fixes F272.2b/.2c,
+and proposes individually scoped remaining tasks. Old P labels in source-binding cells
+are source leads: resolve the cell's current owner through that plan, not as filed tasks.
 
-| Exact key/version or routine scope | Current finding, source check and existing owner |
-|---|---|
-| All attempted casts, all five versions | `deriveUnitStats` runs one chain; `a:baseCopy` snapshots u. F279.2 designs records/boundaries; F279.3a supplies representation/trace support; F279.3c supplies the outer attempted-cast executor. Carry permanent mutations made by recalculation into later attempts on persistent objects. No extra classification taxonomy is required. Missing caller evidence goes to P1/P2 below, not to an assumption that each cast runs a full recalc. |
-| DOS `BU_Construct`, `BU_Apply_Specials`, battlefield recompute, including C1 permanent Blood Lust/Level/Catapult mutation writes | F277.1 owns CP160/C1 Specials invocation/argument evidence and F277.2 its schedule design; F277.3 owns later schedule/summon migration. These do not own the enclosing cast-dispatch gaps P1. |
-| `enchantment:weakness,blackSleep,shatter,vertigo,warpAttack,warpDefense,warpResist,mindStorm,trueSight` in their offered versions; W `nausea,rebuild` | F250.1 qualification, F250.2 modern cast writers, F250.3 DOS writers, F250.4 Illusion refusal/script supplements. CB `A32_apply_class_16_effect` already ORs **battle Combat_Effects**, 0x822B2..0x822E9 in all DOS builds. Its Shatter writer is not missing and not permanent `_UNITS.enchantments`; comments in stats_identity.js need narrowing during F250.3. No numeric Shatter correction is authorized by this evidence-only owner: F279.4 must size its later migration. |
-| `enchantment:holyWeapon` All; `enchantment:heavenlyLight` C1 | The completed [F236.1 source distinction](DOS%20reconstructed/F236.1.holy-weapon-sources.md) separates direct casts from Holy-Arms/Heavenly-Light grants, F279.3b the all-version Holy Weapon pilot, F236.2 remaining global grants. F236.1 does not close a generic cast dispatcher or imply the global type gate belongs on the cast. Pilot cast/timing holes must pass P1/P2 and their resulting approved evidence work. |
-| W `enchantment:rust`; material/elemental/Flame Blade/Guardian Wind targets | F264.1 group16 reads calculated Units.Fantastic at $0053DD20; group15 instead reads BaseUnits.Fantastic at $0053DCC5, NonHero BaseUnits.ishero at $0053DF71. The qualified path uses F276's single targeting decision, F272.7's admitted `EncRust`, and F242's nine ordered `rustPermanentClearSteps` stores. F251.1–.3/F272.3 own independent Elements inputs and precedence; F272.2a owns other beneficial presence writes. The marked-input and weapon-only approximation remains only in F279.5's whole-run flat fallback. |
-| W `enchantment:sageMaster,astrologer,charismatic,enchanter,artificer` | F257.3 owns the six UnitCalcPre retort-tail writes. Only origin descriptors mention the first four in current stats/combat sources; there are no positioned consumers for their requested marks. SETHEAB changes wizard hero ranks, whereas the Enchanter arm writes permanent overland Spell Lock. D37's missing HALucky→U.Lucky bridge has no executable task owner: P10 prepares it. F41.3's level table does not cover that routine. |
-| W `enchantment:vampirism,revenant`, their Undead-derived readers | F235 owns the source/ordering decision: UnitCalc.CAS Vampirism writes EncUndead selector1 in the late hook, while earlier UnitCalcPre tests the flags separately. Final normalization is later than current stat derivation. F272.5 owns Undead reader migration once evidence is settled; permanent persistence belongs to .3c, not to an assumption that every earlier reader sees a later write. |
-| W `card:Figs`, `enchantment:altarOfTheSun,academy,endurance,lionheart` and figure-scaled Explosive consumers | F243 owns the separate figure projection/input-divisor mismatch. Figure writes in CreateUnit and OverlandEndTurn are existing evidence; a second calculator figure run is not an engine schedule. |
-| C1 `enchantment:raiseDead` | F249 owns creation-time placement; F231 owns No Heal producer/healing consequences. CB CMB_Raise_Dead writes/clears and constructor→battlefield calls are present. MoM Raise Dead remains outside F249: P3 includes 131/160 G-RD. |
-| DOS `global:warpReality` | F234 owns current Fantastic+Chaos versus UC's scalar race compare. This is sourced implementation work, not missing binary evidence. |
-| W seven race buildings and eight hero gates named by F213 | F213.1/.2 own evidence/decision on the extra race/hero terms. F273.1/.2 own Sancta Basilica/Sanctify and Pillar of Faith positioning; the F209.2 reconciliation below reopens CoM2 training coverage and the old F200 narrowing. Other creation/resource producer gaps are P5/P6/P7, not automatically within F213. |
-| W `enchantment:hierophany,mislead/liability,soulFlay`; `ability:teleporting/undead` and their marked aliases | F272.6 and F272.5 respectively own migration. Hierophany's strip before final normalization can be followed by regrants; compare script selector/pass before changing that order. .3c only supplies persistent execution support. |
-| DOS `ability:destruction`; C1 `enchantment:supremeLight`; W identity rewrite in UnitCalc.CAS | M3 (after F41) owns Destruction. F207 owns obsolete Supreme Light publication suppression. F273.1c implements the W late race rewrite formerly owned by F232. These are not unowned holes in current-code tracing. |
-| Other captured/live readers and grant families, including Holy Weapon/Breakthrough/Sanctify, Outlander Mechanical, Destiny/Apotheosis, Marionette and Rage | The consumer cells identify actual reads. Capturing a value is not automatically a defect. F279.4 must produce exact one-prompt migration groups before F272.2b/.2c; it is only the planning owner. Known repeated permanent MR-DE/WS-MP/WS-HA writes constrain F279.2/.3c. Unmapped original selector/alias reads go to P8/P9. Unexposed hero/random-grant contexts need P7's explicit interface/dependency proposals; do not silently add controls or random casting. |
-
-F202's four flag-only exclusions are reconciled in [F209.1](F209.1.training-flag-reconciliation.md).
-Their existing positioned writes remain outside the qualified Warlord pilot; F279.4 owns
-assignment of the remaining record/selector/schedule work, using the source slices identified there.
-
-### F209.2: training coverage reconciliation
-
-The historical F200 stage 4 text at `0fd0b32:Calculator/BACKLOG.md` excluded permanent
-flag-only writes and narrowed ten Outlander labels plus Lava Smelter. That criterion is
-retired. The following results are checked against the current 1.5.12.9 scripts and calculator,
-not inferred from that historical ruling. F209.1 owns the four overlapping flag rulings above.
-
-| Scope | Available source and implementation | Remaining gap and routing |
-|---|---|---|
-| W Armorclad / Resist Magic | `CreateUnit.CAS` Armorclad block sets permanent EncArmorClad, Defense +6 and conditional EncResistMagic; `OverlandEndTurn.CAS` also has these grant writers. `combat_abilities.js` already has `training:armorclad` and `training:magitekScience`. | Existing writes require permanent/calculated ownership and original gate/entrance reconciliation, not new flag steps. P7M.12 and P9.2 cover the Mechanical/context leads; F279.4 assigns migration. The grouped Armorclad flag/+6 writes must be separated when migrating engine-write traces. |
-| W Power Engine / Haste / Temporal Drive / Flying / Illusion Immunity / Discipline | Permanent CreateUnit writes exist; `training:powerEngine`, `training:temporalDrive` and `training:militaryDrilling` already write the fields. Temporal Drive is the producer name, not an additional independent grant. | F209.1 records selectors, grouped writes and creation/upgrade differences. Extend its Flying three-write migration accounting to Haste and Illusion Immunity; P7M.12/.13/.14 and P6.12 are evidence-routing slices, F279.4 assigns implementation. |
-| W Energy Weaponry / Psycho Force / Pneuma Field | `UnitCalc.CAS!COMBATOVERRIDE!` writes calculated melee AFDoom, SToHit and SToDefend, and AFLifeSteal, respectively. `stats_sequence.js` already has `d:energyWeaponry`, `d:psychoForce`, `d:pneumaField`; research is external context. | These are recalculation writes, not training grants merely because research enables them. Preserve the calculated Armorclad versus permanent SCustomAttribute/Fantastic selector distinction; split Psycho Force's two engine writes in the eventual trace migration. P7M.12/.13/.14 and P9.2; F279.4 assignment. No new fictional Psycho/Pneuma flag is required. Beam Weapon research also has a permanent creation half (`training:energyCannon`); the recalculation classification here names only the three late writes. |
-| W Lava Smelter | All five local permanent grant writes are present in CreateUnit; `lavaSmelterGrantSteps` already positions all five. | F209.1/P7M.8/P4.7 carry remaining context, cast distinction and selector/pass work. A flag-only grant is not exempt from migration. |
-| C2 Weapon / Armor / Level | Base `MODDING.INI` binds `CreateUnit=CreateUnit`; disabling UnitRecalculate does not disable creation. Base `MASTER.CAS` defines ABase=1. Base `CreateUnit.CAS` writes permanent EncMagic for Alchemy outside Barbarian cities; its Philosopher Stone or unblocked Alchemist Guild block writes Magic and ore-gated Mithril/Adamant/Orihalcon. Its Evil Presence-gated Altar of Battle / War College / Barracks branch writes permanent ALevel 4/3/2. `baseStatSteps` already positions selected `weaponMaterial`, `armorMaterial`, `level`. | Local creation-writer evidence is present (SC-Q), not missing. P6.6 still needs complete producer/caller mapping and equivalence between selected material/level values and original grants; selected inputs do not request a city simulation. `stats_sequence.js` claims only Warlord material writers exist and base CoM2 armor writers are unreconstructed; `stats_manifests.js` similarly claims no non-Warlord training-site evidence. These comments and C2 deduced-position metadata need reconciliation with that migration; source availability alone does not prove the consolidated rank. F279.4 assigns it. |
-| C2 Doom Mastery creation | The same base CreateUnit body calls APPLYCHAOSCHANNEL; independent CC inputs already exist. | The script establishes the call, not helper flag choice, complete compiled creation schedule or equivalence to selected CC state. SC-Q/MG-origin and P4.5 (CC casts) retain their exact scopes; F279.4 must explicitly assign the Doom Mastery context/helper subclaim, which P6.6 does not cover. No new control or reconstruction is authorized here. |
-
-No training family above qualifies for the new executor merely because it has a flat-chain
-position: `qualifyUnitCastInputs` rejects nonnormal weapon/armor/level and these active
-Warlord marks. Source-present local writes are **implementation/mapping** work; original
-helper behavior and complete creation/retraining caller closure remain **unresolved evidence**,
-with no absent binary extent established by this review. F279.4 must first distinguish available
-source from genuinely missing extents and then assign bounded work. The census proposal labels
-are not approved execution tasks.
-
-Base CoM2's creation script is the finite coverage checked here. Base CoM2's separate `SpellMysticSurge.CAS` random grant loop remains MS-C2; it is not a training path. DOS training and the Warlord race/hero gates are
-not settled here: P5.6 and F213 retain them. Sancta Basilica grants are positioned (F273.1); Pillar Lucky is positioned and template grant carry removed (F273.2).
-No runtime migration, provenance promotion, new task or contract change is made by F209.2.
-
-### Unowned work proposed for approval
-
-P1, P2 and P8.1 preparation is complete; their evidence homes are linked below. [P1.1 bridge evidence](DOS%20reconstructed/P1.1.evidence.md) is complete; [P2.1 bounded modern links](Caster%20binary/P2.1.evidence.md) are also complete. [TASKS.md](../TASKS.md) owns subsequent design and implementation. Other P/U identifiers remain local proposal labels, not filed tasks. Every P3.*, P4.*, P5.*, P6.*, P7D.*, P7M.*, P8.* and P9.* row is a separate **documentation** subtask: one bounded source-availability/selector/caller reading for its exact listed cells, with the finite source family below. They replace the earlier P3–P9 umbrellas. No row authorizes reading whole files indiscriminately, binary extraction or implementation. A missing extent whose size is unknown ends with an explicit size status and separately approvable first packet-preparation request; any later reconstruction needs its own Method B slice (initial ≤1200 instructions, extension ≤1800).
-
-The P1/P2 pilot and P10 bridge preparations and the three factual corrections remain separately bounded:
-
-| Proposal | Scope / dependency / acceptance | Blocks |
-|---|---|---|
-| P1 — DOS cast boundary preparation | Complete; [source inventory](DOS%20reconstructed/P1.holy-weapon-cast-boundary.md). | Required engine schedule input to F279.2 and .3c/.3b. |
-| P2 — modern pilot targeting/boundary preparation | Complete; [source inventory](Caster%20binary/P2.holy-weapon-cast-boundary.md). | Required engine input to F279.2 and .3c/.3b. |
-| P10 — D37 packet scope | W `enchantment:charismatic`→HALucky→U.Lucky, compiled `Units.ApplyHeroBonus` $005992CC..$0059991F (C2 compiled comparison only where relevant). Needs census; before F257.3's Lucky numeric result. Check existing D29/TD32 extent evidence and call $0059ACB7; deliver extraction plan, size status and one bounded Method B packet proposal, splitting if needed. D37 is an evidence question, not approval to reconstruct the routine. | F257.3 Lucky consumer; no Holy Weapon pilot dependency established. |
-| U1 — reconcile MoM Vertigo projections (**faithfulness**) | `enchantment:vertigo` + `enchantment:blackChannels`, 131/160, and `ability:illusionImmunity`; `deriveUnitStats` display projection, `normalizeCombatUnit`, `buildVertigoContext`. Needs F250.3/.4 admission evidence and settled .3c schedule. Accept sourced admitted/refused/order-sensitive fixtures proving one consistent admitted penalty in displayed and pair defense; do not simply remove the recheck before admission timing is known. Saved131 probe reproduces def5/displayDef4 versus normalized Illusion Immunity/pair penalty0. Check160 independently at implementation. | Later DOS curse migration and F279.5; not Holy Weapon's independent pilot. |
-| U2 — align matrix global availability (**other**, UI consistency) | `global:trueLight` C1/C2 and `global:hurricane,poxHost`131/160/C1/C2: matrix candidates/raw reader offer them while card hides them and calculation suppresses them. Needs census. Accept matching shared version gating on candidates/read/render and documented saved-state handling, using existing matrix/version-gating suites. Numeric no-op evidence alone does not resolve the UI discrepancy. | Later surface audit F279.5; no engine reconstruction or pilot dependency. |
-| U3 — pre-F270 DOS Blur factual repair (**documentation**) | `enchantment:blur`131/160/C1, enchantments.js tooltip and combat_effects.js getBlurChance comment versus CB side-indexed combat_enchantments. Needs census. This is an explicitly carved-out factual repair before F270's later tooltip-system overhaul. Accept wording in both locations that describes the side/army context and preserves the131 target versus160/C1 attacker immunity distinction; no calculation change. The canonical census already gives that meaning. | Documentation portion of F279.5; no pilot dependency. |
-
-The following source-family slices retain **all** subclaims of F250's keys: F250 owns qualification, initial flag-write evidence and its named refusal/script questions, while these slices own the still-unmapped general validator, clearing and caller/timing subclaims. A F250 completion alone does not close those boundaries. Existing F180 owns the version-silence/source-reading questions for Bless, CC Fire Breath, Immolation and Supernatural; recheck its historical no-op descriptions against the current consumers rather than adopting them as facts. These preparations cover other field/store/dispatch/caller questions, not a duplicate version-silence ruling. F270 remains the later tooltip-system overhaul; U3 is the explicitly proposed earlier factual repair.
-
-Each slice below depends on the completed census and the named additional dependencies. Its acceptance is limited to the listed subclaim. **No Method B work is presumed necessary merely because a source locator has not yet been mapped.** A preparation result must say which facts are in existing source, which original extents are actually absent, and which needed facts remain unknown. Before design/pilot: P1/P2, P8.1's MoM131 call facts, F277.1/.2 and relevant F250/F236 evidence; other slices block their dependent migrations and F279.5, unless they discover a concrete additional pilot dependency, which must be named before .2/.3c/.3b proceeds.
-
-#### DOS casts
-
-Finite source set: CB Cast_Spell_On_Battle_Unit/class dispatch and UC same-named Specials/battlefield branches; matching DOS spell-data/index entries only.
-
-Subclaim: Remaining validator, clear/recast and cast-boundary claims, plus original consumer/pass mapping for these effects. F250 retains only classification/own-write/Illusion claims on its nine DOS keys; P3 does not remove their other claims. F180 retains its four version-silence questions. Spell Lock includes its unrepresented Dispel consumer.
-
-Dependency: Census; coordinate F250.1/.3/.4; before these effects migrate. Acceptance: One source-availability ledger for these cells and this subclaim: exact existing branch/field/caller locators, or named missing extent with size status and a separately approvable first packet request. No reconstruction.
-
-| Proposed subtask | Exact key/version cells |
-|---|---|
-| P3.1 — Life protection | `enchantment:bless` 131,160,C1; `enchantment:holyArmor` 131,160,C1; `enchantment:invulnerability` 131,160,C1; `enchantment:lionheart` 131,160,C1; `enchantment:trueSight` 131,160,C1 |
-| P3.2 — Immunity and concealment | `enchantment:guardianWind` 131,160,C1; `enchantment:invisibility` 131,160,C1; `enchantment:magicImmunity` 131,160,C1; `enchantment:resistMagic` 131,160,C1; `enchantment:righteousness` 131,160 |
-| P3.3 — Battle curses | `enchantment:blackSleep` 131,160,C1; `enchantment:shatter` 131,160,C1; `enchantment:weakness` 131,160,C1 |
-| P3.4 — Warp Creature and mental curses | `enchantment:mindStorm` 131,160,C1; `enchantment:vertigo` 131,160,C1; `enchantment:warpAttack` 131,160,C1; `enchantment:warpDefense` 131,160,C1; `enchantment:warpResist` 131,160,C1 |
-| P3.5 — Chaos Channels mutation choice | `enchantment:ccDefense` 131,160,C1; `enchantment:ccFireBreath` 131,160,C1; `enchantment:ccFlight` 131,160,C1 |
-| P3.6 — Death and resurrection | `enchantment:animated` 131,160,C1; `enchantment:blackChannels` 131,160; `enchantment:bloodLust` C1; `enchantment:raiseDead` 131,160,C1; `enchantment:undead` 131,160,C1 |
-| P3.7 — Offensive grants | `enchantment:berserk` 131,160; `enchantment:eldritchWeapon` 131,160; `enchantment:fear` 131,160,C1; `enchantment:flameBlade` 131,160,C1; `enchantment:immolation` 131,160,C1 |
-| P3.8 — Physical and terrain buffs | `enchantment:endurance` C1; `enchantment:giantStrength` 131,160; `enchantment:ironSkin` 131,160,C1; `enchantment:landLinking` C1; `enchantment:stoneSkin` 131,160; `enchantment:wraithForm` 131,160,C1 |
-| P3.9 — Haste, Focus, Spell Lock and random grants | `enchantment:resistElements`, `enchantment:elementalArmor` 131,160,C1; `enchantment:focusMagic` C1; `enchantment:haste` 131,160,C1; `enchantment:mysticSurge` C1; `enchantment:spellLock` C1 |
-
-#### Modern casts
-
-Finite source set: F264.1 targeting extent, Spells.InitializeCombatSpellcasting.pas dispatch/index, version-matched spells.ini; only the same-key named COSpell/OLSpell/UnitCalcPre/UnitCalc/SpellMysticSurge blocks already listed in the row.
-
-Subclaim: Remaining full validator/dispatch, clear/recast, original selector/consumer and cast-boundary claims. F250 retains literal qualification/write/Illusion scope; its keys remain here for the other subclaims. F235 owns Vampirism/Revenant ordering; F276/F242 own sourced Rust implementation, not unknown caller extents.
-
-Dependency: Census; coordinate F250.1/.2/.4 and relevant named migration owner. Acceptance: One source-availability ledger for these cells and this subclaim: exact existing branch/field/caller locators, or named missing extent with size status and a separately approvable first packet request. No reconstruction.
-
-| Proposed subtask | Exact key/version cells |
-|---|---|
-| P4.1 — Life protection | `enchantment:bless` C2,W; `enchantment:divineProtection` W; `enchantment:holyArmor` C2,W; `enchantment:invulnerability` C2,W; `enchantment:lionheart` C2,W; `enchantment:trueSight` C2,W |
-| P4.2 — Immunity and concealment | `enchantment:guardianWind` C2,W; `enchantment:invisibility` C2,W; `enchantment:magicImmunity` C2,W; `enchantment:resistMagic` C2,W |
-| P4.3 — Battle curses | `enchantment:blackSleep` C2,W; `enchantment:shatter` C2,W; `enchantment:weakness` C2,W |
-| P4.4 — Warp Creature and mental curses | `enchantment:mindStorm` C2,W; `enchantment:vertigo` C2,W; `enchantment:warpAttack` C2,W; `enchantment:warpDefense` C2,W; `enchantment:warpResist` C2,W |
-| P4.5 — Chaos Channels mutation choice | `enchantment:ccDefense` C2,W; `enchantment:ccFireBreath` C2,W; `enchantment:ccFlight` C2,W |
-| P4.6 — Undead and resurrection | `enchantment:animated` C2,W; `enchantment:bloodLust` C2,W; `enchantment:raiseDead` C2,W; `enchantment:revenant` W; `enchantment:undead` C2,W; `enchantment:vampirism` W |
-| P4.7 — Offensive enchantments | `enchantment:fear` C2,W; `enchantment:fieryFury` W; `enchantment:flameBlade` C2; `enchantment:flameBladeWarlord` W; `enchantment:immolation` C2,W |
-| P4.8 — Mobility and channels | `enchantment:endurance` C2,W; `enchantment:haste` C2,W; `enchantment:landLinking` C2; `enchantment:natureLink` W; `enchantment:planewalking` W; `enchantment:wraithForm` C2,W |
-| P4.9 — Material and elemental layers | `enchantment:resistElements`, `enchantment:elementalArmor` C2,W; `enchantment:insulation` W; `enchantment:ironSkin` C2,W; `enchantment:rust` W; `enchantment:transmuteEquipment` W |
-| P4.10 — Identity and permanent conversion | `enchantment:apotheosis` W; `enchantment:destiny` C2; `enchantment:rebuild` W; `enchantment:sanctify` W; `enchantment:spiritLink` W |
-| P4.11 — Discipline and mental control | `enchantment:discipline` C2; `enchantment:disciplineWarlord` W; `enchantment:liability` W; `enchantment:mislead` C2; `enchantment:nausea` W; `enchantment:soulFlay` W |
-| P4.12 — Late script attack/defense | `enchantment:berserkWarlord` W; `enchantment:blazeOfGlory` W; `enchantment:colossalStrength` W; `enchantment:disheartenProphecy` W; `enchantment:hierophany` W; `enchantment:shadowStrike` W; `enchantment:venom` W; `enchantment:zeal` W |
-| P4.13 — Focus, lock and random grants | `enchantment:focusMagic` C2,W; `enchantment:mysticSurge` C2,W; `enchantment:spellLock` C2,W |
-
-#### DOS origin fields
-
-Finite source set: UC BU_Construct and matching unit_types/_UNITS field assignments; quality/level rows additionally Create_Unit/BU_Apply_Level_Bonus; only corresponding CB attack/defense/resistance branch for the listed fields.
-
-Subclaim: G-I/G-Q/G-L original field writers and named G-engine consumer meanings, including their local caller/reset-retain subclaims outside F277.1. F180 owns Supernatural/version-silence readings; M3 owns Destruction, F41 owns hero ladders, Q28 custom Fantastic+mundane race. No arbitrary custom offset is invented as an engine field.
-
-Dependency: Census; coordinate F277.1 for CP160/C1 Specials only. Acceptance: One source-availability ledger for these cells and this subclaim: exact existing branch/field/caller locators, or named missing extent with size status and a separately approvable first packet request. No reconstruction.
-
-| Proposed subtask | Exact key/version cells |
-|---|---|
-| P5.1 — Identity selectors | `card:BaseFantastic` 131,160,C1; `card:BaseHero` 131,160,C1; `card:BaseRace` 131,160,C1; `card:SpecialUnit` 131,160,C1; `card:Unit` 131,160,C1 |
-| P5.2 — Primary statistics and figures | `card:Atk` 131,160,C1; `card:Def` 131,160,C1; `card:Figs` 131,160,C1; `card:HP` 131,160,C1; `card:Res` 131,160,C1 |
-| P5.3 — DOS shared attack channel | `card:DosSpecial` 131,160,C1; `card:Rtb` 131,160,C1; `card:RtbType` 131,160,C1 |
-| P5.5 — Hit and block fields | `card:ToBlkMod` 131,160,C1; `card:ToHitMod` 131,160,C1; `card:ToHitRtbMod` 131,160,C1 |
-| P5.6 — Weapon, armor and level producers | `card:Armor` C1; `card:Level` 131,160,C1; `card:Weapon` 131,160,C1 |
-| P5.7 — Gaze and touch fields | `ability:deathGaze` 131,160,C1; `ability:deathTouch` 131,160,C1; `ability:dispelEvil` 131,160; `ability:doomGaze` 131,160,C1; `ability:exorcise` C1; `ability:lifeSteal` 131,160,C1; `ability:poison` 131,160,C1; `ability:stoningGaze` 131,160,C1; `ability:stoningTouch` 131,160,C1 |
-| P5.8 — Typed immunity fields | `ability:coldImmunity` 131,160,C1; `ability:deathImmunity` 131,160,C1; `ability:fireImmunity` 131,160,C1; `ability:illusionImmunity` 131,160,C1; `ability:magicImmunity` 131,160,C1; `ability:missileImmunity` 131,160,C1; `ability:poisonImmunity` 131,160,C1; `ability:stoningImmunity` 131,160,C1; `ability:weaponImmunity` 131,160,C1 |
-| P5.9 — Attack/property flags | `ability:armorPiercing` 131,160,C1; `ability:doom` 131,160,C1; `ability:firstStrike` 131,160,C1; `ability:illusion` 131,160,C1; `ability:largeShield` 131,160,C1; `ability:lightningResist` 131,160,C1; `ability:negateFirstStrike` 131,160,C1; `ability:supernatural` 131,160,C1 |
-| P5.10 — Granted status and thresholds | `ability:charmed` 131,160,C1; `ability:fear` 131,160,C1; `ability:immolation` 131,160,C1; `ability:invisibility` 131,160,C1; `ability:lucky` 131,160,C1; `ability:nonCorporeal` 131,160,C1; `ability:undead` 131,160,C1 |
-| P5.11 — Aura, caster and range fields | `ability:caster` 131,160,C1; `ability:holyBonus` 131,160,C1; `ability:longRange` 131,160,C1; `ability:resistanceToAll` 131,160,C1 |
-
-#### Modern origin fields
-
-Finite source set: MR initial copy and same-field Units.RecalculateUnits.pas branch; identity/quality rows additionally version-matched CreateUnit/OverlandEndTurn creation blocks, and only the matching field consumer in Combat.ApplyAttack/ResolutionHelpers.
-
-Subclaim: MG-origin and unresolved MC-gap field/selector/caller mapping for these exact cells. Existing code needing a locator is distinguished from missing binary extents. F41.3 retains the level table; F213 retains named race/hero gates.
-
-Dependency: Census; quality/training mapping uses the F209.2 reconciliation above. Acceptance: One source-availability ledger for these cells and this subclaim: exact existing branch/field/caller locators, or named missing extent with size status and a separately approvable first packet request. No reconstruction.
-
-| Proposed subtask | Exact key/version cells |
-|---|---|
-| P6.1 — Identity selectors | `card:BaseFantastic` C2,W; `card:BaseHero` C2,W; `card:BaseRace` C2,W; `card:SpecialUnit` C2,W; `card:Unit` C2,W |
-| P6.2 — Primary statistics and figures | `card:Atk` C2,W; `card:Def` C2,W; `card:Figs` C2,W; `card:HP` C2,W; `card:Res` C2,W |
-| P6.4 — Modern independent channels | `card:ModernFireBreath` C2,W; `card:ModernLightningBreath` C2,W; `card:ModernRanged` C2,W; `card:ModernRangedType` C2,W; `card:ModernThrown` C2,W |
-| P6.5 — Hit and block fields | `card:HitBreath` C2,W; `card:HitChance` C2,W; `card:HitMelee` C2,W; `card:HitRanged` C2,W; `card:HitThrown` C2,W; `card:ToBlkMod` C2,W |
-| P6.6 — Weapon, armor and level producers | `card:Armor` C2,W; `card:Level` C2,W; `card:Weapon` C2,W |
-| P6.7 — Gaze and touch fields | `ability:deathGaze` C2,W; `ability:deathTouch` C2,W; `ability:destruction` C2,W; `ability:doomGaze` C2,W; `ability:exorcise` C2,W; `ability:lifeSteal` C2,W; `ability:poison` C2,W; `ability:stoningGaze` C2,W; `ability:stoningTouch` C2,W |
-| P6.8 — Typed immunity fields | `ability:coldImmunity` C2,W; `ability:deathImmunity` C2,W; `ability:fireImmunity` C2,W; `ability:illusionImmunity` C2,W; `ability:magicImmunity` C2,W; `ability:missileImmunity` C2,W; `ability:poisonImmunity` C2,W; `ability:stoningImmunity` C2,W; `ability:weaponImmunity` C2,W |
-| P6.9 — Attack/property flags | `ability:armorPiercing` C2,W; `ability:doom` C2,W; `ability:firstStrike` C2,W; `ability:illusion` C2,W; `ability:largeShield` C2,W; `ability:lightningResist` C2,W; `ability:negateFirstStrike` C2,W; `ability:supernatural` C2,W |
-| P6.10 — Granted status and thresholds | `ability:charmed` C2,W; `ability:fear` C2,W; `ability:immolation` C2,W; `ability:invisibility` C2,W; `ability:lucky` C2,W; `ability:nonCorporeal` C2,W; `ability:undead` C2,W |
-| P6.11 — Aura, caster and range fields | `ability:caster` C2,W; `ability:holyBonus` C2,W; `ability:longRange` C2,W; `ability:resistanceToAll` C2,W |
-| P6.12 — W movement and identity abilities | `ability:clergy` W; `ability:flying` W; `ability:mechanical` W; `ability:sailing` W; `ability:sapiens` W |
-| P6.13 — W additional combat abilities | `ability:amplifier` W; `ability:bloodSucker` W; `ability:merging` C2,W; `ability:rage` W; `ability:teleporting` C2,W |
-
-#### DOS context
-
-Finite source set: CB Calc_Battlefield_Bonuses/BU_UnitLoadToBattle and the same-key UC battlefield/constructor predicate only; spell/global producer indexes only for the exact listed keys.
-
-Subclaim: G-X state producer and G-pass/G-engine predicate/local caller subclaims for this context family. F277.1 owns only its CP160/C1 Specials invocation question. Survival Instinct includes its C1 predicate, not just relative rank.
-
-Dependency: Census; source-index result before affected context migration. Acceptance: One source-availability ledger for these cells and this subclaim: exact existing branch/field/caller locators, or named missing extent with size status and a separately approvable first packet request. No reconstruction.
-
-| Proposed subtask | Exact key/version cells |
-|---|---|
-| P7D.1 — Received and provided army auras | `enchantment:divineBarrierAura` C1; `enchantment:guardian` C1; `enchantment:guidingBeaconAura` C1; `enchantment:holyBonus` 131,160,C1; `enchantment:resistanceToAll` 131,160,C1; `enchantment:soulLinkerAura` C1; `enchantment:tactician` C1 |
-| P7D.2 — Battlefield light and prayer state | `enchantment:blackPrayer` 131,160,C1; `enchantment:eternalNight` 131,160,C1; `enchantment:heavenlyLight` C1; `enchantment:highPrayer` 131,160,C1; `enchantment:prayer` 131,160,C1; `enchantment:supremeLight` C1; `global:darkness` 131,160,C1; `global:trueLight` 131,160,C1 |
-| P7D.3 — Battlefield damage and combat state | `card:Dmg` 131,160,C1; `enchantment:blazingMarch` C1; `enchantment:blur` 131,160,C1; `enchantment:metalFires` 131,160; `global:chaosSurge` 131,160,C1; `global:wallOfFire` 131,160,C1 |
-| P7D.4 — Node, city ward and ranged context | `card:CityWalls` 131,160,C1; `enchantment:realmWard` C1; `global:nodeAura` 131,160,C1; `global:rangedDist` 131,160,C1; `global:warpReality` 131,160,C1 |
-| P7D.5 — Wizard globals and nature events | `enchantment:charmOfLife` 131,160,C1; `enchantment:survivalInstinct` C1 |
-| P7D.16 — Battlefield script enchantment state | `global:hurricane` 131,160,C1; `global:poxHost` 131,160,C1 |
-| P7D.17 — Summoned-unit context | `enchantment:combatSummoned` 131,160,C1 |
-
-#### Modern context
-
-Finite source set: Only named same-key blocks in MR BuildAuraTable/AddtoAuraTable or W UnitCalcPre/UnitCalc/CreateUnit/OverlandEndTurn, chosen by the row existing locator; corresponding compiled context consumer from MC-aura/MC-blur/MC-wall/MC-range.
-
-Subclaim: MG-context producers and original MC-gap/script selector/caller subclaims for this context family. Specify supplied external facts versus absent interface inputs, without creating controls or simulating out-of-scope resources. F213/F257/F273 retain their literal sourced work.
-
-Dependency: Census; source-index result before affected context migration. Acceptance: One source-availability ledger for these cells and this subclaim: exact existing branch/field/caller locators, or named missing extent with size status and a separately approvable first packet request. No reconstruction.
-
-| Proposed subtask | Exact key/version cells |
-|---|---|
-| P7M.1 — Received and provided army auras | `enchantment:divineBarrierAura` C2,W; `enchantment:guardian` C2,W; `enchantment:guidingBeaconAura` C2,W; `enchantment:holyBonus` C2,W; `enchantment:leadershipAura` C2,W; `enchantment:prayermasterAura` C2,W; `enchantment:resistanceToAll` C2,W; `enchantment:soulLinkerAura` C2,W; `enchantment:tactician` C2,W |
-| P7M.2 — Battlefield light and prayer state | `enchantment:blackPrayer` C2,W; `enchantment:eternalNight` C2,W; `enchantment:heavenlyLight` C2,W; `enchantment:highPrayer` C2,W; `enchantment:prayer` C2,W; `enchantment:supremeLight` C2,W; `global:darkness` C2,W; `global:trueLight` C2,W |
-| P7M.3 — Battlefield damage and combat state | `card:Dmg` C2,W; `enchantment:blazingMarch` C2,W; `enchantment:blur` C2,W; `enchantment:wallOfFireBoost` W; `global:chaosConjunction` C2,W; `global:chaosSurge` C2,W; `global:wallOfFire` C2,W |
-| P7M.4 — Node, city ward and ranged context | `card:CityWalls` C2,W; `enchantment:spellWard` C2,W; `global:nodeAura` C2,W; `global:rangedDist` C2,W; `global:warpReality` C2,W |
-| P7M.5 — Wizard globals and nature events | `enchantment:badMoon` C2,W; `enchantment:charmOfLife` C2,W; `enchantment:darkForce` C2,W; `enchantment:goodMoon` C2,W; `enchantment:natureConjunction` C2,W; `enchantment:rulerOfUnderworld` C2,W; `enchantment:survivalInstinct` C2,W; `enchantment:survivalInstinctToBlock` W |
-| P7M.6 — Marionette book/ascension context | `enchantment:marionetteAscension` W; `enchantment:marionetteBaseSkill` W; `enchantment:marionetteChaosBooks` W; `enchantment:marionetteConjurer` W; `enchantment:marionetteDeathBooks` W; `enchantment:marionetteLifeBooks` W; `enchantment:marionetteNatureBooks` W; `enchantment:marionettePrimary` W; `enchantment:marionetteSorceryBooks` W |
-| P7M.7 — Wizard retort context | `enchantment:artificer` W; `enchantment:astrologer` W; `enchantment:channeler` W; `enchantment:charismatic` W; `enchantment:enchanter` W; `enchantment:godsPlayDices` W; `enchantment:sageMaster` W |
-| P7M.8 — Lava Smelter resources | `enchantment:lavaSmelterElementalArmor` W; `enchantment:lavaSmelterFieryBlade` W; `enchantment:lavaSmelterMissileImmunity` W; `enchantment:lavaSmelterResistElements` W; `enchantment:lavaSmelterWeaponImmunity` W |
-| P7M.9 — Race-building creation context | `enchantment:altarOfTheMoon` W; `enchantment:altarOfTheSun` W; `enchantment:dragonMound` W; `enchantment:ludusAgoge` W; `enchantment:motherFungus` W; `enchantment:poolOfRepentance` W; `enchantment:sanctaBasilica` W |
-| P7M.10 — Academy, workshop and faith buildings | `enchantment:alumniOfAcademy` W; `enchantment:hillfort` W; `enchantment:militaryWorkshop` W; `enchantment:pillarOfFaithLucky` W; `enchantment:pillarOfFaithRes` W; `enchantment:powerMinerals` W |
-| P7M.11 — Natural resources and terrain | `enchantment:coal` W; `enchantment:favoredTerrain` W; `enchantment:iron` W; `enchantment:malnourished` W; `enchantment:nightshade` W; `enchantment:uphillBattle` W; `enchantment:wildGame` W |
-| P7M.12 — Outlander armor and machinery research | `enchantment:armorcladReform` W; `enchantment:heatPowerEngine` W; `enchantment:magitekEngineering` W; `enchantment:magitekScience` W; `enchantment:outlanderWizard` W; `enchantment:pneumaReactor` W |
-| P7M.13 — Outlander weapon and troop research | `enchantment:ballisticsTraining` W; `enchantment:energyBeamWeapons` W; `enchantment:explosive` W; `enchantment:lightningBlade` W; `enchantment:mechanicalExpert` W; `enchantment:militaryDrilling` W; `enchantment:rocketry` W |
-| P7M.14 — Outlander support research | `enchantment:fortification` W; `enchantment:psychoConverter` W; `enchantment:radio` W; `enchantment:temporalEngineering` W; `enchantment:xenopsychology` W; `enchantment:xenoveterinary` W |
-| P7M.15 — Power and arcane-context grants | `enchantment:blazingEyes` C2; `enchantment:breakthrough` C2,W; `enchantment:chaosEmbrace` W; `enchantment:innerPower` C2,W; `enchantment:reinforceMagic` C2,W |
-| P7M.16 — Battlefield script enchantment state | `enchantment:angelicGuardians` W; `enchantment:beatOfSwiftness` W; `enchantment:eyeOfHeaven` W; `enchantment:greatUnbinding` W; `enchantment:luckyStar` W; `enchantment:plague` W; `enchantment:rally` W; `enchantment:temporalTwist` W; `global:hurricane` C2,W; `global:poxHost` C2,W |
-| P7M.17 — Summoned-unit context | `enchantment:combatSummoned` C2,W |
-
-#### Additional DOS callers
-
-| Proposed subtask and exact cells | Finite source / subclaim / dependency / acceptance |
-|---|---|
-| P8.1 — MoM131 Specials caller arguments: `ability:lucky` 131; `ability:undead` 131; `enchantment:animated` 131; `enchantment:berserk` 131; `enchantment:blackChannels` 131; `enchantment:ccDefense` 131; `enchantment:ccFireBreath` 131; `enchantment:ccFlight` 131; `enchantment:flameBlade` 131; `enchantment:giantStrength` 131; `enchantment:holyArmor` 131; `enchantment:holyWeapon` 131; `enchantment:ironSkin` 131; `enchantment:lionheart` 131; `enchantment:stoneSkin` 131; `enchantment:trueSight` 131; `enchantment:undead` 131 | Complete; [local-call ledger](DOS%20reconstructed/P8.1.mom131-specials-calls.md). These cells share the two-call argument/reset-retain subclaim. |
-| P8.2 — Summon-route identity equivalence: `enchantment:combatSummoned` 131,160,C1 | CB BU_UnitLoadToBattle and UC Load_Battle_Unit/BU_Construct at their existing call sites. Only summon-route identity predicates and caller equivalence unclosed by G-engine. F277.1/.3 retain C1/CP160 Specials schedule and C1 migration. Needs Census; coordinate F277.1/.3. One source-availability ledger for these cells and this subclaim: exact existing branch/field/caller locators, or named missing extent with size status and a separately approvable first packet request. No reconstruction. |
-| P8.3 — DOS range acquisition: `ability:longRange` 131,160,C1; `global:rangedDist` 131,160,C1 | CB Check_Attack_Ranged and DOS binary-analysis ranged-distance entry; no tactical pathfinding reconstruction. Exact Long Range field read, distance acquisition and caller transport into hit penalty; distinguish supplied distance from original coordinates. Needs Census; before affected ranged consumer migration. One source-availability ledger for these cells and this subclaim: exact existing branch/field/caller locators, or named missing extent with size status and a separately approvable first packet request. No reconstruction. |
-
-#### Specific script discrepancies/grants
-
-| Proposed subtask and exact cells | Finite source / subclaim / dependency / acceptance |
-|---|---|
-| P9.1 — Rage recalculation versus resolution: `ability:rage` W | W UnitCalcPre.CAS NORAGE block and current combat_abilities.js Rage consumers. Permanent SRage/current damage/calculated HP selector and write timing versus per-phase live casualty updates. Needs Census and settled relevant action/recalc boundaries. Source-checked discrepancy and one bounded implementation proposal with expected discriminating case, or explicit remaining timing extent; no code fix. |
-| P9.2 — Outlander Mechanical selector: `ability:mechanical` W; `enchantment:armorcladReform` W; `enchantment:fortification` W; `enchantment:outlanderWizard` W | W UnitCalcPre/UnitCalc Outlander soldier/armor blocks and current outlanderCombatSoldierAt/outlanderBattleArmorAt. Permanent Mechanical versus current Mechanical/Armorclad selector correspondence only. Needs Census. Exact original/current selector comparison and bounded migration proposal; do not infer every captured read is wrong. |
-| P9.3 — Literal BloodLust grants: `enchantment:bloodLust` C2,W; `enchantment:mysticSurge` C2,W | Version-matched SpellMysticSurge and W UnitCalcPre hero/power BloodLust grant blocks; MR/ApplyAttack same-flag reader. Literal EncBloodLust layer/consumer mapping independently of W Frenzy UI alias. Needs Census. Exact script flag layers→consumer selectors and missing interface decision; no random-cast implementation. |
-| P9.4 — Unexposed persistent grant contexts: `card:Unit` W; `enchantment:guardianWind` W; `enchantment:marionetteAscension` W; `enchantment:rebuild` W; `enchantment:spiritLink` W | W UnitCalcPre NOTMARIONETTE..NOTDEATHLORD hero rank-grant blocks and own-turn overland NOTGLIDER block; CreateUnit Glider branch. WS-HA/WS-GL original hero-rank/type-context interface and persistent destinations; F257.3 retort tail remains separate. Needs Census. One exact grant-family interface/field inventory and separately bounded follow-up proposals; no new controls and no claim Glider regrants in combat. |
-
-#### Gap subclaim reconciliation
-
-| Subclaim | Exact routing rule / existing owner limit |
-|---|---|
-| DOS cast validator, store, clear/recast, cast→recalc | Holy Weapon→P1/F236.1; C1 Raise Dead creation→F249 (No Heal/healing→F231), but its other caller subclaims remain P3.6. Every other G-C/G-CC/G-RD/G-S key/version is explicitly listed in P3.*. On F250's nine DOS keys, qualification/own-write/Illusion→F250.1/.3/.4, **remaining validator/clear/timing stays P3**. |
-| DOS local pass membership | CP160/C1 BU_Apply_Specials→F277.1/.2; MoM131's two Specials calls→P8.1. Other cast-effect branches→the same P3 row; constructor/quality fields→P5; aura/battlefield/context branches→P7D. These slices map their own actual caller, not an inferred universal Specials schedule. |
-| DOS specific consumer/source holes | Summon-route equivalence→P8.2 (qualified C1 summon migration completed F277.3; remaining route coverage is assigned through F279.4); Survival Instinct C1 predicate→P7D.5 (relative CP160/C1 Specials schedule remains F277.1); Spell Lock C1 Dispel read→P3.9; ranged-distance/LongRange acquisition→P8.3. Typed Cold Immunity/NonCorporeal original meaning→matching P5 field slice. Supernatural version-silence→F180; other flag representation/caller→P5. |
-| Modern cast validator/store/clear/timing and original readers | Holy Weapon→P2/F236.1; all other MG-target/MG-cast cells are listed in P4.*. F250 retains its literal own-write/qualification/refusal scope only; every other subclaim on those same cells remains P4. Rust source-specific gate/clears implementation→F276/F272.7/F242, W Undead timing decision→F235, with unknown callers still listed. |
-| Original input fields and non-cast consumers | DOS G-I/G-Q/G-L→exact P5 field slice; modern MG-origin/associated MC-gap→P6. Existing M3/F41/Q28/F180 retain the narrow questions named above. This is original source mapping, not deferred current-code inventory. |
-| External state and associated original consumers | Every G-X cell→exact P7D slice; every explicit MG-context cell→P7M slice. Same-key context-cast boundaries and MC-gap/MC-script selector/caller questions stay in that slice; W local script bodies are source-present mapping work. Extra unexposed WS-HA/WS-GL grants→P9.4; literal random BloodLust→P9.3. F257.3 retort writes, F213 gates and F273 positioned grants retain their existing scopes; missing input/producer facts are not silently exempted. |
-| Specific script disagreements/hero bridge | Rage→P9.1; Outlander Mechanical→P9.2; literal EncBloodLust→P9.3; D37 ApplyHeroBonus bridge→P10. These specific comparisons take precedence over the corresponding general original-field/context source mapping in P4/P6/P7M, avoiding duplicate readings. Hierophany/Mislead/SoulFlay migration→F272.6; W Vampirism/Revenant decision→F235. |
-
-The preparation slices are not permission to implement all remaining effects. F279.4 still sizes later migration groups; it cannot close missing evidence or authorize unnamed reconstruction. F279.2 must not settle a faithful pilot schedule while required engine evidence identified by the completed P1/P2/P8.1 inventories remains unresolved. F279.3a remains representation-only, then .3c implements evidenced attempts/persistent mutations, then .3b migrates Holy Weapon. No no-op, unexposed context, queued task or broad source locator exempts a row. F279.1f completes current-code census and exact gap reconciliation; F279 remains open.
+Training source reconciliation remains in [F209.1](F209.1.training-flag-reconciliation.md)
+and the actual versioned CreateUnit/OverlandEndTurn/OLSpell scripts. Source-present
+writers still need full preparation/caller/reader qualification. The current plan's
+T groups own that work; base CoM2 Doom Mastery context/helper is E02.a. Completed F273
+positions do not exempt building rows. Unknown original facts require a specifically
+bounded source question, not a second reconstruction of the already available writes.
 
 ## F273.1c execution reconciliation
 
