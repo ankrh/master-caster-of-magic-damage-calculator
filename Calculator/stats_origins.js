@@ -353,6 +353,8 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['control'] },
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:insulation', 'step:b:marionette:books:coldImmunity'] },
+    { origin: 'regionC', versions: SCOPE_MODERN,
+      producers: ['step:c:immolation:coldImmunity'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
       producers: ['postChain:applyHierophanyAbilityStrip'] },
   ],

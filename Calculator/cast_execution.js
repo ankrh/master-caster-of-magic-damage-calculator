@@ -871,7 +871,7 @@ function qualifyUnitCastInputs(input, program) {
       continue;
     }
     if (cell.key.startsWith('producer:')) {
-      if (cell.producers.every(producer => ['step:c:fear:enchantment', 'step:c:immolation:enchantment'].includes(producer))) {
+      if (cell.producers.every(producer => ['step:c:fear:enchantment', 'step:c:immolation:enchantment', 'step:c:immolation:coldImmunity'].includes(producer))) {
         program.coverage[cell.key] = { implemented: true,
           evidence: 'Reference docs/F272.4.dual-source-pilot.md' };
         continue;

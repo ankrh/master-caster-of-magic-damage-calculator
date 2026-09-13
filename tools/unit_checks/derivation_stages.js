@@ -663,11 +663,47 @@ function runCastExecutionChecks(ctx) {
       ctx.executeCastRequests(castOnly, program, [request]);
       assert(!castOnly.persistent.units[0][key] && castOnly.calculated.units[0][key],
         `${version}/${key}: derived ability does not leak into the intrinsic record`);
+      if (key === 'immolation') {
+        assert(!castOnly.persistent.units[0].coldImmunity && castOnly.calculated.units[0].coldImmunity,
+          `${version}: cast Cold Immunity belongs only to the calculated record`);
+        assert(!innate.abilities.coldImmunity && result.abilities.coldImmunity,
+          `${version}: innate-only Immolation grants no Cold Immunity; the admitted cast does`);
+        const grant = castOnly.trace.find(event => event.id === 'immolation:coldImmunity');
+        const ability = castOnly.trace.find(event => event.id === 'immolation:enchantment');
+        assert(grant && ability && grant.sourceOrder === ability.sourceOrder + 1,
+          `${version}: Cold Immunity is a separate immediately following write`);
+        assertEqual(ctx.effectiveDefense(result, version, { coldSpell: true }), 100,
+          `${version}: the published cast grant reaches the cold-spell defense consumer`);
+        assertEqual(ctx.effectiveDefense(innate, version, { coldSpell: true }), innate.def,
+          `${version}: innate Immolation alone leaves cold-spell defense unchanged`);
+        // No shipped one-click descriptor sets coldSpell; these internal claims have no preset path.
+        const calls = castOnly.execution.invocations.filter(call => call.routine === 'modern.recalculate.firstLoop');
+        assertEqual(calls.length, 2, `${version}: baseline and admitted-cast recalculations both execute`);
+        assertEqual(castOnly.trace.filter(event => event.id === 'immolation:coldImmunity').length, 1,
+          `${version}: no grant before the admitted source exists`);
+        delete castOnly.persistent.units[0].CombatEnchantmentFlags.EncImmolation;
+        ctx.runModernRecalculation(castOnly, program.routines,
+          { com: true, tap: -1, tax: -1, tay: -1 });
+        assert(!castOnly.calculated.units[0].coldImmunity,
+          `${version}: a fresh copy removes calculated Cold Immunity when the source disappears`);
+        castOnly.persistent.units[0].coldImmunity = true;
+        ctx.runModernRecalculation(castOnly, program.routines,
+          { com: true, tap: -1, tax: -1, tay: -1 });
+        assert(castOnly.calculated.units[0].coldImmunity,
+          `${version}: absence of cast Immolation preserves copied intrinsic Cold Immunity`);
+      }
       const flat = ctx.deriveUnitStats({ ...supplied, innateAbilities: { lucky: true }, markedAbilities: { [key]: true } });
       assertEqual(flat.castExecution.mode, 'flat', `${version}/${key}: unrelated closure stays on whole-run fallback`);
+      if (key === 'immolation') assert(flat.abilities.coldImmunity,
+        `${version}: whole-run fallback executes the shared Cold Immunity grant`);
       assert(flat.abilities[key] && flat.statTrace.some(event => event.id === `${key}:enchantment`),
         `${version}/${key}: fallback publishes shared source consumer, not requested-map presence`);
     }
+  }
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    const dos = ctx.deriveUnitStats(baseUnitInput({ version, markedAbilities: { immolation: true } }));
+    assert(!dos.abilities.coldImmunity && !dos.statTrace.some(event => event.id === 'immolation:coldImmunity'),
+      `${version}: DOS cast Immolation grants no Cold Immunity`);
   }
   const sanctifyInput = baseUnitInput({ version: 'com2_warlord_1.5.12.9',
     identity: { templateId: 50, baseRace: 'High Men', baseFantastic: false },

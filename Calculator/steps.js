@@ -337,6 +337,7 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'buffs:immolation:combatSource': SCOPE_MODERN,
   'c:fear:enchantment': SCOPE_MODERN,
   'c:immolation:enchantment': SCOPE_MODERN,
+  'c:immolation:coldImmunity': SCOPE_MODERN,
   'b:sanctify': SCOPE_WARLORD,
   'b:sanctify:fantastic': SCOPE_WARLORD,
   'd:sanctify:lateRace': SCOPE_WARLORD,

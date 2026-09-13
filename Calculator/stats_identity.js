@@ -1102,11 +1102,14 @@ function modernDualSourceConsumerSteps() {
     statStep({ id: 'fear:enchantment', sourceId: 'fear', sourceLabel: 'Cloak of Fear',
       phase: 'c', writes: ['fear'], when: u => !!u.EnchantmentFlags.EncCloakofFear,
       apply: u => { u.fear = true; } }),
-    // F275 owns the following source-specific Cold Immunity write.
     // PROVENANCE[immolation:enchantment]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:7:1451cde64dab1128c8c33789
     statStep({ id: 'immolation:enchantment', sourceId: 'immolation', sourceLabel: 'Immolation',
       phase: 'c', writes: ['immolation'], when: u => !!u.EnchantmentFlags.EncImmolation,
       apply: u => { u.immolation = true; } }),
+    // PROVENANCE[immolation:coldImmunity]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:7:1451cde64dab1128c8c33789
+    statStep({ id: 'immolation:coldImmunity', sourceId: 'immolation', sourceLabel: 'Immolation',
+      phase: 'c', writes: ['coldImmunity'], when: u => !!u.EnchantmentFlags.EncImmolation,
+      apply: u => { u.coldImmunity = true; } }),
   ];
 }
 
