@@ -1182,8 +1182,10 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // Rust (Warlord): -3 melee attack. The matching -3 to physical ranged (missile/boulder),
   // weapon stripping, thrown removal, and Large Shield removal are handled in stats.js.
   // Phase d — UnitCalc.CAS!NOTCITY!+10..+22 "unit loses 1/2 of melee/physical range/thrown strength :" "!NOTRUST!".
-  if (version && version.startsWith('com2_warlord')
-      && (hasAbil(abilities, 'rust') || identityPredicates.emitRustStep)) {
+  // Emit the native block for every Warlord recalculation. Its positioned `when`
+  // reads EncRust from the running calculated record (stats.js / cast_execution.js),
+  // so a requested but refused cast cannot manufacture the melee write.
+  if (version && version.startsWith('com2_warlord')) {
     // PROVENANCE[rust]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:10:98745d26b4fbf74694b1a932
     // `SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)-3))` (UnitCalc.CAS!NOTCITY!+13 "SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)-3));") is ungated, while the
     // ranged half three lines down tests `GetStat(U,SRangedType,0)>0 %AND <30` (UnitCalc.CAS!NOTCITY!+17 "IF (GetStat(U,SRangedType,0)>0) %AND (GetStat(U,SRangedType,0)<30) THEN {") — the same

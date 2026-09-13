@@ -9169,3 +9169,11 @@ Apotheosis now supply the prior overland continuations needed to form the calcul
 Rust request boundary. Two fixtures distinguish calculated from permanent Fantastic; unresolved
 producer and identity families continue through the explicit flat fallback. Source reconstruction
 and review artifacts are under `Reference docs/Caster binary/F276-source.*` and `.reviews/rust-four/`.
+
+### F272.7 admitted Rust publication — 2026-09-13
+
+Qualified Warlord execution now publishes Rust from final calculated `EncRust`, and the region-d
+melee step is emitted independently of the requested ability map. Accepted and refused requests
+therefore share F276's one calculated-Fantastic admission decision. The temporary whole-run flat
+mode retains its marked-input publication until F279.5. F242 still owns permanent clears. Claude
+Opus 5 low found no correctness defects; review session `4f59b08c-23be-4b19-8776-08a93dbdef49`.

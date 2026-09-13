@@ -438,8 +438,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   const permanentFantasticAt = (u, runCtx) => (runCtx && runCtx.base
     ? !!runCtx.base.fantastic : !!u.fantastic);
   // Qualified consumers read the admitted native carrier. The fallback keeps its
-  // marked-input term until the outstanding dependency closures are migrated.
-  // F272.7 owns public Rust publication and retirement of bare requested emission.
+  // marked-input term until F279.5 removes the whole-run flat path.
   const rustActiveAt = (u, runCtx) => version.startsWith('com2_warlord')
     && (castMode ? !!u.EnchantmentFlags?.EncRust
       : !!abilityHalves.markedAbilities.rust && !permanentFantasticAt(u, runCtx));
@@ -1965,9 +1964,9 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // one of the thirteen keys that moved a number. Each writes a `statRecord` field at its own
   // block's rank and is read back after the chain.
   //
-  // Rust is admitted at the positioned cast request. Its recalculation block
-  // consumes native EncRust without testing Fantastic again. F272.7 owns the
-  // remaining public ability projection; F279.5 owns the unqualified flat path.
+  // Rust is admitted at the positioned cast request. Its recalculation block consumes native
+  // EncRust without testing Fantastic again, and final publication projects that same carrier.
+  // F279.5 owns the unqualified flat path.
   //
   // Inner Power's suppression went the same way with F200's Insulation stage, but as a gate
   // rather than a drop: `c:innerPower` had no `when`, so suppressing the published key *was* the
@@ -2031,7 +2030,6 @@ function prepareUnitStatCalculation(input, castMode = false) {
     // The Outlander reform block's eligibility record: the gate of `b:battleArmor` and
     // `b:magitekEngine`, neither of which has an ability key any more (F198).
     outlanderReform,
-    emitRustStep: castMode,
     emitSpiritLinkStep: castMode,
     strengthFields,
     // What a stackmate provides, kept apart from what this unit provides so the maximum is taken
@@ -2827,6 +2825,13 @@ function prepareUnitStatCalculation(input, castMode = false) {
   for (const key of ['resistElements', 'elementalArmor', 'flameBlade', 'guardianWind']) {
     const present = unitEnchantmentPresent(statUnit, version, key, statRunContext.base);
     if (present || key in grantedAbilities) grantedAbilities[key] = present;
+  }
+  // Qualified execution publishes the native carrier left by the admitted handler and final
+  // recalculation. The temporary whole-run flat fallback has no positioned EncRust writer yet;
+  // it retains the marked-input approximation until F279.5 removes that execution mode.
+  if (isWarlord && castMode) {
+    const rustPresent = unitEnchantmentPresent(statUnit, version, 'rust', statRunContext.base);
+    if (rustPresent || 'rust' in grantedAbilities) grantedAbilities.rust = rustPresent;
   }
   for (const key of ['transmuteEquipment', 'fieryBlade']) {
     const native = UNIT_ENCHANTMENT_FIELDS[key].modern;

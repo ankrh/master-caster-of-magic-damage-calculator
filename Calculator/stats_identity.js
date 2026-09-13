@@ -1319,11 +1319,11 @@ function curseRefusedByImmunity(record, key, version, eyeOfHeaven) {
 // (`tools/unit_checks/ability_origins.js`) guard against treating a template statement as a cast.
 // The seed's positioned-write check verifies producer availability, a separate claim.
 //
-// The nine have dedicated native curse carriers. Rust's qualified handler now
-// writes EncRust after F276's calculated target-time admission; its older flat
-// placement still projects weaponMaterial. F272.7 owns public Rust state and
-// F242 the remaining permanent clears. Hierophany, Mislead and Soul Flay retain
-// their separate unfinished migrations; see runMarkedDebuffPhaseChecks.
+// The nine have dedicated scalar curse carriers. Rust's qualified handler writes native EncRust
+// after F276's calculated target-time admission; its final publication and region-d readers use
+// that carrier, while the older flat placement still projects weaponMaterial. F242 owns the
+// remaining permanent clears. Hierophany, Mislead and Soul Flay retain their separate unfinished
+// migrations; see runMarkedDebuffPhaseChecks.
 function curseCastSteps(version, marked, eyeOfHeaven) {
   const isWarlord = !!(version && version.startsWith('com2_warlord'));
   // The body every one of them has: the mark is the value, and the immunities on the record at
@@ -1445,6 +1445,7 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   fieryBlade: FLAME_BLADE_FIELD,
   guardianWind: { modern: 'EncGuardianWind', dos: 0x00000002 },
   transmuteEquipment: { modern: 'EncTransmuteEquipment' },
+  rust: { modern: 'EncRust' },
 });
 
 function unitEnchantmentPresent(record, version, key, permanent) {

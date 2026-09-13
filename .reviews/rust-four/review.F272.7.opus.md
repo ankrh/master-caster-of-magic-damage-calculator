@@ -1,0 +1,15 @@
+I checked all four changed sites and the surrounding code, and found **no blocking or correctness defects**. I only read and searched the code; I didn't run tests, so the test results come from the evidence you supplied.
+
+**What I checked:**
+- **Final public state comes from native recalculation:** confirmed. `stats.js:2833-2836` publishes `rust` from `unitEnchantmentPresent(statUnit, …)`. For CoM2 versions that function reads only `record.EnchantmentFlags.EncRust` on the final calculated record (`stats_identity.js:1454`). The requested key isn't consulted in cast mode. The `'rust' in grantedAbilities` term only overwrites a key that's already there with the native value, so a refused request publishes `false`.
+- **Refused requests can't reach melee:** confirmed. The block is now emitted for every Warlord recalculation (`combat_abilities.js:1188`), and the wrapper at `stats.js:2040-2045` puts `when: rustActiveAt` in its place. In cast mode that reads only `u.EnchantmentFlags?.EncRust` (`stats.js:444`). There's also a second native gate at `cast_execution.js:682-683`. Removing `emitRustStep` doesn't reopen the requested map as a way in.
+- **Flat fallback still works:** confirmed. Publication is limited to `castMode`, and in flat mode `rustActiveAt` still uses `markedAbilities.rust && !permanentFantasticAt` (`stats.js:445`). Now that the step is always emitted, the flat path is gated by `when` alone, which gives the same result as before.
+- **No second eligibility predicate:** confirmed. The only Fantastic test in the new code is the existing flat-only `permanentFantasticAt`. The native reader and the publication both read EncRust alone.
+- **F242's clears weren't touched:** confirmed. The diff doesn't change the weapon-strip, thrown or Large Shield logic; they stay inside the existing region-d `apply`. No clear of `EncRust` or permanent-carrier write was added.
+- **Side effect of the new field entry:** adding `rust` to `UNIT_ENCHANTMENT_FIELDS` also adds it to the seeded key set (`stats_identity.js:1165`). That brings it under the F253 halts on stated keys outside a version's scope. There's precedent for this: `transmuteEquipment` is also listed as modern-only. The passing suite suggests nothing breaks, but I didn't test a non-Warlord input with Rust marked.
+
+**Optional suggestions (comments only, no behaviour change):**
+1. **Low: `stats_identity.js:1322-1325`** still says "F272.7 owns public Rust state", which this change delivers. Reword it to say public state now comes from the native aggregate and F242 owns the remaining clears.
+2. **Low: `stats.js:442`** ("F272.7 owns public Rust publication and retirement of bare requested emission") and the similar note near `stats.js:1969` are now out of date. Update them the same way.
+
+**On tests:** the checks added to `derivation_stages.js` belong to an existing suite. With the accepted and refused calculated-record fixtures and the flat-mode check, every claim above is covered. I don't recommend any new test.

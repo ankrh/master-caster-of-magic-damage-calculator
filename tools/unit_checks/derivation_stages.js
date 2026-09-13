@@ -1068,6 +1068,12 @@ function runCastExecutionChecks(ctx) {
     'Spirit Link late clear leaves the calculated record non-Fantastic after Apotheosis reasserts permanent Fantastic');
   assert(rustSequence.statTrace.some(event => event.id === 'rust'),
     'one admitted Rust carrier drives the native region-d arithmetic');
+  const rustApplication = rustSequence.castExecution.admissions.find(event =>
+    event.kind === 'application' && event.requestId === rustAdmission.requestId);
+  assert(rustApplication && rustApplication.changed,
+    'admitted Rust writes its native combat-source carrier before recalculation');
+  assertEqual(rustSequence.abilities.rust, true,
+    'final publication reads admitted EncRust from the recalculated native aggregate');
   const apotheosisCalls = rustSequence.statInvocations.filter(call =>
     call.requestId === rustAdmissions[1].requestId && call.routine === 'modern.recalculate.firstLoop');
   assertEqual(apotheosisCalls.length, 3,
@@ -1088,10 +1094,16 @@ function runCastExecutionChecks(ctx) {
   const clergyRustAdmission = clergyRust.castExecution.admissions.filter(event => event.kind === 'admission')[1];
   assert(!clergyRustAdmission.admitted && clergyRustAdmission.reads[0].value[0].fantastic,
     'Sanctify clergy Fantastic is visible to Rust on the calculated record and refuses the curse');
+  assertEqual(clergyRust.abilities.rust, false,
+    'a refused Rust request publishes no Rust ability from the final calculated record');
+  assert(!clergyRust.statTrace.some(event => event.id === 'rust'),
+    'the native melee reader ignores the bare requested key after refusal');
   const unsupportedRust = ctx.deriveUnitStats({ ...rustSequenceInput,
     markedAbilities: { rust: true, ccFlight: true } });
   assertEqual(unsupportedRust.castExecution.mode, 'flat',
     'unmigrated identity-producing combinations retain explicit whole-run fallback');
+  assertEqual(unsupportedRust.abilities.rust, true,
+    'whole-run flat fallback retains its explicit marked-Rust publication approximation');
   // Exercise the public preset-to-card projection, but leave all numeric expectations to
   // the preset runner. A green numeric fixture must not conceal whole-run fallback.
   const presetContext = require('../calculator_sources').loadPresetContext();
