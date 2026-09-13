@@ -415,7 +415,8 @@ function selectUnitCastExecution(input) {
     input.markedAbilities?.[key] || input.innateAbilities?.[key]);
   const elemental = ['resistElements', 'elementalArmor', 'lavaSmelterResistElements',
     'lavaSmelterElementalArmor'].some(key => input.markedAbilities?.[key]);
-  const program = elemental || dualSource || (input.markedAbilities && (input.markedAbilities.holyWeapon
+  const golem = unittypeIs(input.version, unitIdentityRecordSeed(input).unittype, 'golem');
+  const program = golem || elemental || dualSource || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify))) || scheduleOnly
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -450,9 +451,19 @@ function executeQualifiedUnitCasts(input, selection) {
 }
 // Restricted dependency closure for the first cast-to-consumer migration. Additional
 // controls keep the explicit whole-run fallback until their assigned migrations land.
+// Bounded static template projection audited in Reference docs/F251.3.golem-protection.md.
+// These are qualification capabilities, not another roster or grant writer.
+const GOLEM_CAST_INNATE_KEYS = Object.freeze(['deathImmunity', 'poisonImmunity',
+  'fireImmunity', 'coldImmunity', 'stoningImmunity']);
+function golemCastInnateCovered(version, key) {
+  return GOLEM_CAST_INNATE_KEYS.includes(key)
+    || (version === 'com2_warlord_1.5.12.9' && key === 'mechanical');
+}
+
 function unitCastDomain(input) {
   const identity = unitIdentityRecordSeed(input);
   const reasons = [];
+  const golem = unittypeIs(input.version, identity.unittype, 'golem');
   if (!input.version.startsWith('com2') && dosRaceByte(identity.race) === null) {
     reasons.push('DOS current race has no established source byte');
   }
@@ -461,7 +472,7 @@ function unitCastDomain(input) {
   const summon = input.version === 'com_6.08'
     && !!(input.markedAbilities?.combatSummoned || input.innateAbilities?.combatSummoned);
   if (Object.values(unittypeIdsForVersion(input.version)).includes(identity.unittype)
-      && !(summon && identity.unittype === 37)) {
+      && !golem && !(summon && identity.unittype === 37)) {
     reasons.push('special unit constructor or conversion');
   }
   if (input.version === 'com_6.08' && !Number.isInteger(identity.unittype)) {
@@ -470,11 +481,18 @@ function unitCastDomain(input) {
   if (input.version === 'com_6.08' && (identity.unittype < 0 || identity.unittype > 255)) {
     reasons.push('CoM permanent unit type outside byte domain');
   }
+  // MASTER.CAS SCustomAttribute is one Custom19 scalar: Mechanical=1, Clergy=2.
+  // Separate input flags cannot establish both values on the same native record.
+  if (golem && input.version === 'com2_warlord_1.5.12.9'
+      && input.innateAbilities?.mechanical && input.innateAbilities?.clergy) {
+    reasons.push('conflicting Warlord Custom19 projections: Mechanical=1 and Clergy=2');
+  }
   for (const source of ['innateAbilities', 'markedAbilities']) {
     for (const [key, value] of Object.entries(input[source] || {})) {
       if (value === false || value === 0 || value === '' || value === 'none' || value == null) continue;
       if (source === 'markedAbilities' && key === 'marionettePrimary'
         && !input.markedAbilities.channeler && !(input.innateAbilities || {}).channeler) continue;
+      if (golem && source === 'innateAbilities' && golemCastInnateCovered(input.version, key)) continue;
       if (!dos && ['fear', 'immolation'].includes(key)) continue;
       if (dos && ['combatSummoned', 'survivalInstinct', 'charmOfLife'].includes(key)) continue;
       if (input.version === 'com2_warlord_1.5.12.9'
@@ -494,6 +512,9 @@ function unitCastDomain(input) {
     'irrecoverableDamage', 'undeadDamage', 'baseBonusHp', 'toBlkMod',
     'hitChance', 'hitMelee', 'hitRanged', 'hitThrown', 'hitBreath', 'chaosChannels']) {
     if (dos && ['nodeAura', 'chaosSurge', 'enemyEternalNight', 'darkness', 'trueLight'].includes(key)) continue;
+    // Warlord UNITS.INI [81]: Hit=40 and ToDefend=40 are template modifiers +10.
+    if (golem && input.version === 'com2_warlord_1.5.12.9'
+        && ['hitChance', 'toBlkMod'].includes(key) && Number(input[key]) === 10) continue;
     if (input[key] && input[key] !== 'none' && input[key] !== '0') reasons.push(`input:${key}`);
   }
   for (const key of ['atk', 'rtb', 'def', 'res', 'hp', 'figs', 'dmg']) {
@@ -743,9 +764,11 @@ function buildUnitCastProgram(version) {
     make('dos.load.afterDamage', noSteps);
     make('dos.initial.externalContext', noSteps);
     make('dos.cast.aggregation', noSteps);
+    make('dos.constructor.toMask', state => [
+      ...selected(step => step.id === 'golem:resistElements'),
   // STAT-FORMULA[holyWeapon:constructorReset]
   // PROVENANCE[holyWeapon:constructorReset]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:34:20d77020accf9f4d3794d92b
-    make('dos.constructor.toMask', state => [{ ...nativeStep('holyWeapon:constructorReset', 'a',
+      { ...nativeStep('holyWeapon:constructorReset', 'a',
       ['toHit', 'toHitMelee', 'toHitRtb', 'toBlk', 'holyWeaponConsumed'], u => {
         u.toHit = state.template.toHit; u.toHitMelee = 0; u.toHitRtb = 0; u.toBlk = 30;
         u.holyWeaponConsumed = false;
@@ -914,7 +937,8 @@ function buildUnitCastProgram(version) {
 function qualifyUnitCastInputs(input, program) {
   const domain = unitCastDomain(input);
   const elementalEvidence = 'Reference docs/F272.3.elemental-casts.md';
-  const evidence = input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities?.sanctify
+  const evidence = unittypeIs(input.version, domain.identity.unittype, 'golem')
+    ? 'Reference docs/F251.3.golem-protection.md' : input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities?.sanctify
     ? 'Reference docs/F273.1c.sanctify-execution.md' : 'Reference docs/F279.3b.holy-weapon-pilot.md';
   const inputRoots = new Set(['version', 'prefix', 'identity', 'name', 'unitType', 'race',
     'level', 'weapon', 'armor', 'rtbType', 'figs', 'atk', 'rtb', 'modernAttacks', 'def', 'res',
@@ -925,7 +949,7 @@ function qualifyUnitCastInputs(input, program) {
     'warpReality', 'hurricane', 'poxHost', 'generic', 'chaosChannels']);
   // These are the explicitly inspected producer families. Unknown census producers are
   // unresolved, even if a future origin-table addition happens to name an inactive input.
-  const excludedProducer = producer => /^(step:(?:b:marionette:|training:(?:pillarOfFaith:lucky|sanctaBasilica:|militaryWorkshop|armorclad|militaryDrilling|lavaSmelter:|energyCannon|temporalDrive|altarOfTheMoon|malnourished|motherFungus|powerEngine|magitekScience)|d:(?:blazeOfGlory|energyWeaponry|fortification|rust|pneumaField|venom)|b:(?:insulation|divineProtection|magitekEngine|eyeOfHeaven|bombsGrenades)|c:trueSight)|postChain:apply(?:HierophanyAbilityStrip|AngelicGuardiansEffects)|step:a:golem:resistElements|control:hillfort|grant:the item-power loop sets U.darkforce)/.test(producer);
+  const excludedProducer = producer => /^(step:(?:b:marionette:|training:(?:pillarOfFaith:lucky|sanctaBasilica:|militaryWorkshop|armorclad|militaryDrilling|lavaSmelter:|energyCannon|temporalDrive|altarOfTheMoon|malnourished|motherFungus|powerEngine|magitekScience)|d:(?:blazeOfGlory|energyWeaponry|fortification|rust|pneumaField|venom)|b:(?:insulation|divineProtection|magitekEngine|eyeOfHeaven|bombsGrenades)|c:trueSight)|postChain:apply(?:HierophanyAbilityStrip|AngelicGuardiansEffects)|control:hillfort|grant:the item-power loop sets U.darkforce)/.test(producer);
   for (const cell of castInputCells(input)) {
     if (domain.reasons.length) {
       program.coverage[cell.key] = { evidence, owner: 'F279.4 / assigned migration owners',
@@ -933,6 +957,10 @@ function qualifyUnitCastInputs(input, program) {
       continue;
     }
     if (cell.key.startsWith('producer:')) {
+      if (cell.producers.every(producer => producer === 'step:a:golem:resistElements')) {
+        program.coverage[cell.key] = { implemented: true, evidence: 'Reference docs/F251.3.golem-protection.md' };
+        continue;
+      }
       if (cell.producers.every(producer => ['step:training:lavaSmelter:resistElementsAlias',
         'step:training:lavaSmelter:elementalProtection'].includes(producer))) {
         program.coverage[cell.key] = { implemented: true, evidence: elementalEvidence };
@@ -945,6 +973,9 @@ function qualifyUnitCastInputs(input, program) {
       }
       if (cell.producers.every(excludedProducer)) program.coverage[cell.key] = {
         evidence, excludes: () => true };
+    } else if (unittypeIs(input.version, domain.identity.unittype, 'golem')
+        && cell.category === 'innateAbilities' && golemCastInnateCovered(input.version, cell.key.split(':')[1])) {
+      program.coverage[cell.key] = { implemented: true, evidence: 'Reference docs/F251.3.golem-protection.md' };
     } else if (['initialization', 'records', 'externalScope', 'publication',
       'markedAbilities:holyWeapon', 'markedAbilities:marionettePrimary',
       'markedAbilities:resistElements', 'markedAbilities:elementalArmor',

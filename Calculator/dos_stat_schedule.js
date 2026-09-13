@@ -158,7 +158,7 @@ function installDosStatSchedule(program, getPlan, getInput) {
     persistent: ['race', 'fantastic', 'type'], calculated: ['race', 'fantastic'],
   });
   routines['dos.constructor.toMask'].recordReads = () => ({
-    persistent: ['mutations', 'weaponMaterial'], calculated: ['race', 'fantastic'],
+    persistent: ['type', 'mutations', 'weaponMaterial'], calculated: ['race', 'fantastic'],
   });
 
   const tail = routines['dos.specials'].steps;

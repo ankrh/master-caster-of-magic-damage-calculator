@@ -810,6 +810,97 @@ function runCastExecutionChecks(ctx) {
     assertEqual(!!published.abilities.resistElements, !fantastic,
       'fresh copy removes removed cast protection and preserves eligible training aggregate');
   }
+  // F251.3: intrinsic producer timing, source record choice and refused-request
+  // structure cannot be distinguished by equal public damage moments.
+  for (const version of ['com_6.08', 'com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const modern = version.startsWith('com2');
+    const warlord = version === 'com2_warlord_1.5.12.9';
+    const innate = { deathImmunity: true, poisonImmunity: true, fireImmunity: true,
+      coldImmunity: true, stoningImmunity: true,
+      ...(warlord ? { mechanical: true } : {}) };
+    const supplied = baseUnitInput({ version,
+      identity: { templateId: 81, baseRace: modern ? 'Dwarf' : 'Dwarven', baseFantastic: false },
+      innateAbilities: innate, ...(warlord ? { hitChance: 10, toBlkMod: 10 } : {}),
+      markedAbilities: { resistElements: true, elementalArmor: true } });
+    const initial = ctx.deriveUnitStats({ ...supplied, markedAbilities: {} });
+    assertEqual(initial.castExecution.mode, 'cast', `${version}: Golem without a cast uses native initialization`);
+    assert(initial.abilities.resistElements && !initial.abilities.elementalArmor,
+      `${version}: initialization publishes the intrinsic item source without inventing a cast`);
+    assertEqual(initial.castExecution.admissions.length, 0, `${version}: intrinsic grant is not an attempted effect`);
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const requests = ctx.unitCastRequests(supplied);
+    const observations = [];
+    const routine = program.routines[modern ? 'modern.recalculate.firstLoop' : 'dos.constructor.toMask'];
+    const steps = routine.steps;
+    routine.steps = (...args) => steps(...args).map(step => step.id !== 'golem:resistElements' ? step : {
+      ...step, apply: (u, runCtx) => {
+        observations.push({ aggregateBefore: modern && !!u.EnchantmentFlags.EncResistElements });
+        step.apply(u, runCtx);
+        observations[observations.length - 1].aggregateAfter = modern && !!u.EnchantmentFlags.EncResistElements;
+      },
+    });
+    ctx.executeCastRequests(state, program, [...requests, { ...requests[0], id: 'golem:repeat' }]);
+    assertEqual(state.events.filter(e => e.kind === 'admission').map(e => e.admitted).join(','),
+      modern ? 'true,true,false' : 'false,true,false',
+      `${version}: native item occupancy and independent Armor admission retain the version's own rule`);
+    const count = modern ? 3 : 2;
+    assertEqual(observations.length, count, `${version}: each actual recalculation reuses the intrinsic source step`);
+    assertEqual(state.execution.invocations.filter(call => call.routine ===
+      (modern ? 'modern.recalculate.firstLoop' : 'dos.constructor.toMask')).length, count,
+    `${version}: refused requests do not invoke an admitted continuation`);
+    const current = modern ? state.calculated.units[0] : state.calculated;
+    const permanent = modern ? state.persistent.units[0] : state.persistent;
+    for (const key of Object.keys(innate)) assert(current[key] && permanent[key],
+      `${version}: static innate ${key} survives initialization and every admitted continuation`);
+    if (modern) {
+      assert(!observations[0].aggregateBefore && !observations[0].aggregateAfter,
+        `${version}: first Golem item write does not remerge the aggregate before UnitCalcPre`);
+      assert(current.ItemEnchantmentFlags.EncResistElements && current.EnchantmentFlags.EncResistElements,
+        `${version}: late merge exposes intrinsic protection to combat readers`);
+      assert(!permanent.ItemEnchantmentFlags.EncResistElements && !permanent.EnchantmentFlags.EncResistElements,
+        `${version}: calculated intrinsic grant never becomes a permanent item/aggregate flag`);
+      permanent.CombatEnchantmentFlags = {};
+      ctx.runModernRecalculation(state, program.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+      const published = program.publish(state, supplied);
+      assert(published.abilities.resistElements && !published.abilities.elementalArmor,
+        `${version}: removing cast carriers leaves intrinsic protection after a fresh copy`);
+    } else {
+      assert((current.item_enchantments & 0x0200) && !(current.enchantments & 0x0200)
+        && (current.enchantments & 0x0400) && !permanent.enchantments,
+      `${version}: refused Resist stays item-only while admitted Armor stays battle-only`);
+      const call = state.execution.invocations.find(call => call.routine === 'dos.constructor.toMask');
+      const trace = state.executionTrace.materialize().filter(e => e.invocation?.id === call.id);
+      const grantIndex = trace.findIndex(e => e.id === 'golem:resistElements');
+      const baseIndex = trace.findIndex(e => e.id === 'constructorBase');
+      assert(grantIndex >= 0 && baseIndex >= 0 && grantIndex < baseIndex,
+      'CoM1: item grant precedes constructor base reads');
+      current.item_enchantments |= 0x80;
+      ctx.runDosConstructor(state, program.routines);
+      assert((current.item_enchantments & 0x0200) && !(current.item_enchantments & 0x80),
+        'CoM1: constructor Land Link clear retains intrinsic protection');
+      for (const [type, alias, expected] of [[81, 50, true], [50, 81, false]]) {
+        const fresh = ctx.createCastState(version, program.prepare(supplied));
+        fresh.persistent.type = type; fresh.persistent.unittype = alias;
+        program.initialize(fresh);
+        assertEqual(!!(fresh.calculated.item_enchantments & 0x0200), expected,
+          'CoM1: intrinsic constructor reads permanent.type, not unittype projection');
+      }
+    }
+    if (warlord) {
+      const contradictory = ctx.deriveUnitStats({ ...supplied,
+        innateAbilities: { ...innate, clergy: true } });
+      assertEqual(contradictory.castExecution.mode, 'flat',
+        'Warlord: conflicting Mechanical/Clergy values cannot qualify one native Custom19 scalar');
+      assert(contradictory.castExecution.qualification.cells.some(cell =>
+        cell.status === 'unresolved' && cell.reason.includes('Custom19')),
+      'Warlord: the execution ledger names the conflicting native field');
+    }
+    const fallback = ctx.deriveUnitStats({ ...supplied, markedAbilities: { ...supplied.markedAbilities, ironSkin: true } });
+    assertEqual(fallback.castExecution.mode, 'flat', `${version}: unmigrated extra effect keeps the whole run flat`);
+    assert(fallback.castExecution.qualification.cells.some(cell => cell.status === 'unresolved'),
+      `${version}: fallback retains an explicit outstanding-coverage ledger`);
+  }
   const sanctifyInput = baseUnitInput({ version: 'com2_warlord_1.5.12.9',
     identity: { templateId: 50, baseRace: 'High Men', baseFantastic: false },
     innateAbilities: { clergy: true }, markedAbilities: { sanctify: true, holyWeapon: true } });

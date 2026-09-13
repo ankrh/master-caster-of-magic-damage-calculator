@@ -386,7 +386,11 @@ function runSeededRecordTypeFieldChecks(ctx) {
           if (isStatRecord) seen.push({ seed, base: runCtx.base, finished });
           return finished;
         };
-        ctx.deriveUnitStats(baseUnitInput({ version, identity }));
+        // This checks the preparation seed and its single flat-copy boundary. Native
+        // programs intentionally copy that seed into distinct records and invoke many
+        // routines; derivation_stages owns those record/call claims. F279.5 removes
+        // this flat-path probe with the temporary executor it inspects.
+        ctx.prepareUnitStatCalculation(baseUnitInput({ version, identity })).runFlat();
         assertEqual(seen.length, 1, `${label}: exactly one stat-record run to read`);
         const { seed, base, finished } = seen[0];
         assert(!!base, `${label}: a:baseCopy published the permanent record`);
@@ -525,7 +529,11 @@ function runInputBoundaryRecordChecks(ctx) {
           if (Object.prototype.hasOwnProperty.call(unit, 'race')) statRecords.push(unit);
           return realRunStatSteps(steps, unit, runCtx);
         };
-        ctx.deriveUnitStats(baseUnitInput({ version, identity }));
+        // This checks the preparation seed and its single flat-copy boundary. Native
+        // programs intentionally copy that seed into distinct records and invoke many
+        // routines; derivation_stages owns those record/call claims. F279.5 removes
+        // this flat-path probe with the temporary executor it inspects.
+        ctx.prepareUnitStatCalculation(baseUnitInput({ version, identity })).runFlat();
 
         assertEqual(statRecords.length, 1, `${label}: exactly one stat record is run`);
         assert(typeReads.length >= 1,

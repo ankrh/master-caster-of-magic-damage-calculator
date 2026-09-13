@@ -653,7 +653,10 @@ function precalcBinaryStatSteps(ctx) {
     statStep({ id: 'golem:resistElements', sourceId: 'golem', sourceLabel: 'Golem', phase: 'a',
       writes: [ctx.version.startsWith('com2_') ? 'ItemEnchantmentFlags' : 'item_enchantments'],
       recordValues: true,
-      when: (u, runCtx) => unittypeIs(ctx.version, runCtx.base.unittype, 'golem'),
+      // Qualified DOS invokes BU_Construct against _UNITS[].type. F279.5's flat
+      // placement still has only the identity projection; modern reads BaseUnits.unittype.
+      when: (u, runCtx) => unittypeIs(ctx.version, !ctx.version.startsWith('com2_') && runCtx.state
+        ? requiredCastField(runCtx.base, 'type', 'persistent') : runCtx.base.unittype, 'golem'),
       apply: u => {
         if (ctx.version.startsWith('com2_')) u.ItemEnchantmentFlags.EncResistElements = true;
         else u.item_enchantments |= ELEMENTAL_PROTECTION_FIELDS.resistElements.dos;
