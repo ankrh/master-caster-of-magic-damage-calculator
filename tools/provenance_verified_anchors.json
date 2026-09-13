@@ -390,5 +390,7 @@
   "pairToHitModifiers": "2bdd40c5b2d011bc0aaf796656e65ce7062b13a35d1ed1fe97e3fda359de3cec",
   "resolutionToBlockContext": "0db8c0a353cad6b4d84736c4e990379a337317e9409dfe08700f279af6f5e47e",
   "dosEffectiveResistance:elementalArmor": "127e5db70007659f326b80183543846ce7b25c3dbbece69e0a99c28cf8eec43d",
-  "dosEffectiveResistance:resistElements": "0a5daf626b350694dc9804a14e91d5340e5b1b89121ee8afa927023c7c264426"
+  "dosEffectiveResistance:resistElements": "0a5daf626b350694dc9804a14e91d5340e5b1b89121ee8afa927023c7c264426",
+  "golem:resistElements": "c5c41139ef705c2a14e30d072be2ac6225e54dd09f112fa62075fb78fbc70778",
+  "modernEquipmentEnchantmentMerge": "8f5c10ecbae86cab109524e11cd4a1dcea0e50d1822fe50a91abf0f538022e84"
 }

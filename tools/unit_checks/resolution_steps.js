@@ -14,7 +14,7 @@ function runResolutionStepChecks(ctx) {
     unitType: 'normal',
     abilities: {
       largeShield: true,
-      elemArmor: 'resistElements',
+      resistElements: true,
       bless: true,
       missileImmunity: true,
       weaponImmunity: true,

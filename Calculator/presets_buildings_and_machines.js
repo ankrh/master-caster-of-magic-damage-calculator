@@ -432,7 +432,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.700, sdDmgToB: 0.458 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A tokenisation artefact - containsRun looks for \'lava smelter resist elements\' / \'lava smelter resist elem\' and \'lava smelter elemental armor\' / \'lava smelter elem armor\', and the key says \'lava smelter protections stack warlord\'. The key names the interaction rather than either operand, and the sweep binds one candidate at a time, so a stacking claim can have no single named candidate. Both operands are live: they are two separate writes to effectiveDefense with independent gates, +4 at combat_effects.js:438-440 and +12 at :442-444, so ablating either leaves the other\'s write standing. This is the only fixture in the preset set that puts both effects on one unit - every other carrier is either a single lavaSmelter flag or the legacy single-valued `elemArmor` selector.',
+        'Keep. A tokenisation artefact - containsRun looks for \'lava smelter resist elements\' / \'lava smelter resist elem\' and \'lava smelter elemental armor\' / \'lava smelter elem armor\', and the key says \'lava smelter protections stack warlord\'. The key names the interaction rather than either operand, and the sweep binds one candidate at a time, so a stacking claim can have no single named candidate. Both operands are live: they are two separate writes to effectiveDefense with independent gates, +4 at combat_effects.js:438-440 and +12 at :442-444, so ablating either leaves the other\'s write standing.',
     },
   },
 

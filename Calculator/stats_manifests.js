@@ -140,7 +140,7 @@ const CHAIN_MOM_1_31 = versionChain('mom_1.31', [
   // is this list's own ruling — the writes touch disjoint fields, and no source ranks them.
   // Bless joined them in F244.3g, when the owned Marionette's Life-ascension `EncBless` write made
   // `bless` a record field; its control is offered in every engine, so the step is too.
-  'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:haste:cast', 'buffs:bless:cast',
+  'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -180,7 +180,7 @@ const CHAIN_MOM_CP_1_60 = versionChain('mom_cp_1.60.00', [
   // is this list's own ruling — the writes touch disjoint fields, and no source ranks them.
   // Bless joined them in F244.3g, when the owned Marionette's Life-ascension `EncBless` write made
   // `bless` a record field; its control is offered in every engine, so the step is too.
-  'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:haste:cast', 'buffs:bless:cast',
+  'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -225,7 +225,7 @@ const CHAIN_COM_6_08 = versionChain('com_6.08', [
   // The five beneficial cast flags with no roster row, then the nine curse writes: a curse an
   // immunity refuses is never made, rather than made and stripped (F244.3b). Order within a phase
   // is this list's own ruling — the writes touch disjoint fields, and no source ranks them.
-  'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:haste:cast', 'buffs:bless:cast',
+  'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -235,7 +235,7 @@ const CHAIN_COM_6_08 = versionChain('com_6.08', [
   'debuffs:weakness:cast', 'debuffs:blackSleep:cast', 'debuffs:shatter:cast',
   'debuffs:vertigo:cast', 'debuffs:warpAttack:cast', 'debuffs:warpDefense:cast',
   'debuffs:warpResist:cast', 'debuffs:mindStorm:cast',
-  'a:baseCopy',
+  'a:baseCopy', 'a:golem:resistElements',
   // F279.5's temporary whole-run flat fallback only. The authoritative DOS schedule
   // is dos_stat_schedule.js: these calculated writes run once after Load_Battle_Unit
   // and before battlefield effects, not at this legacy head-of-a rank. The flat
@@ -282,7 +282,7 @@ const CHAIN_COM2_1_05_11 = versionChain('com2_1.05.11', [
   // Discipline and Spell Lock controls and Rebuild is Warlord's (F244.3b–F244.3g) — then Destiny's three
   // per-pass permanent writes, then the nine curse writes. Order within a phase is this list's own
   // ruling: the writes touch disjoint fields and no source ranks them (F244.3b).
-  'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:discipline:cast',
+  'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:discipline:cast',
   'buffs:haste:cast', 'buffs:spellLock:cast', 'buffs:bless:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
@@ -292,11 +292,11 @@ const CHAIN_COM2_1_05_11 = versionChain('com2_1.05.11', [
   'debuffs:weakness:cast', 'debuffs:blackSleep:cast', 'debuffs:shatter:cast',
   'debuffs:vertigo:cast', 'debuffs:warpAttack:cast', 'debuffs:warpDefense:cast',
   'debuffs:warpResist:cast', 'debuffs:mindStorm:cast',
-  'a:baseCopy', 'a:modernEnchantmentMerge',
+  'a:baseCopy', 'a:modernEnchantmentMerge', 'a:golem:resistElements',
   'a:combatSummoned', 'a:chosen', 'a:constructCatapult', 'a:callToArmsPaladins',
   'a:chaosChannels:fireBreath:race', 'a:chaosChannels:fireBreath',
   'c:level:fantastic', 'c:destiny', 'c:level', 'c:focusMagic',
-  'c:lucky', 'c:darkForce', 'c:heavenlyLight', 'c:weapon',
+  'c:modernEquipmentEnchantmentMerge', 'c:lucky', 'c:darkForce', 'c:heavenlyLight', 'c:weapon',
   // $0059E810, between `ApplyMagicWeapons` ($0059E4AD) and Endurance ($0059EC03).
   'c:trueSight',
   'c:fear:enchantment', 'c:endurance', 'c:discipline', 'c:chaosChannels:flight',
@@ -390,7 +390,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // `buffs:discipline:cast` overwrites the `overland` `training:militaryDrilling` left (F244.3d).
   // `buffs:haste:cast` is the card's Haste mark, which no roster row can carry now that
   // `training:temporalDrive` has made `haste` a record field (F244.3e).
-  'buffs:rebuild:cast', 'buffs:trueSight:cast', 'buffs:resistMagic:cast',
+  'buffs:rebuild:cast', 'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast',
   'buffs:discipline:cast', 'buffs:haste:cast', 'buffs:spellLock:cast', 'buffs:bless:cast',
   // Transmute Equipment's two writes are one block of `OLSpell.CAS`, in its own line order:
   // the permanent flag first, then the non-hero arm's material re-equip (F256.2). The flag is
@@ -417,7 +417,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'debuffs:weakness:cast', 'debuffs:blackSleep:cast', 'debuffs:shatter:cast',
   'debuffs:vertigo:cast', 'debuffs:warpAttack:cast', 'debuffs:warpDefense:cast',
   'debuffs:warpResist:cast', 'debuffs:nausea:cast', 'debuffs:mindStorm:cast',
-  'a:baseCopy', 'a:modernEnchantmentMerge',
+  'a:baseCopy', 'a:modernEnchantmentMerge', 'a:golem:resistElements',
   'a:combatSummoned', 'a:chosen',
   'a:constructCatapult', 'a:callToArmsPaladins', 'a:chaosChannels:fireBreath:race',
   'a:chaosChannels:fireBreath', 'b:spiritLink', 'b:marionetteChanneler', 'b:marionette:stats',
@@ -457,7 +457,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // `HALT` — the grant the CoM2 region map records as crossing the hook boundary deliberately.
   'b:eyeOfHeaven',
   'c:level:fantastic', 'c:destiny',
-  'c:level', 'c:focusMagic', 'c:lucky', 'c:darkForce', 'c:heavenlyLight',
+  'c:level', 'c:focusMagic', 'c:modernEquipmentEnchantmentMerge', 'c:lucky', 'c:darkForce', 'c:heavenlyLight',
   'c:weapon',
   // $0059E810, between `ApplyMagicWeapons` ($0059E4AD) and Endurance ($0059EC03).
   'c:trueSight',

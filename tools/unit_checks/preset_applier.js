@@ -263,15 +263,14 @@ function runPresetApplierChecks() {
   assertEqual(overlay.enchHeld, true,
     `but does land the enchantment control '${overlay.enchUiKey}' the same key names`);
 
-  // Golem's identity derives Resist Elements, and no shipped fixture names a special unit at all
-  // (F260.5), so this is the only place the applier's copy of that rule is exercised.
+  // Golem identity is separate from the card's requested enchantments.
   const golem = evalInContext(context,
     `__apply('probe', { version: 'com2_1.05.11', a: { identity: { specialUnit: 'golem' } } })`);
   assertEqual(golem.a.identity.specialUnit, 'golem', 'A modern fixture may name Golem');
-  assertEqual(golem.a.abilities.elemArmor, 'resistElements',
-    'and Golem derives Resist Elements on the card the fixture states');
-  assertEqual(golem.b.abilities.elemArmor, 'none',
-    'while the side that did not name it keeps its own Elements value');
+  assertEqual(golem.a.abilities.resistElements, false,
+    'Golem intrinsic protection does not preload a cast request');
+  assertEqual(golem.b.abilities.resistElements, false,
+    'while the side that did not name it keeps its own Resist Elements request');
 
   // `updateUnitLock`'s loadout reset. It shows only on the roster path — a custom side's
   // `level`/`weapon` are restated from the fixture, so the reset has nothing to undo there — and

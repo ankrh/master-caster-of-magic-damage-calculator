@@ -22,7 +22,7 @@
 //     F268.4 report.
 //   * The version-gating table for `dispelEvil` / `exorcise` / `spellLock`, and the four
 //     undisturbed version mechanics.  Offering Exorcise in MoM is caught in Node outside this
-//     family, and `version_gate_divergence.js` already asserts card-versus-matrix gating over
+//     family, and `version_gating.js` already asserts card-versus-matrix gating over
 //     every def in every version.
 //   * The two tooltip assertions and the Dispel Evil naming scan, dropped with every other
 //     tooltip-content assertion in this pass - see the report's coverage-given-up paragraph.

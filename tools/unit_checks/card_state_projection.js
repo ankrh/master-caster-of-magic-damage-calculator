@@ -164,19 +164,15 @@ function firstDifferingFields(a, b) {
 // The preset side names the def's `key`, which is what a fixture states; the matrix side names its
 // `uiKey`, which is what a drawer row states. That they are different strings for the same control
 // is the point.
-// `elemArmor` is the sixth for a different reason: it is the one enchantment control an *identity*
-// owns rather than the user (`specialUnitDerivesResistElements`), and the card rewrites it after
-// the abilities are written. A drawer row naming Elemental Armor on a Golem row must therefore lose
-// to the identity, exactly as a fixture's does. The GPT review of F269.2 found the matrix keeping
-// the row's value here; `deriveUnitStats` corrected it, so no number moved and no fixture could
-// have caught it — the input comparison is what does.
+// Independent elemental casts must survive identity selection.
 const F269_2_ENCHANTMENT_ROWS = [
   { uiKey: 'haste', presetKey: 'haste', value: true },
   { uiKey: 'enchantment_holyBonus', presetKey: 'holyBonus', value: 2 },
   { uiKey: 'realmWard', presetKey: 'realmWard', value: 'death' },
   { uiKey: 'planewalking', presetKey: 'planewalking', value: true },
   { uiKey: 'apotheosis', presetKey: 'apotheosis', value: true },
-  { uiKey: 'elemArmor', presetKey: 'elemArmor', value: 'elementalArmor' },
+  { uiKey: 'elementalArmor', presetKey: 'elementalArmor', value: true },
+  { uiKey: 'resistElements', presetKey: 'resistElements', value: true },
 ];
 
 // The versions whose Golem identity derives Resist Elements, and the record it belongs to. Named so
@@ -248,16 +244,15 @@ function runMatrixRosterParityChecks() {
       overlaid += 1;
     }
   }
-  // Golem by name, on top of the stride: the identity-owned `elemArmor` must survive a drawer row
-  // that names it, in every version whose Golem derives it.
+  // Golem by name: its identity cannot overwrite independently requested casts.
   for (const version of F269_2_GOLEM_VERSIONS) {
     state.version = version;
     const golem = Object.values(versionData[version])
       .find(record => read('rosterCardIdentity')(record, version).specialUnit === 'golem');
     assert(!!golem, `${version} ships the Golem roster record this check names`);
     const fromMatrix = matrixInput('a', golem, version);
-    assertEqual(fromMatrix.markedAbilities.elemArmor, 'resistElements',
-      `${version} Golem: the identity's Resist Elements survives a matrix Elemental Armor row`);
+    assertEqual(fromMatrix.markedAbilities.elementalArmor, true,
+      `${version} Golem: the matrix Elemental Armor request survives Golem identity`);
     if (JSON.stringify(fromMatrix) !== JSON.stringify(cardInputWithEnchantments(
       golem.name, version, presetAbilities))) {
       throw new Error(`${version} Golem under the matrix's enchantment rows: the matrix states a `

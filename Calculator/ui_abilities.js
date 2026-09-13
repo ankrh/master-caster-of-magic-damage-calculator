@@ -119,7 +119,7 @@ function buildAbilitiesUI(prefix) {
     // numeric enchantments read better inline with the checkbox grid (they get realm-sorted
     // alongside it like any other entry).
     const inGridNumKeys = new Set(['resistanceToAll', 'holyBonus', 'pillarOfFaithRes']);
-    const selectRowKeys = new Set(['elemArmor', 'discipline', 'disciplineWarlord', 'breakthrough']);
+    const selectRowKeys = new Set(['discipline', 'disciplineWarlord', 'breakthrough']);
     const inBoolGrid = abil.type === 'bool' || inGridNumKeys.has(abil.key);
     let itemParent;
     if (currentGroup === 'Enchantments') {
@@ -402,10 +402,6 @@ function updateTypeVisibility() {
           setAbilityControlValue(prefix, abil, gatedState.abilities[uiKey]);
         }
         el.disabled = true;
-      } else if (gatedItem && gatedItem.classList.contains('abil-identity-derived')) {
-        // A named special-unit selector owns this derived value; keep it locked even though
-        // the underlying enchantment exists in the current version.
-        el.disabled = true;
       } else if (abil.source === 'ability') {
         // Innate ability of a roster unit: lock (value preserved). Enchantments stay
         // editable on roster units, so they are intentionally not locked here.
@@ -437,8 +433,6 @@ function updateTypeVisibility() {
 }
 
 function refreshAbilityFieldVisibility() {
-  updateSpecialUnitDerivedEffects('a');
-  updateSpecialUnitDerivedEffects('b');
   updateTypeVisibility();
   updateAbilityVisibility();
 }

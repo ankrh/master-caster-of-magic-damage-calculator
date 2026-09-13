@@ -822,12 +822,9 @@ const POSITIONED_GRANT_WRITES = [
   // seed carries the mark and the training write adds the mineral pair's. `missileImmunity` is
   // dual-source: since F252.4 its seed carries the **innate** control and its `immunities` row
   // carries Guardian Wind and Hillfort, with the training write adding the pair's on top of
-  // whichever of the two stands (F244.3c review, finding 2; F252.4). `resistElements`,
-  // `elementalArmor` and `fieryBlade` have no control of their own at all, so the step is their
-  // only source in any version.
+  // whichever of the two stands. Fiery Blade has no control of its own. The elemental
+  // pair instead writes native enchantment arrays, shared with its independent casts.
   'weaponImmunity',   // `training:lavaSmelter:weaponImmunity`
-  'resistElements',   // `training:lavaSmelter:resistElementsAlias`
-  'elementalArmor',   // `training:lavaSmelter:elementalProtection`
   'fieryBlade',       // `training:lavaSmelter:flameBlade`
   // The Outlander reform's three flag grants (F244.3d). `armorclad` and `powerEngine` have no
   // control of any kind, so their `training` step is the only source in any version;
@@ -952,8 +949,8 @@ const POSITIONED_GRANT_VALUE_WRITES = ['poison', 'lifeSteal', 'discipline',
 // record at their own position, and the weapon *result* field reads the record the run leaves.
 // That is what re-opens F202's ruling — see the F244.3c report.
 //
-// All five keys are record fields (`POSITIONED_GRANT_WRITES` above), so the record is their only
-// carrier and the post-chain read-back is what hands them to combat resolution. The Wall-of-Fire
+// The grants write the record: elemental flags use its native EnchantmentFlags array,
+// the other three use positioned fields. Final projections feed combat resolution. The Wall-of-Fire
 // siege effect is not modelled here (it has its own global toggle).
 //
 // Each step id is the reviewed anchor's own name rather than the key's, so moving these five
@@ -997,12 +994,16 @@ function lavaSmelterGrantSteps(unitType, marked) {
     // that prove them. This anchor cites the write alone (F244.3c review, finding 1).
     // PROVENANCE[lavaSmelter:resistElementsAlias]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:23:d6475291cbd817aedb8be4d2 | Reference docs/Script source/Warlord 1.5.12.9/OverlandEndTurn.CAS@span:19:60c5b098b00fb24b111ce36e | Reference docs/Script source/Warlord 1.5.12.9/OverlandEndTurn.CAS@span:40:6041faab8107a7e9e3594201 | Reference docs/Script source/Warlord 1.5.12.9/OverlandEndTurn.CAS@span:23:02ffaad30254a68cf55740f4
     statStep({ id: 'lavaSmelter:resistElementsAlias', phase: 'training',
-      ...grant('resistElements', 'lavaSmelterResistElements', 'resistElem', 'Lava Smelter: Resist Elem.') }),
+      ...grant('resistElements', 'lavaSmelterResistElements', 'resistElem', 'Lava Smelter: Resist Elem.'),
+      writes: ['EnchantmentFlags'], recordValues: true,
+      apply: u => { u.EnchantmentFlags.EncResistElements = true; } }),
     // The Defence bonus is `effectiveDefense:elementalArmor`'s (`combat_effects.js`), which owns
     // the effect's spans; this anchor cites the write alone (F244.3c review, finding 1).
     // PROVENANCE[lavaSmelter:elementalProtection]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:23:d6475291cbd817aedb8be4d2 | Reference docs/Script source/Warlord 1.5.12.9/OverlandEndTurn.CAS@span:19:60c5b098b00fb24b111ce36e | Reference docs/Script source/Warlord 1.5.12.9/OverlandEndTurn.CAS@span:40:6041faab8107a7e9e3594201 | Reference docs/Script source/Warlord 1.5.12.9/OverlandEndTurn.CAS@span:23:02ffaad30254a68cf55740f4
     statStep({ id: 'lavaSmelter:elementalProtection', phase: 'training',
-      ...grant('elementalArmor', 'lavaSmelterElementalArmor', 'elementalArmor', 'Lava Smelter: Elem. Armor') }),
+      ...grant('elementalArmor', 'lavaSmelterElementalArmor', 'elementalArmor', 'Lava Smelter: Elem. Armor'),
+      writes: ['EnchantmentFlags'], recordValues: true,
+      apply: u => { u.EnchantmentFlags.EncElementalArmor = true; } }),
     // PROVENANCE[lavaSmelter:flameBlade]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:24:03c7f203c08a93035f9d5921 | Reference docs/Script source/Warlord 1.5.12.9/OverlandEndTurn.CAS@span:19:60c5b098b00fb24b111ce36e | Reference docs/Script source/Warlord 1.5.12.9/OverlandEndTurn.CAS@span:40:6041faab8107a7e9e3594201 | Reference docs/Script source/Warlord 1.5.12.9/OverlandEndTurn.CAS@span:29:9803f0d614b7957485b50536
     statStep({ id: 'lavaSmelter:flameBlade', phase: 'training',
       ...grant('fieryBlade', 'lavaSmelterFieryBlade', 'flameBlade', 'Lava Smelter: Fiery Blade') }),
@@ -1439,8 +1440,7 @@ function curseCastSteps(version, marked, eyeOfHeaven) {
 // It is also no longer the pre-transform map for a *transform* reason. That distinction was
 // F244.3d's: the effective map carried the Marionette book package's grants of `resistMagic` and
 // `rebuild`, which are not casts. F244.3g positioned all thirty-nine of those grants as steps, so
-// no pre-sequence transform writes any ability key these steps name (`ABILITY_ORIGIN_TRANSFORMS`,
-// `stats_origins.js`), and the marked half is pre-transform in any case — it is the card's own
+// no preparation helper writes these ability keys. The marked half is the card's own
 // `ENCHANTMENT_DEFS` reading, which no transform touches.
 // **The Discipline cast's target gate** (F254.2), from
 // `Reference docs/Caster binary/F254.1 Discipline eligibility.md`.
@@ -1480,6 +1480,46 @@ function disciplineCastTargetAdmitted(u, version) {
   const isWarlord = !!(version && version.startsWith('com2_warlord'));
   if (u.fantastic) return false;
   return isWarlord ? true : !u.ishero;
+}
+
+// Elemental protection is carried by the version's native enchantment sources.
+const ELEMENTAL_PROTECTION_FIELDS = Object.freeze({
+  resistElements: { modern: 'EncResistElements', dos: 0x0200 },
+  elementalArmor: { modern: 'EncElementalArmor', dos: 0x0400 },
+});
+
+function elementalProtectionPresent(record, version, key) {
+  const field = ELEMENTAL_PROTECTION_FIELDS[key];
+  if (!field) throw new Error(`elementalProtectionPresent: unknown protection '${key}'`);
+  if (version.startsWith('com2_')) return !!record.EnchantmentFlags[field.modern];
+  for (const carrier of ['enchantments', 'item_enchantments']) {
+    if (!Number.isInteger(record[carrier])) {
+      throw new TypeError(`elementalProtectionPresent: calculated ${carrier}=${record[carrier]}; expected an integer enchantment mask`);
+    }
+  }
+  return !!((record.enchantments | record.item_enchantments) & field.dos);
+}
+
+// F272.3 supplies full admission/continuation qualification. The unqualified whole-run
+// flat path still treats selected casts as landed, but writes the actual source carrier.
+function elementalCastSteps(version, marked) {
+  const modern = version.startsWith('com2_');
+  const cast = key => ({
+    sourceId: key, sourceLabel: key === 'resistElements' ? 'Resist Elements' : 'Elemental Armor',
+    writes: [modern ? 'CombatEnchantmentFlags' : 'enchantments'], recordValues: true,
+    when: () => !!marked[key],
+    apply: u => {
+      const field = ELEMENTAL_PROTECTION_FIELDS[key];
+      if (modern) u.CombatEnchantmentFlags[field.modern] = true;
+      else u.enchantments |= field.dos;
+    },
+  });
+  return [
+    // PROVENANCE[resistElements:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=The generic modern group-1 combat writer and DOS class-1 enchantment low-word writer are reconstructed. This flat-run request step does not establish full cast admission or continuation equivalence. F272.3 owns qualification. Modern EncResistElements16, DOS mask0x0200.; pointer=Reference docs/Caster binary/F250.2.combat.reconstruction.md
+    statStep({ id: 'resistElements:cast', phase: 'buffs', ...cast('resistElements') }),
+    // PROVENANCE[elementalArmor:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=The generic modern group-1 combat writer and DOS class-1 enchantment low-word writer are reconstructed. This flat-run request step does not establish full cast admission or continuation equivalence. F272.3 owns qualification. Modern EncElementalArmor20, DOS mask0x0400.; pointer=Reference docs/Caster binary/F250.2.combat.reconstruction.md
+    statStep({ id: 'elementalArmor:cast', phase: 'buffs', ...cast('elementalArmor') }),
+  ];
 }
 
 function permanentCastFlagSteps(version, marked) {
@@ -1764,8 +1804,7 @@ function marionetteOwnedGrantLabels(pkg) {
 // The package carries the branch, the wizard facts its blocks are gated on, its spell and charge
 // metadata, and — for the owned branch alone — the realm retype value `b:marionette:rangedType`
 // writes. It grants no ability key at all since F244.3f and F244.3g: the strayed branch's eight
-// writes and the owned branch's thirty-one are positioned region-`b` steps, so this function is no
-// longer one of `ABILITY_ORIGIN_TRANSFORMS` (`stats_origins.js`). It carries no permanent
+// writes and the owned branch's thirty-one are positioned region-`b` steps. It carries no permanent
 // ranged type: the Wanderer's own is `UNITS.INI [362] RangedType=30`, read from the roster record.
 // The block's entrance is three tests, not two: `IF ( ISHERO(U) = 0 ) THEN { GOTO "NOTHERO"; }`
 // at `UnitCalcPre.CAS!NOVAMPIRISM!+3 "IF ( ISHERO(U) = 0 ) THEN { GOTO"` stands ahead of the hero-type test, and the whole Marionette
@@ -1910,7 +1949,6 @@ const NO_OUTLANDER_REFORM = Object.freeze({
 
 // Returns the ability set with the reform's derived output names stripped, **and** the block's
 // eligibility record. It grants nothing any more, which is why it is no longer named for grants
-// and no longer one of `ABILITY_ORIGIN_TRANSFORMS`.
 //
 // Nine of the states it used to derive were ability labels no engine flag stands behind —
 // `EncBattleArmor` and `EncMagitek` occur nowhere in the 38 `.CAS` files, and neither do the

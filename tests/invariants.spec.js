@@ -404,3 +404,41 @@ test('share link restores the full calculator state', async ({ page, context }) 
   expectNoConsoleErrors(errors);
   expectNoConsoleErrors(errors2);
 });
+
+// A retired selector is migrated at the persistence boundary, never during calculation.
+for (const value of ['none', 'resistElements', 'elementalArmor']) {
+  test(`retired elemental selector ${value} migrates through reload and share`, async ({ page }) => {
+    await openCalculator(page);
+    await reloadWithSavedBlob(page, 'mom_1.31', {}, { ids: { aAbil_elemArmor: value } });
+    await expect(page.locator('#aAbil_resistElements')).toBeChecked({ checked: value === 'resistElements' });
+    await expect(page.locator('#aAbil_elementalArmor')).toBeChecked({ checked: value === 'elementalArmor' });
+    const state = await page.evaluate(() => collectState());
+    expect(state.ids).not.toHaveProperty('aAbil_elemArmor');
+    await page.evaluate(() => {
+      document.getElementById('aAbil_resistElements').checked = true;
+      document.getElementById('aAbil_elementalArmor').checked = true;
+      const both = collectState();
+      applyState(both);
+      window.__elementalBoth = both;
+    });
+    expect(await page.evaluate(() => collectState())).toEqual(await page.evaluate(() => window.__elementalBoth));
+    const imported = await page.evaluate((value) => {
+      const blob = collectState();
+      delete blob.ids.aAbil_resistElements;
+      delete blob.ids.aAbil_elementalArmor;
+      blob.ids.aAbil_elemArmor = value;
+      return '#s=' + LZString.compressToEncodedURIComponent(JSON.stringify(blob));
+    }, value);
+    await page.goto('/' + imported);
+    await expect(page.locator('#aAbil_resistElements')).toBeChecked({ checked: value === 'resistElements' });
+    await expect(page.locator('#aAbil_elementalArmor')).toBeChecked({ checked: value === 'elementalArmor' });
+  });
+}
+
+test('explicit elemental checkboxes override retired selector values', async ({ page }) => {
+  await openCalculator(page);
+  const result = await page.evaluate(() => migrateRetiredControlIds({
+    aAbil_elemArmor: 'resistElements', aAbil_resistElements: false, aAbil_elementalArmor: true,
+  }));
+  expect(result).toEqual({ aAbil_resistElements: false, aAbil_elementalArmor: true });
+});

@@ -336,42 +336,6 @@ function populateSpecialUnitOptions(prefix, version, preferred) {
   select.value = specialUnitAllowed(version, current, `#${prefix}SpecialUnit`) ? current : 'none';
 }
 
-// Golem's compiled identity supplies Resist Elements at its normal enchantment point in CoM1,
-// CoM2, and Warlord. The
-// selector owns the derived value, so the user sees the effect in the existing Elements row
-// and cannot accidentally edit it while Golem is selected.
-//
-// The rule is `specialUnitDerivesResistElements` (`card_state.js`), which `applyRosterUnit` also
-// applies, so a roster Golem is the same unit on the page and on the pure path. This function
-// keeps the DOM half — the lock, the styling, and the memory of the value Golem replaced.
-function updateSpecialUnitDerivedEffects(prefix) {
-  const version = document.getElementById('gameVersion').value;
-  const select = identityControl(prefix, 'SpecialUnit');
-  const elem = document.getElementById(prefix + 'Abil_elemArmor');
-  if (!select || !elem) return;
-  const preGolem = document.getElementById(prefix + 'IdentityPreGolemElemArmor');
-  const item = elem.closest('.abil-item');
-  const isGolem = specialUnitDerivesResistElements(version, select.value);
-  const stored = unitIdentity[prefix] || (unitIdentity[prefix] = {});
-  if (isGolem) {
-    if (!stored._preGolemElemArmor) {
-      stored._preGolemElemArmor = (preGolem && preGolem.value !== '' ? preGolem.value : null)
-        || elem.value || 'none';
-    }
-    if (preGolem) preGolem.value = stored._preGolemElemArmor;
-    elem.value = 'resistElements';
-    elem.disabled = true;
-  } else {
-    if (stored._preGolemElemArmor) {
-      elem.value = stored._preGolemElemArmor;
-      delete stored._preGolemElemArmor;
-      if (preGolem) preGolem.value = '';
-    }
-    elem.disabled = false;
-  }
-  if (item) item.classList.toggle('abil-identity-derived', isGolem);
-}
-
 // The card's identity, read from the page into the one field the card state carries. Which of
 // the two sources speaks is decided here rather than at derivation time: a stored record naming a
 // template is a roster pick and is authoritative, and without one the unit is custom and the four
@@ -383,8 +347,6 @@ function updateSpecialUnitDerivedEffects(prefix) {
 // `setIdentityControls` clamps before writing — so re-asking would only bake a version into a card
 // state F260.1 keeps version-free.
 //
-// The page's `_preGolemElemArmor` memory is not copied across: it is the undo buffer for the
-// Elements control Golem's identity derives, not part of the identity (F260.5).
 function cardIdentity(prefix) {
   const stored = unitIdentity[prefix] || {};
   const named = typeof stored.name === 'string' && stored.name ? { name: stored.name } : {};
@@ -406,62 +368,7 @@ function unitIdentityForDerivation(prefix, version) {
   return cardStateIdentity({ prefix, identity: cardIdentity(prefix) }, version);
 }
 
-// The JS-side half of `writeCardStateToControls` (`ui_card.js`): the `unitIdentity` record
-// `cardIdentity` above reads back. It is a replacement rather than a merge, because the card
-// state's identity is the whole statement — a custom side following a roster one must not keep
-// the roster record's template ids, and a stated card has no `_preGolemElemArmor` memory to carry
-// (F260.5 ruled that buffer page-only; `updateSpecialUnitDerivedEffects` re-establishes it from
-// the controls while a Golem is still selected).
-//
-// The record is **rebuilt** through `createUnitIdentity` rather than copied from the card state,
-// because the map is not the card state: `rosterStoredIdentity` and `setCustomUnitIdentity` both
-// install a record carrying the selected `version`, and that field is read back by the identity
-// specs and by anything asking which version's rules stated this unit. Writing the card state's
-// trimmed identity straight in dropped it — caught by `tests/identity.spec.js` and
-// `tests/identity-r8.4.spec.js`. What `createUnitIdentity` produces from the card identity plus
-// the version is exactly what those two producers produce, so this writes the same record they do
-// and `cardIdentity` reads its own answer back unchanged.
-// The page's undo buffer for the Elements value an identity *derives*, restated whenever a whole
-// card is written. It has two halves — the `_preGolemElemArmor` property on the identity record and
-// the hidden `IdentityPreGolemElemArmor` control that survives a reload — and a writer that
-// replaces one without the other leaves them disagreeing. Both are restated here, from the card
-// about to be overwritten:
-//
-//  - **The new identity derives Resist Elements.** The buffer is the value the derived one is about
-//    to replace, which is what the control still holds at this point, because the writer has not
-//    yet reached the ability rows. `updateSpecialUnitDerivedEffects` runs after the write and finds
-//    the buffer already set, so it captures nothing and simply locks the row.
-//
-//    This is what the roster path used to get for free: `writeRosterCardState` skipped the
-//    enchantment rows, so the user's own Elements value was still in the control when the capture
-//    ran. The writer that replaced it writes `resistElements` first — `applyRosterUnit` states that
-//    value on the card — so the capture would have remembered `resistElements` and selecting a
-//    Golem roster unit would have destroyed the value it is supposed to restore (GPT review of
-//    F260.7, finding 1).
-//
-//  - **The new identity does not derive it.** There is nothing to remember, so both halves are
-//    cleared. Without this the hidden control kept a value belonging to an identity the card no
-//    longer has, and the *next* Golem selection preferred that stale value over the user's current
-//    one — `updateSpecialUnitDerivedEffects` reads the hidden control first and only clears it on
-//    the branch where the property it just deleted was present (finding 2).
-//
-// The buffer stays page state: it is a memory of a previous selection, and a card state built from
-// scratch has none (F260.5). What this function says is that a *whole-card write* is such a
-// previous selection, and therefore has to state the memory too.
-function setCardStateGolemMemory(prefix, identity, version) {
-  const stored = unitIdentity[prefix] || (unitIdentity[prefix] = {});
-  const preGolem = document.getElementById(prefix + 'IdentityPreGolemElemArmor');
-  const elem = document.getElementById(prefix + 'Abil_elemArmor');
-  if (specialUnitDerivesResistElements(version, identity.specialUnit)) {
-    const remembered = (elem && elem.value) || 'none';
-    stored._preGolemElemArmor = remembered;
-    if (preGolem) preGolem.value = remembered;
-  } else {
-    delete stored._preGolemElemArmor;
-    if (preGolem) preGolem.value = '';
-  }
-}
-
+// Write the complete card identity into the page record.
 function setCardStateIdentityRecord(prefix, identity, version) {
   if (Object.prototype.toString.call(identity) !== '[object Object]') {
     throw new TypeError(
@@ -486,11 +393,9 @@ function setCustomUnitIdentity(prefix, version, unitType, preserveEditableIdenti
       specialUnit: controls.specialUnit,
     }),
     specialUnit: controls.specialUnit || 'none',
-    ...(previous._preGolemElemArmor ? { _preGolemElemArmor: previous._preGolemElemArmor } : {}),
     ...(stored.name ? { name: stored.name } : {}),
   };
   syncLegacyUnitTypeControl(prefix, unitType || unitTypeFromIdentityControls(prefix));
-  updateSpecialUnitDerivedEffects(prefix);
 }
 
 // CoM2/Warlord keep four conventional attack channels.  The card owns the editable
@@ -586,7 +491,6 @@ function applyUnit(prefix, unitIndex) {
 
   clearUnitInnateLocks(prefix);
   markUnitInnateLocks(prefix, parseAbilitiesFromUnit(unit));
-  updateSpecialUnitDerivedEffects(prefix);
 
   refreshAbilityFieldVisibility();
 }
@@ -595,7 +499,7 @@ function applyUnit(prefix, unitIndex) {
 // lock styling for the current selection WITHOUT writing any field values, which on
 // restore may be hand-edited (applyUnit would clobber them).
 // Everything `updateUnitLock` does that writes no field value: the lock styling, the innate-ability
-// marks the current selection implies, the Golem-derived Elements lock, the legacy compact token
+// marks the current selection implies, the legacy compact token
 // and the loadout lock row. A caller that has already stated the whole card
 // (`writeCardStateToControls`, `ui_card.js`) needs this half and must not have the other one, whose
 // custom branch resets a locked Level or Weapon — a reset that on the preset path has already been
@@ -612,7 +516,6 @@ function refreshUnitLockDom(prefix) {
     const unit = (unitDatabases[version] || []).find(u => u.id === parseInt(sel.value));
     if (unit) markUnitInnateLocks(prefix, parseAbilitiesFromUnit(unit));
   }
-  updateSpecialUnitDerivedEffects(prefix);
   syncLegacyUnitTypeControl(prefix);
   updateLoadoutLocks(prefix);
 }

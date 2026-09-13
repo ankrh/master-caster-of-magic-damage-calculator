@@ -64,7 +64,7 @@ const { runCanonicalVersionScopeChecks } = require('./unit_checks/version_scope'
 const { runHiddenControlGatingChecks } = require('./unit_checks/hidden_control_gating');
 const { runAbilityOriginChecks } = require('./unit_checks/ability_origins');
 const { runCardStateProjectionChecks } = require('./unit_checks/card_state_projection');
-const { runVersionGateDivergenceChecks } = require('./unit_checks/version_gate_divergence');
+const { runVersionGateDivergenceChecks } = require('./unit_checks/version_gating');
 const { runPresetApplierChecks } = require('./unit_checks/preset_applier');
 const { runPhaseOrderF29Checks } = require('./unit_checks/phase_order_f29');
 const {

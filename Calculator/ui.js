@@ -644,7 +644,6 @@ initMatrixPropCombobox('global');
       if (unitSel && unitSel.value === 'custom') {
         setCustomUnitIdentity(prefix, document.getElementById('gameVersion').value, null, true);
       }
-      updateSpecialUnitDerivedEffects(prefix);
       refreshAbilityFieldVisibility();
       updateCustomLevelState(prefix);
       recalculate();

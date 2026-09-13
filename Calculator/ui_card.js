@@ -182,10 +182,7 @@ function cardControlSuffix(field) {
 // The two JS-side facts the reader takes from the page's own maps are written too, because
 // otherwise the round trip is lossy on exactly the fields F260.5 put on the state: the identity
 // (`unitIdentity`, which carries the template ids and the display name a `<select>` cannot hold)
-// and the roster `generic` flag (`unitBaseStats`). Writing the identity record from the state is
-// what drops `_preGolemElemArmor`, the page's undo buffer for the Elements control — see the
-// note in `card_state.js` at `presetToCardState`; the buffer is a memory of a previous selection
-// and a stated card has none.
+// and the roster `generic` flag (`unitBaseStats`).
 //
 // What does **not** round-trip, and why:
 //
@@ -218,9 +215,6 @@ function writeCardStateToControls(prefix, state, source) {
   // Identity first: the option list the special-unit selector offers is version-scoped and has to
   // exist before the value is written, and the legacy compact token is derived from the record.
   setCardStateIdentityRecord(prefix, state.identity, version);
-  // Before any ability row is written, because what it remembers is the Elements value this write
-  // is about to replace.
-  setCardStateGolemMemory(prefix, state.identity, version);
   populateSpecialUnitOptions(prefix, version, state.identity.specialUnit);
   setIdentityControls(prefix, state.identity);
   syncLegacyUnitTypeControl(prefix, legacyUnitTypeFromIdentity(unitIdentity[prefix]));

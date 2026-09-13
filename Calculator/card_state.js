@@ -241,10 +241,7 @@ function cardStateModernAttacks(state, version) {
 // they differed before. The version stays the projection's parameter, so nothing bakes one into
 // the state.
 //
-// What the field carries is what `createUnitIdentity` reads, plus `name`. It deliberately does not
-// carry the page's `_preGolemElemArmor` memory: that is the undo buffer for the one control an
-// identity *derives* (`specialUnitDerivesResistElements`), not a fact about the unit, and a state
-// built from scratch has no previous selection to restore (F260.5 decision).
+// Identity carries what createUnitIdentity reads, plus the unit name.
 function cardStateIdentity(state, version) {
   const identity = state.identity;
   // `[object Object]` rather than a prototype comparison, because the Node suites build a card
@@ -762,19 +759,6 @@ function rosterCardIdentity(unit, version) {
   };
 }
 
-// Golem's compiled identity supplies Resist Elements at its normal enchantment point in CoM 1,
-// CoM2 and Warlord: the special-unit selector owns the Elements value rather than the user. One
-// home for the rule, two appliers — `updateSpecialUnitDerivedEffects` (`ui_units.js`) applies it
-// to the control and locks the row, and `applyRosterUnit` states it on the card state, so a caller
-// with no controls (F260.6) selecting Golem gets the same unit the page gets. What stays on the
-// page is the *memory* of the value Golem replaced (`_preGolemElemArmor` and the hidden
-// `IdentityPreGolemElemArmor` field), which exists to restore the user's own value when the
-// selection moves off Golem; a state built from scratch has no previous selection to restore
-// (F260.5 owns identity, and with it the question of whether that memory becomes card state).
-function specialUnitDerivesResistElements(version, specialUnit) {
-  return (String(version).startsWith('com2_') || version === 'com_6.08')
-    && specialUnit === 'golem';
-}
 
 // A stat the record may omit. `to_hit`, `to_block` and `figures` have defaults the card applies
 // when the record is silent, and `spec_att_attrib` is absent from every modern record — but a
@@ -855,11 +839,6 @@ function applyRosterUnit(state, unit, version) {
   };
 
   const identity = rosterCardIdentity(unit, version);
-  // The special-unit selector's derived Elements value. It is the one enchantment control a roster
-  // statement writes, because the identity the record carries owns it rather than the user.
-  if (specialUnitDerivesResistElements(version, identity.specialUnit)) {
-    abilities.elemArmor = 'resistElements';
-  }
 
   const dosSpecial = cardStateDosSpecialBlock(abilities,
     rosterOptionalNumber(unit, 'spec_att_attrib', unit.spec_att_attrib, null));
@@ -926,7 +905,7 @@ function applyRosterUnit(state, unit, version) {
 // card states and the globals object — computed without a single DOM reference. It runs the same
 // ordered sequence `applyPreset` (`ui_state.js`) runs, because order is what makes the two paths
 // agree: version, clear, unit (roster or custom), the roster-side enchantment overlay, identity,
-// the loadout fixups, the globals tail, the Golem derive, version gating, and last the two
+// the loadout fixups, the globals tail, version gating, and last the two
 // asserts.
 //
 // What it deliberately does **not** reproduce is `onVersionChange`'s page work. That function
@@ -955,17 +934,6 @@ function applyRosterUnit(state, unit, version) {
 // the card `resetUnitFields` writes, which is **not** the card a fresh page holds — see
 // `presetDefaultCardState`. The fields this can differ on are named there too.
 //
-// **What `base` cannot carry, and the page still has.** `unitIdentity[prefix]._preGolemElemArmor`
-// is the page's undo buffer for the Elements control Golem's identity derives, ruled page-only in
-// F260.5 because a state built from scratch has no previous selection to restore. It survives into
-// a *later* preset: applying a Golem preset and then a non-Golem one that states `elemArmor`
-// explicitly leaves the page holding the remembered pre-Golem value, because
-// `updateSpecialUnitDerivedEffects` restores it after the fixture's own abilities were written
-// (`ui_units.js`) and the custom path never writes them again. This applier keeps the fixture's
-// stated value. **The page is wrong there** — a fixture's explicit statement is being overwritten
-// by a stale buffer — so the divergence is not reproduced, it is reported (F260.6 review,
-// finding 3). No shipped fixture names a special unit, so no fixture reaches it today.
-
 // The fixture's own vocabulary check for the modern Ranged projectile, stated the way
 // `applyModernAttackFields` (`ui_units.js`) states it against the control's option list. The
 // option list is built from `MODERN_RANGED_TYPES` plus the empty `none`, so the rule reads those
@@ -1512,14 +1480,6 @@ function presetToCardState(name, preset, options = {}) {
     states[side].abilities.eternalNight = true;
   }
 
-  // The special-unit selector's derived Elements value, which `refreshAbilityFieldVisibility` runs
-  // for both sides before the gating pass. `applyRosterUnit` has already stated it for a roster
-  // side; restating it is idempotent and is what covers a custom side naming Golem.
-  for (const prefix of ['a', 'b']) {
-    if (specialUnitDerivesResistElements(version, states[prefix].identity.specialUnit)) {
-      states[prefix].abilities.elemArmor = 'resistElements';
-    }
-  }
 
   // Version gating, last, exactly as `refreshAbilityFieldVisibility` runs it last, through
   // `abilityVersionGated` (`ability_gating.js`) — the one gating test there is (F261).

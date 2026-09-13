@@ -147,7 +147,7 @@ function matrixGlobalsForSide(prefix, matrixMode, version) {
 // One roster row's card state: the card's own roster statement, over the matrix's own settings.
 //
 // The order is the card's — an empty card, the roster record's statement of it, the settings the
-// user chose, the identity's own derived Elements value, and version gating last
+// user chose, and version gating last
 // (`applyVersionGating`, the state half of `updateTypeVisibility`). The enchantment rows go on as
 // **controls**, keyed by `uiKey`, so a key an ability and an enchantment both name keeps two values
 // for the engine's later provided/received contention (F252.1).
@@ -156,12 +156,6 @@ function matrixGlobalsForSide(prefix, matrixMode, version) {
 // `cardStateLoadoutLocks`. That is the preset applier's treatment of a fixture's own level, and
 // for the same reason: the matrix's settings are a statement about the whole filter, made after
 // the record was named, not a control the record locks.
-//
-// The Golem write comes **after** the rows, because that is where the card performs it:
-// `refreshAbilityFieldVisibility` -> `updateSpecialUnitDerivedEffects` runs once the abilities are
-// written, and `presetToCardState` restates it after its own overlay for the same reason. The
-// selector owns that value rather than the user (`specialUnitDerivesResistElements`), so a drawer
-// row naming `elemArmor` must not overwrite it (GPT review of F269.2, P2).
 //
 // Which gating rule reaches which control, since both now run over this state (F261's question):
 // `matrixEnchantmentValue` **refuses** a gated row, so a version-hidden enchantment never arrives
@@ -173,9 +167,6 @@ function matrixGlobalsForSide(prefix, matrixMode, version) {
 function matrixRosterCardState(prefix, unit, enchantmentRows, version) {
   const state = applyRosterUnit(presetDefaultCardState(prefix, version), unit, version);
   const abilities = { ...state.abilities, ...enchantmentRows };
-  if (specialUnitDerivesResistElements(version, state.identity.specialUnit)) {
-    abilities.elemArmor = 'resistElements';
-  }
   return applyVersionGating({
     ...state,
     abilities,
@@ -215,10 +206,6 @@ function readMatrixCustomUnitStats(prefix, matrixMode) {
     if (def.source === 'enchantment') delete abilities[cardStateAbilityUiKey(def)];
   }
   Object.assign(abilities, matrixEnchantmentRows(prefix));
-  // As on the card and roster rows, the identity-derived Elements value wins over a drawer row.
-  if (specialUnitDerivesResistElements(version, state.identity.specialUnit)) {
-    abilities.elemArmor = 'resistElements';
-  }
   const matrixState = applyVersionGating({
     ...state,
     abilities,

@@ -348,7 +348,7 @@ function modernAttackRecord(fields) {
 //
 // No registry of gates and no gate parameter survive: a second gating test is what let the two
 // views disagree, so there is deliberately nowhere for one to be selected from.
-// `tools/unit_checks/version_gate_divergence.js` fails if a second one reappears.
+// `tools/unit_checks/version_gating.js` fails if a second one reappears.
 
 // Armor quality does not exist in the MoM engines: the card hides the row and resets the select
 // (`updateLoadoutLocks`), `applyVersionGating` performs the same reset on a card state so a state

@@ -1,10 +1,7 @@
 // --- Where an ability key comes from (F244.3a) ---
-// The origin table: for every raw ability key the derivation can see, how the unit comes to carry
-// it in the engine. `deriveUnitStats` seeds `statRecord` from `effectiveAbilities` — the ability
-// map after seven pre-sequence transforms — so today's seed is the map after the grants, not the
-// roster template. F244.3b makes the seed template-only and turns every other seeded key into a
-// positioned write; this table is what tells it which key takes which phase, and it is read by
-// `tools/unit_checks/ability_origins.js` rather than only by prose.
+// The origin table identifies the source and phase of every ability key. Template
+// inputs seed the record; other producers write it at their own sequence position.
+// tools/unit_checks/ability_origins.js checks the table against those producers.
 //
 // **Origin is not step phase.** A cast enchantment's origin is `buffs` because the cast writes the
 // flag onto the unit's record; the stat package the recalculation then builds from that flag is a
@@ -34,7 +31,7 @@
 // two classes of `versions` and halts on a disagreement: a `template` row must cover exactly the
 // versions a control offers the key in (`abilityVersionGated`, `ability_gating.js`), and a row whose
 // producers are *all* steps must equal the union of their `STEP_VERSION_SCOPES` entries. Every
-// other row — `cast:`, `input:`, `grant:`, `transform:`, `postChain:`, and any row mixing a step
+// other row — `cast:`, `input:`, `grant:`, `postChain:`, and any row mixing a step
 // with one of those — carries a scope the check can only test for membership in the engine list
 // and for covering the versions a control offers. Those scopes are read off the sources by hand,
 // and a wrong one is not mechanically visible. What *is* enforced for every row is the producer
@@ -48,7 +45,6 @@
 //   `grant:<text>`            an engine grant made at training or recalculation time,
 //                             named where no calculator step makes it
 //   `step:<id>`               a positioned step that writes the key
-//   `transform:<name>`        one of the pre-sequence transforms
 //   `postChain:<name>`        a write made after the chain has run
 //   `none`                    nothing writes it — see the defect list in `JOURNAL.md`
 //
@@ -118,11 +114,6 @@ const ORIGIN_PHASE = Object.freeze({
 // two meet as the idempotent OR at the grant position F252.2 ruled on (shape 1: same field, set
 // onto the template's bit).
 
-// The pre-sequence transforms that still write the ability map (`stats.js`, `stats_identity.js`).
-// Named here so a producer cannot invent one. Golem shaping is not a seeded-key grant.
-const ABILITY_ORIGIN_TRANSFORMS = Object.freeze([
-  'golemShaping',
-]);
 
 // A `debuffs`-origin key the curse lists do not carry, with why. The rule is deliberately
 // asymmetric, because the two lists are subsets selected by immunity behaviour rather than
@@ -452,13 +443,9 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'buffs', versions: SCOPE_MOM,
       producers: ['cast:Eldritch Weapon writes its flag on the unit'] },
   ],
-  elemArmor: [
-    { origin: 'buffs', versions: SCOPE_ALL,
-      producers: ['cast:Resist Elements / Elemental Armor write their flags on the unit'] },
-    { origin: 'regionA', versions: SCOPE_COM_PLUS,
-      producers: ['transform:golemShaping'] },
-  ],
   elementalArmor: [
+    { origin: 'buffs', versions: SCOPE_ALL,
+      producers: ['step:buffs:elementalArmor:cast'] },
     { origin: 'training', versions: SCOPE_WARLORD,
       producers: ['step:training:lavaSmelter:elementalProtection'],
       admits: ['lavaSmelterElementalArmor', 'lavaSmelter'] },
@@ -1084,6 +1071,10 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['input:the owner holds the Reinforce Magic global enchantment'] },
   ],
   resistElements: [
+    { origin: 'buffs', versions: SCOPE_ALL,
+      producers: ['step:buffs:resistElements:cast'] },
+    { origin: 'regionA', versions: SCOPE_COM_PLUS,
+      producers: ['step:a:golem:resistElements'] },
     { origin: 'training', versions: SCOPE_WARLORD,
       producers: ['step:training:lavaSmelter:resistElementsAlias'],
       admits: ['lavaSmelterResistElements', 'lavaSmelter'] },
@@ -1481,7 +1472,7 @@ function abilityOriginRows(key) {
   const rows = ABILITY_KEY_ORIGINS[key];
   if (!rows) {
     throw new Error(`abilityOriginRows: '${key}' has no origin row. Every ability and enchantment `
-      + 'key, and every key a pre-sequence transform writes, needs one in '
+      + 'key, and every derived ability key, needs one in '
       + 'Calculator/stats_origins.js.');
   }
   return rows;

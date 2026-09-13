@@ -1,6 +1,81 @@
 // Numeric presets. The predefined-unit matchups, the fire effects (Immolation, Wall of Fire,
 // Warp Reality), Bless and the elemental protections, and the prayers.
 definePresets({
+  elementalPairDefenseMoM: {
+    desc: 'Both protections: 20 Nature magical ranged hits; Armor supersedes Resist Elements, 10 blocks. Source: combat.c Battle_Unit_Defense_Special / Combat.ResolutionHelpers.pas GetEffectiveDefense.',
+    version: 'mom_1.31',
+    a: { rtbType:'magic_n', rtb:20, toHitRtbMod:70, hp:30 },
+    b: { def:0, toBlkMod:70, hp:30, abilities: { resistElements:true, elementalArmor:true } },
+    rangedCheck:true, rangedDist:1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
+  },
+  elementalPairResistanceMoM: {
+    desc: 'Both protections vs Stoning Gaze -1: base resistance 0, Armor +10 supersedes Resist Elements, 10% failure times 10 HP. Source: combat.c Combat_Effective_Resistance / Combat.ResolutionHelpers.pas GetEffectiveResistance.',
+    version: 'mom_1.31',
+    a: { atk:0, rtbType:'gaze_stoning', rtb:1, toHitRtbMod:-30, hp:30, abilities: { stoningGaze:-1 } },
+    b: { atk:0, def:1, toBlkMod:70, res:0, hp:10, abilities: { resistElements:true, elementalArmor:true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 3.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 1.000, sdIrrDmgToB: 3.000 },
+  },
+  elementalPairDefenseCP: {
+    desc: 'Both protections: 20 Nature magical ranged hits; Armor supersedes Resist Elements, 10 blocks. Source: combat.c Battle_Unit_Defense_Special / Combat.ResolutionHelpers.pas GetEffectiveDefense.',
+    version: 'mom_cp_1.60.00',
+    a: { rtbType:'magic_n', rtb:20, toHitRtbMod:70, hp:30 },
+    b: { def:0, toBlkMod:70, hp:30, abilities: { resistElements:true, elementalArmor:true } },
+    rangedCheck:true, rangedDist:1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
+  },
+  elementalPairResistanceCP: {
+    desc: 'Both protections vs Stoning Gaze -1: base resistance 0, Armor +10 supersedes Resist Elements, 10% failure times 10 HP. Source: combat.c Combat_Effective_Resistance / Combat.ResolutionHelpers.pas GetEffectiveResistance.',
+    version: 'mom_cp_1.60.00',
+    a: { atk:0, rtbType:'gaze_stoning', rtb:1, toHitRtbMod:-30, hp:30, abilities: { stoningGaze:-1 } },
+    b: { atk:0, def:1, toBlkMod:70, res:0, hp:10, abilities: { resistElements:true, elementalArmor:true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 3.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 1.000, sdIrrDmgToB: 3.000 },
+  },
+  elementalPairDefenseCoM1: {
+    desc: 'Both protections: 20 Nature magical ranged hits; independent +12 and +4 defense, 16 blocks. Source: combat.c Battle_Unit_Defense_Special / Combat.ResolutionHelpers.pas GetEffectiveDefense.',
+    version: 'com_6.08',
+    a: { rtbType:'magic_n', rtb:20, toHitRtbMod:70, hp:30 },
+    b: { def:0, toBlkMod:70, hp:30, abilities: { resistElements:true, elementalArmor:true } },
+    rangedCheck:true, rangedDist:1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4, sdDmgToB: 0.000 },
+  },
+  elementalPairResistanceCoM1: {
+    desc: 'Both protections vs Stoning Gaze -1: base resistance 0, Resist Elements +4 alone, 70% failure times 10 HP. Source: combat.c Combat_Effective_Resistance / Combat.ResolutionHelpers.pas GetEffectiveResistance.',
+    version: 'com_6.08',
+    a: { atk:0, rtbType:'gaze_stoning', rtb:1, toHitRtbMod:-30, hp:30, abilities: { stoningGaze:-1 } },
+    b: { atk:0, def:1, toBlkMod:70, res:0, hp:10, abilities: { resistElements:true, elementalArmor:true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7, sdDmgToB: 4.583, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 7.000, sdIrrDmgToB: 4.583 },
+  },
+  elementalPairDefenseCoM2: {
+    desc: 'Both protections: 20 magical ranged hits; independent +12 and +4 defense; modern 16th block die at 30%. Source: combat.c Battle_Unit_Defense_Special / Combat.ResolutionHelpers.pas GetEffectiveDefense.',
+    version: 'com2_1.05.11',
+    a: { modernAttacks:{ ranged:{ strength:20, type:'magic' } }, hitRanged:70, hp:30 },
+    b: { def:0, toBlkMod:70, hp:30, abilities: { resistElements:true, elementalArmor:true } },
+    rangedCheck:true, rangedDist:1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.7, sdDmgToB: 0.458 },
+  },
+  elementalPairResistanceCoM2: {
+    desc: 'Both protections vs Stoning Gaze -1: base resistance 0, Resist Elements +4 alone, 70% failure times 10 HP. Source: combat.c Combat_Effective_Resistance / Combat.ResolutionHelpers.pas GetEffectiveResistance.',
+    version: 'com2_1.05.11',
+    a: { atk:0, hp:30, abilities: { stoningGaze:-1 } },
+    b: { atk:0, def:1, toBlkMod:70, res:0, hp:10, abilities: { resistElements:true, elementalArmor:true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7, sdDmgToB: 4.583, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 7.000, sdIrrDmgToB: 4.583 },
+  },
+  elementalPairDefenseWarlord: {
+    desc: 'Both protections: 20 magical ranged hits; independent +12 and +4 defense; modern 16th block die at 30%. Source: combat.c Battle_Unit_Defense_Special / Combat.ResolutionHelpers.pas GetEffectiveDefense.',
+    version: 'com2_warlord_1.5.12.9',
+    a: { modernAttacks:{ ranged:{ strength:20, type:'magic' } }, hitRanged:70, hp:30 },
+    b: { def:0, toBlkMod:70, hp:30, abilities: { resistElements:true, elementalArmor:true } },
+    rangedCheck:true, rangedDist:1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.7, sdDmgToB: 0.458 },
+  },
+  elementalPairResistanceWarlord: {
+    desc: 'Both protections vs Stoning Gaze -1: base resistance 0, Resist Elements +4 alone, 70% failure times 10 HP. Source: combat.c Combat_Effective_Resistance / Combat.ResolutionHelpers.pas GetEffectiveResistance.',
+    version: 'com2_warlord_1.5.12.9',
+    a: { atk:0, hp:30, abilities: { stoningGaze:-1 } },
+    b: { atk:0, def:1, toBlkMod:70, res:0, hp:10, abilities: { resistElements:true, elementalArmor:true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7, sdDmgToB: 4.583, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 7.000, sdIrrDmgToB: 4.583 },
+  },
   dualSourceImmolationCoM2: {
     desc: 'Modern innate plus cast Immolation sets one ability: 1 melee die and 10 fire dice at 30%, no defense or HP cap. Mean 3.3.',
     version: 'com2_1.05.11',
@@ -242,7 +317,7 @@ definePresets({
     desc: 'CoM 1 Elemental Armor covers Immolation: melee 1 is blocked by base def 1; immolation str 10 is fully blocked by def 1+12 at 100% To Block → 0',
     version: V_COM,
     a: { atk:1, toHitMod:70, hp:10, abilities: { immolation: true } },
-    b: { def:1, toBlkMod:70, hp:20, abilities: { elemArmor: 'elementalArmor' } },
+    b: { def:1, toBlkMod:70, hp:20, abilities: { elementalArmor: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.immolation':
@@ -358,7 +433,7 @@ definePresets({
   resistElementsWallOfFireCoM: {
     desc: 'CoM 1 Resist Elements covers Wall of Fire: str 10 is fully blocked by def 6+4 at 100% To Block; melee 1 is blocked by defender def 1 → 0',
     version: V_COM,
-    a: { atk:1, toHitMod:70, def:6, toBlkMod:70, hp:20, abilities: { elemArmor: 'resistElements' } },
+    a: { atk:1, toHitMod:70, def:6, toBlkMod:70, hp:20, abilities: { resistElements: true } },
     b: { atk:0, def:1, toBlkMod:70, hp:10 },
     wallOfFire: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
@@ -1016,99 +1091,99 @@ definePresets({
   elemArmorMagicCRanged: {
     desc: 'Elemental Armor +10 def vs Chaos magic ranged: 10 hits vs def 0+10=10, 100% block → 0 dmg',
     a: { rtbType:'magic_c', rtb:10, toHitRtbMod:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { elemArmor: 'elementalArmor' } },
+    b: { def:0, toBlkMod:70, hp:10, abilities: { elementalArmor: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   elemArmorMagicNRanged: {
     desc: 'Elemental Armor +10 def vs Nature magic ranged: 10 hits vs def 0+10=10, 100% block → 0 dmg',
     a: { rtbType:'magic_n', rtb:10, toHitRtbMod:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { elemArmor: 'elementalArmor' } },
+    b: { def:0, toBlkMod:70, hp:10, abilities: { elementalArmor: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   elemArmorNotVsMagicS: {
     desc: 'Elemental Armor does NOT apply to Sorcery ranged: 5 hits vs def 0, 0 blocks → 5 dmg',
     a: { rtbType:'magic_s', rtb:5, toHitRtbMod:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { elemArmor: 'elementalArmor' } },
+    b: { def:0, toBlkMod:70, hp:10, abilities: { elementalArmor: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: the claim is that Elemental Armor does not cover the Sorcery realm, so the only feature the fixture adds cannot move the 5.',
-      'b.ability.elemArmor':
+      'b.ability.elementalArmor':
         'Keep, and the absence is the rule under test: the cover is realm-gated and Sorcery is outside it. elemArmorImmolationCoM is a live arm of the same ability elsewhere in the suite.',
     },
   },
   elemArmorNotMelee: {
     desc: 'Elemental Armor does NOT apply to melee: 10 hits vs def 0, no bonus → 10 dmg',
     a: { atk:10, toHitMod:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { elemArmor: 'elementalArmor' } },
+    b: { def:0, toBlkMod:70, hp:10, abilities: { elementalArmor: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: the claim is that Elemental Armor does not reach melee at all, so the only feature the fixture adds cannot move the 10.',
-      'b.ability.elemArmor':
+      'b.ability.elementalArmor':
         'Keep, and the absence is the rule under test: the cover is for elemental attack channels, and melee is not one. The discriminator is a.atk against the ranged siblings\' rtbType, which candidates() does not enumerate.',
     },
   },
   elemArmorFireBreath: {
     desc: 'Elemental Armor +10 def vs Fire Breath: 5 breath hits vs 10 def 100% block = 0; melee 1 hit vs 0 def = 1 total',
     a: { atk:1, rtbType:'fire', rtb:5, toHitMod:70, toHitRtbMod:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { elemArmor: 'elementalArmor' } },
+    b: { def:0, toBlkMod:70, hp:10, abilities: { elementalArmor: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   elemArmorLightningBreath: {
     desc: 'Elemental Armor +10 def vs Lightning Breath (intrinsic AP halves): floor((0+10)/2)=5 def, 10 hits − 5 blocks = 5 breath; melee 1 = 6 total',
     a: { atk:1, rtbType:'lightning', rtb:10, toHitMod:70, toHitRtbMod:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:20, abilities: { elemArmor: 'elementalArmor' } },
+    b: { def:0, toBlkMod:70, hp:20, abilities: { elementalArmor: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   resistElementsMagicC: {
     desc: 'Resist Elements +3 def vs Chaos magic ranged: 5 hits vs def 0+3=3, 100% block → 2 dmg',
     a: { rtbType:'magic_c', rtb:5, toHitRtbMod:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { elemArmor: 'resistElements' } },
+    b: { def:0, toBlkMod:70, hp:10, abilities: { resistElements: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   elemArmorNotCumulative: {
     desc: 'Elemental Armor supersedes Resist Elements: 15 hits vs def max(10,3)=10 → 5 dmg (not 2 if they stacked to 13)',
     a: { rtbType:'magic_c', rtb:15, toHitRtbMod:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:20, abilities: { elemArmor: 'elementalArmor' } },
+    b: { def:0, toBlkMod:70, hp:20, abilities: { resistElements:true, elementalArmor:true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   resistElementsNotVsMagicSMoM: {
     desc: 'MoM Resist Elements does NOT apply to Sorcery ranged: 5 hits vs def 0 → 5 dmg',
     a: { rtbType:'magic_s', rtb:5, toHitRtbMod:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { elemArmor: 'resistElements' } },
+    b: { def:0, toBlkMod:70, hp:10, abilities: { resistElements: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: the claim is that Resist Elements does not cover the Sorcery realm, so the only feature the fixture adds cannot move the 5.',
-      'b.ability.elemArmor':
+      'b.ability.resistElements':
         'Keep, and the absence is the rule under test, and the Resist Elements twin of elemArmorNotVsMagicS: the weaker protection is gated the same way. resistElementsWallOfFireCoM is a live arm of the same value elsewhere in the suite.',
     },
   },
   resistElementsFireBreathMoM: {
     desc: 'MoM Resist Elements +3 def vs Fire Breath: 5 breath vs def 3 → 2 dmg + 1 melee = 3 total',
     a: { atk:1, rtbType:'fire', rtb:5, toHitMod:70, toHitRtbMod:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { elemArmor: 'resistElements' } },
+    b: { def:0, toBlkMod:70, hp:10, abilities: { resistElements: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   resistElementsFireBreathCoM2: {
     desc: 'CoM2 Resist Elements +4 def vs Fire Breath: 5 breath vs def 4 → 1 dmg + 1 melee = 2 total',
     version: V_COM2,
     a: { atk:1, modernAttacks: { fireBreath: { strength:5, type:'fire' } }, hitChance:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { elemArmor: 'resistElements' } },
+    b: { def:0, toBlkMod:70, hp:10, abilities: { resistElements: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   resistElementsMagicRangedCoM2: {
     desc: 'CoM2 Resist Elements +4 def vs magic ranged: 5 hits vs def 4 → 1 dmg. The modern engine attaches no realm to a projectile, so this one case is the CoM2 endpoint of both MoM contrasts beside it: +4 against `resistElementsMagicC`\'s +3, and applying at all where `resistElementsNotVsMagicSMoM`\'s Sorcery arm is excluded.',
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:5, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { elemArmor: 'resistElements' } },
+    b: { def:0, toBlkMod:70, hp:10, abilities: { resistElements: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
@@ -1116,7 +1191,7 @@ definePresets({
     desc: 'CoM2 Elemental Armor +12 def vs magic ranged: 5 hits vs def 12 → 0 dmg, where MoM\'s `elemArmorNotVsMagicS` takes nothing on the Sorcery realm its table has and the modern engine does not.',
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:5, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { elemArmor: 'elementalArmor' } },
+    b: { def:0, toBlkMod:70, hp:10, abilities: { elementalArmor: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },

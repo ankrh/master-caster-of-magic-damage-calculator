@@ -914,13 +914,11 @@ function resistanceQueries(group, target, version, values, fires = true, chains 
 
 // --- Resistance/Defense bonuses from Elemental Armor / Resist Elements ---
 function hasResistElementsEffect(abilities) {
-  return hasAbil(abilities, 'resistElements')
-    || abilVal(abilities, 'elemArmor', 'none') === 'resistElements';
+  return hasAbil(abilities, 'resistElements');
 }
 
 function hasElementalArmorEffect(abilities) {
-  return hasAbil(abilities, 'elementalArmor')
-    || abilVal(abilities, 'elemArmor', 'none') === 'elementalArmor';
+  return hasAbil(abilities, 'elementalArmor');
 }
 
 function computeCasterDefenseForAttack(target, attacker, version, vertigoDefPenalty, attackType,

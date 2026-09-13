@@ -87,8 +87,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // states one — so the key resolves to the version's id here and the record carries the
   // integer, which is all the engine ever has. Six gates read it (F267.3): Golem's Resist
   // Elements, `weaponEligibleAt`'s Zombies exception, `a:chosen`, `a:constructCatapult` and the
-  // two Night Goblins terms; the first two read it off this seed because they stand ahead of the
-  // sequence, and the rest off the running record.
+  // two Night Goblins terms. Golem reads the base record in its positioned item-source step;
+  // the other readers use the seed or running record at their own position.
   //
   // This seed's `race`/`fantastic` are the only live pair there is, and since F267.6 the seed is
   // the only thing the stated identity becomes. There is no identity object beside the record any
@@ -102,7 +102,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
       fear: !!input.innateAbilities?.fear, immolation: !!input.innateAbilities?.immolation,
       clergy: !!input.innateAbilities?.clergy,
       EnchantmentFlags: { EncSanctify: false, EncMagic: false },
-      ItemEnchantmentFlags: {}, CombatEnchantmentFlags: {}, OverlandEnchantmentFlags: {} } : {}),
+      ItemEnchantmentFlags: {}, CombatEnchantmentFlags: {}, OverlandEnchantmentFlags: {} }
+      : { enchantments: 0, item_enchantments: 0 }),
     // The stat fields at their zero defaults; the real base values are the base phase's own
     // writes, which is why these are placeholders rather than the input's numbers.
     res: 0, def: 0, atk: 0, hp: 0, gaze: 0, doomGaze: 0,
@@ -160,15 +161,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // uses a base-record immunity gate*). Preserve the raw/intrinsic bit before buildings, items,
   // enchantments, and unit-state normalization can grant calculated Death Immunity.
   const baseDeathImmunity = !!suppliedAbilities.deathImmunity;
-  // Golem's Resist Elements is a hard-coded unit-type rule, not a `UNITS.INI` ability: region `a`
-  // grants it on base `unittype` 81 (`Caster.exe` 0x599E31, `Reference docs/Caster binary/CoM2
-  // binary - unit recalculation.md`, *Golems intrinsically receive Resist Elements in compiled
-  // code*), and CoM 1 does the same on `COM1_UT_GOLEM` (`unitcalc.c`, com1:0x8EE40). It must survive
-  // direct calculator/Matrix calls, even when the DOM-derived Elements control is not present in
-  // the caller's ability map.
-  if ((isCoM2 || isCoM1) && unittypeIs(version, unittype, 'golem')) {
-    suppliedAbilities.elemArmor = 'resistElements';
-  }
+  // Golem's intrinsic protection is the positioned item-source write, not a cast request.
   // Abilities are read before stat derivation because Chaos Channels eligibility can depend on gaze attacks.
   // Lava Smelter is no longer among the transforms here: its five mineral-pair grants are
   // `training:lavaSmelter:*` steps writing the record at their own rank (`stats_identity.js`,
@@ -219,8 +212,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // also retired the last three invented labels — Psycho Force, Pneuma Field and Temporal Gravity
   // Drive are `reform` fields, not ability keys).
   // The transform grants nothing at all now — it strips the reform's derived output names from the
-  // map and returns the record — which is why it is no longer named for grants and no longer one
-  // of `ABILITY_ORIGIN_TRANSFORMS` (`stats_origins.js`). Lava Smelter's five mineral-pair writes
+  // map and returns the record. Lava Smelter's five mineral-pair writes
   // are `training:lavaSmelter:*` (`lavaSmelterGrantSteps`, `stats_identity.js`, F244.3c); the
   // reform's own eight permanent writes are `training:armorclad`, `training:powerEngine`,
   // `training:magitekScience`, `training:militaryDrilling` and `training:temporalDrive`'s three
@@ -2886,6 +2878,12 @@ function prepareUnitStatCalculation(input, castMode = false) {
   }
   for (const key of POSITIONED_GRANT_WRITES) {
     if (statUnit[key] || key in curseGatedAbilities) grantedAbilities[key] = statUnit[key];
+  }
+  // These booleans are the combat reader's projection of native enchantment carriers.
+  // Neither a requested cast nor a stale convenience flag can publish protection on its own.
+  for (const key of ['resistElements', 'elementalArmor']) {
+    const present = elementalProtectionPresent(statUnit, version, key);
+    if (present || key in grantedAbilities) grantedAbilities[key] = present;
   }
   for (const key of POSITIONED_GRANT_VALUE_WRITES) {
     if (statUnit[key] != null || key in curseGatedAbilities) grantedAbilities[key] = statUnit[key];

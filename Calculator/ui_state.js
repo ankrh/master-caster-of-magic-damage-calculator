@@ -170,8 +170,7 @@ function swapAttackerDefender() {
     }
   }
 
-  for (const field of ['BaseHero', 'BaseFantastic', 'BaseRace', 'SpecialUnit',
-    'IdentityPreGolemElemArmor']) {
+  for (const field of ['BaseHero', 'BaseFantastic', 'BaseRace', 'SpecialUnit']) {
     const aEl = document.getElementById('a' + field);
     const bEl = document.getElementById('b' + field);
     if (!aEl || !bEl) continue;
@@ -348,7 +347,7 @@ function applyPreset(name, { origin = 'authored' } = {}) {
     }
     writeCardStateToControls(prefix, applied[prefix], `Preset '${name}' side ${prefix}`);
     // The DOM half, after the state and never before it: the lock styling, the innate marks the
-    // selection implies, the Golem row lock, the legacy token and the loadout lock row.
+    // selection implies, the legacy token and the loadout lock row.
     // `updateUnitLock` is deliberately not called — its custom branch would reset a locked Level or
     // Weapon *after* the fixture's own, which the pure applier applies before.
     refreshUnitLockDom(prefix);
@@ -615,6 +614,14 @@ function collectState() {
 // M6 replaced the one-choice Lava Smelter selector with five independent flags. Saved states and
 // share links from before that change still carry `<side>Abil_lavaSmelter`; translate its selected
 // grant unless a newer payload explicitly supplies the corresponding replacement checkbox.
+// The retired selector has exactly these values. Shared by card/share and matrix imports.
+function retiredElementalSelection(value, source) {
+  if (!['none', 'resistElements', 'elementalArmor'].includes(value)) {
+    throw new TypeError(`${source}: elemArmor='${value}'; expected none, resistElements, elementalArmor`);
+  }
+  return { resistElements: value === 'resistElements', elementalArmor: value === 'elementalArmor' };
+}
+
 function migrateRetiredControlIds(ids, fallbackVersion = '') {
   const migrated = { ...(ids || {}) };
   // Starting healing-category state is no longer a UI concept. Older local state and
@@ -667,6 +674,19 @@ function migrateRetiredControlIds(ids, fallbackVersion = '') {
     if (!Object.prototype.hasOwnProperty.call(migrated, replacementId)) {
       migrated[replacementId] = true;
     }
+  }
+  for (const prefix of ['a', 'b']) {
+    const oldId = prefix + 'Abil_elemArmor';
+    if (Object.prototype.hasOwnProperty.call(migrated, oldId)) {
+      const values = retiredElementalSelection(migrated[oldId], `Saved card ${prefix}`);
+      for (const [key, value] of Object.entries(values)) {
+        const def = abilityUiDefs().find(def => def.source === 'enchantment' && def.key === key);
+        const id = abilityControlId(prefix, def);
+        if (!Object.prototype.hasOwnProperty.call(migrated, id)) migrated[id] = value;
+      }
+      delete migrated[oldId];
+    }
+    delete migrated[prefix + 'IdentityPreGolemElemArmor'];
   }
   return migrated;
 }

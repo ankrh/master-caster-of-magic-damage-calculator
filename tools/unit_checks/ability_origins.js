@@ -8,10 +8,7 @@
 // silently mis-seed the record.
 //
 // The key universe is enumerated from the code rather than restated: the calc keys of
-// `ABILITY_DEFS` and `ENCHANTMENT_DEFS`, the keys the five pre-sequence transforms write, and the
-// four record-field lists in `stats_identity.js`. The transform-write list is the one part that
-// cannot be read off a data structure — the transforms write object literals — so it is stated
-// below and checked against the transforms by running them.
+// `ABILITY_DEFS` and `ENCHANTMENT_DEFS`, and the record-field lists in `stats_identity.js`.
 //
 // `abilityVersionGated` (`ability_gating.js`) is the single home for "does this control exist in this
 // version". That source is `data-scope="core"` (F260.2), so the calculator context already carries
@@ -26,19 +23,6 @@ const { repoRoot } = require('../calculator_sources');
 const { assert, assertClose, assertEqual, assertSameKeyList, assertSeedRefusesKey,
   baseUnitInput, seedRefusesKeyIn } = require('./assertions');
 
-// The keys each pre-sequence transform writes into the ability map. Stated here because the writes
-// are object literals inside the transforms; `runTransformWriteChecks` below runs each transform
-// against an input that turns its grants on and asserts the produced key set matches, so a grant
-// added to a transform without a row here fails rather than passing unclassified.
-const TRANSFORM_WRITES = {
-  golemShaping: ['elemArmor'],
-  // `deriveMarionettePackage` left this map entirely in F244.3g, which is why it has no entry.
-  // The strayed branch's eight writes became steps in F244.3f and the owned branch's thirty-one in
-  // F244.3g, so the function grants no ability key at all and is no longer one of
-  // `ABILITY_ORIGIN_TRANSFORMS`. `luckyPhaseB` went with them and is not a key of any kind now: it
-  // was a write-only derived flag standing for no engine write, retired the way F198 and F244.3e
-  // retired theirs.
-};
 
 // Which origins each producer form can possibly stand for (F244.3a review, finding 3). Before
 // this, the prefix was checked syntactically and any origin could carry any producer, so a row
@@ -50,7 +34,6 @@ const PRODUCER_ORIGINS = {
   input: ['nonRecord'],
   grant: ['training', 'regionA', 'regionB', 'regionC', 'regionD'],
   postChain: ['regionD', 'derived'],
-  transform: ['training', 'buffs', 'debuffs', 'regionA', 'regionB', 'regionC', 'regionD', 'derived'],
   none: ['derived'],
   control: ['template'],
 };
@@ -105,16 +88,9 @@ function loadUiDefs(ctx) {
   }
 }
 
-// Every key a transform can write, measured by running it rather than read off a list.
+// Legacy preparation helpers must not hoist grants out of the positioned sequence.
 function runTransformWriteChecks(ctx) {
   const read = expression => vm.runInContext(expression, ctx);
-  // The two lists are one fact in two places, and the write check below is conditional on this
-  // file carrying the transform. Without this, a producer could name a transform absent from
-  // `TRANSFORM_WRITES` and its `${name} actually writes the key` assertion would simply be
-  // skipped (F244.3a review, finding 4).
-  assertSameKeyList(Object.keys(TRANSFORM_WRITES).sort(),
-    [...read('ABILITY_ORIGIN_TRANSFORMS')].sort(),
-    'TRANSFORM_WRITES covers exactly the transforms ABILITY_ORIGIN_TRANSFORMS declares');
   // The hero flag as well as the hero type: the Marionette region opens on
   // `IF ( ISHERO(U) = 0 ) THEN { GOTO "NOTHERO"; }`, and `deriveMarionettePackage` enforces it
   // since F244.3f. This identity used to state `isHero: false` and still got the package.
@@ -126,8 +102,7 @@ function runTransformWriteChecks(ctx) {
     marionetteNatureBooks: 13, marionetteSorceryBooks: 13, marionetteChaosBooks: 13,
     marionetteLifeBooks: 13, marionetteDeathBooks: 13,
   };
-  // `deriveOutlanderReformRecord` left `ABILITY_ORIGIN_TRANSFORMS` in F244.3e because it grants
-  // nothing any more: every reform write is a positioned step, and the record it returns supplies
+  // `deriveOutlanderReformRecord` grants no abilities: every reform write is a positioned step, and the record it returns supplies
   // each one's `when`. That is measured rather than asserted — the input below turns every reform
   // state on, and the returned map must add no key. Without it the transform could start granting
   // again and the origin table would classify the new key nowhere.
@@ -175,13 +150,6 @@ function runTransformWriteChecks(ctx) {
   assertEqual(allLabels.size, 31,
     'and the five primaries between them name all thirty-one, which is the count the steps write');
 
-  // The Golem shaping is inline in `deriveUnitStats`, so it is measured through a derivation.
-  const golem = read('deriveUnitStats')(baseUnitInput({
-    version: 'com2_1.05.11', atk: 5, def: 4, res: 6, hp: 4,
-    identity: { version: 'com2_1.05.11', specialUnit: 'golem', baseRace: '', baseFantastic: false },
-  }));
-  assertEqual(golem.abilities.elemArmor, 'resistElements',
-    'The Golem shaping writes the one key the origin table classifies for it');
 }
 
 function runAbilityOriginChecks(ctx) {
@@ -192,7 +160,6 @@ function runAbilityOriginChecks(ctx) {
   const origins = read('ABILITY_ORIGINS');
   const originPhase = read('ORIGIN_PHASE');
   const table = read('ABILITY_KEY_ORIGINS');
-  const transforms = read('ABILITY_ORIGIN_TRANSFORMS');
   const debuffExemptions = read('DEBUFFS_OUTSIDE_CURSE_LISTS');
   const stepScopes = read('STEP_VERSION_SCOPES');
   const stepPhases = read('STEP_PHASES');
@@ -227,14 +194,13 @@ function runAbilityOriginChecks(ctx) {
     }
   }
   const universe = new Set(controlVersions.keys());
-  for (const written of Object.values(TRANSFORM_WRITES)) for (const key of written) universe.add(key);
   for (const list of [magicCurses, illusionCurses, grantFields, grantWrites, grantValueWrites,
     derivedOutlander]) for (const key of list) universe.add(key);
   assertCompatibilityReads();
   for (const key of Object.keys(COMPATIBILITY_ABILITY_KEYS)) universe.add(key);
 
   assertSameKeyList(Object.keys(table).sort(), [...universe].sort(),
-    'The origin table names exactly the ability keys the defs, the transforms and the record-field '
+    'The origin table names exactly the ability keys the defs and the record-field '
     + 'lists expose');
 
   // --- 2. row shape ---------------------------------------------------------------------------
@@ -289,14 +255,6 @@ function runAbilityOriginChecks(ctx) {
             assertEqual(id.slice(0, id.indexOf(':')), originPhase[row.origin],
               `${key}/${row.origin}: step ${id} sits in the phase the origin implies`);
             stepIds.push(id);
-          }
-        } else if (producer.startsWith('transform:')) {
-          const name = producer.slice(10);
-          assert(transforms.includes(name),
-            `${key}/${row.origin}: producer names a declared pre-sequence transform (${name})`);
-          if (TRANSFORM_WRITES[name]) {
-            assert(TRANSFORM_WRITES[name].includes(key),
-              `${key}/${row.origin}: ${name} actually writes the key`);
           }
         } else if (producer.startsWith('control:')) {
           const name = producer.slice(8);
@@ -1065,13 +1023,8 @@ function runLavaSmelterGrantChecks(ctx, deps) {
     assertEqual(!!fantastic.abilities[key], false,
       `the block's BASEFANTASTIC gate refuses ${key} to a permanently Fantastic unit`);
 
-    // A key with a template row somewhere is a card fact as well as a grant, so a raw mark is a
-    // legitimate input there and this claim does not apply to it. For the other three —
-    // `fieryBlade`, `resistElements`, `elementalArmor` — the step is the only source and a raw
-    // mark used to write *nothing*: this check asserted that erasure, which is exactly what
-    // F253.2 turned into a halt. The claim is the same one layer earlier and stronger: the mineral
-    // pair's control admits the write and the key does not, so stating the key stops the run.
-    if (!versions.some(version => abilityOriginIsTemplate(key, version))) {
+    // Grant-only keys have no independent control that can admit a raw mark.
+    if (!read('abilityUiDefs()').some(def => def.calcKey === key)) {
       assertSeedRefusesKey(() => warlordUnit({ innateAbilities: { [key]: true }, markedAbilities: {  } }),
         `${key} has no control of its own, so the step is its only source and stating the key raw`);
     }
@@ -1465,16 +1418,11 @@ function runRecordSeedChecks(ctx, table, deps) {
     abilityOriginIsTemplate, positioned } = deps;
   const seeded = read('SEEDED_NON_STAT_KEYS');
   const scopes = read('STEP_VERSION_SCOPES');
-  const transformWritten = new Set(Object.values(TRANSFORM_WRITES).flat());
 
   assertSameKeyList([...seeded].sort(),
     [...new Set([...grantValueWrites, ...magicCurses, ...grantFields, ...grantWrites])].sort(),
     'SEEDED_NON_STAT_KEYS is exactly the union of the four record-field lists');
 
-  // No pre-sequence transform may write a seeded key, even when it has a template row.
-  for (const key of seeded) {
-    assert(!transformWritten.has(key), `${key}: training grants require positioned writes`);
-  }
 
   // The partition itself. A key with a template row somewhere is seeded there; every other key is
   // written by a step of its own. `blackpowder` and `energyCannon` are the shape that needs no
@@ -1815,7 +1763,6 @@ function runMarkedBuffPhaseChecks(ctx, deps) {
   const derive = read('deriveUnitStats');
   const uiDefs = read('abilityUiDefs()');
   const abilityValueIsActive = read('abilityValueIsActive');
-  const seededSet = new Set(seeded);
 
   // What a card states to turn each control on. Every one of the eight is a `bool` except
   // `discipline`, whose control is a select and whose step writes the stated value rather than a
@@ -1833,11 +1780,12 @@ function runMarkedBuffPhaseChecks(ctx, deps) {
   // The partition. Every `buffs`-origin key the card can mark is on exactly one side of it.
   const markedBuffKeys = Object.keys(table)
     .filter(key => buffsRows(key).length > 0 && controlOf(key, 'enchantment'));
-  const cast = markedBuffKeys.filter(key => seededSet.has(key));
+  const recordKeys = new Set([...seeded, ...Object.keys(read('ELEMENTAL_PROTECTION_FIELDS'))]);
+  const cast = markedBuffKeys.filter(key => recordKeys.has(key));
   for (const key of markedBuffKeys) {
-    assertEqual(isPositioned(key), seededSet.has(key),
+    assertEqual(isPositioned(key), recordKeys.has(key),
       `'${key}' is a marked buffs key: it has a positioned buffs:${key}:cast step exactly where it `
-      + 'is a sequence record field, because a key the record does not carry has no rank to take');
+      + 'is a sequence scalar or native enchantment field');
   }
   assert(cast.length > 0, 'the buffs phase carries at least one marked cast write');
 

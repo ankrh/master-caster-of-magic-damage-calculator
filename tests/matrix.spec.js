@@ -94,21 +94,21 @@ test('custom matrix keeps flags, special records, aliases and matrix settings th
         matrixPropertyState = { a: [], b: [
           { key: key('magicImmunity'), enabled: !innate, value: true },
           { key: key('liability'), enabled: true, value: true },
-          { key: key('elemArmor'), enabled: true, value: 'elementalArmor' },
+          { key: key('elementalArmor'), enabled: true, value: true },
           ...Object.entries({ level: 'veteran', weapon: 'mithril', armor: 'orihalcon',
             cityWalls: '3', damageTaken: 4 }).map(([key, value]) => ({ key, value, enabled: true })),
         ], global: [{ key: 'wallOfFire', enabled: true, value: true }] };
         const input = readMatrixCustomUnitStats('b', 'ranged');
         return { innate: input.innateAbilities.magicImmunity,
           marked: !!input.markedAbilities.magicImmunity, alias: input.markedAbilities.mislead,
-          elements: input.markedAbilities.elemArmor, gaze: input.innateAbilities.stoningGaze,
+          elements: input.markedAbilities.elementalArmor, gaze: input.innateAbilities.stoningGaze,
           channels: input.modernAttacks, level: input.level, weapon: input.weapon,
           armor: input.armor, walls: input.cityWalls, damage: input.dmg, wallOfFire: input.wallOfFire };
       });
     } finally { deriveUnitStats = original; }
   });
   for (const [index, row] of rows.entries()) expect(row).toEqual({
-    innate: index === 0, marked: index !== 0, alias: true, elements: 'resistElements', gaze: -2,
+    innate: index === 0, marked: index !== 0, alias: true, elements: true, gaze: -2,
     channels: { ranged: { strength: 6, type: 'magic' }, thrown: { strength: 3, type: 'thrown' },
       fireBreath: { strength: 4, type: 'fire' }, lightningBreath: { strength: 2, type: 'lightning' } },
     level: 'veteran', weapon: 'mithril', armor: 'orihalcon', walls: '3', damage: '4', wallOfFire: true,
@@ -390,4 +390,25 @@ test('a matrix row is classed by the live Fantastic flag, not the base one', asy
   expect(report.sampleBaseFantastic, 'while their base flag still reads Fantastic').toBe(true);
 
   expectNoConsoleErrors(errors);
+});
+
+
+test('stored matrix elemental selections migrate independently and preserve disabled rows', async ({ page }) => {
+  await openCalculator(page);
+  const result = await page.evaluate(() => {
+    localStorage.setItem(MATRIX_STATE_KEY, JSON.stringify({
+      a: [{ key: 'elemArmor', enabled: false, value: 'resistElements' }],
+      b: [{ key: 'elemArmor', enabled: true, value: 'elementalArmor' },
+          { key: 'resistElements', enabled: true, value: true }], global: [],
+    }));
+    return loadMatrixPropertyStateFromStorage();
+  });
+  expect(result.a).toEqual([
+    { key: 'resistElements', enabled: false, value: true },
+    { key: 'elementalArmor', enabled: false, value: false },
+  ]);
+  expect(result.b).toEqual([
+    { key: 'resistElements', enabled: true, value: true },
+    { key: 'elementalArmor', enabled: true, value: true },
+  ]);
 });

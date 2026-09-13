@@ -72,6 +72,7 @@ function baseStatSteps(ctx) {
     // own earlier training write to the same field.
     ...markedImmunitySteps(cardMarkedAbilities),
     ...permanentCastFlagSteps(version, cardMarkedAbilities),
+    ...elementalCastSteps(version, cardMarkedAbilities),
     // F279.5 removes flat assumed-admission placement; executor uses these native stores.
     ...modernDualSourceCastSteps(cardMarkedAbilities),
     // F279.5 removes this flat assumed-admission placement; the native store is shared.
@@ -627,8 +628,8 @@ function precalcBinaryStatSteps(ctx) {
     // BaseUnits[i]`, a whole $01E1-dword record copy at $00599A8D..$00599B30. The
     // enchantment-layer merge immediately behind it ($00599B30..$00599C2D — clear `EncMagic`,
     // then OR the item, combat and overland layers into the copied base layer, which is the same
-    // array) has no counterpart here: the calculator carries one flag set per unit rather than
-    // four layers, so there is nothing to merge. Both spans are cited.
+    // array) follows at modernEnchantmentMerge. Elemental and other migrated enchantments
+    // keep these native source layers distinct. Both spans are cited.
     //
     // DOS: no whole-record copy exists. The battle-unit record is materialised from the
     // persistent unit field by field — `Load_Battle_Unit` `_fmemcpy`s 0x24 bytes out of
@@ -648,6 +649,15 @@ function precalcBinaryStatSteps(ctx) {
     // PROVENANCE[modernEnchantmentMerge]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:35:3297b91de9254d6ef10e39a8
     statStep({ id: 'modernEnchantmentMerge', phase: 'a', writes: ['EnchantmentFlags'], recordValues: true,
       apply: u => { mergeModernEnchantmentFlags(u); } }),
+    // PROVENANCE[golem:resistElements]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:5:7c4aed7744e9671a7f72b61e | Reference docs/DOS reconstructed/unitcalc.c@span:5:55cf12b7639aceac0f98e372
+    statStep({ id: 'golem:resistElements', sourceId: 'golem', sourceLabel: 'Golem', phase: 'a',
+      writes: [ctx.version.startsWith('com2_') ? 'ItemEnchantmentFlags' : 'item_enchantments'],
+      recordValues: true,
+      when: (u, runCtx) => unittypeIs(ctx.version, runCtx.base.unittype, 'golem'),
+      apply: u => {
+        if (ctx.version.startsWith('com2_')) u.ItemEnchantmentFlags.EncResistElements = true;
+        else u.item_enchantments |= ELEMENTAL_PROTECTION_FIELDS.resistElements.dos;
+      } }),
     // Region `a` is narrow: the modern Chaos Channels Fire Breath write is its represented
     // strength write; its other represented writes are identity/flags. City Walls is not here:
     // ApplyAttack passes it as EffectiveDefense's
@@ -1247,6 +1257,10 @@ function magicCalcBinaryStatSteps(ctx) {
     return 0;
   };
   return [
+    // PROVENANCE[modernEquipmentEnchantmentMerge]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:10:6c28b86987b3a535fe89a851
+    statStep({ id: 'modernEquipmentEnchantmentMerge', phase: 'c',
+      writes: ['EnchantmentFlags'], recordValues: true,
+      apply: u => { mergeModernEnchantmentSources(u); } }),
     ...modernDualSourceConsumerSteps(),
     // `$0059A02C..$0059A172`, the first represented block after the UnitCalcPre hook: an
     // `EncHeroism` arm that floors the calculated level at 4, and an else arm that forces it to 1

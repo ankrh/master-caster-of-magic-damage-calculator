@@ -706,22 +706,8 @@ function runCardStateIdentityChecks(ctx) {
 // named, so a typo in it is a silent behaviour change: an id nothing matches makes the exception
 // simply not apply, which is the shape `CLAUDE.md` *Architecture* forbids.
 //
-// Three of the five keys move a preset fixture: `nightGoblins` (`nightVisionGoblinsWarlord`) and,
-// since this subtask, `zombies` (`zombiesToBlockByUnitTypeCoM`) and `golem`
-// (`golemResistElementsByUnitTypeCoM2`). The Golem one works because `specialUnitForRoster` now
-// *reverses* this table: a wrong id costs a roster Golem its token as well as the compiled grant,
-// so the card's own `specialUnitDerivesResistElements` value goes with it and the mean moves
-// 16.700 -> 17.900. My first draft claimed the opposite — that no fixture could reach the Golem id
-// — and the GPT review disproved it with that fixture. `chosen` and `catapult` are pinned by the
-// conversion assertions further down this file, which state a template id of their own.
-//
-// What no fixture reaches is the **compiled grant on its own**: deleting `stats.js`'s Golem branch
-// leaves the card's independently supplied `elemArmor` standing, so every card path still shows
-// Resist Elements. The Matrix takes the direct-derivation path (`ui_matrix.js` builds identities
-// with `createRosterUnitIdentity` and never runs the card rule), where that branch is the only
-// grantor — which is what the last family below asserts. The table itself is transcribed by hand,
-// from the sources named above, because a transcription is what an id typo breaks and a
-// measurement over the corpus reaches only three rows of it.
+// The table is transcribed from the sources above: a wrong ID suppresses or moves
+// an identity-specific effect. The fixtures and direct derivation checks exercise it.
 const EXPECTED_UNITTYPE_IDS = Object.freeze({
   'mom_1.31': {},
   'mom_cp_1.60.00': {},
@@ -792,7 +778,7 @@ function runUnittypeIdTableChecks(ctx) {
         identity: ctx.createUnitIdentity({ version, isHero: false, baseRace: 'High Men',
           baseFantastic: false, ...shape }),
       }));
-      assertEqual(result.abilities.elemArmor === 'resistElements', granted,
+      assertEqual(!!result.abilities.resistElements, granted,
         `${version}/${JSON.stringify(shape)}: Golem's compiled Resist Elements is granted on the `
         + 'unittype id, with no card and no ability input');
     }

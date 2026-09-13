@@ -69,6 +69,19 @@ function loadMatrixPropertyStateFromStorage() {
         }
       }
     }
+    for (const [side, rows] of [['a', a], ['b', b]]) {
+      const retired = rows.filter(row => row.key === 'elemArmor');
+      for (const old of retired) {
+        const values = retiredElementalSelection(old.value, `Saved matrix ${side}`);
+        for (const [key, value] of Object.entries(values)) {
+          const def = abilityUiDefs().find(def => def.source === 'enchantment' && def.key === key);
+          if (!rows.some(row => row.key === def.uiKey)) {
+            rows.push({ key: def.uiKey, enabled: old.enabled, value });
+          }
+        }
+      }
+      rows.splice(0, rows.length, ...rows.filter(row => row.key !== 'elemArmor'));
+    }
     const retiredStartingState = new Set([
       'irrecoverableDamage', 'undeadDamage', 'baseBonusHp', 'noHealing',
     ]);
@@ -79,7 +92,8 @@ function loadMatrixPropertyStateFromStorage() {
       _seeded: true,
     };
   } catch (err) {
-    return null;
+    try { localStorage.removeItem(MATRIX_STATE_KEY); } catch (_) { /* Preserve the original error. */ }
+    throw err;
   }
 }
 
