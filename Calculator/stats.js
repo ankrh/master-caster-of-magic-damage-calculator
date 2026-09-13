@@ -226,7 +226,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // fields; and Energy Weaponry's calculated-record write is `d:energyWeaponry`. The record rather
   // than this map is where all of them land.
   const outlanderDerivation = deriveOutlanderReformRecord(
-    applyPillarOfFaithGrant(marionetteDerivation.abilities, version),
+    marionetteDerivation.abilities,
     // Nothing about the Sapiens label travels here any more. Spirit Link's cast writes it —
     // `SETSTAT(TU,SMultiLabel,1,14)`, under the same gate as the Fantastic clear — and the
     // reform's `NOTSAPIENS` test reads it beside the permanent Fantastic flag, the two able to
@@ -239,8 +239,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // of the nine curse flags is a field of the sequence record written by its own
   // `debuffs:<curse>:cast` step, which the immunities standing on the record refuse (F199,
   // F244.3b). Since F244.3g the Marionette package grants nothing either — the strayed branch's
-  // eight writes and the owned branch's thirty-one are positioned region-`b` steps — so the only
-  // transforms still adding a key here are Sancta Basilica's and Pillar of Faith's.
+  // eight writes and the owned branch's thirty-one are positioned region-`b` steps; all
+  // training grants now write only at their source positions, never into this map.
   const abilities = outlanderDerivation.abilities;
   // The identity conversions are steps of the one sequence, spliced in below and ordered by the
   // execution chain like every other write, so `race` and `fantastic` are fields of the running
@@ -2566,7 +2566,9 @@ function prepareUnitStatCalculation(input, castMode = false) {
     naturalSelectionPowerMineralsCountAt, naturalSelectionEligibleAt,
     natureConjunctionActiveAt, natureLinkActive, nodeAuraActive,
     orihalconActive, outlanderReform,
-    pillarOfFaithAt, pillarOfFaithCountAt, plagueActive,
+    pillarOfFaithAt, pillarOfFaithCountAt,
+    pillarOfFaithLuckySelected: isWarlord && !!abilityHalves.markedAbilities.pillarOfFaithLucky,
+    plagueActive,
     poolOfRepentance, poxHostActive,
     realmWardActive, sanctaBasilica,
     soulFlayActiveAt, soulFlayAtkMod, soulFlayDefMod, soulFlayResMod,
@@ -2737,8 +2739,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     // The seed reads the **innate** half (F252.3): a `template` write is what the unit was
     // built with, and the marked half's writes are positioned in `immunities`/`buffs`/
     // `debuffs`. The effective and supplied maps travel beside it so the seed can still see
-    // what a pre-sequence transform wrote, which is the one thing outside the innate half it
-    // carries.
+    // whether a pre-sequence transform attempts an illegal seed write.
     ...seedNonStatRecordFields(version, abilityHalves.innateAbilities,
       effectiveAbilities, suppliedAbilities) });
   for (const context of derivationContexts) {

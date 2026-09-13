@@ -31,3 +31,51 @@ Text:
 ## Recommended source tasks
 
 Agents may freely scope, add and start recommended binary reconstruction, data collation or commenting tasks without asking the user, provided they do not change calculator executable code, runtime data, fixture expectations or behavior. Evidence, reference data and comments may change. A task that also changes the calculator must separate that implementation from the source task and obtain authorization for it unless the conversation already provides it. Existing subtask sizing, source authority, reconstruction, review and validation requirements still apply.
+
+Document: C:/CoM2-damage-calculator/TESTS.md
+Section: 1. preset-checks
+Change: deletion
+Text:
+- Only it can fail: a wrong number anywhere in the 1,162-fixture corpus, headlessly. For each
+  fixture it runs `presetToCardState` -> `cardStateToDerivationInput` -> `deriveUnitStats` ->
+  `resolveCombat` and compares each side's total-damage mean and standard deviation, rounded as
+  `renderDistPanel` publishes them, against the fixture's `expected` block at tolerance 0.002 —
+  4,616 comparisons — plus the per-damage-category and healing moments where a fixture states them,
+  23,240 comparisons over 163 fixtures. A fixture stating a mean without its spread halts; a corpus
+  in which nothing is checked halts.
+
+Document: C:/CoM2-damage-calculator/TESTS.md
+Section: 4. preset-equivalence-gate
+Change: deletion
+Text:
+- Only it can fail: **the numbers the shipped page renders.** Everything after the derivation input
+  is built — `readUnitStats`, `recalculate`, `resolveCombat`, `renderDistPanel` — is reached by no
+  Node runner, and a defect there moves a number while every input field still matches. It applies
+  and recalculates all 1,162 fixtures, reads the rendered moments off the `.avg` span, and compares
+  them to the same `expected` blocks. It also compares the derivation inputs the page and Node build
+  from each fixture, field by field, and carries the page's own preset harness over the derived
+  control-path sample (`tools/preset_control_path_sample.js`, which derives the sample rather than
+  listing it and halts if the vocabulary goes uncovered).
+
+Document: C:/CoM2-damage-calculator/TESTS.md
+Section: 4. preset-equivalence-gate
+Change: addition
+Text:
+- Only it can fail: **the numbers the shipped page renders.** Everything after the derivation input
+  is built — `readUnitStats`, `recalculate`, `resolveCombat`, `renderDistPanel` — is reached by no
+  Node runner, and a defect there moves a number while every input field still matches. It applies
+  and recalculates all fixtures, reads the rendered moments off the `.avg` span, and compares
+  them to the same `expected` blocks. It also compares the derivation inputs the page and Node build
+  from each fixture, field by field, and carries the page's own preset harness over the derived
+  control-path sample (`tools/preset_control_path_sample.js`, which derives the sample rather than
+  listing it and halts if the vocabulary goes uncovered).
+
+Document: C:/CoM2-damage-calculator/TESTS.md
+Section: 1. preset-checks
+Change: addition
+Text:
+- Only it can fail: a wrong number anywhere in the fixture corpus, headlessly. For each
+  fixture it runs `presetToCardState` -> `cardStateToDerivationInput` -> `deriveUnitStats` ->
+  `resolveCombat` and compares each side's total-damage mean and standard deviation, rounded as
+  `renderDistPanel` publishes them, against the fixture's `expected` block at tolerance 0.002, plus the per-damage-category and healing moments where a fixture states them.
+  A fixture stating a mean without its spread halts; a corpus in which nothing is checked halts.

@@ -740,7 +740,7 @@ function identityConversionSteps(u, abilities, version) {
 // off the finished map (`combat.js`, the attack-repeat gate and the melee-Doom decision) and no
 // step gates on either, so each takes a positioned write and no read row.
 const POSITIONED_GRANT_FIELDS = [
-  'lucky',        // training Basilica grant, applyPillarOfFaithGrant,
+  'lucky',        // positioned Basilica and Pillar training grants,
                   // `b:marionette:books:lucky`, `b:divineProtection`  ->  `c:lucky`
   'fieryBlade',   // `training:lavaSmelter:flameBlade`  ->  `c:flameBlade`'s gate and
                   // `c:metalFires`'s non-stacking gate
@@ -1148,13 +1148,8 @@ function abilityValueStatesGrant(key, value) {
 // silence. `abilityMarkedWriteIsPositioned` (`stats_origins.js`) is what asks, so the answer comes
 // off the origin table rather than a hand list here.
 //
-// **The pre-sequence transforms are the one thing the seed still takes from outside the innate
-// half.** `effective` is the ability set after them and `supplied` the set before, so their
-// difference is exactly what a transform granted. For a key with no `template` row that difference
-// throws — the F244.3g rule, unchanged, and `TRANSFORM_SEED_CARRY` is gone. For a key *with* one,
-// the transform's value is carried, which is the status quo neither F252.3 nor F252.4 touches:
-// today only Pillar of Faith still carries Lucky this way. F273.2 positions that grant and
-// removes the remaining transform seed carry; Basilica writes its fields at training rank.
+// The seed carries only innate values. Any pre-sequence write to a seeded key must
+// be positioned; deletion remains legal for derived-state normalization.
 function seedNonStatRecordFields(version, innate, effective, supplied) {
   const seed = {};
   for (const key of SEEDED_NON_STAT_KEYS) {
@@ -1164,6 +1159,11 @@ function seedNonStatRecordFields(version, innate, effective, supplied) {
     // was seeded away in silence (F244.3g review, finding 7). The `!= null` term is what keeps a
     // *deletion* legal — `deriveOutlanderReformRecord` strips its derived output names on purpose.
     const transformWrote = effective[key] !== supplied[key] && effective[key] != null;
+    if (transformWrote) {
+      throw new Error(`seedNonStatRecordFields: '${key}' cannot take a transform seed in ${version}, `
+        + 'yet a pre-sequence transform wrote it. Give the write a positioned step '
+        + '(Calculator/stats_sequence.js) — no seed carry is offered any more (F244.3g).');
+    }
     if (abilityOriginIsTemplate(key, version)) {
       // Does the marked half change what the seed would carry? For a flag that is a change in
       // truthiness, so an enchantment control the card merely offers and leaves unticked is not a
@@ -1178,15 +1178,8 @@ function seedNonStatRecordFields(version, innate, effective, supplied) {
           + '(Calculator/stats_identity.js) and file it in ABILITY_KEY_ORIGINS — the seed may not '
           + 'carry a cast at template rank (F252.3).');
       }
-      seed[key] = isValueField
-        ? (transformWrote ? effective[key] : innate[key])
-        : !!(transformWrote ? effective[key] : innate[key]);
+      seed[key] = isValueField ? innate[key] : !!innate[key];
       continue;
-    }
-    if (transformWrote) {
-      throw new Error(`seedNonStatRecordFields: '${key}' has no template origin in ${version}, `
-        + 'yet a pre-sequence transform wrote it. Give the write a positioned step '
-        + '(Calculator/stats_sequence.js) — no seed carry is offered any more (F244.3g).');
     }
     // The caller's own statement of a key this version cannot carry anywhere (F253.1). The seed
     // has no template row to put it in and no transform wrote it, so the two arms below erase it;
@@ -1585,16 +1578,6 @@ function permanentCastFlagSteps(version, marked) {
 
 // Divine Protection's grant is `b:divineProtection` (`stats_sequence.js`), a positioned write to
 // the record's `deathImmunity` and `lucky` fields (F200).
-
-// Pillar of Faith (Warlord, Life rare city enchantment): units trained in the city have a
-// 20% chance to gain Lucky. The calculator models the landed outcome, so the pillarOfFaithLucky
-// toggle folds Lucky in directly (its +10% To Hit / +10% To Block / +1 Resistance flow through
-// the ability stat modifiers). The separate +Resistance per Religious Building is applied to
-// res in deriveUnitStats and is sourced on PROVENANCE[pillarOfFaith] in stats_sequence.js.
-function applyPillarOfFaithGrant(abilities, version) {
-  if (!version || !version.startsWith('com2_warlord') || !abilities.pillarOfFaithLucky) return abilities;
-  return { ...abilities, lucky: true, luckyPhaseBase: true };
-}
 
 // Fortification's grant is `d:fortification` (`stats_sequence.js`), a positioned write whose
 // already-shielded test reads the record at its own rank (F200).

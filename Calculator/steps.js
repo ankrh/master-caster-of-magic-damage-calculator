@@ -191,6 +191,7 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'training:naturalSelection:powerMinerals': SCOPE_WARLORD,
   'training:naturalSelection:wildGame': SCOPE_WARLORD,
   'training:pillarOfFaith': SCOPE_WARLORD,
+  'training:pillarOfFaith:lucky': SCOPE_WARLORD,
   'training:powerEngine': SCOPE_WARLORD,
   'training:poolOfRepentance': SCOPE_WARLORD,
   'training:sanctaBasilica': SCOPE_WARLORD,

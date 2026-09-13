@@ -365,7 +365,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'training:survivalInstinctToBlock',
   'training:naturalSelection:powerMinerals', 'training:naturalSelection:nightshade',
   'training:naturalSelection:wildGame', 'training:naturalSelection:coal',
-  'training:naturalSelection:iron', 'training:pillarOfFaith',
+  'training:naturalSelection:iron', 'training:pillarOfFaith', 'training:pillarOfFaith:lucky',
   'training:malnourished',
   // The Outlander reform's five permanent writes, in `CreateUnit.CAS` line order inside the
   // `!HASEVILPRESENCE!` enchant block: Military Drilling's Discipline flag (659-664), the Heat

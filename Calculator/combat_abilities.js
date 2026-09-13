@@ -906,11 +906,8 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // Permanent and early-hook sources establish the Lucky ability flag. The actual stat write
   // is the compiled `+0x044C7` block in region c and does not stack regardless of flag source.
   // PROVENANCE[lucky]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:13:bf74c9101f80f286adb7d2a0 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:12:761ca75657bf39dc15095e55
-  // Creation/enchantment sources establish ALucky earlier, but the chance/stat write itself
-  // is the compiled Lucky block in region c for every engine. Three grant hoists and one
-  // positioned step (`b:divineProtection`) can write the flag, so the block reads it off the
-  // record at its own position rather than from the pre-sequence ability set; emission is
-  // unconditional (F202, F200).
+  // Read the current record after its positioned grants. The origin registry owns the
+  // producer inventory; this compiled region-c write is shared by all Lucky sources.
   abilityStep('lucky', 'c', { ...beforeHolyArmor, writes: ['res', 'toHit', 'toBlk'],
     when: u => !!u.lucky,
     apply: u => { u.res += 1; u.toHit += 10; u.toBlk += 10; } });

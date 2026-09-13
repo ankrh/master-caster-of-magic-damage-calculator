@@ -828,6 +828,12 @@ const TEST_TREE = [
         name: 'Pillar of Faith',
         keys: [
           'pillarOfFaithLuckyResistanceWarlord',
+          'pillarOfFaithLuckyHitZeroFaithWarlord',
+          'pillarOfFaithLuckyInnateCompositionWarlord',
+          'pillarOfFaithLuckyPositiveFaithWarlord',
+          'pillarOfFaithLuckyHeroWarlord',
+          'pillarOfFaithLuckyFantasticWarlord',
+          'pillarOfFaithLuckyBasilicaCompositionWarlord',
           'pillarOfFaithResistanceWarlord',
           'pillarOfFaithResistanceUncappedWarlord',
         ],

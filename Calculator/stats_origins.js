@@ -119,9 +119,9 @@ const ORIGIN_PHASE = Object.freeze({
 // onto the template's bit).
 
 // The pre-sequence transforms that still write the ability map (`stats.js`, `stats_identity.js`).
-// Named here so a producer cannot invent one. Pillar grant/seed-carry removal is F273.2.
+// Named here so a producer cannot invent one. Golem shaping is not a seeded-key grant.
 const ABILITY_ORIGIN_TRANSFORMS = Object.freeze([
-  'golemShaping', 'applyPillarOfFaithGrant',
+  'golemShaping',
 ]);
 
 // A `debuffs`-origin key the curse lists do not carry, with why. The rule is deliberately
@@ -791,13 +791,9 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'template', versions: SCOPE_ALL,
       producers: ['control'] },
     { origin: 'training', versions: SCOPE_WARLORD,
-      producers: ['step:training:sanctaBasilica:crusadersLucky', 'transform:applyPillarOfFaithGrant'] },
+      producers: ['step:training:sanctaBasilica:crusadersLucky', 'step:training:pillarOfFaith:lucky'] },
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:divineProtection', 'step:b:marionette:books:lucky'] },
-  ],
-  luckyPhaseBase: [
-    { origin: 'derived', versions: SCOPE_WARLORD,
-      producers: ['transform:applyPillarOfFaithGrant'] },
   ],
   luckyStar: [
     { origin: 'nonRecord', versions: SCOPE_WARLORD,

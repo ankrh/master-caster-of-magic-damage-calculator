@@ -32,7 +32,6 @@ const { assert, assertClose, assertEqual, assertSameKeyList, assertSeedRefusesKe
 // added to a transform without a row here fails rather than passing unclassified.
 const TRANSFORM_WRITES = {
   golemShaping: ['elemArmor'],
-  applyPillarOfFaithGrant: ['lucky', 'luckyPhaseBase'],
   // `deriveMarionettePackage` left this map entirely in F244.3g, which is why it has no entry.
   // The strayed branch's eight writes became steps in F244.3f and the owned branch's thirty-one in
   // F244.3g, so the function grants no ability key at all and is no longer one of
@@ -144,18 +143,6 @@ function runTransformWriteChecks(ctx) {
   assertSameKeyList(
     Object.keys(outlanderAfter).filter(key => outlanderAfter[key] !== outlanderBefore[key]).sort(),
     [], 'deriveOutlanderReformRecord adds no ability key: every reform write is a positioned step');
-  const cases = [
-    ['applyPillarOfFaithGrant', { pillarOfFaithLucky: true },
-      abil => read('applyPillarOfFaithGrant')(abil, WARLORD)],
-  ];
-  for (const [name, input, run] of cases) {
-    const before = { ...input };
-    const after = run(before);
-    const written = Object.keys(after).filter(key => after[key] !== before[key]).sort();
-    const expected = [...TRANSFORM_WRITES[name]].sort();
-    assertSameKeyList(written, expected,
-      `${name} writes exactly the ability keys the origin table classifies for it`);
-  }
   // The Marionette package adds no ability key either, since F244.3g positioned the owned branch's
   // thirty-one grants (F244.3f did the strayed branch's eight). Its branches are mutually exclusive
   // — strayed against owned, and one primary realm per ascension — so the claim is checked over all
@@ -1477,22 +1464,9 @@ function runRecordSeedChecks(ctx, table, deps) {
     [...new Set([...grantValueWrites, ...magicCurses, ...grantFields, ...grantWrites])].sort(),
     'SEEDED_NON_STAT_KEYS is exactly the union of the four record-field lists');
 
-  // The seed's declared exception is gone (F244.3g). `TRANSFORM_SEED_CARRY` named the seeded keys a
-  // pre-sequence transform still granted with no `template` row to carry them, and the loop that
-  // stood here checked each entry against the transform that granted it. With the Marionette
-  // package's grants positioned there is nothing left to declare, and `seedNonStatRecordFields`
-  // throws on that combination instead of consulting a list. This is the same condition, read off
-  // the table rather than off the carry: a transform may still write a seeded key that has a
-  // `template` row — Sancta Basilica's and Pillar of Faith's `lucky`, and Sancta Basilica's
-  // `magicImmunity`, which since F252.4 rides the template seed like any other dual-source key
-  // rather than being suppressed by its `immunities` row.
+  // No pre-sequence transform may write a seeded key, even when it has a template row.
   for (const key of seeded) {
-    if (!transformWritten.has(key)) continue;
-    const carried = versions.some(version => abilityOriginIsTemplate(key, version));
-    assert(carried,
-      `a pre-sequence transform writes ${key}, which has no template row in any `
-      + 'version, so the seed would drop it — give the grant a positioned write '
-      + '(Calculator/stats_identity.js; seedNonStatRecordFields throws on exactly this)');
+    assert(!transformWritten.has(key), `${key}: training grants require positioned writes`);
   }
 
   // The partition itself. A key with a template row somewhere is seeded there; every other key is
@@ -1568,16 +1542,9 @@ function runSeedExecutionChecks(ctx, deps) {
 
     // The mixed-origin case, probed one key at a time because the guard below halts on the first
     // offender. `marked` set with `supplied` empty is exactly a pre-sequence transform's grant:
-    // a template-row key absorbs it (the hoist the two Lucky transforms still rest on), and since
-    // F244.3g deleted the last `TRANSFORM_SEED_CARRY` entry every other key must halt rather than
-    // seed in silence — there is no third branch any more.
+    // no seeded key may absorb it; every positive write requires a positioned producer.
     for (const key of seeded) {
       const grantOnly = () => seedFn(version, {}, { [key]: true }, {});
-      if (abilityOriginIsTemplate(key, version)) {
-        assertEqual(!!grantOnly()[key], true,
-          `${version}: '${key}' has a template row, so its seed still absorbs a transform grant`);
-        continue;
-      }
       let halted = false;
       try {
         grantOnly();

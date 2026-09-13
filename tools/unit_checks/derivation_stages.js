@@ -70,8 +70,6 @@ function runDerivationStageChecks(ctx) {
 
   assertEqual(phaseOf({ lucky: true }, 'lucky'), 'c',
     'Intrinsic Lucky is applied in region c, where +0x044C7 puts it');
-  assertEqual(phaseOf({ lucky: true, luckyPhaseBase: true }, 'lucky'), 'c',
-    'Creation-time Lucky establishes the flag before its compiled region-c stat write');
 
   // The four magnitudes are proved by damage instead — `artificerMechanical*Warlord`, whose
   // resistance case is written against the script's +2.
@@ -766,6 +764,21 @@ function runCastExecutionChecks(ctx) {
   const castSource = bothSources.statTrace.find(e => e.id === 'sanctify:overlandSource');
   assert(trainingSource && castSource && trainingSource.traceOrder < castSource.traceOrder,
     'training and selected Sanctify retain independent, ordered carrier writes in fallback');
+  // Pillar's selected landed outcome is a training write after faith resistance.
+  for (const [innate, basilica] of [[false,false],[true,false],[false,true]]) {
+    const pillar = ctx.deriveUnitStats({ ...sanctifyInput,
+      identity: {templateId:111,baseRace:'High Men',baseFantastic:false},
+      innateAbilities: innate ? {lucky:true} : {},
+      markedAbilities: {pillarOfFaithLucky:true,pillarOfFaithRes:2,...(basilica?{sanctaBasilica:true}:{})} });
+    const lucky = pillar.statTrace.find(e=>e.id==='pillarOfFaith:lucky');
+    const faith = pillar.statTrace.find(e=>e.id==='pillarOfFaith');
+    assertEqual(!!lucky,!innate && !basilica,
+      'Pillar writes Lucky only when prior permanent state does not already carry it');
+    if (lucky) assert(faith && faith.traceOrder < lucky.traceOrder,
+      'Pillar faith resistance precedes its Lucky grant in the emitted execution trace');
+    assertEqual(pillar.castExecution.mode,'flat',
+      'positioning Pillar does not silently qualify its whole-run dependency closure');
+  }
   const damagedSanctify = ctx.deriveUnitStats({ ...sanctifyInput, hp: 5, dmg: 1 });
   assertEqual(damagedSanctify.castExecution.mode, 'cast', 'living supplied regular damage joins the qualified domain');
   assert(damagedSanctify.statInvocations.filter(call => call.routine === 'modern.recalculate.secondLoop')
