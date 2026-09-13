@@ -203,6 +203,15 @@ function initializeDosCastState(state, routines) {
   runDosBattlefield(state, routines);
 }
 
+// P1/P1.1 class-1/15 continuation: CoM aggregation precedes its rebuild;
+// MoM/CP run the local constructor and battlefield calls directly.
+function continueDosCombatCast(state, routines, request) {
+  if (state.version === 'com_6.08') invokeCastRoutine(state, routines, 'dos.cast.aggregation',
+    { slots: state.external.modeledUnitCount }, request);
+  runDosConstructor(state, routines, request);
+  runDosBattlefield(state, routines, request);
+}
+
 // R5.1a $59997D..$599C2D: eligibility, incoming movement, complete projected-record copy,
 // then clear EncMagic and self-inclusively merge base/item/combat/overland flag layers.
 // PROVENANCE[castModernUnitFilter]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=larger record and input projections remain with the F279.4 migration census; pointer=Reference docs/Caster binary/Units.RecalculateUnits.pas
@@ -404,7 +413,9 @@ function selectUnitCastExecution(input) {
     && !!(input.markedAbilities?.combatSummoned || input.innateAbilities?.combatSummoned);
   const dualSource = input.version.startsWith('com2') && ['fear', 'immolation'].some(key =>
     input.markedAbilities?.[key] || input.innateAbilities?.[key]);
-  const program = dualSource || (input.markedAbilities && (input.markedAbilities.holyWeapon
+  const elemental = ['resistElements', 'elementalArmor', 'lavaSmelterResistElements',
+    'lavaSmelterElementalArmor'].some(key => input.markedAbilities?.[key]);
+  const program = elemental || dualSource || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify))) || scheduleOnly
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -469,6 +480,9 @@ function unitCastDomain(input) {
       if (input.version === 'com2_warlord_1.5.12.9'
         && ((source === 'markedAbilities' && key === 'sanctify')
           || (source === 'innateAbilities' && key === 'clergy'))) continue;
+      if (source === 'markedAbilities' && ['resistElements', 'elementalArmor'].includes(key)) continue;
+      if (input.version === 'com2_warlord_1.5.12.9' && source === 'markedAbilities'
+        && ['lavaSmelterResistElements', 'lavaSmelterElementalArmor'].includes(key)) continue;
       if (source !== 'markedAbilities' || key !== 'holyWeapon') reasons.push(`${source}:${key}`);
     }
   }
@@ -534,6 +548,7 @@ function buildUnitCastProgram(version) {
       // admission and the source-layer write are the only route into the record.
       plan = prepareUnitStatCalculation({ ...value,
         markedAbilities: { ...value.markedAbilities, holyWeapon: false,
+          resistElements: false, elementalArmor: false,
           ...(modern ? { fear: false, immolation: false } : {}),
           ...(version === 'com2_warlord_1.5.12.9' ? { sanctify: false } : {}) } }, true);
       const seed = { ...copyCastRecord(plan.seed), Max_Figures: Number(value.figs || 1), holyWeaponPresent: false,
@@ -844,12 +859,52 @@ function buildUnitCastProgram(version) {
           ? 'Holy Weapon is already present on a permanent, item or battle carrier'
           : 'friendly target passes kind and three-carrier presence tests' };
       }, writeRoutine: 'holyWeapon.write',
-      continue: (state, request) => {
-        if (version === 'com_6.08') invokeCastRoutine(state, routines, 'dos.cast.aggregation',
-          { slots: state.external.modeledUnitCount }, request);
-        runDosConstructor(state, routines, request);
-        runDosBattlefield(state, routines, request);
+      continue: (state, request) => continueDosCombatCast(state, routines, request),
+    };
+  }
+  // The same source steps serve the qualified handler and F279.5's flat placement.
+  // Modern group 1 reads calculated ownership but permanent cast-source occupancy;
+  // DOS class 1/type 0x14 reuses the three-carrier gate, without class 15's kind test.
+  // Source joins and selected-slot script audit: Reference docs/F272.3.elemental-casts.md.
+  for (const sourceStep of elementalCastSteps(version, { resistElements: true, elementalArmor: true })) {
+    const key = sourceStep.sourceId;
+    const field = ELEMENTAL_PROTECTION_FIELDS[key];
+    make(`${key}.write`, () => [sourceStep], modern ? base : unit,
+      { destination: modern ? 'BaseUnits[0]' : 'calculated' });
+    program.handlers[key] = {
+      admit: (state, request, read) => {
+        if (modern) {
+          const current = read('calculated', 'units')[0];
+          const permanent = read('persistent', 'units')[0];
+          if (current.owner !== read('external', 'caster')) {
+            return { admitted: false, reason: 'current owner is not the caster' };
+          }
+          // F264.1 $53E0A1..$53E0AD tests the unit SLOT, not its type or item source.
+          const target = read('external', 'target');
+          if (!Number.isInteger(target) || target < 1 || target > 40000) {
+            throw new Error(`Elemental cast target slot ${target}; expected an integer in 1..40000`);
+          }
+          if (key === 'resistElements' && target === 81) {
+            return { admitted: false, reason: 'Resist Elements rejects target slot 81' };
+          }
+          const present = permanent.OverlandEnchantmentFlags[field.modern]
+            || permanent.CombatEnchantmentFlags[field.modern];
+          return { admitted: !present, reason: present ? 'overland or combat cast source already occupied'
+            : 'friendly group-1 target with an empty cast source' };
+        }
+        if (read('calculated', 'controller_idx') !== 0) {
+          return { admitted: false, reason: 'current controller is not the caster' };
+        }
+        const present = read('persistent', 'enchantments')
+          | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
+        return { admitted: !(present & field.dos), reason: present & field.dos
+          ? 'elemental protection already present on a permanent, item or battle carrier'
+          : 'friendly type-0x14 target with no three-carrier collision' };
       },
+      writeRoutine: `${key}.write`,
+      continue: modern
+        ? (state, request) => continueModernCombatCast(state, routines, request)
+        : (state, request) => continueDosCombatCast(state, routines, request),
     };
   }
   if (!modern) installDosStatSchedule(program, () => plan, () => input);
@@ -858,6 +913,7 @@ function buildUnitCastProgram(version) {
 
 function qualifyUnitCastInputs(input, program) {
   const domain = unitCastDomain(input);
+  const elementalEvidence = 'Reference docs/F272.3.elemental-casts.md';
   const evidence = input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities?.sanctify
     ? 'Reference docs/F273.1c.sanctify-execution.md' : 'Reference docs/F279.3b.holy-weapon-pilot.md';
   const inputRoots = new Set(['version', 'prefix', 'identity', 'name', 'unitType', 'race',
@@ -877,6 +933,11 @@ function qualifyUnitCastInputs(input, program) {
       continue;
     }
     if (cell.key.startsWith('producer:')) {
+      if (cell.producers.every(producer => ['step:training:lavaSmelter:resistElementsAlias',
+        'step:training:lavaSmelter:elementalProtection'].includes(producer))) {
+        program.coverage[cell.key] = { implemented: true, evidence: elementalEvidence };
+        continue;
+      }
       if (cell.producers.every(producer => ['step:c:fear:enchantment', 'step:c:immolation:enchantment', 'step:c:immolation:coldImmunity'].includes(producer))) {
         program.coverage[cell.key] = { implemented: true,
           evidence: 'Reference docs/F272.4.dual-source-pilot.md' };
@@ -886,12 +947,16 @@ function qualifyUnitCastInputs(input, program) {
         evidence, excludes: () => true };
     } else if (['initialization', 'records', 'externalScope', 'publication',
       'markedAbilities:holyWeapon', 'markedAbilities:marionettePrimary',
+      'markedAbilities:resistElements', 'markedAbilities:elementalArmor',
       ...(input.version.startsWith('com2') ? ['markedAbilities:fear', 'innateAbilities:fear',
         'markedAbilities:immolation', 'innateAbilities:immolation'] : []),
-      ...(input.version === 'com2_warlord_1.5.12.9' ? ['markedAbilities:sanctify', 'innateAbilities:clergy'] : [])].includes(cell.key)
+      ...(input.version === 'com2_warlord_1.5.12.9' ? ['markedAbilities:sanctify', 'innateAbilities:clergy',
+        'markedAbilities:lavaSmelterResistElements', 'markedAbilities:lavaSmelterElementalArmor'] : [])].includes(cell.key)
       || (!input.version.startsWith('com2') && /^(?:markedAbilities|innateAbilities):(?:combatSummoned|survivalInstinct|charmOfLife)$/.test(cell.key))
       || (cell.key.startsWith('input:') && inputRoots.has(cell.key.slice(6).split('.')[0]))) {
-      program.coverage[cell.key] = { implemented: true, evidence,
+      program.coverage[cell.key] = { implemented: true, evidence: /^(?:markedAbilities:(?:resistElements|elementalArmor|lavaSmelterResistElements|lavaSmelterElementalArmor))$/.test(cell.key)
+          || (['records', 'publication'].includes(cell.key) && (input.markedAbilities?.resistElements || input.markedAbilities?.elementalArmor))
+          ? elementalEvidence : evidence,
         ...(cell.key === 'externalScope' && input.version === 'com2_warlord_1.5.12.9'
           && input.markedAbilities?.sanctify ? {
             evidence: evidence + '#cleanup-and-world-validity-boundary',

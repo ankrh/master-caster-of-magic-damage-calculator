@@ -2882,7 +2882,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // These booleans are the combat reader's projection of native enchantment carriers.
   // Neither a requested cast nor a stale convenience flag can publish protection on its own.
   for (const key of ['resistElements', 'elementalArmor']) {
-    const present = elementalProtectionPresent(statUnit, version, key);
+    const present = elementalProtectionPresent(statUnit, version, key, statRunContext.base);
     if (present || key in grantedAbilities) grantedAbilities[key] = present;
   }
   for (const key of POSITIONED_GRANT_VALUE_WRITES) {

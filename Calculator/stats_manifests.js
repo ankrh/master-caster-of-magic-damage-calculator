@@ -511,9 +511,9 @@ function statChain(version) {
 // applied before the fresh-combat transition and combat-only requests. Other requests
 // remain uncovered until their source schedules join this versioned manifest.
 const CAST_REQUEST_CHAINS = Object.freeze({
-  'mom_1.31': Object.freeze(['holyWeapon']),
-  'mom_cp_1.60.00': Object.freeze(['holyWeapon']),
-  'com_6.08': Object.freeze(['holyWeapon']),
-  'com2_1.05.11': Object.freeze(['holyWeapon', 'fear', 'immolation']),
-  'com2_warlord_1.5.12.9': Object.freeze(['sanctify', 'holyWeapon', 'fear', 'immolation']),
+  'mom_1.31': Object.freeze(['holyWeapon', 'resistElements', 'elementalArmor']),
+  'mom_cp_1.60.00': Object.freeze(['holyWeapon', 'resistElements', 'elementalArmor']),
+  'com_6.08': Object.freeze(['holyWeapon', 'resistElements', 'elementalArmor']),
+  'com2_1.05.11': Object.freeze(['holyWeapon', 'resistElements', 'elementalArmor', 'fear', 'immolation']),
+  'com2_warlord_1.5.12.9': Object.freeze(['sanctify', 'holyWeapon', 'resistElements', 'elementalArmor', 'fear', 'immolation']),
 });

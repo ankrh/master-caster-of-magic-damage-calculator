@@ -1488,7 +1488,7 @@ const ELEMENTAL_PROTECTION_FIELDS = Object.freeze({
   elementalArmor: { modern: 'EncElementalArmor', dos: 0x0400 },
 });
 
-function elementalProtectionPresent(record, version, key) {
+function elementalProtectionPresent(record, version, key, permanent) {
   const field = ELEMENTAL_PROTECTION_FIELDS[key];
   if (!field) throw new Error(`elementalProtectionPresent: unknown protection '${key}'`);
   if (version.startsWith('com2_')) return !!record.EnchantmentFlags[field.modern];
@@ -1497,11 +1497,13 @@ function elementalProtectionPresent(record, version, key) {
       throw new TypeError(`elementalProtectionPresent: calculated ${carrier}=${record[carrier]}; expected an integer enchantment mask`);
     }
   }
-  return !!((record.enchantments | record.item_enchantments) & field.dos);
+  const overland = requiredCastField(permanent, 'enchantments', 'permanent elemental carrier');
+  if (!Number.isInteger(overland)) throw new TypeError(`elementalProtectionPresent: permanent enchantments=${overland}; expected an integer enchantment mask`);
+  return !!((overland | record.enchantments | record.item_enchantments) & field.dos);
 }
 
-// F272.3 supplies full admission/continuation qualification. The unqualified whole-run
-// flat path still treats selected casts as landed, but writes the actual source carrier.
+// One native writer per cast, shared by the admitted handler and F279.5's temporary
+// flat placement. Admission and continuation belong to the positioned caller.
 function elementalCastSteps(version, marked) {
   const modern = version.startsWith('com2_');
   const cast = key => ({
@@ -1515,9 +1517,9 @@ function elementalCastSteps(version, marked) {
     },
   });
   return [
-    // PROVENANCE[resistElements:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=The generic modern group-1 combat writer and DOS class-1 enchantment low-word writer are reconstructed. This flat-run request step does not establish full cast admission or continuation equivalence. F272.3 owns qualification. Modern EncResistElements16, DOS mask0x0200.; pointer=Reference docs/Caster binary/F250.2.combat.reconstruction.md
+    // PROVENANCE[resistElements:cast]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F250.2.combat.reconstruction.md@span:26:9e097ad3a0b501e61a0fab92 | Reference docs/DOS reconstructed/combat.c@span:22:19f4eaf7bdd41f759eb6e2dc
     statStep({ id: 'resistElements:cast', phase: 'buffs', ...cast('resistElements') }),
-    // PROVENANCE[elementalArmor:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=The generic modern group-1 combat writer and DOS class-1 enchantment low-word writer are reconstructed. This flat-run request step does not establish full cast admission or continuation equivalence. F272.3 owns qualification. Modern EncElementalArmor20, DOS mask0x0400.; pointer=Reference docs/Caster binary/F250.2.combat.reconstruction.md
+    // PROVENANCE[elementalArmor:cast]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F250.2.combat.reconstruction.md@span:26:9e097ad3a0b501e61a0fab92 | Reference docs/DOS reconstructed/combat.c@span:22:19f4eaf7bdd41f759eb6e2dc
     statStep({ id: 'elementalArmor:cast', phase: 'buffs', ...cast('elementalArmor') }),
   ];
 }

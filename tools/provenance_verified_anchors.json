@@ -392,5 +392,7 @@
   "dosEffectiveResistance:elementalArmor": "127e5db70007659f326b80183543846ce7b25c3dbbece69e0a99c28cf8eec43d",
   "dosEffectiveResistance:resistElements": "0a5daf626b350694dc9804a14e91d5340e5b1b89121ee8afa927023c7c264426",
   "golem:resistElements": "c5c41139ef705c2a14e30d072be2ac6225e54dd09f112fa62075fb78fbc70778",
-  "modernEquipmentEnchantmentMerge": "8f5c10ecbae86cab109524e11cd4a1dcea0e50d1822fe50a91abf0f538022e84"
+  "modernEquipmentEnchantmentMerge": "8f5c10ecbae86cab109524e11cd4a1dcea0e50d1822fe50a91abf0f538022e84",
+  "resistElements:cast": "b5409604958919652bfc325ffdc574e8c150abd775fb3caa174648b43ba372f9",
+  "elementalArmor:cast": "b5409604958919652bfc325ffdc574e8c150abd775fb3caa174648b43ba372f9"
 }

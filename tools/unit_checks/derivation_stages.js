@@ -705,6 +705,111 @@ function runCastExecutionChecks(ctx) {
     assert(!dos.abilities.coldImmunity && !dos.statTrace.some(event => event.id === 'immolation:coldImmunity'),
       `${version}: DOS cast Immolation grants no Cold Immunity`);
   }
+  // F272.3: source ownership, local admission and invocation structure are not
+  // distinguishable from published fixture moments or repeated-cast card inputs.
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08',
+    'com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const modern = version.startsWith('com2');
+    const supplied = baseUnitInput({ version,
+      identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true },
+      markedAbilities: { resistElements: true, elementalArmor: true } });
+    const result = ctx.deriveUnitStats(supplied);
+    assertEqual(result.castExecution.mode, 'cast', `${version}: elemental Fantastic domain is qualified`);
+    assert(result.abilities.resistElements && result.abilities.elementalArmor,
+      `${version}: both independently admitted sources reach consumers`);
+    assert(result.castExecution.admissions.filter(e => e.kind === 'admission').every(e => e.admitted),
+      `${version}: elemental group/class 1 does not inherit Holy Weapon's kind refusal`);
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const requests = ctx.unitCastRequests(supplied);
+    const source = modern ? state.persistent.units[0].CombatEnchantmentFlags : state.persistent;
+    assert(modern ? !source.EncResistElements && !source.EncElementalArmor : !source.enchantments,
+      `${version}: selected requests are absent before baseline`);
+    ctx.executeCastRequests(state, program, [...requests, { ...requests[0], id: 'elemental:repeat' }]);
+    assertEqual(state.events.filter(e => e.kind === 'admission').map(e => e.admitted).join(','),
+      'true,true,false', `${version}: repeated own source refused, opposite protection accepted`);
+    assertEqual(state.execution.invocations.filter(call => call.routine ===
+      (modern ? 'modern.recalculate.firstLoop' : 'dos.constructor.toMask')).length, 3,
+    `${version}: baseline and each admitted cast use the actual shared continuation`);
+    const current = modern ? state.calculated.units[0] : state.calculated;
+    if (modern) {
+      assert(state.persistent.units[0].CombatEnchantmentFlags.EncResistElements
+        && !state.persistent.units[0].EnchantmentFlags.EncResistElements
+        && current.EnchantmentFlags.EncResistElements,
+      `${version}: combat source persists, aggregate belongs to calculated copy`);
+      const continuations = state.execution.invocations.filter(call =>
+        call.routine === 'modern.recalculate.firstLoop').slice(1);
+      assert(continuations.every(call => call.arguments.com === true && call.arguments.tax === -1
+        && call.arguments.tap === -1 && call.arguments.tay === -1),
+      `${version}: combat recalc arguments retain the sourced full-pass call`);
+    } else {
+      assert(!state.persistent.enchantments && (current.enchantments & 0x0600) === 0x0600,
+        `${version}: elemental cast writes battle carrier without changing permanent source`);
+    }
+    for (const key of ['resistElements', 'elementalArmor']) {
+      const mask = key === 'resistElements' ? 0x0200 : 0x0400;
+      const field = key === 'resistElements' ? 'EncResistElements' : 'EncElementalArmor';
+      const fresh = ctx.createCastState(version, program.prepare(supplied));
+      program.initialize(fresh);
+      const read = (record, name) => ctx.requiredCastField(fresh[record], name, record);
+      const request = requests.find(request => request.key === key);
+      const handler = program.handlers[key];
+      if (modern) {
+        const permanent = fresh.persistent.units[0];
+        permanent.EnchantmentFlags[field] = true;
+        fresh.calculated.units[0].ItemEnchantmentFlags[field] = true;
+        assert(handler.admit(fresh, request, read).admitted,
+          `${version}/${key}: aggregate and item presence do not occupy a cast carrier`);
+        for (const carrier of ['OverlandEnchantmentFlags', 'CombatEnchantmentFlags']) {
+          permanent[carrier][field] = true;
+          assert(!handler.admit(fresh, request, read).admitted,
+            `${version}/${key}: ${carrier} refuses the same cast`);
+          permanent[carrier][field] = false;
+        }
+        fresh.external.target = 81;
+        assertEqual(handler.admit(fresh, request, read).admitted, key !== 'resistElements',
+          `${version}/${key}: slot-81 refusal is spell-specific, not a Golem template test`);
+        fresh.external.target = 1;
+        fresh.calculated.units[0].owner = 1;
+      } else {
+        for (const [record, carrier] of [[fresh.persistent, 'enchantments'],
+          [fresh.calculated, 'item_enchantments'], [fresh.calculated, 'enchantments']]) {
+          record[carrier] |= mask;
+          assert(!handler.admit(fresh, request, read).admitted,
+            `${version}/${key}: ${carrier} participates in the current union`);
+          record[carrier] &= ~mask;
+        }
+        fresh.persistent.enchantments |= mask;
+        const published = program.publish(fresh, supplied);
+        assert(published.abilities[key], `${version}/${key}: permanent source alone reaches final reader`);
+        fresh.persistent.enchantments &= ~mask;
+        fresh.calculated.controller_idx = 1;
+      }
+      assert(!handler.admit(fresh, request, read).admitted,
+        `${version}/${key}: current ownership refuses an enemy target`);
+    }
+  }
+  for (const fantastic of [false, true]) {
+    const supplied = baseUnitInput({ version: 'com2_warlord_1.5.12.9',
+      identity: { templateId: 50, baseRace: 'Nature', baseFantastic: fantastic },
+      markedAbilities: { resistElements: true, elementalArmor: true,
+        lavaSmelterResistElements: true, lavaSmelterElementalArmor: true } });
+    const program = ctx.buildUnitCastProgram(supplied.version);
+    const result = ctx.deriveUnitStats(supplied);
+    assertEqual(result.castExecution.mode, 'cast', 'both elemental training producers join the complete closure');
+    const state = ctx.createCastState(supplied.version, program.prepare(supplied));
+    ctx.executeCastRequests(state, program, ctx.unitCastRequests(supplied));
+    const base = state.persistent.units[0];
+    assertEqual(!!base.EnchantmentFlags.EncResistElements, !fantastic,
+      'Lava Smelter retains its permanent Fantastic predicate');
+    assert(base.CombatEnchantmentFlags.EncResistElements && base.CombatEnchantmentFlags.EncElementalArmor,
+      'permanent Lava Smelter aggregate does not refuse either modern combat-source request');
+    base.CombatEnchantmentFlags = {};
+    ctx.runModernRecalculation(state, program.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    const published = program.publish(state, supplied);
+    assertEqual(!!published.abilities.resistElements, !fantastic,
+      'fresh copy removes removed cast protection and preserves eligible training aggregate');
+  }
   const sanctifyInput = baseUnitInput({ version: 'com2_warlord_1.5.12.9',
     identity: { templateId: 50, baseRace: 'High Men', baseFantastic: false },
     innateAbilities: { clergy: true }, markedAbilities: { sanctify: true, holyWeapon: true } });

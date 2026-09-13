@@ -484,8 +484,8 @@ These keyed entries supplement, rather than replace, each row's original admissi
 | enchantment:combatSummoned | 131,160,C1 | X | CB BU_UnitLoadToBattle; full state-writer mapping G-X, schedule G-T |
 | enchantment:resistanceToAll | 131,160,C1 | X | E-X maxima; remaining producers G-X |
 | enchantment:holyBonus | 131,160,C1 | X | E-X maxima; remaining producers G-X |
-| enchantment:resistElements | 131,160,C1 | C | C1 E-I Golem; G-C cast admission/continuation (F272.3) |
-| enchantment:elementalArmor | 131,160,C1 | C | G-C cast admission/continuation (F272.3) |
+| enchantment:resistElements | 131,160,C1 | C | C1 E-I Golem; E-C bounded native cast admission/continuation (F272.3.elemental-casts.md) |
+| enchantment:elementalArmor | 131,160,C1 | C | E-C bounded native cast admission/continuation (F272.3.elemental-casts.md) |
 | enchantment:prayer | 131,160,C1 | X | G-X |
 | enchantment:highPrayer | 131,160,C1 | X | G-X |
 | enchantment:trueSight | 131,160,C1 | B | E-G; G-C |
@@ -673,6 +673,8 @@ F250.1's [eleven-key INI qualification](Caster%20binary/F250.1.spell-classificat
 ### Modern row bindings
 
 Each non-dash cell is independent version coverage. INI metadata names the shipped spell configuration; MT supplies only the unit-target tests explicitly described above. It is a partial eligibility locator only; it does not close MG-target, MG-cast or MG-time. I and P rows have MR copy as a known writer and MG-origin for original construction. O rows explicitly have no separate current cast writer. X/Q are external context/query writers, not undocumented unit casts. Supplemental evidence codes bind all affected targets named in the preceding table, including ability aliases.
+
+> F272.3 supplies bounded nonhero combat admission/continuation for the two elemental rows below and the two elemental WS-LS producers: see [elemental closure](F272.3.elemental-casts.md). Other listed source families remain independent migration domains; the legacy MG labels do not invalidate this completed local path. Golem qualification remains F251.3.
 
 | Stable control key | C2 current / engine evidence or gap | W current / engine evidence or gap |
 |---|---|---|
