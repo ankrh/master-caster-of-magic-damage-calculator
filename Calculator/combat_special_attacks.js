@@ -35,6 +35,15 @@ function lifeStealReachesRoll(defAbilities) {
   return !hasAbil(defAbilities, 'deathImmunity') && !hasAbil(defAbilities, 'magicImmunity');
 }
 
+// Create Undead's category gate, reserved for the F226.2 damage consumers.
+// DOS combat.c USA_CREATE_UNDEAD_BLOCK_131 / USA_CREATE_UNDEAD_BLOCK_LATER;
+// modern Combat.ApplyAttack.pas $005B31FA. Righteousness is not a blocker.
+function createUndeadReachesDamage(defAbilities, version) {
+  if (!ENGINE_VERSIONS.includes(version)) throw new Error(`createUndeadReachesDamage: unknown version '${version}'`);
+  return !hasAbil(defAbilities, 'magicImmunity')
+    && (version === 'mom_1.31' || !hasAbil(defAbilities, 'deathImmunity'));
+}
+
 // --- Poison Touch ---
 // Compute probability of failing a single poison resistance roll.
 // MoM: d10, success if roll ≤ Resistance. pFail = max(0, (10 - res) / 10).

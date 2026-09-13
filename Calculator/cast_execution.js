@@ -449,7 +449,7 @@ function selectUnitCastExecution(input) {
   const golem = unittypeIs(input.version, unitIdentityRecordSeed(input).unittype, 'golem');
   const warlordRustSequence = input.version === 'com2_warlord_1.5.12.9'
     && ['spiritLink', 'destiny', 'rust'].some(key => input.markedAbilities?.[key]);
-  const program = golem || elemental || dualSource || warlordRustSequence || (input.markedAbilities && (input.markedAbilities.holyWeapon
+  const program = input.innateAbilities?.createUndead || golem || elemental || dualSource || warlordRustSequence || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify))) || scheduleOnly
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -525,6 +525,7 @@ function unitCastDomain(input) {
       if (value === false || value === 0 || value === '' || value === 'none' || value == null) continue;
       if (source === 'markedAbilities' && key === 'marionettePrimary'
         && !input.markedAbilities.channeler && !(input.innateAbilities || {}).channeler) continue;
+      if (source === 'innateAbilities' && key === 'createUndead') continue;
       if (golem && source === 'innateAbilities' && golemCastInnateCovered(input.version, key)) continue;
       if (!dos && ['fear', 'immolation'].includes(key)) continue;
       if (dos && ['combatSummoned', 'survivalInstinct', 'charmOfLife'].includes(key)) continue;
@@ -1237,7 +1238,16 @@ function qualifyUnitCastInputs(input, program) {
         reason: `Outside shared cast closure: ${domain.reasons.join(', ')}` };
       continue;
     }
+    if (cell.key === 'innateAbilities:createUndead') {
+      program.coverage[cell.key] = { implemented: true, evidence: 'Reference docs/F226.1.create-undead.md' };
+      continue;
+    }
     if (cell.key.startsWith('producer:')) {
+      if (cell.producers.every(producer => producer === 'step:d:vampirism:createUndead')
+          && !input.markedAbilities?.vampirism && !input.innateAbilities?.vampirism) {
+        program.coverage[cell.key] = { evidence: 'Reference docs/F226.1.create-undead.md', excludes: () => true };
+        continue;
+      }
       if (cell.producers.every(producer => producer === 'step:a:golem:resistElements')) {
         program.coverage[cell.key] = { implemented: true, evidence: 'Reference docs/F251.3.golem-protection.md' };
         continue;

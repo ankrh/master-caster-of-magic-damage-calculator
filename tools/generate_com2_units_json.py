@@ -57,6 +57,7 @@ ABILITY_NAME_MAP = {
     'BloodSucker':       'Blood Sucker',
     'HealingAura':       'Healing Aura',
     'LargeShield':       'Large Shield',
+    'CreateUndead':      'Create Undead',
     'CreateOutpost':     'Create Outpost',
     'Fear':              'Cause Fear',
     'PlaneShifting':     'Plane Shifting',
@@ -315,7 +316,7 @@ def ini_unit_to_record(u):
         'Waterwalking', 'LongRange', 'WallCrusher', 'Healer', 'Purify',
         'Regeneration', 'HolyBonus', 'Illusion', 'QuickCasting',
         'Fantastic', 'Noncorporeal', 'BloodSucker', 'HealingAura', 'LargeShield',
-        'CreateOutpost', 'Lucky', 'Fear', 'Immolation', 'Meld', 'PlaneShifting',
+        'CreateUndead', 'CreateOutpost', 'Lucky', 'Fear', 'Immolation', 'Meld', 'PlaneShifting',
         'StoningGaze', 'StoningTouch', 'StoningImmunity', 'Exorcise',
         'CounterImmunity', 'LightningResist', 'Supernatural', 'Doom', 'Teleporting',
     ]:

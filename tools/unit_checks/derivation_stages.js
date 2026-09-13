@@ -48,6 +48,7 @@ function runToBlockChecks(ctx) {
 }
 
 function runDerivationStageChecks(ctx) {
+  runCreateUndeadRecordChecks(ctx);
   runCastExecutionChecks(ctx);
   runRustPresenceChecks(ctx);
   runDosScheduleChecks(ctx);
@@ -1277,4 +1278,33 @@ function runRustPresenceChecks(ctx) {
   assertEqual(before.EncTransmuteEquipment, false, 'a repeated native write cannot mutate its earlier trace snapshot');
   assertEqual(state.execution.invocations.length, 2, 'an unchanged persistent write retains its second invocation');
   assertEqual(state.trace[0].destination, 'BaseUnits[0]', 'native ownership is published in the trace');
+}
+
+
+// F226.1 flags and call ownership are structural: category routing is F226.2.
+function runCreateUndeadRecordChecks(ctx) {
+  const versions = ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08', 'com2_1.05.11', 'com2_warlord_1.5.12.9'];
+  for (const version of versions) {
+    const input = baseUnitInput({ version, innateAbilities: { createUndead: true },
+      markedAbilities: { holyWeapon: true },
+      identity: { version, templateId: 2, isHero: false, baseRace: 'High Men', baseFantastic: false } });
+    const alone = ctx.deriveUnitStats({ ...input, markedAbilities: {} });
+    assertEqual(alone.castExecution.mode, 'cast', `${version}: innate flag alone selects native initialization`);
+    assert(alone.abilities.createUndead, `${version}: native initial record publishes the flag`);
+    assert(ctx.parseAbilitiesFromUnit({ abilities: ['Create Undead'] }).createUndead, `${version}: roster ability import recognizes the flag`);
+    const result = ctx.deriveUnitStats(input);
+    assert(result.abilities.createUndead, `${version}: native copy and repeated cast continuation preserve Create Undead`);
+    assertEqual(result.castExecution.mode, 'cast', `${version}: innate flag qualifies without a synthetic cast request`);
+    assert(!result.castExecution.admissions.some(event => event.key === 'createUndead'), `${version}: innate is not attempted as a cast`);
+    assert(ctx.createUndeadReachesDamage({}, version), `${version}: no immunity permits category conversion`);
+    assert(!ctx.createUndeadReachesDamage({ magicImmunity: true }, version), `${version}: Magic Immunity blocks conversion`);
+    assertEqual(ctx.createUndeadReachesDamage({ deathImmunity: true }, version), version === 'mom_1.31', `${version}: Death Immunity split`);
+    assert(ctx.createUndeadReachesDamage({ righteousness: true }, version), `${version}: Righteousness alone does not block conversion`);
+    const vamp = ctx.deriveUnitStats(baseUnitInput({ version, markedAbilities: { vampirism: true } }));
+    assertEqual(!!vamp.abilities.createUndead, version === 'com2_warlord_1.5.12.9', `${version}: Vampirism grants the calculated flag only in Warlord`);
+    if (version === 'com2_warlord_1.5.12.9') {
+      assertEqual(vamp.castExecution.mode, 'flat', 'Vampirism full dependency closure is still deferred');
+      assert(vamp.statExecutionTrace.some(event => event.id === 'vampirism:createUndead' && event.status === 'applied'), 'zero attack strength still reaches the Vampirism flag write');
+    }
+  }
 }

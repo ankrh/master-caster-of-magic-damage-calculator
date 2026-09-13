@@ -208,11 +208,8 @@ function initialCombatHealingStateMeans(unit) {
 // asserted here — a missed rider does not fail, it silently reports a partly permanent wound
 // as wholly regular.
 //
-// One category escapes it and is a known gap rather than an oversight: Create Undead routes the
-// whole ordinary attack roll into the undead bucket
-// (`Combat.ApplyAttack.pas:624`, `$005B31FA`), and the calculator omits the flag entirely
-// (`applyVampirismEffects`, `combat_effects.js`) on the reasoning that it moved no displayed
-// number. This readout is that number, so the omission is now visible and wants a ruling.
+// F226.2 still owns Create Undead damage routing and joint-state activation. The derived
+// flag is present, but conventional damage is not yet reclassified into its undead bucket.
 //
 // The value is the published (capped) mean, while the composition's denominator is the
 // accumulated categories. The two differ only when the target starts with non-regular damage,

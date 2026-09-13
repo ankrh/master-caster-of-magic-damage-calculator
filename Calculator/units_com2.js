@@ -3990,6 +3990,7 @@ const COM2_UNITS_DATA = {
       "Poison Immunity",
       "Cold Immunity",
       "Fantastic",
+      "Create Undead",
       "Poison Touch=1"
     ],
     "category": "Death Creatures",
@@ -4240,7 +4241,8 @@ const COM2_UNITS_DATA = {
       "Illusion Immunity",
       "Death Immunity",
       "Cold Immunity",
-      "Fantastic"
+      "Fantastic",
+      "Create Undead"
     ],
     "category": "Death Creatures",
     "moves": 1,

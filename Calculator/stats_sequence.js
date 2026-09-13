@@ -2215,6 +2215,10 @@ function magicCalcScriptStatSteps(ctx) {
           if (vampirismSourceValue(u, c) > 0) u[c.strengthField] = 1;
         }
       } }),
+    // PROVENANCE[vampirism:createUndead]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:10:9626bad18e6a220767556cb2
+    statStep({ id: 'vampirism:createUndead', sourceId: 'vampirism:createUndead',
+      sourceLabel: 'Vampirism', phase: 'd', writes: ['createUndead'],
+      when: () => vampirismActive, apply: u => { u.createUndead = true; } }),
     // Shadow Strike follows both Colossal Strength and Vampirism, and therefore reads their
     // live melee result. `SThrown := SThrown + STRIKE` has no existence gate, so the grant is
     // an addition to the record's Thrown field whether or not the unit owns a Thrown attack:

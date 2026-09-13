@@ -421,5 +421,6 @@
   "dosEffectiveDefenseProfile": "43314a32870516325a8639ee0106c3f95f64ef4971422f1d94d18a27dbaa488c",
   "doomAttackStrengthModifiers": "0c53a16f249b7c05af520c0ac28ee137d27ea9d6d1ea84249a305d6ab533b7d6",
   "pairToHitModifiers": "2bdd40c5b2d011bc0aaf796656e65ce7062b13a35d1ed1fe97e3fda359de3cec",
-  "resolutionToBlockContext": "0db8c0a353cad6b4d84736c4e990379a337317e9409dfe08700f279af6f5e47e"
+  "resolutionToBlockContext": "0db8c0a353cad6b4d84736c4e990379a337317e9409dfe08700f279af6f5e47e",
+  "vampirism:createUndead": "c2d3d1f60bf46fdd6ff7b35695180c0d130ae016333b767058b4d3fbafdf91d9"
 }

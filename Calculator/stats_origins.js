@@ -365,6 +365,9 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       admits: ['channeler', 'marionetteAscension', 'marionettePrimary'] },
   ],
   createUndead: [
+    { origin: 'template', versions: SCOPE_ALL, producers: ['control'] },
+    { origin: 'regionD', versions: SCOPE_WARLORD,
+      producers: ['step:d:vampirism:createUndead'], admits: ['vampirism'] },
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:marionette:ascension:createUndead'],
       // The owned branch's grant table gate: a Channeler owner and the realm's book count

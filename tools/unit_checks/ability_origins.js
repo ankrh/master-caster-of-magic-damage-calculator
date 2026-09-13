@@ -778,7 +778,7 @@ const OWNED_GRANT_STEPS = {
 };
 
 const OWNED_UNCONTROLLED_KEYS = ['forester', 'mountaineer', 'healer', 'counterImmunity',
-  'createUndead', 'healingAura', 'regeneration'];
+  'healingAura', 'regeneration'];
 
 function runOwnedMarionetteChecks(ctx, deps) {
   const read = expression => vm.runInContext(expression, ctx);
@@ -924,7 +924,7 @@ function runOwnedMarionetteChecks(ctx, deps) {
   // step that calls the right helper and then overwrites the field passes a helper-level assertion
   // and fails this one (F244.3g review, finding 6, which proved it with an injected mutation).
 
-  // 7. The seven with no control anywhere are outputs, never inputs: a raw mark publishes nothing,
+  // 7. The six with no control anywhere are outputs, never inputs: a raw mark publishes nothing,
   // in every version. This is the half a derived assertion cannot reach.
   for (const version of versions) {
     for (const key of OWNED_UNCONTROLLED_KEYS) {

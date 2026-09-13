@@ -853,14 +853,14 @@ const POSITIONED_GRANT_WRITES = [
   // write on top of whatever their own step or seed already put there.
   //
   // Three groups, by how the card's own mark reaches the record. `stoningImmunity`, `illusion`,
-  // `invisibility` and `bloodSucker` are template abilities, so their seed carries the mark and the
+  // `invisibility`, `bloodSucker` and `createUndead` are template abilities, so their seed carries the mark and the
   // branch's write adds to it — `bloodSucker`'s control is Warlord's alone, which is the only
   // version this branch runs in anyway. `bless` has no `template` row: its only control is a cast
   // enchantment, so `buffs:bless:cast` carries the card's mark, the way `haste` and `spellLock` are
   // carried (`permanentCastFlagSteps`). And `forester`, `mountaineer`, `healer`, `counterImmunity`,
-  // `createUndead` and `healingAura` have no control of any kind in any version, so the branch's
+  // `healingAura` have no control of any kind in any version, so the branch's
   // step is their one source — each stands for a real engine write (`AForester`, `AMountaineer`,
-  // `AHealer`, `ACounterImmunity`, `ACreateUndead`, `AHealingAura`) that no modelled reader
+  // `AHealer`, `ACounterImmunity`, `AHealingAura`) that no modelled reader
   // consumes, so the record carries them and combat resolution reads past them.
   'forester',         // `b:marionette:books:forester`
   'mountaineer',      // `b:marionette:books:mountaineer`
@@ -870,7 +870,7 @@ const POSITIONED_GRANT_WRITES = [
   'illusion',         // `b:marionette:ascension:illusion` — also on the read list above
   'bless',            // `b:marionette:ascension:bless`, `buffs:bless:cast`
   'bloodSucker',      // `b:marionette:ascension:bloodSucker`
-  'createUndead',     // `b:marionette:ascension:createUndead`
+  'createUndead',     // Template flag plus Marionette and Vampirism calculated grants.
   'invisibility',     // `b:marionette:ascension:invisibility`
   'healingAura',      // `b:marionette:ascension:healingAura`
   // Spirit Link's first write inside `IF BASEFANTASTIC(TU)`, `SETSTAT(TU,SMultiLabel,1,14)`

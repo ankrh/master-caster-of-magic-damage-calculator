@@ -16,7 +16,7 @@ Version abbreviations: **131** = MoM 1.31 (`mom_1.31`), **160** = MoM CP 1.60 (`
 
 Enumerated by evaluating `abilityUiDefs()` and `abilityVersionGated()` from [ability_gating.js](../Calculator/ability_gating.js), not by enumerating origins. Definitions: [abilities.js](../Calculator/abilities.js) and [enchantments.js](../Calculator/enchantments.js). Card construction: [ui_abilities.js](../Calculator/ui_abilities.js), `buildAbilitiesUI`/`abilityControlId`. Matrix construction: [ui_matrix_properties.js](../Calculator/ui_matrix_properties.js), `matrixPropertyDef`/`matrixPropertyCandidates`.
 
-There are **224 definition rows** (48 ability, 176 enchantment), with **208 distinct calc keys**. Every ability row is card-only (and supplied by matrix roster selection); every enchantment row is offered on both cards and both matrix side-property drawers in exactly its listed versions. Modern special controls and DOS shared controls replace duplicate ability widgets as mapped below. Matrix `enabled` toggles are wrappers around each row, not extra effects.
+There are **225 definition rows** (49 ability, 176 enchantment), with **210 distinct calc keys**. Every ability row is card-only (and supplied by matrix roster selection); every enchantment row is offered on both cards and both matrix side-property drawers in exactly its listed versions. Modern special controls and DOS shared controls replace duplicate ability widgets as mapped below. Matrix `enabled` toggles are wrappers around each row, not extra effects.
 
 | Stable control key | Label | UI key → calc key | Type / options | Offered versions | Requested meaning |
 |---|---|---|---|---|---|
@@ -25,6 +25,7 @@ There are **224 definition rows** (48 ability, 176 enchantment), with **208 dist
 | ability:deathGaze | Death Gaze | deathGaze → deathGaze | numcheck | All | innate: base Death Gaze |
 | ability:deathTouch | Death Touch | deathTouch → deathTouch | numcheck | All | innate: base Death Touch |
 | ability:doomGaze | Doom Gaze | doomGaze → doomGaze | num | All | innate: base Doom Gaze |
+| ability:createUndead | Create Undead | createUndead → createUndead | bool | All | innate: template Create Undead flag |
 | ability:lifeSteal | Life Steal | lifeSteal → lifeSteal | numcheck | All | innate: base Life Steal |
 | ability:poison | Poison Touch | poison → poison | num | All | innate: base Poison Touch |
 | ability:holyBonus | Holy bonus | holyBonus → holyBonus | num | All | innate: provided aura magnitude |
@@ -448,6 +449,7 @@ These keyed entries supplement, rather than replace, each row's original admissi
 | ability:deathGaze | 131,160,C1 | I | E-I; G-I |
 | ability:deathTouch | 131,160,C1 | I | E-I; G-I |
 | ability:doomGaze | 131,160,C1 | I | E-I; G-I |
+| ability:createUndead | 131,160,C1 | I; seedNonStatRecordFields → calculated createUndead | Type-table UA_CREATE_UNDEAD (0x0080), copied by Load_Battle_Unit; constructor preserves 131 / recopies low byte 160 / word C1. No cast admission. |
 | ability:lifeSteal | 131,160,C1 | I | E-I; G-I |
 | ability:poison | 131,160,C1 | I | E-I; G-I |
 | ability:holyBonus | 131,160,C1 | I | E-I; G-I |
@@ -683,6 +685,7 @@ Each non-dash cell is independent version coverage. INI metadata names the shipp
 | ability:deathGaze | I; MR copy; MG-origin; additional grants above where named | I; MR copy; MG-origin; additional grants above where named |
 | ability:deathTouch | I; MR copy; MG-origin; additional grants above where named | I; MR copy; MG-origin; additional grants above where named |
 | ability:doomGaze | I; MR copy; MG-origin; additional grants above where named | I; MR copy; MG-origin; additional grants above where named |
+| ability:createUndead | I; MR copy of BaseUnits.createundead; no cast admission | Same; positioned UnitCalcPre Marionette and UnitCalc Vampirism writes into calculated flag. Hero Death Ascension >8 and item power 80 have no input. |
 | ability:lifeSteal | I; MR copy; MG-origin; additional grants above where named | I; MR copy; MG-origin; additional grants above where named |
 | ability:poison | I; MR copy; MG-origin; additional grants above where named | I; MR copy; MG-origin; additional grants above where named |
 | ability:holyBonus | I; MR copy; MG-origin; additional grants above where named | I; MR copy; MG-origin; additional grants above where named |
@@ -980,6 +983,7 @@ Every listed version shares the stated current path unless its cell explicitly s
 | ability:deathGaze | 131,160,C1 | S/dosGazeAbilityValues shapes modifiers from selected shared ranged type and DosSpecial magnitude; P/gazeKillProbs and C opening read final map modifiers plus target final immunities/res. Gaze hidden conventional component also reads final rtb/type. | R-attack; R-res; shared-slot note |
 | ability:deathTouch | 131,160,C1 | P/touchParams reads touchFlagRecords via placedTouchValue, falling back to final abilities when no record exists (ordinary DOS path), after normalization; S rider gates read target final map and E/resistanceQueries target.res. Life Steal spends margin and damage/healing state. DOS modifier comes shared Special magnitude. | R-attack; R-res; shared-slot note |
 | ability:doomGaze | 131,160,C1 | S0 shared-slot shaping publishes effectiveDoomGaze; C gaze opener reads that strength, separately from ordinary Doom flag. S/gazeConsultsDefense decides hidden component from final type/sleep. | R-attack; shared-slot note |
+| ability:createUndead | 131,160,C1 | Final flag published; createUndeadReachesDamage names versioned immunity gate but has no runtime caller until F226.2. | combat.c USA_CREATE_UNDEAD_BLOCK_131/LATER at Poison and conventional allocation sites. |
 | ability:lifeSteal | 131,160,C1 | P/touchParams reads touchFlagRecords via placedTouchValue, falling back to final abilities when no record exists (ordinary DOS path), after normalization; S rider gates read target final map and E/resistanceQueries target.res. Life Steal spends margin and damage/healing state. DOS modifier comes shared Special magnitude. | R-attack; R-res; shared-slot note |
 | ability:poison | 131,160,C1 | P/touchParams reads touchFlagRecords via placedTouchValue, falling back to final abilities when no record exists (ordinary DOS path), after normalization; S rider gates read target final map and E/resistanceQueries target.res. Life Steal spends margin and damage/healing state. DOS modifier comes shared Special magnitude. | R-attack; R-res; shared-slot note |
 | ability:holyBonus | 131,160,C1 | A/getAbilityStatSteps a:holyBonus takes max(provided, received) map candidates at step; writes live atk/def/res, C1 additionally live positive shared ranged strength. MoM has no ranged half. | R-aura; G-pass |
@@ -1201,6 +1205,7 @@ Each applicable version cell is populated independently; identical wording denot
 | ability:largeShield | E/effectiveDefense final target flag adds3 for ranged. W Q d:fortification reads running u.largeShield before granting missileImmunity or largeShield. MC-defense/MC-script. | E/effectiveDefense final target flag adds3 for ranged. W Q d:fortification reads running u.largeShield before granting missileImmunity or largeShield. MC-defense/MC-script. |
 | ability:amplifier | — | S/wallOfFireAmplified reads opposing final map, W only; C/P passes amplifiedDamage into damageSpell kernel, adding1 to first positive damage category. MC-wall. |
 | ability:mechanical | — | I/deriveOutlanderReformRecord captures mechanical OR nonhero Rebuild as permanentMechanical. A training:artificer and d:mechanicalExpert read u.mechanical; I/outlanderCombatSoldierAt reads u.mechanical with u.armorclad and ctx.base.fantastic. WS-OR/MC-script; snapshot limitation below. |
+| ability:createUndead | Final flag published; Combat.ApplyAttack.pas $005B31FA reads createundead and target Magic/Death Immunity. Damage reader deferred F226.2. | Same; grant is present at d:vampirism:createUndead. |
 | ability:bloodSucker | — | Seeded record field published to final map. C selects joint-state execution and forwards the flag for conventional ranged; P independently reads/forwards the final flag for thrown, melee, counter and gaze phase records before F performs damage/healing using changing source/target state. E Vampirism also grants it after derivation. MC-attack. |
 | ability:rage | — | P melee/counter calls and C conventional ranged volley call S/applyRage at resolution time: normalized rage map, derived starting figs and current alive count determine the bonus. Engine UnitCalcPre.CAS!NORAGE! preceding Rage branch instead reads permanent SRage, current damage and calculated HP, then writes calculated melee/ranged during recalculation. MC-script; MG-time remains open, so per-strike dynamic calculator reads are not established by that engine branch. |
 | ability:clergy | — | F273.1c projects permanent clergy and calculated hero/aggregate Sanctify reads. The combat-only early Fantastic write is separate from early and late Life writes. Basilica uses exact-ID training writers; retained race/hero eligibility limits are D38. WS-SB/PF/MC-script. |
@@ -1709,3 +1714,19 @@ reader at $5A69CD..$5A69E2; not arbitrary world equivalence. The [source map bou
 and qualified external-scope ledger cell expose the survival/nonaliasing conditions;
 no map/stack default is introduced. These conditions do not qualify the remaining
 building/global/special-unit domains or remove their F279.4/F279.5 owners.
+
+
+## F226.1 — Create Undead extension
+
+[Implementation and evidence](F226.1.create-undead.md) adds the all-version innate control,
+record seed/copy/publication, CoM2 roster extraction and positioned Warlord Vampirism grant.
+The bounded innate domain qualifies independently and alongside existing migrated requests;
+unrelated inputs retain the existing whole-run fallback. No Create Undead cast is fabricated.
+Warlord Vampirism admission/whole package and Marionette closure remain assigned by F279.4;
+F226.1 does not qualify them. F226.2 owns damage-category readers and joint-state activation.
+
+Additional source producers without controls: the Warlord UnitCalcPre source
+`IF (GETHEAB(U,HADeathAscension)>8) THEN {` grants the flag; F279.4 must account for
+its exposed hero-context boundary. The same Warlord UnitCalcPre source
+`SETSTAT(U,ACreateUndead,0,1);` belongs to item power 80, deferred with hero equipment
+under the project contract, not a prerequisite to complete current-control migration.
