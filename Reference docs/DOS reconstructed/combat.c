@@ -6952,3 +6952,22 @@ L868BB:
 #undef F250_4_PFRAME
 #undef F250_4_POP_CX_TWICE
 #undef F250_4_SPELL_RECORD_ARGUMENTS
+
+/* Analysis wrapper only; shares the machine-state primitives and constants above. */
+void F272_3_supplied_class1_producer(void)
+{
+    /* F272.3-source class-1 producer entry; table/data binding and reused
+     * dispatcher/shared-tail context: F272.3-source.evidence.md. This is a
+     * local type write, not a preservation or final-admission claim.
+     */
+#if (BUILD == MOM131)
+L85C67:
+    W16(DS, P1_3_TARGET_TYPE_WORD, P1_3_TYPE_UNKNOWN_14); /*131:0x85C67 160:— com1:—*/
+    EXIT_TO(0x85D0E); /*131:0x85C6D 160:— com1:—*/
+#else
+L85C60:
+    AL = P1_3_TYPE_UNKNOWN_14; /*131:— 160:0x85C60 com1:=; AH/flags unchanged*/
+    EXIT_TO(0x85C66); /*131:— 160:0x85C62 com1:=; existing shared store tail*/
+#endif
+
+}
