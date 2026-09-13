@@ -14,11 +14,15 @@ Read that index and the entries relevant to the task; do not create separate Cod
 | Document | Tier | Write authority |
 |---|---|---|
 | `CLAUDE.md`, `AGENTS.md`, `AGENT_WORKFLOW.md` | CONTRACT | Agents propose changes via `PROPOSALS.md`; they do not edit them. |
-| `TASKS.md` | TASKS | Items are added only on explicit approval in conversation. Deleted freely. |
+| `TASKS.md` | TASKS | Follow the global TASKS rule and the exception in Recommended source tasks below. |
 | `TESTS.md` | CONTRACT | The list of permanent suites. Agents propose changes via `PROPOSALS.md`; they do not add, delete or rename entries. The rules are in the global CLAUDE.md and are not restated here. |
 | `JOURNAL.md` | JOURNAL | Written and pruned freely. Never authoritative, and never cited as justification for a decision. |
 | `PROPOSALS.md` | channel | Agents append entries. Only the user merges, edits or deletes them. |
 | `Reference docs/**` | reference | Agents write freely. Evidence files, source transcriptions and the style guides. Not binding: a claim here is re-verified against the binaries or scripts rather than cited as authority. |
+
+## Recommended source tasks
+
+Agents may freely scope, add and start recommended binary reconstruction, data collation or commenting tasks without asking the user, provided they do not change calculator executable code, runtime data, fixture expectations or behavior. Evidence, reference data and comments may change. A task that also changes the calculator must separate that implementation from the source task and obtain authorization for it unless the conversation already provides it. Existing subtask sizing, source authority, reconstruction, review and validation requirements still apply.
 
 ## Source routing
 

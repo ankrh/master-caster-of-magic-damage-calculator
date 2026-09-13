@@ -23,13 +23,11 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 ## 1. preset-checks
 
 - Command: `node tools/preset_checks.js`
-- Only it can fail: a wrong number anywhere in the 1,162-fixture corpus, headlessly. For each
+- Only it can fail: a wrong number anywhere in the fixture corpus, headlessly. For each
   fixture it runs `presetToCardState` -> `cardStateToDerivationInput` -> `deriveUnitStats` ->
   `resolveCombat` and compares each side's total-damage mean and standard deviation, rounded as
-  `renderDistPanel` publishes them, against the fixture's `expected` block at tolerance 0.002 —
-  4,616 comparisons — plus the per-damage-category and healing moments where a fixture states them,
-  23,240 comparisons over 163 fixtures. A fixture stating a mean without its spread halts; a corpus
-  in which nothing is checked halts.
+  `renderDistPanel` publishes them, against the fixture's `expected` block at tolerance 0.002, plus the per-damage-category and healing moments where a fixture states them.
+  A fixture stating a mean without its spread halts; a corpus in which nothing is checked halts.
 - **What the corpus cannot see.** It compares two moments, so: two distributions with the same first
   two moments are indistinguishable to it; a zero spread means determinism only to three decimals;
   and skew, multimodality and the joint across the two sides are invisible. A claim needing any of
@@ -89,7 +87,7 @@ anchor stays runnable.
 - Only it can fail: **the numbers the shipped page renders.** Everything after the derivation input
   is built — `readUnitStats`, `recalculate`, `resolveCombat`, `renderDistPanel` — is reached by no
   Node runner, and a defect there moves a number while every input field still matches. It applies
-  and recalculates all 1,162 fixtures, reads the rendered moments off the `.avg` span, and compares
+  and recalculates all fixtures, reads the rendered moments off the `.avg` span, and compares
   them to the same `expected` blocks. It also compares the derivation inputs the page and Node build
   from each fixture, field by field, and carries the page's own preset harness over the derived
   control-path sample (`tools/preset_control_path_sample.js`, which derives the sample rather than
