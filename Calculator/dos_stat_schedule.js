@@ -2,7 +2,7 @@
 // F277.1's complete 50/37-key census is a classification, not cast admission coverage.
 // Future cast migrations supply source masks; this module never treats a request as a flag.
 const DOS_SPECIALS_FLAGS = Object.freeze({
-  trueSight: 0x00400000, endurance: 0x00002000,
+  'guardianWind:enchantment': 0x00000002, trueSight: 0x00400000, endurance: 0x00002000,
   bloodLust: 4, berserk: 4, animated: 0x10, blackChannels: 0x10,
   'blackChannels:race': 0x10, flameBlade: 0x00100000, lionheart: 0x04000000,
   ironSkin: 0x1000, stoneSkin: 0x0800, landLinking: 0x80,
@@ -198,7 +198,8 @@ function installDosStatSchedule(program, getPlan, getInput) {
         let when = step.when;
         if (DOS_SPECIALS_MUTATIONS[step.id]) when = () => !!(mut & DOS_SPECIALS_MUTATIONS[step.id]);
         else if (step.id === 'undead') when = () => !!(mut & 32);
-        else if (step.id === 'trueSight') when = () => !!(args.enchantments & DOS_SPECIALS_FLAGS.trueSight);
+        else if (['trueSight', 'flameBlade', 'guardianWind:enchantment'].includes(step.id))
+          when = () => !!(args.enchantments & DOS_SPECIALS_FLAGS[step.id]);
         else {
           const old = when;
           when = (u, ctx) => !!(args.enchantments & DOS_SPECIALS_FLAGS[step.id]) && (!old || old(u, ctx));

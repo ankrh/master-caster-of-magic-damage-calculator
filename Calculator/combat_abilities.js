@@ -1075,8 +1075,8 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
     // The block is compiled into MoM 1.31 and CP 1.60 alone, which is `SCOPE_MOM` (`steps.js`).
     // PROVENANCE[metalFires]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/unitcalc.c@span:24:8c88e810ad0fd6705c30bb95
     abilityStep('metalFires', 'c', { ...beforeHolyArmor, writes: ['atk', ...attackWrites],
-      when: u => !u.fantastic
-        && !(hasAbil(abilities, 'flameBlade') || (isWarlordVersion && !!u.fieryBlade)),
+      when: (u, ctx) => !u.fantastic
+        && !unitEnchantmentPresent(u, version, 'flameBlade', ctx.base),
       apply: (u, ctx) => {
         addToSlot(u, ctx, 'melee', 1);
         for (const channel of contextChannels(ctx)) {

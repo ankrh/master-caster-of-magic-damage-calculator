@@ -64,6 +64,7 @@ function baseStatSteps(ctx) {
     // beneficial casts, F252.6 for the curses).
     // The five Lava Smelter mineral-pair grants, at the `CreateUnit.CAS` position their block
     // takes among the training writes (`lavaSmelterGrantSteps`, `stats_identity.js`, F244.3c).
+    ...rustTargetTrainingSteps(),
     ...lavaSmelterGrantSteps(baseUnitType, markedAbilities),
     // The immunities the card marks, before anything tests them (`CLAUDE.md`, the phase table).
     // These read `cardMarkedAbilities`, the **marked half**, and not the merged map: both keys are
@@ -73,6 +74,7 @@ function baseStatSteps(ctx) {
     ...markedImmunitySteps(cardMarkedAbilities),
     ...permanentCastFlagSteps(version, cardMarkedAbilities),
     ...elementalCastSteps(version, cardMarkedAbilities),
+    ...remainingRustTargetCastSteps(version, cardMarkedAbilities),
     // F279.5 removes flat assumed-admission placement; executor uses these native stores.
     ...modernDualSourceCastSteps(cardMarkedAbilities),
     // F279.5 removes this flat assumed-admission placement; the native store is shared.
@@ -659,7 +661,7 @@ function precalcBinaryStatSteps(ctx) {
         ? requiredCastField(runCtx.base, 'type', 'persistent') : runCtx.base.unittype, 'golem'),
       apply: u => {
         if (ctx.version.startsWith('com2_')) u.ItemEnchantmentFlags.EncResistElements = true;
-        else u.item_enchantments |= ELEMENTAL_PROTECTION_FIELDS.resistElements.dos;
+        else u.item_enchantments |= UNIT_ENCHANTMENT_FIELDS.resistElements.dos;
       } }),
     // Region `a` is narrow: the modern Chaos Channels Fire Breath write is its represented
     // strength write; its other represented writes are identity/flags. City Walls is not here:
@@ -674,7 +676,6 @@ function precalcBinaryStatSteps(ctx) {
 function precalcScriptStatSteps(ctx) {
   const {
     abilByPhase, abilities, baseFigs, bombsGrenadesActive, channels, explosiveEligibleAt,
-    ffMeleeBonusAt,
     ffRegularBonusAt,
     fieryFuryRtbWrite, goblinPoxAtkMod, goblinPoxDefMod, goblinPoxResMod, godsPlayDicesResMod,
     greatUnbindingActive, isHero, isWarlord,
@@ -687,6 +688,7 @@ function precalcScriptStatSteps(ctx) {
     uphillBattleActive, warlordBerserk, warlordEternalNightActive, warlordTrueLightStep,
     wofDefenderBonusActiveAt,
   } = ctx;
+  const strayedPackageAdmitted = (u, runCtx) => marionetteStrayed && !runCtx.base.spellLock;
   return [
     // Marionette's stat writes precede the later Outlander research block. This order is
     // observable because its Fantastic write makes Wanderer eligible for Xenoveterinary.
@@ -882,14 +884,20 @@ function precalcScriptStatSteps(ctx) {
     // The first span is the branch entrance — the three tests that admit this step, which no
     // span containing the writes can also reach: they are 280 lines apart. The second is the
     // block itself, whose leading `IF` **is** this step's own gate.
+    // PROVENANCE[marionette:transmuteEquipment]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=source permanent flag is explicit in UnitCalcPre.CAS strayed package, remaining package execution closure stays unqualified pending F279.4/F279.5; pointer=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS
+    statStep({ id: 'marionette:transmuteEquipment', sourceId: 'marionetteStrayed',
+      sourceLabel: 'Marionette (strayed): Transmute Equipment', phase: 'b',
+      writes: ['EnchantmentFlags'], recordValues: true, destination: 'BaseUnits[0]',
+      record: (u, runCtx) => runCtx.base,
+      when: strayedPackageAdmitted,
+      apply: u => { u.EnchantmentFlags.EncTransmuteEquipment = true; } }),
     // PROVENANCE[marionette:strayedPackage]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:13:54bbc38ee124177d63ae69f4 | Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:27:688abd2f84c0bba46ff33efd
     statStep({ id: 'marionette:strayedPackage', sourceId: 'marionetteStrayed',
       sourceLabel: 'Marionette (strayed): persistent package', phase: 'b',
-      writes: ['transmuteEquipment', 'rebuild', 'sage', 'mechanicalMaster', 'ritualMaster',
+      writes: ['rebuild', 'sage', 'mechanicalMaster', 'ritualMaster',
         'charmed', 'arcaneWard'],
-      when: u => marionetteStrayed && !u.spellLock,
+      when: strayedPackageAdmitted,
       apply: u => {
-        if (!u.transmuteEquipment) u.transmuteEquipment = true;
         if (!u.rebuild) u.rebuild = true;
         if (!u.sage) u.sage = 2;
         if (!u.mechanicalMaster) u.mechanicalMaster = 2;
@@ -951,7 +959,7 @@ function precalcScriptStatSteps(ctx) {
     statStep({ id: 'transmuteEquipment:heroAugment', sourceId: 'transmuteEquipment',
       sourceLabel: 'Transmute Equipment: hero augmentation', phase: 'b',
       writes: ['atk', ...strengthFields, 'def', 'res'],
-      when: u => !!isHero && !!u.transmuteEquipment,
+      when: (u, runCtx) => !!isHero && !!runCtx.base.EnchantmentFlags.EncTransmuteEquipment,
       apply: (u, ctx) => {
         u.atk += 2;
         addToSlot(u, ctx, 'rangedField', 2);
@@ -1049,12 +1057,11 @@ function precalcScriptStatSteps(ctx) {
     // Fiery Fury: melee at UnitCalcPre.CAS!NOTHERO!+3..+17 "IF (GETENCHANTMENTFLAG(U,EncFieryFury,0)=0) THEN { GOTO", and the ranged half of what the bucket
     // model merged into one `Math.max` term — see the M4 note at `flameBladeStep`.
     // PROVENANCE[fieryFury]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:15:124bc19c147f5de83f487583 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:19:551d408ad4d5ae821c5eaf58 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/MODDING.INI@span:3:d7cdec7c168e641613b36c19
-    statStep({ id: 'fieryFury', phase: 'b', writes: ['atk', ...strengthFields],
+    statStep({ id: 'fieryFury', phase: 'b', writes: ['EnchantmentFlags', ...strengthFields], recordValues: true,
       when: (u, runCtx) => ffRegularBonusAt(runCtx),
       apply: (u, runCtx) => {
-        // The non-stacking term is `fieryBlade` off the record, which
-        // `training:lavaSmelter:flameBlade` wrote before this region ran (F244.3c).
-        u.atk += ffMeleeBonusAt(u, runCtx);
+        // The script grants the calculated enchantment. Its compiled consumer supplies melee.
+        u.EnchantmentFlags.EncFlameBlade = true;
         // The block precedes Bombs & Grenades (`UnitCalcPre.CAS!NOMAGITEKENGINE!+6..+20 "IF (SPELLSTATE(W,STExplosive)<>2) THEN { GOTO" "!NOEXPLOSIVE!"`) in the same file, so the Thrown
         // field that block creates is not yet there to be read.
         for (const c of channels) u[c.strengthField] += fieryFuryRtbWrite(u, c, runCtx);
@@ -1231,7 +1238,7 @@ function magicCalcBinaryStatSteps(ctx) {
     com1GuidingBeaconAura, darkForceActive, darknessAtkBonus, darknessDefBonus, darknessResBonus,
     destinyActive, disciplineActiveAt, disciplineAtkMod, disciplineDefMod, doomGazeLvlMod,
     dosTrueLightStep, enduranceActive, enduranceDefMod, enduranceHpMod,
-    eternalNightEnemyResPenalty, flameBladeStep,
+    eternalNightEnemyResPenalty, flameBladeStep, guardianWindStep,
     focusMagicActive, focusMagicBranchSlots, gazeLvlMod, gazeWarpHalves,
     goodMoonActiveAt,
     hasDarkness, hasMeleeAttackAt, heavenlyLightActive, heavenlyLightHitPickAt,
@@ -1385,7 +1392,7 @@ function magicCalcBinaryStatSteps(ctx) {
         u.toHit += lvl.toHit;
       } }),
     ...(!isCoM2 ? weaponStatSteps : []),
-    ...(isCoM1 ? [flameBladeStep] : []),
+    ...(isCoM1 ? [guardianWindStep, flameBladeStep] : []),
     // Focus Magic is +0x00D3F, immediately after the level ladder, so CoM2 and Warlord write its
     // attack-strength package before the Warps. Warlord's later CAS block moves touch riders but
     // makes no attack-strength write. CoM 1 executes Focus Magic in BU_Apply_Specials, after the
@@ -1587,7 +1594,7 @@ function magicCalcBinaryStatSteps(ctx) {
     // Each of these is one enchantment's whole region-c write, hand-written here rather than
     // emitted from `getAbilityStatSteps` because its attack-strength half reads a per-channel
     // mod that builder never receives.
-    ...(!isCoM1 ? [flameBladeStep] : []),
+    ...(!isCoM1 ? [guardianWindStep, flameBladeStep] : []),
     // One write: the flat melee/defence package and the Breath addition the same block makes.
     // CoM/CoM2 Land Linking boosts melee and breath only.
     // PROVENANCE[landLinking]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:9:3fa8c2fabf80e91cf859f9b0 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:16:df8d58cf51472b304559af37
@@ -2102,9 +2109,14 @@ function magicCalcScriptStatSteps(ctx) {
     // secondary channel. It executes after True Sight and before Berserk, so Warp (region c)
     // cannot halve it and Colossal Strength (later in d) does not scale it. One id, two
     // regions, one citation: `PROVENANCE[flameBlade]` (stats.js) covers this write too.
+    // PROVENANCE[guardianWind:permanent]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=UnitCalc.CAS permanent-source reassertion is explicit, broader request admission and invocation closure remain with F279.4/F279.5; pointer=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS
+    statStep({ id: 'guardianWind:permanent', sourceId: 'guardianWind',
+      sourceLabel: 'Guardian Wind: permanent source', phase: 'd', writes: ['missileImmunity'],
+      when: (u, runCtx) => !!runCtx.base.EnchantmentFlags.EncGuardianWind,
+      apply: u => { u.missileImmunity = true; } }),
     statStep({ id: 'flameBlade', sourceId: 'flameBlade',
       sourceLabel: 'Flame Blade', phase: 'd', writes: strengthFields,
-      when: u => warlordCombatFlameBlade
+      when: u => !!u.CombatEnchantmentFlags.EncFlameBlade
         && channels.some(c => warlordFlameBladeOwnsSlot(u, c)),
       apply: u => {
         for (const c of channels) {

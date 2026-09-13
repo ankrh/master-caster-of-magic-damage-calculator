@@ -134,13 +134,13 @@ const CHAIN_MOM_1_31 = versionChain('mom_1.31', [
   'training:weaponQuality', 'training:veterancy',
   // The immunities the card marks, ahead of every phase that tests them. Order within the
   // phase is this list's own ruling: the two writes touch disjoint fields.
-  'immunities:magicImmunity:marked', 'immunities:missileImmunity:marked',
+  'immunities:magicImmunity:marked', 'immunities:missileImmunity:marked', 'immunities:guardianWind:cast',
   // The four beneficial cast flags with no roster row, then the nine curse writes: a curse an
   // immunity refuses is never made, rather than made and stripped (F244.3b). Order within a phase
   // is this list's own ruling — the writes touch disjoint fields, and no source ranks them.
   // Bless joined them in F244.3g, when the owned Marionette's Life-ascension `EncBless` write made
   // `bless` a record field; its control is offered in every engine, so the step is too.
-  'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast',
+  'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -155,7 +155,7 @@ const CHAIN_MOM_1_31 = versionChain('mom_1.31', [
   // (0x8F113) and 1.31's inline Holy Weapon (0x8F1A8) are both ahead of the 0x8F2A2 call.
   'c:holyWeapon', 'c:trueSight',
   'c:undead', 'c:blackChannels', 'c:blackChannels:race', 'c:ironSkin',
-  'c:stoneSkin', 'c:flameBlade', 'c:giantStrength',
+  'c:stoneSkin', 'c:guardianWind:enchantment', 'c:flameBlade', 'c:giantStrength',
   'c:chaosChannels:armor', 'c:chaosChannels:armor:race', 'c:chaosChannels:flight',
   'c:chaosChannels:fireBreath', 'c:chaosChannels:fireBreath:race',
   'c:lionheart', 'c:holyArmor', 'c:berserk', 'c:nodeAura',
@@ -174,13 +174,13 @@ const CHAIN_MOM_CP_1_60 = versionChain('mom_cp_1.60.00', [
   'training:weaponQuality', 'training:veterancy',
   // The immunities the card marks, ahead of every phase that tests them. Order within the
   // phase is this list's own ruling: the two writes touch disjoint fields.
-  'immunities:magicImmunity:marked', 'immunities:missileImmunity:marked',
+  'immunities:magicImmunity:marked', 'immunities:missileImmunity:marked', 'immunities:guardianWind:cast',
   // The four beneficial cast flags with no roster row, then the nine curse writes: a curse an
   // immunity refuses is never made, rather than made and stripped (F244.3b). Order within a phase
   // is this list's own ruling — the writes touch disjoint fields, and no source ranks them.
   // Bless joined them in F244.3g, when the owned Marionette's Life-ascension `EncBless` write made
   // `bless` a record field; its control is offered in every engine, so the step is too.
-  'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast',
+  'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -195,7 +195,7 @@ const CHAIN_MOM_CP_1_60 = versionChain('mom_cp_1.60.00', [
   // stays at the routine's head, 0x8F338.
   'c:trueSight',
   'c:undead', 'c:blackChannels', 'c:blackChannels:race',
-  'c:ironSkin', 'c:stoneSkin', 'c:flameBlade', 'c:giantStrength',
+  'c:ironSkin', 'c:stoneSkin', 'c:guardianWind:enchantment', 'c:flameBlade', 'c:giantStrength',
   'c:chaosChannels:armor', 'c:chaosChannels:armor:race', 'c:chaosChannels:flight',
   'c:chaosChannels:fireBreath', 'c:chaosChannels:fireBreath:race',
   'c:lionheart', 'c:holyArmor', 'c:berserk',
@@ -221,11 +221,11 @@ const CHAIN_COM_6_08 = versionChain('com_6.08', [
   'training:weaponQuality', 'training:armorQuality', 'training:veterancy',
   // The immunities the card marks, ahead of every phase that tests them. Order within the
   // phase is this list's own ruling: the two writes touch disjoint fields.
-  'immunities:magicImmunity:marked', 'immunities:missileImmunity:marked',
+  'immunities:magicImmunity:marked', 'immunities:missileImmunity:marked', 'immunities:guardianWind:cast',
   // The five beneficial cast flags with no roster row, then the nine curse writes: a curse an
   // immunity refuses is never made, rather than made and stripped (F244.3b). Order within a phase
   // is this list's own ruling — the writes touch disjoint fields, and no source ranks them.
-  'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast',
+  'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -252,7 +252,7 @@ const CHAIN_COM_6_08 = versionChain('com_6.08', [
   // `c:undead`. Demon-skin armor lands far later, at 0x8F757 — after Undead, not before it.
   'c:endurance', 'c:chaosChannels:flight', 'c:chaosChannels:fireBreath',
   'c:chaosChannels:fireBreath:race', 'c:bloodLust', 'c:undead',
-  'c:animated', 'c:flameBlade', 'c:lionheart',
+  'c:animated', 'c:guardianWind:enchantment', 'c:flameBlade', 'c:lionheart',
   'c:ironSkin', 'c:chaosChannels:armor', 'c:chaosChannels:armor:race', 'c:landLinking',
   'c:mysticSurge', 'c:mysticSurge:race', 'c:raiseDead', 'c:holyArmor',
   'c:focusMagic', 'c:orihalcon', 'c:holyWeapon',
@@ -277,12 +277,12 @@ const CHAIN_COM2_1_05_11 = versionChain('com2_1.05.11', [
   'training:weaponQuality', 'training:armorQuality', 'training:veterancy',
   // The immunities the card marks, ahead of every phase that tests them. Order within the
   // phase is this list's own ruling: the two writes touch disjoint fields.
-  'immunities:magicImmunity:marked', 'immunities:missileImmunity:marked',
+  'immunities:magicImmunity:marked', 'immunities:missileImmunity:marked', 'immunities:guardianWind:cast',
   // The beneficial cast writes with no roster row — six here, since base CoM2 offers the
   // Discipline and Spell Lock controls and Rebuild is Warlord's (F244.3b–F244.3g) — then Destiny's three
   // per-pass permanent writes, then the nine curse writes. Order within a phase is this list's own
   // ruling: the writes touch disjoint fields and no source ranks them (F244.3b).
-  'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:discipline:cast',
+  'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:discipline:cast',
   'buffs:haste:cast', 'buffs:spellLock:cast', 'buffs:bless:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
@@ -302,7 +302,7 @@ const CHAIN_COM2_1_05_11 = versionChain('com2_1.05.11', [
   'c:fear:enchantment', 'c:endurance', 'c:discipline', 'c:chaosChannels:flight',
   'c:chaosChannels:armor', 'c:chaosChannels:armor:race',
   'c:bloodLust', 'c:animated', 'c:undead',
-  'c:flameBlade', 'c:immolation:enchantment', 'c:immolation:coldImmunity', 'c:mysticSurge', 'c:noHealConversion', 'c:lionheart',
+  'c:guardianWind:enchantment', 'c:flameBlade', 'c:immolation:enchantment', 'c:immolation:coldImmunity', 'c:mysticSurge', 'c:noHealConversion', 'c:lionheart',
   'c:ironSkin',
   'c:landLinking', 'c:holyArmor', 'c:orihalcon', 'c:holyWeapon', 'c:chaosSurge',
   'c:survivalInstinct', 'c:innerPower', 'c:blazingEyes', 'c:reinforceMagic',
@@ -345,7 +345,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // the figure write at `CreateUnit.CAS!NOALTAROFTHESUN!-6 "SETSTAT(U,SFigures,1,(GetStat(U,SFigures,1)+1));"`.
   'training:weaponQuality',
   'training:artificer',
-  'training:armorQuality',
+  'training:armorQuality', 'training:transmuteEquipment:materialGrant', 'training:glider:guardianWind',
   'training:militaryWorkshop', 'training:lightningBlade:breath',
   'training:poolOfRepentance', 'training:dragonMound', 'training:ludusAgoge',
   'training:altarOfTheSun:holyMother', 'training:altarOfTheSun:figures',
@@ -384,13 +384,13 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // reason. Destiny's three are the permanent writes the recalculation re-makes on every pass.
   // The immunities the card marks, ahead of every phase that tests them. Order within the
   // phase is this list's own ruling: the two writes touch disjoint fields.
-  'immunities:magicImmunity:marked', 'immunities:missileImmunity:marked',
+  'immunities:magicImmunity:marked', 'immunities:missileImmunity:marked', 'immunities:guardianWind:cast',
   // The five cast writes the roster template cannot state come first, each ahead of the stat
   // package it admits: `buffs:rebuild` gates on the flag `buffs:rebuild:cast` writes, and
   // `buffs:discipline:cast` overwrites the `overland` `training:militaryDrilling` left (F244.3d).
   // `buffs:haste:cast` is the card's Haste mark, which no roster row can carry now that
   // `training:temporalDrive` has made `haste` a record field (F244.3e).
-  'buffs:rebuild:cast', 'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast',
+  'buffs:rebuild:cast', 'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast',
   'buffs:discipline:cast', 'buffs:haste:cast', 'buffs:spellLock:cast', 'buffs:bless:cast',
   // Transmute Equipment's two writes are one block of `OLSpell.CAS`, in its own line order:
   // the permanent flag first, then the non-hero arm's material re-equip (F256.2). The flag is
@@ -443,7 +443,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // The strayed branch's own block follows the owned branch's in the file: the package's seven
   // writes, then the Spell Lock write outside their skip, and only 298 lines later Transmute
   // Equipment's hero augmentation and Rebuild's, each reading the permanent flag the package set.
-  'b:marionette:strayedPackage', 'b:marionette:spellLock',
+  'b:marionette:transmuteEquipment', 'b:marionette:strayedPackage', 'b:marionette:spellLock',
   'b:transmuteEquipment:heroAugment', 'b:rebuild', 'b:tactician', 'b:fieryFury:race',
   'b:fieryFury', 'b:insulation', 'b:divineProtection', 'b:natureLink',
   'b:outlanderXenoveterinary', 'b:magitekEngine', 'b:bombsGrenades',
@@ -463,7 +463,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'c:trueSight',
   'c:fear:enchantment', 'c:endurance', 'c:discipline', 'c:chaosChannels:flight',
   'c:chaosChannels:armor', 'c:chaosChannels:armor:race', 'c:animated', 'c:undead',
-  'c:flameBlade', 'c:immolation:enchantment', 'c:immolation:coldImmunity', 'c:mysticSurge', 'c:noHealConversion',
+  'c:guardianWind:enchantment', 'c:flameBlade', 'c:immolation:enchantment', 'c:immolation:coldImmunity', 'c:mysticSurge', 'c:noHealConversion',
   'c:lionheart', 'c:ironSkin', 'c:landLinking', 'c:holyArmor', 'c:orihalcon',
   'c:holyWeapon', 'c:chaosSurge', 'c:survivalInstinct',
   'c:innerPower', 'c:blazingEyes', 'c:reinforceMagic',
@@ -474,7 +474,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'c:vertigo', 'c:weakness', 'c:mindStorm', 'c:warpAttack', 'c:warpDefense', 'c:warpResist',
   'c:shatter', 'c:spellWard', 'c:tactician',
   // `UnitCalc.CAS!NOTPLANEWALK!+2..+12 ", +1 poison and gain poison immunity :" "!NOVENOM!"`, ahead of every other represented write of that file.
-  'd:venom', 'd:sanctify:lateRace',
+  'd:guardianWind:permanent', 'd:venom', 'd:sanctify:lateRace',
   'd:mechanicalExpert', 'd:weakness',
   // `UnitCalc.CAS!NOANGELICGUARDIAN!+2..+12 ": on the opposite, Night Goblin gain bonus from Darkness or Eternal Night :"`, between combat Flame Blade (`UnitCalc.CAS!NOTZEAL!+8 "IF (GETCOMBATENCHANTMENTFLAG(U,EncFlameBlade,0)>0) THEN {"`) and Rust (`UnitCalc.CAS!NOTCITY!+11 "IF (GETENCHANTMENTFLAG(U,EncRust,0)=0) THEN { GOTO"`).
   'd:trueSight', 'd:flameBlade', 'd:nightGoblinsNightVision', 'd:rust', 'd:hurricane',

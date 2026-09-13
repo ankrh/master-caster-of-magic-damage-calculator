@@ -315,7 +315,7 @@ const SEED_SURFACE_BY_CONTEXT = new WeakMap();
 function seedRefusesKeyIn(ctx, key, version) {
   if (!SEED_SURFACE_BY_CONTEXT.has(ctx)) {
     SEED_SURFACE_BY_CONTEXT.set(ctx, {
-      seeded: new Set(evalInContext(ctx, 'SEEDED_NON_STAT_KEYS')),
+      seeded: new Set(evalInContext(ctx, '[...SEEDED_NON_STAT_KEYS, ...Object.keys(UNIT_ENCHANTMENT_FIELDS)]')),
       rows: evalInContext(ctx, 'ABILITY_KEY_ORIGINS'),
       admitsOwnWrite: evalInContext(ctx, 'abilityKeyAdmitsOwnWrite'),
     });

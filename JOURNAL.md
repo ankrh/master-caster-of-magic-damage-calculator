@@ -4,6 +4,20 @@
 
 # Journal
 
+## 2026-09-13 - F272.2a native Rust clear-target presence complete
+
+[Source and handoff](Reference%20docs/F272.2a.rust-presence.md) records native Guardian Wind,
+Flame Blade and Transmute Equipment carriers, grant producers, separate permanent/combat
+origins, repeated Guardian consumers and saved DOS mask semantics. Elemental fields are reused.
+Rust admission and clears remain with F276/F272.7/F242; whole-run qualification is unchanged.
+The remaining requested breath-channel allocation belongs to F279.5 and must not be mistaken
+for admitted Flame Blade state by F242.
+
+Opus 5 low review and focused continuation resolved the findings, including the source-backed
+Guardian carrier rebuttal. Revised npm test passed 1,246 fixtures and 36,155 Node assertions;
+the preceding full test:all passed all 86 browser tests. Review artifacts and closure are in
+`.reviews/rust-four/REPORT.F272.2a.md`. Unrelated working changes are preserved.
+
 ## 2026-09-12 — F279.3b Holy Weapon pilot complete
 
 The [five-version pilot](Reference%20docs/F279.3b.holy-weapon-pilot.md) now supplies qualified

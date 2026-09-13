@@ -49,6 +49,7 @@ function runToBlockChecks(ctx) {
 
 function runDerivationStageChecks(ctx) {
   runCastExecutionChecks(ctx);
+  runRustPresenceChecks(ctx);
   runDosScheduleChecks(ctx);
   const version = 'com2_warlord_1.5.12.9';
 
@@ -1104,4 +1105,68 @@ function runCastExecutionChecks(ctx) {
   input.markedAbilities = {};
   input.innateAbilities = { holyWeapon: true };
   assertEqual(ctx.unitCastRequests(input).length, 0, 'innate Holy Weapon is not a cast request');
+}
+
+// Persistent clear targets and calculated ability fields must stay independently mutable.
+function runRustPresenceChecks(ctx) {
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08', 'com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const modern = version.startsWith('com2');
+    const record = modern ? { EnchantmentFlags: {}, CombatEnchantmentFlags: {}, missileImmunity: false }
+      : { enchantments: 0, item_enchantments: 0, missileImmunity: false };
+    for (const step of ctx.remainingRustTargetCastSteps(version, { guardianWind: true, flameBlade: true })) step.apply(record);
+    assertEqual(record.missileImmunity, false, `${version}: a presence store does not write the innate ability`);
+    if (modern) {
+      assert(!record.EnchantmentFlags.EncGuardianWind && !record.EnchantmentFlags.EncFlameBlade,
+        `${version}: combat presence leaves both permanent clear targets empty`);
+      const current = { ...record, EnchantmentFlags: {} };
+      ctx.mergeModernEnchantmentSources({ ...current, ItemEnchantmentFlags: {}, OverlandEnchantmentFlags: {} });
+      assert(current.EnchantmentFlags.EncGuardianWind && current.EnchantmentFlags.EncFlameBlade,
+        `${version}: recalculation merges both admitted combat carriers`);
+    }
+  }
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    const input = baseUnitInput({ version, atk: 1, rtb: 2, rtbType: 'missile', hp: 10 });
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(input));
+    state.persistent.enchantments = 0x100002;
+    program.initialize(state);
+    assertEqual(state.calculated.enchantments, 0, `${version}: constructor preserves distinct battle presence`);
+    assertEqual(state.calculated.atk, version === 'com_6.08' ? 4 : 3,
+      `${version}: the constructor's saved permanent Blade argument reaches melee`);
+    assertEqual(state.calculated.rtb, 4, `${version}: the saved Blade argument reaches its ranged consumer`);
+    assert(state.calculated.missileImmunity, `${version}: saved Guardian Wind argument reaches its ability consumer`);
+    const published = program.publish(state, input);
+    assertEqual(published.weapon, 'magic', `${version}: final weapon projection includes the permanent Blade carrier`);
+  }
+  const version = 'com2_warlord_1.5.12.9';
+  const materials = baseUnitInput({ version, weapon: 'adamantium', armor: 'orihalcon', markedAbilities: { holyWeapon: true } });
+  const qualification = ctx.selectUnitCastExecution(materials).qualification();
+  assertEqual(qualification.mode, 'flat', 'material preparation does not widen qualified admission');
+  // This checks the earlier domain guard, not the later inactive-producer predicate.
+  const materialCell = qualification.cells.find(cell => cell.producers?.includes('step:training:transmuteEquipment:materialGrant'));
+  assert(materialCell && materialCell.status === 'unresolved', 'whole-domain material rejection leaves the producer unresolved');
+  const glider = ctx.deriveUnitStats(baseUnitInput({ version,
+    identity: { version, templateId: 360, isHero: false, baseRace: 'Goblin', baseFantastic: false } }));
+  const writes = glider.statExecutionTrace.filter(event => event.id === 'guardianWind:enchantment'
+    || event.id === 'guardianWind:permanent');
+  assertEqual(writes.length, 2, 'permanent Guardian Wind retains both native consumer occurrences');
+  assert(writes.every(event => event.status === 'applied' || event.status === 'unchanged'),
+    'both the compiled consumer and Warlord permanent reassertion run');
+  const state = ctx.createCastState(version, { template: {}, external: {},
+    persistent: { units: [{ EnchantmentFlags: { EncTransmuteEquipment: false } }] },
+    calculated: { units: [{ EnchantmentFlags: { EncTransmuteEquipment: false } }] } });
+  const routines = { grant: { destination: 'Units[0]', record: live => live.calculated.units[0],
+    steps: () => [{ id: 'presenceOwnership', phase: 'b', destination: 'BaseUnits[0]',
+      writes: ['EnchantmentFlags'], recordValues: true,
+      apply: u => { u.EnchantmentFlags.EncTransmuteEquipment = true; } }] } };
+  ctx.invokeCastRoutine(state, routines, 'grant');
+  assert(state.persistent.units[0].EnchantmentFlags.EncTransmuteEquipment,
+    'a native BaseUnits destination writes the persistent record');
+  assert(!state.calculated.units[0].EnchantmentFlags.EncTransmuteEquipment,
+    'a persistent grant cannot silently write the calculated aggregate');
+  const before = state.trace[0].changes.EnchantmentFlags.from;
+  ctx.invokeCastRoutine(state, routines, 'grant');
+  assertEqual(before.EncTransmuteEquipment, false, 'a repeated native write cannot mutate its earlier trace snapshot');
+  assertEqual(state.execution.invocations.length, 2, 'an unchanged persistent write retains its second invocation');
+  assertEqual(state.trace[0].destination, 'BaseUnits[0]', 'native ownership is published in the trace');
 }

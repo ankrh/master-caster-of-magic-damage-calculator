@@ -48,7 +48,10 @@ function invokeCastRoutine(state, routines, name, args = {}, request = null) {
     const stepDestination = step.destination || destination;
     // One routine may write more than one engine record. Each atomic source write
     // identifies its destination; it remains in the same invocation and source order.
+    const nativeUnit = /^(BaseUnits|Units)\[(\d+)\]$/.exec(stepDestination);
     const target = stepDestination === destination ? record
+      : nativeUnit ? requiredCastField(state[nativeUnit[1] === 'BaseUnits' ? 'persistent' : 'calculated'].units,
+        nativeUnit[2], nativeUnit[1])
       : requiredCastField(state, stepDestination, 'state');
     return { sourceOrder, ...step, destination: stepDestination,
       record: () => target, recordValues: true };
@@ -891,7 +894,7 @@ function buildUnitCastProgram(version) {
   // Source joins and selected-slot script audit: Reference docs/F272.3.elemental-casts.md.
   for (const sourceStep of elementalCastSteps(version, { resistElements: true, elementalArmor: true })) {
     const key = sourceStep.sourceId;
-    const field = ELEMENTAL_PROTECTION_FIELDS[key];
+    const field = UNIT_ENCHANTMENT_FIELDS[key];
     make(`${key}.write`, () => [sourceStep], modern ? base : unit,
       { destination: modern ? 'BaseUnits[0]' : 'calculated' });
     program.handlers[key] = {
@@ -971,7 +974,12 @@ function qualifyUnitCastInputs(input, program) {
           evidence: 'Reference docs/F272.4.dual-source-pilot.md' };
         continue;
       }
-      if (cell.producers.every(excludedProducer)) program.coverage[cell.key] = {
+      if (cell.producers.every(producer => (producer === 'step:training:transmuteEquipment:materialGrant'
+          && !(input.weapon === 'adamantium' && input.armor === 'orihalcon'))
+        || (producer === 'step:training:glider:guardianWind' && domain.identity.unittype !== 360)
+        || (['step:b:fieryFury', 'step:c:guardianWind:enchantment', 'step:d:guardianWind:permanent'].includes(producer)
+          && !input.markedAbilities?.fieryFury && !input.markedAbilities?.guardianWind && domain.identity.unittype !== 360)
+        || excludedProducer(producer))) program.coverage[cell.key] = {
         evidence, excludes: () => true };
     } else if (unittypeIs(input.version, domain.identity.unittype, 'golem')
         && cell.category === 'innateAbilities' && golemCastInnateCovered(input.version, cell.key.split(':')[1])) {

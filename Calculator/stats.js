@@ -103,7 +103,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
       clergy: !!input.innateAbilities?.clergy,
       EnchantmentFlags: { EncSanctify: false, EncMagic: false },
       ItemEnchantmentFlags: {}, CombatEnchantmentFlags: {}, OverlandEnchantmentFlags: {} }
-      : { enchantments: 0, item_enchantments: 0 }),
+      : { enchantments: 0, item_enchantments: 0, Weapon_Plus1: 0 }),
     // The stat fields at their zero defaults; the real base values are the base phase's own
     // writes, which is why these are placeholders rather than the input's numbers.
     res: 0, def: 0, atk: 0, hp: 0, gaze: 0, doomGaze: 0,
@@ -1287,24 +1287,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Its write is `PROVENANCE[fieryFury]`.
   // Flame Blade / Fiery Blade also upgrade the unit's normal weapon to magic (bypasses Weapon Immunity);
   // Fiery Fury does the same for regular units.
-  // The Fiery Blade half is read **off the record**, at each consumer's own position (F244.3c).
-  // The Lava Smelter grant is `SETENCHANTMENTFLAG(U,EncFlameBlade,ABase,1)` (`CreateUnit.CAS!NOACADEMY!+25 "IF (ACCESSADAMANTIUM>0) %AND (ACCESSCRYSX>0) THEN { SETENCHANTMENTFLAG(U,EncFlameBlade,ABase,1); }"`) and
-  // `…,1,1)` (`OverlandEndTurn.CAS!OUTLANDERSKIPELEMENTALARMOR!+4 "IF (OWNADAMANTIUM>0) %AND (OWNCRYSX>0) THEN { SETENCHANTMENTFLAG(U,EncFlameBlade,1,1); }"`) — permanent writes made when the city
-  // built or retrained the unit, so `training:lavaSmelter:flameBlade` is their rank, ahead of every
-  // consumer here. F202 ruled the other way and left the grant a pre-sequence constant because the
-  // write carries no stat delta of its own; F244's rule — the record starts as the roster template
-  // and nothing else — reopened that and decided it as a positioned write.
-  //
-  // So there is no `hasWarlordBlade` constant any more, only a read at a rank. The two step
-  // consumers (`c:flameBlade` below and `c:metalFires`, `combat_abilities.js`) ask the record they
-  // are handed; the weapon *result* field `effectiveWeapon` (below the run) asks the record the run
-  // leaves. `training` ranks ahead of `b`, `c` and the tail alike, so all three read one value —
-  // and each reads it where its own engine block does rather than from a constant.
-  // The upgrade is the result field and not the record's material: a blade upgrades the attack it
-  // makes without writing the persistent quality Artificer and the training city write, which is
-  // why `training:artificer` writes `weaponMaterial` and this does not (F244.2).
-  const hasWarlordBladeAt = u => warlordCombatFlameBlade || (isWarlord && !!u.fieryBlade);
-  const nonWarlordFlameBlade = !!abilities.flameBlade && !isWarlord;
+  // The compiled blade block reads the aggregate flag. Warlord's breath tail instead
+  // reads the combat carrier, so a permanent Fiery Blade grant cannot create breath.
+  const hasWarlordBladeAt = u => isWarlord && !!u.EnchantmentFlags.EncFlameBlade;
+  const nonWarlordFlameBladeAt = (u, runCtx) => !isWarlord && unitEnchantmentPresent(u, version, 'flameBlade', runCtx.base);
   // Metal Fires is one compiled block (`unitcalc.c` 131:0x9065F..0x9072B), built only into
   // MoM 1.31 and CP 1.60, and one eligibility gate covers its whole package: melee 0x906C1,
   // missile/Thrown strength 0x906FC, and the magic-weapon upgrade 0x90723. The strength and
@@ -1319,20 +1305,14 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // `c:metalFires` ranks after every identity conversion in both MoM chains (rank 47, last
   // conversion 38 in 1.31 and 37 in CP), so nothing writes `fantastic` between the block and the
   // end of the run (F192, F246).
-  const metalFiresActiveAt = u => !!abilities.metalFires && !u.fantastic
-    && !isCoMVersion && !abilities.flameBlade;
-  const fbAtkBonusAt = u => ((nonWarlordFlameBlade || hasWarlordBladeAt(u)) ? 2 : 0);
+  const metalFiresActiveAt = (u, runCtx) => !!abilities.metalFires && !u.fantastic
+    && !isCoMVersion && !unitEnchantmentPresent(u, version, 'flameBlade', runCtx.base);
+  const fbAtkBonusAt = (u, runCtx) => ((nonWarlordFlameBladeAt(u, runCtx) || hasWarlordBladeAt(u)) ? 2 : 0);
   // The ELSE arm of Fiery Fury's one `IF (BASEFANTASTIC(U))` (`UnitCalcPre.CAS!NOTHERO!+6 "IF (BASEFANTASTIC(U)) THEN {"`), whose THEN
   // arm is `b:fieryFury:race` (`stats_identity.js`). `BASEFANTASTIC` is the permanent record as
   // the permanent-record phases leave it, Destiny's write included (F192).
   const ffRegularBonusAt = runCtx => isWarlord && !!abilities.fieryFury
     && !runCtx.base.fantastic;
-  // Fiery Fury melee +3 for regular units — "an increase in Melee Attacks by 3"
-  // (`Unit rosters/Warlord mod unit data/HELP.TXT:5885`) — non-cumulative with Flame Blade /
-  // Fiery Blade (combat_abilities.js already adds +3 melee for a Warlord blade effect).
-  const ffMeleeBonusAt = (u, runCtx) => ((ffRegularBonusAt(runCtx)
-    && !hasWarlordBladeAt(u)) ? 3 : 0);
-
   // Warlord Colossal Strength: +1 + 40% (rounded down) of Melee, Physical Ranged, and
   // Thrown attack strength. Breath and magic ranged are not "physical ranged" and do not
   // qualify.
@@ -1465,7 +1445,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // disjunction is position-independent.
   const modernEncMagicOtherTermsAt = (u, runCtx) => version.startsWith('com2_')
     && (isHero
-      || nonWarlordFlameBlade || hasWarlordBladeAt(u) || ffRegularBonusAt(runCtx) || hwActiveAt(u)
+      || nonWarlordFlameBladeAt(u, runCtx) || hasWarlordBladeAt(u) || ffRegularBonusAt(runCtx) || hwActiveAt(u)
       || !!abilities.wraithForm || !!abilities.rulerOfUnderworld
       || !!abilities.blazingMarch || wofDefenderBonusActiveAt(runCtx) || heavenlyLightActive);
 
@@ -2241,7 +2221,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     && context.ccOwnsThisSlot
     && (ccIndependentChannels ? u[context.rangedTypeField] === 'none'
       : ccDosBreathEligibleAt(runCtx, context));
-  const warlordFlameBladeOwnsSlot = (u, context) => warlordCombatFlameBlade
+  const warlordFlameBladeOwnsSlot = (u, context) => isWarlord && !!u.CombatEnchantmentFlags.EncFlameBlade
     && (context.channelKey ? context.channelKey === 'fireBreath'
       : u[context.thrownTypeField] === 'fire');
   // Supreme Light's eligibility is a live read of the record's ranged type at the block's own
@@ -2450,9 +2430,14 @@ function prepareUnitStatCalculation(input, castMode = false) {
     && (slotHasPhysicalRanged(u, context) || slotHasThrown(u, context)) ? 2 : 0);
   // MoM's block adds 2 melee, the CoM engines' 3 (`MODDING.INI` FlameBladeAttackBonus).
   const bladeMeleeBonus = isCoMVersion ? 3 : 2;
+  // PROVENANCE[guardianWind:enchantment]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=native carrier consumer positioned from the reconstructed Specials/RecalculateUnits block, full request call closure remains with F279.4/F279.5; pointer=Reference docs/DOS reconstructed/unitcalc.c
+  const guardianWindStep = statStep({ id: 'guardianWind:enchantment', sourceId: 'guardianWind',
+    sourceLabel: 'Guardian Wind', phase: 'c', writes: ['missileImmunity'],
+    when: (u, ctx) => unitEnchantmentPresent(u, version, 'guardianWind', ctx.base),
+    apply: u => { u.missileImmunity = true; } });
   const flameBladeStep = statStep({
-    id: 'flameBlade', phase: 'c', writes: ['atk', ...strengthFields],
-    when: u => hasWarlordBladeAt(u) || nonWarlordFlameBlade,
+    id: 'flameBlade', phase: 'c', writes: ['atk', ...strengthFields, isCoM2 ? 'EnchantmentFlags' : 'Weapon_Plus1'], recordValues: true,
+    when: (u, runCtx) => hasWarlordBladeAt(u) || nonWarlordFlameBladeAt(u, runCtx),
     // `runCtx`, not `context`: the loop below reuses that name for this file's per-channel
     // derivation context, while the runner passes the sequence context carrying `base`.
     apply: (u, runCtx) => {
@@ -2463,17 +2448,19 @@ function prepareUnitStatCalculation(input, castMode = false) {
         let bladeRtb = 0;
         if (hasWarlordBladeAt(u)) {
           if (liveRangedType === 'missile' || liveThrownType === 'thrown') bladeRtb = 2;
-        } else if (fbAtkBonusAt(u) > 0) {
+        } else {
           // MoM Flame Blade boosts missile and thrown; CoM 1's block nopped the Thrown test
           // (`unitcalc.c` com1:0x8F596-0x8F59B), so it boosts missile only — Warlord, handled
           // above, re-adds Thrown.
           const fbThrownEligible = !isCoMVersion;
           if (liveRangedType === 'missile' || (fbThrownEligible && liveThrownType === 'thrown')) {
-            bladeRtb = fbAtkBonusAt(u);
+            bladeRtb = 2;
           }
         }
         u[context.strengthField] += Math.max(0, bladeRtb - fieryFuryRtbWrite(u, context, runCtx));
       }
+      if (isCoM2) u.EnchantmentFlags.EncMagic = true;
+      else if (!u.Weapon_Plus1) u.Weapon_Plus1 = 1;
     },
   });
 
@@ -2526,11 +2513,11 @@ function prepareUnitStatCalculation(input, castMode = false) {
     darknessDefBonus, darknessResBonus, destinyActive, disciplineActiveAt, disciplineAtkMod,
     disciplineDefMod, doomGazeLvlMod, dosTrueLightStep, dragonMound,
     enduranceActive, enduranceDefMod, enduranceHpMod, energyCannonResearchAt, energyCannonHitField,
-    baseFigs, ccGrantsThisSlot, eternalNightEnemyResPenalty, ffMeleeBonusAt, ffRegularBonusAt,
+    baseFigs, ccGrantsThisSlot, eternalNightEnemyResPenalty, ffRegularBonusAt,
     lightningBladeSlots,
     fieryFuryRtbWrite, focusMagicBranchSlots, poxHostIsGoblin, shadowStrikeActive,
     soulFlayLevels, warlordFlameBladeOwnsSlot, weaknessBinaryHits, weaknessPenalty,
-    flameBladeStep, focusMagicActive,
+    flameBladeStep, guardianWindStep, focusMagicActive,
     gazeLvlMod, gazeWarpHalves, goblinPoxAtkMod, hasGazeRangedSlot, hasDoomGazeSlot, gazeDisabled,
     blazingEyesActive,
     goblinPoxDefMod, goblinPoxResMod, godsPlayDicesResMod, goodMoonActiveAt,
@@ -2809,7 +2796,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   const weaponUpgradedByHeavenlyLight = heavenlyLightActive && finishedWeaponMaterial === 'normal';
   const effectiveWeapon = castMode && !isCoM2
     ? (statUnit.Weapon_Plus1 ? 'magic' : finishedWeaponMaterial)
-    : ((fbAtkBonusAt(statUnit) > 0 || metalFiresActiveAt(statUnit))
+    : ((fbAtkBonusAt(statUnit, statRunContext) > 0 || metalFiresActiveAt(statUnit, statRunContext))
       && finishedWeaponMaterial === 'normal') ? 'magic'
     : (ffRegularBonusAt(statRunContext) && finishedWeaponMaterial === 'normal') ? 'magic'
     : (weaponUpgradedByHW ? 'magic'
@@ -2881,8 +2868,13 @@ function prepareUnitStatCalculation(input, castMode = false) {
   }
   // These booleans are the combat reader's projection of native enchantment carriers.
   // Neither a requested cast nor a stale convenience flag can publish protection on its own.
-  for (const key of ['resistElements', 'elementalArmor']) {
-    const present = elementalProtectionPresent(statUnit, version, key, statRunContext.base);
+  for (const key of ['resistElements', 'elementalArmor', 'flameBlade', 'guardianWind']) {
+    const present = unitEnchantmentPresent(statUnit, version, key, statRunContext.base);
+    if (present || key in grantedAbilities) grantedAbilities[key] = present;
+  }
+  for (const key of ['transmuteEquipment', 'fieryBlade']) {
+    const native = UNIT_ENCHANTMENT_FIELDS[key].modern;
+    const present = isWarlord && !!statRunContext.base.EnchantmentFlags[native];
     if (present || key in grantedAbilities) grantedAbilities[key] = present;
   }
   for (const key of POSITIONED_GRANT_VALUE_WRITES) {

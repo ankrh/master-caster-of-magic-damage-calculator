@@ -35,7 +35,7 @@ const TEST_TREE = [
       { name: 'Fire Immunity', keys: ['fireImmunityFireBreath', 'fireImmunityNotMelee', 'fireImmunityNotThrown', 'fireImmunityNotMissile', 'fireImmunityAfterArmorPiercing', 'fireImmunityIllusionOverrides'] },
       { name: 'First Strike', keys: ['firstStrikeKillsBeforeCounter', 'negateFirstStrike', 'firstStrikeMultiFig', 'firstStrikeNoKillUnchanged', 'firstStrikeIgnoredOnRanged'] },
       { name: 'Giant Strength', keys: ['giantStrengthMelee', 'giantStrengthThrown', 'giantStrengthNotMissile'] },
-      { name: 'Guardian Wind', keys: ['guardianWindBlocksMissile'] },
+      { name: 'Guardian Wind', keys: ['guardianWindBlocksMissile', 'gliderGuardianWindPresenceWarlord', 'otherTemplateNoGuardianWindWarlord'] },
       { name: 'Haste', keys: ['hasteMeleeDoubles', 'hasteRangedDoubles', 'hasteMagicRangedDoublesNoCaster', 'hasteMagicRangedDoublesForCaster', 'hasteThrownDoubles', 'hasteGazeNotDoubled', 'hasteCounterDoublesMoM', 'hasteFirstStrikeSecondConcurrent'] },
       { name: 'Heavenly Light', keys: ['heavenlyLightRangedCoM2', 'heavenlyLightNotBreathCoM2', 'heavenlyLightTailRefusedByApotheosisWarlord', 'heavenlyLightTailReachesSpiritLinkedFantasticWarlord', 'heavenlyLightRangedTailRefusedByApotheosisWarlord', 'heavenlyLightRangedTailReachesSpiritLinkedFantasticWarlord', 'heavenlyLightMeleeCoM', 'heavenlyLightToHitNeedsBareWeaponCoM', 'heavenlyLightMissileCoM', 'heavenlyLightBreathStrengthNoToHitCoM', 'heavenlyLightMagicWeaponCoM'] },
       { name: 'High Prayer', keys: ['highPrayerMeleeAtk', 'highPrayerDefense', 'highPrayerResistance', 'highPrayerToHit', 'highPrayerToBlock', 'highPrayerMeleeNotRanged', 'highPrayerCombined'] },

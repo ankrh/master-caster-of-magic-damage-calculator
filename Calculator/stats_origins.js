@@ -158,7 +158,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   ],
   arcaneWard: [
     { origin: 'regionB', versions: SCOPE_WARLORD,
-      producers: ['step:b:marionette:strayedPackage'],
+      producers: ['step:b:marionette:transmuteEquipment'],
       // The branch, not the key: `UnitCalcPre.CAS!STRAYEDMARIONETTE!` is entered by a Wanderer
       // hero record whose owner is not a Channeler, so no input key states this write and
       // `channeler` only steers away from it (`deriveMarionettePackage`, `stats_identity.js`).
@@ -543,8 +543,16 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['step:d:blazeOfGlory'] },
   ],
   flameBlade: [
+    { origin: 'regionB', versions: SCOPE_WARLORD,
+      producers: ['step:b:fieryFury'], admits: ['fieryFury'] },
     { origin: 'buffs', versions: SCOPE_ALL,
-      producers: ['cast:Flame Blade writes its flag on the unit'] },
+      producers: ['step:buffs:flameBlade:cast'] },
+  ],
+  guardianWind: [
+    { origin: 'training', versions: SCOPE_WARLORD,
+      producers: ['step:training:glider:guardianWind'], admits: [] },
+    { origin: 'immunities', versions: SCOPE_ALL,
+      producers: ['step:immunities:guardianWind:cast'] },
   ],
   flying: [
     { origin: 'template', versions: SCOPE_WARLORD,
@@ -874,7 +882,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   ],
   mechanicalMaster: [
     { origin: 'regionB', versions: SCOPE_WARLORD,
-      producers: ['step:b:marionette:strayedPackage'],
+      producers: ['step:b:marionette:transmuteEquipment'],
       // The branch, not the key: `UnitCalcPre.CAS!STRAYEDMARIONETTE!` is entered by a Wanderer
       // hero record whose owner is not a Channeler, so no input key states this write and
       // `channeler` only steers away from it (`deriveMarionettePackage`, `stats_identity.js`).
@@ -907,9 +915,10 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['cast:Mislead / Liability writes its flag on the unit'] },
   ],
   missileImmunity: [
-    // Dual-source with **three** marked contributors — the Missile Immunity enchantment is
-    // Guardian Wind, and Warlord adds Hillfort — all folded within the marked half before the
-    // `immunities` step reads it. The `template` row is the innate control alone (F252.4).
+    { origin: 'regionC', versions: SCOPE_ALL,
+      producers: ['step:c:guardianWind:enchantment'], admits: ['guardianWind'] },
+    // Innate and building Missile Immunity are ability fields. Guardian Wind's native
+    // enchantment carriers grant the calculated ability at the consumer positions above.
     { origin: 'template', versions: SCOPE_ALL,
       producers: ['control'] },
     { origin: 'immunities', versions: SCOPE_ALL,
@@ -919,7 +928,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:marionette:books:missileImmunity', 'control:hillfort'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
-      producers: ['step:d:fortification', 'postChain:applyHierophanyAbilityStrip', 'control:hillfort'] },
+      producers: ['step:d:guardianWind:permanent', 'step:d:fortification', 'postChain:applyHierophanyAbilityStrip', 'control:hillfort'] },
   ],
   motherFungus: [
     { origin: 'nonRecord', versions: SCOPE_WARLORD,
@@ -1112,7 +1121,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   ],
   ritualMaster: [
     { origin: 'regionB', versions: SCOPE_WARLORD,
-      producers: ['step:b:marionette:strayedPackage'],
+      producers: ['step:b:marionette:transmuteEquipment'],
       // The branch, not the key: `UnitCalcPre.CAS!STRAYEDMARIONETTE!` is entered by a Wanderer
       // hero record whose owner is not a Channeler, so no input key states this write and
       // `channeler` only steers away from it (`deriveMarionettePackage`, `stats_identity.js`).
@@ -1132,7 +1141,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   ],
   sage: [
     { origin: 'regionB', versions: SCOPE_WARLORD,
-      producers: ['step:b:marionette:strayedPackage'],
+      producers: ['step:b:marionette:transmuteEquipment'],
       // The branch, not the key: `UnitCalcPre.CAS!STRAYEDMARIONETTE!` is entered by a Wanderer
       // hero record whose owner is not a Channeler, so no input key states this write and
       // `channeler` only steers away from it (`deriveMarionettePackage`, `stats_identity.js`).
@@ -1352,13 +1361,15 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   // and `DisAbil.CAS` reads it to print the hero's "Body Augmented" ability line. The augmentation
   // gate this table's step feeds is a reader too; these are examples, not a closed list.
   transmuteEquipment: [
+    { origin: 'training', versions: SCOPE_WARLORD,
+      producers: ['step:training:transmuteEquipment:materialGrant'], admits: [] },
     // The cast's own permanent write, site 1 of the enumeration above (F256.2). Its target gate
     // is the `spells.ini` [264] row's `SpellTypeGroup=15`, so the row's key admits it and a
     // permanently Fantastic target refuses it.
     { origin: 'buffs', versions: SCOPE_WARLORD,
       producers: ['step:buffs:transmuteEquipment:cast'] },
     { origin: 'regionB', versions: SCOPE_WARLORD,
-      producers: ['step:b:marionette:strayedPackage'],
+      producers: ['step:b:marionette:transmuteEquipment'],
       // The branch, not the key: `UnitCalcPre.CAS!STRAYEDMARIONETTE!` is entered by a Wanderer
       // hero record whose owner is not a Channeler, so no input key states this write and
       // `channeler` only steers away from it (`deriveMarionettePackage`, `stats_identity.js`).

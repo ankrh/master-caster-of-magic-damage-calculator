@@ -2,6 +2,23 @@
 // enchantments (Metal Fires, Flame Blade, Fiery Blade, Chaos Channels), Lucky, Large Shield,
 // and Blur.
 definePresets({
+  gliderGuardianWindPresenceWarlord: {
+    desc: 'CreateUnit.CAS gives native template 360 permanent Guardian Wind. Its compiled consumer and early UnitCalc.CAS permanent-source repair both grant Missile Immunity: three missile dice at 100% hit face 100 defense at the roster 20% block (Combat.ResolutionHelpers.pas Missile Immunity). E[max(3-Binomial(100,.2),0)] = 7.38171e-8, published as zero.',
+    version: V_WARLORD,
+    a: { modernAttacks: { ranged: { strength:3, type:'missile' } }, hitRanged:70, hp:10 },
+    bUnitName: 'Goblin Gliders',
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
+  },
+  otherTemplateNoGuardianWindWarlord: {
+    desc: 'The Glider creation grant is native type 360 only. Great Drake (164) has no Guardian Wind. Its roster defense 11 and 30% block give E[max(3-Binomial(11,.3),0)] = 0.445504 against three certain missile hits.',
+    version: V_WARLORD,
+    a: { modernAttacks: { ranged: { strength:3, type:'missile' } }, hitRanged:70, hp:10 },
+    bUnitName: 'Great Drake',
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.446, sdDmgToB: 0.743 },
+  },
+
   // Qualified elemental cast execution; authored means, generated spread snapshots.
   elementalCastmom131Resist: {
     desc: 'F272.3 qualified elemental cast: Resist, 3 eligible defense dice. Source: Reference docs/F272.3.elemental-casts.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(3,0.3),0)] = 2.161144. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
@@ -1211,7 +1228,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.fieryFury':
-        'Keep, and the absence is the rule under test: the stat package is the ELSE arm of Fiery Fury\'s one base-Fantastic test - `ffRegularBonusAt = runCtx => isWarlord && !!abilities.fieryFury && !runCtx.base.fantastic` (stats.js) - and it gates both the phase-b `b:fieryFury` write (stats_sequence.js) and `ffMeleeBonusAt` (stats.js), so a base-Fantastic card takes nothing and ablating the enchantment must leave 1.000. The THEN arm is not dead in this version, it simply has nothing to act on here: its First Strike (`applyFieryFuryEffects`, combat_effects.js) faces a defender with no attack, and its Chaos realm (`b:fieryFury:race`, stats_identity.js) has no Chaos Surge to feed, this fixture setting none. Drop the base-Fantastic term and atk 1 becomes 4 for 4.000, which fieryFuryMeleeWarlord - this fixture with `unitType: \'fantastic_nature\'` removed and nothing else changed - pins.',
+        'Keep: Fiery Fury writes calculated EncFlameBlade for a non-Fantastic target. The compiled Flame Blade consumer applies the one melee bonus, so an existing permanent or combat blade does not stack another bonus. The Fantastic branch does not write this flag.',
     },
   },
   fieryFuryFantasticFirstStrike: {
@@ -1263,7 +1280,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction, and the inertness is the whole assertion: the claim is that the two sources supply one +3 melee between them, so removing either has to leave 4.000. The third candidate, `race: \'Dwarf\'`, is not read by the Lava Smelter grant: the step\'s admission test is the mineral-pair mark and the permanent unitType (stats_identity.js, the caller passing `baseUnitType` through the sequence context), and it reads the five Lava Smelter ability flags and the legacy selector. No race test appears anywhere in the block.',
       'a.ability.fieryFury':
-        'Keep, and the absence is the rule under test: with a Warlord blade on the card `ffMeleeBonusAt` is forced to 0 by `ffRegularBonusAt(runCtx) && !hasWarlordBladeAt(u)` (stats.js), and the whole +3 comes from the phase-c blade step instead (`flameBladeStep`, stats.js), so ablating Fiery Fury leaves 4.000 - and ablating the Fiery Blade grant also leaves 4.000, because `ffMeleeBonusAt` then returns 3. Drop the `!hasWarlordBladeAt(u)` term and the two stack for 7.000. fieryFuryMeleeWarlord and fieryBladeMeleeWarlord each pin the single-source 4.000 this fixture has to match.',
+        'Keep: Fiery Fury writes calculated EncFlameBlade for a non-Fantastic target. The compiled Flame Blade consumer applies the one melee bonus, so an existing permanent or combat blade does not stack another bonus. The Fantastic branch does not write this flag.',
     },
   },
   fieryFuryWeaponImmunityBypass: {

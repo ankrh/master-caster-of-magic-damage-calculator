@@ -720,30 +720,9 @@ function identityConversionSteps(u, abilities, version) {
 // Membership is "granted by a hoist **and** read by a step", not the whole grantable set: a key
 // no step reads needs no field, and a read that is itself part of a hoist moves with that hoist.
 //
-// Two further exclusions closed F202 rather than adding a field (stage 2). The first was that a
-// key whose grant is a **permanent write carrying no stat delta** earns no step, so no step could
-// ever move it and a field would restate a constant. F244 overturned that half: every modification
-// of the record is a positioned write, whether or not it carries a delta. `fieryBlade` was the
-// first to move — its grant is `training:lavaSmelter:flameBlade` and the key is now on both lists
-// (F244.3c). `powerEngine` and `discipline` were the next two: F244.3d gave each a `training`
-// write of its own, which is what re-opened their F209/F202 ruling, and each is now read off the
-// record at the position that used to take it as a pre-sequence constant. `flying` was the last
-// of the four, and F244.3e settled it the same way: `training:temporalDrive` writes it and
-// `b:bombsGrenades`'s qualification gate reads it off the record, so it is on both lists too.
-// **All four F209 rulings that stood on the retired criterion have now fallen.** The second
-// exclusion still holds: a key whose only readers are **result** fields, the
-// weapon material among them, has nowhere to take a rank: `SPEC.md`, *The step model*, gives the
-// finished record to those, and `effectiveWeapon` and Metal Fires' upgrade already do.
-// `resistMagic` is exactly that shape — its only reader is `effectiveResistance:resistMagic`, an
-// attack-specific step over the finished set — so its writes are positioned without it taking a
-// read side here. `haste` and `energyWeaponry` joined it in F244.3e: combat resolution reads both
-// off the finished map (`combat.js`, the attack-repeat gate and the melee-Doom decision) and no
-// step gates on either, so each takes a positioned write and no read row.
 const POSITIONED_GRANT_FIELDS = [
   'lucky',        // positioned Basilica and Pillar training grants,
                   // `b:marionette:books:lucky`, `b:divineProtection`  ->  `c:lucky`
-  'fieryBlade',   // `training:lavaSmelter:flameBlade`  ->  `c:flameBlade`'s gate and
-                  // `c:metalFires`'s non-stacking gate
   'armorclad',    // `training:armorclad`  ->  `training:magitekScience`'s Armorclad gate
   'powerEngine',  // `training:powerEngine`  ->  `training:energyCannon`,
                   // `d:energyCannonThreshold` and the post-chain Destruction write
@@ -759,8 +738,6 @@ const POSITIONED_GRANT_FIELDS = [
   // F256.2 the flag also arrives from the cast's own control, at `buffs:transmuteEquipment:cast`,
   // so the augmentation is reachable by a hero that is no Marionette at all — which is what
   // retired the step's Marionette-flavoured id.
-  'transmuteEquipment', // `b:marionette:strayedPackage`, `buffs:transmuteEquipment:cast`
-                        //   ->  `b:transmuteEquipment:heroAugment`
   // The block's own skip: `IF (GETOLENCHANTMENTFLAG(U,EncSpellLock,1)>0) THEN { GOTO
   // "NOLONGERSTRAYEDMARIONETTE" }` refuses the seven writes on a Wanderer that already carries
   // Spell Lock, and `b:marionette:spellLock` is the write that sets it, one rank later. Since
@@ -825,7 +802,6 @@ const POSITIONED_GRANT_WRITES = [
   // whichever of the two stands. Fiery Blade has no control of its own. The elemental
   // pair instead writes native enchantment arrays, shared with its independent casts.
   'weaponImmunity',   // `training:lavaSmelter:weaponImmunity`
-  'fieryBlade',       // `training:lavaSmelter:flameBlade`
   // The Outlander reform's three flag grants (F244.3d). `armorclad` and `powerEngine` have no
   // control of any kind, so their `training` step is the only source in any version;
   // `resistMagic` has an enchantment control in all five, whose mark arrives at
@@ -868,7 +844,6 @@ const POSITIONED_GRANT_WRITES = [
   // CoM-era engines, so its `buffs` origin covers them and this region-`b` write is Warlord's
   // alone — the two can meet, and the cast one wins the package gate. `rebuild` is on the list
   // above already — `buffs:rebuild:cast` writes it too.
-  'transmuteEquipment', // `b:marionette:strayedPackage`, `buffs:transmuteEquipment:cast`
   'charmed',            // `b:marionette:strayedPackage`
   'spellLock',          // `b:marionette:spellLock`
   // The owned Marionette branch's flag grants (F244.3g). Eleven keys join here; the fourteen the list
@@ -1006,7 +981,9 @@ function lavaSmelterGrantSteps(unitType, marked) {
       apply: u => { u.EnchantmentFlags.EncElementalArmor = true; } }),
     // PROVENANCE[lavaSmelter:flameBlade]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:24:03c7f203c08a93035f9d5921 | Reference docs/Script source/Warlord 1.5.12.9/OverlandEndTurn.CAS@span:19:60c5b098b00fb24b111ce36e | Reference docs/Script source/Warlord 1.5.12.9/OverlandEndTurn.CAS@span:40:6041faab8107a7e9e3594201 | Reference docs/Script source/Warlord 1.5.12.9/OverlandEndTurn.CAS@span:29:9803f0d614b7957485b50536
     statStep({ id: 'lavaSmelter:flameBlade', phase: 'training',
-      ...grant('fieryBlade', 'lavaSmelterFieryBlade', 'flameBlade', 'Lava Smelter: Fiery Blade') }),
+      ...grant('fieryBlade', 'lavaSmelterFieryBlade', 'flameBlade', 'Lava Smelter: Fiery Blade'),
+      writes: ['EnchantmentFlags'], recordValues: true,
+      apply: u => { u.EnchantmentFlags.EncFlameBlade = true; } }),
   ];
 }
 
@@ -1185,7 +1162,7 @@ function abilityValueStatesGrant(key, value) {
 // be positioned; deletion remains legal for derived-state normalization.
 function seedNonStatRecordFields(version, innate, effective, supplied) {
   const seed = {};
-  for (const key of SEEDED_NON_STAT_KEYS) {
+  for (const key of new Set([...SEEDED_NON_STAT_KEYS, ...Object.keys(UNIT_ENCHANTMENT_FIELDS)])) {
     const isValueField = POSITIONED_GRANT_VALUE_WRITES.includes(key);
     // Did a pre-sequence transform write this key? The test is a *write*, not truthiness: a
     // transform writing an unseeded value key to `0` read as false under the earlier spelling and
@@ -1278,7 +1255,7 @@ function seedNonStatRecordFields(version, innate, effective, supplied) {
           + 'reaches it on the row (`admits`, Calculator/stats_origins.js) (F253.2).');
       }
     }
-    seed[key] = isValueField ? undefined : false;
+    if (!UNIT_ENCHANTMENT_FIELDS[key]) seed[key] = isValueField ? undefined : false;
   }
   return seed;
 }
@@ -1290,31 +1267,9 @@ const CURSE_CAST_LABELS = Object.freeze({
   nausea: 'Conjuring Pact nausea', mindStorm: 'Mind Storm',
 });
 
-// The `immunities` phase: the immunities the card marks, written to the permanent record before
-// anything tests them (`CLAUDE.md`, the phase table; the user's ruling of 2026-09-02). Two keys
-// take a write here — the two whose calc key more than one control can set, so the record is the
-// only place their combined value can stand at a rank. Every other marked immunity has a single
-// control and rides the template seed, where its own origin row puts it.
-//
-// **`marked` is the marked half alone (F252.4)** — the `ENCHANTMENT_DEFS` controls, which for
-// these two keys are Magic Immunity, Guardian Wind and Hillfort. It used to be the merged map, and
-// the merged map cannot support what these steps claim: a unit *built* with Missile Immunity was
-// firing a write that says the card cast one. Both keys are dual-source, so the innate control now
-// seeds the record at `template` rank (`seedNonStatRecordFields` above, whose `immunities`
-// exception went with this change) and the step below writes the cast's bit at `immunities` rank.
-// The two never contend — the write is a set onto the same field, so the OR at the grant position
-// is idempotent (F252.2, shape 1) and an innate-only unit simply skips the step.
-//
-// Both are UNVERIFIED, and the gap is narrower than "nothing writes these onto the record". A
-// *building* demonstrably does, in Warlord, at creation time: `CreateUnit.CAS~"SETSTAT(U,AMagicImmunity,1,1)"`
-// for Sancta Basilica's Paladins and `CreateUnit.CAS~"SETSTAT(U,AMissileImmunity,ABase,1)"` for
-// the Lava Smelter mithril/crysx pair — and both of those
-// are already positioned elsewhere, at `training` rank, where their own evidence puts them. What no
-// supported source reconstructs is the **marked controls'** writers — the Magic Immunity and
-// Guardian Wind casts, and Hillfort — putting the flag on the *permanent* record, so the
-// `immunities` rank these two steps take is the calculator's own ordering ruling (`CLAUDE.md`, the
-// phase table) rather than a read. The pointer is the compiled read that proves the record carries
-// the flag at all.
+// Remaining flat scalar immunity writes. Guardian Wind has its own native enchantment
+// source and calculated consumer, independent of innate Missile Immunity and Hillfort.
+// Their full admission/call migrations remain qualified separately by F279.4/F279.5.
 function markedImmunitySteps(marked) {
   const immunity = (key, label) => ({ sourceId: key, sourceLabel: label, writes: [key],
     when: () => !!marked[key],
@@ -1322,7 +1277,7 @@ function markedImmunitySteps(marked) {
   return [
     // PROVENANCE[magicImmunity:marked]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=no supported source reconstructs the Magic Immunity cast writing its flag onto the permanent record, so the immunities rank this write takes is the calculator's own ordering ruling — the Warlord building grant that does write it (CreateUnit.CAS~"SETSTAT(U,AMagicImmunity,1,1)") is positioned separately at training rank and is not evidence for this one; pointer=Reference docs/Caster binary/Combat.ResolutionHelpers.pas
     statStep({ id: 'magicImmunity:marked', phase: 'immunities', ...immunity('magicImmunity', 'Magic Immunity') }),
-    // PROVENANCE[missileImmunity:marked]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=no supported source reconstructs the Guardian Wind cast or Hillfort writing Missile Immunity onto the permanent record, so the immunities rank they share here is the calculator's own ordering ruling — the Warlord Lava Smelter grant that does write it (CreateUnit.CAS~"SETSTAT(U,AMissileImmunity,ABase,1)") is positioned separately at training rank and is not evidence for this one; pointer=Reference docs/Caster binary/Units.RecalculateUnits.pas
+    // PROVENANCE[missileImmunity:marked]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=no supported source reconstructs Hillfort writing Missile Immunity onto the permanent record, so the immunity rank used here is the calculator's own ordering ruling — the Warlord Lava Smelter grant that does write it (CreateUnit.CAS~"SETSTAT(U,AMissileImmunity,ABase,1)") is positioned separately at training rank and is not evidence for this one; pointer=Reference docs/Caster binary/Units.RecalculateUnits.pas
     statStep({ id: 'missileImmunity:marked', phase: 'immunities', ...immunity('missileImmunity', 'Missile Immunity') }),
   ];
 }
@@ -1482,23 +1437,29 @@ function disciplineCastTargetAdmitted(u, version) {
   return isWarlord ? true : !u.ishero;
 }
 
-// Elemental protection is carried by the version's native enchantment sources.
-const ELEMENTAL_PROTECTION_FIELDS = Object.freeze({
+// Native enchantment carrier identities, shared by presence writes and readers.
+const FLAME_BLADE_FIELD = Object.freeze({ modern: 'EncFlameBlade', dos: 0x00100000 });
+const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   resistElements: { modern: 'EncResistElements', dos: 0x0200 },
   elementalArmor: { modern: 'EncElementalArmor', dos: 0x0400 },
+  flameBlade: FLAME_BLADE_FIELD,
+  // Fiery Blade names the permanent-source publication of this same native enchantment.
+  fieryBlade: FLAME_BLADE_FIELD,
+  guardianWind: { modern: 'EncGuardianWind', dos: 0x00000002 },
+  transmuteEquipment: { modern: 'EncTransmuteEquipment' },
 });
 
-function elementalProtectionPresent(record, version, key, permanent) {
-  const field = ELEMENTAL_PROTECTION_FIELDS[key];
-  if (!field) throw new Error(`elementalProtectionPresent: unknown protection '${key}'`);
+function unitEnchantmentPresent(record, version, key, permanent) {
+  const field = UNIT_ENCHANTMENT_FIELDS[key];
+  if (!field) throw new Error(`unitEnchantmentPresent: unknown enchantment '${key}'`);
   if (version.startsWith('com2_')) return !!record.EnchantmentFlags[field.modern];
   for (const carrier of ['enchantments', 'item_enchantments']) {
     if (!Number.isInteger(record[carrier])) {
-      throw new TypeError(`elementalProtectionPresent: calculated ${carrier}=${record[carrier]}; expected an integer enchantment mask`);
+      throw new TypeError(`unitEnchantmentPresent: calculated ${carrier}=${record[carrier]}; expected an integer enchantment mask`);
     }
   }
-  const overland = requiredCastField(permanent, 'enchantments', 'permanent elemental carrier');
-  if (!Number.isInteger(overland)) throw new TypeError(`elementalProtectionPresent: permanent enchantments=${overland}; expected an integer enchantment mask`);
+  const overland = requiredCastField(permanent, 'enchantments', 'permanent enchantment carrier');
+  if (!Number.isInteger(overland)) throw new TypeError(`unitEnchantmentPresent: permanent enchantments=${overland}; expected an integer enchantment mask`);
   return !!((overland | record.enchantments | record.item_enchantments) & field.dos);
 }
 
@@ -1511,7 +1472,7 @@ function elementalCastSteps(version, marked) {
     writes: [modern ? 'CombatEnchantmentFlags' : 'enchantments'], recordValues: true,
     when: () => !!marked[key],
     apply: u => {
-      const field = ELEMENTAL_PROTECTION_FIELDS[key];
+      const field = UNIT_ENCHANTMENT_FIELDS[key];
       if (modern) u.CombatEnchantmentFlags[field.modern] = true;
       else u.enchantments |= field.dos;
     },
@@ -1521,6 +1482,44 @@ function elementalCastSteps(version, marked) {
     statStep({ id: 'resistElements:cast', phase: 'buffs', ...cast('resistElements') }),
     // PROVENANCE[elementalArmor:cast]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F250.2.combat.reconstruction.md@span:26:9e097ad3a0b501e61a0fab92 | Reference docs/DOS reconstructed/combat.c@span:22:19f4eaf7bdd41f759eb6e2dc
     statStep({ id: 'elementalArmor:cast', phase: 'buffs', ...cast('elementalArmor') }),
+  ];
+}
+
+// Source creation grants needed by Rust's persistent clear targets. The Glider's
+// later overland-only repair does not run during a combat recalculation.
+function rustTargetTrainingSteps() {
+  return [
+    // PROVENANCE[transmuteEquipment:materialGrant]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=CreateUnit.CAS permanent grant is explicit, material input preparation retains existing creation eligibility assumptions pending F279.4; pointer=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS
+    statStep({ id: 'transmuteEquipment:materialGrant', phase: 'training',
+      sourceId: 'transmuteEquipment', sourceLabel: 'Transmute Equipment: materials',
+      writes: ['EnchantmentFlags'], recordValues: true,
+      when: u => u.weaponMaterial === 'adamantium' && u.armorMaterial === 'orihalcon',
+      apply: u => { u.EnchantmentFlags.EncTransmuteEquipment = true; } }),
+    // PROVENANCE[glider:guardianWind]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=creation presence write for native type 360 is explicit, the later owner-turn overland repair is outside the combat preparation projection; pointer=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS
+    statStep({ id: 'glider:guardianWind', phase: 'training', sourceId: 'guardianWind',
+      sourceLabel: 'Glider: Guardian Wind', writes: ['EnchantmentFlags'], recordValues: true,
+      when: u => u.unittype === 360,
+      apply: u => { u.EnchantmentFlags.EncGuardianWind = true; } }),
+  ];
+}
+
+// Native presence stores at the temporary flat placement. F279.5 removes that
+// placement once admission and the complete invocation closure are qualified.
+function remainingRustTargetCastSteps(version, marked) {
+  const modern = version.startsWith('com2');
+  const write = key => ({ sourceId: key,
+    sourceLabel: key === 'guardianWind' ? 'Guardian Wind' : 'Flame Blade',
+    writes: [modern ? 'CombatEnchantmentFlags' : 'enchantments'], recordValues: true,
+    when: () => !!marked[key], apply: u => {
+      const field = UNIT_ENCHANTMENT_FIELDS[key];
+      if (modern) u.CombatEnchantmentFlags[field.modern] = true;
+      else u.enchantments |= field.dos;
+    } });
+  return [
+    // PROVENANCE[guardianWind:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=native source presence only, existing whole-run fallback retains assumed admission and call timing pending F279.4/F279.5; pointer=Reference docs/Stat derivation control census.md
+    statStep({ id: 'guardianWind:cast', phase: 'immunities', ...write('guardianWind') }),
+    // PROVENANCE[flameBlade:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=native source presence only, existing whole-run fallback retains assumed admission and call timing pending F279.4/F279.5; pointer=Reference docs/Stat derivation control census.md
+    statStep({ id: 'flameBlade:cast', phase: 'buffs', ...write('flameBlade') }),
   ];
 }
 
@@ -1553,25 +1552,15 @@ function permanentCastFlagSteps(version, marked) {
     // rank 298 lines later in `UnitCalcPre.CAS`, so a hero takes the stat package and a non-hero
     // takes the materials — the two arms are disjoint by construction, as the script has them.
     //
-    // **The target gate is the spell row's, read exactly as F254 read Discipline's.**
-    // `spells.ini` `[264] Transmute Equipment` carries `SpellTypeGroup=15`
-    // (`SGUnitBuffNormalUnit`), so `@Spelltargeting@ValidUnitSpellTarget`'s group-15 arm refuses a
-    // target whose **permanent** `Fantastic` is set, and it carries no `NonHero`, so a hero is
-    // admitted — which is the whole point of the augmentation block. `u.fantastic` here is the
-    // permanent record at this rank for the reason `disciplineCastTargetAdmitted` above states:
-    // `buffs` *is* the permanent-record phase, and `ctx.base` does not exist yet.
-    //
-    // The cast's other write, `SETOLENCHANTMENTFLAG(TU,EncTransmuteEquipment,1,0)`, clears the
-    // **overland** flag the recast/dispel guard at
-    // `UnitCalcPre.CAS!NOSPIRITLINK!+3 "IF (GetEnchantmentFlag(U,EncTransmuteEquipment,1)=0) THEN { GOTO"`
-    // toggles. The calculator carries no overland flag, so that half is modelled by nothing and
-    // the tooltip says so rather than the record pretending to hold it.
+    // This retains the existing flat assumed-admission placement. The native overland
+    // conversion stores below are ready for the separately qualified overland handler.
     // PROVENANCE[transmuteEquipment:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the write itself is reconstructed: `OLSpell.CAS!NOTTRANSMUTEEQUIPMENT!-10..-9 "SETOLENCHANTMENTFLAG(TU,EncTransmuteEquipment,1,0)" "SETENCHANTMENTFLAG(TU,EncTransmuteEquipment,1,1)"` is the Transmute Equipment cast writing the permanent flag, unconditionally and in this step's one version. What is left unverified is the same thing every buffs cast step leaves unverified - that the card's mark is evidence the cast landed - plus the target gate, which is read off the `spells.ini` [264] row's `SpellTypeGroup=15` through `@Spelltargeting@ValidUnitSpellTarget` rather than off any line of the script, and F254.1's evidence file is where that routine is reconstructed and F250 owns the promotion decision; pointer=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS
     ...(isWarlord ? [statStep({ id: 'transmuteEquipment:cast', phase: 'buffs',
       sourceId: 'transmuteEquipment', sourceLabel: 'Transmute Equipment',
-      writes: ['transmuteEquipment'],
+      writes: ['EnchantmentFlags', 'OverlandEnchantmentFlags'], recordValues: true,
       when: u => !!cast.transmuteEquipment && !u.fantastic,
-      apply: u => { u.transmuteEquipment = true; } })] : []),
+      apply: u => { u.EnchantmentFlags.EncTransmuteEquipment = true;
+        u.OverlandEnchantmentFlags.EncTransmuteEquipment = false; } })] : []),
     // The non-hero arm. Three material flags in one block —
     // `SETENCHANTMENTFLAG(TU,EncMagic,1,1)`, `EncAdamant`, `EncOrihalcon` — and the calculator's
     // record carries the weapon half as one quality field rather than three flags, so the pair of

@@ -193,7 +193,7 @@ function runAbilityOriginChecks(ctx) {
       if (def.source === 'ability') innateControlVersions.get(key).add(version);
     }
   }
-  const universe = new Set(controlVersions.keys());
+  const universe = new Set([...controlVersions.keys(), ...Object.keys(read('UNIT_ENCHANTMENT_FIELDS'))]);
   for (const list of [magicCurses, illusionCurses, grantFields, grantWrites, grantValueWrites,
     derivedOutlander]) for (const key of list) universe.add(key);
   assertCompatibilityReads();
@@ -568,8 +568,8 @@ function runStrayedMarionetteChecks(ctx, deps) {
   // The package's gate has two terms and both are load-bearing: the branch, and the Spell Lock
   // flag standing on the record at this step's own rank.
   const packageGate = predicateOf(strayedSteps, 'marionette:strayedPackage', 'b');
-  assertEqual(!!packageGate({}), true, 'the package applies to a strayed Wanderer with no lock');
-  assertEqual(!!packageGate({ spellLock: true }), false,
+  assertEqual(!!packageGate({}, { base: {} }), true, 'the package applies to a strayed Wanderer with no lock');
+  assertEqual(!!packageGate({}, { base: { spellLock: true } }), false,
     'and the block\'s own skip refuses it to one that already carries Spell Lock');
   assertEqual(!!predicateOf(ownedSteps, 'marionette:strayedPackage', 'b')({}), false,
     'while the branch term refuses it to an owned Channeler Marionette');
@@ -585,9 +585,9 @@ function runStrayedMarionetteChecks(ctx, deps) {
   // Marionette carrying the flag would take it; the branch constant this gate used to be could
   // not express that, which is what makes the record read a real change rather than a rename.
   const transmuteGate = predicateOf(ownedSteps, 'transmuteEquipment:heroAugment', 'b');
-  assertEqual(!!transmuteGate({ transmuteEquipment: true }), true,
+  assertEqual(!!transmuteGate({}, { base: { EnchantmentFlags: { EncTransmuteEquipment: true } } }), true,
     'b:transmuteEquipment:heroAugment reads the flag off the record, not the strayed branch');
-  assertEqual(!!transmuteGate({}), false, 'and takes nothing without it');
+  assertEqual(!!transmuteGate({}, { base: { EnchantmentFlags: {} } }), false, 'and takes nothing without it');
 
   // The two hero-region terms, which no input can reach either. The Marionette region opens on
   // `IF ( ISHERO(U) = 0 ) THEN { GOTO "NOTHERO"; }` and closes at `!NOTHERO!`, so both the branch
@@ -606,7 +606,7 @@ function runStrayedMarionetteChecks(ctx, deps) {
     identity: { version: WARLORD, isHero: false, baseRace: '', baseFantastic: false },
     innateAbilities: {}, markedAbilities: {} })));
   assertEqual(
-    !!predicateOf(nonHeroSteps, 'transmuteEquipment:heroAugment', 'b')({ transmuteEquipment: true }),
+    !!predicateOf(nonHeroSteps, 'transmuteEquipment:heroAugment', 'b')({ EnchantmentFlags: { EncTransmuteEquipment: true } }),
     false,
     'and the Transmute Equipment augmentation is refused outside the hero region, however the '
     + 'flag got onto the record');
@@ -1689,7 +1689,7 @@ function runMarkedImmunityPhaseChecks(ctx, deps) {
     assert(entries.length > 0,
       `${version}: the immunities phase has at least one chain entry`);
     assertSameKeyList(entries.map(entry => entry.id).sort(),
-      marked.map(key => `${key}:marked`).sort(),
+      [...marked.map(key => `${key}:marked`), 'guardianWind:cast'].sort(),
       `${version}: the immunities phase writes exactly the marked immunities`);
 
     const run = (innate, markedHalf) => derive(baseUnitInput({
@@ -1780,7 +1780,7 @@ function runMarkedBuffPhaseChecks(ctx, deps) {
   // The partition. Every `buffs`-origin key the card can mark is on exactly one side of it.
   const markedBuffKeys = Object.keys(table)
     .filter(key => buffsRows(key).length > 0 && controlOf(key, 'enchantment'));
-  const recordKeys = new Set([...seeded, ...Object.keys(read('ELEMENTAL_PROTECTION_FIELDS'))]);
+  const recordKeys = new Set([...seeded, ...Object.keys(read('UNIT_ENCHANTMENT_FIELDS'))]);
   const cast = markedBuffKeys.filter(key => recordKeys.has(key));
   for (const key of markedBuffKeys) {
     assertEqual(isPositioned(key), recordKeys.has(key),
