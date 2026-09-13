@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="850" viewBox="0 0 1120 850">
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="#66768b" stroke-width="1.5"/></marker></defs>
+<style>text{font-family:Segoe UI,Arial,sans-serif;fill:#17283c}.title{font-size:27px;font-weight:650}.head{font-size:18px;font-weight:650}.body{font-size:15px}.note{font-size:14px;fill:#4e6076}.new{fill:#eaf3ff;stroke:#558ac3}.known{fill:#f2f5f8;stroke:#9daab8}.boundary{fill:#fff5df;stroke:#c99835}.line{stroke:#66768b;stroke-width:2;fill:none;marker-end:url(#arrow)}</style>
+<rect width="1120" height="850" fill="#fff"/>
+<text x="42" y="51" class="title">Sanctify: the overland entry seam</text>
+<text x="42" y="80" class="note">F273.1b · 506 reconstructed instructions · Shared modern executable / Warlord spell 138</text>
+<rect x="42" y="111" width="490" height="82" rx="10" class="known"/>
+<text x="62" y="141" class="head">ValidUnitSpellTarget — existing evidence</text>
+<text x="62" y="167" class="body">Owner and cast-layer duplicate checks; group 1.</text>
+<path d="M287 193V227" class="line"/>
+<rect x="42" y="228" width="490" height="100" rx="10" class="new"/>
+<text x="62" y="258" class="head">InitializeOverlandSpellcasting(sp)</text>
+<text x="62" y="284" class="body">Wrapper → initializer; returns a byte result.</text>
+<text x="62" y="308" class="note">Stable spell 138 / group 1 bypasses city countering.</text>
+<path d="M287 328V361" class="line"/>
+<rect x="42" y="362" width="490" height="107" rx="10" class="new"/>
+<text x="62" y="392" class="head">CastOverlandSpell: group-1 arm</text>
+<text x="62" y="418" class="body">Optional presentation → SpellEffect(sp, AITurn()).</text>
+<text x="62" y="443" class="note">SpellGroup and SpellBeingCast accessor bodies included.</text>
+<path d="M287 469V502" class="line"/>
+<rect x="42" y="503" width="490" height="127" rx="10" class="new"/>
+<text x="62" y="534" class="head">SpellEffect: wrapper and common prefix</text>
+<text x="62" y="560" class="body">Entry state, cost call and Power Link pool writes.</text>
+<text x="62" y="585" class="body">Fresh live group read selects the known store boundary.</text>
+<text x="62" y="609" class="note">Excluded callees remain opaque; no inferred purity.</text>
+<path d="M532 566H580V151H615" class="line"/>
+<rect x="616" y="111" width="462" height="105" rx="10" class="known"/>
+<text x="636" y="141" class="head">Generic overland store — existing evidence</text>
+<text x="636" y="168" class="body">BaseUnits[target].OverlandEnchantmentFlags[42]</text>
+<text x="636" y="193" class="note">Separate from the Basilica permanent base grant.</text>
+<path d="M847 216V251" class="line"/>
+<rect x="616" y="252" width="462" height="105" rx="10" class="known"/>
+<text x="636" y="282" class="head">RecalculateUnits(False, plane, x, y)</text>
+<text x="636" y="309" class="body">Copy and merge layers, then source-ordered hooks.</text>
+<text x="636" y="334" class="note">Overland context differs from the combat pass.</text>
+<path d="M847 357V392" class="line"/>
+<rect x="616" y="393" width="462" height="105" rx="10" class="known"/>
+<text x="636" y="423" class="head">OLSpell — existing script evidence</text>
+<text x="636" y="450" class="body">Runs after recalculation; slot 138 has no unit write.</text>
+<text x="636" y="475" class="note">External counter work is not a blanket no-op claim.</text>
+<rect x="616" y="534" width="462" height="96" rx="10" class="boundary"/>
+<text x="636" y="564" class="head">Conditional composition</text>
+<text x="636" y="590" class="body">Requires returning calls and stable request context.</text>
+<text x="636" y="613" class="note">This packet does not prove the complete UI lifecycle.</text>
+<rect x="42" y="670" width="1036" height="129" rx="10" class="boundary"/>
+<text x="62" y="701" class="head">Implementation must preserve the context boundary</text>
+<text x="62" y="728" class="body">The early Sanctify race/Fantastic writes are combat-only; the late Life-race correction also runs overland.</text>
+<text x="62" y="754" class="body">An explicit combat-ready calculation is still needed after overland casting. It is not supplied by this entry packet.</text>
+<text x="62" y="779" class="note">Blue: new binary extent. Gray: reused evidence. Amber: limits and integration obligations.</text>
+</svg>

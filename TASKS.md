@@ -18,29 +18,29 @@ Unrelated work keeps its relative order after this block.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F273.1** | Position Sancta Basilica grants and fix the over-wide Sanctify grant; owns Q30/F200 stage 3. Uses completed F273.1a, F209.2, F213.2 and F279.3b. |
-| 2 | **F273.2** | Position Pillar of Faith and remove early grant/seed-carry paths. Needs F273.1. |
-| 3 | **F272.4** | Migrate innate/cast Fear and Immolation as the dual-source pilot. Needs F273.2; uses completed F279.3b. |
-| 4 | **F275** | Add cast-only modern Immolation Cold Immunity. Needs F272.4. |
-| 5 | **F251.1** | Put elemental precedence in the consumers. Uses completed F279.3b. |
-| 6 | **F251.2** | The `elemArmor` select is replaced by two independent booleans, with a stored-state migration on the retired values. Needs F251.1. |
-| 7 | **F272.3** | Give the two independent elemental casts their record fields and admission. Needs F251.2; uses completed F279.3b. |
-| 8 | **F251.3** | Compose Golem intrinsic Resist Elements with Elemental Armor. Needs F251.2 and F272.3. |
-| 9 | **F272.2a** | Position the remaining Rust clear-target presence writes. Needs F272.3. |
-| 10 | **F276** | Implement the single Rust targeting decision at the evidenced record/time. Uses completed F279.3b. |
-| 11 | **F272.7** | Publish admitted Rust state and migrate its melee reader. Needs F276 and F272.2a. |
-| 12 | **F242** | Apply Rust permanent clears using the admitted state and fields. Needs F272.7 and F251.3. |
-| 13 | **F226.1** | Model Create Undead in the settled record/admission design and extend the census. Uses completed F279.3b. |
-| 14 | **F279.4** | Assign every remaining census gap; fix batch lists and propose any additional bounded tasks. Needs F273.2, F275 and F242; uses completed F277.3. |
-| 15 | **F272.2b** | Migrate the first dependency-ordered group of remaining condition flags, exactly listed by F279.4. Needs F279.4. |
-| 16 | **F272.2c** | Migrate the second group of that list. Needs F272.2b. |
-| 17 | **F272.5** | Migrate teleporting/undead admission and readers. Needs F279.4. |
-| 18 | **F272.6** | Migrate hierophany/mislead/soulFlay admission and readers. Needs F279.4. |
-| 19 | **F257.3** | The six writes become positioned steps at their `UnitCalcPre.CAS` ranks, one per engine write. Needs F279.4; the retort inputs are already implemented. |
-| 20 | **F243** | Resolve the figure-dependent writes using the settled record schedule. Uses completed F279.2. |
-| 21 | **F249** | Position CoM 1 Raise Dead with the settled creation schedule. Uses completed F279.2. |
-| 22 | **F236.2** | Implement remaining global-grant eligibility, preserving the pilot cast distinction. Needs F279.4; uses completed F279.3b. |
-| 23 | **F232** | `UnitCalc.CAS:93-98`'s region-`d` Sanctify race re-write is read and either modelled or declared inapplicable. |
+| 1 | **F273.1c** | Extend the overland cast executor for Sanctify; absorbs F232. Uses completed F273.1a/b. |
+| 2 | **F273.1** | Position Sancta Basilica grants and fix the over-wide Sanctify grant; owns Q30/F200 stage 3. Needs F273.1c; uses completed F273.1a, F209.2, F213.2 and F279.3b. |
+| 3 | **F273.2** | Position Pillar of Faith and remove early grant/seed-carry paths. Needs F273.1. |
+| 4 | **F272.4** | Migrate innate/cast Fear and Immolation as the dual-source pilot. Needs F273.2; uses completed F279.3b. |
+| 5 | **F275** | Add cast-only modern Immolation Cold Immunity. Needs F272.4. |
+| 6 | **F251.1** | Put elemental precedence in the consumers. Uses completed F279.3b. |
+| 7 | **F251.2** | The `elemArmor` select is replaced by two independent booleans, with a stored-state migration on the retired values. Needs F251.1. |
+| 8 | **F272.3** | Give the two independent elemental casts their record fields and admission. Needs F251.2; uses completed F279.3b. |
+| 9 | **F251.3** | Compose Golem intrinsic Resist Elements with Elemental Armor. Needs F251.2 and F272.3. |
+| 10 | **F272.2a** | Position the remaining Rust clear-target presence writes. Needs F272.3. |
+| 11 | **F276** | Implement the single Rust targeting decision at the evidenced record/time. Uses completed F279.3b. |
+| 12 | **F272.7** | Publish admitted Rust state and migrate its melee reader. Needs F276 and F272.2a. |
+| 13 | **F242** | Apply Rust permanent clears using the admitted state and fields. Needs F272.7 and F251.3. |
+| 14 | **F226.1** | Model Create Undead in the settled record/admission design and extend the census. Uses completed F279.3b. |
+| 15 | **F279.4** | Assign every remaining census gap; fix batch lists and propose any additional bounded tasks. Needs F273.2, F275 and F242; uses completed F277.3. |
+| 16 | **F272.2b** | Migrate the first dependency-ordered group of remaining condition flags, exactly listed by F279.4. Needs F279.4. |
+| 17 | **F272.2c** | Migrate the second group of that list. Needs F272.2b. |
+| 18 | **F272.5** | Migrate teleporting/undead admission and readers. Needs F279.4. |
+| 19 | **F272.6** | Migrate hierophany/mislead/soulFlay admission and readers. Needs F279.4. |
+| 20 | **F257.3** | The six writes become positioned steps at their `UnitCalcPre.CAS` ranks, one per engine write. Needs F279.4; the retort inputs are already implemented. |
+| 21 | **F243** | Resolve the figure-dependent writes using the settled record schedule. Uses completed F279.2. |
+| 22 | **F249** | Position CoM 1 Raise Dead with the settled creation schedule. Uses completed F279.2. |
+| 23 | **F236.2** | Implement remaining global-grant eligibility, preserving the pilot cast distinction. Needs F279.4; uses completed F279.3b. |
 | 24 | **F235** | Determine when the known Vampirism/Revenant `EncUndead` writes reach the classifier and Eternal Night / True Light readers. |
 | 25 | **F231** | Resolve the No Heal missing producer/healing reader. Needs F249. |
 | 26 | **F207** | Remove the obsolete Supreme Light published-value suppression. Needs F279.4. |
@@ -356,24 +356,6 @@ by `noHealing` and is not the missing case.
 
 Either give the field a producer at the Raise Dead write or delete it and route the case through
 `noHealing`; the reading decides which.
-
-### F232 — `UnitCalc.CAS:93-98` re-writes race in region `d`, and nothing models it
-
-Categories: **decision and faithfulness** (existing script interpretation and implementation).
-Use Method A; the source write is already available. Filed 2026-09-01 on the user's approval, out
-of the F224.1 sweep.
-
-`UnitCalc.CAS:93-98` is a `SETSTAT(U,SRace,0,RCLife)` in region `d` — the late script hook. The
-calculator models Sanctify only as the region-`b` `b:sanctify` write. In Warlord a Sanctified unit
-that also took a region-`c` conversion would have that conversion undone by this later write, and
-the calculator has no step for it.
-
-Read the block against its guards and either give it a step in the region-`d` chain or declare it
-unreachable for the states the calculator models. Note that Warlord scripts outrank the compiled
-behaviour they overwrite, so if it fires it wins.
-Any missing caller or API semantics must be named separately from this known script write;
-this task does not presume a new binary reconstruction is needed.
-
 
 ### F234 — The DOS Warp Reality exemption carries a Fantastic term its block does not test
 
@@ -723,6 +705,19 @@ longer separate implementation owners. Uses completed F209.2, F213.2 and F279.3b
 
 Completed prerequisite [F273.1a source collation](Reference%20docs/Caster%20binary/F273.1a.sanctify-overland-sources.md) identifies the bounded overland-entry reconstruction required before this structural migration.
 
+Completed [F273.1b entry reconstruction](Reference%20docs/Caster%20binary/F273.1b.evidence.md)
+supplies the conditional handler route; the implementation must retain its evidence limits.
+
+- **F273.1c** (*category: faithfulness*) extend the shared modern cast executor to Sanctify's
+  overland admission, permanent overland flag store and evidenced recalculation/script sequence.
+  Distinguish overland and combat hook contexts, then calculate the combat-ready result using
+  the established starting-state convention. Consume positioned record flags, never an OR bridge
+  to the selected-cast input. Absorbs F232's late Sanctify Life-race write as the same consumer.
+  Qualify complete dependency closures and identify remaining whole-run fallback coverage under
+  F279.5. Reuse F273.1a/b and existing validator/store/tail evidence; no invented helper purity or
+  unrelated retained-state defaults. Method A, fixtures, existing structural suites and diagram.
+  Authorized by the user's structural overland choice. Needs completed F273.1a/b; precedes F273.1.
+
 `lucky` (`applySanctaBasilicaGrant`, `applyPillarOfFaithGrant`) and `magicImmunity` (Sancta
 Basilica's Paladin grant) currently enter the sequence through the template seed's
 `transformWrote` arm, although their producers are training writes. Position the grants before
@@ -899,7 +894,7 @@ reviewed. The user approved its rulings on 2026-09-11; they are applied in `CLAU
   Verify that admission and execution traces are emitted by the actual calculating path and that
   each numerical change has evidence and discriminating coverage. Passing preset totals alone
   is insufficient. Needs F279.4, F272.2c, F272.5, F272.6, F251.3, F257.3, F243, F249, F236.2,
-  F232, F235, F226.1, F231, F207, and all further migration/evidence subtasks assigned by F279.4. **Blocked until
+  F273.1c (absorbs F232), F235, F226.1, F231, F207, and all further migration/evidence subtasks assigned by F279.4. **Blocked until
   that work is resolved:** an unapproved proposal, unresolved gap or merely deferred migration
   is not completion. Only an explicit accepted deviation can exempt a census row.
 
