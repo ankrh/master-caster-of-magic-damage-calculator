@@ -47,7 +47,7 @@ function baseStatSteps(ctx) {
     pillarOfFaithAt, pillarOfFaithCountAt, poolOfRepentance,
     rangedTypeFields, recordContext, sanctaBasilica, secondaryHitFields, strengthFields,
     survivalInstinctToBlkBonus, thrownTypeFields, version, markedAbilities,
-    cardMarkedAbilities, legacySanctaSanctifyAt,
+    cardMarkedAbilities,
     eyeOfHeavenActive,
     baseUnitType,
   } = ctx;
@@ -68,8 +68,8 @@ function baseStatSteps(ctx) {
     // The immunities the card marks, before anything tests them (`CLAUDE.md`, the phase table).
     // These read `cardMarkedAbilities`, the **marked half**, and not the merged map: both keys are
     // dual-source, so the innate control seeds the record at `template` rank and only the
-    // enchantment half is a write here (F252.4). The Sancta Basilica Paladin grant of
-    // `magicImmunity` is a pre-sequence transform and reaches the seed that way, not this step.
+    // enchantment half is a write here (F252.4). Basilica's Paladin Magic Immunity is its
+    // own earlier training write to the same field.
     ...markedImmunitySteps(cardMarkedAbilities),
     ...permanentCastFlagSteps(version, cardMarkedAbilities),
     // F279.5 removes this flat assumed-admission placement; the native store is shared.
@@ -469,14 +469,42 @@ function baseStatSteps(ctx) {
     // PROVENANCE[altarOfTheSun:holyMother]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:12:08e36e60187df8bc650c42c7
     statStep({ id: 'altarOfTheSun:holyMother', phase: 'training', writes: ['atk'],
       when: () => altarOfTheSunHolyMother, apply: u => { u.atk += 1; } }),
-    // Temporary commit-boundary adapter, replaced by F273.1's exact source branches.
-    // PROVENANCE[sanctaBasilica:legacySanctify]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=old helper grants Sanctify too widely, F273.1 replaces this preservation adapter with the exact source writes; pointer=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS
-    statStep({ id: 'sanctaBasilica:legacySanctify', sourceId: 'sanctaBasilica', sourceLabel: 'Sancta Basilica',
-      phase: 'training', writes: ['EnchantmentFlags'], recordValues: true, when: legacySanctaSanctifyAt,
-      apply: u => { u.EnchantmentFlags.EncSanctify = true; } }),
     // PROVENANCE[sanctaBasilica]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:4:39fc91fc980453890ebc8f7f
     statStep({ id: 'sanctaBasilica', phase: 'training', writes: ['res'],
       when: () => sanctaBasilica, apply: u => { u.res += 3; } }),
+    // CreateUnit.CAS makes mutually exclusive type-id branches after the common resistance
+    // write. Each field assignment is its own step; slot 1 Exorcise is the general attack
+    // record represented by u.exorcise. Training flags use the base aggregate carrier.
+    // PROVENANCE[sanctaBasilica:monksSanctify]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:4:6f25ebe59f11134bdfce802a
+    statStep({ id: 'sanctaBasilica:monksSanctify', sourceId: 'sanctaBasilica', sourceLabel: 'Sancta Basilica',
+      phase: 'training', writes: ['EnchantmentFlags'], recordValues: true,
+      when: u => sanctaBasilica && u.unittype === 108,
+      apply: u => { u.EnchantmentFlags.EncSanctify = true; } }),
+    // PROVENANCE[sanctaBasilica:monksExorcise]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:4:6f25ebe59f11134bdfce802a
+    statStep({ id: 'sanctaBasilica:monksExorcise', sourceId: 'sanctaBasilica', sourceLabel: 'Sancta Basilica',
+      phase: 'training', writes: ['exorcise'], recordValues: true,
+      when: u => sanctaBasilica && u.unittype === 108,
+      apply: u => { u.exorcise = -1; } }),
+    // PROVENANCE[sanctaBasilica:inquisitorsSanctify]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:4:9dcdb5125616549738c7669e
+    statStep({ id: 'sanctaBasilica:inquisitorsSanctify', sourceId: 'sanctaBasilica', sourceLabel: 'Sancta Basilica',
+      phase: 'training', writes: ['EnchantmentFlags'], recordValues: true,
+      when: u => sanctaBasilica && u.unittype === 231,
+      apply: u => { u.EnchantmentFlags.EncSanctify = true; } }),
+    // PROVENANCE[sanctaBasilica:inquisitorsExorcise]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:4:9dcdb5125616549738c7669e
+    statStep({ id: 'sanctaBasilica:inquisitorsExorcise', sourceId: 'sanctaBasilica', sourceLabel: 'Sancta Basilica',
+      phase: 'training', writes: ['exorcise'], recordValues: true,
+      when: u => sanctaBasilica && u.unittype === 231,
+      apply: u => { u.exorcise = -3; } }),
+    // PROVENANCE[sanctaBasilica:crusadersLucky]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:4:cc1e3905be88026262bf9525
+    statStep({ id: 'sanctaBasilica:crusadersLucky', sourceId: 'sanctaBasilica', sourceLabel: 'Sancta Basilica',
+      phase: 'training', writes: ['lucky'], recordValues: true,
+      when: u => sanctaBasilica && u.unittype === 111,
+      apply: u => { u.lucky = true; } }),
+    // PROVENANCE[sanctaBasilica:paladinsMagicImmunity]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:4:238f289ac684f9e0c929a3fd
+    statStep({ id: 'sanctaBasilica:paladinsMagicImmunity', sourceId: 'sanctaBasilica', sourceLabel: 'Sancta Basilica',
+      phase: 'training', writes: ['magicImmunity'], recordValues: true,
+      when: u => sanctaBasilica && u.unittype === 113,
+      apply: u => { u.magicImmunity = true; } }),
     // PROVENANCE[naturalSelection:powerMinerals]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:11:6612cf82e93af571954fbfad
     statStep({ id: 'naturalSelection:powerMinerals', phase: 'training', writes: ['res'],
       when: u => naturalSelectionPowerMineralsAt(u),

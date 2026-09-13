@@ -266,16 +266,12 @@ definePresets({
   // directly, so none of them says what happens when the immunity is *granted* during the
   // derivation. These two do, one per grant that reaches the strip's own gates (F199).
   sanctaBasilicaMagicImmunityStripsWeaknessWarlord: {
-    desc: 'The Magic Immunity that refuses the curse can be a grant rather than an input: Sancta Basilica gives a High Men Paladin Magic Immunity (CreateUnit.CAS!NOFROSTCLUB!+2..+31 ": new effect of Sancta Basilica :" "!NOBASILICA!"), and the grant reaches the record through the template seed, ahead of every `debuffs` write, so Weakness is refused whatever position the grant takes. Melee 6 at 100% hit against Armor 0 is 6.0, the undiminished attack: the stated Weakness never reaches it, and that inertness is what the fixture asserts. Sancta Basilica is the half that moves the number — drop it and Weakness lands for melee 6−3 and 3.0.',
-    version: V_WARLORD,
-    a: { figs:1, atk:6, hitChance:70, hp:10, race:'High Men', name:'Paladins',
-      abilities: { sanctaBasilica: true, weakness: true } },
-    b: { def:0, toBlkMod:70, hp:60 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'a.ability.weakness':
-        'Keep, and the absence is the rule under test. `weakness` is a member of MAGIC_IMMUNITY_GATED_CURSES (stats_identity.js), and `curseRefusedByImmunity` reads `magicImmunity` off the record at `debuffs:weakness:cast`\'s own rank. Sancta Basilica\'s grant is folded into the ability set the template seed reads, which every `debuffs` write follows, so a granted Magic Immunity refuses the curse just as an input one does. That the curse never lands is the assertion; Sancta Basilica is the live half, at melee 6 against the ungated 3.',
-    },
+    desc: 'Template 113 gains Magic Immunity at training before Weakness admission. Four roster Paladins have melee 6 plus Holy Bonus 1 at 30% hit: 4*7*0.3=8.4 against zero defense. Weakness would lower each attack by 3.',
+    version: V_WARLORD,aUnitName:'Paladins',
+    a:{abilities:{sanctaBasilica:true,weakness:true}},
+    b:{atk:0,def:0,hp:100},
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.400, sdDmgToB: 2.425 },
+    vacuity:{'a.ability.weakness':'Keep: the training Magic Immunity refuses this curse, which is the absence asserted.'},
   },
   marionetteRegionBGrantDoesNotRefuseMindStormWarlord: {
     desc: 'A region-`b` grant is made too late to refuse a curse, and this is the case that shows it. A Channeler-owned Marionette with three Life books receives Illusion Immunity from `b:marionette:books:illusionImmunity`, two phases after `debuffs:mindStorm:cast` has already written the flag - only `a` stands between them, so Mind Storm lands and the Wanderer attacks at melee 5-3 = 2 on its roster 40% To Hit for 0.8. Until F244.3g all thirty-one owned-branch grants were merged into the ability map before the sequence ran, which put Illusion Immunity on the record ahead of every `debuffs` write and refused the curse for 2.0; the pre-sequence hoist was the only thing making that true. A *stated* Illusion Immunity still refuses it - illusionImmunityGatesMindStorm and illusionImmunityGatesVertigo are that arm - because the card\'s own mark rides the template seed.',

@@ -445,15 +445,8 @@ function runSeededRecordTypeFieldChecks(ctx) {
 //     families as first written. It is caught elsewhere in `runIdentityChecks` (as "Non-Corporeal
 //     derives Breakthrough attack"), so nothing new was added for it; the snapshot is one
 //     comparison inside a family that already had the record in hand.
-//  3. **Order.** The record is built before the pre-sequence ability transforms, not after.
-//     `applySanctaBasilicaGrant` runs unconditionally on every derivation and is handed
-//     `baseUnitType`/`baseUnitRace`, so its call must follow the record's construction. This is
-//     the family that fails if the seed is moved back down: the transforms are the reason the
-//     rest of the seed cannot come up here, and they are what the boundary has to precede.
-//  4. **The transform is fed the record's values**, not a second reading of the identity - the
-//     unit type and race it receives are the record's own. The expectation is computed from the
-//     stated identity rather than from a captured snapshot, so this family witnesses the values
-//     travelling, not the record's stability; that is family 2's snapshot.
+//  3. The boundary precedes the Marionette preparation call.
+//  4. That call receives the same record, with the caller's stated race/type/hero fields.
 const BOUNDARY_RECORD_SHAPES = Object.freeze([
   ['custom', { isHero: false, baseRace: 'High Men', baseFantastic: false }],
   ['customHero', { isHero: true, baseRace: 'Life', baseFantastic: false }],
@@ -504,7 +497,7 @@ function runInputBoundaryRecordChecks(ctx) {
   // 2-4. Runtime.
   const realRunStatSteps = ctx.runStatSteps;
   const realFromRecord = ctx.legacyUnitTypeFromRecord;
-  const realBasilica = ctx.applySanctaBasilicaGrant;
+  const realMarionette = ctx.deriveMarionettePackage;
   try {
     for (const version of evalInContext(ctx, 'ENGINE_VERSIONS')) {
       for (const [shapeName, shape] of BOUNDARY_RECORD_SHAPES) {
@@ -512,7 +505,7 @@ function runInputBoundaryRecordChecks(ctx) {
         const identity = ctx.createUnitIdentity({ version, ...shape });
         const events = [];
         const typeReads = [];
-        const basilicaCalls = [];
+        const marionetteCalls = [];
         const statRecords = [];
         const seedSnapshots = [];
         ctx.legacyUnitTypeFromRecord = (u) => {
@@ -522,10 +515,11 @@ function runInputBoundaryRecordChecks(ctx) {
             herotype: u.herotype, ishero: u.ishero });
           return realFromRecord(u);
         };
-        ctx.applySanctaBasilicaGrant = (abilities, ver, unitType, race, name) => {
+        ctx.deriveMarionettePackage = (record, abilities, ver) => {
           events.push('transform');
-          basilicaCalls.push({ unitType, race });
-          return realBasilica(abilities, ver, unitType, race, name);
+          marionetteCalls.push({ record, race: record.race, ishero: record.ishero,
+            unittype: record.unittype });
+          return realMarionette(record, abilities, ver);
         };
         ctx.runStatSteps = (steps, unit, runCtx) => {
           if (Object.prototype.hasOwnProperty.call(unit, 'race')) statRecords.push(unit);
@@ -550,20 +544,18 @@ function runInputBoundaryRecordChecks(ctx) {
         assert(events.indexOf('transform') > 0,
           `${label}: the record stands ahead of the pre-sequence ability transforms, which are `
           + 'the reason the rest of the seed cannot join it there (F267.4)');
-        assertEqual(basilicaCalls.length, 1, `${label}: one pre-sequence Basilica transform`);
-        assertEqual(basilicaCalls[0].race, identity.baseRace,
-          `${label}: the transform is handed the record's race`);
-        assertEqual(basilicaCalls[0].unitType,
-          identity.isHero ? 'hero'
-            : realFromRecord({ race: identity.baseRace, fantastic: identity.baseFantastic,
-              ishero: identity.isHero }),
-          `${label}: the transform is handed the record's unit type`);
+        assertEqual(marionetteCalls.length, 1, `${label}: one pre-sequence Marionette preparation`);
+        assert(marionetteCalls[0].record === statRecords[0], `${label}: preparation receives the same record`);
+        assertEqual(marionetteCalls[0].race, identity.baseRace, `${label}: preparation receives the record race`);
+        assertEqual(marionetteCalls[0].ishero, identity.isHero, `${label}: preparation receives the record hero flag`);
+        assertEqual(marionetteCalls[0].unittype, seedSnapshots[0].unittype,
+          `${label}: preparation receives the boundary unit type`);
       }
     }
   } finally {
     ctx.runStatSteps = realRunStatSteps;
     ctx.legacyUnitTypeFromRecord = realFromRecord;
-    ctx.applySanctaBasilicaGrant = realBasilica;
+    ctx.deriveMarionettePackage = realMarionette;
   }
 }
 

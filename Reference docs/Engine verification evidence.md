@@ -208,8 +208,8 @@ declared inference. Reading: `Caster binary/F257.1 Marionette retort tail.md`.
 Warlord 1.5.12.9. The seven unit-race comparisons in `Calculator/stats.js` substitute the
 unit's template race for the training city's building eligibility. They are retained in this
 evidence pass; a city-exclusive building alone does not prove that substitution for every unit.
-`Calculator/stats_identity.js`, `applySanctaBasilicaGrant`, repeats the High Men comparison for
-the early ability grants. Hero terms are assessed separately below.
+The six positioned Sancta Basilica training grants share that retained High Men comparison
+with the common Resistance step. Hero terms are assessed separately below.
 
 | Building / calculator race | Training block in `CreateUnit.CAS` | Version-matched prose |
 |---|---|---|
@@ -261,8 +261,7 @@ over the supported input domain. The off-race preset reasons in
 #### Hero terms
 
 All eight exclusions are retained. The seven race-building `!isHero` terms have an evidence
-home here, not a verified script predicate. The same applies to the hero rejection in
-`applySanctaBasilicaGrant`. `CreateUnit.CAS` contains no `ISHERO` (case-insensitive, whole
+home here, not a verified script predicate. The same applies to the shared Sancta Basilica training-grant gate. `CreateUnit.CAS` contains no `ISHERO` (case-insensitive, whole
 file); its input comment names a city and the unit it produced. The seven training blocks
 listed above have no hero check. Neither that interface description nor the absence of a
 script check establishes which heroes, if any, the engine can pass to this hook.

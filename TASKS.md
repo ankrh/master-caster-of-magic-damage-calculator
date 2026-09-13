@@ -18,8 +18,7 @@ Unrelated work keeps its relative order after this block.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F273.1** | Position Sancta Basilica grants and fix the over-wide Sanctify grant; owns Q30/F200 stage 3. Uses completed F273.1c, F273.1a, F209.2, F213.2 and F279.3b. |
-| 2 | **F273.2** | Position Pillar of Faith and remove early grant/seed-carry paths. Needs F273.1. |
+| 2 | **F273.2** | Position Pillar of Faith and remove early grant/seed-carry paths. Uses completed F273.1. |
 | 3 | **F272.4** | Migrate innate/cast Fear and Immolation as the dual-source pilot. Needs F273.2; uses completed F279.3b. |
 | 4 | **F275** | Add cast-only modern Immolation Cold Immunity. Needs F272.4. |
 | 5 | **F251.1** | Put elemental precedence in the consumers. Uses completed F279.3b. |
@@ -212,8 +211,7 @@ Expected to move only `abilities.supremeLight`. Measure with `tools/derivation_e
 
 ### F205 — Delete the three write-only `luckyPhase*` markers
 
-`luckyPhaseA` (`markIntrinsicLucky`), `luckyPhaseBase` (`applySanctaBasilicaGrant`,
-`applyPillarOfFaithGrant`) and `luckyPhaseB` (`deriveMarionettePackage`) are set in
+`luckyPhaseA` (`markIntrinsicLucky`), `luckyPhaseBase` (`applyPillarOfFaithGrant`) and `luckyPhaseB` (`deriveMarionettePackage`) are set in
 `stats_identity.js` and read by no line of `Calculator/`. Non-stacking is already structural —
 `c:lucky` is one step gated `when: u => !!u.lucky`. The SPEC deviation that described them as a
 mechanism is gone from the rebuilt SPEC. Fold into F147, which is the same class.
@@ -711,25 +709,19 @@ Completed [F273.1d helper reconstruction](Reference%20docs/Caster%20binary/F273.
 
 Completed [F273.1f cleanup reconstruction](Reference%20docs/Caster%20binary/F273.1f.evidence.md) establishes the additional recalculation and conditional cleanup write footprint.
 
-`lucky` (`applySanctaBasilicaGrant`, `applyPillarOfFaithGrant`) and `magicImmunity` (Sancta
-Basilica's Paladin grant) currently enter the sequence through the template seed's
-`transformWrote` arm, although their producers are training writes. Position the grants before
-removing the carry, so the migration cannot silently drop them.
+Completed [F273.1](Reference%20docs/F273.1.basilica-training.md) positions Sancta Basilica's
+six exact-ID training writes after +3 Resistance and removes its early helper/temporary adapter.
+IDs 108/231 receive Sanctify and signed Exorcise, 111 Lucky only, 113 Magic Immunity only.
+D38 race/hero eligibility limits remain. The building domain remains unqualified for the cast executor.
 
-- **F273.1** migrate Sancta Basilica's ability writes onto its training positions and settle Q30
-  in the same source block. `CreateUnit.CAS`'s Basilica branch gives unit IDs 108 and 231 Sanctify
-  plus their Exorcise writes, 111 Lucky, and 113 Magic Immunity (the block between
-  `CreateUnit.CAS!NOFROSTCLUB!` and `CreateUnit.CAS!NOBASILICA!`); its +3 Resistance precedes those
-  mutually exclusive branches. `applySanctaBasilicaGrant` currently gives Sanctify to Crusaders
-  and Paladins as well. Correct that over-wide grant while moving the writes, using the source's
-  unit IDs and the building eligibility evidence, not display-name suffixes. Verify the resulting
-  realm and immunity interactions and report numerical changes. `DisAbil.CAS`'s combined display
-  line (`DisAbil.CAS~"new effect of Sancta Basilica"`) is not a grant rule. Uses completed F273.1c, F209.2, F213.2 and F279.3b.
+`lucky` from `applyPillarOfFaithGrant` still enters through the template seed's `transformWrote`
+arm. Position that producer before removing the remaining carry.
+
 - **F273.2** migrate Pillar of Faith's Lucky grant; then remove the obsolete early grant
   transformations and the template seed's grant-carry arm after checking all its writers.
   Innate seeds remain innate and each training grant appears in the execution/hover trace.
   Any remaining producer outside these two buildings is recorded in the census and must be
-  resolved before removing its only path. Needs F273.1.
+  resolved before removing its only path. Uses completed F273.1.
 
 ### F275 — Immolation's cold immunity is not modelled
 

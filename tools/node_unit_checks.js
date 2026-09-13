@@ -149,7 +149,7 @@ function runPresetGroupingChecks() {
   const ungrouped = [...presetKeys].filter(key => !treeKeys.has(key)).sort();
   const orphaned = [...treeKeys].filter(key => !presetKeys.has(key)).sort();
   assert(ungrouped.length === 0 && orphaned.length === 0,
-    'PRESETS and TEST_TREE name the same keys (Calculator/CLAUDE.md, Presets): '
+    'PRESETS and TEST_TREE name the same keys (Calculator/test_tree.js, preset grouping): '
     + `${ungrouped.length} preset(s) in no TEST_TREE group [${ungrouped.join(', ')}]; `
     + `${orphaned.length} TEST_TREE key(s) naming no preset [${orphaned.join(', ')}]`);
 }

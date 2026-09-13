@@ -975,6 +975,13 @@ const TEST_TREE = [
         name: 'Sancta Basilica',
         keys: [
           'sanctaBasilicaResistanceWarlord',
+          'sanctaBasilicaMonksExorciseWarlord',
+          'sanctaBasilicaInquisitorsExorciseWarlord',
+          'sanctaBasilicaImpostorCrusaderWarlord',
+          'sanctaBasilicaImpostorPaladinWarlord',
+          'sanctaBasilicaImpostorClergyWarlord',
+          'sanctaBasilicaInnateLuckyWarlord',
+          'sanctaBasilicaPaladinSelectedSanctifyWarlord',
           'sanctaBasilicaCrusaderLuckyWarlord',
           'sanctaBasilicaPaladinMagicImmunityWarlord',
           'sanctaBasilicaClergySanctifyWarlord',

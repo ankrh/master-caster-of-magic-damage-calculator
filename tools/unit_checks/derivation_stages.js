@@ -732,11 +732,40 @@ function runCastExecutionChecks(ctx) {
   assert(flatStore && flatConsumer && flatStore.traceOrder < flatConsumer.traceOrder,
     'fallback executes the shared native source store before its record-only consumer');
   const trainingSanctify = ctx.deriveUnitStats({ ...sanctifyInput,
+    identity: { templateId:108, baseRace:'High Men', baseFantastic:false },
     markedAbilities: { sanctaBasilica: true } });
   assertEqual(trainingSanctify.castExecution.mode, 'flat', 'unresolved Basilica domain remains whole-run fallback');
-  assert(trainingSanctify.statTrace.some(event => event.id === 'sanctaBasilica:legacySanctify')
+  assert(trainingSanctify.statTrace.some(event => event.id === 'sanctaBasilica:monksSanctify')
     && !trainingSanctify.statTrace.some(event => event.id === 'sanctify:overlandSource'),
-    'training-only preservation adapter writes the base carrier without inventing a cast');
+    'training source writes the base aggregate carrier without inventing a cast');
+  // The native training writes are separate from cast source layers and precede baseCopy.
+  for (const [type, suffixes] of [[108, ['monksSanctify', 'monksExorcise']],
+    [231, ['inquisitorsSanctify', 'inquisitorsExorcise']], [111, ['crusadersLucky']],
+    [113, ['paladinsMagicImmunity']]]) {
+    const supplied = { ...sanctifyInput, name: 'Unrelated display name',
+      identity: { templateId: type, baseRace: 'High Men', baseFantastic: false },
+      markedAbilities: { sanctaBasilica: true } };
+    const derived = ctx.deriveUnitStats(supplied);
+    const writes = derived.statTrace.filter(e => e.phase === 'training'
+      && e.id.startsWith('sanctaBasilica'));
+    assertEqual(writes.map(e => e.id).join(','),
+      ['sanctaBasilica', ...suffixes.map(key => `sanctaBasilica:${key}`)].join(','),
+      `Basilica ${type}: source order is resistance then its exact atomic branch`);
+    const trainingFlag = writes.find(e => e.changes.EnchantmentFlags);
+    assertEqual(!!trainingFlag, type === 108 || type === 231,
+      `Basilica ${type}: only Monks/Inquisitors own a training Sanctify source`);
+    assertEqual(derived.unitType, type === 108 || type === 231 ? 'fantastic_life' : 'normal',
+      `Basilica ${type}: clergy conversion is not granted to Crusaders/Paladins`);
+    assert(!derived.statTrace.some(e => e.id === 'sanctify:overlandSource'),
+      `Basilica ${type}: training cannot invent a cast`);
+  }
+  const bothSources = ctx.deriveUnitStats({ ...sanctifyInput,
+    identity: { templateId:108, baseRace:'High Men', baseFantastic:false },
+    markedAbilities: { sanctaBasilica:true, sanctify:true } });
+  const trainingSource = bothSources.statTrace.find(e => e.id === 'sanctaBasilica:monksSanctify');
+  const castSource = bothSources.statTrace.find(e => e.id === 'sanctify:overlandSource');
+  assert(trainingSource && castSource && trainingSource.traceOrder < castSource.traceOrder,
+    'training and selected Sanctify retain independent, ordered carrier writes in fallback');
   const damagedSanctify = ctx.deriveUnitStats({ ...sanctifyInput, hp: 5, dmg: 1 });
   assertEqual(damagedSanctify.castExecution.mode, 'cast', 'living supplied regular damage joins the qualified domain');
   assert(damagedSanctify.statInvocations.filter(call => call.routine === 'modern.recalculate.secondLoop')

@@ -119,15 +119,9 @@ const ORIGIN_PHASE = Object.freeze({
 // onto the template's bit).
 
 // The pre-sequence transforms that still write the ability map (`stats.js`, `stats_identity.js`).
-// Named here so a producer cannot invent one. The F244.1 census listed seven; `markIntrinsicLucky`
-// was deleted by F244.3b, `applyLavaSmelterGrant` by F244.3c (its five grants are
-// `training:lavaSmelter:*` steps now), `applyOutlanderReformGrants` by F244.3e — it grants
-// nothing any more and is `deriveOutlanderReformRecord`, which returns the eligibility record the
-// reform's positioned steps read their `when` from — and `deriveMarionettePackage` by F244.3g,
-// which positioned the owned branch's thirty-one grants after F244.3f positioned the strayed
-// branch's eight. Which is why the list is three.
+// Named here so a producer cannot invent one. Pillar grant/seed-carry removal is F273.2.
 const ABILITY_ORIGIN_TRANSFORMS = Object.freeze([
-  'golemShaping', 'applySanctaBasilicaGrant', 'applyPillarOfFaithGrant',
+  'golemShaping', 'applyPillarOfFaithGrant',
 ]);
 
 // A `debuffs`-origin key the curse lists do not carry, with why. The rule is deliberately
@@ -503,6 +497,8 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   exorcise: [
     { origin: 'template', versions: SCOPE_COM_PLUS,
       producers: ['control'] },
+    { origin: 'training', versions: SCOPE_WARLORD,
+      producers: ['step:training:sanctaBasilica:monksExorcise', 'step:training:sanctaBasilica:inquisitorsExorcise'] },
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:marionette:ascension:exorcise'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
@@ -795,13 +791,13 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'template', versions: SCOPE_ALL,
       producers: ['control'] },
     { origin: 'training', versions: SCOPE_WARLORD,
-      producers: ['transform:applySanctaBasilicaGrant', 'transform:applyPillarOfFaithGrant'] },
+      producers: ['step:training:sanctaBasilica:crusadersLucky', 'transform:applyPillarOfFaithGrant'] },
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:divineProtection', 'step:b:marionette:books:lucky'] },
   ],
   luckyPhaseBase: [
     { origin: 'derived', versions: SCOPE_WARLORD,
-      producers: ['transform:applySanctaBasilicaGrant', 'transform:applyPillarOfFaithGrant'] },
+      producers: ['transform:applyPillarOfFaithGrant'] },
   ],
   luckyStar: [
     { origin: 'nonRecord', versions: SCOPE_WARLORD,
@@ -815,15 +811,13 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     // Dual-source, and the two halves are two rows (F252.2, shape 1; F252.4). The `template` row
     // is the **innate** control, which the seed reads; the `immunities` row is the enchantment
     // control, whose write is the positioned step below reading the marked half alone. The
-    // `training` row is Sancta Basilica's Paladin grant, which is still a pre-sequence transform
-    // and reaches the record through the seed's transform carry rather than a step of its own —
-    // the same F244-family debt `lucky` carries.
+    // `training` row is Basilica's positioned Paladin grant to the same record field.
     { origin: 'template', versions: SCOPE_ALL,
       producers: ['control'] },
     { origin: 'immunities', versions: SCOPE_ALL,
       producers: ['step:immunities:magicImmunity:marked'] },
     { origin: 'training', versions: SCOPE_WARLORD,
-      producers: ['transform:applySanctaBasilicaGrant'] },
+      producers: ['step:training:sanctaBasilica:paladinsMagicImmunity'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
       producers: ['postChain:applyHierophanyAbilityStrip'] },
   ],
@@ -1163,7 +1157,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'buffs', versions: SCOPE_WARLORD,
       producers: ['step:buffs:sanctify:overlandSource'] },
     { origin: 'training', versions: SCOPE_WARLORD,
-      producers: ['transform:applySanctaBasilicaGrant', 'step:training:sanctaBasilica:legacySanctify'] },
+      producers: ['step:training:sanctaBasilica:monksSanctify', 'step:training:sanctaBasilica:inquisitorsSanctify'] },
   ],
   sapiens: [
     { origin: 'template', versions: SCOPE_WARLORD,

@@ -32,7 +32,6 @@ const { assert, assertClose, assertEqual, assertSameKeyList, assertSeedRefusesKe
 // added to a transform without a row here fails rather than passing unclassified.
 const TRANSFORM_WRITES = {
   golemShaping: ['elemArmor'],
-  applySanctaBasilicaGrant: ['sanctify', 'lucky', 'luckyPhaseBase', 'magicImmunity'],
   applyPillarOfFaithGrant: ['lucky', 'luckyPhaseBase'],
   // `deriveMarionettePackage` left this map entirely in F244.3g, which is why it has no entry.
   // The strayed branch's eight writes became steps in F244.3f and the owned branch's thirty-one in
@@ -146,8 +145,6 @@ function runTransformWriteChecks(ctx) {
     Object.keys(outlanderAfter).filter(key => outlanderAfter[key] !== outlanderBefore[key]).sort(),
     [], 'deriveOutlanderReformRecord adds no ability key: every reform write is a positioned step');
   const cases = [
-    ['applySanctaBasilicaGrant', { sanctaBasilica: true, clergy: true },
-      abil => read('applySanctaBasilicaGrant')(abil, WARLORD, 'normal', 'High Men', 'High Men Crusaders')],
     ['applyPillarOfFaithGrant', { pillarOfFaithLucky: true },
       abil => read('applyPillarOfFaithGrant')(abil, WARLORD)],
   ];
@@ -155,11 +152,7 @@ function runTransformWriteChecks(ctx) {
     const before = { ...input };
     const after = run(before);
     const written = Object.keys(after).filter(key => after[key] !== before[key]).sort();
-    // The Sancta Basilica case takes the Crusader name, so it cannot also produce the Paladin
-    // branch's Magic Immunity in one run; the union over its branches is what the table classifies.
-    const expected = name === 'applySanctaBasilicaGrant'
-      ? TRANSFORM_WRITES[name].filter(key => key !== 'magicImmunity').sort()
-      : [...TRANSFORM_WRITES[name]].sort();
+    const expected = [...TRANSFORM_WRITES[name]].sort();
     assertSameKeyList(written, expected,
       `${name} writes exactly the ability keys the origin table classifies for it`);
   }
@@ -195,11 +188,6 @@ function runTransformWriteChecks(ctx) {
   assertEqual(allLabels.size, 31,
     'and the five primaries between them name all thirty-one, which is the count the steps write');
 
-  // The Paladin branch, for the one key the Crusader run cannot reach.
-  const paladin = read('applySanctaBasilicaGrant')(
-    { sanctaBasilica: true }, WARLORD, 'normal', 'High Men', 'High Men Paladins');
-  assert(paladin.magicImmunity === true,
-    'applySanctaBasilicaGrant grants Magic Immunity on the Paladin branch, as the table says');
   // The Golem shaping is inline in `deriveUnitStats`, so it is measured through a derivation.
   const golem = read('deriveUnitStats')(baseUnitInput({
     version: 'com2_1.05.11', atk: 5, def: 4, res: 6, hp: 4,
@@ -2256,7 +2244,7 @@ function runImmunityRefusalMatrix(ctx, magicCurses) {
     { name: 'cast Magic Immunity', markedAbilities: { magicImmunity: true }, magic: true },
     { name: 'stated Illusion Immunity', innateAbilities: { illusionImmunity: true }, illusion: true },
     { name: 'True Sight', markedAbilities: { trueSight: true }, illusion: true },
-    // Sancta Basilica grants a High Men Paladin Magic Immunity. It is a pre-sequence transform, so
+    // Sancta Basilica grants a High Men Paladin Magic Immunity. It is a training record write, so
     // it is the case that proves a *granted* immunity refuses exactly what a stated one does —
     // the property the retired `finishedImmunities` projection used to provide by construction.
     // There is no Illusion-arm grant counterpart, and since F244.3g there cannot be one: the
@@ -2265,7 +2253,7 @@ function runImmunityRefusalMatrix(ctx, magicCurses) {
     // `marionetteRegionBGrantDoesNotRefuseMindStormWarlord` (`presets_warlord_effects.js`) is the
     // fixture for that, and it asserts the opposite of what its predecessor did.
     { name: 'Sancta Basilica grant', warlordOnly: true, name_: 'Paladins',
-      markedAbilities: { sanctaBasilica: true }, race: 'High Men', magic: true },
+      markedAbilities: { sanctaBasilica: true }, identity: {templateId:113,baseRace:'High Men',baseFantastic:false}, race: 'High Men', magic: true },
     { name: 'no immunity', innateAbilities: {}, markedAbilities: {} },
   ];
   for (const version of versions) {
@@ -2276,7 +2264,7 @@ function runImmunityRefusalMatrix(ctx, magicCurses) {
         // matrix would be asserting the version scope rather than the refusal.
         if (curse === 'nausea' && version !== warlord) continue;
         const input = baseUnitInput({ version, name: source.name_ || 'a custom unit',
-          race: source.race || '', innateAbilities: source.innateAbilities || {},
+          identity: source.identity, race: source.race || '', innateAbilities: source.innateAbilities || {},
           markedAbilities: { [curse]: true, ...source.markedAbilities } });
         const result = derive(input);
         const refused = !!source.magic

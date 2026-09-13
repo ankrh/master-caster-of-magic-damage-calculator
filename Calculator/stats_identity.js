@@ -740,7 +740,7 @@ function identityConversionSteps(u, abilities, version) {
 // off the finished map (`combat.js`, the attack-repeat gate and the melee-Doom decision) and no
 // step gates on either, so each takes a positioned write and no read row.
 const POSITIONED_GRANT_FIELDS = [
-  'lucky',        // applySanctaBasilicaGrant, applyPillarOfFaithGrant,
+  'lucky',        // training Basilica grant, applyPillarOfFaithGrant,
                   // `b:marionette:books:lucky`, `b:divineProtection`  ->  `c:lucky`
   'fieryBlade',   // `training:lavaSmelter:flameBlade`  ->  `c:flameBlade`'s gate and
                   // `c:metalFires`'s non-stacking gate
@@ -772,7 +772,7 @@ const POSITIONED_GRANT_FIELDS = [
   'trueSight',    // `b:eyeOfHeaven`  ->  `c:trueSight`, `d:trueSight`
   'fireImmunity',    // `b:insulation`, `b:marionette:books:fireImmunity`  ->  `c:innerPower`
   'lightningResist', // `b:insulation`, `b:marionette:books:lightningResist`  ->  `c:innerPower`
-  'magicImmunity',   // the template seed and `immunities:magicImmunity:marked`
+  'magicImmunity',   // template, Basilica training and `immunities:magicImmunity:marked`
                      //   ->  the nine `debuffs:*:cast` gates
   'flying',       // `training:temporalDrive`  ->  `b:bombsGrenades`'s qualification gate
   'illusion',     // `b:marionette:ascension:illusion`  ->  the Illusion malus inside `b:trueLight`
@@ -790,7 +790,7 @@ const POSITIONED_GRANT_FIELDS = [
 // gates on. A key here is one no hoist writes any more, so the record is its only carrier and the
 // post-chain read-back is what hands it to combat resolution.
 //
-// Nine keys are in both lists, because a positioned write of theirs also has a positioned reader:
+// Keys appear in both lists when a positioned write also has a positioned reader:
 // `fieryBlade` (`training:lavaSmelter:flameBlade` writes it; `c:flameBlade` and `c:metalFires`
 // read it, and the weapon result field reads the finished record — F244.3c),
 // `armorclad` and `powerEngine` (`training:armorclad` and `training:powerEngine` write them;
@@ -808,6 +808,7 @@ const POSITIONED_GRANT_FIELDS = [
 // while `training:artificer` and `d:mechanicalExpert` read it — and take opposite answers, because the writes are cast-time and
 // the retort's read is training-time, F208).
 const POSITIONED_GRANT_WRITES = [
+  'magicImmunity',    // training:sanctaBasilica:paladinsMagicImmunity; later casts share the field
   'largeShield',      // `b:magitekEngine`, `d:rust` (clear), `d:fortification`
   'rebuild',          // `buffs:rebuild:cast` — the cast's own flag. On both lists for the
                       // reason the five below are: `buffs:rebuild` and `b:rebuild` read it at
@@ -1008,45 +1009,6 @@ function lavaSmelterGrantSteps(unitType, marked) {
   ];
 }
 
-// Sancta Basilica (Warlord, High Men building): every High Men unit trained here gains +3
-// Resistance (added in deriveUnitStats). Clergy (matched by the Clergy unit tag), Crusaders,
-// and Paladins (matched by name) additionally receive Sanctify; Crusaders also gain Lucky and
-// Paladins also gain Magic Immunity. Those three grants are folded in here so every downstream
-// read sees them — Sanctify drives the Life-realm unit-type conversion, Lucky feeds the ability
-// stat modifiers, and Magic Immunity feeds the combat immunity checks. The improved Exorcise
-// grant (Clergy) and the True Light city enchantment (defending) are not modelled. Gated on the
-// High Men race; heroes gain nothing.
-//
-// KNOWN DEFECT (T8, see BACKLOG.md Q30): the Sanctify grant above is wider than the source.
-// `Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS!NOFROSTCLUB!+2..+31 ": new effect of Sancta Basilica :" "!NOBASILICA!"` — the block
-// PROVENANCE[sanctaBasilica] in stats_sequence.js cites for the +3 Resistance — writes the
-// per-type grants in four *mutually exclusive* STypeID branches, each ending in
-// `GOTO "ENDOFUNIQUEBUILDING"`: 108 (High Men Monks) and 231 (High Men Inquisitors) get
-// Sanctify plus improved Exorcise, 111 (Crusaders) gets Lucky *only*, and 113 (Paladins) gets
-// Magic Immunity *only*. Neither Crusaders nor Paladins receives Sanctify from this building.
-// The code and this comment both say they do. `DisAbil.CAS~": new effect of Sancta Basilica :"+1..+10 "IF (ISBUILT(CF,BBasilica)>0) THEN {" "}"` does group all
-// three under one "Sainthood" display line, which is the likely origin of the conflation, but
-// it is display only and grants no stat. Not corrected here: this round is comment-only and the
-// fix needs a preset plus a full suite run.
-// The High Men race term is a retained city proxy; evidence and missing equivalence proof:
-// `Reference docs/Engine verification evidence.md`, D38. The hero exclusion is retained
-// with unresolved creation-hook eligibility in that entry's Hero terms subsection.
-function applySanctaBasilicaGrant(abilities, version, unitType, race, name) {
-  if (!version || !version.startsWith('com2_warlord') || !abilities.sanctaBasilica
-      || race !== 'High Men' || unitType === 'hero') return abilities;
-  const isCrusader = (name || '').endsWith('Crusaders');
-  const isPaladin = (name || '').endsWith('Paladins');
-  const isClergy = !!abilities.clergy;
-  if (!isCrusader && !isPaladin && !isClergy) return abilities;
-  const result = {
-    ...abilities,
-    sanctify: true,
-    ...(isCrusader ? { lucky: true, luckyPhaseBase: true } : {}),
-    ...(isPaladin ? { magicImmunity: true } : {}),
-  };
-  return result;
-}
-
 // An immunity refuses the curses it blocks — at the curse's own cast, not by a later strip. The
 // immunity is enforced where the spell lands, so an immune unit simply never acquires the flag,
 // and nothing later removes one it does carry (`RecalculateUnits` has six flag clears, none a
@@ -1191,11 +1153,8 @@ function abilityValueStatesGrant(key, value) {
 // difference is exactly what a transform granted. For a key with no `template` row that difference
 // throws — the F244.3g rule, unchanged, and `TRANSFORM_SEED_CARRY` is gone. For a key *with* one,
 // the transform's value is carried, which is the status quo neither F252.3 nor F252.4 touches:
-// today that is `lucky` (`applySanctaBasilicaGrant`, `applyPillarOfFaithGrant`) and, since F252.4
-// stopped forcing its seed to `false`, `magicImmunity` (`applySanctaBasilicaGrant`'s Paladin
-// grant). Both origin rows file the grant as `training` with a `transform:` producer, so under
-// F244's rule each owes a positioned `training` step it does not have. That is an F244-family
-// debt, not an innate/marked one — see the F252.3 and F252.4 reports.
+// today only Pillar of Faith still carries Lucky this way. F273.2 positions that grant and
+// removes the remaining transform seed carry; Basilica writes its fields at training rank.
 function seedNonStatRecordFields(version, innate, effective, supplied) {
   const seed = {};
   for (const key of SEEDED_NON_STAT_KEYS) {

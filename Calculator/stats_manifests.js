@@ -349,7 +349,11 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'training:militaryWorkshop', 'training:lightningBlade:breath',
   'training:poolOfRepentance', 'training:dragonMound', 'training:ludusAgoge',
   'training:altarOfTheSun:holyMother', 'training:altarOfTheSun:figures',
-  'training:altarOfTheMoon', 'training:sanctaBasilica', 'training:sanctaBasilica:legacySanctify', 'training:motherFungus',
+  'training:altarOfTheMoon', 'training:sanctaBasilica',
+  'training:sanctaBasilica:monksSanctify', 'training:sanctaBasilica:monksExorcise',
+  'training:sanctaBasilica:inquisitorsSanctify', 'training:sanctaBasilica:inquisitorsExorcise',
+  'training:sanctaBasilica:crusadersLucky', 'training:sanctaBasilica:paladinsMagicImmunity',
+  'training:motherFungus',
   'training:alumniOfAcademy:figures',
   // The Lava Smelter block, `CreateUnit.CAS`:494-498 — five writes in one `ISBUILT(C,BLavaSmelter)`
   // block between `!NOACADEMY!` (473) and `!NOLAVASMELTER!` (502), in the file's own order. Like

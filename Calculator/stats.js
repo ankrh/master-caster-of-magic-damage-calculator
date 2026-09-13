@@ -225,14 +225,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // `training:magitekScience`, `training:militaryDrilling` and `training:temporalDrive`'s three
   // fields; and Energy Weaponry's calculated-record write is `d:energyWeaponry`. The record rather
   // than this map is where all of them land.
-  // F273.1 replaces the old training producer. Its temporary carrier adapter must
-  // distinguish its grant from the selected cast, which is now a positioned source write.
-  const legacyBasilicaAbilities = applySanctaBasilicaGrant(
-    version === 'com2_warlord_1.5.12.9' && 'sanctify' in marionetteDerivation.abilities
-      ? { ...marionetteDerivation.abilities, sanctify: false } : marionetteDerivation.abilities,
-    version, isHero ? 'hero' : baseUnitType, baseUnitRace, unitName);
   const outlanderDerivation = deriveOutlanderReformRecord(
-    applyPillarOfFaithGrant(legacyBasilicaAbilities, version),
+    applyPillarOfFaithGrant(marionetteDerivation.abilities, version),
     // Nothing about the Sapiens label travels here any more. Spirit Link's cast writes it —
     // `SETSTAT(TU,SMultiLabel,1,14)`, under the same gate as the Fantastic clear — and the
     // reform's `NOTSAPIENS` test reads it beside the permanent Fantastic flag, the two able to
@@ -434,12 +428,9 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // in D38 above. The writes are `PROVENANCE[poolOfRepentance]` (`stats_sequence.js`).
   const poolOfRepentance = isWarlord
     && !!abilities.poolOfRepentance && baseUnitRace === 'Rakhshasa' && !isHero;
-  // Sancta Basilica (Warlord, High Men building): +3 Resistance for every High Men unit trained
-  // here (folded into res below). The write is `PROVENANCE[sanctaBasilica]` (`stats_sequence.js`).
-  // The unit-specific Sanctify / Lucky / Magic Immunity grants are applied earlier via
-  // applySanctaBasilicaGrant, whose KNOWN DEFECT note (`stats_identity.js`) records that the
-  // Sanctify half disagrees with `CreateUnit.CAS` — `BACKLOG.md` Q30. Gated on the High Men race;
-  // heroes gain nothing.
+  // Sancta Basilica's +3 Resistance and six native grants are positioned training writes
+  // in stats_sequence.js, keyed on the permanent unit type. The retained High Men/hero
+  // city proxies have their evidence limits in Engine verification evidence.md, D38.
   const sanctaBasilica = isWarlord
     && !!abilities.sanctaBasilica && baseUnitRace === 'High Men' && !isHero;
   // Rust (Warlord Chaos common combat curse): the unit "loses Magical weapons their bonuses and
@@ -2598,9 +2589,6 @@ function prepareUnitStatCalculation(input, castMode = false) {
     // that never happened. The merged set is still what the seed and the rest of the sequence
     // read; it is only the marked phases that need the half.
     cardMarkedAbilities: abilityHalves.markedAbilities,
-    // Temporary preservation of the old building producer; F273.1 replaces this adapter.
-    // Remove the selected cast before asking the existing helper about its training grant.
-    legacySanctaSanctifyAt: () => !!legacyBasilicaAbilities.sanctify,
   });
   // The raw assembly intentionally keeps the implementation fragments close to their formulas.
   // F20 performs one explicit manifest walk here so the executed list is source ordered, every

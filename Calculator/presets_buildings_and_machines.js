@@ -619,38 +619,86 @@ definePresets({
   },
 
   // --- Sancta Basilica ---
-  // High Men building. Every High Men unit trained gains +3 Resistance. Clergy (unit tag),
-  // Crusaders, and Paladins (by name) also gain Sanctify; Crusaders also gain Lucky; Paladins
-  // also gain Magic Immunity. Improved Exorcise and the defending-city True Light are not modelled.
-  // Race-gated to High Men; heroes excluded.
+  // CreateUnit.CAS: +3 Resistance, then exact template branches: 108/231 Sanctify and
+  // Exorcise -1/-3; 111 Lucky only; 113 Magic Immunity only. D38 retains race/hero proxies.
   sanctaBasilicaResistanceWarlord: {
-    desc: 'Sancta Basilica (Warlord): a plain High Men unit gains +3 Resistance. Death Gaze vs res 7+3 = 10 → P(die) = 0 → 0 dmg (without the grant, res 7 → P = 0.3 × 10 HP = 3.0 dmg). No name/Clergy match, so no Sanctify/Lucky/Magic Immunity contaminates the Death Gaze',
+    desc: 'Sancta Basilica (Warlord): a plain High Men unit gains +3 Resistance. Death Gaze vs res 7+3 = 10 → P(die) = 0 → 0 dmg (without the grant, res 7 → P = 0.3 × 10 HP = 3.0 dmg). No matching template id, so no special grant changes the Death Gaze',
     version: V_WARLORD,
     a: { hp:10, abilities: { deathGaze: 0 } },
     b: { res:7, hp:10, race:'High Men', abilities: { sanctaBasilica: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   sanctaBasilicaCrusaderLuckyWarlord: {
-    desc: 'Sancta Basilica (Warlord): a High Men Crusader gains Lucky (+10% To Block). Boulder 10 (100% hit) vs def 5, base 30%+10% = 40% block → 10 − 5×0.4 = 8.0 (without Lucky, 30% block → 8.5). Ranged so no melee counter',
-    version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:10, type:'boulder' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:20 },
-    b: { atk:0, def:5, toBlkMod:0, hp:20, race:'High Men', name:'Crusaders', abilities: { sanctaBasilica: true } },
-    rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 1.095 },
+    desc: 'Roster template 111: six defense dice plus Large Shield 3 at Lucky 40% block against four certain boulder hits (no figure spill). Sum over k=0..3 of (4-k)*Binomial(9,0.4)[k] gives 0.79501824. The Crusader remains mundane.',
+    version: V_WARLORD, bUnitName: 'Crusaders',
+    a: { modernAttacks:{ranged:{strength:4,type:'boulder'}},hitRanged:70,hp:20 },
+    b: { abilities:{sanctaBasilica:true} }, rangedCheck:true,rangedDist:1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.795, sdDmgToB: 0.984 },
   },
   sanctaBasilicaPaladinMagicImmunityWarlord: {
-    desc: 'Sancta Basilica (Warlord): a High Men Paladin gains Magic Immunity, which blocks Death Gaze entirely → 0 dmg (without the grant, res 1+3 = 4 → P = 0.6 × 10 HP = 6.0 dmg)',
-    version: V_WARLORD,
-    a: { hp:10, abilities: { deathGaze: 0 } },
-    b: { res:1, hp:10, race:'High Men', name:'Paladins', abilities: { sanctaBasilica: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    desc: 'Roster template 113 receives Magic Immunity at training. It blocks Stoning Gaze -20; Paladins have innate Death/Illusion Immunity, neither of which blocks this Nature gaze. The surviving four Paladins counter for 4*(6+Holy Bonus 1)*0.3 = 8.4 against zero defense.',
+    version: V_WARLORD,bUnitName:'Paladins',
+    a: {hp:100,abilities:{stoningGaze:-20}},
+    b: {abilities:{sanctaBasilica:true}},
+    expected: { dmgToA: 8.400, sdDmgToA: 2.425, dmgToB: 0, sdDmgToB: 0.000 },
   },
   sanctaBasilicaClergySanctifyWarlord: {
-    desc: 'Sancta Basilica (Warlord): a High Men Clergy attacker gains Sanctify and becomes Life FANTASTIC, so the defender\'s Weapon Immunity does not apply (attacker not normal). atk 6 (100% hit) vs def 2 (100% block) → 6−2 = 4 (without Sanctify the attacker stays normal, Weapon Immunity adds +10 def → 12 → 0 dmg)',
+    desc: 'Roster template 108 receives Sanctify. Its six Clergy figures become Fantastic Life and bypass Weapon Immunity: 6 figures * 2 melee * 30% hit against zero ordinary defense gives 3.6.',
+    version: V_WARLORD,aUnitName:'High Men Monks',
+    a: {abilities:{sanctaBasilica:true}},
+    b: {atk:0,def:0,hp:60,toBlkMod:70,abilities:{weaponImmunity:true}},
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.600, sdDmgToB: 1.587 },
+  },
+  sanctaBasilicaMonksExorciseWarlord: {
+    desc: 'Template 108 writes Exorcise -1. Six Monks each test Fantastic Res 5; the target survives every 60% kill roll with probability 0.4^6. Expected damage is 10*(1-0.4^6)=9.95904. Defense blocks every melee hit.',
+    version: V_WARLORD,aUnitName:'High Men Monks',
+    a: {abilities:{sanctaBasilica:true}},
+    b: {atk:0,def:100,toBlkMod:70,res:5,hp:10,unitType:'fantastic_nature'},
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.959, sdDmgToB: 0.639, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 36.000, sdIrrDmgToB: 12.000 },
+  },
+  sanctaBasilicaInquisitorsExorciseWarlord: {
+    desc: 'Template 231 overwrites innate Exorcise +1 with -3. Four Inquisitors each test Fantastic Res 5; expected damage is 10*(1-0.2^4)=9.984. Defense blocks every melee hit.',
+    version: V_WARLORD,aUnitName:'High Men Inquisitors',
+    a: {abilities:{sanctaBasilica:true}},
+    b: {atk:0,def:100,toBlkMod:70,res:5,hp:10,unitType:'fantastic_nature'},
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.984, sdDmgToB: 0.400, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 32.000, sdIrrDmgToB: 8.000 },
+  },
+  sanctaBasilicaImpostorCrusaderWarlord: {
+    desc: 'A custom unit named Crusaders has no template 111: no Lucky. Boulder 10 at certain hit minus 5 defense dice at 30% gives 8.5.',
     version: V_WARLORD,
-    a: { figs:1, atk:6, hp:10, hitChance:70, weapon:'normal', unitType:'normal', race:'High Men', name:'High Men Monks', abilities: { sanctaBasilica: true, clergy: true } },
-    b: { figs:1, atk:0, def:2, hp:10, toBlkMod:70, unitType:'normal', abilities: { weaponImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+    a: { modernAttacks:{ranged:{strength:10,type:'boulder'}}, hitRanged:70, hp:20 },
+    b: { atk:0, def:5, hp:20, race:'High Men', name:'Crusaders', abilities:{sanctaBasilica:true} },
+    rangedCheck:true, rangedDist:1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.500, sdDmgToB: 1.025 },
+  },
+  sanctaBasilicaImpostorPaladinWarlord: {
+    desc: 'A custom unit named Paladins has no template 113: no Magic Immunity. Death Gaze against resistance 1+3 fails with probability 0.6, for 6 damage.',
+    version: V_WARLORD,
+    a: {hp:10, abilities:{deathGaze:0}},
+    b: {res:1, hp:10, race:'High Men', name:'Paladins', abilities:{sanctaBasilica:true}},
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 4.899 },
+  },
+  sanctaBasilicaImpostorClergyWarlord: {
+    desc: 'Clergy and a Monks name do not substitute for template 108/231. Without training Sanctify, Weapon Immunity blocks all six certain melee hits.',
+    version: V_WARLORD,
+    a: {atk:6, hitChance:70, hp:10, race:'High Men', name:'Monks', abilities:{sanctaBasilica:true,clergy:true}},
+    b: {atk:0,def:2,toBlkMod:70,hp:10,abilities:{weaponImmunity:true}},
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  sanctaBasilicaInnateLuckyWarlord: {
+    desc: 'A custom High Men unit with innate Lucky keeps that input despite having no template 111 grant. Ten certain boulder hits minus five dice at 40% block gives 8.',
+    version: V_WARLORD,
+    a:{modernAttacks:{ranged:{strength:10,type:'boulder'}},hitRanged:70,hp:20},
+    b:{def:5,hp:20,race:'High Men',abilities:{sanctaBasilica:true,lucky:true}},
+    rangedCheck:true,rangedDist:1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8, sdDmgToB: 1.095 },
+  },
+  sanctaBasilicaPaladinSelectedSanctifyWarlord: {
+    desc: 'Custom Paladins-name Clergy has no training Sanctify; its independently selected Sanctify still grants Fantastic Life. Six certain melee hits minus two certain blocks gives 4.',
+    version: V_WARLORD,
+    a:{atk:6,hitChance:70,hp:10,race:'High Men',name:'Paladins',abilities:{sanctaBasilica:true,sanctify:true,clergy:true}},
+    b:{atk:0,def:2,toBlkMod:70,hp:10,abilities:{weaponImmunity:true}},
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4, sdDmgToB: 0.000 },
   },
   sanctaBasilicaNonHighMenWarlord: {
     desc: 'Sancta Basilica (Warlord): a non-High Men unit gets no bonus. Death Gaze vs res 7 → P = 0.3 × 10 HP = 3.0 dmg (a High Men unit would gain +3 Resistance → res 10 → 0 dmg)',
@@ -660,7 +708,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 4.583 },
     vacuity: {
       'b.ability.sanctaBasilica':
-        'Keep, and the absence is the rule under test: eligibility carries `baseUnitRace === \'High Men\'` (stats.js, named building predicate). That race term is the calculator\'s own, and the shared race-building comment in stats.js states it - the Basilica is the High Men city\'s race-exclusive building. The unit-race substitution remains an inference (Reference docs/Engine verification evidence.md, D38). The script gates on the city instead, and the Basilica block carries no unit-race test of its own: CreateUnit.CAS!NOFROSTCLUB!+3 "IF (ISBUILT(C,BBasilica)=0) THEN { GOTO" reads `ISBUILT(C,BBasilica)=0`, `RACE` there is `CITYRACE(C)` (CreateUnit.CAS!NOTLINK!-20 "RACE=CITYRACE(C);"), the +3 Resistance at CreateUnit.CAS!NOFROSTCLUB!+5 "SETSTAT(U,SResist,1,(GetStat(U,SResist,1)+3));" is unconditional, and the four branches under it (CreateUnit.CAS!NOFROSTCLUB!+6..+27 "IF (GetStat(U,STypeID,1)=108) THEN {" "}") key on `STypeID` alone. That negative is block-level, not file-level: CreateUnit.CAS!NOLOGISTIC!+50 "IF (GETSTAT(U,SRace,1)<>RCGeneric) %OR (GETSTAT(U,STypeID,1)=44) THEN { GOTO" does test the unit\'s own `SRace`, in the separate generic-to-racial conversion. The calculator has no city, so it asks the unit. With the race term false the `training:sanctaBasilica` step is skipped (stats_sequence.js:263) and the `u.res += 3` at :264 never lands. applySanctaBasilicaGrant refuses on the same term (stats_identity.js:569-570), so the Sanctify / Lucky / Magic Immunity half is never reached and its KNOWN DEFECT note (stats_identity.js:557-567) is out of scope here. a.ability.deathGaze is the live half - it is the probe the Resistance is read through. sanctaBasilicaResistanceWarlord differs only by carrying `race:\'High Men\'` on b and pins 0 against this 3.000.',
+        'Keep, and the absence is the rule under test: eligibility carries `baseUnitRace === \'High Men\'` (stats.js, named building predicate). That race term is the calculator\'s own, and the shared race-building comment in stats.js states it - the Basilica is the High Men city\'s race-exclusive building. The unit-race substitution remains an inference (Reference docs/Engine verification evidence.md, D38). The script gates on the city instead, and the Basilica block carries no unit-race test of its own: CreateUnit.CAS!NOFROSTCLUB!+3 "IF (ISBUILT(C,BBasilica)=0) THEN { GOTO" reads `ISBUILT(C,BBasilica)=0`, `RACE` there is `CITYRACE(C)` (CreateUnit.CAS!NOTLINK!-20 "RACE=CITYRACE(C);"), the +3 Resistance at CreateUnit.CAS!NOFROSTCLUB!+5 "SETSTAT(U,SResist,1,(GetStat(U,SResist,1)+3));" is unconditional, and the four branches under it (CreateUnit.CAS!NOFROSTCLUB!+6..+27 "IF (GetStat(U,STypeID,1)=108) THEN {" "}") key on `STypeID` alone. That negative is block-level, not file-level: CreateUnit.CAS!NOLOGISTIC!+50 "IF (GETSTAT(U,SRace,1)<>RCGeneric) %OR (GETSTAT(U,STypeID,1)=44) THEN { GOTO" does test the unit\'s own `SRace`, in the separate generic-to-racial conversion. The calculator has no city, so it asks the unit. With the race term false the `training:sanctaBasilica` step is skipped (stats_sequence.js:263) and the `u.res += 3` at :264 never lands. The six native training writes share that retained race/hero gate and none fires here. a.ability.deathGaze is the live half - it is the probe the Resistance is read through. sanctaBasilicaResistanceWarlord differs only by carrying `race:\'High Men\'` on b and pins 0 against this 3.000.',
     },
   },
   sanctaBasilicaHeroExcludedWarlord: {
@@ -671,7 +719,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 4.583 },
     vacuity: {
       'b.ability.sanctaBasilica':
-        'Keep: current calculator behavior; hero evidence and path limits are in Reference docs/Engine verification evidence.md, D38 (Hero terms). The `!isHero` term in `sanctaBasilica` skips `training:sanctaBasilica` and its +3 Resistance for this High Men hero; `applySanctaBasilicaGrant` rejects the same hero. b.unitType=hero is the live half: removing it raises resistance from 7 to 10 and negates the Death Gaze. sanctaBasilicaResistanceWarlord is that one-value non-hero sibling, pinning 0 against this 3.',
+        'Keep: current calculator behavior; hero evidence and path limits are in Reference docs/Engine verification evidence.md, D38 (Hero terms). The `!isHero` term in `sanctaBasilica` skips `training:sanctaBasilica` and its +3 Resistance for this High Men hero; the six type-specific training grants reject the same hero. b.unitType=hero is the live half: removing it raises resistance from 7 to 10 and negates the Death Gaze. sanctaBasilicaResistanceWarlord is that one-value non-hero sibling, pinning 0 against this 3.',
     },
   },
 
