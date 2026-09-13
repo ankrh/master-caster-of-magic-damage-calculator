@@ -170,9 +170,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // F244.3c), and the Outlander reform's four permanent grants left the same way (F244.3d).
   // Race-exclusive building enchantments gate on the unit's intrinsic race/name, supplied by the
   // caller from the selected roster unit. The script itself tests only `ISBUILT(C,B<building>)`
-  // on the training city (`CreateUnit.CAS`); the race is what decides which city can hold the
-  // building at all, so the race test here stands in for a city model the calculator does not
-  // have. Where a script block narrows further it does so by `STypeID`, whose ids are
+  // on the training city (`CreateUnit.CAS`). The seven race comparisons below are retained
+  // city proxies, not proven equivalent unit eligibility tests; the checked manual/changelog,
+  // roster evidence and missing proof live in `Reference docs/Engine verification evidence.md`,
+  // D38. Where a script block narrows further it does so by `STypeID`, whose ids are
   // `Unit rosters/Warlord mod unit data/UNITS.INI`. Custom (hand-entered) units carry neither,
   // so building buffs are inert on them. The display name may be race-prefixed for some
   // units and not others, so name exceptions match with endsWith (always gated by race).
@@ -399,14 +400,14 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // (folded into def below) and, for units that already have a Fire Breath attack, +2 Fire
   // Breath. Like the Military Workshop breath bonus, it boosts an existing fire breath rather
   // than granting one to melee-only units. Gated on the Draconian race — non-Draconian
-  // units and heroes gain nothing, matching the in-game race-exclusive building. The writes are
+  // units and heroes gain nothing, with the race proxy documented in D38 above. The writes are
   // `PROVENANCE[dragonMound]` (`stats_sequence.js`).
   const dragonMound = isWarlord
     && !!abilities.dragonMound && baseUnitRace === 'Draconian' && !isHero;
   // Ludus Agoge (Warlord, Orc building): Orc units trained here gain +1 Attack (melee, folded
   // into atk below), +1 Resistance, and +1 HP. Legionary units gain +1 Movement instead — not
   // modelled here — so they receive no stat bonus. Gated on the Orc race — non-Orc units,
-  // Legionaries, and heroes gain nothing, matching the in-game race-exclusive building. The
+  // Legionaries, and heroes gain nothing, with the race proxy documented in D38 above. The
   // writes are `PROVENANCE[ludusAgoge]` (`stats_sequence.js`), which also carries the +1 ranged
   // strength the building's prose description omits.
   const ludusAgoge = isWarlord
@@ -414,15 +415,15 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Mother Fungus (Warlord, Goblin building): Goblin units trained here gain +2 Attack (melee,
   // folded into atk below), +10% To Defend (folded into toBlock below), and Poison 1 (boosts an
   // existing poison attack, or grants Poison 1 if it has none). The ×2 Spellcharge bonus is not
-  // modelled. Gated on the Goblin race — non-Goblin units and heroes gain nothing, matching the
-  // in-game race-exclusive building. The writes are `PROVENANCE[motherFungus]`
+  // modelled. Gated on the Goblin race — non-Goblin units and heroes gain nothing, with the race
+  // proxy documented in D38 above. The writes are `PROVENANCE[motherFungus]`
   // (`stats_sequence.js`).
   const motherFungus = isWarlord
     && !!abilities.motherFungus && baseUnitRace === 'Goblin' && !isHero;
   // Pool of Repentance (Warlord, Rakhshasa building): Rakhshasa units trained here gain +1 Armor
   // (folded into defBase below) and +1 Resistance (folded into res below). Gated on the Rakhshasa
-  // race — non-Rakhshasa units and heroes gain nothing, matching the in-game race-exclusive
-  // building. The writes are `PROVENANCE[poolOfRepentance]` (`stats_sequence.js`).
+  // race — non-Rakhshasa units and heroes gain nothing, with the race proxy documented
+  // in D38 above. The writes are `PROVENANCE[poolOfRepentance]` (`stats_sequence.js`).
   const poolOfRepentance = isWarlord
     && !!abilities.poolOfRepentance && baseUnitRace === 'Rakhshasa' && !isHero;
   // Sancta Basilica (Warlord, High Men building): +3 Resistance for every High Men unit trained

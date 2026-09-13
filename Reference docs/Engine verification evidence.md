@@ -202,3 +202,57 @@ Missing proof: a Method B reconstruction of `ApplyHeroBonus`'s body, specificall
 `heroabil.ini` entries it maps onto unit fields and whether the `Bonus=0 / Super=No` flag abilities
 (`Lucky` `[18]`, `Charmed` `[14]`) are among them. Until then any step positioning that write is a
 declared inference. Reading: `Caster binary/F257.1 Marionette retort tail.md`.
+
+### D38. Warlord race-building eligibility
+
+Warlord 1.5.12.9. The seven unit-race comparisons in `Calculator/stats.js` substitute the
+unit's template race for the training city's building eligibility. They are retained in this
+evidence pass; a city-exclusive building alone does not prove that substitution for every unit.
+`Calculator/stats_identity.js`, `applySanctaBasilicaGrant`, repeats the High Men comparison for
+the early ability grants. Hero eligibility is a separate question, outside this race-term reading.
+
+| Building / calculator race | Training block in `CreateUnit.CAS` | Version-matched prose |
+|---|---|---|
+| Altar of the Moon / Gnoll | `CreateUnit.CAS~": new effect of Altar of the Moon :"` | Manual PDF p. 51: Gnoll unique building, grants to new units. Changelog v1.5.4.3 explicitly names Gnoll recipients of Rage. |
+| Altar of the Sun / Hawkmen | `CreateUnit.CAS~": new effect of Altar of the Sun :"` | Manual PDF p. 52: Hawkman unique building, new units trained in the city except Holy Mother. |
+| Dragon Mound / Draconian | `CreateUnit.CAS~": new effect of Dragon Mound :"` | Manual PDF p. 51: Draconian unique building, newly trained units from the city. |
+| Ludus Agoge / Orc | `CreateUnit.CAS~": new effect of Agoge :"` | Manual PDF p. 52: Orc unique building, new units; Legionary receives a different bonus. |
+| Mother Fungus / Goblin | `CreateUnit.CAS~": new effect of Mother Fungus :"` | Manual PDF p. 52 explicitly describes Goblin new units. |
+| Pool of Repentance / Rakhshasa | `CreateUnit.CAS~": new effect of Pool of Repentance :"` | Manual PDF p. 52: Rakhshasa unique building, new units produced in the city. |
+| Sancta Basilica / High Men | `CreateUnit.CAS~": new effect of Sancta Basilica :"` | Manual PDF p. 51: High Man unique building, all units trained here. Changelog v1.5.4.3 explicitly names High Man recipients of +3 Resistance. |
+
+Prose source: `Warlord manual v1.5.12.9.html`, named building entries and embedded changelog
+(v1.5.4.3, PDF p. 126). The manual and its changelog were searched for all seven names. These
+establish race association and, for Moon, Fungus and Basilica, describe racial recipients;
+none establishes a general unit-race rejection test equivalent to the calculator's comparison.
+
+The training blocks read `ISBUILT(C,B...)`, not unit race. `RACE=CITYRACE(C)` at
+`CreateUnit.CAS~"RACE=CITYRACE(C);"`; the preceding city-race exclusion skips Dark Elf,
+High Elf and Klackon cities
+(`CreateUnit.CAS!NOBARAY!+3..+8 "IF (RACE=RCDarkElf)" "}"`). The generic conversion at
+`CreateUnit.CAS~": Convert generic units to racial units :"` changes generic units to the
+city race before building grants. The calculator instead tests the pre-conversion template
+race: roster Trireme `[35]`, Galley `[36]` and Catapult `[37]` have `Race=14` in
+`Unit rosters/Warlord mod unit data/UNITS.INI`, rendered as `Special` in `units_warlord.js`.
+For those inputs the calculator rejects all seven race gates, while the script can convert
+the unit and reach the corresponding city-building grant. This is a concrete conditional
+non-equivalence, not merely missing proof. In the other direction, type 44 is excluded from
+conversion: Settlers `[44]` retains `Race=14`, yet only the Sun block excludes that type.
+`MASTER.CAS~"RCGeneric = 14;"` identifies the generic race. These comparisons do not establish
+which particular unit/city/building combinations are reachable in game.
+
+The same roster identifies the named branches (Hunters `[210]`, Witchdoctors `[203]`,
+Legionary `[139]`, Holy Mother `[323]`, and Basilica's `[108]`, `[231]`, `[111]`, `[113]`);
+roster identity does not supply a universal creation eligibility rule. The checked
+`Script source/Warlord 1.5.12.9/buildings.ini` entries `[57]`, `[58]`, `[60]` through `[62]`,
+`[64]`, `[65]` describe building requirements. The companion `races.ini` provides direct
+city-race association through `DisallowedBuildingN`: among these seven buildings, sections
+`[3]`, `[5]`, `[8]`, `[12]`, `[23]`, `[24]`, `[25]` leave only 58, 62, 64, 60, 57, 61, 65
+respectively not disallowed. Race mapping is `MASTER.CAS~"RCDraconian = 3;"`,
+`MASTER.CAS~"RCGnoll =5;"`, `MASTER.CAS~"RCHighMen = 8;"`, `MASTER.CAS~"RCOrc = 12;"`,
+`MASTER.CAS~"RCRakhshasa = 23;"`, `MASTER.CAS~"RCHawkmen = 24;"`,
+`MASTER.CAS~"RCGoblin = 25;"`. This data supports city exclusivity, not produced-unit race;
+compiled enforcement of the field was not read here. The unresolved scope of all seven proxies is the
+relationship between the city-based creation condition and the calculator's unit-race proxy
+over the supported input domain. The off-race preset reasons in
+`Calculator/presets_buildings_and_machines.js` describe current calculator behavior, not that proof.

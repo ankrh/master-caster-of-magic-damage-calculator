@@ -18,8 +18,7 @@ Unrelated work keeps its relative order after this block.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F213.1** | The seven Warlord race-building race terms get a citation or an evidence home. |
-| 2 | **F213.2** | The eight Warlord race-building hero terms get a citation or an evidence home. Needs F213.1. |
+| 2 | **F213.2** | The eight Warlord race-building hero terms get a citation or an evidence home. Uses completed F213.1. |
 | 3 | **F273.1** | Position Sancta Basilica grants and fix the over-wide Sanctify grant; owns Q30/F200 stage 3. Needs F213.2; uses completed F209.2 and F279.3b. |
 | 4 | **F273.2** | Position Pillar of Faith and remove early grant/seed-carry paths. Needs F273.1. |
 | 5 | **F272.4** | Migrate innate/cast Fear and Immolation as the dual-source pilot. Needs F273.2; uses completed F279.3b. |
@@ -1035,42 +1034,18 @@ half is quality work rather than a SPEC requirement.
 Subtasks: **T8.1** `combat.js`; **T8.2** `combat_special_attacks.js`; **T8.3** `combat_effects.js`;
 **T8.4** `combat_abilities.js` and `combat_phases.js`; **T8.5** the rest.
 
-### F213 — The Warlord race-building gates have race and hero terms no script contains
+### F213 - Warlord race-building hero eligibility evidence
 
-T8's class, in one concentrated place, which is why it is filed separately: it is a single coherent
-question about one subsystem rather than a per-file sweep.
+**F213.1 closed.** The seven retained unit-race proxies, version-matched sources and their
+limits are in `Reference docs/Engine verification evidence.md`, D38. No gates were removed.
 
-`stats.js` gates all seven Warlord race buildings on `baseUnitRace === '<race>' && !isHero` —
-Altar of the Moon, Altar of the Sun, Dragon Mound, Ludus Agoge, Mother Fungus, Pool of Repentance
-and Sancta Basilica ([stats.js:158-220](Calculator/stats.js:158)). Per *Source routing* the Warlord
-`.CAS` scripts outrank the compiled behaviour here, and the scripts do not carry those terms:
-
-- **No hero test exists at all.** `CreateUnit.CAS` contains **zero** occurrences of `ISHERO`,
-  checked case-insensitively over the whole file.
-- **No unit-race test appears in any building block.** Each gates on `ISBUILT(C,B<building>)` — the
-  city — and `RACE` in that region is `CITYRACE(C)` (`CreateUnit.CAS:6`). The file's one unit-race
-  read, `GETSTAT(U,SRace,1)<>RCGeneric` at `:78`, is in the separate generic-to-racial conversion.
-
-The comments justify the terms as matching the in-game race-exclusive building: `ISBUILT`
-presupposes a city of that race, the calculator has no city, so it asks the unit. That is coherent
-and may well be right — **the item is to give it a citation or an evidence home, not to remove it.**
-Check the manual, the changelog and `UNITS.INI` before concluding a term is unsourced.
-
-Two terms are already settled and are not in scope: `militaryWorkshopMeleeOnlyExcludedWarlord`'s
-melee-only exclusion **is** script-backed at `CreateUnit.CAS:251-253`, and Ludus Agoge's Legionary
-exclusion at `:339` via `STypeID=139` = Legionary (`Unit rosters/Warlord mod unit data/UNITS.INI:3876`).
-So the gates are a mix, and each must be read on its own rather than swept.
-
-Military Workshop's hero term is a third shape again: it comes from `baseNormalTrainingUnit`
-([stats.js:320](Calculator/stats.js:320)), justified at `stats.js:299-305` from the changelog phrase
-"base normal units" — a source, but a prose one, and worth ruling on.
-
-Roughly 60 declared preset reasons from T2.21–T2.23 now cite `stats.js` for these terms and say
-explicitly that the script does not carry them. Whatever this item settles, those reasons are the
-places that will need re-reading.
-
-Subtasks: **F213.1** the seven race terms, which also opens the evidence entry; **F213.2** the eight
-hero terms into the same entry. Needs F213.1.
+**F213.2** gives the eight hero terms a citation or an evidence home in that same entry.
+The seven race buildings use `!isHero`; Military Workshop obtains its hero term through
+`baseNormalTrainingUnit`. Read each path separately, including the changelog's "base normal
+units" wording, the manual, `UNITS.INI`, `CreateUnit.CAS` and the garrison/retraining script.
+The task records evidence, not permission to remove gates. Re-read the affected preset reasons.
+The script-backed Military Workshop attack-presence and Ludus Agoge Legionary exclusions
+remain outside scope. Uses completed F213.1.
 
 ### F237 — The CAS audit cannot see two shapes of stale citation
 

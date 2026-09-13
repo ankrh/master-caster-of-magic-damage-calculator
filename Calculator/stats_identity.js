@@ -1031,6 +1031,8 @@ function lavaSmelterGrantSteps(unitType, marked) {
 // three under one "Sainthood" display line, which is the likely origin of the conflation, but
 // it is display only and grants no stat. Not corrected here: this round is comment-only and the
 // fix needs a preset plus a full suite run.
+// The High Men race term is a retained city proxy; evidence and missing equivalence proof:
+// `Reference docs/Engine verification evidence.md`, D38.
 function applySanctaBasilicaGrant(abilities, version, unitType, race, name) {
   if (!version || !version.startsWith('com2_warlord') || !abilities.sanctaBasilica
       || race !== 'High Men' || unitType === 'hero') return abilities;
