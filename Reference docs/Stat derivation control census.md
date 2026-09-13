@@ -1456,7 +1456,7 @@ Owners below cover only their stated scope. F264.1 is completed evidence, not an
 | W `card:Figs`, `enchantment:altarOfTheSun,academy,endurance,lionheart` and figure-scaled Explosive consumers | F243 owns the separate figure projection/input-divisor mismatch. Figure writes in CreateUnit and OverlandEndTurn are existing evidence; a second calculator figure run is not an engine schedule. |
 | C1 `enchantment:raiseDead` | F249 owns creation-time placement; F231 owns No Heal producer/healing consequences. CB CMB_Raise_Dead writes/clears and constructor→battlefield calls are present. MoM Raise Dead remains outside F249: P3 includes 131/160 G-RD. |
 | DOS `global:warpReality` | F234 owns current Fantastic+Chaos versus UC's scalar race compare. This is sourced implementation work, not missing binary evidence. |
-| W seven race buildings and eight hero gates named by F213 | F213.1/.2 own evidence/decision on the extra race/hero terms. F273.1/.2 own Sancta Basilica/Sanctify and Pillar of Faith positioning; F209.2 owns reopening CoM2 training coverage and the old F200 narrowing. Other creation/resource producer gaps are P5/P6/P7, not automatically within F213. |
+| W seven race buildings and eight hero gates named by F213 | F213.1/.2 own evidence/decision on the extra race/hero terms. F273.1/.2 own Sancta Basilica/Sanctify and Pillar of Faith positioning; the F209.2 reconciliation below reopens CoM2 training coverage and the old F200 narrowing. Other creation/resource producer gaps are P5/P6/P7, not automatically within F213. |
 | W `enchantment:hierophany,mislead/liability,soulFlay`; `ability:teleporting/undead` and their marked aliases | F272.6 and F272.5 respectively own migration. Hierophany's strip before final normalization can be followed by regrants; compare script selector/pass before changing that order. .3c only supplies persistent execution support. |
 | DOS `ability:destruction`; C1 `enchantment:supremeLight`; W identity rewrite in UnitCalc.CAS | M3 (after F41) owns Destruction. F207 owns obsolete Supreme Light publication suppression. F232 owns W late race rewrite. These are not unowned holes in current-code tracing. |
 | Other captured/live readers and grant families, including Holy Weapon/Breakthrough/Sanctify, Outlander Mechanical, Destiny/Apotheosis, Marionette and Rage | The consumer cells identify actual reads. Capturing a value is not automatically a defect. F279.4 must produce exact one-prompt migration groups before F272.2b/.2c; it is only the planning owner. Known repeated permanent MR-DE/WS-MP/WS-HA writes constrain F279.2/.3c. Unmapped original selector/alias reads go to P8/P9. Unexposed hero/random-grant contexts need P7's explicit interface/dependency proposals; do not silently add controls or random casting. |
@@ -1464,6 +1464,34 @@ Owners below cover only their stated scope. F264.1 is completed evidence, not an
 F202's four flag-only exclusions are reconciled in [F209.1](F209.1.training-flag-reconciliation.md).
 Their existing positioned writes remain outside the qualified Warlord pilot; F279.4 owns
 assignment of the remaining record/selector/schedule work, using the source slices identified there.
+
+### F209.2: training coverage reconciliation
+
+The historical F200 stage 4 text at `0fd0b32:Calculator/BACKLOG.md` excluded permanent
+flag-only writes and narrowed ten Outlander labels plus Lava Smelter. That criterion is
+retired. The following results are checked against the current 1.5.12.9 scripts and calculator,
+not inferred from that historical ruling. F209.1 owns the four overlapping flag rulings above.
+
+| Scope | Available source and implementation | Remaining gap and routing |
+|---|---|---|
+| W Armorclad / Resist Magic | `CreateUnit.CAS` Armorclad block sets permanent EncArmorClad, Defense +6 and conditional EncResistMagic; `OverlandEndTurn.CAS` also has these grant writers. `combat_abilities.js` already has `training:armorclad` and `training:magitekScience`. | Existing writes require permanent/calculated ownership and original gate/entrance reconciliation, not new flag steps. P7M.12 and P9.2 cover the Mechanical/context leads; F279.4 assigns migration. The grouped Armorclad flag/+6 writes must be separated when migrating engine-write traces. |
+| W Power Engine / Haste / Temporal Drive / Flying / Illusion Immunity / Discipline | Permanent CreateUnit writes exist; `training:powerEngine`, `training:temporalDrive` and `training:militaryDrilling` already write the fields. Temporal Drive is the producer name, not an additional independent grant. | F209.1 records selectors, grouped writes and creation/upgrade differences. Extend its Flying three-write migration accounting to Haste and Illusion Immunity; P7M.12/.13/.14 and P6.12 are evidence-routing slices, F279.4 assigns implementation. |
+| W Energy Weaponry / Psycho Force / Pneuma Field | `UnitCalc.CAS!COMBATOVERRIDE!` writes calculated melee AFDoom, SToHit and SToDefend, and AFLifeSteal, respectively. `stats_sequence.js` already has `d:energyWeaponry`, `d:psychoForce`, `d:pneumaField`; research is external context. | These are recalculation writes, not training grants merely because research enables them. Preserve the calculated Armorclad versus permanent SCustomAttribute/Fantastic selector distinction; split Psycho Force's two engine writes in the eventual trace migration. P7M.12/.13/.14 and P9.2; F279.4 assignment. No new fictional Psycho/Pneuma flag is required. Beam Weapon research also has a permanent creation half (`training:energyCannon`); the recalculation classification here names only the three late writes. |
+| W Lava Smelter | All five local permanent grant writes are present in CreateUnit; `lavaSmelterGrantSteps` already positions all five. | F209.1/P7M.8/P4.7 carry remaining context, cast distinction and selector/pass work. A flag-only grant is not exempt from migration. |
+| C2 Weapon / Armor / Level | Base `MODDING.INI` binds `CreateUnit=CreateUnit`; disabling UnitRecalculate does not disable creation. Base `MASTER.CAS` defines ABase=1. Base `CreateUnit.CAS` writes permanent EncMagic for Alchemy outside Barbarian cities; its Philosopher Stone or unblocked Alchemist Guild block writes Magic and ore-gated Mithril/Adamant/Orihalcon. Its Evil Presence-gated Altar of Battle / War College / Barracks branch writes permanent ALevel 4/3/2. `baseStatSteps` already positions selected `weaponMaterial`, `armorMaterial`, `level`. | Local creation-writer evidence is present (SC-Q), not missing. P6.6 still needs complete producer/caller mapping and equivalence between selected material/level values and original grants; selected inputs do not request a city simulation. `stats_sequence.js` claims only Warlord material writers exist and base CoM2 armor writers are unreconstructed; `stats_manifests.js` similarly claims no non-Warlord training-site evidence. These comments and C2 deduced-position metadata need reconciliation with that migration; source availability alone does not prove the consolidated rank. F279.4 assigns it. |
+| C2 Doom Mastery creation | The same base CreateUnit body calls APPLYCHAOSCHANNEL; independent CC inputs already exist. | The script establishes the call, not helper flag choice, complete compiled creation schedule or equivalence to selected CC state. SC-Q/MG-origin and P4.5 (CC casts) retain their exact scopes; F279.4 must explicitly assign the Doom Mastery context/helper subclaim, which P6.6 does not cover. No new control or reconstruction is authorized here. |
+
+No training family above qualifies for the new executor merely because it has a flat-chain
+position: `qualifyHolyWeaponPilotInputs` rejects nonnormal weapon/armor/level and these active
+Warlord marks. Source-present local writes are **implementation/mapping** work; original
+helper behavior and complete creation/retraining caller closure remain **unresolved evidence**,
+with no absent binary extent established by this review. F279.4 must first distinguish available
+source from genuinely missing extents and then assign bounded work. The census proposal labels
+are not approved execution tasks.
+
+Base CoM2's creation script is the finite coverage checked here. Base CoM2's separate `SpellMysticSurge.CAS` random grant loop remains MS-C2; it is not a training path. DOS training and the Warlord race/hero gates are
+not settled here: P5.6 and F213 retain them. Sancta Basilica/Pillar migration remains F273.1/.2.
+No runtime migration, provenance promotion, new task or contract change is made by F209.2.
 
 ### Unowned work proposed for approval
 
@@ -1555,7 +1583,7 @@ Finite source set: MR initial copy and same-field Units.RecalculateUnits.pas bra
 
 Subclaim: MG-origin and unresolved MC-gap field/selector/caller mapping for these exact cells. Existing code needing a locator is distinguished from missing binary extents. F41.3 retains the level table; F213 retains named race/hero gates.
 
-Dependency: Census; quality/training decisions coordinate F209.2. Acceptance: One source-availability ledger for these cells and this subclaim: exact existing branch/field/caller locators, or named missing extent with size status and a separately approvable first packet request. No reconstruction.
+Dependency: Census; quality/training mapping uses the F209.2 reconciliation above. Acceptance: One source-availability ledger for these cells and this subclaim: exact existing branch/field/caller locators, or named missing extent with size status and a separately approvable first packet request. No reconstruction.
 
 | Proposed subtask | Exact key/version cells |
 |---|---|
