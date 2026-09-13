@@ -190,6 +190,24 @@ function runResolutionStepChecks(ctx) {
     elementalDefenseTarget, natureRangedAttacker, 'com_6.08', 0).vsRanged, 20,
   'CoM 1 independently stacks Elemental Armor +12 and Resist Elements +4 on defense');
 
+  // Both-marked card fixtures become expressible when F251.2 replaces the exclusive select.
+  // These trace claims belong here: the fixture moments cannot identify individual writes.
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    const resistanceTrace = [];
+    ctx.dosEffectiveResistance(bothElemental, version, 'nature', resistanceTrace);
+    assertEqual(resistanceTrace.filter(row => /:(elementalArmor|resistElements)$/.test(row.id))
+      .map(row => row.id).join(','), version === 'com_6.08'
+      ? 'dosEffectiveResistance:resistElements' : 'dosEffectiveResistance:elementalArmor',
+    `${version}: elemental resistance traces only the engine write that runs`);
+    const defenseTrace = [];
+    ctx.dosEffectiveDefense(elementalDefenseTarget, version, { elementalEligible: true }, defenseTrace);
+    assertEqual(defenseTrace.filter(row => /:(elementalArmor|resistElements)$/.test(row.id))
+      .map(row => row.id).join(','), version === 'com_6.08'
+      ? 'dosEffectiveDefense:elementalArmor,dosEffectiveDefense:resistElements'
+      : 'dosEffectiveDefense:elementalArmor',
+    `${version}: elemental defense traces writes in engine order`);
+  }
+
   // Battle_Unit_Defense_Special carries one `defense_special` marker that the later immunity
   // steps cash in, so which marker a build writes last decides the result. MoM 1.31 sets the
   // blanket marker first (131:0x9A66E) and the Weapon Immunity one after it (0x9A68C), so

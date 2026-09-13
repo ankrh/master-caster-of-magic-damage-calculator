@@ -130,7 +130,6 @@ const directFunctionIds = new Map([
   ['applyRevenantEffects', 'revenantAbilityDerivation'],
   ['applyAngelicGuardiansEffects', 'angelicGuardiansAbilityDerivation'],
   ['bloodLustMeleeAttack', 'bloodLustMeleeAttack'],
-  ['elemResistBonus', 'elemResistBonus'],
   ['computeDefenseProfile', 'dosEffectiveDefenseProfile'],
   ['applyDoomUAHalving', 'doomAttackStrengthModifiers'],
   ['applyPairToHitModifiers', 'pairToHitModifiers'],

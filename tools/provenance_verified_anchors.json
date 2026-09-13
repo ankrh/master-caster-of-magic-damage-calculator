@@ -351,7 +351,6 @@
   "dosEffectiveResistance:charmed": "1a9a7b318605c0c9526c460bab213ea3a96c38c62eb4c76db9c2e4630318ec4b",
   "dosEffectiveResistance:magicImmunity": "029328be092c7a83ad5dc3c992830aaf43d74c84a504154d9beb560c1f92e08f",
   "dosEffectiveResistance:righteousness": "01fb852cdbde54a133defd16255c8a91ed922bc33ff2c174610e912e04b92afe",
-  "dosEffectiveResistance:elemental": "0a5daf626b350694dc9804a14e91d5340e5b1b89121ee8afa927023c7c264426",
   "dosEffectiveResistance:bless": "0384659b3d628c8865aa27b173797b3b5307aadf902153b80d471731327a187d",
   "dosEffectiveResistance:resistMagic": "f420a1bcdb5ddecfaa08f4f810fea097962d4ae599ea95b52bd9878c899cb67e",
   "touchRiderResistance:lifeRider": "da3d76dad7b24b3409e53bd1bf6386379480d53a593c1029ca62e6bbd858759f",
@@ -372,7 +371,6 @@
   "dosFearRiderResistance:fear": "a4e835949e30d09bba3e1b5848ea5c4da6e2f66e022976130ac1e1586854f39b",
   "dosGazeKillResistance:stoningGaze": "990cfc432dfc5fde16fa53773ee4f6cd48c5251196e1349fc40a58e031bf2723",
   "dosGazeKillResistance:deathGaze": "cd82c3f44e6552a294d205571b5fd37e5319ec9992446fce6ed314e294a71b1a",
-  "elemResistBonus": "132e7de4b4f463c828cbac06c5731675b909e5e7d92ea695a3026f436b4f2c75",
   "dosEffectiveDefense:base": "66a984ac98b59fff093d5288441a4278a97413d6568d81afb8eccdaa04116c66",
   "dosEffectiveDefense:illusion": "1e3bb855e1238242bfd980d9138a603e7301c5a03cac105f2fb9f3be45476b2a",
   "dosEffectiveDefense:largeShield": "155c5ede6c92ae682272256fcac1c2b30b9ad82d087b7fbe899e359e7cc89d13",
@@ -381,9 +379,8 @@
   "dosEffectiveDefense:magicImmunity": "1c91097b955f83ccbd905c510d6c7c076f903d388755096c845ddbdea5dd0e9e",
   "dosEffectiveDefense:bless": "eb5fb01ab70326aa0a584206e9697ad88cfce29915cea1f069e4f87232e9f7e5",
   "dosEffectiveDefense:righteousness": "1da60cf7c2623e46b614913cd7e8c17fede9273f8030f7bb998bb9ca46fe4998",
-  "dosEffectiveDefense:elemental": "dc1c5dbc72ed62c75aefc5d67b9d0ae5c10ea8ff20df926634c6d92c871be0c4",
-  "dosEffectiveDefense:elementalArmor": "91be38ffcef49fb461a7d72292b6fcd5daa2793a693f399b934910bee20d0e3b",
-  "dosEffectiveDefense:resistElements": "91be38ffcef49fb461a7d72292b6fcd5daa2793a693f399b934910bee20d0e3b",
+  "dosEffectiveDefense:elementalArmor": "c08d94bc611f21c511ed5fc51c904090986b6a14fe385573700d5a95ba9e7963",
+  "dosEffectiveDefense:resistElements": "c08d94bc611f21c511ed5fc51c904090986b6a14fe385573700d5a95ba9e7963",
   "dosEffectiveDefense:armorPiercing": "671b0fad8b6c92e6f619f4e17b4fa729e17b3d911abe90cb769176c64c7b66cb",
   "dosEffectiveDefense:weaponImmunityFloor": "cbe5cfb7ce37547fe042f0e45cb860d29f77d81ba36855c980f545b7c97b698b",
   "dosEffectiveDefense:weaponImmunityBonus": "d492d6d9b7599a2fbe72f5b6051cf625f34f4269fdc55989c4e48ee3e6f2d0af",
@@ -391,5 +388,7 @@
   "dosEffectiveDefenseProfile": "43314a32870516325a8639ee0106c3f95f64ef4971422f1d94d18a27dbaa488c",
   "doomAttackStrengthModifiers": "0c53a16f249b7c05af520c0ac28ee137d27ea9d6d1ea84249a305d6ab533b7d6",
   "pairToHitModifiers": "2bdd40c5b2d011bc0aaf796656e65ce7062b13a35d1ed1fe97e3fda359de3cec",
-  "resolutionToBlockContext": "0db8c0a353cad6b4d84736c4e990379a337317e9409dfe08700f279af6f5e47e"
+  "resolutionToBlockContext": "0db8c0a353cad6b4d84736c4e990379a337317e9409dfe08700f279af6f5e47e",
+  "dosEffectiveResistance:elementalArmor": "127e5db70007659f326b80183543846ce7b25c3dbbece69e0a99c28cf8eec43d",
+  "dosEffectiveResistance:resistElements": "0a5daf626b350694dc9804a14e91d5340e5b1b89121ee8afa927023c7c264426"
 }

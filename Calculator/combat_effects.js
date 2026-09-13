@@ -611,11 +611,17 @@ const DOS_RESISTANCE_WRITES = {
     u => { u.effectiveResistance += 30; },
     (u, ctx) => (ctx.realm === 'chaos' || ctx.realm === 'death')
       && hasAbil(u.abilities, 'righteousness')),
-  // PROVENANCE[dosEffectiveResistance:elemental]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:22:123b893c305519061ccb5408
-  elemental: attackSpecificStep('dosEffectiveResistance:elemental', ['effectiveResistance'],
-    (u, ctx) => { u.effectiveResistance += elemResistBonus(u, ctx.version); },
-    (u, ctx) => ctx.elementalRealms.includes(ctx.realm)
-      && (hasElementalArmorEffect(u.abilities) || hasResistElementsEffect(u.abilities))),
+  // MoM's branch skips Resist Elements after Elemental Armor; CoM 1 removes the
+  // Armor write entirely, leaving its Nature-only Resist Elements test.
+  // PROVENANCE[dosEffectiveResistance:elementalArmor]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/combat.c@span:22:123b893c305519061ccb5408
+  elementalArmor: attackSpecificStep('dosEffectiveResistance:elementalArmor', ['effectiveResistance'],
+    u => { u.effectiveResistance += 10; },
+    (u, ctx) => ctx.elementalRealms.includes(ctx.realm) && hasElementalArmorEffect(u.abilities)),
+  // PROVENANCE[dosEffectiveResistance:resistElements]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:22:123b893c305519061ccb5408
+  resistElements: attackSpecificStep('dosEffectiveResistance:resistElements', ['effectiveResistance'],
+    (u, ctx) => { u.effectiveResistance += ctx.resistElementsBonus; },
+    (u, ctx) => ctx.elementalRealms.includes(ctx.realm) && hasResistElementsEffect(u.abilities)
+      && (!ctx.elementalExclusive || !hasElementalArmorEffect(u.abilities))),
   // PROVENANCE[dosEffectiveResistance:bless]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:11:f46c042d7316f5bcefb5255e
   bless: attackSpecificStep('dosEffectiveResistance:bless', ['effectiveResistance'],
     (u, ctx) => { u.effectiveResistance += ctx.blessBonus; },
@@ -627,7 +633,8 @@ const DOS_RESISTANCE_WRITES = {
 };
 
 // One ordered list per engine, written out in full. The three builds transcribe the same
-// address sequence; what separates them is carried as context constants below, in the shape
+// address sequence, with CoM 1 omitting the unreachable Armor write. Bonuses and branch
+// exclusivity are carried as context constants below, in the shape
 // `blessBonus` already takes in the Caster.exe lists.
 const DOS_RESISTANCE_STEPS = Object.freeze({
   'mom_1.31': [
@@ -635,7 +642,8 @@ const DOS_RESISTANCE_STEPS = Object.freeze({
     DOS_RESISTANCE_WRITES.charmed,
     DOS_RESISTANCE_WRITES.magicImmunity,
     DOS_RESISTANCE_WRITES.righteousness,
-    DOS_RESISTANCE_WRITES.elemental,
+    DOS_RESISTANCE_WRITES.elementalArmor,
+    DOS_RESISTANCE_WRITES.resistElements,
     DOS_RESISTANCE_WRITES.bless,
     DOS_RESISTANCE_WRITES.resistMagic,
   ],
@@ -644,7 +652,8 @@ const DOS_RESISTANCE_STEPS = Object.freeze({
     DOS_RESISTANCE_WRITES.charmed,
     DOS_RESISTANCE_WRITES.magicImmunity,
     DOS_RESISTANCE_WRITES.righteousness,
-    DOS_RESISTANCE_WRITES.elemental,
+    DOS_RESISTANCE_WRITES.elementalArmor,
+    DOS_RESISTANCE_WRITES.resistElements,
     DOS_RESISTANCE_WRITES.bless,
     DOS_RESISTANCE_WRITES.resistMagic,
   ],
@@ -652,7 +661,7 @@ const DOS_RESISTANCE_STEPS = Object.freeze({
     DOS_RESISTANCE_WRITES.base,
     DOS_RESISTANCE_WRITES.charmed,
     DOS_RESISTANCE_WRITES.magicImmunity,
-    DOS_RESISTANCE_WRITES.elemental,
+    DOS_RESISTANCE_WRITES.resistElements,
     DOS_RESISTANCE_WRITES.bless,
     DOS_RESISTANCE_WRITES.resistMagic,
   ],
@@ -671,6 +680,8 @@ function dosEffectiveResistance(target, version, realm, trace = null) {
     blessBonus: version === 'com_6.08' ? 5 : 3,
     // CoM 1 replaced the Chaos arm of the elemental gate with a NOP at com1:0x990DC.
     elementalRealms: version === 'com_6.08' ? ['nature'] : ['chaos', 'nature'],
+    resistElementsBonus: version === 'com_6.08' ? 4 : 3,
+    elementalExclusive: version !== 'com_6.08',
     ...(trace ? { trace } : {}),
   };
   // Same ungated shape as the Caster.exe lists: no step carries a version predicate, so the
@@ -912,16 +923,6 @@ function hasElementalArmorEffect(abilities) {
     || abilVal(abilities, 'elemArmor', 'none') === 'elementalArmor';
 }
 
-// Bonus amounts to a unit's resistance vs Stoning. CoM RE +4 (Nature only); in MoM,
-// Elemental Armor's +10 wins over Resist Elements' +3 when both are present.
-// PROVENANCE[elemResistBonus]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:21:d4c342b397e25bb4de7c2e8e
-// STAT-FORMULA[elemResistBonus]
-function elemResistBonus(unit, version) {
-  if (version === 'com_6.08') return hasResistElementsEffect(unit.abilities) ? 4 : 0;
-  if (hasElementalArmorEffect(unit.abilities)) return 10;
-  return hasResistElementsEffect(unit.abilities) ? 3 : 0;
-}
-
 function computeCasterDefenseForAttack(target, attacker, version, vertigoDefPenalty, attackType,
   chainSink = null) {
   const aArmorPiercing = hasAbil(attacker.abilities, 'armorPiercing');
@@ -1095,24 +1096,17 @@ const DOS_DEFENSE_WRITES = {
   righteousness: attackSpecificStep('dosEffectiveDefense:righteousness', ['defenseSpecial'],
     u => { u.defenseSpecial = DOS_DEFENSE_FULL; },
     (u, ctx) => ctx.righteousnessEligible && hasAbil(u.abilities, 'righteousness')),
-  // PROVENANCE[dosEffectiveDefense:elemental]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/combat.c@span:30:3fc4cd987afcc5ead9252efc
-  elemental: attackSpecificStep('dosEffectiveDefense:elemental', ['effectiveDefense'],
-    u => {
-      u.effectiveDefense += hasElementalArmorEffect(u.abilities) ? 10
-        : hasResistElementsEffect(u.abilities) ? 3 : 0;
-    },
-    (u, ctx) => ctx.elementalEligible
-      && (hasElementalArmorEffect(u.abilities) || hasResistElementsEffect(u.abilities))),
-  // CoM 1 splits the MoM else-if into two independent tests, so both bonuses can land.
-  // PROVENANCE[dosEffectiveDefense:elementalArmor]: VERIFIED versions=com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:30:3fc4cd987afcc5ead9252efc
+  // MoM's jump at 0x9A753 skips Resist Elements when Armor fired. CoM 1
+  // replaces that jump with NOPs, so the same two writes become independent.
+  // PROVENANCE[dosEffectiveDefense:elementalArmor]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:30:3fc4cd987afcc5ead9252efc
   elementalArmor: attackSpecificStep('dosEffectiveDefense:elementalArmor', ['effectiveDefense'],
-    u => { u.effectiveDefense += 12; },
+    (u, ctx) => { u.effectiveDefense += ctx.elementalArmorBonus; },
     (u, ctx) => ctx.elementalEligible && hasElementalArmorEffect(u.abilities)),
-  // PROVENANCE[dosEffectiveDefense:resistElements]: VERIFIED versions=com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:30:3fc4cd987afcc5ead9252efc
+  // PROVENANCE[dosEffectiveDefense:resistElements]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:30:3fc4cd987afcc5ead9252efc
   resistElements: attackSpecificStep('dosEffectiveDefense:resistElements', ['effectiveDefense'],
-    u => { u.effectiveDefense += 4; },
-    (u, ctx) => ctx.elementalEligible && hasResistElementsEffect(u.abilities)),
-  // Signed division truncating toward zero; Defense is nonnegative at this point.
+    (u, ctx) => { u.effectiveDefense += ctx.resistElementsBonus; },
+    (u, ctx) => ctx.elementalEligible && hasResistElementsEffect(u.abilities)
+      && (!ctx.elementalExclusive || !hasElementalArmorEffect(u.abilities))),
   // PROVENANCE[dosEffectiveDefense:armorPiercing]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:7:654e34cd21930e64d987422a
   armorPiercing: attackSpecificStep('dosEffectiveDefense:armorPiercing', ['effectiveDefense'],
     u => { u.effectiveDefense = Math.trunc(u.effectiveDefense / 2); },
@@ -1144,7 +1138,8 @@ const DOS_DEFENSE_STEPS = Object.freeze({
     DOS_DEFENSE_WRITES.magicImmunity,
     DOS_DEFENSE_WRITES.bless,
     DOS_DEFENSE_WRITES.righteousness,
-    DOS_DEFENSE_WRITES.elemental,
+    DOS_DEFENSE_WRITES.elementalArmor,
+    DOS_DEFENSE_WRITES.resistElements,
     DOS_DEFENSE_WRITES.armorPiercing,
     DOS_DEFENSE_WRITES.weaponImmunityFloor,
     DOS_DEFENSE_WRITES.defenseSpecial,
@@ -1158,7 +1153,8 @@ const DOS_DEFENSE_STEPS = Object.freeze({
     DOS_DEFENSE_WRITES.magicImmunity,
     DOS_DEFENSE_WRITES.bless,
     DOS_DEFENSE_WRITES.righteousness,
-    DOS_DEFENSE_WRITES.elemental,
+    DOS_DEFENSE_WRITES.elementalArmor,
+    DOS_DEFENSE_WRITES.resistElements,
     DOS_DEFENSE_WRITES.armorPiercing,
     DOS_DEFENSE_WRITES.weaponImmunityFloor,
     DOS_DEFENSE_WRITES.defenseSpecial,
@@ -1195,6 +1191,9 @@ function dosEffectiveDefense(target, version, attack, trace = null) {
     righteousnessEligible: !!attack.righteousnessEligible,
     blessEligible: !!attack.blessEligible,
     elementalEligible: !!attack.elementalEligible,
+    elementalArmorBonus: isCoM1 ? 12 : 10,
+    resistElementsBonus: isCoM1 ? 4 : 3,
+    elementalExclusive: !isCoM1,
     armorPiercing: !!attack.armorPiercing,
     weaponImmunityEligible: !!attack.weaponImmunityEligible,
     largeShieldBonus: isCoM1 ? 3 : 2,

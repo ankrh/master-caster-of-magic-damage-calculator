@@ -858,7 +858,7 @@ Resist Elements are +10 / +3 on theirs.
 | `UE_BLESS` | +3, realm Chaos or Death | **+5**, same realms (`0x9912A`) |
 
 Righteousness (+30) and Resist Magic (+5) are unchanged. This settles verification item **D7**'s CoM 1
-half: `elemResistBonus`'s CoM branch — +4 for Resist Elements, nothing for Elemental Armor — is
+half: `DOS_RESISTANCE_STEPS.com_6.08`'s Resist Elements write — +4 for Resist Elements, nothing for Elemental Armor — is
 right, and the inversion against MoM is real rather than a transcription error. Note the realm
 narrowing that comes with it: CoM 1's Resist Elements no longer answers Chaos-realm effects at
 all on the resistance side, while on the *defence* side it still covers both realms (see
