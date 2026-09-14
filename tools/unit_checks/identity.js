@@ -910,6 +910,28 @@ function runIdentityChecks(ctx) {
   assertEqual(first.abilities.baseFantastic, false,
     'The permanent Fantastic flag is published off the boundary record');
 
+  const raised = ctx.deriveUnitStats(baseUnitInput({
+    version: 'com2_1.05.11',
+    identity: ctx.createCustomUnitIdentity('com2_1.05.11', {
+      baseRace: 'Death', baseFantastic: false,
+    }),
+    markedAbilities: { raiseDead: true },
+  }));
+  assertEqual(raised.abilities.liveRace, 'No Heal',
+    'Raise Dead leaves the modern live race at No Heal');
+  assertEqual(raised.raceNoHeal, true,
+    'Raise Dead publishes the No Heal race producer used by natural healing');
+  assertEqual(ctx.combatHealStateFromUnit(raised).raceNoHeal, true,
+    'Combat healing receives the derived No Heal race producer');
+  const ordinary = ctx.deriveUnitStats(baseUnitInput({
+    version: 'com2_1.05.11',
+    identity: ctx.createCustomUnitIdentity('com2_1.05.11', {
+      baseRace: 'Death', baseFantastic: false,
+    }),
+  }));
+  assertEqual(ordinary.raceNoHeal, false,
+    'An ordinary Death unit does not publish the No Heal race producer');
+
   first.abilities.liveRace = 'Chaos';
   first.abilities.liveFantastic = true;
   const second = ctx.deriveUnitStats(customInput);

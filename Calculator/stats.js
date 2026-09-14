@@ -3253,6 +3253,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
     || hasAbil(combatAbilities, 'undead')
     || hasAbil(combatAbilities, 'animated')
     || hasAbil(combatAbilities, 'mysticSurge'));
+  // `CanHealNaturally` has a separate scalar arm for the engine's RCNoHeal race. Raise Dead
+  // reaches that arm through the finished identity record, so publish the derived field beside
+  // the other healing state rather than asking combat normalization to infer it from a token.
+  const raceNoHeal = statUnit.race === 'No Heal';
 
   const result = {
     // Base values (for display)
@@ -3304,6 +3308,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     undeadDamage,
     baseBonusHp,
     noHealing,
+    raceNoHeal,
     rangedType: finalRangedType, thrownType: finalThrownType,
     cityWallBonus,
     // The material and ladder rows the sequence resolved from the record, republished for the

@@ -25,7 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 13 | **F231** | Resolve the No Heal missing producer/healing reader. Needs F249. |
 | 14 | **B02.M** | Nonhero base statistics, figures and damage records, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 15 | **F243** | Resolve the figure-dependent writes using the settled record schedule. Uses completed F279.2. |
 | 16 | **B04.M** | Nonhero attack channels and block thresholds, modern. Exact cells/dependencies/acceptance in the filed plan. |
@@ -419,20 +418,6 @@ hero — passes the binary's test and fails the calculator's.
 The same F195 shape as F224, but in a **scalar-form** consumer: the block compares `U.race`, so it
 must not gain the recovery clause and no F224.2 subtask picks it up. The fix is the Fantastic term
 alone.
-
-### F231 — `unit.raceNoHeal` has no producer, and Raise Dead heals naturally
-
-Category: **faithfulness**. Filed 2026-09-01 on the user's approval, out of the F224.1 sweep.
-
-`CanHealNaturally`'s realm arm ([engine.js:336](Calculator/engine.js:336), `:355`) reads
-`unit.raceNoHeal` against the binary's `Units[u].race = RCNoHeal` (`$005ECB8B..$005ECBB9`), but
-nothing in the calculator ever writes that field. The live consequence is Raise Dead:
-[stats_identity.js:398](Calculator/stats_identity.js:398) writes race `No Heal` and no `noHealing`
-term names it, so a raised unit heals where the engine forbids it. Mystic Surge is already covered
-by `noHealing` and is not the missing case.
-
-Either give the field a producer at the Raise Dead write or delete it and route the case through
-`noHealing`; the reading decides which.
 
 ### F280 — Modern Supernatural damage floor has an effective-defense gate
 

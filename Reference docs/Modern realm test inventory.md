@@ -97,13 +97,12 @@ repeated.
    (`Calculator/stats_identity.js:166-174`). A Life-race hero — Torin, a Sanctified hero —
    therefore fails the calculator's gate where `U.race = RCLife` passes. Same shape as the F195
    defect, but in a scalar-form consumer, so F224.2's membership reader does not fix it.
-2. **S11 has no producer.** `raceNoHeal` is defaulted at `Calculator/engine.js:336`, propagated at
-   `Calculator/combat_phases.js:354` and read at `Calculator/engine.js:355,406`, but nothing in the
-   repository assigns it a value: `deriveUnitStats` publishes no such field. `noHealing`
+2. **S11 is produced from the finished identity.** `deriveUnitStats` publishes `raceNoHeal` from
+   its finished `race` record (`Calculator/stats.js`), `Calculator/combat_phases.js:354` carries it
+   into the healing state, and `Calculator/engine.js:355,406` reads it. `noHealing`
    (`Calculator/stats.js:2650-2653`, `Calculator/combat_phases.js:317-321`) already covers Undead,
-   Animate Dead and Mystic Surge, so the one case the dead realm arm loses is **Raise Dead**, whose
-   `training:raiseDead` step writes race `No Heal` (`Calculator/stats_identity.js:398-401`) and which no
-   `noHealing` term names.
+   Animate Dead and Mystic Surge; **Raise Dead** reaches the separate RCNoHeal arm through its
+   `training:raiseDead` / `c:noHealConversion` race write.
 3. **Unmodelled modern realm tests.** Warlord's realm-mastery bonuses
    (`UnitCalcPre.CAS!NOGOBLINPOX!+5..+9 "IF ( (SPELLSTATE(W,SGaiaMastery)=2) %AND (GETSTAT(U,SRace,0)=RCNature) )" "%OR ( (SPELLSTATE(W,SDeathMastery)=2) %AND ( (GETSTAT(U,SRace,0)=RCDeath) %OR (GetEnchantmentFlag(U,EncUndead,0)>0) %OR (GetEnchantmentFlag(U,EncRevenant,0)>0) %OR (GetEnchantmentFlag(U,EncVampirism,0)>0) ) )"`, `UnitCalc.CAS!NOTMECHANICWITHHERO!+2..+54 "IF (GetStat(U,SRace,0)<RCArcane) %OR (GetStat(U,SRace,0)>RCDeath) THEN { GOTO" "IF (GetStat(U,SRace,0)<>RCDeath) THEN { GOTO"`), Ice Age (`UnitCalc.CAS!NOTHEAVY!+4 "IF (GetStat(U,SRace,0)=RCNature) %AND ( HASGLOBAL(W,GEIceAge) > 0 ) THEN {"`), the
    Fiery-Fury-with-Darkness block (`UnitCalcPre.CAS!NOTUPHILL!+7..+36 ": Effect of Fiery Fury conjunct with Darkness :"`, which reads `GetStat(U,SRace,1)`,
