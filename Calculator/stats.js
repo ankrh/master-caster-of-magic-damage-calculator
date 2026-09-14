@@ -3180,7 +3180,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
       sourceLabel: 'Academy', phase: 'training', writes: ['figs'],
       when: () => alumniOfAcademy, apply: u => { u.figs += 2; } }),
   ];
-  const figureRecord = { figs: baseFigs };
+  const figureRecord = { figs: castMode && isCoM2 ? statUnit.figures : baseFigs };
   const figureUnit = runStatInvocation(statExecutionRun, {
     id: 'calculator:figures', routine: 'calculator.figures', label: 'Figure calculation',
     parentId: flatInvocation.descriptor.id, arguments: { version },

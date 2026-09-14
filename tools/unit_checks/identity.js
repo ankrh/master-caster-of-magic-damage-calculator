@@ -803,6 +803,7 @@ function runIdentityChecks(ctx) {
   runDosCastBlockRecordChecks(ctx);
   runDosCastGazeRecordChecks(ctx);
   runModernCastIdentityRecordChecks(ctx);
+  runModernCastBaseRecordChecks(ctx);
   runInputBoundaryRecordChecks(ctx);
   runUnittypeIdTableChecks(ctx);
   runCardStateIdentityChecks(ctx);
@@ -1224,6 +1225,79 @@ function runDosCastIdentityRecordChecks(ctx) {
       assertEqual(state.calculated[field], expected[field],
         `${version}/custom: DOS load copies ${field} to the calculated record`);
     }
+  }
+}
+
+// B02.M: modern cast preparation carries base statistics, maximum figures and damage caches
+// through BaseUnits[] and the recalculation copy into Units[]. A second recalculation must reset
+// calculated mutations from the persistent record rather than accumulating stale combat state.
+function runModernCastBaseRecordChecks(ctx) {
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const input = baseUnitInput({ version, figs: 3, dmg: 7, atk: 11, def: 12, res: 13, hp: 14,
+      markedAbilities: { holyWeapon: true } });
+    input.version = version;
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(input));
+    program.initialize(state);
+    const persistent = state.persistent.units[0];
+    const calculated = state.calculated.units[0];
+    const published = program.publish(state);
+    assertEqual(published.figs, 3,
+      `${version}: cast publication reads native modern figures`);
+    assertEqual(published.noHealing, false,
+      `${version}: modern base-record initialization keeps no-healing false`);
+    for (const [recordName, record] of [['persistent', persistent], ['calculated', calculated]]) {
+      for (const field of ['atk', 'def', 'res', 'hp']) {
+        assertEqual(record[field], input[field],
+          `${version}: ${recordName} modern record carries ${field}`);
+      }
+      assertEqual(record.figures, 3,
+        `${version}: ${recordName} modern record carries native figures`);
+      assertEqual(record.Totaldamage, 7,
+        `${version}: ${recordName} modern record carries Totaldamage`);
+      assertEqual(record.Irrecoverabledamage, 0,
+        `${version}: ${recordName} modern record initializes Irrecoverabledamage`);
+      assertEqual(record.Undeaddamage, 0,
+        `${version}: ${recordName} modern record initializes Undeaddamage`);
+      assertEqual(record.Overdamage, 0,
+        `${version}: ${recordName} modern record initializes Overdamage`);
+      assertEqual(record.bonushp, 0,
+        `${version}: ${recordName} modern record initializes bonushp`);
+    }
+
+    calculated.atk = 99;
+    calculated.Totaldamage = 99;
+    ctx.runModernRecalculation(state, program.routines,
+      { com: true, tap: -1, tax: -1, tay: -1 });
+    assertEqual(calculated.atk, input.atk,
+      `${version}: modern recalculation resets calculated attack from BaseUnits`);
+    assertEqual(calculated.Totaldamage, 7,
+      `${version}: modern recalculation resets calculated damage from BaseUnits`);
+
+    persistent.Totaldamage = 13;
+    ctx.runModernRecalculation(state, program.routines,
+      { com: true, tap: -1, tax: -1, tay: -1 });
+    assertEqual(calculated.Totaldamage, 13,
+      `${version}: modern recalculation retains persistent damage state`);
+
+    const missingProgram = ctx.buildUnitCastProgram(version);
+    const missingRecords = missingProgram.prepare(input);
+    delete missingRecords.persistent.units[0].figures;
+    let missingMessage = '';
+    try {
+      missingProgram.initialize(ctx.createCastState(version, missingRecords));
+    } catch (error) {
+      missingMessage = error.message;
+    }
+    assert(missingMessage.includes('persistent modern base record.figures'),
+      `${version}: missing native figure field fails before modern preparation`);
+
+    const wide = { ...input, atk: 128 };
+    assert(ctx.unitCastDomain(wide).reasons.some(reason => reason.includes('native numeric domain:atk')),
+      `${version}: signed-byte overflow remains an explicit refused native domain`);
+    const exhausted = { ...input, dmg: 42 };
+    assert(ctx.unitCastDomain(exhausted).reasons.includes('dead or exhausted unit'),
+      `${version}: exhausted units remain an explicit refused native domain`);
   }
 }
 

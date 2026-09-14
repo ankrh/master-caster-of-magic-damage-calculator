@@ -128,6 +128,12 @@ const DOS_CAST_IDENTITY_FIELDS = Object.freeze(['race', 'fantastic', 'unittype',
 // required group explicit at the cast boundary so a missing roster/custom field cannot silently
 // become an invented default.
 const MODERN_CAST_IDENTITY_FIELDS = DOS_CAST_IDENTITY_FIELDS;
+// B02.M: modern BaseUnits[] and Units[] carry the native base stat words, figure count and damage
+// cache that the recalculation copy/reset must preserve.
+const MODERN_CAST_BASE_RECORD_FIELDS = Object.freeze([
+  'atk', 'def', 'res', 'hp', 'figures', 'Totaldamage', 'Irrecoverabledamage',
+  'Undeaddamage', 'Overdamage', 'bonushp',
+]);
 // B02.D: the DOS constructor receives the base stat fields and figure/damage storage from the
 // persistent unit record. These are record members, not values reconstructed by the combat load.
 const DOS_CAST_BASE_RECORD_FIELDS = Object.freeze([
@@ -676,18 +682,25 @@ function buildUnitCastProgram(version) {
           ...(version === 'com2_warlord_1.5.12.9'
             ? { sanctify: false, spiritLink: false, destiny: false, rust: false } : {}) };
       plan = prepareUnitStatCalculation({ ...value, markedAbilities: castMarks }, true);
-      const seed = { ...copyCastRecord(plan.seed), Max_Figures: Number(value.figs || 1), holyWeaponPresent: false,
+      const seed = { ...copyCastRecord(plan.seed), holyWeaponPresent: false,
         holyWeaponConsumed: false };
       if (modern) {
         // Explicit overland/combat starting context; F273.1e does not prove a template
         // incombat zero (NewUnit's noncombat branch retains that byte).
         const overlandRequested = version === 'com2_warlord_1.5.12.9'
           && ['sanctify', 'spiritLink', 'destiny'].some(key => value.markedAbilities?.[key]);
-        const record = { ...seed, dead: false, incombat: !overlandRequested, owner: 0,
+        const record = { ...seed,
+          atk: Math.max(0, parseInt(value.atk) || 0),
+          def: Math.max(0, parseInt(value.def) || 0),
+          res: Math.max(0, parseInt(value.res) || 0),
+          hp: Math.max(1, parseInt(value.hp) || 1),
+          figures: Math.max(1, parseInt(value.figs) || 1),
+          dead: false, incombat: !overlandRequested, owner: 0,
           clergy: !!value.innateAbilities?.clergy,
           // F273.1e: LoadUnitsINI word +$506 zero survives the nonhero NewUnit copy.
           // Normal RTL/INI ownership and nonaliasing are the source composition boundary.
-          Totaldamage: Number(value.dmg || 0), Overdamage: 0, experience: 0,
+          Totaldamage: Math.max(0, parseInt(value.dmg) || 0), Irrecoverabledamage: 0,
+          Undeaddamage: 0, Overdamage: 0, bonushp: 0, experience: 0,
           // F273.1e $629BB7/$629BC4/$629BD1 initialize the template location to 1.
           // Representative valid indices only; no terrain or stack state is inferred.
           plane: 1, overlandx: 1, overlandy: 1,
@@ -696,6 +709,9 @@ function buildUnitCastProgram(version) {
           ItemEnchantmentFlags: {}, CombatEnchantmentFlags: {}, OverlandEnchantmentFlags: {} };
         for (const field of MODERN_CAST_IDENTITY_FIELDS) {
           requiredCastField(record, field, 'persistent modern identity record');
+        }
+        for (const field of MODERN_CAST_BASE_RECORD_FIELDS) {
+          requiredCastField(record, field, 'persistent modern base record');
         }
         return { template: { seed, spells: version === 'com2_warlord_1.5.12.9'
           ? { sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 },
@@ -706,8 +722,9 @@ function buildUnitCastProgram(version) {
           external: { modeledUnitCount: 1, holyArms: !!value.markedAbilities?.holyArms,
             isCombat: record.incombat, caster: 0, enemyCaster: 1, target: 1 } };
       }
-      return { template: { battlePrefix: seed, toHit: 30 + Number(value.toHitMod || 0) },
-        persistent: { ...seed, type: seed.unittype, unit_idx: 0, owner_idx: 0,
+      const dosSeed = { ...seed, Max_Figures: Number(value.figs || 1) };
+      return { template: { battlePrefix: dosSeed, toHit: 30 + Number(value.toHitMod || 0) },
+        persistent: { ...dosSeed, type: seed.unittype, unit_idx: 0, owner_idx: 0,
           mutations: 0, enchantments: 0, Damage: Math.max(0, parseInt(value.dmg) || 0) },
         calculated: {}, external: { modeledUnitCount: 1, holyArms: !!value.markedAbilities?.holyArms } };
     },
@@ -718,10 +735,17 @@ function buildUnitCastProgram(version) {
         for (const field of MODERN_CAST_IDENTITY_FIELDS) {
           requiredCastField(persistentRecord, field, 'persistent modern identity record');
         }
+        for (const field of MODERN_CAST_BASE_RECORD_FIELDS) {
+          requiredCastField(persistentRecord, field, 'persistent modern base record');
+        }
       }
       invokeCastRoutine(state, routines, 'pilot.prepare');
       if (modern) {
         runModernRecalculation(state, routines, { com: base(state).incombat, tap: -1, tax: -1, tay: -1 });
+        const calculatedRecord = requiredCastField(state.calculated, 'units', 'calculated')[0];
+        for (const field of MODERN_CAST_BASE_RECORD_FIELDS) {
+          requiredCastField(calculatedRecord, field, 'calculated modern base record');
+        }
       }
       else initializeDosCastState(state, routines);
     },

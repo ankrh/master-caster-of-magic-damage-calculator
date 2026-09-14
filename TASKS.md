@@ -25,7 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 14 | **B02.M** | Nonhero base statistics, figures and damage records, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 15 | **F243** | Resolve the figure-dependent writes using the settled record schedule. Uses completed F279.2. |
 | 16 | **B04.M** | Nonhero attack channels and block thresholds, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 17 | **N01.a.M** | gaze fields. Exact cells/dependencies/acceptance in the filed plan. |
