@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { calculatorFiles } = require('../provenance_audit');
 const { repoRoot } = require('../calculator_sources');
-const { evalInContext, assert, assertEqual, assertClose, baseUnitInput } = require('./assertions');
+const { evalInContext, assert, assertEqual, assertClose, assertDeepEqual, baseUnitInput } = require('./assertions');
 
 function calculatorSource(file) {
   return fs.readFileSync(path.join(repoRoot, ...file.split('/')), 'utf8').replace(/\r\n/g, '\n');
@@ -807,6 +807,7 @@ function runIdentityChecks(ctx) {
   runModernCastBaseRecordChecks(ctx);
   runModernCastAttackRecordChecks(ctx);
   runModernCastGazeRecordChecks(ctx);
+  runModernCastRiderRecordChecks(ctx);
   runInputBoundaryRecordChecks(ctx);
   runUnittypeIdTableChecks(ctx);
   runCardStateIdentityChecks(ctx);
@@ -1421,6 +1422,60 @@ function runModernCastGazeRecordChecks(ctx) {
     }
     assert(message.includes('persistent modern gaze record.doomgaze'),
       `${version}: missing native modern gaze field fails before recalculation`);
+  }
+}
+
+// N01.b.M: modern UnitT carries the six modern touch/rider values in AttackFlagsT's native
+// global record, with empty melee/ranged records preserved as independent storage.
+function runModernCastRiderRecordChecks(ctx) {
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const input = baseUnitInput({ version, innateAbilities: {
+      stoningTouch: -1, deathTouch: -3, lifeSteal: -2, poison: 4, destruction: 0, exorcise: -3,
+    } });
+    input.version = version;
+    const program = ctx.buildUnitCastProgram(version);
+    const records = program.prepare(input);
+    const state = ctx.createCastState(version, records);
+    program.initialize(state);
+    const expected = {
+      lifesteal: true, poison: true, destruction: true, stoningtouch: true,
+      deathtouch: true, exorcise: true,
+      lifestealvalue: -2, poisonvalue: 4, destructionvalue: 0,
+      stoningtouchvalue: -1, deathtouchvalue: -3, exorcisevalue: -3,
+    };
+    for (const field of ['attackflags', 'meleeflags', 'rangedflags']) {
+      const record = state.persistent.units[0][field];
+      assert(record && typeof record === 'object',
+        `${version}: persistent modern rider record carries ${field}`);
+      if (field === 'attackflags') {
+        for (const [key, value] of Object.entries(expected)) {
+          assertEqual(record[key], value,
+            `${version}: persistent modern AttackFlagsT carries ${key}`);
+        }
+      }
+      assertDeepEqual(state.calculated.units[0][field], record,
+        `${version}: calculated modern rider record copies ${field}`);
+    }
+    const published = program.publish(state);
+    for (const [key, value] of Object.entries({
+      stoningTouch: -1, deathTouch: -3, lifeSteal: -2, poison: 4, destruction: 0, exorcise: -3,
+    })) {
+      assertEqual(published.abilities[key], value,
+        `${version}: publication reads native modern ${key}`);
+    }
+    assert(ctx.unitCastDomain(input).reasons.every(reason => !reason.startsWith('innateAbilities:')),
+      `${version}: modern rider inputs are admitted native fields`);
+
+    const missing = program.prepare(input);
+    delete missing.persistent.units[0].attackflags;
+    let message = '';
+    try {
+      program.initialize(ctx.createCastState(version, missing));
+    } catch (error) {
+      message = error.message;
+    }
+    assert(message.includes('persistent modern rider record.attackflags'),
+      `${version}: missing native modern rider field fails before recalculation`);
   }
 }
 

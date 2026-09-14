@@ -26,7 +26,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 | # | Subtask | Next outcome |
 |---|---|---|
 | 17 | **N01.a.M** | gaze fields. Exact cells/dependencies/acceptance in the filed plan. |
-| 19 | **N01.b.M** | touch/rider fields. Exact cells/dependencies/acceptance in the filed plan. |
 | 20 | **N05.D** | provided auras, caster fields and Long Range, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 21 | **N05.M** | provided auras, caster fields and Long Range, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 22 | **N03.D** | innate attack properties and threshold readers, DOS. Exact cells/dependencies/acceptance in the filed plan. |
@@ -868,6 +867,20 @@ and combat rider reads use the native record when present. All three DOS version
 record, publication, admission and missing-field checks. One subtask.
 
 **N01.b.D closed 2026-09-14.**
+
+### N01.b.M — Modern touch and rider fields use native AttackFlagsT records
+
+*Category: faithfulness.* Approved 2026-09-14. Modern nonhero preparation.
+
+Modern cast preparation now seeds `UnitT.attackflags`, `meleeflags` and `rangedflags` as native
+`AttackFlagsT` records. The global rider booleans and value fields survive the BaseUnits/Units
+copy; publication projects the finished native values back to the existing ability vocabulary,
+and modern combat reads use the native global/channel records with the engine's value merge rules.
+Death Touch, Destruction, Exorcise, Life Steal, Poison and Stoning Touch are admitted as native
+modern fields. Both modern versions have direct record, publication, zero-valued Destruction,
+admission and missing-field checks. One subtask.
+
+**N01.b.M closed 2026-09-15.**
 
 ### F265 — `SPEC.md` does not exist
 

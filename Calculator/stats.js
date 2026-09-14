@@ -2863,6 +2863,25 @@ function prepareUnitStatCalculation(input, castMode = false) {
   for (const key of POSITIONED_GRANT_VALUE_WRITES) {
     if (statUnit[key] != null || key in curseGatedAbilities) grantedAbilities[key] = statUnit[key];
   }
+  // N01.b.M: modern combat readers receive the finished global and channel AttackFlagsT records.
+  // The public ability names remain a compatibility projection of the native boolean/value pairs.
+  const modernNativeRider = isCoM2 && castMode
+    && Object.prototype.hasOwnProperty.call(statUnit, 'attackflags')
+    ? {
+      global: statUnit.attackflags,
+      melee: statUnit.meleeflags,
+      ranged: statUnit.rangedflags,
+    } : null;
+  if (modernNativeRider) {
+    const riderFields = {
+      lifeSteal: ['lifesteal', 'lifestealvalue'], poison: ['poison', 'poisonvalue'],
+      destruction: ['destruction', 'destructionvalue'], stoningTouch: ['stoningtouch', 'stoningtouchvalue'],
+      deathTouch: ['deathtouch', 'deathtouchvalue'], exorcise: ['exorcise', 'exorcisevalue'],
+    };
+    for (const [key, [flag, value]] of Object.entries(riderFields)) {
+      if (modernNativeRider.global[flag]) grantedAbilities[key] = modernNativeRider.global[value];
+    }
+  }
   // N01.b.D: DOS combat receives the rider flags and the shared magnitude from the native battle
   // record. Keep the public ability names as a compatibility projection, but derive their values
   // from the same fields that the DOS resistance and damage consumers read.
@@ -3379,6 +3398,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
     // DOS native rider storage, published for combat consumers that need the source-shaped
     // attack flags and shared magnitude rather than the compatibility ability projection.
     ...(dosNativeRider ? { dosRiderRecord: { ...dosNativeRider } } : {}),
+    ...(modernNativeRider ? { modernRiderRecords: {
+      global: { ...modernNativeRider.global }, melee: { ...modernNativeRider.melee },
+      ranged: { ...modernNativeRider.ranged },
+    } } : {}),
     // Informational spell/charge and grant package. Spellcasting itself remains outside
     // the one-round damage resolver, but callers and the UI state can inspect the exact choice.
     marionette,

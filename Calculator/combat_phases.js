@@ -35,10 +35,29 @@ function dosNativeTouchValue(unit, key) {
   if (key === 'destruction') return 0;
   return true;
 }
+const MODERN_NATIVE_RIDER_FIELDS = Object.freeze({
+  lifeSteal: ['lifesteal', 'lifestealvalue'], poison: ['poison', 'poisonvalue'],
+  destruction: ['destruction', 'destructionvalue'], stoningTouch: ['stoningtouch', 'stoningtouchvalue'],
+  deathTouch: ['deathtouch', 'deathtouchvalue'], exorcise: ['exorcise', 'exorcisevalue'],
+});
+function modernNativeTouchValue(unit, key, record) {
+  const native = unit && unit.modernRiderRecords;
+  const fields = MODERN_NATIVE_RIDER_FIELDS[key];
+  if (!native || !fields) return undefined;
+  const records = record === 'global' ? [native.global] : [native.global, native[record]];
+  const values = records.filter(Boolean).filter(item => item[fields[0]])
+    .map(item => item[fields[1]]);
+  if (!values.length) return null;
+  if (key === 'poison') return values.reduce((sum, value) => sum + value, 0);
+  if (key === 'exorcise') return Math.min(...values);
+  return Math.min(...values);
+}
 function placedTouchValue(self, key, record, ver) {
   if (!touchKeyInVersion(key, ver)) return null;
   const native = dosNativeTouchValue(self, key);
   if (native !== undefined && !self.touchFlagRecords) return native;
+  const modernNative = modernNativeTouchValue(self, key, record);
+  if (modernNative !== undefined && !self.touchFlagRecords) return modernNative;
   const fallback = abilDefined(self.abilities, key) ? self.abilities[key] : null;
   if (!self.touchFlagRecords) return fallback;
   const records = self.touchFlagRecords;

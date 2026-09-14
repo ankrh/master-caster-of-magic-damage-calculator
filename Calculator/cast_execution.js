@@ -144,6 +144,40 @@ const MODERN_CAST_ATTACK_RECORD_FIELDS = Object.freeze([
 // N01.a.M: modern UnitT keeps each gaze as an independent native field. DOS continues to
 // represent these through its shared ranged slot and its existing selector admission.
 const MODERN_CAST_GAZE_RECORD_FIELDS = Object.freeze(['deathgaze', 'stoninggaze', 'doomgaze']);
+// N01.b.M: UnitT stores the general and channel attack flags as three AttackFlagsT records.
+const MODERN_CAST_RIDER_RECORD_FIELDS = Object.freeze(['attackflags', 'meleeflags', 'rangedflags']);
+const MODERN_CAST_RIDER_KEYS = Object.freeze([
+  'deathTouch', 'destruction', 'exorcise', 'lifeSteal', 'poison', 'stoningTouch',
+]);
+function modernCastAttackFlags() {
+  return {
+    doom: false, illusion: false, supernatural: false, armorpiercing: false, mysticsurge: false,
+    lifesteal: false, poison: false, destruction: false, stoningtouch: false, deathtouch: false,
+    exorcise: false, lifestealvalue: 0, poisonvalue: 0, destructionvalue: 0,
+    stoningtouchvalue: 0, deathtouchvalue: 0, exorcisevalue: 0,
+  };
+}
+function modernCastRiderIsActive(value) {
+  return value !== false && value !== '' && value !== 'none' && value != null;
+}
+function modernCastRiderRecords(seed, input) {
+  const innate = input.innateAbilities || {};
+  const values = {
+    lifesteal: innate.lifeSteal ?? seed.lifeSteal,
+    poison: innate.poison ?? seed.poison,
+    destruction: innate.destruction ?? seed.destruction,
+    stoningtouch: innate.stoningTouch ?? seed.stoningTouch,
+    deathtouch: innate.deathTouch ?? seed.deathTouch,
+    exorcise: innate.exorcise ?? seed.exorcise,
+  };
+  const flags = modernCastAttackFlags();
+  for (const [flag, value] of Object.entries(values)) {
+    if (!modernCastRiderIsActive(value)) continue;
+    flags[flag] = true;
+    flags[`${flag}value`] = Number(value) || 0;
+  }
+  return { attackflags: flags, meleeflags: modernCastAttackFlags(), rangedflags: modernCastAttackFlags() };
+}
 // B02.D: the DOS constructor receives the base stat fields and figure/damage storage from the
 // persistent unit record. These are record members, not values reconstructed by the combat load.
 const DOS_CAST_BASE_RECORD_FIELDS = Object.freeze([
@@ -480,6 +514,7 @@ function unitCastRequests(input) {
 }
 
 function castInputCells(input) {
+  const modern = input.version.startsWith('com2');
   const cells = [{ key: 'initialization', category: 'initialization' },
     { key: 'records', category: 'record ownership' },
     { key: 'externalScope', category: 'external scope' },
@@ -496,7 +531,9 @@ function castInputCells(input) {
   }
   for (const source of ['innateAbilities', 'markedAbilities']) {
     for (const [key, value] of Object.entries(input[source] || {})) {
-      if (value === false || value === 0 || value === '' || value === 'none' || value == null) continue;
+      if (value === false || value === '' || value === 'none' || value == null
+        || (value === 0 && !(modern && source === 'innateAbilities'
+          && MODERN_CAST_RIDER_KEYS.includes(key)))) continue;
       const origins = (ABILITY_KEY_ORIGINS[key] || []).filter(row => row.versions.includes(input.version));
       cells.push({ key: `${source}:${key}`, category: source, value,
         origins: origins.map(row => row.origin) });
@@ -660,7 +697,9 @@ function unitCastDomain(input) {
   }
   for (const source of ['innateAbilities', 'markedAbilities']) {
     for (const [key, value] of Object.entries(input[source] || {})) {
-      if (value === false || value === 0 || value === '' || value === 'none' || value == null) continue;
+      if (value === false || value === '' || value === 'none' || value == null
+        || (value === 0 && !(input.version.startsWith('com2') && source === 'innateAbilities'
+          && MODERN_CAST_RIDER_KEYS.includes(key)))) continue;
       if (source === 'markedAbilities' && key === 'marionettePrimary'
         && !input.markedAbilities.channeler && !(input.innateAbilities || {}).channeler) continue;
       if (source === 'innateAbilities' && key === 'createUndead') continue;
@@ -682,6 +721,7 @@ function unitCastDomain(input) {
         continue;
       }
       if (dos && source === 'innateAbilities' && DOS_CAST_RIDER_KEYS.includes(key)) continue;
+      if (!dos && source === 'innateAbilities' && MODERN_CAST_RIDER_KEYS.includes(key)) continue;
       if (!dos && source === 'innateAbilities' && ['stoningGaze', 'deathGaze', 'doomGaze'].includes(key)) {
         continue;
       }
@@ -803,6 +843,9 @@ function buildUnitCastProgram(version) {
           deathgaze: Math.max(0, Number(value.innateAbilities?.deathGaze) || 0),
           stoninggaze: Math.max(0, Number(value.innateAbilities?.stoningGaze) || 0),
           doomgaze: Math.max(0, Number(value.innateAbilities?.doomGaze) || 0),
+          // N01.b.M: the six modern touch/rider values live on the global AttackFlagsT record;
+          // the channel records are present as independent native storage even when empty.
+          ...modernCastRiderRecords(seed, value),
           // F273.1e $629BB7/$629BC4/$629BD1 initialize the template location to 1.
           // Representative valid indices only; no terrain or stack state is inferred.
           plane: 1, overlandx: 1, overlandy: 1,
@@ -820,6 +863,9 @@ function buildUnitCastProgram(version) {
         }
         for (const field of MODERN_CAST_GAZE_RECORD_FIELDS) {
           requiredCastField(record, field, 'persistent modern gaze record');
+        }
+        for (const field of MODERN_CAST_RIDER_RECORD_FIELDS) {
+          requiredCastField(record, field, 'persistent modern rider record');
         }
         return { template: { seed, spells: version === 'com2_warlord_1.5.12.9'
           ? { sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 },
@@ -854,6 +900,9 @@ function buildUnitCastProgram(version) {
         for (const field of MODERN_CAST_GAZE_RECORD_FIELDS) {
           requiredCastField(persistentRecord, field, 'persistent modern gaze record');
         }
+        for (const field of MODERN_CAST_RIDER_RECORD_FIELDS) {
+          requiredCastField(persistentRecord, field, 'persistent modern rider record');
+        }
       }
       invokeCastRoutine(state, routines, 'pilot.prepare');
       if (modern) {
@@ -867,6 +916,9 @@ function buildUnitCastProgram(version) {
         }
         for (const field of MODERN_CAST_GAZE_RECORD_FIELDS) {
           requiredCastField(calculatedRecord, field, 'calculated modern gaze record');
+        }
+        for (const field of MODERN_CAST_RIDER_RECORD_FIELDS) {
+          requiredCastField(calculatedRecord, field, 'calculated modern rider record');
         }
       }
       else initializeDosCastState(state, routines);
@@ -1514,6 +1566,10 @@ function qualifyUnitCastInputs(input, program) {
         && DOS_CAST_RIDER_KEYS.includes(cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/combat.c' };
+    } else if (input.version.startsWith('com2') && cell.category === 'innateAbilities'
+        && MODERN_CAST_RIDER_KEYS.includes(cell.key.split(':')[1])) {
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/Script source/CAS reference/Typedec.pas' };
     } else if (['initialization', 'records', 'externalScope', 'publication',
       'markedAbilities:holyWeapon', 'markedAbilities:holyArms', 'markedAbilities:marionettePrimary',
       'markedAbilities:resistElements', 'markedAbilities:elementalArmor',
