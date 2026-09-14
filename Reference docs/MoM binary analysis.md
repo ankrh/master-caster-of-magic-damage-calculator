@@ -942,6 +942,44 @@ override. This confirms the calculator's MoM/CP versus CoM 1 split. The calculat
 extends the CoM 1 branch to CoM2/Warlord; that is a separate engine-scope assumption, not evidence
 from these DOS binaries.
 
+### Visible-control version splits (resolved 2026-09-14)
+
+The F180 source reading found that the four reported splits do not describe four version gates.
+
+- **Bless is active in all five builds.** The DOS resistance and defense routines read
+  `UE_BLESS` in all three builds. Resistance uses the same Chaos/Death gate in all three; CoM 1
+  changes the bonus from +3 to +5 and narrows the defense arm with a ranged-type test, but does
+  not remove the effect. Modern resistance reads Bless for Chaos/Death rolls, while modern
+  defense admits only Chaos/Death spell attacks. The current narrow-control sweep moves in every
+  version. See the following *Bless* section for the attack mapping.
+- **Chaos Channels Fire Breath is active in all five builds.** DOS mutation `0x10` assigns the
+  shared ranged slot strength 2 (MoM) or 4 (CoM 1), its Fire Breath type and Chaos race in
+  `BU_Apply_Specials`; CoM 1 also sets Fantastic. Modern recalculation instead adds 4 to the
+  independent Fire Breath field and makes the unit Fantastic Chaos. The sweep's DOS silence is
+  not a source-supported version split: the marked control has not yet reached the persistent
+  mutation word used by the constructor's DOS Specials reader. The filed C04.D migration covers
+  Chaos Channels flags and their DOS readers.
+- **Supernatural has a damage effect only in CoM2 and Warlord.** The MoM builds have no
+  reconstructed damage consumer. CoM 1 tests attack-attribute bit `0x2000` at `combat.c`
+  `0x99D58`, but the next instruction jumps unconditionally past the candidate damage block,
+  discarding the result. Its other live read gates a post-battle undead conversion and is outside
+  the calculator's damage scope. Modern `Combat.ApplyAttack` calculates the shipped floor on the
+  non-Doom attack arm and applies it when the attack's `supernatural` flag is set, effective
+  defense is below 80, and post-defense damage is below the floor. The calculator currently omits
+  the effective-defense gate; its `supernaturalFormulaCoM2` fixture consequently expects the
+  floor against Magic Immunity's defense 100.
+- **Immolation is active in all five builds.** DOS `BU_ProcessAttack` calls Fireball damage at
+  strength 4 in MoM and 10 in CoM 1; MoM 1.31 also reaches it from ranged combat, while CP 1.60
+  and CoM 1 restrict it to the non-ranged arm. Modern recalculation derives the unit flag from
+  `EncImmolation`, and `Combat.ApplyAttack` calls the Immolation damage spell for melee attacks.
+  The current narrow-control sweep moves in every version. See *Immolation and Wall of Fire are
+  both Fireball* above for the DOS spell path.
+
+Modern evidence is `Caster binary/Units.RecalculateUnits.pas` and
+`Caster binary/Combat.ApplyAttack.pas`; DOS evidence is the `BU_Apply_Specials`,
+`Combat_Effective_Resistance`, `Battle_Unit_Defense_Special` and `BU_ProcessAttack`
+reconstructions under `DOS reconstructed/`.
+
 ### Bless — magnitudes, and what "Chaos/Death attack" actually means (resolved 2026-07-27)
 
 This closes former verification item **A21**. Both halves read `UE_BLESS` (low-word bit `0x200`) and both gate on

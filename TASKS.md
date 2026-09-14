@@ -25,232 +25,231 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F180** | The four keys live in some versions and silent in others get a source reading each. |
-| 2 | **F235** | Determine when the known Vampirism/Revenant `EncUndead` writes reach the classifier and Eternal Night / True Light readers. |
-| 3 | **F236.2** | Implement remaining global-grant eligibility, preserving the pilot cast distinction. Uses completed F279.4; uses completed F279.3b. |
-| 4 | **F207** | Remove the obsolete Supreme Light published-value suppression. Uses completed F279.4. |
-| 5 | **F234** | The DOS Warp Reality exemption sheds the Fantastic term its block does not test, keeping a scalar race compare. |
-| 6 | **Q28** | What realm a Fantastic unit with a mundane base race has. |
-| 7 | **B01.D** | Nonhero unit identity and roster records, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 8 | **B02.D** | Nonhero base statistics, figures and damage records, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 9 | **B03.D** | Nonhero shared attack and hit-threshold records, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 10 | **B04.D** | Nonhero attack channels and block thresholds, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 11 | **N01.a.D** | gaze fields. Exact cells/dependencies/acceptance in the filed plan. |
-| 12 | **B01.M** | Nonhero unit identity and roster records, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 13 | **F249** | Position CoM 1 Raise Dead with the settled creation schedule. Uses completed F279.2. |
-| 14 | **F231** | Resolve the No Heal missing producer/healing reader. Needs F249. |
-| 15 | **B02.M** | Nonhero base statistics, figures and damage records, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 16 | **F243** | Resolve the figure-dependent writes using the settled record schedule. Uses completed F279.2. |
-| 17 | **B04.M** | Nonhero attack channels and block thresholds, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 18 | **N01.a.M** | gaze fields. Exact cells/dependencies/acceptance in the filed plan. |
-| 19 | **N01.b.D** | touch/rider fields. Exact cells/dependencies/acceptance in the filed plan. |
-| 20 | **N01.b.M** | touch/rider fields. Exact cells/dependencies/acceptance in the filed plan. |
-| 21 | **N05.D** | provided auras, caster fields and Long Range, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 22 | **N05.M** | provided auras, caster fields and Long Range, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 23 | **N03.D** | innate attack properties and threshold readers, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 24 | **N03.M** | innate attack properties and threshold readers, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 25 | **N02.a.D** | magic/illusion immunity. Exact cells/dependencies/acceptance in the filed plan. |
-| 26 | **N02.b.D** | elemental/Death-race immunity. Exact cells/dependencies/acceptance in the filed plan. |
-| 27 | **N02.c.D** | missile/weapon immunity. Exact cells/dependencies/acceptance in the filed plan. |
-| 28 | **N04.D** | granted statuses and Lucky/Charmed thresholds, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 29 | **N02.a.M** | magic/illusion immunity. Exact cells/dependencies/acceptance in the filed plan. |
-| 30 | **N02.b.M** | elemental/Death-race immunity. Exact cells/dependencies/acceptance in the filed plan. |
-| 31 | **N02.c.M** | missile/weapon immunity. Exact cells/dependencies/acceptance in the filed plan. |
-| 32 | **F272.2b** | Bless/Holy Armor/Invulnerability, all five; approved B01/N02 prerequisites precede this row. |
-| 33 | **F272.2c** | True Sight all five and W Eye of Heaven; needs F272.2b and N02. |
-| 34 | **F272.5** | Migrate teleporting/undead admission and readers. Uses completed F279.4. |
-| 35 | **N04.M** | granted statuses and Lucky/Charmed thresholds, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 36 | **F272.6** | Migrate hierophany/mislead/soulFlay admission and readers. Uses completed F279.4. |
-| 37 | **N06.a** | custom attribute/label. Exact cells/dependencies/acceptance in the filed plan. |
-| 38 | **N06.b** | movement/combat properties. Exact cells/dependencies/acceptance in the filed plan. |
-| 39 | **N06.c** | Rage timing. Exact cells/dependencies/acceptance in the filed plan. |
-| 40 | **G06.D** | summon-route preparation, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 41 | **G06.M** | summon-route preparation, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 42 | **G02.D** | received/provided auras and wizard context, including W Gods Play Dices resistance, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 43 | **G02.M** | received/provided auras and wizard context, including W Gods Play Dices resistance, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 44 | **T07.D** | Nonhero T07 preparation, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 45 | **C08.D** | blade/wind and Metal Fires interactions, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 46 | **C11.D** | material/elemental/Rust closure, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 47 | **T07.M** | Nonhero T07 preparation, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 48 | **C08.M** | blade/wind and Metal Fires interactions, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 49 | **C11.M** | material/elemental/Rust closure, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 50 | **G01.D** | light, darkness, prayers and side/global eligibility, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 51 | **G01.M** | light, darkness, prayers and side/global eligibility, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 52 | **C09.a.D** | physical armor/strength. Exact cells/dependencies/acceptance in the filed plan. |
-| 53 | **C09.a.M** | physical armor/strength. Exact cells/dependencies/acceptance in the filed plan. |
-| 54 | **C09.b.D** | figure-dependent life buffs. Exact cells/dependencies/acceptance in the filed plan. |
-| 55 | **C09.b.M** | figure-dependent life buffs. Exact cells/dependencies/acceptance in the filed plan. |
-| 56 | **C09.c.D** | terrain/wraith packages. Exact cells/dependencies/acceptance in the filed plan. |
-| 57 | **C09.c.M** | terrain/wraith packages. Exact cells/dependencies/acceptance in the filed plan. |
-| 58 | **G05.D** | global nature/HP/context effects, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 59 | **G05.M** | global nature/HP/context effects, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 60 | **C07.D** | offensive status casts, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 61 | **C07.M** | offensive status casts, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 62 | **C05.D** | resurrection and Animate Dead, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 63 | **C05.M** | resurrection and Animate Dead, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 64 | **C01.D** | immunity/concealment casts, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 65 | **C02.D** | battle curses, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 66 | **C01.M** | immunity/concealment casts, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 67 | **C02.M** | battle curses, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 68 | **C04.D** | Chaos Channels/Black Channels and granted flags, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 69 | **C03.D** | mental/Warp curses, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 70 | **G03.D** | battlefield damage, Blur, surge/fire, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 71 | **G03.M** | battlefield damage, Blur, surge/fire, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 72 | **C10.a.D** | Haste. Exact cells/dependencies/acceptance in the filed plan. |
-| 73 | **C10.a.M** | Haste. Exact cells/dependencies/acceptance in the filed plan. |
-| 74 | **C10.b.D** | Focus Magic. Exact cells/dependencies/acceptance in the filed plan. |
-| 75 | **C10.b.M** | Focus Magic. Exact cells/dependencies/acceptance in the filed plan. |
-| 76 | **C10.c.D** | Spell Lock. Exact cells/dependencies/acceptance in the filed plan. |
-| 77 | **C10.c.M** | Spell Lock. Exact cells/dependencies/acceptance in the filed plan. |
-| 78 | **C10.d.D** | Mystic Surge. Exact cells/dependencies/acceptance in the filed plan. |
-| 79 | **C06.M** | Blood Lust, W Vampirism/Revenant, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 80 | **C06.D** | Blood Lust, W Vampirism/Revenant, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 81 | **G04.D** | city/node/ward/range/warp context, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 82 | **G04.M** | city/node/ward/range/warp context, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 83 | **C13** | Discipline and Nausea admission, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 84 | **G08** | Breakthrough, Inner Power and related scripted grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 85 | **C12.M** | identity and conversion casts, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 86 | **T01** | Lava Smelter and Hillfort grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 87 | **T02** | Warlord racial building grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 88 | **T03** | terrain and resource statistic modifiers, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 89 | **T04** | Warlord engineering and attribute grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 90 | **T05** | Warlord weapon and military training, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 91 | **T06** | Warlord late engineering and support grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 92 | **G07.a** | army grants. Exact cells/dependencies/acceptance in the filed plan. |
-| 93 | **G07.b** | temporal/strip state. Exact cells/dependencies/acceptance in the filed plan. |
-| 94 | **G07.c** | disease/battlefield state. Exact cells/dependencies/acceptance in the filed plan. |
-| 95 | **C14.a** | offensive ability grants. Exact cells/dependencies/acceptance in the filed plan. |
-| 96 | **C14.b** | late stat/venom grants. Exact cells/dependencies/acceptance in the filed plan. |
-| 97 | **C15** | Divine Protection grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 98 | **E02.a** | Base CoM2 Doom Mastery starting-input boundary. |
-| 99 | **C04.M** | Chaos Channels/Black Channels and granted flags, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 100 | **C03.M** | mental/Warp curses, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 101 | **E02.b** | Modern Mystic Surge starting-input boundary. |
-| 102 | **C10.d.M** | Mystic Surge. Exact cells/dependencies/acceptance in the filed plan. |
-| 103 | **U02** | Shared matrix global availability and state handling. |
-| 104 | **F279.5a** | Re-enumerate live controls/options/aliases and U02 availability; surface only. |
-| 105 | **E01** | Bounded modern hero-rank bridge evidence preparation. |
-| 106 | **E02.c** | W current hero-rank/Marionette input boundary. |
-| 107 | **B01.Dh** | DOS current hero identity/template-record preparation. Late retirement prerequisite. |
-| 108 | **B01.Mh** | Modern current hero identity/template-record preparation. Late retirement prerequisite. |
-| 109 | **B02.Dh** | DOS current hero statistics and HP-helper reset/copy closure. Late retirement prerequisite. |
-| 110 | **B02.Mh** | Modern current hero statistics/HP and required hero-bonus record reads. Late retirement prerequisite. |
-| 111 | **B03.Dh** | DOS current hero shared attacks and native hit-threshold reads. Late retirement prerequisite. |
-| 112 | **B04.Dh** | DOS current hero To-Block source/copy/publication. Late retirement prerequisite. |
-| 113 | **T07.Dh** | DOS stated hero level/material native fields; no expanded ladder or equipment. Late retirement prerequisite. |
-| 114 | **B04.Mh** | Modern current hero independent attacks/hit/block copy/read closure. Late retirement prerequisite. |
-| 115 | **T07.Mh** | Modern stated hero level/material native fields; no expanded ladder or equipment. Late retirement prerequisite. |
-| 116 | **H01.a** | current hero/book/rank input and native-record preparation; no grants. Exact cells/dependencies/acceptance in the filed plan. |
-| 117 | **H01.b** | Marionette book/skill grants only. Exact cells/dependencies/acceptance in the filed plan. |
-| 118 | **H01.d** | strayed Marionette Spell Lock guard and permanent package only. Exact cells/dependencies/acceptance in the filed plan. |
-| 119 | **H01.e** | non-Marionette HARighteousWard/HAArcaneWard/HAChaosBoon/HADeathAscension blocks only; NOTRIGHTEOUSWARD through NOTDEATHLORD. Exact cells/dependencies/acceptance in the filed plan. |
-| 120 | **F257.3** | The six writes become positioned steps at their `UnitCalcPre.CAS` ranks, one per engine write. Uses completed F279.4; the retort inputs are already implemented. |
-| 121 | **H01.c** | Marionette ascension grants only, including Create Undead and retort-produced ranks. Exact cells/dependencies/acceptance in the filed plan. |
-| 122 | **F230** | Supreme Light stops testing the compact type token, so a Life-race hero passes the gate the binary passes it on. |
-| 123 | **F279.5b1** | Audit preparation / DOS (58 cells); exact groups and dependencies in F279 body/plan. |
-| 124 | **F279.5b2** | Audit preparation / modern (50 cells); exact groups and dependencies in F279 body/plan. |
-| 125 | **F279.5b3** | Audit innate immunity / DOS (45 cells); exact groups and dependencies in F279 body/plan. |
-| 126 | **F279.5b4** | Audit innate immunity / modern (30 cells); exact groups and dependencies in F279 body/plan. |
-| 127 | **F279.5b5** | Audit innate attack/context / DOS / 1 (54 cells); exact groups and dependencies in F279 body/plan. |
-| 128 | **F279.5b6** | Audit innate attack/context / DOS / 2 (12 cells); exact groups and dependencies in F279 body/plan. |
-| 129 | **F279.5b7** | Audit innate attack/context / modern (54 cells); exact groups and dependencies in F279 body/plan. |
-| 130 | **F279.5b8** | Audit protection and perception / DOS (38 cells); exact groups and dependencies in F279 body/plan. |
-| 131 | **F279.5b9** | Audit protection and perception / modern (26 cells); exact groups and dependencies in F279 body/plan. |
-| 132 | **F279.5b10** | Audit curses and mutations / DOS (35 cells); exact groups and dependencies in F279 body/plan. |
-| 133 | **F279.5b11** | Audit curses and mutations / modern (29 cells); exact groups and dependencies in F279 body/plan. |
-| 134 | **F279.5b12** | Audit conversion and persistent layers / DOS (25 cells); exact groups and dependencies in F279 body/plan. |
-| 135 | **F279.5b13** | Audit conversion and persistent layers / modern (35 cells); exact groups and dependencies in F279 body/plan. |
-| 136 | **F279.5b14** | Audit offensive grants / DOS (18 cells); exact groups and dependencies in F279 body/plan. |
-| 137 | **F279.5b15** | Audit offensive grants / modern (24 cells); exact groups and dependencies in F279 body/plan. |
-| 138 | **F279.5b16** | Audit global stat/identity / DOS (26 cells); exact groups and dependencies in F279 body/plan. |
-| 139 | **F279.5b17** | Audit global stat/identity / modern (32 cells); exact groups and dependencies in F279 body/plan. |
-| 140 | **F279.5b18** | Audit external battlefield/aura / DOS (37 cells); exact groups and dependencies in F279 body/plan. |
-| 141 | **F279.5b19** | Audit external battlefield/aura / modern (51 cells); exact groups and dependencies in F279 body/plan. |
-| 142 | **F279.5b20** | Audit training buildings/resources / modern (25 cells); exact groups and dependencies in F279 body/plan. |
-| 143 | **F279.5b21** | Audit Outlander / modern (20 cells); exact groups and dependencies in F279 body/plan. |
-| 144 | **F279.5b22** | Audit hero packages / modern (14 cells); exact groups and dependencies in F279 body/plan. |
-| 145 | **F279.5c1** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 146 | **F279.5c2** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 147 | **F279.5c3** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 148 | **F279.5c4** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 149 | **F279.5c5** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 150 | **F279.5c6** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 151 | **F279.5c7** | Audit 3 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 152 | **F279.5c8** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 153 | **F279.5c9** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 154 | **F279.5c10** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 155 | **F279.5c11** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 156 | **F279.5c12** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 157 | **F279.5c13** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 158 | **F279.5c14** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 159 | **F279.5c15** | Audit 1 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 160 | **F279.5c16** | Audit 3 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 161 | **F279.5c17** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 162 | **F279.5c18** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 163 | **F279.5c19** | Audit 1 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 164 | **F279.5c20** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 165 | **F279.5c21** | Audit 3 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 166 | **F279.5c22** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 167 | **F279.5c23** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 168 | **F279.5c24** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 169 | **F279.5c25** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 170 | **F279.5c26** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 171 | **F279.5c27** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 172 | **F279.5c28** | Audit 1 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 173 | **F279.5c29** | Audit 1 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 174 | **F279.5d** | Re-enumerate additions; remove proven fallback/aliases and reconcile docs after all bounded audits and required decisions. |
-| 175 | **F226.2** | Create Undead routes the damage it colours into the undead bucket, in both engine families. Uses completed F226.1. |
-| 176 | **F233** | The post-combat composition states a normalisation rule for overkill cells, where uncapped riders sum past the capped published total. |
-| 177 | **F229** | Exorcise's created-undead penalty loses the `fantastic_death` term no version's block tests. |
-| 178 | **F159.1** | Rule on what "same implementation in all versions" has to mean. |
-| 179 | **F159.2** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
-| 180 | **F159.3** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
-| 181 | **F159.4** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
-| 182 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
-| 183 | **F215.2** | CoM 1 gains a positive Land Linking assertion. |
-| 184 | **F216** | The Land Linking version-difference subgroup asserts a version difference. Needs F215.2. |
-| 185 | **F145.1** | Family predicates are added over the existing `SCOPE_*` sets. |
-| 186 | **F145.2** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
-| 187 | **F145.3** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
-| 188 | **F145.4** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
-| 189 | **F145.5** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
-| 190 | **T8.1** | The unsourced engine claims in `combat.js` get a citation or an evidence home. |
-| 191 | **T8.2** | The unsourced engine claims in `combat_special_attacks.js` get a citation or an evidence home. |
-| 192 | **T8.3** | The unsourced engine claims in `combat_effects.js` get a citation or an evidence home. |
-| 193 | **T8.4** | The unsourced engine claims in `combat_abilities.js` and `combat_phases.js` get a citation or an evidence home. |
-| 194 | **T8.5** | The unsourced engine claims in the remaining sources get a citation or an evidence home. |
-| 195 | **F153** | The modern gaze rider exclusion gets one home. |
-| 196 | **F146** | The seven roster facts the card and matrix decode separately get one reader each. |
-| 197 | **F147** | Five derivation values read by nothing go. |
-| 198 | **F140** | The matrix stops computing a row and column for the card that nothing renders. |
-| 199 | **F151** | A version's default-state map is built without resetting the live page. |
-| 200 | **F128** | The `Other` unit category no roster can fill goes. |
-| 201 | **F129** | The version-scope sweep's shared attack slot gets a strength. |
-| 202 | **F182** | `derivation_equivalence.js`'s dead `chaos-channels` env is dropped or fixed. |
-| 203 | **F240** | The dead `traceBasePreparation` trace in `stats.js` goes. |
-| 204 | **F237** | The CAS audit attributes and gates a `/N` after a locator and a bare `:N` under a `@span` line or bare mention, keeping non-script numbers reported and ungated. |
-| 205 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
-| 206 | **T15** | The Markdown roster tools' drift from the roster JSON is fixed. |
-| 207 | **F238** | The Warlord source-order tables in `CoM2 binary - unit recalculation.md` are re-derived against 1.5.12.9 with label-bounded rows. |
-| 208 | **Q1** | Troll Shaman/Magician roster values versus the manual. |
-| 209 | **Q2** | The apparent Draconian common-unit +1 Resistance racial modifier. |
-| 210 | **Q6** | CoM High Prayer's +3-attack text versus the +2 used elsewhere. |
-| 211 | **Q8** | Whether Wraiths use Life Steal −4 or −3. |
-| 212 | **Q12** | When "ranged" includes each attack kind, across versions and effects. |
-| 213 | **Q19** | CoM 1 Realm Ward helptext against the executed −2/−3/−3 writes. |
-| 214 | **Q21** | CoM 1 helptext's retained powers against the manual's replacements. |
-| 215 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
-| 216 | **H1** | Contact Seravy about the Blur bug. |
-| 217 | **H2** | Contact Seravy about the Bless defense term's missing breath flag. |
-| 218 | **F265** | The ~60 `SPEC.md` references in `Calculator/*.js` name `CLAUDE.md`, the file that actually holds the content. |
-| 219 | **F269** | The post-combat panel stops showing `Bonus HP / figure` / `Extra Hits / figure`; the quantity stays internal. |
-| 220 | **F270** | The tooltip system is overhauled. Low priority, deliberately late: nothing depends on it and the F268 pass left tooltip wording unasserted in the meantime. |
-| 221 | **F278** | The cost of having the matrix worker import all 24 core sources instead of nine is measured, and the subset either goes or is kept with the number stated. |
-| 222 | **F41.1** | The DOS eight-threshold hero ladders. |
-| 223 | **F41.2** | The DOS template-ability formulas. |
-| 224 | **F41.3** | The modern nine-step hero table. |
-| 225 | **F41.4** | How the level control exposes them. Needs F41.1–F41.3. |
-| 226 | **M3** | The DOS Destruction path. Needs F41. |
+| 1 | **F235** | Determine when the known Vampirism/Revenant `EncUndead` writes reach the classifier and Eternal Night / True Light readers. |
+| 2 | **F236.2** | Implement remaining global-grant eligibility, preserving the pilot cast distinction. Uses completed F279.4; uses completed F279.3b. |
+| 3 | **F207** | Remove the obsolete Supreme Light published-value suppression. Uses completed F279.4. |
+| 4 | **F234** | The DOS Warp Reality exemption sheds the Fantastic term its block does not test, keeping a scalar race compare. |
+| 5 | **Q28** | What realm a Fantastic unit with a mundane base race has. |
+| 6 | **B01.D** | Nonhero unit identity and roster records, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 7 | **B02.D** | Nonhero base statistics, figures and damage records, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 8 | **B03.D** | Nonhero shared attack and hit-threshold records, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 9 | **B04.D** | Nonhero attack channels and block thresholds, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 10 | **N01.a.D** | gaze fields. Exact cells/dependencies/acceptance in the filed plan. |
+| 11 | **B01.M** | Nonhero unit identity and roster records, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 12 | **F249** | Position CoM 1 Raise Dead with the settled creation schedule. Uses completed F279.2. |
+| 13 | **F231** | Resolve the No Heal missing producer/healing reader. Needs F249. |
+| 14 | **B02.M** | Nonhero base statistics, figures and damage records, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 15 | **F243** | Resolve the figure-dependent writes using the settled record schedule. Uses completed F279.2. |
+| 16 | **B04.M** | Nonhero attack channels and block thresholds, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 17 | **N01.a.M** | gaze fields. Exact cells/dependencies/acceptance in the filed plan. |
+| 18 | **N01.b.D** | touch/rider fields. Exact cells/dependencies/acceptance in the filed plan. |
+| 19 | **N01.b.M** | touch/rider fields. Exact cells/dependencies/acceptance in the filed plan. |
+| 20 | **N05.D** | provided auras, caster fields and Long Range, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 21 | **N05.M** | provided auras, caster fields and Long Range, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 22 | **N03.D** | innate attack properties and threshold readers, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 23 | **N03.M** | innate attack properties and threshold readers, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 24 | **N02.a.D** | magic/illusion immunity. Exact cells/dependencies/acceptance in the filed plan. |
+| 25 | **N02.b.D** | elemental/Death-race immunity. Exact cells/dependencies/acceptance in the filed plan. |
+| 26 | **N02.c.D** | missile/weapon immunity. Exact cells/dependencies/acceptance in the filed plan. |
+| 27 | **N04.D** | granted statuses and Lucky/Charmed thresholds, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 28 | **N02.a.M** | magic/illusion immunity. Exact cells/dependencies/acceptance in the filed plan. |
+| 29 | **N02.b.M** | elemental/Death-race immunity. Exact cells/dependencies/acceptance in the filed plan. |
+| 30 | **N02.c.M** | missile/weapon immunity. Exact cells/dependencies/acceptance in the filed plan. |
+| 31 | **F272.2b** | Bless/Holy Armor/Invulnerability, all five; approved B01/N02 prerequisites precede this row. |
+| 32 | **F272.2c** | True Sight all five and W Eye of Heaven; needs F272.2b and N02. |
+| 33 | **F272.5** | Migrate teleporting/undead admission and readers. Uses completed F279.4. |
+| 34 | **N04.M** | granted statuses and Lucky/Charmed thresholds, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 35 | **F272.6** | Migrate hierophany/mislead/soulFlay admission and readers. Uses completed F279.4. |
+| 36 | **N06.a** | custom attribute/label. Exact cells/dependencies/acceptance in the filed plan. |
+| 37 | **N06.b** | movement/combat properties. Exact cells/dependencies/acceptance in the filed plan. |
+| 38 | **N06.c** | Rage timing. Exact cells/dependencies/acceptance in the filed plan. |
+| 39 | **G06.D** | summon-route preparation, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 40 | **G06.M** | summon-route preparation, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 41 | **G02.D** | received/provided auras and wizard context, including W Gods Play Dices resistance, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 42 | **G02.M** | received/provided auras and wizard context, including W Gods Play Dices resistance, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 43 | **T07.D** | Nonhero T07 preparation, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 44 | **C08.D** | blade/wind and Metal Fires interactions, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 45 | **C11.D** | material/elemental/Rust closure, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 46 | **T07.M** | Nonhero T07 preparation, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 47 | **C08.M** | blade/wind and Metal Fires interactions, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 48 | **C11.M** | material/elemental/Rust closure, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 49 | **G01.D** | light, darkness, prayers and side/global eligibility, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 50 | **G01.M** | light, darkness, prayers and side/global eligibility, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 51 | **C09.a.D** | physical armor/strength. Exact cells/dependencies/acceptance in the filed plan. |
+| 52 | **C09.a.M** | physical armor/strength. Exact cells/dependencies/acceptance in the filed plan. |
+| 53 | **C09.b.D** | figure-dependent life buffs. Exact cells/dependencies/acceptance in the filed plan. |
+| 54 | **C09.b.M** | figure-dependent life buffs. Exact cells/dependencies/acceptance in the filed plan. |
+| 55 | **C09.c.D** | terrain/wraith packages. Exact cells/dependencies/acceptance in the filed plan. |
+| 56 | **C09.c.M** | terrain/wraith packages. Exact cells/dependencies/acceptance in the filed plan. |
+| 57 | **G05.D** | global nature/HP/context effects, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 58 | **G05.M** | global nature/HP/context effects, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 59 | **C07.D** | offensive status casts, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 60 | **C07.M** | offensive status casts, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 61 | **C05.D** | resurrection and Animate Dead, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 62 | **C05.M** | resurrection and Animate Dead, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 63 | **C01.D** | immunity/concealment casts, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 64 | **C02.D** | battle curses, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 65 | **C01.M** | immunity/concealment casts, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 66 | **C02.M** | battle curses, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 67 | **C04.D** | Chaos Channels/Black Channels and granted flags, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 68 | **C03.D** | mental/Warp curses, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 69 | **G03.D** | battlefield damage, Blur, surge/fire, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 70 | **G03.M** | battlefield damage, Blur, surge/fire, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 71 | **C10.a.D** | Haste. Exact cells/dependencies/acceptance in the filed plan. |
+| 72 | **C10.a.M** | Haste. Exact cells/dependencies/acceptance in the filed plan. |
+| 73 | **C10.b.D** | Focus Magic. Exact cells/dependencies/acceptance in the filed plan. |
+| 74 | **C10.b.M** | Focus Magic. Exact cells/dependencies/acceptance in the filed plan. |
+| 75 | **C10.c.D** | Spell Lock. Exact cells/dependencies/acceptance in the filed plan. |
+| 76 | **C10.c.M** | Spell Lock. Exact cells/dependencies/acceptance in the filed plan. |
+| 77 | **C10.d.D** | Mystic Surge. Exact cells/dependencies/acceptance in the filed plan. |
+| 78 | **C06.M** | Blood Lust, W Vampirism/Revenant, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 79 | **C06.D** | Blood Lust, W Vampirism/Revenant, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 80 | **G04.D** | city/node/ward/range/warp context, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 81 | **G04.M** | city/node/ward/range/warp context, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 82 | **C13** | Discipline and Nausea admission, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 83 | **G08** | Breakthrough, Inner Power and related scripted grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 84 | **C12.M** | identity and conversion casts, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 85 | **T01** | Lava Smelter and Hillfort grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 86 | **T02** | Warlord racial building grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 87 | **T03** | terrain and resource statistic modifiers, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 88 | **T04** | Warlord engineering and attribute grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 89 | **T05** | Warlord weapon and military training, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 90 | **T06** | Warlord late engineering and support grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 91 | **G07.a** | army grants. Exact cells/dependencies/acceptance in the filed plan. |
+| 92 | **G07.b** | temporal/strip state. Exact cells/dependencies/acceptance in the filed plan. |
+| 93 | **G07.c** | disease/battlefield state. Exact cells/dependencies/acceptance in the filed plan. |
+| 94 | **C14.a** | offensive ability grants. Exact cells/dependencies/acceptance in the filed plan. |
+| 95 | **C14.b** | late stat/venom grants. Exact cells/dependencies/acceptance in the filed plan. |
+| 96 | **C15** | Divine Protection grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 97 | **E02.a** | Base CoM2 Doom Mastery starting-input boundary. |
+| 98 | **C04.M** | Chaos Channels/Black Channels and granted flags, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 99 | **C03.M** | mental/Warp curses, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 100 | **E02.b** | Modern Mystic Surge starting-input boundary. |
+| 101 | **C10.d.M** | Mystic Surge. Exact cells/dependencies/acceptance in the filed plan. |
+| 102 | **U02** | Shared matrix global availability and state handling. |
+| 103 | **F279.5a** | Re-enumerate live controls/options/aliases and U02 availability; surface only. |
+| 104 | **E01** | Bounded modern hero-rank bridge evidence preparation. |
+| 105 | **E02.c** | W current hero-rank/Marionette input boundary. |
+| 106 | **B01.Dh** | DOS current hero identity/template-record preparation. Late retirement prerequisite. |
+| 107 | **B01.Mh** | Modern current hero identity/template-record preparation. Late retirement prerequisite. |
+| 108 | **B02.Dh** | DOS current hero statistics and HP-helper reset/copy closure. Late retirement prerequisite. |
+| 109 | **B02.Mh** | Modern current hero statistics/HP and required hero-bonus record reads. Late retirement prerequisite. |
+| 110 | **B03.Dh** | DOS current hero shared attacks and native hit-threshold reads. Late retirement prerequisite. |
+| 111 | **B04.Dh** | DOS current hero To-Block source/copy/publication. Late retirement prerequisite. |
+| 112 | **T07.Dh** | DOS stated hero level/material native fields; no expanded ladder or equipment. Late retirement prerequisite. |
+| 113 | **B04.Mh** | Modern current hero independent attacks/hit/block copy/read closure. Late retirement prerequisite. |
+| 114 | **T07.Mh** | Modern stated hero level/material native fields; no expanded ladder or equipment. Late retirement prerequisite. |
+| 115 | **H01.a** | current hero/book/rank input and native-record preparation; no grants. Exact cells/dependencies/acceptance in the filed plan. |
+| 116 | **H01.b** | Marionette book/skill grants only. Exact cells/dependencies/acceptance in the filed plan. |
+| 117 | **H01.d** | strayed Marionette Spell Lock guard and permanent package only. Exact cells/dependencies/acceptance in the filed plan. |
+| 118 | **H01.e** | non-Marionette HARighteousWard/HAArcaneWard/HAChaosBoon/HADeathAscension blocks only; NOTRIGHTEOUSWARD through NOTDEATHLORD. Exact cells/dependencies/acceptance in the filed plan. |
+| 119 | **F257.3** | The six writes become positioned steps at their `UnitCalcPre.CAS` ranks, one per engine write. Uses completed F279.4; the retort inputs are already implemented. |
+| 120 | **H01.c** | Marionette ascension grants only, including Create Undead and retort-produced ranks. Exact cells/dependencies/acceptance in the filed plan. |
+| 121 | **F230** | Supreme Light stops testing the compact type token, so a Life-race hero passes the gate the binary passes it on. |
+| 122 | **F279.5b1** | Audit preparation / DOS (58 cells); exact groups and dependencies in F279 body/plan. |
+| 123 | **F279.5b2** | Audit preparation / modern (50 cells); exact groups and dependencies in F279 body/plan. |
+| 124 | **F279.5b3** | Audit innate immunity / DOS (45 cells); exact groups and dependencies in F279 body/plan. |
+| 125 | **F279.5b4** | Audit innate immunity / modern (30 cells); exact groups and dependencies in F279 body/plan. |
+| 126 | **F279.5b5** | Audit innate attack/context / DOS / 1 (54 cells); exact groups and dependencies in F279 body/plan. |
+| 127 | **F279.5b6** | Audit innate attack/context / DOS / 2 (12 cells); exact groups and dependencies in F279 body/plan. |
+| 128 | **F279.5b7** | Audit innate attack/context / modern (54 cells); exact groups and dependencies in F279 body/plan. |
+| 129 | **F279.5b8** | Audit protection and perception / DOS (38 cells); exact groups and dependencies in F279 body/plan. |
+| 130 | **F279.5b9** | Audit protection and perception / modern (26 cells); exact groups and dependencies in F279 body/plan. |
+| 131 | **F279.5b10** | Audit curses and mutations / DOS (35 cells); exact groups and dependencies in F279 body/plan. |
+| 132 | **F279.5b11** | Audit curses and mutations / modern (29 cells); exact groups and dependencies in F279 body/plan. |
+| 133 | **F279.5b12** | Audit conversion and persistent layers / DOS (25 cells); exact groups and dependencies in F279 body/plan. |
+| 134 | **F279.5b13** | Audit conversion and persistent layers / modern (35 cells); exact groups and dependencies in F279 body/plan. |
+| 135 | **F279.5b14** | Audit offensive grants / DOS (18 cells); exact groups and dependencies in F279 body/plan. |
+| 136 | **F279.5b15** | Audit offensive grants / modern (24 cells); exact groups and dependencies in F279 body/plan. |
+| 137 | **F279.5b16** | Audit global stat/identity / DOS (26 cells); exact groups and dependencies in F279 body/plan. |
+| 138 | **F279.5b17** | Audit global stat/identity / modern (32 cells); exact groups and dependencies in F279 body/plan. |
+| 139 | **F279.5b18** | Audit external battlefield/aura / DOS (37 cells); exact groups and dependencies in F279 body/plan. |
+| 140 | **F279.5b19** | Audit external battlefield/aura / modern (51 cells); exact groups and dependencies in F279 body/plan. |
+| 141 | **F279.5b20** | Audit training buildings/resources / modern (25 cells); exact groups and dependencies in F279 body/plan. |
+| 142 | **F279.5b21** | Audit Outlander / modern (20 cells); exact groups and dependencies in F279 body/plan. |
+| 143 | **F279.5b22** | Audit hero packages / modern (14 cells); exact groups and dependencies in F279 body/plan. |
+| 144 | **F279.5c1** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 145 | **F279.5c2** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 146 | **F279.5c3** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 147 | **F279.5c4** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 148 | **F279.5c5** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 149 | **F279.5c6** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 150 | **F279.5c7** | Audit 3 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 151 | **F279.5c8** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 152 | **F279.5c9** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 153 | **F279.5c10** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 154 | **F279.5c11** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 155 | **F279.5c12** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 156 | **F279.5c13** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 157 | **F279.5c14** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 158 | **F279.5c15** | Audit 1 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 159 | **F279.5c16** | Audit 3 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 160 | **F279.5c17** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 161 | **F279.5c18** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 162 | **F279.5c19** | Audit 1 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 163 | **F279.5c20** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 164 | **F279.5c21** | Audit 3 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 165 | **F279.5c22** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 166 | **F279.5c23** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 167 | **F279.5c24** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 168 | **F279.5c25** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 169 | **F279.5c26** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 170 | **F279.5c27** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 171 | **F279.5c28** | Audit 1 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 172 | **F279.5c29** | Audit 1 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 173 | **F279.5d** | Re-enumerate additions; remove proven fallback/aliases and reconcile docs after all bounded audits and required decisions. |
+| 174 | **F226.2** | Create Undead routes the damage it colours into the undead bucket, in both engine families. Uses completed F226.1. |
+| 175 | **F233** | The post-combat composition states a normalisation rule for overkill cells, where uncapped riders sum past the capped published total. |
+| 176 | **F229** | Exorcise's created-undead penalty loses the `fantastic_death` term no version's block tests. |
+| 177 | **F159.1** | Rule on what "same implementation in all versions" has to mean. |
+| 178 | **F159.2** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
+| 179 | **F159.3** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
+| 180 | **F159.4** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
+| 181 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
+| 182 | **F215.2** | CoM 1 gains a positive Land Linking assertion. |
+| 183 | **F216** | The Land Linking version-difference subgroup asserts a version difference. Needs F215.2. |
+| 184 | **F145.1** | Family predicates are added over the existing `SCOPE_*` sets. |
+| 185 | **F145.2** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
+| 186 | **F145.3** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
+| 187 | **F145.4** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
+| 188 | **F145.5** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
+| 189 | **T8.1** | The unsourced engine claims in `combat.js` get a citation or an evidence home. |
+| 190 | **T8.2** | The unsourced engine claims in `combat_special_attacks.js` get a citation or an evidence home. |
+| 191 | **T8.3** | The unsourced engine claims in `combat_effects.js` get a citation or an evidence home. |
+| 192 | **T8.4** | The unsourced engine claims in `combat_abilities.js` and `combat_phases.js` get a citation or an evidence home. |
+| 193 | **T8.5** | The unsourced engine claims in the remaining sources get a citation or an evidence home. |
+| 194 | **F153** | The modern gaze rider exclusion gets one home. |
+| 195 | **F146** | The seven roster facts the card and matrix decode separately get one reader each. |
+| 196 | **F147** | Five derivation values read by nothing go. |
+| 197 | **F140** | The matrix stops computing a row and column for the card that nothing renders. |
+| 198 | **F151** | A version's default-state map is built without resetting the live page. |
+| 199 | **F128** | The `Other` unit category no roster can fill goes. |
+| 200 | **F129** | The version-scope sweep's shared attack slot gets a strength. |
+| 201 | **F182** | `derivation_equivalence.js`'s dead `chaos-channels` env is dropped or fixed. |
+| 202 | **F240** | The dead `traceBasePreparation` trace in `stats.js` goes. |
+| 203 | **F237** | The CAS audit attributes and gates a `/N` after a locator and a bare `:N` under a `@span` line or bare mention, keeping non-script numbers reported and ungated. |
+| 204 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
+| 205 | **T15** | The Markdown roster tools' drift from the roster JSON is fixed. |
+| 206 | **F238** | The Warlord source-order tables in `CoM2 binary - unit recalculation.md` are re-derived against 1.5.12.9 with label-bounded rows. |
+| 207 | **Q1** | Troll Shaman/Magician roster values versus the manual. |
+| 208 | **Q2** | The apparent Draconian common-unit +1 Resistance racial modifier. |
+| 209 | **Q6** | CoM High Prayer's +3-attack text versus the +2 used elsewhere. |
+| 210 | **Q8** | Whether Wraiths use Life Steal −4 or −3. |
+| 211 | **Q12** | When "ranged" includes each attack kind, across versions and effects. |
+| 212 | **Q19** | CoM 1 Realm Ward helptext against the executed −2/−3/−3 writes. |
+| 213 | **Q21** | CoM 1 helptext's retained powers against the manual's replacements. |
+| 214 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
+| 215 | **H1** | Contact Seravy about the Blur bug. |
+| 216 | **H2** | Contact Seravy about the Bless defense term's missing breath flag. |
+| 217 | **F265** | The ~60 `SPEC.md` references in `Calculator/*.js` name `CLAUDE.md`, the file that actually holds the content. |
+| 218 | **F269** | The post-combat panel stops showing `Bonus HP / figure` / `Extra Hits / figure`; the quantity stays internal. |
+| 219 | **F270** | The tooltip system is overhauled. Low priority, deliberately late: nothing depends on it and the F268 pass left tooltip wording unasserted in the meantime. |
+| 220 | **F278** | The cost of having the matrix worker import all 24 core sources instead of nine is measured, and the subset either goes or is kept with the number stated. |
+| 221 | **F41.1** | The DOS eight-threshold hero ladders. |
+| 222 | **F41.2** | The DOS template-ability formulas. |
+| 223 | **F41.3** | The modern nine-step hero table. |
+| 224 | **F41.4** | How the level control exposes them. Needs F41.1–F41.3. |
+| 225 | **M3** | The DOS Destruction path. Needs F41. |
 
 ## Filed F279 migration work
 
@@ -533,16 +532,6 @@ Resolve it from the existing scripts and reconstructed call schedule, then imple
 result and report affected fixtures. Name any missing caller/reset evidence rather than
 reconstructing the already-known flag writes again.
 
-
-### F180 — Four keys live in some versions and silent in others, with nothing saying why
-
-`bless` (moves in both MoM, silent in CoM 1, CoM2 and Warlord), `ccFireBreath` and `supernatural`
-(move in CoM2 and Warlord, silent in all three DOS builds), `immolation` (moves in CoM 1, CoM2 and
-Warlord, silent in both MoM). Each needs its own source reading.
-
-`destruction` is **settled and not part of this**: the control is correctly shown in the DOS
-versions, where Destruction exists but is hero-only and therefore unimplemented until hero mechanics
-land (M3). Reproduce with `node tools/narrow_control_scope_sweep.js`.
 
 ## Version scoping
 
