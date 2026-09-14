@@ -1465,26 +1465,24 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // other four chains, and in Warlord `d:spiritLink` still follows it, so a Spirit-Linked Chaos
   // unit is Fantastic where the block stands and the exemption is no longer withheld from it.
   //
-  // *Which* predicate `IsChaosUnit` computes is a separate question, and Q31 answers it:
-  // `(race = RCChaos) or (ChaosChannel(u) and EncUndead)` (`Q31.evidence.md`). It tests no
-  // Fantastic flag, so the compact `fantastic_chaos` token spelled here is narrower than the
-  // block, and it carries no recovery arm, so a Chaos-Channelled undead unit is wrongly denied
-  // the exemption. The recovery half is modern-only — the DOS block transcribed above really does
-  // test the realm alone — but the Fantastic half is not: the compact token is narrower than
-  // `bu->race != rt_Chaos` too. `Reference docs/Modern realm test inventory.md` rules this a
-  // helper-form consumer; the collapse itself is F224.2. The positioning below is independent of
-  // all that: both readings exempt the Spirit-Linked Chaos unit once the record is positional.
+  // *Which* predicate `IsChaosUnit` computes is a separate question, and Q31 answers it for the
+  // modern helper: `(race = RCChaos) or (ChaosChannel(u) and EncUndead)` (`Q31.evidence.md`).
+  // It tests no Fantastic flag, so the compact token is narrower and the recovery arm restores
+  // the exemption after a Chaos-Channelled Undead overwrite. `Reference docs/Modern realm test
+  // inventory.md` rules this a helper-form consumer; the DOS block is the scalar compare handled
+  // by F234 below. The positioning note is independent: both readings use the record at their
+  // own Warp Reality block.
   //
   // The modern half is the membership reader: `IsChaosUnit` tests no Fantastic flag, so the
   // compact token is dropped, and its `ChaosChannel(u) and EncUndead` arm restores the exemption
-  // to a Chaos-Channelled Undead unit whose scalar `c:undead` overwrote. The DOS half is left as
-  // it stands: those engines have no helper, so there is no recovery arm to route, and shedding
-  // the Fantastic term there is a separate correction the inventory records against `bu->race !=
-  // rt_Chaos` (131:0x9077A) rather than part of this collapse.
+  // to a Chaos-Channelled Undead unit whose scalar `c:undead` overwrote. The DOS half is a scalar
+  // race compare, because those engines have no helper or recovery arm: `bu->race != rt_Chaos`
+  // (131:0x9077A; com1:0x904DF). It therefore ignores Fantastic and answers from live race alone.
+  // This is the separate DOS correction F234.
   // `Reference docs/Modern realm test inventory.md` rules the modern half H5 (F224.2a).
   const unitIsChaos = u => (isCoM2
     ? unitInRealmAt(u, 'chaos')
-    : unitTypeAt(u) === 'fantastic_chaos');
+    : u.race === 'Chaos');
   const hurricaneActive = !!input.hurricane;
   // The immunity half used to be restated here beside the flag. It is not a term of the block —
   // `Units.RecalculateUnits.pas:2341`-style curse blocks test their flag alone — and it was a

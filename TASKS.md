@@ -25,7 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 4 | **F234** | The DOS Warp Reality exemption sheds the Fantastic term its block does not test, keeping a scalar race compare. |
 | 5 | **Q28** | What realm a Fantastic unit with a mundane base race has. |
 | 6 | **B01.D** | Nonhero unit identity and roster records, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 7 | **B02.D** | Nonhero base statistics, figures and damage records, DOS. Exact cells/dependencies/acceptance in the filed plan. |
@@ -442,23 +441,6 @@ by `noHealing` and is not the missing case.
 
 Either give the field a producer at the Raise Dead write or delete it and route the case through
 `noHealing`; the reading decides which.
-
-### F234 — The DOS Warp Reality exemption carries a Fantastic term its block does not test
-
-Category: **faithfulness**. Filed 2026-09-01 on the user's approval, out of the F224.2a run.
-
-F224.2a routed the modern half of `unitIsChaos` ([stats.js](Calculator/stats.js)) onto the realm
-membership reader and left the DOS half on the compact `fantastic_chaos` type token, because the
-subtask was scoped modern-only. The DOS block tests no Fantastic flag: Warp Reality's exemption is
-`bu->race != rt_Chaos` at `131:0x9077A` and `com1:0x904DF`. A non-Fantastic unit whose race is Chaos
-is therefore wrongly denied the exemption in all three DOS builds.
-
-The same F195 shape as F224, and the last of that family in this consumer. The DOS engines have no
-`IsChaosUnit` helper, so this takes a **scalar** race compare and must not gain the recovery clause
-— the membership reader is the wrong tool here. `unitInRealmAt` throws on any realm but `chaos` and
-`death` precisely so this cannot be routed through it by reflex.
-
-Add a fixture per corrected build with its arithmetic in the `desc`.
 
 ### F280 — Modern Supernatural damage floor has an effective-defense gate
 
