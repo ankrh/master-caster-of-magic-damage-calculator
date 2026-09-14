@@ -802,6 +802,7 @@ function runIdentityChecks(ctx) {
   runDosCastSharedAttackRecordChecks(ctx);
   runDosCastBlockRecordChecks(ctx);
   runDosCastGazeRecordChecks(ctx);
+  runModernCastIdentityRecordChecks(ctx);
   runInputBoundaryRecordChecks(ctx);
   runUnittypeIdTableChecks(ctx);
   runCardStateIdentityChecks(ctx);
@@ -1068,6 +1069,83 @@ function runIdentityChecks(ctx) {
   }));
   assertEqual(breakthroughNoncorporeal.atk, 3, 'Non-Corporeal derives Breakthrough attack');
   assertEqual(breakthroughNoncorporeal.def, 3, 'Non-Corporeal derives Breakthrough defense');
+}
+
+// B01.M: modern cast preparation carries the stated nonhero identity through BaseUnits[] and
+// Units[]. The first recalculation copy is the native record boundary; it must preserve all five
+// fields for roster, custom and Fantastic records without inventing a side identity object.
+function runModernCastIdentityRecordChecks(ctx) {
+  const versions = ['com2_1.05.11', 'com2_warlord_1.5.12.9'];
+  const fields = ['race', 'fantastic', 'unittype', 'herotype', 'ishero'];
+  const rosterFor = version => evalInContext(ctx, version === 'com2_1.05.11'
+    ? 'COM2_UNITS_DATA' : 'WARLORD_UNITS_DATA');
+  for (const version of versions) {
+    const roster = Object.values(rosterFor(version));
+    for (const unit of roster.filter(candidate => !candidate.isHero)) {
+      const identity = ctx.createRosterUnitIdentity(version, unit);
+      const input = baseUnitInput({ version, identity, markedAbilities: { holyWeapon: true } });
+      input.version = version;
+      const program = ctx.buildUnitCastProgram(version);
+      const records = program.prepare(input);
+      const expected = {
+        race: unit.baseRace, fantastic: !!unit.baseFantastic,
+        unittype: unit.templateId, herotype: unit.heroTypeId, ishero: false,
+      };
+      for (const field of fields) {
+        assertEqual(records.persistent.units[0][field], expected[field],
+          `${version}/${unit.name}: persistent BaseUnits identity carries ${field}`);
+      }
+      const state = ctx.createCastState(version, records);
+      program.initialize(state);
+      for (const field of fields) {
+        assertEqual(state.calculated.units[0][field], expected[field],
+          `${version}/${unit.name}: modern initialize carries ${field} to Units`);
+      }
+    }
+  }
+
+  for (const version of versions) {
+    for (const shape of [
+      { baseRace: 'High Men', baseFantastic: false },
+      { baseRace: 'Dwarf', baseFantastic: true },
+    ]) {
+      const identity = ctx.createCustomUnitIdentity(version, shape);
+      const input = baseUnitInput({ version, identity, markedAbilities: { holyWeapon: true } });
+      input.version = version;
+      const program = ctx.buildUnitCastProgram(version);
+      const records = program.prepare(input);
+      const state = ctx.createCastState(version, records);
+      const expected = {
+        race: identity.baseRace, fantastic: identity.baseFantastic,
+        unittype: identity.templateId, herotype: identity.heroTypeId, ishero: identity.isHero,
+      };
+      for (const field of fields) {
+        assertEqual(records.persistent.units[0][field], expected[field],
+          `${version}/custom: persistent BaseUnits identity carries ${field}`);
+      }
+      program.initialize(state);
+      for (const field of fields) {
+        assertEqual(state.calculated.units[0][field], expected[field],
+          `${version}/custom: modern initialize carries ${field} to Units`);
+      }
+    }
+  }
+
+  const version = 'com2_1.05.11';
+  const missingProgram = ctx.buildUnitCastProgram(version);
+  const missing = missingProgram.prepare(baseUnitInput({ version,
+    identity: ctx.createCustomUnitIdentity(version, { baseRace: 'High Men' }),
+    markedAbilities: { holyWeapon: true } }));
+  delete missing.persistent.units[0].herotype;
+  let message = '';
+  try {
+    const state = ctx.createCastState(version, missing);
+    missingProgram.initialize(state);
+  } catch (error) {
+    message = error.message;
+  }
+  assert(message.includes('persistent modern identity record.herotype'),
+    'modern preparation fails loudly when a required identity field is absent');
 }
 
 // B01.D: DOS cast preparation carries the stated roster/custom identity through both native record

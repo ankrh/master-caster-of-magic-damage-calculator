@@ -123,6 +123,11 @@ function executeCastRequests(state, program, requests) {
 // battle-unit record, not a side identity object: later constructor and combat steps read the
 // copy they receive here.
 const DOS_CAST_IDENTITY_FIELDS = Object.freeze(['race', 'fantastic', 'unittype', 'herotype', 'ishero']);
+// B01.M: modern BaseUnits[]/Units[] share the same five native identity members. The first
+// recalculation copy carries them from the permanent record to the calculated record; keep the
+// required group explicit at the cast boundary so a missing roster/custom field cannot silently
+// become an invented default.
+const MODERN_CAST_IDENTITY_FIELDS = DOS_CAST_IDENTITY_FIELDS;
 // B02.D: the DOS constructor receives the base stat fields and figure/damage storage from the
 // persistent unit record. These are record members, not values reconstructed by the combat load.
 const DOS_CAST_BASE_RECORD_FIELDS = Object.freeze([
@@ -689,6 +694,9 @@ function buildUnitCastProgram(version) {
           EnchantmentFlags: { EncHolyWeapon: false, EncSanctify: false, EncSpiritLink: false,
             EncDestiny: false, EncRust: false, EncMagic: false },
           ItemEnchantmentFlags: {}, CombatEnchantmentFlags: {}, OverlandEnchantmentFlags: {} };
+        for (const field of MODERN_CAST_IDENTITY_FIELDS) {
+          requiredCastField(record, field, 'persistent modern identity record');
+        }
         return { template: { seed, spells: version === 'com2_warlord_1.5.12.9'
           ? { sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 },
             spiritLink: { slot: 344, group: 1, enchantment: 95, location: 1 },
@@ -704,6 +712,13 @@ function buildUnitCastProgram(version) {
         calculated: {}, external: { modeledUnitCount: 1, holyArms: !!value.markedAbilities?.holyArms } };
     },
     initialize: state => {
+      if (modern) {
+        const persistentUnits = requiredCastField(state.persistent, 'units', 'persistent');
+        const persistentRecord = persistentUnits[0];
+        for (const field of MODERN_CAST_IDENTITY_FIELDS) {
+          requiredCastField(persistentRecord, field, 'persistent modern identity record');
+        }
+      }
       invokeCastRoutine(state, routines, 'pilot.prepare');
       if (modern) {
         runModernRecalculation(state, routines, { com: base(state).incombat, tap: -1, tax: -1, tay: -1 });

@@ -25,7 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11 | **B01.M** | Nonhero unit identity and roster records, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 12 | **F249** | Position CoM 1 Raise Dead with the settled creation schedule. Uses completed F279.2. |
 | 13 | **F231** | Resolve the No Heal missing producer/healing reader. Needs F249. |
 | 14 | **B02.M** | Nonhero base statistics, figures and damage records, modern. Exact cells/dependencies/acceptance in the filed plan. |
