@@ -106,7 +106,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
       : { enchantments: 0, item_enchantments: 0, Weapon_Plus1: 0 }),
     // The stat fields at their zero defaults; the real base values are the base phase's own
     // writes, which is why these are placeholders rather than the input's numbers.
-    res: 0, def: 0, atk: 0, hp: 0, gaze: 0, doomGaze: 0,
+    res: 0, def: 0, atk: 0, hp: 0, figs: 0, gaze: 0, doomGaze: 0,
     toHit: 30, toHitMelee: 0, toBlk: 30, energyCannonToHit: null,
     // The persistent loadout and veterancy fields, seeded at the roster template's values — a
     // unit ships unequipped and at Recruit, and every departure from that is a positioned write:
@@ -1028,17 +1028,11 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Thrown gets the bonus only in MoM; CoM/CoM2/Warlord drop the thrown bonus.
   // The write is `PROVENANCE[lionheart]` (`stats_sequence.js`), which carries all five builds.
   const lionheartActive = !!(abilities && abilities.lionheart);
-  const lionheartHpMod = lionheartActive
-    ? (version.startsWith('mom') ? 3 : Math.floor(8 / baseFigs))
-    : 0;
   // Endurance: CoM gives +2 defense; CoM2 instead gives +4 total HP split evenly
   // between figures, with a minimum of +1 HP per figure. The write is `PROVENANCE[endurance]`
   // (`stats_sequence.js`); the +4 is the configured `EnduranceHpBonus`, not a literal.
   const enduranceActive = !!(abilities && abilities.endurance);
   const enduranceDefMod = enduranceActive && version.startsWith('com_') ? 2 : 0;
-  const enduranceHpMod = enduranceActive && version.startsWith('com2')
-    ? Math.max(1, Math.floor(4 / baseFigs))
-    : 0;
 
   const charmOfLifeActive = !!(abilities && abilities.charmOfLife);
   // A record field, not a pre-sequence constant. `EncDiscipline` is written at
@@ -1885,7 +1879,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     ? (channelContexts.find(context => context.channelKey === 'ranged') || null)
     : recordContext;
   // Alumni of Academy is a permanent +2-figure write made when a unit is trained —
-  // `PROVENANCE[alumniOfAcademy:figures]` (`stats.js`, the figure sequence below), from
+  // `PROVENANCE[alumniOfAcademy:figures]` (`stats_sequence.js`), from
   // `CreateUnit.CAS` and `OverlandEndTurn.CAS`. Academy is
   // Halfling-only, so the condition is race-gated; the script admits Halfling Rocs (type 221,
   // their Fantastic Stable unit) unconditionally, and that branch reads no field, so it survives
@@ -1895,8 +1889,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // permanent record at a training-time rank, so it takes the raw flag, not the value Rebuild's
   // cast-time write leaves: `training:alumniOfAcademy:figures` is a training-time write and
   // `buffs:rebuild`, the only mid-sequence write to `mechanical`, is cast-time and therefore
-  // strictly later (F208, F202). The figure sequence is its own record and no write in it
-  // reaches `mechanical`, so a record field here would restate this constant, not position it.
+  // strictly later (F208, F202). The figure write now runs on this same record at its training
+  // position, so the live record carries the figure count through the copy boundary.
   //
   // The ranged-field term stays a constant for a harder reason, and **not** the one the other
   // three permanent-attack-record reads took (F244.3i). `ctx.base` is the wrong record here: it
@@ -1909,11 +1903,9 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // scripts can build takes both. The order argument is therefore about which record the gate
   // names, not about a counterexample the sources reach; a Halfling Beam unit is reachable only
   // through this calculator's mixed-entrance and Rebuild abstractions. The right record is
-  // still the one standing at this block's own `training` rank, and it is out of reach twice
-  // over: the figure sequence runs on `{ figs }` alone, carrying no
-  // attack field, and it has no `a:baseCopy`, so it publishes no `ctx.base` at all. F243 is the
-  // prerequisite — it folds `figs` into the stat record and retires the separate run, after
-  // which this gate is an ordinary live read at its own rank.
+  // still the one standing at this block's own `training` rank. F243 moves the figure write into
+  // the main stat record, but does not change this separate attack-field gate: its precomputed
+  // value remains the settled F244.3i approximation until that reader receives its own scope.
   //
   // The constant is exact today, which is why it waits rather than being scaffolded: of the
   // seven permanent-phase attack writes ahead of this block, the retype
@@ -2463,8 +2455,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
     com1GuidingBeaconAura, com1SoulLinkerAura, darkForceActive, darknessAtkBonus,
     darknessDefBonus, darknessResBonus, destinyActive, disciplineActiveAt, disciplineAtkMod,
     disciplineDefMod, doomGazeLvlMod, dosTrueLightStep, dragonMound,
-    enduranceActive, enduranceDefMod, enduranceHpMod, energyCannonResearchAt, energyCannonHitField,
-    baseFigs, ccGrantsThisSlot, eternalNightEnemyResPenalty, ffRegularBonusAt,
+    enduranceActive, enduranceDefMod, energyCannonResearchAt, energyCannonHitField,
+    baseFigs, alumniOfAcademy, ccGrantsThisSlot, eternalNightEnemyResPenalty, ffRegularBonusAt,
     lightningBladeSlots,
     fieryFuryRtbWrite, focusMagicBranchSlots, poxHostIsGoblin, shadowStrikeActive,
     soulFlayLevels, warlordFlameBladeOwnsSlot, weaknessBinaryHits, weaknessPenalty,
@@ -2487,7 +2479,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     // before `a:baseCopy`, so the permanent record is a closure constant there, not `ctx.base`.
     baseUnitType,
     isCoM1, isCoM2, isCoMVersion, isWarlord, landLinkingEligible,
-    levelInput, lionheartHpMod,
+    levelInput,
     ludusAgoge, constructCatapult, weaponTrainingInputAt, rustActiveAt,
     marionette, marionetteAttackBonus, marionetteDefenseBonus, marionetteOwned,
     marionetteStrayed,
@@ -3169,28 +3161,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   const toHitRtb = chanceUnit.toHitRtb / 100;
   toBlock = Math.max(0, Math.min(1, chanceUnit.toBlock / 100));
 
-  const figureTrace = [];
-  const figureSteps = [
-    // PROVENANCE[altarOfTheSun:figures]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:12:08e36e60187df8bc650c42c7
-    statStep({ id: 'altarOfTheSun:figures', sourceId: 'altarOfTheSun',
-      sourceLabel: 'Altar of the Sun', phase: 'training', writes: ['figs'],
-      when: () => altarOfTheSun, apply: u => { u.figs += 1; } }),
-    // PROVENANCE[alumniOfAcademy:figures]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:10:848b52c34c24d8642625dae6 | Reference docs/Script source/Warlord 1.5.12.9/OverlandEndTurn.CAS@span:18:55478fbb88ad8926f0ce7c78
-    statStep({ id: 'alumniOfAcademy:figures', sourceId: 'alumniOfAcademy',
-      sourceLabel: 'Academy', phase: 'training', writes: ['figs'],
-      when: () => alumniOfAcademy, apply: u => { u.figs += 2; } }),
-  ];
-  const figureRecord = { figs: castMode && isCoM2 ? statUnit.figures : baseFigs };
-  const figureUnit = runStatInvocation(statExecutionRun, {
-    id: 'calculator:figures', routine: 'calculator.figures', label: 'Figure calculation',
-    parentId: flatInvocation.descriptor.id, arguments: { version },
-    records: { figures: figureRecord }, recordReads: { figures: ['figs'] },
-  },
-    orderStatStepsBySource(filterStepsToVersionScope(figureSteps, version), statChain(version)),
-    figureRecord, { version, trace: figureTrace });
-
   const modifierTraces = {
-    figures: projectStatTrace(figureTrace, 'figs', baseFigs, figureUnit.figs),
+    figures: projectStatTrace(statTrace, 'figs', baseFigs, statUnit.figs),
     melee: projectStatTrace(statTrace, 'atk', inputBaseAtk, finalAtk),
     sharedAttack: projectStatTrace(projectTraceToSlot(statTrace, 'shared'),
       recordContext.strengthField, recordContext.baseStrength, finalRtb),
@@ -3276,7 +3248,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     toHitRtbHasModifiers,
     toBlockHasModifiers,
     // Effective values (for calculation)
-    figs: figureUnit.figs,
+    figs: statUnit.figs,
     atk: finalAtk, def: finalDef, res: finalRes, hp, rtb: finalRtb, effectiveGazeRanged, effectiveDoomGaze, baseGazeRanged, baseDoomGaze, weapon: effectiveWeapon, unitType: finishedUnitType, isHero, generic: !!input.generic,
     encMagic: modernEncMagic,
     encMagicIndependentOfMaterial: modernEncMagicIndependentOfMaterial,

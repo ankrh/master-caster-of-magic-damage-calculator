@@ -25,7 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 15 | **F243** | Resolve the figure-dependent writes using the settled record schedule. Uses completed F279.2. |
 | 16 | **B04.M** | Nonhero attack channels and block thresholds, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 17 | **N01.a.M** | gaze fields. Exact cells/dependencies/acceptance in the filed plan. |
 | 18 | **N01.b.D** | touch/rider fields. Exact cells/dependencies/acceptance in the filed plan. |
@@ -824,13 +823,10 @@ description before editing so an already migrated field is not recreated.
 
 *Category: faithfulness.* Approved 2026-09-02. Warlord only.
 
-The figure sequence (`stats.js`, `figureSteps`) adds Altar of the Sun's +1 and the Academy's +2
-after the stat sequence has run, and the stat sequence reads `baseFigs`, the card's count:
-Endurance and Lionheart (`stats.js` near lines 850 and 858) and the figure-scaled grant at
-`stats_sequence.js:584`. The engine divides by the finished `U.figures`. Preferred fix: `figs`
-becomes a field of the stat record, the two figure steps join the main chain at their `training`
-positions, and the separate figure run is retired. Measure before and after with a probe that
-combines the two buildings with Endurance and Lionheart. One subtask.
+The modern stat record carries `figs`; Altar of the Sun and Academy write it at their `training`
+positions, and Endurance and Lionheart read the live finished count while Bombs & Grenades reads
+the permanent record at its engine position. The separate figure run is retired. Low figure probes
+cover both building writers with the figure-scaled consumers. One subtask.
 
 ### F265 — `SPEC.md` does not exist
 

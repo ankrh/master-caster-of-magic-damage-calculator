@@ -1,5 +1,5 @@
-// The To-Block context and the derivation stages deriveUnitStats exposes: the chance ledger,
-// the figure sequence, and the staged records they are composed from.
+// The To-Block context and the derivation stages deriveUnitStats exposes: the chance ledger
+// and the staged records they are composed from.
 
 'use strict';
 

@@ -503,12 +503,9 @@ function runCanonicalVersionScopeChecks(ctx) {
         visitedKeys.add(`${event.phase}:${event.id}`);
         if (!scopeOf(event).includes(version)) changed.add(`${event.phase}:${event.id}`);
       }
-      // deriveUnitStats runs four sequences, not one. The stat sequence's complete ledger is
-      // read above; the figure sequence and the To-Hit/To-Block ledger
-      // keep their own traces, which the result exposes only as projections. Read those too, so
-      // the invariant covers every sequence rather than the largest one — stage 1 measured its
-      // worklist from `statExecutionTrace` alone, and the figure and chance sequences carried
-      // out-of-scope members it could not see.
+      // deriveUnitStats exposes the stat sequence's complete ledger and the To-Hit/To-Block
+      // projections. Read those projections too, so the invariant covers every published view
+      // rather than only the largest sequence ledger.
       const projections = result.modifierTraces || {};
       for (const name of ['figures', 'toHitCommon', 'toHitMelee', 'toHitShared',
         'toHitRanged', 'toHitThrown', 'toHitBreath', 'toBlock']) {
@@ -581,10 +578,6 @@ function runCanonicalVersionScopeChecks(ctx) {
       .map(step => `attackSpecific:${step.id}`)),
     ...Object.values(queryGroups).flatMap(entry => [...entry.modern, ...entry.dos]
       .map(step => `attackSpecific:${step.id}`)),
-    // The figure sequence is read through its projection above, but a projection carries only
-    // the steps that changed `figs`, and neither Warlord building's race/name prerequisite is
-    // built by the swept template-less custom unit.
-    'training:altarOfTheSun:figures', 'training:alumniOfAcademy:figures',
     // A write behind a prerequisite the sweep does not build: the Outlander armorclad reform.
     'b:battleArmor',
     // F276's OLSpell continuation steps execute only through the cast executor. The flat

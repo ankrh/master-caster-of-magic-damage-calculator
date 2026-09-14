@@ -984,6 +984,35 @@ function runDeriveUnitStatsChecks(ctx) {
   }));
   assertEqual(academyRocs.figs, 4, 'Academy gives Halfling Rocs +2 figures');
 
+  const academyRocsFigureScaled = ctx.deriveUnitStats(baseUnitInput({
+    version: 'com2_warlord_1.5.12.9',
+    markedAbilities: { alumniOfAcademy: true, endurance: true, lionheart: true },
+    race: 'Halfling', name: 'Halfling Rocs', figs: 2, hp: 10,
+  }));
+  assertEqual(academyRocsFigureScaled.figs, 4,
+    'Academy figure write precedes modern figure-scaled consumers');
+  assertEqual(academyRocsFigureScaled.hp, 13,
+    'Endurance and Lionheart divide by the finished Academy figure count');
+
+  const altarFigureScaled = ctx.deriveUnitStats(baseUnitInput({
+    version: 'com2_warlord_1.5.12.9',
+    markedAbilities: { altarOfTheSun: true, endurance: true, lionheart: true },
+    race: 'Hawkmen', name: 'Hawkmen', figs: 2, hp: 10,
+  }));
+  assertEqual(altarFigureScaled.figs, 3,
+    'Altar of the Sun figure write precedes modern figure-scaled consumers');
+  assertEqual(altarFigureScaled.hp, 13,
+    'Endurance and Lionheart divide by the finished Altar figure count');
+
+  const explosiveAltarFigureScaled = ctx.deriveUnitStats(baseUnitInput({
+    version: 'com2_warlord_1.5.12.9',
+    markedAbilities: { altarOfTheSun: true, explosive: true },
+    innateAbilities: { outlanderWizard: true },
+    race: 'Hawkmen', name: 'Hawkmen', figs: 2, atk: 1, hp: 10,
+  }));
+  assertEqual(explosiveAltarFigureScaled.modernAttacks.thrown.strength, 6,
+    'Bombs & Grenades divides its grant by the permanent Altar figure count');
+
   const academyOtherRace = ctx.deriveUnitStats(baseUnitInput({
     version: 'com2_warlord_1.5.12.9',
     markedAbilities: { alumniOfAcademy: true },

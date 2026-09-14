@@ -34,8 +34,9 @@
 // `base`: the raw stats, and the writes the engines make permanently before the encounter.
 function baseStatSteps(ctx) {
   const {
-    abilities, abilByPhase, altarHunter, altarOfTheMoon, altarOfTheSunHolyMother, altarWitchdoctor,
-    armorTrainingInputAt, baseDoomGaze, baseGazeRanged, constructCatapult, levelInput, rustActiveAt,
+    abilities, abilByPhase, alumniOfAcademy, altarHunter, altarOfTheMoon, altarOfTheSun,
+    altarOfTheSunHolyMother, altarWitchdoctor,
+    armorTrainingInputAt, baseDoomGaze, baseFigs, baseGazeRanged, constructCatapult, levelInput, rustActiveAt,
     weaponTrainingInputAt,
     baseHitChance, baseHitMelee, modernSecondaryHitMod, secondaryHitTargets,
     baseToBlkMod, baseToHitMod, baseToHitRtbMod, calcBaseAtk, calcBaseDef, calcBaseHP,
@@ -51,6 +52,12 @@ function baseStatSteps(ctx) {
     eyeOfHeavenActive,
     baseUnitType,
   } = ctx;
+  const addFigures = (u, amount) => {
+    u.figs += amount;
+    // Modern cast records retain the native field through the persistent/calculated copy;
+    // flat records have only the calculator's normalized `figs` field.
+    if (Object.prototype.hasOwnProperty.call(u, 'figures')) u.figures += amount;
+  };
   return [
     // The beneficial cast writes the roster template cannot state — two in the DOS builds, three
     // in base CoM2, four in Warlord — then the nine curse writes.
@@ -94,11 +101,13 @@ function baseStatSteps(ctx) {
       apply: u => { u.supernatural = true; } }),
     // PROVENANCE[stat:base]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:24:bbaf5fb67bb1734c03725bf1 | Reference docs/DOS reconstructed/unitcalc.c@span:38:e0f87a5a92f98f34754862e7 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:28:37555b7dcbc4b5de6fb91420
     statStep({ id: 'stat:base', phase: 'template',
-      writes: ['res', 'def', 'atk', ...strengthFields, 'hp', 'gaze', 'doomGaze',
+      writes: ['res', 'def', 'atk', ...strengthFields, 'hp', 'figs', 'gaze', 'doomGaze',
         ...rangedTypeFields, ...thrownTypeFields],
       apply: u => {
         u.res = calcBaseRes; u.def = calcBaseDef; u.atk = calcBaseAtk;
-        u.hp = calcBaseHP; u.gaze = baseGazeRanged; u.doomGaze = baseDoomGaze;
+        u.hp = calcBaseHP;
+        u.figs = isCoM2 && Number.isFinite(u.figures) ? u.figures : baseFigs;
+        u.gaze = baseGazeRanged; u.doomGaze = baseDoomGaze;
         for (const c of channels) {
           u[c.strengthField] = c.calcBaseRtb;
           u[c.rangedTypeField] = c.baseSequenceRangedType;
@@ -474,6 +483,14 @@ function baseStatSteps(ctx) {
     // PROVENANCE[altarOfTheSun:holyMother]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:12:08e36e60187df8bc650c42c7
     statStep({ id: 'altarOfTheSun:holyMother', phase: 'training', writes: ['atk'],
       when: () => altarOfTheSunHolyMother, apply: u => { u.atk += 1; } }),
+    // PROVENANCE[altarOfTheSun:figures]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:12:08e36e60187df8bc650c42c7
+    statStep({ id: 'altarOfTheSun:figures', sourceId: 'altarOfTheSun',
+      sourceLabel: 'Altar of the Sun', phase: 'training', writes: ['figs', 'figures'],
+      when: () => altarOfTheSun, apply: u => { addFigures(u, 1); } }),
+    // PROVENANCE[alumniOfAcademy:figures]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:10:848b52c34c24d8642625dae6 | Reference docs/Script source/Warlord 1.5.12.9/OverlandEndTurn.CAS@span:18:55478fbb88ad8926f0ce7c78
+    statStep({ id: 'alumniOfAcademy:figures', sourceId: 'alumniOfAcademy',
+      sourceLabel: 'Academy', phase: 'training', writes: ['figs', 'figures'],
+      when: () => alumniOfAcademy, apply: u => { addFigures(u, 2); } }),
     // PROVENANCE[sanctaBasilica]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:4:39fc91fc980453890ebc8f7f
     statStep({ id: 'sanctaBasilica', phase: 'training', writes: ['res'],
       when: () => sanctaBasilica, apply: u => { u.res += 3; } }),
@@ -675,7 +692,7 @@ function precalcBinaryStatSteps(ctx) {
 // `b`: precalc, in UnitCalcPre.CAS (Warlord only).
 function precalcScriptStatSteps(ctx) {
   const {
-    abilByPhase, abilities, baseFigs, bombsGrenadesActive, channels, explosiveEligibleAt,
+    abilByPhase, abilities, bombsGrenadesActive, channels, explosiveEligibleAt,
     ffRegularBonusAt,
     fieryFuryRtbWrite, goblinPoxAtkMod, goblinPoxDefMod, goblinPoxResMod, godsPlayDicesResMod,
     greatUnbindingActive, isHero, isWarlord,
@@ -1096,12 +1113,13 @@ function precalcScriptStatSteps(ctx) {
     statStep({ id: 'bombsGrenades', phase: 'b',
       writes: [...strengthFields, ...thrownTypeFields, 'wallCrusher'],
       when: (u, ctx) => bombsGrenadesActive(u, ctx),
-      apply: u => {
+      apply: (u, runCtx) => {
         // `SETSTAT(U,AWallCrusher,0,1)` (`UnitCalcPre.CAS!NOMAGITEKENGINE!+12 "SETSTAT(U,AWallCrusher,0,1);"`), the second line of the same `IF`, inside the
         // reviewed span already cited. It lands at this rank rather than ahead of the
         // sequence (F201).
         u.wallCrusher = true;
-        const grant = Math.max(0, Math.floor(8 - baseFigs / 2));
+        const figureCount = runCtx.base.figs;
+        const grant = Math.max(0, Math.floor(8 - figureCount / 2));
         for (const c of channels) {
           if (isThrownFieldSlot(u, c)) u[c.thrownTypeField] = 'thrown';
           if (slotHasThrown(u, c)) u[c.strengthField] += grant;
@@ -1237,7 +1255,7 @@ function magicCalcBinaryStatSteps(ctx) {
     charmOfLifeActive, classicBerserk, com1DivineBarrierAura, com1SoulLinkerAura,
     com1GuidingBeaconAura, darkForceActive, darknessAtkBonus, darknessDefBonus, darknessResBonus,
     destinyActive, disciplineActiveAt, disciplineAtkMod, disciplineDefMod, doomGazeLvlMod,
-    dosTrueLightStep, enduranceActive, enduranceDefMod, enduranceHpMod,
+    dosTrueLightStep, enduranceActive, enduranceDefMod,
     eternalNightEnemyResPenalty, flameBladeStep, guardianWindStep,
     focusMagicActive, focusMagicBranchSlots, gazeLvlMod, gazeWarpHalves,
     goodMoonActiveAt,
@@ -1245,7 +1263,7 @@ function magicCalcBinaryStatSteps(ctx) {
     heavenlyLightMeleeToHitAt, holyArmorActive, holyWeaponHitPick, hwMeleeToHit,
     landLinkingEligible,
     inputBaseAtk, isCoM1, isCoM2, isHero,
-    isCoMVersion, isWarlord, lionheartHpMod,
+    isCoMVersion, isWarlord,
     natureConjunctionActiveAt, nodeAuraActive, orihalconActive,
     rangedTypeFields, realmWardActive, secondaryHitTargets, secondaryHitFields, spellWardActive,
     recordContext, secondaryHitFieldsFor, strengthFields, supremeLightEligibleAt,
@@ -1579,7 +1597,10 @@ function magicCalcBinaryStatSteps(ctx) {
     // PROVENANCE[endurance]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:5:f1faba1a3ffce4883dce32c1 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:12:61c518b9d5be7ff83193cb0c | TABLE=Reference docs/Script source/CoM2 1.05.11 base/MODDING.INI@span:1:746a48490cec4055321bc210 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/MODDING.INI@span:1:746a48490cec4055321bc210
     statStep({ id: 'endurance', phase: 'c', writes: ['def', 'hp'],
       when: () => enduranceActive,
-      apply: u => { u.def += enduranceDefMod; u.hp += enduranceHpMod; } }),
+      apply: u => {
+        u.def += enduranceDefMod;
+        if (isCoM2) u.hp += Math.max(1, Math.floor(4 / u.figs));
+      } }),
     // PROVENANCE[discipline]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:20:445349dde257497d94440bc9
     statStep({ id: 'discipline', phase: 'c', writes: ['def', 'atk', ...strengthFields],
       when: u => disciplineActiveAt(u),
@@ -1629,7 +1650,7 @@ function magicCalcBinaryStatSteps(ctx) {
           if (isNonMagicalRangedFieldSlot(u, c)
             || (slotHasThrown(u, c) && version.startsWith('mom'))) u[c.strengthField] += 3;
         }
-        u.hp += lionheartHpMod;
+        u.hp += version.startsWith('mom') ? 3 : Math.floor(8 / u.figs);
       } }),
     // Holy Armor writes defence *or* To Block: MoM always +2 defence, CoM/CoM2 +2 defence at
     // 5 armor or less and +10% To Block above it. The threshold reads the defence standing at

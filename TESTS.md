@@ -50,7 +50,7 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 | `ability_origins` | the origin table against the code it classifies |
 | `backlog_checks` | the behaviour each settled backlog item fixed |
 | `card_state_projection` | `cardStateToDerivationInput` in the headless core context |
-| `derivation_stages` | the To-Block chance ledger, the figure sequence, staged records, and cast execution record ownership, admission, invocation arguments and reset/carry structure |
+| `derivation_stages` | the To-Block chance ledger, staged records, and cast execution record ownership, admission, invocation arguments and reset/carry structure |
 | `derive_unit_stats` | per-ability, per-enchantment and per-version stat values, five engines |
 | `hidden_control_gating` | INV-2's derivation half: a hidden control cannot move a number |
 | `identity` | roster identities, ordered conversions, the live unit-type projection |
