@@ -25,7 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 5 | **Q28** | What realm a Fantastic unit with a mundane base race has. |
 | 6 | **B01.D** | Nonhero unit identity and roster records, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 7 | **B02.D** | Nonhero base statistics, figures and damage records, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 8 | **B03.D** | Nonhero shared attack and hit-threshold records, DOS. Exact cells/dependencies/acceptance in the filed plan. |
@@ -1081,7 +1080,7 @@ Each is one prompt: read the named sources, answer, record the answer where the 
 | Q19 | CoM 1 Realm Ward helptext's −2 To Hit / −4 Defense / −4 Resistance against the executed `0x90A87..0x90A9B` writes of −2/−3/−3. |
 | Q21 | CoM 1 helptext's retained Endurance/Giant Strength powers against the manual's Teleportation/Inner Fire/Divine Protection replacements. The executed binary matches the manual's package. |
 | Q26 | The R9-G1a-R3 evidence-scope disagreement. The base, target address/value and constructor linkage are undisputed. |
-| Q28 | What realm a Fantastic unit with a mundane base race has. `legacyUnitTypeFromIdentity` and `legacyUnitTypeFromLiveRecord` (`stats_identity.js`) read everything outside the six realm races plus `No Heal` as `arcane`. No shipped roster reaches it, but the UI does — Fantastic + Barbarian is a legal control pair. `UNITS.INI` cannot express the pair, so the sources leave it undefined. Either source the answer, restrict the control pair, or record the `arcane` reading as a deviation. |
+| Q28 | Source settled in [Q28 evidence](Reference%20docs/Q28.fantastic-mundane-realm.md): race and Fantastic are independent, and native Warlord/DOS paths can produce Fantastic with an existing mundane race. Race-only readers see the mundane/no-realm value; the calculator's `fantastic_arcane` token is a compatibility deviation. Restricting the pair or changing affected consumers needs a separate task. |
 
 ## Blocked on people
 

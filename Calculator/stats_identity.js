@@ -255,9 +255,9 @@ function createCustomUnitIdentity(version, values = {}) {
 // The combat code still accepts its historical compact unitType token. Keep that token as a
 // derived compatibility boundary rather than allowing it to remain the source of identity.
 // A fantastic custom unit with no realm is the unaligned/Arcane case used by the old control.
-// The same `|| 'arcane'` also absorbs Fantastic + a mundane base race, a control pair the UI
-// allows and `UNITS.INI` cannot express. F113 left it rather than converting a live UI path into
-// a crash with no sourced answer to replace it; the question is BACKLOG Q28.
+// The same `|| 'arcane'` also absorbs Fantastic + a mundane base race. Q28 records that the
+// native engines can produce this pair on a live record, but define no Arcane derivation for it;
+// this token remains a compatibility boundary rather than a source-authored realm.
 function legacyUnitTypeFor(race, fantastic, isHero) {
   if (!fantastic) return isHero ? 'hero' : 'normal';
   const realm = {
@@ -356,7 +356,7 @@ function legacyUnitTypeFromLiveRecord(u) {
     Sorcery: 'sorcery', Arcane: 'arcane', 'No Heal': 'unaligned',
   }[u.race];
   if (!u.fantastic) return realm ? 'normal_' + realm : 'normal';
-  return 'fantastic_' + (realm || 'arcane');   // Fantastic + a mundane race: BACKLOG Q28
+  return 'fantastic_' + (realm || 'arcane');   // Fantastic + mundane race: compatibility Q28
 }
 
 // Whether this unit is the combat-summoned Construct Catapult, which the one
