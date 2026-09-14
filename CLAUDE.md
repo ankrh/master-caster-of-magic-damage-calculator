@@ -56,7 +56,7 @@ constants, and Warlord scripts may add to or overwrite the result.
 
 Every `TASKS.md` item is executed under this protocol, including items that move no numbers.
 
-By default, task items should be executed in a collaboration between a Claude agent and a GPT agent. The preferred agents are Claude Fable 5.1 on medium effort and GPT-6 Astra on medium reasoning.
+By default, task items should be executed in a collaboration between a Claude agent and a GPT agent. The preferred agents are Claude Opus 5 on low effort and GPT-5.6 Sol on low reasoning, while potentially using a more advanced model such as Fable 5.1 or GPT-6 Astra for the main coordinating agent.
 
 Before launching another agent, read `AGENT_WORKFLOW.md` for the supported launch, output,
 resume and waiting procedures. The same procedures apply whichever model coordinates the task.
