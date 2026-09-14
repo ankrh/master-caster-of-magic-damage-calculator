@@ -1973,9 +1973,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // eligibility test. The test is now the step's own, over the record `b:insulation` writes.
   //
   // Three keys that used to be resolved here are not: `unitType`, `liveRace` and `liveFantastic`
-  // are the record the run **leaves**, and so is Supreme Light's published normalization, which
-  // reads the same unit type. None of them has a reader among the steps this map feeds — combat
-  // resolution is the only consumer of all four — so each is written below the run, from
+  // are the record the run **leaves**. None of them has a reader among the steps this map feeds —
+  // combat resolution is the only consumer of all three — so each is written below the run, from
   // `statUnit`, instead of from a projection taken ahead of it (F246).
   const effectiveAbilities = {
     ...abilities,
@@ -2786,17 +2785,12 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // rather than from the pre-strip ability map (F199). Temporal Twist is no longer one of them:
   // F244.3a reclassified it as a side-wide combat global that no per-unit record carries.
   const curseGatedAbilities = { ...effectiveAbilities,
-    // The four combat-time classifications, off the record the run left rather than off a
-    // projection taken ahead of it (F246). Supreme Light's own steps carry the same predicate as
-    // their `when`, so the key here is a published normalization only, with no reader in
-    // `combat_*.js` (F201 stage 2 filed it as F207).
+    // The combat-time classifications come from the record the run left rather than a projection
+    // taken ahead of it (F246). Supreme Light's own steps carry their predicate as `when`; its
+    // published control value remains the requested input.
     unitType: finishedUnitType,
     liveRace: finishedIdentity.race,
     liveFantastic: finishedIdentity.fantastic,
-    supremeLight: supremeLightActiveForUnit(abilities, finishedUnitType, version, {
-      liveRangedType: recordContext.baseSequenceRangedType,
-      baseRangedType: recordContext.rtbTypeRaw,
-    }) ? abilities.supremeLight : false,
     ...Object.fromEntries(MAGIC_IMMUNITY_GATED_CURSES.map(key => [key, statUnit[key]])) };
   // The building and enchantment ability grants that are positioned writes read back the same
   // way: the record is where Divine Protection's Death Immunity, Magitek Engine's and

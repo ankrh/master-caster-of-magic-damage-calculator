@@ -25,7 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 3 | **F207** | Remove the obsolete Supreme Light published-value suppression. Uses completed F279.4. |
 | 4 | **F234** | The DOS Warp Reality exemption sheds the Fantastic term its block does not test, keeping a scalar race compare. |
 | 5 | **Q28** | What realm a Fantastic unit with a mundane base race has. |
 | 6 | **B01.D** | Nonhero unit identity and roster records, DOS. Exact cells/dependencies/acceptance in the filed plan. |
@@ -366,15 +365,6 @@ Filing note: the run also produced F211–F216, each found by reading a fixture 
 rather than by the sweep, and each out of this item's scope.
 
 ## Modelling and phase work
-
-### F207 — Delete Supreme Light's published-value suppression
-
-`effectiveAbilities.supremeLight` is `supremeLightActiveForUnit(...) ? abilities.supremeLight :
-false` (`stats.js`), a normalization no engine block makes. The eligibility term is already carried
-where it belongs: `c:supremeLight` and `e:supremeLight` both take `supremeLightEligibleAt` as their
-own `when`. No `combat_*.js` line reads the key and no assertion names the published value.
-
-Expected to move only `abilities.supremeLight`. Measure with `tools/derivation_equivalence.js`.
 
 ## Defects with evidence in hand
 
