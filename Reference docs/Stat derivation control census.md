@@ -328,7 +328,7 @@ Hidden carriers `{a,b}Abil_unitType`, and `{a,b}Unit` are not independently expo
 | global:rangedCheck | All, when attacker has ranged | mode buttons instead | All | other: ranged/melee attack mode |
 | global:rangedDist | All, ranged mode | All, ranged matrix only | All | battlefield: ranged distance |
 
-Card version-rule sets come from `globalEnchantmentAllowedForVersion` in ability_gating.js. Matrix `matrixPropertyCandidates('global')` filters only modernOnly/rangedOnly, and `matrixGlobalValue` also checks only modernOnly. Thus the menu and raw reader offer True Light in C1/C2 and Hurricane/Pox in 131/160/C1/C2 despite the card version rule. The consumer sections locate their downstream suppression and bounded probes. The offered pairs remain in the census; the menu discrepancy is proposed work U2 below.
+Card version-rule sets come from `globalEnchantmentAllowedForVersion` in ability_gating.js. Matrix `matrixPropertyCandidates('global')` filters only modernOnly/rangedOnly, and `matrixGlobalValue` also checks only modernOnly. Thus the menu and raw reader offer True Light in C1/C2 and Hurricane/Pox in 131/160/C1/C2 despite the card version rule. The consumer sections locate their downstream suppression and bounded probes. The offered pairs remain in the census; the menu discrepancy is filed U02 in the current migration plan.
 
 Side-owned effects such as Eternal Night and Eye of Heaven remain their enchantment rows even when `collectGlobals` also projects them into cross-side context (`CROSS_SIDE_ENCHANTMENT_KEYS` in card_state.js). Blur's army context likewise does not create a second control row. No independent opposing-wizard Great Unbinding exemption input exists.
 
@@ -598,7 +598,7 @@ E-G denotes the keyed additional-grants table immediately above. Its coverage is
 
 ### Handoff to reconciliation
 
-F250.3 already owns the DOS eight curse flags and True Sight: use E-S to narrow its Shatter work to remaining context, not reconstruct the already-present class-16 body again. F250.4 owns Illusion refusal. F277.1 owns CP160/C1 Specials constructor/recompute argument and repeated-pass coverage; other reset/retain and caller questions are split below. F279.1f must route G-C outside F250.3, G-CC outer targeting, G-I/G-Q/G-L detailed writer closure, G-X external producers and universal cast/recalc timing before design/pilot dependencies are treated as met. These are gap proposals for that authorized reconciliation, not newly filed tasks.
+F250.3 already owns the DOS eight curse flags and True Sight: use E-S to narrow its Shatter work to remaining context, not reconstruct the already-present class-16 body again. F250.4 owns Illusion refusal. F277.1 owns CP160/C1 Specials constructor/recompute argument and repeated-pass coverage; other reset/retain and caller questions are split below. F279.1f must route G-C outside F250.3, G-CC outer targeting, G-I/G-Q/G-L detailed writer closure, G-X external producers and universal cast/recalc timing before design/pilot dependencies are treated as met. This historical handoff is now reconciled by F279.4; current filed owners are in the migration plan and ownership appendix.
 
 The existing code comments in stats_identity.js claiming there is no DOS curse writer conflict with E-S; its comments treating a battle aggregate as proof of permanent storage also need source-specific narrowing. The Blur tooltip in enchantments.js still calls DOS Blur a unit-owned enchantment; F279.1f must route that conflicting wording alongside the already corrected inventory meaning (U3 below). No calculator code or provenance status changed in this census.
 
@@ -1487,9 +1487,10 @@ BaseRace is not version-filtered and `ensureBaseRaceOption` can add the selected
 ### Current ownership
 
 The [F279.4 source reconciliation and ownership plan](F279.4.migration-plan.md) replaces
-the historical completed-pilot owners and unapproved P3–P10/U1–U3 preparation proposals.
+the historical completed-pilot owners and P3–P10/U1–U3 preparation labels.
 It assigns each live cell, identifies bounded qualified domains, fixes F272.2b/.2c,
-and proposes individually scoped remaining tasks. Old P labels in source-binding cells
+and records the approved, filed remaining tasks. Nine bounded hero-closure subparts
+keep current hero prerequisites late without leaving the fallback unowned. Old P labels in source-binding cells
 are source leads: resolve the cell's current owner through that plan, not as filed tasks.
 
 Training source reconciliation remains in [F209.1](F209.1.training-flag-reconciliation.md)
