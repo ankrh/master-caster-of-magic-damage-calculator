@@ -832,8 +832,8 @@ by a family audit must receive another bounded pair row before final removal.
 These individually queued slices replace the former F279.5 audit under F279.4's authorized
 resizing. B/N/T/C/G/H/E/U ids and their late-hero subparts are filed execution tasks.
 The plan lists exact dependencies; unfinished work cannot be replaced by treating the
-flat result as coverage. Existing F235/F180/F230/F234 rows are reordered
-before their consumers. F226.2/M3 remain separate damage scopes; equipment stays deferred.
+flat result as coverage. Completed F235/F180/F234 and active F230 rows were reordered before their
+consumers. F226.2/M3 remain separate damage scopes; equipment stays deferred.
 
 The ordered migration below uses F273 for training grants, completed F272.4 and F275 for the dual-source case,
 and F276/F272.7/F242 for Rust. Completed F251 and F272.3 supply the independent elemental fields
