@@ -25,11 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 6 | **B01.D** | Nonhero unit identity and roster records, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 7 | **B02.D** | Nonhero base statistics, figures and damage records, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 8 | **B03.D** | Nonhero shared attack and hit-threshold records, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 9 | **B04.D** | Nonhero attack channels and block thresholds, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 10 | **N01.a.D** | gaze fields. Exact cells/dependencies/acceptance in the filed plan. |
 | 11 | **B01.M** | Nonhero unit identity and roster records, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 12 | **F249** | Position CoM 1 Raise Dead with the settled creation schedule. Uses completed F279.2. |
 | 13 | **F231** | Resolve the No Heal missing producer/healing reader. Needs F249. |

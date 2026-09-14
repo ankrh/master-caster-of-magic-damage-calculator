@@ -797,6 +797,11 @@ function runIdentityChecks(ctx) {
   runIdentityProjectionChecks(ctx);
   runTemplateRankPermanentIdentityChecks(ctx);
   runSeededRecordTypeFieldChecks(ctx);
+  runDosCastIdentityRecordChecks(ctx);
+  runDosCastBaseRecordChecks(ctx);
+  runDosCastSharedAttackRecordChecks(ctx);
+  runDosCastBlockRecordChecks(ctx);
+  runDosCastGazeRecordChecks(ctx);
   runInputBoundaryRecordChecks(ctx);
   runUnittypeIdTableChecks(ctx);
   runCardStateIdentityChecks(ctx);
@@ -1063,6 +1068,259 @@ function runIdentityChecks(ctx) {
   }));
   assertEqual(breakthroughNoncorporeal.atk, 3, 'Non-Corporeal derives Breakthrough attack');
   assertEqual(breakthroughNoncorporeal.def, 3, 'Non-Corporeal derives Breakthrough defense');
+}
+
+// B01.D: DOS cast preparation carries the stated roster/custom identity through both native record
+// sides. This is a structural boundary check; the DOS load projection owns the copy and the later
+// sequence owns numeric/stat writes.
+function runDosCastIdentityRecordChecks(ctx) {
+  const versions = ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08'];
+  const rosterFor = version => version === 'com_6.08'
+    ? evalInContext(ctx, 'COM_UNITS_DATA') : evalInContext(ctx, 'MOM_UNITS_DATA');
+  for (const version of versions) {
+    const roster = Object.values(rosterFor(version));
+    for (const unit of roster.filter(candidate => !candidate.isHero)) {
+      const identity = ctx.createRosterUnitIdentity(version, unit);
+      const input = baseUnitInput({ version, identity, markedAbilities: { holyWeapon: true } });
+      input.version = version;
+      const program = ctx.buildUnitCastProgram(version);
+      const records = program.prepare(input);
+      const expected = {
+        race: unit.baseRace, fantastic: !!unit.baseFantastic,
+        unittype: unit.templateId, herotype: unit.heroTypeId, ishero: false,
+      };
+      for (const field of ['race', 'fantastic', 'unittype', 'herotype', 'ishero']) {
+        assertEqual(records.persistent[field], expected[field],
+          `${version}/${unit.name}: persistent ${field} carries the roster record`);
+      }
+      const state = ctx.createCastState(version, records);
+      program.initialize(state);
+      for (const field of ['race', 'fantastic', 'unittype', 'herotype', 'ishero']) {
+        assertEqual(state.calculated[field], expected[field],
+          `${version}/${unit.name}: DOS load copies ${field} to the calculated record`);
+      }
+    }
+  }
+
+  for (const version of versions) {
+    const identity = ctx.createCustomUnitIdentity(version, {
+      baseRace: 'Generic', baseFantastic: true, isHero: false,
+    });
+    const input = baseUnitInput({ version, identity, markedAbilities: { holyWeapon: true } });
+    input.version = version;
+    const program = ctx.buildUnitCastProgram(version);
+    const records = program.prepare(input);
+    const state = ctx.createCastState(version, records);
+    const expected = {
+      race: identity.baseRace, fantastic: identity.baseFantastic, unittype: identity.templateId,
+      herotype: identity.heroTypeId, ishero: identity.isHero,
+    };
+    for (const field of ['race', 'fantastic', 'unittype', 'herotype', 'ishero']) {
+      assertEqual(records.persistent[field], expected[field],
+        `${version}/custom: persistent ${field} carries the custom record`);
+    }
+    program.initialize(state);
+    for (const field of ['race', 'fantastic', 'unittype', 'herotype', 'ishero']) {
+      assertEqual(state.calculated[field], expected[field],
+        `${version}/custom: DOS load copies ${field} to the calculated record`);
+    }
+  }
+}
+
+// B02.D: DOS preparation carries base statistics and native figure/damage storage through the
+// persistent record, then the load sequence imports regular damage into the calculated record.
+function runDosCastBaseRecordChecks(ctx) {
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    const input = baseUnitInput({ version, figs: 3, dmg: 7, atk: 11, def: 12, res: 13, hp: 14,
+      markedAbilities: { holyWeapon: true } });
+    input.version = version;
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(input));
+    program.initialize(state);
+    for (const field of ['atk', 'def', 'res', 'hp']) {
+      assertEqual(state.persistent[field], input[field],
+        `${version}: persistent ${field} carries the DOS base statistic`);
+      assertEqual(state.calculated[field], input[field],
+        `${version}: calculated ${field} carries the DOS base statistic`);
+    }
+    assertEqual(state.persistent.Max_Figures, 3,
+      `${version}: persistent Max_Figures carries the DOS figure count`);
+    assertEqual(state.persistent.Damage, 7,
+      `${version}: persistent Damage carries regular damage`);
+    assertEqual(state.calculated.damage[0], 7,
+      `${version}: DOS load imports regular damage after construction`);
+
+    const gazeInput = baseUnitInput({ version, rtbType: 'gaze_stoning', rtb: 5,
+      markedAbilities: { holyWeapon: true } });
+    gazeInput.version = version;
+    const gazeRecords = program.prepare(gazeInput);
+    const gazeState = ctx.createCastState(version, gazeRecords);
+    program.initialize(gazeState);
+    assertEqual(gazeState.persistent.gaze, 5,
+      `${version}: persistent gaze carries the native shared attack value`);
+    assertEqual(gazeState.calculated.gaze, 5,
+      `${version}: calculated gaze carries the native shared attack value`);
+
+    const doomInput = baseUnitInput({ version, rtbType: 'gaze_multiple', rtb: 6,
+      markedAbilities: { holyWeapon: true } });
+    doomInput.version = version;
+    const doomRecords = program.prepare(doomInput);
+    const doomState = ctx.createCastState(version, doomRecords);
+    program.initialize(doomState);
+    assertEqual(doomState.persistent.doomGaze, 6,
+      `${version}: persistent Doom Gaze carries the native shared attack value`);
+    assertEqual(doomState.calculated.doomGaze, 6,
+      `${version}: calculated Doom Gaze carries the native shared attack value`);
+
+    const missingRecords = program.prepare(input);
+    delete missingRecords.persistent.doomGaze;
+    let missingMessage = '';
+    try {
+      ctx.initializeDosCastState(ctx.createCastState(version, missingRecords), {});
+    } catch (error) {
+      missingMessage = error.message;
+    }
+    assert(missingMessage.includes('persistent DOS base record.doomGaze'),
+      `${version}: missing DOS base record field fails loudly before load`);
+  }
+}
+
+// B03.D: DOS keeps one shared attack magnitude/type record and one template To-Hit byte. The
+// constructor reset consumes the byte before the shared attack is used.
+function runDosCastSharedAttackRecordChecks(ctx) {
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    const input = baseUnitInput({ version, rtb: 9, rtbType: 'missile', toHitMod: 10,
+      toHitRtbMod: 10, markedAbilities: { holyWeapon: true } });
+    input.version = version;
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(input));
+    program.initialize(state);
+    assertEqual(state.persistent.rtb, 9,
+      `${version}: persistent DOS shared attack carries its magnitude`);
+    assertEqual(state.persistent.rangedType, 'missile',
+      `${version}: persistent DOS shared attack carries its ranged type`);
+    assertEqual(state.persistent.thrownType, 'none',
+      `${version}: persistent DOS shared attack carries its empty thrown type`);
+    assertEqual(state.calculated.rtb, 9,
+      `${version}: constructor carries the DOS shared attack magnitude`);
+    assertEqual(state.calculated.rangedType, 'missile',
+      `${version}: constructor carries the DOS ranged type`);
+    assertEqual(state.calculated.thrownType, 'none',
+      `${version}: constructor carries the DOS thrown type`);
+    assertEqual(state.calculated.toHit, 40,
+      `${version}: constructor consumes the one DOS template To-Hit byte`);
+
+    const missingShared = program.prepare(input);
+    delete missingShared.persistent.thrownType;
+    let sharedMessage = '';
+    try {
+      ctx.initializeDosCastState(ctx.createCastState(version, missingShared), {});
+    } catch (error) {
+      sharedMessage = error.message;
+    }
+    assert(sharedMessage.includes('persistent DOS shared attack record.thrownType'),
+      `${version}: missing DOS shared attack field fails loudly before load`);
+
+    const missingHit = program.prepare(input);
+    delete missingHit.template.toHit;
+    let hitMessage = '';
+    try {
+      ctx.initializeDosCastState(ctx.createCastState(version, missingHit), {});
+    } catch (error) {
+      hitMessage = error.message;
+    }
+    assert(hitMessage.includes('template DOS To-Hit byte.toHit'),
+      `${version}: missing DOS template To-Hit fails loudly before load`);
+  }
+}
+
+// B04.D: DOS has one To-Block threshold. The source record carries its modifier and the
+// constructor reset establishes the calculated combat starting threshold.
+function runDosCastBlockRecordChecks(ctx) {
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    const input = baseUnitInput({ version, toBlkMod: 10,
+      markedAbilities: { holyWeapon: true } });
+    input.version = version;
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(input));
+    program.initialize(state);
+    assertEqual(state.persistent.toBlk, 40,
+      `${version}: persistent DOS block record carries its threshold modifier`);
+    assertEqual(state.calculated.toBlk, 30,
+      `${version}: DOS constructor establishes the calculated block threshold`);
+
+    const missing = program.prepare(input);
+    delete missing.persistent.toBlk;
+    let message = '';
+    try {
+      ctx.initializeDosCastState(ctx.createCastState(version, missing), {});
+    } catch (error) {
+      message = error.message;
+    }
+    assert(message.includes('persistent DOS block record.toBlk'),
+      `${version}: missing DOS block field fails loudly before load`);
+  }
+}
+
+// N01.a.D: DOS gaze selectors and their shared record fields qualify together. The selector
+// output remains derived from the native ranged-type byte; it is not treated as a second attack.
+function runDosCastGazeRecordChecks(ctx) {
+  const cases = [
+    { key: 'stoningGaze', type: 'gaze_stoning', rtb: 5, published: -5,
+      expected: { gaze: 5, doomGaze: 0 } },
+    { key: 'deathGaze', type: 'gaze_death', rtb: 6, published: -6,
+      expected: { gaze: 6, doomGaze: 0 } },
+    { key: 'doomGaze', type: 'gaze_multiple', rtb: 7, published: 7,
+      abilities: { stoningGaze: -7, deathGaze: -7, doomGaze: 7 },
+      expected: { gaze: 0, doomGaze: 7 } },
+  ];
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    for (const test of cases) {
+      const identity = version === 'com_6.08'
+        ? ctx.createUnitIdentity({ version, templateId: 1, baseRace: 'Generic',
+          baseFantastic: false, isHero: false })
+        : ctx.createCustomUnitIdentity(version, {
+          baseRace: 'Generic', baseFantastic: false, isHero: false,
+        });
+      const input = baseUnitInput({ version, identity, rtb: test.rtb, rtbType: test.type,
+        innateAbilities: test.abilities || { [test.key]: -test.rtb }, markedAbilities: { holyWeapon: true } });
+      input.version = version;
+      const selection = ctx.selectUnitCastExecution(input);
+      const qualification = selection.qualification();
+      assertEqual(qualification.mode, 'cast',
+        `${version}/${test.key}: DOS gaze selector enters the qualified cast path`);
+      const result = ctx.executeQualifiedUnitCasts(input, selection);
+      assertEqual(result.castExecution.mode, 'cast',
+        `${version}/${test.key}: DOS gaze selector executes through the native path`);
+      assertEqual(result.effectiveGazeRanged, test.expected.gaze,
+        `${version}/${test.key}: DOS gaze selector preserves the shared gaze field`);
+      assertEqual(result.effectiveDoomGaze, test.expected.doomGaze,
+        `${version}/${test.key}: DOS gaze selector preserves the Doom Gaze field`);
+      assertEqual(result.abilities[test.key] == null ? null : result.abilities[test.key], test.published,
+        `${version}/${test.key}: DOS gaze selector is published from the native source`);
+      if (test.key === 'doomGaze') {
+        assertEqual(result.abilities.stoningGaze, -test.rtb,
+          `${version}/doomGaze: multi-gaze publishes the stoning selector`);
+        assertEqual(result.abilities.deathGaze, -test.rtb,
+          `${version}/doomGaze: multi-gaze publishes the death selector`);
+      }
+    }
+
+    const mismatch = baseUnitInput({ version,
+      identity: version === 'com_6.08'
+        ? ctx.createUnitIdentity({ version, templateId: 1, baseRace: 'Generic', isHero: false })
+        : ctx.createCustomUnitIdentity(version, { baseRace: 'Generic', isHero: false }),
+      rtb: 5, rtbType: 'missile', innateAbilities: { stoningGaze: -5 },
+      markedAbilities: { holyWeapon: true } });
+    mismatch.version = version;
+    const mismatchSelection = ctx.selectUnitCastExecution(mismatch);
+    const mismatchQualification = mismatchSelection.qualification();
+    assertEqual(mismatchQualification.mode, 'flat',
+      `${version}: mismatched DOS gaze selector stays outside cast admission`);
+    assert(mismatchQualification.cells.some(cell => cell.key === 'initialization'
+      && cell.status === 'unresolved'),
+    `${version}: mismatched DOS gaze selector reports its domain refusal`);
+  }
 }
 
 module.exports = { runIdentityChecks };

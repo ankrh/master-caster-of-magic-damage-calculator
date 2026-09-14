@@ -119,9 +119,46 @@ function executeCastRequests(state, program, requests) {
 // sentinels, CoM-only writes, upkeep or poison setup. Unlisted fields are untouched here,
 // not claimed retained by the engine; a domain depending on them needs their source writes.
 // PROVENANCE[castDosLoadProjection]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=larger record and input projections remain with the F279.4 migration census; pointer=Reference docs/DOS reconstructed/unitcalc.c
+// B01.D keeps the identity portion explicit at this boundary. These are fields of the DOS
+// battle-unit record, not a side identity object: later constructor and combat steps read the
+// copy they receive here.
+const DOS_CAST_IDENTITY_FIELDS = Object.freeze(['race', 'fantastic', 'unittype', 'herotype', 'ishero']);
+// B02.D: the DOS constructor receives the base stat fields and figure/damage storage from the
+// persistent unit record. These are record members, not values reconstructed by the combat load.
+const DOS_CAST_BASE_RECORD_FIELDS = Object.freeze([
+  'atk', 'def', 'res', 'hp', 'gaze', 'doomGaze', 'Max_Figures', 'Damage',
+]);
+// B03.D: DOS stores one shared attack magnitude with its ranged/thrown type selectors, while the
+// template carries one To-Hit byte consumed by the constructor reset.
+const DOS_CAST_SHARED_ATTACK_FIELDS = Object.freeze(['rtb', 'rangedType', 'thrownType']);
+// B04.D: DOS carries one block threshold on the persistent unit record; the constructor owns the
+// calculated-record reset before later combat writes.
+const DOS_CAST_BLOCK_FIELDS = Object.freeze(['toBlk']);
+// N01.a.D: these DOS selector values are views of the shared ranged-type byte. Doom Gaze's
+// magnitude is the shared `doomGaze` record field; the two kill-gaze selectors are innate flags
+// derived from the same type and are therefore admitted as one source group.
+const DOS_CAST_GAZE_SELECTOR_KEYS = Object.freeze(['stoningGaze', 'deathGaze', 'doomGaze']);
+function dosGazeSelectorMatchesSharedType(input, key) {
+  // Doom Gaze is also a native stat field when the record has no type-104 byte; the DOS
+  // derivation reads that field directly. The two kill-gaze selectors, however, are flags of the
+  // shared ranged type and cannot coexist with a conventional or nonmatching type.
+  if (key === 'doomGaze') return true;
+  const type = input.rtbType;
+  return key === 'stoningGaze'
+    ? type === 'gaze_stoning' || type === 'gaze_multiple'
+    : type === 'gaze_death' || type === 'gaze_multiple';
+}
 function prepareDosBattleProjection(state) {
   if (state.version.startsWith('com2')) throw new Error('DOS load requested for modern records');
   const prefix = requiredCastField(state.template, 'battlePrefix', 'template');
+  const identity = {};
+  const projectedPrefix = copyCastRecord(prefix);
+  for (const field of DOS_CAST_IDENTITY_FIELDS) {
+    if (Object.prototype.hasOwnProperty.call(projectedPrefix, field)) {
+      identity[field] = copyCastRecord(projectedPrefix[field]);
+      delete projectedPrefix[field];
+    }
+  }
   const clears = ['Combat_Effects', 'toHitMelee', 'toHitRtb', 'toHit', 'toBlk',
     'Weapon_Plus1', 'melee_attack_attributes', 'ranged_attack_attributes', 'item_enchantments',
     'Extra_Hits', 'Web_HP', 'enchantments', 'Suppression', 'mana_max', 'Item_Charges', 'Poison_Strength'];
@@ -129,7 +166,7 @@ function prepareDosBattleProjection(state) {
   // STAT-FORMULA[dos.load.typeImportAndClears]
   // PROVENANCE[dos.load.typeImportAndClears]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:3a36ea116663d45030e994b2 | Reference docs/DOS reconstructed/unitcalc.c@span:35:8b6660e9e9beb002edce5037 | Reference docs/DOS reconstructed/unitcalc.c@span:35:e88bafc90de1a9aa7fda5845 | Reference docs/DOS reconstructed/unitcalc.c@span:35:17c7d66eebb40847aa258d3d | Reference docs/DOS reconstructed/unitcalc.c@span:35:6d578794244e9d701dfb72b4
   castRecordOperation(state, 'dos.load.typeImportAndClears', 'template', state.calculated, fields, () => {
-    Object.assign(state.calculated, copyCastRecord(prefix));
+    Object.assign(state.calculated, identity, projectedPrefix);
     for (const field of clears) state.calculated[field] = 0;
     // To Block is a percentage projection of the native zero offset.
     state.calculated.toBlk = 30;
@@ -191,6 +228,23 @@ function runDosBattlefield(state, routines, request = null) {
 }
 
 function initializeDosCastState(state, routines) {
+  // The low-level routine harness supplies a deliberately partial battle prefix. Production DOS
+  // records always carry the identity group from the pilot seed, which is the boundary that opts
+  // into this complete base-record contract.
+  const productionRecord = state.template.battlePrefix
+    && Object.prototype.hasOwnProperty.call(state.template.battlePrefix, 'race');
+  if (productionRecord) {
+    for (const field of DOS_CAST_BASE_RECORD_FIELDS) {
+      requiredCastField(state.persistent, field, 'persistent DOS base record');
+    }
+    for (const field of DOS_CAST_SHARED_ATTACK_FIELDS) {
+      requiredCastField(state.persistent, field, 'persistent DOS shared attack record');
+    }
+    for (const field of DOS_CAST_BLOCK_FIELDS) {
+      requiredCastField(state.persistent, field, 'persistent DOS block record');
+    }
+    requiredCastField(state.template, 'toHit', 'template DOS To-Hit byte');
+  }
   prepareDosBattleProjection(state);
   invokeCastRoutine(state, routines, 'dos.load.beforeConstructor');
   runDosConstructor(state, routines);
@@ -536,6 +590,13 @@ function unitCastDomain(input) {
       if (input.version === 'com2_warlord_1.5.12.9' && source === 'markedAbilities'
         && ['lavaSmelterResistElements', 'lavaSmelterElementalArmor'].includes(key)) continue;
       if (source === 'markedAbilities' && key === 'holyArms') continue;
+      if (dos && source === 'innateAbilities' && DOS_CAST_GAZE_SELECTOR_KEYS.includes(key)) {
+        if (['stoningGaze', 'deathGaze'].includes(key)
+            && !dosGazeSelectorMatchesSharedType(input, key)) {
+          reasons.push(`${source}:${key} without matching DOS gaze ranged type`);
+        }
+        continue;
+      }
       if (source !== 'markedAbilities' || key !== 'holyWeapon') reasons.push(`${source}:${key}`);
     }
   }
@@ -1284,6 +1345,10 @@ function qualifyUnitCastInputs(input, program) {
     } else if (unittypeIs(input.version, domain.identity.unittype, 'golem')
         && cell.category === 'innateAbilities' && golemCastInnateCovered(input.version, cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true, evidence: 'Reference docs/F251.3.golem-protection.md' };
+    } else if (!input.version.startsWith('com2') && cell.category === 'innateAbilities'
+        && DOS_CAST_GAZE_SELECTOR_KEYS.includes(cell.key.split(':')[1])) {
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/DOS reconstructed/combat.c' };
     } else if (['initialization', 'records', 'externalScope', 'publication',
       'markedAbilities:holyWeapon', 'markedAbilities:holyArms', 'markedAbilities:marionettePrimary',
       'markedAbilities:resistElements', 'markedAbilities:elementalArmor',
