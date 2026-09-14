@@ -245,6 +245,8 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'buffs:discipline:cast': SCOPE_MODERN,
   'buffs:haste:cast': SCOPE_ALL,
   'buffs:rebuild:cast': SCOPE_WARLORD,
+  'buffs:vampirism:undeadCast': SCOPE_WARLORD,
+  'buffs:revenant:undeadCast': SCOPE_WARLORD,
   // The Transmute Equipment cast's two writes (F256.2): the permanent flag, and the non-hero
   // arm's material re-equip. Warlord's alone — base CoM2's script set has no such spell.
   'buffs:transmuteEquipment:cast': SCOPE_WARLORD,

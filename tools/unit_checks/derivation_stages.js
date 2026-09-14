@@ -1305,6 +1305,11 @@ function runCreateUndeadRecordChecks(ctx) {
     if (version === 'com2_warlord_1.5.12.9') {
       assertEqual(vamp.castExecution.mode, 'flat', 'Vampirism full dependency closure is still deferred');
       assert(vamp.statExecutionTrace.some(event => event.id === 'vampirism:createUndead' && event.status === 'applied'), 'zero attack strength still reaches the Vampirism flag write');
+      const vampStore = vamp.statExecutionTrace.find(event => event.id === 'vampirism:undeadCast');
+      assert(vampStore && vampStore.status === 'applied', 'Vampirism stores permanent Undead');
+      const revenant = ctx.deriveUnitStats(baseUnitInput({ version, markedAbilities: { revenant: true } }));
+      const revenantStore = revenant.statExecutionTrace.find(event => event.id === 'revenant:undeadCast');
+      assert(revenantStore && revenantStore.status === 'applied', 'Revenant stores permanent Undead');
     }
   }
 }

@@ -660,7 +660,8 @@ function identityConversionSteps(u, abilities, version) {
     // follows it. `c:animated` carries the same block's stat half.
     // PROVENANCE[undead]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:5:e9bb34d05b36853748045d37 | Reference docs/DOS reconstructed/unitcalc.c@span:8:204c1ca5e5884733de92e687 | Reference docs/DOS reconstructed/unitcalc.c@span:19:6f6aeaf7cbc23a280cd7996e | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:17:b7e9d476a7f9ec33bbaca56c | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:10:53a2c4bd769924b58f286c8d
     statStep({ id: 'undead', sourceLabel: 'Undead', phase: 'c', writes: ['race', 'fantastic'],
-      when: () => hasAbil(abilities, 'undead') || hasAbil(abilities, 'animated'),
+      when: u => !!u.EnchantmentFlags?.EncUndead
+        || hasAbil(abilities, 'undead') || hasAbil(abilities, 'animated'),
       apply: u => { u.race = 'Death'; u.fantastic = true; } }),
     // The No Heal normalization block, $005A0420..$005A04A9 — `if U.CombatEnchantmentFlags`
     // `[EncNoHeal] then U.race := 21; U.Fantastic := True`, immediately after the Mystic Surge
@@ -1532,6 +1533,21 @@ function permanentCastFlagSteps(version, marked) {
     apply: u => { u[key] = true; } });
   const disciplineValue = () => (cast.discipline === 'combat' ? 'combat' : 'overland');
   return [
+    // Warlord's two cast handlers store EncUndead in the permanent generic layer before the
+    // recalculation they affect. Vampirism's late UnitCalc write repeats that store only after
+    // this pass's classifier/light readers; it becomes visible through the next pass's merge.
+    // PROVENANCE[vampirism:undeadCast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the permanent store and record selector are source-present, while the flat card mark still assumes successful admission and a following recalculation; pointer=Reference docs/Caster binary/F235.undead-write-timing.md
+    ...(isWarlord ? [statStep({ id: 'vampirism:undeadCast', phase: 'buffs',
+      sourceId: 'vampirism', sourceLabel: 'Vampirism: Undead',
+      writes: ['EnchantmentFlags'], recordValues: true,
+      when: () => !!cast.vampirism,
+      apply: u => { u.EnchantmentFlags.EncUndead = true; } })] : []),
+    // PROVENANCE[revenant:undeadCast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the permanent store and record selector are source-present, while the flat card mark still assumes successful admission and a following recalculation; pointer=Reference docs/Caster binary/F235.undead-write-timing.md
+    ...(isWarlord ? [statStep({ id: 'revenant:undeadCast', phase: 'buffs',
+      sourceId: 'revenant', sourceLabel: 'Revenant: Undead',
+      writes: ['EnchantmentFlags'], recordValues: true,
+      when: () => !!cast.revenant,
+      apply: u => { u.EnchantmentFlags.EncUndead = true; } })] : []),
     // PROVENANCE[trueSight:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F250.2 establishes BaseUnits combat and overland-layer stores consistent with modern True Sight index 41. See Reference docs/Caster binary/F250.2.overland-store.evidence.md. Modern local group/index assignments and combat/overland continuation order are known. Runtime installation, full admission and flag-layer/pass equivalence remain open. See Reference docs/Caster binary/F250.2.truesight-continuation.evidence.md. DOS F250.3 reconstructs distinct battle-enchantment and overland _UNITS.enchantments writers, including the conditional CoM1 Status clear. Named runtime binding, enclosing timing and full-pass equivalence remain conditional. See Reference docs/DOS reconstructed/F250.3.reconciliation.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
     statStep({ id: 'trueSight:cast', phase: 'buffs', ...flag('trueSight', 'True Sight') }),
     // PROVENANCE[resistMagic:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=Warlord does reconstruct a Resist Magic cast writing the permanent flag, at `OLSpell.CAS!NOPERMENCHANT!-59 "SETENCHANTMENTFLAG(TU,EncResistMagic,1,1)"`, and `Reference docs/Caster binary/Units.RecalculateUnits.pas` reconstructs the modern aggregation the flag is then read through. Neither covers this step's claim. The script write stands behind the Tattoo Magic research gate at `OLSpell.CAS!NOPERMENCHANT!-74 "IF (SPELLSTATE(W,STattooMagic)<>2) THEN { GOTO"` while the step is unconditional, the four other engines have no reconstructed writer at all, and no source makes the card's mark evidence that the cast landed - which is the calculator's own assumption, stated in SPEC.md under Deliberate deviations; pointer=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS

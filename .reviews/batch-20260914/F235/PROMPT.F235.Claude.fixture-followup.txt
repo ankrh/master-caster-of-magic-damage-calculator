@@ -1,0 +1,16 @@
+Continue the F235 review in the same session. One numeric fixture reviewed previously was discarded after an archived-old-source run proved it did not distinguish the change: the old eager scalar already exempted Vampirism from Eternal Night Poor Vision. Review only its replacement below and state whether its independent arithmetic, isolation, expected mean/SD, and before/after claim are correct. Do not use a shell. Read the current Calculator sources and the F235 source-timing document as needed.
+
+Replacement fixture in Calculator/presets_warlord_effects.js:
+
+  vampirismUndeadSkipsEternalNightPoorVisionWarlord: {
+    desc: 'A landed Vampirism cast stores permanent EncUndead before recalculation. With Chaos Channels Flight, the classifier therefore recovers Death realm and Darkness raises melee 1 to 2; Blood Sucker adds 2, for 4.0 at 100% hit against Defense 0. Before F235 the classifier ignored the Vampirism cast mark and dealt 3.0.',
+    version: V_WARLORD,
+    a: { atk:1, hitChance:70, hp:10, abilities: { vampirism: true, ccFlight: true } },
+    b: { def:0, toBlkMod:70, hp:20 },
+    darkness: true,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+  },
+
+Observed validation supplied for you to assess, not assume: current source passes this as 4.000/SD 0; archived HEAD 54213db calculator sources with only the new fixture corpus injected resolve it as 3.000/SD 0. The Revenant fixture independently fails old source 5 versus expected/current 4.
+
+Project constraints still apply: numeric claims belong in authored preset fixtures; expected means require independent source arithmetic and SD may be generator-derived. Report concrete defects separately from optional suggestions. If correct, say so directly.

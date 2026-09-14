@@ -25,7 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F235** | Determine when the known Vampirism/Revenant `EncUndead` writes reach the classifier and Eternal Night / True Light readers. |
 | 2 | **F236.2** | Implement remaining global-grant eligibility, preserving the pilot cast distinction. Uses completed F279.4; uses completed F279.3b. |
 | 3 | **F207** | Remove the obsolete Supreme Light published-value suppression. Uses completed F279.4. |
 | 4 | **F234** | The DOS Warp Reality exemption sheds the Fantastic term its block does not test, keeping a scalar race compare. |
@@ -509,29 +508,6 @@ The same F195 shape as F224, and the last of that family in this consumer. The D
 `death` precisely so this cannot be routed through it by reflex.
 
 Add a fixture per corrected build with its arithmetic in the `desc`.
-
-### F235 — Warlord Vampirism and Revenant write `EncUndead`, and nothing decides whether it counts
-
-Categories: **decision and faithfulness** (existing script interpretation and implementation).
-Use Method A; the writes themselves are known. Filed 2026-09-01 on the user's approval, out
-of the F224.2a run.
-
-Warlord's Vampirism (`UnitCalc.CAS!NOVAMPIRISM!-7`) and Revenant (the `COSpell.CAS` Revenant arm)
-both write `EncUndead` at index 1. Determine which invocation makes each write and which later
-readers see it — Eternal Night's Poor Vision, True Light, and the classifier arm F224.2a built.
-A destination in permanent state does not place the write before region `b`; record destination
-and execution time must be established separately, including carry-forward between recalculations.
-
-`UnitCalcPre.CAS~"SPELLSTATE(W,SDeathMastery)=2"` lists `EncUndead`,
-`EncRevenant` and `EncVampirism` as three separate disjuncts. Compare that earlier reader with
-the actual write sites and call order; the spelling alone does not settle their timing.
-
-F224.2a's review pressed for folding these into the membership reader's `EncUndead` term and the
-agent declined; the question was documented in the reader's comment rather than decided.
-Resolve it from the existing scripts and reconstructed call schedule, then implement the supported
-result and report affected fixtures. Name any missing caller/reset evidence rather than
-reconstructing the already-known flag writes again.
-
 
 ## Version scoping
 

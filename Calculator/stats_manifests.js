@@ -390,6 +390,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // `buffs:discipline:cast` overwrites the `overland` `training:militaryDrilling` left (F244.3d).
   // `buffs:haste:cast` is the card's Haste mark, which no roster row can carry now that
   // `training:temporalDrive` has made `haste` a record field (F244.3e).
+  'buffs:vampirism:undeadCast', 'buffs:revenant:undeadCast',
   'buffs:rebuild:cast', 'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast',
   'buffs:discipline:cast', 'buffs:haste:cast', 'buffs:spellLock:cast', 'buffs:bless:cast',
   // Transmute Equipment's two writes are one block of `OLSpell.CAS`, in its own line order:

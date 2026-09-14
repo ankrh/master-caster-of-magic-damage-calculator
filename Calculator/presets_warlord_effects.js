@@ -571,6 +571,14 @@ definePresets({
     b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { vampirism: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
+  vampirismUndeadNormalizationEnablesDarknessWarlord: {
+    desc: 'A landed Vampirism cast stores permanent EncUndead before recalculation, so Undead normalization writes Death realm and Darkness raises melee 1 to 2. Blood Sucker adds 2, for 4.0 at 100% hit against Defense 0; before F235 the normalization ignored the cast mark and dealt 3.0.',
+    version: V_WARLORD,
+    a: { atk:1, hitChance:70, hp:10, abilities: { vampirism: true } },
+    b: { def:0, toBlkMod:70, hp:20 },
+    darkness: true,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+  },
   vampirismThrownToMeleeTransferWarlord: {
     desc: 'Vampirism script transfer: thrown 5, melee 2 vs def 2 (100% hit/block). Melee becomes 2+trunc(5/2)=4 → 2 through +2 Blood Sucker = 4; thrown drops to 1 → 0. Total 4.0. Without transfer: thrown 5→3 +2 Blood Sucker = 5, melee 2→0 = 5.0.',
     version: V_WARLORD,
@@ -629,6 +637,14 @@ definePresets({
     a: { atk:1, hitChance:70, hp:10, abilities: { deathTouch: -3 } },
     b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { revenant: true } },
     expected: { dmgToA: 10.000, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  revenantUndeadTakesTrueLightPenaltyWarlord: {
+    desc: 'A landed Revenant cast stores permanent EncUndead before recalculation, so True Light reduces melee 5 to 4. At 100% hit against Defense 0 that deals 4.0; Death Immunity suppresses Revenant Death Touch so the one-point difference isolates the True Light reader. Before F235 the gate ignored the Revenant cast mark and dealt 5.0.',
+    version: V_WARLORD,
+    a: { atk:5, hitChance:70, hp:10, abilities: { revenant: true } },
+    b: { def:0, toBlkMod:70, res:5, hp:20, abilities: { deathImmunity: true } },
+    trueLight: true,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   // --- Exorcise (Warlord touch: resist-or-banish vs fantastic units) ---
   exorciseFantasticWarlord: {

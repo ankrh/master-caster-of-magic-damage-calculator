@@ -956,6 +956,7 @@ const TEST_TREE = [
           'revenantDeathTouchNotRangedWarlord',
           'revenantOverwritesStrongerDeathTouchWarlord',
           'revenantGrantsUndeadImmunityWarlord',
+          'revenantUndeadTakesTrueLightPenaltyWarlord',
         ],
       },
       {
@@ -1196,6 +1197,7 @@ const TEST_TREE = [
         keys: [
           'vampirismGrantsBloodSuckerWarlord',
           'vampirismGrantsUndeadImmunityWarlord',
+          'vampirismUndeadNormalizationEnablesDarknessWarlord',
           'vampirismThrownToMeleeTransferWarlord',
         ],
       },

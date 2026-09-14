@@ -272,7 +272,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // True` at `$0059F7D8` (`Units.RecalculateUnits.pas`), which is the same pairing `c:undead`
   // already reads for its conversion. It is resolved here rather than beside that first consumer
   // because the realm-membership reader below starts from it.
-  const undeadEnchantmentFlag = hasAbil(abilities, 'undead') || hasAbil(abilities, 'animated');
+  const undeadEnchantmentFlagAt = u => !!u.EnchantmentFlags?.EncUndead
+    || hasAbil(abilities, 'undead') || hasAbil(abilities, 'animated');
   // The same flag as the region-`c` classifier helpers read it, which is a later position and a
   // wider set. Three compiled blocks set `EncUndead` before the first helper call at $005A1274:
   // Blood Lust ($0059F600, which sets the flag and then writes `RCDeath` at $0059F68A), Animated
@@ -286,14 +287,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Warlord's Vampirism and Revenant also write `EncUndead`, at index 1
   // (`UnitCalc.CAS!NOVAMPIRISM!-7 "SETENCHANTMENTFLAG(U,EncUndead,1,1)"`,
   // `COSpell.CAS~"IF (SP=SRevenant) THEN {"+1 "SETENCHANTMENTFLAG(TU,EncUndead,1,1)"`),
-  // and are deliberately **not** folded in here:
-  // `UnitCalcPre.CAS~"SPELLSTATE(W,SDeathMastery)=2"` spells `EncUndead`,
-  // `EncRevenant` and `EncVampirism` as three separate disjuncts, so the script's own author does
-  // not treat either as implying the flag at the position that block reads. The index-1 writes
-  // argue the other way and the point is open, not settled here: deciding it would move Warlord's
-  // Eternal Night and True Light as well, which is a correction with its own evidence rather than
-  // part of F224.
-  const encUndeadAtClassifier = undeadEnchantmentFlag
+  // Their cast-time stores are positioned before `a:baseCopy`; the repeated late Vampirism
+  // store does not retroactively affect this pass. Death Mastery's three disjuncts remain
+  // meaningful because they test three independently present flags, not three equivalent names.
+  const encUndeadAtClassifier = u => undeadEnchantmentFlagAt(u)
     || (isCoM2 && !version.startsWith('com2_warlord') && hasAbil(abilities, 'bloodLust'));
   // `ChaosChannel(u)` at $005950B4 is `EncCCArmor or EncCCFlight or EncCCBreath`
   // (`Q31.evidence.md`) — three enchantment flags and no realm term. Like `EncUndead` above it is
@@ -323,12 +320,12 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Only a consumer whose block *calls* one of the two helpers reads this; a block that compares
   // `U.race` keeps `unitRealmAt` and must not acquire the recovery arm.
   // `Reference docs/Modern realm test inventory.md` is the ruling table for which is which.
-  const helperRealmRecovery = isCoM2 && chaosChannelFlag && encUndeadAtClassifier;
+  const helperRealmRecoveryAt = u => isCoM2 && chaosChannelFlag && encUndeadAtClassifier(u);
   const realmMembershipAt = (u) => {
     const realms = new Set();
     const scalar = unitRealmAt(u);
     if (scalar) realms.add(scalar);
-    if (helperRealmRecovery) { realms.add('chaos'); realms.add('death'); }
+    if (helperRealmRecoveryAt(u)) { realms.add('chaos'); realms.add('death'); }
     return realms;
   };
   // The two classifiers name two realms and no others, so this reader answers about two realms and
@@ -986,7 +983,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // at this region-`b` block is the permanent one `GetStat(U,STypeID,1)` asks for (F189).
   const warlordEternalNightActive = u => !!(enemyEternalNight && isWarlord
     && !unittypeIs(version, u.unittype, 'nightGoblins')
-    && unitRealmAt(u) !== 'death' && !undeadEnchantmentFlag);
+    && unitRealmAt(u) !== 'death' && !undeadEnchantmentFlagAt(u));
   // Both arms read the record at the reading step's own position: the Death arm through the
   // block's own test above, the Life arm through the scalar the block compares.
   const darknessBonuses = (u) => {
@@ -1020,7 +1017,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   const trueLightBonuses = (u) => {
     const realm = unitRealmAt(u);
     let value = 0;
-    if (realm === 'death' || (isWarlord && undeadEnchantmentFlag)) value -= 1;
+    if (realm === 'death' || (isWarlord && undeadEnchantmentFlagAt(u))) value -= 1;
     if (realm === 'life') value += 1;
     return value;
   };
@@ -1141,7 +1138,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     && !hasAbil(abilities, 'spiritLink');
   const greatUnbindingActive = u => greatUnbindingCast
     && (!!u.fantastic
-      || undeadEnchantmentFlag
+      || undeadEnchantmentFlagAt(u)
       || hasAbil(abilities, 'ccDefense')
       || hasAbil(abilities, 'ccFireBreath')
       || hasAbil(abilities, 'ccFlight')
