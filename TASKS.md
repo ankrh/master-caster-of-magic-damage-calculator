@@ -843,6 +843,19 @@ absent-versus-zero checks. One subtask.
 
 **B04.M closed 2026-09-14.**
 
+### N01.a.M — Modern gaze fields use the native record
+
+*Category: faithfulness.* Approved 2026-09-14. Modern nonhero preparation.
+
+Modern cast preparation now seeds `UnitT.deathgaze`, `stoninggaze` and `doomgaze` in
+`BaseUnits[0]`, and the native fields survive the copy into `Units[0]`. The ordered stat walk
+reads Doom Gaze from the native record, projects its finished value back after recalculation, and
+publishes all three native gaze fields to combat readers. Positive kill-gaze values remain active;
+zero values and Eye of Heaven's `100` sentinel publish as inactive `null` values. Both modern
+versions have direct record, publication, admission and missing-field checks. One subtask.
+
+**N01.a.M closed 2026-09-14.**
+
 ### F265 — `SPEC.md` does not exist
 
 *Category: documentation.* Approved 2026-09-05 out of the F244.3h close. Low priority.

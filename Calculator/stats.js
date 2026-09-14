@@ -2541,7 +2541,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     sourceOrder: modernRecordProjectionOrder,
     writes: ['ranged', 'rangedtype', 'thrown', 'firebreath', 'lightningbreath',
       'hitchance', 'hitchancemelee', 'hitchanceranged', 'hitchancethrown',
-      'hitchancebreath', 'defendchance'],
+      'hitchancebreath', 'defendchance', 'doomgaze'],
     apply: u => {
       const channel = key => derivationContexts.find(context => context.channelKey === key);
       const ranged = channel('ranged');
@@ -2561,6 +2561,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
       u.hitchancethrown = u.toHitThrown;
       u.hitchancebreath = u.toHitBreath;
       u.defendchance = u.toBlk;
+      u.doomgaze = u.doomGaze;
     },
   }) : null;
   const executionStatSteps = modernNativeRecordProjection
@@ -2869,9 +2870,26 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // and `buffs:discipline:cast` left (F244.3d).
   const combatDisciplineNegatesFirstStrike = statUnit.discipline === 'combat'
     && levelRankOf(statUnit.level) >= 3;
-  const combatAbilitiesBase = combatDisciplineNegatesFirstStrike
+  let combatAbilitiesBase = combatDisciplineNegatesFirstStrike
     ? { ...grantedAbilities, negateFirstStrike: true }
     : grantedAbilities;
+  // N01.a.M: modern combat readers receive the finished native gaze fields. The two kill-gaze
+  // fields use 100 as Eye of Heaven's disabled sentinel; Doom Gaze is the independent strength
+  // field that later combat resolution consumes.
+  if (castMode && isCoM2) {
+    const nativeGaze = {
+      ...(Object.prototype.hasOwnProperty.call(combatAbilitiesBase, 'stoningGaze')
+        || statUnit.stoninggaze > 0
+        ? { stoningGaze: statUnit.stoninggaze > 0 && statUnit.stoninggaze !== 100
+          ? statUnit.stoninggaze : null } : {}),
+      ...(Object.prototype.hasOwnProperty.call(combatAbilitiesBase, 'deathGaze')
+        || statUnit.deathgaze > 0
+        ? { deathGaze: statUnit.deathgaze > 0 && statUnit.deathgaze !== 100
+          ? statUnit.deathgaze : null } : {}),
+      doomGaze: statUnit.doomgaze,
+    };
+    combatAbilitiesBase = { ...combatAbilitiesBase, ...nativeGaze };
+  }
   // DOS Doom damage is the shared strength slot — `RAT_MULTIPLE_GAZE` is a `ranged_type`, not a
   // field of its own (`unitcalc.c`) — so the resolver's `doomGaze` value is the derived one. The
   // projection asks the same existence question the region-`e` floor asks (F122): a type-104

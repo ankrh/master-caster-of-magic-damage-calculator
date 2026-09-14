@@ -805,6 +805,7 @@ function runIdentityChecks(ctx) {
   runModernCastIdentityRecordChecks(ctx);
   runModernCastBaseRecordChecks(ctx);
   runModernCastAttackRecordChecks(ctx);
+  runModernCastGazeRecordChecks(ctx);
   runInputBoundaryRecordChecks(ctx);
   runUnittypeIdTableChecks(ctx);
   runCardStateIdentityChecks(ctx);
@@ -1379,6 +1380,46 @@ function runModernCastAttackRecordChecks(ctx) {
     }
     assert(message.includes('persistent modern attack record.hitchanceranged'),
       `${version}: missing native modern hit field fails before recalculation`);
+  }
+}
+
+// N01.a.M: modern UnitT carries Death Gaze, Stoning Gaze and Doom Gaze as independent native
+// fields. The native values survive the persistent/calculated copy and are the publication source.
+function runModernCastGazeRecordChecks(ctx) {
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const input = baseUnitInput({ version,
+      innateAbilities: { stoningGaze: 3, deathGaze: 4, doomGaze: 5 } });
+    input.version = version;
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(input));
+    program.initialize(state);
+    const expected = { stoninggaze: 3, deathgaze: 4, doomgaze: 5 };
+    for (const [field, value] of Object.entries(expected)) {
+      assertEqual(state.persistent.units[0][field], value,
+        `${version}: persistent modern gaze record carries ${field}`);
+      assertEqual(state.calculated.units[0][field], value,
+        `${version}: calculated modern gaze record carries ${field}`);
+    }
+    const published = program.publish(state);
+    assertEqual(published.abilities.stoningGaze, 3,
+      `${version}: publication reads native Stoning Gaze`);
+    assertEqual(published.abilities.deathGaze, 4,
+      `${version}: publication reads native Death Gaze`);
+    assertEqual(published.abilities.doomGaze, 5,
+      `${version}: publication reads native Doom Gaze`);
+    assert(ctx.unitCastDomain(input).reasons.every(reason => !reason.startsWith('innateAbilities:')),
+      `${version}: modern gaze inputs are admitted native fields`);
+
+    const missing = program.prepare(input);
+    delete missing.persistent.units[0].doomgaze;
+    let message = '';
+    try {
+      program.initialize(ctx.createCastState(version, missing));
+    } catch (error) {
+      message = error.message;
+    }
+    assert(message.includes('persistent modern gaze record.doomgaze'),
+      `${version}: missing native modern gaze field fails before recalculation`);
   }
 }
 

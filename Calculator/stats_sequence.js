@@ -108,10 +108,12 @@ function baseStatSteps(ctx) {
         u.res = calcBaseRes; u.def = calcBaseDef; u.atk = calcBaseAtk;
         u.hp = calcBaseHP;
         u.figs = isCoM2 && Number.isFinite(u.figures) ? u.figures : baseFigs;
-        u.gaze = baseGazeRanged; u.doomGaze = baseDoomGaze;
+        const nativeModern = castMode && isCoM2
+          && Object.prototype.hasOwnProperty.call(u, 'ranged');
+        u.gaze = nativeModern ? 0 : baseGazeRanged;
+        u.doomGaze = nativeModern && Object.prototype.hasOwnProperty.call(u, 'doomgaze')
+          ? Math.max(0, Number(u.doomgaze) || 0) : baseDoomGaze;
         for (const c of channels) {
-          const nativeModern = castMode && isCoM2
-            && Object.prototype.hasOwnProperty.call(u, 'ranged');
           const nativeStrength = c.channelKey === 'ranged' ? u.ranged
             : c.channelKey === 'thrown' ? u.thrown
             : c.channelKey === 'fireBreath' ? u.firebreath
@@ -2101,11 +2103,13 @@ function magicCalcScriptStatSteps(ctx) {
     abilByPhase, abilities, blazeOfGloryActive, channels, colossalScaled,
     colossalStrength, energyCannonResearchAt, energyCannonHitField, gazeDisabled,
     hasDarkness, hurricaneActive, isWarlord, outlanderReform,
+    isCoM2,
     rangedTypeFields, recordContext, secondaryHitFieldsFor,
     secondaryHitTargets, secondaryHitFields, strengthFields, thrownTypeFields,
     shadowStrikeActive, vampirismActive, version,
     venomActive, warlordCombatFlameBlade, warlordFlameBladeOwnsSlot,
     weaknessBinaryHits, weaknessPenalty,
+    castMode,
   } = ctx;
   const vampirismSources = channels.filter(c => c.slotKey !== 'shared').length > 0
     ? channels.filter(c => c.slotKey !== 'shared')
@@ -2353,12 +2357,9 @@ function magicCalcScriptStatSteps(ctx) {
     // the unit's own mark: `b:eyeOfHeaven` is the friendly-side block in `UnitCalcPre.CAS`, a
     // different write in a different file, and it grants True Sight and nothing else.
     //
-    // All three engine statements are record writes; only `SETSTAT(U,SDoomGaze,0,0)` names a
-    // field **this model** carries on the derived record. The other two set the sentinel `100`
-    // into `SStoningGaze`/`SDeathGaze`, which are card marks here rather than record fields, so
-    // their stand-in is the resolution-time strip in `stats.js`. The assignment is unconditional
-    // in the script and is unconditional here: a negative Doom Gaze becomes 0, not more negative
-    // and not left alone.
+    // All three engine statements are native record writes. Modern UnitT carries the two kill
+    // gaze sentinels and Doom Gaze independently; DOS keeps the existing resolution-time mark
+    // strip for the two selector values and its shared Doom Gaze field.
     //
     // The zeroing used to be applied at the seed and again at the region-`e` floor, and at
     // neither of those is it an engine write: region `a` copies the permanent record's unzeroed
@@ -2366,9 +2367,17 @@ function magicCalcScriptStatSteps(ctx) {
     // all (F258).
     // PROVENANCE[eyeOfHeaven:enemyGaze]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:6:ef403578ab7851feb3ddfdff
     statStep({ id: 'eyeOfHeaven:enemyGaze', sourceId: 'eyeOfHeaven',
-      sourceLabel: 'Eye of Heaven', phase: 'd', writes: ['doomGaze'],
+      sourceLabel: 'Eye of Heaven', phase: 'd',
+      writes: castMode && isCoM2 ? ['stoninggaze', 'deathgaze', 'doomgaze'] : ['doomGaze'],
       when: () => gazeDisabled,
-      apply: u => { u.doomGaze = 0; } }),
+      apply: u => {
+        if (castMode && isCoM2) {
+          u.stoninggaze = 100;
+          u.deathgaze = 100;
+          u.doomgaze = 0;
+        }
+        u.doomGaze = 0;
+      } }),
     // The three effects that close `UnitCalc.CAS`, in its own line order: Blaze of Glory
     // (UnitCalc.CAS!IMMUNETOROT!+14 ", gain first strike, and doom damage but lose all base defense, lose original range attack and become throw power instead :"), Beat of Swiftness (UnitCalc.CAS!NOBLAZEOFGLORY!+2 ", all friendly units with melee more than range get +3 movement, or else get +2 :"), Hierophany (UnitCalc.CAS!NOTCOMBATSUBMARINE!+2 ": Hierophany, combat-only unit curse, unit lose half of defense and lose all of its immunities and lightning resistance :"). All three follow Colossal
     // Strength, and — now that the Warps are in `c` — all three follow those too.

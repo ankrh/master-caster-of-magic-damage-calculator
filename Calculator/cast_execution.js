@@ -141,6 +141,9 @@ const MODERN_CAST_ATTACK_RECORD_FIELDS = Object.freeze([
   'hitchance', 'hitchancemelee', 'hitchanceranged', 'hitchancethrown', 'hitchancebreath',
   'defendchance',
 ]);
+// N01.a.M: modern UnitT keeps each gaze as an independent native field. DOS continues to
+// represent these through its shared ranged slot and its existing selector admission.
+const MODERN_CAST_GAZE_RECORD_FIELDS = Object.freeze(['deathgaze', 'stoninggaze', 'doomgaze']);
 // B02.D: the DOS constructor receives the base stat fields and figure/damage storage from the
 // persistent unit record. These are record members, not values reconstructed by the combat load.
 const DOS_CAST_BASE_RECORD_FIELDS = Object.freeze([
@@ -615,6 +618,9 @@ function unitCastDomain(input) {
         }
         continue;
       }
+      if (!dos && source === 'innateAbilities' && ['stoningGaze', 'deathGaze', 'doomGaze'].includes(key)) {
+        continue;
+      }
       if (source !== 'markedAbilities' || key !== 'holyWeapon') reasons.push(`${source}:${key}`);
     }
   }
@@ -728,6 +734,11 @@ function buildUnitCastProgram(version) {
           hitchancethrown: Number(value.hitThrown) || 0,
           hitchancebreath: Number(value.hitBreath) || 0,
           defendchance: 30 + (Number(value.toBlkMod) || 0),
+          // N01.a.M: modern gaze strengths are native UnitT fields. Their values are independent
+          // of the modern attack channels and are carried through the BaseUnits/Units copy.
+          deathgaze: Math.max(0, Number(value.innateAbilities?.deathGaze) || 0),
+          stoninggaze: Math.max(0, Number(value.innateAbilities?.stoningGaze) || 0),
+          doomgaze: Math.max(0, Number(value.innateAbilities?.doomGaze) || 0),
           // F273.1e $629BB7/$629BC4/$629BD1 initialize the template location to 1.
           // Representative valid indices only; no terrain or stack state is inferred.
           plane: 1, overlandx: 1, overlandy: 1,
@@ -742,6 +753,9 @@ function buildUnitCastProgram(version) {
         }
         for (const field of MODERN_CAST_ATTACK_RECORD_FIELDS) {
           requiredCastField(record, field, 'persistent modern attack record');
+        }
+        for (const field of MODERN_CAST_GAZE_RECORD_FIELDS) {
+          requiredCastField(record, field, 'persistent modern gaze record');
         }
         return { template: { seed, spells: version === 'com2_warlord_1.5.12.9'
           ? { sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 },
@@ -771,6 +785,9 @@ function buildUnitCastProgram(version) {
         for (const field of MODERN_CAST_ATTACK_RECORD_FIELDS) {
           requiredCastField(persistentRecord, field, 'persistent modern attack record');
         }
+        for (const field of MODERN_CAST_GAZE_RECORD_FIELDS) {
+          requiredCastField(persistentRecord, field, 'persistent modern gaze record');
+        }
       }
       invokeCastRoutine(state, routines, 'pilot.prepare');
       if (modern) {
@@ -781,6 +798,9 @@ function buildUnitCastProgram(version) {
         }
         for (const field of MODERN_CAST_ATTACK_RECORD_FIELDS) {
           requiredCastField(calculatedRecord, field, 'calculated modern attack record');
+        }
+        for (const field of MODERN_CAST_GAZE_RECORD_FIELDS) {
+          requiredCastField(calculatedRecord, field, 'calculated modern gaze record');
         }
       }
       else initializeDosCastState(state, routines);
