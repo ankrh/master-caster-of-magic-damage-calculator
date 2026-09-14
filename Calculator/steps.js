@@ -163,6 +163,7 @@ const CAST_STEP_VERSION_SCOPES = Object.freeze({
   'a:holyWeapon:constructorReset': SCOPE_DOS,
   'c:holyWeapon:melee': SCOPE_DOS,
   'c:holyArms:battleGrant': SCOPE_DOS,
+  'c:holyArms:modernGrant': SCOPE_MODERN,
   'c:holyWeapon:secondary': SCOPE_DOS,
   'c:holyWeapon:weapon': SCOPE_DOS,
   'c:fantastic:weapon': SCOPE_DOS,

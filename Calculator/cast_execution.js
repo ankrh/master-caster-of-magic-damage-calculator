@@ -449,7 +449,7 @@ function selectUnitCastExecution(input) {
   const golem = unittypeIs(input.version, unitIdentityRecordSeed(input).unittype, 'golem');
   const warlordRustSequence = input.version === 'com2_warlord_1.5.12.9'
     && ['spiritLink', 'destiny', 'rust'].some(key => input.markedAbilities?.[key]);
-  const program = input.innateAbilities?.createUndead || golem || elemental || dualSource || warlordRustSequence || (input.markedAbilities && (input.markedAbilities.holyWeapon
+  const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || golem || elemental || dualSource || warlordRustSequence || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify))) || scheduleOnly
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -535,6 +535,7 @@ function unitCastDomain(input) {
       if (source === 'markedAbilities' && ['resistElements', 'elementalArmor'].includes(key)) continue;
       if (input.version === 'com2_warlord_1.5.12.9' && source === 'markedAbilities'
         && ['lavaSmelterResistElements', 'lavaSmelterElementalArmor'].includes(key)) continue;
+      if (source === 'markedAbilities' && key === 'holyArms') continue;
       if (source !== 'markedAbilities' || key !== 'holyWeapon') reasons.push(`${source}:${key}`);
     }
   }
@@ -633,13 +634,13 @@ function buildUnitCastProgram(version) {
             destiny: { slot: 229, group: 15, enchantment: 57, location: 1 },
             rust: { slot: 88, group: 16, enchantment: 83, location: 255 } } : {} },
           persistent: { units: [record] }, calculated: { units: [{}] },
-          external: { modeledUnitCount: 1, holyArms: false,
+          external: { modeledUnitCount: 1, holyArms: !!value.markedAbilities?.holyArms,
             isCombat: record.incombat, caster: 0, enemyCaster: 1, target: 1 } };
       }
       return { template: { battlePrefix: seed, toHit: 30 + Number(value.toHitMod || 0) },
         persistent: { ...seed, type: seed.unittype, unit_idx: 0, owner_idx: 0,
           mutations: 0, enchantments: 0, Damage: Math.max(0, parseInt(value.dmg) || 0) },
-        calculated: {}, external: { modeledUnitCount: 1, holyArms: false } };
+        calculated: {}, external: { modeledUnitCount: 1, holyArms: !!value.markedAbilities?.holyArms } };
     },
     initialize: state => {
       invokeCastRoutine(state, routines, 'pilot.prepare');
@@ -711,6 +712,14 @@ function buildUnitCastProgram(version) {
       .map(step => step.sourceId === 'rust' && step.phase === 'd' ? { ...step,
         when: u => !!u.EnchantmentFlags.EncRust,
       } : step)
+      .flatMap(step => step.id === 'holyWeapon' ? [
+        // STAT-FORMULA[holyArms:modernGrant]
+        // PROVENANCE[holyArms:modernGrant]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:15:e405a407e722dce9ad79aea3
+        statStep({ id: 'holyArms:modernGrant', sourceId: 'holyArms', sourceLabel: 'Holy Arms',
+          phase: 'c', writes: ['EnchantmentFlags'], when: (u, ctx) => ctx.state.external.holyArms
+            && u.owner !== 15 && !ctx.base.fantastic,
+          apply: u => { u.EnchantmentFlags.EncHolyWeapon = true; } }), step,
+      ] : [step])
       .map(step => step.id === 'holyWeapon' ? { ...step,
         when: u => !!u.EnchantmentFlags.EncHolyWeapon,
         apply: (u, ctx) => {
@@ -1080,7 +1089,10 @@ function buildUnitCastProgram(version) {
           u.holyWeaponPresent = true;
           if (version === 'mom_1.31') present = true;
         }), sourceId: 'holyArms', sourceLabel: 'Holy Arms', when: u => state.external.holyArms
-          && (version === 'com_6.08' ? state.persistent.type < 0x97 : !u.fantastic && !(args.mutations & 32)) },
+          && (version === 'com_6.08'
+            ? (Number.isInteger(state.persistent.type)
+              ? state.persistent.type < 0x97 : !state.persistent.fantastic)
+            : !u.fantastic && !(args.mutations & 32)) },
   // STAT-FORMULA[holyWeapon:melee]
   // PROVENANCE[holyWeapon:melee]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:ad8180e26b7f5de1397ad6b2 | Reference docs/DOS reconstructed/unitcalc.c@span:35:f9111a8055fdc011273007af | Reference docs/DOS reconstructed/unitcalc.c@span:35:8515a9b92424ba7452e700ce | Reference docs/DOS reconstructed/unitcalc.c@span:35:174df4abd09c94c5077e3b00 | Reference docs/DOS reconstructed/unitcalc.c@span:35:31d97043b2d13f84f1d80775 | Reference docs/DOS reconstructed/unitcalc.c@span:35:55817194328659f428b39f39
         nativeStep('holyWeapon:melee', 'c', ['toHitMelee', 'holyWeaponConsumed'], u => {
@@ -1273,7 +1285,7 @@ function qualifyUnitCastInputs(input, program) {
         && cell.category === 'innateAbilities' && golemCastInnateCovered(input.version, cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true, evidence: 'Reference docs/F251.3.golem-protection.md' };
     } else if (['initialization', 'records', 'externalScope', 'publication',
-      'markedAbilities:holyWeapon', 'markedAbilities:marionettePrimary',
+      'markedAbilities:holyWeapon', 'markedAbilities:holyArms', 'markedAbilities:marionettePrimary',
       'markedAbilities:resistElements', 'markedAbilities:elementalArmor',
       ...(input.version.startsWith('com2') ? ['markedAbilities:fear', 'innateAbilities:fear',
         'markedAbilities:immolation', 'innateAbilities:immolation'] : []),
@@ -1282,7 +1294,9 @@ function qualifyUnitCastInputs(input, program) {
         'markedAbilities:lavaSmelterResistElements', 'markedAbilities:lavaSmelterElementalArmor'] : [])].includes(cell.key)
       || (!input.version.startsWith('com2') && /^(?:markedAbilities|innateAbilities):(?:combatSummoned|survivalInstinct|charmOfLife)$/.test(cell.key))
       || (cell.key.startsWith('input:') && inputRoots.has(cell.key.slice(6).split('.')[0]))) {
-      program.coverage[cell.key] = { implemented: true, evidence: /^(?:markedAbilities:(?:resistElements|elementalArmor|lavaSmelterResistElements|lavaSmelterElementalArmor))$/.test(cell.key)
+      program.coverage[cell.key] = { implemented: true, evidence: cell.key === 'markedAbilities:holyArms'
+          ? 'Reference docs/DOS reconstructed/F236.1.holy-weapon-sources.md'
+          : /^(?:markedAbilities:(?:resistElements|elementalArmor|lavaSmelterResistElements|lavaSmelterElementalArmor))$/.test(cell.key)
           || (['records', 'publication'].includes(cell.key) && (input.markedAbilities?.resistElements || input.markedAbilities?.elementalArmor))
           ? elementalEvidence : evidence,
         ...(cell.key === 'externalScope' && input.version === 'com2_warlord_1.5.12.9'

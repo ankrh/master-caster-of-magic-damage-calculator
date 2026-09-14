@@ -25,7 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 2 | **F236.2** | Implement remaining global-grant eligibility, preserving the pilot cast distinction. Uses completed F279.4; uses completed F279.3b. |
 | 3 | **F207** | Remove the obsolete Supreme Light published-value suppression. Uses completed F279.4. |
 | 4 | **F234** | The DOS Warp Reality exemption sheds the Fantastic term its block does not test, keeping a scalar race compare. |
 | 5 | **Q28** | What realm a Fantastic unit with a mundane base race has. |
@@ -249,6 +248,7 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 | 223 | **F41.3** | The modern nine-step hero table. |
 | 224 | **F41.4** | How the level control exposes them. Needs F41.1–F41.3. |
 | 225 | **M3** | The DOS Destruction path. Needs F41. |
+| 226 | **F280** | Enforce modern Supernatural's effective-defense-below-80 gate and correct affected fixtures. |
 
 ## Filed F279 migration work
 
@@ -378,45 +378,6 @@ Expected to move only `abilities.supremeLight`. Measure with `tools/derivation_e
 
 ## Defects with evidence in hand
 
-### F236 — CoM 1's unit-type eligibility gate is not modelled
-
-The completed [source distinction](Reference%20docs/DOS%20reconstructed/F236.1.holy-weapon-sources.md) supplies grant evidence to F279.2/F279.3b. F236.2 implements any remaining
-Holy-Arms/Heavenly-Light grant behavior after that pilot, without duplicating Holy Weapon's cast
-admission. A global grant's restriction is not evidence for a direct cast's restriction.
-
-*Category: faithfulness.* Filed out of Q18, 2026-09-01.
-
-Holy Arms is a global enchantment granting Holy Weapon, and CoM 1 gates the grant on the base
-unit type: `com1:0x8F170` admits `type < 0x97`, the normal/fantastic cut (Q18, `R6.1a.evidence.md`).
-Heavenly Light's weapon-quality test at `com1:0x905E7` reads the same ceiling and, on a unit at or
-above it, forces `cl` to Magic Weapons and withholds the To Hit thresholds.
-
-The calculator's free `holyWeapon` boolean does not distinguish a direct cast from a Holy Arms
-grant. The unit-type test above evidences the global grant's restriction; it does not by itself
-establish the direct cast's eligibility. The completed source distinction separates those paths; implement using the current `CLAUDE.md` input/output contract.
-
-The rule and its discriminators:
-
-- **Roster units.** `templateId < 0x97`. Across all 192 units in `Calculator/units_com.js` this
-  agrees exactly with `!baseFantastic` (highest normal 150, lowest fantastic 152, 151 absent).
-- **Custom units.** No `templateId` exists, so the Fantastic flag is the discriminator.
-- **Version scope.** Only CoM 1. All four in-attack sites are new in CoM 1, not inherited: the
-  1.31/CP `0x9A` homologs are the overland and post-combat sites. Confirm before gating that no
-  DOS build reaches an equivalent test in an attack.
-
-The `holyWeapon` control stays specifiable on every unit: gating is internal, in the manner of
-the **immunities** phase (`CLAUDE.md`, *Architecture*), which strips what the unit could not have
-received rather than preventing it being marked. The matrix depends on that — one enchantment
-applied across a filter must land on the eligible units and not the rest.
-
-The completed source distinction establishes that Heavenly Light withholds the To Hit increments
-through its local weapon-quality substitution, without rejecting its whole stat package.
-
-Remaining subtask: **F236.2** implement the remaining grant behavior (uses completed F279.3b and F279.4),
-using the completed source distinction. Enclosing direct-cast admission/store/timing gaps remain
-qualified by the completed P1/P2 inventories; P1.1 supplies the DOS exit bridge; P2.1 supplies the bounded modern links.
-No new reconstruction of the known grants is needed.
-
 ### F226 — Create Undead damage routing
 
 Category: **faithfulness**.
@@ -508,6 +469,18 @@ The same F195 shape as F224, and the last of that family in this consumer. The D
 `death` precisely so this cannot be routed through it by reflex.
 
 Add a fixture per corrected build with its arithmetic in the `desc`.
+
+### F280 — Modern Supernatural damage floor has an effective-defense gate
+
+*Category: faithfulness.* Approved 2026-09-14 from the F180 source-reading review.
+
+`Combat.ApplyAttack.pas` applies the modern Supernatural minimum only on non-Doom attack rolls
+when `aflags.supernatural` is set, effective defense is below 80, and post-defense damage is below
+the floor. The calculator's `supernaturalMinDamageFn` currently supplies the floor without the
+defense gate, so a target with Magic Immunity (effective defense 100) can receive a floor the
+engine withholds. Add discriminating preset coverage for defense below and at/above 80, then move
+the gate into the existing calculation path and correct affected fixture expectations. Keep the
+Doom-arm exclusion and the source-specific modern scope. One subtask.
 
 ## Version scoping
 

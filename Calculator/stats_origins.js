@@ -132,6 +132,10 @@ const DEBUFFS_OUTSIDE_CURSE_LISTS = Object.freeze({
 });
 
 const ABILITY_KEY_ORIGINS = Object.freeze({
+  holyArms: [
+    { origin: 'nonRecord', versions: SCOPE_ALL,
+      producers: ['input:the owner holds the Holy Arms global enchantment'] },
+  ],
   altarOfTheMoon: [
     { origin: 'nonRecord', versions: SCOPE_WARLORD,
       producers: ['input:the training city held an Altar of the Moon'] },

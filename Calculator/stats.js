@@ -1367,10 +1367,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Both engines read the same fact — the persistent record's weapon-quality bits — and grant the
   // threshold only where they are clear. CoM 1 states it as `cl = _UNITS[si].mutations` followed
   // by `if (!(cl & UM_WEAPON_QUALITY_MASK))`, and has neither of the modern hero/Fantastic
-  // exclusions. It adds one suppressor the calculator does not model: `_UNITS[si].type >= 0x97`
-  // forces `cl` to Magic Weapons, so a high-index roster entry takes no threshold. Which set that
-  // ceiling selects is R6.1a's open question — the index↔roster-id mapping is unsettled — so the
-  // condition that *is* determined is implemented and the ceiling is not.
+  // exclusions. `_UNITS[si].type >= 0x97` forces `cl` to Magic Weapons, so a high-index roster
+  // entry takes no threshold. The roster identity retains that persistent template id.
   //
   // The modern pair is `not B.Fantastic and not B.ishero` (Units.RecalculateUnits.pas:1447-1448):
   // the `B.` selector is the **permanent** record, which `a:baseCopy` publishes, so the Fantastic
@@ -1380,8 +1378,13 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // CoM 1 short-circuits the whole pair, so the read is modern-only. Since F267.1 that is a
   // simplification rather than a rescue: CoM 1 makes no `template`-phase identity conversion at
   // all, so `ctx.base.fantastic` there is the permanent flag exactly as in the other four.
+  // CoM 1's source reads the persistent type byte exactly. Custom units have no template id, so
+  // F236's approved fallback uses their stated Fantastic flag only for this CoM 1 source gate.
+  const com1HolyGrantTypeEligible = runCtx => Number.isInteger(runCtx.base.unittype)
+    ? runCtx.base.unittype < 0x97 : !runCtx.base.fantastic;
   const heavenlyLightMaterialTail = (u, runCtx) => heavenlyLightActive
-    && u.weaponMaterial === 'normal' && (isCoM1 || (!isHero && !runCtx.base.fantastic));
+    && u.weaponMaterial === 'normal'
+    && (isCoM1 ? com1HolyGrantTypeEligible(runCtx) : (!isHero && !runCtx.base.fantastic));
   // CoM 1 tests the *live* melee at its own position (`if (bu->melee > 0)`, com1:0x905F3), where
   // Caster.exe tests the persistent base attack; both thresholds sit inside that same gate.
   const heavenlyLightMeleeToHitAt = (u, runCtx) => (heavenlyLightMaterialTail(u, runCtx)
