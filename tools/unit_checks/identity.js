@@ -804,6 +804,7 @@ function runIdentityChecks(ctx) {
   runDosCastGazeRecordChecks(ctx);
   runModernCastIdentityRecordChecks(ctx);
   runModernCastBaseRecordChecks(ctx);
+  runModernCastAttackRecordChecks(ctx);
   runInputBoundaryRecordChecks(ctx);
   runUnittypeIdTableChecks(ctx);
   runCardStateIdentityChecks(ctx);
@@ -1298,6 +1299,86 @@ function runModernCastBaseRecordChecks(ctx) {
     const exhausted = { ...input, dmg: 42 };
     assert(ctx.unitCastDomain(exhausted).reasons.includes('dead or exhausted unit'),
       `${version}: exhausted units remain an explicit refused native domain`);
+  }
+}
+
+// B04.M: modern UnitT carries the independent attack fields, per-channel hit modifiers and
+// To-Defend threshold. The native record must survive the BaseUnits[]/Units[] copy, while an
+// absent channel remains distinct from a present zero-strength typed Ranged field.
+function runModernCastAttackRecordChecks(ctx) {
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const input = baseUnitInput({ version, modernAttacks: {
+      ranged: { strength: 5, type: 'missile' },
+      thrown: { strength: 4, type: 'thrown' },
+      fireBreath: { strength: 3, type: 'fire' },
+      lightningBreath: { strength: 2, type: 'lightning' },
+    }, hitChance: 7, hitMelee: 8, hitRanged: 9, hitThrown: 10, hitBreath: 11,
+    toBlkMod: 12 });
+    input.version = version;
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(input));
+    program.initialize(state);
+    const persistent = state.persistent.units[0];
+    const calculated = state.calculated.units[0];
+    const expected = {
+      ranged: 5, rangedtype: 'missile', thrown: 4, firebreath: 3, lightningbreath: 2,
+      hitchance: 7, hitchancemelee: 8, hitchanceranged: 9, hitchancethrown: 10,
+      hitchancebreath: 11, defendchance: 42,
+    };
+    for (const [field, value] of Object.entries(expected)) {
+      assertEqual(persistent[field], value,
+        `${version}: persistent modern attack record carries ${field}`);
+      assertEqual(calculated[field], value,
+        `${version}: calculated modern attack record carries ${field}`);
+    }
+    const published = program.publish(state);
+    assertEqual(published.modernAttacks.ranged.strength, 5,
+      `${version}: publication reads the native Ranged channel`);
+    assertEqual(published.modernAttacks.thrown.strength, 4,
+      `${version}: publication reads the native Thrown channel`);
+    assertEqual(published.modernAttacks.fireBreath.strength, 3,
+      `${version}: publication reads the native Fire Breath channel`);
+    assertEqual(published.modernAttacks.lightningBreath.strength, 2,
+      `${version}: publication reads the native Lightning Breath channel`);
+    assertEqual(published.toBlock, 0.42,
+      `${version}: publication reads the native To-Defend threshold`);
+    assert(ctx.unitCastDomain(input).reasons.every(reason => !reason.startsWith('input:')),
+      `${version}: modern attack and threshold inputs are admitted native fields`);
+
+    const absent = baseUnitInput({ version, modernAttacks: {}, toBlkMod: 0 });
+    absent.version = version;
+    const absentRecords = program.prepare(absent);
+    const absentState = ctx.createCastState(version, absentRecords);
+    program.initialize(absentState);
+    assertEqual(absentState.persistent.units[0].ranged, 0,
+      `${version}: absent Ranged channel seeds native zero strength`);
+    assertEqual(absentState.persistent.units[0].rangedtype, 'none',
+      `${version}: absent Ranged channel seeds native none type`);
+    assertEqual(Object.keys(program.publish(absentState).modernAttacks).length, 0,
+      `${version}: absent channels remain absent in publication`);
+
+    const typedZero = baseUnitInput({ version,
+      modernAttacks: { ranged: { strength: 0, type: 'missile' } }, toBlkMod: 0 });
+    typedZero.version = version;
+    const typedZeroState = ctx.createCastState(version, program.prepare(typedZero));
+    program.initialize(typedZeroState);
+    assertEqual(typedZeroState.persistent.units[0].ranged, 0,
+      `${version}: typed zero Ranged channel keeps zero native strength`);
+    assertEqual(typedZeroState.persistent.units[0].rangedtype, 'missile',
+      `${version}: typed zero Ranged channel keeps native type`);
+    assertEqual(Object.keys(program.publish(typedZeroState).modernAttacks).length, 0,
+      `${version}: typed zero channel is not invented as a positive attack`);
+
+    const missing = program.prepare(input);
+    delete missing.persistent.units[0].hitchanceranged;
+    let message = '';
+    try {
+      program.initialize(ctx.createCastState(version, missing));
+    } catch (error) {
+      message = error.message;
+    }
+    assert(message.includes('persistent modern attack record.hitchanceranged'),
+      `${version}: missing native modern hit field fails before recalculation`);
   }
 }
 

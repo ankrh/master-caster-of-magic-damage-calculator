@@ -49,6 +49,7 @@ function baseStatSteps(ctx) {
     rangedTypeFields, recordContext, sanctaBasilica, secondaryHitFields, strengthFields,
     survivalInstinctToBlkBonus, thrownTypeFields, version, markedAbilities,
     cardMarkedAbilities,
+    castMode,
     eyeOfHeavenActive,
     baseUnitType,
   } = ctx;
@@ -109,9 +110,22 @@ function baseStatSteps(ctx) {
         u.figs = isCoM2 && Number.isFinite(u.figures) ? u.figures : baseFigs;
         u.gaze = baseGazeRanged; u.doomGaze = baseDoomGaze;
         for (const c of channels) {
-          u[c.strengthField] = c.calcBaseRtb;
-          u[c.rangedTypeField] = c.baseSequenceRangedType;
-          u[c.thrownTypeField] = c.baseSequenceThrownType;
+          const nativeModern = castMode && isCoM2
+            && Object.prototype.hasOwnProperty.call(u, 'ranged');
+          const nativeStrength = c.channelKey === 'ranged' ? u.ranged
+            : c.channelKey === 'thrown' ? u.thrown
+            : c.channelKey === 'fireBreath' ? u.firebreath
+            : c.channelKey === 'lightningBreath' ? u.lightningbreath : null;
+          const nativeType = c.channelKey === 'ranged' ? u.rangedtype
+            : c.channelKey === 'thrown' ? (u.thrown > 0 ? 'thrown' : 'none')
+            : c.channelKey === 'fireBreath' ? (u.firebreath > 0 ? 'fire' : 'none')
+            : c.channelKey === 'lightningBreath' ? (u.lightningbreath > 0 ? 'lightning' : 'none') : null;
+          u[c.strengthField] = nativeModern && nativeStrength != null
+            ? Math.max(0, Number(nativeStrength) || 0) : c.calcBaseRtb;
+          u[c.rangedTypeField] = nativeModern && c.channelKey === 'ranged'
+            ? (nativeType || 'none') : c.baseSequenceRangedType;
+          u[c.thrownTypeField] = nativeModern && c.channelKey && c.channelKey !== 'ranged'
+            ? (nativeType || 'none') : c.baseSequenceThrownType;
         }
       } }),
     // The modern record's common `hitchance` has no DOS counterpart: the DOS record stores one
@@ -122,8 +136,10 @@ function baseStatSteps(ctx) {
     // PROVENANCE[baseHitChance]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:34:6fe92f163cbb9aea88131c8e
     statStep({ id: 'baseHitChance', sourceId: 'baseHitChance',
       sourceLabel: 'Base To Hit', phase: 'template', writes: ['toHit'],
-      when: () => baseHitChance !== 0,
-      apply: u => { u.toHit += baseHitChance; } }),
+      when: u => (castMode && isCoM2 && Object.prototype.hasOwnProperty.call(u, 'hitchance')
+        ? u.hitchance : baseHitChance) !== 0,
+      apply: u => { u.toHit += castMode && isCoM2
+        && Object.prototype.hasOwnProperty.call(u, 'hitchance') ? u.hitchance : baseHitChance; } }),
     // The record's stored per-attack To-Hit thresholds and its To Block are one cited block,
     // seeded together: one citation, one chain position, and `writes` names the fields it
     // reaches (SPEC.md, *The step model*).
@@ -135,21 +151,33 @@ function baseStatSteps(ctx) {
     statStep({ id: 'baseThresholds', sourceId: 'baseThresholds',
       sourceLabel: 'Base To Hit / To Block', phase: 'template',
       writes: ['toHitMelee', ...secondaryHitFields, 'toBlk'],
-      when: () => (isCoM2 ? baseHitMelee : baseToHitMod) !== 0
-        || (isCoM2
-          ? Object.values(modernSecondaryHitMod).some(value => value !== 0)
-          : baseToHitRtbMod !== 0)
-        || baseToBlkMod !== 0,
+      when: u => {
+        const nativeModern = castMode && isCoM2
+          && Object.prototype.hasOwnProperty.call(u, 'hitchancemelee');
+        return (isCoM2 ? (nativeModern ? u.hitchancemelee : baseHitMelee) : baseToHitMod) !== 0
+          || (isCoM2
+            ? (nativeModern
+              ? [u.hitchanceranged, u.hitchancethrown, u.hitchancebreath].some(value => value !== 0)
+              : Object.values(modernSecondaryHitMod).some(value => value !== 0))
+            : baseToHitRtbMod !== 0)
+          || (nativeModern ? u.defendchance - 30 : baseToBlkMod) !== 0;
+      },
       apply: u => {
-        u.toHitMelee += isCoM2 ? baseHitMelee : baseToHitMod;
+        const nativeModern = castMode && isCoM2
+          && Object.prototype.hasOwnProperty.call(u, 'hitchancemelee');
+        u.toHitMelee += isCoM2
+          ? (nativeModern ? u.hitchancemelee : baseHitMelee) : baseToHitMod;
         if (isCoM2) {
           for (const target of secondaryHitTargets) {
-            u[target.field] += modernSecondaryHitMod[target.kindAt(u)];
+            u[target.field] += nativeModern
+              ? ({ ranged: u.hitchanceranged, thrown: u.hitchancethrown,
+                breath: u.hitchancebreath })[target.kindAt(u)]
+              : modernSecondaryHitMod[target.kindAt(u)];
           }
         } else {
           for (const field of secondaryHitFields) u[field] += baseToHitRtbMod;
         }
-        u.toBlk += baseToBlkMod;
+        u.toBlk += nativeModern ? u.defendchance - 30 : baseToBlkMod;
       } }),
     // CoM1's Zombies constructor starts the live To Block field at -1. This is an
     // identity-sourced write, but it belongs on the calculated stat sequence so its

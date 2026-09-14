@@ -25,7 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 16 | **B04.M** | Nonhero attack channels and block thresholds, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 17 | **N01.a.M** | gaze fields. Exact cells/dependencies/acceptance in the filed plan. |
 | 18 | **N01.b.D** | touch/rider fields. Exact cells/dependencies/acceptance in the filed plan. |
 | 19 | **N01.b.M** | touch/rider fields. Exact cells/dependencies/acceptance in the filed plan. |
@@ -827,6 +826,22 @@ The modern stat record carries `figs`; Altar of the Sun and Academy write it at 
 positions, and Endurance and Lionheart read the live finished count while Bombs & Grenades reads
 the permanent record at its engine position. The separate figure run is retired. Low figure probes
 cover both building writers with the figure-scaled consumers. One subtask.
+
+### B04.M — Modern attacks, hit thresholds and To-Defend use the native record
+
+*Category: faithfulness.* Approved 2026-09-14. Modern nonhero preparation.
+
+Modern cast preparation now seeds `UnitT.ranged`, `rangedtype`, `thrown`, `firebreath`,
+`lightningbreath`, `hitchance`, `hitchancemelee`, `hitchanceranged`, `hitchancethrown`,
+`hitchancebreath` and `defendchance` in `BaseUnits[0]`. The copy/reset carries the same fields
+into `Units[0]`; the ordered stat walk reads the native source values and publishes its finished
+channel, hit and To-Defend state back to the calculated record. Empty modern channels remain
+empty, while a typed zero-strength Ranged field retains its native selector. The modern cast
+domain accepts the offered channel and threshold controls without the former Golem-only +10
+exception. Both modern versions have direct record, publication, missing-field and
+absent-versus-zero checks. One subtask.
+
+**B04.M closed 2026-09-14.**
 
 ### F265 — `SPEC.md` does not exist
 

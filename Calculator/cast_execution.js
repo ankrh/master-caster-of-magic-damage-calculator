@@ -134,6 +134,13 @@ const MODERN_CAST_BASE_RECORD_FIELDS = Object.freeze([
   'atk', 'def', 'res', 'hp', 'figures', 'Totaldamage', 'Irrecoverabledamage',
   'Undeaddamage', 'Overdamage', 'bonushp',
 ]);
+// B04.M: Caster's UnitT keeps the four independent attack fields, their ranged selector, the
+// common/per-channel To-Hit fields and the current To-Defend threshold on the native record.
+const MODERN_CAST_ATTACK_RECORD_FIELDS = Object.freeze([
+  'ranged', 'rangedtype', 'thrown', 'firebreath', 'lightningbreath',
+  'hitchance', 'hitchancemelee', 'hitchanceranged', 'hitchancethrown', 'hitchancebreath',
+  'defendchance',
+]);
 // B02.D: the DOS constructor receives the base stat fields and figure/damage storage from the
 // persistent unit record. These are record members, not values reconstructed by the combat load.
 const DOS_CAST_BASE_RECORD_FIELDS = Object.freeze([
@@ -616,13 +623,19 @@ function unitCastDomain(input) {
   }
   for (const key of ['nodeAura', 'wallOfFire', 'trueLight', 'darkness', 'enemyEternalNight',
     'enemyEyeOfHeaven', 'chaosSurge', 'warpReality', 'hurricane', 'poxHost', 'noHealing',
-    'irrecoverableDamage', 'undeadDamage', 'baseBonusHp', 'toBlkMod',
+    'irrecoverableDamage', 'undeadDamage', 'baseBonusHp',
     'hitChance', 'hitMelee', 'hitRanged', 'hitThrown', 'hitBreath', 'chaosChannels']) {
+    // B04.M moves the modern native attack/chance fields into the cast record. They are valid
+    // source values for both modern builds; the DOS branch still rejects these modern fields.
+    if (!dos && ['hitChance', 'hitMelee', 'hitRanged', 'hitThrown', 'hitBreath'].includes(key)) continue;
     if (dos && ['nodeAura', 'chaosSurge', 'enemyEternalNight', 'darkness', 'trueLight'].includes(key)) continue;
-    // Warlord UNITS.INI [81]: Hit=40 and ToDefend=40 are template modifiers +10.
-    if (golem && input.version === 'com2_warlord_1.5.12.9'
-        && ['hitChance', 'toBlkMod'].includes(key) && Number(input[key]) === 10) continue;
     if (input[key] && input[key] !== 'none' && input[key] !== '0') reasons.push(`input:${key}`);
+  }
+  if (dos && input.toBlkMod && input.toBlkMod !== '0') {
+    // Warlord UNITS.INI [81]: Hit=40 and ToDefend=40 are template modifiers +10.
+    if (!(golem && input.version === 'com2_warlord_1.5.12.9' && Number(input.toBlkMod) === 10)) {
+      reasons.push('input:toBlkMod');
+    }
   }
   for (const key of ['atk', 'rtb', 'def', 'res', 'hp', 'figs', 'dmg']) {
     const value = Number(input[key] == null ? (key === 'hp' || key === 'figs' ? 1 : 0) : input[key]);
@@ -701,6 +714,20 @@ function buildUnitCastProgram(version) {
           // Normal RTL/INI ownership and nonaliasing are the source composition boundary.
           Totaldamage: Math.max(0, parseInt(value.dmg) || 0), Irrecoverabledamage: 0,
           Undeaddamage: 0, Overdamage: 0, bonushp: 0, experience: 0,
+          // B04.M: source values are carried by UnitT's native attack/chance fields. The
+          // calculator's `toBlkMod` remains the card delta from the engine's 30% starting
+          // threshold; the record stores the resulting native To-Defend value.
+          ranged: Math.max(0, Number(value.modernAttacks?.ranged?.strength) || 0),
+          rangedtype: value.modernAttacks?.ranged?.type || 'none',
+          thrown: Math.max(0, Number(value.modernAttacks?.thrown?.strength) || 0),
+          firebreath: Math.max(0, Number(value.modernAttacks?.fireBreath?.strength) || 0),
+          lightningbreath: Math.max(0, Number(value.modernAttacks?.lightningBreath?.strength) || 0),
+          hitchance: Number(value.hitChance) || 0,
+          hitchancemelee: Number(value.hitMelee) || 0,
+          hitchanceranged: Number(value.hitRanged) || 0,
+          hitchancethrown: Number(value.hitThrown) || 0,
+          hitchancebreath: Number(value.hitBreath) || 0,
+          defendchance: 30 + (Number(value.toBlkMod) || 0),
           // F273.1e $629BB7/$629BC4/$629BD1 initialize the template location to 1.
           // Representative valid indices only; no terrain or stack state is inferred.
           plane: 1, overlandx: 1, overlandy: 1,
@@ -712,6 +739,9 @@ function buildUnitCastProgram(version) {
         }
         for (const field of MODERN_CAST_BASE_RECORD_FIELDS) {
           requiredCastField(record, field, 'persistent modern base record');
+        }
+        for (const field of MODERN_CAST_ATTACK_RECORD_FIELDS) {
+          requiredCastField(record, field, 'persistent modern attack record');
         }
         return { template: { seed, spells: version === 'com2_warlord_1.5.12.9'
           ? { sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 },
@@ -738,6 +768,9 @@ function buildUnitCastProgram(version) {
         for (const field of MODERN_CAST_BASE_RECORD_FIELDS) {
           requiredCastField(persistentRecord, field, 'persistent modern base record');
         }
+        for (const field of MODERN_CAST_ATTACK_RECORD_FIELDS) {
+          requiredCastField(persistentRecord, field, 'persistent modern attack record');
+        }
       }
       invokeCastRoutine(state, routines, 'pilot.prepare');
       if (modern) {
@@ -745,6 +778,9 @@ function buildUnitCastProgram(version) {
         const calculatedRecord = requiredCastField(state.calculated, 'units', 'calculated')[0];
         for (const field of MODERN_CAST_BASE_RECORD_FIELDS) {
           requiredCastField(calculatedRecord, field, 'calculated modern base record');
+        }
+        for (const field of MODERN_CAST_ATTACK_RECORD_FIELDS) {
+          requiredCastField(calculatedRecord, field, 'calculated modern attack record');
         }
       }
       else initializeDosCastState(state, routines);

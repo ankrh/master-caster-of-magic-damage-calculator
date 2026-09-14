@@ -2505,6 +2505,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     warlordCombatFlameBlade, warlordEternalNightActive, warlordTrueLightStep,
     warpRealityActive, weaponStatSteps, wofDefenderBonusActiveAt,
     markedAbilities: effectiveAbilities, eyeOfHeavenActive: !!effectiveAbilities.eyeOfHeaven,
+    castMode,
     // The card's **marked** half alone — the `ENCHANTMENT_DEFS` controls, what the card *marks*.
     // Every positioned marked write reads it and nothing else: the two `immunities:*:marked`
     // writes (F252.4) and all eight `buffs:*:cast` steps (F252.3 for `invisibility`, F252.5 for
@@ -2528,6 +2529,42 @@ function prepareUnitStatCalculation(input, castMode = false) {
   const applicableRawStatSteps = filterStepsToVersionScope(
     [...rawStatSteps, ...identityConversions], version);
   const statSteps = orderStatStepsBySource(applicableRawStatSteps, statChain(version));
+  // B04.M: the ordered walk uses normalized projections for shared output, while the modern
+  // cast record owns the four attack fields, five hit fields and To-Defend field. Write the
+  // finished calculated values back into that native record at the end of the modern pass.
+  const modernRecordProjectionOrder = statSteps.reduce(
+    (highest, step) => Math.max(highest, step.sourceOrder || 0), 0) + 1;
+  // PROVENANCE[modern:nativeRecordProjection]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Script source/CAS reference/Typedec.pas@span:161:169 | Reference docs/Caster binary/CoM2 binary - unit recalculation.md@span:416:423
+  const modernNativeRecordProjection = castMode && isCoM2 ? statStep({
+    id: 'modern:nativeRecordProjection', sourceId: 'modernRecord',
+    sourceLabel: 'Modern native attack and chance record', phase: 'e',
+    sourceOrder: modernRecordProjectionOrder,
+    writes: ['ranged', 'rangedtype', 'thrown', 'firebreath', 'lightningbreath',
+      'hitchance', 'hitchancemelee', 'hitchanceranged', 'hitchancethrown',
+      'hitchancebreath', 'defendchance'],
+    apply: u => {
+      const channel = key => derivationContexts.find(context => context.channelKey === key);
+      const ranged = channel('ranged');
+      const thrown = channel('thrown');
+      const fireBreath = channel('fireBreath');
+      const lightningBreath = channel('lightningBreath');
+      if (ranged) {
+        u.ranged = u[ranged.strengthField];
+        u.rangedtype = u[ranged.rangedTypeField];
+      }
+      if (thrown) u.thrown = u[thrown.strengthField];
+      if (fireBreath) u.firebreath = u[fireBreath.strengthField];
+      if (lightningBreath) u.lightningbreath = u[lightningBreath.strengthField];
+      u.hitchance = u.toHit - 30;
+      u.hitchancemelee = u.toHitMelee;
+      u.hitchanceranged = u.toHitRanged;
+      u.hitchancethrown = u.toHitThrown;
+      u.hitchancebreath = u.toHitBreath;
+      u.defendchance = u.toBlk;
+    },
+  }) : null;
+  const executionStatSteps = modernNativeRecordProjection
+    ? [...statSteps, modernNativeRecordProjection] : statSteps;
   // One calculated fact the derivation publishes as a **result field** rather than as a record
   // field, and which the engine writes at a position: `if U.Fantastic then
   // U.EnchantmentFlags[EncMagic] := True`, a region-`c` block of its own at
@@ -2551,12 +2588,12 @@ function prepareUnitStatCalculation(input, castMode = false) {
       // A key no chain entry names would sample silently at the wrong place.
       if (rank < 0) throw new Error(`deriveUnitStats: ${version} has no chain entry ${key}`);
       identitySamples.set(key, null);
-      const step = statSteps.find(candidate => candidate.sourceOrder >= rank);
+      const step = executionStatSteps.find(candidate => candidate.sourceOrder >= rank);
       if (!step) continue;
       if (!wrapped.has(step)) wrapped.set(step, []);
       wrapped.get(step).push(key);
     }
-    return statSteps.map((step) => {
+    return executionStatSteps.map((step) => {
       const keys = wrapped.get(step);
       if (!keys) return step;
       const when = step.when;

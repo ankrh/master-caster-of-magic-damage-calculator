@@ -515,6 +515,7 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'e:clamp': SCOPE_ALL,
   'e:dosClamp': SCOPE_DOS,
   'e:modernClampCommon': SCOPE_MODERN,
+  'e:modern:nativeRecordProjection': SCOPE_MODERN,
   'e:divineBarrierAura': SCOPE_MODERN,
   'e:guidingBeaconAura': SCOPE_MODERN,
   'e:holyBonus': SCOPE_MODERN,
