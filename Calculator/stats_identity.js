@@ -691,9 +691,10 @@ function identityConversionSteps(u, abilities, version) {
     // CoM 1 alone: the resurrection writes `bu->race = rt_Fantastic_No_Realm` directly at
     // com1:0xAB2B8, with no flag and no recalculation block behind it. Its rank here is deduced —
     // the write is a combat-spell one, made at the unit's creation moment rather than by this
-    // routine, and moving it to `training` is its own item.
+    // routine. Its `training` position is deduced because the resurrection site orders no other
+    // creation-time identity write against it.
     // PROVENANCE[raiseDead]: VERIFIED versions=com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:38:1261faf60c16514c7ab3e276
-    statStep({ id: 'raiseDead', sourceLabel: 'Raise Dead', phase: 'c',
+    statStep({ id: 'raiseDead', sourceLabel: 'Raise Dead', phase: 'training',
       writes: ['race', 'fantastic'],
       when: () => hasAbil(abilities, 'raiseDead'),
       apply: u => { u.race = 'No Heal'; u.fantastic = true; } }),

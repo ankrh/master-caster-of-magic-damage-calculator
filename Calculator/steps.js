@@ -457,7 +457,7 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'c:prayer': SCOPE_ALL,
   'c:mysticSurge:race': SCOPE_COM1,
   'c:noHealConversion': SCOPE_MODERN,
-  'c:raiseDead': SCOPE_COM1,
+  'training:raiseDead': SCOPE_COM1,
   'c:realmWard': SCOPE_COM1,
   'c:reinforceMagic': SCOPE_MODERN,
   'c:shatter': SCOPE_ALL,

@@ -205,9 +205,8 @@ function runCanonicalVersionScopeChecks(ctx) {
   const statChain = evalInContext(ctx, 'statChain');
   // The modern region-`c` identity conversions head their region by convention rather than
   // sitting at the offsets their blocks occupy. The DOS builds take theirs from the addresses
-  // `unitcalc.c` gives every realm write in `BU_Apply_Specials`, so only Raise Dead — a
-  // combat-spell write from `combat.c` that routine never makes — stays inherited there.
-  // CoM 1's Raise Dead is a combat-spell write — the resurrection site writes the race directly —
+  // `unitcalc.c` gives every realm write in `BU_Apply_Specials`.
+  // CoM 1's Raise Dead is a creation-time write — the resurrection site writes the race directly —
   // with no block of the recalculation routine to order it against. The modern builds have no such
   // position: their Raise Dead race change is the No Heal conversion at `$005A0420`, a transcribed
   // block this routine makes, reached through the flag the cast writes.
@@ -223,8 +222,8 @@ function runCanonicalVersionScopeChecks(ctx) {
     'mom_1.31': deducedTrainingLoadout,
     'mom_cp_1.60.00': deducedTrainingLoadout,
     // CoM 1's Focus Magic position is inferred from what its recompute writes after Warp.
-    'com_6.08': [...deducedTrainingLoadout, 'training:armorQuality',
-      'c:focusMagic', 'c:raiseDead'],
+    'com_6.08': [...deducedTrainingLoadout, 'training:armorQuality', 'training:raiseDead',
+      'c:focusMagic'],
     'com2_1.05.11': [...deducedTrainingLoadout, 'training:armorQuality'],
     'com2_warlord_1.5.12.9': ['training:weaponQuality'],
   };

@@ -648,6 +648,7 @@ const TEST_TREE = [
       {
         name: 'Land Linking',
         keys: [
+          'raiseDeadBeforeLandLinkingCoM',
           'landLinkingBeforeMysticSurgeRealmCoM',
           'landLinkingFantasticBreathCoM2',
           'landLinkingFantasticDefenseCoM2',
@@ -1280,7 +1281,7 @@ const TEST_TREE = [
       { name: 'Immolation', keys: ['dualSourceImmolationCoM2', 'dualSourceImmolationWarlord', 'immolationRangedMoM', 'immolationNotRangedPatched', 'immolationNotRangedCoM', 'immolationMoMStrength', 'immolationCoMStrength10', 'immolationWithThrown', 'immolationNotThrownCoM2'] },
       { name: 'Invisibility', keys: ['invisToHitMoM', 'blurInvisCoM'] },
       { name: 'Large Shield', keys: ['largeShieldRangedMissile', 'largeShieldCom2Ranged'] },
-      { name: 'Land Linking', keys: ['landLinkingRangedCoM', 'landLinkingRangedCoM2'] },
+      { name: 'Land Linking', keys: ['raiseDeadBeforeLandLinkingCoM', 'landLinkingRangedCoM', 'landLinkingRangedCoM2'] },
       { name: 'Lionheart', keys: ['lionheartHpMoM', 'lionheartHpCoM2', 'lionheartThrownMoM', 'lionheartThrownCoM2'] },
       { name: 'Magic Immunity', keys: ['magicImmunityFireBreathMoM', 'magicImmunityFireBreathCoM'] },
       { name: 'Mind Storm', keys: ['mindStormMeleePenaltyMoM', 'mindStormMeleePenaltyCoM2'] },

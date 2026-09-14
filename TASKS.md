@@ -25,7 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 12 | **F249** | Position CoM 1 Raise Dead with the settled creation schedule. Uses completed F279.2. |
 | 13 | **F231** | Resolve the No Heal missing producer/healing reader. Needs F249. |
 | 14 | **B02.M** | Nonhero base statistics, figures and damage records, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 15 | **F243** | Resolve the figure-dependent writes using the settled record schedule. Uses completed F279.2. |
@@ -848,34 +847,6 @@ Endurance and Lionheart (`stats.js` near lines 850 and 858) and the figure-scale
 becomes a field of the stat record, the two figure steps join the main chain at their `training`
 positions, and the separate figure run is retired. Measure before and after with a probe that
 combines the two buildings with Endurance and Lionheart. One subtask.
-
-### F249 — CoM 1's Raise Dead race write is a creation-time write, not a region-`c` one
-
-Uses completed F279.2. Apply the settled record/pass model; recheck the historical implementation
-description before editing so an already migrated field is not recreated.
-
-*Category: faithfulness.* Approved 2026-09-03 from the No Heal merge. CoM 1 only.
-
-`CMB_Raise_Dead` writes `bu->race = rt_Fantastic_No_Realm` directly at the resurrection site
-(`combat.c`, com1:0xAB2B8) and only then calls `BU_Construct` and `BU_Apply_Battlefield_Effects`.
-No block of `BU_Apply_Specials` makes that write, which is why `c:raiseDead` is the last member of
-CoM 1's `DEDUCED_POSITIONS`: its rank is a guess. The resurrection is the unit's creation moment,
-the same moment a trained unit's `training` writes are made, so the step belongs in `training`.
-
-The modern builds are already correct and are not in scope: their Raise Dead race change is
-`c:noHealConversion`, the transcribed `$005A0420` block the cast reaches through
-`CombatEnchantmentFlags[EncNoHeal]`. CoM 1's own `c:mysticSurge:race` (com1:0x8F79E) is a real
-region-`c` block and stays.
-
-**This moves numbers**, which is the whole reason it is its own item: the race would become visible
-to every gate in regions `a` through `c` that reads it and currently runs before the deduced rank.
-Measure with the digest and with a probe saturating the CoM 1 realm and identity consumers, and
-report which cases move and which consumer moved them rather than predicting the set. The resurrection's
-other writes — half figures, the enchantment wipe, the damage clears — stay unmodelled: the
-calculator starts from a stated card.
-
-One subtask.
-
 
 ### F265 — `SPEC.md` does not exist
 

@@ -144,6 +144,19 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.282, sdDmgToB: 0.752 },
   },
   // --- Land Linking ---
+  raiseDeadBeforeLandLinkingCoM: {
+    desc: 'Land Linking (CoM 1): Raise Dead writes the unaligned Fantastic identity at creation before the Land Linking block, so the +2 melee applies. atk 1 becomes 3 and deals 3.000 against Defense 0.',
+    version: V_COM,
+    a: { atk:1, toHitMod:70, hp:10, abilities: { landLinking: true, raiseDead: true } },
+    b: { hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
+    vacuity: {
+      'a.ability.raiseDead':
+        'Keep, and the movement is the rule under test: CoM 1 Raise Dead writes bu->race at the resurrection site before the created unit enters the combat recalculation, so c:landLinking sees Fantastic. Removing Raise Dead leaves the ordinary unit without the +2 melee.',
+      'a.ability.landLinking':
+        'Keep, and the +2 melee is the live rider: without Land Linking the raised unit remains at melee 1 and deals 1.000.',
+    },
+  },
   landLinkingBeforeMysticSurgeRealmCoM: {
     desc: 'Land Linking (CoM 1): the block tests the running `bu->race` at com1:0x8F765, and Mystic Surge writes the unaligned-fantastic realm below it at com1:0x8F79E, so a unit made fantastic only by Mystic Surge gets no +2 melee. atk 1 stays 1. The exclusion is the rule under test',
     version: V_COM,

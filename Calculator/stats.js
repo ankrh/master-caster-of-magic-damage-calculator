@@ -800,7 +800,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // the same block tests `B.attack > 0`, so the U/B choice there is deliberate rather than
   // incidental (`SPEC.md`, *The step model*). Neither reads the permanent record, so both take the
   // running identity at `c:landLinking`: in CoM 1 that
-  // excludes `c:mysticSurge:race` and `c:raiseDead`, and in Warlord it excludes `d:spiritLink`'s
+  // excludes `c:mysticSurge:race`; `training:raiseDead` is already visible, and in Warlord it excludes `d:spiritLink`'s
   // clearing write. Base CoM2 ranks every conversion ahead of the block, so it is unmoved.
   const landLinkingEligible = u => landLinkingActiveForUnit(abilities, unitTypeAt(u), version);
   // Inner Power's eligibility has no constant here any more: its block tests the *calculated*

@@ -137,7 +137,7 @@ effect can be implemented, so "no step in version X" does not mean "absent in ve
 | `animated` | `c:animated` CoM+ | Correct. The CoM+ stat write is a step; MoM's Animate Dead is the undead conversion and its immunities, applied in resolution (`combat_effects.js:57`, `:79`). The def tooltip states the MoM 1.31 and 1.60 behavior explicitly. |
 | `combatSummoned` | `a:combatSummoned` modern | Correct. It is an encounter condition, not an enchantment. CoM 1's summon branch is `stats_identity.js:138`, outside a step. |
 | `eternalNight` | Warlord + CoM+ steps | Correct. In MoM and CoM 1 it acts as Darkness, read at `stats.js:397` into the darkness path; the steps cover the Warlord poor-vision and CoM+ resistance writes. |
-| `raiseDead` | `c:raiseDead` CoM+ | Correct, and the cleanest case: the enchantment exists in MoM but has no effect on combat stats there, so no version-scoped write exists to record. |
+| `raiseDead` | `training:raiseDead` CoM 1; `c:noHealConversion` modern | Correct, and the cleanest case: the enchantment exists in MoM but has no effect on combat stats there, so no version-scoped write exists to record. |
 | `trueSight` | `d:trueSight` Warlord | Correct. True Sight grants Illusion Immunity in all five versions (`stats_identity.js:377`, `stats.js:1118`, both ungated); the step is only Warlord's +5% ranged To Hit, already gated at `stats.js:699`. |
 
 Of the remaining 63 all-five keys, 20 have a `STEP_VERSION_SCOPES` entry covering all five versions.

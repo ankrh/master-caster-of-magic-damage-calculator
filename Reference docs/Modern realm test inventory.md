@@ -102,7 +102,7 @@ repeated.
    repository assigns it a value: `deriveUnitStats` publishes no such field. `noHealing`
    (`Calculator/stats.js:2650-2653`, `Calculator/combat_phases.js:317-321`) already covers Undead,
    Animate Dead and Mystic Surge, so the one case the dead realm arm loses is **Raise Dead**, whose
-   `c:raiseDead` step writes race `No Heal` (`Calculator/stats_identity.js:398-401`) and which no
+   `training:raiseDead` step writes race `No Heal` (`Calculator/stats_identity.js:398-401`) and which no
    `noHealing` term names.
 3. **Unmodelled modern realm tests.** Warlord's realm-mastery bonuses
    (`UnitCalcPre.CAS!NOGOBLINPOX!+5..+9 "IF ( (SPELLSTATE(W,SGaiaMastery)=2) %AND (GETSTAT(U,SRace,0)=RCNature) )" "%OR ( (SPELLSTATE(W,SDeathMastery)=2) %AND ( (GETSTAT(U,SRace,0)=RCDeath) %OR (GetEnchantmentFlag(U,EncUndead,0)>0) %OR (GetEnchantmentFlag(U,EncRevenant,0)>0) %OR (GetEnchantmentFlag(U,EncVampirism,0)>0) ) )"`, `UnitCalc.CAS!NOTMECHANICWITHHERO!+2..+54 "IF (GetStat(U,SRace,0)<RCArcane) %OR (GetStat(U,SRace,0)>RCDeath) THEN { GOTO" "IF (GetStat(U,SRace,0)<>RCDeath) THEN { GOTO"`), Ice Age (`UnitCalc.CAS!NOTHEAVY!+4 "IF (GetStat(U,SRace,0)=RCNature) %AND ( HASGLOBAL(W,GEIceAge) > 0 ) THEN {"`), the

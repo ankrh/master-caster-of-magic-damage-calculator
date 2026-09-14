@@ -63,7 +63,7 @@
 const TRANSCRIBED_PHASES = new Set(['b', 'c', 'd', 'training']);
 
 // Individual positions inside a transcribed region that the map does not actually give.
-// Only CoM 1's `c:raiseDead` is left. It is a combat-spell write — `bu->race =
+// Only CoM 1's `training:raiseDead` is left. It is a creation-time write — `bu->race =
 // rt_Fantastic_No_Realm` at the resurrection site, com1:0xAB2B8 — not a block of this routine, so
 // nothing orders it against the blocks around it. The modern builds no longer have one: their
 // Raise Dead race change is the No Heal conversion at `$005A0420`, a transcribed block of this
@@ -92,11 +92,10 @@ const DEDUCED_POSITIONS = Object.freeze({
   'mom_cp_1.60.00': DEDUCED_TRAINING_LOADOUT,
   // CoM 1's Focus Magic position is inferred from the exhaustive list of what its recompute
   // writes after Warp, which does not contain it. Both halves share that one deduced position.
-  'com_6.08': [...DEDUCED_TRAINING_LOADOUT, 'training:armorQuality',
-    'c:focusMagic', 'c:raiseDead'],
-  // The modern builds have no deduced identity position since the No Heal conversion replaced
-  // `c:raiseDead`: `$005A0420` is a transcribed block of this routine, where the spell write it
-  // stood for was not.
+  'com_6.08': [...DEDUCED_TRAINING_LOADOUT, 'training:armorQuality', 'training:raiseDead',
+    'c:focusMagic'],
+  // The modern builds have no deduced identity position because their `$005A0420` No Heal
+  // conversion is a transcribed block of this routine, where the spell write it stood for was not.
   'com2_1.05.11': [...DEDUCED_TRAINING_LOADOUT, 'training:armorQuality'],
   'com2_warlord_1.5.12.9': ['training:weaponQuality'],
 });
@@ -218,7 +217,7 @@ const CHAIN_COM_6_08 = versionChain('com_6.08', [
   // are ranked in region `a` below.
   'template:stat:base', 'template:baseThresholds', 'template:zombies:toBlock',
   'template:constructCatapult:weapon',
-  'training:weaponQuality', 'training:armorQuality', 'training:veterancy',
+  'training:weaponQuality', 'training:armorQuality', 'training:veterancy', 'training:raiseDead',
   // The immunities the card marks, ahead of every phase that tests them. Order within the
   // phase is this list's own ruling: the two writes touch disjoint fields.
   'immunities:magicImmunity:marked', 'immunities:missileImmunity:marked', 'immunities:guardianWind:cast',
@@ -254,7 +253,7 @@ const CHAIN_COM_6_08 = versionChain('com_6.08', [
   'c:chaosChannels:fireBreath:race', 'c:bloodLust', 'c:undead',
   'c:animated', 'c:guardianWind:enchantment', 'c:flameBlade', 'c:lionheart',
   'c:ironSkin', 'c:chaosChannels:armor', 'c:chaosChannels:armor:race', 'c:landLinking',
-  'c:mysticSurge', 'c:mysticSurge:race', 'c:raiseDead', 'c:holyArmor',
+  'c:mysticSurge', 'c:mysticSurge:race', 'c:holyArmor',
   'c:focusMagic', 'c:orihalcon', 'c:holyWeapon',
   'c:chaosSurge', 'c:survivalInstinct', 'c:nodeAura', 'c:highPrayer', 'c:prayer',
   'c:blazingMarch', 'c:warpReality', 'c:blackPrayer', 'c:guardian', 'c:guidingBeaconAura',
