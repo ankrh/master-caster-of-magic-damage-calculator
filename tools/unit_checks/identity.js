@@ -802,6 +802,7 @@ function runIdentityChecks(ctx) {
   runDosCastSharedAttackRecordChecks(ctx);
   runDosCastBlockRecordChecks(ctx);
   runDosCastGazeRecordChecks(ctx);
+  runDosCastRiderRecordChecks(ctx);
   runModernCastIdentityRecordChecks(ctx);
   runModernCastBaseRecordChecks(ctx);
   runModernCastAttackRecordChecks(ctx);
@@ -1616,6 +1617,63 @@ function runDosCastGazeRecordChecks(ctx) {
     assert(mismatchQualification.cells.some(cell => cell.key === 'initialization'
       && cell.status === 'unresolved'),
     `${version}: mismatched DOS gaze selector reports its domain refusal`);
+  }
+}
+
+// N01.b.D: DOS touch/rider ability values are carried by the native attack-attribute word and
+// shared magnitude, with poison's load-derived repeat count kept on its own native field.
+function runDosCastRiderRecordChecks(ctx) {
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    const input = baseUnitInput({ version, innateAbilities: {
+      stoningTouch: -3, deathTouch: -3, lifeSteal: -3, poison: 3,
+      destruction: -1, dispelEvil: true,
+    } });
+    input.version = version;
+    const program = ctx.buildUnitCastProgram(version);
+    const records = program.prepare(input);
+    const state = ctx.createCastState(version, records);
+    program.initialize(state);
+    const expectedFlags = 0x0004 | 0x0008 | 0x0020 | 0x0080 | 0x0200 | 0x0800;
+    assertEqual(state.persistent.attack_attributes, expectedFlags,
+      `${version}: persistent DOS rider record carries native attack flags`);
+    assertEqual(state.persistent.Spec_Att_Attrib, 3,
+      `${version}: persistent DOS rider record carries the shared magnitude`);
+    assertEqual(state.persistent.Poison_Strength, 0,
+      `${version}: persistent DOS rider record starts poison strength at zero`);
+    assertEqual(state.calculated.attack_attributes, expectedFlags,
+      `${version}: calculated DOS rider record carries native attack flags`);
+    assertEqual(state.calculated.Spec_Att_Attrib, 3,
+      `${version}: calculated DOS rider record carries the shared magnitude`);
+    assertEqual(state.calculated.Poison_Strength, 3,
+      `${version}: DOS load derives poison strength from the native fields`);
+    const published = program.publish(state);
+    assertEqual(published.dosRiderRecord.attack_attributes, expectedFlags,
+      `${version}: publication exposes the native DOS rider flags`);
+    assertEqual(published.dosRiderRecord.Spec_Att_Attrib, 3,
+      `${version}: publication exposes the native DOS shared magnitude`);
+    assertEqual(published.abilities.stoningTouch, -3,
+      `${version}: publication reads native Stoning Touch`);
+    assertEqual(published.abilities.deathTouch, -3,
+      `${version}: publication reads native Death Touch`);
+    assertEqual(published.abilities.lifeSteal, -3,
+      `${version}: publication reads native Life Steal`);
+    assertEqual(published.abilities.poison, 3,
+      `${version}: publication reads native Poison strength`);
+    assertEqual(published.abilities.dispelEvil, true,
+      `${version}: publication reads native Dispel Evil`);
+    assert(ctx.unitCastDomain(input).reasons.every(reason => !reason.startsWith('innateAbilities:')),
+      `${version}: DOS rider inputs are admitted native fields`);
+
+    const missing = program.prepare(input);
+    delete missing.persistent.attack_attributes;
+    let message = '';
+    try {
+      program.initialize(ctx.createCastState(version, missing));
+    } catch (error) {
+      message = error.message;
+    }
+    assert(message.includes('persistent DOS rider record.attack_attributes'),
+      `${version}: missing native DOS rider field fails before load`);
   }
 }
 

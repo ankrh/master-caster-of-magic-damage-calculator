@@ -155,6 +155,20 @@ const DOS_CAST_SHARED_ATTACK_FIELDS = Object.freeze(['rtb', 'rangedType', 'throw
 // B04.D: DOS carries one block threshold on the persistent unit record; the constructor owns the
 // calculated-record reset before later combat writes.
 const DOS_CAST_BLOCK_FIELDS = Object.freeze(['toBlk']);
+// N01.b.D: DOS keeps touch/rider presence in the native attack-attribute word, the shared
+// Gaze/Poison magnitude in Spec_Att_Attrib, and the load-derived poison loop count separately.
+const DOS_CAST_RIDER_RECORD_FIELDS = Object.freeze([
+  'attack_attributes', 'Spec_Att_Attrib', 'Poison_Strength',
+]);
+const DOS_CAST_RIDER_ATTRIBUTE_BITS = Object.freeze({
+  poison: 0x0004,
+  lifeSteal: 0x0008,
+  destruction: 0x0020,
+  stoningTouch: 0x0080,
+  deathTouch: 0x0200,
+  dispelEvil: 0x0800,
+});
+const DOS_CAST_RIDER_KEYS = Object.freeze(Object.keys(DOS_CAST_RIDER_ATTRIBUTE_BITS));
 // N01.a.D: these DOS selector values are views of the shared ranged-type byte. Doom Gaze's
 // magnitude is the shared `doomGaze` record field; the two kill-gaze selectors are innate flags
 // derived from the same type and are therefore admitted as one source group.
@@ -168,6 +182,41 @@ function dosGazeSelectorMatchesSharedType(input, key) {
   return key === 'stoningGaze'
     ? type === 'gaze_stoning' || type === 'gaze_multiple'
     : type === 'gaze_death' || type === 'gaze_multiple';
+}
+function dosCastAbilityIsActive(value) {
+  return value !== false && value !== '' && value !== 'none' && value != null;
+}
+function dosCastRiderMagnitude(seed, input) {
+  const innate = input.innateAbilities || {};
+  const candidates = [
+    innate.spec_att_attrib, innate.Spec_Att_Attrib,
+    innate.stoningTouch, innate.deathTouch, innate.lifeSteal, innate.poison,
+    innate.stoningGaze, innate.deathGaze, innate.doomGaze,
+    seed.spec_att_attrib, seed.Spec_Att_Attrib,
+    seed.stoningTouch, seed.deathTouch, seed.lifeSteal, seed.poison,
+    seed.stoningGaze, seed.deathGaze, seed.doomGaze,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === 'number' && Number.isFinite(candidate)) return Math.abs(candidate);
+  }
+  if (['gaze_stoning', 'gaze_death', 'gaze_multiple'].includes(input.rtbType)) {
+    return Math.abs(Number(input.rtb) || 0);
+  }
+  return 0;
+}
+function dosCastRiderRecord(seed, input) {
+  const innate = input.innateAbilities || {};
+  let attack_attributes = 0;
+  for (const [key, bit] of Object.entries(DOS_CAST_RIDER_ATTRIBUTE_BITS)) {
+    if (dosCastAbilityIsActive(innate[key]) || dosCastAbilityIsActive(seed[key])) {
+      attack_attributes |= bit;
+    }
+  }
+  return {
+    attack_attributes,
+    Spec_Att_Attrib: dosCastRiderMagnitude(seed, input),
+    Poison_Strength: 0,
+  };
 }
 function prepareDosBattleProjection(state) {
   if (state.version.startsWith('com2')) throw new Error('DOS load requested for modern records');
@@ -264,9 +313,23 @@ function initializeDosCastState(state, routines) {
     for (const field of DOS_CAST_BLOCK_FIELDS) {
       requiredCastField(state.persistent, field, 'persistent DOS block record');
     }
+    for (const field of DOS_CAST_RIDER_RECORD_FIELDS) {
+      requiredCastField(state.persistent, field, 'persistent DOS rider record');
+    }
     requiredCastField(state.template, 'toHit', 'template DOS To-Hit byte');
   }
   prepareDosBattleProjection(state);
+  // D41's poison extraction is part of Load_Battle_Unit's suffix and precedes construction:
+  // preserve the native shared magnitude for touch readers while copying the loop count to its
+  // dedicated battle-unit field.
+  // PROVENANCE[dos.load.poisonRiderFields]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:9bd0881b716049baa02c6cbe
+  if (productionRecord) castRecordOperation(state, 'dos.load.poisonRiderFields', 'template',
+    state.calculated, DOS_CAST_RIDER_RECORD_FIELDS, () => {
+      const attributes = requiredCastField(state.calculated, 'attack_attributes', 'calculated');
+      const magnitude = requiredCastField(state.calculated, 'Spec_Att_Attrib', 'calculated');
+      state.calculated.Poison_Strength = (attributes & DOS_CAST_RIDER_ATTRIBUTE_BITS.poison)
+        ? magnitude : 0;
+    });
   invokeCastRoutine(state, routines, 'dos.load.beforeConstructor');
   runDosConstructor(state, routines);
   // STAT-FORMULA[dos.load.currentMana]
@@ -618,6 +681,7 @@ function unitCastDomain(input) {
         }
         continue;
       }
+      if (dos && source === 'innateAbilities' && DOS_CAST_RIDER_KEYS.includes(key)) continue;
       if (!dos && source === 'innateAbilities' && ['stoningGaze', 'deathGaze', 'doomGaze'].includes(key)) {
         continue;
       }
@@ -767,8 +831,10 @@ function buildUnitCastProgram(version) {
             isCombat: record.incombat, caster: 0, enemyCaster: 1, target: 1 } };
       }
       const dosSeed = { ...seed, Max_Figures: Number(value.figs || 1) };
-      return { template: { battlePrefix: dosSeed, toHit: 30 + Number(value.toHitMod || 0) },
-        persistent: { ...dosSeed, type: seed.unittype, unit_idx: 0, owner_idx: 0,
+      const dosRiders = dosCastRiderRecord(seed, value);
+      const dosRecord = { ...dosSeed, ...dosRiders };
+      return { template: { battlePrefix: dosRecord, toHit: 30 + Number(value.toHitMod || 0) },
+        persistent: { ...dosRecord, type: seed.unittype, unit_idx: 0, owner_idx: 0,
           mutations: 0, enchantments: 0, Damage: Math.max(0, parseInt(value.dmg) || 0) },
         calculated: {}, external: { modeledUnitCount: 1, holyArms: !!value.markedAbilities?.holyArms } };
     },
@@ -1442,6 +1508,10 @@ function qualifyUnitCastInputs(input, program) {
       program.coverage[cell.key] = { implemented: true, evidence: 'Reference docs/F251.3.golem-protection.md' };
     } else if (!input.version.startsWith('com2') && cell.category === 'innateAbilities'
         && DOS_CAST_GAZE_SELECTOR_KEYS.includes(cell.key.split(':')[1])) {
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/DOS reconstructed/combat.c' };
+    } else if (!input.version.startsWith('com2') && cell.category === 'innateAbilities'
+        && DOS_CAST_RIDER_KEYS.includes(cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/combat.c' };
     } else if (['initialization', 'records', 'externalScope', 'publication',

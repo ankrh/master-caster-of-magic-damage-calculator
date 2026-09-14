@@ -156,6 +156,7 @@ const CAST_STEP_VERSION_SCOPES = Object.freeze({
   'buffs:spiritLink:script:fantastic': SCOPE_WARLORD,
   'buffs:spiritLink:script:level': SCOPE_WARLORD,
   'template:dos.load.typeImportAndClears': SCOPE_DOS,
+  'template:dos.load.poisonRiderFields': SCOPE_DOS,
   'template:dos.load.regularDamage': SCOPE_DOS,
   'template:dos.load.currentMana': SCOPE_DOS,
   'a:dos.constructor.itemLandLinkClear': SCOPE_COM1,

@@ -2863,6 +2863,35 @@ function prepareUnitStatCalculation(input, castMode = false) {
   for (const key of POSITIONED_GRANT_VALUE_WRITES) {
     if (statUnit[key] != null || key in curseGatedAbilities) grantedAbilities[key] = statUnit[key];
   }
+  // N01.b.D: DOS combat receives the rider flags and the shared magnitude from the native battle
+  // record. Keep the public ability names as a compatibility projection, but derive their values
+  // from the same fields that the DOS resistance and damage consumers read.
+  const dosNativeRider = !isCoM2 && castMode
+    && Object.prototype.hasOwnProperty.call(statUnit, 'attack_attributes')
+    ? {
+      attack_attributes: statUnit.attack_attributes,
+      Spec_Att_Attrib: statUnit.Spec_Att_Attrib,
+      Poison_Strength: statUnit.Poison_Strength,
+    } : null;
+  if (dosNativeRider) {
+    const bits = {
+      poison: 0x0004, lifeSteal: 0x0008, destruction: 0x0020,
+      stoningTouch: 0x0080, deathTouch: 0x0200, dispelEvil: 0x0800,
+    };
+    const magnitude = Math.abs(Number(dosNativeRider.Spec_Att_Attrib) || 0);
+    for (const [key, bit] of Object.entries(bits)) {
+      if (!(dosNativeRider.attack_attributes & bit)) continue;
+      if (['stoningTouch', 'deathTouch', 'lifeSteal'].includes(key)) {
+        grantedAbilities[key] = -magnitude;
+      } else if (key === 'poison') {
+        grantedAbilities[key] = dosNativeRider.Poison_Strength;
+      } else if (key === 'destruction') {
+        grantedAbilities[key] = statUnit[key] == null ? 0 : statUnit[key];
+      } else {
+        grantedAbilities[key] = true;
+      }
+    }
+  }
   // Combat Discipline cancels an opposing First Strike from Elite (rank 3) up. It is a result
   // field, read by the exchange rather than by a step, so both of its terms come off the finished
   // record — the level `training:veterancy` wrote, less whatever `buffs:destiny:level` and
@@ -3347,6 +3376,9 @@ function prepareUnitStatCalculation(input, castMode = false) {
     toHitMelee, toHitRtb, toHitImmolation, toBlock,
     // Abilities (for combat flow modifiers)
     abilities: combatAbilities,
+    // DOS native rider storage, published for combat consumers that need the source-shaped
+    // attack flags and shared magnitude rather than the compatibility ability projection.
+    ...(dosNativeRider ? { dosRiderRecord: { ...dosNativeRider } } : {}),
     // Informational spell/charge and grant package. Spellcasting itself remains outside
     // the one-round damage resolver, but callers and the UI state can inspect the exact choice.
     marionette,

@@ -26,7 +26,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 | # | Subtask | Next outcome |
 |---|---|---|
 | 17 | **N01.a.M** | gaze fields. Exact cells/dependencies/acceptance in the filed plan. |
-| 18 | **N01.b.D** | touch/rider fields. Exact cells/dependencies/acceptance in the filed plan. |
 | 19 | **N01.b.M** | touch/rider fields. Exact cells/dependencies/acceptance in the filed plan. |
 | 20 | **N05.D** | provided auras, caster fields and Long Range, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 21 | **N05.M** | provided auras, caster fields and Long Range, modern. Exact cells/dependencies/acceptance in the filed plan. |
@@ -855,6 +854,20 @@ zero values and Eye of Heaven's `100` sentinel publish as inactive `null` values
 versions have direct record, publication, admission and missing-field checks. One subtask.
 
 **N01.a.M closed 2026-09-14.**
+
+### N01.b.D — DOS touch and rider fields use the native record
+
+*Category: faithfulness.* Approved 2026-09-14. DOS nonhero preparation.
+
+DOS cast preparation now seeds the native `attack_attributes`, `Spec_Att_Attrib` and
+`Poison_Strength` fields. The DOS load projection carries the attack flags and shared magnitude
+through the calculated record and derives the poison loop count before construction. Dispel Evil,
+Stoning Touch, Death Touch, Life Steal, Destruction and Poison are admitted from their native
+DOS rider fields; publication preserves the existing ability names as a compatibility projection,
+and combat rider reads use the native record when present. All three DOS versions have direct
+record, publication, admission and missing-field checks. One subtask.
+
+**N01.b.D closed 2026-09-14.**
 
 ### F265 — `SPEC.md` does not exist
 

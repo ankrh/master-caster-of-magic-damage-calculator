@@ -16,8 +16,29 @@
 // version test can express their differing scopes. `touchKeyInVersion` (`combat_effects.js`) is
 // that scope, per key: without it a MoM-only Dispel Evil fired in CoM 1, CoM2 and Warlord and a
 // CoM-plus Exorcise fired in both MoM builds, through the ability fallback below (F158).
+const DOS_NATIVE_RIDER_BITS = Object.freeze({
+  poison: 0x0004,
+  lifeSteal: 0x0008,
+  destruction: 0x0020,
+  stoningTouch: 0x0080,
+  deathTouch: 0x0200,
+  dispelEvil: 0x0800,
+});
+function dosNativeTouchValue(unit, key) {
+  const native = unit && unit.dosRiderRecord;
+  const bit = DOS_NATIVE_RIDER_BITS[key];
+  if (!native || bit == null) return undefined;
+  if (!(native.attack_attributes & bit)) return null;
+  const magnitude = Math.abs(Number(native.Spec_Att_Attrib) || 0);
+  if (['stoningTouch', 'deathTouch', 'lifeSteal'].includes(key)) return -magnitude;
+  if (key === 'poison') return Number(native.Poison_Strength) || 0;
+  if (key === 'destruction') return 0;
+  return true;
+}
 function placedTouchValue(self, key, record, ver) {
   if (!touchKeyInVersion(key, ver)) return null;
+  const native = dosNativeTouchValue(self, key);
+  if (native !== undefined && !self.touchFlagRecords) return native;
   const fallback = abilDefined(self.abilities, key) ? self.abilities[key] : null;
   if (!self.touchFlagRecords) return fallback;
   const records = self.touchFlagRecords;
