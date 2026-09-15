@@ -2551,7 +2551,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // finished calculated values back into that native record at the end of the modern pass.
   const modernRecordProjectionOrder = statSteps.reduce(
     (highest, step) => Math.max(highest, step.sourceOrder || 0), 0) + 1;
-  // PROVENANCE[modern:nativeRecordProjection]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=no reviewed anchor manifest entry; the former line-range citations (also Caster binary/CoM2 binary - unit recalculation.md) show only the record layout, not the end-of-pass write-back; pointer=Reference docs/Script source/CAS reference/Typedec.pas
+  // PROVENANCE[modern:nativeRecordProjection]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=no reviewed anchor manifest entry, and the former line-range citations (also Caster binary/CoM2 binary - unit recalculation.md) show only the record layout, not the end-of-pass write-back; pointer=Reference docs/Script source/CAS reference/Typedec.pas
   const modernNativeRecordProjection = castMode && isCoM2 ? statStep({
     id: 'modern:nativeRecordProjection', sourceId: 'modernRecord',
     sourceLabel: 'Modern native attack and chance record', phase: 'e',
