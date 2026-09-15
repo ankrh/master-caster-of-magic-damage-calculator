@@ -206,23 +206,6 @@ const PROVIDED_RECEIVED_CALC_KEYS = Object.freeze(['holyBonus', 'resistanceToAll
 // Teleporting is published from its native scalar. The source halves are merged for the input
 // surface, then carried into the positioned record and native write at the grant position.
 // F252.5 left the record placement open; F272.5 supplies the field, source step and readers.
-/*
-// Neither key was a sequence record field before F272.5, so this historical note is retained for
-// provenance only. The old OR happened in `mergeAbilitySourceHalves` at the input boundary rather than
-// at a grant position on the record. F252.5 left it there: positioning it means giving each key a
-// record field and migrating its readers, which that subtask had no ruling for — so this is an
-// **open** part of F252's rule, not a settled exemption (F252.5 review, finding 1). Whichever
-// subtask gives either key a record field owes it a `buffs:<key>:cast` step in the same change,
-// and `runMarkedBuffPhaseChecks` (`tools/unit_checks/ability_origins.js`) fails if it does not. It is stated here, beside
-// the ruling that produced it, so a later subtask giving either key a record field inherits the
-// meaning rather than re-deciding it. What ticking the control means needs no entry of its own:
-// CLAUDE.md's *Input/output contract* already states that every control is specifiable on every
-// unit whether or not it could have received the effect, and a key with no template derivation is
-// a declaration by that rule. F252.3's review proposed it as a deviation; withdrawn 2026-09-09 on
-// the user's ruling, since declaring a state the engine keeps on the record is the input model
-// rather than a departure from it. What is not re-derivable is the shape-3 reading above — that
-// these two gate a normalisation and derive no ability field — and this comment is its home.
-*/
 const INNATE_CONDITION_FLAG_KEYS = Object.freeze(['undead', 'teleporting']);
 
 // The def each half of a calc key comes from. A key can have several defs on one side —

@@ -25,6 +25,8 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 38 | **G06.R.1** | CoM 1 summon-predicate unit types read from the spell table. |
+| 39 | **G06.R.2** | CoM 1 summon-predicate row restored from G06.R.1. |
 | 40 | **G06.M** | summon-route preparation, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 41 | **G02.D** | received/provided auras and wizard context, including W Gods Play Dices resistance, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 42 | **G02.M** | received/provided auras and wizard context, including W Gods Play Dices resistance, modern. Exact cells/dependencies/acceptance in the filed plan. |
@@ -577,53 +579,19 @@ today, so it cannot — then either drop the entry or give the pass a way to mer
 `basePreparationTrace` is always empty and its entries never reach a tooltip. Delete the helper, the
 array and the spread that seeds `statTrace` from it. One subtask; moves no number.
 
-### F272 — The 45 marked keys the record does not carry
+### G06.R — CoM 1's summon-predicate types come from its spell table
 
-*Category: faithfulness.* The control census is complete; F279.2 owns the design.
-F272.1 is absorbed there. The previously counted 45 non-record marked keys are a starting list,
-not the coverage boundary: a control absent from the origin table must still be investigated.
+*Category: binary reconstruction, then faithfulness.* Approved 2026-09-15 out of the G06.D close.
 
-Migrate each assigned effect from its requested input through admission, record writes and all
-consumers, using the engine record and execution pass established by F279.2. Wizard properties
-and battlefield conditions stay external where the engine makes them external. Do not invent a
-unit flag merely to make every control fit one shape.
+`DOS_COMBAT_SUMMON_PREDICATE_TYPES` (`Calculator/stats_identity.js`) has no `com_6.08` row: the
+row G06.D filed copied MoM's ids, and CoM 1 template 158 is Water Elemental. R6.2f E6 compares
+against `_SPELL_DATA[spell].unit_type`.
 
-For every batch, enumerate its control/version rows from the census, audit aliases and other
-grant producers, and identify expected numerical changes before accepting them. A change limited
-to representation may preserve numbers; corrected eligibility, record choice or order may not.
-Use source-backed preset cases for admitted/refused and order-sensitive combinations, including
-innate versus cast cases where both exist. Existing suites carry structural/trace claims; no new
-suite is implied by this migration.
-
-- **F272.2b** migrate `enchantment:bless`, `enchantment:holyArmor` and
-  `enchantment:invulnerability`, each in all five versions. Admission, native carriers,
-  complete stat/combat readers and invocation traces stay together. Uses completed F279.4;
-  its approved [preparation dependencies](Reference%20docs/F279.4.migration-plan.md#fixed-approved-batches)
-  are filed before their consumers.
-- **F272.2c** migrate `enchantment:trueSight` in all five and `enchantment:eyeOfHeaven`
-  in Warlord, including the early calculated True Sight grant and Illusion Immunity reader.
-  Needs F272.2b and the plan's N02 preparation. Direct cast and global grant
-  sources remain distinct. C03 owns mental curses' own stores and penalty projections.
-- **F272.5** migrate `teleporting` and `undead` using the census's source-specific record and
-  consumer mapping. Preserve the intended meaning of innate controls; resolve unsupported
-  assumptions rather than treating a historical deviation reference as proof. Uses completed F279.4.
-- **F272.6** migrate `hierophany`, `mislead` and `soulFlay`, with their admission, grants and
-  record readers. Uses completed F279.4.
-
-**F272.2b closed 2026-09-15.**
-**F272.2c closed 2026-09-15.**
-**F272.5 closed 2026-09-15.**
-**F272.6 closed 2026-09-15.**
-**N06.a closed 2026-09-15.**
-**N06.b closed 2026-09-15.**
-**N06.c closed 2026-09-15.** Timing decision: no separate correction was required; retain the
-resolution-time alive-count model while the census's engine recalculation-timing predicate remains
-open.
-**G06.D closed 2026-09-15.** CoM 1 has no summon-predicate type row until its spell-table
-`unit_type` words are read from the binary.
-The old boundary-OR alternative is a possible user decision, not an implicit exemption. Any
-chosen deviation must be explicit under the contract's proposals process. The F279.5 audits check coverage
-of the whole census, including effects that are not members of F272's original list.
+- **G06.R.1** read the six `unit_type` words for CoM 1's predicate from the CoM 1 spell table
+  (and recheck MoM's row against its spell table) into an address-backed evidence file. No
+  calculator change.
+- **G06.R.2** restore the `com_6.08` row from G06.R.1's evidence and update the CoM 1
+  post-elimination check in `tools/unit_checks/derivation_stages.js`. Needs G06.R.1.
 
 ### F278 — Measure what the matrix worker's nine-source subset buys
 
@@ -815,63 +783,6 @@ The modern stat record carries `figs`; Altar of the Sun and Academy write it at 
 positions, and Endurance and Lionheart read the live finished count while Bombs & Grenades reads
 the permanent record at its engine position. The separate figure run is retired. Low figure probes
 cover both building writers with the figure-scaled consumers. One subtask.
-
-### B04.M — Modern attacks, hit thresholds and To-Defend use the native record
-
-*Category: faithfulness.* Approved 2026-09-14. Modern nonhero preparation.
-
-Modern cast preparation now seeds `UnitT.ranged`, `rangedtype`, `thrown`, `firebreath`,
-`lightningbreath`, `hitchance`, `hitchancemelee`, `hitchanceranged`, `hitchancethrown`,
-`hitchancebreath` and `defendchance` in `BaseUnits[0]`. The copy/reset carries the same fields
-into `Units[0]`; the ordered stat walk reads the native source values and publishes its finished
-channel, hit and To-Defend state back to the calculated record. Empty modern channels remain
-empty, while a typed zero-strength Ranged field retains its native selector. The modern cast
-domain accepts the offered channel and threshold controls without the former Golem-only +10
-exception. Both modern versions have direct record, publication, missing-field and
-absent-versus-zero checks. One subtask.
-
-**B04.M closed 2026-09-14.**
-
-### N01.a.M — Modern gaze fields use the native record
-
-*Category: faithfulness.* Approved 2026-09-14. Modern nonhero preparation.
-
-Modern cast preparation now seeds `UnitT.deathgaze`, `stoninggaze` and `doomgaze` in
-`BaseUnits[0]`, and the native fields survive the copy into `Units[0]`. The ordered stat walk
-reads Doom Gaze from the native record, projects its finished value back after recalculation, and
-publishes all three native gaze fields to combat readers. Positive kill-gaze values remain active;
-zero values and Eye of Heaven's `100` sentinel publish as inactive `null` values. Both modern
-versions have direct record, publication, admission and missing-field checks. One subtask.
-
-**N01.a.M closed 2026-09-14.**
-
-### N01.b.D — DOS touch and rider fields use the native record
-
-*Category: faithfulness.* Approved 2026-09-14. DOS nonhero preparation.
-
-DOS cast preparation now seeds the native `attack_attributes`, `Spec_Att_Attrib` and
-`Poison_Strength` fields. The DOS load projection carries the attack flags and shared magnitude
-through the calculated record and derives the poison loop count before construction. Dispel Evil,
-Stoning Touch, Death Touch, Life Steal, Destruction and Poison are admitted from their native
-DOS rider fields; publication preserves the existing ability names as a compatibility projection,
-and combat rider reads use the native record when present. All three DOS versions have direct
-record, publication, admission and missing-field checks. One subtask.
-
-**N01.b.D closed 2026-09-14.**
-
-### N01.b.M — Modern touch and rider fields use native AttackFlagsT records
-
-*Category: faithfulness.* Approved 2026-09-14. Modern nonhero preparation.
-
-Modern cast preparation now seeds `UnitT.attackflags`, `meleeflags` and `rangedflags` as native
-`AttackFlagsT` records. The global rider booleans and value fields survive the BaseUnits/Units
-copy; publication projects the finished native values back to the existing ability vocabulary,
-and modern combat reads use the native global/channel records with the engine's value merge rules.
-Death Touch, Destruction, Exorcise, Life Steal, Poison and Stoning Touch are admitted as native
-modern fields. Both modern versions have direct record, publication, zero-valued Destruction,
-admission and missing-field checks. One subtask.
-
-**N01.b.M closed 2026-09-15.**
 
 ### F265 — `SPEC.md` does not exist
 
