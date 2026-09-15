@@ -1426,6 +1426,36 @@ function runSummonAndDosAuraChecks(ctx) {
   assertEqual(dosAura.def, 6, 'CoM 1 native Divine Barrier reaches Defense');
   assert(!dosAura.statTrace.some(event => event.id === 'soulLinkerAura'),
     'CoM 1 native Soul Linker still refuses a non-Fantastic target at its live gate');
+  // Received Holy Bonus / Resistance to All are per-controller side maxima in every DOS build;
+  // the recompute adds the larger of the unit's own and the received value once.
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    const received = ctx.deriveUnitStats(baseUnitInput({ version,
+      identity: { version, templateId: 50, isHero: false, baseRace: 'High Men', baseFantastic: false },
+      atk: 3, def: 1, res: 4, innateAbilities: { resistanceToAll: 1 },
+      markedAbilities: { holyBonus: 2, resistanceToAll: 3 } }));
+    assertEqual(received.castExecution.mode, 'cast', `${version}: received side maxima use native execution`);
+    assertEqual(received.atk, 5, `${version}: native received Holy Bonus reaches melee`);
+    assertEqual(received.def, 3, `${version}: native received Holy Bonus reaches Defense`);
+    assertEqual(received.res, 9, `${version}: Holy Bonus plus max(own 1, received 3) Resistance to All`);
+  }
+  const unscopedModernRetort = ctx.selectUnitCastExecution(baseUnitInput({ version: 'com2_1.05.11',
+    markedAbilities: { guardian: true } })).qualification();
+  assertEqual(unscopedModernRetort.mode, 'flat', 'CoM 2 Guardian is G02.M scope and stays flat');
+  const retorts = ctx.deriveUnitStats(baseUnitInput({ version: 'com_6.08',
+    identity: { version: 'com_6.08', templateId: 50, isHero: false, baseRace: 'High Men', baseFantastic: false },
+    atk: 2, def: 1, res: 4, markedAbilities: { guardian: true, tactician: true, guidingBeaconAura: 2 } }));
+  assertEqual(retorts.castExecution.mode, 'cast', 'CoM 1 Guardian/Tactician retorts use native execution');
+  assertEqual(retorts.res, 5, 'CoM 1 native Guardian adds one Resistance');
+  assertClose(retorts.toHitMelee, 0.4, 'CoM 1 native Guardian adds one To Hit step');
+  assertEqual(retorts.def, 2, 'CoM 1 native nonhero Tactician adds one Defense');
+  const retortIds = retorts.castExecution.executionTrace.map(event => event.id);
+  assert(retortIds.indexOf('guardian') >= 0 && retortIds.indexOf('guardian') < retortIds.indexOf('guidingBeaconAura')
+      && retortIds.indexOf('guidingBeaconAura') < retortIds.indexOf('tactician'),
+  'CoM 1 native Guardian precedes the relocated aura tail, and Tactician follows it');
+  const heroTactician = ctx.selectUnitCastExecution(baseUnitInput({ version: 'com_6.08',
+    identity: { version: 'com_6.08', templateId: 0, isHero: true, baseRace: 'High Men', baseFantastic: false },
+    markedAbilities: { tactician: true } })).qualification();
+  assertEqual(heroTactician.mode, 'flat', 'CoM 1 hero Tactician reads Hero_Slot and stays with the hero closure');
   const nodeAura = ctx.deriveUnitStats(baseUnitInput({ version: 'mom_1.31',
     identity: { version: 'mom_1.31', templateId: 50, isHero: false, baseRace: 'Chaos', baseFantastic: false },
     atk: 1, def: 1, res: 1, rtb: 2, rtbType: 'missile', nodeAura: 'chaos' }));

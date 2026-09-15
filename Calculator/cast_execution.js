@@ -270,16 +270,27 @@ const MODERN_CAST_MOVEMENT_COMBAT_RECORD_FIELDS = Object.freeze([
 // N06.c: Warlord's permanent Rage selector is read by NORAGE in the pre-combat calculation,
 // while the per-attack casualty count is supplied by the resolution pass.
 const MODERN_RAGE_RECORD_FIELDS = Object.freeze(['rage']);
-// G02.D: these are the DOS external aura contexts that the scheduled battlefield pass reads.
-// The three side-maximum values exist only in CoM 1; node aura is present in all DOS builds.
+// G02.D: DOS external side and wizard context read by the scheduled battlefield pass. Node aura
+// and the received Holy Bonus / Resistance to All side maxima (unitcalc.c holy_bonus[] and
+// resistance_to_all[] per controller) are present in all DOS builds; the received pair is a
+// marked input only, since the innate pair is the unit's own native Attribs_2 field. The three
+// side-maximum auras and the Guardian/Tactician player retort bytes exist only in CoM 1.
 const DOS_AURA_CONTEXT_KEYS = Object.freeze(['nodeAura']);
+const DOS_RECEIVED_AURA_KEYS = Object.freeze(['holyBonus', 'resistanceToAll']);
 const DOS_AURA_ABILITY_KEYS = Object.freeze([
   'guidingBeaconAura', 'divineBarrierAura', 'soulLinkerAura',
 ]);
+const DOS_WIZARD_RETORT_KEYS = Object.freeze(['guardian', 'tactician']);
 function dosAuraContextKeyInScope(version, key) {
   return !version.startsWith('com2') && key === 'nodeAura';
 }
-function dosAuraAbilityKeyInScope(version, key) {
+function dosAuraAbilityKeyInScope(version, source, key) {
+  if (version.startsWith('com2')) return false;
+  if (source === 'markedAbilities' && DOS_RECEIVED_AURA_KEYS.includes(key)) return true;
+  // The retorts are owning-wizard facts: only the marked wizard context carries them.
+  if (DOS_WIZARD_RETORT_KEYS.includes(key)) {
+    return version === 'com_6.08' && source === 'markedAbilities';
+  }
   return version === 'com_6.08' && DOS_AURA_ABILITY_KEYS.includes(key);
 }
 function contextValueIsActive(value) {
@@ -809,9 +820,9 @@ function selectUnitCastExecution(input) {
     || input.innateAbilities?.combatSummoned);
   const dosAuraDomain = DOS_AURA_CONTEXT_KEYS.some(key => dosAuraContextKeyInScope(input.version, key)
     && contextValueIsActive(input[key]))
-    || DOS_AURA_ABILITY_KEYS.some(key => dosAuraAbilityKeyInScope(input.version, key)
-      && (contextValueIsActive(input.markedAbilities?.[key])
-        || contextValueIsActive(input.innateAbilities?.[key])));
+    || ['markedAbilities', 'innateAbilities'].some(source =>
+      Object.entries(input[source] || {}).some(([key, value]) =>
+        dosAuraAbilityKeyInScope(input.version, source, key) && contextValueIsActive(value)));
   const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || dualSource || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain
@@ -924,7 +935,7 @@ function unitCastDomain(input) {
       if (input.version === 'com2_warlord_1.5.12.9' && source === 'markedAbilities'
         && ['lavaSmelterResistElements', 'lavaSmelterElementalArmor'].includes(key)) continue;
       if (source === 'markedAbilities' && key === 'holyArms') continue;
-      if (dos && dosAuraAbilityKeyInScope(input.version, key)) continue;
+      if (dos && dosAuraAbilityKeyInScope(input.version, source, key)) continue;
       if (dos && source === 'innateAbilities' && DOS_CAST_GAZE_SELECTOR_KEYS.includes(key)) {
         if (['stoningGaze', 'deathGaze'].includes(key)
             && !dosGazeSelectorMatchesSharedType(input, key)) {
@@ -2055,7 +2066,7 @@ function qualifyUnitCastInputs(input, program) {
         evidence: 'Reference docs/DOS reconstructed/combat.c' };
     } else if (!input.version.startsWith('com2')
         && ['markedAbilities', 'innateAbilities'].includes(cell.category)
-        && dosAuraAbilityKeyInScope(input.version, cell.key.split(':')[1])) {
+        && dosAuraAbilityKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
     } else if (!input.version.startsWith('com2') && cell.key.startsWith('input:')

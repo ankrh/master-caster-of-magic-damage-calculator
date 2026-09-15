@@ -9186,3 +9186,6 @@ melee step is emitted independently of the requested ability map. Accepted and r
 therefore share F276's one calculated-Fantastic admission decision. The temporary whole-run flat
 mode retains its marked-input publication until F279.5. F242 still owns permanent clears. Claude
 Opus 5 low found no correctness defects; review session `4f59b08c-23be-4b19-8776-08a93dbdef49`.
+
+## 2026-09-16 — G02.D closed: DOS received side maxima and CoM 1 retorts qualified
+Received Holy Bonus / Resistance to All (marked, all DOS) and CoM 1 Guardian/Tactician (marked only) join the DOS aura scope in `cast_execution.js`. Unresolved predicate kept as the existing mark convention: CoM 1 Guardian also requires `_combat_environ == 1` and the unit's controller being the defender (unitcalc.c ~3624); the mark stands for all three. Hero Tactician stays with the hero closure (domain excludes heroes). DOS fixtures for these cells stay flat (custom units lack DOS race/type bytes, B01 domain), so cast coverage is structural in `derivation_stages`. Census execution-class rows 501/502/548/549/560-562 still read X/G-X; F279.5b18 is the audit that reconciles them.
