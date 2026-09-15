@@ -1368,9 +1368,27 @@ function runSummonAndDosAuraChecks(ctx) {
     assertEqual(result.castExecution.mode, 'cast', `${version}: combat-summoned identity uses modern native execution`);
     assertEqual(result.abilities.liveFantastic, true,
       `${version}: native combat summoning publishes live Fantastic`);
-    assert(result.statTrace.some(event => event.id === 'combatSummoned'),
+    assert(result.castExecution.executionTrace.some(event => event.id === 'combatSummoned'),
       `${version}: the native summon input reaches its positioned identity step`);
+    assert(result.castExecution.invocations.some(call =>
+      call.routine === 'modern.combatSummon.identity'),
+    `${version}: a summon with no spell source still gets the permanent Fantastic write`);
   }
+  const warlordCatapult = ctx.selectUnitCastExecution(baseUnitInput({
+    version: 'com2_warlord_1.5.12.9',
+    identity: { version: 'com2_warlord_1.5.12.9', templateId: 37, isHero: false,
+      baseRace: 'High Men', baseFantastic: false },
+    markedAbilities: { combatSummoned: true } })).qualification();
+  assertEqual(warlordCatapult.mode, 'flat',
+    'Warlord type 37 combat summon has no enabled spell source and stays flat');
+  const baseCoM2Catapult = ctx.deriveUnitStats(baseUnitInput({ version: 'com2_1.05.11',
+    identity: { version: 'com2_1.05.11', templateId: 37, isHero: false,
+      baseRace: 'High Men', baseFantastic: false }, markedAbilities: { combatSummoned: true } }));
+  assertEqual(baseCoM2Catapult.abilities.liveRace, 'Nature',
+    'CoM 2 Construct Catapult takes its Realm=1 race');
+  assert(baseCoM2Catapult.castExecution.invocations.some(call =>
+    call.routine === 'modern.combatSummon.identity'),
+  'CoM 2 Construct Catapult writes persistent identity before recalculation');
   for (const [templateId, expectedRace] of [[158, 'Nature'], [211, 'Life']]) {
     const warlordSummon = ctx.deriveUnitStats(baseUnitInput({
       version: 'com2_warlord_1.5.12.9',

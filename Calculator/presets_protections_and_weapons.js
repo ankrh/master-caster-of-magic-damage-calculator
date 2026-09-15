@@ -903,6 +903,13 @@ definePresets({
     b: { hp:100 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
   },
+  holyArmsRefusedCombatSummonedCoM2: {
+    desc: 'CombatSummonUnit sets the permanent Fantastic flag for every combat summon ($005CBFF2), so the modern Holy Arms grant refuses a normal unit marked Combat Summoned. Attack 2 remains at 30% for mean 0.600.',
+    version: V_COM2,
+    a: { atk:2, hp:10, abilities: { holyArms:true, combatSummoned:true } },
+    b: { hp:100 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
+  },
   holyArmsEligibleMoM131: {
     desc: 'MoM 1.31 Holy Arms grants Holy Weapon to a normal living unit in the constructor path. Attack 1 gains +10% To Hit, for mean 0.400.',
     version: V_MOM_131,

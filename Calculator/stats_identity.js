@@ -88,7 +88,7 @@ function dosCombatSummonPredicateMatches(version, unittype) {
 }
 
 function modernCombatSummonRealm(version, unittype) {
-  if (version === 'com2_1.05.11' && unittype === 113) return 'Life';
+  if (version === 'com2_1.05.11') return { 37: 'Nature', 113: 'Life' }[unittype] || null;
   if (version === 'com2_warlord_1.5.12.9') {
     return { 158: 'Nature', 211: 'Life' }[unittype] || null;
   }

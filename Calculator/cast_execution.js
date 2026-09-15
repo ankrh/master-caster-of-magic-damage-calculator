@@ -1201,12 +1201,14 @@ function buildUnitCastProgram(version) {
       invokeCastRoutine(state, routines, 'pilot.prepare');
       if (modern) {
         const summonRealm = modernCombatSummonRealm(version, base(state).unittype);
-        if (base(state).combatsummoned && summonRealm) {
-          // CombatSummonUnit writes BaseUnits before RecalculateUnits. Keep this persistent
-          // write separate from the calculated identity step so later gates read the right layer.
+        if (base(state).combatsummoned) {
+          // CombatSummonUnit writes BaseUnits before RecalculateUnits: Fantastic unconditionally
+          // ($005CBFF2), race from the spell realm ($005CC050). A unit with no known spell source
+          // keeps its stated race. Keep this persistent write separate from the calculated
+          // identity step so later gates read the right layer.
           castRecordOperation(state, 'modern.combatSummon.identity', 'a', base(state),
-            ['race', 'fantastic'], u => {
-              u.race = summonRealm;
+            summonRealm ? ['race', 'fantastic'] : ['fantastic'], u => {
+              if (summonRealm) u.race = summonRealm;
               u.fantastic = true;
             }, null, 'BaseUnits[0]');
         }

@@ -27,7 +27,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 |---|---|---|
 | 38 | **G06.R.1** | CoM 1 summon-predicate unit types read from the spell table. |
 | 39 | **G06.R.2** | CoM 1 summon-predicate row restored from G06.R.1. |
-| 40 | **G06.M** | summon-route preparation, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 41 | **G02.D** | received/provided auras and wizard context, including W Gods Play Dices resistance, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 42 | **G02.M** | received/provided auras and wizard context, including W Gods Play Dices resistance, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 43 | **T07.D** | Nonhero T07 preparation, DOS. Exact cells/dependencies/acceptance in the filed plan. |
