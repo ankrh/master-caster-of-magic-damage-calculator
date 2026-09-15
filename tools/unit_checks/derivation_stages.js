@@ -1538,4 +1538,81 @@ function runSummonAndAuraChecks(ctx) {
   assertEqual(nodeAura.atk, 3, 'MoM Node Aura reaches native melee attack');
   assert(nodeAura.statTrace.some(event => event.id === 'nodeAura'),
     'MoM native battlefield schedule records Node Aura');
+
+  // T07.D: the three stated loadout inputs are persistent DOS record fields, so a unit stating
+  // one runs natively. `pilot.prepare` already ran their training steps; what this subtask adds
+  // is the native carriers those values are read back through.
+  const dosLoadoutIdentity = (version, fantastic = false) => ({ version, templateId: 50,
+    isHero: false, baseRace: fantastic ? 'Chaos' : 'High Men', baseFantastic: fantastic });
+  const dosLoadout = (version, over) => ctx.deriveUnitStats(baseUnitInput({ version,
+    identity: dosLoadoutIdentity(version), atk: 3, def: 1, res: 1, hp: 5, ...over }));
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    // `melee += quality - 1` and `Weapon_Plus1 = quality + 1` read one carrier, the 0..3 quality
+    // in `_UNITS[].mutations`. Before T07.D the material moved the stats while that carrier
+    // stayed 0, so the magic-weapon flag the Weapon Immunity check reads was never set.
+    for (const [material, atk, def, weaponPlus] of [['magic', 3, 1, 2], ['mithril', 4, 2, 3],
+      ['adamantium', 5, 3, 4]]) {
+      const armed = dosLoadout(version, { weapon: material });
+      assertEqual(armed.castExecution.mode, 'cast',
+        `${version}: a stated ${material} weapon uses native execution`);
+      assertEqual(armed.atk, atk, `${version}: native ${material} weapon reaches melee`);
+      assertEqual(armed.def, def, `${version}: native ${material} weapon reaches Defense`);
+      assertClose(armed.toHitMelee, 0.4, `${version}: a weapon quality adds one To Hit step`);
+      const written = armed.castExecution.trace
+        .filter(event => event.changes && event.changes.Weapon_Plus1)
+        .map(event => event.changes.Weapon_Plus1.to);
+      assertEqual(written[written.length - 1], weaponPlus,
+        `${version}: native ${material} quality publishes Weapon_Plus1 = quality + 1`);
+    }
+    const levelled = dosLoadout(version, { level: 'veteran' });
+    assertEqual(levelled.castExecution.mode, 'cast',
+      `${version}: a stated experience level uses native execution`);
+    // The quality occupies two bits of a byte that already carries UM_UNDEAD, so the loadout
+    // write replaces that field rather than the byte. Assigning the byte, as the reconstruction
+    // does at unit creation where it is still zero, would take Undead off any DOS unit that also
+    // stated a weapon material — and `c:undead` reads the same byte.
+    const undeadArmed = dosLoadout(version, { weapon: 'mithril',
+      innateAbilities: { undead: true } });
+    assertEqual(undeadArmed.abilities.undead, true,
+      `${version}: a stated weapon quality leaves UM_UNDEAD standing in the mutation byte`);
+    assertEqual(undeadArmed.atk, 4,
+      `${version}: the weapon quality still reaches melee beside the Undead mutation`);
+  }
+  const champion = dosLoadout('mom_1.31', { level: 'champion' });
+  assertEqual(champion.atk, 6, 'MoM native Champion reaches melee');
+  assertEqual(champion.res, 6, 'MoM native Champion reaches Resistance');
+  assertEqual(champion.hp, 7, 'MoM native Champion reaches hit points');
+  assertEqual(dosLoadout('com_6.08', { level: 'veteran' }).atk, 5,
+    'CoM 1 native Veteran reaches melee on its own ladder');
+  // CoM 1's armour material is the UE_ORIHALCON enchantment bit, consumed by BU_Apply_Specials:
+  // one Resistance, and two strength on a magical ranged slot alone (com1:0x8F853).
+  assertEqual(dosLoadout('com_6.08', { armor: 'orihalcon' }).res, 2,
+    'CoM 1 native Orihalcon adds one Resistance');
+  assertEqual(dosLoadout('com_6.08', { armor: 'orihalcon', rtbType: 'magic', rtb: 3 }).rtb, 5,
+    'CoM 1 native Orihalcon adds two to a magical ranged slot');
+  assertEqual(dosLoadout('com_6.08', { armor: 'orihalcon', rtbType: 'missile', rtb: 3 }).rtb, 3,
+    'CoM 1 native Orihalcon leaves a conventional ranged slot alone');
+  // No MoM build has the armour block at all: UE_ORIHALCON is CoM 1's alias for the slot MoM
+  // spends on Giant Strength, so a stated armour there is outside the scope rather than in it.
+  assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version: 'mom_1.31',
+    identity: dosLoadoutIdentity('mom_1.31'), armor: 'orihalcon' })).qualification().mode, 'flat',
+  'MoM states no armour material, so it stays outside the DOS loadout scope');
+  // The training steps keep their own eligibility: a Fantastic base earns no veterancy and is
+  // never equipped, so both stated values are refused where they stand.
+  const fantasticLoadout = dosLoadout('com_6.08', { level: 'champion', weapon: 'adamantium',
+    identity: dosLoadoutIdentity('com_6.08', true), unitType: 'fantastic_chaos' });
+  assertEqual(fantasticLoadout.atk, 3,
+    'CoM 1 native Fantastic base takes neither the stated level nor the stated weapon');
+  assertEqual(fantasticLoadout.res, 1,
+    'CoM 1 native Fantastic base keeps its Resistance against a stated loadout');
+  assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version: 'com_6.08',
+    identity: { version: 'com_6.08', templateId: 0, isHero: true, baseRace: 'High Men',
+      baseFantastic: false }, level: 'veteran' })).qualification().mode, 'flat',
+  'a stated hero level stays with the T07.Dh hero closure');
+  // The modern builds keep their own rejection until T07.M.
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version, modernAttacks: {},
+      level: 'veteran', weapon: 'mithril', armor: 'orihalcon' })).qualification().mode, 'flat',
+    `${version}: the modern loadout stays flat until T07.M`);
+  }
 }

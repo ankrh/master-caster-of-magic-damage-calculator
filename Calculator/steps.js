@@ -118,6 +118,9 @@ const CAST_STEP_VERSION_SCOPES = Object.freeze({
   'a:dos.constructor.catapultMutation': SCOPE_COM1,
   'a:dos.constructor.abilitiesCopy': Object.freeze(['mom_cp_1.60.00', 'com_6.08']),
   'a:dos.constructor.materialRead': SCOPE_DOS,
+  // T07.D. The loadout carriers are written at training rank in every DOS build; the CoM 1-only
+  // half is the enchantment bit, which the step itself gates rather than the scope.
+  'training:dos.training.loadoutRecord': SCOPE_DOS,
   'c:dos.constructor.weaponPresence': SCOPE_DOS,
   'c:dos.hp.template': SCOPE_DOS,
   'c:dos.hp.blackChannels': SCOPE_DOS,

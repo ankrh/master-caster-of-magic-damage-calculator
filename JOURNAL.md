@@ -9209,3 +9209,34 @@ is shared by both execution paths; (2) `auraValue` silently clamps a negative or
 to 0, where the `holyBonus`/`resistanceToAll` sibling `auraCandidate` fails loud — so a marked
 `guidingBeaconAura: -3` now selects the cast program under an `implemented: true` coverage claim
 while its value is discarded. Review: Claude Opus low, session `c016ab53-9823-4489-bd32-a18c68dd1db3`.
+
+## 2026-09-16 — T07.D closed: DOS stated level and weapon/armor materials qualified
+The three T07 card inputs (`card:Level`, `card:Weapon`, `card:Armor`) join the DOS cast scope in
+`cast_execution.js` through `dosLoadoutKeyInScope`, with the usual three call sites: a
+`dosLoadoutDomain` disjunct in `selectUnitCastExecution`, the `unitCastDomain` rejection loop, and
+qualification (whose `inputRoots` already covered the three keys, so no coverage row was needed).
+Armour is CoM 1's alone among the DOS builds, matching `versionHasArmorQuality`: `UE_ORIHALCON` is
+CoM 1's alias for the enchantment slot MoM spends on Giant Strength, so no MoM build has the block.
+
+Not scope-only, unlike G02.M. `pilot.prepare` already ran `training:veterancy`,
+`training:weaponQuality` and `training:armorQuality` into the persistent record, but nothing
+supplied the *native carriers* those values are read back through, so two engine reads were wrong
+in cast mode. `projectDosTrainingLoadoutFields` now writes them from the record the training steps
+left, as one positioned `training:dos.training.loadoutRecord` step: the 0..3 quality into
+`_UNITS[].mutations`, and CoM 1's `UE_ORIHALCON` into `_UNITS[].enchantments`. Create_Unit makes
+both writes from one `City_Best_Weapon` call (`unitcalc.c` 131:0x97DEA, com1:0x97DF2), which is why
+they are one step. Reading the record rather than the input is what keeps `weaponEligibleAt`,
+`armorTrainingInputAt` and `trainingLevelEligible` the only eligibility tests; no gate was invented.
+
+Both reads were demonstrably broken before the fix: the constructor's
+`Weapon_Plus1 = quality + 1` stayed 0 for every material, so the magic-weapon flag the Weapon
+Immunity check reads was never set, and CoM 1 Orihalcon's Resistance point was lost because
+`dos.specials` rebuilds its plan from the enchantment mask and the bit was absent. An A/B probe
+over 744 qualified DOS derivations (version x level x weapon x armor x ranged type x Fantastic)
+now shows zero divergence from the flat path on every published field, and `Weapon_Plus1` takes
+the native quality+1. Twelve shipped DOS fixtures state one of these inputs and so moved
+flat->cast; preset-checks passes unchanged, which is the behaviour gate for that move.
+
+A misreading worth recording: an early probe that called `buildUnitCastProgram` directly appeared
+to show a CoM 1/1.60 `toHitRtb` divergence at 0.3 vs 0.4. That was an artifact of bypassing
+`selectUnitCastExecution` — through the real selector there is none. Probe the shipped entry point.

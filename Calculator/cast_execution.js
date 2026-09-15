@@ -448,6 +448,67 @@ function projectDosNativeAbilityFields(state) {
   record.attack_attributes = setBits(requiredCastField(record, 'attack_attributes', 'calculated'),
     DOS_CAST_NATIVE_ATTACK_BITS, record);
 }
+// T07.D: the DOS loadout's native carriers. One training-site write supplies both — Create_Unit
+// stores `City_Best_Weapon`'s 0..3 result straight into `_UNITS[].mutations`, and CoM 1 alone
+// additionally sets `UE_ORIHALCON` from that same call's high byte. Everything downstream reads
+// those carriers rather than a material name: the constructor re-reads
+// `mutations & UM_WEAPON_QUALITY_MASK` for its `Weapon_Plus1 = quality + 1`, and
+// `BU_Apply_Specials` consumes the enchantment bit for Orihalcon's Resistance and magic-ranged
+// writes. The quality is taken from the material the positioned training steps left on the
+// record, so `weaponEligibleAt` and `armorTrainingInputAt` remain the only eligibility tests;
+// no gate is introduced here. MoM has no armour material at all, which is why the enchantment
+// half is CoM 1's alone (`UE_ORIHALCON` is its alias for MoM's Giant Strength slot).
+const DOS_CAST_WEAPON_QUALITY = Object.freeze({ magic: 1, mithril: 2, adamantium: 3 });
+const DOS_CAST_ORIHALCON_ENCHANTMENT = 0x08000000;
+// The three T07 card inputs, as the DOS builds carry them. Level and weapon material are
+// persistent fields in every DOS build; the armour material exists only where the engine has a
+// block to read it, which is CoM 1 alone among them — `UE_ORIHALCON` is its alias for the slot
+// MoM spends on Giant Strength, so no MoM build has the material at all. That is the same rule
+// `versionHasArmorQuality` states for the control.
+const DOS_LOADOUT_KEYS = Object.freeze(['level', 'weapon', 'armor']);
+function dosLoadoutKeyInScope(version, key) {
+  if (version.startsWith('com2')) return false;
+  if (!DOS_LOADOUT_KEYS.includes(key)) return false;
+  return key === 'armor' ? version === 'com_6.08' : true;
+}
+// `normal` is each control's "no material / unpromoted" member, which is the value a unit ships
+// with rather than a stated loadout, so it does not itself open the domain.
+function dosLoadoutValueStated(value) {
+  return contextValueIsActive(value) && value !== 'normal';
+}
+function projectDosTrainingLoadoutFields(state) {
+  const record = state.persistent;
+  const material = requiredCastField(record, 'weaponMaterial', 'persistent DOS loadout record');
+  const quality = material === 'normal' ? 0 : DOS_CAST_WEAPON_QUALITY[material];
+  if (quality === undefined) {
+    throw new Error(`cast execution: DOS weapon material ${JSON.stringify(material)} is not one of `
+      + `normal/${Object.keys(DOS_CAST_WEAPON_QUALITY).join('/')}`);
+  }
+  const armor = requiredCastField(record, 'armorMaterial', 'persistent DOS loadout record');
+  if (armor !== 'normal' && armor !== 'orihalcon') {
+    throw new Error(`cast execution: DOS armor material ${JSON.stringify(armor)} is not one of `
+      + 'normal/orihalcon');
+  }
+  // Both carriers are read before the write rather than inside it: a record missing either one
+  // would otherwise read as 0 through the bit arithmetic and silently drop the flags already
+  // standing there, which is the defaulting the fail-loud rule exists to prevent.
+  const priorMutations = requiredCastField(record, 'mutations', 'persistent DOS loadout record');
+  const priorEnchantments = requiredCastField(record, 'enchantments', 'persistent DOS loadout record');
+  // STAT-FORMULA[dos.training.loadoutRecord]
+  // PROVENANCE[dos.training.loadoutRecord]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=the training-site Create_Unit/City_Best_Weapon loadout write has no reviewed anchor manifest entry; pointer=Reference docs/DOS reconstructed/unitcalc.c
+  castRecordOperation(state, 'dos.training.loadoutRecord', 'training', record,
+    ['mutations', 'enchantments'], u => {
+      // The reconstruction assigns the whole byte (`mutations = (uint8_t)best_weapon`) because
+      // its write is at unit creation, where the byte is still zero. Here it is not: the cast
+      // seed can already carry UM_UNDEAD, and the Chaos Channels bits arrive later, so only the
+      // quality field is replaced. Restoring the assignment would clear a stated Undead unit's
+      // mutation the moment it also stated a weapon material.
+      u.mutations = ((priorMutations & ~0x03) | quality) >>> 0;
+      if (state.version === 'com_6.08' && armor === 'orihalcon') {
+        u.enchantments = (priorEnchantments | DOS_CAST_ORIHALCON_ENCHANTMENT) >>> 0;
+      }
+    }, null, 'persistent');
+}
 // PROVENANCE[castDosLoadProjection]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=larger record and input projections remain with the F279.4 migration census; pointer=Reference docs/DOS reconstructed/unitcalc.c
 function prepareDosBattleProjection(state) {
   if (state.version.startsWith('com2')) throw new Error('DOS load requested for modern records');
@@ -859,11 +920,13 @@ function selectUnitCastExecution(input) {
     || ['markedAbilities', 'innateAbilities'].some(source =>
       Object.entries(input[source] || {}).some(([key, value]) =>
         dosAuraAbilityKeyInScope(input.version, source, key) && contextValueIsActive(value)));
+  const dosLoadoutDomain = DOS_LOADOUT_KEYS.some(key =>
+    dosLoadoutKeyInScope(input.version, key) && dosLoadoutValueStated(input[key]));
   const modernAuraDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernAuraAbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || dualSource || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
-    || combatSummonedDomain || dosAuraDomain || modernAuraDomain
+    || combatSummonedDomain || dosAuraDomain || modernAuraDomain || dosLoadoutDomain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -994,8 +1057,16 @@ function unitCastDomain(input) {
       if (source !== 'markedAbilities' || key !== 'holyWeapon') reasons.push(`${source}:${key}`);
     }
   }
-  for (const key of ['level', 'weapon', 'armor']) {
-    if (input[key] && input[key] !== 'normal') reasons.push(`training:${key}`);
+  // T07.D: the DOS builds' selected level and weapon/armor materials are persistent record
+  // fields the constructor reads back, and `pilot.prepare` already runs their three positioned
+  // training steps into that record. `projectDosTrainingLoadoutFields` then supplies the native
+  // carriers those values are read through. The modern branch keeps its own rejection until
+  // T07.M; a hero is already outside this domain for the hero-constructor reason above, which is
+  // what leaves the stated hero level/material fields to T07.Dh.
+  for (const key of DOS_LOADOUT_KEYS) {
+    if (!dosLoadoutValueStated(input[key])) continue;
+    if (dosLoadoutKeyInScope(input.version, key)) continue;
+    reasons.push(`training:${key}`);
   }
   for (const key of ['nodeAura', 'wallOfFire', 'trueLight', 'darkness', 'enemyEternalNight',
     'enemyEyeOfHeaven', 'chaosSurge', 'warpReality', 'hurricane', 'poxHost', 'noHealing',
@@ -1300,6 +1371,9 @@ function buildUnitCastProgram(version) {
         for (const field of DOS_CAST_NATIVE_RECORD_FIELDS) {
           requiredCastField(state.persistent, field, 'persistent DOS native ability record');
         }
+        // The loadout carriers are written from the record `pilot.prepare` has just left, before
+        // the load projection copies it and the constructor reads the quality back.
+        projectDosTrainingLoadoutFields(state);
         initializeDosCastState(state, routines);
       }
     },

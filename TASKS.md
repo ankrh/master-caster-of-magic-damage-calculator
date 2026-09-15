@@ -25,7 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 43 | **T07.D** | Nonhero T07 preparation, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 44 | **C08.D** | blade/wind and Metal Fires interactions, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 45 | **C11.D** | material/elemental/Rust closure, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 46 | **T07.M** | Nonhero T07 preparation, modern. Exact cells/dependencies/acceptance in the filed plan. |
