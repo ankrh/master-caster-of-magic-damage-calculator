@@ -25,7 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 39 | **G06.R.2** | CoM 1 summon-predicate row restored from the G06.R.1 evidence. |
 | 40 | **G06.S.1** | Duplicate modern summon identity steps removed; census row updated. |
 | 41 | **G02.D** | received/provided auras and wizard context, including W Gods Play Dices resistance, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 42 | **G02.M** | received/provided auras and wizard context, including W Gods Play Dices resistance, modern. Exact cells/dependencies/acceptance in the filed plan. |
@@ -577,21 +576,6 @@ today, so it cannot — then either drop the entry or give the pass a way to mer
 `traceBasePreparation` in `Calculator/stats.js` (near line 492) has no call site, so
 `basePreparationTrace` is always empty and its entries never reach a tooltip. Delete the helper, the
 array and the spread that seeds `statTrace` from it. One subtask; moves no number.
-
-### G06.R — CoM 1's summon-predicate types come from its spell table
-
-*Category: binary reconstruction, then faithfulness.* Approved 2026-09-15 out of the G06.D close.
-
-`DOS_COMBAT_SUMMON_PREDICATE_TYPES` (`Calculator/stats_identity.js`) has no `com_6.08` row: the
-row G06.D filed copied MoM's ids, and CoM 1 template 158 is Water Elemental. R6.2f E6 compares
-against `_SPELL_DATA[spell].unit_type`.
-
-- **G06.R.2** restore the `com_6.08` row (`[153, 169, 187, 191, 192, 194]`: five spell-table
-  words plus the literal 169) from
-  [`DOS reconstructed/G06.R.1.evidence.md`](Reference%20docs/DOS%20reconstructed/G06.R.1.evidence.md)
-  and update the CoM 1 post-elimination check in `tools/unit_checks/derivation_stages.js`.
-  RealmtoRace is confirmed in
-  [`Caster binary/G06.R.1.evidence.md`](Reference%20docs/Caster%20binary/G06.R.1.evidence.md).
 
 ### G06.S — One calculated writer per modern combat-summon identity
 

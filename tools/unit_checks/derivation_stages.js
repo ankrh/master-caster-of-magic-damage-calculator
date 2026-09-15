@@ -1347,13 +1347,17 @@ function runSummonAndDosAuraChecks(ctx) {
       `${version}: recognized summon publishes the post-elimination wp=9 transition`);
   }
 
-  const com1Summon = ctx.resolveCombat(ctx.deriveUnitStats(baseUnitInput({ version: 'com_6.08',
-    identity: { version: 'com_6.08', templateId: 158, isHero: false,
+  // G06.R.1: CoM 1's spell 90 unit_type word is 153 (Fire Elemental); its template 158 is Water
+  // Elemental, which the predicate rejects.
+  const com1PostElimination = templateId => ctx.resolveCombat(ctx.deriveUnitStats(baseUnitInput({
+    version: 'com_6.08', identity: { version: 'com_6.08', templateId, isHero: false,
       baseRace: 'Chaos', baseFantastic: false } })),
   ctx.deriveUnitStats(baseUnitInput({ version: 'com_6.08' })),
-  { version: 'com_6.08', isRanged: false });
-  assertEqual(com1Summon.aPostElimination, null,
-    'CoM 1 publishes no post-elimination state until its spell-table summon types are read');
+  { version: 'com_6.08', isRanged: false }).aPostElimination;
+  assertEqual(com1PostElimination(153).transition.writes.wp, 9,
+    'CoM 1 Fire Elemental (type 153) publishes the post-elimination wp=9 transition');
+  assertEqual(com1PostElimination(158), null,
+    'CoM 1 Water Elemental (type 158) is outside the summon predicate');
 
   const unsupportedCoM1 = ctx.selectUnitCastExecution(baseUnitInput({ version: 'com_6.08',
     identity: { version: 'com_6.08', templateId: 50, isHero: false, baseRace: 'High Men', baseFantastic: false },
