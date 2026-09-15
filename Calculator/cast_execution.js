@@ -293,6 +293,42 @@ function dosAuraAbilityKeyInScope(version, source, key) {
   }
   return version === 'com_6.08' && DOS_AURA_ABILITY_KEYS.includes(key);
 }
+// G02.M: modern received/provided aura and owning-wizard context. CoM2/Warlord run Holy Bonus,
+// Resistance to All / Prayermaster, Guiding Beacon, Divine Barrier, Soul Linker and Leadership as
+// the region-e aura pass, and read the Guardian/Tactician player retorts in region c. Warlord adds
+// the region-b Gods Play Dices combat-enchantment roll and the Lucky Star friendly-side aura.
+// Every key here reaches the unit as a battlefield or wizard fact carried by the marked card
+// context. Nine of them have no record bit at all; Holy Bonus and Resistance to All do, but that
+// bit is the unit's OWN value on its native UnitT field, covered by NATIVE_INNATE_KEYS, so only
+// the marked (received) half joins this scope. The scope is marked-only for that reason: a wizard
+// fact stated as an innate flag is not a unit flag this executor may invent.
+const MODERN_RECEIVED_AURA_KEYS = Object.freeze(['holyBonus', 'resistanceToAll']);
+const MODERN_AURA_ABILITY_KEYS = Object.freeze([
+  'guidingBeaconAura', 'divineBarrierAura', 'soulLinkerAura', 'prayermasterAura', 'leadershipAura',
+]);
+// Named deviation: Warlord's Tactician also grants First Strike / Negate First Strike through the
+// post-chain applyTacticianWarlordEffects, and stats_origins.js carries no producer row for that
+// half. The grant runs outside the stat chain and is reached identically by both execution paths,
+// so qualifying the retort cannot move it; the missing census row is reported, not repaired here.
+const MODERN_WIZARD_RETORT_KEYS = Object.freeze(['guardian', 'tactician']);
+// Gods Play Dices is the per-unit EncDICE roll and Lucky Star the friendly-side enchantment scan;
+// both exist only in the Warlord script set.
+const MODERN_WIZARD_CONTEXT_KEYS = Object.freeze(['godsPlayDices', 'luckyStar']);
+function modernAuraAbilityKeyInScope(version, source, key) {
+  if (!version.startsWith('com2')) return false;
+  // These are side/wizard facts: only the marked context carries them.
+  if (source !== 'markedAbilities') return false;
+  if (MODERN_RECEIVED_AURA_KEYS.includes(key) || MODERN_AURA_ABILITY_KEYS.includes(key)
+    || MODERN_WIZARD_RETORT_KEYS.includes(key)) return true;
+  return version === 'com2_warlord_1.5.12.9' && MODERN_WIZARD_CONTEXT_KEYS.includes(key);
+}
+// Warlord's tactician PROVENANCE also names UnitCalcPre.CAS, but that span is the hero clawback,
+// which this domain excludes; the binary locator is the whole qualified source for the nonhero arm.
+function modernAuraAbilityEvidence(key) {
+  return MODERN_WIZARD_CONTEXT_KEYS.includes(key)
+    ? 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS'
+    : 'Reference docs/Caster binary/Units.RecalculateUnits.pas';
+}
 function contextValueIsActive(value) {
   return value !== false && value !== '' && value !== 'none' && value != null
     && (typeof value !== 'number' || value !== 0);
@@ -823,9 +859,11 @@ function selectUnitCastExecution(input) {
     || ['markedAbilities', 'innateAbilities'].some(source =>
       Object.entries(input[source] || {}).some(([key, value]) =>
         dosAuraAbilityKeyInScope(input.version, source, key) && contextValueIsActive(value)));
+  const modernAuraDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    modernAuraAbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || dualSource || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
-    || combatSummonedDomain || dosAuraDomain
+    || combatSummonedDomain || dosAuraDomain || modernAuraDomain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -936,6 +974,7 @@ function unitCastDomain(input) {
         && ['lavaSmelterResistElements', 'lavaSmelterElementalArmor'].includes(key)) continue;
       if (source === 'markedAbilities' && key === 'holyArms') continue;
       if (dos && dosAuraAbilityKeyInScope(input.version, source, key)) continue;
+      if (!dos && modernAuraAbilityKeyInScope(input.version, source, key)) continue;
       if (dos && source === 'innateAbilities' && DOS_CAST_GAZE_SELECTOR_KEYS.includes(key)) {
         if (['stoningGaze', 'deathGaze'].includes(key)
             && !dosGazeSelectorMatchesSharedType(input, key)) {
@@ -2074,6 +2113,10 @@ function qualifyUnitCastInputs(input, program) {
         && dosAuraContextKeyInScope(input.version, cell.key.slice(6).split('.')[0])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
+    } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
+        && modernAuraAbilityKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      program.coverage[cell.key] = { implemented: true,
+        evidence: modernAuraAbilityEvidence(cell.key.split(':')[1]) };
     } else if (input.version.startsWith('com2') && cell.category === 'innateAbilities'
         && MODERN_CAST_RIDER_KEYS.includes(cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,

@@ -9189,3 +9189,23 @@ Opus 5 low found no correctness defects; review session `4f59b08c-23be-4b19-8776
 
 ## 2026-09-16 — G02.D closed: DOS received side maxima and CoM 1 retorts qualified
 Received Holy Bonus / Resistance to All (marked, all DOS) and CoM 1 Guardian/Tactician (marked only) join the DOS aura scope in `cast_execution.js`. Unresolved predicate kept as the existing mark convention: CoM 1 Guardian also requires `_combat_environ == 1` and the unit's controller being the defender (unitcalc.c ~3624); the mark stands for all three. Hero Tactician stays with the hero closure (domain excludes heroes). DOS fixtures for these cells stay flat (custom units lack DOS race/type bytes, B01 domain), so cast coverage is structural in `derivation_stages`. Census execution-class rows 501/502/548/549/560-562 still read X/G-X; F279.5b18 is the audit that reconciles them.
+
+## 2026-09-16 — G02.M closed: modern received auras and wizard context qualified
+The eleven modern G02 keys (received Holy Bonus / Resistance to All, Guardian, Tactician, Guiding
+Beacon, Prayermaster, Divine Barrier, Soul Linker, Leadership, and Warlord-only Gods Play Dices and
+Lucky Star) join the cast scope in `cast_execution.js` via `modernAuraAbilityKeyInScope`. Scope and
+qualification only: every positioned step already existed and is already executed by the modern
+routines (b/c in `firstLoop`, e in `secondLoop`), so no step was added. The scope is marked-only —
+nine of the keys have no record bit, and the pair's record bit is the unit's own native field
+already covered by `NATIVE_INNATE_KEYS`. Base CoM2 leaves Gods Play Dices and Lucky Star flat:
+both are Warlord-scoped and move no number there, and excluding them as inapplicable would assert
+a control-inventory fact this subtask did not establish. An A/B probe over 384 modern derivations
+moved 348 rows flat->cast with zero value differences.
+
+Two findings reported rather than fixed, both pre-existing and outside this scope: (1)
+`stats_origins.js` carries no producer row for Warlord Tactician's post-chain First Strike /
+Negate First Strike grant (`applyTacticianWarlordEffects`), which runs outside the stat chain and
+is shared by both execution paths; (2) `auraValue` silently clamps a negative or non-integer aura
+to 0, where the `holyBonus`/`resistanceToAll` sibling `auraCandidate` fails loud — so a marked
+`guidingBeaconAura: -3` now selects the cast program under an `implemented: true` coverage claim
+while its value is discarded. Review: Claude Opus low, session `c016ab53-9823-4489-bd32-a18c68dd1db3`.

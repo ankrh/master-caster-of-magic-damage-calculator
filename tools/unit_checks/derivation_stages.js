@@ -52,7 +52,7 @@ function runDerivationStageChecks(ctx) {
   runCastExecutionChecks(ctx);
   runRustPresenceChecks(ctx);
   runDosScheduleChecks(ctx);
-  runSummonAndDosAuraChecks(ctx);
+  runSummonAndAuraChecks(ctx);
   const version = 'com2_warlord_1.5.12.9';
 
   // Phase attribution is a step's declared position, so these assert on the emitted step
@@ -1318,7 +1318,7 @@ function runCreateUndeadRecordChecks(ctx) {
 // G06.D/G06.M/G02.D: summon and DOS aura inputs enter the native schedule at their actual
 // boundaries.  The DOS summon flag is external combat context; modern summon identity is a
 // recalculation input; DOS side-max auras are marked external sources rather than record fields.
-function runSummonAndDosAuraChecks(ctx) {
+function runSummonAndAuraChecks(ctx) {
   for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
     assert(!ctx.dosCombatSummonPredicateMatches(version, 50),
       `${version}: R6.2f summon predicate rejects arbitrary source type 50`);
@@ -1438,9 +1438,84 @@ function runSummonAndDosAuraChecks(ctx) {
     assertEqual(received.def, 3, `${version}: native received Holy Bonus reaches Defense`);
     assertEqual(received.res, 9, `${version}: Holy Bonus plus max(own 1, received 3) Resistance to All`);
   }
-  const unscopedModernRetort = ctx.selectUnitCastExecution(baseUnitInput({ version: 'com2_1.05.11',
-    markedAbilities: { guardian: true } })).qualification();
-  assertEqual(unscopedModernRetort.mode, 'flat', 'CoM 2 Guardian is G02.M scope and stays flat');
+  // G02.M: the modern received auras, the two player retorts and Warlord's wizard-context rolls
+  // are marked side facts, so the whole group runs through native execution in both modern builds.
+  // The probe states one conventional ranged channel: several of these write the Ranged field and
+  // its presence gate is what separates them from the melee-only writers.
+  const modernAura = (version, markedAbilities, over = {}) => ctx.deriveUnitStats(baseUnitInput({
+    version, atk: 4, def: 2, res: 5, hp: 10, figs: 2, hitRanged: 30,
+    modernAttacks: { ranged: { strength: 3, type: 'missile' } },
+    markedAbilities, ...over }));
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const received = modernAura(version, { holyBonus: 2 });
+    assertEqual(received.castExecution.mode, 'cast', `${version}: received auras use native execution`);
+    assertEqual(received.atk, 6, `${version}: native received Holy Bonus reaches melee`);
+    assertEqual(received.def, 4, `${version}: native received Holy Bonus reaches Defense`);
+    assertEqual(received.res, 7, `${version}: native received Holy Bonus reaches Resistance`);
+    assertEqual(received.modernAttacks.ranged.strength, 5,
+      `${version}: the aura-pass Holy Bonus reaches the conventional ranged field`);
+    // Aura type 3 keeps one winner rather than summing its candidates.
+    assertEqual(modernAura(version, { resistanceToAll: 3 }).res, 8,
+      `${version}: native received Resistance to All reaches Resistance`);
+    assertEqual(modernAura(version, { resistanceToAll: 2, prayermasterAura: 5 }).res, 10,
+      `${version}: Prayermaster and Resistance to All compete by maximum in one aura`);
+
+    const guardian = modernAura(version, { guardian: true });
+    assertEqual(guardian.castExecution.mode, 'cast', `${version}: Guardian retort uses native execution`);
+    assertEqual(guardian.res, 6, `${version}: native Guardian adds one Resistance`);
+    assertClose(guardian.toHitMelee, 0.4, `${version}: native Guardian adds one To Hit step`);
+    assertClose(guardian.toHitRtb, 0.7, `${version}: native Guardian reaches ranged To Hit`);
+    assertEqual(modernAura(version, { tactician: true }).def, 3,
+      `${version}: native nonhero Tactician adds one Defense`);
+
+    assertEqual(modernAura(version, { guidingBeaconAura: 4 }).modernAttacks.ranged.strength, 7,
+      `${version}: native Guiding Beacon reaches the ranged field`);
+    assertEqual(modernAura(version, { divineBarrierAura: 3 }).def, 5,
+      `${version}: native Divine Barrier reaches Defense`);
+    // Soul Linker and Leadership carry opposite Fantastic gates, read where each block stands.
+    assertClose(modernAura(version, { soulLinkerAura: 5 }).toHitMelee, 0.3,
+      `${version}: native Soul Linker refuses a non-Fantastic target`);
+    assertClose(modernAura(version, { soulLinkerAura: 5 }, { unitType: 'fantastic_life' }).toHitMelee,
+      0.35, `${version}: native Soul Linker reaches a Fantastic target's To Hit`);
+    const leadership = modernAura(version, { leadershipAura: 6 });
+    assertEqual(leadership.atk, 10, `${version}: native Leadership reaches a normal unit's melee`);
+    assertEqual(leadership.modernAttacks.ranged.strength, 6,
+      `${version}: native Leadership gives conventional ranged half its value`);
+    assertEqual(modernAura(version, { leadershipAura: 6 }, { unitType: 'fantastic_life' }).atk, 4,
+      `${version}: native Leadership refuses a Fantastic target`);
+
+    // The scope is marked-only: an aura stated as an innate flag is a wizard fact the executor
+    // may not read off a unit record, so it stays outside the qualified domain.
+    assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version,
+      innateAbilities: { guidingBeaconAura: 4 } })).qualification().mode, 'flat',
+    `${version}: an innate-stated aura is not a unit flag and stays outside the marked scope`);
+    // The unit's own native Holy Bonus still competes by maximum with the received value at the
+    // aura pass, rather than the two being summed or the native half being dropped.
+    assertEqual(modernAura(version, { holyBonus: 3 }, { innateAbilities: { holyBonus: 1 } }).res, 8,
+      `${version}: the aura pass adds max(own 1, received 3) Holy Bonus once`);
+
+    const heroRetort = ctx.selectUnitCastExecution(baseUnitInput({ version, unitType: 'hero',
+      markedAbilities: { tactician: true } })).qualification();
+    assertEqual(heroRetort.mode, 'flat',
+      `${version}: a hero Tactician stays with the hero closure`);
+  }
+  // Gods Play Dices and Lucky Star are Warlord-only controls: the base CoM 2 build has no script
+  // source for either, so they stay outside the modern aura scope rather than being qualified there.
+  const warlordDice = modernAura('com2_warlord_1.5.12.9', { godsPlayDices: -2 });
+  assertEqual(warlordDice.castExecution.mode, 'cast', 'Warlord Gods Play Dices uses native execution');
+  assertEqual(warlordDice.res, 3, 'Warlord native Gods Play Dices applies its signed Resistance roll');
+  const warlordLuckyStar = modernAura('com2_warlord_1.5.12.9', { luckyStar: true });
+  assertEqual(warlordLuckyStar.castExecution.mode, 'cast', 'Warlord Lucky Star uses native execution');
+  assertEqual(warlordLuckyStar.atk, 5, 'Warlord native Lucky Star adds one melee');
+  assertEqual(warlordLuckyStar.def, 3, 'Warlord native Lucky Star adds one Armor');
+  assertEqual(warlordLuckyStar.res, 6, 'Warlord native Lucky Star adds one Resistance');
+  assertEqual(warlordLuckyStar.modernAttacks.ranged.strength, 4,
+    'Warlord native Lucky Star adds one to the ranged field');
+  for (const key of ['godsPlayDices', 'luckyStar']) {
+    assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version: 'com2_1.05.11',
+      markedAbilities: { [key]: key === 'luckyStar' ? true : 2 } })).qualification().mode, 'flat',
+    `CoM 2 ${key} has no script source and stays outside the modern aura scope`);
+  }
   const retorts = ctx.deriveUnitStats(baseUnitInput({ version: 'com_6.08',
     identity: { version: 'com_6.08', templateId: 50, isHero: false, baseRace: 'High Men', baseFantastic: false },
     atk: 2, def: 1, res: 4, markedAbilities: { guardian: true, tactician: true, guidingBeaconAura: 2 } }));
