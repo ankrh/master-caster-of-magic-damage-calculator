@@ -515,7 +515,7 @@ function initializeDosCastState(state, routines) {
   // D41's poison extraction is part of Load_Battle_Unit's suffix and precedes construction:
   // preserve the native shared magnitude for touch readers while copying the loop count to its
   // dedicated battle-unit field.
-  // PROVENANCE[dos.load.poisonRiderFields]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:9bd0881b716049baa02c6cbe
+  // PROVENANCE[dos.load.poisonRiderFields]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=no reviewed anchor manifest entry; pointer=Reference docs/DOS reconstructed/unitcalc.c
   if (productionRecord) castRecordOperation(state, 'dos.load.poisonRiderFields', 'template',
     state.calculated, DOS_CAST_RIDER_RECORD_FIELDS, () => {
       const attributes = requiredCastField(state.calculated, 'attack_attributes', 'calculated');
@@ -1206,6 +1206,7 @@ function buildUnitCastProgram(version) {
           // ($005CBFF2), race from the spell realm ($005CC050). A unit with no known spell source
           // keeps its stated race. Keep this persistent write separate from the calculated
           // identity step so later gates read the right layer.
+          // PROVENANCE[modern.combatSummon.identity]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=no anchor manifest entry yet for the Fantastic and realm-race writes; pointer=Reference docs/Caster binary/Spells.CombatSummonUnit.pas
           castRecordOperation(state, 'modern.combatSummon.identity', 'a', base(state),
             summonRealm ? ['race', 'fantastic'] : ['fantastic'], u => {
               if (summonRealm) u.race = summonRealm;
@@ -1918,26 +1919,26 @@ function buildUnitCastProgram(version) {
   // ordinary recalculation then copies them to the aggregate record consumed by the existing
   // Hierophany, Mislead and Soul Flay readers.
   const nativeCurseSources = modern ? [
-    // STAT-FORMULA[mislead:combatSource]
-    // PROVENANCE[mislead:combatSource]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=the direct Mislead/Liability caller and native combat store are bounded by F272.6; pointer=Reference docs/Caster binary/F264.1.evidence.md
     { key: 'mislead', flag: 'EncMisfortune', versions: ['com2_1.05.11', 'com2_warlord_1.5.12.9'] },
-    // STAT-FORMULA[hierophany:combatSource]
-    // PROVENANCE[hierophany:combatSource]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the direct Hierophany caller and resistance outcome are bounded by F272.6; pointer=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS
     { key: 'hierophany', flag: 'EncHierophany', versions: ['com2_warlord_1.5.12.9'] },
-    // STAT-FORMULA[soulFlay:combatSource]
-    // PROVENANCE[soulFlay:combatSource]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the direct Soul Flay caller and target admission are bounded by F272.6; pointer=Reference docs/Script source/Warlord 1.5.12.9/EnterCombat.CAS
     { key: 'soulFlay', flag: 'EncSoulFlay', versions: ['com2_warlord_1.5.12.9'] },
   ].filter(source => source.versions.includes(version)) : [];
   for (const source of nativeCurseSources) {
     const sourceStep = {
+      // STAT-FORMULA[mislead:combatSource]
+      // PROVENANCE[mislead:combatSource]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=the direct Mislead/Liability caller and native combat store are bounded by F272.6; pointer=Reference docs/Caster binary/F264.1.evidence.md
       mislead: statStep({ id: 'mislead:combatSource', sourceId: 'mislead',
         sourceLabel: 'Mislead / Liability', phase: 'debuffs',
         writes: ['CombatEnchantmentFlags'], recordValues: true,
         apply: u => { u.CombatEnchantmentFlags.EncMisfortune = true; } }),
+      // STAT-FORMULA[hierophany:combatSource]
+      // PROVENANCE[hierophany:combatSource]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the direct Hierophany caller and resistance outcome are bounded by F272.6; pointer=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS
       hierophany: statStep({ id: 'hierophany:combatSource', sourceId: 'hierophany',
         sourceLabel: 'Hierophany', phase: 'debuffs',
         writes: ['CombatEnchantmentFlags'], recordValues: true,
         apply: u => { u.CombatEnchantmentFlags.EncHierophany = true; } }),
+      // STAT-FORMULA[soulFlay:combatSource]
+      // PROVENANCE[soulFlay:combatSource]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the direct Soul Flay caller and target admission are bounded by F272.6; pointer=Reference docs/Script source/Warlord 1.5.12.9/EnterCombat.CAS
       soulFlay: statStep({ id: 'soulFlay:combatSource', sourceId: 'soulFlay',
         sourceLabel: 'Soul Flay', phase: 'debuffs',
         writes: ['CombatEnchantmentFlags'], recordValues: true,

@@ -541,8 +541,7 @@ function identityConversionSteps(u, abilities, version) {
     // CombatSummonUnit stores the spell realm on BaseUnits before the recalculation. The
     // calculated identity mirrors that source write for the landed record; arbitrary custom
     // types retain their stated realm because no spell source id was supplied.
-    // PROVENANCE[combatSummoned:realm]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9;
-    // sources=Reference docs/Caster binary/Spells.CombatSummonUnit.pas@span:21:1650fe50059f7cde525a29fd | TABLE=Reference docs/CoM2 data tables.md@span:47:4ef4c2a5afbe7fbb2e1c0dd4
+    // PROVENANCE[combatSummoned:realm]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=no reviewed anchor manifest entry, and the RealmtoRace table span exceeds the 40-line anchor limit; pointer=Reference docs/Caster binary/Spells.CombatSummonUnit.pas
     statStep({ id: 'combatSummoned:realm', phase: 'a', writes: ['race', 'fantastic'],
       when: () => isModern && combatSummonedValue && !!modernSummonRealm,
       apply: u => { u.race = modernSummonRealm; u.fantastic = true; } }),

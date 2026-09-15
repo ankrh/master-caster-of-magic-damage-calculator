@@ -97,6 +97,7 @@ const directFunctionIds = new Map([
   ['destinyActiveForUnit', 'destinyEligibility'],
   ['deriveMarionettePackage', 'marionettePackage'],
   ['curseRefusedByImmunity', 'curseImmunityRefusal'],
+  ['dosCombatSummonPredicateMatches', 'dosCombatSummonPredicate'],
   ['supernaturalMinDamageForHits', 'supernaturalMinimumDamage'],
   ['distancePenalty', 'distancePenalty'],
   ['applyRage', 'rageEffectiveAttack'],
