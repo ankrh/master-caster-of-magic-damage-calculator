@@ -27,6 +27,7 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 |---|---|---|
 | 38 | **G06.R.1** | CoM 1 summon-predicate unit types read from the spell table. |
 | 39 | **G06.R.2** | CoM 1 summon-predicate row restored from G06.R.1. |
+| 40 | **G06.S.1** | Duplicate modern summon identity steps removed; census row updated. |
 | 41 | **G02.D** | received/provided auras and wizard context, including W Gods Play Dices resistance, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 42 | **G02.M** | received/provided auras and wizard context, including W Gods Play Dices resistance, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 43 | **T07.D** | Nonhero T07 preparation, DOS. Exact cells/dependencies/acceptance in the filed plan. |
@@ -587,10 +588,23 @@ row G06.D filed copied MoM's ids, and CoM 1 template 158 is Water Elemental. R6.
 against `_SPELL_DATA[spell].unit_type`.
 
 - **G06.R.1** read the six `unit_type` words for CoM 1's predicate from the CoM 1 spell table
-  (and recheck MoM's row against its spell table) into an address-backed evidence file. No
-  calculator change.
+  (and recheck MoM's row against its spell table) into an address-backed evidence file. Also read
+  CoM2's `@Game@RealmtoRace` ($005ECA5C) to confirm the realm → race values used by
+  `modernCombatSummonRealm` (Realm 1 → Nature, Realm 4 → Life). No calculator change.
 - **G06.R.2** restore the `com_6.08` row from G06.R.1's evidence and update the CoM 1
   post-elimination check in `tools/unit_checks/derivation_stages.js`. Needs G06.R.1.
+
+### G06.S — One calculated writer per modern combat-summon identity
+
+*Category: other.* Approved 2026-09-15 out of the G06.M close.
+
+`a:callToArmsPaladins` makes the same race/Fantastic write as `a:combatSummoned:realm` for base
+CoM2 type 113, even on the flat path, and `a:constructCatapult` does the same for CoM2 type 37.
+
+- **G06.S.1** delete `a:callToArmsPaladins` (step, `isCallToArmsPaladins`, scope in `steps.js`,
+  manifest entries, provenance anchor, and the checks and browser spec that name it), narrow
+  `a:constructCatapult` and its provenance to CoM 1, and update the `enchantment:combatSummoned`
+  row in `Reference docs/Stat derivation control census.md`. Numbers must not move.
 
 ### F278 — Measure what the matrix worker's nine-source subset buys
 
