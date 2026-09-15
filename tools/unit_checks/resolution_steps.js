@@ -337,9 +337,9 @@ function runModernWeaponImmunityMappingChecks(ctx) {
   });
   assert(chosen.identityTrace.some(t => t.id === 'chosen'),
     'Focused Weapon Immunity coverage reaches the Chosen conversion');
-  assert(constructCatapult.castExecution.executionTrace.some(t => t.id === 'constructCatapult'),
+  assert(constructCatapult.castExecution.executionTrace.some(t => t.id === 'combatSummoned:realm'),
     'Focused Weapon Immunity coverage reaches the Construct Catapult conversion');
-  assert(callToArmsPaladins.castExecution.executionTrace.some(t => t.id === 'callToArmsPaladins'),
+  assert(callToArmsPaladins.castExecution.executionTrace.some(t => t.id === 'combatSummoned:realm'),
     'Focused Weapon Immunity coverage reaches the Call to Arms Paladins conversion');
 
   const encMagicCases = [

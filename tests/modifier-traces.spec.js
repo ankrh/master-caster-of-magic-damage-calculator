@@ -127,7 +127,6 @@ test(`R7.3 omits inactive, invalid, and no-op inputs from projected traces (${ha
   expect(sources).not.toContain('highPrayer');
   expect(sources).not.toContain('warpAttack');
   expect(sources).not.toContain('holyBonus');
-  expect(sources).not.toContain('callToArmsPaladins');
   expectNoConsoleErrors(errors);
 });
 

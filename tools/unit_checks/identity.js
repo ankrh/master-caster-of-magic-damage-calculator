@@ -1370,7 +1370,7 @@ function runIdentityChecks(ctx) {
     identity: ctx.createCustomUnitIdentity('com2_1.05.11', { baseRace: 'High Men' }),
   }));
   assertEqual(invalidCallToArms.abilities.liveRace, 'High Men', 'Call to Arms ignores display names');
-  assert(!invalidCallToArms.identityTrace.some(t => t.id === 'callToArmsPaladins'),
+  assert(!invalidCallToArms.identityTrace.some(t => t.id === 'combatSummoned:realm'),
     'Custom Paladins display name does not infer Call to Arms');
 
   const com1SummonedOther = ctx.deriveUnitStats(baseUnitInput({

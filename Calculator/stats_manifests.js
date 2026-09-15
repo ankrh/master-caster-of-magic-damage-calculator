@@ -292,7 +292,7 @@ const CHAIN_COM2_1_05_11 = versionChain('com2_1.05.11', [
   'debuffs:vertigo:cast', 'debuffs:warpAttack:cast', 'debuffs:warpDefense:cast',
   'debuffs:warpResist:cast', 'debuffs:mindStorm:cast',
   'a:baseCopy', 'a:modernEnchantmentMerge', 'a:golem:resistElements',
-  'a:combatSummoned', 'a:combatSummoned:realm', 'a:chosen', 'a:constructCatapult', 'a:callToArmsPaladins',
+  'a:combatSummoned', 'a:combatSummoned:realm', 'a:chosen',
   'a:chaosChannels:fireBreath:race', 'a:chaosChannels:fireBreath',
   'c:level:fantastic', 'c:destiny', 'c:level', 'c:focusMagic',
   'c:modernEquipmentEnchantmentMerge', 'c:lucky', 'c:darkForce', 'c:heavenlyLight', 'c:weapon',
@@ -419,7 +419,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'debuffs:warpResist:cast', 'debuffs:nausea:cast', 'debuffs:mindStorm:cast',
   'a:baseCopy', 'a:modernEnchantmentMerge', 'a:golem:resistElements',
   'a:combatSummoned', 'a:combatSummoned:realm', 'a:chosen',
-  'a:constructCatapult', 'a:callToArmsPaladins', 'a:chaosChannels:fireBreath:race',
+  'a:chaosChannels:fireBreath:race',
   'a:chaosChannels:fireBreath', 'b:spiritLink', 'b:marionetteChanneler', 'b:marionette:stats',
   // The owned branch in `UnitCalcPre.CAS` line order, one entry per engine write (F244.3g):
   // the realm retype, the fifteen book blocks, then the ascension block — its five

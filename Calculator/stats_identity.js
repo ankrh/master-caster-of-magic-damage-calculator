@@ -57,10 +57,9 @@ const SPECIAL_UNIT_DEFS = [
 //    com1:0x8EE28.
 //  - Catapult 37 — `COM1_UT_CATAPULT` 0x25 (`unitcalc.c:181`) in CoM 1, and `SummonedUnit=37` on
 //    Construct Catapult (`spells.ini` `[12]`) in base CoM2 — Warlord's `[12]` is Water Elemental,
-//    `SummonedUnit=158`. Base CoM2 carries the id because `isConstructCatapultUnit` compares
-//    against it; the
-//    `Special unit` selector does not offer `catapult` there, which is `SPECIAL_UNIT_DEFS`'
-//    separate question.
+//    `SummonedUnit=158`. `isConstructCatapultUnit` reads it for CoM 1 only; the modern Construct
+//    Catapult identity is `modernCombatSummonRealm`'s. The `com2_` row still moves cast-execution
+//    qualification (Warlord type 37 stays flat, `derivation_stages.js`), so it is not dead data.
 //  - Night Goblins 356 — Warlord's Goblin Night Goblins (`Calculator/units_warlord.js`), named by
 //    Eternal Night's Poor Vision exemption and by Night Vision.
 const UNITTYPE_IDS = [
@@ -239,9 +238,8 @@ function baseUnittypeId(version, identity) {
 //
 // Since F267.3 this is the *reverse* of `UNITTYPE_IDS` rather than a second copy of it: a
 // template earns a key when the version's id table names that id and the version's selector
-// offers that key. The second half is what keeps base CoM2's template 37 out — the id table
-// carries `catapult: 37` there because `isConstructCatapultUnit` compares against it, while
-// `SPECIAL_UNIT_DEFS` scopes the `catapult` *option* to CoM 1 alone.
+// offers that key. The second half is what keeps base CoM2's template 37 out: the id table
+// carries `catapult: 37` there, while `SPECIAL_UNIT_DEFS` scopes the `catapult` *option* to CoM 1.
 function specialUnitForRoster(version, unit) {
   const templateId = unit && unit.templateId;
   if (!Number.isInteger(templateId)) return 'none';
@@ -386,28 +384,20 @@ function legacyUnitTypeFromLiveRecord(u) {
   return 'fantastic_' + (realm || 'arcane');   // Fantastic + mundane race: compatibility Q28
 }
 
-// Whether this unit is the combat-summoned Construct Catapult, which the one
+// Whether this unit is CoM 1's combat-summoned Construct Catapult, which the
 // `a:constructCatapult` conversion gates on and which `deriveUnitStats` reads separately for
 // CoM 1's `template:constructCatapult:weapon` patch. One predicate, so the conversion and the
-// patch cannot disagree.
+// patch cannot disagree. The modern builds' Catapult identity is `a:combatSummoned:realm`'s.
 //
-// The type half is one compare against `unittype` in both engines (F267.3). It used to be a
-// disjunction — base CoM2 tested the template id, CoM 1 tested the template id *or* the
-// `catapult` token — because a custom CoM 1 Catapult had no template id to test. Resolving the
-// token into the record's `unittype` at the boundary collapses the two arms into the compare the
-// engines make. The version guard stays: it is the *block*'s scope, not the id's — Warlord
-// inherits base CoM2's id 37 and has no such block.
+// The type half is one compare against `unittype` (F267.3).
 // Since F267.6 the unit half is the **record** — `u.unittype` and `u.ishero`, the two `UnitT`
 // members the test reads — rather than an identity object plus a `meta` restating the same two
 // values. Both are seeded at the boundary and no step writes either, so reading them off the
 // record before the sequence runs is the same answer at every position.
 function isConstructCatapultUnit(u, abilities, version) {
-  const isCoM1 = version === 'com_6.08';
-  const isBaseCoM2 = !!(version && version.startsWith('com2_')
-    && !version.startsWith('com2_warlord'));
   return !!(!!(abilities && abilities.combatSummoned)
     && !(u && u.ishero)
-    && (isBaseCoM2 || isCoM1)
+    && version === 'com_6.08'
     && unittypeIs(version, u && u.unittype, 'catapult'));
 }
 
@@ -471,20 +461,9 @@ function identityConversionSteps(u, abilities, version) {
   const sourceUnitType = u.unittype;
   const isCoM1 = version === 'com_6.08';
   const isModern = version && version.startsWith('com2_');
-  const isBaseCoM2 = isModern && !version.startsWith('com2_warlord');
   const combatSummonedValue = !!(abilities && abilities.combatSummoned);
   const isConstructCatapult = isConstructCatapultUnit(u, abilities, version);
   const isCoM1SummonBranch = isCoM1 && combatSummonedValue && !isConstructCatapult;
-  // Call to Arms is the only shipped base-CoM2 combat summon for Paladins. Infer that spell
-  // result from the retained Paladins template (STypeID 113) plus Combat Summoned; display names
-  // and custom units do not establish the identity. The spell itself is sourced on
-  // PROVENANCE[callToArmsPaladins] below, which lies outside this block's anchor window.
-  // The template test is a `unittype` compare like every other type exception (F267.3): for a
-  // roster unit the record's `unittype` **is** its template id, and a unit with no template
-  // carries whatever id its `Special unit` key names, which is never 113.
-  const isCallToArmsPaladins = !!(isBaseCoM2
-    && combatSummonedValue
-    && sourceUnitType === 113);
   const modernSummonRealm = modernCombatSummonRealm(version, sourceUnitType);
   // Fiery Fury and Sanctify read the permanent record, not the running one: `BASEFANTASTIC(U)`
   // and `ISHERO(U)` are base-record predicates in UnitCalcPre.CAS. `BASEFANTASTIC(U)` is the base
@@ -592,13 +571,12 @@ function identityConversionSteps(u, abilities, version) {
       // tests, so the gate is the record's own id compare (F267.3).
       when: u => isModern && unittypeIs(version, u.unittype, 'chosen'),
       apply: u => { u.race = 'Life'; u.fantastic = true; } }),
-    // One step for CoM 1 and base CoM2 alike: `isConstructCatapultUnit` is one predicate, both
-    // engines write the same two fields on the calculated record, and the shared
-    // `PROVENANCE[constructCatapult]` already names all three versions. It used to be two steps
-    // only because CoM 1's was misfiled in the `template` phase (F267.1).
-    // PROVENANCE[constructCatapult]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/combat.c@span:33:d95c9aa843da2010e42b8f16 | Reference docs/Caster binary/Spells.CombatSummonUnit.pas@span:21:1650fe50059f7cde525a29fd | TABLE=Reference docs/Script source/CoM2 1.05.11 base/spells.ini@span:13:22d4847c5bd5843526ea3fc0 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/spells.ini@span:14:0c00ef951862849e15604add | TABLE=Reference docs/Script source/Warlord 1.5.12.9/spells.ini@span:18:0dad2f766ea1e74b0aa62aa1
+    // CoM 1's Catapult arm of the combat-summon race test (com1:0x75D65). The modern Construct
+    // Catapult and Call to Arms Paladins identities are `combatSummoned:realm`'s, the one modern
+    // writer of a combat summon's realm (G06.S).
+    // PROVENANCE[constructCatapult]: VERIFIED versions=com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:33:d95c9aa843da2010e42b8f16
     statStep({ id: 'constructCatapult', phase: 'a', writes: ['race', 'fantastic'],
-      when: () => (isBaseCoM2 || isCoM1) && isConstructCatapult,
+      when: () => isConstructCatapult,
       apply: u => { u.race = 'Nature'; u.fantastic = true; } }),
     // CoM 1's other combat-summon arm. `bu->race = RACE_LIFE` for Paladins (com1:0x75D56) and
     // `RACE_NATURE` for Centaurs and Catapults (com1:0x75D65), then the unconditional
@@ -612,10 +590,6 @@ function identityConversionSteps(u, abilities, version) {
         if (sourceUnitType === 54) u.race = 'Nature';
         u.fantastic = true;
       } }),
-    // PROVENANCE[callToArmsPaladins]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Spells.CombatSummonUnit.pas@span:21:1650fe50059f7cde525a29fd | TABLE=Reference docs/Script source/CoM2 1.05.11 base/spells.ini@span:13:fff6a55971377c87264d2e0d | TABLE=Reference docs/Script source/Warlord 1.5.12.9/spells.ini@span:13:5f2ec3d006ad08bc02189c7b
-    statStep({ id: 'callToArmsPaladins', phase: 'a', writes: ['race', 'fantastic'],
-      when: () => isBaseCoM2 && isCallToArmsPaladins,
-      apply: u => { u.race = 'Life'; u.fantastic = true; } }),
     // The Chaos Channels breath block writes the realm beside the fire-breath assignment in
     // every engine, but not in the same region. `Caster.exe` makes it at $00599EE8, ahead of
     // the UnitCalcPre hook, so the modern builds keep phase `a`; the DOS builds make it inside

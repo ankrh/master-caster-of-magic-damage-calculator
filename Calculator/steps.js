@@ -298,13 +298,10 @@ const STEP_VERSION_SCOPES = Object.freeze({
   // `c:chaosChannels:fireBreath*` there (F103).
   'a:chaosChannels:fireBreath': SCOPE_MODERN,
   'a:holyBonus': SCOPE_DOS,
-  'a:callToArmsPaladins': SCOPE_MODERN,
   'a:chosen': SCOPE_MODERN,
   'a:combatSummoned': SCOPE_MODERN,
   'a:combatSummoned:realm': SCOPE_MODERN,
-  // CoM 1 shares this step since F267.1; base CoM2 and CoM 1 are its two firing versions, and
-  // the scope is wider than the firing set the same way `a:callToArmsPaladins`' is.
-  'a:constructCatapult': SCOPE_COM_PLUS,
+  'a:constructCatapult': SCOPE_COM1,
   'a:summonBranch': SCOPE_COM1,
   'a:chaosChannels:fireBreath:race': SCOPE_MODERN,
   'a:resistanceToAll': SCOPE_DOS,

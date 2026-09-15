@@ -911,14 +911,10 @@ function runPriorityPrerequisitesChecks(ctx) {
     `[PP-14] R9-G1g ${version} Supreme Light refuses a unit meeting none of its alternatives`);
   }
 
-  // [PP-15, PP-16] F54/F55 — two combat-summon identity conversions that base CoM 2 makes and
-  // Warlord does not.  `STEP_VERSION_SCOPES` says `SCOPE_MODERN` for both keys (`steps.js:214`,
-  // `:217`), so the scope table *permits* Warlord and cannot be the guard; the refusal is the
-  // steps' own `when: () => isBaseCoM2 && ...` (`stats_identity.js:349`, `:354`).  Widening both
-  // to `isModern` passes the corpus, `version_scope.js` and `ability_origins.js` alike, and the
-  // Node checks that already name these two steps (`resolution_steps.js:322-324`,
-  // `identity.js:400`) only assert that they *fire* in base CoM 2.  The F268.5 report puts the
-  // question of a mechanical predicate-scope check to the user; until then this is the guard.
+  // [PP-15, PP-16] F54/F55 — base CoM 2's Construct Catapult (37) and Call to Arms Paladins (113)
+  // conversions do not reach Warlord, whose summons are 158 and 211. The guard is
+  // `modernCombatSummonRealm`'s per-version id map, which `a:combatSummoned:realm` reads under
+  // `SCOPE_MODERN`; widening that map to share ids would pass every other check.
   const warlord = 'com2_warlord_1.5.12.9';
   const summoned = templateId => ctx.deriveUnitStats(baseUnitInput({
     version: warlord, atk: 1, def: 0, res: 0, hp: 10,
@@ -932,15 +928,11 @@ function runPriorityPrerequisitesChecks(ctx) {
   const construct = summoned(37);
   assertIs(construct.abilities.liveRace, 'Special',
     '[PP-15] F54 Warlord keeps base CoM 2\'s Construct Catapult Nature conversion out');
-  assert(!construct.identityTrace.some(step => step.id === 'constructCatapult'),
-    '[PP-15] F54 Warlord composes no a:constructCatapult step');
   const paladins = summoned(113);
   assertIs(paladins.abilities.liveRace, 'High Men',
     '[PP-16] F55 Warlord keeps base CoM 2\'s Call to Arms Paladins Life conversion out');
-  assert(!paladins.identityTrace.some(step => step.id === 'callToArmsPaladins'),
-    '[PP-16] F55 Warlord composes no a:callToArmsPaladins step');
   // Both are still `combatSummoned`, so the absence above is the conversion's and not the whole
-  // summon block failing to run — without this the two assertions would pass on a broken input.
+  // summon block failing to run — without this the race assertions would pass on a broken input.
   assertIs(construct.abilities.liveFantastic, true,
     '[PP-17] F54 the Warlord Construct Catapult is still combat-summoned Fantastic');
   assertIs(paladins.abilities.liveFantastic, true,

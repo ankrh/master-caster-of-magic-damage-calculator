@@ -25,7 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 40 | **G06.S.1** | Duplicate modern summon identity steps removed; census row updated. |
 | 41 | **G02.D** | received/provided auras and wizard context, including W Gods Play Dices resistance, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 42 | **G02.M** | received/provided auras and wizard context, including W Gods Play Dices resistance, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 43 | **T07.D** | Nonhero T07 preparation, DOS. Exact cells/dependencies/acceptance in the filed plan. |
@@ -576,18 +575,6 @@ today, so it cannot — then either drop the entry or give the pass a way to mer
 `traceBasePreparation` in `Calculator/stats.js` (near line 492) has no call site, so
 `basePreparationTrace` is always empty and its entries never reach a tooltip. Delete the helper, the
 array and the spread that seeds `statTrace` from it. One subtask; moves no number.
-
-### G06.S — One calculated writer per modern combat-summon identity
-
-*Category: other.* Approved 2026-09-15 out of the G06.M close.
-
-`a:callToArmsPaladins` makes the same race/Fantastic write as `a:combatSummoned:realm` for base
-CoM2 type 113, even on the flat path, and `a:constructCatapult` does the same for CoM2 type 37.
-
-- **G06.S.1** delete `a:callToArmsPaladins` (step, `isCallToArmsPaladins`, scope in `steps.js`,
-  manifest entries, provenance anchor, and the checks and browser spec that name it), narrow
-  `a:constructCatapult` and its provenance to CoM 1, and update the `enchantment:combatSummoned`
-  row in `Reference docs/Stat derivation control census.md`. Numbers must not move.
 
 ### F278 — Measure what the matrix worker's nine-source subset buys
 
