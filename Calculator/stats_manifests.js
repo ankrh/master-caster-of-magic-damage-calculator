@@ -139,14 +139,14 @@ const CHAIN_MOM_1_31 = versionChain('mom_1.31', [
   // is this list's own ruling — the writes touch disjoint fields, and no source ranks them.
   // Bless joined them in F244.3g, when the owned Marionette's Life-ascension `EncBless` write made
   // `bless` a record field; its control is offered in every engine, so the step is too.
-  'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast',
+  'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:undead:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
   'buffs:invisibility:cast',
   'debuffs:weakness:cast', 'debuffs:blackSleep:cast', 'debuffs:shatter:cast',
   'debuffs:vertigo:cast', 'debuffs:warpAttack:cast', 'debuffs:warpDefense:cast',
-  'debuffs:warpResist:cast', 'debuffs:mindStorm:cast',
+  'debuffs:warpResist:cast', 'debuffs:mindStorm:cast', 'a:dos.constructor.mutationRead',
   'a:baseCopy',
   'a:holyBonus', 'a:resistanceToAll',
   'c:level', 'c:lucky', 'c:weapon', 'c:chaosSurge',
@@ -157,7 +157,7 @@ const CHAIN_MOM_1_31 = versionChain('mom_1.31', [
   'c:stoneSkin', 'c:guardianWind:enchantment', 'c:flameBlade', 'c:giantStrength',
   'c:chaosChannels:armor', 'c:chaosChannels:armor:race', 'c:chaosChannels:flight',
   'c:chaosChannels:fireBreath', 'c:chaosChannels:fireBreath:race',
-  'c:lionheart', 'c:holyArmor', 'c:berserk', 'c:nodeAura',
+  'c:lionheart', 'c:holyArmor', 'c:invulnerability:weaponImmunity', 'c:berserk', 'c:nodeAura',
   'c:highPrayer', 'c:prayer', 'c:trueLight', 'c:darkness', 'c:metalFires', 'c:warpReality',
   'c:blackPrayer', 'c:vertigo', 'c:weakness', 'c:mindStorm',
   // The recompute's second `BU_Apply_Specials` call, 131:0x90A1D, immediately before Warp
@@ -179,14 +179,14 @@ const CHAIN_MOM_CP_1_60 = versionChain('mom_cp_1.60.00', [
   // is this list's own ruling — the writes touch disjoint fields, and no source ranks them.
   // Bless joined them in F244.3g, when the owned Marionette's Life-ascension `EncBless` write made
   // `bless` a record field; its control is offered in every engine, so the step is too.
-  'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast',
+  'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:undead:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
   'buffs:invisibility:cast',
   'debuffs:weakness:cast', 'debuffs:blackSleep:cast', 'debuffs:shatter:cast',
   'debuffs:vertigo:cast', 'debuffs:warpAttack:cast', 'debuffs:warpDefense:cast',
-  'debuffs:warpResist:cast', 'debuffs:mindStorm:cast',
+  'debuffs:warpResist:cast', 'debuffs:mindStorm:cast', 'a:dos.constructor.mutationRead',
   'a:baseCopy',
   'a:holyBonus', 'a:resistanceToAll',
   'c:level', 'c:lucky', 'c:weapon', 'c:chaosSurge',
@@ -197,7 +197,7 @@ const CHAIN_MOM_CP_1_60 = versionChain('mom_cp_1.60.00', [
   'c:ironSkin', 'c:stoneSkin', 'c:guardianWind:enchantment', 'c:flameBlade', 'c:giantStrength',
   'c:chaosChannels:armor', 'c:chaosChannels:armor:race', 'c:chaosChannels:flight',
   'c:chaosChannels:fireBreath', 'c:chaosChannels:fireBreath:race',
-  'c:lionheart', 'c:holyArmor', 'c:berserk',
+  'c:lionheart', 'c:holyArmor', 'c:invulnerability:weaponImmunity', 'c:berserk',
   'c:holyWeapon', 'c:nodeAura', 'c:highPrayer',
   'c:prayer', 'c:trueLight', 'c:darkness', 'c:metalFires', 'c:warpReality', 'c:blackPrayer',
   'c:vertigo', 'c:weakness', 'c:mindStorm', 'c:warpAttack', 'c:warpDefense', 'c:warpResist',
@@ -224,7 +224,7 @@ const CHAIN_COM_6_08 = versionChain('com_6.08', [
   // The five beneficial cast flags with no roster row, then the nine curse writes: a curse an
   // immunity refuses is never made, rather than made and stripped (F244.3b). Order within a phase
   // is this list's own ruling — the writes touch disjoint fields, and no source ranks them.
-  'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast',
+  'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:undead:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -233,7 +233,7 @@ const CHAIN_COM_6_08 = versionChain('com_6.08', [
   'buffs:spellLock:cast',
   'debuffs:weakness:cast', 'debuffs:blackSleep:cast', 'debuffs:shatter:cast',
   'debuffs:vertigo:cast', 'debuffs:warpAttack:cast', 'debuffs:warpDefense:cast',
-  'debuffs:warpResist:cast', 'debuffs:mindStorm:cast',
+  'debuffs:warpResist:cast', 'debuffs:mindStorm:cast', 'a:dos.constructor.mutationRead',
   'a:baseCopy', 'a:golem:resistElements',
   // F279.5's temporary whole-run flat fallback only. The authoritative DOS schedule
   // is dos_stat_schedule.js: these calculated writes run once after Load_Battle_Unit
@@ -253,7 +253,7 @@ const CHAIN_COM_6_08 = versionChain('com_6.08', [
   'c:chaosChannels:fireBreath:race', 'c:bloodLust', 'c:undead',
   'c:animated', 'c:guardianWind:enchantment', 'c:flameBlade', 'c:lionheart',
   'c:ironSkin', 'c:chaosChannels:armor', 'c:chaosChannels:armor:race', 'c:landLinking',
-  'c:mysticSurge', 'c:mysticSurge:race', 'c:holyArmor',
+  'c:mysticSurge', 'c:mysticSurge:race', 'c:holyArmor', 'c:invulnerability:weaponImmunity',
   'c:focusMagic', 'c:orihalcon', 'c:holyWeapon',
   'c:chaosSurge', 'c:survivalInstinct', 'c:nodeAura', 'c:highPrayer', 'c:prayer',
   'c:blazingMarch', 'c:warpReality', 'c:blackPrayer', 'c:guardian', 'c:guidingBeaconAura',
@@ -281,8 +281,8 @@ const CHAIN_COM2_1_05_11 = versionChain('com2_1.05.11', [
   // Discipline and Spell Lock controls and Rebuild is Warlord's (F244.3b–F244.3g) — then Destiny's three
   // per-pass permanent writes, then the nine curse writes. Order within a phase is this list's own
   // ruling: the writes touch disjoint fields and no source ranks them (F244.3b).
-  'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:discipline:cast',
-  'buffs:haste:cast', 'buffs:spellLock:cast', 'buffs:bless:cast',
+  'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:undead:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:discipline:cast',
+  'buffs:haste:cast', 'buffs:spellLock:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -292,7 +292,7 @@ const CHAIN_COM2_1_05_11 = versionChain('com2_1.05.11', [
   'debuffs:vertigo:cast', 'debuffs:warpAttack:cast', 'debuffs:warpDefense:cast',
   'debuffs:warpResist:cast', 'debuffs:mindStorm:cast',
   'a:baseCopy', 'a:modernEnchantmentMerge', 'a:golem:resistElements',
-  'a:combatSummoned', 'a:chosen', 'a:constructCatapult', 'a:callToArmsPaladins',
+  'a:combatSummoned', 'a:combatSummoned:realm', 'a:chosen', 'a:constructCatapult', 'a:callToArmsPaladins',
   'a:chaosChannels:fireBreath:race', 'a:chaosChannels:fireBreath',
   'c:level:fantastic', 'c:destiny', 'c:level', 'c:focusMagic',
   'c:modernEquipmentEnchantmentMerge', 'c:lucky', 'c:darkForce', 'c:heavenlyLight', 'c:weapon',
@@ -390,8 +390,8 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // `buffs:haste:cast` is the card's Haste mark, which no roster row can carry now that
   // `training:temporalDrive` has made `haste` a record field (F244.3e).
   'buffs:vampirism:undeadCast', 'buffs:revenant:undeadCast',
-  'buffs:rebuild:cast', 'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast',
-  'buffs:discipline:cast', 'buffs:haste:cast', 'buffs:spellLock:cast', 'buffs:bless:cast',
+  'buffs:rebuild:cast', 'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:teleporting:cast', 'buffs:undead:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast',
+  'buffs:discipline:cast', 'buffs:haste:cast', 'buffs:spellLock:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
   // Transmute Equipment's two writes are one block of `OLSpell.CAS`, in its own line order:
   // the permanent flag first, then the non-hero arm's material re-equip (F256.2). The flag is
   // what `b:transmuteEquipment:heroAugment` reads 298 lines into `UnitCalcPre.CAS`, and the
@@ -418,7 +418,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'debuffs:vertigo:cast', 'debuffs:warpAttack:cast', 'debuffs:warpDefense:cast',
   'debuffs:warpResist:cast', 'debuffs:nausea:cast', 'debuffs:mindStorm:cast',
   'a:baseCopy', 'a:modernEnchantmentMerge', 'a:golem:resistElements',
-  'a:combatSummoned', 'a:chosen',
+  'a:combatSummoned', 'a:combatSummoned:realm', 'a:chosen',
   'a:constructCatapult', 'a:callToArmsPaladins', 'a:chaosChannels:fireBreath:race',
   'a:chaosChannels:fireBreath', 'b:spiritLink', 'b:marionetteChanneler', 'b:marionette:stats',
   // The owned branch in `UnitCalcPre.CAS` line order, one entry per engine write (F244.3g):
@@ -512,10 +512,11 @@ function statChain(version) {
 // applied before the fresh-combat transition and combat-only requests. Other requests
 // remain uncovered until their source schedules join this versioned manifest.
 const CAST_REQUEST_CHAINS = Object.freeze({
-  'mom_1.31': Object.freeze(['holyWeapon', 'resistElements', 'elementalArmor']),
-  'mom_cp_1.60.00': Object.freeze(['holyWeapon', 'resistElements', 'elementalArmor']),
-  'com_6.08': Object.freeze(['holyWeapon', 'resistElements', 'elementalArmor']),
-  'com2_1.05.11': Object.freeze(['holyWeapon', 'resistElements', 'elementalArmor', 'fear', 'immolation']),
+  'mom_1.31': Object.freeze(['holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'undead']),
+  'mom_cp_1.60.00': Object.freeze(['holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'undead']),
+  'com_6.08': Object.freeze(['holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'undead']),
+  'com2_1.05.11': Object.freeze(['holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'undead', 'mislead', 'fear', 'immolation']),
   'com2_warlord_1.5.12.9': Object.freeze(['sanctify', 'spiritLink', 'destiny', 'holyWeapon',
-    'resistElements', 'elementalArmor', 'fear', 'immolation', 'rust']),
+    'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability',
+    'undead', 'teleporting', 'hierophany', 'soulFlay', 'mislead', 'fear', 'immolation', 'rust']),
 });

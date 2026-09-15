@@ -201,9 +201,14 @@ const PROVIDED_RECEIVED_CALC_KEYS = Object.freeze(['holyBonus', 'resistanceToAll
 // position like the other five booleans; what is declared here is only what the *innate* side
 // means, because the record shape gives it no derivation of its own.
 //
-// Neither key is a sequence record field (neither is in `SEEDED_NON_STAT_KEYS`,
-// `stats_identity.js`), so neither the declaration nor the cast carries a write today, and the
-// OR for these two still happens in `mergeAbilitySourceHalves` at the input boundary rather than
+// Both keys now have sequence-record carriers. Their innate half seeds that carrier and their
+// marked half writes it at `buffs:<key>:cast`; `c:undead` reads the native Undead carrier, while
+// Teleporting is published from its native scalar. The source halves are merged for the input
+// surface, then carried into the positioned record and native write at the grant position.
+// F252.5 left the record placement open; F272.5 supplies the field, source step and readers.
+/*
+// Neither key was a sequence record field before F272.5, so this historical note is retained for
+// provenance only. The old OR happened in `mergeAbilitySourceHalves` at the input boundary rather than
 // at a grant position on the record. F252.5 left it there: positioning it means giving each key a
 // record field and migrating its readers, which that subtask had no ruling for — so this is an
 // **open** part of F252's rule, not a settled exemption (F252.5 review, finding 1). Whichever
@@ -217,6 +222,7 @@ const PROVIDED_RECEIVED_CALC_KEYS = Object.freeze(['holyBonus', 'resistanceToAll
 // the user's ruling, since declaring a state the engine keeps on the record is the input model
 // rather than a departure from it. What is not re-derivable is the shape-3 reading above — that
 // these two gate a normalisation and derive no ability field — and this comment is its home.
+*/
 const INNATE_CONDITION_FLAG_KEYS = Object.freeze(['undead', 'teleporting']);
 
 // The def each half of a calc key comes from. A key can have several defs on one side —

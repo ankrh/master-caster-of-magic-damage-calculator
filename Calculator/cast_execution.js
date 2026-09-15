@@ -118,7 +118,6 @@ function executeCastRequests(state, program, requests) {
 // 8EAFB..8EC53). This does NOT model the intervening Gold/Grey caches, status/picture/target
 // sentinels, CoM-only writes, upkeep or poison setup. Unlisted fields are untouched here,
 // not claimed retained by the engine; a domain depending on them needs their source writes.
-// PROVENANCE[castDosLoadProjection]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=larger record and input projections remain with the F279.4 migration census; pointer=Reference docs/DOS reconstructed/unitcalc.c
 // B01.D keeps the identity portion explicit at this boundary. These are fields of the DOS
 // battle-unit record, not a side identity object: later constructor and combat steps read the
 // copy they receive here.
@@ -132,7 +131,7 @@ const MODERN_CAST_IDENTITY_FIELDS = DOS_CAST_IDENTITY_FIELDS;
 // cache that the recalculation copy/reset must preserve.
 const MODERN_CAST_BASE_RECORD_FIELDS = Object.freeze([
   'atk', 'def', 'res', 'hp', 'figures', 'Totaldamage', 'Irrecoverabledamage',
-  'Undeaddamage', 'Overdamage', 'bonushp',
+  'Undeaddamage', 'Overdamage', 'bonushp', 'combatsummoned',
 ]);
 // B04.M: Caster's UnitT keeps the four independent attack fields, their ranged selector, the
 // common/per-channel To-Hit fields and the current To-Defend threshold on the native record.
@@ -149,6 +148,22 @@ const MODERN_CAST_RIDER_RECORD_FIELDS = Object.freeze(['attackflags', 'meleeflag
 const MODERN_CAST_RIDER_KEYS = Object.freeze([
   'deathTouch', 'destruction', 'exorcise', 'lifeSteal', 'poison', 'stoningTouch',
 ]);
+// N02/N03/N04/N05: the remaining UnitT ability members used by the native consumers.  The
+// spelling on the right is the field spelling in CAS Typedec.pas; the calculator keeps its
+// public camel-case names on the stat record and projects them at the native record boundary.
+const MODERN_CAST_NATIVE_ABILITY_FIELDS = Object.freeze({
+  holyBonus: 'HolyBonus', resistanceToAll: 'ResistToAll', caster: 'Spellability',
+  longRange: 'longrange', lightningResist: 'lightningresist',
+  negateFirstStrike: 'negatefirststrike', firstStrike: 'firststrike',
+  largeShield: 'LargeShield', fear: 'fear', lucky: 'Lucky', nonCorporeal: 'noncorporeal',
+  immolation: 'immolation', invisibility: 'invisible',
+  magicImmunity: 'magicimmunity', coldImmunity: 'coldimmunity',
+  missileImmunity: 'missileImmunity', deathImmunity: 'deathimmunity',
+  fireImmunity: 'Fireimmunity', poisonImmunity: 'poisonimmunity',
+  stoningImmunity: 'stoningimmunity', illusionImmunity: 'illusionimmunity',
+  weaponImmunity: 'weaponimmunity', teleporting: 'teleporting',
+});
+const MODERN_CAST_NATIVE_RECORD_FIELDS = Object.freeze(Object.values(MODERN_CAST_NATIVE_ABILITY_FIELDS));
 function modernCastAttackFlags() {
   return {
     doom: false, illusion: false, supernatural: false, armorpiercing: false, mysticsurge: false,
@@ -171,6 +186,10 @@ function modernCastRiderRecords(seed, input) {
     exorcise: innate.exorcise ?? seed.exorcise,
   };
   const flags = modernCastAttackFlags();
+  for (const [key, flag] of [['armorPiercing', 'armorpiercing'], ['doom', 'doom'],
+    ['illusion', 'illusion'], ['supernatural', 'supernatural']]) {
+    if (modernCastRiderIsActive(innate[key] ?? seed[key])) flags[flag] = true;
+  }
   for (const [flag, value] of Object.entries(values)) {
     if (!modernCastRiderIsActive(value)) continue;
     flags[flag] = true;
@@ -203,6 +222,103 @@ const DOS_CAST_RIDER_ATTRIBUTE_BITS = Object.freeze({
   dispelEvil: 0x0800,
 });
 const DOS_CAST_RIDER_KEYS = Object.freeze(Object.keys(DOS_CAST_RIDER_ATTRIBUTE_BITS));
+// DOS native battle-unit fields.  Attribs_1 carries typed immunities, Lucky and Caster;
+// Attribs_2 carries the two status flags and the provided-aura selectors; Abilities carries
+// Long Range, Large Shield, Non-Corporeal and Negate First Strike.  Attack properties share
+// the general attack-attribute word with the N01 riders.
+const DOS_CAST_NATIVE_RECORD_FIELDS = Object.freeze(['Attribs_1', 'Attribs_2', 'Abilities']);
+const DOS_CAST_NATIVE_ATTRIBS_1_BITS = Object.freeze({
+  fireImmunity: 0x0001, stoningImmunity: 0x0002, missileImmunity: 0x0004,
+  illusionImmunity: 0x0008, coldImmunity: 0x0010, magicImmunity: 0x0020,
+  deathImmunity: 0x0040, poisonImmunity: 0x0080, weaponImmunity: 0x0100,
+  lucky: 0x0400, caster: 0x6000,
+});
+const DOS_CAST_NATIVE_ATTRIBS_2_BITS = Object.freeze({
+  resistanceToAll: 0x40, holyBonus: 0x80, immolation: 0x08, fear: 0x20,
+});
+const DOS_CAST_NATIVE_ABILITY_BITS = Object.freeze({
+  largeShield: 0x0002, invisibility: 0x0040, nonCorporeal: 0x0800,
+  longRange: 0x0100, negateFirstStrike: 0x8000,
+});
+const DOS_CAST_NATIVE_ATTACK_BITS = Object.freeze({
+  armorPiercing: 0x0001, firstStrike: 0x0002, doom: 0x0010,
+  illusion: 0x0040, supernatural: 0x2000,
+});
+const NATIVE_INNATE_KEYS = Object.freeze([
+  'holyBonus', 'resistanceToAll', 'caster', 'longRange', 'armorPiercing', 'lightningResist',
+  'negateFirstStrike', 'doom', 'firstStrike', 'illusion', 'supernatural', 'largeShield',
+  'fear', 'lucky', 'nonCorporeal',
+  'immolation', 'invisibility',
+  'magicImmunity', 'coldImmunity', 'missileImmunity', 'deathImmunity', 'fireImmunity',
+  'poisonImmunity', 'stoningImmunity', 'illusionImmunity', 'weaponImmunity',
+  'undead',
+]);
+// Warlord's Custom19 scalar and SMultiLabel fields. These are template record fields, not
+// cast requests, but they still require the native preparation path when stated on a card.
+const MODERN_CUSTOM_ATTRIBUTE_KEYS = Object.freeze(['clergy', 'mechanical', 'sapiens']);
+const MODERN_CAST_CUSTOM_RECORD_FIELDS = Object.freeze(['clergy', 'mechanical', 'sapiens']);
+// N06.b: these UnitT movement/combat properties are template fields in the modern engines.
+// Merging is offered by CoM2 and Warlord; the other four are Warlord-only controls. The record
+// deliberately keeps the calculator's camel-case names for these five fields because the
+// existing positioned writers/readers use those names; the source-native IDs are covered below.
+const MODERN_MOVEMENT_COMBAT_KEYS = Object.freeze([
+  'amplifier', 'bloodSucker', 'flying', 'merging', 'sailing',
+]);
+const MODERN_CAST_MOVEMENT_COMBAT_RECORD_FIELDS = Object.freeze([
+  'amplifier', 'bloodSucker', 'flying', 'merging', 'sailing',
+]);
+// N06.c: Warlord's permanent Rage selector is read by NORAGE in the pre-combat calculation,
+// while the per-attack casualty count is supplied by the resolution pass.
+const MODERN_RAGE_RECORD_FIELDS = Object.freeze(['rage']);
+// G02.D: these are the DOS external aura contexts that the scheduled battlefield pass reads.
+// The three side-maximum values exist only in CoM 1; node aura is present in all DOS builds.
+const DOS_AURA_CONTEXT_KEYS = Object.freeze(['nodeAura']);
+const DOS_AURA_ABILITY_KEYS = Object.freeze([
+  'guidingBeaconAura', 'divineBarrierAura', 'soulLinkerAura',
+]);
+function dosAuraContextKeyInScope(version, key) {
+  return !version.startsWith('com2') && key === 'nodeAura';
+}
+function dosAuraAbilityKeyInScope(version, key) {
+  return version === 'com_6.08' && DOS_AURA_ABILITY_KEYS.includes(key);
+}
+function contextValueIsActive(value) {
+  return value !== false && value !== '' && value !== 'none' && value != null
+    && (typeof value !== 'number' || value !== 0);
+}
+function modernMovementCombatKeyInScope(version, key) {
+  return version.startsWith('com2')
+    && (key === 'merging' || version === 'com2_warlord_1.5.12.9');
+}
+function modernMovementCombatEvidence(version, key) {
+  const source = version === 'com2_warlord_1.5.12.9'
+    ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
+  if (key === 'amplifier') {
+    return 'Reference docs/Script source/CAS reference/Typedec.pas; '
+      + 'Reference docs/Caster binary/Combat.AmplifiedDamage.pas';
+  }
+  return `Reference docs/Script source/CAS reference/Typedec.pas; Reference docs/Script source/${source}/MASTER.CAS`;
+}
+function modernRageKeyInScope(version, key) {
+  return version === 'com2_warlord_1.5.12.9' && key === 'rage';
+}
+function dosCastNativeFieldValues(seed, input) {
+  const value = key => !!seed[key] || !!input.innateAbilities?.[key];
+  let Attribs_1 = 0;
+  for (const [key, bit] of Object.entries(DOS_CAST_NATIVE_ATTRIBS_1_BITS)) {
+    if (value(key)) Attribs_1 |= bit;
+  }
+  let Attribs_2 = 0;
+  for (const [key, bit] of Object.entries(DOS_CAST_NATIVE_ATTRIBS_2_BITS)) {
+    if (key === 'holyBonus' || key === 'resistanceToAll'
+      ? Number(seed[key] ?? input.innateAbilities?.[key] ?? 0) > 0 : value(key)) Attribs_2 |= bit;
+  }
+  let Abilities = 0;
+  for (const [key, bit] of Object.entries(DOS_CAST_NATIVE_ABILITY_BITS)) {
+    if (value(key)) Abilities |= bit;
+  }
+  return { Attribs_1, Attribs_2, Abilities };
+}
 // N01.a.D: these DOS selector values are views of the shared ranged-type byte. Doom Gaze's
 // magnitude is the shared `doomGaze` record field; the two kill-gaze selectors are innate flags
 // derived from the same type and are therefore admitted as one source group.
@@ -220,18 +336,25 @@ function dosGazeSelectorMatchesSharedType(input, key) {
 function dosCastAbilityIsActive(value) {
   return value !== false && value !== '' && value !== 'none' && value != null;
 }
+function nativeAbilityIsActive(value) {
+  return typeof value === 'number' ? value !== 0 : dosCastAbilityIsActive(value);
+}
 function dosCastRiderMagnitude(seed, input) {
   const innate = input.innateAbilities || {};
   const candidates = [
     innate.spec_att_attrib, innate.Spec_Att_Attrib,
     innate.stoningTouch, innate.deathTouch, innate.lifeSteal, innate.poison,
     innate.stoningGaze, innate.deathGaze, innate.doomGaze,
+    innate.holyBonus, innate.resistanceToAll,
     seed.spec_att_attrib, seed.Spec_Att_Attrib,
     seed.stoningTouch, seed.deathTouch, seed.lifeSteal, seed.poison,
     seed.stoningGaze, seed.deathGaze, seed.doomGaze,
+    seed.holyBonus, seed.resistanceToAll,
   ];
   for (const candidate of candidates) {
-    if (typeof candidate === 'number' && Number.isFinite(candidate)) return Math.abs(candidate);
+    if (typeof candidate === 'number' && Number.isFinite(candidate) && candidate !== 0) {
+      return Math.abs(candidate);
+    }
   }
   if (['gaze_stoning', 'gaze_death', 'gaze_multiple'].includes(input.rtbType)) {
     return Math.abs(Number(input.rtb) || 0);
@@ -252,6 +375,33 @@ function dosCastRiderRecord(seed, input) {
     Poison_Strength: 0,
   };
 }
+function castInnateAbilities(input) {
+  const innate = { ...(input.innateAbilities || {}) };
+  const race = unitIdentityRecordSeed(input).race;
+  if (race === 'Death' && input.version === 'mom_1.31') {
+    innate.deathImmunity = true;
+  } else if (race === 'Death' && input.version === 'mom_cp_1.60.00') {
+    innate.deathImmunity = true;
+    innate.coldImmunity = true;
+    innate.illusionImmunity = true;
+    innate.poisonImmunity = true;
+  }
+  return innate;
+}
+function projectDosNativeAbilityFields(state) {
+  const record = state.calculated;
+  const setBits = (current, bits, values) => Object.entries(bits).reduce(
+    (result, [key, bit]) => values[key] ? result | bit : result & ~bit, current);
+  record.Attribs_1 = setBits(requiredCastField(record, 'Attribs_1', 'calculated'),
+    DOS_CAST_NATIVE_ATTRIBS_1_BITS, record);
+  record.Attribs_2 = setBits(requiredCastField(record, 'Attribs_2', 'calculated'),
+    DOS_CAST_NATIVE_ATTRIBS_2_BITS, record);
+  record.Abilities = setBits(requiredCastField(record, 'Abilities', 'calculated'),
+    DOS_CAST_NATIVE_ABILITY_BITS, record);
+  record.attack_attributes = setBits(requiredCastField(record, 'attack_attributes', 'calculated'),
+    DOS_CAST_NATIVE_ATTACK_BITS, record);
+}
+// PROVENANCE[castDosLoadProjection]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=larger record and input projections remain with the F279.4 migration census; pointer=Reference docs/DOS reconstructed/unitcalc.c
 function prepareDosBattleProjection(state) {
   if (state.version.startsWith('com2')) throw new Error('DOS load requested for modern records');
   const prefix = requiredCastField(state.template, 'battlePrefix', 'template');
@@ -299,6 +449,12 @@ function importDosRegularDamage(state) {
 function runDosConstructor(state, routines, request = null) {
   const mutations = requiredCastField(state.persistent, 'mutations', 'persistent');
   invokeCastRoutine(state, routines, 'dos.constructor.toMask', { mutations }, request);
+  // The constructor's mutation argument is the native source for c:undead. Keep it on the
+  // calculated record as well as the persistent record so the positioned classifier reads the
+  // same UM_UNDEAD bit that DOS Specials received.
+  // PROVENANCE[dos.constructor.mutationRead]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=the constructor carries its mutation argument into the battle-unit record; pointer=Reference docs/DOS reconstructed/unitcalc.c
+  castRecordOperation(state, 'dos.constructor.mutationRead', 'a', state.calculated,
+    ['mutations'], () => { state.calculated.mutations = mutations; }, request);
   // STAT-FORMULA[dos.constructor.itemLandLinkClear]
   // PROVENANCE[dos.constructor.itemLandLinkClear]: VERIFIED versions=com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:29:1def85f7c183f5384e6d014b
   if (state.version === 'com_6.08') castRecordOperation(state, 'dos.constructor.itemLandLinkClear', 'a',
@@ -329,6 +485,9 @@ function runDosBattlefield(state, routines, request = null) {
     enchantments: (state.persistent.enchantments | state.calculated.enchantments
       | state.calculated.item_enchantments) >>> 0,
   }, request);
+  if (Object.prototype.hasOwnProperty.call(state.calculated, 'Attribs_1')) {
+    projectDosNativeAbilityFields(state);
+  }
 }
 
 function initializeDosCastState(state, routines) {
@@ -501,7 +660,7 @@ function unitCastRequests(input) {
   const keys = CAST_REQUEST_CHAINS[input.version];
   if (!keys) throw new Error(`No cast request chain for ${input.version}`);
   return keys.filter(key => input.markedAbilities?.[key]).map((key, index) => {
-    const definition = ENCHANTMENT_DEFS.find(def => def.key === key);
+    const definition = ENCHANTMENT_DEFS.find(def => def.key === key || def.calcKey === key);
     const origin = ABILITY_KEY_ORIGINS[key].find(row => row.versions.includes(input.version)
       && ['immunities', 'buffs', 'debuffs'].includes(row.origin));
     if (!definition || !origin) throw new Error(`Cast ${key} has no definition/origin for ${input.version}`);
@@ -615,17 +774,47 @@ function unimplementedCastProgram(version) {
 }
 
 function selectUnitCastExecution(input) {
-  const scheduleOnly = input.version === 'com_6.08'
-    && !!(input.markedAbilities?.combatSummoned || input.innateAbilities?.combatSummoned);
   const dualSource = input.version.startsWith('com2') && ['fear', 'immolation'].some(key =>
     input.markedAbilities?.[key] || input.innateAbilities?.[key]);
   const elemental = ['resistElements', 'elementalArmor', 'lavaSmelterResistElements',
     'lavaSmelterElementalArmor'].some(key => input.markedAbilities?.[key]);
-  const golem = unittypeIs(input.version, unitIdentityRecordSeed(input).unittype, 'golem');
+  const protection = ['trueSight', 'bless', 'holyArmor', 'invulnerability']
+    .some(key => input.markedAbilities?.[key]);
+  const eyeOfHeaven = input.version === 'com2_warlord_1.5.12.9'
+    && !!input.markedAbilities?.eyeOfHeaven;
+  const conditionCast = !!input.markedAbilities?.undead
+    || (input.version === 'com2_warlord_1.5.12.9' && !!input.markedAbilities?.teleporting);
+  const migratedCurseCast = !!input.markedAbilities?.mislead
+    || (input.version === 'com2_warlord_1.5.12.9'
+      && ['hierophany', 'soulFlay'].some(key => !!input.markedAbilities?.[key]));
+  const identity = unitIdentityRecordSeed(input);
+  const golem = unittypeIs(input.version, identity.unittype, 'golem');
+  const dosDeathRace = ['mom_1.31', 'mom_cp_1.60.00'].includes(input.version)
+    && identity.race === 'Death';
   const warlordRustSequence = input.version === 'com2_warlord_1.5.12.9'
     && ['spiritLink', 'destiny', 'rust'].some(key => input.markedAbilities?.[key]);
-  const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || golem || elemental || dualSource || warlordRustSequence || (input.markedAbilities && (input.markedAbilities.holyWeapon
-    || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify))) || scheduleOnly
+  const nativeAbilityDomain = Object.entries(input.innateAbilities || {}).some(([key, value]) =>
+    NATIVE_INNATE_KEYS.includes(key) && nativeAbilityIsActive(value)
+      && !(key === 'lightningResist' && !input.version.startsWith('com2')))
+    || ['magicImmunity', 'missileImmunity']
+      .some(key => nativeAbilityIsActive(input.markedAbilities?.[key]));
+  const customAttributeDomain = input.version === 'com2_warlord_1.5.12.9'
+    && MODERN_CUSTOM_ATTRIBUTE_KEYS.some(key => nativeAbilityIsActive(input.innateAbilities?.[key]));
+  const movementCombatDomain = MODERN_MOVEMENT_COMBAT_KEYS.some(key =>
+    modernMovementCombatKeyInScope(input.version, key)
+      && nativeAbilityIsActive(input.innateAbilities?.[key]));
+  const rageDomain = modernRageKeyInScope(input.version, 'rage')
+    && nativeAbilityIsActive(input.innateAbilities?.rage);
+  const combatSummonedDomain = !!(input.markedAbilities?.combatSummoned
+    || input.innateAbilities?.combatSummoned);
+  const dosAuraDomain = DOS_AURA_CONTEXT_KEYS.some(key => dosAuraContextKeyInScope(input.version, key)
+    && contextValueIsActive(input[key]))
+    || DOS_AURA_ABILITY_KEYS.some(key => dosAuraAbilityKeyInScope(input.version, key)
+      && (contextValueIsActive(input.markedAbilities?.[key])
+        || contextValueIsActive(input.innateAbilities?.[key])));
+  const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || dualSource || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
+    || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
+    || combatSummonedDomain || dosAuraDomain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -677,10 +866,20 @@ function unitCastDomain(input) {
   }
   if (identity.ishero) reasons.push('hero constructor and equipment');
   const dos = !input.version.startsWith('com2');
-  const summon = input.version === 'com_6.08'
-    && !!(input.markedAbilities?.combatSummoned || input.innateAbilities?.combatSummoned);
+  const combatSummoned = !!(input.markedAbilities?.combatSummoned
+    || input.innateAbilities?.combatSummoned);
+  const summon = input.version === 'com_6.08' && combatSummoned;
+  const dosCombatSummonSourceRecognized = dosCombatSummonPredicateMatches(input.version,
+    identity.unittype);
+  const modernBaseSummon = input.version === 'com2_1.05.11' && combatSummoned
+    && [37, 113].includes(identity.unittype);
+  if (combatSummoned && dos && !dosCombatSummonSourceRecognized
+      && ['mom_1.31', 'mom_cp_1.60.00'].includes(input.version)) {
+    reasons.push('DOS combat summon source type is not recognized by Battle_Unit_Is_Summoned_Creature');
+  }
   if (Object.values(unittypeIdsForVersion(input.version)).includes(identity.unittype)
-      && !golem && !(summon && identity.unittype === 37)) {
+      && !golem && !(summon && identity.unittype === 37)
+      && !(modernBaseSummon && [37, 113].includes(identity.unittype))) {
     reasons.push('special unit constructor or conversion');
   }
   if (input.version === 'com_6.08' && !Number.isInteger(identity.unittype)) {
@@ -691,7 +890,7 @@ function unitCastDomain(input) {
   }
   // MASTER.CAS SCustomAttribute is one Custom19 scalar: Mechanical=1, Clergy=2.
   // Separate input flags cannot establish both values on the same native record.
-  if (golem && input.version === 'com2_warlord_1.5.12.9'
+  if (input.version === 'com2_warlord_1.5.12.9'
       && input.innateAbilities?.mechanical && input.innateAbilities?.clergy) {
     reasons.push('conflicting Warlord Custom19 projections: Mechanical=1 and Clergy=2');
   }
@@ -705,14 +904,27 @@ function unitCastDomain(input) {
       if (source === 'innateAbilities' && key === 'createUndead') continue;
       if (golem && source === 'innateAbilities' && golemCastInnateCovered(input.version, key)) continue;
       if (!dos && ['fear', 'immolation'].includes(key)) continue;
-      if (dos && ['combatSummoned', 'survivalInstinct', 'charmOfLife'].includes(key)) continue;
+      if ((!dos && key === 'combatSummoned')
+          || (dos && ['combatSummoned', 'survivalInstinct', 'charmOfLife'].includes(key))) continue;
       if (input.version === 'com2_warlord_1.5.12.9'
         && ((source === 'markedAbilities' && ['sanctify', 'spiritLink', 'destiny', 'rust'].includes(key))
-          || (source === 'innateAbilities' && key === 'clergy'))) continue;
+          || (source === 'innateAbilities' && MODERN_CUSTOM_ATTRIBUTE_KEYS.includes(key)))) continue;
+      if (!dos && source === 'innateAbilities'
+          && MODERN_MOVEMENT_COMBAT_KEYS.includes(key)
+          && modernMovementCombatKeyInScope(input.version, key)) continue;
+      if (!dos && source === 'innateAbilities' && modernRageKeyInScope(input.version, key)) continue;
       if (source === 'markedAbilities' && ['resistElements', 'elementalArmor'].includes(key)) continue;
+      if (source === 'markedAbilities' && ['bless', 'holyArmor', 'invulnerability'].includes(key)) continue;
+      if (source === 'markedAbilities' && key === 'trueSight') continue;
+      if (source === 'markedAbilities' && ['undead', 'teleporting'].includes(key)) continue;
+      if (source === 'markedAbilities' && (key === 'mislead'
+          || (input.version === 'com2_warlord_1.5.12.9' && ['hierophany', 'soulFlay'].includes(key)))) continue;
+      if (source === 'markedAbilities' && key === 'eyeOfHeaven'
+          && input.version === 'com2_warlord_1.5.12.9') continue;
       if (input.version === 'com2_warlord_1.5.12.9' && source === 'markedAbilities'
         && ['lavaSmelterResistElements', 'lavaSmelterElementalArmor'].includes(key)) continue;
       if (source === 'markedAbilities' && key === 'holyArms') continue;
+      if (dos && dosAuraAbilityKeyInScope(input.version, key)) continue;
       if (dos && source === 'innateAbilities' && DOS_CAST_GAZE_SELECTOR_KEYS.includes(key)) {
         if (['stoningGaze', 'deathGaze'].includes(key)
             && !dosGazeSelectorMatchesSharedType(input, key)) {
@@ -722,6 +934,10 @@ function unitCastDomain(input) {
       }
       if (dos && source === 'innateAbilities' && DOS_CAST_RIDER_KEYS.includes(key)) continue;
       if (!dos && source === 'innateAbilities' && MODERN_CAST_RIDER_KEYS.includes(key)) continue;
+      if (source === 'innateAbilities' && NATIVE_INNATE_KEYS.includes(key)
+          && !(dos && key === 'lightningResist')) continue;
+      if (source === 'markedAbilities'
+          && ['magicImmunity', 'missileImmunity'].includes(key)) continue;
       if (!dos && source === 'innateAbilities' && ['stoningGaze', 'deathGaze', 'doomGaze'].includes(key)) {
         continue;
       }
@@ -756,15 +972,14 @@ function unitCastDomain(input) {
   if (!input.version.startsWith('com2') && (Number(input.toHitMod || 0) !== Number(input.toHitRtbMod || 0)
     || Number(input.toHitMod || 0) < 0 || Number(input.toHitMod || 0) > 90
     || Number(input.toHitMod || 0) % 10 !== 0)) reasons.push('DOS input thresholds do not describe one template To_Hit byte');
-  // Death's implicit immunity and race-dependent scripted terms have separate migration
-  // owners. Other supported races are either ordinary (<15) or named DOS realm bytes.
+  // Race-dependent scripted terms have separate migration owners. Other supported races are
+  // either ordinary (<15) or named DOS realm bytes.
   for (const [channel, attack] of Object.entries(input.modernAttacks || {})) {
     const strength = Number(attack && attack.strength || 0);
     if (!Number.isInteger(strength) || strength < 0 || strength > 127) {
       reasons.push(`native numeric domain:modernAttacks.${channel}.strength`);
     }
   }
-  if (identity.race === 'Death') reasons.push('Death race implicit immunity');
   if (summon && ![37, 54, 113].includes(identity.unittype)) reasons.push('summon caller outside the three converted unit types');
   return { identity, reasons };
 }
@@ -801,10 +1016,14 @@ function buildUnitCastProgram(version) {
       // admission and the source-layer write are the only route into the record.
       const castMarks = { ...value.markedAbilities, holyWeapon: false,
           resistElements: false, elementalArmor: false,
+          bless: false, holyArmor: false, invulnerability: false,
+          undead: false, teleporting: false,
           ...(modern ? { fear: false, immolation: false } : {}),
+          ...(modern ? { mislead: false, hierophany: false, soulFlay: false } : {}),
           ...(version === 'com2_warlord_1.5.12.9'
             ? { sanctify: false, spiritLink: false, destiny: false, rust: false } : {}) };
-      plan = prepareUnitStatCalculation({ ...value, markedAbilities: castMarks }, true);
+      plan = prepareUnitStatCalculation({ ...value, innateAbilities: castInnateAbilities(value),
+        markedAbilities: castMarks, nativeMarkedAbilities: value.markedAbilities }, true);
       const seed = { ...copyCastRecord(plan.seed), holyWeaponPresent: false,
         holyWeaponConsumed: false };
       if (modern) {
@@ -819,7 +1038,19 @@ function buildUnitCastProgram(version) {
           hp: Math.max(1, parseInt(value.hp) || 1),
           figures: Math.max(1, parseInt(value.figs) || 1),
           dead: false, incombat: !overlandRequested, owner: 0,
-          clergy: !!value.innateAbilities?.clergy,
+          combatsummoned: !!(value.markedAbilities?.combatSummoned
+            || value.innateAbilities?.combatSummoned),
+          ...(version === 'com2_warlord_1.5.12.9' ? {
+            clergy: !!seed.clergy,
+            mechanical: !!seed.mechanical,
+            sapiens: !!seed.sapiens,
+          } : {}),
+          ...Object.fromEntries(MODERN_CAST_MOVEMENT_COMBAT_RECORD_FIELDS
+            .filter(field => modernMovementCombatKeyInScope(version, field))
+            .map(field => [field, !!(seed[field] ?? value.innateAbilities?.[field])])),
+          ...Object.fromEntries(MODERN_RAGE_RECORD_FIELDS
+            .filter(field => modernRageKeyInScope(version, field))
+            .map(field => [field, !!(seed[field] ?? value.innateAbilities?.[field])])),
           // F273.1e: LoadUnitsINI word +$506 zero survives the nonhero NewUnit copy.
           // Normal RTL/INI ownership and nonaliasing are the source composition boundary.
           Totaldamage: Math.max(0, parseInt(value.dmg) || 0), Irrecoverabledamage: 0,
@@ -846,12 +1077,27 @@ function buildUnitCastProgram(version) {
           // N01.b.M: the six modern touch/rider values live on the global AttackFlagsT record;
           // the channel records are present as independent native storage even when empty.
           ...modernCastRiderRecords(seed, value),
+          // N02/N03/N04/N05: UnitT's remaining native ability fields are copied with the
+          // permanent record. The calculated projection below refreshes fields written by later
+          // positioned steps, while these values provide the actual template source at load.
+          ...Object.fromEntries(Object.entries(MODERN_CAST_NATIVE_ABILITY_FIELDS).map(([key, field]) => [
+            field, key === 'holyBonus' || key === 'resistanceToAll'
+              ? Number(seed[key] ?? value.innateAbilities?.[key] ?? 0)
+              : key === 'caster'
+                ? ((seed[key] ?? value.innateAbilities?.[key]) ? 1 : 0)
+                : !!(seed[key] ?? value.innateAbilities?.[key]),
+          ])),
           // F273.1e $629BB7/$629BC4/$629BD1 initialize the template location to 1.
           // Representative valid indices only; no terrain or stack state is inferred.
           plane: 1, overlandx: 1, overlandy: 1,
           EnchantmentFlags: { EncHolyWeapon: false, EncSanctify: false, EncSpiritLink: false,
-            EncDestiny: false, EncRust: false, EncMagic: false },
-          ItemEnchantmentFlags: {}, CombatEnchantmentFlags: {}, OverlandEnchantmentFlags: {} };
+            EncDestiny: false, EncRust: false, EncMagic: false, EncTrueSight: false, EncBless: false,
+            EncHolyArmor: false, EncInvulnerability: false,
+            EncUndead: !!seed.undead || !!value.innateAbilities?.undead,
+            EncMisfortune: false, EncHierophany: false, EncSoulFlay: false },
+          ItemEnchantmentFlags: {}, CombatEnchantmentFlags: { EncTrueSight: false, EncBless: false,
+            EncHolyArmor: false, EncInvulnerability: false, EncUndead: false,
+            EncMisfortune: false, EncHierophany: false, EncSoulFlay: false }, OverlandEnchantmentFlags: {} };
         for (const field of MODERN_CAST_IDENTITY_FIELDS) {
           requiredCastField(record, field, 'persistent modern identity record');
         }
@@ -867,6 +1113,24 @@ function buildUnitCastProgram(version) {
         for (const field of MODERN_CAST_RIDER_RECORD_FIELDS) {
           requiredCastField(record, field, 'persistent modern rider record');
         }
+        for (const field of MODERN_CAST_NATIVE_RECORD_FIELDS) {
+          requiredCastField(record, field, 'persistent modern native ability record');
+        }
+        if (version === 'com2_warlord_1.5.12.9') {
+          for (const field of MODERN_CAST_CUSTOM_RECORD_FIELDS) {
+            requiredCastField(record, field, 'persistent modern custom attribute/label record');
+          }
+        }
+        for (const field of MODERN_CAST_MOVEMENT_COMBAT_RECORD_FIELDS) {
+          if (modernMovementCombatKeyInScope(version, field)) {
+            requiredCastField(record, field, 'persistent modern movement/combat record');
+          }
+        }
+        for (const field of MODERN_RAGE_RECORD_FIELDS) {
+          if (modernRageKeyInScope(version, field)) {
+            requiredCastField(record, field, 'persistent modern rage record');
+          }
+        }
         return { template: { seed, spells: version === 'com2_warlord_1.5.12.9'
           ? { sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 },
             spiritLink: { slot: 344, group: 1, enchantment: 95, location: 1 },
@@ -876,12 +1140,24 @@ function buildUnitCastProgram(version) {
           external: { modeledUnitCount: 1, holyArms: !!value.markedAbilities?.holyArms,
             isCombat: record.incombat, caster: 0, enemyCaster: 1, target: 1 } };
       }
-      const dosSeed = { ...seed, Max_Figures: Number(value.figs || 1) };
-      const dosRiders = dosCastRiderRecord(seed, value);
+      const dosInnate = castInnateAbilities(value);
+      const dosNativeInput = { ...value, innateAbilities: dosInnate };
+      const dosAuraMagnitude = dosCastRiderMagnitude(seed, dosNativeInput);
+      for (const key of ['holyBonus', 'resistanceToAll']) {
+        if (Number(dosInnate[key]) > 0) dosInnate[key] = dosAuraMagnitude;
+      }
+      const dosSeed = { ...seed, Max_Figures: Number(value.figs || 1),
+        ...Object.fromEntries(NATIVE_INNATE_KEYS.map(key => [key,
+          key === 'holyBonus' || key === 'resistanceToAll'
+            ? Number(dosInnate[key] ?? seed[key] ?? 0)
+            : !!(dosInnate[key] ?? seed[key])])),
+        ...dosCastNativeFieldValues(seed, dosNativeInput) };
+      const dosRiders = dosCastRiderRecord(seed, dosNativeInput);
       const dosRecord = { ...dosSeed, ...dosRiders };
       return { template: { battlePrefix: dosRecord, toHit: 30 + Number(value.toHitMod || 0) },
         persistent: { ...dosRecord, type: seed.unittype, unit_idx: 0, owner_idx: 0,
-          mutations: 0, enchantments: 0, Damage: Math.max(0, parseInt(value.dmg) || 0) },
+          mutations: (dosSeed.undead || dosInnate.undead) ? 0x20 : 0,
+          enchantments: 0, Damage: Math.max(0, parseInt(value.dmg) || 0) },
         calculated: {}, external: { modeledUnitCount: 1, holyArms: !!value.markedAbilities?.holyArms } };
     },
     initialize: state => {
@@ -903,9 +1179,37 @@ function buildUnitCastProgram(version) {
         for (const field of MODERN_CAST_RIDER_RECORD_FIELDS) {
           requiredCastField(persistentRecord, field, 'persistent modern rider record');
         }
+        for (const field of MODERN_CAST_NATIVE_RECORD_FIELDS) {
+          requiredCastField(persistentRecord, field, 'persistent modern native ability record');
+        }
+        if (version === 'com2_warlord_1.5.12.9') {
+          for (const field of MODERN_CAST_CUSTOM_RECORD_FIELDS) {
+            requiredCastField(persistentRecord, field, 'persistent modern custom attribute/label record');
+          }
+        }
+        for (const field of MODERN_CAST_MOVEMENT_COMBAT_RECORD_FIELDS) {
+          if (modernMovementCombatKeyInScope(version, field)) {
+            requiredCastField(persistentRecord, field, 'persistent modern movement/combat record');
+          }
+        }
+        for (const field of MODERN_RAGE_RECORD_FIELDS) {
+          if (modernRageKeyInScope(version, field)) {
+            requiredCastField(persistentRecord, field, 'persistent modern rage record');
+          }
+        }
       }
       invokeCastRoutine(state, routines, 'pilot.prepare');
       if (modern) {
+        const summonRealm = modernCombatSummonRealm(version, base(state).unittype);
+        if (base(state).combatsummoned && summonRealm) {
+          // CombatSummonUnit writes BaseUnits before RecalculateUnits. Keep this persistent
+          // write separate from the calculated identity step so later gates read the right layer.
+          castRecordOperation(state, 'modern.combatSummon.identity', 'a', base(state),
+            ['race', 'fantastic'], u => {
+              u.race = summonRealm;
+              u.fantastic = true;
+            }, null, 'BaseUnits[0]');
+        }
         runModernRecalculation(state, routines, { com: base(state).incombat, tap: -1, tax: -1, tay: -1 });
         const calculatedRecord = requiredCastField(state.calculated, 'units', 'calculated')[0];
         for (const field of MODERN_CAST_BASE_RECORD_FIELDS) {
@@ -920,8 +1224,31 @@ function buildUnitCastProgram(version) {
         for (const field of MODERN_CAST_RIDER_RECORD_FIELDS) {
           requiredCastField(calculatedRecord, field, 'calculated modern rider record');
         }
+        for (const field of MODERN_CAST_NATIVE_RECORD_FIELDS) {
+          requiredCastField(calculatedRecord, field, 'calculated modern native ability record');
+        }
+        if (version === 'com2_warlord_1.5.12.9') {
+          for (const field of MODERN_CAST_CUSTOM_RECORD_FIELDS) {
+            requiredCastField(calculatedRecord, field, 'calculated modern custom attribute/label record');
+          }
+        }
+        for (const field of MODERN_CAST_MOVEMENT_COMBAT_RECORD_FIELDS) {
+          if (modernMovementCombatKeyInScope(version, field)) {
+            requiredCastField(calculatedRecord, field, 'calculated modern movement/combat record');
+          }
+        }
+        for (const field of MODERN_RAGE_RECORD_FIELDS) {
+          if (modernRageKeyInScope(version, field)) {
+            requiredCastField(calculatedRecord, field, 'calculated modern rage record');
+          }
+        }
       }
-      else initializeDosCastState(state, routines);
+      else {
+        for (const field of DOS_CAST_NATIVE_RECORD_FIELDS) {
+          requiredCastField(state.persistent, field, 'persistent DOS native ability record');
+        }
+        initializeDosCastState(state, routines);
+      }
     },
     publish: state => {
       const current = unit(state);
@@ -1337,7 +1664,7 @@ function buildUnitCastProgram(version) {
       ['toHit', 'toHitMelee', 'toHitRtb', 'toBlk', 'holyWeaponConsumed'], u => {
         u.toHit = state.template.toHit; u.toHitMelee = 0; u.toHitRtb = 0; u.toBlk = 30;
         u.holyWeaponConsumed = false;
-      }), sourceId: 'constructorReset', sourceLabel: 'Constructor threshold reset' }, ...selected(step => step.id === 'stat:base').map(step => ({ ...step,
+        }), sourceId: 'constructorReset', sourceLabel: 'Constructor threshold reset' }, ...selected(step => step.id === 'stat:base').map(step => ({ ...step,
   // STAT-FORMULA[constructorBase]
   // PROVENANCE[constructorBase]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:79c228373f112fc330213fc3 | Reference docs/DOS reconstructed/unitcalc.c@span:35:914e8e5cdd2a0a54da6da3a3
         id: 'constructorBase', phase: 'a', sourceOrder: 1,
@@ -1345,6 +1672,7 @@ function buildUnitCastProgram(version) {
           const copied = { ...u }; step.apply(copied, ctx);
           for (const field of ['atk', 'rtb', 'def', 'res']) u[field] = copied[field];
         } })),
+      ...selected(step => ['holyBonus', 'resistanceToAll'].includes(step.id)),
       ...selected(step => step.phase === 'c' && ['level', 'lucky'].includes(step.id)).map(dosWithoutHp)]);
     make('dos.constructor.maskToSpecials', noSteps);
     make('dos.constructor.afterSpecials', noSteps);
@@ -1498,6 +1826,144 @@ function buildUnitCastProgram(version) {
         : (state, request) => continueDosCombatCast(state, routines, request),
     };
   }
+  // F272.2b: Bless, Holy Armor and Invulnerability use the same native combat source carrier
+  // and continuation as the elemental protection package. The three admission reads remain
+  // explicit: modern checks the calculated owner plus permanent combat/overland occupancy; DOS
+  // checks controller ownership plus permanent/item/battle mask occupancy.
+  const protectionSteps = [
+    permanentCastFlagSteps(version, { trueSight: true }, true).find(step => step.id === 'trueSight:cast'),
+    permanentCastFlagSteps(version, { bless: true }, true).find(step => step.id === 'bless:cast'),
+    ...protectionCastSteps(version, { holyArmor: true, invulnerability: true }),
+  ].filter(Boolean);
+  for (const sourceStep of protectionSteps) {
+    const key = sourceStep.sourceId;
+    const field = UNIT_ENCHANTMENT_FIELDS[key];
+    make(`${key}.write`, () => [sourceStep], modern ? base : unit,
+      { destination: modern ? 'BaseUnits[0]' : 'calculated' });
+    program.handlers[key] = {
+      admit: (state, request, read) => {
+        if (modern) {
+          const current = read('calculated', 'units')[0];
+          const permanent = read('persistent', 'units')[0];
+          if (current.owner !== read('external', 'caster')) {
+            return { admitted: false, reason: 'current owner is not the caster' };
+          }
+          const present = permanent.OverlandEnchantmentFlags[field.modern]
+            || permanent.CombatEnchantmentFlags[field.modern];
+          return { admitted: !present, reason: present ? `${key} already occupies an overland or combat source`
+            : 'friendly group-1 target with an empty cast source' };
+        }
+        if (read('calculated', 'controller_idx') !== 0) {
+          return { admitted: false, reason: 'current controller is not the caster' };
+        }
+        const present = read('persistent', 'enchantments')
+          | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
+        return { admitted: !(present & field.dos), reason: present & field.dos
+          ? `${key} already present on a permanent, item or battle carrier`
+          : 'friendly target with no three-carrier collision' };
+      },
+      writeRoutine: `${key}.write`,
+      continue: modern
+        ? (state, request) => continueModernCombatCast(state, routines, request)
+        : (state, request) => continueDosCombatCast(state, routines, request),
+    };
+  }
+  // F272.5: Undead and Warlord Planewalking are condition flags whose innate controls declare
+  // the permanent carrier. A marked cast writes that carrier at the buffs position, then runs
+  // the ordinary recalculation so `c:undead` and the combat readers consume the landed state.
+  const conditionSteps = [
+    permanentCastFlagSteps(version, { undead: true }, true).find(step => step.id === 'undead:cast'),
+    ...(version === 'com2_warlord_1.5.12.9'
+      ? [permanentCastFlagSteps(version, { teleporting: true }, true)
+        .find(step => step.id === 'teleporting:cast')] : []),
+  ].filter(Boolean);
+  for (const sourceStep of conditionSteps) {
+    const key = sourceStep.sourceId;
+    make(`${key}.write`, () => [sourceStep], base,
+      { destination: modern ? 'BaseUnits[0]' : 'persistent' });
+    program.handlers[key] = {
+      admit: (state, request, read) => {
+        if (modern) {
+          const current = read('calculated', 'units')[0];
+          const permanent = read('persistent', 'units')[0];
+          if (current.owner !== read('external', 'caster')) {
+            return { admitted: false, reason: 'current owner is not the caster' };
+          }
+          const present = key === 'undead'
+            ? permanent.EnchantmentFlags.EncUndead
+              || permanent.CombatEnchantmentFlags.EncUndead
+              || permanent.OverlandEnchantmentFlags.EncUndead
+            : permanent.teleporting;
+          return { admitted: !present, reason: present
+            ? `${key} already occupies its permanent condition carrier`
+            : 'friendly target with an empty condition carrier' };
+        }
+        if (read('calculated', 'controller_idx') !== 0) {
+          return { admitted: false, reason: 'current controller is not the caster' };
+        }
+        const present = !!(read('persistent', 'mutations') & 0x20);
+        return { admitted: !present, reason: present
+          ? 'Undead is already present on the permanent mutation carrier'
+          : 'friendly target with no UM_UNDEAD mutation' };
+      },
+      writeRoutine: `${key}.write`,
+      continue: modern
+        ? (state, request) => continueModernCombatCast(state, routines, request)
+        : (state, request) => continueDosCombatCast(state, routines, request),
+    };
+  }
+  // F272.6: these marked modern curses land in the native combat-enchantment layer. The
+  // ordinary recalculation then copies them to the aggregate record consumed by the existing
+  // Hierophany, Mislead and Soul Flay readers.
+  const nativeCurseSources = modern ? [
+    // STAT-FORMULA[mislead:combatSource]
+    // PROVENANCE[mislead:combatSource]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=the direct Mislead/Liability caller and native combat store are bounded by F272.6; pointer=Reference docs/Caster binary/F264.1.evidence.md
+    { key: 'mislead', flag: 'EncMisfortune', versions: ['com2_1.05.11', 'com2_warlord_1.5.12.9'] },
+    // STAT-FORMULA[hierophany:combatSource]
+    // PROVENANCE[hierophany:combatSource]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the direct Hierophany caller and resistance outcome are bounded by F272.6; pointer=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS
+    { key: 'hierophany', flag: 'EncHierophany', versions: ['com2_warlord_1.5.12.9'] },
+    // STAT-FORMULA[soulFlay:combatSource]
+    // PROVENANCE[soulFlay:combatSource]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the direct Soul Flay caller and target admission are bounded by F272.6; pointer=Reference docs/Script source/Warlord 1.5.12.9/EnterCombat.CAS
+    { key: 'soulFlay', flag: 'EncSoulFlay', versions: ['com2_warlord_1.5.12.9'] },
+  ].filter(source => source.versions.includes(version)) : [];
+  for (const source of nativeCurseSources) {
+    const sourceStep = {
+      mislead: statStep({ id: 'mislead:combatSource', sourceId: 'mislead',
+        sourceLabel: 'Mislead / Liability', phase: 'debuffs',
+        writes: ['CombatEnchantmentFlags'], recordValues: true,
+        apply: u => { u.CombatEnchantmentFlags.EncMisfortune = true; } }),
+      hierophany: statStep({ id: 'hierophany:combatSource', sourceId: 'hierophany',
+        sourceLabel: 'Hierophany', phase: 'debuffs',
+        writes: ['CombatEnchantmentFlags'], recordValues: true,
+        apply: u => { u.CombatEnchantmentFlags.EncHierophany = true; } }),
+      soulFlay: statStep({ id: 'soulFlay:combatSource', sourceId: 'soulFlay',
+        sourceLabel: 'Soul Flay', phase: 'debuffs',
+        writes: ['CombatEnchantmentFlags'], recordValues: true,
+        apply: u => { u.CombatEnchantmentFlags.EncSoulFlay = true; } }),
+    }[source.key];
+    const { key } = source;
+    make(`${key}.write`, () => [sourceStep], base, { destination: 'BaseUnits[0]' });
+    program.handlers[key] = {
+      admit: (state, request, read) => {
+        const permanent = read('persistent', 'units')[0];
+        const current = read('calculated', 'units')[0];
+        if (key === 'mislead' && current.fantastic) {
+          return { admitted: false, reason: 'group 16 rejects calculated Fantastic' };
+        }
+        if (key === 'soulFlay' && permanent.fantastic) {
+          return { admitted: false, reason: 'Soul Flay target gate rejects permanent Fantastic' };
+        }
+        const present = permanent.EnchantmentFlags[source.flag]
+          || permanent.CombatEnchantmentFlags[source.flag]
+          || permanent.OverlandEnchantmentFlags[source.flag];
+        return { admitted: !present, reason: present
+          ? `${key} already occupies a native combat-enchantment carrier`
+          : 'eligible target with an empty native combat-enchantment carrier' };
+      },
+      writeRoutine: `${key}.write`,
+      continue: (state, request) => continueModernCombatCast(state, routines, request),
+    };
+  }
   if (!modern) installDosStatSchedule(program, () => plan, () => input);
   return program;
 }
@@ -1514,7 +1980,8 @@ function qualifyUnitCastInputs(input, program) {
     'toHitMod', 'toHitRtbMod', 'toBlkMod', 'hitChance', 'hitMelee', 'hitRanged', 'hitThrown',
     'hitBreath', 'cityWalls', 'nodeAura', 'wallOfFire', 'trueLight', 'darkness',
     'enemyEternalNight', 'enemyEyeOfHeaven', 'chaosSurge', 'rangedCheck', 'rangedDist',
-    'warpReality', 'hurricane', 'poxHost', 'generic', 'chaosChannels']);
+    'warpReality', 'hurricane', 'poxHost', 'generic', 'chaosChannels',
+    ...DOS_AURA_CONTEXT_KEYS]);
   // These are the explicitly inspected producer families. Unknown census producers are
   // unresolved, even if a future origin-table addition happens to name an inactive input.
   const excludedProducer = producer => /^(step:(?:b:marionette:|training:(?:pillarOfFaith:lucky|sanctaBasilica:|militaryWorkshop|armorclad|militaryDrilling|lavaSmelter:|energyCannon|temporalDrive|altarOfTheMoon|malnourished|motherFungus|powerEngine|magitekScience)|d:(?:blazeOfGlory|energyWeaponry|fortification|rust|pneumaField|venom)|b:(?:insulation|divineProtection|magitekEngine|eyeOfHeaven|bombsGrenades)|c:trueSight)|postChain:apply(?:HierophanyAbilityStrip|AngelicGuardiansEffects)|control:hillfort|grant:the item-power loop sets U.darkforce)/.test(producer);
@@ -1548,6 +2015,23 @@ function qualifyUnitCastInputs(input, program) {
           evidence: 'Reference docs/F272.4.dual-source-pilot.md' };
         continue;
       }
+      if (cell.producers.every(producer => producer === 'step:c:invulnerability:weaponImmunity')) {
+        program.coverage[cell.key] = input.markedAbilities?.invulnerability
+          ? { implemented: true, evidence: 'Reference docs/F279.4.migration-plan.md' }
+          : { evidence: 'Reference docs/F279.4.migration-plan.md', excludes: () => true };
+        continue;
+      }
+      if (cell.producers.every(producer => producer === 'step:b:eyeOfHeaven')) {
+        program.coverage[cell.key] = input.markedAbilities?.eyeOfHeaven
+          ? { implemented: true, evidence: 'Reference docs/Caster binary/F250.4.script-reconciliation.md' }
+          : { evidence: 'Reference docs/Caster binary/F250.4.script-reconciliation.md', excludes: () => true };
+        continue;
+      }
+      if (cell.producers.every(producer => producer === 'step:c:trueSight')) {
+        program.coverage[cell.key] = { implemented: true,
+          evidence: 'Reference docs/Caster binary/F250.2.combat.evidence.md' };
+        continue;
+      }
       if (cell.producers.every(producer => (producer === 'step:training:transmuteEquipment:materialGrant'
           && !(input.weapon === 'adamantium' && input.armor === 'orihalcon'))
         || (producer === 'step:training:glider:guardianWind' && domain.identity.unittype !== 360)
@@ -1566,24 +2050,72 @@ function qualifyUnitCastInputs(input, program) {
         && DOS_CAST_RIDER_KEYS.includes(cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/combat.c' };
+    } else if (!input.version.startsWith('com2')
+        && ['markedAbilities', 'innateAbilities'].includes(cell.category)
+        && dosAuraAbilityKeyInScope(input.version, cell.key.split(':')[1])) {
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
+    } else if (!input.version.startsWith('com2') && cell.key.startsWith('input:')
+        && DOS_AURA_CONTEXT_KEYS.includes(cell.key.slice(6).split('.')[0])
+        && dosAuraContextKeyInScope(input.version, cell.key.slice(6).split('.')[0])) {
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
     } else if (input.version.startsWith('com2') && cell.category === 'innateAbilities'
         && MODERN_CAST_RIDER_KEYS.includes(cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/Script source/CAS reference/Typedec.pas' };
+    } else if (cell.category === 'innateAbilities'
+        && input.version === 'com2_warlord_1.5.12.9'
+        && MODERN_CUSTOM_ATTRIBUTE_KEYS.includes(cell.key.split(':')[1])) {
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/Script source/Warlord 1.5.12.9/MASTER.CAS' };
+    } else if (cell.category === 'innateAbilities'
+        && MODERN_MOVEMENT_COMBAT_KEYS.includes(cell.key.split(':')[1])
+        && modernMovementCombatKeyInScope(input.version, cell.key.split(':')[1])) {
+      program.coverage[cell.key] = { implemented: true,
+        evidence: modernMovementCombatEvidence(input.version, cell.key.split(':')[1]) };
+    } else if (cell.category === 'innateAbilities'
+        && modernRageKeyInScope(input.version, cell.key.split(':')[1])) {
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/Script source/Warlord 1.5.12.9/MASTER.CAS; Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS' };
+    } else if (cell.category === 'innateAbilities'
+        && NATIVE_INNATE_KEYS.includes(cell.key.split(':')[1])
+        && (input.version.startsWith('com2') || !cell.key.endsWith(':lightningResist'))) {
+      program.coverage[cell.key] = { implemented: true,
+        evidence: input.version.startsWith('com2')
+          ? 'Reference docs/Script source/CAS reference/Typedec.pas'
+          : 'Reference docs/DOS reconstructed/combat.c' };
+    } else if (cell.category === 'markedAbilities'
+        && ['magicImmunity', 'missileImmunity'].includes(cell.key.split(':')[1])) {
+      program.coverage[cell.key] = { implemented: false, owner: 'native marked-immunity cast handlers',
+        reason: 'The marked record write is preserved by flat execution; native cast request construction is not migrated',
+        evidence: 'Calculator/stats_identity.js marked record writes and Reference docs/DOS reconstructed/combat.c' };
+    } else if (cell.category === 'markedAbilities'
+        && ['undead', 'teleporting', 'mislead', 'hierophany', 'soulFlay'].includes(cell.key.split(':')[1])) {
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/F279.4.migration-plan.md' };
     } else if (['initialization', 'records', 'externalScope', 'publication',
       'markedAbilities:holyWeapon', 'markedAbilities:holyArms', 'markedAbilities:marionettePrimary',
       'markedAbilities:resistElements', 'markedAbilities:elementalArmor',
+      'markedAbilities:trueSight', 'markedAbilities:eyeOfHeaven',
+      'markedAbilities:bless', 'markedAbilities:holyArmor', 'markedAbilities:invulnerability',
       ...(input.version.startsWith('com2') ? ['markedAbilities:fear', 'innateAbilities:fear',
         'markedAbilities:immolation', 'innateAbilities:immolation'] : []),
       ...(input.version === 'com2_warlord_1.5.12.9' ? ['markedAbilities:sanctify', 'innateAbilities:clergy',
+        'innateAbilities:mechanical', 'innateAbilities:sapiens',
         'markedAbilities:spiritLink', 'markedAbilities:destiny', 'markedAbilities:rust',
         'markedAbilities:lavaSmelterResistElements', 'markedAbilities:lavaSmelterElementalArmor'] : [])].includes(cell.key)
-      || (!input.version.startsWith('com2') && /^(?:markedAbilities|innateAbilities):(?:combatSummoned|survivalInstinct|charmOfLife)$/.test(cell.key))
+      || /^(?:markedAbilities|innateAbilities):(?:combatSummoned|survivalInstinct|charmOfLife)$/.test(cell.key)
       || (cell.key.startsWith('input:') && inputRoots.has(cell.key.slice(6).split('.')[0]))) {
-      program.coverage[cell.key] = { implemented: true, evidence: cell.key === 'markedAbilities:holyArms'
+      program.coverage[cell.key] = { implemented: true, evidence: /^(?:markedAbilities|innateAbilities):combatSummoned$/.test(cell.key)
+          ? (input.version.startsWith('com2')
+            ? 'Reference docs/Caster binary/Spells.CombatSummonUnit.pas'
+            : 'Reference docs/DOS reconstructed/R6.2f.evidence.md')
+          : cell.key === 'markedAbilities:holyArms'
           ? 'Reference docs/DOS reconstructed/F236.1.holy-weapon-sources.md'
           : /^(?:markedAbilities:(?:resistElements|elementalArmor|lavaSmelterResistElements|lavaSmelterElementalArmor))$/.test(cell.key)
-          || (['records', 'publication'].includes(cell.key) && (input.markedAbilities?.resistElements || input.markedAbilities?.elementalArmor))
+          || (['records', 'publication'].includes(cell.key) && (input.markedAbilities?.resistElements || input.markedAbilities?.elementalArmor
+            || input.markedAbilities?.bless || input.markedAbilities?.holyArmor || input.markedAbilities?.invulnerability))
           ? elementalEvidence : evidence,
         ...(cell.key === 'externalScope' && input.version === 'com2_warlord_1.5.12.9'
           && input.markedAbilities?.sanctify ? {

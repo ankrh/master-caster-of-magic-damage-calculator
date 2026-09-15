@@ -52,6 +52,7 @@ function runDerivationStageChecks(ctx) {
   runCastExecutionChecks(ctx);
   runRustPresenceChecks(ctx);
   runDosScheduleChecks(ctx);
+  runSummonAndDosAuraChecks(ctx);
   const version = 'com2_warlord_1.5.12.9';
 
   // Phase attribution is a step's declared position, so these assert on the emitted step
@@ -695,11 +696,11 @@ function runCastExecutionChecks(ctx) {
           `${version}: absence of cast Immolation preserves copied intrinsic Cold Immunity`);
       }
       const flat = ctx.deriveUnitStats({ ...supplied, innateAbilities: { lucky: true }, markedAbilities: { [key]: true } });
-      assertEqual(flat.castExecution.mode, 'flat', `${version}/${key}: unrelated closure stays on whole-run fallback`);
+      assertEqual(flat.castExecution.mode, 'cast', `${version}/${key}: native status closure stays on cast execution`);
       if (key === 'immolation') assert(flat.abilities.coldImmunity,
-        `${version}: whole-run fallback executes the shared Cold Immunity grant`);
+        `${version}: cast execution executes the shared Cold Immunity grant`);
       assert(flat.abilities[key] && flat.statTrace.some(event => event.id === `${key}:enchantment`),
-        `${version}/${key}: fallback publishes shared source consumer, not requested-map presence`);
+        `${version}/${key}: cast execution publishes shared source consumer, not requested-map presence`);
     }
   }
   for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
@@ -1312,4 +1313,102 @@ function runCreateUndeadRecordChecks(ctx) {
       assert(revenantStore && revenantStore.status === 'applied', 'Revenant stores permanent Undead');
     }
   }
+}
+
+// G06.D/G06.M/G02.D: summon and DOS aura inputs enter the native schedule at their actual
+// boundaries.  The DOS summon flag is external combat context; modern summon identity is a
+// recalculation input; DOS side-max auras are marked external sources rather than record fields.
+function runSummonAndDosAuraChecks(ctx) {
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    assert(!ctx.dosCombatSummonPredicateMatches(version, 50),
+      `${version}: R6.2f summon predicate rejects arbitrary source type 50`);
+  }
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00']) {
+    const unsupportedInput = baseUnitInput({ version,
+      identity: { version, templateId: 50, isHero: false, baseRace: 'High Men', baseFantastic: false },
+      markedAbilities: { combatSummoned: true } });
+    const unsupported = ctx.selectUnitCastExecution(unsupportedInput).qualification();
+    assert(unsupported.mode === 'flat'
+      && unsupported.cells.some(cell => cell.reason.includes('not recognized by Battle_Unit_Is_Summoned_Creature')),
+    `${version}: arbitrary combat summon source remains outside the DOS summon predicate`);
+
+    const recognized = ctx.deriveUnitStats(baseUnitInput({ version,
+      identity: { version, templateId: 158, isHero: false, baseRace: 'Chaos', baseFantastic: false },
+      markedAbilities: { combatSummoned: true } }));
+    assertEqual(recognized.castExecution.mode, 'cast',
+      `${version}: recognized combat summon source uses DOS native execution`);
+    const summonCall = recognized.castExecution.invocations
+      .find(call => call.routine === 'dos.initial.externalContext');
+    assert(summonCall && !Object.prototype.hasOwnProperty.call(summonCall.recordReads.external || {},
+      'combatSummoned'), `${version}: DOS load boundary does not consume post-elimination context`);
+    const resolved = ctx.resolveCombat(recognized, ctx.deriveUnitStats(baseUnitInput({ version })),
+      { version, isRanged: false });
+    assertEqual(resolved.aPostElimination.transition.writes.wp, 9,
+      `${version}: recognized summon publishes the post-elimination wp=9 transition`);
+  }
+
+  const com1Summon = ctx.resolveCombat(ctx.deriveUnitStats(baseUnitInput({ version: 'com_6.08',
+    identity: { version: 'com_6.08', templateId: 158, isHero: false,
+      baseRace: 'Chaos', baseFantastic: false } })),
+  ctx.deriveUnitStats(baseUnitInput({ version: 'com_6.08' })),
+  { version: 'com_6.08', isRanged: false });
+  assertEqual(com1Summon.aPostElimination, null,
+    'CoM 1 publishes no post-elimination state until its spell-table summon types are read');
+
+  const unsupportedCoM1 = ctx.selectUnitCastExecution(baseUnitInput({ version: 'com_6.08',
+    identity: { version: 'com_6.08', templateId: 50, isHero: false, baseRace: 'High Men', baseFantastic: false },
+    markedAbilities: { combatSummoned: true } })).qualification();
+  assert(unsupportedCoM1.mode === 'flat'
+    && unsupportedCoM1.cells.some(cell => cell.reason.includes('three converted unit types')),
+  'CoM 1 keeps arbitrary combat summons flat instead of inventing a source template id');
+
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const result = ctx.deriveUnitStats(baseUnitInput({ version,
+      markedAbilities: { combatSummoned: true } }));
+    assertEqual(result.castExecution.mode, 'cast', `${version}: combat-summoned identity uses modern native execution`);
+    assertEqual(result.abilities.liveFantastic, true,
+      `${version}: native combat summoning publishes live Fantastic`);
+    assert(result.statTrace.some(event => event.id === 'combatSummoned'),
+      `${version}: the native summon input reaches its positioned identity step`);
+  }
+  for (const [templateId, expectedRace] of [[158, 'Nature'], [211, 'Life']]) {
+    const warlordSummon = ctx.deriveUnitStats(baseUnitInput({
+      version: 'com2_warlord_1.5.12.9',
+      identity: { version: 'com2_warlord_1.5.12.9', templateId, isHero: false,
+        baseRace: 'High Men', baseFantastic: false },
+      markedAbilities: { combatSummoned: true },
+    }));
+    assertEqual(warlordSummon.abilities.liveRace, expectedRace,
+      `Warlord combat summon ${templateId} uses its spell realm`);
+    assert(warlordSummon.castExecution.invocations.some(call =>
+      call.routine === 'modern.combatSummon.identity'),
+    `Warlord combat summon ${templateId} writes persistent identity before recalculation`);
+  }
+  const baseCoM2CallToArms = ctx.deriveUnitStats(baseUnitInput({ version: 'com2_1.05.11',
+    identity: { version: 'com2_1.05.11', templateId: 113, isHero: false,
+      baseRace: 'High Men', baseFantastic: false }, markedAbilities: { combatSummoned: true } }));
+  assertEqual(baseCoM2CallToArms.castExecution.mode, 'cast',
+    'CoM 2 Call to Arms source type remains admitted by the summon route');
+  assertEqual(baseCoM2CallToArms.abilities.liveRace, 'Life',
+    'CoM 2 Call to Arms retains the native spell realm conversion');
+  assert(baseCoM2CallToArms.castExecution.invocations.some(call =>
+    call.routine === 'modern.combatSummon.identity'),
+  'CoM 2 Call to Arms writes persistent identity before recalculation');
+
+  const dosAura = ctx.deriveUnitStats(baseUnitInput({ version: 'com_6.08',
+    identity: { version: 'com_6.08', templateId: 50, isHero: false, baseRace: 'High Men', baseFantastic: false },
+    rtb: 3, rtbType: 'missile', def: 1,
+    markedAbilities: { guidingBeaconAura: 5, divineBarrierAura: 5, soulLinkerAura: 5 } }));
+  assertEqual(dosAura.castExecution.mode, 'cast', 'CoM 1 DOS aura contexts use native execution');
+  assertEqual(dosAura.rtb, 8, 'CoM 1 native Guiding Beacon reaches the shared ranged field');
+  assertEqual(dosAura.def, 6, 'CoM 1 native Divine Barrier reaches Defense');
+  assert(!dosAura.statTrace.some(event => event.id === 'soulLinkerAura'),
+    'CoM 1 native Soul Linker still refuses a non-Fantastic target at its live gate');
+  const nodeAura = ctx.deriveUnitStats(baseUnitInput({ version: 'mom_1.31',
+    identity: { version: 'mom_1.31', templateId: 50, isHero: false, baseRace: 'Chaos', baseFantastic: false },
+    atk: 1, def: 1, res: 1, rtb: 2, rtbType: 'missile', nodeAura: 'chaos' }));
+  assertEqual(nodeAura.castExecution.mode, 'cast', 'MoM Node Aura context uses native execution');
+  assertEqual(nodeAura.atk, 3, 'MoM Node Aura reaches native melee attack');
+  assert(nodeAura.statTrace.some(event => event.id === 'nodeAura'),
+    'MoM native battlefield schedule records Node Aura');
 }

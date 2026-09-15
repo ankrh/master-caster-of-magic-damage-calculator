@@ -1474,6 +1474,8 @@ function runSeedExecutionChecks(ctx, deps) {
     magicCurses, grantWrites, grantValueWrites, table, scopes } = deps;
   const seedFn = read('seedNonStatRecordFields');
   const uiDefs = read('abilityUiDefs()');
+  const nativeFields = new Set(Object.keys(read('UNIT_ENCHANTMENT_FIELDS')));
+  const scalarSeeded = seeded.filter(key => !nativeFields.has(key));
 
   const noRowIn = (key, version) => seedRefusesKeyIn(ctx, key, version);
 
@@ -1485,8 +1487,8 @@ function runSeedExecutionChecks(ctx, deps) {
     const carriable = seeded.filter(key => !noRowIn(key, version));
     const marked = Object.fromEntries(carriable.map(key => [key, true]));
     const seed = seedFn(version, marked, marked, marked);
-    assertSameKeyList(Object.keys(seed).sort(), [...seeded].sort(),
-      `${version}: the seed names exactly the record's non-stat fields`);
+    assertSameKeyList(Object.keys(seed).sort(), [...scalarSeeded].sort(),
+      `${version}: the seed names exactly the scalar record fields; native enchantments use carriers`);
     for (const key of seeded) {
       // Since F252.4 there is no exception: the template row is the whole rule. The two marked
       // immunities used to be forced false here however template-capable they were, which was the
@@ -1692,8 +1694,8 @@ function runMarkedImmunityPhaseChecks(ctx, deps) {
       [...marked.map(key => `${key}:marked`), 'guardianWind:cast'].sort(),
       `${version}: the immunities phase writes exactly the marked immunities`);
 
-    const run = (innate, markedHalf) => derive(baseUnitInput({
-      version, innateAbilities: innate, markedAbilities: markedHalf }));
+    const run = (innate, markedHalf) => read('prepareUnitStatCalculation')(baseUnitInput({
+      version, innateAbilities: innate, markedAbilities: markedHalf })).runFlat();
     const markEvent = (result, key) => result.statExecutionTrace
       .find(event => event.phase === 'immunities' && event.id === `${key}:marked`);
 
@@ -1798,8 +1800,8 @@ function runMarkedBuffPhaseChecks(ctx, deps) {
     const innate = controlOf(key, 'ability');
 
     for (const version of versions) {
-      const run = (innateHalf, markedHalf) => derive(baseUnitInput({
-        version, innateAbilities: innateHalf, markedAbilities: markedHalf }));
+      const run = (innateHalf, markedHalf) => read('prepareUnitStatCalculation')(baseUnitInput({
+        version, innateAbilities: innateHalf, markedAbilities: markedHalf })).runFlat();
       const event = result => result.statExecutionTrace
         .find(entry => entry.phase === 'buffs' && entry.id === `${key}:cast`);
       const inScope = scope.includes(version);
@@ -2056,7 +2058,9 @@ function runSapiensLabelChecks(ctx, deps) {
   const run = (version, unitType, innate, marked) => derive(baseUnitInput({
     version, unitType, innateAbilities: innate, markedAbilities: marked }));
   const event = result => result.statExecutionTrace.find(entry => entry.phase === 'buffs'
-    && ['spiritLink:sapiens', 'spiritLink:script:sapiens'].includes(entry.id));
+    && ['spiritLink:sapiens', 'spiritLink:script:sapiens'].includes(entry.id))
+    || result.statTrace.find(entry => entry.phase === 'buffs'
+      && ['spiritLink:sapiens', 'spiritLink:script:sapiens'].includes(entry.id));
 
   for (const version of versions) {
     const inScope = version === warlord;
@@ -2077,7 +2081,10 @@ function runSapiensLabelChecks(ctx, deps) {
       const innateOnly = statedInnate();
       assertEqual(!!innateOnly.abilities.sapiens, true,
         `${version}: the innate half carries the label where a template row offers it`);
-      assertEqual((event(innateOnly) || {}).status, 'skipped',
+      assertEqual(innateOnly.castExecution.admissions.length, 0,
+        `${version}: the innate label alone creates no Spirit Link cast request`);
+      assertEqual((event(innateOnly) || {}).status,
+        innateOnly.castExecution.mode === 'cast' ? undefined : 'skipped',
         `${version}: and the cast step stands down — the seed is the innate half's writer`);
     } else {
       assertSeedRefusesKey(statedInnate,
@@ -2266,7 +2273,14 @@ function runPermanentAttackRecordChecks(ctx) {
       + '     var r = inner(u, c); Object.assign(c.base, __basePatch); return r; } });'
       + '   return original(patched); };'
       + ' __restorePatch = function () { statStep = original; }; }())');
-    try { return derive(input); } finally {
+    try {
+      // This probe patches the permanent record at the copy boundary. Native ability inputs may
+      // select the cast executor, whose routine context does not expose the flat probe's `base`
+      // object to this test wrapper. The record gate itself is the claim under test, so inspect
+      // it through the direct flat preparation path when the production selector chooses cast.
+      return ctx.selectUnitCastExecution(input).mode === 'cast'
+        ? read('prepareUnitStatCalculation')(input).runFlat() : derive(input);
+    } finally {
       read('__restorePatch()');
       delete ctx.__basePatch;
     }

@@ -25,27 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 17 | **N01.a.M** | gaze fields. Exact cells/dependencies/acceptance in the filed plan. |
-| 20 | **N05.D** | provided auras, caster fields and Long Range, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 21 | **N05.M** | provided auras, caster fields and Long Range, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 22 | **N03.D** | innate attack properties and threshold readers, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 23 | **N03.M** | innate attack properties and threshold readers, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 24 | **N02.a.D** | magic/illusion immunity. Exact cells/dependencies/acceptance in the filed plan. |
-| 25 | **N02.b.D** | elemental/Death-race immunity. Exact cells/dependencies/acceptance in the filed plan. |
-| 26 | **N02.c.D** | missile/weapon immunity. Exact cells/dependencies/acceptance in the filed plan. |
-| 27 | **N04.D** | granted statuses and Lucky/Charmed thresholds, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 28 | **N02.a.M** | magic/illusion immunity. Exact cells/dependencies/acceptance in the filed plan. |
-| 29 | **N02.b.M** | elemental/Death-race immunity. Exact cells/dependencies/acceptance in the filed plan. |
-| 30 | **N02.c.M** | missile/weapon immunity. Exact cells/dependencies/acceptance in the filed plan. |
-| 31 | **F272.2b** | Bless/Holy Armor/Invulnerability, all five; approved B01/N02 prerequisites precede this row. |
-| 32 | **F272.2c** | True Sight all five and W Eye of Heaven; needs F272.2b and N02. |
-| 33 | **F272.5** | Migrate teleporting/undead admission and readers. Uses completed F279.4. |
-| 34 | **N04.M** | granted statuses and Lucky/Charmed thresholds, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 35 | **F272.6** | Migrate hierophany/mislead/soulFlay admission and readers. Uses completed F279.4. |
-| 36 | **N06.a** | custom attribute/label. Exact cells/dependencies/acceptance in the filed plan. |
-| 37 | **N06.b** | movement/combat properties. Exact cells/dependencies/acceptance in the filed plan. |
-| 38 | **N06.c** | Rage timing. Exact cells/dependencies/acceptance in the filed plan. |
-| 39 | **G06.D** | summon-route preparation, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 40 | **G06.M** | summon-route preparation, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 41 | **G02.D** | received/provided auras and wizard context, including W Gods Play Dices resistance, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 42 | **G02.M** | received/provided auras and wizard context, including W Gods Play Dices resistance, modern. Exact cells/dependencies/acceptance in the filed plan. |
@@ -630,6 +609,18 @@ suite is implied by this migration.
   assumptions rather than treating a historical deviation reference as proof. Uses completed F279.4.
 - **F272.6** migrate `hierophany`, `mislead` and `soulFlay`, with their admission, grants and
   record readers. Uses completed F279.4.
+
+**F272.2b closed 2026-09-15.**
+**F272.2c closed 2026-09-15.**
+**F272.5 closed 2026-09-15.**
+**F272.6 closed 2026-09-15.**
+**N06.a closed 2026-09-15.**
+**N06.b closed 2026-09-15.**
+**N06.c closed 2026-09-15.** Timing decision: no separate correction was required; retain the
+resolution-time alive-count model while the census's engine recalculation-timing predicate remains
+open.
+**G06.D closed 2026-09-15.** CoM 1 has no summon-predicate type row until its spell-table
+`unit_type` words are read from the binary.
 The old boundary-OR alternative is a possible user decision, not an implicit exemption. Any
 chosen deviation must be explicit under the contract's proposals process. The F279.5 audits check coverage
 of the whole census, including effects that are not members of F272's original list.

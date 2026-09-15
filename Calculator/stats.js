@@ -101,7 +101,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
     ...(version.startsWith('com2') ? { incombat: true,
       fear: !!input.innateAbilities?.fear, immolation: !!input.innateAbilities?.immolation,
       clergy: !!input.innateAbilities?.clergy,
-      EnchantmentFlags: { EncSanctify: false, EncMagic: false },
+      EnchantmentFlags: { EncSanctify: false, EncMagic: false, EncBless: false,
+        EncHolyArmor: false, EncInvulnerability: false, EncUndead: false },
       ItemEnchantmentFlags: {}, CombatEnchantmentFlags: {}, OverlandEnchantmentFlags: {} }
       : { enchantments: 0, item_enchantments: 0, Weapon_Plus1: 0 }),
     // The stat fields at their zero defaults; the real base values are the base phase's own
@@ -273,6 +274,9 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // already reads for its conversion. It is resolved here rather than beside that first consumer
   // because the realm-membership reader below starts from it.
   const undeadEnchantmentFlagAt = u => !!u.EnchantmentFlags?.EncUndead
+    || !!u.CombatEnchantmentFlags?.EncUndead
+    || !!u.OverlandEnchantmentFlags?.EncUndead
+    || !!(Number(u.mutations) & 0x20)
     || hasAbil(abilities, 'undead') || hasAbil(abilities, 'animated');
   // The same flag as the region-`c` classifier helpers read it, which is a later position and a
   // wider set. Three compiled blocks set `EncUndead` before the first helper call at $005A1274:
@@ -806,7 +810,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Inner Power's eligibility has no constant here any more: its block tests the *calculated*
   // record's Fire Immunity and Lightning Resist, so it is `c:innerPower`'s own `when`
   // (`combat_abilities.js`) and answers after `b:insulation` has written both (F200).
-  const misleadEligible = u => misleadActiveForUnit(abilities, u.fantastic, version);
+  const misleadEligible = u => castMode && isCoM2
+    ? !!(u.EnchantmentFlags?.EncMisfortune || u.CombatEnchantmentFlags?.EncMisfortune
+      || u.OverlandEnchantmentFlags?.EncMisfortune) && !u.fantastic
+    : misleadActiveForUnit(abilities, u.fantastic, version);
 
   const nodeAuraVal = input.nodeAura;
   // The modern node block, $005A25F0..$005A273C (`Units.RecalculateUnits.pas`), is one `case`
@@ -1071,7 +1078,11 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Rust has its own source-established record choice: F276 reads calculated
   // Fantastic at targeting time. This existing Soul Flay projection is separate.
   const soulFlayActiveAt = runCtx => version.startsWith('com2_warlord')
-    && !!(abilities && abilities.soulFlay)
+    && (castMode
+      ? !!(runCtx.base.EnchantmentFlags?.EncSoulFlay
+        || runCtx.base.CombatEnchantmentFlags?.EncSoulFlay
+        || runCtx.base.OverlandEnchantmentFlags?.EncSoulFlay)
+      : !!(abilities && abilities.soulFlay))
     && !runCtx.base.fantastic;
   // Read off the record at `b:soulFlay`'s own position, like Discipline's thresholds. Region `b`
   // runs before the region-`c` level ladder, so the value it reads is the persistent level
@@ -1272,7 +1283,11 @@ function prepareUnitStatCalculation(input, castMode = false) {
   const colossalStrength = isWarlord && !!(abilities && abilities.colossalStrength);
   // Stats are never negative in the engine, so a subtotal driven below zero scales as zero.
   const colossalScaled = (subtotal) => 1 + Math.floor(0.4 * Math.max(0, subtotal));
-  const holyArmorActive = !!(abilities && abilities.holyArmor);
+  // F272.2b: cast-mode Holy Armor is admitted through its native enchantment carrier. The flat
+  // path keeps the merged ability control for compatibility; the qualified path must wait until
+  // recalculation/specials has copied the admitted native flag into the aggregate record.
+  const holyArmorActive = (u, runCtx) => !!(abilities && abilities.holyArmor)
+    || (castMode && unitEnchantmentPresent(u, version, 'holyArmor', runCtx?.base || u));
   // Pillar of Faith (Warlord, Life rare city enchantment): +1 Resistance per qualifying
   // building in the training city — `PROVENANCE[pillarOfFaith]` (`stats_sequence.js`), whose
   // `CreateUnit.CAS` span is the `FAITH` accumulator. The script has no cap; the numeric input
@@ -2010,12 +2025,14 @@ function prepareUnitStatCalculation(input, castMode = false) {
     // functions of the running record, so each answers at its own step's position rather than
     // deciding, before the sequence, whether the step exists at all (F163).
     misleadEligible,
+    nativeMislead: castMode && isCoM2 && !!(input.nativeMarkedAbilities || {}).mislead,
     survivalInstinctEligible,
     // The hero flag itself, for the two blocks that test hero-ness rather than unit type
     // (Tactician's branch pair and Rebuild's phase choice). No conversion writes it, so it is
     // one value for the whole derivation and needs no position (F187).
     isHero,
     combatSummoned: !!effectiveAbilities.combatSummoned,
+    combatSummonedAt: castMode ? u => !!u.combatsummoned : null,
     // The Outlander reform block's eligibility record: the gate of `b:battleArmor` and
     // `b:magitekEngine`, neither of which has an ability key any more (F198).
     outlanderReform,
@@ -2541,7 +2558,13 @@ function prepareUnitStatCalculation(input, castMode = false) {
     sourceOrder: modernRecordProjectionOrder,
     writes: ['ranged', 'rangedtype', 'thrown', 'firebreath', 'lightningbreath',
       'hitchance', 'hitchancemelee', 'hitchanceranged', 'hitchancethrown',
-      'hitchancebreath', 'defendchance', 'doomgaze'],
+      'hitchancebreath', 'defendchance', 'doomgaze', 'attackflags',
+      'HolyBonus', 'ResistToAll', 'Spellability', 'longrange',
+      'lightningresist', 'negatefirststrike', 'firststrike', 'LargeShield', 'fear', 'Lucky',
+      'noncorporeal',
+      'immolation', 'invisible', 'magicimmunity', 'coldimmunity', 'missileImmunity',
+      'deathimmunity', 'Fireimmunity', 'poisonimmunity', 'stoningimmunity',
+      'illusionimmunity', 'weaponimmunity'],
     apply: u => {
       const channel = key => derivationContexts.find(context => context.channelKey === key);
       const ranged = channel('ranged');
@@ -2562,6 +2585,39 @@ function prepareUnitStatCalculation(input, castMode = false) {
       u.hitchancebreath = u.toHitBreath;
       u.defendchance = u.toBlk;
       u.doomgaze = u.doomGaze;
+      // N02/N03/N04/N05: publish the finished calculated values back into the exact UnitT
+      // members consumed by the modern combat routines. These are copies of the native record,
+      // not a second ability map; the public projection below reads them again.
+      const attackFlags = u.attackflags || {};
+      Object.assign(attackFlags, {
+        armorpiercing: !!(u.armorPiercing ?? attackFlags.armorpiercing),
+        doom: !!(u.doom ?? attackFlags.doom), illusion: !!(u.illusion ?? attackFlags.illusion),
+        supernatural: !!(u.supernatural ?? attackFlags.supernatural),
+      });
+      const nativeValue = (logical, native) => u[logical] ?? u[native];
+      const nativeFields = {
+        HolyBonus: nativeValue('holyBonus', 'HolyBonus'), ResistToAll: nativeValue('resistanceToAll', 'ResistToAll'),
+        Spellability: nativeValue('caster', 'Spellability') ? 1 : 0,
+        longrange: !!nativeValue('longRange', 'longrange'),
+        lightningresist: !!nativeValue('lightningResist', 'lightningresist'),
+        negatefirststrike: !!nativeValue('negateFirstStrike', 'negatefirststrike'),
+        firststrike: !!nativeValue('firstStrike', 'firststrike'),
+        LargeShield: !!nativeValue('largeShield', 'LargeShield'), fear: !!nativeValue('fear', 'fear'),
+        Lucky: !!nativeValue('lucky', 'Lucky'),
+        noncorporeal: !!nativeValue('nonCorporeal', 'noncorporeal'),
+        immolation: !!nativeValue('immolation', 'immolation'),
+        invisible: !!nativeValue('invisibility', 'invisible'),
+        magicimmunity: !!nativeValue('magicImmunity', 'magicimmunity'),
+        coldimmunity: !!nativeValue('coldImmunity', 'coldimmunity'),
+        missileImmunity: !!nativeValue('missileImmunity', 'missileImmunity'),
+        deathimmunity: !!nativeValue('deathImmunity', 'deathimmunity'),
+        Fireimmunity: !!nativeValue('fireImmunity', 'Fireimmunity'),
+        poisonimmunity: !!nativeValue('poisonImmunity', 'poisonimmunity'),
+        stoningimmunity: !!nativeValue('stoningImmunity', 'stoningimmunity'),
+        illusionimmunity: !!nativeValue('illusionImmunity', 'illusionimmunity'),
+        weaponimmunity: !!nativeValue('weaponImmunity', 'weaponimmunity'),
+      };
+      Object.assign(u, nativeFields);
     },
   }) : null;
   const executionStatSteps = modernNativeRecordProjection
@@ -2844,9 +2900,19 @@ function prepareUnitStatCalculation(input, castMode = false) {
   }
   // These booleans are the combat reader's projection of native enchantment carriers.
   // Neither a requested cast nor a stale convenience flag can publish protection on its own.
-  for (const key of ['resistElements', 'elementalArmor', 'flameBlade', 'guardianWind']) {
-    const present = unitEnchantmentPresent(statUnit, version, key, statRunContext.base);
+  for (const key of ['resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor',
+    'invulnerability', 'flameBlade', 'guardianWind']) {
+    const present = !castMode && key === 'trueSight'
+      ? !!statUnit.trueSight
+      : unitEnchantmentPresent(statUnit, version, key, statRunContext.base);
     if (present || key in grantedAbilities) grantedAbilities[key] = present;
+  }
+  if (castMode && Object.prototype.hasOwnProperty.call(statUnit, 'mutations')) {
+    const present = !!(Number(statUnit.mutations) & 0x20);
+    if (present || 'undead' in grantedAbilities) grantedAbilities.undead = present;
+  } else if (castMode && isCoM2 && statUnit.EnchantmentFlags) {
+    const present = !!statUnit.EnchantmentFlags.EncUndead;
+    if (present || 'undead' in grantedAbilities) grantedAbilities.undead = present;
   }
   // Qualified execution publishes the native carrier left by the admitted handler and final
   // recalculation. The temporary whole-run flat fallback has no positioned EncRust writer yet;
@@ -2911,6 +2977,67 @@ function prepareUnitStatCalculation(input, castMode = false) {
       }
     }
   }
+  // N02/N03/N04/N05: the remaining native ability readers use the finished DOS words and the
+  // modern UnitT members. Keep the compatibility ability names sourced from those words in cast
+  // mode, so a later consumer cannot accidentally fall back to the input map.
+  if (castMode && !isCoM2 && Object.prototype.hasOwnProperty.call(statUnit, 'Attribs_1')) {
+    const attribs1 = Number(statUnit.Attribs_1) || 0;
+    const attribs2 = Number(statUnit.Attribs_2) || 0;
+    const nativeAbilities = Number(statUnit.Abilities) || 0;
+    const attribs1Keys = {
+      fireImmunity: 0x0001, stoningImmunity: 0x0002, missileImmunity: 0x0004,
+      illusionImmunity: 0x0008, coldImmunity: 0x0010, magicImmunity: 0x0020,
+      deathImmunity: 0x0040, poisonImmunity: 0x0080, weaponImmunity: 0x0100,
+      lucky: 0x0400, caster: 0x6000,
+    };
+    const attribs2Keys = { resistanceToAll: 0x40, holyBonus: 0x80,
+      immolation: 0x08, fear: 0x20 };
+    const abilityKeys = {
+      largeShield: 0x0002, invisibility: 0x0040, nonCorporeal: 0x0800,
+      longRange: 0x0100, negateFirstStrike: 0x8000,
+    };
+    for (const [key, bit] of Object.entries(attribs1Keys)) grantedAbilities[key] = !!(attribs1 & bit);
+    for (const [key, bit] of Object.entries(attribs2Keys)) {
+      if (key === 'holyBonus' || key === 'resistanceToAll') continue;
+      grantedAbilities[key] = !!(attribs2 & bit);
+    }
+    const auraMagnitude = Number(statUnit.Spec_Att_Attrib) || 0;
+    if (attribs2 & attribs2Keys.holyBonus) grantedAbilities.holyBonus = auraMagnitude;
+    if (attribs2 & attribs2Keys.resistanceToAll) grantedAbilities.resistanceToAll = auraMagnitude;
+    for (const [key, bit] of Object.entries(abilityKeys)) grantedAbilities[key] = !!(nativeAbilities & bit);
+    for (const [key, bit] of Object.entries({ armorPiercing: 0x0001, firstStrike: 0x0002,
+      doom: 0x0010, illusion: 0x0040, supernatural: 0x2000 })) {
+      grantedAbilities[key] = !!((Number(statUnit.attack_attributes) || 0) & bit);
+    }
+  }
+  if (castMode && isCoM2 && Object.prototype.hasOwnProperty.call(statUnit, 'longrange')) {
+    const nativeFields = {
+      holyBonus: statUnit.HolyBonus, resistanceToAll: statUnit.ResistToAll,
+      caster: Number(statUnit.Spellability) > 0, longRange: !!statUnit.longrange,
+      armorPiercing: !!statUnit.attackflags?.armorpiercing, lightningResist: !!statUnit.lightningresist,
+      negateFirstStrike: !!statUnit.negatefirststrike, doom: !!statUnit.attackflags?.doom,
+      firstStrike: !!statUnit.firststrike, illusion: !!statUnit.attackflags?.illusion,
+      supernatural: !!statUnit.attackflags?.supernatural, largeShield: !!statUnit.LargeShield,
+      fear: !!statUnit.fear, lucky: !!statUnit.Lucky,
+      nonCorporeal: !!statUnit.noncorporeal, immolation: !!statUnit.immolation,
+      invisibility: !!statUnit.invisible, magicImmunity: !!statUnit.magicimmunity,
+      coldImmunity: !!statUnit.coldimmunity, missileImmunity: !!statUnit.missileImmunity,
+      deathImmunity: !!statUnit.deathimmunity, fireImmunity: !!statUnit.Fireimmunity,
+      poisonImmunity: !!statUnit.poisonimmunity, stoningImmunity: !!statUnit.stoningimmunity,
+      illusionImmunity: !!statUnit.illusionimmunity, weaponImmunity: !!statUnit.weaponimmunity,
+      teleporting: !!statUnit.teleporting,
+    };
+    Object.assign(grantedAbilities, nativeFields);
+  }
+  if (castMode && isCoM2) {
+    for (const [key, flag] of [['mislead', 'EncMisfortune'],
+      ['hierophany', 'EncHierophany'], ['soulFlay', 'EncSoulFlay']]) {
+      const present = !!(statUnit.EnchantmentFlags?.[flag]
+        || statUnit.CombatEnchantmentFlags?.[flag]
+        || statUnit.OverlandEnchantmentFlags?.[flag]);
+      if (present || key in grantedAbilities) grantedAbilities[key] = present;
+    }
+  }
   // Combat Discipline cancels an opposing First Strike from Elite (rank 3) up. It is a result
   // field, read by the exchange rather than by a step, so both of its terms come off the finished
   // record — the level `training:veterancy` wrote, less whatever `buffs:destiny:level` and
@@ -2970,7 +3097,13 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // (`stats_sequence.js`); the strip itself is `PROVENANCE[hierophanyAbilityStrip]`
   // (`stats_identity.js`). The calculator models only the landed outcome, so the strip is
   // unconditional when active.
-  combatAbilities = applyHierophanyAbilityStrip(combatAbilities, isWarlord);
+  const hierophanyPresent = castMode && isCoM2
+    ? !!(statUnit.EnchantmentFlags?.EncHierophany
+      || statUnit.CombatEnchantmentFlags?.EncHierophany
+      || statUnit.OverlandEnchantmentFlags?.EncHierophany)
+    : !!combatAbilities.hierophany;
+  combatAbilities = applyHierophanyAbilityStrip(
+    { ...combatAbilities, hierophany: hierophanyPresent }, isWarlord);
   if (castMode) combatAbilities = { ...combatAbilities, holyWeapon: !!statUnit.holyWeaponPresent };
   if (isWarlord && ('sanctify' in combatAbilities || statUnit.EnchantmentFlags.EncSanctify)) {
     combatAbilities = { ...combatAbilities, sanctify: !!statUnit.EnchantmentFlags.EncSanctify };

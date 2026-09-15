@@ -3,6 +3,7 @@
 // Future cast migrations supply source masks; this module never treats a request as a flag.
 const DOS_SPECIALS_FLAGS = Object.freeze({
   'guardianWind:enchantment': 0x00000002, trueSight: 0x00400000, endurance: 0x00002000,
+  'invulnerability:weaponImmunity': 0x80000000,
   bloodLust: 4, berserk: 4, animated: 0x10, blackChannels: 0x10,
   'blackChannels:race': 0x10, flameBlade: 0x00100000, lionheart: 0x04000000,
   ironSkin: 0x1000, stoneSkin: 0x0800, landLinking: 0x80,
@@ -62,6 +63,9 @@ function dosSpecialsSourcePlan(input, enchantments, mutations) {
   for (const [key, bit] of Object.entries({ ccDefense: 4, ccFlight: 8, ccFireBreath: 16, undead: 32 })) {
     marked[key] = !!(mutations & bit); delete innate[key];
   }
+  // UM_UNDEAD is already the native source consumed by the DOS c:undead step. Do not
+  // reintroduce it as a synthetic marked control when this helper rebuilds a Specials plan.
+  marked.undead = false;
   marked.holyWeapon = false;
   return prepareUnitStatCalculation({ ...input,
     armor: com && (enchantments & 0x08000000) ? 'orihalcon' : 'normal',
@@ -198,7 +202,8 @@ function installDosStatSchedule(program, getPlan, getInput) {
         let when = step.when;
         if (DOS_SPECIALS_MUTATIONS[step.id]) when = () => !!(mut & DOS_SPECIALS_MUTATIONS[step.id]);
         else if (step.id === 'undead') when = () => !!(mut & 32);
-        else if (['trueSight', 'flameBlade', 'guardianWind:enchantment'].includes(step.id))
+        else if (['trueSight', 'flameBlade', 'guardianWind:enchantment',
+          'invulnerability:weaponImmunity'].includes(step.id))
           when = () => !!(args.enchantments & DOS_SPECIALS_FLAGS[step.id]);
         else {
           const old = when;

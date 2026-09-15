@@ -135,6 +135,9 @@ const CAST_STEP_VERSION_SCOPES = Object.freeze({
   'buffs:spiritLink:overlandSource': SCOPE_WARLORD,
   'buffs:destiny:overlandSource': SCOPE_WARLORD,
   'debuffs:rust:combatSource': SCOPE_WARLORD,
+  'debuffs:mislead:combatSource': SCOPE_MODERN,
+  'debuffs:hierophany:combatSource': SCOPE_WARLORD,
+  'debuffs:soulFlay:combatSource': SCOPE_WARLORD,
   'buffs:apotheosis:clear:EncHeroism': SCOPE_WARLORD,
   'buffs:apotheosis:clear:EncHolyWeapon': SCOPE_WARLORD,
   'buffs:apotheosis:clear:EncHolyArmor': SCOPE_WARLORD,
@@ -177,6 +180,8 @@ const CAST_STEP_VERSION_SCOPES = Object.freeze({
 });
 
 const STEP_VERSION_SCOPES = Object.freeze({
+  'buffs:teleporting:cast': SCOPE_WARLORD,
+  'a:dos.constructor.mutationRead': SCOPE_DOS,
   ...CAST_STEP_VERSION_SCOPES,
   // --- template: the record the unit template ships, plus the construction patches ---
   'template:baseHitChance': SCOPE_MODERN,
@@ -249,12 +254,16 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'buffs:rebuild:cast': SCOPE_WARLORD,
   'buffs:vampirism:undeadCast': SCOPE_WARLORD,
   'buffs:revenant:undeadCast': SCOPE_WARLORD,
+  'buffs:undead:cast': SCOPE_ALL,
   // The Transmute Equipment cast's two writes (F256.2): the permanent flag, and the non-hero
   // arm's material re-equip. Warlord's alone — base CoM2's script set has no such spell.
   'buffs:transmuteEquipment:cast': SCOPE_WARLORD,
   'buffs:transmuteEquipment:materials': SCOPE_WARLORD,
   'buffs:spellLock:cast': SCOPE_COM_PLUS,
   'buffs:bless:cast': SCOPE_ALL,
+  'buffs:holyArmor:cast': SCOPE_ALL,
+  'buffs:invulnerability:cast': SCOPE_ALL,
+  'c:invulnerability:weaponImmunity': SCOPE_DOS,
   'buffs:invisibility:cast': SCOPE_ALL,
   'buffs:resistMagic:cast': SCOPE_ALL,
   'buffs:resistElements:cast': SCOPE_ALL,
@@ -292,6 +301,7 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'a:callToArmsPaladins': SCOPE_MODERN,
   'a:chosen': SCOPE_MODERN,
   'a:combatSummoned': SCOPE_MODERN,
+  'a:combatSummoned:realm': SCOPE_MODERN,
   // CoM 1 shares this step since F267.1; base CoM2 and CoM 1 are its two firing versions, and
   // the scope is wider than the firing set the same way `a:callToArmsPaladins`' is.
   'a:constructCatapult': SCOPE_COM_PLUS,

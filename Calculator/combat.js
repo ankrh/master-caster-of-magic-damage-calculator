@@ -19,6 +19,7 @@
 //   { phases, totalDmgToA, totalDmgToB,
 //     aRemHP, aHP, aAlive, bRemHP, bHP, bAlive }
 //   phases: array of { label, atkDist, defDist, atkHP, defHP, atkHPper, defHPper, atkFigs, defFigs } or null
+
 function resolveCombat(a, b, opts) {
   const isRanged = opts.isRanged;
   const ver = opts.version;
@@ -113,6 +114,16 @@ function resolveCombat(a, b, opts) {
   const bAlive = bState.alive;
   const bRemHP = bState.remHP;
 
+  // R6.2f's summon test is consumed after BU_ApplyDamage has eliminated a unit. Keep the
+  // transition beside combat resolution rather than admitting the caller flag to DOS loading.
+  const dosPostEliminationState = unit => {
+    if (!dosCombatSummonPredicateMatches(ver, unit.unittype)) return null;
+    return {
+      predicate: 'Battle_Unit_Is_Summoned_Creature',
+      transition: { when: 'Cur_Figures === 0', writes: { wp: 9 } },
+    };
+  };
+
   // Doom Damage: converts regular melee/ranged/thrown/breath attacks to exact damage (no to-hit, no defense).
   const aDoom = hasAbil(a.abilities, 'doom');
   const bDoom = hasAbil(b.abilities, 'doom');
@@ -143,6 +154,8 @@ function resolveCombat(a, b, opts) {
       bPostCombatCategoryDists: deterministicCombatCategoryDists(
         { ...initialCombatHealingStateMeans(b), healedDamage: 0 },
         'the exchange a Black-Sleeping attacker resolves to, for the defender,'),
+      aPostElimination: dosPostEliminationState(a),
+      bPostElimination: dosPostEliminationState(b),
       aRemHP, aHP: a.hp, aAlive,
       bRemHP, bHP: b.hp, bAlive,
     };
@@ -1200,12 +1213,16 @@ function resolveCombat(a, b, opts) {
       ['aHealedDamage', 'aBonusHpBenefit']);
     const exactBBenefitDist = jointCombinedMetricDist(joint,
       ['bHealedDamage', 'bBonusHpBenefit']);
+    const aDestroyPct = jointDestroyedProbability(joint, 'a', cappedDmgToA, aRemHP);
+    const bDestroyPct = jointDestroyedProbability(joint, 'b', cappedDmgToB, bRemHP);
 
     return {
       phases: breakdown.length > 0 ? breakdown : null,
       totalDmgToA, totalDmgToB,
-      aDestroyPct: jointDestroyedProbability(joint, 'a', cappedDmgToA, aRemHP),
-      bDestroyPct: jointDestroyedProbability(joint, 'b', cappedDmgToB, bRemHP),
+      aDestroyPct,
+      bDestroyPct,
+      aPostElimination: dosPostEliminationState(a),
+      bPostElimination: dosPostEliminationState(b),
       aLifeStealDist: exactARawDist,
       aLifeStealRawDist: exactARawDist,
       aLifeStealRawExpected: expectedDamage(exactARawDist),
@@ -1253,6 +1270,8 @@ function resolveCombat(a, b, opts) {
         bPostCombatCategoryDists: deterministicCombatCategoryDists(
           { ...initialCombatHealingStateMeans(b), healedDamage: 0 },
           'the volley an unseen defender refuses, for the defender,'),
+        aPostElimination: dosPostEliminationState(a),
+        bPostElimination: dosPostEliminationState(b),
         aRemHP, aHP: aTotalHP, aAlive,
         bRemHP, bHP: bTotalHP, bAlive,
       };
@@ -1376,6 +1395,8 @@ function resolveCombat(a, b, opts) {
       bPostCombatStateMean: rangedStateMeans.targetMeans,
       aPostCombatCategoryDists: rangedCategoryDists.sourceDists,
       bPostCombatCategoryDists: rangedCategoryDists.targetDists,
+      aPostElimination: dosPostEliminationState(a),
+      bPostElimination: dosPostEliminationState(b),
       aRemHP, aHP: a.hp, aAlive,
       bRemHP, bHP: b.hp, bAlive,
     };

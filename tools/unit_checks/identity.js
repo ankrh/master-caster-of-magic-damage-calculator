@@ -203,9 +203,14 @@ function runTemplateRankPermanentIdentityChecks(ctx) {
         const label = `${version}/${shapeName}/combatSummoned=${combatSummoned}`;
         if (result.castExecution.mode === 'cast') {
           const execution = result.castExecution;
-          const load = execution.invocations.find(call => call.routine === 'dos.load.typeImportAndClears');
-          const caller = execution.invocations.find(call => call.routine === 'dos.initial.externalContext');
-          assert(!!load && !!caller, `${label}: migrated identity has explicit load and caller boundaries`);
+          if (version.startsWith('com2')) {
+            assert(execution.invocations.some(call => call.routine === 'modern.recalculate.firstLoop'),
+              `${label}: migrated identity has an explicit modern recalculation boundary`);
+          } else {
+            const load = execution.invocations.find(call => call.routine === 'dos.load.typeImportAndClears');
+            const caller = execution.invocations.find(call => call.routine === 'dos.initial.externalContext');
+            assert(!!load && !!caller, `${label}: migrated identity has explicit load and caller boundaries`);
+          }
           for (const field of ['race', 'fantastic']) {
             assertEqual(result.abilities[field === 'race' ? 'baseRace' : 'baseFantastic'], shape[field === 'race' ? 'baseRace' : 'baseFantastic'],
               `${label}: permanent ${field} retains template identity`);
@@ -793,6 +798,358 @@ function runUnittypeIdTableChecks(ctx) {
   }
 }
 
+// N02/N03/N04/N05: native UnitT/BATTLE_UNIT fields are carried through preparation, copied into
+// the calculated record, and projected back to the public ability set.  The Death probes also pin
+// the reconstructed DOS race-immunity difference between MoM/CP and CoM1.
+function runNativeAbilityRecordChecks(ctx) {
+  const modernInput = baseUnitInput({ version: 'com2_1.05.11', innateAbilities: {
+    holyBonus: 2, resistanceToAll: 3, caster: true, longRange: true,
+    armorPiercing: true, lightningResist: true, negateFirstStrike: true, doom: true,
+    firstStrike: true, illusion: true, supernatural: true, largeShield: true,
+    fear: true, lucky: true, nonCorporeal: true, immolation: true,
+    invisibility: true,
+    magicImmunity: true, coldImmunity: true, missileImmunity: true, deathImmunity: true,
+    fireImmunity: true, poisonImmunity: true, stoningImmunity: true,
+    illusionImmunity: true, weaponImmunity: true,
+  } });
+  const modernProgram = ctx.buildUnitCastProgram(modernInput.version);
+  const modernRecords = modernProgram.prepare(modernInput);
+  const modernState = ctx.createCastState(modernInput.version, modernRecords);
+  modernProgram.initialize(modernState);
+  const modernExpected = {
+    HolyBonus: 2, ResistToAll: 3, Spellability: 1, longrange: true,
+    lightningresist: true, negatefirststrike: true, firststrike: true, LargeShield: true,
+    fear: true, Lucky: true, noncorporeal: true, immolation: true,
+    invisible: true, magicimmunity: true, coldimmunity: true, missileImmunity: true,
+    deathimmunity: true, Fireimmunity: true, poisonimmunity: true, stoningimmunity: true,
+    illusionimmunity: true, weaponimmunity: true,
+  };
+  for (const [field, value] of Object.entries(modernExpected)) {
+    assertEqual(modernState.persistent.units[0][field], value,
+      `modern persistent native record carries ${field}`);
+    assertEqual(modernState.calculated.units[0][field], value,
+      `modern calculated native record carries ${field}`);
+  }
+  for (const flag of ['armorpiercing', 'doom', 'illusion', 'supernatural']) {
+    assertEqual(modernState.persistent.units[0].attackflags[flag], true,
+      `modern persistent attackflags carries ${flag}`);
+    assertEqual(modernState.calculated.units[0].attackflags[flag], true,
+      `modern calculated attackflags carries ${flag}`);
+  }
+  const modernPublished = modernProgram.publish(modernState);
+  for (const [key, value] of Object.entries({
+    holyBonus: 2, resistanceToAll: 3, caster: true, longRange: true,
+    armorPiercing: true, lightningResist: true, negateFirstStrike: true, doom: true,
+    firstStrike: true, illusion: true, supernatural: true, largeShield: true,
+    fear: true, lucky: true, nonCorporeal: true, immolation: true,
+    invisibility: true, magicImmunity: true, coldImmunity: true, missileImmunity: true,
+    deathImmunity: true, fireImmunity: true, poisonImmunity: true, stoningImmunity: true,
+    illusionImmunity: true, weaponImmunity: true,
+  })) {
+    assertEqual(modernPublished.abilities[key], value, `modern publication reads native ${key}`);
+  }
+  assertEqual(ctx.selectUnitCastExecution(modernInput).mode, 'cast',
+    'an active modern native ability selects cast execution');
+
+  const dosInput = baseUnitInput({ version: 'mom_cp_1.60.00',
+    identity: ctx.createCustomUnitIdentity('mom_cp_1.60.00',
+      { isHero: false, baseRace: 'High Men', baseFantastic: false }), innateAbilities: {
+    holyBonus: 3, resistanceToAll: 3, caster: true, longRange: true,
+    armorPiercing: true, negateFirstStrike: true, doom: true, firstStrike: true,
+    illusion: true, supernatural: true, largeShield: true, fear: true, lucky: true,
+    nonCorporeal: true, immolation: true, invisibility: true, magicImmunity: true, coldImmunity: true,
+    missileImmunity: true, deathImmunity: true, fireImmunity: true, poisonImmunity: true,
+    stoningImmunity: true, illusionImmunity: true, weaponImmunity: true,
+  } });
+  dosInput.version = 'mom_cp_1.60.00';
+  const dosProgram = ctx.buildUnitCastProgram(dosInput.version);
+  const dosState = ctx.createCastState(dosInput.version, dosProgram.prepare(dosInput));
+  dosProgram.initialize(dosState);
+  const dosExpected = {
+    Attribs_1: 0x0001 | 0x0002 | 0x0004 | 0x0008 | 0x0010 | 0x0020 | 0x0040
+      | 0x0080 | 0x0100 | 0x0400 | 0x6000,
+    Attribs_2: 0x0008 | 0x0020 | 0x0040 | 0x0080,
+    Abilities: 0x0002 | 0x0040 | 0x0100 | 0x0800 | 0x8000,
+  };
+  for (const [field, value] of Object.entries(dosExpected)) {
+    assertEqual(dosState.persistent[field], value, `DOS persistent native record carries ${field}`);
+    assertEqual(dosState.calculated[field], value, `DOS calculated native record carries ${field}`);
+  }
+  const dosPublished = dosProgram.publish(dosState);
+  for (const [key, value] of Object.entries({
+    holyBonus: 3, resistanceToAll: 3, caster: true, longRange: true,
+    armorPiercing: true, negateFirstStrike: true, doom: true, firstStrike: true,
+    illusion: true, supernatural: true, largeShield: true, fear: true, lucky: true,
+    nonCorporeal: true, immolation: true, invisibility: true, magicImmunity: true, coldImmunity: true,
+    missileImmunity: true, deathImmunity: true, fireImmunity: true, poisonImmunity: true,
+    stoningImmunity: true, illusionImmunity: true, weaponImmunity: true,
+  })) {
+    assertEqual(dosPublished.abilities[key], value, `DOS publication reads native ${key}`);
+  }
+  assertEqual(ctx.selectUnitCastExecution(dosInput).mode, 'cast',
+    'an active DOS native ability selects cast execution');
+
+  // Marked Magic/Missile Immunity remains on the explicit flat path until its spell-request
+  // handlers are migrated. The selector must still preserve the marked ability through that
+  // path instead of silently treating the native-domain match as a qualified cast.
+  for (const version of ['mom_cp_1.60.00', 'com2_1.05.11']) {
+    const markedInput = baseUnitInput({ version, markedAbilities: { magicImmunity: true } });
+    const markedSelection = ctx.selectUnitCastExecution(markedInput);
+    const markedQualification = markedSelection.qualification();
+    assertEqual(markedSelection.mode, 'flat', `${version}: marked Magic Immunity keeps flat execution`);
+    assert(markedQualification.missing.includes('request-construction:markedAbilities:magicImmunity'),
+      `${version}: marked Magic Immunity exposes its unresolved request construction`);
+    assert(ctx.deriveUnitStats(markedInput).abilities.magicImmunity,
+      `${version}: flat execution preserves marked Magic Immunity`);
+  }
+
+  for (const [version, expectedBits, expectedPoison] of [
+    ['mom_1.31', 0x0040, false], ['mom_cp_1.60.00', 0x00D8, true],
+    ['com_6.08', 0x0000, false],
+  ]) {
+    const input = baseUnitInput({ version,
+      identity: ctx.createCustomUnitIdentity(version,
+    { isHero: false, baseRace: 'Death', baseFantastic: true }) });
+    input.version = version;
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(input));
+    program.initialize(state);
+    assertEqual(state.persistent.Attribs_1 & 0x00F8, expectedBits,
+      `${version}: Death race supplies native elemental/immunity bits`);
+    const published = program.publish(state);
+    const expectedNative = { deathImmunity: 0x0040, coldImmunity: 0x0010,
+      illusionImmunity: 0x0008 };
+    for (const [key, bit] of Object.entries(expectedNative)) {
+      assertEqual(!!published.abilities[key], !!(expectedBits & bit),
+        `${version}: Death race publishes ${key} from its native bit`);
+    }
+    assertEqual(published.abilities.poisonImmunity, expectedPoison,
+      `${version}: Death race poison immunity follows source data`);
+  }
+  const modernDeath = baseUnitInput({ version: 'com2_1.05.11',
+    identity: ctx.createCustomUnitIdentity('com2_1.05.11',
+      { isHero: false, baseRace: 'Death', baseFantastic: true }) });
+  const modernDeathProgram = ctx.buildUnitCastProgram(modernDeath.version);
+  const modernDeathState = ctx.createCastState(modernDeath.version,
+    modernDeathProgram.prepare(modernDeath));
+  modernDeathProgram.initialize(modernDeathState);
+  const modernDeathPublished = modernDeathProgram.publish(modernDeathState);
+  for (const key of ['deathImmunity', 'coldImmunity', 'illusionImmunity', 'poisonImmunity']) {
+    assertEqual(!!modernDeathPublished.abilities[key], false,
+      `modern Death race does not synthesize ${key}`);
+  }
+
+  const missing = modernProgram.prepare(modernInput);
+  delete missing.persistent.units[0].magicimmunity;
+  let message = '';
+  try {
+    modernProgram.initialize(ctx.createCastState(modernInput.version, missing));
+  } catch (error) {
+    message = error.message;
+  }
+  assert(message.includes('persistent modern native ability record.magicimmunity'),
+    'missing native modern ability field fails before recalculation');
+
+  const validDosIdentity = {
+    mom_1_31: ctx.createCustomUnitIdentity('mom_1.31',
+      { isHero: false, baseRace: 'High Men', baseFantastic: false }),
+    mom_cp_1_60_00: ctx.createCustomUnitIdentity('mom_cp_1.60.00',
+      { isHero: false, baseRace: 'High Men', baseFantastic: false }),
+    com_6_08: ctx.createUnitIdentity({ version: 'com_6.08', templateId: 1,
+      baseRace: 'Generic', baseFantastic: false, isHero: false }),
+  };
+  // F272.2c: direct True Sight casts use the native carrier in every engine, while Warlord's
+  // Eye of Heaven remains a distinct early calculated grant on that same native record.
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08',
+    'com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const identity = validDosIdentity[version.replaceAll('.', '_')];
+    const input = baseUnitInput({ version, ...(identity ? { identity } : {}),
+      markedAbilities: { trueSight: true } });
+    const result = ctx.deriveUnitStats(input);
+    assertEqual(result.castExecution.mode, 'cast', `${version}: True Sight selects native cast execution`);
+    assert(result.abilities.trueSight && result.abilities.illusionImmunity,
+      `${version}: True Sight reaches its native reader and Illusion Immunity`);
+    assert(result.statTrace.some(event => event.id === 'trueSight'),
+      `${version}: True Sight reader is present in the invocation trace`);
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(input));
+    ctx.executeCastRequests(state, program, ctx.unitCastRequests(input));
+    const current = version.startsWith('com2') ? state.calculated.units[0] : state.calculated;
+    if (version.startsWith('com2')) {
+      assert(state.persistent.units[0].CombatEnchantmentFlags.EncTrueSight
+        && current.EnchantmentFlags.EncTrueSight,
+      `${version}: direct cast stores and aggregates native True Sight`);
+    } else {
+      assert((current.enchantments & 0x00400000) !== 0,
+        `${version}: direct cast stores DOS native True Sight`);
+    }
+  }
+  const eyeInput = baseUnitInput({ version: 'com2_warlord_1.5.12.9',
+    markedAbilities: { eyeOfHeaven: true } });
+  const eyeResult = ctx.deriveUnitStats(eyeInput);
+  assertEqual(eyeResult.castExecution.mode, 'cast', 'Warlord Eye of Heaven selects native execution');
+  assert(eyeResult.abilities.eyeOfHeaven && eyeResult.abilities.trueSight
+    && eyeResult.abilities.illusionImmunity,
+  'Warlord Eye of Heaven grants calculated True Sight before its Illusion reader');
+  assert(eyeResult.statTrace.some(event => event.id === 'eyeOfHeaven')
+    && eyeResult.statTrace.some(event => event.id === 'trueSight'),
+  'Warlord Eye of Heaven trace keeps its grant and reader distinct');
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08',
+    'com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const identity = validDosIdentity[version.replaceAll('.', '_')];
+    const input = baseUnitInput({ version, ...(identity ? { identity } : {}),
+      markedAbilities: { undead: true } });
+    const result = ctx.deriveUnitStats(input);
+    assertEqual(result.castExecution.mode, 'cast', `${version}: Undead selects native cast execution`);
+    assert(result.abilities.undead && result.abilities.liveRace === 'Death'
+      && result.abilities.liveFantastic,
+      `${version}: Undead native carrier reaches the identity conversion`);
+    assert(result.statExecutionTrace.some(event => event.id === 'undead:cast')
+      && result.statTrace.some(event => event.id === 'undead'),
+    `${version}: Undead cast and reader remain distinct in the trace`);
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(input));
+    ctx.executeCastRequests(state, program, ctx.unitCastRequests(input));
+    if (version.startsWith('com2')) {
+      assert(state.persistent.units[0].EnchantmentFlags.EncUndead
+        && state.calculated.units[0].EnchantmentFlags.EncUndead,
+      `${version}: direct cast stores native EncUndead`);
+    } else {
+      assert((state.persistent.mutations & 0x20) !== 0,
+        `${version}: direct cast stores DOS UM_UNDEAD`);
+    }
+    const innateAndMarked = { ...input, innateAbilities: { undead: true } };
+    const refusalProgram = ctx.buildUnitCastProgram(version);
+    const refusalState = ctx.createCastState(version, refusalProgram.prepare(innateAndMarked));
+    const refusalRequest = ctx.unitCastRequests(innateAndMarked)[0];
+    ctx.executeCastRequests(refusalState, refusalProgram, [refusalRequest]);
+    assert(!refusalState.events.find(event => event.kind === 'admission').admitted,
+      `${version}: an existing native Undead carrier refuses a repeat cast`);
+  }
+  const planewalkingInput = baseUnitInput({ version: 'com2_warlord_1.5.12.9',
+    markedAbilities: { teleporting: true } });
+  const planewalkingResult = ctx.deriveUnitStats(planewalkingInput);
+  assertEqual(planewalkingResult.castExecution.mode, 'cast',
+    'Warlord Planewalking selects native cast execution');
+  assert(planewalkingResult.abilities.teleporting
+    && planewalkingResult.statExecutionTrace.some(event => event.id === 'teleporting:cast'),
+  'Warlord Planewalking stores and publishes native Teleporting');
+  for (const testCase of [
+    { version: 'com2_1.05.11', key: 'mislead', flag: 'EncMisfortune' },
+    { version: 'com2_warlord_1.5.12.9', key: 'hierophany', flag: 'EncHierophany' },
+    { version: 'com2_warlord_1.5.12.9', key: 'soulFlay', flag: 'EncSoulFlay' },
+  ]) {
+    const input = baseUnitInput({ version: testCase.version,
+      markedAbilities: { [testCase.key]: true } });
+    const result = ctx.deriveUnitStats(input);
+    assertEqual(result.castExecution.mode, 'cast',
+      `${testCase.version}/${testCase.key}: native curse selects cast execution`);
+    assert(result.abilities[testCase.key]
+      && result.statExecutionTrace.some(event => event.id === `${testCase.key}:combatSource`),
+    `${testCase.version}/${testCase.key}: native carrier reaches the reader`);
+    assert(result.statExecutionTrace.some(event => event.id === testCase.key
+      && event.status === 'applied'),
+    `${testCase.version}/${testCase.key}: the stat reader consumes the landed native carrier`);
+    const program = ctx.buildUnitCastProgram(testCase.version);
+    const state = ctx.createCastState(testCase.version, program.prepare(input));
+    const request = ctx.unitCastRequests(input)[0];
+    ctx.executeCastRequests(state, program, [request, { ...request, id: `${request.id}:repeat` }]);
+    const admissions = state.events.filter(event => event.kind === 'admission');
+    assert(admissions[0].admitted && !admissions[1].admitted,
+      `${testCase.version}/${testCase.key}: native carrier refuses a repeat cast`);
+    assert(state.persistent.units[0].CombatEnchantmentFlags[testCase.flag]
+      && state.calculated.units[0].EnchantmentFlags[testCase.flag],
+    `${testCase.version}/${testCase.key}: native combat flag is copied to the aggregate record`);
+    if (['mislead', 'soulFlay'].includes(testCase.key)) {
+      const fantasticInput = { ...input, identity: { templateId: 50,
+        baseRace: 'High Men', baseFantastic: true } };
+      const refused = ctx.deriveUnitStats(fantasticInput);
+      assert(!refused.castExecution.admissions.find(event => event.kind === 'admission').admitted
+        && !refused.statExecutionTrace.some(event => event.id === testCase.key
+          && event.status === 'applied'),
+      `${testCase.version}/${testCase.key}: Fantastic target refusal leaves the reader inactive`);
+    }
+  }
+  // N06.a: Warlord custom attributes and labels are template record fields. Their presence must
+  // select native preparation, survive the BaseUnits seed, and remain distinct from a cast mark.
+  for (const key of ['clergy', 'mechanical', 'sapiens']) {
+    const input = baseUnitInput({ version: 'com2_warlord_1.5.12.9',
+      innateAbilities: { [key]: true } });
+    const result = ctx.deriveUnitStats(input);
+    assertEqual(result.castExecution.mode, 'cast',
+      `Warlord ${key}: custom attribute/label selects native preparation`);
+    assert(result.abilities[key],
+      `Warlord ${key}: custom attribute/label survives native publication`);
+    const prepared = ctx.buildUnitCastProgram(input.version).prepare(input);
+    assert(prepared.persistent.units[0][key] === true,
+      `Warlord ${key}: native persistent record carries the template field`);
+  }
+  const conflictingCustom19 = baseUnitInput({ version: 'com2_warlord_1.5.12.9',
+    innateAbilities: { mechanical: true, clergy: true } });
+  const conflictResult = ctx.deriveUnitStats(conflictingCustom19);
+  assertEqual(conflictResult.castExecution.mode, 'flat',
+    'Warlord Mechanical and Clergy conflict stays outside native qualification');
+  assert(conflictResult.castExecution.qualification.cells.some(cell => cell.reason.includes('Custom19')),
+    'Warlord Mechanical and Clergy conflict is reported as a native scalar collision');
+  // N06.b: modern movement/combat template fields must use native preparation and survive the
+  // persistent/calculated record copy. Merging is the CoM2 and Warlord field; the other four are Warlord-only.
+  for (const testCase of [
+    { version: 'com2_1.05.11', key: 'merging' },
+    { version: 'com2_warlord_1.5.12.9', key: 'amplifier' },
+    { version: 'com2_warlord_1.5.12.9', key: 'bloodSucker' },
+    { version: 'com2_warlord_1.5.12.9', key: 'flying' },
+    { version: 'com2_warlord_1.5.12.9', key: 'merging' },
+    { version: 'com2_warlord_1.5.12.9', key: 'sailing' },
+  ]) {
+    const input = baseUnitInput({ version: testCase.version,
+      innateAbilities: { [testCase.key]: true } });
+    const result = ctx.deriveUnitStats(input);
+    assertEqual(result.castExecution.mode, 'cast',
+      `${testCase.version}/${testCase.key}: movement/combat field selects native preparation`);
+    assert(result.abilities[testCase.key],
+      `${testCase.version}/${testCase.key}: movement/combat field survives native publication`);
+    const prepared = ctx.buildUnitCastProgram(testCase.version).prepare(input);
+    assert(prepared.persistent.units[0][testCase.key] === true,
+      `${testCase.version}/${testCase.key}: native persistent record carries the template field`);
+    const absentInput = baseUnitInput({ version: testCase.version });
+    const absent = ctx.buildUnitCastProgram(testCase.version).prepare(absentInput);
+    assert(absent.persistent.units[0][testCase.key] === false,
+      `${testCase.version}/${testCase.key}: native persistent record initializes the field when absent`);
+  }
+  // N06.c: NORAGE reads permanent Rage, while resolution supplies the current alive count. The
+  // values pin the retained model with one pre-combat casualty and one additional combat casualty;
+  // they do not claim to settle the census's open engine recalculation-timing predicate.
+  const rageInput = baseUnitInput({ version: 'com2_warlord_1.5.12.9', figs: 3, dmg: 4, hp: 4,
+    atk: 2, innateAbilities: { rage: true } });
+  const rageResult = ctx.deriveUnitStats(rageInput);
+  assertEqual(rageResult.castExecution.mode, 'cast',
+    'Warlord Rage selects native preparation');
+  assert(rageResult.abilities.rage,
+    'Warlord Rage survives native publication');
+  const ragePrepared = ctx.buildUnitCastProgram(rageInput.version).prepare(rageInput);
+  assert(ragePrepared.persistent.units[0].rage === true,
+    'Warlord Rage is carried by the native persistent record');
+  const rageAbsent = baseUnitInput({ version: 'com2_warlord_1.5.12.9' });
+  const rageAbsentPrepared = ctx.buildUnitCastProgram(rageAbsent.version).prepare(rageAbsent);
+  assert(rageAbsentPrepared.persistent.units[0].rage === false,
+    'Warlord Rage initializes false when the native control is absent');
+  let outOfScopeRageError = null;
+  try {
+    ctx.deriveUnitStats(baseUnitInput({ version: 'com2_1.05.11',
+      innateAbilities: { rage: true } }));
+  } catch (error) {
+    outOfScopeRageError = error;
+  }
+  assert(outOfScopeRageError && outOfScopeRageError.message.includes("'rage' is stated")
+    && outOfScopeRageError.message.includes('com2_1.05.11'),
+  'Rage outside Warlord is rejected explicitly at the input boundary');
+  const rageUnit = ctx.normalizeCombatUnit(rageResult, rageInput.version);
+  assertEqual(ctx.applyRage(2, rageUnit, 2), 3,
+    'Warlord Rage adds the pre-combat casualty to melee attack');
+  assertEqual(ctx.applyRage(2, rageUnit, 1), 4,
+    'Warlord Rage adds the later combat casualty at resolution time');
+}
+
 function runIdentityChecks(ctx) {
   runIdentityProjectionChecks(ctx);
   runTemplateRankPermanentIdentityChecks(ctx);
@@ -808,6 +1165,7 @@ function runIdentityChecks(ctx) {
   runModernCastAttackRecordChecks(ctx);
   runModernCastGazeRecordChecks(ctx);
   runModernCastRiderRecordChecks(ctx);
+  runNativeAbilityRecordChecks(ctx);
   runInputBoundaryRecordChecks(ctx);
   runUnittypeIdTableChecks(ctx);
   runCardStateIdentityChecks(ctx);

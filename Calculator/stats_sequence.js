@@ -80,8 +80,10 @@ function baseStatSteps(ctx) {
     // enchantment half is a write here (F252.4). Basilica's Paladin Magic Immunity is its
     // own earlier training write to the same field.
     ...markedImmunitySteps(cardMarkedAbilities),
-    ...permanentCastFlagSteps(version, cardMarkedAbilities),
+    ...permanentCastFlagSteps(version, cardMarkedAbilities, castMode),
     ...elementalCastSteps(version, cardMarkedAbilities),
+    ...protectionCastSteps(version, cardMarkedAbilities),
+    ...(version.startsWith('com2_') ? [] : [dosInvulnerabilityWeaponImmunityStep()]),
     ...remainingRustTargetCastSteps(version, cardMarkedAbilities),
     // F279.5 removes flat assumed-admission placement; executor uses these native stores.
     ...modernDualSourceCastSteps(cardMarkedAbilities),
@@ -725,7 +727,7 @@ function precalcScriptStatSteps(ctx) {
     abilByPhase, abilities, bombsGrenadesActive, channels, explosiveEligibleAt,
     ffRegularBonusAt,
     fieryFuryRtbWrite, goblinPoxAtkMod, goblinPoxDefMod, goblinPoxResMod, godsPlayDicesResMod,
-    greatUnbindingActive, isHero, isWarlord,
+    greatUnbindingActive, isHero, isWarlord, castMode,
     marionette, marionetteAttackBonus, marionetteDefenseBonus, marionetteOwned,
     marionetteStrayed, natureLinkActive, outlanderReform,
     plagueActive, poxHostActive, poxHostIsGoblin, rangedTypeFields,
@@ -1271,9 +1273,13 @@ function precalcScriptStatSteps(ctx) {
     // The enemy gaze half is combat resolution's, not a write to this unit.
     // PROVENANCE[eyeOfHeaven]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:6:f97cc6ea721d5f75291b8e43
     statStep({ id: 'eyeOfHeaven', sourceId: 'eyeOfHeaven', sourceLabel: 'Eye of Heaven',
-      phase: 'b', writes: ['trueSight'],
+      phase: 'b', writes: [castMode ? 'EnchantmentFlags' : 'trueSight'],
+      ...(castMode ? { recordValues: true } : {}),
       when: () => isWarlord && !!abilities.eyeOfHeaven,
-      apply: u => { u.trueSight = true; } }),
+      apply: u => {
+        if (castMode) u.EnchantmentFlags.EncTrueSight = true;
+        else u.trueSight = true;
+      } }),
   ];
 }
 
@@ -1617,7 +1623,10 @@ function magicCalcBinaryStatSteps(ctx) {
     // PROVENANCE[trueSight]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:3:ab6658debac3b3919bf52ecd | Reference docs/DOS reconstructed/unitcalc.c@span:1:b33bb019c9f493fb83dacbed | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:3:7ed2253998ce93313ee2e86e | Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:5:4e6f968fae0403b40874b647
     statStep({ id: 'trueSight', sourceId: 'trueSight', sourceLabel: 'True Sight',
       phase: 'c', writes: ['illusionImmunity'],
-      when: u => !!u.trueSight,
+      when: u => !!u.trueSight
+        || (version.startsWith('com2_')
+          ? !!u.EnchantmentFlags?.EncTrueSight
+          : !!(Number(u.enchantments) & 0x00400000)),
       apply: u => { u.illusionImmunity = true; } }),
     ...abilByPhase.cBeforeHolyArmor,
     // The DOS half of the Chaos Channels fire-breath write, beside the demon-skin armor and
@@ -1690,7 +1699,7 @@ function magicCalcBinaryStatSteps(ctx) {
     // PROVENANCE[holyArmor]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:4:6281d5747830e7e40ac6cf0b | Reference docs/DOS reconstructed/unitcalc.c@span:7:b231f176981bd4242bc56846 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:8:45297c88e316d31043568fb9
     statStep({ id: 'holyArmor', phase: 'c',
       writes: ['def', 'toBlk'],
-      when: () => holyArmorActive,
+      when: (u, ctx) => holyArmorActive(u, ctx),
       apply: u => {
         if (isCoMVersion && u.def > 5) u.toBlk += 10;
         else u.def += 2;
@@ -2152,7 +2161,8 @@ function magicCalcScriptStatSteps(ctx) {
     // crosses the hook boundary deliberately"). So the gate is a record read at this step's own
     // rank rather than a constant naming both enchantments (F201).
     statStep({ id: 'trueSight', sourceId: 'trueSight', sourceLabel: 'True Sight',
-      phase: 'd', writes: secondaryHitFieldsFor(['ranged']), when: u => !!u.trueSight,
+      phase: 'd', writes: secondaryHitFieldsFor(['ranged']),
+      when: u => !!u.trueSight || !!u.EnchantmentFlags?.EncTrueSight,
       apply: u => {
         for (const target of secondaryHitTargets) {
           if (target.kindAt(u) === 'ranged') u[target.field] += 5;
@@ -2459,7 +2469,11 @@ function magicCalcScriptStatSteps(ctx) {
       apply: u => { u.def -= roundTiesToEven(u.def / 10); } }),
     // PROVENANCE[hierophany]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:8:d2bbbf57ed3ded3bf92652f9
     statStep({ id: 'hierophany', phase: 'd', writes: ['def'],
-      when: () => isWarlord && !!(abilities && abilities.hierophany),
+      when: (u, runCtx) => isWarlord && (castMode
+        ? !!(runCtx.base.EnchantmentFlags?.EncHierophany
+          || runCtx.base.CombatEnchantmentFlags?.EncHierophany
+          || runCtx.base.OverlandEnchantmentFlags?.EncHierophany)
+        : !!(abilities && abilities.hierophany)),
       apply: u => { u.def = Math.floor(u.def * 0.5); } }),
   ];
 }

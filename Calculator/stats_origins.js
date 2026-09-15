@@ -646,7 +646,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   ],
   holyArmor: [
     { origin: 'buffs', versions: SCOPE_ALL,
-      producers: ['cast:Holy Armor writes its flag on the unit'] },
+      producers: ['step:buffs:holyArmor:cast'] },
   ],
   // The provided/received pair. These two rows are not one key written twice: the `template` row
   // is the *ability* control — the unit's own record field, `BaseUnits[i].HolyBonus` — and the
@@ -716,7 +716,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   ],
   invulnerability: [
     { origin: 'buffs', versions: SCOPE_ALL,
-      producers: ['cast:Invulnerability writes its flag on the unit'] },
+      producers: ['step:buffs:invulnerability:cast'] },
   ],
   iron: [
     { origin: 'nonRecord', versions: SCOPE_WARLORD,
@@ -1267,8 +1267,8 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     // `ability_gating.js`; F252.3).
     { origin: 'template', versions: SCOPE_MODERN,
       producers: ['control'] },
-    { origin: 'buffs', versions: SCOPE_MODERN,
-      producers: ['cast:the Planewalking cast writes Teleporting on the unit'] },
+    { origin: 'buffs', versions: SCOPE_WARLORD,
+      producers: ['cast:the Planewalking cast writes native permanent Teleporting'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
       producers: ['postChain:applyHierophanyAbilityStrip'] },
   ],
@@ -1394,11 +1394,11 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     // normalisation and no engine derives an Undead ability bit from it, so ticking the innate
     // control declares that the permanent record already carries `EncUndead` / the `UM_UNDEAD`
     // mutation. `INNATE_CONDITION_FLAG_KEYS` (`ability_gating.js`) is where that is stated in
-    // full (F252.3). Neither row is a record field yet, so neither takes a positioned write here.
+    // full (F252.3). The marked row below is the positioned write for the native carrier.
     { origin: 'template', versions: SCOPE_ALL,
       producers: ['control'] },
     { origin: 'buffs', versions: SCOPE_ALL,
-      producers: ['cast:the Undead cast writes EncUndead on the unit'] },
+      producers: ['step:buffs:undead:cast'] },
   ],
   upgradedExplosive: [
     { origin: 'derived', versions: SCOPE_WARLORD,
@@ -1455,6 +1455,8 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   weaponImmunity: [
     { origin: 'template', versions: SCOPE_ALL,
       producers: ['control'] },
+    { origin: 'regionC', versions: SCOPE_DOS,
+      producers: ['step:c:invulnerability:weaponImmunity'], admits: ['invulnerability'] },
     { origin: 'training', versions: SCOPE_WARLORD,
       producers: ['step:training:lavaSmelter:weaponImmunity'] },
     { origin: 'regionB', versions: SCOPE_WARLORD,

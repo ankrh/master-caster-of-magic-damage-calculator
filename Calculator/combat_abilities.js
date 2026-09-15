@@ -708,9 +708,14 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // (UnitCalcPre.CAS!NOVAMPIRISM!+3 "IF ( ISHERO(U) = 0 ) THEN { GOTO", OLSpell.CAS!NOTMARKOFCONQUEROR!+7 "IF (ISHERO(TU)=0) THEN {") — never as a race or Fantastic test. Reading them off
   // the live token instead made any Fantastic conversion answer the hero question (F187).
   const isHeroUnit = !!identityPredicates.isHero;
+  // Modern UnitT carries combatsummoned. Cast-mode identity consumers must read that native
+  // field at their own position; the flat path retains the public ability projection fallback.
+  const combatSummonedAt = identityPredicates.combatSummonedAt
+    || (() => !!abilities.combatSummoned);
   // The two eligibility predicates that read the *calculated* identity. The caller supplies them
   // as functions of the running record, so each is answered where its own block stands (F163).
   const misleadEligibleAt = identityPredicates.misleadEligible || (() => true);
+  const nativeMislead = !!identityPredicates.nativeMislead;
   const survivalInstinctEligibleAt = identityPredicates.survivalInstinctEligible || (() => true);
   // The Outlander reform block's eligibility record (`deriveOutlanderReformRecord`,
   // `stats_identity.js`). Battle Armor and Magitek Engine are two of the nine states the
@@ -1021,7 +1026,7 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // permanent record's Ranged field carrying strength, with no type test — which is the
   // `ctx.slots.persistentRanged` gate, read off `ctx.base` at this step's own rank, so Thrown
   // and Breath are unaffected.
-  if (hasAbil(abilities, 'mislead')) {
+  if (hasAbil(abilities, 'mislead') || nativeMislead) {
     // PROVENANCE[mislead]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:15:bc3d65175e46c59dd1bcbd1f
     abilityStep('mislead', 'e', { writes: ['atk', 'def', 'res', ...attackWrites],
       when: u => misleadEligibleAt(u),
@@ -1123,7 +1128,7 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
     // visible in the chain, as a step present and unfired (F244.3h).
     // PROVENANCE[breakthrough:normal]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:16:3ca5011dcfb4738952b30067 | TABLE=Reference docs/Script source/CoM2 1.05.11 base/MODDING.INI@span:8:06d8d5bae6b5fee3340ddf09 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/MODDING.INI@span:8:06d8d5bae6b5fee3340ddf09
     abilityStep('breakthrough:normal', 'c', { writes: ['atk'],
-      when: (u, ctx) => !combatSummoned && !ctx.base.fantastic,
+      when: (u, ctx) => !combatSummonedAt(u) && !ctx.base.fantastic,
       apply: (u, ctx) => { addToSlot(u, ctx, 'melee', 1); } });
     // PROVENANCE[breakthrough:noncorporeal]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:9:fa4543aa4289101fada66dad
     if (nonCorporeal) {
@@ -1131,8 +1136,9 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
         apply: (u, ctx) => { addToSlot(u, ctx, 'melee', 1); u.def += 1; } });
     }
     // PROVENANCE[breakthrough:combatSummoned]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:9:0f491fbb9d925602e7b57300
-    if (combatSummoned) {
+    if (combatSummoned || identityPredicates.combatSummonedAt) {
       abilityStep('breakthrough:combatSummoned', 'c', { writes: ['atk', 'def'],
+        when: u => combatSummonedAt(u),
         apply: (u, ctx) => { addToSlot(u, ctx, 'melee', 1); u.def += 1; } });
     }
   }

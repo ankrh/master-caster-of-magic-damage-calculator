@@ -69,6 +69,32 @@ const UNITTYPE_IDS = [
   { prefix: 'com2_warlord', ids: { nightGoblins: 356 } },
 ];
 
+// R6.2f E6 compares the battle unit's stored type against the five spell-defined DOS summon
+// types and the Demon type. These are source ids, not a general Fantastic or Summoned Unit label:
+// arbitrary custom units must not enter this predicate merely because the caller supplied the
+// combat-summoned context. The roster rows provide the same type bytes for both MoM builds.
+// PROVENANCE[dosCombatSummonPredicate]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00;
+// gap=the type-byte table is reconstructed from R6.2f and the MoM roster, but has no anchor
+// manifest entry yet; CoM 1's spell-table unit_type words are not yet read, so com_6.08 has no
+// row; pointer=Reference docs/DOS reconstructed/R6.2f.evidence.md
+const DOS_COMBAT_SUMMON_PREDICATE_TYPES = Object.freeze({
+  'mom_1.31': Object.freeze([158, 169, 187, 191, 192, 194]),
+  'mom_cp_1.60.00': Object.freeze([158, 169, 187, 191, 192, 194]),
+});
+
+function dosCombatSummonPredicateMatches(version, unittype) {
+  return !!DOS_COMBAT_SUMMON_PREDICATE_TYPES[version]
+    && DOS_COMBAT_SUMMON_PREDICATE_TYPES[version].includes(unittype);
+}
+
+function modernCombatSummonRealm(version, unittype) {
+  if (version === 'com2_1.05.11' && unittype === 113) return 'Life';
+  if (version === 'com2_warlord_1.5.12.9') {
+    return { 158: 'Nature', 211: 'Life' }[unittype] || null;
+  }
+  return null;
+}
+
 // The ids the selected version has, as one map. Rows compose in declaration order, so a more
 // specific prefix overrides a broader one rather than sitting beside it.
 function unittypeIdsForVersion(version) {
@@ -458,6 +484,7 @@ function identityConversionSteps(u, abilities, version) {
   const isCallToArmsPaladins = !!(isBaseCoM2
     && combatSummonedValue
     && sourceUnitType === 113);
+  const modernSummonRealm = modernCombatSummonRealm(version, sourceUnitType);
   // Fiery Fury and Sanctify read the permanent record, not the running one: `BASEFANTASTIC(U)`
   // and `ISHERO(U)` are base-record predicates in UnitCalcPre.CAS. `BASEFANTASTIC(U)` is the base
   // unit data "before applying continuous effects such as buffs or curses"
@@ -550,6 +577,14 @@ function identityConversionSteps(u, abilities, version) {
     statStep({ id: 'combatSummoned', phase: 'a', writes: ['fantastic'],
       when: () => isModern && combatSummonedValue,
       apply: u => { u.fantastic = true; } }),
+    // CombatSummonUnit stores the spell realm on BaseUnits before the recalculation. The
+    // calculated identity mirrors that source write for the landed record; arbitrary custom
+    // types retain their stated realm because no spell source id was supplied.
+    // PROVENANCE[combatSummoned:realm]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9;
+    // sources=Reference docs/Caster binary/Spells.CombatSummonUnit.pas@span:21:1650fe50059f7cde525a29fd | TABLE=Reference docs/CoM2 data tables.md@span:47:4ef4c2a5afbe7fbb2e1c0dd4
+    statStep({ id: 'combatSummoned:realm', phase: 'a', writes: ['race', 'fantastic'],
+      when: () => isModern && combatSummonedValue && !!modernSummonRealm,
+      apply: u => { u.race = modernSummonRealm; u.fantastic = true; } }),
     // PROVENANCE[chosen]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:7:c9d9c1b29c14707318605a05 | TABLE=Reference docs/Script source/CoM2 1.05.11 base/MODDING.INI@span:1:f9fdc8e8e8cb9c94edf0f936 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/MODDING.INI@span:1:f9fdc8e8e8cb9c94edf0f936
     statStep({ id: 'chosen', phase: 'a', writes: ['race', 'fantastic'],
       // `B.unittype = ChosenUnitID` (`Units.RecalculateUnits.pas:1611`) is the write this block
@@ -661,6 +696,7 @@ function identityConversionSteps(u, abilities, version) {
     // PROVENANCE[undead]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:5:e9bb34d05b36853748045d37 | Reference docs/DOS reconstructed/unitcalc.c@span:8:204c1ca5e5884733de92e687 | Reference docs/DOS reconstructed/unitcalc.c@span:19:6f6aeaf7cbc23a280cd7996e | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:17:b7e9d476a7f9ec33bbaca56c | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:10:53a2c4bd769924b58f286c8d
     statStep({ id: 'undead', sourceLabel: 'Undead', phase: 'c', writes: ['race', 'fantastic'],
       when: u => !!u.EnchantmentFlags?.EncUndead
+        || !!(Number(u.mutations) & 0x20)
         || hasAbil(abilities, 'undead') || hasAbil(abilities, 'animated'),
       apply: u => { u.race = 'Death'; u.fantastic = true; } }),
     // The No Heal normalization block, $005A0420..$005A04A9 — `if U.CombatEnchantmentFlags`
@@ -748,7 +784,7 @@ const POSITIONED_GRANT_FIELDS = [
   // reachable from an input rather than only from the two steps' order: a Wanderer marked Spell
   // Lock is refused the whole strayed package, which is what the script does.
   'spellLock',    // `b:marionette:spellLock`  ->  `b:marionette:strayedPackage`'s skip
-  'trueSight',    // `b:eyeOfHeaven`  ->  `c:trueSight`, `d:trueSight`
+  'trueSight',    // `buffs:trueSight:cast`/`b:eyeOfHeaven` -> `c:trueSight`, `d:trueSight`
   'fireImmunity',    // `b:insulation`, `b:marionette:books:fireImmunity`  ->  `c:innerPower`
   'lightningResist', // `b:insulation`, `b:marionette:books:lightningResist`  ->  `c:innerPower`
   'magicImmunity',   // template, Basilica training and `immunities:magicImmunity:marked`
@@ -780,7 +816,7 @@ const POSITIONED_GRANT_FIELDS = [
 // which is the interaction that retired F209's last flag-versus-delta ruling — F244.3e),
 // `lucky` (`b:divineProtection` writes it, `c:lucky` reads it, and combat resolution reads the
 // finished value — `combat_phases.js`, MoM 1.31's enemy melee penalty), `trueSight`
-// (`b:eyeOfHeaven` writes it, `c:trueSight` and `d:trueSight` read it), `fireImmunity` and
+// (`buffs:trueSight:cast`/`b:eyeOfHeaven` write it, `c:trueSight` and `d:trueSight` read it), `fireImmunity` and
 // `lightningResist` (`b:insulation` writes them, `c:innerPower`'s eligibility test reads them),
 // and `mechanical` (`buffs:rebuild` writes it — the hero-branch `b:rebuild` does not, because its
 // script line writes the calculated record and every reader asks for the permanent one, F217.3 —
@@ -832,7 +868,8 @@ const POSITIONED_GRANT_WRITES = [
   'mechanical',       // `buffs:rebuild` — `SETSTAT(TU,SCustomAttribute,1,1)`; the hero
                       // branch writes selector 0, which nothing reads (F217.3)
   'supernatural',     // `buffs:destiny:supernatural` — `B.attackflags.supernatural := True`
-  'trueSight',        // `b:eyeOfHeaven`
+  'trueSight',        // `buffs:trueSight:cast` and `b:eyeOfHeaven`
+  'undead',           // native EncUndead / UM_UNDEAD -> `c:undead`
   'illusionImmunity', // `c:trueSight`, `training:temporalDrive`
   'fireImmunity',     // `b:insulation`
   'lightningResist',  // `b:insulation`
@@ -1121,6 +1158,10 @@ function abilityDefsForCalcKey(key) {
   }
   return abilityDefsByCalcKey.get(key) || [];
 }
+function markedControlVisibleInVersion(key, version) {
+  const defs = ENCHANTMENT_DEFS.filter(def => (def.calcKey || def.key) === key);
+  return defs.length === 0 || defs.some(def => !abilityVersionGated(def, version));
+}
 function abilityValueStatesGrant(key, value) {
   // Absence first, and not through the def: a select's off test is `value !== options[0][0]`,
   // which reads an *unstated* key as active. The maps here are partial — a card states only the
@@ -1180,9 +1221,9 @@ function seedNonStatRecordFields(version, innate, effective, supplied) {
       // Does the marked half change what the seed would carry? For a flag that is a change in
       // truthiness, so an enchantment control the card merely offers and leaves unticked is not a
       // contribution; for a value field any stated difference is.
-      const markedContributes = isValueField
+      const markedContributes = markedControlVisibleInVersion(key, version) && (isValueField
         ? (supplied[key] !== innate[key] && supplied[key] != null)
-        : (!!supplied[key] !== !!innate[key]);
+        : (!!supplied[key] !== !!innate[key]));
       if (markedContributes && !abilityMarkedWriteIsPositioned(key, version)) {
         throw new Error(`seedNonStatRecordFields: '${key}' is seeded from the innate half in `
           + `${version}, and the marked half also states it, but no positioned `
@@ -1193,6 +1234,9 @@ function seedNonStatRecordFields(version, innate, effective, supplied) {
       seed[key] = isValueField ? innate[key] : !!innate[key];
       continue;
     }
+    // A control hidden by this version's UI gate is not part of the record contract, even when
+    // a low-level fixture states it directly. Ignore that out-of-scope mark before the fail-loud
+    // origin checks below; visible controls still require an origin and an admitted write.
     // The caller's own statement of a key this version cannot carry anywhere (F253.1). The seed
     // has no template row to put it in and no transform wrote it, so the two arms below erase it;
     // where the key also has **no origin row at all in this version** there is no positioned step
@@ -1293,7 +1337,7 @@ function markedImmunitySteps(marked) {
 // equivalence to this pre-cast flag/True Sight shortcut still depends on record and schedule
 // migration. The spans below remain the Magic Immunity resistance mechanism alone.
 // `record` is the sequence record — `magicImmunity` and `illusionImmunity` are seeded by the
-// template phase and `trueSight` is written by `buffs:trueSight`, all of which rank ahead of every
+// template phase and `trueSight` is written by `buffs:trueSight:cast`, all of which rank ahead of every
 // `debuffs` step, so the answer is a positioned read rather than a projection of the finished set.
 // `eyeOfHeaven` stays a captured nonRecord input in this implementation. Warlord UnitCalcPre
 // grants current True Sight at the early recalculation hook, under the owning wizard's combat
@@ -1304,7 +1348,13 @@ function markedImmunitySteps(marked) {
 // PROVENANCE[curseImmunityRefusal]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Combat.ResolutionHelpers.pas@span:2:52d7a21af8d678318152f8fc | Reference docs/Caster binary/Combat.ResolutionHelpers.pas@span:3:402d57bfe8325957749d4792 | Reference docs/DOS reconstructed/combat.c@span:4:1a301c9fa03a6936a7e8bf35 | Reference docs/DOS reconstructed/combat.c@span:10:e890804f95697a32ae069372
 function curseRefusedByImmunity(record, key, version, eyeOfHeaven) {
   const eye = !!(version && version.startsWith('com2_warlord') && eyeOfHeaven);
-  const illusionImmune = !!(record.illusionImmunity || record.trueSight || eye);
+  const trueSight = !!record.trueSight
+    || (version && version.startsWith('com2_')
+      ? !!(record.EnchantmentFlags?.EncTrueSight
+        || record.CombatEnchantmentFlags?.EncTrueSight
+        || record.OverlandEnchantmentFlags?.EncTrueSight)
+      : !!(Number(record.enchantments) & 0x00400000));
+  const illusionImmune = !!(record.illusionImmunity || trueSight || eye);
   if (record.magicImmunity && MAGIC_IMMUNITY_GATED_CURSES.includes(key)) return true;
   return illusionImmune && ILLUSION_IMMUNITY_GATED_CURSES.includes(key);
 }
@@ -1442,6 +1492,10 @@ const FLAME_BLADE_FIELD = Object.freeze({ modern: 'EncFlameBlade', dos: 0x001000
 const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   resistElements: { modern: 'EncResistElements', dos: 0x0200 },
   elementalArmor: { modern: 'EncElementalArmor', dos: 0x0400 },
+  trueSight: { modern: 'EncTrueSight', dos: 0x00400000 },
+  bless: { modern: 'EncBless', dos: 0x02000000 },
+  holyArmor: { modern: 'EncHolyArmor', dos: 0x20000000 },
+  invulnerability: { modern: 'EncInvulnerability', dos: 0x80000000 },
   flameBlade: FLAME_BLADE_FIELD,
   // Fiery Blade names the permanent-source publication of this same native enchantment.
   fieryBlade: FLAME_BLADE_FIELD,
@@ -1486,6 +1540,39 @@ function elementalCastSteps(version, marked) {
   ];
 }
 
+// F272.2b: the three protection spells share the combat cast source shape. Modern UnitT stores
+// them in the combat enchantment layer; DOS carries them in the battle-unit enchantment mask.
+// Aggregate readers remain engine-owned so a marked card cannot publish a protection without a
+// native source carrier.
+function protectionCastStep(version, marked, key) {
+  const modern = version.startsWith('com2_');
+  const labels = { bless: 'Bless', holyArmor: 'Holy Armor', invulnerability: 'Invulnerability' };
+  return { sourceId: key, sourceLabel: labels[key],
+    writes: [modern ? 'CombatEnchantmentFlags' : 'enchantments'], recordValues: true,
+    when: () => !!marked[key], apply: u => {
+      const field = UNIT_ENCHANTMENT_FIELDS[key];
+      if (modern) u.CombatEnchantmentFlags[field.modern] = true;
+      else u.enchantments = (u.enchantments | field.dos) >>> 0;
+    } };
+}
+
+function protectionCastSteps(version, marked) {
+  // PROVENANCE[holyArmor:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=direct-cast admission and call timing are assumed from the shared protection source shape; pointer=Reference docs/DOS reconstructed/unitcalc.c
+  // PROVENANCE[invulnerability:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=direct-cast admission and call timing are assumed from the shared protection source shape; pointer=Reference docs/DOS reconstructed/unitcalc.c
+  return [
+    statStep({ id: 'holyArmor:cast', phase: 'buffs', ...protectionCastStep(version, marked, 'holyArmor') }),
+    statStep({ id: 'invulnerability:cast', phase: 'buffs', ...protectionCastStep(version, marked, 'invulnerability') }),
+  ];
+}
+
+function dosInvulnerabilityWeaponImmunityStep() {
+  // PROVENANCE[invulnerability:weaponImmunity]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=the native specials write is known, but this calculator's carrier-to-reader projection remains scoped to F272.2b; pointer=Reference docs/DOS reconstructed/unitcalc.c
+  return statStep({ id: 'invulnerability:weaponImmunity', phase: 'c',
+    sourceId: 'invulnerability', sourceLabel: 'Invulnerability',
+    writes: ['weaponImmunity'], when: u => !!(u.enchantments & 0x80000000),
+    apply: u => { u.weaponImmunity = true; } });
+}
+
 // Source creation grants needed by Rust's persistent clear targets. The Glider's
 // later overland-only repair does not run during a combat recalculation.
 function rustTargetTrainingSteps() {
@@ -1524,7 +1611,7 @@ function remainingRustTargetCastSteps(version, marked) {
   ];
 }
 
-function permanentCastFlagSteps(version, marked) {
+function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
   const isWarlord = !!(version && version.startsWith('com2_warlord'));
   const isCoM2 = !!(version && version.startsWith('com2'));
   const isCoM1 = version === 'com_6.08';
@@ -1550,7 +1637,31 @@ function permanentCastFlagSteps(version, marked) {
       when: () => !!cast.revenant,
       apply: u => { u.EnchantmentFlags.EncUndead = true; } })] : []),
     // PROVENANCE[trueSight:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F250.2 establishes BaseUnits combat and overland-layer stores consistent with modern True Sight index 41. See Reference docs/Caster binary/F250.2.overland-store.evidence.md. Modern local group/index assignments and combat/overland continuation order are known. Runtime installation, full admission and flag-layer/pass equivalence remain open. See Reference docs/Caster binary/F250.2.truesight-continuation.evidence.md. DOS F250.3 reconstructs distinct battle-enchantment and overland _UNITS.enchantments writers, including the conditional CoM1 Status clear. Named runtime binding, enclosing timing and full-pass equivalence remain conditional. See Reference docs/DOS reconstructed/F250.3.reconciliation.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
-    statStep({ id: 'trueSight:cast', phase: 'buffs', ...flag('trueSight', 'True Sight') }),
+    statStep({ id: 'trueSight:cast', phase: 'buffs', sourceId: 'trueSight', sourceLabel: 'True Sight',
+      writes: [useNativeCarriers ? (isCoM2 ? 'CombatEnchantmentFlags' : 'enchantments') : 'trueSight'],
+      ...(useNativeCarriers ? { recordValues: true } : {}),
+      when: () => !!cast.trueSight,
+      apply: u => {
+        const field = UNIT_ENCHANTMENT_FIELDS.trueSight;
+        if (!useNativeCarriers) u.trueSight = true;
+        else if (isCoM2) u.CombatEnchantmentFlags[field.modern] = true;
+        else u.enchantments = (u.enchantments | field.dos) >>> 0;
+      } }),
+    // PROVENANCE[teleporting:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the native permanent flag store and full admission boundary remain bounded by F272.5; pointer=Reference docs/F279.4.migration-plan.md
+    ...(isWarlord ? [statStep({ id: 'teleporting:cast', phase: 'buffs', sourceId: 'teleporting',
+      sourceLabel: 'Planewalking', writes: ['teleporting'],
+      when: () => useNativeCarriers && !!cast.teleporting,
+      apply: u => { u.teleporting = true; } })] : []),
+    // PROVENANCE[undead:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=direct Undead cast carrier admission and full invocation boundary remain bounded by F272.5; pointer=Reference docs/F279.4.migration-plan.md
+    statStep({ id: 'undead:cast', phase: 'buffs', sourceId: 'undead', sourceLabel: 'Undead',
+      writes: [useNativeCarriers ? (isCoM2 ? 'EnchantmentFlags' : 'mutations') : 'undead'],
+      ...(useNativeCarriers ? { recordValues: true } : {}),
+      when: () => !!cast.undead,
+      apply: u => {
+        if (!useNativeCarriers) u.undead = true;
+        else if (isCoM2) u.EnchantmentFlags.EncUndead = true;
+        else u.mutations = (u.mutations | 0x20) >>> 0;
+      } }),
     // PROVENANCE[resistMagic:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=Warlord does reconstruct a Resist Magic cast writing the permanent flag, at `OLSpell.CAS!NOPERMENCHANT!-59 "SETENCHANTMENTFLAG(TU,EncResistMagic,1,1)"`, and `Reference docs/Caster binary/Units.RecalculateUnits.pas` reconstructs the modern aggregation the flag is then read through. Neither covers this step's claim. The script write stands behind the Tattoo Magic research gate at `OLSpell.CAS!NOPERMENCHANT!-74 "IF (SPELLSTATE(W,STattooMagic)<>2) THEN { GOTO"` while the step is unconditional, the four other engines have no reconstructed writer at all, and no source makes the card's mark evidence that the cast landed - which is the calculator's own assumption, stated in SPEC.md under Deliberate deviations; pointer=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS
     statStep({ id: 'resistMagic:cast', phase: 'buffs', ...flag('resistMagic', 'Resist Magic') }),
     // PROVENANCE[discipline:cast]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=Warlord does reconstruct a Tactical Drill cast writing the permanent flag, at `OLSpell.CAS!NOPERMENCHANT!-5 "SETENCHANTMENTFLAG(TU,EncDiscipline,1,1)"`, and `Reference docs/Caster binary/Units.RecalculateUnits.pas` reconstructs the modern aggregation the value is read through. Neither covers this step's claim. The script write stands behind the Tattoo Magic research gate at `OLSpell.CAS!NOPERMENCHANT!-74 "IF (SPELLSTATE(W,STattooMagic)<>2) THEN { GOTO"` while the step is unconditional, base CoM2 has no reconstructed writer of its own, and overland-versus-combat is a calculator distinction the single EncDiscipline flag does not carry, so the card states it. What is *not* left unverified is the step's target gate, `disciplineCastTargetAdmitted` above: the permanent-Fantastic refusal and base CoM2's hero refusal are read off the spell rows' SpellTypeGroup=15 and NonHero=True by `@Spelltargeting@ValidUnitSpellTarget`, stated in `Reference docs/Caster binary/F254.1 Discipline eligibility.md`; pointer=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS
@@ -1635,7 +1746,7 @@ function permanentCastFlagSteps(version, marked) {
     // (`effectiveResistance:bless` and `effectiveDefense:bless`, `combat_effects.js`) would stop
     // firing in all five versions. Scope is every engine, which is where the control is offered.
     // PROVENANCE[bless:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=the Bless *cast's* own write of the permanent flag is reconstructed in no supported source, and the three things that are reconstructed each establish something narrower. (1) The spell record establishes that the cast exists - `spells.ini` [121] Bless in the Warlord set, Realm 4, casting cost 7, EnchantmentID 51, CastingLocation 2 - but says nothing about which record the cast writes. (2) One permanent EncBless write **is** reconstructed and it is not a Bless cast at all: the Consecration city enchantment grants it to units the city produces, at `COSpell.CAS~": New effect of Consecration, Temple/Cathedral enchant unit with Bless (not permanent) :"+5 "SETENCHANTMENTFLAG(NEWU,EncBless,1,1)"`, behind a Tattoo Magic research gate that routes to SETOLENCHANTMENTFLAG instead when the research is absent. That is a training-time writer with no control, not this step. (3) The corpus's other EncBless writer sets the *combat* record rather than the permanent one, and it is not the Bless cast either: `COSpell.CAS~"SETCOMBATENCHANTMENTFLAG(TU,EncBless,1,1)"` is one line of the **Power of Life** package, inside `COSpell.CAS~"IF (SP<>SPowerOfLife) THEN { GOTO"`, which grants eleven Life enchantments at once (F244.3g review, finding 8 - the earlier text called it a generic reapplication block, which misidentified the writer). And every reconstructed reader is spelled GETENCHANTMENTFLAG(U,EncBless,0), selector 0, which `Reference docs/Caster binary/Units.RecalculateUnits.pas` builds by OR-ing the base, item, combat and overland layers, so no reader identifies which record supplied the flag. What is left unverified is therefore the calculator's own assumption that a marked flag means the cast landed, stated in CLAUDE.md under Damage calculator purpose and non-goals, the paragraph beginning `Generally, the calculator should assume that unit curses have succeeded`, plus the narrower question of whether the permanent record is the right home for this key at all; pointer=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS
-    statStep({ id: 'bless:cast', phase: 'buffs', ...flag('bless', 'Bless') }),
+    statStep({ id: 'bless:cast', phase: 'buffs', ...protectionCastStep(version, cast, 'bless') }),
     // Invisibility joined them in F252.3, and it is the first that joined for the *source* reason
     // rather than the record-field one. `invisibility` was already a record field
     // (`b:marionette:ascension:invisibility` writes it), and it is one of the nine dual-source calc
@@ -1787,14 +1898,20 @@ function marionetteOwnedGrantSource(entry) {
 // it, so an id built at run time would carry no anchor at all.
 function marionetteOwnedGrantStep(key, pkg, owned) {
   const entry = MARIONETTE_OWNED_GRANTS[key];
+  const native = UNIT_ENCHANTMENT_FIELDS[key];
   return {
     sourceId: 'marionetteChanneler',
     sourceLabel: `Marionette (Channeler): ${marionetteOwnedGrantSource(entry)}`,
     phase: 'b',
-    writes: [key],
+    writes: native ? ['EnchantmentFlags', 'enchantments'] : [key],
     when: () => owned && marionetteOwnedGrantFires(entry, pkg),
     apply: u => {
-      u[key] = entry.delta ? (Number(u[key]) || 0) + entry.value : entry.value;
+      if (native) {
+        if (u.EnchantmentFlags) u.EnchantmentFlags[native.modern] = true;
+        else u.enchantments = (u.enchantments | native.dos) >>> 0;
+      } else {
+        u[key] = entry.delta ? (Number(u[key]) || 0) + entry.value : entry.value;
+      }
     },
   };
 }
