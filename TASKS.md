@@ -25,8 +25,7 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 38 | **G06.R.1** | CoM 1 summon-predicate unit types read from the spell table. |
-| 39 | **G06.R.2** | CoM 1 summon-predicate row restored from G06.R.1. |
+| 39 | **G06.R.2** | CoM 1 summon-predicate row restored from the G06.R.1 evidence. |
 | 40 | **G06.S.1** | Duplicate modern summon identity steps removed; census row updated. |
 | 41 | **G02.D** | received/provided auras and wizard context, including W Gods Play Dices resistance, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 42 | **G02.M** | received/provided auras and wizard context, including W Gods Play Dices resistance, modern. Exact cells/dependencies/acceptance in the filed plan. |
@@ -587,12 +586,12 @@ array and the spread that seeds `statTrace` from it. One subtask; moves no numbe
 row G06.D filed copied MoM's ids, and CoM 1 template 158 is Water Elemental. R6.2f E6 compares
 against `_SPELL_DATA[spell].unit_type`.
 
-- **G06.R.1** read the six `unit_type` words for CoM 1's predicate from the CoM 1 spell table
-  (and recheck MoM's row against its spell table) into an address-backed evidence file. Also read
-  CoM2's `@Game@RealmtoRace` ($005ECA5C) to confirm the realm → race values used by
-  `modernCombatSummonRealm` (Realm 1 → Nature, Realm 4 → Life). No calculator change.
-- **G06.R.2** restore the `com_6.08` row from G06.R.1's evidence and update the CoM 1
-  post-elimination check in `tools/unit_checks/derivation_stages.js`. Needs G06.R.1.
+- **G06.R.2** restore the `com_6.08` row (`[153, 169, 187, 191, 192, 194]`: five spell-table
+  words plus the literal 169) from
+  [`DOS reconstructed/G06.R.1.evidence.md`](Reference%20docs/DOS%20reconstructed/G06.R.1.evidence.md)
+  and update the CoM 1 post-elimination check in `tools/unit_checks/derivation_stages.js`.
+  RealmtoRace is confirmed in
+  [`Caster binary/G06.R.1.evidence.md`](Reference%20docs/Caster%20binary/G06.R.1.evidence.md).
 
 ### G06.S — One calculated writer per modern combat-summon identity
 

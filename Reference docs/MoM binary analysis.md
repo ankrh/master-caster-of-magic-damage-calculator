@@ -7,7 +7,7 @@ the same executable.
 
 ## The binaries
 
-The single home for these paths and hashes — nothing else in the repo restates them. All three
+The single home for these paths and hashes — nothing else in the repo restates them. All of them
 ship in the Steam *Master of Magic Classic* depot, which on this machine is installed at
 `C:\Program Files (x86)\Steam\steamapps\common\Master of Magic Classic`. Verify the hash before
 trusting any offset below.
@@ -19,6 +19,7 @@ trusting any offset below.
 | CoM 1 | `C:\Program Files (x86)\Steam\steamapps\common\Master of Magic Classic\Master of Magic Caster of Magic DLC\WIZARDS.EXE` | `d92830af2c18fd57e82f26d6c690af82` | 1,006,232 |
 | MoM 1.31 spell table | `C:\Program Files (x86)\Steam\steamapps\common\Master of Magic Classic\Master of Magic Official Release\SPELLDAT.LBX` | `16e1e3ded5074a67578ab2d6b0935725` | 8,288 |
 | MoM CP 1.60 spell table | `C:\Program Files (x86)\Steam\steamapps\common\Master of Magic Classic\Master of Magic Community Patch\SPELLDAT.LBX` | `e1e051f736efb62c8b469a85770cfa83` | 8,288 |
+| CoM 1 spell table | `C:\Program Files (x86)\Steam\steamapps\common\Master of Magic Classic\Master of Magic Caster of Magic DLC\SPELLDAT.LBX` | `b57bfafec2566306b25ac74bce1bd770` | 8,288 |
 
 All three are patched builds of the same 1991 Borland executable, but they differ in how far
 they drift from 1.31's addresses:
