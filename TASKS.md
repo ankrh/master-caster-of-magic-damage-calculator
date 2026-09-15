@@ -25,7 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 39 | **V01.1** | The 6 `matrix.spec.js` tests pass again (matrix modal opens). |
 | 40 | **V01.2** | `npm run citations` passes. |
 | 41 | **G02.D** | received/provided auras and wizard context, including W Gods Play Dices resistance, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 42 | **G02.M** | received/provided auras and wizard context, including W Gods Play Dices resistance, modern. Exact cells/dependencies/acceptance in the filed plan. |
@@ -582,9 +581,6 @@ array and the spread that seeds `statTrace` from it. One subtask; moves no numbe
 
 *Category: other.* Approved 2026-09-15 out of the G06 batch close.
 
-- **V01.1** 6 tests in `tests/matrix.spec.js` fail at `f5d5c99` and `28c08a6`: the matrix modal
-  never opens. Find the cause (last matrix page/spec change was `33d67b8`) and fix it. If the fix
-  moves a number or changes page behaviour beyond restoring the modal, stop and report.
 - **V01.2** `npm run citations` fails: an over-limit line-list citation into `UnitCalcPre.CAS`
   (`cas_citation_audit.js`), an orphan `STAT-FORMULA[mislead:combatSource]` marker at
   `Calculator/cast_execution.js:1921`, `modern.combatSummon.identity` without a PROVENANCE comment

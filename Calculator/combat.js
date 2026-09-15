@@ -20,6 +20,25 @@
 //     aRemHP, aHP, aAlive, bRemHP, bHP, bAlive }
 //   phases: array of { label, atkDist, defDist, atkHP, defHP, atkHPper, defHPper, atkFigs, defFigs } or null
 
+// R6.2f E6 compares the battle unit's stored type against the five spell-defined DOS summon
+// types and the Demon type. These are source ids, not a general Fantastic or Summoned Unit label:
+// arbitrary custom units must not enter this predicate merely because the caller supplied the
+// combat-summoned context. Five ids are each build's SPELLDAT.LBX unit_type words; 169 is a
+// literal. Only spell 90 (Fire Elemental) differs: 158 in MoM, 153 in CoM 1. These are template
+// ids, not roster row ids.
+// PROVENANCE[dosCombatSummonPredicate]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08;
+// gap=no anchor manifest entry yet; pointer=Reference docs/DOS reconstructed/G06.R.1.evidence.md
+const DOS_COMBAT_SUMMON_PREDICATE_TYPES = Object.freeze({
+  'mom_1.31': Object.freeze([158, 169, 187, 191, 192, 194]),
+  'mom_cp_1.60.00': Object.freeze([158, 169, 187, 191, 192, 194]),
+  'com_6.08': Object.freeze([153, 169, 187, 191, 192, 194]),
+});
+
+function dosCombatSummonPredicateMatches(version, unittype) {
+  return !!DOS_COMBAT_SUMMON_PREDICATE_TYPES[version]
+    && DOS_COMBAT_SUMMON_PREDICATE_TYPES[version].includes(unittype);
+}
+
 function resolveCombat(a, b, opts) {
   const isRanged = opts.isRanged;
   const ver = opts.version;
