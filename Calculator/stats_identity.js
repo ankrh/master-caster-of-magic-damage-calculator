@@ -1524,6 +1524,22 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   ironSkin: { modern: 'EncIronSkin', dos: 0x1000 },
   stoneSkin: versionScopedCarrier({ dos: 0x0800 }, MOM_ONLY_CARRIER_VERSIONS),
   giantStrength: versionScopedCarrier({ dos: 0x08000000 }, MOM_ONLY_CARRIER_VERSIONS),
+  // C09.b.D / C09.b.M. Lionheart is carried by all five: `UE_LION_HEART` 0x04000000 on the three
+  // DOS engines — a slot no build reuses, unlike its Stone Skin and Giant Strength neighbours —
+  // and `EncLionheart` = 43 in both modern ones (`Units.RecalculateUnits.pas` $005A04A9).
+  lionheart: { modern: 'EncLionheart', dos: 0x04000000 },
+  // Endurance is *not* a scoped carrier, and that is the opposite of the pair above. All three
+  // DOS builds hold it at the same bit — `UE_ENDURANCE` 0x00002000 (`unitcalc.c`:44), one header
+  // covering all three, with items granting it on MoM at 131:0x8E201 — so no build reuses the
+  // slot and a raw-bit read answers Endurance's own question everywhere. What MoM lacks is the
+  // *stat block*, not the carrier: `defense += 2` is com1:0x8F439 alone (`unitcalc.c`:991-995),
+  // and MoM's one consumer of the bit is movement, `moves2 += 2` at 131:0x9860E
+  // (`unitcalc.c`:1800-1801), which this calculator does not model. CP 1.60's extra to-block
+  // line at 160:0x8F02D is `NOT EXECUTED` (`unitcalc.c`:2459-2460). The stat-side scope is
+  // therefore carried where it belongs — `buffs:endurance:cast` and `c:endurance` are
+  // SCOPE_COM_PLUS (`steps.js`), and the origin table gives the key no MoM row, so a MoM card
+  // stating Endurance halts in `seedNonStatRecordFields` (F253.1).
+  endurance: { modern: 'EncEndurance', dos: 0x00002000 },
 });
 
 // The one accessor for a carrier identity. It answers the version question every reader of the
@@ -1639,6 +1655,53 @@ function physicalSkinCastSteps(version, marked) {
     statStep({ id: 'stoneSkin:cast', phase: 'buffs', ...cast('stoneSkin') }),
     // PROVENANCE[giantStrength:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00; gap=the consumer is reconstructed at `unitcalc.c` 131:0x8F5F4, and the slot is MoM's alone - CoM 1 reused 0x08000000 for Orihalcon (`unitcalc.c`:58). What is unverified is the cast's own write of its own carrier: MoM ships no spell table this project has transcribed, no SPELLDAT class or SI is recorded for Giant Strength, and that the card's mark is evidence the cast landed is the calculator's own assumption; pointer=Reference docs/DOS reconstructed/unitcalc.c
     statStep({ id: 'giantStrength:cast', phase: 'buffs', ...cast('giantStrength') }),
+  ];
+}
+
+// C09.b.D / C09.b.M: the figure-dependent life buffs. One native writer per cast, shared by the
+// admitted handler and F279.5's temporary flat placement, exactly as the packages above are.
+// Admission and continuation belong to the positioned caller.
+//
+// The two keys write different modern layers, and that is read off `spells.ini` rather than
+// chosen. Lionheart [141] is `CastingLocation=0` — the file legend's overland-and-combat — so the
+// engine admits either arm, the card's single boolean cannot say which, and the combat arm is
+// modelled exactly as `ironSkin:cast` and `insulation:cast` model theirs. Endurance [123] is
+// `CastingLocation=1`, overland only, in **both** modern builds, so there is no combat arm to
+// choose between: its store is the overland layer and its request leads the chain. Both layers
+// merge into the selector-0 aggregate at `a:modernEnchantmentMerge`, so the region-c consumers
+// read either one the same way.
+//
+// On DOS both are the battle enchantment mask, and every DOS build carries both bits:
+// `UE_LION_HEART` 0x04000000 and `UE_ENDURANCE` 0x00002000 (`unitcalc.c`:56, :44), neither of
+// them a slot any build reuses. The accessor is still asked for the mask rather than the bit
+// being inlined, so a key whose carrier a build does not hold would halt here instead of writing
+// a slot another effect owns. Endurance's *stat* scope is a different question and is held
+// elsewhere: MoM compiles no Endurance block — only the movement consumer at 131:0x9860E, which
+// is out of scope — so `buffs:endurance:cast` is SCOPE_COM_PLUS and MoM's origin table gives the
+// key no row.
+function lifeBuffCastSteps(version, marked) {
+  const modern = version.startsWith('com2_');
+  const labels = { endurance: 'Endurance', lionheart: 'Lionheart' };
+  const modernLayer = { endurance: 'OverlandEnchantmentFlags', lionheart: 'CombatEnchantmentFlags' };
+  const cast = key => ({
+    sourceId: key, sourceLabel: labels[key],
+    writes: [modern ? modernLayer[key] : 'enchantments'], recordValues: true,
+    when: () => !!marked[key],
+    apply: u => {
+      const field = unitEnchantmentFieldFor(key, version);
+      if (!field) {
+        throw new Error(`${key}:cast has no ${version} enchantment carrier; expected a build whose `
+          + 'record holds this enchantment (UNIT_ENCHANTMENT_FIELDS, Calculator/stats_identity.js)');
+      }
+      if (modern) u[modernLayer[key]][field.modern] = true;
+      else u.enchantments = (u.enchantments | field.dos) >>> 0;
+    },
+  });
+  return [
+    // PROVENANCE[endurance:cast]: UNVERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=the consumer is reconstructed on both engine families - `unitcalc.c` com1:0x8F439 writes the CoM 1 defence pair, and `Units.RecalculateUnits.pas` $0059EC03..$0059EE76 writes the modern figure-divided hit points - and both modern builds' `spells.ini` [123] fixes the record's SpellTypeGroup (1), CastingLocation (1) and EnchantmentID (37), which is what the modern admission is read off. What is unverified is the cast's own write of its own carrier: no supported source reconstructs one, no SPELLDAT class or SI is recorded for Endurance on the DOS side, and that the card's mark is evidence the cast landed is the calculator's own assumption, stated in CLAUDE.md under Damage calculator purpose and non-goals; pointer=Reference docs/Script source/CoM2 1.05.11 base/spells.ini
+    statStep({ id: 'endurance:cast', phase: 'buffs', ...cast('endurance') }),
+    // PROVENANCE[lionheart:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=the consumer is reconstructed on both engine families - `unitcalc.c` 131:0x8F73D and com1:0x8F660, and `Units.RecalculateUnits.pas` $005A04A9..$005A091D - and both modern builds' `spells.ini` [141] fixes the record's SpellTypeGroup (1), CastingLocation (0) and EnchantmentID (43), which is what the modern admission is read off. What is unverified is the cast's own write of its own carrier: no supported source reconstructs one, MoM ships no spell table this project has transcribed and no SPELLDAT class or SI is recorded for Lionheart on any DOS build, and that the card's mark is evidence the cast landed is the calculator's own assumption, stated in CLAUDE.md under Damage calculator purpose and non-goals; pointer=Reference docs/Script source/CoM2 1.05.11 base/spells.ini
+    statStep({ id: 'lionheart:cast', phase: 'buffs', ...cast('lionheart') }),
   ];
 }
 

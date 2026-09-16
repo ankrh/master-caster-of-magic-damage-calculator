@@ -463,7 +463,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   ],
   endurance: [
     { origin: 'buffs', versions: SCOPE_COM_PLUS,
-      producers: ['cast:Endurance writes its flag on the unit'] },
+      producers: ['step:buffs:endurance:cast'] },
   ],
   energyBeamWeapons: [
     { origin: 'nonRecord', versions: SCOPE_WARLORD,
@@ -800,7 +800,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   ],
   lionheart: [
     { origin: 'buffs', versions: SCOPE_ALL,
-      producers: ['cast:Lionheart writes its flag on the unit'] },
+      producers: ['step:buffs:lionheart:cast'] },
   ],
   longRange: [
     { origin: 'template', versions: SCOPE_ALL,

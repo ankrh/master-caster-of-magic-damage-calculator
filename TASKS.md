@@ -25,10 +25,8 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 55 | **C09.b.D** | figure-dependent life buffs. Exact cells/dependencies/acceptance in the filed plan. |
-| 56 | **C09.b.M** | figure-dependent life buffs. Exact cells/dependencies/acceptance in the filed plan. |
-| 57 | **C09.c.D** | terrain/wraith packages. Exact cells/dependencies/acceptance in the filed plan. |
-| 58 | **C09.c.M** | terrain/wraith packages. Exact cells/dependencies/acceptance in the filed plan. |
+| 57 | **C09.c.D** | terrain packages: `landLinking` only. Wraith Form split to F299. Exact cells/dependencies/acceptance in the filed plan. |
+| 58 | **C09.c.M** | terrain packages: `landLinking`, `natureLink`. Wraith Form split to F299. Exact cells/dependencies/acceptance in the filed plan. |
 | 59 | **G05.D** | global nature/HP/context effects, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 60 | **G05.M** | global nature/HP/context effects, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 61 | **C07.D** | offensive status casts, DOS. Exact cells/dependencies/acceptance in the filed plan. |
@@ -213,6 +211,10 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 | 240 | **F293** | The modern group-15 permanent-Fantastic refusal gets discriminating fixtures. |
 | 241 | **F294** | `DOS_SPECIALS_FLAGS` is a second home for the DOS enchantment masks. |
 | 242 | **F295** | Warlord's Arcane Ward and Power of Nature `EncIronSkin` writes are unmodelled. |
+| 243 | **F296** | `LionheartoldHPBonus` is silently dropped. |
+| 244 | **F297** | `lionheartHpCoM2` runs CoM 1, so its name misleads. |
+| 245 | **F298** | The `Attack-type predicate inventory` I7 row names a deleted symbol. |
+| 246 | **F299** | Wraith Form has no step in any engine. Split out of C09.c. |
 
 ## Filed F279 migration work
 
@@ -532,6 +534,88 @@ Add discriminating preset fixtures for the refusal and its admitted sibling, per
 modern build. Do not change behaviour: the cast path already matches the binary. The flat path's
 wrong grant is F279.5's to delete, not this item's to fix — this item is what will catch it if the
 deletion regresses.
+
+### F296 — `LionheartoldHPBonus` is silently dropped
+
+Category: **faithfulness**. Low priority. Filed 2026-09-16 on the user's approval, out of C09.b.
+
+`Units.RecalculateUnits.pas:1738-1739` adds `LionheartoldHPBonus` to **both** `U.goldhp` and `U.hp`,
+loaded through `$00709FE4` and applied separately to each destination. The calculator models it
+nowhere — a repo-wide search finds the name only in the Pascal reconstruction and `MODDING.INI`.
+
+`MODDING.INI:532` sets it to `0` in both shipped builds, so nothing observable is wrong today. A mod
+that sets it diverges silently, which is the reason to record it rather than the reason to fix it
+now. The two configured siblings are modelled: `EnduranceHpBonus=4` and `LionheartHpBonus=8`
+(`:528`, `:530`).
+
+### F297 — `lionheartHpCoM2` runs CoM 1, so its name misleads
+
+Category: **documentation**. Filed 2026-09-16 on the user's approval, out of C09.b.
+
+`lionheartHpCoM2` (`presets_curses_and_undead.js`) states `version: V_COM` — CoM 1 — and its `desc`
+says "in CoM". So the name claims a build the fixture does not run, and
+`lionheartHpUnflooredCoM2` (added by C09.b) is in fact the **only modern Lionheart HP fixture**,
+not merely the only home of the floor asymmetry.
+
+Renaming touches `Calculator/test_tree.js:1285` and would strand `JOURNAL.md:7480`, which is why the
+revision agent recorded it rather than doing it. Decide whether the fixture is renamed to match its
+version or re-aimed at CoM 2; the two answers differ in what the corpus then covers.
+
+### F298 — The `Attack-type predicate inventory` I7 row names a deleted symbol
+
+Category: **documentation**. Filed 2026-09-16 on the user's approval, out of C09.b's review.
+
+`Reference docs/Attack-type predicate inventory.md:126`, row I7, gives Lionheart's ranged counterpart
+as `lionheartRtbMod` (`stats.js:985-987`) and marks it **diverges**. That symbol no longer exists
+anywhere in `Calculator/` or `tools/`.
+
+The row is also wrong on the substance, which is why it surfaced: C09.b's review verified there is
+**no divergence**. The binary's gate is `not Ismagicalranged(U.rangedtype)` with no presence or
+positivity test (`Units.RecalculateUnits.pas:1730`), and `isNonMagicalRangedFieldSlot`
+(`combat_abilities.js:299-304`) selects the modern `ranged` channel by `channelKey` rather than by
+occupancy, so a typeless `'none'` field passes exactly as `Ismagicalranged` returning False for
+`rt < 1` makes it pass in the engine.
+
+Reference tier, so this is a correction rather than a proposal: fix the row's counterpart and its
+verdict. Check the neighbouring rows for the same rot while there — I6 and I9 cite the same shape.
+
+### F299 — Wraith Form has no step in any engine
+
+Category: **faithfulness**. Filed 2026-09-16 on the user's approval, split out of C09.c so the
+terrain keys could migrate without it.
+
+Wraith Form is the one C09 key that is **not a carrier conversion**. There is no `c:wraithForm`, no
+`DOS_SPECIALS_FLAGS` entry, no `steps.js` scope row, no manifest position and no PROVENANCE anchor.
+Its effects are read straight off the finished ability map by two combat helpers —
+`hasWeaponImmunityEffect` and `hasNonCorporealEffect` (`combat_special_attacks.js:742`, `:782`) —
+plus the post-run `wraithFormBypassesWI` (`stats.js:2852-2855`) feeding the finished weapon ladder,
+and the `encMagic` disjunct at `stats.js:1430`.
+
+What the engines actually write:
+
+- modern (`Units.RecalculateUnits.pas:1519-1525`): `weaponimmunity`, `noncorporeal`,
+  `EnchantmentFlags[EncMagic]`
+- MoM (`unitcalc.c:754-760`): non-corporeal, weapon immunity, swimming — **no** `Weapon_Plus1`
+- CoM 1 (`:981-988`): the same three **plus** `Weapon_Plus1 = 1` (`com1:0x8F36B`), which
+  `R6.1a.evidence.md:414-415` confirms is CoM 1's alone
+
+No build changes realm or race. `EncWraithForm = 47` is evidenced (`SharedConstants.pas:782`), and
+`spells.ini` [168] is group 1, `CastingLocation=0` in both modern builds.
+
+Two things make this its own row rather than a sub-part:
+
+1. **`weaponImmunity` and `nonCorporeal` are separate keys with their own producers, and neither
+   lists Wraith Form** (`stats_origins.js:1462-1473`, `:980-983`). Giving Wraith Form a carrier means
+   deciding whether those keys gain `buffs`-origin producer rows or whether the two helpers keep
+   reading the merged map. No ruling exists.
+2. **Ruler of Underworld writes `EncWraithForm` in the engine** — `Units.RecalculateUnits.pas:1512-1517`,
+   `$0059EA93..$0059EB4D`, when the owner holds `GEKingOfUnderworld` — and the calculator models that
+   as a **reader disjunct in three places**, not as a write. Census files it as MR-K. Once the flag is
+   a carrier that write becomes representable, and the two routes must be reconciled or one doubles.
+
+Also unmodelled and worth naming here rather than rediscovering: Warlord `COSpell.CAS:627` (Power of
+Death) and `COSpell.CAS:481` + `CreateUnit.CAS:745` (a Necropolis-built unit gets permanent
+`EncUndead` **and** `EncWraithForm`) both write the flag.
 
 ### F294 — `DOS_SPECIALS_FLAGS` is a second home for the DOS enchantment masks
 

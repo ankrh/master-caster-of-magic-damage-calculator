@@ -143,6 +143,9 @@ const CHAIN_MOM_1_31 = versionChain('mom_1.31', [
   // C09.a.D. Order within the phase is this list's own ruling, as it is for its neighbours: the
   // three writes touch disjoint carriers and no source ranks them against the casts above.
   'buffs:ironSkin:cast',
+  // C09.b.D. MoM carries the Endurance bit but compiles no Endurance stat block — only the
+  // out-of-scope movement consumer — so only Lionheart is here.
+  'buffs:lionheart:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -189,6 +192,9 @@ const CHAIN_MOM_CP_1_60 = versionChain('mom_cp_1.60.00', [
   // C09.a.D. Order within the phase is this list's own ruling, as it is for its neighbours: the
   // three writes touch disjoint carriers and no source ranks them against the casts above.
   'buffs:ironSkin:cast',
+  // C09.b.D. MoM carries the Endurance bit but compiles no Endurance stat block — only the
+  // out-of-scope movement consumer — so only Lionheart is here.
+  'buffs:lionheart:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -240,6 +246,8 @@ const CHAIN_COM_6_08 = versionChain('com_6.08', [
   // C09.a.D. Order within the phase is this list's own ruling, as it is for its neighbours: the
   // three writes touch disjoint carriers and no source ranks them against the casts above.
   'buffs:ironSkin:cast',
+  // C09.b.D. CoM 1 is the one DOS build with an Endurance block; Lionheart is in all three.
+  'buffs:lionheart:cast', 'buffs:endurance:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -300,6 +308,8 @@ const CHAIN_COM2_1_05_11 = versionChain('com2_1.05.11', [
   'buffs:haste:cast', 'buffs:spellLock:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
   // C09.a.M. Iron Skin is the one of the physical three the modern engine compiles.
   'buffs:ironSkin:cast',
+  // C09.b.M. Lionheart is every build's; Endurance is CoM 1's and the two modern builds'.
+  'buffs:lionheart:cast', 'buffs:endurance:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -414,6 +424,8 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'buffs:discipline:cast', 'buffs:haste:cast', 'buffs:spellLock:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
   // C09.a.M. Iron Skin is the one of the physical three the modern engine compiles.
   'buffs:ironSkin:cast',
+  // C09.b.M. Lionheart is every build's; Endurance is CoM 1's and the two modern builds'.
+  'buffs:lionheart:cast', 'buffs:endurance:cast',
   // Transmute Equipment's two writes are one block of `OLSpell.CAS`, in its own line order:
   // the permanent flag first, then the non-hero arm's material re-equip (F256.2). The flag is
   // what `b:transmuteEquipment:heroAugment` reads 298 lines into `UnitCalcPre.CAS`, and the
@@ -546,25 +558,35 @@ const CAST_REQUEST_CHAINS = Object.freeze({
   // C09.a.D adds the physical armor/strength casts among the `buffs`. Iron Skin is every DOS
   // build's; Stone Skin and Giant Strength are the two MoM builds' alone, CoM 1 having reused
   // both enchantment slots.
-  'mom_1.31': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'flameBlade', 'undead']),
-  'mom_cp_1.60.00': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'flameBlade', 'undead']),
-  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'flameBlade', 'undead']),
+  'mom_1.31': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'lionheart', 'flameBlade', 'undead']),
+  'mom_cp_1.60.00': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'lionheart', 'flameBlade', 'undead']),
+  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'endurance', 'lionheart', 'flameBlade', 'undead']),
   // C08.M adds the modern blade/wind pair, and Warlord's Fiery Fury beside them. Guardian Wind
   // leads for the same reason it does on the DOS chains — its origin row is `immunities`. Flame
   // Blade and Fiery Fury are `buffs`, and the fury precedes the blade because the script's
   // non-Fantastic arm derives `EncFlameBlade` from `EncFieryFury`.
   // C09.a.M adds Iron Skin, the one of the physical three the modern engine compiles.
-  'com2_1.05.11': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'undead', 'flameBlade', 'mislead', 'fear', 'immolation']),
+  'com2_1.05.11': Object.freeze([
+    // C09.b.M. Endurance is `spells.ini` [123] `CastingLocation=1`, overland only, in both
+    // modern builds, so it leads the chain: every overland request must precede the combat
+    // transition. Lionheart is `CastingLocation=0` and takes an ordinary combat position.
+    'endurance',
+    'guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'lionheart', 'undead', 'flameBlade', 'mislead', 'fear', 'immolation']),
   // C11.M adds Warlord's Insulation and Transmute Equipment. Transmute Equipment joins the
   // leading overland group — `spells.ini` [264] is `CastingLocation=1`, overland only, like
   // Sanctify, Spirit Link and Apotheosis — and every overland request has to precede the combat
   // transition (`program.beforeRequest`). Insulation's `CastingLocation=0` admits either arm and
   // the combat one is modelled, so it takes the ordinary combat position among the `buffs`.
   'com2_warlord_1.5.12.9': Object.freeze(['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment',
+    // C09.b.M. Endurance joins the leading overland group for the same reason Transmute
+    // Equipment is in it: `spells.ini` [123] is `CastingLocation=1`, overland only.
+    'endurance',
     'guardianWind', 'holyWeapon',
     'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability',
     // C09.a.M. Iron Skin is the one of the physical three the modern engine compiles.
     'ironSkin',
+    // C09.b.M. Lionheart is `CastingLocation=0`, so it takes the ordinary combat position.
+    'lionheart',
     'fieryFury', 'flameBlade', 'insulation',
     'undead', 'teleporting', 'hierophany', 'soulFlay', 'mislead', 'fear', 'immolation', 'rust']),
 });

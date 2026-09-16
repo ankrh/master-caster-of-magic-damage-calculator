@@ -456,6 +456,72 @@ function modernC09Evidence(version) {
   return `Reference docs/Script source/${source}/spells.ini; `
     + 'Reference docs/Caster binary/F264.1.evidence.md';
 }
+// C09.b.D / C09.b.M: the figure-dependent life buffs — Endurance and Lionheart.
+//
+// The DOS half hits C09.a.D's blocking fact again: **no SPELLDAT class and no SI is recorded for
+// either spell on any DOS build**, and MoM ships no spell table this project has transcribed at
+// all, so C08.D's class-keyed admission cannot be mirrored without inventing a gate. The DOS arm
+// therefore takes the evidenced non-class form `holyWeapon`, the elemental pair and C09.a already
+// use: controller-is-caster plus the three-carrier presence test over the permanent, item and
+// battle masks. There is deliberately no kind/race predicate — that term belongs to class 15, and
+// claiming it would assert a class no source records. This is the whole of Lionheart's MoM-side
+// answer, and it is a recorded gap rather than a derivation.
+//
+// The modern half is the better evidenced, and the two records differ in a way that decides their
+// handlers. Both rows are byte-identical in `CoM2 1.05.11 base/spells.ini` and
+// `Warlord 1.5.12.9/spells.ini`:
+//
+// | Spell | Record | SpellTypeGroup | CastingLocation | EnchantmentID |
+// |---|---|---|---|---|
+// | Endurance | [123] | 1 | 1 (overland only) | 37 |
+// | Lionheart | [141] | 1 | 0 (overland and combat) | 43 |
+//
+// Group 1 is the ordinary friendly unit buff, so neither carries group 15's permanent-Fantastic
+// refusal — Iron Skin's admission shape, not Flame Blade's. `CastingLocation` is what splits them:
+// Lionheart's 0 admits either arm and the combat one is modelled, exactly as `ironSkin:cast` and
+// `insulation:cast` model theirs, while Endurance's 1 admits the overland arm alone. Endurance is
+// therefore an overland request, and its handler is installed with the other overland casts inside
+// the modern branch rather than here.
+//
+// The version scopes differ too, and not in the same direction as C09.a's. Lionheart is all five
+// builds. Endurance is CoM 1 and the two modern builds — but for a different reason than Stone
+// Skin and Giant Strength, whose slots CoM 1 reused. Every DOS build carries the Endurance bit
+// (`UE_ENDURANCE` 0x00002000, `unitcalc.c`:44, granted by items on MoM at 131:0x8E201); what CoM
+// 1 *introduced* is the stat block, `defense += 2` at com1:0x8F439. MoM reads the same bit only
+// for movement, `moves2 += 2` at 131:0x9860E, which is out of this calculator's scope, and CP
+// 1.60's to-block line at 160:0x8F02D is `NOT EXECUTED`. So this key list needs a narrower
+// version test than the family's DOS/modern split, and the narrowing is a scope fact about the
+// compiled block rather than about who owns the slot.
+const DOS_C09B_LIFE_CAST_KEYS = Object.freeze(['lionheart', 'endurance']);
+const COM1_ONLY_C09B_CAST_KEYS = Object.freeze(['endurance']);
+// Both modern builds compile both blocks; only their casting arms differ.
+const MODERN_C09B_LIFE_CAST_KEYS = Object.freeze(['lionheart', 'endurance']);
+// The one of the two whose record is overland-only, and so the one installed as an overland cast.
+const MODERN_C09B_OVERLAND_CAST_KEYS = Object.freeze(['endurance']);
+// Both modern builds ship identical [123] and [141] rows, so the runtime pair is shared by the
+// two arms of the spell table rather than restated inside the Warlord one.
+const C09B_MODERN_SPELLS = Object.freeze({
+  endurance: { slot: 123, group: 1, enchantment: 37, location: 1 },
+  lionheart: { slot: 141, group: 1, enchantment: 43, location: 0 },
+});
+function dosC09bKeyInScope(version, source, key) {
+  if (version.startsWith('com2')) return false;
+  // Enchantment-drawer controls with no innate half, so only the marked context states a cast.
+  if (source !== 'markedAbilities') return false;
+  if (COM1_ONLY_C09B_CAST_KEYS.includes(key)) return version === 'com_6.08';
+  return DOS_C09B_LIFE_CAST_KEYS.includes(key);
+}
+function modernC09bKeyInScope(version, source, key) {
+  if (!version.startsWith('com2') || source !== 'markedAbilities') return false;
+  return MODERN_C09B_LIFE_CAST_KEYS.includes(key);
+}
+// The spell record is the whole source for the modern admission; the writes the key's steps make
+// are cited at those steps.
+function modernC09bEvidence(version) {
+  const source = version === 'com2_warlord_1.5.12.9' ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
+  return `Reference docs/Script source/${source}/spells.ini; `
+    + 'Reference docs/Caster binary/F264.1.evidence.md';
+}
 // C08.M: the modern half. Each build's `spells.ini` names the record, and the three answers are
 // not the same shape as the DOS ones:
 //
@@ -1098,7 +1164,16 @@ function unitCastRequests(input) {
       label: definition.label, phase: ORIGIN_PHASE[origin.origin],
       // C11.M: Transmute Equipment joins the overland group, `spells.ini` [264]
       // `CastingLocation=1`. Insulation is `CastingLocation=0` and stays a combat request.
-      context: ['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment'].includes(key)
+      // C09.b.M: Endurance joins it too, `spells.ini` [123] `CastingLocation=1` in *both* modern
+      // builds — the first overland cast base CoM2 has. Lionheart is [141] `CastingLocation=0`
+      // and stays a combat request, as Insulation does.
+      // The overland arm is modern-only. The first four keys are Warlord's and could not reach a
+      // DOS chain anyway, but `endurance` is on CoM 1 too, where this calculator models the
+      // battle enchantment mask and no overland store at all — so labelling CoM 1's request
+      // `overland` would name an arm the DOS program does not have. `beforeRequest` is defined
+      // for modern programs only, which is what makes the label inert rather than wrong there.
+      context: input.version.startsWith('com2')
+        && ['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment', 'endurance'].includes(key)
         ? 'overland' : 'combat',
       source: 'markedAbilities', parameters: copyStatInvocationValue({ value: input.markedAbilities[key],
         caster: key === 'rust' ? 1 : 0 }) });
@@ -1267,6 +1342,11 @@ function selectUnitCastExecution(input) {
     dosC09KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const modernC09Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernC09KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // C09.b.D / C09.b.M: a marked figure-dependent life buff selects native execution on its own.
+  const dosC09bDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    dosC09bKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  const modernC09bDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    modernC09bKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // G01.M: a stated modern battlefield global or a marked prayer/light effect selects native
   // execution on its own. Unlike the DOS half, the three context keys do not reach the domain
   // already — `unitCastDomain`'s `input:` loop admitted them for DOS builds only — so both the
@@ -1277,7 +1357,7 @@ function selectUnitCastExecution(input) {
       modernG01AbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || dualSource || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
-    || combatSummonedDomain || dosAuraDomain || dosG01Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain
+    || combatSummonedDomain || dosAuraDomain || dosG01Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || modernC08Domain || modernC11Domain || modernG01Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -1399,6 +1479,11 @@ function unitCastDomain(input) {
       // C09.a.M: the modern half, Iron Skin alone — the modern engine compiles no Stone Skin or
       // Giant Strength block, so no modern row of this scope names them.
       if (!dos && modernC09KeyInScope(input.version, source, key)) continue;
+      // C09.b.D: the DOS figure-dependent life buffs. Lionheart is every DOS build's; the
+      // Endurance stat block is CoM 1's alone, MoM reading the same bit for movement only.
+      if (dos && dosC09bKeyInScope(input.version, source, key)) continue;
+      // C09.b.M: the modern half. Both builds compile both blocks, so both keys are named here.
+      if (!dos && modernC09bKeyInScope(input.version, source, key)) continue;
       // C08.M: the modern blade/wind pair and Warlord's Fiery Fury. Metal Fires has no modern
       // half to admit — it is compiled into the two MoM builds alone, and its control is hidden
       // outside them (`enchantments.js`), so no modern row of this scope names it.
@@ -1502,11 +1587,13 @@ function buildUnitCastProgram(version) {
   const nativeStep = (id, phase, writes, apply) => statStep({ id, phase,
     sourceId: 'holyWeapon', sourceLabel: 'Holy Weapon', writes, apply });
   const program = { version, routines, handlers: {}, coverage: {},
-    requiredRoutines: modern ? [...MODERN_CAST_ROUTINES,
-      ...(version === 'com2_warlord_1.5.12.9' ? ['modern.overland.initialize',
-        'modern.overland.entry', 'modern.overland.script', 'modern.overland.checkForDrowning.entry',
-        'modern.overland.checkForDrowning.survivalBoundary', 'modern.overland.refreshUnitsOnMapStatus',
-        'modern.overland.recalculateVisibility', 'modern.overland.resetAllCityData'] : [])] : DOS_CAST_ROUTINES,
+    // C09.b.M: the overland routines are required of every modern program now, not just
+    // Warlord's. Endurance is an overland cast in both modern builds, and all eight are already
+    // `make`d for every modern program, so base CoM2 gains the requirement it can already meet.
+    requiredRoutines: modern ? [...MODERN_CAST_ROUTINES, 'modern.overland.initialize',
+      'modern.overland.entry', 'modern.overland.script', 'modern.overland.checkForDrowning.entry',
+      'modern.overland.checkForDrowning.survivalBoundary', 'modern.overland.refreshUnitsOnMapStatus',
+      'modern.overland.recalculateVisibility', 'modern.overland.resetAllCityData'] : DOS_CAST_ROUTINES,
     prepare: value => {
       input = value;
       // The selected cast is a request. It is absent from the source-step environment;
@@ -1532,6 +1619,12 @@ function buildUnitCastProgram(version) {
           ironSkin: false,
           ...(['mom_1.31', 'mom_cp_1.60.00'].includes(version)
             ? { stoneSkin: false, giantStrength: false } : {}),
+          // C09.b.D / C09.b.M: the figure-dependent life buffs are requests now, for the same
+          // reason — the admitted handler's native write has to be the only route into the
+          // record, or the carrier step `buffs:<key>:cast` fires as well and writes it twice.
+          // Lionheart is cleared on every build; Endurance only where the build has the block.
+          lionheart: false,
+          ...(['mom_1.31', 'mom_cp_1.60.00'].includes(version) ? {} : { endurance: false }),
           ...(modern ? { fear: false, immolation: false } : {}),
           ...(modern ? { mislead: false, hierophany: false, soulFlay: false } : {}),
           ...(version === 'com2_warlord_1.5.12.9'
@@ -1548,9 +1641,15 @@ function buildUnitCastProgram(version) {
       if (modern) {
         // Explicit overland/combat starting context; F273.1e does not prove a template
         // incombat zero (NewUnit's noncombat branch retains that byte).
-        const overlandRequested = version === 'com2_warlord_1.5.12.9'
-          && ['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment']
-            .some(key => value.markedAbilities?.[key]);
+        // C09.b.M: the overland starting context is no longer Warlord's alone. Endurance is
+        // `spells.ini` [123] `CastingLocation=1` in *both* modern builds, so a base CoM2 card
+        // marking it opens overland too. The other four stay Warlord-scoped because base CoM2
+        // ships no record for any of them.
+        const overlandRequested = [
+          ...(version === 'com2_warlord_1.5.12.9'
+            ? ['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment'] : []),
+          'endurance',
+        ].some(key => value.markedAbilities?.[key]);
         const record = { ...seed,
           atk: Math.max(0, parseInt(value.atk) || 0),
           def: Math.max(0, parseInt(value.def) || 0),
@@ -1652,7 +1751,10 @@ function buildUnitCastProgram(version) {
           }
         }
         return { template: { seed, spells: version === 'com2_warlord_1.5.12.9'
-          ? { sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 },
+          // C09.b.M. Endurance [123] and Lionheart [141] are shipped identically by both modern
+          // builds, so the pair joins each arm rather than being restated in the Warlord one.
+          ? { ...C09B_MODERN_SPELLS,
+            sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 },
             spiritLink: { slot: 344, group: 1, enchantment: 95, location: 1 },
             destiny: { slot: 229, group: 15, enchantment: 57, location: 1 },
             rust: { slot: 88, group: 16, enchantment: 83, location: 255 },
@@ -1660,7 +1762,8 @@ function buildUnitCastProgram(version) {
             // re-asserts them before admitting, so a re-tuned record halts rather than silently
             // taking a gate it no longer matches.
             insulation: { slot: 252, group: 1, enchantment: 76, location: 0 },
-            transmuteEquipment: { slot: 264, group: 15, enchantment: 69, location: 1 } } : {} },
+            transmuteEquipment: { slot: 264, group: 15, enchantment: 69, location: 1 } }
+          : { ...C09B_MODERN_SPELLS } },
           persistent: { units: [record] }, calculated: { units: [{}] },
           external: { modeledUnitCount: 1, holyArms: !!value.markedAbilities?.holyArms,
             isCombat: record.incombat, caster: 0, enemyCaster: 1, target: 1 } };
@@ -1914,10 +2017,10 @@ function buildUnitCastProgram(version) {
     const enterCombat = state => {
       if (base(state).incombat) return;
       // The established fresh-combat starting-state convention, not another spell cast.
-      // PROVENANCE[modern.enterCombat]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=fresh-combat starting-state convention, not a reconstructed combat-entry write; pointer=CLAUDE.md
+      // PROVENANCE[modern.enterCombat]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=fresh-combat starting-state convention, not a reconstructed combat-entry write; pointer=CLAUDE.md
       castRecordOperation(state, 'modern.enterCombat', 'a', base(state), ['incombat'],
         u => { u.incombat = true; }, null, 'BaseUnits[0]');
-      // PROVENANCE[modern.enterCombat.context]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=separate global combat context supplied by the fresh-combat starting-state convention, not a reconstructed entry write; pointer=CLAUDE.md
+      // PROVENANCE[modern.enterCombat.context]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=separate global combat context supplied by the fresh-combat starting-state convention, not a reconstructed entry write; pointer=CLAUDE.md
       castRecordOperation(state, 'modern.enterCombat.context', 'a', state.external, ['isCombat'],
         external => { external.isCombat = true; }, null, 'external');
       runModernRecalculation(state, routines, { com: true, tap: -1, tax: -1, tay: -1 });
@@ -1926,11 +2029,76 @@ function buildUnitCastProgram(version) {
       if (request.context === 'combat') enterCombat(state);
       else if (request.context === 'overland') {
         if (state.external.isCombat || base(state).incombat) {
-          throw new Error('overland Sanctify request cannot enter after the combat transition');
+          // Named generically since C09.b.M: Sanctify was the only overland cast when this
+          // guard was written, and Endurance is now one too — on base CoM2, which has no
+          // Sanctify at all, so naming it would misreport every failure of this guard.
+          throw new Error(`overland ${request.key} request cannot enter after the combat transition`);
         }
       }
     };
     program.finalize = enterCombat;
+    // C09.b.M hoists these three out of the Warlord branch below. They were Warlord-only
+    // because Warlord shipped the only overland casts; Endurance is `spells.ini` [123]
+    // `CastingLocation=1` in *both* modern builds, so base CoM2 needs them too. Nothing about
+    // them was Warlord-specific: each calls `modern.overland.*` routines that are already
+    // `make`d for every modern program above, and `program.beforeRequest` / `program.finalize`
+    // have always handled the overland-to-combat transition at this same modern level.
+    const finishOverlandRequest = (state, request, spell) => {
+      invokeCastRoutine(state, routines, 'modern.overland.script', { spell }, request);
+      invokeCastRoutine(state, routines, 'modern.overland.checkForDrowning.entry', {}, request);
+      runModernRecalculation(state, routines, { com: false, tap: -1, tax: -1, tay: -1 }, request);
+      invokeCastRoutine(state, routines, 'modern.overland.checkForDrowning.survivalBoundary', {}, request);
+      invokeCastRoutine(state, routines, 'modern.overland.refreshUnitsOnMapStatus', { ownerset: true }, request);
+      invokeCastRoutine(state, routines, 'modern.overland.recalculateVisibility', {}, request);
+      invokeCastRoutine(state, routines, 'modern.overland.resetAllCityData', {}, request);
+    };
+    const localOverlandRecalculation = (state, request) => {
+      const target = base(state);
+      runModernRecalculation(state, routines, { com: false,
+        tap: target.plane, tax: target.overlandx, tay: target.overlandy }, request);
+    };
+    const installOverlandHandler = (key, field, spell, sourceStep, continuation) => {
+      make(`${key}.write`, () => [sourceStep],
+      base, { destination: 'BaseUnits[0]' });
+      program.handlers[key] = {
+        admit: (state, request, read) => {
+          const permanent = read('persistent', 'units')[0];
+          const current = read('calculated', 'units')[0];
+          const runtime = read('template', 'spells')[key];
+          if (!runtime || runtime.slot !== spell.slot || runtime.group !== spell.group
+              || runtime.enchantment !== spell.enchantment || runtime.location !== 1) {
+            throw new Error(`${key} runtime definition is outside the qualified source slice`);
+          }
+          if (current.owner !== read('external', 'caster')) return { admitted: false, reason: 'current owner is not the caster' };
+          if (spell.group === 15 && permanent.fantastic) return { admitted: false, reason: 'group 15 rejects permanent Fantastic' };
+          const present = permanent.OverlandEnchantmentFlags[field] || permanent.CombatEnchantmentFlags[field];
+          return { admitted: !present, reason: present ? 'overland or combat cast source already occupied'
+            : `friendly group-${spell.group} target with an empty cast source` };
+        }, writeRoutine: `${key}.write`,
+        enter: (state, request) => {
+          invokeCastRoutine(state, routines, 'modern.overland.initialize', { spell: spell.slot }, request);
+          invokeCastRoutine(state, routines, 'modern.overland.entry',
+            { spell: spell.slot, target: state.external.target, caster: state.external.caster }, request);
+        }, continue: continuation,
+      };
+    };
+
+    // C09.b.M: Endurance, the one modern key of this row whose record is overland-only.
+    // `spells.ini` [123] is `CastingLocation=1` in both builds, so unlike Lionheart there is no
+    // combat arm to choose between — the cast reaches the unit through the overland store, and
+    // the flag merges into the selector-0 aggregate its region-c consumer reads. Slot 123 is not
+    // one of the slots the overland continuation tests for specially (229 and 168), so it takes
+    // the ordinary single `$5C5032` recalculation, as slots 344 and 264 do.
+    for (const key of MODERN_C09B_OVERLAND_CAST_KEYS) {
+      const spell = C09B_MODERN_SPELLS[key];
+      const field = unitEnchantmentFieldFor(key, version);
+      const sourceStep = lifeBuffCastSteps(version, { [key]: true })
+        .find(step => step.sourceId === key);
+      installOverlandHandler(key, field.modern, spell, sourceStep, (state, request) => {
+        localOverlandRecalculation(state, request); // shared $5C5032 call
+        finishOverlandRequest(state, request, spell.slot);
+      });
+    }
     if (version === 'com2_warlord_1.5.12.9') {
       combatScriptSteps = (state, args, request) => rustPermanentClearSteps(request);
       make('sanctify.write', () => [sanctifySourceStep()], base, { destination: 'BaseUnits[0]' });
@@ -1976,45 +2144,6 @@ function buildUnitCastProgram(version) {
         },
       };
 
-      const finishOverlandRequest = (state, request, spell) => {
-        invokeCastRoutine(state, routines, 'modern.overland.script', { spell }, request);
-        invokeCastRoutine(state, routines, 'modern.overland.checkForDrowning.entry', {}, request);
-        runModernRecalculation(state, routines, { com: false, tap: -1, tax: -1, tay: -1 }, request);
-        invokeCastRoutine(state, routines, 'modern.overland.checkForDrowning.survivalBoundary', {}, request);
-        invokeCastRoutine(state, routines, 'modern.overland.refreshUnitsOnMapStatus', { ownerset: true }, request);
-        invokeCastRoutine(state, routines, 'modern.overland.recalculateVisibility', {}, request);
-        invokeCastRoutine(state, routines, 'modern.overland.resetAllCityData', {}, request);
-      };
-      const localOverlandRecalculation = (state, request) => {
-        const target = base(state);
-        runModernRecalculation(state, routines, { com: false,
-          tap: target.plane, tax: target.overlandx, tay: target.overlandy }, request);
-      };
-      const installOverlandHandler = (key, field, spell, sourceStep, continuation) => {
-        make(`${key}.write`, () => [sourceStep],
-        base, { destination: 'BaseUnits[0]' });
-        program.handlers[key] = {
-          admit: (state, request, read) => {
-            const permanent = read('persistent', 'units')[0];
-            const current = read('calculated', 'units')[0];
-            const runtime = read('template', 'spells')[key];
-            if (!runtime || runtime.slot !== spell.slot || runtime.group !== spell.group
-                || runtime.enchantment !== spell.enchantment || runtime.location !== 1) {
-              throw new Error(`${key} runtime definition is outside the qualified source slice`);
-            }
-            if (current.owner !== read('external', 'caster')) return { admitted: false, reason: 'current owner is not the caster' };
-            if (spell.group === 15 && permanent.fantastic) return { admitted: false, reason: 'group 15 rejects permanent Fantastic' };
-            const present = permanent.OverlandEnchantmentFlags[field] || permanent.CombatEnchantmentFlags[field];
-            return { admitted: !present, reason: present ? 'overland or combat cast source already occupied'
-              : `friendly group-${spell.group} target with an empty cast source` };
-          }, writeRoutine: `${key}.write`,
-          enter: (state, request) => {
-            invokeCastRoutine(state, routines, 'modern.overland.initialize', { spell: spell.slot }, request);
-            invokeCastRoutine(state, routines, 'modern.overland.entry',
-              { spell: spell.slot, target: state.external.target, caster: state.external.caster }, request);
-          }, continue: continuation,
-        };
-      };
       overlandScriptSteps = (state, args, request) => {
         // C11.M: Transmute Equipment's OLSpell arm. Unlike Spirit Link, whose binary store and
         // script arm both write, this spell's own writes are entirely the script's — the generic
@@ -2703,6 +2832,67 @@ function buildUnitCastProgram(version) {
       };
     }
   }
+  // C09.b.D / C09.b.M: the figure-dependent life buffs. Their native writers are the
+  // `lifeBuffCastSteps` bodies the temporary flat placement uses, so the handlers supply
+  // admission and continuation only and no second writer appears.
+  //
+  // This block owns three of the four (key, family) pairs. Modern Endurance is the fourth and is
+  // installed above, inside the modern branch, because `CastingLocation=1` makes it an overland
+  // cast and `installOverlandHandler` is scoped there. What is left here is both DOS keys and
+  // modern Lionheart, all of which are ordinary combat casts.
+  //
+  // The DOS admission is the non-class form for the reason given at the scope helper: no SPELLDAT
+  // class exists for either spell on any DOS build. The modern one reads `spells.ini` [141]'s
+  // group 1 — the friendly unit buff with no target predicate — so the only tests are ownership
+  // and cast-source occupancy, and a permanently Fantastic target does not refuse it.
+  {
+    const lifeKeys = (modern ? MODERN_C09B_LIFE_CAST_KEYS : DOS_C09B_LIFE_CAST_KEYS)
+      .filter(key => (modern ? modernC09bKeyInScope : dosC09bKeyInScope)(version, 'markedAbilities', key))
+      // Modern Endurance is the overland handler installed above; do not install it twice.
+      .filter(key => !(modern && MODERN_C09B_OVERLAND_CAST_KEYS.includes(key)));
+    const lifeMarked = Object.fromEntries(lifeKeys.map(key => [key, true]));
+    for (const sourceStep of lifeBuffCastSteps(version, lifeMarked)) {
+      const key = sourceStep.sourceId;
+      if (!lifeKeys.includes(key)) continue;
+      const field = unitEnchantmentFieldFor(key, version);
+      make(`${key}.write`, () => [sourceStep], modern ? base : unit,
+        { destination: modern ? 'BaseUnits[0]' : 'calculated' });
+      program.handlers[key] = {
+        admit: (state, request, read) => {
+          if (modern) {
+            const current = read('calculated', 'units')[0];
+            const permanent = read('persistent', 'units')[0];
+            const runtime = read('template', 'spells')[key];
+            const spell = C09B_MODERN_SPELLS[key];
+            if (!runtime || runtime.slot !== spell.slot || runtime.group !== spell.group
+                || runtime.enchantment !== spell.enchantment || runtime.location !== spell.location) {
+              throw new Error(`${key} runtime definition is outside the qualified source slice`);
+            }
+            if (current.owner !== read('external', 'caster')) {
+              return { admitted: false, reason: 'current owner is not the caster' };
+            }
+            const present = permanent.OverlandEnchantmentFlags[field.modern]
+              || permanent.CombatEnchantmentFlags[field.modern];
+            return { admitted: !present, reason: present
+              ? `${key} already occupies an overland or combat source`
+              : 'friendly group-1 target with an empty cast source' };
+          }
+          if (read('calculated', 'controller_idx') !== 0) {
+            return { admitted: false, reason: 'current controller is not the caster' };
+          }
+          const present = read('persistent', 'enchantments')
+            | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
+          return { admitted: !(present & field.dos), reason: present & field.dos
+            ? `${key} is already present on a permanent, item or battle carrier`
+            : 'friendly target with no three-carrier collision' };
+        },
+        writeRoutine: `${key}.write`,
+        continue: modern
+          ? (state, request) => continueModernCombatCast(state, routines, request)
+          : (state, request) => continueDosCombatCast(state, routines, request),
+      };
+    }
+  }
   if (!modern) installDosStatSchedule(program, () => plan, () => input);
   return program;
 }
@@ -2857,6 +3047,20 @@ function qualifyUnitCastInputs(input, program) {
       // reads; the +5 consumer is `Units.RecalculateUnits.pas` $005A091D.
       program.coverage[cell.key] = { implemented: true,
         evidence: modernC09Evidence(input.version) };
+    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+        && dosC09bKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C09.b.D. Each consumer is a compiled block of `BU_Apply_Specials` whose address the step
+      // body carries; the admission is the non-class DOS form, for the reason stated at the scope
+      // helper — no SPELLDAT class exists for either spell on any DOS build.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
+    } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
+        && modernC09bKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C09.b.M. `spells.ini` [123] and [141] supply the groups and casting locations, and
+      // F264.1 supplies what the group's gate reads; the consumers are
+      // `Units.RecalculateUnits.pas` $0059EC03 (Endurance) and $005A04A9 (Lionheart).
+      program.coverage[cell.key] = { implemented: true,
+        evidence: modernC09bEvidence(input.version) };
     } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
         && dosC08KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C08.D. The two casts are evidenced by their own SPELLDAT records and the class-1/15

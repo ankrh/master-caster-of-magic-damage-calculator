@@ -4,6 +4,57 @@
 
 # Journal
 
+## 2026-09-16 - C09.b.D / C09.b.M Endurance and Lionheart
+
+Both keys onto native execution, and no value moved on any of the 96 probe rows that still produce
+values. The qualifier matters: 24 rows changed from producing values to *halting* — MoM × Endurance —
+which is the mirror of the halt C09.a.D introduced off MoM and is unreachable from the UI, but is a
+behaviour change and should not be filed under "no change".
+
+The row's real substance was a `CastingLocation` byte. Endurance's `spells.ini` [123] is `1` —
+overland only — where Iron Skin and Insulation are `0`, which genuinely admits either arm. So
+modelling Endurance's combat arm would have been a named deviation, not a shortcut, and the faithful
+path made it an overland request. Endurance is base CoM2's first overland cast; the entire overland
+apparatus had lived inside a Warlord branch. The cost turned out to be a hoist rather than new
+machinery, because `beforeRequest`, `finalize` and the eight `modern.overland.*` routines were
+already built for every modern program. `a:modern.enterCombat` and `.context` widened to
+`SCOPE_MODERN` as a consequence.
+
+**The lesson of this row is a false fact I introduced myself.** I read
+`R6.1a.evidence.md:221-229` — a table headed `| # | mom131 / mom160 | com1 |`, listing **block order
+inside `BU_Apply_Specials`** — as a statement about bit ownership, and concluded that MoM's
+`0x00002000` belongs to Black Channels. It does not: `unitcalc.c:32` gives Black Channels
+`0x00000010` and `:44` gives Endurance `0x00002000`, one header covering all three DOS builds, and
+`MoM binary analysis.md:129` decodes MoM's own mask the same way. I wrote the error into the evidence
+packet, repeated it as fact in the implementation brief, and it reached nine code sites across five
+files before the review caught it.
+
+What is true is narrower and more interesting: MoM **carries** Endurance at `0x2000` and items grant
+it (`131:0x8E201`), but MoM compiles no Endurance *stat* block — the `defense += 2` is `com1:0x8F439`
+alone — and MoM's only consumer is movement, `moves2 += 2` at `131:0x9860E`, which is out of the
+calculator's scope. CP 1.60 even has a to-block line for it, marked NOT EXECUTED.
+
+That correction changed the design. The first pass had excluded MoM from the carrier via
+`versionScopedCarrier`; the revision deleted the exclusion, because that mechanism exists to make a
+*reused* slot unrepresentable and says so in its own halt text — and Endurance's slot is reused by
+nobody. Keeping the guard would have replaced one false statement with another, inside an error
+message. The faithful identity is `dos: 0x2000` on all three DOS builds, and the real constraint was
+never the carrier list: MoM's origin table gives the key no row, so a MoM card stating Endurance
+halts at the seed. Verified after the change — both MoM builds still halt.
+
+Three claims went the other way, and are worth recording because two of them were withdrawals rather
+than fixes. The "modern Lionheart melee gate mismatch" is not one: `hasMeleeAttackAt` is
+`runCtx.base.atk > 0` and the binary's gate is `if B.attack > 0`, the same base record. The ranged
+gate is not a divergence either — `isNonMagicalRangedFieldSlot` selects by channel identity, not
+occupancy, so a typeless field passes exactly as `Ismagicalranged` returning False for `rt < 1` makes
+it pass in the engine. What that investigation did turn up is a stale reference row still naming a
+deleted `lionheartRtbMod`, filed as F298. `LionheartoldHPBonus`, which the binary adds to both
+`goldhp` and `hp` and the calculator drops silently, is F296.
+
+The fallback key in `derivation_stages` moved again — `lionheart` → `animated`, chosen from outside
+C09 this time, so the next row in the group need not move it a third time. C09.a.D had already moved
+it once and predicted exactly this.
+
 ## 2026-09-16 - C09.a.D physical armor/strength, absorbing C09.a.M
 
 Three keys — Iron Skin, Stone Skin, Giant Strength — off the flat path onto native execution. The

@@ -181,8 +181,13 @@ const CAST_STEP_VERSION_SCOPES = Object.freeze({
   'a:modern.combatSummon.identity': SCOPE_MODERN,
   // The fresh-combat transition runs only where an overland cast was requested, which is the
   // three Warlord overland spells, and the scope matches each routine's own PROVENANCE exactly.
-  'a:modern.enterCombat': SCOPE_WARLORD,
-  'a:modern.enterCombat.context': SCOPE_WARLORD,
+  // C09.b.M widens these two from Warlord to both modern builds. They were Warlord-scoped
+  // because Warlord shipped the only overland casts, so only a Warlord run ever made the
+  // overland-to-combat transition. Endurance is `spells.ini` [123] `CastingLocation=1` in base
+  // CoM2 as well, so a base CoM2 card marking it now opens overland and transitions too. The
+  // steps themselves are unchanged; what changed is which builds can reach them.
+  'a:modern.enterCombat': SCOPE_MODERN,
+  'a:modern.enterCombat.context': SCOPE_MODERN,
   // Rust's nine permanent aggregate clears (`rustPermanentClearSteps`, `cast_execution.js`).
   // Rust is a Warlord cast, so the clears are Warlord's alone.
   'debuffs:rust:clear:EncMagic': SCOPE_WARLORD,
@@ -304,6 +309,14 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'buffs:ironSkin:cast': SCOPE_ALL,
   'buffs:stoneSkin:cast': SCOPE_MOM,
   'buffs:giantStrength:cast': SCOPE_MOM,
+  // C09.b.D / C09.b.M. The figure-dependent life buffs. Both carriers are every build's —
+  // `UE_LION_HEART` and `UE_ENDURANCE` on the three DOS engines, `EncLionheart` and
+  // `EncEndurance` on the two modern ones. What differs is the compiled *stat* block: MoM has
+  // none for Endurance (`defense += 2` is com1:0x8F439 alone), its only consumer of the bit
+  // being movement at 131:0x9860E, which this calculator does not model. That is why this pair
+  // of rows is scoped and the carrier map is not.
+  'buffs:lionheart:cast': SCOPE_ALL,
+  'buffs:endurance:cast': SCOPE_COM_PLUS,
   'c:invulnerability:weaponImmunity': SCOPE_DOS,
   'buffs:invisibility:cast': SCOPE_ALL,
   'buffs:resistMagic:cast': SCOPE_ALL,

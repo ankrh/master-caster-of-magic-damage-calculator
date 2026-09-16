@@ -932,9 +932,17 @@ function runCastExecutionChecks(ctx) {
       'Warlord: the execution ledger names the conflicting native field');
     }
     // The key here only has to be one this executor has not migrated, so that the run falls back.
-    // It was `ironSkin` until C09.a.D migrated it; `lionheart` is the replacement and is owned by
-    // C09.b, which will have to move it again for the same reason.
-    const fallback = ctx.deriveUnitStats({ ...supplied, markedAbilities: { ...supplied.markedAbilities, lionheart: true } });
+    // It was `ironSkin` until C09.a.D migrated it, then `lionheart` until C09.b did. `animated`
+    // is the replacement, and it is deliberately chosen from **outside C09**: the two previous
+    // picks were each the next row's subject, so each survived one batch. `animated` is owned by
+    // **C05**, and whoever closes C05 has to move this line again — at which point the same rule
+    // applies, pick a key no queued row is about to migrate.
+    //
+    // It qualifies on all three counts checked when it was chosen: no `buffs:animated:cast`
+    // scope row, no `UNIT_ENCHANTMENT_FIELDS` entry, and an `ABILITY_KEY_ORIGINS` row whose
+    // producers are still prose (`cast:Animate Dead writes EncUndead on the permanent record`).
+    // It is `SCOPE_ALL`, which this loop over CoM 1 and the two modern builds needs.
+    const fallback = ctx.deriveUnitStats({ ...supplied, markedAbilities: { ...supplied.markedAbilities, animated: true } });
     assertEqual(fallback.castExecution.mode, 'flat', `${version}: unmigrated extra effect keeps the whole run flat`);
     assert(fallback.castExecution.qualification.cells.some(cell => cell.status === 'unresolved'),
       `${version}: fallback retains an explicit outstanding-coverage ledger`);
@@ -2321,6 +2329,102 @@ function runSummonAndAuraChecks(ctx) {
       const fantastic = c08m(version, { ironSkin: true }, { fantastic: true });
       assert(c08mAdmissions(fantastic).every(event => event.admitted),
         `${version}: group 1 carries no target predicate, so permanent Fantastic does not refuse it`);
+    }
+  }
+
+  // C09.b.D / C09.b.M: the figure-dependent life buffs — Endurance and Lionheart.
+  //
+  // **Structural only; every number this row touches is a fixture.** The migration moved no
+  // value. An A/B probe over five builds, six card shapes and every subset of the two keys left
+  // all 96 surviving rows byte-identical once `mode` is normalised: 36 move `flat` -> `cast` and
+  // 60 stay flat, marking neither key and so having no cast to admit. The arithmetic stays in the
+  // corpus — `enduranceDefenseCoM`, `enduranceHpBonusCoM2`, `enduranceHpMinimumCoM2` and the
+  // `lionheart*` family — together with the one case the corpus could not see and which entered
+  // as a fixture rather than as an assertion here: `lionheartHpUnflooredCoM2`, where 9 figures
+  // take `floor(8/9) = 0` against Endurance's `max(1, floor(4/9))` of 1 on the same card. That
+  // fixture is the sole home of the floor asymmetry; restating it here would give it a second.
+  //
+  // The other 24 probe rows halt, and that is the pre-existing rule rather than this row's doing.
+  // Stating Endurance on either MoM build now stops in `seedNonStatRecordFields`, because the key
+  // became a record field and MoM's origin table gives it no row (F253.1). `stoneSkin` and
+  // `giantStrength` already produced exactly that halt off MoM before this row, which was checked
+  // against the pre-migration tree rather than assumed. INV-2 covers the UI half: the Endurance
+  // control is hidden outside CoM 1 and the two modern builds.
+  //
+  // The DOS admission is the non-class form, and it is forced rather than chosen: no SPELLDAT
+  // class or SI is recorded for either spell on any DOS build, and MoM ships no transcribed spell
+  // table at all, so C08.D's class-keyed split cannot be mirrored without inventing a gate. No
+  // kind/race predicate is asserted below — the absence is the claim.
+  {
+    const c09bCard = (version, marked, over = {}) => ctx.deriveUnitStats(baseUnitInput({ version,
+      identity: c08Identity(version, 'High Men'),
+      atk: 3, def: 2, res: 3, hp: 8, figs: 2, markedAbilities: marked, ...over }));
+    for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+      // MoM carries the Endurance bit 0x00002000 but compiles no Endurance stat block — only the
+      // movement consumer at 131:0x9860E, which is out of scope — so Lionheart is the only one of
+      // the two whose stats those builds move.
+      const keys = version === 'com_6.08' ? ['lionheart', 'endurance'] : ['lionheart'];
+      for (const key of keys) {
+        const run = c09bCard(version, { [key]: true });
+        assertEqual(run.castExecution.mode, 'cast',
+          `${version}: a marked ${key} uses native execution`);
+        assert(c08Admission(run).every(event => event.admitted),
+          `${version}: the non-class DOS admission admits an ordinary friendly target for ${key}`);
+        // The mark is cleared, so the admitted handler's routine is the single route in.
+        assertEqual(run.castExecution.invocations
+          .filter(call => call.routine === `${key}.write`).length, 1,
+        `${version}: the admitted ${key} writes its carrier exactly once`);
+        // The three-carrier presence test, read against the mask the first attempt wrote.
+        const program = ctx.buildUnitCastProgram(version);
+        const input = baseUnitInput({ version, identity: c08Identity(version, 'High Men'),
+          atk: 3, def: 2, res: 3, hp: 8, markedAbilities: { [key]: true } });
+        const state = ctx.createCastState(version, program.prepare(input));
+        const request = ctx.unitCastRequests(input)[0];
+        ctx.executeCastRequests(state, program,
+          [request, { ...request, id: `${request.id}:second` }]);
+        const admissions = state.events.filter(event => event.kind === 'admission');
+        assert(admissions[0].admitted && !admissions[1].admitted,
+          `${version}: a repeated ${key} is refused from its own battle carrier`);
+      }
+      if (version !== 'com_6.08') {
+        // MoM has no Endurance record, so the executor may not invent a request for one. The
+        // derivation itself halts on the stated key; this asks the chain, which does not.
+        assertEqual(ctx.unitCastRequests(baseUnitInput({ version,
+          identity: c08Identity(version, 'High Men'),
+          markedAbilities: { endurance: true } })).length, 0,
+        `${version}: has no Endurance record, so a stated one is no cast request`);
+      }
+    }
+    // C09.b.M. Both builds ship [123] group 1 `CastingLocation=1` and [141] group 1
+    // `CastingLocation=0`, so the two keys take different arms of the same engine. That split is
+    // this row's distinguishing structural claim and no published number reaches it.
+    for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+      for (const key of ['lionheart', 'endurance']) {
+        const run = c09bCard(version, { [key]: true }, { modernAttacks: {} });
+        assertEqual(run.castExecution.mode, 'cast',
+          `${version}: a marked ${key} uses native execution`);
+        assert(c08mAdmissions(run).every(event => event.admitted),
+          `${version}: group 1 admits an ordinary friendly target for ${key}`);
+        assertEqual(run.castExecution.invocations
+          .filter(call => call.routine === `${key}.write`).length, 1,
+        `${version}: the cleared mark leaves the admitted ${key} request as the only carrier write`);
+        // Group 1 carries no target predicate, so a permanently Fantastic target is admitted.
+        // This is what separates the choice made here from Flame Blade's group-15 shape.
+        const fantastic = c09bCard(version, { [key]: true }, { modernAttacks: {}, fantastic: true,
+          unitType: 'fantastic_chaos',
+          identity: { version, templateId: 50, isHero: false, baseRace: 'Chaos', baseFantastic: true } });
+        assert(c08mAdmissions(fantastic).every(event => event.admitted),
+          `${version}: group 1 carries no target predicate for ${key}, so permanent Fantastic does not refuse it`);
+      }
+      // The `CastingLocation` split itself: Endurance is overland-only and therefore leads the
+      // chain, ahead of the combat transition, while Lionheart takes an ordinary combat position.
+      const requests = ctx.unitCastRequests(baseUnitInput({ version,
+        atk: 3, def: 2, res: 3, hp: 8, figs: 2, modernAttacks: {},
+        identity: { version, templateId: 50, isHero: false, baseRace: 'High Men', baseFantastic: false },
+        markedAbilities: { endurance: true, lionheart: true } }));
+      assertEqual(requests.map(request => `${request.key}:${request.context}`).join(','),
+        'endurance:overland,lionheart:combat',
+        `${version}: spells.ini CastingLocation puts Endurance overland ahead of combat Lionheart`);
     }
   }
 

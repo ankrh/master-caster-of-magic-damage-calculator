@@ -1282,7 +1282,7 @@ const TEST_TREE = [
       { name: 'Invisibility', keys: ['invisToHitMoM', 'blurInvisCoM'] },
       { name: 'Large Shield', keys: ['largeShieldRangedMissile', 'largeShieldCom2Ranged'] },
       { name: 'Land Linking', keys: ['raiseDeadBeforeLandLinkingCoM', 'landLinkingRangedCoM', 'landLinkingRangedCoM2'] },
-      { name: 'Lionheart', keys: ['lionheartHpMoM', 'lionheartHpCoM2', 'lionheartThrownMoM', 'lionheartThrownCoM2'] },
+      { name: 'Lionheart', keys: ['lionheartHpMoM', 'lionheartHpCoM2', 'lionheartHpUnflooredCoM2', 'lionheartThrownMoM', 'lionheartThrownCoM2'] },
       { name: 'Magic Immunity', keys: ['magicImmunityFireBreathMoM', 'magicImmunityFireBreathCoM'] },
       { name: 'Mind Storm', keys: ['mindStormMeleePenaltyMoM', 'mindStormMeleePenaltyCoM2'] },
       { name: 'Lucky', keys: ['luckyEnemyMeleePenalty131', 'luckyEnemyPenaltyRemovedPatched'] },

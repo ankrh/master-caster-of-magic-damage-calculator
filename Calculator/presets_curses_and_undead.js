@@ -970,6 +970,13 @@ definePresets({
     b: { figs:2, def:0, res:0, hp:2, abilities: { lionheart: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 6.000, sdIrrDmgToB: 0.000 },
   },
+  lionheartHpUnflooredCoM2: {
+    desc: 'Lionheart (CoM2) has no minimum; Endurance floors at 1. 9 figures get floor(8/9)=0, so hp 1 stays 1 and one stoning kill deals 1 plus 1 physical → 2.0. enduranceHpMinimumCoM2 is this same card with Endurance instead, where max(1,floor(4/9)) forces +1 and the total is 3.0. The asymmetry is the binary\'s own: Endurance is `Inc(U.hp, Max(1, EnduranceHpBonus div U.figures))` ($0059EC03..$0059EE76) while Lionheart is `Inc(U.hp, LionheartHpBonus div U.figures)` with no @Game@Max call in the block at all ($005A04A9..$005A091D). Lionheart\'s +3 resistance moves the stoning roll from -7 to -4, which is certain death either way, so the spread stays 0.',
+    version: V_COM2,
+    a: { atk:1, hitChance:70, hp:10, abilities: { stoningTouch: -7 } },
+    b: { figs:9, def:0, res:0, hp:1, abilities: { lionheart: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 1.000, sdIrrDmgToB: 0.000 },
+  },
   charmOfLifeHpLow: {
     desc: 'Charm of Life +1 HP (base ≤ 7): hp 4→5; 6 hits − 1 block = 5 net kills fig1 exactly, no overflow → 5.0. Without charm (hp=4) overflow of 1 would be blocked by fig2 → 4.0.',
     a: { atk:6, toHitMod:70, hp:10 },

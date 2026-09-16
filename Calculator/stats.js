@@ -1051,8 +1051,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Endurance: CoM gives +2 defense; CoM2 instead gives +4 total HP split evenly
   // between figures, with a minimum of +1 HP per figure. The write is `PROVENANCE[endurance]`
   // (`stats_sequence.js`); the +4 is the configured `EnduranceHpBonus`, not a literal.
+  // C09.b.D / C09.b.M: the magnitude no longer folds in the card's mark. `c:endurance` reads the
+  // native carrier as well as this boolean, so the gate can be true with no mark at all; the
+  // CoM 1 defence write is made at the step against `version` instead.
   const enduranceActive = !!(abilities && abilities.endurance);
-  const enduranceDefMod = enduranceActive && version.startsWith('com_') ? 2 : 0;
 
   const charmOfLifeActive = !!(abilities && abilities.charmOfLife);
   // A record field, not a pre-sequence constant. `EncDiscipline` is written at
@@ -2506,7 +2508,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     com1GuidingBeaconAura, com1SoulLinkerAura, darkForceActive, darknessAtkBonus,
     darknessDefBonus, darknessResBonus, destinyActive, disciplineActiveAt, disciplineAtkMod,
     disciplineDefMod, doomGazeLvlMod, dosTrueLightStep, dragonMound,
-    enduranceActive, enduranceDefMod, energyCannonResearchAt, energyCannonHitField,
+    enduranceActive, energyCannonResearchAt, energyCannonHitField,
     baseFigs, alumniOfAcademy, ccGrantsThisSlot, eternalNightEnemyResPenalty, ffRegularBonusAt,
     lightningBladeSlots,
     fieryFuryRtbWrite, focusMagicBranchSlots, poxHostIsGoblin, shadowStrikeActive,
@@ -2937,9 +2939,15 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // C09.a.D / C09.a.M add the physical three. `unitEnchantmentPresent` answers `false` where the
   // build has no such carrier, so Stone Skin and Giant Strength publish nothing outside the two
   // MoM builds rather than reading the slots CoM 1 reused.
+  // C09.b.D / C09.b.M add the two figure-dependent life buffs. Both carriers are every build's:
+  // MoM's 0x00002000 is Endurance's own bit as well (`unitcalc.c`:44), so the read answers
+  // Endurance's question on all five. MoM simply compiles no Endurance stat block — its one
+  // consumer is movement (131:0x9860E), out of scope — and a MoM card stating Endurance halts at
+  // the seed, so no MoM record reaches this loop with that bit standing.
   for (const key of ['resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor',
     'invulnerability', 'flameBlade', 'guardianWind',
-    'ironSkin', 'stoneSkin', 'giantStrength']) {
+    'ironSkin', 'stoneSkin', 'giantStrength',
+    'lionheart', 'endurance']) {
     const present = !castMode && key === 'trueSight'
       ? !!statUnit.trueSight
       : unitEnchantmentPresent(statUnit, version, key, statRunContext.base);

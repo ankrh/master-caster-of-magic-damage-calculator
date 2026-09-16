@@ -86,6 +86,9 @@ function baseStatSteps(ctx) {
     // C09.a.D / C09.a.M: Iron Skin in every build, Stone Skin and Giant Strength in the two MoM
     // builds the canonical scope keeps them in.
     ...physicalSkinCastSteps(version, cardMarkedAbilities),
+    // C09.b.D / C09.b.M: Lionheart in every build, Endurance in CoM 1 and the two modern ones,
+    // the two MoM builds carrying Black Channels in that enchantment slot.
+    ...lifeBuffCastSteps(version, cardMarkedAbilities),
     ...(version.startsWith('com2_') ? [] : [dosInvulnerabilityWeaponImmunityStep()]),
     ...remainingRustTargetCastSteps(version, cardMarkedAbilities),
     // F279.5 removes flat assumed-admission placement; executor uses these native stores.
@@ -1310,7 +1313,7 @@ function magicCalcBinaryStatSteps(ctx) {
     charmOfLifeActive, classicBerserk, com1DivineBarrierAura, com1SoulLinkerAura,
     com1GuidingBeaconAura, darkForceActive, darknessAtkBonus, darknessDefBonus, darknessResBonus,
     destinyActive, disciplineActiveAt, disciplineAtkMod, disciplineDefMod, doomGazeLvlMod,
-    dosTrueLightStep, enduranceActive, enduranceDefMod,
+    dosTrueLightStep, enduranceActive,
     eternalNightEnemyResPenalty, flameBladeStep, guardianWindStep,
     focusMagicActive, focusMagicBranchSlots, gazeLvlMod, gazeWarpHalves,
     goodMoonActiveAt,
@@ -1654,9 +1657,19 @@ function magicCalcBinaryStatSteps(ctx) {
     chaosChannelsFireBreathStep(ctx, 'c'),
     // PROVENANCE[endurance]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:5:f1faba1a3ffce4883dce32c1 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:12:61c518b9d5be7ff83193cb0c | TABLE=Reference docs/Script source/CoM2 1.05.11 base/MODDING.INI@span:1:746a48490cec4055321bc210 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/MODDING.INI@span:1:746a48490cec4055321bc210
     statStep({ id: 'endurance', phase: 'c', writes: ['def', 'hp'],
-      when: () => enduranceActive,
+      // C09.b.D / C09.b.M: the projected boolean OR the native carrier, `c:trueSight`'s
+      // disjunction. The step is emitted for every in-scope build whether or not the card marks
+      // the key, because a step emitted only on a marked card could never fire from a carrier an
+      // admitted cast wrote — which is the whole point of the migration.
+      when: (u, runCtx) => enduranceActive
+        || unitEnchantmentPresent(u, version, 'endurance', runCtx.base),
       apply: u => {
-        u.def += enduranceDefMod;
+        // `enduranceDefMod` folded the card's mark into the magnitude, which a carrier-read gate
+        // cannot do: the gate above may now be true with no mark at all. The version test is
+        // therefore made here, and it is the block's own split — CoM 1 writes the defence pair
+        // (`unitcalc.c` com1:0x8F439) and the modern engine writes the figure-divided hit points
+        // instead ($0059EC03), neither build doing both.
+        if (version.startsWith('com_')) u.def += 2;
         if (isCoM2) u.hp += Math.max(1, Math.floor(4 / u.figs));
       } }),
     // PROVENANCE[discipline]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:20:445349dde257497d94440bc9
@@ -1719,7 +1732,10 @@ function magicCalcBinaryStatSteps(ctx) {
       } }),
     // PROVENANCE[lionheart]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:14:0e597d1ff73a00332d952e72 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:12:87ae0c5af5c55a4b1df9577b | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:16:828f58debc909e639ff119f0
     statStep({ id: 'lionheart', phase: 'c', writes: ['atk', 'res', ...strengthFields, 'hp'],
-      when: () => !!(abilities && abilities.lionheart),
+      // C09.b.D / C09.b.M: the projected boolean OR the native carrier, `c:trueSight`'s
+      // disjunction, emitted unconditionally for the reason given at `c:endurance` above.
+      when: (u, runCtx) => !!(abilities && abilities.lionheart)
+        || unitEnchantmentPresent(u, version, 'lionheart', runCtx.base),
       apply: (u, runCtx) => {
         if (hasMeleeAttackAt(runCtx)) u.atk += 3;
         u.res += 3;
