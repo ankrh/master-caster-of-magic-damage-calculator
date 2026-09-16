@@ -4,6 +4,78 @@
 
 # Journal
 
+## 2026-09-16 - Mixed line endings make every text-comparing tool lie
+
+Cost an hour in G05.D's verification. Worth knowing before the next baseline comparison.
+
+The repo has **no `.gitattributes`** and `core.autocrlf=true`. So files an agent has rewritten sit
+in the working tree as **LF**, while files untouched since the original clone are still **CRLF**.
+The tree is mixed, and git's constant "LF will be replaced by CRLF the next time Git touches it"
+warnings are that state, not noise.
+
+Consequence: any tool that compares generated text against file text reports differences that are
+not there. `generate_preset_stdev --check` reported **757** differing lines in the main tree and
+**1272 of 1272** in a `git worktree add` checkout of HEAD. The true content-level figure is **6**,
+and all six are whitespace — `dmgToA:0` against `dmgToA: 0`, every numeric value byte-identical.
+The five "newly differing" files were exactly the ones no agent had rewritten, which is also why
+`presets_immunities_and_abilities.js` moved between the differing and matching lists with nobody
+editing it.
+
+**To get a truthful baseline**, force the checkout to match the working tree:
+
+```
+git worktree add <path> <rev>
+cd <path> && git config core.autocrlf false && rm -f <the files> && git checkout -- .
+```
+
+Then copy the uncommitted files in, and the comparison measures content. Confirm with
+`tr -cd '\r' < file | wc -c` — **not** `od -c | grep -c '\r'`, which counts lines of `od` output
+and returns the same answer for LF and CRLF files. That mistake cost a second pass here.
+
+G05.D's agent reported the 1272 as proof its failure was pre-existing. The conclusion was right and
+the evidence was void — the same shape as the four below.
+
+## 2026-09-16 - C09.c.D / C09.c.M Land Linking and Nature Link
+
+One calc key, two per-build chain placements. `spells.ini` [16] is `CastingLocation=1` on base CoM2
+(overland only, so it joins the leading overland group) and `2` on Warlord, which takes an ordinary
+combat position. Group 1 on both, so no permanent-Fantastic refusal. CoM 1 is the only DOS build
+with the key: MoM keeps Path Finding in the `0x80` slot, so the carrier stays version-scoped — and
+unlike Endurance, that slot *is* genuinely reused, so `versionScopedCarrier`'s halt text is true of
+it.
+
+**The fourth true-conclusion-false-reason in a row.** The scoping was justified by claiming
+`BU_Apply_Specials` carries per-build applicability in its address annotations, and that Land Link
+at `com1:0x8F75C` lacks the `131:`/`160:` addresses its Iron Skin neighbour has. Void:
+`unitcalc.c` is preprocessor-split, `#if BUILD == MOM131 || CP160` at `:736-968` and
+`#elif BUILD == COM1` at `:970`, whose header says every statement in that branch carries the com1
+address alone. *No* statement there has MoM addresses. The Iron Skin "with all three" is `:791`,
+inside the MoM branch; the one beside Land Link is `:1092` and looks identical to it. The comparison
+crossed the branch boundary. The conclusion survives on a scan of `:736-968` finding
+`UE_PATH_FINDING|UE_LAND_LINK|0x00000080` **nowhere**.
+
+Coverage went **down**: the new fixture duplicated `landLinkingFantasticDefenseCoM2`, because
+`presetIdentity` (`card_state.js:327-331`) regexes `unitType: 'fantastic_nature'` into
+`baseFantastic: true`. Deleted, discriminator moved into the survivor's rationale.
+
+**Three "the only fixture" claims in this row's prose were false**, and the row had re-touched one
+of the lines while carrying it forward. `raiseDeadBeforeLandLinkingCoM` is a third `com_6.08` Land
+Linking fixture and a *positive* one (atk 1 → 3, expecting 3.000). That killed two filed rows:
+**F215.2** asked for a positive CoM 1 assertion that already exists, and **F216**'s degenerate
+subgroup now has three members signing `0/3`, `0/2`, `0/2` where `versionDifferenceGroups` fires
+only on `distinct.size === 1`. Both deleted.
+
+Note for any row that reads a fixture's `version:` field: under `npm test` the fixture's own field
+governs, not `TEST_TREE` grouping — `preset_checks` hands every fixture `startVersion` and only
+re-reads `evaluated.state.version` when `--chained`. F215's own `blackSleep` row warns about the
+opposite, which is the browser's behaviour.
+
+Filed out of it: **F300** (CoM 1's Land Link ranged arm admits gaze, calculator tests breath only),
+**F301** (that block's `bu->melee += 2` is ungated where the calculator gates it, and all three
+sibling writers in the branch *do* carry `if (bu->melee > 0)`), **F302** (provenance anchors hash
+`{versions, citations, sourceDigests}`, not the function body, so logic can change under a VERIFIED
+anchor). **F295** widened to the four `EncLandLink` script writes.
+
 ## 2026-09-16 - C09.b.D / C09.b.M Endurance and Lionheart
 
 Both keys onto native execution, and no value moved on any of the 96 probe rows that still produce
