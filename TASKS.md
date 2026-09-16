@@ -213,6 +213,8 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 | 247 | **F300** | CoM 1's Land Link ranged arm admits gaze; the calculator tests breath only. |
 | 248 | **F301** | CoM 1's Land Link melee write is ungated where the calculator gates it. |
 | 249 | **F302** | PROVENANCE anchors are blind to logic changes. |
+| 250 | **F303** | Pin text files to LF so a rewritten file stops inflating every diff. |
+| 251 | **F304** | Six `expected:` lines differ from the generator only in whitespace. |
 
 ## Filed F279 migration work
 
@@ -663,6 +665,43 @@ move.
 
 Decide whether the body belongs in the digest. It is not free — every edit to an annotated function
 would then need a re-review — so the answer may be a narrower signal than the whole body.
+
+### F303 — Pin text files to LF so a rewritten file stops inflating every diff
+
+Category: **other**. Filed 2026-09-17 on the user's approval, out of G05.D.
+
+The repo has no `.gitattributes`, and `core.autocrlf` is `true` from the global config. Every blob is
+LF, but the working tree is mixed: a file an agent rewrites lands as LF, while a file untouched since
+the clone is still CRLF. Nothing warns except git's own "LF will be replaced by CRLF" notices.
+
+Two incidents so far, both costing real time:
+
+- A ~70-line `JOURNAL.md` entry committed as a **9792-line** diff, because a bare
+  `git config core.autocrlf false` run inside a *linked worktree* had repointed the shared
+  `.git/config` (`e8a403b`, normalised in `b463270`).
+- G05.D's implementation whole-file-rewrote six sources to CRLF: raw `git diff` reported
+  **10,353 / 10,148** against a true **229 / 24**, which `git add --renormalize` corrected before the
+  commit.
+
+It also makes any tool that compares generated text against file text report differences that are not
+there: `generate_preset_stdev --check` reported 757 in the main tree and 1272 in a default worktree
+checkout, where the real figure is 6.
+
+`* text=auto eol=lf` plus a one-time `git add --renormalize .` ends it. The renormalise is a large,
+content-free commit and should be its own, so it never hides a real change.
+
+### F304 — Six `expected:` lines differ from the generator only in whitespace
+
+Category: **other**. Filed 2026-09-17 on the user's approval, out of G05.D.
+
+`node tools/generate_preset_stdev.js --check` reports six `expected:` lines it would rewrite, in
+`presets_buildings_and_machines.js` and `presets_protections_and_weapons.js`. The whole difference is
+a missing space after each colon — `dmgToA:0` against `dmgToA: 0`. Every numeric value is
+byte-identical, so no fixture is stale and the generator and the runners do not disagree.
+
+Running the generator in write mode fixes all six. Do it in a change of its own, and confirm the
+`--check` figure reaches 0 afterwards — anything left over is a real divergence that this row's
+whitespace finding would otherwise mask.
 
 ### F294 — `DOS_SPECIALS_FLAGS` is a second home for the DOS enchantment masks
 
