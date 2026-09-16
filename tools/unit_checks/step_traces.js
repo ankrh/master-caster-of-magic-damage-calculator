@@ -313,9 +313,26 @@ function runModifierTraceChecks(ctx) {
       `${version}: Holy Armor takes its +2 Defense branch before High Prayer raises Defense`);
     assertClose(raisedAfterHolyArmor.toBlock, 0.4,
       `${version}: later High Prayer cannot change Holy Armor's To Defend outcome`);
-    const raisedIds = raisedAfterHolyArmor.statTrace.map(entry => entry.id);
-    assert(raisedIds.indexOf('holyArmor') < raisedIds.indexOf('highPrayer'),
-      `${version}: Holy Armor trace precedes the later combat-global Defense write`);
+    // The order claim is about one recalculation. Native execution runs the modern recalculation
+    // twice — once before the cast is admitted and once after — so the combat-global write appears
+    // in both passes while Holy Armor's appears only in the second, and a whole-trace `indexOf`
+    // would compare the cast pass's Holy Armor against the *earlier* pass's global. Reading the
+    // final pass asks the same question of the recalculation that produces the published number.
+    // G01.M made this reachable: the prayer globals used to force the whole run flat.
+    const finalPass = result => {
+      const ids = result.statTrace.map(entry => entry.id);
+      // Without a marker there is no final pass to read, and `slice(-1)` would silently return
+      // the last entry and compare two absences.
+      assert(ids.includes('baseCopy'),
+        `${version}: the trace carries a baseCopy boundary to slice the final pass at`);
+      return ids.slice(ids.lastIndexOf('baseCopy'));
+    };
+    const raisedIds = finalPass(raisedAfterHolyArmor);
+    // Narrowing to one pass makes "id absent" reachable, and an absent Holy Armor (-1) would
+    // satisfy the comparison vacuously, so presence is asserted with the order.
+    assert(raisedIds.indexOf('holyArmor') >= 0
+      && raisedIds.indexOf('holyArmor') < raisedIds.indexOf('highPrayer'),
+    `${version}: Holy Armor trace precedes the later combat-global Defense write`);
 
     const loweredAfterHolyArmor = ctx.deriveUnitStats(baseUnitInput({
       version, def: 6, markedAbilities: { holyArmor: true, blackPrayer: true },
@@ -324,8 +341,9 @@ function runModifierTraceChecks(ctx) {
       `${version}: Holy Armor takes its To Defend branch before Black Prayer lowers Defense`);
     assertClose(loweredAfterHolyArmor.toBlock, 0.4,
       `${version}: later Black Prayer cannot change Holy Armor's To Defend outcome`);
-    const loweredIds = loweredAfterHolyArmor.statTrace.map(entry => entry.id);
-    assert(loweredIds.indexOf('holyArmor') < loweredIds.indexOf('blackPrayer'),
+    const loweredIds = finalPass(loweredAfterHolyArmor);
+    assert(loweredIds.indexOf('holyArmor') >= 0
+      && loweredIds.indexOf('holyArmor') < loweredIds.indexOf('blackPrayer'),
       `${version}: Holy Armor trace precedes the later curse Defense write`);
 
     const postThresholdOrder = ctx.deriveUnitStats(baseUnitInput({

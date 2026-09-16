@@ -127,10 +127,17 @@ function runDerivationStageChecks(ctx) {
       rtb: 1, rtbType: 'magic', modernAttacks: { ranged: { strength: 1, type: 'magic' } },
       markedAbilities: { mislead: true, supremeLight: true },
     }));
-    const supremeIndex = beforeSupremeLight.statTrace
-      .findIndex(entry => entry.id === 'supremeLight');
-    const preSupremeMisfortuneIndex = beforeSupremeLight.statTrace
-      .findIndex(entry => entry.id === 'mislead');
+    // One recalculation is what the order claim is about. Native execution runs the modern
+    // recalculation twice, and the two keys sit differently in it: Misfortune is an admitted cast
+    // whose mark is cleared, so it writes only in the post-cast pass, while Supreme Light is an
+    // uncleared combat global that writes in both. A whole-trace `findIndex` therefore compares
+    // the first pass's Supreme Light against the second pass's Misfortune. Reading the final pass
+    // asks the same question of the recalculation that produces the published number.
+    // G01.M made this reachable: Supreme Light used to force the whole run flat.
+    const supremeTraceIds = beforeSupremeLight.statTrace.map(entry => entry.id);
+    const supremeFinalPass = supremeTraceIds.slice(supremeTraceIds.lastIndexOf('baseCopy'));
+    const supremeIndex = supremeFinalPass.indexOf('supremeLight');
+    const preSupremeMisfortuneIndex = supremeFinalPass.indexOf('mislead');
     assert(preSupremeMisfortuneIndex >= 0 && preSupremeMisfortuneIndex < supremeIndex,
       `${modernVersion}: Misfortune remains before Supreme Light in the region-e trace`);
     assertEqual(beforeSupremeLight.def, 0,
@@ -1689,6 +1696,145 @@ function runSummonAndAuraChecks(ctx) {
     assert(prayerMalus131 < prayerDamageToAttacker(version) - 0.3,
       `MoM 1.31 native Prayer costs the defender melee To Hit that ${version} does not`);
   }
+
+  // G01.M: the same group on the modern engines. Every key is a combat global or a wizard global
+  // read off the side, not a bit on the unit, so — as on the DOS half — the marks stay uncleared
+  // and every writer already exists. What these check is that the modern chain reaches them
+  // natively and that the three version splits hold: Warlord's Prayer stacking, its Poor Vision
+  // ranged malus, and its True Light, none of which base CoM2 has.
+  const g01m = (version, markedAbilities, over = {}) => ctx.deriveUnitStats(baseUnitInput({
+    version, identity: { version, templateId: 50, isHero: false,
+      baseRace: over.baseRace || 'High Men', baseFantastic: !!over.baseFantastic },
+    unitType: over.unitType || 'normal',
+    atk: 4, def: 3, res: 5, hp: 8, figs: 2, hitChance: 70, modernAttacks: {},
+    markedAbilities, ...over.input }));
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const prayer = g01m(version, { prayer: true });
+    assertEqual(prayer.castExecution.mode, 'cast', `${version}: Prayer uses native execution`);
+    assertEqual(prayer.res, 6, `${version}: native Prayer adds one Resistance`);
+    assertClose(prayer.toBlock, 0.4, `${version}: native Prayer adds one To Block step`);
+    // `e:supremeLight` and the Warlord script arms read the published marks, which native
+    // execution must leave standing: these keys have no record carrier to read instead.
+    assertEqual(prayer.abilities.prayer, true,
+      `${version}: native Prayer still publishes the mark its own gate reads`);
+    const high = g01m(version, { highPrayer: true });
+    assertEqual(high.castExecution.mode, 'cast', `${version}: High Prayer uses native execution`);
+    assertEqual(high.atk, 6, `${version}: native High Prayer adds two melee`);
+    assertEqual(high.def, 5, `${version}: native High Prayer adds two Defense`);
+    assertEqual(high.res, 8, `${version}: native High Prayer adds three Resistance`);
+    assertEqual(high.abilities.highPrayer, true,
+      `${version}: native High Prayer still publishes its mark`);
+    // The engine split: the compiled block is an `else if`, so High Prayer supersedes Prayer, and
+    // Warlord's `!NOPRAYER!` script arm adds +1/+1/+1 back on top when BOTH globals are up.
+    const both = g01m(version, { prayer: true, highPrayer: true });
+    const warlord = version === 'com2_warlord_1.5.12.9';
+    assertEqual(both.castExecution.mode, 'cast',
+      `${version}: the Prayer-plus-High-Prayer pair uses native execution`);
+    // These three stats only. The `!NOPRAYER!` arm also writes `SRanged`/`SRangedBuff`
+    // (UnitCalcPre.CAS!NORAGE!+9 "SETSTAT(U,SRanged,0,(GetStat(U,SRanged,0)+1));")
+    // and the step body omits that fourth write, so a Warlord card
+    // with both globals and a ranged channel is one point light on it. That is a pre-existing
+    // source-fidelity defect on BOTH execution paths, found by this row's review and reported for
+    // filing rather than repaired here — this row is a scope migration and moves no number. No
+    // ranged channel is stated here deliberately: asserting the current ranged value would
+    // certify the omission.
+    assertEqual(both.atk, warlord ? 7 : 6,
+      `${version}: the Prayer-plus-High-Prayer melee follows this build's own supersede/stack rule`);
+    assertEqual(both.def, warlord ? 6 : 5,
+      `${version}: the Prayer-plus-High-Prayer Defense follows this build's own supersede/stack rule`);
+    assertEqual(both.res, warlord ? 9 : 8,
+      `${version}: the Prayer-plus-High-Prayer Resistance follows this build's own supersede/stack rule`);
+    // The script arm writes no To-Hit/To-Block, so the pair never doubles the compiled +10.
+    assertClose(both.toBlock, 0.4,
+      `${version}: the superseded Prayer adds no second To Block step`);
+    const black = g01m(version, { blackPrayer: true },
+      { input: { rtb: 4, rtbType: 'missile', modernAttacks: { ranged: { strength: 4, type: 'missile' } } } });
+    assertEqual(black.castExecution.mode, 'cast', `${version}: Black Prayer uses native execution`);
+    assertEqual(black.atk, 3, `${version}: native Black Prayer subtracts one melee`);
+    assertEqual(black.def, 2, `${version}: native Black Prayer subtracts one Defense`);
+    assertEqual(black.res, 3, `${version}: native Black Prayer subtracts two Resistance`);
+    assertEqual(black.rtb, 3, `${version}: native Black Prayer reaches the ranged channel`);
+    // Darkness reads the realm at its own block: the Death arm gains, the Life arm loses.
+    const darkDeath = g01m(version, {}, { baseRace: 'Death', baseFantastic: true,
+      unitType: 'fantastic_death', input: { darkness: true } });
+    assertEqual(darkDeath.castExecution.mode, 'cast',
+      `${version}: the Darkness global uses native execution`);
+    assertEqual(darkDeath.atk, 5, `${version}: native Darkness raises a Death unit's melee`);
+    assertEqual(darkDeath.res, 6, `${version}: native Darkness raises a Death unit's Resistance`);
+    const darkLife = g01m(version, {}, { baseRace: 'Life', baseFantastic: true,
+      unitType: 'fantastic_life', input: { darkness: true } });
+    assertEqual(darkLife.atk, 3, `${version}: native Darkness lowers a Life unit's melee`);
+    assertEqual(darkLife.res, 4, `${version}: native Darkness lowers a Life unit's Resistance`);
+    // A side's own Eternal Night darkens the battlefield and sets the modern Death package's
+    // loop count to two; Resistance sits outside that loop and moves once.
+    const ownNight = g01m(version, { eternalNight: true }, { baseRace: 'Death',
+      baseFantastic: true, unitType: 'fantastic_death' });
+    assertEqual(ownNight.castExecution.mode, 'cast',
+      `${version}: Eternal Night uses native execution`);
+    assertEqual(ownNight.atk, 6, `${version}: native Eternal Night applies the Death package twice`);
+    assertEqual(ownNight.def, 5, `${version}: native Eternal Night doubles the Defense half too`);
+    assertEqual(ownNight.res, 6, `${version}: Resistance stays outside the doubled loop`);
+    // The cross-side projection: Darkness plus the non-Death Resistance penalty.
+    const enemyNight = g01m(version, {}, { baseRace: 'Life', baseFantastic: true,
+      unitType: 'fantastic_life', input: { enemyEternalNight: true } });
+    assertEqual(enemyNight.castExecution.mode, 'cast',
+      `${version}: the enemy Eternal Night projection uses native execution`);
+    assertEqual(enemyNight.atk, 3, `${version}: enemy Eternal Night darkens a Life unit's melee`);
+    assertEqual(enemyNight.res, 3,
+      `${version}: enemy Eternal Night reaches Resistance through Darkness and its own penalty`);
+    // Warlord's Poor Vision arm is its own: -2 Ranged on a non-Death unit, which base CoM2's
+    // compiled path does not have. Asserted in both directions at one size.
+    const enemyNightRanged = g01m(version, {}, { baseRace: 'Life', baseFantastic: true,
+      unitType: 'fantastic_life',
+      input: { enemyEternalNight: true, rtb: 5, rtbType: 'missile',
+        modernAttacks: { ranged: { strength: 5, type: 'missile' } } } });
+    assertEqual(enemyNightRanged.castExecution.mode, 'cast',
+      `${version}: the Eternal Night ranged case uses native execution`);
+    // Enemy-only Eternal Night. The script's Poor Vision arm also requires the unit's OWN wizard
+    // not to hold Eternal Night
+    // (UnitCalcPre.CAS!NOBLOODANDIRON!+5 "IF (HASGLOBAL(W,GEEternalNight)=0)"),
+    // and `warlordEternalNightActive` (`stats.js`) carries no own-side term, so a card stating
+    // both globals takes a -2 Ranged the engine skips. Pre-existing on both paths, found by this
+    // row's review, reported for filing rather than repaired here; the both-globals size is left
+    // unasserted rather than pinned to the current wrong value.
+    assertEqual(enemyNightRanged.rtb, warlord ? 2 : 4,
+      `${version}: the enemy-only Eternal Night ranged result is this build's own`);
+    // Supreme Light is both modern builds', unlike the DOS half where it is CoM 1's alone.
+    const supreme = g01m(version, { supremeLight: true }, { baseRace: 'Life', baseFantastic: true,
+      unitType: 'fantastic_life',
+      input: { rtb: 5, rtbType: 'magic', modernAttacks: { ranged: { strength: 5, type: 'magic' } } } });
+    assertEqual(supreme.castExecution.mode, 'cast',
+      `${version}: Supreme Light uses native execution`);
+    assertEqual(supreme.atk, 6, `${version}: native Supreme Light adds two melee`);
+    assertEqual(supreme.rtb, 7, `${version}: native Supreme Light adds two to the live ranged channel`);
+    assertEqual(supreme.def, 4, `${version}: native Supreme Light adds trunc(Resistance / 3)`);
+    assertEqual(supreme.abilities.supremeLight, true,
+      `${version}: native Supreme Light still publishes the mark its own eligibility gate reads`);
+    // Marked source only, as for the modern auras: a side fact stated as an innate unit flag is
+    // not a unit flag this executor may read off a record.
+    assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version,
+      identity: { version, templateId: 50, isHero: false, baseRace: 'High Men', baseFantastic: false },
+      modernAttacks: {}, innateAbilities: { prayer: true } })).qualification().mode, 'flat',
+    `${version}: an innate-stated Prayer stays outside the modern G01 scope`);
+  }
+  // True Light is Warlord's alone among the modern builds: base CoM2 inherits CoM 1's removal,
+  // and the migration plan leaves its matrix-only control to U02/.5a. Both directions.
+  const warlordLight = g01m('com2_warlord_1.5.12.9', {}, { baseRace: 'Life', baseFantastic: true,
+    unitType: 'fantastic_life', input: { trueLight: true } });
+  assertEqual(warlordLight.castExecution.mode, 'cast',
+    'Warlord: the True Light global uses native execution');
+  assertEqual(warlordLight.atk, 5, 'Warlord native True Light raises a Life unit\'s melee');
+  assertEqual(warlordLight.res, 6, 'Warlord native True Light raises a Life unit\'s Resistance');
+  const warlordLightDeath = g01m('com2_warlord_1.5.12.9', {}, { baseRace: 'Death',
+    baseFantastic: true, unitType: 'fantastic_death', input: { trueLight: true } });
+  assertEqual(warlordLightDeath.atk, 3, 'Warlord native True Light lowers a Death unit\'s melee');
+  assertEqual(warlordLightDeath.res, 4,
+    'Warlord native True Light lowers a Death unit\'s Resistance');
+  assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version: 'com2_1.05.11',
+    identity: { version: 'com2_1.05.11', templateId: 50, isHero: false,
+      baseRace: 'Life', baseFantastic: true },
+    unitType: 'fantastic_life', modernAttacks: {}, trueLight: true })).qualification().mode, 'flat',
+  'base CoM2 has no True Light block, so the global does not select native execution there');
 
   // T07.D: the three stated loadout inputs are persistent DOS record fields, so a unit stating
   // one runs natively. `pilot.prepare` already ran their training steps; what this subtask adds

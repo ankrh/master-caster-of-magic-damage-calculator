@@ -4,6 +4,46 @@
 
 # Journal
 
+## 2026-09-16 - G01.M modern light, darkness and prayers
+
+The modern half of G01, and the answer has the same shape as G01.D's: every one of the eight keys
+is a combat global or a wizard global, never a bit on the unit. `Units.RecalculateUnits.pas` reads
+`inferred_CombatGlobals[ownCG][CGHighPrayer|CGPrayer]`, `[3 - ownCG][CGBlackPrayer]`, either side's
+`[CGDarkness]`, `[CGSupremeLight]`, and `Wizards[n].GlobalEnchantments[GEEternalNight]`; Warlord's
+script arms ask `HASCOMBATGLOBAL` and `ETERNALNIGHTCOUNT` for the same facts. `stats_origins.js`
+already filed all of them `nonRecord`, and the marks are correspondingly left uncleared in
+`castMarks`: the gates are prepare-time closure constants over that very map, so a clear deletes
+the write rather than positioning it. No writer was added and no cast request: none of these is a
+unit cast, which is why `CAST_REQUEST_CHAINS` gains nothing.
+
+Where the modern half differs from the DOS one is the domain. `unitCastDomain`'s `input:` loop
+admitted `trueLight`/`darkness`/`enemyEternalNight` for DOS builds only, so the modern row had to
+add that admission as well as the selection; on the DOS side the three context keys already reached
+the domain and only the selection was missing.
+
+Three version splits fall out of the sources rather than being chosen, each asserted both ways.
+Base CoM2's prayer block is an `else if`, so High Prayer supersedes Prayer; Warlord's `!NOPRAYER!`
+arm adds +1/+1/+1 back when both globals are up and writes no To-Hit/To-Block, so the pair reads
+7/6/9 there against 6/5/8 in base CoM2, with To Block 0.4 in both. Warlord's `!NOETERNALNIGHT!`
+Poor Vision arm costs a non-Death unit 2 Ranged that base CoM2 never charges. True Light is
+Warlord's alone among the modern builds, and a stated base CoM2 True Light keeps rejecting, since
+the migration plan leaves that matrix-only control to U02/.5a. Supreme Light, by contrast, is both
+modern builds' — the mirror of the DOS half, where it is CoM 1's alone.
+
+One gap is stated rather than closed: the modern Supreme Light arm ends with
+`U.EnchantmentFlags[EncSupremeLightRegen] := True` (`:2641`), a real native carrier write with no
+modelled consumer. Regeneration is out of project scope and nothing on either path reads the flag.
+
+The row also repaired two pre-existing order checks, and the reason is worth keeping. Native
+execution runs the modern recalculation twice, once before the cast is admitted and once after.
+Both checks projected the whole `statTrace` and used `indexOf`, which finds the first occurrence,
+so once these globals qualified they compared an entry from one pass against an entry from the
+other. The Misfortune-versus-Supreme-Light case is the sharper one: Misfortune is an admitted cast
+whose mark is cleared, so it writes only in the post-cast pass, while Supreme Light is an uncleared
+global writing in both. Both now slice to the final pass. The numbers never moved — the A/B probe
+found cast and flat identical on every one of 900 rows — so what was wrong was the question the
+checks asked, not the engine.
+
 ## 2026-09-16 - C11.M modern material/elemental/Rust closure
 
 C11 owns five control keys and three of them were already migrated when this row came up: the

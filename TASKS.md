@@ -25,7 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 50 | **G01.M** | light, darkness, prayers and side/global eligibility, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 51 | **C09.a.D** | physical armor/strength. Exact cells/dependencies/acceptance in the filed plan. |
 | 52 | **C09.a.M** | physical armor/strength. Exact cells/dependencies/acceptance in the filed plan. |
 | 53 | **C09.b.D** | figure-dependent life buffs. Exact cells/dependencies/acceptance in the filed plan. |

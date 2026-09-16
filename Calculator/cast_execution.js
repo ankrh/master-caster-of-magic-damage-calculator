@@ -320,6 +320,56 @@ function dosG01ContextKeyInScope(version, key) {
   // projection are compiled into all three DOS builds.
   return key === 'trueLight' ? version !== 'com_6.08' : true;
 }
+// G01.M: the same group on the modern engines, and the same shape of answer. Every key here is a
+// *combat global* or a *wizard global*, never a bit on the unit: `Units.RecalculateUnits.pas`
+// reads `inferred_CombatGlobals[ownCG][CGHighPrayer|CGPrayer]` (:2034/:2047),
+// `[3 - ownCG][CGBlackPrayer]` (:2143), either side's `[CGDarkness]` (:2171), `[CGSupremeLight]`
+// (:2620), and `Wizards[n].GlobalEnchantments[GEEternalNight]` (:1927/:2168); Warlord's script
+// arms ask `HASCOMBATGLOBAL(W,CGPrayer,1)`, `HASCOMBATGLOBAL(W,CGTrueLight,1|2)` and
+// `ETERNALNIGHTCOUNT` / `HASGLOBAL(W,GEEternalNight)` (`UnitCalcPre.CAS`). `stats_origins.js`
+// files all of them as `nonRecord` producers accordingly.
+//
+// So the marks are NOT cleared in `castMarks` below, exactly as G01.D leaves the DOS half and for
+// C08.D's Metal Fires reason: they have no carrier of their own, and the gate each writer reads is
+// built from that very map (`hasDarkness`, `hasTrueLight`, `ownEternalNight` in `stats.js` are
+// prepare-time closure constants over it), so clearing a mark would delete the write instead of
+// positioning it. Every writer already exists and is already positioned by the modern chain —
+// `c:highPrayer`, `c:prayer`, `c:blackPrayer`, `c:darkness`, `c:eternalNight:enemyResistance`,
+// `e:supremeLight` in both builds, and Warlord's `b:prayer`, `b:trueLight`,
+// `b:eternalNight:poorVision` — so this subtask adds no writer and no cast request: none of these
+// is a unit cast, which is why `CAST_REQUEST_CHAINS` gains nothing here.
+//
+// One native write in the modern source has no modelled consumer:
+// `U.EnchantmentFlags[EncSupremeLightRegen] := True` (`Units.RecalculateUnits.pas:2641`) inside
+// the Supreme Light arm. Regeneration is out of the calculator's scope, nothing reads the flag on
+// either execution path, and no modelled result depends on it, so it is a stated gap rather than a
+// carrier this row must convert.
+//
+// Marked source only, on G02.D/G02.M's argument: a battlefield or wizard global stated as an
+// innate unit flag is a side fact the executor may not read off a unit record.
+const MODERN_G01_MARKED_KEYS = Object.freeze(['prayer', 'highPrayer', 'blackPrayer',
+  'eternalNight', 'supremeLight']);
+const MODERN_G01_CONTEXT_KEYS = Object.freeze(['trueLight', 'darkness', 'enemyEternalNight']);
+function modernG01AbilityKeyInScope(version, source, key) {
+  if (!version.startsWith('com2') || source !== 'markedAbilities') return false;
+  return MODERN_G01_MARKED_KEYS.includes(key);
+}
+function modernG01ContextKeyInScope(version, key) {
+  if (!version.startsWith('com2') || !MODERN_G01_CONTEXT_KEYS.includes(key)) return false;
+  // True Light is Warlord's alone among the modern builds: base CoM2 inherits CoM 1's removal and
+  // `ability_gating.js` hides the control there, while Warlord re-introduces it as a combat
+  // enchantment with its own `!NOTRUELIGHT!` script block. The migration plan leaves base CoM2's
+  // matrix-only True Light to U02/.5a, so a stated one keeps rejecting here.
+  return key === 'trueLight' ? version === 'com2_warlord_1.5.12.9' : true;
+}
+// The compiled blocks are the whole source for the base CoM2 arm; Warlord's script set adds the
+// `!NOPRAYER!`, `!NOTRUELIGHT!` and `!NOETERNALNIGHT!` arms on top of them, and outranks the
+// compiled behaviour it overwrites.
+function modernG01Evidence(version) {
+  return 'Reference docs/Caster binary/Units.RecalculateUnits.pas'
+    + (version === 'com2_warlord_1.5.12.9'
+      ? '; Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS' : '');
+}
 // C08.D: the DOS blade/wind casts and the Metal Fires global. Each version's SPELLDAT.LBX
 // record area (start 0x224, stride 0x24, class byte +0x15, effect words +0x20/+0x22, the layout
 // P1 and F272.3-source establish) was re-read for this subtask and gives three different answers,
@@ -1156,10 +1206,18 @@ function selectUnitCastExecution(input) {
     modernC08KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const modernC11Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernC11KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // G01.M: a stated modern battlefield global or a marked prayer/light effect selects native
+  // execution on its own. Unlike the DOS half, the three context keys do not reach the domain
+  // already — `unitCastDomain`'s `input:` loop admitted them for DOS builds only — so both the
+  // selection and that admission are added here.
+  const modernG01Domain = MODERN_G01_CONTEXT_KEYS.some(key =>
+    modernG01ContextKeyInScope(input.version, key) && contextValueIsActive(input[key]))
+    || Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+      modernG01AbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || dualSource || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || modernAuraDomain || loadoutDomain || dosC08Domain
-    || modernC08Domain || modernC11Domain
+    || modernC08Domain || modernC11Domain || modernG01Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -1283,6 +1341,9 @@ function unitCastDomain(input) {
       // C11's other three keys, are admitted by their own clauses above.
       if (!dos && modernC11KeyInScope(input.version, source, key)) continue;
       if (!dos && modernAuraAbilityKeyInScope(input.version, source, key)) continue;
+      // G01.M: the marked modern prayers, Eternal Night and Supreme Light. Their three sibling
+      // battlefield globals are inputs, admitted by the `input:` loop below.
+      if (!dos && modernG01AbilityKeyInScope(input.version, source, key)) continue;
       if (dos && source === 'innateAbilities' && DOS_CAST_GAZE_SELECTOR_KEYS.includes(key)) {
         if (['stoningGaze', 'deathGaze'].includes(key)
             && !dosGazeSelectorMatchesSharedType(input, key)) {
@@ -1322,6 +1383,9 @@ function unitCastDomain(input) {
     // source values for both modern builds; the DOS branch still rejects these modern fields.
     if (!dos && ['hitChance', 'hitMelee', 'hitRanged', 'hitThrown', 'hitBreath'].includes(key)) continue;
     if (dos && ['nodeAura', 'chaosSurge', 'enemyEternalNight', 'darkness', 'trueLight'].includes(key)) continue;
+    // G01.M: Darkness and the cross-side Eternal Night projection on both modern builds, and True
+    // Light on Warlord alone. Base CoM2's True Light stays a rejection (U02/.5a owns it).
+    if (!dos && modernG01ContextKeyInScope(input.version, key)) continue;
     if (input[key] && input[key] !== 'none' && input[key] !== '0') reasons.push(`input:${key}`);
   }
   if (dos && input.toBlkMod && input.toBlkMod !== '0') {
@@ -2661,6 +2725,14 @@ function qualifyUnitCastInputs(input, program) {
         && modernAuraAbilityKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: modernAuraAbilityEvidence(cell.key.split(':')[1]) };
+    } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
+        && modernG01AbilityKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // G01.M. Each is a compiled combat-global block of the modern recalculation, or a Warlord
+      // script arm layered on one; the step bodies carry the addresses and the CAS anchors.
+      program.coverage[cell.key] = { implemented: true, evidence: modernG01Evidence(input.version) };
+    } else if (input.version.startsWith('com2') && cell.key.startsWith('input:')
+        && modernG01ContextKeyInScope(input.version, cell.key.slice(6).split('.')[0])) {
+      program.coverage[cell.key] = { implemented: true, evidence: modernG01Evidence(input.version) };
     } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
         && modernC08KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C08.M. Each key's own `spells.ini` record supplies the group, and F264.1 supplies what
