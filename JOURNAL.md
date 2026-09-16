@@ -8,8 +8,9 @@
 
 Cost an hour in G05.D's verification. Worth knowing before the next baseline comparison.
 
-The repo has **no `.gitattributes`** and `core.autocrlf=true`. So files an agent has rewritten sit
-in the working tree as **LF**, while files untouched since the original clone are still **CRLF**.
+The repo has **no `.gitattributes`**, and `core.autocrlf` is `true`, inherited from the global
+config with no repo-local entry. So files an agent has rewritten sit in the working tree as **LF**,
+while files untouched since the original clone are still **CRLF**.
 The tree is mixed, and git's constant "LF will be replaced by CRLF the next time Git touches it"
 warnings are that state, not noise.
 
@@ -21,12 +22,21 @@ The five "newly differing" files were exactly the ones no agent had rewritten, w
 `presets_immunities_and_abilities.js` moved between the differing and matching lists with nobody
 editing it.
 
-**To get a truthful baseline**, force the checkout to match the working tree:
+**To get a truthful baseline**, force the checkout to match the working tree, scoping the setting
+to the one command:
 
 ```
 git worktree add <path> <rev>
-cd <path> && git config core.autocrlf false && rm -f <the files> && git checkout -- .
+cd <path> && rm -f <the files> && git -c core.autocrlf=false checkout -- .
 ```
+
+**Never use a bare `git config core.autocrlf false` inside a linked worktree.** A linked worktree
+shares `.git/config` with the main repo, so it writes the setting to the *repository*, and every
+later `git add` then stores CRLF verbatim. That is exactly how this file came to be committed as
+the only CRLF blob in the tree — `e8a403b`, a 9792-line diff for a 70-line entry, normalised back
+in `b463270` and the stray config entry unset. The `-c` form is per-invocation and was verified not
+to persist: it checks a file out at 0 CR bytes where `-c core.autocrlf=true` gives 129, and
+`.git/config` is untouched either way.
 
 Then copy the uncommitted files in, and the comparison measures content. Confirm with
 `tr -cd '\r' < file | wc -c` — **not** `od -c | grep -c '\r'`, which counts lines of `od` output
