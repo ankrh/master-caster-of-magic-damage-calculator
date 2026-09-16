@@ -4,6 +4,61 @@
 
 # Journal
 
+## 2026-09-16 - F281 combat-summon base Fantastic
+
+The task framed this as two records disagreeing and asked which one the engine's own test reads.
+The framing is wrong, and that is the finding: there are **two engine writes, not one record
+question**. `CombatSummonUnit` writes permanent `BaseUnits[Mx].Fantastic` at `$005CBFF2` and only
+then calls `RecalculateUnits` at `$005CC061`; the recalculation's own head re-asserts the same flag
+on the calculated record at `$00599FA8` (`if Units[i].combatsummoned then Units[i].Fantastic :=
+True`, rated exact), before the `UnitCalcPre` hook. Both records end up Fantastic, so no record
+answers "not Fantastic" for a combat summon and the published `baseFantastic: false` was simply
+wrong rather than one defensible reading of two.
+
+The anchor review: `$005CBFF2` disassembles to `c684826718ac0101`, byte-identical to the
+`R9-G1a-R2.evidence.md:183` ledger row, and an inbound scan of `$005CBFC6..$005CBFFA` reports the
+span nested inside no branch — the two internal branch targets are the range-check and overflow
+stubs. So the write is unconditional, matching `R9-G1a-R2.evidence.md:23-25`. No Method B round was
+opened: the routine is already reconstructed and merged from independent derivations, and this was a
+check against that rather than a new reconstruction.
+
+That narrowed the defect considerably. `a:combatSummoned` already modelled `$00599FA8` correctly and
+at the right rank — its `PROVENANCE` cites that very span — so nothing needed re-ranking or
+deleting. What was missing was any flat-path model of the *permanent* write; the cast path already
+had one. The new `combatSummonPermanentFantastic` supplies it at template rank, which is where the
+engine's permanent record already holds it.
+
+Three homes were rejected, and the reasons are worth keeping because each is enforced mechanically.
+The identity seed is pinned by a *source-text* check to the five stated-identity spellings (F267.6)
+and three `cast_execution.js` domain callers read it. A `statStep` cannot reach it — no phase runs
+before `stats.js:126` takes the scalar, and a template-phase write would break the cited F267.1
+invariant. And the citation could not sit on the record-literal spread at all, because
+`discoverFormulaSites` only recognises step-shaped sites and `directFunctionIds` named functions.
+The named-function shape is what satisfies all three at once.
+
+Two corrections to my own working assumptions, both caught late. First, `a:baseCopy` ranks *before*
+`a:combatSummoned`, so this moved `ctx.base.fantastic` as well as the published value — about twelve
+gates, not two. I had it backwards from a survey and only caught it because `ffRegularBonusAt`'s +3
+disappeared. Second, and worse: I declared the Fiery Fury fixture non-discriminating and re-aimed it
+on that basis. In this model only First Strike suppresses a counter — a unit that dies in the
+exchange still counters — so the original hp 8 *did* discriminate, and my hp 6 made it weaker. The
+review caught it. The root cause was reasoning about the ELSE arm rather than running it, and the
+same trap nearly repeated on the Flame Blade fixture, where the `d:flameBlade` step's "+1 per owned
+slot" is only part of what the Warlord combat cast does (+3 melee plus an unconditional
+`SFireBreath += 1`, 4.300 from base 1).
+
+A consequence the suite could not see: the ruling changes **Flame Blade's admission**. Group 15 is
+`SGUnitBuffNormalUnit`, whose gate reads the permanent flag, so a Combat Summoned card is now
+refused outright. That is binary-faithful but was unwitnessed, and it now has a fixture. A sweep of
+every existing `combatSummoned` preset found nothing else moved silently: Breakthrough's gate
+already carries its own `combatSummoned` term, and `holyArmsRefusedCombatSummonedCoM2` already
+agreed with the binary.
+
+Review was a **substitute same-model Claude reviewer**, recorded as a deviation the user approved —
+the required GPT reviewer is out of credits until 2026-09-20. It states itself that it ran nothing
+and corroborated none of the counts, the probe or the disassembly. It is not cross-model
+corroboration and should not be read as such.
+
 ## 2026-09-16 - G01.M modern light, darkness and prayers
 
 The modern half of G01, and the answer has the same shape as G01.D's: every one of the eight keys

@@ -1199,6 +1199,14 @@ definePresets({
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
+  flameBladeCombatSummonedRefusedWarlord: {
+    desc: 'Flame Blade is a group-15 record ([281] in Warlord), and group 15 is `SGUnitBuffNormalUnit`, whose gate reads the permanent `BaseUnits[].Fantastic` ($0053DC9A/$0053DCC5, F264.1). A Combat Summoned unit is permanently Fantastic — `CombatSummonUnit` writes the flag at $005CBFF2 unconditionally, before its RecalculateUnits call (F281) — so the cast is refused outright and the unit keeps its bare melee 1.0. flameBladeMeleeWarlord is this same card without Combat Summoned and pins 4.300: the +3 melee and the unconditional SFireBreath += 1 that the admitted combat cast makes. This fixture is what stops the group-15 refusal being reachable only through a stated unit-type token.',
+    version: V_WARLORD,
+    a: { atk:1, hitChance:70, hitRanged:-70, hitThrown:-70, hitBreath:-70, hp:10,
+      abilities: { flameBladeWarlord: true, combatSummoned: true } },
+    b: { hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
   flameBladeMeleeWarlord: {
     desc: 'Warlord Flame Blade +3 melee: 1 atk + FB → 4 atk at 100% hit vs 0 def. Combat-cast Flame Blade also does an unconditional SFireBreath += 1 (UnitCalc.CAS!NOTZEAL!+7..+10 ": Combat cast Flame Blade now nolonger buff rock type range attack but give fire breath+1 :" "}"), creating a strength-1 fire breath on a unit that had none; at the default 30% breath To Hit that adds 0.3 → E[dmg]=4.3. Without the ability the same unit deals 1.0.',
     version: V_WARLORD,

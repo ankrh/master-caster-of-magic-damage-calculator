@@ -441,15 +441,15 @@ function dosC08KeyInScope(version, source, key) {
 // enchantment (84) with its own group-1 record. Base CoM2 has no Fiery Fury at all, which is why
 // the key is Warlord-only here and its control is too (`enchantments.js`).
 // Fiery Fury is deliberately NOT in this scope, and the reason is not its own record — [86] is an
-// ordinary group-1 buff and its admission would be the same as Guardian Wind's. Admitting it
-// reaches an unresolved question that belongs to the combat-summon identity write, not to C08:
-// under native execution `CombatSummonUnit` writes permanent `Fantastic` ($005CBFF2, itself
-// UNVERIFIED with no anchor manifest entry), so a combat-summoned unit's `a:baseCopy` record is
-// Fantastic, while the published `abilities.baseFantastic` the post-chain grant reads is not.
-// Fiery Fury is the first consumer of `BASEFANTASTIC` a combat summon reaches, so it is where the
-// disagreement becomes visible: the card takes neither arm — no regular-unit package from
-// `b:fieryFury`, and no First Strike from `applyFieryFuryEffects`. Choosing a record here would be
-// inventing the gate, so the key stays outside the scope until that question is answered.
+// ordinary group-1 buff and its admission would be the same as Guardian Wind's. It was held out
+// for the combat-summon record question, which **F281 has since settled**: `CombatSummonUnit`
+// writes permanent `Fantastic` at $005CBFF2 unconditionally, before its `RecalculateUnits` call at
+// $005CC061, and the recalculation re-asserts the same flag on the calculated record at $00599FA8.
+// Both records therefore agree, and none leaves a combat summon non-Fantastic. The permanent write
+// is modelled at `template` rank by `combatSummonPermanentFantastic` (`stats_identity.js`) and
+// `abilities.baseFantastic` follows it, so a combat-summoned card now takes the THEN arm of the one
+// `IF (BASEFANTASTIC(U))` — First Strike and the Chaos realm — rather than neither arm.
+// Admitting the key to this scope is F282's row, not this one's.
 // Its carrier conversion stands either way: `buffs:fieryFury:cast` writes the flag both paths
 // read, and cast and flat agree on every Fiery Fury card that is not combat-summoned.
 const MODERN_C08_CAST_KEYS = Object.freeze(['guardianWind', 'flameBlade']);

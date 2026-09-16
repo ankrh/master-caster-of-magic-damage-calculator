@@ -1518,10 +1518,10 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
   },
   fieryFuryUsesBaseFantasticForFirstStrikeWarlord: {
-    desc: 'Fiery Fury uses BASEFANTASTIC: a base regular Combat Summoned unit receives the +3 regular-unit melee package but not First Strike, so B still counters for 5. A live-Fantastic gate would incorrectly prevent the counter.',
+    desc: 'Fiery Fury branches on `IF (BASEFANTASTIC(U))` (UnitCalcPre.CAS!NOTHERO!+6 "IF (BASEFANTASTIC(U)) THEN {"), and a Combat Summoned unit is base-Fantastic: `CombatSummonUnit` writes the permanent flag at $005CBFF2 before it calls RecalculateUnits, so the flag is set by template rank (F281). So this unit takes the THEN arm — First Strike and the Chaos realm — and not the ELSE arm\'s Flame Blade. Only First Strike suppresses the counter; a unit that dies in the exchange still counters otherwise, which is the rule fieryFuryApotheosisTakesBaseFantasticArmWarlord states from the other side. So the arm is carried by dmgToA: with First Strike, melee 5 kills B\'s 5 HP before it can answer, for 0. Taking the ELSE arm instead would give the regular-unit package\'s +3 for 8, capped at B\'s 5 HP — the same dmgToB — but no First Strike, so B would still counter for 5. B holds 5 HP rather than 8 so that dmgToA carries the First Strike half of the arm rather than dmgToB merely carrying the +3 half.',
     version: V_WARLORD,
     a: { atk:5, hitChance:70, hp:10, abilities: { fieryFury: true, combatSummoned: true } },
-    b: { atk:5, hitChance:70, def:0, hp:8 },
-    expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
+    b: { atk:5, hitChance:70, def:0, hp:5 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
 });

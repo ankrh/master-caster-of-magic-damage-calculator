@@ -98,6 +98,12 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // and a position; a permanent one names the record at `template` rank or `ctx.base`.
   const statRecord = {
     ...unitIdentityRecordSeed(input),
+    // The permanent Fantastic flag `CombatSummonUnit` writes before recalculation begins, which
+    // is what `template` rank is. The predicate and its citation are
+    // `combatSummonPermanentFantastic` (`stats_identity.js`); it is kept out of
+    // `unitIdentityRecordSeed` so that function stays the spelling of the *stated* identity alone
+    // (F267.6), which its three `cast_execution.js` domain callers depend on.
+    ...(combatSummonPermanentFantastic(input, version) ? { fantastic: true } : {}),
     ...(version.startsWith('com2') ? { incombat: true,
       fear: !!input.innateAbilities?.fear, immolation: !!input.innateAbilities?.immolation,
       clergy: !!input.innateAbilities?.clergy,

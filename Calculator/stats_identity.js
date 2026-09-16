@@ -76,6 +76,25 @@ function modernCombatSummonRealm(version, unittype) {
   return null;
 }
 
+// Whether the boundary record arrives with the permanent Fantastic flag already set because the
+// unit was combat-summoned. `CombatSummonUnit` writes `BaseUnits[Mx].Fantastic := True` at
+// $005CBFF2 and only then calls `RecalculateUnits` ($005CC061), so the permanent record is
+// already Fantastic by the time recalculation — and therefore `template` rank — exists. The write
+// is unconditional: an inbound scan of $005CBFC6..$005CBFFA finds the span nested inside no
+// branch, and the bytes `c684826718ac0101` match the R9-G1a-R2 state-write ledger row for the
+// field at `+$0CF` exactly. There is no template-37/113 or Catapult exception path (F281).
+//
+// This is a *separate engine write* from `a:combatSummoned`, which models the calculated
+// `if Units[i].combatsummoned then Units[i].Fantastic := True` at $00599FA8 inside the
+// recalculation and keeps its own citation. Both exist, which is why no record answers "not
+// Fantastic" for a combat summon. DOS is not in scope: CoM 1 makes its equivalent writes after
+// `Load_Battle_Unit` returns, which `dos_stat_schedule.js` already executes at that boundary.
+// PROVENANCE[combatSummonedPermanent]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=the $005CBFF2 anchor review is recorded in Reference docs/Caster binary/R9-G1a-R2.evidence.md, but @Spells@CombatSummonUnit has no reviewed anchor manifest entry of its own; pointer=Reference docs/Caster binary/Spells.CombatSummonUnit.pas
+function combatSummonPermanentFantastic(input, version) {
+  if (!version || !version.startsWith('com2')) return false;
+  return !!(input.markedAbilities?.combatSummoned || input.innateAbilities?.combatSummoned);
+}
+
 // The ids the selected version has, as one map. Rows compose in declaration order, so a more
 // specific prefix overrides a broader one rather than sitting beside it.
 function unittypeIdsForVersion(version) {

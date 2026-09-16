@@ -212,7 +212,16 @@ function runTemplateRankPermanentIdentityChecks(ctx) {
             assert(!!load && !!caller, `${label}: migrated identity has explicit load and caller boundaries`);
           }
           for (const field of ['race', 'fantastic']) {
-            assertEqual(result.abilities[field === 'race' ? 'baseRace' : 'baseFantastic'], shape[field === 'race' ? 'baseRace' : 'baseFantastic'],
+            // A modern combat summon is the one exception, and it is the engine's:
+            // `CombatSummonUnit` writes the permanent Fantastic flag at $005CBFF2 before it calls
+            // `RecalculateUnits`, so the permanent record really is Fantastic by the time template
+            // rank exists (F281). The race half is unchanged here — its permanent write ($005CC050)
+            // is still modelled on the calculated record alone.
+            const summonedPermanentFantastic = field === 'fantastic'
+              && combatSummoned && version.startsWith('com2');
+            assertEqual(result.abilities[field === 'race' ? 'baseRace' : 'baseFantastic'],
+              summonedPermanentFantastic
+                ? true : shape[field === 'race' ? 'baseRace' : 'baseFantastic'],
               `${label}: permanent ${field} retains template identity`);
           }
           continue;
@@ -222,7 +231,12 @@ function runTemplateRankPermanentIdentityChecks(ctx) {
           assertEqual(trace.entries.filter(entry => entry.phase === 'template').length, 0,
             `${label}: no template-phase write of the calculated ${field} (F267.1)`);
         }
-        assertEqual(result.modifierTraces.fantastic.base, !!shape.baseFantastic,
+        // The permanent flag at template rank includes `CombatSummonUnit`'s own $005CBFF2 write,
+        // which precedes the `RecalculateUnits` call and so precedes template rank (F281). The
+        // claim is unchanged — template rank is the permanent record — but the permanent record
+        // of a modern combat summon is Fantastic.
+        assertEqual(result.modifierTraces.fantastic.base,
+          !!shape.baseFantastic || (combatSummoned && version.startsWith('com2')),
           `${label}: the record's Fantastic flag at template rank is the permanent one`);
         assertEqual(result.modifierTraces.race.base, shape.baseRace,
           `${label}: the record's race at template rank is the permanent one`);

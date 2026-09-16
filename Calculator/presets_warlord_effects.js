@@ -824,11 +824,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
   angelicGuardiansUsesBaseFantasticGateWarlord: {
-    desc: 'Angelic Guardians uses BASEFANTASTIC: a base regular unit made Fantastic by Combat Summoned still gains Exorcise 0, dealing 5.0 expected damage. A live-Fantastic gate would incorrectly deal 0.',
+    desc: 'Angelic Guardians grants Exorcise only to a Life-race or non-base-Fantastic unit: `IF ( (GETSTAT(U,SRace,0)=RCLife) %OR (BASEFANTASTIC(U)=0) )` (UnitCalc.CAS!NOANGELICGUARDIAN!). A Combat Summoned unit is base-Fantastic — `CombatSummonUnit` writes the permanent flag at $005CBFF2 before it calls RecalculateUnits, so it is set by template rank (F281) — and its realm is not Life, so the engine withholds the grant and atk 1 is fully blocked for 0. This is the only fixture reaching that refusal through the engine\'s own permanent write rather than a stated unit-type token: angelicGuardiansFantasticChaosNotBuffedWarlord pins the same 0 from `unitType: \'fantastic_chaos\'`, and angelicGuardiansGrantsExorciseRegularWarlord pins 5.000 for the regular unit that does gain it.',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, hp:10, abilities: { angelicGuardians: true, combatSummoned: true } },
     b: { def:1, toBlkMod:70, res:5, hp:10, unitType:'fantastic_nature' },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 5.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 5.000, sdIrrDmgToB: 5.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   shadowStrikeGrantsThrownWarlord: {
     desc: 'Shadow Strike (Warlord): melee-only unit gains a thrown attack at 1 + 1/3 of melee. Melee 9 → thrown 1+floor(9/3)=4. Both 100% hit vs def 0 → 9 + 4 = 13.0 (without Shadow Strike, melee 9 only → 9.0)',
