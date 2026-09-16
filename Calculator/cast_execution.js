@@ -522,6 +522,84 @@ function modernC09bEvidence(version) {
   return `Reference docs/Script source/${source}/spells.ini; `
     + 'Reference docs/Caster binary/F264.1.evidence.md';
 }
+// C09.c.D / C09.c.M: the terrain-link cast — Land Linking, and Warlord's rename of it.
+//
+// The DOS half hits the same blocking fact its two predecessors did: **no SPELLDAT class and no SI
+// is recorded for Land Linking on any DOS build**, so C08.D's class-keyed admission cannot be
+// mirrored without inventing a gate. The DOS arm therefore takes the evidenced non-class form
+// `holyWeapon`, the elemental pair, C09.a and C09.b already use: controller-is-caster plus the
+// three-carrier presence test over the permanent, item and battle masks, with deliberately no
+// kind/race predicate — that term belongs to class 15, and claiming it would assert a class no
+// source records.
+//
+// **The version scope is a slot-ownership fact, and this is the strongest case of it in C09.**
+// CoM 1 renamed nine enchantment slots and 0x80 is one: `UE_LAND_LINK` is a `#define` alias of
+// `UE_PATH_FINDING` (`unitcalc.c`:36-37), so MoM holds a *different effect* in the bit rather than
+// merely compiling no block for this one — the distinction from Endurance, whose bit every DOS
+// build owns. MoM also compiles no Land Link block at all, and the evidence is a **branch scan,
+// not an address annotation**: `unitcalc.c` splits `BU_Apply_Specials` by the preprocessor, with
+// `#if BUILD == MOM131 || BUILD == CP160` covering `:736-968` and `#elif BUILD == COM1` beginning
+// at `:970`, and a scan of `:736-968` for `UE_PATH_FINDING|UE_LAND_LINK|0x00000080` returns
+// nothing — the MoM/CP branch tests the bit at no point. Outside `:736-968` the symbols appear
+// only at `:36-37` (the `#define`s), `:1105` (CoM 1's block), and `:1397`/`:1400` (item
+// accumulation). Address annotations cannot carry this argument: the CoM 1 branch header at
+// `:970-972` states that every statement in it is `131:— 160:—` and carries the com1 address
+// alone, so the absence of a MoM address on the Land Link block at com1:0x8F75C proves nothing.
+// So CoM 1 is the one DOS build with this cast.
+//
+// **The modern half is the first in C09 whose two builds disagree about the arm.** Both ship
+// `spells.ini` [16] as group 1, `EnchantmentID=19`, but the casting location differs:
+//
+// | Build | Record | Name | SpellTypeGroup | CastingLocation | EnchantmentID |
+// |---|---|---|---|---|---|
+// | CoM2 base | [16] | Land Linking | 1 | **1** (overland only) | 19 |
+// | Warlord | [16] | Nature Link | 1 | **2** (overland and combat, "same as 0") | 19 |
+//
+// Group 1 is the ordinary friendly unit buff, so neither carries group 15's permanent-Fantastic
+// refusal. The location byte is what splits them, by the file's own legend: base CoM2's `1` admits
+// the overland arm alone, so its request leads the chain with Endurance's; Warlord's `2` admits
+// either, and the combat arm is modelled exactly as `lionheart:cast` and `insulation:cast` model
+// theirs. The same calc key therefore takes a different chain position and a different store layer
+// per build, which no earlier C09 row needed.
+const DOS_C09C_TERRAIN_CAST_KEYS = Object.freeze(['landLinking']);
+const MODERN_C09C_TERRAIN_CAST_KEYS = Object.freeze(['landLinking']);
+// Each build's own [16] row, re-asserted by the handler before it admits, so a re-tuned record
+// halts rather than silently taking a gate it no longer matches.
+const C09C_MODERN_SPELLS = Object.freeze({
+  'com2_1.05.11': Object.freeze({ landLinking: { slot: 16, group: 1, enchantment: 19, location: 1 } }),
+  'com2_warlord_1.5.12.9': Object.freeze({ landLinking: { slot: 16, group: 1, enchantment: 19, location: 2 } }),
+});
+function dosC09cKeyInScope(version, source, key) {
+  if (version.startsWith('com2')) return false;
+  // An enchantment-drawer control with no innate half, so only the marked context states a cast.
+  if (source !== 'markedAbilities') return false;
+  // CoM 1 alone among the DOS builds holds the carrier; MoM's 0x80 is Path Finding.
+  return version === 'com_6.08' && DOS_C09C_TERRAIN_CAST_KEYS.includes(key);
+}
+function modernC09cKeyInScope(version, source, key) {
+  if (!version.startsWith('com2') || source !== 'markedAbilities') return false;
+  return MODERN_C09C_TERRAIN_CAST_KEYS.includes(key);
+}
+// Whether this build casts this key on the overland arm. C09.c.M is why this is a function of the
+// version as well as the key: base CoM2's Land Linking is overland-only while Warlord's Nature
+// Link, the same calc key, admits the combat arm.
+function modernOverlandCastKey(version, key) {
+  if (!version.startsWith('com2')) return false;
+  if (['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment', 'endurance'].includes(key)) {
+    return true;
+  }
+  // The arm is the record's own `CastingLocation`, read from the record rather than restated in a
+  // second list: base CoM2's [16] is `1`, overland only; Warlord's is `2`, which admits combat.
+  const record = C09C_MODERN_SPELLS[version]?.[key];
+  return !!record && record.location === 1;
+}
+// The spell record is the whole source for the modern admission; the writes the key's steps make
+// are cited at those steps.
+function modernC09cEvidence(version) {
+  const source = version === 'com2_warlord_1.5.12.9' ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
+  return `Reference docs/Script source/${source}/spells.ini; `
+    + 'Reference docs/Caster binary/F264.1.evidence.md';
+}
 // C08.M: the modern half. Each build's `spells.ini` names the record, and the three answers are
 // not the same shape as the DOS ones:
 //
@@ -1172,9 +1250,10 @@ function unitCastRequests(input) {
       // battle enchantment mask and no overland store at all — so labelling CoM 1's request
       // `overland` would name an arm the DOS program does not have. `beforeRequest` is defined
       // for modern programs only, which is what makes the label inert rather than wrong there.
-      context: input.version.startsWith('com2')
-        && ['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment', 'endurance'].includes(key)
-        ? 'overland' : 'combat',
+      // C09.c.M: the arm is a function of the build as well as the key now — base CoM2's Land
+      // Linking is overland-only while Warlord's Nature Link, the same calc key, is castable in
+      // combat — so the list became `modernOverlandCastKey`.
+      context: modernOverlandCastKey(input.version, key) ? 'overland' : 'combat',
       source: 'markedAbilities', parameters: copyStatInvocationValue({ value: input.markedAbilities[key],
         caster: key === 'rust' ? 1 : 0 }) });
   });
@@ -1347,6 +1426,11 @@ function selectUnitCastExecution(input) {
     dosC09bKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const modernC09bDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernC09bKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // C09.c.D / C09.c.M: a marked terrain-link cast selects native execution on its own.
+  const dosC09cDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    dosC09cKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  const modernC09cDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    modernC09cKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // G01.M: a stated modern battlefield global or a marked prayer/light effect selects native
   // execution on its own. Unlike the DOS half, the three context keys do not reach the domain
   // already — `unitCastDomain`'s `input:` loop admitted them for DOS builds only — so both the
@@ -1358,6 +1442,7 @@ function selectUnitCastExecution(input) {
   const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || dualSource || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
+    || dosC09cDomain || modernC09cDomain
     || modernC08Domain || modernC11Domain || modernG01Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -1484,6 +1569,10 @@ function unitCastDomain(input) {
       if (dos && dosC09bKeyInScope(input.version, source, key)) continue;
       // C09.b.M: the modern half. Both builds compile both blocks, so both keys are named here.
       if (!dos && modernC09bKeyInScope(input.version, source, key)) continue;
+      // C09.c.D: the DOS terrain-link cast, CoM 1's alone — MoM holds Path Finding in 0x80.
+      if (dos && dosC09cKeyInScope(input.version, source, key)) continue;
+      // C09.c.M: the modern half. Both builds ship the [16] record; only its arm differs.
+      if (!dos && modernC09cKeyInScope(input.version, source, key)) continue;
       // C08.M: the modern blade/wind pair and Warlord's Fiery Fury. Metal Fires has no modern
       // half to admit — it is compiled into the two MoM builds alone, and its control is hidden
       // outside them (`enchantments.js`), so no modern row of this scope names it.
@@ -1625,6 +1714,13 @@ function buildUnitCastProgram(version) {
           // Lionheart is cleared on every build; Endurance only where the build has the block.
           lionheart: false,
           ...(['mom_1.31', 'mom_cp_1.60.00'].includes(version) ? {} : { endurance: false }),
+          // C09.c.D / C09.c.M: the terrain-link cast, for the same reason and with one extra
+          // consequence. **One mark drives two steps in two regions** — `c:landLinking`'s
+          // Fantastic-gated package and Warlord's `b:natureLink` +1 resistance — so both gates
+          // were converted to read the carrier before this clear was added. Clearing the mark
+          // while `b:natureLink` still read it would have silently deleted the Warlord +1.
+          // Cleared only where the build holds the carrier: MoM's 0x80 is Path Finding.
+          ...(COM_PLUS_CARRIER_VERSIONS.includes(version) ? { landLinking: false } : {}),
           ...(modern ? { fear: false, immolation: false } : {}),
           ...(modern ? { mislead: false, hierophany: false, soulFlay: false } : {}),
           ...(version === 'com2_warlord_1.5.12.9'
@@ -1645,11 +1741,13 @@ function buildUnitCastProgram(version) {
         // `spells.ini` [123] `CastingLocation=1` in *both* modern builds, so a base CoM2 card
         // marking it opens overland too. The other four stay Warlord-scoped because base CoM2
         // ships no record for any of them.
+        // C09.c.M: base CoM2's Land Linking joins them, and Warlord's Nature Link deliberately
+        // does not — `modernOverlandCastKey` is the one home for that per-build split.
         const overlandRequested = [
           ...(version === 'com2_warlord_1.5.12.9'
             ? ['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment'] : []),
-          'endurance',
-        ].some(key => value.markedAbilities?.[key]);
+          'endurance', 'landLinking',
+        ].some(key => modernOverlandCastKey(version, key) && value.markedAbilities?.[key]);
         const record = { ...seed,
           atk: Math.max(0, parseInt(value.atk) || 0),
           def: Math.max(0, parseInt(value.def) || 0),
@@ -1753,7 +1851,7 @@ function buildUnitCastProgram(version) {
         return { template: { seed, spells: version === 'com2_warlord_1.5.12.9'
           // C09.b.M. Endurance [123] and Lionheart [141] are shipped identically by both modern
           // builds, so the pair joins each arm rather than being restated in the Warlord one.
-          ? { ...C09B_MODERN_SPELLS,
+          ? { ...C09B_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}),
             sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 },
             spiritLink: { slot: 344, group: 1, enchantment: 95, location: 1 },
             destiny: { slot: 229, group: 15, enchantment: 57, location: 1 },
@@ -1763,7 +1861,9 @@ function buildUnitCastProgram(version) {
             // taking a gate it no longer matches.
             insulation: { slot: 252, group: 1, enchantment: 76, location: 0 },
             transmuteEquipment: { slot: 264, group: 15, enchantment: 69, location: 1 } }
-          : { ...C09B_MODERN_SPELLS } },
+          // C09.c.M. The [16] row is not shared between the arms as [123]/[141] are: the two
+          // builds ship different names and different casting locations for it.
+          : { ...C09B_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}) } },
           persistent: { units: [record] }, calculated: { units: [{}] },
           external: { modeledUnitCount: 1, holyArms: !!value.markedAbilities?.holyArms,
             isCombat: record.incombat, caster: 0, enemyCaster: 1, target: 1 } };
@@ -2093,6 +2193,22 @@ function buildUnitCastProgram(version) {
       const spell = C09B_MODERN_SPELLS[key];
       const field = unitEnchantmentFieldFor(key, version);
       const sourceStep = lifeBuffCastSteps(version, { [key]: true })
+        .find(step => step.sourceId === key);
+      installOverlandHandler(key, field.modern, spell, sourceStep, (state, request) => {
+        localOverlandRecalculation(state, request); // shared $5C5032 call
+        finishOverlandRequest(state, request, spell.slot);
+      });
+    }
+    // C09.c.M: base CoM2's Land Linking, the one modern build whose [16] is overland-only
+    // (`CastingLocation=1`). Warlord's Nature Link is the same calc key with `2`, so it is an
+    // ordinary combat cast and is installed with the DOS arm below instead. Slot 16 is not one of
+    // the slots the overland continuation tests for specially (229 and 168), so it takes the
+    // ordinary single `$5C5032` recalculation, as slots 123, 344 and 264 do.
+    for (const key of MODERN_C09C_TERRAIN_CAST_KEYS) {
+      if (!modernOverlandCastKey(version, key)) continue;
+      const spell = C09C_MODERN_SPELLS[version][key];
+      const field = unitEnchantmentFieldFor(key, version);
+      const sourceStep = terrainLinkCastSteps(version, { [key]: true })
         .find(step => step.sourceId === key);
       installOverlandHandler(key, field.modern, spell, sourceStep, (state, request) => {
         localOverlandRecalculation(state, request); // shared $5C5032 call
@@ -2893,6 +3009,67 @@ function buildUnitCastProgram(version) {
       };
     }
   }
+  // C09.c.D / C09.c.M: the terrain-link cast. Its native writer is the `terrainLinkCastSteps` body
+  // the temporary flat placement uses, so the handler supplies admission and continuation only and
+  // no second writer appears.
+  //
+  // What this block owns is CoM 1's cast and Warlord's. Base CoM2's is the overland handler
+  // installed above, because its [16] is `CastingLocation=1`; Warlord's [16] is `2`, which admits
+  // the combat arm, so the same calc key is an ordinary combat cast there. The two MoM builds have
+  // no cast at all — the 0x80 slot is Path Finding for them.
+  //
+  // The DOS admission is the non-class form for the reason given at the scope helper: no SPELLDAT
+  // class exists for Land Linking on any DOS build. The modern one reads [16]'s group 1 — the
+  // friendly unit buff with no target predicate — so the only tests are ownership and cast-source
+  // occupancy, and a permanently Fantastic target does not refuse it.
+  {
+    const terrainKeys = (modern ? MODERN_C09C_TERRAIN_CAST_KEYS : DOS_C09C_TERRAIN_CAST_KEYS)
+      .filter(key => (modern ? modernC09cKeyInScope : dosC09cKeyInScope)(version, 'markedAbilities', key))
+      // Base CoM2's is the overland handler installed above; do not install it twice.
+      .filter(key => !(modern && modernOverlandCastKey(version, key)));
+    const terrainMarked = Object.fromEntries(terrainKeys.map(key => [key, true]));
+    for (const sourceStep of terrainLinkCastSteps(version, terrainMarked)) {
+      const key = sourceStep.sourceId;
+      if (!terrainKeys.includes(key)) continue;
+      const field = unitEnchantmentFieldFor(key, version);
+      make(`${key}.write`, () => [sourceStep], modern ? base : unit,
+        { destination: modern ? 'BaseUnits[0]' : 'calculated' });
+      program.handlers[key] = {
+        admit: (state, request, read) => {
+          if (modern) {
+            const current = read('calculated', 'units')[0];
+            const permanent = read('persistent', 'units')[0];
+            const runtime = read('template', 'spells')[key];
+            const spell = C09C_MODERN_SPELLS[version][key];
+            if (!runtime || runtime.slot !== spell.slot || runtime.group !== spell.group
+                || runtime.enchantment !== spell.enchantment || runtime.location !== spell.location) {
+              throw new Error(`${key} runtime definition is outside the qualified source slice`);
+            }
+            if (current.owner !== read('external', 'caster')) {
+              return { admitted: false, reason: 'current owner is not the caster' };
+            }
+            const present = permanent.OverlandEnchantmentFlags[field.modern]
+              || permanent.CombatEnchantmentFlags[field.modern];
+            return { admitted: !present, reason: present
+              ? `${key} already occupies an overland or combat source`
+              : 'friendly group-1 target with an empty cast source' };
+          }
+          if (read('calculated', 'controller_idx') !== 0) {
+            return { admitted: false, reason: 'current controller is not the caster' };
+          }
+          const present = read('persistent', 'enchantments')
+            | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
+          return { admitted: !(present & field.dos), reason: present & field.dos
+            ? `${key} is already present on a permanent, item or battle carrier`
+            : 'friendly target with no three-carrier collision' };
+        },
+        writeRoutine: `${key}.write`,
+        continue: modern
+          ? (state, request) => continueModernCombatCast(state, routines, request)
+          : (state, request) => continueDosCombatCast(state, routines, request),
+      };
+    }
+  }
   if (!modern) installDosStatSchedule(program, () => plan, () => input);
   return program;
 }
@@ -3061,6 +3238,19 @@ function qualifyUnitCastInputs(input, program) {
       // `Units.RecalculateUnits.pas` $0059EC03 (Endurance) and $005A04A9 (Lionheart).
       program.coverage[cell.key] = { implemented: true,
         evidence: modernC09bEvidence(input.version) };
+    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+        && dosC09cKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C09.c.D. The consumer is CoM 1's compiled block at com1:0x8F75C, whose address the step
+      // body carries; the admission is the non-class DOS form, no SPELLDAT class existing for it.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
+    } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
+        && modernC09cKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C09.c.M. Each build's own `spells.ini` [16] supplies the group and the casting location
+      // that decides the arm, and F264.1 supplies what the group's gate reads; the consumer is
+      // `Units.RecalculateUnits.pas` $005A09FB.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: modernC09cEvidence(input.version) };
     } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
         && dosC08KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C08.D. The two casts are evidenced by their own SPELLDAT records and the class-1/15

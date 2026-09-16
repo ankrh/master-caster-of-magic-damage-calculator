@@ -25,8 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 57 | **C09.c.D** | terrain packages: `landLinking` only. Wraith Form split to F299. Exact cells/dependencies/acceptance in the filed plan. |
-| 58 | **C09.c.M** | terrain packages: `landLinking`, `natureLink`. Wraith Form split to F299. Exact cells/dependencies/acceptance in the filed plan. |
 | 59 | **G05.D** | global nature/HP/context effects, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 60 | **G05.M** | global nature/HP/context effects, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 61 | **C07.D** | offensive status casts, DOS. Exact cells/dependencies/acceptance in the filed plan. |

@@ -344,13 +344,21 @@ function survivalInstinctActiveForUnit(abilities, unitType, version) {
   return !!unitType && unitType.startsWith('fantastic_');
 }
 
+// C09.c.D / C09.c.M: `carrierPresent` is the native enchantment carrier, and it stands in for the
+// card's mark rather than beside it. The gate is a conjunction of two independent halves and only
+// the ability half is the cast: once `buffs:landLinking:cast` is the single route into the record,
+// a marked card clears its mark and the carrier is what says the cast landed. The **record** half
+// — Fantastic — is not converted and stays exactly where it is, because it is positional: CoM 1
+// reads `bu->race >= RACE_FIRST_FANTASTIC` at com1:0x8F765 and Caster reads `if U.Fantastic`, both
+// against the running record at this block, which is the reading F173 pins.
+//
 // `unitType` is the *calculated* record as it stands at `c:landLinking`: both blocks read the
 // running unit (`bu->race`, `U.Fantastic`), and the step's own `when` supplies it.
 // PROVENANCE[landLinkingEligibility]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:10:233068cc98f57fe5ee4a9d3f | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:16:df8d58cf51472b304559af37
 // STAT-FORMULA[landLinkingEligibility]
-function landLinkingActiveForUnit(abilities, unitType, version) {
+function landLinkingActiveForUnit(abilities, unitType, version, carrierPresent) {
   const isCoMPlus = version && (version.startsWith('com_') || version.startsWith('com2_'));
-  if (!isCoMPlus || !hasAbil(abilities, 'landLinking')) return false;
+  if (!isCoMPlus || !(hasAbil(abilities, 'landLinking') || carrierPresent)) return false;
   return !!unitType && unitType.startsWith('fantastic_');
 }
 

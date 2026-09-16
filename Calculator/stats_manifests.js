@@ -248,6 +248,9 @@ const CHAIN_COM_6_08 = versionChain('com_6.08', [
   'buffs:ironSkin:cast',
   // C09.b.D. CoM 1 is the one DOS build with an Endurance block; Lionheart is in all three.
   'buffs:lionheart:cast', 'buffs:endurance:cast',
+  // C09.c.D. CoM 1 is also the one DOS build that holds the Land Link carrier: MoM keeps Path
+  // Finding in 0x80. Order within the phase is this list's own ruling, as for its neighbours.
+  'buffs:landLinking:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -310,6 +313,9 @@ const CHAIN_COM2_1_05_11 = versionChain('com2_1.05.11', [
   'buffs:ironSkin:cast',
   // C09.b.M. Lionheart is every build's; Endurance is CoM 1's and the two modern builds'.
   'buffs:lionheart:cast', 'buffs:endurance:cast',
+  // C09.c.M. Land Linking, whose store here is the overland layer: base CoM2's [16] is
+  // `CastingLocation=1`.
+  'buffs:landLinking:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -426,6 +432,9 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'buffs:ironSkin:cast',
   // C09.b.M. Lionheart is every build's; Endurance is CoM 1's and the two modern builds'.
   'buffs:lionheart:cast', 'buffs:endurance:cast',
+  // C09.c.M. Nature Link, whose store here is the combat layer instead: Warlord's [16] is
+  // `CastingLocation=2`, the legend's "same as 0", so the combat arm is admitted.
+  'buffs:landLinking:cast',
   // Transmute Equipment's two writes are one block of `OLSpell.CAS`, in its own line order:
   // the permanent flag first, then the non-hero arm's material re-equip (F256.2). The flag is
   // what `b:transmuteEquipment:heroAugment` reads 298 lines into `UnitCalcPre.CAS`, and the
@@ -560,7 +569,9 @@ const CAST_REQUEST_CHAINS = Object.freeze({
   // both enchantment slots.
   'mom_1.31': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'lionheart', 'flameBlade', 'undead']),
   'mom_cp_1.60.00': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'lionheart', 'flameBlade', 'undead']),
-  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'endurance', 'lionheart', 'flameBlade', 'undead']),
+  // C09.c.D adds Land Linking, CoM 1's alone among the DOS builds: MoM keeps Path Finding in the
+  // 0x80 slot and compiles no Land Link block.
+  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'endurance', 'lionheart', 'landLinking', 'flameBlade', 'undead']),
   // C08.M adds the modern blade/wind pair, and Warlord's Fiery Fury beside them. Guardian Wind
   // leads for the same reason it does on the DOS chains — its origin row is `immunities`. Flame
   // Blade and Fiery Fury are `buffs`, and the fury precedes the blade because the script's
@@ -570,7 +581,10 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // C09.b.M. Endurance is `spells.ini` [123] `CastingLocation=1`, overland only, in both
     // modern builds, so it leads the chain: every overland request must precede the combat
     // transition. Lionheart is `CastingLocation=0` and takes an ordinary combat position.
-    'endurance',
+    // C09.c.M. Base CoM2's Land Linking is `spells.ini` [16] `CastingLocation=1`, overland only,
+    // so it joins the leading overland group. Warlord's [16] is `2` and takes a combat position
+    // below — the same calc key, placed per build off its own record.
+    'endurance', 'landLinking',
     'guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'lionheart', 'undead', 'flameBlade', 'mislead', 'fear', 'immolation']),
   // C11.M adds Warlord's Insulation and Transmute Equipment. Transmute Equipment joins the
   // leading overland group — `spells.ini` [264] is `CastingLocation=1`, overland only, like
@@ -587,6 +601,9 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     'ironSkin',
     // C09.b.M. Lionheart is `CastingLocation=0`, so it takes the ordinary combat position.
     'lionheart',
+    // C09.c.M. Nature Link is `spells.ini` [16] `CastingLocation=2` — the legend's "same as 0" —
+    // so unlike base CoM2's overland-only Land Linking it is an ordinary combat request here.
+    'landLinking',
     'fieryFury', 'flameBlade', 'insulation',
     'undead', 'teleporting', 'hierophany', 'soulFlay', 'mislead', 'fear', 'immolation', 'rust']),
 });

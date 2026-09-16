@@ -2428,6 +2428,102 @@ function runSummonAndAuraChecks(ctx) {
     }
   }
 
+  // C09.c.D / C09.c.M: the terrain-link cast — Land Linking, and Warlord's Nature Link rename.
+  //
+  // **Structural only; every number this row touches is a fixture.** The migration moved no value:
+  // an A/B probe over five builds, six card shapes and both subsets of the one calc key left every
+  // surviving row byte-identical once `mode` is normalised. The arithmetic stays in the corpus —
+  // the `landLinking*` and `natureLink*` families, which already carry the group-1 admission
+  // case: `landLinkingFantasticDefenseCoM2` is a permanently Fantastic base-CoM2 card — its
+  // `unitType: 'fantastic_nature'` becomes `baseFantastic: true` in `presetIdentity`
+  // (`card_state.js`) — and pins 3.000 where a group-15 refusal would leave def 0 and 5.000.
+  // What belongs here is the part no published number reaches: which admission runs, which arm
+  // each build casts on, and which builds hold the carrier at all.
+  //
+  // **The two spells are one calc key**, so `natureLink` is not probed separately — the derivation
+  // sees `landLinking` from either control.
+  //
+  // The DOS admission is the non-class form, forced rather than chosen: no SPELLDAT class or SI is
+  // recorded for Land Linking on any DOS build. No kind/race predicate is asserted — the absence
+  // is the claim.
+  {
+    const c09cIdentity = (version, fantastic = false) => ({ version, templateId: 50,
+      isHero: false, baseRace: fantastic ? 'Nature' : 'High Men', baseFantastic: fantastic });
+    const c09cCard = (version, marked, over = {}) => ctx.deriveUnitStats(baseUnitInput({ version,
+      identity: c09cIdentity(version, !!over.fantastic), atk: 3, def: 2, res: 3, hp: 8, figs: 2,
+      unitType: over.fantastic ? 'fantastic_nature' : 'normal',
+      ...(version.startsWith('com2') ? { modernAttacks: {} } : {}),
+      markedAbilities: marked }));
+
+    // CoM 1 is the one DOS build with this cast. MoM renamed nothing — CoM 1 did: `UE_LAND_LINK`
+    // is an alias of `UE_PATH_FINDING`, so MoM holds a different effect in 0x80, and it compiles
+    // no Land Link block for this one: `unitcalc.c`'s MoM/CP preprocessor branch (`:736-968`)
+    // names `UE_PATH_FINDING`/`UE_LAND_LINK`/`0x00000080` nowhere at all.
+    {
+      const run = c09cCard('com_6.08', { landLinking: true });
+      assertEqual(run.castExecution.mode, 'cast',
+        'com_6.08: a marked Land Linking uses native execution');
+      assert(c08Admission(run).every(event => event.admitted),
+        'com_6.08: the non-class DOS admission admits an ordinary friendly target for Land Linking');
+      // The mark is cleared, so the admitted handler's routine is the single route in.
+      assertEqual(run.castExecution.invocations
+        .filter(call => call.routine === 'landLinking.write').length, 1,
+      'com_6.08: the admitted Land Linking writes its carrier exactly once');
+      // The three-carrier presence test, read against the mask the first attempt wrote.
+      const program = ctx.buildUnitCastProgram('com_6.08');
+      const input = baseUnitInput({ version: 'com_6.08', identity: c09cIdentity('com_6.08'),
+        atk: 3, def: 2, res: 3, hp: 8, markedAbilities: { landLinking: true } });
+      const state = ctx.createCastState('com_6.08', program.prepare(input));
+      const request = ctx.unitCastRequests(input)[0];
+      ctx.executeCastRequests(state, program, [request, { ...request, id: `${request.id}:second` }]);
+      const admissions = state.events.filter(event => event.kind === 'admission');
+      assert(admissions[0].admitted && !admissions[1].admitted,
+        'com_6.08: a repeated Land Linking is refused from its own battle carrier');
+    }
+    // MoM holds no Land Link carrier, so the executor may not invent a request for one. The
+    // derivation itself halts on the stated key (F253.1, the origin table giving it no MoM row);
+    // this asks the chain, which does not.
+    for (const version of ['mom_1.31', 'mom_cp_1.60.00']) {
+      assertEqual(ctx.unitCastRequests(baseUnitInput({ version, identity: c09cIdentity(version),
+        markedAbilities: { landLinking: true } })).length, 0,
+      `${version}: holds Path Finding in 0x80, so a stated Land Linking is no cast request`);
+    }
+
+    // C09.c.M. Both builds ship `spells.ini` [16] as group 1, so neither takes group 15's
+    // permanent-Fantastic refusal — and **the two builds cast it on different arms**, which is
+    // this row's distinguishing structural claim and the first time in C09 that one calc key
+    // needed per-build placement.
+    for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+      const run = c09cCard(version, { landLinking: true });
+      assertEqual(run.castExecution.mode, 'cast',
+        `${version}: a marked Land Linking / Nature Link uses native execution`);
+      assert(c08mAdmissions(run).every(event => event.admitted),
+        `${version}: group 1 admits an ordinary friendly target`);
+      assertEqual(run.castExecution.invocations
+        .filter(call => call.routine === 'landLinking.write').length, 1,
+      `${version}: the cleared mark leaves the admitted request as the only carrier write`);
+      // The cleared mark plus a published carrier is what keeps **both** consumers reachable:
+      // one mark drives `c:landLinking` and, on Warlord, `b:natureLink` in an earlier region.
+      assertEqual(run.abilities.landLinking, true,
+        `${version}: the admitted cast publishes the carrier the effect steps read`);
+      const fantastic = c09cCard(version, { landLinking: true }, { fantastic: true });
+      assert(c08mAdmissions(fantastic).every(event => event.admitted),
+        `${version}: group 1 carries no target predicate, so permanent Fantastic does not refuse it`);
+      // The arm itself. Base CoM2's [16] is `CastingLocation=1` — overland only — so its request
+      // leads the chain and enters through the overland store; Warlord's is `2`, the file
+      // legend's "same as 0", so it is an ordinary combat cast and never touches that store.
+      const overland = version === 'com2_1.05.11';
+      assertEqual(ctx.unitCastRequests(baseUnitInput({ version, modernAttacks: {},
+        identity: c09cIdentity(version), atk: 3, def: 2, res: 3, hp: 8, figs: 2,
+        markedAbilities: { landLinking: true } }))[0].context,
+      overland ? 'overland' : 'combat',
+      `${version}: spells.ini CastingLocation decides the arm this build casts Land Linking on`);
+      assertEqual(run.castExecution.invocations.some(call => call.routine === 'modern.overland.entry'),
+        overland,
+        `${version}: the overland store is entered exactly where the record is overland-only`);
+    }
+  }
+
   // C11.D closes the DOS half of the elemental casts. F272.3 already migrated the two requests
   // themselves, and the checks above it assert their admission, carrier and continuation
   // structure. What C11.D adds is the part that only became reachable once T07.D admitted the

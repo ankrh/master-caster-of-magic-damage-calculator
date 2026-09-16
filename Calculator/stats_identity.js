@@ -1505,6 +1505,9 @@ const FLAME_BLADE_FIELD = Object.freeze({ modern: 'EncFlameBlade', dos: 0x001000
 // engine has neither — `Units.RecalculateUnits.pas` names `EncIronSkin` ($005A091D) and no
 // `EncStoneSkin` or `EncGiantStrength` anywhere.
 const MOM_ONLY_CARRIER_VERSIONS = Object.freeze(['mom_1.31', 'mom_cp_1.60.00']);
+// C09.c.D / C09.c.M: the CoM-family half of the same hazard. CoM 1 renamed nine enchantment
+// slots and 0x80 is one of them, so a build outside this list holds a different effect in it.
+const COM_PLUS_CARRIER_VERSIONS = Object.freeze(['com_6.08', 'com2_1.05.11', 'com2_warlord_1.5.12.9']);
 const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   resistElements: { modern: 'EncResistElements', dos: 0x0200 },
   elementalArmor: { modern: 'EncElementalArmor', dos: 0x0400 },
@@ -1540,6 +1543,27 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // SCOPE_COM_PLUS (`steps.js`), and the origin table gives the key no MoM row, so a MoM card
   // stating Endurance halts in `seedNonStatRecordFields` (F253.1).
   endurance: { modern: 'EncEndurance', dos: 0x00002000 },
+  // C09.c.D / C09.c.M. Land Linking is a *scoped* carrier, and for Stone Skin's reason rather
+  // than Endurance's: CoM 1 renamed the slot, so the bit means something else on MoM.
+  // `UE_LAND_LINK` is a `#define` alias of `UE_PATH_FINDING` 0x00000080 (`unitcalc.c`:36-37), and
+  // a raw-bit presence test against a MoM record would answer Path Finding's question instead of
+  // this one. MoM also compiles no Land Link block at all, on a **branch scan rather than an
+  // address annotation**: `unitcalc.c` splits `BU_Apply_Specials` by the preprocessor, MoM/CP
+  // holding `:736-968` and CoM 1 `:970` onward, and a scan of `:736-968` for
+  // `UE_PATH_FINDING|UE_LAND_LINK|0x00000080` returns nothing. The annotations cannot be read for
+  // this: the CoM 1 branch header (`:970-972`) states that every statement in that branch is
+  // `131:— 160:—` and carries the com1 address alone, so a com1-only annotation on the Land Link
+  // block is the branch convention, not evidence about MoM. MoM's use of the bit is movement,
+  // which this calculator does not model. `EncLandLink` = 19 in both modern builds
+  // (`SharedConstants.pas`:754, `MASTER.CAS`).
+  //
+  // The item-power namespace collides on the same number — `IP_PATHFINDING` 0x80 with
+  // `IP_COM1_LAND_LINK` as its CoM 1 alias (`unitcalc.c`:248-249) — and the DOS presence test ORs
+  // `item_enchantments`, so the accessor guard is what keeps that read build-correct too.
+  //
+  // The scope is CoM-family-wide even though the CoM2-named control is hidden on Warlord: Nature
+  // Link is a rename of this same calc key and writes this same flag, so Warlord carries it.
+  landLinking: versionScopedCarrier({ dos: 0x80, modern: 'EncLandLink' }, COM_PLUS_CARRIER_VERSIONS),
 });
 
 // The one accessor for a carrier identity. It answers the version question every reader of the
@@ -1702,6 +1726,49 @@ function lifeBuffCastSteps(version, marked) {
     statStep({ id: 'endurance:cast', phase: 'buffs', ...cast('endurance') }),
     // PROVENANCE[lionheart:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=the consumer is reconstructed on both engine families - `unitcalc.c` 131:0x8F73D and com1:0x8F660, and `Units.RecalculateUnits.pas` $005A04A9..$005A091D - and both modern builds' `spells.ini` [141] fixes the record's SpellTypeGroup (1), CastingLocation (0) and EnchantmentID (43), which is what the modern admission is read off. What is unverified is the cast's own write of its own carrier: no supported source reconstructs one, MoM ships no spell table this project has transcribed and no SPELLDAT class or SI is recorded for Lionheart on any DOS build, and that the card's mark is evidence the cast landed is the calculator's own assumption, stated in CLAUDE.md under Damage calculator purpose and non-goals; pointer=Reference docs/Script source/CoM2 1.05.11 base/spells.ini
     statStep({ id: 'lionheart:cast', phase: 'buffs', ...cast('lionheart') }),
+  ];
+}
+
+// C09.c.D / C09.c.M: the terrain-link cast. One native writer, shared by the admitted handler and
+// F279.5's temporary flat placement, exactly as the packages above are. Admission and
+// continuation belong to the positioned caller.
+//
+// **One key, one carrier, two spells and two engine blocks.** Warlord renames Land Linking to
+// Nature Link and its control aliases this calc key (`enchantments.js`), so a single cast writes
+// the flag that both `c:landLinking` (the Fantastic-gated melee/defence/breath package) and
+// Warlord's `b:natureLink` (+1 resistance, every unit) read. Both gates read the carrier, which is
+// what keeps the second of them reachable once the mark is cleared — and it is what the Warlord
+// script itself does: `UnitCalcPre.CAS`:889 opens the Nature Link arm on
+// `GetEnchantmentFlag(U,EncLandLink,0)` or item power 55.
+//
+// The modern layer differs per build, and that is read off `spells.ini` [16] rather than chosen.
+// Base CoM2's Land Linking is `CastingLocation=1` — overland only, by the file's own legend — so
+// its store is the overland layer and its request leads the chain, as Endurance's does. Warlord's
+// Nature Link is `CastingLocation=2`, the legend's "same as 0", so it is castable in combat and
+// takes the combat layer and an ordinary combat position. Both layers merge into the selector-0
+// aggregate at `a:modernEnchantmentMerge`, so each build's region-b/c consumers read either the
+// same way. On DOS it is the battle enchantment mask, CoM 1 being the one DOS build with the
+// carrier at all.
+function terrainLinkCastSteps(version, marked) {
+  const modern = version.startsWith('com2_');
+  const warlord = version === 'com2_warlord_1.5.12.9';
+  const modernLayer = warlord ? 'CombatEnchantmentFlags' : 'OverlandEnchantmentFlags';
+  return [
+    // PROVENANCE[landLinking:cast]: UNVERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=the consumer is reconstructed on both engine families - `unitcalc.c` com1:0x8F75C writes the Fantastic-gated melee/defence/breath package, and `Units.RecalculateUnits.pas` $005A09FB..$005A0D03 writes the modern one - and both modern builds' `spells.ini` [16] fixes the record's SpellTypeGroup (1) and EnchantmentID (19), with the CastingLocation byte differing between them (1 on base CoM2, 2 on Warlord), which is what the modern admission and the store layer are read off. What is unverified is the cast's own write of its own carrier: no supported source reconstructs one, no SPELLDAT class or SI is recorded for Land Linking on the DOS side, and that the card's mark is evidence the cast landed is the calculator's own assumption, stated in CLAUDE.md under Damage calculator purpose and non-goals; pointer=Reference docs/Script source/CoM2 1.05.11 base/spells.ini
+    statStep({ id: 'landLinking:cast', phase: 'buffs',
+      sourceId: 'landLinking', sourceLabel: warlord ? 'Nature Link' : 'Land Linking',
+      writes: [modern ? modernLayer : 'enchantments'], recordValues: true,
+      when: () => !!marked.landLinking,
+      apply: u => {
+        const field = unitEnchantmentFieldFor('landLinking', version);
+        if (!field) {
+          throw new Error(`landLinking:cast has no ${version} enchantment carrier; expected a `
+            + 'build whose record holds this enchantment (UNIT_ENCHANTMENT_FIELDS, '
+            + 'Calculator/stats_identity.js)');
+        }
+        if (modern) u[modernLayer][field.modern] = true;
+        else u.enchantments = (u.enchantments | field.dos) >>> 0;
+      } }),
   ];
 }
 

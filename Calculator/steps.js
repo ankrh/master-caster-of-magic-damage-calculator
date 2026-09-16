@@ -317,6 +317,10 @@ const STEP_VERSION_SCOPES = Object.freeze({
   // of rows is scoped and the carrier map is not.
   'buffs:lionheart:cast': SCOPE_ALL,
   'buffs:endurance:cast': SCOPE_COM_PLUS,
+  // C09.c.D / C09.c.M. Land Linking is CoM 1's and the two modern builds', and unlike the pair
+  // above the narrowing is about who owns the *slot*: CoM 1 renamed 0x80 from Path Finding, so
+  // MoM holds no Land Link carrier at all rather than merely compiling no block for one.
+  'buffs:landLinking:cast': SCOPE_COM_PLUS,
   'c:invulnerability:weaponImmunity': SCOPE_DOS,
   'buffs:invisibility:cast': SCOPE_ALL,
   'buffs:resistMagic:cast': SCOPE_ALL,

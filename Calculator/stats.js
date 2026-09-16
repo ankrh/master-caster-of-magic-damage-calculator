@@ -819,7 +819,11 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // running identity at `c:landLinking`: in CoM 1 that
   // excludes `c:mysticSurge:race`; `training:raiseDead` is already visible, and in Warlord it excludes `d:spiritLink`'s
   // clearing write. Base CoM2 ranks every conversion ahead of the block, so it is unmoved.
-  const landLinkingEligible = u => landLinkingActiveForUnit(abilities, unitTypeAt(u), version);
+  // C09.c.D / C09.c.M: the ability half is the projected boolean OR the native carrier,
+  // `c:trueSight`'s disjunction. The Fantastic half is untouched and stays inside the cited
+  // predicate, so the positional record read above is exactly the one F173 pins.
+  const landLinkingEligible = (u, runCtx) => landLinkingActiveForUnit(abilities, unitTypeAt(u),
+    version, unitEnchantmentPresent(u, version, 'landLinking', runCtx.base));
   // Inner Power's eligibility has no constant here any more: its block tests the *calculated*
   // record's Fire Immunity and Lightning Resist, so it is `c:innerPower`'s own `when`
   // (`combat_abilities.js`) and answers after `b:insulation` has written both (F200).
@@ -1198,7 +1202,13 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Nature Link (Warlord rename of Land Linking): grants +1 resistance to any unit
   // (normal or fantastic) — `PROVENANCE[natureLink]` (`stats_sequence.js`). The fantastic-only
   // +2 melee/def/breath is `PROVENANCE[landLinking]` beside it.
-  const natureLinkActive = isWarlord && !!(abilities && abilities.landLinking);
+  // C09.c.M: a function of the running record rather than a prepare-time constant, for the reason
+  // the step's own comment gives — one mark drives two steps in two regions, and clearing it at
+  // the cast boundary would delete this one unless its gate reads the carrier instead. The script
+  // gate it models reads exactly that (`UnitCalcPre.CAS`:889, `GetEnchantmentFlag(U,EncLandLink,0)`).
+  const natureLinkActiveAt = (u, runCtx) => isWarlord
+    && (!!(abilities && abilities.landLinking)
+      || unitEnchantmentPresent(u, version, 'landLinking', runCtx.base));
   const naturalSelectionPowerMineralsCountAt = u => (naturalSelectionEligibleAt(u)
     ? Math.max(0, parseInt(abilities.powerMinerals) || 0)
     : 0);
@@ -2012,7 +2022,14 @@ function prepareUnitStatCalculation(input, castMode = false) {
     innerPower: abilities.innerPower || false,
     mislead: abilities.mislead || false,
     survivalInstinct: abilities.survivalInstinct || false,
-    landLinking: abilities.landLinking || false,
+    // C09.c.D / C09.c.M removed `landLinking` from this group, and the seed is what required it:
+    // the key is a native enchantment carrier now, so it joins `seedNonStatRecordFields`' loop,
+    // and an unconditional `|| false` here writes `false` where the supplied map holds nothing at
+    // all. That difference is precisely what the seed reads as an illegal pre-sequence transform
+    // write (F244.3g), so every card of an in-scope build halted — including cards that mark
+    // neither Land Linking nor Nature Link. Nothing needs the passthrough any more: the two gates
+    // read the record at their own positions, and the published key comes from the carrier in the
+    // native-enchantment loop below, which is the same route `flameBlade` has always taken.
   };
   // The immunity set is no longer projected: `magicImmunity` and `illusionImmunity` are record
   // fields the template phase seeds, `trueSight` is written by `buffs:trueSight:cast`, and each
@@ -2540,7 +2557,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     naturalSelectionCoalAt, naturalSelectionIronAt, naturalSelectionNightshadeAt,
     naturalSelectionNightshadeCount, naturalSelectionPowerMineralsAt,
     naturalSelectionPowerMineralsCountAt, naturalSelectionEligibleAt,
-    natureConjunctionActiveAt, natureLinkActive, nodeAuraActive,
+    natureConjunctionActiveAt, natureLinkActiveAt, nodeAuraActive,
     orihalconActive, outlanderReform,
     pillarOfFaithAt, pillarOfFaithCountAt,
     pillarOfFaithLuckySelected: isWarlord && !!abilityHalves.markedAbilities.pillarOfFaithLucky,
@@ -2947,7 +2964,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
   for (const key of ['resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor',
     'invulnerability', 'flameBlade', 'guardianWind',
     'ironSkin', 'stoneSkin', 'giantStrength',
-    'lionheart', 'endurance']) {
+    'lionheart', 'endurance',
+    // C09.c.D / C09.c.M. Scoped to the CoM family: `unitEnchantmentPresent` answers `false` on
+    // both MoM builds rather than reading the Path Finding bit CoM 1 renamed.
+    'landLinking']) {
     const present = !castMode && key === 'trueSight'
       ? !!statUnit.trueSight
       : unitEnchantmentPresent(statUnit, version, key, statRunContext.base);

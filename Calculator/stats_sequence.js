@@ -89,6 +89,9 @@ function baseStatSteps(ctx) {
     // C09.b.D / C09.b.M: Lionheart in every build, Endurance in CoM 1 and the two modern ones,
     // the two MoM builds carrying Black Channels in that enchantment slot.
     ...lifeBuffCastSteps(version, cardMarkedAbilities),
+    // C09.c.D / C09.c.M: Land Linking in CoM 1 and the two modern builds, the two MoM builds
+    // holding Path Finding in that enchantment slot. Warlord's Nature Link is the same key.
+    ...terrainLinkCastSteps(version, cardMarkedAbilities),
     ...(version.startsWith('com2_') ? [] : [dosInvulnerabilityWeaponImmunityStep()]),
     ...remainingRustTargetCastSteps(version, cardMarkedAbilities),
     // F279.5 removes flat assumed-admission placement; executor uses these native stores.
@@ -745,7 +748,7 @@ function precalcScriptStatSteps(ctx) {
     fieryFuryRtbWrite, goblinPoxAtkMod, goblinPoxDefMod, goblinPoxResMod, godsPlayDicesResMod,
     greatUnbindingActive, isHero, isWarlord, castMode,
     marionette, marionetteAttackBonus, marionetteDefenseBonus, marionetteOwned,
-    marionetteStrayed, natureLinkActive, outlanderReform,
+    marionetteStrayed, natureLinkActiveAt, outlanderReform,
     plagueActive, poxHostActive, poxHostIsGoblin, rangedTypeFields,
     secondaryHitFields, secondaryHitTargets,
     soulFlayActiveAt, soulFlayAtkMod, soulFlayDefMod, soulFlayLevels, soulFlayResMod,
@@ -1263,7 +1266,11 @@ function precalcScriptStatSteps(ctx) {
       } }),
     // PROVENANCE[natureLink]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:5:8d549c3c9d2b586869606d77
     statStep({ id: 'natureLink', phase: 'b', writes: ['res'],
-      when: () => natureLinkActive, apply: u => { u.res += 1; } }),
+      // C09.c.M: the carrier-reading gate. This is the second step one Nature Link mark drives —
+      // `c:landLinking` is the other — so the cast's cleared mark would silently delete this +1
+      // if the gate still read the mark. The script's own arm opens on the flag
+      // (`UnitCalcPre.CAS`:889), which is what this reads.
+      when: (u, runCtx) => natureLinkActiveAt(u, runCtx), apply: u => { u.res += 1; } }),
     ...(isWarlord ? [warlordTrueLightStep] : []),
     // PROVENANCE[plague]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:11:52017a20d7efd62a9584c02a
     statStep({ id: 'plague', sourceId: 'plague', sourceLabel: 'Plague',
@@ -1691,7 +1698,11 @@ function magicCalcBinaryStatSteps(ctx) {
     // CoM/CoM2 Land Linking boosts melee and breath only.
     // PROVENANCE[landLinking]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:9:3fa8c2fabf80e91cf859f9b0 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:16:df8d58cf51472b304559af37
     statStep({ id: 'landLinking', phase: 'c', writes: ['atk', 'def', ...strengthFields],
-      when: u => landLinkingEligible(u),
+      // C09.c.D / C09.c.M: the ability half is now the projected boolean OR the native carrier,
+      // and the step is emitted for every in-scope build whether or not the card marks the key —
+      // a step emitted only on a marked card could never fire from a carrier an admitted cast
+      // wrote. The Fantastic half is unchanged and still positional (F173).
+      when: (u, runCtx) => landLinkingEligible(u, runCtx),
       apply: (u, runCtx) => {
         if (hasMeleeAttackAt(runCtx)) u.atk += 2;
         u.def += 2;

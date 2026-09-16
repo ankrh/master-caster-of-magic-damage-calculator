@@ -167,7 +167,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that the CoM 1 order denies this unit the Land Linking package, so neither of the two abilities the fixture adds can move the number. Mystic Surge\'s own writes land where nothing reads them - its +2 Defence and -2 Resistance sit on the attacker in a one-way exchange, and its opponent To Defend reduction has no defence dice to act on against a Defence-0 target.',
       'a.ability.landLinking':
-        'Keep, and the absence is the rule under test: the +2 melee is gated on the *calculated* Fantastic identity (stats.js:547, combat_abilities.js:325), and the CoM 1 chain ranks `c:landLinking` ahead of `c:mysticSurge:race` (stats_manifests.js:190-191), so the conversion at stats_identity.js:377 is not yet visible. Swap those two rows and the unit is fantastic at the block, taking atk 1 -> 3 for 3.000. version-dead is expected: this and landLinkingRangedCoM are the only two com_6.08 presets that configure the key, and both are absence claims.',
+        'Keep, and the absence is the rule under test: the +2 melee is gated on the *calculated* Fantastic identity (stats.js:547, combat_abilities.js:325), and the CoM 1 chain ranks `c:landLinking` ahead of `c:mysticSurge:race` (stats_manifests.js:190-191), so the conversion at stats_identity.js:377 is not yet visible. Swap those two rows and the unit is fantastic at the block, taking atk 1 -> 3 for 3.000. version-dead is expected: this fixture states an absence, as landLinkingRangedCoM does. CoM 1\'s positive arm is raiseDeadBeforeLandLinkingCoM, where Raise Dead has already written the Fantastic identity by the time the block reads it and the +2 melee lands for 3.000.',
       'a.ability.mysticSurge':
         'Keep. Inert as a consequence of the assertion: Mystic Surge is here only to make the unit fantastic *after* the block that would have used it, so by construction it moves nothing. version-dead follows - this is the only com_6.08 preset in the suite that configures Mystic Surge, its other four appearances being mysticSurgeDefenseBonusCoM2, mysticSurgeResistPenaltyCoM2, mysticSurgeFantasticAndToDefendCoM2 and mysticSurgeOverridesUndeadCoM2, all com2_1.05.11, plus natureLinkBeforeSpiritLinkClearWarlord.',
     },
@@ -187,7 +187,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   landLinkingFantasticDefenseCoM2: {
-    desc: 'Land Linking (CoM2): fantastic creature gets +2 defense. 5 atk at 100% vs def 2 at 100% block gives 3 dmg',
+    desc: 'Land Linking (CoM2): fantastic creature gets +2 defense. 5 atk at 100% vs def 2 at 100% block gives 3 dmg. The card is also permanently Fantastic - `presetIdentity` (card_state.js) turns `unitType: \'fantastic_nature\'` into `baseFantastic: true` - so it pins the admission choice C09.c.M made: `spells.ini` [16] is SpellTypeGroup=1, not group 15, so a permanently Fantastic target is admitted. Under a group-15 refusal the cast would not land, def would stay 0 and this would be 5.000.',
     version: V_COM2,
     a: { atk:5, hitChance:70, hp:10 },
     b: { def:0, toBlkMod:70, hp:10, unitType: 'fantastic_nature', abilities: { landLinking: true } },
@@ -203,7 +203,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that a normal unit is outside Land Linking\'s eligibility altogether, so the only feature the fixture adds cannot move the number.',
       'a.ability.landLinking':
-        'Keep, and the absence is the rule under test: eligibility is `unitType.startsWith(\'fantastic_\')` and nothing else (combat_abilities.js:322-326), so CoM 2 grants a normal unit no combat stat. landLinkingFantasticMeleeCoM2 is this card with `unitType: \'fantastic_nature\'` added and nothing else changed, and pins 3.000 against this 1.000. The Warlord rename is where a normal unit does gain something - the +1 Resistance written by `b:natureLink` (stats_sequence.js:638-640) that natureLinkNormalResistanceWarlord pins - and that arm is deliberately absent in CoM 2.',
+        'Keep, and the absence is the rule under test: the record half of eligibility is `unitType.startsWith(\'fantastic_\')` and nothing else (combat_abilities.js:359-363), so CoM 2 grants a normal unit no combat stat. landLinkingFantasticMeleeCoM2 is this card with `unitType: \'fantastic_nature\'` added and nothing else changed, and pins 3.000 against this 1.000. The Warlord rename is where a normal unit does gain something - the +1 Resistance written by `b:natureLink` (stats_sequence.js:1268-1273) that natureLinkNormalResistanceWarlord pins - and that arm is deliberately absent in CoM 2.',
     },
   },
   landLinkingRangedCoM: {
@@ -217,7 +217,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that the Land Linking package never reaches a ranged slot, so neither the enchantment nor the fantastic unitType that admits it can move a missile number.',
       'a.ability.landLinking':
-        'Keep, and the absence is the rule under test: the block\'s attack-strength half is gated on `slotHasBreath` (stats_sequence.js:1024-1028), so a Missile slot is outside it, and the melee half has no melee attack to take. Drop the breath test and missile 2 becomes 4 for 4.000. version-dead is expected: this and landLinkingBeforeMysticSurgeRealmCoM are the only two com_6.08 presets that configure the key, both absence claims, so CoM 1 has no positive Land Linking fixture at all.',
+        'Keep, and the absence is the rule under test: the block\'s attack-strength half is gated on `slotHasBreath` (stats_sequence.js:1709-1713), so a Missile slot is outside it, and the melee half has no melee attack to take. Drop the breath test and missile 2 becomes 4 for 4.000. version-dead is expected: this fixture states an absence, as landLinkingBeforeMysticSurgeRealmCoM does. CoM 1 does have a positive Land Linking fixture - raiseDeadBeforeLandLinkingCoM, where the +2 melee lands for 3.000.',
     },
   },
   landLinkingRangedCoM2: {
@@ -231,7 +231,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that the Land Linking package never reaches a ranged slot, so neither the enchantment nor the fantastic unitType that admits it can move a missile number.',
       'a.ability.landLinking':
-        'Keep, and the absence is the rule under test: the attack-strength half is gated on `slotHasBreath` (stats_sequence.js:1024-1028), so the modern Ranged channel is outside it. Its two positive arms are landLinkingFantasticBreathCoM2, where the same +2 does reach a Fire Breath channel for 7.000, and landLinkingFantasticMeleeCoM2 for the melee half at 3.000; drop the breath test here and missile 2 becomes 4 for 4.000.',
+        'Keep, and the absence is the rule under test: the attack-strength half is gated on `slotHasBreath` (stats_sequence.js:1709-1713), so the modern Ranged channel is outside it. Its two positive arms are landLinkingFantasticBreathCoM2, where the same +2 does reach a Fire Breath channel for 7.000, and landLinkingFantasticMeleeCoM2 for the melee half at 3.000; drop the breath test here and missile 2 becomes 4 for 4.000.',
     },
   },
 

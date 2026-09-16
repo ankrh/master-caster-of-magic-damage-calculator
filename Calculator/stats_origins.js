@@ -734,8 +734,10 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['step:buffs:ironSkin:cast'] },
   ],
   landLinking: [
+    // C09.c.D / C09.c.M. One row for both spells: Warlord's Nature Link control aliases this
+    // calc key and shares its `EncLandLink` flag, so the single cast step is what writes it.
     { origin: 'buffs', versions: SCOPE_COM_PLUS,
-      producers: ['cast:Land Linking / Nature Link writes its flag on the unit'] },
+      producers: ['step:buffs:landLinking:cast'] },
   ],
   largeShield: [
     { origin: 'template', versions: SCOPE_ALL,
