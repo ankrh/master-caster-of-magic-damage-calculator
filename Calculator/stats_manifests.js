@@ -540,6 +540,6 @@ const CAST_REQUEST_CHAINS = Object.freeze({
   'com2_warlord_1.5.12.9': Object.freeze(['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment',
     'guardianWind', 'holyWeapon',
     'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability',
-    'flameBlade', 'insulation',
+    'fieryFury', 'flameBlade', 'insulation',
     'undead', 'teleporting', 'hierophany', 'soulFlay', 'mislead', 'fear', 'immolation', 'rust']),
 });

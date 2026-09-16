@@ -1594,10 +1594,18 @@ function remainingRustTargetCastSteps(version, marked) {
     statStep({ id: 'flameBlade:cast', phase: 'buffs', ...write('flameBlade') }),
     // C08.M. Warlord's Fiery Fury had no carrier step at all: every consumer read the card's
     // ability map directly, so the flag existed only as an input and native execution — which
-    // clears the mark and admits the cast instead — had nothing to read. `COSpell.CAS` writes it
-    // the same way it writes the blade and the wind, `SETCOMBATENCHANTMENTFLAG(TU,EncFieryFury,1,1)`,
-    // so it takes the same combat carrier and the same placement.
-    // PROVENANCE[fieryFury:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=native source presence only, existing whole-run fallback retains assumed admission and call timing pending F279.4/F279.5; pointer=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS
+    // clears the mark and admits the cast instead — had nothing to read. It takes the combat
+    // carrier because `spells.ini` [86] is `CastingLocation=0`, castable either way, and the
+    // combat arm is the modelled one.
+    // F282 corrects this block's citation. It used to point at `COSpell.CAS`, saying that file
+    // "writes it the same way it writes the blade and the wind". It does not: `COSpell.CAS` has no
+    // `SP=SFieryFury` branch at all, and its one `EncFieryFury` write (line 600) sits inside the
+    // Power of Chaos mass-grant, between `IF (SP<>SPowerOfChaos)` and `!POWEROFCHAOS!`, which is a
+    // different spell granting a bundle of flags. The combat cast is the engine's own; the only
+    // scripted handler for this spell is the overland arm,
+    // `OLSpell.CAS~"IF (SP=SFieryFury) THEN {"`, which writes the permanent and overland layers
+    // and never the combat one.
+    // PROVENANCE[fieryFury:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=native source presence only, existing whole-run fallback retains assumed admission and call timing pending F279.4/F279.5. The combat write is engine-native, so no script grounds it and the pointer names the overland arm instead; pointer=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS
     ...(isWarlord ? [statStep({ id: 'fieryFury:cast', phase: 'buffs', ...write('fieryFury') })] : []),
   ];
 }

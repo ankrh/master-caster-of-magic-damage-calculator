@@ -4,6 +4,58 @@
 
 # Journal
 
+## 2026-09-16 - F282 Fiery Fury joins the modern cast scope
+
+Straightforward in outline — add the key, add its handler — and the interesting parts were all in
+what "add the key" turned out to touch.
+
+The scope gate is narrower than its siblings and the reason is the spell table, not the mechanic.
+Guardian Wind and Flame Blade are records both modern builds ship; base CoM2 has no Fiery Fury at
+all, because its `spells.ini` [86] *is* Flame Blade, while Warlord moved Flame Blade to [281] and
+gave [86] to Fiery Fury. So the key needs a Warlord-only test or a base CoM2 card states a cast
+against a record that does not exist. That also turned the stale "stays outside the scope"
+assertion into a genuine version-difference check rather than a flipped expectation.
+
+[86] is `SpellTypeGroup=1` — an ordinary friendly unit buff with no target predicate — so the
+group-15 permanent-Fantastic refusal does not apply to it, and the handler's existing
+`key === 'flameBlade'` keying already expressed that without modification. This is where F281 paid
+off: had Fiery Fury been group 15, admitting it would have *depended* on the combat-summon record
+ruling instead of merely following it.
+
+The handler could not use `UNIT_ENCHANTMENT_FIELDS`. That map is deliberately the set of carriers
+every version can hold, and Fiery Fury is Warlord's own spell, so `field.modern` would have been
+`undefined` — and an `undefined` key in the presence test reads as absent, silently admitting a
+duplicate cast. It names `EncFieryFury` directly, as `modernFlag` does.
+
+Clearing the mark is what makes the handler's native write the single route: leaving it set would
+have let `buffs:fieryFury:cast` fire alongside it and write the flag twice. Measured after the
+change — one `fieryFury.write` invocation, one execution-trace firing, none in `statTrace`. The
+comment that said the key is "deliberately NOT cleared" was inverted by this row.
+
+The A/B probe found something the suite could not: admitting one key moves **every** key on the same
+card onto the native path, and eight base-Fantastic rows carrying Destiny or Flame Blade lost
+packages the flat path had been granting them. That is the engine's own group-15 refusal finally
+applying — Apotheosis is `SpellTypeGroup=15` in `spells.ini` [229] — so the cast path is right and
+the flat path was wrong. My first reading blamed my own `castMarks` edit; probing `destiny` alone,
+with no Fiery Fury on the card, showed the same refusal and proved it pre-existing. Filed as F293.
+
+One citation this row got wrong, and it was mine: the new evidence helper cited `COSpell.CAS`, whose
+only `EncFieryFury` write is inside the Power of Chaos mass-grant, a different spell handing out a
+bundle of flags. `COSpell.CAS` has no `SP=SFieryFury` branch; the combat cast is engine-native and
+the only scripted handler is overland. I had taken the citation from a pre-existing comment without
+reading the script — and that comment carried the same error, which is now corrected in place.
+
+Verification cost six runs and every failure was self-inflicted: two wrong diagnoses made before
+reading the output, a citation fixed in the wrong file while a scan naming the right one sat in
+front of me, and three consecutive verification scans that could not fail. The last flagged ten
+correct comments because it cut the gap text at `pointer=` rather than `; pointer=`, leaving the
+field separator inside every capture. Worth remembering: a check that cannot distinguish pass from
+fail is not evidence, and should be tried against a known-bad case before being believed.
+
+Review was a substitute same-model Claude reviewer, recorded as an approved deviation — the required
+GPT reviewer is out of credits until 2026-09-20. It returned "not ready to close" with four required
+findings, all accepted, including the citation above. Not cross-model corroboration.
+
 ## 2026-09-16 - F281 combat-summon base Fantastic
 
 The task framed this as two records disagreeing and asked which one the engine's own test reads.

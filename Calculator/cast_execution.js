@@ -440,25 +440,31 @@ function dosC08KeyInScope(version, source, key) {
 // Flame Blade moves to the custom record [281] while [86] becomes Fiery Fury, a separate
 // enchantment (84) with its own group-1 record. Base CoM2 has no Fiery Fury at all, which is why
 // the key is Warlord-only here and its control is too (`enchantments.js`).
-// Fiery Fury is deliberately NOT in this scope, and the reason is not its own record — [86] is an
-// ordinary group-1 buff and its admission would be the same as Guardian Wind's. It was held out
-// for the combat-summon record question, which **F281 has since settled**: `CombatSummonUnit`
-// writes permanent `Fantastic` at $005CBFF2 unconditionally, before its `RecalculateUnits` call at
-// $005CC061, and the recalculation re-asserts the same flag on the calculated record at $00599FA8.
-// Both records therefore agree, and none leaves a combat summon non-Fantastic. The permanent write
-// is modelled at `template` rank by `combatSummonPermanentFantastic` (`stats_identity.js`) and
-// `abilities.baseFantastic` follows it, so a combat-summoned card now takes the THEN arm of the one
-// `IF (BASEFANTASTIC(U))` — First Strike and the Chaos realm — rather than neither arm.
-// Admitting the key to this scope is F282's row, not this one's.
+// F282 admits Fiery Fury here, gated to Warlord. [86] is an ordinary group-1 buff whose admission
+// is Guardian Wind's, and C08.M held it out only for the combat-summon record question, which
+// **F281 settled**: `CombatSummonUnit` writes permanent `Fantastic` at $005CBFF2 unconditionally,
+// before its `RecalculateUnits` call at $005CC061, and the recalculation re-asserts the same flag
+// on the calculated record at $00599FA8. Both records agree, and none leaves a combat summon
+// non-Fantastic. The permanent write is modelled at `template` rank by
+// `combatSummonPermanentFantastic` (`stats_identity.js`) and `abilities.baseFantastic` follows it,
+// so a combat-summoned card takes the THEN arm of the one `IF (BASEFANTASTIC(U))` — First Strike
+// and the Chaos realm — rather than neither arm. Base CoM2 keeps rejecting it for a different
+// reason, stated at `WARLORD_ONLY_C08_CAST_KEYS`: that build ships no Fiery Fury record.
 // Its carrier conversion stands either way: `buffs:fieryFury:cast` writes the flag both paths
 // read, and cast and flat agree on every Fiery Fury card that is not combat-summoned.
-const MODERN_C08_CAST_KEYS = Object.freeze(['guardianWind', 'flameBlade']);
+const MODERN_C08_CAST_KEYS = Object.freeze(['guardianWind', 'flameBlade', 'fieryFury']);
+// F282: Fiery Fury is Warlord's alone. Its two siblings are records both modern builds ship, but
+// base CoM2's `spells.ini` has no Fiery Fury at all — [86] is Flame Blade there — and its control
+// is Warlord-only in `enchantments.js`. So this key needs a narrower version test than the scope's
+// own `com2` prefix, or a base CoM2 card would state a cast against a record that does not exist.
+const WARLORD_ONLY_C08_CAST_KEYS = Object.freeze(['fieryFury']);
 function modernC08KeyInScope(version, source, key) {
   if (!version.startsWith('com2')) return false;
   // Enchantment-drawer controls with no innate half: only the marked context states a cast.
   // Innate Missile Immunity is its own ability field and is not Guardian Wind, and Warlord's
   // Lava Smelter Fiery Blade is a training grant with its own key.
   if (source !== 'markedAbilities') return false;
+  if (WARLORD_ONLY_C08_CAST_KEYS.includes(key)) return version === 'com2_warlord_1.5.12.9';
   return MODERN_C08_CAST_KEYS.includes(key);
 }
 // The spell record is the whole source for the admission; the writes each key's steps make are
@@ -468,6 +474,15 @@ function modernC08Evidence(version) {
   return `Reference docs/Script source/${source}/spells.ini; `
     + 'Reference docs/Caster binary/F264.1.evidence.md';
 }
+// F282: Fiery Fury's admission source is `modernC08Evidence`'s, and deliberately so. `spells.ini`
+// [86] is group 1, `CastingLocation=0`, `EnchantmentID=84` — an ordinary friendly unit buff with no
+// target predicate, so its admission is Guardian Wind's rather than Flame Blade's, and it takes no
+// group-15 permanent-Fantastic refusal. The combat cast is the **engine's own**: `COSpell.CAS` has
+// no `SP=SFieryFury` branch at all, and its one `EncFieryFury` write (line 600) is inside the
+// Power of Chaos mass-grant between `IF (SP<>SPowerOfChaos)` and `!POWEROFCHAOS!`, not this spell's
+// cast. The only scripted handler is overland (`OLSpell.CAS~"IF (SP=SFieryFury) THEN {"`), which
+// writes the permanent and overland layers and never the combat one. So the record plus F264.1 is
+// the whole evidence, which is exactly what `modernC08Evidence` already returns for Warlord.
 // C11.M: the modern material/elemental/Rust closure. Three of C11's five keys are Warlord's own
 // and two of those three are what this row migrates; the other three cells were already closed:
 //
@@ -1454,10 +1469,10 @@ function buildUnitCastProgram(version) {
           // native write is the only route into the battle mask. Metal Fires is deliberately
           // absent: it is a battlefield global with no carrier, and `c:metalFires` is built from
           // this very map, so clearing it here would delete the step instead of positioning it.
-          // C08.M clears the same pair on the modern arm. Warlord's Fiery Fury is deliberately
-          // NOT cleared: it is not an admitted cast here (see `modernC08KeyInScope`), so its
-          // carrier step `buffs:fieryFury:cast` still fires from the uncleared mark, exactly as it
-          // does on the flat path. Clearing it would delete that write rather than position it.
+          // C08.M clears the same pair on the modern arm, and F282 adds Warlord's Fiery Fury to
+          // them below. Once the key is an admitted cast, the clear is what makes the handler's
+          // native write its only route into the record: leaving the mark set would let the
+          // carrier step `buffs:fieryFury:cast` fire as well and write `EncFieryFury` twice.
           flameBlade: false, guardianWind: false,
           ...(modern ? { fear: false, immolation: false } : {}),
           ...(modern ? { mislead: false, hierophany: false, soulFlay: false } : {}),
@@ -1465,7 +1480,9 @@ function buildUnitCastProgram(version) {
             // C11.M clears its two keys for the same reason: each is a request now, and the
             // admitted handler's native write is the only route into the record.
             ? { sanctify: false, spiritLink: false, destiny: false, rust: false,
-              insulation: false, transmuteEquipment: false } : {}) };
+              insulation: false, transmuteEquipment: false,
+              // F282. Warlord-only, matching `modernC08KeyInScope`'s narrower gate for this key.
+              fieryFury: false } : {}) };
       plan = prepareUnitStatCalculation({ ...value, innateAbilities: castInnateAbilities(value),
         markedAbilities: castMarks, nativeMarkedAbilities: value.markedAbilities }, true);
       const seed = { ...copyCastRecord(plan.seed), holyWeaponPresent: false,
@@ -2496,10 +2513,17 @@ function buildUnitCastProgram(version) {
   // Two admissions, by group: group 1 is the friendly unit buff with no target predicate, and
   // group 15 adds the permanent-Fantastic refusal stated at the scope helper above.
   if (modern) {
-    const modernC08Marked = { guardianWind: true, flameBlade: true };
+    const modernC08Marked = { guardianWind: true, flameBlade: true,
+      // F282: Warlord's alone, on the same gate `modernC08KeyInScope` applies.
+      ...(version === 'com2_warlord_1.5.12.9' ? { fieryFury: true } : {}) };
     for (const sourceStep of remainingRustTargetCastSteps(version, modernC08Marked)) {
       const key = sourceStep.sourceId;
-      const field = UNIT_ENCHANTMENT_FIELDS[key];
+      // Fiery Fury is deliberately absent from `UNIT_ENCHANTMENT_FIELDS`: that map is the set of
+      // carriers every version can hold, and this is Warlord's own spell (`stats_identity.js`), so
+      // its flag is named here the same way `modernFlag` names it there. Reading `field.modern`
+      // for it would be `undefined` and the presence test would admit a duplicate cast.
+      const modernField = key === 'fieryFury'
+        ? 'EncFieryFury' : UNIT_ENCHANTMENT_FIELDS[key].modern;
       make(`${key}.write`, () => [sourceStep], base, { destination: 'BaseUnits[0]' });
       program.handlers[key] = {
         admit: (state, request, read) => {
@@ -2508,11 +2532,14 @@ function buildUnitCastProgram(version) {
           if (current.owner !== read('external', 'caster')) {
             return { admitted: false, reason: 'current owner is not the caster' };
           }
+          // Only Flame Blade is group 15. Guardian Wind ([44]) and Fiery Fury ([86]) are group 1,
+          // the friendly unit buff with no target predicate, so a permanently Fantastic target
+          // does not refuse them — which is why F281 had to settle the combat-summon record first.
           if (key === 'flameBlade' && permanent.fantastic) {
             return { admitted: false, reason: 'group 15 rejects permanent Fantastic' };
           }
-          const present = permanent.OverlandEnchantmentFlags[field.modern]
-            || permanent.CombatEnchantmentFlags[field.modern];
+          const present = permanent.OverlandEnchantmentFlags[modernField]
+            || permanent.CombatEnchantmentFlags[modernField];
           return { admitted: !present, reason: present
             ? `${key} already occupies an overland or combat source`
             : key === 'flameBlade'
@@ -2736,7 +2763,8 @@ function qualifyUnitCastInputs(input, program) {
     } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
         && modernC08KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C08.M. Each key's own `spells.ini` record supplies the group, and F264.1 supplies what
-      // the group's gate reads.
+      // the group's gate reads. F282's Fiery Fury needs no special case: its combat cast is
+      // engine-native, so the record plus F264.1 is its whole evidence too.
       program.coverage[cell.key] = { implemented: true,
         evidence: modernC08Evidence(input.version) };
     } else if (cell.category === 'markedAbilities'

@@ -25,7 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 52 | **F282** | Admit Fiery Fury to modern cast scope on the settled record. Needs F281. |
 | 53 | **C09.a.D** | physical armor/strength. Exact cells/dependencies/acceptance in the filed plan. |
 | 54 | **C09.a.M** | physical armor/strength. Exact cells/dependencies/acceptance in the filed plan. |
 | 55 | **C09.b.D** | figure-dependent life buffs. Exact cells/dependencies/acceptance in the filed plan. |
@@ -213,6 +212,7 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 | 237 | **F290** | Resolve the `City_Best_Weapon` bound-versus-`>> 8` contradiction in the evidence. |
 | 238 | **F291** | Record that the DOS elemental closure covers the loadout and blade/wind combinations. |
 | 239 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. |
+| 240 | **F293** | The modern group-15 permanent-Fantastic refusal gets discriminating fixtures. |
 
 ## Filed F279 migration work
 
@@ -417,15 +417,6 @@ refusals — fantastic-realm in MoM 1.31 / CP 1.60, permanent-Fantastic in the m
 **stay**, being the group gates the binaries run. The `fantastic:weapon` flat-versus-cast
 difference stays unfiled: F279.5 erases it by deleting the flat path.
 
-### F282 — Admit Fiery Fury to modern cast scope
-
-Category: **faithfulness**. Needs F281.
-
-With F281's record settled, add `enchantment:fieryFury` to `MODERN_C08_CAST_KEYS` and its
-handler, on the C08.M pattern. Its carrier conversion already landed: `buffs:fieryFury:cast`
-writes the record on both paths, and cast and flat already agree on every Fiery Fury card that
-is not combat-summoned. A marked Fiery Fury currently forces the whole run flat.
-
 ### F283 — The base `EncTransmuteEquipment` grant may be a duplicate-cast gate
 
 Category: **binary reconstruction**.
@@ -515,6 +506,32 @@ Category: **documentation**.
 The F272.3 evidence for Resist Elements and Elemental Armor was written before T07.D and C08.D
 admitted the stated loadout and the blade/wind keys. Record that the DOS closure now also covers
 those combinations, which is what C11.D verified.
+
+### F293 — The modern group-15 permanent-Fantastic refusal is unwitnessed
+
+Category: **other** (coverage). Filed 2026-09-16 on the user's approval, out of F282.
+
+Group 15 is `SGUnitBuffNormalUnit`, whose gate reads the **permanent** `BaseUnits[].Fantastic`
+(`$0053DC9A`/`$0053DCC5`, `F264.1.evidence.md`), so a permanently Fantastic target refuses the cast
+and reaches neither arm. Three modern records are group 15: Flame Blade (`spells.ini` [86] base
+CoM2, [281] Warlord), Apotheosis/Destiny ([229], `EnchantmentID=57`) and Transmute Equipment ([264]).
+
+F282's A/B probe found the refusal is **correct on the cast path and wrong on the flat path**, and
+that **no fixture witnesses either**. Eight probe rows moved when admitting Fiery Fury switched
+those cards from flat to cast: a base-Fantastic card carrying Destiny lost `atk 10→5`, `def 5→1`,
+`res 5→1`, `hp 20→10`, and one carrying Flame Blade lost `atk 8→5` and its magic weapon. Every one
+of those losses is the engine's own refusal finally applying. The suite stayed green throughout,
+which is the point: the corpus cannot see it.
+
+F281 hit the same shape from the other side and pinned its own case
+(`flameBladeCombatSummonedRefusedWarlord`), but that fixture reaches the refusal through Combat
+Summoned. What is unasserted is the refusal for a **stated** base-Fantastic card, and for Destiny
+and Transmute Equipment at all.
+
+Add discriminating preset fixtures for the refusal and its admitted sibling, per record and per
+modern build. Do not change behaviour: the cast path already matches the binary. The flat path's
+wrong grant is F279.5's to delete, not this item's to fix — this item is what will catch it if the
+deletion regresses.
 
 ### F292 — The modern blade/wind records have no group/location table
 

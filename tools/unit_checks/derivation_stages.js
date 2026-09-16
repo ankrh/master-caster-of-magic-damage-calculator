@@ -2176,26 +2176,53 @@ function runSummonAndAuraChecks(ctx) {
     assertEqual(refused.weapon, 'normal',
       `${version}: a refused Flame Blade makes no magic-weapon write`);
   }
-  // Fiery Fury stays outside the modern cast scope, and the reason is recorded at
-  // `modernC08KeyInScope`: admitting it reaches the combat-summon `BASEFANTASTIC` record
-  // disagreement, which is not C08's to settle. A marked Fiery Fury therefore still forces the
-  // whole run flat, in both modern builds.
-  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
-    assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version,
-      modernAttacks: {}, markedAbilities: { fieryFury: true } })).qualification().mode, 'flat',
-    `${version}: a stated Fiery Fury stays outside the modern C08 scope`);
-  }
-  // What C08.M does settle for it is the carrier. Every consumer used to read the card's ability
-  // map; they read the record now, which `buffs:fieryFury:cast` writes on both paths, so the
-  // published answer is unchanged while the flag has one home. The script's non-Fantastic arm
+  // F282 admits Fiery Fury, and the claim inverts into a version difference rather than a flat
+  // expectation. C08.M held the key out because admitting it reached the combat-summon
+  // `BASEFANTASTIC` record disagreement; F281 settled that — `CombatSummonUnit` writes the
+  // permanent flag at $005CBFF2 before its `RecalculateUnits` call and the recalculation
+  // re-asserts it at $00599FA8, so both records agree. What still keeps the key out of base
+  // CoM2 is the record itself: `spells.ini` [86] is Flame Blade in that build, while Warlord
+  // moved Flame Blade to [281] and made [86] Fiery Fury. So base CoM2 ships no Fiery Fury record
+  // at all, and `modernC08KeyInScope` gates the key to Warlord.
+  const furyScope = version => ctx.selectUnitCastExecution(baseUnitInput({ version,
+    modernAttacks: {}, markedAbilities: { fieryFury: true } })).qualification().mode;
+  assertEqual(furyScope('com2_warlord_1.5.12.9'), 'cast',
+    'Warlord: a stated Fiery Fury is an admitted cast in the modern C08 scope');
+  assertEqual(furyScope('com2_1.05.11'), 'flat',
+    'CoM 2: a stated Fiery Fury stays outside the scope, the build having no such record');
+  // What C08.M settled for it is the carrier. Every consumer used to read the card's ability map;
+  // they read the record now. Since F282 the two paths write it differently: the flat path still
+  // fires `buffs:fieryFury:cast` from the mark, while the cast path clears the mark and makes the
+  // admitted request's own `fieryFury.write` the single route. The published answer is unchanged
+  // either way, and the flag still has one home. The script's non-Fantastic arm
   // grants the blade rather than its own melee bonus — `SETENCHANTMENTFLAG(U,EncFlameBlade,0,1)`
   // — so the compiled blade consumer supplies the +3.
   const fury = c08m('com2_warlord_1.5.12.9', { fieryFury: true });
   assertEqual(fury.atk, 7,
     'Warlord: Fiery Fury reaches melee through the blade flag it grants on the record');
   assertEqual(fury.weapon, 'magic', 'Warlord: Fiery Fury bypasses Weapon Immunity');
-  assert(fury.statTrace.some(event => event.id === 'fieryFury:cast'),
-    'Warlord: the Fiery Fury carrier write is a positioned step rather than an ability-map read');
+  // The carrier claim survives F282, but its witness moves and gets stronger. Before, the mark
+  // was left uncleared and `buffs:fieryFury:cast` fired from it; now the mark is cleared like
+  // every other admitted cast's and the handler's own `fieryFury.write` routine is the single
+  // route into the record. So the check asks for the admitted request and its native write
+  // rather than for the flat path's step id — a positioned write either way, never an
+  // ability-map read, which is what the claim has always been about.
+  assert(fury.castExecution.invocations.some(call => call.routine === 'fieryFury.write'),
+    'Warlord: the Fiery Fury carrier write is the admitted cast\'s native write');
+  assert(fury.castExecution.admissions.some(event => event.kind === 'admission'
+    && event.requestId.endsWith(':fieryFury:0') && event.admitted),
+  'Warlord: the Fiery Fury request is admitted as a group-1 buff with no target predicate');
+  // The single-write claim that justifies clearing the mark. `fieryFury.write` runs the same step
+  // object the flat path uses, so its id is still `fieryFury:cast`; what must not happen is the
+  // step firing twice — once from an uncleared mark and once from the admitted request. Exactly
+  // one native invocation, exactly one execution-trace firing, and none in `statTrace`, which
+  // `publish` filters because the write lands on `BaseUnits[0]`.
+  assertEqual(fury.castExecution.invocations
+    .filter(call => call.routine === 'fieryFury.write').length, 1,
+  'Warlord: the admitted Fiery Fury cast writes its carrier exactly once');
+  assertEqual(fury.castExecution.executionTrace
+    .filter(event => event.id === 'fieryFury:cast').length, 1,
+  'Warlord: the cleared mark leaves the admitted request as the only firing of the carrier step');
   // The two do not stack: one blade flag, one melee bonus.
   const both = c08m('com2_warlord_1.5.12.9', { fieryFury: true, flameBlade: true });
   assertEqual(both.atk, 7, 'Warlord: Fiery Fury and Flame Blade share one melee bonus');
