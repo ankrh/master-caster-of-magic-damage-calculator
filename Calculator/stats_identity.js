@@ -602,7 +602,9 @@ function identityConversionSteps(u, abilities, version) {
     // PROVENANCE[fieryFury:race]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:17:e0211f9ae323b4ad5ba16aa7
     statStep({ id: 'fieryFury:race', sourceId: 'fieryFury', sourceLabel: 'Fiery Fury',
       phase: 'b', writes: ['race', 'fantastic'],
-      when: (u, ctx) => hasAbil(abilities, 'fieryFury') && !!ctx.base.fantastic,
+      // C08.M: a record read, for the reason `ffRegularBonusAt` (`stats.js`) states — this is the
+      // THEN arm of the same `GETENCHANTMENTFLAG(U,EncFieryFury,0)` test its ELSE arm asks.
+      when: (u, ctx) => !!u.EnchantmentFlags.EncFieryFury && !!ctx.base.fantastic,
       apply: u => { u.race = 'Chaos'; u.fantastic = true; } }),
     // The early script is behind INCOMBAT; its Life and clergy-Fantastic writes are
     // independent. Both execution modes read the positioned calculated aggregate carrier.
@@ -1550,19 +1552,34 @@ function rustTargetTrainingSteps() {
 // placement once admission and the complete invocation closure are qualified.
 function remainingRustTargetCastSteps(version, marked) {
   const modern = version.startsWith('com2');
+  const isWarlord = version === 'com2_warlord_1.5.12.9';
+  const labels = { guardianWind: 'Guardian Wind', flameBlade: 'Flame Blade', fieryFury: 'Fiery Fury' };
+  // C08.M: Fiery Fury's flag is named here rather than in `UNIT_ENCHANTMENT_FIELDS`, and that is
+  // a statement about the key, not a shortcut. That map is the set of carriers every version can
+  // hold — `seedNonStatRecordFields` seeds its keys on all five engines and halts on one with no
+  // origin row — while Fiery Fury is Warlord's own spell (`spells.ini` [86], `EnchantmentID=84`),
+  // absent from both MoM builds and CoM 1. Putting it there would state a DOS carrier that no DOS
+  // record has.
+  const modernFlag = key => (key === 'fieryFury' ? 'EncFieryFury' : UNIT_ENCHANTMENT_FIELDS[key].modern);
   const write = key => ({ sourceId: key,
-    sourceLabel: key === 'guardianWind' ? 'Guardian Wind' : 'Flame Blade',
+    sourceLabel: labels[key],
     writes: [modern ? 'CombatEnchantmentFlags' : 'enchantments'], recordValues: true,
     when: () => !!marked[key], apply: u => {
-      const field = UNIT_ENCHANTMENT_FIELDS[key];
-      if (modern) u.CombatEnchantmentFlags[field.modern] = true;
-      else u.enchantments |= field.dos;
+      if (modern) u.CombatEnchantmentFlags[modernFlag(key)] = true;
+      else u.enchantments |= UNIT_ENCHANTMENT_FIELDS[key].dos;
     } });
   return [
     // PROVENANCE[guardianWind:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=native source presence only, existing whole-run fallback retains assumed admission and call timing pending F279.4/F279.5; pointer=Reference docs/Stat derivation control census.md
     statStep({ id: 'guardianWind:cast', phase: 'immunities', ...write('guardianWind') }),
     // PROVENANCE[flameBlade:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=native source presence only, existing whole-run fallback retains assumed admission and call timing pending F279.4/F279.5; pointer=Reference docs/Stat derivation control census.md
     statStep({ id: 'flameBlade:cast', phase: 'buffs', ...write('flameBlade') }),
+    // C08.M. Warlord's Fiery Fury had no carrier step at all: every consumer read the card's
+    // ability map directly, so the flag existed only as an input and native execution — which
+    // clears the mark and admits the cast instead — had nothing to read. `COSpell.CAS` writes it
+    // the same way it writes the blade and the wind, `SETCOMBATENCHANTMENTFLAG(TU,EncFieryFury,1,1)`,
+    // so it takes the same combat carrier and the same placement.
+    // PROVENANCE[fieryFury:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=native source presence only, existing whole-run fallback retains assumed admission and call timing pending F279.4/F279.5; pointer=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS
+    ...(isWarlord ? [statStep({ id: 'fieryFury:cast', phase: 'buffs', ...write('fieryFury') })] : []),
   ];
 }
 

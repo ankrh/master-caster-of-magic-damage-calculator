@@ -9354,3 +9354,40 @@ both sides mark Guardian Wind, which writes Missile Immunity and no weapon field
 isolates Metal Fires. Ablating Metal Fires alone would send the card back to the flat path and
 measure the execution mode rather than the enchantment — worth remembering for the rest of this
 migration, where every such ablation now has that trap in it.
+
+## 2026-09-16 — C08.M closed: modern blade/wind casts qualified, Fiery Fury held back
+
+Each modern build's `spells.ini` decides the route, and the two groups it names are the whole
+admission story. Guardian Wind is [44] `SpellTypeGroup=1` in both builds; Flame Blade is [86]
+group 15 in base CoM2 and the custom [281] group 15 in Warlord, where [86] has become Fiery Fury
+(group 1, `EnchantmentID=84`). The file's own `Casting Location` legend puts every one of them in
+combat. Group 15 is `SGUnitBuffNormalUnit`, whose gate reads the permanent `BaseUnits[].Fantastic`
+(F264.1), so Flame Blade inherits the refusal Holy Weapon's migrated handler already applies — the
+modern mirror of C08.D's class-15 finding, and it moves numbers: 48 probe rows lose the blade's
+melee and its magic weapon on a permanent-Fantastic card.
+
+**Fiery Fury is deliberately outside the scope, and not because of its own record.** Admitting it
+reaches a disagreement that belongs to the combat-summon identity write: under native execution
+`CombatSummonUnit` writes permanent `Fantastic` ($005CBFF2, UNVERIFIED, no anchor entry), so a
+combat-summoned unit's `a:baseCopy` record is Fantastic while the published `abilities.baseFantastic`
+the post-chain grant reads is not. Fiery Fury is simply the first `BASEFANTASTIC` consumer a combat
+summon reaches, and with both arms disagreeing the card took neither — no regular-unit package and
+no First Strike. `fieryFuryUsesBaseFantasticForFirstStrikeWarlord` is the fixture that caught it.
+Cast and flat agree on every other Fiery Fury card, including `fury+destiny`.
+
+Three things that cost real time here:
+
+1. **A created attack channel loses its identity under native execution.** `stat:base` derives a
+   modern channel's type from the native record strength (`firebreath > 0 ? 'fire' : 'none'`), so a
+   channel created at strength 0 — Warlord's combat-cast Flame Blade breath point — came out
+   typeless and was dropped at publication as having "no resolved attack type", *after* region `d`
+   had already written its strength. Three fixtures caught it. The fix is to fall back to the
+   slot's declared identity where the native record states none, which is what the flat path does.
+2. **`UNIT_ENCHANTMENT_FIELDS` is a five-version seed set, not a convenience map.**
+   `seedNonStatRecordFields` iterates its keys on every engine and halts on one with no origin row
+   there, so adding Warlord-only `fieryFury` to it broke `mom_1.31` identity checks. A Warlord-only
+   carrier names its flag at its own step instead.
+3. **The prepare-time reads are the ones to enumerate.** The channel list is fixed before any
+   request is admitted, so Warlord's breath seeding necessarily reads the request rather than the
+   record. That is not a stat write and a refused cast leaves the channel at strength 0, but it is
+   the one C08 read that cannot wait for admitted state.

@@ -366,7 +366,14 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // One `flameBlade` input, two controls: the wizard spell everywhere but Warlord, the arcane
   // unit ability in Warlord (`enchantments.js`). The version decides which arithmetic the shared
   // block does, so the input carries no version of its own.
-  const warlordCombatFlameBlade = isWarlord && !!abilities.flameBlade;
+  // C08.M: native execution clears the mark and makes the cast a request, so the ability map no
+  // longer states an attempted Flame Blade. This read is the one place that cannot wait for the
+  // record: the channel list is fixed by this function, before any request is admitted, so the
+  // seeding necessarily reads the request. It is not a stat write — a refused cast leaves the
+  // seeded Fire Breath at strength 0, and the point that fills it (`d:flameBlade`,
+  // `stats_sequence.js`) is gated on the record's own `CombatEnchantmentFlags.EncFlameBlade`.
+  const warlordCombatFlameBlade = isWarlord
+    && !!(castMode ? (input.nativeMarkedAbilities || {}).flameBlade : abilities.flameBlade);
   // The seven building hero exclusions below are retained with unresolved creation-hook
   // eligibility in `Reference docs/Engine verification evidence.md`, D38, Hero terms.
   // Altar of the Moon (Warlord, Gnoll building): Gnoll units trained here gain Rage and
@@ -1268,7 +1275,11 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // The ELSE arm of Fiery Fury's one `IF (BASEFANTASTIC(U))` (`UnitCalcPre.CAS!NOTHERO!+6 "IF (BASEFANTASTIC(U)) THEN {"`), whose THEN
   // arm is `b:fieryFury:race` (`stats_identity.js`). `BASEFANTASTIC` is the permanent record as
   // the permanent-record phases leave it, Destiny's write included (F192).
-  const ffRegularBonusAt = runCtx => isWarlord && !!abilities.fieryFury
+  // C08.M makes this a record read. `GETENCHANTMENTFLAG(U,EncFieryFury,0)` is the script's own
+  // test, index 0 being the calculated aggregate, and `buffs:fieryFury:cast` now writes the
+  // combat carrier that `a:modernEnchantmentMerge` folds into it — so both execution paths ask
+  // the record rather than the card, and the admitted cast is what the gate sees.
+  const ffRegularBonusAt = (u, runCtx) => isWarlord && !!u.EnchantmentFlags.EncFieryFury
     && !runCtx.base.fantastic;
   // Warlord Colossal Strength: +1 + 40% (rounded down) of Melee, Physical Ranged, and
   // Thrown attack strength. Breath and magic ranged are not "physical ranged" and do not
@@ -1409,7 +1420,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // disjunction is position-independent.
   const modernEncMagicOtherTermsAt = (u, runCtx) => version.startsWith('com2_')
     && (isHero
-      || nonWarlordFlameBladeAt(u, runCtx) || hasWarlordBladeAt(u) || ffRegularBonusAt(runCtx) || hwActiveAt(u)
+      || nonWarlordFlameBladeAt(u, runCtx) || hasWarlordBladeAt(u) || ffRegularBonusAt(u, runCtx) || hwActiveAt(u)
       || !!abilities.wraithForm || !!abilities.rulerOfUnderworld
       || !!abilities.blazingMarch || wofDefenderBonusActiveAt(runCtx) || heavenlyLightActive);
 
@@ -2403,7 +2414,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // `b:fieryFury` (`UnitCalcPre.CAS!NOTHERO!+3..+17 "IF (GETENCHANTMENTFLAG(U,EncFieryFury,0)=0) THEN { GOTO"`) adds 2 to a physical ranged or Thrown field. The
   // blade step below subtracts what that block wrote, so both ask the same live test — each at
   // its own position, which agree wherever the blade's own narrower gate fires.
-  const fieryFuryRtbWrite = (u, context, runCtx) => (ffRegularBonusAt(runCtx)
+  const fieryFuryRtbWrite = (u, context, runCtx) => (ffRegularBonusAt(u, runCtx)
     && (slotHasPhysicalRanged(u, context) || slotHasThrown(u, context)) ? 2 : 0);
   // MoM's block adds 2 melee, the CoM engines' 3 (`MODDING.INI` FlameBladeAttackBonus).
   const bladeMeleeBonus = isCoMVersion ? 3 : 2;
@@ -2852,7 +2863,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     ? (statUnit.Weapon_Plus1 ? 'magic' : finishedWeaponMaterial)
     : ((fbAtkBonusAt(statUnit, statRunContext) > 0 || metalFiresActiveAt(statUnit, statRunContext))
       && finishedWeaponMaterial === 'normal') ? 'magic'
-    : (ffRegularBonusAt(statRunContext) && finishedWeaponMaterial === 'normal') ? 'magic'
+    : (ffRegularBonusAt(statUnit, statRunContext) && finishedWeaponMaterial === 'normal') ? 'magic'
     : (weaponUpgradedByHW ? 'magic'
     : (wraithFormBypassesWI ? 'magic'
     : (weaponUpgradedByWoF ? 'magic'

@@ -338,6 +338,59 @@ function dosC08KeyInScope(version, source, key) {
   return dosBladeWindKeyInScope(version, source, key)
     || dosGlobalEnchantmentKeyInScope(version, source, key);
 }
+// C08.M: the modern half. Each build's `spells.ini` names the record, and the three answers are
+// not the same shape as the DOS ones:
+//
+// | Build | Record | SpellTypeGroup | CastingLocation | EnchantmentID |
+// |---|---|---|---|---|
+// | CoM2 / Warlord | [44] Guardian Wind | 1 | 2 (overland and combat) | 24 |
+// | CoM2 | [86] Flame Blade | 15 | 0 (overland and combat) | 31 |
+// | Warlord | [281] Flame Blade | 15 | 255 (combat only) | 31 |
+// | Warlord | [86] Fiery Fury | 1 | 0 (overland and combat) | 84 |
+//
+// The location legend is the file's own (`spells.ini`, the `Casting Location` block), so all four
+// records are castable in combat and each is a unit-target group the combat head admits
+// (`F264.1.evidence.md`, `SpellGroup ∈ {1, 15, 13, 16, 14}`).
+//
+// Group decides the admission, exactly as the SPELLDAT class does on DOS. Group 1 is the ordinary
+// friendly unit buff the elemental and protection packages already use here. Group 15 is
+// `SGUnitBuffNormalUnit`, whose gate reads the **permanent** `BaseUnits[].Fantastic` at
+// `$0053DC9A`/`$0053DCC5` and writes `SPTMustBeNormal` (`F264.1.evidence.md`) — the same
+// predicate the migrated Holy Weapon handler below already applies, and Flame Blade inherits it in
+// both modern builds because it is a property of the group, not of the record.
+//
+// Warlord's set differs from base CoM2's twice over, and both differences are the mod's own:
+// Flame Blade moves to the custom record [281] while [86] becomes Fiery Fury, a separate
+// enchantment (84) with its own group-1 record. Base CoM2 has no Fiery Fury at all, which is why
+// the key is Warlord-only here and its control is too (`enchantments.js`).
+// Fiery Fury is deliberately NOT in this scope, and the reason is not its own record — [86] is an
+// ordinary group-1 buff and its admission would be the same as Guardian Wind's. Admitting it
+// reaches an unresolved question that belongs to the combat-summon identity write, not to C08:
+// under native execution `CombatSummonUnit` writes permanent `Fantastic` ($005CBFF2, itself
+// UNVERIFIED with no anchor manifest entry), so a combat-summoned unit's `a:baseCopy` record is
+// Fantastic, while the published `abilities.baseFantastic` the post-chain grant reads is not.
+// Fiery Fury is the first consumer of `BASEFANTASTIC` a combat summon reaches, so it is where the
+// disagreement becomes visible: the card takes neither arm — no regular-unit package from
+// `b:fieryFury`, and no First Strike from `applyFieryFuryEffects`. Choosing a record here would be
+// inventing the gate, so the key stays outside the scope until that question is answered.
+// Its carrier conversion stands either way: `buffs:fieryFury:cast` writes the flag both paths
+// read, and cast and flat agree on every Fiery Fury card that is not combat-summoned.
+const MODERN_C08_CAST_KEYS = Object.freeze(['guardianWind', 'flameBlade']);
+function modernC08KeyInScope(version, source, key) {
+  if (!version.startsWith('com2')) return false;
+  // Enchantment-drawer controls with no innate half: only the marked context states a cast.
+  // Innate Missile Immunity is its own ability field and is not Guardian Wind, and Warlord's
+  // Lava Smelter Fiery Blade is a training grant with its own key.
+  if (source !== 'markedAbilities') return false;
+  return MODERN_C08_CAST_KEYS.includes(key);
+}
+// The spell record is the whole source for the admission; the writes each key's steps make are
+// cited at those steps.
+function modernC08Evidence(version) {
+  const source = version === 'com2_warlord_1.5.12.9' ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
+  return `Reference docs/Script source/${source}/spells.ini; `
+    + 'Reference docs/Caster binary/F264.1.evidence.md';
+}
 // G02.M: modern received/provided aura and owning-wizard context. CoM2/Warlord run Holy Bonus,
 // Resistance to All / Prayermaster, Guiding Beacon, Divine Barrier, Soul Linker and Leadership as
 // the region-e aura pass, and read the Guardian/Tactician player retorts in region c. Warlord adds
@@ -1013,9 +1066,12 @@ function selectUnitCastExecution(input) {
     modernAuraAbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const dosC08Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     dosC08KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  const modernC08Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    modernC08KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || dualSource || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || modernAuraDomain || loadoutDomain || dosC08Domain
+    || modernC08Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -1126,9 +1182,12 @@ function unitCastDomain(input) {
         && ['lavaSmelterResistElements', 'lavaSmelterElementalArmor'].includes(key)) continue;
       if (source === 'markedAbilities' && key === 'holyArms') continue;
       if (dos && dosAuraAbilityKeyInScope(input.version, source, key)) continue;
-      // C08.D: the DOS Guardian Wind / Flame Blade casts and the MoM Metal Fires global. The
-      // modern builds keep rejecting all three until C08.M.
+      // C08.D: the DOS Guardian Wind / Flame Blade casts and the MoM Metal Fires global.
       if (dos && dosC08KeyInScope(input.version, source, key)) continue;
+      // C08.M: the modern blade/wind pair and Warlord's Fiery Fury. Metal Fires has no modern
+      // half to admit — it is compiled into the two MoM builds alone, and its control is hidden
+      // outside them (`enchantments.js`), so no modern row of this scope names it.
+      if (!dos && modernC08KeyInScope(input.version, source, key)) continue;
       if (!dos && modernAuraAbilityKeyInScope(input.version, source, key)) continue;
       if (dos && source === 'innateAbilities' && DOS_CAST_GAZE_SELECTOR_KEYS.includes(key)) {
         if (['stoningGaze', 'deathGaze'].includes(key)
@@ -1237,7 +1296,11 @@ function buildUnitCastProgram(version) {
           // native write is the only route into the battle mask. Metal Fires is deliberately
           // absent: it is a battlefield global with no carrier, and `c:metalFires` is built from
           // this very map, so clearing it here would delete the step instead of positioning it.
-          ...(modern ? {} : { flameBlade: false, guardianWind: false }),
+          // C08.M clears the same pair on the modern arm. Warlord's Fiery Fury is deliberately
+          // NOT cleared: it is not an admitted cast here (see `modernC08KeyInScope`), so its
+          // carrier step `buffs:fieryFury:cast` still fires from the uncleared mark, exactly as it
+          // does on the flat path. Clearing it would delete that write rather than position it.
+          flameBlade: false, guardianWind: false,
           ...(modern ? { fear: false, immolation: false } : {}),
           ...(modern ? { mislead: false, hierophany: false, soulFlay: false } : {}),
           ...(version === 'com2_warlord_1.5.12.9'
@@ -1485,6 +1548,12 @@ function buildUnitCastProgram(version) {
       if (version === 'com2_warlord_1.5.12.9') {
         result.abilities.spiritLink = !!current.EnchantmentFlags.EncSpiritLink;
         result.abilities.destiny = !!current.EnchantmentFlags.EncDestiny;
+        // C08.M: Fiery Fury's base-Fantastic arm grants First Strike after the chain
+        // (`applyFieryFuryEffects`, `combat_effects.js`), and that grant reads the *published*
+        // ability. Native execution clears the mark, so without this the admitted cast would lose
+        // the half of its THEN arm that is not a stat write. The value is the finished record's
+        // own aggregate flag, which is the same thing the in-chain arms read.
+        result.abilities.fieryFury = !!current.EnchantmentFlags.EncFieryFury;
       }
       return result;
     } };
@@ -2190,6 +2259,44 @@ function buildUnitCastProgram(version) {
       continue: (state, request) => continueModernCombatCast(state, routines, request),
     };
   }
+  // C08.M: the modern blade/wind casts, and Warlord's Fiery Fury beside them. Their native
+  // writers are the same `remainingRustTargetCastSteps` bodies the temporary flat placement uses,
+  // so the handler supplies admission and continuation only and no second writer appears. The
+  // carrier is the permanent record's combat layer, which is what `COSpell.CAS` writes —
+  // `SETCOMBATENCHANTMENTFLAG(TU,Enc…,1,1)` — and what the ordinary recalculation then merges
+  // into the aggregate every consumer reads.
+  //
+  // Two admissions, by group: group 1 is the friendly unit buff with no target predicate, and
+  // group 15 adds the permanent-Fantastic refusal stated at the scope helper above.
+  if (modern) {
+    const modernC08Marked = { guardianWind: true, flameBlade: true };
+    for (const sourceStep of remainingRustTargetCastSteps(version, modernC08Marked)) {
+      const key = sourceStep.sourceId;
+      const field = UNIT_ENCHANTMENT_FIELDS[key];
+      make(`${key}.write`, () => [sourceStep], base, { destination: 'BaseUnits[0]' });
+      program.handlers[key] = {
+        admit: (state, request, read) => {
+          const permanent = read('persistent', 'units')[0];
+          const current = read('calculated', 'units')[0];
+          if (current.owner !== read('external', 'caster')) {
+            return { admitted: false, reason: 'current owner is not the caster' };
+          }
+          if (key === 'flameBlade' && permanent.fantastic) {
+            return { admitted: false, reason: 'group 15 rejects permanent Fantastic' };
+          }
+          const present = permanent.OverlandEnchantmentFlags[field.modern]
+            || permanent.CombatEnchantmentFlags[field.modern];
+          return { admitted: !present, reason: present
+            ? `${key} already occupies an overland or combat source`
+            : key === 'flameBlade'
+              ? 'friendly non-Fantastic group-15 target with an empty cast source'
+              : 'friendly group-1 target with an empty cast source' };
+        },
+        writeRoutine: `${key}.write`,
+        continue: (state, request) => continueModernCombatCast(state, routines, request),
+      };
+    }
+  }
   // C08.D: the two DOS blade/wind casts. Their native writers are the existing
   // `remainingRustTargetCastSteps` bodies — the same source write the temporary flat placement
   // uses — so the handler supplies admission and continuation only, and no second writer appears.
@@ -2312,6 +2419,21 @@ function qualifyUnitCastInputs(input, program) {
         || (producer === 'step:c:guardianWind:enchantment'
           && dosBladeWindKeyInScope(input.version, 'markedAbilities', 'guardianWind')
           && !!input.markedAbilities?.guardianWind)
+        // C08.M: the same three rows, read per producer rather than as one group, because the
+        // modern marks make them disagree. `c:guardianWind:enchantment` becomes live the moment
+        // an admitted Guardian Wind writes the combat carrier, and `b:fieryFury` the moment an
+        // admitted Fiery Fury does — each is then reached by the migrated path rather than left
+        // inert. `d:guardianWind:permanent` is the one that stays inert whatever is marked: it
+        // reads the *permanent* layer (`GETENCHANTMENTFLAG(U,EncGuardianWind,1)`, UnitCalc.CAS),
+        // which the Glider creation grant writes and a combat cast never does.
+        || (producer === 'step:c:guardianWind:enchantment' && input.version.startsWith('com2')
+          && (!!input.markedAbilities?.guardianWind || domain.identity.unittype !== 360))
+        // `b:fieryFury` never blocks a modern row, for one of two reasons depending on the mark:
+        // unmarked it is inert, and marked it is reached by the admitted cast that writes the
+        // carrier its `when` reads. Only Warlord builds the step at all (`steps.js`).
+        || (producer === 'step:b:fieryFury' && input.version.startsWith('com2'))
+        || (producer === 'step:d:guardianWind:permanent'
+          && input.version.startsWith('com2') && domain.identity.unittype !== 360)
         || excludedProducer(producer))) program.coverage[cell.key] = {
         evidence, excludes: () => true };
     } else if (unittypeIs(input.version, domain.identity.unittype, 'golem')
@@ -2347,6 +2469,12 @@ function qualifyUnitCastInputs(input, program) {
         && modernAuraAbilityKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: modernAuraAbilityEvidence(cell.key.split(':')[1]) };
+    } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
+        && modernC08KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C08.M. Each key's own `spells.ini` record supplies the group, and F264.1 supplies what
+      // the group's gate reads.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: modernC08Evidence(input.version) };
     } else if (input.version.startsWith('com2') && cell.category === 'innateAbilities'
         && MODERN_CAST_RIDER_KEYS.includes(cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,

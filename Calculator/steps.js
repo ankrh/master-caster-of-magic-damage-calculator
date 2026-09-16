@@ -465,6 +465,9 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'd:guardianWind:permanent': SCOPE_WARLORD,
   'buffs:flameBlade:cast': SCOPE_ALL,
   'immunities:guardianWind:cast': SCOPE_ALL,
+  // C08.M. Fiery Fury is Warlord's own spell record and has no counterpart in the other four
+  // builds, so its cast carrier is Warlord-scoped where the blade/wind pair above is not.
+  'buffs:fieryFury:cast': SCOPE_WARLORD,
   'c:focusMagic': SCOPE_COM_PLUS,
   'c:giantStrength': SCOPE_MOM,
   'c:goodMoon': SCOPE_MODERN,

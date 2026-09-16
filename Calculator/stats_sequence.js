@@ -126,10 +126,20 @@ function baseStatSteps(ctx) {
             : c.channelKey === 'lightningBreath' ? (u.lightningbreath > 0 ? 'lightning' : 'none') : null;
           u[c.strengthField] = nativeModern && nativeStrength != null
             ? Math.max(0, Number(nativeStrength) || 0) : c.calcBaseRtb;
+          // C08.M: a channel the record carries at strength 0 has no identity to derive — the
+          // native type expressions above read the strength — so a *created* channel would come
+          // out typeless and be dropped at publication, even after its creator's own write
+          // raised the strength. Warlord's combat-cast Flame Blade is the case: it adds its Fire
+          // Breath point to a field that had none (`UnitCalc.CAS!NOTZEAL!+7..+10 ": Combat cast Flame Blade now nolonger buff rock type range attack but give fire breath+1 :" "}"`), which the flat
+          // path expresses by seeding the slot with its declared type. Falling back to that same
+          // declared identity where the native record states none makes the two paths agree, and
+          // states the identity once rather than re-deriving it from the strength at publication.
           u[c.rangedTypeField] = nativeModern && c.channelKey === 'ranged'
-            ? (nativeType || 'none') : c.baseSequenceRangedType;
+            ? ((nativeType && nativeType !== 'none') ? nativeType : c.baseSequenceRangedType)
+            : c.baseSequenceRangedType;
           u[c.thrownTypeField] = nativeModern && c.channelKey && c.channelKey !== 'ranged'
-            ? (nativeType || 'none') : c.baseSequenceThrownType;
+            ? ((nativeType && nativeType !== 'none') ? nativeType : c.baseSequenceThrownType)
+            : c.baseSequenceThrownType;
         }
       } }),
     // The modern record's common `hitchance` has no DOS counterpart: the DOS record stores one
@@ -1107,7 +1117,7 @@ function precalcScriptStatSteps(ctx) {
     // model merged into one `Math.max` term — see the M4 note at `flameBladeStep`.
     // PROVENANCE[fieryFury]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:15:124bc19c147f5de83f487583 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:19:551d408ad4d5ae821c5eaf58 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/MODDING.INI@span:3:d7cdec7c168e641613b36c19
     statStep({ id: 'fieryFury', phase: 'b', writes: ['EnchantmentFlags', ...strengthFields], recordValues: true,
-      when: (u, runCtx) => ffRegularBonusAt(runCtx),
+      when: (u, runCtx) => ffRegularBonusAt(u, runCtx),
       apply: (u, runCtx) => {
         // The script grants the calculated enchantment. Its compiled consumer supplies melee.
         u.EnchantmentFlags.EncFlameBlade = true;

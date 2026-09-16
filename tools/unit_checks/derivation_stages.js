@@ -1833,11 +1833,87 @@ function runSummonAndAuraChecks(ctx) {
       innateAbilities: { [key]: true } })).qualification().mode, 'flat',
     `an innate-stated ${key} is not a cast this executor may invent`);
   }
+  // C08.M closes the modern half, and the three controls take two routes rather than three.
+  // Each build's `spells.ini` names the record: Guardian Wind is [44] `SpellTypeGroup=1` in both
+  // builds; Flame Blade is [86] group 15 in base CoM2 and the custom [281] group 15 in Warlord;
+  // and Warlord's [86] is Fiery Fury, group 1 with its own `EnchantmentID=84`. Group 1 is the
+  // ordinary friendly unit buff, while group 15 reads the permanent `BaseUnits[].Fantastic` flag
+  // ($0053DC9A/$0053DCC5, `F264.1.evidence.md`) — the predicate the migrated Holy Weapon handler
+  // already applies, which Flame Blade inherits because it belongs to the group, not the record.
+  // Metal Fires has no modern half at all: its block is compiled into the two MoM builds alone.
+  const c08m = (version, marked, over = {}) => ctx.deriveUnitStats(baseUnitInput({ version,
+    atk: 4, def: 2, res: 4, hp: 9, figs: 2, hitChance: 70,
+    unitType: over.fantastic ? 'fantastic_chaos' : 'normal',
+    identity: { version, templateId: 50, isHero: false,
+      baseRace: over.fantastic ? 'Chaos' : 'High Men', baseFantastic: !!over.fantastic },
+    modernAttacks: { ranged: { strength: 3, type: over.rangedType || 'missile' } },
+    markedAbilities: marked }));
+  const c08mAdmissions = result => (result.castExecution.admissions || [])
+    .filter(event => event.kind === 'admission');
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
-    assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version, modernAttacks: {},
-      markedAbilities: { guardianWind: true } })).qualification().mode, 'flat',
-    `${version}: the modern blade/wind carriers stay flat until C08.M`);
+    const wind = c08m(version, { guardianWind: true });
+    assertEqual(wind.castExecution.mode, 'cast',
+      `${version}: a marked Guardian Wind uses native execution`);
+    assert(c08mAdmissions(wind).every(event => event.admitted),
+      `${version}: group 1 admits an ordinary friendly target with no carrier collision`);
+    assertEqual(wind.abilities.missileImmunity, true,
+      `${version}: the admitted Guardian Wind bit reaches its Missile Immunity consumer`);
+    // The carrier is the permanent record's combat layer, so a second attempt finds it occupied.
+    const windProgram = ctx.buildUnitCastProgram(version);
+    const windInput = baseUnitInput({ version, atk: 4, hp: 9, modernAttacks: {},
+      identity: { version, templateId: 50, isHero: false, baseRace: 'High Men', baseFantastic: false },
+      markedAbilities: { guardianWind: true } });
+    const windState = ctx.createCastState(version, windProgram.prepare(windInput));
+    const windRequest = ctx.unitCastRequests(windInput)[0];
+    ctx.executeCastRequests(windState, windProgram,
+      [windRequest, { ...windRequest, id: `${windRequest.id}:second` }]);
+    const windAdmissions = windState.events.filter(event => event.kind === 'admission');
+    assert(windAdmissions[0].admitted && !windAdmissions[1].admitted,
+      `${version}: a repeated Guardian Wind is refused from its own combat carrier`);
+
+    const blade = c08m(version, { flameBlade: true });
+    assertEqual(blade.castExecution.mode, 'cast',
+      `${version}: a marked Flame Blade uses native execution`);
+    assert(c08mAdmissions(blade).every(event => event.admitted),
+      `${version}: group 15 admits a permanent non-Fantastic target`);
+    assertEqual(blade.atk, 7, `${version}: the admitted Flame Blade adds the modern melee 3`);
+    assertEqual(blade.weapon, 'magic',
+      `${version}: the admitted Flame Blade upgrades a normal weapon to magic`);
+    // The group-15 refusal. The flat path applied the blade to every unit, so this moves numbers:
+    // a permanent-Fantastic card keeps its base melee and its normal weapon.
+    const refused = c08m(version, { flameBlade: true }, { fantastic: true });
+    assertEqual(refused.castExecution.mode, 'cast',
+      `${version}: the refusal belongs to the migrated domain`);
+    assert(c08mAdmissions(refused).some(event => !event.admitted
+      && event.reason.includes('group 15')),
+    `${version}: group 15 refuses a permanent-Fantastic Flame Blade target`);
+    assertEqual(refused.atk, 4, `${version}: a refused Flame Blade writes no melee bonus`);
+    assertEqual(refused.weapon, 'normal',
+      `${version}: a refused Flame Blade makes no magic-weapon write`);
   }
+  // Fiery Fury stays outside the modern cast scope, and the reason is recorded at
+  // `modernC08KeyInScope`: admitting it reaches the combat-summon `BASEFANTASTIC` record
+  // disagreement, which is not C08's to settle. A marked Fiery Fury therefore still forces the
+  // whole run flat, in both modern builds.
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version,
+      modernAttacks: {}, markedAbilities: { fieryFury: true } })).qualification().mode, 'flat',
+    `${version}: a stated Fiery Fury stays outside the modern C08 scope`);
+  }
+  // What C08.M does settle for it is the carrier. Every consumer used to read the card's ability
+  // map; they read the record now, which `buffs:fieryFury:cast` writes on both paths, so the
+  // published answer is unchanged while the flag has one home. The script's non-Fantastic arm
+  // grants the blade rather than its own melee bonus — `SETENCHANTMENTFLAG(U,EncFlameBlade,0,1)`
+  // — so the compiled blade consumer supplies the +3.
+  const fury = c08m('com2_warlord_1.5.12.9', { fieryFury: true });
+  assertEqual(fury.atk, 7,
+    'Warlord: Fiery Fury reaches melee through the blade flag it grants on the record');
+  assertEqual(fury.weapon, 'magic', 'Warlord: Fiery Fury bypasses Weapon Immunity');
+  assert(fury.statTrace.some(event => event.id === 'fieryFury:cast'),
+    'Warlord: the Fiery Fury carrier write is a positioned step rather than an ability-map read');
+  // The two do not stack: one blade flag, one melee bonus.
+  const both = c08m('com2_warlord_1.5.12.9', { fieryFury: true, flameBlade: true });
+  assertEqual(both.atk, 7, 'Warlord: Fiery Fury and Flame Blade share one melee bonus');
 
   // C11.D closes the DOS half of the elemental casts. F272.3 already migrated the two requests
   // themselves, and the checks above it assert their admission, carrier and continuation

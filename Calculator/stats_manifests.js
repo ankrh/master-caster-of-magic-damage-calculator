@@ -390,7 +390,10 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // `buffs:haste:cast` is the card's Haste mark, which no roster row can carry now that
   // `training:temporalDrive` has made `haste` a record field (F244.3e).
   'buffs:vampirism:undeadCast', 'buffs:revenant:undeadCast',
-  'buffs:rebuild:cast', 'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:teleporting:cast', 'buffs:undead:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast',
+  // C08.M positions Fiery Fury's own carrier write beside the blade it grants: the script's
+  // non-Fantastic arm writes `EncFlameBlade` from `EncFieryFury`, so the fury flag has to stand
+  // on the record before region `b` reads it. Order within the phase is this list's ruling.
+  'buffs:rebuild:cast', 'buffs:fieryFury:cast', 'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:teleporting:cast', 'buffs:undead:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast',
   'buffs:discipline:cast', 'buffs:haste:cast', 'buffs:spellLock:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
   // Transmute Equipment's two writes are one block of `OLSpell.CAS`, in its own line order:
   // the permanent flag first, then the non-hero arm's material re-equip (F256.2). The flag is
@@ -519,8 +522,13 @@ const CAST_REQUEST_CHAINS = Object.freeze({
   'mom_1.31': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'flameBlade', 'undead']),
   'mom_cp_1.60.00': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'flameBlade', 'undead']),
   'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'flameBlade', 'undead']),
-  'com2_1.05.11': Object.freeze(['holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'undead', 'mislead', 'fear', 'immolation']),
-  'com2_warlord_1.5.12.9': Object.freeze(['sanctify', 'spiritLink', 'destiny', 'holyWeapon',
+  // C08.M adds the modern blade/wind pair, and Warlord's Fiery Fury beside them. Guardian Wind
+  // leads for the same reason it does on the DOS chains — its origin row is `immunities`. Flame
+  // Blade and Fiery Fury are `buffs`, and the fury precedes the blade because the script's
+  // non-Fantastic arm derives `EncFlameBlade` from `EncFieryFury`.
+  'com2_1.05.11': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'undead', 'flameBlade', 'mislead', 'fear', 'immolation']),
+  'com2_warlord_1.5.12.9': Object.freeze(['sanctify', 'spiritLink', 'destiny', 'guardianWind', 'holyWeapon',
     'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability',
+    'flameBlade',
     'undead', 'teleporting', 'hierophany', 'soulFlay', 'mislead', 'fear', 'immolation', 'rust']),
 });
