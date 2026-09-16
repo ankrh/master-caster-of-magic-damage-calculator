@@ -263,8 +263,38 @@ function runDeriveUnitStatsChecks(ctx) {
     'Metal Fires leaves a Fantastic unit\'s melee unchanged');
   assertEqual(metalFiresFantastic.rtb, 3,
     'Metal Fires leaves a Fantastic unit\'s missile/Thrown strength unchanged');
-  assertEqual(metalFiresFantastic.weapon, 'normal',
-    'Metal Fires leaves a Fantastic unit\'s weapon quality unchanged');
+  // C08.D. This used to assert `weapon === 'normal'` here, and that assertion has been retired
+  // rather than repaired: it could only hold while the input ran flat. Metal Fires now selects
+  // native execution, where the weapon is read off `Weapon_Plus1`, and a Fantastic unit sets that
+  // carrier intrinsically — `fantastic:weapon` (`cast_execution.js`), the engine's own
+  // `unitcalc.c` write for a Fantastic or fantastic-race unit. So a Fantastic card's weapon is
+  // `magic` whatever Metal Fires does, and reading the exclusion off that field measures the
+  // intrinsic write instead of the block's.
+  //
+  // The claim itself — the Metal Fires block grants a Fantastic unit nothing, its
+  // `!(bu->Abilities & UA_FANTASTIC)` gate at `131:0x9069A` — is carried by the two assertions
+  // above (melee and missile/Thrown both unmoved) and by the ablation below: the same Fantastic
+  // card without the enchantment publishes the same weapon, so the upgrade is not the block's.
+  // Metal Fires' own magic-weapon write stays asserted where it is observable, on the
+  // non-Fantastic `metalFiresMoM` card below.
+  // The ablation holds execution mode fixed. Dropping Metal Fires on its own would take the card
+  // back to the flat path, whose publisher reconstructs the weapon instead of reading the carrier,
+  // so the comparison would measure the execution mode rather than the enchantment. Guardian Wind
+  // is the mode-preserving control: it is in the same DOS scope and writes Missile Immunity alone,
+  // touching no weapon field.
+  const fantasticWindOnly = ctx.deriveUnitStats(baseUnitInput({
+    version: 'mom_1.31', unitType: 'fantastic_chaos', atk: 2, rtb: 3,
+    rtbType: 'missile', markedAbilities: { guardianWind: true },
+  }));
+  const fantasticWindAndFires = ctx.deriveUnitStats(baseUnitInput({
+    version: 'mom_1.31', unitType: 'fantastic_chaos', atk: 2, rtb: 3,
+    rtbType: 'missile', markedAbilities: { guardianWind: true, metalFires: true },
+  }));
+  assertEqual(fantasticWindAndFires.weapon, fantasticWindOnly.weapon,
+    'Metal Fires contributes no weapon upgrade to a Fantastic unit: adding it to a card already '
+    + 'running natively leaves the quality where the intrinsic Fantastic write put it');
+  assertEqual(fantasticWindAndFires.atk, fantasticWindOnly.atk,
+    'Metal Fires contributes no melee to a Fantastic unit under native execution');
 
   // The version boundary, asserted where it is reachable. Metal Fires is the compiled block at
   // `unitcalc.c` 131:0x9065F, which the reconstruction guards with

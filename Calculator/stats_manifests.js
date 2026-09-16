@@ -512,9 +512,13 @@ function statChain(version) {
 // applied before the fresh-combat transition and combat-only requests. Other requests
 // remain uncovered until their source schedules join this versioned manifest.
 const CAST_REQUEST_CHAINS = Object.freeze({
-  'mom_1.31': Object.freeze(['holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'undead']),
-  'mom_cp_1.60.00': Object.freeze(['holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'undead']),
-  'com_6.08': Object.freeze(['holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'undead']),
+  // C08.D adds the two DOS blade/wind casts. Guardian Wind leads: its origin row is
+  // `immunities`, which the phase table ranks ahead of every `buffs` cast, and Flame Blade
+  // joins the beneficial casts. Metal Fires is not here — SPELLDAT gives it class 10, a
+  // battlefield global with no unit target, so it is no unit cast request at all.
+  'mom_1.31': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'flameBlade', 'undead']),
+  'mom_cp_1.60.00': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'flameBlade', 'undead']),
+  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'flameBlade', 'undead']),
   'com2_1.05.11': Object.freeze(['holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'undead', 'mislead', 'fear', 'immolation']),
   'com2_warlord_1.5.12.9': Object.freeze(['sanctify', 'spiritLink', 'destiny', 'holyWeapon',
     'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability',

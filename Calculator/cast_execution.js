@@ -293,6 +293,51 @@ function dosAuraAbilityKeyInScope(version, source, key) {
   }
   return version === 'com_6.08' && DOS_AURA_ABILITY_KEYS.includes(key);
 }
+// C08.D: the DOS blade/wind casts and the Metal Fires global. Each version's SPELLDAT.LBX
+// record area (start 0x224, stride 0x24, class byte +0x15, effect words +0x20/+0x22, the layout
+// P1 and F272.3-source establish) was re-read for this subtask and gives three different answers,
+// which is why the three controls are not one scope:
+//
+// | Record | Name | class | mask | builds |
+// |---|---|---|---|---|
+// | 44 | Guardian Wind | 1 | 0x00000002 | 131, 160, CoM 1 |
+// | 94 / 86 | Flame Blade | 15 | 0x00100000 | 94 in 131/160, 86 in CoM 1 |
+// | 102 | Metal Fires | 10 | — | 131, 160 only |
+//
+// Class 1 is the friendly target-type-0x14 entry F272.3-source bound, so Guardian Wind takes the
+// elemental package's gate: controller plus the three-carrier collision test, with no race/type
+// predicate. Class 15 is Holy Weapon's own entry — the dispatcher reads the class byte alone
+// (`0x85C29..0x85C47`) and the class-15 table word writes target type 21 in every build (P1.3) —
+// so Flame Blade inherits Holy Weapon's kind gate as well: MoM's signed battle race `< 0x0F`,
+// CoM 1's permanent type byte `< 0x97`. Both share the class-1/15 resolver at `0x8262D`, whose
+// special-index branches are 0x46 (70) and CoM 1's 0x4D (77) plus its `#if COM1` near-call index
+// 0x5E (94); records 44, 94 and 86 each avoid the branch their own build tests, so all three take
+// the ordinary store that ORs the record's own mask into the battle carrier.
+//
+// Metal Fires is class 10 and has no unit target at all, matching its `nonRecord` origin row: it
+// is a battlefield global the MoM schedule already positions (`c:metalFires`, `SCOPE_MOM`), read
+// from the ability map rather than from any carrier. It joins this scope so that stating it stops
+// forcing flat execution; it gets no request, no handler and no record write.
+const DOS_BLADE_WIND_CAST_KEYS = Object.freeze(['guardianWind', 'flameBlade']);
+const DOS_GLOBAL_ENCHANTMENT_KEYS = Object.freeze(['metalFires']);
+function dosBladeWindKeyInScope(version, source, key) {
+  if (version.startsWith('com2')) return false;
+  // Both are enchantment-drawer controls with no innate half, so only the marked context states
+  // a cast. Innate Missile Immunity is its own ability field and is not Guardian Wind.
+  if (source !== 'markedAbilities') return false;
+  return DOS_BLADE_WIND_CAST_KEYS.includes(key);
+}
+function dosGlobalEnchantmentKeyInScope(version, source, key) {
+  if (source !== 'markedAbilities') return false;
+  // The block is compiled into MoM 1.31 and CP 1.60 alone, which is what `SCOPE_MOM` states for
+  // the step; CoM 1 has no Metal Fires record either.
+  return ['mom_1.31', 'mom_cp_1.60.00'].includes(version)
+    && DOS_GLOBAL_ENCHANTMENT_KEYS.includes(key);
+}
+function dosC08KeyInScope(version, source, key) {
+  return dosBladeWindKeyInScope(version, source, key)
+    || dosGlobalEnchantmentKeyInScope(version, source, key);
+}
 // G02.M: modern received/provided aura and owning-wizard context. CoM2/Warlord run Holy Bonus,
 // Resistance to All / Prayermaster, Guiding Beacon, Divine Barrier, Soul Linker and Leadership as
 // the region-e aura pass, and read the Guardian/Tactician player retorts in region c. Warlord adds
@@ -924,9 +969,11 @@ function selectUnitCastExecution(input) {
     dosLoadoutKeyInScope(input.version, key) && dosLoadoutValueStated(input[key]));
   const modernAuraDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernAuraAbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  const dosC08Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    dosC08KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || dualSource || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
-    || combatSummonedDomain || dosAuraDomain || modernAuraDomain || dosLoadoutDomain
+    || combatSummonedDomain || dosAuraDomain || modernAuraDomain || dosLoadoutDomain || dosC08Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -1037,6 +1084,9 @@ function unitCastDomain(input) {
         && ['lavaSmelterResistElements', 'lavaSmelterElementalArmor'].includes(key)) continue;
       if (source === 'markedAbilities' && key === 'holyArms') continue;
       if (dos && dosAuraAbilityKeyInScope(input.version, source, key)) continue;
+      // C08.D: the DOS Guardian Wind / Flame Blade casts and the MoM Metal Fires global. The
+      // modern builds keep rejecting all three until C08.M.
+      if (dos && dosC08KeyInScope(input.version, source, key)) continue;
       if (!dos && modernAuraAbilityKeyInScope(input.version, source, key)) continue;
       if (dos && source === 'innateAbilities' && DOS_CAST_GAZE_SELECTOR_KEYS.includes(key)) {
         if (['stoningGaze', 'deathGaze'].includes(key)
@@ -1139,6 +1189,12 @@ function buildUnitCastProgram(version) {
           resistElements: false, elementalArmor: false,
           bless: false, holyArmor: false, invulnerability: false,
           undead: false, teleporting: false,
+          // C08.D: the two DOS blade/wind casts are requests, so they leave the source-step
+          // environment the same way every other migrated cast does — the admitted handler's
+          // native write is the only route into the battle mask. Metal Fires is deliberately
+          // absent: it is a battlefield global with no carrier, and `c:metalFires` is built from
+          // this very map, so clearing it here would delete the step instead of positioning it.
+          ...(modern ? {} : { flameBlade: false, guardianWind: false }),
           ...(modern ? { fear: false, immolation: false } : {}),
           ...(modern ? { mislead: false, hierophany: false, soulFlay: false } : {}),
           ...(version === 'com2_warlord_1.5.12.9'
@@ -2091,6 +2147,49 @@ function buildUnitCastProgram(version) {
       continue: (state, request) => continueModernCombatCast(state, routines, request),
     };
   }
+  // C08.D: the two DOS blade/wind casts. Their native writers are the existing
+  // `remainingRustTargetCastSteps` bodies — the same source write the temporary flat placement
+  // uses — so the handler supplies admission and continuation only, and no second writer appears.
+  // The two admissions differ because their SPELLDAT classes differ: Guardian Wind's class 1
+  // reaches DI=1 on target type 0x14 directly, while Flame Blade's class 15 writes target type 21
+  // and therefore runs Holy Weapon's own race/type predicate before the shared collision test.
+  if (!modern) {
+    for (const sourceStep of remainingRustTargetCastSteps(version,
+      { guardianWind: true, flameBlade: true })) {
+      const key = sourceStep.sourceId;
+      const field = UNIT_ENCHANTMENT_FIELDS[key];
+      make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
+      program.handlers[key] = {
+        admit: (state, request, read) => {
+          if (read('calculated', 'controller_idx') !== 0) {
+            return { admitted: false, reason: 'current controller is not the caster' };
+          }
+          if (key === 'flameBlade') {
+            // P1.3's class-15 target-kind gate, read off the same records Holy Weapon reads.
+            const kind = version === 'com_6.08'
+              ? read('persistent', 'type') : dosRaceByte(read('calculated', 'race'));
+            if (!Number.isInteger(kind) || kind < 0 || kind > 255) {
+              throw new Error(`Flame Blade ${version}: admission record kind ${JSON.stringify(kind)}; expected an established byte`);
+            }
+            if (!(kind < (version === 'com_6.08' ? 0x97 : 0x0F))) {
+              return { admitted: false, reason: version === 'com_6.08'
+                ? 'permanent type byte is at least 0x97'
+                : 'current battle race is at least 0x0F' };
+            }
+          }
+          const present = read('persistent', 'enchantments')
+            | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
+          return { admitted: !(present & field.dos), reason: present & field.dos
+            ? `${key} is already present on a permanent, item or battle carrier`
+            : key === 'flameBlade'
+              ? 'friendly type-21 target passes the kind and three-carrier presence tests'
+              : 'friendly type-0x14 target with no three-carrier collision' };
+        },
+        writeRoutine: `${key}.write`,
+        continue: (state, request) => continueDosCombatCast(state, routines, request),
+      };
+    }
+  }
   if (!modern) installDosStatSchedule(program, () => plan, () => input);
   return program;
 }
@@ -2164,6 +2263,12 @@ function qualifyUnitCastInputs(input, program) {
         || (producer === 'step:training:glider:guardianWind' && domain.identity.unittype !== 360)
         || (['step:b:fieryFury', 'step:c:guardianWind:enchantment', 'step:d:guardianWind:permanent'].includes(producer)
           && !input.markedAbilities?.fieryFury && !input.markedAbilities?.guardianWind && domain.identity.unittype !== 360)
+        // C08.D: with Guardian Wind marked in a DOS build the exclusion above no longer holds —
+        // the admitted cast writes the battle bit its region-c consumer reads, so the producer is
+        // implemented rather than inactive. The Warlord-only rows beside it keep their owners.
+        || (producer === 'step:c:guardianWind:enchantment'
+          && dosBladeWindKeyInScope(input.version, 'markedAbilities', 'guardianWind')
+          && !!input.markedAbilities?.guardianWind)
         || excludedProducer(producer))) program.coverage[cell.key] = {
         evidence, excludes: () => true };
     } else if (unittypeIs(input.version, domain.identity.unittype, 'golem')
@@ -2182,6 +2287,14 @@ function qualifyUnitCastInputs(input, program) {
         && dosAuraAbilityKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
+    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+        && dosC08KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C08.D. The two casts are evidenced by their own SPELLDAT records and the class-1/15
+      // resolver; Metal Fires by the compiled MoM battlefield block its step already carries.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: dosBladeWindKeyInScope(input.version, cell.category, cell.key.split(':')[1])
+          ? 'Reference docs/DOS reconstructed/P1.3.evidence.md; Reference docs/DOS reconstructed/F272.3-source.evidence.md'
+          : 'Reference docs/DOS reconstructed/unitcalc.c' };
     } else if (!input.version.startsWith('com2') && cell.key.startsWith('input:')
         && DOS_AURA_CONTEXT_KEYS.includes(cell.key.slice(6).split('.')[0])
         && dosAuraContextKeyInScope(input.version, cell.key.slice(6).split('.')[0])) {

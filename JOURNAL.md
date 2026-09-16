@@ -9240,3 +9240,49 @@ flat->cast; preset-checks passes unchanged, which is the behaviour gate for that
 A misreading worth recording: an early probe that called `buildUnitCastProgram` directly appeared
 to show a CoM 1/1.60 `toHitRtb` divergence at 0.3 vs 0.4. That was an artifact of bypassing
 `selectUnitCastExecution` — through the real selector there is none. Probe the shipped entry point.
+
+## 2026-09-16 — C08.D closed: DOS blade/wind casts and the Metal Fires global qualified
+The three C08 DOS controls take three different routes, and the SPELLDAT records are what say so.
+Re-reading each build's `SPELLDAT.LBX` (record area at file `0x224`, stride `0x24`, class byte
+`+0x15`, effect words `+0x20/+0x22` — the layout P1 and F272.3-source established) gives Guardian
+Wind record 44 class 1 mask `0x2` in all three builds, Flame Blade record 94 (MoM) / 86 (CoM 1)
+class **15** mask `0x00100000`, and Metal Fires record 102 class 10, MoM only. So Guardian Wind
+takes the class-1 entry F272.3 bound, Flame Blade takes Holy Weapon's class-15 entry, and Metal
+Fires is not a unit cast at all — class 10 has no unit target, matching its `nonRecord` origin row.
+
+The class-15 consequence is the substantive one. The A32 dispatcher reads only the class byte, and
+the class table writes the target-type word: class 1 writes `0x14`, class 15 writes 21. The
+target-kind gate at `combat.c` L862F9 branches on that **type word**, not on the record — type
+`0x14` reaches `DI=1` immediately, while type `0x15` first tests the battle race against
+`RACE_FIRST_FANTASTIC` (`0x0F`) in MoM, or the permanent type byte `< 0x97` in CoM 1. The predicate
+is therefore a property of the class, so Flame Blade inherits it: in the two MoM builds a
+fantastic-realm target refuses the cast outright. The flat path applied Flame Blade to every unit,
+so this is the calculator moving to the binary, and it moves numbers — an A/B probe over 1080 DOS
+derivations shows 400 rows losing the melee/ranged bonus, every one a fantastic realm, never High
+Men, and never CoM 1, which reads the type byte instead. That version split falling out of the
+probe unprompted is the best evidence the gate is read right.
+
+Not scope-only. The Metal Fires block makes three writes, and the calculator had only ever made
+two: `if (bu->Weapon_Plus1 == 0) bu->Weapon_Plus1 = 1` at `131:0x90723` lived inside
+`metalFiresActiveAt`'s publish-time reconstruction in `stats.js`, which native execution never
+consults — cast mode reads `Weapon_Plus1` itself. So the magic-weapon upgrade, and with it the
+Weapon Immunity bypass, was silently lost for 75 probe rows the moment Metal Fires joined the
+scope. Declaring the write on the `c:metalFires` step gives the engine's write one home both paths
+reach; the set-to-1 form leaves the flat publisher's own answer unchanged. This is T07.D's lesson
+a second time: preparing the value is not enough when the engine reads it back through a carrier.
+
+A second, **pre-existing** divergence surfaced and was deliberately not repaired here: 225 probe
+rows where a Fantastic or fantastic-race unit publishes `weapon: magic` in cast mode and `normal`
+in flat. The cause is the VERIFIED intrinsic `fantastic:weapon` step, which the flat publisher has
+no counterpart for. It already ships — `holyWeapon`, `bless`, `trueSight` and `resistElements` each
+produce it on such a card today — and C08.D only widens which inputs reach it. The flat side is the
+unfaithful one, and F279.5 deletes that path.
+
+One assertion was retired rather than repaired. `derive_unit_stats.js` asserted that a Fantastic MoM
+card with Metal Fires publishes weapon `normal`; that held only while the input ran flat, and under
+native execution it measured the intrinsic write instead of the block's Fantastic exclusion. The
+claim now rests on the surviving melee and ranged assertions plus a **mode-preserving** ablation:
+both sides mark Guardian Wind, which writes Missile Immunity and no weapon field, so the pair
+isolates Metal Fires. Ablating Metal Fires alone would send the card back to the flat path and
+measure the execution mode rather than the enchantment — worth remembering for the rest of this
+migration, where every such ablation now has that trap in it.

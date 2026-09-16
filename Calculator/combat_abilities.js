@@ -1079,7 +1079,8 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
     // the block stands: far after Flame Blade's at 0x8F56E, not beside it.
     // The block is compiled into MoM 1.31 and CP 1.60 alone, which is `SCOPE_MOM` (`steps.js`).
     // PROVENANCE[metalFires]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/unitcalc.c@span:24:8c88e810ad0fd6705c30bb95
-    abilityStep('metalFires', 'c', { ...beforeHolyArmor, writes: ['atk', ...attackWrites],
+    abilityStep('metalFires', 'c', { ...beforeHolyArmor,
+      writes: ['atk', ...attackWrites, 'Weapon_Plus1'],
       when: (u, ctx) => !u.fantastic
         && !unitEnchantmentPresent(u, version, 'flameBlade', ctx.base),
       apply: (u, ctx) => {
@@ -1090,6 +1091,15 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
             u[channel.strengthField] += 1;
           }
         }
+        // C08.D: the block's third write, `if (bu->Weapon_Plus1 == 0) bu->Weapon_Plus1 = 1`
+        // (`unitcalc.c` 131:0x9071C->0x90723), is a real engine write under the same eligibility
+        // this step already carries. It used to live only in `metalFiresActiveAt`'s publish-time
+        // reconstruction (`stats.js`), which native execution never consults — cast mode reads
+        // `Weapon_Plus1` itself — so the magic-weapon upgrade was silently lost the moment Metal
+        // Fires joined the cast scope. Declaring it here gives the engine's write one home that
+        // both execution paths reach; flat DOS records carry the field too (`stats.js`), and the
+        // set-to-1 form means the flat publisher's own answer is unchanged.
+        if (!u.Weapon_Plus1) u.Weapon_Plus1 = 1;
       } });
   }
 

@@ -1615,4 +1615,115 @@ function runSummonAndAuraChecks(ctx) {
       level: 'veteran', weapon: 'mithril', armor: 'orihalcon' })).qualification().mode, 'flat',
     `${version}: the modern loadout stays flat until T07.M`);
   }
+
+  // C08.D: the DOS blade/wind casts and the MoM Metal Fires global. The three controls take three
+  // different routes, which is the point of the subtask: SPELLDAT gives Guardian Wind class 1,
+  // Flame Blade class 15 and Metal Fires class 10, and only the first two are unit casts at all.
+  const c08Identity = (version, race, fantastic = false) => ({ version, templateId: 50,
+    isHero: false, baseRace: race, baseFantastic: fantastic });
+  const c08 = (version, marked, over = {}) => ctx.deriveUnitStats(baseUnitInput({ version,
+    identity: c08Identity(version, over.race || 'High Men', !!over.fantastic),
+    atk: 3, rtb: over.rtbType ? 3 : 0, rtbType: over.rtbType || 'none', def: 2, res: 3, hp: 8,
+    unitType: over.fantastic ? 'fantastic_chaos' : 'normal',
+    markedAbilities: marked }));
+  const c08Admission = result => (result.castExecution.admissions || [])
+    .filter(event => event.kind === 'admission');
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    // Guardian Wind is SPELLDAT record 44, class 1 — the friendly type-0x14 entry, which reaches
+    // DI=1 without the race predicate. Its battle bit grants calculated Missile Immunity at the
+    // region-c consumer, which is the write the cast has to make visible.
+    const wind = c08(version, { guardianWind: true }, { rtbType: 'missile' });
+    assertEqual(wind.castExecution.mode, 'cast',
+      `${version}: a marked Guardian Wind uses native execution`);
+    assert(c08Admission(wind).every(event => event.admitted),
+      `${version}: class 1 admits an ordinary friendly target with no carrier collision`);
+    assertEqual(wind.abilities.missileImmunity, true,
+      `${version}: the admitted Guardian Wind bit reaches its Missile Immunity consumer`);
+    // A second attempt reads the presence the first one left, rather than writing twice.
+    const windProgram = ctx.buildUnitCastProgram(version);
+    const windInput = baseUnitInput({ version, identity: c08Identity(version, 'High Men'),
+      atk: 3, hp: 8, markedAbilities: { guardianWind: true } });
+    const windState = ctx.createCastState(version, windProgram.prepare(windInput));
+    const windRequest = ctx.unitCastRequests(windInput)[0];
+    ctx.executeCastRequests(windState, windProgram,
+      [windRequest, { ...windRequest, id: `${windRequest.id}:second` }]);
+    const windAdmissions = windState.events.filter(event => event.kind === 'admission');
+    assert(windAdmissions[0].admitted && !windAdmissions[1].admitted,
+      `${version}: a repeated Guardian Wind is refused from its own battle carrier`);
+
+    // Flame Blade is class 15, so it takes Holy Weapon's entry and its target-kind predicate:
+    // the type-0x15 gate at `combat.c` L862F9 tests the battle race in MoM and the permanent type
+    // byte in CoM 1. An ordinary race passes it in every build.
+    const blade = c08(version, { flameBlade: true }, { rtbType: 'missile' });
+    assertEqual(blade.castExecution.mode, 'cast',
+      `${version}: a marked Flame Blade uses native execution`);
+    assert(c08Admission(blade).every(event => event.admitted),
+      `${version}: class 15 admits an ordinary-race target`);
+    // The two MoM builds add +2 melee; CoM 1's block adds +3. The missile write is +2 in all
+    // three, and CoM 1's nopped Thrown test is asserted by the existing blade fixtures.
+    assertEqual(blade.atk, version === 'com_6.08' ? 6 : 5,
+      `${version}: the admitted Flame Blade reaches melee`);
+    assertEqual(blade.rtb, 5, `${version}: the admitted Flame Blade reaches a missile slot`);
+    assertEqual(blade.weapon, 'magic',
+      `${version}: the admitted Flame Blade upgrades a normal weapon to magic`);
+  }
+  // The version split the class-15 predicate makes, and the reason it is not one rule: MoM reads
+  // the battle race byte, so every fantastic realm (>= RACE_FIRST_FANTASTIC, `combat.c`) is
+  // refused, while CoM 1 reads the permanent type byte instead and admits the same card. The flat
+  // path applied Flame Blade to both, so this is the calculator moving to the binary.
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00']) {
+    const refused = c08(version, { flameBlade: true }, { race: 'Chaos', rtbType: 'missile' });
+    assertEqual(refused.castExecution.mode, 'cast',
+      `${version}: the refusal belongs to the migrated domain`);
+    assert(c08Admission(refused).some(event => !event.admitted
+      && event.reason.includes('0x0F')),
+    `${version}: MoM refuses Flame Blade on a fantastic-realm target at the battle-race gate`);
+    assertEqual(refused.atk, 3, `${version}: a refused Flame Blade writes no melee bonus`);
+    assertEqual(refused.rtb, 3, `${version}: a refused Flame Blade writes no ranged bonus`);
+  }
+  const com1Blade = c08('com_6.08', { flameBlade: true }, { race: 'Chaos', rtbType: 'missile' });
+  assert(c08Admission(com1Blade).every(event => event.admitted),
+    'CoM 1 reads the permanent type byte, so a fantastic-realm card is still admitted');
+  assertEqual(com1Blade.atk, 6, 'CoM 1 Flame Blade reaches melee on a fantastic-realm card');
+
+  // Metal Fires is class 10 with no unit target: it is a battlefield global, so it joins the
+  // scope without becoming a request. Its block is compiled into the two MoM builds alone.
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00']) {
+    const fires = c08(version, { metalFires: true }, { rtbType: 'missile' });
+    assertEqual(fires.castExecution.mode, 'cast',
+      `${version}: a marked Metal Fires uses native execution`);
+    assertEqual(ctx.unitCastRequests(baseUnitInput({ version,
+      identity: c08Identity(version, 'High Men'), markedAbilities: { metalFires: true } })).length, 0,
+    `${version}: the Metal Fires global is no unit cast request`);
+    assertEqual(fires.atk, 4, `${version}: native Metal Fires adds its melee point`);
+    assertEqual(fires.rtb, 4, `${version}: native Metal Fires adds its missile point`);
+    // The block's third write. It used to live only in the flat publisher's reconstruction, so
+    // native execution published a normal weapon and the Weapon Immunity bypass was lost.
+    assertEqual(fires.weapon, 'magic',
+      `${version}: native Metal Fires performs its own magic-weapon write`);
+    // Flame Blade supersedes the whole block, the engine's `!(ench & UE_FLAME_BLADE)` term, read
+    // against the carrier the admitted blade cast has just written.
+    const both = c08(version, { flameBlade: true, metalFires: true }, { rtbType: 'missile' });
+    assertEqual(both.atk, 5,
+      `${version}: an admitted Flame Blade withholds the Metal Fires melee point`);
+    assertEqual(both.rtb, 5,
+      `${version}: an admitted Flame Blade withholds the Metal Fires ranged point`);
+  }
+  // CoM 1 compiles no Metal Fires block, so the control is outside the scope rather than in it.
+  assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version: 'com_6.08',
+    identity: c08Identity('com_6.08', 'High Men'),
+    markedAbilities: { metalFires: true } })).qualification().mode, 'flat',
+  'CoM 1 builds no Metal Fires block, so the stated global stays outside the DOS C08 scope');
+  // The scope is marked-only, and the modern builds keep rejecting all three until C08.M.
+  for (const key of ['guardianWind', 'flameBlade']) {
+    assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version: 'mom_1.31',
+      identity: c08Identity('mom_1.31', 'High Men'),
+      innateAbilities: { [key]: true } })).qualification().mode, 'flat',
+    `an innate-stated ${key} is not a cast this executor may invent`);
+  }
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version, modernAttacks: {},
+      markedAbilities: { guardianWind: true } })).qualification().mode, 'flat',
+    `${version}: the modern blade/wind carriers stay flat until C08.M`);
+  }
 }
