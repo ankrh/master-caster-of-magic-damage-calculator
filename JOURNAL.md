@@ -4,6 +4,28 @@
 
 # Journal
 
+## 2026-09-16 - C11.D DOS elemental closure
+
+C11.D turned out to be a verification row, not a wiring row. The plan's C11 owns five keys;
+three (`insulation`, `rust`, `transmuteEquipment`) are Warlord-only and belong to C11.M, leaving
+the DOS half of `resistElements`/`elementalArmor`. F272.3 had already migrated those two requests,
+and T07.D and C08.D had since admitted the loadout and blade/wind keys, so every DOS combination
+already qualified: a 144-row sweep found 130 cast, the 14 flat rows being the empty baselines and
+CoM 1 Metal Fires (no such block compiled, C08.D). A 42-row companion sweep left 12 flat rows, all
+owned elsewhere - marked magic/missile immunity (C01.D), an unrecognized summon source (G06), MoM
+`training:armor` (CoM 1-only), CoM 1 Metal Fires.
+
+A forced-flat A/B over 324 cast rows diverged on `weapon`, `atk`/`rtb`/`flameBlade` and `toHitRtb`,
+and none of it is elemental: the same diffs reproduce with no elemental mark at all, being the
+pre-existing `fantastic:weapon` divergence, T07.D's `Weapon_Plus1`/level carriers and C08.D's
+class-15 refusal. The forced-flat side is the unfaithful one in each.
+
+Worth keeping: the elemental bonus is a per-attack defense/resistance write and moves no numeric
+card stat - only the published ability boolean - so a published-stat A/B is vacuous on it. The
+36-row combat A/B (0 mismatches) is what actually sees it. The same fact shaped the new checks:
+they assert through `resolveCombat`, on cards held in cast mode by an unrelated admitted key so
+the comparison does not straddle two execution modes.
+
 ## 2026-09-13 - F242 Rust permanent clears
 
 Admitted Warlord Rust now runs nine source-ordered permanent aggregate clears inside

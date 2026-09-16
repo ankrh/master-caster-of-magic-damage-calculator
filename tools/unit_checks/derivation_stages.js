@@ -1726,4 +1726,80 @@ function runSummonAndAuraChecks(ctx) {
       markedAbilities: { guardianWind: true } })).qualification().mode, 'flat',
     `${version}: the modern blade/wind carriers stay flat until C08.M`);
   }
+
+  // C11.D closes the DOS half of the elemental casts. F272.3 already migrated the two requests
+  // themselves, and the checks above it assert their admission, carrier and continuation
+  // structure. What C11.D adds is the part that only became reachable once T07.D admitted the
+  // stated loadout and C08.D admitted the blade/wind casts: an elemental cast now has to keep
+  // qualifying when those inputs are active *beside* it, and its bonus has to survive the
+  // combination. Neither is visible to the F272.3 block, which states no second active input.
+  const c11Identity = version => ({ version, templateId: 50, isHero: false,
+    baseRace: 'High Men', baseFantastic: false });
+  const c11Input = (version, marked, over = {}) => baseUnitInput({ version,
+    identity: c11Identity(version), atk: 3, rtb: 3, rtbType: 'missile', def: 2, res: 3, hp: 8,
+    markedAbilities: { resistElements: true, elementalArmor: true, ...marked }, ...over });
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    for (const [label, marked, over] of [
+      ['a stated level and weapon material', {}, { level: 'veteran', weapon: 'mithril' }],
+      ['an admitted Guardian Wind', { guardianWind: true }, {}],
+      ['an admitted Flame Blade', { flameBlade: true }, {}],
+      ['a loadout and a blade together', { flameBlade: true },
+        { level: 'elite', weapon: 'adamantium' }],
+    ]) {
+      assertEqual(ctx.selectUnitCastExecution(c11Input(version, marked, over)).qualification().mode,
+        'cast', `${version}: the elemental casts keep qualifying beside ${label}`);
+    }
+  }
+
+  // The bonus itself is a per-attack `effectiveDefense` write. It moves no numeric card stat —
+  // only the published `abilities` boolean the F272.3 block above already asserts — so an ablation
+  // on `atk`/`def` would be vacuous and this has to be read through resolved combat. The boolean
+  // comes from the three-carrier union under native execution rather than from the marked input,
+  // so these are also what would fail if an admitted cast stopped reaching its carrier. Asserted
+  // as the engine's own branch structure: MoM's Armor arm skips the Resist write
+  // (`elementalExclusive`) and gates on the chaos/nature realms, while CoM 1's defense arm
+  // replaced that realm test with a `ranged_type >= RAT_MAGIC_FIRST` range and dropped the
+  // exclusivity, so its two writes add. (The separate NOP at com1:0x990DC belongs to the
+  // *resistance* side, which stays nature-only and is not what these checks exercise.)
+  //
+  // Guardian Wind rides along on every card, including the no-protection baseline. It is the
+  // mode-preserving control: it admits in all three builds, writes Missile Immunity alone and so
+  // touches no term this magical-ranged attack reads, but it keeps the baseline in cast mode, so
+  // each comparison below is within one execution mode instead of across two.
+  const c11Damage = (version, marked, rtbType) => {
+    const attacker = ctx.deriveUnitStats(baseUnitInput({ version, identity: c11Identity(version),
+      atk: 1, rtb: 12, rtbType, def: 1, res: 5, hp: 10, figs: 1, markedAbilities: {} }));
+    const defender = ctx.deriveUnitStats(baseUnitInput({ version, identity: c11Identity(version),
+      atk: 1, rtb: 0, rtbType: 'none', def: 1, res: 5, hp: 40, figs: 1,
+      markedAbilities: { guardianWind: true, ...marked } }));
+    assertEqual(defender.castExecution.mode, 'cast',
+      `${version}: the elemental damage probe compares within native execution`);
+    return ctx.expectedDamage(ctx.resolveCombat(attacker, defender,
+      { version, isRanged: true }).totalDmgToB);
+  };
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    const none = c11Damage(version, {}, 'magic_n');
+    const resist = c11Damage(version, { resistElements: true }, 'magic_n');
+    const armor = c11Damage(version, { elementalArmor: true }, 'magic_n');
+    const both = c11Damage(version, { resistElements: true, elementalArmor: true }, 'magic_n');
+    assert(resist < none, `${version}: an admitted Resist Elements reaches the defense arm`);
+    assert(armor < resist, `${version}: the Armor arm is worth more than the Resist arm`);
+    if (version === 'com_6.08') {
+      assert(both < armor,
+        'CoM 1 removed the Armor arm\'s skip, so an admitted pair adds both defense writes');
+    } else {
+      assertEqual(both, armor,
+        `${version}: MoM's Armor arm supersedes Resist Elements rather than adding to it`);
+    }
+    // The realm gate, at a realm the MoM defense arm does not name but CoM 1's range test admits.
+    const sorceryNone = c11Damage(version, {}, 'magic_s');
+    const sorceryBoth = c11Damage(version, { resistElements: true, elementalArmor: true }, 'magic_s');
+    if (version === 'com_6.08') {
+      assert(sorceryBoth < sorceryNone,
+        'CoM 1 applies elemental protection to a Sorcery magical ranged attack');
+    } else {
+      assertEqual(sorceryBoth, sorceryNone,
+        `${version}: MoM's elemental arms name chaos and nature, so Sorcery is unprotected`);
+    }
+  }
 }
