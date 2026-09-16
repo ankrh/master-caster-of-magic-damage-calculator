@@ -10,13 +10,13 @@ through `$env:USERPROFILE` and quote them. In Codex, run wrappers as foreground 
 the background-capable shell tool and retain its session handle. In Claude, start long commands
 in the shell tool's background mode and retain its task ID for Monitor or the output tool.
 
-| Target | Python script | Model and effort arguments |
-|---|---|---|
-| GPT | `~/.claude/tools/codex_agent.py` | `--model gpt-6-astra --reasoning-effort medium` |
-| Claude | `~/.codex/skills/claude-review/scripts/claude_agent.py` | `--model claude-fable-5-1 --effort medium` |
+| Target | Python script |
+|---|---|
+| GPT | `~/.claude/tools/codex_agent.py` |
+| Claude | `~/.codex/skills/claude-review/scripts/claude_agent.py` |
 
-The model arguments implement the preferences in `CLAUDE.md` using explicit model IDs. Honor
-any model choice the user supplies for the task; do not silently substitute an unavailable model.
+Always pass the model and effort flags, set to `CLAUDE.md`'s preference or the user's choice for
+the task; the wrapper defaults differ. Do not silently substitute an unavailable model.
 
 Both launchers accept `--repo <directory> --prompt <UTF-8-file> --out <answer-file>` and
 `--resume <session-id>`. GPT derivations additionally use `--require-session`; Claude returns a
@@ -41,28 +41,18 @@ For a derivation, supply the common evidence packet required by Method B and ask
 derivation as the final answer. Use reading tools only, with no delegation or workspace edits;
 do not pass GPT's `--write`. An agent requests missing disassembly or raw data from the
 coordinator, who extracts it from the binary and supplies it to both agents. Continue each
-derivation session with the added evidence through its wrapper, keeping the instruction-count
-limits from Method B. The wrappers persist each agent's answer verbatim; writing the file does
-not make the coordinator its content author.
+derivation session with the added evidence through its wrapper.
 
 ## Independence and round outputs
 
-Initial derivation prompts contain no existing reconstruction of the target or other agent's
-answer. Prepare an evidence-only working directory for each derivation agent and tell it to read
-only the supplied evidence paths. Claude's `--restricted` file tools are confined to `--repo`;
-copy every permitted evidence file inside it. This is an application restriction, not an OS
-sandbox. GPT uses its wrapper's read-only sandbox; direct its reads to the supplied evidence.
-Neither agent may seek the other derivation early.
+Prepare an evidence-only working directory for each derivation agent and tell it to read only the
+supplied evidence paths. Claude's `--restricted` file tools are confined to `--repo`; copy every
+permitted evidence file inside it. This is an application restriction, not an OS sandbox. GPT
+uses its wrapper's read-only sandbox; direct its reads to the supplied evidence.
 
-After both derivations finish, resume each session to review the other derivation. Use Claude's
-review mode for that call. For revisions, start fresh sessions in derivation mode to exclude the
-other derivation retained by the reciprocal-review sessions. Supply only the permitted inputs
-listed in Method B, plus the applicable task instructions. Provide binary evidence directly;
-do not supply links to excluded derivations through handoff files.
-
-Keep separate files for initial derivations, reciprocal reviews and revisions. The artifact
-table in `CLAUDE.md` gives their names. Merge the revised outputs only after both
-have completed successfully. Preserve their provenance and name unresolved disagreements.
+Use Claude's review mode for the reciprocal review, and derivation mode for the fresh revision
+session. Provide binary evidence directly; do not supply links to excluded derivations through
+handoff files. When merging, preserve provenance and name unresolved disagreements.
 
 ## Waiting and validation
 
@@ -72,8 +62,8 @@ have completed successfully. Preserve their provenance and name unresolved disag
   running cell, wait on that cell with its matching tool.
 - In Codex, follow the shared global contract's "Codex: waiting for agents and reviews" rule
   for wait cadence and user updates.
-- Do not spawn sleep or shell polling processes, relaunch a slow job, or treat a running job
-  as a failed one.
+- Do not spawn sleep, timer or shell polling processes merely to wait, relaunch a slow job, or
+  treat a running job as a failed one.
 
 A run counts as completed only when its wrapper exits successfully and its new, nonempty answer
 has been read and checked against the task. Save the printed session ID and log paths in the

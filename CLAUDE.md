@@ -73,8 +73,7 @@ launch implementation subagents, the main agent executes those subtasks sequenti
 the required cross-model review still applies.
 
 Use the active platform's background execution and wait facilities for long-running agents and
-test commands, as described in `AGENT_WORKFLOW.md`. Do not launch sleep, timer or shell polling
-processes merely to wait.
+test commands, as described in `AGENT_WORKFLOW.md`.
 
 Each subtask agent writes its report to `REPORT.<ID>.md` in that task scratch directory before returning it.
 
