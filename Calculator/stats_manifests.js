@@ -282,6 +282,14 @@ const CHAIN_COM_6_08 = versionChain('com_6.08', [
   'c:mysticSurge', 'c:mysticSurge:race', 'c:holyArmor', 'c:invulnerability:weaponImmunity',
   'c:focusMagic', 'c:orihalcon', 'c:holyWeapon',
   'c:chaosSurge', 'c:survivalInstinct', 'c:nodeAura', 'c:highPrayer', 'c:prayer',
+  // Bad Moon's block is at 0x90374, entered where the Prayer arm at 0x90361..0x90374 falls
+  // through, and the Nature Conjunction gate at 0x9038C jumps to its body at 0x90306 and returns
+  // to 0x9039A — so both stand between Prayer and the merged-enchantment read at 0x9039A that
+  // Blazing March (0x903C4) consumes. CoM 1 ranks them *after* the prayers; CoM2 ranks its own
+  // three astronomical events before them. R6.1c evidence rows 26-29 are this stretch — the Prayer
+  // gate, Prayer's `+1`s, Bad Moon and the Nature Conjunction *gate*. The Nature Conjunction body
+  // is row 24 (`0x90306`), which sits earlier in the address order and is entered from `0x90397`.
+  'c:badMoon:coM1', 'c:natureConjunction:coM1',
   'c:blazingMarch', 'c:warpReality', 'c:blackPrayer', 'c:guardian', 'c:guidingBeaconAura',
   // The relocated tail returns to 0x905BB, so Heavenly Light lands after the three aura writes
   // and before R6.1d resumes at 0x9064B.

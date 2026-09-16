@@ -1315,7 +1315,7 @@ function precalcScriptStatSteps(ctx) {
 // `c`: magic calc, in the binary, including the Warp Creature block.
 function magicCalcBinaryStatSteps(ctx) {
   const {
-    abilByPhase, abilities, badMoonActiveAt, blazingEyesActive, channels,
+    abilByPhase, abilities, badMoonActiveAt, badMoonCoM1Active, blazingEyesActive, channels,
     chaosSurgeCount, chaosSurgeMeleeBonus, chaosSurgeResBonus, chaosSurgeRtbBonus,
     charmOfLifeActive, classicBerserk, com1DivineBarrierAura, com1SoulLinkerAura,
     com1GuidingBeaconAura, darkForceActive, darknessAtkBonus, darknessDefBonus, darknessResBonus,
@@ -1329,7 +1329,7 @@ function magicCalcBinaryStatSteps(ctx) {
     landLinkingEligible,
     inputBaseAtk, isCoM1, isCoM2, isHero,
     isCoMVersion, isWarlord,
-    natureConjunctionActiveAt, nodeAuraActive, orihalconActive,
+    natureConjunctionActiveAt, natureConjunctionCoM1At, nodeAuraActive, orihalconActive,
     rangedTypeFields, realmWardActive, secondaryHitTargets, secondaryHitFields, spellWardActive,
     recordContext, secondaryHitFieldsFor, strengthFields, supremeLightEligibleAt,
     thrownTypeFields, unitIsChaos, unitTypeAt, version,
@@ -1979,6 +1979,26 @@ function magicCalcBinaryStatSteps(ctx) {
           if (isConventionalRangedSlot(u, c) && u[c.strengthField] > 0) u[c.strengthField] += 2;
         }
       } }),
+    // CoM 1's own two astronomical blocks (G05.D). They are separate steps rather than version
+    // arms of the three above because they differ in every part a step has: magnitude, gate,
+    // record and rank. The chain ranks them after the prayers, where their addresses put them;
+    // the modern three run before. CoM 1 compiles no Good Moon block, so there is no third step
+    // here — its control stays modern-only.
+    //
+    // Bad Moon takes 2 Resistance from **every** unit in the battle, with no Fantastic test of any
+    // kind, where the modern block takes 3 from base non-Fantastic units only.
+    // PROVENANCE[badMoon:coM1]: UNVERIFIED versions=com_6.08; gap=no reviewed anchor manifest entry yet, although the block is transcribed at unitcalc.c:3537-3541 (com1:0x90374 -> 0x9038C) and the G05.D report names the span citation that promotes this to VERIFIED once a reviewer has read that excerpt; pointer=Reference docs/DOS reconstructed/unitcalc.c
+    statStep({ id: 'badMoon:coM1', sourceId: 'badMoon', sourceLabel: 'Bad Moon',
+      phase: 'c', writes: ['res'],
+      when: () => badMoonCoM1Active, apply: u => { u.res -= 2; } }),
+    // Nature Conjunction adds 2 Resistance and 2 Defense to a Fantastic non-Death unit, read off
+    // the **running** race byte at this block's own position. No attack or ranged write: the
+    // modern block's `+2` to melee and conventional ranged has no CoM 1 counterpart.
+    // PROVENANCE[natureConjunction:coM1]: UNVERIFIED versions=com_6.08; gap=no reviewed anchor manifest entry yet, although the block is transcribed at unitcalc.c:3542-3552 (com1:0x9038C gating the body at 0x90306) and the G05.D report names the span citation that promotes this to VERIFIED once a reviewer has read that excerpt; pointer=Reference docs/DOS reconstructed/unitcalc.c
+    statStep({ id: 'natureConjunction:coM1', sourceId: 'natureConjunction',
+      sourceLabel: 'Nature Conjunction', phase: 'c', writes: ['res', 'def'],
+      when: u => natureConjunctionCoM1At(u),
+      apply: u => { u.res += 2; u.def += 2; } }),
     // PROVENANCE[darkness]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:30:a43a4b9b9c796ff5baa3e070 | Reference docs/DOS reconstructed/unitcalc.c@span:30:a6f103fc8632f6d1513712c0 | Reference docs/DOS reconstructed/unitcalc.c@span:8:7e6d93372e0de3d445a9db2b | Reference docs/DOS reconstructed/unitcalc.c@span:12:750dc4f6540b4d84533b2557 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:29:18f99324928d11bffe6f2858 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:25:e289006c649dcfb1c6e9a280
     // CoM 1 writes Darkness after its Warp block (0x9084C) rather than before, so its position
     // differs; each version's chain places it. The arithmetic differs too: CoM 1 lands the full

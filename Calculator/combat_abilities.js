@@ -334,14 +334,34 @@ function supremeLightActiveForUnit(abilities, unitType, version, rangedContext =
     || isMagicalRangedType(rangedContext.baseRangedType);
 }
 
-// `unitType` is the *calculated* record as it stands at `c:survivalInstinct`: both blocks read
-// the running unit (`bu->race`, `U.Fantastic`), and the step's own `when` supplies it.
+// `u` is the *calculated* record as it stands at `c:survivalInstinct`: both blocks read the
+// running unit (`bu->race`, `U.Fantastic`), and the step's own `when` supplies it.
+//
+// The two families do not ask the same question of that record, which is why this takes the
+// record rather than a unit-type token (G05.D). `Caster.exe` tests `if U.Fantastic`, the flag.
+// CoM 1 tests `bu->race >= RACE_FIRST_FANTASTIC` (com1:0x8F27F) — a **race-byte** compare, so a
+// realm race carrying a cleared Fantastic bit is admitted and a Fantastic bit over a mundane race
+// is not, neither of which the token can express. `Reference docs/F277.3.dos-stat-schedule.md`
+// records the same reading. Until G05.D the CoM 1 rule lived only in `dos_stat_schedule.js`'s
+// per-step override, so the flat composer answered CoM 1 with the modern rule and the two paths
+// disagreed on exactly those two records; the rule has one home now.
 // PROVENANCE[survivalInstinctEligibility]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:10:392fb79051e1dfb503869c27 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:9:b1ed625810a6547724965296
 // STAT-FORMULA[survivalInstinctEligibility]
-function survivalInstinctActiveForUnit(abilities, unitType, version) {
+function survivalInstinctActiveForUnit(abilities, u, version) {
   const isCoMPlus = version && (version.startsWith('com_') || version.startsWith('com2_'));
   if (!isCoMPlus || !hasAbil(abilities, 'survivalInstinct')) return false;
-  return !!unitType && unitType.startsWith('fantastic_');
+  // One contract for both arms. The CoM 1 race-byte read and the modern Fantastic read ask two
+  // different questions of the *same* running record, so a missing record is a boundary error for
+  // either. Validating here rather than inside one arm stops `u && u.race` from answering a
+  // silent `false` on the CoM 1 side while `legacyUnitTypeFromLiveRecord` throws on the modern one.
+  if (!u || typeof u !== 'object') {
+    throw new TypeError(`survivalInstinctActiveForUnit: the unit record is ${JSON.stringify(u)}, `
+      + 'not a record. Both arms read the running record at `c:survivalInstinct`.');
+  }
+  if (version === 'com_6.08') {
+    return dosRaceByteForGate(u.race, 'Survival Instinct com_6.08') >= 15;
+  }
+  return legacyUnitTypeFromLiveRecord(u).startsWith('fantastic_');
 }
 
 // C09.c.D / C09.c.M: `carrierPresent` is the native enchantment carrier, and it stands in for the

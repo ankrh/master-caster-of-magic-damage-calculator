@@ -356,9 +356,21 @@ function runF19Checks(ctx) {
   }
   // `heavenlyLight` left this list with F49: CoM 1 has its own Heavenly Light block at
   // com1:0x905BB, so the control is live there and only the MoM loop above still holds it inert.
+  //
+  // `badMoon` and `natureConjunction` left it with G05.D, and the claim they carried is retired
+  // rather than moved: "the Bad Moon and Nature Conjunction controls cannot move a CoM 1 number"
+  // was false. CoM 1 compiles both blocks — `unitcalc.c:3537-3552`, com1:0x90374 and
+  // com1:0x9038C/0x90306 — so the assertion was pinning a defect in place. The replacement is not
+  // an inertness check at all: the preset fixtures `badMoonCoM1ReachesFantastic`,
+  // `natureConjunctionCoM1FantasticResistance`, `natureConjunctionCoM1DeathExcluded`,
+  // `natureConjunctionCoM1ReadsLiveRaceByte` and `natureConjunctionCoM1NoAttackWrite` now carry
+  // the five numbers those two blocks produce, and
+  // the canonical version scope (`c:badMoon` SCOPE_MODERN against `c:badMoon:coM1` SCOPE_COM1)
+  // carries the claim that neither version runs the other's block, swept per version by
+  // `version_scope`. `goodMoon` stays here: CoM 1 compiles no Good Moon block.
   const inertInCoM1 = ctx.deriveUnitStats(baseUnitInput({
     version: 'com_6.08', atk: 2, def: 3, res: 4,
-    markedAbilities: { darkForce: true, badMoon: true, goodMoon: true, natureConjunction: true, spellWard: 'life', prayermasterAura: 5, leadershipAura: 5 },
+    markedAbilities: { darkForce: true, goodMoon: true, spellWard: 'life', prayermasterAura: 5, leadershipAura: 5 },
   }));
   assertEqual(inertInCoM1.atk, 2, 'F19 modern-only controls are inert in CoM 1 melee');
   assertEqual(inertInCoM1.def, 3, 'F19 modern-only controls are inert in CoM 1 Defense');

@@ -2609,7 +2609,47 @@ function applyHierophanyAbilityStrip(combatAbilities, isWarlord) {
 const DOS_RACE_BYTES = Object.freeze({ Barbarian: 0, Beastmen: 1, 'Dark Elf': 2,
   Draconian: 3, Dwarven: 4, Gnoll: 5, Halfling: 6, 'High Elf': 7, 'High Men': 8,
   Klackon: 9, Lizardman: 10, Nomad: 11, Orc: 12, Troll: 13, Generic: 14,
-  Arcane: 15, Nature: 16, Sorcery: 17, Chaos: 18, Life: 19, Death: 20 });
+  // `rt_Fantastic_No_Realm` is 0x15 in every DOS build (`unitcalc.c`, the race constants), and it
+  // is a real value the calculated record carries: CoM 1's Mystic Surge block writes
+  // `bu->race = rt_Fantastic_No_Realm` at com1:0x8F79E, which is `c:mysticSurge:race` above. It
+  // was missing here, so every `dosRaceByte` reader answered `null` for a Mystic-Surged CoM 1
+  // unit, leaving the two `>= 15` race gates — Survival Instinct and Nature Conjunction — silently
+  // false. Adding the byte is what lets those gates compare the value the engine compares (G05.D).
+  // The Holy Weapon and Flame Blade admission compares are *not* affected: on `com_6.08` they read
+  // `persistent.type`, and their `dosRaceByte` arm is MoM-only, where nothing writes this race.
+  Arcane: 15, Nature: 16, Sorcery: 17, Chaos: 18, Life: 19, Death: 20, 'No Heal': 21 });
 function dosRaceByte(race) {
   return Object.prototype.hasOwnProperty.call(DOS_RACE_BYTES, race) ? DOS_RACE_BYTES[race] : null;
+}
+
+// The byte a DOS **race gate** compares, for the blocks that test `bu->race` against a threshold
+// rather than reading a Fantastic flag (G05.D).
+//
+// Every such gate asks one question: is this race at or above `RACE_FIRST_FANTASTIC` (15)? The
+// table above is what makes that answerable without a byte for every race, because it enumerates
+// the DOS realms *exhaustively* — 15 Arcane through 21 No Heal are all the values a DOS build
+// encodes at or above the threshold. So a race the table does not list cannot be a realm, and
+// answering "below the threshold" for it is a derivation from that completeness rather than a
+// default. Two records take that arm: an empty race, which is what a custom unit with no realm
+// carries and which `legacyUnitTypeFromLiveRecord` already reads as the mundane `normal`/`hero`
+// case; and a mundane race no DOS build ships but the shared custom-race control still offers,
+// such as Warlord's Hawkmen and Rakhshasa. An earlier revision of this helper halted on the
+// second group, which made an ordinary CoM 1 custom card throw — the A/B digest caught six such
+// cases — and that halt was wrong on its own terms, since those races are mundane and the gate's
+// answer for them is not in doubt.
+//
+// What remains genuinely out of range is a race that is not a name at all, and that still halts.
+//
+// The absent-byte answer is `-1`, not `0`: `0` is Barbarian's real byte, so returning it would
+// make "no byte" indistinguishable from a Barbarian. That is harmless for the `>= 15` gates but
+// not for `natureConjunctionCoM1At`, which also asks an *equality* question (`!== 20`). `-1`
+// cannot collide with any race in the table and answers both shapes the same way.
+function dosRaceByteForGate(race, site) {
+  if (race === null || race === undefined) return -1;
+  if (typeof race !== 'string') {
+    throw new Error(`${site}: calculated race ${JSON.stringify(race)} is not a race name, and `
+      + 'this block compares `bu->race` against a race threshold.');
+  }
+  const byte = dosRaceByte(race);
+  return Number.isInteger(byte) ? byte : -1;
 }

@@ -38,7 +38,8 @@ const DOS_STAT_SCHEDULES = Object.freeze({
   'com_6.08': Object.freeze({
     constructorMask: ['weapon'],
     constructorAfter: ['chaosSurge', 'survivalInstinct', 'eternalNight:enemyResistance'],
-    battlefieldBeforeMutation: ['nodeAura', 'highPrayer', 'prayer', 'blazingMarch'],
+    battlefieldBeforeMutation: ['nodeAura', 'highPrayer', 'prayer',
+      'badMoon:coM1', 'natureConjunction:coM1', 'blazingMarch'],
     battlefieldBeforeMask: ['warpReality', 'blackPrayer', 'guardian', 'guidingBeaconAura',
       'divineBarrierAura', 'soulLinkerAura', 'heavenlyLight', 'vertigo', 'weakness', 'mindStorm'],
     battlefieldAfter: ['warpAttack', 'warpDefense', 'warpResist', 'shatter', 'darkness',
@@ -93,11 +94,11 @@ function installDosStatSchedule(program, getPlan, getInput) {
     const elided = new Set(['highPrayer', 'prayer', 'blackPrayer', 'metalFires',
       'guardian', 'survivalInstinct', 'tactician', 'mindStorm']);
     return ids.flatMap(id => {
-      if (byId.has(id)) {
-        const step = dosWithoutHp(byId.get(id));
-        return [version === 'com_6.08' && id === 'survivalInstinct'
-          ? { ...step, when: u => dosRaceByte(u.race) >= 15 } : step];
-      }
+      // G05.D: the CoM 1 Survival Instinct override that stood here is gone. Its rule — the
+      // race-byte compare rather than the modern Fantastic flag — is `survivalInstinctActiveForUnit`'s
+      // (`combat_abilities.js`), so the schedule and the flat composer can no longer answer the
+      // same block differently, and the step arrives with its gate already correct.
+      if (byId.has(id)) return [dosWithoutHp(byId.get(id))];
       if (elided.has(id) && (!abilities[id] || (id === 'prayer' && abilities.highPrayer))) return [];
       throw new Error(`DOS ${version} schedule has no represented active source step c:${id}`);
     });
@@ -271,6 +272,14 @@ function dosHitPointSteps(state, args, input, kind) {
         if (level > threshold) u.hp++;
       }
     }),
+    // The three builds do not spell the floor alike: 1.31 assigns (`if (bonus < 1) bonus = 1;`,
+    // 0x8E83E) where CP and CoM increment (`if (bonus < 1) bonus++;`, 0x8E83D / 0x8E797), and
+    // U34 records that as a real build difference. The two forms agree for every non-negative
+    // `bonus` and part only where the intermediate hit total is negative — which no card reaches:
+    // the HP control's own range starts at 1 (`index.html`, `min="1"`), and the three writers
+    // ranked ahead of this one (`dos.hp.template`, `blackChannels`, `lionheart`, `level`) only
+    // add. So `Math.max(1, ...)` is the faithful form in all three builds rather than 1.31's
+    // alone, and the difference is unreachable rather than unmodelled (G05.D).
   // STAT-FORMULA[dos.hp.charmOfLife]
   // PROVENANCE[dos.hp.charmOfLife]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:21:bfb01ed3e63bb4fcab362781 | Reference docs/DOS reconstructed/unitcalc.c@span:17:0f543336c8675d5ee0eb9718
     nativeStep('dos.hp.charmOfLife', 'charmOfLife', u => {

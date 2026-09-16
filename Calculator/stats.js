@@ -807,8 +807,9 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // `c:survivalInstinct`. In Warlord that excludes
   // `d:spiritLink`'s clearing write, leaving the Fantastic `b:spiritLink` asserts; CoM 1 and base
   // CoM2 rank every conversion ahead of the block, so they are unmoved.
-  const survivalInstinctEligible = u => survivalInstinctActiveForUnit(
-    abilities, unitTypeAt(u), version);
+  // The helper takes the **record**, not a unit-type token: the two families read different
+  // members of it, and which one is its own (G05.D).
+  const survivalInstinctEligible = u => survivalInstinctActiveForUnit(abilities, u, version);
   // Land Linking's Fantastic test reads the *calculated* record at its own block, in both
   // engine families. CoM 1 tests `bu->race >= RACE_FIRST_FANTASTIC` at com1:0x8F765, on the one
   // battle-unit record `BU_Apply_Specials` mutates in place — the demon-skin armor write at
@@ -867,6 +868,29 @@ function prepareUnitStatCalculation(input, castMode = false) {
   const goodMoonActiveAt = runCtx => isCoM2 && !!abilities.goodMoon && !runCtx.base.fantastic;
   const natureConjunctionActiveAt = runCtx => isCoM2 && !!abilities.natureConjunction
     && !!runCtx.base.fantastic;
+  // CoM 1's two blocks are a different rule set, not the same one at a different magnitude, and
+  // the *time* is where they part company from the modern pair above (G05.D). CoM 1 has no Good
+  // Moon block at all.
+  //
+  // Bad Moon, `if (events_table->Bad_Moon.status == EVENT_ACTIVE) { bu->resist -= 2; }` at
+  // com1:0x90374..0x9038C, carries **no unit test whatsoever** — where the modern block tests
+  // `not B.Fantastic` and takes 3. `CoM1manual.HTML:15751` ("grants -2 resistance to all units in
+  // battle") and `CoM helptext.txt`'s Bad Moon entry ("All units lose 2 resistance during
+  // combat") say the same. The `bu->Grey_Resist += 2` twin beside it is an engine accumulator the
+  // calculator does not model, like every other `Gold_`/`Grey_` write.
+  const badMoonCoM1Active = isCoM1 && !!abilities.badMoon;
+  // Nature Conjunction, com1:0x9038C gating the body at 0x90306, tests the **running**
+  // `bu->race` — the battle-unit record `BU_Apply_Battlefield_Effects` is mutating in place, so
+  // every conversion ranked ahead of this block is visible — against `>= RACE_FIRST_FANTASTIC`
+  // (0x0F) with `!= rt_Death` (0x14) beside it. That is two differences from the modern block at
+  // once: the modern one reads the permanent `B.Fantastic` (F192/F244.3h) and has no Death
+  // exclusion. It writes Resistance and Defense only; the modern block's attack and ranged writes
+  // have no CoM 1 counterpart.
+  const natureConjunctionCoM1At = u => {
+    if (!isCoM1 || !abilities.natureConjunction) return false;
+    const race = dosRaceByteForGate(u.race, 'Nature Conjunction com_6.08');
+    return race >= 15 && race !== 20;
+  };
   // The ward block, $005A5D36..$005A607F, is a settlement-index guard over five realm arms and
   // nothing else: `U.race = 16` (Nature), `U.race = 19` (Life), `IsDeathUnit(i)`, `IsChaosUnit(i)`
   // and `U.race = 17` (Sorcery), each paired with its own city byte. No arm tests Fantastic, and
@@ -2511,6 +2535,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   const rawStatSteps = buildRawStatSteps({
     abilByPhase, abilities, altarHunter, altarOfTheMoon, altarWitchdoctor,
     altarOfTheSun, altarOfTheSunHolyMother, armorTrainingInputAt, badMoonActiveAt,
+    badMoonCoM1Active, natureConjunctionCoM1At,
     baseDoomGaze, baseGazeRanged,
     baseToBlkMod, baseToHitMod, baseToHitRtbMod,
     baseHitChance, baseHitMelee, modernSecondaryHitMod,

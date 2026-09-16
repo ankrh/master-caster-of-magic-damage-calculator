@@ -1678,6 +1678,50 @@ definePresets({
     b: { def:1, toBlkMod:70, res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.800, sdDmgToB: 0.917 },
   },
+
+  // --- CoM 1's two astronomical events (G05.D) ---
+  // `unitcalc.c:3537-3552` compiles both where MoM 1.31/1.60 keep True Light and Darkness, so the
+  // controls are live in CoM 1 and the rules are not the modern ones. CoM 1 has no Good Moon block.
+  badMoonCoM1ReachesFantastic: {
+    desc: "Bad Moon (CoM 1) has no unit test at all — `if (Bad_Moon active) bu->resist -= 2` at com1:0x90374 — so it reaches a Fantastic defender that the modern block's `not B.Fantastic` arm would skip, and it takes 2 rather than CoM2's 3. Melee 1 at 100% hit vs def 1 at 100% block deals 0, so the number is the poison alone: res 5 - 2 = 3, and CoM's universal -1 save modifier makes pFail (10 - (3 - 1)) / 10 = 0.8 over 4 rolls -> 3.200. Untouched the same card is 2.400; the CoM2 magnitude would be 3.600; the CoM2 base-Fantastic gate would refuse it and leave 2.400.",
+    version: V_COM,
+    a: { atk:1, toHitMod:70, hp:10, abilities: { poison:4 } },
+    b: { def:1, toBlkMod:70, res:5, hp:10, unitType:'fantastic_nature',
+      abilities: { badMoon: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.200, sdDmgToB: 0.800 },
+  },
+  natureConjunctionCoM1FantasticResistance: {
+    desc: "Nature Conjunction (CoM 1) adds 2 **Resistance** as well as 2 Defense to a Fantastic non-Death unit — `bu->resist += 2` at com1:0x90317, the store before the Defense one at 0x90321. This card is the Resistance half's only witness, so it is read through a save rather than through blocked hits: melee 1 at 100% To Hit against def 1 + 2 = 3 at 100% To Block deals 0, and the number is the poison alone. res 5 + 2 = 7, and CoM's universal -1 save modifier makes pFail (10 - (7 - 1)) / 10 = 0.4 over 4 rolls -> 1.600. Without the Resistance store the same card takes 2.400. The Defense half is pinned separately by natureConjunctionCoM1ReadsLiveRaceByte.",
+    version: V_COM,
+    a: { atk:1, toHitMod:70, hp:10, abilities: { poison:4 } },
+    b: { def:1, toBlkMod:70, res:5, hp:10, unitType:'fantastic_nature',
+      abilities: { natureConjunction: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.600, sdDmgToB: 0.980 },
+  },
+  natureConjunctionCoM1DeathExcluded: {
+    desc: "Nature Conjunction (CoM 1) carries a `bu->race != rt_Death` exclusion the CoM2 block does not have (com1:0x90306). A Fantastic Death defender is refused, so def stays 3 and the card takes 7.000. The CoM2 rule, which tests base Fantastic and nothing else, would admit it and leave 5.000.",
+    version: V_COM,
+    a: { figs:1, atk:10, toHitMod:70, hp:20 },
+    b: { def:3, toBlkMod:70, hp:20, unitType:'fantastic_death',
+      abilities: { natureConjunction: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
+  },
+  natureConjunctionCoM1ReadsLiveRaceByte: {
+    desc: "Nature Conjunction (CoM 1) compares the **running** `bu->race` against RACE_FIRST_FANTASTIC, not a Fantastic flag, so a Nature-race unit whose Fantastic bit is clear is still admitted: race byte 16 >= 15 and != 20. def 3 + 2 = 5 blocks leave 5.000. The modern pair read the permanent `B.Fantastic` (F192/F244.3h), which is false here and would leave 7.000 — this card is what separates the two families' reads.",
+    version: V_COM,
+    a: { figs:1, atk:10, toHitMod:70, hp:20 },
+    b: { def:3, toBlkMod:70, hp:20, identity:{ baseRace:'Nature', baseFantastic:false },
+      abilities: { natureConjunction: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
+  },
+  natureConjunctionCoM1NoAttackWrite: {
+    desc: "Nature Conjunction (CoM 1) writes Resistance and Defense only — com1:0x90317..0x90326 is four stores and none of them is an attack. A Fantastic attacker carrying the event keeps melee 10, so 10 hits at 100% vs def 0 deal 10.000. The CoM2 block's `+2` to positive current melee would make it 12.000.",
+    version: V_COM,
+    a: { figs:1, atk:10, toHitMod:70, hp:20, unitType:'fantastic_nature',
+      abilities: { natureConjunction: true } },
+    b: { def:0, toBlkMod:70, hp:30 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
+  },
   eternalNightDoubleDarknessCoM2: {
     desc: 'Eternal Night (CoM2): Death unit gets doubled Darkness attack bonus. atk 1 -> 3',
     version: V_COM2,

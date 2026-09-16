@@ -202,6 +202,12 @@ const TEST_TREE = [
         ],
       },
       {
+        name: 'Bad Moon',
+        keys: [
+          'badMoonCoM1ReachesFantastic',
+        ],
+      },
+      {
         name: 'Black Prayer',
         keys: [
           'blackPrayerDoomGazeUnchangedCoM2',
@@ -807,6 +813,15 @@ const TEST_TREE = [
           'naturalSelectionWildGameThrownNoBonusWarlord',
           'naturalSelectionNightshadeWarlord',
           'naturalSelectionPowerMineralsWarlord',
+        ],
+      },
+      {
+        name: 'Nature Conjunction',
+        keys: [
+          'natureConjunctionCoM1FantasticResistance',
+          'natureConjunctionCoM1DeathExcluded',
+          'natureConjunctionCoM1ReadsLiveRaceByte',
+          'natureConjunctionCoM1NoAttackWrite',
         ],
       },
       {

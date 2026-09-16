@@ -140,9 +140,9 @@ There are **225 definition rows** (49 ability, 176 enchantment), with **210 dist
 | enchantment:leadershipAura | Leadership aura | leadershipAura → leadershipAura | num | C2,W | battlefield: Leadership aura |
 | enchantment:heavenlyLight | Heavenly Light / Guardian node | heavenlyLight → heavenlyLight | bool | C1,C2,W | battlefield: Heavenly Light / Guardian node |
 | enchantment:darkForce | Dark Force | darkForce → darkForce | bool | C2,W | battlefield: Dark Force |
-| enchantment:badMoon | Bad Moon | badMoon → badMoon | bool | C2,W | battlefield: Bad Moon |
+| enchantment:badMoon | Bad Moon | badMoon → badMoon | bool | C1,C2,W | battlefield: Bad Moon |
 | enchantment:goodMoon | Good Moon | goodMoon → goodMoon | bool | C2,W | battlefield: Good Moon |
-| enchantment:natureConjunction | Nature Conjunction | natureConjunction → natureConjunction | bool | C2,W | battlefield: Nature Conjunction |
+| enchantment:natureConjunction | Nature Conjunction | natureConjunction → natureConjunction | bool | C1,C2,W | battlefield: Nature Conjunction |
 | enchantment:destiny | Destiny | destiny → destiny | bool | C2 | cast: Destiny |
 | enchantment:rulerOfUnderworld | Ruler of Underworld | rulerOfUnderworld → rulerOfUnderworld | bool | C2,W | cast: Ruler of Underworld |
 | enchantment:mislead | Mislead | mislead → mislead | bool | C2 | cast: Mislead |
@@ -553,6 +553,8 @@ These keyed entries supplement, rather than replace, each row's original admissi
 | enchantment:mysticSurge | C1 | C | G-C |
 | enchantment:blazingMarch | C1 | X | G-X |
 | enchantment:survivalInstinct | C1 | X | UC controller survival_instinct read 0x8F277; global producer G-X |
+| enchantment:badMoon | C1 | X | UC C1 Bad Moon block 0x90374 -> 0x9038C, ungated resist -2; global event producer G-X |
+| enchantment:natureConjunction | C1 | X | UC C1 Nature Conjunction gate 0x9038C, body 0x90306 -> 0x9032B, live bu->race >= 15 and != rt_Death, resist/defense +2; global event producer G-X |
 | enchantment:landLinking | C1 | C | G-C |
 | enchantment:focusMagic | C1 | C | G-C |
 | enchantment:realmWard | C1 | X | Defending-city realm context in stats.js realmWardActive; city-state writer G-X |
@@ -1099,6 +1101,8 @@ Every listed version shares the stated current path unless its cell explicitly s
 | enchantment:mysticSurge | C1 | I c:mysticSurge:race reads map -> No Heal/Fantastic; A c:mysticSurge live def/res; P normalization noHealing and To-Block context read final map. | UC C1 UE_MYSTIC_SURGE at0x8F79E; R-attack; G-pass |
 | enchantment:blazingMarch | C1 | Q c:blazingMarch reads map for live strengths; S/blazingMarchMagicWeaponForUnit reads final map for weapon immunity context. | UC C1 Blazing March block; R-defense; G-pass |
 | enchantment:survivalInstinct | C1 | A c:survivalInstinct map emission + survivalInstinctActiveForUnit checks live identity; live def/res/To-Hit additions. | UC C1 controller survival_instinct 0x8F277; full predicate correspondence G-engine; G-pass |
+| enchantment:badMoon | C1 | Q c:badMoon:coM1 reads the mark alone and subtracts 2 live Resistance; no unit predicate, unlike the modern c:badMoon base-Fantastic arm. | UC C1 0x90374; Grey_Resist twin unmodelled like every other accumulator; global event producer G-X; G-pass |
+| enchantment:natureConjunction | C1 | Q c:natureConjunction:coM1 reads the mark plus the live race byte (>= 15, != Death) and adds 2 live Resistance and Defense; no attack or ranged write, unlike the modern arm. | UC C1 0x9038C/0x90306; Gold_Resist and Gold_Defense twins unmodelled; global event producer G-X; G-pass |
 | enchantment:landLinking | C1 | Q c:landLinking -> A helper reads map and live fantastic identity; writes live melee/def/shared breath. | R-specials Land Linking block; G-pass |
 | enchantment:focusMagic | C1 | S0 map closure C1; Q c:focusMagic reads captured target.rtbTypeRaw (template type) OR live breath to add3; otherwise retypes live slot to Sorcery and floors strength3. Supreme Light also reads mark. No ammo input. | UC C1 Focus Magic ammo>0 at0x8F7FB, template/live branches0x8F82D..0x8F84C; persistent flag floors ammo at battle setup0x8EB87..0x8EB9F, mid-combat grant does not establish that floor; R-light; G-pass |
 | enchantment:realmWard | C1 | S0 realmWardActive reads selected map realm, live u.fantastic and unitRealmAt(u); Q c:realmWard changes live def/res/To-Hit. | UC C1 Spell Ward/realm block; city context producer G-X; G-pass |

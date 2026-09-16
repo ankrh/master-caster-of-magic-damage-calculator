@@ -460,6 +460,10 @@ const STEP_VERSION_SCOPES = Object.freeze({
   // --- c: magic calc, in the binary ---
   'c:animated': SCOPE_COM_PLUS,
   'c:badMoon': SCOPE_MODERN,
+  // CoM 1 compiles its own Bad Moon block (com1:0x90374) with a different magnitude and no unit
+  // gate at all, at a different rank, so it is a separate step rather than a version predicate
+  // inside the modern one.
+  'c:badMoon:coM1': SCOPE_COM1,
   'c:berserk': SCOPE_MOM,
   'c:blackChannels': SCOPE_MOM,
   'c:blackPrayer': SCOPE_ALL,
@@ -519,6 +523,10 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'c:mindStorm': SCOPE_ALL,
   'c:mysticSurge': SCOPE_COM_PLUS,
   'c:natureConjunction': SCOPE_MODERN,
+  // CoM 1's own block (com1:0x90306, entered from 0x90397): +2 Resistance and Defense only, a
+  // live `bu->race` test rather than the modern permanent `B.Fantastic`, and a Death exclusion
+  // the modern block does not have.
+  'c:natureConjunction:coM1': SCOPE_COM1,
   // Wider than PROVENANCE[nodeAura] (Caster.exe only): apply() carries an explicit `!isCoM2`
   // DOS branch for the same +2 package and the node-aura control exists in every version.
   'c:nodeAura': SCOPE_ALL,

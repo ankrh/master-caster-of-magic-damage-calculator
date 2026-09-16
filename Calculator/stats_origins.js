@@ -198,7 +198,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['input:the owner holds the Astrologer retort'] },
   ],
   badMoon: [
-    { origin: 'nonRecord', versions: SCOPE_MODERN,
+    { origin: 'nonRecord', versions: SCOPE_COM_PLUS,
       producers: ['input:the Bad Moon world state'] },
   ],
   ballisticsTraining: [
@@ -962,7 +962,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['cast:Mystic Surge writes its flag on the unit'] },
   ],
   natureConjunction: [
-    { origin: 'nonRecord', versions: SCOPE_MODERN,
+    { origin: 'nonRecord', versions: SCOPE_COM_PLUS,
       producers: ['input:the Nature Conjunction world state'] },
   ],
   nausea: [
