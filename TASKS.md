@@ -150,8 +150,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 | 181 | **F159.3** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
 | 182 | **F159.4** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
 | 183 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
-| 184 | **F215.2** | CoM 1 gains a positive Land Linking assertion. |
-| 185 | **F216** | The Land Linking version-difference subgroup asserts a version difference. Needs F215.2. |
 | 186 | **F145.1** | Family predicates are added over the existing `SCOPE_*` sets. |
 | 187 | **F145.2** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
 | 188 | **F145.3** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
@@ -208,11 +206,14 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 | 239 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. |
 | 240 | **F293** | The modern group-15 permanent-Fantastic refusal gets discriminating fixtures. |
 | 241 | **F294** | `DOS_SPECIALS_FLAGS` is a second home for the DOS enchantment masks. |
-| 242 | **F295** | Warlord's Arcane Ward and Power of Nature `EncIronSkin` writes are unmodelled. |
+| 242 | **F295** | Unmodelled script writes to `EncIronSkin` and `EncLandLink`. |
 | 243 | **F296** | `LionheartoldHPBonus` is silently dropped. |
 | 244 | **F297** | `lionheartHpCoM2` runs CoM 1, so its name misleads. |
 | 245 | **F298** | The `Attack-type predicate inventory` I7 row names a deleted symbol. |
 | 246 | **F299** | Wraith Form has no step in any engine. Split out of C09.c. |
+| 247 | **F300** | CoM 1's Land Link ranged arm admits gaze; the calculator tests breath only. |
+| 248 | **F301** | CoM 1's Land Link melee write is ungated where the calculator gates it. |
+| 249 | **F302** | PROVENANCE anchors are blind to logic changes. |
 
 ## Filed F279 migration work
 
@@ -615,6 +616,55 @@ Also unmodelled and worth naming here rather than rediscovering: Warlord `COSpel
 Death) and `COSpell.CAS:481` + `CreateUnit.CAS:745` (a Necropolis-built unit gets permanent
 `EncUndead` **and** `EncWraithForm`) both write the flag.
 
+### F300 — CoM 1's Land Link ranged arm admits gaze, the calculator tests breath only
+
+Category: **faithfulness**. Filed 2026-09-16 on the user's approval, out of C09.c's review.
+
+`unitcalc.c:1109` gates the CoM 1 Land Link ranged write on `if (bu->ranged_type > RAT_THROWN)`,
+annotated *"breath/gaze only"* — every ranged type above Thrown, which includes gaze. The calculator
+models it as `slotHasBreath` (`combat_abilities.js:265-267`), which is
+`isBreathThrownType(u[channel.thrownTypeField])` — breath alone. A CoM 1 gaze unit therefore loses a
+`+2` the binary grants.
+
+Modern is a different shape and is not in scope: `Units.RecalculateUnits.pas` `$005A09FB..$005A0D03`
+tests `U.firebreath > 0` and `U.lightningbreath > 0` as two independent positive fields and has no
+gaze arm at all. F153 is the modern gaze *rider* exclusion, a different subject.
+
+### F301 — CoM 1's Land Link melee write is ungated where the calculator gates it
+
+Category: **faithfulness**. Filed 2026-09-16 on the user's approval, out of C09.c's review.
+
+`com1:0x8F76C` does `bu->melee += 2` inside only `if (bu->race >= RACE_FIRST_FANTASTIC)`
+(`unitcalc.c:1106-1108`), with no attack-positivity test. All three sibling melee writers in the same
+preprocessor branch carry one — `com1:0x8F4DE`, `com1:0x8F56F`, and Lionheart at `com1:0x8F676` — so
+the absence is evidence rather than a transcription omission, and
+`F277.1.execution-census.md:72` independently enumerates that branch's tests as the Land Link bit
+plus the race test at `0x8F765`, naming no melee test.
+
+The calculator applies `hasMeleeAttackAt` (`stats.js:1374`, `runCtx.base.atk > 0`) on every version,
+so a Fantastic CoM 1 unit at attack 0 is denied the `+2`. Reachable from the UI with a custom unit:
+`landLinkingRangedCoM` is exactly that card, and its rationale states the calculator's gate as though
+it were the binary's.
+
+Modern genuinely does gate — `Units.RecalculateUnits.pas` `$005A09FB..$005A0D03` has `if B.attack > 0`
+and its header says so — so the fix is a version split, not a change to the shared helper, which 19
+sites across four files depend on and which four preset `vacuity` texts quote.
+
+Confirm against the binary before moving a number: reconstructions are reference tier, and the run
+`com1:0x8F765` → `0x8F76C` is wide enough to have held a compare-and-branch.
+
+### F302 — PROVENANCE anchors are blind to logic changes
+
+Category: **documentation**. Filed 2026-09-16 on the user's approval, out of C09.c's review.
+
+`tools/provenance_audit.js` hashes `{versions, citations, sourceDigests}` and not the annotated
+function's body, so a formula's logic can change while its anchor stays VERIFIED. C09.c demonstrated
+it live: `landLinkingActiveForUnit` gained a parameter and changed its gate, and the anchor did not
+move.
+
+Decide whether the body belongs in the digest. It is not free — every edit to an annotated function
+would then need a re-review — so the answer may be a narrower signal than the whole body.
+
 ### F294 — `DOS_SPECIALS_FLAGS` is a second home for the DOS enchantment masks
 
 Category: **other**. Filed 2026-09-16 on the user's approval, out of C09.a.D.
@@ -634,7 +684,7 @@ will drift as more keys migrate: every future C09/C10/C11 row adds a key to the 
 `DOS_SPECIALS_FLAGS` already names. Decide which is canonical and give the other a derivation or a
 check, rather than editing both.
 
-### F295 — Warlord's Arcane Ward and Power of Nature `EncIronSkin` writes are unmodelled
+### F295 — Unmodelled script writes to `EncIronSkin` and `EncLandLink`
 
 Category: **faithfulness**. Filed 2026-09-16 on the user's approval, out of C09.a.D's review.
 
@@ -653,6 +703,17 @@ marked control did.
 The two `GETITEMPOWER` clears that also touch the flag (powers 83 and 74, base `UnitCalcPre.CAS:8-10`)
 are **hero equipment**, which the project contract defers until everything else works. They are named
 here so they are not filed separately, not because they are in this row's scope.
+
+Four shipped script sites write `EncLandLink`, and the calculator models none of them either:
+
+- `COSpell.CAS:573` — Power of Nature's mass grant, two lines above the `EncIronSkin` write at `:575`.
+- `EnterCombat.CAS:527` — a combat-entry grant under `IF (BUFF=1)`.
+- `SpellMysticSurge.CAS:31` — Warlord's random grant loop.
+- `SpellMysticSurge.CAS:10` — the base CoM2 loop's `IF (R=7)` arm, so this half is not Warlord-only.
+
+`landLinking` became reachable the same way `ironSkin` did, when C09.c converted `c:landLinking`'s
+gate to read the native carrier. Item power 55 (`UnitCalcPre.CAS:586`) is hero equipment and is named
+here for the same reason powers 83 and 74 are: so it is not filed separately.
 
 ### F292 — The modern blade/wind records have no group/location table
 
@@ -679,7 +740,7 @@ per key with a citation. Census in `Reference docs/Version gating census.md`.
 
 Subtasks: **F159.1** the ruling; **F159.2**–**F159.4** roughly 15 keys each.
 
-### F215 — Three effects are asserted only by absence claims in a version
+### F215 — Two effects are asserted only by absence claims in a version
 
 Surfaced by the sweep's `version-dead` flag during T2.11–T2.23 and confirmed by enumerating every
 preset across all seven `Calculator/presets_*.js`. In each case the code path is live in that
@@ -690,31 +751,12 @@ behaviour is unasserted and a regression in it would be caught by nothing.
 |---|---|---|
 | `blackSleep` | com2_1.05.11 | `magicImmunityGatesBlackSleep` — the eight positive fixtures in `presets_curses_and_undead.js` all resolve to mom_1.31 through `TEST_TREE` |
 | `shatter` | com2_1.05.11 | `magicImmunityGatesShatter` — the sole other, `shatterBeforeSupremeLightCoM`, is com_6.08 |
-| `landLinking` | com_6.08 | `landLinkingBeforeMysticSurgeRealmCoM` and `landLinkingRangedCoM`, both absence claims; the path is gated `version.startsWith('com')` at [stats_sequence.js:1024](Calculator/stats_sequence.js:1024) |
 
 Add a positive fixture per key with its expected value derived from the code and its `desc` stating
 the arithmetic that derivation implies. This is not mechanical — each needs the value worked out and
 verified, which is why it is split by version.
 
-Subtasks: **F215.1** the two CoM2 keys; **F215.2** CoM 1 Land Linking.
-
-### F216 — The Land Linking version-difference subgroup demonstrates nothing about versions
-
-`landLinkingRangedCoM` and `landLinkingRangedCoM2` sit in a subgroup of the group named *Version
-differences tests* ([test_tree.js:1191](Calculator/test_tree.js:1191)) and both expect the identical
-`0 / 2.000`. That is exactly the degenerate shape `versionDifferenceGroups` detects
-([preset_vacuity_sweep.js:129](tools/preset_vacuity_sweep.js:129)): whatever the arithmetic does, a
-version-difference subgroup whose members share one expectation shows no version difference.
-
-Both fixtures are individually sound — each pins the breath-only gate in its own engine — and both
-carry `keep` declarations from T2.18. It is the **grouping** that is empty, and there is no
-`vacuity` key for a group-level finding, so no verdict can settle it; only a fixture change can.
-
-Needs F215.2: the positive CoM 1 Land Linking assertion that item adds may be the natural contrast
-member, in which case the two items resolve together and this one should say so rather than
-duplicating the work. Neighbouring subgroups in the same group — Supernatural, Endurance, Holy
-Weapon, Holy Armor — were checked and all have distinct expectations, so this is a single
-degenerate subgroup, not a pattern.
+Subtasks: **F215.1** the two CoM2 keys.
 
 ### F145 — Route version membership through the `SCOPE_*` sets
 
