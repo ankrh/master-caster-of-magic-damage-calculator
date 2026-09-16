@@ -1572,6 +1572,124 @@ function runSummonAndAuraChecks(ctx) {
   assert(nodeAura.statTrace.some(event => event.id === 'nodeAura'),
     'MoM native battlefield schedule records Node Aura');
 
+  // G01.D: the DOS light/darkness/prayer battlefield effects and the side context they read.
+  // Each is a marked battlefield fact or a stated global, and each writer is a step the DOS
+  // schedule already positions, so what these check is that the schedule reaches them natively
+  // and that the version splits hold — True Light is MoM's alone and Supreme Light CoM 1's.
+  const g01 = (version, markedAbilities, over = {}) => ctx.deriveUnitStats(baseUnitInput({
+    version, identity: { version, templateId: 50, isHero: false,
+      baseRace: over.baseRace || 'High Men', baseFantastic: !!over.baseFantastic },
+    atk: 4, def: 3, res: 5, hp: 8, figs: 2, toHitMod: 30, toHitRtbMod: 30,
+    markedAbilities, ...over.input }));
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    const prayer = g01(version, { prayer: true });
+    assertEqual(prayer.castExecution.mode, 'cast', `${version}: Prayer uses native execution`);
+    assertEqual(prayer.res, 6, `${version}: native Prayer adds one Resistance`);
+    assertClose(prayer.toHitMelee, 0.7, `${version}: native Prayer adds one To Hit step`);
+    const high = g01(version, { highPrayer: true });
+    assertEqual(high.atk, 6, `${version}: native High Prayer adds two melee`);
+    assertEqual(high.def, 5, `${version}: native High Prayer adds two Defense`);
+    assertEqual(high.res, 8, `${version}: native High Prayer adds three Resistance`);
+    // `applyPairToHitModifiers` reads High Prayer through the same per-attack path as Prayer, so
+    // its published mark has to survive native execution too.
+    assertEqual(high.abilities.highPrayer, true,
+      `${version}: native High Prayer still publishes the mark its per-attack malus reads`);
+    // High Prayer's `jmp` past the Prayer block: every DOS build takes one, never the sum.
+    const both = g01(version, { prayer: true, highPrayer: true });
+    assertEqual(both.res, 8, `${version}: High Prayer supersedes Prayer rather than stacking`);
+    assertEqual(both.atk, 6, `${version}: the superseded Prayer adds no second melee`);
+    // The shared DOS ranged byte takes Black Prayer's unconditional `bu->ranged--`.
+    const black = g01(version, { blackPrayer: true },
+      { input: { rtb: 4, rtbType: 'missile' } });
+    assertEqual(black.castExecution.mode, 'cast', `${version}: Black Prayer uses native execution`);
+    assertEqual(black.atk, 3, `${version}: native Black Prayer subtracts one melee`);
+    assertEqual(black.res, 3, `${version}: native Black Prayer subtracts two Resistance`);
+    assertEqual(black.rtb, 3, `${version}: native Black Prayer reaches the shared ranged byte`);
+    // Darkness reads the realm at its own block: the Death arm gains, the Life arm loses.
+    const darkDeath = g01(version, {},
+      { baseRace: 'Death', baseFantastic: true, input: { unitType: 'fantastic_death', darkness: true } });
+    assertEqual(darkDeath.castExecution.mode, 'cast', `${version}: the Darkness global uses native execution`);
+    assertEqual(darkDeath.atk, 5, `${version}: native Darkness raises a Death unit's melee`);
+    assertEqual(darkDeath.res, 6, `${version}: native Darkness raises a Death unit's Resistance`);
+    const darkLife = g01(version, {},
+      { baseRace: 'Life', baseFantastic: true, input: { unitType: 'fantastic_life', darkness: true } });
+    assertEqual(darkLife.atk, 3, `${version}: native Darkness lowers a Life unit's melee`);
+    assertEqual(darkLife.res, 4, `${version}: native Darkness lowers a Life unit's Resistance`);
+    // A side's own Eternal Night is Darkness at normal strength, with no enemy penalty of its own.
+    const ownNight = g01(version, { eternalNight: true },
+      { baseRace: 'Death', baseFantastic: true, input: { unitType: 'fantastic_death' } });
+    assertEqual(ownNight.castExecution.mode, 'cast', `${version}: Eternal Night uses native execution`);
+    assertEqual(ownNight.atk, 5, `${version}: a side's own Eternal Night darkens the battlefield`);
+    assertEqual(ownNight.res, 6, `${version}: the owning side takes no Eternal Night Resistance penalty`);
+  }
+  // The cross-side projection: Darkness in every DOS build, and in CoM 1 the extra -1 Resistance
+  // on a non-Death unit that the MoM builds' block does not have.
+  for (const [version, expectedRes] of [['mom_1.31', 4], ['mom_cp_1.60.00', 4], ['com_6.08', 3]]) {
+    const enemyNight = g01(version, {},
+      { baseRace: 'Life', baseFantastic: true,
+        input: { unitType: 'fantastic_life', enemyEternalNight: true } });
+    assertEqual(enemyNight.castExecution.mode, 'cast',
+      `${version}: the enemy Eternal Night projection uses native execution`);
+    assertEqual(enemyNight.res, expectedRes,
+      `${version}: enemy Eternal Night reaches Resistance through its own version's blocks`);
+  }
+  // True Light is compiled into the two MoM builds; CoM 1 repurposed its combat-enchantment slot
+  // for Supreme Light, so the global is inert there and the control is hidden.
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00']) {
+    const light = g01(version, {},
+      { baseRace: 'Life', baseFantastic: true, input: { unitType: 'fantastic_life', trueLight: true } });
+    assertEqual(light.castExecution.mode, 'cast', `${version}: the True Light global uses native execution`);
+    assertEqual(light.atk, 5, `${version}: native True Light raises a Life unit's melee`);
+    assertEqual(light.res, 6, `${version}: native True Light raises a Life unit's Resistance`);
+  }
+  assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version: 'com_6.08',
+    identity: { version: 'com_6.08', templateId: 50, isHero: false, baseRace: 'Life', baseFantastic: true },
+    unitType: 'fantastic_life', trueLight: true })).qualification().mode, 'flat',
+  'CoM 1 has no True Light block, so the global does not select native execution there');
+  // Supreme Light is the mirror split: CoM 1's alone among the DOS builds.
+  const supreme = g01('com_6.08', { supremeLight: true },
+    { baseRace: 'Life', baseFantastic: true,
+      input: { unitType: 'fantastic_life', rtb: 4, rtbType: 'magic' } });
+  assertEqual(supreme.castExecution.mode, 'cast', 'CoM 1 Supreme Light uses native execution');
+  assertEqual(supreme.atk, 6, 'CoM 1 native Supreme Light adds two melee');
+  assertEqual(supreme.rtb, 6, 'CoM 1 native Supreme Light adds two to the shared magical ranged byte');
+  assertEqual(supreme.def, 4, 'CoM 1 native Supreme Light adds the live trunc(Resistance / 3)');
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00']) {
+    assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version,
+      identity: { version, templateId: 50, isHero: false, baseRace: 'Life', baseFantastic: true },
+      unitType: 'fantastic_life', markedAbilities: { supremeLight: true } })).qualification().mode, 'flat',
+    `${version}: Supreme Light has no MoM block and stays outside the DOS G01 scope`);
+  }
+  // Marked source only, as for the received auras: a battlefield global stated as an innate flag
+  // is a side fact the executor may not read off a unit record.
+  assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version: 'mom_1.31',
+    identity: { version: 'mom_1.31', templateId: 50, isHero: false, baseRace: 'High Men', baseFantastic: false },
+    innateAbilities: { prayer: true } })).qualification().mode, 'flat',
+  'an innate-stated Prayer is not a unit flag and stays outside the DOS G01 scope');
+  // MoM 1.31's Prayer malus is applied per attack, in `applyPairToHitModifiers`, and reaches no
+  // published stat: what moves is the *defender's* melee To Hit, so only a resolved combat sees
+  // it. Native execution must leave the published ability that pair function reads standing, or
+  // the malus would be lost with every number on the card still matching.
+  const prayerDamageToAttacker = (version) => {
+    const attacker = g01(version, { prayer: true });
+    assertEqual(attacker.castExecution.mode, 'cast',
+      `${version}: the Prayer combat probe resolves under native execution`);
+    assertEqual(attacker.abilities.prayer, true,
+      `${version}: native Prayer still publishes the ability its per-attack malus reads`);
+    const defender = ctx.deriveUnitStats(baseUnitInput({ version,
+      identity: { version, templateId: 50, isHero: false, baseRace: 'High Men', baseFantastic: false },
+      atk: 3, def: 2, res: 4, hp: 8, figs: 2, toHitMod: 30, toHitRtbMod: 30 }));
+    return ctx.resolveCombat(attacker, defender, { version, isRanged: false })
+      .totalDmgToA.reduce((sum, probability, damage) => sum + probability * damage, 0);
+  };
+  // The two later builds keep Prayer's own Resistance and To-Block effects and drop the malus, so
+  // the gap is 1.31's alone rather than Prayer doing nothing in the others.
+  const prayerMalus131 = prayerDamageToAttacker('mom_1.31');
+  for (const version of ['mom_cp_1.60.00', 'com_6.08']) {
+    assert(prayerMalus131 < prayerDamageToAttacker(version) - 0.3,
+      `MoM 1.31 native Prayer costs the defender melee To Hit that ${version} does not`);
+  }
+
   // T07.D: the three stated loadout inputs are persistent DOS record fields, so a unit stating
   // one runs natively. `pilot.prepare` already ran their training steps; what this subtask adds
   // is the native carriers those values are read back through.

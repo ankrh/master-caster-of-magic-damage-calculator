@@ -293,6 +293,33 @@ function dosAuraAbilityKeyInScope(version, source, key) {
   }
   return version === 'com_6.08' && DOS_AURA_ABILITY_KEYS.includes(key);
 }
+// G01.D: the DOS light/darkness/prayer battlefield effects and the side context they read.
+// Every one is a *battlefield* or side fact rather than a unit cast — `stats_origins.js` files
+// all seven as `nonRecord` producers — and each already has a writer the DOS schedule positions
+// (`c:prayer`, `c:highPrayer`, `c:blackPrayer`, `c:trueLight`, `c:darkness`, `c:supremeLight` and
+// `c:eternalNight:enemyResistance`, `dos_stat_schedule.js`). None of them is cleared in
+// `castMarks` below, for C08.D's Metal Fires reason: they have no carrier of their own, and the
+// gate each step reads is built from that very map, so clearing a mark would delete the write
+// instead of positioning it.
+//
+// Marked source only, on G02.D's argument: a battlefield global is a side fact the executor may
+// not read off a unit record, so an innate-stated one stays outside the qualified domain.
+const DOS_G01_MARKED_KEYS = Object.freeze(['prayer', 'highPrayer', 'blackPrayer', 'eternalNight']);
+// Supreme Light is CoM 1's alone among the DOS builds — it reuses True Light's combat-enchantment
+// slot (`unitcalc.c`, `CE_SUPREME_LIGHT_ATTACKER = CE_TRUE_LIGHT_ATTACKER`) — and True Light is
+// correspondingly the two MoM builds'. `ability_gating.js` hides each control the same way.
+const DOS_G01_CONTEXT_KEYS = Object.freeze(['trueLight', 'darkness', 'enemyEternalNight']);
+function dosG01AbilityKeyInScope(version, source, key) {
+  if (version.startsWith('com2') || source !== 'markedAbilities') return false;
+  if (key === 'supremeLight') return version === 'com_6.08';
+  return DOS_G01_MARKED_KEYS.includes(key);
+}
+function dosG01ContextKeyInScope(version, key) {
+  if (version.startsWith('com2') || !DOS_G01_CONTEXT_KEYS.includes(key)) return false;
+  // CoM 1 has no True Light block left to run; Darkness and the cross-side Eternal Night
+  // projection are compiled into all three DOS builds.
+  return key === 'trueLight' ? version !== 'com_6.08' : true;
+}
 // C08.D: the DOS blade/wind casts and the Metal Fires global. Each version's SPELLDAT.LBX
 // record area (start 0x224, stride 0x24, class byte +0x15, effect words +0x20/+0x22, the layout
 // P1 and F272.3-source establish) was re-read for this subtask and gives three different answers,
@@ -1112,6 +1139,13 @@ function selectUnitCastExecution(input) {
     || ['markedAbilities', 'innateAbilities'].some(source =>
       Object.entries(input[source] || {}).some(([key, value]) =>
         dosAuraAbilityKeyInScope(input.version, source, key) && contextValueIsActive(value)));
+  // G01.D: a stated DOS battlefield global or a marked prayer/light effect selects native
+  // execution on its own. The three context keys reach the domain already (`unitCastDomain`
+  // accepts them for every DOS build); what this adds is the selection that actually runs them.
+  const dosG01Domain = DOS_G01_CONTEXT_KEYS.some(key =>
+    dosG01ContextKeyInScope(input.version, key) && contextValueIsActive(input[key]))
+    || Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+      dosG01AbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const loadoutDomain = LOADOUT_KEYS.some(key =>
     loadoutKeyInScope(input.version, key) && loadoutValueStated(input[key]));
   const modernAuraDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
@@ -1124,7 +1158,7 @@ function selectUnitCastExecution(input) {
     modernC11KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || dualSource || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
-    || combatSummonedDomain || dosAuraDomain || modernAuraDomain || loadoutDomain || dosC08Domain
+    || combatSummonedDomain || dosAuraDomain || dosG01Domain || modernAuraDomain || loadoutDomain || dosC08Domain
     || modernC08Domain || modernC11Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -1236,6 +1270,9 @@ function unitCastDomain(input) {
         && ['lavaSmelterResistElements', 'lavaSmelterElementalArmor'].includes(key)) continue;
       if (source === 'markedAbilities' && key === 'holyArms') continue;
       if (dos && dosAuraAbilityKeyInScope(input.version, source, key)) continue;
+      // G01.D: the marked prayers, Eternal Night and CoM 1's Supreme Light. Their three sibling
+      // battlefield globals are inputs, admitted by the `input:` loop below.
+      if (dos && dosG01AbilityKeyInScope(input.version, source, key)) continue;
       // C08.D: the DOS Guardian Wind / Flame Blade casts and the MoM Metal Fires global.
       if (dos && dosC08KeyInScope(input.version, source, key)) continue;
       // C08.M: the modern blade/wind pair and Warlord's Fiery Fury. Metal Fires has no modern
@@ -2599,6 +2636,12 @@ function qualifyUnitCastInputs(input, program) {
     } else if (!input.version.startsWith('com2')
         && ['markedAbilities', 'innateAbilities'].includes(cell.category)
         && dosAuraAbilityKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
+    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+        && dosG01AbilityKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // G01.D. Each is a compiled battlefield block of `BU_Apply_Specials` and its recompute,
+      // already positioned by the DOS schedule; the step bodies carry the block addresses.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
     } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'

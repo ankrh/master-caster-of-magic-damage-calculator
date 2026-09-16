@@ -9440,3 +9440,31 @@ Three things that cost real time here:
    request is admitted, so Warlord's breath seeding necessarily reads the request rather than the
    record. That is not a stat write and a refused cast leaves the channel at strength 0, but it is
    the one C08 read that cannot wait for admitted state.
+
+## G01.D — DOS light, darkness, prayers and side/global eligibility (2026-09-16)
+
+Scope-only in the end, and the first row in this batch where that survived scrutiny. All seven
+cells are `nonRecord` producers in `stats_origins.js` — battlefield and side facts, not unit casts
+— and every writer was already a step the DOS schedule positions. So the marks are deliberately
+*not* cleared in `castMarks`, for C08.D's Metal Fires reason: there is no carrier, and each step's
+gate is built from that very map, so clearing would delete the write instead of positioning it.
+
+Two version splits fall out of the sources rather than being chosen: True Light is the two MoM
+builds' (CoM 1 repurposed its combat-enchantment slot for Supreme Light), and Supreme Light is
+CoM 1's alone among the DOS builds. Each is asserted in both directions — the build that runs it
+natively, and the build where the control stays flat.
+
+Evidence worth keeping:
+
+- Forced-flat A/B, 4860 DOS derivations, 4032 flipped flat->cast, **0** differences in a full
+  number-digest of `resolveCombat`. The only published-stat differences were 3630 rows of
+  `weapon` `normal`->`magic`, which are the pre-existing `fantastic:weapon` class.
+- That identification was checked by race *and version*, not by race alone, after the reviewer
+  pointed out that `Generic` has DOS race byte 14 and so straddles the two thresholds. It does:
+  `Generic fant=false` is exempt in 1.60/CoM 1 (`>= 15`) but takes the write in 1.31 (`>= 14`).
+  The probe corpus contained no `Generic`, so the 9/10 exempt ratio was sound — but a race-only
+  breakdown would have hidden a version split, which is the general lesson.
+- MoM 1.31's Prayer malus is applied per attack in `applyPairToHitModifiers` off the *published*
+  mark, so no published stat can see it. Under native execution 1.31 resolves to mean damage
+  1.2600 against the other two builds' 1.6485; that gap is the malus, and it is what the
+  `resolveCombat` check pins.
