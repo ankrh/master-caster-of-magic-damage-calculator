@@ -415,6 +415,47 @@ function dosC08KeyInScope(version, source, key) {
   return dosBladeWindKeyInScope(version, source, key)
     || dosGlobalEnchantmentKeyInScope(version, source, key);
 }
+// C09.a.D / C09.a.M: the physical armor/strength casts — Iron Skin, Stone Skin, Giant Strength.
+//
+// **No SPELLDAT class and no SI is recorded for any of the three**, so C08.D's class-keyed
+// admission cannot be mirrored here. P1.3's method recovers a class from a spell's live SPELLDAT
+// entry, and nothing in this project's evidence records one for these; asserting a class would be
+// inventing the gate rather than reading it. What the DOS side does have is the evidenced
+// non-class form `holyWeapon` and the elemental pair already use: controller-is-caster plus the
+// three-carrier presence test over the permanent, item and battle masks.
+//
+// The modern half is the better evidenced of the two for once. `spells.ini` [24] Iron Skin is
+// `SpellTypeGroup=1`, `CastingLocation=0`, `EnchantmentID=21` in **both** modern builds, so it is
+// the ordinary friendly unit buff with no target predicate: Guardian Wind's admission rather than
+// Flame Blade's group-15 shape, and a permanently Fantastic target does not refuse it.
+//
+// Stone Skin and Giant Strength are MoM's alone. CoM 1 reused both slots — `UE_FOCUS_MAGIC =
+// UE_STONE_SKIN` and `UE_ORIHALCON = UE_GIANT_STRENGTH` (`unitcalc.c`:42, :58) — and the modern
+// engine compiles neither block, which is why this key list needs a narrower version test than
+// the family's own DOS/modern split.
+const DOS_C09_PHYSICAL_CAST_KEYS = Object.freeze(['ironSkin', 'stoneSkin', 'giantStrength']);
+const MOM_ONLY_C09_CAST_KEYS = Object.freeze(['stoneSkin', 'giantStrength']);
+const MODERN_C09_PHYSICAL_CAST_KEYS = Object.freeze(['ironSkin']);
+function dosC09KeyInScope(version, source, key) {
+  if (version.startsWith('com2')) return false;
+  // Enchantment-drawer controls with no innate half, so only the marked context states a cast.
+  if (source !== 'markedAbilities') return false;
+  if (MOM_ONLY_C09_CAST_KEYS.includes(key)) {
+    return ['mom_1.31', 'mom_cp_1.60.00'].includes(version);
+  }
+  return DOS_C09_PHYSICAL_CAST_KEYS.includes(key);
+}
+function modernC09KeyInScope(version, source, key) {
+  if (!version.startsWith('com2') || source !== 'markedAbilities') return false;
+  return MODERN_C09_PHYSICAL_CAST_KEYS.includes(key);
+}
+// The spell record is the whole source for the modern admission; the writes the key's steps make
+// are cited at those steps.
+function modernC09Evidence(version) {
+  const source = version === 'com2_warlord_1.5.12.9' ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
+  return `Reference docs/Script source/${source}/spells.ini; `
+    + 'Reference docs/Caster binary/F264.1.evidence.md';
+}
 // C08.M: the modern half. Each build's `spells.ini` names the record, and the three answers are
 // not the same shape as the DOS ones:
 //
@@ -1221,6 +1262,11 @@ function selectUnitCastExecution(input) {
     modernC08KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const modernC11Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernC11KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // C09.a.D / C09.a.M: a marked physical armor/strength cast selects native execution on its own.
+  const dosC09Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    dosC09KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  const modernC09Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    modernC09KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // G01.M: a stated modern battlefield global or a marked prayer/light effect selects native
   // execution on its own. Unlike the DOS half, the three context keys do not reach the domain
   // already — `unitCastDomain`'s `input:` loop admitted them for DOS builds only — so both the
@@ -1231,7 +1277,7 @@ function selectUnitCastExecution(input) {
       modernG01AbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || dualSource || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
-    || combatSummonedDomain || dosAuraDomain || dosG01Domain || modernAuraDomain || loadoutDomain || dosC08Domain
+    || combatSummonedDomain || dosAuraDomain || dosG01Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain
     || modernC08Domain || modernC11Domain || modernG01Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -1348,6 +1394,11 @@ function unitCastDomain(input) {
       if (dos && dosG01AbilityKeyInScope(input.version, source, key)) continue;
       // C08.D: the DOS Guardian Wind / Flame Blade casts and the MoM Metal Fires global.
       if (dos && dosC08KeyInScope(input.version, source, key)) continue;
+      // C09.a.D: the DOS physical armor/strength casts.
+      if (dos && dosC09KeyInScope(input.version, source, key)) continue;
+      // C09.a.M: the modern half, Iron Skin alone — the modern engine compiles no Stone Skin or
+      // Giant Strength block, so no modern row of this scope names them.
+      if (!dos && modernC09KeyInScope(input.version, source, key)) continue;
       // C08.M: the modern blade/wind pair and Warlord's Fiery Fury. Metal Fires has no modern
       // half to admit — it is compiled into the two MoM builds alone, and its control is hidden
       // outside them (`enchantments.js`), so no modern row of this scope names it.
@@ -1474,6 +1525,13 @@ function buildUnitCastProgram(version) {
           // native write its only route into the record: leaving the mark set would let the
           // carrier step `buffs:fieryFury:cast` fire as well and write `EncFieryFury` twice.
           flameBlade: false, guardianWind: false,
+          // C09.a.D / C09.a.M: each physical armor/strength key is a request now, so the admitted
+          // handler's native write is the only route into the record. Leaving a mark set would
+          // let the carrier step `buffs:<key>:cast` fire as well and write the carrier twice.
+          // Stone Skin and Giant Strength are cleared only where a build has them.
+          ironSkin: false,
+          ...(['mom_1.31', 'mom_cp_1.60.00'].includes(version)
+            ? { stoneSkin: false, giantStrength: false } : {}),
           ...(modern ? { fear: false, immolation: false } : {}),
           ...(modern ? { mislead: false, hierophany: false, soulFlay: false } : {}),
           ...(version === 'com2_warlord_1.5.12.9'
@@ -2594,6 +2652,57 @@ function buildUnitCastProgram(version) {
       };
     }
   }
+  // C09.a.D / C09.a.M: the physical armor/strength casts. Their native writers are the
+  // `physicalSkinCastSteps` bodies the temporary flat placement uses, so the handler supplies
+  // admission and continuation only and no second writer appears.
+  //
+  // The two families' admissions differ in shape and the reason is evidential rather than
+  // stylistic. Modern reads `spells.ini` [24]'s group 1 — the friendly unit buff with no target
+  // predicate — so the only tests are ownership and cast-source occupancy. DOS has no recorded
+  // SPELLDAT class for any of the three, so it takes the evidenced non-class form `holyWeapon`
+  // and the elemental pair use: controller-is-caster plus the three-carrier presence test. There
+  // is deliberately no kind/race predicate on the DOS arm: that term belongs to class 15, and
+  // claiming it here would be asserting a class no source records.
+  {
+    const physicalKeys = (modern ? MODERN_C09_PHYSICAL_CAST_KEYS : DOS_C09_PHYSICAL_CAST_KEYS)
+      .filter(key => (modern ? modernC09KeyInScope : dosC09KeyInScope)(version, 'markedAbilities', key));
+    const physicalMarked = Object.fromEntries(physicalKeys.map(key => [key, true]));
+    for (const sourceStep of physicalSkinCastSteps(version, physicalMarked)) {
+      const key = sourceStep.sourceId;
+      if (!physicalKeys.includes(key)) continue;
+      const field = unitEnchantmentFieldFor(key, version);
+      make(`${key}.write`, () => [sourceStep], modern ? base : unit,
+        { destination: modern ? 'BaseUnits[0]' : 'calculated' });
+      program.handlers[key] = {
+        admit: (state, request, read) => {
+          if (modern) {
+            const current = read('calculated', 'units')[0];
+            const permanent = read('persistent', 'units')[0];
+            if (current.owner !== read('external', 'caster')) {
+              return { admitted: false, reason: 'current owner is not the caster' };
+            }
+            const present = permanent.OverlandEnchantmentFlags[field.modern]
+              || permanent.CombatEnchantmentFlags[field.modern];
+            return { admitted: !present, reason: present
+              ? `${key} already occupies an overland or combat source`
+              : 'friendly group-1 target with an empty cast source' };
+          }
+          if (read('calculated', 'controller_idx') !== 0) {
+            return { admitted: false, reason: 'current controller is not the caster' };
+          }
+          const present = read('persistent', 'enchantments')
+            | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
+          return { admitted: !(present & field.dos), reason: present & field.dos
+            ? `${key} is already present on a permanent, item or battle carrier`
+            : 'friendly target with no three-carrier collision' };
+        },
+        writeRoutine: `${key}.write`,
+        continue: modern
+          ? (state, request) => continueModernCombatCast(state, routines, request)
+          : (state, request) => continueDosCombatCast(state, routines, request),
+      };
+    }
+  }
   if (!modern) installDosStatSchedule(program, () => plan, () => input);
   return program;
 }
@@ -2735,6 +2844,19 @@ function qualifyUnitCastInputs(input, program) {
       // already positioned by the DOS schedule; the step bodies carry the block addresses.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
+    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+        && dosC09KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C09.a.D. Each consumer is a compiled block of `BU_Apply_Specials` whose address the step
+      // body carries; the admission is the non-class DOS form, for the reason stated at the scope
+      // helper — no SPELLDAT class exists for any of the three.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
+    } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
+        && modernC09KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C09.a.M. `spells.ini` [24] supplies the group and F264.1 supplies what the group's gate
+      // reads; the +5 consumer is `Units.RecalculateUnits.pas` $005A091D.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: modernC09Evidence(input.version) };
     } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
         && dosC08KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C08.D. The two casts are evidenced by their own SPELLDAT records and the class-1/15

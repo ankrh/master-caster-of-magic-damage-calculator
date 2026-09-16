@@ -297,6 +297,13 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'buffs:bless:cast': SCOPE_ALL,
   'buffs:holyArmor:cast': SCOPE_ALL,
   'buffs:invulnerability:cast': SCOPE_ALL,
+  // C09.a.D / C09.a.M. The physical armor/strength casts. Iron Skin's carrier is every build's —
+  // `UE_IRON_SKIN` on the three DOS engines and `EncIronSkin` on the two modern ones — while
+  // Stone Skin and Giant Strength are compiled into the two MoM builds alone, CoM 1 having
+  // reused both slots and the modern engine having neither block.
+  'buffs:ironSkin:cast': SCOPE_ALL,
+  'buffs:stoneSkin:cast': SCOPE_MOM,
+  'buffs:giantStrength:cast': SCOPE_MOM,
   'c:invulnerability:weaponImmunity': SCOPE_DOS,
   'buffs:invisibility:cast': SCOPE_ALL,
   'buffs:resistMagic:cast': SCOPE_ALL,

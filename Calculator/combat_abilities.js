@@ -1045,15 +1045,32 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // the file's `Example - ... End of Example` header comment; UnitCalcPre.CAS!NOTRIGHTEOUSWARD!+20 "%AND (GETENCHANTMENTFLAG(U,EncIronSkin,1)=0)"
   // and UnitCalcPre.CAS!NOSACRED!+4 "SETENCHANTMENTFLAG(U,EncIronSkin,0,1);" only
   // set the Iron Skin flag. Neither applies a stat.
-  if (hasAbil(abilities, 'ironSkin')) {
-    // PROVENANCE[ironSkin]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:6:7157204464b034c8f40530d5 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:5:1e9389176cf9e793db19626f
-    abilityStep('ironSkin', 'c', { ...beforeHolyArmor, writes: ['def'],
-      apply: u => { u.def += 5; } });
-  } else if (hasAbil(abilities, 'stoneSkin')) {
-    // PROVENANCE[stoneSkin]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/unitcalc.c@span:10:e6801f056adc81573e92ef9b
-    abilityStep('stoneSkin', 'c', { ...beforeHolyArmor, writes: ['def'],
-      apply: u => { u.def += 1; } });
-  }
+  //
+  // C09.a.D / C09.a.M convert both gates to the record. Each reads the projected boolean OR the
+  // native carrier — the disjunction `c:trueSight` uses (`stats_sequence.js`) — because native
+  // execution clears the mark and admits a cast instead, so a gate reading the ability map alone
+  // would make an admitted Iron Skin vanish.
+  //
+  // **The else-arm is per build, and both shapes are real.** MoM compiles one `if` / `else if`:
+  // 131:0x8F4F9 is `jmp 0x8F52C`, so a unit holding both bits gets +5 and never +6. CoM 1 has no
+  // else-arm at all — it dropped the Stone Skin block and reused 0x0800 for Focus Magic, and its
+  // Iron Skin block stands alone at com1:0x8F71F — and the modern engine compiles neither the
+  // block nor the flag. `c:stoneSkin` is `SCOPE_MOM` (`steps.js`), so the else-arm exists in
+  // exactly the two builds that compile it, and the Iron Skin step's own gate carries no Stone
+  // Skin term in any build. The suppression is therefore a property of the Stone Skin step, which
+  // is the only one of the two that MoM's `else` actually constrains.
+  const ironSkinPresentAt = (u, ctx) => hasAbil(abilities, 'ironSkin')
+    || unitEnchantmentPresent(u, version, 'ironSkin', ctx.base);
+  const stoneSkinPresentAt = (u, ctx) => hasAbil(abilities, 'stoneSkin')
+    || unitEnchantmentPresent(u, version, 'stoneSkin', ctx.base);
+  // PROVENANCE[ironSkin]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:6:7157204464b034c8f40530d5 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:5:1e9389176cf9e793db19626f
+  abilityStep('ironSkin', 'c', { ...beforeHolyArmor, writes: ['def'],
+    when: ironSkinPresentAt,
+    apply: u => { u.def += 5; } });
+  // PROVENANCE[stoneSkin]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/unitcalc.c@span:10:e6801f056adc81573e92ef9b
+  abilityStep('stoneSkin', 'c', { ...beforeHolyArmor, writes: ['def'],
+    when: (u, ctx) => !ironSkinPresentAt(u, ctx) && stoneSkinPresentAt(u, ctx),
+    apply: u => { u.def += 1; } });
 
   // Holy Armor: the `holyArmor` step in stats_sequence.js (version- and stat-conditional).
 

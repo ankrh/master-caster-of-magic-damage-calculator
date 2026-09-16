@@ -1271,6 +1271,13 @@ definePresets({
     version: V_MOM_131,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
+  giantStrengthZeroMelee: {
+    desc: 'Giant Strength on a unit with no melee: the melee point is gated on `bu->melee > 0` (131:0x8F607) and is refused, while the thrown +1 carries no such gate. atk 0, thrown 1+1=2, 100% hit vs 0 def → E[dmg]=2.0, the thrown channel alone. giantStrengthThrown is this card with base melee 1 and pins 4.000, so the pair separates the gated write from the ungated one.',
+    a: { atk:0, toHitMod:70, rtbType:'thrown', rtb:1, toHitRtbMod:70, hp:10, abilities: { giantStrength: true } },
+    b: { hp:10 },
+    version: V_MOM_131,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
+  },
   giantStrengthNotMissile: {
     desc: 'Giant Strength does NOT boost missile ranged: base 1 + GS → still 1 rtb → E[dmg]=1.0',
     a: { rtbType:'missile', rtb:1, toHitRtbMod:70, hp:10, abilities: { giantStrength: true } },

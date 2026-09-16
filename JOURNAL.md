@@ -4,6 +4,58 @@
 
 # Journal
 
+## 2026-09-16 - C09.a.D physical armor/strength, absorbing C09.a.M
+
+Three keys — Iron Skin, Stone Skin, Giant Strength — off the flat path onto native execution. The
+migration moved no number: a 66-row A/B probe over all five builds and every key subset is
+byte-identical once the `mode` field is normalised. 51 rows switch to cast; the 15 that stay flat
+are the `none` subset, which marks no key and so has no cast to admit.
+
+Iron Skin forced the scope. It is one step and one `SCOPE_ALL` origin row shared by all five
+versions, and the audit that ties a field-map entry to a positioned `buffs:<key>:cast` step applies
+across that row's whole scope — so it cannot be half-converted. C09.a.M was absorbed rather than
+leaving DOS reading the record while modern read the ability map.
+
+Admission had no class to key on. No SPELLDAT class and no SI is recorded for any of the three, and
+`P1.3` recovers a class per spell from its live entry, so C08.D's class-keyed gate could not be
+mirrored without inventing one. The evidenced non-class form — controller-is-caster plus the
+three-carrier presence test — is what `holyWeapon` and the elemental pair already use. On the modern
+side `spells.ini` [24] is group 1, so Iron Skin takes Guardian Wind's admission and a permanently
+Fantastic target does not refuse it; that is now the row's discriminating fixture, because group 1
+gives 3.000 where a group-15 gate would give 8.000.
+
+The reused CoM 1 slots are the hazard worth remembering. `UE_FOCUS_MAGIC = UE_STONE_SKIN` and
+`UE_ORIHALCON = UE_GIANT_STRENGTH` are `#define` aliases, so a raw-bit Stone Skin test on CoM 1
+reads Focus Magic's bit. The field map gained an optional `versions` list — presence, not a
+differing mask value, since no mask value differs by build. The first attempt claimed that made a
+wrong-build read "unrepresentable" and it did not: eleven sites still index the map directly, safe
+only because their key lists exclude the new keys. The review caught the overclaim, and the fix was
+to make the claim true rather than soften it — a scoped entry's `dos`/`modern` are now throwing
+getters with the identity behind a `WeakMap`, so `UNIT_ENCHANTMENT_FIELDS.stoneSkin.dos` halts, and
+an `ability_origins` block fails if the guard is removed.
+
+Two more claims were true in conclusion and false in reason, which is the pattern this row kept
+producing. Giant Strength's melee gate moved to the running record, and the comment said no DOS
+writer reaches melee in between; in fact `c:level`, `c:weapon` and `c:chaosSurge` all write it
+directly. The conclusion holds because each is a positive write gated on the running `u.atk > 0`, so
+melee keeps the sign it had at `base.atk` — which is what the comment says now. And the report
+claimed the corpus already pinned every number these keys produce; it did not. The three Iron/Stone
+Skin fixtures state no version at all and default to MoM, so modern Iron Skin had no fixture and the
+admission choice had nothing pinning it. Three fixtures were added and fourteen duplicated
+assertions removed from `derivation_stages`, where they were a second home for facts the corpus
+holds.
+
+Both halves of this row ran as subagents — implementation, then revision — with the coordinator
+verifying every reported number on its own unpiped run. Worth recording that each agent's *counts*
+survived independent checking and each agent's *prose* did not: the first overstated the probe as
+"all 66 rows moving", the second's review misattributed a line number by two. The numbers were the
+trustworthy part.
+
+F243 turned out to be implemented but never closed — commit 0ac43e0 landed both the live-figs seed
+and the positioned `alumniOfAcademy:figures` step, and its report records no outstanding decisions.
+Only the closure was skipped, so its body is deleted here. The `F279.5b20`/`5c23`/`5c25` and
+migration-plan references stay: they are dependency history, not pending work.
+
 ## 2026-09-16 - F282 Fiery Fury joins the modern cast scope
 
 Straightforward in outline — add the key, add its handler — and the interesting parts were all in

@@ -2934,8 +2934,12 @@ function prepareUnitStatCalculation(input, castMode = false) {
   }
   // These booleans are the combat reader's projection of native enchantment carriers.
   // Neither a requested cast nor a stale convenience flag can publish protection on its own.
+  // C09.a.D / C09.a.M add the physical three. `unitEnchantmentPresent` answers `false` where the
+  // build has no such carrier, so Stone Skin and Giant Strength publish nothing outside the two
+  // MoM builds rather than reading the slots CoM 1 reused.
   for (const key of ['resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor',
-    'invulnerability', 'flameBlade', 'guardianWind']) {
+    'invulnerability', 'flameBlade', 'guardianWind',
+    'ironSkin', 'stoneSkin', 'giantStrength']) {
     const present = !castMode && key === 'trueSight'
       ? !!statUnit.trueSight
       : unitEnchantmentPresent(statUnit, version, key, statRunContext.base);

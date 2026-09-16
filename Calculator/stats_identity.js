@@ -1464,7 +1464,47 @@ function disciplineCastTargetAdmitted(u, version) {
 }
 
 // Native enchantment carrier identities, shared by presence writes and readers.
+//
+// C09.a.D widens an entry with an optional `versions` list: the builds whose records carry this
+// enchantment at all. The shape is additive — every entry keeps its `dos` mask and its `modern`
+// flag name, so the seven `.dos` arithmetic sites and `FLAME_BLADE_FIELD`'s aliasing by both
+// `flameBlade` and `fieryBlade` are untouched — and an entry naming no `versions` is carried by
+// all five, which is what every pre-existing entry means today.
+//
+// **The list states presence, not a differing mask value.** No key's mask differs between builds;
+// what differs is whether the build has the carrier at all, and for two of this row's three keys
+// it does not. `UE_FOCUS_MAGIC = UE_STONE_SKIN` (0x0800) and `UE_ORIHALCON = UE_GIANT_STRENGTH`
+// (0x08000000) are `#define` aliases in `unitcalc.c` (:42, :58), so a raw-bit presence test for
+// Stone Skin or Giant Strength against a CoM 1 record would read Focus Magic's or Orihalcon's bit
+// and answer a different question. Reading every mask through `unitEnchantmentFieldFor` below is
+// what makes that unrepresentable rather than merely avoided — and "unrepresentable" is a claim
+// the entry itself has to carry, because the accessor is *not* the only expression that indexes
+// this map. Eleven sites still read `UNIT_ENCHANTMENT_FIELDS[key]` directly (`cast_execution.js`,
+// `stats.js`, this file), each from a fixed key list that happens to exclude these keys, so
+// convention alone would leave the guarantee resting on those lists never growing. A
+// version-scoped entry therefore answers `versions` and nothing else: its `dos` and `modern`
+// getters halt, and the accessor resolves the entry against a version to reach the value.
+// `ability_origins` pins the guard so removing it goes red rather than quiet.
+const CARRIER_BEHIND_ACCESSOR = new WeakMap();
+function versionScopedCarrier(fields, versions) {
+  const guard = name => {
+    throw new Error(`UNIT_ENCHANTMENT_FIELDS: '${name}' was read directly off a version-scoped `
+      + 'enchantment carrier. Read it through unitEnchantmentFieldFor(key, version), which answers '
+      + 'null where the build compiles no such carrier: the raw bit belongs to whichever effect '
+      + 'reused the slot (CoM 1 reuses 0x0800 for Focus Magic and 0x08000000 for Orihalcon).');
+  };
+  const entry = Object.freeze({ versions,
+    get dos() { return guard('dos'); }, get modern() { return guard('modern'); } });
+  CARRIER_BEHIND_ACCESSOR.set(entry, Object.freeze({ ...fields, versions }));
+  return entry;
+}
 const FLAME_BLADE_FIELD = Object.freeze({ modern: 'EncFlameBlade', dos: 0x00100000 });
+// Stone Skin and Giant Strength are compiled into the two MoM builds alone: CoM 1 dropped both
+// blocks and reused their slots (`unitcalc.c`, the Iron Skin block at com1:0x8F71F has no
+// `else if (ench & UE_STONE_SKIN)` arm and no Giant Strength block follows), and the modern
+// engine has neither — `Units.RecalculateUnits.pas` names `EncIronSkin` ($005A091D) and no
+// `EncStoneSkin` or `EncGiantStrength` anywhere.
+const MOM_ONLY_CARRIER_VERSIONS = Object.freeze(['mom_1.31', 'mom_cp_1.60.00']);
 const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   resistElements: { modern: 'EncResistElements', dos: 0x0200 },
   elementalArmor: { modern: 'EncElementalArmor', dos: 0x0400 },
@@ -1478,12 +1518,41 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   guardianWind: { modern: 'EncGuardianWind', dos: 0x00000002 },
   transmuteEquipment: { modern: 'EncTransmuteEquipment' },
   rust: { modern: 'EncRust' },
+  // C09.a.D / C09.a.M. Iron Skin is the one of the three every build carries: `UE_IRON_SKIN`
+  // 0x1000 in all three DOS builds (131:0x8F4C8, com1:0x8F71F) and `EncIronSkin` = 21 in both
+  // modern ones (`MASTER.CAS`, `Units.RecalculateUnits.pas` $005A091D).
+  ironSkin: { modern: 'EncIronSkin', dos: 0x1000 },
+  stoneSkin: versionScopedCarrier({ dos: 0x0800 }, MOM_ONLY_CARRIER_VERSIONS),
+  giantStrength: versionScopedCarrier({ dos: 0x08000000 }, MOM_ONLY_CARRIER_VERSIONS),
 });
 
-function unitEnchantmentPresent(record, version, key, permanent) {
+// The one accessor for a carrier identity. It answers the version question every reader of the
+// map now has to ask, and returns `null` where this build holds no such carrier. An unknown key
+// halts, as it did before: a typo is a wiring mistake, not an absent enchantment.
+function unitEnchantmentFieldFor(key, version) {
   const field = UNIT_ENCHANTMENT_FIELDS[key];
-  if (!field) throw new Error(`unitEnchantmentPresent: unknown enchantment '${key}'`);
-  if (version.startsWith('com2_')) return !!record.EnchantmentFlags[field.modern];
+  if (!field) throw new Error(`unitEnchantmentFieldFor: unknown enchantment '${key}'`);
+  if (!field.versions) return field;
+  if (!field.versions.includes(version)) return null;
+  // The resolved identity, which is the only object whose mask can be read.
+  return CARRIER_BEHIND_ACCESSOR.get(field);
+}
+
+function unitEnchantmentPresent(record, version, key, permanent) {
+  const field = unitEnchantmentFieldFor(key, version);
+  // No carrier in this build: the enchantment cannot stand on this record, and reading the raw
+  // bit would read whichever effect reused the slot.
+  if (!field) return false;
+  if (version.startsWith('com2_')) {
+    // Fail loud rather than defaulting: an entry that names no modern flag and no `versions` has
+    // not said whether this build carries it, and answering `false` would be inventing the answer.
+    if (!field.modern) {
+      throw new Error(`unitEnchantmentPresent: '${key}' names no modern enchantment flag and no `
+        + `version scope, so ${version}'s answer for it is not established `
+        + '(UNIT_ENCHANTMENT_FIELDS, Calculator/stats_identity.js)');
+    }
+    return !!record.EnchantmentFlags[field.modern];
+  }
   for (const carrier of ['enchantments', 'item_enchantments']) {
     if (!Number.isInteger(record[carrier])) {
       throw new TypeError(`unitEnchantmentPresent: calculated ${carrier}=${record[carrier]}; expected an integer enchantment mask`);
@@ -1530,6 +1599,47 @@ function protectionCastStep(version, marked, key) {
       if (modern) u.CombatEnchantmentFlags[field.modern] = true;
       else u.enchantments = (u.enchantments | field.dos) >>> 0;
     } };
+}
+
+// C09.a.D / C09.a.M: the physical armor/strength casts. One native writer per cast, shared by the
+// admitted handler and F279.5's temporary flat placement, exactly as the elemental pair above is.
+// Admission and continuation belong to the positioned caller.
+//
+// All three are emitted for every build and the canonical scope drops the two the build does not
+// compile (`steps.js`), which is the same route `c:stoneSkin` already takes. The `apply` still
+// asks `unitEnchantmentFieldFor` and halts on a missing carrier rather than writing a slot some
+// other effect owns.
+function physicalSkinCastSteps(version, marked) {
+  const modern = version.startsWith('com2_');
+  const labels = { ironSkin: 'Iron Skin', stoneSkin: 'Stone Skin', giantStrength: 'Giant Strength' };
+  const cast = key => ({
+    sourceId: key, sourceLabel: labels[key],
+    writes: [modern ? 'CombatEnchantmentFlags' : 'enchantments'], recordValues: true,
+    when: () => !!marked[key],
+    apply: u => {
+      const field = unitEnchantmentFieldFor(key, version);
+      if (!field) {
+        throw new Error(`${key}:cast has no ${version} enchantment carrier; expected a build whose `
+          + 'record holds this enchantment (UNIT_ENCHANTMENT_FIELDS, Calculator/stats_identity.js)');
+      }
+      if (modern) u.CombatEnchantmentFlags[field.modern] = true;
+      else u.enchantments = (u.enchantments | field.dos) >>> 0;
+    },
+  });
+  return [
+    // The modelled layer is the combat one, and that is a choice rather than a consequence:
+    // `spells.ini` [24] is `CastingLocation=0`, the file legend's "overland and combat", so the
+    // engine admits either arm and the card's single boolean cannot say which one made the write.
+    // Both merge into the selector-0 aggregate the consumer reads, so the two are
+    // indistinguishable downstream. This is the reasoning `insulation:cast` states for the same
+    // byte (C11.M, above).
+    // PROVENANCE[ironSkin:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=the consumer is reconstructed on both engine families - `unitcalc.c` 131:0x8F4C8 and com1:0x8F71F, and `Units.RecalculateUnits.pas` $005A091D - and both modern builds' `spells.ini` [24] fixes the record's SpellTypeGroup (1), CastingLocation (0) and EnchantmentID (21), which is what the modern admission is read off. What is unverified is the cast's own write of its own carrier: no supported source reconstructs one, no SPELLDAT class or SI is recorded for Iron Skin on the DOS side, and that the card's mark is evidence the cast landed is the calculator's own assumption, stated in CLAUDE.md under Damage calculator purpose and non-goals; pointer=Reference docs/Script source/CoM2 1.05.11 base/spells.ini
+    statStep({ id: 'ironSkin:cast', phase: 'buffs', ...cast('ironSkin') }),
+    // PROVENANCE[stoneSkin:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00; gap=the consumer is reconstructed at `unitcalc.c` 131:0x8F4FB as the else-arm of the Iron Skin block, and the slot is MoM's alone - CoM 1 dropped the block and reused 0x0800 for Focus Magic (`unitcalc.c`:42). What is unverified is the cast's own write of its own carrier: MoM ships no spell table this project has transcribed, no SPELLDAT class or SI is recorded for Stone Skin, and that the card's mark is evidence the cast landed is the calculator's own assumption; pointer=Reference docs/DOS reconstructed/unitcalc.c
+    statStep({ id: 'stoneSkin:cast', phase: 'buffs', ...cast('stoneSkin') }),
+    // PROVENANCE[giantStrength:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00; gap=the consumer is reconstructed at `unitcalc.c` 131:0x8F5F4, and the slot is MoM's alone - CoM 1 reused 0x08000000 for Orihalcon (`unitcalc.c`:58). What is unverified is the cast's own write of its own carrier: MoM ships no spell table this project has transcribed, no SPELLDAT class or SI is recorded for Giant Strength, and that the card's mark is evidence the cast landed is the calculator's own assumption; pointer=Reference docs/DOS reconstructed/unitcalc.c
+    statStep({ id: 'giantStrength:cast', phase: 'buffs', ...cast('giantStrength') }),
+  ];
 }
 
 function protectionCastSteps(version, marked) {

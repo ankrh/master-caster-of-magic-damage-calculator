@@ -584,7 +584,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   ],
   giantStrength: [
     { origin: 'buffs', versions: SCOPE_MOM,
-      producers: ['cast:Giant Strength writes its flag on the unit'] },
+      producers: ['step:buffs:giantStrength:cast'] },
   ],
   godsPlayDices: [
     { origin: 'nonRecord', versions: SCOPE_WARLORD,
@@ -731,7 +731,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   ],
   ironSkin: [
     { origin: 'buffs', versions: SCOPE_ALL,
-      producers: ['cast:Iron Skin writes its flag on the unit'] },
+      producers: ['step:buffs:ironSkin:cast'] },
   ],
   landLinking: [
     { origin: 'buffs', versions: SCOPE_COM_PLUS,
@@ -1223,7 +1223,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   ],
   stoneSkin: [
     { origin: 'buffs', versions: SCOPE_MOM,
-      producers: ['cast:Stone Skin writes its flag on the unit'] },
+      producers: ['step:buffs:stoneSkin:cast'] },
   ],
   stoningGaze: [
     { origin: 'template', versions: SCOPE_ALL,

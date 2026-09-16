@@ -385,12 +385,19 @@ function runDerivationStageChecks(ctx) {
   // flag off the record at its own position, and the five Outlander reform writes appear because
   // their `when` reads the reform record this harness does not supply — so emission is a superset
   // and the `when` is the gate (F202, F244.3d, F244.3e).
+  //
+  // C09.a.D adds `ironSkin` and `stoneSkin` to the unasked-for set, for exactly the reason `lucky`
+  // and `rebuild` are already in it: each now reads its native carrier off the record at its own
+  // position rather than reading the card's ability map, so it has to be emitted whether or not
+  // this harness marks it. A step emitted only where the card marks the key could never fire from
+  // a carrier an admitted cast wrote, which is the whole point of the migration. The claim this
+  // assertion makes — source order, emission as a superset, the `when` as the gate — is unchanged.
   assertEqual(mixed.map(step => step.id).join(','),
-    'holyBonus,lucky,prayer,rust,favoredTerrain,armorclad,militaryDrilling,powerEngine,'
-    + 'temporalDrive,magitekScience,artificer,rebuild',
+    'holyBonus,lucky,prayer,ironSkin,stoneSkin,rust,favoredTerrain,armorclad,militaryDrilling,'
+    + 'powerEngine,temporalDrive,magitekScience,artificer,rebuild',
     'Steps are emitted in source order, which the caller partitions by phase');
   assertEqual(mixed.map(step => step.phase).join(','),
-    'e,c,c,d,d,training,training,training,training,training,training,buffs',
+    'e,c,c,c,c,d,d,training,training,training,training,training,training,buffs',
     'Emission order is not phase order');
 }
 
@@ -924,7 +931,10 @@ function runCastExecutionChecks(ctx) {
         cell.status === 'unresolved' && cell.reason.includes('Custom19')),
       'Warlord: the execution ledger names the conflicting native field');
     }
-    const fallback = ctx.deriveUnitStats({ ...supplied, markedAbilities: { ...supplied.markedAbilities, ironSkin: true } });
+    // The key here only has to be one this executor has not migrated, so that the run falls back.
+    // It was `ironSkin` until C09.a.D migrated it; `lionheart` is the replacement and is owned by
+    // C09.b, which will have to move it again for the same reason.
+    const fallback = ctx.deriveUnitStats({ ...supplied, markedAbilities: { ...supplied.markedAbilities, lionheart: true } });
     assertEqual(fallback.castExecution.mode, 'flat', `${version}: unmigrated extra effect keeps the whole run flat`);
     assert(fallback.castExecution.qualification.cells.some(cell => cell.status === 'unresolved'),
       `${version}: fallback retains an explicit outstanding-coverage ledger`);
@@ -2226,6 +2236,93 @@ function runSummonAndAuraChecks(ctx) {
   // The two do not stack: one blade flag, one melee bonus.
   const both = c08m('com2_warlord_1.5.12.9', { fieryFury: true, flameBlade: true });
   assertEqual(both.atk, 7, 'Warlord: Fiery Fury and Flame Blade share one melee bonus');
+
+  // C09.a.D / C09.a.M: the physical armor/strength casts — Iron Skin, Stone Skin, Giant Strength.
+  //
+  // **What is asserted here is structural, and the numbers are fixtures.** The migration moved no
+  // number: an A/B probe over all five builds and every subset of the three keys left
+  // `PROBE.before.txt` and `PROBE.after.txt` byte-identical once the `mode` field is normalised,
+  // so no value moved on any of the 66 rows. (51 of those rows move `flat` -> `cast`; the other 15
+  // are the `none` subset, which marks no key and so has no cast to admit.) The arithmetic the
+  // corpus already pinned it keeps pinning — `ironSkinDef`, `stoneSkinDef`,
+  // `ironSkinStoneSkinNoStack` and the three `giantStrength*`, all of them MoM — and the three
+  // cases it did *not* cover entered as fixtures rather than as assertions here:
+  // `ironSkinDefCoM2`, `ironSkinReachesPermanentFantasticCoM2` (the discriminating one: group 1
+  // admits for def 7 where a group-15 gate would refuse for 2) and `giantStrengthZeroMelee`.
+  // What belongs here is the part no published number reaches — which admission runs, what
+  // refuses a repeat, and which builds have the carrier at all — this being the suite whose row
+  // names cast admission and record ownership.
+  //
+  // The DOS admission is the non-class form, and that is forced rather than chosen: no SPELLDAT
+  // class or SI is recorded for any of the three, so C08.D's class-1/class-15 split above cannot
+  // be mirrored without inventing a gate. Hence no kind/race predicate is asserted here — the
+  // absence is the claim.
+  {
+    const c09Card = (version, marked, over = {}) => ctx.deriveUnitStats(baseUnitInput({ version,
+      identity: c08Identity(version, 'High Men'),
+      atk: 3, def: 2, res: 3, hp: 8, markedAbilities: marked, ...over }));
+    for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+      // CoM 1 reused 0x0800 for Focus Magic and 0x08000000 for Orihalcon, so Iron Skin is the only
+      // one of the three it carries.
+      const keys = version === 'com_6.08' ? ['ironSkin'] : ['ironSkin', 'stoneSkin', 'giantStrength'];
+      for (const key of keys) {
+        const run = c09Card(version, { [key]: true });
+        assertEqual(run.castExecution.mode, 'cast',
+          `${version}: a marked ${key} uses native execution`);
+        assert(c08Admission(run).every(event => event.admitted),
+          `${version}: the non-class DOS admission admits an ordinary friendly target for ${key}`);
+        // The mark is cleared, so the admitted handler's routine is the single route in.
+        assertEqual(run.castExecution.invocations
+          .filter(call => call.routine === `${key}.write`).length, 1,
+        `${version}: the admitted ${key} writes its carrier exactly once`);
+        // The three-carrier presence test, read against the mask the first attempt wrote.
+        const program = ctx.buildUnitCastProgram(version);
+        const input = baseUnitInput({ version, identity: c08Identity(version, 'High Men'),
+          atk: 3, def: 2, res: 3, hp: 8, markedAbilities: { [key]: true } });
+        const state = ctx.createCastState(version, program.prepare(input));
+        const request = ctx.unitCastRequests(input)[0];
+        ctx.executeCastRequests(state, program,
+          [request, { ...request, id: `${request.id}:second` }]);
+        const admissions = state.events.filter(event => event.kind === 'admission');
+        assert(admissions[0].admitted && !admissions[1].admitted,
+          `${version}: a repeated ${key} is refused from its own battle carrier`);
+      }
+    }
+    // MoM's else-arm (+5 and never +6), the two defence writes and Giant Strength's melee point
+    // are numbers, so they are fixtures and not assertions: `ironSkinDef`, `stoneSkinDef`,
+    // `ironSkinStoneSkinNoStack`, `giantStrengthMelee` and `giantStrengthZeroMelee`, the last of
+    // which pins `bu->melee > 0` (131:0x8F607) against a base-0 melee card whose thrown +1 still
+    // lands. Restating them here would give each fact a second home.
+    //
+    // CoM 1 and both modern builds compile neither block, so the executor may not invent a cast.
+    for (const version of ['com_6.08', 'com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+      const modernShape = version.startsWith('com2') ? { modernAttacks: {} } : {};
+      for (const key of ['stoneSkin', 'giantStrength']) {
+        assertEqual(ctx.unitCastRequests(baseUnitInput({ version, ...modernShape,
+          identity: c08Identity(version, 'High Men'),
+          markedAbilities: { [key]: true } })).length, 0,
+        `${version}: has no ${key} record, so a stated one is no cast request`);
+      }
+    }
+    // C09.a.M. `spells.ini` [24] is `SpellTypeGroup=1` in both modern builds — the ordinary
+    // friendly unit buff with no target predicate — so Iron Skin takes Guardian Wind's admission
+    // and not Flame Blade's group-15 shape. The Fantastic card is what separates the two.
+    for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+      const iron = c08m(version, { ironSkin: true });
+      assertEqual(iron.castExecution.mode, 'cast',
+        `${version}: a marked Iron Skin uses native execution`);
+      assert(c08mAdmissions(iron).every(event => event.admitted),
+        `${version}: group 1 admits an ordinary friendly target`);
+      assertEqual(iron.castExecution.invocations
+        .filter(call => call.routine === 'ironSkin.write').length, 1,
+      `${version}: the cleared mark leaves the admitted request as the only carrier write`);
+      // The +5 the admission reaches on each card is `ironSkinDefCoM2` and
+      // `ironSkinReachesPermanentFantasticCoM2`; what is asserted here is the admission itself.
+      const fantastic = c08m(version, { ironSkin: true }, { fantastic: true });
+      assert(c08mAdmissions(fantastic).every(event => event.admitted),
+        `${version}: group 1 carries no target predicate, so permanent Fantastic does not refuse it`);
+    }
+  }
 
   // C11.D closes the DOS half of the elemental casts. F272.3 already migrated the two requests
   // themselves, and the checks above it assert their admission, carrier and continuation

@@ -483,6 +483,21 @@ definePresets({
     b: { hp:10, abilities: { ironSkin: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.500, sdDmgToB: 1.025 },
   },
+  ironSkinDefCoM2: {
+    desc: 'Iron Skin on CoM 2: the +5 Def at $005A091D. 8 atk 100% hit vs def 0 + Iron Skin → def 5, 100% block → 5 of the 8 hits blocked → E[dmg]=3.0. ironSkinDef is the same claim on MoM; refuse the cast and def 0 leaves all 8.',
+    version: V_COM2,
+    a: { atk:8, hitChance:70, hp:10 },
+    b: { def:0, toBlkMod:70, hp:10, abilities: { ironSkin: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
+  },
+  ironSkinReachesPermanentFantasticCoM2: {
+    desc: 'Iron Skin is `spells.ini` [24] SpellTypeGroup=1, not group 15, so a permanently fantastic target is admitted: 10 atk 100% hit vs def 2 + Iron Skin → def 7, 100% block → E[dmg]=3.0. This is what pins the admission choice — under a group-15 gate the cast would be refused, def would stay 2 and the number would be 8.000, as disciplineCastRefusedOnPermanentFantasticCoM2 shows that arm doing on the same permanent record.',
+    version: V_COM2,
+    a: { atk:10, hitChance:70, hp:10 },
+    b: { def:2, toBlkMod:70, hp:20, identity: { isHero:false, baseRace:'Life', baseFantastic:true },
+      abilities: { ironSkin: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
+  },
   ironSkinStoneSkinNoStack: {
     desc: 'Iron Skin + Stone Skin do not stack: only +5 Def applies (not +6). 5 atk 100% hit vs def 5 → E[blocks]=1.5 → E[dmg]=3.5',
     a: { atk:5, toHitMod:70, hp:10 },
@@ -490,7 +505,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.500, sdDmgToB: 1.025 },
     vacuity: {
       'b.ability.stoneSkin':
-        'Keep, and the absence is the rule under test: the two writes are one `if` / `else if` (combat_abilities.js:961-969), so Iron Skin supersedes Stone Skin rather than stacking with it. ironSkinDef is this fixture with Stone Skin removed and pins the same 3.500, which is the control; make them independent writes and def 6 drops this to 3.200. The +1 is not inert in general - holyArmorStacksWithStoneSkin has it stack with Holy Armor for def 3.',
+        'Keep, and the absence is the rule under test: MoM compiles the two writes as one `if` / `else if` - 131:0x8F4F9 is `jmp 0x8F52C` - and since C09.a.D the calculator carries that else-arm as the Stone Skin step\'s own gate, which fires only where Iron Skin is absent (`combat_abilities.js`, the `c:stoneSkin` step). So Iron Skin supersedes Stone Skin rather than stacking with it. ironSkinDef is this fixture with Stone Skin removed and pins the same 3.500, which is the control; make them independent writes and def 6 drops this to 3.200. The +1 is not inert in general - holyArmorStacksWithStoneSkin has it stack with Holy Armor for def 3.',
     },
   },
 

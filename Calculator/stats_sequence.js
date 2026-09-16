@@ -83,6 +83,9 @@ function baseStatSteps(ctx) {
     ...permanentCastFlagSteps(version, cardMarkedAbilities, castMode),
     ...elementalCastSteps(version, cardMarkedAbilities),
     ...protectionCastSteps(version, cardMarkedAbilities),
+    // C09.a.D / C09.a.M: Iron Skin in every build, Stone Skin and Giant Strength in the two MoM
+    // builds the canonical scope keeps them in.
+    ...physicalSkinCastSteps(version, cardMarkedAbilities),
     ...(version.startsWith('com2_') ? [] : [dosInvulnerabilityWeaponImmunityStep()]),
     ...remainingRustTargetCastSteps(version, cardMarkedAbilities),
     // F279.5 removes flat assumed-admission placement; executor uses these native stores.
@@ -1687,9 +1690,28 @@ function magicCalcBinaryStatSteps(ctx) {
       } }),
     // PROVENANCE[giantStrength]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/unitcalc.c@span:12:d3b7235f7b74f0d7c75b9b2f | Reference docs/DOS reconstructed/unitcalc.c@span:10:89de343d2e17866257ac560a
     statStep({ id: 'giantStrength', phase: 'c', writes: ['atk', ...strengthFields],
-      when: () => !!(abilities && abilities.giantStrength),
+      // C09.a.D: the projected boolean OR the native carrier, `c:trueSight`'s disjunction.
+      when: (u, runCtx) => !!(abilities && abilities.giantStrength)
+        || unitEnchantmentPresent(u, version, 'giantStrength', runCtx.base),
       apply: (u, runCtx) => {
-        if (hasMeleeAttackAt(runCtx)) u.atk += 1;
+        // `bu->melee > 0` (131:0x8F607) reads the **running** battle record at this block's own
+        // rank, not the `a:baseCopy` snapshot `hasMeleeAttackAt` reads. C09.a.D converts this one
+        // call site and not the helper: it is shared by ~12 other steps and quoted verbatim in
+        // four preset vacuity declarations, so changing it would move numbers across Lionheart,
+        // the level ladder, Bless, Weakness and the blade bonus.
+        //
+        // **The conversion is unwitnessable on DOS**, and that is recorded here so it is not
+        // rediscovered — but the reason is sign preservation, not a single writer. Not every
+        // DOS-reachable melee writer between `a:baseCopy` and this block goes through
+        // `addToSlot(u, ctx, 'melee', …)`, whose gate *is* `hasMeleeAttackAt`: `c:level` (below),
+        // `c:weapon` (`stats.js`, `weaponMeleeOpen`) and `c:chaosSurge` (below) write melee
+        // directly. All three are *positive* writes gated on the running `u.atk > 0`, and every
+        // other step before this block either uses `addToSlot` or leaves melee alone. So melee
+        // keeps the sign it had at `base.atk`: at 0 both tests are false, above 0 both are true,
+        // and no card separates them. A future *negative* melee writer placed ahead of this block
+        // would break that and make the two reads diverge. The write is made this way because it
+        // is what the engine reads, not because a number moved.
+        if (u.atk > 0) u.atk += 1;
         // +1 Thrown only: not missile/boulder/magic ranged, and not breath.
         for (const c of channels) {
           if (slotHasThrown(u, c)) u[c.strengthField] += 1;

@@ -140,10 +140,16 @@ const CHAIN_MOM_1_31 = versionChain('mom_1.31', [
   // Bless joined them in F244.3g, when the owned Marionette's Life-ascension `EncBless` write made
   // `bless` a record field; its control is offered in every engine, so the step is too.
   'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:undead:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
+  // C09.a.D. Order within the phase is this list's own ruling, as it is for its neighbours: the
+  // three writes touch disjoint carriers and no source ranks them against the casts above.
+  'buffs:ironSkin:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
   'buffs:invisibility:cast',
+  // C09.a.D. Stone Skin and Giant Strength are the two MoM builds' alone — CoM 1 reused both
+  // slots and the modern engine compiles neither block.
+  'buffs:stoneSkin:cast', 'buffs:giantStrength:cast',
   'debuffs:weakness:cast', 'debuffs:blackSleep:cast', 'debuffs:shatter:cast',
   'debuffs:vertigo:cast', 'debuffs:warpAttack:cast', 'debuffs:warpDefense:cast',
   'debuffs:warpResist:cast', 'debuffs:mindStorm:cast', 'a:dos.constructor.mutationRead',
@@ -180,10 +186,16 @@ const CHAIN_MOM_CP_1_60 = versionChain('mom_cp_1.60.00', [
   // Bless joined them in F244.3g, when the owned Marionette's Life-ascension `EncBless` write made
   // `bless` a record field; its control is offered in every engine, so the step is too.
   'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:undead:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
+  // C09.a.D. Order within the phase is this list's own ruling, as it is for its neighbours: the
+  // three writes touch disjoint carriers and no source ranks them against the casts above.
+  'buffs:ironSkin:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
   'buffs:invisibility:cast',
+  // C09.a.D. Stone Skin and Giant Strength are the two MoM builds' alone — CoM 1 reused both
+  // slots and the modern engine compiles neither block.
+  'buffs:stoneSkin:cast', 'buffs:giantStrength:cast',
   'debuffs:weakness:cast', 'debuffs:blackSleep:cast', 'debuffs:shatter:cast',
   'debuffs:vertigo:cast', 'debuffs:warpAttack:cast', 'debuffs:warpDefense:cast',
   'debuffs:warpResist:cast', 'debuffs:mindStorm:cast', 'a:dos.constructor.mutationRead',
@@ -225,6 +237,9 @@ const CHAIN_COM_6_08 = versionChain('com_6.08', [
   // immunity refuses is never made, rather than made and stripped (F244.3b). Order within a phase
   // is this list's own ruling — the writes touch disjoint fields, and no source ranks them.
   'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:undead:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
+  // C09.a.D. Order within the phase is this list's own ruling, as it is for its neighbours: the
+  // three writes touch disjoint carriers and no source ranks them against the casts above.
+  'buffs:ironSkin:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -283,6 +298,8 @@ const CHAIN_COM2_1_05_11 = versionChain('com2_1.05.11', [
   // ruling: the writes touch disjoint fields and no source ranks them (F244.3b).
   'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:undead:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:discipline:cast',
   'buffs:haste:cast', 'buffs:spellLock:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
+  // C09.a.M. Iron Skin is the one of the physical three the modern engine compiles.
+  'buffs:ironSkin:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -395,6 +412,8 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // on the record before region `b` reads it. Order within the phase is this list's ruling.
   'buffs:rebuild:cast', 'buffs:fieryFury:cast', 'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:teleporting:cast', 'buffs:undead:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast',
   'buffs:discipline:cast', 'buffs:haste:cast', 'buffs:spellLock:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
+  // C09.a.M. Iron Skin is the one of the physical three the modern engine compiles.
+  'buffs:ironSkin:cast',
   // Transmute Equipment's two writes are one block of `OLSpell.CAS`, in its own line order:
   // the permanent flag first, then the non-hero arm's material re-equip (F256.2). The flag is
   // what `b:transmuteEquipment:heroAugment` reads 298 lines into `UnitCalcPre.CAS`, and the
@@ -524,14 +543,18 @@ const CAST_REQUEST_CHAINS = Object.freeze({
   // `immunities`, which the phase table ranks ahead of every `buffs` cast, and Flame Blade
   // joins the beneficial casts. Metal Fires is not here — SPELLDAT gives it class 10, a
   // battlefield global with no unit target, so it is no unit cast request at all.
-  'mom_1.31': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'flameBlade', 'undead']),
-  'mom_cp_1.60.00': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'flameBlade', 'undead']),
-  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'flameBlade', 'undead']),
+  // C09.a.D adds the physical armor/strength casts among the `buffs`. Iron Skin is every DOS
+  // build's; Stone Skin and Giant Strength are the two MoM builds' alone, CoM 1 having reused
+  // both enchantment slots.
+  'mom_1.31': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'flameBlade', 'undead']),
+  'mom_cp_1.60.00': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'flameBlade', 'undead']),
+  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'flameBlade', 'undead']),
   // C08.M adds the modern blade/wind pair, and Warlord's Fiery Fury beside them. Guardian Wind
   // leads for the same reason it does on the DOS chains — its origin row is `immunities`. Flame
   // Blade and Fiery Fury are `buffs`, and the fury precedes the blade because the script's
   // non-Fantastic arm derives `EncFlameBlade` from `EncFieryFury`.
-  'com2_1.05.11': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'undead', 'flameBlade', 'mislead', 'fear', 'immolation']),
+  // C09.a.M adds Iron Skin, the one of the physical three the modern engine compiles.
+  'com2_1.05.11': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'undead', 'flameBlade', 'mislead', 'fear', 'immolation']),
   // C11.M adds Warlord's Insulation and Transmute Equipment. Transmute Equipment joins the
   // leading overland group — `spells.ini` [264] is `CastingLocation=1`, overland only, like
   // Sanctify, Spirit Link and Apotheosis — and every overland request has to precede the combat
@@ -540,6 +563,8 @@ const CAST_REQUEST_CHAINS = Object.freeze({
   'com2_warlord_1.5.12.9': Object.freeze(['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment',
     'guardianWind', 'holyWeapon',
     'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability',
+    // C09.a.M. Iron Skin is the one of the physical three the modern engine compiles.
+    'ironSkin',
     'fieryFury', 'flameBlade', 'insulation',
     'undead', 'teleporting', 'hierophany', 'soulFlay', 'mislead', 'fear', 'immolation', 'rust']),
 });

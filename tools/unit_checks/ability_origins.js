@@ -199,6 +199,44 @@ function runAbilityOriginChecks(ctx) {
   assertCompatibilityReads();
   for (const key of Object.keys(COMPATIBILITY_ABILITY_KEYS)) universe.add(key);
 
+  // C09.a.D: a version-scoped carrier's mask is reachable only through `unitEnchantmentFieldFor`.
+  // The accessor is not the only expression that indexes `UNIT_ENCHANTMENT_FIELDS` — eleven sites
+  // still read it directly, each from a fixed key list that today excludes the scoped keys — so
+  // what stands between a future site and `stoneSkin.dos` on CoM 1, which is Focus Magic's bit, is
+  // the entry's own guard rather than that convention. This is what fails if the guard is removed.
+  const enchantmentFields = read('UNIT_ENCHANTMENT_FIELDS');
+  const fieldFor = read('unitEnchantmentFieldFor');
+  const scopedCarriers = Object.keys(enchantmentFields)
+    .filter(key => enchantmentFields[key].versions);
+  assert(scopedCarriers.length > 0,
+    'at least one enchantment carrier is version-scoped, so this check has a subject');
+  for (const key of scopedCarriers) {
+    for (const prop of ['dos', 'modern']) {
+      let halted = false;
+      try { void enchantmentFields[key][prop]; } catch { halted = true; }
+      assert(halted, `UNIT_ENCHANTMENT_FIELDS.${key}.${prop} halts when it is read outside `
+        + 'unitEnchantmentFieldFor: in a build that compiles no such carrier the raw bit belongs '
+        + 'to whichever enchantment reused the slot');
+    }
+    for (const version of versions) {
+      const resolved = fieldFor(key, version);
+      if (enchantmentFields[key].versions.includes(version)) {
+        assert(resolved && Number.isInteger(resolved.dos),
+          `${key} resolves to its own mask in ${version}, which compiles the carrier`);
+      } else {
+        assertEqual(resolved, null,
+          `${key} has no carrier in ${version}, so the accessor answers null rather than a mask`);
+      }
+    }
+  }
+  // The unscoped entries stay plainly readable, which is what makes the guard a statement about
+  // version scope and not a blanket over the map.
+  for (const key of Object.keys(enchantmentFields).filter(k => !enchantmentFields[k].versions)) {
+    assert(typeof enchantmentFields[key].modern === 'string'
+      || Number.isInteger(enchantmentFields[key].dos),
+    `${key} is carried by every build, so its identity is readable without a version`);
+  }
+
   assertSameKeyList(Object.keys(table).sort(), [...universe].sort(),
     'The origin table names exactly the ability keys the defs and the record-field '
     + 'lists expose');

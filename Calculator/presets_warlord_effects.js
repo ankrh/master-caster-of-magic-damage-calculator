@@ -27,7 +27,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.ironSkin':
-        'Keep, and the absence is the rule under test. Berserk writes an absolute `u.def = 0` (stats_sequence.js:1186) and `c:ironSkin` stands ahead of `c:berserk` in the MoM 1.31 chain (stats_manifests.js:137 and :141), so Iron Skin\'s +5 at combat_abilities.js:964 is overwritten rather than added and cannot reach the block roll. Berserk is the live half. berserkSetsDefToZero is the nearest control at the same 4.0, but not a one-value sibling: it carries b.def 5 in place of the Iron Skin grant.',
+        'Keep, and the absence is the rule under test. Berserk writes an absolute `u.def = 0` (stats_sequence.js:1186) and `c:ironSkin` stands ahead of `c:berserk` in the MoM 1.31 chain (stats_manifests.js:137 and :141), so Iron Skin\'s +5 at combat_abilities.js:1069 is overwritten rather than added and cannot reach the block roll. Berserk is the live half. berserkSetsDefToZero is the nearest control at the same 4.0, but not a one-value sibling: it carries b.def 5 in place of the Iron Skin grant.',
     },
   },
 

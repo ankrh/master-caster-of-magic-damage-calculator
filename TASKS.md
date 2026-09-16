@@ -25,8 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 53 | **C09.a.D** | physical armor/strength. Exact cells/dependencies/acceptance in the filed plan. |
-| 54 | **C09.a.M** | physical armor/strength. Exact cells/dependencies/acceptance in the filed plan. |
 | 55 | **C09.b.D** | figure-dependent life buffs. Exact cells/dependencies/acceptance in the filed plan. |
 | 56 | **C09.b.M** | figure-dependent life buffs. Exact cells/dependencies/acceptance in the filed plan. |
 | 57 | **C09.c.D** | terrain/wraith packages. Exact cells/dependencies/acceptance in the filed plan. |
@@ -213,6 +211,8 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 | 238 | **F291** | Record that the DOS elemental closure covers the loadout and blade/wind combinations. |
 | 239 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. |
 | 240 | **F293** | The modern group-15 permanent-Fantastic refusal gets discriminating fixtures. |
+| 241 | **F294** | `DOS_SPECIALS_FLAGS` is a second home for the DOS enchantment masks. |
+| 242 | **F295** | Warlord's Arcane Ward and Power of Nature `EncIronSkin` writes are unmodelled. |
 
 ## Filed F279 migration work
 
@@ -532,6 +532,45 @@ Add discriminating preset fixtures for the refusal and its admitted sibling, per
 modern build. Do not change behaviour: the cast path already matches the binary. The flat path's
 wrong grant is F279.5's to delete, not this item's to fix — this item is what will catch it if the
 deletion regresses.
+
+### F294 — `DOS_SPECIALS_FLAGS` is a second home for the DOS enchantment masks
+
+Category: **other**. Filed 2026-09-16 on the user's approval, out of C09.a.D.
+
+`Calculator/dos_stat_schedule.js:4-13` maps ~18 keys to DOS enchantment mask bits — `ironSkin
+0x1000`, `stoneSkin 0x0800`, `giantStrength 0x08000000`, `lionheart 0x04000000`, `endurance
+0x00002000` and the rest — and `UNIT_ENCHANTMENT_FIELDS` (`stats_identity.js`) now maps a growing
+subset of the same keys to the same bits. Nothing checks the two against each other.
+
+Both encode the CoM 1 slot reuse, and they encode it differently. `DOS_SPECIALS_FLAGS` carries it as
+a per-build `aliases` set that the rebuild loop skips; the field map carries it as a `versions` list
+read through `unitEnchantmentFieldFor`. Since C09.a.D a version-scoped entry's `dos` is a throwing
+getter, so the field map cannot be misread per build — the alias set has no such guard.
+
+Not introduced by C09.a.D, which is why that row surfaced it rather than fixing it. The two homes
+will drift as more keys migrate: every future C09/C10/C11 row adds a key to the field map that
+`DOS_SPECIALS_FLAGS` already names. Decide which is canonical and give the other a derivation or a
+check, rather than editing both.
+
+### F295 — Warlord's Arcane Ward and Power of Nature `EncIronSkin` writes are unmodelled
+
+Category: **faithfulness**. Filed 2026-09-16 on the user's approval, out of C09.a.D's review.
+
+Three shipped Warlord script sites write `EncIronSkin` and the calculator models none of them:
+
+- `UnitCalcPre.CAS:455-459` — Arcane Ward above 8 sets it.
+- `UnitCalcPre.CAS:659-662` — a second Arcane Ward arm.
+- `COSpell.CAS:575` — Power of Nature's mass grant writes it, the same shape as the Power of Chaos
+  block that F282 established is *not* a spell's own cast.
+
+`arcaneWard` is already a modelled key, so these are in scope rather than new functionality. They
+became reachable when C09.a.D converted `c:ironSkin`'s gate to read the native carrier instead of
+the card's ability map: a grant that writes the carrier now reaches the step, where before only a
+marked control did.
+
+The two `GETITEMPOWER` clears that also touch the flag (powers 83 and 74, base `UnitCalcPre.CAS:8-10`)
+are **hero equipment**, which the project contract defers until everything else works. They are named
+here so they are not filed separately, not because they are in this row's scope.
 
 ### F292 — The modern blade/wind records have no group/location table
 
@@ -891,18 +930,6 @@ The ordered migration below uses F273 for training grants, completed F272.4 and 
 and F276/F272.7/F242 for Rust. Completed F251 and F272.3 supply the independent elemental fields
 Rust clears. These are representative checks on the design; the remaining census rows must
 still be migrated or explicitly accounted for before F279.5d can finish.
-
-### F243 — The figure count crosses the sequence split
-
-Uses completed F279.2. Apply the settled record/pass model; recheck the historical implementation
-description before editing so an already migrated field is not recreated.
-
-*Category: faithfulness.* Approved 2026-09-02. Warlord only.
-
-The modern stat record carries `figs`; Altar of the Sun and Academy write it at their `training`
-positions, and Endurance and Lionheart read the live finished count while Bombs & Grenades reads
-the permanent record at its engine position. The separate figure run is retired. Low figure probes
-cover both building writers with the figure-scaled consumers. One subtask.
 
 ### F265 — `SPEC.md` does not exist
 
