@@ -698,6 +698,13 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['input:the owner holds the Inner Power global enchantment'] },
   ],
   insulation: [
+    // C11.M gave the cast a positioned step, `buffs:insulation:cast`, but the producer stays in
+    // the prose form: `ability_origins` reserves the `step:buffs:<key>:cast` form for a key whose
+    // record home is a sequence scalar or a native enchantment field, and Insulation's is neither
+    // — the flag is named at the step rather than in `UNIT_ENCHANTMENT_FIELDS`, because that map
+    // is seeded on all five engines and this spell is Warlord's alone. `fieryFury` carries the
+    // same prose form for the same reason. The row is inert either way: `producer:` cells are
+    // generated only for `training`/`regionA..D` origins.
     { origin: 'buffs', versions: SCOPE_WARLORD,
       producers: ['cast:EncInsulation on the unit'] },
   ],

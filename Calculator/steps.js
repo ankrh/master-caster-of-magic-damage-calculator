@@ -137,6 +137,9 @@ const CAST_STEP_VERSION_SCOPES = Object.freeze({
   'c:destiny:permanent:destiny:level': SCOPE_WARLORD,
   'buffs:spiritLink:overlandSource': SCOPE_WARLORD,
   'buffs:destiny:overlandSource': SCOPE_WARLORD,
+  // C11.M. Transmute Equipment's overland cast takes the same generic store as the two above —
+  // `spells.ini` [264] is `CastingLocation=1` — and the record is Warlord's own.
+  'buffs:transmuteEquipment:overlandSource': SCOPE_WARLORD,
   'debuffs:rust:combatSource': SCOPE_WARLORD,
   'debuffs:mislead:combatSource': SCOPE_MODERN,
   'debuffs:hierophany:combatSource': SCOPE_WARLORD,
@@ -286,6 +289,10 @@ const STEP_VERSION_SCOPES = Object.freeze({
   // arm's material re-equip. Warlord's alone — base CoM2's script set has no such spell.
   'buffs:transmuteEquipment:cast': SCOPE_WARLORD,
   'buffs:transmuteEquipment:materials': SCOPE_WARLORD,
+  // C11.M. Insulation's carrier write. `spells.ini` [252] is Warlord's own record — base CoM2
+  // has no such spell and `MASTER.CAS` alone defines `EncInsulation = 76` — so the cast carrier
+  // is Warlord-scoped exactly as `b:insulation`, the block that reads it, already is.
+  'buffs:insulation:cast': SCOPE_WARLORD,
   'buffs:spellLock:cast': SCOPE_COM_PLUS,
   'buffs:bless:cast': SCOPE_ALL,
   'buffs:holyArmor:cast': SCOPE_ALL,

@@ -400,6 +400,11 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // what `b:transmuteEquipment:heroAugment` reads 298 lines into `UnitCalcPre.CAS`, and the
   // materials are what `a:baseCopy` hands the compiled quality ladder.
   'buffs:transmuteEquipment:cast', 'buffs:transmuteEquipment:materials',
+  // C11.M positions Insulation's own carrier write among the cast writes. Its three immunity
+  // grants are made 800 lines into `UnitCalcPre.CAS` by `b:insulation`, which reads the flag off
+  // the calculated aggregate, so the flag has to stand on the record before region `b` runs.
+  // Order within the phase is this list's ruling: the write touches no field its neighbours do.
+  'buffs:insulation:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -527,8 +532,14 @@ const CAST_REQUEST_CHAINS = Object.freeze({
   // Blade and Fiery Fury are `buffs`, and the fury precedes the blade because the script's
   // non-Fantastic arm derives `EncFlameBlade` from `EncFieryFury`.
   'com2_1.05.11': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'undead', 'flameBlade', 'mislead', 'fear', 'immolation']),
-  'com2_warlord_1.5.12.9': Object.freeze(['sanctify', 'spiritLink', 'destiny', 'guardianWind', 'holyWeapon',
+  // C11.M adds Warlord's Insulation and Transmute Equipment. Transmute Equipment joins the
+  // leading overland group — `spells.ini` [264] is `CastingLocation=1`, overland only, like
+  // Sanctify, Spirit Link and Apotheosis — and every overland request has to precede the combat
+  // transition (`program.beforeRequest`). Insulation's `CastingLocation=0` admits either arm and
+  // the combat one is modelled, so it takes the ordinary combat position among the `buffs`.
+  'com2_warlord_1.5.12.9': Object.freeze(['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment',
+    'guardianWind', 'holyWeapon',
     'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability',
-    'flameBlade',
+    'flameBlade', 'insulation',
     'undead', 'teleporting', 'hierophany', 'soulFlay', 'mislead', 'fear', 'immolation', 'rust']),
 });

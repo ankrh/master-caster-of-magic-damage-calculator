@@ -1229,7 +1229,13 @@ function precalcScriptStatSteps(ctx) {
     // PROVENANCE[insulation]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:5:4c2d834bb77922471b95e545
     statStep({ id: 'insulation', sourceId: 'insulation', sourceLabel: 'Insulation',
       phase: 'b', writes: ['fireImmunity', 'lightningResist', 'coldImmunity'],
-      when: () => isWarlord && !!abilities.insulation,
+      // C11.M makes this the record read the script itself performs. `GetEnchantmentFlag(U,
+      // EncInsulation,0)` asks the *calculated aggregate*, which is what selector 0 names, and
+      // `buffs:insulation:cast` now writes the combat carrier that `a:modernEnchantmentMerge`
+      // folds into it. Both execution paths therefore ask the record rather than the card, and
+      // under native execution an admitted cast is what this gate sees — a refused one leaves
+      // the flag clear and writes none of the three immunities.
+      when: u => isWarlord && !!u.EnchantmentFlags.EncInsulation,
       apply: u => {
         u.fireImmunity = true;
         u.lightningResist = true;

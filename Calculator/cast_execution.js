@@ -391,6 +391,55 @@ function modernC08Evidence(version) {
   return `Reference docs/Script source/${source}/spells.ini; `
     + 'Reference docs/Caster binary/F264.1.evidence.md';
 }
+// C11.M: the modern material/elemental/Rust closure. Three of C11's five keys are Warlord's own
+// and two of those three are what this row migrates; the other three cells were already closed:
+//
+// | Key | Record | Group | Location | Enchantment | State before C11.M |
+// |---|---|---|---|---|---|
+// | `resistElements` | [7] / [8] | 1 | — | 2 / 3 | migrated by F272.3, all five builds |
+// | `elementalArmor` | — | 1 | — | — | migrated by F272.3, all five builds |
+// | `rust` | [88] | 16 | 255 (combat only) | 83 | migrated: handler, nine permanent clears |
+// | `insulation` | [252] | 1 | 0 (overland and combat) | 76 | **forced the run flat** |
+// | `transmuteEquipment` | [264] | 15 | 1 (overland only) | 69 | **forced the run flat** |
+//
+// Both new keys are Warlord's alone: base CoM2's `spells.ini` has neither record and its script
+// set names neither `EncInsulation` nor `EncTransmuteEquipment`. `MASTER.CAS` gives the two
+// enchantment ids, 76 and 69, and the two spell slots, `SInsulation = 252` and
+// `STransmuteEquipment = 264`.
+//
+// The two take different routes, and the difference is the `CastingLocation` byte rather than
+// anything about their effects. Insulation's 0 is the file legend's "overland and combat", so it
+// is castable either way and the combat arm is a **modelling choice, not a record consequence**:
+// the card carries one boolean and cannot say which arm made the write, and the two are
+// indistinguishable downstream because both layers merge into the selector-0 aggregate that
+// `b:insulation` reads. `discipline` is the precedent for the stronger form — it carries an
+// `overland`/`combat` control for exactly this record shape — and is available if the
+// distinction is ever wanted. What the overland half would change is the layer the duplicate
+// test sees, which is why the choice is named at the step's provenance gap too. Transmute
+// Equipment is `CastingLocation=1` — overland only, by the same legend — so it takes the overland
+// route Sanctify, Spirit Link and Apotheosis already use: the generic overland store at
+// `$005C4D79`, whose fragment admits precisely the two groups whose `SpellGroup - 1` is 0 or
+// $0E, that is groups 1 and 15 (`F250.2.overland-store.reconstruction.md`), and then the OLSpell
+// arm that does the spell's own writing. Group 15 is `SGUnitBuffNormalUnit`, whose gate reads
+// the **permanent** `BaseUnits[].Fantastic` ($0053DC9A/$0053DCC5, `F264.1.evidence.md`), so a
+// permanently Fantastic target refuses the cast and reaches neither of its arms.
+const MODERN_C11_CAST_KEYS = Object.freeze(['insulation', 'transmuteEquipment']);
+function modernC11KeyInScope(version, source, key) {
+  if (version !== 'com2_warlord_1.5.12.9') return false;
+  // Both are enchantment-drawer controls with no innate half and no roster row: no unit in
+  // `units_warlord.js` carries either ability, so only the marked context states a cast.
+  if (source !== 'markedAbilities') return false;
+  return MODERN_C11_CAST_KEYS.includes(key);
+}
+// The spell record supplies the admission; each key's writes are cited at its own steps.
+function modernC11Evidence(key) {
+  return 'Reference docs/Script source/Warlord 1.5.12.9/spells.ini; '
+    + (key === 'transmuteEquipment'
+      ? 'Reference docs/Caster binary/F250.2.overland-store.reconstruction.md; '
+        + 'Reference docs/Caster binary/F264.1.evidence.md'
+      : 'Reference docs/Caster binary/F250.2.combat.reconstruction.md; '
+        + 'Reference docs/Caster binary/F264.1.evidence.md');
+}
 // G02.M: modern received/provided aura and owning-wizard context. CoM2/Warlord run Holy Bonus,
 // Resistance to All / Prayermaster, Guiding Beacon, Divine Barrier, Soul Linker and Leadership as
 // the region-e aura pass, and read the Guardian/Tactician player retorts in region c. Warlord adds
@@ -914,7 +963,10 @@ function unitCastRequests(input) {
     if (!definition || !origin) throw new Error(`Cast ${key} has no definition/origin for ${input.version}`);
     return Object.freeze({ id: `${input.prefix || 'unit'}:${key}:${index}`, key,
       label: definition.label, phase: ORIGIN_PHASE[origin.origin],
-      context: ['sanctify', 'spiritLink', 'destiny'].includes(key) ? 'overland' : 'combat',
+      // C11.M: Transmute Equipment joins the overland group, `spells.ini` [264]
+      // `CastingLocation=1`. Insulation is `CastingLocation=0` and stays a combat request.
+      context: ['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment'].includes(key)
+        ? 'overland' : 'combat',
       source: 'markedAbilities', parameters: copyStatInvocationValue({ value: input.markedAbilities[key],
         caster: key === 'rust' ? 1 : 0 }) });
   });
@@ -1068,10 +1120,12 @@ function selectUnitCastExecution(input) {
     dosC08KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const modernC08Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernC08KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  const modernC11Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    modernC11KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || dualSource || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || modernAuraDomain || loadoutDomain || dosC08Domain
-    || modernC08Domain
+    || modernC08Domain || modernC11Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -1188,6 +1242,9 @@ function unitCastDomain(input) {
       // half to admit — it is compiled into the two MoM builds alone, and its control is hidden
       // outside them (`enchantments.js`), so no modern row of this scope names it.
       if (!dos && modernC08KeyInScope(input.version, source, key)) continue;
+      // C11.M: Warlord's Insulation and Transmute Equipment casts. The elemental pair and Rust,
+      // C11's other three keys, are admitted by their own clauses above.
+      if (!dos && modernC11KeyInScope(input.version, source, key)) continue;
       if (!dos && modernAuraAbilityKeyInScope(input.version, source, key)) continue;
       if (dos && source === 'innateAbilities' && DOS_CAST_GAZE_SELECTOR_KEYS.includes(key)) {
         if (['stoningGaze', 'deathGaze'].includes(key)
@@ -1304,7 +1361,10 @@ function buildUnitCastProgram(version) {
           ...(modern ? { fear: false, immolation: false } : {}),
           ...(modern ? { mislead: false, hierophany: false, soulFlay: false } : {}),
           ...(version === 'com2_warlord_1.5.12.9'
-            ? { sanctify: false, spiritLink: false, destiny: false, rust: false } : {}) };
+            // C11.M clears its two keys for the same reason: each is a request now, and the
+            // admitted handler's native write is the only route into the record.
+            ? { sanctify: false, spiritLink: false, destiny: false, rust: false,
+              insulation: false, transmuteEquipment: false } : {}) };
       plan = prepareUnitStatCalculation({ ...value, innateAbilities: castInnateAbilities(value),
         markedAbilities: castMarks, nativeMarkedAbilities: value.markedAbilities }, true);
       const seed = { ...copyCastRecord(plan.seed), holyWeaponPresent: false,
@@ -1313,7 +1373,8 @@ function buildUnitCastProgram(version) {
         // Explicit overland/combat starting context; F273.1e does not prove a template
         // incombat zero (NewUnit's noncombat branch retains that byte).
         const overlandRequested = version === 'com2_warlord_1.5.12.9'
-          && ['sanctify', 'spiritLink', 'destiny'].some(key => value.markedAbilities?.[key]);
+          && ['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment']
+            .some(key => value.markedAbilities?.[key]);
         const record = { ...seed,
           atk: Math.max(0, parseInt(value.atk) || 0),
           def: Math.max(0, parseInt(value.def) || 0),
@@ -1418,7 +1479,12 @@ function buildUnitCastProgram(version) {
           ? { sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 },
             spiritLink: { slot: 344, group: 1, enchantment: 95, location: 1 },
             destiny: { slot: 229, group: 15, enchantment: 57, location: 1 },
-            rust: { slot: 88, group: 16, enchantment: 83, location: 255 } } : {} },
+            rust: { slot: 88, group: 16, enchantment: 83, location: 255 },
+            // C11.M. Both rows are read straight off the shipped `spells.ini`, and each handler
+            // re-asserts them before admitting, so a re-tuned record halts rather than silently
+            // taking a gate it no longer matches.
+            insulation: { slot: 252, group: 1, enchantment: 76, location: 0 },
+            transmuteEquipment: { slot: 264, group: 15, enchantment: 69, location: 1 } } : {} },
           persistent: { units: [record] }, calculated: { units: [{}] },
           external: { modeledUnitCount: 1, holyArms: !!value.markedAbilities?.holyArms,
             isCombat: record.incombat, caster: 0, enemyCaster: 1, target: 1 } };
@@ -1554,6 +1620,10 @@ function buildUnitCastProgram(version) {
         // the half of its THEN arm that is not a stat write. The value is the finished record's
         // own aggregate flag, which is the same thing the in-chain arms read.
         result.abilities.fieryFury = !!current.EnchantmentFlags.EncFieryFury;
+        // C11.M: native execution clears the mark, so the published boolean comes from the
+        // finished record's own aggregate — the same flag `b:insulation` asked. Without this an
+        // admitted Insulation would grant its three immunities and still publish `false`.
+        result.abilities.insulation = !!current.EnchantmentFlags.EncInsulation;
       }
       return result;
     } };
@@ -1770,6 +1840,18 @@ function buildUnitCastProgram(version) {
         };
       };
       overlandScriptSteps = (state, args, request) => {
+        // C11.M: Transmute Equipment's OLSpell arm. Unlike Spirit Link, whose binary store and
+        // script arm both write, this spell's own writes are entirely the script's — the generic
+        // overland store sets the OL flag and
+        // `OLSpell.CAS!NOTTRANSMUTEEQUIPMENT!-10..-5 "SETOLENCHANTMENTFLAG(TU,EncTransmuteEquipment,1,0);" "SETENCHANTMENTFLAG(TU,EncOrihalcon,1,1);"`
+        // then clears that flag, sets the permanent one, and re-equips a non-hero. Those are exactly
+        // the two steps F256.2 already built, so they enter here as writers rather than as a
+        // second implementation; their bodies, gates and citations stay where they are
+        // (`permanentCastFlagSteps`, `stats_identity.js`).
+        if (request && request.key === 'transmuteEquipment') {
+          return permanentCastFlagSteps(version, { transmuteEquipment: true }, true)
+            .filter(step => step.sourceId === 'transmuteEquipment');
+        }
         if (!request || request.key !== 'spiritLink') return [];
         let wasFantastic = false;
         return [
@@ -1925,6 +2007,50 @@ function buildUnitCastProgram(version) {
         }, writeRoutine: 'rust.write',
         continue: (state, request) => continueModernCombatCast(state, routines, request),
       };
+      // C11.M: Insulation, admitted as a group-1 cast on the combat arm. `CastingLocation=0`
+      // admits the overland arm too; the combat one is modelled (see the scope block above and
+      // `PROVENANCE[insulation:cast]`). Its writer is the carrier step
+      // `buffs:insulation:cast` (`permanentCastFlagSteps`), the same body the temporary flat
+      // placement uses, so the handler supplies admission and continuation only.
+      make('insulation.write', () => permanentCastFlagSteps(version, { insulation: true }, true)
+        .filter(step => step.id === 'insulation:cast'), base, { destination: 'BaseUnits[0]' });
+      program.handlers.insulation = {
+        admit: (state, request, read) => {
+          const permanent = read('persistent', 'units')[0];
+          const current = read('calculated', 'units')[0];
+          const runtime = read('template', 'spells').insulation;
+          if (!runtime || runtime.slot !== 252 || runtime.group !== 1
+              || runtime.enchantment !== 76 || runtime.location !== 0) {
+            throw new Error('Insulation runtime definition is outside the qualified source slice');
+          }
+          if (current.owner !== read('external', 'caster')) {
+            return { admitted: false, reason: 'current owner is not the caster' };
+          }
+          // Group 1 has no Fantastic or hero refusal; the duplicate test is the only other gate.
+          const present = permanent.OverlandEnchantmentFlags.EncInsulation
+            || permanent.CombatEnchantmentFlags.EncInsulation;
+          return { admitted: !present, reason: present
+            ? 'Insulation already occupies an overland or combat source'
+            : 'friendly group-1 target with an empty cast source' };
+        }, writeRoutine: 'insulation.write',
+        continue: (state, request) => continueModernCombatCast(state, routines, request),
+      };
+      // C11.M: Transmute Equipment, an overland group-15 cast. The source store is the generic
+      // overland one; the spell's own writes are its OLSpell arm, supplied by
+      // `overlandScriptSteps` above. Slot 264 is not one of the slots the overland continuation
+      // tests for specially (229 and 168), so it takes the ordinary single `$5C5032`
+      // recalculation, as Spirit Link's slot 344 does.
+      // STAT-FORMULA[transmuteEquipment:overlandSource]
+      // PROVENANCE[transmuteEquipment:overlandSource]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=three separate gaps. (1) The generic overland store is reconstructed and its fragment admits exactly the two groups whose SpellGroup-1 is 0 or $0E, which are groups 1 and 15, so slot 264's group-15 row reaches the same store its sibling casts do. What is missing is an anchor manifest entry binding that span to this formula id, since the reviewed span was read for the Sanctify/Spirit Link/Apotheosis sources and no anchor review was performed for this one. (2) The group-15 permanent-Fantastic predicate is carried to this cast from F264.1, whose enumerated callers are the combat targeting paths, while slot 264 is CastingLocation=1 and reaches the overland targeting routine instead, so the predicate is assumed to be shared rather than evidenced there. Apotheosis (slot 229, group 15, location 1) already carries the same assumption, which is precedent and not evidence. (3) The duplicate test reads the overland and combat layers only, matching F264.1 $0053E050/$0053E090, while CreateUnit.CAS lines 74-76 grant the *base* flag on an adamantium+orihalcon unit with the stated purpose of preventing a redundant enchantment. No cited source settles whether that base grant refuses this cast, so an equipped unit is admitted here exactly as the preceding flat path admitted it; pointer=Reference docs/Caster binary/F250.2.overland-store.reconstruction.md
+      const transmuteOverlandSource = statStep({ id: 'transmuteEquipment:overlandSource',
+        sourceId: 'transmuteEquipment', sourceLabel: 'Transmute Equipment',
+        phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+        apply: u => { u.OverlandEnchantmentFlags.EncTransmuteEquipment = true; } });
+      installOverlandHandler('transmuteEquipment', 'EncTransmuteEquipment',
+        { slot: 264, group: 15, enchantment: 69 }, transmuteOverlandSource, (state, request) => {
+          localOverlandRecalculation(state, request); // shared $5C5032 call
+          finishOverlandRequest(state, request, 264);
+        });
     }
 
   // STAT-FORMULA[holyWeapon:combatSource]
@@ -2408,6 +2534,29 @@ function qualifyUnitCastInputs(input, program) {
           evidence: 'Reference docs/Caster binary/F250.2.combat.evidence.md' };
         continue;
       }
+      // C11.M closes the one cell T07.M left open. The exclusion below holds only while the
+      // training grant cannot fire; on the adamantium+orihalcon pair it does fire, and that pair
+      // was the single combination still forcing a modern loadout run flat. It is not excluded
+      // now but *implemented*: `pilot.prepare` runs the training-phase steps into the permanent
+      // record before the first recalculation copies it, so the grant makes its write on the
+      // native path exactly as on the flat one — `CreateUnit.CAS` lines 74-76 — and the flag it
+      // writes is the one Rust's `rust:clear:EncTransmuteEquipment` and the hero augmentation
+      // both read.
+      //
+      // Stated assumption, inherited from T07.M and not repaired here: this predicate reads the
+      // *card inputs*, while the grant's own gate reads the prepared record's `weaponMaterial`
+      // and `armorMaterial` after the training writes have run. The two agree for every material
+      // the card can state, which is the whole current domain, but a future producer that raised
+      // a material above the stated one would fire the grant without matching here and fall
+      // through to the exclusion below. The prepared record is not built at this point, so the
+      // assumption is named rather than tested.
+      if (cell.producers.every(producer => producer === 'step:training:transmuteEquipment:materialGrant')
+          && input.version === 'com2_warlord_1.5.12.9'
+          && input.weapon === 'adamantium' && input.armor === 'orihalcon') {
+        program.coverage[cell.key] = { implemented: true,
+          evidence: 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS' };
+        continue;
+      }
       if (cell.producers.every(producer => (producer === 'step:training:transmuteEquipment:materialGrant'
           && !(input.weapon === 'adamantium' && input.armor === 'orihalcon'))
         || (producer === 'step:training:glider:guardianWind' && domain.identity.unittype !== 360)
@@ -2475,6 +2624,12 @@ function qualifyUnitCastInputs(input, program) {
       // the group's gate reads.
       program.coverage[cell.key] = { implemented: true,
         evidence: modernC08Evidence(input.version) };
+    } else if (cell.category === 'markedAbilities'
+        && modernC11KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C11.M. Each key's `spells.ini` record supplies the group and casting location, F264.1
+      // what the group's gate reads, and F250.2 the store its route takes.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: modernC11Evidence(cell.key.split(':')[1]) };
     } else if (input.version.startsWith('com2') && cell.category === 'innateAbilities'
         && MODERN_CAST_RIDER_KEYS.includes(cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,

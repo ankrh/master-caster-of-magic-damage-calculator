@@ -1676,6 +1676,29 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
       writes: ['weaponMaterial', 'armorMaterial'],
       when: u => !!cast.transmuteEquipment && !u.fantastic && !u.ishero,
       apply: u => { u.weaponMaterial = 'adamantium'; u.armorMaterial = 'orihalcon'; } })] : []),
+    // C11.M gives Insulation the carrier every other modern cast already has. Until now its one
+    // consumer, `b:insulation` (`stats_sequence.js`), read the card's ability map directly, so
+    // the flag existed only as an input and native execution — which clears the mark and admits
+    // a request instead — had nothing to write and nothing to read. The layer modelled is the
+    // combat one, and that is a choice rather than a consequence: `spells.ini` [252] is
+    // `CastingLocation=0`, the legend's "overland and combat", so the engine admits either arm
+    // and the card's single boolean cannot say which one made the write. The two are
+    // indistinguishable downstream because both merge into the selector-0 aggregate this flag is
+    // read through. Insulation has no script arm of its own — the sites below write the same
+    // flag for *other* spells and so corroborate the layer rather than this write
+    // (`COSpell.CAS~"SETCOMBATENCHANTMENTFLAG(TU,EncInsulation,1,1);"`, the Power of Chaos arm,
+    // and the Mystic Surge draw at
+    // `SpellMysticSurge.CAS~"IF (R=31) THEN { SETCOMBATENCHANTMENTFLAG(TU,EncInsulation,ABase,1); }"`),
+    // and what the ordinary recalculation then merges into the aggregate selector 0 names.
+    // The flag is named here rather than in `UNIT_ENCHANTMENT_FIELDS` for the reason
+    // `fieryFury:cast` states: that map is seeded on all five engines and Insulation is Warlord's
+    // own spell, absent from both MoM builds, CoM 1 and base CoM2.
+    // PROVENANCE[insulation:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=Insulation has no script arm of its own: its cast is the compiled generic store for spells.ini record [252], and the COSpell/SpellMysticSurge/EnterCombat lines naming EncInsulation belong to Power of Chaos, a Mystic Surge draw and a neutral-defender buff respectively, so they corroborate the layer rather than this write. Two things are therefore assumed: the ordinary cast-landed assumption every buffs cast step carries, and the arm, since CastingLocation=0 is the legend's overland-and-combat and only the combat half is modelled; pointer=Reference docs/Script source/Warlord 1.5.12.9/spells.ini
+    ...(isWarlord ? [statStep({ id: 'insulation:cast', phase: 'buffs',
+      sourceId: 'insulation', sourceLabel: 'Insulation',
+      writes: ['CombatEnchantmentFlags'], recordValues: true,
+      when: () => !!cast.insulation,
+      apply: u => { u.CombatEnchantmentFlags.EncInsulation = true; } })] : []),
     // Haste joined them in F244.3e for the same reason Resist Magic and Discipline joined in
     // F244.3d: the Anti-Gravity Drive reform's permanent `EncHaste` write became
     // `training:temporalDrive`, so `haste` is a record field, and its only control is a cast

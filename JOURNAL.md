@@ -4,6 +4,55 @@
 
 # Journal
 
+## 2026-09-16 - C11.M modern material/elemental/Rust closure
+
+C11 owns five control keys and three of them were already migrated when this row came up: the
+elemental pair by F272.3 in all five builds, and Rust by its own group-16 handler and the nine
+permanent clears. So the modern half is Warlord's Insulation and Transmute Equipment, and unlike
+C11.D — which closed with no `Calculator/` change at all — both of these genuinely forced the whole
+run flat and both needed a carrier.
+
+The two take different routes, and the deciding fact is one byte of `spells.ini`. Insulation is
+[252], `SpellTypeGroup=1`, `CastingLocation=0`: an ordinary combat cast, combat carrier,
+`continueModernCombatCast`, no target predicate. Transmute Equipment is [264], group 15,
+`CastingLocation=1` — overland only — so it takes the same generic overland store the Sanctify /
+Spirit Link / Apotheosis handlers use, and its request has to precede combat entry. That store's
+own fragment is what licenses the reuse: it admits exactly the groups whose `SpellGroup - 1` is 0
+or $0E, which is groups 1 and 15, so a group-15 overland cast reaches it just as a group-1 one
+does. Slot 264 is also not one of the slots the overland continuation tests for specially (229 and
+168), so it takes the ordinary single `$5C5032` recalculation rather than Apotheosis's extra call.
+
+Insulation is the carrier lesson for the fourth row running. Its one consumer, `b:insulation`, read
+the card's ability map, so under native execution — which clears the mark and admits a request —
+there was nothing to read. The script itself asks the record,
+`GetEnchantmentFlag(U,EncInsulation,0)`, selector 0 being the calculated aggregate, so the gate
+became that read and `buffs:insulation:cast` now writes the combat layer the merge folds into it.
+The execution trace shows the gate working in a way a card-mark gate could not express:
+`b:insulation` is **skipped** on the recalculation before the cast is admitted and **applied** on
+the one after. Publication needed the same treatment — the finished record's flag, not the cleared
+mark, or an admitted Insulation would grant its three immunities and still publish `false`.
+
+Transmute Equipment's writes were already built (F256.2) and are reused as the handler's writers
+rather than reimplemented: the OLSpell arm clears the overland flag, sets the permanent one and
+re-equips a non-hero, which is exactly the two existing steps. Its group-15 gate moves from the
+flat path's calculated `u.fantastic` to the permanent `BaseUnits[].Fantastic` the group actually
+reads. The published weapon is `adamantium`, not `magic`: `EncAdamant` overrides `EncMithril` and
+`EncMagic` in the quality ladder, which is worth writing down because guessing `magic` from the
+three flag writes is the natural mistake and a check caught it.
+
+This row also closed the cell T07.M left open. The Warlord adamantium+orihalcon pair was the one
+modern loadout combination still forcing flat, and by a producer T07.M did not own:
+`training:transmuteEquipment:materialGrant` fires exactly on that pair. It is covered rather than
+excluded now — `pilot.prepare` runs the training steps into the permanent record before the first
+recalculation copies it, so the grant writes on the native path as on the flat one.
+
+Two citations are UNVERIFIED with their gaps stated rather than promoted. `insulation:cast` is the
+ordinary cast-landed assumption every `buffs` cast step carries. `transmuteEquipment:overlandSource`
+is the more interesting one: the generic overland store is reconstructed and its three sibling
+formulas share one anchor hash, so promoting it is a one-line manifest addition — but the reviewed
+span was read for those siblings and no anchor review was performed for this id, and T07.M's nine
+Rust clears set the precedent for not claiming a review that did not happen.
+
 ## 2026-09-16 - T07.M modern stated loadout
 
 The modern half of T07 is not the scope-only row it looks like. `pilot.prepare` already runs

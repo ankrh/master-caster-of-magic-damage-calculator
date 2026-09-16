@@ -1267,12 +1267,27 @@ function runRustPresenceChecks(ctx) {
     assertEqual(published.weapon, 'magic', `${version}: final weapon projection includes the permanent Blade carrier`);
   }
   const version = 'com2_warlord_1.5.12.9';
+  // C11.M closed this combination. The adamantium+orihalcon pair fires
+  // `training:transmuteEquipment:materialGrant`, and until this row its cell was unresolved, so
+  // the whole run fell back to flat execution; the grant is now covered by its own `CreateUnit.CAS`
+  // evidence and the pair qualifies, marked cast beside it.
   const materials = baseUnitInput({ version, weapon: 'adamantium', armor: 'orihalcon', markedAbilities: { holyWeapon: true } });
   const qualification = ctx.selectUnitCastExecution(materials).qualification();
-  assertEqual(qualification.mode, 'flat', 'material preparation does not widen qualified admission');
-  // This checks the earlier domain guard, not the later inactive-producer predicate.
+  assertEqual(qualification.mode, 'cast', 'the Transmute Equipment material pair qualifies since C11.M');
   const materialCell = qualification.cells.find(cell => cell.producers?.includes('step:training:transmuteEquipment:materialGrant'));
-  assert(materialCell && materialCell.status === 'unresolved', 'whole-domain material rejection leaves the producer unresolved');
+  // `qualified` is the status `qualifyCastProgram` gives an implemented cell; the exclusion branch
+  // keyed on this same producer would give `inapplicable`, so this discriminates the two.
+  assert(materialCell && materialCell.status === 'qualified',
+    'the material grant the pair fires is implemented rather than unresolved or called inactive');
+  // The guard demonstrated here is the hero-constructor one, which is a *different* guard from
+  // the inactive-producer predicate the row above used to rest on — that one is gone. The marked
+  // cast rides along so the marked-cast-beside-materials path keeps a check of its own.
+  const heroMaterials = ctx.selectUnitCastExecution(baseUnitInput({ version,
+    identity: { version, templateId: 0, isHero: true, baseRace: 'High Men', baseFantastic: false },
+    weapon: 'adamantium', armor: 'orihalcon',
+    markedAbilities: { holyWeapon: true } })).qualification();
+  assertEqual(heroMaterials.mode, 'flat',
+    'a hero stays outside the domain on the hero-constructor guard, materials and mark alike');
   const glider = ctx.deriveUnitStats(baseUnitInput({ version,
     identity: { version, templateId: 360, isHero: false, baseRace: 'Goblin', baseFantastic: false } }));
   const writes = glider.statExecutionTrace.filter(event => event.id === 'guardianWind:enchantment'
@@ -1707,20 +1722,26 @@ function runSummonAndAuraChecks(ctx) {
   assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version: 'mom_cp_1.60.00',
     identity: dosLoadoutIdentity('mom_cp_1.60.00'), armor: 'orihalcon' })).qualification().mode,
   'flat', 'CP 1.60 states no armour material, so it stays outside the loadout scope');
-  // Warlord's adamantium+orihalcon pair is the one modern combination still held flat, and by a
-  // producer this row does not own: `training:transmuteEquipment:materialGrant` fires exactly on
-  // that pair (`stats_identity.js`) and its coverage is C11.M's. Either material alone qualifies,
-  // which is what makes the remainder the pair and not the loadout.
+  // Warlord's adamantium+orihalcon pair was the one modern combination T07.M left held flat, and
+  // by a producer that row did not own: `training:transmuteEquipment:materialGrant` fires exactly
+  // on that pair (`stats_identity.js`). C11.M covered it, so the pair qualifies now; either
+  // material alone always did, which is what made the remainder the pair and not the loadout.
   const warlordPair = ctx.selectUnitCastExecution(baseUnitInput({
     version: 'com2_warlord_1.5.12.9', modernAttacks: {},
     identity: { version: 'com2_warlord_1.5.12.9', templateId: 50, isHero: false,
       baseRace: 'High Men', baseFantastic: false },
     weapon: 'adamantium', armor: 'orihalcon' })).qualification();
-  assertEqual(warlordPair.mode, 'flat',
-    'Warlord adamantium+orihalcon stays flat on the Transmute Equipment material grant');
-  assert(warlordPair.cells.some(cell => cell.key === 'producer:transmuteEquipment:0'
-    && cell.status === 'unresolved'),
-  'the Warlord pair names the Transmute Equipment producer C11.M owns as its one unresolved cell');
+  assertEqual(warlordPair.mode, 'cast',
+    'Warlord adamantium+orihalcon qualifies now that C11.M covers the material grant');
+  // The cell is looked up by name, and asserted *implemented* rather than merely not-unresolved:
+  // the exclusion branch sits immediately below the new coverage branch and is keyed on the same
+  // producer, so `status !== 'unresolved'` would accept the producer being called inactive.
+  const pairMaterialCell = warlordPair.cells
+    .find(cell => cell.key === 'producer:transmuteEquipment:0');
+  assert(pairMaterialCell && pairMaterialCell.status === 'qualified',
+    'the Warlord pair names the Transmute Equipment producer C11.M owns, and it is implemented');
+  assert(warlordPair.cells.every(cell => cell.status !== 'unresolved'),
+    'the Warlord pair has no unresolved cell left, the material grant included');
   assertEqual(ctx.selectUnitCastExecution(baseUnitInput({
     version: 'com2_warlord_1.5.12.9', modernAttacks: {},
     identity: { version: 'com2_warlord_1.5.12.9', templateId: 50, isHero: false,
@@ -1990,4 +2011,158 @@ function runSummonAndAuraChecks(ctx) {
         `${version}: MoM's elemental arms name chaos and nature, so Sorcery is unprotected`);
     }
   }
+
+  // C11.M closes the modern half. Three of C11's five keys were already migrated — the elemental
+  // pair by F272.3 in all five builds, Rust by its own group-16 handler and nine permanent clears
+  // — so what this row admits is Warlord's Insulation and Transmute Equipment, and the two take
+  // different routes because their `spells.ini` rows differ in one byte:
+  //
+  // | Key | Record | SpellTypeGroup | CastingLocation | EnchantmentID |
+  // |---|---|---|---|---|
+  // | Insulation | [252] | 1 | 0 (overland and combat) | 76 |
+  // | Transmute Equipment | [264] | 15 | 1 (overland only) | 69 |
+  //
+  // Group 1 has no target predicate; group 15 is `SGUnitBuffNormalUnit`, whose gate reads the
+  // permanent `BaseUnits[].Fantastic` ($0053DC9A/$0053DCC5, `F264.1.evidence.md`, whose
+  // enumerated callers are the combat targeting paths — the overland routine is assumed to share
+  // the predicate, as Apotheosis already assumes). The overland location is why Transmute
+  // Equipment takes the generic overland store at `$005C4D79` — whose fragment admits exactly
+  // groups 1 and 15 — and an overland request ahead of combat entry. Insulation's location 0 is
+  // "overland and combat": the combat arm is the one modelled, not the one the record forces.
+  const WARLORD = 'com2_warlord_1.5.12.9';
+  const c11mIdentity = (fantastic = false) => ({ version: WARLORD, templateId: 50, isHero: false,
+    baseRace: fantastic ? 'Chaos' : 'High Men', baseFantastic: fantastic });
+  const c11m = (marked, over = {}) => ctx.deriveUnitStats(baseUnitInput({ version: WARLORD,
+    atk: 4, def: 2, res: 4, hp: 9, figs: 2, hitChance: 70,
+    unitType: over.fantastic ? 'fantastic_chaos' : 'normal',
+    identity: c11mIdentity(over.fantastic), modernAttacks: {}, markedAbilities: marked }));
+  const c11mAdmissions = result => (result.castExecution.admissions || [])
+    .filter(event => event.kind === 'admission');
+
+  const insulated = c11m({ insulation: true });
+  assertEqual(insulated.castExecution.mode, 'cast',
+    'Warlord: a marked Insulation uses native execution');
+  // `[].every()` is true, so the list is asserted non-empty before it is asserted admitted:
+  // otherwise a renamed property or `kind` tag would report success while observing nothing.
+  assert(c11mAdmissions(insulated).length > 0
+    && c11mAdmissions(insulated).every(event => event.admitted),
+  'Warlord: group 1 admits an ordinary friendly Insulation target');
+  // The carrier, and the three grants that read it. `b:insulation` asks the calculated aggregate
+  // (`GetEnchantmentFlag(U,EncInsulation,0)`), which is why the cast write has to be a positioned
+  // step rather than an ability-map read: native execution clears the mark.
+  // The write lands on the permanent record, which `publish` filters out of `statTrace`, so the
+  // execution trace is where it is visible. That trace also shows the gate doing its work: the
+  // recalculation before the cast is admitted **skips** `b:insulation`, and the one after it
+  // applies — which a card-mark gate could not express, since the mark is cleared either way.
+  const insulationEvents0 = insulated.statExecutionTrace
+    .filter(event => String(event.id) === 'insulation' || String(event.id) === 'insulation:cast');
+  assert(insulationEvents0.some(event => event.id === 'insulation:cast' && event.status === 'applied'),
+    'Warlord: the Insulation carrier write is a positioned step');
+  assertEqual(insulationEvents0.map(event => `${event.id}:${event.status}`).join(','),
+    'insulation:skipped,insulation:cast:applied,insulation:applied',
+    'Warlord: b:insulation skips before its carrier is written and applies after');
+  for (const flag of ['fireImmunity', 'lightningResist', 'coldImmunity']) {
+    assertEqual(insulated.abilities[flag], true,
+      `Warlord: the admitted Insulation reaches its ${flag} grant`);
+  }
+  // Publication reads the finished record, not the cleared mark (the C08.M carrier lesson).
+  assertEqual(insulated.abilities.insulation, true,
+    'Warlord: an admitted Insulation publishes its own ability boolean from the record');
+  // A second attempt finds the combat carrier occupied.
+  const insulationProgram = ctx.buildUnitCastProgram(WARLORD);
+  const insulationInput = baseUnitInput({ version: WARLORD, atk: 4, hp: 9, modernAttacks: {},
+    identity: c11mIdentity(), markedAbilities: { insulation: true } });
+  const insulationState = ctx.createCastState(WARLORD, insulationProgram.prepare(insulationInput));
+  const insulationRequest = ctx.unitCastRequests(insulationInput)[0];
+  ctx.executeCastRequests(insulationState, insulationProgram,
+    [insulationRequest, { ...insulationRequest, id: `${insulationRequest.id}:second` }]);
+  const insulationEvents = insulationState.events.filter(event => event.kind === 'admission');
+  assert(insulationEvents[0].admitted && !insulationEvents[1].admitted,
+    'Warlord: a repeated Insulation is refused from its own combat carrier');
+
+  // Insulation writes no numeric card stat: its three grants are immunities, consumed per attack.
+  // A published-stat comparison is therefore vacuous on it — C11.D's trap from the other side —
+  // so the effect is read through the resolver. Guardian Wind rides on both cards to hold the
+  // execution mode fixed without touching any term a Fire Breath reads (the C08.D ablation
+  // lesson): it admits in Warlord and writes Missile Immunity alone.
+  const breather = ctx.deriveUnitStats(baseUnitInput({ version: WARLORD,
+    identity: c11mIdentity(), atk: 1, hp: 10, figs: 1, hitChance: 70,
+    modernAttacks: { fireBreath: { strength: 6, type: 'fire' } }, markedAbilities: {} }));
+  const c11mBreathDamage = marked => {
+    const defender = c11m({ guardianWind: true, ...marked });
+    assertEqual(defender.castExecution.mode, 'cast',
+      'Warlord: the Insulation damage probe compares within native execution');
+    return ctx.expectedDamage(ctx.resolveCombat(breather, defender, { version: WARLORD }).totalDmgToB);
+  };
+  assert(c11mBreathDamage({ insulation: true }) < c11mBreathDamage({}),
+    'Warlord: an admitted Insulation reaches the Fire Breath its Fire Immunity blocks');
+
+  // Transmute Equipment. Its two arms are disjoint by construction — the permanent flag for every
+  // admitted target, then a non-hero re-equip — and a hero is outside this domain entirely, so
+  // what a card can reach here is the non-hero materials arm.
+  const transmuted = c11m({ transmuteEquipment: true });
+  assertEqual(transmuted.castExecution.mode, 'cast',
+    'Warlord: a marked Transmute Equipment uses native execution');
+  assert(c11mAdmissions(transmuted).length > 0
+    && c11mAdmissions(transmuted).every(event => event.admitted),
+  'Warlord: group 15 admits a permanent non-Fantastic Transmute Equipment target');
+  assertEqual(transmuted.abilities.transmuteEquipment, true,
+    'Warlord: the admitted cast publishes the permanent flag its later readers ask for');
+  // `EncOrihalcon` is the armour material outright, worth a Resistance point.
+  assertEqual(transmuted.res, 5, 'Warlord: the non-hero arm re-equips Orihalcon armour');
+  // `EncAdamant` overrides `EncMithril` and `EncMagic` in the quality ladder
+  // ($00598ED9..$00598F43), so the arm's three weapon flags publish as adamantium, not magic.
+  assertEqual(transmuted.weapon, 'adamantium',
+    'Warlord: the non-hero arm\'s three weapon flags resolve to an adamantium weapon');
+  // The group-15 refusal, read off the permanent record.
+  const transmuteRefused = c11m({ transmuteEquipment: true }, { fantastic: true });
+  assertEqual(transmuteRefused.castExecution.mode, 'cast',
+    'Warlord: the Transmute Equipment refusal belongs to the migrated domain');
+  assert(c11mAdmissions(transmuteRefused).some(event => !event.admitted
+    && event.reason.includes('group 15')),
+  'Warlord: group 15 refuses a permanently Fantastic Transmute Equipment target');
+  assertEqual(transmuteRefused.res, 4,
+    'Warlord: a refused Transmute Equipment re-equips nothing');
+  assertEqual(transmuteRefused.abilities.transmuteEquipment, false,
+    'Warlord: a refused Transmute Equipment writes no permanent flag');
+
+  // The two C11 halves meet at Rust, whose `SRust` arm clears `EncTransmuteEquipment` and the
+  // material flags it stands for. Rust is a combat request and Transmute Equipment an overland
+  // one, so this also exercises the ordering the request chain fixes.
+  const rusted = c11m({ transmuteEquipment: true, rust: true });
+  assertEqual(rusted.castExecution.mode, 'cast',
+    'Warlord: Transmute Equipment and Rust qualify together');
+  assertEqual(rusted.weapon, 'normal',
+    'Warlord: Rust strips the weapon the Transmute Equipment arm had just granted');
+  // `rust:clear:EncOrihalcon` takes the armour with it, so the Resistance point goes too, and the
+  // ungated melee write of `d:rust` takes 4 to 1. Both are why the clears name nine flags rather
+  // than the material scalars alone.
+  assertEqual(rusted.res, 4, 'Warlord: Rust clears the Orihalcon armour and its Resistance point');
+  assertEqual(rusted.atk, 1, 'Warlord: the Rust melee penalty applies beside the cleared materials');
+
+  // The closure of `producer:transmuteEquipment:0` rests on one claim the assertions above do not
+  // make: that `training:transmuteEquipment:materialGrant` writes on the *native* path. The cast
+  // arm cannot show it — that flag comes from OLSpell — so the probe states the materials and no
+  // mark at all, and reads the flag the training grant alone can have written.
+  const equipped = marked => ctx.deriveUnitStats(baseUnitInput({ version: WARLORD,
+    atk: 4, def: 2, res: 4, hp: 9, figs: 2, hitChance: 70, modernAttacks: {},
+    identity: c11mIdentity(), weapon: 'adamantium', armor: 'orihalcon', markedAbilities: marked }));
+  const granted = equipped({});
+  assertEqual(granted.castExecution.mode, 'cast',
+    'Warlord: the equipped pair runs natively, which is what C11.M closed');
+  assertEqual(granted.abilities.transmuteEquipment, true,
+    'Warlord: the training grant writes its permanent flag on the native path');
+  // And it is the pair that does it: downgrade either material and the grant no longer fires.
+  const halfEquipped = ctx.deriveUnitStats(baseUnitInput({ version: WARLORD,
+    atk: 4, def: 2, res: 4, hp: 9, figs: 2, hitChance: 70, modernAttacks: {},
+    identity: c11mIdentity(), weapon: 'mithril', armor: 'orihalcon', markedAbilities: {} }));
+  assertEqual(halfEquipped.abilities.transmuteEquipment, false,
+    'Warlord: a non-adamantium weapon leaves the training grant unfired');
+  // Pinned rather than claimed correct: `CreateUnit.CAS` grants that base flag to prevent a
+  // redundant enchantment, but the duplicate test reads the overland and combat layers only, so
+  // an already-equipped unit is admitted. `PROVENANCE[transmuteEquipment:overlandSource]` carries
+  // the gap; this assertion makes the behaviour visible if the gate is ever resolved the other way.
+  const equippedCast = equipped({ transmuteEquipment: true });
+  assert(c11mAdmissions(equippedCast).some(event => event.admitted),
+    'Warlord: an already-equipped unit is admitted, the base-layer grant notwithstanding');
 }
