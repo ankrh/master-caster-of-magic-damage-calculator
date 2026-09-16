@@ -2289,10 +2289,27 @@ function prepareUnitStatCalculation(input, castMode = false) {
   const weaponStatSteps = [
     statStep({ id: 'weapon', phase: 'c',
       writes: ['def', 'atk', ...strengthFields,
-        'toHitMelee', ...secondaryHitFieldsFor(['ranged', 'thrown'])],
+        'toHitMelee', ...secondaryHitFieldsFor(['ranged', 'thrown']),
+        ...(isCoM2 ? ['EnchantmentFlags'] : [])],
+      recordValues: true,
       when: u => hasWeaponMaterial(u),
       apply: (u, runCtx) => {
         const wpn = weaponMaterialBonus(u);
+        // The modern block's first write is the calculated flag itself, ahead of every stat
+        // below it: `if b then Units[i].EnchantmentFlags[EncMagic] := True` at $00598EA7, inside
+        // the same `EncMagic or EncMithril or EncAdamant` material gate this step's `when`
+        // stands for. It is a distinct engine field from the permanent material the gate reads —
+        // the calculated layer combat resolution passes to EffectiveDefense as the
+        // Weapon-Immunity bypass — so a native run has to make it rather than infer it from the
+        // material afterwards (T07.M).
+        //
+        // `b` is the rival King of Underworld term: a wizard other than the owner holding
+        // `GEKingOfUnderworld` suppresses this one assignment and nothing else ($00598E96). It is
+        // not a term here for the same reason the published `modernEncMagicFromMaterial` below
+        // carries none — the suppression is applied where the enemy context is known, and
+        // `encMagicIndependentOfMaterial` is published beside it so the unsuppressible grants
+        // stay distinguishable.
+        if (isCoM2) u.EnchantmentFlags.EncMagic = true;
         u.def += wpn.def;
         if (weaponMeleeOpen(u, runCtx)) u.atk += wpn.atk;
         // Ranged/Thrown/Breath strength. The modern `ranged` channel answers for `SRanged` even

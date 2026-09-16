@@ -4,6 +4,52 @@
 
 # Journal
 
+## 2026-09-16 - T07.M modern stated loadout
+
+The modern half of T07 is not the scope-only row it looks like. `pilot.prepare` already runs
+`training:veterancy`/`weaponQuality`/`armorQuality` into the permanent record, and the modern
+consumers (`c:level`, `c:weapon`, `c:orihalcon`) read those record fields directly, so a 576-row
+published-stat A/B showed zero divergence and the row looked done. The existing
+`resolution_steps` weapon-immunity family is what said otherwise: flat publication *derives*
+`encMagic` from the finished material, while cast publication reads the calculated record's own
+`EnchantmentFlags.EncMagic`, and nothing wrote it. `ApplyMagicWeapons` writes it itself, first
+thing inside the material block - `if b then Units[i].EnchantmentFlags[EncMagic] := True` at
+$00598EA7 - and `c:weapon` had never modelled that write. So a stated modern material lost its
+Weapon Immunity bypass the moment the input started running natively.
+
+Worth keeping: this is T07.D's carrier lesson with the carrier one layer over. On DOS the missing
+carrier was a permanent field (`mutations`); here it is a *calculated* one, and the flat path hid
+it by deriving the same fact at publication instead of writing it. A published-stat A/B cannot see
+it either, because the bypass is a per-attack property - C11.D's trap, hit again from the other
+side.
+
+The rival King of Underworld term ($00598E96) is not a gate on the new write. The flat term it
+mirrors carries none, and `encMagicIndependentOfMaterial` is published separately so the grants
+that survive suppression stay distinguishable; suppression is applied where the enemy context is
+known.
+
+Second-order, and all forced rather than chosen: the canonical version-scope sweep states
+`level: 'elite', weapon: 'magic', armor: 'orihalcon'` on every unit type it visits, so a stated
+loadout had been forcing whole-run flat fallback and an entire family of cast-executor steps had
+never been swept. Admitting the loadout brought 12 steps into the registry at once
+(`a:modern.combatSummon.identity`, the `enterCombat` pair, the nine Rust permanent clears) and let
+26 entries out of `unreachedByTheSweepEntries`. The nine Rust clears had been built by a loop, so
+no literal step id existed for a citation to bind to; they are unrolled now, in the shape the
+Apotheosis clears already had, and cited UNVERIFIED with the gap stated - the COSpell `!NOTRUST!`
+span that `rust:material` cites was reviewed for the weapon-material projection, not for these
+nine writes.
+
+The F245 Spirit Link check needed restating, not weakening. Its card states a level and a material,
+so it runs cast now, and both its assertions were reading flat-mode trace artifacts: the permanent
+write is `spiritLink:script:level` against `BaseUnits[0]`, which `publish` filters out of
+`statTrace`, and `c:level:fantastic` does fire in cast mode - in the recalculation passes *before*
+the cast, where the permanent Fantastic flag still stands (indices [4, 9], clear at [15]). Flat has
+no pre-cast pass at all, which is why it never fired there. The published value never moved.
+
+The Warlord adamantium+orihalcon pair stays flat, on one unresolved cell:
+`producer:transmuteEquipment:0`, whose step fires exactly on that pair. That is C11.M's, and either
+material alone qualifies.
+
 ## 2026-09-16 - C11.D DOS elemental closure
 
 C11.D turned out to be a verification row, not a wiring row. The plan's C11 owns five keys;

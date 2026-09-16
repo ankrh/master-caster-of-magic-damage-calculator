@@ -167,6 +167,30 @@ const CAST_STEP_VERSION_SCOPES = Object.freeze({
   'template:dos.load.currentMana': SCOPE_DOS,
   'a:dos.constructor.itemLandLinkClear': SCOPE_COM1,
   'a:modern.recalculate.baseCopyAndMerge': SCOPE_MODERN,
+  // T07.M. These twelve cast steps all existed already and all ran already; what they had never
+  // done is reach the canonical version-scope sweep, because that sweep states
+  // `level: 'elite', weapon: 'magic', armor: 'orihalcon'` on every unit type it visits and the
+  // stated loadout forced whole-run fallback until this row admitted it. So they are classified
+  // here rather than changed.
+  //
+  // `CombatSummonUnit`'s permanent Fantastic/realm-race write, made before the recalculation it
+  // precedes, and the modern fresh-combat transition boundary either side of it.
+  'a:modern.combatSummon.identity': SCOPE_MODERN,
+  // The fresh-combat transition runs only where an overland cast was requested, which is the
+  // three Warlord overland spells, and the scope matches each routine's own PROVENANCE exactly.
+  'a:modern.enterCombat': SCOPE_WARLORD,
+  'a:modern.enterCombat.context': SCOPE_WARLORD,
+  // Rust's nine permanent aggregate clears (`rustPermanentClearSteps`, `cast_execution.js`).
+  // Rust is a Warlord cast, so the clears are Warlord's alone.
+  'debuffs:rust:clear:EncMagic': SCOPE_WARLORD,
+  'debuffs:rust:clear:EncMithril': SCOPE_WARLORD,
+  'debuffs:rust:clear:EncAdamant': SCOPE_WARLORD,
+  'debuffs:rust:clear:EncOrihalcon': SCOPE_WARLORD,
+  'debuffs:rust:clear:EncTransmuteEquipment': SCOPE_WARLORD,
+  'debuffs:rust:clear:EncResistElements': SCOPE_WARLORD,
+  'debuffs:rust:clear:EncElementalArmor': SCOPE_WARLORD,
+  'debuffs:rust:clear:EncFlameBlade': SCOPE_WARLORD,
+  'debuffs:rust:clear:EncGuardianWind': SCOPE_WARLORD,
   'a:holyWeapon:constructorReset': SCOPE_DOS,
   'c:holyWeapon:melee': SCOPE_DOS,
   'c:holyArms:battleGrant': SCOPE_DOS,

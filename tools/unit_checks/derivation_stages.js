@@ -257,10 +257,28 @@ function runDerivationStageChecks(ctx) {
     'and c:level:fantastic zeroes the stated level for the unlinked one');
   assertEqual(linkedEquipped.lvl.atk, 0,
     'while the Spirit-Linked one is put back to Recruit by the cast itself, at buffs rather than c');
-  assert(linkedEquipped.statTrace.some(e => e.id === 'spiritLink:level'),
-    'and buffs:spiritLink:level is the step that did it');
-  assert(!linkedEquipped.statTrace.some(e => e.id === 'level:fantastic'),
-    'while c:level:fantastic no longer fires, its gate reading the cleared base record');
+  // F245's claim is that Spirit Link's **own cast** leaves the unit at Recruit, not the Fantastic
+  // rule — and the trace that carries it is execution-mode specific, because the two modes make
+  // the write in different places. Flat runs the whole chain once, so the write is the
+  // `buffs:spiritLink:level` step and `statTrace` shows it. Cast applies the cast to the permanent
+  // record through `spiritLink:script:level` (destination `BaseUnits[0]`), which `publish`
+  // deliberately filters out of `statTrace`, so the claim is asserted against the execution trace
+  // there. Since T07.M admitted the stated level and material, this card runs cast.
+  const spiritLinkLevelWrite = linkedEquipped.statTrace.some(e => e.id === 'spiritLink:level')
+    || linkedEquipped.castExecution.trace.some(e => e.id === 'spiritLink:script:level'
+      && e.changes && e.changes.level && e.changes.level.to === 'normal');
+  assert(spiritLinkLevelWrite, "and Spirit Link's own cast is the step that did it");
+  // The companion half is an ordering claim, not an absence claim. `c:level:fantastic` reads the
+  // permanent flag, so once the cast has cleared it the rule cannot fire again. Flat has no
+  // pre-cast recalculation at all, so it never fires; cast recalculates before the cast is
+  // applied, where the flag legitimately still stands, and every firing is on that side of the
+  // clear. Asserting plain absence would measure the execution mode rather than the rule.
+  const castTrace = linkedEquipped.castExecution.trace;
+  const permanentClear = castTrace.findIndex(e => e.id === 'spiritLink:script:fantastic');
+  const fantasticRuleFirings = castTrace
+    .map((e, index) => (e.id === 'level:fantastic' ? index : -1)).filter(index => index >= 0);
+  assert(permanentClear >= 0 && fantasticRuleFirings.every(index => index < permanentClear),
+    'while c:level:fantastic never fires after the cast cleared the base record it reads');
   const linkedBadMoon = ctx.deriveUnitStats(linkedCard({
     level: 'normal', markedAbilities: { spiritLink: true, badMoon: true } }));
   const unlinkedBadMoon = ctx.deriveUnitStats(linkedCard({
@@ -1609,12 +1627,106 @@ function runSummonAndAuraChecks(ctx) {
     identity: { version: 'com_6.08', templateId: 0, isHero: true, baseRace: 'High Men',
       baseFantastic: false }, level: 'veteran' })).qualification().mode, 'flat',
   'a stated hero level stays with the T07.Dh hero closure');
-  // The modern builds keep their own rejection until T07.M.
-  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+  // T07.M: the modern half of the same three inputs. Unlike the DOS builds, the modern record
+  // needs no carrier projection — `Units[i].level` is the field `c:level` indexes the ladder with,
+  // and `weaponMaterial`/`armorMaterial` are the calculator's single representation of the
+  // permanent `EncMagic`/`EncMithril`/`EncAdamant` triple at $00598D91 and of `EncOrihalcon` at
+  // $005A0E4B. `pilot.prepare` runs all three positioned training steps into the permanent record
+  // before recalculation copies it, so this row is scope only.
+  const modernLoadout = (version, over) => ctx.deriveUnitStats(baseUnitInput({ version,
+    identity: { version, templateId: 50, isHero: false, baseRace: 'High Men', baseFantastic: false },
+    atk: 3, def: 2, res: 2, hp: 5, figs: 2, modernAttacks: {}, ...over }));
+  // The two modern builds do not share a ladder, so each rung is asserted per version rather than
+  // once: `Levelbonus.INI` differs from Champion down to Ultra Elite's To-Hit step.
+  const LADDERS = new Map([
+    ['com2_1.05.11', [['regular', 4, 2, 3, 5, 0.3], ['veteran', 5, 3, 3, 5, 0.3],
+      ['elite', 5, 4, 4, 6, 0.3], ['ultra_elite', 6, 5, 4, 6, 0.3], ['champion', 6, 5, 4, 7, 0.4]]],
+    ['com2_warlord_1.5.12.9', [['regular', 4, 2, 3, 5, 0.3], ['veteran', 5, 3, 3, 5, 0.3],
+      ['elite', 5, 4, 4, 6, 0.3], ['ultra_elite', 6, 5, 4, 6, 0.35], ['champion', 7, 7, 5, 6, 0.4]]],
+  ]);
+  for (const [version, ladder] of LADDERS) {
+    for (const [level, atk, def, res, hp, toHit] of ladder) {
+      const levelled = modernLoadout(version, { level });
+      assertEqual(levelled.castExecution.mode, 'cast',
+        `${version}: a stated ${level} level uses native execution`);
+      assertEqual(levelled.atk, atk, `${version}: native ${level} reaches melee`);
+      assertEqual(levelled.def, def, `${version}: native ${level} reaches Defense`);
+      assertEqual(levelled.res, res, `${version}: native ${level} reaches Resistance`);
+      assertEqual(levelled.hp, hp, `${version}: native ${level} reaches hit points`);
+      assertClose(levelled.toHitMelee, toHit, `${version}: native ${level} reaches To Hit`);
+    }
+    // `weaponBonus`: magic is To-Hit alone, mithril adds one melee and one Defense, adamantium two.
+    for (const [material, atk, def] of [['magic', 3, 2], ['mithril', 4, 3], ['adamantium', 5, 4]]) {
+      const armed = modernLoadout(version, { weapon: material });
+      assertEqual(armed.castExecution.mode, 'cast',
+        `${version}: a stated ${material} weapon uses native execution`);
+      assertEqual(armed.atk, atk, `${version}: native ${material} weapon reaches melee`);
+      assertEqual(armed.def, def, `${version}: native ${material} weapon reaches Defense`);
+      assertClose(armed.toHitMelee, 0.4, `${version}: a weapon quality adds one To Hit step`);
+      assertEqual(armed.weapon, material,
+        `${version}: the native record publishes the stated ${material} material`);
+    }
+    // `c:orihalcon`: one Resistance, and two strength on a magical ranged slot alone.
+    const armoured = modernLoadout(version, { armor: 'orihalcon' });
+    assertEqual(armoured.castExecution.mode, 'cast',
+      `${version}: a stated armour material uses native execution`);
+    assertEqual(armoured.res, 3, `${version}: native Orihalcon adds one Resistance`);
+    assertEqual(modernLoadout(version, { armor: 'orihalcon', rtbType: 'magic', rtb: 3,
+      modernAttacks: { ranged: { strength: 3, type: 'magic' } } }).rtb, 5,
+    `${version}: native Orihalcon adds two to a magical ranged slot`);
+    assertEqual(modernLoadout(version, { armor: 'orihalcon', rtbType: 'missile', rtb: 3,
+      modernAttacks: { ranged: { strength: 3, type: 'missile' } } }).rtb, 3,
+    `${version}: native Orihalcon leaves a conventional ranged slot alone`);
+    // The loadout composes: a Veteran carrying mithril takes both, 3 + 1 + 1 melee.
+    assertEqual(modernLoadout(version, { level: 'veteran', weapon: 'mithril' }).atk, 6,
+      `${version}: a stated level and weapon material both reach melee natively`);
+    // The training steps keep their own eligibility. A modern Fantastic base is refused all three,
+    // but not all by the same gate: `weaponEligibleAt` and `armorTrainingInputAt` withhold the two
+    // materials at `training` rank, while `trainingLevelEligible` admits the level for the modern
+    // builds and `c:level:fantastic` ($0059A118, `if B.Fantastic then U.level := 1`) takes it back
+    // inside region c. That split is the reason the DOS and modern halves are separate rows.
+    const fantastic = ctx.deriveUnitStats(baseUnitInput({ version,
+      identity: { version, templateId: 50, isHero: false, baseRace: 'Chaos', baseFantastic: true },
+      unitType: 'fantastic_chaos', atk: 3, def: 2, res: 2, hp: 5, figs: 2, modernAttacks: {},
+      level: 'champion', weapon: 'adamantium' }));
+    assertEqual(fantastic.castExecution.mode, 'cast',
+      `${version}: a Fantastic base with a stated loadout still runs natively`);
+    assertEqual(fantastic.atk, 3,
+      `${version}: native Fantastic base takes neither the stated level nor the stated weapon`);
+    assertEqual(modernLoadout(version, { armor: 'orihalcon',
+      identity: { version, templateId: 50, isHero: false, baseRace: 'Chaos', baseFantastic: true },
+      unitType: 'fantastic_chaos' }).res, 2,
+    `${version}: native Fantastic base takes no armour material either`);
+    // A hero stays outside the domain for the hero-constructor reason, which is T07.Mh's row.
     assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version, modernAttacks: {},
-      level: 'veteran', weapon: 'mithril', armor: 'orihalcon' })).qualification().mode, 'flat',
-    `${version}: the modern loadout stays flat until T07.M`);
+      identity: { version, templateId: 0, isHero: true, baseRace: 'High Men', baseFantastic: false },
+      level: 'veteran' })).qualification().mode, 'flat',
+    `${version}: a stated modern hero level stays with the T07.Mh hero closure`);
   }
+  // MoM has no armour material at all, so the scope rule is `versionHasArmorQuality`, not "modern".
+  assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version: 'mom_cp_1.60.00',
+    identity: dosLoadoutIdentity('mom_cp_1.60.00'), armor: 'orihalcon' })).qualification().mode,
+  'flat', 'CP 1.60 states no armour material, so it stays outside the loadout scope');
+  // Warlord's adamantium+orihalcon pair is the one modern combination still held flat, and by a
+  // producer this row does not own: `training:transmuteEquipment:materialGrant` fires exactly on
+  // that pair (`stats_identity.js`) and its coverage is C11.M's. Either material alone qualifies,
+  // which is what makes the remainder the pair and not the loadout.
+  const warlordPair = ctx.selectUnitCastExecution(baseUnitInput({
+    version: 'com2_warlord_1.5.12.9', modernAttacks: {},
+    identity: { version: 'com2_warlord_1.5.12.9', templateId: 50, isHero: false,
+      baseRace: 'High Men', baseFantastic: false },
+    weapon: 'adamantium', armor: 'orihalcon' })).qualification();
+  assertEqual(warlordPair.mode, 'flat',
+    'Warlord adamantium+orihalcon stays flat on the Transmute Equipment material grant');
+  assert(warlordPair.cells.some(cell => cell.key === 'producer:transmuteEquipment:0'
+    && cell.status === 'unresolved'),
+  'the Warlord pair names the Transmute Equipment producer C11.M owns as its one unresolved cell');
+  assertEqual(ctx.selectUnitCastExecution(baseUnitInput({
+    version: 'com2_warlord_1.5.12.9', modernAttacks: {},
+    identity: { version: 'com2_warlord_1.5.12.9', templateId: 50, isHero: false,
+      baseRace: 'High Men', baseFantastic: false },
+    weapon: 'mithril', armor: 'orihalcon' })).qualification().mode, 'cast',
+  'a Warlord armour material beside a non-adamantium weapon qualifies');
 
   // C08.D: the DOS blade/wind casts and the MoM Metal Fires global. The three controls take three
   // different routes, which is the point of the subtask: SPELLDAT gives Guardian Wind class 1,

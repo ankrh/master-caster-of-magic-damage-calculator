@@ -505,20 +505,29 @@ function projectDosNativeAbilityFields(state) {
 // half is CoM 1's alone (`UE_ORIHALCON` is its alias for MoM's Giant Strength slot).
 const DOS_CAST_WEAPON_QUALITY = Object.freeze({ magic: 1, mithril: 2, adamantium: 3 });
 const DOS_CAST_ORIHALCON_ENCHANTMENT = 0x08000000;
-// The three T07 card inputs, as the DOS builds carry them. Level and weapon material are
-// persistent fields in every DOS build; the armour material exists only where the engine has a
-// block to read it, which is CoM 1 alone among them — `UE_ORIHALCON` is its alias for the slot
-// MoM spends on Giant Strength, so no MoM build has the material at all. That is the same rule
-// `versionHasArmorQuality` states for the control.
-const DOS_LOADOUT_KEYS = Object.freeze(['level', 'weapon', 'armor']);
-function dosLoadoutKeyInScope(version, key) {
-  if (version.startsWith('com2')) return false;
-  if (!DOS_LOADOUT_KEYS.includes(key)) return false;
-  return key === 'armor' ? version === 'com_6.08' : true;
+// The three T07 card inputs. Level and weapon material are persistent record fields in all five
+// builds; the armour material exists only where the engine has a block to read it, which is every
+// build but MoM — `UE_ORIHALCON` is CoM 1's alias for the slot MoM spends on Giant Strength, and
+// `Caster.exe` reads `U.EnchantmentFlags[EncOrihalcon]` ($005A0E4B). That is the same rule
+// `versionHasArmorQuality` states for the control, and this is its cast-scope reader (T07.D/T07.M).
+//
+// T07.M adds the modern half. Where the DOS builds needed carriers written for them, the modern
+// record already carries all three values in the fields its own steps read: `Units[i].level`,
+// which `a:baseCopy` copies out of `B.level` for `c:level`, and the `weaponMaterial` /
+// `armorMaterial` scalars that are the calculator's single representation of the permanent
+// `EncMagic`/`EncMithril`/`EncAdamant` triple at $00598D91 and of `EncOrihalcon` at $005A0E4B
+// (`training:weaponQuality`, `training:armorQuality`, `stats_sequence.js`). `pilot.prepare` runs
+// those three positioned training steps into the permanent record before recalculation copies it,
+// so the modern half needs no projection step of its own — no second carrier is introduced beside
+// the scalar the whole chain already reads.
+const LOADOUT_KEYS = Object.freeze(['level', 'weapon', 'armor']);
+function loadoutKeyInScope(version, key) {
+  if (!LOADOUT_KEYS.includes(key)) return false;
+  return key === 'armor' ? !version.startsWith('mom_') : true;
 }
 // `normal` is each control's "no material / unpromoted" member, which is the value a unit ships
 // with rather than a stated loadout, so it does not itself open the domain.
-function dosLoadoutValueStated(value) {
+function loadoutValueStated(value) {
   return contextValueIsActive(value) && value !== 'normal';
 }
 function projectDosTrainingLoadoutFields(state) {
@@ -773,26 +782,59 @@ function continueModernCombatCast(state, routines, request) {
 // calculator's one marked Rust control represents both successful resistance tests: the cast
 // application that stores combat EncRust and this script-local roll. Keep each source store as a
 // separate step so the native order and the material projections remain visible in the trace.
+//
+// The nine clears are consecutive lines of the same `SRust` arm, and each carries its own
+// citation to it — the span `PROVENANCE[rust:material]` (`stats_sequence.js`) already cites for
+// the weapon-material half of the same block. They are written out rather than built by a loop
+// because a citation binds to a literal step id, which is the shape the Apotheosis clears below
+// already have. They carried no citation of their own until T07.M, which is when they first
+// reached the canonical version-scope registry: the sweep states a loadout on every unit it
+// visits, and a stated loadout forced whole-run flat fallback until that row admitted it.
 function rustPermanentClearSteps(request) {
   if (!request || request.key !== 'rust') return [];
-  const clear = (flag, scalar = null, value = null) => statStep({
-    id: `rust:clear:${flag}`, sourceId: 'rust', sourceLabel: 'Rust', phase: 'debuffs',
-    destination: 'BaseUnits[0]', writes: scalar ? ['EnchantmentFlags', scalar] : ['EnchantmentFlags'],
-    recordValues: true, apply: u => {
+  // The four material flags clear the matching scalar with them, and only where that scalar still
+  // holds the material this flag stands for: the clear is per flag in the script too.
+  const material = (flag, scalar, value) => ({
+    sourceId: 'rust', sourceLabel: 'Rust', phase: 'debuffs', destination: 'BaseUnits[0]',
+    writes: ['EnchantmentFlags', scalar], recordValues: true,
+    apply: u => {
       u.EnchantmentFlags[flag] = false;
-      if (scalar && u[scalar] === value) u[scalar] = 'normal';
+      if (u[scalar] === value) u[scalar] = 'normal';
     },
   });
+  const flagOnly = flag => ({
+    sourceId: 'rust', sourceLabel: 'Rust', phase: 'debuffs', destination: 'BaseUnits[0]',
+    writes: ['EnchantmentFlags'], recordValues: true,
+    apply: u => { u.EnchantmentFlags[flag] = false; },
+  });
   return [
-    clear('EncMagic', 'weaponMaterial', 'magic'),
-    clear('EncMithril', 'weaponMaterial', 'mithril'),
-    clear('EncAdamant', 'weaponMaterial', 'adamantium'),
-    clear('EncOrihalcon', 'armorMaterial', 'orihalcon'),
-    clear('EncTransmuteEquipment'),
-    clear('EncResistElements'),
-    clear('EncElementalArmor'),
-    clear('EncFlameBlade'),
-    clear('EncGuardianWind'),
+    // STAT-FORMULA[rust:clear:EncMagic]
+    // PROVENANCE[rust:clear:EncMagic]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the nine SRust-arm permanent clears have no reviewed anchor manifest entry of their own. The COSpell.CAS span cited by PROVENANCE[rust:material] covers the same arm but was reviewed for the weapon-material projection rather than for these nine writes; pointer=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS
+    statStep({ id: 'rust:clear:EncMagic', ...material('EncMagic', 'weaponMaterial', 'magic') }),
+    // STAT-FORMULA[rust:clear:EncMithril]
+    // PROVENANCE[rust:clear:EncMithril]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the nine SRust-arm permanent clears have no reviewed anchor manifest entry of their own. The COSpell.CAS span cited by PROVENANCE[rust:material] covers the same arm but was reviewed for the weapon-material projection rather than for these nine writes; pointer=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS
+    statStep({ id: 'rust:clear:EncMithril', ...material('EncMithril', 'weaponMaterial', 'mithril') }),
+    // STAT-FORMULA[rust:clear:EncAdamant]
+    // PROVENANCE[rust:clear:EncAdamant]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the nine SRust-arm permanent clears have no reviewed anchor manifest entry of their own. The COSpell.CAS span cited by PROVENANCE[rust:material] covers the same arm but was reviewed for the weapon-material projection rather than for these nine writes; pointer=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS
+    statStep({ id: 'rust:clear:EncAdamant', ...material('EncAdamant', 'weaponMaterial', 'adamantium') }),
+    // STAT-FORMULA[rust:clear:EncOrihalcon]
+    // PROVENANCE[rust:clear:EncOrihalcon]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the nine SRust-arm permanent clears have no reviewed anchor manifest entry of their own. The COSpell.CAS span cited by PROVENANCE[rust:material] covers the same arm but was reviewed for the weapon-material projection rather than for these nine writes; pointer=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS
+    statStep({ id: 'rust:clear:EncOrihalcon', ...material('EncOrihalcon', 'armorMaterial', 'orihalcon') }),
+    // STAT-FORMULA[rust:clear:EncTransmuteEquipment]
+    // PROVENANCE[rust:clear:EncTransmuteEquipment]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the nine SRust-arm permanent clears have no reviewed anchor manifest entry of their own. The COSpell.CAS span cited by PROVENANCE[rust:material] covers the same arm but was reviewed for the weapon-material projection rather than for these nine writes; pointer=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS
+    statStep({ id: 'rust:clear:EncTransmuteEquipment', ...flagOnly('EncTransmuteEquipment') }),
+    // STAT-FORMULA[rust:clear:EncResistElements]
+    // PROVENANCE[rust:clear:EncResistElements]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the nine SRust-arm permanent clears have no reviewed anchor manifest entry of their own. The COSpell.CAS span cited by PROVENANCE[rust:material] covers the same arm but was reviewed for the weapon-material projection rather than for these nine writes; pointer=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS
+    statStep({ id: 'rust:clear:EncResistElements', ...flagOnly('EncResistElements') }),
+    // STAT-FORMULA[rust:clear:EncElementalArmor]
+    // PROVENANCE[rust:clear:EncElementalArmor]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the nine SRust-arm permanent clears have no reviewed anchor manifest entry of their own. The COSpell.CAS span cited by PROVENANCE[rust:material] covers the same arm but was reviewed for the weapon-material projection rather than for these nine writes; pointer=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS
+    statStep({ id: 'rust:clear:EncElementalArmor', ...flagOnly('EncElementalArmor') }),
+    // STAT-FORMULA[rust:clear:EncFlameBlade]
+    // PROVENANCE[rust:clear:EncFlameBlade]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the nine SRust-arm permanent clears have no reviewed anchor manifest entry of their own. The COSpell.CAS span cited by PROVENANCE[rust:material] covers the same arm but was reviewed for the weapon-material projection rather than for these nine writes; pointer=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS
+    statStep({ id: 'rust:clear:EncFlameBlade', ...flagOnly('EncFlameBlade') }),
+    // STAT-FORMULA[rust:clear:EncGuardianWind]
+    // PROVENANCE[rust:clear:EncGuardianWind]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the nine SRust-arm permanent clears have no reviewed anchor manifest entry of their own. The COSpell.CAS span cited by PROVENANCE[rust:material] covers the same arm but was reviewed for the weapon-material projection rather than for these nine writes; pointer=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS
+    statStep({ id: 'rust:clear:EncGuardianWind', ...flagOnly('EncGuardianWind') }),
   ];
 }
 
@@ -965,15 +1007,15 @@ function selectUnitCastExecution(input) {
     || ['markedAbilities', 'innateAbilities'].some(source =>
       Object.entries(input[source] || {}).some(([key, value]) =>
         dosAuraAbilityKeyInScope(input.version, source, key) && contextValueIsActive(value)));
-  const dosLoadoutDomain = DOS_LOADOUT_KEYS.some(key =>
-    dosLoadoutKeyInScope(input.version, key) && dosLoadoutValueStated(input[key]));
+  const loadoutDomain = LOADOUT_KEYS.some(key =>
+    loadoutKeyInScope(input.version, key) && loadoutValueStated(input[key]));
   const modernAuraDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernAuraAbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const dosC08Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     dosC08KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || dualSource || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
-    || combatSummonedDomain || dosAuraDomain || modernAuraDomain || dosLoadoutDomain || dosC08Domain
+    || combatSummonedDomain || dosAuraDomain || modernAuraDomain || loadoutDomain || dosC08Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -1107,15 +1149,16 @@ function unitCastDomain(input) {
       if (source !== 'markedAbilities' || key !== 'holyWeapon') reasons.push(`${source}:${key}`);
     }
   }
-  // T07.D: the DOS builds' selected level and weapon/armor materials are persistent record
-  // fields the constructor reads back, and `pilot.prepare` already runs their three positioned
-  // training steps into that record. `projectDosTrainingLoadoutFields` then supplies the native
-  // carriers those values are read through. The modern branch keeps its own rejection until
-  // T07.M; a hero is already outside this domain for the hero-constructor reason above, which is
-  // what leaves the stated hero level/material fields to T07.Dh.
-  for (const key of DOS_LOADOUT_KEYS) {
-    if (!dosLoadoutValueStated(input[key])) continue;
-    if (dosLoadoutKeyInScope(input.version, key)) continue;
+  // T07.D/T07.M: the selected level and weapon/armor materials are persistent record fields the
+  // engine reads back, and `pilot.prepare` already runs their three positioned training steps
+  // into that record. The DOS builds additionally need `projectDosTrainingLoadoutFields` for the
+  // native carriers their constructor re-reads; the modern builds read the record fields
+  // directly. What still rejects here is a stated armour material under MoM, which has no such
+  // block at all, and a hero, already outside this domain for the hero-constructor reason above —
+  // which is what leaves the stated hero level/material fields to T07.Dh and T07.Mh.
+  for (const key of LOADOUT_KEYS) {
+    if (!loadoutValueStated(input[key])) continue;
+    if (loadoutKeyInScope(input.version, key)) continue;
     reasons.push(`training:${key}`);
   }
   for (const key of ['nodeAura', 'wallOfFire', 'trueLight', 'darkness', 'enemyEternalNight',

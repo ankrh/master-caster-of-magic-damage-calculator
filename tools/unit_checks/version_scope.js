@@ -580,34 +580,12 @@ function runCanonicalVersionScopeChecks(ctx) {
       .map(step => `attackSpecific:${step.id}`)),
     // A write behind a prerequisite the sweep does not build: the Outlander armorclad reform.
     'b:battleArmor',
-    // F276's OLSpell continuation steps execute only through the cast executor. The flat
-    // derivation sweep cannot reach them; derivation_stages exercises their invocation.
-    'buffs:spiritLink:overlandSource',
-    'buffs:destiny:overlandSource',
-    'debuffs:rust:combatSource',
-    'debuffs:mislead:combatSource',
-    'debuffs:hierophany:combatSource',
-    'debuffs:soulFlay:combatSource',
-    'buffs:apotheosis:clear:EncHeroism',
-    'buffs:apotheosis:clear:EncHolyWeapon',
-    'buffs:apotheosis:clear:EncHolyArmor',
-    'buffs:apotheosis:clear:EncFlameBlade',
-    'buffs:apotheosis:clear:EncCCBreath',
-    'buffs:apotheosis:clear:EncCCFlight',
-    'buffs:apotheosis:clear:EncCCArmor',
-    'buffs:apotheosis:clear:EncOrihalcon',
-    'buffs:apotheosis:clear:EncAnimated',
-    'buffs:apotheosis:clear:EncMithril',
-    'buffs:apotheosis:clear:EncAdamant',
-    'buffs:apotheosis:clear:EncMagic',
-    'buffs:apotheosis:experience',
-    'buffs:apotheosis:level',
-    'buffs:spiritLink:script:clearOverlandSource',
-    'buffs:spiritLink:script:persistentSource',
-    'buffs:spiritLink:script:resistance',
-    'buffs:spiritLink:script:sapiens',
-    'buffs:spiritLink:script:fantastic',
-    'buffs:spiritLink:script:level',
+    // The twenty-six F276 OLSpell continuation and Apotheosis/Rust cast-executor steps that used
+    // to be listed here are reached by the sweep as of T07.M and are gone from this list. They
+    // always ran; what they never did is run *under the sweep*, because the sweep states
+    // `level: 'elite', weapon: 'magic', armor: 'orihalcon'` on every unit type it visits and a
+    // stated loadout forced whole-run flat fallback until that row admitted it. Their scope rows
+    // are now held by the sweep's own membership assertions rather than by an exemption.
   ];
   const unreachedByTheSweep = [...new Set(unreachedByTheSweepEntries)].sort();
   const orphans = scopeKeys.filter(key => !visitedKeys.has(key)).sort();
