@@ -25,7 +25,8 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 61 | **C07.D** | offensive status casts, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 61 | **C07.a.D** | Berserk (131,160): one faithful step at `-20` behind the `melee > 0` guard, the `dos_stat_schedule` override deleted, the four missing migration parts, and the `berserk + highPrayer` fixture the corpus lacks. Split out of C07.D. |
+| 62 | **C07.b.D** | DOS Immolation (131,160,C1): the compiled carrier at `0x8F655`/`com1:0x8F5E7` and its four parts, plus recording that DOS fear needs no carrier. Split out of C07.D. |
 | 63 | **C05.D** | resurrection and Animate Dead, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 64 | **C05.M** | resurrection and Animate Dead, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 65 | **C01.D** | immunity/concealment casts, DOS. Exact cells/dependencies/acceptance in the filed plan. |
@@ -214,6 +215,8 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 | 250 | **F303** | Pin text files to LF so a rewritten file stops inflating every diff. |
 | 251 | **F304** | Six `expected:` lines differ from the generator only in whitespace. |
 | 252 | **F305** | The cast coverage ledger will over-claim on modern once these keys migrate. |
+| 253 | **F306** | `['fear','immolation']` is restated at seven sites with no single home. |
+| 254 | **C07.c.D** | Eldritch Weapon (131,160). **Blocked**: the census `G-pass` attack-attribute timing gap must resolve first. Split out of C07.D. |
 
 ## Filed F279 migration work
 
@@ -665,6 +668,13 @@ move.
 Decide whether the body belongs in the digest. It is not free — every edit to an annotated function
 would then need a re-review — so the answer may be a narrower signal than the whole body.
 
+**A second, stronger instance, found by C07.D's survey.** `stats_sequence.js:1893` is
+`apply: u => { u.def = 0; u.atk *= 2; }` under
+`PROVENANCE[berserk]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=…unitcalc.c@span:10:086abf5cb60f1b58a36ab85f`.
+The span it cites says `bu->defense = -20` (`0xEC`, `131:0x8F879`) behind an `if (bu->melee > 0)`
+guard. So the anchor is not merely stale after an edit — **it never matched the source it names**,
+and the audit reports VERIFIED regardless. C07.a.D fixes the step; the anchor question is this row's.
+
 ### F303 — Pin text files to LF so a rewritten file stops inflating every diff
 
 Category: **other**. Filed 2026-09-17 on the user's approval, out of G05.D.
@@ -732,6 +742,19 @@ one demotes on *unresolved coverage cells* with `missing: []`, while `{holyWeapo
 Fix by version-guarding the coverage match to match the exemption, or by stating why the two are
 deliberately asymmetric. No current test can witness it, which is why it is filed rather than
 patched: a change here is unwitnessable until the migration lands.
+
+### F306 — `['fear','immolation']` is restated at seven sites with no single home
+
+Category: **other**. Filed 2026-09-17 on the user's approval, out of C07.M.
+
+The pair is a bare literal at `cast_execution.js:1364`, `:1535`, `:1724`, `:3119` and `:3331`, plus
+both chain manifests and the origin rows. Every neighbouring key family has a named constant —
+`modernOverlandCastKey`, `modernC08KeyInScope`, `MODERN_C09C_TERRAIN_CAST_KEYS` — so this one is the
+exception rather than the convention.
+
+Not collapsed inside C07.M, whose mandate was preservation: it touches five executor call sites for
+no behavioural gain, which is not a change to make under a verify-and-preserve brief. C07.b.D and
+F279.5 will both re-encounter it, and every key added to the family multiplies the sites.
 
 ### F294 — `DOS_SPECIALS_FLAGS` is a second home for the DOS enchantment masks
 
