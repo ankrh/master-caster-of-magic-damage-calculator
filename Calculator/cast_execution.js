@@ -620,6 +620,41 @@ function modernC09cKeyInScope(version, source, key) {
   if (!version.startsWith('com2') || source !== 'markedAbilities') return false;
   return MODERN_C09C_TERRAIN_CAST_KEYS.includes(key);
 }
+// C05.a.D: Animate Dead's cast, CoM 1's alone.
+//
+// **This scope has a DOS arm and no modern one, and the asymmetry is the whole finding of the
+// pair.** The two halves are separate rows for that reason: C05.a.D migrates a cast, C05.a.M
+// migrates a carrier and its consumers, and the modern *admission* is C05.c.M, which is blocked.
+//
+// The version narrowing on the DOS side is a slot-ownership fact, the strongest kind in this file
+// after Land Linking's: MoM does not merely compile no Animated block, it holds a *different*
+// effect in bit 0x10, so C05.b.D is blocked on finding where MoM's Animate Dead cast actually
+// stores itself. That is a fact about the enchantment slot, so the branch-boundary argument and
+// the census instruction behind it have one home - the `UNIT_ENCHANTMENT_FIELDS.animated` entry in
+// `stats_identity.js` - and are not restated here.
+//
+// **There is no modern arm because no source states the modern admission.** `spells.ini` [195] is
+// `SpellTypeGroup=5` - the legend's bare "Other" - `Category=0`, `ACSummon=10`, and it carries no
+// `EnchantmentID`, so C09's group-1 admission shape has nothing to read. No shipped script writes
+// `EncAnimated` as an Animate Dead cast either: across both script sets the only occurrences are
+// the `EncAnimated = 50` constant in `MASTER.CAS`/`SharedConstants.pas` and base CoM2's
+// `SpellMysticSurge.CAS`:33 random grant, which Warlord's own copy of that script does not carry
+// (its R=30 is Colossal Strength). A modern card marking the key therefore keeps selecting flat
+// execution, which is the honest outcome rather than a guessed gate.
+//
+// The DOS admission itself is the evidenced non-class form `holyWeapon`, the elemental pair and
+// the three C09 rows already use: controller-is-caster plus the three-carrier presence test over
+// the permanent, item and battle masks. There is deliberately no kind/race predicate - that term
+// belongs to SPELLDAT class 15, and no SPELLDAT class or SI is recorded for Animate Dead on any
+// DOS build, so claiming one would assert a class no source records.
+const DOS_C05A_ANIMATE_CAST_KEYS = Object.freeze(['animated']);
+function dosC05aKeyInScope(version, source, key) {
+  if (version.startsWith('com2')) return false;
+  // An enchantment-drawer control with no innate half, so only the marked context states a cast.
+  if (source !== 'markedAbilities') return false;
+  // CoM 1 alone among the DOS builds holds the carrier; MoM's 0x10 is Black Channels.
+  return version === 'com_6.08' && DOS_C05A_ANIMATE_CAST_KEYS.includes(key);
+}
 // Whether this build casts this key on the overland arm. C09.c.M is why this is a function of the
 // version as well as the key: base CoM2's Land Linking is overland-only while Warlord's Nature
 // Link, the same calc key, admits the combat arm.
@@ -1471,6 +1506,11 @@ function selectUnitCastExecution(input) {
     dosC09cKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const modernC09cDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernC09cKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // C05.a.D: a marked Animate Dead selects native execution on its own. There is no modern
+  // counterpart: the modern admission is unlocated (C05.c.M), so a modern card stating the key
+  // still falls to the flat path.
+  const dosC05aDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    dosC05aKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // G01.M: a stated modern battlefield global or a marked prayer/light effect selects native
   // execution on its own. Unlike the DOS half, the three context keys do not reach the domain
   // already — `unitCastDomain`'s `input:` loop admitted them for DOS builds only — so both the
@@ -1482,7 +1522,7 @@ function selectUnitCastExecution(input) {
   const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || dualSource || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
-    || dosC09cDomain || modernC09cDomain
+    || dosC09cDomain || modernC09cDomain || dosC05aDomain
     || modernC08Domain || modernC11Domain || modernG01Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -1613,6 +1653,10 @@ function unitCastDomain(input) {
       if (dos && dosC09cKeyInScope(input.version, source, key)) continue;
       // C09.c.M: the modern half. Both builds ship the [16] record; only its arm differs.
       if (!dos && modernC09cKeyInScope(input.version, source, key)) continue;
+      // C05.a.D: Animate Dead, CoM 1's alone - MoM holds Black Channels in 0x10. No modern clause
+      // stands beside this one on purpose: the modern admission is unlocated (C05.c.M), so a
+      // modern card stating the key must keep rejecting here rather than be admitted on a guess.
+      if (dos && dosC05aKeyInScope(input.version, source, key)) continue;
       // C08.M: the modern blade/wind pair and Warlord's Fiery Fury. Metal Fires has no modern
       // half to admit — it is compiled into the two MoM builds alone, and its control is hidden
       // outside them (`enchantments.js`), so no modern row of this scope names it.
@@ -1761,6 +1805,15 @@ function buildUnitCastProgram(version) {
           // while `b:natureLink` still read it would have silently deleted the Warlord +1.
           // Cleared only where the build holds the carrier: MoM's 0x80 is Path Finding.
           ...(COM_PLUS_CARRIER_VERSIONS.includes(version) ? { landLinking: false } : {}),
+          // C05.a.D: Animate Dead, cleared on **CoM 1 alone** - narrower than its carrier scope,
+          // and narrower for a reason the earlier rows did not have. The clear exists so the
+          // admitted handler's native write is the only route into the record; on a build where
+          // the key is *not* an admitted cast, clearing it would delete the effect instead of
+          // repositioning it. Both modern builds hold the carrier but have no handler, because
+          // C05.c.M - the modern admission - is blocked on an unlocated writer, so their mark has
+          // to stay set and keep driving `buffs:animated:cast` from the flat placement. MoM is out
+          // for the other reason: it holds no carrier at all.
+          ...(version === 'com_6.08' ? { animated: false } : {}),
           ...(modern ? { fear: false, immolation: false } : {}),
           ...(modern ? { mislead: false, hierophany: false, soulFlay: false } : {}),
           ...(version === 'com2_warlord_1.5.12.9'
@@ -3110,6 +3163,42 @@ function buildUnitCastProgram(version) {
       };
     }
   }
+  // C05.a.D: Animate Dead's cast. Its native writer is the `animatedCastSteps` body the temporary
+  // flat placement uses, so the handler supplies admission and continuation only and no second
+  // writer appears.
+  //
+  // CoM 1 is the whole of this block. The two MoM builds have no cast here at all - the 0x10 slot
+  // is Black Channels for them - and the two modern builds have a carrier but no located
+  // admission, so no modern handler is installed and their flat placement stands (C05.c.M).
+  //
+  // The admission is the non-class DOS form for the reason given at the scope helper: no SPELLDAT
+  // class and no SI is recorded for Animate Dead on any DOS build, so C08.D's class-keyed shape
+  // cannot be mirrored without inventing a gate.
+  if (!modern) {
+    const animateKeys = DOS_C05A_ANIMATE_CAST_KEYS
+      .filter(key => dosC05aKeyInScope(version, 'markedAbilities', key));
+    const animateMarked = Object.fromEntries(animateKeys.map(key => [key, true]));
+    for (const sourceStep of animatedCastSteps(version, animateMarked)) {
+      const key = sourceStep.sourceId;
+      if (!animateKeys.includes(key)) continue;
+      const field = unitEnchantmentFieldFor(key, version);
+      make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
+      program.handlers[key] = {
+        admit: (state, request, read) => {
+          if (read('calculated', 'controller_idx') !== 0) {
+            return { admitted: false, reason: 'current controller is not the caster' };
+          }
+          const present = read('persistent', 'enchantments')
+            | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
+          return { admitted: !(present & field.dos), reason: present & field.dos
+            ? `${key} is already present on a permanent, item or battle carrier`
+            : 'friendly target with no three-carrier collision' };
+        },
+        writeRoutine: `${key}.write`,
+        continue: (state, request) => continueDosCombatCast(state, routines, request),
+      };
+    }
+  }
   if (!modern) installDosStatSchedule(program, () => plan, () => input);
   return program;
 }
@@ -3281,6 +3370,12 @@ function qualifyUnitCastInputs(input, program) {
     } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
         && dosC09cKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C09.c.D. The consumer is CoM 1's compiled block at com1:0x8F75C, whose address the step
+      // body carries; the admission is the non-class DOS form, no SPELLDAT class existing for it.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
+    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+        && dosC05aKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C05.a.D. The consumer is CoM 1's compiled block at com1:0x8F4D0, whose address the step
       // body carries; the admission is the non-class DOS form, no SPELLDAT class existing for it.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };

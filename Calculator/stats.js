@@ -283,6 +283,14 @@ function prepareUnitStatCalculation(input, castMode = false) {
     || !!u.CombatEnchantmentFlags?.EncUndead
     || !!u.OverlandEnchantmentFlags?.EncUndead
     || !!(Number(u.mutations) & 0x20)
+    // C05.a.M: Animate Dead's own carrier joins the flag read. Every consumer of this helper is
+    // modern - `helperRealmRecoveryAt` is `isCoM2`-gated and the other three are Warlord's - so
+    // the three modern layers are the whole of the addition; CoM 1's 0x10 reaches its own
+    // consumers through `animatedEligible` and `c:undead` instead. The marked term stays, because
+    // MoM has no carrier to read at all (C05.b.D).
+    || !!u.EnchantmentFlags?.EncAnimated
+    || !!u.CombatEnchantmentFlags?.EncAnimated
+    || !!u.OverlandEnchantmentFlags?.EncAnimated
     || hasAbil(abilities, 'undead') || hasAbil(abilities, 'animated');
   // The same flag as the region-`c` classifier helpers read it, which is a later position and a
   // wider set. Three compiled blocks set `EncUndead` before the first helper call at $005A1274:
@@ -825,6 +833,31 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // predicate, so the positional record read above is exactly the one F173 pins.
   const landLinkingEligible = (u, runCtx) => landLinkingActiveForUnit(abilities, unitTypeAt(u),
     version, unitEnchantmentPresent(u, version, 'landLinking', runCtx.base));
+  // C05.a.D / C05.a.M: Animate Dead's stat block reads its own carrier, and **only** the carrier.
+  // `c:animated` used to be emitted only where the card marked the key, which a cast whose
+  // admission clears that mark could never reach, so the step is emitted for every in-scope build
+  // and this is its `when`.
+  //
+  // The absence of a marked disjunct is the faithful fork rather than an oversight, and it is the
+  // one place this pair differs in shape from its C09 neighbours. Both engine blocks test the
+  // carrier and nothing else - `if (ench & UE_ANIMATED)` at `unitcalc.c`:1031 (com1:0x8F4D0) and
+  // `if U.EnchantmentFlags[EncAnimated]` at `Units.RecalculateUnits.pas` $0059F7D8 - and the
+  // carrier is reachable on every in-scope path: `buffs:animated:cast` writes it from the mark in
+  // the flat placement, the admitted handler writes it in CoM 1's cast mode, and the DOS
+  // `dos.specials` routine already gates the step on `args.enchantments & 0x10` regardless. A
+  // marked disjunct would add a second route the engine does not have. It is not what witnesses
+  // the carrier write, and must not be argued for on that ground: the witness is the
+  // published-ability projection below (`stats.js`, the `unitEnchantmentFieldFor('animated')`
+  // block), which reads `unitEnchantmentPresent` alone and overwrites `grantedAbilities.animated`
+  // whatever shape this gate takes. Under a mark-OR-carrier gate, breaking `buffs:animated:cast`
+  // still reddens a fixture in each family through that projection.
+  //
+  // MoM is not a case this has to cover: `c:animated` is SCOPE_COM_PLUS and MoM compiles no
+  // Animated block at all - its 0x10 is Black Channels, and `applyBlackChannelsEffects` is that
+  // block. MoM's Animate Dead control keeps reaching `c:undead`, whose gate does still read the
+  // mark for exactly that reason.
+  const animatedEligible = (u, runCtx) =>
+    unitEnchantmentPresent(u, version, 'animated', runCtx.base);
   // Inner Power's eligibility has no constant here any more: its block tests the *calculated*
   // record's Fire Immunity and Lightning Resist, so it is `c:innerPower`'s own `when`
   // (`combat_abilities.js`) and answers after `b:insulation` has written both (F200).
@@ -2122,6 +2155,9 @@ function prepareUnitStatCalculation(input, castMode = false) {
     misleadEligible,
     nativeMislead: castMode && isCoM2 && !!(input.nativeMarkedAbilities || {}).mislead,
     survivalInstinctEligible,
+    // C05.a.D / C05.a.M: the Animate Dead block's own gate, a function of the running record for
+    // the same reason - it is answered at the block's position rather than before the sequence.
+    animatedEligible,
     // The hero flag itself, for the two blocks that test hero-ness rather than unit type
     // (Tactician's branch pair and Rebuild's phase choice). No conversion writes it, so it is
     // one value for the whole derivation and needs no position (F187).
@@ -3032,6 +3068,18 @@ function prepareUnitStatCalculation(input, castMode = false) {
       ? !!statUnit.trueSight
       : unitEnchantmentPresent(statUnit, version, key, statRunContext.base);
     if (present || key in grantedAbilities) grantedAbilities[key] = present;
+  }
+  // C05.a.D / C05.a.M add Animate Dead, and it is **not** in the loop above, deliberately. Every
+  // key in that list has its control hidden outside the builds that carry it, so the loop's
+  // `key in grantedAbilities` arm never fires on a build where `unitEnchantmentPresent` answers
+  // `false` for want of a carrier. Animate Dead's control is offered on all five builds, and MoM
+  // holds no carrier for it (bit 0x10 is Black Channels there), so joining the loop would publish
+  // `animated: false` over a MoM card's own mark and silently delete the identity conversion. The
+  // projection therefore runs only where the build holds the carrier, and MoM keeps the marked
+  // route until C05.b.D locates its backing store.
+  if (unitEnchantmentFieldFor('animated', version)) {
+    const present = unitEnchantmentPresent(statUnit, version, 'animated', statRunContext.base);
+    if (present || 'animated' in grantedAbilities) grantedAbilities.animated = present;
   }
   if (castMode && Object.prototype.hasOwnProperty.call(statUnit, 'mutations')) {
     const present = !!(Number(statUnit.mutations) & 0x20);

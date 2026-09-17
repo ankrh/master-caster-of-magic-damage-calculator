@@ -747,6 +747,12 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   const misleadEligibleAt = identityPredicates.misleadEligible || (() => true);
   const nativeMislead = !!identityPredicates.nativeMislead;
   const survivalInstinctEligibleAt = identityPredicates.survivalInstinctEligible || (() => true);
+  // C05.a.D / C05.a.M: the Animate Dead block's gate, a function of the running record. The
+  // fallback is this file's `() => true` convention, matching the two predicates above. It is not
+  // the marked half: the engine has no marked route into this block, so defaulting to one would
+  // let a future predicate-less caller silently reinstate mark-gating for `c:animated` - the
+  // route `animatedEligible` (`stats.js`) exists to refuse.
+  const animatedEligibleAt = identityPredicates.animatedEligible || (() => true);
   // The Outlander reform block's eligibility record (`deriveOutlanderReformRecord`,
   // `stats_identity.js`). Battle Armor and Magitek Engine are two of the nine states the
   // calculator used to carry as ability labels with no engine flag behind them, so each is the
@@ -839,10 +845,15 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // +1 defense, +10% To Hit, and Weapon Immunity (RecalculateUnits $0059F7D8..$0059FBD0).
   // Weapon Immunity is added in combat flow; the stat bonuses are applied here.
   // Phase c: a spell effect with no CAS implementation.
-  if (hasAbil(abilities, 'animated') && isCoMPlus) {
+  // C05.a.D / C05.a.M: emitted for every in-scope build whether or not the card marks the key -
+  // a step emitted only on a marked card could never fire from a carrier an admitted cast wrote -
+  // and gated by `animatedEligibleAt`, which reads the carrier alone — both engine blocks do
+  // (`if (ench & UE_ANIMATED)` com1:0x8F4D0, `if U.EnchantmentFlags[EncAnimated]` $0059F7D8).
+  if (isCoMPlus) {
     // PROVENANCE[animated]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:18:c8375636d2d3d88ca4eaae97 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:28:859998a2522c86efb243689d
     abilityStep('animated', 'c', { ...beforeHolyArmor,
       writes: ['atk', 'def', ...(isCoM1 ? rtbWrites : attackWrites), 'toHit'],
+      when: (u, runCtx) => animatedEligibleAt(u, runCtx),
       apply: (u, ctx) => {
         addToSlot(u, ctx, 'melee', 1); u.def += 1;
         // CoM 1 writes the one shared byte under `if (bu->ranged_type != RAT_NONE)`

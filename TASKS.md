@@ -25,9 +25,7 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 63 | **C05.a.D** | CoM 1 `enchantment:animated`: the four missing migration parts over the existing `c:animated`/`c:animated:race` carriers (`unitcalc.c:1030-1046`, `com1:0x8F4D0`). Decide whether the request writes one step or two, since `c:animated:race` is generated in `dos_stat_schedule.js` rather than a chain. Split out of C05.D. |
 | 64 | **C05.c.D** | `enchantment:raiseDead`, DOS. CoM 1 is backed by `combat.c:5208-5372` (`com1:0xAB2B8`); F249 owns the creation-time placement and must not be re-ranked. MoM is blocked separately. Split out of C05.D. |
-| 184 | **C05.a.M** | Modern `enchantment:animated` (C2,W): carrier and consumers over `Units.RecalculateUnits.pas:1617-1646`, `spells.ini [195]`. The **admission** half is blocked separately — no shipped script writes `EncAnimated` except Mystic Surge. Split out of C05.M. |
 | 185 | **C05.b.M** | Modern `enchantment:raiseDead` (C2,W). Coupled: `c:noHealConversion` is one step with two flag sources, and Mystic Surge is C10.d's. The 2026-09-03 ruling made it one step deliberately — migrating one source while the other stays flat is a design problem, not a discovery. Split out of C05.M. |
 | 65 | **C01.D** | immunity/concealment casts, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 66 | **C02.D** | battle curses, DOS. Exact cells/dependencies/acceptance in the filed plan. |

@@ -671,9 +671,13 @@ function identityConversionSteps(u, abilities, version) {
     // follows it. `c:animated` carries the same block's stat half.
     // PROVENANCE[undead]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:5:e9bb34d05b36853748045d37 | Reference docs/DOS reconstructed/unitcalc.c@span:8:204c1ca5e5884733de92e687 | Reference docs/DOS reconstructed/unitcalc.c@span:19:6f6aeaf7cbc23a280cd7996e | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:17:b7e9d476a7f9ec33bbaca56c | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:10:53a2c4bd769924b58f286c8d
     statStep({ id: 'undead', sourceLabel: 'Undead', phase: 'c', writes: ['race', 'fantastic'],
-      when: u => !!u.EnchantmentFlags?.EncUndead
+      // C05.a.D / C05.a.M: the Animated disjunct is the carrier as well as the mark now. The
+      // mark alone could not survive an admitted cast that clears it, and it is still read
+      // because MoM holds no Animate Dead carrier to read instead (C05.b.D).
+      when: (u, runCtx) => !!u.EnchantmentFlags?.EncUndead
         || !!(Number(u.mutations) & 0x20)
-        || hasAbil(abilities, 'undead') || hasAbil(abilities, 'animated'),
+        || hasAbil(abilities, 'undead') || hasAbil(abilities, 'animated')
+        || unitEnchantmentPresent(u, version, 'animated', runCtx.base),
       apply: u => { u.race = 'Death'; u.fantastic = true; } }),
     // The No Heal normalization block, $005A0420..$005A04A9 — `if U.CombatEnchantmentFlags`
     // `[EncNoHeal] then U.race := 21; U.Fantastic := True`, immediately after the Mystic Surge
@@ -1564,6 +1568,32 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // The scope is CoM-family-wide even though the CoM2-named control is hidden on Warlord: Nature
   // Link is a rename of this same calc key and writes this same flag, so Warlord carries it.
   landLinking: versionScopedCarrier({ dos: 0x80, modern: 'EncLandLink' }, COM_PLUS_CARRIER_VERSIONS),
+  // C05.a.D / C05.a.M. Animate Dead is a *scoped* carrier for Land Linking's reason rather than
+  // Endurance's: the two DOS engine families hold different effects in bit 0x10, so a raw-bit read
+  // against a MoM record would answer Black Channels' question. `unitcalc.c`:32-33 is the header -
+  // `#define UE_BLACK_CHANNELS 0x00000010UL` with `#define UE_ANIMATED UE_BLACK_CHANNELS`
+  // annotated `CoM 1 alias` - and the two blocks sit in **mutually exclusive preprocessor
+  // branches**, which is what settles it: `BU_Apply_Specials` splits at `unitcalc.c`:736
+  // (`#if BUILD == MOM131 || BUILD == CP160`, through `:968`) and at `:970`
+  // (`#elif BUILD == COM1`, through `:1205`). Black Channels is `:768`, inside the first; Animated
+  // is `:1031`, inside the second. They are not one block under two names, and their writes
+  // differ: MoM's is melee +2 / ranged +1 / defence +1 / **resistance +1** with Illusion, Cold and
+  // Poison Immunity, CoM 1's is melee +1 / ranged +1 / defence +1 / **to-hit +1** with Weapon
+  // Immunity and Death, Cold and Illusion Immunity, and no resistance term at all.
+  //
+  // The `com1:0x8F4D0` on the MoM block's own annotation header at `:768` is the branch
+  // convention and not a claim about CoM 1: com1:0x8F4D0 is separately annotated on the CoM 1
+  // Animated block at `:1030`, which is the block that address belongs to.
+  //
+  // MoM is therefore outside the scope because it holds no Animate Dead carrier *at all*, not
+  // merely no block for one. C05.b.D is blocked on exactly that, and the census instruction is
+  // "131/160 Animate Dead cast backing store remains G-C; never identify it with C1 Animated
+  // merely by label" (`Reference docs/Stat derivation control census.md`). MoM's `animated`
+  // control keeps the marked route it has always had.
+  //
+  // `EncAnimated` = 50 in both modern builds (`MASTER.CAS`:453 base, `MASTER.CAS`:724 Warlord,
+  // `SharedConstants.pas`:785).
+  animated: versionScopedCarrier({ dos: 0x10, modern: 'EncAnimated' }, COM_PLUS_CARRIER_VERSIONS),
 });
 
 // The one accessor for a carrier identity. It answers the version question every reader of the
@@ -1767,6 +1797,49 @@ function terrainLinkCastSteps(version, marked) {
             + 'Calculator/stats_identity.js)');
         }
         if (modern) u[modernLayer][field.modern] = true;
+        else u.enchantments = (u.enchantments | field.dos) >>> 0;
+      } }),
+  ];
+}
+
+// C05.a.D / C05.a.M: Animate Dead's cast. One native writer, shared by the admitted handler and
+// F279.5's temporary flat placement, exactly as the packages above are. Admission and continuation
+// belong to the positioned caller.
+//
+// **The modern store layer is evidenced rather than chosen, and it is the one place C05.a.M is
+// better off than C05.c.M.** `spells.ini` [195] is `CastingLocation=254`, which the file's own
+// legend (`:226`) reads as "Combat only. (same as 255)", so there is no overland arm to choose
+// between - the combat layer is the only one the record admits. A second and independent witness
+// says the same: the one shipped script line that writes the flag at all,
+// `SpellMysticSurge.CAS`:33, writes it as `SETCOMBATENCHANTMENTFLAG TU,EncAnimated,ABase,1`. Both
+// layers merge into the selector-0 aggregate at `a:modernEnchantmentMerge`, so the region-`c`
+// consumer reads it the same way whichever one had been written.
+//
+// What that record does *not* supply is the admission, and this step does not pretend otherwise.
+// [195] is `SpellTypeGroup=5` - the legend's bare "Other" - with `Category=0`, `ACSummon=10` and
+// **no `EnchantmentID` at all**, so none of C09's group-1 admission shape is available, and no
+// shipped script writes `EncAnimated` as an Animate Dead cast: the only occurrences in either
+// script set are the `EncAnimated = 50` constant and base CoM2's Mystic Surge random grant, which
+// Warlord's own `SpellMysticSurge.CAS` does not even carry (its R=30 is Colossal Strength).
+// C05.c.M owns that gap and is blocked on it; this row stops at the carrier and its consumers.
+//
+// On DOS it is the battle enchantment mask, CoM 1 being the one DOS build with the carrier at all.
+function animatedCastSteps(version, marked) {
+  const modern = version.startsWith('com2_');
+  return [
+    // PROVENANCE[animated:cast]: UNVERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=the consumer is reconstructed on both engine families - `unitcalc.c` com1:0x8F4D0 writes the melee/ranged/defence/to-hit package with its Weapon Immunity and identity grants, and `Units.RecalculateUnits.pas` $0059F7D8..$0059FBD0 writes the modern one - and both modern builds' `spells.ini` [195] fixes the record's SpellTypeGroup (5) and CastingLocation (254, the legend's combat-only), which is what the store layer is read off. What is unverified is the cast's own write of its own carrier and its admission: [195] is group 5, the legend's bare "Other", and carries no EnchantmentID, no shipped script writes EncAnimated as an Animate Dead cast, the census files the DOS cast backing store as G-C and the modern one as MG-cast, and that the card's mark is evidence the cast landed is the calculator's own assumption, stated in CLAUDE.md under Damage calculator purpose and non-goals; pointer=Reference docs/Script source/CoM2 1.05.11 base/spells.ini
+    statStep({ id: 'animated:cast', phase: 'buffs',
+      sourceId: 'animated', sourceLabel: 'Animate Dead',
+      writes: [modern ? 'CombatEnchantmentFlags' : 'enchantments'], recordValues: true,
+      when: () => !!marked.animated,
+      apply: u => {
+        const field = unitEnchantmentFieldFor('animated', version);
+        if (!field) {
+          throw new Error(`animated:cast has no ${version} enchantment carrier; expected a build `
+            + 'whose record holds this enchantment (UNIT_ENCHANTMENT_FIELDS, '
+            + 'Calculator/stats_identity.js)');
+        }
+        if (modern) u.CombatEnchantmentFlags[field.modern] = true;
         else u.enchantments = (u.enchantments | field.dos) >>> 0;
       } }),
   ];

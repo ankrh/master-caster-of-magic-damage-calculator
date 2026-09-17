@@ -157,8 +157,13 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['input:the owner holds the Angelic Guardians global enchantment'] },
   ],
   animated: [
-    { origin: 'buffs', versions: SCOPE_ALL,
-      producers: ['cast:Animate Dead writes EncUndead on the permanent record'] },
+    // C05.a.D / C05.a.M. The CoM family's row is the positioned cast step; MoM keeps a prose
+    // producer because it holds no carrier for a step to write - bit 0x10 is Black Channels there
+    // and C05.b.D is blocked on finding the real backing store.
+    { origin: 'buffs', versions: SCOPE_COM_PLUS,
+      producers: ['step:buffs:animated:cast'] },
+    { origin: 'buffs', versions: SCOPE_MOM,
+      producers: ['cast:Animate Dead, whose MoM backing store is not located (C05.b.D)'] },
   ],
   arcaneWard: [
     { origin: 'regionB', versions: SCOPE_WARLORD,

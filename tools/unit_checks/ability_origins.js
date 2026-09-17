@@ -1863,6 +1863,25 @@ function runMarkedBuffPhaseChecks(ctx, deps) {
       assertEqual((event(neither) || {}).status, inScope ? 'skipped' : undefined,
         `${version}: and '${stepKey}' is in the chain exactly where its scope puts it`);
 
+      // C05.a.D / C05.a.M: being out of a cast step's scope and being *unoffered* are two
+      // different things, and `animated` is the first key to separate them. Its table row for the
+      // two MoM builds names a producer that is **not** this step, because those builds hold no
+      // Animate Dead carrier for a step to write and C05.b.D is blocked on locating the real
+      // backing store. Why bit 0x10 is not that carrier on MoM lives at its one home, the
+      // `UNIT_ENCHANTMENT_FIELDS.animated` entry in `stats_identity.js`. The marked half is still
+      // MoM's only route there, and `seedRefusesKeyIn` above does not catch this: the table *does*
+      // name the key for MoM, it just names a different producer.
+      // The escape is not "any non-step producer". It is "a prose producer that names the
+      // blocked task standing between this version and a carrier" - `animated`'s MoM row reads
+      // `cast:Animate Dead, whose MoM backing store is not located (C05.b.D)`. Without the task
+      // clause a future key gaining a prose `buffs` row for some unrelated reason would silently
+      // flip this assertion from "nothing carries it here" to "the mark must carry it here". With
+      // it, such a row takes the original branch and fails loud, and a row whose task has closed
+      // fails loud too rather than preserving a stale claim.
+      const blockedTaskProducer = /\([A-Z]\d+(?:\.[0-9A-Za-z]+)*\)\s*$/;
+      const unmigratedProducerHere = buffsRows(key).some(row => row.versions.includes(version)
+        && row.producers.some(producer => !producer.startsWith('step:')
+          && blockedTaskProducer.test(producer)));
       // Marked alone: the step is the writer, at `buffs` rank.
       const markedOnly = run({}, { [key]: mark });
       assertEqual((event(markedOnly) || {}).status, inScope ? 'applied' : undefined,
@@ -1870,6 +1889,13 @@ function runMarkedBuffPhaseChecks(ctx, deps) {
       if (inScope) {
         assertEqual(markedOnly.abilities[key], mark,
           `${version}: and '${key}' reaches the record through it`);
+      } else if (unmigratedProducerHere) {
+        // The claim is not weakened, it is split: the step still must not be in this version's
+        // chain (asserted above, `undefined`), and what carries the key here is the unmigrated
+        // producer the table names rather than a carrier this build does not have.
+        assertEqual(markedOnly.abilities[key], mark,
+          `${version}: out of scope but offered, the marked half still carries '${key}' through `
+          + 'the unmigrated producer its own table row names');
       } else {
         assert(!markedOnly.abilities[key],
           `${version}: out of scope nothing carries '${key}' — the record is the carrier`);

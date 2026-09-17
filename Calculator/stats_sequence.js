@@ -92,6 +92,9 @@ function baseStatSteps(ctx) {
     // C09.c.D / C09.c.M: Land Linking in CoM 1 and the two modern builds, the two MoM builds
     // holding Path Finding in that enchantment slot. Warlord's Nature Link is the same key.
     ...terrainLinkCastSteps(version, cardMarkedAbilities),
+    // C05.a.D / C05.a.M: Animate Dead in CoM 1 and the two modern builds. The two MoM builds hold
+    // Black Channels in that enchantment slot and get no row (`steps.js`, SCOPE_COM_PLUS).
+    ...animatedCastSteps(version, cardMarkedAbilities),
     ...(version.startsWith('com2_') ? [] : [dosInvulnerabilityWeaponImmunityStep()]),
     ...remainingRustTargetCastSteps(version, cardMarkedAbilities),
     // F279.5 removes flat assumed-admission placement; executor uses these native stores.

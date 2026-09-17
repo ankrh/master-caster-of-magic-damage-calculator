@@ -321,6 +321,10 @@ const STEP_VERSION_SCOPES = Object.freeze({
   // above the narrowing is about who owns the *slot*: CoM 1 renamed 0x80 from Path Finding, so
   // MoM holds no Land Link carrier at all rather than merely compiling no block for one.
   'buffs:landLinking:cast': SCOPE_COM_PLUS,
+  // C05.a.D / C05.a.M. Animate Dead is scoped for Land Linking's reason: bit 0x10 is Black
+  // Channels on the two MoM builds, a different effect rather than an uncompiled block, so MoM
+  // holds no Animate Dead carrier for a cast to write.
+  'buffs:animated:cast': SCOPE_COM_PLUS,
   'c:invulnerability:weaponImmunity': SCOPE_DOS,
   'buffs:invisibility:cast': SCOPE_ALL,
   'buffs:resistMagic:cast': SCOPE_ALL,

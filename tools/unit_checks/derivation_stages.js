@@ -392,12 +392,17 @@ function runDerivationStageChecks(ctx) {
   // this harness marks it. A step emitted only where the card marks the key could never fire from
   // a carrier an admitted cast wrote, which is the whole point of the migration. The claim this
   // assertion makes — source order, emission as a superset, the `when` as the gate — is unchanged.
+  //
+  // C05.a.D / C05.a.M add `animated` on the same ground, and it is the strictest case of it so
+  // far: its `when` reads the carrier and *nothing else*, because both engine blocks do
+  // (`if (ench & UE_ANIMATED)` at com1:0x8F4D0, `if U.EnchantmentFlags[EncAnimated]` at
+  // $0059F7D8). So it is emitted here — this harness marks no key — and refused by its `when`.
   assertEqual(mixed.map(step => step.id).join(','),
-    'holyBonus,lucky,prayer,ironSkin,stoneSkin,rust,favoredTerrain,armorclad,militaryDrilling,'
-    + 'powerEngine,temporalDrive,magitekScience,artificer,rebuild',
+    'holyBonus,animated,lucky,prayer,ironSkin,stoneSkin,rust,favoredTerrain,armorclad,'
+    + 'militaryDrilling,powerEngine,temporalDrive,magitekScience,artificer,rebuild',
     'Steps are emitted in source order, which the caller partitions by phase');
   assertEqual(mixed.map(step => step.phase).join(','),
-    'e,c,c,c,c,d,d,training,training,training,training,training,training,buffs',
+    'e,c,c,c,c,c,d,d,training,training,training,training,training,training,buffs',
     'Emission order is not phase order');
 }
 
@@ -941,17 +946,35 @@ function runCastExecutionChecks(ctx) {
       'Warlord: the execution ledger names the conflicting native field');
     }
     // The key here only has to be one this executor has not migrated, so that the run falls back.
-    // It was `ironSkin` until C09.a.D migrated it, then `lionheart` until C09.b did. `animated`
-    // is the replacement, and it is deliberately chosen from **outside C09**: the two previous
-    // picks were each the next row's subject, so each survived one batch. `animated` is owned by
-    // **C05**, and whoever closes C05 has to move this line again — at which point the same rule
-    // applies, pick a key no queued row is about to migrate.
+    // It was `ironSkin` until C09.a.D migrated it, `lionheart` until C09.b did, and `animated`
+    // until C05.a did — each pick outliving its predecessor by one batch, because each was itself
+    // the next queued row's subject. `wraithForm` is the replacement, and it is chosen to break
+    // that pattern rather than continue it.
     //
-    // It qualifies on all three counts checked when it was chosen: no `buffs:animated:cast`
-    // scope row, no `UNIT_ENCHANTMENT_FIELDS` entry, and an `ABILITY_KEY_ORIGINS` row whose
-    // producers are still prose (`cast:Animate Dead writes EncUndead on the permanent record`).
-    // It is `SCOPE_ALL`, which this loop over CoM 1 and the two modern builds needs.
-    const fallback = ctx.deriveUnitStats({ ...supplied, markedAbilities: { ...supplied.markedAbilities, animated: true } });
+    // It qualifies on the three mechanical counts: no `<phase>:wraithForm:cast` row in
+    // `STEP_VERSION_SCOPES` — the table that scopes cast steps, and the one this row's own
+    // `'buffs:animated:cast': SCOPE_COM_PLUS` went into. `COMBAT_VERSION_SCOPES` holds only
+    // `resolution:*` ids (`steps.js`), so a cast row there would be vacuously absent and would
+    // discriminate nothing. Then no `UNIT_ENCHANTMENT_FIELDS` entry, and an `ABILITY_KEY_ORIGINS`
+    // `buffs` row on all five builds whose producers are still prose (`cast:Wraith Form writes
+    // its flag on the unit`). It is offered on CoM 1 and both modern builds, which is what this
+    // loop needs.
+    //
+    // **The reason it is the pick rather than one of the other seven** is that it is the furthest
+    // from migration of them: the eight keys that pass those counts today are `bloodLust`
+    // (C06, priority 80/81), the three Chaos Channels flags (C04, 69/100), `focusMagic` (C10.b,
+    // 75/76), `mysticSurge` (C10.d, 79/103), `holyWeapon` (the pilot, already named throughout
+    // `cast_execution.js`, so it does not fall back at all) and `wraithForm` — F299, priority
+    // **246**. Queue distance is the *whole* of the reason. F299 gives no second one, and read
+    // carefully it argues the other way: the absences it lists — no `c:wraithForm`, no
+    // `DOS_SPECIALS_FLAGS` entry, no scope row, no manifest position, no PROVENANCE anchor — are
+    // the calculator's current state, which is the defect F299 exists to fix, and the row then
+    // supplies the evidence *for* a carrier (`EncWraithForm` = 47, `spells.ini` [168] group 1 with
+    // `CastingLocation=0` in both modern builds). Both of its "two things make this its own row"
+    // clauses begin from Wraith Form having one. So it has better carrier evidence than most
+    // unmigrated keys and will likely acquire `buffs:wraithForm:cast`; whoever closes F299 must
+    // **move** this line, not merely re-check it.
+    const fallback = ctx.deriveUnitStats({ ...supplied, markedAbilities: { ...supplied.markedAbilities, wraithForm: true } });
     assertEqual(fallback.castExecution.mode, 'flat', `${version}: unmigrated extra effect keeps the whole run flat`);
     assert(fallback.castExecution.qualification.cells.some(cell => cell.status === 'unresolved'),
       `${version}: fallback retains an explicit outstanding-coverage ledger`);

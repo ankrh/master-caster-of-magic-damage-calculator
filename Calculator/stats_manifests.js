@@ -251,6 +251,9 @@ const CHAIN_COM_6_08 = versionChain('com_6.08', [
   // C09.c.D. CoM 1 is also the one DOS build that holds the Land Link carrier: MoM keeps Path
   // Finding in 0x80. Order within the phase is this list's own ruling, as for its neighbours.
   'buffs:landLinking:cast',
+  // C05.a.D. CoM 1 is likewise the one DOS build that holds the Animate Dead carrier: MoM keeps
+  // Black Channels in 0x10. Order within the phase is this list's own ruling.
+  'buffs:animated:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -324,6 +327,9 @@ const CHAIN_COM2_1_05_11 = versionChain('com2_1.05.11', [
   // C09.c.M. Land Linking, whose store here is the overland layer: base CoM2's [16] is
   // `CastingLocation=1`.
   'buffs:landLinking:cast',
+  // C05.a.M. Animate Dead, whose store is the combat layer in both modern builds: [195] is
+  // `CastingLocation=254`, the legend's combat-only.
+  'buffs:animated:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -443,6 +449,9 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // C09.c.M. Nature Link, whose store here is the combat layer instead: Warlord's [16] is
   // `CastingLocation=2`, the legend's "same as 0", so the combat arm is admitted.
   'buffs:landLinking:cast',
+  // C05.a.M. Animate Dead, combat layer here too: Warlord ships the same [195] with
+  // `CastingLocation=254`.
+  'buffs:animated:cast',
   // Transmute Equipment's two writes are one block of `OLSpell.CAS`, in its own line order:
   // the permanent flag first, then the non-hero arm's material re-equip (F256.2). The flag is
   // what `b:transmuteEquipment:heroAugment` reads 298 lines into `UnitCalcPre.CAS`, and the
@@ -579,7 +588,11 @@ const CAST_REQUEST_CHAINS = Object.freeze({
   'mom_cp_1.60.00': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'lionheart', 'flameBlade', 'undead']),
   // C09.c.D adds Land Linking, CoM 1's alone among the DOS builds: MoM keeps Path Finding in the
   // 0x80 slot and compiles no Land Link block.
-  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'endurance', 'lionheart', 'landLinking', 'flameBlade', 'undead']),
+  // C05.a.D adds Animate Dead, CoM 1's alone among the DOS builds for the same kind of reason
+  // Land Linking is: MoM holds Black Channels in the 0x10 slot and compiles no Animated block.
+  // There is deliberately no modern entry - the modern admission is unlocated and C05.c.M is
+  // blocked on it, so a modern card marking the key keeps selecting flat execution.
+  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'endurance', 'lionheart', 'landLinking', 'animated', 'flameBlade', 'undead']),
   // C08.M adds the modern blade/wind pair, and Warlord's Fiery Fury beside them. Guardian Wind
   // leads for the same reason it does on the DOS chains — its origin row is `immunities`. Flame
   // Blade and Fiery Fury are `buffs`, and the fury precedes the blade because the script's

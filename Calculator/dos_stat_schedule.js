@@ -215,6 +215,13 @@ function installDosStatSchedule(program, getPlan, getInput) {
           if (version === 'com_6.08' && step.id === 'bloodLust') u.race = 'Death';
           else stripped.apply(u, ctx);
         } };
+        // C05.a.D: the mask term above and `c:animated`'s own carrier read are not redundant, and
+        // they do come apart. Measured on a CoM 1 card with Animate Dead cast: the constructor
+        // invocation is called with `persistent.enchantments | calculated.item_enchantments`, which
+        // for that card is 512 with 0x10 clear, while the carrier read already answers true - so the
+        // block is withheld there and runs in the battlefield invocation, whose argument
+        // (`calculated.enchantments & ~persistent.enchantments`) is 16. The mask decides which
+        // invocation runs the block; the carrier decides whether it runs at all.
         if (version === 'com_6.08' && step.id === 'animated') {
           return [row, animatedIdentity()];
         }
@@ -226,10 +233,6 @@ function installDosStatSchedule(program, getPlan, getInput) {
           writes: ['mutations'], when: () => !!(args.enchantments & 4),
           apply: u => { u.mutations |= 32; mut |= 32; } })];
       });
-    if (version === 'com_6.08' && !rows.some(row => row.id === 'animated:race')) {
-      const position = rows.findIndex(row => row.id === 'flameBlade');
-      rows.splice(position < 0 ? rows.length : position, 0, animatedIdentity());
-    }
     return [...rows, ...tail(state, args)].map((step, sourceOrder) => ({ ...step, sourceOrder }));
   };
   for (const [name, kind] of [['dos.constructor.hp', 'constructor'], ['dos.battlefield.hp', 'battlefield']]) {
