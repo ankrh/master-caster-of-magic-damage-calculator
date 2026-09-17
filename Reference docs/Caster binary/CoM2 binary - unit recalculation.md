@@ -969,10 +969,27 @@ shapes:
 | +0x09296 | Nature Conjunction | Fantastic units gain +2 Resistance, Defense and positive melee/ranged. Applies overland too |
 
 All three read a flag at a fixed displacement in the runtime **data block** rather than a wizard
-record — Nature Conjunction `+0x0AF90AF0`, Good Moon `+0x0AF90B00`, Bad Moon `+0x0AF90B10` —
-consistent with being global to the game rather than owned by a wizard. All three test
+record — the displacements are listed in the paragraph below — consistent with being global to
+the game rather than owned by a wizard. All three test
 `BaseUnits[i].Fantastic`, and all three test their attack channels on the **current** values where
 most of the ladder tests the base.
+
+**The three inferred event names are corroborated by the shipped CAS event table (G05.M).** Both
+builds' `MASTER.CAS` and the reference `SharedConstants.pas` number the random events
+`EvSorceryC = 1`, `EvChaosC = 2`, `EvNatureC = 3`, `EvGoodMoon = 4`, `EvBadMoon = 5`. The four
+displacements established independently across two reconstructions fall in that same order and
+at even spacing: Chaos Conjunction `$0AF90AE0` (2, `Spells.DamageSpells.pas`), Nature Conjunction
+`$0AF90AF0` (3), Good Moon `$0AF90B00` (4), Bad Moon `$0AF90B10` (5). The corroboration is that
+ordering together with `DisInfo.CAS`, which binds name to constant directly —
+`IF EventTurn(EvNatureC)>0 THEN { AddAbilityLine 3,38,"Nature Conjunction",... }`, with the
+matching Bad Moon and Good Moon lines beside it. The arithmetic adds little on its own: writing
+the four as `$0AF90AC0 + $10 * EvId` fits two free parameters to four collinear points, so it
+restates the even spacing rather than testing it. The Chaos Conjunction anchor is at least
+independent of the other three — it was derived from its own effect (the embedded `1.34` damage
+multiplier), not from this block. This corroborates the labels; it does not derive the
+displacements. What stays unestablished is the containing runtime object — `$0AF90AC8` (Time
+Stop, `F273.1d.reconstruction.md`) sits off that spacing, so the record's internal layout is not
+settled.
 
 **Everything from +0x095EE to the `UnitCalc` hook runs only in combat.** The test at +0x09612
 reads `BaseUnits[i].incombat` and the branch at +0x0961A jumps to +0x0CC92, the hook itself. That

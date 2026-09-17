@@ -864,7 +864,32 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // each block's own region-`c` position (F244.3h), which is what separates this from
   // `isFantasticBase`, the seed: Destiny writes `B.Fantastic := True` at $0059A390 (F192) and
   // Spirit Link's cast clears the same flag ahead of the copy (F245).
-  const badMoonActiveAt = runCtx => isCoM2 && !!abilities.badMoon && !runCtx.base.fantastic;
+  // Bad Moon carries a third conjunct the other two do not: `(inferred_BadMoon_State <> 0) and
+  // B.incombat and (not B.Fantastic)` at $005A273C, against `and (not B.Fantastic)` alone at
+  // $005A285E (Good Moon) and `and B.Fantastic` alone at $005A2BB6 (Nature Conjunction), all in
+  // `Units.RecalculateUnits.pas`. It is the same **permanent** record as the Fantastic half, so
+  // it is read off `ctx.base` at the block's own position rather than from the seed (G05.M).
+  // The term cannot move a number in this build, and the reason is narrower than "the modern
+  // builds execute flat", which is not true: modern inputs reach `mode: 'cast'` today, and
+  // `markedAbilities.holyWeapon`, `bless` and `resistElements` each qualify a `com2*` run on
+  // their own. What holds here is that Bad Moon is not among the migrated keys, so an input
+  // marking it leaves an unresolved coverage cell and falls back to flat even beside a
+  // qualifying domain — and the flat record seeds `incombat: true` for every `com2*` run (the
+  // record literal above). A cast record seeds `incombat: !overlandRequested`
+  // (`cast_execution.js`) instead, so the conjunct becomes live the moment Bad Moon migrates,
+  // which F279.5 owns. It is a completion of the block's transcription rather than a
+  // correction. Read fail-loud rather than truthily: an absent `incombat` would silently
+  // refuse Bad Moon everywhere instead of halting, which is the failure the rule exists to stop.
+  const baseInCombatAt = runCtx => {
+    if (typeof runCtx.base.incombat !== 'boolean') {
+      throw new Error('deriveUnitStats: the permanent record reaching c:badMoon carries '
+        + `incombat ${JSON.stringify(runCtx.base.incombat)}, not a boolean. Bad Moon's gate is `
+        + '`B.incombat` at $005A273C (Units.RecalculateUnits.pas).');
+    }
+    return runCtx.base.incombat;
+  };
+  const badMoonActiveAt = runCtx => isCoM2 && !!abilities.badMoon
+    && baseInCombatAt(runCtx) && !runCtx.base.fantastic;
   const goodMoonActiveAt = runCtx => isCoM2 && !!abilities.goodMoon && !runCtx.base.fantastic;
   const natureConjunctionActiveAt = runCtx => isCoM2 && !!abilities.natureConjunction
     && !!runCtx.base.fantastic;
@@ -1238,8 +1263,16 @@ function prepareUnitStatCalculation(input, castMode = false) {
     : 0);
   const naturalSelectionPowerMineralsAt = u => naturalSelectionPowerMineralsCountAt(u) > 0;
 
-  // Survival Instinct (Warlord addition): newly trained normal units gain a small
-  // +3% to +7% To-Defend from gold-producing resources in the city's surroundings.
+  // Survival Instinct (Warlord addition): newly trained normal units gain To-Defend from
+  // precious-metal deposits in the city's surroundings. The magnitudes are per-deposit
+  // coefficients summed over deposit *counts* and halved, not a 3-to-7 range:
+  // `OREGUILED=%I(((7*OREINRANGE(C,OreGems))/2)+((5*OREINRANGE(C,OreGold))/2)+((3*OREINRANGE(C,OreSilver))/2))`
+  // (`CreateUnit.CAS`), where `OREINRANGE(C,O)` is the number of deposits of ore `O` in range of
+  // city `C` (`Scripts.TXT`). So a single gems deposit yields 3, not 7, and the sum has no upper
+  // bound — two gems deposits already yield 7. Whether `%I` truncates each quotient or only the
+  // total is not established from `Scripts.TXT`, which documents it only as "take the integer
+  // part of the operand"; the two readings agree on every single-deposit case and can differ by
+  // one on mixed holdings, so no mixed-holding figure is asserted here (G05.M).
   // The numeric input holds that To-Defend percentage; applied to normal units only
   // (the fantastic-creature buff is the separate survivalInstinct checkbox). The write is
   // `PROVENANCE[survivalInstinctToBlock]` (`stats_sequence.js`), from `CreateUnit.CAS`.

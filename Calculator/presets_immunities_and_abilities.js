@@ -990,7 +990,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 9.165 },
     vacuity: {
       'b.ability.badMoon':
-        'Keep, and the absence is the rule under test: Destiny writes the permanent Fantastic flag (`buffs:destiny`, stats_identity.js), and `badMoonActiveAt` carries `&& !runCtx.base.fantastic` (stats.js), so the step\'s `when` refuses it and the -3 Resistance is never written (stats_sequence.js:1253-1254). Bad Moon has to be on the card for that exclusion to be what is measured. destinyResistanceAndHpCoM2 is the same card without b.abilities.badMoon and pins the same 6.000; b.ability.destiny is the live half, at +4 Resistance and doubled HP (stats_sequence.js:725).',
+        'Keep, and the absence is the rule under test: Destiny writes the permanent Fantastic flag (`buffs:destiny`, stats_identity.js), and `badMoonActiveAt` carries `&& !runCtx.base.fantastic` (stats.js), so the step\'s `when` refuses it and the -3 Resistance is never written (stats_sequence.js:1959-1960). Bad Moon has to be on the card for that exclusion to be what is measured. destinyResistanceAndHpCoM2 is the same card without b.abilities.badMoon and pins the same 6.000; b.ability.destiny is the live half, at +4 Resistance and doubled HP (stats_sequence.js:1379).',
     },
   },
   goodMoonSkipsDestinyPermanentFantasticCoM2: {

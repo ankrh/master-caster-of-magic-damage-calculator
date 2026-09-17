@@ -280,12 +280,14 @@ function isBreathFieldSlot(u, channel) {
 
 // `Caster.exe`'s conventional ranged channel: the `SRanged` field itself in the modern record —
 // whatever type stands in it, including while it is typeless — and the DOS-shaped shared slot
-// while a conventional ranged type stands in it, since one value stands there for ranged,
-// Thrown, Breath or a gaze alike.
+// while a strength stands in it. The slot arm is a strength test because the engine's own gate is
+// `if U.ranged > 0` (`Units.RecalculateUnits.pas`): one value stands in that slot for ranged,
+// Thrown, Breath or a gaze alike, so its type says which field it is standing in for, not
+// whether the engine's test passes (G05.M).
 function isConventionalRangedSlot(u, channel) {
   if (!channel || !channel.isCoM2) return false;
   return channel.channelKey ? channel.channelKey === 'ranged'
-    : u[channel.rangedTypeField] !== 'none';
+    : u[channel.strengthField] > 0;
 }
 
 // `Ismagicalranged(rt)` is False for `rt < 1` and otherwise the entry's `Ismagic` byte
