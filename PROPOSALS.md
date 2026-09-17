@@ -28,11 +28,10 @@ The main agent runs the requested subtasks to completion without pausing for inp
 - **Apply the rules rather than asking.** Where the contract already decides — the faithful fork
   wins, an unresolved source gap blocks the dependent implementation, suite count is a cost — the
   main agent applies it and records the choice.
-- **A blocked row is filed as blocked and the sequence continues.** Being blocked is not a reason
-  to stop and ask.
+- **A row that turns out blocked is reported as blocked and left open**, and the sequence continues
+  past it. Being blocked is not a reason to stop and ask.
 - **Defer every decision nothing waits on** to a single `To close the sequence` block in the final
-  report: filings, row splits and re-scopes, user-facing wording, and anything the user may want to
-  overturn later. A per-item `To close <ID>` block names these as deferred instead of asking them.
+  report. A per-item `To close <ID>` block names these as deferred instead of asking them.
 - **Stop only for** a change to a CONTRACT document, or a deliberate deviation from the faithful
   fork. Both go to `PROPOSALS.md`, and the sequence continues past them wherever the remaining rows
   do not depend on the answer.
@@ -41,7 +40,10 @@ Document: CLAUDE.md
 Section: "Recommended source tasks"
 Change: addition
 Text:
-The main agent files, splits and re-scopes `TASKS.md` rows at its own discretion while executing a
-requested sequence, and reports what it did in the closing block. This is the exception the global
-TASKS rule refers to. Approval is still required for a deliberate deviation from the faithful fork,
-and for any change to a CONTRACT document.
+The main agent does not write new rows into `TASKS.md` while executing a requested sequence. New
+rows — filings, a split of a row that proves oversized, and re-scopes — are collected and presented
+as one group in the closing block, each with its category and a recommendation. The user adds them.
+
+Where a split would have separated work, the in-scope part is executed, the row is left open, and
+the report names what remains. Deleting a finished row is unchanged: it goes in the change that
+finishes it.
