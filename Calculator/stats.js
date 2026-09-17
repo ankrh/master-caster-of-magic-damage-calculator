@@ -1395,8 +1395,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
     : 0;
   // Berserk: two distinct mechanics, modelled as separate abilities.
   // 'berserk' (MoM Death spell, UI-gated to MoM versions): doubles melee attack
-  // (applied last, after all other bonuses) and sets defense to 0 absolutely (no
-  // other bonus can raise it while Berserk is active). Removed in CoM/CoM2.
+  // (applied last, after all other bonuses) and writes an absolute negative defence
+  // that the `e:clamp` floor turns into a displayed 0, absorbing every later bonus
+  // rather than being raised by it. The value itself is `PROVENANCE[berserk]` in
+  // `stats_sequence.js` and is deliberately not restated here. Removed in CoM/CoM2.
   // 'berserkWarlord' (Warlord Troll Medicineman buff, UI-gated to Warlord): +15% To
   // Hit, +1 combat movement (irrelevant here), and -10% To Block. No atk-doubling
   // and no def-zeroing.

@@ -8,7 +8,7 @@ const TEST_TREE = [
     version: V_MOM_131,
     subs: [
       { name: 'Armor Piercing', keys: ['armorPiercingMelee', 'armorPiercingRanged', 'armorPiercingThrown', 'armorPiercingLightningNoDoubleHalve', 'armorPiercingDefenderCounter'] },
-      { name: 'Berserk', keys: ['berserkDoublesMelee', 'berserkDoublesBeforeHighPrayer', 'berserkSetsDefToZero', 'berserkIronSkinOverridden'] },
+      { name: 'Berserk', keys: ['berserkDoublesMelee', 'berserkDoublesBeforeHighPrayer', 'berserkSetsDefToZero', 'berserkNegativeDefenseAbsorbsHighPrayer', 'berserkIronSkinOverridden'] },
       { name: 'Black Channels', keys: ['blackChannelsMeleeBonus', 'blackChannelsRangedBonus', 'blackChannelsThrownBonus', 'blackChannelsDefBonus', 'blackChannelsResBonus', 'blackChannelsHpBonus', 'blackChannelsPoisonImmune', 'blackChannelsDeathImmune', 'blackChannelsFantasticDeath'] },
       { name: 'Black Prayer', keys: ['blackPrayerAtkPenalty', 'blackPrayerDefPenalty', 'blackPrayerResPenalty', 'blackPrayerRangedAtk', 'blackPrayerThrownAtk'] },
       { name: 'Black Sleep', keys: ['blackSleepIncomingMelee', 'blackSleepIgnoresDef', 'blackSleepIncomingRanged', 'blackSleepIncomingGazeRanged', 'blackSleepCannotAttack', 'blackSleepAttackerCannotInitiateMelee', 'blackSleepAttackerCannotInitiateRanged', 'blackSleepIgnoresMissileImmunity'] },

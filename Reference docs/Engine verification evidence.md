@@ -86,6 +86,20 @@ set cannot add `UM_UNDEAD`. Natural Death creatures therefore do not receive the
 extra penalty; the calculator's existing classification is correct. Owning evidence:
 `DOS reconstructed/B9.evidence.md`; merged source: `DOS reconstructed/unitcalc.c`.
 
+### B10. Does `BU_Apply_Specials` run a second time for a combat-cast Berserk?
+
+Open. The recompute calls `BU_Apply_Specials` a second time at `131:0x90A1D` with
+`ench = (persistent ^ battle) & battle` (`DOS reconstructed/unitcalc.c:3830-3842`) — the
+enchantments present on the battle unit but not on the persistent record. For a Berserk **cast
+during combat** that delta includes `UE_BERSERK` (`0x00000004`), so the Berserk block at
+`131:0x8F832` would execute a second time, after `BU_Apply_Battlefield_Effects` has already run:
+it would double melee again (`0x8F860`) and re-store `-20` (`0x8F879`), discarding High Prayer's
+`+2`. A Berserk already on the persistent record cancels out of the delta and runs once.
+
+The calculator models one invocation, which matches the already-persistent case. Resolving this
+requires confirming whether a combat cast writes the battle unit's enchantment word before this
+recompute, and whether any intervening write clears the bit. No behaviour change has been made.
+
 ### C1. Animate Dead's DOS ranged bonus
 
 The modern engine is settled: Animated adds +1 to ordinary ranged whenever current

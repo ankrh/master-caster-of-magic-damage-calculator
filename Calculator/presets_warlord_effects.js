@@ -15,10 +15,21 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
   },
   berserkSetsDefToZero: {
-    desc: 'Berserk sets own def to 0: Berserked unit has def=5 but effective def=0 → all atk hits land, E[dmg]=4.0',
+    desc: 'Berserk drives own def to -20, which `e:clamp` floors to 0: Berserked unit has def=5 but effective def=0 → all atk hits land, E[dmg]=4.0',
     a: { atk:4, toHitMod:70, hp:10 },
     b: { def:5, hp:10, abilities: { berserk: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+  },
+  berserkNegativeDefenseAbsorbsHighPrayer: {
+    desc: 'Berserk stores defense -20 (0xEC, 131:0x8F879, 160:0x8F876), not 0, and the floor is `e:clamp` at the end of the chain. `c:highPrayer` stands behind `c:berserk` in both MoM chains, so its +2 lands on -20 and leaves -18, which clamps to 0: missile 4 at 100% hit vs def 5 → -20 → -18 → 0, 100% block over 0 dice → 4−0 = 4.0. A flat def=0 write would give 0+2 = 2 and 4−2 = 2.0. The attack is missile because 1.31 alone gives High Prayer a −10% To Hit against enemy *melee*, which would make the melee form 3.6 on 1.31 and 4.0 on CP 1.60; the defense write under test is the same on both.',
+    a: { rtbType:'missile', rtb:4, toHitRtbMod:70, hp:10 },
+    b: { def:5, toBlkMod:70, hp:20, abilities: { berserk: true, highPrayer: true } },
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+    vacuity: {
+      'b.ability.highPrayer':
+        'Keep, and the absence of movement is the rule under test. Ablating High Prayer leaves 4.000 because def 5 → -20 clamps to 0 with or without its +2; that the +2 cannot show through is exactly the claim. The mutation that makes it bite is the defence write itself: under a flat `u.def = 0` in place of `u.def = -20` (`PROVENANCE[berserk]`, stats_sequence.js), the same card gives 0+2 = 2 and 4−2 = 2.0, and this fixture alone goes red. What the fixture pins is that the write is negative enough to absorb every bonus standing behind `c:berserk`, not the constant: no MoM chain can add ≥21 defence after it (High Prayer +2, node aura +2), so `u.def = -3` passes the whole corpus and no card can falsify the constant.',
+    },
   },
   berserkIronSkinOverridden: {
     desc: 'Berserk overrides Iron Skin: Iron Skin would give +5 def, but Berserk forces def=0 → all hits land, E[dmg]=4.0',
@@ -27,7 +38,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.ironSkin':
-        'Keep, and the absence is the rule under test. Berserk writes an absolute `u.def = 0` (stats_sequence.js:1186) and `c:ironSkin` stands ahead of `c:berserk` in the MoM 1.31 chain (stats_manifests.js:137 and :141), so Iron Skin\'s +5 at combat_abilities.js:1069 is overwritten rather than added and cannot reach the block roll. Berserk is the live half. berserkSetsDefToZero is the nearest control at the same 4.0, but not a one-value sibling: it carries b.def 5 in place of the Iron Skin grant.',
+        'Keep, and the absence is the rule under test. Berserk writes an absolute `u.def = -20` (stats_sequence.js:1901), floored to 0 by `e:clamp`, and `c:ironSkin` stands ahead of `c:berserk` in the MoM 1.31 chain (stats_manifests.js:165 and :169), so the `u.def += 5` in Iron Skin\'s `abilityStep(\'ironSkin\', \'c\', …)` (combat_abilities.js:1099) is overwritten rather than added and cannot reach the block roll. Berserk is the live half. berserkSetsDefToZero is the nearest control at the same 4.0, but not a one-value sibling: it carries b.def 5 in place of the Iron Skin grant.',
     },
   },
 

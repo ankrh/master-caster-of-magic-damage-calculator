@@ -1883,14 +1883,22 @@ function magicCalcBinaryStatSteps(ctx) {
           if (u.doomGaze > 0) u.doomGaze += chaosSurgeRtbBonus(u);
         }
       } }),
-    // Berserk doubles melee and sets defence to 0 absolutely. MoM-only. Its position is
-    // transcribed, not deduced: 131:0x8F832 is the last block of the unit-enchantment routine,
-    // so the doubling takes every enchantment melee contribution above it and none of the
-    // combat-enchantment blocks that follow. High Prayer's melee +2 is 131:0x902CF, after the
-    // shift at 131:0x8F860.
+    // Berserk doubles melee under the block's own `if (bu->melee > 0)` gate (131:0x8F845) and
+    // stores **-20** into defence (0xEC, 131:0x8F879, 160:0x8F876) — not 0. The difference is
+    // live: `e:clamp` floors defence at 0 once, at the end of the chain, and `c:highPrayer`
+    // (+2 defence) stands behind this block in both MoM chains, so -20 absorbs what follows and
+    // a flat 0 would not. The block's two other writes, `Gold_Melee += melee` (131:0x8F856) and
+    // `Grey_Defense = defense` (131:0x8F872), are the engine's gold/grey display accumulators;
+    // the calculator's record carries neither field and nothing reads them, so they are not
+    // modelled rather than written inert.
+    // The position is transcribed, not deduced: 131:0x8F832 is the last block of the
+    // unit-enchantment routine, so the doubling takes every enchantment melee contribution above
+    // it and none of the combat-enchantment blocks that follow. High Prayer's melee +2 is
+    // 131:0x902CF, after the shift at 131:0x8F860.
     // PROVENANCE[berserk]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/unitcalc.c@span:10:086abf5cb60f1b58a36ab85f
     statStep({ id: 'berserk', phase: 'c', writes: ['def', 'atk'],
-      when: () => classicBerserk, apply: u => { u.def = 0; u.atk *= 2; } }),
+      when: () => classicBerserk,
+      apply: u => { if (u.atk > 0) u.atk *= 2; u.def = -20; } }),
 
     // CoM2/Warlord's Eternal Night resistance write (+0x089A8/+0x0A8A2) precedes the
     // compiled Darkness block (+0x0A8DA/+0x0A90F). Both are before the Warps. CoM 1 calls

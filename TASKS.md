@@ -25,7 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 61 | **C07.a.D** | Berserk (131,160): one faithful step at `-20` behind the `melee > 0` guard, the `dos_stat_schedule` override deleted, the four missing migration parts, and the `berserk + highPrayer` fixture the corpus lacks. Split out of C07.D. |
 | 62 | **C07.b.D** | DOS Immolation (131,160,C1): the compiled carrier at `0x8F655`/`com1:0x8F5E7` and its four parts, plus recording that DOS fear needs no carrier. Split out of C07.D. |
 | 63 | **C05.D** | resurrection and Animate Dead, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 64 | **C05.M** | resurrection and Animate Dead, modern. Exact cells/dependencies/acceptance in the filed plan. |

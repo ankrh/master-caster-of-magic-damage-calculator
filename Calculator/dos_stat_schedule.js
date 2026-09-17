@@ -213,7 +213,6 @@ function installDosStatSchedule(program, getPlan, getInput) {
         const stripped = dosWithoutHp(step);
         const row = { ...stripped, when, apply: (u, ctx) => {
           if (version === 'com_6.08' && step.id === 'bloodLust') u.race = 'Death';
-          else if (step.id === 'berserk') { if (u.atk > 0) u.atk *= 2; u.def = -20; }
           else stripped.apply(u, ctx);
         } };
         if (version === 'com_6.08' && step.id === 'animated') {

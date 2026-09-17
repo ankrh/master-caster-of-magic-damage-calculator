@@ -1456,11 +1456,22 @@ doubles every melee contribution the constructor and `BU_Apply_Specials` have al
 two writes follow it anywhere: the recompute's Warp Creature halving (`0x90A2E`) and Shatter's
 `melee = 1` (`0x90AD9`), both reductions. This confirms the Fandom `Berserk.md`.
 
-**Defence lands on exactly 0, but `-20` is not an override.** The recompute ends with
-`if (defense < 0) defense = 0` at `0x90B41`, and an exhaustive read of `0x90A20`–`0x90B8D` finds
-only two `.defense` writes after the call returns: Warp Creature's halving (`0x90AA9`, a
-reduction) and that clamp. So nothing can lift the stat back above 0 — because there is nothing
-there to lift it, not because the write is protected. The `-20` is never observable.
+**Defence displays as exactly 0, but the `-20` is observable in the final number.** The recompute
+ends with `if (defense < 0) defense = 0` at `0x90B41`, so the displayed stat is always 0 and no
+later bonus can lift it above 0. The clamp does not make the stored `-20` inert. Any `+=` running
+between the Berserk write and the clamp is absorbed by the negative intermediate instead of
+raising the stat: High Prayer's `bu->defense += 2` at `131:0x9030D`
+(`BU_Apply_Battlefield_Effects`, `DOS reconstructed/unitcalc.c:3441`) turns `-20` into `-18`,
+which still clamps to 0, where a stored `0` would have clamped to 2. The order is `0x8F879`
+(Berserk stores `-20`) → `0x9030D` (High Prayer `+2`) → `0x90A1D` (the second `BU_Apply_Specials`
+call) → `0x90B41` (the clamp).
+
+An earlier version of this paragraph concluded the `-20` was never observable. Its exhaustive read
+covered `0x90A20`–`0x90B8D` and is correct about that window: after the call returns, the only
+`.defense` writes are Warp Creature's halving (`0x90AA9`, a reduction) and the clamp. The window
+was too narrow. `BU_Apply_Battlefield_Effects` writes defence *before* `0x90A20`, and every write
+in it is a `+=` that re-seeds nothing, so the write that makes the `-20` observable lies below the
+range that was read.
 
 The wiki's "no effect can raise its Defense above 0" is true of the *stat* only.
 `Battle_Unit_Defense_Special` starts from the clamped 0 and still layers its own per-attack terms
