@@ -214,6 +214,7 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 | 249 | **F302** | PROVENANCE anchors are blind to logic changes. |
 | 250 | **F303** | Pin text files to LF so a rewritten file stops inflating every diff. |
 | 251 | **F304** | Six `expected:` lines differ from the generator only in whitespace. |
+| 252 | **F305** | The cast coverage ledger will over-claim on modern once these keys migrate. |
 
 ## Filed F279 migration work
 
@@ -701,6 +702,37 @@ byte-identical, so no fixture is stale and the generator and the runners do not 
 Running the generator in write mode fixes all six. Do it in a change of its own, and confirm the
 `--check` figure reaches 0 afterwards — anything left over is a real divergence that this row's
 whitespace finding would otherwise mask.
+
+### F305 — The cast coverage ledger will over-claim on modern once these keys migrate
+
+Category: **faithfulness**. Filed 2026-09-17 on the user's approval, out of G05.M. **Owned by
+F279.5**, which owns the migration that makes it live; it is filed separately so it is not
+rediscovered.
+
+Two sites disagree about versions:
+
+- `cast_execution.js:1536-1537` exempts `survivalInstinct` and `charmOfLife` from the qualification
+  refusal loop **only under `dos`**.
+- The coverage match at `~:3337` tests
+  `^(?:markedAbilities|innateAbilities):(?:combatSummoned|survivalInstinct|charmOfLife)$` with **no
+  version guard**, and records `implemented: true`.
+
+So on a modern build the refusal loop refuses a key the ledger calls implemented.
+
+**It is unreachable today, but not for the reason first recorded.** The first reading was that the
+modern cast program is unmigrated, so `missing` is non-empty and `:1335` short-circuits to `flat`.
+That is false: `selectUnitCastExecution:1441-1448` is a disjunction of domain predicates, and any
+match returns `buildUnitCastProgram(version)`, which supplies `prepare`, `publish` and the routines —
+`unimplementedCastProgram` is only the fallback. Modern reaches cast mode routinely, measured at 276
+modern sides across the corpus.
+
+The real reason is narrower: `badMoon` and the other G05 keys are **not migrated**, so a card marking
+one demotes on *unresolved coverage cells* with `missing: []`, while `{holyWeapon}` alone reaches
+`cast`. The moment F279.5 migrates these keys, the asymmetry goes live.
+
+Fix by version-guarding the coverage match to match the exemption, or by stating why the two are
+deliberately asymmetric. No current test can witness it, which is why it is filed rather than
+patched: a change here is unwitnessable until the migration lands.
 
 ### F294 — `DOS_SPECIALS_FLAGS` is a second home for the DOS enchantment masks
 
