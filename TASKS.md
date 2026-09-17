@@ -668,12 +668,23 @@ move.
 Decide whether the body belongs in the digest. It is not free — every edit to an annotated function
 would then need a re-review — so the answer may be a narrower signal than the whole body.
 
-**A second, stronger instance, found by C07.D's survey.** `stats_sequence.js:1893` is
-`apply: u => { u.def = 0; u.atk *= 2; }` under
-`PROVENANCE[berserk]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=…unitcalc.c@span:10:086abf5cb60f1b58a36ab85f`.
-The span it cites says `bu->defense = -20` (`0xEC`, `131:0x8F879`) behind an `if (bu->melee > 0)`
-guard. So the anchor is not merely stale after an edit — **it never matched the source it names**,
-and the audit reports VERIFIED regardless. C07.a.D fixes the step; the anchor question is this row's.
+**A second instance, found by C07.D's survey, which sharpens what the gap is.**
+`stats_sequence.js` shipped `apply: u => { u.def = 0; u.atk *= 2; }` under
+`PROVENANCE[berserk]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=…unitcalc.c@span:10:086abf5cb60f1b58a36ab85f`,
+where the span cited says `bu->defense = -20` (`0xEC`, `131:0x8F879`) behind an `if (bu->melee > 0)`
+guard. C07.a.D corrected the step.
+
+An earlier draft of this paragraph called that a **false attestation**. It is not, and the
+distinction is the row's substance: `computeVerifiedBinding` (`provenance_audit.js:404-410`) hashes
+`{versions, citations, sourceDigests}`, where each digest is `excerptDigest` of the **cited source
+text**. The calculator's own code never enters the hash. So VERIFIED attests that a reviewer read
+that span at those versions — it asserts nothing about the adjacent code, and there is no matching
+relation for it to fail.
+
+That is precisely the gap worth deciding: a VERIFIED anchor is **not evidence the code implements
+its citation**, and nothing else checks that either, which is how a wrong constant sat under one
+unnoticed. Whatever signal this row adds should make that claim checkable, or the status should say
+plainly that it does not.
 
 ### F303 — Pin text files to LF so a rewritten file stops inflating every diff
 

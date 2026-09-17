@@ -4,6 +4,22 @@
 
 # Journal
 
+## 2026-09-17 - `generate_preset_stdev --check`'s counter is not a regression signal
+
+Third encounter, so it is worth writing down rather than re-deriving. The counter increments on a
+**string** comparison — `generate_preset_stdev.js:279`, `if (replacement !== lines[only.index])` —
+between the regenerated `expected:` line and the file's line. A moved number and a changed line
+ending count identically.
+
+So `linesThatWouldChange` / `linesChanged` measures two filed defects, not correctness: the mixed
+CRLF working tree (**F303**) and six `expected:` lines that differ from the generator only by a
+missing space after each colon (**F304**). It has now read 6, 172, 757, 758 and 1272 across
+environments **for identical code**. Whatever it says, it is not telling you a value moved.
+
+To find out whether a value actually moved, compare the spreads directly, or run the generator in
+write mode in a disposable worktree and read the resulting diff. Both have been done; both say no
+value moved.
+
 ## 2026-09-16 - Mixed line endings make every text-comparing tool lie
 
 Cost an hour in G05.D's verification. Worth knowing before the next baseline comparison.
