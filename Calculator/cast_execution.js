@@ -236,6 +236,46 @@ const DOS_CAST_NATIVE_ATTRIBS_1_BITS = Object.freeze({
 const DOS_CAST_NATIVE_ATTRIBS_2_BITS = Object.freeze({
   resistanceToAll: 0x40, holyBonus: 0x80, immolation: 0x08, fear: 0x20,
 });
+// C07.b.D: **DOS Cause Fear needs no cast carrier, and the absence is the finding.** Same shape of
+// answer as G01.D below (:320): no step, no request, no clear.
+//
+// No DOS build compiles a Cloak of Fear *stat* block. In `unitcalc.c` the enchantment symbol
+// occurs twice and neither occurrence derives an ability field: the `#define` (:31), and
+// `BU_Apply_Item_Powers`' accumulator (:1387, 131:0x8E077 160:= com1:0x8E06B), which ORs
+// `UE_CLOAK_OF_FEAR` into the *item* mask it is building rather than onto the battle unit. There is
+// no `if (ench & UE_CLOAK_OF_FEAR)` anywhere in the file, which is what a carrier conversion would
+// need — contrast `UE_IMMOLATION` at :835-836 and :1065, which is exactly that shape.
+//
+// `USA2_CAUSE_FEAR` is written on DOS all the same, by two routes that are both loads, not casts.
+// The innate bit arrives with `Load_Battle_Unit`'s 0x24-byte type copy (:2003-2004, 131:0x8EAC1
+// 160:= com1:=), identical in all three builds; CP 1.60 and CoM 1 then *re-copy* it — with
+// `USA2_IMMOLATION`, the two bits of `USA2_TYPE_IMPORT_MASK` — at :2357-2358 (160:0x8EED8,
+// com1:0x8EEE6), a block 1.31 lacks. 1.31 differs in the re-copy alone, not in the origin of the
+// innate bit. The consumer, `BU_CauseFear`, then keeps four disjuncts apart and ORs them itself:
+// `ability_gating.js`:134-139 owns that finding with its addresses (F252.2 shape 2) and it is not
+// restated here. So `fear` takes no `buffs:fear:cast` step, no request and no `castMarks` clear on
+// the three DOS builds — the clear at :1748 is `modern`-gated for exactly this reason.
+//
+// **The reason is not that there is nowhere to write.** `UE_CLOAK_OF_FEAR` 0x08 (:26-34) sits in
+// the same three-carrier word as Immolation, Berserk and Black Channels, siblings of which already
+// carry `dos:` masks in `UNIT_ENCHANTMENT_FIELDS` (`stats_identity.js` `ironSkin`:1527,
+// `lionheart`:1533), and the DOS admission below (:2962-2966) already tests exactly the three
+// carriers `BU_CauseFear` reads besides `Attribs_2`. A step writing `enchantments |= 0x08` would
+// assert no merge at all — it would set one of the reader's own disjuncts. What is missing is a
+// *consumer*: no DOS recalculation derives an ability field from the cast, so there is no `c:fear`
+// for such a write to feed (`stats_origins.js`:515-523 scopes `c:fear:enchantment` to modern
+// alone). The carrier is declined because building one is C07.d.D-shaped work — a new
+// `UNIT_ENCHANTMENT_FIELDS` entry, a new consumer, chain rows — not because the record offers
+// nowhere to write it.
+//
+// Meanwhile the DOS rejection at :1559 is what keeps the model consistent: that
+// `['fear','immolation']` skip is `!dos`-gated, so on DOS both keys are rejected by name and a card
+// marking Cloak of Fear runs the temporary whole-run flat path. The two keys are indistinguishable
+// at that line, so C07.d.D meets both at once. **If the rejection is ever lifted without a carrier,
+// a marked Cloak of Fear is silently dropped rather than merely unmodelled**: in cast mode
+// `grantedAbilities.fear` is assigned unconditionally from `Attribs_2 & 0x20` (`stats.js`
+// :3126-3129), and that bit is seeded from the innate half alone (`dosCastNativeFieldValues` :800-810,
+// `:1902-1906`), so the merged ability-map value never reaches it.
 const DOS_CAST_NATIVE_ABILITY_BITS = Object.freeze({
   largeShield: 0x0002, invisibility: 0x0040, nonCorporeal: 0x0800,
   longRange: 0x0100, negateFirstStrike: 0x8000,

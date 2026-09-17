@@ -25,9 +25,10 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 62 | **C07.b.D** | DOS Immolation (131,160,C1): the compiled carrier at `0x8F655`/`com1:0x8F5E7` and its four parts, plus recording that DOS fear needs no carrier. Split out of C07.D. |
-| 63 | **C05.D** | resurrection and Animate Dead, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 64 | **C05.M** | resurrection and Animate Dead, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 63 | **C05.a.D** | CoM 1 `enchantment:animated`: the four missing migration parts over the existing `c:animated`/`c:animated:race` carriers (`unitcalc.c:1030-1046`, `com1:0x8F4D0`). Decide whether the request writes one step or two, since `c:animated:race` is generated in `dos_stat_schedule.js` rather than a chain. Split out of C05.D. |
+| 64 | **C05.c.D** | `enchantment:raiseDead`, DOS. CoM 1 is backed by `combat.c:5208-5372` (`com1:0xAB2B8`); F249 owns the creation-time placement and must not be re-ranked. MoM is blocked separately. Split out of C05.D. |
+| 184 | **C05.a.M** | Modern `enchantment:animated` (C2,W): carrier and consumers over `Units.RecalculateUnits.pas:1617-1646`, `spells.ini [195]`. The **admission** half is blocked separately — no shipped script writes `EncAnimated` except Mystic Surge. Split out of C05.M. |
+| 185 | **C05.b.M** | Modern `enchantment:raiseDead` (C2,W). Coupled: `c:noHealConversion` is one step with two flag sources, and Mystic Surge is C10.d's. The 2026-09-03 ruling made it one step deliberately — migrating one source while the other stays flat is a design problem, not a discovery. Split out of C05.M. |
 | 65 | **C01.D** | immunity/concealment casts, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 66 | **C02.D** | battle curses, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 67 | **C01.M** | immunity/concealment casts, modern. Exact cells/dependencies/acceptance in the filed plan. |
@@ -216,6 +217,10 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 | 252 | **F305** | The cast coverage ledger will over-claim on modern once these keys migrate. |
 | 253 | **F306** | `['fear','immolation']` is restated at seven sites with no single home. |
 | 254 | **C07.c.D** | Eldritch Weapon (131,160). **Blocked**: the census `G-pass` attack-attribute timing gap must resolve first. Split out of C07.D. |
+| 255 | **C05.b.D** | MoM 131/160 `enchantment:animated`. **Blocked, source gap**: `unitcalc.c:32-33` makes bit `0x10` Black Channels, with `UE_ANIMATED` only a CoM 1 alias, and the two blocks differ (`131:0x8F3FA` vs `com1:0x8F4D0`). The census forbids identifying them. Likely resolves as "record the absence", as C07.b.D did for DOS fear — but that is a decision, not a guess. Split out of C05.D. |
+| 256 | **C05.d.D** | MoM 131/160 `enchantment:raiseDead`. **Blocked, source gap**: census `G-RD`, no located writer or admission. The calculator models it inert, which is consistent but unevidenced either way. Split out of C05.D. |
+| 257 | **C05.c.M** | Modern Animate Dead **cast admission**. **Blocked, source gap**: the only `SETCOMBATENCHANTMENTFLAG …EncAnimated` in any shipped script is `SpellMysticSurge.CAS:33`, a random grant. Census files it `MG-cast`. Split out of C05.M. |
+| 258 | **C07.d.D** | DOS Immolation (131,160,C1) onto native cast execution: four write paths (`unitcalc.c:835-836`/`:1065` enchantment, `:2357-2358` CP/CoM 1 type import, `:1280` CoM 1 Inner Fire), consumers at `combat.c:4356`/`:4365`/`:4383`. Not C09's shape — needs a new `UNIT_ENCHANTMENT_FIELDS` entry that reaches the closed C07.M half on all five builds, a new DOS region-`c` consumer with its own anchor, three chain rows, and expectation changes in `ability_origins`' positioned-write and record-field claims. Coverage must come from a roster side: `presetAbilityValues` addresses defs by key, so a custom side sets both halves and the claim goes blind (F268). Split out of C07.b.D. |
 
 ## Filed F279 migration work
 
