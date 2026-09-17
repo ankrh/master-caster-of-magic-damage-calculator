@@ -691,6 +691,15 @@ function runCastExecutionChecks(ctx) {
       assert(state.persistent.units[0].CombatEnchantmentFlags[flag], `${version}/${key}: cast writes separate base source`);
       assert(state.calculated.units[0].EnchantmentFlags[flag], `${version}/${key}: recalculation merges cast source`);
       const innate = ctx.deriveUnitStats({ ...supplied, markedAbilities: {} });
+      // C07.M: the innate arm of `dualSource` (`cast_execution.js`) is what keeps an innate-only
+      // modern Fear/Immolation unit on the migrated executor rather than the flat path, and the
+      // plan's C07 row asks for exactly that path to be preserved. Deleting
+      // `|| input.innateAbilities?.[key]` left both suites green: the two checks below hold
+      // identically in flat mode, because a flat run attempts no cast and runs no enchantment
+      // step, and every other `mode === 'cast'` assertion here supplies `markedAbilities`, which
+      // satisfies the gate through its marked arm alone. This is the one that does not.
+      assertEqual(innate.castExecution.mode, 'cast',
+        `${version}/${key}: the innate half alone still selects native execution`);
       assertEqual(innate.castExecution.admissions.length, 0, `${version}/${key}: innate alone is not attempted`);
       assert(!innate.statTrace.some(event => event.id === `${key}:enchantment`),
         `${version}/${key}: innate alone does not execute enchantment grant`);

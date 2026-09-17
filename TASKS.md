@@ -26,7 +26,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 | # | Subtask | Next outcome |
 |---|---|---|
 | 61 | **C07.D** | offensive status casts, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 62 | **C07.M** | offensive status casts, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 63 | **C05.D** | resurrection and Animate Dead, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 64 | **C05.M** | resurrection and Animate Dead, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 65 | **C01.D** | immunity/concealment casts, DOS. Exact cells/dependencies/acceptance in the filed plan. |
