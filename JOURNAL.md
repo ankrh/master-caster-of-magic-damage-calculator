@@ -4,6 +4,49 @@
 
 # Journal
 
+## 2026-09-17 - What the orchestrator got wrong, and why the briefs caught it
+
+Eleven corrections to the main agent's own claims across this batch. Worth recording because the
+distribution is not random and the countermeasure is cheap.
+
+**Eight were factual claims fed into briefs.** G05.M's brief: `MASTER.CAS` defines no Nature
+Conjunction constant (it defines `EvNatureC = 3` in both builds); Nature Conjunction writes movement
+(Good Moon's alone); `darkForce` is unmeasured (`backlog_checks.js:18-19` covers it). C07.b.D's
+brief: `USA2_CAUSE_FEAR` is never OR-ed on DOS (the CP 1.60 / CoM 1 type import writes it);
+`UE_CLOAK_OF_FEAR` appears four times (twice — a different symbol's define and mask were counted);
+immolation has one DOS write path (four). G05.M's revision brief: three "modern fixtures with
+`rtb > 0`" that were all DOS. And, before the context break, MoM's `0x2000` is Black Channels.
+
+**Seven of the eight were caught by the receiving agent before anything changed**, because each
+brief said *re-verify these, do not take them from me*. The exception is the `0x2000` claim, which
+predated that instruction and reached nine code sites across five files before a review caught it.
+The instruction exists as a scar from it.
+
+**Two mechanisms produced all eight.**
+
+*Precision loss in relay.* An agent reports a hedged finding; the main agent compresses it and the
+hedge falls off. "No enchantment block ORs it" became "never OR-ed by any DOS block". "The symbol
+appears in these contexts" became "appears four times". The conclusion survives, the qualifier that
+made it true does not.
+
+*Inference from adjacency.* A ternary read without its enclosing branch (DOS, not modern). Fixtures
+in `presets_warlord_effects.js` read as Warlord — after establishing in the same session that a
+fixture's version comes from its own field or its `TEST_TREE` group. Grep hits for one symbol
+attributed to another.
+
+**The fix is not less context.** The richest brief of the batch — C07.a.D, carrying the binary
+block, three disagreeing homes and a probe table — produced the most focused work, because every
+line of it had been checked against the files first. The wasteful ones supplied *derivable* facts:
+counts, cell lists, write paths the agent could grep in seconds, where supplying them only created
+an anchor to disprove. C07.D's brief did it right — "enumerate your cells from the plan, do not
+work from a list I supply, print the enumeration" — and that enumeration was correct and
+self-checking.
+
+**The agents' own dominant failure was different in kind**: seven true conclusions resting on false
+reasons, which is why reviews attack reasoning while briefs demand re-derivation. The two failure
+modes need different countermeasures and should not be conflated.
+
+
 ## 2026-09-17 - `generate_preset_stdev --check`'s counter is not a regression signal
 
 Third encounter, so it is worth writing down rather than re-deriving. The counter increments on a
