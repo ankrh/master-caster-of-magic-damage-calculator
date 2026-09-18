@@ -117,6 +117,19 @@ const UNIT_NAME_ALIASES = {
   'Saints':  'Draconian Saints',  'Draconian Saints':  'Saints',
 };
 
+// The base race a unit that names none of its own takes. Racelessness is not a state either
+// engine family has — a DOS record carries a race byte from creation and `DOS_RACE_BYTES` encodes
+// no unset value — so the `Base race / realm` select offers no empty option and no *card state*
+// may state one: `statedBaseRace` halts on it (F308). Below the card, `createUnitIdentity`
+// (`stats_identity.js`) still reads an unstated race as `''`; retiring it there as well waits on
+// the migrated cast path, which the mode flip that retirement causes reaches with a material
+// To-Hit defect (F308.2's report). Barbarian is the substitute because it is inert: DOS byte 0, outside every
+// `baseUnitRace ===` name gate and every realm-name equality, and below every realm-byte
+// threshold including `mom_1.31`'s 14 at `cast_execution.js`. This is the one home for that
+// choice — the retired-value migration in `ui_state.js`, the card defaults in `ui_units.js` and
+// the ablation defaults in `tools/preset_vacuity_sweep.js` all read it.
+const DEFAULT_BASE_RACE = 'Barbarian';
+
 const UNIT_DEFAULTS = {
   figs: 1, atk: 0, rtbType: 'none', rtb: 0,
   def: 0, res: 0,

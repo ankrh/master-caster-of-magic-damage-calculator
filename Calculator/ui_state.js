@@ -65,7 +65,10 @@ function resetUnitFields(prefix) {
   document.getElementById(prefix + 'Weapon').value = s.weapon;
   document.getElementById(prefix + 'Armor').value = s.armor;
   document.getElementById(prefix + 'Level').value = s.level;
-  setIdentityControlsFromLegacy(prefix, s.unitType, '');
+  // No race argument: the legacy translator takes the realm its token names, or
+  // `DEFAULT_BASE_RACE` where it names none. Passing `''` would have asked for the retired
+  // `None / unaligned` value (F308); passing the default outright would overrule a realm token.
+  setIdentityControlsFromLegacy(prefix, s.unitType, undefined);
   populateSpecialUnitOptions(prefix, document.getElementById('gameVersion').value, 'none');
   syncLegacyUnitTypeControl(prefix, s.unitType);
   clearAbilities(prefix);
@@ -622,8 +625,44 @@ function retiredElementalSelection(value, source) {
   return { resistElements: value === 'resistElements', elementalArmor: value === 'elementalArmor' };
 }
 
+// F308 retired the `Base race / realm` select's `None / unaligned` option, and with it the value
+// `''`. Retiring an offered value obliges the build either to accept that older saved states stop
+// or to state a migration for it (`CLAUDE.md`, *Input/output contract*). This build states the
+// migration, for the same reason `RENAMED_GAME_VERSIONS` states one for a renamed version id: the
+// user's card was a real card, and racelessness turning out not to be an engine state is the
+// build's discovery, not their mistake. A blank race becomes `DEFAULT_BASE_RACE`, which is the
+// same substitution F308.1 made across the fixture corpus.
+//
+// Both carriers, because a base race travels in two: the control value in `ids`, and the v2
+// `identity` record (v1's `identity.<side>.race`), which `applyFullState` writes to the control
+// through `setIdentityControls` *after* `assertRestoredValuesAreOffered` has run. That writer
+// halts on the retired value rather than substituting for it, which is what makes this the one
+// home for carrying the value forward: without the line below, a record still carrying `''` stops
+// the restore and the state is discarded — the outcome this build chose against.
+//
+// One site covers both sources this arrives from: `applyState` is the only caller, and the share
+// link and the localStorage blob both reach it (`importHashState`, `initStateFromSources`).
+function migrateRetiredIdentityBaseRace(blob) {
+  if (!blob.identity) return blob.identity;
+  const migrated = { ...blob.identity };
+  for (const prefix of ['a', 'b']) {
+    const record = migrated[prefix];
+    if (!record || typeof record !== 'object' || Array.isArray(record)) continue;
+    // v1 spells the field `race`; v2 spells it `baseRace`. `validatePersistedIdentity` rejects a
+    // v2 record carrying `race`, so neither blob version has both.
+    const field = blob.v === 1 ? 'race' : 'baseRace';
+    if (record[field] !== '') continue;
+    migrated[prefix] = { ...record, [field]: DEFAULT_BASE_RACE };
+  }
+  return migrated;
+}
+
 function migrateRetiredControlIds(ids, fallbackVersion = '') {
   const migrated = { ...(ids || {}) };
+  // The `ids` half of the F308 base-race migration above.
+  for (const prefix of ['a', 'b']) {
+    if (migrated[prefix + 'BaseRace'] === '') migrated[prefix + 'BaseRace'] = DEFAULT_BASE_RACE;
+  }
   // Starting healing-category state is no longer a UI concept. Older local state and
   // share links may contain these controls; discard them instead of silently restoring
   // an invisible combat condition.
@@ -714,11 +753,12 @@ function applyState(blob) {
   const version = (blob.ids && normalizeGameVersion(blob.ids.gameVersion))
     || loadPersistedGameVersion() || DEFAULT_GAME_VERSION;
   const migratedIds = migrateRetiredControlIds(blob.ids, version);
+  const migratedIdentity = migrateRetiredIdentityBaseRace(blob);
   const merged = { ...getDefaultIds(version), ...migratedIds, gameVersion: version };
   applyFullState({
     v: blob.v,
     ids: merged,
-    identity: blob.identity,
+    identity: migratedIdentity,
     generic: blob.generic,
     identityControlsPresent: {
       a: !!(blob.ids && Object.prototype.hasOwnProperty.call(blob.ids, 'aBaseHero')),

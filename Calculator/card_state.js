@@ -259,18 +259,30 @@ function cardStateIdentity(state, version) {
   return createUnitIdentity({ ...identity, version });
 }
 
-// A base race a caller states. Absent is the legitimate "no race" answer a non-Fantastic custom
-// unit gives, so it becomes `''`; a value that is *present* and not a string is a broken fixture.
-// The DOM path used to write it to the `<select>`, which coerced it — an object arrived as the
-// literal string `[object Object]`, was added to the option list by `ensureBaseRaceOption` and
-// reached the derivation as a race no version has. Halting names the fixture instead (F260.5,
-// found by the GPT review of this subtask).
+// A base race a caller states. A value that is *present* and not a string is a broken fixture: the
+// DOM path used to write it to the `<select>`, which coerced it — an object arrived as the literal
+// string `[object Object]`, was added to the option list by `ensureBaseRaceOption` and reached the
+// derivation as a race no version has. Halting names the fixture instead (F260.5, found by the GPT
+// review of this subtask).
+//
+// Absent and `''` used to be the legitimate "no race" answer a non-Fantastic custom unit gave.
+// They are not one any more (F308): racelessness is not a state either engine family has, so the
+// `Base race / realm` select stopped offering `None / unaligned` and no card may state it. Absent
+// takes `DEFAULT_BASE_RACE` — an unfilled field, which the card fills the way it fills every other
+// one — while an explicit `''` halts, because a caller that spells the retired value out is saying
+// something this build no longer means rather than leaving a field blank.
 function statedBaseRace(value, source) {
-  if (value === undefined || value === null || value === '') return '';
+  if (value === undefined || value === null) return DEFAULT_BASE_RACE;
   if (typeof value !== 'string') {
     throw new TypeError(
       `${source || 'Base identity'} states base race ${JSON.stringify(value)}, which is not a `
-      + `string. A unit with no base race states '' or nothing at all.`);
+      + `string. A unit states the name of a race or realm, or nothing at all.`);
+  }
+  if (value === '') {
+    throw new TypeError(
+      `${source || 'Base identity'} states base race '', the retired 'None / unaligned' value. `
+      + `Racelessness is not an engine state; a unit with no race of its own states `
+      + `'${DEFAULT_BASE_RACE}' or nothing at all.`);
   }
   return value;
 }
@@ -329,7 +341,14 @@ function presetIdentity(fixture, version, source) {
   return customCardIdentity({
     isHero: legacyType === 'hero',
     baseFantastic: !!match,
-    baseRace: stated.race || (match ? match[1][0].toUpperCase() + match[1].slice(1) : ''),
+    // The legacy `race` spelling reaches `statedBaseRace` as the fixture wrote it, so an explicit
+    // `''` halts there as the retired value rather than being read as "unfilled" by a `||` and
+    // silently taking the default (F308; the review of this subtask, D3). Absent is the unfilled
+    // case and becomes `undefined`, which takes `DEFAULT_BASE_RACE`; a realm token still supplies
+    // its own realm where the fixture names no race.
+    baseRace: stated.race == null
+      ? (match ? match[1][0].toUpperCase() + match[1].slice(1) : undefined)
+      : stated.race,
     specialUnit: stated.specialUnit || 'none',
     name: stated.name,
   }, version, source);

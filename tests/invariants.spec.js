@@ -435,6 +435,47 @@ for (const value of ['none', 'resistElements', 'elementalArmor']) {
   });
 }
 
+// F308 retired the `Base race / realm` select's `None / unaligned` option and the value `''` with
+// it. The build states a migration rather than accepting that older states stop, and it is asserted
+// here because both halves of the claim are page-layer: the halt it has to get past
+// (`assertRestoredValuesAreOffered`) reads the live option list, and the second carrier
+// (`blob.identity`) is written to the control after that halt has already run, so a migration of
+// the ids alone would restore a blank control with no error anywhere. Neither is a number, so
+// neither can enter as a fixture. Both sources are covered by one case: the share link is imported
+// here, and localStorage reaches the same `applyState`.
+test('a saved base race of the retired None / unaligned value restores as the default race', async ({ page }) => {
+  await openCalculator(page);
+  const link = await page.evaluate(() => {
+    const blob = collectState();
+    blob.ids.aUnit = 'custom';
+    blob.ids.aBaseRace = '';
+    blob.ids.aAtk = '9';
+    blob.identity.a = { isHero: false, baseRace: '', baseFantastic: false, specialUnit: 'none' };
+    return '#s=' + LZString.compressToEncodedURIComponent(JSON.stringify(blob));
+  });
+  await page.goto('/' + link);
+  const expected = await page.evaluate(() => DEFAULT_BASE_RACE);
+  await expect(page.locator('#aBaseRace')).toHaveValue(expected);
+  // The rest of the state survived, so this is the migration and not the discard-and-reset path a
+  // failed restore takes — which would have put the default roster unit back and with it its race.
+  await expect(page.locator('#aAtk')).toHaveValue('9');
+  expect(await page.evaluate(() => unitIdentity['a'].baseRace)).toBe(expected);
+  // Both carriers asserted at the migrator too, the way the sibling case below asserts
+  // `migrateRetiredControlIds`. The restore above cannot tell a migrated record from an
+  // un-migrated one on its own: `setIdentityControls` halts on the retired value, so without the
+  // identity migration the whole state would be discarded rather than come back wrong, and the
+  // `#aAtk` check would catch that — but only as a discard, not as this rule. v1 spells the
+  // field `race`, and a blob carrying no identity at all is left alone.
+  expect(await page.evaluate(() => migrateRetiredIdentityBaseRace(
+    { v: 2, identity: { a: { baseRace: '' }, b: { baseRace: 'Orc' } } })))
+    .toEqual({ a: { baseRace: expected }, b: { baseRace: 'Orc' } });
+  expect(await page.evaluate(() => migrateRetiredIdentityBaseRace(
+    { v: 1, identity: { a: { race: '' } } }))).toEqual({ a: { race: expected } });
+  expect(await page.evaluate(() => migrateRetiredIdentityBaseRace({ v: 2 }))).toBeUndefined();
+  expect(await page.evaluate(() => migrateRetiredControlIds({ aBaseRace: '', bBaseRace: 'Orc' })))
+    .toEqual({ aBaseRace: expected, bBaseRace: 'Orc' });
+});
+
 test('explicit elemental checkboxes override retired selector values', async ({ page }) => {
   await openCalculator(page);
   const result = await page.evaluate(() => migrateRetiredControlIds({

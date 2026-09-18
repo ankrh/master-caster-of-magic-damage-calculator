@@ -735,8 +735,26 @@ function runCardStateIdentityChecks(ctx) {
   } catch (err) { badRace = err; }
   assert(badRace && /not a string/.test(badRace.message),
     'A non-string base race halts naming the fixture rather than reaching the derivation');
-  assertEqual(ctx.customCardIdentity({ baseRace: null }, 'com2_1.05.11', 'x').baseRace, '',
-    'An absent base race is the no-race answer, not an error');
+  // F308 retired `None / unaligned` from the `Base race / realm` select and with it the value
+  // `''`. The two halves of what replaced it: an *absent* race is an unfilled field and takes
+  // `DEFAULT_BASE_RACE`, while an explicit `''` is a caller spelling the retired value out and
+  // halts. Without the second half the retirement would be a UI option list only, and a fixture
+  // or a restored identity record could still state a race the build no longer has.
+  const defaultBaseRace = evalInContext(ctx, 'DEFAULT_BASE_RACE');
+  assertEqual(ctx.customCardIdentity({ baseRace: null }, 'com2_1.05.11', 'x').baseRace,
+    defaultBaseRace,
+    'An absent base race is the default race, not the retired empty one');
+  assertEqual(ctx.customCardIdentity({}, 'com2_1.05.11', 'x').baseRace, defaultBaseRace,
+    'and so is a base race the caller does not mention at all');
+  assertEqual(ctx.presetIdentity({ unitType: 'normal' }, 'com2_1.05.11', 'x').baseRace,
+    defaultBaseRace,
+    'and so is a legacy fixture whose token names no realm and which states no race');
+  let retiredRace = null;
+  try {
+    ctx.customCardIdentity({ baseRace: '' }, 'com2_1.05.11', 'Identity probe');
+  } catch (err) { retiredRace = err; }
+  assert(retiredRace && /retired 'None \/ unaligned' value/.test(retiredRace.message),
+    'An explicitly empty base race halts as the retired value rather than reaching the derivation');
 
   // The projection halts on a state that does not state a plain-object identity rather than
   // deriving a default unit from the spread of something else. `Date` and `RegExp` spread to

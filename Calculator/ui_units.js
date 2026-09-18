@@ -234,11 +234,6 @@ function setRosterUnitRecords(prefix, unit, version) {
   unitIdentity[prefix] = rosterStoredIdentity(unit, version);
 }
 
-function customBaseRaceForUnitType(unitType) {
-  const match = /^fantastic_(life|death|chaos|nature|sorcery|arcane)$/.exec(unitType || '');
-  return match ? match[1][0].toUpperCase() + match[1].slice(1) : '';
-}
-
 function identityControl(prefix, name) {
   return document.getElementById(prefix + name);
 }
@@ -251,7 +246,7 @@ function readIdentityControls(prefix) {
   return {
     isHero: !!(hero && hero.checked),
     baseFantastic: !!(fantastic && fantastic.checked),
-    baseRace: race ? race.value : '',
+    baseRace: race ? race.value : DEFAULT_BASE_RACE,
     specialUnit: special ? special.value : 'none',
   };
 }
@@ -272,8 +267,21 @@ function setIdentityControls(prefix, values = {}) {
   if (hero) hero.checked = !!values.isHero;
   if (fantastic) fantastic.checked = !!values.baseFantastic;
   if (race) {
-    ensureBaseRaceOption(prefix, values.baseRace || '');
-    race.value = values.baseRace || '';
+    // A caller that names no race gets `DEFAULT_BASE_RACE`; one that spells the retired
+    // `None / unaligned` value out halts (F308). The halt rather than a second `|| DEFAULT`
+    // substitution is what leaves `migrateRetiredIdentityBaseRace` (`ui_state.js`) the one home
+    // for carrying that value forward: substituting here would make the migration untestable and
+    // give the retired value two defaulting homes to drift apart. Assigning `''` to the select
+    // would leave it at `selectedIndex` -1 anyway, which `readIdentityControls` reads back as a
+    // race this build does not have, so silence is not on offer either.
+    if (values.baseRace === '') {
+      throw new TypeError(
+        `Base identity for side ${prefix} states base race '', the retired 'None / unaligned' `
+        + `value. A unit with no race of its own states '${DEFAULT_BASE_RACE}'.`);
+    }
+    const wanted = values.baseRace == null ? DEFAULT_BASE_RACE : values.baseRace;
+    ensureBaseRaceOption(prefix, wanted);
+    race.value = wanted;
   }
   const special = identityControl(prefix, 'SpecialUnit');
   if (special) {
@@ -289,7 +297,7 @@ function setIdentityControlsFromLegacy(prefix, unitType, race, specialUnit) {
   setIdentityControls(prefix, {
     isHero: unitType === 'hero',
     baseFantastic: !!match,
-    baseRace: race || (match ? match[1][0].toUpperCase() + match[1].slice(1) : ''),
+    baseRace: race || (match ? match[1][0].toUpperCase() + match[1].slice(1) : DEFAULT_BASE_RACE),
     specialUnit: specialUnit || 'none',
   });
 }
@@ -356,7 +364,10 @@ function cardIdentity(prefix) {
       heroTypeId: Number.isInteger(stored.heroTypeId) ? stored.heroTypeId : null,
       isHero: !!stored.isHero,
       baseFantastic: !!stored.baseFantastic,
-      baseRace: typeof stored.baseRace === 'string' ? stored.baseRace : '',
+      // No `: ''` fallback: a record that states no race is out of range, and this branch reaches
+      // `createUnitIdentity` through `cardStateIdentity` without passing `statedBaseRace`, so a
+      // substitution here would be the retired value entering below the card's own halt (F308).
+      baseRace: stored.baseRace,
       specialUnit: stored.specialUnit || 'none',
       ...named,
     };

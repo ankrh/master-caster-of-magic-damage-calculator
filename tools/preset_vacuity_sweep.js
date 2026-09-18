@@ -201,9 +201,13 @@ function installSweep() {
   };
   const UNIT_FIELD_DEFAULTS = {
     weapon: 'normal', armor: 'normal', level: 'normal', cityWalls: 'none',
-    unitType: 'normal', specialUnit: 'none', race: '',
+    unitType: 'normal', specialUnit: 'none', race: DEFAULT_BASE_RACE,
   };
-  const IDENTITY_DEFAULTS = { isHero: false, baseFantastic: false, baseRace: '', specialUnit: 'none' };
+  // Both race defaults, because a card states its race in either place: the flat `race` field a
+  // legacy fixture uses, and the `identity.baseRace` an R8 one does. F308 retired `''` from both
+  // — ablating a race to it would now halt at `statedBaseRace` rather than produce an inert card.
+  const IDENTITY_DEFAULTS = {
+    isHero: false, baseFantastic: false, baseRace: DEFAULT_BASE_RACE, specialUnit: 'none' };
 
   const uiDefs = abilityUiDefs();
   const abilityLabels = {};
