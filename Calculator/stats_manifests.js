@@ -659,7 +659,14 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // so it joins the leading overland group. Warlord's [16] is `2` and takes a combat position
     // below — the same calc key, placed per build off its own record.
     'endurance', 'landLinking',
-    'guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'lionheart',
+    // C10.a.M. Haste takes an ordinary combat position: [77] is `CastingLocation=255` in base
+    // CoM2 and 6 in Warlord, and both admit the combat arm, so neither build puts it in the
+    // leading overland group. It is placed between True Sight and Bless, which is where
+    // C10.a.D put it on the three DOS chains and where `buffs:haste:cast` sits relative to those
+    // two in the chain manifests above. The placement is this manifest's own ruling, as its
+    // neighbours' are - no source ranks one modern combat cast against another - and it is inert
+    // against every request beside it, each writing a different `EncXxx` flag of the same layer.
+    'guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'lionheart',
     // C01.M. Resist Magic joins the beneficial casts in both modern chains, and at the same
     // position in each: `spells.ini` [41] is `CastingLocation=2`, the legend's "same as 0", so it
     // is an ordinary combat request and not one of the leading overland group. Its origin row is
@@ -684,7 +691,14 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // Equipment is in it: `spells.ini` [123] is `CastingLocation=1`, overland only.
     'endurance',
     'guardianWind', 'holyWeapon',
-    'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability',
+    // C10.a.M. Haste takes an ordinary combat position: [77] is `CastingLocation=255` in base
+    // CoM2 and 6 in Warlord, and both admit the combat arm, so neither build puts it in the
+    // leading overland group. It is placed between True Sight and Bless, which is where
+    // C10.a.D put it on the three DOS chains and where `buffs:haste:cast` sits relative to those
+    // two in the chain manifests above. The placement is this manifest's own ruling, as its
+    // neighbours' are - no source ranks one modern combat cast against another - and it is inert
+    // against every request beside it, each writing a different `EncXxx` flag of the same layer.
+    'resistElements', 'elementalArmor', 'trueSight', 'haste', 'bless', 'holyArmor', 'invulnerability',
     // C09.a.M. Iron Skin is the one of the physical three the modern engine compiles.
     'ironSkin',
     // C09.b.M. Lionheart is `CastingLocation=0`, so it takes the ordinary combat position.

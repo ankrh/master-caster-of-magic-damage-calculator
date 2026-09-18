@@ -3126,17 +3126,23 @@ function prepareUnitStatCalculation(input, castMode = false) {
       if (present || key in grantedAbilities) grantedAbilities[key] = present;
     }
   }
-  // C10.a.D adds Haste, guarded on the build family exactly as Warp Creature's three above are,
-  // and with no modern else arm for the same reason: the two modern builds keep the scalar
-  // C10.a.M owns, and projecting `false` over a modern card's own mark would delete the buff.
+  // C10.a.D and C10.a.M add Haste, and after both halves it **branches** exactly as Shatter's
+  // projection above does and for the same reason: every build carries the effect natively now,
+  // in two different address spaces. The DOS builds read `BATTLE_UNIT.Combat_Effects`, which
+  // `UNIT_ENCHANTMENT_FIELDS` cannot address; the modern ones read the aggregate
+  // `EnchantmentFlags[EncHaste]`, which is the record the engine's own repeat gates read
+  // (`Combat.PerformAttacks.pas`:95, :152). No build is left on the scalar, so unlike Warp
+  // Creature's arm above there is no half that must be skipped to avoid publishing `false` over a
+  // card's own mark.
   //
-  // It sits after the `POSITIONED_GRANT_WRITES` loop, which still names `haste` because
-  // `training:temporalDrive` writes the scalar on Warlord. The position is **not** load-bearing,
-  // and saying so is the point: that loop's guard is `statUnit[key] || key in curseGatedAbilities`,
-  // `haste` is not a curse-gated key, and on the DOS builds the scalar is now always falsy — so
-  // the loop is a no-op for this key here at any position, and this arm is its only writer.
+  // It sits after the `POSITIONED_GRANT_WRITES` loop, which no longer names `haste` at all - both
+  // of that key's writers, `buffs:haste:cast` and Warlord's `training:temporalDrive`, write a
+  // carrier now - so this pair of arms is the key's only publisher.
   if (!version.startsWith('com2_')) {
     const present = dosCombatEffectPresent(statUnit, 'haste');
+    if (present || 'haste' in grantedAbilities) grantedAbilities.haste = present;
+  } else {
+    const present = unitEnchantmentPresent(statUnit, version, 'haste', statRunContext.base);
     if (present || 'haste' in grantedAbilities) grantedAbilities.haste = present;
   }
   if (unitEnchantmentFieldFor('blackChannels', version)) {

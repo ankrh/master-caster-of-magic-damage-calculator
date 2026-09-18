@@ -624,11 +624,13 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'nonRecord', versions: SCOPE_COM_PLUS,
       producers: ['input:the strongest friendly Guiding Beacon aura'] },
   ],
-  // C10.a.D. One row still, because the step id is still one: what changed is what the step writes
-  // on the three DOS builds. There it is a carrier write - `BUE_HASTE` 0x0800 into
-  // `BATTLE_UNIT.Combat_Effects` - and the key's presence is projected back off that bit
-  // (`stats.js`), while the two modern builds keep the scalar C10.a.M owns and
-  // `training:temporalDrive` below writes that same modern scalar.
+  // C10.a.D and C10.a.M. Two rows still, because the step ids are still two: what changed is what
+  // each writes. `buffs:haste:cast` is a carrier write on every build now - `BUE_HASTE` 0x0800
+  // into `BATTLE_UNIT.Combat_Effects` on the three DOS ones, `CombatEnchantmentFlags[EncHaste]`
+  // on the two modern ones - and `training:temporalDrive` below writes the permanent
+  // `EnchantmentFlags[EncHaste]` its own script line names. The key's presence is projected back
+  // off those carriers (`stats.js`); no build writes the scalar, and `haste` has accordingly left
+  // `POSITIONED_GRANT_WRITES`.
   haste: [
     { origin: 'buffs', versions: SCOPE_ALL,
       producers: ['step:buffs:haste:cast'] },

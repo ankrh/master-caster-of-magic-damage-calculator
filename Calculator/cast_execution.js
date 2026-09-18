@@ -148,6 +148,11 @@ const MODERN_CAST_RIDER_RECORD_FIELDS = Object.freeze(['attackflags', 'meleeflag
 const MODERN_CAST_RIDER_KEYS = Object.freeze([
   'deathTouch', 'destruction', 'exorcise', 'lifeSteal', 'poison', 'stoningTouch',
 ]);
+// C10.a.M: the two modern gazes whose card value is a to-resist modifier rather than a strength,
+// and whose native fields the prepared record cannot round-trip. `doomGaze` is deliberately not
+// one of them — it is a non-negative strength and does round-trip. The refusal and the measurement
+// behind it are at the qualification clause in `unitCastQualificationReasons`.
+const MODERN_CAST_KILL_GAZE_KEYS = Object.freeze(['stoningGaze', 'deathGaze']);
 // N02/N03/N04/N05: the remaining UnitT ability members used by the native consumers.  The
 // spelling on the right is the field spelling in CAS Typedec.pas; the calculator keeps its
 // public camel-case names on the stat record and projects them at the native record boundary.
@@ -923,6 +928,65 @@ function dosC10aKeyInScope(version, source, key) {
   // `training:temporalDrive` writes the same key, but it is Warlord's and so never reaches here.
   if (source !== 'markedAbilities') return false;
   return DOS_C10A_HASTE_CAST_KEYS.includes(key);
+}
+// C10.a.M: the modern half of the same cell, and it is the **better evidenced of the two**, which
+// is the row's finding. Its DOS sibling has no located record at all and inherits its admission as
+// convention; here `spells.ini` [77] Haste is present in both shipped files and supplies the four
+// fields an admission reads:
+//
+// | Build | Record | SpellTypeGroup | CastingLocation | EnchantmentID |
+// |---|---|---|---|---|
+// | CoM2 1.05.11 | [77] | 1 | 255 (combat only) | 15 |
+// | Warlord 1.5.12.9 | [77] | 1 | 6 (overland and combat) | 15 |
+//
+// So the record is **per build** and takes `C02_MODERN_SPELLS`' one-row-per-build shape rather
+// than `C01_MODERN_SPELLS`' shared object - not because the spell moved, as Shatter's did, but
+// because the two files tune its casting location differently. Both values admit the combat arm
+// (the `spells.ini` legend's own block: 255 is "Combat only", 6 is "Overland and combat"), so
+// neither build takes `modernOverlandCastKey`'s route and one handler serves both.
+//
+// The group is 1 in both: the ordinary friendly unit buff with no target predicate, Iron Skin's
+// and Resist Magic's admission shape rather than Flame Blade's group-15 one. So there is
+// deliberately **no permanent-Fantastic refusal** here - that term belongs to group 15
+// (`@Spelltargeting@ValidUnitSpellTarget` $0053DC9A, `F264.1.evidence.md`) - and no immunity term
+// either, for the reason `modernHasteCastBody` gives: `curseRefusedByImmunity` gates curses and
+// this is a buff.
+//
+// **What is still not located is the cast's own store**, exactly as on the DOS side: no
+// reconstructed source shows the Haste cast writing `BaseUnits[].CombatEnchantmentFlags`. The
+// located modern writers of `EncHaste` are a hero item's power
+// (`Units.RecalculateUnits.pas`:1127, `ItemEnchantmentFlags`, equipment and out of scope),
+// Warlord's Anti-Gravity Drive training line (`CreateUnit.CAS`:687, the permanent layer, which is
+// `training:temporalDrive`), and two script casts that are not this one - Power of Sorcery
+// (`COSpell.CAS`:584) and Mystic Surge (`SpellMysticSurge.CAS`, both builds), which C10.d owns.
+// Those last two do corroborate the *layer*: each writes `SETCOMBATENCHANTMENTFLAG(TU,EncHaste,
+// ...)`, the combat layer this handler's write routine targets. Corroboration, not the source.
+const MODERN_C10A_HASTE_CAST_KEYS = Object.freeze(['haste']);
+// Each build's own [77] row, re-asserted by the handler before it admits. Tautological today for
+// the reason C01.M/C02.M/C09.b/c.M each record at their own table: the runtime spells object is
+// built by spreading this same frozen constant, so the comparison cannot fail until that table
+// comes from a parsed `spells.ini`. Kept for consistency with those call sites, not load-bearing.
+const C10A_MODERN_SPELLS = Object.freeze({
+  'com2_1.05.11': Object.freeze({
+    haste: Object.freeze({ slot: 77, group: 1, enchantment: 15, location: 255 }),
+  }),
+  'com2_warlord_1.5.12.9': Object.freeze({
+    haste: Object.freeze({ slot: 77, group: 1, enchantment: 15, location: 6 }),
+  }),
+});
+function modernC10aKeyInScope(version, source, key) {
+  if (!version.startsWith('com2') || source !== 'markedAbilities') return false;
+  if (!MODERN_C10A_HASTE_CAST_KEYS.includes(key)) return false;
+  // The record is what says this build casts this key, rather than a second list beside it.
+  return !!C10A_MODERN_SPELLS[version]?.[key];
+}
+// The spell record is the whole source for the modern admission; the repeat the flag then buys is
+// cited at its consumer, the combat resolver's Haste gates.
+function modernC10aEvidence(version) {
+  const source = version === 'com2_warlord_1.5.12.9' ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
+  return `Reference docs/Script source/${source}/spells.ini; `
+    + 'Reference docs/Caster binary/Combat.PerformAttacks.pas; '
+    + 'Reference docs/Caster binary/F264.1.evidence.md';
 }
 // C04.D: Black Channels, the two MoM builds' alone.
 //
@@ -1949,6 +2013,10 @@ function selectUnitCastExecution(input) {
   // absence.
   const dosC10aDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     dosC10aKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // C10.a.M: the modern counterpart, the same key off each build's own [77] record. The control is
+  // the same plain boolean, so `contextValueIsActive` is again the right reader.
+  const modernC10aDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    modernC10aKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // C02.M: the modern counterpart, and the key is the same one - both modern builds ship a Shatter
   // record, though not the same record.
   const modernC02Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
@@ -1971,7 +2039,7 @@ function selectUnitCastExecution(input) {
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
-    || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || modernC02Domain
+    || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || modernC10aDomain || modernC02Domain
     || modernC08Domain || modernC11Domain || modernG01Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -2054,9 +2122,14 @@ function unitCastDomain(input) {
   }
   for (const source of ['innateAbilities', 'markedAbilities']) {
     for (const [key, value] of Object.entries(input[source] || {})) {
+      // C10.a.M adds the two modern kill gazes to the zero-exemption beside the rider keys, and
+      // for the same kind of reason: `stoningGaze: 0` is a *stated* gaze at modifier 0, not an
+      // absent one, so skipping it here would hide the very cell the clause below has to refuse.
+      // This is the numeric sibling of the `contextValueIsActive('0')` hazard G03.D recorded.
       if (value === false || value === '' || value === 'none' || value == null
         || (value === 0 && !(input.version.startsWith('com2') && source === 'innateAbilities'
-          && MODERN_CAST_RIDER_KEYS.includes(key)))) continue;
+          && (MODERN_CAST_RIDER_KEYS.includes(key)
+            || MODERN_CAST_KILL_GAZE_KEYS.includes(key))))) continue;
       if (source === 'markedAbilities' && key === 'marionettePrimary'
         && !input.markedAbilities.channeler && !(input.innateAbilities || {}).channeler) continue;
       if (source === 'innateAbilities' && key === 'createUndead') continue;
@@ -2123,6 +2196,8 @@ function unitCastDomain(input) {
       // modern clause stands beside this one: C10.a.M owns the modern cell, so a modern card
       // marking the key keeps falling through to the reasons list below.
       if (dos && dosC10aKeyInScope(input.version, source, key)) continue;
+      // C10.a.M: the same key on the two modern builds, each off its own `spells.ini` [77] row.
+      if (!dos && modernC10aKeyInScope(input.version, source, key)) continue;
       // G03.D: the side Blur context on every DOS build, and CoM 1's Blazing March. Neither is a
       // cast and neither writes a record, so no clause stands beside this one for the modern
       // builds: G03.M owns the modern halves of both cells.
@@ -2163,7 +2238,40 @@ function unitCastDomain(input) {
           && !(dos && key === 'lightningResist')) continue;
       if (source === 'markedAbilities'
           && ['magicImmunity', 'missileImmunity'].includes(key)) continue;
-      if (!dos && source === 'innateAbilities' && ['stoningGaze', 'deathGaze', 'doomGaze'].includes(key)) {
+      // C10.a.M narrowed this clause, and the narrowing is a **refusal the row had to add rather
+      // than a cell it declined to cover**. `doomGaze` still passes: it is a non-negative strength,
+      // `prepare` seeds `doomgaze: max(0, value)` and the projection publishes `statUnit.doomgaze`
+      // back unchanged, so the card's value round-trips.
+      //
+      // The two kill gazes round-trip **only above zero**, and until C10.a.M no card could reach
+      // the difference. `prepare` seeds `stoninggaze: max(0, value)` and the modern projection
+      // (`stats.js`) republishes it only while it is `> 0` and not the disabled sentinel 100
+      // (`stoninggaze := 100`, `stats_sequence.js`). So a positive card value survives - which is
+      // what `runModernCastGazeRecordChecks` (`identity.js`, N01.a.M) asserts at 3 and 4 - while a
+      // card value of 0 or below is clamped to 0 and then published as `null`, deleting the gaze
+      // outright. `stoningGaze: -3` is the corpus's usual shape, so that is the ordinary case.
+      //
+      // Measured before the narrowing: **no modern side in the corpus reached `mode: 'cast'` with
+      // either kill gaze stated** (0 of 28), so this refusal moves no qualified run today. What
+      // made it necessary is that a CoM2 card can now state Haste and a Stoning Gaze together, and
+      // before the narrowing that card qualified and silently lost its gaze - caught by
+      // `phases.js`'s `[HGF-1]`, which is the only check in the tree that pairs the two.
+      //
+      // Whether the native field is the same quantity as the card's to-resist modifier at all is
+      // N01.a.M's cell, not this row's; what this clause refuses is only the range where the
+      // existing seeding provably loses the value. **The split is inverted with respect to
+      // confidence, and that is stated rather than hidden:** the admitted range is the positive
+      // one, which under the card's own reading means "resist at +X" and is the rarer, more
+      // doubtful shape, while the refused range is the ordinary one. Widening the refusal to
+      // cover positives is not this row's to do either - `runModernCastGazeRecordChecks`
+      // (`identity.js`, N01.a.M) asserts both the round-trip at 3 and 4 and that those inputs
+      // raise no reason here, so the narrower refusal is forced by the cell that owns the
+      // mapping rather than chosen.
+      if (!dos && source === 'innateAbilities' && key === 'doomGaze') continue;
+      if (!dos && source === 'innateAbilities' && MODERN_CAST_KILL_GAZE_KEYS.includes(key)) {
+        if (!(Number(value) > 0)) {
+          reasons.push(`${source}:${key} at ${value} is clamped out of the native gaze field`);
+        }
         continue;
       }
       if (source !== 'markedAbilities' || key !== 'holyWeapon') reasons.push(`${source}:${key}`);
@@ -2333,12 +2441,9 @@ function buildUnitCastProgram(version) {
           // the carrier but have no handler, because C03.M owns that half, so clearing there would
           // delete the curse rather than reposition it.
           ...(modern ? {} : { warpAttack: false, warpDefense: false, warpResist: false }),
-          // C10.a.D: Haste, cleared on the three DOS builds and there alone, the same narrowing
-          // Warp Creature's carries and for the same reason - the modern builds keep the scalar
-          // C10.a.M owns, so clearing there would delete the buff rather than reposition it. The
-          // clear does the usual job: the admitted handler's native write becomes the only route
-          // into `Combat_Effects`, where a mark left standing would let `buffs:haste:cast` fire as
-          // well and OR the bit twice.
+          // C10.a.D / C10.a.M: Haste. The clear does the usual job: the admitted handler's native
+          // write becomes the only route into the carrier, where a mark left standing would let
+          // `buffs:haste:cast` fire as well and write it twice.
           //
           // **It is unfalsifiable, and that is recorded rather than worked around.** Removing it
           // leaves the whole suite green, measured: the second write is an OR of the bit that
@@ -2347,7 +2452,12 @@ function buildUnitCastProgram(version) {
           // neighbours above are inert for the same reason wherever their store is an OR. The line
           // stays because "the admitted handler is the only writer" is the invariant this whole
           // block exists to hold, not because a check would fail without it.
-          ...(modern ? {} : { haste: false }),
+          //
+          // C10.a.M removed the narrowing: both halves of the key are built now, so the clear is
+          // unconditional exactly as Shatter's is. The modern builds write
+          // `CombatEnchantmentFlags[EncHaste]` and the DOS ones `Combat_Effects`, and no build is
+          // left driving the flat placement off the mark.
+          haste: false,
           // C01.M: Resist Magic, cleared on the two modern builds alone and for the same reason.
           // The DOS builds hold the carrier too, but the key is not an admitted cast there - C01.D
           // owns that cell - so clearing the mark would delete the effect rather than reposition
@@ -2486,6 +2596,8 @@ function buildUnitCastProgram(version) {
           ? { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}),
             // C02.M. Per build, because the two files ship different Shatter records.
             ...(C02_MODERN_SPELLS[version] || {}),
+            // C10.a.M. Per build too, because the two files tune [77]'s CastingLocation apart.
+            ...(C10A_MODERN_SPELLS[version] || {}),
             sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 },
             spiritLink: { slot: 344, group: 1, enchantment: 95, location: 1 },
             destiny: { slot: 229, group: 15, enchantment: 57, location: 1 },
@@ -2498,7 +2610,8 @@ function buildUnitCastProgram(version) {
           // C09.c.M. The [16] row is not shared between the arms as [123]/[141] are: the two
           // builds ship different names and different casting locations for it.
           : { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}),
-            ...(C02_MODERN_SPELLS[version] || {}) } },
+            ...(C02_MODERN_SPELLS[version] || {}),
+            ...(C10A_MODERN_SPELLS[version] || {}) } },
           persistent: { units: [record] }, calculated: { units: [{}] },
           external: { modeledUnitCount: 1, holyArms: !!value.markedAbilities?.holyArms,
             isCombat: record.incombat, caster: 0, enemyCaster: 1, target: 1 } };
@@ -4129,6 +4242,65 @@ function buildUnitCastProgram(version) {
       };
     }
   }
+  // C10.a.M: Haste's cast, the modern half of C10.a. Its native writer is the
+  // `permanentCastFlagSteps` body the temporary flat placement uses (`modernHasteCastBody`,
+  // `stats_identity.js`), so the handler supplies admission and continuation only and no second
+  // writer appears.
+  //
+  // This is C01.M's handler with a per-build record, and both differences are the row's own.
+  // `spells.ini` [77] is `SpellTypeGroup=1` in both builds - the ordinary friendly unit buff with
+  // no target predicate, so the tests are ownership and cast-source occupancy and nothing else -
+  // but its `CastingLocation` is 255 in base CoM2 and 6 in Warlord, which is why
+  // `C10A_MODERN_SPELLS` carries one row per build. Both values admit the combat arm, so the
+  // difference changes what the handler asserts and not which arm it models.
+  //
+  // The write routine targets `BaseUnits[0]`, the permanent record whose combat layer
+  // `a:modernEnchantmentMerge` folds into the calculated `EnchantmentFlags` the engine's repeat
+  // gates read (`Combat.PerformAttacks.pas`:95, :152) - Shatter's and Resist Magic's destination,
+  // for their reason.
+  //
+  // **Both admission terms are unreachable on any card the calculator can build, exactly as the
+  // DOS sibling's are, and that is stated rather than covered by a fixture that would have to lie
+  // about how it got there.** Ownership holds by construction: every cast record the calculator
+  // builds carries `owner_idx: 0` and `external.caster` is 0. Occupancy cannot be reached either:
+  // the permanent overland and combat layers are both clear at this rank, `training:temporalDrive`
+  // writes the *base* `EnchantmentFlags` layer rather than either of the two read here, and the
+  // only other producers - a hero item's power and the Power of Sorcery / Mystic Surge scripts -
+  // are out of scope or C10.d's. The occupancy read is still spelled, because it is the term
+  // C01.M's group-1 admission carries and dropping it would silently widen the gate.
+  if (modern) {
+    const hasteKeys = MODERN_C10A_HASTE_CAST_KEYS
+      .filter(key => modernC10aKeyInScope(version, 'markedAbilities', key));
+    const hasteMarked = Object.fromEntries(hasteKeys.map(key => [key, true]));
+    for (const sourceStep of permanentCastFlagSteps(version, hasteMarked, true)) {
+      const key = sourceStep.sourceId;
+      if (!hasteKeys.includes(key)) continue;
+      const field = unitEnchantmentFieldFor(key, version);
+      make(`${key}.write`, () => [sourceStep], base, { destination: 'BaseUnits[0]' });
+      program.handlers[key] = {
+        admit: (state, request, read) => {
+          const runtime = read('template', 'spells')[key];
+          const spell = C10A_MODERN_SPELLS[version][key];
+          if (!runtime || runtime.slot !== spell.slot || runtime.group !== spell.group
+              || runtime.enchantment !== spell.enchantment || runtime.location !== spell.location) {
+            throw new Error(`${key} runtime definition is outside the qualified source slice`);
+          }
+          const current = read('calculated', 'units')[0];
+          const permanent = read('persistent', 'units')[0];
+          if (current.owner !== read('external', 'caster')) {
+            return { admitted: false, reason: 'current owner is not the caster' };
+          }
+          const present = permanent.OverlandEnchantmentFlags[field.modern]
+            || permanent.CombatEnchantmentFlags[field.modern];
+          return { admitted: !present, reason: present
+            ? `${key} already occupies an overland or combat source`
+            : 'friendly group-1 target with an empty cast source' };
+        },
+        writeRoutine: `${key}.write`,
+        continue: (state, request) => continueModernCombatCast(state, routines, request),
+      };
+    }
+  }
   if (!modern) installDosStatSchedule(program, () => plan, () => input);
   return program;
 }
@@ -4373,6 +4545,18 @@ function qualifyUnitCastInputs(input, program) {
       // over the bonus `MODDING.INI` supplies.
       program.coverage[cell.key] = { implemented: true,
         evidence: modernC01Evidence(input.version) };
+    } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
+        && modernC10aKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C10.a.M. Each build's own `spells.ini` [77] supplies the group (1, the friendly unit buff
+      // with no target predicate), the enchantment id (15) and the casting location that decides
+      // the arm - 255 combat-only in base CoM2, 6 overland-and-combat in Warlord, both admitting
+      // the combat arm this handler models. F264.1 supplies what the group's gate reads. The
+      // consumers are the two repeat gates at `Combat.PerformAttacks.pas`:95 ($005B33E2) and :152
+      // ($005B3772), which read the calculated `EnchantmentFlags[EncHaste]`. What is qualified
+      // here is the record, the layer and those readers; the cast's own store is not located, the
+      // same gap the DOS sibling carries.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: modernC10aEvidence(input.version) };
     } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
         && modernC09cKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C09.c.M. Each build's own `spells.ini` [16] supplies the group and the casting location

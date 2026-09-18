@@ -905,12 +905,15 @@ const POSITIONED_GRANT_WRITES = [
   // `buffs:haste:cast` carries it, while Illusion Immunity is a template ability and its seed
   // does; `flying` is a Warlord-only template ability, and `energyWeaponry` has no control at all,
   // so the step is its one source.
-  // C10.a.D migrated the key's **DOS** half onto `BATTLE_UNIT.Combat_Effects`, so this list is now
-  // the modern route alone for it, the way `resistMagic` above is the DOS route alone for its own:
-  // `buffs:haste:cast` writes this scalar on the two modern builds and `Combat_Effects` on the
-  // three DOS ones, while `training:temporalDrive` is Warlord's and writes the scalar. The key
-  // stays on the list because the modern scalar is live and C10.a.M owns its cell.
-  'haste',            // `training:temporalDrive`, `buffs:haste:cast`
+  // **`haste` is no longer on this list**, and its removal is the one thing C10 did here that its
+  // C01/C02 siblings could not do for theirs. C10.a.D moved the DOS half onto
+  // `BATTLE_UNIT.Combat_Effects` and C10.a.M moved the modern half onto
+  // `CombatEnchantmentFlags[EncHaste]`, and `training:temporalDrive` - the key's other writer, and
+  // the reason `resistMagic` and `shatter` each left a dead scalar behind - was converted in the
+  // same change to write `EnchantmentFlags[EncHaste]`, the permanent record its own script line
+  // names. So no build writes the scalar for this key any more and nothing reads it back: keeping
+  // the seed would be a second path kept alive for nothing, which the contract's
+  // compatibility-only rule forbids.
   'flying',           // `training:temporalDrive`
   'energyWeaponry',   // `d:energyWeaponry`
   'deathImmunity',    // `b:divineProtection`
@@ -1898,6 +1901,20 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // `if U.EnchantmentFlags[EncShatter] then` (`Units.RecalculateUnits.pas`:2341), which
   // `c:shatter` owns.
   shatter: versionScopedCarrier({ modern: 'EncShatter' }, MODERN_CARRIER_VERSIONS),
+  // C10.a.M. Haste takes Shatter's scope for Shatter's reason, with the sign of the effect
+  // reversed: the three DOS engines do carry Haste, but in `BATTLE_UNIT.Combat_Effects`
+  // (`DOS_COMBAT_EFFECT_FIELDS.haste`, `BUE_HASTE` `0x0800`, which C10.a.D migrated), an address
+  // space this map's `dos` masks cannot name. `0x0800` in the *enchantment* word is Stone Skin on
+  // MoM and Focus Magic on CoM 1 (`unitcalc.c`:41-42, and the `stoneSkin` entry above is the one
+  // home for that slot), so a `dos` mask here would name a bit Haste never occupies.
+  //
+  // `EncHaste` = 15 in both modern builds (`MASTER.CAS`:418 base, `MASTER.CAS`:689 Warlord,
+  // `SharedConstants.pas`:750, re-declared at `Combat.PerformAttacks.pas`:41). The consumers read
+  // the aggregate, which is what `unitEnchantmentPresent` answers for a modern build:
+  // `if Units[au].EnchantmentFlags[EncHaste] then j := 2` at `Combat.PerformAttacks.pas`:95
+  // ($005B33E2, the ranged repeat) and again at :152 ($005B3772, the attacker gaze/breath/thrown
+  // repeat), which `combat.js`:117-118 owns through the granted-ability projection.
+  haste: versionScopedCarrier({ modern: 'EncHaste' }, MODERN_CARRIER_VERSIONS),
 });
 
 // C02.D. The DOS battle-unit effects do **not** live in the map above, and the separation is the
@@ -2544,6 +2561,34 @@ function dosHasteCastBody(marked) {
   };
 }
 
+// C10.a.M. Haste's modern body, beside the DOS one above for the reason `modernShatterCastBody`
+// sits beside `dosShatterCastBody`: the two families store the same effect in two different
+// address spaces, and one `flag` helper cannot spell both.
+//
+// **The layer is the combat one, and the two builds reach that answer differently.** Base CoM2's
+// `spells.ini` [77] is `CastingLocation=255`, the file legend's "Combat only", so the layer is
+// forced exactly as Shatter's is. Warlord's [77] is `6` — "Overland and combat", the legend's
+// four-times-cost arm — so its layer is *chosen*, on `resistMagic:cast`'s and `ironSkin:cast`'s
+// stated ground: the card carries one boolean and cannot say which arm made the write, both
+// layers merge into the selector-0 aggregate at `a:modernEnchantmentMerge`, and the consumer
+// reads the aggregate either way. The combat arm is the one this calculator models.
+//
+// The gate is the mark alone, as the DOS body's is. `curseRefusedByImmunity` gates curses and
+// Haste is a friendly buff; the migrated modern buff bodies beside it — `resistMagic:cast`,
+// `ironSkin:cast` — carry no immunity term either, their records being `SpellTypeGroup=1` with no
+// target predicate. The admission terms this row does claim are at the handler
+// (`cast_execution.js`).
+function modernHasteCastBody(version, marked) {
+  return {
+    sourceId: 'haste', sourceLabel: 'Haste',
+    writes: ['CombatEnchantmentFlags'], recordValues: true,
+    when: () => !!marked.haste,
+    apply: u => {
+      u.CombatEnchantmentFlags[requiredModernEnchantmentFlag('haste', version)] = true;
+    },
+  };
+}
+
 function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
   const isWarlord = !!(version && version.startsWith('com2_warlord'));
   const isCoM2 = !!(version && version.startsWith('com2'));
@@ -2686,14 +2731,23 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
     //
     // C10.a.D forked it. On the three DOS builds the write is no longer that scalar: it is
     // `BATTLE_UNIT.Combat_Effects |= BUE_HASTE`, the word every DOS consumer of Haste actually
-    // tests (`dosHasteCastBody` above, `DOS_COMBAT_EFFECT_FIELDS`). The two modern builds keep the
-    // scalar, which C10.a.M owns. The fork is on the build family and not on `useNativeCarriers`,
-    // because the DOS consumers were converted in **both** execution modes — the same choice C02.D
-    // and C03.D made for `Combat_Effects`, and the reason there is no second DOS path to keep
-    // working.
-    // PROVENANCE[haste:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=the Haste cast's own writer is located in no supported source on any of the five builds, and C10.a.D did not locate it either - what that row established is the DOS *store*, `BUE_HASTE` 0x0800 in `BATTLE_UNIT.Combat_Effects`, bound consumer-side by `combat.c`:3743/:3848/:4004/:4066 and producer-side only by the unrelated hero-item power at `unitcalc.c`:3418, so the census keeps this cell at G-C. On the modern side the scalar arm's gap is unchanged: the Haste cast's own write of the permanent flag is reconstructed in no supported source. What the scripts do reconstruct is a *training* write of the same flag - `CreateUnit.CAS!HASEVILPRESENCE!+75 "SETENCHANTMENTFLAG(U,EncHaste,ABase,1)"`, which is training:temporalDrive and not this step - and reads of it on neighbouring units at `UnitCalcPre.CAS!NOZOMBIEMASTERY!+42 "%AND (GETENCHANTMENTFLAG(UNITONTILE(P,OX,OY,N),EncHaste,1)>0)"`, which prove the permanent record carries the flag but not that a cast is what put it there. The corpus's other EncHaste writers are a different record: `COSpell.CAS~"SETCOMBATENCHANTMENTFLAG(TU,EncHaste,1,1)"` (Power of Sorcery) and `SpellMysticSurge.CAS~"SETCOMBATENCHANTMENTFLAG(TU,EncHaste,ABase,1)"` set the *combat* enchantment flag, which is not the permanent one this step writes, and base CoM2's only writer is the same Mystic Surge line. The four non-Warlord engines have no reconstructed permanent writer at all, and no source makes the card's mark evidence that the cast landed - the calculator's own assumption, stated in CLAUDE.md under Damage calculator purpose and non-goals, the paragraph beginning `Generally, the calculator should assume that unit curses have succeeded`; pointer=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS
+    // tests (`dosHasteCastBody` above, `DOS_COMBAT_EFFECT_FIELDS`). The fork is on the build
+    // family and not on `useNativeCarriers`, because the DOS consumers were converted in **both**
+    // execution modes — the same choice C02.D and C03.D made for `Combat_Effects`, and the reason
+    // there is no second DOS path to keep working.
+    //
+    // C10.a.M took the other arm. The two modern builds no longer write the scalar either: the
+    // store is `BaseUnits[].CombatEnchantmentFlags[EncHaste]` (`modernHasteCastBody` above), which
+    // `a:modernEnchantmentMerge` folds into the calculated `EnchantmentFlags` the engine's own
+    // repeat gates read (`Combat.PerformAttacks.pas`:95, :152). **No build is left on the scalar
+    // for this key after this row**, which is why the granted-ability projection (`stats.js`)
+    // branches rather than being guarded, and why `training:temporalDrive`
+    // (`combat_abilities.js`), Warlord's other Haste writer, had to be converted in the same
+    // change: it writes the *permanent* `EnchantmentFlags` its own script line names, and leaving
+    // it on the scalar would have deleted the grant outright.
+    // PROVENANCE[haste:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=the Haste cast's own writer is located in no supported source on any of the five builds, and C10.a.D did not locate it either - what that row established is the DOS *store*, `BUE_HASTE` 0x0800 in `BATTLE_UNIT.Combat_Effects`, bound consumer-side by `combat.c`:3743/:3848/:4004/:4066 and producer-side only by the unrelated hero-item power at `unitcalc.c`:3418, so the census keeps this cell at G-C. On the modern side C10.a.M located the spell record and not the writer: `spells.ini` [77] is `SpellTypeGroup=1`, `EnchantmentID=15` in both builds, with `CastingLocation=255` base and 6 Warlord, and `EncHaste`=15 with the two calculated-record repeat gates at `Combat.PerformAttacks.pas`:95/$005B33E2 and :152/$005B3772 - but the cast's own store into `BaseUnits[].CombatEnchantmentFlags` is reconstructed in no supported source. What the scripts do reconstruct is a *training* write of the same flag - `CreateUnit.CAS!HASEVILPRESENCE!+75 "SETENCHANTMENTFLAG(U,EncHaste,ABase,1)"`, which is training:temporalDrive and not this step - and reads of it on neighbouring units at `UnitCalcPre.CAS!NOZOMBIEMASTERY!+42 "%AND (GETENCHANTMENTFLAG(UNITONTILE(P,OX,OY,N),EncHaste,1)>0)"`, which prove the permanent record carries the flag but not that a cast is what put it there. The corpus's other EncHaste writers are a different record: `COSpell.CAS~"SETCOMBATENCHANTMENTFLAG(TU,EncHaste,1,1)"` (Power of Sorcery) and `SpellMysticSurge.CAS~"SETCOMBATENCHANTMENTFLAG(TU,EncHaste,ABase,1)"` set the *combat* enchantment flag, which is not the permanent one this step writes, and base CoM2's only writer is the same Mystic Surge line. The four non-Warlord engines have no reconstructed permanent writer at all, and no source makes the card's mark evidence that the cast landed - the calculator's own assumption, stated in CLAUDE.md under Damage calculator purpose and non-goals, the paragraph beginning `Generally, the calculator should assume that unit curses have succeeded`; pointer=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS
     statStep({ id: 'haste:cast', phase: 'buffs',
-      ...(isCoM2 ? flag('haste', 'Haste') : dosHasteCastBody(cast)) }),
+      ...(isCoM2 ? modernHasteCastBody(version, cast) : dosHasteCastBody(cast)) }),
     // Spell Lock joined them in F244.3f: `spellLock` became a record field when the strayed
     // Marionette's `SETOLENCHANTMENTFLAG(U,EncSpellLock,1,1)` became `b:marionette:spellLock`,
     // and its control is a cast enchantment with no `template` row, so without this step the

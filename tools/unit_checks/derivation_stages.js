@@ -760,9 +760,66 @@ function runCastExecutionChecks(ctx) {
       `${version}: the repeat reads the bit the first attempt set`);
     assertEqual(state.calculated.Combat_Effects & 0x0800, 0x0800,
       `${version}: the cast writes BUE_HASTE into the battle-unit effect word`);
-    assertEqual(state.calculated.haste, false,
-      `${version}: and leaves the scalar haste field at its seed - that field is the modern `
-        + "builds' carrier, which C10.a.M owns, and no DOS writer touches it any more");
+    // C10.a.M replaced what this line used to say. Before that row the scalar was still seeded,
+    // because the modern builds wrote it; now no build does, `haste` has left
+    // `POSITIONED_GRANT_WRITES`, and the record carries no such field at all. Asserting its
+    // absence is what fails if the key is put back on that list without a writer to justify it.
+    assert(!('haste' in state.calculated),
+      `${version}: and the record carries no scalar haste field at all - after C10.a.M no build `
+        + 'writes one, so the key is off POSITIONED_GRANT_WRITES and out of the seed');
+    assertEqual(state.events.filter(event => event.kind === 'application').length, 1,
+      `${version}: the occupied second cast never writes its source again`);
+  }
+  // C10.a.M. The modern Haste cast, whose structural claims no preset can reach either, and they
+  // are not the same two as the DOS sibling's above:
+  //
+  //  * **The layer.** The cast writes `BaseUnits[].CombatEnchantmentFlags[EncHaste]`, and
+  //    recalculation folds that into the calculated `EnchantmentFlags[EncHaste]` the engine's own
+  //    repeat gates read (`Combat.PerformAttacks.pas`:95, :152). A fixture sees only the doubling,
+  //    which is identical whichever of the three layers holds the flag - and identical again if
+  //    the write were the retired scalar.
+  //  * **The occupancy refusal**, unreachable for the same reason the DOS one is: nothing sets
+  //    either permanent cast layer before this rank. The request is driven twice here instead.
+  //
+  // `EncHaste` is written out rather than read from `UNIT_ENCHANTMENT_FIELDS`, for the reason the
+  // DOS block states about `0x0800`: a check that reads the constant it is checking asserts
+  // nothing about it.
+  //
+  // Both builds are exercised, and unlike the DOS trio both are reachable by fixtures too
+  // (`hasteCastAdmittedCoM2`, `hasteCastAdmittedRangedWarlord`). Looping both here is what makes
+  // taking a build out of `C10A_MODERN_SPELLS` fail; the **per-build `CastingLocation` (255 base,
+  // 6 Warlord) is asserted nowhere**, and saying so is the point. The handler re-reads the row and
+  // compares it back, but the runtime spells table is built by spreading the same frozen constant,
+  // so the comparison cannot fail - swapping the two locations was measured green across the whole
+  // tree. It becomes a real guard the moment that table comes from a parsed `spells.ini`.
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const supplied = baseUnitInput({ version, atk: 5,
+      identity: { templateId: 50, baseRace: 'High Men' },
+      markedAbilities: { haste: true } });
+    // The selection term, which nothing else reaches: the blocks below drive the program
+    // directly, and no published number can see which path ran because the flat placement writes
+    // the same carrier. Without this line, dropping `modernC10aDomain` is green everywhere.
+    assertEqual(ctx.selectUnitCastExecution(supplied).qualification().mode, 'cast',
+      `${version}: a marked Haste alone selects the implemented cast program`);
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'haste');
+    assert(request, `${version}: a marked Haste states a cast request`);
+    assert(!state.persistent.units[0].CombatEnchantmentFlags.EncHaste
+      && !state.persistent.units[0].OverlandEnchantmentFlags.EncHaste,
+      `${version}: neither permanent cast layer carries Haste before any request`);
+    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+    const events = state.events.filter(event => event.kind === 'admission');
+    assert(events[0].admitted,
+      `${version}: a friendly group-1 target with empty cast sources is admitted`);
+    assert(!events[1].admitted,
+      `${version}: the repeat reads the combat layer the first attempt wrote`);
+    assert(state.persistent.units[0].CombatEnchantmentFlags.EncHaste,
+      `${version}: the cast writes the combat layer, the arm [77] admits on both builds`);
+    assert(state.calculated.units[0].EnchantmentFlags.EncHaste,
+      `${version}: recalculation merges the cast source into the aggregate the repeat gates read`);
+    assert(!('haste' in state.calculated.units[0]),
+      `${version}: and no scalar haste field survives beside it`);
     assertEqual(state.events.filter(event => event.kind === 'application').length, 1,
       `${version}: the occupied second cast never writes its source again`);
   }

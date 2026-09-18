@@ -1505,12 +1505,21 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
     // `sailing` stays a map read: `GETSTAT(U,ASailing,1)` is the permanent record and no write in
     // the corpus reaches it, so it is a template fact with no rank of its own.
     // PROVENANCE[temporalDrive]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:7:d663db11faa7be37301ed7ca | Reference docs/Script source/Warlord 1.5.12.9/OverlandEndTurn.CAS@span:9:66829b6647911d55d4180bdf
+    // C10.a.M. The Haste destination is the native carrier now, not the scalar, exactly as
+    // `training:magitekScience`'s Resist Magic destination became one. The span the anchor above
+    // already cites writes `SETENCHANTMENTFLAG(U,EncHaste,ABase,1)` - the **permanent** selector,
+    // which is `EnchantmentFlags` and not one of the three layers `a:modernEnchantmentMerge` folds
+    // into it - so this `training` write lands before that merge and the merge preserves it
+    // (`aggregate[flag] || layers...`, `mergeModernEnchantmentFlags`). `flying` and
+    // `illusionImmunity` are `SETSTAT` writes to stats with no enchantment flag of their own and
+    // stay scalar; only Haste moves. Leaving Haste on the scalar would have deleted this grant
+    // outright once the modern projection began reading the carrier.
     abilityStep('temporalDrive', 'training', {
       sourceId: 'temporalEngineering', sourceLabel: 'Temporal Engineering',
-      writes: ['haste', 'flying', 'illusionImmunity'],
+      writes: ['EnchantmentFlags', 'flying', 'illusionImmunity'], recordValues: true,
       when: u => !!outlanderReform.temporalEngineering && !!u.powerEngine,
       apply: u => {
-        u.haste = true;
+        u.EnchantmentFlags[requiredModernEnchantmentFlag('haste', version)] = true;
         if (hasAbil(abilities, 'sailing')) {
           u.flying = true;
           u.illusionImmunity = true;

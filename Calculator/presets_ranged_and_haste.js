@@ -1226,6 +1226,39 @@ definePresets({
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
   },
+  // C10.a.M. The two rows below are what make the *modern* Haste migration falsifiable, and the
+  // corpus could not have done it: exactly four modern sides touch Haste at all, and before this
+  // row all four ran flat. Two of them (`hasteIndependentFearSampleCoM2`,
+  // `bloodsuckerHasteDoublesWarlord`) reach `mode: 'cast'` after it and are therefore no longer
+  // silent about the cast route - but neither states the repeat as its own claim, and neither
+  // could have caught the migration landing the flag in the wrong record, since every layer
+  // projects back to the same published ability. The other two are the `training:temporalDrive`
+  // grant and stay flat, which is where that writer's conversion is witnessed.
+  //
+  // Neither row below states a To Hit or To Block override or an innate kill gaze, all of which
+  // leave the modern cast closure unqualified; both therefore roll at the ordinary 30%.
+  //
+  // There is deliberately **no refusal fixture beside them**, for the DOS sibling's reason: both
+  // admission terms are unreachable. Ownership holds by construction, and neither permanent cast
+  // layer can carry `EncHaste` before this rank - `training:temporalDrive` writes the base layer,
+  // not the overland or combat one the admission reads, and the only other modern producers are a
+  // hero item's power and the Power of Sorcery / Mystic Surge scripts C10.d owns.
+  hasteCastAdmittedCoM2: {
+    desc: 'C10.a.M. Haste through a qualified cast (mode: cast), not a card mark: the admitted handler writes EncHaste = 15 into BaseUnits[].CombatEnchantmentFlags, the layer the base CoM2 spells.ini [77] forces with CastingLocation=255 (combat only), `a:modernEnchantmentMerge` folds it into the calculated EnchantmentFlags, and `if Units[au].EnchantmentFlags[EncHaste] then j := 2` (Combat.PerformAttacks.pas:152, $005B3772) repeats the attacker melee off that flag alone. Four melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice: 8 dice, E = 2.400, sd = sqrt(8*0.3*0.7) = 1.296. Losing the flag leaves the single strike, E = 1.200 at sd 0.917. The defender has no attack, and the modern counter is single in any case. What this row does NOT pin is that the run took the cast path: the flat placement writes the same carrier, so dropping the execution-selection term leaves 2.400 standing. No published number can see which path ran; derivation_stages asserts the selection directly instead.',
+    version: V_COM2,
+    a: { atk: 4, def: 0, hp: 10, unitType: 'normal', abilities: { haste: true } },
+    b: { def: 0, hp: 20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 1.296 },
+  },
+  hasteCastAdmittedRangedWarlord: {
+    desc: 'C10.a.M. The second modern build and a second consumer channel: the ranged repeat at Combat.PerformAttacks.pas:95 ($005B33E2), which the melee row above never reaches, reading the same calculated EnchantmentFlags[EncHaste] the migrated cast supplies. Three missile dice at the ordinary 30%, fired twice: 6 dice, E = 1.800, sd = sqrt(6*0.3*0.7) = 1.122. Un-forking the modern cast body back onto the retired scalar, or removing the modern granted-ability projection, each takes this to the single volley E = 0.900 at sd 0.794. Three things it does NOT pin, each measured GREEN against this corpus, because the flat placement writes the same carrier and no published number can distinguish the paths: that Warlord is in the migrated scope at all, that the run took the cast path, and the per-build [77] CastingLocation (6 here against the base CoM2 255). The first two are asserted in derivation_stages instead. The third is asserted NOWHERE and cannot be until the runtime spells table is parsed from spells.ini rather than spread from the same frozen constant the handler compares it against.',
+    version: V_WARLORD,
+    a: { modernAttacks: { ranged: { strength: 3, type: 'missile' } }, hp: 10, unitType: 'normal',
+      abilities: { haste: true } },
+    b: { def: 0, hp: 20 },
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
+  },
   hasteRangedDoubles: {
     desc: 'Haste doubles missile ranged: 1 rtb 100% hit → 2.0 damage',
     a: { toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10, abilities: { haste: true } },

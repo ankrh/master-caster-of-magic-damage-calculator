@@ -4,6 +4,61 @@
 
 # Journal
 
+## 2026-09-18 - C10.a.M: modern Haste, and the kill-gaze mapping it had to block
+
+One appendix cell, `enchantment:haste` on `com2_1.05.11` and `com2_warlord_1.5.12.9`. The DOS half
+closed the row before (commit `6022775`).
+
+**The modern side is the better evidenced of the two, which is the opposite of what the sibling's
+report led me to expect and is worth recording.** C10.a.D found Haste's DOS evidence entirely
+consumer-side and inherited its admission as convention. Here `spells.ini` [77] is present in both
+shipped files: `SpellTypeGroup=1`, `EnchantmentID=15`, `CastingLocation=255` in base CoM2 and `6`
+in Warlord. Group 1 is the ordinary friendly buff with no target predicate, so the admission is
+C01.M's and not an inherited form. What is *still* unlocated, on both families, is the cast's own
+store: no source shows Haste writing `BaseUnits[].CombatEnchantmentFlags`. Power of Sorcery
+(`COSpell.CAS`:584) and Mystic Surge both write `SETCOMBATENCHANTMENTFLAG(TU,EncHaste,...)`, which
+corroborates the layer without being this cast.
+
+**Both `CastingLocation` values admit the combat arm** (the `spells.ini` legend: 255 "Combat only",
+6 "Overland and combat"), so the per-build difference decides what the handler asserts and not
+which arm is modelled. `C10A_MODERN_SPELLS` is per build for that reason alone - unlike C02.M's,
+where the spell actually moved slot and group.
+
+**This is the first C10 row that could retire the scalar.** C01.M and C02.M each left a dead
+`SEEDED_NON_STAT_KEYS` field behind because a writer on the other family still used it. Here both
+halves are migrated *and* the third writer, Warlord's `training:temporalDrive`, was converted in
+the same change to `EnchantmentFlags[EncHaste]` - the permanent layer its own
+`SETENCHANTMENTFLAG(U,EncHaste,ABase,1)` (`CreateUnit.CAS`:687) names. So `'haste'` left
+`POSITIONED_GRANT_WRITES` and no record carries the scalar. The existing fixture
+`temporalEngineeringHasteWarlord` already made that conversion falsifiable, so unlike C01.M's
+Magitek Science no new fixture was needed for it.
+
+**The finding: a pre-existing modern cast-closure gap this row made reachable.** `prepare` seeds
+`stoninggaze: max(0, card value)` while the modern publication republishes it only while `> 0` and
+not the disabled sentinel 100. A kill gaze's card value is a to-resist modifier, ordinarily 0 or
+negative, so it is clamped to 0 and then published as `null` - deleted. Measured: **0 of 28**
+modern sides in the corpus that state a stoning or death gaze reached `mode: 'cast'` before this
+row, so nothing witnessed it. A CoM2 card can now state Haste and a Stoning Gaze together; the
+first cut of this row deleted the gaze with the whole corpus green, and `phases.js`'s `[HGF-1]` -
+the only check in the tree pairing a modern gaze with Haste - is what caught it. The row's answer
+is to refuse qualification where the stated value is not `> 0`, leaving such runs flat, because the
+mapping is N01.a.M's cell. Positive values still qualify: `identity.js`'s
+`runModernCastGazeRecordChecks` asserts the round-trip at 3 and 4, and overruling that was not this
+row's to do.
+
+**Three mutations came back GREEN against the corpus and are recorded rather than hidden**:
+swapping the per-build `CastingLocation`, dropping the execution-selection term, and taking Warlord
+out of `C10A_MODERN_SPELLS`. The flat placement writes the same carrier, so no published number can
+distinguish the paths. Two of the three are closed structurally - the `derivation_stages` block
+loops both builds (Warlord) and, after the review, asserts the selection directly (the cast path).
+The third cannot be closed at all: the handler's record re-assertion is tautological while the
+runtime spells table is built by spreading the same frozen constant, so **the per-build
+`CastingLocation` difference is asserted nowhere**, and the Warlord fixture's `desc` says so.
+
+**Unreachable admission, so no refusal fixture**, the DOS sibling's situation for a different
+reason: `training:temporalDrive` writes the *base* enchantment layer, while the admission reads the
+overland and combat ones, so nothing can occupy either before `buffs` rank.
+
 ## 2026-09-18 - G03.M: the modern half, and the record write the qualification needed
 
 Six appendix cells restricted to the modern family: `enchantment:blur` (C2,W),

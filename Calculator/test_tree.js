@@ -1302,7 +1302,7 @@ const TEST_TREE = [
       { name: 'First Strike', keys: ['firstStrikeCapCoM', 'firstStrikeCapCoM2', 'firstStrikeCapIgnoresThrownCoM', 'firstStrikeCapRemovedThrownCoM2'] },
       { name: 'Flame Blade', keys: ['flameBladeMelee', 'flameBladeMeleeCoM2'] },
       { name: 'Focus Magic', keys: ['focusMagicDoomGazeCoM', 'focusMagicDoomGazeCoM2'] },
-      { name: 'Haste', keys: ['hasteCastAdmittedMoM131', 'hasteCastAdmittedRangedMoM160', 'hasteCounterDoublesMoM', 'hasteCounterNotDoubledCoM', 'hasteMagicRangedHeroNoRepeatMoM131', 'hasteMagicRangedHeroRepeatsMoM160'] },
+      { name: 'Haste', keys: ['hasteCastAdmittedMoM131', 'hasteCastAdmittedRangedMoM160', 'hasteCastAdmittedCoM2', 'hasteCastAdmittedRangedWarlord', 'hasteCounterDoublesMoM', 'hasteCounterNotDoubledCoM', 'hasteMagicRangedHeroNoRepeatMoM131', 'hasteMagicRangedHeroRepeatsMoM160'] },
       { name: 'Haste (complex)', keys: ['hasteComplexThrownDefenderGaze', 'hasteComplexThrownDefenderGaze160', 'hasteComplexBilateralGaze', 'hasteComplexBilateralGaze160'] },
       { name: 'Holy Armor', keys: ['holyArmorHighDefMoM', 'holyArmorHighDefCoM2'] },
       { name: 'Holy Bonus', keys: ['holyBonusRangedMoM', 'holyBonusRangedCoM2'] },
