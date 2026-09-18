@@ -753,6 +753,77 @@ function modernC01Evidence(version) {
     + 'Reference docs/Caster binary/Combat.ResolutionHelpers.pas; '
     + 'Reference docs/Caster binary/F264.1.evidence.md';
 }
+// C02.M: the modern half of the battle-curse family. Shatter alone so far - `weakness` and
+// `blackSleep` are the row's other two cells and are unbuilt.
+//
+// **The record is per build, and that is the finding rather than a scope convenience.** The two
+// files do not ship the same Shatter: base CoM2 keeps it at `[88]` with `SpellTypeGroup=16`, while
+// Warlord moves the spell to `[272]` with `SpellTypeGroup=13` and gives `[88]` to Rust instead.
+// F264.1 states that difference outright - "Warlord moves Shatter to id 272 ... which carries
+// `SpellTypeGroup = 13`, so it never reaches the group-16 arm. Base-CoM2 Shatter (id 88) does"
+// (`Reference docs/Caster binary/F264.1.evidence.md`, *The group-16 spell set*) - and it also
+// records that the F264 item body's wider claim was wrong for Warlord Shatter. So this is
+// `C09C_MODERN_SPELLS`' shape, one record per build, and deliberately not `C01_MODERN_SPELLS`'
+// single shared object: writing one row for both builds here would silently give Warlord base
+// CoM2's slot and group.
+//
+// What the group decides is the **normal-unit** term, and that term is not in the admission below.
+// It reads the calculated `Units[u].Fantastic` (F264.1's group-16 row), a record no recalculation
+// has produced at `debuffs` rank, so `c:shatter` keeps it exactly as its DOS sibling does - see the
+// handler's own comment. The rest of the ladder is what the admission carries: the enemy half,
+// satisfied by construction for a curse, and the cast-source occupancy test, whose two permanent
+// reads are `OverlandEnchantmentFlags[enchantflag]` and `CombatEnchantmentFlags[enchantflag]`
+// (`$0053E050`, `$0053E090`, both permanent in F264.1's read table).
+const MODERN_C02_BATTLE_CURSE_CAST_KEYS = Object.freeze(['shatter']);
+// Each build's own row. The handler re-reads it from `template.spells` and compares it back to this
+// object before admitting - which is `C01_MODERN_SPELLS`' and `C09B/C_MODERN_SPELLS`' shape, and is
+// **tautological as long as the runtime table is built from this same constant**: the spells table
+// at `prepare` spreads `C02_MODERN_SPELLS[version]`, so the comparison cannot fail. It is kept for
+// consistency with those four call sites and because it becomes a real guard the moment the table
+// is built from a parsed `spells.ini` instead. It is not load-bearing today and should not be
+// counted as one.
+const C02_MODERN_SPELLS = Object.freeze({
+  'com2_1.05.11': Object.freeze({
+    shatter: Object.freeze({ slot: 88, group: 16, enchantment: 11, location: 255 }),
+  }),
+  'com2_warlord_1.5.12.9': Object.freeze({
+    shatter: Object.freeze({ slot: 272, group: 13, enchantment: 11, location: 255 }),
+  }),
+});
+function modernC02KeyInScope(version, source, key) {
+  if (!version.startsWith('com2') || source !== 'markedAbilities') return false;
+  if (!MODERN_C02_BATTLE_CURSE_CAST_KEYS.includes(key)) return false;
+  // The record is what says this build casts this key, rather than a second list beside it.
+  return !!C02_MODERN_SPELLS[version]?.[key];
+}
+// Whether this build's Shatter record reaches the group-16 normal-unit arm. `c:shatter`
+// (`stats_sequence.js`) is the caller: the term is read at that rank rather than at the cast, for
+// the reason its comment gives, but *whether the build asks the question at all* is a property of
+// the spell record and belongs here, with the record.
+//
+// This is what the step's `isWarlord` disjunct used to spell, and the spelling mattered: a version
+// boolean says "Warlord differs" without saying what makes it differ, and the two modern builds
+// differ here only because Warlord's `spells.ini` regroups the spell. A mod that regrouped it back
+// would leave a version test answering the old question.
+//
+// Group 16 is `SGUnitCurseNormalUnit`; group 15 is its buff mirror and reads the permanent record
+// instead (`F264.1.evidence.md`). No other group carries the term, so anything but 16 is "no gate".
+function modernShatterNormalUnitGated(version) {
+  const record = C02_MODERN_SPELLS[version]?.shatter;
+  if (!record) {
+    throw new Error(`modernShatterNormalUnitGated: ${version} ships no Shatter record in `
+      + 'C02_MODERN_SPELLS (Calculator/cast_execution.js); only the two modern builds do.');
+  }
+  return record.group === 16;
+}
+// The spell record supplies the admission; the stat cap the flag then buys is cited at its own
+// consumer step, `c:shatter`.
+function modernC02Evidence(version) {
+  const source = version === 'com2_warlord_1.5.12.9' ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
+  return `Reference docs/Script source/${source}/spells.ini; `
+    + 'Reference docs/Caster binary/Units.RecalculateUnits.pas; '
+    + 'Reference docs/Caster binary/F264.1.evidence.md';
+}
 // Whether this build casts this key on the overland arm. C09.c.M is why this is a function of the
 // version as well as the key: base CoM2's Land Linking is overland-only while Warlord's Nature
 // Link, the same calc key, admits the combat arm.
@@ -1612,10 +1683,13 @@ function selectUnitCastExecution(input) {
   // C01.D / C01.M: a marked Righteousness or Resist Magic selects native execution on its own.
   const dosC01Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     dosC01KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
-  // C02.D: a marked Shatter selects native execution on its own, on every DOS build. There is no
-  // modern counterpart: C02.M owns that half of the row.
+  // C02.D: a marked Shatter selects native execution on its own, on every DOS build.
   const dosC02Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     dosC02KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // C02.M: the modern counterpart, and the key is the same one - both modern builds ship a Shatter
+  // record, though not the same record.
+  const modernC02Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    modernC02KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // C04.D: a marked Black Channels selects native execution on its own. There is no modern
   // counterpart: the modern engines allocate no Black Channels carrier at all.
   const dosC04Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
@@ -1634,7 +1708,7 @@ function selectUnitCastExecution(input) {
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
-    || dosC04Domain || dosC02Domain
+    || dosC04Domain || dosC02Domain || modernC02Domain
     || modernC08Domain || modernC11Domain || modernG01Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -1775,10 +1849,12 @@ function unitCastDomain(input) {
       // C04.D: Black Channels, the two MoM builds' alone — CoM 1 holds Animated in 0x10, and the
       // modern engines allocate no such flag, so no modern clause stands beside this one.
       if (dos && dosC04KeyInScope(input.version, source, key)) continue;
-      // C02.D: Shatter, every DOS build's - all three allocate the same `Combat_Effects` bit. No
-      // modern clause stands beside this one: C02.M owns the modern cell, so a modern card
-      // marking the key keeps falling through to the reasons list below.
+      // C02.D: Shatter, every DOS build's - all three allocate the same `Combat_Effects` bit.
       if (dos && dosC02KeyInScope(input.version, source, key)) continue;
+      // C02.M: the same key on the two modern builds, each off its own `spells.ini` record.
+      // Weakness and Black Sleep are the row's other two cells and are unbuilt, so a modern card
+      // marking either keeps falling through to the reasons list below.
+      if (!dos && modernC02KeyInScope(input.version, source, key)) continue;
       // C01.M: the modern half, Resist Magic alone. Invisibility and Magic Immunity are the row's
       // other two cells and are unbuilt, so a modern card marking either keeps falling through to
       // the reasons list below and the whole run stays flat. Magic Immunity additionally has a
@@ -1952,14 +2028,15 @@ function buildUnitCastProgram(version) {
           // three builds `blackChannelsCastSteps` returns no step for the clear to reposition and
           // the control is hidden anyway (`enchantments.js`, `MoM only`).
           ...(MOM_ONLY_CARRIER_VERSIONS.includes(version) ? { blackChannels: false } : {}),
-          // C02.D: Shatter, cleared on the three DOS builds and there alone. The clear does the
-          // same job as its neighbours' - the admitted handler's native write becomes the only
-          // route into `Combat_Effects`, where leaving the mark set would let
-          // `debuffs:shatter:cast` fire as well and OR the bit twice. The narrowing is C05.a.D's
-          // and C01.M's: the modern builds offer the control and have no handler for it, because
-          // C02.M owns that cell, so clearing it there would delete the curse instead of
-          // repositioning it.
-          ...(modern ? {} : { shatter: false }),
+          // C02.D / C02.M: Shatter, cleared on **every** build, and it is the first key here that
+          // needs no version term at all. The clear does the same job as its neighbours' - the
+          // admitted handler's native write becomes the only route into the carrier, where leaving
+          // the mark set would let `debuffs:shatter:cast` fire as well and write it twice - and the
+          // narrowings its neighbours carry exist only because some build has the carrier but no
+          // handler. Here the two halves of the row's key are both built: the DOS builds write
+          // `Combat_Effects`, the modern ones `CombatEnchantmentFlags`, and no build is left
+          // driving the flat placement off the mark.
+          shatter: false,
           // C01.M: Resist Magic, cleared on the two modern builds alone and for the same reason.
           // The DOS builds hold the carrier too, but the key is not an admitted cast there - C01.D
           // owns that cell - so clearing the mark would delete the effect rather than reposition
@@ -2096,6 +2173,8 @@ function buildUnitCastProgram(version) {
           // C09.b.M. Endurance [123] and Lionheart [141] are shipped identically by both modern
           // builds, so the pair joins each arm rather than being restated in the Warlord one.
           ? { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}),
+            // C02.M. Per build, because the two files ship different Shatter records.
+            ...(C02_MODERN_SPELLS[version] || {}),
             sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 },
             spiritLink: { slot: 344, group: 1, enchantment: 95, location: 1 },
             destiny: { slot: 229, group: 15, enchantment: 57, location: 1 },
@@ -2107,7 +2186,8 @@ function buildUnitCastProgram(version) {
             transmuteEquipment: { slot: 264, group: 15, enchantment: 69, location: 1 } }
           // C09.c.M. The [16] row is not shared between the arms as [123]/[141] are: the two
           // builds ship different names and different casting locations for it.
-          : { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}) } },
+          : { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}),
+            ...(C02_MODERN_SPELLS[version] || {}) } },
           persistent: { units: [record] }, calculated: { units: [{}] },
           external: { modeledUnitCount: 1, holyArms: !!value.markedAbilities?.holyArms,
             isCombat: record.incombat, caster: 0, enemyCaster: 1, target: 1 } };
@@ -3494,6 +3574,93 @@ function buildUnitCastProgram(version) {
       };
     }
   }
+  // C02.M: Shatter's cast, the modern half of C02 and the first migrated modern **curse** whose
+  // store is a unit enchantment layer. Its native writer is the `curseCastSteps` body the temporary
+  // flat placement uses, so the handler supplies admission and continuation only and no second
+  // writer appears.
+  //
+  // The write routine targets `BaseUnits[0]`, not `calculated`, and that is the opposite choice
+  // from the DOS sibling above for a reason that is the engine's rather than this file's: a DOS
+  // battle curse has no permanent home at all - `BATTLE_UNIT.Combat_Effects` is the battle record -
+  // while the modern cast writes the *permanent* record's combat layer, which
+  // `a:modernEnchantmentMerge` then aggregates into the calculated `EnchantmentFlags` the consumer
+  // reads. Both modern builds' `spells.ini` give the spell `CastingLocation=255`, combat only, so
+  // the combat layer is forced rather than chosen.
+  //
+  // Both modern builds are in this block, and unlike C01.M's directly below **the record is not
+  // shared**: `C02_MODERN_SPELLS` carries one row per build because Warlord moves Shatter to
+  // `[272]` and regroups it.
+  //
+  // **What the admission models is a subset of `ValidUnitSpellTarget`, and the rest is named here
+  // rather than defaulted.** F264.1 is explicit that the routine is not a first-match gate:
+  // "`Result` is assigned by a ladder with **no early exits**, the ownership arms run first, twelve
+  // later arms can overwrite it, and the routine continues past `$0053E216` into a realm/immunity
+  // tail this subunit does not cover ... The *last* matching arm wins, not the first"
+  // (`F264.1.evidence.md`). Two consequences are open rather than answered:
+  //
+  // - the **realm/immunity tail past `$0053E216`** is outside the reconstructed extent, so whether
+  //   an arm there refuses a Shatter this admission accepts is not established;
+  // - **last-arm-wins** means the group-16 `SPTMustBeNormal` assignment is not necessarily
+  //   decisive, while `c:shatter` models it as if it were.
+  //
+  // Neither moves a number the calculator can build today, and neither is filled with a default.
+  // The terms that *are* modelled are three, two read here and one deferred:
+  //
+  // - the **occupancy** test, `OverlandEnchantmentFlags[enchantflag]` / `CombatEnchantmentFlags
+  //   [enchantflag]` on the **permanent** record (`$0053E050`, `$0053E090`; F264.1's read table
+  //   gives both as permanent), read here exactly as C01.M's handler reads it;
+  // - the immunity refusal `curseRefusedByImmunity` states for every curse, at this rank;
+  // - and **not** the group-16 normal-unit term, which is an unresolved position rather than an
+  //   omitted predicate. F264.1 pins it to the *calculated* `Units[u].Fantastic` (`$0053DD20`),
+  //   against the group-15 mirror's permanent read at `$0053DCC5` - and a calculated record is one
+  //   a recalculation produced, which at `debuffs` rank has not run. `c:shatter` therefore keeps
+  //   the term at the rank that answers it, exactly as the DOS sibling does, and restating it here
+  //   would let the two ranks disagree. Warlord's own record moots the question for that build:
+  //   `[272]` is group 13 and never reaches the arm at all.
+  //
+  // The **enemy** half of the ladder is satisfied by construction, the same way the DOS handler's
+  // `controller_idx` term is: every cast record the calculator builds carries `owner_idx: 0`, so
+  // spelling an ownership test here would refuse every card, while a curse's caster is by
+  // construction the opposing player.
+  if (modern) {
+    const curseKeys = MODERN_C02_BATTLE_CURSE_CAST_KEYS
+      .filter(key => modernC02KeyInScope(version, 'markedAbilities', key));
+    const curseMarked = Object.fromEntries(curseKeys.map(key => [key, true]));
+    for (const sourceStep of curseCastSteps(version, curseMarked, false)) {
+      const key = sourceStep.sourceId;
+      if (!curseKeys.includes(key)) continue;
+      const field = unitEnchantmentFieldFor(key, version);
+      make(`${key}.write`, () => [sourceStep], base, { destination: 'BaseUnits[0]' });
+      program.handlers[key] = {
+        admit: (state, request, read) => {
+          const runtime = read('template', 'spells')[key];
+          const spell = C02_MODERN_SPELLS[version][key];
+          if (!runtime || runtime.slot !== spell.slot || runtime.group !== spell.group
+              || runtime.enchantment !== spell.enchantment || runtime.location !== spell.location) {
+            throw new Error(`${key} runtime definition is outside the qualified source slice`);
+          }
+          // The refusal is asked of the **permanent** record, which is the record this request's
+          // own write routine operates on (`base`, `BaseUnits[0]`) and therefore the record the
+          // source step's `when` will read a moment later. Passing anything else here would let
+          // the admission and the write disagree, which is the one thing a migrated cast must not
+          // be able to do: an admitted request that then writes nothing. Shatter is not an
+          // Illusion-gated curse (`ILLUSION_IMMUNITY_GATED_CURSES`), so of the predicate's terms
+          // only Magic Immunity can fire for this key.
+          const permanent = read('persistent', 'units')[0];
+          if (curseRefusedByImmunity(permanent, key, version, false)) {
+            return { admitted: false, reason: `${key} is refused by an immunity standing on the target` };
+          }
+          const present = permanent.OverlandEnchantmentFlags[field.modern]
+            || permanent.CombatEnchantmentFlags[field.modern];
+          return { admitted: !present, reason: present
+            ? `${key} already occupies an overland or combat source`
+            : 'enemy target with an empty cast source; the normal-unit term is read at c:shatter' };
+        },
+        writeRoutine: `${key}.write`,
+        continue: (state, request) => continueModernCombatCast(state, routines, request),
+      };
+    }
+  }
   // C01.M: Resist Magic's cast, the modern half of C01. Its native writer is the
   // `permanentCastFlagSteps` body the temporary flat placement uses, so the handler supplies
   // admission and continuation only and no second writer appears.
@@ -3743,6 +3910,15 @@ function qualifyUnitCastInputs(input, program) {
       // 131:0x90AD1 / 160:0x90AD1 / com1:0x907DC, whose addresses the step bodies carry.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/A32.evidence.md' };
+    } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
+        && modernC02KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C02.M. Each build's own `spells.ini` row supplies the enchantment id (11) and the casting
+      // location (255, combat only) that forces the layer, and the group that decides whether the
+      // normal-unit arm is reached at all - 16 in base CoM2, 13 in Warlord. F264.1 supplies what
+      // that arm reads and which record; the consumer is
+      // `if U.EnchantmentFlags[EncShatter] then` at `Units.RecalculateUnits.pas`:2341.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: modernC02Evidence(input.version) };
     } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
         && modernC01KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C01.M. `spells.ini` [41] supplies the group (1) and the casting location (2, the legend's

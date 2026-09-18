@@ -191,7 +191,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.shatter':
-        'Keep, and the absence is the rule under test. `shatter` is a member of MAGIC_IMMUNITY_GATED_CURSES (`MAGIC_IMMUNITY_GATED_CURSES`, stats_identity.js), so `curseRefusedByImmunity` refuses the cast at `debuffs:<curse>:cast` and the flag is never written, so the melee is never capped at 1. Magic Immunity is the live half. version-dead is literally true and uninformative: this is the only preset in Calculator/presets_*.js that runs shatter at com2_1.05.11 — the one other, shatterBeforeSupremeLightCoM, is com_6.08 — so CoM2\'s positive Shatter behaviour is unasserted.',
+        'Keep, and the absence is the rule under test. `shatter` is a member of MAGIC_IMMUNITY_GATED_CURSES (`MAGIC_IMMUNITY_GATED_CURSES`, stats_identity.js), so `curseRefusedByImmunity` refuses the cast at `debuffs:<curse>:cast` and the flag is never written, so the melee is never capped at 1. Magic Immunity is the live half. What this row uniquely carries since C02.M is the **flat** path: two things keep the run out of cast execution, the stated To Hit override and the *marked* Magic Immunity that the unbuilt C01.M cell leaves `unresolved`, so the refusal it witnesses is the `debuffs:shatter:cast` step gate rather than the admission of the migrated handler. CoM2\'s positive Shatter behaviour is no longer unasserted — shatterCastAdmittedCoM2 and shatterCastRefusedFantasticCoM2 (presets_curses_and_undead.js) carry it on the cast path.',
     },
   },
   magicImmunityGatesVertigo: {

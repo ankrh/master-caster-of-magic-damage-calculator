@@ -3100,13 +3100,18 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // states the version fact at the read. CoM 1 holds Animated in the 0x10 slot and the modern
   // engines allocate nothing there, so `unitEnchantmentFieldFor` answers `null` and the
   // projection does not run.
-  // C02.D adds Shatter, and its guard is the build family rather than a carrier lookup: the
-  // control is offered on all five builds, three of them now carry the curse in
-  // `BATTLE_UNIT.Combat_Effects` and the two modern ones still carry it in the scalar C02.M owns.
-  // Projecting on a modern build would publish `shatter: false` over the card's own mark and
-  // delete the curse, which is Animate Dead's failure mode next door.
+  // C02.D and C02.M add Shatter, and it is the one key here whose projection has to **branch**
+  // rather than be guarded: every build carries the curse natively now, but the two families carry
+  // it in different address spaces. The DOS builds read `BATTLE_UNIT.Combat_Effects`, which
+  // `UNIT_ENCHANTMENT_FIELDS` cannot address at all; the modern ones read the aggregate
+  // `EnchantmentFlags[EncShatter]`, where `unitEnchantmentFieldFor` answers the scoped carrier.
+  // There is no build left on the scalar, so unlike Animate Dead's neighbour below there is no
+  // arm that must be skipped to avoid publishing `false` over a card's own mark.
   if (!version.startsWith('com2_')) {
     const present = dosCombatEffectPresent(statUnit, 'shatter');
+    if (present || 'shatter' in grantedAbilities) grantedAbilities.shatter = present;
+  } else {
+    const present = unitEnchantmentPresent(statUnit, version, 'shatter', statRunContext.base);
     if (present || 'shatter' in grantedAbilities) grantedAbilities.shatter = present;
   }
   if (unitEnchantmentFieldFor('blackChannels', version)) {

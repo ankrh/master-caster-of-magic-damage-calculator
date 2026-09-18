@@ -4,6 +4,78 @@
 
 # Journal
 
+## 2026-09-18 - C02.M Shatter, the modern half, and a version boolean that had no source
+
+The modern carrier was never in doubt: `EncShatter` = 11 in both builds, written to
+`BaseUnits[].CombatEnchantmentFlags` and read back through the aggregate
+`if U.EnchantmentFlags[EncShatter] then` (`Units.RecalculateUnits.pas`:2341). What made the row worth
+doing was the spell record.
+
+**The two modern builds do not ship the same Shatter.** Base CoM2 keeps it at `spells.ini` [88] with
+`SpellTypeGroup=16`; Warlord moves the spell to [272] with `SpellTypeGroup=13` and hands [88] to
+Rust. F264.1 already said so in as many words, under *The group-16 spell set*, and added that the
+F264 item body's claim that the reconstruction "settles Rust, Shatter and every future targeting
+gate at once" was wrong for Warlord Shatter. So the row's spell table is one record per build, and
+copying C01.M's single shared object would have quietly given Warlord base CoM2's slot and group.
+
+**That is also what removed a version boolean from the consumer.** `c:shatter`'s modern arm read
+`isWarlord || isNormalUnitType(...)`, and the `isWarlord` disjunct was carried by the Warlord
+helptext ("Target: enemy unit") alone. It is now
+`!modernShatterNormalUnitGated(version)`, which asks the build's own record whether its group reaches
+the normal-unit arm. A version test says "Warlord differs" without saying what makes it differ; a mod
+that regrouped the spell back would have left it answering the old question. This is the difference
+the mutation measured: with Warlord's record replaced by base CoM2's, the Fantastic fixture moves
+0.300 -> 1.500. Under the old spelling it would not have moved at all.
+
+**The rank question came out the same as C02.D's, from different evidence.** On DOS the objection is
+that the engine reads the battle unit's race and region-`a` conversions have not run at `debuffs`
+rank. On the modern side F264.1 names the record outright - the group-16 arm reads the *calculated*
+`Units[u].Fantastic` at `$0053DD20`, against its group-15 mirror's permanent read at `$0053DCC5` -
+and a calculated record is by definition one a recalculation produced. Either way the term stays at
+`c:shatter`. Worth recording that the two families agreed for reasons that are not the same reason.
+
+The existing modern spelling was checked rather than kept by default:
+`legacyUnitTypeFromLiveRecord` returns `hero` for `ishero && !fantastic` and `normal`/`normal_<realm>`
+for everything else with `fantastic` clear, so
+`isNormalUnitType(unitTypeAt(u)) || unitTypeAt(u) === 'hero'` **is** `!u.fantastic` on every record.
+Unlike C02.D's DOS race-byte change, there was no answer to correct here.
+
+**One fixture in four does not discriminate, and the reason is structural rather than an oversight.**
+The handler's immunity refusal and the source step's own `when` apply `curseRefusedByImmunity` to the
+same record at the same rank, so removing either one alone leaves every number where it was: the
+request is admitted and then writes nothing. The corpus cannot see that, and it is exactly what a
+migrated cast must not be able to do, so the claim went into `derivation_stages` as a structural
+assertion instead. Deleting the handler's refusal now fails with "Magic Immunity refuses the Shatter
+request at admission, not only at the write".
+
+**The review found the sharper version of the fixture point above.** The Sky Drake row's
+description had claimed a falsifying mutation - "deleting the refusal from the admission caps both
+strengths at 1" - that the row's own mutation table contradicts. The row was kept, because it is the
+only Warlord Shatter card and the only roster-unit modern one, and because it does reach
+`mode: 'cast'` with the admission refused (measured, not assumed); what changed is that the
+description now says plainly that no single mutation moves it and points the admission-level claim
+at `derivation_stages`.
+
+**The other required finding was about what the admission does not say.** F264.1 states that
+`ValidUnitSpellTarget` is a ladder with no early exits in which the last matching arm wins, and that
+its extent stops before a realm/immunity tail at `$0053E216`. The handler comment had read as though
+the ladder were three terms with one deferred. Two claims were being made silently: that no arm in
+the uncovered tail refuses a Shatter this admission accepts, and that the group-16
+`SPTMustBeNormal` assignment `c:shatter` treats as decisive really is the last arm to fire. Both are
+now named as open, in the handler and in the plan row, which is what the common acceptance criterion
+asks for.
+
+Also learned, the hard way: the modern cast program's `state.calculated` is `{ units: [...] }`, not
+the DOS program's flat battle record, so C02.D's `read('calculated', 'magicImmunity')` does not
+transfer. The admission reads `persistent.units[0]` - which is the record the write routine itself
+operates on, so admission and write cannot disagree by construction.
+
+A marked Magic Immunity still keeps the whole modern run flat (`markedAbilities:magicImmunity` is
+`unresolved`, owned by C01.M's unbuilt cell), so the only card that reaches the handler's refusal is
+one with an *innate* Magic Immunity. On Warlord that is the Sky Drake; on base CoM2 the target class
+refuses first, so the build has no witness for it at all.
+
+
 ## 2026-09-18 - C02.D Shatter, the first DOS battle curse off the permanent record
 
 The DOS battle curses are not in the enchantment word. `BATTLE_UNIT.Combat_Effects` is a separate

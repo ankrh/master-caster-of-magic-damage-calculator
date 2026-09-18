@@ -2153,8 +2153,29 @@ function magicCalcBinaryStatSteps(ctx) {
     // C02.D changes two things on the DOS arm and deliberately leaves the paragraph above standing.
     //
     // The **flag read becomes the carrier read**: `BUE_SHATTER` in `BATTLE_UNIT.Combat_Effects`,
-    // the store A32 located, instead of the synthetic permanent scalar the cast used to write. The
-    // three modern-family builds keep the scalar - C02.M owns that cell.
+    // the store A32 located, instead of the synthetic permanent scalar the cast used to write.
+    //
+    // C02.M makes the same move on the modern arm, and there the read the engine makes is the
+    // *aggregate* rather than a layer: `if U.EnchantmentFlags[EncShatter] then`
+    // (`Units.RecalculateUnits.pas`:2341), which is what `unitEnchantmentPresent` returns for a
+    // modern build - the merge `a:modernEnchantmentMerge` builds from the base, item, combat and
+    // overland layers, four ranks above this one. So the cast's combat-layer write is visible here
+    // without this step naming a layer at all, which is the point of reading through the accessor.
+    //
+    // **The modern target-class term below is unchanged, and unchanged is the finding.** F264.1
+    // settles which record the group-16 gate reads (`Units[u].Fantastic`, the calculated one) and
+    // the two build's `spells.ini` rows settle which builds reach that gate: base CoM2's Shatter is
+    // `[88]`, `SpellTypeGroup=16`, and Warlord moves the spell to `[272]` with `SpellTypeGroup=13`,
+    // which never reaches the group-16 arm (`F264.1.evidence.md`, *The group-16 spell set*, which
+    // states this outright). That is what the `isWarlord` disjunct had been carrying on the
+    // helptext alone, and it is **why that disjunct is gone**: the question is now asked of the
+    // build's own record through `modernShatterNormalUnitGated` (`cast_execution.js`), which is the
+    // one home for it, so a mod that regrouped the spell back would move the answer instead of
+    // leaving a version boolean answering the old one. The remaining pair is exactly `!u.fantastic`:
+    // `legacyUnitTypeFromLiveRecord` (`stats_identity.js`) returns `hero` for `ishero && !fantastic`
+    // and `normal`/`normal_<realm>` for everything else with `fantastic` clear, so the spelling
+    // here and the field F264.1 names agree on every record by construction. It is left in its
+    // existing spelling because the two are the same test, not because the field was not checked.
     //
     // The **target-class term stays at this rank**, and stays here rather than moving to the
     // migrated cast's own gate, which is where the engine makes it. The paragraph above is why:
@@ -2164,9 +2185,18 @@ function magicCalcBinaryStatSteps(ctx) {
     // the cast would admit Shatter on a CoM 1 combat-summoned Catapult the engine refuses.
     // `c:shatter` ranks after every conversion in all four chains that evaluate the term, so this
     // rank is the one that answers the engine's question, and the F188/F246 argument above is
-    // unchanged by the migration. **Where the term belongs once a DOS cast can read a converted
+    // unchanged by the migration. **Where the term belongs once a cast can read a converted
     // record is unresolved**, and is named as unresolved at the handler
     // (`cast_execution.js`) rather than filled in with the nearer rank.
+    //
+    // C02.M reaches the same answer on the modern side from a different direction, which is worth
+    // recording because the two could have diverged. On DOS the rank objection rests on the engine
+    // reading the *battle unit's* race, a record whose conversions run in region `a`; on the modern
+    // side F264.1 states the record outright - the group-16 arm reads `Units[u].Fantastic`, the
+    // **calculated** record, against its group-15 mirror's permanent one - and a calculated record
+    // is by definition one a recalculation produced, which at `debuffs` rank has not run. So the
+    // term stays at `c:shatter` on both families, and it stays for the same reason stated twice
+    // rather than for two unrelated reasons that happen to agree.
     //
     // What the migration does change here is the **spelling**, and that is a changed answer rather
     // than a restatement. `dosShatterTargetClassAdmitted` (`stats_identity.js`) is the one home for
@@ -2176,11 +2206,12 @@ function magicCalcBinaryStatSteps(ctx) {
     // `u.race = 'Life'` - which the byte refuses and the flag admitted.
     // PROVENANCE[shatter]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:23:9d5c1cf547d632005ddeebe5 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:15:b34c35cb9bf68bf3402e6d27
     statStep({ id: 'shatter', phase: 'c', writes: ['atk', ...strengthFields],
-      when: u => (!String(version).startsWith('com2_')
+      when: (u, runCtx) => (!String(version).startsWith('com2_')
         ? dosCombatEffectPresent(u, 'shatter')
           && dosShatterTargetClassAdmitted(u, `Shatter ${version} c:shatter target class`)
-        : !!u.shatter
-          && (isWarlord || isNormalUnitType(unitTypeAt(u)) || unitTypeAt(u) === 'hero')),
+        : unitEnchantmentPresent(u, version, 'shatter', runCtx.base)
+          && (!modernShatterNormalUnitGated(version)
+            || isNormalUnitType(unitTypeAt(u)) || unitTypeAt(u) === 'hero')),
       apply: u => {
         if (u.atk > 0) u.atk = 1;
         for (const c of channels) {

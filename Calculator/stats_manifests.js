@@ -652,7 +652,14 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // `buffs`, not the `immunities` rank Guardian Wind leads on. There are no DOS entries beside
     // these two - the key is offered on all five builds, but C01.D owns the DOS cell.
     'resistMagic',
-    'undead', 'flameBlade', 'mislead', 'fear', 'immolation']),
+    'undead', 'flameBlade', 'mislead', 'fear', 'immolation',
+    // C02.M. Shatter is placed last, which is where C02.D put it on the three DOS chains and for
+    // the same reason: its origin row is `debuffs`, the last rank the phase table offers a cast,
+    // so a marked immunity or an identity-changing buff is already in place when the curse's own
+    // admission runs. `[88]` is `CastingLocation=255`, combat only, so it is certainly no part of
+    // the leading overland group. Nothing ranks it against `mislead`, the one other migrated
+    // modern curse, or against the unmigrated ones that keep their flat placement.
+    'shatter']),
   // C11.M adds Warlord's Insulation and Transmute Equipment. Transmute Equipment joins the
   // leading overland group — `spells.ini` [264] is `CastingLocation=1`, overland only, like
   // Sanctify, Spirit Link and Apotheosis — and every overland request has to precede the combat
@@ -675,5 +682,8 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // CoM2 chain above: both builds ship the same `CastingLocation=2` row.
     'resistMagic',
     'fieryFury', 'flameBlade', 'insulation',
-    'undead', 'teleporting', 'hierophany', 'soulFlay', 'mislead', 'fear', 'immolation', 'rust']),
+    'undead', 'teleporting', 'hierophany', 'soulFlay', 'mislead', 'fear', 'immolation', 'rust',
+    // C02.M. Shatter last, for the reason given on the base CoM2 chain above. Warlord's record is
+    // `[272]`, not `[88]`, but its `CastingLocation` is the same 255.
+    'shatter']),
 });

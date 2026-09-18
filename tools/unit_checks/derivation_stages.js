@@ -676,6 +676,43 @@ function runCastExecutionChecks(ctx) {
     assert(!denied.admissions.some(event => event.kind === 'application'),
       `${version}: refused cast has no source-layer application`);
   }
+  // C02.M. The modern Shatter cast, whose structure no preset can reach. Three of its four claims
+  // are numeric and are carried by fixtures (`shatterCastAdmittedCoM2`,
+  // `shatterCastRefusedFantasticCoM2`, `shatterCastAdmittedFantasticWarlord`); the fourth is not.
+  // The handler's immunity refusal and the source step's own `when` apply the same predicate at the
+  // same rank, so with either one alone the *number* is unchanged - the corpus cannot tell an
+  // admitted request that writes nothing from a refused one. That distinction is the migration's
+  // whole point, so it is asserted here, in the suite that already owns admission structure, rather
+  // than as a suite of its own.
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const supplied = baseUnitInput({ version, atk: 5,
+      identity: { templateId: 50, baseRace: 'High Men' },
+      markedAbilities: { shatter: true } });
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'shatter');
+    assert(request, `${version}: a marked Shatter states a cast request`);
+    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+    const events = state.events.filter(event => event.kind === 'admission');
+    assert(events[0].admitted, `${version}: an ordinary enemy target with an empty source is admitted`);
+    assert(!events[1].admitted,
+      `${version}: the repeat reads the cast source the first attempt occupied`);
+    assert(state.persistent.units[0].CombatEnchantmentFlags.EncShatter,
+      `${version}: the cast writes the combat layer its CastingLocation=255 record forces`);
+    assert(state.calculated.units[0].EnchantmentFlags.EncShatter,
+      `${version}: recalculation merges the cast source into the aggregate c:shatter reads`);
+    assertEqual(state.events.filter(event => event.kind === 'application').length, 1,
+      `${version}: the occupied second cast never writes its source again`);
+    // The immunity refusal, which has to be an innate Magic Immunity: a marked one leaves the whole
+    // run flat, because C01.M owns that cell and has not built it.
+    const immune = { ...supplied, innateAbilities: { magicImmunity: true } };
+    const denied = ctx.deriveUnitStats(immune).castExecution;
+    assertEqual(denied.mode, 'cast', `${version}: an innate Magic Immunity stays in the migrated domain`);
+    const deniedAdmission = denied.admissions.find(event => event.kind === 'admission'
+      && event.requestId.endsWith('shatter:0'));
+    assert(deniedAdmission && !deniedAdmission.admitted,
+      `${version}: Magic Immunity refuses the Shatter request at admission, not only at the write`);
+  }
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
     for (const key of ['fear', 'immolation']) {
       const flag = key === 'fear' ? 'EncCloakofFear' : 'EncImmolation';

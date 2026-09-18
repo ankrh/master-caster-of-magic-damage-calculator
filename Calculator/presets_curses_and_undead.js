@@ -1662,6 +1662,44 @@ definePresets({
     b: { atk:0, def:0, toBlkMod:70, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 1.200 },
   },
+  // C02.M. The four rows below are what make the *modern* Shatter migration falsifiable, and the
+  // corpus had nothing that could have done it: `magicImmunityGatesShatter`
+  // (`presets_warlord_effects.js`) was the only CoM2 Shatter card, its run stays flat - for two
+  // reasons rather than one, its stated To Hit override and its *marked* Magic Immunity, which
+  // C01.M's unbuilt cell leaves `unresolved` - and its Shatter is the refused half in any case,
+  // while Warlord had no Shatter card of any kind. So CoM2's positive Shatter, Warlord's Shatter, the carrier the cast
+  // writes and the per-build spell record were all unwitnessed. None of these four states a To Hit
+  // or To Block override, for the reason the DOS rows above give: a stated threshold leaves the
+  // cast closure unqualified and the run falls back to flat.
+  shatterCastAdmittedCoM2: {
+    desc: 'C02.M. Shatter through a qualified cast (mode: cast), not a card mark: the admitted handler writes EncShatter = 11 into BaseUnits[].CombatEnchantmentFlags, the layer the spells.ini of both builds forces with CastingLocation=255 (combat only), `a:modernEnchantmentMerge` folds it into the calculated EnchantmentFlags, and `if U.EnchantmentFlags[EncShatter] then` (Units.RecalculateUnits.pas:2341) caps melee 5 at 1 off that flag alone. A normal unit is what the [88] SpellTypeGroup=16 record of base CoM2 admits. One attack die at the ordinary 30% To Hit against a defender with 0 defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the row to the unshattered 5 dice, E = 1.500, which is the sibling row below.',
+    version: V_COM2,
+    a: { atk: 5, hp: 10, unitType: 'normal', abilities: { shatter: true } },
+    b: { def: 0, hp: 10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+  },
+  shatterCastRefusedFantasticCoM2: {
+    desc: 'C02.M. The same card as a Fantastic unit. Base CoM2 ships Shatter as spells.ini [88] with SpellTypeGroup=16, SGUnitCurseNormalUnit, whose gate reads the calculated Units[u].Fantastic ($0053DD20, F264.1) and writes SPTMustBeNormal, so the curse never lands and melee stays 5: five dice at the ordinary 30% To Hit against 0 defence dice, E = 1.500, sd = sqrt(5*0.3*0.7) = 1.025. The Warlord row below is the same card on the build that regroups the spell, and it is capped.',
+    version: V_COM2,
+    a: { atk: 5, hp: 10, unitType: 'fantastic_chaos', abilities: { shatter: true } },
+    b: { def: 0, hp: 10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.025 },
+  },
+  shatterCastAdmittedFantasticWarlord: {
+    desc: 'C02.M. The Fantastic card again, on Warlord, where it is capped rather than refused. Warlord moves Shatter to spells.ini [272] with SpellTypeGroup=13 and gives [88] to Rust, so the spell never reaches the group-16 normal-unit arm at all (F264.1, *The group-16 spell set*, which states this outright). That is what the Warlord disjunct of the calculator at `c:shatter` had been carrying on the helptext alone. Melee 5 caps to 1: one die at 30% against 0 defence dice, E = 0.300, sd = 0.458. Giving Warlord the [88] record of base CoM2 instead would restore the group-16 gate and return this row to the refused 1.500.',
+    version: V_WARLORD,
+    a: { atk: 5, hp: 10, unitType: 'fantastic_chaos', abilities: { shatter: true } },
+    b: { def: 0, hp: 10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+  },
+  shatterCastRefusedMagicImmunityWarlord: {
+    desc: 'C02.M. The only modern Shatter card that reaches cast execution with an immunity standing on the target, and the only Warlord one of any kind. A *marked* Magic Immunity keeps the whole run flat (C01.M owns that cell), so the witness has to be innate: the Warlord Sky Drake carries it on its roster template, and Warlord is the build where the target class does not refuse first, [272] being SpellTypeGroup=13. Measured mode: cast, admission refused. Melee 28 and lightning breath 21 both survive unshattered: 49 dice at 60% To Hit - the base 30% plus the to_hit 30 the template states - against 0 defence dice, E = 29.400, sd = sqrt(49*0.6*0.4) = 3.429. **This number is not a single-mutation witness and is not claimed as one.** The admission of the handler and the `when` of the `debuffs:shatter:cast` step apply the same predicate to the same record, so removing either alone leaves 29.400 standing; only removing both moves it, to 2 dice at 60% = 1.200. What distinguishes an admitted request that writes nothing from a refused one is structural rather than numeric, and `derivation_stages` asserts it directly.',
+    version: V_WARLORD,
+    aUnitName: 'Sky Drake',
+    a: { abilities: { shatter: true } },
+    b: { def: 0, hp: 100 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 29.400, sdDmgToB: 3.429 },
+  },
   golemResistElementsByUnitTypeCoM2: {
     desc: 'CoM2 Golem (roster template 81, `inferred_UnitGolem`): Resist Elements is a hard-coded unit-type rule, not a `UNITS.INI` ability — `if BaseUnits[i].unittype = inferred_UnitGolem` (`Units.RecalculateUnits.pas:768`, block $00599E31). Magic ranged strength 20 against the Golem’s defence 7 plus that grant gives 16.700; a wrong id in the version-scoped table (F267.3) loses the native item-source grant, and the mean rises to 17.900.',
     version: V_COM2,
