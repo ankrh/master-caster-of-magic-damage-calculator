@@ -1148,9 +1148,18 @@ function precalcScriptStatSteps(ctx) {
         for (const c of channels) u[c.strengthField] += fieryFuryRtbWrite(u, c, runCtx);
       } }),
     // PROVENANCE[wallOfFire:garrison]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:15:a221a36b384a9457291e5a8a
-    statStep({ id: 'wallOfFire:garrison', phase: 'b', writes: ['atk', ...strengthFields],
+    statStep({ id: 'wallOfFire:garrison', phase: 'b',
+      writes: ['atk', ...strengthFields, 'EnchantmentFlags'], recordValues: true,
       when: (u, runCtx) => wofDefenderBonusActiveAt(runCtx),
       apply: u => {
+        // G03.M: `SETENCHANTMENTFLAG(U,EncMagic,0,1)` is the block's **first** write
+        // (`UnitCalcPre.CAS!NOWALLOFFIRE!` block, immediately under the `BASEFANTASTIC` gate),
+        // ahead of all three stat writes, and it is what the tooltip's "Those attacks bypass
+        // Weapon Immunity" is. It was carried only by `wofDefenderBonusActiveAt` inside
+        // `modernEncMagicOtherTermsAt` (`stats.js`) — a flat-path term — while `modernEncMagic`
+        // reads the record in `castMode`, so the record needed the write before this cell could
+        // qualify.
+        u.EnchantmentFlags.EncMagic = true;
         u.atk += 1;
         for (const c of channels) {
           if (slotHasPhysicalRanged(u, c) || slotHasThrown(u, c)) u[c.strengthField] += 1;
@@ -1847,17 +1856,39 @@ function magicCalcBinaryStatSteps(ctx) {
       when: () => charmOfLifeActive,
       apply: u => { u.hp += Math.max(1, Math.trunc(u.hp / 4)); } }),
     // PROVENANCE[blazingMarch]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:31:d2ba78de4b00594fb355f0e5 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:15:88f3514b127f13fa92f35d8e | Reference docs/DOS reconstructed/unitcalc.c@span:26:19d9b3041c4cba25ac05eebb | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:22:dc7d9d2e0bc077c6e02314a1 | TABLE=Reference docs/Script source/CoM2 1.05.11 base/MODDING.INI@span:4:948215fe7c75f15252145bd4 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/MODDING.INI@span:4:2e38314c2c8fd875465a75dd
-    statStep({ id: 'blazingMarch', phase: 'c', writes: ['atk', ...strengthFields],
+    statStep({ id: 'blazingMarch', phase: 'c',
+      writes: ['atk', ...strengthFields, ...(isCoM2 ? ['EnchantmentFlags'] : [])],
+      recordValues: true,
       when: () => !!(abilities && abilities.blazingMarch),
       apply: (u, runCtx) => {
+        // `hasMeleeAttackAt` is `runCtx.base.atk > 0`, which is the engine's own
+        // `if B.attack > 0` (:2061) — the block's one read of the **permanent** record, and its
+        // only gate: everything below fires whether or not the unit has a melee attack.
         if (hasMeleeAttackAt(runCtx)) u.atk += 3;
-        // Warlord's script adds the Thrown branch the CoM2 binary does not have; the version
-        // test is that difference, not a position correction.
+        // G03.M: the Thrown difference is a **configured constant**, not a script block. Both
+        // modern builds run the same compiled body at `Units.RecalculateUnits.pas`:2059-2076 and
+        // read `BlazingMarchThrownBonus` from their own `MODDING.INI` — `0` in CoM2 1.05.11
+        // (:537) and `3` in Warlord (:537) — so `isWarlord` here stands for that table row, and
+        // only for it. The comment this line replaced credited the difference to "Warlord's
+        // script"; no shipped Warlord script writes a Thrown field under Blazing March, and the
+        // only `CGBlazingMarch` mention in either script set's unit-calc files is a *producer*
+        // (`UnitCalcPre.CAS`:774-785, the Chaos Conduit item power, hero equipment and out of
+        // scope). The attack and missile magnitudes come from the same four-row block.
         for (const c of channels) {
           if (u[c.rangedTypeField] === 'missile' || (isWarlord && slotHasThrown(u, c))) {
             u[c.strengthField] += 3;
           }
         }
+        // `U.EnchantmentFlags[EncMagic] := True` ($005A376D, `Units.RecalculateUnits.pas`:2075),
+        // unconditional within the block and with no attack-channel gate above it. It is the
+        // record half of the Magic Weapon grant the tooltip states, and the cast path is the
+        // reader that needs it: `modernEncMagic` (`stats.js`) takes the **record's** flag in
+        // `castMode` and the `abilities.blazingMarch` term in `modernEncMagicOtherTermsAt` only
+        // on the flat path, so without this write a qualified modern run would silently drop the
+        // Weapon Immunity bypass. CoM 1 is excluded because its engine has no such flag at all —
+        // the DOS bypass is `resolution:blazingMarchMagicWeapon`
+        // (`combat_special_attacks.js`), scoped to `com_6.08`.
+        if (isCoM2) u.EnchantmentFlags.EncMagic = true;
       } }),
     // The melee penalty is -3 in every CoM engine and -2 in MoM; the attack-strength half
     // chooses its own branch and carries the same magnitude.

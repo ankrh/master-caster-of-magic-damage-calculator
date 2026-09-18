@@ -779,6 +779,76 @@ function runCastExecutionChecks(ctx) {
         `${version}: the city-defense gate's wall_of_fire term is the sole reason`);
     }
   }
+  // G03.M. The modern half of the same group, and the same reason for being structural: what the
+  // row moves is which runs qualify, which no published number can see — a cell that stops
+  // qualifying falls back to the flat path and computes the same answer. The **numeric** halves are
+  // carried by existing fixtures and are deliberately not restated here: the two `EncMagic` record
+  // writes this row adds are each uniquely red under mutation on
+  // `blazingMarchMissileIgnoresWICoM2`, `blazingMarchThrownIgnoresWIWarlord`,
+  // `blazingMarchThrownNotBoostedCoM2` and `wallOfFireWarlordDefenderMagicWeapon`, all of which now
+  // reach `mode: 'cast'`.
+  const MODERN_BUILDS = ['com2_1.05.11', 'com2_warlord_1.5.12.9'];
+  const g03mCard = (version, overrides) => baseUnitInput({ version, atk: 5,
+    identity: { templateId: 50 }, ...overrides });
+  const g03mWithPilot = (version, overrides) => g03mCard(version, { ...overrides,
+    markedAbilities: { holyWeapon: true, ...(overrides.markedAbilities || {}) } });
+  for (const version of MODERN_BUILDS) {
+    const isWarlord = version === 'com2_warlord_1.5.12.9';
+    // Blur is `inferred_CombatGlobals[i][CGBlur]`, read in `Combat.ApplyAttack.pas` and named
+    // nowhere in `Units.RecalculateUnits.pas`. It has no record carrier, so the native run has to
+    // publish the mark untouched — a `castMarks` clear, or a carrier invented for it, would delete
+    // the Blur and leave every hit standing.
+    const blur = ctx.deriveUnitStats(g03mCard(version, { markedAbilities: { blur: true } }));
+    assertEqual(blur.castExecution.mode, 'cast',
+      `${version}: a marked side Blur selects native execution on its own`);
+    assert(blur.abilities.blur,
+      `${version}: the native run publishes Blur, which has no record carrier to write it to`);
+    assertEqual(blur.castExecution.admissions.length, 0,
+      `${version}: Blur is side state, so the executor attempts no cast for it`);
+    // Blazing March is the combat global at `Units.RecalculateUnits.pas`:2059, whose block ends in
+    // `U.EnchantmentFlags[EncMagic] := True` (:2075). `modernEncMagic` (`stats.js`) reads the
+    // record in `castMode`, so the flag is what a qualified run needs the step to have written.
+    const march = ctx.deriveUnitStats(g03mCard(version, { markedAbilities: { blazingMarch: true } }));
+    assertEqual(march.castExecution.mode, 'cast',
+      `${version}: a marked Blazing March selects native execution on its own`);
+    assertEqual(march.atk, 8, `${version}: the positioned c:blazingMarch block runs natively`);
+    assert(march.encMagic,
+      `${version}: the native run takes EncMagic from the record c:blazingMarch wrote`);
+    // Wall of Fire is `City.Enchantments[CEWallOfFire]` through `@Combat@HasWallOfFire`, whose one
+    // modelled caller is the firewall crossing damage. No modern recompute reads a wall word at
+    // all, which is why neither build is narrowed out here and both DOS siblings were.
+    const fire = ctx.deriveUnitStats(g03mCard(version, { wallOfFire: true }));
+    assertEqual(fire.castExecution.mode, 'cast',
+      `${version}: no modern unit-stat routine reads the Wall of Fire city enchantment`);
+    const surge = ctx.deriveUnitStats(g03mCard(version, { chaosSurge: '2' }));
+    assertEqual(surge.castExecution.mode, 'cast',
+      `${version}: a stated Chaos Surge count selects native execution on its own`);
+    // `contextValueStated`, not `contextValueIsActive` — G03.D's finding, and it holds on the
+    // modern builds for the same reason: the count reaches the input as a string.
+    const noSurge = ctx.deriveUnitStats(g03mCard(version, { chaosSurge: '0' }));
+    assertEqual(noSurge.castExecution.mode, 'flat',
+      `${version}: a Chaos Surge count of '0' is not a stated cell and selects nothing`);
+    // The garrison package is a Warlord script block; base CoM2 ships no `!NOWALLOFFIRE!` arm.
+    if (isWarlord) {
+      const garrison = ctx.deriveUnitStats(
+        g03mCard(version, { markedAbilities: { wallOfFireBoost: true } }));
+      assertEqual(garrison.castExecution.mode, 'cast',
+        `${version}: the Wall of Fire garrison package qualifies on Warlord`);
+      assertEqual(garrison.atk, 6, `${version}: the positioned b:wallOfFire:garrison block runs natively`);
+      assert(garrison.encMagic,
+        `${version}: the native run takes EncMagic from the record the garrison block wrote`);
+    } else {
+      // `ability_gating.js` hides this control outside Warlord, so no *card* reaches this state.
+      // The refusal is asserted anyway because the matrix path reads persisted state that a
+      // version switch only hides, so the derivation must answer for the key on its own.
+      const garrison = ctx.deriveUnitStats(
+        g03mWithPilot(version, { markedAbilities: { wallOfFireBoost: true } }));
+      assertEqual(garrison.castExecution.mode, 'flat',
+        `${version}: the Warlord-only garrison package keeps an otherwise qualified run flat`);
+      assertEqual(g03Reasons(garrison), 'Outside shared cast closure: markedAbilities:wallOfFireBoost',
+        `${version}: the garrison package is the sole reason the run is refused`);
+    }
+  }
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
     for (const key of ['fear', 'immolation']) {
       const flag = key === 'fear' ? 'EncCloakofFear' : 'EncImmolation';

@@ -298,7 +298,13 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   blur: [
     // Not a unit enchantment in either family. The DOS builds read the side-indexed combat
     // enchantment (`combat.c` BLUR_ATTKR 0x1C / BLUR_DFNDR 0x1D, `combat_enchantments[...]`);
-    // the modern builds ask the tactical defender's army.
+    // the modern builds read `inferred_CombatGlobals[i][CGBlur]` with `CGBlur = 3`
+    // (`Combat.ApplyAttack.pas`:88 and :568). The side is `i := CGADEnemy`, which that source
+    // describes as the "side opposite the current combat-turn side, not a direct Units[du] owner
+    // lookup" — turn-relative, so the initiating strike reads the target side's Blur while a
+    // counterattack reads the counterattacker's own. The calculator's projection of that onto one
+    // card pair is `combat_effects.js`'s, not this table's. Neither family's recalculation routine
+    // names the word at all, which is why there is no `c:` step on any build (G03.D/G03.M).
     { origin: 'nonRecord', versions: SCOPE_ALL,
       producers: ['input:the side the unit fights on carries Blur'] },
   ],

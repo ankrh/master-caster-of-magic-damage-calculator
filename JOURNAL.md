@@ -4,6 +4,59 @@
 
 # Journal
 
+## 2026-09-18 - G03.M: the modern half, and the record write the qualification needed
+
+Six appendix cells restricted to the modern family: `enchantment:blur` (C2,W),
+`enchantment:blazingMarch` (C2,W), `enchantment:wallOfFireBoost` (W), `global:wallOfFire` (C2,W),
+`global:chaosConjunction` (C2,W) and `global:chaosSurge` (C2,W). G03.D put the last two of those
+"out of scope (G03.S)"; there is no G03.S execution row in the plan, and every other paired row
+splits D = {131,160,C1} / M = {C2,W}, so both are G03.M's.
+
+Same shape as the DOS sibling: no cell is a unit cast and none has a unit-record carrier. Blur is
+`inferred_CombatGlobals[i][CGBlur]` (`Combat.ApplyAttack.pas`:88, :568) read in `ApplyAttack` and
+named nowhere in `Units.RecalculateUnits.pas`. Blazing March is
+`inferred_CombatGlobals[ownCG][CGBlazingMarch]` (:2059-2076). Chaos Surge is
+`Wizards[j].GlobalEnchantments[GEChaosSurge]` counted at :1825. Wall of Fire is
+`City.Enchantments[CEWallOfFire]` through `@Combat@HasWallOfFire`. So again: no carrier, no
+handler, no cast request, nothing cleared in `castMarks`.
+
+**Where it differs from G03.D is that two cells did have a record write, and it was missing.**
+`modernEncMagic` (`stats.js`) reads `statUnit.EnchantmentFlags.EncMagic` in `castMode` and the
+`modernEncMagicOtherTermsAt` ability terms on the flat path. `abilities.blazingMarch` and
+`wofDefenderBonusActiveAt` are two of those flat-path terms, so before this row the record never
+carried the flag, and qualifying the cells would have dropped the Weapon Immunity bypass on every
+qualified run with all suites green. The engine makes both writes -
+`U.EnchantmentFlags[EncMagic] := True` at `Units.RecalculateUnits.pas`:2075 and
+`SETENCHANTMENTFLAG(U,EncMagic,0,1)` as the `!NOWALLOFFIRE!` block's first statement - and both are
+now step writes. Four existing fixtures turn red when either is deleted, so no new fixture was
+needed for them.
+
+**Wall of Fire qualifies on both modern builds**, unlike CP 1.60 and CoM 1. The modern recompute
+contains no wall read of any kind; the only `HasWallOfFire` caller the calculator models is the
+firewall crossing damage. Warlord alone reads the same city enchantment inside a stat routine, and
+that reader is `b:wallOfFire:garrison` - this row's own other cell - so the combination is covered
+rather than deferred.
+
+**Named, not changed:** on Warlord the global toggle and the garrison checkbox are two controls
+over one engine fact. A Warlord card stating the global alone leaves the garrison package off even
+for a city defender. Predates this row; merging them would merge two offered controls.
+
+**`global:chaosConjunction` needed no admission.** `cardStateToDerivationInput` does not carry the
+key at all, and the engine reads it only as `inferred_ChaosConjunction_State`
+(`Spells.DamageSpells.pas`:119-124), the spell-damage scaling the calculator applies at the combat
+layer. The absence is now asserted in `card_state_projection`, because the key is not in the
+covered set: the day the projection starts carrying it, every modern run stating Chaos Conjunction
+would silently go flat.
+
+**A factual comment correction**, the modern counterpart of G03.D's U3 fix: `c:blazingMarch`
+credited Warlord's extra Thrown +3 to "Warlord's script". Both modern builds run the same compiled
+body and read `BlazingMarchThrownBonus` from their own `MODDING.INI` (0 / 3, line 537 in each). The
+only `CGBlazingMarch` mention in either shipped script set's unit-calc files is a producer -
+`UnitCalcPre.CAS`:774-785, the Chaos Conduit item power, which is hero equipment and out of scope.
+
+45 fixture sides move flat -> cast; no published number moves. Corpus stays at 1300 fixtures;
+node-unit-checks 47,914 -> 47,942.
+
 ## 2026-09-18 - G03.D: four DOS cells with no unit record between them
 
 G03.D's four assigned DOS cells - `enchantment:blur` (131/160/C1), `enchantment:blazingMarch` (C1),

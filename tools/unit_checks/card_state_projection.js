@@ -313,6 +313,19 @@ function runCardStateProjectionChecks(ctx) {
     // the derivation takes it.
     const stats = deriveUnitStats(input);
     assertEqual(stats.hp, 4, `the projected input derives (${version})`);
+    // G03.M. `chaosConjunction` is a `REQUIRED_GLOBAL_FIELDS` member the projection deliberately
+    // does not carry: `resolveCombat` takes it as an option (`combat.js`, `immolationStr`) and no
+    // unit-stat routine in either engine family reads it — the engine's own reads are
+    // `inferred_ChaosConjunction_State` in `Spells.DamageSpells.pas`, the spell-damage scaling.
+    // That absence is what makes the migration plan's `global:chaosConjunction` cell need no cast
+    // admission, and it is load-bearing rather than incidental. The guard is **not**
+    // `unitCastDomain`, whose context loop is a fixed literal list that would never see the key and
+    // would push no reason: it is `castInputCells`, which mints an `input:` cell for every key on
+    // the derivation input, against `qualifyUnitCastInputs`' `inputRoots` set, which does not hold
+    // `chaosConjunction`. So the day the projection starts carrying it, the cell lands
+    // `unresolved` and every modern run stating Chaos Conjunction silently falls back to flat.
+    assert(!('chaosConjunction' in input),
+      `cardStateToDerivationInput does not carry chaosConjunction into the derivation (${version})`);
   }
 
   // Content, not just shape. The loop above only proves the projection *runs*; the F260.2 review

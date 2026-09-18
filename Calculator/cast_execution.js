@@ -484,6 +484,104 @@ function modernG01Evidence(version) {
     + (version === 'com2_warlord_1.5.12.9'
       ? '; Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS' : '');
 }
+// G03.M: the modern half of the battlefield damage / Blur / surge-and-fire group. The shape is
+// G03.D's and the reason is the same one: **not one of these five keys is a unit cast, and not one
+// has a unit-record carrier.** Each is a side-indexed combat global, a wizard global or a city
+// enchantment, so this subtask builds no carrier, no handler and no cast request, clears nothing in
+// `castMarks`, and adds admission, selection and evidence. Every writer they have is already a
+// positioned step.
+//
+// - **Blur** (C2,W). `inferred_CombatGlobals[i][CGBlur]` (`CGBlur = 3`,
+//   `Combat.ApplyAttack.pas`:88, read at :568 with `$190` side stride and `CGBlur +$08`), selected
+//   through `@Combat@CGADEnemy`. `Units.RecalculateUnits.pas` never mentions `CGBlur`, so no
+//   unit-stat routine reads it on either modern build and the key has no `c:` step — exactly as on
+//   the DOS side, where the word is `combat_enchantments[BLUR_ATTKR/BLUR_DFNDR]`. The Warlord
+//   scripts that touch it are combat-time producers and decays (`COSpell.CAS`:528,
+//   `EnterCombat.CAS`:198, `CombatEndTurn.CAS`:93-109), not stat readers. The **version-specific
+//   immunity reader stays untouched**, as the group scope requires: `getBlurChance`
+//   (`combat_effects.js`) keeps the modern tactical-defender projection and the CoM 1/CoM2/Warlord
+//   Invisibility stacking, and this row changes nothing there.
+// - **Blazing March** (C2,W). `inferred_CombatGlobals[ownCG][CGBlazingMarch]`
+//   (`Units.RecalculateUnits.pas`:126 for the slot, :2059-2076 for the block) — a combat global,
+//   never a bit on the unit. The block is `c:blazingMarch`, already positioned, and this row adds
+//   its one missing record write: `U.EnchantmentFlags[EncMagic] := True` (:2075). See the step's
+//   own comment for why that write is what the qualification needed.
+// - **Wall of Fire** (C2,W). `City.Enchantments[CEWallOfFire] >= 0` through
+//   `@Combat@HasWallOfFire` (`Combat.AttackAndWallHelpers.pas`:230-240,
+//   `$005B403C..$005B40AC`), whose one modelled caller is `Combat.PerformAttacks.pas`:141 — the
+//   firewall crossing damage, which the calculator builds as its own combat phase. **No modern
+//   unit-stat routine reads it**, which is what separates this from G03.D's CP 1.60 / CoM 1
+//   refusal: those builds grew a `Calc_Battlefield_Bonuses` city-defense term
+//   `(battlefield->walled || battlefield->wall_of_fire)` (`R6.5d.evidence.md`, finding 2), and the
+//   modern recompute has no wall read of any kind.
+//
+//   Warlord alone reads the same city enchantment inside a **stat** routine —
+//   `IF (CITYENCHANT(C,CEWallofFire)<0) THEN { GOTO "NOWALLOFFIRE"; }` (`UnitCalcPre.CAS`, the
+//   `!NOWALLOFFIRE!` block) — and a stated global does **not** switch that block on: the two
+//   controls are not joined, so a Warlord card stating `wallOfFire` alone qualifies and computes as
+//   if the block did not exist. **What makes that faithful rather than the hazard G03.D refused is
+//   which predicates stand above the block.** It sits inside `IF (C<1) THEN { GOTO "NOTCITY"; }`
+//   and `IF (W=A) THEN { GOTO "NOTDEFENDER"; }` (`UnitCalcPre.CAS`, the two guards opening the
+//   city arm), a city predicate and a defender predicate that **no card input states at all** — the
+//   calculator has no "this unit garrisons the combat city" field. `enchantment:wallOfFireBoost` is
+//   the input that carries them, which is why the package is keyed on it and not on the global.
+//   G03.D's CP 1.60 / CoM 1 refusal is the opposite case: there the extra predicate is
+//   `card:CityWalls`, a control the card *does* state, so the combination was expressible and
+//   unmodelled. Here it is inexpressible except through the boost control.
+//
+//   The cost is that two controls stand for one engine fact and can be set to a state the engine
+//   cannot hold (`wallOfFireBoost` without `wallOfFire`). That is a deviation of the same shape as
+//   the listed Rust one, it predates this row, and G03.M proposes it for `CLAUDE.md`'s list rather
+//   than changing it here — merging the controls would delete an offered input.
+// - **Wall of Fire: garrison** (W). The `!NOWALLOFFIRE!` block above, already positioned as
+//   `b:wallOfFire:garrison`, and its record write added by this row.
+// - **Chaos Surge** (C2,W). `Wizards[j].GlobalEnchantments[GEChaosSurge]` counted over the
+//   configured wizard slots (`Units.RecalculateUnits.pas`:1817-1843) — a wizard global, and the
+//   calculator takes the count itself as the input. `c:chaosSurge` is the block and carries all
+//   five builds' provenance already; this row only lets a modern card stating the count reach it
+//   natively, as G03.D did for the DOS builds.
+//
+// **`global:chaosConjunction` (C2,W) is the sixth appendix cell and needs no admission**, because
+// it never enters this domain: `cardStateToDerivationInput` does not read it (`card_state.js`:31
+// says so of the key it nonetheless persists), and the engine agrees — its only reads are
+// `inferred_ChaosConjunction_State` in `Spells.DamageSpells.pas`:119-124, the spell-damage scaling
+// the calculator applies at the combat layer through `immolationStr` (`combat_special_attacks.js`),
+// and no unit-stat routine or shipped unit-calc script mentions it at all. There is consequently no
+// `unitCastDomain` reason to exempt and no coverage cell to stamp; a card stating it is already
+// qualified on both modern builds today.
+//
+// Marked source only, on G01.M's and G02.M's argument: a side, wizard or city fact stated as an
+// innate unit flag is not a unit record field the executor may read.
+const MODERN_G03_MARKED_KEYS = Object.freeze(['blur', 'blazingMarch', 'wallOfFireBoost']);
+const MODERN_G03_CONTEXT_KEYS = Object.freeze(['wallOfFire', 'chaosSurge']);
+function modernG03AbilityKeyInScope(version, source, key) {
+  if (!version.startsWith('com2') || source !== 'markedAbilities') return false;
+  // The garrison package is Warlord's alone: it is a script block, base CoM2 ships no
+  // `!NOWALLOFFIRE!` arm and `ability_gating.js` hides the control outside Warlord.
+  if (key === 'wallOfFireBoost') return version === 'com2_warlord_1.5.12.9';
+  return MODERN_G03_MARKED_KEYS.includes(key);
+}
+function modernG03ContextKeyInScope(version, key) {
+  if (!version.startsWith('com2') || !MODERN_G03_CONTEXT_KEYS.includes(key)) return false;
+  // Both keys on both modern builds. Unlike the DOS half, no build is narrowed out: neither
+  // modern recompute reads a wall word at all.
+  return true;
+}
+function modernG03Evidence(version, key) {
+  // Blur is an `ApplyAttack` body and Wall of Fire an attack/wall helper; Blazing March and Chaos
+  // Surge are recompute blocks. The garrison package is script-only, and Warlord's script is the
+  // whole source for it — the compiled recompute has no such block to overwrite.
+  if (key === 'wallOfFireBoost') {
+    return 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS';
+  }
+  if (key === 'blur') return 'Reference docs/Caster binary/Combat.ApplyAttack.pas';
+  if (key === 'wallOfFire') {
+    return 'Reference docs/Caster binary/Combat.AttackAndWallHelpers.pas'
+      + (version === 'com2_warlord_1.5.12.9'
+        ? '; Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS' : '');
+  }
+  return 'Reference docs/Caster binary/Units.RecalculateUnits.pas';
+}
 // C08.D: the DOS blade/wind casts and the Metal Fires global. Each version's SPELLDAT.LBX
 // record area (start 0x224, stride 0x24, class byte +0x15, effect words +0x20/+0x22, the layout
 // P1 and F272.3-source establish) was re-read for this subtask and gives three different answers,
@@ -1768,6 +1866,13 @@ function selectUnitCastExecution(input) {
     dosG03ContextKeyInScope(input.version, key) && contextValueStated(input[key]))
     || Object.entries(input.markedAbilities || {}).some(([key, value]) =>
       dosG03AbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // G03.M: the same on the modern builds. `contextValueStated` for the context keys, on G03.D's
+  // finding — `chaosSurge` reaches here as a string and `'0'` is what a card with no Chaos Surge
+  // states, which `contextValueIsActive` answers true for.
+  const modernG03Domain = MODERN_G03_CONTEXT_KEYS.some(key =>
+    modernG03ContextKeyInScope(input.version, key) && contextValueStated(input[key]))
+    || Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+      modernG03AbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const loadoutDomain = LOADOUT_KEYS.some(key =>
     loadoutKeyInScope(input.version, key) && loadoutValueStated(input[key]));
   const modernAuraDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
@@ -1828,7 +1933,7 @@ function selectUnitCastExecution(input) {
       modernG01AbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || dualSource || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
-    || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
+    || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || modernC02Domain
     || modernC08Domain || modernC11Domain || modernG01Domain
@@ -1982,6 +2087,9 @@ function unitCastDomain(input) {
       // cast and neither writes a record, so no clause stands beside this one for the modern
       // builds: G03.M owns the modern halves of both cells.
       if (dos && dosG03AbilityKeyInScope(input.version, source, key)) continue;
+      // G03.M: the modern halves of both, plus Warlord's Wall of Fire garrison package. Same
+      // shape as the DOS clause above — three side/city facts, no carrier, no cast.
+      if (!dos && modernG03AbilityKeyInScope(input.version, source, key)) continue;
       // C02.M: the same key on the two modern builds, each off its own `spells.ini` record.
       // Weakness and Black Sleep are the row's other two cells and are unbuilt, so a modern card
       // marking either keeps falling through to the reasons list below.
@@ -2046,6 +2154,10 @@ function unitCastDomain(input) {
     // gives the cell a single home with its own evidence. The version narrowing on Wall of Fire is
     // `dosG03ContextKeyInScope`'s to state.
     if (dos && dosG03ContextKeyInScope(input.version, key)) continue;
+    // G03.M: Wall of Fire and the Chaos Surge count on both modern builds. No narrowing here:
+    // neither modern recompute reads a wall word, and Warlord's one stat-routine reader of the
+    // city enchantment is `b:wallOfFire:garrison`, this row's own cell.
+    if (!dos && modernG03ContextKeyInScope(input.version, key)) continue;
     // G01.M: Darkness and the cross-side Eternal Night projection on both modern builds, and True
     // Light on Warlord alone. Base CoM2's True Light stays a rejection (U02/.5a owns it).
     if (!dos && modernG01ContextKeyInScope(input.version, key)) continue;
@@ -4181,6 +4293,21 @@ function qualifyUnitCastInputs(input, program) {
       // Widening or deleting this clause would change only which document the ledger cites.
       program.coverage[cell.key] = { implemented: true,
         evidence: dosG03Evidence(cell.key.slice(6).split('.')[0]) };
+    } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
+        && modernG03AbilityKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // G03.M. Blur's body is the `ApplyAttack` reduction, outside every recompute; Blazing
+      // March's is `Units.RecalculateUnits.pas`:2059-2076 and the garrison package the
+      // `!NOWALLOFFIRE!` script block, both already positioned as steps. The two that do have a
+      // record write — `EncMagic` — now make it in the step, so there is still no handler to add.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: modernG03Evidence(input.version, cell.key.split(':')[1]) };
+    } else if (input.version.startsWith('com2') && cell.key.startsWith('input:')
+        && modernG03ContextKeyInScope(input.version, cell.key.slice(6).split('.')[0])) {
+      // G03.M. As on the DOS side this clause refines an evidence locator and refuses nothing:
+      // both keys are in `inputRoots`, so the generic clause below already covers them. What
+      // qualified them is the `unitCastDomain` exemption.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: modernG03Evidence(input.version, cell.key.slice(6).split('.')[0]) };
     } else if (!input.version.startsWith('com2') && cell.key.startsWith('input:')
         && DOS_AURA_CONTEXT_KEYS.includes(cell.key.slice(6).split('.')[0])
         && dosAuraContextKeyInScope(input.version, cell.key.slice(6).split('.')[0])) {
