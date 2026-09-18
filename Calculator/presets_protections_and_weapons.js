@@ -470,6 +470,53 @@ definePresets({
     },
   },
 
+  // C01.M. The modern half of `enchantment:resistMagic`, which had no fixture of any kind before
+  // this row: the three rows above are MoM 1.31's, so the modern `+5` and the modern cast were
+  // uncovered. Each build gets its own row because each ships its own `spells.ini` [41], and the
+  // handler re-asserts that row before admitting.
+  resistMagicBlocksCoM2: {
+    desc: 'Resist Magic through a qualified cast on CoM 2 (mode: cast), reaching the +5 at Combat.ResolutionHelpers.pas:128 ($00595C9D..$00595CD8) through the native EncResistMagic carrier rather than a card flag: res 5+5=10, stoningTouch -3 → effectiveRes 7, so the d10 fails on 8-10, 30% → the single 10 hp figure is stoned, E=3.000, sd=sqrt(100*0.3*0.7)=4.583. Melee is 1 die at 100% against 1 block die at 100%, so it contributes nothing. Refuse the cast and res stays 5, effectiveRes 2, 80% → 8.000. resistMagicBlocks is the same claim on MoM 1.31, where the key is still on its scalar route (C01.D).',
+    version: V_COM2,
+    a: { atk:1, hitChance:70, hp:10, abilities: { stoningTouch: -3 } },
+    b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { resistMagic: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 4.583, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 3.000, sdIrrDmgToB: 4.583 },
+  },
+  resistMagicBlocksWarlord: {
+    desc: 'The same claim on Warlord, which is a separate rule set and not a flavour of CoM 2: its own spells.ini [41] is SpellTypeGroup=1 / CastingLocation=2 / EnchantmentID=23, the same in every field the admission reads (the records do differ elsewhere - ResearchCost 280 against 320 in the base file), and its MODDING.INI states the same +5 — so the number is the same 3.000/4.583 and this row is what says so rather than an assumption that it must be. Refuse the cast and it is 8.000.',
+    version: V_WARLORD,
+    a: { atk:1, hitChance:70, hp:10, abilities: { stoningTouch: -3 } },
+    b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { resistMagic: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 4.583, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 3.000, sdIrrDmgToB: 4.583 },
+  },
+  magitekScienceResistMagicWarlord: {
+    desc: 'Resist Magic from Magitek Material Science rather than from a cast: the two spans on PROVENANCE[magitekScience] (combat_abilities.js) both write SETENCHANTMENTFLAG(U,EncResistMagic,...,1), the permanent selector, on an Armorclad unit. C01.M moved training:magitekScience onto that carrier, and this row is what makes the move falsifiable — the corpus had no Magitek fixture at all, so leaving the step on the scalar would have deleted the grant in silence once the modern projection began reading the carrier. res 5+5=10, stoningTouch -3 → effectiveRes 7, 30% → 3.000, sd 4.583. Drop the Magitek reform and res stays 5 → 8.000. The unit is Mechanical and Armorclad, so its defense is 1+6=7, which the 1-die melee cannot reach either way.',
+    version: V_WARLORD,
+    a: { atk:1, hitChance:70, hp:10, abilities: { stoningTouch: -3 } },
+    b: { def:1, toBlkMod:70, res:5, hp:10,
+      abilities: { outlanderWizard: true, armorcladReform: true, magitekScience: true, mechanical: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 4.583, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 3.000, sdIrrDmgToB: 4.583 },
+  },
+  marionetteSorceryBooksResistMagicWarlord: {
+    desc: 'The third modern writer of EncResistMagic, and the one that converted itself: marionetteOwnedGrantStep reads UNIT_ENCHANTMENT_FIELDS, so the moment C01.M gave the key an entry this grant stopped writing the scalar and began writing the carrier - with no fixture in the corpus to notice either way. A Channeler-owned Wanderer (res 10, hp 12, defense 5, one figure) with 5 Sorcery books takes the UnitCalcPre.CAS BOOKS(W,Sorcery)>4 arm. Stoning Touch at -8: with the grant, effectiveRes 10+5-8=7, the d10 fails on 8-10, 30% of 12 hp → irreversible 3.600, sd 12*sqrt(0.21)=5.499; without it, effectiveRes 2, 80% → 9.600 and sd 4.800. The melee half is the same either way: 1 die at 100% hit against 5 defense dice at the ordinary 30% gives P(unblocked)=0.7^5=0.168, sd sqrt(0.168*0.832)=0.374. The two halves are not independent, because the stoned figure caps the total at its 12 hp: E = 0.3*12 + 0.7*0.168 = 3.718, E[X^2] = 0.3*144 + 0.7*0.168 = 43.318, sd = sqrt(43.318 - 3.718^2) = 5.431. The Wanderer counterattacks with its roster melee 5 on its roster 40% To Hit against the attacker defense 0, which is 5*0.4 = 2.000 and sd sqrt(5*0.4*0.6) = 1.095.',
+    version: V_WARLORD,
+    bUnitName: 'Wanderer',
+    a: { atk:1, hitChance:70, hp:10, abilities: { stoningTouch: -8 } },
+    b: { abilities: { channeler: true, marionetteSorceryBooks: 5 } },
+    expected: { dmgToA: 2.000, sdDmgToA: 1.095, dmgToB: 3.718, sdDmgToB: 5.431,
+      regDmgToB: 0.168, sdRegDmgToB: 0.374, irrDmgToB: 3.600, sdIrrDmgToB: 5.499 },
+  },
+  resistMagicNotPoisonCoM2: {
+    desc: 'The realm gate on the modern consumer, which is a different step from the DOS one that resistMagicNotPoison pins: `if (realm <> 0) and Units[i].EnchantmentFlags[EncResistMagic]` (Combat.ResolutionHelpers.pas:128) refuses the realm-less Poison roll, so the +5 never lands. Poison reads the realm-less resistance 5, the CoM family takes its -1 (poisonFailProb, combat_special_attacks.js), effectiveRes 4 → each of the 4 poison rolls fails 60% → Binomial(4,0.6): E=2.400, sd=sqrt(4*0.6*0.4)=0.980. This is 2.400 rather than the MoM value 2.000 because of that -1, not because of anything Resist Magic does. Drop the realm term and res 5+5=10 → effectiveRes 9 → 10% → 0.400.',
+    version: V_COM2,
+    a: { atk:1, hitChance:70, hp:10, abilities: { poison: 4 } },
+    b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { resistMagic: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 0.980 },
+    vacuity: {
+      'b.ability.resistMagic':
+        'Keep, and the absence is the rule under test: the modern +5 is gated on `ctx.realm !== null` (combat_effects.js, `attackSpecific:effectiveResistance:resistMagic`), and Poison is the realm-less roll. Drop that term and res 5+5=10 puts the four Poison rolls at 10% for 0.400 against this 2.400. resistMagicBlocksCoM2 is the same defender against a realm-carrying Stoning Touch on the same build and pins 3.000, so the carrier write itself is live here. Poison is the live half in this row.',
+    },
+  },
+
   // --- Stone Skin / Iron Skin ---
   stoneSkinDef: {
     desc: 'Stone Skin: +1 Def. 1 atk 100% hit vs def 0 + Stone Skin → def 1, 30% block → E[dmg]=0.7',

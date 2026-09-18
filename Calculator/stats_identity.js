@@ -882,7 +882,13 @@ const POSITIONED_GRANT_WRITES = [
   // The Outlander reform's three flag grants (F244.3d). `armorclad` and `powerEngine` have no
   // control of any kind, so their `training` step is the only source in any version;
   // `resistMagic` has an enchantment control in all five, whose mark arrives at
-  // `buffs:resistMagic:cast`, and a Marionette book grant that is still a declared seed carry.
+  // `buffs:resistMagic:cast`, and a Marionette book grant beside it. C01.M migrated the key's
+  // **modern** half onto the native carrier, so this list is now the DOS route alone for it:
+  // `buffs:resistMagic:cast` writes this scalar on the three DOS builds and
+  // `CombatEnchantmentFlags.EncResistMagic` on the two modern ones, `training:magitekScience`
+  // writes `EnchantmentFlags.EncResistMagic`, and `b:marionette:books:resistMagic` follows
+  // `UNIT_ENCHANTMENT_FIELDS` and writes the carrier too. The key stays on the list because the
+  // DOS scalar is still live and C01.D owns its cell.
   'armorclad',        // `training:armorclad`
   'powerEngine',      // `training:powerEngine`
   'resistMagic',      // `training:magitekScience`, `buffs:resistMagic:cast`
@@ -1697,6 +1703,27 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // grants the bit outside `Apply_Item_Powers` at 131:0x8E42A (`unitcalc.c`:1442), and no card
   // states it. So the divergence is unobservable here rather than resolved.
   righteousness: versionScopedCarrier({ dos: 0x40000000 }, MOM_ONLY_CARRIER_VERSIONS),
+  // C01.M. Resist Magic is the **opposite** of the four scoped entries above: every one of the
+  // five builds allocates the slot and no build reuses it, so the entry names both identities and
+  // takes no `versions` list. `UE_RESIST_MAGIC` is 0x00040000 on all three DOS engines
+  // (`unitcalc.c`:47, one header covering all three, with no CoM 1 alias line beside it - contrast
+  // `UE_STONE_SKIN`/`UE_FOCUS_MAGIC` at :41-42 and `UE_RIGHTEOUSNESS`/`UE_SHADOW_ATTACK` at
+  // :61-62), and `EncResistMagic` = 23 in both modern ones (`MASTER.CAS`:426 base, `MASTER.CAS`:697
+  // Warlord, `SharedConstants.pas`:758, re-declared at `Combat.ResolutionHelpers.pas`:54).
+  //
+  // **Only the modern half is migrated.** C01.M owns the modern cell; the DOS cell is C01.D's and
+  // is still unbuilt, so the three DOS builds keep the scalar `resistMagic` route
+  // `buffs:resistMagic:cast` writes there, and no DOS reader asks `unitEnchantmentPresent` for
+  // this key. The `dos` mask is recorded anyway because withholding it is the one thing this map
+  // cannot do honestly: a `versionScopedCarrier` naming the modern builds would assert that MoM
+  // and CoM 1 hold no Resist Magic carrier, and `unitEnchantmentPresent` would then answer `false`
+  // for a bit those engines really do allocate.
+  //
+  // The modern consumer is the aggregate read rather than a layer read:
+  // `if (realm <> 0) and Units[i].EnchantmentFlags[EncResistMagic]` at
+  // `Combat.ResolutionHelpers.pas`:128, which `attackSpecific:effectiveResistance:resistMagic`
+  // (`combat_effects.js`) owns.
+  resistMagic: { modern: 'EncResistMagic', dos: 0x00040000 },
 });
 
 // The one accessor for a carrier identity. It answers the version question every reader of the
@@ -2143,8 +2170,27 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
         else if (isCoM2) u.EnchantmentFlags.EncUndead = true;
         else u.mutations = (u.mutations | 0x20) >>> 0;
       } }),
+    // C01.M migrates the modern half of this cast onto its native carrier; the three DOS builds
+    // keep the scalar until C01.D's cell is built. The modelled modern layer is the *combat* one,
+    // and that is the same choice `ironSkin:cast` and `insulation:cast` state for the same reason:
+    // both builds' `spells.ini` [41] is `CastingLocation=2`, the file legend's "same as 0", so the
+    // engine admits the overland and the combat arm alike and the card's single boolean cannot say
+    // which one made the write. Both layers merge into the selector-0 aggregate at
+    // `a:modernEnchantmentMerge`, so the consumer reads either the same way. Warlord's own scripts
+    // write both layers for this flag - `SETCOMBATENCHANTMENTFLAG(TU,EncResistMagic,1,1)` in
+    // `COSpell.CAS`:585 (Power of Sorcery) and `SETENCHANTMENTFLAG(TU,EncResistMagic,1,1)` in
+    // `OLSpell.CAS`:85 (the Tattoo Magic overland arm) - which is corroboration and not the
+    // source: neither of those is the ordinary compiled Resist Magic cast.
     // PROVENANCE[resistMagic:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=Warlord does reconstruct a Resist Magic cast writing the permanent flag, at `OLSpell.CAS!NOPERMENCHANT!-59 "SETENCHANTMENTFLAG(TU,EncResistMagic,1,1)"`, and `Reference docs/Caster binary/Units.RecalculateUnits.pas` reconstructs the modern aggregation the flag is then read through. Neither covers this step's claim. The script write stands behind the Tattoo Magic research gate at `OLSpell.CAS!NOPERMENCHANT!-74 "IF (SPELLSTATE(W,STattooMagic)<>2) THEN { GOTO"` while the step is unconditional, the four other engines have no reconstructed writer at all, and no source makes the card's mark evidence that the cast landed - which is the calculator's own assumption, stated in SPEC.md under Deliberate deviations; pointer=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS
-    statStep({ id: 'resistMagic:cast', phase: 'buffs', ...flag('resistMagic', 'Resist Magic') }),
+    statStep({ id: 'resistMagic:cast', phase: 'buffs',
+      sourceId: 'resistMagic', sourceLabel: 'Resist Magic',
+      writes: [isCoM2 ? 'CombatEnchantmentFlags' : 'resistMagic'],
+      ...(isCoM2 ? { recordValues: true } : {}),
+      when: () => !!cast.resistMagic,
+      apply: u => {
+        if (!isCoM2) { u.resistMagic = true; return; }
+        u.CombatEnchantmentFlags[UNIT_ENCHANTMENT_FIELDS.resistMagic.modern] = true;
+      } }),
     // PROVENANCE[discipline:cast]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=Warlord does reconstruct a Tactical Drill cast writing the permanent flag, at `OLSpell.CAS!NOPERMENCHANT!-5 "SETENCHANTMENTFLAG(TU,EncDiscipline,1,1)"`, and `Reference docs/Caster binary/Units.RecalculateUnits.pas` reconstructs the modern aggregation the value is read through. Neither covers this step's claim. The script write stands behind the Tattoo Magic research gate at `OLSpell.CAS!NOPERMENCHANT!-74 "IF (SPELLSTATE(W,STattooMagic)<>2) THEN { GOTO"` while the step is unconditional, base CoM2 has no reconstructed writer of its own, and overland-versus-combat is a calculator distinction the single EncDiscipline flag does not carry, so the card states it. What is *not* left unverified is the step's target gate, `disciplineCastTargetAdmitted` above: the permanent-Fantastic refusal and base CoM2's hero refusal are read off the spell rows' SpellTypeGroup=15 and NonHero=True by `@Spelltargeting@ValidUnitSpellTarget`, stated in `Reference docs/Caster binary/F254.1 Discipline eligibility.md`; pointer=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS
     ...(isCoM2 ? [statStep({ id: 'discipline:cast', phase: 'buffs',
       sourceId: 'discipline', sourceLabel: 'Discipline', writes: ['discipline'],

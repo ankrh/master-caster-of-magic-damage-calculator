@@ -1521,11 +1521,19 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
     // no such grant. What the flag then does is `effectiveResistance:resistMagic`
     // (`combat_effects.js`), which owns the spans that prove the +5 — this anchor cites the write.
     // PROVENANCE[magitekScience]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:6:92b7f4c9ec5d4507e1e257f5 | Reference docs/Script source/Warlord 1.5.12.9/OverlandEndTurn.CAS@span:8:2d405357fc65484ca287929b
+    // C01.M. The destination is the native carrier now, not the scalar. Both spans the anchor
+    // above already cites write `SETENCHANTMENTFLAG(U,EncResistMagic,...,1)` - the permanent
+    // selector, which is `EnchantmentFlags` and not one of the three layers
+    // `a:modernEnchantmentMerge` folds into it. This step is a `training` write, so it lands
+    // before that merge and the merge preserves it (`aggregate[flag] || layers...`,
+    // `mergeModernEnchantmentFlags`). Leaving it on the scalar would have deleted the grant
+    // outright once the modern projection began reading the carrier, and no fixture in the corpus
+    // would have said so - `magitekScienceResistMagicWarlord` is added by C01.M for that reason.
     abilityStep('magitekScience', 'training', {
       sourceId: 'magitekScience', sourceLabel: 'Magitek Material Science',
-      writes: ['resistMagic'],
+      writes: ['EnchantmentFlags'], recordValues: true,
       when: u => !!outlanderReform.magitekScience && !!u.armorclad,
-      apply: u => { u.resistMagic = true; } });
+      apply: u => { u.EnchantmentFlags[UNIT_ENCHANTMENT_FIELDS.resistMagic.modern] = true; } });
   }
 
   // Battle Armor is the in-combat regular non-mechanical branch of the

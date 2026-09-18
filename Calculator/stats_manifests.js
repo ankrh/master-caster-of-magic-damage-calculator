@@ -624,7 +624,14 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // so it joins the leading overland group. Warlord's [16] is `2` and takes a combat position
     // below — the same calc key, placed per build off its own record.
     'endurance', 'landLinking',
-    'guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'lionheart', 'undead', 'flameBlade', 'mislead', 'fear', 'immolation']),
+    'guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'lionheart',
+    // C01.M. Resist Magic joins the beneficial casts in both modern chains, and at the same
+    // position in each: `spells.ini` [41] is `CastingLocation=2`, the legend's "same as 0", so it
+    // is an ordinary combat request and not one of the leading overland group. Its origin row is
+    // `buffs`, not the `immunities` rank Guardian Wind leads on. There are no DOS entries beside
+    // these two - the key is offered on all five builds, but C01.D owns the DOS cell.
+    'resistMagic',
+    'undead', 'flameBlade', 'mislead', 'fear', 'immolation']),
   // C11.M adds Warlord's Insulation and Transmute Equipment. Transmute Equipment joins the
   // leading overland group — `spells.ini` [264] is `CastingLocation=1`, overland only, like
   // Sanctify, Spirit Link and Apotheosis — and every overland request has to precede the combat
@@ -643,6 +650,9 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // C09.c.M. Nature Link is `spells.ini` [16] `CastingLocation=2` — the legend's "same as 0" —
     // so unlike base CoM2's overland-only Land Linking it is an ordinary combat request here.
     'landLinking',
+    // C01.M. Resist Magic, at the ordinary combat position for the reason given on the base
+    // CoM2 chain above: both builds ship the same `CastingLocation=2` row.
+    'resistMagic',
     'fieryFury', 'flameBlade', 'insulation',
     'undead', 'teleporting', 'hierophany', 'soulFlay', 'mislead', 'fear', 'immolation', 'rust']),
 });

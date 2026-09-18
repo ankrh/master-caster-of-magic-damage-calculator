@@ -3092,6 +3092,18 @@ function prepareUnitStatCalculation(input, castMode = false) {
     const present = unitEnchantmentPresent(statUnit, version, 'animated', statRunContext.base);
     if (present || 'animated' in grantedAbilities) grantedAbilities.animated = present;
   }
+  // C01.M adds Resist Magic, and it is guarded on the **build family** rather than on the carrier,
+  // which is a third shape again. Every build holds the carrier (`UNIT_ENCHANTMENT_FIELDS`), so
+  // `unitEnchantmentFieldFor` answers non-null everywhere and would put the three DOS builds in
+  // this projection as well - where the key's writers are still the scalar ones C01.D owns, so the
+  // read would publish `false` over a DOS card's own mark. The modern half is what is migrated,
+  // so the modern half is what reads the carrier. The read is the aggregate the engine reads:
+  // `Units[i].EnchantmentFlags[EncResistMagic]` (`Combat.ResolutionHelpers.pas`:128), which is
+  // what `unitEnchantmentPresent` returns for a modern build.
+  if (isCoM2) {
+    const present = unitEnchantmentPresent(statUnit, version, 'resistMagic', statRunContext.base);
+    if (present || 'resistMagic' in grantedAbilities) grantedAbilities.resistMagic = present;
+  }
   if (castMode && Object.prototype.hasOwnProperty.call(statUnit, 'mutations')) {
     const present = !!(Number(statUnit.mutations) & 0x20);
     if (present || 'undead' in grantedAbilities) grantedAbilities.undead = present;
