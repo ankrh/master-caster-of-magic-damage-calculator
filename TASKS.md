@@ -25,8 +25,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 64 | **C05.c.D** | `enchantment:raiseDead`, DOS. CoM 1 is backed by `combat.c:5208-5372` (`com1:0xAB2B8`); F249 owns the creation-time placement and must not be re-ranked. MoM is blocked separately. Split out of C05.D. |
-| 185 | **C05.b.M** | Modern `enchantment:raiseDead` (C2,W). Coupled: `c:noHealConversion` is one step with two flag sources, and Mystic Surge is C10.d's. The 2026-09-03 ruling made it one step deliberately — migrating one source while the other stays flat is a design problem, not a discovery. Split out of C05.M. |
 | 65 | **C01.D** | immunity/concealment casts, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 66 | **C02.D** | battle curses, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 67 | **C01.M** | immunity/concealment casts, modern. Exact cells/dependencies/acceptance in the filed plan. |

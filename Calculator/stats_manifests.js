@@ -330,6 +330,9 @@ const CHAIN_COM2_1_05_11 = versionChain('com2_1.05.11', [
   // C05.a.M. Animate Dead, whose store is the combat layer in both modern builds: [195] is
   // `CastingLocation=254`, the legend's combat-only.
   'buffs:animated:cast',
+  // C05.b.M. Raise Dead's `EncNoHeal`, the combat layer too: [137] is `CastingLocation=254`. It
+  // follows Animate Dead on this list's own ruling, the two being the same group-5 shape.
+  'buffs:raiseDead:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -452,6 +455,8 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // C05.a.M. Animate Dead, combat layer here too: Warlord ships the same [195] with
   // `CastingLocation=254`.
   'buffs:animated:cast',
+  // C05.b.M. Raise Dead, Warlord shipping the same [137] with `CastingLocation=254`.
+  'buffs:raiseDead:cast',
   // Transmute Equipment's two writes are one block of `OLSpell.CAS`, in its own line order:
   // the permanent flag first, then the non-hero arm's material re-equip (F256.2). The flag is
   // what `b:transmuteEquipment:heroAugment` reads 298 lines into `UnitCalcPre.CAS`, and the

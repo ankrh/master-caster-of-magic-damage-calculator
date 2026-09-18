@@ -221,8 +221,14 @@ function runAbilityOriginChecks(ctx) {
     for (const version of versions) {
       const resolved = fieldFor(key, version);
       if (enchantmentFields[key].versions.includes(version)) {
-        assert(resolved && Number.isInteger(resolved.dos),
-          `${key} resolves to its own mask in ${version}, which compiles the carrier`);
+        // C05.b.M: the identity a build holds is a `dos` mask or a `modern` flag name, and a
+        // scoped carrier need not have both. `raiseDead` is the first with a modern name and no
+        // DOS mask at all - the DOS engines write the race directly and allocate no bit - so
+        // demanding an integer here would be demanding a bit no build has.
+        const dosBuild = !version.startsWith('com2_');
+        assert(resolved && (dosBuild
+          ? Number.isInteger(resolved.dos) : typeof resolved.modern === 'string'),
+        `${key} resolves to the carrier identity ${version} stores it in, which compiles it`);
       } else {
         assertEqual(resolved, null,
           `${key} has no carrier in ${version}, so the accessor answers null rather than a mask`);
@@ -1882,6 +1888,29 @@ function runMarkedBuffPhaseChecks(ctx, deps) {
       const unmigratedProducerHere = buffsRows(key).some(row => row.versions.includes(version)
         && row.producers.some(producer => !producer.startsWith('step:')
           && blockedTaskProducer.test(producer)));
+      // C05.b.M: the third shape. `nonRecord` is the table's own word for a query input, and a
+      // key whose out-of-scope row says that is not waiting on a task - it has no record carrier
+      // on this build by design. `raiseDead` is the first such key: CoM 1 allocates no
+      // enchantment bit for the spell and writes `bu->race` at the resurrection site instead.
+      //
+      // This branch is the *opposite* claim from the one above, so it carries the opposite
+      // narrowing. There the producer must name the blocked task; here it must not. A `nonRecord`
+      // row that names a task is a row conflating "the evidence says there is no carrier" with
+      // "no carrier has been located yet", and the two do not take the same branch: the first is
+      // permanent, the second must fail loud the day its task closes. `raiseDead` was exactly
+      // that conflation before C05.c.D split it - one `SCOPE_DOS` row covering CoM 1, where the
+      // evidence is in, and both MoM builds, where C05.d.D has located nothing.
+      const queryInputRows = (table[key] || []).filter(row => row.origin === 'nonRecord'
+        && row.versions.includes(version));
+      for (const row of queryInputRows) {
+        for (const producer of row.producers) {
+          assert(!blockedTaskProducer.test(producer),
+            `${version}: '${key}' has a nonRecord row whose producer names a task `
+            + `(${producer}) - a row waiting on a task is not a query input, and belongs in a `
+            + 'buffs row with a prose producer where its closure fails loud');
+        }
+      }
+      const queryInputHere = queryInputRows.length > 0;
       // Marked alone: the step is the writer, at `buffs` rank.
       const markedOnly = run({}, { [key]: mark });
       assertEqual((event(markedOnly) || {}).status, inScope ? 'applied' : undefined,
@@ -1896,6 +1925,13 @@ function runMarkedBuffPhaseChecks(ctx, deps) {
         assertEqual(markedOnly.abilities[key], mark,
           `${version}: out of scope but offered, the marked half still carries '${key}' through `
           + 'the unmigrated producer its own table row names');
+      } else if (queryInputHere) {
+        // The claim is split the same way the branch above splits it: the step still must not be
+        // in this version's chain, and what carries the key here is the query input its own table
+        // row declares rather than a carrier this build does not have.
+        assertEqual(markedOnly.abilities[key], mark,
+          `${version}: out of scope the marked half still carries '${key}', its table row `
+          + 'declaring the key a query input on this build');
       } else {
         assert(!markedOnly.abilities[key],
           `${version}: out of scope nothing carries '${key}' — the record is the carrier`);

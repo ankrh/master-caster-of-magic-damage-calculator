@@ -459,6 +459,11 @@ function spiritLinkClearsPermanentFantastic(abilities, version, baseFantastic) {
 // `isHero` and `unittype`, which are record members, and a display name no conversion reads.
 function identityConversionSteps(u, abilities, version) {
   const sourceUnitType = u.unittype;
+  // The **permanent** Fantastic flag, read here at build time for the same reason
+  // `sourceUnitType` is: at this rank the record is the boundary record, so this is
+  // `isFantasticBase` (`stats.js`) and not the running field this list's own steps write.
+  // `training:raiseDead` is its only reader; see that step for why it wants the permanent one.
+  const permanentFantastic = !!u.fantastic;
   const isCoM1 = version === 'com_6.08';
   const isModern = version && version.startsWith('com2_');
   const combatSummonedValue = !!(abilities && abilities.combatSummoned);
@@ -692,27 +697,81 @@ function identityConversionSteps(u, abilities, version) {
       apply: u => { u.race = 'No Heal'; u.fantastic = true; } }),
     // The modern builds' shared No Heal conversion, `$005A0420..$005A04A9`: `if
     // U.CombatEnchantmentFlags[EncNoHeal] then U.race := 21; U.Fantastic := True`. One block with
-    // two flag sources, so one step with a disjunctive gate rather than a step per source. Mystic
-    // Surge derives the flag during the recalculation immediately above ($005A016D), and the Raise
-    // Dead cast writes it on the permanent record before the recalculation runs
-    // (`Spells.InitializeCombatSpellcasting.pas`, `B^.CombatEnchantmentFlags[EncNoHeal] := True`).
-    // The flag itself is not a record field here: the conversion is its only reader in either
-    // engine family, so modelling the reader's two gates is equivalent and the state the block
-    // leaves — the race — is what every consumer asks for.
-    // PROVENANCE[noHealConversion]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:23:662a6a49c604798625ed7e49 | Reference docs/Caster binary/Spells.InitializeCombatSpellcasting.pas@span:28:deb5b65ff17f3f2812792a90
+    // two flag sources, so one step with a disjunctive gate rather than a step per source.
+    //
+    // C05.b.M made the two arms asymmetric, and the asymmetry is what the two sources are:
+    //
+    // - **Raise Dead** writes the flag on the permanent record *before* the recalculation runs
+    //   (`raiseDead:cast`, above), so by this position it stands in the aggregate and the arm is a
+    //   record read. That is what the migration buys: an admitted cast that cleared the card's mark
+    //   would still be seen here.
+    // - **Mystic Surge** derives the flag inside this same recalculation, $005A016D, immediately
+    //   above this block — so there is nothing for `a:modernEnchantmentMerge` to fold, and its arm
+    //   stays the mark it has been. C10.d owns that block; when it migrates, its arm becomes a read
+    //   of `u.CombatEnchantmentFlags` written by `c:mysticSurge` at its own rank, and this gate is
+    //   where that change lands.
+    //
+    // Reading the merged aggregate rather than `u.CombatEnchantmentFlags` directly is exact for
+    // this flag: the cast's write is the only source outside the recalculation, so the two agree
+    // wherever the difference could show. Warlord adds a third source — Frenzy's
+    // `SETCOMBATENCHANTMENTFLAG(U,EncNoHeal,1,1)` at `UnitCalc.CAS`:523, inside the Blood Lust
+    // block — which is C06's and is modelled by neither arm today.
+    // PROVENANCE[noHealConversion]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:23:662a6a49c604798625ed7e49
     statStep({ id: 'noHealConversion', sourceLabel: 'No Heal', phase: 'c',
       writes: ['race', 'fantastic'],
-      when: () => hasAbil(abilities, 'mysticSurge') || hasAbil(abilities, 'raiseDead'),
+      when: (u, runCtx) => hasAbil(abilities, 'mysticSurge')
+        || unitEnchantmentPresent(u, version, 'raiseDead', runCtx.base),
       apply: u => { u.race = 'No Heal'; u.fantastic = true; } }),
     // CoM 1 alone: the resurrection writes `bu->race = rt_Fantastic_No_Realm` directly at
     // com1:0xAB2B8, with no flag and no recalculation block behind it. Its rank here is deduced —
     // the write is a combat-spell one, made at the unit's creation moment rather than by this
     // routine. Its `training` position is deduced because the resurrection site orders no other
     // creation-time identity write against it.
-    // PROVENANCE[raiseDead]: VERIFIED versions=com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:38:1261faf60c16514c7ab3e276
+    //
+    // **C05.c.D records that CoM 1's Raise Dead is not a cast request and needs no carrier.** The
+    // whole routine is reconstructed — `CMB_Raise_Dead`, `combat.c`:5208-5372 — and it allocates
+    // no enchantment bit: it *clears* `bu->enchantments` (com1:0xAB27A/0xAB280) and `u->enchantments`
+    // (com1:0xAB324/0xAB32A) and then writes the race. So there is nothing for a `buffs` cast step
+    // to write and nothing for a later block to read, which is why the origin table keeps the DOS
+    // row a query input.
+    //
+    // **Its admission is located, and the one card-statable clause of it is this step's `when`.**
+    // The candidate scan at com1:0xAB08F..0xAB0C6 (`combat.c`:5226-5243) skips a battle unit on
+    // five tests, and only one of them is a property a card states:
+    //
+    // | Test | com1 | Card-statable |
+    // |---|---|---|
+    // | `bu->status <= BUS_UNKNOWN_3` | 0xAB08F | no — combat slot state |
+    // | `bu->controller_idx != player_idx` | 0xAB09C | no — the calculator has no owner axis |
+    // | `bu->race >= RACE_FIRST_FANTASTIC` | 0xAB0A3 | **yes** — the card's permanent Fantastic flag |
+    // | `bu->status == BUS_GONE` / `== BUS_UNKNOWN_3` | 0xAB0AA / 0xAB0B1 | no — combat slot state |
+    // | `u->wp == UNIT_WP_GONE` | 0xAB0C6 | no — persistent-roster state |
+    //
+    // `bu->race >= RACE_FIRST_FANTASTIC` is exactly the calculator's permanent Fantastic
+    // predicate: a fantastic race is one whose id sorts at or above the first fantastic race, and
+    // `baseFantastic` is the same fact on the card. So a permanently Fantastic CoM 1 unit could
+    // never have been a `CMB_Raise_Dead` candidate, and this step refuses it rather than
+    // publishing a record the routine cannot produce — the unit would otherwise lose its realm
+    // (`fantastic_chaos` → `fantastic_unaligned`, `liveRace` → `No Heal`) and with it every
+    // realm-gated consumer: Exorcise, Dispel Evil, the holy bonuses, Eternal Night.
+    //
+    // **This is a precondition on a creation-time write, not a cast admission.** The step keeps
+    // the `training` rank F249 placed and owns; a `when` does not re-rank it, and nothing here
+    // routes the write through the native executor. The permanent flag is the right read for the
+    // same reason `spiritLinkClearsPermanentFantastic` takes one: the scan reads the unit as it
+    // was built, and this list's own later steps (`c:noHealConversion`, `buffs:destiny`, the
+    // Chaos Channels pair) falsify the running field.
+    //
+    // The other four clauses stay unmodelled, and that is a statement about the card rather than
+    // about the evidence: the calculator has no combat-slot status, no owner axis and no
+    // persistent roster, so none of them can be false for a card the page can produce.
+    //
+    // MoM is a separate matter again: no 131/160 writer or admission is located at all (census
+    // `G-RD`, C05.d.D), and the two MoM builds reach `c:undead` instead of this step.
+    // PROVENANCE[raiseDead]: VERIFIED versions=com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:38:1261faf60c16514c7ab3e276 | Reference docs/DOS reconstructed/combat.c@span:18:d39e4b22dd54b930ac009ce3
     statStep({ id: 'raiseDead', sourceLabel: 'Raise Dead', phase: 'training',
       writes: ['race', 'fantastic'],
-      when: () => hasAbil(abilities, 'raiseDead'),
+      when: () => hasAbil(abilities, 'raiseDead') && !permanentFantastic,
       apply: u => { u.race = 'No Heal'; u.fantastic = true; } }),
     // Spirit Link's second write, clearing what `b:spiritLink` asserted.
     // PROVENANCE[spiritLink]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:5:344debdbb9d0f10a4e4b26a1 | Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:1:15d81b9f3b72c934c9219502 | Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:10:33b04c988e4846d5dfe6cfbd
@@ -1512,6 +1571,9 @@ const MOM_ONLY_CARRIER_VERSIONS = Object.freeze(['mom_1.31', 'mom_cp_1.60.00']);
 // C09.c.D / C09.c.M: the CoM-family half of the same hazard. CoM 1 renamed nine enchantment
 // slots and 0x80 is one of them, so a build outside this list holds a different effect in it.
 const COM_PLUS_CARRIER_VERSIONS = Object.freeze(['com_6.08', 'com2_1.05.11', 'com2_warlord_1.5.12.9']);
+// C05.b.M: the two builds that hold a No Heal enchantment flag at all. The DOS engines write the
+// race directly and allocate no bit for it.
+const MODERN_CARRIER_VERSIONS = Object.freeze(['com2_1.05.11', 'com2_warlord_1.5.12.9']);
 const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   resistElements: { modern: 'EncResistElements', dos: 0x0200 },
   elementalArmor: { modern: 'EncElementalArmor', dos: 0x0400 },
@@ -1594,6 +1656,21 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // `EncAnimated` = 50 in both modern builds (`MASTER.CAS`:453 base, `MASTER.CAS`:724 Warlord,
   // `SharedConstants.pas`:785).
   animated: versionScopedCarrier({ dos: 0x10, modern: 'EncAnimated' }, COM_PLUS_CARRIER_VERSIONS),
+  // C05.b.M. No Heal is the modern engines' carrier and theirs alone, and that asymmetry is the
+  // finding rather than a scope convenience. `EncNoHeal` = 62 in both modern builds
+  // (`SharedConstants.pas`:797, `MASTER.CAS`:465 base and :736 Warlord); the Raise Dead cast writes
+  // it on the permanent record's combat layer (`Spells.InitializeCombatSpellcasting.pas`:85, byte
+  // write $005CD265) and the conversion at $005A0420 is its only reader.
+  //
+  // CoM 1 holds no such flag at all, which is why this entry is version-scoped rather than given a
+  // `dos` mask: its Mystic Surge block writes the race during recalculation (`unitcalc.c`:1118,
+  // com1:0x8F79E) and its Raise Dead writes it at the resurrection site (`combat.c`:5325,
+  // com1:0xAB2B8), each directly, with no enchantment bit between them. A `dos` mask here would
+  // have to name a bit no DOS build allocates.
+  //
+  // The entry is keyed by the calc key and names the engine flag, as `fieryBlade` above is: no
+  // engine flag is called Raise Dead, and `EncNoHeal` is what its cast writes.
+  raiseDead: versionScopedCarrier({ modern: 'EncNoHeal' }, MODERN_CARRIER_VERSIONS),
 });
 
 // The one accessor for a carrier identity. It answers the version question every reader of the
@@ -1841,6 +1918,40 @@ function animatedCastSteps(version, marked) {
         }
         if (modern) u.CombatEnchantmentFlags[field.modern] = true;
         else u.enchantments = (u.enchantments | field.dos) >>> 0;
+      } }),
+  ];
+}
+
+// C05.b.M: Raise Dead's cast, the modern builds' alone. `Spells.InitializeCombatSpellcasting.pas`
+// reconstructs the whole `sp = SRaiseDead` case ($005CD1FF..$005CD372), and one of its writes is a
+// carrier this calculator models: `B^.CombatEnchantmentFlags[EncNoHeal] := True` at $005CD265, on
+// the **permanent** record's combat layer, which `a:modernEnchantmentMerge` then folds into the
+// aggregate `c:noHealConversion` reads.
+//
+// The rest of that case is deliberately not here. `RemoveAllEnchantments`, the damage and status
+// clears and the half-strength `Totaldamage` are the resurrection's own state writes, which the
+// card states as its starting damage and enchantment selection rather than replaying (CLAUDE.md,
+// "Only total Damage Taken is a starting-state input"); `Displayrace := False` and the two
+// `RecalculateUnits` calls are the recalculation this chain already is.
+//
+// CoM 1 gets no row: `combat.c`:5325 (com1:0xAB2B8) writes `bu->race` at the resurrection site with
+// no enchantment flag, so `training:raiseDead` is that engine's whole representation and F249 owns
+// its rank.
+function raiseDeadCastSteps(version, marked) {
+  if (!version.startsWith('com2_')) return [];
+  return [
+    // PROVENANCE[raiseDead:cast]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Spells.InitializeCombatSpellcasting.pas@span:28:deb5b65ff17f3f2812792a90
+    statStep({ id: 'raiseDead:cast', phase: 'buffs',
+      sourceId: 'raiseDead', sourceLabel: 'Raise Dead',
+      writes: ['CombatEnchantmentFlags'], recordValues: true,
+      when: () => !!marked.raiseDead,
+      apply: u => {
+        const field = unitEnchantmentFieldFor('raiseDead', version);
+        if (!field) {
+          throw new Error(`raiseDead:cast has no ${version} No Heal carrier; expected a build whose `
+            + 'record holds this enchantment (UNIT_ENCHANTMENT_FIELDS, Calculator/stats_identity.js)');
+        }
+        u.CombatEnchantmentFlags[field.modern] = true;
       } }),
   ];
 }

@@ -325,6 +325,10 @@ const STEP_VERSION_SCOPES = Object.freeze({
   // Channels on the two MoM builds, a different effect rather than an uncompiled block, so MoM
   // holds no Animate Dead carrier for a cast to write.
   'buffs:animated:cast': SCOPE_COM_PLUS,
+  // C05.b.M. Raise Dead's carrier is narrower than Animate Dead's: `EncNoHeal` exists in the two
+  // modern builds only. CoM 1's resurrection writes `bu->race` directly (`training:raiseDead`), and
+  // MoM's writer is not located at all (C05.d.D).
+  'buffs:raiseDead:cast': SCOPE_MODERN,
   'c:invulnerability:weaponImmunity': SCOPE_DOS,
   'buffs:invisibility:cast': SCOPE_ALL,
   'buffs:resistMagic:cast': SCOPE_ALL,

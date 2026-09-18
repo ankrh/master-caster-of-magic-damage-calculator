@@ -1064,13 +1064,28 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['step:training:altarOfTheMoon'] },
   ],
   raiseDead: [
-    // The calculator key marks "this unit was raised". No engine flag of that name exists: CoM 1's
-    // routine sets no enchantment flag, and the modern cast writes a *different* key,
-    // `B^.CombatEnchantmentFlags[EncNoHeal]`
-    // (`Spells.InitializeCombatSpellcasting.pas:85`), which `c:noHealConversion` already reads.
-    // So the key is a query input; ruled 2026-09-03, and reversible — see `JOURNAL.md`.
-    { origin: 'nonRecord', versions: SCOPE_ALL,
+    // C05.b.M. No engine flag is named Raise Dead. What the modern cast writes is a *different*
+    // key, `B^.CombatEnchantmentFlags[EncNoHeal]`
+    // (`Spells.InitializeCombatSpellcasting.pas:85`), so the modern row is a positioned cast step
+    // that writes that carrier and `c:noHealConversion` reads it.
+    { origin: 'buffs', versions: SCOPE_MODERN,
+      producers: ['step:buffs:raiseDead:cast'] },
+    // The two DOS families are one word apart in the table and two different claims underneath,
+    // so they are two rows. CoM 1 is `nonRecord` **because the evidence says so**: the engine
+    // allocates no flag for the spell — `CMB_Raise_Dead` clears `bu->enchantments` and writes
+    // `bu->race` directly at `combat.c`:5325 (com1:0xAB2B8), which is `training:raiseDead`, a
+    // creation-time write F249 placed. Nothing is waiting on a task, and the key is a query input
+    // on that build by design.
+    { origin: 'nonRecord', versions: SCOPE_COM1,
       producers: ['input:the unit was revived by Raise Dead'] },
+    // MoM is `buffs` with a prose producer for the same reason `animated`'s MoM row is: no
+    // 131/160 writer or admission is located at all (census `G-RD`), so there is no carrier for a
+    // step to write and no evidence that there is none. The trailing task marker is load-bearing
+    // — `ability_origins.js` reads it to take the unmigrated-producer branch, and when C05.d.D
+    // closes and this row becomes a step row, that branch stops matching and fails loud rather
+    // than preserving the claim.
+    { origin: 'buffs', versions: SCOPE_MOM,
+      producers: ['cast:Raise Dead, whose MoM writer and admission are not located (C05.d.D)'] },
   ],
   rally: [
     { origin: 'nonRecord', versions: SCOPE_WARLORD,

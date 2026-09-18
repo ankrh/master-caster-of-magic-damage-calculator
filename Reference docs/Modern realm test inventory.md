@@ -101,8 +101,11 @@ repeated.
    its finished `race` record (`Calculator/stats.js`), `Calculator/combat_phases.js:354` carries it
    into the healing state, and `Calculator/engine.js:355,406` reads it. `noHealing`
    (`Calculator/stats.js:2650-2653`, `Calculator/combat_phases.js:317-321`) already covers Undead,
-   Animate Dead and Mystic Surge; **Raise Dead** reaches the separate RCNoHeal arm through its
-   `training:raiseDead` / `c:noHealConversion` race write.
+   Animate Dead and Mystic Surge; **Raise Dead** reaches the separate RCNoHeal arm through
+   `c:noHealConversion` on the modern builds, fed by the `buffs:raiseDead:cast` `EncNoHeal`
+   carrier. `training:raiseDead` is CoM 1's own write and is scoped to that build alone; it
+   refuses a permanently Fantastic card, which `CMB_Raise_Dead`'s candidate scan could never
+   have reached (com1:0xAB0A3).
 3. **Unmodelled modern realm tests.** Warlord's realm-mastery bonuses
    (`UnitCalcPre.CAS!NOGOBLINPOX!+5..+9 "IF ( (SPELLSTATE(W,SGaiaMastery)=2) %AND (GETSTAT(U,SRace,0)=RCNature) )" "%OR ( (SPELLSTATE(W,SDeathMastery)=2) %AND ( (GETSTAT(U,SRace,0)=RCDeath) %OR (GetEnchantmentFlag(U,EncUndead,0)>0) %OR (GetEnchantmentFlag(U,EncRevenant,0)>0) %OR (GetEnchantmentFlag(U,EncVampirism,0)>0) ) )"`, `UnitCalc.CAS!NOTMECHANICWITHHERO!+2..+54 "IF (GetStat(U,SRace,0)<RCArcane) %OR (GetStat(U,SRace,0)>RCDeath) THEN { GOTO" "IF (GetStat(U,SRace,0)<>RCDeath) THEN { GOTO"`), Ice Age (`UnitCalc.CAS!NOTHEAVY!+4 "IF (GetStat(U,SRace,0)=RCNature) %AND ( HASGLOBAL(W,GEIceAge) > 0 ) THEN {"`), the
    Fiery-Fury-with-Darkness block (`UnitCalcPre.CAS!NOTUPHILL!+7..+36 ": Effect of Fiery Fury conjunct with Darkness :"`, which reads `GetStat(U,SRace,1)`,

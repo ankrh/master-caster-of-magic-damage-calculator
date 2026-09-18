@@ -857,6 +857,28 @@ definePresets({
         'Keep, and the absence is the rule under test: Raise Dead makes the unit unaligned fantastic, overriding Undead, so Exorcise loses the created-undead -3 and the Undead status contributes nothing. Both other features are live - exorcise at delta 7 and raiseDead at delta 3, the latter being the 11.0 the same card reaches without the override.',
     },
   },
+  raiseDeadOverridesUndeadWarlord: {
+    desc: 'C05.b.M, the Warlord arm of raiseDeadOverridesUndeadCoM2: Warlord ships the same $005A0420 conversion and the same spells.ini [137], so the Raise Dead cast writes the same EncNoHeal carrier and it overrides Undead here too. Exorcise -4 then loses the created-undead -3: res 7 stays at effective 3, pFail=0.7, E[banish]=7 plus 1 physical -> 8.0 (11.0 without Raise Dead). Warlord is a first-class rule set and had no witness for this conversion before.',
+    version: V_WARLORD,
+    a: { atk:1, hitChance:70, hp:10, abilities: { exorcise: -4 } },
+    b: { figs:2, def:0, res:7, hp:10, abilities: { undead: true, raiseDead: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.583, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 7.000, sdIrrDmgToB: 4.583 },
+    vacuity: {
+      'b.ability.undead':
+        'Keep, and the absence is the rule under test: Raise Dead makes the unit unaligned fantastic, overriding Undead, so Exorcise loses the created-undead -3 and the Undead status contributes nothing. Both other features are live - exorcise at delta 7 and raiseDead at delta 3, the latter being the 11.0 the same card reaches without the override.',
+    },
+  },
+  raiseDeadRefusedOnPermanentFantasticCoM: {
+    desc: 'C05.c.D, the CoM 1 race refusal: `CMB_Raise_Dead` skips any candidate whose `bu->race >= RACE_FIRST_FANTASTIC` (com1:0xAB0A3), so a permanently Fantastic unit could never have been raised and `training:raiseDead` refuses it. The card keeps its Death realm, and CoM 1 reads that realm scalar twice: the Eternal Night enemy-resistance block is `bu->race != rt_Death` at com1:0x90B2A, so a Death unit is exempt and keeps res 5; the Darkness block is `bu->race == rt_Death` at com1:0x908F0 and pays it +1 Attack, +1 Defense and +1 Resistance. So res 5 + 1 = 6, and Poison 4 at CoM\'s -1 save gives 4 x (11 - 6)/10 = 2.000. Melee 1 against Defense 1 + 1 (Darkness) behind a 100% To Block adds nothing. Without the refusal the unit would be re-tagged No Heal, lose the exemption and the Darkness bonus, and pay 4 x (11 - 4)/10 = 2.800 - which is what eternalNightEnemyResistanceStaysScalarChaosChannelsUndeadNoHealCoM measures on a card whose realm is not permanent. The delta this fixture pins is 0.800.',
+    version: V_COM,
+    a: { atk:1, toHitMod:70, hp:10, abilities: { eternalNight: true, poison:4 } },
+    b: { def:1, toBlkMod:70, res:5, hp:10, unitType:'fantastic_death', abilities: { raiseDead: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
+    vacuity: {
+      'b.ability.raiseDead':
+        'Keep, and the absence is the rule under test: the refusal makes a marked Raise Dead inert on a permanently Fantastic CoM 1 card, so ablating the mark must not move the number. The live halves are a.ability.eternalNight and a.ability.poison; dropping the refusal term from `training:raiseDead` moves this card to 2.800.',
+    },
+  },
   raiseDeadDoesNotOverrideUndeadMoM: {
     desc: 'Type precedence (MoM): Raise Dead does not make the unit unaligned fantastic, so Undead still gives Dispel Evil the -9 penalty → 11.0 damage',
     version: V_MOM_CP,

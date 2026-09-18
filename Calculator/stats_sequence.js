@@ -95,6 +95,9 @@ function baseStatSteps(ctx) {
     // C05.a.D / C05.a.M: Animate Dead in CoM 1 and the two modern builds. The two MoM builds hold
     // Black Channels in that enchantment slot and get no row (`steps.js`, SCOPE_COM_PLUS).
     ...animatedCastSteps(version, cardMarkedAbilities),
+    // C05.b.M: Raise Dead's `EncNoHeal` write, the two modern builds' alone. CoM 1 writes the race
+    // itself at the resurrection site and allocates no flag, so the function returns nothing there.
+    ...raiseDeadCastSteps(version, cardMarkedAbilities),
     ...(version.startsWith('com2_') ? [] : [dosInvulnerabilityWeaponImmunityStep()]),
     ...remainingRustTargetCastSteps(version, cardMarkedAbilities),
     // F279.5 removes flat assumed-admission placement; executor uses these native stores.
