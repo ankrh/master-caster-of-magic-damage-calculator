@@ -13,6 +13,13 @@
 // `specialUnitAllowed`, `ui_units.js`). It lives in `data-scope="core"` because the boundary that
 // has to reject an undefined key runs without a DOM, and a second list beside that boundary would
 // be a copy that drifts.
+// `UM_UNDEAD`, the mutation-byte bit (`unitcalc.c`:126, `overland.c`:25 as
+// `F250_OL_UM_UNDEAD`). Named here so this file states the bit once instead of three times;
+// `cast_execution.js` and `stats.js` still spell it as a literal, and folding those in belongs
+// to the pending mutation-carrier design decision (C04 successor row), not here. Do not add a
+// second definition of this bit - route a new read or write through this one.
+const DOS_UM_UNDEAD = 0x20;
+
 const SPECIAL_UNIT_DEFS = [
   { key: 'golem', label: 'Golem', versions: ['com_', 'com2_'] },
   { key: 'chosen', label: 'Chosen / Avatar', versions: ['com2_'] },
@@ -680,7 +687,7 @@ function identityConversionSteps(u, abilities, version) {
       // mark alone could not survive an admitted cast that clears it, and it is still read
       // because MoM holds no Animate Dead carrier to read instead (C05.b.D).
       when: (u, runCtx) => !!u.EnchantmentFlags?.EncUndead
-        || !!(Number(u.mutations) & 0x20)
+        || !!(Number(u.mutations) & DOS_UM_UNDEAD)
         || hasAbil(abilities, 'undead') || hasAbil(abilities, 'animated')
         || unitEnchantmentPresent(u, version, 'animated', runCtx.base),
       apply: u => { u.race = 'Death'; u.fantastic = true; } }),
@@ -1662,6 +1669,13 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // `EncAnimated` = 50 in both modern builds (`MASTER.CAS`:453 base, `MASTER.CAS`:724 Warlord,
   // `SharedConstants.pas`:785).
   animated: versionScopedCarrier({ dos: 0x10, modern: 'EncAnimated' }, COM_PLUS_CARRIER_VERSIONS),
+  // C04.D. The MoM complement of the entry directly above, and deliberately carrying no second
+  // copy of its evidence: the `animated` comment is the one home for the 0x10 slot, the
+  // `#define` alias and the two mutually exclusive `BU_Apply_Specials` branches. What this entry
+  // adds is only the other side of that same fact — the two MoM builds hold Black Channels in the
+  // bit, so they are the `versions` list, and CoM 1 holds Animated while the modern engines
+  // allocate no Black Channels flag at all.
+  blackChannels: versionScopedCarrier({ dos: 0x10 }, MOM_ONLY_CARRIER_VERSIONS),
   // C05.b.M. No Heal is the modern engines' carrier and theirs alone, and that asymmetry is the
   // finding rather than a scope convenience. `EncNoHeal` = 62 in both modern builds
   // (`SharedConstants.pas`:797, `MASTER.CAS`:465 base and :736 Warlord); the Raise Dead cast writes
@@ -2007,6 +2021,71 @@ function righteousnessCastSteps(version, marked) {
   ];
 }
 
+// C04.D: Black Channels' cast, the two MoM builds' alone.
+//
+// Unlike Righteousness and Animate Dead beside it, **this cast's own writes are located and
+// address-backed**, so the steps below are VERIFIED rather than an assumed cast shape. The MoM
+// overland unit-enchantment writer is reconstructed instruction by instruction in
+// `overland.c`'s `overland_writer_splice` (file 131:0xB36D9, 160:=, com1:=): its common head ORs
+// the spell record's two mask words into `_UNITS[unit].enchantments` and stores them back
+// (131:0xB3714/0xB3718), and a per-spell tail follows. Two of those tails are spell-keyed, and
+// both are spell-table indices: `di == 0x82` calls out and stores the result into
+// `_UNITS[unit].level` (131:0xB3738), and `di == 0xAF` ORs
+// `UM_UNDEAD` into `_UNITS[unit].mutations` (131:0xB374F..0xB3762).
+// That 0xAF is Black Channels is a **data witness, not a behaviour match**: SPELLDAT.LBX
+// record 0xAF is named `Black Channels` in MoM 1.31 and CP 1.60 and carries mask word
+// +0x20 = 0x0010 = `UE_BLACK_CHANNELS`, dumped with the reader that produced the record-131
+// True Sight image (`F250.3.overland.evidence.md`, `Spell record 0xAF, read directly`).
+// The citations below cannot carry that fact - the audit forbids citing prose, and no
+// reconstructed source file holds the table - so the value `0x10` this step writes is
+// witnessed by the cited consumer block, and the *index* by that dump.
+// The raw bytes are `cmp di, 0xaf` / `or al, 0x20` / `mov es:[bx+0x17], al`
+// (`F250.3.overland.raw.md`:55-67), on the same `_UNITS` far pointer `[0x9EC2]` and stride 0x20
+// that `unitcalc.c` uses, and `+0x17` is the mutation byte (`overland.c`:19).
+//
+// **Both writes are on the permanent record**, which is why this handler's routine writes
+// `persistent` where every DOS cast migrated before it writes `calculated`. Black Channels is an
+// overland enchantment, not a combat one: the store is `_UNITS[].enchantments`, the layer
+// `BU_Apply_Specials` receives from the *constructor* call, and the mutation write is the
+// persistent byte the constructor reads as its own argument.
+//
+// The Black Channels tail is MoM's alone: `com1:—` on every line of it (`overland.c`:300-319),
+// matching the control's own two-build scope and the carrier entry above.
+//
+// What is **not** located is the admission — the eligibility, target and cost tests that decide
+// whether the cast happens at all sit outside the traced unit
+// (`F250.3.overland.evidence.md`:19-20). The handler therefore takes the same evidenced non-class
+// DOS form C09.a.D, C05.a.D and C01.D take, and that is a recorded gap rather than a derivation.
+function blackChannelsCastSteps(version, marked) {
+  if (!unitEnchantmentFieldFor('blackChannels', version)) return [];
+  return [
+    // PROVENANCE[blackChannels:cast]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/overland.c@span:34:e197571c72996d4f641a8e3a | Reference docs/DOS reconstructed/unitcalc.c@span:17:5fd34c13b5f957f90a4a25e6
+    statStep({ id: 'blackChannels:cast', phase: 'buffs',
+      sourceId: 'blackChannels', sourceLabel: 'Black Channels',
+      writes: ['enchantments'], recordValues: true,
+      when: () => !!marked.blackChannels,
+      apply: u => {
+        const field = unitEnchantmentFieldFor('blackChannels', version);
+        if (!field) {
+          throw new Error(`blackChannels:cast has no ${version} enchantment carrier; expected a `
+            + 'build whose record holds this enchantment (UNIT_ENCHANTMENT_FIELDS, '
+            + 'Calculator/stats_identity.js)');
+        }
+        u.enchantments = (u.enchantments | field.dos) >>> 0;
+      } }),
+    // The same cast's second write, and a separate step because it is a separate engine store to a
+    // separate field at a separate address. `c:undead` already reads the 0x20 mutation bit, so
+    // this is the write that makes a Black-Channelled MoM unit Undead — which is what the spell
+    // does in the game and what the calculator did not model before C04.D.
+    // PROVENANCE[blackChannels:cast:undead]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/overland.c@span:20:6ab695d081e8a387d4c21676
+    statStep({ id: 'blackChannels:cast:undead', phase: 'buffs',
+      sourceId: 'blackChannels', sourceLabel: 'Black Channels',
+      writes: ['mutations'], recordValues: true,
+      when: () => !!marked.blackChannels,
+      apply: u => { u.mutations = ((Number(u.mutations) || 0) | DOS_UM_UNDEAD) & 0xFF; } }),
+  ];
+}
+
 // C05.b.M: Raise Dead's cast, the modern builds' alone. `Spells.InitializeCombatSpellcasting.pas`
 // reconstructs the whole `sp = SRaiseDead` case ($005CD1FF..$005CD372), and one of its writes is a
 // carrier this calculator models: `B^.CombatEnchantmentFlags[EncNoHeal] := True` at $005CD265, on
@@ -2168,7 +2247,7 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
       apply: u => {
         if (!useNativeCarriers) u.undead = true;
         else if (isCoM2) u.EnchantmentFlags.EncUndead = true;
-        else u.mutations = (u.mutations | 0x20) >>> 0;
+        else u.mutations = (u.mutations | DOS_UM_UNDEAD) >>> 0;
       } }),
     // C01.M migrates the modern half of this cast onto its native carrier; the three DOS builds
     // keep the scalar until C01.D's cell is built. The modelled modern layer is the *combat* one,

@@ -675,6 +675,26 @@ function dosC01KeyInScope(version, source, key) {
   return MOM_ONLY_CARRIER_VERSIONS.includes(version)
     && DOS_C01_CONCEALMENT_CAST_KEYS.includes(key);
 }
+// C04.D: Black Channels, the two MoM builds' alone.
+//
+// The version narrowing is the slot-ownership kind again, and it is the exact complement of
+// C05.a.D's directly above: the 0x10 slot is Black Channels on MoM and Animated on CoM 1, so
+// between them the two helpers cover all three DOS builds and neither can answer for the other.
+// The alias and the evidence behind it have one home, the `UNIT_ENCHANTMENT_FIELDS.animated`
+// entry in `stats_identity.js`.
+//
+// The admission is the evidenced non-class form the C09, C05 and C01 rows use: controller-is-
+// caster plus the three-carrier presence test. The cast's *writes* are located here, unlike
+// those rows (`blackChannelsCastSteps`), but its admission is not — the eligibility and target
+// tests sit outside the traced overland unit — so no kind/race predicate is claimed.
+const DOS_C04_CHANNELS_CAST_KEYS = Object.freeze(['blackChannels']);
+function dosC04KeyInScope(version, source, key) {
+  if (version.startsWith('com2')) return false;
+  // An enchantment-drawer control with no innate half, so only the marked context states a cast.
+  if (source !== 'markedAbilities') return false;
+  return MOM_ONLY_CARRIER_VERSIONS.includes(version)
+    && DOS_C04_CHANNELS_CAST_KEYS.includes(key);
+}
 // C01.M: the modern half of the same family. Resist Magic alone so far - Invisibility and Magic
 // Immunity are the row's other two cells and are unbuilt, each entangled with an innate half this
 // pass does not touch.
@@ -1571,6 +1591,10 @@ function selectUnitCastExecution(input) {
   // C01.D / C01.M: a marked Righteousness or Resist Magic selects native execution on its own.
   const dosC01Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     dosC01KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // C04.D: a marked Black Channels selects native execution on its own. There is no modern
+  // counterpart: the modern engines allocate no Black Channels carrier at all.
+  const dosC04Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    dosC04KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const modernC01Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernC01KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // G01.M: a stated modern battlefield global or a marked prayer/light effect selects native
@@ -1585,6 +1609,7 @@ function selectUnitCastExecution(input) {
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
+    || dosC04Domain
     || modernC08Domain || modernC11Domain || modernG01Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -1722,6 +1747,9 @@ function unitCastDomain(input) {
       // C01.D: Righteousness, the two MoM builds' alone — CoM 1 holds Shadow Attack in
       // 0x40000000.
       if (dos && dosC01KeyInScope(input.version, source, key)) continue;
+      // C04.D: Black Channels, the two MoM builds' alone — CoM 1 holds Animated in 0x10, and the
+      // modern engines allocate no such flag, so no modern clause stands beside this one.
+      if (dos && dosC04KeyInScope(input.version, source, key)) continue;
       // C01.M: the modern half, Resist Magic alone. Invisibility and Magic Immunity are the row's
       // other two cells and are unbuilt, so a modern card marking either keeps falling through to
       // the reasons list below and the whole run stays flat. Magic Immunity additionally has a
@@ -1890,6 +1918,11 @@ function buildUnitCastProgram(version) {
           // CoM 1 holds Shadow Attack in 0x40000000 and its control is hidden there, so nothing
           // is left behind by not clearing it.
           ...(MOM_ONLY_CARRIER_VERSIONS.includes(version) ? { righteousness: false } : {}),
+          // C04.D: Black Channels, cleared on the two MoM builds alone and for the same reason.
+          // CoM 1 holds Animated in 0x10 and the modern engines hold nothing there, so on those
+          // three builds `blackChannelsCastSteps` returns no step for the clear to reposition and
+          // the control is hidden anyway (`enchantments.js`, `MoM only`).
+          ...(MOM_ONLY_CARRIER_VERSIONS.includes(version) ? { blackChannels: false } : {}),
           // C01.M: Resist Magic, cleared on the two modern builds alone and for the same reason.
           // The DOS builds hold the carrier too, but the key is not an admitted cast there - C01.D
           // owns that cell - so clearing the mark would delete the effect rather than reposition
@@ -3315,6 +3348,52 @@ function buildUnitCastProgram(version) {
       };
     }
   }
+  // C04.D: Black Channels' cast. Its native writers are the `blackChannelsCastSteps` bodies the
+  // temporary flat placement uses, so the handler supplies admission and continuation only and no
+  // second writer appears.
+  //
+  // **This is the first DOS handler whose write routine targets the permanent record**, and the
+  // reason is the cast itself rather than a convention change: Black Channels is an overland unit
+  // enchantment, whose store is `_UNITS[unit].enchantments` and whose second write is
+  // `_UNITS[unit].mutations`. The evidence and its addresses have one home, the comment on
+  // `blackChannelsCastSteps` (`stats_identity.js`). The layer matters downstream and is not a
+  // label: `runDosConstructor` passes `persistent.enchantments | calculated.item_enchantments` to
+  // `dos.specials` and `persistent.enchantments` alone to `dos.constructor.hp`, so a battle-layer
+  // Black Channels would reach neither, while the mutation byte the constructor reads is
+  // `persistent.mutations`. Writing `calculated` here would have moved the whole block to the
+  // battlefield invocation and dropped the constructor hit point.
+  //
+  // The two MoM builds are the whole of this block, as they are of the carrier entry: CoM 1 holds
+  // Animated in the 0x10 slot (C05.a.D owns that cast) and the modern engines allocate no Black
+  // Channels flag at all, so there is no modern half for C04.M to pair with here.
+  if (!modern) {
+    const channelKeys = DOS_C04_CHANNELS_CAST_KEYS
+      .filter(key => dosC04KeyInScope(version, 'markedAbilities', key));
+    const channelMarked = Object.fromEntries(channelKeys.map(key => [key, true]));
+    const channelSteps = blackChannelsCastSteps(version, channelMarked);
+    for (const key of channelKeys) {
+      // One cast, two engine stores, so the routine carries both steps rather than one routine
+      // per step: they are the same admitted request and must not be separately admissible.
+      const steps = channelSteps.filter(step => step.sourceId === key);
+      if (steps.length === 0) continue;
+      const field = unitEnchantmentFieldFor(key, version);
+      make(`${key}.write`, () => steps, base, { destination: 'persistent' });
+      program.handlers[key] = {
+        admit: (state, request, read) => {
+          if (read('calculated', 'controller_idx') !== 0) {
+            return { admitted: false, reason: 'current controller is not the caster' };
+          }
+          const present = read('persistent', 'enchantments')
+            | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
+          return { admitted: !(present & field.dos), reason: present & field.dos
+            ? `${key} is already present on a permanent, item or battle carrier`
+            : 'friendly target with no three-carrier collision' };
+        },
+        writeRoutine: `${key}.write`,
+        continue: (state, request) => continueDosCombatCast(state, routines, request),
+      };
+    }
+  }
   // C01.M: Resist Magic's cast, the modern half of C01. Its native writer is the
   // `permanentCastFlagSteps` body the temporary flat placement uses, so the handler supplies
   // admission and continuation only and no second writer appears.
@@ -3546,6 +3625,15 @@ function qualifyUnitCastInputs(input, program) {
       // existing for it.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/combat.c' };
+    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+        && dosC04KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C04.D. The consumers are MoM's compiled blocks — 131:0x8F3FA for the stat and identity
+      // half and 131:0x8E6EC/0x8E91F for the two hit point helpers — whose addresses the step
+      // bodies carry. Unlike its neighbours the cast's own writes are located too, at
+      // 131:0xB3714/0xB3718 and 131:0xB374F..0xB3762; the admission alone is the non-class DOS
+      // form, its eligibility tests sitting outside the reconstructed overland unit.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/DOS reconstructed/overland.c' };
     } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
         && modernC01KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C01.M. `spells.ini` [41] supplies the group (1) and the casting location (2, the legend's

@@ -540,7 +540,7 @@ These keyed entries supplement, rather than replace, each row's original admissi
 | enchantment:mindStorm | 131,160,C1 | D | E-R; G-D, G-C |
 | enchantment:righteousness | 131,160 | C | G-C |
 | enchantment:berserk | 131,160 | C | G-C |
-| enchantment:blackChannels | 131,160 | C | E-G; G-C |
+| enchantment:blackChannels | 131,160 | C | E-G; **cast stores located (C04.D)**: the MoM overland unit-enchantment writer ORs the spell record mask words into `_UNITS[].enchantments` at 131:0xB3714/0xB3718, and the spell-keyed tail `cmp di,0xAF` ORs `UM_UNDEAD` 0x20 into `_UNITS[].mutations` at 131:0xB374F..0xB3762 (`DOS reconstructed/overland.c`; 160:=, com1:- so the undead conversion is MoM's alone). The validator and the caller-to-recalc boundary are still unlocated, so the row keeps G-C for those two |
 | enchantment:metalFires | 131,160 | X | G-X |
 | enchantment:eldritchWeapon | 131,160 | C | G-C |
 | enchantment:giantStrength | 131,160 | C | G-C |

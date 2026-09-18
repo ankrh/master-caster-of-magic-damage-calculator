@@ -3088,6 +3088,15 @@ function prepareUnitStatCalculation(input, castMode = false) {
     const present = unitEnchantmentPresent(statUnit, version, 'righteousness', statRunContext.base);
     if (present || 'righteousness' in grantedAbilities) grantedAbilities.righteousness = present;
   }
+  // C04.D adds Black Channels, guarded exactly as Righteousness is above and for the same
+  // reason: its control is hidden outside the two MoM builds, and the guarded form is what
+  // states the version fact at the read. CoM 1 holds Animated in the 0x10 slot and the modern
+  // engines allocate nothing there, so `unitEnchantmentFieldFor` answers `null` and the
+  // projection does not run.
+  if (unitEnchantmentFieldFor('blackChannels', version)) {
+    const present = unitEnchantmentPresent(statUnit, version, 'blackChannels', statRunContext.base);
+    if (present || 'blackChannels' in grantedAbilities) grantedAbilities.blackChannels = present;
+  }
   if (unitEnchantmentFieldFor('animated', version)) {
     const present = unitEnchantmentPresent(statUnit, version, 'animated', statRunContext.base);
     if (present || 'animated' in grantedAbilities) grantedAbilities.animated = present;

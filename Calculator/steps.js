@@ -293,6 +293,11 @@ const STEP_VERSION_SCOPES = Object.freeze({
   // C01.D. MoM's alone: CoM 1 renamed the 0x40000000 slot to Shadow Attack (`unitcalc.c`:61-62),
   // so that build has no Righteousness to write and its control is hidden.
   'buffs:righteousness:cast': SCOPE_MOM,
+  // C04.D. MoM's alone for the complementary reason: CoM 1 holds Animated in the 0x10 slot
+  // (`unitcalc.c`:32-33) and the modern engines allocate no Black Channels flag, so that build
+  // has no Black Channels to write and the control is hidden outside these two.
+  'buffs:blackChannels:cast': SCOPE_MOM,
+  'buffs:blackChannels:cast:undead': SCOPE_MOM,
   // The Transmute Equipment cast's two writes (F256.2): the permanent flag, and the non-hero
   // arm's material re-equip. Warlord's alone — base CoM2's script set has no such spell.
   'buffs:transmuteEquipment:cast': SCOPE_WARLORD,

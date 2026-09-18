@@ -1819,8 +1819,16 @@ function runMarkedBuffPhaseChecks(ctx, deps) {
     ? MARK_VALUE[key] : true);
 
   const buffsRows = key => (table[key] || []).filter(row => row.origin === 'buffs');
+  // C04.D. A cast that makes more than one engine store is positioned by more than one step,
+  // and each store is its own step with its own citation (`CLAUDE.md`, *Architecture*). Black
+  // Channels is the first: `buffs:blackChannels:cast` writes the overland enchantment word and
+  // `buffs:blackChannels:cast:undead` the mutation byte. So the test is that the row's producers
+  // are all steps of this key's own buffs cast and that the cast's head step is among them - not
+  // that there is exactly one producer, which would have forced the two stores into one id.
   const isPositioned = key => buffsRows(key).some(row => row.producers.length > 0
-    && row.producers.every(producer => producer === 'step:buffs:' + key + ':cast'));
+    && row.producers.includes('step:buffs:' + key + ':cast')
+    && row.producers.every(producer => producer === 'step:buffs:' + key + ':cast'
+      || producer.startsWith('step:buffs:' + key + ':cast:')));
   const controlOf = (key, source) => uiDefs.find(def => def.calcKey === key && def.source === source);
 
   // The partition. Every `buffs`-origin key the card can mark is on exactly one side of it.

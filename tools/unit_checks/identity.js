@@ -109,15 +109,44 @@ function runIdentityProjectionChecks(ctx) {
     'raiseDead'];
   const identityProbes = [['none', {}], ['clergy', { innateAbilities: { clergy: true } }],
     ...conversionControls.map(control => [control, { markedAbilities: { [control]: true } }])];
+  // C04.D. A probe is run only where the version actually offers the control. Stating a hidden
+  // enchantment is not an input any card can produce - `applyVersionGating` (`card_state.js`)
+  // resets a control the version hides to its own off value - so the probe was asserting the
+  // identity projection over a record state the contract does not define.
+  // `markedControlVisibleInVersion` (`stats_identity.js`) is what asks, so this filter and the
+  // card's own gating cannot drift.
+  //
+  // What the filter retires, measured rather than argued. It drops 18 (version, control)
+  // combinations over the four shapes below: 72 probes, 144 assertions.
+  //  - The 12 `blackChannels` probes (the three builds that hide it) **cannot run at all**.
+  //    `seedNonStatRecordFields` halts on a stated key with no origin row in the version
+  //    (F253.1), which is what a MoM-only enchantment has in CoM 1 and the modern builds. With
+  //    the filter absent the suite dies on that halt, so the filter is forced, not chosen.
+  //  - The other 60 returned a derived record **byte-identical to the unmarked `none` baseline**
+  //    on every one of the four shapes - zero differed. They were duplicate assertions on an
+  //    object the surviving `none` probe already asserts, so measured coverage loss is zero.
+  // Retired claim and its carrier: "a version-hidden enchantment cannot move the identity
+  // projection" is now carried by `tools/unit_checks/hidden_control_gating.js`, which sweeps the
+  // same hidden (source, calcKey, version) pairs - all 18 of these, verified - and asserts whole
+  // derived-record equality against the unmarked baseline with an empty `KNOWN_DERIVED_LEAKS`
+  // worklist. It also handles the seed-refusal case that kills the probe here (`SEED_REFUSAL`).
+  const controlOfferedIn = evalInContext(ctx, 'markedControlVisibleInVersion');
   const identityShapes = [
     { isHero: false, baseRace: 'High Men', baseFantastic: false },
     { isHero: true, baseRace: 'High Men', baseFantastic: false },
     { isHero: false, baseRace: 'Chaos', baseFantastic: true },
     { isHero: false, baseRace: '', baseFantastic: false },
   ];
+  // Floor guard for the filter above: the `continue` has no natural lower bound, so if
+  // `markedControlVisibleInVersion` ever answered `false` broadly the loop would shrink
+  // toward nothing and this check would still pass green. `hidden_control_gating.js`
+  // carries the same guard for the same reason.
+  let probesRun = 0;
   for (const version of evalInContext(ctx, 'ENGINE_VERSIONS')) {
     for (const shape of identityShapes) {
       for (const [control, sourceInput] of identityProbes) {
+        if (control !== 'none' && control !== 'clergy' && !controlOfferedIn(control, version)) continue;
+        probesRun += 1;
         const result = ctx.deriveUnitStats(baseUnitInput({
           version,
           identity: ctx.createCustomUnitIdentity(version, shape),
@@ -142,6 +171,7 @@ function runIdentityProjectionChecks(ctx) {
       }
     }
   }
+  assert(probesRun > 0, 'the identity projection check ran at least one probe after the version-visibility filter');
 }
 
 // F267.1: `u.fantastic` at `template` rank is the **permanent** flag, in all five versions.

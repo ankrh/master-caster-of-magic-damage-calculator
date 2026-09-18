@@ -98,6 +98,10 @@ function baseStatSteps(ctx) {
     // C01.D: Righteousness, the two MoM builds' alone. CoM 1 renamed the 0x40000000 slot to
     // Shadow Attack, so the function returns nothing there (`steps.js`, SCOPE_MOM).
     ...righteousnessCastSteps(version, cardMarkedAbilities),
+    // C04.D: Black Channels, the two MoM builds' alone. CoM 1 holds Animated in the 0x10 slot and
+    // the modern engines allocate no such flag, so the function returns nothing there
+    // (`steps.js`, SCOPE_MOM).
+    ...blackChannelsCastSteps(version, cardMarkedAbilities),
     // C05.b.M: Raise Dead's `EncNoHeal` write, the two modern builds' alone. CoM 1 writes the race
     // itself at the resurrection site and allocates no flag, so the function returns nothing there.
     ...raiseDeadCastSteps(version, cardMarkedAbilities),

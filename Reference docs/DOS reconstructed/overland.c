@@ -24,6 +24,13 @@
 #define F250_OL_UA_CREATEOUTPOST 0x20
 #define F250_OL_UM_UNDEAD 0x20
 #define F250_OL_SPELL_HEROISM 0x0082
+/* MoM 1.31 / CP 1.60 only; read at the 0xB373C compare below, annotated `com1:-`.
+ * SPELLDAT.LBX record 0xAF is literally named "Black Channels" in both builds, with mask
+ * word +0x20 = 0x0010 = UE_BLACK_CHANNELS -- a direct data witness, dumped in
+ * F250.3.overland.evidence.md, "Spell record 0xAF, read directly". CoM1 renumbers the table
+ * and puts Syphon Life at this index, which is why combat.c:6089 names the same value
+ * F250_4_SPELL_SPECIAL_AF for its CoM1-only compare. Both names are correct in their own
+ * build; do not unify them. */
 #define F250_OL_SPELL_BLACK_CHANNELS 0x00AF
 #define F250_OL_WIZARD_STRIDE 0x04C8
 #define F250_OL_SPELL_STRIDE 0x0024

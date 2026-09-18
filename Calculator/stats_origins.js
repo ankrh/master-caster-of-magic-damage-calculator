@@ -231,8 +231,11 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['cast:the Medicineman Berserk cast writes EncBerserk on the unit'] },
   ],
   blackChannels: [
+    // C04.D. The cast is a positioned pair of steps now, writing `UE_BLACK_CHANNELS` 0x10 on the
+    // permanent enchantment word and `UM_UNDEAD` 0x20 on the permanent mutation byte, rather than
+    // standing as an unpositioned card mark.
     { origin: 'buffs', versions: SCOPE_MOM,
-      producers: ['cast:Black Channels writes its flag on the unit'] },
+      producers: ['step:buffs:blackChannels:cast', 'step:buffs:blackChannels:cast:undead'] },
   ],
   blackPrayer: [
     { origin: 'nonRecord', versions: SCOPE_ALL,

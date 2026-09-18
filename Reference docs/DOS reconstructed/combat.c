@@ -6086,6 +6086,12 @@ enum {
     F250_4_SPELL_SPECIAL_49 = 0x0049,
     F250_4_SPELL_SPECIAL_A2 = 0x00A2,
     F250_4_SPELL_SPECIAL_A7 = 0x00A7,
+    /* CoM1-only compare (the patch arm below). SPELLDAT.LBX record 0xAF in CoM1 6.08 is
+     * `Syphon Life`, mask 0x00086000 -- dumped in F250.3.overland.evidence.md, "Spell record
+     * 0xAF, read directly". The MoM/CP table puts Black Channels at the same index, which is
+     * what overland.c:27 names; that constant is read only from the MoM/CP branch, so the two
+     * names do not conflict. Left unidentified here because this compare's role in the CoM1
+     * patch arm is not reconstructed, not because the index is unknown. */
     F250_4_SPELL_SPECIAL_AF = 0x00AF,
 
     F250_4_ALREADY_MASK_VERTIGO = 0x0001,

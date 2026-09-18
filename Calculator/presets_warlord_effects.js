@@ -1512,4 +1512,11 @@ definePresets({
     b: { hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
+  blackChannelsCastUndeadDispelEvilMoM131: {
+    desc: 'C04.D. The Black Channels cast writes UM_UNDEAD 0x20 into the permanent mutation byte (131:0xB374F..0xB3762), and MoM Dispel Evil reads that byte: -4 for a Chaos or Death target, a further -5 when the mutation is set (131:0x99FA4..0x99FCB), so this defender resists at -9 rather than -4. That is the number the row pins, and it is only reachable through a qualified cast (mode: cast for side B), because the mutation byte is what the executor publishes. Independent arithmetic: Black Channels gives res 10+1=11, def 0+1=1, hp 10+1=11 on one figure. Dispel Evil fail probability is (10 - (11 - 9))/10 = 0.8, against 0.3 at the unmutated -4. A kill takes the whole 11 hp, so the melee half only contributes in the 0.2 where the target survives: 1 die at the ordinary 30% To Hit past 1 defence die at the ordinary 30% To Block is 0.3*0.7 = 0.21. E = 0.8*11 + 0.2*0.21 = 8.842. E[X^2] = 0.8*121 + 0.2*0.21 = 96.842, so sd = sqrt(96.842 - 8.842^2) = 4.320. Without the mutation write the same card gives 0.3*11 + 0.7*0.21 = 3.447 at sd 4.956. Neither side carries a To Hit or To Block override, because a stated threshold leaves the DOS cast closure unqualified and the run falls back to flat, where the mutation byte is not published. The two category rows are the uncapped per-category accumulators rather than a split of the 8.842: the kill books 0.8*11 = 8.800 irreversible at sd 11*sqrt(0.16) = 4.400, and the melee books its whole 0.21 regular at sd sqrt(0.21*0.79) = 0.407, because a rider histogram is not capped and the riders bound the phase total rather than summing to it.',
+    a: { atk:1, hp:10, abilities: { dispelEvil: true } },
+    b: { res:10, hp:10, identity: { templateId: 50, baseRace: 'High Men', baseFantastic: false },
+      abilities: { blackChannels: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.842, sdDmgToB: 4.320, regDmgToB: 0.210, sdRegDmgToB: 0.407, irrDmgToB: 8.800, sdIrrDmgToB: 4.400 },
+  },
 });
