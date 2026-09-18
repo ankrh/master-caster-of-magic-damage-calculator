@@ -15,12 +15,20 @@
 // exchange; Card A's army-state checkbox becomes relevant only after the cards are swapped.
 // v1.31 bug: Illusion Immunity checked on defender instead of attacker.
 // Fixed (1.51+/CoM/CoM2): Illusion Immunity checked on attacker.
+// G03.D/U3: Blur is side-wide in the DOS builds too, not a unit-owned enchantment as the comment
+// below this one used to say. `BU_ProcessAttack` reads `combat_enchantments[BLUR_ATTKR]` (0x1C)
+// when the attacked unit is on the attacking side and `[BLUR_DFNDR]` (0x1D) when it is not
+// (`combat.c`; 131:0x9A223..0x9A284, 160:=, com1:0x9A22E..0x9A254), and reads no unit field for
+// the Blur term at all. The per-unit read below is nonetheless the faithful one for this
+// calculator: one card is one side, so the side the attacked unit fights on is that card, and the
+// modern builds' tactical-defender projection is needed only because CoM2 fixes both directions
+// to Card B's army.
 function getBlurChance(defAbilities, atkAbilities, version, modernTacticalDefenderBlur = false) {
   const isCoM = version && version.startsWith('com');
   const isCoM2 = version && version.startsWith('com2');
   const isWarlord = version && version.startsWith('com2_warlord');
   // CoM2/Warlord read the fixed tactical-defender army state for this calculator exchange.
-  // Older engines retain the current target unit's enchantment bit.
+  // The DOS engines read the attacked unit's own side, which is this card (see above).
   const hasBlur = isCoM2 ? !!modernTacticalDefenderBlur : !!(defAbilities && defAbilities.blur);
   const hasInvis = !!(defAbilities && defAbilities.invisibility);
   const invisGivesBlur = isCoM;

@@ -1818,6 +1818,27 @@ definePresets({
     b: { def:0, hp:100, abilities: { blur: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.083, sdDmgToB: 0.834 },
   },
+  // G03.D. `blurBasicMoM131` with the two things a DOS run needs to qualify added and nothing
+  // else: an established base race on each card, and the shared To Hit threshold stated on both
+  // halves so the pair describes one template `To_Hit` byte. Every one of the corpus's twelve DOS
+  // Blur cards fails one of those, so the side that carries Blur was never derived on the native
+  // path and this fixture is the only witness of it.
+  //
+  // The number is `blurBasicMoM131`'s, unchanged, and that is the claim: Blur is *side* state in
+  // the DOS engines — `combat_enchantments[BLUR_DFNDR]`, read at `BU_ProcessAttack` and nowhere in
+  // any recalculation routine (`combat.c`) — so the native run must carry the mark through to the
+  // published ability map untouched, exactly as the flat run does. A migration that gave the key a
+  // record carrier, or cleared the mark in `castMarks` the way an admitted cast's key is cleared,
+  // would delete the Blur and leave all ten hits standing at 10.000.
+  blurCastAdmittedMoM131: {
+    desc: 'G03.D. Blur on a MoM 1.31 card whose DOS closure qualifies (mode: cast on both sides). 10 attack dice at the stated 100% To Hit against 0 defence dice; B\'s side carries Blur, so each landed hit is negated at 10% under 1.31\'s skip-on-success bug, E[negated] = 0.9174 by the DP recurrence and E[surviving] = 9.083. Deleting the mark on the native path — a carrier the key does not have, or a `castMarks` clear — returns the row to 10.000.',
+    version: V_MOM_131,
+    a: { atk:10, toHitMod:70, toHitRtbMod:70, hp:10,
+      identity: { baseRace: 'High Men', baseFantastic: false } },
+    b: { def:0, hp:100, identity: { baseRace: 'High Men', baseFantastic: false },
+      abilities: { blur: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.083, sdDmgToB: 0.834 },
+  },
   blurFixedMoM160: {
     desc: 'Blur v1.60 (fixed, 10%): 10 atk 100% hit, B has blur — no skip bug, E[dmg]=9.0',
     version: V_MOM_CP,

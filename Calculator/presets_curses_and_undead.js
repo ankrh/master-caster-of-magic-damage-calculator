@@ -981,6 +981,20 @@ definePresets({
   },
 
   // --- Blazing March ---
+  // G03.D. CoM 1's Blazing March had no fixture at all before this row — every Blazing March card
+  // in the corpus is CoM2's or Warlord's — so the com1:0x903C4..0x90490 block the DOS schedule
+  // positions in `battlefieldBeforeMutation` was carried by nothing. The card is roster-backed
+  // because CoM 1's cast closure needs the permanent unit-type byte, which only a template
+  // supplies, and the Galley is the CoM 1 roster's single-figure unit with a melee attack and no
+  // abilities of its own to interfere.
+  blazingMarchMeleeCoM1: {
+    desc: 'G03.D. Blazing March on CoM 1, through a qualified DOS run (mode: cast on A). The block at com1:0x903C4 tests combat_enchantments[CE_BLAZING_MARCH_ATTACKER/DEFENDER] — the side, never a unit record — and adds 3 to a positive melee, so the Galley\'s 14 becomes 17. Seventeen dice at the ordinary 30% To Hit against 0 defence dice: E = 17*0.3 = 5.100. Without the block the same card is 14 dice at E = 4.200.',
+    version: V_COM,
+    aUnitName: 'Galley',
+    a: { abilities: { blazingMarch: true } },
+    b: { def: 0, hp: 100 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.100, sdDmgToB: 1.889 },
+  },
   blazingMarchMeleeCoM2: {
     desc: 'Blazing March +3 melee in CoM2: base 2 atk → 5, 100% hit vs 0 def → 5.0',
     version: V_COM2,

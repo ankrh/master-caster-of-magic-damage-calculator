@@ -4,6 +4,64 @@
 
 # Journal
 
+## 2026-09-18 - G03.D: four DOS cells with no unit record between them
+
+G03.D's four assigned DOS cells - `enchantment:blur` (131/160/C1), `enchantment:blazingMarch` (C1),
+`global:wallOfFire` (131/160/C1) and `global:chaosSurge` (131/160/C1) - are all `X` / `G-X` rows in
+the control census, and that turns out to be the whole shape of the row. Not one of them is a unit
+cast, and not one has a record carrier: every one is read from a side- or battlefield-indexed
+global. So unlike C02.D and C03.D next door this row builds no carrier, no handler, no cast request
+and no writer. It adds admission and evidence, and nothing else.
+
+- Blur: `combat_enchantments[BLUR_ATTKR]` 0x1C / `[BLUR_DFNDR]` 0x1D, read only in
+  `BU_ProcessAttack` (131:0x9A223..0x9A284, 160:=, com1:0x9A22E..0x9A254). No recalculation routine
+  touches either word, which is why the key has no `c:` step on any build.
+- Blazing March: CoM 1's name for Metal Fires, aliasing `CE_METAL_FIRES_ATTACKER/DEFENDER` 0x0A/0x0B
+  (`unitcalc.c`:237-238). Block com1:0x903C4..0x90490, already positioned by `dos_stat_schedule.js`.
+- Wall of Fire: `battlefield->wall_of_fire`.
+- Chaos Surge: already qualified before this row; moved to its own clause so it has one home and
+  its own evidence instead of the shared holy-weapon pilot locator.
+
+**The finding is Wall of Fire's version split, and it is a refusal rather than a migration.** On
+1.31 the word is read by `Check_Wall_Of_Fire_Attack` (131:0x9EDB1) and by the AI movement
+restriction (131:0x8A99D), and by nothing inside the constructor, Specials or battlefield passes.
+CP 1.60 and CoM 1 added a second reader: `Calc_Battlefield_Bonuses`' city gate became
+`combat_structure == CITY && (battlefield->walled || battlefield->wall_of_fire) && defender` with
+`bu->defense += 2`, where 1.31 had an unconditional city-side `+3` (`R6.5d.evidence.md`, finding 2;
+0x9A98F..0x9A9CF CP, 0x9A98F..0x9A9CA CoM). That makes a stated Wall of Fire a term of the
+city-defense bonus on those two builds - a combination with `card:CityWalls`, which is G04's cell.
+Named rather than defaulted: `wallOfFire` qualifies on 1.31 alone, and the row stays open for the
+other two.
+
+The two open predicates of that combination, both G04's and neither chased here: the calculator
+applies its city bonus at the combat layer as a per-attack `+3`/`+1` with an attacker-outside
+condition (`stats.js` `cityWallBonus`, `combat_effects.js` `effectiveDefense`), while CP 1.60 and
+CoM 1 write `+2` into `bu->defense` inside the recompute with no such condition - so both the layer
+and the value differ. (An earlier draft of this entry named "no representation of
+`battlefield->walled` for a destroyed wall" as the blocker. That was wrong and is struck: the
+`cityWalls` control's `1` option *is* the destroyed-wall position, `index.html`:247.)
+
+**And the hazard is already standing, unguarded, next door.** `cityWalls` is not in
+`unitCastDomain`'s rejection list, so a 1.60 or CoM 1 card stating a wall position qualifies
+natively today despite that recompute write - exactly what this row refuses `wallOfFire` for.
+Pre-existing and G04's, noted because this row's own argument implies it.
+
+**A near miss worth recording.** The first cut selected native execution with
+`contextValueIsActive(input.chaosSurge)`, the predicate G01.D's boolean globals use. Chaos Surge is
+a *count* and reaches the derivation input as a string, so `'0'` - what a card with no Chaos Surge
+states - answered true, and 16 fixture sides across the corpus silently moved onto the executor
+instead of the 2 that state the cell. Every suite stayed green, because the executor computes the
+same numbers. The fix went further than restating the test: `contextValueStated` now sits beside
+`contextValueIsActive` and *both* call sites call it, so the two cannot drift again. A check asserts
+`'0'` selects nothing.
+
+**U3, folded in as the group scope asks.** `enchantments.js` called DOS Blur a "unit-owned
+enchantment" and `getBlurChance`'s comment said older engines "retain the current target unit's
+enchantment bit". Both are wrong: DOS Blur is side state like the modern builds'. The per-unit read
+in `getBlurChance` is nonetheless faithful here - one card is one side - and the version-specific
+Illusion Immunity reader (1.31 the attacked unit's, 1.60/CoM 1 the attacker's) is untouched, as the
+group scope requires.
+
 ## 2026-09-18 - C03.D part 1: Warp Creature's three DOS bits, and a spell the card states the outcome of
 
 Of C03.D's five assigned DOS cells the three Warp Creature ones are migrated; `vertigo` and

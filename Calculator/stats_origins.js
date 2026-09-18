@@ -263,8 +263,12 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['input:the owner holds the Blazing Eyes / Chaos Embrace global enchantment'] },
   ],
   blazingMarch: [
-    { origin: 'nonRecord', versions: SCOPE_COM_PLUS,
+    { origin: 'nonRecord', versions: SCOPE_MODERN,
       producers: ['input:the CGBlazingMarch combat global'] },
+    // G03.D. CoM 1 has no combat global of that name: it reads the side-indexed
+    // `combat_enchantments` slot pair the two MoM builds compile as Metal Fires.
+    { origin: 'nonRecord', versions: Object.freeze(['com_6.08']),
+      producers: ['input:the CE_BLAZING_MARCH_ATTACKER/DEFENDER combat-enchantment slots 0x0A/0x0B'] },
   ],
   bless: [
     { origin: 'buffs', versions: SCOPE_ALL,

@@ -360,6 +360,80 @@ function dosG01ContextKeyInScope(version, key) {
   // projection are compiled into all three DOS builds.
   return key === 'trueLight' ? version !== 'com_6.08' : true;
 }
+// G03.D: the DOS battlefield damage global, the side Blur context, CoM 1's Blazing March and the
+// Chaos Surge count. None of the four is a unit cast and none has a unit-record carrier: every one
+// is read from a *side-* or *battlefield-indexed* global. That is what this row's "preserve side
+// ownership" means, and it is why `castMarks` below clears none of them — the same reason G01.D
+// and C08.D's Metal Fires give. No carrier is invented here, so nothing of the kind C02.D built
+// for `BATTLE_UNIT.Combat_Effects` appears in this row.
+//
+// - **Blur.** `combat.c`'s `BU_ProcessAttack` reads `combat_enchantments[BLUR_ATTKR]` (0x1C) or
+//   `[BLUR_DFNDR]` (0x1D) by the attacked unit's side, and reads no unit field for the Blur term at
+//   all. The two families select differently and this row does not merge them: CoM 1 is one
+//   if/else on `controller_idx == _combat_attacker_player` (com1:0x9A22E..0x9A254), while the MoM
+//   builds are two *positive* controller tests, against the attacker player at 131:0x9A223 160:=
+//   and against the defender player at 131:0x9A25B 160:=, whose fall-through applies no Blur at
+//   all. Nothing in `BU_Construct`, `BU_Apply_Specials` or
+//   `BU_Apply_Battlefield_Effects` touches either word, which is why the key has no `c:` step on
+//   any build and why the DOS half of the Blur tooltip calling it a "unit-owned enchantment" was
+//   factually wrong (U3; corrected in `enchantments.js` and in `getBlurChance`'s header comment).
+//   The version-specific immunity reader is left exactly as it stands: 1.31 tests the *attacked*
+//   unit's `USA_IMMUNITY_ILLUSION` (131:0x9A239) while 1.60 and CoM 1 test the attacker's
+//   (160:0x9A239, com1:0x9A26A), and CoM 1 alone stacks the target's Invisibility. That split is
+//   `getBlurChance`'s (`combat_effects.js`) and this row does not unify it.
+// - **Blazing March.** CoM 1's name for Metal Fires, in the same combat-enchantment slot pair
+//   (`CE_BLAZING_MARCH_ATTACKER` 0x0A / `_DEFENDER` 0x0B aliasing `CE_METAL_FIRES_*`,
+//   `unitcalc.c`:237-238). Its block is com1:0x903C4..0x90490 inside the battlefield recompute, and
+//   `dos_stat_schedule.js` already positions `c:blazingMarch` there. The key is CoM 1's alone among
+//   the DOS builds because the two MoM builds compile that slot as Metal Fires, which is C08.D's
+//   cell, not this row's.
+// - **Wall of Fire.** `battlefield->wall_of_fire`. On 1.31 no unit-stat routine reads it: the only
+//   reads are `Check_Wall_Of_Fire_Attack` (131:0x9EDB1, the crossing damage the calculator models
+//   as its own combat phase) and the AI movement restriction at 131:0x8A99D, movement being out of
+//   the calculator's scope. **CP 1.60 and CoM 1 are not qualified here**, and the reason is named
+//   rather than defaulted: their `Calc_Battlefield_Bonuses` city gate reads the same word —
+//   "CP and CoM require either `walled` or `wall_of_fire` and add 2 instead (`0x9A98F..0x9A9CF` CP;
+//   `0x9A98F..0x9A9CA` CoM)" against 1.31's unconditional city-side +3 (`R6.5d.evidence.md`,
+//   finding 2) — so on those two builds a stated Wall of Fire is a term of the city defense bonus.
+//   That bonus is `card:CityWalls`, whose group is G04, and two predicates of the combination are
+//   open: the calculator applies the bonus at the combat layer as a per-attack `+3`/`+1` with an
+//   attacker-outside condition (`stats.js`, `cityWallBonus`; `combat_effects.js`,
+//   `effectiveDefense`), where CP and CoM write `+2` into `bu->defense` inside the recompute with no
+//   such condition. The consumer cannot qualify the combination until that producer lands, so a
+//   stated Wall of Fire keeps a 1.60 or CoM 1 run flat.
+//
+//   `cityWalls` itself is **not** in this file's rejection list, so a 1.60 or CoM 1 card stating a
+//   wall position already qualifies natively despite that recompute write. That is the same hazard
+//   this bullet refuses `wallOfFire` for, standing unguarded; it is pre-existing and G04's, and is
+//   named here because this row's own argument implies it.
+// - **Chaos Surge.** Already qualified on every DOS build before this row, through the shared DOS
+//   globals list in `unitCastDomain`. It moves here so the cell has one home and its own evidence
+//   — the constructor blocks at 131:0x8F113/0x8F138, 160:= and CoM 1's relocated one, which
+//   `dos_stat_schedule.js` positions as `constructorMask` in MoM and `constructorAfter` in CoM 1 —
+//   and its qualified extent is unchanged by the move.
+//
+// Marked source only, on G01.D's and G02.D's argument: a side fact is not a unit record field, so
+// an innate-stated Blur or Blazing March stays outside the qualified domain.
+const DOS_G03_MARKED_KEYS = Object.freeze(['blur', 'blazingMarch']);
+const DOS_G03_CONTEXT_KEYS = Object.freeze(['wallOfFire', 'chaosSurge']);
+function dosG03AbilityKeyInScope(version, source, key) {
+  if (version.startsWith('com2') || source !== 'markedAbilities') return false;
+  if (key === 'blazingMarch') return version === 'com_6.08';
+  return DOS_G03_MARKED_KEYS.includes(key);
+}
+function dosG03ContextKeyInScope(version, key) {
+  if (version.startsWith('com2') || !DOS_G03_CONTEXT_KEYS.includes(key)) return false;
+  return key === 'wallOfFire' ? version === 'mom_1.31' : true;
+}
+function dosG03Evidence(key) {
+  // Blur and the Wall of Fire crossing check are `combat.c` bodies; Blazing March and Chaos Surge
+  // are `unitcalc.c` recompute blocks. R6.5d belongs to the *refusal* of `wallOfFire` on 1.60 and
+  // CoM 1 and is cited there, not here: this function is reached only where the cell qualifies,
+  // and on 1.31 the arm R6.5d documents has no `wall_of_fire` term at all.
+  return key === 'blur' || key === 'wallOfFire'
+    ? 'Reference docs/DOS reconstructed/combat.c'
+    : 'Reference docs/DOS reconstructed/unitcalc.c';
+}
 // G01.M: the same group on the modern engines, and the same shape of answer. Every key here is a
 // *combat global* or a *wizard global*, never a bit on the unit: `Units.RecalculateUnits.pas`
 // reads `inferred_CombatGlobals[ownCG][CGHighPrayer|CGPrayer]` (:2034/:2047),
@@ -1027,6 +1101,17 @@ function contextValueIsActive(value) {
   return value !== false && value !== '' && value !== 'none' && value != null
     && (typeof value !== 'number' || value !== 0);
 }
+// The stricter half, for a context key whose value is a **count**. Such a key reaches the
+// derivation input as a string, so `'0'` is what a card with no Chaos Surge, no Node Aura and no
+// stated ranged distance carries, and `contextValueIsActive` — written for the boolean globals —
+// answers true for it. `unitCastDomain`'s `input:` loop has always applied this test before pushing
+// a reason; `selectUnitCastExecution` must apply the same one, because the two answering
+// differently is how a run selects a program whose closure it then fails to qualify. G03.D found
+// that the hard way: selecting Chaos Surge on `contextValueIsActive` pulled 16 fixture sides onto
+// the executor instead of the 2 that state the cell, with every suite green.
+function contextValueStated(value) {
+  return !!value && value !== 'none' && value !== '0';
+}
 function modernMovementCombatKeyInScope(version, key) {
   return version.startsWith('com2')
     && (key === 'merging' || version === 'com2_warlord_1.5.12.9');
@@ -1676,6 +1761,13 @@ function selectUnitCastExecution(input) {
     dosG01ContextKeyInScope(input.version, key) && contextValueIsActive(input[key]))
     || Object.entries(input.markedAbilities || {}).some(([key, value]) =>
       dosG01AbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // G03.D: a stated DOS Wall of Fire or Chaos Surge, a marked side Blur or CoM 1's Blazing March
+  // selects native execution on its own. Chaos Surge reached the domain before this row but never
+  // selected the program, so a card stating it alone stayed flat; it does not any more.
+  const dosG03Domain = DOS_G03_CONTEXT_KEYS.some(key =>
+    dosG03ContextKeyInScope(input.version, key) && contextValueStated(input[key]))
+    || Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+      dosG03AbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const loadoutDomain = LOADOUT_KEYS.some(key =>
     loadoutKeyInScope(input.version, key) && loadoutValueStated(input[key]));
   const modernAuraDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
@@ -1736,7 +1828,7 @@ function selectUnitCastExecution(input) {
       modernG01AbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || dualSource || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
-    || combatSummonedDomain || dosAuraDomain || dosG01Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
+    || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || modernC02Domain
     || modernC08Domain || modernC11Domain || modernG01Domain
@@ -1886,6 +1978,10 @@ function unitCastDomain(input) {
       // cells, so a modern card marking any of the three keeps falling through to the reasons list
       // below.
       if (dos && dosC03KeyInScope(input.version, source, key)) continue;
+      // G03.D: the side Blur context on every DOS build, and CoM 1's Blazing March. Neither is a
+      // cast and neither writes a record, so no clause stands beside this one for the modern
+      // builds: G03.M owns the modern halves of both cells.
+      if (dos && dosG03AbilityKeyInScope(input.version, source, key)) continue;
       // C02.M: the same key on the two modern builds, each off its own `spells.ini` record.
       // Weakness and Black Sleep are the row's other two cells and are unbuilt, so a modern card
       // marking either keeps falling through to the reasons list below.
@@ -1944,11 +2040,16 @@ function unitCastDomain(input) {
     // B04.M moves the modern native attack/chance fields into the cast record. They are valid
     // source values for both modern builds; the DOS branch still rejects these modern fields.
     if (!dos && ['hitChance', 'hitMelee', 'hitRanged', 'hitThrown', 'hitBreath'].includes(key)) continue;
-    if (dos && ['nodeAura', 'chaosSurge', 'enemyEternalNight', 'darkness', 'trueLight'].includes(key)) continue;
+    if (dos && ['nodeAura', 'enemyEternalNight', 'darkness', 'trueLight'].includes(key)) continue;
+    // G03.D: Wall of Fire on 1.31 and the Chaos Surge count on every DOS build. Chaos Surge was
+    // one of the keys on the line above until this row; moving it changes no qualified extent and
+    // gives the cell a single home with its own evidence. The version narrowing on Wall of Fire is
+    // `dosG03ContextKeyInScope`'s to state.
+    if (dos && dosG03ContextKeyInScope(input.version, key)) continue;
     // G01.M: Darkness and the cross-side Eternal Night projection on both modern builds, and True
     // Light on Warlord alone. Base CoM2's True Light stays a rejection (U02/.5a owns it).
     if (!dos && modernG01ContextKeyInScope(input.version, key)) continue;
-    if (input[key] && input[key] !== 'none' && input[key] !== '0') reasons.push(`input:${key}`);
+    if (contextValueStated(input[key])) reasons.push(`input:${key}`);
   }
   if (dos && input.toBlkMod && input.toBlkMod !== '0') {
     // Warlord UNITS.INI [81]: Hit=40 and ToDefend=40 are template modifiers +10.
@@ -4059,6 +4160,27 @@ function qualifyUnitCastInputs(input, program) {
         evidence: dosBladeWindKeyInScope(input.version, cell.category, cell.key.split(':')[1])
           ? 'Reference docs/DOS reconstructed/P1.3.evidence.md; Reference docs/DOS reconstructed/F272.3-source.evidence.md'
           : 'Reference docs/DOS reconstructed/unitcalc.c' };
+    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+        && dosG03AbilityKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // G03.D. Blur's whole engine body is the `BU_ProcessAttack` block that reads
+      // `combat_enchantments[BLUR_ATTKR/BLUR_DFNDR]`; Blazing March's is CoM 1's battlefield block
+      // at com1:0x903C4..0x90490, which the DOS schedule already positions. Neither has a record
+      // write to cover, which is the whole of why these cells qualify without a handler.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: dosG03Evidence(cell.key.split(':')[1]) };
+    } else if (!input.version.startsWith('com2') && cell.key.startsWith('input:')
+        && dosG03ContextKeyInScope(input.version, cell.key.slice(6).split('.')[0])) {
+      // G03.D. Chaos Surge's constructor blocks and 1.31's Wall of Fire, whose only DOS reads are
+      // outside every unit-stat routine.
+      //
+      // **This clause refines an evidence locator; it is not what refuses anything.** Both keys are
+      // in `inputRoots`, so the generic clause at the end of this chain already covers them as
+      // implemented on every build, with the holy-weapon pilot's locator. What keeps a stated Wall
+      // of Fire flat on 1.60 and CoM 1 is the domain rejection in `unitCastDomain` — the
+      // `dosG03ContextKeyInScope` clause in the `input:` loop, and the `reasons.push` below it.
+      // Widening or deleting this clause would change only which document the ledger cites.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: dosG03Evidence(cell.key.slice(6).split('.')[0]) };
     } else if (!input.version.startsWith('com2') && cell.key.startsWith('input:')
         && DOS_AURA_CONTEXT_KEYS.includes(cell.key.slice(6).split('.')[0])
         && dosAuraContextKeyInScope(input.version, cell.key.slice(6).split('.')[0])) {

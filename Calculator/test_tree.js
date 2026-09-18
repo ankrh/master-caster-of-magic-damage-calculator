@@ -13,7 +13,7 @@ const TEST_TREE = [
       { name: 'Black Prayer', keys: ['blackPrayerAtkPenalty', 'blackPrayerDefPenalty', 'blackPrayerResPenalty', 'blackPrayerRangedAtk', 'blackPrayerThrownAtk'] },
       { name: 'Black Sleep', keys: ['blackSleepIncomingMelee', 'blackSleepIgnoresDef', 'blackSleepIncomingRanged', 'blackSleepIncomingGazeRanged', 'blackSleepCannotAttack', 'blackSleepAttackerCannotInitiateMelee', 'blackSleepAttackerCannotInitiateRanged', 'blackSleepIgnoresMissileImmunity'] },
       { name: 'Bless', keys: ['blessMeleeFromDeath', 'blessMeleeFromChaos', 'blessMeleeFromNormal', 'blessFireBreathAlwaysChaos', 'blessLightningBreathAlwaysChaos', 'blessMagicChaosRanged', 'blessMissileFromDeathNoBonus', 'blessThrownFromChaosNoBonus', 'blessArmorPiercingHalves', 'blessCauseFear', 'blessCauseFearImmune', 'blessLifeSteal', 'blessDeathGaze'] },
-      { name: 'Blur', keys: ['blurBasicMoM131', 'blurIllImmBugV131', 'blurIllImmAtkBugV131', 'blurVsDoom', 'blurRangedMissile131', 'blurBoulder131', 'blurMagicRanged131', 'blurThrown131', 'blurFireBreath131', 'blurGazeRanged131'] },
+      { name: 'Blur', keys: ['blurBasicMoM131', 'blurCastAdmittedMoM131', 'blurIllImmBugV131', 'blurIllImmAtkBugV131', 'blurVsDoom', 'blurRangedMissile131', 'blurBoulder131', 'blurMagicRanged131', 'blurThrown131', 'blurFireBreath131', 'blurGazeRanged131'] },
       { name: 'Breath', keys: ['fireBreathBasic', 'lightningBreathBasic'] },
       { name: 'Cause Fear', keys: ['fearBasic', 'fearDefenderNoop', 'fearDeathImmune', 'fearMagicImmune', 'fearNotRanged', 'fearDefenderFixedFirstStrike'] },
       { name: 'Chaos Channels', keys: ['ccDefense131', 'ccDefenseOverridesBlackChannelsMoM', 'ccFireBreathBasic', 'ccFireBreathAfterLevelMoM', 'ccFireBreathReplacesThrown', 'ccFireBreathVsFireImmunity', 'ccBypassWeaponImmunity', 'ccNodeAuraChaos'] },
@@ -295,6 +295,7 @@ const TEST_TREE = [
         name: 'Blazing March',
         keys: [
           'blazingMarchFlameBladeStacksCoM2',
+          'blazingMarchMeleeCoM1',
           'blazingMarchMeleeCoM2',
           'blazingMarchMissileIgnoresWICoM2',
           'blazingMarchThrownIgnoresWIWarlord',

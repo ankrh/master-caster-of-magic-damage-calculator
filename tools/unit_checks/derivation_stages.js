@@ -713,6 +713,72 @@ function runCastExecutionChecks(ctx) {
     assert(deniedAdmission && !deniedAdmission.admitted,
       `${version}: Magic Immunity refuses the Shatter request at admission, not only at the write`);
   }
+  // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
+  // rather than numeric: none of the four is a unit cast, none has a record carrier, and every
+  // writer they have was already positioned. What the row moves is which runs qualify, and a
+  // preset cannot see that — a cell that stops qualifying falls back to the flat path, which
+  // computes the same number. Two numeric halves do have fixtures and are not restated here
+  // (`blurCastAdmittedMoM131`, which catches the mark being deleted on the native path, and
+  // `blazingMarchMeleeCoM1`, the CoM 1 melee bonus the corpus carried nowhere).
+  const DOS_BUILDS = ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08'];
+  const g03Card = (version, overrides) => baseUnitInput({ version, atk: 5,
+    identity: { templateId: 50, baseRace: 'High Men' }, ...overrides });
+  // A card whose *only* migrated feature is the cell under test selects the program or does not, so
+  // a refused cell leaves no program and no coverage to read a reason off — the ledger says only
+  // that nothing was covered. Where the refusal itself is the claim, the pilot's Holy Weapon is
+  // marked beside it: that selects the program on its own and is exempt from the reasons list, and
+  // `qualifyUnitCastInputs` then stamps the joined domain reasons onto every cell. Asserting the
+  // joined string by *equality* is what makes the check say what it looks like it says - an
+  // `includes` would also pass with an unrelated rejection standing beside the one under test.
+  const g03WithPilot = (version, overrides) => g03Card(version, { ...overrides,
+    markedAbilities: { holyWeapon: true, ...(overrides.markedAbilities || {}) } });
+  const g03Reasons = result => [...new Set(result.castExecution.qualification.cells
+    .filter(cell => cell.status === 'unresolved').map(cell => cell.reason))].join(' | ');
+  for (const version of DOS_BUILDS) {
+    const blur = ctx.deriveUnitStats(g03Card(version, { markedAbilities: { blur: true } }));
+    assertEqual(blur.castExecution.mode, 'cast',
+      `${version}: a marked side Blur selects native execution on its own`);
+    assert(blur.abilities.blur,
+      `${version}: the native run publishes Blur, which has no record carrier to write it to`);
+    assertEqual(blur.castExecution.admissions.length, 0,
+      `${version}: Blur is side state, so the executor attempts no cast for it`);
+    const surge = ctx.deriveUnitStats(g03Card(version, { chaosSurge: '2' }));
+    assertEqual(surge.castExecution.mode, 'cast',
+      `${version}: a stated Chaos Surge count selects native execution on its own`);
+    // The count arrives as a string, and `'0'` is what a card with no Chaos Surge states. Selecting
+    // on `contextValueIsActive` alone answers true for it and pulls every DOS card in the corpus
+    // onto the executor; `contextValueStated` is the distinction and this is its witness.
+    const noSurge = ctx.deriveUnitStats(g03Card(version, { chaosSurge: '0' }));
+    assertEqual(noSurge.castExecution.mode, 'flat',
+      `${version}: a Chaos Surge count of '0' is not a stated cell and selects nothing`);
+    // Blazing March is CoM 1's alone among the DOS builds: MoM compiles that combat-enchantment
+    // slot as Metal Fires, which is C08.D's cell.
+    if (version === 'com_6.08') {
+      const march = ctx.deriveUnitStats(g03Card(version, { markedAbilities: { blazingMarch: true } }));
+      assertEqual(march.castExecution.mode, 'cast', `${version}: Blazing March qualifies on CoM 1`);
+      assert(march.atk > 5, `${version}: the positioned c:blazingMarch block runs on the native path`);
+    } else {
+      const march = ctx.deriveUnitStats(g03WithPilot(version, { markedAbilities: { blazingMarch: true } }));
+      assertEqual(march.castExecution.mode, 'flat',
+        `${version}: Blazing March keeps an otherwise qualified run flat`);
+      assertEqual(g03Reasons(march), 'Outside shared cast closure: markedAbilities:blazingMarch',
+        `${version}: Blazing March is the sole reason the run is refused`);
+    }
+    // Wall of Fire is 1.31's alone. On CP 1.60 and CoM 1 `Calc_Battlefield_Bonuses` reads
+    // `battlefield->wall_of_fire` in the city-defense gate (`R6.5d.evidence.md`, finding 2), a
+    // combination with `card:CityWalls` that G04 owns, so the run stays flat and says so.
+    if (version === 'mom_1.31') {
+      const fire = ctx.deriveUnitStats(g03Card(version, { wallOfFire: true }));
+      assertEqual(fire.castExecution.mode, 'cast',
+        `${version}: no 1.31 unit-stat routine reads battlefield->wall_of_fire`);
+    } else {
+      const fire = ctx.deriveUnitStats(g03WithPilot(version, { wallOfFire: true }));
+      assertEqual(fire.castExecution.mode, 'flat',
+        `${version}: Wall of Fire keeps an otherwise qualified run flat`);
+      assertEqual(g03Reasons(fire), 'Outside shared cast closure: input:wallOfFire',
+        `${version}: the city-defense gate's wall_of_fire term is the sole reason`);
+    }
+  }
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
     for (const key of ['fear', 'immolation']) {
       const flag = key === 'fear' ? 'EncCloakofFear' : 'EncImmolation';
