@@ -2087,6 +2087,15 @@ function unitCastDomain(input) {
   const identity = unitIdentityRecordSeed(input);
   const reasons = [];
   const golem = unittypeIs(input.version, identity.unittype, 'golem');
+  // F308.3: this is the seed race - the race as stated on the card, before any conversion - and
+  // every card can state one. The DOS engine has no raceless record: a CoM 1 city build writes
+  // the city's race byte into the unit at creation (`unitcalc.c`:624-627, com1:0x97D9D), and
+  // `DOS_RACE_BYTES` encodes no "unset" value. A blank race was therefore an unfilled card field
+  // rather than a modelled property, and a conversion such as `a:constructCatapult` overwrites a
+  // byte the record already has rather than supplying its first one - so this gate needs no
+  // exemption for a combat-summoned unit whose conversion establishes a race, and racelessness
+  // does not survive anywhere. What the refusal still guards is a genuinely unnamed race, which
+  // the two MoM cast admissions below fail loud on (`dosRaceByte(read('calculated', 'race'))`).
   if (!input.version.startsWith('com2') && dosRaceByte(identity.race) === null) {
     reasons.push('DOS current race has no established source byte');
   }

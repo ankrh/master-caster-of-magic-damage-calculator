@@ -1692,11 +1692,30 @@ definePresets({
     bUnitName: 'Zombies',
     expected: { dmgToA: 9.600, sdDmgToA: 2.400, dmgToB: 4.819, sdDmgToB: 0.933 },
   },
+  // F308.3: both Catapult cards state a base race, which F308.1 left to this row. Why a blank
+  // race stopped being available at all is at `unitCastDomain` (`cast_execution.js`), where the
+  // seed is read. The value is `Generic`, the race this build's CoM 1 roster gives unit type 37
+  // (`Unit rosters/CoM 6.08 unit data.txt`:39), so a custom card imitating a Catapult states
+  // what selecting the roster Catapult would.
+  //
+  // It moves no number on either card, but not for the same reason on both. On the Shatter card
+  // `a:constructCatapult` overwrites it with Nature in region `a`, ahead of every reader. On the
+  // hero card no conversion writes the race at all - `isConstructCatapultUnit` excludes heroes
+  // and `a:summonBranch` writes a race only at unit type 113 or 54 - so `Generic` is what every
+  // reader sees for the whole run. It is inert there because every CoM 1 race gate is a `>= 15`
+  // threshold (`combat_abilities.js`, `stats.js`, `stats_identity.js`, and the non-1.31 arm of
+  // `fantastic:weapon` in `cast_execution.js`), which 14 is below, as are Barbarian's 0 and the
+  // absent byte; the one `>= 14` compare is that step's mom_1.31 arm, so re-pinning either card
+  // to 1.31 would have to re-ask this. Both means below are identical at a raceless, Generic and
+  // Barbarian seed.
+  //
+  // Consequently `tools/preset_vacuity_sweep.js` now reports `identity.baseRace` vacuous on both,
+  // its `IDENTITY_DEFAULTS.baseRace` still being `''`; F308.2 clears that with the control.
   constructCatapultRefusedOnHeroCoM: {
     desc: 'CoM 1 Construct Catapult, refused on a hero. `isConstructCatapultUnit` (`stats_identity.js`) is one predicate over the record: Combat Summoned, the version\u2019s block, `u.unittype` = the `catapult` id \u2014 and `not u.ishero`, the term this fixture is the only witness of. A combat-summoned CoM 1 hero stating the Catapult type therefore takes `a:summonBranch` instead and keeps a normal weapon, so its melee rolls at the base 30% for 1.800; admit the hero and it takes `a:constructCatapult` with Magic Weapons\u2019 +10 percentage points and the mean rises to 2.400. Both arms leave the unit Fantastic, which is why the weapon and not the conversion is what the number reads.',
     version: V_COM,
     a: { figs:1, atk:6, toHitMod:0, hp:20, unitType:'hero',
-      identity: { specialUnit:'catapult', isHero:true },
+      identity: { specialUnit:'catapult', baseRace:'Generic', isHero:true },
       abilities: { combatSummoned: true } },
     b: { race: 'Barbarian', atk:0, def:0, toBlkMod:70, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
@@ -1711,7 +1730,7 @@ definePresets({
     desc: 'C02.D. CoM 1 Construct Catapult, marked Shatter, unaffected. The class-16 target test is `(int8_t)bu->race < RACE_FIRST_FANTASTIC` (combat.c:1753-1764) and the summon conversion `a:constructCatapult` has already written race Nature, byte 16, by the time the recompute block at com1:0x907DC would cap the attack - so melee stays 6 rather than dropping to 1. The sibling row constructCatapultRefusedOnHeroCoM is the same card as a hero, which takes a:summonBranch and keeps a normal weapon for 1.800; this one is not a hero, so it takes a:constructCatapult with Magic Weapons and rolls 6 dice at 40%: E = 2.400, sd = sqrt(6*0.4*0.6) = 1.200. Reading the target class at the curse’s own debuffs rank instead would see the pre-conversion record, admit the cast and leave 1 die at 40%, E = 0.400.',
     version: V_COM,
     a: { figs:1, atk:6, toHitMod:0, hp:20,
-      identity: { specialUnit:'catapult' },
+      identity: { specialUnit:'catapult', baseRace:'Generic' },
       abilities: { combatSummoned: true, shatter: true } },
     b: { race: 'Barbarian', atk:0, def:0, toBlkMod:70, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 1.200 },
