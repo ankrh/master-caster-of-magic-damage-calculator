@@ -1258,6 +1258,9 @@ const TEST_TREE = [
           'warpDefenseSignedBeforeSupremeLightCoM',
           'warpDefenseSignedBeforeTacticianCoM',
           'shatterBeforeSupremeLightCoM',
+          'shatterCastAdmittedMoM131',
+          'shatterCastRefusedRealmRaceMoM131',
+          'shatterRefusedOnSummonedCatapultCoM1',
         ],
       },
       {

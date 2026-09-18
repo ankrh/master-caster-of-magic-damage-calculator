@@ -1221,6 +1221,10 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['cast:EncShadowStrike on the unit'] },
   ],
   shatter: [
+    // C02.D. One row still, because the step id is one: what changed is what the step writes on
+    // the three DOS builds. There it is a carrier write - `BUE_SHATTER` 0x0010 into
+    // `BATTLE_UNIT.Combat_Effects` - and the key's presence is projected back off that bit
+    // (`stats.js`), where the two modern builds keep the scalar C02.M owns.
     { origin: 'debuffs', versions: SCOPE_ALL,
       producers: ['step:debuffs:shatter:cast'] },
   ],

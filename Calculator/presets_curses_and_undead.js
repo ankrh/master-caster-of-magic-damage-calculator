@@ -475,6 +475,29 @@ definePresets({
     b: { atk:0, def:0, toBlkMod:70, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
+  // C02.D. The pair below is what makes the DOS Shatter migration falsifiable, and the corpus had
+  // nothing that could have done it: `shatterBeforeSupremeLightCoM` above is the only other DOS
+  // Shatter card, it states a To Hit override (so its run stays flat) and its unit carries no
+  // established race, so neither the cast route nor the target class was witnessed anywhere.
+  // Neither card here carries a To Hit or To Block override, for the reason
+  // `blackChannelsCastUndeadDispelEvilMoM131` states: a stated threshold leaves the DOS cast
+  // closure unqualified and the run falls back to flat.
+  shatterCastAdmittedMoM131: {
+    desc: 'C02.D. Shatter through a qualified cast (mode: cast), not a card mark: the admitted handler ORs BUE_SHATTER 0x0010 into BATTLE_UNIT.Combat_Effects, the store the class-13/16 resolver writes at 131:0x822E5, and the recompute block at 131:0x90AD1 caps melee 5 at 1 off that bit alone. High Men is a mundane race, byte 8, which is what the class-16 human target type 11 admits (combat.c:1753-1764; the compare is signed). One attack die at the ordinary 30% To Hit against a defender with 0 defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the row to the unshattered 5 dice, E = 1.500 at sd 1.025, which is the sibling row below.',
+    version: V_MOM_131,
+    a: { atk: 5, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
+      abilities: { shatter: true } },
+    b: { def: 0, hp: 10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+  },
+  shatterCastRefusedRealmRaceMoM131: {
+    desc: 'C02.D. The same card with a realm race and the Fantastic flag still clear. The engine\'s class-16 target test is the race byte, not the Fantastic flag - `bu->race < RACE_FIRST_FANTASTIC` at 131:0x85F46..0x85F50 - and Life is byte 0x13, so the cast is refused and no BUE_SHATTER bit is written. Melee stays 5: five dice at the ordinary 30% To Hit against 0 defence dice, E = 1.500, sd = sqrt(5*0.3*0.7) = 1.025. This is a changed answer rather than a changed spelling: the term this row replaces read the Fantastic flag through `isNormalUnitType(unitTypeAt(u))` and admitted a non-Fantastic realm race, capping the same card at 0.300.',
+    version: V_MOM_131,
+    a: { atk: 5, hp: 10, identity: { baseRace: 'Life', baseFantastic: false },
+      abilities: { shatter: true } },
+    b: { def: 0, hp: 10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.025 },
+  },
   warpDarknessOrderMoM: {
     desc: 'MoM runs Warp Creature last in the recompute (0x90A63), so Darkness\'s +1 on a Death creature is already in the melee it halves: floor((4+1)/2)=2.',
     version: V_MOM_131,
@@ -1623,6 +1646,21 @@ definePresets({
       abilities: { combatSummoned: true } },
     b: { atk:0, def:0, toBlkMod:70, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
+  },
+  // C02.D. The rank the DOS target class is read at, which no other card states. `a:constructCatapult`
+  // writes `u.race = 'Nature'` and the Fantastic flag during region `a`, and `debuffs` - where the
+  // curse's own write lives - ranks ahead of it, so a gate placed at the cast would read the
+  // unconverted record and admit. `c:shatter` ranks after every conversion, which is why the term
+  // stays there; the engine agrees, writing a summoned unit's race at summon time and reading it
+  // at cast time.
+  shatterRefusedOnSummonedCatapultCoM1: {
+    desc: 'C02.D. CoM 1 Construct Catapult, marked Shatter, unaffected. The class-16 target test is `(int8_t)bu->race < RACE_FIRST_FANTASTIC` (combat.c:1753-1764) and the summon conversion `a:constructCatapult` has already written race Nature, byte 16, by the time the recompute block at com1:0x907DC would cap the attack - so melee stays 6 rather than dropping to 1. The sibling row constructCatapultRefusedOnHeroCoM is the same card as a hero, which takes a:summonBranch and keeps a normal weapon for 1.800; this one is not a hero, so it takes a:constructCatapult with Magic Weapons and rolls 6 dice at 40%: E = 2.400, sd = sqrt(6*0.4*0.6) = 1.200. Reading the target class at the curse’s own debuffs rank instead would see the pre-conversion record, admit the cast and leave 1 die at 40%, E = 0.400.',
+    version: V_COM,
+    a: { figs:1, atk:6, toHitMod:0, hp:20,
+      identity: { specialUnit:'catapult' },
+      abilities: { combatSummoned: true, shatter: true } },
+    b: { atk:0, def:0, toBlkMod:70, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 1.200 },
   },
   golemResistElementsByUnitTypeCoM2: {
     desc: 'CoM2 Golem (roster template 81, `inferred_UnitGolem`): Resist Elements is a hard-coded unit-type rule, not a `UNITS.INI` ability — `if BaseUnits[i].unittype = inferred_UnitGolem` (`Units.RecalculateUnits.pas:768`, block $00599E31). Magic ranged strength 20 against the Golem’s defence 7 plus that grant gives 16.700; a wrong id in the version-scoped table (F267.3) loses the native item-source grant, and the mean rises to 17.900.',

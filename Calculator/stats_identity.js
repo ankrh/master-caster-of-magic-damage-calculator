@@ -1423,13 +1423,39 @@ function curseRefusedByImmunity(record, key, version, eyeOfHeaven) {
 // (`tools/unit_checks/ability_origins.js`) guard against treating a template statement as a cast.
 // The seed's positioned-write check verifies producer availability, a separate claim.
 //
-// The nine have dedicated scalar curse carriers. Rust's qualified handler writes native EncRust
+// The nine have dedicated scalar curse carriers, except `shatter` on the three DOS builds:
+// C02.D gave it the evidenced battle store `BATTLE_UNIT.Combat_Effects`, and its modern arm
+// alone still takes the scalar (`dosShatterCastBody`, `DOS_COMBAT_EFFECT_FIELDS`). Rust's qualified handler writes native EncRust
 // after F276's calculated target-time admission; its final publication and region-d readers use
 // that carrier, while the older flat placement still projects weaponMaterial. Qualified Rust
 // clears its nine permanent targets inside `modern.cast.script`. Hierophany, Mislead and Soul
 // Flay retain their separate unfinished migrations; see runMarkedDebuffPhaseChecks.
+// C02.D. Shatter's DOS body: the `BUE_SHATTER` store and the gate that admits it. It is a
+// function beside `curseCastSteps` rather than an arm inside its `cast` helper because that helper
+// is the shape the eight unmigrated curses share — the mark is the value and a scalar field is the
+// carrier — and this one shares neither.
+function dosShatterCastBody(version, marked, eyeOfHeaven) {
+  return {
+    sourceId: 'shatter', sourceLabel: CURSE_CAST_LABELS.shatter,
+    writes: ['Combat_Effects'], recordValues: true,
+    // The gate is the immunity refusal alone. The class-16 target class is deliberately **not**
+    // here: it reads a race an `a:` conversion may still write, and `debuffs` ranks ahead of
+    // region `a`, so this rank would answer the engine's question on the pre-conversion record.
+    // `c:shatter` carries it instead, at the rank that answers it, and the comment there is the
+    // one home for that reasoning.
+    when: u => !!marked.shatter && !curseRefusedByImmunity(u, 'shatter', version, eyeOfHeaven),
+    apply: u => {
+      u.Combat_Effects = (u.Combat_Effects | dosCombatEffectFieldFor('shatter')) >>> 0;
+    },
+  };
+}
+
 function curseCastSteps(version, marked, eyeOfHeaven) {
   const isWarlord = !!(version && version.startsWith('com2_warlord'));
+  // C02.D: the three DOS builds store a battle curse in `BATTLE_UNIT.Combat_Effects`, not in a
+  // scalar record field. Only `shatter` is migrated; the rest of this list still takes the scalar
+  // on every build.
+  const dos = !!(version && !version.startsWith('com2_'));
   // The body every one of them has: the mark is the value, and the immunities on the record at
   // this position are the gate. Written once so a step cannot fire without the gate that admits
   // it, the way `immunityStrippedCurses` used to serve the strip's gate and write together.
@@ -1441,8 +1467,20 @@ function curseCastSteps(version, marked, eyeOfHeaven) {
     statStep({ id: 'weakness:cast', phase: 'debuffs', ...cast('weakness') }),
     // PROVENANCE[blackSleep:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F250.2 establishes modern BaseUnits.CombatEnchantmentFlags stores and existing recalculation copies/aggregates that layer. Local modern group/index assignments and selected call order are known. Runtime installation, named admission and equivalence to this undifferentiated flag step remain open. DOS A32 owns the generic class13/16 battle store, and named binding remains open. See Reference docs/DOS reconstructed/F250.3.reconciliation.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
     statStep({ id: 'blackSleep:cast', phase: 'debuffs', ...cast('blackSleep') }),
-    // PROVENANCE[shatter:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F250.2 establishes modern BaseUnits.CombatEnchantmentFlags stores and existing recalculation copies/aggregates that layer. Local modern group/index assignments and selected call order are known. Runtime installation, named admission and equivalence to this undifferentiated flag step remain open. DOS A32 already proves Shatter writes battle Combat_Effects, while the permanent-record implementation remains unverified. See Reference docs/DOS reconstructed/F250.3.reconciliation.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
-    statStep({ id: 'shatter:cast', phase: 'debuffs', ...cast('shatter') }),
+    // C02.D. The **DOS arm of this one step is no longer the undifferentiated flag write** the
+    // gap below describes: it writes `BUE_SHATTER` into `BATTLE_UNIT.Combat_Effects`, the store
+    // A32 located, at the rank the class-13/16 resolver makes it. The modern arm is C02.M's and
+    // still takes the synthetic scalar, so the id as a whole stays UNVERIFIED and the gap now
+    // names only that half.
+    //
+    // The target class joins the gate rather than the body, beside the immunity refusal, for the
+    // same reason that one is there: a step must not be able to fire without the test that admits
+    // it. Both halves of the gate are read at this rank on both execution paths — the flat
+    // placement has no admission of its own, and the cast path's handler calls the same predicate
+    // at the same rank — so the two cannot answer differently.
+    // PROVENANCE[shatter:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=the DOS half is located - A32 binds SPELLDAT record 88's class byte 0x10 and effect word 0x00000010 to the generic class-13/16 resolver's OR into BATTLE_UNIT.Combat_Effects at 131:0x822E5 160:= com1:= (combat.c:1780), and the consumer reads the same bit at 131:0x90AD1 160:0x90AD1 com1:0x907DC - but the modern half of this shared id is not: F250.2 establishes modern BaseUnits.CombatEnchantmentFlags stores and existing recalculation copies/aggregates that layer, while local modern group/index assignments, runtime installation, named admission and equivalence to the undifferentiated modern flag step remain open. C02.M owns that half. See Reference docs/DOS reconstructed/F250.3.reconciliation.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
+    statStep({ id: 'shatter:cast', phase: 'debuffs',
+      ...(dos ? dosShatterCastBody(version, marked, eyeOfHeaven) : cast('shatter')) }),
     // PROVENANCE[vertigo:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F250.2 establishes modern BaseUnits.CombatEnchantmentFlags stores and existing recalculation copies/aggregates that layer. Local modern group/index assignments and selected call order are known. F250.4 supplies local Illusion-refusal evidence and conditional named caller/flag links. Runtime installation, full admission and equivalence to this undifferentiated flag step remain open. DOS A32 owns the generic class13/16 battle store, and named binding remains open. See Reference docs/DOS reconstructed/F250.3.reconciliation.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
     statStep({ id: 'vertigo:cast', phase: 'debuffs', ...cast('vertigo') }),
     // PROVENANCE[warpAttack:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F250.2 maps WarpCreatureEffect to BaseUnits.CombatEnchantmentFlags indices 6/7/8. Caller admission, clearing and equivalence to this undifferentiated flag step remain open. F250.3 maps the DOS writer to battle Combat_Effects bits 0x80/0x100/0x200 and versioned local recalculation. Runtime binding, enclosing admission and full-pass equivalence remain conditional. See Reference docs/DOS reconstructed/F250.3.warp.evidence.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
@@ -1739,6 +1777,110 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // (`combat_effects.js`) owns.
   resistMagic: { modern: 'EncResistMagic', dos: 0x00040000 },
 });
+
+// C02.D. The DOS battle curses do **not** live in the map above, and the separation is the
+// engine's rather than this file's convenience: `UNIT_ENCHANTMENT_FIELDS`' `dos` masks name bits
+// of the 32-bit enchantment word that `_UNITS[].enchantments`, `bu->item_enchantments` and
+// `bu->enchantments` all share, which is what `unitEnchantmentPresent` ORs. A battle curse is
+// stored nowhere in that word. It is stored in `BATTLE_UNIT.Combat_Effects`, a separate 16-bit
+// battle-unit field at `+0x22` (`combat.c`:5995) whose bit list is `unitcalc.c`:107-118, repeated
+// for the two names `combat.c` needs at `combat.c`:76 and `:151` with the same values. Giving
+// these keys a `dos` mask would put them in the wrong address space, exactly as C04.D declined to
+// put the Chaos Channels mutation bits there.
+//
+// The word is **not version-scoped**: `unitcalc.c`:107 is one header covering all three DOS
+// builds, and every consumer block below reads the same bit on each — 131:0x90AD1, 160:0x90AD1
+// and com1:0x907DC all test `BUE_SHATTER`. No build reuses a slot here, so a raw-bit read answers
+// the same question everywhere and no `versions` list is needed.
+//
+// Only `shatter` is listed, because only `shatter` is migrated. C02.D's other two cells —
+// `blackSleep` `0x0040` and `weakness` `0x0020` — and C03.D's `vertigo` `0x0001`,
+// `mindStorm` `0x0008` and the three warp bits `0x0080`/`0x0100`/`0x0200` still take the
+// synthetic permanent scalar `curseCastSteps` writes, and adding them here before their own row
+// converts their consumers would give them a carrier nothing reads.
+const DOS_COMBAT_EFFECT_FIELDS = Object.freeze({
+  // A32 binds the bit to the spell twice over: the identical executable `Combat_Effects` table at
+  // `0x2D27E` has entry 4 at `0x2D2A6` naming `Shatter` with mask `0x0010`, and all three
+  // `SPELLDAT.LBX` files give record 88 class byte `+0x15 = 0x10` (class 16, the mundane curse)
+  // and effect word `+0x20 = 0x00000010` — the word the generic class-13/16 resolver ORs into
+  // (`A32.evidence.md` calls it a dword; `A32_spell_effect_mask` reads `uint16_t`, `combat.c`:1620)
+  // the field at `131:0x822E5` (`A32.evidence.md`, *Data binding*; `combat.c`:1780).
+  shatter: 0x0010,
+});
+
+// The one accessor for a DOS battle-curse bit. An unknown key halts for
+// `unitEnchantmentFieldFor`'s reason: a typo is a wiring mistake, not an absent curse.
+function dosCombatEffectFieldFor(key) {
+  const mask = DOS_COMBAT_EFFECT_FIELDS[key];
+  if (!mask) {
+    throw new Error(`dosCombatEffectFieldFor: '${key}' has no DOS Combat_Effects bit. The map `
+      + 'holds the migrated battle curses only (DOS_COMBAT_EFFECT_FIELDS, '
+      + 'Calculator/stats_identity.js); an unmigrated curse still takes its scalar record field.');
+  }
+  return mask;
+}
+
+// Whether the curse stands on the battle unit at this position. `Combat_Effects` is the whole
+// carrier — there is no second layer to OR, unlike the enchantment word's three — and the field
+// is fail-loud rather than defaulted: a record without it has not been through the DOS load
+// clear, and answering `false` would invent the answer.
+function dosCombatEffectPresent(record, key) {
+  const mask = dosCombatEffectFieldFor(key);
+  const word = record && record.Combat_Effects;
+  if (!Number.isInteger(word)) {
+    throw new TypeError(`dosCombatEffectPresent: Combat_Effects=${describeStatedValue(word)}; `
+      + 'expected the integer battle-unit effect word the DOS load clears to 0');
+  }
+  return !!(word & mask);
+}
+
+// C02.D. Shatter's DOS target class: the class-16 human target predicate, as one rule with one
+// home. `c:shatter` is its caller and the comment there owns *which rank* answers the engine's
+// question; this function owns *what the engine asks*.
+//
+// The human cast dispatches SPELLDAT class 16 to target type 11 and admits it only for an enemy
+// battle unit whose live `BATTLE_UNIT.race` is below `RACE_FIRST_FANTASTIC` (`combat.c`:1753-1764,
+// `A32_human_shatter_target`, `131:0x85F0F..0x85F50 160:= com1:=`; A32 finding 1, matching
+// "Target: one normal unit", `Reference docs/CoM helptext.txt`:612). Heroes stay eligible because
+// their race byte is mundane, which A32 states outright: "no Shatter path rejects `Hero_Slot >= 0`".
+//
+// The **controller** half of that helper is not a term here. `bu->controller_idx == 0` rejects the
+// caster's own units, so the test the engine makes is "the target is not mine"; the calculator has
+// one unit and one card, a curse's caster is by construction the other player, and every cast
+// record it builds carries `owner_idx: 0` (`cast_execution.js`). So the term is satisfied by
+// construction rather than modelled, and spelling it as `controller_idx !== 0` — the buff
+// handlers' test inverted — would refuse every card instead.
+//
+// The race read is the byte, not the Fantastic flag, and that is a change of answer rather than of
+// spelling: a non-Fantastic unit carrying a realm race (Sanctify's `u.race = 'Life'`, or a
+// `normal_death` card) has a race byte at or above 15 and the engine refuses it, while the
+// `isNormalUnitType(unitTypeAt(u))` term this replaces admitted it. `dosRaceByteForGate` is the
+// one home for that comparison (G05.D).
+//
+// **A32 says no calculator change is needed here, and this overrides that.** Its scope section
+// concludes "This confirms the calculator's existing normal-unit-plus-hero scope; no calculator
+// behavior, specification, or test change is needed" (`A32.evidence.md`:14-18). The argument it
+// rests on is that all 35 `isHero` records in the MoM 1.31 roster carry `baseFantastic: false`,
+// which shows the two formulations agree on *shipped roster records*. It does not extend to the
+// cards this calculator can build: a custom unit stating a realm race with the Fantastic flag
+// clear, and a unit a conversion gives `u.race = 'Life'`, are records no roster holds, and the two
+// formulations answer differently for both.
+function dosShatterTargetClassAdmitted(record, site) {
+  // Fail loud rather than defaulting, as `survivalInstinctActiveForUnit` does at the sibling race
+  // gate (`combat_abilities.js`): `dosRaceByteForGate` answers `-1` for an absent race, which this
+  // comparison would read as *admitted*, so a record that never reached the gate at all would pass
+  // it in silence.
+  if (!record || typeof record !== 'object') {
+    throw new TypeError(`${site}: the unit record is ${describeStatedValue(record)}, not a record. `
+      + 'This block compares the running record\'s own `race` byte against a race threshold.');
+  }
+  // The literal 15 is `RACE_FIRST_FANTASTIC` (`combat.c`:143, with :143-152 enumerating the
+  // 0x10..0x15 realms above it), spelled as the two existing `dosRaceByteForGate` gates spell it.
+  // The engine's human compare is **signed** - `(int8_t)bu->race < RACE_FIRST_FANTASTIC`, whose
+  // `JGE` A32 flags at `A32.evidence.md`:57-61, against the AI path's `(uint8_t)` - and over
+  // `DOS_RACE_BYTES`' 0..21 the two widths agree, so the table's answer is the byte's answer.
+  return dosRaceByteForGate(record.race, site) < 15;
+}
 
 // The one accessor for a carrier identity. It answers the version question every reader of the
 // map now has to ask, and returns `null` where this build holds no such carrier. An unknown key

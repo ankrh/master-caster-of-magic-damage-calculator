@@ -675,6 +675,27 @@ function dosC01KeyInScope(version, source, key) {
   return MOM_ONLY_CARRIER_VERSIONS.includes(version)
     && DOS_C01_CONCEALMENT_CAST_KEYS.includes(key);
 }
+// C02.D: Shatter, every DOS build's. This is the first migrated **battle curse** on the DOS side
+// and the first DOS cast whose store is not the enchantment word: `BATTLE_UNIT.Combat_Effects`
+// has one home, `DOS_COMBAT_EFFECT_FIELDS` in `stats_identity.js`, and this helper repeats none of
+// it.
+//
+// There is no version narrowing, unlike C01.D's and C04.D's neighbours above: all three builds
+// allocate the same `Combat_Effects` bit for the same spell, so no build reuses the slot.
+//
+// The admission is neither the non-class form those rows take nor C08.D's class-15 form. Shatter
+// has a recorded SPELLDAT class — 16, the mundane curse, record 88's `+0x15` byte in all three
+// `SPELLDAT.LBX` files (A32, *Data binding*) — and the human cast dispatches that class to target
+// type 11, whose whole predicate is the enemy/race pair in `A32_human_shatter_target`
+// (`combat.c`:1753-1764). `dosShatterTargetClassAdmitted` is the one home for the race half and
+// the one home for why the enemy half is satisfied by construction here.
+const DOS_C02_BATTLE_CURSE_CAST_KEYS = Object.freeze(['shatter']);
+function dosC02KeyInScope(version, source, key) {
+  if (version.startsWith('com2')) return false;
+  // An enchantment-drawer control with no innate half, so only the marked context states a cast.
+  if (source !== 'markedAbilities') return false;
+  return DOS_C02_BATTLE_CURSE_CAST_KEYS.includes(key);
+}
 // C04.D: Black Channels, the two MoM builds' alone.
 //
 // The version narrowing is the slot-ownership kind again, and it is the exact complement of
@@ -1591,6 +1612,10 @@ function selectUnitCastExecution(input) {
   // C01.D / C01.M: a marked Righteousness or Resist Magic selects native execution on its own.
   const dosC01Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     dosC01KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // C02.D: a marked Shatter selects native execution on its own, on every DOS build. There is no
+  // modern counterpart: C02.M owns that half of the row.
+  const dosC02Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    dosC02KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // C04.D: a marked Black Channels selects native execution on its own. There is no modern
   // counterpart: the modern engines allocate no Black Channels carrier at all.
   const dosC04Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
@@ -1609,7 +1634,7 @@ function selectUnitCastExecution(input) {
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
-    || dosC04Domain
+    || dosC04Domain || dosC02Domain
     || modernC08Domain || modernC11Domain || modernG01Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -1750,6 +1775,10 @@ function unitCastDomain(input) {
       // C04.D: Black Channels, the two MoM builds' alone — CoM 1 holds Animated in 0x10, and the
       // modern engines allocate no such flag, so no modern clause stands beside this one.
       if (dos && dosC04KeyInScope(input.version, source, key)) continue;
+      // C02.D: Shatter, every DOS build's - all three allocate the same `Combat_Effects` bit. No
+      // modern clause stands beside this one: C02.M owns the modern cell, so a modern card
+      // marking the key keeps falling through to the reasons list below.
+      if (dos && dosC02KeyInScope(input.version, source, key)) continue;
       // C01.M: the modern half, Resist Magic alone. Invisibility and Magic Immunity are the row's
       // other two cells and are unbuilt, so a modern card marking either keeps falling through to
       // the reasons list below and the whole run stays flat. Magic Immunity additionally has a
@@ -1923,6 +1952,14 @@ function buildUnitCastProgram(version) {
           // three builds `blackChannelsCastSteps` returns no step for the clear to reposition and
           // the control is hidden anyway (`enchantments.js`, `MoM only`).
           ...(MOM_ONLY_CARRIER_VERSIONS.includes(version) ? { blackChannels: false } : {}),
+          // C02.D: Shatter, cleared on the three DOS builds and there alone. The clear does the
+          // same job as its neighbours' - the admitted handler's native write becomes the only
+          // route into `Combat_Effects`, where leaving the mark set would let
+          // `debuffs:shatter:cast` fire as well and OR the bit twice. The narrowing is C05.a.D's
+          // and C01.M's: the modern builds offer the control and have no handler for it, because
+          // C02.M owns that cell, so clearing it there would delete the curse instead of
+          // repositioning it.
+          ...(modern ? {} : { shatter: false }),
           // C01.M: Resist Magic, cleared on the two modern builds alone and for the same reason.
           // The DOS builds hold the carrier too, but the key is not an admitted cast there - C01.D
           // owns that cell - so clearing the mark would delete the effect rather than reposition
@@ -3394,6 +3431,69 @@ function buildUnitCastProgram(version) {
       };
     }
   }
+  // C02.D: Shatter's cast, the first migrated DOS battle curse. Its native writer is the
+  // `curseCastSteps` body the temporary flat placement uses, so the handler supplies admission
+  // and continuation only and no second writer appears.
+  //
+  // The write routine targets `calculated`, and the layer is the engine's rather than a default:
+  // the class-13/16 resolver ORs the effect word into `BATTLE_UNIT.Combat_Effects`
+  // (`combat.c`:1780, 131:0x822E5 160:= com1:=), the battle unit, which is this record. It is the
+  // opposite choice from C04.D's next door and for the same kind of reason - that cast is an
+  // *overland* enchantment whose store is `_UNITS[]`, this one is a combat curse whose store no
+  // permanent record has a field for. Nothing rebuilds `Combat_Effects` between recalculations:
+  // the only assignment is at unit load (`unitcalc.c`:2007), which `dos.load.typeImportAndClears`
+  // already mirrors, so a bit set here survives `continueDosCombatCast`'s constructor and
+  // battlefield passes exactly as the engine's does.
+  //
+  // All three DOS builds are in this block; the scope helper says why none is excluded. The
+  // admission is the class-16 human target predicate, whose two terms and their addresses have one
+  // home in `dosShatterTargetClassAdmitted` (`stats_identity.js`), plus the immunity refusal
+  // `curseRefusedByImmunity` states for every curse. Both are the same predicates the source
+  // step's own gate applies at the same rank, so an admitted request cannot then write nothing.
+  if (!modern) {
+    const curseKeys = DOS_C02_BATTLE_CURSE_CAST_KEYS
+      .filter(key => dosC02KeyInScope(version, 'markedAbilities', key));
+    const curseMarked = Object.fromEntries(curseKeys.map(key => [key, true]));
+    for (const sourceStep of curseCastSteps(version, curseMarked, false)) {
+      const key = sourceStep.sourceId;
+      if (!curseKeys.includes(key)) continue;
+      make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
+      program.handlers[key] = {
+        admit: (state, request, read) => {
+          // The record the two predicates read, assembled from the tracked reads rather than
+          // taken whole, so the admission's dependencies are the ones it declares.
+          const record = {
+            race: read('calculated', 'race'),
+            magicImmunity: read('calculated', 'magicImmunity'),
+            illusionImmunity: read('calculated', 'illusionImmunity'),
+            // No `trueSight` member: the cast record has no such field, and on a DOS build the
+            // predicate's True Sight term is the `0x00400000` enchantment bit below, which is the
+            // engine's own carrier. Both are Illusion-side terms and Shatter is not an
+            // Illusion-gated curse in any case (`ILLUSION_IMMUNITY_GATED_CURSES`).
+            enchantments: read('calculated', 'enchantments'),
+          };
+          if (curseRefusedByImmunity(record, key, version, false)) {
+            return { admitted: false, reason: `${key} is refused by an immunity standing on the target` };
+          }
+          // **The class-16 target class is an unresolved position, not an omitted predicate.**
+          // `A32_human_shatter_target` refuses `(int8_t)bu->race >= RACE_FIRST_FANTASTIC`, and the
+          // engine reads that byte on the battle unit as the last recalculation left it - a
+          // summoned unit's race is written at summon time and the cast reads the converted
+          // record. This rank is `debuffs`, ahead of region `a`, so the conversions
+          // `a:constructCatapult` and `a:summonBranch` have not run and the read here would be of
+          // the unconverted record. `c:shatter` therefore keeps the term at the rank that answers
+          // it (`stats_sequence.js` carries the argument), and this admission does not restate it:
+          // putting it in both places would let the two ranks disagree, and putting it only here
+          // would admit Shatter on a CoM 1 combat-summoned Catapult the engine refuses. What rank
+          // a DOS cast request should read a converted record at is the open question, and it is
+          // left open rather than filled with the nearer answer.
+          return { admitted: true, reason: 'no refusing immunity; the class-16 target class is read at c:shatter' };
+        },
+        writeRoutine: `${key}.write`,
+        continue: (state, request) => continueDosCombatCast(state, routines, request),
+      };
+    }
+  }
   // C01.M: Resist Magic's cast, the modern half of C01. Its native writer is the
   // `permanentCastFlagSteps` body the temporary flat placement uses, so the handler supplies
   // admission and continuation only and no second writer appears.
@@ -3634,6 +3734,15 @@ function qualifyUnitCastInputs(input, program) {
       // form, its eligibility tests sitting outside the reconstructed overland unit.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/overland.c' };
+    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+        && dosC02KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C02.D. Unlike its three DOS neighbours above this cell needs no non-class form: A32 gives
+      // the spell a recorded SPELLDAT class, 16, and its human target type, 11, so the admission
+      // is the engine's own at `combat.c`:1753-1764 / 131:0x85F0F..0x85F50. The writer is the
+      // class-13/16 resolver's OR at 131:0x822E5, and the consumer is the recompute block at
+      // 131:0x90AD1 / 160:0x90AD1 / com1:0x907DC, whose addresses the step bodies carry.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/DOS reconstructed/A32.evidence.md' };
     } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
         && modernC01KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C01.M. `spells.ini` [41] supplies the group (1) and the casting location (2, the legend's

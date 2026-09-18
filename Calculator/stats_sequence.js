@@ -2150,10 +2150,37 @@ function magicCalcBinaryStatSteps(ctx) {
     // this step already *is* that record and the read needs no projection ahead of the run
     // (F188, F246). Warlord's chain does rank `d:spiritLink` after this step, and there the
     // `isWarlord` disjunct short-circuits the identity term away before it is evaluated.
+    // C02.D changes two things on the DOS arm and deliberately leaves the paragraph above standing.
+    //
+    // The **flag read becomes the carrier read**: `BUE_SHATTER` in `BATTLE_UNIT.Combat_Effects`,
+    // the store A32 located, instead of the synthetic permanent scalar the cast used to write. The
+    // three modern-family builds keep the scalar - C02.M owns that cell.
+    //
+    // The **target-class term stays at this rank**, and stays here rather than moving to the
+    // migrated cast's own gate, which is where the engine makes it. The paragraph above is why:
+    // the engine writes a summoned unit's race at summon time and reads it at cast time, so its
+    // one read is of the converted record, while `debuffs` ranks *ahead* of region `a` and an
+    // `a:constructCatapult` or `a:summonBranch` conversion would not yet have run. Reading it at
+    // the cast would admit Shatter on a CoM 1 combat-summoned Catapult the engine refuses.
+    // `c:shatter` ranks after every conversion in all four chains that evaluate the term, so this
+    // rank is the one that answers the engine's question, and the F188/F246 argument above is
+    // unchanged by the migration. **Where the term belongs once a DOS cast can read a converted
+    // record is unresolved**, and is named as unresolved at the handler
+    // (`cast_execution.js`) rather than filled in with the nearer rank.
+    //
+    // What the migration does change here is the **spelling**, and that is a changed answer rather
+    // than a restatement. `dosShatterTargetClassAdmitted` (`stats_identity.js`) is the one home for
+    // it: the engine compares the race byte, `(int8_t)bu->race < RACE_FIRST_FANTASTIC`, where this
+    // term read the Fantastic flag through `isNormalUnitType(unitTypeAt(u))`. The two disagree on a
+    // non-Fantastic unit carrying a realm race - a `normal_life` card, or a unit a conversion gave
+    // `u.race = 'Life'` - which the byte refuses and the flag admitted.
     // PROVENANCE[shatter]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:23:9d5c1cf547d632005ddeebe5 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:15:b34c35cb9bf68bf3402e6d27
     statStep({ id: 'shatter', phase: 'c', writes: ['atk', ...strengthFields],
-      when: u => !!u.shatter
-        && (isWarlord || isNormalUnitType(unitTypeAt(u)) || unitTypeAt(u) === 'hero'),
+      when: u => (!String(version).startsWith('com2_')
+        ? dosCombatEffectPresent(u, 'shatter')
+          && dosShatterTargetClassAdmitted(u, `Shatter ${version} c:shatter target class`)
+        : !!u.shatter
+          && (isWarlord || isNormalUnitType(unitTypeAt(u)) || unitTypeAt(u) === 'hero')),
       apply: u => {
         if (u.atk > 0) u.atk = 1;
         for (const c of channels) {

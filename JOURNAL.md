@@ -4,6 +4,60 @@
 
 # Journal
 
+## 2026-09-18 - C02.D Shatter, the first DOS battle curse off the permanent record
+
+The DOS battle curses are not in the enchantment word. `BATTLE_UNIT.Combat_Effects` is a separate
+16-bit field at `+0x22` (`combat.c`:5995) with its own bit list (`unitcalc.c`:107-118), so
+`UNIT_ENCHANTMENT_FIELDS` could not carry them: its `dos` masks name bits of the 32-bit word
+`unitEnchantmentPresent` ORs across three layers, and there is no second layer here. A separate map
+`DOS_COMBAT_EFFECT_FIELDS` was the answer, and it is the shape C04.D declined to invent for the
+mutation byte - the difference being that this row has a consumer waiting for it, while the
+Chaos Channels cells had none.
+
+**The interesting part was not the carrier, it was the gate.** `c:shatter` carried
+`isNormalUnitType(unitTypeAt(u)) || unitTypeAt(u) === 'hero'` inside the recompute step, above a
+comment that already said the term does not belong there - A32 finding 6 is that the consumer
+carries "no race, hero, or unit-type test" - and that it sat there only because "a targeting
+restriction has no chain position". Migrating the cast gave it one. Two things changed with it:
+
+- The **rank** looked like it should move from region `c` to `debuffs`, and must not. `debuffs`
+  ranks before region `a`, so `a:constructCatapult` and `a:summonBranch` have not run there, while
+  the engine writes a summoned unit's race at summon time and reads it at cast time. The first
+  revision moved it and the review caught it: a CoM 1 combat-summoned Catapult marking Shatter
+  reads 0.400 with the gate at the cast against 2.400 with it at `c:shatter`, and the engine gives
+  2.400. Nothing in the corpus reached that combination before; a fixture does now. Where a DOS
+  cast request *should* read a converted record is left named as unresolved at the handler.
+- The **spelling** moved from the Fantastic flag to the race byte, `dosRaceByteForGate(race) < 15`,
+  which is what `A32_human_shatter_target` compares. That is a changed *answer*: a `normal_life`
+  card, or anything a conversion gave a realm race without the Fantastic flag, was admitted before
+  and is refused now.
+
+The corpus could not have caught any of it. `shatterBeforeSupremeLightCoM` was the only DOS Shatter
+fixture, it states a To Hit override (so its run stays flat, and a stated threshold leaves the DOS
+cast closure unqualified) and its unit carries no established race. Three fixtures were added: an
+admitted and a refused MoM 1.31 card, both reaching `mode: 'cast'`, and the CoM 1 Catapult above.
+
+The spelling change also **overrides an explicit conclusion of the evidence it cites**. A32's scope
+section says outright "no calculator behavior, specification, or test change is needed", resting on
+all 35 MoM 1.31 hero records carrying `baseFantastic: false` - which shows the two formulations
+agree on shipped roster records, and says nothing about a custom card stating a realm race with the
+flag clear, or a unit a conversion gave one. Worth knowing that an evidence file's "no change
+needed" can be scoped to the roster without saying so.
+
+Two AI/human path facts worth not re-deriving. `A32_ai_shatter_candidate` and
+`A32_human_shatter_target` are different predicates and only the second is a human cast: the record
+effect-mask test, CoM 1's `0x52` conflict mask, CoM 1's melee/ranged > 2 island and MoM's
+Righteousness rejection are all inside the AI one, and A32 finding 4 says they affect AI target
+choice rather than the target kinds a human may choose. And the human predicate's opening
+`bu->controller_idx == 0` refusal cannot be modelled here at all: every cast record the calculator
+builds carries `owner_idx: 0`, so the buff handlers' `controller_idx !== 0` inverted would refuse
+every card, while the term is satisfied by construction for a curse whose caster is the opponent.
+
+Sizing: 1 of 3 cells. `weakness` `0x0020` is the same shape and should be cheap. `blackSleep`
+`0x0040` is not - its consumers are outside the stat chain entirely (`combat.js`:150-151, :960,
+`combat_special_attacks.js`:472) and the group scope asks to separate its immediate continuation
+from later recalculation, which is a second question the carrier migration does not answer.
+
 ## 2026-09-17 - What the orchestrator got wrong, and why the briefs caught it
 
 Eleven corrections to the main agent's own claims across this batch. Worth recording because the

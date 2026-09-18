@@ -110,7 +110,14 @@ function prepareUnitStatCalculation(input, castMode = false) {
       EnchantmentFlags: { EncSanctify: false, EncMagic: false, EncBless: false,
         EncHolyArmor: false, EncInvulnerability: false, EncUndead: false },
       ItemEnchantmentFlags: {}, CombatEnchantmentFlags: {}, OverlandEnchantmentFlags: {} }
-      : { enchantments: 0, item_enchantments: 0, Weapon_Plus1: 0 }),
+      // C02.D adds `Combat_Effects`, the DOS battle-unit effect word the migrated battle curses
+      // are stored in. Zero is the engine's own starting value rather than a convenience default:
+      // the unit-load routine assigns `bu->Combat_Effects = 0` (`unitcalc.c`:2007) and the cast
+      // path's `dos.load.typeImportAndClears` already clears the same field
+      // (`cast_execution.js`). Seeding it here is what lets the flat and cast paths read one
+      // carrier; `dosCombatEffectPresent` is fail-loud precisely so an unseeded record halts
+      // instead of reading as uncursed.
+      : { enchantments: 0, item_enchantments: 0, Weapon_Plus1: 0, Combat_Effects: 0 }),
     // The stat fields at their zero defaults; the real base values are the base phase's own
     // writes, which is why these are placeholders rather than the input's numbers.
     res: 0, def: 0, atk: 0, hp: 0, figs: 0, gaze: 0, doomGaze: 0,
@@ -3093,6 +3100,15 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // states the version fact at the read. CoM 1 holds Animated in the 0x10 slot and the modern
   // engines allocate nothing there, so `unitEnchantmentFieldFor` answers `null` and the
   // projection does not run.
+  // C02.D adds Shatter, and its guard is the build family rather than a carrier lookup: the
+  // control is offered on all five builds, three of them now carry the curse in
+  // `BATTLE_UNIT.Combat_Effects` and the two modern ones still carry it in the scalar C02.M owns.
+  // Projecting on a modern build would publish `shatter: false` over the card's own mark and
+  // delete the curse, which is Animate Dead's failure mode next door.
+  if (!version.startsWith('com2_')) {
+    const present = dosCombatEffectPresent(statUnit, 'shatter');
+    if (present || 'shatter' in grantedAbilities) grantedAbilities.shatter = present;
+  }
   if (unitEnchantmentFieldFor('blackChannels', version)) {
     const present = unitEnchantmentPresent(statUnit, version, 'blackChannels', statRunContext.base);
     if (present || 'blackChannels' in grantedAbilities) grantedAbilities.blackChannels = present;
