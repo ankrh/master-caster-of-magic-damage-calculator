@@ -1265,6 +1265,10 @@ const TEST_TREE = [
           'shatterCastRefusedFantasticCoM2',
           'shatterCastAdmittedFantasticWarlord',
           'shatterCastRefusedMagicImmunityWarlord',
+          'warpAttackCastAdmittedMoM131',
+          'warpResistCastAdmittedMoM131',
+          'warpAttackAndDefenseCastOneRecordMoM131',
+          'warpCastRefusedMagicImmunityMoM131',
         ],
       },
       {

@@ -3114,6 +3114,18 @@ function prepareUnitStatCalculation(input, castMode = false) {
     const present = unitEnchantmentPresent(statUnit, version, 'shatter', statRunContext.base);
     if (present || 'shatter' in grantedAbilities) grantedAbilities.shatter = present;
   }
+  // C03.D adds Warp Creature's three, and the guard is the build family rather than a carrier
+  // lookup, the way C02.D's Shatter arm above is: the controls are offered on all five builds,
+  // the three DOS ones now carry the effects in `BATTLE_UNIT.Combat_Effects` and the two modern
+  // ones still carry them in the scalar C03.M owns. There is deliberately **no modern else arm**
+  // here, unlike Shatter's above — projecting `false` over a modern card's own mark would delete
+  // the curse, which is Animate Dead's failure mode below.
+  if (!version.startsWith('com2_')) {
+    for (const key of ['warpAttack', 'warpDefense', 'warpResist']) {
+      const present = dosCombatEffectPresent(statUnit, key);
+      if (present || key in grantedAbilities) grantedAbilities[key] = present;
+    }
+  }
   if (unitEnchantmentFieldFor('blackChannels', version)) {
     const present = unitEnchantmentPresent(statUnit, version, 'blackChannels', statRunContext.base);
     if (present || 'blackChannels' in grantedAbilities) grantedAbilities.blackChannels = present;

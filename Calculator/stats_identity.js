@@ -1451,6 +1451,54 @@ function dosShatterCastBody(version, marked, eyeOfHeaven) {
   };
 }
 
+// C03.D. Warp Creature's DOS body, one per chosen effect. It is the same shape as
+// `dosShatterCastBody` next door — the `BUE_*` store and the gate that admits it — and it is a
+// factory rather than three functions because the three cells differ in exactly one thing, the
+// bit, which `DOS_COMBAT_EFFECT_FIELDS` already names.
+//
+// **One cast sets one bit**, and that is the whole of what F250.3's writer selection decides.
+// The spell's own helper at `0xAE020` (reached from the id-89 caller's far call at `0x82DA3`,
+// operand `0428:002A`, in every build) picks which of the three masks to OR, and the two engine
+// families pick differently: 1.31 maps an opaque helper's 1/2/3 to Attack/Defense/Resistance and
+// *retries* when the chosen bit already stands, while CP 1.60 and CoM 1 run a bounded cascade
+// whose every completed path ends in exactly one OR-store
+// (`Reference docs/DOS reconstructed/F250.3.warp.evidence.md`, *Result*). Neither family can
+// produce two bits from one cast, and neither is a term of admission: the choice happens after
+// the resistance gate at `0x82D91` has already admitted the cast.
+//
+// So the calculator's three independent controls are **three stated outcomes**, not one cast
+// sampled three ways, and that is why each gets its own step with its own gate rather than one
+// step choosing among them. A card marking two of them states two casts, which both families
+// reach — 1.31 by retrying past the bit it already set, 1.60/CoM 1 by the cascade's later arms —
+// and the calculator does not model which cast came first, because the stores commute: each is an
+// OR of a distinct bit into the same word.
+//
+// What is **not** modelled, and is named here rather than filled in: 1.31's retry has no local
+// limit, so an all-three-set record is an unbounded loop in the engine. The evidence declines to
+// call that infinite (it would additionally need unchanged memory and a helper restricted to
+// 1..3), and the calculator has no cast history in which a third mark could be the cast that
+// hangs. A card with all three marked is read as the three effects standing, which is the state
+// the consumers see either way.
+function dosWarpCastBody(key, version, marked, eyeOfHeaven) {
+  return {
+    sourceId: key, sourceLabel: CURSE_CAST_LABELS[key],
+    writes: ['Combat_Effects'], recordValues: true,
+    // The immunity refusal is the whole gate, and unlike Shatter's there is no target class
+    // beside it. That is a statement about the **reconstructed extent**, not a closed question:
+    // within it the writer is invoked on the resistance gate's signed-positive return at
+    // `0x82D91` alone, and no target-class predicate appears - but the class-5 prefix's opaque
+    // call `0418:0043` and the excluded sibling bodies leave full admission outside the unit
+    // (`F250.3.warp.evidence.md`, *Named routing and scope*). So none is invented here, and none
+    // is claimed absent either; this is the same shape C02.D kept open for the class-16 race read.
+    // The resistance roll itself is not a term: the calculator's stated convention is that a
+    // landed curse passed it (`CLAUDE.md`).
+    when: u => !!marked[key] && !curseRefusedByImmunity(u, key, version, eyeOfHeaven),
+    apply: u => {
+      u.Combat_Effects = (u.Combat_Effects | dosCombatEffectFieldFor(key)) >>> 0;
+    },
+  };
+}
+
 // C02.M. Shatter's modern body, and it is a separate function beside `dosShatterCastBody` for the
 // same reason that one is beside `curseCastSteps`' `cast` helper: the store is a native carrier
 // rather than the synthetic scalar the eight unmigrated curses share.
@@ -1529,12 +1577,20 @@ function curseCastSteps(version, marked, eyeOfHeaven) {
         : modernShatterCastBody(version, marked, eyeOfHeaven)) }),
     // PROVENANCE[vertigo:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F250.2 establishes modern BaseUnits.CombatEnchantmentFlags stores and existing recalculation copies/aggregates that layer. Local modern group/index assignments and selected call order are known. F250.4 supplies local Illusion-refusal evidence and conditional named caller/flag links. Runtime installation, full admission and equivalence to this undifferentiated flag step remain open. DOS A32 owns the generic class13/16 battle store, and named binding remains open. See Reference docs/DOS reconstructed/F250.3.reconciliation.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
     statStep({ id: 'vertigo:cast', phase: 'debuffs', ...cast('vertigo') }),
-    // PROVENANCE[warpAttack:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F250.2 maps WarpCreatureEffect to BaseUnits.CombatEnchantmentFlags indices 6/7/8. Caller admission, clearing and equivalence to this undifferentiated flag step remain open. F250.3 maps the DOS writer to battle Combat_Effects bits 0x80/0x100/0x200 and versioned local recalculation. Runtime binding, enclosing admission and full-pass equivalence remain conditional. See Reference docs/DOS reconstructed/F250.3.warp.evidence.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
-    statStep({ id: 'warpAttack:cast', phase: 'debuffs', ...cast('warpAttack') }),
-    // PROVENANCE[warpDefense:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F250.2 maps WarpCreatureEffect to BaseUnits.CombatEnchantmentFlags indices 6/7/8. Caller admission, clearing and equivalence to this undifferentiated flag step remain open. F250.3 maps the DOS writer to battle Combat_Effects bits 0x80/0x100/0x200 and versioned local recalculation. Runtime binding, enclosing admission and full-pass equivalence remain conditional. See Reference docs/DOS reconstructed/F250.3.warp.evidence.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
-    statStep({ id: 'warpDefense:cast', phase: 'debuffs', ...cast('warpDefense') }),
-    // PROVENANCE[warpResist:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F250.2 maps WarpCreatureEffect to BaseUnits.CombatEnchantmentFlags indices 6/7/8. Caller admission, clearing and equivalence to this undifferentiated flag step remain open. F250.3 maps the DOS writer to battle Combat_Effects bits 0x80/0x100/0x200 and versioned local recalculation. Runtime binding, enclosing admission and full-pass equivalence remain conditional. See Reference docs/DOS reconstructed/F250.3.warp.evidence.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
-    statStep({ id: 'warpResist:cast', phase: 'debuffs', ...cast('warpResist') }),
+    // C03.D. The three Warp Creature steps below take the evidenced battle store on the three DOS
+    // builds, the way Shatter's does above. They are three steps for one spell, and
+    // `dosWarpCastBody` is the one home for why that reads the engine correctly rather than
+    // splitting a single cast into three. Their modern arms are C03.M's and still take the
+    // synthetic scalar.
+    // PROVENANCE[warpAttack:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=the DOS half is located - F250.3 reconstructs SPELLDAT record 89's class-5 routing through the dispatcher [81F4C,81F6F) and the id-89 caller at 0x82D59 to the writer at 0xAE020, whose three OR-stores are battle Combat_Effects 0x0080/0x0100/0x0200 and whose consumers are 131:[90A23,90A66)/[90A66,90AAD)/[90AAD,90ACE) 160:= com1:[90749,90776)/[90776,90795)/[90795,907AA). Two things inside the DOS half stay open and are not defaulted: full admission is outside that unit (the class-5 prefix's opaque 0418:0043 call and the excluded sibling bodies), and the post-cast continuation is version-split - 1.31 and 1.60 call BU_Construct at 0x82DFD and BU_Apply_Battlefield_Effects at 0x82E16 from the id-89 caller's local tail, while CoM 1 jumps from 0x82DAC to the external 0x82E53 boundary and performs none of it, so no recalculation is placed on its cast path. Reusing continueDosCombatCast on all three is the migration's assumption, named at the handler. The modern half of this shared id is not located either: F250.2 maps WarpCreatureEffect to BaseUnits.CombatEnchantmentFlags indices 6/7/8, while caller admission, clearing and equivalence to the undifferentiated modern flag step remain open, and C03.M owns that half. What remains unverified on both sides is the assumption every debuffs cast step makes, that the card's mark is evidence the cast landed, which CLAUDE.md states as a deliberate deviation rather than a source gap. See Reference docs/DOS reconstructed/F250.3.warp.evidence.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
+    statStep({ id: 'warpAttack:cast', phase: 'debuffs',
+      ...(dos ? dosWarpCastBody('warpAttack', version, marked, eyeOfHeaven) : cast('warpAttack')) }),
+    // PROVENANCE[warpDefense:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=the DOS half is located - F250.3 reconstructs SPELLDAT record 89's class-5 routing through the dispatcher [81F4C,81F6F) and the id-89 caller at 0x82D59 to the writer at 0xAE020, whose three OR-stores are battle Combat_Effects 0x0080/0x0100/0x0200 and whose consumers are 131:[90A23,90A66)/[90A66,90AAD)/[90AAD,90ACE) 160:= com1:[90749,90776)/[90776,90795)/[90795,907AA). Two things inside the DOS half stay open and are not defaulted: full admission is outside that unit (the class-5 prefix's opaque 0418:0043 call and the excluded sibling bodies), and the post-cast continuation is version-split - 1.31 and 1.60 call BU_Construct at 0x82DFD and BU_Apply_Battlefield_Effects at 0x82E16 from the id-89 caller's local tail, while CoM 1 jumps from 0x82DAC to the external 0x82E53 boundary and performs none of it, so no recalculation is placed on its cast path. Reusing continueDosCombatCast on all three is the migration's assumption, named at the handler. The modern half of this shared id is not located either: F250.2 maps WarpCreatureEffect to BaseUnits.CombatEnchantmentFlags indices 6/7/8, while caller admission, clearing and equivalence to the undifferentiated modern flag step remain open, and C03.M owns that half. What remains unverified on both sides is the assumption every debuffs cast step makes, that the card's mark is evidence the cast landed, which CLAUDE.md states as a deliberate deviation rather than a source gap. See Reference docs/DOS reconstructed/F250.3.warp.evidence.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
+    statStep({ id: 'warpDefense:cast', phase: 'debuffs',
+      ...(dos ? dosWarpCastBody('warpDefense', version, marked, eyeOfHeaven) : cast('warpDefense')) }),
+    // PROVENANCE[warpResist:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=the DOS half is located - F250.3 reconstructs SPELLDAT record 89's class-5 routing through the dispatcher [81F4C,81F6F) and the id-89 caller at 0x82D59 to the writer at 0xAE020, whose three OR-stores are battle Combat_Effects 0x0080/0x0100/0x0200 and whose consumers are 131:[90A23,90A66)/[90A66,90AAD)/[90AAD,90ACE) 160:= com1:[90749,90776)/[90776,90795)/[90795,907AA). Two things inside the DOS half stay open and are not defaulted: full admission is outside that unit (the class-5 prefix's opaque 0418:0043 call and the excluded sibling bodies), and the post-cast continuation is version-split - 1.31 and 1.60 call BU_Construct at 0x82DFD and BU_Apply_Battlefield_Effects at 0x82E16 from the id-89 caller's local tail, while CoM 1 jumps from 0x82DAC to the external 0x82E53 boundary and performs none of it, so no recalculation is placed on its cast path. Reusing continueDosCombatCast on all three is the migration's assumption, named at the handler. The modern half of this shared id is not located either: F250.2 maps WarpCreatureEffect to BaseUnits.CombatEnchantmentFlags indices 6/7/8, while caller admission, clearing and equivalence to the undifferentiated modern flag step remain open, and C03.M owns that half. What remains unverified on both sides is the assumption every debuffs cast step makes, that the card's mark is evidence the cast landed, which CLAUDE.md states as a deliberate deviation rather than a source gap. See Reference docs/DOS reconstructed/F250.3.warp.evidence.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
+    statStep({ id: 'warpResist:cast', phase: 'debuffs',
+      ...(dos ? dosWarpCastBody('warpResist', version, marked, eyeOfHeaven) : cast('warpResist')) }),
     // PROVENANCE[mindStorm:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F250.2 establishes modern BaseUnits.CombatEnchantmentFlags stores and existing recalculation copies/aggregates that layer. Local modern group/index assignments and selected call order are known. F250.4 supplies local Illusion-refusal evidence and conditional named caller/flag links. Runtime installation, full admission and equivalence to this undifferentiated flag step remain open. DOS F250.3 mind-truesight subunit reconstructs the battle writer, with named runtime binding and enclosing timing still conditional. See Reference docs/DOS reconstructed/F250.3.mind-truesight.evidence.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
     statStep({ id: 'mindStorm:cast', phase: 'debuffs', ...cast('mindStorm') }),
     // The Warlord Conjuring Pact script writes current hit/block stats, not a nausea flag.
@@ -1854,11 +1910,11 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
 // and com1:0x907DC all test `BUE_SHATTER`. No build reuses a slot here, so a raw-bit read answers
 // the same question everywhere and no `versions` list is needed.
 //
-// Only `shatter` is listed, because only `shatter` is migrated. C02.D's other two cells —
-// `blackSleep` `0x0040` and `weakness` `0x0020` — and C03.D's `vertigo` `0x0001`,
-// `mindStorm` `0x0008` and the three warp bits `0x0080`/`0x0100`/`0x0200` still take the
-// synthetic permanent scalar `curseCastSteps` writes, and adding them here before their own row
-// converts their consumers would give them a carrier nothing reads.
+// C03.D adds the three Warp Creature bits. What is still absent is still absent for the same
+// reason: C02.D's other two cells — `blackSleep` `0x0040` and `weakness` `0x0020` — and C03.D's
+// own remaining pair, `vertigo` `0x0001` and `mindStorm` `0x0008`, take the synthetic permanent
+// scalar `curseCastSteps` writes, and adding them here before their consumers are converted would
+// give them a carrier nothing reads.
 const DOS_COMBAT_EFFECT_FIELDS = Object.freeze({
   // A32 binds the bit to the spell twice over: the identical executable `Combat_Effects` table at
   // `0x2D27E` has entry 4 at `0x2D2A6` naming `Shatter` with mask `0x0010`, and all three
@@ -1867,6 +1923,23 @@ const DOS_COMBAT_EFFECT_FIELDS = Object.freeze({
   // (`A32.evidence.md` calls it a dword; `A32_spell_effect_mask` reads `uint16_t`, `combat.c`:1620)
   // the field at `131:0x822E5` (`A32.evidence.md`, *Data binding*; `combat.c`:1780).
   shatter: 0x0010,
+  // C03.D. Warp Creature's three, bound the same way twice over. `unitcalc.c`:113-115 names
+  // `BUE_WARPED_ATTACK` `0x0080`, `BUE_WARPED_DEFENSE` `0x0100` and `BUE_WARPED_RESIST` `0x0200`
+  // from the consumer side, and F250.3's reconstruction of the spell's own writer at `0xAE020`
+  // ORs those same three masks from the producer side, matching them consumer-for-consumer
+  // (`F250.3.warp.evidence.md`, *Result*): `131:[90A23,90A66)` `160:=` `com1:[90749,90776)` for
+  // Attack, `131:[90A66,90AAD)` `com1:[90776,90795)` for Defense and `131:[90AAD,90ACE)`
+  // `com1:[90795,907AA)` for Resistance. The record is SPELLDAT 89, class 5, realm byte 2 in
+  // every build, routed through the dispatcher at `[81F4C,81F6F)` to the class-5 table entry at
+  // `0x82B84` and the id-89 caller at `0x82D59`.
+  //
+  // Three keys for one spell, and the three-way split is the calculator's control surface rather
+  // than the engine's: the engine has one Warp Creature whose writer chooses among three masks,
+  // and the card states which of the three landed. `dosWarpCastBody` is the one home for why that
+  // is a faithful reading.
+  warpAttack: 0x0080,
+  warpDefense: 0x0100,
+  warpResist: 0x0200,
 });
 
 // The one accessor for a DOS battle-curse bit. An unknown key halts for

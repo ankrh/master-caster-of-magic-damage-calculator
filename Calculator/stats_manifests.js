@@ -620,18 +620,25 @@ const CAST_REQUEST_CHAINS = Object.freeze({
   // `debuffs`, which ranks after every `buffs` cast, so a marked immunity or an identity-changing
   // buff is already in place when the curse's own admission runs. Within the `debuffs` rank
   // nothing ranks it against the unmigrated curses, which still take their flat placement.
+  // C03.D adds Warp Creature's three to all three DOS chains - every DOS build allocates the same
+  // three `Combat_Effects` bits for the same spell. They sit after Shatter, and the order within
+  // `debuffs` is this manifest's own ruling as its neighbours' is: no source ranks one curse's
+  // cast against another's. The ruling is inert here because these four requests commute: Shatter
+  // writes the same `Combat_Effects` word, but each of the four ORs a **different bit** into it,
+  // and an OR of disjoint bits is order-free. Why one spell takes three of those bits is
+  // `dosWarpCastBody`'s (`stats_identity.js`) to say, and is not restated here.
   // C01.D adds Righteousness to the two MoM chains and to those alone: CoM 1 renamed the
   // 0x40000000 slot to Shadow Attack, so that build has no such cast to request. It joins the
   // beneficial casts; its origin row is `buffs`, not the `immunities` rank Guardian Wind leads on.
-  'mom_1.31': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'lionheart', 'flameBlade', 'righteousness', 'blackChannels', 'undead', 'shatter']),
-  'mom_cp_1.60.00': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'lionheart', 'flameBlade', 'righteousness', 'blackChannels', 'undead', 'shatter']),
+  'mom_1.31': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'lionheart', 'flameBlade', 'righteousness', 'blackChannels', 'undead', 'shatter', 'warpAttack', 'warpDefense', 'warpResist']),
+  'mom_cp_1.60.00': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'lionheart', 'flameBlade', 'righteousness', 'blackChannels', 'undead', 'shatter', 'warpAttack', 'warpDefense', 'warpResist']),
   // C09.c.D adds Land Linking, CoM 1's alone among the DOS builds: MoM keeps Path Finding in the
   // 0x80 slot and compiles no Land Link block.
   // C05.a.D adds Animate Dead, CoM 1's alone among the DOS builds for the same kind of reason
   // Land Linking is: MoM holds Black Channels in the 0x10 slot and compiles no Animated block.
   // There is deliberately no modern entry - the modern admission is unlocated and C05.c.M is
   // blocked on it, so a modern card marking the key keeps selecting flat execution.
-  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'endurance', 'lionheart', 'landLinking', 'animated', 'flameBlade', 'undead', 'shatter']),
+  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'endurance', 'lionheart', 'landLinking', 'animated', 'flameBlade', 'undead', 'shatter', 'warpAttack', 'warpDefense', 'warpResist']),
   // C08.M adds the modern blade/wind pair, and Warlord's Fiery Fury beside them. Guardian Wind
   // leads for the same reason it does on the DOS chains — its origin row is `immunities`. Flame
   // Blade and Fiery Fury are `buffs`, and the fury precedes the blade because the script's

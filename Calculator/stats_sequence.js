@@ -1354,6 +1354,13 @@ function magicCalcBinaryStatSteps(ctx) {
   // :1806-1809) — not by whichever channel a derivation happens to be for. Slots that share a
   // modifier share the decision, which is what one `hitchancebreath` for two breath strengths
   // means; Breath is untouched by all three of these writers.
+  // C03.D. Whether this run's build keeps its battle curses in `BATTLE_UNIT.Combat_Effects`. The
+  // three DOS builds do and the two modern ones do not, and the split is the engine's: the DOS
+  // consumers test a bit of that 16-bit battle field (`unitcalc.c`:107-118) while the modern ones
+  // test a named flag on the calculated record (`Units.RecalculateUnits.pas`). Written once here
+  // because four steps below ask the same question; C02.D's `c:shatter` asked it inline and now
+  // reads this instead.
+  const dosBattleCurse = !String(version).startsWith('com2_');
   const hitTargetValue = (u, target, pick) => {
     const kind = target.kindAt(u);
     for (const context of target.contexts) {
@@ -2102,9 +2109,18 @@ function magicCalcBinaryStatSteps(ctx) {
     // Nothing between the previous step and here is one of CoM 1's post-Warp writes, which is
     // what lets its early Warp and MoM's late one share a position.
     // PROVENANCE[warpAttack]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:9:94df6310cdbc37d8f35f6897 | Reference docs/DOS reconstructed/unitcalc.c@span:10:7afd072fad52d77073116162 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:14:feb1881464c0e2f5a90f9f97
+    // C03.D changes the **flag read into the carrier read** on the three DOS builds, for all
+    // three of these steps: `BUE_WARPED_ATTACK` / `_DEFENSE` / `_RESIST` in
+    // `BATTLE_UNIT.Combat_Effects`, the word F250.3's writer ORs, instead of the synthetic
+    // permanent scalar the cast used to write. Nothing else about these three blocks changes:
+    // each engine's consumer tests its bit and nothing else — `if (bu->Combat_Effects &
+    // BUE_WARPED_ATTACK)` at 131:0x90A26 160:= com1:0x9074C and its two siblings
+    // (`unitcalc.c`) — so there is no target class to place at a rank here, which is the one way
+    // this migration is simpler than Shatter's next door. The two modern builds keep the scalar:
+    // C03.M owns that cell.
     statStep({ id: 'warpAttack', phase: 'c',
       writes: ['atk', ...strengthFields, 'gaze', 'doomGaze'],
-      when: u => !!u.warpAttack,
+      when: u => (dosBattleCurse ? dosCombatEffectPresent(u, 'warpAttack') : !!u.warpAttack),
       apply: u => {
         u.atk = isCoM2 ? Math.trunc(u.atk / 2) : Math.floor(u.atk / 2);
         if (isCoMVersion) {
@@ -2123,14 +2139,15 @@ function magicCalcBinaryStatSteps(ctx) {
       } }),
     // PROVENANCE[warpDefense]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:20:4ade353524404839658c2a92 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:5:f4bf3085892f0c76764a91bc
     statStep({ id: 'warpDefense', phase: 'c', writes: ['def'],
-      when: u => !!u.warpDefense,
+      when: u => (dosBattleCurse ? dosCombatEffectPresent(u, 'warpDefense') : !!u.warpDefense),
       apply: u => {
         u.def = isCoM1 ? Math.trunc(u.def / 3)
           : Math.floor(u.def / (isCoMVersion ? 3 : 2));
       } }),
     // PROVENANCE[warpResist]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:4:af84302cc4211baa873b72e0 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:5:a15539b1a7a69de6c7548391
     statStep({ id: 'warpResist', phase: 'c', writes: ['res'],
-      when: u => !!u.warpResist, apply: u => { u.res = 0; } }),
+      when: u => (dosBattleCurse ? dosCombatEffectPresent(u, 'warpResist') : !!u.warpResist),
+      apply: u => { u.res = 0; } }),
     // Shatter reduces every attack strength to 1. The unit-type expression below is **not** a term
     // of this block: every engine's recalculation block tests the flag alone —
     // `if U.EnchantmentFlags[EncShatter] then` (Units.RecalculateUnits.pas:2341) and
@@ -2206,7 +2223,7 @@ function magicCalcBinaryStatSteps(ctx) {
     // `u.race = 'Life'` - which the byte refuses and the flag admitted.
     // PROVENANCE[shatter]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:23:9d5c1cf547d632005ddeebe5 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:15:b34c35cb9bf68bf3402e6d27
     statStep({ id: 'shatter', phase: 'c', writes: ['atk', ...strengthFields],
-      when: (u, runCtx) => (!String(version).startsWith('com2_')
+      when: (u, runCtx) => (dosBattleCurse
         ? dosCombatEffectPresent(u, 'shatter')
           && dosShatterTargetClassAdmitted(u, `Shatter ${version} c:shatter target class`)
         : unitEnchantmentPresent(u, version, 'shatter', runCtx.base)

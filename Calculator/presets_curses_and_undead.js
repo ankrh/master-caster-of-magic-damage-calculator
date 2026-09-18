@@ -498,6 +498,46 @@ definePresets({
     b: { def: 0, hp: 10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.025 },
   },
+  // C03.D. The three rows below are what makes the DOS Warp Creature migration falsifiable, and
+  // the corpus had nothing that could have done it: every other DOS Warp card states a To Hit or
+  // To Block override, which leaves the DOS cast closure unqualified and keeps its run flat, and
+  // none of them carries an established race either. So the cast route and the three
+  // `Combat_Effects` bits were witnessed nowhere. None of these three states a threshold, for
+  // that reason.
+  warpAttackCastAdmittedMoM131: {
+    desc: 'C03.D. Warp Attack through a qualified cast (mode: cast), not a card mark: the admitted handler ORs BUE_WARPED_ATTACK 0x0080 into BATTLE_UNIT.Combat_Effects, the word the writer at 0xAE020 ORs (F250.3.warp.evidence.md), and the recompute block at 131:0x90A26 halves melee off that bit alone - `bu->melee -= (bu->melee + 1) / 2`, so 6 becomes 3. Three attack dice at the ordinary 30% To Hit against a defender with 0 defence dice: E = 3*0.3 = 0.900, sd = sqrt(3*0.3*0.7) = 0.794. Losing the bit returns the row to the unwarped 6 dice, E = 1.800 at sd 1.122.',
+    version: V_MOM_131,
+    a: { atk: 6, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
+      abilities: { warpAttack: true } },
+    b: { def: 0, hp: 10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
+  },
+  warpResistCastAdmittedMoM131: {
+    desc: 'C03.D. The Resistance choice, on its own bit: the handler ORs BUE_WARPED_RESIST 0x0200 and the recompute block at 131:0x90AB0 zeroes `bu->resist` off it. The Resistance 6 becomes 0, so the attacking Stoning Touch at strength 0 faces a roll it cannot pass and the figure is stoned every time - 10 HP, irreversibly, E = 10.000 at sd 0. The melee die own 0.300 is inside that cap rather than added to it. A wrong or missing bit leaves Resistance at 6, and the same card falls to E = 4.180.',
+    version: V_MOM_131,
+    a: { atk: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
+      abilities: { stoningTouch: 0 } },
+    b: { def: 0, res: 6, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
+      abilities: { warpResist: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000,
+      regDmgToB: 0.300, sdRegDmgToB: 0.458, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
+  },
+  warpAttackAndDefenseCastOneRecordMoM131: {
+    desc: 'C03.D. Two of the three choices on one record, which is what states that the stores are an OR of distinct bits rather than one carrier being assigned. The engine writer picks one mask per cast - 1.31 by a retrying 1/2/3 map - so two marks state two casts, and both bits must stand afterwards. B is warped in Attack and in Defense: BUE_WARPED_ATTACK takes its melee 6 to 3 (131:0x90A26) and BUE_WARPED_DEFENSE takes its defence 1 to 0 (131:0x90A69, `bu->defense -= (bu->defense + 1) / 2`). The attacker four dice then meet no defence die at all, E = 4*0.3 = 1.200 at sd = sqrt(4*0.3*0.7) = 0.917, and the counterattack is three dice against 0 defence, E = 0.900 at sd 0.794. The defender cannot die first, so the counterattack always happens. Keeping only the Attack bit gives 0.972 against 0.900; keeping only the Defense bit gives 1.200 against 1.800.',
+    version: V_MOM_131,
+    a: { atk: 4, def: 0, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
+    b: { atk: 6, def: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
+      abilities: { warpAttack: true, warpDefense: true } },
+    expected: { dmgToA: 0.900, sdDmgToA: 0.794, dmgToB: 1.200, sdDmgToB: 0.917 },
+  },
+  warpCastRefusedMagicImmunityMoM131: {
+    desc: 'C03.D. The refusal arm, which no DOS card had. A *marked* Magic Immunity keeps the whole DOS run flat (C01.D owns that cell), so the witness has to be innate: the MoM 1.31 Sky Drake carries Magic Immunity on its roster template, and the card reaches mode: cast with the request refused. Melee 20 and the Lightning Breath rider 20 both survive unwarped, and both roll in the melee phase at 60% To Hit - the base 30% plus the template To Hit 30 - against 0 defence dice: 40 dice, E = 24.000, sd = sqrt(40*0.6*0.4) = 3.098. Admitting the request would halve the melee alone, MoM Warp Attack not reaching a ranged stat, leaving 10 + 20 = 30 dice and E = 18.000. **This number is not a single-mutation witness and is not claimed as one**, for the reason shatterCastRefusedMagicImmunityWarlord states: the handler admission and the `when` of debuffs:warpAttack:cast apply the same predicate to the same record, so removing either alone leaves 24.000 standing.',
+    version: V_MOM_131,
+    aUnitName: 'Sky Drake',
+    a: { abilities: { warpAttack: true } },
+    b: { def: 0, hp: 50 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 24.000, sdDmgToB: 3.098 },
+  },
   warpDarknessOrderMoM: {
     desc: 'MoM runs Warp Creature last in the recompute (0x90A63), so Darkness\'s +1 on a Death creature is already in the melee it halves: floor((4+1)/2)=2.',
     version: V_MOM_131,

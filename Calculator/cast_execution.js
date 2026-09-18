@@ -696,6 +696,32 @@ function dosC02KeyInScope(version, source, key) {
   if (source !== 'markedAbilities') return false;
   return DOS_C02_BATTLE_CURSE_CAST_KEYS.includes(key);
 }
+// C03.D: Warp Creature, every DOS build's. The store is the same `BATTLE_UNIT.Combat_Effects`
+// C02.D's Shatter uses and `DOS_COMBAT_EFFECT_FIELDS` (`stats_identity.js`) remains its one home.
+//
+// There is no version narrowing here either: F250.3 reconstructs the same writer at `0xAE020` in
+// all three builds, reached by the same class-5 routing from the same SPELLDAT record 89, and the
+// three masks it ORs are the same three every build's recompute consumes.
+//
+// Three keys, one spell. The engine's writer chooses **one** of the three masks per cast - 1.31 by
+// a retrying 1/2/3 map, CP 1.60 and CoM 1 by a bounded cascade whose every path ends in one
+// OR-store - so a card marking two of them states two casts, not one cast with two outcomes.
+// `dosWarpCastBody` (`stats_identity.js`) is the one home for that reading; nothing about it is a
+// term of admission, because the choice happens after the id-89 caller's resistance gate at
+// `0x82D91` has already admitted the cast.
+//
+// The admission is therefore the immunity refusal alone: no target-class predicate of the kind
+// Shatter's class 16 carries appears in the reconstructed class-5 extent, so there is no
+// counterpart to `dosShatterTargetClassAdmitted` here and none is invented. Nor is one claimed
+// absent - F250.3 puts the class-5 prefix's opaque `0418:0043` and the excluded sibling bodies
+// outside its unit, so full admission is open rather than settled.
+const DOS_C03_WARP_CAST_KEYS = Object.freeze(['warpAttack', 'warpDefense', 'warpResist']);
+function dosC03KeyInScope(version, source, key) {
+  if (version.startsWith('com2')) return false;
+  // Enchantment-drawer controls with no innate half, so only the marked context states a cast.
+  if (source !== 'markedAbilities') return false;
+  return DOS_C03_WARP_CAST_KEYS.includes(key);
+}
 // C04.D: Black Channels, the two MoM builds' alone.
 //
 // The version narrowing is the slot-ownership kind again, and it is the exact complement of
@@ -1686,6 +1712,10 @@ function selectUnitCastExecution(input) {
   // C02.D: a marked Shatter selects native execution on its own, on every DOS build.
   const dosC02Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     dosC02KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // C03.D: a marked Warp Creature effect selects native execution on its own, on every DOS build.
+  // There is no modern counterpart: C03.M owns that half of the row.
+  const dosC03Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    dosC03KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // C02.M: the modern counterpart, and the key is the same one - both modern builds ship a Shatter
   // record, though not the same record.
   const modernC02Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
@@ -1708,7 +1738,7 @@ function selectUnitCastExecution(input) {
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
-    || dosC04Domain || dosC02Domain || modernC02Domain
+    || dosC04Domain || dosC02Domain || dosC03Domain || modernC02Domain
     || modernC08Domain || modernC11Domain || modernG01Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -1851,6 +1881,11 @@ function unitCastDomain(input) {
       if (dos && dosC04KeyInScope(input.version, source, key)) continue;
       // C02.D: Shatter, every DOS build's - all three allocate the same `Combat_Effects` bit.
       if (dos && dosC02KeyInScope(input.version, source, key)) continue;
+      // C03.D: Warp Creature's three, every DOS build's - all three allocate the same
+      // `Combat_Effects` bits. No modern clause stands beside this one: C03.M owns the modern
+      // cells, so a modern card marking any of the three keeps falling through to the reasons list
+      // below.
+      if (dos && dosC03KeyInScope(input.version, source, key)) continue;
       // C02.M: the same key on the two modern builds, each off its own `spells.ini` record.
       // Weakness and Black Sleep are the row's other two cells and are unbuilt, so a modern card
       // marking either keeps falling through to the reasons list below.
@@ -2037,6 +2072,14 @@ function buildUnitCastProgram(version) {
           // `Combat_Effects`, the modern ones `CombatEnchantmentFlags`, and no build is left
           // driving the flat placement off the mark.
           shatter: false,
+          // C03.D: Warp Creature's three, cleared on the three DOS builds and there alone. The
+          // clear does the same job Shatter's does - the admitted handlers' native writes become
+          // the only route into `Combat_Effects`, and a mark left standing would let
+          // `debuffs:warp*:cast` fire as well and OR each bit twice. The narrowing is the one
+          // Resist Magic's carries just below, with the families swapped: the modern builds hold
+          // the carrier but have no handler, because C03.M owns that half, so clearing there would
+          // delete the curse rather than reposition it.
+          ...(modern ? {} : { warpAttack: false, warpDefense: false, warpResist: false }),
           // C01.M: Resist Magic, cleared on the two modern builds alone and for the same reason.
           // The DOS builds hold the carrier too, but the key is not an admitted cast there - C01.D
           // owns that cell - so clearing the mark would delete the effect rather than reposition
@@ -3574,6 +3617,69 @@ function buildUnitCastProgram(version) {
       };
     }
   }
+  // C03.D: Warp Creature's cast, three requests for one spell. Their native writers are the
+  // `curseCastSteps` bodies the temporary flat placement uses, so the handlers supply admission and
+  // continuation only and no second writer appears.
+  //
+  // The write routines target `calculated` for the reason Shatter's does: the store is
+  // `BATTLE_UNIT.Combat_Effects`, the battle record, which is this one. F250.3's writer at
+  // `0xAE020` ORs its chosen mask into that word and nothing rebuilds it between recalculations,
+  // so a bit set here survives `continueDosCombatCast`'s constructor and battlefield passes
+  // exactly as the engine's does.
+  //
+  // All three DOS builds are in this block, and all three keys: `dosC03KeyInScope` says why
+  // neither is narrowed. The admission is the immunity refusal alone, which is the same predicate
+  // the source step's own gate applies at the same rank, so an admitted request cannot then write
+  // nothing. Why no target class stands beside it, and why that is an extent statement rather
+  // than a closed question, is `dosC03KeyInScope`'s to say; `dosWarpCastBody`
+  // (`stats_identity.js`) owns why one spell takes three separately admissible requests. Neither
+  // is restated here.
+  //
+  // **The continuation is this row's one unevidenced reuse, and it is named rather than filled
+  // in.** `continueDosCombatCast` runs the constructor and battlefield passes after the write, and
+  // F250.3 places that tail on **two of the three builds**: in 1.31 and 1.60 the id-89 caller's
+  // local tail calls `BU_Construct` at `0x82DFD` and `BU_Apply_Battlefield_Effects` at `0x82E16`,
+  // while "CoM1 jumps from `0x82DA9` directly to the external `0x82E53` boundary. It performs none
+  // of the local rebuild/byte7 tail. Its known Warp consumers still exist, but their existence
+  // cannot place a recalculation on this cast path" (*Recalculation assessment*). Even for the two
+  // MoM builds the evidence says the chain "does **not** prove a full calculator pass equivalent".
+  // So this handler gives CoM 1 a post-cast recalculation its cast path has no evidence for, and
+  // gives the other two one whose equivalence to the engine's chain is unproven. Both are the
+  // migration's standing assumption, shared with every other DOS handler in this file, and are
+  // recorded here because this row is the first to have read the evidence that bounds them. The
+  // arrangement is currently inert on CoM 1, whose runs do not reach this program at all.
+  if (!modern) {
+    const warpKeys = DOS_C03_WARP_CAST_KEYS
+      .filter(key => dosC03KeyInScope(version, 'markedAbilities', key));
+    const warpMarked = Object.fromEntries(warpKeys.map(key => [key, true]));
+    for (const sourceStep of curseCastSteps(version, warpMarked, false)) {
+      const key = sourceStep.sourceId;
+      if (!warpKeys.includes(key)) continue;
+      make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
+      program.handlers[key] = {
+        admit: (state, request, read) => {
+          // The record the predicate reads, assembled from the tracked reads rather than taken
+          // whole, so the admission's dependencies are the ones it declares. The Illusion-side
+          // members are here because `curseRefusedByImmunity` reads them for every key; they are
+          // inert for these three, which are Magic-Immunity-gated and not
+          // `ILLUSION_IMMUNITY_GATED_CURSES` members.
+          const record = {
+            magicImmunity: read('calculated', 'magicImmunity'),
+            illusionImmunity: read('calculated', 'illusionImmunity'),
+            enchantments: read('calculated', 'enchantments'),
+          };
+          if (curseRefusedByImmunity(record, key, version, false)) {
+            return { admitted: false,
+              reason: `${key} is refused by an immunity standing on the target` };
+          }
+          return { admitted: true,
+            reason: 'no refusing immunity; no target-class predicate is reconstructed for class 5' };
+        },
+        writeRoutine: `${key}.write`,
+        continue: (state, request) => continueDosCombatCast(state, routines, request),
+      };
+    }
+  }
   // C02.M: Shatter's cast, the modern half of C02 and the first migrated modern **curse** whose
   // store is a unit enchantment layer. Its native writer is the `curseCastSteps` body the temporary
   // flat placement uses, so the handler supplies admission and continuation only and no second
@@ -3910,6 +4016,17 @@ function qualifyUnitCastInputs(input, program) {
       // 131:0x90AD1 / 160:0x90AD1 / com1:0x907DC, whose addresses the step bodies carry.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/A32.evidence.md' };
+    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+        && dosC03KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C03.D. The evidence is the Method B reconstruction of the spell's own writer: SPELLDAT
+      // record 89 routes through the dispatcher at [81F4C,81F6F) to the class-5 entry at 0x82B84
+      // and the id-89 caller at 0x82D59, whose far call at 0x82DA3 reaches the writer at 0xAE020
+      // in every build. Its three OR-stores are Combat_Effects 0x0080/0x0100/0x0200, and the
+      // consumers are the recompute blocks whose addresses the step bodies carry. What that
+      // document does *not* supply is the continuation: the id-89 caller's local rebuild tail is
+      // 1.31's and 1.60's, and CoM 1 performs none of it. See the handler block above.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/DOS reconstructed/F250.3.warp.evidence.md' };
     } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
         && modernC02KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C02.M. Each build's own `spells.ini` row supplies the enchantment id (11) and the casting

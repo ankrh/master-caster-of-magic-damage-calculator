@@ -4,6 +4,71 @@
 
 # Journal
 
+## 2026-09-18 - C03.D part 1: Warp Creature's three DOS bits, and a spell the card states the outcome of
+
+Of C03.D's five assigned DOS cells the three Warp Creature ones are migrated; `vertigo` and
+`mindStorm` are not, and the row stays open. The split is by spell rather than by cell count: Warp
+is one SPELLDAT record, one writer and three masks, while Vertigo and Mind Storm are two different
+spell classes with two different admissions and carry the U1 display item on top.
+
+**The carrier needed nothing new.** C02.D built `DOS_COMBAT_EFFECT_FIELDS` /
+`dosCombatEffectFieldFor` / `dosCombatEffectPresent` for Shatter, and F250.3's writer ORs its three
+masks into the same `BATTLE_UNIT.Combat_Effects` word. Three entries and three consumer reads was
+the whole of the store work.
+
+**What took the thinking was three keys for one spell.** The engine has one Warp Creature whose
+helper at `0xAE020` picks *one* of the three masks per cast - 1.31 by mapping an opaque helper's
+1/2/3 to Attack/Defense/Resistance and retrying when the chosen bit already stands, CP 1.60 and CoM
+1 by a bounded cascade whose every completed path ends in one OR-store. So the calculator's three
+independent checkboxes are not one cast sampled three ways; they are up to three stated outcomes,
+and the engine reaches any combination of them across repeated casts. That reading is what makes
+three separately admissible requests faithful rather than a convenience, and it is why the choice
+logic is not a term of admission anywhere: the caller's resistance gate at `0x82D91` has already
+admitted the cast before the helper runs.
+
+The one thing the engine does that the calculator cannot represent is 1.31's unbounded retry on an
+all-three-set record. The evidence declines to call it infinite, and the calculator has no cast
+history in which a third mark could be the cast that hangs, so an all-three card reads as the three
+effects standing. Named in `dosWarpCastBody` rather than filled in.
+
+**Class 5 carries no target class**, unlike Shatter's class 16, so there is no counterpart to
+`dosShatterTargetClassAdmitted` and the rank question C02.D and C02.M both hit does not arise here.
+The admission is the Magic Immunity refusal alone.
+
+**The migration changes no number, and that is the expected outcome.** The gate was already the
+immunity refusal and the consumer already tested a flag; what changed is which word holds it. Three
+fixtures witness the cast route, which nothing in the corpus did - every other DOS Warp card states
+a To Hit or To Block override and so stays flat.
+
+**The review found the omission that mattered, and it was the continuation.** All three handlers
+reuse `continueDosCombatCast`, which runs the constructor and battlefield passes after the write.
+F250.3 places that tail on 1.31 and 1.60 only - their id-89 caller calls `BU_Construct` at
+`0x82DFD` and `BU_Apply_Battlefield_Effects` at `0x82E16` - while CoM 1 jumps from `0x82DAC`
+straight to the external `0x82E53` boundary and performs none of it, so nothing places a
+recalculation on its cast path. Even for the two MoM builds the evidence says the chain does not
+prove a full calculator pass equivalent. Both are now named at the handler and in the three gap
+strings rather than left implicit. The arrangement is inert today because CoM 1's runs do not reach
+the cast program at all, for an unrelated closure reason.
+
+The review also caught the admission comment claiming positively that class 5 carries no target
+class. F250.3 puts the class-5 prefix's opaque `0418:0043` call and the excluded sibling bodies
+outside its unit, so what is true is that none appears in the reconstructed extent. Reworded.
+
+**The refusal arm could only be witnessed innately.** A *marked* Magic Immunity keeps the whole DOS
+run flat - C01.D's unmigrated cell - so the pairing the reviewer asked for cannot reach this code.
+The MoM 1.31 Sky Drake carries Magic Immunity on its template and does reach `mode: 'cast'`:
+`warpCastRefusedMagicImmunityMoM131`, 24.000 against the 18.000 an admitted request would leave.
+It carries C02.M's caveat for the same reason - the handler admission and the step's `when` apply
+one predicate to one record, so only removing both moves the number.
+
+**Two mutation results worth keeping.** Changing a mask inside `DOS_COMBAT_EFFECT_FIELDS` to a
+value no other key uses is *invisible* to the corpus, because producer and consumer both read the
+map: only a collision with another key's mask is observable (`warpAttack` set to `0x0010` fires the
+Shatter consumer and turns three fixtures red). The mask constants are therefore bound by the
+evidence document and by nothing executable, on this row and on C02.D alike. Second, removing a key
+from `CAST_REQUEST_CHAINS` drops the whole run to flat rather than deleting the curse, so that
+omission is fail-safe and equally invisible.
+
 ## 2026-09-18 - C02.M Shatter, the modern half, and a version boolean that had no source
 
 The modern carrier was never in doubt: `EncShatter` = 11 in both builds, written to
