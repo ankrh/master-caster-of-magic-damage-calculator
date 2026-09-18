@@ -362,8 +362,9 @@ read. CP 1.60 and CoM 1 moved the block into `BU_Apply_Specials`, whose mask is
 
 Re-derive all of the above rather than citing it. Then:
 
-- Establish that Holy Weapon is an overland-castable unit enchantment in the MoM line at all. If it
-  is not, the ruling's premise fails and the row stops and reports rather than inventing a carrier.
+- Holy Weapon **is** overland castable in the MoM line — stated by the user in conversation on
+  2026-09-19. This is the ruling's premise and it is settled; do not spend the row re-establishing
+  it, and do not treat it as blocking.
 - Move the marked control's write to the persistent carrier, on every DOS build, and state whether
   `CLAUDE.md`'s *cast-origin effects are requests* convention is satisfied by an overland origin or
   whether this needs a deliberate-deviation entry in `PROPOSALS.md`.
