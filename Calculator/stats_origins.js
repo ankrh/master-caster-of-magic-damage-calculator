@@ -1152,8 +1152,10 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['cast:Revenant writes EncRevenant index 1 on the unit'] },
   ],
   righteousness: [
+    // C01.D. The cast is a positioned step now, writing `UE_RIGHTEOUSNESS` 0x40000000 on the
+    // record rather than standing as an unpositioned card mark.
     { origin: 'buffs', versions: SCOPE_MOM,
-      producers: ['cast:Righteousness writes its flag on the unit'] },
+      producers: ['step:buffs:righteousness:cast'] },
   ],
   ritualMaster: [
     { origin: 'regionB', versions: SCOPE_WARLORD,

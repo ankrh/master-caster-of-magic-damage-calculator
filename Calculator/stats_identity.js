@@ -1671,6 +1671,32 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // The entry is keyed by the calc key and names the engine flag, as `fieryBlade` above is: no
   // engine flag is called Raise Dead, and `EncNoHeal` is what its cast writes.
   raiseDead: versionScopedCarrier({ modern: 'EncNoHeal' }, MODERN_CARRIER_VERSIONS),
+  // C01.D. Righteousness is a *scoped* carrier for Stone Skin's reason rather than Endurance's:
+  // CoM 1 renamed the slot, so the bit means something else there. `UE_SHADOW_ATTACK` is a
+  // `#define` alias of `UE_RIGHTEOUSNESS` 0x40000000 (`unitcalc.c`:61-62), recorded again as the
+  // repurposing in `R6.1a.evidence.md`:316 and `R6.1g.evidence.md`:206, so a raw-bit presence test
+  // against a CoM 1 record would answer Shadow Attack's question instead of this one. The control
+  // is offered on the two MoM builds alone for the same reason (`enchantments.js`, `MoM only`).
+  //
+  // The consumers read the three-carrier OR, which is what `unitEnchantmentPresent` computes:
+  // `Combat_Effective_Resistance` builds `_UNITS[].enchantments | item_enchantments |
+  // bu->enchantments` at 131:0x99015..0x99039 and adds +30 against Chaos or Death at
+  // 131:0x990C7/0x990D5 (`combat.c`:2059-2064); `Battle_Unit_Defense_Special` builds the same OR
+  // at 131:0x9A597..0x9A5D2 and sets `DEF_SPECIAL_FULL` at 131:0x9A728 / 160:0x9A728
+  // (`combat.c`:2391-2409); the damage entry tests it at 131:0x870D4 (`combat.c`:2620-2622); and
+  // MoM's spell-target test rejects a Chaos or Death spell at 131:0x80DBB..0x80E53
+  // (`combat.c`:1698-1702).
+  //
+  // **1.31 and CP 1.60 read different carrier sets in one of those four**, and the calculator does
+  // not model the difference. 1.31's `Battle_Unit_Defense_Special` tests the permanent record and
+  // the battle mask only — `(_UNITS[bu->unit_idx].enchantments & UE_RIGHTEOUSNESS) ||
+  // (bu->enchantments & UE_RIGHTEOUSNESS)`, 131:0x9A6D6..0x9A720 — while CP 1.60 folds the test
+  // onto the three-carrier OR at 160:0x9A6D6, leaving 1.31's block as an unreachable orphan
+  // (`R6.2e.evidence.md`:312-360, :797). The two agree except on an *item*-sourced Righteousness,
+  // which this calculator has no source for: hero equipment is post-MVP (CLAUDE.md), no item power
+  // grants the bit outside `Apply_Item_Powers` at 131:0x8E42A (`unitcalc.c`:1442), and no card
+  // states it. So the divergence is unobservable here rather than resolved.
+  righteousness: versionScopedCarrier({ dos: 0x40000000 }, MOM_ONLY_CARRIER_VERSIONS),
 });
 
 // The one accessor for a carrier identity. It answers the version question every reader of the
@@ -1918,6 +1944,38 @@ function animatedCastSteps(version, marked) {
         }
         if (modern) u.CombatEnchantmentFlags[field.modern] = true;
         else u.enchantments = (u.enchantments | field.dos) >>> 0;
+      } }),
+  ];
+}
+
+// C01.D: Righteousness, the two MoM builds' alone. One native writer, shared by the admitted
+// handler and F279.5's temporary flat placement, exactly as the packages above are.
+//
+// The function returns nothing on CoM 1 for the reason the carrier entry states: that engine
+// renamed the 0x40000000 slot to Shadow Attack, so there is no Righteousness to write there, and
+// the control is hidden outside MoM. `steps.js` carries the same scope for the id.
+//
+// No SPELLDAT class and no SI is recorded for Righteousness on any DOS build — a search of the
+// transcribed DOS evidence returns only the consumer sites (`R6.2d.evidence.md`:43-46,
+// `R6.2e.evidence.md`:312-360, `R6.1a.evidence.md`:316) — so C08.D's class-keyed admission cannot
+// be mirrored here and the handler takes the evidenced non-class form instead, as C09.a.D, C09.b.D
+// and C09.c.D each do. That is a recorded gap rather than a derivation.
+function righteousnessCastSteps(version, marked) {
+  if (!unitEnchantmentFieldFor('righteousness', version)) return [];
+  return [
+    // PROVENANCE[righteousness:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00; gap=the consumers are reconstructed on the MoM builds alone - `combat.c` 131:0x990C7/0x990D5 adds +30 resistance against Chaos or Death, 131:0x9A728 and 160:0x9A728 set the full defense special, 131:0x870D4 rejects the damage entry and 131:0x80DBB..0x80E53 refuses a Chaos or Death spell target - and `unitcalc.c`:61-62 fixes the slot as `UE_RIGHTEOUSNESS` 0x40000000 with CoM 1 aliasing it to Shadow Attack. What is unverified is the cast's own write of its own carrier: MoM ships no spell table this project has transcribed, no SPELLDAT class or SI is recorded for Righteousness, the one reconstructed writer of the bit is the item-power accumulator at 131:0x8E42A (`unitcalc.c`:1442) rather than a cast, and that the card's mark is evidence the cast landed is the calculator's own assumption, stated in CLAUDE.md under Damage calculator purpose and non-goals; pointer=Reference docs/DOS reconstructed/unitcalc.c
+    statStep({ id: 'righteousness:cast', phase: 'buffs',
+      sourceId: 'righteousness', sourceLabel: 'Righteousness',
+      writes: ['enchantments'], recordValues: true,
+      when: () => !!marked.righteousness,
+      apply: u => {
+        const field = unitEnchantmentFieldFor('righteousness', version);
+        if (!field) {
+          throw new Error(`righteousness:cast has no ${version} enchantment carrier; expected a `
+            + 'build whose record holds this enchantment (UNIT_ENCHANTMENT_FIELDS, '
+            + 'Calculator/stats_identity.js)');
+        }
+        u.enchantments = (u.enchantments | field.dos) >>> 0;
       } }),
   ];
 }

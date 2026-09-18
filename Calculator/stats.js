@@ -3077,6 +3077,17 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // `animated: false` over a MoM card's own mark and silently delete the identity conversion. The
   // projection therefore runs only where the build holds the carrier, and MoM keeps the marked
   // route until C05.b.D locates its backing store.
+  // C01.D adds Righteousness, and it is **not** in the loop above for Animate Dead's reason
+  // rather than Land Linking's. Its control is hidden outside the two MoM builds, so the loop's
+  // `key in grantedAbilities` arm could not fire elsewhere — but the guarded form is what states
+  // the version fact at the read, and the loop above would otherwise have to carry a key whose
+  // carrier three of the five builds do not hold. CoM 1 renamed the 0x40000000 slot to Shadow
+  // Attack and the modern engines allocate no such flag, so `unitEnchantmentFieldFor` answers
+  // `null` there and the projection does not run.
+  if (unitEnchantmentFieldFor('righteousness', version)) {
+    const present = unitEnchantmentPresent(statUnit, version, 'righteousness', statRunContext.base);
+    if (present || 'righteousness' in grantedAbilities) grantedAbilities.righteousness = present;
+  }
   if (unitEnchantmentFieldFor('animated', version)) {
     const present = unitEnchantmentPresent(statUnit, version, 'animated', statRunContext.base);
     if (present || 'animated' in grantedAbilities) grantedAbilities.animated = present;

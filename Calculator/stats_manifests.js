@@ -153,6 +153,11 @@ const CHAIN_MOM_1_31 = versionChain('mom_1.31', [
   // C09.a.D. Stone Skin and Giant Strength are the two MoM builds' alone — CoM 1 reused both
   // slots and the modern engine compiles neither block.
   'buffs:stoneSkin:cast', 'buffs:giantStrength:cast',
+  // C01.D. Righteousness is the two MoM builds' alone for the same kind of reason Stone Skin and
+  // Giant Strength are: CoM 1 reused the 0x40000000 slot for Shadow Attack. Order within the
+  // phase is this list's own ruling, as it is for its neighbours - the write touches a carrier no
+  // other cast here writes, and no source ranks it against them.
+  'buffs:righteousness:cast',
   'debuffs:weakness:cast', 'debuffs:blackSleep:cast', 'debuffs:shatter:cast',
   'debuffs:vertigo:cast', 'debuffs:warpAttack:cast', 'debuffs:warpDefense:cast',
   'debuffs:warpResist:cast', 'debuffs:mindStorm:cast', 'a:dos.constructor.mutationRead',
@@ -202,6 +207,11 @@ const CHAIN_MOM_CP_1_60 = versionChain('mom_cp_1.60.00', [
   // C09.a.D. Stone Skin and Giant Strength are the two MoM builds' alone — CoM 1 reused both
   // slots and the modern engine compiles neither block.
   'buffs:stoneSkin:cast', 'buffs:giantStrength:cast',
+  // C01.D. Righteousness is the two MoM builds' alone for the same kind of reason Stone Skin and
+  // Giant Strength are: CoM 1 reused the 0x40000000 slot for Shadow Attack. Order within the
+  // phase is this list's own ruling, as it is for its neighbours - the write touches a carrier no
+  // other cast here writes, and no source ranks it against them.
+  'buffs:righteousness:cast',
   'debuffs:weakness:cast', 'debuffs:blackSleep:cast', 'debuffs:shatter:cast',
   'debuffs:vertigo:cast', 'debuffs:warpAttack:cast', 'debuffs:warpDefense:cast',
   'debuffs:warpResist:cast', 'debuffs:mindStorm:cast', 'a:dos.constructor.mutationRead',
@@ -589,8 +599,11 @@ const CAST_REQUEST_CHAINS = Object.freeze({
   // C09.a.D adds the physical armor/strength casts among the `buffs`. Iron Skin is every DOS
   // build's; Stone Skin and Giant Strength are the two MoM builds' alone, CoM 1 having reused
   // both enchantment slots.
-  'mom_1.31': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'lionheart', 'flameBlade', 'undead']),
-  'mom_cp_1.60.00': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'lionheart', 'flameBlade', 'undead']),
+  // C01.D adds Righteousness to the two MoM chains and to those alone: CoM 1 renamed the
+  // 0x40000000 slot to Shadow Attack, so that build has no such cast to request. It joins the
+  // beneficial casts; its origin row is `buffs`, not the `immunities` rank Guardian Wind leads on.
+  'mom_1.31': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'lionheart', 'flameBlade', 'righteousness', 'undead']),
+  'mom_cp_1.60.00': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'lionheart', 'flameBlade', 'righteousness', 'undead']),
   // C09.c.D adds Land Linking, CoM 1's alone among the DOS builds: MoM keeps Path Finding in the
   // 0x80 slot and compiles no Land Link block.
   // C05.a.D adds Animate Dead, CoM 1's alone among the DOS builds for the same kind of reason

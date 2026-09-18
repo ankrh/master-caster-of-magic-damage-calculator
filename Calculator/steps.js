@@ -290,6 +290,9 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'buffs:vampirism:undeadCast': SCOPE_WARLORD,
   'buffs:revenant:undeadCast': SCOPE_WARLORD,
   'buffs:undead:cast': SCOPE_ALL,
+  // C01.D. MoM's alone: CoM 1 renamed the 0x40000000 slot to Shadow Attack (`unitcalc.c`:61-62),
+  // so that build has no Righteousness to write and its control is hidden.
+  'buffs:righteousness:cast': SCOPE_MOM,
   // The Transmute Equipment cast's two writes (F256.2): the permanent flag, and the non-hero
   // arm's material re-equip. Warlord's alone — base CoM2's script set has no such spell.
   'buffs:transmuteEquipment:cast': SCOPE_WARLORD,

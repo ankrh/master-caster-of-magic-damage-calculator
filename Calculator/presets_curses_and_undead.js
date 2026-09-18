@@ -10,6 +10,26 @@ definePresets({
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
+  // C01.D. The pair above states Righteousness's rule on a *card mark*; this one states it where
+  // the run reaches `mode: 'cast'`, so the value arrives through the admitted handler's write of
+  // `UE_RIGHTEOUSNESS` instead. The card is `elementalCastmom131Resist`'s - templateId 50, a
+  // friendly Fantastic Nature target whose own defense is 0 dice, which is what lets that
+  // fixture's 3 and its Armor sibling's 10 be read as the cast's own grant - with Resist Elements
+  // replaced by Righteousness. Refusing the admission returns this row to 3.000/1.449, the value
+  // the same card carries with no write at all.
+  //
+  // The `castMarks` clear is required by the request-not-a-preloaded-flag contract, not by any
+  // measurement: removing it alone moves nothing, because the record-to-ability projection
+  // re-derives the flag from the carrier either way. No card distinguishes the two, so no fixture
+  // claims to.
+  righteousnessCastAdmittedMoM131: {
+    desc: 'Righteousness through a qualified cast (mode: cast), not a card mark: vs magic_c ranged the full defense special writes defense 50 (131:0x9A728). The card carries no to-block modifier, so those 50 dice roll at the ordinary 30% and the block is very nearly rather than exactly total. Independent arithmetic E[max(Binomial(10,0.3) - Binomial(50,0.3), 0)] = 0.000115, sd = 0.013572, P(dmg>0) = 0.000088. The sd is what makes the row bite: a total block would give sd 0.000, so the 0.014 pins a finite 50-dice block rather than an absolute one.',
+    version: 'mom_1.31',
+    a: { rtbType: 'magic_c', rtb: 10, hp: 30 },
+    b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { righteousness: true } },
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.014 },
+  },
   righteousnessMagicNatureNotBlocked: {
     desc: 'Righteousness does NOT block magic_n ranged: 3 rtb @100% hit vs def 2 @100% block → 1 dmg',
     a: { rtbType:'magic_n', rtb:3, toHitRtbMod:70, hp:10 },

@@ -655,6 +655,26 @@ function dosC05aKeyInScope(version, source, key) {
   // CoM 1 alone among the DOS builds holds the carrier; MoM's 0x10 is Black Channels.
   return version === 'com_6.08' && DOS_C05A_ANIMATE_CAST_KEYS.includes(key);
 }
+// C01.D: Righteousness, the two MoM builds' alone.
+//
+// The version narrowing is the slot-ownership kind, Stone Skin's and Animate Dead's rather than
+// Endurance's: CoM 1 reuses the slot for a different enchantment. The mask and the alias are a
+// fact about the enchantment slot, so they have one home — the
+// `UNIT_ENCHANTMENT_FIELDS.righteousness` entry in `stats_identity.js`.
+//
+// The admission is the evidenced non-class form `holyWeapon`, the elemental pair and the C09/C05
+// rows already use: controller-is-caster plus the three-carrier presence test over the permanent,
+// item and battle masks. There is deliberately no kind/race predicate — that term belongs to
+// SPELLDAT class 15, and no SPELLDAT class or SI is recorded for Righteousness on any DOS build,
+// so claiming one would assert a class no source records.
+const DOS_C01_CONCEALMENT_CAST_KEYS = Object.freeze(['righteousness']);
+function dosC01KeyInScope(version, source, key) {
+  if (version.startsWith('com2')) return false;
+  // An enchantment-drawer control with no innate half, so only the marked context states a cast.
+  if (source !== 'markedAbilities') return false;
+  return MOM_ONLY_CARRIER_VERSIONS.includes(version)
+    && DOS_C01_CONCEALMENT_CAST_KEYS.includes(key);
+}
 // Whether this build casts this key on the overland arm. C09.c.M is why this is a function of the
 // version as well as the key: base CoM2's Land Linking is overland-only while Warlord's Nature
 // Link, the same calc key, admits the combat arm.
@@ -1511,6 +1531,10 @@ function selectUnitCastExecution(input) {
   // still falls to the flat path.
   const dosC05aDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     dosC05aKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // C01.D: a marked Righteousness selects native execution on its own. There is no modern
+  // counterpart: C01.M owns the modern half of this family.
+  const dosC01Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    dosC01KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // G01.M: a stated modern battlefield global or a marked prayer/light effect selects native
   // execution on its own. Unlike the DOS half, the three context keys do not reach the domain
   // already — `unitCastDomain`'s `input:` loop admitted them for DOS builds only — so both the
@@ -1522,7 +1546,7 @@ function selectUnitCastExecution(input) {
   const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || dualSource || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
-    || dosC09cDomain || modernC09cDomain || dosC05aDomain
+    || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain
     || modernC08Domain || modernC11Domain || modernG01Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -1657,6 +1681,9 @@ function unitCastDomain(input) {
       // stands beside this one on purpose: the modern admission is unlocated (C05.c.M), so a
       // modern card stating the key must keep rejecting here rather than be admitted on a guess.
       if (dos && dosC05aKeyInScope(input.version, source, key)) continue;
+      // C01.D: Righteousness, the two MoM builds' alone — CoM 1 holds Shadow Attack in
+      // 0x40000000. No modern clause stands beside this one: C01.M owns that half.
+      if (dos && dosC01KeyInScope(input.version, source, key)) continue;
       // C08.M: the modern blade/wind pair and Warlord's Fiery Fury. Metal Fires has no modern
       // half to admit — it is compiled into the two MoM builds alone, and its control is hidden
       // outside them (`enchantments.js`), so no modern row of this scope names it.
@@ -1814,6 +1841,12 @@ function buildUnitCastProgram(version) {
           // to stay set and keep driving `buffs:animated:cast` from the flat placement. MoM is out
           // for the other reason: it holds no carrier at all.
           ...(version === 'com_6.08' ? { animated: false } : {}),
+          // C01.D: Righteousness, cleared on the two MoM builds alone — narrower than a
+          // family-wide clear for the reason C05.a.D's is: on a build where the key is not an
+          // admitted cast, clearing the mark would delete the effect instead of repositioning it.
+          // CoM 1 holds Shadow Attack in 0x40000000 and its control is hidden there, so nothing
+          // is left behind by not clearing it.
+          ...(MOM_ONLY_CARRIER_VERSIONS.includes(version) ? { righteousness: false } : {}),
           ...(modern ? { fear: false, immolation: false } : {}),
           ...(modern ? { mislead: false, hierophany: false, soulFlay: false } : {}),
           ...(version === 'com2_warlord_1.5.12.9'
@@ -3199,6 +3232,41 @@ function buildUnitCastProgram(version) {
       };
     }
   }
+  // C01.D: Righteousness's cast. Its native writer is the `righteousnessCastSteps` body the
+  // temporary flat placement uses, so the handler supplies admission and continuation only and no
+  // second writer appears.
+  //
+  // The two MoM builds are the whole of this block. CoM 1 renamed the 0x40000000 slot to Shadow
+  // Attack, so it has no cast here at all, and the modern engines allocate no such flag; C01.M
+  // owns the modern half of this family, which is Invisibility, Magic Immunity and Resist Magic.
+  //
+  // The admission is the non-class DOS form for the reason given at the scope helper: no SPELLDAT
+  // class and no SI is recorded for Righteousness on any DOS build.
+  if (!modern) {
+    const righteousKeys = DOS_C01_CONCEALMENT_CAST_KEYS
+      .filter(key => dosC01KeyInScope(version, 'markedAbilities', key));
+    const righteousMarked = Object.fromEntries(righteousKeys.map(key => [key, true]));
+    for (const sourceStep of righteousnessCastSteps(version, righteousMarked)) {
+      const key = sourceStep.sourceId;
+      if (!righteousKeys.includes(key)) continue;
+      const field = unitEnchantmentFieldFor(key, version);
+      make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
+      program.handlers[key] = {
+        admit: (state, request, read) => {
+          if (read('calculated', 'controller_idx') !== 0) {
+            return { admitted: false, reason: 'current controller is not the caster' };
+          }
+          const present = read('persistent', 'enchantments')
+            | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
+          return { admitted: !(present & field.dos), reason: present & field.dos
+            ? `${key} is already present on a permanent, item or battle carrier`
+            : 'friendly target with no three-carrier collision' };
+        },
+        writeRoutine: `${key}.write`,
+        continue: (state, request) => continueDosCombatCast(state, routines, request),
+      };
+    }
+  }
   if (!modern) installDosStatSchedule(program, () => plan, () => input);
   return program;
 }
@@ -3379,6 +3447,14 @@ function qualifyUnitCastInputs(input, program) {
       // body carries; the admission is the non-class DOS form, no SPELLDAT class existing for it.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
+    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+        && dosC01KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C01.D. The consumers are MoM's compiled combat blocks — 131:0x990C7/0x990D5,
+      // 131:0x9A728 / 160:0x9A728, 131:0x870D4 and 131:0x80DBB — whose addresses the carrier entry
+      // and the consumer steps carry; the admission is the non-class DOS form, no SPELLDAT class
+      // existing for it.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/DOS reconstructed/combat.c' };
     } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
         && modernC09cKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C09.c.M. Each build's own `spells.ini` [16] supplies the group and the casting location
