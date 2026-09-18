@@ -338,6 +338,16 @@ one enchantment is attempted applied across a whole filter, and it must land on 
 and not the rest, which a disabled control could not express. The only controls disabled are those
 a roster unit selection locks.
 
+Warlord's Wall of Fire is one city enchantment with two separately stated effects, and the page
+offers a control for each: the `wallOfFire` global states that this click is a melee attack
+crossing into the city, which burns the attacking side, and the per-unit `wallOfFireBoost` mark
+states that the unit is a non-Fantastic defender of a Wall of Fire city and carries that block's
++1 melee, +1 physical ranged, +1 thrown and magic weapon. They are two propositions, not two
+spellings of one, and three of their four combinations are ordinary engine states. The calculator
+holds no city membership and no strategic attacker/defender, so it cannot refuse the two that are
+not: the boost on the same side the global is burning, and a global set over a non-Fantastic
+defender whose boost is left off.
+
 Every ability and enchantment control carries a tooltip describing its modelled effect.
 
 The page keeps its full state in `localStorage` and restores it on reload; Reset returns the page to the state a fresh load has. A share link carries the same state in the URL fragment. On load a share link takes precedence over stored state, and it is one-shot: the fragment is dropped after import, so the recipient's later edits save to their own storage.
