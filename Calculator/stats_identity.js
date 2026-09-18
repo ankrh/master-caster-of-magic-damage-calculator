@@ -905,6 +905,11 @@ const POSITIONED_GRANT_WRITES = [
   // `buffs:haste:cast` carries it, while Illusion Immunity is a template ability and its seed
   // does; `flying` is a Warlord-only template ability, and `energyWeaponry` has no control at all,
   // so the step is its one source.
+  // C10.a.D migrated the key's **DOS** half onto `BATTLE_UNIT.Combat_Effects`, so this list is now
+  // the modern route alone for it, the way `resistMagic` above is the DOS route alone for its own:
+  // `buffs:haste:cast` writes this scalar on the two modern builds and `Combat_Effects` on the
+  // three DOS ones, while `training:temporalDrive` is Warlord's and writes the scalar. The key
+  // stays on the list because the modern scalar is live and C10.a.M owns its cell.
   'haste',            // `training:temporalDrive`, `buffs:haste:cast`
   'flying',           // `training:temporalDrive`
   'energyWeaponry',   // `d:energyWeaponry`
@@ -1895,7 +1900,7 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   shatter: versionScopedCarrier({ modern: 'EncShatter' }, MODERN_CARRIER_VERSIONS),
 });
 
-// C02.D. The DOS battle curses do **not** live in the map above, and the separation is the
+// C02.D. The DOS battle-unit effects do **not** live in the map above, and the separation is the
 // engine's rather than this file's convenience: `UNIT_ENCHANTMENT_FIELDS`' `dos` masks name bits
 // of the 32-bit enchantment word that `_UNITS[].enchantments`, `bu->item_enchantments` and
 // `bu->enchantments` all share, which is what `unitEnchantmentPresent` ORs. A battle curse is
@@ -1915,6 +1920,13 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
 // own remaining pair, `vertigo` `0x0001` and `mindStorm` `0x0008`, take the synthetic permanent
 // scalar `curseCastSteps` writes, and adding them here before their consumers are converted would
 // give them a carrier nothing reads.
+//
+// C10.a.D adds `haste`, and it is the **first beneficial** effect in this word. That is the
+// engine's arrangement rather than a reclassification: `unitcalc.c`:107-118 is one bit list, and
+// `BUE_HASTE` `0x0800` sits in it beside the curses with no separating layer. So the word is not
+// "the DOS battle curses" any more, and the name it carries — `Combat_Effects` — is the engine's
+// own. Nothing about the accessors changes; what changes is that `dosCombatEffectPresent` is now
+// also asked a friendly question.
 const DOS_COMBAT_EFFECT_FIELDS = Object.freeze({
   // A32 binds the bit to the spell twice over: the identical executable `Combat_Effects` table at
   // `0x2D27E` has entry 4 at `0x2D2A6` naming `Shatter` with mask `0x0010`, and all three
@@ -1940,21 +1952,47 @@ const DOS_COMBAT_EFFECT_FIELDS = Object.freeze({
   warpAttack: 0x0080,
   warpDefense: 0x0100,
   warpResist: 0x0200,
+  // C10.a.D. Haste, and the binding here is **consumer-side only** — which is a weaker binding
+  // than Shatter's or Warp's, and is named as such rather than dressed up. `unitcalc.c`:117 gives
+  // `BUE_HASTE` `0x0800`, `combat.c`:77 repeats it, and the four reads that make Haste mean
+  // anything all test this bit of this word in every build that compiles them:
+  // the ranged repeat at `131:0x9935C 160:= com1:=` (`combat.c`:3743), the thrown/breath repeat at
+  // `131:0x994FD..0x99517 160:= com1:=` (`combat.c`:3848), the defender counter repeat at
+  // `131:0x99857 160:= com1:—` (`combat.c`:4004, the MoM-only arm the deliberate CoM 1 difference
+  // records) and the attacker melee repeat at `131:0x9996C 160:= com1:=` (`combat.c`:4066).
+  // CoM 1's movement doubling at `com1:0x9F23D/0x9F243` (`unitcalc.c`:1927) reads the same bit and
+  // is out of scope.
+  //
+  // What is **not** here is a producer that is this cast. The one reconstructed writer of the bit
+  // is a hero item's Haste power inside the recompute — `if (_ITEMS[item_idx].Powers & IP_HASTE)
+  // bu->Combat_Effects |= BUE_HASTE` at `131:0x9021F 160:= com1:=` (`unitcalc.c`:3418) — which the
+  // census names as a separate producer and says outright is not this step's writer (*Stat
+  // derivation control census*, the `enchantment:haste ← hero item Haste power` row). Equipment is
+  // out of scope, so nothing models it; it is named because it is why an observed Haste bit cannot
+  // be attributed to a cast in the engine, and because it ORs into the same word this step writes,
+  // which is what makes the cast's write survive a recompute rather than be rebuilt by one.
+  //
+  // The census keeps this cell at `G-C` — "the particular cast's full validator, backing-store
+  // grant/clear write and caller-to-recalc boundary have not been located in this reading". The
+  // migration does not change that, and the handler (`cast_execution.js`) is where the admission
+  // it uses instead is stated. What the migration does claim is narrower and is fully evidenced:
+  // the DOS store for Haste is this bit of this word, not a scalar the engine has no field for.
+  haste: 0x0800,
 });
 
-// The one accessor for a DOS battle-curse bit. An unknown key halts for
-// `unitEnchantmentFieldFor`'s reason: a typo is a wiring mistake, not an absent curse.
+// The one accessor for a DOS battle-effect bit. An unknown key halts for
+// `unitEnchantmentFieldFor`'s reason: a typo is a wiring mistake, not an absent effect.
 function dosCombatEffectFieldFor(key) {
   const mask = DOS_COMBAT_EFFECT_FIELDS[key];
   if (!mask) {
     throw new Error(`dosCombatEffectFieldFor: '${key}' has no DOS Combat_Effects bit. The map `
-      + 'holds the migrated battle curses only (DOS_COMBAT_EFFECT_FIELDS, '
-      + 'Calculator/stats_identity.js); an unmigrated curse still takes its scalar record field.');
+      + 'holds the migrated battle effects only (DOS_COMBAT_EFFECT_FIELDS, '
+      + 'Calculator/stats_identity.js); an unmigrated one still takes its scalar record field.');
   }
   return mask;
 }
 
-// Whether the curse stands on the battle unit at this position. `Combat_Effects` is the whole
+// Whether the effect stands on the battle unit at this position. `Combat_Effects` is the whole
 // carrier — there is no second layer to OR, unlike the enchantment word's three — and the field
 // is fail-loud rather than defaulted: a record without it has not been through the DOS load
 // clear, and answering `false` would invent the answer.
@@ -2480,6 +2518,32 @@ function remainingRustTargetCastSteps(version, marked) {
   ];
 }
 
+// C10.a.D. Haste's DOS body: the `BUE_HASTE` store, and nothing else. It is a function of its own
+// rather than an arm inside `permanentCastFlagSteps`' `flag` helper for the reason
+// `dosShatterCastBody` is one beside `curseCastSteps`' `cast` helper — that helper's shape is "the
+// mark is the value and a scalar record field is the carrier", and this store is neither.
+//
+// **The gate is the mark alone, unchanged from the flat placement it replaces.** No immunity term
+// joins it: `curseRefusedByImmunity` is the curse gate and Haste is a friendly buff, and the two
+// DOS buff bodies already migrated — Righteousness (`righteousnessCastSteps`) and Black Channels
+// (`blackChannelsCastSteps`) — carry no immunity term either. Adding one would be inventing a
+// refusal no reconstructed source states, which is the opposite of what this migration is for.
+// The handler's admission (`cast_execution.js`) is where the terms that *are* claimed live.
+//
+// The store is the battle record, so the write is `calculated`: `BATTLE_UNIT.Combat_Effects` is a
+// battle-unit field at `+0x22`, not a permanent one, which is why this body's handler writes the
+// layer Shatter's does and not the layer Black Channels' does.
+function dosHasteCastBody(marked) {
+  return {
+    sourceId: 'haste', sourceLabel: 'Haste',
+    writes: ['Combat_Effects'], recordValues: true,
+    when: () => !!marked.haste,
+    apply: u => {
+      u.Combat_Effects = (u.Combat_Effects | dosCombatEffectFieldFor('haste')) >>> 0;
+    },
+  };
+}
+
 function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
   const isWarlord = !!(version && version.startsWith('com2_warlord'));
   const isCoM2 = !!(version && version.startsWith('com2'));
@@ -2619,8 +2683,17 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
     // F244.3d: the Anti-Gravity Drive reform's permanent `EncHaste` write became
     // `training:temporalDrive`, so `haste` is a record field, and its only control is a cast
     // enchantment with no `template` row — without this step the seed would drop the card's mark.
-    // PROVENANCE[haste:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=the Haste cast's own write of the permanent flag is reconstructed in no supported source. What the scripts do reconstruct is a *training* write of the same flag - `CreateUnit.CAS!HASEVILPRESENCE!+75 "SETENCHANTMENTFLAG(U,EncHaste,ABase,1)"`, which is training:temporalDrive and not this step - and reads of it on neighbouring units at `UnitCalcPre.CAS!NOZOMBIEMASTERY!+42 "%AND (GETENCHANTMENTFLAG(UNITONTILE(P,OX,OY,N),EncHaste,1)>0)"`, which prove the permanent record carries the flag but not that a cast is what put it there. The corpus's other EncHaste writers are a different record: `COSpell.CAS~"SETCOMBATENCHANTMENTFLAG(TU,EncHaste,1,1)"` (Power of Sorcery) and `SpellMysticSurge.CAS~"SETCOMBATENCHANTMENTFLAG(TU,EncHaste,ABase,1)"` set the *combat* enchantment flag, which is not the permanent one this step writes, and base CoM2's only writer is the same Mystic Surge line. The four non-Warlord engines have no reconstructed permanent writer at all, and no source makes the card's mark evidence that the cast landed - the calculator's own assumption, stated in CLAUDE.md under Damage calculator purpose and non-goals, the paragraph beginning `Generally, the calculator should assume that unit curses have succeeded`; pointer=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS
-    statStep({ id: 'haste:cast', phase: 'buffs', ...flag('haste', 'Haste') }),
+    //
+    // C10.a.D forked it. On the three DOS builds the write is no longer that scalar: it is
+    // `BATTLE_UNIT.Combat_Effects |= BUE_HASTE`, the word every DOS consumer of Haste actually
+    // tests (`dosHasteCastBody` above, `DOS_COMBAT_EFFECT_FIELDS`). The two modern builds keep the
+    // scalar, which C10.a.M owns. The fork is on the build family and not on `useNativeCarriers`,
+    // because the DOS consumers were converted in **both** execution modes — the same choice C02.D
+    // and C03.D made for `Combat_Effects`, and the reason there is no second DOS path to keep
+    // working.
+    // PROVENANCE[haste:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=the Haste cast's own writer is located in no supported source on any of the five builds, and C10.a.D did not locate it either - what that row established is the DOS *store*, `BUE_HASTE` 0x0800 in `BATTLE_UNIT.Combat_Effects`, bound consumer-side by `combat.c`:3743/:3848/:4004/:4066 and producer-side only by the unrelated hero-item power at `unitcalc.c`:3418, so the census keeps this cell at G-C. On the modern side the scalar arm's gap is unchanged: the Haste cast's own write of the permanent flag is reconstructed in no supported source. What the scripts do reconstruct is a *training* write of the same flag - `CreateUnit.CAS!HASEVILPRESENCE!+75 "SETENCHANTMENTFLAG(U,EncHaste,ABase,1)"`, which is training:temporalDrive and not this step - and reads of it on neighbouring units at `UnitCalcPre.CAS!NOZOMBIEMASTERY!+42 "%AND (GETENCHANTMENTFLAG(UNITONTILE(P,OX,OY,N),EncHaste,1)>0)"`, which prove the permanent record carries the flag but not that a cast is what put it there. The corpus's other EncHaste writers are a different record: `COSpell.CAS~"SETCOMBATENCHANTMENTFLAG(TU,EncHaste,1,1)"` (Power of Sorcery) and `SpellMysticSurge.CAS~"SETCOMBATENCHANTMENTFLAG(TU,EncHaste,ABase,1)"` set the *combat* enchantment flag, which is not the permanent one this step writes, and base CoM2's only writer is the same Mystic Surge line. The four non-Warlord engines have no reconstructed permanent writer at all, and no source makes the card's mark evidence that the cast landed - the calculator's own assumption, stated in CLAUDE.md under Damage calculator purpose and non-goals, the paragraph beginning `Generally, the calculator should assume that unit curses have succeeded`; pointer=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS
+    statStep({ id: 'haste:cast', phase: 'buffs',
+      ...(isCoM2 ? flag('haste', 'Haste') : dosHasteCastBody(cast)) }),
     // Spell Lock joined them in F244.3f: `spellLock` became a record field when the strayed
     // Marionette's `SETOLENCHANTMENTFLAG(U,EncSpellLock,1,1)` became `b:marionette:spellLock`,
     // and its control is a cast enchantment with no `template` row, so without this step the

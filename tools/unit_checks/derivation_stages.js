@@ -713,6 +713,59 @@ function runCastExecutionChecks(ctx) {
     assert(deniedAdmission && !deniedAdmission.admitted,
       `${version}: Magic Immunity refuses the Shatter request at admission, not only at the write`);
   }
+  // C10.a.D. The DOS Haste cast, whose two structural claims no preset can reach. The numeric
+  // half has fixtures (`hasteCastAdmittedMoM131`, `hasteCastAdmittedRangedMoM160`), and they catch
+  // a handler that stops admitting - but not these two, which is why they are here rather than as
+  // more fixtures or a suite of their own:
+  //
+  //  * **The store.** The migrated cast writes `BATTLE_UNIT.Combat_Effects` bit `BUE_HASTE`
+  //    `0x0800`, not the scalar `haste` field the modern builds keep. A fixture cannot see which
+  //    word holds the flag, because `stats.js` projects either one back to the same published
+  //    ability and the doubling is identical.
+  //  * **The occupancy refusal.** The handler refuses a second Haste on a unit whose bit already
+  //    stands. No card can reach that arm - nothing sets the bit before this rank, the only other
+  //    reconstructed producer being a hero item's power inside the recompute, which is out of
+  //    scope - so the request is driven twice here instead.
+  //
+  // `0x0800` is written out here rather than read from `DOS_COMBAT_EFFECT_FIELDS`, and that is
+  // deliberate: a check that reads the constant it is checking asserts nothing about the
+  // constant. This second statement of the bit is what makes changing the map's value fail -
+  // measured, and it is the only check in the tree that does.
+  //
+  // CoM 1 is covered here and by no fixture, deliberately: the whole-run closure refuses every
+  // CoM 1 card with "CoM direct admission requires the permanent unit type byte", which is outside
+  // this row, while the program itself is built for all three DOS builds and is exercised as such.
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    const supplied = baseUnitInput({ version, atk: 5,
+      identity: { templateId: 50, baseRace: 'High Men' },
+      markedAbilities: { haste: true } });
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'haste');
+    assert(request, `${version}: a marked Haste states a cast request`);
+    // The prepared record is clear of the bit, which is what makes the occupancy term below mean
+    // "the first attempt set it" rather than "something else did". This does **not** pin the
+    // `castMarks` clear, and the reviewer's suggestion that it would was measured and is wrong:
+    // removing `haste: false` from that clear leaves this assertion and the whole suite green,
+    // because the mark is a card statement rather than a record value and `prepare` seeds
+    // `Combat_Effects: 0` either way. The clear remains genuinely unfalsifiable - its only effect
+    // is to stop `buffs:haste:cast` re-ORing a bit the handler already set, which is idempotent -
+    // and that is stated at the clear itself rather than pretended away with a check.
+    assertEqual(state.calculated.Combat_Effects & 0x0800, 0,
+      `${version}: the prepared battle-unit effect word carries no Haste bit before any request`);
+    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+    const events = state.events.filter(event => event.kind === 'admission');
+    assert(events[0].admitted, `${version}: a friendly target with a clear effect word is admitted`);
+    assert(!events[1].admitted,
+      `${version}: the repeat reads the bit the first attempt set`);
+    assertEqual(state.calculated.Combat_Effects & 0x0800, 0x0800,
+      `${version}: the cast writes BUE_HASTE into the battle-unit effect word`);
+    assertEqual(state.calculated.haste, false,
+      `${version}: and leaves the scalar haste field at its seed - that field is the modern `
+        + "builds' carrier, which C10.a.M owns, and no DOS writer touches it any more");
+    assertEqual(state.events.filter(event => event.kind === 'application').length, 1,
+      `${version}: the occupied second cast never writes its source again`);
+  }
   // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
   // rather than numeric: none of the four is a unit cast, none has a record carrier, and every
   // writer they have was already positioned. What the row moves is which runs qualify, and a

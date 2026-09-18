@@ -3126,6 +3126,19 @@ function prepareUnitStatCalculation(input, castMode = false) {
       if (present || key in grantedAbilities) grantedAbilities[key] = present;
     }
   }
+  // C10.a.D adds Haste, guarded on the build family exactly as Warp Creature's three above are,
+  // and with no modern else arm for the same reason: the two modern builds keep the scalar
+  // C10.a.M owns, and projecting `false` over a modern card's own mark would delete the buff.
+  //
+  // It sits after the `POSITIONED_GRANT_WRITES` loop, which still names `haste` because
+  // `training:temporalDrive` writes the scalar on Warlord. The position is **not** load-bearing,
+  // and saying so is the point: that loop's guard is `statUnit[key] || key in curseGatedAbilities`,
+  // `haste` is not a curse-gated key, and on the DOS builds the scalar is now always falsy — so
+  // the loop is a no-op for this key here at any position, and this arm is its only writer.
+  if (!version.startsWith('com2_')) {
+    const present = dosCombatEffectPresent(statUnit, 'haste');
+    if (present || 'haste' in grantedAbilities) grantedAbilities.haste = present;
+  }
   if (unitEnchantmentFieldFor('blackChannels', version)) {
     const present = unitEnchantmentPresent(statUnit, version, 'blackChannels', statRunContext.base);
     if (present || 'blackChannels' in grantedAbilities) grantedAbilities.blackChannels = present;

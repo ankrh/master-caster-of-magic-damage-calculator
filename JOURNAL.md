@@ -10161,3 +10161,40 @@ Evidence worth keeping:
   mark, so no published stat can see it. Under native execution 1.31 resolves to mean damage
   1.2600 against the other two builds' 1.6485; that gap is the malus, and it is what the
   `resolveCombat` check pins.
+
+## C10.a.D — DOS Haste onto the battle-unit effect word (2026-09-18)
+
+One cell, `enchantment:haste`, on all three DOS builds. The carrier needed nothing new: C02.D's
+`DOS_COMBAT_EFFECT_FIELDS` gains `haste: 0x0800`, and the fork is on build family so the DOS
+consumers are converted in flat *and* cast mode.
+
+**The row's finding is about the strength of its own evidence, not about the engine.** Where
+C02.D had a located class-16 target predicate and C03.D a located class-5 writer, Haste has
+neither. What is located is the store — `BUE_HASTE` `0x0800`, named at `unitcalc.c`:117 and read
+by all four repeat gates (`combat.c`:3743/:3848/:4004/:4066) — and one producer that is *not*
+this cast: a hero item's Haste power inside the recompute (`unitcalc.c`:3418, `131:0x9021F`).
+The census keeps the cell at `G-C`, and it still does. The handler's admission is therefore
+inherited from C01.D's non-class DOS form and is labelled as convention at three places rather
+than presented as derived.
+
+Worth keeping:
+
+- **Both admission terms are unreachable.** Ownership is satisfied by construction (every cast
+  record carries `owner_idx: 0`), and occupancy cannot be reached because nothing sets the bit
+  before `buffs` rank — the item producer is inside the recompute and equipment is out of scope.
+  So there is no refusal fixture and there cannot be one; the arm is asserted structurally by
+  driving the request twice through `executeCastRequests`.
+- **Four mutations, four answers, and one of them is a null result worth recording.** Removing
+  `dosC10aDomain` from the execution selection leaves the whole suite **green** — the flat body
+  and the handler write the same bit, so no fixture can see which path ran. That is what the
+  structural block in `derivation_stages.js` is for, and it is the general shape of every
+  "migration changes no number" row.
+- **Changing the bit constant 0x0800 -> 0x0400 is also green**, because the write and the read
+  use the same constant and no other calculator consumer names 0x0400. There is no honest check
+  for this short of a second, independent transcription of the engine's bit list, which would be
+  a duplicate source rather than a test.
+- **CoM 1 has no reachable cast mode at all.** Every CoM 1 card is refused by the whole-run
+  closure with "CoM direct admission requires the permanent unit type byte", so the second
+  fixture is CP 1.60. CoM 1's handler is real and is exercised only by the structural block.
+- All 16 DOS sides in the corpus that mark Haste resolved to `mode: 'flat'` before this row, so
+  the migration would have been corpus-inert. Same shape as C02.D's and C03.D's corpora.

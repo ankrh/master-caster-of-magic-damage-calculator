@@ -33,7 +33,6 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 | 6 | **C02.M** | battle curses, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 7 | **C03.D** | mental/Warp curses, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 8 | **G03.D** | battlefield damage, Blur, surge/fire, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 10 | **C10.a.D** | Haste. Exact cells/dependencies/acceptance in the filed plan. |
 | 11 | **C10.a.M** | Haste. Exact cells/dependencies/acceptance in the filed plan. |
 | 12 | **C10.b.D** | Focus Magic. Exact cells/dependencies/acceptance in the filed plan. |
 | 13 | **C10.b.M** | Focus Magic. Exact cells/dependencies/acceptance in the filed plan. |

@@ -1194,6 +1194,38 @@ definePresets({
     b: { atk:0, def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
+  // C10.a.D. The two rows below are what makes the DOS Haste migration falsifiable, and the
+  // corpus had nothing that could have done it: all sixteen DOS sides that mark Haste state a To
+  // Hit or To Block override, which leaves the DOS cast closure unqualified and keeps the run
+  // flat, and none carries an established race either. So the cast route and `BUE_HASTE` `0x0800`
+  // in `BATTLE_UNIT.Combat_Effects` were witnessed nowhere. Neither of these states a threshold,
+  // for that reason, and both therefore roll at the ordinary 30%.
+  //
+  // There is deliberately **no refusal fixture beside them**, and the reason is that no card can
+  // reach the refusal: the handler's two terms are ownership, which every cast record the
+  // calculator builds satisfies by construction, and occupancy of the bit, which nothing sets
+  // before this rank — the only reconstructed producer of `BUE_HASTE` besides the cast is a hero
+  // item's power inside the recompute (`unitcalc.c`:3418), and equipment is out of scope. An
+  // unreachable arm is stated in the handler's comment rather than pinned by a fixture that would
+  // have to lie about how it got there.
+  hasteCastAdmittedMoM131: {
+    desc: 'C10.a.D. Haste through a qualified cast (mode: cast), not a card mark: the admitted handler ORs BUE_HASTE 0x0800 into BATTLE_UNIT.Combat_Effects, the word every DOS Haste consumer tests, and the attacker melee repeat at 131:0x9996C (combat.c:4066) reads that bit alone. Four melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice: 8 dice, E = 8*0.3 = 2.400, sd = sqrt(8*0.3*0.7) = 1.296. Losing the bit leaves the single strike, E = 1.200 at sd 0.917. The defender has no attack, so nothing else rolls.',
+    version: V_MOM_131,
+    a: { atk: 4, def: 0, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
+      abilities: { haste: true } },
+    b: { def: 0, hp: 20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 1.296 },
+  },
+  hasteCastAdmittedRangedMoM160: {
+    desc: 'C10.a.D. The same cast on a second build and a second consumer channel. It does NOT witness the slot allocation - both builds read the one DOS_COMBAT_EFFECT_FIELDS.haste entry, so no fixture could, and the single-slot claim is unitcalc.c:107-118\'s. What it pins is that CP 1.60 takes the migrated route, through a consumer the melee fixture never reaches: the ranged repeat at 160:0x9935C (combat.c:3743). Three missile dice at the ordinary 30%, fired twice: 6 dice, E = 1.800, sd = sqrt(6*0.3*0.7) = 1.122. Losing the bit leaves one volley, E = 0.900 at sd 0.794. CoM 1 is the third build the handler covers and has no fixture here, not because the bit differs but because no CoM 1 card can reach mode: cast at all - the whole-run closure refuses it with "CoM direct admission requires the permanent unit type byte", which is outside this row.',
+    version: V_MOM_CP,
+    a: { rtbType: 'missile', rtb: 3, hp: 10,
+      identity: { baseRace: 'High Men', baseFantastic: false },
+      abilities: { haste: true } },
+    b: { def: 0, hp: 20 },
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
+  },
   hasteRangedDoubles: {
     desc: 'Haste doubles missile ranged: 1 rtb 100% hit → 2.0 damage',
     a: { toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10, abilities: { haste: true } },

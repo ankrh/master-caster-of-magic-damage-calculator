@@ -894,6 +894,36 @@ function dosC03KeyInScope(version, source, key) {
   if (source !== 'markedAbilities') return false;
   return DOS_C03_WARP_CAST_KEYS.includes(key);
 }
+// C10.a.D: Haste, every DOS build's. The store is the same `BATTLE_UNIT.Combat_Effects` C02.D and
+// C03.D use, and `DOS_COMBAT_EFFECT_FIELDS` (`stats_identity.js`) remains its one home; it is the
+// first **beneficial** effect to take that word, which is the engine's arrangement and not a
+// reclassification here.
+//
+// There is no version narrowing. `unitcalc.c`:107-118 is one bit list for all three DOS builds and
+// no build reuses `0x0800`; three of the four consumers are present in every build, and the fourth
+// — the defender's counter repeat — is the MoM-only arm CLAUDE.md already records as a deliberate
+// version difference, not a slot difference.
+//
+// **The admission is the weakest of any DOS row so far, and that is stated rather than papered
+// over.** C02.D had a located class-16 target predicate and C03.D had a located class-5 writer;
+// Haste has neither. The census keeps the cell at `G-C` — no validator, no cast-time grant write
+// and no caller-to-recalc boundary located — so what stands below is the *evidenced non-class DOS
+// form* C01.D introduced for Righteousness and C04.D reused: controller-is-caster plus a
+// carrier-occupancy test. It is inherited convention, not Haste evidence, and the handler says so
+// again at the point of use.
+//
+// One term that would otherwise be invented is deliberately absent: there is **no immunity
+// refusal**. `curseRefusedByImmunity` gates curses; no reconstructed source says a DOS Magic
+// Immunity refuses a friendly Haste, and the two DOS buff handlers already built carry no such
+// term either. Absence here is the flat placement's own gate preserved, not a claim.
+const DOS_C10A_HASTE_CAST_KEYS = Object.freeze(['haste']);
+function dosC10aKeyInScope(version, source, key) {
+  if (version.startsWith('com2')) return false;
+  // An enchantment-drawer control with no innate half, so only the marked context states a cast.
+  // `training:temporalDrive` writes the same key, but it is Warlord's and so never reaches here.
+  if (source !== 'markedAbilities') return false;
+  return DOS_C10A_HASTE_CAST_KEYS.includes(key);
+}
 // C04.D: Black Channels, the two MoM builds' alone.
 //
 // The version narrowing is the slot-ownership kind again, and it is the exact complement of
@@ -1913,6 +1943,12 @@ function selectUnitCastExecution(input) {
   // There is no modern counterpart: C03.M owns that half of the row.
   const dosC03Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     dosC03KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // C10.a.D: a marked Haste selects native execution on its own, on every DOS build. The control
+  // is a plain boolean (`enchantments.js`), so `contextValueIsActive` is the right reader here —
+  // `contextValueStated` is for the numeric-string globals, where `'0'` is an active-looking
+  // absence.
+  const dosC10aDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    dosC10aKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // C02.M: the modern counterpart, and the key is the same one - both modern builds ship a Shatter
   // record, though not the same record.
   const modernC02Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
@@ -1935,7 +1971,7 @@ function selectUnitCastExecution(input) {
     || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
-    || dosC04Domain || dosC02Domain || dosC03Domain || modernC02Domain
+    || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || modernC02Domain
     || modernC08Domain || modernC11Domain || modernG01Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -2083,6 +2119,10 @@ function unitCastDomain(input) {
       // cells, so a modern card marking any of the three keeps falling through to the reasons list
       // below.
       if (dos && dosC03KeyInScope(input.version, source, key)) continue;
+      // C10.a.D: Haste, every DOS build's - all three allocate the same `Combat_Effects` bit. No
+      // modern clause stands beside this one: C10.a.M owns the modern cell, so a modern card
+      // marking the key keeps falling through to the reasons list below.
+      if (dos && dosC10aKeyInScope(input.version, source, key)) continue;
       // G03.D: the side Blur context on every DOS build, and CoM 1's Blazing March. Neither is a
       // cast and neither writes a record, so no clause stands beside this one for the modern
       // builds: G03.M owns the modern halves of both cells.
@@ -2293,6 +2333,21 @@ function buildUnitCastProgram(version) {
           // the carrier but have no handler, because C03.M owns that half, so clearing there would
           // delete the curse rather than reposition it.
           ...(modern ? {} : { warpAttack: false, warpDefense: false, warpResist: false }),
+          // C10.a.D: Haste, cleared on the three DOS builds and there alone, the same narrowing
+          // Warp Creature's carries and for the same reason - the modern builds keep the scalar
+          // C10.a.M owns, so clearing there would delete the buff rather than reposition it. The
+          // clear does the usual job: the admitted handler's native write becomes the only route
+          // into `Combat_Effects`, where a mark left standing would let `buffs:haste:cast` fire as
+          // well and OR the bit twice.
+          //
+          // **It is unfalsifiable, and that is recorded rather than worked around.** Removing it
+          // leaves the whole suite green, measured: the second write is an OR of the bit that
+          // already stands, and the mark is a card statement rather than a record value, so the
+          // prepared word is 0 either way and the handler's occupancy term is unaffected. Its
+          // neighbours above are inert for the same reason wherever their store is an OR. The line
+          // stays because "the admitted handler is the only writer" is the invariant this whole
+          // block exists to hold, not because a check would fail without it.
+          ...(modern ? {} : { haste: false }),
           // C01.M: Resist Magic, cleared on the two modern builds alone and for the same reason.
           // The DOS builds hold the carrier too, but the key is not an admitted cast there - C01.D
           // owns that cell - so clearing the mark would delete the effect rather than reposition
@@ -3893,6 +3948,57 @@ function buildUnitCastProgram(version) {
       };
     }
   }
+  // C10.a.D: Haste's cast, the first **beneficial** DOS cast whose store is the battle-unit effect
+  // word. Its native writer is the `permanentCastFlagSteps` body the temporary flat placement uses,
+  // so the handler supplies admission and continuation only and no second writer appears.
+  //
+  // The write routine targets `calculated` for Shatter's and Warp's reason rather than
+  // Righteousness's: the store is `BATTLE_UNIT.Combat_Effects`, the battle record. That is the one
+  // way this handler differs from the two DOS *buff* handlers above it, which write `persistent`
+  // because an overland unit enchantment's store is the permanent record.
+  //
+  // All three DOS builds are in this block. `dosC10aKeyInScope` says why there is no narrowing and
+  // no modern clause, and `dosHasteCastBody` (`stats_identity.js`) says why the step's own gate is
+  // the mark alone.
+  //
+  // **The admission below is inherited, not derived from Haste evidence, and that is the row's
+  // honest finding.** It is the non-class DOS form C01.D introduced: the target is the caster's own
+  // unit, and the effect does not already stand. The occupancy read is the one term this row could
+  // spell from its own evidence — it reads `Combat_Effects` rather than the three-carrier
+  // enchantment OR, because that is where Haste lives — and even it is a convention: no
+  // reconstructed source says the DOS engine refuses a second Haste on an already-hasted unit. The
+  // two terms are inert on every card the calculator can build today (every cast record it builds
+  // carries `owner_idx: 0`, and nothing sets the bit before this rank, the hero-item producer being
+  // out of scope and inside the recompute), so admitting on them asserts nothing the corpus could
+  // contradict; they are here for the shape, and the real validator remains `G-C`.
+  //
+  // The continuation carries C03.D's named assumption unchanged: `continueDosCombatCast` runs the
+  // constructor and battlefield passes after the write, and no reconstructed source places that
+  // tail on *this* cast's path in any build, because this cast's path is not located at all.
+  if (!modern) {
+    const hasteKeys = DOS_C10A_HASTE_CAST_KEYS
+      .filter(key => dosC10aKeyInScope(version, 'markedAbilities', key));
+    const hasteMarked = Object.fromEntries(hasteKeys.map(key => [key, true]));
+    for (const sourceStep of permanentCastFlagSteps(version, hasteMarked, true)) {
+      const key = sourceStep.sourceId;
+      if (!hasteKeys.includes(key)) continue;
+      make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
+      program.handlers[key] = {
+        admit: (state, request, read) => {
+          if (read('calculated', 'controller_idx') !== 0) {
+            return { admitted: false, reason: 'current controller is not the caster' };
+          }
+          const present = dosCombatEffectPresent(
+            { Combat_Effects: read('calculated', 'Combat_Effects') }, key);
+          return { admitted: !present, reason: present
+            ? `${key} already stands in the battle-unit effect word`
+            : 'friendly target whose battle-unit effect word is clear of this bit' };
+        },
+        writeRoutine: `${key}.write`,
+        continue: (state, request) => continueDosCombatCast(state, routines, request),
+      };
+    }
+  }
   // C02.M: Shatter's cast, the modern half of C02 and the first migrated modern **curse** whose
   // store is a unit enchantment layer. Its native writer is the `curseCastSteps` body the temporary
   // flat placement uses, so the handler supplies admission and continuation only and no second
@@ -4240,6 +4346,16 @@ function qualifyUnitCastInputs(input, program) {
       // 1.31's and 1.60's, and CoM 1 performs none of it. See the handler block above.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/F250.3.warp.evidence.md' };
+    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+        && dosC10aKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C10.a.D. The evidence is **consumer-side**, and it is the weakest cited on any DOS row
+      // here: `BUE_HASTE` 0x0800 is bound by `unitcalc.c`:117 and by the four repeat gates at
+      // `combat.c`:3743/:3848/:4004/:4066, while the cast's own validator, grant write and
+      // caller-to-recalc boundary are all unlocated - the census keeps the cell at `G-C`. What is
+      // qualified here is the store and its readers, not the admission; the admission is the
+      // inherited non-class DOS form and the handler block above says so.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/DOS reconstructed/combat.c' };
     } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
         && modernC02KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C02.M. Each build's own `spells.ini` row supplies the enchantment id (11) and the casting
