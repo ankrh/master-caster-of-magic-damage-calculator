@@ -25,214 +25,216 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F308.2** | The base race select stops offering `None / unaligned` for custom cards, with the retired-value migration stated. Needs F308.1. |
-| 2 | **F308.3** | The DOS cast domain stops refusing a combat-summoned unit whose race the baseline conversion establishes. |
+| 1 | **F308.3** | The DOS cast domain stops refusing a combat-summoned unit whose race the baseline conversion establishes, and settles whether racelessness survives only where a conversion is the source. |
+| 2 | **F308.2** | The base race select stops offering `None / unaligned` for custom cards, with the retired-value migration stated. Needs F308.3, which owns the two catapult cards still holding the retired value. |
 | 3 | **F308.4** | Shatter's target class moves from `c:shatter` to the cast admission, where the engine makes the test. Needs F308.2, F308.3. |
 | 4 | **F309.1** | Establish which CoM 1 type-byte reads a custom card cannot satisfy, and choose between a stated type id and derived predicates. |
 | 5 | **F309.2** | Build the chosen shape so custom CoM 1 cards reach the cast path. Needs F309.1. |
-| 6 | **F310** | The modern kill-gaze card value maps onto the native `stoninggaze`/`deathgaze` field, lifting C10.a.M's qualification refusal. |
-| 7 | **F311** | MoM Vertigo's `defense -1` becomes a write on `c:vertigo`, and both resolution-time projections go. |
-| 8 | **F312** | The CP 1.60 / CoM 1 city-defense bonus is reconciled with the engine's recompute write, and `cityWalls` stops qualifying unguarded. |
-| 9 | **F313** | Locate the Haste cast's own store, both engine families. |
-| 10 | **C02.D.b** | `enchantment:weakness` (131,160,C1). Split out of C02.D. |
-| 11 | **C02.D.c** | `enchantment:blackSleep` (131,160,C1) and its out-of-chain consumers. Split out of C02.D. |
-| 12 | **C02.M.b** | `enchantment:weakness` (C2,W). Split out of C02.M. |
-| 13 | **C02.M.c** | `enchantment:blackSleep` (C2,W) and its out-of-chain consumers. Split out of C02.M. |
-| 14 | **C03.D.b** | `enchantment:vertigo` (131,160,C1) and the U1 display/normalized-pair item. Needs F311. Split out of C03.D. |
-| 15 | **C03.D.c** | `enchantment:mindStorm` (131,160,C1). Split out of C03.D. |
-| 16 | **G03.D** | battlefield damage, Blur, surge/fire, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 17 | **C10.b.D** | Focus Magic. Exact cells/dependencies/acceptance in the filed plan. |
-| 18 | **C10.b.M** | Focus Magic. Exact cells/dependencies/acceptance in the filed plan. |
-| 19 | **C10.c.D** | Spell Lock. Exact cells/dependencies/acceptance in the filed plan. |
-| 20 | **C10.c.M** | Spell Lock. Exact cells/dependencies/acceptance in the filed plan. |
-| 21 | **C10.d.D** | Mystic Surge. Exact cells/dependencies/acceptance in the filed plan. |
-| 22 | **C06.M** | Blood Lust, W Vampirism/Revenant, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 23 | **C06.D** | Blood Lust, W Vampirism/Revenant, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 24 | **G04.D** | city/node/ward/range/warp context, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 25 | **G04.M** | city/node/ward/range/warp context, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 26 | **C13** | Discipline and Nausea admission, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 27 | **G08** | Breakthrough, Inner Power and related scripted grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 28 | **C12.M** | identity and conversion casts, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 29 | **T01** | Lava Smelter and Hillfort grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 30 | **T02** | Warlord racial building grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 31 | **T03** | terrain and resource statistic modifiers, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 32 | **T04** | Warlord engineering and attribute grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 33 | **T05** | Warlord weapon and military training, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 34 | **T06** | Warlord late engineering and support grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 35 | **G07.a** | army grants. Exact cells/dependencies/acceptance in the filed plan. |
-| 36 | **G07.b** | temporal/strip state. Exact cells/dependencies/acceptance in the filed plan. |
-| 37 | **G07.c** | disease/battlefield state. Exact cells/dependencies/acceptance in the filed plan. |
-| 38 | **C14.a** | offensive ability grants. Exact cells/dependencies/acceptance in the filed plan. |
-| 39 | **C14.b** | late stat/venom grants. Exact cells/dependencies/acceptance in the filed plan. |
-| 40 | **C15** | Divine Protection grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 41 | **E02.a** | Base CoM2 Doom Mastery starting-input boundary. |
-| 42 | **C04.M** | Chaos Channels/Black Channels and granted flags, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 43 | **C03.M** | mental/Warp curses, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 44 | **E02.b** | Modern Mystic Surge starting-input boundary. |
-| 45 | **C10.d.M** | Mystic Surge. Exact cells/dependencies/acceptance in the filed plan. |
-| 46 | **F314** | The four-plus near-identical DOS cast-handler loops in `cast_execution.js` become one. Needs the C10 group closed. |
-| 47 | **U02** | Shared matrix global availability and state handling. |
-| 48 | **F279.5a** | Re-enumerate live controls/options/aliases and U02 availability; surface only. |
-| 49 | **E01** | Bounded modern hero-rank bridge evidence preparation. |
-| 50 | **E02.c** | W current hero-rank/Marionette input boundary. |
-| 51 | **B01.Dh** | DOS current hero identity/template-record preparation. Late retirement prerequisite. |
-| 52 | **B01.Mh** | Modern current hero identity/template-record preparation. Late retirement prerequisite. |
-| 53 | **B02.Dh** | DOS current hero statistics and HP-helper reset/copy closure. Late retirement prerequisite. |
-| 54 | **B02.Mh** | Modern current hero statistics/HP and required hero-bonus record reads. Late retirement prerequisite. |
-| 55 | **B03.Dh** | DOS current hero shared attacks and native hit-threshold reads. Late retirement prerequisite. |
-| 56 | **B04.Dh** | DOS current hero To-Block source/copy/publication. Late retirement prerequisite. |
-| 57 | **T07.Dh** | DOS stated hero level/material native fields; no expanded ladder or equipment. Late retirement prerequisite. |
-| 58 | **B04.Mh** | Modern current hero independent attacks/hit/block copy/read closure. Late retirement prerequisite. |
-| 59 | **T07.Mh** | Modern stated hero level/material native fields; no expanded ladder or equipment. Late retirement prerequisite. |
-| 60 | **H01.a** | current hero/book/rank input and native-record preparation; no grants. Exact cells/dependencies/acceptance in the filed plan. |
-| 61 | **H01.b** | Marionette book/skill grants only. Exact cells/dependencies/acceptance in the filed plan. |
-| 62 | **H01.d** | strayed Marionette Spell Lock guard and permanent package only. Exact cells/dependencies/acceptance in the filed plan. |
-| 63 | **H01.e** | non-Marionette HARighteousWard/HAArcaneWard/HAChaosBoon/HADeathAscension blocks only; NOTRIGHTEOUSWARD through NOTDEATHLORD. Exact cells/dependencies/acceptance in the filed plan. |
-| 64 | **F257.3** | The six writes become positioned steps at their `UnitCalcPre.CAS` ranks, one per engine write. Uses completed F279.4; the retort inputs are already implemented. |
-| 65 | **H01.c** | Marionette ascension grants only, including Create Undead and retort-produced ranks. Exact cells/dependencies/acceptance in the filed plan. |
-| 66 | **F230** | Supreme Light stops testing the compact type token, so a Life-race hero passes the gate the binary passes it on. |
-| 67 | **F279.5b1** | Audit preparation / DOS (58 cells); exact groups and dependencies in F279 body/plan. |
-| 68 | **F279.5b2** | Audit preparation / modern (50 cells); exact groups and dependencies in F279 body/plan. |
-| 69 | **F279.5b3** | Audit innate immunity / DOS (45 cells); exact groups and dependencies in F279 body/plan. |
-| 70 | **F279.5b4** | Audit innate immunity / modern (30 cells); exact groups and dependencies in F279 body/plan. |
-| 71 | **F279.5b5** | Audit innate attack/context / DOS / 1 (54 cells); exact groups and dependencies in F279 body/plan. |
-| 72 | **F279.5b6** | Audit innate attack/context / DOS / 2 (12 cells); exact groups and dependencies in F279 body/plan. |
-| 73 | **F279.5b7** | Audit innate attack/context / modern (54 cells); exact groups and dependencies in F279 body/plan. |
-| 74 | **F279.5b8** | Audit protection and perception / DOS (38 cells); exact groups and dependencies in F279 body/plan. |
-| 75 | **F279.5b9** | Audit protection and perception / modern (26 cells); exact groups and dependencies in F279 body/plan. |
-| 76 | **F279.5b10** | Audit curses and mutations / DOS (35 cells); exact groups and dependencies in F279 body/plan. |
-| 77 | **F279.5b11** | Audit curses and mutations / modern (29 cells); exact groups and dependencies in F279 body/plan. |
-| 78 | **F279.5b12** | Audit conversion and persistent layers / DOS (25 cells); exact groups and dependencies in F279 body/plan. |
-| 79 | **F279.5b13** | Audit conversion and persistent layers / modern (35 cells); exact groups and dependencies in F279 body/plan. |
-| 80 | **F279.5b14** | Audit offensive grants / DOS (18 cells); exact groups and dependencies in F279 body/plan. |
-| 81 | **F279.5b15** | Audit offensive grants / modern (24 cells); exact groups and dependencies in F279 body/plan. |
-| 82 | **F279.5b16** | Audit global stat/identity / DOS (26 cells); exact groups and dependencies in F279 body/plan. |
-| 83 | **F279.5b17** | Audit global stat/identity / modern (32 cells); exact groups and dependencies in F279 body/plan. |
-| 84 | **F279.5b18** | Audit external battlefield/aura / DOS (37 cells); exact groups and dependencies in F279 body/plan. |
-| 85 | **F279.5b19** | Audit external battlefield/aura / modern (51 cells); exact groups and dependencies in F279 body/plan. |
-| 86 | **F279.5b20** | Audit training buildings/resources / modern (25 cells); exact groups and dependencies in F279 body/plan. |
-| 87 | **F279.5b21** | Audit Outlander / modern (20 cells); exact groups and dependencies in F279 body/plan. |
-| 88 | **F279.5b22** | Audit hero packages / modern (14 cells); exact groups and dependencies in F279 body/plan. |
-| 89 | **F279.5c1** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 90 | **F279.5c2** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 91 | **F279.5c3** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 92 | **F279.5c4** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 93 | **F279.5c5** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 94 | **F279.5c6** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 95 | **F279.5c7** | Audit 3 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 96 | **F279.5c8** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 97 | **F279.5c9** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 98 | **F279.5c10** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 99 | **F279.5c11** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 100 | **F279.5c12** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 101 | **F279.5c13** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 102 | **F279.5c14** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 103 | **F279.5c15** | Audit 1 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 104 | **F279.5c16** | Audit 3 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 105 | **F279.5c17** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 106 | **F279.5c18** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 107 | **F279.5c19** | Audit 1 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 108 | **F279.5c20** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 109 | **F279.5c21** | Audit 3 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 110 | **F279.5c22** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 111 | **F279.5c23** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 112 | **F279.5c24** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 113 | **F279.5c25** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 114 | **F279.5c26** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 115 | **F279.5c27** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 116 | **F279.5c28** | Audit 1 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 117 | **F279.5c29** | Audit 1 named producer/reader domain pairs; exact scope in F279 body/plan. |
-| 118 | **F279.5d** | Re-enumerate additions; remove proven fallback/aliases and reconcile docs after all bounded audits and required decisions. |
-| 119 | **F226.2** | Create Undead routes the damage it colours into the undead bucket, in both engine families. Uses completed F226.1. |
-| 120 | **F233** | The post-combat composition states a normalisation rule for overkill cells, where uncapped riders sum past the capped published total. |
-| 121 | **F229** | Exorcise's created-undead penalty loses the `fantastic_death` term no version's block tests. |
-| 122 | **F159.1** | Rule on what "same implementation in all versions" has to mean. |
-| 123 | **F159.2** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
-| 124 | **F159.3** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
-| 125 | **F159.4** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
-| 126 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
-| 127 | **F145.1** | Family predicates are added over the existing `SCOPE_*` sets. |
-| 128 | **F145.2** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
-| 129 | **F145.3** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
-| 130 | **F145.4** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
-| 131 | **F145.5** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
-| 132 | **T8.1** | The unsourced engine claims in `combat.js` get a citation or an evidence home. |
-| 133 | **T8.2** | The unsourced engine claims in `combat_special_attacks.js` get a citation or an evidence home. |
-| 134 | **T8.3** | The unsourced engine claims in `combat_effects.js` get a citation or an evidence home. |
-| 135 | **T8.4** | The unsourced engine claims in `combat_abilities.js` and `combat_phases.js` get a citation or an evidence home. |
-| 136 | **T8.5** | The unsourced engine claims in the remaining sources get a citation or an evidence home. |
-| 137 | **F153** | The modern gaze rider exclusion gets one home. |
-| 138 | **F146** | The seven roster facts the card and matrix decode separately get one reader each. |
-| 139 | **F147** | Five derivation values read by nothing go. |
-| 140 | **F140** | The matrix stops computing a row and column for the card that nothing renders. |
-| 141 | **F151** | A version's default-state map is built without resetting the live page. |
-| 142 | **F128** | The `Other` unit category no roster can fill goes. |
-| 143 | **F129** | The version-scope sweep's shared attack slot gets a strength. |
-| 144 | **F182** | `derivation_equivalence.js`'s dead `chaos-channels` env is dropped or fixed. |
-| 145 | **F240** | The dead `traceBasePreparation` trace in `stats.js` goes. |
-| 146 | **F237** | The CAS audit attributes and gates a `/N` after a locator and a bare `:N` under a `@span` line or bare mention, keeping non-script numbers reported and ungated. |
-| 147 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
-| 148 | **T15** | The Markdown roster tools' drift from the roster JSON is fixed. |
-| 149 | **F238** | The Warlord source-order tables in `CoM2 binary - unit recalculation.md` are re-derived against 1.5.12.9 with label-bounded rows. |
-| 150 | **Q1** | Troll Shaman/Magician roster values versus the manual. |
-| 151 | **Q2** | The apparent Draconian common-unit +1 Resistance racial modifier. |
-| 152 | **Q6** | CoM High Prayer's +3-attack text versus the +2 used elsewhere. |
-| 153 | **Q8** | Whether Wraiths use Life Steal −4 or −3. |
-| 154 | **Q12** | When "ranged" includes each attack kind, across versions and effects. |
-| 155 | **Q19** | CoM 1 Realm Ward helptext against the executed −2/−3/−3 writes. |
-| 156 | **Q21** | CoM 1 helptext's retained powers against the manual's replacements. |
-| 157 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
-| 158 | **H1** | Contact Seravy about the Blur bug. |
-| 159 | **H2** | Contact Seravy about the Bless defense term's missing breath flag. |
-| 160 | **F265** | The ~60 `SPEC.md` references in `Calculator/*.js` name `CLAUDE.md`, the file that actually holds the content. |
-| 161 | **F269** | The post-combat panel stops showing `Bonus HP / figure` / `Extra Hits / figure`; the quantity stays internal. |
-| 162 | **F270** | The tooltip system is overhauled. Low priority, deliberately late: nothing depends on it and the F268 pass left tooltip wording unasserted in the meantime. |
-| 163 | **F278** | The cost of having the matrix worker import all 24 core sources instead of nine is measured, and the subset either goes or is kept with the number stated. |
-| 164 | **F41.1** | The DOS eight-threshold hero ladders. |
-| 165 | **F41.2** | The DOS template-ability formulas. |
-| 166 | **F41.3** | The modern nine-step hero table. |
-| 167 | **F41.4** | How the level control exposes them. Needs F41.1–F41.3. |
-| 168 | **M3** | The DOS Destruction path. Needs F41. |
-| 169 | **F280** | Enforce modern Supernatural's effective-defense-below-80 gate and correct affected fixtures. |
-| 170 | **F283** | Settle whether the base `EncTransmuteEquipment` grant refuses a Transmute Equipment cast. |
-| 171 | **F284.1** | Anchor-review the DOS training-site loadout write and promote its citation. |
-| 172 | **F284.2** | Anchor-review the nine Warlord Rust clears and the overland store span, and promote their citations. |
-| 173 | **F285** | Warlord's stacked-Prayer arm makes its `SRanged`/`SRangedBuff` write. |
-| 174 | **F286** | Poor Vision honours its own-wizard Eternal Night exclusion, with `ETERNALNIGHTCOUNT`'s population settled. |
-| 175 | **F287** | The five aura keys fail loud on a negative or non-integer value instead of clamping. |
-| 176 | **F288** | Census row for Warlord Tactician's post-chain First Strike / Negate First Strike grant. |
-| 177 | **F289** | Census/evidence rows for Metal Fires' `Weapon_Plus1` write. |
-| 178 | **F290** | Resolve the `City_Best_Weapon` bound-versus-`>> 8` contradiction in the evidence. |
-| 179 | **F291** | Record that the DOS elemental closure covers the loadout and blade/wind combinations. |
-| 180 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. |
-| 181 | **F293** | The modern group-15 permanent-Fantastic refusal gets discriminating fixtures. |
-| 182 | **F294** | `DOS_SPECIALS_FLAGS` is a second home for the DOS enchantment masks. |
-| 183 | **F295** | Unmodelled script writes to `EncIronSkin` and `EncLandLink`. |
-| 184 | **F296** | `LionheartoldHPBonus` is silently dropped. |
-| 185 | **F297** | `lionheartHpCoM2` runs CoM 1, so its name misleads. |
-| 186 | **F298** | The `Attack-type predicate inventory` I7 row names a deleted symbol. |
-| 187 | **F299** | Wraith Form has no step in any engine. Split out of C09.c. |
-| 188 | **F300** | CoM 1's Land Link ranged arm admits gaze; the calculator tests breath only. |
-| 189 | **F301** | CoM 1's Land Link melee write is ungated where the calculator gates it. |
-| 190 | **F302** | PROVENANCE anchors are blind to logic changes. |
-| 191 | **F303** | Pin text files to LF so a rewritten file stops inflating every diff. |
-| 192 | **F304** | Six `expected:` lines differ from the generator only in whitespace. |
-| 193 | **F305** | The cast coverage ledger will over-claim on modern once these keys migrate. |
-| 194 | **F306** | `['fear','immolation']` is restated at seven sites with no single home. |
-| 195 | **C07.c.D** | Eldritch Weapon (131,160). **Blocked**: the census `G-pass` attack-attribute timing gap must resolve first. Split out of C07.D. |
-| 196 | **C05.b.D** | MoM 131/160 `enchantment:animated`. **Blocked, source gap**: `unitcalc.c:32-33` makes bit `0x10` Black Channels, with `UE_ANIMATED` only a CoM 1 alias, and the two blocks differ (`131:0x8F3FA` vs `com1:0x8F4D0`). The census forbids identifying them. Likely resolves as "record the absence", as C07.b.D did for DOS fear — but that is a decision, not a guess. Split out of C05.D. |
-| 197 | **C05.d.D** | MoM 131/160 `enchantment:raiseDead`. **Blocked, source gap**: census `G-RD`, no located writer or admission. The calculator models it inert, which is consistent but unevidenced either way. Split out of C05.D. |
-| 198 | **C05.c.M** | Modern Animate Dead **cast admission**. **Blocked, source gap**: the only `SETCOMBATENCHANTMENTFLAG …EncAnimated` in any shipped script is `SpellMysticSurge.CAS:33`, a random grant. Census files it `MG-cast`. Split out of C05.M. |
-| 199 | **C07.d.D** | DOS Immolation (131,160,C1) onto native cast execution: four write paths (`unitcalc.c:835-836`/`:1065` enchantment, `:2357-2358` CP/CoM 1 type import, `:1280` CoM 1 Inner Fire), consumers at `combat.c:4356`/`:4365`/`:4383`. Not C09's shape — needs a new `UNIT_ENCHANTMENT_FIELDS` entry that reaches the closed C07.M half on all five builds, a new DOS region-`c` consumer with its own anchor, three chain rows, and expectation changes in `ability_origins`' positioned-write and record-field claims. Coverage must come from a roster side: `presetAbilityValues` addresses defs by key, so a custom side sets both halves and the claim goes blind (F268). Split out of C07.b.D. |
-| 200 | **C01.a.D** | DOS `enchantment:resistMagic` (131,160,C1) onto native cast execution. The `UNIT_ENCHANTMENT_FIELDS` entry already exists and is deliberately unscoped: C01.M established that all five engines allocate `0x00040000` (`unitcalc.c`:47, written for all three DOS builds at `:1417`, read at `combat.c`:2100) and none reuses it. This row adds the DOS scope helper, handler, `castMarks` clear, `CAST_REQUEST_CHAINS` entries and carrier step only. `seedNonStatRecordFields`'s version-less lookup needs **no** change - C01.M measured the forecast fix and it throws in its literal form and fails `node_unit_checks` in its guarded form. Category: faithfulness. Split out of C01.D. |
-| 201 | **C01.b.D** | DOS `enchantment:invisibility` (131,160,C1). Dual-source: the innate half is positioned by N02/F252.3. Carrier scoping must be derived, not inherited from either sibling - `UE_INVISIBILITY 0x00008000` needs its own write/read survey. Re-derive rather than take from the C01.D report: MoM 1.31 appears to compile no `UE_INVISIBILITY` to `UA_INVISIBILITY` derivation (`unitcalc.c`:2461-2463 is `#if BUILD == CP160`), while 1.31 does write the bit (Mass Invisibility `:3708`, item powers `:1413`) and `combat.c`:613-617/`:3557` read it ungated on every build, so 1.31 would need the carrier and never publish the ability. Category: faithfulness. Split out of C01.D. |
-| 202 | **C01.c.D** | DOS `enchantment:magicImmunity` (131,160,C1). Heaviest of the three and last: dual-source, and the record field is read as an **admission gate** by `MAGIC_IMMUNITY_GATED_CURSES`, so the carrier conversion has to carry that gate with it or every magic-immunity curse refusal stops working. `UE_MAGIC_IMMUNITY 0x00080000` needs its own slot survey. Category: faithfulness. Split out of C01.D. |
-| 203 | **C01.M.b** | Modern `enchantment:invisibility` (C2,W). Dual-source; the modern consumer is the blur path (`Units.RecalculateUnits.pas`:1485), a separate closure. Ordered before Magic Immunity because it touches no curse gate. Category: faithfulness. Split out of C01.M. |
-| 204 | **C01.M.c** | Modern `enchantment:magicImmunity` (C2,W). The record field gates `MAGIC_IMMUNITY_GATED_CURSES`, with eight fixtures depending on that refusal, and it shares a closure clause with `missileImmunity` at three sites (`cast_execution.js`:1517, `:1752`, `:3627`) which must be re-cut rather than added to. Category: faithfulness. Split out of C01.M. |
-| 205 | **C04.b.D** | Decide the DOS mutation-byte carrier shape, before any Chaos Channels key is migrated. `UNIT_ENCHANTMENT_FIELDS` admits only `dos`/`modern` enchantment-mask getters and has no mutation shape, so the three `cc*` keys have nowhere to land. Carries three decisions: the carrier shape itself; consolidation of the five remaining bare `UM_UNDEAD` literals and the two copies of the `cc*` bit map, given that `undead` already reads the same byte through a third mechanism (`stats.js`:3116) and a second home for that read would be a defect; and the mutual-exclusivity question. Category: decision. Split out of C04.D. |
-| 206 | **C04.c.D** | DOS `enchantment:ccDefense`, `ccFlight` and `ccFireBreath` (131,160,C1) as one row: they share one writer (`Apply_Chaos_Channels`, overlay 129 entry 7, `0xA4DEF..0xA4EEE`, `unitcalc.c`:404-480, reconstructed on all three builds), one carrier field and one design decision, so splitting per key would repeat that decision three times. Needs C04.b.D. Build the per-mutation rejection tests **faithfully** as ordinary per-key admission; only the `Random(3)-1` exactly-one draw has no per-key expression, and that alone is proposed as a deliberate deviation through `PROPOSALS.md` when this row runs. Category: faithfulness. Split out of C04.D. |
-| 207 | **C05.d.M** | Modern `enchantment:animated` remaining migration parts. **Blocked, source gap**: `spells.ini` [195] is `SpellTypeGroup=5` with no `EnchantmentID`, so the cast admission has no located record and three of the five parts stay unwritten until it resolves. Category: faithfulness. Split out of C05.M. |
-| 208 | **F307** | Locate the Caster-line poison save modifier in the binaries. `poisonFailProb` (`combat_special_attacks.js`:55-62) applies a universal -1 to the target's resistance on every `com*` build - CoM 1 6.08, CoM2 and Warlord - so the fail probability is `(11 - res)/10` against the MoM line's `(10 - res)/10`. The rule is carried by a code comment with no `PROVENANCE` anchor and no located address, unlike the neighbouring Stoning and Death Gaze paths in the same file, and every existing fixture was authored to agree with it, so none would catch it being wrong. Note the split is MoM line versus Caster line, not DOS versus modern: CoM 1 is a DOS build and takes the -1. Category: binary reconstruction. |
+| 6 | **F315** | A marked DOS Holy Weapon is an overland cast on the persistent carrier, so 1.31 reads it and the combat-cast bug stops being the modelled case. |
+| 7 | **F316** | The flat `c:holyWeapon` grants 1.31's thrown +10%, and the corpus states the channel again. Needs F315. |
+| 8 | **F310** | The modern kill-gaze card value maps onto the native `stoninggaze`/`deathgaze` field, lifting C10.a.M's qualification refusal. |
+| 9 | **F311** | MoM Vertigo's `defense -1` becomes a write on `c:vertigo`, and both resolution-time projections go. |
+| 10 | **F312** | The CP 1.60 / CoM 1 city-defense bonus is reconciled with the engine's recompute write, and `cityWalls` stops qualifying unguarded. |
+| 11 | **F313** | Locate the Haste cast's own store, both engine families. |
+| 12 | **C02.D.b** | `enchantment:weakness` (131,160,C1). Split out of C02.D. |
+| 13 | **C02.D.c** | `enchantment:blackSleep` (131,160,C1) and its out-of-chain consumers. Split out of C02.D. |
+| 14 | **C02.M.b** | `enchantment:weakness` (C2,W). Split out of C02.M. |
+| 15 | **C02.M.c** | `enchantment:blackSleep` (C2,W) and its out-of-chain consumers. Split out of C02.M. |
+| 16 | **C03.D.b** | `enchantment:vertigo` (131,160,C1) and the U1 display/normalized-pair item. Needs F311. Split out of C03.D. |
+| 17 | **C03.D.c** | `enchantment:mindStorm` (131,160,C1). Split out of C03.D. |
+| 18 | **G03.D** | battlefield damage, Blur, surge/fire, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 19 | **C10.b.D** | Focus Magic. Exact cells/dependencies/acceptance in the filed plan. |
+| 20 | **C10.b.M** | Focus Magic. Exact cells/dependencies/acceptance in the filed plan. |
+| 21 | **C10.c.D** | Spell Lock. Exact cells/dependencies/acceptance in the filed plan. |
+| 22 | **C10.c.M** | Spell Lock. Exact cells/dependencies/acceptance in the filed plan. |
+| 23 | **C10.d.D** | Mystic Surge. Exact cells/dependencies/acceptance in the filed plan. |
+| 24 | **C06.M** | Blood Lust, W Vampirism/Revenant, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 25 | **C06.D** | Blood Lust, W Vampirism/Revenant, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 26 | **G04.D** | city/node/ward/range/warp context, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 27 | **G04.M** | city/node/ward/range/warp context, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 28 | **C13** | Discipline and Nausea admission, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 29 | **G08** | Breakthrough, Inner Power and related scripted grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 30 | **C12.M** | identity and conversion casts, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 31 | **T01** | Lava Smelter and Hillfort grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 32 | **T02** | Warlord racial building grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 33 | **T03** | terrain and resource statistic modifiers, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 34 | **T04** | Warlord engineering and attribute grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 35 | **T05** | Warlord weapon and military training, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 36 | **T06** | Warlord late engineering and support grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 37 | **G07.a** | army grants. Exact cells/dependencies/acceptance in the filed plan. |
+| 38 | **G07.b** | temporal/strip state. Exact cells/dependencies/acceptance in the filed plan. |
+| 39 | **G07.c** | disease/battlefield state. Exact cells/dependencies/acceptance in the filed plan. |
+| 40 | **C14.a** | offensive ability grants. Exact cells/dependencies/acceptance in the filed plan. |
+| 41 | **C14.b** | late stat/venom grants. Exact cells/dependencies/acceptance in the filed plan. |
+| 42 | **C15** | Divine Protection grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 43 | **E02.a** | Base CoM2 Doom Mastery starting-input boundary. |
+| 44 | **C04.M** | Chaos Channels/Black Channels and granted flags, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 45 | **C03.M** | mental/Warp curses, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 46 | **E02.b** | Modern Mystic Surge starting-input boundary. |
+| 47 | **C10.d.M** | Mystic Surge. Exact cells/dependencies/acceptance in the filed plan. |
+| 48 | **F314** | The four-plus near-identical DOS cast-handler loops in `cast_execution.js` become one. Needs the C10 group closed. |
+| 49 | **U02** | Shared matrix global availability and state handling. |
+| 50 | **F279.5a** | Re-enumerate live controls/options/aliases and U02 availability; surface only. |
+| 51 | **E01** | Bounded modern hero-rank bridge evidence preparation. |
+| 52 | **E02.c** | W current hero-rank/Marionette input boundary. |
+| 53 | **B01.Dh** | DOS current hero identity/template-record preparation. Late retirement prerequisite. |
+| 54 | **B01.Mh** | Modern current hero identity/template-record preparation. Late retirement prerequisite. |
+| 55 | **B02.Dh** | DOS current hero statistics and HP-helper reset/copy closure. Late retirement prerequisite. |
+| 56 | **B02.Mh** | Modern current hero statistics/HP and required hero-bonus record reads. Late retirement prerequisite. |
+| 57 | **B03.Dh** | DOS current hero shared attacks and native hit-threshold reads. Late retirement prerequisite. |
+| 58 | **B04.Dh** | DOS current hero To-Block source/copy/publication. Late retirement prerequisite. |
+| 59 | **T07.Dh** | DOS stated hero level/material native fields; no expanded ladder or equipment. Late retirement prerequisite. |
+| 60 | **B04.Mh** | Modern current hero independent attacks/hit/block copy/read closure. Late retirement prerequisite. |
+| 61 | **T07.Mh** | Modern stated hero level/material native fields; no expanded ladder or equipment. Late retirement prerequisite. |
+| 62 | **H01.a** | current hero/book/rank input and native-record preparation; no grants. Exact cells/dependencies/acceptance in the filed plan. |
+| 63 | **H01.b** | Marionette book/skill grants only. Exact cells/dependencies/acceptance in the filed plan. |
+| 64 | **H01.d** | strayed Marionette Spell Lock guard and permanent package only. Exact cells/dependencies/acceptance in the filed plan. |
+| 65 | **H01.e** | non-Marionette HARighteousWard/HAArcaneWard/HAChaosBoon/HADeathAscension blocks only; NOTRIGHTEOUSWARD through NOTDEATHLORD. Exact cells/dependencies/acceptance in the filed plan. |
+| 66 | **F257.3** | The six writes become positioned steps at their `UnitCalcPre.CAS` ranks, one per engine write. Uses completed F279.4; the retort inputs are already implemented. |
+| 67 | **H01.c** | Marionette ascension grants only, including Create Undead and retort-produced ranks. Exact cells/dependencies/acceptance in the filed plan. |
+| 68 | **F230** | Supreme Light stops testing the compact type token, so a Life-race hero passes the gate the binary passes it on. |
+| 69 | **F279.5b1** | Audit preparation / DOS (58 cells); exact groups and dependencies in F279 body/plan. |
+| 70 | **F279.5b2** | Audit preparation / modern (50 cells); exact groups and dependencies in F279 body/plan. |
+| 71 | **F279.5b3** | Audit innate immunity / DOS (45 cells); exact groups and dependencies in F279 body/plan. |
+| 72 | **F279.5b4** | Audit innate immunity / modern (30 cells); exact groups and dependencies in F279 body/plan. |
+| 73 | **F279.5b5** | Audit innate attack/context / DOS / 1 (54 cells); exact groups and dependencies in F279 body/plan. |
+| 74 | **F279.5b6** | Audit innate attack/context / DOS / 2 (12 cells); exact groups and dependencies in F279 body/plan. |
+| 75 | **F279.5b7** | Audit innate attack/context / modern (54 cells); exact groups and dependencies in F279 body/plan. |
+| 76 | **F279.5b8** | Audit protection and perception / DOS (38 cells); exact groups and dependencies in F279 body/plan. |
+| 77 | **F279.5b9** | Audit protection and perception / modern (26 cells); exact groups and dependencies in F279 body/plan. |
+| 78 | **F279.5b10** | Audit curses and mutations / DOS (35 cells); exact groups and dependencies in F279 body/plan. |
+| 79 | **F279.5b11** | Audit curses and mutations / modern (29 cells); exact groups and dependencies in F279 body/plan. |
+| 80 | **F279.5b12** | Audit conversion and persistent layers / DOS (25 cells); exact groups and dependencies in F279 body/plan. |
+| 81 | **F279.5b13** | Audit conversion and persistent layers / modern (35 cells); exact groups and dependencies in F279 body/plan. |
+| 82 | **F279.5b14** | Audit offensive grants / DOS (18 cells); exact groups and dependencies in F279 body/plan. |
+| 83 | **F279.5b15** | Audit offensive grants / modern (24 cells); exact groups and dependencies in F279 body/plan. |
+| 84 | **F279.5b16** | Audit global stat/identity / DOS (26 cells); exact groups and dependencies in F279 body/plan. |
+| 85 | **F279.5b17** | Audit global stat/identity / modern (32 cells); exact groups and dependencies in F279 body/plan. |
+| 86 | **F279.5b18** | Audit external battlefield/aura / DOS (37 cells); exact groups and dependencies in F279 body/plan. |
+| 87 | **F279.5b19** | Audit external battlefield/aura / modern (51 cells); exact groups and dependencies in F279 body/plan. |
+| 88 | **F279.5b20** | Audit training buildings/resources / modern (25 cells); exact groups and dependencies in F279 body/plan. |
+| 89 | **F279.5b21** | Audit Outlander / modern (20 cells); exact groups and dependencies in F279 body/plan. |
+| 90 | **F279.5b22** | Audit hero packages / modern (14 cells); exact groups and dependencies in F279 body/plan. |
+| 91 | **F279.5c1** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 92 | **F279.5c2** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 93 | **F279.5c3** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 94 | **F279.5c4** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 95 | **F279.5c5** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 96 | **F279.5c6** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 97 | **F279.5c7** | Audit 3 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 98 | **F279.5c8** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 99 | **F279.5c9** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 100 | **F279.5c10** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 101 | **F279.5c11** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 102 | **F279.5c12** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 103 | **F279.5c13** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 104 | **F279.5c14** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 105 | **F279.5c15** | Audit 1 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 106 | **F279.5c16** | Audit 3 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 107 | **F279.5c17** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 108 | **F279.5c18** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 109 | **F279.5c19** | Audit 1 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 110 | **F279.5c20** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 111 | **F279.5c21** | Audit 3 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 112 | **F279.5c22** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 113 | **F279.5c23** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 114 | **F279.5c24** | Audit 2 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 115 | **F279.5c25** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 116 | **F279.5c26** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 117 | **F279.5c27** | Audit 5 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 118 | **F279.5c28** | Audit 1 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 119 | **F279.5c29** | Audit 1 named producer/reader domain pairs; exact scope in F279 body/plan. |
+| 120 | **F279.5d** | Re-enumerate additions; remove proven fallback/aliases and reconcile docs after all bounded audits and required decisions. |
+| 121 | **F226.2** | Create Undead routes the damage it colours into the undead bucket, in both engine families. Uses completed F226.1. |
+| 122 | **F233** | The post-combat composition states a normalisation rule for overkill cells, where uncapped riders sum past the capped published total. |
+| 123 | **F229** | Exorcise's created-undead penalty loses the `fantastic_death` term no version's block tests. |
+| 124 | **F159.1** | Rule on what "same implementation in all versions" has to mean. |
+| 125 | **F159.2** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
+| 126 | **F159.3** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
+| 127 | **F159.4** | Roughly 15 of the 43 unasserted keys get a scope entry with a citation. Needs F159.1. |
+| 128 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
+| 129 | **F145.1** | Family predicates are added over the existing `SCOPE_*` sets. |
+| 130 | **F145.2** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
+| 131 | **F145.3** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
+| 132 | **F145.4** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
+| 133 | **F145.5** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
+| 134 | **T8.1** | The unsourced engine claims in `combat.js` get a citation or an evidence home. |
+| 135 | **T8.2** | The unsourced engine claims in `combat_special_attacks.js` get a citation or an evidence home. |
+| 136 | **T8.3** | The unsourced engine claims in `combat_effects.js` get a citation or an evidence home. |
+| 137 | **T8.4** | The unsourced engine claims in `combat_abilities.js` and `combat_phases.js` get a citation or an evidence home. |
+| 138 | **T8.5** | The unsourced engine claims in the remaining sources get a citation or an evidence home. |
+| 139 | **F153** | The modern gaze rider exclusion gets one home. |
+| 140 | **F146** | The seven roster facts the card and matrix decode separately get one reader each. |
+| 141 | **F147** | Five derivation values read by nothing go. |
+| 142 | **F140** | The matrix stops computing a row and column for the card that nothing renders. |
+| 143 | **F151** | A version's default-state map is built without resetting the live page. |
+| 144 | **F128** | The `Other` unit category no roster can fill goes. |
+| 145 | **F129** | The version-scope sweep's shared attack slot gets a strength. |
+| 146 | **F182** | `derivation_equivalence.js`'s dead `chaos-channels` env is dropped or fixed. |
+| 147 | **F240** | The dead `traceBasePreparation` trace in `stats.js` goes. |
+| 148 | **F237** | The CAS audit attributes and gates a `/N` after a locator and a bare `:N` under a `@span` line or bare mention, keeping non-script numbers reported and ungated. |
+| 149 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
+| 150 | **T15** | The Markdown roster tools' drift from the roster JSON is fixed. |
+| 151 | **F238** | The Warlord source-order tables in `CoM2 binary - unit recalculation.md` are re-derived against 1.5.12.9 with label-bounded rows. |
+| 152 | **Q1** | Troll Shaman/Magician roster values versus the manual. |
+| 153 | **Q2** | The apparent Draconian common-unit +1 Resistance racial modifier. |
+| 154 | **Q6** | CoM High Prayer's +3-attack text versus the +2 used elsewhere. |
+| 155 | **Q8** | Whether Wraiths use Life Steal −4 or −3. |
+| 156 | **Q12** | When "ranged" includes each attack kind, across versions and effects. |
+| 157 | **Q19** | CoM 1 Realm Ward helptext against the executed −2/−3/−3 writes. |
+| 158 | **Q21** | CoM 1 helptext's retained powers against the manual's replacements. |
+| 159 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
+| 160 | **H1** | Contact Seravy about the Blur bug. |
+| 161 | **H2** | Contact Seravy about the Bless defense term's missing breath flag. |
+| 162 | **F265** | The ~60 `SPEC.md` references in `Calculator/*.js` name `CLAUDE.md`, the file that actually holds the content. |
+| 163 | **F269** | The post-combat panel stops showing `Bonus HP / figure` / `Extra Hits / figure`; the quantity stays internal. |
+| 164 | **F270** | The tooltip system is overhauled. Low priority, deliberately late: nothing depends on it and the F268 pass left tooltip wording unasserted in the meantime. |
+| 165 | **F278** | The cost of having the matrix worker import all 24 core sources instead of nine is measured, and the subset either goes or is kept with the number stated. |
+| 166 | **F41.1** | The DOS eight-threshold hero ladders. |
+| 167 | **F41.2** | The DOS template-ability formulas. |
+| 168 | **F41.3** | The modern nine-step hero table. |
+| 169 | **F41.4** | How the level control exposes them. Needs F41.1–F41.3. |
+| 170 | **M3** | The DOS Destruction path. Needs F41. |
+| 171 | **F280** | Enforce modern Supernatural's effective-defense-below-80 gate and correct affected fixtures. |
+| 172 | **F283** | Settle whether the base `EncTransmuteEquipment` grant refuses a Transmute Equipment cast. |
+| 173 | **F284.1** | Anchor-review the DOS training-site loadout write and promote its citation. |
+| 174 | **F284.2** | Anchor-review the nine Warlord Rust clears and the overland store span, and promote their citations. |
+| 175 | **F285** | Warlord's stacked-Prayer arm makes its `SRanged`/`SRangedBuff` write. |
+| 176 | **F286** | Poor Vision honours its own-wizard Eternal Night exclusion, with `ETERNALNIGHTCOUNT`'s population settled. |
+| 177 | **F287** | The five aura keys fail loud on a negative or non-integer value instead of clamping. |
+| 178 | **F288** | Census row for Warlord Tactician's post-chain First Strike / Negate First Strike grant. |
+| 179 | **F289** | Census/evidence rows for Metal Fires' `Weapon_Plus1` write. |
+| 180 | **F290** | Resolve the `City_Best_Weapon` bound-versus-`>> 8` contradiction in the evidence. |
+| 181 | **F291** | Record that the DOS elemental closure covers the loadout and blade/wind combinations. |
+| 182 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. |
+| 183 | **F293** | The modern group-15 permanent-Fantastic refusal gets discriminating fixtures. |
+| 184 | **F294** | `DOS_SPECIALS_FLAGS` is a second home for the DOS enchantment masks. |
+| 185 | **F295** | Unmodelled script writes to `EncIronSkin` and `EncLandLink`. |
+| 186 | **F296** | `LionheartoldHPBonus` is silently dropped. |
+| 187 | **F297** | `lionheartHpCoM2` runs CoM 1, so its name misleads. |
+| 188 | **F298** | The `Attack-type predicate inventory` I7 row names a deleted symbol. |
+| 189 | **F299** | Wraith Form has no step in any engine. Split out of C09.c. |
+| 190 | **F300** | CoM 1's Land Link ranged arm admits gaze; the calculator tests breath only. |
+| 191 | **F301** | CoM 1's Land Link melee write is ungated where the calculator gates it. |
+| 192 | **F302** | PROVENANCE anchors are blind to logic changes. |
+| 193 | **F303** | Pin text files to LF so a rewritten file stops inflating every diff. |
+| 194 | **F304** | Six `expected:` lines differ from the generator only in whitespace. |
+| 195 | **F305** | The cast coverage ledger will over-claim on modern once these keys migrate. |
+| 196 | **F306** | `['fear','immolation']` is restated at seven sites with no single home. |
+| 197 | **C07.c.D** | Eldritch Weapon (131,160). **Blocked**: the census `G-pass` attack-attribute timing gap must resolve first. Split out of C07.D. |
+| 198 | **C05.b.D** | MoM 131/160 `enchantment:animated`. **Blocked, source gap**: `unitcalc.c:32-33` makes bit `0x10` Black Channels, with `UE_ANIMATED` only a CoM 1 alias, and the two blocks differ (`131:0x8F3FA` vs `com1:0x8F4D0`). The census forbids identifying them. Likely resolves as "record the absence", as C07.b.D did for DOS fear — but that is a decision, not a guess. Split out of C05.D. |
+| 199 | **C05.d.D** | MoM 131/160 `enchantment:raiseDead`. **Blocked, source gap**: census `G-RD`, no located writer or admission. The calculator models it inert, which is consistent but unevidenced either way. Split out of C05.D. |
+| 200 | **C05.c.M** | Modern Animate Dead **cast admission**. **Blocked, source gap**: the only `SETCOMBATENCHANTMENTFLAG …EncAnimated` in any shipped script is `SpellMysticSurge.CAS:33`, a random grant. Census files it `MG-cast`. Split out of C05.M. |
+| 201 | **C07.d.D** | DOS Immolation (131,160,C1) onto native cast execution: four write paths (`unitcalc.c:835-836`/`:1065` enchantment, `:2357-2358` CP/CoM 1 type import, `:1280` CoM 1 Inner Fire), consumers at `combat.c:4356`/`:4365`/`:4383`. Not C09's shape — needs a new `UNIT_ENCHANTMENT_FIELDS` entry that reaches the closed C07.M half on all five builds, a new DOS region-`c` consumer with its own anchor, three chain rows, and expectation changes in `ability_origins`' positioned-write and record-field claims. Coverage must come from a roster side: `presetAbilityValues` addresses defs by key, so a custom side sets both halves and the claim goes blind (F268). Split out of C07.b.D. |
+| 202 | **C01.a.D** | DOS `enchantment:resistMagic` (131,160,C1) onto native cast execution. The `UNIT_ENCHANTMENT_FIELDS` entry already exists and is deliberately unscoped: C01.M established that all five engines allocate `0x00040000` (`unitcalc.c`:47, written for all three DOS builds at `:1417`, read at `combat.c`:2100) and none reuses it. This row adds the DOS scope helper, handler, `castMarks` clear, `CAST_REQUEST_CHAINS` entries and carrier step only. `seedNonStatRecordFields`'s version-less lookup needs **no** change - C01.M measured the forecast fix and it throws in its literal form and fails `node_unit_checks` in its guarded form. Category: faithfulness. Split out of C01.D. |
+| 203 | **C01.b.D** | DOS `enchantment:invisibility` (131,160,C1). Dual-source: the innate half is positioned by N02/F252.3. Carrier scoping must be derived, not inherited from either sibling - `UE_INVISIBILITY 0x00008000` needs its own write/read survey. Re-derive rather than take from the C01.D report: MoM 1.31 appears to compile no `UE_INVISIBILITY` to `UA_INVISIBILITY` derivation (`unitcalc.c`:2461-2463 is `#if BUILD == CP160`), while 1.31 does write the bit (Mass Invisibility `:3708`, item powers `:1413`) and `combat.c`:613-617/`:3557` read it ungated on every build, so 1.31 would need the carrier and never publish the ability. Category: faithfulness. Split out of C01.D. |
+| 204 | **C01.c.D** | DOS `enchantment:magicImmunity` (131,160,C1). Heaviest of the three and last: dual-source, and the record field is read as an **admission gate** by `MAGIC_IMMUNITY_GATED_CURSES`, so the carrier conversion has to carry that gate with it or every magic-immunity curse refusal stops working. `UE_MAGIC_IMMUNITY 0x00080000` needs its own slot survey. Category: faithfulness. Split out of C01.D. |
+| 205 | **C01.M.b** | Modern `enchantment:invisibility` (C2,W). Dual-source; the modern consumer is the blur path (`Units.RecalculateUnits.pas`:1485), a separate closure. Ordered before Magic Immunity because it touches no curse gate. Category: faithfulness. Split out of C01.M. |
+| 206 | **C01.M.c** | Modern `enchantment:magicImmunity` (C2,W). The record field gates `MAGIC_IMMUNITY_GATED_CURSES`, with eight fixtures depending on that refusal, and it shares a closure clause with `missileImmunity` at three sites (`cast_execution.js`:1517, `:1752`, `:3627`) which must be re-cut rather than added to. Category: faithfulness. Split out of C01.M. |
+| 207 | **C04.b.D** | Decide the DOS mutation-byte carrier shape, before any Chaos Channels key is migrated. `UNIT_ENCHANTMENT_FIELDS` admits only `dos`/`modern` enchantment-mask getters and has no mutation shape, so the three `cc*` keys have nowhere to land. Carries three decisions: the carrier shape itself; consolidation of the five remaining bare `UM_UNDEAD` literals and the two copies of the `cc*` bit map, given that `undead` already reads the same byte through a third mechanism (`stats.js`:3116) and a second home for that read would be a defect; and the mutual-exclusivity question. Category: decision. Split out of C04.D. |
+| 208 | **C04.c.D** | DOS `enchantment:ccDefense`, `ccFlight` and `ccFireBreath` (131,160,C1) as one row: they share one writer (`Apply_Chaos_Channels`, overlay 129 entry 7, `0xA4DEF..0xA4EEE`, `unitcalc.c`:404-480, reconstructed on all three builds), one carrier field and one design decision, so splitting per key would repeat that decision three times. Needs C04.b.D. Build the per-mutation rejection tests **faithfully** as ordinary per-key admission; only the `Random(3)-1` exactly-one draw has no per-key expression, and that alone is proposed as a deliberate deviation through `PROPOSALS.md` when this row runs. Category: faithfulness. Split out of C04.D. |
+| 209 | **C05.d.M** | Modern `enchantment:animated` remaining migration parts. **Blocked, source gap**: `spells.ini` [195] is `SpellTypeGroup=5` with no `EnchantmentID`, so the cast admission has no located record and three of the five parts stay unwritten until it resolves. Category: faithfulness. Split out of C05.M. |
+| 210 | **F307** | Locate the Caster-line poison save modifier in the binaries. `poisonFailProb` (`combat_special_attacks.js`:55-62) applies a universal -1 to the target's resistance on every `com*` build - CoM 1 6.08, CoM2 and Warlord - so the fail probability is `(11 - res)/10` against the MoM line's `(10 - res)/10`. The rule is carried by a code comment with no `PROVENANCE` anchor and no located address, unlike the neighbouring Stoning and Death Gaze paths in the same file, and every existing fixture was authored to agree with it, so none would catch it being wrong. Note the split is MoM line versus Caster line, not DOS versus modern: CoM 1 is a DOS build and takes the -1. Category: binary reconstruction. |
 
 ## F308 — custom cards state a race, and Shatter's target class moves to the cast
 
@@ -262,7 +264,11 @@ to the retired empty race.
 **F308.2** The base race select stops offering `None / unaligned`. Retiring an offered option
 obliges the build either to accept that older saved states stop or to state a migration for the
 retired value (CLAUDE.md, *Input/output contract*); this row states which, and carries the share
-link with it. Needs F308.1, so that no fixture still uses the retired value. Category: faithfulness.
+link with it. Needs F308.3, which owns the two `specialUnit: 'catapult'` cards that still hold the
+retired empty race by F308's own reservation. Also folded in on 2026-09-19 (F308.1 closing
+recommendation 4d, approved in conversation): `tools/preset_vacuity_sweep.js`:204's
+`UNIT_FIELD_DEFAULTS.race = ''` is the retired value as a default and is updated with the control.
+Category: faithfulness.
 
 **F308.3** The DOS cast domain stops refusing a combat-summoned unit whose race the baseline
 conversion establishes. It is a whole-run gate, so relaxing it asserts more than race: establish
@@ -334,6 +340,72 @@ Category: faithfulness.
 **Relation to F308.** Same shape, different field: a custom card missing an identity fact a roster
 card supplies, producing a whole-run refusal. F308.2 makes custom cards state a race; it does not
 give them a type id, and neither row subsumes the other.
+
+
+## F315 — a marked DOS Holy Weapon is an overland cast
+
+Approved by the user in conversation on 2026-09-19, answering F308.1's closing question 4(a).
+Category: faithfulness.
+
+**The user's ruling, which this row implements rather than re-derives.** MoM 1.31's combat-cast
+Holy Weapon is a known game bug that does nothing. The calculator models a marked `holyWeapon` as
+having been cast on the **overland map**, on the persistent carrier, rather than in combat on the
+battle carrier. The bug is real and stays reproduced for a combat cast; what changes is which cast
+origin the control represents.
+
+The DOS write routine `holyWeapon:battleSource` (`cast_execution.js`:3347-3351) sets `0x00800000`
+on the battle carrier. 1.31's only consumer is inlined in the battle-unit constructor and masks
+`_UNITS[si].enchantments_hi | bu->item_enchantments_hi` (`Reference docs/DOS reconstructed/unitcalc.c`:2452,
+tested at :2614), which does not include that carrier — so on 1.31 the cast is written and never
+read. CP 1.60 and CoM 1 moved the block into `BU_Apply_Specials`, whose mask is
+`_UNITS[bu->unit_idx].enchantments_hi | bu->enchantments_hi` (:3554, :3676) and does include it.
+
+Re-derive all of the above rather than citing it. Then:
+
+- Establish that Holy Weapon is an overland-castable unit enchantment in the MoM line at all. If it
+  is not, the ruling's premise fails and the row stops and reports rather than inventing a carrier.
+- Move the marked control's write to the persistent carrier, on every DOS build, and state whether
+  `CLAUDE.md`'s *cast-origin effects are requests* convention is satisfied by an overland origin or
+  whether this needs a deliberate-deviation entry in `PROPOSALS.md`.
+- Revisit F308.1's Holy Weapon treatment, which this row supersedes: five fixtures were pinned from
+  `mom_1.31` to `V_MOM_CP` only because 1.31 could not read the carrier, and `holyWeaponThrownMoM`
+  was re-authored 0.700 -> 0.600 on the same reasoning. Establish for each whether the pin and the
+  re-authoring survive the persistent carrier, and unpin what no longer needs pinning.
+- `holyWeaponPilotmom131Admitted` / `holyWeaponPilotmom131Refused` state the battle-carrier
+  behaviour and must keep stating it for a combat-origin cast.
+
+**F316** owns the thrown channel and needs this row first.
+
+## F316 — the flat `c:holyWeapon` withholds 1.31's thrown +10%
+
+Filed out of F308.1 on 2026-09-19, approved by the user in conversation. Needs F315.
+Category: faithfulness.
+
+1.31's own block boosts `bu->ranged_tohit` for `RAT_THROWN` alongside boulder and missile
+(`unitcalc.c`:2620-2626, `131:0x8F1FF`/`0x8F214`/`0x8F227`), and the cast step
+`holyWeapon:secondary` (`cast_execution.js`:3295-3297) agrees. The flat step `c:holyWeapon` does
+not. F308.1 retired the corpus's only statement of the channel — `holyWeaponThrownMoM`'s claim that
+1.31 alone withholds the thrown +10% — and named **no check as carrying it**, so the corpus now
+states neither side of the question. Re-derive, fix the flat step, and restore a fixture stating the
+channel on whichever build F315 leaves able to express it.
+
+## F317 — `generate_preset_stdev.js` cannot parse a multi-line `expected` block
+
+Filed out of F308.1 on 2026-09-19, approved by the user in conversation. Category: other.
+
+The generator that authors stated spreads (`TESTS.md` entry 1) fails to parse an `expected` block
+written across multiple lines, so such a fixture's spread has to be hand-written and the generator's
+`--check` mode cannot verify it. `marionetteSorceryBooksResistMagicWarlord` halts `--check`
+pre-existing. Re-derive the parse failure before changing the parser.
+
+## F318 — two UI specs red on clean `main`
+
+Filed out of F308.1 on 2026-09-19, approved by the user in conversation. Category: other.
+
+`tests/layout.spec.js`:154 and `tests/modifier-traces.spec.js`:248 fail on a clean checkout of
+`main`, verified by stashing during F308.1's validation. Independent of the F308/F309 block. They
+make `npm run test:all` non-green, so every later row's validation has to re-establish that its own
+failures are not these.
 
 
 The three rows C02.D, C02.M and C03.D were **split rather than left open** on 2026-09-18: each had
