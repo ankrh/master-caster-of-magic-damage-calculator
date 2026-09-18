@@ -29,10 +29,12 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 | 2 | **F308.2** | The base race select stops offering `None / unaligned` for custom cards, with the retired-value migration stated. Needs F308.1. |
 | 3 | **F308.3** | The DOS cast domain stops refusing a combat-summoned unit whose race the baseline conversion establishes. |
 | 4 | **F308.4** | Shatter's target class moves from `c:shatter` to the cast admission, where the engine makes the test. Needs F308.2, F308.3. |
-| 5 | **C02.D** | battle curses, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 6 | **C02.M** | battle curses, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 7 | **C03.D** | mental/Warp curses, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 8 | **G03.D** | battlefield damage, Blur, surge/fire, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 5 | **F309.1** | Establish which CoM 1 type-byte reads a custom card cannot satisfy, and choose between a stated type id and derived predicates. |
+| 6 | **F309.2** | Build the chosen shape so custom CoM 1 cards reach the cast path. Needs F309.1. |
+| 7 | **C02.D** | battle curses, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 8 | **C02.M** | battle curses, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 9 | **C03.D** | mental/Warp curses, DOS. Exact cells/dependencies/acceptance in the filed plan. |
+| 10 | **G03.D** | battlefield damage, Blur, surge/fire, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 11 | **C10.a.M** | Haste. Exact cells/dependencies/acceptance in the filed plan. |
 | 12 | **C10.b.D** | Focus Magic. Exact cells/dependencies/acceptance in the filed plan. |
 | 13 | **C10.b.M** | Focus Magic. Exact cells/dependencies/acceptance in the filed plan. |
@@ -287,6 +289,56 @@ independent evidence - DOS region-`a` conversions, and modern group 16 gating on
 `Units[u].Fantastic`. It is one question, not two, and this row answers it. The existing
 `shatterRefusedOnSummonedCatapultCoM1` is the case that must still come out at `atk = 6`. Needs
 F308.2 and F308.3. Category: faithfulness.
+
+
+## F309 — custom CoM 1 cards and the permanent unit type byte
+
+Approved by the user in conversation on 2026-09-18, at high priority, as the CoM 1 counterpart of
+F308. Filed by the main agent of the rows 1-20 sequence.
+
+`unitCastDomain` refuses every `com_6.08` run whose `identity.unittype` is not an integer, with
+`CoM direct admission requires the permanent unit type byte`. `baseUnittypeId`
+(`stats_identity.js`) returns `templateId` for a roster unit and otherwise a special-unit lookup,
+so a **custom** CoM 1 card naming no special unit has no type id and the whole run falls to the
+flat path.
+
+Measured by the main agent, re-derive rather than cite: of 246 CoM 1 sides in the fixture corpus,
+**15 reach the cast path and all 15 are roster-backed**; 86 flat sides carry this reason. Three
+rows of the rows 1-20 sequence (C02.D, C03.D, C10.a.D) each hit it and each worked around it
+locally, leaving their CoM 1 handlers exercised only by structural checks. C10.a.D's report states
+"no CoM 1 card can reach `mode: cast` at all"; that is too strong and the corrected form is *no
+custom CoM 1 card*.
+
+The byte is real: `_UNITS[si].type`, `uint8_t`, persistent overland unit array, stride 0x20,
+`com1:0x8F385` (`Reference docs/DOS reconstructed/unitcalc.c`:2718).
+
+**F309.1 — establish the shape, then choose.** The type byte has 23 reads in the DOS
+reconstruction. Most are template indexing — `unit_types[type].Hits`, `.Figures`, `.Abilities`,
+`.Move_Halves`, `.Transport`, `.ranged_type`, and the 0x24-byte `_fmemcpy` of `unit_types[type].Melee`
+at :2003 — which a custom card already substitutes for by stating those fields directly. That is why
+custom MoM 1.31 and CP 1.60 cards do reach the cast path. Enumerate all 23 and establish which, if
+any, a custom CoM 1 card cannot satisfy from what it already states. Then choose between:
+
+  (a) **a stated type id** — a new custom-card identity input carrying a CoM 1 template index.
+      Matches the engine's field, but a custom unit has no roster row, so the value is a fiction and
+      the control's legal domain has to be defined.
+  (b) **derived predicates** — leave the byte absent and let each CoM 1 site read the fact the card
+      already states. The main agent checked two of the four kinds and both reduce:
+      `COM1_UNITTYPE_NORMAL_CEILING` 0x97 is documented at `unitcalc.c`:188 as "admits every
+      non-fantastic row except 0x97 Settlers", which a custom card's `baseFantastic` answers and
+      which no custom card can be; and the `COM1_UT_ZOMBIES` / `_GOLEM` / `_CATAPULT` equality tests
+      are what the `specialUnit` control already states. The other 21 reads were not checked.
+
+Do not pick silently: the row states which shape it built and why, and if (b) turns out not to
+reduce for some read, that read is named rather than defaulted. Category: decision.
+
+**F309.2 — build the chosen shape** so custom CoM 1 cards reach the cast path, and add the
+discriminating fixtures the three worked-around rows could not write. Needs F309.1.
+Category: faithfulness.
+
+**Relation to F308.** Same shape, different field: a custom card missing an identity fact a roster
+card supplies, producing a whole-run refusal. F308.2 makes custom cards state a race; it does not
+give them a type id, and neither row subsumes the other.
 
 
 ## Filed F279 migration work
