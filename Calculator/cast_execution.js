@@ -1383,7 +1383,7 @@ function dosCastRiderRecord(seed, input) {
   const innate = input.innateAbilities || {};
   let attack_attributes = 0;
   for (const [key, bit] of Object.entries(DOS_CAST_RIDER_ATTRIBUTE_BITS)) {
-    if (dosCastAbilityIsActive(innate[key]) || dosCastAbilityIsActive(seed[key])) {
+    if (nativeAbilityIsActive(innate[key]) || nativeAbilityIsActive(seed[key])) {
       attack_attributes |= bit;
     }
   }

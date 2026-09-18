@@ -3,8 +3,8 @@
 definePresets({
   rangedMissileBasic: {
     desc: 'Ranged Missile: 100% base to hit, range 9 → 70% effective (−30% penalty)',
-    a: { toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10 },
-    b: { hp:10 },
+    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 9,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.700, sdDmgToB: 0.458 },
     vacuity: {
@@ -14,8 +14,8 @@ definePresets({
   },
   rangedBoulderBasic: {
     desc: 'Ranged Boulder: 100% base to hit, range 9 → 70% effective (−30% penalty)',
-    a: { toHitRtbMod:70, rtbType:'boulder', rtb:1, hp:10 },
-    b: { hp:10 },
+    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'boulder', rtb:1, hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 9,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.700, sdDmgToB: 0.458 },
     vacuity: {
@@ -25,8 +25,8 @@ definePresets({
   },
   rangedMagicBasic: {
     desc: 'Ranged Magic: 100% base to hit, range 9 → 100% effective (no distance penalty)',
-    a: { toHitRtbMod:70, rtbType:'magic_c', rtb:1, hp:10 },
-    b: { hp:10 },
+    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'magic_c', rtb:1, hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 9,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -36,29 +36,29 @@ definePresets({
   },
   magicImmunityMagicRanged: {
     desc: 'Magic Immunity vs sorcery magic ranged: def raised to 50 → rtb 3 fully blocked → 0 dmg',
-    a: { rtbType:'magic_s', rtb:3, toHitRtbMod:70, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { magicImmunity: true } },
+    a: { race: 'Barbarian', rtbType:'magic_s', rtb:3, toHitRtbMod:70, hp:10 },
+    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { magicImmunity: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   longRangeMissile: {
     desc: 'Long Range Missile: 100% base to hit, range 9 → penalty capped at −10% → 90% effective',
-    a: { toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10, abilities: { longRange: true } },
-    b: { hp:10 },
+    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10, abilities: { longRange: true } },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 9,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.300 },
   },
   longRangeBoulder: {
     desc: 'Long Range Boulder: 100% base to hit, range 6 → penalty capped at −10% → 90% effective',
-    a: { toHitRtbMod:70, rtbType:'boulder', rtb:1, hp:10, abilities: { longRange: true } },
-    b: { hp:10 },
+    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'boulder', rtb:1, hp:10, abilities: { longRange: true } },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 6,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.300 },
   },
   longRangeClose: {
     desc: 'Long Range at range 2: no penalty anyway, Long Range has no effect',
-    a: { toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10, abilities: { longRange: true } },
-    b: { hp:10 },
+    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10, abilities: { longRange: true } },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -72,8 +72,8 @@ definePresets({
   distPenaltyMoM3: {
     desc: 'MoM 1.60: range 3 → −10% penalty → 90% effective (penalty kicks in at 3 tiles)',
     version: V_MOM_CP,
-    a: { toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10 },
-    b: { hp:10 },
+    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.300 },
     vacuity: {
@@ -84,8 +84,8 @@ definePresets({
   distPenaltyMoM12: {
     desc: 'MoM 1.60: range 12 → −40% penalty → 60% effective (uncapped per-3-tile penalty)',
     version: V_MOM_CP,
-    a: { toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10 },
-    b: { hp:10 },
+    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 12,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.490 },
     vacuity: {
@@ -96,8 +96,8 @@ definePresets({
   distPenaltyCoM3: {
     desc: 'CoM 6.08: range 3 → no penalty (threshold is 4 tiles) → 100% effective',
     version: V_COM,
-    a: { toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10 },
-    b: { hp:10 },
+    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -108,8 +108,8 @@ definePresets({
   distPenaltyCoM12: {
     desc: 'CoM 6.08: range 12 → −30% penalty → 70% effective (per-4-tile penalty)',
     version: V_COM,
-    a: { toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10 },
-    b: { hp:10 },
+    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 12,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.700, sdDmgToB: 0.458 },
     vacuity: {
@@ -120,8 +120,8 @@ definePresets({
   distPenaltyHeroMoM12: {
     desc: 'MoM 1.60: hero archer at range 12 → −40% penalty → 60% effective (no hero exemption)',
     version: V_MOM_CP,
-    a: { toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10, unitType:'hero' },
-    b: { hp:10 },
+    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10, unitType:'hero' },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 12,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.490 },
     vacuity: {
@@ -135,16 +135,16 @@ definePresets({
     desc: 'CoM 6.08: hero archer at range 12 → no penalty at all → 100% effective '
       + '(WIZARDS.EXE 0x99B64 skips the block when Hero_Slot >= 0)',
     version: V_COM,
-    a: { toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10, unitType:'hero' },
-    b: { hp:10 },
+    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10, unitType:'hero' },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 12,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   distPenaltyCoM6: {
     desc: 'CoM 6.08: range 6 → −10% (4–7 tile tier) → 90% effective',
     version: V_COM,
-    a: { toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10 },
-    b: { hp:10 },
+    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 6,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.300 },
     vacuity: {
@@ -155,8 +155,8 @@ definePresets({
   distPenaltyCoM2_6: {
     desc: 'CoM2 1.05.11: range 6 → −10% − 3%×(6−4) = −16% → 84% effective',
     version: V_COM2,
-    a: { hitRanged:70, hitThrown:70, hitBreath:70, modernAttacks: { ranged: { strength:1, type:'missile' } }, hp:10 },
-    b: { hp:10 },
+    a: { race: 'Barbarian', hitRanged:70, hitThrown:70, hitBreath:70, modernAttacks: { ranged: { strength:1, type:'missile' } }, hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 6,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.840, sdDmgToB: 0.367 },
     vacuity: {
@@ -179,17 +179,17 @@ definePresets({
       + '0.840; strength, To Hit and distance are the same in both, so the 0.16 is the type read '
       + 'alone.',
     version: V_COM2,
-    a: { hitRanged:70, hitThrown:70, hitBreath:70, modernAttacks: { ranged: { strength:1, type:'missile' } }, hp:10,
+    a: { race: 'Barbarian', hitRanged:70, hitThrown:70, hitBreath:70, modernAttacks: { ranged: { strength:1, type:'missile' } }, hp:10,
       abilities: { focusMagic: true } },
-    b: { hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 6,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   distPenaltyCoM16: {
     desc: 'CoM 6.08: range 16 → −40% penalty → 60% effective (uncapped per-4-tile penalty)',
     version: V_COM,
-    a: { toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10 },
-    b: { hp:10 },
+    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 16,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.490 },
     vacuity: {
@@ -200,8 +200,8 @@ definePresets({
   distPenaltyCoM2_16: {
     desc: 'CoM2 1.05.11: range 16 → −10% − 3%×(16−4) = −46% → 54% effective',
     version: V_COM2,
-    a: { hitRanged:70, hitThrown:70, hitBreath:70, modernAttacks: { ranged: { strength:1, type:'missile' } }, hp:10 },
-    b: { hp:10 },
+    a: { race: 'Barbarian', hitRanged:70, hitThrown:70, hitBreath:70, modernAttacks: { ranged: { strength:1, type:'missile' } }, hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 16,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.540, sdDmgToB: 0.498 },
     vacuity: {
@@ -212,8 +212,8 @@ definePresets({
 
   thrownBasic: {
     desc: 'Thrown: 100% to hit thrown, B dies before melee/counter fires',
-    a: { atk:1, rtbType:'thrown', rtb:1, toHitRtbMod:70, def:0, hp:1 },
-    b: { atk:1, toHitMod:70, def:0, hp:1 },
+    a: { race: 'Barbarian', atk:1, rtbType:'thrown', rtb:1, toHitRtbMod:70, def:0, hp:1 },
+    b: { race: 'Barbarian', atk:1, toHitMod:70, def:0, hp:1 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000 },
     vacuity: {
       'no-ablatable-feature':
@@ -222,8 +222,8 @@ definePresets({
   },
   fireBreathBasic: {
     desc: 'Fire Breath: 100% to hit breath, B dies before melee/counter fires',
-    a: { atk:1, rtbType:'fire', rtb:1, toHitRtbMod:70, def:0, hp:1 },
-    b: { atk:1, toHitMod:70, def:0, hp:1 },
+    a: { race: 'Barbarian', atk:1, rtbType:'fire', rtb:1, toHitRtbMod:70, def:0, hp:1 },
+    b: { race: 'Barbarian', atk:1, toHitMod:70, def:0, hp:1 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000 },
     vacuity: {
       'no-ablatable-feature':
@@ -232,8 +232,8 @@ definePresets({
   },
   lightningBreathBasic: {
     desc: 'Lightning Breath: 100% to hit breath, B dies despite 1 defense (lightning is AP)',
-    a: { atk:1, rtbType:'lightning', rtb:1, toHitRtbMod:70, def:0, hp:1 },
-    b: { atk:1, toHitMod:70, def:1, toBlkMod:70, hp:1 },
+    a: { race: 'Barbarian', atk:1, rtbType:'lightning', rtb:1, toHitRtbMod:70, def:0, hp:1 },
+    b: { race: 'Barbarian', atk:1, toHitMod:70, def:1, toBlkMod:70, hp:1 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000 },
     vacuity: {
       'no-ablatable-feature':
@@ -242,14 +242,14 @@ definePresets({
   },
   lightningResistCancelsAP: {
     desc: 'Lightning Resist cancels AP: breath 2 (100% hit) vs def 2 (100% block) — AP cancelled, 2−2=0',
-    a: { atk:1, toHitMod:70, rtbType:'lightning', rtb:2, toHitRtbMod:70, hp:10 },
-    b: { atk:0, def:2, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'lightning', rtb:2, toHitRtbMod:70, hp:10 },
+    b: { race: 'Barbarian', atk:0, def:2, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   lightningResistKeepsAbilityAP: {
     desc: 'Lightning Resist + AP ability: ability AP still halves def 2→1, breath 2−1=1',
-    a: { atk:1, toHitMod:70, rtbType:'lightning', rtb:2, toHitRtbMod:70, hp:10, abilities: { armorPiercing: true } },
-    b: { atk:0, def:2, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'lightning', rtb:2, toHitRtbMod:70, hp:10, abilities: { armorPiercing: true } },
+    b: { race: 'Barbarian', atk:0, def:2, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.lightningResist':
@@ -263,16 +263,16 @@ definePresets({
   lightningResistCancelsAPLightningBoltRangedCoM2: {
     desc: 'Lightning Resist vs id-30 ranged (CoM2): magical-lightning ranged 4 (100% hit) + AP vs def 4 (100% block) — AP cancelled, def stays 4, 4−4=0',
     version: V_COM2,
-    a: { atk:0, modernAttacks: { ranged: { strength:4, type:'magic_lightning' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { armorPiercing: true } },
-    b: { atk:0, def:4, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
+    a: { race: 'Barbarian', atk:0, modernAttacks: { ranged: { strength:4, type:'magic_lightning' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { armorPiercing: true } },
+    b: { race: 'Barbarian', atk:0, def:4, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   lightningResistKeepsAPMagicRangedCoM2: {
     desc: 'Lightning Resist boundary (CoM2): a plain magical ranged 4 is not id 30, so AP still halves def 4→2 — 4−2=2. The exclusion is the rule under test: `islightning` keys on the projectile id, not on magical-ness',
     version: V_COM2,
-    a: { atk:0, modernAttacks: { ranged: { strength:4, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { armorPiercing: true } },
-    b: { atk:0, def:4, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
+    a: { race: 'Barbarian', atk:0, modernAttacks: { ranged: { strength:4, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { armorPiercing: true } },
+    b: { race: 'Barbarian', atk:0, def:4, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -283,16 +283,16 @@ definePresets({
   lightningResistCancelsAPLightningBoltRangedWarlord: {
     desc: 'Lightning Resist vs id-30 ranged (Warlord): magical-lightning ranged 4 (100% hit) + AP vs def 4 (100% block) — AP cancelled, def stays 4, 4−4=0',
     version: V_WARLORD,
-    a: { atk:0, modernAttacks: { ranged: { strength:4, type:'magic_lightning' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { armorPiercing: true } },
-    b: { atk:0, def:4, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
+    a: { race: 'Barbarian', atk:0, modernAttacks: { ranged: { strength:4, type:'magic_lightning' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { armorPiercing: true } },
+    b: { race: 'Barbarian', atk:0, def:4, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   lightningResistKeepsAPMagicRangedWarlord: {
     desc: 'Lightning Resist boundary (Warlord): a plain magical ranged 4 is not id 30, so AP still halves def 4→2 — 4−2=2. The exclusion is the rule under test: `islightning` keys on the projectile id, not on magical-ness',
     version: V_WARLORD,
-    a: { atk:0, modernAttacks: { ranged: { strength:4, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { armorPiercing: true } },
-    b: { atk:0, def:4, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
+    a: { race: 'Barbarian', atk:0, modernAttacks: { ranged: { strength:4, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { armorPiercing: true } },
+    b: { race: 'Barbarian', atk:0, def:4, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -302,8 +302,8 @@ definePresets({
   },
   levelWeaponBonus: {
     desc: 'Level+Weapon Bonus: Champion+Adamantium (base 1atk/2def/1hp) matches defender with equivalent effective stats',
-    a: { figs:8, atk:1, def:2, res:5, hp:1, level:'champion', weapon:'adamantium' },
-    b: { figs:8, atk:6, toHitMod:40, toHitRtbMod:30, def:6, res:10, hp:3 },
+    a: { race: 'Barbarian', figs:8, atk:1, def:2, res:5, hp:1, level:'champion', weapon:'adamantium' },
+    b: { race: 'Barbarian', figs:8, atk:6, toHitMod:40, toHitRtbMod:30, def:6, res:10, hp:3 },
     expected: { dmgToA: 17.375, sdDmgToA: 3.250, dmgToB: 17.375, sdDmgToB: 3.250 },
   },
 
@@ -312,57 +312,57 @@ definePresets({
   experienceChampionMeleeCoM2: {
     desc: 'Champion melee (CoM2): +3 attack. base 2 + 3 = 5 → 5 dmg at 100% hit vs def 0',
     version: V_COM2,
-    a: { atk:2, hitChance:70, hp:10, level:'champion' },
-    b: { hp:10 },
+    a: { race: 'Barbarian', atk:2, hitChance:70, hp:10, level:'champion' },
+    b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   experienceChampionMeleeWarlord: {
     desc: 'Champion melee (Warlord): +4 attack (vs CoM2 +3). base 2 + 4 = 6 → 6 dmg at 100% hit vs def 0',
     version: V_WARLORD,
-    a: { atk:2, hitChance:70, hp:10, level:'champion' },
-    b: { hp:10 },
+    a: { race: 'Barbarian', atk:2, hitChance:70, hp:10, level:'champion' },
+    b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   experienceUltraEliteThrownCoM2: {
     desc: 'Ultra Elite thrown (CoM2): +1 thrown (melee +3 same both versions). melee 1+3=4 + thrown 1+1=2 = 6 dmg at 100% hit vs def 0',
     version: V_COM2,
-    a: { atk:1, modernAttacks: { thrown: { strength:1, type:'thrown' } }, hitChance:70, hp:10, level:'ultra_elite' },
-    b: { hp:10 },
+    a: { race: 'Barbarian', atk:1, modernAttacks: { thrown: { strength:1, type:'thrown' } }, hitChance:70, hp:10, level:'ultra_elite' },
+    b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   experienceUltraEliteThrownWarlord: {
     desc: 'Ultra Elite thrown (Warlord): +2 thrown (vs CoM2 +1; melee +3 same). melee 1+3=4 + thrown 1+2=3 = 7 dmg at 100% hit vs def 0',
     version: V_WARLORD,
-    a: { atk:1, modernAttacks: { thrown: { strength:1, type:'thrown' } }, hitChance:70, hp:10, level:'ultra_elite' },
-    b: { hp:10 },
+    a: { race: 'Barbarian', atk:1, modernAttacks: { thrown: { strength:1, type:'thrown' } }, hitChance:70, hp:10, level:'ultra_elite' },
+    b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   experienceChampionDefenseCoM2: {
     desc: 'Champion defense (CoM2): +3 armor. atk 10 at 100% block vs def 3 → 7 dmg',
     version: V_COM2,
-    a: { atk:10, hitChance:70, hp:10 },
-    b: { atk:0, def:0, toBlkMod:70, hp:30, level:'champion' },
+    a: { race: 'Barbarian', atk:10, hitChance:70, hp:10 },
+    b: { race: 'Barbarian', atk:0, def:0, toBlkMod:70, hp:30, level:'champion' },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   experienceChampionDefenseWarlord: {
     desc: 'Champion defense (Warlord): +5 armor (vs CoM2 +3). atk 10 at 100% block vs def 5 → 5 dmg',
     version: V_WARLORD,
-    a: { atk:10, hitChance:70, hp:10 },
-    b: { atk:0, def:0, toBlkMod:70, hp:30, level:'champion' },
+    a: { race: 'Barbarian', atk:10, hitChance:70, hp:10 },
+    b: { race: 'Barbarian', atk:0, def:0, toBlkMod:70, hp:30, level:'champion' },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   experienceUltraEliteToHitCoM2: {
     desc: 'Ultra Elite to-hit (CoM2): +0% to-hit. atk 10 + UE 3 = 13 at base 30% vs def 0 → 13×0.30 = 3.9',
     version: V_COM2,
-    a: { atk:10, hp:10, level:'ultra_elite' },
-    b: { atk:0, def:0, hp:20 },
+    a: { race: 'Barbarian', atk:10, hp:10, level:'ultra_elite' },
+    b: { race: 'Barbarian', atk:0, def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.900, sdDmgToB: 1.652 },
   },
   experienceUltraEliteToHitWarlord: {
     desc: 'Ultra Elite to-hit (Warlord): +5% to-hit (vs CoM2 +0%). atk 10 + UE 3 = 13 at 35% vs def 0 → 13×0.35 = 4.55',
     version: V_WARLORD,
-    a: { atk:10, hp:10, level:'ultra_elite' },
-    b: { atk:0, def:0, hp:20 },
+    a: { race: 'Barbarian', atk:10, hp:10, level:'ultra_elite' },
+    b: { race: 'Barbarian', atk:0, def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.550, sdDmgToB: 1.720 },
   },
   // Note: a champion defender also gains the version's defense bonus, so the attack
@@ -371,15 +371,15 @@ definePresets({
   experienceChampionHpCoM2: {
     desc: 'Champion HP (CoM2): +2 hp → single figure pool 1+2=3. 20 melee overwhelms def, dmg caps at pool → 3',
     version: V_COM2,
-    a: { atk:20, hitChance:70, hp:10 },
-    b: { atk:0, def:0, hp:1, level:'champion' },
+    a: { race: 'Barbarian', atk:20, hitChance:70, hp:10 },
+    b: { race: 'Barbarian', atk:0, def:0, hp:1, level:'champion' },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   experienceChampionHpWarlord: {
     desc: 'Champion HP (Warlord): +1 hp (vs CoM2 +2) → single figure pool 1+1=2. 20 melee overwhelms def, dmg caps at pool → 2',
     version: V_WARLORD,
-    a: { atk:20, hitChance:70, hp:10 },
-    b: { atk:0, def:0, hp:1, level:'champion' },
+    a: { race: 'Barbarian', atk:20, hitChance:70, hp:10 },
+    b: { race: 'Barbarian', atk:0, def:0, hp:1, level:'champion' },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
 
@@ -391,35 +391,35 @@ definePresets({
   levelRangedGateZeroStrengthCoM2: {
     desc: 'The ranged level bonus is gated on the permanent ranged *type*, with no strength test: a record carrying a magical ranged type at strength 0 finishes Champion on the CoM2 MagicRanged column, 0 + 3 = 3, so the ladder creates the attack. UNITS.INI ships one such record (Warlord [362] Wanderer, RangedType=30 with Ranged=0). The same card at level normal deals 0.',
     version: V_COM2,
-    a: { figs:1, atk:0, modernAttacks: { ranged: { strength: 0, type: 'magic' } },
+    a: { race: 'Barbarian', figs:1, atk:0, modernAttacks: { ranged: { strength: 0, type: 'magic' } },
       level:'champion', hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
-    b: { atk:0, def:0, hp:10 },
+    b: { race: 'Barbarian', atk:0, def:0, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   levelRangedGateZeroStrengthWarlord: {
     desc: 'The same zero-strength typed ranged record under Warlord, whose MagicRanged column gives Champion 4 where CoM2 gives 3: 0 + 4 = 4. The same card at level normal deals 0.',
     version: V_WARLORD,
-    a: { figs:1, atk:0, modernAttacks: { ranged: { strength: 0, type: 'magic' } },
+    a: { race: 'Barbarian', figs:1, atk:0, modernAttacks: { ranged: { strength: 0, type: 'magic' } },
       level:'champion', hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
-    b: { atk:0, def:0, hp:10 },
+    b: { race: 'Barbarian', atk:0, def:0, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   levelThrownGateBaseRecordWarlord: {
     desc: 'Explosive Reform writes `SETSTAT(U,SThrown,0,...)` (UnitCalcPre.CAS!NOMAGITEKENGINE!+11 "SETSTAT(U,SThrown,0,( GETSTAT(U,SThrown,0)+%I( 8 - (GETSTAT(U,SFigures,1)/2) ) );") — record selector 0, the calculated record — so `BaseUnits[i].thrown` is still zero when the normal arm reads it and the Thrown ladder adds nothing. One figure gives Thrown 7, and Champion melee is 5 + 4 = 9, for 16.0. Reading the calculated field instead would carry the Thrown to 9, for 18.0.',
     version: V_WARLORD,
-    a: { figs:1, atk:5, level:'champion', hitChance:70, hp:10,
+    a: { race: 'Barbarian', figs:1, atk:5, level:'champion', hitChance:70, hp:10,
       abilities: { outlanderWizard: true, explosive: true } },
-    b: { atk:0, def:0, hp:30 },
+    b: { race: 'Barbarian', atk:0, def:0, hp:30 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 16.000, sdDmgToB: 0.000 },
   },
   levelThrownGateHeroCalculatedWarlord: {
     desc: 'The paired hero case: the hero arm tests the *calculated* Thrown field, so the same Explosive Reform grant does take the Champion Thrown step — Thrown 7 + 2 = 9 beside melee 9, for 18.0 where the normal arm gives 16.0. The +2 comes from the [Normal] ladder because the separate nine-step [Hero] progression is not modelled (D27/F41); what this pair fixes is which record each arm reads.',
     version: V_WARLORD,
-    a: { figs:1, atk:5, level:'champion', unitType:'hero', hitChance:70, hp:10,
+    a: { race: 'Barbarian', figs:1, atk:5, level:'champion', unitType:'hero', hitChance:70, hp:10,
       abilities: { outlanderWizard: true, explosive: true } },
-    b: { atk:0, def:0, hp:30 },
+    b: { race: 'Barbarian', atk:0, def:0, hp:30 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 18.000, sdDmgToB: 0.000 },
   },
   wandererRosterRangedTypeWarlord: {
@@ -427,7 +427,7 @@ definePresets({
     version: V_WARLORD,
     aUnitName: 'Wanderer',
     a: { level: 'champion' },
-    b: { atk:0, def:0, hp:50 },
+    b: { race: 'Barbarian', atk:0, def:0, hp:50 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.225 },
     vacuity: {
@@ -442,72 +442,72 @@ definePresets({
   stoningTouchRangedMissileCoM2: {
     desc: 'Stoning Touch on ranged missile (CoM2): rtb 1 fully blocked, stoningTouch -3 vs Res 5 fires per arrow → pFail 0.8 × 10 hp = 8.0',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { stoningTouch: -3 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10 },
+    a: { race: 'Barbarian', modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { stoningTouch: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
   stoningTouchRangedMissileWarlord: {
     desc: 'Global Stoning Touch on ranged missile (Warlord): rtb 1 fully blocked, Stoning -3 vs Res 5 fires → 8.0',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { stoningTouch: -3 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10 },
+    a: { race: 'Barbarian', modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { stoningTouch: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
   stoningTouchRangedMagicCoM2: {
     desc: 'Stoning Touch on magical ranged (CoM2): magic rtb 1 fully blocked, stoningTouch -3 vs Res 5 fires → 8.0',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { stoningTouch: -3 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10 },
+    a: { race: 'Barbarian', modernAttacks: { ranged: { strength:1, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { stoningTouch: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
   stoningTouchRangedMagicWarlord: {
     desc: 'Global Stoning Touch on magical ranged (Warlord): magic rtb 1 fully blocked, Stoning -3 fires → 8.0',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { stoningTouch: -3 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10 },
+    a: { race: 'Barbarian', modernAttacks: { ranged: { strength:1, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { stoningTouch: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
   deathTouchRangedMissileCoM2: {
     desc: 'Death Touch on ranged missile (CoM2): rtb 1 fully blocked, deathTouch -3 vs Res 5 fires per arrow → pFail 0.8 × 10 hp = 8.0',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { deathTouch: -3 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10 },
+    a: { race: 'Barbarian', modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { deathTouch: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000 },
   },
   deathTouchRangedMissileWarlord: {
     desc: 'Global Death Touch on ranged missile (Warlord): rtb 1 fully blocked, Death Touch -3 fires → 8.0',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { deathTouch: -3 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10 },
+    a: { race: 'Barbarian', modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { deathTouch: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000 },
   },
   deathTouchRangedMagicCoM2: {
     desc: 'Death Touch on magical ranged (CoM2): magic rtb 1 fully blocked, deathTouch -3 vs Res 5 fires → 8.0',
     version: V_COM2,
-    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { deathTouch: -3 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10 },
+    a: { race: 'Barbarian', modernAttacks: { ranged: { strength:1, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { deathTouch: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000 },
   },
   deathTouchRangedMagicWarlord: {
     desc: 'Global Death Touch on magical ranged (Warlord): magic rtb 1 fully blocked, Death Touch -3 fires → 8.0',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { deathTouch: -3 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10 },
+    a: { race: 'Barbarian', modernAttacks: { ranged: { strength:1, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { deathTouch: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000 },
   },
   focusMagicMovesStoningOffRangedWarlord: {
     desc: 'Focus Magic moves global Stoning Touch -3 to melee/Thrown: magic 1 becomes 4 but is fully blocked by def 4; ranged touch no longer fires → 0',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength:1, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { focusMagic: true, stoningTouch: -3 } },
-    b: { def:4, toBlkMod:70, res:5, hp:10 },
+    a: { race: 'Barbarian', modernAttacks: { ranged: { strength:1, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { focusMagic: true, stoningTouch: -3 } },
+    b: { race: 'Barbarian', def:4, toBlkMod:70, res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
   },
@@ -517,8 +517,8 @@ definePresets({
         + '- one Death -3 attempt vs Res 5, pFail 0.8 x 10 hp = 8.0. A Breath that carried it too would make two '
         + 'attempts, 1 - 0.2^2 = 0.96 x 10 = 9.6, so the Breath exclusion is what the number measures.',
     version: V_WARLORD,
-    a: { atk:0, modernAttacks: { fireBreath: { strength:1, type:'fire' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { focusMagic: true, deathTouch: -3 } },
-    b: { def:4, toBlkMod:70, res:5, hp:10 },
+    a: { race: 'Barbarian', atk:0, modernAttacks: { fireBreath: { strength:1, type:'fire' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { focusMagic: true, deathTouch: -3 } },
+    b: { race: 'Barbarian', def:4, toBlkMod:70, res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000 },
   },
   stoningTouchMultipleModernChannelsWarlord: {
@@ -527,26 +527,26 @@ definePresets({
         + 'Res 5 average 3 x 0.8 = 2.4 kills x 10 hp = 24.0. Without the two breath channels the melee call '
         + 'alone gives 8.0.',
     version: V_WARLORD,
-    a: { atk:0, modernAttacks: { lightningBreath: { strength:1, type:'lightning' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { ccFireBreath: true, stoningTouch: -3 } },
-    b: { figs:4, def:20, toBlkMod:70, res:5, hp:10 },
+    a: { race: 'Barbarian', atk:0, modernAttacks: { lightningBreath: { strength:1, type:'lightning' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { ccFireBreath: true, stoningTouch: -3 } },
+    b: { race: 'Barbarian', figs:4, def:20, toBlkMod:70, res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 24.000, sdDmgToB: 6.928, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 24.000, sdIrrDmgToB: 6.928 },
   },
   poisonTouchBasic: {
     desc: 'Poison Touch: 1 atk (100% blocked) + Poison 4 vs Res 5 — 4 rolls × 50% fail = 2.0',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { poison: 4 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison: 4 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
   },
   poisonPlusMelee: {
     desc: 'Poison + Melee: 1 atk 100% hit + Poison 2, vs 0 def Res 5 — 1.0 melee + 1.0 poison',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { poison: 2 } },
-    b: { res:5, hp:10 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison: 2 } },
+    b: { race: 'Barbarian', res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.707 },
   },
   poisonImmunity: {
     desc: 'Poison Immunity: 1 atk (100% blocked) + Poison 4 vs Poison Immune — no damage',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { poison: 4 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { poisonImmunity: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison: 4 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { poisonImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.poison':
@@ -555,8 +555,8 @@ definePresets({
   },
   magicImmunityPoisonTouch: {
     desc: 'Magic Immunity does NOT block poison (poison is not a magical effect): 4 rolls × Res 5 (50% fail) = 2.0; melee blocked by def 1',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { poison: 4 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { magicImmunity: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison: 4 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { magicImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
     vacuity: {
       'b.ability.magicImmunity':
@@ -565,8 +565,8 @@ definePresets({
   },
   poisonHighRes: {
     desc: 'Poison vs High Res: 1 atk (100% blocked) + Poison 4 vs Res 10 — immune',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { poison: 4 } },
-    b: { def:1, toBlkMod:70, res:10, hp:10 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison: 4 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:10, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -578,8 +578,8 @@ definePresets({
   charmedPoisonCoM2: {
     desc: 'Charmed is a roll-only assignment to Resistance 100, even for realm-less Poison: melee is blocked and all four Poison rolls succeed.',
     version: V_COM2,
-    a: { atk:1, hitChance:70, hp:10, abilities: { poison: 4 } },
-    b: { def:1, toBlkMod:70, res:0, hp:10, unitType:'hero', abilities: { charmed: true } },
+    a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { poison: 4 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:0, hp:10, unitType:'hero', abilities: { charmed: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.poison':
@@ -589,8 +589,8 @@ definePresets({
   charmedPoisonMoM: {
     desc: 'DOS Charmed gives a hero +30 Resistance for rolls, including realm-less Poison.',
     version: V_MOM_131,
-    a: { atk:1, toHitMod:70, hp:10, abilities: { poison: 4 } },
-    b: { def:1, toBlkMod:70, res:0, hp:10, unitType:'hero', abilities: { charmed: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison: 4 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:0, hp:10, unitType:'hero', abilities: { charmed: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.poison':
@@ -599,15 +599,15 @@ definePresets({
   },
   poisonRanged: {
     desc: 'Poison + Ranged: 1 missile 100% hit + Poison 2 vs 0 def Res 5 — 1.0 ranged + 1.0 poison',
-    a: { rtbType:'missile', rtb:1, toHitRtbMod:70, hp:10, abilities: { poison: 2 } },
-    b: { res:5, hp:10 },
+    a: { race: 'Barbarian', rtbType:'missile', rtb:1, toHitRtbMod:70, hp:10, abilities: { poison: 2 } },
+    b: { race: 'Barbarian', res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.707 },
   },
   poisonThrown: {
     desc: 'Poison + Thrown + Melee: 1 thrown + 1 melee (100% hit, 0 def) + Poison 2 × 2 phases vs Res 5 — 2 + 2 poison',
-    a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:1, toHitRtbMod:70, hp:10, abilities: { poison: 2 } },
-    b: { res:5, hp:20 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:1, toHitRtbMod:70, hp:10, abilities: { poison: 2 } },
+    b: { race: 'Barbarian', res:5, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 1.000 },
   },
   chaosSpawnPoisonGazeMom: {
@@ -615,7 +615,7 @@ definePresets({
     version: V_MOM_131,
     aUnitName: 'Chaos Spawn',
     a: { abilities: { weakness: true } },
-    b: { atk:0, figs:1, def:50, toBlkMod:70, res:5, hp:100,
+    b: { race: 'Barbarian', atk:0, figs:1, def:50, toBlkMod:70, res:5, hp:100,
       abilities: { stoningImmunity: true, deathImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 1.000 },
     vacuity: {
@@ -625,26 +625,26 @@ definePresets({
   },
   stoningTouchBasic: {
     desc: 'Stoning Touch: 1 atk (100% blocked) + Stoning -3 vs Res 5 — pFail 80%, E[dmg] = 0.8 × 10 = 8.0',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { stoningTouch: -3 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { stoningTouch: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
   stoningImmunity: {
     desc: 'Stoning Immunity: 1 atk (100% blocked) + Stoning -3 vs Stoning Immune — no damage',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { stoningTouch: -3 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { stoningImmunity: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { stoningTouch: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { stoningImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   stoningMagicImmunity: {
     desc: 'Magic Immunity blocks Stoning: 1 atk (100% blocked) + Stoning -3 vs Magic Immune — no damage',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { stoningTouch: -3 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { magicImmunity: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { stoningTouch: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { magicImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   stoningHighRes: {
     desc: 'Stoning vs High Res: Stoning -3 vs Res 13 (effective 10) — immune',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { stoningTouch: -3 } },
-    b: { def:1, toBlkMod:70, res:13, hp:10 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { stoningTouch: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:13, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -655,8 +655,8 @@ definePresets({
   },
   stoningMultiFig: {
     desc: 'Stoning Multi-fig: 4 figs, Stoning -1 vs Res 5, 4 figs 5hp — pFail 60%, E[kills]=2.4, E[dmg]=12.0',
-    a: { figs:4, atk:1, toHitMod:70, hp:5, abilities: { stoningTouch: -1 } },
-    b: { figs:4, def:1, toBlkMod:70, res:5, hp:5 },
+    a: { race: 'Barbarian', figs:4, atk:1, toHitMod:70, hp:5, abilities: { stoningTouch: -1 } },
+    b: { race: 'Barbarian', figs:4, def:1, toBlkMod:70, res:5, hp:5 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.000, sdDmgToB: 4.899, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 12.000, sdIrrDmgToB: 4.899 },
     vacuity: {
       'name-binds-nothing':
@@ -667,8 +667,8 @@ definePresets({
     desc: 'Touch riders at melee strength 0 (MoM 1.31): BU_ProcessAttack aborts the call before its '
         + 'rider dispatcher, so Stoning -7 vs Res 0 never rolls. The exclusion is the rule under test.',
     version: V_MOM_131,
-    a: { atk:0, toHitMod:70, hp:10, abilities: { stoningTouch: -7 } },
-    b: { def:0, res:0, hp:10 },
+    a: { race: 'Barbarian', atk:0, toHitMod:70, hp:10, abilities: { stoningTouch: -7 } },
+    b: { race: 'Barbarian', def:0, res:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -681,39 +681,39 @@ definePresets({
     desc: 'Touch riders at melee strength 0 (CoM2): ApplyAttack is issued unconditionally and its riders '
         + 'test no strength, so Stoning -7 vs Res 0 kills the 10 HP figure with 0 physical damage → 10.0',
     version: V_COM2,
-    a: { atk:0, hitChance:70, hp:10, abilities: { stoningTouch: -7 } },
-    b: { def:0, res:0, hp:10 },
+    a: { race: 'Barbarian', atk:0, hitChance:70, hp:10, abilities: { stoningTouch: -7 } },
+    b: { race: 'Barbarian', def:0, res:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
   },
   stoningTouchMeleeAtkZeroWarlord: {
     desc: 'Touch riders at melee strength 0 (Warlord): the same unconditional melee call → 10.0',
     version: V_WARLORD,
-    a: { atk:0, hitChance:70, hp:10, abilities: { stoningTouch: -7 } },
-    b: { def:0, res:0, hp:10 },
+    a: { race: 'Barbarian', atk:0, hitChance:70, hp:10, abilities: { stoningTouch: -7 } },
+    b: { race: 'Barbarian', def:0, res:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
   },
   stoningGazeBasic: {
     desc: 'Stoning Gaze: Gaze -3 + 1 ranged vs 1 fig Res 5, 10 hp — stoning 0.8×10 = 8.0 plus the physical 1 at 30% = 0.3, clipped at the 10 HP pool, = 8.06',
-    a: { rtbType:'gaze_stoning', rtb:1, hp:10, abilities: { stoningGaze: -3 } },
-    b: { res:5, hp:10 },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, abilities: { stoningGaze: -3 } },
+    b: { race: 'Barbarian', res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.060, sdDmgToB: 3.885, regDmgToB: 0.300, sdRegDmgToB: 0.458, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
   stoningGazeMultiFig: {
     desc: 'Stoning Gaze Multi-fig: Gaze -1 + 1 ranged vs 4 figs Res 5, 5hp — stoning 4×0.6×5 = 12.0 plus the physical 0.3, clipped at the 20 HP pool, = 12.261',
-    a: { rtbType:'gaze_stoning', rtb:1, hp:10, abilities: { stoningGaze: -1 } },
-    b: { figs:4, res:5, hp:5 },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, abilities: { stoningGaze: -1 } },
+    b: { race: 'Barbarian', figs:4, res:5, hp:5 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.261, sdDmgToB: 4.855, regDmgToB: 0.300, sdRegDmgToB: 0.458, irrDmgToB: 12.000, sdIrrDmgToB: 4.899 },
   },
   stoningGazeBilateral: {
     desc: 'Bilateral Gaze: both -3 + 1 ranged, Res 5 — A gaze 8.06; B gaze fires on B\'s 20% survival for 0.2×8.06 = 1.612',
-    a: { rtbType:'gaze_stoning', rtb:1, hp:10, res:5, abilities: { stoningGaze: -3 } },
-    b: { rtbType:'gaze_stoning', rtb:1, hp:10, res:5, abilities: { stoningGaze: -3 } },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, res:5, abilities: { stoningGaze: -3 } },
+    b: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, res:5, abilities: { stoningGaze: -3 } },
     expected: { dmgToA: 1.612, sdDmgToA: 3.662, dmgToB: 8.060, sdDmgToB: 3.885, regDmgToA: 0.060, sdRegDmgToA: 0.237, irrDmgToA: 1.600, sdIrrDmgToA: 3.666, regDmgToB: 0.300, sdRegDmgToB: 0.458, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
   stoningGazeImmunity: {
     desc: 'Stoning Gaze vs Stoning Immunity — stoning blocked, but physical 1 ranged still hits (0.3)',
-    a: { rtbType:'gaze_stoning', rtb:1, hp:10, abilities: { stoningGaze: -3 } },
-    b: { res:5, hp:10, abilities: { stoningImmunity: true } },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, abilities: { stoningGaze: -3 } },
+    b: { race: 'Barbarian', res:5, hp:10, abilities: { stoningImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
     vacuity: {
       'a.ability.stoningGaze':
@@ -722,8 +722,8 @@ definePresets({
   },
   stoningGazeMagicImmunity: {
     desc: 'Magic Immunity vs stoning gaze: MI blocks physical gaze (def 50) AND skips the stoning roll → 0 dmg',
-    a: { rtbType:'gaze_stoning', rtb:1, hp:10, abilities: { stoningGaze: -3 } },
-    b: { res:5, hp:10, abilities: { magicImmunity: true } },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, abilities: { stoningGaze: -3 } },
+    b: { race: 'Barbarian', res:5, hp:10, abilities: { magicImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.stoningGaze':
@@ -732,20 +732,20 @@ definePresets({
   },
   deathGazeBasic: {
     desc: 'Death Gaze: Gaze -3 + 1 ranged vs 1 fig Res 5, 10 hp — death 8.0 + physical 0.06 = 8.06',
-    a: { rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -3 } },
-    b: { res:5, hp:10 },
+    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -3 } },
+    b: { race: 'Barbarian', res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.060, sdDmgToB: 3.885 },
   },
   deathGazeMultiFig: {
     desc: 'Death Gaze Multi-fig: Gaze -1 + 1 ranged vs 4 figs Res 5, 5hp — death 12.0 + physical ~0.26',
-    a: { rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -1 } },
-    b: { figs:4, res:5, hp:5 },
+    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -1 } },
+    b: { race: 'Barbarian', figs:4, res:5, hp:5 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.261, sdDmgToB: 4.855 },
   },
   deathGazeDeathImmunity: {
     desc: 'Death Gaze vs Death Immunity — death blocked, but physical 1 ranged still hits (0.3)',
-    a: { rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -3 } },
-    b: { res:5, hp:10, abilities: { deathImmunity: true } },
+    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -3 } },
+    b: { race: 'Barbarian', res:5, hp:10, abilities: { deathImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
     vacuity: {
       'a.ability.deathGaze':
@@ -754,8 +754,8 @@ definePresets({
   },
   deathGazeMagicImmunity: {
     desc: 'Magic Immunity blocks Death Gaze kill AND physical gaze ranged (def set to 50) — 0 dmg',
-    a: { rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -3 } },
-    b: { res:5, hp:10, abilities: { magicImmunity: true } },
+    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -3 } },
+    b: { race: 'Barbarian', res:5, hp:10, abilities: { magicImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.deathGaze':
@@ -764,8 +764,8 @@ definePresets({
   },
   deathGazeStoningImmunityNotBlocked: {
     desc: 'Stoning Immunity does NOT block Death Gaze — full effect (8.0 + 0.06)',
-    a: { rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -3 } },
-    b: { res:5, hp:10, abilities: { stoningImmunity: true } },
+    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -3 } },
+    b: { race: 'Barbarian', res:5, hp:10, abilities: { stoningImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.060, sdDmgToB: 3.885 },
     vacuity: {
       'b.ability.stoningImmunity':
@@ -774,8 +774,8 @@ definePresets({
   },
   deathGazeHighRes: {
     desc: 'Death Gaze vs High Res: Death Gaze -3 vs Res 13 (effective 10) — kill blocked, physical 0.3 (unreduced)',
-    a: { rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -3 } },
-    b: { res:13, hp:10 },
+    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -3 } },
+    b: { race: 'Barbarian', res:13, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
     vacuity: {
       'every-feature-inert':
@@ -786,8 +786,8 @@ definePresets({
   },
   combinedStoningDeathGaze: {
     desc: 'Chaos-Spawn-style combined gaze: type 104, strength 1, special value 3 vs Res 5, 10 hp — effective Res 2, so each kill roll fails 80% of the time. The two loops are independent and both charge the figure\'s full 10 hp, into different buckets (F225.1), so the phase-internal total is 1 + 10·S + 10·D with S,D ~ Bernoulli(0.8): 1 at p=0.04, 11 at p=0.32, 21 at p=0.64, expectation 1 + 8 + 8 = 17, split irreversible 8 / regular 9. Published clipped at the 10 HP pool: 0.04×1 + 0.96×10 = 9.640. NOT a guard on the double charge — the clip absorbs it, and a one-charge-per-figure model publishes the same 9.640. combinedStoningDeathGazeUnclipped below is the fixture that pins it.',
-    a: { rtbType:'gaze_multiple', rtb:1, hp:10, abilities: { stoningGaze: -3, deathGaze: -3 } },
-    b: { res:5, hp:10 },
+    a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:1, hp:10, abilities: { stoningGaze: -3, deathGaze: -3 } },
+    b: { race: 'Barbarian', res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.640, sdDmgToB: 1.764, regDmgToB: 9.000, sdRegDmgToB: 4.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
     vacuity: {
       'every-feature-inert':
@@ -798,8 +798,8 @@ definePresets({
   },
   combinedStoningDeathGazeUnclipped: {
     desc: 'The guard on the double charge (F225.2): the same combined type-104 gaze as combinedStoningDeathGaze, moved to a pool the clip cannot hide it in. Special value 3 vs Res 12 leaves effective Res 9, so each loop fails 10% per defending figure, and 8 figures × 10 hp is an 80 HP pool. Both loops run 0..Cur_Figures−1 over the same unreduced 8, so S,D ~ Binomial(8, 0.1) independently: the stoning loop charges 10·S into irreversible (mean 8) and the death loop 10·D into regular, alongside the doom 1 (mean 9). Total 1 + 10·(S+D) with S+D ~ Binomial(16, 0.1) = 1 + 16 = 17.000; only 6.1e-5 of the mass reaches the 80 pool, costing 0.000125. One charge per figure — 1−0.9² = 0.19 per figure, 8 × 0.19 × 10 + 1 — would publish 16.20.',
-    a: { rtbType:'gaze_multiple', rtb:1, hp:10, abilities: { stoningGaze: -3, deathGaze: -3 } },
-    b: { figs:8, res:12, hp:10 },
+    a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:1, hp:10, abilities: { stoningGaze: -3, deathGaze: -3 } },
+    b: { race: 'Barbarian', figs:8, res:12, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 17.000, sdDmgToB: 11.999, regDmgToB: 9.000, sdRegDmgToB: 8.485, irrDmgToB: 8.000, sdIrrDmgToB: 8.485 },
     vacuity: {
       'every-feature-inert':
@@ -810,8 +810,8 @@ definePresets({
   },
   hiddenGazePerAttackerFigure: {
     desc: 'The hidden gaze component is rolled once per ATTACKING figure (it sits inside BU_ProcessAttack\'s per-figure loop): 4 figs × 3 str × 100% hit vs Defense 0 = 12. Would be 3 if it fired only once.',
-    a: { rtbType:'gaze_stoning', rtb:3, figs:4, atk:0, hp:10, toHitRtbMod:70, abilities: {  } },
-    b: { atk:0, def:0, hp:20, abilities: { stoningImmunity: true } },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:3, figs:4, atk:0, hp:10, toHitRtbMod:70, abilities: {  } },
+    b: { race: 'Barbarian', atk:0, def:0, hp:20, abilities: { stoningImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
@@ -820,8 +820,8 @@ definePresets({
   },
   hiddenGazeStoningKillsPerDefenderFigure: {
     desc: 'The kill rolls, by contrast, are once per DEFENDING figure and resolve once per attack regardless of attacker figures. 2 attacker figs vs 4 defender figs × 5 hp; Stoning −5 vs Res 5 → effRes 0, every figure dies = 20, and the physical 2 rides on top inside the phase; the published total clips at the 20 HP pool = 20. Scaling kills by the attacker instead would kill only 2 figures → 12.',
-    a: { rtbType:'gaze_stoning', rtb:1, figs:2, atk:0, hp:10, toHitRtbMod:70, abilities: { stoningGaze: -5 } },
-    b: { figs:4, atk:0, def:0, res:5, hp:5 },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, figs:2, atk:0, hp:10, toHitRtbMod:70, abilities: { stoningGaze: -5 } },
+    b: { race: 'Barbarian', figs:4, atk:0, def:0, res:5, hp:5 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 20, sdDmgToB: 0.000, regDmgToB: 2.000, sdRegDmgToB: 0.000, irrDmgToB: 20.000, sdIrrDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
@@ -830,8 +830,8 @@ definePresets({
   },
   hiddenGazeIgnoresWeaponImmunity: {
     desc: 'Weapon Immunity can never apply to a gaze — the immunity-mask builder admits bit 0x100 only for ranged_type/10 < 3, and gaze is 103-105. Normal-unit attacker with a normal weapon vs Weapon Immunity: still the full 5, not the Defense-10 floor.',
-    a: { rtbType:'gaze_stoning', rtb:5, atk:0, hp:10, toHitRtbMod:70, unitType:'normal', abilities: {  } },
-    b: { atk:0, def:0, hp:20, unitType:'normal', abilities: { stoningImmunity: true, weaponImmunity: true } },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:5, atk:0, hp:10, toHitRtbMod:70, unitType:'normal', abilities: {  } },
+    b: { race: 'Barbarian', atk:0, def:0, hp:20, unitType:'normal', abilities: { stoningImmunity: true, weaponImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
@@ -845,8 +845,8 @@ definePresets({
   // (`attack_strength = bu->ranged`, 131:0x99B0B). The pair below raises it two different ways.
   hiddenGazeLevelLadderNeedsStrength: {
     desc: 'Exclusion the engine makes: every ranged step of MoM\'s level ladder is `if (bu->ranged > 0) bu->ranged++` — 131:0x8FA8E, 0x8FAD4, 0x8FB21 on the six-step normal ladder and 0x8F8FB, 0x8F935, 0x8F961, 0x8F994, 0x8F9C7 on the nine-step hero one — so Champion\'s +3 never reaches a gaze template that ships strength 0, and 1.31\'s effective-strength gaze test then suppresses the gaze outright: 0. `doomGazeLevelLadderMoM` is the positive twin, where the same ladder does reach a gaze whose byte carries strength. Applying the ladder ungated, as the gaze arm did before F135, gives 3.',
-    a: { rtbType:'gaze_stoning', rtb:0, atk:0, hp:10, level:'champion', toHitRtbMod:70, abilities: {  } },
-    b: { atk:0, def:0, res:50, hp:10 },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:0, atk:0, hp:10, level:'champion', toHitRtbMod:70, abilities: {  } },
+    b: { race: 'Barbarian', atk:0, def:0, res:50, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -860,29 +860,29 @@ definePresets({
   // carried before.
   hiddenGazeTakesBlackChannelsTypeGate: {
     desc: 'Black Channels writes the shared byte under `if (bu->ranged_type != RAT_NONE) bu->ranged += 1` (131:0x8F437) — the -1 sentinel, not a strength test — so a stoning-gaze template shipping strength 0 reaches 1 and the terminal floor keeps it: 1 hidden damage at 100% To Hit vs Defense 0. Res 50 puts the petrify roll out of reach; melee stays 0 because the card carries no melee attack. Asking the byte\'s strength instead of its type gives 0.',
-    a: { rtbType:'gaze_stoning', rtb:0, atk:0, hp:10, toHitRtbMod:70, abilities: { blackChannels: true } },
-    b: { atk:0, def:0, res:50, hp:10 },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:0, atk:0, hp:10, toHitRtbMod:70, abilities: { blackChannels: true } },
+    b: { race: 'Barbarian', atk:0, def:0, res:50, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000 },
   },
   hiddenGazeTakesBlackPrayerUngatedCoM: {
     desc: 'CoM 1: Focus Magic\'s arm 1 raises the strength-0 gaze template\'s shared byte to 3 (com1:0x8F82D), then Black Prayer\'s `bu->ranged--` (com1:0x9054A) reaches it with no strength or type test at all, leaving 2 hidden damage at 100% To Hit vs Defense 0. Res 50 puts the petrify roll out of reach. The two views of that one byte disagreed before F135 — the decrement reached the ranged projection and not the gaze one — for 3.',
     version: V_COM,
-    a: { rtbType:'gaze_stoning', rtb:0, atk:0, hp:10, toHitRtbMod:70, abilities: { focusMagic: true, blackPrayer: true } },
-    b: { atk:0, def:0, res:50, hp:10 },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:0, atk:0, hp:10, toHitRtbMod:70, abilities: { focusMagic: true, blackPrayer: true } },
+    b: { race: 'Barbarian', atk:0, def:0, res:50, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2, sdDmgToB: 0.000 },
   },
   hiddenGazeMindStormFlooredCoM: {
     desc: 'CoM 1: Focus Magic raises the same strength-0 gaze template to 3, then Mind Storm\'s unconditional `bu->ranged -= 5` (com1:0x906D1) drives that one byte to -2 and the terminal floor (com1:0x90B54) settles it at 0, so nothing is delivered. Before F135 the decrement missed the gaze view and 3 was delivered.',
     version: V_COM,
-    a: { rtbType:'gaze_stoning', rtb:0, atk:0, hp:10, toHitRtbMod:70, abilities: { focusMagic: true, mindStorm: true } },
-    b: { atk:0, def:0, res:50, hp:10 },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:0, atk:0, hp:10, toHitRtbMod:70, abilities: { focusMagic: true, mindStorm: true } },
+    b: { race: 'Barbarian', atk:0, def:0, res:50, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   holyBonusNeedsRangedStrengthCoM: {
     desc: 'Exclusion the engine makes: CoM 1\'s Holy Bonus ranged half is `if (bu->ranged > 0) bu->ranged += cl` (com1:0x900E8), a live-strength test on the shared byte and not a type test, so a Missile record carrying a projectile type at strength 0 takes nothing and fires for 0. Treating any typed slot as live, as the general dead-slot rule does, hands it Holy Bonus 2 for 2.',
     version: V_COM,
-    a: { toHitRtbMod:70, rtbType:'missile', rtb:0, atk:0, hp:10, abilities: { holyBonus: 2 } },
-    b: { atk:0, def:0, hp:10 },
+    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'missile', rtb:0, atk:0, hp:10, abilities: { holyBonus: 2 } },
+    b: { race: 'Barbarian', atk:0, def:0, hp:10 },
     // The tick is the measuring instrument, not a configuration slip: a typed slot left at
     // strength 0 carries no conventional ranged attack, so the page withdraws ranged mode and the
     // exchange is melee for 0. Hand the slot the Holy Bonus 2 this fixture says it must not take
@@ -899,8 +899,8 @@ definePresets({
   hiddenGazeKeepsFocusMagicRaiseCoM: {
     desc: 'CoM 1: Focus Magic\'s arm 1 admits a gaze template with no strength test (com1:0x8F825, +3 at com1:0x8F82D), so a stoning gaze shipping strength 0 — Gorgons on the shipped roster — reaches 3, and the terminal floor keeps it for 3 hidden damage at 100% To Hit vs Defense 0. Res 50 puts the petrify roll out of reach. Reading the template\'s base strength at the floor throws the +3 away for 0, which is also what removing Focus Magic gives.',
     version: V_COM,
-    a: { rtbType:'gaze_stoning', rtb:0, atk:0, hp:10, toHitRtbMod:70, abilities: { focusMagic: true } },
-    b: { atk:0, def:0, res:50, hp:10 },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:0, atk:0, hp:10, toHitRtbMod:70, abilities: { focusMagic: true } },
+    b: { race: 'Barbarian', atk:0, def:0, res:50, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3, sdDmgToB: 0.000 },
   },
   // Doom Gaze is ranged_type 104, whose damage is the shared strength slot, and 104 runs the
@@ -909,8 +909,8 @@ definePresets({
   // the paired test of the kill rolls themselves.
   doomGazeBasic: {
     desc: 'Doom Gaze 4 vs 10 hp — exact 4 damage, no rolls, no defense. Res 10 suppresses 104\'s kill rolls so only the doom damage lands.',
-    a: { rtbType:'gaze_multiple', rtb:4, hp:10 },
-    b: { def:10, res:10, hp:10 },
+    a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:4, hp:10 },
+    b: { race: 'Barbarian', def:10, res:10, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4, sdDmgToB: 0.000 },
     vacuity: {
       'no-ablatable-feature':
@@ -919,8 +919,8 @@ definePresets({
   },
   doomGazeMagicImmunity: {
     desc: 'Doom Gaze 4 vs Magic Immune 10 hp — doom gaze ignores Magic Immunity, exact 4 damage.',
-    a: { rtbType:'gaze_multiple', rtb:4, hp:10 },
-    b: { def:10, res:10, hp:10, abilities: { magicImmunity: true } },
+    a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:4, hp:10 },
+    b: { race: 'Barbarian', def:10, res:10, hp:10, abilities: { magicImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -931,8 +931,8 @@ definePresets({
   },
   doomGazeKill: {
     desc: 'Doom Gaze 12 vs 10 hp — exact 12 damage inside the phase, which kills the unit; the published total clips at the 10 HP pool.',
-    a: { rtbType:'gaze_multiple', rtb:12, hp:10 },
-    b: { def:10, res:10, hp:10 },
+    a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:12, hp:10 },
+    b: { race: 'Barbarian', def:10, res:10, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000, regDmgToB: 12.000, sdRegDmgToB: 0.000 },
     vacuity: {
       'no-ablatable-feature':
@@ -941,8 +941,8 @@ definePresets({
   },
   doomGazeChaosSpawn: {
     desc: 'Chaos Spawn gaze suite: type 104 with strength 4 and special value 4 — doom exact 4; effective Res 8, so stoning and death each fail 20% per defending figure. The two loops are sequential and mutually blind, both bounded by the same unreduced 4 figures, so a figure failing both is charged twice (F225.1): S,D ~ Binomial(4, 0.2) independently, 5·S into irreversible (mean 4) and 4 + 5·D into regular (mean 8). Total 4 + 5·N with N = S + D ~ Binomial(8, 0.2): 4 at 0.16777, 9 at 0.33554, 14 at 0.29360, 19 at 0.14680, and 0.05628 of the mass at 24 or more, published clipped at the 20 HP pool. E = 11.716.',
-    a: { rtbType:'gaze_multiple', rtb:4, hp:10, abilities: { stoningGaze: -4, deathGaze: -4 } },
-    b: { figs:4, res:12, hp:5 },
+    a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:4, hp:10, abilities: { stoningGaze: -4, deathGaze: -4 } },
+    b: { race: 'Barbarian', figs:4, res:12, hp:5 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.716, sdDmgToB: 5.064, regDmgToB: 8.000, sdRegDmgToB: 4.000, irrDmgToB: 4.000, sdIrrDmgToB: 4.000 },
     vacuity: {
       'every-feature-inert':
@@ -959,8 +959,8 @@ definePresets({
   doomGazePerAttackerFigureMoM: {
     desc: 'Doom Gaze is delivered once per ATTACKING figure in MoM 1.31: 3 figs x strength 4 = 12. One figure would be 4, which is what the same fixture reports on CoM2.',
     version: V_MOM_131,
-    a: { rtbType:'gaze_multiple', rtb:4, figs:3, hp:10 },
-    b: { def:10, res:10, hp:50 },
+    a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:4, figs:3, hp:10 },
+    b: { race: 'Barbarian', def:10, res:10, hp:50 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12, sdDmgToB: 0.000 },
     vacuity: {
       'no-ablatable-feature':
@@ -970,8 +970,8 @@ definePresets({
   doomGazePerAttackerFigureCoM: {
     desc: 'CoM 6.08 shares MoM\'s per-figure doom delivery — its automatic-damage arm sits at the same 0x9A1E6 site inside the same loop — so 3 figs x strength 4 = 12 here too. CoM 1 reaches the arm through its own marker test, which the Multiple Gaze setup always sets, so the full strength is taken rather than the halved one.',
     version: V_COM,
-    a: { rtbType:'gaze_multiple', rtb:4, figs:3, hp:10 },
-    b: { def:10, res:10, hp:50 },
+    a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:4, figs:3, hp:10 },
+    b: { race: 'Barbarian', def:10, res:10, hp:50 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12, sdDmgToB: 0.000 },
     vacuity: {
       'no-ablatable-feature':
@@ -981,20 +981,20 @@ definePresets({
   doomGazeOncePerAttackCoM2: {
     desc: 'CoM2 passes a literal figure count of 1 for Doom Gaze, so the same 3-figure gazer at strength 4 deals 4, not the 12 the DOS members of this set report. The two kill-roll gazes beside it do pass LivingFigures, which is why this is a Doom-Gaze-only difference.',
     version: V_COM2,
-    a: { figs:3, hp:10, abilities: { doomGaze: 4 } },
-    b: { def:10, res:10, hp:50 },
+    a: { race: 'Barbarian', figs:3, hp:10, abilities: { doomGaze: 4 } },
+    b: { race: 'Barbarian', def:10, res:10, hp:50 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4, sdDmgToB: 0.000 },
   },
   lifeStealBasic: {
     desc: 'Life Steal: 1 atk (100% blocked) + Life Steal -3 vs Res 5 — effective res 2, E[dmg] = sum(1..8)/10 = 3.6',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { lifeSteal: -3 } },
-    b: { def:1, toBlkMod:70, res:5, hp:20 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { lifeSteal: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.600, sdDmgToB: 2.728, bonusHpToA: 3.600, sdBonusHpToA: 2.728, healToA: 3.600, sdHealToA: 2.728, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 3.600, sdUndDmgToB: 2.728 },
   },
   lifeStealDeathImmune: {
     desc: 'Life Steal vs Death Immunity: Life Steal -3 vs Death Immune — no damage',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { lifeSteal: -3 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { deathImmunity: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { lifeSteal: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { deathImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.lifeSteal':
@@ -1003,8 +1003,8 @@ definePresets({
   },
   lifeStealMagicImmune: {
     desc: 'Life Steal vs Magic Immunity: Life Steal -3 vs Magic Immune — no damage',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { lifeSteal: -3 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { magicImmunity: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { lifeSteal: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { magicImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.lifeSteal':
@@ -1013,8 +1013,8 @@ definePresets({
   },
   lifeStealHighRes: {
     desc: 'Life Steal vs High Res: Life Steal -3 vs Res 13 (effective 10) — immune',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { lifeSteal: -3 } },
-    b: { def:1, toBlkMod:70, res:13, hp:10 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { lifeSteal: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:13, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1025,26 +1025,26 @@ definePresets({
   },
   lifeStealNoMod: {
     desc: 'Life Steal 0 modifier vs Res 5: E[dmg] = sum(1..5)/10 = 1.5',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { lifeSteal: 0 } },
-    b: { def:1, toBlkMod:70, res:5, hp:20 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { lifeSteal: 0 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.803, bonusHpToA: 1.500, sdBonusHpToA: 1.803, healToA: 1.500, sdHealToA: 1.803, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 1.500, sdUndDmgToB: 1.803 },
   },
   lifeStealNegativeRes: {
     desc: 'Life Steal -3 vs Res 0: effective res -3, so every roll deals 4..13 damage equally; E[dmg] = 8.5',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { lifeSteal: -3 } },
-    b: { def:1, toBlkMod:70, res:0, hp:20 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { lifeSteal: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.500, sdDmgToB: 2.872, bonusHpToA: 8.500, sdBonusHpToA: 2.872, healToA: 8.500, sdHealToA: 2.872, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 8.500, sdUndDmgToB: 2.872 },
   },
   deathTouchBasic: {
     desc: 'Death Touch: 1 atk (100% blocked) + Death Touch -3 vs Res 5 — pFail 80%, E[dmg] = 0.8 × 10 = 8.0',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { deathTouch: -3 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { deathTouch: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000 },
   },
   deathTouchDeathImmune: {
     desc: 'Death Touch vs Death Immunity: Death Touch -3 vs Death Immune — no damage',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { deathTouch: -3 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { deathImmunity: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { deathTouch: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { deathImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.deathTouch':
@@ -1053,8 +1053,8 @@ definePresets({
   },
   deathTouchMagicImmune: {
     desc: 'Death Touch vs Magic Immunity: Death Touch -3 vs Magic Immune — no damage',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { deathTouch: -3 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { magicImmunity: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { deathTouch: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { magicImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.deathTouch':
@@ -1063,8 +1063,8 @@ definePresets({
   },
   deathTouchHighRes: {
     desc: 'Death Touch vs High Res: Death Touch -3 vs Res 13 (effective 10) — immune',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { deathTouch: -3 } },
-    b: { def:1, toBlkMod:70, res:13, hp:10 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { deathTouch: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:13, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1075,8 +1075,8 @@ definePresets({
   },
   deathTouchStoningImmunityNotBlocked: {
     desc: 'Stoning Immunity does NOT block Death Touch — full effect 8.0',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { deathTouch: -3 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { stoningImmunity: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { deathTouch: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { stoningImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000 },
     vacuity: {
       'b.ability.stoningImmunity':
@@ -1085,14 +1085,14 @@ definePresets({
   },
   deathTouchMultiFig: {
     desc: 'Death Touch Multi-fig: 4 figs, Death Touch -1 vs Res 5, 4 figs 5hp — pFail 60%, E[kills]=2.4, E[dmg]=12.0',
-    a: { figs:4, atk:1, toHitMod:70, hp:5, abilities: { deathTouch: -1 } },
-    b: { figs:4, def:1, toBlkMod:70, res:5, hp:5 },
+    a: { race: 'Barbarian', figs:4, atk:1, toHitMod:70, hp:5, abilities: { deathTouch: -1 } },
+    b: { race: 'Barbarian', figs:4, def:1, toBlkMod:70, res:5, hp:5 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.000, sdDmgToB: 4.899 },
   },
   deathTouchRighteousness: {
     desc: 'Death Touch vs Righteousness (+30 res): Death Touch -3 vs Res 5 → effective 32 — immune',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { deathTouch: -3 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { righteousness: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { deathTouch: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { righteousness: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.deathTouch':
@@ -1101,14 +1101,14 @@ definePresets({
   },
   firstStrikeKillsBeforeCounter: {
     desc: 'First Strike: 1-fig A (atk 10, 100% hit) kills 1-fig B (10hp) before B can counter — dmgToA=0',
-    a: { atk:10, toHitMod:70, hp:10, abilities: { firstStrike: true } },
-    b: { atk:5, toHitMod:70, hp:10 },
+    a: { race: 'Barbarian', atk:10, toHitMod:70, hp:10, abilities: { firstStrike: true } },
+    b: { race: 'Barbarian', atk:5, toHitMod:70, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
   },
   negateFirstStrike: {
     desc: 'Negate First Strike cancels First Strike — simultaneous exchange: A takes 5, B takes 10',
-    a: { atk:10, toHitMod:70, hp:10, abilities: { firstStrike: true } },
-    b: { atk:5, toHitMod:70, hp:10, abilities: { negateFirstStrike: true } },
+    a: { race: 'Barbarian', atk:10, toHitMod:70, hp:10, abilities: { firstStrike: true } },
+    b: { race: 'Barbarian', atk:5, toHitMod:70, hp:10, abilities: { negateFirstStrike: true } },
     expected: { dmgToA: 5, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.firstStrike':
@@ -1117,14 +1117,14 @@ definePresets({
   },
   firstStrikeMultiFig: {
     desc: 'First Strike Multi-fig: A (4 figs × 1 atk, 100% hit) kills 1 B fig, B (2→1 figs × 2 atk) counters for 2',
-    a: { figs:4, atk:1, toHitMod:70, hp:4, abilities: { firstStrike: true } },
-    b: { figs:2, atk:2, toHitMod:70, hp:4 },
+    a: { race: 'Barbarian', figs:4, atk:1, toHitMod:70, hp:4, abilities: { firstStrike: true } },
+    b: { race: 'Barbarian', figs:2, atk:2, toHitMod:70, hp:4 },
     expected: { dmgToA: 2, sdDmgToA: 0.000, dmgToB: 4, sdDmgToB: 0.000 },
   },
   firstStrikeNoKillUnchanged: {
     desc: 'First Strike but no figures killed: damage matches simultaneous (A 1 atk, B 10hp, B 2 atk)',
-    a: { atk:1, toHitMod:70, hp:10, abilities: { firstStrike: true } },
-    b: { atk:2, toHitMod:70, hp:10 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { firstStrike: true } },
+    b: { race: 'Barbarian', atk:2, toHitMod:70, hp:10 },
     expected: { dmgToA: 2, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1135,8 +1135,8 @@ definePresets({
   },
   firstStrikeIgnoredOnRanged: {
     desc: 'First Strike has no effect on ranged attacks (no counter exists anyway)',
-    a: { rtbType:'missile', rtb:3, toHitRtbMod:70, hp:10, abilities: { firstStrike: true } },
-    b: { hp:10 },
+    a: { race: 'Barbarian', rtbType:'missile', rtb:3, toHitRtbMod:70, hp:10, abilities: { firstStrike: true } },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3, sdDmgToB: 0.000 },
     vacuity: {
@@ -1149,8 +1149,8 @@ definePresets({
   firstStrikeCapCoM: {
     desc: 'First Strike cap (CoM): B top figure has 30hp (>24) so FS is simultaneous — B counters with all 6 atk despite dying',
     version: V_COM,
-    a: { atk:30, toHitMod:70, hp:10, abilities: { firstStrike: true } },
-    b: { atk:6, toHitMod:70, hp:30 },
+    a: { race: 'Barbarian', atk:30, toHitMod:70, hp:10, abilities: { firstStrike: true } },
+    b: { race: 'Barbarian', atk:6, toHitMod:70, hp:30 },
     expected: { dmgToA: 6, sdDmgToA: 0.000, dmgToB: 30, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1162,15 +1162,15 @@ definePresets({
   firstStrikeCapCoM2: {
     desc: 'First Strike cap removed (CoM2): A (atk 30) kills B (30hp) before counter — dmgToA=0',
     version: V_COM2,
-    a: { atk:30, hitChance:70, hp:10, abilities: { firstStrike: true } },
-    b: { atk:6, hitChance:70, hp:30 },
+    a: { race: 'Barbarian', atk:30, hitChance:70, hp:10, abilities: { firstStrike: true } },
+    b: { race: 'Barbarian', atk:6, hitChance:70, hp:30 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 30, sdDmgToB: 0.000 },
   },
   firstStrikeCapIgnoresThrownCoM: {
     desc: 'CoM 1: 6 pending Thrown damage does not lower the 30-HP top figure for the First Strike cutoff',
     version: V_COM,
-    a: { atk:30, rtbType:'thrown', rtb:6, toHitMod:70, toHitRtbMod:70, hp:10, abilities: { firstStrike: true } },
-    b: { atk:1, toHitMod:70, hp:30 },
+    a: { race: 'Barbarian', atk:30, rtbType:'thrown', rtb:6, toHitMod:70, toHitRtbMod:70, hp:10, abilities: { firstStrike: true } },
+    b: { race: 'Barbarian', atk:1, toHitMod:70, hp:30 },
     expected: { dmgToA: 1, sdDmgToA: 0.000, dmgToB: 30, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1182,16 +1182,16 @@ definePresets({
   firstStrikeCapRemovedThrownCoM2: {
     desc: 'CoM2: no 24-HP First Strike cutoff after the same 6-damage Thrown attack',
     version: V_COM2,
-    a: { atk:30, modernAttacks: { thrown: { strength:6, type:'thrown' } }, hitChance:70, hp:10, abilities: { firstStrike: true } },
-    b: { atk:1, hitChance:70, hp:30 },
+    a: { race: 'Barbarian', atk:30, modernAttacks: { thrown: { strength:6, type:'thrown' } }, hitChance:70, hp:10, abilities: { firstStrike: true } },
+    b: { race: 'Barbarian', atk:1, hitChance:70, hp:30 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 30, sdDmgToB: 0.000 },
   },
 
   // --- Haste ---
   hasteMeleeDoubles: {
     desc: 'Haste doubles melee: 1 atk 100% hit, no def — single strike 1 → hasted 2',
-    a: { atk:1, toHitMod:70, def:0, hp:20, abilities: { haste: true } },
-    b: { atk:0, def:0, hp:20 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, def:0, hp:20, abilities: { haste: true } },
+    b: { race: 'Barbarian', atk:0, def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   // C10.a.D. The two rows below are what makes the DOS Haste migration falsifiable, and the
@@ -1213,7 +1213,7 @@ definePresets({
     version: V_MOM_131,
     a: { atk: 4, def: 0, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { haste: true } },
-    b: { def: 0, hp: 20 },
+    b: { race: 'Barbarian', def: 0, hp: 20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 1.296 },
   },
   hasteCastAdmittedRangedMoM160: {
@@ -1222,7 +1222,7 @@ definePresets({
     a: { rtbType: 'missile', rtb: 3, hp: 10,
       identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { haste: true } },
-    b: { def: 0, hp: 20 },
+    b: { race: 'Barbarian', def: 0, hp: 20 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
   },
@@ -1246,46 +1246,46 @@ definePresets({
   hasteCastAdmittedCoM2: {
     desc: 'C10.a.M. Haste through a qualified cast (mode: cast), not a card mark: the admitted handler writes EncHaste = 15 into BaseUnits[].CombatEnchantmentFlags, the layer the base CoM2 spells.ini [77] forces with CastingLocation=255 (combat only), `a:modernEnchantmentMerge` folds it into the calculated EnchantmentFlags, and `if Units[au].EnchantmentFlags[EncHaste] then j := 2` (Combat.PerformAttacks.pas:152, $005B3772) repeats the attacker melee off that flag alone. Four melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice: 8 dice, E = 2.400, sd = sqrt(8*0.3*0.7) = 1.296. Losing the flag leaves the single strike, E = 1.200 at sd 0.917. The defender has no attack, and the modern counter is single in any case. What this row does NOT pin is that the run took the cast path: the flat placement writes the same carrier, so dropping the execution-selection term leaves 2.400 standing. No published number can see which path ran; derivation_stages asserts the selection directly instead.',
     version: V_COM2,
-    a: { atk: 4, def: 0, hp: 10, unitType: 'normal', abilities: { haste: true } },
-    b: { def: 0, hp: 20 },
+    a: { race: 'Barbarian', atk: 4, def: 0, hp: 10, unitType: 'normal', abilities: { haste: true } },
+    b: { race: 'Barbarian', def: 0, hp: 20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 1.296 },
   },
   hasteCastAdmittedRangedWarlord: {
     desc: 'C10.a.M. The second modern build and a second consumer channel: the ranged repeat at Combat.PerformAttacks.pas:95 ($005B33E2), which the melee row above never reaches, reading the same calculated EnchantmentFlags[EncHaste] the migrated cast supplies. Three missile dice at the ordinary 30%, fired twice: 6 dice, E = 1.800, sd = sqrt(6*0.3*0.7) = 1.122. Un-forking the modern cast body back onto the retired scalar, or removing the modern granted-ability projection, each takes this to the single volley E = 0.900 at sd 0.794. Three things it does NOT pin, each measured GREEN against this corpus, because the flat placement writes the same carrier and no published number can distinguish the paths: that Warlord is in the migrated scope at all, that the run took the cast path, and the per-build [77] CastingLocation (6 here against the base CoM2 255). The first two are asserted in derivation_stages instead. The third is asserted NOWHERE and cannot be until the runtime spells table is parsed from spells.ini rather than spread from the same frozen constant the handler compares it against.',
     version: V_WARLORD,
-    a: { modernAttacks: { ranged: { strength: 3, type: 'missile' } }, hp: 10, unitType: 'normal',
+    a: { race: 'Barbarian', modernAttacks: { ranged: { strength: 3, type: 'missile' } }, hp: 10, unitType: 'normal',
       abilities: { haste: true } },
-    b: { def: 0, hp: 20 },
+    b: { race: 'Barbarian', def: 0, hp: 20 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
   },
   hasteRangedDoubles: {
     desc: 'Haste doubles missile ranged: 1 rtb 100% hit → 2.0 damage',
-    a: { toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10, abilities: { haste: true } },
-    b: { hp:10 },
+    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'missile', rtb:1, hp:10, abilities: { haste: true } },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   hasteMagicRangedDoublesNoCaster: {
     desc: 'Haste doubles magic ranged when attacker is not Caster → 2.0 damage',
-    a: { toHitRtbMod:70, rtbType:'magic_c', rtb:1, hp:10, abilities: { haste: true } },
-    b: { hp:10 },
+    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'magic_c', rtb:1, hp:10, abilities: { haste: true } },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   hasteMagicRangedDoublesForCaster: {
     desc: 'MoM: Haste doubles magical ranged for Caster units when mana is available → 2.0 damage',
     version: V_MOM_131,
-    a: { toHitRtbMod:70, rtbType:'magic_c', rtb:1, hp:10, abilities: { haste: true, caster: true } },
-    b: { hp:10 },
+    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'magic_c', rtb:1, hp:10, abilities: { haste: true, caster: true } },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   hasteMagicRangedHeroNoRepeatMoM131: {
     desc: 'MoM 1.31: a hero\'s mana-pool magical ranged attack is not repeated by Haste (1.31\'s repeat gate recognises only the Caster 20/40 unit flags, so the hero falls to the ammunition branch and has none) → 1.0 damage',
     version: V_MOM_131,
-    a: { toHitRtbMod:70, rtbType:'magic_c', rtb:1, hp:10, unitType:'hero', abilities: { haste: true, caster: true } },
-    b: { hp:10 },
+    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'magic_c', rtb:1, hp:10, unitType:'hero', abilities: { haste: true, caster: true } },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -1296,8 +1296,8 @@ definePresets({
   hasteMagicRangedHeroRepeatsMoM160: {
     desc: 'MoM CP 1.60 added the missing hero test, so the same hero\'s magical ranged attack is repeated → 2.0 damage',
     version: V_MOM_CP,
-    a: { toHitRtbMod:70, rtbType:'magic_c', rtb:1, hp:10, unitType:'hero', abilities: { haste: true, caster: true } },
-    b: { hp:10 },
+    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'magic_c', rtb:1, hp:10, unitType:'hero', abilities: { haste: true, caster: true } },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -1307,14 +1307,14 @@ definePresets({
   },
   hasteThrownDoubles: {
     desc: 'Haste doubles thrown (+ hasted melee): thrown 2 + melee 2 → 4.0 total damage',
-    a: { atk:1, rtbType:'thrown', rtb:1, toHitMod:70, toHitRtbMod:70, def:0, hp:20, abilities: { haste: true } },
-    b: { atk:0, def:0, hp:20 },
+    a: { race: 'Barbarian', atk:1, rtbType:'thrown', rtb:1, toHitMod:70, toHitRtbMod:70, def:0, hp:20, abilities: { haste: true } },
+    b: { race: 'Barbarian', atk:0, def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   hasteGazeNotDoubled: {
     desc: 'Haste does NOT double gaze: expected damage matches stoningGazeBasic (8.06)',
-    a: { rtbType:'gaze_stoning', rtb:1, hp:10, abilities: { haste: true, stoningGaze: -3 } },
-    b: { res:5, hp:10 },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, abilities: { haste: true, stoningGaze: -3 } },
+    b: { race: 'Barbarian', res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.060, sdDmgToB: 3.885, regDmgToB: 0.300, sdRegDmgToB: 0.458, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
     vacuity: {
       'a.ability.haste':
@@ -1324,15 +1324,15 @@ definePresets({
   hasteCounterDoublesMoM: {
     desc: 'MoM: Hasted defender doubles counter-attack → 2.0 damage to A',
     version: V_MOM_131,
-    a: { atk:1, toHitMod:70, def:0, hp:20 },
-    b: { atk:1, toHitMod:70, def:0, hp:20, abilities: { haste: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, def:0, hp:20 },
+    b: { race: 'Barbarian', atk:1, toHitMod:70, def:0, hp:20, abilities: { haste: true } },
     expected: { dmgToA: 2.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   hasteCounterNotDoubledCoM: {
     desc: 'CoM 1: Hasted defender does NOT double counter-attack → 1.0 damage to A',
     version: V_COM,
-    a: { atk:1, toHitMod:70, def:0, hp:20 },
-    b: { atk:1, toHitMod:70, def:0, hp:20, abilities: { haste: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, def:0, hp:20 },
+    b: { race: 'Barbarian', atk:1, toHitMod:70, def:0, hp:20, abilities: { haste: true } },
     expected: { dmgToA: 1.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1343,8 +1343,8 @@ definePresets({
   },
   hasteFirstStrikeSecondConcurrent: {
     desc: 'FS+Haste: 1st strike deals 1 to B (survives) → 2nd strike + counter simultaneous → A=1, B=2',
-    a: { atk:1, toHitMod:70, def:0, hp:10, abilities: { firstStrike: true, haste: true } },
-    b: { atk:1, toHitMod:70, def:0, hp:10 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, def:0, hp:10, abilities: { firstStrike: true, haste: true } },
+    b: { race: 'Barbarian', atk:1, toHitMod:70, def:0, hp:10 },
     expected: { dmgToA: 1.000, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.firstStrike':
@@ -1354,53 +1354,53 @@ definePresets({
   hasteIndependentFearSampleCoM2: {
     desc: 'Haste + defender Cause Fear on a two-figure attacker (CoM 2): res 8 - 3 = effective 5, so each figure is feared at (10-5)/10 = 0.5. Each of the two Hasted melee ApplyAttack calls draws its own Cause Fear sample, so the unfeared figures are Binomial(2, 1/2) twice and the 1-damage strikes total Binomial(4, 1/2) -> 2.000 with sd 1.000. A single shared sample would give 2 x Binomial(2, 1/2): the same mean 2.000 but sd 1.414.',
     version: V_COM2,
-    a: { figs:2, atk:1, hitChance:70, res:8, hp:10, abilities: { haste: true } },
-    b: { figs:1, def:0, res:8, hp:10, abilities: { fear: true } },
+    a: { race: 'Barbarian', figs:2, atk:1, hitChance:70, res:8, hp:10, abilities: { haste: true } },
+    b: { race: 'Barbarian', figs:1, def:0, res:8, hp:10, abilities: { fear: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
   },
   hasteComplexThrownDefenderGaze: {
     desc: 'Haste FS+Thrown vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM 1.31)',
     version: V_MOM_131,
-    a: { atk:1, rtbType:'thrown', rtb:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true, poison:1 } },
-    b: { rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { haste:true, immolation:true, fear:true, poison:1 } },
+    a: { race: 'Barbarian', atk:1, rtbType:'thrown', rtb:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true, poison:1 } },
+    b: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { haste:true, immolation:true, fear:true, poison:1 } },
     wallOfFire: true,
     expected: { dmgToA: 6.900, sdDmgToA: 3.243, dmgToB: 9.450, sdDmgToB: 2.374 },
   },
   hasteComplexThrownDefenderGaze160: {
     desc: 'Haste FS+Thrown vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM 1.60)',
     version: V_MOM_CP,
-    a: { atk:1, rtbType:'thrown', rtb:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true, poison:1 } },
-    b: { rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { haste:true, immolation:true, fear:true, poison:1 } },
+    a: { race: 'Barbarian', atk:1, rtbType:'thrown', rtb:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true, poison:1 } },
+    b: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { haste:true, immolation:true, fear:true, poison:1 } },
     wallOfFire: true,
     expected: { dmgToA: 6.900, sdDmgToA: 3.243, dmgToB: 8.100, sdDmgToB: 3.250 },
   },
   hasteComplexBilateralGaze: {
     desc: 'Haste FS+Gaze vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM 1.31)',
     version: V_MOM_131,
-    a: { rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true, poison:1 } },
-    b: { rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, immolation:true, fear:true, poison:1 } },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true, poison:1 } },
+    b: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, immolation:true, fear:true, poison:1 } },
     wallOfFire: true,
     expected: { dmgToA: 6.900, sdDmgToA: 3.243, dmgToB: 6.750, sdDmgToB: 2.132 },
   },
   hasteComplexBilateralGaze160: {
     desc: 'Haste FS+Gaze vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM 1.60)',
     version: V_MOM_CP,
-    a: { rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true, poison:1 } },
-    b: { rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, immolation:true, fear:true, poison:1 } },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true, poison:1 } },
+    b: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, immolation:true, fear:true, poison:1 } },
     wallOfFire: true,
     expected: { dmgToA: 6.900, sdDmgToA: 3.243, dmgToB: 5.400, sdDmgToB: 3.077 },
   },
   nodeAuraChaos: {
     desc: 'Node Aura: Chaos Fantastic 4atk/2def in Chaos Node → effective 6atk/4def (+2 each)',
     a: { figs:1, atk:4, def:2, res:5, hp:10, unitType:'fantastic_chaos' },
-    b: { figs:1, def:0, res:0, hp:10 },
+    b: { race: 'Barbarian', figs:1, def:0, res:0, hp:10 },
     nodeAura: 'chaos',
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
   },
   nodeAuraNonFantastic: {
     desc: 'Node Aura reaches a non-Fantastic unit of the node realm: the block gates on race alone. MoM 1.31 unitcalc.c:3336-3344 tests bu->race == rt_Chaos with no Fantastic term (131:0x8FF42), and CoM2 Units.RecalculateUnits.pas $005A25F0 dispatches on race 16/17 and IsChaosUnit alike. Chaos-race non-Fantastic 4atk/2def in a Chaos node -> 6 atk, 30% hit -> 1.800',
     a: { figs:1, atk:4, def:2, res:5, hp:10, identity: { baseFantastic:false, baseRace:'Chaos' } },
-    b: { figs:1, def:0, res:0, hp:10 },
+    b: { race: 'Barbarian', figs:1, def:0, res:0, hp:10 },
     nodeAura: 'chaos',
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
   },
@@ -1408,14 +1408,14 @@ definePresets({
     desc: 'Node Aura reaches a non-Fantastic unit in CoM 2: the Nature arm is a plain race test. Units.RecalculateUnits.pas $005A25F0 dispatches `1: if U.race = 16`, with no Fantastic term. Nature-race non-Fantastic 4 atk in a Nature node -> 6 atk, 30% hit -> 1.800',
     version: V_COM2,
     a: { figs:1, atk:4, def:2, res:5, hp:10, identity: { baseFantastic:false, baseRace:'Nature' } },
-    b: { figs:1, def:0, res:0, hp:10 },
+    b: { race: 'Barbarian', figs:1, def:0, res:0, hp:10 },
     nodeAura: 'nature',
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
   },
   nodeAuraNoMatch: {
     desc: 'Node Aura Mismatch: same Chaos Fantastic in Nature Node → no bonus, effective 4atk/2def',
     a: { figs:1, atk:4, def:2, res:5, hp:10, unitType:'fantastic_chaos' },
-    b: { figs:1, def:0, res:0, hp:10 },
+    b: { race: 'Barbarian', figs:1, def:0, res:0, hp:10 },
     nodeAura: 'nature',
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.200, sdDmgToB: 0.917 },
     vacuity: {
@@ -1429,7 +1429,7 @@ definePresets({
     desc: 'Chaos Surge (CoM2): Chaos creature gains +3 melee from one copy. atk 1 -> 4',
     version: V_COM2,
     a: { atk:1, hitChance:70, hp:10, unitType:'fantastic_chaos' },
-    b: { hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
@@ -1437,7 +1437,7 @@ definePresets({
     desc: 'Chaos Surge (CoM2): Chaos creature gains +2 ranged from one copy. missile 1 -> 3',
     version: V_COM2,
     a: { modernAttacks: { ranged: { strength:1, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, unitType:'fantastic_chaos' },
-    b: { hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 1,
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
@@ -1446,14 +1446,14 @@ definePresets({
     desc: 'Chaos Surge (CoM2): Chaos creature gains +2 breath from one copy. fire breath 1 -> 3, plus 1 melee',
     version: V_COM2,
     a: { atk:1, hitChance:70, modernAttacks: { fireBreath: { strength:1, type:'fire' } }, hp:10, unitType:'fantastic_chaos' },
-    b: { hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   chaosSurgeResistanceCoM2: {
     desc: 'Chaos Surge (CoM2): Chaos creature gains +2 resistance from one copy. Poison 4 vs res 5 -> 7',
     version: V_COM2,
-    a: { atk:1, hitChance:70, hp:10, abilities: { poison:4 } },
+    a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { poison:4 } },
     b: { def:1, toBlkMod:70, res:5, hp:10, unitType:'fantastic_chaos' },
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.600, sdDmgToB: 0.980 },
@@ -1462,7 +1462,7 @@ definePresets({
     desc: 'Chaos Surge (CoM2): subsequent copies add +1 melee each, so 3 copies = +5 melee, not +9. atk 1 -> 6',
     version: V_COM2,
     a: { atk:1, hitChance:70, hp:10, unitType:'fantastic_chaos' },
-    b: { hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     chaosSurge: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
@@ -1470,7 +1470,7 @@ definePresets({
     desc: 'Chaos Surge (CoM2): non-Chaos unit gets no bonus. atk 1 stays 1',
     version: V_COM2,
     a: { atk:1, hitChance:70, hp:10, unitType:'fantastic_nature' },
-    b: { hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -1484,7 +1484,7 @@ definePresets({
     desc: 'Chaos Surge (MoM): Chaos creature gains +2 melee from one copy. atk 1 -> 3',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, hp:10, unitType:'fantastic_chaos' },
-    b: { hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
@@ -1492,7 +1492,7 @@ definePresets({
     desc: 'Chaos Surge (MoM): Chaos creature gains +2 ranged from one copy. missile 1 -> 3',
     version: V_MOM_131,
     a: { rtbType:'missile', rtb:1, toHitRtbMod:70, hp:10, unitType:'fantastic_chaos' },
-    b: { hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 1,
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
@@ -1501,7 +1501,7 @@ definePresets({
     desc: 'Chaos Surge (MoM): Chaos creature gains +2 thrown and +2 melee. thrown 1 + melee 1 -> 6 total',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:1, toHitRtbMod:70, hp:10, unitType:'fantastic_chaos' },
-    b: { hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
@@ -1509,14 +1509,14 @@ definePresets({
     desc: 'Chaos Surge (MoM): Chaos Spawn-style Doom Gaze gains +2. doom gaze 4 -> 6. Res 10 suppresses 104\'s kill rolls.',
     version: V_MOM_131,
     a: { rtbType:'gaze_multiple', rtb:4, hp:10, unitType:'fantastic_chaos' },
-    b: { hp:10, res:10 },
+    b: { race: 'Barbarian', hp:10, res:10 },
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   chaosSurgeNoResistanceMoM: {
     desc: 'Chaos Surge (MoM): no resistance bonus. Poison 4 vs res 5 remains 2.0',
     version: V_MOM_131,
-    a: { atk:1, toHitMod:70, hp:10, abilities: { poison:4 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison:4 } },
     b: { def:1, toBlkMod:70, res:5, hp:10, unitType:'fantastic_chaos' },
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
@@ -1529,15 +1529,15 @@ definePresets({
     desc: 'Chaos Surge (MoM): multiple copies do not stack. three copies still make atk 1 -> 3',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, hp:10, unitType:'fantastic_chaos' },
-    b: { hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     chaosSurge: 3,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   chaosSurgeChaosChannelsBreathMoM: {
     desc: 'Chaos Surge (MoM 1.31): a Chaos-Channelled unit collects nothing at all. The realm test is 131:0x8F138 and every realm write is inside the BU_Apply_Specials call at 131:0x8F2A2, so the unit is still non-Chaos here: melee stays 1 and breath stays 2. This is the ordering exclusion, not incidental inertness.',
     version: V_MOM_131,
-    a: { atk:1, toHitMod:70, toHitRtbMod:70, hp:10, abilities: { ccFireBreath: true } },
-    b: { hp:10 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, toHitRtbMod:70, hp:10, abilities: { ccFireBreath: true } },
+    b: { race: 'Barbarian', hp:10 },
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -1548,16 +1548,16 @@ definePresets({
   chaosSurgeChaosChannelsBreathCoM: {
     desc: 'Chaos Surge (CoM 1): Chaos Channels Fire Breath IS boosted (the constructor runs Chaos Surge after BU_Apply_Specials, unlike MoM). melee 1 -> 4, breath 4 -> 6',
     version: V_COM,
-    a: { atk:1, toHitMod:70, toHitRtbMod:70, hp:10, abilities: { ccFireBreath: true } },
-    b: { hp:10 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, toHitRtbMod:70, hp:10, abilities: { ccFireBreath: true } },
+    b: { race: 'Barbarian', hp:10 },
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   chaosSurgeChaosChannelsArmorMoM: {
     desc: 'Chaos Surge (MoM 1.31): demon-skin armor makes the unit Chaos at 131:0x8F6FE, inside the BU_Apply_Specials call at 131:0x8F2A2 — after the realm test at 131:0x8F138 — so the surge sees a non-Chaos unit and melee 5 stays 5. The exclusion under test is that ordering; a base-Chaos unit takes the +2 (chaosSurgeMeleeMoM).',
     version: V_MOM_131,
-    a: { atk:5, toHitMod:70, hp:10, abilities: { ccDefense: true } },
-    b: { hp:10 },
+    a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10, abilities: { ccDefense: true } },
+    b: { race: 'Barbarian', hp:10 },
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -1570,8 +1570,8 @@ definePresets({
   chaosSurgeChaosChannelsArmorCP: {
     desc: 'Chaos Surge (CP 1.60): same ordering as 1.31 — realm test 160:0x8F138, realm writes inside the BU_Apply_Specials call at 160:0x8F2A2 — so melee 5 stays 5. The armor fix that separates CP from 1.31 touches Defense, not this gate.',
     version: V_MOM_CP,
-    a: { atk:5, toHitMod:70, hp:10, abilities: { ccDefense: true } },
-    b: { hp:10 },
+    a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10, abilities: { ccDefense: true } },
+    b: { race: 'Barbarian', hp:10 },
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -1584,8 +1584,8 @@ definePresets({
   chaosSurgeChaosChannelsArmorCoM: {
     desc: 'Chaos Surge (CoM 1): the same fixture is boosted, because CoM 1 calls BU_Apply_Specials at com1:0x8F0E8 before its Chaos Surge block at com1:0x8F110. melee 5 -> 8',
     version: V_COM,
-    a: { atk:5, toHitMod:70, hp:10, abilities: { ccDefense: true } },
-    b: { hp:10 },
+    a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10, abilities: { ccDefense: true } },
+    b: { race: 'Barbarian', hp:10 },
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
   },
@@ -1593,7 +1593,7 @@ definePresets({
     desc: 'Chaos Surge (CoM 1): thrown is boosted. thrown 1 -> 3 plus melee 1 -> 4',
     version: V_COM,
     a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:1, toHitRtbMod:70, hp:10, unitType:'fantastic_chaos' },
-    b: { hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
@@ -1601,7 +1601,7 @@ definePresets({
     desc: 'Chaos Surge (CoM2): thrown is not boosted. thrown stays 1 plus melee 1 -> 4',
     version: V_COM2,
     a: { atk:1, hitChance:70, modernAttacks: { thrown: { strength:1, type:'thrown' } }, hp:10, unitType:'fantastic_chaos' },
-    b: { hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
@@ -1609,7 +1609,7 @@ definePresets({
     desc: 'Chaos Surge (CoM 1): Doom Gaze shares the ranged slot and is boosted. doom gaze 4 -> 6. Res 10 suppresses 104\'s kill rolls.',
     version: V_COM,
     a: { rtbType:'gaze_multiple', rtb:4, hp:10, unitType:'fantastic_chaos' },
-    b: { hp:10, res:10 },
+    b: { race: 'Barbarian', hp:10, res:10 },
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
@@ -1617,7 +1617,7 @@ definePresets({
     desc: 'Chaos Surge (CoM2): Doom Gaze is not boosted. doom gaze stays 4',
     version: V_COM2,
     a: { hp:10, unitType:'fantastic_chaos', abilities: { doomGaze:4 } },
-    b: { hp:10 },
+    b: { race: 'Barbarian', hp:10 },
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -1635,8 +1635,8 @@ definePresets({
   darknessDeathArmReachesChaosChannelsUndeadNoHealCoM2: {
     desc: 'Darkness (CoM2) still pays a Chaos-Channelled Undead unit that Raise Dead re-tagged No Heal. The Death arm gates on `IsDeathUnit(i)` at $005A45EF, and the helper is `(race = RCDeath) or (ChaosChannel(u) and EncUndead)` at $0059504C, so the Death realm `c:undead` wrote and `c:noHealConversion` then overwrote with No Heal is recovered by the second arm. One Darkness copy is +1 melee: atk 1 -> 2, 100% To Hit against Defense 0 -> 2.000. Reading the scalar realm alone sees No Heal, the arm pays nothing, and the card deals 1.000.',
     version: V_COM2,
-    a: { atk:1, hitChance:70, hp:10, abilities: { ccDefense: true, undead: true, raiseDead: true } },
-    b: { atk:0, hp:10 },
+    a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { ccDefense: true, undead: true, raiseDead: true } },
+    b: { race: 'Barbarian', atk:0, hp:10 },
     darkness: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -1647,8 +1647,8 @@ definePresets({
   darknessDeathArmStaysScalarChaosChannelsUndeadNoHealCoM: {
     desc: 'Darkness (CoM 1): the control for darknessDeathArmReachesChaosChannelsUndeadNoHealCoM2. CoM 1\'s Death arm is `bu->race == rt_Death` at com1:0x908F0 and has no classifier helper, so a Chaos-Channelled Undead unit re-tagged No Heal by Raise Dead is not Death there: atk 1 stays 1, 100% To Hit against Defense 0 -> 1.000. Paying the arm would give 2.000.',
     version: V_COM,
-    a: { atk:1, toHitMod:70, hp:10, abilities: { ccDefense: true, undead: true, raiseDead: true } },
-    b: { atk:0, hp:10 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { ccDefense: true, undead: true, raiseDead: true } },
+    b: { race: 'Barbarian', atk:0, hp:10 },
     darkness: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -1674,8 +1674,8 @@ definePresets({
   trueLightWarlordIllusionToHit: {
     desc: 'True Light (Warlord): illusion attacker takes -10% To Hit (all units). Normal 4atk, illusion (def→0), 100%→90% to hit',
     version: V_WARLORD,
-    a: { figs:1, atk:4, hitChance:70, res:5, hp:10, unitType:'normal', abilities: { illusion: true } },
-    b: { figs:1, atk:0, res:5, hp:10, unitType:'normal' },
+    a: { race: 'Barbarian', figs:1, atk:4, hitChance:70, res:5, hp:10, unitType:'normal', abilities: { illusion: true } },
+    b: { race: 'Barbarian', figs:1, atk:0, res:5, hp:10, unitType:'normal' },
     trueLight: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.600, sdDmgToB: 0.600 },
   },
@@ -1683,31 +1683,31 @@ definePresets({
     desc: 'True Light (Warlord): the Death arm reads the realm at its own region-b block, before Chaos Channels converts it. A base-Death unit given CC:+Defense is still Death at UnitCalcPre.CAS!NOUPLIFTSPEECH!+7 "IF ( (GetStat(U,SRace,0)=RCDeath)", so it takes -1: atk6->5 vs def 0, 100% hit = 5. Reading the post-conversion realm would see Chaos and give nothing.',
     version: V_WARLORD,
     a: { figs:1, atk:6, res:5, hp:10, hitChance:70, unitType:'fantastic_death', abilities: { ccDefense: true } },
-    b: { figs:1, atk:0, def:0, res:5, hp:10, toBlkMod:70, unitType:'normal' },
+    b: { race: 'Barbarian', figs:1, atk:0, def:0, res:5, hp:10, toBlkMod:70, unitType:'normal' },
     trueLight: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   trueLightSeesDestinysPermanentLifeRealmWarlord: {
     desc: 'True Light (Warlord): Destiny/Apotheosis writes the *permanent* record — `B.race := 19; B.Fantastic := True` at $0059A390 — so the unit is already a Life creature when the region-b True Light block reads `GetStat(U,SRace,0)` at UnitCalcPre.CAS!NOUPLIFTSPEECH!+7 "IF ( (GetStat(U,SRace,0)=RCDeath)". True Light adds +1 (atk 5→6) and the region-c Destiny package then doubles the live value to 12; 100% hit vs def 0 = 12. Treating the realm write as a region-c write of the calculated record leaves True Light inert here and gives 10.',
     version: V_WARLORD,
-    a: { figs:1, atk:5, res:5, hp:20, hitChance:70, unitType:'normal', abilities: { apotheosis: true } },
-    b: { figs:1, atk:0, def:0, res:5, hp:20, toBlkMod:70, unitType:'normal' },
+    a: { race: 'Barbarian', figs:1, atk:5, res:5, hp:20, hitChance:70, unitType:'normal', abilities: { apotheosis: true } },
+    b: { race: 'Barbarian', figs:1, atk:0, def:0, res:5, hp:20, toBlkMod:70, unitType:'normal' },
     trueLight: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.000, sdDmgToB: 0.000 },
   },
   sanctifyTrueLightWarlord: {
     desc: 'Sanctify (Warlord): sanctified normal unit becomes life-realm, so True Light gives +1. atk5->6 vs def2, 100% hit/block: 6-2=4 (unsanctified normal would stay 5 -> 3)',
     version: V_WARLORD,
-    a: { figs:1, atk:5, res:5, hp:10, hitChance:70, unitType:'normal', abilities: { sanctify: true } },
-    b: { figs:1, atk:0, def:2, res:5, hp:10, toBlkMod:70, unitType:'normal' },
+    a: { race: 'Barbarian', figs:1, atk:5, res:5, hp:10, hitChance:70, unitType:'normal', abilities: { sanctify: true } },
+    b: { race: 'Barbarian', figs:1, atk:0, def:2, res:5, hp:10, toBlkMod:70, unitType:'normal' },
     trueLight: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   sanctifyClergyFantasticWarlord: {
     desc: 'Sanctify (Warlord): clergy becomes Life Fantastic before the standing EncMagic rule, so its attacks bypass Weapon Immunity. atk6+TL=7 vs def2, 100% hit/block: 7-2=5. Non-clergy stays non-fantastic without EncMagic, so WI would add +10 def -> 0.',
     version: V_WARLORD,
-    a: { figs:1, atk:6, res:5, hp:10, hitChance:70, weapon:'normal', unitType:'normal', abilities: { sanctify: true, clergy: true } },
-    b: { figs:1, atk:0, def:2, res:5, hp:10, toBlkMod:70, unitType:'normal', abilities: { weaponImmunity: true } },
+    a: { race: 'Barbarian', figs:1, atk:6, res:5, hp:10, hitChance:70, weapon:'normal', unitType:'normal', abilities: { sanctify: true, clergy: true } },
+    b: { race: 'Barbarian', figs:1, atk:0, def:2, res:5, hp:10, toBlkMod:70, unitType:'normal', abilities: { weaponImmunity: true } },
     trueLight: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
@@ -1715,14 +1715,14 @@ definePresets({
     desc: 'Eternal Night (MoM): Death unit gets normal Darkness melee bonus. atk 1 -> 2',
     version: V_MOM_131,
     a: { atk:1, toHitMod:70, hp:10, unitType:'fantastic_death', abilities: { eternalNight: true } },
-    b: { atk:0, hp:10 },
+    b: { race: 'Barbarian', atk:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   eternalNightNoEnemyResistanceMoM: {
     desc: 'Eternal Night (MoM): no enemy-only resistance penalty. Poison 4 vs res 5 remains 2.0',
     version: V_MOM_131,
-    a: { atk:1, toHitMod:70, hp:10, abilities: { eternalNight: true, poison:4 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { eternalNight: true, poison:4 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
     vacuity: {
       'a.ability.eternalNight':
@@ -1733,14 +1733,14 @@ definePresets({
     desc: 'Eternal Night (CoM): Death unit gets normal Darkness melee bonus, not doubled. atk 1 -> 2',
     version: V_COM,
     a: { atk:1, toHitMod:70, hp:10, unitType:'fantastic_death', abilities: { eternalNight: true } },
-    b: { atk:0, hp:10 },
+    b: { race: 'Barbarian', atk:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   eternalNightEnemyResistanceCoM: {
     desc: 'Eternal Night (CoM): enemy non-Death unit loses 1 resistance. Poison 4 vs res 5 -> 4 gives 2.8',
     version: V_COM,
-    a: { atk:1, toHitMod:70, hp:10, abilities: { eternalNight: true, poison:4 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { eternalNight: true, poison:4 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.800, sdDmgToB: 0.917 },
   },
 
@@ -1750,7 +1750,7 @@ definePresets({
   badMoonCoM1ReachesFantastic: {
     desc: "Bad Moon (CoM 1) has no unit test at all — `if (Bad_Moon active) bu->resist -= 2` at com1:0x90374 — so it reaches a Fantastic defender that the modern block's `not B.Fantastic` arm would skip, and it takes 2 rather than CoM2's 3. Melee 1 at 100% hit vs def 1 at 100% block deals 0, so the number is the poison alone: res 5 - 2 = 3, and CoM's universal -1 save modifier makes pFail (10 - (3 - 1)) / 10 = 0.8 over 4 rolls -> 3.200. Untouched the same card is 2.400; the CoM2 magnitude would be 3.600; the CoM2 base-Fantastic gate would refuse it and leave 2.400.",
     version: V_COM,
-    a: { atk:1, toHitMod:70, hp:10, abilities: { poison:4 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison:4 } },
     b: { def:1, toBlkMod:70, res:5, hp:10, unitType:'fantastic_nature',
       abilities: { badMoon: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.200, sdDmgToB: 0.800 },
@@ -1758,7 +1758,7 @@ definePresets({
   natureConjunctionCoM1FantasticResistance: {
     desc: "Nature Conjunction (CoM 1) adds 2 **Resistance** as well as 2 Defense to a Fantastic non-Death unit — `bu->resist += 2` at com1:0x90317, the store before the Defense one at 0x90321. This card is the Resistance half's only witness, so it is read through a save rather than through blocked hits: melee 1 at 100% To Hit against def 1 + 2 = 3 at 100% To Block deals 0, and the number is the poison alone. res 5 + 2 = 7, and CoM's universal -1 save modifier makes pFail (10 - (7 - 1)) / 10 = 0.4 over 4 rolls -> 1.600. Without the Resistance store the same card takes 2.400. The Defense half is pinned separately by natureConjunctionCoM1ReadsLiveRaceByte.",
     version: V_COM,
-    a: { atk:1, toHitMod:70, hp:10, abilities: { poison:4 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison:4 } },
     b: { def:1, toBlkMod:70, res:5, hp:10, unitType:'fantastic_nature',
       abilities: { natureConjunction: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.600, sdDmgToB: 0.980 },
@@ -1766,7 +1766,7 @@ definePresets({
   natureConjunctionCoM1DeathExcluded: {
     desc: "Nature Conjunction (CoM 1) carries a `bu->race != rt_Death` exclusion the CoM2 block does not have (com1:0x90306). A Fantastic Death defender is refused, so def stays 3 and the card takes 7.000. The CoM2 rule, which tests base Fantastic and nothing else, would admit it and leave 5.000.",
     version: V_COM,
-    a: { figs:1, atk:10, toHitMod:70, hp:20 },
+    a: { race: 'Barbarian', figs:1, atk:10, toHitMod:70, hp:20 },
     b: { def:3, toBlkMod:70, hp:20, unitType:'fantastic_death',
       abilities: { natureConjunction: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
@@ -1774,7 +1774,7 @@ definePresets({
   natureConjunctionCoM1ReadsLiveRaceByte: {
     desc: "Nature Conjunction (CoM 1) compares the **running** `bu->race` against RACE_FIRST_FANTASTIC, not a Fantastic flag, so a Nature-race unit whose Fantastic bit is clear is still admitted: race byte 16 >= 15 and != 20. def 3 + 2 = 5 blocks leave 5.000. The modern pair read the permanent `B.Fantastic` (F192/F244.3h), which is false here and would leave 7.000 — this card is what separates the two families' reads.",
     version: V_COM,
-    a: { figs:1, atk:10, toHitMod:70, hp:20 },
+    a: { race: 'Barbarian', figs:1, atk:10, toHitMod:70, hp:20 },
     b: { def:3, toBlkMod:70, hp:20, identity:{ baseRace:'Nature', baseFantastic:false },
       abilities: { natureConjunction: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
@@ -1784,28 +1784,28 @@ definePresets({
     version: V_COM,
     a: { figs:1, atk:10, toHitMod:70, hp:20, unitType:'fantastic_nature',
       abilities: { natureConjunction: true } },
-    b: { def:0, toBlkMod:70, hp:30 },
+    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:30 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   eternalNightDoubleDarknessCoM2: {
     desc: 'Eternal Night (CoM2): Death unit gets doubled Darkness attack bonus. atk 1 -> 3',
     version: V_COM2,
     a: { atk:1, hitChance:70, hp:10, unitType:'fantastic_death', abilities: { eternalNight: true } },
-    b: { atk:0, hp:10 },
+    b: { race: 'Barbarian', atk:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   eternalNightEnemyLifeResistanceCoM2: {
     desc: 'Eternal Night (CoM2): enemy Life unit gets Darkness -1 res and enemy -1 res. Poison 4 vs res 5 -> 3 gives 3.2',
     version: V_COM2,
-    a: { atk:1, hitChance:70, hp:10, abilities: { eternalNight: true, poison:4 } },
+    a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { eternalNight: true, poison:4 } },
     b: { def:3, toBlkMod:70, res:5, hp:10, unitType:'fantastic_life' },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.200, sdDmgToB: 0.800 },
   },
   eternalNightDoubleDarknessReachesChaosChannelsUndeadNoHealCoM2: {
     desc: 'Eternal Night (CoM2) still doubles Darkness for a Chaos-Channelled Undead unit that Raise Dead re-tagged No Heal. The doubling is the `for j := 1 to k` loop inside the `IsDeathUnit(i)` branch at $005A45EF, so it reads the same helper as the arm, and the helper\'s `ChaosChannel(u) and EncUndead` term recovers the Death realm `c:noHealConversion` overwrote with No Heal. atk 1 + 2 = 3, 100% To Hit against Defense 0 -> 3.000. Reading the scalar realm alone sees No Heal and the card deals 1.000.',
     version: V_COM2,
-    a: { atk:1, hitChance:70, hp:10, abilities: { ccDefense: true, undead: true, raiseDead: true, eternalNight: true } },
-    b: { atk:0, hp:10 },
+    a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { ccDefense: true, undead: true, raiseDead: true, eternalNight: true } },
+    b: { race: 'Barbarian', atk:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.raiseDead':
@@ -1815,8 +1815,8 @@ definePresets({
   eternalNightEnemyResistanceExemptsChaosChannelsUndeadNoHealCoM2: {
     desc: 'Eternal Night (CoM2) exempts a Chaos-Channelled Undead unit that Raise Dead re-tagged No Heal from the enemy -1 Resistance. The block gates on `not IsDeathUnit(i)` at $005A22D9, and the helper\'s `ChaosChannel(u) and EncUndead` term recovers the Death realm `c:noHealConversion` overwrote with No Heal, so the unit is Death to it. The same helper then pays Darkness\'s Death arm at $005A45EF, whose Resistance sits outside the doubling loop: res 5 + 1 = 6. Poison 4 at CoM\'s -1 save: 4 x (11 - 6)/10 = 2.000. Melee 1 against Defense 1 + 3 (Chaos Channels) + 2 (doubled Darkness) at 100% To Block adds nothing. Reading the scalar realm alone charges the -1 and pays no arm: res 4, 4 x 0.7 = 2.800.',
     version: V_COM2,
-    a: { atk:1, hitChance:70, hp:10, abilities: { eternalNight: true, poison:4 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { ccDefense: true, undead: true, raiseDead: true } },
+    a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { eternalNight: true, poison:4 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { ccDefense: true, undead: true, raiseDead: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
     vacuity: {
       'b.ability.raiseDead':
@@ -1826,8 +1826,8 @@ definePresets({
   eternalNightEnemyResistanceStaysScalarChaosChannelsUndeadNoHealCoM: {
     desc: 'Eternal Night (CoM 1): the control for eternalNightEnemyResistanceExemptsChaosChannelsUndeadNoHealCoM2. CoM 1\'s block is `bu->race != rt_Death` at com1:0x90B2A and has no classifier helper, so a Chaos-Channelled Undead unit re-tagged No Heal by Raise Dead is not Death there and takes the -1: res 5 - 1 = 4. Its Darkness block is `bu->race == rt_Death` at com1:0x908F0 and pays nothing. Poison 4 at CoM\'s -1 save: 4 x (11 - 4)/10 = 2.800. Melee 1 against Defense 1 + 3 (Chaos Channels) at 100% To Block adds nothing. Exempting the unit would give res 5, 2.400.',
     version: V_COM,
-    a: { atk:1, toHitMod:70, hp:10, abilities: { eternalNight: true, poison:4 } },
-    b: { def:1, toBlkMod:70, res:5, hp:10, abilities: { ccDefense: true, undead: true, raiseDead: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { eternalNight: true, poison:4 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { ccDefense: true, undead: true, raiseDead: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.800, sdDmgToB: 0.917 },
     vacuity: {
       'b.ability.ccDefense':
@@ -1841,16 +1841,16 @@ definePresets({
   eternalNightEnemyPoorSightWarlord: {
     desc: 'Eternal Night (Warlord): enemy non-Death unit gets -2 ranged attack strength ("poor vision"). Missile rtb 4 - 2 = 2 at 100% hit vs def 0 = 2 dmg',
     version: V_WARLORD,
-    a: { hitRanged:70, hitThrown:70, hitBreath:70, modernAttacks: { ranged: { strength:4, type:'missile' } }, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true } },
+    a: { race: 'Barbarian', hitRanged:70, hitThrown:70, hitBreath:70, modernAttacks: { ranged: { strength:4, type:'missile' } }, hp:10 },
+    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true } },
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   eternalNightMagicRangedWarlord: {
     desc: 'Eternal Night (Warlord): -2 ranged penalty also applies to magic ranged. Magic ranged rtb 4 - 2 = 2 at 100% hit vs def 0 = 2 dmg',
     version: V_WARLORD,
-    a: { hitRanged:70, hitThrown:70, hitBreath:70, modernAttacks: { ranged: { strength:4, type:'magic' } }, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true } },
+    a: { race: 'Barbarian', hitRanged:70, hitThrown:70, hitBreath:70, modernAttacks: { ranged: { strength:4, type:'magic' } }, hp:10 },
+    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true } },
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
@@ -1858,7 +1858,7 @@ definePresets({
     desc: 'Eternal Night (Warlord): Death-realm unit is NOT affected by the -2 ranged penalty. Missile rtb 4 + doubled Darkness +2 = 6 × 100% hit vs def 0 = 6 dmg',
     version: V_WARLORD,
     a: { hitRanged:70, hitThrown:70, hitBreath:70, modernAttacks: { ranged: { strength:4, type:'missile' } }, hp:10, unitType:'fantastic_death' },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true } },
+    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true } },
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
@@ -1866,7 +1866,7 @@ definePresets({
     desc: 'Eternal Night (Warlord): the Poor Vision exemption reads the realm at its own region-b block, before Chaos Channels converts it. A base-Death unit given CC:+Defense is still Death at UnitCalcPre.CAS!NOBLOODANDIRON!+8 "%AND (GetEnchantmentFlag(U,EncUndead,0)=0)", so it keeps its missile rtb 4 at 100% hit vs def 0 = 4. Reading the post-conversion realm would see Chaos and charge the -2. Darkness stays at its own later region-c position, where the unit is Chaos, so it adds nothing here.',
     version: V_WARLORD,
     a: { figs:1, hitRanged:70, hitThrown:70, hitBreath:70, modernAttacks: { ranged: { strength:4, type:'missile' } }, hp:10, unitType:'fantastic_death', abilities: { ccDefense: true } },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true } },
+    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true } },
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -1878,7 +1878,7 @@ definePresets({
     desc: 'Eternal Night (Warlord): Goblin Night Goblins, template 356, are named by the Poor Vision gate itself — `(GetStat(U,STypeID,1)<>356)`, UnitCalcPre.CAS!NOBLOODANDIRON!+6 "%AND (GetStat(U,STypeID,1)<>356)" — so they keep the full Missile 5 the roster gives them. 8 figures x strength 5 = 40 dice at 30+5+10 = 45% To Hit, against defense 0 (no block dice), = 18.000. Taking the -2 would leave strength 3, 24 dice, 10.800. The defender carries Poison Immunity because the roster record also has Poison Touch=1, which would add 8 guaranteed points on top of the number under test. The +10 is the second engine block on template 356, UnitCalc.CAS!NOANGELICGUARDIAN!+3..+12 "IF (GetStat(U,STypeID,1)<>356) THEN { GOTO", which gives template 356 +10 To Hit and +10 To Defend under Eternal Night or Darkness; without it the record\'s own 35% would give 14.000.',
     version: V_WARLORD,
     aUnitName: 'Goblin Night Goblins',
-    b: { figs:9, def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true, poisonImmunity: true } },
+    b: { race: 'Barbarian', figs:9, def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true, poisonImmunity: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 18.000, sdDmgToB: 3.146 },
   },
@@ -1886,15 +1886,15 @@ definePresets({
     desc: 'Eternal Night (Warlord): the control for the template-356 exemption. Goblin Bowmen, template 348, are Goblins with a Missile attack and are not named by the gate, so strength 3 - 2 = 1. 8 figures x strength 1 = 8 dice at the record\'s 30+5 = 35% To Hit, against defense 0, = 2.800. Without the penalty it would be 24 dice, 8.400. The defender is the same record as in eternalNightNightGoblinsExemptWarlord, Poison Immunity included, so the two fixtures differ only in aUnitName.',
     version: V_WARLORD,
     aUnitName: 'Goblin Bowmen',
-    b: { figs:9, def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true, poisonImmunity: true } },
+    b: { race: 'Barbarian', figs:9, def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true, poisonImmunity: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.800, sdDmgToB: 1.349 },
   },
   eternalNightThrownUnaffectedWarlord: {
     desc: 'Eternal Night (Warlord): -2 ranged penalty does not apply to thrown. Melee 1 + thrown 3 at 100% hit vs def 0 = 4 dmg',
     version: V_WARLORD,
-    a: { atk:1, hitChance:70, modernAttacks: { thrown: { strength:3, type:'thrown' } }, hp:10 },
-    b: { def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true } },
+    a: { race: 'Barbarian', atk:1, hitChance:70, modernAttacks: { thrown: { strength:3, type:'thrown' } }, hp:10 },
+    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { eternalNight: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1905,27 +1905,27 @@ definePresets({
   },
   armorPiercingMelee: {
     desc: 'Armor Piercing Melee: 2 atk 100% hit vs def 3 100% block — AP halves and rounds down def to 1, dmg=1',
-    a: { atk:2, toHitMod:70, hp:10, abilities: { armorPiercing: true } },
-    b: { def:3, toBlkMod:70, hp:10 },
+    a: { race: 'Barbarian', atk:2, toHitMod:70, hp:10, abilities: { armorPiercing: true } },
+    b: { race: 'Barbarian', def:3, toBlkMod:70, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   armorPiercingRanged: {
     desc: 'Armor Piercing Ranged: missile rtb 2 100% hit vs def 3 100% block — AP halves and rounds down def to 1, dmg=1',
-    a: { rtbType:'missile', rtb:2, toHitRtbMod:70, hp:10, abilities: { armorPiercing: true } },
-    b: { def:3, toBlkMod:70, hp:10 },
+    a: { race: 'Barbarian', rtbType:'missile', rtb:2, toHitRtbMod:70, hp:10, abilities: { armorPiercing: true } },
+    b: { race: 'Barbarian', def:3, toBlkMod:70, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   armorPiercingThrown: {
     desc: 'Armor Piercing Thrown: thrown 2 + melee 1 (100% hit) vs def 2 (100% block) — AP halves to 1; thrown 2−1=1, melee 1−1=0',
-    a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:2, toHitRtbMod:70, hp:10, abilities: { armorPiercing: true } },
-    b: { atk:0, def:2, toBlkMod:70, hp:10 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:2, toHitRtbMod:70, hp:10, abilities: { armorPiercing: true } },
+    b: { race: 'Barbarian', atk:0, def:2, toBlkMod:70, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   armorPiercingLightningNoDoubleHalve: {
     desc: 'AP + Lightning Breath: def halved once (not twice). Breath 2−1=1; melee 1−1=0',
-    a: { atk:1, toHitMod:70, rtbType:'lightning', rtb:2, toHitRtbMod:70, hp:10, abilities: { armorPiercing: true } },
-    b: { atk:0, def:2, toBlkMod:70, hp:10 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'lightning', rtb:2, toHitRtbMod:70, hp:10, abilities: { armorPiercing: true } },
+    b: { race: 'Barbarian', atk:0, def:2, toBlkMod:70, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1936,8 +1936,8 @@ definePresets({
   },
   armorPiercingDefenderCounter: {
     desc: 'Defender Armor Piercing: A 1 atk blocked by B def 1; B 2 atk counter halves A def 2→1, dmg=1',
-    a: { atk:1, toHitMod:70, def:2, toBlkMod:70, hp:10 },
-    b: { atk:2, toHitMod:70, def:1, toBlkMod:70, hp:10, abilities: { armorPiercing: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, def:2, toBlkMod:70, hp:10 },
+    b: { race: 'Barbarian', atk:2, toHitMod:70, def:1, toBlkMod:70, hp:10, abilities: { armorPiercing: true } },
     expected: { dmgToA: 1.000, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
 });
