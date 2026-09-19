@@ -2249,8 +2249,9 @@ function magicCalcBinaryStatSteps(ctx) {
 // (Units.RecalculateUnits.pas:1451-1454 and :1806-1809). A slot's ranged and thrown types are
 // mutually exclusive, so picking by kind gives the DOS shared slot exactly the half its own live
 // type admits. `Inc(U.hitchancethrown, 10)` carries no gate at all, so the Thrown half stands on
-// the record's Thrown threshold before any later grant creates the attack that reads it;
-// MoM 1.31 alone omits Holy Weapon's write.
+// the record's Thrown threshold before any later grant creates the attack that reads it.
+// No build omits Holy Weapon's Thrown write: 1.31 names `RAT_THROWN` in its own secondary gate
+// (131:0x8F1FF) exactly as the later builds do (F316).
 // Either argument may be a value or a read of the record at the writing step's own position:
 // Heavenly Light's material term is `u.weaponMaterial === 'normal'` (F244.2), where Holy Weapon's
 // gate is the enchantment alone and stays a constant.

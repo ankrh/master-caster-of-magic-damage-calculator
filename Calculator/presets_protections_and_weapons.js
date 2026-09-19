@@ -911,6 +911,34 @@ definePresets({
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.800, sdDmgToB: 0.693 },
   },
+  // F316. The same channel on the **other execution path**. holyWeaponThrownMoM above runs on the
+  // migrated executor, where the write is `holyWeapon:secondary`; this card sets a To Block
+  // modifier, which `unitCastDomain` refuses ("input:toBlkMod"), so the whole run falls to the
+  // flat calculation and the write is `c:holyWeapon` through `holyWeaponHitPick` (`stats.js`).
+  // That picker carried `version !== 'mom_1.31'` until F316 and published 0.300 here while the
+  // cast path published 0.400 - a flat/cast divergence on one build, with the cast side faithful.
+  // No other fixture reaches the picker's 1.31 arm, because every other 1.31 Holy Weapon card
+  // qualifies for the executor and never asks it.
+  //
+  // The To Block modifier is deliberately inert in the number: the defender states no attack, so
+  // the attacker never blocks, and it is present only to select the executor. One thrown die at
+  // the base 30% + 10% = 40% at strength 1: E = 0.400, sd = sqrt(0.4*0.6) = 0.490. Withholding
+  // the channel gives 0.300, which is what this row pins against.
+  //
+  // **Scheduled for deletion with the flat path (F279.5).** When the temporary whole-run
+  // execution selection goes, so does the path this states and so does this fixture.
+  holyWeaponThrownFlatPathMoM131: {
+    desc: 'Holy Weapon vs Thrown on MoM 1.31 through the flat calculation, not the migrated executor: thrown 1 @ 30% + 10% = 0.400. The To Block modifier only selects the path. Paired with holyWeaponThrownMoM, which is the same channel on the cast path.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', rtbType:'thrown', rtb:1, hp:10, toBlkMod:30,
+      abilities: { holyWeapon: true } },
+    b: { race: 'Barbarian', hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490 },
+    vacuity: {
+      'a.toBlkMod':
+        'Keep, and its inertness in the number is the point: it is the disqualifier that routes the run to the flat calculation, which is the path under test. Removing it makes the card qualify for the migrated executor, where holyWeaponThrownMoM already states the same channel, and this row stops testing anything the corpus does not already cover.',
+    },
+  },
   holyWeaponBypassesWI: {
     desc: 'Holy Weapon bypasses Weapon Immunity: 10 atk normal weapon + HW vs WI def 0 → weapon treated as magic, WI does not trigger, 40% hit = E[dmg]=4.0',
     // F308.1: pinned to CP 1.60; see the family note above holyWeaponMelee.

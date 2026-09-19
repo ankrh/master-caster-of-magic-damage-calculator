@@ -1309,7 +1309,7 @@ const TEST_TREE = [
       { name: 'Haste (complex)', keys: ['hasteComplexThrownDefenderGaze', 'hasteComplexThrownDefenderGaze160', 'hasteComplexBilateralGaze', 'hasteComplexBilateralGaze160'] },
       { name: 'Holy Armor', keys: ['holyArmorHighDefMoM', 'holyArmorHighDefCoM2'] },
       { name: 'Holy Bonus', keys: ['holyBonusRangedMoM', 'holyBonusRangedCoM2'] },
-      { name: 'Holy Weapon', keys: ['holyWeaponThrownMoM', 'holyWeaponThrownPatched'] },
+      { name: 'Holy Weapon', keys: ['holyWeaponThrownMoM', 'holyWeaponThrownPatched', 'holyWeaponThrownFlatPathMoM131'] },
       { name: 'Immolation', keys: ['dualSourceImmolationCoM2', 'dualSourceImmolationWarlord', 'immolationRangedMoM', 'immolationNotRangedPatched', 'immolationNotRangedCoM', 'immolationMoMStrength', 'immolationCoMStrength10', 'immolationWithThrown', 'immolationNotThrownCoM2'] },
       { name: 'Invisibility', keys: ['invisToHitMoM', 'blurInvisCoM'] },
       { name: 'Large Shield', keys: ['largeShieldRangedMissile', 'largeShieldCom2Ranged'] },

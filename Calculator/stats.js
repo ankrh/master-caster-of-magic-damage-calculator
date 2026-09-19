@@ -1491,8 +1491,9 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // positions, which is what the curse strip at the head of the chain has already answered.
   const weaknessPenalty = isCoMVersion ? 3 : 2;
 
-  // Holy Weapon: +10% To Hit on melee, missile, and boulder attacks. Also applies to thrown
-  // in all versions except MoM 1.31 (bug). Does NOT affect magic ranged, fire/lightning
+  // Holy Weapon: +10% To Hit on melee, missile, boulder and thrown attacks, on every build
+  // (F316 retired the "except MoM 1.31" exception, which the reconstruction does not support).
+  // Does NOT affect magic ranged, fire/lightning
   // breath, or gaze attacks. Also upgrades normal weapon to magic (bypasses Weapon Immunity).
   // The write is `PROVENANCE[holyWeapon]` (`stats_sequence.js`), which carries all five builds.
   const hwActiveAt = u => castMode ? !!u.holyWeaponConsumed : !!abilities.holyWeapon;
@@ -2351,8 +2352,15 @@ function prepareUnitStatCalculation(input, castMode = false) {
     : runCtx => makeSecondaryHitPick(
       u => heavenlyLightMaterialTail(u, runCtx),
       u => heavenlyLightThrownToHit(u, runCtx));
-  const holyWeaponHitPick = makeSecondaryHitPick(hwActiveAt,
-    u => hwActiveAt(u) && version !== 'mom_1.31' ? 10 : 0);
+  // F316: the Thrown half is a constant on every build. Holy Weapon's secondary gate names
+  // `RAT_THROWN` outright in 1.31 (`ranged_type == RAT_THROWN || RAT_CLASS == RAT_CLASS_BOULDER
+  // || RAT_CLASS == RAT_CLASS_MISSILE`, 131:0x8F1FF/0x8F214/0x8F227), keeps naming it through the
+  // widened CP 1.60 / CoM 1 arm (160:0x8F1E9, com1:0x8F1AE), and the modern block writes
+  // `Inc(U.hitchancethrown, 10)` with no gate at all
+  // (`Units.RecalculateUnits.pas`:1806-1809). No build withholds it, so no version term belongs
+  // here. This picker withheld it on 1.31 until F316; the cast path's
+  // `holyWeapon:secondary` never did, and the two now agree.
+  const holyWeaponHitPick = makeSecondaryHitPick(hwActiveAt, 10);
   // --- Steps spliced into the sequence (R1) at more than one position ---
   // Built here rather than in stats_sequence.js because each reads the locals above; the
   // sequence itself, and what its ordering means, is stats_sequence.js.

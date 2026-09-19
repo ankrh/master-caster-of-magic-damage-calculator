@@ -4,6 +4,20 @@
 
 # Journal
 
+## 2026-09-19 - F316: reaching the flat execution path on purpose
+
+How to write a fixture that runs on the *flat* calculation rather than the migrated executor,
+which is not obvious and took a probe to find. `unitCastDomain` refuses a DOS run for several
+reasons; the cheapest one that is an ordinary card control and moves no number of its own is a
+non-zero **To Block modifier** (`input:toBlkMod`). A non-decade To Hit modifier also works but
+shifts the base threshold, and an unmigrated marked ability works but adds its own effect. So
+`toBlkMod` against a defender with no attack is the clean selector: the run falls to flat, and
+the attacker never blocks anything, so the published damage isolates whatever is under test.
+
+Worth knowing because the flat path has almost no coverage of its own - every fixture that states
+a race qualifies for the executor and never asks the flat writers anything. Until F279.5 deletes
+the fork, that is a blind spot, and this is the lever for probing into it.
+
 ## 2026-09-19 - F315: which carrier the DOS Holy Weapon cast writes, measured
 
 Three things here that cost time to establish and are not visible from the code.
