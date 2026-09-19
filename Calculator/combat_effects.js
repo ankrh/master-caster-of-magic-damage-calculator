@@ -1372,6 +1372,12 @@ function computeDefenseProfile(target, attacker, version, chains = null) {
   // `appendProjectedTraceEntry` already serves for the displayed Vertigo penalty (`stats.js`).
   // Caster.exe reaches the same total through `extradef` inside its seed, which is why only the
   // DOS chains need this. Immolation is deliberately absent: the spell path never adds it.
+  //
+  // This is the whole of the *per-attack* city bonus. The DOS builds carry a second, separate city
+  // defense bonus in `Calc_Battlefield_Bonuses`, which writes `bu->defense` and is not modelled
+  // anywhere; `cityWallsCastKeyInScope` (`cast_execution.js`) is that term's single home and states
+  // why it cannot be positioned. Nothing here needs to change for it — the two are different
+  // bonuses, not two spellings of one.
   const walled = (value, key) => {
     const total = value + cityWallBonus;
     const record = chains && chains[key];

@@ -404,18 +404,14 @@ function dosG01ContextKeyInScope(version, key) {
 //   rather than defaulted: their `Calc_Battlefield_Bonuses` city gate reads the same word —
 //   "CP and CoM require either `walled` or `wall_of_fire` and add 2 instead (`0x9A98F..0x9A9CF` CP;
 //   `0x9A98F..0x9A9CA` CoM)" against 1.31's unconditional city-side +3 (`R6.5d.evidence.md`,
-//   finding 2) — so on those two builds a stated Wall of Fire is a term of the city defense bonus.
-//   That bonus is `card:CityWalls`, whose group is G04, and two predicates of the combination are
-//   open: the calculator applies the bonus at the combat layer as a per-attack `+3`/`+1` with an
-//   attacker-outside condition (`stats.js`, `cityWallBonus`; `combat_effects.js`,
-//   `effectiveDefense`), where CP and CoM write `+2` into `bu->defense` inside the recompute with no
-//   such condition. The consumer cannot qualify the combination until that producer lands, so a
-//   stated Wall of Fire keeps a 1.60 or CoM 1 run flat.
+//   finding 2) — so on those two builds a stated Wall of Fire is a term of a *second* city defense
+//   bonus, the one that is a recompute write. F312 reconciled the two and the reading is
+//   `cityWallsCastKeyInScope` below; the refusal stands and its reason is now stated there rather
+//   than deferred to G04.
 //
-//   `cityWalls` itself is **not** in this file's rejection list, so a 1.60 or CoM 1 card stating a
-//   wall position already qualifies natively despite that recompute write. That is the same hazard
-//   this bullet refuses `wallOfFire` for, standing unguarded; it is pre-existing and G04's, and is
-//   named here because this row's own argument implies it.
+//   `cityWalls` used to be absent from this file's rejection list, so a 1.60 or CoM 1 card stating
+//   a wall position qualified natively despite that recompute write — the same hazard this bullet
+//   refuses `wallOfFire` for, standing unguarded. F312 closed it.
 // - **Chaos Surge.** Already qualified on every DOS build before this row, through the shared DOS
 //   globals list in `unitCastDomain`. It moves here so the cell has one home and its own evidence
 //   — the constructor blocks at 131:0x8F113/0x8F138, 160:= and CoM 1's relocated one, which
@@ -434,6 +430,52 @@ function dosG03AbilityKeyInScope(version, source, key) {
 function dosG03ContextKeyInScope(version, key) {
   if (version.startsWith('com2') || !DOS_G03_CONTEXT_KEYS.includes(key)) return false;
   return key === 'wallOfFire' ? version === 'mom_1.31' : true;
+}
+// F312: `card:CityWalls`. **Two engine blocks read a city wall position, and they are not the same
+// bonus.** The row that filed this cell described the calculator as applying "a per-attack `+3`/`+1`
+// with an attacker-outside condition the engine does not have, at a value the engine does not use";
+// that reading was wrong and is corrected here, because it merged the two.
+//
+// 1. `BU_ProcessAttack`'s defence-special city block (`combat.c`, the `overlay_03E0_0052` pair at
+//    131:0x99EFA..0x99F52, 160:=, com1:=) tests the attacked unit inside the wall box **and the
+//    attacking unit outside it**, then adds `+3` where the defender's own cell carries an intact
+//    wall segment and `+1` otherwise, into `defense_special` — a per-attack quantity, never a
+//    record field. That is exactly what `computeDefenseProfile` (`combat_effects.js`) applies and
+//    what `cityWallBonus` (`stats.js`) publishes, on all three DOS builds, and the `3`/`1` option
+//    values of the control *are* that block's two arms. The version split the control's tooltip
+//    states is this block's: 1.31 gates on `walled != 0` and takes `Combat_Grid_Cell_Has_City_Wall`
+//    alone, which excludes the 2x2 inner patch (x 6-7, y 11-12) inside the 4x4 wall box (x 5-8,
+//    y 10-13), so the inner area is `+1`; 1.60 and CoM 1 gate on `walled == 1` and add an island
+//    that sends those same patch cells to the `+3` arm (131:—, 160:0x99F7C..0x99F8E, com1:=).
+//    **This half is already faithful and this row changes nothing in it.**
+// 2. `Calc_Battlefield_Bonuses`' city term (`combat.c`, 131:0x9A98F..0x9A9CF, 160:=, com1:
+//    0x9A98F..0x9A9CA; `R6.5d.evidence.md` finding 2) is a *different* bonus: it writes
+//    `bu->defense` itself, once per active battle unit, and its gate is
+//    `combat_structure == CITY && controller_idx == _combat_defender_player` — `+3` on 1.31, and on
+//    CP 1.60 and CoM 1 `+2` with the added `(battlefield->walled || battlefield->wall_of_fire)`
+//    disjunct. It has no wall-position test and no attacker term at all.
+//
+// The second block is **not modelled on any DOS build**, and it cannot be: its gate asks whether
+// the unit's controller is the *strategic* defender of a city combat, and `CLAUDE.md` states as a
+// property of the calculator that it "holds no city membership and no strategic
+// attacker/defender". So the missing term is not a step this row can position.
+//
+// What that costs differs by build, and the split here is that difference rather than a preference:
+//
+// - **1.31 keeps qualifying.** Its arm of block 2 carries no wall term, so a stated wall position
+//   is not one of its predicates; the input's only reader is block 1, which the calculator models.
+//   Block 2's absence is a general unmodelled engine term on that build, equally absent from the
+//   flat path, not a closure hole this input opens.
+// - **CP 1.60 and CoM 1 reject.** There a stated wall position satisfies the `walled` disjunct of
+//   block 2's gate, so the input *does* reach a unit-stat write the executor does not make. That is
+//   the same test G03.D applied to `wallOfFire`, whose refusal on those two builds stands for the
+//   same reason and is now stated beside this one.
+// - **The modern builds keep qualifying.** `@Combat@ApplyAttack` passes
+//   `CityWallDefBonus`/`CityWallBrokenDefBonus` as `EffectiveDefense`'s `extradef`
+//   ($005B27AC-$005B27D3), and no modern recompute reads a wall word at all (G03.M), so there is
+//   no second block to miss.
+function cityWallsCastKeyInScope(version) {
+  return version !== 'mom_cp_1.60.00' && version !== 'com_6.08';
 }
 function dosG03Evidence(key) {
   // Blur and the Wall of Fire crossing check are `combat.c` bodies; Blazing March and Chaos Surge
@@ -2342,7 +2384,7 @@ function unitCastDomain(input) {
     if (loadoutKeyInScope(input.version, key)) continue;
     reasons.push(`training:${key}`);
   }
-  for (const key of ['nodeAura', 'wallOfFire', 'trueLight', 'darkness', 'enemyEternalNight',
+  for (const key of ['cityWalls', 'nodeAura', 'wallOfFire', 'trueLight', 'darkness', 'enemyEternalNight',
     'enemyEyeOfHeaven', 'chaosSurge', 'warpReality', 'hurricane', 'poxHost', 'noHealing',
     'irrecoverableDamage', 'undeadDamage', 'baseBonusHp',
     'hitChance', 'hitMelee', 'hitRanged', 'hitThrown', 'hitBreath', 'chaosChannels']) {
@@ -2350,6 +2392,11 @@ function unitCastDomain(input) {
     // source values for both modern builds; the DOS branch still rejects these modern fields.
     if (!dos && ['hitChance', 'hitMelee', 'hitRanged', 'hitThrown', 'hitBreath'].includes(key)) continue;
     if (dos && ['nodeAura', 'enemyEternalNight', 'darkness', 'trueLight'].includes(key)) continue;
+    // F312: the two city-wall blocks, separated in `cityWallsCastKeyInScope`'s comment. 1.31 and
+    // both modern builds have only the per-attack one and keep qualifying; CP 1.60 and CoM 1 grew
+    // `Calc_Battlefield_Bonuses`' `bu->defense += 2`, whose `walled` disjunct a stated wall
+    // position satisfies, so there the input reaches an unmodelled record write and rejects.
+    if (key === 'cityWalls' && cityWallsCastKeyInScope(input.version)) continue;
     // G03.D: Wall of Fire on 1.31 and the Chaos Surge count on every DOS build. Chaos Surge was
     // one of the keys on the line above until this row; moving it changes no qualified extent and
     // gives the cell a single home with its own evidence. The version narrowing on Wall of Fire is
@@ -4777,6 +4824,16 @@ function qualifyUnitCastInputs(input, program) {
       // Widening or deleting this clause would change only which document the ledger cites.
       program.coverage[cell.key] = { implemented: true,
         evidence: dosG03Evidence(cell.key.slice(6).split('.')[0]) };
+    } else if (cell.key === 'input:cityWalls' && cityWallsCastKeyInScope(input.version)) {
+      // F312. Like the two clauses above this one refines an evidence locator and refuses nothing:
+      // `cityWalls` is in `inputRoots`, so the generic clause below already covers it. What keeps a
+      // stated wall position flat on CP 1.60 and CoM 1 is the `unitCastDomain` rejection. The
+      // document named is the one that holds the block the input actually reaches — the DOS
+      // defence-special body, or the modern `extradef` seed.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: input.version.startsWith('com2')
+          ? 'Reference docs/Caster binary/CoM2 binary - resolution helpers.md'
+          : 'Reference docs/DOS reconstructed/combat.c' };
     } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
         && modernG03AbilityKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // G03.M. Blur's body is the `ApplyAttack` reduction, outside every recompute; Blazing

@@ -4,6 +4,56 @@
 
 # Journal
 
+## 2026-09-19 - F312: the DOS city wall bonus is two bonuses
+
+**The row's own premise was wrong, and checking it was the work.** F312 was filed saying the
+calculator "applies the bonus at the combat layer as a per-attack `+3`/`+1` with an attacker-outside
+condition the engine does not have, at a value the engine does not use". The engine has exactly that
+condition and exactly those values - in a different routine from the one the row was reading.
+
+- `BU_ProcessAttack`, `combat.c` 131:0x99EFA..0x99F52 (160:=, com1:=): attacked unit inside the wall
+  box **and** attacking unit outside it, then `defense_special += 3` where the defender's own cell
+  carries an intact wall segment and `+= 1` otherwise. Per-attack, never a record field. This is
+  what `computeDefenseProfile` applies and what the control's `3`/`1` options *are*.
+- `Calc_Battlefield_Bonuses`, 131:0x9A98F..0x9A9CF (com1:0x9A98F..0x9A9CA): `bu->defense += 3` on
+  1.31, `+= 2` on CP 1.60 / CoM 1, once per active battle unit, gated on
+  `combat_structure == CITY && controller == defender` plus, on the later two, `walled ||
+  wall_of_fire`. No wall-position test, no attacker term.
+
+The version split the tooltip states belongs to the *first* block and is confirmed rather than
+changed: 1.31 gates on `walled != 0` and calls `Combat_Grid_Cell_Has_City_Wall`, which excludes the
+2x2 patch at x 6-7 / y 11-12 inside the 4x4 wall box at x 5-8 / y 10-13 - so 1.31's inner area is
+`+1`. 1.60 and CoM 1 gate on `walled == 1` and add an island (160:0x99F7C..0x99F8E, com1:=) sending
+those patch cells to the `+3` arm. The patch *is* the inner area; that is what made the tooltip's
+"inner area" wording check out rather than read as loose.
+
+**The second block cannot be modelled, and the reason is in the contract rather than in the
+evidence.** Its gate asks whether the unit's controller is the strategic defender of a city combat,
+and `CLAUDE.md` states the calculator holds no city membership and no strategic attacker/defender.
+Nothing was guessed and no control was invented; the absence is proposed for the deviations list.
+
+**What did change is admission.** A stated wall position satisfies the `walled` disjunct on CP 1.60
+and CoM 1, so there the input reaches a `bu->defense` write no step makes, and `cityWalls` now
+rejects on those two builds - the same test G03.D applied to `wallOfFire`, which is why the two now
+sit beside each other. 1.31 keeps qualifying: its arm of the second block carries no wall term, so
+the input's only reader is the first block, which is modelled. Both modern builds keep qualifying:
+their bonus is `EffectiveDefense`'s `extradef` and no modern recompute reads a wall word.
+
+**Left open, and cheap to lose.** CoM 1 re-calls `Calc_Battlefield_Bonuses` from `BU_ApplyDamage`
+whenever a unit dies (com1:0x8753C..0x87545), and the city term is an `+=` with no reset visible in
+R6.5d's extent - so on that build the bonus may compound across deaths. Not chased: the term is
+unmodelled on every build and multi-round combat is out of scope, so it can move no number until
+something makes the term reachable. Recorded so the next agent does not spend the hour again.
+
+**A trap worth keeping.** The first cut asserted 1.31 still qualifies using a card that stated
+*only* a wall position. It went flat - not refused, but with nothing covered at all, because a wall
+position is an input and never a migrated feature, so the card selected no program. A check written
+that way would have passed for the wrong reason on the refusing builds too. The pilot's Holy Weapon
+now stands beside the position on every build in that check, and `cityWalls: 'none'` is asserted to
+refuse nothing, which is the `contextValueStated` hazard the Chaos Surge count recorded, running the
+other way: a key added to that loop whose absent value read as stated would have refused every 1.60
+and CoM 1 run in the corpus.
+
 ## 2026-09-19 - F310/F311: the modern cast domain has two gates, not one
 
 **A row that says "lift the refusal at clause X" may be naming half of it.** Modern cast
@@ -276,18 +326,9 @@ city-defense bonus on those two builds - a combination with `card:CityWalls`, wh
 Named rather than defaulted: `wallOfFire` qualifies on 1.31 alone, and the row stays open for the
 other two.
 
-The two open predicates of that combination, both G04's and neither chased here: the calculator
-applies its city bonus at the combat layer as a per-attack `+3`/`+1` with an attacker-outside
-condition (`stats.js` `cityWallBonus`, `combat_effects.js` `effectiveDefense`), while CP 1.60 and
-CoM 1 write `+2` into `bu->defense` inside the recompute with no such condition - so both the layer
-and the value differ. (An earlier draft of this entry named "no representation of
-`battlefield->walled` for a destroyed wall" as the blocker. That was wrong and is struck: the
-`cityWalls` control's `1` option *is* the destroyed-wall position, `index.html`:247.)
-
-**And the hazard is already standing, unguarded, next door.** `cityWalls` is not in
-`unitCastDomain`'s rejection list, so a 1.60 or CoM 1 card stating a wall position qualifies
-natively today despite that recompute write - exactly what this row refuses `wallOfFire` for.
-Pre-existing and G04's, noted because this row's own argument implies it.
+Both of that combination's open predicates were F312's, and F312 closed them. Its finding is that
+the two are *different bonuses*, not two layers of one; see the F312 entry below. The refusal here
+is unchanged, and `cityWalls` is now refused beside it on the same two builds.
 
 **A near miss worth recording.** The first cut selected native execution with
 `contextValueIsActive(input.chaosSurge)`, the predicate G01.D's boolean globals use. Chaos Surge is
