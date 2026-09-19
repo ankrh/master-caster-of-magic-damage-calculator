@@ -7,27 +7,26 @@
 Playwright against the no-cache dev server; `npm run test:all` runs both. Playwright is used only
 for page behavior.
 
+## Entries 4-11 are paused
+
+**No change runs `npm run test:ui` or `npm run test:all`, whatever it touches, until the user
+says otherwise.** The calculation steps are under long-running change and the core numbers are
+what that work is judged by; page behaviour is not being defended in the meantime, and the cost
+of that is accepted rather than overlooked.
+
+Paused, not retired: a retired suite loses its entry, and these keep theirs. Each still states
+what only it can fail, which is the list of what goes unchecked while the pause holds and what
+resuming restores. The commands stay runnable, so lifting the pause is deleting this section.
+**An agent does not lift it, does not run a paused entry to "check", and does not propose
+narrowing the pause. The user lifts it.**
+
+A change whose only possible check is a paused entry is reported as unvalidated, not as passing.
+
 Select validation from what changed:
 
-- A change touching no `data-scope="page"` source runs `npm test`. Entries 4-11 assert the
-  rendered page layer, and a `core` source runs identically headless and in the browser.
-- A change touching a `data-scope="page"` source runs `npm run test:all` where, judged by what
-  the change does rather than by which file holds it, it could reach what those entries assert:
-  the page harness and the `ui_*.js` sources, the DOM the suites read, the control inventory
-  entries 6 and 11 enumerate, the tooltips and histograms entries 8 and 9 assert, or the span
-  between the derivation input and `renderDistPanel` that entry 4 alone covers. Otherwise it
-  runs `npm test`.
-- The preset fixture data is the standing case for that second half: the `presets*.js` parts and
-  `test_tree.js` are `page` because the page is their only consumer, and `loadPresetContext`
-  runs them into the headless core context, so `npm test` already evaluates every fixture.
-  Re-authoring an `expected` block, a `desc`, a `vacuity` note or a fixture's version runs
-  `npm test` alone. A fixture stating a control or value the corpus did not already carry is the
-  exception to it: entry 4's sample is a set cover over the corpus's control vocabulary, so such
-  a fixture necessarily enters the sample and reaches the DOM for the first time, and runs
-  `npm run test:all`.
-- A page-scope change that runs `npm test` alone names the judgment in its report: which
-  page-scope files were touched, and why the edit cannot reach entries 4-11. Where that is
-  genuinely unclear, run `npm run test:all`. An unstated judgment is not an exception.
+- Executable code, calculation data, or test changes run `npm test`. The `data-scope` a source
+  carries selects nothing while the pause holds: page code and core code alike run `npm test`
+  and nothing else.
 - Documentation-only changes do not automatically run either suite. Check the affected text,
   links, references and task dependencies. If the edit changes an input interpreted by a checker,
   run that checker; run a broader suite only when the change can affect what it verifies.
@@ -97,6 +96,8 @@ anchor stays runnable.
   UNVERIFIED against its reviewed anchor with no stale manifest entry, and every citation into a
   shipped `.CAS` script resolves under `Reference docs/CAS citation grammar.md` — label and text
   anchors finding their landmark, and a line-list locator failing outright.
+
+<!-- Entries 4-11 are paused. See *Entries 4-11 are paused* above. -->
 
 ## 4. preset-equivalence-gate
 
