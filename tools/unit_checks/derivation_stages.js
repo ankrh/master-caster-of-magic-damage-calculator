@@ -930,39 +930,22 @@ function runCastExecutionChecks(ctx) {
       assertEqual(g03Reasons(fire), 'Outside shared cast closure: input:wallOfFire',
         `${version}: the city-defense gate's wall_of_fire term is the sole reason`);
     }
-    // F312. The same test applied to `card:CityWalls`, the input that stood beside `wallOfFire`
-    // unguarded. Its reader on 1.31 is the per-attack defence-special block alone; on CP 1.60 and
-    // CoM 1 a stated wall position also satisfies the `walled` disjunct of
-    // `Calc_Battlefield_Bonuses`' `bu->defense += 2`, which no step makes. Both wall positions are
-    // asserted, not just one: '3' and '1' are two arms of the per-attack block and the recompute
-    // gate reads neither, so a refusal that saw only '3' would not be saying what it looks like.
+    // F312. `card:CityWalls`, the input that stands beside `wallOfFire` here. It qualifies on
+    // every build, including the two that refuse `wallOfFire`, and that asymmetry is the claim.
+    // `Calc_Battlefield_Bonuses`' city term is the strategic-combat siege bonus (Insecticide
+    // IW084), which is out of scope; the block a wall position actually reaches is
+    // `BU_ProcessAttack`'s per-attack `+3`/`+1`, which is modelled. The pilot's Holy Weapon stands
+    // beside the position because a wall position is an *input* and never a migrated feature, so a
+    // card stating one alone selects no program and would read as flat for the wrong reason.
+    // Both positions are asserted: they are the two arms of that block.
     for (const position of ['1', '3']) {
-      // The pilot's Holy Weapon stands beside the position on every build here, not just on the
-      // refusing ones: a wall position is an *input*, never a migrated feature, so a card stating
-      // one and nothing else selects no program at all and would read as flat on 1.31 too — for
-      // the wrong reason.
       const walls = ctx.deriveUnitStats(g03WithPilot(version, { cityWalls: position }));
-      if (version === 'mom_1.31') {
-        assertEqual(walls.castExecution.mode, 'cast',
-          `${version}: no 1.31 unit-stat routine reads a wall position (walls=${position})`);
-      } else {
-        assertEqual(walls.castExecution.mode, 'flat',
-          `${version}: a stated wall position keeps an otherwise qualified run flat (walls=${position})`);
-        assertEqual(g03Reasons(walls), 'Outside shared cast closure: input:cityWalls',
-          `${version}: the recompute write's walled disjunct is the sole reason (walls=${position})`);
-      }
+      assertEqual(walls.castExecution.mode, 'cast',
+        `${version}: a stated wall position reaches only the modelled per-attack block (walls=${position})`);
     }
-    // And the control's own `none`, which is what every card that states no position carries. It
-    // must select nothing at all — the `contextValueStated` hazard the Chaos Surge count recorded,
-    // in the opposite direction: a key added to that loop whose absent value read as stated would
-    // refuse every 1.60 and CoM 1 run in the corpus.
-    const noWalls = ctx.deriveUnitStats(g03WithPilot(version, { cityWalls: 'none' }));
-    assertEqual(noWalls.castExecution.mode, 'cast',
-      `${version}: a wall position of 'none' is not a stated cell and refuses nothing`);
   }
   // F312, the modern half. `@Combat@ApplyAttack` passes the wall bonus as `EffectiveDefense`'s
-  // `extradef` and no modern recompute reads a wall word, so there is no second block to miss and
-  // both modern builds keep qualifying on a stated position.
+  // `extradef` and no modern recompute reads a wall word, so a stated position qualifies there too.
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
     const walls = ctx.deriveUnitStats(baseUnitInput({ version, atk: 5, cityWalls: '3',
       markedAbilities: { holyWeapon: true } }));

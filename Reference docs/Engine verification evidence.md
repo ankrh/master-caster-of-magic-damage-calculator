@@ -32,6 +32,50 @@ realm. It indexes a global array with `realm − 0x10` for realms `0x10`–`0x14
 `0x15`. The calculator does not model it. Identification requires tracing
 `[0x9274] + 0x1587 + (realm − 0x10)` to its global enchantment or spell.
 
+### A34. `Calc_Battlefield_Bonuses`' city-defense term is taken to be strategic combat
+
+**Adopted as an assumption on 2026-09-19, by the user, rather than proved from the binary.**
+
+The routine writes `bu->defense` once per active battle unit under
+`combat_structure == CITY && controller_idx == _combat_defender_player` — `+3` on MoM 1.31
+(131:0x9A98F..0x9A9CF), and `+2` on CP 1.60 and CoM 1 with an added
+`(battlefield->walled || battlefield->wall_of_fire)` disjunct (160:=, com1:0x9A98F..0x9A9CA).
+`DOS reconstructed/R6.5d.evidence.md` finding 2 owns the bytes.
+
+**The assumption: that branch belongs to the strategic (auto-resolved) combat path, and is
+therefore out of the calculator's scope.** It is not a second, stacking tactical city wall bonus.
+Nothing in the calculator models it and nothing should.
+
+Evidence in hand, all of it prose:
+
+- Insecticide **IW084**: "Defending units now get Defense **+2** during sieges **in strategic
+  combat** if the City has either City Walls or a Wall of Fire." The value, the side and the
+  disjunct all three match, and CP 1.60 inherits Insecticide through Unofficial Patch 1.50 — which
+  is what the 1.31-versus-later difference in this branch is. 1.31's unconditional `+3` is the same
+  term before that patch.
+- The Fandom *Defense* order of operations lists exactly one city wall entry, step 13, "Behind City
+  Walls (Damaged): Add Defense +3 (+1)" — `BU_ProcessAttack`'s per-attack block
+  (131:0x99EFA..0x99F52), which the calculator does model. A stacking second bonus would contradict
+  that list, and no wiki or manual describes one.
+
+Missing proof:
+
+- **No writer of `DS:0xC520` is located**, the word this gate compares against 1. R6.5d named it
+  the combat-structure selector *from this branch*, which is circular.
+- **No caller of the routine is located in MoM 1.31 or CP 1.60 at all.** The only two located are
+  CoM 1's, at the cast exit (com1:0x82AA0) and on a unit's death (com1:0x8753C), both added by
+  CoM 1. A setup caller must exist in all three builds, since the side maxima work.
+
+What is *not* in doubt: the routine is live, not an AI-only simulator. It produces the
+`combat_enchantments[]` Darkness and True Light imports and the Leadership / Holy Bonus /
+Resist-Prayer side maxima at dseg 0xC896 / 0xC89A / 0xC89E, which `BU_Apply_Battlefield_Effects`
+reads in the real recompute (`unitcalc.c`:3361-3403, com1:0x900C5..0x9019E). The assumption is
+about this one branch's reach, not the routine's.
+
+**What would overturn it:** a located writer of `DS:0xC520` showing the word set to 1 on the
+tactical path. The calculator's single home for the finding is the `card:CityWalls` comment in
+`Calculator/cast_execution.js`.
+
 ## B. DOS/shared-formula claims
 
 ### B1. To-Hit floor and ceiling (resolved 2026-08-07)

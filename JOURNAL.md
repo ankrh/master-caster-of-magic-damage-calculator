@@ -4,55 +4,73 @@
 
 # Journal
 
-## 2026-09-19 - F312: the DOS city wall bonus is two bonuses
+## 2026-09-19 - F312: the second city defense bonus is strategic combat, not a stacking one
 
-**The row's own premise was wrong, and checking it was the work.** F312 was filed saying the
-calculator "applies the bonus at the combat layer as a per-attack `+3`/`+1` with an attacker-outside
-condition the engine does not have, at a value the engine does not use". The engine has exactly that
-condition and exactly those values - in a different routine from the one the row was reading.
+**Two lessons, and the second only arrived because the user pushed back.**
 
-- `BU_ProcessAttack`, `combat.c` 131:0x99EFA..0x99F52 (160:=, com1:=): attacked unit inside the wall
-  box **and** attacking unit outside it, then `defense_special += 3` where the defender's own cell
-  carries an intact wall segment and `+= 1` otherwise. Per-attack, never a record field. This is
-  what `computeDefenseProfile` applies and what the control's `3`/`1` options *are*.
-- `Calc_Battlefield_Bonuses`, 131:0x9A98F..0x9A9CF (com1:0x9A98F..0x9A9CA): `bu->defense += 3` on
-  1.31, `+= 2` on CP 1.60 / CoM 1, once per active battle unit, gated on
-  `combat_structure == CITY && controller == defender` plus, on the later two, `walled ||
-  wall_of_fire`. No wall-position test, no attacker term.
+The first is that the row's own premise was wrong. F312 was filed saying the calculator applies its
+city bonus "with an attacker-outside condition the engine does not have, at a value the engine does
+not use". The engine has both, in `BU_ProcessAttack` (131:0x99EFA..0x99F52, 160:=, com1:=): attacked
+unit inside the wall box, attacking unit outside it, `+3` on an intact segment at the defender's own
+cell and `+1` otherwise, into `defense_special`. The row had been reading
+`Calc_Battlefield_Bonuses`, a different routine, and concluded the calculator modelled it badly.
 
-The version split the tooltip states belongs to the *first* block and is confirmed rather than
-changed: 1.31 gates on `walled != 0` and calls `Combat_Grid_Cell_Has_City_Wall`, which excludes the
-2x2 patch at x 6-7 / y 11-12 inside the 4x4 wall box at x 5-8 / y 10-13 - so 1.31's inner area is
-`+1`. 1.60 and CoM 1 gate on `walled == 1` and add an island (160:0x99F7C..0x99F8E, com1:=) sending
-those patch cells to the `+3` arm. The patch *is* the inner area; that is what made the tooltip's
-"inner area" wording check out rather than read as loose.
+The second is that "the binary says so" is not the end of an argument when the *reach* of the
+instruction is what is in question. Having separated the two blocks, the first pass then asserted
+that `Calc_Battlefield_Bonuses`' `bu->defense += 2/3` was a real second bonus, additive to the
+first, unmodelled on every DOS build and unmodellable because its gate asks for a strategic
+defender. That went into a code comment, the census, a journal entry, a `PROPOSALS.md` deviation and
+an admission refusal. **All of it rested on `DS:0xC520 == 1` meaning "this combat is at a city",
+which R6.5d had named from this very branch** - "the callee's mode-1 comparison and city-defense
+branch establish the argument's role" - and no writer of that word is located anywhere. The
+challenge that broke it was not technical: no wiki or manual has ever mentioned a stacking city
+defense bonus, and a game that gave one would have it documented.
 
-**The second block cannot be modelled, and the reason is in the contract rather than in the
-evidence.** Its gate asks whether the unit's controller is the strategic defender of a city combat,
-and `CLAUDE.md` states the calculator holds no city membership and no strategic attacker/defender.
-Nothing was guessed and no control was invented; the absence is proposed for the deviations list.
+**What it actually is.** Insecticide IW084: *"Defending units now get Defense +2 during sieges in
+strategic combat if the City has either City Walls or a Wall of Fire."* The value, the side and the
+`walled || wall_of_fire` disjunct, all three, and CP 1.60 inherits Insecticide through Unofficial
+Patch 1.50 - which is exactly why the CP and CoM arms differ from 1.31's, whose unconditional `+3`
+is the same term before the patch. Strategic combat is the auto-resolved battle path, with its own
+power ratings (`CoM1manual.HTML`). The calculator models one tactical click. So the term is **out of
+scope**, not unmodelled in scope; it does not stack onto the per-attack bonus, and there is no
+deviation to propose. The proposal was withdrawn and the admission refusal reverted.
 
-**What did change is admission.** A stated wall position satisfies the `walled` disjunct on CP 1.60
-and CoM 1, so there the input reaches a `bu->defense` write no step makes, and `cityWalls` now
-rejects on those two builds - the same test G03.D applied to `wallOfFire`, which is why the two now
-sit beside each other. 1.31 keeps qualifying: its arm of the second block carries no wall term, so
-the input's only reader is the first block, which is modelled. Both modern builds keep qualifying:
-their bonus is `EffectiveDefense`'s `extradef` and no modern recompute reads a wall word.
+**The first block is now corroborated three ways from outside this codebase**, which is worth more
+than the row asked for:
 
-**Left open, and cheap to lose.** CoM 1 re-calls `Calc_Battlefield_Bonuses` from `BU_ApplyDamage`
-whenever a unit dies (com1:0x8753C..0x87545), and the city term is an `+=` with no reset visible in
-R6.5d's extent - so on that build the bonus may compound across deaths. Not chased: the term is
-unmodelled on every build and multi-round combat is out of scope, so it can move no number until
-something makes the term reachable. Recorded so the next agent does not spend the hour again.
+- The Fandom *Defense* order of operations lists it once, at step 13: "Behind City Walls (Damaged):
+  Add Defense +3 (+1)". One entry, not two.
+- Its City Walls section: the bonus applies "against nearly all attacks originating from outside the
+  walled area", and "this protection is not exclusive to the defending side" - the attacker term
+  read back from the other direction.
+- 1.31's documented bug, that "in nearly every battle that does *not* take place at a Town, units
+  standing in the 4x4 area where the town proper would be actually gain the benefit of a destroyed
+  City Wall section", fixed by Unofficial Patch 1.50, **is** 1.31's `walled != 0` gate becoming
+  `walled == 1` in CP and CoM. And Insecticide IW082, the inner tiles getting `+3` "as though there
+  were intact walls there", **is** the CP/CoM island at 160:0x99F7C..0x99F8E sending the 2x2 patch
+  (x 6-7, y 11-12, inside the 4x4 box at x 5-8 / y 10-13) to the `+3` arm. The control's tooltip
+  states that split and is right.
 
-**A trap worth keeping.** The first cut asserted 1.31 still qualifies using a card that stated
-*only* a wall position. It went flat - not refused, but with nothing covered at all, because a wall
-position is an input and never a migrated feature, so the card selected no program. A check written
-that way would have passed for the wrong reason on the refusing builds too. The pilot's Holy Weapon
-now stands beside the position on every build in that check, and `cityWalls: 'none'` is asserted to
-refuse nothing, which is the `contextValueStated` hazard the Chaos Surge count recorded, running the
-other way: a key added to that loop whose absent value read as stated would have refused every 1.60
-and CoM 1 run in the corpus.
+**What the routine is not.** It is not an AI-only simulator, which was the other hypothesis on the
+table. It is the producer of the `combat_enchantments[]` Darkness and True Light imports and of the
+Leadership / Holy Bonus / Resist-Prayer side maxima at dseg 0xC896 / 0xC89A / 0xC89E, which
+`BU_Apply_Battlefield_Effects` reads in the live recompute (`unitcalc.c`:3361-3403,
+com1:0x900C5..0x9019E). The routine is live; it is one branch of it whose reach is settled by IW084
+rather than by a located write.
+
+**Closed as an assumption rather than left open.** The user ruled that the branch is taken to be
+strategic combat and therefore out of scope, on IW084's strength, without a binary proof. The
+dossier is `Engine verification evidence.md` A34 and it names what would overturn it: a located
+writer of `DS:0xC520` setting the word to 1 on the tactical path. That word has no located writer at
+all, and no caller of `Calc_Battlefield_Bonuses` is located in MoM 1.31 or CP 1.60 either - the only
+two are CoM 1's, both added by CoM 1. **This is not a gap to reopen**; it is a ruling, and a later
+agent that rediscovers the `bu->defense += 2` should read A34 before filing anything.
+
+**A trap worth keeping, from the first pass.** The check that 1.31 still qualifies was first written
+with a card stating *only* a wall position. It went flat - not refused, but with nothing covered at
+all, because a wall position is an input and never a migrated feature, so the card selected no
+program. Written that way it would have passed for the wrong reason on any build. The pilot's Holy
+Weapon now stands beside the position.
 
 ## 2026-09-19 - F310/F311: the modern cast domain has two gates, not one
 
@@ -326,9 +344,11 @@ city-defense bonus on those two builds - a combination with `card:CityWalls`, wh
 Named rather than defaulted: `wallOfFire` qualifies on 1.31 alone, and the row stays open for the
 other two.
 
-Both of that combination's open predicates were F312's, and F312 closed them. Its finding is that
-the two are *different bonuses*, not two layers of one; see the F312 entry below. The refusal here
-is unchanged, and `cityWalls` is now refused beside it on the same two builds.
+Both of that combination's open predicates were F312's. F312 found that the second bonus is the
+**strategic-combat** siege term (Insecticide IW084) and therefore out of scope, which is why
+`cityWalls` needs no guard on any build - see the F312 entry above. **That argument bears on this
+refusal too**, and it was left standing rather than flipped: it is this row's, the `DS:0xC520`
+writer is still unlocated, and refusing asserts less than qualifying does.
 
 **A near miss worth recording.** The first cut selected native execution with
 `contextValueIsActive(input.chaosSurge)`, the predicate G01.D's boolean globals use. Chaos Surge is

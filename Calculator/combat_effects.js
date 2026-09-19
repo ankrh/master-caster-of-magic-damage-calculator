@@ -1373,11 +1373,12 @@ function computeDefenseProfile(target, attacker, version, chains = null) {
   // Caster.exe reaches the same total through `extradef` inside its seed, which is why only the
   // DOS chains need this. Immolation is deliberately absent: the spell path never adds it.
   //
-  // This is the whole of the *per-attack* city bonus. The DOS builds carry a second, separate city
-  // defense bonus in `Calc_Battlefield_Bonuses`, which writes `bu->defense` and is not modelled
-  // anywhere; `cityWallsCastKeyInScope` (`cast_execution.js`) is that term's single home and states
-  // why it cannot be positioned. Nothing here needs to change for it — the two are different
-  // bonuses, not two spellings of one.
+  // This is the whole of the city wall bonus that tactical combat has, and F312 corroborated it
+  // outside this codebase: the Fandom Defense article lists it once, at step 13 of its order of
+  // operations, as "Behind City Walls (Damaged): Add Defense +3 (+1)". The DOS builds' other city
+  // defense term, in `Calc_Battlefield_Bonuses`, is the **strategic-combat** siege bonus
+  // (Insecticide IW084) and is out of scope; it does not stack onto this one in a tactical attack.
+  // The `card:CityWalls` comment in `cast_execution.js` is that finding's single home.
   const walled = (value, key) => {
     const total = value + cityWallBonus;
     const record = chains && chains[key];
