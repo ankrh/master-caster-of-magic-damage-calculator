@@ -9,8 +9,25 @@ for page behavior.
 
 Select validation from what changed:
 
-- Page code changes run `npm run test:all`.
-- Other executable code, calculation data, or test changes run `npm test`.
+- A change touching no `data-scope="page"` source runs `npm test`. Entries 4-11 assert the
+  rendered page layer, and a `core` source runs identically headless and in the browser.
+- A change touching a `data-scope="page"` source runs `npm run test:all` where, judged by what
+  the change does rather than by which file holds it, it could reach what those entries assert:
+  the page harness and the `ui_*.js` sources, the DOM the suites read, the control inventory
+  entries 6 and 11 enumerate, the tooltips and histograms entries 8 and 9 assert, or the span
+  between the derivation input and `renderDistPanel` that entry 4 alone covers. Otherwise it
+  runs `npm test`.
+- The preset fixture data is the standing case for that second half: the `presets*.js` parts and
+  `test_tree.js` are `page` because the page is their only consumer, and `loadPresetContext`
+  runs them into the headless core context, so `npm test` already evaluates every fixture.
+  Re-authoring an `expected` block, a `desc`, a `vacuity` note or a fixture's version runs
+  `npm test` alone. A fixture stating a control or value the corpus did not already carry is the
+  exception to it: entry 4's sample is a set cover over the corpus's control vocabulary, so such
+  a fixture necessarily enters the sample and reaches the DOM for the first time, and runs
+  `npm run test:all`.
+- A page-scope change that runs `npm test` alone names the judgment in its report: which
+  page-scope files were touched, and why the edit cannot reach entries 4-11. Where that is
+  genuinely unclear, run `npm run test:all`. An unstated judgment is not an exception.
 - Documentation-only changes do not automatically run either suite. Check the affected text,
   links, references and task dependencies. If the edit changes an input interpreted by a checker,
   run that checker; run a broader suite only when the change can affect what it verifies.
