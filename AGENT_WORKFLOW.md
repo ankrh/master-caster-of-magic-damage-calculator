@@ -72,5 +72,18 @@ successful result of the failed attempt. Inspect error logs before retrying. Use
 platform's normal approval mechanism when execution requires access outside its permissions;
 do not weaken the wrapper's restrictions to work around a denial.
 
-Test commands use the same background/session facilities. The test selection policy remains in
-`CLAUDE.md` and `TESTS.md`.
+A test suite is not an agent launch and does not use the background facilities. Run one as a
+single foreground shell call with the tool's maximum timeout (in Claude, `timeout: 600000`).
+One call launches it, waits for it and returns its result, so there is no task ID to carry, no
+completion notification to wait on, and no opportunity to poll.
+
+A suite that does not fit inside that ceiling is the stated exception: launch it in the
+background, keep its task ID, and wait for its completion notification. Whichever mode a suite
+runs in, never start a second run of it while one is still in flight. Concurrent runs of the
+same suite contend for the same cores, and the result is a slow run that reads as a hung one —
+which is what invites the polling the rule above forbids.
+
+The launcher wrappers in **Launchers and prompts** are agent launches, not test commands, and
+keep their background mode.
+
+The test selection policy remains in `CLAUDE.md` and `TESTS.md`.

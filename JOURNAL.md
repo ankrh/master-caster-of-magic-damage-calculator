@@ -4,6 +4,30 @@
 
 # Journal
 
+## 2026-09-19 - measured suite runtimes, and why a background test run went wrong
+
+Recorded because both halves cost real time to find and neither is visible from the code.
+
+**`node tools/node_unit_checks.js` takes ~185 s on an idle machine** (48043 assertions, five
+engines). `preset_checks.js` takes ~12 s at 8 workers; the three citation audits are seconds. So
+`npm test` is ~200 s end to end. `npx playwright test` is ~246 s (85 passed, 2 failed - both F318's
+known-red specs, `layout.spec.js`:154 and `modifier-traces.spec.js`:248), so `npm run test:all` is
+~446 s. Both fit the 600 s foreground ceiling the open proposal depends on, but `test:all` fits with
+only ~2.5 minutes to spare and both halves grow, so that proposal's background exception is a
+near-term case rather than a theoretical one.
+
+**`setStatStepDebug(true)` costs ~28%, not the bulk.** Measured over 4000 derivations, alternating
+to control for warmup: 1.48 ms/derivation off, 1.91 ms on. An earlier claim in this session that the
+switch was the main reason the suite is slow was wrong. The switch is also not a simple perf knob -
+forcing it off fails the suite in 266 ms at `step_traces.js`:203, because the suite asserts on
+`statStep`'s own rejection behaviour.
+
+**The failure that prompted the proposal.** Running the suite in the background and then polling it
+produced 15 concurrent `node` processes, because each new run was launched without stopping the
+previous one. Contention turned a ~200 s suite into what looked like a hang, which invited more
+polling. `AGENT_WORKFLOW.md` already forbade the polling; what it did not forbid was the second
+concurrent run, which is the part that made the run look broken in the first place.
+
 ## 2026-09-19 - F319: the gaze is a ranged_type, and two cast-path predicates forgot it
 
 The row named the weapon-material block. The material block was innocent: it runs the same
