@@ -4,6 +4,26 @@
 
 # Journal
 
+## 2026-09-19 - F320: the empty base race is gone, and what the mode flip actually cost
+
+The number worth keeping: retiring the empty race moves **15,224 of 64,772** equivalence cases,
+and only **136 of them move a stat or the weapon material**. Everything else is the echoed
+`abilities` object and two execution-mode artifacts (`toHit*HasModifiers`, `dosRiderRecord`).
+A raw differing-case count over this corpus is therefore close to meaningless on its own -
+filter to the numeric fields before drawing any conclusion from it.
+
+Of the 136: 30 are Holy Arms finally granting on a raceless unit (faithful - 1.31's grant has no
+race term and the flat path was skipping it), 64 are `fantastic:weapon` on undead units
+(faithful), and 30 are a **pre-existing** cast-path defect this merely widens - `effectiveWeapon`
+reads `Weapon_Plus1` as a boolean where `dos_stat_schedule.js` sets it to `quality + 1`, so
+mithril and adamantium both report as `magic`. Confirmed pre-existing by stashing and re-probing.
+
+Also worth knowing: **racelessness was propping up two checks**. `derivation_stages.js` used it as
+its vehicle for "an unqualified card stays flat", and the hidden-control sweep's DOS probes were
+raceless, which masked an unscoped `mislead` term in `migratedCurseCast` - a control DOS hides was
+choosing the DOS execution mode. Neither was visible until the prop was removed. When a default
+value is retired, expect the checks that leaned on it to be the ones that find the real defects.
+
 ## 2026-09-19 - F316: reaching the flat execution path on purpose
 
 How to write a fixture that runs on the *flat* calculation rather than the migrated executor,

@@ -217,6 +217,34 @@ function statedUnitId(value, field, context) {
   return value;
 }
 
+// Absent and `''` used to be the legitimate "no race" answer a non-Fantastic custom unit gave.
+// They are not one any more (F308): racelessness is not a state either engine family has, so the
+// `Base race / realm` select stopped offering `None / unaligned` and no card may state it. Absent
+// takes `DEFAULT_BASE_RACE` — an unfilled field, which the card fills the way it fills every other
+// one — while an explicit `''` halts, because a caller that spells the retired value out is saying
+// something this build no longer means rather than leaving a field blank.
+//
+// F320 moved this down from `card_state.js` so that `createUnitIdentity` below can apply it too.
+// The card is no longer the only layer that can state an identity — `createUnitIdentity` is the
+// boundary every caller reaches, roster and custom alike — and two copies of the rule would be two
+// places the answer could drift. `customCardIdentity` (`card_state.js`) still calls it: the card
+// layer reads down into this one, which is the direction the dependency already ran.
+function statedBaseRace(value, source) {
+  if (value === undefined || value === null) return DEFAULT_BASE_RACE;
+  if (typeof value !== 'string') {
+    throw new TypeError(
+      `${source || 'Base identity'} states base race ${JSON.stringify(value)}, which is not a `
+      + `string. A unit states the name of a race or realm, or nothing at all.`);
+  }
+  if (value === '') {
+    throw new TypeError(
+      `${source || 'Base identity'} states base race '', the retired 'None / unaligned' value. `
+      + `Racelessness is not an engine state; a unit with no race of its own states `
+      + `'${DEFAULT_BASE_RACE}' or nothing at all.`);
+  }
+  return value;
+}
+
 // The **input shape**: what a caller states about a unit before anything is derived from it.
 // `version` is a parameter of the construction and not a member of the result (F267.6). It was on
 // the object only to scope `specialUnit` against the version's defs; F267.3 turned that into the
@@ -235,7 +263,7 @@ function createUnitIdentity(values = {}) {
     templateId: integerOrNull(values.templateId, 'templateId'),
     heroTypeId: integerOrNull(values.heroTypeId, 'heroTypeId'),
     isHero: !!values.isHero,
-    baseRace: typeof values.baseRace === 'string' ? values.baseRace : '',
+    baseRace: statedBaseRace(values.baseRace, context),
     baseFantastic: !!values.baseFantastic,
     specialUnit: specialUnitDef(values.specialUnit, context) ? values.specialUnit : 'none',
   };
@@ -364,7 +392,10 @@ function legacyUnitTypeFromRecord(u) {
 function legacyBaseRace(input) {
   if (typeof input.race === 'string' && input.race) return input.race;
   const match = /^fantastic_(life|death|chaos|nature|sorcery|arcane)$/.exec(input.unitType || '');
-  return match ? match[1][0].toUpperCase() + match[1].slice(1) : '';
+  // F320: `undefined`, not `''`. Nothing here named a race, which is an *absent* field and takes
+  // `DEFAULT_BASE_RACE`; returning `''` would hand `statedBaseRace` the retired value and halt a
+  // legacy input that never spelled it out.
+  return match ? match[1][0].toUpperCase() + match[1].slice(1) : undefined;
 }
 
 // **The identity half of the boundary record's seed** (F267.6). The engine has no identity object:

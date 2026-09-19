@@ -501,7 +501,7 @@ function runStrayedMarionetteChecks(ctx, deps) {
   // `IF ( ISHERO(U) = 0 ) THEN { GOTO "NOTHERO"; }`, and `b:rebuild`'s hero arm reads the same
   // flag, so a Wanderer stated without it takes the non-hero `buffs:rebuild` instead.
   const wandererIdentity = { version: WARLORD, heroTypeId: 48, isHero: true, unitType: 'hero',
-    baseRace: '', baseFantastic: false };
+    baseFantastic: false };
   const wanderer = (sourceInput = {}, over = {}) => derive(baseUnitInput({
     version: WARLORD, atk: 5, def: 5, res: 10, hp: 10, unitType: 'hero',
     identity: wandererIdentity, ...sourceInput, ...over }));
@@ -647,7 +647,7 @@ function runStrayedMarionetteChecks(ctx, deps) {
     'and one without it takes no branch at all: the region is inside the script\'s ISHERO gate');
   const nonHeroSteps = captureSteps(() => derive(baseUnitInput({
     version: WARLORD, atk: 5, def: 5, res: 10, hp: 10,
-    identity: { version: WARLORD, isHero: false, baseRace: '', baseFantastic: false },
+    identity: { version: WARLORD, isHero: false, baseFantastic: false },
     innateAbilities: {}, markedAbilities: {} })));
   assertEqual(
     !!predicateOf(nonHeroSteps, 'transmuteEquipment:heroAugment', 'b')({ EnchantmentFlags: { EncTransmuteEquipment: true } }),
@@ -831,7 +831,7 @@ function runOwnedMarionetteChecks(ctx, deps) {
   const predicateOf = composedPredicate;
   const derive = read('deriveUnitStats');
   const wandererIdentity = { version: WARLORD, heroTypeId: 48, isHero: true, unitType: 'hero',
-    baseRace: '', baseFantastic: false };
+    baseFantastic: false };
   const owned = (extra = {}) => derive(baseUnitInput({
     version: WARLORD, atk: 5, def: 5, res: 10, hp: 10, unitType: 'hero',
     identity: wandererIdentity,
@@ -1279,7 +1279,7 @@ function runOutlanderReformGrantChecks(ctx, deps) {
   // exactly the distinction this claim is about, and it holds whatever the ranks are. It was
   // committed rather than probed once while the two keys were still seed carries (F244.3b), which
   // is why deleting the last carry in F244.3g needed no change to the assertions below.
-  const marionetteIdentity = { heroTypeId: 48, isHero: true, baseRace: '', baseFantastic: false,
+  const marionetteIdentity = { heroTypeId: 48, isHero: true, baseFantastic: false,
     version: WARLORD };
   const marionetteUnit = sourceInput => derive(baseUnitInput({
     version: WARLORD, def: 1, res: 5, ...sourceInput, identity: marionetteIdentity }));
@@ -2399,7 +2399,7 @@ function runPermanentAttackRecordChecks(ctx) {
   // opens it, and an emptied `ctx.base` closes it over a card that states strength.
   const cannonInput = over => baseUnitInput({ version: WARLORD, atk: 4, def: 3, res: 5, hp: 6,
     innateAbilities: { outlanderWizard: true, mechanical: true }, markedAbilities: { heatPowerEngine: true, energyBeamWeapons: true },
-    identity: { version: WARLORD, unitType: 'normal', baseRace: '', baseFantastic: false,
+    identity: { version: WARLORD, unitType: 'normal', baseFantastic: false,
       isHero: false },
     ...over });
   const emptyCard = captureRun(cannonInput({
@@ -2461,7 +2461,7 @@ function runPermanentAttackRecordChecks(ctx) {
   for (const auraSource of ['innateAbilities', 'markedAbilities']) {
     const auraCard = over => baseUnitInput({ version: WARLORD, atk: 4, def: 3, res: 5, hp: 6,
       [auraSource]: { holyBonus: 3 },
-      identity: { version: WARLORD, unitType: 'normal', baseRace: '', baseFantastic: false,
+      identity: { version: WARLORD, unitType: 'normal', baseFantastic: false,
         isHero: false },
       modernAttacks: { ranged: { strength: 4, type: 'missile' } }, ...over });
     const auraPlain = derive(auraCard({}));
@@ -2525,7 +2525,7 @@ function runPermanentAttackRecordChecks(ctx) {
   // predicate only through `d:energyCannonThreshold` (F244.3i review, finding 3).
   const riderCard = channels => baseUnitInput({ version: WARLORD, atk: 4, def: 3, res: 5, hp: 6,
     innateAbilities: { outlanderWizard: true, mechanical: true }, markedAbilities: { heatPowerEngine: true, energyBeamWeapons: true },
-    identity: { version: WARLORD, unitType: 'normal', baseRace: '', baseFantastic: false,
+    identity: { version: WARLORD, unitType: 'normal', baseFantastic: false,
       isHero: false },
     modernAttacks: channels });
   const riderOn = derive(riderCard({ ranged: { strength: 4, type: 'missile' } }));

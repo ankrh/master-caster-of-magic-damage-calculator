@@ -265,28 +265,6 @@ function cardStateIdentity(state, version) {
 // derivation as a race no version has. Halting names the fixture instead (F260.5, found by the GPT
 // review of this subtask).
 //
-// Absent and `''` used to be the legitimate "no race" answer a non-Fantastic custom unit gave.
-// They are not one any more (F308): racelessness is not a state either engine family has, so the
-// `Base race / realm` select stopped offering `None / unaligned` and no card may state it. Absent
-// takes `DEFAULT_BASE_RACE` — an unfilled field, which the card fills the way it fills every other
-// one — while an explicit `''` halts, because a caller that spells the retired value out is saying
-// something this build no longer means rather than leaving a field blank.
-function statedBaseRace(value, source) {
-  if (value === undefined || value === null) return DEFAULT_BASE_RACE;
-  if (typeof value !== 'string') {
-    throw new TypeError(
-      `${source || 'Base identity'} states base race ${JSON.stringify(value)}, which is not a `
-      + `string. A unit states the name of a race or realm, or nothing at all.`);
-  }
-  if (value === '') {
-    throw new TypeError(
-      `${source || 'Base identity'} states base race '', the retired 'None / unaligned' value. `
-      + `Racelessness is not an engine state; a unit with no race of its own states `
-      + `'${DEFAULT_BASE_RACE}' or nothing at all.`);
-  }
-  return value;
-}
-
 // The identity a caller states with the four editable identity fields and nothing else: no source
 // roster, so no template or hero-type id, and the special-unit key clamped to the selected
 // version the way the `Special unit` selector clamps it.

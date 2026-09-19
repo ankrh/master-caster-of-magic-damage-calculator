@@ -364,9 +364,10 @@ function cardIdentity(prefix) {
       heroTypeId: Number.isInteger(stored.heroTypeId) ? stored.heroTypeId : null,
       isHero: !!stored.isHero,
       baseFantastic: !!stored.baseFantastic,
-      // No `: ''` fallback: a record that states no race is out of range, and this branch reaches
-      // `createUnitIdentity` through `cardStateIdentity` without passing `statedBaseRace`, so a
-      // substitution here would be the retired value entering below the card's own halt (F308).
+      // No `: ''` fallback: a record that states no race is out of range. Since F320 the halt is
+      // `createUnitIdentity`'s own — it applies `statedBaseRace` like the card does — so an
+      // absent race here takes `DEFAULT_BASE_RACE` and an explicit `''` stops. Substituting
+      // anything here would pre-empt that one boundary (F308).
       baseRace: stored.baseRace,
       specialUnit: stored.specialUnit || 'none',
       ...named,

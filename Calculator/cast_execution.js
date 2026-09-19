@@ -1927,7 +1927,15 @@ function selectUnitCastExecution(input) {
     && !!input.markedAbilities?.eyeOfHeaven;
   const conditionCast = !!input.markedAbilities?.undead
     || (input.version === 'com2_warlord_1.5.12.9' && !!input.markedAbilities?.teleporting);
-  const migratedCurseCast = !!input.markedAbilities?.mislead
+  // F320: the `mislead` term was the one unscoped term in this whole block, and with the empty
+  // base race retired it became reachable: a DOS run whose race now resolves has no other
+  // unresolved dependency, so marking a control DOS does not have decided the execution mode and
+  // flipped the run from flat to cast. `mislead`'s own carrier entry is
+  // `versions: ['com2_1.05.11', 'com2_warlord_1.5.12.9']` below, so the scope here is that entry's,
+  // not a new ruling. No stat moved either way — what moved was the mode, and with it the trace
+  // flags and `dosRiderRecord` the cast path publishes — but a control a version hides must not
+  // choose that version's execution path (INV-2).
+  const migratedCurseCast = (input.version.startsWith('com2') && !!input.markedAbilities?.mislead)
     || (input.version === 'com2_warlord_1.5.12.9'
       && ['hierophany', 'soulFlay'].some(key => !!input.markedAbilities?.[key]));
   const identity = unitIdentityRecordSeed(input);

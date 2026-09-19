@@ -135,7 +135,7 @@ function runIdentityProjectionChecks(ctx) {
     { isHero: false, baseRace: 'High Men', baseFantastic: false },
     { isHero: true, baseRace: 'High Men', baseFantastic: false },
     { isHero: false, baseRace: 'Chaos', baseFantastic: true },
-    { isHero: false, baseRace: '', baseFantastic: false },
+    { isHero: false, baseFantastic: false },
   ];
   // Floor guard for the filter above: the `continue` has no natural lower bound, so if
   // `markedControlVisibleInVersion` ever answered `false` broadly the loop would shrink

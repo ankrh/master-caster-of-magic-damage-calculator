@@ -626,14 +626,20 @@ function runCastExecutionChecks(ctx) {
       `${version}: local tile filtering is not all-unit recalculation`);
   }
 
-  const input = baseUnitInput();
+  // F320 retired the empty base race, so racelessness is no longer a way to leave a DOS
+  // dependency unresolved: every identity now states a race, and `dosRaceByte` always answers.
+  // This drives the same two claims through the domain's other standing DOS exclusion instead,
+  // the hero one (`cast_execution.js`: `identity.ishero` -> 'hero constructor and equipment').
+  // That refusal is the durable vehicle: hero equipment is scheduled after everything else
+  // (CLAUDE.md, *Damage calculator purpose and non-goals*), so it outlives the migration.
+  const input = baseUnitInput({ identity: { isHero: true } });
   input.version = 'mom_1.31';
   input.markedAbilities = { holyWeapon: true };
   const selected = ctx.selectUnitCastExecution(input);
   assertEqual(selected.mode, 'flat', 'unmigrated pilot stays on one whole flat run');
   const qualification = selected.qualification();
   assert(qualification.cells.some(cell => cell.status === 'unresolved'
-    && cell.reason.includes('race')), 'ledger names the unknown DOS race dependency');
+    && cell.reason.includes('hero')), 'ledger names the hero dependency the domain excludes');
   assert(qualification.cells.some(cell => cell.key.startsWith('producer:') && cell.status === 'unresolved'),
     'qualification includes unselected recalculation producers');
   for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08',
