@@ -1059,12 +1059,13 @@ function modernC01Evidence(version) {
 // single shared object: writing one row for both builds here would silently give Warlord base
 // CoM2's slot and group.
 //
-// What the group decides is the **normal-unit** term, and that term is not in the admission below.
-// It reads the calculated `Units[u].Fantastic` (F264.1's group-16 row), a record no recalculation
-// has produced at `debuffs` rank, so `c:shatter` keeps it exactly as its DOS sibling does - see the
-// handler's own comment. The rest of the ladder is what the admission carries: the enemy half,
-// satisfied by construction for a curse, and the cast-source occupancy test, whose two permanent
-// reads are `OverlandEnchantmentFlags[enchantflag]` and `CombatEnchantmentFlags[enchantflag]`
+// What the group decides is the **normal-unit** term, and F308.4 put that term in the admission
+// below, where the engine makes it. It reads the calculated `Units[u].Fantastic` (F264.1's
+// group-16 row), and on this path that record exists: `initialize` runs a complete
+// `runModernRecalculation` before any request is attempted. The rest of the ladder is what the
+// admission carries beside it: the enemy half, satisfied by construction for a curse, and the
+// cast-source occupancy test, whose two permanent reads are
+// `OverlandEnchantmentFlags[enchantflag]` and `CombatEnchantmentFlags[enchantflag]`
 // (`$0053E050`, `$0053E090`, both permanent in F264.1's read table).
 const MODERN_C02_BATTLE_CURSE_CAST_KEYS = Object.freeze(['shatter']);
 // Each build's own row. The handler re-reads it from `template.spells` and compares it back to this
@@ -1088,10 +1089,10 @@ function modernC02KeyInScope(version, source, key) {
   // The record is what says this build casts this key, rather than a second list beside it.
   return !!C02_MODERN_SPELLS[version]?.[key];
 }
-// Whether this build's Shatter record reaches the group-16 normal-unit arm. `c:shatter`
-// (`stats_sequence.js`) is the caller: the term is read at that rank rather than at the cast, for
-// the reason its comment gives, but *whether the build asks the question at all* is a property of
-// the spell record and belongs here, with the record.
+// Whether this build's Shatter record reaches the group-16 normal-unit arm. Its callers are the
+// C02.M admission below and `modernShatterCastBody` (`stats_identity.js`), the flat path's cast
+// step: the term is read at the cast on both, and *whether the build asks the question at all* is
+// a property of the spell record and belongs here, with the record.
 //
 // This is what the step's `isWarlord` disjunct used to spell, and the spelling mattered: a version
 // boolean says "Warlord differs" without saying what makes it differ, and the two modern builds
@@ -3988,19 +3989,24 @@ function buildUnitCastProgram(version) {
           if (curseRefusedByImmunity(record, key, version, false)) {
             return { admitted: false, reason: `${key} is refused by an immunity standing on the target` };
           }
-          // **The class-16 target class is an unresolved position, not an omitted predicate.**
-          // `A32_human_shatter_target` refuses `(int8_t)bu->race >= RACE_FIRST_FANTASTIC`, and the
-          // engine reads that byte on the battle unit as the last recalculation left it - a
-          // summoned unit's race is written at summon time and the cast reads the converted
-          // record. This rank is `debuffs`, ahead of region `a`, so the conversions
-          // `a:constructCatapult` and `a:summonBranch` have not run and the read here would be of
-          // the unconverted record. `c:shatter` therefore keeps the term at the rank that answers
-          // it (`stats_sequence.js` carries the argument), and this admission does not restate it:
-          // putting it in both places would let the two ranks disagree, and putting it only here
-          // would admit Shatter on a CoM 1 combat-summoned Catapult the engine refuses. What rank
-          // a DOS cast request should read a converted record at is the open question, and it is
-          // left open rather than filled with the nearer answer.
-          return { admitted: true, reason: 'no refusing immunity; the class-16 target class is read at c:shatter' };
+          // **F308.4: the class-16 target class is read here, where the engine reads it.**
+          // `A32_human_shatter_target` refuses `(int8_t)bu->race >= RACE_FIRST_FANTASTIC`
+          // (`combat.c`:1753-1764), once, at cast time, on the battle unit as the last
+          // recalculation left it. The rank objection that kept this term at `c:shatter` does not
+          // hold on the cast path: `initializeDosCastState` runs a complete load, constructor and
+          // battlefield pass before any request is attempted, so `state.calculated` here already
+          // is the record a recalculation produced - a CoM 1 combat-summoned Catapult reads race
+          // `Nature`, the byte `a:constructCatapult` wrote, and the cast is refused as the engine
+          // refuses it. The consumer this term used to ride carries no race test at all (A32
+          // finding 6), so `c:shatter` was never where the engine asks the question.
+          //
+          // The same predicate is `debuffs:shatter:cast`'s own gate, at this same rank and over
+          // this same record, so an admitted request cannot then write nothing.
+          if (!dosShatterTargetClassAdmitted(record, `Shatter ${version} ${key} cast target class`)) {
+            return { admitted: false, reason: `${key} is refused by the class-16 target class: `
+              + `the target's race byte is at or above RACE_FIRST_FANTASTIC` };
+          }
+          return { admitted: true, reason: 'no refusing immunity; an enemy target inside the class-16 target class' };
         },
         writeRoutine: `${key}.write`,
         continue: (state, request) => continueDosCombatCast(state, routines, request),
@@ -4148,22 +4154,19 @@ function buildUnitCastProgram(version) {
   // - the **realm/immunity tail past `$0053E216`** is outside the reconstructed extent, so whether
   //   an arm there refuses a Shatter this admission accepts is not established;
   // - **last-arm-wins** means the group-16 `SPTMustBeNormal` assignment is not necessarily
-  //   decisive, while `c:shatter` models it as if it were.
+  //   decisive, while this admission models it as if it were.
   //
   // Neither moves a number the calculator can build today, and neither is filled with a default.
-  // The terms that *are* modelled are three, two read here and one deferred:
+  // The terms that *are* modelled are three, all three read here:
   //
   // - the **occupancy** test, `OverlandEnchantmentFlags[enchantflag]` / `CombatEnchantmentFlags
   //   [enchantflag]` on the **permanent** record (`$0053E050`, `$0053E090`; F264.1's read table
   //   gives both as permanent), read here exactly as C01.M's handler reads it;
   // - the immunity refusal `curseRefusedByImmunity` states for every curse, at this rank;
-  // - and **not** the group-16 normal-unit term, which is an unresolved position rather than an
-  //   omitted predicate. F264.1 pins it to the *calculated* `Units[u].Fantastic` (`$0053DD20`),
-  //   against the group-15 mirror's permanent read at `$0053DCC5` - and a calculated record is one
-  //   a recalculation produced, which at `debuffs` rank has not run. `c:shatter` therefore keeps
-  //   the term at the rank that answers it, exactly as the DOS sibling does, and restating it here
-  //   would let the two ranks disagree. Warlord's own record moots the question for that build:
-  //   `[272]` is group 13 and never reaches the arm at all.
+  // - and, since F308.4, the group-16 normal-unit term, on the *calculated* `Units[u].Fantastic`
+  //   (`$0053DD20`) F264.1 pins it to, against the group-15 mirror's permanent read at
+  //   `$0053DCC5`. Warlord's own record moots the question for that build: `[272]` is group 13 and
+  //   never reaches the arm at all.
   //
   // The **enemy** half of the ladder is satisfied by construction, the same way the DOS handler's
   // `controller_idx` term is: every cast record the calculator builds carries `owner_idx: 0`, so
@@ -4199,9 +4202,31 @@ function buildUnitCastProgram(version) {
           }
           const present = permanent.OverlandEnchantmentFlags[field.modern]
             || permanent.CombatEnchantmentFlags[field.modern];
-          return { admitted: !present, reason: present
-            ? `${key} already occupies an overland or combat source`
-            : 'enemy target with an empty cast source; the normal-unit term is read at c:shatter' };
+          if (present) {
+            return { admitted: false, reason: `${key} already occupies an overland or combat source` };
+          }
+          // **F308.4: the group-16 normal-unit term is read here, where the engine reads it.**
+          // F264.1 pins the field to the *calculated* `Units[u].Fantastic` ($0053DD20), against
+          // the group-15 mirror's permanent read at $0053DCC5, and the record this handler is
+          // given is exactly that: `initialize` runs a complete `runModernRecalculation` before
+          // any request is attempted, so `state.calculated.units[0]` is the record a recalculation
+          // produced. Whether the build reaches the arm at all is its own `spells.ini` record
+          // rather than a version boolean - base CoM2's `[88]` is `SpellTypeGroup=16`, Warlord's
+          // `[272]` is group 13 - which `modernShatterNormalUnitGated` is the one home for.
+          //
+          // The read is deliberately the calculated record while the occupancy and immunity
+          // refusals above are the permanent one, because the engine reads three different things:
+          // this is the cast's target class, and those are the store it is about to write. The
+          // predicate itself has one home, `modernShatterTargetClassAdmitted`
+          // (`stats_identity.js`), which `modernShatterCastBody` also calls; only the record
+          // differs, and the body states why the pair cannot disagree.
+          if (!modernShatterTargetClassAdmitted(read('calculated', 'units')[0], version,
+            `Shatter ${version} ${key} cast target class`)) {
+            return { admitted: false, reason: `${key}'s group-16 record admits a normal unit only, `
+              + 'and the target is Fantastic on the calculated record' };
+          }
+          return { admitted: true,
+            reason: 'enemy target with an empty cast source, inside the spell record target class' };
         },
         writeRoutine: `${key}.write`,
         continue: (state, request) => continueModernCombatCast(state, routines, request),

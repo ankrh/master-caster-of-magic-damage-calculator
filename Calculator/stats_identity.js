@@ -1447,12 +1447,28 @@ function dosShatterCastBody(version, marked, eyeOfHeaven) {
   return {
     sourceId: 'shatter', sourceLabel: CURSE_CAST_LABELS.shatter,
     writes: ['Combat_Effects'], recordValues: true,
-    // The gate is the immunity refusal alone. The class-16 target class is deliberately **not**
-    // here: it reads a race an `a:` conversion may still write, and `debuffs` ranks ahead of
-    // region `a`, so this rank would answer the engine's question on the pre-conversion record.
-    // `c:shatter` carries it instead, at the rank that answers it, and the comment there is the
-    // one home for that reasoning.
-    when: u => !!marked.shatter && !curseRefusedByImmunity(u, 'shatter', version, eyeOfHeaven),
+    // F308.4: the gate is the immunity refusal **and the class-16 target class**, both at this
+    // rank, because this step is the cast. The engine reads `bu->race` once, when the spell is
+    // cast, on the battle unit as the last recalculation left it; the recompute consumer it used
+    // to ride carries no race, hero or unit-type test at all (A32 finding 6). Reading it here is
+    // therefore the engine's own placement, not a projection of one.
+    //
+    // What the record is at this rank depends on the execution path, and that is the engine's
+    // distinction rather than this file's. On the migrated cast path the request is attempted
+    // after `initializeDosCastState` has run a complete load/constructor/battlefield pass, so the
+    // record really is the one a recalculation left - a CoM 1 combat-summoned Catapult reads race
+    // `Nature` here, the byte `a:constructCatapult` wrote.
+    //
+    // **On the temporary flat path there is no preceding pass, and that is a named cost rather
+    // than a claim.** `debuffs` ranks ahead of region `a` there, so a flat-mode CoM 1
+    // combat-summoned Catapult reads its seed race `Generic` = 14 and is admitted where
+    // `c:shatter` used to refuse it on the converted `Nature`. `modernShatterCastBody` states the
+    // same cost for the modern family's `a:combatSummoned` / `a:chosen`. The answer is the same on
+    // both: the flat path has no record a recalculation left to read, a second copy of the term
+    // guarded to flat runs is the compatibility path `CLAUDE.md` does not keep, and F279.5 owns
+    // the path's removal. No corpus fixture is in either state.
+    when: u => !!marked.shatter && !curseRefusedByImmunity(u, 'shatter', version, eyeOfHeaven)
+      && dosShatterTargetClassAdmitted(u, `Shatter ${version} debuffs:shatter:cast target class`),
     apply: u => {
       u.Combat_Effects = (u.Combat_Effects | dosCombatEffectFieldFor('shatter')) >>> 0;
     },
@@ -1517,17 +1533,41 @@ function dosWarpCastBody(key, version, marked, eyeOfHeaven) {
 // `resistMagic:cast` and `ironSkin:cast` can give, where `CastingLocation` admits either arm and
 // the card's single boolean cannot say which one wrote.
 //
-// The gate is the immunity refusal alone, exactly as the DOS body's is, and the target class is
-// deliberately absent for the same reason — see the comment at `c:shatter` (`stats_sequence.js`),
-// which is the one home for which rank answers it. On this side the engine's own read is
-// `Units[u].Fantastic`, the **calculated** record (`F264.1.evidence.md`, the group-16 row), so the
-// rank objection is if anything sharper here than on DOS: `debuffs` runs ahead of region `a`, and
-// no recalculation has produced that record yet at this position.
+// The gate is the immunity refusal **and the group-16 normal-unit term**, exactly as the DOS
+// body's is, and F308.4 put both here for the reason stated there: the term is a cast-time target
+// class, and `Units.RecalculateUnits.pas`:2341 - the block that reads the landed flag - tests the
+// flag alone. `modernShatterTargetClassAdmitted` is the one home for the predicate, and the
+// handler's admission calls the same function.
+//
+// The field is `Units[u].Fantastic`, the **calculated** record (`F264.1.evidence.md`, the group-16
+// row, against the group-15 mirror's permanent read). On the migrated cast path the write
+// destination is the permanent `BaseUnits[0]`, so this `when` is handed the permanent record while
+// the handler's admission asks the calculated one - and that is not a disagreement the pair can
+// lose. Base CoM2 holds no chain step that clears `fantastic`; the three clearing writes are
+// `buffs:spiritLink:fantastic`, `d:spiritLink` and `cast_execution.js`'s script arm, all gated on
+// `spiritLinkActive`, which is Warlord-only, and Warlord is not group-16 gated. So across a
+// base-CoM2 recalculation calculated `fantastic` is monotone over permanent `fantastic`, and an
+// admission that admits on the calculated record cannot meet a `when` that refuses on the
+// permanent one. That is an argument about the current step set: a base-CoM2 step that cleared
+// `fantastic` would turn an admitted request into one that writes nothing, and the structural
+// pair in `derivation_stages` is what fails when it does.
+//
+// **The temporary flat path reads the pre-conversion record, and that is a named cost rather than
+// a claim.** `debuffs` ranks ahead of region `a` there, and base CoM2 has `a`-rank steps that
+// *set* `fantastic` - `a:combatSummoned`, `a:combatSummoned:realm`, `a:chosen` - so a flat-mode
+// combat-summoned or Chosen base-CoM2 card marked Shatter is admitted here where `c:shatter` used
+// to refuse it. The DOS body's closing paragraph states the same cost for
+// `a:constructCatapult` / `a:summonBranch`, and the answer is the same on both families: the flat
+// path has no record a recalculation left to read, a second copy of the term guarded to flat runs
+// is the compatibility path `CLAUDE.md` does not keep, and F279.5 owns the path's removal. No
+// corpus fixture is in either state.
 function modernShatterCastBody(version, marked, eyeOfHeaven) {
   return {
     sourceId: 'shatter', sourceLabel: CURSE_CAST_LABELS.shatter,
     writes: ['CombatEnchantmentFlags'], recordValues: true,
-    when: u => !!marked.shatter && !curseRefusedByImmunity(u, 'shatter', version, eyeOfHeaven),
+    when: u => !!marked.shatter && !curseRefusedByImmunity(u, 'shatter', version, eyeOfHeaven)
+      && modernShatterTargetClassAdmitted(u, version,
+        `Shatter ${version} debuffs:shatter:cast target class`),
     apply: u => {
       u.CombatEnchantmentFlags[
         requiredModernEnchantmentFlag('shatter', version)] = true;
@@ -1573,12 +1613,13 @@ function curseCastSteps(version, marked, eyeOfHeaven) {
     // assumption every `debuffs` cast step shares — that the card's mark is evidence the cast
     // landed — which is `CLAUDE.md`'s stated deviation rather than a gap in the sources.
     //
-    // The immunity refusal is the whole gate on both arms. The target class is deliberately not
-    // here, and the comment at `c:shatter` (`stats_sequence.js`) is the one home for why: it reads
-    // a record region `a` has not produced yet at this rank, on both engine families. What is at
-    // this rank is read at it on both execution paths — the flat placement has no admission of
-    // its own, and the cast path's handler calls the same predicate at the same rank — so the
-    // two cannot answer differently.
+    // The gate on both arms is the immunity refusal **and the cast-time target class**, which
+    // F308.4 moved here from `c:shatter`. Each arm's body owns its own form of the class - the
+    // DOS race byte, the modern group-16 Fantastic read - and the reason it belongs at a cast
+    // rank rather than a recompute rank is stated once in each body. What is at this rank is read
+    // at it on both execution paths: the flat placement has no admission of its own, and the cast
+    // path's handler calls the same predicate at the same rank, so the two cannot answer
+    // differently.
     // PROVENANCE[shatter:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=both halves are located now. A32 binds SPELLDAT record 88's class byte 0x10 and effect word 0x00000010 to the generic class-13/16 resolver's OR into BATTLE_UNIT.Combat_Effects at 131:0x822E5 160:= com1:= (combat.c:1780), and the DOS consumer reads the same bit at 131:0x90AD1 160:0x90AD1 com1:0x907DC. On the modern side spells.ini [88] base / [272] Warlord give EnchantmentID=11 and CastingLocation=255, F250.2 establishes the BaseUnits.CombatEnchantmentFlags store and the recalculation that aggregates it, and Units.RecalculateUnits.pas:2341 is the consumer. What remains unverified is the assumption every debuffs cast step makes, that the card's mark is evidence the cast landed, which CLAUDE.md states as a deliberate deviation rather than a source gap. See Reference docs/DOS reconstructed/F250.3.reconciliation.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
     statStep({ id: 'shatter:cast', phase: 'debuffs',
       ...(dos ? dosShatterCastBody(version, marked, eyeOfHeaven)
@@ -2024,8 +2065,9 @@ function dosCombatEffectPresent(record, key) {
 }
 
 // C02.D. Shatter's DOS target class: the class-16 human target predicate, as one rule with one
-// home. `c:shatter` is its caller and the comment there owns *which rank* answers the engine's
-// question; this function owns *what the engine asks*.
+// home. Its callers are `dosShatterCastBody` above and the C02.D handler's admission
+// (`cast_execution.js`) - the cast on each execution path, which F308.4 established is where the
+// engine asks it; this function owns *what the engine asks*.
 //
 // The human cast dispatches SPELLDAT class 16 to target type 11 and admits it only for an enemy
 // battle unit whose live `BATTLE_UNIT.race` is below `RACE_FIRST_FANTASTIC` (`combat.c`:1753-1764,
@@ -2069,6 +2111,32 @@ function dosShatterTargetClassAdmitted(record, site) {
   // `JGE` A32 flags at `A32.evidence.md`:57-61, against the AI path's `(uint8_t)` - and over
   // `DOS_RACE_BYTES`' 0..21 the two widths agree, so the table's answer is the byte's answer.
   return dosRaceByteForGate(record.race, site) < 15;
+}
+
+// C02.M / F308.4. Shatter's modern target class, the group-16 counterpart of
+// `dosShatterTargetClassAdmitted` above and a function beside it for the same reason: one rule,
+// one home, called by `modernShatterCastBody` and by the C02.M handler's admission so the two
+// cannot answer differently.
+//
+// The engine's arm is `SPTMustBeNormal` on `Units[u].Fantastic` (`$0053DD20`, F264.1's group-16
+// row, against the group-15 buff mirror's permanent read at `$0053DCC5`). Whether a build reaches
+// the arm at all is its own `spells.ini` record, which `modernShatterNormalUnitGated`
+// (`cast_execution.js`) owns; a build that does not reach it has no target class here.
+//
+// Fail loud rather than defaulting, for the reason the DOS sibling gives: `!record.fantastic`
+// would read an absent field as *admitted*, so a record that never carried the field would pass
+// the class in silence.
+function modernShatterTargetClassAdmitted(record, version, site) {
+  if (!modernShatterNormalUnitGated(version)) return true;
+  if (!record || typeof record !== 'object') {
+    throw new TypeError(`${site}: the unit record is ${describeStatedValue(record)}, not a record. `
+      + 'This block reads the fantastic field the group-16 normal-unit arm tests.');
+  }
+  if (typeof record.fantastic !== 'boolean') {
+    throw new TypeError(`${site}: fantastic=${describeStatedValue(record.fantastic)}; expected the `
+      + 'boolean the group-16 normal-unit arm reads on `Units[u].Fantastic`.');
+  }
+  return !record.fantastic;
 }
 
 // The one accessor for a carrier identity. It answers the version question every reader of the

@@ -1720,14 +1720,15 @@ definePresets({
     b: { race: 'Barbarian', atk:0, def:0, toBlkMod:70, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
   },
-  // C02.D. The rank the DOS target class is read at, which no other card states. `a:constructCatapult`
-  // writes `u.race = 'Nature'` and the Fantastic flag during region `a`, and `debuffs` - where the
-  // curse's own write lives - ranks ahead of it, so a gate placed at the cast would read the
-  // unconverted record and admit. `c:shatter` ranks after every conversion, which is why the term
-  // stays there; the engine agrees, writing a summoned unit's race at summon time and reading it
-  // at cast time.
+  // C02.D / F308.4. The record the DOS target class is read on, which no other card states.
+  // `a:constructCatapult` writes `u.race = 'Nature'` and the Fantastic flag during region `a`, and
+  // the seed race is `Generic` = 14, below the threshold - so the two records answer differently
+  // and this card is the one witness that says which the engine reads. It is the converted one:
+  // the engine writes a summoned unit's race at summon time and reads it once at cast time. The
+  // term now lives at the cast, and on the cast path that read is of the record the initial
+  // load/constructor/battlefield pass left, which is already Nature.
   shatterRefusedOnSummonedCatapultCoM1: {
-    desc: 'C02.D. CoM 1 Construct Catapult, marked Shatter, unaffected. The class-16 target test is `(int8_t)bu->race < RACE_FIRST_FANTASTIC` (combat.c:1753-1764) and the summon conversion `a:constructCatapult` has already written race Nature, byte 16, by the time the recompute block at com1:0x907DC would cap the attack - so melee stays 6 rather than dropping to 1. The sibling row constructCatapultRefusedOnHeroCoM is the same card as a hero, which takes a:summonBranch and keeps a normal weapon for 1.800; this one is not a hero, so it takes a:constructCatapult with Magic Weapons and rolls 6 dice at 40%: E = 2.400, sd = sqrt(6*0.4*0.6) = 1.200. Reading the target class at the curse’s own debuffs rank instead would see the pre-conversion record, admit the cast and leave 1 die at 40%, E = 0.400.',
+    desc: 'C02.D. CoM 1 Construct Catapult, marked Shatter, unaffected. The class-16 target test is `(int8_t)bu->race < RACE_FIRST_FANTASTIC` (combat.c:1753-1764) and the summon conversion `a:constructCatapult` has already written race Nature, byte 16, by the time the recompute block at com1:0x907DC would cap the attack - so melee stays 6 rather than dropping to 1. The sibling row constructCatapultRefusedOnHeroCoM is the same card as a hero, which takes a:summonBranch and keeps a normal weapon for 1.800; this one is not a hero, so it takes a:constructCatapult with Magic Weapons and rolls 6 dice at 40%: E = 2.400, sd = sqrt(6*0.4*0.6) = 1.200. The test is made at the cast, not at the recompute block, which A32 finding 6 says carries no race test at all; on the cast path the request is attempted after the initial load/constructor/battlefield pass, so the race it reads is already Nature and the admission refuses. Reading the seed race `Generic` = 14 instead would admit the cast and leave 1 die at 40%, E = 0.400.',
     version: V_COM,
     a: { figs:1, atk:6, toHitMod:0, hp:20,
       identity: { specialUnit:'catapult', baseRace:'Generic' },

@@ -58,9 +58,9 @@ const CROSS_BOUNDARY_READS = [
     token: 'finishedUnitType',
     why: 'The compact projection of the same record, for the post-run readers that take the '
       + 'token: the returned `unitType`, the ability map combat resolution reads, and Supreme '
-      + "Light's published eligibility. Shatter's target class left the list with F246: "
-      + '`c:shatter` outranks every identity conversion in the four chains that evaluate the '
-      + 'term, so the step reads its own record.',
+      + "Light's published eligibility. Shatter's target class left the list with F246, and "
+      + 'F308.4 moved the term itself off `c:shatter` to the cast, so no Shatter read remains '
+      + 'here at all.',
     sites: [
       'Calculator/stats.js#finishedUnitType',
       'Calculator/stats.js#curseGatedAbilities',
@@ -142,9 +142,8 @@ function runCrossBoundaryIdentityReadChecks() {
 // which is not an identity read at all). `preset` is the regression that holds it.
 //
 // F246 emptied the case that used to make `finished` interesting: a targeting class read ahead of
-// the sequence. Shatter is the one row that still says `finished`, and it says it without a
-// projection — `c:shatter` outranks every identity conversion in the four chains that evaluate its
-// term, so the record standing at the step already is the finished one.
+// the sequence. Shatter was the one row that still said `finished`; F308.4 moved its target class
+// to the cast, where the record is the cast rank's own, so no row says `finished` any more.
 const LANDED_CORRECTIONS = [
   { id: 'F167', at: 'training:altarOfTheMoon and the four other Warlord building gates',
     record: 'permanent', preset: 'altarOfTheMoonNonGnollWarlord' },
@@ -191,10 +190,19 @@ const LANDED_CORRECTIONS = [
     preset: 'tacticianHeroCcDefenseWarpAttackWarlord' },
   { id: 'F187', at: 'buffs:rebuild', record: 'hero',
     preset: 'rebuildHeroCcDefenseLionheartWarlord' },
-  // `c:shatter` outranks every identity conversion in the four chains that evaluate the term, so
-  // the step reads the finished record by reading its own (F246).
-  { id: 'F188', at: "Shatter's target class", record: 'finished',
-    preset: 'magicImmunityGatesShatter' },
+  // F308.4 moved Shatter's target class off `c:shatter` to the cast, where the engine makes it,
+  // so the record is the one standing at the cast's own rank rather than the finished one. On the
+  // migrated cast path that is the record the initial recalculation left, which is what the
+  // CoM 1 combat-summoned Catapult witnesses: its seed race `Generic` and its converted race
+  // `Nature` fall on opposite sides of the threshold.
+  { id: 'F308.4', at: "Shatter's DOS cast-time target class", record: 'positional',
+    preset: 'shatterRefusedOnSummonedCatapultCoM1' },
+  // The modern half of the same term, and it is a separate row because it is a separate record
+  // question: the C02.M admission reads the calculated `Units[u].Fantastic` the group-16 arm
+  // names, while `debuffs:shatter:cast` reads its own write destination. The preset witnesses the
+  // term; that the pair cannot disagree is asserted structurally in `derivation_stages`.
+  { id: 'F308.4', at: "Shatter's modern cast-time target class", record: 'positional',
+    preset: 'shatterCastRefusedFantasticCoM2' },
   { id: 'F192', at: 'c:badMoon', record: 'permanent',
     preset: 'badMoonSkipsDestinyPermanentFantasticCoM2' },
   { id: 'F192', at: 'c:goodMoon', record: 'permanent',

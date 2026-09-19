@@ -712,6 +712,33 @@ function runCastExecutionChecks(ctx) {
       && event.requestId.endsWith('shatter:0'));
     assert(deniedAdmission && !deniedAdmission.admitted,
       `${version}: Magic Immunity refuses the Shatter request at admission, not only at the write`);
+    // F308.4. The group-16 target class now lives at the cast, and the admission reads it on the
+    // *calculated* record while `debuffs:shatter:cast` reads its own permanent write destination.
+    // The two records are different objects, so "an admitted request writes nothing" is a state
+    // the pair could reach; no fixture can see it, because a request that writes nothing publishes
+    // the same number as a refused one. This is the check that fails if it ever happens, and it is
+    // here rather than as a suite of its own because this block already owns Shatter's admission
+    // structure. A permanently Fantastic card is the discriminating input: base CoM2 must refuse
+    // it at the admission, Warlord's group-13 record must admit it *and write*.
+    const fantasticInput = baseUnitInput({ version, atk: 5,
+      identity: { templateId: 50, baseRace: 'High Men', baseFantastic: true },
+      markedAbilities: { shatter: true } });
+    const fantasticProgram = ctx.buildUnitCastProgram(version);
+    const fantasticState = ctx.createCastState(version, fantasticProgram.prepare(fantasticInput));
+    const fantasticRequest = ctx.unitCastRequests(fantasticInput).find(item => item.key === 'shatter');
+    ctx.executeCastRequests(fantasticState, fantasticProgram, [fantasticRequest]);
+    const fantasticAdmission = fantasticState.events.find(event => event.kind === 'admission');
+    if (ctx.modernShatterNormalUnitGated(version)) {
+      assert(!fantasticAdmission.admitted,
+        `${version}: the group-16 record refuses a Fantastic target at the cast`);
+    } else {
+      assert(fantasticAdmission.admitted,
+        `${version}: a group-13 record has no normal-unit arm and admits a Fantastic target`);
+    }
+    assertEqual(!!fantasticState.persistent.units[0].CombatEnchantmentFlags.EncShatter,
+      fantasticAdmission.admitted,
+      `${version}: an admitted Shatter writes its source and a refused one does not — the `
+      + 'admission and the cast step read the same predicate on two different records');
   }
   // C10.a.D. The DOS Haste cast, whose two structural claims no preset can reach. The numeric
   // half has fixtures (`hasteCastAdmittedMoM131`, `hasteCastAdmittedRangedMoM160`), and they catch

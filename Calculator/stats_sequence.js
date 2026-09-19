@@ -1354,7 +1354,7 @@ function magicCalcBinaryStatSteps(ctx) {
     natureConjunctionActiveAt, natureConjunctionCoM1At, nodeAuraActive, orihalconActive,
     rangedTypeFields, realmWardActive, secondaryHitTargets, secondaryHitFields, spellWardActive,
     recordContext, secondaryHitFieldsFor, strengthFields, supremeLightEligibleAt,
-    thrownTypeFields, unitIsChaos, unitTypeAt, version,
+    thrownTypeFields, unitIsChaos, version,
     vertigoBlockPenalty, vertigoHitPenalty, warpRealityActive, weaknessBinaryHits,
     weaknessPenalty, weaponStatSteps,
   } = ctx;
@@ -2179,87 +2179,34 @@ function magicCalcBinaryStatSteps(ctx) {
     statStep({ id: 'warpResist', phase: 'c', writes: ['res'],
       when: u => (dosBattleCurse ? dosCombatEffectPresent(u, 'warpResist') : !!u.warpResist),
       apply: u => { u.res = 0; } }),
-    // Shatter reduces every attack strength to 1. The unit-type expression below is **not** a term
-    // of this block: every engine's recalculation block tests the flag alone —
-    // `if U.EnchantmentFlags[EncShatter] then` (Units.RecalculateUnits.pas:2341) and
-    // `if (bu->Combat_Effects & BUE_SHATTER)` (unitcalc.c, 131:0x90AD1 / com1:0x907DC), of which
-    // A32 says outright that the recompute consumer carries "no race, hero, or unit-type test"
-    // (`Reference docs/DOS reconstructed/A32.evidence.md`, finding 6). It is the spell's cast-time
-    // **target class**, which differs by version: MoM/CP/CoM 1 admit only an enemy battle unit
-    // whose live `BATTLE_UNIT.race < 0x0F` (A32 finding 1, matching "Target: one normal unit",
-    // `Reference docs/CoM helptext.txt:612`) with heroes eligible because their race is mundane;
-    // CoM2 keeps "Target: enemy normal unit" (`Reference docs/CoM2 helptext.TXT:844`); and Warlord
-    // widens it to "Target: enemy unit" (`Unit rosters/Warlord mod unit data/HELP.TXT:2901`),
-    // which is the `isWarlord` disjunct. A targeting restriction has no chain position, and the
-    // record A32 names is `BATTLE_UNIT.race` — the live battle unit, which between recalculations
-    // is the record the last one left. `c:shatter` ranks after every identity conversion in all
-    // four chains that evaluate the term (rank 57 of 61 in MoM 1.31, 56 of 60 in CP, 70 of 79 in
-    // CoM 1, 85 of 98 in base CoM2; last conversion 38, 37, 46 and 51), so the running record at
-    // this step already *is* that record and the read needs no projection ahead of the run
-    // (F188, F246). Warlord's chain does rank `d:spiritLink` after this step, and there the
-    // `isWarlord` disjunct short-circuits the identity term away before it is evaluated.
-    // C02.D changes two things on the DOS arm and deliberately leaves the paragraph above standing.
+    // Shatter reduces every attack strength to 1, and this block's whole gate is the landed
+    // carrier. Every engine's recalculation block tests the flag alone - `if
+    // U.EnchantmentFlags[EncShatter] then` (Units.RecalculateUnits.pas:2341) and `if
+    // (bu->Combat_Effects & BUE_SHATTER)` (unitcalc.c, 131:0x90AD1 / com1:0x907DC) - of which A32
+    // says outright that the recompute consumer carries "no race, hero, or unit-type test"
+    // (`Reference docs/DOS reconstructed/A32.evidence.md`, finding 6).
     //
-    // The **flag read becomes the carrier read**: `BUE_SHATTER` in `BATTLE_UNIT.Combat_Effects`,
-    // the store A32 located, instead of the synthetic permanent scalar the cast used to write.
+    // **F308.4 removed the target-class term from this step, on both engine families.** It was
+    // never a term of the recompute block; it is the spell's cast-time target class, which the
+    // engine evaluates once when the spell is cast, on the record the last recalculation left. It
+    // now lives at the cast: `debuffs:shatter:cast`'s two bodies (`dosShatterCastBody`,
+    // `modernShatterCastBody`, `stats_identity.js`) and the migrated handlers' admissions
+    // (`cast_execution.js`), which are the one home for each family's form of it. The two families
+    // reached the same conclusion from independent evidence - the DOS race byte is read on
+    // `BATTLE_UNIT.race` and the modern group-16 arm on the calculated `Units[u].Fantastic` - and
+    // the answer is one question answered once, not two answers that happen to agree.
     //
-    // C02.M makes the same move on the modern arm, and there the read the engine makes is the
-    // *aggregate* rather than a layer: `if U.EnchantmentFlags[EncShatter] then`
-    // (`Units.RecalculateUnits.pas`:2341), which is what `unitEnchantmentPresent` returns for a
-    // modern build - the merge `a:modernEnchantmentMerge` builds from the base, item, combat and
-    // overland layers, four ranks above this one. So the cast's combat-layer write is visible here
-    // without this step naming a layer at all, which is the point of reading through the accessor.
-    //
-    // **The modern target-class term below is unchanged, and unchanged is the finding.** F264.1
-    // settles which record the group-16 gate reads (`Units[u].Fantastic`, the calculated one) and
-    // the two build's `spells.ini` rows settle which builds reach that gate: base CoM2's Shatter is
-    // `[88]`, `SpellTypeGroup=16`, and Warlord moves the spell to `[272]` with `SpellTypeGroup=13`,
-    // which never reaches the group-16 arm (`F264.1.evidence.md`, *The group-16 spell set*, which
-    // states this outright). That is what the `isWarlord` disjunct had been carrying on the
-    // helptext alone, and it is **why that disjunct is gone**: the question is now asked of the
-    // build's own record through `modernShatterNormalUnitGated` (`cast_execution.js`), which is the
-    // one home for it, so a mod that regrouped the spell back would move the answer instead of
-    // leaving a version boolean answering the old one. The remaining pair is exactly `!u.fantastic`:
-    // `legacyUnitTypeFromLiveRecord` (`stats_identity.js`) returns `hero` for `ishero && !fantastic`
-    // and `normal`/`normal_<realm>` for everything else with `fantastic` clear, so the spelling
-    // here and the field F264.1 names agree on every record by construction. It is left in its
-    // existing spelling because the two are the same test, not because the field was not checked.
-    //
-    // The **target-class term stays at this rank**, and stays here rather than moving to the
-    // migrated cast's own gate, which is where the engine makes it. The paragraph above is why:
-    // the engine writes a summoned unit's race at summon time and reads it at cast time, so its
-    // one read is of the converted record, while `debuffs` ranks *ahead* of region `a` and an
-    // `a:constructCatapult` or `a:summonBranch` conversion would not yet have run. Reading it at
-    // the cast would admit Shatter on a CoM 1 combat-summoned Catapult the engine refuses.
-    // `c:shatter` ranks after every conversion in all four chains that evaluate the term, so this
-    // rank is the one that answers the engine's question, and the F188/F246 argument above is
-    // unchanged by the migration. **Where the term belongs once a cast can read a converted
-    // record is unresolved**, and is named as unresolved at the handler
-    // (`cast_execution.js`) rather than filled in with the nearer rank.
-    //
-    // C02.M reaches the same answer on the modern side from a different direction, which is worth
-    // recording because the two could have diverged. On DOS the rank objection rests on the engine
-    // reading the *battle unit's* race, a record whose conversions run in region `a`; on the modern
-    // side F264.1 states the record outright - the group-16 arm reads `Units[u].Fantastic`, the
-    // **calculated** record, against its group-15 mirror's permanent one - and a calculated record
-    // is by definition one a recalculation produced, which at `debuffs` rank has not run. So the
-    // term stays at `c:shatter` on both families, and it stays for the same reason stated twice
-    // rather than for two unrelated reasons that happen to agree.
-    //
-    // What the migration does change here is the **spelling**, and that is a changed answer rather
-    // than a restatement. `dosShatterTargetClassAdmitted` (`stats_identity.js`) is the one home for
-    // it: the engine compares the race byte, `(int8_t)bu->race < RACE_FIRST_FANTASTIC`, where this
-    // term read the Fantastic flag through `isNormalUnitType(unitTypeAt(u))`. The two disagree on a
-    // non-Fantastic unit carrying a realm race - a `normal_life` card, or a unit a conversion gave
-    // `u.race = 'Life'` - which the byte refuses and the flag admitted.
+    // What stays here is the carrier read, and it is a carrier read on both arms. DOS: `BUE_SHATTER`
+    // in `BATTLE_UNIT.Combat_Effects`, the store A32 located. Modern: the *aggregate* rather than a
+    // layer, which is what `unitEnchantmentPresent` returns for a modern build - the merge
+    // `a:modernEnchantmentMerge` builds from the base, item, combat and overland layers, four ranks
+    // above this one. So the cast's combat-layer write is visible here without this step naming a
+    // layer at all, which is the point of reading through the accessor.
     // PROVENANCE[shatter]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:23:9d5c1cf547d632005ddeebe5 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:15:b34c35cb9bf68bf3402e6d27
     statStep({ id: 'shatter', phase: 'c', writes: ['atk', ...strengthFields],
       when: (u, runCtx) => (dosBattleCurse
         ? dosCombatEffectPresent(u, 'shatter')
-          && dosShatterTargetClassAdmitted(u, `Shatter ${version} c:shatter target class`)
-        : unitEnchantmentPresent(u, version, 'shatter', runCtx.base)
-          && (!modernShatterNormalUnitGated(version)
-            || isNormalUnitType(unitTypeAt(u)) || unitTypeAt(u) === 'hero')),
+        : unitEnchantmentPresent(u, version, 'shatter', runCtx.base)),
       apply: u => {
         if (u.atk > 0) u.atk = 1;
         for (const c of channels) {
