@@ -9,8 +9,24 @@ and again 2026-08-25 by a checked-in tool. Method and findings. F130 is retired
 rebuilt it ad hoc and discarded it, so their site totals could not be re-derived — and they cannot
 be: replaying the checked-in site definition (the same four read forms this document names) against
 `1d9ff65` and `a5079a0`, the commits the **399** describes, gives **392**. Treat 399 as unreproducible
-rather than as a measurement of a wider tree. The mirror-image sweep this document called missing is
-`tools/narrow_control_scope_sweep.js`, also from 2026-08-25.
+rather than as a measurement of a wider tree. The mirror-image sweep this document called missing was
+`tools/narrow_control_scope_sweep.js`, also from 2026-08-25, **deleted 2026-09-19** — see the
+retirement note below.
+
+## Retired 2026-09-19: both INV-2 sweeps
+
+`tools/hidden_control_leak_sweep.js` and `tools/narrow_control_scope_sweep.js` were deleted on the
+user's instruction. Each ran over five minutes, and neither was named by `TESTS.md`. What each
+carried, and what carries it now, because losing coverage silently is not allowed:
+
+| Retired | The claim it carried | What carries it now |
+|---|---|---|
+| `hidden_control_leak_sweep.js`, **derive** tier | INV-2 on raw derivation inputs: a version-hidden control cannot move the derived stat record | `tools/unit_checks/hidden_control_gating.js`, a named family in `TESTS.md` entry 2, run by `npm test`. It is the same hidden (source, calcKey, version) pairs over the same shapes at ~8s, **and adds one combat shape the sweep never built** (F168) |
+| `hidden_control_leak_sweep.js`, **combat** tier | a combat-side read of the `abilities` echo that writes no stat, over the sweep's dozens of exchanges per pair | **Nothing, fully.** The named family carries one combat exchange per pair rather than dozens. This is a real reduction and is stated rather than glossed |
+| `narrow_control_scope_sweep.js` | INV-2's *other* direction: a gate **narrower** than the effect, suppressing a key in a version that has it | **Nothing.** No suite probes this direction. It is the direction this document's Method section already records as undetectable by the census itself, and it is undetected again |
+
+The numbers this document reports from both sweeps stand as measurements taken when they ran; they
+are history, not a claim that the instrument is still available to reproduce them.
 
 `SPEC.md`, *Versions*, invariant 4 requires an effect a version lacks to be inert in the result.
 `tests/version-gating.spec.js` asserts the UI half. This census measures the computation half.
@@ -73,7 +89,8 @@ sites rather than 34.
 All four (B) sites are **wider**, none narrower. This census cannot detect a narrower test — one
 suppressing a key in a version that has it — because it probes out-of-scope pairs only.
 
-**The mirror-image sweep now exists: `tools/narrow_control_scope_sweep.js` (F158).** It asks the
+**The mirror-image sweep existed from F158 until 2026-09-19, when it was deleted** (see the
+retirement note near the top: nothing carries its direction now). It asked the
 complementary question of every key the UI offers in two or more versions: does setting it move a
 number in each version whose control is *visible*? First run, 2026-08-25, over 108 such keys, 435
 visible (calcKey, version) pairs and 21696 exchanges:

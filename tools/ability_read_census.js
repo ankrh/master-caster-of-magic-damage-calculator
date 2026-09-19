@@ -2,7 +2,7 @@
 //   node tools/ability_read_census.js [--sites] [--keys]
 //
 // `SPEC.md`, *Versions*, invariant 4 requires an effect a version lacks to be inert in the result.
-// `tests/version-gating.spec.js` asserts the UI half and `tools/hidden_control_leak_sweep.js`
+// `tests/version-gating.spec.js` asserts the UI half and `tools/unit_checks/hidden_control_gating.js`
 // probes the result half one control at a time. This tool measures the third thing neither can
 // see: **which read sites exist, and which ability key each one actually reads**, so a later round
 // can ask of every site whether its key's scope is stated somewhere.

@@ -53,3 +53,26 @@ implemented at the command line in both files, leaving the library half live for
 That decision settles the one file and leaves the category question open, which is what the
 proposal above is for. The alternative to it remains to apply the rule as written and delete the
 other fourteen.
+
+Document: TESTS.md
+Section: new section after "## 3. citations"
+Change: addition
+Text:
+## 4. comment-quotations
+
+- Command: `node tools/comment_quotation_check.js`
+- Only it can fail: **a quotation in a calculator comment that its cited source does not contain.**
+  Every faithfulness decision in this tree rests on a binary or script excerpt quoted into a comment
+  beside the code it justifies, and the briefing rule requires the source's own words rather than a
+  restatement. Nothing else checks that those words are still the source's. A misquotation reads
+  exactly like evidence, survives review, and is then cited by the next agent as settled.
+- It is immune to the hazard the paused instruments have: correcting a wrong number cannot falsify a
+  quotation, so it raises nothing during a faithfulness migration. It runs in 6s and is in
+  `npm test` before the fixture corpus, so a bad quote fails before a 40s run starts.
+- **What it cannot see:** whether a quotation that *is* verbatim was the right passage to quote, or
+  whether the conclusion drawn beside it follows. It checks fidelity of transcription, nothing more.
+
+Text ends. `package.json`'s `test` script already runs it, ahead of `preset_checks`; merging this
+entry is the registry half. Approved by the user in conversation on 2026-09-19, proposed here rather
+than written directly because `TESTS.md` is contract tier and agents do not add entries to it.
+

@@ -2,11 +2,17 @@
 // affect the result. `tests/version-gating.spec.js` asserts the UI half; this asserts the
 // derivation half, which no suite covered before (F130).
 //
-// The first half is the derive tier of `tools/hidden_control_leak_sweep.js` — the same hidden
+// The first half began as the derive tier of `tools/hidden_control_leak_sweep.js` — the same hidden
 // (source, calcKey, version) pairs over the same shapes, comparing the derived stat record minus the
-// `abilities` echo. The sweep's combat tier stays out of the suite at ~50s; this tier is ~8s.
-// The second half adds the one **combat** shape neither sweep builds (F168), for a cost too
-// small to measure: it is one exchange per pair rather than the sweep's dozens.
+// `abilities` echo, at ~8s against the sweep's ~50s combat tier. **That sweep was deleted on
+// 2026-09-19 and this file is now the only home for the claim.** The second half adds the one
+// **combat** shape the sweep never built (F168), for a cost too small to measure: it is one
+// exchange per pair rather than the sweep's dozens.
+//
+// What went with the sweep is its combat tier's *breadth* — dozens of exchanges per pair rather
+// than one. `Reference docs/Version gating census.md` carries the retirement note and names that
+// reduction, along with the other direction of INV-2 (a gate narrower than the effect) which
+// `narrow_control_scope_sweep.js` probed and which nothing probes now.
 //
 // No preset can reach these inputs, because `updateTypeVisibility` clears a version-gated
 // control before anything reads it. That is why the regression evidence here is a sweep rather
@@ -195,7 +201,7 @@ function runHiddenControlGatingChecks(ctx) {
 
   // --- The one shape neither sweep builds (F168) ---
   //
-  // Every shape above and in `hidden_control_leak_sweep.js` gives both units a conventional
+  // Every shape above gives both units a conventional
   // attack and leaves the defender `normal`/`fantastic`/`hero` with no realm, so no probe ever
   // put a **resist-or-banish touch rider** in front of a **Fantastic defender**. That is the
   // blind spot that hid `dispelEvil`, `exorcise` and then the two defender-side `spiritLink`
