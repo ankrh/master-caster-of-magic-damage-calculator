@@ -1363,6 +1363,23 @@ function dosGazeSelectorMatchesSharedType(input, key) {
 function dosCastAbilityIsActive(value) {
   return value !== false && value !== '' && value !== 'none' && value != null;
 }
+// F310: the native kill-gaze field a card value becomes. 100 is the engine's absence sentinel
+// for `deathgaze` and `stoninggaze` (`Combat.AttackAndWallHelpers.pas`), and everything else -
+// including 0 and the ordinary negatives - is a stated save modifier. An unticked `numcheck`
+// reaches here as `null` and is the absence; anything else must be a number, because the field
+// is an argument to `ResistanceRoll` and a non-number there is not an engine state
+// (CLAUDE.md, *Fail-loud on out-of-range values*).
+const MODERN_CAST_GAZE_ABSENT = 100;
+function nativeKillGazeField(value) {
+  if (value === null || value === undefined) return MODERN_CAST_GAZE_ABSENT;
+  const number = Number(value);
+  if (!Number.isInteger(number)) {
+    throw new Error(`modern cast: kill-gaze card value ${JSON.stringify(value)} is not an integer `
+      + 'save modifier; state an integer or leave the control unticked');
+  }
+  return number;
+}
+
 function nativeAbilityIsActive(value) {
   return typeof value === 'number' ? value !== 0 : dosCastAbilityIsActive(value);
 }
@@ -2301,13 +2318,11 @@ function unitCastDomain(input) {
       // (`identity.js`, N01.a.M) asserts both the round-trip at 3 and 4 and that those inputs
       // raise no reason here, so the narrower refusal is forced by the cell that owns the
       // mapping rather than chosen.
-      if (!dos && source === 'innateAbilities' && key === 'doomGaze') continue;
-      if (!dos && source === 'innateAbilities' && MODERN_CAST_KILL_GAZE_KEYS.includes(key)) {
-        if (!(Number(value) > 0)) {
-          reasons.push(`${source}:${key} at ${value} is clamped out of the native gaze field`);
-        }
-        continue;
-      }
+      // F310 lifted C10.a.M's refusal here. It existed because the seeding above clamped the
+      // ordinary negative card value out of the native field; the field now carries it, so the
+      // whole range round-trips and the kill gazes pass exactly as `doomGaze` does.
+      if (!dos && source === 'innateAbilities'
+        && (key === 'doomGaze' || MODERN_CAST_KILL_GAZE_KEYS.includes(key))) continue;
       if (source !== 'markedAbilities' || key !== 'holyWeapon') reasons.push(`${source}:${key}`);
     }
   }
@@ -2564,8 +2579,21 @@ function buildUnitCastProgram(version) {
           defendchance: 30 + (Number(value.toBlkMod) || 0),
           // N01.a.M: modern gaze strengths are native UnitT fields. Their values are independent
           // of the modern attack channels and are carried through the BaseUnits/Units copy.
-          deathgaze: Math.max(0, Number(value.innateAbilities?.deathGaze) || 0),
-          stoninggaze: Math.max(0, Number(value.innateAbilities?.stoningGaze) || 0),
+          // F310: **the two kill-gaze fields encode absence as 100, not 0.**
+          // `deathgaze +$038; 100 = absent` and `stoninggaze +$03C; 100 = absent`
+          // (`Combat.AttackAndWallHelpers.pas`), and the engine's own presence test is
+          // `Units[u].stoninggaze <> 100` ($005954CD) / `<> 100` ($005954FB), never `> 0`. The
+          // value itself is the **save modifier**: `ResistanceRoll(du, realm, Units[au].stoninggaze,
+          // ...)` ($005B2738) and `i := GetEffectiveResistance(u, realm, True) + save`
+          // ($00595D03/$00595D08), so a negative makes the target likelier to be killed. That is
+          // exactly the card's quantity, and `Math.max(0, ...)` destroyed it twice over: it
+          // clamped the ordinary negative to 0, and it used 0 for "absent" where the engine reads
+          // 0 as *present at no modifier*. An unticked `numcheck` is `null` (`card_state.js`), so
+          // `null` is the absence the sentinel stands for.
+          // `doomgaze +$040; 0 = absent` is the odd one out and keeps its clamp: it is a
+          // non-negative strength, not a modifier.
+          deathgaze: nativeKillGazeField(value.innateAbilities?.deathGaze),
+          stoninggaze: nativeKillGazeField(value.innateAbilities?.stoningGaze),
           doomgaze: Math.max(0, Number(value.innateAbilities?.doomGaze) || 0),
           // N01.b.M: the six modern touch/rider values live on the global AttackFlagsT record;
           // the channel records are present as independent native storage even when empty.
@@ -4794,6 +4822,16 @@ function qualifyUnitCastInputs(input, program) {
         && MODERN_CAST_RIDER_KEYS.includes(cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/Script source/CAS reference/Typedec.pas' };
+      // F310. Lifting C10.a.M's clause in `unitCastQualificationReasons` was **not enough on its
+      // own**: a stated kill gaze also raised an input cell with no coverage entry, and that half
+      // of the ledger refused the run whatever the input clause said. Re-deriving the refusal
+      // found the two halves; the row named only the first. `doomGaze` sits in the same gap and is
+      // deliberately left there — it is a different field with different semantics (`+$040;
+      // 0 = absent`, a non-negative strength) and widening the domain to it is not this row's.
+    } else if (input.version.startsWith('com2') && cell.category === 'innateAbilities'
+        && MODERN_CAST_KILL_GAZE_KEYS.includes(cell.key.split(':')[1])) {
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/Caster binary/Combat.AttackAndWallHelpers.pas' };
     } else if (cell.category === 'innateAbilities'
         && input.version === 'com2_warlord_1.5.12.9'
         && MODERN_CUSTOM_ATTRIBUTE_KEYS.includes(cell.key.split(':')[1])) {

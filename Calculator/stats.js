@@ -3322,14 +3322,15 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // field that later combat resolution consumes.
   if (castMode && isCoM2) {
     const nativeGaze = {
+      // F310: the presence test is the engine's own, `<> 100`, not `> 0`. Reading it as `> 0`
+      // published `null` for every ordinary kill-gaze card, whose modifier is negative, and so
+      // deleted the gaze the record was carrying.
       ...(Object.prototype.hasOwnProperty.call(combatAbilitiesBase, 'stoningGaze')
-        || statUnit.stoninggaze > 0
-        ? { stoningGaze: statUnit.stoninggaze > 0 && statUnit.stoninggaze !== 100
-          ? statUnit.stoninggaze : null } : {}),
+        || statUnit.stoninggaze !== 100
+        ? { stoningGaze: statUnit.stoninggaze !== 100 ? statUnit.stoninggaze : null } : {}),
       ...(Object.prototype.hasOwnProperty.call(combatAbilitiesBase, 'deathGaze')
-        || statUnit.deathgaze > 0
-        ? { deathGaze: statUnit.deathgaze > 0 && statUnit.deathgaze !== 100
-          ? statUnit.deathgaze : null } : {}),
+        || statUnit.deathgaze !== 100
+        ? { deathGaze: statUnit.deathgaze !== 100 ? statUnit.deathgaze : null } : {}),
       doomGaze: statUnit.doomgaze,
     };
     combatAbilitiesBase = { ...combatAbilitiesBase, ...nativeGaze };

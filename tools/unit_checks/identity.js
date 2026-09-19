@@ -1842,6 +1842,47 @@ function runModernCastGazeRecordChecks(ctx) {
     }
     assert(message.includes('persistent modern gaze record.doomgaze'),
       `${version}: missing native modern gaze field fails before recalculation`);
+
+    // F310. The two cases the suite could not reach while the seeding clamped at zero, and the
+    // ones the ordinary card is: a **negative** save modifier, and **absence**. `100 = absent`
+    // for both kill-gaze fields (`Combat.AttackAndWallHelpers.pas`), and the value is the `save`
+    // argument `ResistanceRoll` adds to the target's resistance, so a negative is the usual shape
+    // and 0 is a stated gaze at no modifier rather than no gaze. Doom Gaze keeps `0 = absent`
+    // and is asserted beside them so the difference between the two encodings stays stated.
+    const ordinary = baseUnitInput({ version,
+      innateAbilities: { stoningGaze: -3, deathGaze: -1, doomGaze: 0 } });
+    ordinary.version = version;
+    const ordinaryState = ctx.createCastState(version, program.prepare(ordinary));
+    program.initialize(ordinaryState);
+    assertEqual(ordinaryState.calculated.units[0].stoninggaze, -3,
+      `${version}: an ordinary negative Stoning Gaze reaches the native field intact`);
+    assertEqual(ordinaryState.calculated.units[0].deathgaze, -1,
+      `${version}: an ordinary negative Death Gaze reaches the native field intact`);
+    assertEqual(ordinaryState.calculated.units[0].doomgaze, 0,
+      `${version}: Doom Gaze keeps its own 0-is-absent encoding`);
+    const ordinaryPublished = program.publish(ordinaryState);
+    assertEqual(ordinaryPublished.abilities.stoningGaze, -3,
+      `${version}: the negative modifier is published back, not deleted`);
+    assertEqual(ordinaryPublished.abilities.deathGaze, -1,
+      `${version}: the negative Death Gaze modifier is published back`);
+    assert(ctx.unitCastDomain(ordinary).reasons.every(reason => !reason.startsWith('innateAbilities:')),
+      `${version}: an ordinary kill-gaze card is admitted, not refused at qualification`);
+
+    const absent = baseUnitInput({ version, innateAbilities: {} });
+    absent.version = version;
+    const absentState = ctx.createCastState(version, program.prepare(absent));
+    program.initialize(absentState);
+    assertEqual(absentState.calculated.units[0].stoninggaze, 100,
+      `${version}: an unstated Stoning Gaze is the engine's 100 sentinel, not 0`);
+    assertEqual(absentState.calculated.units[0].deathgaze, 100,
+      `${version}: an unstated Death Gaze is the engine's 100 sentinel, not 0`);
+    assertEqual(absentState.calculated.units[0].doomgaze, 0,
+      `${version}: an unstated Doom Gaze is 0, which is its own absence`);
+    const absentPublished = program.publish(absentState);
+    assertEqual(absentPublished.abilities.stoningGaze, undefined,
+      `${version}: the sentinel publishes no Stoning Gaze at all`);
+    assertEqual(absentPublished.abilities.deathGaze, undefined,
+      `${version}: the sentinel publishes no Death Gaze at all`);
   }
 }
 
