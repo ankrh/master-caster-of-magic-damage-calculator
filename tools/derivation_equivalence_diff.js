@@ -1,3 +1,10 @@
+// ## PAUSED 2026-09-19 — paused with the instrument it reads
+//
+// It compares two `derivation_equivalence.js` digests, and that tool is paused, so there are no
+// digests to compare. The reason is in its header: across the cast-model migration a moved case is
+// usually a wrong answer becoming a right one, which neither tool can tell from a regression.
+// **An agent does not lift this.** The user does, together with the other file's pause.
+//
 // Compare two derivation_equivalence.js digests. Run:
 //   node tools/derivation_equivalence_diff.js <before.json> <after.json> [maxReports]
 //
@@ -19,6 +26,11 @@ const {
   formatScope, refusalCensus, isRefusal, assertCorpusCanSpeak, REFUSAL_SHARE_BUDGET,
 } = require('./derivation_equivalence');
 
+throw new Error('tools/derivation_equivalence_diff.js is PAUSED (2026-09-19, by the user) with '
+  + 'the instrument it reads. See the block at the top of tools/derivation_equivalence.js for why '
+  + 'and for what to use instead. An agent does not lift this pause.');
+
+/* eslint-disable no-unreachable */
 const [beforePath, afterPath, maxArg] = process.argv.slice(2);
 if (!beforePath || !afterPath) {
   console.error('usage: node tools/derivation_equivalence_diff.js <before.json> <after.json> [maxReports]');

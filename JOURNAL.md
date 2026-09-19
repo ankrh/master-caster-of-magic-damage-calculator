@@ -345,10 +345,13 @@ Named rather than defaulted: `wallOfFire` qualifies on 1.31 alone, and the row s
 other two.
 
 Both of that combination's open predicates were F312's. F312 found that the second bonus is the
-**strategic-combat** siege term (Insecticide IW084) and therefore out of scope, which is why
-`cityWalls` needs no guard on any build - see the F312 entry above. **That argument bears on this
-refusal too**, and it was left standing rather than flipped: it is this row's, the `DS:0xC520`
-writer is still unlocated, and refusing asserts less than qualifying does.
+**strategic-combat** siege term (Insecticide IW084) and therefore out of scope - see the F312 entry
+above. **That removed this refusal's only basis, and the refusal is now lifted**; G03.D closed with
+it. The reader enumeration that settled it is in the bullet's own comment: three readers of
+`battlefield->wall_of_fire` in the whole corpus, `unitcalc.c` holding none of them. Note the second
+reader, the AI movement restriction, is on 1.31 *and* 1.60 while 1.31 always qualified - so it was
+never what separated the builds, which is worth knowing before anyone tries to reconstruct the
+refusal's reasoning from the addresses alone.
 
 **A near miss worth recording.** The first cut selected native execution with
 `contextValueIsActive(input.chaosSurge)`, the predicate G01.D's boolean globals use. Chaos Surge is

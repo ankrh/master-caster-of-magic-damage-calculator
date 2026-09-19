@@ -1,3 +1,27 @@
+// ## PAUSED 2026-09-19 — the user paused this instrument until further notice
+//
+// **Do not run it, and do not unpause it.** The reason is not that it is broken. Across the
+// cast-model migration the two execution paths legitimately disagree: a case that moves is usually
+// a run transitioning from the flat path's wrong answer to the executor's right one, which is the
+// migration working. This instrument cannot tell that apart from a regression — it reports that a
+// number changed, never whether the new one is better — so during the migration its output is
+// expensive noise that misleads whoever reads it.
+//
+// Pausing follows `TESTS.md`'s own precedent for entries 4-11: paused, not retired. The library
+// half below stays live and is unaffected, because `tools/unit_checks/backlog_checks.js` — a named
+// family in `TESTS.md` entry 2, run by `npm test` — requires `enumerateCases`, `scopeCollector`,
+// `BOUNDARY_FIELD_PLAN` and the two guards from here for its F259.1/F259.2 assertions. Only the
+// command-line digest run is refused. That is also why this file was **not** moved to an archive
+// directory: moving it breaks `npm test`.
+//
+// **An agent does not lift this**, does not run it "just to check", and does not add an escape
+// hatch. The user lifts it by deleting this block and the refusal in `main()`.
+//
+// What to use instead, for a change that claims to move no number: the named suites. A change with
+// fixtures that reach it is checked by `node tools/preset_checks.js`, which compares against
+// authored expected values and so can say an answer is *wrong* rather than merely *different*.
+// A change with no fixture that reaches it is reported as unvalidated, not as passing.
+//
 // Arithmetic-equivalence digest for deriveUnitStats. Run:
 //   node tools/derivation_equivalence.js <out.json>
 //
@@ -38,7 +62,16 @@
 // `assertCorpusCanSpeak` on the refusal share, `assertBoundaryFieldsAccountedFor` on a boundary
 // field that is neither varied nor declared unvaried (F259.2).
 //
-// Cost: ~63000 derivations, ~32s. It is a diagnostic run per item, not part of any suite.
+// Cost: ~63000 derivations. Measured 9m19s on 2026-09-19 (Windows laptop); an earlier header
+// claimed ~32s, which is stale enough to mislead someone into planning around it. It is a
+// diagnostic run per item, not part of any suite and not named in `TESTS.md`.
+//
+// **Because nothing runs it routinely, its own exemptions rot.** `BOUNDARY_FIELD_PLAN`'s
+// `notVaried` reasons are claims about the calculator that were true when written; the F259.2
+// guard checks only that a reason *exists*, never that it is still true. `wallOfFire` carried
+// "no `deriveUnitStats` read exists" long after G03.D gave `unitCastDomain` an `input:` loop that
+// reads it, so this tool would have reported a clean zero over 63000 cases while never stating the
+// one field under test. Recheck a `notVaried` reason before leaning on a zero that depends on it.
 
 'use strict';
 
@@ -295,11 +328,15 @@ const BOUNDARY_FIELD_PLAN = {
   // and digests from before the identity axis still diff (see `IDENTITIES`).
   unitType: { heldReason: 'superseded by the `identity` record, which is what the boundary states '
     + 'and what the identity axis varies; the token is kept so pre-2026-08-25 digests still diff.' },
-  // Declared unvaried, with the reason. Stating a field no reader takes would be coverage the run
-  // does not have — the `chaosChannels` pathology this same scope block reports (F182).
-  wallOfFire: { notVaried: 'no `deriveUnitStats` read exists: `combat.js` takes it as an attack '
-    + 'option (`opts.wallOfFire`), and this digest ranges over the stat derivation only. A zero '
-    + 'here says nothing about Wall of Fire, and stating the field would not change that.' },
+  // **This entry was a stale exemption and is now varied.** It read "no `deriveUnitStats` read
+  // exists: `combat.js` takes it as an attack option (`opts.wallOfFire`), and this digest ranges
+  // over the stat derivation only", which was true when written and stopped being true when G03.D
+  // gave `unitCastDomain` an `input:` loop that reads `input.wallOfFire` and refuses on it — a
+  // read that selects flat versus cast execution, and so can move every derived value at once.
+  // The F259.2 guard did not catch it: a declared field passes whatever its reason says, so the
+  // reason is the part that rots. Any `notVaried` entry here is a claim about the code that has to
+  // be rechecked, not a settled fact.
+  wallOfFire: { values: [true] },
 };
 
 // Every generated case states the two source halves the card boundary supplies.
@@ -416,6 +453,7 @@ function baseInput(context, version, over) {
     enemyEyeOfHeaven: false,
     hurricane: false,
     poxHost: false,
+    wallOfFire: false,
     irrecoverableDamage: 0,
     undeadDamage: 0,
     baseBonusHp: 0,
@@ -1077,7 +1115,20 @@ function run() {
   return { cases, results, scope };
 }
 
+// Paused 2026-09-19 by the user; see the block at the top of this file. The refusal is here, at
+// the command line, so every library consumer keeps working.
+const PAUSED = 'tools/derivation_equivalence.js is PAUSED (2026-09-19, by the user) and must not '
+  + 'be run. Across the cast-model migration a moved case is usually the flat path\'s wrong answer '
+  + 'becoming the executor\'s right one, which this instrument cannot tell from a regression, so '
+  + 'its output is noise that misleads. Use the named suites instead: `node tools/preset_checks.js` '
+  + 'compares against authored values and can say an answer is wrong, not merely different. If no '
+  + 'fixture reaches your change, report it as unvalidated rather than running this. An agent does '
+  + 'not lift this pause \u2014 the user does, by deleting the block at the top of this file and this '
+  + 'refusal. The library exports are unaffected and backlog_checks.js still uses them.';
+
 function main() {
+  throw new Error(PAUSED);
+  /* eslint-disable no-unreachable */
   const out = process.argv[2];
   if (!out) {
     console.error('usage: node tools/derivation_equivalence.js <out.json>');

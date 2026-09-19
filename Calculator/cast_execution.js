@@ -397,23 +397,31 @@ function dosG01ContextKeyInScope(version, key) {
 //   `dos_stat_schedule.js` already positions `c:blazingMarch` there. The key is CoM 1's alone among
 //   the DOS builds because the two MoM builds compile that slot as Metal Fires, which is C08.D's
 //   cell, not this row's.
-// - **Wall of Fire.** `battlefield->wall_of_fire`. On 1.31 no unit-stat routine reads it: the only
-//   reads are `Check_Wall_Of_Fire_Attack` (131:0x9EDB1, the crossing damage the calculator models
-//   as its own combat phase) and the AI movement restriction at 131:0x8A99D, movement being out of
-//   the calculator's scope. **CP 1.60 and CoM 1 are not qualified here**, and the reason is named
-//   rather than defaulted: their `Calc_Battlefield_Bonuses` city gate reads the same word —
-//   "CP and CoM require either `walled` or `wall_of_fire` and add 2 instead (`0x9A98F..0x9A9CF` CP;
-//   `0x9A98F..0x9A9CA` CoM)" against 1.31's unconditional city-side +3 (`R6.5d.evidence.md`,
-//   finding 2) — so on those two builds a stated Wall of Fire is a term of a *second* city defense
-//   bonus, the one that is a recompute write.
+// - **Wall of Fire.** `battlefield->wall_of_fire`. **No DOS unit-stat routine reads it on any
+//   build**, which is the whole test this group applies, and the word has exactly three readers in
+//   the reconstructed corpus. `unitcalc.c` contains none of them.
 //
-//   **F312 identified that second bonus and the identification bears on this refusal.** It is the
-//   strategic-combat siege bonus — Insecticide IW084, which CP inherits through Unofficial Patch
-//   1.50 — and strategic combat is the auto-resolved path, outside the calculator's scope. The
-//   argument that qualified `cityWalls` on every build therefore applies to `wallOfFire` here too,
-//   and this refusal is probably unnecessary. It is **left standing**: it is this row's to lift,
-//   not F312's, and refusing asserts less than qualifying does. The full reading is in the
-//   `card:CityWalls` comment below.
+//   | Reader | Builds | What it is |
+//   |---|---|---|
+//   | `Check_Wall_Of_Fire_Attack` (131:0x9EDB1, 160:=, com1:=) | all three | the crossing damage, which the calculator builds as its own combat phase |
+//   | the AI movement restriction (131:0x8A99D, 160:=, com1:—) | 131, 160 | `Update_Move_Map_City_Area_Restrictions`' caller; movement is out of scope |
+//   | `Calc_Battlefield_Bonuses`' city gate (160:0x9A995, com1:=) | 160, CoM 1 | the strategic-combat siege bonus, out of scope |
+//
+//   **CP 1.60 and CoM 1 were refused here until F312, and the refusal is now lifted.** It rested on
+//   the third reader: those builds' gate became `combat_structure == CITY && (walled ||
+//   wall_of_fire) && defender` with `bu->defense += 2`, against 1.31's unconditional city-side `+3`
+//   (`R6.5d.evidence.md`, finding 2), so a stated Wall of Fire looked like a term of an in-scope
+//   unit-stat write the executor does not make. F312 identified that write as Insecticide IW084's
+//   **strategic-combat** siege bonus — "Defending units now get Defense +2 during sieges in
+//   strategic combat if the City has either City Walls or a Wall of Fire", which CP inherits
+//   through Unofficial Patch 1.50 — and strategic combat is the auto-resolved path. See the
+//   `card:CityWalls` comment below, and `Engine verification evidence.md` A34 for the assumption
+//   that identification rests on and what would overturn it.
+//
+//   With that reader out of scope the three builds no longer differ in anything this group tests,
+//   so the version narrowing went with the refusal: `dosG03ContextKeyInScope` admits `wallOfFire`
+//   on all three. The lift is G03.D's own closure, not F312's — F312 supplied the evidence and
+//   flagged it rather than flipping another row's cell.
 // - **Chaos Surge.** Already qualified on every DOS build before this row, through the shared DOS
 //   globals list in `unitCastDomain`. It moves here so the cell has one home and its own evidence
 //   — the constructor blocks at 131:0x8F113/0x8F138, 160:= and CoM 1's relocated one, which
@@ -430,8 +438,9 @@ function dosG03AbilityKeyInScope(version, source, key) {
   return DOS_G03_MARKED_KEYS.includes(key);
 }
 function dosG03ContextKeyInScope(version, key) {
-  if (version.startsWith('com2') || !DOS_G03_CONTEXT_KEYS.includes(key)) return false;
-  return key === 'wallOfFire' ? version === 'mom_1.31' : true;
+  // Both keys, all three DOS builds. `wallOfFire` was 1.31's alone until F312 settled the third
+  // reader above; nothing this group tests distinguishes the builds now.
+  return !version.startsWith('com2') && DOS_G03_CONTEXT_KEYS.includes(key);
 }
 // F312: `card:CityWalls`. **Two engine blocks read a city wall, and only one of them is tactical
 // combat.** The row that filed this cell described the calculator as applying "a per-attack
@@ -500,9 +509,9 @@ function dosG03ContextKeyInScope(version, key) {
 // flagged rather than flipped.
 function dosG03Evidence(key) {
   // Blur and the Wall of Fire crossing check are `combat.c` bodies; Blazing March and Chaos Surge
-  // are `unitcalc.c` recompute blocks. R6.5d belongs to the *refusal* of `wallOfFire` on 1.60 and
-  // CoM 1 and is cited there, not here: this function is reached only where the cell qualifies,
-  // and on 1.31 the arm R6.5d documents has no `wall_of_fire` term at all.
+  // are `unitcalc.c` recompute blocks. R6.5d is not cited here even now that every build reaches
+  // this function: it documents the strategic-combat arm, which is out of scope, while what a
+  // qualified `wallOfFire` run actually reaches is the crossing check in `combat.c`.
   return key === 'blur' || key === 'wallOfFire'
     ? 'Reference docs/DOS reconstructed/combat.c'
     : 'Reference docs/DOS reconstructed/unitcalc.c';
@@ -4829,8 +4838,8 @@ function qualifyUnitCastInputs(input, program) {
         evidence: dosG03Evidence(cell.key.split(':')[1]) };
     } else if (!input.version.startsWith('com2') && cell.key.startsWith('input:')
         && dosG03ContextKeyInScope(input.version, cell.key.slice(6).split('.')[0])) {
-      // G03.D. Chaos Surge's constructor blocks and 1.31's Wall of Fire, whose only DOS reads are
-      // outside every unit-stat routine.
+      // G03.D. Chaos Surge's constructor blocks and Wall of Fire on every DOS build, whose only
+      // DOS reads are outside every unit-stat routine.
       //
       // **This clause refines an evidence locator; it is not what refuses anything.** Both keys are
       // in `inputRoots`, so the generic clause at the end of this chain already covers them as

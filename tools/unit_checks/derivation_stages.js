@@ -916,20 +916,21 @@ function runCastExecutionChecks(ctx) {
       assertEqual(g03Reasons(march), 'Outside shared cast closure: markedAbilities:blazingMarch',
         `${version}: Blazing March is the sole reason the run is refused`);
     }
-    // Wall of Fire is 1.31's alone. On CP 1.60 and CoM 1 `Calc_Battlefield_Bonuses` reads
-    // `battlefield->wall_of_fire` in the city-defense gate (`R6.5d.evidence.md`, finding 2), a
-    // combination with `card:CityWalls` that G04 owns, so the run stays flat and says so.
-    if (version === 'mom_1.31') {
-      const fire = ctx.deriveUnitStats(g03Card(version, { wallOfFire: true }));
-      assertEqual(fire.castExecution.mode, 'cast',
-        `${version}: no 1.31 unit-stat routine reads battlefield->wall_of_fire`);
-    } else {
-      const fire = ctx.deriveUnitStats(g03WithPilot(version, { wallOfFire: true }));
-      assertEqual(fire.castExecution.mode, 'flat',
-        `${version}: Wall of Fire keeps an otherwise qualified run flat`);
-      assertEqual(g03Reasons(fire), 'Outside shared cast closure: input:wallOfFire',
-        `${version}: the city-defense gate's wall_of_fire term is the sole reason`);
-    }
+    // Wall of Fire, every DOS build's since G03.D's remainder closed. The word has three readers
+    // and `unitcalc.c` holds none of them: the crossing check the calculator builds as its own
+    // phase, the AI movement restriction, and `Calc_Battlefield_Bonuses`' city gate - which F312
+    // identified as the strategic-combat siege bonus (Insecticide IW084), out of scope. That third
+    // reader was the whole of the CP 1.60 / CoM 1 refusal, so the version narrowing went with it.
+    const fire = ctx.deriveUnitStats(g03Card(version, { wallOfFire: true }));
+    assertEqual(fire.castExecution.mode, 'cast',
+      `${version}: no DOS unit-stat routine reads battlefield->wall_of_fire`);
+    // The asymmetry that used to sit here is gone, and its absence is the claim: a card stating
+    // Wall of Fire must raise **no** reason on any DOS build, not merely select the program on the
+    // strength of something else. `g03Card` states no other migrated feature, so `mode: 'cast'`
+    // above is already that - but the reasons list is asserted empty by equality as well, because
+    // a future rejection added for an unrelated key would otherwise flip this check silently.
+    assertEqual(g03Reasons(fire), '',
+      `${version}: a stated Wall of Fire is the whole input and raises no reason`);
     // F312. `card:CityWalls`, the input that stands beside `wallOfFire` here. It qualifies on
     // every build, including the two that refuse `wallOfFire`, and that asymmetry is the claim.
     // `Calc_Battlefield_Bonuses`' city term is the strategic-combat siege bonus (Insecticide
