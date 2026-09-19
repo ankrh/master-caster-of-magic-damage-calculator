@@ -153,6 +153,11 @@ const MODERN_CAST_RIDER_KEYS = Object.freeze([
 // one of them — it is a non-negative strength and does round-trip. The refusal and the measurement
 // behind it are at the qualification clause in `unitCastQualificationReasons`.
 const MODERN_CAST_KILL_GAZE_KEYS = Object.freeze(['stoningGaze', 'deathGaze']);
+// All three gaze card keys. Kept separate from the pair above because the two lists answer
+// different questions and only one of them is about absence: `doomGaze` is `+$040; 0 = absent`,
+// so a stated 0 really is no gaze and it must **not** join the zero-exemption the kill gazes take.
+// Qualification and coverage, on the other hand, are the same question for all three.
+const MODERN_CAST_GAZE_KEYS = Object.freeze([...MODERN_CAST_KILL_GAZE_KEYS, 'doomGaze']);
 // N02/N03/N04/N05: the remaining UnitT ability members used by the native consumers.  The
 // spelling on the right is the field spelling in CAS Typedec.pas; the calculator keeps its
 // public camel-case names on the stat record and projects them at the native record boundary.
@@ -2319,10 +2324,9 @@ function unitCastDomain(input) {
       // raise no reason here, so the narrower refusal is forced by the cell that owns the
       // mapping rather than chosen.
       // F310 lifted C10.a.M's refusal here. It existed because the seeding above clamped the
-      // ordinary negative card value out of the native field; the field now carries it, so the
-      // whole range round-trips and the kill gazes pass exactly as `doomGaze` does.
-      if (!dos && source === 'innateAbilities'
-        && (key === 'doomGaze' || MODERN_CAST_KILL_GAZE_KEYS.includes(key))) continue;
+      // ordinary negative card value out of the native field; the field now carries it, so all
+      // three gazes pass this half alike.
+      if (!dos && source === 'innateAbilities' && MODERN_CAST_GAZE_KEYS.includes(key)) continue;
       if (source !== 'markedAbilities' || key !== 'holyWeapon') reasons.push(`${source}:${key}`);
     }
   }
@@ -4823,13 +4827,15 @@ function qualifyUnitCastInputs(input, program) {
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/Script source/CAS reference/Typedec.pas' };
       // F310. Lifting C10.a.M's clause in `unitCastQualificationReasons` was **not enough on its
-      // own**: a stated kill gaze also raised an input cell with no coverage entry, and that half
-      // of the ledger refused the run whatever the input clause said. Re-deriving the refusal
-      // found the two halves; the row named only the first. `doomGaze` sits in the same gap and is
-      // deliberately left there — it is a different field with different semantics (`+$040;
-      // 0 = absent`, a non-negative strength) and widening the domain to it is not this row's.
+      // own**: a stated gaze also raises an input cell, and `qualifyCastProgram` refuses any cell
+      // with no entry here whatever the input clause said. The reason clause had exempted
+      // `doomGaze` since it was written, so that exemption had never once taken effect — this
+      // half was closing the door behind it. All three gaze fields round-trip
+      // (`stoninggaze`/`deathgaze` through `nativeKillGazeField`, `doomgaze` through its own
+      // `max(0, …)`, which is right for a non-negative strength whose absence is 0), so all three
+      // are covered together.
     } else if (input.version.startsWith('com2') && cell.category === 'innateAbilities'
-        && MODERN_CAST_KILL_GAZE_KEYS.includes(cell.key.split(':')[1])) {
+        && MODERN_CAST_GAZE_KEYS.includes(cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/Caster binary/Combat.AttackAndWallHelpers.pas' };
     } else if (cell.category === 'innateAbilities'

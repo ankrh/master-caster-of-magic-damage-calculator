@@ -1831,6 +1831,27 @@ function runModernCastGazeRecordChecks(ctx) {
       `${version}: publication reads native Doom Gaze`);
     assert(ctx.unitCastDomain(input).reasons.every(reason => !reason.startsWith('innateAbilities:')),
       `${version}: modern gaze inputs are admitted native fields`);
+    // Qualification refuses on two independent halves, and this suite asserted only the reason
+    // list. `castInputCells` raises a cell per stated control and `qualifyCastProgram` marks any
+    // cell with no `program.coverage` entry unresolved, which drops the run to the flat path
+    // whatever the reasons say. That is how `doomGaze` stayed refused for as long as its reason
+    // clause existed: the clause exempted it and the coverage half closed the door behind it, so
+    // the exemption never once took effect. Asserting the selected mode is what sees both halves.
+    // The card has to be one that otherwise qualifies, or every cell is refused for the other
+    // reason and the assertion says nothing: a stated race, the modern record's own attack shape,
+    // and a migrated cast to select at all.
+    for (const key of ['stoningGaze', 'deathGaze', 'doomGaze']) {
+      const solo = baseUnitInput({ version, race: 'Barbarian', atk: 0, hp: 10, figs: 2,
+        modernAttacks: {}, markedAbilities: { haste: true },
+        innateAbilities: { [key]: key === 'doomGaze' ? 4 : -3 } });
+      solo.version = version;
+      const selected = ctx.selectUnitCastExecution(solo);
+      const unresolved = selected.qualification().cells.filter(cell => cell.status === 'unresolved');
+      assertEqual(unresolved.map(cell => cell.key).join(','), '',
+        `${version}: a stated ${key} leaves no unresolved qualification cell`);
+      assertEqual(selected.mode, 'cast',
+        `${version}: a card stating ${key} reaches modern cast execution`);
+    }
 
     const missing = program.prepare(input);
     delete missing.persistent.units[0].doomgaze;
