@@ -1,3 +1,4 @@
+// INSTRUMENT: one fixture, from its `expected` block to the resolved distribution. Read by whoever is debugging that fixture.
 'use strict';
 
 // One fixture, from the shipped `expected` block's neighbours to the numbers a runner compares.

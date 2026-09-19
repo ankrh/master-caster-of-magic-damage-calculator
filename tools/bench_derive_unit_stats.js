@@ -1,3 +1,4 @@
+// INSTRUMENT: deriveUnitStats throughput. Read by nobody on a schedule; performance is not a project goal.
 // Benchmark for deriveUnitStats. Run: node tools/bench_derive_unit_stats.js
 //
 // Why this exists: the R1 step runner allocates and indirects where the phase buckets did

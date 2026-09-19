@@ -8,6 +8,19 @@
 //                 naming one live subtask in TASKS.md, and is deleted when that
 //                 subtask closes.
 //
+// An **instrument** is neither, because it is not a test: it measures and reports
+// and asserts nothing, so there is nothing for it to fail. It lives outside the
+// test directories and declares itself on its first line:
+//
+//   // INSTRUMENT: <what it measures>. Read by <who>.
+//
+// This tool lists instruments by that line rather than by filename, which is the
+// point of the line: a check-shaped file in tools/ that neither a Command names
+// nor a marker claims is now a PROBLEM, not an advisory. Before the marker
+// existed the sweep matched `_check|_checks|_audit` filenames, which missed every
+// instrument not named that way and wrongly flagged the three files `npm run
+// citations` runs.
+//
 // Both directions have to hold, and only one of them is about files:
 //
 //   file -> registry   a test file named by no entry and scheduled by nothing.
@@ -185,22 +198,64 @@ function main(argv) {
     for (const n of unnamedSuites) L.push(`  ${n}`);
   }
 
-  // Advisory: a check-shaped script in tools/ that no Command names runs in no
-  // verification cycle. Not counted as a problem — tools/ also holds diagnostics,
-  // and which is which is a judgment this tool does not make.
-  const orphanScripts = fs.readdirSync(path.join(ROOT, 'tools'))
-    .filter((n) => /_(check|checks|audit)\.js$/.test(n))
-    .map((n) => `tools/${n}`)
-    .filter((rel) => !named.has(rel) && rel !== 'tools/test_list_audit.js')
-    .sort();
-  if (orphanScripts.length) {
-    L.push('');
-    L.push(`check-shaped scripts in tools/ that no Command names: ${orphanScripts.length}`);
-    for (const rel of orphanScripts) L.push(`  ${rel}`);
-    L.push('  (advisory: a check nobody runs, or a diagnostic — decide which)');
+  // An entry's Command may be an npm script (`npm run citations`, `npm test`), which
+  // names its files only through package.json. Resolving it is what stops the three
+  // files that script runs from reading as orphans — they are named, one level down.
+  const scriptNamed = new Set(named);
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    const scripts = pkg.scripts || {};
+    const expand = (text, depth) => {
+      if (depth > 4) return;
+      for (const m of text.matchAll(/tools\/[\w.-]+\.js/g)) scriptNamed.add(m[0]);
+      for (const m of text.matchAll(/npm run ([\w:-]+)/g)) {
+        if (scripts[m[1]]) expand(scripts[m[1]], depth + 1);
+      }
+    };
+    for (const claim of [...scriptNamed]) {
+      for (const [name, body] of Object.entries(scripts)) {
+        if (claim === `npm run ${name}` || claim === 'npm test') expand(body, 0);
+      }
+    }
+    for (const body of Object.values(scripts)) {
+      if (/tools\/|npm run /.test(body)) expand(body, 0);
+    }
+  } catch (err) {
+    throw new Error(`test_list_audit: package.json could not be read (${err.message}); a Command `
+      + 'that is an npm script cannot be resolved, and every file it runs would read as an orphan');
   }
 
-  const bad = stale.length + unaccounted.length + deadPaths.length + deadOnly.length;
+  // Instruments declare themselves on line one. They are listed, never counted as a
+  // problem: an instrument is not coverage and is not pretending to be.
+  const toolFiles = fs.readdirSync(path.join(ROOT, 'tools'))
+    .filter((n) => n.endsWith('.js')).sort();
+  const instruments = [];
+  const unclaimed = [];
+  for (const name of toolFiles) {
+    const rel = `tools/${name}`;
+    if (rel === 'tools/test_list_audit.js' || scriptNamed.has(rel)) continue;
+    const firstLine = (fs.readFileSync(path.join(ROOT, 'tools', name), 'utf8')
+      .split('\n').find((l) => l.trim() && !l.startsWith('#!')) || '').trim();
+    if (/^\/\/\s*INSTRUMENT:/.test(firstLine)) {
+      instruments.push(`${rel} — ${firstLine.replace(/^\/\/\s*INSTRUMENT:\s*/, '')}`);
+    } else if (/_(check|checks|audit|sweep|census)\.js$/.test(name)) {
+      unclaimed.push(rel);
+    }
+  }
+  if (instruments.length) {
+    L.push('');
+    L.push(`instruments (measure and report; not coverage): ${instruments.length}`);
+    for (const row of instruments) L.push(`  ${row}`);
+  }
+  if (unclaimed.length) {
+    L.push('');
+    L.push(`CHECK-SHAPED FILES THAT ARE NEITHER NAMED NOR DECLARED AN INSTRUMENT: ${unclaimed.length}`);
+    for (const rel of unclaimed) L.push(`  ${rel}`);
+    L.push('  (name it in a TESTS.md Command, mark it `// INSTRUMENT: ...`, or delete it)');
+  }
+
+  const bad = stale.length + unaccounted.length + deadPaths.length + deadOnly.length
+    + unclaimed.length;
   L.push('');
   L.push(bad === 0 ? 'Every test is accounted for in both directions.' : `${bad} problem(s).`);
   console.log(L.join('\n'));

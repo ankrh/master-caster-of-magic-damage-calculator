@@ -1,3 +1,4 @@
+// INSTRUMENT: before/after digest of every derived value over a generated case list. PAUSED 2026-09-19 - see the block below.
 // ## PAUSED 2026-09-19 — the user paused this instrument until further notice
 //
 // **Do not run it, and do not unpause it.** The reason is not that it is broken. Across the

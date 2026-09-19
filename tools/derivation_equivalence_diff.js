@@ -1,3 +1,4 @@
+// INSTRUMENT: structural diff of two derivation_equivalence digests. PAUSED 2026-09-19 with the instrument it reads.
 // ## PAUSED 2026-09-19 — paused with the instrument it reads
 //
 // It compares two `derivation_equivalence.js` digests, and that tool is paused, so there are no

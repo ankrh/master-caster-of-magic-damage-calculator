@@ -1,3 +1,4 @@
+// INSTRUMENT: the four drift classes (predicates, readers, enums, writeonly). Read by the TASKS rows it produced - F146 is its `readers` class.
 'use strict';
 
 // Drift-class sweep (T13, step two). Diagnostic, not part of `npm test`.

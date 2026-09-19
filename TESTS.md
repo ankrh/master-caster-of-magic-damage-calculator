@@ -3,11 +3,11 @@
 
 # Test list — Master/Caster of Magic damage calculator
 
-`npm test` is the Node default and runs entries 1-3. `npm run test:ui` runs entries 4-11 through
+`npm test` is the Node default and runs entries 1-4. `npm run test:ui` runs entries 5-12 through
 Playwright against the no-cache dev server; `npm run test:all` runs both. Playwright is used only
 for page behavior.
 
-## Entries 4-11 are paused
+## Entries 5-12 are paused
 
 **No change runs `npm run test:ui` or `npm run test:all`, whatever it touches, until the user
 says otherwise.** The calculation steps are under long-running change and the core numbers are
@@ -97,9 +97,23 @@ anchor stays runnable.
   shipped `.CAS` script resolves under `Reference docs/CAS citation grammar.md` — label and text
   anchors finding their landmark, and a line-list locator failing outright.
 
-<!-- Entries 4-11 are paused. See *Entries 4-11 are paused* above. -->
+## 4. comment-quotations
 
-## 4. preset-equivalence-gate
+- Command: `node tools/comment_quotation_check.js`
+- Only it can fail: **a quotation in a calculator comment that its cited source does not contain.**
+  Every faithfulness decision in this tree rests on a binary or script excerpt quoted into a comment
+  beside the code it justifies, and the briefing rule requires the source's own words rather than a
+  restatement. Nothing else checks that those words are still the source's. A misquotation reads
+  exactly like evidence, survives review, and is then cited by the next agent as settled.
+- It is immune to the hazard the paused instruments have: correcting a wrong number cannot falsify a
+  quotation, so it raises nothing during a faithfulness migration. It runs in 6s and is in
+  `npm test` before the fixture corpus, so a bad quote fails before a 40s run starts.
+- **What it cannot see:** whether a quotation that *is* verbatim was the right passage to quote, or
+  whether the conclusion drawn beside it follows. It checks fidelity of transcription, nothing more.
+
+<!-- Entries 5-12 are paused. See *Entries 5-12 are paused* above. -->
+
+## 5. preset-equivalence-gate
 
 - Command: `npx playwright test tests/preset-equivalence-gate.spec.js`
 - Only it can fail: **the numbers the shipped page renders.** Everything after the derivation input
@@ -113,7 +127,7 @@ anchor stays runnable.
 - What no suite can fail: a wrong rule inside `Calculator/card_state.js`, which both realms run and
   which moves both equally. The fixtures' authored means are the authority; no suite is.
 
-## 5. invariants
+## 6. invariants
 
 - Command: `npx playwright test tests/invariants.spec.js`
 - Only it can fail: INV-1 (the rendered distribution is a probability distribution), INV-3
@@ -122,7 +136,7 @@ anchor stays runnable.
   share-link fixpoint). These are asserted once over the page, not restated inside each feature's
   suite; a feature that could break one in a way these cannot see is a gap to widen here.
 
-## 6. version-gating
+## 7. version-gating
 
 - Command: `npx playwright test tests/version-gating.spec.js`
 - Only it can fail: INV-2. The set the UI hides per version equals the set the defs' gating
@@ -130,13 +144,13 @@ anchor stays runnable.
   either input path — the card, which `applyVersionGating` clears, and the matrix, which reads
   persisted state a version switch only hides, so its reader carries the filter itself.
 
-## 7. roster-smoke
+## 8. roster-smoke
 
 - Command: `npx playwright test tests/roster-smoke.spec.js`
 - Only it can fail: INV-4. Every unit of every version selects without a console error or a page
   crash, and the core stat fields become real numbers sourced from `units_*.js`.
 
-## 8. modifier-traces
+## 9. modifier-traces
 
 - Command: `npx playwright test tests/modifier-traces.spec.js`
 - Only it can fail: the hover-chain contract. Source-ordered traces for every calculated stat,
@@ -144,7 +158,7 @@ anchor stays runnable.
   projection; and their presentation in the tooltip and on the per-rider effective-resistance and
   effective-defense chains, each header naming the realm its roll asked.
 
-## 9. rider-histograms
+## 10. rider-histograms
 
 - Command: `npx playwright test tests/rider-histograms.spec.js`
 - Only it can fail: the per-rider histogram contract — each contributing rider gets its own
@@ -152,13 +166,13 @@ anchor stays runnable.
   healing the two deliberate exceptions; a rider gated off is omitted, one gated on but landing with
   probability zero is drawn with all mass at 0.
 
-## 10. layout
+## 11. layout
 
 - Command: `npx playwright test tests/layout.spec.js`
 - Only it can fail: the page rendering usably — layout invariants, the mobile breakpoint, and touch
   tooltip behaviour. Nothing here asserts a number.
 
-## 11. matrix
+## 12. matrix
 
 - Command: `npx playwright test tests/matrix.spec.js`
 - Only it can fail: the matrix view's own surfaces — its drawers, and the property list it assembles

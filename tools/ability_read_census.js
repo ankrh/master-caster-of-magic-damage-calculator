@@ -1,3 +1,4 @@
+// INSTRUMENT: which ability/enchantment read sites exist and what key each reads. Read by whoever is scoping a migration row.
 // Census of ability/enchantment reads in the computation layer. Run:
 //   node tools/ability_read_census.js [--sites] [--keys]
 //

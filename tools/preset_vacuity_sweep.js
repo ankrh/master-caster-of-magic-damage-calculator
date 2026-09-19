@@ -1,3 +1,4 @@
+// INSTRUMENT: presets where a configured feature can be removed without moving a number. Read by TASKS T2, which exists to adjudicate its output.
 'use strict';
 
 // Preset vacuity sweep — the feature-ablation harness for Calculator/BACKLOG.md, F61.

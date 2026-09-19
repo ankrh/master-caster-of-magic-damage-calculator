@@ -1,3 +1,4 @@
+// INSTRUMENT: loads index.html in Chrome and reports console errors. Read by whoever is checking the page by hand.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');

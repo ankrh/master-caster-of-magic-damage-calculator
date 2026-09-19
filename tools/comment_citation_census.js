@@ -1,3 +1,4 @@
+// INSTRUMENT: comment blocks stating engine behaviour with nothing backing them. Read by whoever is adding or auditing provenance.
 'use strict';
 
 // Census of comment blocks that state engine behavior with nothing to check them against — the

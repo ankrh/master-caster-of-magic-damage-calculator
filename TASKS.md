@@ -324,8 +324,8 @@ gaze poison's value. No fixture does this today. `.d` makes it unrepresentable.
 
 `.a` before `.b`/`.c`; `.d` last, because the mirror cannot go until the corpus is migrated.
 
-**Note on validation.** `.a` and `.d` touch the card's control and restore paths, which entries 6
-and 11 cover and which are paused. The Node side still covers the derivation and `preset_applier`.
+**Note on validation.** `.a` and `.d` touch the card's control and restore paths, which entries 7
+and 12 cover and which are paused. The Node side still covers the derivation and `preset_applier`.
 
 **F313 - the Haste cast's own store.** Category **binary reconstruction**. On both families the
 record and the consumers are located and the cast's write is not. DOS: `BUE_HASTE` `0x0800` and four
