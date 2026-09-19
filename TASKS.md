@@ -161,7 +161,7 @@ work is implied. Unrelated nonhero work keeps its relative order after this migr
 | 134 | **T8.5** | The unsourced engine claims in the remaining sources get a citation or an evidence home. |
 | 135 | **F153** | The modern gaze rider exclusion gets one home. |
 | 136 | **F146** | The seven roster facts the card and matrix decode separately get one reader each. |
-| 137 | **F147** | Five derivation values read by nothing go. |
+| 137 | **F147** | **PAUSED 2026-09-20** — its evidence no longer reproduces; see the item. Not to be picked up until the user lifts it. |
 | 138 | **F140** | The matrix stops computing a row and column for the card that nothing renders. |
 | 139 | **F151** | A version's default-state map is built without resetting the live page. |
 | 140 | **F128** | The `Other` unit category no roster can fill goes. |
@@ -1039,6 +1039,28 @@ floor, since a decode through a local is invisible to the sweep. The argument-re
 and needs no work. Reproduce with `node tools/drift_class_sweep.js readers`.
 
 ### F147 — Five derivation values are read by nothing
+
+> **PAUSED 2026-09-20, by the user.** Re-measured on that date and the item's own evidence no
+> longer reproduces: `node tools/drift_class_sweep.js writeonly`, the command below that produced
+> these findings, now reports **0** write-only names out of 99. **An agent does not pick this row
+> up, and does not treat that 0 as the item being done.** What the re-measurement found:
+>
+> - **`liveRace` is genuinely closed.** It has a real reader now: `combat_effects.js:344` reads
+>   `(unit.abilities || {}).liveRace` and passes it to `realmOfUnitType`.
+> - **The four Marionette grants went invisible, not away.** `sage`, `mechanicalMaster`,
+>   `ritualMaster` and `arcaneWard` are now named in `stats_sequence.js`'s `writes: [...]` metadata
+>   array (:978) and in `stats_origins.js`'s origin table (:1200), and the sweep is lexical, so it
+>   counts those as "named elsewhere" and stops flagging them. The code itself is unchanged:
+>   `stats_sequence.js`:983 is still `if (!u.sage) u.sage = 2`, a write guarded by a read of
+>   itself, which is what write-only looks like. The sweep's own header states this limit — "a
+>   count of 0 means '0 on this axis', never 'none exist'" — so the zero is blindness, not absence.
+> - **`REALM_PANEL_CLASSES` still holds**: `panel-realm-normal` has no rule in `style.css`.
+> - **`package.grantedAbilities` was not re-checked.** The claim is about the *published* copy on
+>   the package, and separating that from `stats.js`'s heavily-used local of the same name needs
+>   reading rather than grepping.
+>
+> Resuming this row means confirming the four grants by reading the code, not by re-running the
+> sweep, and re-scoping the item to what survives.
 
 `liveRace` (`stats.js:1134`), written beside `liveFantastic` which 13 sites read; and four of the
 five Marionette strayed-branch grants (`stats_identity.js:495-501`) — `sage`, `mechanicalMaster`,
