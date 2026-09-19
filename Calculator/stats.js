@@ -1632,6 +1632,13 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // position is the whole gate (F199).
   const vertigoHitPenalty = isCoM2 ? 0.25 : (isCoMVersion ? 0.3 : 0.2);
   const vertigoBlockPenalty = isCoM2 ? 0.07 : (isCoMVersion ? 0.1 : 0);
+  // F311: the third write of the same block, and the MoM line's alone. 1.31 and CP 1.60 run
+  // `tohit -= 2; defense--; Grey_Defense++` (131:0x908A6/0x908B6/0x908C6, 160:0x8F... = at
+  // 0x908C4/0x908CE/0x908D8); CoM 1 replaced the pair with `tohit -= 3; toblock--`
+  // (com1:0x90659/0x9065E) and writes no Defense at all, which is what the other two constants
+  // already say. `Grey_Defense` is a display accumulator the calculator does not model
+  // (`stats_sequence.js`, the gold/grey note), so the modelled write is the decrement.
+  const vertigoDefPenalty = isCoMVersion ? 0 : 1;
 
   // The record's own vocabulary boundary. `buildSlotContext` reads a slot's token through three
   // positive `includes` predicates over `RANGED_TYPES`, `THROWN_TYPES` and `GAZE_TYPES`, so a
@@ -2685,7 +2692,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     unitTypeAt,
     uphillBattleActive, vampirismActive,
     venomActive,
-    version, vertigoBlockPenalty, vertigoHitPenalty, warlordBerserk,
+    version, vertigoBlockPenalty, vertigoDefPenalty, vertigoHitPenalty, warlordBerserk,
     warlordCombatFlameBlade, warlordEternalNightActive, warlordTrueLightStep,
     warpRealityActive, weaponStatSteps, wofDefenderBonusActiveAt,
     markedAbilities: effectiveAbilities, eyeOfHeavenActive: !!effectiveAbilities.eyeOfHeaven,
@@ -3475,7 +3482,11 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Great Unbinding's persistent common chance writes are already on the ordered record, on
   // `PROVENANCE[greatUnbinding]` (`stats_sequence.js`).
 
-  const displayDef = (!!statUnit.vertigo && !isCoMVersion) ? Math.max(0, finalDef - 1) : finalDef;
+  // F311 deleted this projection's body. Vertigo's `defense--` is a recalculation write, so it
+  // is `c:vertigo`'s own (`stats_sequence.js`) and is already in `finalDef`; reconstructing it
+  // here re-applied it to a value that had already had it, on a second gate that tested the flag
+  // where the step tests the record. The name survives only because the card reads it.
+  const displayDef = finalDef;
 
   // Chance trace. To Hit and To Block already execute on the authoritative ordered `statSteps`
   // record. Project those recorded deltas into a percentage-point resolution trace so every

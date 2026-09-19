@@ -4,6 +4,29 @@
 
 # Journal
 
+## 2026-09-19 - F310/F311: the modern cast domain has two gates, not one
+
+**A row that says "lift the refusal at clause X" may be naming half of it.** Modern cast
+qualification refuses on two independent mechanisms: the reason list in
+`unitCastQualificationReasons`, and the *coverage* half - `castInputCells` raises a cell per
+stated control, and `qualifyCastProgram` marks any cell with no `program.coverage` entry as
+unresolved. F310 lifted the clause and measured **no change at all**, because the coverage gap
+was refusing the same runs. Check both halves before concluding a refusal is gone; the cheap probe
+is `selectUnitCastExecution(input).qualification().cells.filter(c => c.status === 'unresolved')`.
+
+Still uncovered for the same reason, and therefore still off the modern cast path: `doomGaze`.
+
+**`derivation_equivalence.js` is the instrument for a "moved, did not change" claim.** F311 moved
+Vertigo's `-1` Defense from resolution time onto the chain. Every fixture mean is identical, which
+is what a correct move looks like and also what doing nothing looks like. The digest separates
+them: 142 of 64,772 cases differ, all in `def`, all by -1, all on MoM builds. Where a change is
+meant to relocate a quantity rather than alter it, the corpus cannot be the evidence.
+
+Both equivalence runs together now exceed the 600 s foreground ceiling on this machine (more cases
+reach the heavier cast path than when the ~2 min/side figure was measured). Run them in the
+background - and note the job holds a `git stash` while it runs, so do not touch `Calculator/` or
+`tools/` until it pops.
+
 ## 2026-09-19 - F320: the empty base race is gone, and what the mode flip actually cost
 
 The number worth keeping: retiring the empty race moves **15,224 of 64,772** equivalence cases,

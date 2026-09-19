@@ -1355,7 +1355,7 @@ function magicCalcBinaryStatSteps(ctx) {
     rangedTypeFields, realmWardActive, secondaryHitTargets, secondaryHitFields, spellWardActive,
     recordContext, secondaryHitFieldsFor, strengthFields, supremeLightEligibleAt,
     thrownTypeFields, unitIsChaos, version,
-    vertigoBlockPenalty, vertigoHitPenalty, warpRealityActive, weaknessBinaryHits,
+    vertigoBlockPenalty, vertigoDefPenalty, vertigoHitPenalty, warpRealityActive, weaknessBinaryHits,
     weaknessPenalty, weaponStatSteps,
   } = ctx;
   // A gated secondary To Hit write is decided by the channel that reads the modifier — the
@@ -2099,11 +2099,22 @@ function magicCalcBinaryStatSteps(ctx) {
       phase: 'c', writes: ['toHit'], when: u => warpRealityActive && !unitIsChaos(u),
       apply: u => { u.toHit -= 20; } }),
     // PROVENANCE[vertigo]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:13:988ef64cd77214c23cb77397 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:7:a8adaeabe8e52ff5c76f42d2
+    // F311 added the Defense half. The engine's block is one `if` with all its writes inside it
+    // - `tohit -= 2; defense--` on the MoM line (131:0x908A6/0x908B6), `tohit -= 3; toblock--` on
+    // CoM 1 (com1:0x90659/0x9065E) - so the three constants select which of them this build makes
+    // and the step stays atomic rather than splitting one block across positions.
+    //
+    // **The decrement does not floor here, and that was the open question.** `bu->defense--` is
+    // unconditional; the floor is a separate terminal clamp, `if (bu->defense < 0) bu->defense = 0`
+    // at 131:0x90B41 / 160:= / com1:0x90B70, which is `e:clamp`'s `u.def = Math.max(0, u.def)`.
+    // Writing `Math.max(0, u.def - 1)` here would apply a clamp the block does not have, at a
+    // position the engine does not clamp at.
     statStep({ id: 'vertigo', sourceId: 'vertigo', sourceLabel: 'Vertigo',
-      phase: 'c', writes: ['toHit', 'toBlk'], when: u => !!u.vertigo,
+      phase: 'c', writes: ['toHit', 'toBlk', 'def'], when: u => !!u.vertigo,
       apply: u => {
         u.toHit -= vertigoHitPenalty * 100;
         u.toBlk -= vertigoBlockPenalty * 100;
+        u.def -= vertigoDefPenalty;
       } }),
     // Mind Storm follows Vertigo and Weakness in the direct-curse tail and immediately
     // precedes the three Warp Creature variants. Its modern secondary write is limited to

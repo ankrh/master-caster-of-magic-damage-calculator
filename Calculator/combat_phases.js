@@ -485,16 +485,14 @@ function buildVertigoContext(a, b, version) {
 
   return {
     isCoM,
-    // Persistent Hit/To Defend penalties were already applied by recalculation. Only MoM's
-    // separate -1 Defense-die projection remains resolution-time state here — Vertigo's
-    // defensive half is a live-stat write, not a conventional-attack modifier
-    // (`Reference docs/MoM binary analysis.md`, *Combat-effect stat writes*).
+    // F311: nothing of Vertigo is resolution-time state any more. All three of the engine's
+    // writes - To Hit, To Block and, on the MoM line, Defense - are recalculation writes, and
+    // all three are `c:vertigo`'s. The `-1` Defense projection that stood here re-applied a
+    // decrement the record already carried, on a gate of its own.
     aToHitMeleeVert: a.toHitMelee,
     bToHitMeleeVert: b.toHitMelee,
     aToHitRtbVert: a.toHitRtb,
     bToHitRtbVert: b.toHitRtb,
-    aVertigoDefPenalty: !isCoM && aVertigo ? 1 : 0,
-    bVertigoDefPenalty: !isCoM && bVertigo ? 1 : 0,
     aVertigoBlockPenalty: 0,
     bVertigoBlockPenalty: 0,
   };
@@ -538,30 +536,30 @@ function modernAttackChannels(unit) {
 // `defChains` mirrors the value fields: one hover chain per defense sequence this exchange
 // actually ran, produced by that run. An attack type the exchange does not make has no value
 // here and no chain either, so no histogram can show a step this version never executed.
-function buildDefenseContext(a, b, version, aVertigoDefPenalty, bVertigoDefPenalty, needed = null,
+function buildDefenseContext(a, b, version, needed = null,
   wantChains = false) {
   // Aggregates Vertigo def penalty, Large Shield, Bless (defense half), Elemental Armor,
   // Armor Piercing, Weapon/Missile/Magic/Fire Immunity, Righteousness, and Illusion.
   if (version && version.startsWith('com2') && needed) {
     const defChains = {};
-    const defense = (target, attacker, penalty, type, active, key) => {
+    const defense = (target, attacker, type, active, key) => {
       if (!active) return 0;
       const slot = wantChains ? {} : null;
-      const value = computeCasterDefenseForAttack(target, attacker, version, penalty, type, slot);
+      const value = computeCasterDefenseForAttack(target, attacker, version, type, slot);
       if (slot) defChains[key] = slot.chain;
       return value;
     };
-    const bDefVsA = defense(b, a, bVertigoDefPenalty, 'melee', needed.melee, 'bDefVsA');
-    const bDefVsARanged = defense(b, a, bVertigoDefPenalty, 'ranged', needed.ranged,
+    const bDefVsA = defense(b, a, 'melee', needed.melee, 'bDefVsA');
+    const bDefVsARanged = defense(b, a, 'ranged', needed.ranged,
       'bDefVsARanged');
-    const bDefForThrown = defense(b, a, bVertigoDefPenalty, 'thrown', needed.thrown,
+    const bDefForThrown = defense(b, a, 'thrown', needed.thrown,
       'bDefForThrown');
-    const bDefForGaze = defense(b, a, bVertigoDefPenalty, 'gaze', needed.aGaze, 'bDefForGaze');
-    const bDefForImm = defense(b, a, bVertigoDefPenalty, 'immolation', needed.aImmolation,
+    const bDefForGaze = defense(b, a, 'gaze', needed.aGaze, 'bDefForGaze');
+    const bDefForImm = defense(b, a, 'immolation', needed.aImmolation,
       'bDefForImm');
-    const aDefVsB = defense(a, b, aVertigoDefPenalty, 'melee', needed.counter, 'aDefVsB');
-    const aDefForGaze = defense(a, b, aVertigoDefPenalty, 'gaze', needed.bGaze, 'aDefForGaze');
-    const aDefForImm = defense(a, b, aVertigoDefPenalty, 'immolation', needed.bImmolation,
+    const aDefVsB = defense(a, b, 'melee', needed.counter, 'aDefVsB');
+    const aDefForGaze = defense(a, b, 'gaze', needed.bGaze, 'aDefForGaze');
+    const aDefForImm = defense(a, b, 'immolation', needed.bImmolation,
       'aDefForImm');
     return {
       bDefVsA,
@@ -578,8 +576,8 @@ function buildDefenseContext(a, b, version, aVertigoDefPenalty, bVertigoDefPenal
 
   const bProfileChains = wantChains ? {} : null;
   const aProfileChains = wantChains ? {} : null;
-  const bDefProfile = computeDefenseProfile(b, a, version, bVertigoDefPenalty, bProfileChains);
-  const aDefProfile = computeDefenseProfile(a, b, version, aVertigoDefPenalty, aProfileChains);
+  const bDefProfile = computeDefenseProfile(b, a, version, bProfileChains);
+  const aDefProfile = computeDefenseProfile(a, b, version, aProfileChains);
   return {
     bDefProfile,
     aDefProfile,

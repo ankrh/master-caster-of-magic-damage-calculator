@@ -84,13 +84,13 @@ function runResolutionStepChecks(ctx) {
   };
   for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
     const armorPiercingWall = ctx.computeDefenseProfile(
-      dosWallTarget, dosOutsideArmorPiercing, version, 0);
+      dosWallTarget, dosOutsideArmorPiercing, version);
     assertEqual(armorPiercingWall.vsMelee, 7,
       `${version}: DOS City Walls adds after Armor Piercing: trunc(9 / 2) + 3`);
     assertEqual(armorPiercingWall.vsImmolation, 9,
       `${version}: DOS City Walls does not enter Immolation or Wall of Fire spell defense`);
     const illusionWall = ctx.computeDefenseProfile(
-      dosWallTarget, dosOutsideIllusion, version, 0);
+      dosWallTarget, dosOutsideIllusion, version);
     assertEqual(illusionWall.vsMelee, 3,
       `${version}: DOS City Walls adds after Illusion zeroes defense-special output`);
     assertEqual(illusionWall.vsImmolation, 9,
@@ -101,8 +101,10 @@ function runResolutionStepChecks(ctx) {
     def: 4,
     unitType: 'normal',
     abilities: {},
-  }, 'com2_1.05.11', { vertigoDefPenalty: 1 }), 4,
-  'Modern EffectiveDefense copies finished Defense without an additional Vertigo subtraction');
+  }, 'com2_1.05.11', {}), 4,
+  'Modern EffectiveDefense copies the finished Defense. F311 deleted the vertigoDefPenalty '
+  + 'argument this used to pass: Vertigo is a recalculation write on every build that has '
+  + 'one, so no resolution-time subtraction exists to be absent.');
 
   const illusionDef = ctx.effectiveDefense({
     def: 9,
@@ -183,11 +185,11 @@ function runResolutionStepChecks(ctx) {
   };
   for (const version of ['mom_1.31', 'mom_cp_1.60.00']) {
     assertEqual(ctx.computeDefenseProfile(
-      elementalDefenseTarget, natureRangedAttacker, version, 0).vsRanged, 14,
+      elementalDefenseTarget, natureRangedAttacker, version).vsRanged, 14,
     `${version}: Elemental Armor supersedes Resist Elements on the defense path`);
   }
   assertEqual(ctx.computeDefenseProfile(
-    elementalDefenseTarget, natureRangedAttacker, 'com_6.08', 0).vsRanged, 20,
+    elementalDefenseTarget, natureRangedAttacker, 'com_6.08').vsRanged, 20,
   'CoM 1 independently stacks Elemental Armor +12 and Resist Elements +4 on defense');
 
   // Both-marked card fixtures become expressible when F251.2 replaces the exclusive select.
@@ -227,9 +229,9 @@ function runResolutionStepChecks(ctx) {
     ['com_6.08', 100, 100],
   ];
   for (const [version, both, missileOnly] of markerCases) {
-    assertEqual(ctx.computeDefenseProfile(bothImmunities, missileAttacker, version, 0).vsRanged,
+    assertEqual(ctx.computeDefenseProfile(bothImmunities, missileAttacker, version).vsRanged,
       both, `${version}: Weapon and Missile Immunity resolve in the order that build writes them`);
-    assertEqual(ctx.computeDefenseProfile(missileImmuneOnly, missileAttacker, version, 0).vsRanged,
+    assertEqual(ctx.computeDefenseProfile(missileImmuneOnly, missileAttacker, version).vsRanged,
       missileOnly, `${version}: Missile Immunity alone reaches the defense-special value`);
   }
 
@@ -241,7 +243,7 @@ function runResolutionStepChecks(ctx) {
   };
   const weaponImmuneOnly = { def: 4, unitType: 'normal', abilities: { weaponImmunity: true } };
   for (const [version, expected] of [['mom_1.31', 4], ['mom_cp_1.60.00', 10], ['com_6.08', 12]]) {
-    assertEqual(ctx.computeDefenseProfile(weaponImmuneOnly, thrownAttacker, version, 0).vsThrown,
+    assertEqual(ctx.computeDefenseProfile(weaponImmuneOnly, thrownAttacker, version).vsThrown,
       expected, `${version}: Thrown reaches Weapon Immunity only where the mask admits it`);
   }
 
@@ -405,9 +407,9 @@ function runModernWeaponImmunityMappingChecks(ctx) {
   const wiTarget = derive({
     prefix: 'b', def: 0, innateAbilities: { weaponImmunity: true },
   });
-  assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, derive({}), com2, 0, 'melee'), 8,
+  assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, derive({}), com2, 'melee'), 8,
     'Ordinary modern physical melee receives the CoM2 Weapon Immunity bonus');
-  assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, spiritLinked, warlord, 0, 'melee'), 0,
+  assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, spiritLinked, warlord, 'melee'), 0,
     'Spirit-linked physical melee still bypasses Weapon Immunity through persisted EncMagic');
 
   const blazingThrown = derive({
@@ -415,7 +417,7 @@ function runModernWeaponImmunityMappingChecks(ctx) {
     modernAttacks: { thrown: { strength: 2, type: 'thrown' } },
     markedAbilities: { blazingMarch: true },
   });
-  assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, blazingThrown, com2, 0, 'thrown'), 0,
+  assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, blazingThrown, com2, 'thrown'), 0,
     'CoM2 Blazing March EncMagic reaches Thrown even though the strength bonus does not');
 
   const magicRanged = derive({
@@ -424,7 +426,7 @@ function runModernWeaponImmunityMappingChecks(ctx) {
   });
   assertEqual(magicRanged.encMagic, false,
     'Innate magical ranged type does not invent the unit-level EncMagic flag');
-  assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, magicRanged, com2, 0, 'ranged'), 0,
+  assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, magicRanged, com2, 'ranged'), 0,
     'ApplyAttack magicranged independently bypasses Weapon Immunity');
 
   const attackLocalMagicCases = [
@@ -440,7 +442,7 @@ function runModernWeaponImmunityMappingChecks(ctx) {
     ['Stoning Gaze', derive({ innateAbilities: { stoningGaze: 0 } }), 'gaze'],
   ];
   for (const [label, attacker, attackType] of attackLocalMagicCases) {
-    assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, attacker, com2, 0, attackType), 0,
+    assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, attacker, com2, attackType), 0,
       `${label} maps to ApplyAttack magicranged and bypasses Weapon Immunity`);
   }
 
@@ -451,7 +453,7 @@ function runModernWeaponImmunityMappingChecks(ctx) {
       modernAttacks: { thrown: { strength: 2, type: 'thrown' } } }), 'thrown'],
   ];
   for (const [label, attacker, attackType] of attackLocalPhysicalCases) {
-    assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, attacker, com2, 0, attackType), 8,
+    assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, attacker, com2, attackType), 8,
       `${label} leaves ApplyAttack magicranged false and receives Weapon Immunity`);
   }
 
@@ -483,9 +485,9 @@ function runModernWeaponImmunityMappingChecks(ctx) {
       modernAttacks: { ranged: { strength: record.ranged, type: 'magic_lightning' } },
       innateAbilities: { armorPiercing: true },
     }));
-    assertEqual(ctx.computeCasterDefenseForAttack(lightningResistTarget, attacker, version, 0, 'ranged'), 8,
+    assertEqual(ctx.computeCasterDefenseForAttack(lightningResistTarget, attacker, version, 'ranged'), 8,
       `${record.name} id-30 ranged sets islightning, so Lightning Resist clears Armor Piercing`);
-    assertEqual(ctx.computeCasterDefenseForAttack(plainTarget, attacker, version, 0, 'ranged'), 4,
+    assertEqual(ctx.computeCasterDefenseForAttack(plainTarget, attacker, version, 'ranged'), 4,
       `${record.name} id-30 ranged still halves a defender without Lightning Resist`);
     const magicAttacker = ctx.deriveUnitStats(baseUnitInput({
       version, figs: record.figures, atk: record.melee, def: record.defense,
@@ -493,7 +495,7 @@ function runModernWeaponImmunityMappingChecks(ctx) {
       modernAttacks: { ranged: { strength: record.ranged, type: 'magic' } },
       innateAbilities: { armorPiercing: true },
     }));
-    assertEqual(ctx.computeCasterDefenseForAttack(lightningResistTarget, magicAttacker, version, 0, 'ranged'), 4,
+    assertEqual(ctx.computeCasterDefenseForAttack(lightningResistTarget, magicAttacker, version, 'ranged'), 4,
       `${record.name} retyped to a plain magical projectile leaves islightning false, so Armor Piercing still halves`);
   }
 
@@ -502,19 +504,19 @@ function runModernWeaponImmunityMappingChecks(ctx) {
   });
   for (const material of ['magic', 'mithril', 'adamantium']) {
     assertEqual(ctx.computeCasterDefenseForAttack(
-      rulerTarget, derive({ weapon: material }), com2, 0, 'melee'), 8,
+      rulerTarget, derive({ weapon: material }), com2, 'melee'), 8,
       `Enemy Ruler of Underworld suppresses the ${material} ApplyMagicWeapons grant`);
   }
   assertEqual(ctx.computeCasterDefenseForAttack(
     rulerTarget,
     deriveWarlord({ innateAbilities: { mechanical: true }, markedAbilities: { artificer: true } }),
-    warlord, 0, 'melee'), 10,
+    warlord, 'melee'), 10,
     'Enemy Ruler of Underworld suppresses Artificer\'s derived material grant');
   assertEqual(ctx.computeCasterDefenseForAttack(
-    rulerTarget, derive({ markedAbilities: { flameBlade: true } }), com2, 0, 'melee'), 0,
+    rulerTarget, derive({ markedAbilities: { flameBlade: true } }), com2, 'melee'), 0,
     'A later Flame Blade EncMagic write survives enemy Ruler of Underworld suppression');
   assertEqual(ctx.computeCasterDefenseForAttack(
-    rulerTarget, deriveWarlord({ markedAbilities: { wallOfFireBoost: true } }), warlord, 0, 'melee'), 0,
+    rulerTarget, deriveWarlord({ markedAbilities: { wallOfFireBoost: true } }), warlord, 'melee'), 0,
     'The earlier Warlord Wall of Fire EncMagic write also survives material suppression');
 }
 
@@ -636,8 +638,8 @@ function runBlessSpellOnlyF34Checks(ctx) {
     for (const [name, attacker] of Object.entries(channels)) {
       const attackType = name === 'breath' ? 'thrown' : name;
       assertIs(
-        ctx.computeCasterDefenseForAttack(target(true), attacker, version, 0, attackType),
-        ctx.computeCasterDefenseForAttack(target(false), attacker, version, 0, attackType),
+        ctx.computeCasterDefenseForAttack(target(true), attacker, version, attackType),
+        ctx.computeCasterDefenseForAttack(target(false), attacker, version, attackType),
         `${version} ${name}: Bless does not change the defense against a unit attack`);
     }
     // [F34-5] The control the claim needs: a qualifying spell *does* get the bonus, so "does not

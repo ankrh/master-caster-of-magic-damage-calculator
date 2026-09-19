@@ -73,8 +73,6 @@ function resolveCombat(a, b, opts) {
     bToHitMeleeVert,
     aToHitRtbVert,
     bToHitRtbVert,
-    aVertigoDefPenalty,
-    bVertigoDefPenalty,
     aVertigoBlockPenalty,
     bVertigoBlockPenalty,
   } = buildVertigoContext(a, b, ver);
@@ -324,7 +322,7 @@ function resolveCombat(a, b, opts) {
     aDefForGaze,
     aDefForImm,
     defChains,
-  } = buildDefenseContext(a, b, ver, aVertigoDefPenalty, bVertigoDefPenalty, {
+  } = buildDefenseContext(a, b, ver, {
     melee: !isRanged,
     ranged: isRanged,
     thrown: hasThrown,
@@ -673,7 +671,7 @@ function resolveCombat(a, b, opts) {
       // chain a modern Thrown/Breath row shows is that call's, not the shared context entry.
       const thrownDefSink = isCoM2 && wantChains ? {} : null;
       const thrownDef = isCoM2
-        ? computeCasterDefenseForAttack(b, attacker, ver, bVertigoDefPenalty, 'thrown',
+        ? computeCasterDefenseForAttack(b, attacker, ver, 'thrown',
           thrownDefSink)
         : bDefForThrown;
       return {
@@ -1301,7 +1299,7 @@ function resolveCombat(a, b, opts) {
     const rangedAttacker = rangedChannel ? modernAttackUnit(a, { key: 'ranged', ...rangedChannel }) : a;
     const rangedDefSink = rangedChannel && wantChains ? {} : null;
     const rangedDefense = rangedChannel
-      ? computeCasterDefenseForAttack(b, rangedAttacker, ver, bVertigoDefPenalty, 'ranged',
+      ? computeCasterDefenseForAttack(b, rangedAttacker, ver, 'ranged',
         rangedDefSink)
       : bDefVsARanged;
     const rangedDefChain = rangedChannel

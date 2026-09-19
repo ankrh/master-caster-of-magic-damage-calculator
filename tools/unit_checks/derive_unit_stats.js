@@ -9,6 +9,28 @@ const {
 } = require('./assertions');
 
 function runDeriveUnitStatsChecks(ctx) {
+  // F311. Vertigo's Defense write, which the engine keeps on the record and the calculator used
+  // to reconstruct at resolution time. `bu->defense--` runs on the MoM line only
+  // (131:0x908B6, 160:0x908CE); CoM 1 writes `toblock--` instead (com1:0x9065E) and CoM 2 writes
+  // neither. No preset can carry this: the decrement lands on the damage identically whether it
+  // is a chain write or a resolution-time subtraction, so the corpus is blind to the move and
+  // only the published field separates them.
+  for (const [version, expected] of [['mom_1.31', 4], ['mom_cp_1.60.00', 4],
+    ['com_6.08', 5], ['com2_1.05.11', 5], ['com2_warlord_1.5.12.9', 5]]) {
+    const vertigo = ctx.deriveUnitStats(baseUnitInput({ version, race: 'Barbarian',
+      atk: 3, def: 5, res: 5, hp: 10, markedAbilities: { vertigo: true } }));
+    assertEqual(vertigo.def, expected,
+      `${version}: Vertigo's Defense write is on the published record where the build has one`);
+    assertEqual(vertigo.displayDef, expected,
+      `${version}: the card's Defense is that same record value, not a second projection of it`);
+  }
+  // The decrement itself does not floor - `bu->defense--` is unconditional and the floor is the
+  // terminal clamp at 131:0x90B41 - so a Defense of 0 stays 0 through `e:clamp` rather than
+  // through a `Math.max` inside the write.
+  const floored = ctx.deriveUnitStats(baseUnitInput({ version: 'mom_1.31', race: 'Barbarian',
+    atk: 3, def: 0, res: 5, hp: 10, markedAbilities: { vertigo: true } }));
+  assertEqual(floored.def, 0, 'mom_1.31: Vertigo at Defense 0 is floored by the terminal clamp');
+
   const modernChannels = ctx.deriveUnitStats(baseUnitInput({
     innateAbilities: {},
     version: 'com2_warlord_1.5.12.9',

@@ -188,16 +188,16 @@ function runWarlordUnitAbilityChecks(ctx) {
   const ascSorcery = ctx.deriveUnitStats(marionetteUnit({
     marionettePrimary: 'sorcery', marionetteAscension: true,
   }));
-  assertEqual(ctx.computeCasterDefenseForAttack(defenseTarget, ascSorcery, version, 0, 'ranged'), 0,
+  assertEqual(ctx.computeCasterDefenseForAttack(defenseTarget, ascSorcery, version, 'ranged'), 0,
     'Sorcery Ascension Illusion applies to ranged defense');
-  assertEqual(ctx.computeCasterDefenseForAttack(defenseTarget, ascSorcery, version, 0, 'melee'), 0,
+  assertEqual(ctx.computeCasterDefenseForAttack(defenseTarget, ascSorcery, version, 'melee'), 0,
     'Sorcery Ascension Illusion is a general attack flag and applies to melee');
   const ascChaos = ctx.deriveUnitStats(marionetteUnit({
     marionettePrimary: 'chaos', marionetteAscension: true,
   }));
-  assertEqual(ctx.computeCasterDefenseForAttack(defenseTarget, ascChaos, version, 0, 'ranged'), 4,
+  assertEqual(ctx.computeCasterDefenseForAttack(defenseTarget, ascChaos, version, 'ranged'), 4,
     'Chaos Ascension Armor Piercing applies to ranged defense');
-  assertEqual(ctx.computeCasterDefenseForAttack(defenseTarget, ascChaos, version, 0, 'melee'), 4,
+  assertEqual(ctx.computeCasterDefenseForAttack(defenseTarget, ascChaos, version, 'melee'), 4,
     'Chaos Ascension Armor Piercing is a general attack flag and applies to melee');
   const ascChaosFive = ctx.normalizeCombatUnit(ctx.deriveUnitStats(marionetteUnit({
     marionettePrimary: 'chaos', marionetteChaosBooks: 5, marionetteAscension: true,

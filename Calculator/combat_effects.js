@@ -550,7 +550,6 @@ function effectiveDefense(target, version, attack, trace = null) {
   const scratch = { ...target };
   const context = {
     version,
-    vertigoDefPenalty: attack.vertigoDefPenalty || 0,
     extraDefense: attack.extraDefense || 0,
     illusion: !!attack.illusion,
     isRanged: !!attack.isRanged,
@@ -928,7 +927,7 @@ function hasElementalArmorEffect(abilities) {
   return hasAbil(abilities, 'elementalArmor');
 }
 
-function computeCasterDefenseForAttack(target, attacker, version, vertigoDefPenalty, attackType,
+function computeCasterDefenseForAttack(target, attacker, version, attackType,
   chainSink = null) {
   const aArmorPiercing = hasAbil(attacker.abilities, 'armorPiercing');
   const aIllusion = hasAbil(attacker.abilities, 'illusion');
@@ -940,7 +939,6 @@ function computeCasterDefenseForAttack(target, attacker, version, vertigoDefPena
   if (attackType === 'melee') {
     attack = {
       spellId: 0,
-      vertigoDefPenalty,
       illusion: aIllusion,
       armorPiercing: aArmorPiercing,
       weaponImmunityEligible: wi(false),
@@ -949,7 +947,6 @@ function computeCasterDefenseForAttack(target, attacker, version, vertigoDefPena
     const aRangedElem = attacker.rangedType === 'magic' || attacker.rangedType === 'magic_lightning';
     attack = {
       spellId: 0,
-      vertigoDefPenalty,
       illusion: aIllusion,
       isRanged: true,
       elementalEligible: aRangedElem,
@@ -975,7 +972,6 @@ function computeCasterDefenseForAttack(target, attacker, version, vertigoDefPena
     const aThrownElem = isBreathThrownType(attacker.thrownType);
     attack = {
       spellId: 0,
-      vertigoDefPenalty,
       illusion: aIllusion,
       isRanged: true,
       elementalEligible: aThrownElem,
@@ -987,7 +983,6 @@ function computeCasterDefenseForAttack(target, attacker, version, vertigoDefPena
   } else if (attackType === 'gaze') {
     attack = {
       spellId: 0,
-      vertigoDefPenalty,
       illusion: aIllusion,
       isRanged: true,
       armorPiercing: aArmorPiercing,
@@ -998,7 +993,6 @@ function computeCasterDefenseForAttack(target, attacker, version, vertigoDefPena
     attack = {
       spellId: 99,
       spellRealm: 'chaos',
-      vertigoDefPenalty,
       isRanged: true,
       isFire: true,
       magicImmunityEligible: true,
@@ -1017,11 +1011,11 @@ function computeCasterDefenseForAttack(target, attacker, version, vertigoDefPena
     effectiveDefense(target, version, attack, trace), trace, 'effectiveDefense:base');
 }
 
-function computeCasterDefenseProfile(target, attacker, version, vertigoDefPenalty, chains = null) {
+function computeCasterDefenseProfile(target, attacker, version, chains = null) {
   const sink = key => (chains ? (chains[key] = {}) : null);
   const defense = (attackType, key) => {
     const slot = sink(key);
-    const value = computeCasterDefenseForAttack(target, attacker, version, vertigoDefPenalty,
+    const value = computeCasterDefenseForAttack(target, attacker, version,
       attackType, slot);
     if (slot) chains[key] = slot.chain;
     return value;
@@ -1056,15 +1050,14 @@ const DOS_DEFENSE_FULL = 'full';
 
 const DOS_DEFENSE_WRITES = {
   // PROVENANCE[dosEffectiveDefense:base]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:26:23dc90c22f1178554f615524
-  // Labelled for the chain by the one term it adds to the record's Defense: the DOS builds
-  // subtract Vertigo here rather than in a step of their own (see the write below).
   base: attackSpecificStep('dosEffectiveDefense:base', ['effectiveDefense', 'defenseSpecial'],
     (u, ctx) => {
-      // Vertigo writes the battle-unit Defense stat directly in the DOS binaries, so the
-      // separate spell-damage path sees it too; it is subtracted from the seed here.
-      u.effectiveDefense = Math.max(0, u.def - ctx.vertigoDefPenalty);
+      // F311: the record already carries Vertigo's `defense--` from `c:vertigo`, so the
+      // seed is the finished Defense and nothing is subtracted here. The floor stays:
+      // it is the engine's own terminal clamp, not a term of this step.
+      u.effectiveDefense = Math.max(0, u.def);
       u.defenseSpecial = DOS_DEFENSE_NONE;
-    }, null, 'Vertigo'),
+    }, null),
   // PROVENANCE[dosEffectiveDefense:illusion]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:8:07e4721467f2127b94284e57
   illusion: attackSpecificStep('dosEffectiveDefense:illusion', ['effectiveDefense'],
     u => { u.effectiveDefense = 0; return HALT; },
@@ -1187,7 +1180,6 @@ function dosEffectiveDefense(target, version, attack, trace = null) {
   const scratch = { ...target };
   const context = {
     version,
-    vertigoDefPenalty: attack.vertigoDefPenalty || 0,
     isRanged: !!attack.isRanged,
     illusion: !!attack.illusion,
     missileAttack: !!attack.missileAttack,
@@ -1227,7 +1219,7 @@ function dosEffectiveDefense(target, version, attack, trace = null) {
 // bit it would read is Shadow Attack in that build. The immunity mask (0x9921A) admits
 // the Weapon bit only for `ranged_type / 10 < 3`, or MoM 1.31's unsatisfiable `== 100` — which
 // is why 1.31 alone misses Thrown, and why no build lets Weapon Immunity reach a gaze (103-105).
-function dosDefenseForAttack(target, attacker, version, vertigoDefPenalty, attackType,
+function dosDefenseForAttack(target, attacker, version, attackType,
   chainSink = null) {
   const isCoM1 = version === 'com_6.08';
   const aArmorPiercing = hasAbil(attacker.abilities, 'armorPiercing');
@@ -1254,7 +1246,6 @@ function dosDefenseForAttack(target, attacker, version, vertigoDefPenalty, attac
     const weapon = ((aBlazingMarch || aEldritch) && attacker.weapon === 'normal')
       ? 'magic' : attacker.weapon;
     attack = {
-      vertigoDefPenalty,
       illusion: aIllusion,
       blessEligible: !isCoM1 && aIsDC,
       armorPiercing: aArmorPiercing,
@@ -1270,7 +1261,6 @@ function dosDefenseForAttack(target, attacker, version, vertigoDefPenalty, attac
     const weapon = (aBlazingMarch && isMissile && attacker.weapon === 'normal')
       ? 'magic' : attacker.weapon;
     attack = {
-      vertigoDefPenalty,
       illusion: aIllusion,
       isRanged: true,
       blessEligible: attacker.rangedType === 'magic_c' && !isCoM1,
@@ -1288,7 +1278,6 @@ function dosDefenseForAttack(target, attacker, version, vertigoDefPenalty, attac
     const isFire = attacker.thrownType === 'fire';
     const isLightning = attacker.thrownType === 'lightning';
     attack = {
-      vertigoDefPenalty,
       illusion: aIllusion,
       isRanged: true,
       blessEligible: isFire || isLightning,
@@ -1304,7 +1293,6 @@ function dosDefenseForAttack(target, attacker, version, vertigoDefPenalty, attac
     };
   } else if (attackType === 'gaze') {
     attack = {
-      vertigoDefPenalty,
       illusion: aIllusion,
       isRanged: true,
       blessEligible: aGazeDC,
@@ -1326,7 +1314,6 @@ function dosDefenseForAttack(target, attacker, version, vertigoDefPenalty, attac
     // Bless is the one term the two constants separate: CoM 1's arm needs `ranged_type > 39` and
     // the helper passes exactly 39, so the bonus lands in the MoM builds alone.
     attack = {
-      vertigoDefPenalty,
       isRanged: true,
       blessEligible: !isCoM1,
       elementalEligible: true,
@@ -1351,20 +1338,19 @@ function dosDefenseForAttack(target, attacker, version, vertigoDefPenalty, attac
 // copy of the finished record, plus the City Walls bonus its caller adds afterwards.
 //   target: defender unit (provides def, abilities, cityWallBonus, weapon, unitType)
 //   attacker: attacking unit (provides weapon, unitType, rangedType, thrownType, abilities, generic)
-//   vertigoDefPenalty: precomputed Vertigo defense malus on the target (0 in CoM2/Warlord).
 // Returns: { vsMelee, vsRanged, vsThrown, vsGaze, vsImmolation }
 // PROVENANCE[dosEffectiveDefenseProfile]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:39:92665849702ec840ab52d0c4 | Reference docs/DOS reconstructed/combat.c@span:22:e75af0ad84433181ba29fac1 | Reference docs/DOS reconstructed/combat.c@span:39:87871cadde938ca420e0159a
 // STAT-FORMULA[dosEffectiveDefenseProfile]
 // `chains`, when supplied, is filled with the hover chain each of the five sequences produced,
 // under the same key as its value.
-function computeDefenseProfile(target, attacker, version, vertigoDefPenalty, chains = null) {
+function computeDefenseProfile(target, attacker, version, chains = null) {
   if (version && version.startsWith('com2')) {
-    return computeCasterDefenseProfile(target, attacker, version, vertigoDefPenalty, chains);
+    return computeCasterDefenseProfile(target, attacker, version, chains);
   }
 
   const defense = (attackType, key) => {
     const slot = chains ? {} : null;
-    const value = dosDefenseForAttack(target, attacker, version, vertigoDefPenalty, attackType,
+    const value = dosDefenseForAttack(target, attacker, version, attackType,
       slot);
     if (slot) chains[key] = slot.chain;
     return value;
