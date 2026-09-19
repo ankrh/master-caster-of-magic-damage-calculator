@@ -1516,9 +1516,12 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // simplification rather than a rescue: CoM 1 makes no `template`-phase identity conversion at
   // all, so `ctx.base.fantastic` there is the permanent flag exactly as in the other four.
   // CoM 1's source reads the persistent type byte exactly. Custom units have no template id, so
-  // F236's approved fallback uses their stated Fantastic flag only for this CoM 1 source gate.
-  const com1HolyGrantTypeEligible = runCtx => Number.isInteger(runCtx.base.unittype)
-    ? runCtx.base.unittype < 0x97 : !runCtx.base.fantastic;
+  // the read reduces to their stated Fantastic flag. F236 is where that fallback first entered,
+  // here; F309.2 made it the general CoM 1 reduction and gave it one home,
+  // `com1NormalCeilingAdmits` (`stats_identity.js`), which this calls rather than re-spelling —
+  // including its fail-loud arms, which this site previously had none of.
+  const com1HolyGrantTypeEligible = runCtx => com1NormalCeilingAdmits(runCtx.base.unittype,
+    runCtx.base.fantastic, 'Heavenly Light com_6.08 material gate');
   const heavenlyLightMaterialTail = (u, runCtx) => heavenlyLightActive
     && u.weaponMaterial === 'normal'
     && (isCoM1 ? com1HolyGrantTypeEligible(runCtx) : (!isHero && !runCtx.base.fantastic));

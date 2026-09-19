@@ -10248,8 +10248,41 @@ Worth keeping:
   use the same constant and no other calculator consumer names 0x0400. There is no honest check
   for this short of a second, independent transcription of the engine's bit list, which would be
   a duplicate source rather than a test.
-- **CoM 1 has no reachable cast mode at all.** Every CoM 1 card is refused by the whole-run
-  closure with "CoM direct admission requires the permanent unit type byte", so the second
-  fixture is CP 1.60. CoM 1's handler is real and is exercised only by the structural block.
+- **CoM 1 had no reachable cast mode at all when this row ran.** Every CoM 1 card was refused
+  by the whole-run closure with "CoM direct admission requires the permanent unit type byte",
+  so the second fixture is CP 1.60. F309.2 later narrowed that refusal and added
+  `hasteCustomCastCoM1`.
 - All 16 DOS sides in the corpus that mark Haste resolved to `mode: 'flat'` before this row, so
   the migration would have been corpus-inert. Same shape as C02.D's and C03.D's corpora.
+
+## F309.2 — shape (b), derived predicates, built (2026-09-19)
+
+Narrowed `unitCastDomain`'s CoM 1 type-byte refusal to a *stated* non-byte, and reduced the two
+class-15 kind gates plus the Holy Arms grant to one helper, `com1NormalCeilingAdmits`. Custom
+CoM 1 cards naming no special unit now reach the cast path.
+
+Worth keeping:
+
+- **Moving those cards onto the cast path is not number-neutral, and the direction is towards the
+  binary.** The flat path applied Holy Weapon (+10 pp To Hit) and Flame Blade (+3 melee) to a
+  *permanently Fantastic* CoM 1 unit; the class-15 kind gate refuses both. A custom Fantastic card
+  with melee 6 went 2.400 -> 1.800 for Holy Weapon and 2.700 -> 1.800 for Flame Blade. Shatter,
+  Warp Creature and Haste agree between the two paths, so those three fixtures pin the handler
+  rather than a delta.
+- **F309-5's Chaos-Channelled discriminator is unwritable on this build.** `ccDefense`, `ccFlight`
+  and `ccFireBreath` are outside the CoM 1 cast closure, so such a card falls to flat and never
+  reaches the gate. `undead` is the substitute: `c:undead` writes `race = 'Death'` and
+  `fantastic = true` on the calculated record during the initial pass and is in the closure.
+  `holyWeaponCustomUndeadReadsPermanentCoM1` (2.400, admitted) paired with
+  `shatterCustomUndeadRefusedCoM1` (1.800, refused on that same calculated race) is the
+  measurement; flipping the Holy Weapon gate to `read('calculated', 'fantastic')` turns the first
+  into 1.800, measured.
+- **F309-4 holds after the narrowing.** A `combatSummoned` custom CoM 1 card naming no special
+  unit keeps `mode: 'flat'`, refused by `summon caller outside the three converted unit types`
+  alone once the type-byte reason is gone.
+- **The generator cannot check the new spreads and did not author them.** F317 halts
+  `generate_preset_stdev --check` on a multi-line `expected` block before it reaches them; the
+  values came from `evaluatePreset`, which is the function the generator itself calls.
+- **Line endings.** Editing these files through Python's text mode silently converts CRLF to LF.
+  `io.open(..., newline='')` on *write* does not help; the translation happens on *read*. Restored
+  with a binary rewrite before committing.

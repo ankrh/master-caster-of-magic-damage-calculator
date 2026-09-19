@@ -1217,7 +1217,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 1.296 },
   },
   hasteCastAdmittedRangedMoM160: {
-    desc: 'C10.a.D. The same cast on a second build and a second consumer channel. It does NOT witness the slot allocation - both builds read the one DOS_COMBAT_EFFECT_FIELDS.haste entry, so no fixture could, and the single-slot claim is unitcalc.c:107-118\'s. What it pins is that CP 1.60 takes the migrated route, through a consumer the melee fixture never reaches: the ranged repeat at 160:0x9935C (combat.c:3743). Three missile dice at the ordinary 30%, fired twice: 6 dice, E = 1.800, sd = sqrt(6*0.3*0.7) = 1.122. Losing the bit leaves one volley, E = 0.900 at sd 0.794. CoM 1 is the third build the handler covers and has no fixture here, not because the bit differs but because no CoM 1 card can reach mode: cast at all - the whole-run closure refuses it with "CoM direct admission requires the permanent unit type byte", which is outside this row.',
+    desc: 'C10.a.D. The same cast on a second build and a second consumer channel. It does NOT witness the slot allocation - both builds read the one DOS_COMBAT_EFFECT_FIELDS.haste entry, so no fixture could, and the single-slot claim is unitcalc.c:107-118\'s. What it pins is that CP 1.60 takes the migrated route, through a consumer the melee fixture never reaches: the ranged repeat at 160:0x9935C (combat.c:3743). Three missile dice at the ordinary 30%, fired twice: 6 dice, E = 1.800, sd = sqrt(6*0.3*0.7) = 1.122. Losing the bit leaves one volley, E = 0.900 at sd 0.794. CoM 1 is the third build the handler covers; F309.2 lifted the whole-run refusal that kept it unwitnessed, and hasteCustomCastCoM1 below is its fixture.',
     version: V_MOM_CP,
     a: { rtbType: 'missile', rtb: 3, hp: 10,
       identity: { baseRace: 'High Men', baseFantastic: false },
@@ -1225,6 +1225,15 @@ definePresets({
     b: { race: 'Barbarian', def: 0, hp: 20 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
+  },
+  // F309.2 / C10.a.D. The third build the DOS Haste handler covers, unreachable until F309.2
+  // narrowed `unitCastDomain`'s type-byte refusal.
+  hasteCustomCastCoM1: {
+    desc: 'C10.a.D on CoM 1, reachable since F309.2 on a custom card naming no special unit. The admitted handler ORs BUE_HASTE into BATTLE_UNIT.Combat_Effects and the attacker melee repeat reads that bit alone: 6 melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice - 12 dice, E = 3.600, sd = sqrt(12*0.3*0.7) = 1.587. Losing the bit leaves the single strike, E = 1.800 at sd 1.122. hasteCastAdmittedMoM131 and hasteCastAdmittedRangedMoM160 state the other two builds; this row is the one C10.a.D named as unwritable, and it needs no stated unit type to get there.',
+    version: V_COM,
+    a: { race: 'Barbarian', atk: 6, hp: 20, abilities: { haste: true } },
+    b: { race: 'Barbarian', hp: 20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.600, sdDmgToB: 1.587 },
   },
   // C10.a.M. The two rows below are what make the *modern* Haste migration falsifiable, and the
   // corpus could not have done it: exactly four modern sides touch Haste at all, and before this

@@ -761,6 +761,36 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
 
+  // --- F309.2: the CoM 1 class-15 kind gate on a *custom* card -------------------------------
+  //
+  // The two pilot rows above take the gate through a stated permanent type byte - High Men
+  // Spearmen below 0x97 and Boars above it. A custom card states no byte at all, and until F309.2
+  // `unitCastDomain` refused the whole run for it, so the derived half of the gate had no witness.
+  // The three rows below are it: `type < 0x97` reduces to `!fantastic` on the **permanent**
+  // record, which is the only record that answers the engine's question.
+  holyWeaponCustomNormalCastCoM1: {
+    desc: 'CoM 1 Holy Weapon on a custom card naming no special unit. The class-15 kind gate is `type < 0x97` on the permanent record (`unitcalc.c`:2797/:2815 and the class-15 entry), and a custom card has no type byte to compare - shape (b) gives it none, because the byte\'s value *is* a roster row and stating one would contradict every stat the same card states beside it. The predicate reduces to `!fantastic`: over the 192 CoM 6.08 roster rows every template below 0x97 is non-Fantastic and every one above it is Fantastic, with no row at 0x97 (Settlers is not on the combat roster). This card is non-Fantastic, so the cast is admitted and the +10 percentage points land: 6 dice at 40%, E = 2.400, sd = sqrt(6*0.4*0.6) = 1.200. Refusing it would leave the base 30% and 1.800, which is the sibling row below. Before F309.2 the run fell to the flat path, which applied Holy Weapon without asking the gate at all.',
+    version: V_COM,
+    a: { race: 'Barbarian', atk:6, hp:20, abilities: { holyWeapon: true } },
+    b: { race: 'Barbarian', hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 1.200 },
+  },
+  holyWeaponCustomFantasticRefusedCoM1: {
+    desc: 'The other side of the same cut. A permanently Fantastic custom card answers the derived `!fantastic` false, so the class-15 gate refuses and melee stays at the base 30%: 6 dice, E = 1.800, sd = sqrt(6*0.3*0.7) = 1.122. `holyWeaponPilotcom1Refused` states the same refusal through a stated byte (Boars, above 0x97); this one is the only statement of it where no byte exists. The magic weapon it still shows comes from `fantastic:weapon`, not from the refused cast. The flat path this row replaces applied Holy Weapon here for 2.400, so the number moves towards the binary.',
+    version: V_COM,
+    a: { atk:6, hp:20, identity: { baseRace:'Chaos', baseFantastic:true },
+      abilities: { holyWeapon: true } },
+    b: { race: 'Barbarian', hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
+  },
+  holyWeaponCustomUndeadReadsPermanentCoM1: {
+    desc: 'Which record the derived gate reads, discriminated rather than inspected. The engine test is purely `type < 0x97` on the permanent record, so a unit whose *battle* record gained Fantastic stays eligible. `c:undead` writes `race = Death` and `fantastic = true` on the calculated record during the initial pass, before any cast request is attempted - the sibling fixture `shatterCustomUndeadRefusedCoM1` is the witness that it really has, since Shatter\'s class-16 test refuses on that same calculated race. Holy Weapon is nevertheless admitted here, because its gate reads the permanent flag, which is still false: 6 dice at 40%, E = 2.400, sd = 1.200. Reading the calculated flag instead refuses the cast and gives 1.800 (measured by flipping the read).',
+    version: V_COM,
+    a: { race: 'Barbarian', atk:6, hp:20, abilities: { undead: true, holyWeapon: true } },
+    b: { race: 'Barbarian', hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 1.200 },
+  },
+
   // --- The Holy Weapon channel family, pinned to CP 1.60 by F308.1 ---------------------------
   //
   // The six fixtures below - holyWeaponMelee, holyWeaponMissile, holyWeaponBoulder,
@@ -1284,6 +1314,23 @@ definePresets({
     a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:1, toHitRtbMod:70, hp:10, abilities: { flameBlade: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
+  },
+  // F309.2. Flame Blade is SPELLDAT class 15 too, so it takes Holy Weapon's kind gate through its
+  // own call site, and these two rows are that site's witnesses on a custom CoM 1 card.
+  flameBladeCustomNormalCastCoM1: {
+    desc: 'CoM 1 Flame Blade through the cast path on a custom card naming no special unit. Class 15 is Holy Weapon\'s dispatcher entry, so Flame Blade inherits its kind gate, which on CoM 1 is `type < 0x97` on the permanent record and on a card stating no byte reduces to `!fantastic`. Admitted on this non-Fantastic card, CoM 1\'s block adds +3 melee (the two MoM builds add +2): 9 dice at the ordinary 30%, E = 2.700, sd = sqrt(9*0.3*0.7) = 1.375. `flameBladeMelee` states the MoM +2 through the flat path; this is the first CoM 1 statement of the +3 made through the gate that decides it.',
+    version: V_COM,
+    a: { race: 'Barbarian', atk:6, hp:20, abilities: { flameBlade: true } },
+    b: { race: 'Barbarian', hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.700, sdDmgToB: 1.375 },
+  },
+  flameBladeCustomFantasticRefusedCoM1: {
+    desc: 'The same card permanently Fantastic. The derived `!fantastic` answers false, the class-15 gate refuses, and no melee point is written: 6 dice at 30%, E = 1.800, sd = 1.122. This is a second call site of the same predicate, not a restatement of the Holy Weapon pair - the Flame Blade handler asks it in its own `admit`. The flat path this row replaces applied the +3 to a Fantastic CoM 1 unit for 2.700, so the number moves towards the binary.',
+    version: V_COM,
+    a: { atk:6, hp:20, identity: { baseRace:'Chaos', baseFantastic:true },
+      abilities: { flameBlade: true } },
+    b: { race: 'Barbarian', hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
   },
   flameBladeMetalFiresNoStack: {
     desc: 'Flame Blade + Metal Fires do not stack: only +2 melee applies (not +3). base 1 atk + FB → 3 atk, 100% hit vs 0 def → E[dmg]=3.0',

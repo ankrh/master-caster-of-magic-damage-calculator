@@ -983,10 +983,11 @@ definePresets({
   // --- Blazing March ---
   // G03.D. CoM 1's Blazing March had no fixture at all before this row — every Blazing March card
   // in the corpus is CoM2's or Warlord's — so the com1:0x903C4..0x90490 block the DOS schedule
-  // positions in `battlefieldBeforeMutation` was carried by nothing. The card is roster-backed
-  // because CoM 1's cast closure needs the permanent unit-type byte, which only a template
-  // supplies, and the Galley is the CoM 1 roster's single-figure unit with a melee attack and no
-  // abilities of its own to interfere.
+  // positions in `battlefieldBeforeMutation` was carried by nothing. The card *was* roster-backed
+  // because CoM 1's cast closure then needed the permanent unit-type byte, which only a template
+  // supplied; F309.2 lifted that, so the Galley is kept for the reason that still holds — it is
+  // the CoM 1 roster's single-figure unit with a melee attack and no abilities of its own to
+  // interfere.
   blazingMarchMeleeCoM1: {
     desc: 'G03.D. Blazing March on CoM 1, through a qualified DOS run (mode: cast on A). The block at com1:0x903C4 tests combat_enchantments[CE_BLAZING_MARCH_ATTACKER/DEFENDER] — the side, never a unit record — and adds 3 to a positive melee, so the Galley\'s 14 becomes 17. Seventeen dice at the ordinary 30% To Hit against 0 defence dice: E = 17*0.3 = 5.100. Without the block the same card is 14 dice at E = 4.200.',
     version: V_COM,
@@ -1735,6 +1736,33 @@ definePresets({
       abilities: { combatSummoned: true, shatter: true } },
     b: { race: 'Barbarian', atk:0, def:0, toBlkMod:70, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 1.200 },
+  },
+  // F309.2 / C02.D. C02.D built the DOS Shatter cast for all three DOS builds but could witness
+  // only two of them: every CoM 1 run was refused whole by `unitCastDomain` for want of a
+  // permanent type byte, so its CoM 1 arm was carried by structural checks alone. These two rows
+  // are that arm, in both directions, on a custom card naming no special unit.
+  shatterCustomCastCoM1: {
+    desc: 'C02.D on CoM 1, reachable since F309.2. A marked Shatter on a custom card now takes the cast path: the class-16 target test `(int8_t)bu->race < RACE_FIRST_FANTASTIC` (combat.c:1753-1764) reads Barbarian, byte 0, admits, and `c:shatter` caps melee 6 at 1. One die at the ordinary 30% against a defender with no defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the card to its 6 dice for 1.800, which is the sibling row below. `shatterRefusedOnSummonedCatapultCoM1` reaches the same handler through a stated `specialUnit` byte; this pair is the first to reach it with no byte at all.',
+    version: V_COM,
+    a: { race: 'Barbarian', atk:6, hp:20, abilities: { shatter: true } },
+    b: { race: 'Barbarian', hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+  },
+  shatterCustomUndeadRefusedCoM1: {
+    desc: 'The same card with Undead marked. `c:undead` writes `race = Death` on the calculated record during the initial load/constructor/battlefield pass, so by the time the Shatter request is attempted the class-16 test reads byte 16 and refuses: melee stays 6 at 30%, E = 1.800, sd = 1.122. Beyond stating C02.D\'s CoM 1 refusal this row is what makes `holyWeaponCustomUndeadReadsPermanentCoM1` a measurement rather than an assertion - it is the witness that the calculated record really has turned Fantastic/Death on that identical card, which is why Holy Weapon still being admitted there shows its own gate reading the permanent record instead.',
+    version: V_COM,
+    a: { race: 'Barbarian', atk:6, hp:20, abilities: { undead: true, shatter: true } },
+    b: { race: 'Barbarian', hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
+  },
+  // F309.2 / C03.D. The same gap on Warp Creature: its CoM 1 handler existed and no CoM 1 card
+  // could reach it.
+  warpAttackCustomCastCoM1: {
+    desc: 'C03.D on CoM 1, reachable since F309.2. Warp Creature\'s attack request is admitted - the immunity refusal is its only term, class 5 having no reconstructed target-class predicate - and `c:warpAttack` halves melee 6 to 3. Three dice at the ordinary 30%: E = 0.900, sd = sqrt(3*0.3*0.7) = 0.794. Losing the write leaves 6 dice for 1.800. `warpAttackCastAdmittedMoM131` states the same handler on 1.31; this is the third build, whose arm C03.D could only check structurally.',
+    version: V_COM,
+    a: { race: 'Barbarian', atk:6, hp:20, abilities: { warpAttack: true } },
+    b: { race: 'Barbarian', hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
   },
   // C02.M. The four rows below are what make the *modern* Shatter migration falsifiable, and the
   // corpus had nothing that could have done it: `magicImmunityGatesShatter`

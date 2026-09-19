@@ -131,6 +131,42 @@ function unittypeIs(version, unittype, key, context) {
   return id !== null && unittype === id;
 }
 
+// F309.2: CoM 1's normal ceiling, `type < 0x97`, as a predicate a custom card can answer. This is
+// the one home of that reduction; every CoM 1 site that used to spell it inline calls here.
+//
+// Shape (b): a custom card states no permanent type byte, because the byte's domain is the roster
+// index space and its value *is* a roster row — stating one contradicts every stat the same card
+// states independently. Each CoM 1 site therefore reads the fact the card already states, and for
+// this kind of read that fact is `!fantastic`: of the 192 CoM 6.08 roster rows, every row below
+// 0x97 is non-Fantastic and every row above it is Fantastic, and no row sits at 0x97 (Settlers is
+// absent from the combat roster), so the two predicates agree on every unit the calculator can
+// represent. Re-derivable from `Unit rosters/CoM 6.08 unit data.json`; `unitcalc.c`:188 documents
+// the constant, and F236 is where the fallback first entered, at Heavenly Light's material gate.
+//
+// The record matters and is not a detail. The engine test is purely `type < 0x97` on the
+// **permanent** record, so a unit whose *battle* record gained `UA_FANTASTIC` — Chaos Channels,
+// `unitcalc.c`:404-480 — stays eligible. A fallback reading a calculated `fantastic` would refuse
+// where the engine admits, which is why every caller passes the permanent record's flag.
+//
+// Fail loud on both arguments: only an *absent* byte reduces, a stated value that is not a byte is
+// a boundary error, and an unestablished Fantastic flag cannot silently admit. `unitCastDomain`
+// refuses a malformed stated byte before the cast path reaches this at all.
+function com1NormalCeilingAdmits(type, fantastic, context) {
+  if (type === null) {
+    if (typeof fantastic !== 'boolean') {
+      throw new Error(`${context}: the card states no permanent unit type byte, so the ceiling `
+        + `reduces to the permanent Fantastic flag — which is ${describeStatedValue(fantastic)}, `
+        + 'not a boolean.');
+    }
+    return !fantastic;
+  }
+  if (!Number.isInteger(type) || type < 0 || type > 255) {
+    throw new Error(`${context}: admission record kind ${JSON.stringify(type)}; expected an `
+      + 'established byte, or none on a custom card');
+  }
+  return type < 0x97;
+}
+
 // Which of the defined keys the selected version offers. This is the `Special unit` selector's
 // question, not the id table's: base CoM2 has unit type 37 and no `catapult` option.
 function specialUnitScopedToVersion(version, def) {

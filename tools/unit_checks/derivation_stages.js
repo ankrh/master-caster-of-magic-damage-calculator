@@ -759,9 +759,9 @@ function runCastExecutionChecks(ctx) {
   // constant. This second statement of the bit is what makes changing the map's value fail -
   // measured, and it is the only check in the tree that does.
   //
-  // CoM 1 is covered here and by no fixture, deliberately: the whole-run closure refuses every
-  // CoM 1 card with "CoM direct admission requires the permanent unit type byte", which is outside
-  // this row, while the program itself is built for all three DOS builds and is exercised as such.
+  // All three DOS builds are exercised here. CoM 1 used to be covered here and by no fixture,
+  // because the whole-run closure refused every CoM 1 card for want of a permanent type byte;
+  // F309.2 narrowed that refusal and `hasteCustomCastCoM1` is now the corpus's CoM 1 witness.
   for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
     const supplied = baseUnitInput({ version, atk: 5,
       identity: { templateId: 50, baseRace: 'High Men' },
@@ -1765,6 +1765,21 @@ function runSummonAndAuraChecks(ctx) {
   assert(unsupportedCoM1.mode === 'flat'
     && unsupportedCoM1.cells.some(cell => cell.reason.includes('three converted unit types')),
   'CoM 1 keeps arbitrary combat summons flat instead of inventing a source template id');
+  // F309.2: the same claim on the card the narrowing made reachable. Before it, a custom CoM 1
+  // summon was refused twice over and the type-byte clause alone would have done it; now the
+  // `three converted unit types` clause is the only thing standing between a custom
+  // `combatSummoned` card and cast mode, and `Battle_Unit_Is_Summoned_Creature` (`combat.c`:3649)
+  // is the one type read that does not reduce to a fact the card states.
+  const customSummonCoM1 = ctx.selectUnitCastExecution(baseUnitInput({ version: 'com_6.08',
+    identity: { version: 'com_6.08', templateId: null, isHero: false, baseRace: 'Barbarian',
+      baseFantastic: false },
+    markedAbilities: { combatSummoned: true } })).qualification();
+  assertEqual(customSummonCoM1.mode, 'flat',
+    'CoM 1 keeps a custom combat summon flat on the summon-source clause alone');
+  assert(customSummonCoM1.cells.some(cell => cell.reason.includes('three converted unit types')),
+    'the custom CoM 1 summon refusal names the summon source, which no card fact derives');
+  assert(customSummonCoM1.cells.every(cell => !cell.reason.includes('permanent unit type byte')),
+    'F309.2 narrowed the type-byte refusal, so it no longer carries the custom summon case');
 
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
     const result = ctx.deriveUnitStats(baseUnitInput({ version,
@@ -2442,6 +2457,19 @@ function runSummonAndAuraChecks(ctx) {
   assert(c08Admission(com1Blade).every(event => event.admitted),
     'CoM 1 reads the permanent type byte, so a fantastic-realm card is still admitted');
   assertEqual(com1Blade.atk, 6, 'CoM 1 Flame Blade reaches melee on a fantastic-realm card');
+  // F309.2: the refusal wording, on the arm the corpus reaches but cannot read. The fixtures state
+  // the numbers on both sides of the derived cut; what no fixture can see is which of the two
+  // strings `com1NormalCeilingRefusal` picked, and the branch is chosen by the same `type === null`
+  // the admit path tests — so a swapped pairing would be silent. One line here, no new suite.
+  const com1DerivedRefusal = ctx.deriveUnitStats(baseUnitInput({ version: 'com_6.08',
+    identity: { version: 'com_6.08', templateId: null, isHero: false, baseRace: 'Chaos',
+      baseFantastic: true },
+    atk: 3, def: 2, res: 3, hp: 8, markedAbilities: { flameBlade: true } }));
+  assertEqual(com1DerivedRefusal.castExecution.mode, 'cast',
+    'CoM 1: a custom Fantastic card reaches the migrated executor');
+  assert(c08Admission(com1DerivedRefusal).some(event => !event.admitted
+    && event.reason.includes('derived form of the 0x97 ceiling')),
+  'CoM 1: a card stating no type byte is refused in the words of the derived ceiling, not of a byte it never stated');
 
   // Metal Fires is class 10 with no unit target: it is a battlefield global, so it joins the
   // scope without becoming a request. Its block is compiled into the two MoM builds alone.

@@ -203,6 +203,14 @@ const LANDED_CORRECTIONS = [
   // term; that the pair cannot disagree is asserted structurally in `derivation_stages`.
   { id: 'F308.4', at: "Shatter's modern cast-time target class", record: 'positional',
     preset: 'shatterCastRefusedFantasticCoM2' },
+  // F309.2's derived form of CoM 1's `type < 0x97` ceiling. A custom CoM 1 card states no
+  // permanent type byte, so the class-15 kind gate reads `!fantastic` instead - off the
+  // **permanent** record, because the engine's own test is on the permanent byte and a battle
+  // record that gained `UA_FANTASTIC` leaves it untouched. The preset is the measurement: the
+  // same card's calculated record really has turned Fantastic, which its Shatter sibling
+  // `shatterCustomUndeadRefusedCoM1` witnesses by being refused on it.
+  { id: 'F309.2', at: "the CoM 1 class-15 kind gate on a card stating no type byte",
+    record: 'permanent', preset: 'holyWeaponCustomUndeadReadsPermanentCoM1' },
   { id: 'F192', at: 'c:badMoon', record: 'permanent',
     preset: 'badMoonSkipsDestinyPermanentFantasticCoM2' },
   { id: 'F192', at: 'c:goodMoon', record: 'permanent',

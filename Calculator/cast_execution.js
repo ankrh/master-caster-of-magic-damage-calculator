@@ -612,6 +612,14 @@ function modernG03Evidence(version, key) {
 // is a battlefield global the MoM schedule already positions (`c:metalFires`, `SCOPE_MOM`), read
 // from the ability map rather than from any carrier. It joins this scope so that stating it stops
 // forcing flat execution; it gets no request, no handler and no record write.
+// F309.2: the refusal wording that goes with `com1NormalCeilingAdmits` (`stats_identity.js`,
+// which owns the predicate and its fail-loud half). Two strings rather than one, because they
+// name two different facts: a card that states no type byte cannot be told its byte is too high.
+function com1NormalCeilingRefusal(type) {
+  return type === null
+    ? 'the permanent record is Fantastic, the derived form of the 0x97 ceiling'
+    : 'permanent type byte is at least 0x97';
+}
 const DOS_BLADE_WIND_CAST_KEYS = Object.freeze(['guardianWind', 'flameBlade']);
 const DOS_GLOBAL_ENCHANTMENT_KEYS = Object.freeze(['metalFires']);
 function dosBladeWindKeyInScope(version, source, key) {
@@ -2118,7 +2126,15 @@ function unitCastDomain(input) {
       && !(modernBaseSummon && [37, 113].includes(identity.unittype))) {
     reasons.push('special unit constructor or conversion');
   }
-  if (input.version === 'com_6.08' && !Number.isInteger(identity.unittype)) {
+  // F309.2 narrows this rather than deleting it. A custom CoM 1 card naming no special unit has
+  // no type id — `baseUnittypeId` (`stats_identity.js`) returns `null` — and shape (b) is the
+  // choice not to give it one, so the absent byte is admitted and every CoM 1 site that read the
+  // byte reads the fact the card states instead. What the clause still guards is a *stated* value
+  // that is not a byte; the `outside byte domain` clause beside it cannot carry that load, because
+  // `null`, `NaN` and `undefined` all compare false against both bounds, so deleting the integer
+  // test outright would leave no fail-loud guard here at all.
+  if (input.version === 'com_6.08' && identity.unittype !== null
+      && !Number.isInteger(identity.unittype)) {
     reasons.push('CoM direct admission requires the permanent unit type byte');
   }
   if (input.version === 'com_6.08' && (identity.unittype < 0 || identity.unittype > 255)) {
@@ -3292,8 +3308,8 @@ function buildUnitCastProgram(version) {
           if (version === 'mom_1.31') present = true;
         }), sourceId: 'holyArms', sourceLabel: 'Holy Arms', when: u => state.external.holyArms
           && (version === 'com_6.08'
-            ? (Number.isInteger(state.persistent.type)
-              ? state.persistent.type < 0x97 : !state.persistent.fantastic)
+            ? com1NormalCeilingAdmits(state.persistent.type, state.persistent.fantastic,
+              'Holy Arms com_6.08')
             : !u.fantastic && !(args.mutations & 32)) },
   // STAT-FORMULA[holyWeapon:melee]
   // PROVENANCE[holyWeapon:melee]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:ad8180e26b7f5de1397ad6b2 | Reference docs/DOS reconstructed/unitcalc.c@span:35:f9111a8055fdc011273007af | Reference docs/DOS reconstructed/unitcalc.c@span:35:8515a9b92424ba7452e700ce | Reference docs/DOS reconstructed/unitcalc.c@span:35:174df4abd09c94c5077e3b00 | Reference docs/DOS reconstructed/unitcalc.c@span:35:31d97043b2d13f84f1d80775 | Reference docs/DOS reconstructed/unitcalc.c@span:35:55817194328659f428b39f39
@@ -3364,14 +3380,24 @@ function buildUnitCastProgram(version) {
         if (read('calculated', 'controller_idx') !== 0) {
           return { admitted: false, reason: 'current controller is not the caster' };
         }
-        const kind = version === 'com_6.08'
-          ? read('persistent', 'type') : dosRaceByte(read('calculated', 'race'));
-        if (!Number.isInteger(kind) || kind < 0 || kind > 255) {
-          throw new Error(`Holy Weapon ${version}: admission record kind ${JSON.stringify(kind)}; expected an established byte`);
+        // F309.2: CoM 1's arm reduces to `!fantastic` on the permanent record where the card
+        // states no type byte. `com1NormalCeilingAdmits` (`stats_identity.js`) owns why, and owns
+        // the fail-loud half.
+        if (version === 'com_6.08') {
+          const type = read('persistent', 'type');
+          if (!com1NormalCeilingAdmits(type, read('persistent', 'fantastic'),
+            `Holy Weapon ${version}`)) {
+            return { admitted: false, reason: com1NormalCeilingRefusal(type) };
+          }
+        } else {
+          const kind = dosRaceByte(read('calculated', 'race'));
+          if (!Number.isInteger(kind) || kind < 0 || kind > 255) {
+            throw new Error(`Holy Weapon ${version}: admission record kind ${JSON.stringify(kind)}; expected an established byte`);
+          }
+          if (!(kind < 0x0F)) {
+            return { admitted: false, reason: 'current battle race is at least 0x0F' };
+          }
         }
-        const eligible = kind < (version === 'com_6.08' ? 0x97 : 0x0F);
-        if (!eligible) return { admitted: false, reason: version === 'com_6.08'
-          ? 'permanent type byte is at least 0x97' : 'current battle race is at least 0x0F' };
         const present = read('persistent', 'enchantments')
           | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
         return { admitted: !(present & flag), reason: present & flag
@@ -3630,16 +3656,22 @@ function buildUnitCastProgram(version) {
             return { admitted: false, reason: 'current controller is not the caster' };
           }
           if (key === 'flameBlade') {
-            // P1.3's class-15 target-kind gate, read off the same records Holy Weapon reads.
-            const kind = version === 'com_6.08'
-              ? read('persistent', 'type') : dosRaceByte(read('calculated', 'race'));
-            if (!Number.isInteger(kind) || kind < 0 || kind > 255) {
-              throw new Error(`Flame Blade ${version}: admission record kind ${JSON.stringify(kind)}; expected an established byte`);
-            }
-            if (!(kind < (version === 'com_6.08' ? 0x97 : 0x0F))) {
-              return { admitted: false, reason: version === 'com_6.08'
-                ? 'permanent type byte is at least 0x97'
-                : 'current battle race is at least 0x0F' };
+            // P1.3's class-15 target-kind gate, read off the same records Holy Weapon reads,
+            // including F309.2's derived form of the CoM 1 ceiling.
+            if (version === 'com_6.08') {
+              const type = read('persistent', 'type');
+              if (!com1NormalCeilingAdmits(type, read('persistent', 'fantastic'),
+                `Flame Blade ${version}`)) {
+                return { admitted: false, reason: com1NormalCeilingRefusal(type) };
+              }
+            } else {
+              const kind = dosRaceByte(read('calculated', 'race'));
+              if (!Number.isInteger(kind) || kind < 0 || kind > 255) {
+                throw new Error(`Flame Blade ${version}: admission record kind ${JSON.stringify(kind)}; expected an established byte`);
+              }
+              if (!(kind < 0x0F)) {
+                return { admitted: false, reason: 'current battle race is at least 0x0F' };
+              }
             }
           }
           const present = read('persistent', 'enchantments')
