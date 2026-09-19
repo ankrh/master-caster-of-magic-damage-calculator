@@ -4,6 +4,30 @@
 
 # Journal
 
+## 2026-09-19 - F315: which carrier the DOS Holy Weapon cast writes, measured
+
+Three things here that cost time to establish and are not visible from the code.
+
+**The overland writer covers all three DOS builds, unlike Black Channels.** `overland.c`'s
+`overland_writer_splice` common head is `131:0xB36D9..0xB3718 160:= com1:=` - it ORs the spell
+record's two mask words into `_UNITS[unit].enchantments` on every build. Black Channels reads as a
+MoM-only cast because its *per-spell tail* is `com1:-`, not because the head is. So a second
+overland unit enchantment migrating to the permanent carrier does not inherit Black Channels'
+two-build scope; check the tail, not the head.
+
+**`tools/derivation_equivalence.js` is the right instrument for a carrier move.** Stash the change,
+run it, pop, run it again, diff the two JSON maps structurally. 64,772 cases, ~2 min a side. For
+F315 it returned 10 differing cases, all `mom_1.31|...|holyWeapon=true`, and the per-shape split
+(missile/boulder/thrown gained a secondary threshold; fire/lightning/magical did not) was a free
+re-derivation of 1.31's `RAT_THROWN || BOULDER || MISSILE` gate. A preset run cannot say 'nothing
+else moved on four other engines'; this can.
+
+**`tools/generate_preset_stdev.js` is still unusable on clean `main`** - it halts on
+`marionetteSorceryBooksResistMagicWarlord`'s multi-line `expected` block. That is F317. Until it
+lands, a new or re-authored mean's spread has to be hand-written from what `preset_checks.js`
+reports; the runner compares it on the same evaluation path, so the value is the generator's, only
+transcribed by hand.
+
 ## 2026-09-19 - measured suite runtimes, and why a background test run went wrong
 
 Recorded because both halves cost real time to find and neither is visible from the code.

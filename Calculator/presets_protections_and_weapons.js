@@ -689,14 +689,14 @@ definePresets({
     },
   },
   holyWeaponPilotmom131Admitted: {
-    desc: 'MoM 1.31 Holy Weapon is admitted and present on the battle carrier, but its constructor consumer does not receive that mask; melee mean 0.3.',
+    desc: 'F315 re-authored this mean, and with it the pair below. The marked control is an overland cast on the permanent carrier, so 1.31\'s inline consumer - which tests `ench_hi = _UNITS[si].enchantments_hi | bu->item_enchantments_hi` (`unitcalc.c`:2451-2452, tested at :2614) - does receive the mask. Melee 1 at the base 30% + 10% = 0.400. The previous 0.300 was the battle carrier\'s, which that mask does not include, so writing `calculated` instead of `persistent` still gives it: that is the discrimination. High Men is below 0x0F so the class-15 kind gate admits, and `holyWeaponPilotmom131Refused` is the same card with a Nature base race. The pair only became discriminating here - before F315 both arms reached 0.300 whatever the gate answered.',
     version: 'mom_1.31',
     a: { atk:1, hp:10, identity: { templateId:50, baseRace:'High Men', baseFantastic:true }, abilities: { holyWeapon:true } },
     b: { race: 'Barbarian', hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490 },
   },
   holyWeaponPilotmom131Refused: {
-    desc: 'MoM 1.31 Holy Weapon is refused by the current race gate and remains absent; melee mean 0.3.',
+    desc: 'MoM 1.31 Holy Weapon is refused by the current race gate and remains absent; melee mean 0.3. Since F315 this is a live refusal rather than an inert one: its admitted sibling above now reaches 0.400, so admitting this card would move this number too.',
     version: 'mom_1.31',
     a: { atk:1, hp:10, identity: { templateId:50, baseRace:'Nature', baseFantastic:false }, abilities: { holyWeapon:true } },
     b: { race: 'Barbarian', hp:10 },
@@ -791,39 +791,42 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 1.200 },
   },
 
-  // --- The Holy Weapon channel family, pinned to CP 1.60 by F308.1 ---------------------------
+  // --- The Holy Weapon channel family ---------------------------------------------------------
   //
-  // The six fixtures below - holyWeaponMelee, holyWeaponMissile, holyWeaponBoulder,
-  // holyWeaponNotMagicRanged, holyWeaponNotFireBreath and holyWeaponBypassesWI - state which
-  // channels Holy Weapon's +10% reaches and that its magic weapon bypasses Weapon Immunity. They
-  // used to take mom_1.31 from the group, and they cannot any more.
+  // The seven fixtures below - holyWeaponMelee, holyWeaponMissile, holyWeaponBoulder,
+  // holyWeaponNotStoningGaze, holyWeaponNotMagicRanged, holyWeaponNotFireBreath and
+  // holyWeaponBypassesWI - state which channels Holy Weapon's +10% reaches and that its magic
+  // weapon bypasses Weapon Immunity.
   //
-  // Stating a base race (F308.1) makes `dosRaceByte` non-null, so `unitCastDomain`
-  // (`cast_execution.js`:2090) stops refusing the run and each card reaches the migrated executor.
-  // There the cast's write is `holyWeapon:battleSource` (`cast_execution.js`:3347), on the battle
-  // carrier - and on 1.31 the only consumer is the block inlined in the constructor, reading
-  // `ench_hi = _UNITS[si].enchantments_hi | bu->item_enchantments_hi` (`unitcalc.c`:2452, tested at
-  // :2614). The battle carrier is not in that mask, so on 1.31 the enchantment is written and never
-  // read; `holyWeaponPilotmom131Admitted` below is the corpus's own witness of exactly that. CP 1.60
-  // moved the block into `BU_Apply_Specials`, whose mask is
-  // `_UNITS[bu->unit_idx].enchantments_hi | bu->enchantments_hi` (`unitcalc.c`:3554, :3676) and does
-  // include it.
+  // F308.1 pinned six of them to CP 1.60 because on 1.31 the cast wrote the battle carrier, and
+  // 1.31's only consumer, inlined in the constructor, reads
+  // `_UNITS[si].enchantments_hi | bu->item_enchantments_hi` and not that carrier. **F315 removed
+  // that reason**: the marked control is an overland cast on the permanent carrier, which every
+  // DOS build reads at the constructor's Specials mask. holyWeaponMelee, holyWeaponNotFireBreath
+  // and holyWeaponBypassesWI are unpinned back to the group's mom_1.31 accordingly, at unchanged
+  // means and spreads - holyWeaponBypassesWI states mom_1.31 again, which is what it stated
+  // before F308.1 moved it.
   //
-  // The channel claim is DOS-wide rather than 1.31's, so it is stated on the first build that can
-  // carry it. **Every mean and spread below is unchanged by the pin.** The one fixture that cannot
-  // move is holyWeaponThrownMoM, whose claim *is* the 1.31/1.60 difference; its own note says what
-  // happened to it.
+  // holyWeaponMissile, holyWeaponBoulder and holyWeaponNotMagicRanged stay on CP 1.60, and the
+  // reason is now F319 rather than F308.1. The four secondary-slot rows are one paired family:
+  // each is described as another with only `rtbType` changed, and holyWeaponNotStoningGaze's own
+  // claim is CP-specific - it exercises the widened `RAT_CLASS(ranged_type) <= RAT_CLASS_MISSILE`
+  // gate and the `RAT_NONE` normalization that follows it, neither of which 1.31 has. Moving the
+  // other three to 1.31 would leave that pairing false, so the family stays where its narrowest
+  // member has to be.
+  //
+  // 1.31's own secondary arm is not left unstated by that: it names `== RAT_THROWN` outright
+  // (131:0x8F1FF), and holyWeaponThrownMoM is the fixture that reads it.
   holyWeaponMelee: {
     desc: 'Holy Weapon melee: atk 1 @ base 30% + HW +10% = 40% vs def 0 → E[dmg]=0.4',
     // F308.1: pinned to CP 1.60; see the family note above holyWeaponMelee.
-    version: V_MOM_CP,
     a: { race: 'Barbarian', atk:1, hp:10, abilities: { holyWeapon: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490 },
   },
   holyWeaponMissile: {
     desc: 'Holy Weapon missile: rtb 1 @ base 30% + HW +10% = 40% vs def 0 → E[dmg]=0.4',
-    // F308.1: pinned to CP 1.60; see the family note above holyWeaponMelee.
+    // Held on CP 1.60 by the secondary-slot pairing; see the family note above holyWeaponMelee.
     version: V_MOM_CP,
     a: { race: 'Barbarian', rtbType:'missile', rtb:1, hp:10, abilities: { holyWeapon: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -832,7 +835,7 @@ definePresets({
   },
   holyWeaponBoulder: {
     desc: 'Holy Weapon boulder: rtb 1 @ base 30% + HW +10% = 40% vs def 0 → E[dmg]=0.4',
-    // F308.1: pinned to CP 1.60; see the family note above holyWeaponMelee.
+    // Held on CP 1.60 by the secondary-slot pairing; see the family note above holyWeaponMelee.
     version: V_MOM_CP,
     a: { race: 'Barbarian', rtbType:'boulder', rtb:1, hp:10, abilities: { holyWeapon: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -855,11 +858,11 @@ definePresets({
   },
   holyWeaponNotMagicRanged: {
     desc: 'Holy Weapon does NOT boost magic ranged: rtb 1 magic_c @ 30% (no HW bonus) → E[dmg]=0.3',
-    // F308.1: pinned to CP 1.60 with its three one-field siblings; see the family note above
-    // holyWeaponMelee. Its own mean does not move - the claim is already an absence, so 1.31's
-    // unreadable carrier reaches the same 0.300 - but the vacuity note below calls
-    // holyWeaponMissile and holyWeaponBoulder "this card with only rtbType changed", and
-    // leaving this one on 1.31 would make that false.
+    // Held on CP 1.60 with its three one-field siblings; see the family note above
+    // holyWeaponMelee. Its own mean does not move on either build - the claim is an absence - but
+    // the vacuity note below calls holyWeaponMissile and holyWeaponBoulder "this card with only
+    // rtbType changed", and holyWeaponNotStoningGaze says the same of this card, so the four stay
+    // on the one build holyWeaponNotStoningGaze's claim needs.
     version: V_MOM_CP,
     a: { race: 'Barbarian', rtbType:'magic_c', rtb:1, hp:10, abilities: { holyWeapon: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -875,31 +878,34 @@ definePresets({
   holyWeaponNotFireBreath: {
     desc: 'Holy Weapon does NOT boost fire breath: melee 1 @ 40% + fire rtb 1 @ 30% = 0.4+0.3=0.7',
     // F308.1: pinned to CP 1.60; see the family note above holyWeaponMelee.
-    version: V_MOM_CP,
     a: { race: 'Barbarian', atk:1, rtbType:'fire', rtb:1, hp:10, abilities: { holyWeapon: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.700, sdDmgToB: 0.671 },
   },
-  // F308.1 re-authored this mean. Stating a base race qualifies the card for the migrated
-  // executor, where 1.31's Holy Weapon cast writes the battle carrier and the only consumer is
-  // the block inlined in the constructor, reading
-  // `_UNITS[si].enchantments_hi | bu->item_enchantments_hi` (`unitcalc.c`:2452). The
-  // enchantment therefore reaches no channel at all on 1.31, so melee and thrown both roll at
-  // the base 30% for 0.3 + 0.3. The previous 0.700 was the unmigrated flat path's, and the
-  // claim it stated - that 1.31 alone withholds the thrown +10% - is **not** supported by the
-  // reconstruction: 1.31's own block boosts `bu->ranged_tohit` for `RAT_THROWN` alongside
-  // boulder and missile (`unitcalc.c`:2620-2626). holyWeaponThrownPatched keeps the 1.60 arm
-  // at 0.800; no fixture now states a 1.31/1.60 thrown difference, and that is the finding
-  // rather than an oversight.
+  // F315 re-authored this mean, for the second time. F308.1 had taken it to 0.600 on the finding
+  // that 1.31's combat-cast carrier reaches no consumer; the overland carrier does, so both
+  // channels gain and the mean is 0.800. What this fixture states is therefore **1.31's own
+  // secondary arm**, which names its three admitted types outright -
+  // `ranged_type == RAT_THROWN || RAT_CLASS(ranged_type) == RAT_CLASS_BOULDER ||
+  // RAT_CLASS(ranged_type) == RAT_CLASS_MISSILE`, 131:0x8F1FF/0x8F214/0x8F227 - against
+  // holyWeaponThrownPatched's 1.60 arm, which reaches the same 0.800 through the widened
+  // `RAT_CLASS(ranged_type) <= RAT_CLASS_MISSILE` (160:0x8F1FB) and the normalization block 1.31
+  // does not have. Two builds, two sites, one value: the pair states that the widening did not
+  // change the answer for Thrown, which is what the original "MoM 1.31 bug" claim denied and the
+  // reconstruction does not support.
+  //
+  // The 0.700 this fixture carried before F308.1 is still reachable, but only off the migrated
+  // executor: the flat step's picker withholds the thrown 10 on 1.31 (`holyWeaponHitPick`,
+  // `stats.js`:2354). F316 owns that term.
   holyWeaponThrownMoM: {
-    desc: 'Holy Weapon vs Thrown (MoM 1.31): the combat-cast carrier is unreadable on 1.31, so neither channel gains. melee 1 @ 30% + thrown 1 @ 30% = 0.6',
+    desc: 'Holy Weapon vs Thrown (MoM 1.31), through 1.31\'s own `== RAT_THROWN` arm: melee 1 @ 30% + 10% and thrown 1 @ 30% + 10% = 0.4 + 0.4 = 0.8.',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:1, rtbType:'thrown', rtb:1, hp:10, abilities: { holyWeapon: true } },
     b: { race: 'Barbarian', hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.800, sdDmgToB: 0.693 },
   },
   holyWeaponThrownPatched: {
-    desc: 'Holy Weapon vs Thrown (MoM CP 1.60+): fix — HW boosts thrown. melee 1 @ 40% + thrown 1 @ 40% = 0.8',
+    desc: 'Holy Weapon vs Thrown (MoM CP 1.60+), through the widened `RAT_CLASS <= RAT_CLASS_MISSILE` arm and the normalization after it: melee 1 @ 40% + thrown 1 @ 40% = 0.8. Its 1.31 pair above reaches the same value through a different site.',
     version: V_MOM_CP,
     a: { race: 'Barbarian', atk:1, rtbType:'thrown', rtb:1, hp:10, abilities: { holyWeapon: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -908,7 +914,6 @@ definePresets({
   holyWeaponBypassesWI: {
     desc: 'Holy Weapon bypasses Weapon Immunity: 10 atk normal weapon + HW vs WI def 0 → weapon treated as magic, WI does not trigger, 40% hit = E[dmg]=4.0',
     // F308.1: pinned to CP 1.60; see the family note above holyWeaponMelee.
-    version: V_MOM_CP,
     a: { race: 'Barbarian', atk:10, hp:10, abilities: { holyWeapon: true } },
     b: { race: 'Barbarian', def:0, toBlkMod:70, hp:20, abilities: { weaponImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 1.549 },

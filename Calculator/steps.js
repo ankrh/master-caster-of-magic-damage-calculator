@@ -210,7 +210,7 @@ const CAST_STEP_VERSION_SCOPES = Object.freeze({
   'c:toHitNormalize:melee': Object.freeze(['mom_cp_1.60.00', 'com_6.08']),
   'c:toHitNormalize:common': Object.freeze(['mom_cp_1.60.00', 'com_6.08']),
   'c:toHitNormalize:absentSecondary': Object.freeze(['mom_cp_1.60.00', 'com_6.08']),
-  'buffs:holyWeapon:battleSource': SCOPE_DOS,
+  'buffs:holyWeapon:overlandSource': SCOPE_DOS,
   'buffs:holyWeapon:combatSource': SCOPE_MODERN,
 });
 

@@ -242,7 +242,6 @@
   "toHitNormalize:melee": "fdc0089b7b4e472214ebc8d1644d170b15b9f5b07a07c7d953d179b8aac632d5",
   "toHitNormalize:common": "fdc0089b7b4e472214ebc8d1644d170b15b9f5b07a07c7d953d179b8aac632d5",
   "toHitNormalize:absentSecondary": "fdc0089b7b4e472214ebc8d1644d170b15b9f5b07a07c7d953d179b8aac632d5",
-  "holyWeapon:battleSource": "ac0897c073576f2489dab606c04eeccb81f51db23e60c0ca9fa9681c5c1e5ae1",
   "dos.constructor.catapultMutation": "a1b8f0e5677610b784c58b0ac8397bcfb6fbef996bf28605dacee89c117d0e17",
   "dos.constructor.abilitiesCopy": "ef215d2cef891a67318a6fad7d7092349ff3b73eba3efd69aa807de457782312",
   "dos.constructor.materialRead": "389e24cd8dabf607edac480bafe5ac1f8a4a06fa304c5e9bd3418ee3a43ba261",
@@ -425,5 +424,6 @@
   "resolutionToBlockContext": "0db8c0a353cad6b4d84736c4e990379a337317e9409dfe08700f279af6f5e47e",
   "vampirism:createUndead": "c2d3d1f60bf46fdd6ff7b35695180c0d130ae016333b767058b4d3fbafdf91d9",
   "blackChannels:cast": "ea35749a498c15b43bf918d4a47212cf48225ea3d47aa64db1424e62786035fa",
-  "blackChannels:cast:undead": "1217c0030273e2e44706ca90460604d5c3675906e17d15f8dd0b8377fd76d92d"
+  "blackChannels:cast:undead": "1217c0030273e2e44706ca90460604d5c3675906e17d15f8dd0b8377fd76d92d",
+  "holyWeapon:overlandSource": "8f4372c6c30fb6358598505f393017a2600f30a1c81fe83cd7a1a8cf2dec40d5"
 }

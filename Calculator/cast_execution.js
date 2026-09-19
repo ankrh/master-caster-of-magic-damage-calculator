@@ -3327,10 +3327,17 @@ function buildUnitCastProgram(version) {
             ? com1NormalCeilingAdmits(state.persistent.type, state.persistent.fantastic,
               'Holy Arms com_6.08')
             : !u.fantastic && !(args.mutations & 32)) },
+        // F315: `holyWeaponPresent` is set here rather than at the cast, because the cast now
+        // writes the permanent carrier and this is the calculated record. The two flags answer
+        // the same question on DOS — the consumer ran with the enchantment in its mask — which
+        // is also how the modern arm writes them, both in its own consumer step.
   // STAT-FORMULA[holyWeapon:melee]
   // PROVENANCE[holyWeapon:melee]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:ad8180e26b7f5de1397ad6b2 | Reference docs/DOS reconstructed/unitcalc.c@span:35:f9111a8055fdc011273007af | Reference docs/DOS reconstructed/unitcalc.c@span:35:8515a9b92424ba7452e700ce | Reference docs/DOS reconstructed/unitcalc.c@span:35:174df4abd09c94c5077e3b00 | Reference docs/DOS reconstructed/unitcalc.c@span:35:31d97043b2d13f84f1d80775 | Reference docs/DOS reconstructed/unitcalc.c@span:35:55817194328659f428b39f39
-        nativeStep('holyWeapon:melee', 'c', ['toHitMelee', 'holyWeaponConsumed'], u => {
-          if (present) { u.toHitMelee += 10; u.holyWeaponConsumed = true; }
+        nativeStep('holyWeapon:melee', 'c',
+          ['toHitMelee', 'holyWeaponConsumed', 'holyWeaponPresent'], u => {
+          if (present) {
+            u.toHitMelee += 10; u.holyWeaponConsumed = true; u.holyWeaponPresent = true;
+          }
         }),
         // 1.31 names its three admitted types outright (`== RAT_THROWN ||
         // RAT_CLASS == RAT_CLASS_BOULDER || RAT_CLASS == RAT_CLASS_MISSILE`, 131:0x8F1FF/
@@ -3402,13 +3409,50 @@ function buildUnitCastProgram(version) {
     };
     make('dos.specials', version === 'mom_1.31' ? noSteps : hwSteps);
     if (version === 'mom_1.31') make('dos.constructor.maskToSpecials', hwSteps);
-  // STAT-FORMULA[holyWeapon:battleSource]
-  // PROVENANCE[holyWeapon:battleSource]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:22:19f4eaf7bdd41f759eb6e2dc
-    make('holyWeapon.write', () => [nativeStep('holyWeapon:battleSource', 'buffs',
-      ['enchantments', 'holyWeaponPresent'], u => {
+  // F315: **the marked DOS control is an overland cast, not a combat one.** The write below is
+  // on the permanent carrier `_UNITS[unit].enchantments`, which is why this DOS handler joins
+  // Black Channels in writing `persistent` where the rest write `calculated`.
+  //
+  // The ruling is the user's (2026-09-19, answering F308.1's closing question 4(a)): Holy Weapon
+  // is overland castable in the MoM line, and 1.31's combat cast is a known game bug that does
+  // nothing. What the control now represents is the overland origin; the bug is unchanged where
+  // a combat-origin write still happens, which on DOS is the Holy Arms grant
+  // (`holyArms:battleGrant` below) and nothing else.
+  //
+  // Why the layer decides whether 1.31 reads it at all, re-derived here rather than cited:
+  //  - 1.31's only Holy Weapon consumer is inlined in the constructor and tests
+  //    `ench_hi`, which the constructor built as
+  //    `_UNITS[si].enchantments_hi | bu->item_enchantments_hi` (`unitcalc.c`:2451-2452, tested
+  //    at :2614). The battle carrier `bu->enchantments` is not in that mask, so a combat-cast
+  //    Holy Weapon is written and never read on 1.31 — the bug.
+  //  - CP 1.60 and CoM 1 moved the block into `BU_Apply_Specials`, which runs at two invocations:
+  //    the constructor's, with that same permanent|item mask (`unitcalc.c`:2646), and the
+  //    battlefield's, with `bu->enchantments & ~_UNITS[bu->unit_idx].enchantments` (:3831-3838).
+  //    A permanent bit is therefore read at the first invocation on every DOS build, and a
+  //    battle-only bit at the second on the two later builds alone.
+  // `runDosConstructor` and `runDosBattlefield` already pass exactly those two masks, so moving
+  // the store is the whole of the change: nothing downstream is re-pointed.
+  //
+  // The store itself is MoM's generic overland unit-enchantment writer, whose common head ORs
+  // the spell record's two mask words into `_UNITS[unit].enchantments` and stores them back
+  // (`overland.c`'s `overland_writer_splice`, 131:0xB36D9..0xB3718, `160:=`, `com1:=`) — the same
+  // spell table, stride 0x24 with mask words at +0x20/+0x22, that the combat writer reads
+  // (`combat.c`:5626-5635). That Holy Weapon is record 124 with those words `0/0x0080` is a
+  // **data witness, not a behaviour match**: all three versioned SPELLDAT.LBX files hold it at
+  // file `0x1394 = 0x224 + 124*0x24`, re-read for `P1.holy-weapon-cast-boundary.md` and named
+  // there. The audit forbids citing prose, so the *value* `0x00800000` this step writes is
+  // witnessed by the cited consumer instead, and only the record index by that dump.
+  //
+  // `holyWeaponPresent` is not written here any more. It is a calculated-record projection — it
+  // answers "the battle unit has Holy Weapon as Specials saw it" — and a permanent-carrier write
+  // cannot set it. It moves to the consumer, `holyWeapon:melee`, which is where the modern arm
+  // has always set it (`:2845`-`:2848`).
+  // STAT-FORMULA[holyWeapon:overlandSource]
+  // PROVENANCE[holyWeapon:overlandSource]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/overland.c@span:29:71afc2f30a069800cdf2a54b | Reference docs/DOS reconstructed/unitcalc.c@span:11:8fbde2719b84f604aaf13dee | Reference docs/DOS reconstructed/unitcalc.c@span:8:a2ab012ef7a46620ac8f6a86
+    make('holyWeapon.write', () => [nativeStep('holyWeapon:overlandSource', 'buffs',
+      ['enchantments'], u => {
         u.enchantments = (u.enchantments | flag) >>> 0;
-        u.holyWeaponPresent = true;
-      })]);
+      })], base, { destination: 'persistent' });
     program.handlers.holyWeapon = {
       admit: (state, request, read) => {
         if (read('calculated', 'controller_idx') !== 0) {

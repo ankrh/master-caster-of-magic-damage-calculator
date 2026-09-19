@@ -473,8 +473,12 @@ function runDosScheduleChecks(ctx) {
     const specials = calls.filter(call => call.routine === 'dos.specials');
     assertEqual(specials.map(call => call.arguments.mutations).join(','), cast ? '0,0,1,0' : '0,0',
       `${row.key}: Catapult persistent overwrite does not rewrite the first saved mutations argument`);
-    assertEqual(specials.map(call => call.arguments.enchantments).join(','), cast ? '0,0,0,8388608' : '0,0',
-      `${row.key}: only final battlefield Specials receives the cast mask`);
+    // F315: the cast mask now arrives at the post-cast *constructor* Specials, not the
+    // battlefield one, because the overland cast writes the permanent carrier. The position
+    // within the post-cast pair is the claim; that it is the third of four, not the first two,
+    // is still what separates the cast from the initial calculation.
+    assertEqual(specials.map(call => call.arguments.enchantments).join(','), cast ? '0,0,8388608,0' : '0,0',
+      `${row.key}: only the post-cast constructor Specials receives the cast mask`);
     const helpers = calls.filter(call => ['dos.constructor.hp', 'dos.battlefield.hp'].includes(call.routine));
     assertEqual(helpers.map(call => call.routine).join(','), cast
       ? 'dos.constructor.hp,dos.battlefield.hp,dos.constructor.hp,dos.battlefield.hp'
@@ -651,8 +655,13 @@ function runCastExecutionChecks(ctx) {
     } else {
       const specials = calls.filter(call => call.routine === 'dos.specials');
       assertEqual(specials.length, 4, `${version}: two Specials calls per calculation`);
-      assertEqual(specials[2].arguments.enchantments, 0, `${version}: constructor reads permanent/item mask`);
-      assertEqual(specials[3].arguments.enchantments, 0x00800000, `${version}: battlefield reads battle-only mask`);
+      // F315 inverted which of the two post-cast invocations sees the bit. The marked DOS Holy
+      // Weapon is an overland cast on the permanent carrier, so the constructor's
+      // `persistent.enchantments | calculated.item_enchantments` mask carries it and the
+      // battlefield's `calculated.enchantments & ~persistent.enchantments` mask is empty. The
+      // pair is what makes the layer observable at all: a write to `calculated` swaps them back.
+      assertEqual(specials[2].arguments.enchantments, 0x00800000, `${version}: constructor reads the permanent/item mask the overland cast wrote`);
+      assertEqual(specials[3].arguments.enchantments, 0, `${version}: battlefield's battle-only mask holds no permanent bit`);
     }
     const repeatProgram = ctx.buildUnitCastProgram(version);
     const repeatState = ctx.createCastState(version, repeatProgram.prepare(supplied));
