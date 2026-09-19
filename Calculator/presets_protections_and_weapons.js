@@ -839,6 +839,20 @@ definePresets({
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490 },
   },
+  holyWeaponNotStoningGaze: {
+    desc: 'Holy Weapon does NOT boost a gaze: rtb 1 gaze(Stoning) @ 30% (no HW bonus) -> E[dmg]=0.3',
+    // F319. A gaze is a `ranged_type` value, raw 103..105, so `RAT_CLASS` is 10 and the CP 1.60
+    // secondary gate `ranged_type == RAT_THROWN || RAT_CLASS(ranged_type) <= RAT_CLASS_MISSILE`
+    // (`unitcalc.c`, 160:0x8F1E9/0x8F1FB) excludes it - and the normalization that follows takes
+    // its guarded arm, `common = min(melee_tohit, ranged_tohit)` = 0, because the same value is
+    // not `RAT_NONE` (160:0x8F23E). This card is holyWeaponNotMagicRanged with only `rtbType`
+    // changed and the same 0.300 against holyWeaponMissile's 0.400. The defender's Stoning
+    // Immunity keeps the petrify roll out of the number: what is asserted is the gaze's damage.
+    version: V_MOM_CP,
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, abilities: { holyWeapon: true } },
+    b: { race: 'Barbarian', hp:10, abilities: { stoningImmunity: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+  },
   holyWeaponNotMagicRanged: {
     desc: 'Holy Weapon does NOT boost magic ranged: rtb 1 magic_c @ 30% (no HW bonus) → E[dmg]=0.3',
     // F308.1: pinned to CP 1.60 with its three one-field siblings; see the family note above

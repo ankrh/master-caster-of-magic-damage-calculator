@@ -3297,6 +3297,22 @@ function buildUnitCastProgram(version) {
     make('dos.battlefield.afterSpecials', () => selected(step => step.phase === 'e'));
     // The source argument is a saved mask. In 1.31 the consumer is inline in the
     // constructor, while the two later builds execute it in each Specials invocation.
+    // The DOS derivation has exactly one secondary slot — the shared `.ranged` byte standing
+    // for conventional ranged, Thrown, both Breaths and the gazes at once — and `ctx.channels`
+    // is where the calculation publishes it. Asking for it by count rather than by index says
+    // what the two readers below depend on, and a modern-shaped list reaching a DOS program
+    // stops here instead of being read as the shared slot (`SPEC.md`, *Out-of-range values stop
+    // the run*). The fallback shape `contextChannels` supplies for a context that names no
+    // channel carries no `gazeType`, which `dosSharedSlotTyped` would read as a typed slot, so
+    // an absent list is a halt rather than a default.
+    const dosSharedSlot = (ctx) => {
+      const channels = ctx && ctx.channels;
+      if (!Array.isArray(channels) || channels.length !== 1) {
+        throw new Error(`cast execution: ${version} expects one shared secondary slot on the `
+          + `step context, got ${Array.isArray(channels) ? channels.length : JSON.stringify(channels)}`);
+      }
+      return channels[0];
+    };
     const hwSteps = (state, args) => {
       let present = !!(args.enchantments & flag);
       const rows = [
@@ -3316,11 +3332,21 @@ function buildUnitCastProgram(version) {
         nativeStep('holyWeapon:melee', 'c', ['toHitMelee', 'holyWeaponConsumed'], u => {
           if (present) { u.toHitMelee += 10; u.holyWeaponConsumed = true; }
         }),
+        // 1.31 names its three admitted types outright (`== RAT_THROWN ||
+        // RAT_CLASS == RAT_CLASS_BOULDER || RAT_CLASS == RAT_CLASS_MISSILE`, 131:0x8F1FF/
+        // 0x8F214/0x8F227); the two later builds widen the class test to `<= RAT_CLASS_MISSILE`
+        // (160:0x8F1FB, com1:0x8F1C0), which admits `RAT_CLASS(RAT_NONE) == 0` and nothing else
+        // new — a gaze is 103..105, class 10, and stays excluded in every build. So the third
+        // arm is the `RAT_NONE` sentinel itself, and it is asked through `dosSharedSlotTyped`,
+        // the established reading of `bu->ranged_type != RAT_NONE` (`combat_abilities.js`),
+        // whose third term is the record's gaze fact: the calculator holds a gaze type in
+        // neither of the slot's two type fields, so a pair of `=== 'none'` tests reads a
+        // gaze-carrying slot as an empty one.
   // STAT-FORMULA[holyWeapon:secondary]
   // PROVENANCE[holyWeapon:secondary]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:ad8180e26b7f5de1397ad6b2 | Reference docs/DOS reconstructed/unitcalc.c@span:35:f9111a8055fdc011273007af | Reference docs/DOS reconstructed/unitcalc.c@span:35:8515a9b92424ba7452e700ce | Reference docs/DOS reconstructed/unitcalc.c@span:35:174df4abd09c94c5077e3b00 | Reference docs/DOS reconstructed/unitcalc.c@span:35:31d97043b2d13f84f1d80775 | Reference docs/DOS reconstructed/unitcalc.c@span:35:55817194328659f428b39f39
-        nativeStep('holyWeapon:secondary', 'c', ['toHitRtb'], u => {
+        nativeStep('holyWeapon:secondary', 'c', ['toHitRtb'], (u, ctx) => {
           if (present && (['missile', 'boulder'].includes(u.rangedType) || u.thrownType === 'thrown'
-            || (version !== 'mom_1.31' && u.rangedType === 'none' && u.thrownType === 'none'))) u.toHitRtb += 10;
+            || (version !== 'mom_1.31' && !dosSharedSlotTyped(u, dosSharedSlot(ctx))))) u.toHitRtb += 10;
         }),
   // STAT-FORMULA[holyWeapon:weapon]
   // PROVENANCE[holyWeapon:weapon]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:ad8180e26b7f5de1397ad6b2 | Reference docs/DOS reconstructed/unitcalc.c@span:35:f9111a8055fdc011273007af | Reference docs/DOS reconstructed/unitcalc.c@span:35:8515a9b92424ba7452e700ce | Reference docs/DOS reconstructed/unitcalc.c@span:35:174df4abd09c94c5077e3b00 | Reference docs/DOS reconstructed/unitcalc.c@span:35:31d97043b2d13f84f1d80775 | Reference docs/DOS reconstructed/unitcalc.c@span:35:55817194328659f428b39f39
@@ -3339,16 +3365,24 @@ function buildUnitCastProgram(version) {
         // before the three source-ordered subtraction/addition writes.
         let common;
         let shift;
-        const none = u => u.rangedType === 'none' && u.thrownType === 'none';
+        // `bu->ranged_type != RAT_NONE` is the normalization's own entry test (160:0x8F23E,
+        // com1:0x8F203) and its exit test (160:0x8F25F, com1:0x8F224), so `none` is that
+        // sentinel and not a test for whether a secondary attack exists. A gaze is a `ranged_type`
+        // value, so it takes the guarded arm: `common = min(melee_tohit, ranged_tohit)` is 0
+        // for a unit whose gaze took neither secondary increment, `common <= 0` skips the
+        // shift, and the exit test
+        // leaves `ranged_tohit` alone. Read through the two type fields alone the same slot
+        // answers as untyped, which folds the melee threshold into the shared one.
+        const none = (u, ctx) => !dosSharedSlotTyped(u, dosSharedSlot(ctx));
         rows.push(
   // STAT-FORMULA[toHitNormalize:secondary]
   // PROVENANCE[toHitNormalize:secondary]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:28:42b00139fa69c4a74a57ff56 | Reference docs/DOS reconstructed/unitcalc.c@span:35:9081715dc3a0045727a4a3ff | Reference docs/DOS reconstructed/unitcalc.c@span:35:174df4abd09c94c5077e3b00
           { ...nativeStep('toHitNormalize:secondary', 'c', ['toHitRtb'], u => { u.toHitRtb -= common; }),
             sourceId: 'toHitNormalize', sourceLabel: 'Shared To Hit normalization',
-            when: u => {
-              common = none(u) ? u.toHitMelee : Math.min(u.toHitMelee, u.toHitRtb);
-              shift = none(u) || common > 0;
-              return !none(u) && shift;
+            when: (u, ctx) => {
+              common = none(u, ctx) ? u.toHitMelee : Math.min(u.toHitMelee, u.toHitRtb);
+              shift = none(u, ctx) || common > 0;
+              return !none(u, ctx) && shift;
             } },
   // STAT-FORMULA[toHitNormalize:melee]
   // PROVENANCE[toHitNormalize:melee]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:28:42b00139fa69c4a74a57ff56 | Reference docs/DOS reconstructed/unitcalc.c@span:35:9081715dc3a0045727a4a3ff | Reference docs/DOS reconstructed/unitcalc.c@span:35:174df4abd09c94c5077e3b00

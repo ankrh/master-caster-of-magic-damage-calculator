@@ -4,6 +4,36 @@
 
 # Journal
 
+## 2026-09-19 - F319: the gaze is a ranged_type, and two cast-path predicates forgot it
+
+The row named the weapon-material block. The material block was innocent: it runs the same
+`c:weapon` step on both paths and its ranged gate is correct, which the modifier trace shows
+outright - on the reproducing card it writes `toHitMelee` alone. The +10% came from the
+normalization block after it.
+
+**The re-derivable part, recorded only as a lead.** Both `bu->ranged_type != RAT_NONE` tests in
+that block (160:0x8F23E/0x8F25F, com1:0x8F203/0x8F224) are sentinel tests, and the cast path asked
+them as `rangedType === 'none' && thrownType === 'none'`. The calculator stores a gaze in neither
+field, so a gaze slot answered as an empty one and the melee threshold got folded into the common
+one. `c:holyWeapon:secondary`'s widened CP 1.60/CoM 1 arm had the identical hole. Both now call
+`dosSharedSlotTyped`, which was already the single reading of that sentinel.
+
+**The finding worth keeping: this class of defect is invisible to a raceless probe.** Every
+`baseUnitInput`-built check states no race, and a raceless card does not reach the cast executor.
+So `R9-G1e` asserted the gaze exclusion three ways and all three ran on the flat path. Any claim
+about a field both executors publish has to be asked of both until F279.5 deletes one - asking it
+once reads as covered and is not.
+
+**Measured, in case a later row wants the baseline.** A 1056-card DOS sweep comparing the two paths
+had 384 mismatching rows before and 252 after. The 252: 208 are MoM 1.31 Holy Weapon (F315), and 44
+are `rtbType: 'none'`, where the two paths disagree the other way and the *cast* path is the
+faithful one - the engine's unguarded `tohit += common` arm really does fire there. Filed as a
+question in the closing report rather than changed.
+
+**Blocked on the way:** `tools/generate_preset_stdev.js` halts on
+`marionetteSorceryBooksResistMagicWarlord`'s multi-line `expected` block, so no fixture spread can
+be generated anywhere on clean `main`. That is F317, reproduced not worked around.
+
 ## 2026-09-18 - C10.a.M: modern Haste, and the kill-gaze mapping it had to block
 
 One appendix cell, `enchantment:haste` on `com2_1.05.11` and `com2_warlord_1.5.12.9`. The DOS half

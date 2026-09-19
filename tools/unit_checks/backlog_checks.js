@@ -732,6 +732,19 @@ function runR9G1eChecks(ctx) {
             `R9-G1e ${version} ${weapon} material excludes ${gazeType}`);
           assertEqual(gazed.rtb, 2,
             `R9-G1e ${version} ${weapon} material adds no strength to ${gazeType}`);
+          // F319: the same card with a base race stated, which is what carries it onto the
+          // migrated cast executor (`unitCastDomain`). Its to-hit normalization asks
+          // `bu->ranged_type != RAT_NONE` (160:0x8F23E, com1:0x8F203), and a gaze is a
+          // `ranged_type` value, so the melee threshold the material just wrote stays on the
+          // melee field instead of being folded into the shared one. The melee half is asserted
+          // beside it because it is what the shared half must not take.
+          const castGazed = ctx.deriveUnitStats(baseUnitInput({
+            version, weapon, atk: 2, rtb: 2, rtbType: gazeType, race: 'Barbarian',
+          }));
+          assertClose(castGazed.toHitRtb, 0.3,
+            `R9-G1e ${version} ${weapon} cast-path material excludes ${gazeType}`);
+          assertClose(castGazed.toHitMelee, 0.4,
+            `R9-G1e ${version} ${weapon} cast-path material still reaches melee beside ${gazeType}`);
         }
       }
     }
