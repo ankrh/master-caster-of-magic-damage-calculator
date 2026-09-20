@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F304** | Six `expected:` lines differ from the generator only in whitespace. |
 | 2 | **F145.1** | Family predicates are added over the existing `SCOPE_*` sets. |
 | 3 | **F145.2** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
 | 4 | **F145.3** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
@@ -818,19 +817,6 @@ That is precisely the gap worth deciding: a VERIFIED anchor is **not evidence th
 its citation**, and nothing else checks that either, which is how a wrong constant sat under one
 unnoticed. Whatever signal this row adds should make that claim checkable, or the status should say
 plainly that it does not.
-
-### F304 — Six `expected:` lines differ from the generator only in whitespace
-
-Category: **other**. Filed 2026-09-17 on the user's approval, out of G05.D.
-
-`node tools/generate_preset_stdev.js --check` reports six `expected:` lines it would rewrite, in
-`presets_buildings_and_machines.js` and `presets_protections_and_weapons.js`. The whole difference is
-a missing space after each colon — `dmgToA:0` against `dmgToA: 0`. Every numeric value is
-byte-identical, so no fixture is stale and the generator and the runners do not disagree.
-
-Running the generator in write mode fixes all six. Do it in a change of its own, and confirm the
-`--check` figure reaches 0 afterwards — anything left over is a real divergence that this row's
-whitespace finding would otherwise mask.
 
 ### F305 — The cast coverage ledger will over-claim on modern once these keys migrate
 

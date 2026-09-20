@@ -1116,7 +1116,7 @@ definePresets({
       abilities: { spiritLink:true, apotheosis:true, rust:true } },
     b: { race: 'Barbarian', def:0, hp:30 },
     rangedCheck:true, rangedDist:1,
-    expected: { dmgToA:0, sdDmgToA:0.000, dmgToB:5.1, sdDmgToB:1.889 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.1, sdDmgToB: 1.889 },
   },
   rustRefusedBySanctifiedClergyCalculatedFantasticWarlord: {
     desc: 'Sanctify leaves a clergy target permanently normal but calculated Fantastic. Rust group 16 reads the calculated record, refuses the request, and missile strength remains 10.',
@@ -1125,7 +1125,7 @@ definePresets({
       abilities: { clergy:true, sanctify:true, rust:true } },
     b: { race: 'Barbarian', def:0, hp:20 },
     rangedCheck:true, rangedDist:1,
-    expected: { dmgToA:0, sdDmgToA:0.000, dmgToB:3, sdDmgToB:1.449 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3, sdDmgToB: 1.449 },
   },
   divineProtectionLuckyToHitWarlord: {
     desc: 'Divine Protection (Warlord): grants Lucky. 1 atk, base 30% + Lucky +10% = 40% hit vs 0 def → E[dmg] = 0.4 (without Divine Protection, 30% → 0.3)',
