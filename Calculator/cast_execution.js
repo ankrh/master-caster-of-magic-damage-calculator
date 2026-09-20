@@ -578,8 +578,8 @@ function modernG01Evidence(version) {
 //   through `@Combat@CGADEnemy`. `Units.RecalculateUnits.pas` never mentions `CGBlur`, so no
 //   unit-stat routine reads it on either modern build and the key has no `c:` step — exactly as on
 //   the DOS side, where the word is `combat_enchantments[BLUR_ATTKR/BLUR_DFNDR]`. The Warlord
-//   scripts that touch it are combat-time producers and decays (`COSpell.CAS`:528,
-//   `EnterCombat.CAS`:198, `CombatEndTurn.CAS`:93-109), not stat readers. The **version-specific
+//   scripts that touch it are combat-time producers and decays (`COSpell.CAS!NOTFORCEOFNATURE!+4 "SETCOMBATGLOBAL(W,CGBlur,1,1);"`,
+//   `EnterCombat.CAS!NOTSOULNATURENODE!+6 "SETCOMBATGLOBAL(D,CGBlur,1,1);"`, `CombatEndTurn.CAS!NODAMAGECONTROL!+27..+43 "IF (HASCOMBATGLOBAL(W,CGBlur,2)>0) THEN {" "IF (HASCOMBATGLOBAL(W,CGBlur,2)=0)"`), not stat readers. The **version-specific
 //   immunity reader stays untouched**, as the group scope requires: `getBlurChance`
 //   (`combat_effects.js`) keeps the modern tactical-defender projection and the CoM 1/CoM2/Warlord
 //   Invisibility stacking, and this row changes nothing there.
@@ -900,7 +900,7 @@ function modernC09cKeyInScope(version, source, key) {
 // `EnchantmentID`, so C09's group-1 admission shape has nothing to read. No shipped script writes
 // `EncAnimated` as an Animate Dead cast either: across both script sets the only occurrences are
 // the `EncAnimated = 50` constant in `MASTER.CAS`/`SharedConstants.pas` and base CoM2's
-// `SpellMysticSurge.CAS`:33 random grant, which Warlord's own copy of that script does not carry
+// `Reference docs/Script source/CoM2 1.05.11 base/SpellMysticSurge.CAS~"SETCOMBATENCHANTMENTFLAG TU,EncAnimated,ABase,1;"` random grant, which Warlord's own copy of that script does not carry
 // (its R=30 is Colossal Strength). A modern card marking the key therefore keeps selecting flat
 // execution, which is the honest outcome rather than a guessed gate.
 //
@@ -1041,9 +1041,9 @@ function dosC10aKeyInScope(version, source, key) {
 // reconstructed source shows the Haste cast writing `BaseUnits[].CombatEnchantmentFlags`. The
 // located modern writers of `EncHaste` are a hero item's power
 // (`Units.RecalculateUnits.pas`:1127, `ItemEnchantmentFlags`, equipment and out of scope),
-// Warlord's Anti-Gravity Drive training line (`CreateUnit.CAS`:687, the permanent layer, which is
+// Warlord's Anti-Gravity Drive training line (`CreateUnit.CAS!HASEVILPRESENCE!+75 "SETENCHANTMENTFLAG(U,EncHaste,ABase,1);"`, the permanent layer, which is
 // `training:temporalDrive`), and two script casts that are not this one - Power of Sorcery
-// (`COSpell.CAS`:584) and Mystic Surge (`SpellMysticSurge.CAS`, both builds), which C10.d owns.
+// (`COSpell.CAS!POWEROFNATURE!+4 "SETCOMBATENCHANTMENTFLAG(TU,EncHaste,1,1);"`) and Mystic Surge (`SpellMysticSurge.CAS`, both builds), which C10.d owns.
 // Those last two do corroborate the *layer*: each writes `SETCOMBATENCHANTMENTFLAG(TU,EncHaste,
 // ...)`, the combat layer this handler's write routine targets. Corroboration, not the source.
 const MODERN_C10A_HASTE_CAST_KEYS = Object.freeze(['haste']);
@@ -1285,7 +1285,7 @@ function modernC08Evidence(version) {
 // [86] is group 1, `CastingLocation=0`, `EnchantmentID=84` — an ordinary friendly unit buff with no
 // target predicate, so its admission is Guardian Wind's rather than Flame Blade's, and it takes no
 // group-15 permanent-Fantastic refusal. The combat cast is the **engine's own**: `COSpell.CAS` has
-// no `SP=SFieryFury` branch at all, and its one `EncFieryFury` write (line 600) is inside the
+// no `SP=SFieryFury` branch at all, and its one `EncFieryFury` write (`COSpell.CAS!POWEROFSORCERY!+7 "SETCOMBATENCHANTMENTFLAG(TU,EncFieryFury,1,1);"`) is inside the
 // Power of Chaos mass-grant between `IF (SP<>SPowerOfChaos)` and `!POWEROFCHAOS!`, not this spell's
 // cast. The only scripted handler is overland (`OLSpell.CAS~"IF (SP=SFieryFury) THEN {"`), which
 // writes the permanent and overland layers and never the combat one. So the record plus F264.1 is

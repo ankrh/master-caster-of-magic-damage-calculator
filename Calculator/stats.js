@@ -1294,7 +1294,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // C09.c.M: a function of the running record rather than a prepare-time constant, for the reason
   // the step's own comment gives — one mark drives two steps in two regions, and clearing it at
   // the cast boundary would delete this one unless its gate reads the carrier instead. The script
-  // gate it models reads exactly that (`UnitCalcPre.CAS`:889, `GetEnchantmentFlag(U,EncLandLink,0)`).
+  // gate it models reads exactly that (`UnitCalcPre.CAS!NODIVINEPROTECT!+5 "IF (GetEnchantmentFlag(U,EncLandLink,0)=0) %AND (GETITEMPOWER(U,55)=0) THEN { GOTO"`, `GetEnchantmentFlag(U,EncLandLink,0)`).
   const natureLinkActiveAt = (u, runCtx) => isWarlord
     && (!!(abilities && abilities.landLinking)
       || unitEnchantmentPresent(u, version, 'landLinking', runCtx.base));
@@ -2052,8 +2052,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Ranged field to Beam — a magical type — between this block and that copy, so a gate reading
   // the copy would be answering about a projectile type the Academy block cannot have seen.
   // The *scripts* keep the two apart on their own: the Beam conversion is Mechanical-only
-  // (`CreateUnit.CAS`:677-699, and the `OverlandEndTurn.CAS`:664 upgrade route requires Power
-  // Engine) while the Academy branch excludes Mechanical (`CreateUnit.CAS`:467), so no unit the
+  // (`CreateUnit.CAS!HASEVILPRESENCE!+65..+87 "IF (GetStat(U,SCustomAttribute,1)<>1) THEN { GOTO" "}"`, and the `OverlandEndTurn.CAS!NOANTIGRAVITY!+5 "IF (GETENCHANTMENTFLAG(U,EncPowerEngine,1)>0)"` upgrade route requires Power
+  // Engine) while the Academy branch excludes Mechanical (`CreateUnit.CAS!NOMOTHERFUNGUS!+7 "%AND (GetStat(U,SCustomAttribute,1)<>1) )"`), so no unit the
   // scripts can build takes both. The order argument is therefore about which record the gate
   // names, not about a counterexample the sources reach; a Halfling Beam unit is reachable only
   // through this calculator's mixed-entrance and Rebuild abstractions. The right record is

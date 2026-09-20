@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 10 | **F237** | The CAS audit attributes and gates a `/N` after a locator and a bare `:N` under a `@span` line or bare mention, keeping non-script numbers reported and ungated. |
 | 11 | **F322.a** | `presetToCardState` honours a DOS special block a fixture states, instead of always mirroring one off the ability rows. |
 | 12 | **F322.b** | The 63 DOS touch fixtures state the shared byte and their flags. Needs F322.a. |
 | 13 | **F322.c** | The 24 DOS gaze fixtures state the shared byte and their ranged type. Needs F322.a. |
@@ -1249,27 +1248,6 @@ half is quality work rather than a SPEC requirement.
 
 Subtasks: **T8.1** `combat.js`; **T8.2** `combat_special_attacks.js`; **T8.3** `combat_effects.js`;
 **T8.4** `combat_abilities.js` and `combat_phases.js`; **T8.5** the rest.
-
-### F237 — The CAS audit cannot see two shapes of stale citation
-
-Category: **other** (tooling). Filed 2026-09-02 on the user's approval, out of the F227 run.
-
-`tools/cas_citation_audit.js` gates every citation it can attribute, and F227.3–.6 found two shapes
-it cannot:
-
-- **A locator followed by `/N`.** `UnitCalcPre.CAS:456/661` converted its `:456` and left `/661`
-  dangling; neither the `:N` continuation heuristic nor the locator-tail check saw it. Found only by
-  review (F227.3).
-- **A bare `:N` or `:N-M`, or prose "line N", whose antecedent is not a locator.** The heuristic sets
-  an antecedent only on a `File.CAS:N`, `!` or `~` form, so a continuation under a
-  `File.CAS@span:…` provenance line, or after a bare `File.CAS` mention, is attributed to nothing.
-  28 `CreateUnit.CAS` continuations hid that way, 17 found only by review (F227.5); F227.6's wide
-  scan found more across the other scripts.
-
-Extend the audit so both shapes are attributed and gated: reject `/N` after any locator, and take a
-`@span` line or a bare `.CAS` mention in the same paragraph as a continuation antecedent. Keep the
-census of non-script `:N`s (Pascal, `.c`, `.INI`, table columns) reported and ungated, as the wide
-scan classified them, or the new rule will fire on every one. Registry entry stays `scaffolding`.
 
 ### F270 — The tooltip system is overhauled
 

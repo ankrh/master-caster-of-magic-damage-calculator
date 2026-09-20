@@ -424,9 +424,9 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'training:sanctaBasilica:crusadersLucky', 'training:sanctaBasilica:paladinsMagicImmunity',
   'training:motherFungus',
   'training:alumniOfAcademy:figures',
-  // The Lava Smelter block, `CreateUnit.CAS`:494-498 — five writes in one `ISBUILT(C,BLavaSmelter)`
+  // The Lava Smelter block, `CreateUnit.CAS!NOACADEMY!+21..+25 "IF (ACCESSMITHRIL>0) %AND (ACCESSADAMANTIUM>0) THEN { SETSTAT(U,AWeaponImmunity,ABase,1); }" "IF (ACCESSADAMANTIUM>0) %AND (ACCESSCRYSX>0) THEN { SETENCHANTMENTFLAG(U,EncFlameBlade,ABase,1); }"` — five writes in one `ISBUILT(C,BLavaSmelter)`
   // block between `!NOACADEMY!` (473) and `!NOLAVASMELTER!` (502), in the file's own order. Like
-  // `armorclad` these have a second entrance, `OverlandEndTurn.CAS`:527-551's Upgrade & Retrain
+  // `armorclad` these have a second entrance, `OverlandEndTurn.CAS!NOOUTLANDERWEAPON!+6..+30 "IF (OWNMITHRIL>0) %AND (OWNADAMANTIUM>0) THEN { SETSTAT(U,AWeaponImmunity,1,1); }" "IF (OWNADAMANTIUM>0) %AND (OWNCRYSX>0) THEN { SETENCHANTMENTFLAG(U,EncFlameBlade,1,1); }"`'s Upgrade & Retrain
   // pass, and take the creation position for the same reason (F244.3c).
   'training:lavaSmelter:weaponImmunity', 'training:lavaSmelter:missileImmunity',
   'training:lavaSmelter:resistElementsAlias', 'training:lavaSmelter:elementalProtection',

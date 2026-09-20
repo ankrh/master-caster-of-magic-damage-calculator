@@ -73,9 +73,11 @@ outside such a comment, where nothing would check it.
 ## Rules
 
 - **A citation names its file.** A bare `:N` continuation ("…at `OverlandEndTurn.CAS:446`, upstream
-  of the grants at `:523-545`") inherits its file from the nearest preceding citation in the same
-  paragraph. The audit counts these but cannot gate on them: a bare `:N` is indistinguishable from
-  a continuation of a `stats.js` citation. An anchor has no line number for a continuation to
-  continue, so converting a citation means expanding any continuation hanging off it.
+  of the grants at `:523-545`") inherits its file from the nearest preceding file mention in the
+  same paragraph, or in the same Markdown table row. The audit gates a continuation attributed to
+  a `.CAS` script, including one after a `@span` line or bare mention; it reports other file types
+  without gating them. A label or text anchor does not lend its file to a later bare number.
+  Converting a citation means expanding any continuation hanging off it. A `/N` directly after a
+  locator is also rejected as a stale continuation.
 - **One citation, one file.** Cite two files as two citations.
 - **No comma lists in an anchor.** Two labels are two citations.

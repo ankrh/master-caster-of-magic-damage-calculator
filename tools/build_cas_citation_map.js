@@ -7,7 +7,7 @@
 // The problem. Several hundred in-scope citations name a line number in a Warlord script — 386
 // on 2026-09-01, falling as F227.3-.6 convert them — and the tree has shipped four different
 // Warlord script sets. A line number therefore has no meaning on its own:
-// `OLSpell.CAS` line 587 names three different statements across 1.5.12.6.2, 1.5.12.7 and
+// The 587th line of `OLSpell.CAS` names three different statements across 1.5.12.6.2, 1.5.12.7 and
 // 1.5.12.9. So the map is keyed per *occurrence* — one entry per citation site, not per
 // (file, line) — and each entry records which script set the citation was written against before
 // it is re-anchored.

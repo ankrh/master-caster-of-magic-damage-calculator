@@ -9,7 +9,8 @@
 // repo and resolves it against `Reference docs/Script source/<set>/`.
 //
 // EXIT CONTRACT. Every in-scope citation must resolve, and a line-list citation (a `:N` or
-// `:N-M` locator) into any script fails: F227 converted every one to a label or text anchor, and
+// `:N-M` locator, a bare continuation, or `/N` after a locator) into any script fails: F227
+// converted every one to a label or text anchor, and
 // each per-script ceiling in `DEPRECATED_BUDGET` is 0, so plain mode and `--strict` are the same
 // check. The other hard failures are everything else the grammar can decide: a malformed
 // locator, an anchor that does not resolve, a path prefix naming no shipped script set, a `@span`
@@ -90,10 +91,10 @@ const LOCATOR_START = /([A-Za-z0-9_]+)\.CAS[:!~](?=\S)/gi;
 // What may follow a finished locator. A word character, a sign, a bare `-`, or a comma with a
 // digit behind it all mean the locator was cut in half rather than completed.
 const LOCATOR_TAIL = /^(?:[A-Za-z0-9_+!~-]|,[0-9])/;
-// A `:N` / `:N-M` that names no file: attributed to the nearest preceding citation.
+// A `:N` / `:N-M` that names no file: attributed to the nearest preceding file
+// mention in the same paragraph (or table row).
 const CONTINUATION = /(^|[^\w:/\\.])(:\d+(?:-\d+)?)(?![\d\w-])/g;
-// Any `<file>.<ext>:<line>` citation, used only to find a continuation's antecedent.
-const ANY_FILE_CITE = /([A-Za-z0-9_.-]+\.(?:CAS|js|c|pas|md|ini|txt|html|py))(?::\d+|[!~])/gi;
+const FILE_MENTION = /\b([A-Za-z0-9_.-]+\.(?:CAS|js|c|pas|md|ini|txt|html|py))\b/gi;
 
 const norm = (s) => s.replace(/\s+/g, ' ').trim();
 
@@ -313,7 +314,10 @@ function extract(source) {
     // list: the grammar allows no spaces inside one, so that comma is prose separating two
     // citations.
     const tail = text.slice(at + whole.length, at + whole.length + 2);
-    if (LOCATOR_TAIL.test(tail)) {
+    const slash = /^\/\d+(?:-\d+)?/.exec(text.slice(at + whole.length));
+    if (slash) {
+      c.malformed = `deprecated /N continuation after ${file}.CAS locator: "${slash[0]}"`;
+    } else if (LOCATOR_TAIL.test(tail)) {
       c.malformed = `the locator does not end cleanly: "${whole.trim()}" is followed by "${tail}"`;
     }
     out.push(c);
@@ -332,8 +336,9 @@ function extract(source) {
   return out;
 }
 
-// Bare `:N` references, attributed to the nearest preceding citation in the same paragraph.
-// Heuristic by construction, so it is reported and never gates.
+// Bare line references inherit the nearest file mention in the same paragraph. A Markdown
+// table row is its own context: carrying a script mentioned in one row into the next row's
+// code-line column would turn unrelated code locations into script citations.
 function extractContinuations(source) {
   const text = fs.readFileSync(source.abs, 'utf8');
   if (!/\.CAS/i.test(text)) return [];
@@ -343,20 +348,28 @@ function extractContinuations(source) {
   for (const line of text.split(/\r?\n/)) {
     lineNo++;
     if (!line.trim()) { antecedent = null; continue; }
+    if (/^\s*\|/.test(line)) antecedent = null;
     const events = [];
     let m;
-    ANY_FILE_CITE.lastIndex = 0;
-    while ((m = ANY_FILE_CITE.exec(line))) events.push({ at: m.index, cite: m[1] });
+    FILE_MENTION.lastIndex = 0;
+    while ((m = FILE_MENTION.exec(line))) {
+      const suffix = line.slice(m.index + m[0].length);
+      events.push({ at: m.index, cite: m[1], anchored: /^[!~]/.test(suffix) });
+    }
     CONTINUATION.lastIndex = 0;
     while ((m = CONTINUATION.exec(line))) events.push({ at: m.index + m[1].length, bare: m[2] });
+    // Prose line references use the same antecedent as a bare colon reference.
+    const proseLine = /\bline\s+(\d+(?:-\d+)?)\b/gi;
+    while ((m = proseLine.exec(line))) events.push({ at: m.index, bare: `line ${m[1]}` });
     events.sort((a, b) => a.at - b.at);
     for (const e of events) {
       if (e.cite) {
-        // A bare ref sits inside a full citation's own match; only whole-file cites reset.
-        antecedent = e.cite;
-      } else if (antecedent && /\.CAS$/i.test(antecedent)
-                 && !events.some((f) => f.cite && f.at < e.at && f.at + f.cite.length + 8 > e.at)) {
-        out.push({ source: source.rel, srcLine: lineNo, file: antecedent, ref: e.bare });
+        // A label/text anchor cannot lend its file to a later bare number: the number may
+        // be a Pascal or calculator line, and the anchor has no line number to continue.
+        antecedent = e.anchored ? null : e.cite;
+      } else if (antecedent) {
+        out.push({ source: source.rel, srcLine: lineNo, column: e.at, file: antecedent, ref: e.bare,
+          script: /\.CAS$/i.test(antecedent) });
       }
     }
   }
@@ -379,16 +392,20 @@ function run(argv) {
 
   for (const s of sources) {
     const found = extract(s);
-    if (!found.length) continue;
+    const bare = extractContinuations(s);
+    if (!found.length && !bare.length) continue;
     if (s.inScope === null) {
-      unclassified.set(s.rel, found.length);
+      if (found.length || bare.some((c) => c.script)) {
+        unclassified.set(s.rel, found.length + bare.filter((c) => c.script).length);
+      }
+      continuations.push(...bare.map((c) => ({ ...c, inScope: false })));
       continue;
     }
     for (const c of found) {
       c.result = c.malformed ? { kind: 'malformed', why: c.malformed } : resolve(sets, c);
       cites.push(c);
     }
-    continuations.push(...extractContinuations(s));
+    continuations.push(...bare.map((c) => ({ ...c, inScope: s.inScope })));
   }
 
   const bucket = (k, scope) => cites.filter((c) => c.result.kind === k && (scope === undefined || c.inScope === scope));
@@ -402,13 +419,20 @@ function run(argv) {
       const tail = c.result.why ? `  <- ${c.result.why}` : (c.result.lo ? `  -> ${c.scriptFile}:${c.result.lo}${c.result.hi !== c.result.lo ? '-' + c.result.hi : ''}` : '');
       console.log(`${k.padEnd(10)} ${c.inScope ? ' ' : '~'} ${c.source}:${c.srcLine}  ${c.text}${tail}`);
     }
+    if (listMode !== 'bad') {
+      for (const c of continuations) {
+        console.log(`${(c.script ? 'deprecated' : 'non-script').padEnd(10)} ${c.inScope ? ' ' : '~'} ${c.source}:${c.srcLine}  ${c.file} ${c.ref}`);
+      }
+    }
     console.log('');
   }
 
   // Per-script-file census of the budgeted deprecated population: the F227.3-.6 worklist.
+  const staleContinuations = continuations.filter((c) => c.script && c.inScope && c.source !== GRAMMAR_DOC);
   const budgeted = bucket('deprecated', true).filter((c) => c.source !== GRAMMAR_DOC);
   const perScript = new Map();
   for (const c of budgeted) perScript.set(c.scriptFile, (perScript.get(c.scriptFile) || 0) + 1);
+  for (const c of staleContinuations) perScript.set(c.file, (perScript.get(c.file) || 0) + 1);
   console.log('CAS citation audit — grammar: Reference docs/CAS citation grammar.md');
   console.log(`scanned ${sources.length} sources; script sets: ${[...sets.keys()].join(', ')}\n`);
   const col = (a, b, c) => `${String(a).padEnd(12)}${String(b).padStart(8)}${String(c).padStart(14)}`;
@@ -424,7 +448,7 @@ function run(argv) {
     if (n > b) over.push([k, n, b]);
     console.log(`  ${String(n).padStart(4)} / ${String(b).padStart(4)}  ${k}${n > b ? '   OVER' : ''}`);
   }
-  console.log(`\nbare :N continuations attributed to a CAS antecedent (reported, not gated): ${continuations.length}`);
+  console.log(`\nbare line references: ${continuations.filter((c) => c.script).length} script, ${continuations.filter((c) => !c.script).length} non-script (non-script reported, ungated)`);
 
   let bad = false;
   if (unclassified.size) {
@@ -438,11 +462,14 @@ function run(argv) {
     console.log(`\nFAIL — ${failures.length} citation(s) do not resolve against the shipped script set:`);
     for (const c of failures) console.log(`  ${c.source}:${c.srcLine}  ${c.text}\n      ${c.result.why}`);
   }
-  const dep = budgeted.length;
+  const dep = budgeted.length + staleContinuations.length;
   if (over.length) {
     bad = true;
     console.log('\nFAIL — deprecated line-list citations over their ceiling:');
     for (const [k, n, b] of over) console.log(`  ${k}: ${n} > ${b}`);
+    for (const c of staleContinuations) {
+      console.log(`  ${c.source}:${c.srcLine}  ${c.file} ${c.ref}`);
+    }
     console.log('  Write a new citation as a label or text anchor (see the grammar). If an F227');
     console.log("  subtask lowered a script's population, lower its DEPRECATED_BUDGET row to match.");
   }

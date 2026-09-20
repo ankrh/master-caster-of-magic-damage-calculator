@@ -788,7 +788,7 @@ function identityConversionSteps(u, abilities, version) {
     // Reading the merged aggregate rather than `u.CombatEnchantmentFlags` directly is exact for
     // this flag: the cast's write is the only source outside the recalculation, so the two agree
     // wherever the difference could show. Warlord adds a third source — Frenzy's
-    // `SETCOMBATENCHANTMENTFLAG(U,EncNoHeal,1,1)` at `UnitCalc.CAS`:523, inside the Blood Lust
+    // `SETCOMBATENCHANTMENTFLAG(U,EncNoHeal,1,1)` at `UnitCalc.CAS!NOTFOCUSMAGIC!+8 "SETCOMBATENCHANTMENTFLAG(U,EncNoHeal,1,1);"`, inside the Blood Lust
     // block — which is C06's and is modelled by neither arm today.
     // PROVENANCE[noHealConversion]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:23:662a6a49c604798625ed7e49
     statStep({ id: 'noHealConversion', sourceLabel: 'No Heal', phase: 'c',
@@ -882,7 +882,7 @@ const POSITIONED_GRANT_FIELDS = [
   'rebuild',      // `buffs:rebuild:cast`, `b:marionette:strayedPackage`
                   //   ->  `buffs:rebuild` / `b:rebuild`
   // The strayed Marionette package's own read side. `UnitCalcPre.CAS` writes the permanent
-  // `EncTransmuteEquipment` in the strayed block at line 371 and the hero augmentation 298 lines
+  // `EncTransmuteEquipment` in the strayed block at `UnitCalcPre.CAS!STRAYEDMARIONETTE!+7 "SETENCHANTMENTFLAG(U,EncTransmuteEquipment,1,1);"` and the hero augmentation 298 lines
   // later opens on `GetEnchantmentFlag(U,EncTransmuteEquipment,1)` — the permanent flag, read at
   // its own rank — so `b:transmuteEquipment:heroAugment`'s gate is a record read and the two ranks
   // are what order it (F244.3f). `rebuild` above is the same shape one block further on. Since
@@ -1099,7 +1099,7 @@ const POSITIONED_GRANT_VALUE_WRITES = ['poison', 'lifeSteal', 'discipline',
 // `provenance_verified_anchors.json` bindings untouched.
 //
 // `unitType` is the **permanent** unit type the caller resolved, which is the
-// block's one gate outside the mineral tests: `OverlandEndTurn.CAS`:446
+// block's one gate outside the mineral tests: `OverlandEndTurn.CAS!NOMAGITEKSCI!+2 "IF (BASEFANTASTIC(U)>0) THEN { GOTO"`
 // `IF (BASEFANTASTIC(U)>0) THEN { GOTO "NOOUTLANDERUPGRADE"; }` stands upstream of the retrain
 // entrance, and the creation entrance is unreachable for a summoned Fantastic unit. A `training`
 // step runs before `a:baseCopy`, so the gate takes the permanent type as a closure constant rather
@@ -1919,7 +1919,7 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // merely by label" (`Reference docs/Stat derivation control census.md`). MoM's `animated`
   // control keeps the marked route it has always had.
   //
-  // `EncAnimated` = 50 in both modern builds (`MASTER.CAS`:453 base, `MASTER.CAS`:724 Warlord,
+  // `EncAnimated` = 50 in both modern builds (`Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"EncAnimated = 50;"` base, `MASTER.CAS~"EncAnimated = 50;"` Warlord,
   // `SharedConstants.pas`:785).
   animated: versionScopedCarrier({ dos: 0x10, modern: 'EncAnimated' }, SCOPE_COM_PLUS),
   // C04.D. The MoM complement of the entry directly above, and deliberately carrying no second
@@ -1931,7 +1931,7 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   blackChannels: versionScopedCarrier({ dos: 0x10 }, SCOPE_MOM),
   // C05.b.M. No Heal is the modern engines' carrier and theirs alone, and that asymmetry is the
   // finding rather than a scope convenience. `EncNoHeal` = 62 in both modern builds
-  // (`SharedConstants.pas`:797, `MASTER.CAS`:465 base and :736 Warlord); the Raise Dead cast writes
+  // (`SharedConstants.pas`:797, `Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"EncNoHeal = 62;"` base and `MASTER.CAS~"EncNoHeal = 62;"` Warlord); the Raise Dead cast writes
   // it on the permanent record's combat layer (`Spells.InitializeCombatSpellcasting.pas`:85, byte
   // write $005CD265) and the conversion at $005A0420 is its only reader.
   //
@@ -1975,7 +1975,7 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // takes no `versions` list. `UE_RESIST_MAGIC` is 0x00040000 on all three DOS engines
   // (`unitcalc.c`:47, one header covering all three, with no CoM 1 alias line beside it - contrast
   // `UE_STONE_SKIN`/`UE_FOCUS_MAGIC` at :41-42 and `UE_RIGHTEOUSNESS`/`UE_SHADOW_ATTACK` at
-  // :61-62), and `EncResistMagic` = 23 in both modern ones (`MASTER.CAS`:426 base, `MASTER.CAS`:697
+  // :61-62), and `EncResistMagic` = 23 in both modern ones (`Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"EncResistMagic = 23;"` base, `MASTER.CAS~"EncResistMagic = 23;"`
   // Warlord, `SharedConstants.pas`:758, re-declared at `Combat.ResolutionHelpers.pas`:54).
   //
   // **Only the modern half is migrated.** C01.M owns the modern cell; the DOS cell is C01.D's and
@@ -2001,7 +2001,7 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // and no `dos` mask at all. The difference is why — `raiseDead`'s DOS engines write the race
   // directly with no carrier between, while these write a carrier this map cannot address.
   //
-  // `EncShatter` = 11 in both modern builds (`MASTER.CAS`:414 base, `MASTER.CAS`:685 Warlord,
+  // `EncShatter` = 11 in both modern builds (`Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"EncShatter = 11;"` base, `MASTER.CAS~"EncShatter = 11;"` Warlord,
   // `SharedConstants.pas`:746), and the consumer is the aggregate read
   // `if U.EnchantmentFlags[EncShatter] then` (`Units.RecalculateUnits.pas`:2341), which
   // `c:shatter` owns.
@@ -2013,7 +2013,7 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // MoM and Focus Magic on CoM 1 (`unitcalc.c`:41-42, and the `stoneSkin` entry above is the one
   // home for that slot), so a `dos` mask here would name a bit Haste never occupies.
   //
-  // `EncHaste` = 15 in both modern builds (`MASTER.CAS`:418 base, `MASTER.CAS`:689 Warlord,
+  // `EncHaste` = 15 in both modern builds (`Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"EncHaste = 15;"` base, `MASTER.CAS~"EncHaste = 15;"` Warlord,
   // `SharedConstants.pas`:750, re-declared at `Combat.PerformAttacks.pas`:41). The consumers read
   // the aggregate, which is what `unitEnchantmentPresent` answers for a modern build:
   // `if Units[au].EnchantmentFlags[EncHaste] then j := 2` at `Combat.PerformAttacks.pas`:95
@@ -2381,7 +2381,7 @@ function lifeBuffCastSteps(version, marked) {
 // the flag that both `c:landLinking` (the Fantastic-gated melee/defence/breath package) and
 // Warlord's `b:natureLink` (+1 resistance, every unit) read. Both gates read the carrier, which is
 // what keeps the second of them reachable once the mark is cleared — and it is what the Warlord
-// script itself does: `UnitCalcPre.CAS`:889 opens the Nature Link arm on
+// script itself does: `UnitCalcPre.CAS!NODIVINEPROTECT!+5 "IF (GetEnchantmentFlag(U,EncLandLink,0)=0) %AND (GETITEMPOWER(U,55)=0) THEN { GOTO"` opens the Nature Link arm on
 // `GetEnchantmentFlag(U,EncLandLink,0)` or item power 55.
 //
 // The modern layer differs per build, and that is read off `spells.ini` [16] rather than chosen.
@@ -2424,7 +2424,7 @@ function terrainLinkCastSteps(version, marked) {
 // legend (`:226`) reads as "Combat only. (same as 255)", so there is no overland arm to choose
 // between - the combat layer is the only one the record admits. A second and independent witness
 // says the same: the one shipped script line that writes the flag at all,
-// `SpellMysticSurge.CAS`:33, writes it as `SETCOMBATENCHANTMENTFLAG TU,EncAnimated,ABase,1`. Both
+// `Reference docs/Script source/CoM2 1.05.11 base/SpellMysticSurge.CAS~"SETCOMBATENCHANTMENTFLAG TU,EncAnimated,ABase,1;"`, writes it as `SETCOMBATENCHANTMENTFLAG TU,EncAnimated,ABase,1`. Both
 // layers merge into the selector-0 aggregate at `a:modernEnchantmentMerge`, so the region-`c`
 // consumer reads it the same way whichever one had been written.
 //
@@ -2656,7 +2656,7 @@ function remainingRustTargetCastSteps(version, marked) {
     // combat arm is the modelled one.
     // F282 corrects this block's citation. It used to point at `COSpell.CAS`, saying that file
     // "writes it the same way it writes the blade and the wind". It does not: `COSpell.CAS` has no
-    // `SP=SFieryFury` branch at all, and its one `EncFieryFury` write (line 600) sits inside the
+    // `SP=SFieryFury` branch at all, and its one `EncFieryFury` write (`COSpell.CAS!POWEROFSORCERY!+7 "SETCOMBATENCHANTMENTFLAG(TU,EncFieryFury,1,1);"`) sits inside the
     // Power of Chaos mass-grant, between `IF (SP<>SPowerOfChaos)` and `!POWEROFCHAOS!`, which is a
     // different spell granting a bundle of flags. The combat cast is the engine's own; the only
     // scripted handler for this spell is the overland arm,
@@ -2780,8 +2780,8 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
     // which one made the write. Both layers merge into the selector-0 aggregate at
     // `a:modernEnchantmentMerge`, so the consumer reads either the same way. Warlord's own scripts
     // write both layers for this flag - `SETCOMBATENCHANTMENTFLAG(TU,EncResistMagic,1,1)` in
-    // `COSpell.CAS`:585 (Power of Sorcery) and `SETENCHANTMENTFLAG(TU,EncResistMagic,1,1)` in
-    // `OLSpell.CAS`:85 (the Tattoo Magic overland arm) - which is corroboration and not the
+    // `COSpell.CAS!POWEROFNATURE!+5 "SETCOMBATENCHANTMENTFLAG(TU,EncResistMagic,1,1);"` (Power of Sorcery) and `SETENCHANTMENTFLAG(TU,EncResistMagic,1,1)` in
+    // `OLSpell.CAS!NOTSPELLOFRETURN!+22 "SETENCHANTMENTFLAG(TU,EncResistMagic,1,1);"` (the Tattoo Magic overland arm) - which is corroboration and not the
     // source: neither of those is the ordinary compiled Resist Magic cast.
     // PROVENANCE[resistMagic:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=Warlord does reconstruct a Resist Magic cast writing the permanent flag, at `OLSpell.CAS!NOPERMENCHANT!-59 "SETENCHANTMENTFLAG(TU,EncResistMagic,1,1)"`, and `Reference docs/Caster binary/Units.RecalculateUnits.pas` reconstructs the modern aggregation the flag is then read through. Neither covers this step's claim. The script write stands behind the Tattoo Magic research gate at `OLSpell.CAS!NOPERMENCHANT!-74 "IF (SPELLSTATE(W,STattooMagic)<>2) THEN { GOTO"` while the step is unconditional, the four other engines have no reconstructed writer at all, and no source makes the card's mark evidence that the cast landed - which is the calculator's own assumption, stated in SPEC.md under Deliberate deviations; pointer=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS
     statStep({ id: 'resistMagic:cast', phase: 'buffs',

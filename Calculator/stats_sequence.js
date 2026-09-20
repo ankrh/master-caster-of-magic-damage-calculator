@@ -1291,7 +1291,7 @@ function precalcScriptStatSteps(ctx) {
       // C09.c.M: the carrier-reading gate. This is the second step one Nature Link mark drives —
       // `c:landLinking` is the other — so the cast's cleared mark would silently delete this +1
       // if the gate still read the mark. The script's own arm opens on the flag
-      // (`UnitCalcPre.CAS`:889), which is what this reads.
+      // (`UnitCalcPre.CAS!NODIVINEPROTECT!+5 "IF (GetEnchantmentFlag(U,EncLandLink,0)=0) %AND (GETITEMPOWER(U,55)=0) THEN { GOTO"`), which is what this reads.
       when: (u, runCtx) => natureLinkActiveAt(u, runCtx), apply: u => { u.res += 1; } }),
     ...(isWarlord ? [warlordTrueLightStep] : []),
     // PROVENANCE[plague]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:11:52017a20d7efd62a9584c02a
@@ -1872,7 +1872,7 @@ function magicCalcBinaryStatSteps(ctx) {
         // only for it. The comment this line replaced credited the difference to "Warlord's
         // script"; no shipped Warlord script writes a Thrown field under Blazing March, and the
         // only `CGBlazingMarch` mention in either script set's unit-calc files is a *producer*
-        // (`UnitCalcPre.CAS`:774-785, the Chaos Conduit item power, hero equipment and out of
+        // (`UnitCalcPre.CAS!NOTTACTICIANHERO!+3..+14 "IF (GETITEMPOWER(U,84)=0) THEN { GOTO" "!NOCHAOSCONDUIT!"`, the Chaos Conduit item power, hero equipment and out of
         // scope). The attack and missile magnitudes come from the same four-row block.
         for (const c of channels) {
           if (u[c.rangedTypeField] === 'missile' || (isWarlord && slotHasThrown(u, c))) {

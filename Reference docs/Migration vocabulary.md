@@ -75,8 +75,8 @@ gate (Supreme Light's type-token test), an admission gate (`identity.ishero`), a
 (INV-2). "Gated on X" means X must hold. Near-interchangeable with *test*; *gate* emphasises the
 blocking, *test* emphasises the reading.
 
-**2. A check that can fail a run.** The CI sense, and the one in "the audit **gates** every citation
-it can attribute": a gated citation is one whose failure to resolve exits nonzero, as against one
+**2. A check that can fail a run.** The CI sense, and the one in "the audit **gates** in-scope script
+citations": a gated citation is one whose failure to resolve exits nonzero, as against one
 that is merely counted and printed. `cas_citation_audit.js` states the contrast directly —
 "Out-of-scope sources are counted and printed and never gate", because `.reviews/`, `.derivations/`
 and `JOURNAL.md` are records, and "rewriting any of those would falsify the record." F318 uses the
@@ -221,8 +221,8 @@ exactly one audit, and the partition is "cleanup against completed bounded audit
 unsized review of all combinations".
 
 **2. A tooling audit** — a mechanical check that gates something, e.g. `tools/cas_citation_audit.js`
-gating every citation it can attribute. Here *audit* means the program, and F237 is a defect in one:
-the audit could not see two shapes of stale citation.
+gating script citations, including bare continuations and slash tails, while reporting non-script
+references without gating them. Here *audit* means the program.
 
 The shared sense is *verification of an existing claim*, as against implementation. An audit that
 finds real work files a row; it does not do the work itself.
