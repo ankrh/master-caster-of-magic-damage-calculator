@@ -1836,13 +1836,10 @@ const FLAME_BLADE_FIELD = Object.freeze({ modern: 'EncFlameBlade', dos: 0x001000
 // `else if (ench & UE_STONE_SKIN)` arm and no Giant Strength block follows), and the modern
 // engine has neither — `Units.RecalculateUnits.pas` names `EncIronSkin` ($005A091D) and no
 // `EncStoneSkin` or `EncGiantStrength` anywhere.
-const MOM_ONLY_CARRIER_VERSIONS = Object.freeze(['mom_1.31', 'mom_cp_1.60.00']);
 // C09.c.D / C09.c.M: the CoM-family half of the same hazard. CoM 1 renamed nine enchantment
-// slots and 0x80 is one of them, so a build outside this list holds a different effect in it.
-const COM_PLUS_CARRIER_VERSIONS = Object.freeze(['com_6.08', 'com2_1.05.11', 'com2_warlord_1.5.12.9']);
+// slots and 0x80 is one of them, so a build outside this scope holds a different effect in it.
 // C05.b.M: the two builds that hold a No Heal enchantment flag at all. The DOS engines write the
 // race directly and allocate no bit for it.
-const MODERN_CARRIER_VERSIONS = Object.freeze(['com2_1.05.11', 'com2_warlord_1.5.12.9']);
 const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   resistElements: { modern: 'EncResistElements', dos: 0x0200 },
   elementalArmor: { modern: 'EncElementalArmor', dos: 0x0400 },
@@ -1860,8 +1857,8 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // 0x1000 in all three DOS builds (131:0x8F4C8, com1:0x8F71F) and `EncIronSkin` = 21 in both
   // modern ones (`MASTER.CAS`, `Units.RecalculateUnits.pas` $005A091D).
   ironSkin: { modern: 'EncIronSkin', dos: 0x1000 },
-  stoneSkin: versionScopedCarrier({ dos: 0x0800 }, MOM_ONLY_CARRIER_VERSIONS),
-  giantStrength: versionScopedCarrier({ dos: 0x08000000 }, MOM_ONLY_CARRIER_VERSIONS),
+  stoneSkin: versionScopedCarrier({ dos: 0x0800 }, SCOPE_MOM),
+  giantStrength: versionScopedCarrier({ dos: 0x08000000 }, SCOPE_MOM),
   // C09.b.D / C09.b.M. Lionheart is carried by all five: `UE_LION_HEART` 0x04000000 on the three
   // DOS engines — a slot no build reuses, unlike its Stone Skin and Giant Strength neighbours —
   // and `EncLionheart` = 43 in both modern ones (`Units.RecalculateUnits.pas` $005A04A9).
@@ -1898,7 +1895,7 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   //
   // The scope is CoM-family-wide even though the CoM2-named control is hidden on Warlord: Nature
   // Link is a rename of this same calc key and writes this same flag, so Warlord carries it.
-  landLinking: versionScopedCarrier({ dos: 0x80, modern: 'EncLandLink' }, COM_PLUS_CARRIER_VERSIONS),
+  landLinking: versionScopedCarrier({ dos: 0x80, modern: 'EncLandLink' }, SCOPE_COM_PLUS),
   // C05.a.D / C05.a.M. Animate Dead is a *scoped* carrier for Land Linking's reason rather than
   // Endurance's: the two DOS engine families hold different effects in bit 0x10, so a raw-bit read
   // against a MoM record would answer Black Channels' question. `unitcalc.c`:32-33 is the header -
@@ -1924,14 +1921,14 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   //
   // `EncAnimated` = 50 in both modern builds (`MASTER.CAS`:453 base, `MASTER.CAS`:724 Warlord,
   // `SharedConstants.pas`:785).
-  animated: versionScopedCarrier({ dos: 0x10, modern: 'EncAnimated' }, COM_PLUS_CARRIER_VERSIONS),
+  animated: versionScopedCarrier({ dos: 0x10, modern: 'EncAnimated' }, SCOPE_COM_PLUS),
   // C04.D. The MoM complement of the entry directly above, and deliberately carrying no second
   // copy of its evidence: the `animated` comment is the one home for the 0x10 slot, the
   // `#define` alias and the two mutually exclusive `BU_Apply_Specials` branches. What this entry
   // adds is only the other side of that same fact — the two MoM builds hold Black Channels in the
   // bit, so they are the `versions` list, and CoM 1 holds Animated while the modern engines
   // allocate no Black Channels flag at all.
-  blackChannels: versionScopedCarrier({ dos: 0x10 }, MOM_ONLY_CARRIER_VERSIONS),
+  blackChannels: versionScopedCarrier({ dos: 0x10 }, SCOPE_MOM),
   // C05.b.M. No Heal is the modern engines' carrier and theirs alone, and that asymmetry is the
   // finding rather than a scope convenience. `EncNoHeal` = 62 in both modern builds
   // (`SharedConstants.pas`:797, `MASTER.CAS`:465 base and :736 Warlord); the Raise Dead cast writes
@@ -1946,7 +1943,7 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   //
   // The entry is keyed by the calc key and names the engine flag, as `fieryBlade` above is: no
   // engine flag is called Raise Dead, and `EncNoHeal` is what its cast writes.
-  raiseDead: versionScopedCarrier({ modern: 'EncNoHeal' }, MODERN_CARRIER_VERSIONS),
+  raiseDead: versionScopedCarrier({ modern: 'EncNoHeal' }, SCOPE_MODERN),
   // C01.D. Righteousness is a *scoped* carrier for Stone Skin's reason rather than Endurance's:
   // CoM 1 renamed the slot, so the bit means something else there. `UE_SHADOW_ATTACK` is a
   // `#define` alias of `UE_RIGHTEOUSNESS` 0x40000000 (`unitcalc.c`:61-62), recorded again as the
@@ -1972,7 +1969,7 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // which this calculator has no source for: hero equipment is post-MVP (CLAUDE.md), no item power
   // grants the bit outside `Apply_Item_Powers` at 131:0x8E42A (`unitcalc.c`:1442), and no card
   // states it. So the divergence is unobservable here rather than resolved.
-  righteousness: versionScopedCarrier({ dos: 0x40000000 }, MOM_ONLY_CARRIER_VERSIONS),
+  righteousness: versionScopedCarrier({ dos: 0x40000000 }, SCOPE_MOM),
   // C01.M. Resist Magic is the **opposite** of the four scoped entries above: every one of the
   // five builds allocates the slot and no build reuses it, so the entry names both identities and
   // takes no `versions` list. `UE_RESIST_MAGIC` is 0x00040000 on all three DOS engines
@@ -2008,7 +2005,7 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // `SharedConstants.pas`:746), and the consumer is the aggregate read
   // `if U.EnchantmentFlags[EncShatter] then` (`Units.RecalculateUnits.pas`:2341), which
   // `c:shatter` owns.
-  shatter: versionScopedCarrier({ modern: 'EncShatter' }, MODERN_CARRIER_VERSIONS),
+  shatter: versionScopedCarrier({ modern: 'EncShatter' }, SCOPE_MODERN),
   // C10.a.M. Haste takes Shatter's scope for Shatter's reason, with the sign of the effect
   // reversed: the three DOS engines do carry Haste, but in `BATTLE_UNIT.Combat_Effects`
   // (`DOS_COMBAT_EFFECT_FIELDS.haste`, `BUE_HASTE` `0x0800`, which C10.a.D migrated), an address
@@ -2022,7 +2019,7 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // `if Units[au].EnchantmentFlags[EncHaste] then j := 2` at `Combat.PerformAttacks.pas`:95
   // ($005B33E2, the ranged repeat) and again at :152 ($005B3772, the attacker gaze/breath/thrown
   // repeat), which `combat.js`:117-118 owns through the granted-ability projection.
-  haste: versionScopedCarrier({ modern: 'EncHaste' }, MODERN_CARRIER_VERSIONS),
+  haste: versionScopedCarrier({ modern: 'EncHaste' }, SCOPE_MODERN),
 });
 
 // C02.D. The DOS battle-unit effects do **not** live in the map above, and the separation is the
@@ -2213,7 +2210,7 @@ function unitEnchantmentFieldFor(key, version) {
   const field = UNIT_ENCHANTMENT_FIELDS[key];
   if (!field) throw new Error(`unitEnchantmentFieldFor: unknown enchantment '${key}'`);
   if (!field.versions) return field;
-  if (!field.versions.includes(version)) return null;
+  if (!versionInScope(version, field.versions)) return null;
   // The resolved identity, which is the only object whose mask can be read.
   return CARRIER_BEHIND_ACCESSOR.get(field);
 }

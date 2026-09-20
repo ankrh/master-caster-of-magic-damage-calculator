@@ -332,16 +332,16 @@ const DOS_AURA_ABILITY_KEYS = Object.freeze([
 ]);
 const DOS_WIZARD_RETORT_KEYS = Object.freeze(['guardian', 'tactician']);
 function dosAuraContextKeyInScope(version, key) {
-  return !version.startsWith('com2') && key === 'nodeAura';
+  return !isModernVersion(version) && key === 'nodeAura';
 }
 function dosAuraAbilityKeyInScope(version, source, key) {
-  if (version.startsWith('com2')) return false;
+  if (isModernVersion(version)) return false;
   if (source === 'markedAbilities' && DOS_RECEIVED_AURA_KEYS.includes(key)) return true;
   // The retorts are owning-wizard facts: only the marked wizard context carries them.
   if (DOS_WIZARD_RETORT_KEYS.includes(key)) {
-    return version === 'com_6.08' && source === 'markedAbilities';
+    return isCoM1Version(version) && source === 'markedAbilities';
   }
-  return version === 'com_6.08' && DOS_AURA_ABILITY_KEYS.includes(key);
+  return isCoM1Version(version) && DOS_AURA_ABILITY_KEYS.includes(key);
 }
 // G01.D: the DOS light/darkness/prayer battlefield effects and the side context they read.
 // Every one is a *battlefield* or side fact rather than a unit cast — `stats_origins.js` files
@@ -360,15 +360,15 @@ const DOS_G01_MARKED_KEYS = Object.freeze(['prayer', 'highPrayer', 'blackPrayer'
 // correspondingly the two MoM builds'. `ability_gating.js` hides each control the same way.
 const DOS_G01_CONTEXT_KEYS = Object.freeze(['trueLight', 'darkness', 'enemyEternalNight']);
 function dosG01AbilityKeyInScope(version, source, key) {
-  if (version.startsWith('com2') || source !== 'markedAbilities') return false;
-  if (key === 'supremeLight') return version === 'com_6.08';
+  if (isModernVersion(version) || source !== 'markedAbilities') return false;
+  if (key === 'supremeLight') return isCoM1Version(version);
   return DOS_G01_MARKED_KEYS.includes(key);
 }
 function dosG01ContextKeyInScope(version, key) {
-  if (version.startsWith('com2') || !DOS_G01_CONTEXT_KEYS.includes(key)) return false;
+  if (isModernVersion(version) || !DOS_G01_CONTEXT_KEYS.includes(key)) return false;
   // CoM 1 has no True Light block left to run; Darkness and the cross-side Eternal Night
   // projection are compiled into all three DOS builds.
-  return key === 'trueLight' ? version !== 'com_6.08' : true;
+  return key === 'trueLight' ? !isCoM1Version(version) : true;
 }
 // G03.D: the DOS battlefield damage global, the side Blur context, CoM 1's Blazing March and the
 // Chaos Surge count. None of the four is a unit cast and none has a unit-record carrier: every one
@@ -433,14 +433,14 @@ function dosG01ContextKeyInScope(version, key) {
 const DOS_G03_MARKED_KEYS = Object.freeze(['blur', 'blazingMarch']);
 const DOS_G03_CONTEXT_KEYS = Object.freeze(['wallOfFire', 'chaosSurge']);
 function dosG03AbilityKeyInScope(version, source, key) {
-  if (version.startsWith('com2') || source !== 'markedAbilities') return false;
-  if (key === 'blazingMarch') return version === 'com_6.08';
+  if (isModernVersion(version) || source !== 'markedAbilities') return false;
+  if (key === 'blazingMarch') return isCoM1Version(version);
   return DOS_G03_MARKED_KEYS.includes(key);
 }
 function dosG03ContextKeyInScope(version, key) {
   // Both keys, all three DOS builds. `wallOfFire` was 1.31's alone until F312 settled the third
   // reader above; nothing this group tests distinguishes the builds now.
-  return !version.startsWith('com2') && DOS_G03_CONTEXT_KEYS.includes(key);
+  return !isModernVersion(version) && DOS_G03_CONTEXT_KEYS.includes(key);
 }
 // F312: `card:CityWalls`. **Two engine blocks read a city wall, and only one of them is tactical
 // combat.** The row that filed this cell described the calculator as applying "a per-attack
@@ -547,23 +547,23 @@ const MODERN_G01_MARKED_KEYS = Object.freeze(['prayer', 'highPrayer', 'blackPray
   'eternalNight', 'supremeLight']);
 const MODERN_G01_CONTEXT_KEYS = Object.freeze(['trueLight', 'darkness', 'enemyEternalNight']);
 function modernG01AbilityKeyInScope(version, source, key) {
-  if (!version.startsWith('com2') || source !== 'markedAbilities') return false;
+  if (!isModernVersion(version) || source !== 'markedAbilities') return false;
   return MODERN_G01_MARKED_KEYS.includes(key);
 }
 function modernG01ContextKeyInScope(version, key) {
-  if (!version.startsWith('com2') || !MODERN_G01_CONTEXT_KEYS.includes(key)) return false;
+  if (!isModernVersion(version) || !MODERN_G01_CONTEXT_KEYS.includes(key)) return false;
   // True Light is Warlord's alone among the modern builds: base CoM2 inherits CoM 1's removal and
   // `ability_gating.js` hides the control there, while Warlord re-introduces it as a combat
   // enchantment with its own `!NOTRUELIGHT!` script block. The migration plan leaves base CoM2's
   // matrix-only True Light to U02/.5a, so a stated one keeps rejecting here.
-  return key === 'trueLight' ? version === 'com2_warlord_1.5.12.9' : true;
+  return key === 'trueLight' ? isWarlordVersion(version) : true;
 }
 // The compiled blocks are the whole source for the base CoM2 arm; Warlord's script set adds the
 // `!NOPRAYER!`, `!NOTRUELIGHT!` and `!NOETERNALNIGHT!` arms on top of them, and outranks the
 // compiled behaviour it overwrites.
 function modernG01Evidence(version) {
   return 'Reference docs/Caster binary/Units.RecalculateUnits.pas'
-    + (version === 'com2_warlord_1.5.12.9'
+    + (isWarlordVersion(version)
       ? '; Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS' : '');
 }
 // G03.M: the modern half of the battlefield damage / Blur / surge-and-fire group. The shape is
@@ -637,14 +637,14 @@ function modernG01Evidence(version) {
 const MODERN_G03_MARKED_KEYS = Object.freeze(['blur', 'blazingMarch', 'wallOfFireBoost']);
 const MODERN_G03_CONTEXT_KEYS = Object.freeze(['wallOfFire', 'chaosSurge']);
 function modernG03AbilityKeyInScope(version, source, key) {
-  if (!version.startsWith('com2') || source !== 'markedAbilities') return false;
+  if (!isModernVersion(version) || source !== 'markedAbilities') return false;
   // The garrison package is Warlord's alone: it is a script block, base CoM2 ships no
   // `!NOWALLOFFIRE!` arm and `ability_gating.js` hides the control outside Warlord.
-  if (key === 'wallOfFireBoost') return version === 'com2_warlord_1.5.12.9';
+  if (key === 'wallOfFireBoost') return isWarlordVersion(version);
   return MODERN_G03_MARKED_KEYS.includes(key);
 }
 function modernG03ContextKeyInScope(version, key) {
-  if (!version.startsWith('com2') || !MODERN_G03_CONTEXT_KEYS.includes(key)) return false;
+  if (!isModernVersion(version) || !MODERN_G03_CONTEXT_KEYS.includes(key)) return false;
   // Both keys on both modern builds. Unlike the DOS half, no build is narrowed out: neither
   // modern recompute reads a wall word at all.
   return true;
@@ -659,7 +659,7 @@ function modernG03Evidence(version, key) {
   if (key === 'blur') return 'Reference docs/Caster binary/Combat.ApplyAttack.pas';
   if (key === 'wallOfFire') {
     return 'Reference docs/Caster binary/Combat.AttackAndWallHelpers.pas'
-      + (version === 'com2_warlord_1.5.12.9'
+      + (isWarlordVersion(version)
         ? '; Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS' : '');
   }
   return 'Reference docs/Caster binary/Units.RecalculateUnits.pas';
@@ -700,7 +700,7 @@ function com1NormalCeilingRefusal(type) {
 const DOS_BLADE_WIND_CAST_KEYS = Object.freeze(['guardianWind', 'flameBlade']);
 const DOS_GLOBAL_ENCHANTMENT_KEYS = Object.freeze(['metalFires']);
 function dosBladeWindKeyInScope(version, source, key) {
-  if (version.startsWith('com2')) return false;
+  if (isModernVersion(version)) return false;
   // Both are enchantment-drawer controls with no innate half, so only the marked context states
   // a cast. Innate Missile Immunity is its own ability field and is not Guardian Wind.
   if (source !== 'markedAbilities') return false;
@@ -739,7 +739,7 @@ const DOS_C09_PHYSICAL_CAST_KEYS = Object.freeze(['ironSkin', 'stoneSkin', 'gian
 const MOM_ONLY_C09_CAST_KEYS = Object.freeze(['stoneSkin', 'giantStrength']);
 const MODERN_C09_PHYSICAL_CAST_KEYS = Object.freeze(['ironSkin']);
 function dosC09KeyInScope(version, source, key) {
-  if (version.startsWith('com2')) return false;
+  if (isModernVersion(version)) return false;
   // Enchantment-drawer controls with no innate half, so only the marked context states a cast.
   if (source !== 'markedAbilities') return false;
   if (MOM_ONLY_C09_CAST_KEYS.includes(key)) {
@@ -748,13 +748,13 @@ function dosC09KeyInScope(version, source, key) {
   return DOS_C09_PHYSICAL_CAST_KEYS.includes(key);
 }
 function modernC09KeyInScope(version, source, key) {
-  if (!version.startsWith('com2') || source !== 'markedAbilities') return false;
+  if (!isModernVersion(version) || source !== 'markedAbilities') return false;
   return MODERN_C09_PHYSICAL_CAST_KEYS.includes(key);
 }
 // The spell record is the whole source for the modern admission; the writes the key's steps make
 // are cited at those steps.
 function modernC09Evidence(version) {
-  const source = version === 'com2_warlord_1.5.12.9' ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
+  const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   return `Reference docs/Script source/${source}/spells.ini; `
     + 'Reference docs/Caster binary/F264.1.evidence.md';
 }
@@ -807,20 +807,20 @@ const C09B_MODERN_SPELLS = Object.freeze({
   lionheart: { slot: 141, group: 1, enchantment: 43, location: 0 },
 });
 function dosC09bKeyInScope(version, source, key) {
-  if (version.startsWith('com2')) return false;
+  if (isModernVersion(version)) return false;
   // Enchantment-drawer controls with no innate half, so only the marked context states a cast.
   if (source !== 'markedAbilities') return false;
-  if (COM1_ONLY_C09B_CAST_KEYS.includes(key)) return version === 'com_6.08';
+  if (COM1_ONLY_C09B_CAST_KEYS.includes(key)) return isCoM1Version(version);
   return DOS_C09B_LIFE_CAST_KEYS.includes(key);
 }
 function modernC09bKeyInScope(version, source, key) {
-  if (!version.startsWith('com2') || source !== 'markedAbilities') return false;
+  if (!isModernVersion(version) || source !== 'markedAbilities') return false;
   return MODERN_C09B_LIFE_CAST_KEYS.includes(key);
 }
 // The spell record is the whole source for the modern admission; the writes the key's steps make
 // are cited at those steps.
 function modernC09bEvidence(version) {
-  const source = version === 'com2_warlord_1.5.12.9' ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
+  const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   return `Reference docs/Script source/${source}/spells.ini; `
     + 'Reference docs/Caster binary/F264.1.evidence.md';
 }
@@ -872,14 +872,14 @@ const C09C_MODERN_SPELLS = Object.freeze({
   'com2_warlord_1.5.12.9': Object.freeze({ landLinking: { slot: 16, group: 1, enchantment: 19, location: 2 } }),
 });
 function dosC09cKeyInScope(version, source, key) {
-  if (version.startsWith('com2')) return false;
+  if (isModernVersion(version)) return false;
   // An enchantment-drawer control with no innate half, so only the marked context states a cast.
   if (source !== 'markedAbilities') return false;
   // CoM 1 alone among the DOS builds holds the carrier; MoM's 0x80 is Path Finding.
-  return version === 'com_6.08' && DOS_C09C_TERRAIN_CAST_KEYS.includes(key);
+  return isCoM1Version(version) && DOS_C09C_TERRAIN_CAST_KEYS.includes(key);
 }
 function modernC09cKeyInScope(version, source, key) {
-  if (!version.startsWith('com2') || source !== 'markedAbilities') return false;
+  if (!isModernVersion(version) || source !== 'markedAbilities') return false;
   return MODERN_C09C_TERRAIN_CAST_KEYS.includes(key);
 }
 // C05.a.D: Animate Dead's cast, CoM 1's alone.
@@ -911,11 +911,11 @@ function modernC09cKeyInScope(version, source, key) {
 // DOS build, so claiming one would assert a class no source records.
 const DOS_C05A_ANIMATE_CAST_KEYS = Object.freeze(['animated']);
 function dosC05aKeyInScope(version, source, key) {
-  if (version.startsWith('com2')) return false;
+  if (isModernVersion(version)) return false;
   // An enchantment-drawer control with no innate half, so only the marked context states a cast.
   if (source !== 'markedAbilities') return false;
   // CoM 1 alone among the DOS builds holds the carrier; MoM's 0x10 is Black Channels.
-  return version === 'com_6.08' && DOS_C05A_ANIMATE_CAST_KEYS.includes(key);
+  return isCoM1Version(version) && DOS_C05A_ANIMATE_CAST_KEYS.includes(key);
 }
 // C01.D: Righteousness, the two MoM builds' alone.
 //
@@ -931,10 +931,10 @@ function dosC05aKeyInScope(version, source, key) {
 // so claiming one would assert a class no source records.
 const DOS_C01_CONCEALMENT_CAST_KEYS = Object.freeze(['righteousness']);
 function dosC01KeyInScope(version, source, key) {
-  if (version.startsWith('com2')) return false;
+  if (isModernVersion(version)) return false;
   // An enchantment-drawer control with no innate half, so only the marked context states a cast.
   if (source !== 'markedAbilities') return false;
-  return MOM_ONLY_CARRIER_VERSIONS.includes(version)
+  return isMoMVersion(version)
     && DOS_C01_CONCEALMENT_CAST_KEYS.includes(key);
 }
 // C02.D: Shatter, every DOS build's. This is the first migrated **battle curse** on the DOS side
@@ -953,7 +953,7 @@ function dosC01KeyInScope(version, source, key) {
 // the one home for why the enemy half is satisfied by construction here.
 const DOS_C02_BATTLE_CURSE_CAST_KEYS = Object.freeze(['shatter']);
 function dosC02KeyInScope(version, source, key) {
-  if (version.startsWith('com2')) return false;
+  if (isModernVersion(version)) return false;
   // An enchantment-drawer control with no innate half, so only the marked context states a cast.
   if (source !== 'markedAbilities') return false;
   return DOS_C02_BATTLE_CURSE_CAST_KEYS.includes(key);
@@ -979,7 +979,7 @@ function dosC02KeyInScope(version, source, key) {
 // outside its unit, so full admission is open rather than settled.
 const DOS_C03_WARP_CAST_KEYS = Object.freeze(['warpAttack', 'warpDefense', 'warpResist']);
 function dosC03KeyInScope(version, source, key) {
-  if (version.startsWith('com2')) return false;
+  if (isModernVersion(version)) return false;
   // Enchantment-drawer controls with no innate half, so only the marked context states a cast.
   if (source !== 'markedAbilities') return false;
   return DOS_C03_WARP_CAST_KEYS.includes(key);
@@ -1008,7 +1008,7 @@ function dosC03KeyInScope(version, source, key) {
 // term either. Absence here is the flat placement's own gate preserved, not a claim.
 const DOS_C10A_HASTE_CAST_KEYS = Object.freeze(['haste']);
 function dosC10aKeyInScope(version, source, key) {
-  if (version.startsWith('com2')) return false;
+  if (isModernVersion(version)) return false;
   // An enchantment-drawer control with no innate half, so only the marked context states a cast.
   // `training:temporalDrive` writes the same key, but it is Warlord's and so never reaches here.
   if (source !== 'markedAbilities') return false;
@@ -1060,7 +1060,7 @@ const C10A_MODERN_SPELLS = Object.freeze({
   }),
 });
 function modernC10aKeyInScope(version, source, key) {
-  if (!version.startsWith('com2') || source !== 'markedAbilities') return false;
+  if (!isModernVersion(version) || source !== 'markedAbilities') return false;
   if (!MODERN_C10A_HASTE_CAST_KEYS.includes(key)) return false;
   // The record is what says this build casts this key, rather than a second list beside it.
   return !!C10A_MODERN_SPELLS[version]?.[key];
@@ -1068,7 +1068,7 @@ function modernC10aKeyInScope(version, source, key) {
 // The spell record is the whole source for the modern admission; the repeat the flag then buys is
 // cited at its consumer, the combat resolver's Haste gates.
 function modernC10aEvidence(version) {
-  const source = version === 'com2_warlord_1.5.12.9' ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
+  const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   return `Reference docs/Script source/${source}/spells.ini; `
     + 'Reference docs/Caster binary/Combat.PerformAttacks.pas; '
     + 'Reference docs/Caster binary/F264.1.evidence.md';
@@ -1087,10 +1087,10 @@ function modernC10aEvidence(version) {
 // tests sit outside the traced overland unit — so no kind/race predicate is claimed.
 const DOS_C04_CHANNELS_CAST_KEYS = Object.freeze(['blackChannels']);
 function dosC04KeyInScope(version, source, key) {
-  if (version.startsWith('com2')) return false;
+  if (isModernVersion(version)) return false;
   // An enchantment-drawer control with no innate half, so only the marked context states a cast.
   if (source !== 'markedAbilities') return false;
-  return MOM_ONLY_CARRIER_VERSIONS.includes(version)
+  return isMoMVersion(version)
     && DOS_C04_CHANNELS_CAST_KEYS.includes(key);
 }
 // C01.M: the modern half of the same family. Resist Magic alone so far - Invisibility and Magic
@@ -1118,13 +1118,13 @@ const C01_MODERN_SPELLS = Object.freeze({
   resistMagic: Object.freeze({ slot: 41, group: 1, enchantment: 23, location: 2 }),
 });
 function modernC01KeyInScope(version, source, key) {
-  if (!version.startsWith('com2') || source !== 'markedAbilities') return false;
+  if (!isModernVersion(version) || source !== 'markedAbilities') return false;
   return MODERN_C01_CONCEALMENT_CAST_KEYS.includes(key);
 }
 // The spell record is the whole source for the modern admission; the +5 the flag then buys is
 // cited at its own consumer step, and the magnitude at the build's own `MODDING.INI`.
 function modernC01Evidence(version) {
-  const source = version === 'com2_warlord_1.5.12.9' ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
+  const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   return `Reference docs/Script source/${source}/spells.ini; `
     + `Reference docs/Script source/${source}/MODDING.INI; `
     + 'Reference docs/Caster binary/Combat.ResolutionHelpers.pas; '
@@ -1169,7 +1169,7 @@ const C02_MODERN_SPELLS = Object.freeze({
   }),
 });
 function modernC02KeyInScope(version, source, key) {
-  if (!version.startsWith('com2') || source !== 'markedAbilities') return false;
+  if (!isModernVersion(version) || source !== 'markedAbilities') return false;
   if (!MODERN_C02_BATTLE_CURSE_CAST_KEYS.includes(key)) return false;
   // The record is what says this build casts this key, rather than a second list beside it.
   return !!C02_MODERN_SPELLS[version]?.[key];
@@ -1197,7 +1197,7 @@ function modernShatterNormalUnitGated(version) {
 // The spell record supplies the admission; the stat cap the flag then buys is cited at its own
 // consumer step, `c:shatter`.
 function modernC02Evidence(version) {
-  const source = version === 'com2_warlord_1.5.12.9' ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
+  const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   return `Reference docs/Script source/${source}/spells.ini; `
     + 'Reference docs/Caster binary/Units.RecalculateUnits.pas; '
     + 'Reference docs/Caster binary/F264.1.evidence.md';
@@ -1206,7 +1206,7 @@ function modernC02Evidence(version) {
 // version as well as the key: base CoM2's Land Linking is overland-only while Warlord's Nature
 // Link, the same calc key, admits the combat arm.
 function modernOverlandCastKey(version, key) {
-  if (!version.startsWith('com2')) return false;
+  if (!isModernVersion(version)) return false;
   if (['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment', 'endurance'].includes(key)) {
     return true;
   }
@@ -1218,7 +1218,7 @@ function modernOverlandCastKey(version, key) {
 // The spell record is the whole source for the modern admission; the writes the key's steps make
 // are cited at those steps.
 function modernC09cEvidence(version) {
-  const source = version === 'com2_warlord_1.5.12.9' ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
+  const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   return `Reference docs/Script source/${source}/spells.ini; `
     + 'Reference docs/Caster binary/F264.1.evidence.md';
 }
@@ -1266,18 +1266,18 @@ const MODERN_C08_CAST_KEYS = Object.freeze(['guardianWind', 'flameBlade', 'fiery
 // own `com2` prefix, or a base CoM2 card would state a cast against a record that does not exist.
 const WARLORD_ONLY_C08_CAST_KEYS = Object.freeze(['fieryFury']);
 function modernC08KeyInScope(version, source, key) {
-  if (!version.startsWith('com2')) return false;
+  if (!isModernVersion(version)) return false;
   // Enchantment-drawer controls with no innate half: only the marked context states a cast.
   // Innate Missile Immunity is its own ability field and is not Guardian Wind, and Warlord's
   // Lava Smelter Fiery Blade is a training grant with its own key.
   if (source !== 'markedAbilities') return false;
-  if (WARLORD_ONLY_C08_CAST_KEYS.includes(key)) return version === 'com2_warlord_1.5.12.9';
+  if (WARLORD_ONLY_C08_CAST_KEYS.includes(key)) return isWarlordVersion(version);
   return MODERN_C08_CAST_KEYS.includes(key);
 }
 // The spell record is the whole source for the admission; the writes each key's steps make are
 // cited at those steps.
 function modernC08Evidence(version) {
-  const source = version === 'com2_warlord_1.5.12.9' ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
+  const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   return `Reference docs/Script source/${source}/spells.ini; `
     + 'Reference docs/Caster binary/F264.1.evidence.md';
 }
@@ -1324,7 +1324,7 @@ function modernC08Evidence(version) {
 // permanently Fantastic target refuses the cast and reaches neither of its arms.
 const MODERN_C11_CAST_KEYS = Object.freeze(['insulation', 'transmuteEquipment']);
 function modernC11KeyInScope(version, source, key) {
-  if (version !== 'com2_warlord_1.5.12.9') return false;
+  if (!isWarlordVersion(version)) return false;
   // Both are enchantment-drawer controls with no innate half and no roster row: no unit in
   // `units_warlord.js` carries either ability, so only the marked context states a cast.
   if (source !== 'markedAbilities') return false;
@@ -1361,12 +1361,12 @@ const MODERN_WIZARD_RETORT_KEYS = Object.freeze(['guardian', 'tactician']);
 // both exist only in the Warlord script set.
 const MODERN_WIZARD_CONTEXT_KEYS = Object.freeze(['godsPlayDices', 'luckyStar']);
 function modernAuraAbilityKeyInScope(version, source, key) {
-  if (!version.startsWith('com2')) return false;
+  if (!isModernVersion(version)) return false;
   // These are side/wizard facts: only the marked context carries them.
   if (source !== 'markedAbilities') return false;
   if (MODERN_RECEIVED_AURA_KEYS.includes(key) || MODERN_AURA_ABILITY_KEYS.includes(key)
     || MODERN_WIZARD_RETORT_KEYS.includes(key)) return true;
-  return version === 'com2_warlord_1.5.12.9' && MODERN_WIZARD_CONTEXT_KEYS.includes(key);
+  return isWarlordVersion(version) && MODERN_WIZARD_CONTEXT_KEYS.includes(key);
 }
 // Warlord's tactician PROVENANCE also names UnitCalcPre.CAS, but that span is the hero clawback,
 // which this domain excludes; the binary locator is the whole qualified source for the nonhero arm.
@@ -1391,11 +1391,11 @@ function contextValueStated(value) {
   return !!value && value !== 'none' && value !== '0';
 }
 function modernMovementCombatKeyInScope(version, key) {
-  return version.startsWith('com2')
-    && (key === 'merging' || version === 'com2_warlord_1.5.12.9');
+  return isModernVersion(version)
+    && (key === 'merging' || isWarlordVersion(version));
 }
 function modernMovementCombatEvidence(version, key) {
-  const source = version === 'com2_warlord_1.5.12.9'
+  const source = isWarlordVersion(version)
     ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   if (key === 'amplifier') {
     return 'Reference docs/Script source/CAS reference/Typedec.pas; '
@@ -1404,7 +1404,7 @@ function modernMovementCombatEvidence(version, key) {
   return `Reference docs/Script source/CAS reference/Typedec.pas; Reference docs/Script source/${source}/MASTER.CAS`;
 }
 function modernRageKeyInScope(version, key) {
-  return version === 'com2_warlord_1.5.12.9' && key === 'rage';
+  return isWarlordVersion(version) && key === 'rage';
 }
 function dosCastNativeFieldValues(seed, input) {
   const value = key => !!seed[key] || !!input.innateAbilities?.[key];
@@ -1499,9 +1499,9 @@ function dosCastRiderRecord(seed, input) {
 function castInnateAbilities(input) {
   const innate = { ...(input.innateAbilities || {}) };
   const race = unitIdentityRecordSeed(input).race;
-  if (race === 'Death' && input.version === 'mom_1.31') {
+  if (race === 'Death' && isMoM131Version(input.version)) {
     innate.deathImmunity = true;
-  } else if (race === 'Death' && input.version === 'mom_cp_1.60.00') {
+  } else if (race === 'Death' && isMoMCPVersion(input.version)) {
     innate.deathImmunity = true;
     innate.coldImmunity = true;
     innate.illusionImmunity = true;
@@ -1552,7 +1552,7 @@ const DOS_CAST_ORIHALCON_ENCHANTMENT = 0x08000000;
 const LOADOUT_KEYS = Object.freeze(['level', 'weapon', 'armor']);
 function loadoutKeyInScope(version, key) {
   if (!LOADOUT_KEYS.includes(key)) return false;
-  return key === 'armor' ? !version.startsWith('mom_') : true;
+  return key === 'armor' ? !isMoMVersion(version) : true;
 }
 // `normal` is each control's "no material / unpromoted" member, which is the value a unit ships
 // with rather than a stated loadout, so it does not itself open the domain.
@@ -1587,14 +1587,14 @@ function projectDosTrainingLoadoutFields(state) {
       // quality field is replaced. Restoring the assignment would clear a stated Undead unit's
       // mutation the moment it also stated a weapon material.
       u.mutations = ((priorMutations & ~0x03) | quality) >>> 0;
-      if (state.version === 'com_6.08' && armor === 'orihalcon') {
+      if (isCoM1Version(state.version) && armor === 'orihalcon') {
         u.enchantments = (priorEnchantments | DOS_CAST_ORIHALCON_ENCHANTMENT) >>> 0;
       }
     }, null, 'persistent');
 }
 // PROVENANCE[castDosLoadProjection]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=larger record and input projections remain with the F279.4 migration census; pointer=Reference docs/DOS reconstructed/unitcalc.c
 function prepareDosBattleProjection(state) {
-  if (state.version.startsWith('com2')) throw new Error('DOS load requested for modern records');
+  if (isModernVersion(state.version)) throw new Error('DOS load requested for modern records');
   const prefix = requiredCastField(state.template, 'battlePrefix', 'template');
   const identity = {};
   const projectedPrefix = copyCastRecord(prefix);
@@ -1648,7 +1648,7 @@ function runDosConstructor(state, routines, request = null) {
     ['mutations'], () => { state.calculated.mutations = mutations; }, request);
   // STAT-FORMULA[dos.constructor.itemLandLinkClear]
   // PROVENANCE[dos.constructor.itemLandLinkClear]: VERIFIED versions=com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:29:1def85f7c183f5384e6d014b
-  if (state.version === 'com_6.08') castRecordOperation(state, 'dos.constructor.itemLandLinkClear', 'a',
+  if (isCoM1Version(state.version)) castRecordOperation(state, 'dos.constructor.itemLandLinkClear', 'a',
     state.calculated, ['item_enchantments'], () => { state.calculated.item_enchantments &= ~0x80; }, request);
   const enchantments = (requiredCastField(state.persistent, 'enchantments', 'persistent')
     | requiredCastField(state.calculated, 'item_enchantments', 'calculated')) >>> 0;
@@ -1669,7 +1669,7 @@ function runDosBattlefield(state, routines, request = null) {
   const enchantments = (requiredCastField(state.calculated, 'enchantments', 'calculated')
     & ~requiredCastField(state.persistent, 'enchantments', 'persistent')) >>> 0;
   invokeCastRoutine(state, routines, 'dos.specials', {
-    enchantments, mutations: state.version === 'mom_1.31' ? savedMutations : 0,
+    enchantments, mutations: isMoM131Version(state.version) ? savedMutations : 0,
   }, request);
   invokeCastRoutine(state, routines, 'dos.battlefield.afterSpecials', {}, request);
   if (routines['dos.battlefield.hp']) invokeCastRoutine(state, routines, 'dos.battlefield.hp', {
@@ -1731,7 +1731,7 @@ function initializeDosCastState(state, routines) {
 // P1/P1.1 class-1/15 continuation: CoM aggregation precedes its rebuild;
 // MoM/CP run the local constructor and battlefield calls directly.
 function continueDosCombatCast(state, routines, request) {
-  if (state.version === 'com_6.08') invokeCastRoutine(state, routines, 'dos.cast.aggregation',
+  if (isCoM1Version(state.version)) invokeCastRoutine(state, routines, 'dos.cast.aggregation',
     { slots: state.external.modeledUnitCount }, request);
   runDosConstructor(state, routines, request);
   runDosBattlefield(state, routines, request);
@@ -1910,7 +1910,7 @@ function unitCastRequests(input) {
 }
 
 function castInputCells(input) {
-  const modern = input.version.startsWith('com2');
+  const modern = isModernVersion(input.version);
   const cells = [{ key: 'initialization', category: 'initialization' },
     { key: 'records', category: 'record ownership' },
     { key: 'externalScope', category: 'external scope' },
@@ -2001,7 +2001,7 @@ const MODERN_CAST_ROUTINES = Object.freeze(['modern.recalculate.entry', 'modern.
 // Unmigrated request domains retain a capability manifest so their lazy ledger names
 // missing preparation/publication and source coverage.
 function unimplementedCastProgram(version) {
-  const modern = version.startsWith('com2');
+  const modern = isModernVersion(version);
   const routines = {};
   return { version, routines, handlers: {}, coverage: {}, prepare: null, publish: null,
     requiredRoutines: modern ? MODERN_CAST_ROUTINES : DOS_CAST_ROUTINES,
@@ -2011,16 +2011,16 @@ function unimplementedCastProgram(version) {
 }
 
 function selectUnitCastExecution(input) {
-  const dualSource = input.version.startsWith('com2') && ['fear', 'immolation'].some(key =>
+  const dualSource = isModernVersion(input.version) && ['fear', 'immolation'].some(key =>
     input.markedAbilities?.[key] || input.innateAbilities?.[key]);
   const elemental = ['resistElements', 'elementalArmor', 'lavaSmelterResistElements',
     'lavaSmelterElementalArmor'].some(key => input.markedAbilities?.[key]);
   const protection = ['trueSight', 'bless', 'holyArmor', 'invulnerability']
     .some(key => input.markedAbilities?.[key]);
-  const eyeOfHeaven = input.version === 'com2_warlord_1.5.12.9'
+  const eyeOfHeaven = isWarlordVersion(input.version)
     && !!input.markedAbilities?.eyeOfHeaven;
   const conditionCast = !!input.markedAbilities?.undead
-    || (input.version === 'com2_warlord_1.5.12.9' && !!input.markedAbilities?.teleporting);
+    || (isWarlordVersion(input.version) && !!input.markedAbilities?.teleporting);
   // F320: the `mislead` term was the one unscoped term in this whole block, and with the empty
   // base race retired it became reachable: a DOS run whose race now resolves has no other
   // unresolved dependency, so marking a control DOS does not have decided the execution mode and
@@ -2029,21 +2029,21 @@ function selectUnitCastExecution(input) {
   // not a new ruling. No stat moved either way — what moved was the mode, and with it the trace
   // flags and `dosRiderRecord` the cast path publishes — but a control a version hides must not
   // choose that version's execution path (INV-2).
-  const migratedCurseCast = (input.version.startsWith('com2') && !!input.markedAbilities?.mislead)
-    || (input.version === 'com2_warlord_1.5.12.9'
+  const migratedCurseCast = (isModernVersion(input.version) && !!input.markedAbilities?.mislead)
+    || (isWarlordVersion(input.version)
       && ['hierophany', 'soulFlay'].some(key => !!input.markedAbilities?.[key]));
   const identity = unitIdentityRecordSeed(input);
   const golem = unittypeIs(input.version, identity.unittype, 'golem');
   const dosDeathRace = ['mom_1.31', 'mom_cp_1.60.00'].includes(input.version)
     && identity.race === 'Death';
-  const warlordRustSequence = input.version === 'com2_warlord_1.5.12.9'
+  const warlordRustSequence = isWarlordVersion(input.version)
     && ['spiritLink', 'destiny', 'rust'].some(key => input.markedAbilities?.[key]);
   const nativeAbilityDomain = Object.entries(input.innateAbilities || {}).some(([key, value]) =>
     NATIVE_INNATE_KEYS.includes(key) && nativeAbilityIsActive(value)
-      && !(key === 'lightningResist' && !input.version.startsWith('com2')))
+      && !(key === 'lightningResist' && !isModernVersion(input.version)))
     || ['magicImmunity', 'missileImmunity']
       .some(key => nativeAbilityIsActive(input.markedAbilities?.[key]));
-  const customAttributeDomain = input.version === 'com2_warlord_1.5.12.9'
+  const customAttributeDomain = isWarlordVersion(input.version)
     && MODERN_CUSTOM_ATTRIBUTE_KEYS.some(key => nativeAbilityIsActive(input.innateAbilities?.[key]));
   const movementCombatDomain = MODERN_MOVEMENT_COMBAT_KEYS.some(key =>
     modernMovementCombatKeyInScope(input.version, key)
@@ -2147,7 +2147,7 @@ function selectUnitCastExecution(input) {
     || Object.entries(input.markedAbilities || {}).some(([key, value]) =>
       modernG01AbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || dualSource || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
-    || (input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities.sanctify)))
+    || (isWarlordVersion(input.version) && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || modernC10aDomain || modernC02Domain
@@ -2191,7 +2191,7 @@ const GOLEM_CAST_INNATE_KEYS = Object.freeze(['deathImmunity', 'poisonImmunity',
   'fireImmunity', 'coldImmunity', 'stoningImmunity']);
 function golemCastInnateCovered(version, key) {
   return GOLEM_CAST_INNATE_KEYS.includes(key)
-    || (version === 'com2_warlord_1.5.12.9' && key === 'mechanical');
+    || (isWarlordVersion(version) && key === 'mechanical');
 }
 
 function unitCastDomain(input) {
@@ -2207,17 +2207,17 @@ function unitCastDomain(input) {
   // exemption for a combat-summoned unit whose conversion establishes a race, and racelessness
   // does not survive anywhere. What the refusal still guards is a genuinely unnamed race, which
   // the two MoM cast admissions below fail loud on (`dosRaceByte(read('calculated', 'race'))`).
-  if (!input.version.startsWith('com2') && dosRaceByte(identity.race) === null) {
+  if (!isModernVersion(input.version) && dosRaceByte(identity.race) === null) {
     reasons.push('DOS current race has no established source byte');
   }
   if (identity.ishero) reasons.push('hero constructor and equipment');
-  const dos = !input.version.startsWith('com2');
+  const dos = !isModernVersion(input.version);
   const combatSummoned = !!(input.markedAbilities?.combatSummoned
     || input.innateAbilities?.combatSummoned);
-  const summon = input.version === 'com_6.08' && combatSummoned;
+  const summon = isCoM1Version(input.version) && combatSummoned;
   const dosCombatSummonSourceRecognized = dosCombatSummonPredicateMatches(input.version,
     identity.unittype);
-  const modernBaseSummon = input.version === 'com2_1.05.11' && combatSummoned
+  const modernBaseSummon = isBaseCoM2Version(input.version) && combatSummoned
     && [37, 113].includes(identity.unittype);
   if (combatSummoned && dos && !dosCombatSummonSourceRecognized
       && ['mom_1.31', 'mom_cp_1.60.00'].includes(input.version)) {
@@ -2235,16 +2235,16 @@ function unitCastDomain(input) {
   // that is not a byte; the `outside byte domain` clause beside it cannot carry that load, because
   // `null`, `NaN` and `undefined` all compare false against both bounds, so deleting the integer
   // test outright would leave no fail-loud guard here at all.
-  if (input.version === 'com_6.08' && identity.unittype !== null
+  if (isCoM1Version(input.version) && identity.unittype !== null
       && !Number.isInteger(identity.unittype)) {
     reasons.push('CoM direct admission requires the permanent unit type byte');
   }
-  if (input.version === 'com_6.08' && (identity.unittype < 0 || identity.unittype > 255)) {
+  if (isCoM1Version(input.version) && (identity.unittype < 0 || identity.unittype > 255)) {
     reasons.push('CoM permanent unit type outside byte domain');
   }
   // MASTER.CAS SCustomAttribute is one Custom19 scalar: Mechanical=1, Clergy=2.
   // Separate input flags cannot establish both values on the same native record.
-  if (input.version === 'com2_warlord_1.5.12.9'
+  if (isWarlordVersion(input.version)
       && input.innateAbilities?.mechanical && input.innateAbilities?.clergy) {
     reasons.push('conflicting Warlord Custom19 projections: Mechanical=1 and Clergy=2');
   }
@@ -2255,7 +2255,7 @@ function unitCastDomain(input) {
       // absent one, so skipping it here would hide the very cell the clause below has to refuse.
       // This is the numeric sibling of the `contextValueIsActive('0')` hazard G03.D recorded.
       if (value === false || value === '' || value === 'none' || value == null
-        || (value === 0 && !(input.version.startsWith('com2') && source === 'innateAbilities'
+        || (value === 0 && !(isModernVersion(input.version) && source === 'innateAbilities'
           && (MODERN_CAST_RIDER_KEYS.includes(key)
             || MODERN_CAST_KILL_GAZE_KEYS.includes(key))))) continue;
       if (source === 'markedAbilities' && key === 'marionettePrimary'
@@ -2265,7 +2265,7 @@ function unitCastDomain(input) {
       if (!dos && ['fear', 'immolation'].includes(key)) continue;
       if ((!dos && key === 'combatSummoned')
           || (dos && ['combatSummoned', 'survivalInstinct', 'charmOfLife'].includes(key))) continue;
-      if (input.version === 'com2_warlord_1.5.12.9'
+      if (isWarlordVersion(input.version)
         && ((source === 'markedAbilities' && ['sanctify', 'spiritLink', 'destiny', 'rust'].includes(key))
           || (source === 'innateAbilities' && MODERN_CUSTOM_ATTRIBUTE_KEYS.includes(key)))) continue;
       if (!dos && source === 'innateAbilities'
@@ -2277,10 +2277,10 @@ function unitCastDomain(input) {
       if (source === 'markedAbilities' && key === 'trueSight') continue;
       if (source === 'markedAbilities' && ['undead', 'teleporting'].includes(key)) continue;
       if (source === 'markedAbilities' && (key === 'mislead'
-          || (input.version === 'com2_warlord_1.5.12.9' && ['hierophany', 'soulFlay'].includes(key)))) continue;
+          || (isWarlordVersion(input.version) && ['hierophany', 'soulFlay'].includes(key)))) continue;
       if (source === 'markedAbilities' && key === 'eyeOfHeaven'
-          && input.version === 'com2_warlord_1.5.12.9') continue;
-      if (input.version === 'com2_warlord_1.5.12.9' && source === 'markedAbilities'
+          && isWarlordVersion(input.version)) continue;
+      if (isWarlordVersion(input.version) && source === 'markedAbilities'
         && ['lavaSmelterResistElements', 'lavaSmelterElementalArmor'].includes(key)) continue;
       if (source === 'markedAbilities' && key === 'holyArms') continue;
       if (dos && dosAuraAbilityKeyInScope(input.version, source, key)) continue;
@@ -2438,7 +2438,7 @@ function unitCastDomain(input) {
   }
   if (dos && input.toBlkMod && input.toBlkMod !== '0') {
     // Warlord UNITS.INI [81]: Hit=40 and ToDefend=40 are template modifiers +10.
-    if (!(golem && input.version === 'com2_warlord_1.5.12.9' && Number(input.toBlkMod) === 10)) {
+    if (!(golem && isWarlordVersion(input.version) && Number(input.toBlkMod) === 10)) {
       reasons.push('input:toBlkMod');
     }
   }
@@ -2448,7 +2448,7 @@ function unitCastDomain(input) {
   }
   if (Number(input.figs ?? 1) <= 0 || Number(input.hp ?? 1) <= 0
     || Number(input.dmg || 0) >= Number(input.figs ?? 1) * Number(input.hp ?? 1)) reasons.push('dead or exhausted unit');
-  if (!input.version.startsWith('com2') && (Number(input.toHitMod || 0) !== Number(input.toHitRtbMod || 0)
+  if (!isModernVersion(input.version) && (Number(input.toHitMod || 0) !== Number(input.toHitRtbMod || 0)
     || Number(input.toHitMod || 0) < 0 || Number(input.toHitMod || 0) > 90
     || Number(input.toHitMod || 0) % 10 !== 0)) reasons.push('DOS input thresholds do not describe one template To_Hit byte');
   // Race-dependent scripted terms have separate migration owners. Other supported races are
@@ -2464,7 +2464,7 @@ function unitCastDomain(input) {
 }
 
 function buildUnitCastProgram(version) {
-  const modern = version.startsWith('com2');
+  const modern = isModernVersion(version);
   const routines = {};
   let plan;
   let input;
@@ -2528,7 +2528,7 @@ function buildUnitCastProgram(version) {
           // were converted to read the carrier before this clear was added. Clearing the mark
           // while `b:natureLink` still read it would have silently deleted the Warlord +1.
           // Cleared only where the build holds the carrier: MoM's 0x80 is Path Finding.
-          ...(COM_PLUS_CARRIER_VERSIONS.includes(version) ? { landLinking: false } : {}),
+          ...(isCoMPlusVersion(version) ? { landLinking: false } : {}),
           // C05.a.D: Animate Dead, cleared on **CoM 1 alone** - narrower than its carrier scope,
           // and narrower for a reason the earlier rows did not have. The clear exists so the
           // admitted handler's native write is the only route into the record; on a build where
@@ -2537,18 +2537,18 @@ function buildUnitCastProgram(version) {
           // C05.c.M - the modern admission - is blocked on an unlocated writer, so their mark has
           // to stay set and keep driving `buffs:animated:cast` from the flat placement. MoM is out
           // for the other reason: it holds no carrier at all.
-          ...(version === 'com_6.08' ? { animated: false } : {}),
+          ...(isCoM1Version(version) ? { animated: false } : {}),
           // C01.D: Righteousness, cleared on the two MoM builds alone — narrower than a
           // family-wide clear for the reason C05.a.D's is: on a build where the key is not an
           // admitted cast, clearing the mark would delete the effect instead of repositioning it.
           // CoM 1 holds Shadow Attack in 0x40000000 and its control is hidden there, so nothing
           // is left behind by not clearing it.
-          ...(MOM_ONLY_CARRIER_VERSIONS.includes(version) ? { righteousness: false } : {}),
+          ...(isMoMVersion(version) ? { righteousness: false } : {}),
           // C04.D: Black Channels, cleared on the two MoM builds alone and for the same reason.
           // CoM 1 holds Animated in 0x10 and the modern engines hold nothing there, so on those
           // three builds `blackChannelsCastSteps` returns no step for the clear to reposition and
           // the control is hidden anyway (`enchantments.js`, `MoM only`).
-          ...(MOM_ONLY_CARRIER_VERSIONS.includes(version) ? { blackChannels: false } : {}),
+          ...(isMoMVersion(version) ? { blackChannels: false } : {}),
           // C02.D / C02.M: Shatter, cleared on **every** build, and it is the first key here that
           // needs no version term at all. The clear does the same job as its neighbours' - the
           // admitted handler's native write becomes the only route into the carrier, where leaving
@@ -2590,7 +2590,7 @@ function buildUnitCastProgram(version) {
           ...(modern ? { resistMagic: false } : {}),
           ...(modern ? { fear: false, immolation: false } : {}),
           ...(modern ? { mislead: false, hierophany: false, soulFlay: false } : {}),
-          ...(version === 'com2_warlord_1.5.12.9'
+          ...(isWarlordVersion(version)
             // C11.M clears its two keys for the same reason: each is a request now, and the
             // admitted handler's native write is the only route into the record.
             ? { sanctify: false, spiritLink: false, destiny: false, rust: false,
@@ -2611,7 +2611,7 @@ function buildUnitCastProgram(version) {
         // C09.c.M: base CoM2's Land Linking joins them, and Warlord's Nature Link deliberately
         // does not — `modernOverlandCastKey` is the one home for that per-build split.
         const overlandRequested = [
-          ...(version === 'com2_warlord_1.5.12.9'
+          ...(isWarlordVersion(version)
             ? ['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment'] : []),
           'endurance', 'landLinking',
         ].some(key => modernOverlandCastKey(version, key) && value.markedAbilities?.[key]);
@@ -2624,7 +2624,7 @@ function buildUnitCastProgram(version) {
           dead: false, incombat: !overlandRequested, owner: 0,
           combatsummoned: !!(value.markedAbilities?.combatSummoned
             || value.innateAbilities?.combatSummoned),
-          ...(version === 'com2_warlord_1.5.12.9' ? {
+          ...(isWarlordVersion(version) ? {
             clergy: !!seed.clergy,
             mechanical: !!seed.mechanical,
             sapiens: !!seed.sapiens,
@@ -2713,7 +2713,7 @@ function buildUnitCastProgram(version) {
         for (const field of MODERN_CAST_NATIVE_RECORD_FIELDS) {
           requiredCastField(record, field, 'persistent modern native ability record');
         }
-        if (version === 'com2_warlord_1.5.12.9') {
+        if (isWarlordVersion(version)) {
           for (const field of MODERN_CAST_CUSTOM_RECORD_FIELDS) {
             requiredCastField(record, field, 'persistent modern custom attribute/label record');
           }
@@ -2728,7 +2728,7 @@ function buildUnitCastProgram(version) {
             requiredCastField(record, field, 'persistent modern rage record');
           }
         }
-        return { template: { seed, spells: version === 'com2_warlord_1.5.12.9'
+        return { template: { seed, spells: isWarlordVersion(version)
           // C09.b.M. Endurance [123] and Lionheart [141] are shipped identically by both modern
           // builds, so the pair joins each arm rather than being restated in the Warlord one.
           ? { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}),
@@ -2796,7 +2796,7 @@ function buildUnitCastProgram(version) {
         for (const field of MODERN_CAST_NATIVE_RECORD_FIELDS) {
           requiredCastField(persistentRecord, field, 'persistent modern native ability record');
         }
-        if (version === 'com2_warlord_1.5.12.9') {
+        if (isWarlordVersion(version)) {
           for (const field of MODERN_CAST_CUSTOM_RECORD_FIELDS) {
             requiredCastField(persistentRecord, field, 'persistent modern custom attribute/label record');
           }
@@ -2844,7 +2844,7 @@ function buildUnitCastProgram(version) {
         for (const field of MODERN_CAST_NATIVE_RECORD_FIELDS) {
           requiredCastField(calculatedRecord, field, 'calculated modern native ability record');
         }
-        if (version === 'com2_warlord_1.5.12.9') {
+        if (isWarlordVersion(version)) {
           for (const field of MODERN_CAST_CUSTOM_RECORD_FIELDS) {
             requiredCastField(calculatedRecord, field, 'calculated modern custom attribute/label record');
           }
@@ -2876,7 +2876,7 @@ function buildUnitCastProgram(version) {
       const statTrace = state.trace.filter(event => !['persistent', 'BaseUnits[0]'].includes(event.destination));
       const result = plan.publish(current, context(state), statTrace, state.execution, root,
         state.executionTrace, false);
-      if (version === 'com2_warlord_1.5.12.9') {
+      if (isWarlordVersion(version)) {
         result.abilities.spiritLink = !!current.EnchantmentFlags.EncSpiritLink;
         result.abilities.destiny = !!current.EnchantmentFlags.EncDestiny;
         // C08.M: Fiery Fury's base-Fantastic arm grants First Strike after the chain
@@ -2912,7 +2912,7 @@ function buildUnitCastProgram(version) {
         ['EnchantmentFlags'], u => { if (u.fantastic) u.EnchantmentFlags.EncMagic = true; }),
         sourceId: 'fantastic', sourceLabel: 'Fantastic magical weapon',
         sourceOrder: step.sourceOrder }, step] : [step])
-      .flatMap(step => version === 'com2_warlord_1.5.12.9' && step.id === 'destiny' ? [
+      .flatMap(step => isWarlordVersion(version) && step.id === 'destiny' ? [
         // STAT-FORMULA[destiny:permanent:destiny]
         // PROVENANCE[destiny:permanent:destiny]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:19:e90777a680ce0ccd0df5ea87
         statStep({ id: 'destiny:permanent:destiny',
@@ -3101,7 +3101,7 @@ function buildUnitCastProgram(version) {
         finishOverlandRequest(state, request, spell.slot);
       });
     }
-    if (version === 'com2_warlord_1.5.12.9') {
+    if (isWarlordVersion(version)) {
       combatScriptSteps = (state, args, request) => rustPermanentClearSteps(request);
       make('sanctify.write', () => [sanctifySourceStep()], base, { destination: 'BaseUnits[0]' });
       program.handlers.sanctify = {
@@ -3433,9 +3433,9 @@ function buildUnitCastProgram(version) {
         { ...nativeStep('holyArms:battleGrant', 'c', ['enchantments', 'holyWeaponPresent'], u => {
           u.enchantments = (u.enchantments | flag) >>> 0;
           u.holyWeaponPresent = true;
-          if (version === 'mom_1.31') present = true;
+          if (isMoM131Version(version)) present = true;
         }), sourceId: 'holyArms', sourceLabel: 'Holy Arms', when: u => state.external.holyArms
-          && (version === 'com_6.08'
+          && (isCoM1Version(version)
             ? com1NormalCeilingAdmits(state.persistent.type, state.persistent.fantastic,
               'Holy Arms com_6.08')
             : !u.fantastic && !(args.mutations & 32)) },
@@ -3465,7 +3465,7 @@ function buildUnitCastProgram(version) {
   // PROVENANCE[holyWeapon:secondary]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:ad8180e26b7f5de1397ad6b2 | Reference docs/DOS reconstructed/unitcalc.c@span:35:f9111a8055fdc011273007af | Reference docs/DOS reconstructed/unitcalc.c@span:35:8515a9b92424ba7452e700ce | Reference docs/DOS reconstructed/unitcalc.c@span:35:174df4abd09c94c5077e3b00 | Reference docs/DOS reconstructed/unitcalc.c@span:35:31d97043b2d13f84f1d80775 | Reference docs/DOS reconstructed/unitcalc.c@span:35:55817194328659f428b39f39
         nativeStep('holyWeapon:secondary', 'c', ['toHitRtb'], (u, ctx) => {
           if (present && (['missile', 'boulder'].includes(u.rangedType) || u.thrownType === 'thrown'
-            || (version !== 'mom_1.31' && !dosSharedSlotTyped(u, dosSharedSlot(ctx))))) u.toHitRtb += 10;
+            || (!isMoM131Version(version) && !dosSharedSlotTyped(u, dosSharedSlot(ctx))))) u.toHitRtb += 10;
         }),
   // STAT-FORMULA[holyWeapon:weapon]
   // PROVENANCE[holyWeapon:weapon]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:ad8180e26b7f5de1397ad6b2 | Reference docs/DOS reconstructed/unitcalc.c@span:35:f9111a8055fdc011273007af | Reference docs/DOS reconstructed/unitcalc.c@span:35:8515a9b92424ba7452e700ce | Reference docs/DOS reconstructed/unitcalc.c@span:35:174df4abd09c94c5077e3b00 | Reference docs/DOS reconstructed/unitcalc.c@span:35:31d97043b2d13f84f1d80775 | Reference docs/DOS reconstructed/unitcalc.c@span:35:55817194328659f428b39f39
@@ -3475,11 +3475,11 @@ function buildUnitCastProgram(version) {
   // STAT-FORMULA[fantastic:weapon]
   // PROVENANCE[fantastic:weapon]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:ad8180e26b7f5de1397ad6b2 | Reference docs/DOS reconstructed/unitcalc.c@span:35:f9111a8055fdc011273007af | Reference docs/DOS reconstructed/unitcalc.c@span:35:8515a9b92424ba7452e700ce | Reference docs/DOS reconstructed/unitcalc.c@span:35:174df4abd09c94c5077e3b00 | Reference docs/DOS reconstructed/unitcalc.c@span:35:31d97043b2d13f84f1d80775 | Reference docs/DOS reconstructed/unitcalc.c@span:35:55817194328659f428b39f39
         { ...nativeStep('fantastic:weapon', 'c', ['Weapon_Plus1'], u => {
-          if ((u.fantastic || dosRaceByte(u.race) >= (version === 'mom_1.31' ? 14 : 15))
+          if ((u.fantastic || dosRaceByte(u.race) >= (isMoM131Version(version) ? 14 : 15))
             && !u.Weapon_Plus1) u.Weapon_Plus1 = 1;
         }), sourceId: 'fantastic', sourceLabel: 'Intrinsic magical weapon' },
       ];
-      if (version !== 'mom_1.31') {
+      if (!isMoM131Version(version)) {
         // One invocation's normalization block captures its selected common value
         // before the three source-ordered subtraction/addition writes.
         let common;
@@ -3519,8 +3519,8 @@ function buildUnitCastProgram(version) {
       }
       return rows;
     };
-    make('dos.specials', version === 'mom_1.31' ? noSteps : hwSteps);
-    if (version === 'mom_1.31') make('dos.constructor.maskToSpecials', hwSteps);
+    make('dos.specials', isMoM131Version(version) ? noSteps : hwSteps);
+    if (isMoM131Version(version)) make('dos.constructor.maskToSpecials', hwSteps);
   // F315: **the marked DOS control is an overland cast, not a combat one.** The write below is
   // on the permanent carrier `_UNITS[unit].enchantments`, which is why this DOS handler joins
   // Black Channels in writing `persistent` where the rest write `calculated`.
@@ -3573,7 +3573,7 @@ function buildUnitCastProgram(version) {
         // F309.2: CoM 1's arm reduces to `!fantastic` on the permanent record where the card
         // states no type byte. `com1NormalCeilingAdmits` (`stats_identity.js`) owns why, and owns
         // the fail-loud half.
-        if (version === 'com_6.08') {
+        if (isCoM1Version(version)) {
           const type = read('persistent', 'type');
           if (!com1NormalCeilingAdmits(type, read('persistent', 'fantastic'),
             `Holy Weapon ${version}`)) {
@@ -3689,7 +3689,7 @@ function buildUnitCastProgram(version) {
   // the ordinary recalculation so `c:undead` and the combat readers consume the landed state.
   const conditionSteps = [
     permanentCastFlagSteps(version, { undead: true }, true).find(step => step.id === 'undead:cast'),
-    ...(version === 'com2_warlord_1.5.12.9'
+    ...(isWarlordVersion(version)
       ? [permanentCastFlagSteps(version, { teleporting: true }, true)
         .find(step => step.id === 'teleporting:cast')] : []),
   ].filter(Boolean);
@@ -3792,7 +3792,7 @@ function buildUnitCastProgram(version) {
   if (modern) {
     const modernC08Marked = { guardianWind: true, flameBlade: true,
       // F282: Warlord's alone, on the same gate `modernC08KeyInScope` applies.
-      ...(version === 'com2_warlord_1.5.12.9' ? { fieryFury: true } : {}) };
+      ...(isWarlordVersion(version) ? { fieryFury: true } : {}) };
     for (const sourceStep of remainingRustTargetCastSteps(version, modernC08Marked)) {
       const key = sourceStep.sourceId;
       // Fiery Fury is deliberately absent from `UNIT_ENCHANTMENT_FIELDS`: that map is the set of
@@ -3848,7 +3848,7 @@ function buildUnitCastProgram(version) {
           if (key === 'flameBlade') {
             // P1.3's class-15 target-kind gate, read off the same records Holy Weapon reads,
             // including F309.2's derived form of the CoM 1 ceiling.
-            if (version === 'com_6.08') {
+            if (isCoM1Version(version)) {
               const type = read('persistent', 'type');
               if (!com1NormalCeilingAdmits(type, read('persistent', 'fantastic'),
                 `Flame Blade ${version}`)) {
