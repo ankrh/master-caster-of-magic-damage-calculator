@@ -850,27 +850,6 @@ function runCastExecutionChecks(ctx) {
     assertEqual(state.events.filter(event => event.kind === 'application').length, 1,
       `${version}: the occupied second cast never writes its source again`);
   }
-  // CoM 1 Focus Magic shares Stone Skin's numeric bit but owns it only on this
-  // build. The card cannot state a pre-existing item/permanent flag, so drive
-  // the repeat structurally and check the permanent store independently.
-  {
-    const version = 'com_6.08';
-    const supplied = baseUnitInput({ version, rtbType: 'missile', rtb: 1,
-      identity: { templateId: 50, baseRace: 'High Men' },
-      markedAbilities: { focusMagic: true } });
-    const program = ctx.buildUnitCastProgram(version);
-    const state = ctx.createCastState(version, program.prepare(supplied));
-    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'focusMagic');
-    assert(request, 'CoM 1 Focus Magic is a cast request');
-    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
-    const admissions = state.events.filter(event => event.kind === 'admission');
-    assert(admissions[0].admitted && !admissions[1].admitted,
-      'CoM 1 Focus Magic admits a clear carrier and refuses a repeated cast');
-    assertEqual(state.persistent.enchantments & 0x0800, 0x0800,
-      'CoM 1 Focus Magic stores the former Stone Skin bit on the permanent unit');
-    assert(ctx.unitEnchantmentPresent(state.calculated, version, 'focusMagic', state.persistent),
-      'CoM 1 calculated reader sees the permanent Focus Magic carrier');
-  }
   // C10.a.M. The modern Haste cast, whose structural claims no preset can reach either, and they
   // are not the same two as the DOS sibling's above:
   //

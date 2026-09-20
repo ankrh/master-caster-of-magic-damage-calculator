@@ -2020,9 +2020,6 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // grants the bit outside `Apply_Item_Powers` at 131:0x8E42A (`unitcalc.c`:1442), and no card
   // states it. So the divergence is unobservable here rather than resolved.
   righteousness: versionScopedCarrier({ dos: 0x40000000 }, SCOPE_MOM),
-  // CoM 1 reuses MoM's Stone Skin slot for Focus Magic (`unitcalc.c`:41-42).
-  // The modern EncFocusMagic carrier belongs to C10.b.M.
-  focusMagic: versionScopedCarrier({ dos: 0x0800 }, SCOPE_COM1),
   // C01.M. Resist Magic is the **opposite** of the four scoped entries above: every one of the
   // five builds allocates the slot and no build reuses it, so the entry names both identities and
   // takes no `versions` list. `UE_RESIST_MAGIC` is 0x00040000 on all three DOS engines
@@ -2549,22 +2546,6 @@ function righteousnessCastSteps(version, marked) {
         }
         u.enchantments = (u.enchantments | field.dos) >>> 0;
       } }),
-  ];
-}
-
-// CoM 1's Focus Magic occupies the former Stone Skin bit. The direct cast's
-// writer and full target predicate remain unlocated; this step represents the
-// card's assumed landed cast in the same permanent layer as the other DOS buffs.
-function dosFocusMagicCastSteps(version, marked) {
-  if (!isCoM1Version(version)) return [];
-  return [
-    // PROVENANCE[focusMagic:cast]: UNVERIFIED versions=com_6.08; gap=unitcalc.c:41-42 identifies the Focus Magic carrier as 0x0800 and unitcalc.c:1134-1156 reads it, but no reconstructed CoM 1 source locates the direct cast writer, complete admission, or caller-to-recalculation continuation; pointer=Reference docs/DOS reconstructed/unitcalc.c
-    statStep({ id: 'focusMagic:cast', phase: 'buffs',
-      sourceId: 'focusMagic', sourceLabel: 'Focus Magic',
-      writes: ['enchantments'], recordValues: true,
-      when: () => !!marked.focusMagic,
-      apply: u => { u.enchantments = (u.enchantments
-        | unitEnchantmentFieldFor('focusMagic', version).dos) >>> 0; } }),
   ];
 }
 

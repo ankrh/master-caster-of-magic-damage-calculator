@@ -1027,11 +1027,6 @@ function dosC10aKeyInScope(version, source, key) {
   if (source !== 'markedAbilities') return false;
   return DOS_C10A_HASTE_CAST_KEYS.includes(key);
 }
-const DOS_C10B_FOCUS_MAGIC_CAST_KEYS = Object.freeze(['focusMagic']);
-function dosC10bKeyInScope(version, source, key) {
-  return isCoM1Version(version) && source === 'markedAbilities'
-    && DOS_C10B_FOCUS_MAGIC_CAST_KEYS.includes(key);
-}
 // C10.a.M: the modern half of the same cell, and it is the **better evidenced of the two**, which
 // is the row's finding. Its DOS sibling has no located record at all and inherits its admission as
 // convention; here `spells.ini` [77] Haste is present in both shipped files and supplies the four
@@ -2152,8 +2147,6 @@ function selectUnitCastExecution(input) {
   // absence.
   const dosC10aDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     dosC10aKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
-  const dosC10bDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
-    dosC10bKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // C10.a.M: the modern counterpart, the same key off each build's own [77] record. The control is
   // the same plain boolean, so `contextValueIsActive` is again the right reader.
   const modernC10aDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
@@ -2179,7 +2172,7 @@ function selectUnitCastExecution(input) {
     || (isWarlordVersion(input.version) && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
-    || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || modernC10aDomain || modernC02Domain
+    || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || modernC10aDomain || modernC02Domain
     || modernC08Domain || modernC11Domain || modernG01Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -2355,7 +2348,6 @@ function unitCastDomain(input) {
       // modern clause stands beside this one: C10.a.M owns the modern cell, so a modern card
       // marking the key keeps falling through to the reasons list below.
       if (dos && dosC10aKeyInScope(input.version, source, key)) continue;
-      if (dos && dosC10bKeyInScope(input.version, source, key)) continue;
       // C10.a.M: the same key on the two modern builds, each off its own `spells.ini` [77] row.
       if (!dos && modernC10aKeyInScope(input.version, source, key)) continue;
       // G03.D: the side Blur context on every DOS build, and CoM 1's Blazing March. Neither is a
@@ -2616,7 +2608,6 @@ function buildUnitCastProgram(version) {
           // `CombatEnchantmentFlags[EncHaste]` and the DOS ones `Combat_Effects`, and no build is
           // left driving the flat placement off the mark.
           haste: false,
-          ...(modern ? {} : { focusMagic: false }),
           // C01.M: Resist Magic, cleared on the two modern builds alone and for the same reason.
           // The DOS builds hold the carrier too, but the key is not an admitted cast there - C01.D
           // owns that cell - so clearing the mark would delete the effect rather than reposition
@@ -4357,29 +4348,6 @@ function buildUnitCastProgram(version) {
       };
     }
   }
-  // CoM 1 Focus Magic is a beneficial unit enchantment in the former Stone
-  // Skin slot. The three-carrier occupancy test follows the other DOS buffs;
-  // its direct cast target test and continuation have not been reconstructed.
-  if (!modern) {
-    for (const sourceStep of dosFocusMagicCastSteps(version, { focusMagic: true })) {
-      const field = unitEnchantmentFieldFor('focusMagic', version);
-      make('focusMagic.write', () => [sourceStep], base, { destination: 'persistent' });
-      program.handlers.focusMagic = {
-        admit: (state, request, read) => {
-          if (read('calculated', 'controller_idx') !== 0) {
-            return { admitted: false, reason: 'current controller is not the caster' };
-          }
-          const present = read('persistent', 'enchantments')
-            | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
-          return { admitted: !(present & field.dos), reason: present & field.dos
-            ? 'focusMagic is already present on a permanent, item or battle carrier'
-            : 'friendly target with no three-carrier collision' };
-        },
-        writeRoutine: 'focusMagic.write',
-        continue: (state, request) => continueDosCombatCast(state, routines, request),
-      };
-    }
-  }
   // C03.D.c: class 14 writes the same battle word, with its own local Magic and Illusion
   // Immunity guards (F250.3.mind-truesight.evidence.md). The source step owns the OR write;
   // this handler applies the same refusal to the live pre-attempt record. The generic
@@ -4905,10 +4873,6 @@ function qualifyUnitCastInputs(input, program) {
       // inherited non-class DOS form and the handler block above says so.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/combat.c' };
-    } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
-        && dosC10bKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
-      program.coverage[cell.key] = { implemented: true,
-        evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC02KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C02.M's per-build records supply each spell's group, enchantment id and

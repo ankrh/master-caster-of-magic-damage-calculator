@@ -1073,15 +1073,6 @@ definePresets({
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
-  focusMagicCastAdmittedCoM1: {
-    desc: 'A CoM 1 Focus Magic request on a strength-1 missile unit sets the 0x0800 enchantment bit before recalculation. The ranged slot becomes Sorcery magic at the minimum strength 3, passing Missile Immunity for exact damage 3. A missing cast write leaves the missile stopped for 0.',
-    version: V_COM,
-    a: { race: 'Barbarian', rtbType: 'missile', rtb: 1, toHitRtbMod: 70, hp: 10,
-      abilities: { focusMagic: true } },
-    b: { race: 'Barbarian', hp: 10, abilities: { missileImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
-  },
   focusMagicGrantsRangedCoM2: {
     desc: 'Focus Magic (CoM2): no qualifying attack grants strength-3 magic ranged; at base 30% To Hit that averages 0.9 dmg',
     version: V_COM2,

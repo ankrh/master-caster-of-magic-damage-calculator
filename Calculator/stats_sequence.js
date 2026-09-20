@@ -98,7 +98,6 @@ function baseStatSteps(ctx) {
     // C01.D: Righteousness, the two MoM builds' alone. CoM 1 renamed the 0x40000000 slot to
     // Shadow Attack, so the function returns nothing there (`steps.js`, SCOPE_MOM).
     ...righteousnessCastSteps(version, cardMarkedAbilities),
-    ...dosFocusMagicCastSteps(version, cardMarkedAbilities),
     // C04.D: Black Channels, the two MoM builds' alone. CoM 1 holds Animated in the 0x10 slot and
     // the modern engines allocate no such flag, so the function returns nothing there
     // (`steps.js`, SCOPE_MOM).
@@ -1345,7 +1344,7 @@ function magicCalcBinaryStatSteps(ctx) {
     destinyActive, disciplineActiveAt, disciplineAtkMod, disciplineDefMod, doomGazeLvlMod,
     dosTrueLightStep, enduranceActive,
     eternalNightEnemyResPenalty, flameBladeStep, guardianWindStep,
-    focusMagicActive, focusMagicActiveAt, focusMagicBranchSlots, gazeLvlMod, gazeWarpHalves,
+    focusMagicActive, focusMagicBranchSlots, gazeLvlMod, gazeWarpHalves,
     goodMoonActiveAt,
     hasDarkness, hasMeleeAttackAt, heavenlyLightActive, heavenlyLightHitPickAt,
     heavenlyLightMeleeToHitAt, holyArmorActive, holyWeaponHitPick, hwMeleeToHit,
@@ -1542,7 +1541,7 @@ function magicCalcBinaryStatSteps(ctx) {
     statStep({ id: 'focusMagic', phase: 'c',
       writes: [...strengthFields, 'doomGaze', ...(isCoM1 ? ['gaze'] : []),
         ...rangedTypeFields, ...thrownTypeFields],
-      when: (u, runCtx) => focusMagicActiveAt(u, runCtx),
+      when: () => focusMagicActive,
       // `runCtx`, not `ctx`: the enclosing name is this file's derivation context, while the
       // runner passes the sequence context that carries the permanent record.
       apply: (u, runCtx) => {
