@@ -32,6 +32,8 @@ does not lift that pause.
 | 14 | **F323** | Reconstruct DOS Black Sleep's named class-13 binding and immediate post-store continuation. Binary reconstruction; prerequisite for C02.D.c. |
 | 15 | **C02.D.b** | `enchantment:weakness` (131,160,C1). Split out of C02.D. |
 | 16 | **C02.D.c** | `enchantment:blackSleep` (131,160,C1) and its out-of-chain consumers. Split out of C02.D. |
+| 17 | **F324** | Reconstruct DOS Vertigo's named class-13 player cast, complete admission and immediate continuation. Binary reconstruction. |
+| 18 | **F325** | Reconstruct DOS Mind Storm's named class-14 player cast, complete admission and immediate continuation. Binary reconstruction. |
 | 21 | **C10.b.D** | Focus Magic. Exact cells/dependencies/acceptance in the filed plan. |
 | 22 | **C10.b.M** | Focus Magic. Exact cells/dependencies/acceptance in the filed plan. |
 | 23 | **C10.c.D** | Spell Lock. Exact cells/dependencies/acceptance in the filed plan. |
@@ -257,6 +259,40 @@ assess its full-pass equivalence. `Reference docs/DOS reconstructed/F250.3.recon
 Reuse F322's loader/dispatch reconstruction where it applies. Prepare an address-backed Method B
 packet of at most 1200 instructions; split if the required extent is larger. C02.D.c remains
 open until this evidence is complete.
+
+## F324 — DOS Vertigo named cast, admission and continuation
+
+Approved 2026-09-21. Category: **binary reconstruction**. For MoM 1.31, CP 1.60 and CoM 1,
+trace how the shipped Vertigo record 53 is loaded into the live spell table and selected by a
+player's class-13 cast. Reconstruct the complete player admission path, including recast and
+immunity checks and the handling of refusal across intervening calls; distinguish it from AI
+selection and the resistance roll. Then reconstruct the successful `Combat_Effects` store's
+immediate continuation and relevant version differences, and compare its recalculation calls
+with `continueDosCombatCast`'s constructor/battlefield sequence. Reuse the generic store in
+`A32.evidence.md`, the target-screen splice in `F250.4.dos.evidence.md`, the existing Vertigo
+consumer and F322's loader/dispatch evidence where applicable. The remaining boundaries are
+recorded in `.reviews/C03.D.b/REPORT.C03.D.b.md` and `F250.3.reconciliation.md`; do not rederive
+the stat penalties. Prepare an address-backed Method B packet of at most 1200 instructions;
+split the reconstruction if the needed extent is larger. Record any calculator mismatch as a
+separate proposed faithfulness task rather than changing executable code in this source task.
+
+## F325 — DOS Mind Storm named cast, admission and continuation
+
+Approved 2026-09-21. Category: **binary reconstruction**. For MoM 1.31, CP 1.60 and CoM 1,
+trace how the shipped Mind Storm record 67 is loaded into the live spell table and selected by
+a player's class-14 cast. Reconstruct complete player admission and refusal across the
+target-screen predicate, the class-14 local Magic/Illusion Immunity guards and intervening
+calls, distinguishing those checks from AI selection and the resistance roll. Then reconstruct
+the successful `Combat_Effects` store's immediate continuation and relevant version
+differences, and compare its recalculation calls with `continueDosCombatCast`'s
+constructor/battlefield sequence. Reuse `F250.3.mind-truesight.evidence.md` for the class-14
+writer, `F250.4.dos.evidence.md` for the target-screen splice, the existing Mind Storm
+consumer and F322's loader/dispatch evidence where applicable. The remaining boundaries are
+recorded in `.reviews/C03.D.c/REPORT.C03.D.c.md` and `F250.3.reconciliation.md`; do not
+rederive the stat penalties. Prepare an address-backed Method B packet of at most 1200
+instructions; split the reconstruction if the needed extent is larger. Record any calculator
+mismatch as a separate proposed faithfulness task rather than changing executable code in this
+source task.
 
 
 The three rows C02.D, C02.M and C03.D were **split rather than left open** on 2026-09-18: each had
