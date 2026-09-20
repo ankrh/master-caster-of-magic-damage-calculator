@@ -774,6 +774,25 @@ function runCastExecutionChecks(ctx) {
     assert(state.calculated.units[0].EnchantmentFlags.EncWeakness,
       `${version}: recalculation merges Weakness into the consumer's aggregate`);
   }
+  // Black Sleep's combat, spell-damage and immobility readers ask the calculated
+  // aggregate. The combat cast continuation must produce it after the source write.
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const supplied = baseUnitInput({ version, atk: 5,
+      identity: { templateId: 50, baseRace: 'High Men' },
+      markedAbilities: { blackSleep: true } });
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'blackSleep');
+    assert(request, `${version}: Black Sleep states a cast request`);
+    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+    const admissions = state.events.filter(event => event.kind === 'admission');
+    assert(admissions[0].admitted && !admissions[1].admitted,
+      `${version}: the first Black Sleep cast occupies its source`);
+    assert(state.persistent.units[0].CombatEnchantmentFlags.EncBlackSleep,
+      `${version}: Black Sleep writes the combat layer`);
+    assert(state.calculated.units[0].EnchantmentFlags.EncBlackSleep,
+      `${version}: continuation recalculates the aggregate for out-of-chain readers`);
+  }
   // C10.a.D. The DOS Haste cast, whose two structural claims no preset can reach. The numeric
   // half has fixtures (`hasteCastAdmittedMoM131`, `hasteCastAdmittedRangedMoM160`), and they catch
   // a handler that stops admitting - but not these two, which is why they are here rather than as

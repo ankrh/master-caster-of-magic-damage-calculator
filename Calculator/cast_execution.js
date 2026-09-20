@@ -1131,8 +1131,8 @@ function modernC01Evidence(version) {
     + 'Reference docs/Caster binary/Combat.ResolutionHelpers.pas; '
     + 'Reference docs/Caster binary/F264.1.evidence.md';
 }
-// C02.M/C02.M.b: modern Shatter and Weakness use native combat-layer curse records.
-// Black Sleep remains outside this cast path.
+// C02.M/C02.M.b/C02.M.c: modern Shatter, Weakness and Black Sleep use native
+// combat-layer curse records.
 //
 // **The record is per build, and that is the finding rather than a scope convenience.** The two
 // files do not ship the same Shatter: base CoM2 keeps it at `[88]` with `SpellTypeGroup=16`, while
@@ -1153,7 +1153,7 @@ function modernC01Evidence(version) {
 // cast-source occupancy test, whose two permanent reads are
 // `OverlandEnchantmentFlags[enchantflag]` and `CombatEnchantmentFlags[enchantflag]`
 // (`$0053E050`, `$0053E090`, both permanent in F264.1's read table).
-const MODERN_C02_BATTLE_CURSE_CAST_KEYS = Object.freeze(['weakness', 'shatter']);
+const MODERN_C02_BATTLE_CURSE_CAST_KEYS = Object.freeze(['weakness', 'blackSleep', 'shatter']);
 // Each build's own row. The handler re-reads it from `template.spells` and compares it back to this
 // object before admitting - which is `C01_MODERN_SPELLS`' and `C09B/C_MODERN_SPELLS`' shape, and is
 // **tautological as long as the runtime table is built from this same constant**: the spells table
@@ -1164,10 +1164,12 @@ const MODERN_C02_BATTLE_CURSE_CAST_KEYS = Object.freeze(['weakness', 'shatter'])
 const C02_MODERN_SPELLS = Object.freeze({
   'com2_1.05.11': Object.freeze({
     weakness: Object.freeze({ slot: 162, group: 13, enchantment: 13, location: 255 }),
+    blackSleep: Object.freeze({ slot: 165, group: 13, enchantment: 46, location: 255 }),
     shatter: Object.freeze({ slot: 88, group: 16, enchantment: 11, location: 255 }),
   }),
   'com2_warlord_1.5.12.9': Object.freeze({
     weakness: Object.freeze({ slot: 162, group: 14, enchantment: 13, location: 255 }),
+    blackSleep: Object.freeze({ slot: 165, group: 13, enchantment: 46, location: 255 }),
     shatter: Object.freeze({ slot: 272, group: 13, enchantment: 11, location: 255 }),
   }),
 });
@@ -2134,8 +2136,7 @@ function selectUnitCastExecution(input) {
   // the same plain boolean, so `contextValueIsActive` is again the right reader.
   const modernC10aDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernC10aKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
-  // C02.M: the modern counterpart, and the key is the same one - both modern builds ship a Shatter
-  // record, though not the same record.
+  // The three modern C02 curses each have shipped records in both builds.
   const modernC02Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernC02KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // C04.D: a marked Black Channels selects native execution on its own. There is no modern
@@ -2340,8 +2341,7 @@ function unitCastDomain(input) {
       // shape as the DOS clause above — three side/city facts, no carrier, no cast.
       if (!dos && modernG03AbilityKeyInScope(input.version, source, key)) continue;
       // C02.M: the same key on the two modern builds, each off its own `spells.ini` record.
-      // Weakness and Black Sleep are the row's other two cells and are unbuilt, so a modern card
-      // marking either keeps falling through to the reasons list below.
+      // All three modern battle curses have native combat flag stores.
       if (!dos && modernC02KeyInScope(input.version, source, key)) continue;
       // C01.M: the modern half, Resist Magic alone. Invisibility and Magic Immunity are the row's
       // other two cells and are unbuilt, so a modern card marking either keeps falling through to
@@ -2564,7 +2564,7 @@ function buildUnitCastProgram(version) {
           // `Combat_Effects`, the modern ones `CombatEnchantmentFlags`, and no build is left
           // driving the flat placement off the mark.
           shatter: false,
-          ...(modern ? { weakness: false } : {}),
+          ...(modern ? { weakness: false, blackSleep: false } : {}),
           // C03.D: Warp Creature's three, cleared on the three DOS builds and there alone. The
           // clear does the same job Shatter's does - the admitted handlers' native writes become
           // the only route into `Combat_Effects`, and a mark left standing would let
@@ -4794,11 +4794,8 @@ function qualifyUnitCastInputs(input, program) {
         evidence: 'Reference docs/DOS reconstructed/combat.c' };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC02KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
-      // C02.M. Each build's own `spells.ini` row supplies the enchantment id (11) and the casting
-      // location (255, combat only) that forces the layer, and the group that decides whether the
-      // normal-unit arm is reached at all - 16 in base CoM2, 13 in Warlord. F264.1 supplies what
-      // that arm reads and which record; the consumer is
-      // `if U.EnchantmentFlags[EncShatter] then` at `Units.RecalculateUnits.pas`:2341.
+      // C02.M's per-build records supply each spell's group, enchantment id and
+      // combat-only location. Shatter alone has a group-16 normal-unit gate.
       program.coverage[cell.key] = { implemented: true,
         evidence: modernC02Evidence(input.version) };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'

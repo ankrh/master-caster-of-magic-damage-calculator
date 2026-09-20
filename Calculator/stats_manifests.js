@@ -680,7 +680,7 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // admission runs. `[88]` is `CastingLocation=255`, combat only, so it is certainly no part of
     // the leading overland group. Nothing ranks it against `mislead`, the one other migrated
     // modern curse, or against the unmigrated ones that keep their flat placement.
-    'shatter', 'weakness']),
+    'shatter', 'weakness', 'blackSleep']),
   // C11.M adds Warlord's Insulation and Transmute Equipment. Transmute Equipment joins the
   // leading overland group — `spells.ini` [264] is `CastingLocation=1`, overland only, like
   // Sanctify, Spirit Link and Apotheosis — and every overland request has to precede the combat
@@ -713,5 +713,5 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     'undead', 'teleporting', 'hierophany', 'soulFlay', 'mislead', 'fear', 'immolation', 'rust',
     // C02.M. Shatter last, for the reason given on the base CoM2 chain above. Warlord's record is
     // `[272]`, not `[88]`, but its `CastingLocation` is the same 255.
-    'shatter', 'weakness']),
+    'shatter', 'weakness', 'blackSleep']),
 });

@@ -3050,6 +3050,13 @@ function prepareUnitStatCalculation(input, castMode = false) {
     liveRace: finishedIdentity.race,
     liveFantastic: finishedIdentity.fantastic,
     ...Object.fromEntries(MAGIC_IMMUNITY_GATED_CURSES.map(key => [key, statUnit[key]])) };
+  // ApplyAttack and DamageSpells read the calculated aggregate, and Immobile
+  // reads it after the combat cast's recalculation. Keep that same reader for
+  // the published combat ability; the scalar exists only on the flat path.
+  if (isCoM2) {
+    curseGatedAbilities.blackSleep = !!(statUnit.EnchantmentFlags.EncBlackSleep
+      || (!castMode && statUnit.CombatEnchantmentFlags.EncBlackSleep));
+  }
   // The building and enchantment ability grants that are positioned writes read back the same
   // way: the record is where Divine Protection's Death Immunity, Magitek Engine's and
   // Fortification's Large Shield, Fortification's Missile Immunity, Rust's clear of it and

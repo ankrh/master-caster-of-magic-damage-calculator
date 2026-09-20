@@ -1787,6 +1787,20 @@ definePresets({
     b: { race: 'Barbarian', def: 0, hp: 10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
   },
+  blackSleepCastAdmittedCoM2: {
+    desc: 'C02.M.c. Combat cast [165] sets EncBlackSleep; the continuation recalculates its aggregate for ApplyAttack. One attacker figure at strength 5 deals 5 exact Doom damage through Defense 5, and the sleeping defender cannot counterattack.',
+    version: V_COM2,
+    a: { race: 'Barbarian', atk: 5, hp: 10 },
+    b: { race: 'Barbarian', atk: 5, def: 5, hp: 10, abilities: { blackSleep: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
+  },
+  blackSleepCastAdmittedWarlord: {
+    desc: 'C02.M.c. Warlord [165] also writes combat EncBlackSleep and its calculated aggregate; strength 5 gives exact 5 damage through Defense 5 and suppresses the sleeper counterattack.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk: 5, hp: 10 },
+    b: { race: 'Barbarian', atk: 5, def: 5, hp: 10, abilities: { blackSleep: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
+  },
   shatterCastAdmittedCoM2: {
     desc: 'C02.M. Shatter through a qualified cast (mode: cast), not a card mark: the admitted handler writes EncShatter = 11 into BaseUnits[].CombatEnchantmentFlags, the layer the spells.ini of both builds forces with CastingLocation=255 (combat only), `a:modernEnchantmentMerge` folds it into the calculated EnchantmentFlags, and `if U.EnchantmentFlags[EncShatter] then` (Units.RecalculateUnits.pas:2341) caps melee 5 at 1 off that flag alone. A normal unit is what the [88] SpellTypeGroup=16 record of base CoM2 admits. One attack die at the ordinary 30% To Hit against a defender with 0 defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the row to the unshattered 5 dice, E = 1.500, which is the sibling row below.',
     version: V_COM2,

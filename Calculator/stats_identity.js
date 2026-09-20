@@ -1498,8 +1498,8 @@ function curseRefusedByImmunity(record, key, version, eyeOfHeaven) {
 // (`tools/unit_checks/ability_origins.js`) guard against treating a template statement as a cast.
 // The seed's positioned-write check verifies producer availability, a separate claim.
 //
-// The nine have dedicated scalar curse carriers, except `shatter`, which now has none left on any
-// build: C02.D gave the three DOS builds the evidenced battle store `BATTLE_UNIT.Combat_Effects`
+// Shatter has no scalar carrier left on any build: C02.D gave the three DOS builds
+// the evidenced battle store `BATTLE_UNIT.Combat_Effects`
 // (`dosShatterCastBody`, `DOS_COMBAT_EFFECT_FIELDS`) and C02.M gives the two modern ones
 // `BaseUnits[].CombatEnchantmentFlags[EncShatter]` (`modernShatterCastBody`). Rust's qualified handler writes native EncRust
 // after F276's calculated target-time admission; its final publication and region-d readers use
@@ -1508,7 +1508,7 @@ function curseRefusedByImmunity(record, key, version, eyeOfHeaven) {
 // Flay retain their separate unfinished migrations; see runMarkedDebuffPhaseChecks.
 // C02.D. Shatter's DOS body: the `BUE_SHATTER` store and the gate that admits it. It is a
 // function beside `curseCastSteps` rather than an arm inside its `cast` helper because that helper
-// is the shape the eight unmigrated curses share — the mark is the value and a scalar field is the
+// is the shape the still-unmigrated curses share — the mark is the value and a scalar field is the
 // carrier — and this one shares neither.
 function dosShatterCastBody(version, marked, eyeOfHeaven) {
   return {
@@ -1653,6 +1653,20 @@ function modernWeaknessCastBody(version, marked, eyeOfHeaven) {
   };
 }
 
+// Both modern [165] records are combat-only group-13 curses. The native store is on
+// BaseUnits; recalculation copies it into the aggregate read by combat and spells.
+function modernBlackSleepCastBody(version, marked, eyeOfHeaven) {
+  return {
+    sourceId: 'blackSleep', sourceLabel: CURSE_CAST_LABELS.blackSleep,
+    writes: ['CombatEnchantmentFlags'], recordValues: true,
+    when: u => !!marked.blackSleep
+      && !curseRefusedByImmunity(u, 'blackSleep', version, eyeOfHeaven),
+    apply: u => {
+      u.CombatEnchantmentFlags[requiredModernEnchantmentFlag('blackSleep', version)] = true;
+    },
+  };
+}
+
 // The modern flag name for a version-scoped carrier, fail-loud where the build holds none. The
 // accessor returns `null` off-scope and a `null` dereference would read as "no such flag" only by
 // accident, so the halt names the key and the version instead.
@@ -1682,8 +1696,9 @@ function curseCastSteps(version, marked, eyeOfHeaven) {
     // PROVENANCE[weakness:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=Modern spells.ini [162] in each build fixes EnchantmentID=13 and CastingLocation=255, with group 13 in base CoM2 and 14 in Warlord. F250.2 locates the combat flag store and recalculation merge. Units.RecalculateUnits.pas:2273 and Warlord UnitCalc.CAS consume the aggregate. DOS still uses the scalar pending C02.D.b. The mark-as-landed assumption remains the shared deliberate deviation.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
     statStep({ id: 'weakness:cast', phase: 'debuffs',
       ...(dos ? cast('weakness') : modernWeaknessCastBody(version, marked, eyeOfHeaven)) }),
-    // PROVENANCE[blackSleep:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F250.2 establishes modern BaseUnits.CombatEnchantmentFlags stores and existing recalculation copies/aggregates that layer. Local modern group/index assignments and selected call order are known. Runtime installation, named admission and equivalence to this undifferentiated flag step remain open. DOS A32 owns the generic class13/16 battle store, and named binding remains open. See Reference docs/DOS reconstructed/F250.3.reconciliation.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
-    statStep({ id: 'blackSleep:cast', phase: 'debuffs', ...cast('blackSleep') }),
+    // PROVENANCE[blackSleep:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=Modern spells.ini [165] in both builds fixes group 13, EnchantmentID=46 and combat-only CastingLocation=255. F250.2 locates the combat flag store and merge, and ApplyAttack, DamageSpells and RecalculateUnits read the calculated aggregate. DOS A32 owns the generic class13/16 battle store, and named binding remains open. The mark-as-landed assumption is the shared deliberate deviation.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
+    statStep({ id: 'blackSleep:cast', phase: 'debuffs',
+      ...(dos ? cast('blackSleep') : modernBlackSleepCastBody(version, marked, eyeOfHeaven)) }),
     // C02.D and C02.M. **Neither arm of this step is the undifferentiated flag write any more.**
     // The DOS arm writes `BUE_SHATTER` into `BATTLE_UNIT.Combat_Effects`, the store A32 located,
     // at the rank the class-13/16 resolver makes it; the modern arm writes `EncShatter` into
@@ -2022,6 +2037,7 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // base CoM2 assigns group 13 and Warlord assigns group 14. The DOS builds carry Weakness in
   // BATTLE_UNIT.Combat_Effects, which this enchantment-word map cannot address.
   weakness: versionScopedCarrier({ modern: 'EncWeakness' }, SCOPE_MODERN),
+  blackSleep: versionScopedCarrier({ modern: 'EncBlackSleep' }, SCOPE_MODERN),
   // C10.a.M. Haste takes Shatter's scope for Shatter's reason, with the sign of the effect
   // reversed: the three DOS engines do carry Haste, but in `BATTLE_UNIT.Combat_Effects`
   // (`DOS_COMBAT_EFFECT_FIELDS.haste`, `BUE_HASTE` `0x0800`, which C10.a.D migrated), an address

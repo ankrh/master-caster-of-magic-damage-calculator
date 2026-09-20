@@ -30,7 +30,6 @@ does not lift that pause.
 |---|---|---|
 | 15 | **C02.D.b** | `enchantment:weakness` (131,160,C1). Split out of C02.D. |
 | 16 | **C02.D.c** | `enchantment:blackSleep` (131,160,C1) and its out-of-chain consumers. Split out of C02.D. |
-| 18 | **C02.M.c** | `enchantment:blackSleep` (C2,W) and its out-of-chain consumers. Split out of C02.M. |
 | 19 | **C03.D.b** | `enchantment:vertigo` (131,160,C1). F311 closed and carried the U1 display/normalized-pair item with it. Split out of C03.D. |
 | 20 | **C03.D.c** | `enchantment:mindStorm` (131,160,C1). Split out of C03.D. |
 | 21 | **C10.b.D** | Focus Magic. Exact cells/dependencies/acceptance in the filed plan. |
