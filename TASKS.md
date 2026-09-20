@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 8 | **F306** | `['fear','immolation']` is restated at seven sites with no single home. |
 | 9 | **F302** | PROVENANCE anchors are blind to logic changes. |
 | 10 | **F237** | The CAS audit attributes and gates a `/N` after a locator and a bare `:N` under a `@span` line or bare mention, keeping non-script numbers reported and ungated. |
 | 11 | **F322.a** | `presetToCardState` honours a DOS special block a fixture states, instead of always mirroring one off the ability rows. |
@@ -842,19 +841,6 @@ one demotes on *unresolved coverage cells* with `missing: []`, while `{holyWeapo
 Fix by version-guarding the coverage match to match the exemption, or by stating why the two are
 deliberately asymmetric. No current test can witness it, which is why it is filed rather than
 patched: a change here is unwitnessable until the migration lands.
-
-### F306 — `['fear','immolation']` is restated at seven sites with no single home
-
-Category: **other**. Filed 2026-09-17 on the user's approval, out of C07.M.
-
-The pair is a bare literal at `cast_execution.js:1364`, `:1535`, `:1724`, `:3119` and `:3331`, plus
-both chain manifests and the origin rows. Every neighbouring key family has a named constant —
-`modernOverlandCastKey`, `modernC08KeyInScope`, `MODERN_C09C_TERRAIN_CAST_KEYS` — so this one is the
-exception rather than the convention.
-
-Not collapsed inside C07.M, whose mandate was preservation: it touches five executor call sites for
-no behavioural gain, which is not a change to make under a verify-and-preserve brief. C07.b.D and
-F279.5 will both re-encounter it, and every key added to the family multiplies the sites.
 
 ### F295 — Unmodelled script writes to `EncIronSkin` and `EncLandLink`
 

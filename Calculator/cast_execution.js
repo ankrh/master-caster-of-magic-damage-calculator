@@ -278,8 +278,8 @@ const DOS_CAST_NATIVE_ATTRIBS_2_BITS = Object.freeze({
 // `UNIT_ENCHANTMENT_FIELDS` entry, a new consumer, chain rows — not because the record offers
 // nowhere to write it.
 //
-// Meanwhile the DOS rejection at :1559 is what keeps the model consistent: that
-// `['fear','immolation']` skip is `!dos`-gated, so on DOS both keys are rejected by name and a card
+// Meanwhile unitCastDomain's rejection is what keeps the model consistent: the
+// MODERN_C07_CAST_INPUT_KEYS skip is `!dos`-gated, so on DOS both keys are rejected by name and a card
 // marking Cloak of Fear runs the temporary whole-run flat path. The two keys are indistinguishable
 // at that line, so C07.d.D meets both at once. **If the rejection is ever lifted without a carrier,
 // a marked Cloak of Fear is silently dropped rather than merely unmodelled**: in cast mode
@@ -1997,6 +1997,9 @@ const DOS_CAST_ROUTINES = Object.freeze(['dos.load.beforeConstructor', 'dos.load
   'dos.battlefield.toMask', 'dos.battlefield.afterSpecials']);
 const MODERN_CAST_ROUTINES = Object.freeze(['modern.recalculate.entry', 'modern.recalculate.firstLoop',
   'modern.recalculate.auraBoundary', 'modern.recalculate.secondLoop']);
+// The currently migrated modern C07 input cells. This is execution coverage, not the
+// inventory of abilities that can have both innate and granted sources.
+const MODERN_C07_CAST_INPUT_KEYS = Object.freeze(['fear', 'immolation']);
 
 // Unmigrated request domains retain a capability manifest so their lazy ledger names
 // missing preparation/publication and source coverage.
@@ -2011,7 +2014,7 @@ function unimplementedCastProgram(version) {
 }
 
 function selectUnitCastExecution(input) {
-  const dualSource = isModernVersion(input.version) && ['fear', 'immolation'].some(key =>
+  const modernC07 = isModernVersion(input.version) && MODERN_C07_CAST_INPUT_KEYS.some(key =>
     input.markedAbilities?.[key] || input.innateAbilities?.[key]);
   const elemental = ['resistElements', 'elementalArmor', 'lavaSmelterResistElements',
     'lavaSmelterElementalArmor'].some(key => input.markedAbilities?.[key]);
@@ -2146,7 +2149,7 @@ function selectUnitCastExecution(input) {
     modernG01ContextKeyInScope(input.version, key) && contextValueIsActive(input[key]))
     || Object.entries(input.markedAbilities || {}).some(([key, value]) =>
       modernG01AbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
-  const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || dualSource || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
+  const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || modernC07 || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (isWarlordVersion(input.version) && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
@@ -2262,7 +2265,7 @@ function unitCastDomain(input) {
         && !input.markedAbilities.channeler && !(input.innateAbilities || {}).channeler) continue;
       if (source === 'innateAbilities' && key === 'createUndead') continue;
       if (golem && source === 'innateAbilities' && golemCastInnateCovered(input.version, key)) continue;
-      if (!dos && ['fear', 'immolation'].includes(key)) continue;
+      if (!dos && MODERN_C07_CAST_INPUT_KEYS.includes(key)) continue;
       if ((!dos && key === 'combatSummoned')
           || (dos && ['combatSummoned', 'survivalInstinct', 'charmOfLife'].includes(key))) continue;
       if (isWarlordVersion(input.version)
@@ -2588,7 +2591,7 @@ function buildUnitCastProgram(version) {
           // owns that cell - so clearing the mark would delete the effect rather than reposition
           // it, exactly as it would for CoM 1 Animate Dead above.
           ...(modern ? { resistMagic: false } : {}),
-          ...(modern ? { fear: false, immolation: false } : {}),
+          ...(modern ? Object.fromEntries(MODERN_C07_CAST_INPUT_KEYS.map(key => [key, false])) : {}),
           ...(modern ? { mislead: false, hierophany: false, soulFlay: false } : {}),
           ...(isWarlordVersion(version)
             // C11.M clears its two keys for the same reason: each is a request now, and the
@@ -4956,8 +4959,8 @@ function qualifyUnitCastInputs(input, program) {
       'markedAbilities:resistElements', 'markedAbilities:elementalArmor',
       'markedAbilities:trueSight', 'markedAbilities:eyeOfHeaven',
       'markedAbilities:bless', 'markedAbilities:holyArmor', 'markedAbilities:invulnerability',
-      ...(isModernVersion(input.version) ? ['markedAbilities:fear', 'innateAbilities:fear',
-        'markedAbilities:immolation', 'innateAbilities:immolation'] : []),
+      ...(isModernVersion(input.version) ? MODERN_C07_CAST_INPUT_KEYS.flatMap(key =>
+        [`markedAbilities:${key}`, `innateAbilities:${key}`]) : []),
       ...(isWarlordVersion(input.version) ? ['markedAbilities:sanctify', 'innateAbilities:clergy',
         'innateAbilities:mechanical', 'innateAbilities:sapiens',
         'markedAbilities:spiritLink', 'markedAbilities:destiny', 'markedAbilities:rust',
