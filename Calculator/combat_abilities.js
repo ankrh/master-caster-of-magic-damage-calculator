@@ -155,8 +155,8 @@ function getLevelBonuses(level, version) {
       `getLevelBonuses: experience level '${level}' has no row in the ${version} level table `
       + `(expected one of ${LEVEL_LADDER.join('/')}).`);
   }
-  const isMoM = version.startsWith('mom_');
-  const isWarlord = version.startsWith('com2_warlord');
+  const isMoM = isMoMVersion(version);
+  const isWarlord = isWarlordVersion(version);
   if (isMoM) {
     switch (level) {
       // STAT-FORMULA[levelBonuses:mom:regular]
@@ -319,9 +319,9 @@ function isModernSecondarySlot(u, channel) {
 // PROVENANCE[supremeLightEligibility]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:24:b1236fda671c45bc369f8550 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:23:b19d1884df8862734b87977a | TABLE=Reference docs/Script source/CoM2 1.05.11 base/RangedType.INI@span:39:8f03d3b4a323d9fa0b89b64d | TABLE=Reference docs/Script source/CoM2 1.05.11 base/RangedType.INI@span:5:cf1a2cb09950084992b45e7f | TABLE=Reference docs/Script source/Warlord 1.5.12.9/RangedType.INI@span:39:8f03d3b4a323d9fa0b89b64d | TABLE=Reference docs/Script source/Warlord 1.5.12.9/RangedType.INI@span:12:e137b286525bf5559c9b2cdb
 // STAT-FORMULA[supremeLightEligibility]
 function supremeLightActiveForUnit(abilities, unitType, version, rangedContext = {}) {
-  const isCoMPlus = version && (version.startsWith('com_') || version.startsWith('com2_'));
+  const isCoMPlus = isCoMPlusVersion(version);
   if (!isCoMPlus || !hasAbil(abilities, 'supremeLight')) return false;
-  if (version === 'com_6.08') {
+  if (isCoM1Version(version)) {
     return isMagicalRangedType(rangedContext.liveRangedType)
       || unitType === 'fantastic_life' || unitType === 'normal_life'
       // The calculator's Caster flag is its representation of a nonzero mana pool.
@@ -350,7 +350,7 @@ function supremeLightActiveForUnit(abilities, unitType, version, rangedContext =
 // PROVENANCE[survivalInstinctEligibility]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:10:392fb79051e1dfb503869c27 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:9:b1ed625810a6547724965296
 // STAT-FORMULA[survivalInstinctEligibility]
 function survivalInstinctActiveForUnit(abilities, u, version) {
-  const isCoMPlus = version && (version.startsWith('com_') || version.startsWith('com2_'));
+  const isCoMPlus = isCoMPlusVersion(version);
   if (!isCoMPlus || !hasAbil(abilities, 'survivalInstinct')) return false;
   // One contract for both arms. The CoM 1 race-byte read and the modern Fantastic read ask two
   // different questions of the *same* running record, so a missing record is a boundary error for
@@ -360,7 +360,7 @@ function survivalInstinctActiveForUnit(abilities, u, version) {
     throw new TypeError(`survivalInstinctActiveForUnit: the unit record is ${JSON.stringify(u)}, `
       + 'not a record. Both arms read the running record at `c:survivalInstinct`.');
   }
-  if (version === 'com_6.08') {
+  if (isCoM1Version(version)) {
     return dosRaceByteForGate(u.race, 'Survival Instinct com_6.08') >= 15;
   }
   return legacyUnitTypeFromLiveRecord(u).startsWith('fantastic_');
@@ -379,7 +379,7 @@ function survivalInstinctActiveForUnit(abilities, u, version) {
 // PROVENANCE[landLinkingEligibility]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:10:233068cc98f57fe5ee4a9d3f | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:16:df8d58cf51472b304559af37
 // STAT-FORMULA[landLinkingEligibility]
 function landLinkingActiveForUnit(abilities, unitType, version, carrierPresent) {
-  const isCoMPlus = version && (version.startsWith('com_') || version.startsWith('com2_'));
+  const isCoMPlus = isCoMPlusVersion(version);
   if (!isCoMPlus || !(hasAbil(abilities, 'landLinking') || carrierPresent)) return false;
   return !!unitType && unitType.startsWith('fantastic_');
 }
@@ -400,14 +400,14 @@ function innerPowerActiveForUnit(record) {
 // PROVENANCE[misleadEligibility]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:29:f8b72704f1366630a616f50f
 // STAT-FORMULA[misleadEligibility]
 function misleadActiveForUnit(abilities, liveFantastic, version) {
-  if (!version || !version.startsWith('com2_') || !hasAbil(abilities, 'mislead')) return false;
+  if (!isModernVersion(version) || !hasAbil(abilities, 'mislead')) return false;
   return !liveFantastic;
 }
 
 // STAT-FORMULA[destinyEligibility]
 // PROVENANCE[destinyEligibility]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:19:e90777a680ce0ccd0df5ea87
 function destinyActiveForUnit(abilities, version) {
-  return !!(version && version.startsWith('com2_') && hasAbil(abilities, 'destiny'));
+  return isModernVersion(version) && hasAbil(abilities, 'destiny');
 }
 
 // The realm a unit belongs to. Prefer the record's own `race` because the compact compatibility
@@ -456,8 +456,9 @@ function roundTiesToEven(value) {
 // PROVENANCE[supernaturalMinimumDamage]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/combat.c@span:14:802be6a30fdc261073ab86f3 | Reference docs/DOS reconstructed/combat.c@span:13:b21e0acf44cfeb8be8521eb9 | Reference docs/Caster binary/Combat.ApplyAttack.pas@span:17:f435321610de7c4db53837da | Reference docs/Caster binary/Combat.ApplyAttack.pas@span:4:c13764d5e17557e6d5f483a4 | TABLE=Reference docs/Script source/CoM2 1.05.11 base/MODDING.INI@span:5:a414079b477c39f4e9b9f6f5 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/MODDING.INI@span:5:a414079b477c39f4e9b9f6f5
 // STAT-FORMULA[supernaturalMinimumDamage]
 function supernaturalMinDamageForHits(hits, version, settings = MODERN_SUPERNATURAL_DEFAULTS) {
-  if (hits <= 0 || !version) return 0;
-  if (version.startsWith('com2_')) {
+  const modern = isModernVersion(version);
+  if (hits <= 0) return 0;
+  if (modern) {
     const starts = Number.isFinite(settings.starts) ? settings.starts : 0;
     const ratio = Number.isFinite(settings.ratio) ? settings.ratio : 34;
     return Math.max(0, roundTiesToEven((hits - starts) * ratio / 100));
@@ -466,7 +467,7 @@ function supernaturalMinDamageForHits(hits, version, settings = MODERN_SUPERNATU
 }
 
 function supernaturalMinDamageFn(abilities, version) {
-  if (!(version && version.startsWith('com2_'))) return null;
+  if (!isModernVersion(version)) return null;
   const hasSupernatural = hasAbil(abilities, 'supernatural');
   const destinyActive = destinyActiveForUnit(abilities, version);
   if (!hasSupernatural && !destinyActive) return null;
@@ -486,12 +487,14 @@ function supernaturalMinDamageFn(abilities, version) {
 // PROVENANCE[distancePenalty]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/combat.c@span:33:22975a3fffd0f231133eb550 | Reference docs/Caster binary/Combat.ResolutionHelpers.pas@span:21:b13db6265b2feaabf81fb261 | TABLE=Reference docs/Script source/CoM2 1.05.11 base/MODDING.INI@span:6:791acb631b8f903c2812da35 | TABLE=Reference docs/Script source/CoM2 1.05.11 base/MODDING.INI@span:3:fd8ae8fc654e2f8ef8afd276 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/MODDING.INI@span:6:791acb631b8f903c2812da35 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/MODDING.INI@span:3:fd8ae8fc654e2f8ef8afd276
 // STAT-FORMULA[distancePenalty]
 function distancePenalty(distance, rangedType, longRange, version, isHero) {
+  const coMPlus = isCoMPlusVersion(version);
+  const modern = isModernVersion(version);
   if (rangedType !== 'missile' && rangedType !== 'boulder') return 0;
-  if (version && version.startsWith('com') && isHero) return 0;
+  if (coMPlus && isHero) return 0;
   let penalty = 0;
-  if (version && version.startsWith('com2')) {
+  if (modern) {
     if (distance >= 4) penalty = -10 - 3 * (distance - 4);
-  } else if (version && version.startsWith('com')) {
+  } else if (coMPlus) {
     penalty = -10 * Math.floor(distance / 4);
   } else {
     penalty = -10 * Math.floor(distance / 3);
@@ -730,8 +733,8 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // Caster.exe tests Holy Armor at +0x07407. These compiled unit-enchantment blocks have
   // already written their stats there; global/combat-global effects and curses have not.
   const beforeHolyArmor = { beforeHolyArmor: true };
-  const isCoMPlus = version && (version.startsWith('com_') || version.startsWith('com2_'));
-  const isCoM1 = !!(version && version.startsWith('com_'));
+  const isCoMPlus = isCoMPlusVersion(version);
+  const isCoM1 = isCoM1Version(version);
   // The hero flag, not the compact unit-type token. Two blocks below branch on hero-ness, and
   // every engine spells that as a hero predicate over the unit record — `U.ishero`
   // (Units.RecalculateUnits.pas:2417), `_UNITS[].Hero_Slot >= 0` (com1:0x90AB4), `ISHERO(U)`
@@ -808,7 +811,7 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   const holyBonusCandidates = providedAndReceived('holyBonus');
   const hb = maxCandidate(holyBonusCandidates);
   if (hb > 0) {
-    const isCoM2 = version && version.startsWith('com2_');
+    const isCoM2 = isModernVersion(version);
     // PROVENANCE[holyBonus]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:17:be00bc2f90338549d6e09741 | Reference docs/DOS reconstructed/unitcalc.c@span:24:355495d2e88ef940a57b8515
     if (isCoM2) {
       abilityStep('holyBonus', 'e', { writes: ['atk', 'def', 'res', ...attackWrites],
@@ -871,7 +874,7 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // runs after `d` and after the Warps, and competes with Prayermaster by maximum rather than
   // stacking with it (CoM2 analysis, *The aura pass*). MoM and CoM 1 keep phase a: intrinsic
   // ability, no CAS, no aura pass.
-  const isModern = !!(version && version.startsWith('com2_'));
+  const isModern = isModernVersion(version);
   const auraValue = key => Math.max(0, parseInt(abilVal(abilities, key, 0), 10) || 0);
 
   // Aura type 2: `if U.ranged > 0` (Units.RecalculateUnits.pas:2543) and nothing else — the
@@ -971,7 +974,7 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // conventional-ranged field, written with no test of what stands in it, so the write is the
   // `rangedField` gate ungated; Thrown, both Breaths and `SDoomGaze` are named by no line of the
   // block and take nothing (F139).
-  if (version && version.startsWith('com2_warlord') && hasAbil(abilities, 'luckyStar')) {
+  if (isWarlordVersion(version) && hasAbil(abilities, 'luckyStar')) {
     // PROVENANCE[luckyStar]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:11:2cd8ef385c4ba4e42016a04d
     abilityStep('luckyStar', 'b', { writes: ['atk', 'def', 'res', ...attackWrites],
       apply: (u, ctx) => {
@@ -1004,7 +1007,7 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
       apply: (u, ctx) => {
         addToSlot(u, ctx, 'melee', 2); u.def += 2; u.res += 3; u.toHit += 10; u.toBlk += 10;
       } });
-    if (hasPrayer && version && version.startsWith('com2_warlord')) {
+    if (hasPrayer && isWarlordVersion(version)) {
       // PROVENANCE[prayer]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:11:cd3b7dd8d55f06aacde8812c | Reference docs/DOS reconstructed/unitcalc.c@span:19:ff7bdd24b7f56fef70abb02b | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:22:b3cdb6f87df741fb103a6989
       // `SETSTAT(U,SAttack,0,((GetStat(U,SAttack,0))+1))` (UnitCalcPre.CAS!NORAGE!+7 "SETSTAT(U,SAttack,0,((GetStat(U,SAttack,0))+1));") sits under the
       // both-globals test alone and carries no melee-presence gate (F142). The DOS and base-CoM2
@@ -1126,7 +1129,6 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // the engine's Metal Fires block will not fire while `UE_FLAME_BLADE` is set.
   // Fiery Blade is a Lava Smelter grant, so the non-stacking gate reads it off the record at this
   // block's own position rather than as a pre-sequence constant (F202).
-  const isWarlordVersion = !!(version && version.startsWith('com2_warlord'));
   if (hasAbil(abilities, 'metalFires')) {
     // One compiled block, one step. `unitcalc.c` 131:0x9065F is the whole of Metal Fires, and
     // its `!FANTASTIC && !FLAME_BLADE` branch makes three writes: melee at 0x906C1, the
@@ -1171,7 +1173,7 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // Breakthrough: CoM2 combat enchantment resolved via the UI selector.
   // '+1melee' grants +1 melee attack.
   // '+1melee/+1def' grants +1 melee attack and +1 defense.
-  const breakthroughVal = version && version.startsWith('com2')
+  const breakthroughVal = isModernVersion(version)
     ? abilVal(abilities, 'breakthrough', 'none')
     : 'none';
   // Phase c: UnitCalcPre.CAS!NOTTACTICIANHERO!+10 "SETCOMBATGLOBAL( W,CGBreakthrough,1,1 );" only grants the CGBreakthrough combat global via the
@@ -1226,7 +1228,7 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // Phase c: UnitCalcPre.CAS's EncCCArmor references only set or test the flag.
   if (abilVal(abilities, 'ccDefense', false)) {
     // PROVENANCE[chaosChannels:armor]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:7:bd2b6b86ac7fbcc85505a039 | Reference docs/DOS reconstructed/unitcalc.c@span:13:55dbda9953bbaf8f2f1bb81f | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:8:490bf1c3cfe8b5827cde324a
-    const ccArmorDef = version === 'mom_1.31' ? 6 : 3;
+    const ccArmorDef = isMoM131Version(version) ? 6 : 3;
     abilityStep('chaosChannels:armor', 'c', { ...beforeHolyArmor, writes: ['def'],
       apply: u => { u.def += ccArmorDef; } });
   }
@@ -1259,7 +1261,7 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // Emit the native block for every Warlord recalculation. Its positioned `when`
   // reads EncRust from the running calculated record (stats.js / cast_execution.js),
   // so a requested but refused cast cannot manufacture the melee write.
-  if (version && version.startsWith('com2_warlord')) {
+  if (isWarlordVersion(version)) {
     // PROVENANCE[rust]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:10:98745d26b4fbf74694b1a932
     // `SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)-3))` (UnitCalc.CAS!NOTCITY!+13 "SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)-3));") is ungated, while the
     // ranged half three lines down tests `GetStat(U,SRangedType,0)>0 %AND <30` (UnitCalc.CAS!NOTCITY!+17 "IF (GetStat(U,SRangedType,0)>0) %AND (GetStat(U,SRangedType,0)<30) THEN {") — the same
@@ -1278,7 +1280,7 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // position is the gate (`SPEC.md`, *Version scope*; F199, F244.3b).
   if (hasAbil(abilities, 'mindStorm')) {
     // PROVENANCE[mindStorm]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:21:5aef6d0a81b854a2f8a97a63 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:12:b93fe4b2bed30f6662144a8f
-    const mindStormMelee = version && version.startsWith('com') ? -3 : -5;
+    const mindStormMelee = isCoMPlusVersion(version) ? -3 : -5;
     abilityStep('mindStorm', 'c', {
       writes: ['atk', 'def', 'res', ...(isModern ? attackWrites : rtbWrites)],
       when: u => !!u.mindStorm,
@@ -1346,7 +1348,7 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // same enchantment writing again in a different region, so the phase carries that distinction.
   // PROVENANCE[tactician]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:17:74a62c399fece2ea93dcbdc3 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:27:69075629fb02a3678e0526aa | Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:15:e1a9888013d858dd0217c1a9
   if (hasAbil(abilities, 'tactician') && isCoMPlus) {
-    const isWarlord = version && version.startsWith('com2_warlord');
+    const isWarlord = isWarlordVersion(version);
     if (isHeroUnit) {
       abilityStep('tactician', 'c', { ...afterWarp,
         writes: ['atk', 'def', 'res', ...(isCoM1 ? rtbWrites : attackWrites)],
@@ -1381,7 +1383,7 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // doubled (and Tactician also grants First Strike + Negate First Strike — see
   // applyTacticianWarlordEffects).
   // Phase d — UnitCalc.CAS!NOTANGLINGROOT!+2..+44 ": new bonus for Terrain bonus module, First Strike and Nagate First Strike require tactician to trigger :" "!ENDOFTACTICIANEFFECT!", with the doubled branch at UnitCalc.CAS!TACTICIANEFFECT!+2..+11 "IF ( ( (GETSTAT(U,AForester,0)>0) %AND TREE )" "}".
-  if (hasAbil(abilities, 'favoredTerrain') && version && version.startsWith('com2_warlord')) {
+  if (hasAbil(abilities, 'favoredTerrain') && isWarlordVersion(version)) {
     const mult = hasAbil(abilities, 'tactician') ? 2 : 1;
     // PROVENANCE[favoredTerrain]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:29:8a7eccc577a846564d7742f8
     abilityStep('favoredTerrain', 'd', { writes: ['def', 'toHit'],
@@ -1411,7 +1413,7 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // Resistance is +2. The helptext was stale at +1 until v1.5.12.6.2 corrected it; the shipped
   // helptext now agrees with the script. See `Reference docs/Source discrepancies.md` §6.
   // `CreateUnit.CAS!NOLOGISTIC!+7 ": new effect of Artificer retort, mechanical units gain magic weapon, +1 resistance, and land mechanical units get +1 movement :"`'s own comment is still stale at +1.
-  const isWarlord = version && version.startsWith('com2_warlord');
+  const isWarlord = isWarlordVersion(version);
   // Armorclad is a permanent mechanical hull upgrade, +6 Defense written to ABase. Two routes
   // reach it and both are cited: `CreateUnit.CAS!HASEVILPRESENCE!+92..+93 "SETENCHANTMENTFLAG(U,EncArmorClad,ABase,1);" "SETSTAT(U,SDefense,1,(GetStat(U,SDefense,1)+6));"` when the city builds the unit, and the
   // upgrade protocol at `OverlandEndTurn.CAS!NOTENGINEADDED!+6..+7 "SETENCHANTMENTFLAG(U,EncArmorClad,1,1);" "SETSTAT(U,SDefense,1,(GetStat(U,SDefense,1)+6));"` for a unit that predates the reform. The

@@ -76,8 +76,8 @@ const UNITTYPE_IDS = [
 ];
 
 function modernCombatSummonRealm(version, unittype) {
-  if (version === 'com2_1.05.11') return { 37: 'Nature', 113: 'Life' }[unittype] || null;
-  if (version === 'com2_warlord_1.5.12.9') {
+  if (isBaseCoM2Version(version)) return { 37: 'Nature', 113: 'Life' }[unittype] || null;
+  if (isWarlordVersion(version)) {
     return { 158: 'Nature', 211: 'Life' }[unittype] || null;
   }
   return null;
@@ -98,7 +98,7 @@ function modernCombatSummonRealm(version, unittype) {
 // `Load_Battle_Unit` returns, which `dos_stat_schedule.js` already executes at that boundary.
 // PROVENANCE[combatSummonedPermanent]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=the $005CBFF2 anchor review is recorded in Reference docs/Caster binary/R9-G1a-R2.evidence.md, but @Spells@CombatSummonUnit has no reviewed anchor manifest entry of its own; pointer=Reference docs/Caster binary/Spells.CombatSummonUnit.pas
 function combatSummonPermanentFantastic(input, version) {
-  if (!version || !version.startsWith('com2')) return false;
+  if (!isModernVersion(version)) return false;
   return !!(input.markedAbilities?.combatSummoned || input.innateAbilities?.combatSummoned);
 }
 
@@ -471,7 +471,7 @@ function legacyUnitTypeFromLiveRecord(u) {
 function isConstructCatapultUnit(u, abilities, version) {
   return !!(!!(abilities && abilities.combatSummoned)
     && !(u && u.ishero)
-    && version === 'com_6.08'
+    && isCoM1Version(version)
     && unittypeIs(version, u && u.unittype, 'catapult'));
 }
 
@@ -498,7 +498,7 @@ function isConstructCatapultUnit(u, abilities, version) {
 // step's own sibling falsifies (F267.6). Handing it the live record would be wrong for exactly the
 // reason the latch exists.
 function spiritLinkClearsPermanentFantastic(abilities, version, baseFantastic) {
-  return !!(version && version.startsWith('com2_warlord'))
+  return isWarlordVersion(version)
     && !!(abilities && abilities.spiritLink)
     && !!baseFantastic;
 }
@@ -538,8 +538,8 @@ function identityConversionSteps(u, abilities, version) {
   // `isFantasticBase` (`stats.js`) and not the running field this list's own steps write.
   // `training:raiseDead` is its only reader; see that step for why it wants the permanent one.
   const permanentFantastic = !!u.fantastic;
-  const isCoM1 = version === 'com_6.08';
-  const isModern = version && version.startsWith('com2_');
+  const isCoM1 = isCoM1Version(version);
+  const isModern = isModernVersion(version);
   const combatSummonedValue = !!(abilities && abilities.combatSummoned);
   const isConstructCatapult = isConstructCatapultUnit(u, abilities, version);
   const isCoM1SummonBranch = isCoM1 && combatSummonedValue && !isConstructCatapult;
@@ -558,7 +558,7 @@ function identityConversionSteps(u, abilities, version) {
   // One predicate for Spirit Link's two conversions: both blocks gate on the same
   // `GetEnchantmentFlag(U,EncSpiritLink,1)`, and neither tests the unit's realm or Fantastic
   // state, so the pair is a set/clear of one flag rather than two separately conditioned writes.
-  const spiritLinkActive = !!(version && version.startsWith('com2_warlord'))
+  const spiritLinkActive = isWarlordVersion(version)
     && !!(abilities && abilities.spiritLink);
 
   return [
@@ -1474,9 +1474,9 @@ function markedImmunitySteps(marked) {
 // STAT-FORMULA[curseImmunityRefusal]
 // PROVENANCE[curseImmunityRefusal]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Combat.ResolutionHelpers.pas@span:2:52d7a21af8d678318152f8fc | Reference docs/Caster binary/Combat.ResolutionHelpers.pas@span:3:402d57bfe8325957749d4792 | Reference docs/DOS reconstructed/combat.c@span:4:1a301c9fa03a6936a7e8bf35 | Reference docs/DOS reconstructed/combat.c@span:10:e890804f95697a32ae069372
 function curseRefusedByImmunity(record, key, version, eyeOfHeaven) {
-  const eye = !!(version && version.startsWith('com2_warlord') && eyeOfHeaven);
+  const eye = isWarlordVersion(version) && eyeOfHeaven;
   const trueSight = !!record.trueSight
-    || (version && version.startsWith('com2_')
+    || (isModernVersion(version)
       ? !!(record.EnchantmentFlags?.EncTrueSight
         || record.CombatEnchantmentFlags?.EncTrueSight
         || record.OverlandEnchantmentFlags?.EncTrueSight)
@@ -1655,12 +1655,12 @@ function requiredModernEnchantmentFlag(key, version) {
 }
 
 function curseCastSteps(version, marked, eyeOfHeaven) {
-  const isWarlord = !!(version && version.startsWith('com2_warlord'));
+  const isWarlord = isWarlordVersion(version);
   // C02.D: the three DOS builds store a battle curse in `BATTLE_UNIT.Combat_Effects`, not in a
   // scalar record field. C02.M: the two modern builds store one in
   // `BaseUnits[].CombatEnchantmentFlags`. Only `shatter` is migrated on either side; the rest of
   // this list still takes the synthetic scalar on every build.
-  const dos = !!(version && !version.startsWith('com2_'));
+  const dos = isDOSVersion(version);
   // The body every one of them has: the mark is the value, and the immunities on the record at
   // this position are the gate. Written once so a step cannot fire without the gate that admits
   // it, the way `immunityStrippedCurses` used to serve the strip's gate and write together.
@@ -1790,7 +1790,7 @@ function curseCastSteps(version, marked, eyeOfHeaven) {
 // Warlord's five non-cast routes to the flag tests hero, and its Fantastic term is F245's declared
 // hybrid rather than a match for either entrance.
 function disciplineCastTargetAdmitted(u, version) {
-  const isWarlord = !!(version && version.startsWith('com2_warlord'));
+  const isWarlord = isWarlordVersion(version);
   if (u.fantastic) return false;
   return isWarlord ? true : !u.ishero;
 }
@@ -2229,7 +2229,7 @@ function unitEnchantmentPresent(record, version, key, permanent) {
   // caller asking *this* function about such a key gets `false` and must ask the other one.
   // `false` rather than a throw, because the granted-ability projection (`stats.js`) depends on it.
   if (!field) return false;
-  if (version.startsWith('com2_')) {
+  if (isModernVersion(version)) {
     // Fail loud rather than defaulting: an entry that names no modern flag and no `versions` has
     // not said whether this build carries it, and answering `false` would be inventing the answer.
     if (!field.modern) {
@@ -2252,7 +2252,7 @@ function unitEnchantmentPresent(record, version, key, permanent) {
 // One native writer per cast, shared by the admitted handler and F279.5's temporary
 // flat placement. Admission and continuation belong to the positioned caller.
 function elementalCastSteps(version, marked) {
-  const modern = version.startsWith('com2_');
+  const modern = isModernVersion(version);
   const cast = key => ({
     sourceId: key, sourceLabel: key === 'resistElements' ? 'Resist Elements' : 'Elemental Armor',
     writes: [modern ? 'CombatEnchantmentFlags' : 'enchantments'], recordValues: true,
@@ -2276,7 +2276,7 @@ function elementalCastSteps(version, marked) {
 // Aggregate readers remain engine-owned so a marked card cannot publish a protection without a
 // native source carrier.
 function protectionCastStep(version, marked, key) {
-  const modern = version.startsWith('com2_');
+  const modern = isModernVersion(version);
   const labels = { bless: 'Bless', holyArmor: 'Holy Armor', invulnerability: 'Invulnerability' };
   return { sourceId: key, sourceLabel: labels[key],
     writes: [modern ? 'CombatEnchantmentFlags' : 'enchantments'], recordValues: true,
@@ -2296,7 +2296,7 @@ function protectionCastStep(version, marked, key) {
 // asks `unitEnchantmentFieldFor` and halts on a missing carrier rather than writing a slot some
 // other effect owns.
 function physicalSkinCastSteps(version, marked) {
-  const modern = version.startsWith('com2_');
+  const modern = isModernVersion(version);
   const labels = { ironSkin: 'Iron Skin', stoneSkin: 'Stone Skin', giantStrength: 'Giant Strength' };
   const cast = key => ({
     sourceId: key, sourceLabel: labels[key],
@@ -2350,7 +2350,7 @@ function physicalSkinCastSteps(version, marked) {
 // is out of scope — so `buffs:endurance:cast` is SCOPE_COM_PLUS and MoM's origin table gives the
 // key no row.
 function lifeBuffCastSteps(version, marked) {
-  const modern = version.startsWith('com2_');
+  const modern = isModernVersion(version);
   const labels = { endurance: 'Endurance', lionheart: 'Lionheart' };
   const modernLayer = { endurance: 'OverlandEnchantmentFlags', lionheart: 'CombatEnchantmentFlags' };
   const cast = key => ({
@@ -2396,8 +2396,8 @@ function lifeBuffCastSteps(version, marked) {
 // same way. On DOS it is the battle enchantment mask, CoM 1 being the one DOS build with the
 // carrier at all.
 function terrainLinkCastSteps(version, marked) {
-  const modern = version.startsWith('com2_');
-  const warlord = version === 'com2_warlord_1.5.12.9';
+  const modern = isModernVersion(version);
+  const warlord = isWarlordVersion(version);
   const modernLayer = warlord ? 'CombatEnchantmentFlags' : 'OverlandEnchantmentFlags';
   return [
     // PROVENANCE[landLinking:cast]: UNVERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=the consumer is reconstructed on both engine families - `unitcalc.c` com1:0x8F75C writes the Fantastic-gated melee/defence/breath package, and `Units.RecalculateUnits.pas` $005A09FB..$005A0D03 writes the modern one - and both modern builds' `spells.ini` [16] fixes the record's SpellTypeGroup (1) and EnchantmentID (19), with the CastingLocation byte differing between them (1 on base CoM2, 2 on Warlord), which is what the modern admission and the store layer are read off. What is unverified is the cast's own write of its own carrier: no supported source reconstructs one, no SPELLDAT class or SI is recorded for Land Linking on the DOS side, and that the card's mark is evidence the cast landed is the calculator's own assumption, stated in CLAUDE.md under Damage calculator purpose and non-goals; pointer=Reference docs/Script source/CoM2 1.05.11 base/spells.ini
@@ -2441,7 +2441,7 @@ function terrainLinkCastSteps(version, marked) {
 //
 // On DOS it is the battle enchantment mask, CoM 1 being the one DOS build with the carrier at all.
 function animatedCastSteps(version, marked) {
-  const modern = version.startsWith('com2_');
+  const modern = isModernVersion(version);
   return [
     // PROVENANCE[animated:cast]: UNVERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=the consumer is reconstructed on both engine families - `unitcalc.c` com1:0x8F4D0 writes the melee/ranged/defence/to-hit package with its Weapon Immunity and identity grants, and `Units.RecalculateUnits.pas` $0059F7D8..$0059FBD0 writes the modern one - and both modern builds' `spells.ini` [195] fixes the record's SpellTypeGroup (5) and CastingLocation (254, the legend's combat-only), which is what the store layer is read off. What is unverified is the cast's own write of its own carrier and its admission: [195] is group 5, the legend's bare "Other", and carries no EnchantmentID, no shipped script writes EncAnimated as an Animate Dead cast, the census files the DOS cast backing store as G-C and the modern one as MG-cast, and that the card's mark is evidence the cast landed is the calculator's own assumption, stated in CLAUDE.md under Damage calculator purpose and non-goals; pointer=Reference docs/Script source/CoM2 1.05.11 base/spells.ini
     statStep({ id: 'animated:cast', phase: 'buffs',
@@ -2574,7 +2574,7 @@ function blackChannelsCastSteps(version, marked) {
 // no enchantment flag, so `training:raiseDead` is that engine's whole representation and F249 owns
 // its rank.
 function raiseDeadCastSteps(version, marked) {
-  if (!version.startsWith('com2_')) return [];
+  if (!isModernVersion(version)) return [];
   return [
     // PROVENANCE[raiseDead:cast]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Spells.InitializeCombatSpellcasting.pas@span:28:deb5b65ff17f3f2812792a90
     statStep({ id: 'raiseDead:cast', phase: 'buffs',
@@ -2630,8 +2630,8 @@ function rustTargetTrainingSteps() {
 // Native presence stores at the temporary flat placement. F279.5 removes that
 // placement once admission and the complete invocation closure are qualified.
 function remainingRustTargetCastSteps(version, marked) {
-  const modern = version.startsWith('com2');
-  const isWarlord = version === 'com2_warlord_1.5.12.9';
+  const modern = isModernVersion(version);
+  const isWarlord = isWarlordVersion(version);
   const labels = { guardianWind: 'Guardian Wind', flameBlade: 'Flame Blade', fieryFury: 'Fiery Fury' };
   // C08.M: Fiery Fury's flag is named here rather than in `UNIT_ENCHANTMENT_FIELDS`, and that is
   // a statement about the key, not a shortcut. That map is the set of carriers every version can
@@ -2725,9 +2725,9 @@ function modernHasteCastBody(version, marked) {
 }
 
 function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
-  const isWarlord = !!(version && version.startsWith('com2_warlord'));
-  const isCoM2 = !!(version && version.startsWith('com2'));
-  const isCoM1 = version === 'com_6.08';
+  const isWarlord = isWarlordVersion(version);
+  const isCoM2 = isModernVersion(version);
+  const isCoM1 = isCoM1Version(version);
   const cast = marked || {};
   const flag = (key, label) => ({ sourceId: key, sourceLabel: label, writes: [key],
     when: () => !!cast[key],
@@ -3275,7 +3275,7 @@ const NO_OUTLANDER_REFORM = Object.freeze({
 // block is Xenoveterinary's `IF FANTASTIC(U)` (`UnitCalcPre.CAS!COMRADENOTSURVIVE!+16 "IF FANTASTIC(U) THEN {"`),
 // and that term is not here either: it is the positional `when` of `b:outlanderXenoveterinary`.
 function deriveOutlanderReformRecord(abilities, version, isHero = false) {
-  if (!version || !version.startsWith('com2_warlord')) {
+  if (!isWarlordVersion(version)) {
     return { abilities, reform: NO_OUTLANDER_REFORM };
   }
 
