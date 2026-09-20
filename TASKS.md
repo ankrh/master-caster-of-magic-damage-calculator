@@ -28,8 +28,7 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 6 | **F145.6** | Route the 44 migration-ledger comparisons after `cast_execution.js:4550` through the predicates. Needs F145.5. Category: other (structural refactor). |
-| 6a | **F145.7** | Route the 37 remaining comparisons in other calculator sources through the predicates. Needs F145.5. Category: other (structural refactor). |
+| 6 | **F145.7** | Route the 37 remaining comparisons in other calculator sources through the predicates. Needs F145.5. Category: other (structural refactor). |
 | 7 | **F294** | `DOS_SPECIALS_FLAGS` is a second home for the DOS enchantment masks. |
 | 8 | **F306** | `['fear','immolation']` is restated at seven sites with no single home. |
 | 9 | **F302** | PROVENANCE anchors are blind to logic changes. |
@@ -975,9 +974,9 @@ F145.4 routed the remaining active comparisons in `stats.js`, `stats_sequence.js
 `dos_stat_schedule.js`, `engine.js`, and `combat_phases.js`. F145.5 routed 112
 cast-handler and main-execution comparisons through `cast_execution.js:4550` and
 reused the canonical scopes for carrier membership in `stats_identity.js`.
-Remaining approved scopes are **F145.6** (44 later cast migration-ledger
-comparisons) and **F145.7** (37 comparisons in other sources). These are
-category **other (structural refactor)**.
+F145.6 routed the 44 later cast migration-ledger comparisons. The remaining
+approved scope is **F145.7** (37 comparisons in other sources), category
+**other (structural refactor)**.
 
 ## Structure and duplication
 

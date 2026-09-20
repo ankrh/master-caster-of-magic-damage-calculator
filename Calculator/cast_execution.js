@@ -4565,7 +4565,7 @@ function qualifyUnitCastInputs(input, program) {
   const domain = unitCastDomain(input);
   const elementalEvidence = 'Reference docs/F272.3.elemental-casts.md';
   const evidence = unittypeIs(input.version, domain.identity.unittype, 'golem')
-    ? 'Reference docs/F251.3.golem-protection.md' : input.version === 'com2_warlord_1.5.12.9' && input.markedAbilities?.sanctify
+    ? 'Reference docs/F251.3.golem-protection.md' : isWarlordVersion(input.version) && input.markedAbilities?.sanctify
     ? 'Reference docs/F273.1c.sanctify-execution.md' : 'Reference docs/F279.3b.holy-weapon-pilot.md';
   const inputRoots = new Set(['version', 'prefix', 'identity', 'name', 'unitType', 'race',
     'level', 'weapon', 'armor', 'rtbType', 'figs', 'atk', 'rtb', 'modernAttacks', 'def', 'res',
@@ -4642,7 +4642,7 @@ function qualifyUnitCastInputs(input, program) {
       // through to the exclusion below. The prepared record is not built at this point, so the
       // assumption is named rather than tested.
       if (cell.producers.every(producer => producer === 'step:training:transmuteEquipment:materialGrant')
-          && input.version === 'com2_warlord_1.5.12.9'
+          && isWarlordVersion(input.version)
           && input.weapon === 'adamantium' && input.armor === 'orihalcon') {
         program.coverage[cell.key] = { implemented: true,
           evidence: 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS' };
@@ -4666,78 +4666,78 @@ function qualifyUnitCastInputs(input, program) {
         // inert. `d:guardianWind:permanent` is the one that stays inert whatever is marked: it
         // reads the *permanent* layer (`GETENCHANTMENTFLAG(U,EncGuardianWind,1)`, UnitCalc.CAS),
         // which the Glider creation grant writes and a combat cast never does.
-        || (producer === 'step:c:guardianWind:enchantment' && input.version.startsWith('com2')
+        || (producer === 'step:c:guardianWind:enchantment' && isModernVersion(input.version)
           && (!!input.markedAbilities?.guardianWind || domain.identity.unittype !== 360))
         // `b:fieryFury` never blocks a modern row, for one of two reasons depending on the mark:
         // unmarked it is inert, and marked it is reached by the admitted cast that writes the
         // carrier its `when` reads. Only Warlord builds the step at all (`steps.js`).
-        || (producer === 'step:b:fieryFury' && input.version.startsWith('com2'))
+        || (producer === 'step:b:fieryFury' && isModernVersion(input.version))
         || (producer === 'step:d:guardianWind:permanent'
-          && input.version.startsWith('com2') && domain.identity.unittype !== 360)
+          && isModernVersion(input.version) && domain.identity.unittype !== 360)
         || excludedProducer(producer))) program.coverage[cell.key] = {
         evidence, excludes: () => true };
     } else if (unittypeIs(input.version, domain.identity.unittype, 'golem')
         && cell.category === 'innateAbilities' && golemCastInnateCovered(input.version, cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true, evidence: 'Reference docs/F251.3.golem-protection.md' };
-    } else if (!input.version.startsWith('com2') && cell.category === 'innateAbilities'
+    } else if (!isModernVersion(input.version) && cell.category === 'innateAbilities'
         && DOS_CAST_GAZE_SELECTOR_KEYS.includes(cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/combat.c' };
-    } else if (!input.version.startsWith('com2') && cell.category === 'innateAbilities'
+    } else if (!isModernVersion(input.version) && cell.category === 'innateAbilities'
         && DOS_CAST_RIDER_KEYS.includes(cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/combat.c' };
-    } else if (!input.version.startsWith('com2')
+    } else if (!isModernVersion(input.version)
         && ['markedAbilities', 'innateAbilities'].includes(cell.category)
         && dosAuraAbilityKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
-    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
         && dosG01AbilityKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // G01.D. Each is a compiled battlefield block of `BU_Apply_Specials` and its recompute,
       // already positioned by the DOS schedule; the step bodies carry the block addresses.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
-    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
         && dosC09KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C09.a.D. Each consumer is a compiled block of `BU_Apply_Specials` whose address the step
       // body carries; the admission is the non-class DOS form, for the reason stated at the scope
       // helper — no SPELLDAT class exists for any of the three.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
-    } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC09KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C09.a.M. `spells.ini` [24] supplies the group and F264.1 supplies what the group's gate
       // reads; the +5 consumer is `Units.RecalculateUnits.pas` $005A091D.
       program.coverage[cell.key] = { implemented: true,
         evidence: modernC09Evidence(input.version) };
-    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
         && dosC09bKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C09.b.D. Each consumer is a compiled block of `BU_Apply_Specials` whose address the step
       // body carries; the admission is the non-class DOS form, for the reason stated at the scope
       // helper — no SPELLDAT class exists for either spell on any DOS build.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
-    } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC09bKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C09.b.M. `spells.ini` [123] and [141] supply the groups and casting locations, and
       // F264.1 supplies what the group's gate reads; the consumers are
       // `Units.RecalculateUnits.pas` $0059EC03 (Endurance) and $005A04A9 (Lionheart).
       program.coverage[cell.key] = { implemented: true,
         evidence: modernC09bEvidence(input.version) };
-    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
         && dosC09cKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C09.c.D. The consumer is CoM 1's compiled block at com1:0x8F75C, whose address the step
       // body carries; the admission is the non-class DOS form, no SPELLDAT class existing for it.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
-    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
         && dosC05aKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C05.a.D. The consumer is CoM 1's compiled block at com1:0x8F4D0, whose address the step
       // body carries; the admission is the non-class DOS form, no SPELLDAT class existing for it.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
-    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
         && dosC01KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C01.D. The consumers are MoM's compiled combat blocks — 131:0x990C7/0x990D5,
       // 131:0x9A728 / 160:0x9A728, 131:0x870D4 and 131:0x80DBB — whose addresses the carrier entry
@@ -4745,7 +4745,7 @@ function qualifyUnitCastInputs(input, program) {
       // existing for it.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/combat.c' };
-    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
         && dosC04KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C04.D. The consumers are MoM's compiled blocks — 131:0x8F3FA for the stat and identity
       // half and 131:0x8E6EC/0x8E91F for the two hit point helpers — whose addresses the step
@@ -4754,7 +4754,7 @@ function qualifyUnitCastInputs(input, program) {
       // form, its eligibility tests sitting outside the reconstructed overland unit.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/overland.c' };
-    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
         && dosC02KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C02.D. Unlike its three DOS neighbours above this cell needs no non-class form: A32 gives
       // the spell a recorded SPELLDAT class, 16, and its human target type, 11, so the admission
@@ -4763,7 +4763,7 @@ function qualifyUnitCastInputs(input, program) {
       // 131:0x90AD1 / 160:0x90AD1 / com1:0x907DC, whose addresses the step bodies carry.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/A32.evidence.md' };
-    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
         && dosC03KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C03.D. The evidence is the Method B reconstruction of the spell's own writer: SPELLDAT
       // record 89 routes through the dispatcher at [81F4C,81F6F) to the class-5 entry at 0x82B84
@@ -4774,7 +4774,7 @@ function qualifyUnitCastInputs(input, program) {
       // 1.31's and 1.60's, and CoM 1 performs none of it. See the handler block above.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/F250.3.warp.evidence.md' };
-    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
         && dosC10aKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C10.a.D. The evidence is **consumer-side**, and it is the weakest cited on any DOS row
       // here: `BUE_HASTE` 0x0800 is bound by `unitcalc.c`:117 and by the four repeat gates at
@@ -4784,7 +4784,7 @@ function qualifyUnitCastInputs(input, program) {
       // inherited non-class DOS form and the handler block above says so.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/combat.c' };
-    } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC02KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C02.M. Each build's own `spells.ini` row supplies the enchantment id (11) and the casting
       // location (255, combat only) that forces the layer, and the group that decides whether the
@@ -4793,7 +4793,7 @@ function qualifyUnitCastInputs(input, program) {
       // `if U.EnchantmentFlags[EncShatter] then` at `Units.RecalculateUnits.pas`:2341.
       program.coverage[cell.key] = { implemented: true,
         evidence: modernC02Evidence(input.version) };
-    } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC01KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C01.M. `spells.ini` [41] supplies the group (1) and the casting location (2, the legend's
       // "same as 0"), identically in both modern builds, and F264.1 supplies what the group's gate
@@ -4801,7 +4801,7 @@ function qualifyUnitCastInputs(input, program) {
       // over the bonus `MODDING.INI` supplies.
       program.coverage[cell.key] = { implemented: true,
         evidence: modernC01Evidence(input.version) };
-    } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC10aKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C10.a.M. Each build's own `spells.ini` [77] supplies the group (1, the friendly unit buff
       // with no target predicate), the enchantment id (15) and the casting location that decides
@@ -4813,14 +4813,14 @@ function qualifyUnitCastInputs(input, program) {
       // same gap the DOS sibling carries.
       program.coverage[cell.key] = { implemented: true,
         evidence: modernC10aEvidence(input.version) };
-    } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC09cKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C09.c.M. Each build's own `spells.ini` [16] supplies the group and the casting location
       // that decides the arm, and F264.1 supplies what the group's gate reads; the consumer is
       // `Units.RecalculateUnits.pas` $005A09FB.
       program.coverage[cell.key] = { implemented: true,
         evidence: modernC09cEvidence(input.version) };
-    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
         && dosC08KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C08.D. The two casts are evidenced by their own SPELLDAT records and the class-1/15
       // resolver; Metal Fires by the compiled MoM battlefield block its step already carries.
@@ -4828,7 +4828,7 @@ function qualifyUnitCastInputs(input, program) {
         evidence: dosBladeWindKeyInScope(input.version, cell.category, cell.key.split(':')[1])
           ? 'Reference docs/DOS reconstructed/P1.3.evidence.md; Reference docs/DOS reconstructed/F272.3-source.evidence.md'
           : 'Reference docs/DOS reconstructed/unitcalc.c' };
-    } else if (!input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
         && dosG03AbilityKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // G03.D. Blur's whole engine body is the `BU_ProcessAttack` block that reads
       // `combat_enchantments[BLUR_ATTKR/BLUR_DFNDR]`; Blazing March's is CoM 1's battlefield block
@@ -4836,7 +4836,7 @@ function qualifyUnitCastInputs(input, program) {
       // write to cover, which is the whole of why these cells qualify without a handler.
       program.coverage[cell.key] = { implemented: true,
         evidence: dosG03Evidence(cell.key.split(':')[1]) };
-    } else if (!input.version.startsWith('com2') && cell.key.startsWith('input:')
+    } else if (!isModernVersion(input.version) && cell.key.startsWith('input:')
         && dosG03ContextKeyInScope(input.version, cell.key.slice(6).split('.')[0])) {
       // G03.D. Chaos Surge's constructor blocks and Wall of Fire on every DOS build, whose only
       // DOS reads are outside every unit-stat routine.
@@ -4857,10 +4857,10 @@ function qualifyUnitCastInputs(input, program) {
       // city term is the strategic-combat siege bonus and is out of scope; see the long comment on
       // `dosG03ContextKeyInScope`'s neighbour above for why that is settled rather than assumed.
       program.coverage[cell.key] = { implemented: true,
-        evidence: input.version.startsWith('com2')
+        evidence: isModernVersion(input.version)
           ? 'Reference docs/Caster binary/CoM2 binary - resolution helpers.md'
           : 'Reference docs/DOS reconstructed/combat.c' };
-    } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernG03AbilityKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // G03.M. Blur's body is the `ApplyAttack` reduction, outside every recompute; Blazing
       // March's is `Units.RecalculateUnits.pas`:2059-2076 and the garrison package the
@@ -4868,31 +4868,31 @@ function qualifyUnitCastInputs(input, program) {
       // record write — `EncMagic` — now make it in the step, so there is still no handler to add.
       program.coverage[cell.key] = { implemented: true,
         evidence: modernG03Evidence(input.version, cell.key.split(':')[1]) };
-    } else if (input.version.startsWith('com2') && cell.key.startsWith('input:')
+    } else if (isModernVersion(input.version) && cell.key.startsWith('input:')
         && modernG03ContextKeyInScope(input.version, cell.key.slice(6).split('.')[0])) {
       // G03.M. As on the DOS side this clause refines an evidence locator and refuses nothing:
       // both keys are in `inputRoots`, so the generic clause below already covers them. What
       // qualified them is the `unitCastDomain` exemption.
       program.coverage[cell.key] = { implemented: true,
         evidence: modernG03Evidence(input.version, cell.key.slice(6).split('.')[0]) };
-    } else if (!input.version.startsWith('com2') && cell.key.startsWith('input:')
+    } else if (!isModernVersion(input.version) && cell.key.startsWith('input:')
         && DOS_AURA_CONTEXT_KEYS.includes(cell.key.slice(6).split('.')[0])
         && dosAuraContextKeyInScope(input.version, cell.key.slice(6).split('.')[0])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
-    } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernAuraAbilityKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: modernAuraAbilityEvidence(cell.key.split(':')[1]) };
-    } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernG01AbilityKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // G01.M. Each is a compiled combat-global block of the modern recalculation, or a Warlord
       // script arm layered on one; the step bodies carry the addresses and the CAS anchors.
       program.coverage[cell.key] = { implemented: true, evidence: modernG01Evidence(input.version) };
-    } else if (input.version.startsWith('com2') && cell.key.startsWith('input:')
+    } else if (isModernVersion(input.version) && cell.key.startsWith('input:')
         && modernG01ContextKeyInScope(input.version, cell.key.slice(6).split('.')[0])) {
       program.coverage[cell.key] = { implemented: true, evidence: modernG01Evidence(input.version) };
-    } else if (input.version.startsWith('com2') && cell.category === 'markedAbilities'
+    } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC08KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C08.M. Each key's own `spells.ini` record supplies the group, and F264.1 supplies what
       // the group's gate reads. F282's Fiery Fury needs no special case: its combat cast is
@@ -4905,7 +4905,7 @@ function qualifyUnitCastInputs(input, program) {
       // what the group's gate reads, and F250.2 the store its route takes.
       program.coverage[cell.key] = { implemented: true,
         evidence: modernC11Evidence(cell.key.split(':')[1]) };
-    } else if (input.version.startsWith('com2') && cell.category === 'innateAbilities'
+    } else if (isModernVersion(input.version) && cell.category === 'innateAbilities'
         && MODERN_CAST_RIDER_KEYS.includes(cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/Script source/CAS reference/Typedec.pas' };
@@ -4917,12 +4917,12 @@ function qualifyUnitCastInputs(input, program) {
       // (`stoninggaze`/`deathgaze` through `nativeKillGazeField`, `doomgaze` through its own
       // `max(0, …)`, which is right for a non-negative strength whose absence is 0), so all three
       // are covered together.
-    } else if (input.version.startsWith('com2') && cell.category === 'innateAbilities'
+    } else if (isModernVersion(input.version) && cell.category === 'innateAbilities'
         && MODERN_CAST_GAZE_KEYS.includes(cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/Caster binary/Combat.AttackAndWallHelpers.pas' };
     } else if (cell.category === 'innateAbilities'
-        && input.version === 'com2_warlord_1.5.12.9'
+        && isWarlordVersion(input.version)
         && MODERN_CUSTOM_ATTRIBUTE_KEYS.includes(cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/Script source/Warlord 1.5.12.9/MASTER.CAS' };
@@ -4937,9 +4937,9 @@ function qualifyUnitCastInputs(input, program) {
         evidence: 'Reference docs/Script source/Warlord 1.5.12.9/MASTER.CAS; Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS' };
     } else if (cell.category === 'innateAbilities'
         && NATIVE_INNATE_KEYS.includes(cell.key.split(':')[1])
-        && (input.version.startsWith('com2') || !cell.key.endsWith(':lightningResist'))) {
+        && (isModernVersion(input.version) || !cell.key.endsWith(':lightningResist'))) {
       program.coverage[cell.key] = { implemented: true,
-        evidence: input.version.startsWith('com2')
+        evidence: isModernVersion(input.version)
           ? 'Reference docs/Script source/CAS reference/Typedec.pas'
           : 'Reference docs/DOS reconstructed/combat.c' };
     } else if (cell.category === 'markedAbilities'
@@ -4956,16 +4956,16 @@ function qualifyUnitCastInputs(input, program) {
       'markedAbilities:resistElements', 'markedAbilities:elementalArmor',
       'markedAbilities:trueSight', 'markedAbilities:eyeOfHeaven',
       'markedAbilities:bless', 'markedAbilities:holyArmor', 'markedAbilities:invulnerability',
-      ...(input.version.startsWith('com2') ? ['markedAbilities:fear', 'innateAbilities:fear',
+      ...(isModernVersion(input.version) ? ['markedAbilities:fear', 'innateAbilities:fear',
         'markedAbilities:immolation', 'innateAbilities:immolation'] : []),
-      ...(input.version === 'com2_warlord_1.5.12.9' ? ['markedAbilities:sanctify', 'innateAbilities:clergy',
+      ...(isWarlordVersion(input.version) ? ['markedAbilities:sanctify', 'innateAbilities:clergy',
         'innateAbilities:mechanical', 'innateAbilities:sapiens',
         'markedAbilities:spiritLink', 'markedAbilities:destiny', 'markedAbilities:rust',
         'markedAbilities:lavaSmelterResistElements', 'markedAbilities:lavaSmelterElementalArmor'] : [])].includes(cell.key)
       || /^(?:markedAbilities|innateAbilities):(?:combatSummoned|survivalInstinct|charmOfLife)$/.test(cell.key)
       || (cell.key.startsWith('input:') && inputRoots.has(cell.key.slice(6).split('.')[0]))) {
       program.coverage[cell.key] = { implemented: true, evidence: /^(?:markedAbilities|innateAbilities):combatSummoned$/.test(cell.key)
-          ? (input.version.startsWith('com2')
+          ? (isModernVersion(input.version)
             ? 'Reference docs/Caster binary/Spells.CombatSummonUnit.pas'
             : 'Reference docs/DOS reconstructed/R6.2f.evidence.md')
           : cell.key === 'markedAbilities:holyArms'
@@ -4974,7 +4974,7 @@ function qualifyUnitCastInputs(input, program) {
           || (['records', 'publication'].includes(cell.key) && (input.markedAbilities?.resistElements || input.markedAbilities?.elementalArmor
             || input.markedAbilities?.bless || input.markedAbilities?.holyArmor || input.markedAbilities?.invulnerability))
           ? elementalEvidence : evidence,
-        ...(cell.key === 'externalScope' && input.version === 'com2_warlord_1.5.12.9'
+        ...(cell.key === 'externalScope' && isWarlordVersion(input.version)
           && input.markedAbilities?.sanctify ? {
             evidence: evidence + '#cleanup-and-world-validity-boundary',
             scope: 'Unit-stat/admission projection conditional on normal surviving preparation: no scanned unit reaches death/report/error calls, unchanged survival environment, and valid bounded nonaliasing runtime storage. No terrain/stack default or whole-world equivalence.',
