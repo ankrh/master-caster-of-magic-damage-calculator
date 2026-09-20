@@ -23,11 +23,12 @@
 // ## How the rewrite is safe
 //
 // The fixture files are ~10,000 lines of hand-authored `desc` and `vacuity` prose. The rewrite is
-// textual and touches exactly one line per fixture - the single-line `expected: { ... },` - and the
-// mean's own *text* is carried across verbatim, so `3.000` stays `3.000` and never becomes `3`.
-// Every other byte of the file is untouched. Three guards stand behind that: the fixture names read
-// out of the text must be exactly the keys of `PRESETS`, the number of `expected` lines rewritten
-// must equal the number of fixtures that state one, and no fixture may be declared twice.
+// textual and touches only a fixture's `expected: { ... },` block. A multi-line block keeps its
+// line split when its fields still fit; the mean's own *text* is carried across verbatim, so
+// `3.000` stays `3.000` and never becomes `3`. Every other byte of the file is untouched. Three
+// guards stand behind that: the fixture names read out of the text must be exactly the keys of
+// `PRESETS`, the number of `expected` blocks rewritten must equal the number of fixtures that state
+// one, and no fixture may be declared twice.
 //
 // It is idempotent by construction - a block that already carries its spreads is rebuilt to the
 // same text - which is what makes `--check` a determinism test rather than a diff of two runs.
@@ -39,20 +40,17 @@ const {
 } = require('./calculator_sources');
 const { ORIGIN, prepareRealm, evaluatePreset } = require('./preset_evaluation');
 
-// The `expected: { ... },` line, which every fixture in the corpus states on one line. A fixture
-// that ever states it across several would not match, and the "one rewrite per fixture" guard below
-// is what turns that into a halt rather than a silent skip.
+// A canonical one-line expectation, used after a block has been parsed and rewritten.
 const EXPECTED_LINE = /^(\s*)expected: \{(.*)\},\s*$/;
+const EXPECTED_START = /^(\s*)expected: \{/;
+const EXPECTED_END = /\},\s*$/;
+const EXPECTED_BLOCK = /^(\s*)expected: \{([\s\S]*)\},\s*$/;
 // A fixture's own key: two spaces of indent inside `definePresets({ ... })`. Nested objects (`a:`,
 // `b:`, `vacuity:`) are indented further, so they cannot be mistaken for one.
 const FIXTURE_KEY = /^ {2}([A-Za-z0-9_$]+): \{\s*$/;
-// Anything that *looks* like the start of an expectation, whether or not it is one this tool can
-// rewrite. A line-oriented rewrite is blind to comments and template literals: a commented-out
-// `expected: { dmgToB: 123.000 },` sitting above a real multi-line block is matched by
-// `EXPECTED_LINE` while the real block is not, so the tool rewrites the comment, counts it, and
-// leaves the expectation the runners actually read untouched (GPT review of F268.3, finding 4).
-// Requiring exactly one loose match per fixture, and requiring it to be the strict one, is what
-// makes that construct a halt instead of a silent miss. The corpus's `vacuity` prose says
+// Anything that *looks* like the start of an expectation. A textual rewrite is blind to comments
+// and template literals: a commented-out `expected:` above the real block must halt rather than
+// count as the fixture's expectation (GPT review of F268.3, finding 4). The corpus's prose says
 // "version-dead is expected:" mid-sentence, which this does not match because it is anchored.
 const LOOSE_EXPECTED = /^\s*expected\s*:/;
 
@@ -95,6 +93,7 @@ const EXPECTED_KEYS = new Set([
   ...SIDES.flatMap(side => [side.mean, side.sd]),
   ...CATEGORY_FIELDS.flatMap(entry => [entry.mean, entry.sd]),
 ]);
+const EXPECTED_FIELD = new RegExp(`\\b(?:${[...EXPECTED_KEYS].join('|')})\\s*:`, 'g');
 
 // The pair a fixture should state for one category field, or `null` where it equals that field's
 // default and is therefore written as an absence. Four of the five default to zero; `regularDamage`
@@ -224,6 +223,30 @@ function rewriteExpected(name, indent, inner, evaluated) {
   return `${indent}expected: { ${parts.join(', ')} },`;
 }
 
+// Keep an author's multi-line split where the rewritten fields still fill each earlier line.
+// If generated category pairs disappear, a single canonical line is safer than empty comma lines.
+function layoutExpected(canonical, sourceLines) {
+  if (sourceLines.length === 1) return [canonical];
+  const match = EXPECTED_LINE.exec(canonical);
+  const parts = match[2].trim() ? match[2].trim().split(', ') : [];
+  const counts = sourceLines.slice(0, -1).map(line =>
+    [...line.matchAll(EXPECTED_FIELD)].length);
+  if (counts.some(count => count === 0)
+      || counts.reduce((total, count) => total + count, 0) >= parts.length) {
+    return [canonical];
+  }
+  const laidOut = [];
+  let next = 0;
+  for (let i = 0; i < sourceLines.length; i++) {
+    const count = i === sourceLines.length - 1 ? parts.length - next : counts[i];
+    const prefix = i === 0 ? `${match[1]}expected: { ` : /^\s*/.exec(sourceLines[i])[0];
+    const suffix = i === sourceLines.length - 1 ? ' },' : ',';
+    laidOut.push(prefix + parts.slice(next, next + count).join(', ') + suffix);
+    next += count;
+  }
+  return laidOut;
+}
+
 function main() {
   const args = process.argv.slice(2);
   for (const arg of args) {
@@ -247,38 +270,46 @@ function main() {
     const lines = original.split('\n');
     let current = null;
     let changed = false;
+    const edits = [];
     // Two passes over the fixture's own lines rather than one over the file: the ambiguity guard
     // has to see *every* candidate inside a fixture before rewriting any of them, which a
     // rewrite-as-you-go walk cannot (it has already written by the time the second candidate
     // appears).
     let candidates = [];
-    const closeFixture = () => {
+    const closeFixture = (endExclusive = lines.length) => {
       if (!current) { candidates = []; return; }
       if (candidates.length !== 1) {
         throw new Error(`generate_preset_stdev: fixture '${current}' (${file}) has `
           + `${candidates.length} line(s) that look like an \`expected\` block, at `
           + `${candidates.map(c => c.line).join(', ') || 'no line'}. Exactly one is expected, and `
           + 'this tool rewrites text: a commented-out or quoted expectation beside the real one '
-          + 'would be rewritten in its place, and a block spanning several lines would be missed '
-          + 'entirely. Neither is silently guessed at.');
+          + 'would be rewritten in its place. Neither is silently guessed at.');
       }
       const only = candidates[0];
-      const match = EXPECTED_LINE.exec(only.text);
+      let last = only.index;
+      while (last < endExclusive && !EXPECTED_END.test(lines[last])) last += 1;
+      const sourceLines = lines.slice(only.index, last + 1);
+      const match = last < endExclusive && EXPECTED_START.test(only.text)
+        ? EXPECTED_BLOCK.exec(sourceLines.join('\n')) : null;
       if (!match) {
         throw new Error(`generate_preset_stdev: fixture '${current}' states its \`expected\` `
           + `block at ${file}:${only.line} in a form this tool does not rewrite `
-          + `(${only.text.trim()}). It must be one line, opened and closed, ending in \`},\`.`);
+          + `(${only.text.trim()}). It must open with \`expected: {\` and close with \`},\` `
+          + 'before the next fixture.');
       }
       const evaluated = moments.get(current);
       if (!evaluated) {
         throw new Error(`generate_preset_stdev: '${current}' was read out of ${file}:${only.line} `
           + 'and is not a key of PRESETS. The fixture text and the loaded corpus disagree.');
       }
-      const replacement = rewriteExpected(current, match[1], match[2], evaluated);
+      const replacement = layoutExpected(
+        rewriteExpected(current, match[1], match[2], evaluated), sourceLines);
       rewritten += 1;
-      if (replacement !== lines[only.index]) {
-        differing += 1;
-        lines[only.index] = replacement;
+      if (replacement.join('\n') !== sourceLines.join('\n')) {
+        for (let line = 0; line < Math.max(replacement.length, sourceLines.length); line++) {
+          if (replacement[line] !== sourceLines[line]) differing += 1;
+        }
+        edits.push({ first: only.index, count: sourceLines.length, replacement });
         changed = true;
       }
       candidates = [];
@@ -286,7 +317,7 @@ function main() {
     for (let i = 0; i < lines.length; i++) {
       const key = FIXTURE_KEY.exec(lines[i]);
       if (key) {
-        if (current && candidates.length) closeFixture();
+        if (current && candidates.length) closeFixture(i);
         if (seen.has(key[1])) {
           throw new Error(`generate_preset_stdev: '${key[1]}' is declared twice in the fixture `
             + `sources (${file}:${i + 1}).`);
@@ -306,6 +337,9 @@ function main() {
     if (current && candidates.length) closeFixture();
     current = null;
     if (changed) {
+      for (const edit of edits.reverse()) {
+        lines.splice(edit.first, edit.count, ...edit.replacement);
+      }
       changedFiles.push(file);
       pending.push({ absolute, text: lines.join('\n') });
     }
@@ -323,9 +357,9 @@ function main() {
       + `[${extra.slice(0, 8).join(', ')}].`);
   }
   if (rewritten !== withExpectation) {
-    throw new Error(`generate_preset_stdev: ${rewritten} \`expected\` line(s) were rebuilt and `
+    throw new Error(`generate_preset_stdev: ${rewritten} \`expected\` block(s) were rebuilt and `
       + `${withExpectation} fixture(s) state an \`expected\` block. A fixture whose block spans `
-      + 'more than one line would be skipped exactly like this.');
+      + 'a format the parser did not recognize would be skipped exactly like this.');
   }
 
   const summary = {
