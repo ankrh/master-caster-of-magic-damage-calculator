@@ -694,77 +694,77 @@ definePresets({
   },
   stoningGazeBasic: {
     desc: 'Stoning Gaze: Gaze -3 + 1 ranged vs 1 fig Res 5, 10 hp — stoning 0.8×10 = 8.0 plus the physical 1 at 30% = 0.3, clipped at the 10 HP pool, = 8.06',
-    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, abilities: { stoningGaze: -3 } },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.060, sdDmgToB: 3.885, regDmgToB: 0.300, sdRegDmgToB: 0.458, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
   stoningGazeMultiFig: {
     desc: 'Stoning Gaze Multi-fig: Gaze -1 + 1 ranged vs 4 figs Res 5, 5hp — stoning 4×0.6×5 = 12.0 plus the physical 0.3, clipped at the 20 HP pool, = 12.261',
-    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, abilities: { stoningGaze: -1 } },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:4, res:5, hp:5 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.261, sdDmgToB: 4.855, regDmgToB: 0.300, sdRegDmgToB: 0.458, irrDmgToB: 12.000, sdIrrDmgToB: 4.899 },
   },
   stoningGazeBilateral: {
     desc: 'Bilateral Gaze: both -3 + 1 ranged, Res 5 — A gaze 8.06; B gaze fires on B\'s 20% survival for 0.2×8.06 = 1.612',
-    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, res:5, abilities: { stoningGaze: -3 } },
-    b: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, res:5, abilities: { stoningGaze: -3 } },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, res:5, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
+    b: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, res:5, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     expected: { dmgToA: 1.612, sdDmgToA: 3.662, dmgToB: 8.060, sdDmgToB: 3.885, regDmgToA: 0.060, sdRegDmgToA: 0.237, irrDmgToA: 1.600, sdIrrDmgToA: 3.666, regDmgToB: 0.300, sdRegDmgToB: 0.458, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
   stoningGazeImmunity: {
     desc: 'Stoning Gaze vs Stoning Immunity — stoning blocked, but physical 1 ranged still hits (0.3)',
-    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, abilities: { stoningGaze: -3 } },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10, abilities: { stoningImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
     vacuity: {
-      'a.ability.stoningGaze':
+      'a.dosSpecial.magnitude':
         'Keep. Inert as a consequence of the assertion: Stoning Immunity removes the kill roll, leaving only the hidden physical gaze 0.300, which the gaze modifier does not size. The immunity is the live half - stoningGazeBasic differs only in that ability and pins 8.060.',
     },
   },
   stoningGazeMagicImmunity: {
     desc: 'Magic Immunity vs stoning gaze: MI blocks physical gaze (def 50) AND skips the stoning roll → 0 dmg',
-    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, abilities: { stoningGaze: -3 } },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10, abilities: { magicImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
-      'a.ability.stoningGaze':
+      'a.dosSpecial.magnitude':
         'Keep. Inert as a consequence of the assertion, and a stronger one than stoningGazeImmunity\'s: Magic Immunity removes the kill roll and raises Defense to 50, so even the hidden physical component is blocked and the modifier has nothing left to size. The immunity is live at delta 8.06.',
     },
   },
   deathGazeBasic: {
     desc: 'Death Gaze: Gaze -3 + 1 ranged vs 1 fig Res 5, 10 hp — death 8.0 + physical 0.06 = 8.06',
-    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -3 } },
+    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.060, sdDmgToB: 3.885 },
   },
   deathGazeMultiFig: {
     desc: 'Death Gaze Multi-fig: Gaze -1 + 1 ranged vs 4 figs Res 5, 5hp — death 12.0 + physical ~0.26',
-    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -1 } },
+    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:4, res:5, hp:5 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.261, sdDmgToB: 4.855 },
   },
   deathGazeDeathImmunity: {
     desc: 'Death Gaze vs Death Immunity — death blocked, but physical 1 ranged still hits (0.3)',
-    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -3 } },
+    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10, abilities: { deathImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
     vacuity: {
-      'a.ability.deathGaze':
+      'a.dosSpecial.magnitude':
         'Keep. Inert as a consequence of the assertion: Death Immunity removes the kill roll, leaving only the hidden physical gaze 0.300, which the gaze modifier does not size. The immunity is live at delta 7.76.',
     },
   },
   deathGazeMagicImmunity: {
     desc: 'Magic Immunity blocks Death Gaze kill AND physical gaze ranged (def set to 50) — 0 dmg',
-    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -3 } },
+    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10, abilities: { magicImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
-      'a.ability.deathGaze':
+      'a.dosSpecial.magnitude':
         'Keep. Inert as a consequence of the assertion: Magic Immunity removes the kill roll and raises Defense to 50, so the hidden physical component goes too and the modifier has nothing left to size. The immunity is live at delta 8.06.',
     },
   },
   deathGazeStoningImmunityNotBlocked: {
     desc: 'Stoning Immunity does NOT block Death Gaze — full effect (8.0 + 0.06)',
-    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -3 } },
+    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10, abilities: { stoningImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.060, sdDmgToB: 3.885 },
     vacuity: {
@@ -774,39 +774,27 @@ definePresets({
   },
   deathGazeHighRes: {
     desc: 'Death Gaze vs High Res: Death Gaze -3 vs Res 13 (effective 10) — kill blocked, physical 0.3 (unreduced)',
-    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -3 } },
+    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:13, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: Res 13 against a -3 modifier leaves effective Res 10, so no kill roll can fail and only the hidden physical 0.300 remains.',
-      'a.ability.deathGaze':
+      'a.dosSpecial.magnitude':
         'Keep. The discriminator is b.res, which candidates() does not enumerate: deathGazeBasic differs only in b.res 13 -> 5 and pins 8.060. The absence is the subject, and 0.300 rather than 0 is the second half of the claim - a blocked kill does not reduce the physical component.',
     },
   },
   combinedStoningDeathGaze: {
     desc: 'Chaos-Spawn-style combined gaze: type 104, strength 1, special value 3 vs Res 5, 10 hp — effective Res 2, so each kill roll fails 80% of the time. The two loops are independent and both charge the figure\'s full 10 hp, into different buckets (F225.1), so the phase-internal total is 1 + 10·S + 10·D with S,D ~ Bernoulli(0.8): 1 at p=0.04, 11 at p=0.32, 21 at p=0.64, expectation 1 + 8 + 8 = 17, split irreversible 8 / regular 9. Published clipped at the 10 HP pool: 0.04×1 + 0.96×10 = 9.640. NOT a guard on the double charge — the clip absorbs it, and a one-charge-per-figure model publishes the same 9.640. combinedStoningDeathGazeUnclipped below is the fixture that pins it.',
-    a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:1, hp:10, abilities: { stoningGaze: -3, deathGaze: -3 } },
+    a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.640, sdDmgToB: 1.764, regDmgToB: 9.000, sdRegDmgToB: 4.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
-    vacuity: {
-      'every-feature-inert':
-        'Not a defect of the fixture but of one-at-a-time ablation. dosGazeAbilityValues (combat_special_attacks.js:210-211) derives both stoningGaze and deathGaze from the one shared modifier and the rangedType, so the two entries are two views of one byte: remove either and the other still supplies the magnitude. Removing both does move the number - the --interactions probe reports the pair as non-additive.',
-      'a.ability.deathGaze':
-        'Keep. Same shared byte. The discriminator is rtbType gaze_multiple, which candidates() does not enumerate: it is type 104, the only type that runs both kill loops and the only one that delivers its strength as doom damage rather than rolling it.',
-    },
   },
   combinedStoningDeathGazeUnclipped: {
     desc: 'The guard on the double charge (F225.2): the same combined type-104 gaze as combinedStoningDeathGaze, moved to a pool the clip cannot hide it in. Special value 3 vs Res 12 leaves effective Res 9, so each loop fails 10% per defending figure, and 8 figures × 10 hp is an 80 HP pool. Both loops run 0..Cur_Figures−1 over the same unreduced 8, so S,D ~ Binomial(8, 0.1) independently: the stoning loop charges 10·S into irreversible (mean 8) and the death loop 10·D into regular, alongside the doom 1 (mean 9). Total 1 + 10·(S+D) with S+D ~ Binomial(16, 0.1) = 1 + 16 = 17.000; only 6.1e-5 of the mass reaches the 80 pool, costing 0.000125. One charge per figure — 1−0.9² = 0.19 per figure, 8 × 0.19 × 10 + 1 — would publish 16.20.',
-    a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:1, hp:10, abilities: { stoningGaze: -3, deathGaze: -3 } },
+    a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:8, res:12, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 17.000, sdDmgToB: 11.999, regDmgToB: 9.000, sdRegDmgToB: 8.485, irrDmgToB: 8.000, sdIrrDmgToB: 8.485 },
-    vacuity: {
-      'every-feature-inert':
-        'Not a defect of the fixture but of one-at-a-time ablation, exactly as on combinedStoningDeathGaze. dosGazeAbilityValues (combat_special_attacks.js) derives both stoningGaze and deathGaze from the one shared modifier and the rangedType, so the two entries are two views of one byte: remove either and the other still supplies the magnitude.',
-      'a.ability.deathGaze':
-        'Keep. Same shared byte. The discriminators are rtbType gaze_multiple, b.figs and b.res, none of which candidates() enumerates: the claim is that both kill loops charge over the same unreduced figure count, and it is only readable in a pool the clip does not reach.',
-    },
   },
   hiddenGazePerAttackerFigure: {
     desc: 'The hidden gaze component is rolled once per ATTACKING figure (it sits inside BU_ProcessAttack\'s per-figure loop): 4 figs × 3 str × 100% hit vs Defense 0 = 12. Would be 3 if it fired only once.',
@@ -820,7 +808,7 @@ definePresets({
   },
   hiddenGazeStoningKillsPerDefenderFigure: {
     desc: 'The kill rolls, by contrast, are once per DEFENDING figure and resolve once per attack regardless of attacker figures. 2 attacker figs vs 4 defender figs × 5 hp; Stoning −5 vs Res 5 → effRes 0, every figure dies = 20, and the physical 2 rides on top inside the phase; the published total clips at the 20 HP pool = 20. Scaling kills by the attacker instead would kill only 2 figures → 12.',
-    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, figs:2, atk:0, hp:10, toHitRtbMod:70, abilities: { stoningGaze: -5 } },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, figs:2, atk:0, hp:10, toHitRtbMod:70, dosSpecial: { magnitude: 5, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:4, atk:0, def:0, res:5, hp:5 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 20, sdDmgToB: 0.000, regDmgToB: 2.000, sdRegDmgToB: 0.000, irrDmgToB: 20.000, sdIrrDmgToB: 0.000 },
     vacuity: {
@@ -941,15 +929,9 @@ definePresets({
   },
   doomGazeChaosSpawn: {
     desc: 'Chaos Spawn gaze suite: type 104 with strength 4 and special value 4 — doom exact 4; effective Res 8, so stoning and death each fail 20% per defending figure. The two loops are sequential and mutually blind, both bounded by the same unreduced 4 figures, so a figure failing both is charged twice (F225.1): S,D ~ Binomial(4, 0.2) independently, 5·S into irreversible (mean 4) and 4 + 5·D into regular (mean 8). Total 4 + 5·N with N = S + D ~ Binomial(8, 0.2): 4 at 0.16777, 9 at 0.33554, 14 at 0.29360, 19 at 0.14680, and 0.05628 of the mass at 24 or more, published clipped at the 20 HP pool. E = 11.716.',
-    a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:4, hp:10, abilities: { stoningGaze: -4, deathGaze: -4 } },
+    a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:4, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:4, res:12, hp:5 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.716, sdDmgToB: 5.064, regDmgToB: 8.000, sdRegDmgToB: 4.000, irrDmgToB: 4.000, sdIrrDmgToB: 4.000 },
-    vacuity: {
-      'every-feature-inert':
-        'Not a defect of the fixture but of one-at-a-time ablation. dosGazeAbilityValues (combat_special_attacks.js:210-211) derives stoningGaze and deathGaze from the one shared modifier and the rangedType, so the two entries are two views of one byte and removing either leaves the other supplying the magnitude.',
-      'name-binds-nothing':
-        'Keep. The discriminators are rtbType gaze_multiple, rtb, b.figs and b.res, none of which candidates() enumerates. It is the paired kill-roll test to doomGazeBasic\'s isolated doom damage: the same type 104, with Res 12 low enough that the shared -4 leaves a 20% failure per loop, and the two loops charging independently over the same four figures.',
-    },
   },
   // The doom damage's figure bound is the sharpest MoM/CoM2 divergence in the gaze block, so the
   // three presets below are one paired set: the DOS builds assign `hits = attack_strength` inside
@@ -1322,7 +1304,7 @@ definePresets({
   },
   hasteGazeNotDoubled: {
     desc: 'Haste does NOT double gaze: expected damage matches stoningGazeBasic (8.06)',
-    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, abilities: { haste: true, stoningGaze: -3 } },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, abilities: { haste: true }, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.060, sdDmgToB: 3.885, regDmgToB: 0.300, sdRegDmgToB: 0.458, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
     vacuity: {

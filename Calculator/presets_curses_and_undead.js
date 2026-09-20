@@ -115,17 +115,17 @@ definePresets({
   },
   righteousnessDeathGaze: {
     desc: 'Righteousness vs Death Gaze −3: kill roll blocked by +30 res, AND the hidden physical component blocked too — Righteousness sets defence 50 against a Chaos/Death-realm gaze in MoM. Total 0 (would be ~8 without it)',
-    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -3 } },
+    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10, abilities: { righteousness: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
     vacuity: {
-      'a.ability.deathGaze':
+      'a.dosSpecial.magnitude':
         'Keep. Inert as a consequence of the assertion, and of both halves of it: the +30 Resistance closes the kill roll and the Defense-50 write against a Death-realm gaze takes the hidden physical component too, so nothing is left for the gaze modifier to size. Righteousness is live at delta 8.06.',
     },
   },
   righteousnessStoningGazeNotBlocked: {
     desc: 'Righteousness does NOT block Stoning Gaze (Nature realm): same behavior as baseline',
-    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, abilities: { stoningGaze: -3 } },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10, abilities: { righteousness: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.060, sdDmgToB: 3.885, regDmgToB: 0.300, sdRegDmgToB: 0.458, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
     vacuity: {
@@ -854,7 +854,7 @@ definePresets({
   undeadDeathImmunity131: {
     desc: 'Undead grants Death Immunity (v1.31): Death Gaze blocked, only physical gaze hits (0.3)',
     version: V_MOM_131,
-    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -3 } },
+    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10, abilities: { undead: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
   },

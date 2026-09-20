@@ -12,7 +12,7 @@ definePresets({
   elementalPairResistanceMoM: {
     desc: 'Both protections vs Stoning Gaze -1: base resistance 0, Armor +10 supersedes Resist Elements, 10% failure times 10 HP. Source: combat.c Combat_Effective_Resistance / Combat.ResolutionHelpers.pas GetEffectiveResistance.',
     version: 'mom_1.31',
-    a: { race: 'Barbarian', atk:0, rtbType:'gaze_stoning', rtb:1, toHitRtbMod:-30, hp:30, abilities: { stoningGaze:-1 } },
+    a: { race: 'Barbarian', atk:0, rtbType:'gaze_stoning', rtb:1, toHitRtbMod:-30, hp:30, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk:0, def:1, toBlkMod:70, res:0, hp:10, abilities: { resistElements:true, elementalArmor:true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 3.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 1.000, sdIrrDmgToB: 3.000 },
   },
@@ -27,7 +27,7 @@ definePresets({
   elementalPairResistanceCP: {
     desc: 'Both protections vs Stoning Gaze -1: base resistance 0, Armor +10 supersedes Resist Elements, 10% failure times 10 HP. Source: combat.c Combat_Effective_Resistance / Combat.ResolutionHelpers.pas GetEffectiveResistance.',
     version: 'mom_cp_1.60.00',
-    a: { race: 'Barbarian', atk:0, rtbType:'gaze_stoning', rtb:1, toHitRtbMod:-30, hp:30, abilities: { stoningGaze:-1 } },
+    a: { race: 'Barbarian', atk:0, rtbType:'gaze_stoning', rtb:1, toHitRtbMod:-30, hp:30, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk:0, def:1, toBlkMod:70, res:0, hp:10, abilities: { resistElements:true, elementalArmor:true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 3.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 1.000, sdIrrDmgToB: 3.000 },
   },
@@ -42,7 +42,7 @@ definePresets({
   elementalPairResistanceCoM1: {
     desc: 'Both protections vs Stoning Gaze -1: base resistance 0, Resist Elements +4 alone, 70% failure times 10 HP. Source: combat.c Combat_Effective_Resistance / Combat.ResolutionHelpers.pas GetEffectiveResistance.',
     version: 'com_6.08',
-    a: { race: 'Barbarian', atk:0, rtbType:'gaze_stoning', rtb:1, toHitRtbMod:-30, hp:30, abilities: { stoningGaze:-1 } },
+    a: { race: 'Barbarian', atk:0, rtbType:'gaze_stoning', rtb:1, toHitRtbMod:-30, hp:30, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk:0, def:1, toBlkMod:70, res:0, hp:10, abilities: { resistElements:true, elementalArmor:true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7, sdDmgToB: 4.583, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 7.000, sdIrrDmgToB: 4.583 },
   },
@@ -1021,7 +1021,7 @@ definePresets({
   },
   blessDeathGaze: {
     desc: 'Bless vs Death Gaze −3 (hidden ranged 1 so gaze fires in v1.31): +3 res → effRes=5+3−3=5, fail=0.5 → 5.0 death. Bless also grants +3 def against the gaze itself, since a Death Gaze is Death-realm regardless of the attacker\'s unit type, so the hidden 1 adds 0.5×0.3×0.7³=0.051',
-    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -3 } },
+    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk:0, def:0, res:5, hp:10, abilities: { bless: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.051, sdDmgToB: 4.953 },
   },
@@ -1064,7 +1064,7 @@ definePresets({
   blessResistBonusMoM: {
     desc: 'MoM Bless vs Death Gaze −3: +3 res → effRes=5+3−3=5, pFail=0.5 → 5.0 death; +3 def vs the Death-realm gaze → physical 0.5×0.3×0.7³=0.051 = 5.051',
     version: V_MOM_131,
-    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, abilities: { deathGaze: -3 } },
+    a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk:0, def:0, res:5, hp:10, abilities: { bless: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.051, sdDmgToB: 4.953 },
   },

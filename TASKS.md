@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 13 | **F322.c** | The 24 DOS gaze fixtures state the shared byte and their ranged type. |
 | 14 | **F322.d** | The ability-key mirror is deleted and a DOS ability-key spelling halts, with the stored-state migration that retirement obliges. Needs F322.b and F322.c. |
 | 15 | **C02.D.b** | `enchantment:weakness` (131,160,C1). Split out of C02.D. |
 | 16 | **C02.D.c** | `enchantment:blackSleep` (131,160,C1) and its out-of-chain consumers. Split out of C02.D. |
@@ -273,14 +272,12 @@ block; where none is stated, the temporary ability-key mirror remains until F322
 **Sign, settled and not to be re-litigated.** The byte is an unsigned magnitude. The card stores
 `Math.abs`, each touch consumer applies its own sign from `DOS_SPECIAL_CONSUMERS`, the gazes take
 `-mag` (`dosGazeAbilityValues`), and the binary reads `-abs(Spec_Att_Attrib)` (`combat.c`,
-131:0x99D9E). A fixture states a positive magnitude; the `-1` in today's corpus is the derived
-value, which is the defect. Re-derive the addresses, not the ruling.
+131:0x99D9E). A fixture states a positive magnitude. Re-derive the addresses, not the ruling.
 
 **Filing-time measured scope, a lead to re-derive rather than authority.** Of 598 DOS fixtures, 87
 stated a byte-derived value: 63 a touch consumer, 24 a gaze, and **none both**. Each affected
-fixture has one magnitude; `.b` migrated the touch fixtures and their means held. The remaining
-`.c` changes shape only and **every mean must hold**. A mean that moves is a mis-translation, not
-a finding. Per key at filing: poison 35, stoningGaze 15, deathGaze 13, stoningTouch 11,
+fixture has one magnitude; `.b` and `.c` migrated the touch and gaze fixtures, and their means
+held. Per key at filing: poison 35, stoningGaze 15, deathGaze 13, stoningTouch 11,
 lifeSteal 9, deathTouch 7, holyBonus 7, resistanceToAll 3.
 
 **Why it matters beyond tidiness.** With two spellings live, a fixture can state two different
@@ -288,15 +285,13 @@ magnitudes for a byte that holds one, and the recovery resolves it silently by k
 than halting: `{ stoningGaze: -3, poison: -1 }` and `{ stoningGaze: -1, poison: -3 }` both give the
 gaze poison's value. No fixture did this at filing. `.d` makes it unrepresentable.
 
-- **F322.c** - the 24 gaze fixtures. The gazes carry no flag: the ranged type is the flag, which is
-  the binary's own gate (`combat.c` 131:0x99D73 tests `attack_ranged_type`, not a magnitude).
-  Category: faithfulness.
 - **F322.d** - delete the mirror; a DOS ability-key spelling halts. The recovery also serves
   **state restore**, so a blob or share link from an older build needs the migration
   `CLAUDE.md`'s retirement rule obliges, in the shape of `migrateRetiredIdentityBaseRace`.
   Category: faithfulness.
 
-`.d` is last because the mirror cannot go until the corpus is migrated.
+The gazes carry no flag: the ranged type is the gate (`combat.c` 131:0x99D73 tests
+`attack_ranged_type`). The corpus is migrated, so `.d` can now remove the mirror.
 
 **Note on validation.** `.d` touches the card's control and restore paths, which entries 7 and 12
 cover and which are paused. The Node side still covers the derivation and `preset_applier`.

@@ -283,6 +283,18 @@ function installSweep() {
           rosterShadowed: false,
         });
       }
+      const gazeTerms = {
+        gaze_stoning: ['stoningGaze'],
+        gaze_death: ['deathGaze'],
+        gaze_multiple: ['stoningGaze', 'deathGaze', 'doomGaze'],
+      }[unit.rtbType];
+      if (unit.dosSpecial?.magnitude && gazeTerms) {
+        list.push({
+          id: `${side}.dosSpecial.magnitude`, kind: 'dosSpecialMagnitude', side,
+          terms: gazeTerms,
+          rosterShadowed: false,
+        });
+      }
       for (const field of Object.keys(UNIT_FIELD_DEFAULTS)) {
         const value = unit[field];
         if (value === undefined || value === UNIT_FIELD_DEFAULTS[field]) continue;
@@ -318,6 +330,8 @@ function installSweep() {
       delete fixture[candidate.side].abilities[candidate.name];
     } else if (candidate.kind === 'dosSpecialFlag') {
       fixture[candidate.side].dosSpecial.flags[candidate.name] = false;
+    } else if (candidate.kind === 'dosSpecialMagnitude') {
+      fixture[candidate.side].dosSpecial.magnitude = 0;
     } else if (candidate.kind === 'unitField') {
       fixture[candidate.side][candidate.field] = UNIT_FIELD_DEFAULTS[candidate.field];
     } else if (candidate.kind === 'identity') {
