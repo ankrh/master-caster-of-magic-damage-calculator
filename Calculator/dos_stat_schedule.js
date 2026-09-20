@@ -1,16 +1,24 @@
 // DOS invocation positions for the source steps already represented by the calculator.
 // F277.1's complete 50/37-key census is a classification, not cast admission coverage.
 // Future cast migrations supply source masks; this module never treats a request as a flag.
+// A string names the carrier in UNIT_ENCHANTMENT_FIELDS, the one home for its DOS
+// mask and version scope. Numeric entries are schedule-only sources not in that map yet.
 const DOS_SPECIALS_FLAGS = Object.freeze({
-  'guardianWind:enchantment': 0x00000002, trueSight: 0x00400000, endurance: 0x00002000,
-  'invulnerability:weaponImmunity': 0x80000000,
-  bloodLust: 4, berserk: 4, animated: 0x10, blackChannels: 0x10,
-  'blackChannels:race': 0x10, flameBlade: 0x00100000, lionheart: 0x04000000,
-  ironSkin: 0x1000, stoneSkin: 0x0800, landLinking: 0x80,
+  'guardianWind:enchantment': 'guardianWind', trueSight: 'trueSight', endurance: 'endurance',
+  'invulnerability:weaponImmunity': 'invulnerability',
+  bloodLust: 4, berserk: 4, animated: 'animated', blackChannels: 'blackChannels',
+  'blackChannels:race': 'blackChannels', flameBlade: 'flameBlade', lionheart: 'lionheart',
+  ironSkin: 'ironSkin', stoneSkin: 'stoneSkin', landLinking: 'landLinking',
   mysticSurge: 0x00200000, 'mysticSurge:race': 0x00200000,
-  holyArmor: 0x20000000, focusMagic: 0x0800, orihalcon: 0x08000000,
-  giantStrength: 0x08000000,
+  holyArmor: 'holyArmor', focusMagic: 0x0800, orihalcon: 0x08000000,
+  giantStrength: 'giantStrength',
 });
+function dosSpecialsFlag(key, version) {
+  const source = DOS_SPECIALS_FLAGS[key];
+  if (source === undefined) return null;
+  if (typeof source === 'number') return source;
+  return unitEnchantmentFieldFor(source, version)?.dos ?? null;
+}
 const DOS_SPECIALS_MUTATIONS = Object.freeze({
   'chaosChannels:armor': 4, 'chaosChannels:armor:race': 4,
   'chaosChannels:flight': 8, 'chaosChannels:fireBreath': 16,
@@ -54,10 +62,12 @@ function dosSpecialsSourcePlan(input, enchantments, mutations) {
   const marked = { ...input.markedAbilities };
   const innate = { ...input.innateAbilities };
   const com = isCoM1Version(input.version);
-  const aliases = com ? new Set(['berserk', 'blackChannels', 'stoneSkin', 'giantStrength'])
-    : new Set(['bloodLust', 'animated', 'endurance', 'landLinking', 'mysticSurge', 'focusMagic', 'orihalcon']);
-  for (const [key, bit] of Object.entries(DOS_SPECIALS_FLAGS)) {
-    if (key.includes(':') || aliases.has(key) || key === 'orihalcon') continue;
+  const inactiveStatBlocks = com ? new Set(['berserk'])
+    : new Set(['bloodLust', 'endurance', 'mysticSurge', 'focusMagic']);
+  for (const key of Object.keys(DOS_SPECIALS_FLAGS)) {
+    if (key.includes(':') || inactiveStatBlocks.has(key) || key === 'orihalcon') continue;
+    const bit = dosSpecialsFlag(key, input.version);
+    if (bit === null) continue;
     marked[key] = !!(enchantments & bit);
     delete innate[key];
   }
@@ -198,17 +208,17 @@ function installDosStatSchedule(program, getPlan, getInput) {
       when: () => !!(args.enchantments & 0x10),
       apply: u => { u.race = 'Death'; u.fantastic = true; } });
     const rows = source.steps.filter(step => step.phase === 'c'
-      && (DOS_SPECIALS_FLAGS[step.id] || DOS_SPECIALS_MUTATIONS[step.id] || step.id === 'undead'))
+      && (dosSpecialsFlag(step.id, version) || DOS_SPECIALS_MUTATIONS[step.id] || step.id === 'undead'))
       .flatMap(step => {
         let when = step.when;
         if (DOS_SPECIALS_MUTATIONS[step.id]) when = () => !!(mut & DOS_SPECIALS_MUTATIONS[step.id]);
         else if (step.id === 'undead') when = () => !!(mut & 32);
         else if (['trueSight', 'flameBlade', 'guardianWind:enchantment',
           'invulnerability:weaponImmunity'].includes(step.id))
-          when = () => !!(args.enchantments & DOS_SPECIALS_FLAGS[step.id]);
+          when = () => !!(args.enchantments & dosSpecialsFlag(step.id, version));
         else {
           const old = when;
-          when = (u, ctx) => !!(args.enchantments & DOS_SPECIALS_FLAGS[step.id]) && (!old || old(u, ctx));
+          when = (u, ctx) => !!(args.enchantments & dosSpecialsFlag(step.id, version)) && (!old || old(u, ctx));
         }
         const stripped = dosWithoutHp(step);
         const row = { ...stripped, when, apply: (u, ctx) => {

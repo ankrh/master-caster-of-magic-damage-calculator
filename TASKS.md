@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 7 | **F294** | `DOS_SPECIALS_FLAGS` is a second home for the DOS enchantment masks. |
 | 8 | **F306** | `['fear','immolation']` is restated at seven sites with no single home. |
 | 9 | **F302** | PROVENANCE anchors are blind to logic changes. |
 | 10 | **F237** | The CAS audit attributes and gates a `/N` after a locator and a bare `:N` under a `@span` line or bare mention, keeping non-script numbers reported and ungated. |
@@ -856,25 +855,6 @@ exception rather than the convention.
 Not collapsed inside C07.M, whose mandate was preservation: it touches five executor call sites for
 no behavioural gain, which is not a change to make under a verify-and-preserve brief. C07.b.D and
 F279.5 will both re-encounter it, and every key added to the family multiplies the sites.
-
-### F294 — `DOS_SPECIALS_FLAGS` is a second home for the DOS enchantment masks
-
-Category: **other**. Filed 2026-09-16 on the user's approval, out of C09.a.D.
-
-`Calculator/dos_stat_schedule.js:4-13` maps ~18 keys to DOS enchantment mask bits — `ironSkin
-0x1000`, `stoneSkin 0x0800`, `giantStrength 0x08000000`, `lionheart 0x04000000`, `endurance
-0x00002000` and the rest — and `UNIT_ENCHANTMENT_FIELDS` (`stats_identity.js`) now maps a growing
-subset of the same keys to the same bits. Nothing checks the two against each other.
-
-Both encode the CoM 1 slot reuse, and they encode it differently. `DOS_SPECIALS_FLAGS` carries it as
-a per-build `aliases` set that the rebuild loop skips; the field map carries it as a `versions` list
-read through `unitEnchantmentFieldFor`. Since C09.a.D a version-scoped entry's `dos` is a throwing
-getter, so the field map cannot be misread per build — the alias set has no such guard.
-
-Not introduced by C09.a.D, which is why that row surfaced it rather than fixing it. The two homes
-will drift as more keys migrate: every future C09/C10/C11 row adds a key to the field map that
-`DOS_SPECIALS_FLAGS` already names. Decide which is canonical and give the other a derivation or a
-check, rather than editing both.
 
 ### F295 — Unmodelled script writes to `EncIronSkin` and `EncLandLink`
 
