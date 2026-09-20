@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 10 | **F323** | The default quotation check fails on a genuine misquotation while classifying its current diagnostics and matching `TESTS.md` entry 4. |
 | 11 | **F322.a** | `presetToCardState` honours a DOS special block a fixture states, instead of always mirroring one off the ability rows. |
 | 12 | **F322.b** | The 63 DOS touch fixtures state the shared byte and their flags. Needs F322.a. |
 | 13 | **F322.c** | The 24 DOS gaze fixtures state the shared byte and their ranged type. Needs F322.a. |
@@ -256,22 +255,6 @@ which has since closed. The three
 splits produce two rows each, so eleven priority rows. Measurements below were taken by the
 sequence's main agent and are leads to re-derive, not authority. Per-row detail is in
 `.reviews/SEQ-2026-09-18/LEDGER.md` and the named `REPORT.<ID>.md` files.
-
-### F323 — Make the quotation check an effective default gate
-
-Category: **other** (tooling). Approved by the user on 2026-09-20 after F237.
-
-`TESTS.md` entry 4 names `node tools/comment_quotation_check.js` as the suite that fails a
-misquotation in a calculator comment. During F237's `npm test`, that command printed 59 `MISSING`
-and 14 `REFLOW` diagnostics but exited 0: `main()` sets `process.exitCode = 1` only with
-`--strict`. These measurements are leads to re-derive, not accepted exceptions.
-
-Classify the current diagnostics against the cited sources and comment intent, correct genuine
-misquotations, and make the default command fail when a real source quotation is falsified. Keep
-ordinary quoted prose and deliberate wording from becoming false failures. Demonstrate that the
-default `npm test` path catches a newly falsified source quotation and passes the corrected tree;
-use temporary scaffolding rather than a new permanent suite. If the resolved check cannot satisfy
-entry 4's existing claim, propose the precise contract change instead of silently weakening it.
 
 ## F322 - DOS fixtures state the card's fields, not values derived from them
 

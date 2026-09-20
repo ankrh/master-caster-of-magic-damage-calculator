@@ -296,7 +296,7 @@ function baseUnittypeId(version, identity) {
 // test: Warlord's engine names the template. The naming site is Eternal Night's Poor Vision gate,
 // `(GetStat(U,STypeID,1)<>356)` at `UnitCalcPre.CAS!NOBLOODANDIRON!+6 "%AND (GetStat(U,STypeID,1)<>356)"` — the second of that gate's four terms —
 // so a Night Goblin unit keeps its Ranged strength where every other non-Death, non-Undead unit
-// loses 2 (F189). `GetStat(U,S,1)` is the *base* unit — "if B=0, it checks the current stats and
+// loses 2 (F189). `GetStat(U,S,1)` is the *base* unit — "If B=0, it checks the current stats and
 // abilities, if B=1 it checks the base unit" (`Reference docs/Script source/CAS
 // reference/Scripts.TXT:266`) — which is the permanent record this key already stands for: a
 // conversion mutates only the live `race`/`fantastic` fields and never `specialUnit`, so no live

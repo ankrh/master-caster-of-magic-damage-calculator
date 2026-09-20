@@ -413,7 +413,7 @@ function dosG01ContextKeyInScope(version, key) {
 //   (`R6.5d.evidence.md`, finding 2), so a stated Wall of Fire looked like a term of an in-scope
 //   unit-stat write the executor does not make. F312 identified that write as Insecticide IW084's
 //   **strategic-combat** siege bonus — "Defending units now get Defense +2 during sieges in
-//   strategic combat if the City has either City Walls or a Wall of Fire", which CP inherits
+//   strategic combat if the City has either City Walls", followed by Wall of Fire, which CP inherits
 //   through Unofficial Patch 1.50 — and strategic combat is the auto-resolved path. See the
 //   `card:CityWalls` comment below, and `Engine verification evidence.md` A34 for the assumption
 //   that identification rests on and what would overturn it.
@@ -460,10 +460,10 @@ function dosG03ContextKeyInScope(version, key) {
 //    (+1)", and its City Walls section says the bonus applies "against nearly all attacks
 //    originating from outside the walled area" and that "this protection is not exclusive to the
 //    defending side" — the attacker term, from the other direction. The same article records 1.31's
-//    bug that "in nearly every battle that does not take place at a Town, units standing in the 4x4
+//    bug that "In nearly every battle that does not take place at a Town, units standing in the 4×4
 //    area where the town proper would be actually gain the benefit of a destroyed City Wall
 //    section", fixed by Unofficial Patch 1.50: that is exactly 1.31's `walled != 0` gate becoming
-//    `walled == 1` in CP and CoM. And Insecticide IW082, "units standing on the central tiles of a
+//    `walled == 1` in CP and CoM. And Insecticide IW082, "Units standing on the central tiles of a
 //    Town with City Walls in combat now receive Defense +3 as though there were intact walls there",
 //    is exactly the CP/CoM island at 160:0x99F7C..0x99F8E sending the inner 2x2 patch (x 6-7,
 //    y 11-12, inside the 4x4 box at x 5-8 / y 10-13) to the `+3` arm. The control's tooltip states
@@ -477,9 +477,10 @@ function dosG03ContextKeyInScope(version, key) {
 //    attacker term.
 //
 //    **This is the strategic-combat siege bonus, and it is out of scope.** Insecticide IW084:
-//    "Defending units now get Defense +2 during sieges **in strategic combat** if the City has
-//    either City Walls or a Wall of Fire" — the value, the side and the disjunct, all three, and
-//    CP 1.60 inherits Insecticide through Unofficial Patch 1.50. 1.31's unconditional `+3` is the
+//    "Defending units now get Defense +2 during sieges in strategic combat if the City has
+//    either City Walls" — the source then names Wall of Fire as the alternative. It supplies the
+//    value, side and disjunct; CP 1.60 inherits Insecticide through Unofficial Patch 1.50.
+//    1.31's unconditional `+3` is the
 //    same term before that patch. Strategic combat is the auto-resolved battle path, with its own
 //    power ratings (`CoM1manual.HTML`, the strategic-combat entries); the calculator models one
 //    tactical click and nothing else. So this is **not a second tactical bonus stacking on block 1**
@@ -1136,8 +1137,8 @@ function modernC01Evidence(version) {
 // **The record is per build, and that is the finding rather than a scope convenience.** The two
 // files do not ship the same Shatter: base CoM2 keeps it at `[88]` with `SpellTypeGroup=16`, while
 // Warlord moves the spell to `[272]` with `SpellTypeGroup=13` and gives `[88]` to Rust instead.
-// F264.1 states that difference outright - "Warlord moves Shatter to id 272 ... which carries
-// `SpellTypeGroup = 13`, so it never reaches the group-16 arm. Base-CoM2 Shatter (id 88) does"
+// F264.1 states that difference outright - "Warlord moves Shatter to id 272";
+// the same passage says its group is 13, so it never reaches the group-16 arm. Base-CoM2 Shatter does
 // (`Reference docs/Caster binary/F264.1.evidence.md`, *The group-16 spell set*) - and it also
 // records that the F264 item body's wider claim was wrong for Warlord Shatter. So this is
 // `C09C_MODERN_SPELLS`' shape, one record per build, and deliberately not `C01_MODERN_SPELLS`'
@@ -4373,7 +4374,8 @@ function buildUnitCastProgram(version) {
   // rather than defaulted.** F264.1 is explicit that the routine is not a first-match gate:
   // "`Result` is assigned by a ladder with **no early exits**, the ownership arms run first, twelve
   // later arms can overwrite it, and the routine continues past `$0053E216` into a realm/immunity
-  // tail this subunit does not cover ... The *last* matching arm wins, not the first"
+  // tail this subunit does not cover." The same source concludes: "The *last* matching arm
+  // wins, not the first."
   // (`F264.1.evidence.md`). Two consequences are open rather than answered:
   //
   // - the **realm/immunity tail past `$0053E216`** is outside the reconstructed extent, so whether

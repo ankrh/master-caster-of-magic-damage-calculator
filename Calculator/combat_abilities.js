@@ -524,8 +524,8 @@ function distancePenalty(distance, rangedType, longRange, version, isHero) {
 // (SPEC.md, *Warp Creature ordering*).
 
 // The slot rule, in one place: a bonus never conjures a slot the unit does not have, so a write
-// is skipped when `ctx.slots` says the slot is dead. That is the aura pass's own gate — "add …
-// to melee/ranged when the corresponding base attack exists" — and it is the rule every ability
+// is skipped when `ctx.slots` says the slot is dead. That is the aura pass's own gate — "to melee/ranged
+// when the corresponding base attack exists" — and it is the rule every ability
 // write below shares. Blaze of Glory's armor-to-melee transfer is the deliberate exception: it
 // is not a bonus, and it is not built here.
 //

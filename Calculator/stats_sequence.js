@@ -1586,7 +1586,7 @@ function magicCalcBinaryStatSteps(ctx) {
         // classification the modern engine reads, so the modern token is `magic`. CoM 1's arm
         // above writes `magic_s` for the same id 34, because its
         // `Battle_Unit_Attack_Magic_Realm` really does make it Sorcery (com1:0x8F840; the CoM 1
-        // manual changelog: "Shot type 22h is now Sorcery type").
+        // manual changelog: "Shot type 22h (from Focus Magic) is now Sorcery type instead of Nature").
         const base = runCtx.base;
         for (const { target, source } of focusMagicBranchSlots) {
           const inPlace = target === source;

@@ -1082,7 +1082,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   //
   // The exemption is `(GetStat(U,STypeID,1)<>356) %AND (GetStat(U,SRace,0)<>RCDeath) %AND
   // (GetEnchantmentFlag(U,EncUndead,0)=0)` (`UnitCalcPre.CAS!NOBLOODANDIRON!+6..+9 "%AND (GetStat(U,STypeID,1)<>356)" "THEN {"`). `GetStat(U,S,0)` is the
-  // *current* record — "if B=0, it checks the current stats and abilities, if B=1 it checks the
+  // *current* record — "If B=0, it checks the current stats and abilities, if B=1 it checks the
   // base unit" (`Reference docs/Script source/CAS reference/Scripts.TXT:266`) — so the realm is
   // read where this region-`b` block stands, ahead of the region-`c` conversions (F186).
   //
@@ -1310,7 +1310,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // (`CreateUnit.CAS`), where `OREINRANGE(C,O)` is the number of deposits of ore `O` in range of
   // city `C` (`Scripts.TXT`). So a single gems deposit yields 3, not 7, and the sum has no upper
   // bound — two gems deposits already yield 7. Whether `%I` truncates each quotient or only the
-  // total is not established from `Scripts.TXT`, which documents it only as "take the integer
+  // total is not established from `Scripts.TXT`, which documents it only as "Take the integer
   // part of the operand"; the two readings agree on every single-deposit case and can differ by
   // one on mixed holdings, so no mixed-holding figure is asserted here (G05.M).
   // The numeric input holds that To-Defend percentage; applied to normal units only
