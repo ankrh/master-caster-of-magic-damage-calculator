@@ -430,10 +430,10 @@ function writeDosSpecialCard(prefix, block) {
   magEl.value = block.magnitude;
 }
 
-// Ability controls -> card, for presets and state restore, which describe the DOS special
-// values by ability key and so are the only remaining places a magnitude has to be recovered
-// from them. `byte` is the roster path: the record states `Spec_Att_Attrib` directly, so the
-// flags come from the tokens but the magnitude never does.
+// Ability controls -> card, for state restore and version changes. Legacy presets without a
+// stated DOS block use the same `cardStateDosSpecialBlock` rule in the core applier. `byte` is the
+// roster path: the record states `Spec_Att_Attrib` directly, so the flags come from the tokens
+// but the magnitude never does.
 // The rule — which flags are ticked, and where the magnitude comes from when the caller states no
 // byte — is `cardStateDosSpecialBlock` (`card_state.js`); this reads the ability rows it works
 // from and writes the block it produces.

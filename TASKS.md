@@ -28,9 +28,8 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 11 | **F322.a** | `presetToCardState` honours a DOS special block a fixture states, instead of always mirroring one off the ability rows. |
-| 12 | **F322.b** | The 63 DOS touch fixtures state the shared byte and their flags. Needs F322.a. |
-| 13 | **F322.c** | The 24 DOS gaze fixtures state the shared byte and their ranged type. Needs F322.a. |
+| 12 | **F322.b** | The 63 DOS touch fixtures state the shared byte and their flags. |
+| 13 | **F322.c** | The 24 DOS gaze fixtures state the shared byte and their ranged type. |
 | 14 | **F322.d** | The ability-key mirror is deleted and a DOS ability-key spelling halts, with the stored-state migration that retirement obliges. Needs F322.b and F322.c. |
 | 15 | **C02.D.b** | `enchantment:weakness` (131,160,C1). Split out of C02.D. |
 | 16 | **C02.D.c** | `enchantment:blackSleep` (131,160,C1) and its out-of-chain consumers. Split out of C02.D. |
@@ -267,13 +266,10 @@ DOS record has no per-ability magnitude - one `Spec_Att_Attrib` byte serves ever
 both kill gazes. Modern is out of scope: CoM2 and Warlord keep independent native gaze fields, so
 a per-ability value there is a card field.
 
-**The card already has all of this**, and the row is not asking for it to be built. `#aDosSpecial`
-/ `#bDosSpecial` ("Special value") and `#aDosFlag_<key>` are built by `buildDosSpecialCard`
-(`ui_card.js`), and `collectCardState` carries `dosSpecial: { magnitude, flags }`. What is missing
-is only that a **preset** cannot state that block: `presetToCardState` (`card_state.js`:1252)
-unconditionally sets `dosSpecial: cardStateDosSpecialBlock(abilities, null)`, so the byte is
-always recovered from whichever ability row the fixture wrote. `ui_card.js`:433-436 already names
-presets and state restore as the only remaining places that recovery happens.
+**The card already has all of this.** `#aDosSpecial` / `#bDosSpecial` ("Special value") and
+`#aDosFlag_<key>` are built by `buildDosSpecialCard` (`ui_card.js`), and `collectCardState` carries
+`dosSpecial: { magnitude, flags }`. `presetToCardState` accepts a fixture's stated DOS
+block; where none is stated, the temporary ability-key mirror remains until F322.d.
 
 **Sign, settled and not to be re-litigated.** The byte is an unsigned magnitude. The card stores
 `Math.abs`, each touch consumer applies its own sign from `DOS_SPECIAL_CONSUMERS`, the gazes take
@@ -293,8 +289,6 @@ magnitudes for a byte that holds one, and the recovery resolves it silently by k
 than halting: `{ stoningGaze: -3, poison: -1 }` and `{ stoningGaze: -1, poison: -3 }` both give the
 gaze poison's value. No fixture does this today. `.d` makes it unrepresentable.
 
-- **F322.a** - `presetToCardState` honours a stated DOS block, mirroring only where none is
-  stated. No fixture changes. Category: faithfulness.
 - **F322.b** - the 63 touch fixtures. Category: faithfulness.
 - **F322.c** - the 24 gaze fixtures. The gazes carry no flag: the ranged type is the flag, which is
   the binary's own gate (`combat.c` 131:0x99D73 tests `attack_ranged_type`, not a magnitude).
@@ -304,10 +298,10 @@ gaze poison's value. No fixture does this today. `.d` makes it unrepresentable.
   `CLAUDE.md`'s retirement rule obliges, in the shape of `migrateRetiredIdentityBaseRace`.
   Category: faithfulness.
 
-`.a` before `.b`/`.c`; `.d` last, because the mirror cannot go until the corpus is migrated.
+`.d` is last because the mirror cannot go until the corpus is migrated.
 
-**Note on validation.** `.a` and `.d` touch the card's control and restore paths, which entries 7
-and 12 cover and which are paused. The Node side still covers the derivation and `preset_applier`.
+**Note on validation.** `.d` touches the card's control and restore paths, which entries 7 and 12
+cover and which are paused. The Node side still covers the derivation and `preset_applier`.
 
 **F313 - the Haste cast's own store.** Category **binary reconstruction**. On both families the
 record and the consumers are located and the cast's write is not. DOS: `BUE_HASTE` `0x0800` and four

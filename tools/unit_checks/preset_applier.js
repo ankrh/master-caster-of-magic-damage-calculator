@@ -114,6 +114,48 @@ function runPresetApplierChecks() {
   assert(Object.keys(summary.versions).length === 5,
     `The corpus exercises all five versions, not ${Object.keys(summary.versions).join(', ')}`);
 
+  // F322.a: a stated DOS byte and flags take precedence over the temporary ability-key mirror
+  // on both custom and roster paths. Existing fixtures still exercise the absent-block fallback.
+  const dosBlock = evalInContext(context, `(() => {
+    const version = 'mom_1.31';
+    const flags = Object.fromEntries(DOS_SPECIAL_CONSUMERS.map(([key]) => [key, false]));
+    flags.deathTouch = true;
+    const block = { magnitude: 7, flags };
+    const custom = __apply('dos-block', { version,
+      a: { abilities: { poison: 2 }, dosSpecial: block } });
+    const roster = __apply('dos-roster-block', { version, aUnitName: 'Hell Hounds',
+      a: { dosSpecial: block } });
+    const mirrored = __apply('dos-mirror', { version,
+      a: { abilities: { poison: 2 } } });
+    const projected = cardStateToDerivationInput(custom.a, custom.globals);
+    return {
+      customMagnitude: custom.a.dosSpecial.magnitude,
+      customDeathFlag: custom.a.dosSpecial.flags.deathTouch,
+      customPoisonFlag: custom.a.dosSpecial.flags.poison,
+      projectedDeath: projected.innateAbilities.deathTouch,
+      projectedPoison: projected.innateAbilities.poison,
+      rosterMagnitude: roster.a.dosSpecial.magnitude,
+      rosterDeathFlag: roster.a.dosSpecial.flags.deathTouch,
+      mirroredMagnitude: mirrored.a.dosSpecial.magnitude,
+      mirroredPoisonFlag: mirrored.a.dosSpecial.flags.poison,
+    };
+  })()`);
+  assertEqual(dosBlock.customMagnitude, 7, 'A custom preset keeps its stated DOS byte');
+  assertEqual(dosBlock.customDeathFlag, true, 'A custom preset keeps its stated DOS flag');
+  assertEqual(dosBlock.customPoisonFlag, false, 'A stated DOS flag overrides the ability row');
+  assertEqual(dosBlock.projectedDeath, -7, 'The derivation reads the stated DOS byte and flag');
+  assertEqual(dosBlock.projectedPoison, 0, 'The derivation does not read the mirrored ability value');
+  assertEqual(dosBlock.rosterMagnitude, 7, 'A roster preset may override the roster byte');
+  assertEqual(dosBlock.rosterDeathFlag, true, 'A roster preset keeps its stated DOS flag');
+  assertEqual(dosBlock.mirroredMagnitude, 2, 'An unstated DOS block retains the temporary mirror');
+  assertEqual(dosBlock.mirroredPoisonFlag, true, 'The temporary mirror retains its consumer flag');
+  assert((halts(context, `__apply('dos-invalid', { version: 'mom_1.31',
+    a: { dosSpecial: { magnitude: -1, flags: {} } } })`) || '').includes('unsigned byte'),
+    'A stated DOS block rejects a signed magnitude');
+  assert((halts(context, `__apply('dos-modern', { version: 'com2_1.05.11',
+    a: { dosSpecial: { magnitude: 7, flags: {} } } })`) || '').includes('no DOS special block'),
+    'A modern fixture cannot state the DOS-only block');
+
   // (2) The ranged-mode assert is live on the corpus, in both directions.
   assert(summary.withdrawn.length > 0,
     'Some fixture declares rangedModeWithdrawn, or this direction proves nothing');

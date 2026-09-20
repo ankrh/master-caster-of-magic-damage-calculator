@@ -707,6 +707,34 @@ function cardStateDosSpecialBlock(abilities, byte) {
   return { magnitude: magnitude === null ? 0 : magnitude, flags };
 }
 
+// A preset may state the DOS card's byte and every consumer flag directly. Until F322.d retires
+// the ability-key spelling, an absent block keeps the existing mirror (or the roster's own byte).
+function presetDosSpecialBlock(block, fallback, version, source) {
+  if (block === undefined) return fallback;
+  if (!dosSpecialIsActive(version)) {
+    throw new Error(`${source}: dosSpecial is stated for ${version}, which has no DOS special block.`);
+  }
+  if (!block || typeof block !== 'object' || Array.isArray(block)
+      || !Number.isInteger(block.magnitude) || block.magnitude < 0 || block.magnitude > 255) {
+    throw new Error(`${source}: dosSpecial must state an unsigned byte magnitude (0..255) and flags; `
+      + `got ${JSON.stringify(block)}.`);
+  }
+  const keys = DOS_SPECIAL_CONSUMERS.map(([key]) => key);
+  const flags = block.flags;
+  if (!flags || typeof flags !== 'object' || Array.isArray(flags)
+      || Object.keys(flags).length !== keys.length
+      || keys.some(key => !Object.prototype.hasOwnProperty.call(flags, key)
+        || typeof flags[key] !== 'boolean')) {
+    throw new Error(`${source}: dosSpecial.flags must state booleans for exactly `
+      + `${keys.join(', ')}; got ${JSON.stringify(flags)}.`);
+  }
+  if (Object.keys(block).length !== 2) {
+    throw new Error(`${source}: dosSpecial offers only magnitude and flags; got `
+      + `${Object.keys(block).join(', ')}.`);
+  }
+  return { magnitude: block.magnitude, flags: { ...flags } };
+}
+
 // The other half of the DOS round trip: each ticked consumer takes the shared magnitude with its
 // own sign, and an unticked one reverts to the def's absent value — `null` for a numcheck rather
 // than 0, because the engine distinguishes the two. On the card this was a write back over the
@@ -1245,9 +1273,9 @@ function presetCustomCardState(state, name, prefix, fixture, version) {
   return {
     ...state,
     abilities,
-    // Both special blocks are mirrored off the fixture's ability rows, in the order the card
-    // performs them: the modern nine-value block first, then the DOS shared byte. `setUnit`
-    // performs no DOS write-back, so the ability rows keep the fixture's own values.
+    // The modern block is mirrored first, then the DOS block. An explicitly stated DOS block
+    // replaces this temporary mirror after the unit path below; `setUnit` performs no DOS
+    // write-back, so the ability rows keep the fixture's own values.
     modernSpecial: { ...(state.modernSpecial || {}), ...cardStateModernSpecialMirror(abilities) },
     dosSpecial: cardStateDosSpecialBlock(abilities, null),
     identity,
@@ -1434,6 +1462,8 @@ function presetToCardState(name, preset, options = {}) {
     } else {
       states[prefix] = presetCustomCardState(states[prefix], name, prefix, fixture, version);
     }
+    states[prefix].dosSpecial = presetDosSpecialBlock(fixture.dosSpecial,
+      states[prefix].dosSpecial, version, `Preset '${name}' side ${prefix}`);
     // `updateUnitLock`'s selection-time loadout reset, which runs for both paths: a unit whose
     // identity locks Level or Weapon is put back to `normal` before the fixture's own level and
     // weapon are re-applied below. `updateLoadoutLocks` resets Armor too, and so does the gating
