@@ -31,7 +31,10 @@ function handBuiltCardState(prefix, modernSpecialKeys) {
     abilities: {},
     modernSpecial: Object.fromEntries(
       modernSpecialKeys.map(key => [key, { on: false, value: 0 }])),
-    dosSpecial: { magnitude: 0, flags: {} },
+    dosSpecial: { magnitude: 0, flags: {
+      stoningTouch: false, deathTouch: false, lifeSteal: false,
+      poison: false, holyBonus: false, resistanceToAll: false,
+    } },
     level: 'normal', weapon: 'normal', armor: 'normal',
     figs: 6, atk: 6, rtb: 0, def: 4, res: 6, hp: 4, dmg: 0,
     toBlkMod: 70, cityWalls: 'none', rtbType: 'none',
@@ -161,13 +164,12 @@ function firstDifferingFields(a, b) {
 // Warlord rename pair. The gated ones stay in the list on purpose — the matrix reader refuses them
 // and `applyVersionGating` clears them, and the two must land in the same place.
 //
-// The preset side names the def's `key`, which is what a fixture states; the matrix side names its
-// `uiKey`, which is what a drawer row states. That they are different strings for the same control
-// is the point.
+// The preset side names the def's key except for the Holy Bonus enchantment: its distinct uiKey
+// addresses only the marked control, leaving the DOS innate special byte and flag independent.
 // Independent elemental casts must survive identity selection.
 const F269_2_ENCHANTMENT_ROWS = [
   { uiKey: 'haste', presetKey: 'haste', value: true },
-  { uiKey: 'enchantment_holyBonus', presetKey: 'holyBonus', value: 2 },
+  { uiKey: 'enchantment_holyBonus', presetKey: 'enchantment_holyBonus', value: 2 },
   { uiKey: 'realmWard', presetKey: 'realmWard', value: 'death' },
   { uiKey: 'planewalking', presetKey: 'planewalking', value: true },
   { uiKey: 'apotheosis', presetKey: 'apotheosis', value: true },

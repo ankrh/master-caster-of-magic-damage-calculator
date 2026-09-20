@@ -257,7 +257,7 @@ function abilitySourceExcluded(abil, sourceFilter) {
 function applyAbilities(prefix, abilValues, sourceFilter) {
   for (const abil of abilityUiDefs()) {
     if (abilitySourceExcluded(abil, sourceFilter)) continue;
-    const val = abilValues[abil.key];
+    const val = presetAbilityStatedValue(abil, abilValues);
     setAbilityControlValue(prefix, abil, val);
   }
 }

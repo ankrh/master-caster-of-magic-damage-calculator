@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 14 | **F322.d** | The ability-key mirror is deleted and a DOS ability-key spelling halts, with the stored-state migration that retirement obliges. Needs F322.b and F322.c. |
 | 15 | **C02.D.b** | `enchantment:weakness` (131,160,C1). Split out of C02.D. |
 | 16 | **C02.D.c** | `enchantment:blackSleep` (131,160,C1) and its out-of-chain consumers. Split out of C02.D. |
 | 17 | **C02.M.b** | `enchantment:weakness` (C2,W). Split out of C02.M. |
@@ -252,49 +251,6 @@ which has since closed. The three
 splits produce two rows each, so eleven priority rows. Measurements below were taken by the
 sequence's main agent and are leads to re-derive, not authority. Per-row detail is in
 `.reviews/SEQ-2026-09-18/LEDGER.md` and the named `REPORT.<ID>.md` files.
-
-## F322 - DOS fixtures state the card's fields, not values derived from them
-
-Approved by the user in conversation on 2026-09-19. Category: faithfulness.
-
-**The user's ruling, which this item implements rather than re-derives.** A DOS preset must state
-what the card holds: the shared special-value byte, the per-consumer flags, and the shared slot's
-ranged type. It must not state a derived per-ability value such as `stoningGaze: -1`, because the
-DOS record has no per-ability magnitude - one `Spec_Att_Attrib` byte serves every touch rider and
-both kill gazes. Modern is out of scope: CoM2 and Warlord keep independent native gaze fields, so
-a per-ability value there is a card field.
-
-**The card already has all of this.** `#aDosSpecial` / `#bDosSpecial` ("Special value") and
-`#aDosFlag_<key>` are built by `buildDosSpecialCard` (`ui_card.js`), and `collectCardState` carries
-`dosSpecial: { magnitude, flags }`. `presetToCardState` accepts a fixture's stated DOS
-block; where none is stated, the temporary ability-key mirror remains until F322.d.
-
-**Sign, settled and not to be re-litigated.** The byte is an unsigned magnitude. The card stores
-`Math.abs`, each touch consumer applies its own sign from `DOS_SPECIAL_CONSUMERS`, the gazes take
-`-mag` (`dosGazeAbilityValues`), and the binary reads `-abs(Spec_Att_Attrib)` (`combat.c`,
-131:0x99D9E). A fixture states a positive magnitude. Re-derive the addresses, not the ruling.
-
-**Filing-time measured scope, a lead to re-derive rather than authority.** Of 598 DOS fixtures, 87
-stated a byte-derived value: 63 a touch consumer, 24 a gaze, and **none both**. Each affected
-fixture has one magnitude; `.b` and `.c` migrated the touch and gaze fixtures, and their means
-held. Per key at filing: poison 35, stoningGaze 15, deathGaze 13, stoningTouch 11,
-lifeSteal 9, deathTouch 7, holyBonus 7, resistanceToAll 3.
-
-**Why it matters beyond tidiness.** With two spellings live, a fixture can state two different
-magnitudes for a byte that holds one, and the recovery resolves it silently by key order rather
-than halting: `{ stoningGaze: -3, poison: -1 }` and `{ stoningGaze: -1, poison: -3 }` both give the
-gaze poison's value. No fixture did this at filing. `.d` makes it unrepresentable.
-
-- **F322.d** - delete the mirror; a DOS ability-key spelling halts. The recovery also serves
-  **state restore**, so a blob or share link from an older build needs the migration
-  `CLAUDE.md`'s retirement rule obliges, in the shape of `migrateRetiredIdentityBaseRace`.
-  Category: faithfulness.
-
-The gazes carry no flag: the ranged type is the gate (`combat.c` 131:0x99D73 tests
-`attack_ranged_type`). The corpus is migrated, so `.d` can now remove the mirror.
-
-**Note on validation.** `.d` touches the card's control and restore paths, which entries 7 and 12
-cover and which are paused. The Node side still covers the derivation and `preset_applier`.
 
 **F313 - the Haste cast's own store.** Category **binary reconstruction**. On both families the
 record and the consumers are located and the cast's write is not. DOS: `BUE_HASTE` `0x0800` and four

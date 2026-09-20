@@ -437,13 +437,13 @@ definePresets({
   },
   warpResistSetsToZero: {
     desc: 'Warp Resist: res 5 → 0, stoningTouch 0 → pFail 100%, E[dmg]=10.0',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { stoningTouch: 0 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 0, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { warpResist: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
   },
   warpResistMagicSurvives: {
     desc: 'Warp Resist + Resist Magic: res zeroed but RM +5 survives → res=5, pFail=50%, E[dmg]=5.0',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { stoningTouch: 0 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 0, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { warpResist: true, resistMagic: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 5.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 5.000, sdIrrDmgToB: 5.000 },
   },
@@ -516,7 +516,7 @@ definePresets({
     desc: 'C03.D. The Resistance choice, on its own bit: the handler ORs BUE_WARPED_RESIST 0x0200 and the recompute block at 131:0x90AB0 zeroes `bu->resist` off it. The Resistance 6 becomes 0, so the attacking Stoning Touch at strength 0 faces a roll it cannot pass and the figure is stoned every time - 10 HP, irreversibly, E = 10.000 at sd 0. The melee die own 0.300 is inside that cap rather than added to it. A wrong or missing bit leaves Resistance at 6, and the same card falls to E = 4.180.',
     version: V_MOM_131,
     a: { atk: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
-      abilities: { stoningTouch: 0 } },
+      dosSpecial: { magnitude: 0, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { def: 0, res: 6, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { warpResist: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000,
@@ -1050,7 +1050,7 @@ definePresets({
   },
   lionheartRes: {
     desc: 'Lionheart +3 res: res 7+3=10 vs stoningTouch 0 → immune (pFail 0) → 1.0 (physical only)',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { stoningTouch: 0 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 0, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:2, def:0, res:7, hp:5, abilities: { lionheart: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },

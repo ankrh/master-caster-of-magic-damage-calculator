@@ -274,8 +274,7 @@ function receivedAbilityValues(markedAbilities) {
 
 // Is this control's value a statement, or the absence of one? A `numcheck` distinguishes
 // absent (`null`) from present-and-zero because the engine tests `!= null`, which is why this
-// is not `!!val`. Moved here from `ui_abilities.js` (F260.4): `cardStateDosSpecialBlock`
-// (`card_state.js`) asks the same question of a card state that the panels ask of a control.
+// is not `!!val`. The roster's DOS flag reader in `card_state.js` asks the same question.
 function abilityValueIsActive(abil, val) {
   if (abil.type === 'bool') return !!val;
   if (abil.type === 'select') {

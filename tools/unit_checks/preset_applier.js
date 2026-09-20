@@ -114,19 +114,17 @@ function runPresetApplierChecks() {
   assert(Object.keys(summary.versions).length === 5,
     `The corpus exercises all five versions, not ${Object.keys(summary.versions).join(', ')}`);
 
-  // F322.a: a stated DOS byte and flags take precedence over the temporary ability-key mirror
-  // on both custom and roster paths. Existing fixtures still exercise the absent-block fallback.
+  // F322.d: DOS presets state the shared byte directly; retired ability-key spellings halt.
   const dosBlock = evalInContext(context, `(() => {
     const version = 'mom_1.31';
     const flags = Object.fromEntries(DOS_SPECIAL_CONSUMERS.map(([key]) => [key, false]));
     flags.deathTouch = true;
     const block = { magnitude: 7, flags };
     const custom = __apply('dos-block', { version,
-      a: { abilities: { poison: 2 }, dosSpecial: block } });
+      a: { dosSpecial: block } });
     const roster = __apply('dos-roster-block', { version, aUnitName: 'Hell Hounds',
       a: { dosSpecial: block } });
-    const mirrored = __apply('dos-mirror', { version,
-      a: { abilities: { poison: 2 } } });
+    const unstated = __apply('dos-unstated', { version, a: {} });
     const projected = cardStateToDerivationInput(custom.a, custom.globals);
     return {
       customMagnitude: custom.a.dosSpecial.magnitude,
@@ -136,25 +134,72 @@ function runPresetApplierChecks() {
       projectedPoison: projected.innateAbilities.poison,
       rosterMagnitude: roster.a.dosSpecial.magnitude,
       rosterDeathFlag: roster.a.dosSpecial.flags.deathTouch,
-      mirroredMagnitude: mirrored.a.dosSpecial.magnitude,
-      mirroredPoisonFlag: mirrored.a.dosSpecial.flags.poison,
+      unstatedMagnitude: unstated.a.dosSpecial.magnitude,
+      unstatedPoisonFlag: unstated.a.dosSpecial.flags.poison,
     };
   })()`);
   assertEqual(dosBlock.customMagnitude, 7, 'A custom preset keeps its stated DOS byte');
   assertEqual(dosBlock.customDeathFlag, true, 'A custom preset keeps its stated DOS flag');
   assertEqual(dosBlock.customPoisonFlag, false, 'A stated DOS flag overrides the ability row');
   assertEqual(dosBlock.projectedDeath, -7, 'The derivation reads the stated DOS byte and flag');
-  assertEqual(dosBlock.projectedPoison, 0, 'The derivation does not read the mirrored ability value');
+  assertEqual(dosBlock.projectedPoison, 0, 'The derivation reads the unticked DOS flag');
   assertEqual(dosBlock.rosterMagnitude, 7, 'A roster preset may override the roster byte');
   assertEqual(dosBlock.rosterDeathFlag, true, 'A roster preset keeps its stated DOS flag');
-  assertEqual(dosBlock.mirroredMagnitude, 2, 'An unstated DOS block retains the temporary mirror');
-  assertEqual(dosBlock.mirroredPoisonFlag, true, 'The temporary mirror retains its consumer flag');
+  assertEqual(dosBlock.unstatedMagnitude, 0, 'An unstated custom DOS byte is zero');
+  assertEqual(dosBlock.unstatedPoisonFlag, false, 'An unstated custom DOS flag is off');
+  for (const key of ['stoningTouch', 'deathTouch', 'lifeSteal', 'poison', 'holyBonus',
+    'resistanceToAll', 'stoningGaze', 'deathGaze', 'doomGaze']) {
+    const message = halts(context, `__apply('retired-dos-key', { version: 'mom_1.31',
+      a: { abilities: { ${key}: 0 } } })`);
+    assert(message && message.includes('must be stated through dosSpecial'),
+      `A DOS fixture spelling ${key} as an ability key halts, even at zero: ${message}`);
+  }
+  assertEqual(halts(context, `__apply('modern-key', { version: 'com2_1.05.11',
+    a: { abilities: { doomGaze: 2 } } })`), null,
+    'Modern ability values retain their independent field');
   assert((halts(context, `__apply('dos-invalid', { version: 'mom_1.31',
     a: { dosSpecial: { magnitude: -1, flags: {} } } })`) || '').includes('unsigned byte'),
     'A stated DOS block rejects a signed magnitude');
   assert((halts(context, `__apply('dos-modern', { version: 'com2_1.05.11',
     a: { dosSpecial: { magnitude: 7, flags: {} } } })`) || '').includes('no DOS special block'),
     'A modern fixture cannot state the DOS-only block');
+
+  const restoredDos = evalInContext(context, `(() => {
+    const version = 'mom_1.31';
+    const poison = migrateRetiredDosSpecialIds({ aAbil_poison: '4' }, version);
+    const zeroTouch = migrateRetiredDosSpecialIds({
+      aAbil_stoningTouch: '0', aAbil_stoningTouch_on: true }, version);
+    const gaze = migrateRetiredDosSpecialIds({
+      aRtbType: 'gaze_stoning', aAbil_stoningGaze: '-3', aAbil_stoningGaze_on: true }, version);
+    const explicit = migrateRetiredDosSpecialIds({
+      aDosSpecial: '7', aDosFlag_deathTouch: true, aAbil_poison: '2' }, version);
+    const doom = migrateRetiredDosSpecialIds({
+      aRtbType: 'gaze_multiple', aRtb: '2', aAbil_doomGaze: '2' }, version);
+    const modern = migrateRetiredDosSpecialIds({ aAbil_doomGaze: '2' }, 'com2_1.05.11');
+    return { poison, zeroTouch, gaze, explicit, doom, modern };
+  })()`);
+  assertEqual(restoredDos.poison.aDosSpecial, '4', 'Legacy Poison supplies the shared byte');
+  assertEqual(restoredDos.poison.aDosFlag_poison, true, 'Legacy Poison supplies its flag');
+  assert(!Object.hasOwn(restoredDos.poison, 'aAbil_poison'), 'The retired Poison id is removed');
+  assertEqual(restoredDos.zeroTouch.aDosSpecial, '0', 'A ticked zero keeps magnitude zero');
+  assertEqual(restoredDos.zeroTouch.aDosFlag_stoningTouch, true,
+    'A ticked zero keeps the Stoning Touch flag');
+  assertEqual(restoredDos.gaze.aDosSpecial, '3', 'A legacy gaze supplies the shared byte');
+  assertEqual(restoredDos.gaze.aRtbType, 'gaze_stoning', 'Gaze migration preserves the type');
+  assertEqual(restoredDos.explicit.aDosSpecial, '7', 'An explicit DOS byte takes precedence');
+  assertEqual(restoredDos.explicit.aDosFlag_deathTouch, true,
+    'An explicit DOS flag takes precedence');
+  assert(!Object.hasOwn(restoredDos.explicit, 'aAbil_poison'),
+    'A stale hidden ability id is removed beside an explicit block');
+  assertEqual(restoredDos.doom.aRtb, '2', 'Doom Gaze strength stays in the shared slot');
+  assert(!Object.hasOwn(restoredDos.doom, 'aAbil_doomGaze'),
+    'A redundant DOS Doom Gaze ability id is retired');
+  assertEqual(restoredDos.modern.aAbil_doomGaze, '2',
+    'Modern independent ability values are unchanged');
+  assert((halts(context, `migrateRetiredDosSpecialIds({ aAbil_poison: '4',
+    aAbil_stoningGaze: '-3', aAbil_stoningGaze_on: true }, 'mom_1.31')`) || '')
+    .includes('conflicting special magnitudes'),
+    'Conflicting legacy magnitudes halt rather than taking key order');
 
   // (2) The ranged-mode assert is live on the corpus, in both directions.
   assert(summary.withdrawn.length > 0,

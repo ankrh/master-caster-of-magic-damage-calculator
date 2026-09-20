@@ -1112,7 +1112,7 @@ definePresets({
     desc: 'Focus Magic (CoM 1): one three-way branch, and a doom-gaze template takes its first arm — the unit type\'s ranged type 104 satisfies `>= 30 and <> 100` (com1:0x8F825/0x8F829) — so the gaze goes 2 → 5 and **no ranged attack is created**. Ranged mode at 100% To Hit therefore falls back to melee and only the gaze lands, for 5.0. The paired focusMagicDoomGazeCoM2 runs the same unit on the engine whose gaze clause and ranged-creation branch are independent tests, so there the created strength-3 magic attack fires and the gaze does not, for 3.0. Removing Focus Magic leaves 2 here; retyping the slot as arm 3 would leaves the gaze at 2 and fires a created 3.',
     version: V_COM,
     a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:2, toHitRtbMod:70, hp:10,
-      abilities: { focusMagic: true, doomGaze: 2 } },
+      abilities: { focusMagic: true } },
     b: { race: 'Barbarian', def:0, res:50, hp:10 },
     // "Ranged mode falls back to melee" is the page withdrawing the control, and the tick is what
     // makes that observable: arm 1 creates no ranged attack, so the record carries none and
@@ -1121,10 +1121,6 @@ definePresets({
     // the gaze and the number is 3.
     rangedCheck: true, rangedDist: 1, rangedModeWithdrawn: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'a.ability.doomGaze':
-        'Keep: the gaze is the subject, but a DOS record spells its strength in the shared ranged slot rather than in the ability row - for a gaze_multiple type baseDoomGaze is recordContext.calcBaseRtb (stats.js:1661-1663), and it is that derived value which is published back onto the combat abilities (stats.js:2241-2242), so the ability entry is overwritten before anything reads it. a.rtbType=gaze_multiple with a.rtb 2 is the live spelling here, and candidates() enumerates neither field. a.ability.focusMagic is the live half.',
-    },
   },
   focusMagicDoomGazeCoM2: {
     desc: 'Focus Magic (CoM2): the doomgaze +3 test ($0059A66D) and the ranged-creation branch ($0059A790) are independent tests that both run (Units.RecalculateUnits.pas:873-910), so a doom-gaze unit gains the strength-3 magic ranged attack as well. Ranged mode at 100% To Hit fires that attack and the gaze does not, for 3.0 — against the 5.0 the CoM 1 member of this pair reports for the same unit, whose single branch spends itself on the gaze and creates nothing. Without Focus Magic there is no ranged attack, the exchange falls back to melee and the bare gaze deals 2.0. The gaze half alone is focusMagicDoomGazeBoostCoM2.',

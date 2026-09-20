@@ -169,18 +169,22 @@ function cardStateModernSpecialValues(state, version) {
 // false.
 function cardStateDosSpecialValues(state, version) {
   if (!dosSpecialIsActive(version)) return {};
-  const block = state.dosSpecial || {};
-  if (block.magnitude === undefined) return {};
-  if (typeof block.magnitude !== 'number') {
+  const block = state.dosSpecial;
+  if (!block || !Number.isInteger(block.magnitude)
+      || block.magnitude < 0 || block.magnitude > 255) {
     throw new Error(`cardStateToDerivationInput: the DOS special value on side '${state.prefix}' `
-      + `is ${JSON.stringify(block.magnitude)}, which is not a number.`);
+      + `is ${JSON.stringify(block && block.magnitude)}, which is not an unsigned byte.`);
   }
-  const flags = block.flags || {};
+  const flags = block.flags;
+  if (!flags || DOS_SPECIAL_CONSUMERS.some(([key]) => typeof flags[key] !== 'boolean')) {
+    throw new Error(`cardStateToDerivationInput: the DOS special flags on side '${state.prefix}' `
+      + 'must state a boolean for every consumer.');
+  }
   const consumers = [];
   for (const [key, , sign] of DOS_SPECIAL_CONSUMERS) {
     const def = abilityDefByKey(key);
     const checked = flags[key];
-    if (!def || checked === undefined) continue;
+    if (!def) continue;
     consumers.push({ def, sign, checked });
   }
   return dosSpecialAbilityValues({
@@ -678,37 +682,40 @@ function abilityControlValueRoundTrip(abil, value, source) {
     + `${JSON.stringify(abil.type)}, which is not one of bool/select/numcheck/num.`);
 }
 
-// The DOS card's shared byte and the flags naming which effects read it, computed from the
-// ability values rather than mirrored off the controls. `byte` is the roster path: the record
-// states `Spec_Att_Attrib` directly, so the flags come from the ability tokens but the magnitude
-// never does. Without a byte the magnitude is recovered from the first active consumer, and
-// failing that from a gaze — the gazes carry no flag but do carry the byte, so a gaze-only unit
-// (Basilisk, and every gaze preset) still seeds it. Nothing sourced it means 0 rather than the
-// previous unit's byte, which would otherwise leak a save modifier into the next selection.
-function cardStateDosSpecialBlock(abilities, byte) {
-  let magnitude = byte == null ? null : Math.abs(byte);
-  const flags = {};
+function emptyDosSpecialBlock() {
+  return {
+    magnitude: 0,
+    flags: Object.fromEntries(DOS_SPECIAL_CONSUMERS.map(([key]) => [key, false])),
+  };
+}
+
+// A roster's byte and flags have different record sources. An omitted byte is zero only where
+// the roster states no special-value reader; the corpus census confirms that for every DOS unit.
+function rosterDosSpecialBlock(abilities, byte, source) {
+  const block = emptyDosSpecialBlock();
+  if (byte != null && (!Number.isInteger(byte) || byte < 0 || byte > 255)) {
+    throw new Error(`${source} states spec_att_attrib ${JSON.stringify(byte)}; `
+      + 'expected an unsigned byte in 0..255.');
+  }
+  block.magnitude = byte == null ? 0 : byte;
   for (const [key] of DOS_SPECIAL_CONSUMERS) {
     const def = abilityDefByKey(key);
     if (!def) continue;
     const val = abilities[cardStateAbilityUiKey(def)];
-    const active = abilityValueIsActive(def, val);
-    flags[key] = active;
-    if (active && magnitude === null) magnitude = Math.abs(val || 0);
+    block.flags[key] = abilityValueIsActive(def, val);
   }
-  if (magnitude === null) {
-    for (const key of DOS_GAZE_KEYS) {
-      const def = abilityDefByKey(key);
-      if (!def) continue;
-      const val = abilities[cardStateAbilityUiKey(def)];
-      if (abilityValueIsActive(def, val)) { magnitude = Math.abs(val || 0); break; }
-    }
+  if (byte == null && (Object.values(block.flags).some(Boolean)
+      || DOS_GAZE_KEYS.some(key => {
+        const def = abilityDefByKey(key);
+        return def && abilityValueIsActive(def, abilities[cardStateAbilityUiKey(def)]);
+      }))) {
+    throw new Error(`${source} omits spec_att_attrib but states a reader of that byte.`);
   }
-  return { magnitude: magnitude === null ? 0 : magnitude, flags };
+  return block;
 }
 
-// A preset may state the DOS card's byte and every consumer flag directly. Until F322.d retires
-// the ability-key spelling, an absent block keeps the existing mirror (or the roster's own byte).
+// A preset may state the DOS card's byte and every consumer flag directly. An absent block keeps
+// the custom card's empty block or the roster's own byte; it never reads ability-key magnitudes.
 function presetDosSpecialBlock(block, fallback, version, source) {
   if (block === undefined) return fallback;
   if (!dosSpecialIsActive(version)) {
@@ -735,25 +742,91 @@ function presetDosSpecialBlock(block, fallback, version, source) {
   return { magnitude: block.magnitude, flags: { ...flags } };
 }
 
-// The other half of the DOS round trip: each ticked consumer takes the shared magnitude with its
-// own sign, and an unticked one reverts to the def's absent value — `null` for a numcheck rather
-// than 0, because the engine distinguishes the two. On the card this was a write back over the
-// ability rows; here it is an ordinary computation over the values the block was read from, which
-// is what lets a caller with no controls reach the same result.
-//
-// The version test is the caller's: a roster selection performs this pass only where the DOS
-// block is the live one (`dosSpecialIsActive`), while the card's own magnitude and flag controls
-// perform it whenever they change, which is what `syncDosSpecialAbilities` has always done.
-function dosSpecialAbilityWriteback(abilities, block, source) {
-  const magnitude = Math.abs(block.magnitude || 0);
-  const next = { ...abilities };
-  for (const [key, , sign] of DOS_SPECIAL_CONSUMERS) {
-    const def = abilityDefByKey(key);
-    if (!def) continue;
-    next[cardStateAbilityUiKey(def)] = abilityControlValueRoundTrip(def,
-      block.flags[key] ? sign * magnitude : (def.type === 'numcheck' ? null : 0), source);
+// A DOS preset states the byte and flags as card fields. Even a numeric zero under an ability
+// key is a second spelling: for a numcheck it can mean an active effect at modifier zero.
+function assertPresetDosSpecialSpelling(abilities, version, source) {
+  if (!dosSpecialIsActive(version)) return;
+  const stated = abilities || {};
+  const retired = DOS_SPECIAL_ABILITY_KEYS.filter(key =>
+    Object.prototype.hasOwnProperty.call(stated, key));
+  if (retired.length) {
+    throw new Error(`${source}: DOS special ability key${retired.length === 1 ? '' : 's'} `
+      + `${retired.join(', ')} must be stated through dosSpecial.magnitude and flags or the `
+      + `shared rtbType/rtb slot; the DOS record has no per-ability magnitude.`);
   }
-  return next;
+}
+
+const DOS_SPECIAL_ABILITY_KEYS = [
+  ...DOS_SPECIAL_CONSUMERS.map(([key]) => key), ...DOS_GAZE_KEYS,
+];
+
+function retiredDosAbilityControlIds(prefix) {
+  return DOS_SPECIAL_ABILITY_KEYS.flatMap(key => [
+    prefix + 'Abil_' + key, prefix + 'Abil_' + key + '_on',
+  ]);
+}
+
+function isRetiredDosAbilityControlId(id) {
+  return ['a', 'b'].some(prefix => retiredDosAbilityControlIds(prefix).includes(id));
+}
+
+// Saved DOS cards predating the dedicated block put the byte in one or more ability controls.
+// Translate only when no dedicated byte/flag was saved; once present, that block owns the value.
+// Conflicting old magnitudes cannot describe one DOS record and halt rather than taking key order.
+function migrateRetiredDosSpecialIds(ids, version) {
+  const migrated = { ...(ids || {}) };
+  if (!dosSpecialIsActive(version)) return migrated;
+  for (const prefix of ['a', 'b']) {
+    const explicit = Object.prototype.hasOwnProperty.call(migrated, prefix + 'DosSpecial')
+      || DOS_SPECIAL_CONSUMERS.some(([key]) =>
+        Object.prototype.hasOwnProperty.call(migrated, prefix + 'DosFlag_' + key));
+    if (!explicit) {
+      const magnitudes = new Set();
+      const flags = [];
+      const read = key => {
+        const id = prefix + 'Abil_' + key;
+        const raw = migrated[id] === undefined ? 0 : migrated[id];
+        const value = Number(raw);
+        if (!Number.isInteger(value) || Math.abs(value) > 255) {
+          throw new TypeError(`Saved DOS card ${prefix}: ${id}=${JSON.stringify(raw)}; `
+            + 'expected an integer magnitude in -255..255.');
+        }
+        return value;
+      };
+      const active = key => {
+        const id = prefix + 'Abil_' + key;
+        const onId = id + '_on';
+        if (Object.prototype.hasOwnProperty.call(migrated, onId)) {
+          const on = migrated[onId];
+          if (typeof on !== 'boolean') {
+            throw new TypeError(`Saved DOS card ${prefix}: ${onId}=${JSON.stringify(on)}; `
+              + 'expected a checkbox boolean.');
+          }
+          return on;
+        }
+        return abilityDefByKey(key).type !== 'numcheck'
+          && Object.prototype.hasOwnProperty.call(migrated, id) && read(key) !== 0;
+      };
+      for (const [key] of DOS_SPECIAL_CONSUMERS) {
+        if (!active(key)) continue;
+        flags.push(key);
+        magnitudes.add(Math.abs(read(key)));
+      }
+      for (const key of ['stoningGaze', 'deathGaze']) {
+        if (active(key)) magnitudes.add(Math.abs(read(key)));
+      }
+      if (magnitudes.size > 1) {
+        throw new TypeError(`Saved DOS card ${prefix} states conflicting special magnitudes `
+          + `${Array.from(magnitudes).join(', ')}; one Spec_Att_Attrib byte is expected.`);
+      }
+      if (magnitudes.size) {
+        migrated[prefix + 'DosSpecial'] = String(magnitudes.values().next().value);
+        for (const key of flags) migrated[prefix + 'DosFlag_' + key] = true;
+      }
+    }
+    for (const id of retiredDosAbilityControlIds(prefix)) delete migrated[id];
+  }
+  return migrated;
 }
 
 // The identity a roster record implies, in the two shapes the code needs it. Neither restates the
@@ -856,17 +929,18 @@ function applyRosterUnit(state, unit, version) {
   }
 
   // The modern nine-value block mirrors the ability rows, in every version — the card holds it
-  // whether or not the version shows it. It is taken **before** the DOS write-back below, because
-  // that is the order the card performs the two in and the DOS pass does not re-mirror. The mirror
-  // itself is `cardStateModernSpecialMirror`, shared with the preset applier.
+  // whether or not the version shows it. The mirror itself is `cardStateModernSpecialMirror`,
+  // shared with the preset applier.
   const modernSpecial = {
     ...(state.modernSpecial || {}), ...cardStateModernSpecialMirror(abilities),
   };
 
   const identity = rosterCardIdentity(unit, version);
 
-  const dosSpecial = cardStateDosSpecialBlock(abilities,
-    rosterOptionalNumber(unit, 'spec_att_attrib', unit.spec_att_attrib, null));
+  const dosSpecial = dosSpecialIsActive(version)
+    ? rosterDosSpecialBlock(abilities,
+      rosterOptionalNumber(unit, 'spec_att_attrib', unit.spec_att_attrib, null), source)
+    : emptyDosSpecialBlock();
 
   const modernAttacks = predefinedModernAttacks(unit, version);
   const channel = name => {
@@ -891,8 +965,7 @@ function applyRosterUnit(state, unit, version) {
 
   return {
     ...state,
-    abilities: dosSpecialIsActive(version)
-      ? dosSpecialAbilityWriteback(abilities, dosSpecial, source) : abilities,
+    abilities,
     modernSpecial,
     dosSpecial,
     identity,
@@ -1142,15 +1215,22 @@ function assertPresetRangedMode(name, preset, origin, { held, describeSideA }) {
 // does not name is written the same `undefined` `clearAbilities` writes. Values are stated the way
 // a control round-trips them, so the state is what the controls would hold.
 //
-// The fixture addresses defs by `key`, not `uiKey`. That is not a slip to be normalised: an
-// enchantment sharing a key with an ability is a *second* control, and a fixture naming the key
-// sets both, exactly as `applyAbilities` does.
+// A fixture can address an enchantment through its distinct uiKey when its key also names an
+// innate ability. This keeps DOS holyBonus in the marked half without restating the retired
+// innate ability key. The key spelling remains supported where it is unambiguous or modern.
+function presetAbilityStatedValue(abil, stated) {
+  const uiKey = cardStateAbilityUiKey(abil);
+  return abil.source === 'enchantment' && uiKey !== abil.key
+    && Object.prototype.hasOwnProperty.call(stated, uiKey)
+    ? stated[uiKey] : stated[abil.key];
+}
+
 function presetAbilityValues(abilities, values, source) {
   const stated = values || {};
   const next = { ...abilities };
   for (const abil of abilityUiDefs()) {
     next[cardStateAbilityUiKey(abil)] =
-      abilityControlValueRoundTrip(abil, stated[abil.key], source);
+      abilityControlValueRoundTrip(abil, presetAbilityStatedValue(abil, stated), source);
   }
   return next;
 }
@@ -1167,8 +1247,10 @@ function applyPresetEnchantmentOverlay(abilities, values, source) {
   const next = { ...abilities };
   for (const abil of abilityUiDefs()) {
     if (abil.source !== 'enchantment'
-        || !Object.prototype.hasOwnProperty.call(stated, abil.key)) continue;
-    next[cardStateAbilityUiKey(abil)] = abilityControlValueRoundTrip(abil, stated[abil.key], source);
+        || (!Object.prototype.hasOwnProperty.call(stated, abil.key)
+          && !Object.prototype.hasOwnProperty.call(stated, cardStateAbilityUiKey(abil)))) continue;
+    next[cardStateAbilityUiKey(abil)] = abilityControlValueRoundTrip(abil,
+      presetAbilityStatedValue(abil, stated), source);
   }
   return next;
 }
@@ -1217,7 +1299,7 @@ function presetDefaultCardState(prefix, version) {
     prefix,
     abilities,
     modernSpecial: cardStateModernSpecialMirror(abilities),
-    dosSpecial: cardStateDosSpecialBlock(abilities, null),
+    dosSpecial: emptyDosSpecialBlock(),
     level: String(s.level),
     weapon: String(s.weapon),
     armor: String(s.armor),
@@ -1273,11 +1355,9 @@ function presetCustomCardState(state, name, prefix, fixture, version) {
   return {
     ...state,
     abilities,
-    // The modern block is mirrored first, then the DOS block. An explicitly stated DOS block
-    // replaces this temporary mirror after the unit path below; `setUnit` performs no DOS
-    // write-back, so the ability rows keep the fixture's own values.
+    // The DOS block is stated separately below; ability values cannot seed its byte.
     modernSpecial: { ...(state.modernSpecial || {}), ...cardStateModernSpecialMirror(abilities) },
-    dosSpecial: cardStateDosSpecialBlock(abilities, null),
+    dosSpecial: emptyDosSpecialBlock(),
     identity,
     // A custom side has no roster record behind it, so `updateUnitLock` drops the record the
     // `generic` flag comes from.
@@ -1451,6 +1531,7 @@ function presetToCardState(name, preset, options = {}) {
   // rather than falling back to the fixture's stat block.
   for (const prefix of ['a', 'b']) {
     const fixture = preset[prefix] || {};
+    assertPresetDosSpecialSpelling(fixture.abilities, version, `Preset '${name}' side ${prefix}`);
     const unitName = preset[prefix + 'UnitName'];
     if (unitName) {
       const match = rosterRecordsForVersion(version).find(u => u.name === unitName);

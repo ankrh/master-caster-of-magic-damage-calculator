@@ -250,13 +250,8 @@ function writeCardStateToControls(prefix, state, source) {
   for (const abil of abilityUiDefs()) {
     setAbilityControlValue(prefix, abil, state.abilities[cardStateAbilityUiKey(abil)]);
   }
-  // Both blocks are written from the state rather than re-derived off the controls. The modern
-  // one is a mirror of the ability rows, but of the rows **before** the DOS write-back: the card
-  // performs the mirror between the two DOS steps, so in a DOS version the modern block holds the
-  // record's parsed consumer values and not the shared magnitude the ability rows end up with.
-  // That is what `applyRosterUnit` states, and the difference is invisible to the derivation
-  // because `cardStateModernSpecialValues` reads the block only in the modern versions, where
-  // there is no write-back at all.
+  // Both blocks are written from the state. The DOS block is authoritative for its shared byte
+  // and flags; hidden ability rows do not re-create or overwrite it.
   writeModernSpecialCard(prefix, state.modernSpecial);
   writeDosSpecialCard(prefix, state.dosSpecial);
 }
@@ -388,38 +383,7 @@ function buildModernSpecialCard(prefix) {
 // `combat_special_attacks.js` beside the effects it governs, with its citations. This file
 // builds the controls and marshals their state into it.
 
-// Card -> ability controls. Each ticked consumer takes the shared magnitude with its own
-// sign; an unticked one reverts to the def's absent value, which for a numcheck is null
-// rather than 0 because the engine distinguishes the two.
-// The rule is `dosSpecialAbilityWriteback` (`card_state.js`); this reads the block off the card's
-// own controls and writes the result onto the ability rows.
-function syncDosSpecialAbilities(prefix) {
-  const block = dosSpecialCardBlock(prefix);
-  if (!block) return;
-  const values = dosSpecialAbilityWriteback({}, block, `#${prefix}DosSpecial`);
-  for (const [key] of DOS_SPECIAL_CONSUMERS) {
-    const def = abilityDefByKey(key);
-    if (!def || !document.getElementById(prefix + 'DosFlag_' + key)) continue;
-    setAbilityControlValue(prefix, def, values[key]);
-  }
-}
-
-// The DOS block as the card's own controls hold it: the shared magnitude and the consumer flags.
-// `null` where the card has no such block at all.
-function dosSpecialCardBlock(prefix) {
-  const magEl = document.getElementById(prefix + 'DosSpecial');
-  if (!magEl) return null;
-  const flags = {};
-  for (const [key] of DOS_SPECIAL_CONSUMERS) {
-    const chk = document.getElementById(prefix + 'DosFlag_' + key);
-    if (chk) flags[key] = chk.checked;
-  }
-  return { magnitude: Math.abs(parseInt(magEl.value, 10) || 0), flags };
-}
-
-// The writer for a DOS block a caller already decided — the roster path's, computed by
-// `applyRosterUnit`. `syncDosSpecialCard` below is the same write with the block read off the
-// ability rows instead.
+// The writer for a DOS block a caller already decided, from a roster, preset or restored state.
 function writeDosSpecialCard(prefix, block) {
   const magEl = document.getElementById(prefix + 'DosSpecial');
   if (!magEl || !block) return;
@@ -428,25 +392,6 @@ function writeDosSpecialCard(prefix, block) {
     if (chk && block.flags[key] !== undefined) chk.checked = block.flags[key];
   }
   magEl.value = block.magnitude;
-}
-
-// Ability controls -> card, for state restore and version changes. Legacy presets without a
-// stated DOS block use the same `cardStateDosSpecialBlock` rule in the core applier. `byte` is the
-// roster path: the record states `Spec_Att_Attrib` directly, so the flags come from the tokens
-// but the magnitude never does.
-// The rule — which flags are ticked, and where the magnitude comes from when the caller states no
-// byte — is `cardStateDosSpecialBlock` (`card_state.js`); this reads the ability rows it works
-// from and writes the block it produces.
-function syncDosSpecialCard(prefix, byte) {
-  if (!document.getElementById(prefix + 'DosSpecial')) return;
-  const values = {};
-  for (const key of [...DOS_SPECIAL_CONSUMERS.map(([consumer]) => consumer), ...DOS_GAZE_KEYS]) {
-    const def = abilityDefByKey(key);
-    if (!def) continue;
-    const val = getAbilityControlValue(prefix, def);
-    if (val !== undefined) values[key] = val;
-  }
-  writeDosSpecialCard(prefix, cardStateDosSpecialBlock(values, byte));
 }
 
 // Mirror of updateModernSpecialDuplicates: in the DOS versions these values are on the card,
@@ -487,24 +432,12 @@ function buildDosSpecialCard(prefix) {
   magInput.type = 'number'; magInput.min = '0'; magInput.max = '50'; magInput.value = '0';
   magInput.className = 'dos-special-magnitude';
   magInput.dataset.tooltip = magTip;
-  magInput.addEventListener('input', () => syncDosSpecialAbilities(prefix));
-  magInput.addEventListener('change', () => syncDosSpecialAbilities(prefix));
   grid.append(magLabelCell, magInput);
 
   for (const [key, label] of DOS_SPECIAL_CONSUMERS) {
     grid.append(buildDosFlagCell(prefix, key, label));
   }
 
-  for (const [key] of DOS_SPECIAL_CONSUMERS) {
-    const def = abilityDefByKey(key);
-    if (!def) continue;
-    const id = abilityControlId(prefix, def);
-    for (const el of [document.getElementById(id), document.getElementById(id + '_on')]) {
-      if (!el) continue;
-      el.addEventListener('input', () => syncDosSpecialCard(prefix));
-      el.addEventListener('change', () => syncDosSpecialCard(prefix));
-    }
-  }
 }
 
 function buildDosFlagCell(prefix, key, label) {
@@ -515,7 +448,6 @@ function buildDosFlagCell(prefix, key, label) {
   const chk = document.createElement('input');
   chk.type = 'checkbox';
   chk.id = prefix + 'DosFlag_' + key;
-  chk.addEventListener('change', () => syncDosSpecialAbilities(prefix));
   const lbl = document.createElement('label');
   lbl.htmlFor = chk.id;
   lbl.textContent = label;

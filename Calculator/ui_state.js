@@ -206,8 +206,6 @@ function swapAttackerDefender() {
   syncLegacyUnitTypeControl('b');
   syncModernSpecialCard('a');
   syncModernSpecialCard('b');
-  syncDosSpecialCard('a');
-  syncDosSpecialCard('b');
   updateTypeVisibility();
   updateAbilityVisibility();
   recalculate();
@@ -278,10 +276,6 @@ function onVersionChange() {
   }
 
   refreshAbilityFieldVisibility();
-  // Re-seed the DOS block from the ability state this switch produced. It belongs here rather
-  // than in updateTypeVisibility, which runs on every input — re-deriving the magnitude on each
-  // keystroke would overwrite whatever was just typed into it.
-  if (!isModernVersion(version)) { syncDosSpecialCard('a'); syncDosSpecialCard('b'); }
   renderAllMatrixPropLists();
   recalculate();
 }
@@ -426,9 +420,11 @@ function collectFullState() {
   const els = Array.from(document.querySelectorAll('#calcMain input, #calcMain select'));
   const gv = document.getElementById('gameVersion');
   if (gv) els.push(gv);
+  const dos = gv && dosSpecialIsActive(gv.value);
   for (const el of els) {
     const id = el.id;
     if (!id || STATE_EXCLUDE.has(id) || id.startsWith('matrix')) continue;
+    if (dos && isRetiredDosAbilityControlId(id)) continue;
     ids[id] = (el.type === 'checkbox') ? el.checked : el.value;
   }
   return {
@@ -727,7 +723,7 @@ function migrateRetiredControlIds(ids, fallbackVersion = '') {
     }
     delete migrated[prefix + 'IdentityPreGolemElemArmor'];
   }
-  return migrated;
+  return migrateRetiredDosSpecialIds(migrated, version);
 }
 
 // Restore a blob from collectState(): re-expand the default-diff against the blob version's

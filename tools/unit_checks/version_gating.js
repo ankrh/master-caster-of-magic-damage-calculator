@@ -78,7 +78,8 @@ function stateWithEveryControlActive(ctx, prefix) {
     abilities,
     modernSpecial: Object.fromEntries(
       modernSpecialKeys.map(key => [key, { on: false, value: 0 }])),
-    dosSpecial: { magnitude: 0, flags: {} },
+    dosSpecial: { magnitude: 0, flags: Object.fromEntries(
+      evalInContext(ctx, 'DOS_SPECIAL_CONSUMERS').map(([key]) => [key, false])) },
     level: 'normal', weapon: 'normal', armor: 'orihalcon',
     figs: 6, atk: 6, rtb: 0, def: 4, res: 6, hp: 4, dmg: 0,
     toBlkMod: 70, cityWalls: 'none', rtbType: 'none',

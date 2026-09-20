@@ -488,10 +488,8 @@ function applyUnit(prefix, unitIndex) {
 
   // The card's whole roster statement, computed before anything is written: `applyRosterUnit`
   // (`card_state.js`, `data-scope="core"`) is the pure twin of these writes, so the page and a
-  // caller with no controls (F260.6) cannot state the same record differently. The DOS round trip
-  // the card used to perform — take the magnitude from the record, then write it back over the
-  // ability rows, which parsed the flag-only tokens as 0/1 — is an ordinary computation inside it
-  // rather than two mirrored DOM writes.
+  // caller with no controls (F260.6) cannot state the same record differently. The DOS block
+  // takes its byte and flags from the roster record and writes them directly to the card.
   const state = applyRosterUnit(collectCardState(prefix), unit, version);
 
   setRosterUnitRecords(prefix, unit, version);

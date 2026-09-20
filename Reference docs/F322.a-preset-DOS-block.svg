@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="430" viewBox="0 0 1000 430" role="img" aria-labelledby="title desc">
   <title id="title">F322.a DOS preset special block flow</title>
-  <desc id="desc">The preset applier prepares a custom or roster card, then accepts a stated DOS magnitude and all six consumer flags. If no block is stated, a temporary ability-key mirror remains until F322.d. Projection reads the resulting block.</desc>
+  <desc id="desc">The preset applier prepares a custom or roster card, then accepts a stated DOS magnitude and all six consumer flags. If no block is stated, the card keeps the custom zero block or roster byte. F322.d removed the temporary ability-key mirror. Projection reads the resulting block.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#64748b"/></marker>
   </defs>
@@ -33,10 +33,10 @@
 
   <path d="M629 206V245" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
   <rect x="507" y="247" width="245" height="108" rx="10" fill="#fff7ed" stroke="#fb923c" stroke-width="2" stroke-dasharray="7 5"/>
-  <text x="523" y="275" font-family="system-ui,sans-serif" font-size="16" font-weight="700" fill="#9a3412">Temporary fallback</text>
-  <text x="523" y="300" font-family="system-ui,sans-serif" font-size="13" fill="#9a3412">No stated block: keep the</text>
-  <text x="523" y="321" font-family="system-ui,sans-serif" font-size="13" fill="#9a3412">ability-key mirror or roster byte.</text>
-  <text x="523" y="342" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#9a3412">Scheduled for removal: F322.d</text>
+  <text x="523" y="275" font-family="system-ui,sans-serif" font-size="16" font-weight="700" fill="#9a3412">Absent block</text>
+  <text x="523" y="300" font-family="system-ui,sans-serif" font-size="13" fill="#9a3412">Custom: zero byte, no flags.</text>
+  <text x="523" y="321" font-family="system-ui,sans-serif" font-size="13" fill="#9a3412">Roster: record byte and flags.</text>
+  <text x="523" y="342" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#9a3412">Mirror removed in F322.d</text>
   <path d="M752 300H871V207" fill="none" stroke="#fb923c" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
-  <text x="32" y="400" font-family="system-ui,sans-serif" font-size="12" fill="#64748b">Source: Calculator/card_state.js. F322.b and F322.c migrate fixtures before F322.d removes the fallback.</text>
+  <text x="32" y="400" font-family="system-ui,sans-serif" font-size="12" fill="#64748b">Source: Calculator/card_state.js. F322.b and F322.c migrated fixtures; F322.d removed the mirror.</text>
 </svg>
