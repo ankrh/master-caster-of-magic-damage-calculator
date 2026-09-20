@@ -105,12 +105,12 @@ function baseStatSteps(ctx) {
     // C05.b.M: Raise Dead's `EncNoHeal` write, the two modern builds' alone. CoM 1 writes the race
     // itself at the resurrection site and allocates no flag, so the function returns nothing there.
     ...raiseDeadCastSteps(version, cardMarkedAbilities),
-    ...(version.startsWith('com2_') ? [] : [dosInvulnerabilityWeaponImmunityStep()]),
+    ...(isModernVersion(version) ? [] : [dosInvulnerabilityWeaponImmunityStep()]),
     ...remainingRustTargetCastSteps(version, cardMarkedAbilities),
     // F279.5 removes flat assumed-admission placement; executor uses these native stores.
     ...modernDualSourceCastSteps(cardMarkedAbilities),
     // F279.5 removes this flat assumed-admission placement; the native store is shared.
-    ...(version === 'com2_warlord_1.5.12.9'
+    ...(isWarlordVersion(version)
       ? [sanctifySourceStep(() => !!cardMarkedAbilities.sanctify)] : []),
     ...curseCastSteps(version, cardMarkedAbilities, eyeOfHeavenActive),
     // Destiny's third permanent write, beside the `B.race` / `B.Fantastic` pair `buffs:destiny`
@@ -355,7 +355,7 @@ function baseStatSteps(ctx) {
     // PROVENANCE[spiritLink:sapiens]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:10:33b04c988e4846d5dfe6cfbd
     statStep({ id: 'spiritLink:sapiens', sourceId: 'spiritLink', sourceLabel: 'Spirit Link',
       phase: 'buffs', writes: ['sapiens'],
-      when: u => !!(version && version.startsWith('com2_warlord'))
+      when: u => isWarlordVersion(version)
         && !!(abilities && abilities.spiritLink) && !!u.fantastic,
       apply: u => { u.sapiens = true; } }),
     // Spirit Link's third permanent write, `SETSTAT(TU,ALevel,1,1)` — record selector 1,
@@ -734,14 +734,14 @@ function precalcBinaryStatSteps(ctx) {
       apply: u => { mergeModernEnchantmentFlags(u); } }),
     // PROVENANCE[golem:resistElements]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:5:7c4aed7744e9671a7f72b61e | Reference docs/DOS reconstructed/unitcalc.c@span:5:55cf12b7639aceac0f98e372
     statStep({ id: 'golem:resistElements', sourceId: 'golem', sourceLabel: 'Golem', phase: 'a',
-      writes: [ctx.version.startsWith('com2_') ? 'ItemEnchantmentFlags' : 'item_enchantments'],
+      writes: [isModernVersion(ctx.version) ? 'ItemEnchantmentFlags' : 'item_enchantments'],
       recordValues: true,
       // Qualified DOS invokes BU_Construct against _UNITS[].type. F279.5's flat
       // placement still has only the identity projection; modern reads BaseUnits.unittype.
-      when: (u, runCtx) => unittypeIs(ctx.version, !ctx.version.startsWith('com2_') && runCtx.state
+      when: (u, runCtx) => unittypeIs(ctx.version, !isModernVersion(ctx.version) && runCtx.state
         ? requiredCastField(runCtx.base, 'type', 'persistent') : runCtx.base.unittype, 'golem'),
       apply: u => {
-        if (ctx.version.startsWith('com2_')) u.ItemEnchantmentFlags.EncResistElements = true;
+        if (isModernVersion(ctx.version)) u.ItemEnchantmentFlags.EncResistElements = true;
         else u.item_enchantments |= UNIT_ENCHANTMENT_FIELDS.resistElements.dos;
       } }),
     // Region `a` is narrow: the modern Chaos Channels Fire Breath write is its represented
@@ -1369,7 +1369,7 @@ function magicCalcBinaryStatSteps(ctx) {
   // test a named flag on the calculated record (`Units.RecalculateUnits.pas`). Written once here
   // because four steps below ask the same question; C02.D's `c:shatter` asked it inline and now
   // reads this instead.
-  const dosBattleCurse = !String(version).startsWith('com2_');
+  const dosBattleCurse = !isModernVersion(version);
   const hitTargetValue = (u, target, pick) => {
     const kind = target.kindAt(u);
     for (const context of target.contexts) {
@@ -1682,7 +1682,7 @@ function magicCalcBinaryStatSteps(ctx) {
     statStep({ id: 'trueSight', sourceId: 'trueSight', sourceLabel: 'True Sight',
       phase: 'c', writes: ['illusionImmunity'],
       when: u => !!u.trueSight
-        || (version.startsWith('com2_')
+        || (isModernVersion(version)
           ? !!u.EnchantmentFlags?.EncTrueSight
           : !!(Number(u.enchantments) & 0x00400000)),
       apply: u => { u.illusionImmunity = true; } }),
@@ -1705,7 +1705,7 @@ function magicCalcBinaryStatSteps(ctx) {
         // therefore made here, and it is the block's own split — CoM 1 writes the defence pair
         // (`unitcalc.c` com1:0x8F439) and the modern engine writes the figure-divided hit points
         // instead ($0059EC03), neither build doing both.
-        if (version.startsWith('com_')) u.def += 2;
+        if (isCoM1Version(version)) u.def += 2;
         if (isCoM2) u.hp += Math.max(1, Math.floor(4 / u.figs));
       } }),
     // PROVENANCE[discipline]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:20:445349dde257497d94440bc9
@@ -1735,7 +1735,7 @@ function magicCalcBinaryStatSteps(ctx) {
       apply: (u, runCtx) => {
         if (hasMeleeAttackAt(runCtx)) u.atk += 2;
         u.def += 2;
-        if (version.startsWith('com')) {
+        if (isCoMPlusVersion(version)) {
           for (const c of channels) {
             if (slotHasBreath(u, c)) u[c.strengthField] += 2;
           }
@@ -1781,9 +1781,9 @@ function magicCalcBinaryStatSteps(ctx) {
         u.res += 3;
         for (const c of channels) {
           if (isNonMagicalRangedFieldSlot(u, c)
-            || (slotHasThrown(u, c) && version.startsWith('mom'))) u[c.strengthField] += 3;
+            || (slotHasThrown(u, c) && isMoMVersion(version))) u[c.strengthField] += 3;
         }
-        u.hp += version.startsWith('mom') ? 3 : Math.floor(8 / u.figs);
+        u.hp += isMoMVersion(version) ? 3 : Math.floor(8 / u.figs);
       } }),
     // Holy Armor writes defence *or* To Block: MoM always +2 defence, CoM/CoM2 +2 defence at
     // 5 armor or less and +10% To Block above it. The threshold reads the defence standing at
@@ -1896,7 +1896,7 @@ function magicCalcBinaryStatSteps(ctx) {
     statStep({ id: 'weakness', phase: 'c', writes: ['atk', ...strengthFields],
       when: u => !!u.weakness,
       apply: (u, runCtx) => {
-        if (hasMeleeAttackAt(runCtx)) u.atk += version.startsWith('com') ? -3 : -2;
+        if (hasMeleeAttackAt(runCtx)) u.atk += isCoMPlusVersion(version) ? -3 : -2;
         for (const c of channels) {
           if (weaknessBinaryHits(u, c)) u[c.strengthField] -= weaknessPenalty;
         }

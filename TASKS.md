@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 5 | **F145.4** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
 | 6 | **F145.5** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
 | 7 | **F294** | `DOS_SPECIALS_FLAGS` is a second home for the DOS enchantment masks. |
 | 8 | **F306** | `['fear','immolation']` is restated at seven sites with no single home. |
@@ -971,7 +970,9 @@ Equivalence is exhaustively checkable: the domain is five ids.
 F145.2 routed 56 active comparisons in `combat_effects.js`, `combat_special_attacks.js` and
 `combat_fear_and_touch.js`. F145.3 resolved 56 in `combat_abilities.js` and
 `stats_identity.js`: 55 routed, one unused local removed.
-Remaining subtasks: **F145.4**–**F145.5**, by source.
+F145.4 routed the remaining active comparisons in `stats.js`, `stats_sequence.js`,
+`dos_stat_schedule.js`, `engine.js`, and `combat_phases.js`. Remaining subtask:
+**F145.5**, by source.
 
 ## Structure and duplication
 

@@ -436,7 +436,7 @@ function normalizeDosCombatHealState(input) {
   }
   const figures = Math.min(255, Math.max(1, Math.trunc(Number(input.figures) || 1)));
   const baseHp = Math.max(1, Math.trunc(Number(input.baseHp ?? input.hp) || 1));
-  const extraCap = version === 'com_6.08' ? 90 : 255;
+  const extraCap = isCoM1Version(version) ? 90 : 255;
   const extraHits = Math.min(extraCap,
     Math.max(0, Math.trunc(Number(input.extraHits ?? input.bonusHp) || 0)));
   const hits = dosCombatHits({ baseHp, extraHits });
@@ -499,11 +499,11 @@ function dosLifeStealHealTransition(inputState, requestedAmount) {
   let top = storedFront < 0 ? storedFront : 0;
   const hits = dosCombatHits(state);
   const signedHits = dosInt8(hits);
-  const irreversibleFigures = state.version === 'mom_cp_1.60.00'
+  const irreversibleFigures = isMoMCPVersion(state.version)
     ? (hits > 0 ? Math.floor(dosUint8(state.irreversibleDamage) / hits) : 0) : 0;
   const effectiveMax = dosUint8(state.figures - irreversibleFigures);
   while (top < 0) {
-    const canRestore = state.version === 'mom_cp_1.60.00'
+    const canRestore = isMoMCPVersion(state.version)
       ? dosInt8(effectiveMax) > dosInt8(state.currentFigures)
       : dosInt8(state.figures) > dosInt8(state.currentFigures);
     if (!canRestore) break;
@@ -512,12 +512,12 @@ function dosLifeStealHealTransition(inputState, requestedAmount) {
   }
   if (top > 0) {
     state.frontFigureDamage = top & 0xff;
-    if (state.version !== 'mom_1.31') top &= 0xff00;
+    if (!isMoM131Version(state.version)) top &= 0xff00;
   }
   top = Math.abs(top);
 
   let extraHitsGain = 0;
-  if (state.version === 'mom_cp_1.60.00') {
+  if (isMoMCPVersion(state.version)) {
     const signedEffectiveMax = dosInt8(effectiveMax);
     const signedTopLow = dosInt8(top);
     if (signedEffectiveMax <= signedTopLow && effectiveMax !== 0) {
@@ -530,7 +530,7 @@ function dosLifeStealHealTransition(inputState, requestedAmount) {
     }
   } else if (dosInt8(state.figures) <= top && dosInt8(state.figures) !== 0) {
     extraHitsGain = Math.trunc(top / dosInt8(state.figures));
-    if (state.version === 'com_6.08') {
+    if (isCoM1Version(state.version)) {
       state.extraHits = Math.min(90, state.extraHits + extraHitsGain);
       extraHitsGain = state.extraHits - oldExtraHits;
     } else {

@@ -53,7 +53,7 @@ const DOS_STAT_SCHEDULES = Object.freeze({
 function dosSpecialsSourcePlan(input, enchantments, mutations) {
   const marked = { ...input.markedAbilities };
   const innate = { ...input.innateAbilities };
-  const com = input.version === 'com_6.08';
+  const com = isCoM1Version(input.version);
   const aliases = com ? new Set(['berserk', 'blackChannels', 'stoneSkin', 'giantStrength'])
     : new Set(['bloodLust', 'animated', 'endurance', 'landLinking', 'mysticSurge', 'focusMagic', 'orihalcon']);
   for (const [key, bit] of Object.entries(DOS_SPECIALS_FLAGS)) {
@@ -116,7 +116,7 @@ function installDosStatSchedule(program, getPlan, getInput) {
     const original = before(state, args);
     const resetIndex = original.findIndex(step => step.id === 'constructorBase');
     const extra = [];
-    if (version === 'com_6.08') {
+    if (isCoM1Version(version)) {
   // STAT-FORMULA[dos.constructor.catapultMutation]
   // PROVENANCE[dos.constructor.catapultMutation]: VERIFIED versions=com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:18:820a095257c6f0bd7fe932ce
       extra.push(statStep({ id: 'dos.constructor.catapultMutation', phase: 'a',
@@ -126,7 +126,7 @@ function installDosStatSchedule(program, getPlan, getInput) {
           || getInput().innateAbilities?.combatSummoned),
         apply: u => { u.mutations = 1; u.weaponMaterial = 'magic'; } }));
     }
-    if (version !== 'mom_1.31') {
+    if (!isMoM131Version(version)) {
   // STAT-FORMULA[dos.constructor.abilitiesCopy]
   // PROVENANCE[dos.constructor.abilitiesCopy]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:30:61184f32a0633fde47140322
       extra.push(statStep({ id: 'dos.constructor.abilitiesCopy', phase: 'a',
@@ -158,7 +158,7 @@ function installDosStatSchedule(program, getPlan, getInput) {
     ...getSteps(schedule.battlefieldAfter), ...getPlan().steps.filter(step => step.phase === 'e'),
   ]);
   replace('dos.initial.externalContext', () => getPlan().steps.filter(step =>
-    version === 'com_6.08' && ['constructCatapult', 'summonBranch'].includes(step.id)));
+    isCoM1Version(version) && ['constructCatapult', 'summonBranch'].includes(step.id)));
   routines['dos.initial.externalContext'].recordReads = () => ({
     persistent: ['race', 'fantastic', 'type'], calculated: ['race', 'fantastic'],
   });
@@ -212,7 +212,7 @@ function installDosStatSchedule(program, getPlan, getInput) {
         }
         const stripped = dosWithoutHp(step);
         const row = { ...stripped, when, apply: (u, ctx) => {
-          if (version === 'com_6.08' && step.id === 'bloodLust') u.race = 'Death';
+          if (isCoM1Version(version) && step.id === 'bloodLust') u.race = 'Death';
           else stripped.apply(u, ctx);
         } };
         // C05.a.D: the mask term above and `c:animated`'s own carrier read are not redundant, and
@@ -222,10 +222,10 @@ function installDosStatSchedule(program, getPlan, getInput) {
         // block is withheld there and runs in the battlefield invocation, whose argument
         // (`calculated.enchantments & ~persistent.enchantments`) is 16. The mask decides which
         // invocation runs the block; the carrier decides whether it runs at all.
-        if (version === 'com_6.08' && step.id === 'animated') {
+        if (isCoM1Version(version) && step.id === 'animated') {
           return [row, animatedIdentity()];
         }
-        if (version !== 'com_6.08' || step.id !== 'bloodLust') return [row];
+        if (!isCoM1Version(version) || step.id !== 'bloodLust') return [row];
   // STAT-FORMULA[bloodLust:persistentMutation]
   // PROVENANCE[bloodLust:persistentMutation]: VERIFIED versions=com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:10:9278344a655e079dc9efa683
         return [row, statStep({ id: 'bloodLust:persistentMutation', phase: 'c',
@@ -248,7 +248,7 @@ function installDosStatSchedule(program, getPlan, getInput) {
 // the template figure count; field recomputation reads the battle Max_Figures byte.
 function dosHitPointSteps(state, args, input, kind) {
   if (state.persistent.ishero) throw new Error('DOS HP schedule requires the unimplemented hero helper projection');
-  const com = state.version === 'com_6.08';
+  const com = isCoM1Version(state.version);
   const level = levelRankOf(state.persistent.level);
   const ench = args.enchantments;
   const nativeStep = (id, sourceId, apply) => statStep({ id, phase: 'c', sourceId,

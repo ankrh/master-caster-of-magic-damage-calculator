@@ -80,7 +80,7 @@ function placedTouchValue(self, key, record, ver) {
 }
 
 function dosChannelTouchModifier(self, key, record, ver) {
-  const dos = ver === 'mom_1.31' || ver === 'mom_cp_1.60.00' || ver === 'com_6.08';
+  const dos = isDOSVersion(ver);
   if (!dos || record === 'global' || !self.touchFlagRecords
       || !self.touchFlagRecords[record]
       || self.touchFlagRecords[record][key] == null) return 0;
@@ -95,10 +95,10 @@ function dosChannelTouchModifier(self, key, record, ver) {
 // R6.2c.evidence.md`, findings 5 and 7. Caster has distinct dispatch choices; Warlord Thrown
 // deliberately shares its melee record, while Breath and Gaze use only general flags.
 function touchRecordForPhase(ver, phase) {
-  const dos = ver === 'mom_1.31' || ver === 'mom_cp_1.60.00' || ver === 'com_6.08';
+  const dos = isDOSVersion(ver);
   if (dos) return phase === 'melee' ? 'melee' : 'ranged';
   if (phase === 'melee' || phase === 'ranged') return phase;
-  if (phase === 'thrown' && ver && ver.startsWith('com2_warlord')) return 'melee';
+  if (phase === 'thrown' && isWarlordVersion(ver)) return 'melee';
   return 'global';
 }
 
@@ -248,7 +248,7 @@ function gazeTouchParams(self, other, gazeActive, selfSleep, ver, wantChains = f
   // MoM's name for the flag Caster reads as Exorcise, out of scope in the modern builds
   // (`TOUCH_KEY_SCOPE_IDS`, `combat_effects.js`) and so already 0 there — and it rides the DOS
   // gaze call unchanged.
-  const modernGazeSkipsRiders = ver === 'com2_1.05.11' || ver === 'com2_warlord_1.5.12.9';
+  const modernGazeSkipsRiders = isModernVersion(ver);
   const active = !selfSleep && gazeActive;
   // A gaze that is not dealt makes no call, so its riders query nothing. The `*With` booleans
   // below already suppressed the values; making it the group gate stops the query as well.
@@ -287,7 +287,7 @@ function gazeTouchParams(self, other, gazeActive, selfSleep, ver, wantChains = f
 // of it that writes `local_damage[2]` (F225.2). A modern gaze is already one `ApplyAttack` call
 // per gaze type, so there is nothing to split out.
 function dosGazeSplitsStoningKill(ver) {
-  return ver !== 'com2_1.05.11' && ver !== 'com2_warlord_1.5.12.9';
+  return !isModernVersion(ver);
 }
 
 // Tag a chain record with the rider histogram it heads, without mutating the record the query
@@ -379,7 +379,7 @@ function normalizeCombatUnit(unit, version) {
   normalized = applyTemporalTwistEffects(normalized, version);
   normalized = applyTacticianWarlordEffects(normalized, version);
   normalized = applyDoomUAHalving(normalized, version);
-  const extraHitsCap = version === 'com_6.08' || (version && version.startsWith('com2_'))
+  const extraHitsCap = isCoMPlusVersion(version)
     ? 90 : 255;
   const modernBonusHp = Math.min(extraHitsCap,
     Math.max(0, Math.trunc(Number(normalized.baseBonusHp) || 0)));
@@ -435,7 +435,7 @@ function combatHealStateFromUnit(unit, additionalDamage = 0) {
 function applyPairToHitModifiers(a, b, version) {
   // Lucky v1.31: defender's Lucky penalizes opponent's melee To Hit by -10%.
   // Prayer / High Prayer v1.31: enemy melee To Hit malus (-10%).
-  if (version === 'mom_1.31') {
+  if (isMoM131Version(version)) {
     if (hasAbil(b.abilities, 'lucky')) {
       a = Object.assign({}, a, { toHitMelee: Math.max(0.1, a.toHitMelee - 0.1) });
     }
@@ -455,7 +455,7 @@ function applyPairToHitModifiers(a, b, version) {
   // check. In MoM it additionally costs the attacker 10 percentage points of To Hit unless the
   // attacker has Illusions Immunity, a block CoM 1 replaces with 62 nops:
   // `Reference docs/MoM binary analysis.md`, *Invisibility's To-Hit penalty*.
-  const invisIsCoM = version && version.startsWith('com');
+  const invisIsCoM = isCoMPlusVersion(version);
   const aInvisible = hasAbil(a.abilities, 'invisibility');
   const bInvisible = hasAbil(b.abilities, 'invisibility');
   const aCanSeeB = !bInvisible || hasAbil(a.abilities, 'illusionImmunity');
@@ -477,7 +477,7 @@ function applyPairToHitModifiers(a, b, version) {
 }
 
 function buildVertigoContext(a, b, version) {
-  const isCoM = version && version.startsWith('com');
+  const isCoM = isCoMPlusVersion(version);
   const aVertigo = hasAbil(a.abilities, 'vertigo')
     && !hasAbil(a.abilities, 'illusionImmunity') && !hasAbil(a.abilities, 'magicImmunity');
   const bVertigo = hasAbil(b.abilities, 'vertigo')
@@ -540,7 +540,7 @@ function buildDefenseContext(a, b, version, needed = null,
   wantChains = false) {
   // Aggregates Vertigo def penalty, Large Shield, Bless (defense half), Elemental Armor,
   // Armor Piercing, Weapon/Missile/Magic/Fire Immunity, Righteousness, and Illusion.
-  if (version && version.startsWith('com2') && needed) {
+  if (isModernVersion(version) && needed) {
     const defChains = {};
     const defense = (target, attacker, type, active, key) => {
       if (!active) return 0;
@@ -626,7 +626,7 @@ function buildToBlockContext(a, b, aVertigoBlockPenalty, bVertigoBlockPenalty, v
   const bToBlockVsAAll = aMysticSurge ? Math.max(0, bToBlockConventional - 0.10) : bToBlockConventional;
   const aToBlockVsBAll = bMysticSurge ? Math.max(0, aToBlockConventional - 0.10) : aToBlockConventional;
 
-  const modernProfile = chance => version && version.startsWith('com2_')
+  const modernProfile = chance => isModernVersion(version)
     ? { chance, capDice: 15, cappedChance: 0.30 }
     : chance;
   return {

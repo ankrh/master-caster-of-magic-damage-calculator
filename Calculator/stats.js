@@ -25,7 +25,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Supplying no record at all is a different statement — the unit's version has no such record
   // — and only the DOS versions make it, so a modern input without one halts rather than falling
   // back to the DOS-shaped shared slot (`SPEC.md`, *Out-of-range values stop the run*).
-  if (version && version.startsWith('com2') && !input.modernAttacks) {
+  if (isModernVersion(version) && !input.modernAttacks) {
     throw new Error(`deriveUnitStats: ${version} is a modern engine, whose unit record states its `
       + 'attacks on the four modernAttacks channels (ranged, thrown, fireBreath, '
       + `lightningBreath); the input for side ${JSON.stringify(input.prefix)} supplied none. A `
@@ -104,7 +104,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     // `unitIdentityRecordSeed` so that function stays the spelling of the *stated* identity alone
     // (F267.6), which its three `cast_execution.js` domain callers depend on.
     ...(combatSummonPermanentFantastic(input, version) ? { fantastic: true } : {}),
-    ...(version.startsWith('com2') ? { incombat: true,
+    ...(isModernVersion(version) ? { incombat: true,
       fear: !!input.innateAbilities?.fear, immolation: !!input.innateAbilities?.immolation,
       clergy: !!input.innateAbilities?.clergy,
       EnchantmentFlags: { EncSanctify: false, EncMagic: false, EncBless: false,
@@ -138,10 +138,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
   const isHero = statRecord.ishero;
   const isFantasticBase = statRecord.fantastic;
   const unittype = statRecord.unittype;
-  const isCoM1 = version === 'com_6.08';
+  const isCoM1 = isCoM1Version(version);
   // CoM 1 (the DOS build). Kept distinct from `isCoM2` wherever a mechanic is settled for
   // one engine and open for the other — see the Warp Creature block and the gaze ladder.
-  const isCoM2 = version.startsWith('com2');
+  const isCoM2 = isModernVersion(version);
   // Source inputs remain distinct. The current flat execution consumes their positioned
   // writes; F279 introduces explicit invocation schedules without inferring cast history here.
   if ('abilities' in input) {
@@ -316,7 +316,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // store does not retroactively affect this pass. Death Mastery's three disjuncts remain
   // meaningful because they test three independently present flags, not three equivalent names.
   const encUndeadAtClassifier = u => undeadEnchantmentFlagAt(u)
-    || (isCoM2 && !version.startsWith('com2_warlord') && hasAbil(abilities, 'bloodLust'));
+    || (isCoM2 && !isWarlordVersion(version) && hasAbil(abilities, 'bloodLust'));
   // `ChaosChannel(u)` at $005950B4 is `EncCCArmor or EncCCFlight or EncCCBreath`
   // (`Q31.evidence.md`) — three enchantment flags and no realm term. Like `EncUndead` above it is
   // a flag read rather than a record read, so it has no chain position of its own. The same three
@@ -383,7 +383,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // flag off the record instead.
   const trainingLevelEligible = isCoM2 || !isFantasticBase;
   const levelInput = trainingLevelEligible ? input.level : 'normal';
-  const isWarlord = version.startsWith('com2_warlord');
+  const isWarlord = isWarlordVersion(version);
   // One `flameBlade` input, two controls: the wizard spell everywhere but Warlord, the arcane
   // unit ability in Warlord (`enchantments.js`). The version decides which arithmetic the shared
   // block does, so the input carries no version of its own.
@@ -468,7 +468,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     ? !!runCtx.base.fantastic : !!u.fantastic);
   // Qualified consumers read the admitted native carrier. The fallback keeps its
   // marked-input term until F279.5 removes the whole-run flat path.
-  const rustActiveAt = (u, runCtx) => version.startsWith('com2_warlord')
+  const rustActiveAt = (u, runCtx) => isWarlordVersion(version)
     && (castMode ? !!u.EnchantmentFlags?.EncRust
       : !!abilityHalves.markedAbilities.rust && !permanentFantasticAt(u, runCtx));
   // The material block has no Fantastic gate in either engine family: it reads
@@ -667,19 +667,19 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // whose attack channels are independent fields, impose no coexistence restriction at all.
   // The DOS engines keep theirs because one shared `.ranged` slot cannot hold two attacks.
   const ccIndependentChannels = isCoM2;
-  const ccDosBaseRangedMax = version === 'mom_1.31' ? 3 : 0;
+  const ccDosBaseRangedMax = isMoM131Version(version) ? 3 : 0;
   // `Caster.exe` $00599F3E is `add 4 to U.firebreath`, not an assignment, and it is the same
   // routine for CoM2 and Warlord — there is no version split to model. The DOS engines still
   // assign, because the value lands in the one shared `.ranged` slot rather than a field of
   // its own, which is the same reason they exclude ranged units from the mutation.
-  const ccFireBreathStrength = version.startsWith('com') ? 4 : 2;
+  const ccFireBreathStrength = isCoMPlusVersion(version) ? 4 : 2;
 
   // Lightning Blade (Warlord): the Altar of Storm writes Lightning Breath = Thrown + 1, then
   // clears Thrown — `PROVENANCE[lightningBlade:breath]` (`stats_sequence.js`), from
   // `CreateUnit.CAS!NOBARAY!+10..+15 ": new effect of Altar of Storm, all units recruit from the city gains +1 lightning breath, if unit already have thrown then convert innate thrown to innate lightning breath :" "ENDOFUNIQUEBUILDING"`. Without Thrown it assigns strength 1 even beside another
   // independent attack; with Thrown it preserves that channel's earlier permanent bonuses and
   // adds one. The resulting Lightning Breath is innate and gains veterancy level bonuses.
-  const lightningBladeAbil = version.startsWith('com2_warlord') && !!abilities.lightningBlade
+  const lightningBladeAbil = isWarlordVersion(version) && !!abilities.lightningBlade
     && baseNormalTrainingUnit;
 
   // Base values from inputs
@@ -770,12 +770,12 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // (`Unit rosters/Warlord mod unit data/HELP.TXT:5273`) — and boulder is physical ranged.)
   // The writes are `PROVENANCE[focusMagic]` (`stats_sequence.js`), whose version list is the
   // CoM/CoM2-only scope.
-  const focusMagicActive = !!(abilities && abilities.focusMagic) && version.startsWith('com');
+  const focusMagicActive = !!(abilities && abilities.focusMagic) && isCoMPlusVersion(version);
   // Warlord Vampirism reads all three independent source fields at one region-d position and
   // truncates their combined total once — `PROVENANCE[vampirism:transfer]` (`stats_sequence.js`).
   // Under one walk that is a plain cross-channel read at the step's own position; the four
   // strength fields all stand at their region-d values there.
-  const vampirismActive = !!(abilities && abilities.vampirism) && version.startsWith('com2_warlord');
+  const vampirismActive = !!(abilities && abilities.vampirism) && isWarlordVersion(version);
   // Warlord Shadow Strike: adds a Thrown attack at 1 + 1/3 of live melee strength (truncated) —
   // `PROVENANCE[shadowStrike:thrown]` (`stats_sequence.js`), from `UnitCalc.CAS!NOVAMPIRISM!+2..+6 ", gain thrown at strength half of its melee power :" "SETSTAT(U,SThrown,0,(GetStat(U,SThrown,0)+STRIKE));"`.
   // A unit that already has a Thrown attack instead gains the same amount. It executes after
@@ -783,7 +783,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // creates Thrown even at zero melee. Because Thrown is a separate pre-melee
   // phase, per-hit riders (Poison, Life Steal, Blood Sucker) fire on both the thrown and the
   // melee phase — that double trigger falls out naturally from the granted thrown phase.
-  const shadowStrikeActive = !!(abilities && abilities.shadowStrike) && version.startsWith('com2_warlord');
+  const shadowStrikeActive = !!(abilities && abilities.shadowStrike) && isWarlordVersion(version);
   // Warlord Blaze of Glory: the unit's whole Ranged strength is added to the Thrown field and
   // the Ranged field is emptied (Ammo goes with it; the model tracks neither Ammo nor the
   // `SRangedPenalty` bookkeeping write). Breath attacks are not "Ranged" and are untouched.
@@ -792,7 +792,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Blaze of Glory targets a friendly non-hero unit (normal or fantastic); heroes are exempt.
   // The transfer is `PROVENANCE[blazeOfGlory]` (`stats_sequence.js`), from `UnitCalc.CAS!IMMUNETOROT!+18 "BLAZETHROWN=GetStat(U,SRanged,0);"`.
   const blazeOfGloryActive = !!(abilities && abilities.blazeOfGlory)
-    && version.startsWith('com2_warlord') && !isHero;
+    && isWarlordVersion(version) && !isHero;
   // Warlord Venom enchantment, `PROVENANCE[venom]` (`stats_sequence.js`): the gate of `d:venom`,
   // whose two writes are the Poison Immunity flag and the `<>100` poison increment.
   const venomActive = isWarlord && !!(abilities && abilities.venom);
@@ -1014,12 +1014,12 @@ function prepareUnitStatCalculation(input, castMode = false) {
     ? Math.max(0, parseInt(input.chaosSurge) || 0)
     : 0;
   const chaosSurgeMeleeBonus = u => chaosSurgeCount(u) > 0
-    ? (version.startsWith('mom') ? 2 : 3 + (chaosSurgeCount(u) - 1))
+    ? (isMoMVersion(version) ? 2 : 3 + (chaosSurgeCount(u) - 1))
     : 0;
   const chaosSurgeRtbBonus = u => chaosSurgeCount(u) > 0
-    ? (version.startsWith('mom') ? 2 : 1 + chaosSurgeCount(u))
+    ? (isMoMVersion(version) ? 2 : 1 + chaosSurgeCount(u))
     : 0;
-  const chaosSurgeResBonus = u => chaosSurgeCount(u) > 0 && version.startsWith('com')
+  const chaosSurgeResBonus = u => chaosSurgeCount(u) > 0 && isCoMPlusVersion(version)
     ? 1 + chaosSurgeCount(u) : 0;
 
   // Darkness / True Light: +/- to atk (non-spell), def, res for Death/Life fantastic units.
@@ -1031,7 +1031,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // The three writes are `PROVENANCE[darkness]`, `PROVENANCE[trueLight]` and
   // `PROVENANCE[eternalNight:enemyResistance]` (`stats_sequence.js`).
   const legacyLightDarkVal = input.enchLightDark || 'none';
-  const isCoMVersion = version.startsWith('com');
+  const isCoMVersion = isCoMPlusVersion(version);
   const ownEternalNight = !!(abilities && abilities.eternalNight) || !!input.eternalNight;
   const enemyEternalNight = !!input.enemyEternalNight;
   const hasAnyEternalNight = ownEternalNight || enemyEternalNight;
@@ -1185,7 +1185,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // $0059A390) and False for a Spirit-Linked one (`SETSTAT(TU,AFantastic,1,0)`) (F244.3h).
   // Rust has its own source-established record choice: F276 reads calculated
   // Fantastic at targeting time. This existing Soul Flay projection is separate.
-  const soulFlayActiveAt = runCtx => version.startsWith('com2_warlord')
+  const soulFlayActiveAt = runCtx => isWarlordVersion(version)
     && (castMode
       ? !!(runCtx.base.EnchantmentFlags?.EncSoulFlay
         || runCtx.base.CombatEnchantmentFlags?.EncSoulFlay
@@ -1207,7 +1207,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // script writes `SRanged`, the conventional ranged field, so the penalty lands on the
   // ranged channel only; Warlord's independent Thrown and Breath fields are untouched.
   // The write is `PROVENANCE[plague]` (`stats_sequence.js`).
-  const plagueActive = version.startsWith('com2_warlord') && !!(abilities && abilities.plague);
+  const plagueActive = isWarlordVersion(version) && !!(abilities && abilities.plague);
 
   // Pox Host (Warlord global combat debuff): a Goblin Poxbearer unit present on the
   // battlefield spreads Goblin Pox to every unit, with the effect varying by race.
@@ -1221,7 +1221,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // `GETSTAT(U,SRace,1)` — index 1, the permanent record — while the Specialist's Mastery block
   // immediately below it reads `GETSTAT(U,SRace,0)`, so the two slots are distinguished at this
   // point in the file and this one takes the base race (empty on custom units).
-  const poxHostActive = version.startsWith('com2_warlord') && !!input.poxHost;
+  const poxHostActive = isWarlordVersion(version) && !!input.poxHost;
   const poxHostIsGoblin = baseUnitRace === 'Goblin';
   const goblinPoxAtkMod = poxHostIsGoblin ? -1 : -3;
   const goblinPoxDefMod = poxHostIsGoblin ? -1 : -3;
@@ -1444,7 +1444,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // and no def-zeroing.
   // The two writes are `PROVENANCE[berserk]` (MoM builds only) and
   // `PROVENANCE[berserkWarlord]` (`stats_sequence.js`), whose version lists are the split.
-  const classicBerserk = !!(abilities && abilities.berserk) && version.startsWith('mom');
+  const classicBerserk = !!(abilities && abilities.berserk) && isMoMVersion(version);
   const warlordBerserk = !!(abilities && abilities.berserkWarlord) && isWarlord;
   // `B.attack > 0`, the melee-presence test the **compiled** blocks make. It is a per-write
   // gate and nothing else: no terminal pass consults it, because the engine has none. The
@@ -1539,7 +1539,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // from the record the run leaves: `training:lavaSmelter:flameBlade` ranks ahead of every region,
   // so the finished value is the one this block's own rank would have seen. Everything else in the
   // disjunction is position-independent.
-  const modernEncMagicOtherTermsAt = (u, runCtx) => version.startsWith('com2_')
+  const modernEncMagicOtherTermsAt = (u, runCtx) => isModernVersion(version)
     && (isHero
       || nonWarlordFlameBladeAt(u, runCtx) || hasWarlordBladeAt(u) || ffRegularBonusAt(u, runCtx) || hwActiveAt(u)
       || !!abilities.wraithForm || !!abilities.rulerOfUnderworld
@@ -1573,10 +1573,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Warlord instead write none of their three independent gaze fields in ApplyLevelBonus.
   // Both take the bonus row `c:level` resolved from the record at its own position, so they are
   // magnitudes of that step's write rather than pre-sequence constants (F244.2).
-  const gazeLvlMod = lvl => (version.startsWith('mom') ? lvl.ranged
+  const gazeLvlMod = lvl => (isMoMVersion(version) ? lvl.ranged
     : isCoM1 ? lvl.thrown
     : 0);
-  const doomGazeLvlMod = lvl => (version.startsWith('mom') ? lvl.ranged
+  const doomGazeLvlMod = lvl => (isMoMVersion(version) ? lvl.ranged
     : isCoM1 ? lvl.thrown
     : 0);
   // CoM 1's Warp Attack halves the `.ranged` slot with no `ranged_type` test at all
@@ -2535,7 +2535,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   const weaknessBinaryHits = (u, context) => {
     if (isCoMVersion) return isRangedFieldSlot(u, context) || isThrownFieldSlot(u, context);
     return u[context.rangedTypeField] === 'missile'
-      || (isThrownFieldSlot(u, context) && version !== 'mom_1.31');
+      || (isThrownFieldSlot(u, context) && !isMoM131Version(version));
   };
 
   // CoM 1's Flame Blade write precedes its later Focus Magic conversion/minimum; the other
@@ -2991,7 +2991,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // `startsWith('com')` wrongly admitted it into CoM 1; each disjunct now carries its own scope.
   const wraithFormBypassesWI = finishedWeaponMaterial === 'normal'
     && !!abilities
-    && ((version.startsWith('com') && !!abilities.wraithForm)
+    && ((isCoMPlusVersion(version) && !!abilities.wraithForm)
       || rulerOfUnderworldActiveForUnit(abilities, version));
   // Warlord Wall of Fire's defender bonus mirrors Metal Fires: "their attacks can ignore Weapon
   // Immunity" (`Unit rosters/Warlord mod unit data/HELP.TXT:2761`), for its non-magic attacks.
@@ -3023,10 +3023,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // any material stat or To-Hit write below it (Units.RecalculateUnits.pas:613-626, $00598EA7).
   // Independent EncMagic writes therefore survive whether they occur before that helper (hero
   // standing and Warlord Wall of Fire) or after it.
-  const modernEncMagicFromMaterial = version.startsWith('com2_')
+  const modernEncMagicFromMaterial = isModernVersion(version)
     && finishedWeaponMaterial !== 'normal';
   const modernEncMagicIndependentOfMaterial = modernEncMagicOtherTermsAt(statUnit, statRunContext)
-    || (version.startsWith('com2_') && !!identityAtRank('c:chaosSurge').fantastic);
+    || (isModernVersion(version) && !!identityAtRank('c:chaosSurge').fantastic);
   const modernEncMagic = castMode && isCoM2 ? !!statUnit.EnchantmentFlags.EncMagic
     : modernEncMagicFromMaterial || modernEncMagicIndependentOfMaterial;
   const hp = statUnit.hp;
@@ -3125,7 +3125,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // `EnchantmentFlags[EncShatter]`, where `unitEnchantmentFieldFor` answers the scoped carrier.
   // There is no build left on the scalar, so unlike Animate Dead's neighbour below there is no
   // arm that must be skipped to avoid publishing `false` over a card's own mark.
-  if (!version.startsWith('com2_')) {
+  if (!isModernVersion(version)) {
     const present = dosCombatEffectPresent(statUnit, 'shatter');
     if (present || 'shatter' in grantedAbilities) grantedAbilities.shatter = present;
   } else {
@@ -3138,7 +3138,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // ones still carry them in the scalar C03.M owns. There is deliberately **no modern else arm**
   // here, unlike Shatter's above — projecting `false` over a modern card's own mark would delete
   // the curse, which is Animate Dead's failure mode below.
-  if (!version.startsWith('com2_')) {
+  if (!isModernVersion(version)) {
     for (const key of ['warpAttack', 'warpDefense', 'warpResist']) {
       const present = dosCombatEffectPresent(statUnit, key);
       if (present || key in grantedAbilities) grantedAbilities[key] = present;
@@ -3156,7 +3156,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // It sits after the `POSITIONED_GRANT_WRITES` loop, which no longer names `haste` at all - both
   // of that key's writers, `buffs:haste:cast` and Warlord's `training:temporalDrive`, write a
   // carrier now - so this pair of arms is the key's only publisher.
-  if (!version.startsWith('com2_')) {
+  if (!isModernVersion(version)) {
     const present = dosCombatEffectPresent(statUnit, 'haste');
     if (present || 'haste' in grantedAbilities) grantedAbilities.haste = present;
   } else {
@@ -3734,10 +3734,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
   const undeadDamage = carriesHealingState
     ? Math.min(totalDamage - irrecoverableDamage,
       Math.max(0, parseInt(input.undeadDamage) || 0)) : 0;
-  const extraHitsCap = version === 'com_6.08' || version.startsWith('com2_') ? 90 : 255;
+  const extraHitsCap = isCoM1Version(version) || isModernVersion(version) ? 90 : 255;
   const baseBonusHp = carriesHealingState
     ? Math.min(extraHitsCap, Math.max(0, parseInt(input.baseBonusHp) || 0)) : 0;
-  const carriesModernHealingState = version.startsWith('com2_');
+  const carriesModernHealingState = isModernVersion(version);
   const noHealing = carriesModernHealingState && (!!input.noHealing
     || hasAbil(combatAbilities, 'undead')
     || hasAbil(combatAbilities, 'animated')
