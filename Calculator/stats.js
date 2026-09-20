@@ -1487,8 +1487,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // The three branches are mutually exclusive and fall in different phases: ranged and
   // thrown are binary (phase c), while the Warlord breath penalty is phase d. They are
   // kept as separate terms so each lands in the right accumulator.
-  // The magnitude alone. Whether Weakness lands is `u.weakness` at each of the two steps' own
-  // positions, which is what the curse strip at the head of the chain has already answered.
+  // The magnitude alone. DOS still reads the scalar; modern consumers read the merged
+  // EncWeakness flag at each step's position.
   const weaknessPenalty = isCoMVersion ? 3 : 2;
 
   // Holy Weapon: +10% To Hit on melee, missile, boulder and thrown attacks, on every build
@@ -3131,6 +3131,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
   } else {
     const present = unitEnchantmentPresent(statUnit, version, 'shatter', statRunContext.base);
     if (present || 'shatter' in grantedAbilities) grantedAbilities.shatter = present;
+  }
+  if (isModernVersion(version)) {
+    const present = unitEnchantmentPresent(statUnit, version, 'weakness', statRunContext.base);
+    if (present || 'weakness' in grantedAbilities) grantedAbilities.weakness = present;
   }
   // C03.D adds Warp Creature's three, and the guard is the build family rather than a carrier
   // lookup, the way C02.D's Shatter arm above is: the controls are offered on all five builds,

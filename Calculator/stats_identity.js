@@ -1642,6 +1642,17 @@ function modernShatterCastBody(version, marked, eyeOfHeaven) {
   };
 }
 
+function modernWeaknessCastBody(version, marked, eyeOfHeaven) {
+  return {
+    sourceId: 'weakness', sourceLabel: CURSE_CAST_LABELS.weakness,
+    writes: ['CombatEnchantmentFlags'], recordValues: true,
+    when: u => !!marked.weakness && !curseRefusedByImmunity(u, 'weakness', version, eyeOfHeaven),
+    apply: u => {
+      u.CombatEnchantmentFlags[requiredModernEnchantmentFlag('weakness', version)] = true;
+    },
+  };
+}
+
 // The modern flag name for a version-scoped carrier, fail-loud where the build holds none. The
 // accessor returns `null` off-scope and a `null` dereference would read as "no such flag" only by
 // accident, so the halt names the key and the version instead.
@@ -1658,8 +1669,8 @@ function curseCastSteps(version, marked, eyeOfHeaven) {
   const isWarlord = isWarlordVersion(version);
   // C02.D: the three DOS builds store a battle curse in `BATTLE_UNIT.Combat_Effects`, not in a
   // scalar record field. C02.M: the two modern builds store one in
-  // `BaseUnits[].CombatEnchantmentFlags`. Only `shatter` is migrated on either side; the rest of
-  // this list still takes the synthetic scalar on every build.
+  // `BaseUnits[].CombatEnchantmentFlags`. Shatter is migrated on both families and Weakness on
+  // the modern family; the remaining cells keep their scalar until their own rows close.
   const dos = isDOSVersion(version);
   // The body every one of them has: the mark is the value, and the immunities on the record at
   // this position are the gate. Written once so a step cannot fire without the gate that admits
@@ -1668,8 +1679,9 @@ function curseCastSteps(version, marked, eyeOfHeaven) {
     when: u => !!marked[key] && !curseRefusedByImmunity(u, key, version, eyeOfHeaven),
     apply: u => { u[key] = true; } });
   return [
-    // PROVENANCE[weakness:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F250.2 establishes modern BaseUnits.CombatEnchantmentFlags stores and existing recalculation copies/aggregates that layer. Local modern group/index assignments and selected call order are known. Runtime installation, named admission and equivalence to this undifferentiated flag step remain open. DOS A32 owns the generic class13/16 battle store, and named binding remains open. See Reference docs/DOS reconstructed/F250.3.reconciliation.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
-    statStep({ id: 'weakness:cast', phase: 'debuffs', ...cast('weakness') }),
+    // PROVENANCE[weakness:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=Modern spells.ini [162] in each build fixes EnchantmentID=13 and CastingLocation=255, with group 13 in base CoM2 and 14 in Warlord. F250.2 locates the combat flag store and recalculation merge. Units.RecalculateUnits.pas:2273 and Warlord UnitCalc.CAS consume the aggregate. DOS still uses the scalar pending C02.D.b. The mark-as-landed assumption remains the shared deliberate deviation.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
+    statStep({ id: 'weakness:cast', phase: 'debuffs',
+      ...(dos ? cast('weakness') : modernWeaknessCastBody(version, marked, eyeOfHeaven)) }),
     // PROVENANCE[blackSleep:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F250.2 establishes modern BaseUnits.CombatEnchantmentFlags stores and existing recalculation copies/aggregates that layer. Local modern group/index assignments and selected call order are known. Runtime installation, named admission and equivalence to this undifferentiated flag step remain open. DOS A32 owns the generic class13/16 battle store, and named binding remains open. See Reference docs/DOS reconstructed/F250.3.reconciliation.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
     statStep({ id: 'blackSleep:cast', phase: 'debuffs', ...cast('blackSleep') }),
     // C02.D and C02.M. **Neither arm of this step is the undifferentiated flag write any more.**
@@ -2006,6 +2018,10 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // `if U.EnchantmentFlags[EncShatter] then` (`Units.RecalculateUnits.pas`:2341), which
   // `c:shatter` owns.
   shatter: versionScopedCarrier({ modern: 'EncShatter' }, SCOPE_MODERN),
+  // C02.M.b. Slot [162] in both modern builds uses EncWeakness=13 and a combat-only layer;
+  // base CoM2 assigns group 13 and Warlord assigns group 14. The DOS builds carry Weakness in
+  // BATTLE_UNIT.Combat_Effects, which this enchantment-word map cannot address.
+  weakness: versionScopedCarrier({ modern: 'EncWeakness' }, SCOPE_MODERN),
   // C10.a.M. Haste takes Shatter's scope for Shatter's reason, with the sign of the effect
   // reversed: the three DOS engines do carry Haste, but in `BATTLE_UNIT.Combat_Effects`
   // (`DOS_COMBAT_EFFECT_FIELDS.haste`, `BUE_HASTE` `0x0800`, which C10.a.D migrated), an address

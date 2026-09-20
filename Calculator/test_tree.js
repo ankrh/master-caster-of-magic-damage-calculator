@@ -1265,6 +1265,8 @@ const TEST_TREE = [
           'shatterCustomCastCoM1',
           'shatterCustomUndeadRefusedCoM1',
           'warpAttackCustomCastCoM1',
+          'weaknessCastAdmittedCoM2',
+          'weaknessCastAdmittedWarlord',
           'shatterCastAdmittedCoM2',
           'shatterCastRefusedFantasticCoM2',
           'shatterCastAdmittedFantasticWarlord',

@@ -1773,6 +1773,20 @@ definePresets({
   // writes and the per-build spell record were all unwitnessed. None of these four states a To Hit
   // or To Block override, for the reason the DOS rows above give: a stated threshold leaves the
   // cast closure unqualified and the run falls back to flat.
+  weaknessCastAdmittedCoM2: {
+    desc: 'C02.M.b. Base CoM2 Weakness [162], group 13, writes EncWeakness=13 to the combat layer. Recalculation merges it and subtracts 3 from melee 5, leaving 2 dice at 30% against 0 defence dice: mean 0.600, standard deviation 0.648. Without the cast, mean is 1.500.',
+    version: V_COM2,
+    a: { race: 'Barbarian', atk: 5, hp: 10, abilities: { weakness: true } },
+    b: { race: 'Barbarian', def: 0, hp: 10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
+  },
+  weaknessCastAdmittedWarlord: {
+    desc: 'C02.M.b. Warlord Weakness [162] is group 14 but keeps EncWeakness=13 and combat-only location. The native flag subtracts 3 from melee 5, leaving 2 dice at 30% against 0 defence dice: mean 0.600, standard deviation 0.648.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk: 5, hp: 10, abilities: { weakness: true } },
+    b: { race: 'Barbarian', def: 0, hp: 10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
+  },
   shatterCastAdmittedCoM2: {
     desc: 'C02.M. Shatter through a qualified cast (mode: cast), not a card mark: the admitted handler writes EncShatter = 11 into BaseUnits[].CombatEnchantmentFlags, the layer the spells.ini of both builds forces with CastingLocation=255 (combat only), `a:modernEnchantmentMerge` folds it into the calculated EnchantmentFlags, and `if U.EnchantmentFlags[EncShatter] then` (Units.RecalculateUnits.pas:2341) caps melee 5 at 1 off that flag alone. A normal unit is what the [88] SpellTypeGroup=16 record of base CoM2 admits. One attack die at the ordinary 30% To Hit against a defender with 0 defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the row to the unshattered 5 dice, E = 1.500, which is the sibling row below.',
     version: V_COM2,

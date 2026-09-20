@@ -755,6 +755,25 @@ function runCastExecutionChecks(ctx) {
       `${version}: an admitted Shatter writes its source and a refused one does not — the `
       + 'admission and the cast step read the same predicate on two different records');
   }
+  // C02.M.b: the per-build Weakness records write the same combat flag, even though Warlord
+  // groups [162] as 14 and base CoM2 groups it as 13.
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const supplied = baseUnitInput({ version, atk: 5,
+      identity: { templateId: 50, baseRace: 'High Men' },
+      markedAbilities: { weakness: true } });
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'weakness');
+    assert(request, `${version}: a marked Weakness states a cast request`);
+    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+    const admissions = state.events.filter(event => event.kind === 'admission');
+    assert(admissions[0].admitted && !admissions[1].admitted,
+      `${version}: the first Weakness cast occupies the source and refuses a repeat`);
+    assert(state.persistent.units[0].CombatEnchantmentFlags.EncWeakness,
+      `${version}: Weakness writes the combat layer`);
+    assert(state.calculated.units[0].EnchantmentFlags.EncWeakness,
+      `${version}: recalculation merges Weakness into the consumer's aggregate`);
+  }
   // C10.a.D. The DOS Haste cast, whose two structural claims no preset can reach. The numeric
   // half has fixtures (`hasteCastAdmittedMoM131`, `hasteCastAdmittedRangedMoM160`), and they catch
   // a handler that stops admitting - but not these two, which is why they are here rather than as

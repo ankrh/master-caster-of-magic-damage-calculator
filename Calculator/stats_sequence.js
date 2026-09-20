@@ -1894,7 +1894,9 @@ function magicCalcBinaryStatSteps(ctx) {
     // chooses its own branch and carries the same magnitude.
     // PROVENANCE[weakness]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:28:51bb7b42de5195f9edf69a86 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:8:e4cfc8d10fb6c6beee42bb6f | Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:5:a64ed4008bd0ec13a817f841
     statStep({ id: 'weakness', phase: 'c', writes: ['atk', ...strengthFields],
-      when: u => !!u.weakness,
+      when: (u, runCtx) => (isModernVersion(version)
+        ? unitEnchantmentPresent(u, version, 'weakness', runCtx.base)
+        : !!u.weakness),
       apply: (u, runCtx) => {
         if (hasMeleeAttackAt(runCtx)) u.atk += isCoMPlusVersion(version) ? -3 : -2;
         for (const c of channels) {
@@ -2318,7 +2320,7 @@ function magicCalcScriptStatSteps(ctx) {
     // the first represented phase-d chance writer.
     ...abilByPhase.d.filter(step => step.id === 'mechanicalExpert'),
     statStep({ id: 'weakness', phase: 'd', writes: strengthFields,
-      when: u => !!u.weakness,
+      when: (u, runCtx) => unitEnchantmentPresent(u, version, 'weakness', runCtx.base),
       apply: u => {
         // Warlord's script half, which reaches the two Breath fields the compiled block leaves
         // alone — and only where that block made no write to this slot.

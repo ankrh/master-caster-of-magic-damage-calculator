@@ -1131,8 +1131,8 @@ function modernC01Evidence(version) {
     + 'Reference docs/Caster binary/Combat.ResolutionHelpers.pas; '
     + 'Reference docs/Caster binary/F264.1.evidence.md';
 }
-// C02.M: the modern half of the battle-curse family. Shatter alone so far - `weakness` and
-// `blackSleep` are the row's other two cells and are unbuilt.
+// C02.M/C02.M.b: modern Shatter and Weakness use native combat-layer curse records.
+// Black Sleep remains outside this cast path.
 //
 // **The record is per build, and that is the finding rather than a scope convenience.** The two
 // files do not ship the same Shatter: base CoM2 keeps it at `[88]` with `SpellTypeGroup=16`, while
@@ -1153,7 +1153,7 @@ function modernC01Evidence(version) {
 // cast-source occupancy test, whose two permanent reads are
 // `OverlandEnchantmentFlags[enchantflag]` and `CombatEnchantmentFlags[enchantflag]`
 // (`$0053E050`, `$0053E090`, both permanent in F264.1's read table).
-const MODERN_C02_BATTLE_CURSE_CAST_KEYS = Object.freeze(['shatter']);
+const MODERN_C02_BATTLE_CURSE_CAST_KEYS = Object.freeze(['weakness', 'shatter']);
 // Each build's own row. The handler re-reads it from `template.spells` and compares it back to this
 // object before admitting - which is `C01_MODERN_SPELLS`' and `C09B/C_MODERN_SPELLS`' shape, and is
 // **tautological as long as the runtime table is built from this same constant**: the spells table
@@ -1163,9 +1163,11 @@ const MODERN_C02_BATTLE_CURSE_CAST_KEYS = Object.freeze(['shatter']);
 // counted as one.
 const C02_MODERN_SPELLS = Object.freeze({
   'com2_1.05.11': Object.freeze({
+    weakness: Object.freeze({ slot: 162, group: 13, enchantment: 13, location: 255 }),
     shatter: Object.freeze({ slot: 88, group: 16, enchantment: 11, location: 255 }),
   }),
   'com2_warlord_1.5.12.9': Object.freeze({
+    weakness: Object.freeze({ slot: 162, group: 14, enchantment: 13, location: 255 }),
     shatter: Object.freeze({ slot: 272, group: 13, enchantment: 11, location: 255 }),
   }),
 });
@@ -2562,6 +2564,7 @@ function buildUnitCastProgram(version) {
           // `Combat_Effects`, the modern ones `CombatEnchantmentFlags`, and no build is left
           // driving the flat placement off the mark.
           shatter: false,
+          ...(modern ? { weakness: false } : {}),
           // C03.D: Warp Creature's three, cleared on the three DOS builds and there alone. The
           // clear does the same job Shatter's does - the admitted handlers' native writes become
           // the only route into `Combat_Effects`, and a mark left standing would let
@@ -4422,7 +4425,7 @@ function buildUnitCastProgram(version) {
           // the admission and the write disagree, which is the one thing a migrated cast must not
           // be able to do: an admitted request that then writes nothing. Shatter is not an
           // Illusion-gated curse (`ILLUSION_IMMUNITY_GATED_CURSES`), so of the predicate's terms
-          // only Magic Immunity can fire for this key.
+          // only Magic Immunity can fire for these two keys.
           const permanent = read('persistent', 'units')[0];
           if (curseRefusedByImmunity(permanent, key, version, false)) {
             return { admitted: false, reason: `${key} is refused by an immunity standing on the target` };
@@ -4447,7 +4450,7 @@ function buildUnitCastProgram(version) {
           // predicate itself has one home, `modernShatterTargetClassAdmitted`
           // (`stats_identity.js`), which `modernShatterCastBody` also calls; only the record
           // differs, and the body states why the pair cannot disagree.
-          if (!modernShatterTargetClassAdmitted(read('calculated', 'units')[0], version,
+          if (key === 'shatter' && !modernShatterTargetClassAdmitted(read('calculated', 'units')[0], version,
             `Shatter ${version} ${key} cast target class`)) {
             return { admitted: false, reason: `${key}'s group-16 record admits a normal unit only, `
               + 'and the target is Fantastic on the calculated record' };
