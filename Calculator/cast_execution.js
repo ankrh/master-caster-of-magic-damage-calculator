@@ -979,6 +979,13 @@ function dosC02KeyInScope(version, source, key) {
 // absent - F250.3 puts the class-5 prefix's opaque `0418:0043` and the excluded sibling bodies
 // outside its unit, so full admission is open rather than settled.
 const DOS_C03_WARP_CAST_KEYS = Object.freeze(['warpAttack', 'warpDefense', 'warpResist']);
+// C03.D.b: Vertigo shares the DOS Combat_Effects destination with Warp Creature, but its
+// SPELLDAT class is 13 rather than 5, so its admission remains a separate handler below.
+const DOS_C03_VERTIGO_CAST_KEYS = Object.freeze(['vertigo']);
+function dosC03VertigoKeyInScope(version, source, key) {
+  return !isModernVersion(version) && source === 'markedAbilities'
+    && DOS_C03_VERTIGO_CAST_KEYS.includes(key);
+}
 function dosC03KeyInScope(version, source, key) {
   if (isModernVersion(version)) return false;
   // Enchantment-drawer controls with no innate half, so only the marked context states a cast.
@@ -2122,10 +2129,12 @@ function selectUnitCastExecution(input) {
   // C02.D: a marked Shatter selects native execution on its own, on every DOS build.
   const dosC02Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     dosC02KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
-  // C03.D: a marked Warp Creature effect selects native execution on its own, on every DOS build.
+  // C03.D / C03.D.b: marked Warp Creature or Vertigo selects native execution on DOS.
   // There is no modern counterpart: C03.M owns that half of the row.
   const dosC03Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
-    dosC03KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+    (dosC03KeyInScope(input.version, 'markedAbilities', key)
+      || dosC03VertigoKeyInScope(input.version, 'markedAbilities', key))
+    && contextValueIsActive(value));
   // C10.a.D: a marked Haste selects native execution on its own, on every DOS build. The control
   // is a plain boolean (`enchantments.js`), so `contextValueIsActive` is the right reader here —
   // `contextValueStated` is for the numeric-string globals, where `'0'` is an active-looking
@@ -2327,6 +2336,7 @@ function unitCastDomain(input) {
       // cells, so a modern card marking any of the three keeps falling through to the reasons list
       // below.
       if (dos && dosC03KeyInScope(input.version, source, key)) continue;
+      if (dos && dosC03VertigoKeyInScope(input.version, source, key)) continue;
       // C10.a.D: Haste, every DOS build's - all three allocate the same `Combat_Effects` bit. No
       // modern clause stands beside this one: C10.a.M owns the modern cell, so a modern card
       // marking the key keeps falling through to the reasons list below.
@@ -2565,14 +2575,14 @@ function buildUnitCastProgram(version) {
           // driving the flat placement off the mark.
           shatter: false,
           ...(modern ? { weakness: false, blackSleep: false } : {}),
-          // C03.D: Warp Creature's three, cleared on the three DOS builds and there alone. The
+          // C03.D / C03.D.b: Warp Creature's three and Vertigo, cleared on DOS alone. The
           // clear does the same job Shatter's does - the admitted handlers' native writes become
           // the only route into `Combat_Effects`, and a mark left standing would let
           // `debuffs:warp*:cast` fire as well and OR each bit twice. The narrowing is the one
           // Resist Magic's carries just below, with the families swapped: the modern builds hold
           // the carrier but have no handler, because C03.M owns that half, so clearing there would
           // delete the curse rather than reposition it.
-          ...(modern ? {} : { warpAttack: false, warpDefense: false, warpResist: false }),
+          ...(modern ? {} : { vertigo: false, warpAttack: false, warpDefense: false, warpResist: false }),
           // C10.a.D / C10.a.M: Haste. The clear does the usual job: the admitted handler's native
           // write becomes the only route into the carrier, where a mark left standing would let
           // `buffs:haste:cast` fire as well and write it twice.
@@ -4305,6 +4315,31 @@ function buildUnitCastProgram(version) {
       };
     }
   }
+  if (!modern) {
+    const keys = DOS_C03_VERTIGO_CAST_KEYS
+      .filter(key => dosC03VertigoKeyInScope(version, 'markedAbilities', key));
+    const marked = Object.fromEntries(keys.map(key => [key, true]));
+    for (const sourceStep of curseCastSteps(version, marked, false)) {
+      const key = sourceStep.sourceId;
+      if (!keys.includes(key)) continue;
+      make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
+      program.handlers[key] = {
+        admit: (state, request, read) => {
+          const record = {
+            magicImmunity: read('calculated', 'magicImmunity'),
+            illusionImmunity: read('calculated', 'illusionImmunity'),
+            enchantments: read('calculated', 'enchantments'),
+          };
+          if (curseRefusedByImmunity(record, key, version, false)) {
+            return { admitted: false, reason: `${key} is refused by an immunity standing on the target` };
+          }
+          return { admitted: true, reason: 'landed class-13 curse with no refusing immunity' };
+        },
+        writeRoutine: `${key}.write`,
+        continue: (state, request) => continueDosCombatCast(state, routines, request),
+      };
+    }
+  }
   // C10.a.D: Haste's cast, the first **beneficial** DOS cast whose store is the battle-unit effect
   // word. Its native writer is the `permanentCastFlagSteps` body the temporary flat placement uses,
   // so the handler supplies admission and continuation only and no second writer appears.
@@ -4782,6 +4817,10 @@ function qualifyUnitCastInputs(input, program) {
       // 1.31's and 1.60's, and CoM 1 performs none of it. See the handler block above.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/F250.3.warp.evidence.md' };
+    } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
+        && dosC03VertigoKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/DOS reconstructed/F250.3.reconciliation.md' };
     } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
         && dosC10aKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C10.a.D. The evidence is **consumer-side**, and it is the weakest cited on any DOS row

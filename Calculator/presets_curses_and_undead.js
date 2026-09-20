@@ -730,6 +730,38 @@ definePresets({
   },
 
   // --- Vertigo ---
+  vertigoCastDefenseMoM131: {
+    desc: 'C03.D.b. The admitted DOS cast writes BUE_VERTIGO 0x0001 into Combat_Effects. MoM recalculation removes the defender\'s sole defense die, leaving one attack die at 30% for 0.300 damage.',
+    version: V_MOM_131,
+    a: { atk: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
+    b: { def: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
+      abilities: { vertigo: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+  },
+  vertigoCastDefenseCP160: {
+    desc: 'C03.D.b. CP 1.60 reads the same BUE_VERTIGO battle bit and removes the sole defense die: one 30% attack die deals 0.300 damage on average.',
+    version: V_MOM_CP,
+    a: { atk: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
+    b: { def: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
+      abilities: { vertigo: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+  },
+  vertigoCastToBlockCoM1: {
+    desc: 'C03.D.b. CoM 1 reads BUE_VERTIGO and lowers To Block by ten points; one 30% attack die against one 20% block die deals 0.240 damage on average.',
+    version: V_COM,
+    a: { atk: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
+    b: { def: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
+      abilities: { vertigo: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.240, sdDmgToB: 0.427 },
+  },
+  vertigoCastRefusedMagicImmunityMoM131: {
+    desc: 'C03.D.b. A cast request against an innately Magic-Immune Sky Drake is refused before Combat_Effects 0x0001 is written. Its 20 melee and 20 breath dice keep their roster 60% To Hit, dealing 24.000 damage on average; an admitted Vertigo would lower them to 40% and 16.000.',
+    version: V_MOM_131,
+    aUnitName: 'Sky Drake',
+    a: { abilities: { vertigo: true } },
+    b: { race: 'Barbarian', def: 0, hp: 50 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 24.000, sdDmgToB: 3.098 },
+  },
   vertigoMeleeHitMoM: {
     desc: 'MoM Vertigo: -20% to hit on melee. Base 50% hit becomes 30%, so 1 atk vs 0 def → 0.3 dmg',
     version: V_MOM_131,

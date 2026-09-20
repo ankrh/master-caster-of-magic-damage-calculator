@@ -1486,11 +1486,10 @@ function curseRefusedByImmunity(record, key, version, eyeOfHeaven) {
   return illusionImmune && ILLUSION_IMMUNITY_GATED_CURSES.includes(key);
 }
 
-// One `debuffs:<curse>:cast` write per curse flag: the cast puts the flag on the target's
-// permanent record, and the target's immunity is what refuses it.
-// These permanent-record steps remain UNVERIFIED. A32 already reconstructs a DOS battle
-// Combat_Effects store. Modern casts write BaseUnits combat flags, copied and aggregated by
-// recalculation; that does not establish equivalence to these undifferentiated flag steps.
+// One `debuffs:<curse>:cast` write per curse flag. Each migrated body below names its native
+// destination; the remaining keys use the scalar cast helper. Immunity refusal is asked at
+// the cast rank. A32 reconstructs the generic DOS battle Combat_Effects store; modern casts
+// write BaseUnits combat flags, copied and aggregated by recalculation.
 // F250.3.reconciliation.md maps DOS consumers/stores and qualifies named runtime bindings.
 // The refusal mechanism has its own VERIFIED anchor; named admission is a separate claim.
 //
@@ -1538,6 +1537,17 @@ function dosShatterCastBody(version, marked, eyeOfHeaven) {
       && dosShatterTargetClassAdmitted(u, `Shatter ${version} debuffs:shatter:cast target class`),
     apply: u => {
       u.Combat_Effects = (u.Combat_Effects | dosCombatEffectFieldFor('shatter')) >>> 0;
+    },
+  };
+}
+
+function dosVertigoCastBody(version, marked, eyeOfHeaven) {
+  return {
+    sourceId: 'vertigo', sourceLabel: CURSE_CAST_LABELS.vertigo,
+    writes: ['Combat_Effects'], recordValues: true,
+    when: u => !!marked.vertigo && !curseRefusedByImmunity(u, 'vertigo', version, eyeOfHeaven),
+    apply: u => {
+      u.Combat_Effects = (u.Combat_Effects | dosCombatEffectFieldFor('vertigo')) >>> 0;
     },
   };
 }
@@ -1683,8 +1693,8 @@ function curseCastSteps(version, marked, eyeOfHeaven) {
   const isWarlord = isWarlordVersion(version);
   // C02.D: the three DOS builds store a battle curse in `BATTLE_UNIT.Combat_Effects`, not in a
   // scalar record field. C02.M: the two modern builds store one in
-  // `BaseUnits[].CombatEnchantmentFlags`. Shatter is migrated on both families and Weakness on
-  // the modern family; the remaining cells keep their scalar until their own rows close.
+  // `BaseUnits[].CombatEnchantmentFlags`. Shatter is migrated on both families, Weakness on
+  // modern, and Vertigo on DOS; the remaining cells keep their scalar until their rows close.
   const dos = isDOSVersion(version);
   // The body every one of them has: the mark is the value, and the immunities on the record at
   // this position are the gate. Written once so a step cannot fire without the gate that admits
@@ -1718,8 +1728,9 @@ function curseCastSteps(version, marked, eyeOfHeaven) {
     statStep({ id: 'shatter:cast', phase: 'debuffs',
       ...(dos ? dosShatterCastBody(version, marked, eyeOfHeaven)
         : modernShatterCastBody(version, marked, eyeOfHeaven)) }),
-    // PROVENANCE[vertigo:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F250.2 establishes modern BaseUnits.CombatEnchantmentFlags stores and existing recalculation copies/aggregates that layer. Local modern group/index assignments and selected call order are known. F250.4 supplies local Illusion-refusal evidence and conditional named caller/flag links. Runtime installation, full admission and equivalence to this undifferentiated flag step remain open. DOS A32 owns the generic class13/16 battle store, and named binding remains open. See Reference docs/DOS reconstructed/F250.3.reconciliation.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
-    statStep({ id: 'vertigo:cast', phase: 'debuffs', ...cast('vertigo') }),
+    // PROVENANCE[vertigo:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=DOS SPELLDAT record 53 identifies Vertigo as class 13 with effect mask 0x0001 in all three builds, matching the generic class-13 battle Combat_Effects OR at 131:0x822E5 and the recalculation consumers in unitcalc.c:3761-3774. Named runtime binding, full admission and post-store continuation remain open. F250.2 establishes modern BaseUnits.CombatEnchantmentFlags stores and recalculation aggregation. Modern runtime installation and full admission remain open. The card mark is assumed landed by the calculator convention.; pointer=Reference docs/DOS reconstructed/F250.3.reconciliation.md
+    statStep({ id: 'vertigo:cast', phase: 'debuffs',
+      ...(dos ? dosVertigoCastBody(version, marked, eyeOfHeaven) : cast('vertigo')) }),
     // C03.D. The three Warp Creature steps below take the evidenced battle store on the three DOS
     // builds, the way Shatter's does above. They are three steps for one spell, and
     // `dosWarpCastBody` is the one home for why that reads the engine correctly rather than
@@ -2069,11 +2080,8 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
 // and com1:0x907DC all test `BUE_SHATTER`. No build reuses a slot here, so a raw-bit read answers
 // the same question everywhere and no `versions` list is needed.
 //
-// C03.D adds the three Warp Creature bits. What is still absent is still absent for the same
-// reason: C02.D's other two cells — `blackSleep` `0x0040` and `weakness` `0x0020` — and C03.D's
-// own remaining pair, `vertigo` `0x0001` and `mindStorm` `0x0008`, take the synthetic permanent
-// scalar `curseCastSteps` writes, and adding them here before their consumers are converted would
-// give them a carrier nothing reads.
+// C03.D adds the three Warp Creature bits; C03.D.b adds Vertigo's 0x0001. Black Sleep, Weakness
+// and Mind Storm retain their scalar DOS cast steps until their own rows close.
 //
 // C10.a.D adds `haste`, and it is the **first beneficial** effect in this word. That is the
 // engine's arrangement rather than a reclassification: `unitcalc.c`:107-118 is one bit list, and
@@ -2082,6 +2090,9 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
 // own. Nothing about the accessors changes; what changes is that `dosCombatEffectPresent` is now
 // also asked a friendly question.
 const DOS_COMBAT_EFFECT_FIELDS = Object.freeze({
+  // SPELLDAT record 53 names Vertigo with class 13 and effect mask 0x0001 in all three DOS
+  // builds (F250.3.mind-truesight.raw.md); the consumers test BUE_VERTIGO in unitcalc.c:3761-3774.
+  vertigo: 0x0001,
   // A32 binds the bit to the spell twice over: the identical executable `Combat_Effects` table at
   // `0x2D27E` has entry 4 at `0x2D2A6` naming `Shatter` with mask `0x0010`, and all three
   // `SPELLDAT.LBX` files give record 88 class byte `+0x15 = 0x10` (class 16, the mundane curse)

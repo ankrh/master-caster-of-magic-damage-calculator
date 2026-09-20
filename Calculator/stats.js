@@ -3139,6 +3139,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
     const present = unitEnchantmentPresent(statUnit, version, 'shatter', statRunContext.base);
     if (present || 'shatter' in grantedAbilities) grantedAbilities.shatter = present;
   }
+  if (!isModernVersion(version)) {
+    const present = dosCombatEffectPresent(statUnit, 'vertigo');
+    if (present || 'vertigo' in grantedAbilities) grantedAbilities.vertigo = present;
+  }
   if (isModernVersion(version)) {
     const present = unitEnchantmentPresent(statUnit, version, 'weakness', statRunContext.base);
     if (present || 'weakness' in grantedAbilities) grantedAbilities.weakness = present;
@@ -3460,7 +3464,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // The persistent True Light common write is already on the ordered stat record.
 
   // Vertigo: reflect the displayed penalty in the red To Hit / To Block numbers.
-  // MoM:  -20% To Hit, -1 Defense (the defense die penalty is applied at `displayDef`).
+  // MoM: -20% To Hit, -1 Defense (both are region-c recalculation writes).
   // CoM 1: -30% To Hit, -10% To Block.
   // CoM2/Warlord: -25% To Hit, -7% To Block — the compiled block reads -25/-7
   // (`Reference docs/Caster binary/CoM2 binary analysis.md`), not CoM 1's -30/-10.
@@ -3814,8 +3818,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     // The material and ladder rows the sequence resolved from the record, republished for the
     // card and for the identity regression that pins Construct Catapult's Magic Weapons.
     wpn: weaponBonus(finishedWeaponMaterial), lvl: getLevelBonuses(statUnit.level, version),
-    // Display value: `resolveCombat` applies the Vertigo Defense die penalty itself, so the
-    // card's number and the resolver's input are genuinely two quantities here.
+    // Display value follows the ordered recalculation writes, including MoM Vertigo Defense.
     displayDef,
     toHitMelee, toHitRtb, toHitImmolation, toBlock,
     // Abilities (for combat flow modifiers)

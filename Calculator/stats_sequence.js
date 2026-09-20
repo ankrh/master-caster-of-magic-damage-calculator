@@ -2112,7 +2112,8 @@ function magicCalcBinaryStatSteps(ctx) {
     // Writing `Math.max(0, u.def - 1)` here would apply a clamp the block does not have, at a
     // position the engine does not clamp at.
     statStep({ id: 'vertigo', sourceId: 'vertigo', sourceLabel: 'Vertigo',
-      phase: 'c', writes: ['toHit', 'toBlk', 'def'], when: u => !!u.vertigo,
+      phase: 'c', writes: ['toHit', 'toBlk', 'def'],
+      when: u => (dosBattleCurse ? dosCombatEffectPresent(u, 'vertigo') : !!u.vertigo),
       apply: u => {
         u.toHit -= vertigoHitPenalty * 100;
         u.toBlk -= vertigoBlockPenalty * 100;

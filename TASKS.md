@@ -32,7 +32,6 @@ does not lift that pause.
 | 14 | **F323** | Reconstruct DOS Black Sleep's named class-13 binding and immediate post-store continuation. Binary reconstruction; prerequisite for C02.D.c. |
 | 15 | **C02.D.b** | `enchantment:weakness` (131,160,C1). Split out of C02.D. |
 | 16 | **C02.D.c** | `enchantment:blackSleep` (131,160,C1) and its out-of-chain consumers. Split out of C02.D. |
-| 19 | **C03.D.b** | `enchantment:vertigo` (131,160,C1). F311 closed and carried the U1 display/normalized-pair item with it. Split out of C03.D. |
 | 20 | **C03.D.c** | `enchantment:mindStorm` (131,160,C1). Split out of C03.D. |
 | 21 | **C10.b.D** | Focus Magic. Exact cells/dependencies/acceptance in the filed plan. |
 | 22 | **C10.b.M** | Focus Magic. Exact cells/dependencies/acceptance in the filed plan. |
