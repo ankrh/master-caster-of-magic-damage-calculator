@@ -139,7 +139,7 @@ function matrixPropertyDef(box, key) {
 function matrixPropertyCandidates(box) {
   if (box === 'global') {
     const isRanged = activeMatrixMode === 'ranged';
-    const modern = document.getElementById('gameVersion').value.startsWith('com2');
+    const modern = isModernVersion(document.getElementById('gameVersion').value);
     return MATRIX_GLOBAL_DEFS
       .filter(d => !d.rangedOnly || isRanged)
       .filter(d => !d.modernOnly || modern)
@@ -248,7 +248,7 @@ function matrixSideSetting(prefix, key) {
 function matrixGlobalValue(key) {
   const def = MATRIX_GLOBAL_DEFS.find(d => d.key === key);
   if (def && def.modernOnly
-      && !document.getElementById('gameVersion').value.startsWith('com2')) {
+      && !isModernVersion(document.getElementById('gameVersion').value)) {
     if (def.type === 'bool') return false;
     if (def.type === 'select') return def.options[0][0];
   }
@@ -361,7 +361,7 @@ function renderMatrixPropList(box) {
     const def = matrixPropertyDef(box, row.key);
     if (!def) return false;
     if (box === 'global' && def.rangedOnly && activeMatrixMode !== 'ranged') return false;
-    if (box === 'global' && def.modernOnly && !version.startsWith('com2')) return false;
+    if (box === 'global' && def.modernOnly && !isModernVersion(version)) return false;
     if (def.abil && abilityVersionGated(def.abil, version)) return false;
     if (row.key === 'armor' && !versionHasArmorQuality(version)) return false; // no armor in MoM
     return true;

@@ -86,11 +86,11 @@ function resolveCombat(a, b, opts) {
   // exchange, including B's counterattack. Unit-owned Invisibility and source Illusion
   // Immunity still follow each call's target/source direction. Older engines use the current
   // target unit's Blur, so a counterattack instead reads Card A's checkbox.
-  const modernTacticalDefenderBlur = !!(ver && ver.startsWith('com2'))
+  const modernTacticalDefenderBlur = isModernVersion(ver)
     && hasAbil(b.abilities, 'blur');
   const bBlurChance = getBlurChance(b.abilities, a.abilities, ver, modernTacticalDefenderBlur);
   const aBlurChance = getBlurChance(a.abilities, b.abilities, ver, modernTacticalDefenderBlur);
-  const blurBuggy = ver === 'mom_1.31';
+  const blurBuggy = isMoM131Version(ver);
 
   // First Strike applies when A is voluntarily attacking in melee and B cannot negate it.
   // Ranged attacks never trigger first strike: every build's gate lives inside the melee
@@ -114,12 +114,12 @@ function resolveCombat(a, b, opts) {
   // `Reference docs/MoM binary analysis.md`, *First Strike's 24-HP cutoff and Haste repeats*.
   const aHaste = hasAbil(a.abilities, 'haste');
   const bHaste = hasAbil(b.abilities, 'haste');
-  const isCoMVer = ver && ver.startsWith('com');
+  const isCoMVer = isCoMPlusVersion(ver);
   const aCounterHaste = aHaste && !isCoMVer;
   const bCounterHaste = bHaste && !isCoMVer;
 
-  const isCoM2 = opts.version && opts.version.startsWith('com2');
-  const isCoM1Only = isCoMVer && !isCoM2;
+  const isCoM2 = isModernVersion(ver);
+  const isCoM1Only = isCoM1Version(ver);
 
   // Compute alive figures and remaining HP
   const aState = remainingUnitState(a);
@@ -220,8 +220,8 @@ function resolveCombat(a, b, opts) {
   // *Combat resolution contract*: an immunity the engine enforces inside its resistance
   // transform is a step of that transform, never an addition at the consumer.
   const bFearedByA = aFear; // A can fear B (all versions; immune B shows phase with 0 feared)
-  const aFearedByB = bFear && opts.version !== 'mom_1.31'; // B can fear A (not v1.31: bug #1)
-  const aFearBug = aFear && opts.version === 'mom_1.31' && bPFear > 0; // v1.31 self-fear bug #2: bypasses immunity
+  const aFearedByB = bFear && !isMoM131Version(opts.version); // B can fear A (not v1.31: bug #1)
+  const aFearBug = aFear && isMoM131Version(opts.version) && bPFear > 0; // v1.31 self-fear bug #2: bypasses immunity
   // B has Cause Fear but v1.31 bug silences it — still show the phase.
   const showFearNoop = bFear && !aFearedByB;
   // Label for simultaneous (non-FS) fear phases: mutual = "Cause Fear", else directional.
@@ -243,7 +243,7 @@ function resolveCombat(a, b, opts) {
   // command-layer question above this routine and deliberately not modelled: the calculator
   // computes the exchange it is given.
   // Black Sleep also prevents all outgoing attacks.
-  const breathExists = ver === 'mom_1.31' ? a.rtb > 0 : (a.baseRtb > 0 || a.rtb > 0);
+  const breathExists = isMoM131Version(ver) ? a.rtb > 0 : (a.baseRtb > 0 || a.rtb > 0);
   const dosThrown = !isRanged && a.thrownType !== 'none' && breathExists && !aBlackSleep;
   const modernThrown = isCoM2 && !isRanged ? modernAttackChannels(a) : null;
   const hasThrown = modernThrown ? modernThrown.length > 0 : dosThrown;
@@ -1367,7 +1367,7 @@ function resolveCombat(a, b, opts) {
     // battle_units[3].ranged_type, so an unrelated unit can flip the outcome either way.
     // See `Reference docs/MoM binary analysis.md`, *First Strike's 24-HP cutoff and
     // Haste repeats*.
-    const momHeroManaRanged = ver === 'mom_1.31'
+    const momHeroManaRanged = isMoM131Version(ver)
       && (a.isHero || a.unitType === 'hero')
       && (a.rangedType === 'magic_c' || a.rangedType === 'magic_n' || a.rangedType === 'magic_s');
     // Self-convolving captures both the main ranged damage and all touch + immolation

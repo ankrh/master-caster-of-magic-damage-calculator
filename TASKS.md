@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 6 | **F145.7** | Route the 37 remaining comparisons in other calculator sources through the predicates. Needs F145.5. Category: other (structural refactor). |
 | 7 | **F294** | `DOS_SPECIALS_FLAGS` is a second home for the DOS enchantment masks. |
 | 8 | **F306** | `['fear','immolation']` is restated at seven sites with no single home. |
 | 9 | **F302** | PROVENANCE anchors are blind to logic changes. |
@@ -950,33 +949,6 @@ the arithmetic that derivation implies. This is not mechanical — each needs th
 verified, which is why it is split by version.
 
 Subtasks: **F215.1** the two CoM2 keys.
-
-### F145 — Route version membership through the `SCOPE_*` sets
-
-218 open-coded tests across 17 sources re-derive version membership by string prefix (155
-`startsWith`, 63 exact `===`/`!==`), and the same fact is re-derived as a local 22 times under five
-names (`isCoM2`, `isModern`, `isWarlord`, `isCoM`, `isCoM1`). `steps.js` already owns the vocabulary
-as exact-member sets — `SCOPE_DOS`, `SCOPE_MOM`, `SCOPE_COM1`, `SCOPE_COM_PLUS`, `SCOPE_MODERN`,
-`SCOPE_WARLORD` — with two membership readers over them that halt on a key with no scope.
-
-**SPEC settles both halves**: "Version is a dimension of the model, not a set of conditionals added
-at each point of need", plus the fail-loud rule. F145.1 added family predicates over the exact-member
-sets in `steps.js` (`data-scope="core" data-worker`, no new bundle cost or scope tag). Route the sites
-through them, **taking the halt** — `version.startsWith('com2')` answers a silent `false` for an
-out-of-range version today and the run continues with a DOS-shaped answer. Collapses ~199 of the 218
-sites; the ~19 genuinely single-version tests keep their meaning through the one-member scopes.
-Equivalence is exhaustively checkable: the domain is five ids.
-
-F145.2 routed 56 active comparisons in `combat_effects.js`, `combat_special_attacks.js` and
-`combat_fear_and_touch.js`. F145.3 resolved 56 in `combat_abilities.js` and
-`stats_identity.js`: 55 routed, one unused local removed.
-F145.4 routed the remaining active comparisons in `stats.js`, `stats_sequence.js`,
-`dos_stat_schedule.js`, `engine.js`, and `combat_phases.js`. F145.5 routed 112
-cast-handler and main-execution comparisons through `cast_execution.js:4550` and
-reused the canonical scopes for carrier membership in `stats_identity.js`.
-F145.6 routed the 44 later cast migration-ledger comparisons. The remaining
-approved scope is **F145.7** (37 comparisons in other sources), category
-**other (structural refactor)**.
 
 ## Structure and duplication
 

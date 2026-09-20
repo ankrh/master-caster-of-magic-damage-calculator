@@ -53,7 +53,7 @@ const DOS_TO_HIT_FIELDS = ['toHitMod', 'toHitRtbMod'];
 const MODERN_ATTACK_FIELDS = ['ranged', 'rangedType', 'thrown', 'fireBreath', 'lightningBreath'];
 
 function cardStateIsModernVersion(version) {
-  return String(version).startsWith('com2');
+  return isModernVersion(version);
 }
 
 // The `uiKey` under which a def's control state is stored. One entry per control: an ability and
@@ -574,7 +574,7 @@ function predefinedModernAttacks(unit, version) {
       + `${JSON.stringify(unit && (unit.name || unit.id))}; the modern record exists only in the `
       + `CoM2/Warlord versions, so the caller must say which version it is reading.`);
   }
-  if (!version.startsWith('com2')) return null;
+  if (!isModernVersion(version)) return null;
   return modernAttackRecord({
     ranged: unit.ranged,
     // `thrown_breath_type` is the shared slot's projection and never names this record, so the
@@ -973,7 +973,7 @@ function cardStateLoadoutLocks(identity, spiritLinkOn, version) {
   const isHero = !!(identity && identity.isHero);
   const isFantastic = !!(identity && identity.baseFantastic);
   const isZombies = !!identity && identity.specialUnit === 'zombies';
-  const spiritLink = String(version).startsWith('com2_warlord') && !!spiritLinkOn;
+  const spiritLink = isWarlordVersion(version) && !!spiritLinkOn;
   return {
     level: isHero || (isFantastic && !spiritLink),
     weapon: (isHero || isFantastic) && !isZombies,

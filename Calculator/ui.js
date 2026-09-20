@@ -430,8 +430,7 @@ function renderLifeStealSummary(result, version) {
   const bLS = (result.bLifeStealExpected != null)
     ? result.bLifeStealExpected
     : expectedDamage(result.bLifeStealDist);
-  const modernCombatHealing = version === 'com2_1.05.11'
-    || version === 'com2_warlord_1.5.12.9';
+  const modernCombatHealing = isModernVersion(version);
   const aRaw = result.aLifeStealRawExpected != null
     ? result.aLifeStealRawExpected : expectedDamage(result.aLifeStealRawDist || result.aLifeStealDist);
   const bRaw = result.bLifeStealRawExpected != null
@@ -516,7 +515,7 @@ function writeCombatCategoryAttributes(summary, prefix, dists) {
 function renderCombatStateSummary(container, prefix, mean, dists, version) {
   const values = { irreversibleDamage: 0, undeadDamage: 0, regularDamage: 0, extraHits: 0,
     ...(mean || {}) };
-  const modern = version.startsWith('com2');
+  const modern = isModernVersion(version);
   const categoryLabel = modern ? 'Irrecoverable' : 'Irreversible';
   const bonusLabel = modern ? 'Bonus HP / figure' : 'Extra Hits / figure';
   const previous = container.querySelector('#' + prefix + 'CombatStateSummary');
@@ -791,11 +790,11 @@ document.querySelectorAll('.abil-item').forEach(item => {
   function versionTokens(v) {
     if (!v) return '';
     const tokens = [v];
-    if (v.startsWith('mom_')) tokens.push('mom');
-    if (v.startsWith('com_')) tokens.push('com', 'com1');
-    if (v.startsWith('com2_warlord_')) tokens.push('com2', 'warlord');
-    else if (v.startsWith('com2_')) tokens.push('com2');
-    if (v.startsWith('mom_cp_')) tokens.push('cp', 'community patch');
+    if (isMoMVersion(v)) tokens.push('mom');
+    if (isCoM1Version(v)) tokens.push('com', 'com1');
+    if (isWarlordVersion(v)) tokens.push('com2', 'warlord');
+    else if (isModernVersion(v)) tokens.push('com2');
+    if (isMoMCPVersion(v)) tokens.push('cp', 'community patch');
     return tokens.join(' ');
   }
 

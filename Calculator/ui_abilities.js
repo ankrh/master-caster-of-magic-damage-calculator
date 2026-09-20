@@ -355,7 +355,7 @@ function updateTypeVisibility() {
   });
 
   const version = document.getElementById('gameVersion').value;
-  const modern = version.startsWith('com2');
+  const modern = isModernVersion(version);
   document.querySelectorAll('.dos-special-attack').forEach(el => el.classList.toggle('version-hidden', modern));
   document.querySelectorAll('.modern-attack').forEach(el => el.classList.toggle('version-hidden', !modern));
   // The two engine families keep different To-Hit records: DOS one melee threshold plus one

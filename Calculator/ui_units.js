@@ -416,7 +416,7 @@ function setCustomUnitIdentity(prefix, version, unitType, preserveEditableIdenti
 // DOS engines' shared special-value field.
 function modernCardAttacks(prefix) {
   const version = document.getElementById('gameVersion').value;
-  if (!version.startsWith('com2')) return null;
+  if (!isModernVersion(version)) return null;
   const value = suffix => document.getElementById(prefix + suffix).value;
   return modernAttackRecord({
     ranged: value('ModernRanged'),

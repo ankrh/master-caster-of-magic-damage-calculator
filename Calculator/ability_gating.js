@@ -34,13 +34,13 @@ function abilityUiDefs() {
 // given game-version string. Shared by the main panels and the matrix candidate list
 // so both gate enchantments identically.
 function subgroupAllowedForVersion(subgroup, version) {
-  const isMoM = version === 'mom_1.31' || version === 'mom_cp_1.60.00';
-  const isCoMorCoM2 = version === 'com_6.08' || version.startsWith('com2_');
-  const isCoM2 = version.startsWith('com2_');
-  const isWarlord = version.startsWith('com2_warlord_');
+  const isMoM = isMoMVersion(version);
+  const isCoMorCoM2 = isCoMPlusVersion(version);
+  const isCoM2 = isModernVersion(version);
+  const isWarlord = isWarlordVersion(version);
   const sg = (subgroup || '').replace(/^_/, '');
   if (sg === 'MoM only') return isMoM;
-  if (sg === 'CoM only') return version === 'com_6.08';
+  if (sg === 'CoM only') return isCoM1Version(version);
   if (sg === 'CoM, CoM2 & Warlord') return isCoMorCoM2;
   if (sg === 'CoM2 & Warlord') return isCoM2;
   if (sg === 'Warlord only') return isWarlord;
@@ -86,11 +86,11 @@ function abilityVersionGated(abil, version) {
 const GLOBAL_ENCHANTMENT_CONTROL_IDS = ['trueLight', 'chaosConjunction', 'hurricane', 'poxHost'];
 
 function globalEnchantmentAllowedForVersion(elementId, version) {
-  const isMoM = version === 'mom_1.31' || version === 'mom_cp_1.60.00';
-  const isWarlord = version.startsWith('com2_warlord_');
+  const isMoM = isMoMVersion(version);
+  const isWarlord = isWarlordVersion(version);
   switch (elementId) {
     case 'trueLight': return isMoM || isWarlord; // removed in CoM 1 & 2
-    case 'chaosConjunction': return version.startsWith('com2_');
+    case 'chaosConjunction': return isModernVersion(version);
     case 'hurricane': return isWarlord;
     case 'poxHost':   return isWarlord;
     case 'darkness':        return true;
@@ -345,5 +345,5 @@ function modernAttackRecord(fields) {
 // steps on it (`armorExists`, `stats.js`) and the matrix omits the row (`ui_matrix_properties.js`).
 // Four readers, one rule: the three copies F260.3 surfaced were repointed here by F260.4.
 function versionHasArmorQuality(version) {
-  return !String(version).startsWith('mom_');
+  return !isMoMVersion(version);
 }

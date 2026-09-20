@@ -281,7 +281,7 @@ function onVersionChange() {
   // Re-seed the DOS block from the ability state this switch produced. It belongs here rather
   // than in updateTypeVisibility, which runs on every input — re-deriving the magnitude on each
   // keystroke would overwrite whatever was just typed into it.
-  if (!version.startsWith('com2')) { syncDosSpecialCard('a'); syncDosSpecialCard('b'); }
+  if (!isModernVersion(version)) { syncDosSpecialCard('a'); syncDosSpecialCard('b'); }
   renderAllMatrixPropLists();
   recalculate();
 }
@@ -687,7 +687,7 @@ function migrateRetiredControlIds(ids, fallbackVersion = '') {
     || normalizeGameVersion(fallbackVersion) || '';
   const hasRetiredBlur = ['combatTurnSide', 'combatAttackerBlur', 'combatDefenderBlur']
     .some(key => Object.prototype.hasOwnProperty.call(migrated, key));
-  if (version.startsWith('com2') && hasRetiredBlur) {
+  if (hasRetiredBlur && isModernVersion(version)) {
     const initiatingSide = migrated.combatTurnSide === 'defender' ? 'defender' : 'attacker';
     const attackerArmyBlur = !!migrated.combatAttackerBlur;
     const defenderArmyBlur = !!migrated.combatDefenderBlur;
