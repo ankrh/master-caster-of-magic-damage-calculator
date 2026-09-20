@@ -1346,7 +1346,7 @@ function runIdentityChecks(ctx) {
     'Raise Dead leaves the modern live race at No Heal');
   assertEqual(raised.raceNoHeal, true,
     'Raise Dead publishes the No Heal race producer used by natural healing');
-  assertEqual(ctx.combatHealStateFromUnit(raised).raceNoHeal, true,
+  assertEqual(ctx.combatHealStateFromUnit(ctx.normalizeCombatUnit(raised, 'com2_1.05.11')).raceNoHeal, true,
     'Combat healing receives the derived No Heal race producer');
   const ordinary = ctx.deriveUnitStats(baseUnitInput({
     version: 'com2_1.05.11',

@@ -15,8 +15,8 @@
 // with a magic-immune target, which is why that bonus decides it where the touch and gaze
 // group's outright skips never fire.
 function fearFailProb(defRes, defAbilities, version, baseDeathImmunity) {
-  const isCoM = version && version.startsWith('com');
-  const isModern = version && version.startsWith('com2');
+  const isCoM = isCoMPlusVersion(version);
+  const isModern = isModernVersion(version);
   const modifier = isCoM ? -3 : 0;
   const directDeathImmunity = isModern && baseDeathImmunity != null
     ? !!baseDeathImmunity
@@ -175,12 +175,11 @@ function addRiderValue(riders, key, amount) {
 }
 
 function usesModernCombatHealing(version) {
-  return version === 'com2_1.05.11' || version === 'com2_warlord_1.5.12.9';
+  return isModernVersion(version);
 }
 
 function usesDosCombatHealing(version) {
-  return version === 'mom_1.31' || version === 'mom_cp_1.60.00'
-    || version === 'com_6.08';
+  return isDOSVersion(version);
 }
 
 // Which riders this call places, independent of whether they can land. A rider a version does
@@ -223,7 +222,7 @@ function convolveTouchAttacks(dist, atkFigs, p) {
   // Combat.ApplyAttack.R5.2c.evidence.md`, the `$005B3216..$005B327B` block. The two shipped
   // magnitudes are independent INI inputs, `BloodsuckerDamage` and `BloodsuckerHealing`
   // (`Reference docs/Script source/Warlord 1.5.12.9/MODDING.INI`).
-  const bloodsucker = p.version === 'com2_warlord_1.5.12.9' && p.bloodsucker
+  const bloodsucker = isWarlordVersion(p.version) && p.bloodsucker
     ? { damage: 2, healing: 2 } : null;
   const present = touchRidersPresent(p, bloodsucker);
   const zeroRiders = {};

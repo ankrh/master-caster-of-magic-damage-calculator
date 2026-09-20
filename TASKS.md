@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 3 | **F145.2** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
 | 4 | **F145.3** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
 | 5 | **F145.4** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
 | 6 | **F145.5** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
@@ -970,7 +969,8 @@ out-of-range version today and the run continues with a DOS-shaped answer. Colla
 sites; the ~19 genuinely single-version tests keep their meaning through the one-member scopes.
 Equivalence is exhaustively checkable: the domain is five ids.
 
-Remaining subtasks: **F145.2**–**F145.5** roughly 55 sites each, by source.
+F145.2 routed 56 active comparisons in `combat_effects.js`, `combat_special_attacks.js` and
+`combat_fear_and_touch.js`. Remaining subtasks: **F145.3**–**F145.5**, by source.
 
 ## Structure and duplication
 

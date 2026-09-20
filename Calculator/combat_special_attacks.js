@@ -41,7 +41,7 @@ function lifeStealReachesRoll(defAbilities) {
 function createUndeadReachesDamage(defAbilities, version) {
   if (!ENGINE_VERSIONS.includes(version)) throw new Error(`createUndeadReachesDamage: unknown version '${version}'`);
   return !hasAbil(defAbilities, 'magicImmunity')
-    && (version === 'mom_1.31' || !hasAbil(defAbilities, 'deathImmunity'));
+    && (isMoM131Version(version) || !hasAbil(defAbilities, 'deathImmunity'));
 }
 
 // --- Poison Touch ---
@@ -53,7 +53,7 @@ function createUndeadReachesDamage(defAbilities, version) {
 // and the resistance routine gates Magic Immunity's bonus on realm != 0. The same gate
 // excludes Righteousness, Elemental Armor, Resist Elements, Bless and Resist Magic.
 function poisonFailProb(defRes, defAbilities, version) {
-  const isCoM = version && version.startsWith('com');
+  const isCoM = isCoMPlusVersion(version);
   if (!poisonReachesRoll(defAbilities)) return 0;
   const penalty = isCoM ? 1 : 0;
   const effectiveRes = defRes - penalty;
@@ -190,7 +190,7 @@ function exorciseReachesRoll(defAbilities, defUnitType, version) {
 // PROVENANCE[exorciseTouchRider]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/combat.c@span:34:29a4d4421788f0f43bb2ab70 | Reference docs/Caster binary/Combat.ApplyAttack.pas@span:13:b67a607c5a672579af407603
 function exorciseFailProb(defRes, defAbilities, defUnitType, modifier, version) {
   if (!exorciseReachesRoll(defAbilities, defUnitType, version)) return 0;
-  const basePenalty = version === 'com_6.08' ? 3 : -modifier;
+  const basePenalty = isCoM1Version(version) ? 3 : -modifier;
   const penalty = basePenalty + (isCreatedUndeadTarget(defUnitType, defAbilities) ? 3 : 0);
   return fantasticResistKillFailProb(defRes, defAbilities, penalty);
 }
@@ -229,7 +229,7 @@ function destructionReachesRoll(defAbilities, version) {
 // F41). Widening this predicate before that lands would draw a Destruction panel no DOS
 // matchup can reach.
 function destructionInVersion(version) {
-  return !!(version && version.startsWith('com2_'));
+  return isModernVersion(version);
 }
 
 function destructionFailProb(defRes, defAbilities, modifier, version) {
@@ -291,7 +291,7 @@ const DOS_GAZE_KEYS = ['stoningGaze', 'deathGaze', 'doomGaze'];
 
 // CoM2 and Warlord replaced the shared byte with independent per-effect fields.
 function dosSpecialIsActive(version) {
-  return !version.startsWith('com2');
+  return isDOSVersion(version);
 }
 
 // The gazes read the shared byte through the shared `ranged_type`: 103 runs the stoning kill
@@ -467,7 +467,7 @@ function applyDamageSpellAmplifier(damageRecord, amplified) {
 // either; only `rolled` scores against one. Dispatched on by `calcDamageSpellDist` below, and
 // read by the hover chain an Immolation histogram shows so the two cannot disagree (F222.5).
 function damageSpellArm(version, targetAbilities, nonmagic = false) {
-  if (!(version && version.startsWith('com2_'))) return 'rolled';
+  if (!isModernVersion(version)) return 'rolled';
   if (hasAbil(targetAbilities, 'magicImmunity') && !nonmagic) return 'immune';
   if (hasAbil(targetAbilities, 'blackSleep')) return 'doom';
   return 'rolled';
@@ -487,7 +487,7 @@ function damageSpellConsultsDefense(version, targetAbilities, nonmagic = false) 
 function calcDamageSpellDist(targetFigs, atkStr, toHit, defStr, toBlock, hp,
   invulnBonus, minDamageFromHits, topFigHP, version, targetAbilities,
   area = true, nonmagic = false, amplified = false) {
-  const modern = !!(version && version.startsWith('com2_'));
+  const modern = isModernVersion(version);
   const arm = damageSpellArm(version, targetAbilities, nonmagic);
   if (arm === 'immune') return [1];
   let dist;
@@ -681,7 +681,7 @@ function lifeStealEffective(defRes, defAbilities, modifier) {
 // STAT-FORMULA[touchDispatcherAdmission]
 // PROVENANCE[touchDispatcherAdmission]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/combat.c@span:21:cab055592de9a7dcacc5683e | Reference docs/Caster binary/Combat.ApplyAttack.pas@span:12:925a0ecea8452d215c0226e1 | Reference docs/Caster binary/Combat.ApplyAttack.pas@span:27:136dbc9a5a7d34e8fd32dfda | Reference docs/Caster binary/Combat.PerformAttacks.pas@span:36:da1652787ca5b24382ba9800
 function touchAttackFires(effectiveAtk, version) {
-  return version === 'mom_1.31' ? effectiveAtk > 0 : true;
+  return isMoM131Version(version) ? effectiveAtk > 0 : true;
 }
 
 // Check whether a gaze attack fires for a given unit.
@@ -692,8 +692,8 @@ function touchAttackFires(effectiveAtk, version) {
 // (the v1.31 bug suppresses gaze when reduced to 0); MoM 1.60 uses *base* hidden strength
 // (so reducing the effective value to 0, e.g. via Black Prayer, no longer disables the gaze).
 function gazeAttackFires(effectiveGazeRanged, effectiveDoomGaze, baseGazeRanged, baseDoomGaze, version) {
-  if (version === 'mom_1.31') return effectiveGazeRanged > 0 || effectiveDoomGaze > 0;
-  if (version === 'mom_cp_1.60.00') return (baseGazeRanged || 0) > 0 || (baseDoomGaze || 0) > 0;
+  if (isMoM131Version(version)) return effectiveGazeRanged > 0 || effectiveDoomGaze > 0;
+  if (isMoMCPVersion(version)) return (baseGazeRanged || 0) > 0 || (baseDoomGaze || 0) > 0;
   return true;
 }
 
@@ -772,7 +772,7 @@ function weaponImmunityApplies(defAbilities, atkWeapon, atkUnitType, version, at
   if (!isNormalUnitType(atkUnitType)) return false;
   // MoM 1.31 marks generic hulls as having a magical weapon, so they never set
   // the attack-side Weapon Immunity flag.
-  if (version === 'mom_1.31' && atkGeneric) return false;
+  if (isMoM131Version(version) && atkGeneric) return false;
   return true;
 }
 
@@ -807,8 +807,8 @@ function applyRage(baseAtk, unit, aliveNow) {
 // STAT-FORMULA[immolationStrength]
 // PROVENANCE[immolationStrength]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/combat.c@span:38:88b87d43f6f27bfce4600ec3 | Reference docs/DOS reconstructed/combat.c@span:9:932433dee123be7e2cfc4a2c | Reference docs/Caster binary/Combat.ApplyAttack.pas@span:6:61977524faa49301ba9b8fa3 | Reference docs/Caster binary/Spells.DamageSpells.pas@span:3:d7f972d281da4e1635757ec7 | TABLE=Reference docs/Script source/CoM2 1.05.11 base/spells.ini@span:3:5caa7f065c55dac1ccd2d5c1 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/spells.ini@span:3:5caa7f065c55dac1ccd2d5c1
 function immolationStr(version, chaosConjunction = false) {
-  const modern = !!(version && version.startsWith('com2_'));
-  const base = (version && (version.startsWith('com_') || modern)) ? 10 : 4;
+  const modern = isModernVersion(version);
+  const base = isCoMPlusVersion(version) ? 10 : 4;
   return modern && chaosConjunction ? Math.trunc(base * 1.34) : base;
 }
 
@@ -820,8 +820,8 @@ function immolationStr(version, chaosConjunction = false) {
 // only in MoM 1.31, the 1.50 patch having removed it there.
 // Reaching the melee call is a separate question, owned by `touchAttackFires` above.
 function immolationFiresInPhase(version, phase) {
-  if (version && version.startsWith('com2_')) return phase === 'melee';
-  return phase !== 'ranged' || version === 'mom_1.31';
+  if (isModernVersion(version)) return phase === 'melee';
+  return phase !== 'ranged' || isMoM131Version(version);
 }
 
 // --- Wall of Fire ---
@@ -845,8 +845,8 @@ function immolationFiresInPhase(version, phase) {
 // STAT-FORMULA[wallOfFireStrength]
 // PROVENANCE[wallOfFireStrength]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/combat.c@span:7:ff40688656520f07bf1f3557 | Reference docs/DOS reconstructed/combat.c@span:9:932433dee123be7e2cfc4a2c | Reference docs/DOS reconstructed/spelldat.c@span:30:33d3c975302b2b73b0595bca | TABLE=Reference docs/Script source/CoM2 1.05.11 base/SPELLS.INI@span:12:85344419a06ccdd501b45c67 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/SPELLS.INI@span:17:760d893e17440a46164523c2
 function wallOfFireStr(version) {
-  if (version && version.startsWith('com2_warlord')) return 12;
-  if (version && (version.startsWith('com_') || version.startsWith('com2_'))) return 10;
+  if (isWarlordVersion(version)) return 12;
+  if (isCoMPlusVersion(version)) return 10;
   return 5;
 }
 
@@ -854,21 +854,21 @@ function wallOfFireStr(version) {
 // STAT-FORMULA[wallOfFireToHit]
 // PROVENANCE[wallOfFireToHit]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=TABLE=Reference docs/Script source/CoM2 1.05.11 base/SPELLS.INI@span:12:85344419a06ccdd501b45c67 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/SPELLS.INI@span:17:760d893e17440a46164523c2
 function wallOfFireToHit(version) {
-  return (version && version.startsWith('com2_warlord')) ? 0.6 : 0.3;
+  return isWarlordVersion(version) ? 0.6 : 0.3;
 }
 
 // Warlord removes Wall of Fire's Area flag, selecting one ordinary spill-capable attack.
 // STAT-FORMULA[wallOfFireAreaShape]
 // PROVENANCE[wallOfFireAreaShape]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=TABLE=Reference docs/Script source/CoM2 1.05.11 base/SPELLS.INI@span:12:85344419a06ccdd501b45c67 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/SPELLS.INI@span:17:760d893e17440a46164523c2
 function wallOfFireSingleFigure(version) {
-  return !!(version && version.startsWith('com2_warlord'));
+  return isWarlordVersion(version);
 }
 
 // FirewallEffect reads the calculated Teleporting/Merging fields through HasTeleMerge.
 // STAT-FORMULA[wallOfFireEligibility]
 // PROVENANCE[wallOfFireEligibility]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Combat.CallClosureHelpers.pas@span:6:39bf9c419009b48c27e6c076
 function wallOfFireEligible(version, attackerAbilities) {
-  return !(version && version.startsWith('com2_')
+  return !(isModernVersion(version)
     && (hasAbil(attackerAbilities, 'teleporting') || hasAbil(attackerAbilities, 'merging')));
 }
 
@@ -877,6 +877,6 @@ function wallOfFireEligible(version, attackerAbilities) {
 // STAT-FORMULA[wallOfFireAmplifierProjection]
 // PROVENANCE[wallOfFireAmplifierProjection]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Spells.DamageSpells.pas@span:10:7409aeb6eaa969da9307bc69 | Reference docs/Caster binary/Combat.AmplifiedDamage.pas@span:26:1f64b59e444155839ce664c8
 function wallOfFireAmplified(version, opposingAbilities) {
-  return !!(version && version.startsWith('com2_warlord_'))
+  return isWarlordVersion(version)
     && hasAbil(opposingAbilities, 'amplifier');
 }

@@ -242,6 +242,7 @@ function runPhaseChecks(ctx) {
 
   assertEqual(ctx.buildWallOfFirePhase(false, {}), null, 'Inactive Wall of Fire phase is null');
   const wallOfFire = ctx.buildWallOfFirePhase(true, {
+    version: 'mom_1.31',
     wofStr: 1,
     wofToHit: 1,
     aDefForImm: 0,
@@ -256,8 +257,9 @@ function runPhaseChecks(ctx) {
 
   assertEqual(ctx.buildThrownPhase(false, {}), null, 'Inactive thrown phase is null');
   const thrown = ctx.buildThrownPhase(true, {
-    a: { rtb: 2, hp: 1, toHitImmolation: 0.3 },
+    a: { rtb: 2, hp: 1, toHitImmolation: 0.3, combatVersion: 'com2_1.05.11' },
     b: { hp: 3 },
+    version: 'com2_1.05.11',
     aDoomsB: true,
     aBlackSleep: false,
     aToHitRtbVert: 0.3,
@@ -285,8 +287,9 @@ function runPhaseChecks(ctx) {
   assertEqual(thrownResult.lifeStealEV, 0, 'Thrown doom without touch attacks has no life steal');
 
   const hastedThrown = ctx.buildThrownPhase(true, {
-    a: { rtb: 1, hp: 1, toHitImmolation: 0.3 },
+    a: { rtb: 1, hp: 1, toHitImmolation: 0.3, combatVersion: 'com2_1.05.11' },
     b: { hp: 3 },
+    version: 'com2_1.05.11',
     aDoomsB: true,
     aBlackSleep: false,
     aToHitRtbVert: 0.3,

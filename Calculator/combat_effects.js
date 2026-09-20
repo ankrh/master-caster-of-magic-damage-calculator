@@ -24,9 +24,9 @@
 // modern builds' tactical-defender projection is needed only because CoM2 fixes both directions
 // to Card B's army.
 function getBlurChance(defAbilities, atkAbilities, version, modernTacticalDefenderBlur = false) {
-  const isCoM = version && version.startsWith('com');
-  const isCoM2 = version && version.startsWith('com2');
-  const isWarlord = version && version.startsWith('com2_warlord');
+  const isCoM = isCoMPlusVersion(version);
+  const isCoM2 = isModernVersion(version);
+  const isWarlord = isWarlordVersion(version);
   // CoM2/Warlord read the fixed tactical-defender army state for this calculator exchange.
   // The DOS engines read the attacked unit's own side, which is this card (see above).
   const hasBlur = isCoM2 ? !!modernTacticalDefenderBlur : !!(defAbilities && defAbilities.blur);
@@ -45,7 +45,7 @@ function getBlurChance(defAbilities, atkAbilities, version, modernTacticalDefend
   }
   if (!blurChance) return 0;
 
-  if (version === 'mom_1.31') {
+  if (isMoM131Version(version)) {
     if (defAbilities && defAbilities.illusionImmunity) return 0;
   } else {
     if (atkAbilities && atkAbilities.illusionImmunity) return 0;
@@ -64,7 +64,7 @@ function getBlurChance(defAbilities, atkAbilities, version, modernTacticalDefend
 function applyUndeadImmunities(unit, version) {
   if (!hasAbil(unit.abilities, 'undead') && !hasAbil(unit.abilities, 'animated')) return unit;
   const extra = { deathImmunity: true };
-  if (version !== 'mom_1.31') {
+  if (!isMoM131Version(version)) {
     extra.illusionImmunity = true;
     extra.coldImmunity = true;
   }
@@ -73,7 +73,7 @@ function applyUndeadImmunities(unit, version) {
   // ("undead gain Death, Cold and Illusion immunity, but not Poison"), and CoM2 and
   // Warlord inherit the removal. So the undead *status* grants Poison only in MoM;
   // units that carry Poison Immunity as an explicit unit ability keep it regardless.
-  if (version && version.startsWith('mom') && version !== 'mom_1.31') {
+  if (isMoMCPVersion(version)) {
     extra.poisonImmunity = true;
   }
   return Object.assign({}, unit, {
@@ -85,7 +85,7 @@ function applyUndeadImmunities(unit, version) {
 // PROVENANCE[animatedEffectDerivation]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:16:ae07dbabe0a67cb84ddd5b15 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:25:808c1e69f457f734b2c8e8a8
 function applyAnimatedEffects(unit, version) {
   if (!hasAbil(unit.abilities, 'animated')) return unit;
-  const isCoMPlus = version && (version.startsWith('com_') || version.startsWith('com2_'));
+  const isCoMPlus = isCoMPlusVersion(version);
   if (!isCoMPlus) return unit;
   return Object.assign({}, unit, {
     abilities: Object.assign({}, unit.abilities, { weaponImmunity: true }),
@@ -125,7 +125,7 @@ function applyBlackChannelsEffects(unit, version) {
 // STAT-FORMULA[rebuildEffectDerivation]
 // PROVENANCE[rebuildEffectDerivation]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:14:4bf7fbd36a952469a8d78b9b | Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:8:ff5769532c07ec8df9389ec0
 function applyRebuildEffects(unit, version) {
-  if (!version || !version.startsWith('com2_warlord') || !hasAbil(unit.abilities, 'rebuild')) return unit;
+  if (!isWarlordVersion(version) || !hasAbil(unit.abilities, 'rebuild')) return unit;
   const isHero = !!(unit.isHero || unit.unitType === 'hero');
   return Object.assign({}, unit, {
     abilities: Object.assign({}, unit.abilities, {
@@ -143,7 +143,7 @@ function applyRebuildEffects(unit, version) {
 // STAT-FORMULA[tacticianAbilityDerivation]
 // PROVENANCE[tacticianAbilityDerivation]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:20:ad27ec0c811d3a388faf52ab | Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:22:89e62a9b6d30ab5269ff1a55
 function applyTacticianWarlordEffects(unit, version) {
-  if (!version || !version.startsWith('com2_warlord') || !hasAbil(unit.abilities, 'tactician')) return unit;
+  if (!isWarlordVersion(version) || !hasAbil(unit.abilities, 'tactician')) return unit;
   const extra = {};
   if (hasAbil(unit.abilities, 'teleporting')) extra.firstStrike = true;
   if (hasNonCorporealEffect(unit.abilities, version)) extra.negateFirstStrike = true;
@@ -168,7 +168,7 @@ function applyTacticianWarlordEffects(unit, version) {
 // STAT-FORMULA[fieryFuryAbilityDerivation]
 // PROVENANCE[fieryFuryAbilityDerivation]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:14:28f3f207149034b0e805f4b5
 function applyFieryFuryEffects(unit, version) {
-  if (!version || !version.startsWith('com2_warlord')) return unit;
+  if (!isWarlordVersion(version)) return unit;
   if (!hasAbil(unit.abilities, 'fieryFury')) return unit;
   // The permanent Fantastic flag, off the pair the derivation publishes from the boundary
   // record. It used to prefer `unit.identity.baseFantastic`; there is no identity object on a
@@ -189,7 +189,7 @@ function applyFieryFuryEffects(unit, version) {
 // STAT-FORMULA[zealAbilityDerivation]
 // PROVENANCE[zealAbilityDerivation]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:4:d530a92fb1e7f722142a627e | Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:4:31ac70ff5715861521e99085
 function applyZealEffects(unit, version) {
-  if (!version || !version.startsWith('com2_warlord') || !hasAbil(unit.abilities, 'zeal')) return unit;
+  if (!isWarlordVersion(version) || !hasAbil(unit.abilities, 'zeal')) return unit;
   return Object.assign({}, unit, {
     abilities: Object.assign({}, unit.abilities, { firstStrike: true, negateFirstStrike: true }),
   });
@@ -202,7 +202,7 @@ function applyZealEffects(unit, version) {
 // STAT-FORMULA[temporalTwistAbilityDerivation]
 // PROVENANCE[temporalTwistAbilityDerivation]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:5:f1f4495ca7b57ea954b01136
 function applyTemporalTwistEffects(unit, version) {
-  if (!version || !version.startsWith('com2_warlord') || !hasAbil(unit.abilities, 'temporalTwist')) return unit;
+  if (!isWarlordVersion(version) || !hasAbil(unit.abilities, 'temporalTwist')) return unit;
   const stripped = Object.assign({}, unit.abilities);
   delete stripped.firstStrike;
   delete stripped.negateFirstStrike;
@@ -221,7 +221,7 @@ function applyBloodLustEffects(unit, version) {
   // Blood Lust control made a MoM unit undead, and with it Death-immune.
   if (!combatEffectInVersion('resolution:bloodLustAbilityDerivation', version)) return unit;
   if (!hasAbil(unit.abilities, 'bloodLust')) return unit;
-  if (version && version.startsWith('com2_warlord')) return unit;
+  if (isWarlordVersion(version)) return unit;
   return Object.assign({}, unit, {
     abilities: Object.assign({}, unit.abilities, { undead: true }),
   });
@@ -234,7 +234,7 @@ function applyBloodLustEffects(unit, version) {
 // STAT-FORMULA[vampirismAbilityDerivation]
 // PROVENANCE[vampirismAbilityDerivation]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:13:6359ba6a575e608e160b3466
 function applyVampirismEffects(unit, version) {
-  if (!version || !version.startsWith('com2_warlord') || !hasAbil(unit.abilities, 'vampirism')) return unit;
+  if (!isWarlordVersion(version) || !hasAbil(unit.abilities, 'vampirism')) return unit;
   return Object.assign({}, unit, {
     abilities: Object.assign({}, unit.abilities, { undead: true, bloodSucker: true }),
   });
@@ -247,7 +247,7 @@ function applyVampirismEffects(unit, version) {
 // STAT-FORMULA[revenantAbilityDerivation]
 // PROVENANCE[revenantAbilityDerivation]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS@span:3:6d47f9da2fa86fd972f40ae4 | Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:7:76f065dbf8571714ba992fd1
 function applyRevenantEffects(unit, version) {
-  if (!version || !version.startsWith('com2_warlord') || !hasAbil(unit.abilities, 'revenant')) return unit;
+  if (!isWarlordVersion(version) || !hasAbil(unit.abilities, 'revenant')) return unit;
   return Object.assign({}, unit, {
     // UnitCalcPre.CAS writes the touch value unconditionally, so Revenant replaces
     // an intrinsic stronger Death Touch rather than preserving it.
@@ -290,7 +290,7 @@ function touchKeyInVersion(key, version) {
 
 const WARLORD_RELOCATED_TOUCH_KEYS = ['stoningTouch', 'deathTouch'];
 function applyWarlordTouchFlagPlacement(unit, version) {
-  if (!version || !version.startsWith('com2_warlord')) return unit;
+  if (!isWarlordVersion(version)) return unit;
   const records = { global: {}, melee: {}, ranged: {} };
   for (const key of PLACED_TOUCH_KEYS) {
     if (!touchKeyInVersion(key, version)) continue;
@@ -337,7 +337,7 @@ function applyWarlordTouchFlagPlacement(unit, version) {
 // STAT-FORMULA[angelicGuardiansAbilityDerivation]
 // PROVENANCE[angelicGuardiansAbilityDerivation]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:9:f742373b8f5966edd2fa5c3b
 function applyAngelicGuardiansEffects(unit, version) {
-  if (!version || !version.startsWith('com2_warlord') || !hasAbil(unit.abilities, 'angelicGuardians')) return unit;
+  if (!isWarlordVersion(version) || !hasAbil(unit.abilities, 'angelicGuardians')) return unit;
   // The live realm comes from `liveRace`, the record's own `race` as the stat run left it and
   // published for combat resolution — not from the identity object, which no longer carries a
   // live pair (F267.5).
@@ -473,7 +473,7 @@ function effectiveResistance(target, version, realm, isRoll = true, trace = null
     version,
     realm,
     isRoll,
-    blessBonus: version && version.startsWith('com2_warlord') ? 4 : 5,
+    blessBonus: isWarlordVersion(version) ? 4 : 5,
     ...(trace ? { trace } : {}),
   };
   // None of these steps carries a version predicate: the list is CoM2-only because the modern
@@ -556,7 +556,7 @@ function effectiveDefense(target, version, attack, trace = null) {
     elementalEligible: !!attack.elementalEligible,
     spellId: Number.isInteger(attack.spellId) ? attack.spellId : 0,
     spellRealm: attack.spellRealm || null,
-    blessBonus: version && version.startsWith('com2_warlord') ? 7 : 5,
+    blessBonus: isWarlordVersion(version) ? 7 : 5,
     armorPiercing: !!attack.armorPiercing,
     isLightning: !!attack.isLightning,
     fireSpell: !!attack.fireSpell,
@@ -566,7 +566,7 @@ function effectiveDefense(target, version, attack, trace = null) {
     magicImmunityEligible: !!attack.magicImmunityEligible,
     isMissile: !!attack.isMissile,
     weaponImmunityEligible: !!attack.weaponImmunityEligible,
-    weaponImmunityBonus: version && version.startsWith('com2_warlord') ? 10 : 8,
+    weaponImmunityBonus: isWarlordVersion(version) ? 10 : 8,
     ...(trace ? { trace } : {}),
   };
   // Same ungated shape as GetEffectiveResistance above: computeDefenseProfile's non-com2
@@ -683,11 +683,11 @@ function dosEffectiveResistance(target, version, realm, trace = null) {
   const context = {
     version,
     realm,
-    blessBonus: version === 'com_6.08' ? 5 : 3,
+    blessBonus: isCoM1Version(version) ? 5 : 3,
     // CoM 1 replaced the Chaos arm of the elemental gate with a NOP at com1:0x990DC.
-    elementalRealms: version === 'com_6.08' ? ['nature'] : ['chaos', 'nature'],
-    resistElementsBonus: version === 'com_6.08' ? 4 : 3,
-    elementalExclusive: version !== 'com_6.08',
+    elementalRealms: isCoM1Version(version) ? ['nature'] : ['chaos', 'nature'],
+    resistElementsBonus: isCoM1Version(version) ? 4 : 3,
+    elementalExclusive: !isCoM1Version(version),
     ...(trace ? { trace } : {}),
   };
   // Same ungated shape as the Caster.exe lists: no step carries a version predicate, so the
@@ -909,7 +909,7 @@ const RESISTANCE_QUERY_GROUPS = Object.freeze({
 function resistanceQueries(group, target, version, values, fires = true, chains = null) {
   const entry = RESISTANCE_QUERY_GROUPS[group];
   if (!entry) throw new Error(`resistanceQueries: unknown query group '${group}'`);
-  const modern = !!(version && version.startsWith('com2'));
+  const modern = isModernVersion(version);
   const steps = modern ? entry.modern : entry.dos;
   const query = modern ? MODERN_RESISTANCE_QUERY : DOS_RESISTANCE_QUERY;
   const scratch = {};
@@ -1176,7 +1176,7 @@ const DOS_DEFENSE_STEPS = Object.freeze({
 function dosEffectiveDefense(target, version, attack, trace = null) {
   const steps = DOS_DEFENSE_STEPS[version];
   if (!steps) throw new Error(`no DOS defense sequence for version ${version}`);
-  const isCoM1 = version === 'com_6.08';
+  const isCoM1 = isCoM1Version(version);
   const scratch = { ...target };
   const context = {
     version,
@@ -1221,7 +1221,7 @@ function dosEffectiveDefense(target, version, attack, trace = null) {
 // is why 1.31 alone misses Thrown, and why no build lets Weapon Immunity reach a gaze (103-105).
 function dosDefenseForAttack(target, attacker, version, attackType,
   chainSink = null) {
-  const isCoM1 = version === 'com_6.08';
+  const isCoM1 = isCoM1Version(version);
   const aArmorPiercing = hasAbil(attacker.abilities, 'armorPiercing');
   const aIllusion = hasAbil(attacker.abilities, 'illusion');
   // Spirit Link is Warlord's alone (`PROVENANCE[spiritLink]`, `stats_identity.js`), and every
@@ -1289,7 +1289,7 @@ function dosDefenseForAttack(target, attacker, version, attackType,
       magicImmunityEligible: (isFire || isLightning) && !isCoM1,
       righteousnessEligible: isFire || isLightning,
       // MoM 1.31's mask cannot set the Weapon bit for Thrown at all.
-      weaponImmunityEligible: isThrown && version !== 'mom_1.31' && wi(attacker.weapon),
+      weaponImmunityEligible: isThrown && !isMoM131Version(version) && wi(attacker.weapon),
     };
   } else if (attackType === 'gaze') {
     attack = {
@@ -1344,7 +1344,7 @@ function dosDefenseForAttack(target, attacker, version, attackType,
 // `chains`, when supplied, is filled with the hover chain each of the five sequences produced,
 // under the same key as its value.
 function computeDefenseProfile(target, attacker, version, chains = null) {
-  if (version && version.startsWith('com2')) {
+  if (isModernVersion(version)) {
     return computeCasterDefenseProfile(target, attacker, version, chains);
   }
 
