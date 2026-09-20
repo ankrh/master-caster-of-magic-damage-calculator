@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 9 | **F302** | PROVENANCE anchors are blind to logic changes. |
 | 10 | **F237** | The CAS audit attributes and gates a `/N` after a locator and a bare `:N` under a `@span` line or bare mention, keeping non-script numbers reported and ungated. |
 | 11 | **F322.a** | `presetToCardState` honours a DOS special block a fixture states, instead of always mirroring one off the ability rows. |
 | 12 | **F322.b** | The 63 DOS touch fixtures state the shared byte and their flags. Needs F322.a. |
@@ -780,36 +779,6 @@ sites across four files depend on and which four preset `vacuity` texts quote.
 
 Confirm against the binary before moving a number: reconstructions are reference tier, and the run
 `com1:0x8F765` → `0x8F76C` is wide enough to have held a compare-and-branch.
-
-### F302 — PROVENANCE anchors are blind to logic changes
-
-Category: **documentation**. Filed 2026-09-16 on the user's approval, out of C09.c's review.
-
-`tools/provenance_audit.js` hashes `{versions, citations, sourceDigests}` and not the annotated
-function's body, so a formula's logic can change while its anchor stays VERIFIED. C09.c demonstrated
-it live: `landLinkingActiveForUnit` gained a parameter and changed its gate, and the anchor did not
-move.
-
-Decide whether the body belongs in the digest. It is not free — every edit to an annotated function
-would then need a re-review — so the answer may be a narrower signal than the whole body.
-
-**A second instance, found by C07.D's survey, which sharpens what the gap is.**
-`stats_sequence.js` shipped `apply: u => { u.def = 0; u.atk *= 2; }` under
-`PROVENANCE[berserk]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=…unitcalc.c@span:10:086abf5cb60f1b58a36ab85f`,
-where the span cited says `bu->defense = -20` (`0xEC`, `131:0x8F879`) behind an `if (bu->melee > 0)`
-guard. C07.a.D corrected the step.
-
-An earlier draft of this paragraph called that a **false attestation**. It is not, and the
-distinction is the row's substance: `computeVerifiedBinding` (`provenance_audit.js:404-410`) hashes
-`{versions, citations, sourceDigests}`, where each digest is `excerptDigest` of the **cited source
-text**. The calculator's own code never enters the hash. So VERIFIED attests that a reviewer read
-that span at those versions — it asserts nothing about the adjacent code, and there is no matching
-relation for it to fail.
-
-That is precisely the gap worth deciding: a VERIFIED anchor is **not evidence the code implements
-its citation**, and nothing else checks that either, which is how a wrong constant sat under one
-unnoticed. Whatever signal this row adds should make that claim checkable, or the status should say
-plainly that it does not.
 
 ### F305 — The cast coverage ledger will over-claim on modern once these keys migrate
 

@@ -10,6 +10,10 @@
 // Reviewed source excerpts may use `path@span:<line-count>:<sha256-prefix>`. The digest locates
 // the exact 1-40-line excerpt wherever it currently lives, so unrelated insertions do not move
 // the citation while an edit inside the reviewed excerpt still invalidates its manifest binding.
+// VERIFIED binds the listed versions and citations to those source excerpts. It does not compare
+// the adjacent calculator implementation with the source. Reviewers compare that implementation
+// with the cited passage; preset fixtures check the behavior their cases cover. Code changes do
+// not invalidate a source binding merely because the implementation text changed.
 
 const fs = require('fs');
 const path = require('path');
