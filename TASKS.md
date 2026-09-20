@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 12 | **F322.b** | The 63 DOS touch fixtures state the shared byte and their flags. |
 | 13 | **F322.c** | The 24 DOS gaze fixtures state the shared byte and their ranged type. |
 | 14 | **F322.d** | The ability-key mirror is deleted and a DOS ability-key spelling halts, with the stored-state migration that retirement obliges. Needs F322.b and F322.c. |
 | 15 | **C02.D.b** | `enchantment:weakness` (131,160,C1). Split out of C02.D. |
@@ -277,19 +276,18 @@ block; where none is stated, the temporary ability-key mirror remains until F322
 131:0x99D9E). A fixture states a positive magnitude; the `-1` in today's corpus is the derived
 value, which is the defect. Re-derive the addresses, not the ruling.
 
-**Measured scope, a lead to re-derive rather than authority.** Of 598 DOS fixtures, 87 state a
-byte-derived value: 63 a touch consumer, 24 a gaze, and **none both**. So every affected fixture
-has exactly one magnitude and the current mirror produces the right answer for all of them - which
-means `.b` and `.c` change shape only and **every mean must hold**. A mean that moves is a
-mis-translation, not a finding. Per key: poison 35, stoningGaze 15, deathGaze 13, stoningTouch 11,
+**Filing-time measured scope, a lead to re-derive rather than authority.** Of 598 DOS fixtures, 87
+stated a byte-derived value: 63 a touch consumer, 24 a gaze, and **none both**. Each affected
+fixture has one magnitude; `.b` migrated the touch fixtures and their means held. The remaining
+`.c` changes shape only and **every mean must hold**. A mean that moves is a mis-translation, not
+a finding. Per key at filing: poison 35, stoningGaze 15, deathGaze 13, stoningTouch 11,
 lifeSteal 9, deathTouch 7, holyBonus 7, resistanceToAll 3.
 
 **Why it matters beyond tidiness.** With two spellings live, a fixture can state two different
 magnitudes for a byte that holds one, and the recovery resolves it silently by key order rather
 than halting: `{ stoningGaze: -3, poison: -1 }` and `{ stoningGaze: -1, poison: -3 }` both give the
-gaze poison's value. No fixture does this today. `.d` makes it unrepresentable.
+gaze poison's value. No fixture did this at filing. `.d` makes it unrepresentable.
 
-- **F322.b** - the 63 touch fixtures. Category: faithfulness.
 - **F322.c** - the 24 gaze fixtures. The gazes carry no flag: the ranged type is the flag, which is
   the binary's own gate (`combat.c` 131:0x99D73 tests `attack_ranged_type`, not a magnitude).
   Category: faithfulness.

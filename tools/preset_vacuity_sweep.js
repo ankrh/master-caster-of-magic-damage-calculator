@@ -275,6 +275,14 @@ function installSweep() {
           rosterShadowed: roster && !enchantmentKeys.has(name),
         });
       }
+      for (const [name, enabled] of Object.entries(unit.dosSpecial?.flags || {})) {
+        if (!enabled) continue;
+        list.push({
+          id: `${side}.dosSpecial.${name}`, kind: 'dosSpecialFlag', side, name,
+          terms: [name, abilityLabels[name] || ''].filter(Boolean),
+          rosterShadowed: false,
+        });
+      }
       for (const field of Object.keys(UNIT_FIELD_DEFAULTS)) {
         const value = unit[field];
         if (value === undefined || value === UNIT_FIELD_DEFAULTS[field]) continue;
@@ -308,6 +316,8 @@ function installSweep() {
     const fixture = clone(preset);
     if (candidate.kind === 'ability') {
       delete fixture[candidate.side].abilities[candidate.name];
+    } else if (candidate.kind === 'dosSpecialFlag') {
+      fixture[candidate.side].dosSpecial.flags[candidate.name] = false;
     } else if (candidate.kind === 'unitField') {
       fixture[candidate.side][candidate.field] = UNIT_FIELD_DEFAULTS[candidate.field];
     } else if (candidate.kind === 'identity') {

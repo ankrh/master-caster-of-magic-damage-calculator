@@ -871,12 +871,12 @@ definePresets({
   raiseDeadRefusedOnPermanentFantasticCoM: {
     desc: 'C05.c.D, the CoM 1 race refusal: `CMB_Raise_Dead` skips any candidate whose `bu->race >= RACE_FIRST_FANTASTIC` (com1:0xAB0A3), so a permanently Fantastic unit could never have been raised and `training:raiseDead` refuses it. The card keeps its Death realm, and CoM 1 reads that realm scalar twice: the Eternal Night enemy-resistance block is `bu->race != rt_Death` at com1:0x90B2A, so a Death unit is exempt and keeps res 5; the Darkness block is `bu->race == rt_Death` at com1:0x908F0 and pays it +1 Attack, +1 Defense and +1 Resistance. So res 5 + 1 = 6, and Poison 4 at CoM\'s -1 save gives 4 x (11 - 6)/10 = 2.000. Melee 1 against Defense 1 + 1 (Darkness) behind a 100% To Block adds nothing. Without the refusal the unit would be re-tagged No Heal, lose the exemption and the Darkness bonus, and pay 4 x (11 - 4)/10 = 2.800 - which is what eternalNightEnemyResistanceStaysScalarChaosChannelsUndeadNoHealCoM measures on a card whose realm is not permanent. The delta this fixture pins is 0.800.',
     version: V_COM,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { eternalNight: true, poison:4 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { eternalNight: true}, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:1, toBlkMod:70, res:5, hp:10, unitType:'fantastic_death', abilities: { raiseDead: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
     vacuity: {
       'b.ability.raiseDead':
-        'Keep, and the absence is the rule under test: the refusal makes a marked Raise Dead inert on a permanently Fantastic CoM 1 card, so ablating the mark must not move the number. The live halves are a.ability.eternalNight and a.ability.poison; dropping the refusal term from `training:raiseDead` moves this card to 2.800.',
+        'Keep, and the absence is the rule under test: the refusal makes a marked Raise Dead inert on a permanently Fantastic CoM 1 card, so ablating the mark must not move the number. The live halves are a.ability.eternalNight and a.dosSpecial.poison; dropping the refusal term from `training:raiseDead` moves this card to 2.800.',
     },
   },
   raiseDeadDoesNotOverrideUndeadMoM: {
@@ -1015,7 +1015,7 @@ definePresets({
   },
   blessLifeSteal: {
     desc: 'Bless +3 res vs Life Steal −3: effRes=5+3−3=5, E[dmg]=sum(1..5)/10=1.5',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { lifeSteal: -3 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk:0, def:1, toBlkMod:70, res:5, hp:20, abilities: { bless: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.803, bonusHpToA: 1.500, sdBonusHpToA: 1.803, healToA: 1.500, sdHealToA: 1.803, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 1.500, sdUndDmgToB: 1.803 },
   },
@@ -1337,7 +1337,7 @@ definePresets({
   },
   prayerResistance: {
     desc: 'Prayer Resistance: Poison 4 vs base res 5 + Prayer +1 = res 6, pFail 40%, E[dmg] = 1.6',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison: 4 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { prayer: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.600, sdDmgToB: 0.980 },
   },
@@ -1392,7 +1392,7 @@ definePresets({
   },
   highPrayerResistance: {
     desc: 'High Prayer Resistance: Poison 4 vs base res 5 + HP +3 = res 8, pFail 20%, E[dmg] = 0.8',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison: 4 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { highPrayer: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.800, sdDmgToB: 0.800 },
   },
@@ -1511,7 +1511,7 @@ definePresets({
   },
   blackPrayerResPenalty: {
     desc: 'Black Prayer Res: 1 atk (100% blocked: def 2−1=1 at 100%) + Poison 4 vs res 5−2=3, pFail 70%, E[dmg] = 2.8',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison: 4 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:2, toBlkMod:70, res:5, hp:10, abilities: { blackPrayer: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.800, sdDmgToB: 0.917 },
   },

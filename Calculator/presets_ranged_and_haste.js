@@ -533,29 +533,29 @@ definePresets({
   },
   poisonTouchBasic: {
     desc: 'Poison Touch: 1 atk (100% blocked) + Poison 4 vs Res 5 — 4 rolls × 50% fail = 2.0',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison: 4 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
   },
   poisonPlusMelee: {
     desc: 'Poison + Melee: 1 atk 100% hit + Poison 2, vs 0 def Res 5 — 1.0 melee + 1.0 poison',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison: 2 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.707 },
   },
   poisonImmunity: {
     desc: 'Poison Immunity: 1 atk (100% blocked) + Poison 4 vs Poison Immune — no damage',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison: 4 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { poisonImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
-      'a.ability.poison':
+      'a.dosSpecial.poison':
         'Keep. Inert as a consequence of the assertion rather than despite it: Poison Immunity zeroes the poison term, so removing the poison as well cannot move an already-zero result. The immunity is the live half - ablating it returns poisonTouchBasic\'s 2.0, and poisonTouchBasic differs only in that ability.',
     },
   },
   magicImmunityPoisonTouch: {
     desc: 'Magic Immunity does NOT block poison (poison is not a magical effect): 4 rolls × Res 5 (50% fail) = 2.0; melee blocked by def 1',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison: 4 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { magicImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
     vacuity: {
@@ -565,13 +565,13 @@ definePresets({
   },
   poisonHighRes: {
     desc: 'Poison vs High Res: 1 atk (100% blocked) + Poison 4 vs Res 10 — immune',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison: 4 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:10, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: at Res 10 no poison roll can fail, so the result is 0 whatever the poison strength.',
-      'a.ability.poison':
+      'a.dosSpecial.poison':
         'Keep. The discriminator is b.res, which candidates() does not enumerate: poisonTouchBasic differs only in b.res 10 -> 5 and pins 2.0. The absence is the subject - Resistance at or above the strength closes the roll.',
     },
   },
@@ -589,24 +589,24 @@ definePresets({
   charmedPoisonMoM: {
     desc: 'DOS Charmed gives a hero +30 Resistance for rolls, including realm-less Poison.',
     version: V_MOM_131,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison: 4 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:0, hp:10, unitType:'hero', abilities: { charmed: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
-      'a.ability.poison':
+      'a.dosSpecial.poison':
         'Keep. Inert as a consequence of the assertion: DOS Charmed\'s +30 Resistance for rolls closes every poison save, so the poison strength cannot move a zero. Both live halves carry the claim - ablating b.abilities.charmed or b.unitType=hero returns 4.0.',
     },
   },
   poisonRanged: {
     desc: 'Poison + Ranged: 1 missile 100% hit + Poison 2 vs 0 def Res 5 — 1.0 ranged + 1.0 poison',
-    a: { race: 'Barbarian', rtbType:'missile', rtb:1, toHitRtbMod:70, hp:10, abilities: { poison: 2 } },
+    a: { race: 'Barbarian', rtbType:'missile', rtb:1, toHitRtbMod:70, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.707 },
   },
   poisonThrown: {
     desc: 'Poison + Thrown + Melee: 1 thrown + 1 melee (100% hit, 0 def) + Poison 2 × 2 phases vs Res 5 — 2 + 2 poison',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:1, toHitRtbMod:70, hp:10, abilities: { poison: 2 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:1, toHitRtbMod:70, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 1.000 },
   },
@@ -625,25 +625,25 @@ definePresets({
   },
   stoningTouchBasic: {
     desc: 'Stoning Touch: 1 atk (100% blocked) + Stoning -3 vs Res 5 — pFail 80%, E[dmg] = 0.8 × 10 = 8.0',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { stoningTouch: -3 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
   stoningImmunity: {
     desc: 'Stoning Immunity: 1 atk (100% blocked) + Stoning -3 vs Stoning Immune — no damage',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { stoningTouch: -3 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { stoningImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   stoningMagicImmunity: {
     desc: 'Magic Immunity blocks Stoning: 1 atk (100% blocked) + Stoning -3 vs Magic Immune — no damage',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { stoningTouch: -3 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { magicImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   stoningHighRes: {
     desc: 'Stoning vs High Res: Stoning -3 vs Res 13 (effective 10) — immune',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { stoningTouch: -3 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:13, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
@@ -655,7 +655,7 @@ definePresets({
   },
   stoningMultiFig: {
     desc: 'Stoning Multi-fig: 4 figs, Stoning -1 vs Res 5, 4 figs 5hp — pFail 60%, E[kills]=2.4, E[dmg]=12.0',
-    a: { race: 'Barbarian', figs:4, atk:1, toHitMod:70, hp:5, abilities: { stoningTouch: -1 } },
+    a: { race: 'Barbarian', figs:4, atk:1, toHitMod:70, hp:5, dosSpecial: { magnitude: 1, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:4, def:1, toBlkMod:70, res:5, hp:5 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.000, sdDmgToB: 4.899, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 12.000, sdIrrDmgToB: 4.899 },
     vacuity: {
@@ -667,13 +667,13 @@ definePresets({
     desc: 'Touch riders at melee strength 0 (MoM 1.31): BU_ProcessAttack aborts the call before its '
         + 'rider dispatcher, so Stoning -7 vs Res 0 never rolls. The exclusion is the rule under test.',
     version: V_MOM_131,
-    a: { race: 'Barbarian', atk:0, toHitMod:70, hp:10, abilities: { stoningTouch: -7 } },
+    a: { race: 'Barbarian', atk:0, toHitMod:70, hp:10, dosSpecial: { magnitude: 7, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: with the melee call aborted there is no rider dispatch at all, so nothing the fixture configures can move the zero.',
-      'a.ability.stoningTouch':
+      'a.dosSpecial.stoningTouch':
         'Keep, and the absence is the rule under test. The discriminator is a.atk 0 together with the version: BU_ProcessAttack aborts before its rider dispatcher in MoM 1.31, and the CoM2 and Warlord twins stoningTouchMeleeAtkZeroCoM2/Warlord run the same card to 10.0 because ApplyAttack is issued unconditionally there.',
     },
   },
@@ -881,7 +881,7 @@ definePresets({
   holyBonusNeedsRangedStrengthCoM: {
     desc: 'Exclusion the engine makes: CoM 1\'s Holy Bonus ranged half is `if (bu->ranged > 0) bu->ranged += cl` (com1:0x900E8), a live-strength test on the shared byte and not a type test, so a Missile record carrying a projectile type at strength 0 takes nothing and fires for 0. Treating any typed slot as live, as the general dead-slot rule does, hands it Holy Bonus 2 for 2.',
     version: V_COM,
-    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'missile', rtb:0, atk:0, hp:10, abilities: { holyBonus: 2 } },
+    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'missile', rtb:0, atk:0, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk:0, def:0, hp:10 },
     // The tick is the measuring instrument, not a configuration slip: a typed slot left at
     // strength 0 carries no conventional ranged attack, so the page withdraws ranged mode and the
@@ -892,7 +892,7 @@ definePresets({
     vacuity: {
       'every-feature-inert':
         'Inert by construction: the claim is that the record is not live enough for the bonus to attach, so nothing the fixture configures can move the zero.',
-      'a.ability.holyBonus':
+      'a.dosSpecial.holyBonus':
         'Keep, and the absence is the rule under test. CoM 1\'s Holy Bonus ranged half is `if (bu->ranged > 0) bu->ranged += cl` (com1:0x900E8), a live-strength test on the shared byte rather than a type test, so a Missile record typed at strength 0 takes nothing. Treating any typed slot as live, as the general dead-slot rule does, hands it Holy Bonus 2 and returns 2.',
     },
   },
@@ -987,39 +987,39 @@ definePresets({
   },
   lifeStealBasic: {
     desc: 'Life Steal: 1 atk (100% blocked) + Life Steal -3 vs Res 5 — effective res 2, E[dmg] = sum(1..8)/10 = 3.6',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { lifeSteal: -3 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.600, sdDmgToB: 2.728, bonusHpToA: 3.600, sdBonusHpToA: 2.728, healToA: 3.600, sdHealToA: 2.728, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 3.600, sdUndDmgToB: 2.728 },
   },
   lifeStealDeathImmune: {
     desc: 'Life Steal vs Death Immunity: Life Steal -3 vs Death Immune — no damage',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { lifeSteal: -3 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { deathImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
-      'a.ability.lifeSteal':
+      'a.dosSpecial.lifeSteal':
         'Keep. Inert as a consequence of the assertion rather than despite it: Death Immunity closes the drain, so the drain\'s own modifier cannot move an already-zero result. The immunity is the live half at delta 3.6, which is lifeStealBasic\'s number.',
     },
   },
   lifeStealMagicImmune: {
     desc: 'Life Steal vs Magic Immunity: Life Steal -3 vs Magic Immune — no damage',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { lifeSteal: -3 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { magicImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
-      'a.ability.lifeSteal':
+      'a.dosSpecial.lifeSteal':
         'Keep. Inert as a consequence of the assertion: Magic Immunity closes the drain, so its modifier cannot move a zero. The immunity is the live half at delta 3.6, which is lifeStealBasic\'s number.',
     },
   },
   lifeStealHighRes: {
     desc: 'Life Steal vs High Res: Life Steal -3 vs Res 13 (effective 10) — immune',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { lifeSteal: -3 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:13, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: Res 13 against a -3 modifier leaves effective Res 10, which no drain roll can beat, so the result is 0 whatever the modifier.',
-      'a.ability.lifeSteal':
+      'a.dosSpecial.lifeSteal':
         'Keep. The discriminator is b.res, which candidates() does not enumerate; lifeStealNegativeRes and lifeStealNoMod are the same shape at Res 0 and modifier 0. The absence is the subject - Resistance at or above the reach of the roll closes it.',
     },
   },
@@ -1031,51 +1031,51 @@ definePresets({
   },
   lifeStealNegativeRes: {
     desc: 'Life Steal -3 vs Res 0: effective res -3, so every roll deals 4..13 damage equally; E[dmg] = 8.5',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { lifeSteal: -3 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.500, sdDmgToB: 2.872, bonusHpToA: 8.500, sdBonusHpToA: 2.872, healToA: 8.500, sdHealToA: 2.872, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 8.500, sdUndDmgToB: 2.872 },
   },
   deathTouchBasic: {
     desc: 'Death Touch: 1 atk (100% blocked) + Death Touch -3 vs Res 5 — pFail 80%, E[dmg] = 0.8 × 10 = 8.0',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { deathTouch: -3 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000 },
   },
   deathTouchDeathImmune: {
     desc: 'Death Touch vs Death Immunity: Death Touch -3 vs Death Immune — no damage',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { deathTouch: -3 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { deathImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
-      'a.ability.deathTouch':
+      'a.dosSpecial.deathTouch':
         'Keep. Inert as a consequence of the assertion: Death Immunity closes the kill roll, so its modifier cannot move a zero. deathTouchBasic differs only in this immunity and pins 8.0, and ablating the immunity here returns that same 8.0.',
     },
   },
   deathTouchMagicImmune: {
     desc: 'Death Touch vs Magic Immunity: Death Touch -3 vs Magic Immune — no damage',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { deathTouch: -3 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { magicImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
-      'a.ability.deathTouch':
+      'a.dosSpecial.deathTouch':
         'Keep. Inert as a consequence of the assertion: Magic Immunity closes the kill roll, so its modifier cannot move a zero. The immunity is the live half at delta 8, which is deathTouchBasic\'s number.',
     },
   },
   deathTouchHighRes: {
     desc: 'Death Touch vs High Res: Death Touch -3 vs Res 13 (effective 10) — immune',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { deathTouch: -3 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:13, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: Res 13 against a -3 modifier leaves effective Res 10, so no kill roll can fail and the result is 0 whatever the modifier.',
-      'a.ability.deathTouch':
+      'a.dosSpecial.deathTouch':
         'Keep. The discriminator is b.res, which candidates() does not enumerate: deathTouchBasic differs only in b.res 13 -> 5 and pins 8.0. The absence is the subject.',
     },
   },
   deathTouchStoningImmunityNotBlocked: {
     desc: 'Stoning Immunity does NOT block Death Touch — full effect 8.0',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { deathTouch: -3 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { stoningImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 4.000 },
     vacuity: {
@@ -1085,17 +1085,17 @@ definePresets({
   },
   deathTouchMultiFig: {
     desc: 'Death Touch Multi-fig: 4 figs, Death Touch -1 vs Res 5, 4 figs 5hp — pFail 60%, E[kills]=2.4, E[dmg]=12.0',
-    a: { race: 'Barbarian', figs:4, atk:1, toHitMod:70, hp:5, abilities: { deathTouch: -1 } },
+    a: { race: 'Barbarian', figs:4, atk:1, toHitMod:70, hp:5, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:4, def:1, toBlkMod:70, res:5, hp:5 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.000, sdDmgToB: 4.899 },
   },
   deathTouchRighteousness: {
     desc: 'Death Touch vs Righteousness (+30 res): Death Touch -3 vs Res 5 → effective 32 — immune',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { deathTouch: -3 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { righteousness: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
-      'a.ability.deathTouch':
+      'a.dosSpecial.deathTouch':
         'Keep. Inert as a consequence of the assertion: Righteousness puts effective Resistance at 32, out of reach of any roll, so the touch modifier cannot move a zero. deathTouchBasic differs only in Righteousness and pins 8.0, and ablating it here returns that same 8.0.',
     },
   },
@@ -1370,32 +1370,32 @@ definePresets({
   hasteComplexThrownDefenderGaze: {
     desc: 'Haste FS+Thrown vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM 1.31)',
     version: V_MOM_131,
-    a: { race: 'Barbarian', atk:1, rtbType:'thrown', rtb:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true, poison:1 } },
-    b: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { haste:true, immolation:true, fear:true, poison:1 } },
+    a: { race: 'Barbarian', atk:1, rtbType:'thrown', rtb:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
+    b: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { haste:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     wallOfFire: true,
     expected: { dmgToA: 6.900, sdDmgToA: 3.243, dmgToB: 9.450, sdDmgToB: 2.374 },
   },
   hasteComplexThrownDefenderGaze160: {
     desc: 'Haste FS+Thrown vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM 1.60)',
     version: V_MOM_CP,
-    a: { race: 'Barbarian', atk:1, rtbType:'thrown', rtb:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true, poison:1 } },
-    b: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { haste:true, immolation:true, fear:true, poison:1 } },
+    a: { race: 'Barbarian', atk:1, rtbType:'thrown', rtb:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
+    b: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { haste:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     wallOfFire: true,
     expected: { dmgToA: 6.900, sdDmgToA: 3.243, dmgToB: 8.100, sdDmgToB: 3.250 },
   },
   hasteComplexBilateralGaze: {
     desc: 'Haste FS+Gaze vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM 1.31)',
     version: V_MOM_131,
-    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true, poison:1 } },
-    b: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, immolation:true, fear:true, poison:1 } },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
+    b: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     wallOfFire: true,
     expected: { dmgToA: 6.900, sdDmgToA: 3.243, dmgToB: 6.750, sdDmgToB: 2.132 },
   },
   hasteComplexBilateralGaze160: {
     desc: 'Haste FS+Gaze vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM 1.60)',
     version: V_MOM_CP,
-    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true, poison:1 } },
-    b: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, immolation:true, fear:true, poison:1 } },
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
+    b: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, toHitRtbMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     wallOfFire: true,
     expected: { dmgToA: 6.900, sdDmgToA: 3.243, dmgToB: 5.400, sdDmgToB: 3.077 },
   },
@@ -1525,7 +1525,7 @@ definePresets({
   chaosSurgeNoResistanceMoM: {
     desc: 'Chaos Surge (MoM): no resistance bonus. Poison 4 vs res 5 remains 2.0',
     version: V_MOM_131,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison:4 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:1, toBlkMod:70, res:5, hp:10, unitType:'fantastic_chaos' },
     chaosSurge: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
@@ -1730,7 +1730,7 @@ definePresets({
   eternalNightNoEnemyResistanceMoM: {
     desc: 'Eternal Night (MoM): no enemy-only resistance penalty. Poison 4 vs res 5 remains 2.0',
     version: V_MOM_131,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { eternalNight: true, poison:4 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { eternalNight: true}, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
     vacuity: {
@@ -1748,7 +1748,7 @@ definePresets({
   eternalNightEnemyResistanceCoM: {
     desc: 'Eternal Night (CoM): enemy non-Death unit loses 1 resistance. Poison 4 vs res 5 -> 4 gives 2.8',
     version: V_COM,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { eternalNight: true, poison:4 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { eternalNight: true}, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.800, sdDmgToB: 0.917 },
   },
@@ -1759,7 +1759,7 @@ definePresets({
   badMoonCoM1ReachesFantastic: {
     desc: "Bad Moon (CoM 1) has no unit test at all — `if (Bad_Moon active) bu->resist -= 2` at com1:0x90374 — so it reaches a Fantastic defender that the modern block's `not B.Fantastic` arm would skip, and it takes 2 rather than CoM2's 3. Melee 1 at 100% hit vs def 1 at 100% block deals 0, so the number is the poison alone: res 5 - 2 = 3, and CoM's universal -1 save modifier makes pFail (10 - (3 - 1)) / 10 = 0.8 over 4 rolls -> 3.200. Untouched the same card is 2.400; the CoM2 magnitude would be 3.600; the CoM2 base-Fantastic gate would refuse it and leave 2.400.",
     version: V_COM,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison:4 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:1, toBlkMod:70, res:5, hp:10, unitType:'fantastic_nature',
       abilities: { badMoon: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.200, sdDmgToB: 0.800 },
@@ -1767,7 +1767,7 @@ definePresets({
   natureConjunctionCoM1FantasticResistance: {
     desc: "Nature Conjunction (CoM 1) adds 2 **Resistance** as well as 2 Defense to a Fantastic non-Death unit — `bu->resist += 2` at com1:0x90317, the store before the Defense one at 0x90321. This card is the Resistance half's only witness, so it is read through a save rather than through blocked hits: melee 1 at 100% To Hit against def 1 + 2 = 3 at 100% To Block deals 0, and the number is the poison alone. res 5 + 2 = 7, and CoM's universal -1 save modifier makes pFail (10 - (7 - 1)) / 10 = 0.4 over 4 rolls -> 1.600. Without the Resistance store the same card takes 2.400. The Defense half is pinned separately by natureConjunctionCoM1ReadsLiveRaceByte.",
     version: V_COM,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison:4 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:1, toBlkMod:70, res:5, hp:10, unitType:'fantastic_nature',
       abilities: { natureConjunction: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.600, sdDmgToB: 0.980 },
@@ -1835,12 +1835,12 @@ definePresets({
   eternalNightEnemyResistanceStaysScalarChaosChannelsUndeadNoHealCoM: {
     desc: 'Eternal Night (CoM 1): the control for eternalNightEnemyResistanceExemptsChaosChannelsUndeadNoHealCoM2. CoM 1\'s block is `bu->race != rt_Death` at com1:0x90B2A and has no classifier helper, so a Chaos-Channelled Undead unit re-tagged No Heal by Raise Dead is not Death there and takes the -1: res 5 - 1 = 4. Its Darkness block is `bu->race == rt_Death` at com1:0x908F0 and pays nothing. Poison 4 at CoM\'s -1 save: 4 x (11 - 4)/10 = 2.800. Melee 1 against Defense 1 + 3 (Chaos Channels) at 100% To Block adds nothing. Exempting the unit would give res 5, 2.400.',
     version: V_COM,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { eternalNight: true, poison:4 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { eternalNight: true}, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { ccDefense: true, undead: true, raiseDead: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.800, sdDmgToB: 0.917 },
     vacuity: {
       'b.ability.ccDefense':
-        'Keep, and the absence is the rule under test: CoM 1 has no `ChaosChannel(u) and EncUndead` arm, so Chaos Channels cannot make this unit Death and the -1 lands either way. Its +3 Defense is behind a 100% To Block and moves nothing. The live halves are a.ability.eternalNight (delta 0.4) and a.ability.poison (delta 2.8).',
+        'Keep, and the absence is the rule under test: CoM 1 has no `ChaosChannel(u) and EncUndead` arm, so Chaos Channels cannot make this unit Death and the -1 lands either way. Its +3 Defense is behind a 100% To Block and moves nothing. The live halves are a.ability.eternalNight (delta 0.4) and a.dosSpecial.poison (delta 2.8).',
       'b.ability.undead':
         'Keep, and the absence is the rule under test: CoM 1 reads the scalar realm alone, so the Undead flag cannot make this unit Death and the -1 lands either way.',
       'b.ability.raiseDead':

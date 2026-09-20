@@ -1474,7 +1474,7 @@ definePresets({
   },
   blackChannelsResBonus: {
     desc: 'Black Channels +1 res: Stoning -1 vs res 5+1=6; effectiveRes=5, pFail=0.5; hp=10+1=11 → E[dmg]=0.5×11=5.5; melee blocked',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { stoningTouch: -1 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { blackChannels: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.500, sdDmgToB: 5.500, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 5.500, sdIrrDmgToB: 5.500 },
   },
@@ -1486,11 +1486,11 @@ definePresets({
   },
   blackChannelsPoisonImmune: {
     desc: 'Black Channels grants Poison Immunity: poison 4 and melee both blocked → 0 damage',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison: 4 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { blackChannels: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
-      'a.ability.poison':
+      'a.dosSpecial.poison':
         'Keep, and the absence is the rule under test. `applyBlackChannelsEffects` writes `poisonImmunity: true` onto the defender (combat_effects.js:101) behind a version gate it reads through `combatEffectInVersion` (:96); that gate\'s scope is `COMBAT_VERSION_SCOPES`, which maps `resolution:blackChannelsEffectDerivation` to `SCOPE_MOM` (steps.js:377), and `SCOPE_MOM` names its two members outright, `mom_1.31` and `mom_cp_1.60.00` (steps.js:89). And `poisonFailProb` returns 0 on that flag before the resistance is read at all (combat_special_attacks.js:15), so the Poison Touch 4 the fixture arms makes no roll for the ablation to remove; the melee 1 is separately stopped by the defender\'s armor at a full 100% To Block. b.ability.blackChannels is the live half, which the sweep measures.',
     },
   },

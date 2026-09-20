@@ -92,24 +92,24 @@ definePresets({
   },
   righteousnessLifeSteal: {
     desc: 'Righteousness vs Life Steal −3: blocked (+30 Res), melee 1 @100% vs def 1 @100% = 0',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { lifeSteal: -3 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk:0, def:1, toBlkMod:70, res:5, hp:20, abilities: { righteousness: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
-      'a.ability.lifeSteal':
+      'a.dosSpecial.lifeSteal':
         'Keep. Inert as a consequence of the assertion: the +30 Resistance puts the drain out of reach, so its modifier cannot move an already-zero result. Righteousness is the live half at delta 3.6, which is lifeStealBasic\'s number.',
     },
   },
   righteousnessLifeStealDrain: {
     desc: 'Righteousness vs Life Steal −30: the +30 is inside the resistance the drain is a margin over, so Res 5 → 35 − 30 = 5 drains 1.500, not the 30.500 an unbonused −25 would',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { lifeSteal: -30 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 30, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk:0, def:1, toBlkMod:70, res:5, hp:60, abilities: { righteousness: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.803, bonusHpToA: 1.500, sdBonusHpToA: 1.803, healToA: 1.500, sdHealToA: 1.803, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 1.500, sdUndDmgToB: 1.803 },
   },
   righteousnessLifeStealDrain160: {
     desc: 'MoM 1.60 makes the same Righteousness write as 1.31: Life Steal −30 vs Res 5 drains 1.500',
     version: V_MOM_CP,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { lifeSteal: -30 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 30, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk:0, def:1, toBlkMod:70, res:5, hp:60, abilities: { righteousness: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.803, bonusHpToA: 1.500, sdBonusHpToA: 1.803, healToA: 1.500, sdHealToA: 1.803, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 1.500, sdUndDmgToB: 1.803 },
   },
@@ -861,11 +861,11 @@ definePresets({
   undeadPoisonImmunityPatched: {
     desc: 'Undead grants Poison Immunity (patched): Poison blocked, only physical 1 atk hits',
     version: V_MOM_CP,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison: 3 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10, abilities: { undead: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
-      'a.ability.poison':
+      'a.dosSpecial.poison':
         'Keep. Inert as a consequence of the assertion: the patched Undead grants Poison Immunity, so the poison strength cannot move a result the immunity has already emptied. Undead is the live half at delta 1.5, and undeadPoisonNotImmune131 is the unpatched 1.31 arm at 2.500.',
     },
   },
@@ -883,7 +883,7 @@ definePresets({
   undeadPoisonNotImmune131: {
     desc: 'Undead v1.31 bug: no Poison Immunity — poison 3 vs res 5, 1 atk → 1+1.5=2.5 dmg',
     version: V_MOM_131,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { poison: 3 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10, abilities: { undead: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.500, sdDmgToB: 0.866 },
     vacuity: {
@@ -1057,14 +1057,14 @@ definePresets({
   lionheartHpMoM: {
     desc: 'Lionheart +3 HP in MoM: stoningTouch -7 overcomes res, hp 2+3=5 → kill=5hp → 1+5=6.0',
     version: V_MOM_131,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { stoningTouch: -7 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 7, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:2, def:0, res:0, hp:2, abilities: { lionheart: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 5.000, sdIrrDmgToB: 0.000 },
   },
   lionheartHpCoM2: {
     desc: 'Lionheart floor(8/2)=4 HP in CoM: stoningTouch -7, hp 2+4=6 → kill=6hp → 1+6=7.0',
     version: V_COM,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { stoningTouch: -7 } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 7, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:2, def:0, res:0, hp:2, abilities: { lionheart: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 6.000, sdIrrDmgToB: 0.000 },
   },
@@ -1571,7 +1571,7 @@ definePresets({
     desc: 'CoM 1 writes Holy Bonus to the one shared `.ranged` slot of the DOS engines, so the same Thrown attack the CoM2 aura skips does take it. Melee 1 + 4 = 5 is fully blocked by 5 defense; thrown 6 + 4 = 10 for 10 − 5 = 5 (writing the narrow CoM2 ranged field would leave the thrown at 6, for 1).',
     version: V_COM,
     a: { race: 'Barbarian', figs:1, atk:1, rtbType:'thrown', rtb:6, toHitMod:70, toHitRtbMod:70, hp:20,
-      abilities: { holyBonus: 4 } },
+      abilities: { }, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:1, atk:0, def:5, toBlkMod:70, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
