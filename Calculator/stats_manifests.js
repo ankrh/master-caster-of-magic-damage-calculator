@@ -638,15 +638,15 @@ const CAST_REQUEST_CHAINS = Object.freeze({
   // That agreement is this manifest's own ruling as its neighbours' is: no source ranks one DOS
   // cast against another. The ruling is inert against the four `Combat_Effects` requests beside
   // it, which commute - each ORs a different bit into the same word.
-  'mom_1.31': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'lionheart', 'flameBlade', 'righteousness', 'blackChannels', 'undead', 'shatter', 'vertigo', 'warpAttack', 'warpDefense', 'warpResist']),
-  'mom_cp_1.60.00': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'lionheart', 'flameBlade', 'righteousness', 'blackChannels', 'undead', 'shatter', 'vertigo', 'warpAttack', 'warpDefense', 'warpResist']),
+  'mom_1.31': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'lionheart', 'flameBlade', 'righteousness', 'blackChannels', 'undead', 'shatter', 'vertigo', 'mindStorm', 'warpAttack', 'warpDefense', 'warpResist']),
+  'mom_cp_1.60.00': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'lionheart', 'flameBlade', 'righteousness', 'blackChannels', 'undead', 'shatter', 'vertigo', 'mindStorm', 'warpAttack', 'warpDefense', 'warpResist']),
   // C09.c.D adds Land Linking, CoM 1's alone among the DOS builds: MoM keeps Path Finding in the
   // 0x80 slot and compiles no Land Link block.
   // C05.a.D adds Animate Dead, CoM 1's alone among the DOS builds for the same kind of reason
   // Land Linking is: MoM holds Black Channels in the 0x10 slot and compiles no Animated block.
   // There is deliberately no modern entry - the modern admission is unlocated and C05.c.M is
   // blocked on it, so a modern card marking the key keeps selecting flat execution.
-  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'endurance', 'lionheart', 'landLinking', 'animated', 'flameBlade', 'undead', 'shatter', 'vertigo', 'warpAttack', 'warpDefense', 'warpResist']),
+  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'endurance', 'lionheart', 'landLinking', 'animated', 'flameBlade', 'undead', 'shatter', 'vertigo', 'mindStorm', 'warpAttack', 'warpDefense', 'warpResist']),
   // C08.M adds the modern blade/wind pair, and Warlord's Fiery Fury beside them. Guardian Wind
   // leads for the same reason it does on the DOS chains — its origin row is `immunities`. Flame
   // Blade and Fiery Fury are `buffs`, and the fury precedes the blade because the script's

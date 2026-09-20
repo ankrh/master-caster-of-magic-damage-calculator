@@ -702,6 +702,38 @@ definePresets({
   },
 
   // --- Mind Storm ---
+  mindStormCastMeleeMoM131: {
+    desc: 'C03.D.c. Class-14 Mind Storm ORs 0x0008 into DOS Combat_Effects; 8 melee dice lose 5 and hit at 100%, dealing 3 damage.',
+    version: V_MOM_131,
+    a: { atk: 8, toHitMod: 70, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
+      abilities: { mindStorm: true } },
+    b: { hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
+  },
+  mindStormCastDefenseCP160: {
+    desc: 'C03.D.c. CP 1.60 reads the battle bit and removes five defense dice, so a 30% attack die faces no defense.',
+    version: V_MOM_CP,
+    a: { atk: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
+    b: { def: 5, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
+      abilities: { mindStorm: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+  },
+  mindStormCastMeleeCoM1: {
+    desc: 'C03.D.c. CoM 1 reads the battle bit and takes 3 from melee; 8 guaranteed dice become 5.',
+    version: V_COM,
+    a: { atk: 8, toHitMod: 70, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
+      abilities: { mindStorm: true } },
+    b: { hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
+  },
+  mindStormCastRefusedMagicImmunityMoM131: {
+    desc: 'C03.D.c. Innate Magic Immunity refuses the class-14 request before 0x0008 is written; Sky Drake retains its melee and breath strengths.',
+    version: V_MOM_131,
+    aUnitName: 'Sky Drake',
+    a: { abilities: { mindStorm: true } },
+    b: { race: 'Barbarian', def: 0, hp: 50 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 24.000, sdDmgToB: 3.098 },
+  },
   mindStormMeleePenaltyMoM: {
     desc: 'Mind Storm MoM: 8 atk − 5 = 3, 100% hit vs 0 def → 3 dmg',
     a: { race: 'Barbarian', atk:8, toHitMod:70, hp:10, abilities: { mindStorm: true } },

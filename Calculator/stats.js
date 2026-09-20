@@ -3142,6 +3142,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   if (!isModernVersion(version)) {
     const present = dosCombatEffectPresent(statUnit, 'vertigo');
     if (present || 'vertigo' in grantedAbilities) grantedAbilities.vertigo = present;
+    const mindStormPresent = dosCombatEffectPresent(statUnit, 'mindStorm');
+    if (mindStormPresent || 'mindStorm' in grantedAbilities) grantedAbilities.mindStorm = mindStormPresent;
   }
   if (isModernVersion(version)) {
     const present = unitEnchantmentPresent(statUnit, version, 'weakness', statRunContext.base);

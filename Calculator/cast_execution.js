@@ -982,6 +982,11 @@ const DOS_C03_WARP_CAST_KEYS = Object.freeze(['warpAttack', 'warpDefense', 'warp
 // C03.D.b: Vertigo shares the DOS Combat_Effects destination with Warp Creature, but its
 // SPELLDAT class is 13 rather than 5, so its admission remains a separate handler below.
 const DOS_C03_VERTIGO_CAST_KEYS = Object.freeze(['vertigo']);
+const DOS_C03_MIND_STORM_CAST_KEYS = Object.freeze(['mindStorm']);
+function dosC03MindStormKeyInScope(version, source, key) {
+  return !isModernVersion(version) && source === 'markedAbilities'
+    && DOS_C03_MIND_STORM_CAST_KEYS.includes(key);
+}
 function dosC03VertigoKeyInScope(version, source, key) {
   return !isModernVersion(version) && source === 'markedAbilities'
     && DOS_C03_VERTIGO_CAST_KEYS.includes(key);
@@ -2133,7 +2138,8 @@ function selectUnitCastExecution(input) {
   // There is no modern counterpart: C03.M owns that half of the row.
   const dosC03Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     (dosC03KeyInScope(input.version, 'markedAbilities', key)
-      || dosC03VertigoKeyInScope(input.version, 'markedAbilities', key))
+      || dosC03VertigoKeyInScope(input.version, 'markedAbilities', key)
+      || dosC03MindStormKeyInScope(input.version, 'markedAbilities', key))
     && contextValueIsActive(value));
   // C10.a.D: a marked Haste selects native execution on its own, on every DOS build. The control
   // is a plain boolean (`enchantments.js`), so `contextValueIsActive` is the right reader here —
@@ -2337,6 +2343,7 @@ function unitCastDomain(input) {
       // below.
       if (dos && dosC03KeyInScope(input.version, source, key)) continue;
       if (dos && dosC03VertigoKeyInScope(input.version, source, key)) continue;
+      if (dos && dosC03MindStormKeyInScope(input.version, source, key)) continue;
       // C10.a.D: Haste, every DOS build's - all three allocate the same `Combat_Effects` bit. No
       // modern clause stands beside this one: C10.a.M owns the modern cell, so a modern card
       // marking the key keeps falling through to the reasons list below.
@@ -2582,7 +2589,8 @@ function buildUnitCastProgram(version) {
           // Resist Magic's carries just below, with the families swapped: the modern builds hold
           // the carrier but have no handler, because C03.M owns that half, so clearing there would
           // delete the curse rather than reposition it.
-          ...(modern ? {} : { vertigo: false, warpAttack: false, warpDefense: false, warpResist: false }),
+          ...(modern ? {} : { vertigo: false, mindStorm: false,
+            warpAttack: false, warpDefense: false, warpResist: false }),
           // C10.a.D / C10.a.M: Haste. The clear does the usual job: the admitted handler's native
           // write becomes the only route into the carrier, where a mark left standing would let
           // `buffs:haste:cast` fire as well and write it twice.
@@ -4340,6 +4348,36 @@ function buildUnitCastProgram(version) {
       };
     }
   }
+  // C03.D.c: class 14 writes the same battle word, with its own local Magic and Illusion
+  // Immunity guards (F250.3.mind-truesight.evidence.md). The source step owns the OR write;
+  // this handler applies the same refusal to the live pre-attempt record. The generic
+  // continuation is an assumption: the reconstructed class-14 island does not establish its
+  // enclosing post-cast schedule or full-pass equivalence.
+  if (!modern) {
+    const keys = DOS_C03_MIND_STORM_CAST_KEYS
+      .filter(key => dosC03MindStormKeyInScope(version, 'markedAbilities', key));
+    const marked = Object.fromEntries(keys.map(key => [key, true]));
+    for (const sourceStep of curseCastSteps(version, marked, false)) {
+      const key = sourceStep.sourceId;
+      if (!keys.includes(key)) continue;
+      make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
+      program.handlers[key] = {
+        admit: (state, request, read) => {
+          const record = {
+            magicImmunity: read('calculated', 'magicImmunity'),
+            illusionImmunity: read('calculated', 'illusionImmunity'),
+            enchantments: read('calculated', 'enchantments'),
+          };
+          if (curseRefusedByImmunity(record, key, version, false)) {
+            return { admitted: false, reason: `${key} is refused by an immunity standing on the target` };
+          }
+          return { admitted: true, reason: 'landed class-14 curse with no refusing immunity' };
+        },
+        writeRoutine: `${key}.write`,
+        continue: (state, request) => continueDosCombatCast(state, routines, request),
+      };
+    }
+  }
   // C10.a.D: Haste's cast, the first **beneficial** DOS cast whose store is the battle-unit effect
   // word. Its native writer is the `permanentCastFlagSteps` body the temporary flat placement uses,
   // so the handler supplies admission and continuation only and no second writer appears.
@@ -4821,6 +4859,10 @@ function qualifyUnitCastInputs(input, program) {
         && dosC03VertigoKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/F250.3.reconciliation.md' };
+    } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
+        && dosC03MindStormKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/DOS reconstructed/F250.3.mind-truesight.evidence.md' };
     } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
         && dosC10aKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C10.a.D. The evidence is **consumer-side**, and it is the weakest cited on any DOS row
