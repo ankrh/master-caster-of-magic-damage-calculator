@@ -123,6 +123,34 @@ function runCanonicalVersionScopeChecks(ctx) {
 
   assertEqual(engineVersions.length, 5, 'The canonical scope covers exactly five calculator versions');
 
+  // F145.1: every family reader has an independently stated truth table over the five-id domain.
+  // Include the single-version readers that later call-site migrations will need.
+  const familyReaders = [
+    ['isDOSVersion', [0, 1, 2]],
+    ['isMoMVersion', [0, 1]],
+    ['isMoM131Version', [0]],
+    ['isMoMCPVersion', [1]],
+    ['isMoMModernVersion', [0, 1, 3, 4]],
+    ['isCoM1Version', [2]],
+    ['isCoMPlusVersion', [2, 3, 4]],
+    ['isCoM1CoM2Version', [2, 3]],
+    ['isModernVersion', [3, 4]],
+    ['isBaseCoM2Version', [3]],
+    ['isWarlordVersion', [4]],
+  ];
+  for (const [name, memberIndexes] of familyReaders) {
+    const reader = evalInContext(ctx, name);
+    for (let i = 0; i < engineVersions.length; i++) {
+      assertEqual(reader(engineVersions[i]), memberIndexes.includes(i),
+        `${name} classifies ${engineVersions[i]} by exact membership`);
+    }
+    for (const invalid of [undefined, null, 'com2_future', 'mom_1.31_extra']) {
+      let threw = false;
+      try { reader(invalid); } catch (error) { threw = /unknown engine version/.test(error.message); }
+      assert(threw, `${name} halts on unknown version ${String(invalid)}`);
+    }
+  }
+
   // --- 1. the registry itself ---
   const scopeKeys = Object.keys(scopes);
   assert(scopeKeys.length > 0, 'The canonical version-scope registry is populated');

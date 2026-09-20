@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 2 | **F145.1** | Family predicates are added over the existing `SCOPE_*` sets. |
 | 3 | **F145.2** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
 | 4 | **F145.3** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
 | 5 | **F145.4** | Roughly 55 open-coded version tests route through the predicates and take the halt. Needs F145.1. |
@@ -964,14 +963,14 @@ as exact-member sets — `SCOPE_DOS`, `SCOPE_MOM`, `SCOPE_COM1`, `SCOPE_COM_PLUS
 `SCOPE_WARLORD` — with two membership readers over them that halt on a key with no scope.
 
 **SPEC settles both halves**: "Version is a dimension of the model, not a set of conditionals added
-at each point of need", plus the fail-loud rule. So add family predicates over the existing sets
-(`data-scope="core" data-worker`, no new bundle cost and no new scope tag) and route the sites
+at each point of need", plus the fail-loud rule. F145.1 added family predicates over the exact-member
+sets in `steps.js` (`data-scope="core" data-worker`, no new bundle cost or scope tag). Route the sites
 through them, **taking the halt** — `version.startsWith('com2')` answers a silent `false` for an
 out-of-range version today and the run continues with a DOS-shaped answer. Collapses ~199 of the 218
 sites; the ~19 genuinely single-version tests keep their meaning through the one-member scopes.
 Equivalence is exhaustively checkable: the domain is five ids.
 
-Subtasks: **F145.1** add the predicates; **F145.2**–**F145.5** roughly 55 sites each, by source.
+Remaining subtasks: **F145.2**–**F145.5** roughly 55 sites each, by source.
 
 ## Structure and duplication
 

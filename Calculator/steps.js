@@ -103,6 +103,7 @@ const SCOPE_ALL = ENGINE_VERSIONS;
 const SCOPE_DOS = Object.freeze(['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']);
 const SCOPE_MOM = Object.freeze(['mom_1.31', 'mom_cp_1.60.00']);
 const SCOPE_MOM_1_31 = Object.freeze(['mom_1.31']);
+const SCOPE_MOM_CP = Object.freeze(['mom_cp_1.60.00']);
 const SCOPE_MOM_MODERN = Object.freeze([
   'mom_1.31', 'mom_cp_1.60.00', 'com2_1.05.11', 'com2_warlord_1.5.12.9',
 ]);
@@ -111,7 +112,29 @@ const SCOPE_COM_PLUS = Object.freeze(['com_6.08', 'com2_1.05.11', 'com2_warlord_
 // CoM 1 and base CoM2 only: Warlord replaces the effect rather than omitting it.
 const SCOPE_COM1_COM2 = Object.freeze(['com_6.08', 'com2_1.05.11']);
 const SCOPE_MODERN = Object.freeze(['com2_1.05.11', 'com2_warlord_1.5.12.9']);
+const SCOPE_COM2 = Object.freeze(['com2_1.05.11']);
 const SCOPE_WARLORD = Object.freeze(['com2_warlord_1.5.12.9']);
+
+// Family readers share the exact-member vocabulary used by step scopes. Validate first so an
+// unknown version cannot turn a family check into a silent false and take the wrong engine arm.
+function versionInScope(version, scope) {
+  if (!ENGINE_VERSIONS.includes(version)) {
+    throw new Error(`unknown engine version ${String(version)}; expected one of ${ENGINE_VERSIONS.join(', ')}`);
+  }
+  return scope.includes(version);
+}
+
+function isDOSVersion(version) { return versionInScope(version, SCOPE_DOS); }
+function isMoMVersion(version) { return versionInScope(version, SCOPE_MOM); }
+function isMoM131Version(version) { return versionInScope(version, SCOPE_MOM_1_31); }
+function isMoMCPVersion(version) { return versionInScope(version, SCOPE_MOM_CP); }
+function isMoMModernVersion(version) { return versionInScope(version, SCOPE_MOM_MODERN); }
+function isCoM1Version(version) { return versionInScope(version, SCOPE_COM1); }
+function isCoMPlusVersion(version) { return versionInScope(version, SCOPE_COM_PLUS); }
+function isCoM1CoM2Version(version) { return versionInScope(version, SCOPE_COM1_COM2); }
+function isModernVersion(version) { return versionInScope(version, SCOPE_MODERN); }
+function isBaseCoM2Version(version) { return versionInScope(version, SCOPE_COM2); }
+function isWarlordVersion(version) { return versionInScope(version, SCOPE_WARLORD); }
 
 const CAST_STEP_VERSION_SCOPES = Object.freeze({
   'a:constructorBase': SCOPE_DOS,
