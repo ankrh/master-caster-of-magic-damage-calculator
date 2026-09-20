@@ -274,6 +274,9 @@ const CHAIN_COM_6_08 = versionChain('com_6.08', [
   // C05.a.D. CoM 1 is likewise the one DOS build that holds the Animate Dead carrier: MoM keeps
   // Black Channels in 0x10. Order within the phase is this list's own ruling.
   'buffs:animated:cast',
+  // CoM 1 renamed the Stone Skin bit to Focus Magic. Its cast occupies this
+  // beneficial rank; the direct writer/admission remain source gaps.
+  'buffs:focusMagic:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -646,7 +649,7 @@ const CAST_REQUEST_CHAINS = Object.freeze({
   // Land Linking is: MoM holds Black Channels in the 0x10 slot and compiles no Animated block.
   // There is deliberately no modern entry - the modern admission is unlocated and C05.c.M is
   // blocked on it, so a modern card marking the key keeps selecting flat execution.
-  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'endurance', 'lionheart', 'landLinking', 'animated', 'flameBlade', 'undead', 'shatter', 'vertigo', 'mindStorm', 'warpAttack', 'warpDefense', 'warpResist']),
+  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'endurance', 'lionheart', 'landLinking', 'animated', 'flameBlade', 'focusMagic', 'undead', 'shatter', 'vertigo', 'mindStorm', 'warpAttack', 'warpDefense', 'warpResist']),
   // C08.M adds the modern blade/wind pair, and Warlord's Fiery Fury beside them. Guardian Wind
   // leads for the same reason it does on the DOS chains — its origin row is `immunities`. Flame
   // Blade and Fiery Fury are `buffs`, and the fury precedes the blade because the script's

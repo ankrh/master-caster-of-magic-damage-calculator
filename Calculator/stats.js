@@ -771,6 +771,12 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // The writes are `PROVENANCE[focusMagic]` (`stats_sequence.js`), whose version list is the
   // CoM/CoM2-only scope.
   const focusMagicActive = !!(abilities && abilities.focusMagic) && isCoMPlusVersion(version);
+  // Cast execution clears the request before recalculation. CoM 1 therefore
+  // reads its native bit at the same positions where the engine reads `ench`.
+  // The modern carrier migration is C10.b.M; its existing marked path remains.
+  const focusMagicActiveAt = (u, runCtx) => isCoM1 && castMode
+    ? unitEnchantmentPresent(u, version, 'focusMagic', runCtx?.base || u)
+    : focusMagicActive;
   // Warlord Vampirism reads all three independent source fields at one region-d position and
   // truncates their combined total once — `PROVENANCE[vampirism:transfer]` (`stats_sequence.js`).
   // Under one walk that is a plain cross-channel read at the step's own position; the four
@@ -2391,33 +2397,33 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // none of it even though the block runs before the conversion at com1:0x8F7E6 and the record
   // still carries the physical type here. The enchantment flag is what the engine tests, not the
   // type the conversion will later write.
-  const materialSecondaryOpen = !(isCoM1 && focusMagicActive);
+  const materialSecondaryOpen = (u, runCtx) => !(isCoM1 && focusMagicActiveAt(u, runCtx));
   // `wpn` is the material's bonus row, read off the record at this step's own position:
   // `training:weaponQuality` (and, in Warlord, `training:artificer`) put the quality there
   // and `debuffs:rust:material` may have cleared it, which is the state both engines' material gate asks about.
   const weaponMaterialBonus = u => weaponBonus(u.weaponMaterial);
-  const weaponHitRanged = (u, context) => (weaponMaterialBonus(u).toHit !== 0
-    && materialSecondaryOpen
+  const weaponHitRanged = (u, context, runCtx) => (weaponMaterialBonus(u).toHit !== 0
+    && materialSecondaryOpen(u, runCtx)
     && isNonMagicalRangedFieldSlot(u, context) ? weaponMaterialBonus(u).toHit : 0);
   // `if Units[i].thrown > 0 then Inc(Units[i].hitchancethrown, …)`
   // (Units.RecalculateUnits.pas:660-662): the modern threshold is gated on the **calculated**
   // Thrown strength at this position, which by `c:weapon` has already seen region `b` and
   // `c:focusMagic`. The DOS body writes `ranged_tohit++` inside its one type-only gate
   // (`unitcalc.c`, 131:0x8F0DD) and makes no strength test at all.
-  const weaponHitThrown = (u, context) => (weaponMaterialBonus(u).toHit !== 0
-    && materialSecondaryOpen
+  const weaponHitThrown = (u, context, runCtx) => (weaponMaterialBonus(u).toHit !== 0
+    && materialSecondaryOpen(u, runCtx)
     && slotHasThrown(u, context) && (!isCoM2 || u[context.strengthField] > 0)
     ? weaponMaterialBonus(u).toHit : 0);
-  const weaponHitWrite = (u, target) => {
+  const weaponHitWrite = (u, target, runCtx) => {
     const kind = target.kindAt(u);
     for (const context of target.contexts) {
       if (!isCoM2) {
-        const value = weaponHitRanged(u, context) + weaponHitThrown(u, context);
+        const value = weaponHitRanged(u, context, runCtx) + weaponHitThrown(u, context, runCtx);
         if (value !== 0) return value;
         continue;
       }
-      const value = kind === 'thrown' ? weaponHitThrown(u, context)
-        : kind === 'ranged' ? weaponHitRanged(u, context) : 0;
+      const value = kind === 'thrown' ? weaponHitThrown(u, context, runCtx)
+        : kind === 'ranged' ? weaponHitRanged(u, context, runCtx) : 0;
       if (value !== 0) return value;
     }
     return 0;
@@ -2486,7 +2492,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
         // `materialSecondaryOpen` closes the secondary half alone. The melee To-Hit write below
         // is outside it, which is why this is a guard around the strength loop and not an early
         // return out of the block.
-        if (materialSecondaryOpen) {
+        if (materialSecondaryOpen(u, runCtx)) {
           for (const context of derivationContexts) {
             const isRangedField = (context.isCoM2 && context.channelKey === 'ranged')
               || u[context.rangedTypeField] !== 'none';
@@ -2515,7 +2521,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
           u.toHitMelee += wpn.toHit;
         }
         for (const target of secondaryHitTargets) {
-          const value = weaponHitWrite(u, target);
+          const value = weaponHitWrite(u, target, runCtx);
           if (value === 0) continue;
           u[target.field] += value;
           if (target.field === recordContext.secondaryHitField) appliedRtbToHitWpn = value;
@@ -2651,7 +2657,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     lightningBladeSlots,
     fieryFuryRtbWrite, focusMagicBranchSlots, poxHostIsGoblin, shadowStrikeActive,
     soulFlayLevels, warlordFlameBladeOwnsSlot, weaknessBinaryHits, weaknessPenalty,
-    flameBladeStep, guardianWindStep, focusMagicActive,
+    flameBladeStep, guardianWindStep, focusMagicActive, focusMagicActiveAt,
     gazeLvlMod, gazeWarpHalves, goblinPoxAtkMod, hasGazeRangedSlot, hasDoomGazeSlot, gazeDisabled,
     blazingEyesActive,
     goblinPoxDefMod, goblinPoxResMod, godsPlayDicesResMod, goodMoonActiveAt,
@@ -3138,6 +3144,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
   } else {
     const present = unitEnchantmentPresent(statUnit, version, 'shatter', statRunContext.base);
     if (present || 'shatter' in grantedAbilities) grantedAbilities.shatter = present;
+  }
+  if (isCoM1) {
+    const present = unitEnchantmentPresent(statUnit, version, 'focusMagic', statRunContext.base);
+    if (present || 'focusMagic' in grantedAbilities) grantedAbilities.focusMagic = present;
   }
   if (!isModernVersion(version)) {
     const present = dosCombatEffectPresent(statUnit, 'vertigo');

@@ -10,7 +10,7 @@ const DOS_SPECIALS_FLAGS = Object.freeze({
   'blackChannels:race': 'blackChannels', flameBlade: 'flameBlade', lionheart: 'lionheart',
   ironSkin: 'ironSkin', stoneSkin: 'stoneSkin', landLinking: 'landLinking',
   mysticSurge: 0x00200000, 'mysticSurge:race': 0x00200000,
-  holyArmor: 'holyArmor', focusMagic: 0x0800, orihalcon: 0x08000000,
+  holyArmor: 'holyArmor', focusMagic: 'focusMagic', orihalcon: 0x08000000,
   giantStrength: 'giantStrength',
 });
 function dosSpecialsFlag(key, version) {
