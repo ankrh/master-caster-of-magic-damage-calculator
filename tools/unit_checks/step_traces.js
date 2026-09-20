@@ -518,7 +518,12 @@ function runModifierTraceChecks(ctx) {
   ];
   for (const [label, sourceId, channel, input, from, to] of permanentSourceCases) {
     const trace = ctx.deriveUnitStats(input).modifierTraces.modernAttacks[channel];
-    const [first] = traceWrites(trace);
+    // An overland Focus Magic request runs a complete recalculation before the
+    // combat transition. Its later base copy is a trace write before the effect.
+    const [first] = sourceId === 'focusMagic'
+      ? traceWrites(trace).filter(entry => entry.source.id === sourceId)
+      : traceWrites(trace);
+    assert(first, `${label} has its ordered ${channel} write`);
     assertEqual(first.source.id, sourceId, `${label} owns its ordered ${channel} write`);
     assertEqual(first.from, from, `${label} records the editable running value`);
     assertEqual(first.to, to, `${label} records the ordered running value`);
@@ -572,7 +577,8 @@ function runModifierTraceChecks(ctx) {
   }));
   assertEqual(focusCreatedAfterLevel.rtb, 3,
     'Focus Magic creates ranged strength after the level ladder, so the new slot gets no level bonus');
-  assertEqual(traceWrites(focusCreatedAfterLevel.modifierTraces.sharedAttack)[0].phase, 'c',
+  assertEqual(traceWrites(focusCreatedAfterLevel.modifierTraces.sharedAttack)
+    .find(entry => entry.source.id === 'focusMagic').phase, 'c',
     'Focus Magic creation is a region-c trace event');
 
   const baseModernThrown = { thrown: { strength: 2, type: 'thrown' } };

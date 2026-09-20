@@ -586,8 +586,10 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['step:training:temporalDrive'] },
   ],
   focusMagic: [
-    { origin: 'buffs', versions: SCOPE_COM_PLUS,
-      producers: ['cast:Focus Magic writes its flag on the unit'] },
+    { origin: 'buffs', versions: SCOPE_COM1,
+      producers: ['cast:Focus Magic writes its flag on the unit (C10.b.D)'] },
+    { origin: 'buffs', versions: SCOPE_MODERN,
+      producers: ['step:buffs:focusMagic:cast'] },
   ],
   forester: [
     { origin: 'regionB', versions: SCOPE_WARLORD,

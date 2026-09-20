@@ -771,6 +771,9 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // The writes are `PROVENANCE[focusMagic]` (`stats_sequence.js`), whose version list is the
   // CoM/CoM2-only scope.
   const focusMagicActive = !!(abilities && abilities.focusMagic) && isCoMPlusVersion(version);
+  // The cast plan is built before admission. Reserve the modern ranged field for a
+  // requested Focus Magic so the later native flag read can create the attack there.
+  const focusMagicRequested = castMode && isCoM2 && !!input.nativeMarkedAbilities?.focusMagic;
   // Warlord Vampirism reads all three independent source fields at one region-d position and
   // truncates their combined total once — `PROVENANCE[vampirism:transfer]` (`stats_sequence.js`).
   // Under one walk that is a plain cross-channel read at the step's own position; the four
@@ -1887,7 +1890,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     // (Units.RecalculateUnits.pas:884-910) — the creation, the retype, the +3, and the move out
     // of `U.thrown`. The destination is the record's Ranged field in every case, so that field
     // has to exist for the positioned branch to land on it (F90).
-    if (focusMagicActive && !modernInputs.ranged) {
+    if ((focusMagicActive || focusMagicRequested) && !modernInputs.ranged) {
       modernInputs.ranged = { strength: 0, type: 'none' };
     }
     // `SETSTAT(U,SRanged,0,…)` (UnitCalcPre.CAS!NOVAMPIRISM!+19 "SETSTAT(U,SRanged,0,GETSTAT(U,SRanged,0)+MATK);",
@@ -1942,7 +1945,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
       modernInputs.ranged = { strength: 0, type: 'none' };
     }
     for (const [channelKey, attack] of Object.entries(modernInputs)) {
-      const seeded = (channelKey === 'ranged' && focusMagicActive)
+      const seeded = (channelKey === 'ranged' && (focusMagicActive || focusMagicRequested))
         || (channelKey === 'ranged' && blazeOfGloryActive)
         || (channelKey === 'ranged' && (marionetteOwned || marionetteStrayed))
         || (channelKey === 'fireBreath' && ccFireBreathAbil)
@@ -3199,6 +3202,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   if (isCoM2) {
     const present = unitEnchantmentPresent(statUnit, version, 'resistMagic', statRunContext.base);
     if (present || 'resistMagic' in grantedAbilities) grantedAbilities.resistMagic = present;
+    const focusPresent = unitEnchantmentPresent(statUnit, version, 'focusMagic', statRunContext.base);
+    if (focusPresent || 'focusMagic' in grantedAbilities) grantedAbilities.focusMagic = focusPresent;
   }
   if (castMode && Object.prototype.hasOwnProperty.call(statUnit, 'mutations')) {
     const present = !!(Number(statUnit.mutations) & 0x20);

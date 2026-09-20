@@ -35,7 +35,6 @@ does not lift that pause.
 | 17 | **F324** | Reconstruct DOS Vertigo's named class-13 player cast, complete admission and immediate continuation. Binary reconstruction. |
 | 18 | **F325** | Reconstruct DOS Mind Storm's named class-14 player cast, complete admission and immediate continuation. Binary reconstruction. |
 | 21 | **C10.b.D** | Focus Magic. Exact cells/dependencies/acceptance in the filed plan. |
-| 22 | **C10.b.M** | Focus Magic. Exact cells/dependencies/acceptance in the filed plan. |
 | 23 | **C10.c.D** | Spell Lock. Exact cells/dependencies/acceptance in the filed plan. |
 | 24 | **C10.c.M** | Spell Lock. Exact cells/dependencies/acceptance in the filed plan. |
 | 25 | **C10.d.D** | Mystic Surge. Exact cells/dependencies/acceptance in the filed plan. |

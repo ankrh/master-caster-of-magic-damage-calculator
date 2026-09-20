@@ -903,6 +903,31 @@ function runCastExecutionChecks(ctx) {
     assertEqual(state.events.filter(event => event.kind === 'application').length, 1,
       `${version}: the occupied second cast never writes its source again`);
   }
+  // C10.b.M: [47] is overland-only in base CoM2 and combat-capable in Warlord.
+  // Numeric fixtures cannot distinguish the two source layers after the merge.
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const supplied = baseUnitInput({ version, markedAbilities: { focusMagic: true } });
+    assertEqual(ctx.selectUnitCastExecution(supplied).qualification().mode, 'cast',
+      `${version}: Focus Magic alone selects cast execution`);
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'focusMagic');
+    assert(request, `${version}: Focus Magic is a request`);
+    assertEqual(request.context, version === 'com2_1.05.11' ? 'overland' : 'combat',
+      `${version}: [47] selects the source arm`);
+    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+    const admissions = state.events.filter(event => event.kind === 'admission');
+    assert(admissions[0].admitted && !admissions[1].admitted,
+      `${version}: empty group-1 source admits once and occupied source refuses the repeat`);
+    const layer = version === 'com2_1.05.11'
+      ? 'OverlandEnchantmentFlags' : 'CombatEnchantmentFlags';
+    assert(state.persistent.units[0][layer].EncFocusMagic,
+      `${version}: cast writes the source layer selected by [47]`);
+    assert(state.calculated.units[0].EnchantmentFlags.EncFocusMagic,
+      `${version}: recalculation merges Focus Magic for its native reader`);
+    assertEqual(state.events.filter(event => event.kind === 'application').length, 1,
+      `${version}: refused repeat cannot replay the cast`);
+  }
   // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
   // rather than numeric: none of the four is a unit cast, none has a record carrier, and every
   // writer they have was already positioned. What the row moves is which runs qualify, and a

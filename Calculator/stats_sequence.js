@@ -1541,7 +1541,8 @@ function magicCalcBinaryStatSteps(ctx) {
     statStep({ id: 'focusMagic', phase: 'c',
       writes: [...strengthFields, 'doomGaze', ...(isCoM1 ? ['gaze'] : []),
         ...rangedTypeFields, ...thrownTypeFields],
-      when: () => focusMagicActive,
+      when: u => isCoM2
+        ? unitEnchantmentPresent(u, version, 'focusMagic') : focusMagicActive,
       // `runCtx`, not `ctx`: the enclosing name is this file's derivation context, while the
       // runner passes the sequence context that carries the permanent record.
       apply: (u, runCtx) => {

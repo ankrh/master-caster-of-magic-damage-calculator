@@ -1072,6 +1072,22 @@ const C10A_MODERN_SPELLS = Object.freeze({
     haste: Object.freeze({ slot: 77, group: 1, enchantment: 15, location: 6 }),
   }),
 });
+// C10.b.M: [47] is the same group-1/index-49 spell in both builds, but its
+// location changes from overland-only (base CoM2) to combat-capable (Warlord).
+const C10B_MODERN_SPELLS = Object.freeze({
+  'com2_1.05.11': Object.freeze({ focusMagic: Object.freeze({ slot: 47, group: 1, enchantment: 49, location: 1 }) }),
+  'com2_warlord_1.5.12.9': Object.freeze({ focusMagic: Object.freeze({ slot: 47, group: 1, enchantment: 49, location: 0 }) }),
+});
+function modernC10bKeyInScope(version, source, key) {
+  return source === 'markedAbilities' && !!C10B_MODERN_SPELLS[version]?.[key];
+}
+function modernC10bEvidence(version) {
+  const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
+  return `Reference docs/Script source/${source}/spells.ini; `
+    + 'Reference docs/Caster binary/F250.2.overland-store.evidence.md; '
+    + 'Reference docs/Caster binary/F250.2.combat.evidence.md; '
+    + 'Reference docs/Caster binary/Units.RecalculateUnits.pas';
+}
 function modernC10aKeyInScope(version, source, key) {
   if (!isModernVersion(version) || source !== 'markedAbilities') return false;
   if (!MODERN_C10A_HASTE_CAST_KEYS.includes(key)) return false;
@@ -1230,7 +1246,8 @@ function modernOverlandCastKey(version, key) {
   // The arm is the record's own `CastingLocation`, read from the record rather than restated in a
   // second list: base CoM2's [16] is `1`, overland only; Warlord's is `2`, which admits combat.
   const record = C09C_MODERN_SPELLS[version]?.[key];
-  return !!record && record.location === 1;
+  const focusRecord = C10B_MODERN_SPELLS[version]?.[key];
+  return !!(record || focusRecord) && (record || focusRecord).location === 1;
 }
 // The spell record is the whole source for the modern admission; the writes the key's steps make
 // are cited at those steps.
@@ -2151,6 +2168,8 @@ function selectUnitCastExecution(input) {
   // the same plain boolean, so `contextValueIsActive` is again the right reader.
   const modernC10aDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernC10aKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  const modernC10bDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    modernC10bKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // The three modern C02 curses each have shipped records in both builds.
   const modernC02Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernC02KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
@@ -2172,7 +2191,7 @@ function selectUnitCastExecution(input) {
     || (isWarlordVersion(input.version) && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
-    || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || modernC10aDomain || modernC02Domain
+    || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || modernC10aDomain || modernC10bDomain || modernC02Domain
     || modernC08Domain || modernC11Domain || modernG01Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -2350,6 +2369,7 @@ function unitCastDomain(input) {
       if (dos && dosC10aKeyInScope(input.version, source, key)) continue;
       // C10.a.M: the same key on the two modern builds, each off its own `spells.ini` [77] row.
       if (!dos && modernC10aKeyInScope(input.version, source, key)) continue;
+      if (!dos && modernC10bKeyInScope(input.version, source, key)) continue;
       // G03.D: the side Blur context on every DOS build, and CoM 1's Blazing March. Neither is a
       // cast and neither writes a record, so no clause stands beside this one for the modern
       // builds: G03.M owns the modern halves of both cells.
@@ -2608,6 +2628,7 @@ function buildUnitCastProgram(version) {
           // `CombatEnchantmentFlags[EncHaste]` and the DOS ones `Combat_Effects`, and no build is
           // left driving the flat placement off the mark.
           haste: false,
+          ...(modern ? { focusMagic: false } : {}),
           // C01.M: Resist Magic, cleared on the two modern builds alone and for the same reason.
           // The DOS builds hold the carrier too, but the key is not an admitted cast there - C01.D
           // owns that cell - so clearing the mark would delete the effect rather than reposition
@@ -2638,7 +2659,7 @@ function buildUnitCastProgram(version) {
         const overlandRequested = [
           ...(isWarlordVersion(version)
             ? ['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment'] : []),
-          'endurance', 'landLinking',
+          'endurance', 'landLinking', 'focusMagic',
         ].some(key => modernOverlandCastKey(version, key) && value.markedAbilities?.[key]);
         const record = { ...seed,
           atk: Math.max(0, parseInt(value.atk) || 0),
@@ -2756,7 +2777,7 @@ function buildUnitCastProgram(version) {
         return { template: { seed, spells: isWarlordVersion(version)
           // C09.b.M. Endurance [123] and Lionheart [141] are shipped identically by both modern
           // builds, so the pair joins each arm rather than being restated in the Warlord one.
-          ? { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}),
+          ? { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}), ...(C10B_MODERN_SPELLS[version] || {}),
             // C02.M. Per build, because the two files ship different Shatter records.
             ...(C02_MODERN_SPELLS[version] || {}),
             // C10.a.M. Per build too, because the two files tune [77]'s CastingLocation apart.
@@ -2772,7 +2793,7 @@ function buildUnitCastProgram(version) {
             transmuteEquipment: { slot: 264, group: 15, enchantment: 69, location: 1 } }
           // C09.c.M. The [16] row is not shared between the arms as [123]/[141] are: the two
           // builds ship different names and different casting locations for it.
-          : { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}),
+          : { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}), ...(C10B_MODERN_SPELLS[version] || {}),
             ...(C02_MODERN_SPELLS[version] || {}),
             ...(C10A_MODERN_SPELLS[version] || {}) } },
           persistent: { units: [record] }, calculated: { units: [{}] },
@@ -3123,6 +3144,19 @@ function buildUnitCastProgram(version) {
         .find(step => step.sourceId === key);
       installOverlandHandler(key, field.modern, spell, sourceStep, (state, request) => {
         localOverlandRecalculation(state, request); // shared $5C5032 call
+        finishOverlandRequest(state, request, spell.slot);
+      });
+    }
+    // Base CoM2 [47] is overland-only. The generic group-1 store writes the
+    // overland source before the local full recalculation and common overland tail.
+    if (modernOverlandCastKey(version, 'focusMagic')) {
+      const key = 'focusMagic';
+      const spell = C10B_MODERN_SPELLS[version][key];
+      const field = unitEnchantmentFieldFor(key, version);
+      const sourceStep = permanentCastFlagSteps(version, { [key]: true }, true)
+        .find(step => step.sourceId === key);
+      installOverlandHandler(key, field.modern, spell, sourceStep, (state, request) => {
+        localOverlandRecalculation(state, request);
         finishOverlandRequest(state, request, spell.slot);
       });
     }
@@ -4638,6 +4672,37 @@ function buildUnitCastProgram(version) {
       };
     }
   }
+  // Warlord [47] admits the combat arm and uses the shared group-1 generic
+  // combat store. Base CoM2's [47] is handled by the overland route above.
+  if (isWarlordVersion(version)) {
+    const key = 'focusMagic';
+    const field = unitEnchantmentFieldFor(key, version);
+    const spell = C10B_MODERN_SPELLS[version][key];
+    const sourceStep = permanentCastFlagSteps(version, { [key]: true }, true)
+      .find(step => step.sourceId === key);
+    make(`${key}.write`, () => [sourceStep], base, { destination: 'BaseUnits[0]' });
+    program.handlers[key] = {
+      admit: (state, request, read) => {
+        const runtime = read('template', 'spells')[key];
+        if (!runtime || runtime.slot !== spell.slot || runtime.group !== spell.group
+            || runtime.enchantment !== spell.enchantment || runtime.location !== spell.location) {
+          throw new Error(`${key} runtime definition is outside the qualified source slice`);
+        }
+        const current = read('calculated', 'units')[0];
+        const permanent = read('persistent', 'units')[0];
+        if (current.owner !== read('external', 'caster')) {
+          return { admitted: false, reason: 'current owner is not the caster' };
+        }
+        const present = permanent.OverlandEnchantmentFlags[field.modern]
+          || permanent.CombatEnchantmentFlags[field.modern];
+        return { admitted: !present, reason: present
+          ? `${key} already occupies an overland or combat source`
+          : 'friendly group-1 target with an empty cast source' };
+      },
+      writeRoutine: `${key}.write`,
+      continue: (state, request) => continueModernCombatCast(state, routines, request),
+    };
+  }
   if (!modern) installDosStatSchedule(program, () => plan, () => input);
   return program;
 }
@@ -4899,6 +4964,10 @@ function qualifyUnitCastInputs(input, program) {
       // same gap the DOS sibling carries.
       program.coverage[cell.key] = { implemented: true,
         evidence: modernC10aEvidence(input.version) };
+    } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
+        && modernC10bKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      program.coverage[cell.key] = { implemented: true,
+        evidence: modernC10bEvidence(input.version) };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC09cKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C09.c.M. Each build's own `spells.ini` [16] supplies the group and the casting location
