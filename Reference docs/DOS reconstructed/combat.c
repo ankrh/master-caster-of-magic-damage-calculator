@@ -2139,6 +2139,55 @@ static void F326_store_focus_magic(int16_t battle_unit_idx)
 }
 #endif
 
+/* ===========================================================================
+ * F327 -- CoM 1 Spell Lock named player cast.
+ * Record 54 is class 1, target type 0x14 and effect mask 0x00004000. The
+ * player selector tests the union of permanent, item and battle enchantments;
+ * the resolver writes the battle enchantment carrier. Opaque-call premises
+ * and the continuation through CoM's all-slot rebuild: F327.evidence.md.
+ * ======================================================================== */
+#if BUILD == COM1
+#define F327_SPELL_LOCK                         0x0036
+#define F327_SPELL_CLASS_UNIT_ENCHANTMENT       0x01
+#define F327_TARGET_FRIENDLY_ENCHANTMENT        0x0014
+#define F327_UE_SPELL_LOCK                      0x00004000UL
+
+static int16_t F327_player_spell_lock_admission(int16_t battle_unit_idx)
+{
+    struct s_BATTLE_UNIT __far *bu;
+    uint32_t enchantments;
+
+    if (battle_unit_idx < 0)
+        return ST_FALSE;                       /* 131:— / 160:— / com1:0x85E94..0x85EA3 */
+    bu = &_battle_units[battle_unit_idx];
+    if (bu->controller_idx != HUMAN_PLAYER_IDX)
+        return ST_FALSE;                       /* 131:— / 160:— / com1:0x85F0F..0x85F2E,
+                                                                            0x86128..0x862F6 */
+    if (A32_spell_class(F327_SPELL_LOCK)
+        != F327_SPELL_CLASS_UNIT_ENCHANTMENT)
+        return ST_FALSE;                       /* 131:— / 160:— / com1:0x85C29..0x85C68 */
+
+    enchantments = _UNITS[bu->unit_idx].enchantments
+                 | bu->item_enchantments
+                 | bu->enchantments;          /* 131:— / 160:— / com1:0x85EB1..0x85F0C */
+    if (enchantments & F327_UE_SPELL_LOCK)
+        return ST_FALSE;                       /* 131:— / 160:— / com1:0x86468..0x86487 */
+    return ST_TRUE;                            /* 131:— / 160:— / com1:0x862F9..0x8630E */
+}
+
+static void F327_store_spell_lock(int16_t battle_unit_idx)
+{
+    struct s_BATTLE_UNIT __far *bu = &_battle_units[battle_unit_idx];
+    uint16_t __far *words = (uint16_t __far *)&bu->enchantments;
+    uint16_t high = words[1];                  /* 131:— / 160:— / com1:0x82680..0x8269D */
+    uint16_t low = words[0] | (uint16_t)F327_UE_SPELL_LOCK;
+                                                /* 131:— / 160:— / com1:0x82684..0x82698 */
+
+    words[1] = high;                           /* 131:— / 160:— / com1:0x826A1..0x826B1 */
+    words[0] = low;                            /* 131:— / 160:— / com1:0x826B5..0x826B6 */
+}
+#endif
+
 extern struct s_BATTLEFIELD __far *battlefield;
 extern int8_t __far *combat_enchantments;
 extern int16_t _combat_defender_player;

@@ -29,6 +29,7 @@ vocabulary matches.
 | `F324.evidence.md` | Vertigo record 53 live binding, complete named player admission/refusal and immediate successful-store continuation |
 | `F325.evidence.md` | Mind Storm record 67 live binding, two-stage player admission/refusal, class-14 store and version-specific recalculation continuation |
 | `F326.evidence.md` | CoM 1 Focus Magic record 47 binding, player admission, battle-enchantment store and all-slot recalculation continuation |
+| `F327.evidence.md` | CoM 1 Spell Lock record 54 binding, player admission, battle-enchantment store and all-slot recalculation continuation |
 | `P1.1.evidence.md` | Shared DOS cast-exit calls and CoM's connection to existing aggregation/rebuild source; raw packet and flow diagram |
 | `P1.2.packet.md` | DOS Holy Weapon human-admission raw-packet inventory and known-source subtraction |
 | `P1.3.evidence.md` | DOS Holy Weapon local admission, current record/carrier reads and conditional common-return joins; source and flow diagram |

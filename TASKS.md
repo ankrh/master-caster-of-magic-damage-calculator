@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 21 | **F327** | Reconstruct CoM 1 Spell Lock's named cast binding, admission, write and continuation. Binary reconstruction; prerequisite for C10.c.D. |
 | 22 | **C10.c.D** | Spell Lock. Needs F327; exact cell and acceptance remain in the filed plan. |
 | 23 | **F328** | Reconstruct CoM 1 Mystic Surge's named cast binding, admission, write and continuation. Binary reconstruction; prerequisite for C10.d.D. |
 | 24 | **C10.d.D** | Mystic Surge. Needs F328; exact cell and acceptance remain in the filed plan. |
@@ -250,17 +249,6 @@ Magic/Illusions guards. Retain the evidenced per-version continuation. First det
 F325's opaque calls affect any calculator-modelled state; preserve only evidenced effects. Use
 `Reference docs/DOS reconstructed/F325.evidence.md` and the reviewed Method-B artifacts under
 `.derivations/` and `.reviews/F325/`.
-
-## F327 — CoM 1 Spell Lock named cast binding
-
-Approved 2026-09-21. Category: **binary reconstruction**. In CoM 1 `WIZARDS.EXE`, establish
-Spell Lock's spell-record index and mask, named player cast branch and complete target/admission
-predicate, exact flag write and record destination, and the enclosing caller through its immediate
-recalculation calls. Reuse the permanent `UE_SPELL_LOCK = 0x00004000` Exorcise reader at
-`Reference docs/DOS reconstructed/combat.c`:4587-4590 and the generic writer at
-`overland.c`:222-256 without inferring the missing join from either. Include binary path/hash,
-raw spell data, address-backed ranges and instruction counts in a Method B packet of at most
-1200 instructions; split if larger. C10.c.D remains open until this evidence is complete.
 
 ## F328 — CoM 1 Mystic Surge named cast binding
 

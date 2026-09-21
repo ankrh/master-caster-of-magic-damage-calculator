@@ -558,7 +558,7 @@ These keyed entries supplement, rather than replace, each row's original admissi
 | enchantment:landLinking | C1 | C | G-C |
 | enchantment:focusMagic | C1 | C | E-C named player cast: record 47 / live `0x2F`, target type `0x14`; controller byte zero and no `0x0800` in permanent/item/battle enchantments; battle-enchantment low-word write at `0x826B6`; CoM common exit reaches battlefield aggregation and the all-slot constructor/battlefield-effects loop ([F326](DOS%20reconstructed/F326.evidence.md)) |
 | enchantment:realmWard | C1 | X | Defending-city realm context in stats.js realmWardActive; city-state writer G-X |
-| enchantment:spellLock | C1 | B | G-C |
+| enchantment:spellLock | C1 | B | E-C named player cast: record 54 / live `0x36`, target type `0x14`; controller byte zero and no `0x4000` in permanent/item/battle enchantments; battle-enchantment low-word write at `0x826B6`; CoM common exit reaches battlefield aggregation and the all-slot constructor/battlefield-effects loop ([F327](DOS%20reconstructed/F327.evidence.md)) |
 | enchantment:guidingBeaconAura | C1 | X | G-X |
 | enchantment:divineBarrierAura | C1 | X | G-X |
 | enchantment:soulLinkerAura | C1 | X | G-X |

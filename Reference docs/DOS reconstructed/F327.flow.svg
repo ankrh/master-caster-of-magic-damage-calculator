@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="520" viewBox="0 0 980 520">
+  <style>
+    text{font:14px system-ui,sans-serif;fill:#172033}.title{font-size:22px;font-weight:700}.box{fill:#eef4ff;stroke:#4263a3;stroke-width:2}.gate{fill:#fff4d6;stroke:#a36b00;stroke-width:2}.write{fill:#e5f8eb;stroke:#287a43;stroke-width:2}.opaque{fill:#f3edf9;stroke:#78558d;stroke-width:2}.arrow{stroke:#34445f;stroke-width:2;marker-end:url(#a)}.small{font-size:12px}
+  </style>
+  <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#34445f"/></marker></defs>
+  <text x="30" y="36" class="title">F327 — CoM 1 Spell Lock player cast</text>
+  <rect x="30" y="65" width="250" height="70" rx="8" class="box"/><text x="48" y="92">SPELLDAT record 54 / live 0x36</text><text x="48" y="116" class="small">class 1 · realm 1 · mask 0x4000</text>
+  <rect x="355" y="65" width="250" height="70" rx="8" class="box"/><text x="374" y="92">Player selector 0388:002A</text><text x="374" y="116" class="small">class 1 → target type 0x14</text>
+  <line x1="280" y1="100" x2="355" y2="100" class="arrow"/>
+  <rect x="680" y="55" width="270" height="95" rx="8" class="gate"/><text x="698" y="82">Admission</text><text x="698" y="105" class="small">occupied · controller +0x35 == 0</text><text x="698" y="127" class="small">persistent|item|battle has no 0x4000</text>
+  <line x1="605" y1="100" x2="680" y2="100" class="arrow"/>
+  <rect x="355" y="205" width="250" height="82" rx="8" class="opaque"/><text x="374" y="232">Resolver prefix 0418:0043</text><text x="374" y="255" class="small">opaque nested calls; explicit SI/DI save</text><text x="374" y="274" class="small">and supplied common-route restore</text>
+  <line x1="815" y1="150" x2="815" y2="177" class="arrow"/><line x1="815" y1="177" x2="605" y2="246" class="arrow"/>
+  <rect x="30" y="205" width="250" height="82" rx="8" class="write"/><text x="48" y="232">Battle-layer writer</text><text x="48" y="255" class="small">BU +0x3A |= 0x4000 at 0x826B6</text><text x="48" y="274" class="small">+0x3C companion store unchanged</text>
+  <line x1="355" y1="246" x2="280" y2="246" class="arrow"/>
+  <rect x="30" y="360" width="920" height="95" rx="8" class="box"/><text x="48" y="388">Successful continuation</text><text x="48" y="412" class="small">five opaque calls → Calc_Battlefield_Bonuses → all-slot loop → constructor → battlefield effects</text><text x="48" y="438" class="small">Order is proved; full-pass equivalence and opaque effects remain for C10.c.D.</text>
+  <line x1="155" y1="287" x2="155" y2="360" class="arrow"/>
+  <text x="680" y="188" class="small">refusal → retry</text>
+</svg>
