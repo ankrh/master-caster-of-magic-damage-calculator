@@ -6,7 +6,7 @@
  * R6.5b's exported battle-unit healing/temporary-Hits routine, and R6.5d's exported
  * battlefield side-bonus aggregation routine, and R9-G1a-R1's battle-unit load-to-combat
  * routine and CoM 1 identity tail, A32's Shatter target-admission and generic
- * effect-setter path, F322/F323's named Weakness and Black Sleep player-cast bindings
+ * effect-setter path, F322/F323/F324's named Weakness, Black Sleep and Vertigo player-cast bindings
  * and successful-store tails, D35's CoM 1 Raise Dead routine and dispatcher case, and D37's
  * complete CoM 6.08 post-combat result-materialization routine.
  *
@@ -152,6 +152,7 @@
 #define HERO_SLOT_NONE              (-1)
 #define SPELL_FIREBALL              0x60
 #define SPELL_SHATTER               0x58
+#define SPELL_VERTIGO               0x35
 #define SPELL_WEAKNESS              0xA2
 #define SPELL_BLACK_SLEEP           0xA5
 #define SPELL_RAISE_DEAD            0x89
@@ -160,6 +161,7 @@
 #define COMBAT_TARGET_ENEMY_EFFECT  0x0A
 #define COMBAT_TARGET_ENEMY_NORMAL  11
 #define BUE_WEAKNESS                0x0020
+#define BUE_VERTIGO                 0x0001
 #define BUE_SHATTER                 0x0010
 #define COM1_SHATTER_CONFLICT_MASK  0x0052
 #define SPELL_RECORD_CLASS_OFFSET   0x15
@@ -1964,6 +1966,57 @@ static void F323_after_successful_black_sleep_store(int16_t battle_unit_idx)
                                                     /* 131:0x82384..0x8244E
                                                        160:0x82384..0x8244E
                                                        com1:0x82384..0x8244E */
+}
+
+/* ===========================================================================
+ * F324 -- Vertigo named player admission and successful-store continuation.
+ * F322 owns the shared live loader, target-type producer and resolver binding;
+ * F250.4 owns the architectural target-screen splice; A32 owns resistance and
+ * the generic Combat_Effects OR. Full coverage: F324.evidence.md.
+ * ======================================================================== */
+
+static int16_t F324_player_vertigo_admission(int16_t battle_unit_idx)
+{
+    struct s_BATTLE_UNIT __far *bu = &_battle_units[battle_unit_idx];
+
+    /* The class-13 target type is enemy-effect (10). The reviewed controller
+     * split sets live DI for the nonzero-controller path; controller zero takes
+     * the separate target-kind block and does not admit type 10. */
+    if (bu->controller_idx == HUMAN_PLAYER_IDX)
+        return ST_FALSE;                           /* 131:0x85F0F..0x85F2E,0x862F9..0x86337
+                                                       160:0x85F0F..0x85F2E,0x862F9..0x86337
+                                                       com1:0x85F0F..0x85F2E,0x862F9..0x8634C */
+    if (F322_F323_class13_target_type(SPELL_VERTIGO)
+        != COMBAT_TARGET_ENEMY_EFFECT)
+        return ST_FALSE;                           /* 131:0x85C29..0x85C52
+                                                       160:0x85C29..0x85C4E,0x85C66..0x85C68
+                                                       com1:0x85C29..0x85C4E,0x85C66..0x85C68 */
+    if (bu->Combat_Effects & BUE_VERTIGO)
+        return ST_FALSE;                           /* 131:0x861DE..0x8620E
+                                                       160:0x861DE..0x8620E
+                                                       com1:0x861DE..0x8620E */
+    if (bu->Attribs_1 & USA_IMMUNITY_ILLUSION)
+        return ST_FALSE;                           /* 131:0x8626B..0x86295
+                                                       160:0x8626B..0x86295
+                                                       com1:0x8626D..0x86295 */
+
+    /* Magic Immunity is not a player-screen refusal. Combat_Effective_Resistance
+     * later tests raw mask 0x0020 and adds 30 for Vertigo's nonnegative realm. */
+                                                    /* 131:0x990A9..0x990B9
+                                                       160:0x990A9..0x990B9
+                                                       com1:0x990A9..0x990B9 */
+    return ST_TRUE;
+}
+
+/* Vertigo matches none of the sibling IDs between A32's store and the common
+ * three calls. Old builds then run the local constructor/battlefield tail;
+ * CoM exits locally after the three calls. */
+static void F324_after_successful_vertigo_store(int16_t battle_unit_idx)
+{
+    F322_F323_after_successful_class13_common_tail(battle_unit_idx);
+                                                    /* 131:0x822E9..0x8244E
+                                                       160:0x822E9..0x8244E
+                                                       com1:0x822E9..0x82393,0x8244E */
 }
 extern struct s_BATTLEFIELD __far *battlefield;
 extern int8_t __far *combat_enchantments;
@@ -6265,7 +6318,7 @@ enum {
     F250_4_ATTRIBUTE_0040 = 0x0040,
 
     F250_4_SPELL_ID5_EXTERNAL = 0x0005,
-    F250_4_SPELL_VERTIGO = 0x0035,       /* decimal 53; conditional binding */
+    F250_4_SPELL_VERTIGO = SPELL_VERTIGO,/* decimal 53; named binding: F324 */
     F250_4_SPELL_MIND_STORM = 0x0043,    /* decimal 67; conditional binding */
     F250_4_SPELL_SPECIAL_49 = 0x0049,
     F250_4_SPELL_SPECIAL_A2 = 0x00A2,
