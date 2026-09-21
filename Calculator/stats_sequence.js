@@ -769,7 +769,8 @@ function precalcScriptStatSteps(ctx) {
     uphillBattleActive, warlordBerserk, warlordEternalNightActive, warlordTrueLightStep,
     wofDefenderBonusActiveAt,
   } = ctx;
-  const strayedPackageAdmitted = (u, runCtx) => marionetteStrayed && !runCtx.base.spellLock;
+  const strayedPackageAdmitted = (u, runCtx) => marionetteStrayed
+    && !(castMode ? runCtx.base.OverlandEnchantmentFlags.EncSpellLock : runCtx.base.spellLock);
   return [
     // Marionette's stat writes precede the later Outlander research block. This order is
     // observable because its Fantastic write makes Wanderer eligible for Xenoveterinary.
@@ -945,14 +946,12 @@ function precalcScriptStatSteps(ctx) {
     // one-shot guard is the block gate below, not the map: the writes are persistent and stand
     // on later recalculations because the record keeps them, which is what the read-back does.
     //
-    // `when` reads `spellLock` off the record, which is the block's own skip —
+    // `when` reads overland Spell Lock off the permanent record in cast mode, which is the block's own skip —
     // `IF (GETOLENCHANTMENTFLAG(U,EncSpellLock,1)>0) THEN { GOTO "NOLONGERSTRAYEDMARIONETTE" }`
-    // — and the flag `b:marionette:spellLock` sets one rank later. Two things can close it: the
-    // card's own Spell Lock, which `buffs:spellLock:cast` writes ahead of region `b` now that
-    // F244.3f widened that control to the three CoM-era engines, and the two steps' *order*.
-    // A Wanderer marked Spell Lock therefore loses the whole package — and with it Transmute
-    // Equipment's and Rebuild's later augmentations, which read the flags it would have set —
-    // exactly as the script's skip does.
+    // — and the flag `b:marionette:spellLock` sets one rank later. Initial
+    // recalculation precedes requested casts; the strayed package can therefore
+    // fire before a card-marked Spell Lock is attempted. A retained overland lock
+    // from an earlier state closes the package's gate on later recalculation.
     //
     // Each of the seven carries its own `IF (GET…=0)` skip, and each is modelled. They are not
     // no-ops: an `HEAB` rank is a number, so a unit already holding Sage 1 keeps 1 here rather
@@ -1002,9 +1001,13 @@ function precalcScriptStatSteps(ctx) {
     // PROVENANCE[marionette:spellLock]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:13:54bbc38ee124177d63ae69f4 | Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:27:e930818917f52e5ec1ff1849
     statStep({ id: 'marionette:spellLock', sourceId: 'marionetteStrayed',
       sourceLabel: 'Marionette (strayed): Spell Lock', phase: 'b',
-      writes: ['spellLock'],
+      ...(castMode ? { destination: 'BaseUnits[0]', recordValues: true,
+        writes: ['OverlandEnchantmentFlags'] } : { writes: ['spellLock'] }),
       when: () => marionetteStrayed,
-      apply: u => { u.spellLock = true; } }),
+      apply: u => {
+        if (castMode) u.OverlandEnchantmentFlags.EncSpellLock = true;
+        else u.spellLock = true;
+      } }),
     // Transmute Equipment's hero augmentation block, 298 lines further down the same hook and
     // still ahead of Rebuild and the Outlander research block. Its gate is
     // `GetEnchantmentFlag(U,EncTransmuteEquipment,1)` — the **permanent** flag, read at this

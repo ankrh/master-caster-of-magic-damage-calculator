@@ -3204,6 +3204,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
     if (present || 'resistMagic' in grantedAbilities) grantedAbilities.resistMagic = present;
     const focusPresent = unitEnchantmentPresent(statUnit, version, 'focusMagic', statRunContext.base);
     if (focusPresent || 'focusMagic' in grantedAbilities) grantedAbilities.focusMagic = focusPresent;
+    if (castMode) {
+      const spellLockPresent = unitEnchantmentPresent(statUnit, version, 'spellLock', statRunContext.base);
+      if (spellLockPresent || 'spellLock' in grantedAbilities) grantedAbilities.spellLock = spellLockPresent;
+    }
   }
   if (castMode && Object.prototype.hasOwnProperty.call(statUnit, 'mutations')) {
     const present = !!(Number(statUnit.mutations) & 0x20);

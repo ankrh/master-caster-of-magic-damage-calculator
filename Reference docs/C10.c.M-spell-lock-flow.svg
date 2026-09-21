@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="390" viewBox="0 0 940 390" role="img" aria-labelledby="title desc">
+<title id="title">Modern Spell Lock execution flow</title>
+<desc id="desc">The two versioned Spell Lock records enter the group one owner and duplicate admission. An admitted request stores the overland flag, recalculates, then the aggregate blocks Exorcise. Warlord's strayed Marionette guard separately reads the overland flag. The temporary flat fallback is scheduled for removal by F279.5.</desc>
+<style>text{font:15px sans-serif;fill:#172033}.box{fill:#eef4fb;stroke:#4572a0;stroke-width:2}.note{fill:#fff3db;stroke:#ad7920;stroke-width:2}.line{stroke:#4572a0;stroke-width:2;fill:none}.small{font-size:12px}</style>
+<rect class="box" x="20" y="24" width="195" height="72" rx="8"/><text x="32" y="48">spells.ini [54]</text><text x="32" y="70" class="small">group 1, location 1, Enc26</text>
+<rect class="box" x="255" y="24" width="205" height="72" rx="8"/><text x="267" y="48">Admit request</text><text x="267" y="70" class="small">owner, two cast layers</text><path class="line" d="M215 60h40"/>
+<rect class="box" x="500" y="24" width="195" height="72" rx="8"/><text x="512" y="48">Generic overland store</text><text x="512" y="70" class="small">BaseUnits.OL[Enc26] = 1</text><path class="line" d="M460 60h40"/>
+<rect class="box" x="735" y="24" width="185" height="72" rx="8"/><text x="747" y="48">RecalculateUnits</text><text x="747" y="70" class="small">merge source layers</text><path class="line" d="M695 60h40"/>
+<rect class="box" x="735" y="145" width="185" height="75" rx="8"/><text x="747" y="169">Exorcise reader</text><text x="747" y="191" class="small">aggregate Spell Lock blocks</text><path class="line" d="M827 96v49"/>
+<rect class="box" x="20" y="145" width="345" height="75" rx="8"/><text x="32" y="169">Warlord strayed Marionette</text><text x="32" y="191" class="small">overland flag skips package; later writes it</text><path class="line" d="M597 96c0 78-120 85-232 85"/>
+<rect class="note" x="20" y="270" width="900" height="92" rx="8"/><text x="32" y="296">Starting state and remaining scope</text><text x="32" y="319" class="small">Baseline recalculation precedes requested casts. A strayed Wanderer may already carry its own lock and refuse a later request.</text><text x="32" y="340" class="small">Hero closure remains H01.a/H01.d. F279.5 removes the temporary whole-run flat fallback.</text>
+</svg>

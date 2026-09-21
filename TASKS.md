@@ -36,7 +36,6 @@ does not lift that pause.
 | 18 | **F325** | Reconstruct DOS Mind Storm's named class-14 player cast, complete admission and immediate continuation. Binary reconstruction. |
 | 21 | **C10.b.D** | Focus Magic. Exact cells/dependencies/acceptance in the filed plan. |
 | 23 | **C10.c.D** | Spell Lock. Exact cells/dependencies/acceptance in the filed plan. |
-| 24 | **C10.c.M** | Spell Lock. Exact cells/dependencies/acceptance in the filed plan. |
 | 25 | **C10.d.D** | Mystic Surge. Exact cells/dependencies/acceptance in the filed plan. |
 | 26 | **C06.M** | Blood Lust, W Vampirism/Revenant, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 27 | **C06.D** | Blood Lust, W Vampirism/Revenant, DOS. Exact cells/dependencies/acceptance in the filed plan. |

@@ -891,11 +891,10 @@ const POSITIONED_GRANT_FIELDS = [
   // retired the step's Marionette-flavoured id.
   // The block's own skip: `IF (GETOLENCHANTMENTFLAG(U,EncSpellLock,1)>0) THEN { GOTO
   // "NOLONGERSTRAYEDMARIONETTE" }` refuses the seven writes on a Wanderer that already carries
-  // Spell Lock, and `b:marionette:spellLock` is the write that sets it, one rank later. Since
-  // F244.3f widened the control to the three CoM-era engines, a Warlord card can state Spell
-  // Lock and `buffs:spellLock:cast` puts it on the record ahead of region `b`, so this gate is
-  // reachable from an input rather than only from the two steps' order: a Wanderer marked Spell
-  // Lock is refused the whole strayed package, which is what the script does.
+  // Spell Lock, and `b:marionette:spellLock` sets the overland source one rank later.
+  // Native execution reads that source at this gate; its card-marked cast is
+  // attempted after initial recalculation, so only a previously retained lock
+  // can close the gate on the first pass.
   'spellLock',    // `b:marionette:spellLock`  ->  `b:marionette:strayedPackage`'s skip
   'trueSight',    // `buffs:trueSight:cast`/`b:eyeOfHeaven` -> `c:trueSight`, `d:trueSight`
   'fireImmunity',    // `b:insulation`, `b:marionette:books:fireImmunity`  ->  `c:innerPower`
@@ -1008,7 +1007,8 @@ const POSITIONED_GRANT_WRITES = [
   // the strayed branch's on top; `charmed` is a template ability in all five and its seed carries the card's mark,
   // with this write adding the branch's on top; `spellLock` is a cast enchantment in all three
   // CoM-era engines, so its `buffs` origin covers them and this region-`b` write is Warlord's
-  // alone — the two can meet, and the cast one wins the package gate. `rebuild` is on the list
+  // alone. In native execution the baseline script write precedes the requested
+  // cast; a retained overland lock can instead win the package gate. `rebuild` is on the list
   // above already — `buffs:rebuild:cast` writes it too.
   'charmed',            // `b:marionette:strayedPackage`
   'spellLock',          // `b:marionette:spellLock`
@@ -2078,6 +2078,7 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // C10.b.M: both modern builds allocate EncFocusMagic=49. CoM 1's 0x0800
   // carrier belongs to C10.b.D; its scalar path remains until that row closes.
   focusMagic: versionScopedCarrier({ modern: 'EncFocusMagic' }, SCOPE_MODERN),
+  spellLock: versionScopedCarrier({ modern: 'EncSpellLock' }, SCOPE_MODERN),
 });
 
 // C02.D. The DOS battle-unit effects do **not** live in the map above, and the separation is the
@@ -2950,35 +2951,19 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
       apply: u => {
         u[isWarlord ? 'CombatEnchantmentFlags' : 'OverlandEnchantmentFlags'].EncFocusMagic = true;
       } })] : []),
-    // Spell Lock joined them in F244.3f: `spellLock` became a record field when the strayed
-    // Marionette's `SETOLENCHANTMENTFLAG(U,EncSpellLock,1,1)` became `b:marionette:spellLock`,
-    // and its control is a cast enchantment with no `template` row, so without this step the
-    // seed would drop the card's mark and the target would stop blocking Exorcise
-    // (`combat_special_attacks.js`).
-    //
-    // The scope is the three CoM-era engines, not CoM 1 alone. Spell Lock is `spells.ini` [54]
-    // in **both** modern sets as well — Realm 2, casting cost 100, `EnchantmentID=26`, a
-    // castable unit enchantment — and the shared modern executable refuses Exorcise on the flag
-    // it sets: `if aflags.exorcise and not Units[du].magicimmunity and not
-    // Units[du].EnchantmentFlags[EncSpellLock] and Units[du].Fantastic`
-    // (`Reference docs/Caster binary/Combat.ApplyAttack.pas`, the rider loop). Until F244.3f the
-    // control was gated to CoM 1 and `exorciseReachesRoll` tested the key only there, so a
-    // Spell-Locked Fantastic target took Exorcise in base CoM2 and Warlord exactly as an
-    // unlocked one did. Warlord's *other* writer is the region-`b` Marionette step, which is not
-    // a cast, and the two can meet: a card that states Spell Lock closes that step's gate.
-    //
-    // The two MoM builds take no step, and the reason is **not** that they lack the spell — they
-    // have it. `Reference docs/MoM binary analysis.md` decodes mask `0x00004000` as Spell Lock in
-    // the unit-enchantment table read from all three DOS executables. What they lack is a
-    // *reader*: MoM's Dispel Evil carries no Spell Lock exclusion (the same file's MoM-versus-CoM
-    // comparison records `Extra exclusion: none` for MoM against CoM 1's `[bx+0x19] & 0x40`), and
-    // the one reconstructed test, `combat.c`'s `& UE_SPELL_LOCK`, sits at com1 addresses inside
-    // the Exorcise arm. So in MoM the flag reaches no modelled number, and whether a control that
-    // moves nothing should still be offered there is a decision F244.3f raised and did not take
-    // (round-2 review, finding 1).
-    // PROVENANCE[spellLock:cast]: UNVERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=no reconstructed source in any of the three CoM-era engines carries a Spell Lock cast writing the permanent flag, and the four things that *are* reconstructed each establish something narrower. (1) The spell records establish that the cast exists - `spells.ini` [54] in the CoM2 1.05.11 base set and the Warlord set alike, Realm 2, casting cost 100, EnchantmentID 26 - which is why the scope is the three CoM-era engines (F244.3f, on the user's ruling). (2) The consumer is `Reference docs/Caster binary/Combat.ApplyAttack.pas`, the Exorcise rider's `not Units[du].EnchantmentFlags[EncSpellLock]` term. That proves Exorcise reads the flag, but **not** which record supplied it - `Reference docs/Caster binary/Units.RecalculateUnits.pas` builds `EnchantmentFlags` by OR-ing the base, item, combat and overland layers, so the reader sees an aggregate and cannot identify the backing store. (3) Five writes of the same flag are reconstructed and none of them is this step - the strayed Marionette package at `UnitCalcPre.CAS!NOLONGERSTRAYEDMARIONETTE!+2 "SETOLENCHANTMENTFLAG(U,EncSpellLock,1,1)"`, which is b:marionette:spellLock - the ascension block's Enchanter branch at `UnitCalcPre.CAS!NOTMARIONETTEASCENSION!-3 "SETOLENCHANTMENTFLAG(U,EncSpellLock,1,1)"`, which F244.3g owns - hero item power 81 at `UnitCalcPre.CAS!NOVAMPIRICWEAPON!+3 "SETOLENCHANTMENTFLAG(U,EncSpellLock,1,1)"`, which is hero equipment and out of scope - the Mystic Surge random grant at `SpellMysticSurge.CAS~"SETCOMBATENCHANTMENTFLAG(TU,EncSpellLock,ABase,1)"`, present in both modern sets - and the Nodeborne Souls Sorcery-node grant at `EnterCombat.CAS!NOTNEUTRALNODEDEFEND!-4 "IF (BUFF=3) THEN { SETCOMBATENCHANTMENTFLAG(U,EncSpellLock,1,1)"`. The last two write the *combat* enchantment record rather than the permanent one. (4) What is left unverified is therefore only the calculator's own assumption that a marked flag means the cast landed, stated in CLAUDE.md under Damage calculator purpose and non-goals, the paragraph beginning `Generally, the calculator should assume that unit curses have succeeded`; pointer=Reference docs/Caster binary/Combat.ApplyAttack.pas
-    ...(isCoM1 || isCoM2 ? [statStep({ id: 'spellLock:cast', phase: 'buffs',
+    // C10.c.M: [54] is group 1, CastingLocation 1 and EnchantmentID 26 in both
+    // modern records. The generic overland group-1 writer sets the persistent
+    // source before RecalculateUnits merges it for Exorcise. The flat scalar
+    // remains only for CoM 1 and the temporary F279.5 fallback. The requested
+    // cast is attempted after baseline preparation; Warlord's strayed Marionette
+    // can therefore grant its own overland Spell Lock before this request.
+    // PROVENANCE[spellLock:cast]: UNVERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=CoM 1 cast path remains C10.c.D, and the modern marked request assumes successful cast after evidenced group-1 admission/store/continuation conditional on runtime loading and returning helpers; pointer=Reference docs/Caster binary/F250.2.overland-store.evidence.md
+    ...(isCoM1 || (isCoM2 && !useNativeCarriers) ? [statStep({ id: 'spellLock:cast', phase: 'buffs',
       ...flag('spellLock', 'Spell Lock') })] : []),
+    ...(isCoM2 && useNativeCarriers ? [statStep({ id: 'spellLock:cast', phase: 'buffs',
+      sourceId: 'spellLock', sourceLabel: 'Spell Lock', writes: ['OverlandEnchantmentFlags'],
+      recordValues: true, when: () => !!cast.spellLock,
+      apply: u => { u.OverlandEnchantmentFlags.EncSpellLock = true; } })] : []),
     // Bless joined them in F244.3g, and for the fifth time the mechanism forced it: the owned
     // Marionette's Life-ascension arm writes `SETENCHANTMENTFLAG(U,EncBless,1,1)`, so `bless`
     // became a record field, and its only control is a cast enchantment with no `template` row —

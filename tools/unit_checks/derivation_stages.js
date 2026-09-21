@@ -928,6 +928,36 @@ function runCastExecutionChecks(ctx) {
     assertEqual(state.events.filter(event => event.kind === 'application').length, 1,
       `${version}: refused repeat cannot replay the cast`);
   }
+  // C10.c.M: both [54] records use the overland group-1 arm. The overland
+  // layer matters to Warlord's strayed Marionette guard; Exorcise reads its merge.
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const supplied = baseUnitInput({ version, markedAbilities: { spellLock: true } });
+    assertEqual(ctx.selectUnitCastExecution(supplied).qualification().mode, 'cast',
+      `${version}: Spell Lock alone selects cast execution`);
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'spellLock');
+    assert(request && request.context === 'overland', `${version}: [54] uses the overland arm`);
+    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+    const admissions = state.events.filter(event => event.kind === 'admission');
+    assert(admissions[0].admitted && !admissions[1].admitted,
+      `${version}: empty source admits once, occupied source refuses the repeat`);
+    assert(state.persistent.units[0].OverlandEnchantmentFlags.EncSpellLock,
+      `${version}: cast stores the overland flag`);
+    assert(state.calculated.units[0].EnchantmentFlags.EncSpellLock,
+      `${version}: recalculation publishes the Exorcise guard's aggregate flag`);
+    assert(program.publish(state).abilities.spellLock,
+      `${version}: combat publication reads the merged Spell Lock flag`);
+    assertEqual(state.events.filter(event => event.kind === 'application').length, 1,
+      `${version}: refused repeat makes no second write`);
+    const occupied = ctx.createCastState(version, program.prepare(supplied));
+    occupied.persistent.units[0].CombatEnchantmentFlags.EncSpellLock = true;
+    ctx.executeCastRequests(occupied, program, [request]);
+    assert(!occupied.events.find(event => event.kind === 'admission').admitted,
+      `${version}: an existing combat source also refuses an overland duplicate`);
+    assert(!occupied.persistent.units[0].OverlandEnchantmentFlags.EncSpellLock,
+      `${version}: the refused request leaves its overland source empty`);
+  }
   // C06.M.a: base CoM2 [179] stores the literal overland Blood Lust flag. Its
   // compiled recalculation mutates both records before the later Undead reader.
   {
