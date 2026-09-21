@@ -327,8 +327,12 @@ const MODERN_RAGE_RECORD_FIELDS = Object.freeze(['rage']);
 // side-maximum auras and the Guardian/Tactician player retort bytes exist only in CoM 1.
 const DOS_AURA_CONTEXT_KEYS = Object.freeze(['nodeAura']);
 const DOS_G04_CONTEXT_KEYS = Object.freeze(['cityWalls', 'rangedDist', 'warpReality']);
+const MODERN_G04_CONTEXT_KEYS = Object.freeze(['cityWalls', 'nodeAura', 'rangedDist', 'warpReality']);
 function dosG04AbilityKeyInScope(version, source, key) {
   return isCoM1Version(version) && source === 'markedAbilities' && key === 'realmWard';
+}
+function modernG04AbilityKeyInScope(version, source, key) {
+  return isModernVersion(version) && source === 'markedAbilities' && key === 'spellWard';
 }
 const DOS_RECEIVED_AURA_KEYS = Object.freeze(['holyBonus', 'resistanceToAll']);
 const DOS_AURA_ABILITY_KEYS = Object.freeze([
@@ -2127,6 +2131,14 @@ function selectUnitCastExecution(input) {
       : contextValueStated(input[key]))
     || Object.entries(input.markedAbilities || {}).some(([key, value]) =>
       dosG04AbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value)));
+  // G04.M: the ward is a city fact; the other four are external battlefield or attack context.
+  // None creates a unit cast request. Range matters only to an actual ranged attack.
+  const modernG04Domain = isModernVersion(input.version) && (
+    MODERN_G04_CONTEXT_KEYS.some(key => key === 'rangedDist'
+      ? Number(input.rangedDist) > 1 && !!input.rangedCheck
+      : contextValueStated(input[key]))
+    || Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+      modernG04AbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value)));
   // G03.M: the same on the modern builds. `contextValueStated` for the context keys, on G03.D's
   // finding — `chaosSurge` reaches here as a string and `'0'` is what a card with no Chaos Surge
   // states, which `contextValueIsActive` answers true for.
@@ -2213,7 +2225,7 @@ function selectUnitCastExecution(input) {
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || modernC10aDomain || modernC10bDomain || modernC02Domain
-    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || dosG04Domain
+    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || dosG04Domain || modernG04Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -2397,6 +2409,7 @@ function unitCastDomain(input) {
       // builds: G03.M owns the modern halves of both cells.
       if (dos && dosG03AbilityKeyInScope(input.version, source, key)) continue;
       if (dos && dosG04AbilityKeyInScope(input.version, source, key)) continue;
+      if (!dos && modernG04AbilityKeyInScope(input.version, source, key)) continue;
       // G03.M: the modern halves of both, plus Warlord's Wall of Fire garrison package. Same
       // shape as the DOS clause above — three side/city facts, no carrier, no cast.
       if (!dos && modernG03AbilityKeyInScope(input.version, source, key)) continue;
@@ -2494,6 +2507,7 @@ function unitCastDomain(input) {
     // `dosG03ContextKeyInScope`'s to state.
     if (dos && dosG03ContextKeyInScope(input.version, key)) continue;
     if (dos && key === 'warpReality') continue;
+    if (!dos && ['nodeAura', 'warpReality'].includes(key)) continue;
     // G03.M: Wall of Fire and the Chaos Surge count on both modern builds. No narrowing here:
     // neither modern recompute reads a wall word, and Warlord's one stat-routine reader of the
     // city enchantment is `b:wallOfFire:garrison`, this row's own cell.
@@ -5089,6 +5103,15 @@ function qualifyUnitCastInputs(input, program) {
     } else if (isCoM1Version(input.version) && cell.key === 'markedAbilities:realmWard') {
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
+    } else if (isModernVersion(input.version) && cell.key === 'markedAbilities:spellWard') {
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/Caster binary/Units.RecalculateUnits.pas' };
+    } else if (isModernVersion(input.version) &&
+        ['input:nodeAura', 'input:warpReality', 'input:rangedDist'].includes(cell.key)) {
+      program.coverage[cell.key] = { implemented: true,
+        evidence: cell.key === 'input:rangedDist'
+          ? 'Reference docs/Caster binary/CoM2 binary - resolution helpers.md'
+          : 'Reference docs/Caster binary/Units.RecalculateUnits.pas' };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernG03AbilityKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // G03.M. Blur's body is the `ApplyAttack` reduction, outside every recompute; Blazing

@@ -1075,6 +1075,31 @@ function runCastExecutionChecks(ctx) {
     assertEqual(walls.castExecution.mode, 'cast',
       `${version}: the modern wall bonus is extradef, so a stated position still qualifies`);
   }
+  // G04.M. Each supplied city/battlefield/attack fact selects a whole native run by itself.
+  // Spell Ward is a city ward, not a unit enchantment request. Their numerical effects are
+  // already pinned by the existing preset corpus; these checks cover the execution boundary.
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const card = over => baseUnitInput({ version, atk: 5, ...over });
+    const cases = [
+      { cityWalls: '3' }, { nodeAura: 'chaos' }, { warpReality: true },
+      { rangedCheck: true, rangedDist: 5,
+        modernAttacks: { ranged: { strength: 2, type: 'missile' } } },
+      { markedAbilities: { spellWard: 'life' } },
+    ];
+    for (const stated of cases) {
+      const result = ctx.deriveUnitStats(card(stated));
+      assertEqual(result.castExecution.mode, 'cast',
+        `${version}: G04.M ${Object.keys(stated)[0]} alone selects native execution`);
+      assertEqual(result.castExecution.admissions.length, 0,
+        `${version}: G04.M external context creates no unit cast request`);
+    }
+    const combined = ctx.deriveUnitStats(card({ cityWalls: '3', nodeAura: 'chaos',
+      warpReality: true, rangedCheck: true, rangedDist: 5,
+      modernAttacks: { ranged: { strength: 2, type: 'missile' } },
+      markedAbilities: { spellWard: 'life' } }));
+    assertEqual(combined.castExecution.mode, 'cast',
+      `${version}: G04.M city, node, ward, range and warp qualify together`);
+  }
   // G03.M. The modern half of the same group, and the same reason for being structural: what the
   // row moves is which runs qualify, which no published number can see — a cell that stops
   // qualifying falls back to the flat path and computes the same answer. The **numeric** halves are
