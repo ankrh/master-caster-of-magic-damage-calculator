@@ -1132,6 +1132,75 @@ function runCastExecutionChecks(ctx) {
         `testing the CoM 1 Focus Magic ${collision} refusal invokes no writer`);
     }
   }
+  // C10.c.D. F327 proves the same class-1 player shape for Spell Lock with its own record and
+  // bit: controller zero, collision across all three enchantment carriers, then a battle-layer
+  // 0x4000 write. The existing Exorcise helper consumes the published ability, so this block
+  // carries both the native record transition and that modeled late reader without a new suite.
+  {
+    const version = 'com_6.08';
+    const supplied = baseUnitInput({ version, atk: 5,
+      identity: { baseRace: 'Nature', baseFantastic: true },
+      markedAbilities: { spellLock: true } });
+    assertEqual(ctx.selectUnitCastExecution(supplied).qualification().mode, 'cast',
+      'CoM 1 Spell Lock alone selects the implemented cast program');
+    const ordered = ctx.unitCastRequests({ ...supplied,
+      markedAbilities: { haste: true, focusMagic: true, spellLock: true, bless: true } })
+      .map(item => item.key);
+    assert(ordered.indexOf('haste') < ordered.indexOf('focusMagic')
+      && ordered.indexOf('focusMagic') < ordered.indexOf('spellLock')
+      && ordered.indexOf('spellLock') < ordered.indexOf('bless'),
+      'CoM 1 Spell Lock retains the manifest ruling between Focus Magic and Bless');
+
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'spellLock');
+    assert(request, 'CoM 1 marked Spell Lock states a cast request');
+    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+    const admissions = state.events.filter(event => event.kind === 'admission');
+    assert(admissions[0].admitted && !admissions[1].admitted,
+      'CoM 1 Spell Lock admits a clear controller-zero target and refuses its occupied repeat');
+    assertEqual(state.calculated.enchantments & 0x4000, 0x4000,
+      'CoM 1 Spell Lock writes literal UE_SPELL_LOCK 0x4000 to the battle enchantment layer');
+    assertEqual(state.persistent.enchantments & 0x4000, 0,
+      'CoM 1 Spell Lock does not use the separate persistent generic-writer layer');
+    const published = program.publish(state);
+    assert(!published.abilities.spellLock,
+      'CoM 1 battle-cast Spell Lock is not published as the persistent-only Exorcise guard');
+    assert(ctx.exorciseReachesRoll(published.abilities, 'fantastic_nature', version),
+      'CoM 1 Exorcise does not read the newly landed battle-only Spell Lock carrier');
+    const names = state.execution.invocations
+      .filter(invocation => invocation.requestId === request.id).map(invocation => invocation.routine);
+    const aggregation = names.indexOf('dos.cast.aggregation');
+    const constructor = names.indexOf('dos.constructor.toMask');
+    const battlefield = names.indexOf('dos.battlefield.toMask');
+    assert(aggregation >= 0 && aggregation < constructor && constructor < battlefield,
+      'CoM 1 Spell Lock models the named aggregation/constructor/battlefield order');
+    assertEqual(state.events.filter(event => event.kind === 'application').length, 1,
+      'the refused Spell Lock repeat cannot replay the battle-layer writer or continuation');
+
+    for (const collision of ['persistent', 'item', 'battle', 'controller']) {
+      const refusedProgram = ctx.buildUnitCastProgram(version);
+      const refused = ctx.createCastState(version, refusedProgram.prepare(supplied));
+      refusedProgram.initialize(refused);
+      if (collision === 'persistent') refused.persistent.enchantments |= 0x4000;
+      if (collision === 'item') refused.calculated.item_enchantments |= 0x4000;
+      if (collision === 'battle') refused.calculated.enchantments |= 0x4000;
+      if (collision === 'controller') refused.calculated.controller_idx = 1;
+      const admission = refusedProgram.handlers.spellLock.admit(refused, request,
+        (record, field) => refused[record][field]);
+      assert(admission && !admission.admitted,
+        `CoM 1 Spell Lock refuses the sourced ${collision} target condition`);
+      assertEqual(refused.trace.filter(event => event.id === 'spellLock:cast').length, 0,
+        `testing the CoM 1 Spell Lock ${collision} refusal invokes no writer`);
+      if (collision === 'persistent') {
+        const persistentPublished = refusedProgram.publish(refused);
+        assert(persistentPublished.abilities.spellLock,
+          'CoM 1 publishes a persistent Spell Lock source for its literal Exorcise reader');
+        assert(!ctx.exorciseReachesRoll(persistentPublished.abilities, 'fantastic_nature', version),
+          'CoM 1 persistent Spell Lock blocks Exorcise even though a duplicate cast is refused');
+      }
+    }
+  }
   // C10.a.M. The modern Haste cast, whose structural claims no preset can reach either, and they
   // are not the same two as the DOS sibling's above:
   //

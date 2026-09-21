@@ -1114,6 +1114,12 @@ const TEST_TREE = [
         ],
       },
       {
+        name: 'Spell Lock',
+        keys: [
+          'spellLockBattleCastDoesNotBlockExorciseCoM',
+        ],
+      },
+      {
         name: 'Supernatural',
         keys: [
           'supernaturalFireBreathFireImmunityCoM2',

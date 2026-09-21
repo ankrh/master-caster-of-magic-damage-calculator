@@ -3213,10 +3213,19 @@ function prepareUnitStatCalculation(input, castMode = false) {
   if (isCoM2) {
     const present = unitEnchantmentPresent(statUnit, version, 'resistMagic', statRunContext.base);
     if (present || 'resistMagic' in grantedAbilities) grantedAbilities.resistMagic = present;
-    if (castMode) {
-      const spellLockPresent = unitEnchantmentPresent(statUnit, version, 'spellLock', statRunContext.base);
-      if (spellLockPresent || 'spellLock' in grantedAbilities) grantedAbilities.spellLock = spellLockPresent;
-    }
+  }
+  // C10.c.D / C10.c.M. The reader boundary differs by family. Modern Exorcise reads the merged
+  // EnchantmentFlags aggregate, but CoM 1's literal consumer reads `_UNITS[].enchantments` alone
+  // (`combat.c`:4587-4590). F327's in-battle player cast writes only BATTLE_UNIT.enchantments, so
+  // that newly landed battle flag participates in duplicate admission but does not block the
+  // persistent-only Exorcise read. Flat mode keeps the scalar approximation until F279.5 removes
+  // the whole-run fallback.
+  if (castMode && isCoMPlusVersion(version)) {
+    const spellLockPresent = isCoM1Version(version)
+      ? !!((Number(statRunContext.base.enchantments) || 0)
+        & unitEnchantmentFieldFor('spellLock', version).dos)
+      : unitEnchantmentPresent(statUnit, version, 'spellLock', statRunContext.base);
+    if (spellLockPresent || 'spellLock' in grantedAbilities) grantedAbilities.spellLock = spellLockPresent;
   }
   if (isCoMPlusVersion(version)) {
     const focusPresent = unitEnchantmentPresent(statUnit, version, 'focusMagic', statRunContext.base);

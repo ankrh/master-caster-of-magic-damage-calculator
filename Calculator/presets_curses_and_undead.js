@@ -1043,6 +1043,13 @@ definePresets({
     b: { race: 'Barbarian', figs:2, def:0, res:7, hp:10, abilities: { animated: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.040, sdDmgToB: 0.197, regDmgToB: 0.040, sdRegDmgToB: 0.197, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
   },
+  spellLockBattleCastDoesNotBlockExorciseCoM: {
+    desc: 'C10.c.D. CoM 1 casts Spell Lock into BATTLE_UNIT.enchantments, while Exorcise reads only the persistent _UNITS[].enchantments bit. The new battle flag therefore refuses a duplicate cast but does not block Exorcise: one figure is banished for 10 and the 1-point physical hit also lands, totaling 11.000.',
+    version: V_COM,
+    a: { race: 'Barbarian', figs:1, atk:1, toHitMod:70, hp:10, abilities: { exorcise: 1 } },
+    b: { race: 'Nature', figs:2, def:0, res:0, hp:10, unitType:'fantastic_nature', abilities: { spellLock:true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.000, sdDmgToB: 0.000, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
+  },
 
   // --- Blazing March ---
   // G03.D. CoM 1's Blazing March had no fixture at all before this row — every Blazing March card

@@ -686,9 +686,10 @@ function runStrayedMarionetteChecks(ctx, deps) {
   }
 
   // 7. The cast route the move forced, and the version scope it settled. `spellLock` became a
-  // record field here, and its control is a cast enchantment with no `template` row, so without
-  // `buffs:spellLock:cast` the seed would drop the card's mark and the Exorcise refusal in
-  // `combat_special_attacks.js` would stop firing.
+  // record field here, and its control is a cast enchantment with no `template` row. C10.c.D later
+  // established a necessary carrier distinction: the CoM 1 combat cast writes the battle word,
+  // while that engine's Exorcise reader tests only the persistent word. Modern [54] writes the
+  // overland source and its Exorcise reader consumes the merged aggregate.
   //
   // The scope is the three CoM-era engines. Spell Lock is a castable unit enchantment in base
   // CoM2 and Warlord as well (`spells.ini` [54] in both — Realm 2, cost 100, EnchantmentID 26),
@@ -703,16 +704,20 @@ function runStrayedMarionetteChecks(ctx, deps) {
       markedAbilities: { spellLock: true } }));
     const offered = version === 'com_6.08' || version.startsWith('com2');
     // In the two MoM builds the table names `spellLock` nowhere, so the card's mark is refused at
-    // the seed (F253.1); where the control is offered the cast step carries it onto the record.
+    // the seed (F253.1). Modern carries its overland cast through to the published aggregate. CoM
+    // 1 carries its cast onto the battle record, but deliberately does not publish it as the
+    // persistent-only Exorcise guard.
     if (offered) {
-      assertEqual(!!stateLock().abilities.spellLock, true,
-        `${version}: buffs:spellLock:cast is in scope exactly where the Spell Lock control is`);
+      assertEqual(!!stateLock().abilities.spellLock, version.startsWith('com2'),
+        `${version}: buffs:spellLock:cast publishes only the carrier its Exorcise reader sees`);
     } else {
       assertSeedRefusesKey(stateLock,
         `${version}: a Spell Lock mark is refused, the control not being offered here`);
     }
-    // And the number it protects: a Spell-Locked Fantastic target takes no Exorcise roll in any
-    // engine that has the spell, and the two MoM builds compile no Exorcise rider at all.
+    // And the number a reader-visible lock protects: a Fantastic target carrying the persistent
+    // CoM 1 bit or the modern aggregate takes no Exorcise roll. The helper receives the published
+    // ability and intentionally has no layer parameter; derivation_stages separately proves that
+    // CoM 1's newly battle-cast bit is not published into this consumer view.
     const reaches = read('exorciseReachesRoll')({ spellLock: true }, 'fantastic_nature', version);
     assertEqual(reaches, false,
       `${version}: a Spell-Locked Fantastic target is refused the Exorcise roll`);

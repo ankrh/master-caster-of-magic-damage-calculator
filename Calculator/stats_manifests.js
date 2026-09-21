@@ -648,10 +648,11 @@ const CAST_REQUEST_CHAINS = Object.freeze({
   // Land Linking is: MoM holds Black Channels in the 0x10 slot and compiles no Animated block.
   // There is deliberately no modern entry - the modern admission is unlocated and C05.c.M is
   // blocked on it, so a modern card marking the key keeps selecting flat execution.
-  // C10.b.D places Focus Magic directly after Haste, matching the beneficial source-step chain.
-  // F326 proves the spell-local writer/continuation but does not rank it against sibling casts;
-  // this relative position is therefore the manifest's ruling, and the disjoint writes commute.
-  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'focusMagic', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'endurance', 'lionheart', 'landLinking', 'animated', 'flameBlade', 'undead', 'shatter', 'weakness', 'blackSleep', 'vertigo', 'mindStorm', 'warpAttack', 'warpDefense', 'warpResist']),
+  // C10.b.D places Focus Magic directly after Haste; C10.c.D places Spell Lock directly after
+  // Focus Magic. Both match the beneficial source-step chain. F326/F327 prove their spell-local
+  // writes and continuations but do not rank sibling casts; these relative positions are the
+  // manifest's ruling, and their disjoint OR writes commute.
+  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'focusMagic', 'spellLock', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'endurance', 'lionheart', 'landLinking', 'animated', 'flameBlade', 'undead', 'shatter', 'weakness', 'blackSleep', 'vertigo', 'mindStorm', 'warpAttack', 'warpDefense', 'warpResist']),
   // C08.M adds the modern blade/wind pair, and Warlord's Fiery Fury beside them. Guardian Wind
   // leads for the same reason it does on the DOS chains — its origin row is `immunities`. Flame
   // Blade and Fiery Fury are `buffs`, and the fury precedes the blade because the script's

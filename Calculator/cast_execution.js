@@ -1057,6 +1057,12 @@ function dosC10aKeyInScope(version, source, key) {
 function dosC10bKeyInScope(version, source, key) {
   return isCoM1Version(version) && source === 'markedAbilities' && key === 'focusMagic';
 }
+// C10.c.D has the same CoM 1-only family boundary, but a different literal slot. F327 binds
+// SPELLDAT record 54 to the class-1 selector, UE_SPELL_LOCK 0x4000 and the battle enchantment
+// writer. The MoM builds do not offer Spell Lock and must not enter this handler.
+function dosC10cKeyInScope(version, source, key) {
+  return isCoM1Version(version) && source === 'markedAbilities' && key === 'spellLock';
+}
 // C10.a.M: the modern half of the same cell, and it is the **better evidenced of the two**, which
 // is the row's finding. Its DOS sibling has no located record at all and inherits its admission as
 // convention; here `spells.ini` [77] Haste is present in both shipped files and supplies the four
@@ -2255,6 +2261,8 @@ function selectUnitCastExecution(input) {
     dosC10aKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const dosC10bDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     dosC10bKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  const dosC10cDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    dosC10cKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // C10.a.M: the modern counterpart, the same key off each build's own [77] record. The control is
   // the same plain boolean, so `contextValueIsActive` is again the right reader.
   const modernC10aDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
@@ -2286,7 +2294,7 @@ function selectUnitCastExecution(input) {
     || (isWarlordVersion(input.version) && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
-    || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
+    || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
     || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || dosG04Domain || modernG04Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -2465,6 +2473,8 @@ function unitCastDomain(input) {
       // C10.b.D: the narrower CoM 1-only Focus Magic path proven by F326. The MoM builds must
       // fall through because the same enchantment slot is Stone Skin there.
       if (dos && dosC10bKeyInScope(input.version, source, key)) continue;
+      // C10.c.D: CoM 1 Spell Lock's named class-1 route. MoM has no offered cell.
+      if (dos && dosC10cKeyInScope(input.version, source, key)) continue;
       // C10.a.M: the same key on the two modern builds, each off its own `spells.ini` [77] row.
       if (!dos && modernC10aKeyInScope(input.version, source, key)) continue;
       if (!dos && modernC10bKeyInScope(input.version, source, key)) continue;
@@ -2735,7 +2745,9 @@ function buildUnitCastProgram(version) {
           // environment and only the admitted handler may write the battle carrier. MoM remains
           // untouched because its same numeric slot is Stone Skin, not Focus Magic.
           ...(isCoMPlusVersion(version) ? { focusMagic: false } : {}),
-          ...(modern ? { spellLock: false } : {}),
+          // C10.c.D / C10.c.M: the native handler is now the only request writer on every build
+          // that offers Spell Lock. CoM 1 writes the battle word; modern writes the overland flag.
+          ...(isCoMPlusVersion(version) ? { spellLock: false } : {}),
           ...(version === 'com2_1.05.11' ? { bloodLust: false } : {}),
           // C01.M: Resist Magic, cleared on the two modern builds alone and for the same reason.
           // The DOS builds hold the carrier too, but the key is not an admitted cast there - C01.D
@@ -4904,6 +4916,36 @@ function buildUnitCastProgram(version) {
       continue: (state, request) => continueDosCombatCast(state, routines, request),
     };
   }
+  // C10.c.D. CoM 1 SPELLDAT record 54 is Spell Lock: class 1, Sorcery, effect 0x4000.
+  // F327's player selector admits an occupied controller-zero battle unit only when that bit is
+  // absent from the persistent, item and battle enchantment union. The resolver writes the low
+  // word of BATTLE_UNIT.enchantments at 0x826B6; the generic permanent writer is a different path.
+  //
+  // Five opaque calls follow the store before the reviewed Calc_Battlefield_Bonuses tail reaches
+  // the all-slot constructor-before-battlefield-effects loop. We preserve only that named visible
+  // order through the existing one-unit continuation. F327 does not prove full-pass equivalence or
+  // the absence of calculator-modelled writes inside the opaque callees, so none is invented here.
+  if (isCoM1Version(version)) {
+    const key = 'spellLock';
+    const field = unitEnchantmentFieldFor(key, version);
+    const sourceStep = permanentCastFlagSteps(version, { [key]: true }, true)
+      .find(step => step.sourceId === key);
+    make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
+    program.handlers[key] = {
+      admit: (state, request, read) => {
+        if (read('calculated', 'controller_idx') !== 0) {
+          return { admitted: false, reason: 'selected battle-unit controller is not zero' };
+        }
+        const present = read('persistent', 'enchantments')
+          | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
+        return { admitted: !(present & field.dos), reason: present & field.dos
+          ? 'Spell Lock is already present on a permanent, item or battle carrier'
+          : 'controller-zero selected battle unit has no three-carrier Spell Lock collision' };
+      },
+      writeRoutine: `${key}.write`,
+      continue: (state, request) => continueDosCombatCast(state, routines, request),
+    };
+  }
   // Warlord [47] admits the combat arm and uses the shared group-1 generic
   // combat store. Base CoM2's [47] is handled by the overland route above.
   if (isWarlordVersion(version)) {
@@ -5180,6 +5222,13 @@ function qualifyUnitCastInputs(input, program) {
       // qualified domain and are not assigned semantics here.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/F326.evidence.md' };
+    } else if (cell.category === 'markedAbilities'
+        && dosC10cKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C10.c.D. F327 binds CoM 1 record 54 to the complete selected-unit player predicate,
+      // literal 0x4000 battle-layer store and named constructor-before-battlefield tail.
+      // Automatic/AI selection and the five opaque post-store bodies remain outside this claim.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/DOS reconstructed/F327.evidence.md' };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC02KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C02.M's per-build records supply each spell's group, enchantment id and

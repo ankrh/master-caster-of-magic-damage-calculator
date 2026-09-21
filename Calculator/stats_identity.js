@@ -2136,7 +2136,10 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // Stone Skin. F326 binds the CoM 1 player cast to the battle `enchantments` layer and its target
   // screen tests the union of that word, `item_enchantments` and the persistent unit word.
   focusMagic: versionScopedCarrier({ modern: 'EncFocusMagic', dos: 0x00000800 }, SCOPE_COM_PLUS),
-  spellLock: versionScopedCarrier({ modern: 'EncSpellLock' }, SCOPE_MODERN),
+  // C10.c.D / C10.c.M. CoM 1 and the modern builds share the control but not the native layer.
+  // F327 proves UE_SPELL_LOCK=0x00004000 in CoM 1's persistent/item/battle enchantment words and
+  // the player cast's exact battle-layer write. The two MoM builds remain outside the scope.
+  spellLock: versionScopedCarrier({ modern: 'EncSpellLock', dos: 0x00004000 }, SCOPE_COM_PLUS),
 });
 
 // C02.D. The DOS battle-unit effects do **not** live in the map above, and the separation is the
@@ -3022,19 +3025,22 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
           u.enchantments = (u.enchantments | 0x00000800) >>> 0;
         }
       } })] : []),
-    // C10.c.M: [54] is group 1, CastingLocation 1 and EnchantmentID 26 in both
-    // modern records. The generic overland group-1 writer sets the persistent
-    // source before RecalculateUnits merges it for Exorcise. The flat scalar
-    // remains only for CoM 1 and the temporary F279.5 fallback. The requested
-    // cast is attempted after baseline preparation; Warlord's strayed Marionette
-    // can therefore grant its own overland Spell Lock before this request.
-    // PROVENANCE[spellLock:cast]: UNVERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=CoM 1 cast path remains C10.c.D, and the modern marked request assumes successful cast after evidenced group-1 admission/store/continuation conditional on runtime loading and returning helpers; pointer=Reference docs/Caster binary/F250.2.overland-store.evidence.md
-    ...(isCoM1 || (isCoM2 && !useNativeCarriers) ? [statStep({ id: 'spellLock:cast', phase: 'buffs',
+    // C10.c.D / C10.c.M. F327 proves the CoM 1 request writes UE_SPELL_LOCK 0x4000 to the battle
+    // enchantment layer. The modern [54] records use the generic overland group-1 store. Native
+    // execution therefore writes each engine's own layer; the temporary flat fallback retains the
+    // scalar until F279.5 removes that whole-run path. Warlord's strayed Marionette can establish
+    // the overland flag before the later marked request is attempted.
+    // PROVENANCE[spellLock:cast]: UNVERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F327 proves CoM 1 record 54's player admission, battle-layer 0x4000 store and named constructor-before-battlefield continuation, but automatic/AI selection and five post-store opaque call bodies remain unreconstructed, while the modern marked request assumes successful cast after evidenced group-1 admission/store/continuation conditional on runtime loading and returning helpers; pointer=Reference docs/DOS reconstructed/F327.evidence.md
+    ...(!useNativeCarriers && (isCoM1 || isCoM2) ? [statStep({ id: 'spellLock:cast', phase: 'buffs',
       ...flag('spellLock', 'Spell Lock') })] : []),
-    ...(isCoM2 && useNativeCarriers ? [statStep({ id: 'spellLock:cast', phase: 'buffs',
-      sourceId: 'spellLock', sourceLabel: 'Spell Lock', writes: ['OverlandEnchantmentFlags'],
+    ...(useNativeCarriers && (isCoM1 || isCoM2) ? [statStep({ id: 'spellLock:cast', phase: 'buffs',
+      sourceId: 'spellLock', sourceLabel: 'Spell Lock',
+      writes: [isCoM2 ? 'OverlandEnchantmentFlags' : 'enchantments'],
       recordValues: true, when: () => !!cast.spellLock,
-      apply: u => { u.OverlandEnchantmentFlags.EncSpellLock = true; } })] : []),
+      apply: u => {
+        if (isCoM2) u.OverlandEnchantmentFlags.EncSpellLock = true;
+        else u.enchantments = (u.enchantments | 0x00004000) >>> 0;
+      } })] : []),
     // Bless joined them in F244.3g, and for the fifth time the mechanism forced it: the owned
     // Marionette's Life-ascension arm writes `SETENCHANTMENTFLAG(U,EncBless,1,1)`, so `bless`
     // became a record field, and its only control is a cast enchantment with no `template` row —
