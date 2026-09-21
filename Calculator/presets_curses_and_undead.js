@@ -726,8 +726,8 @@ definePresets({
     b: { hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
-  mindStormCastRefusedMagicImmunityMoM131: {
-    desc: 'C03.D.c. Innate Magic Immunity refuses the class-14 request before 0x0008 is written; Sky Drake retains its melee and breath strengths.',
+  mindStormCastResolverRefusedMagicImmunityMoM131: {
+    desc: 'F331. The target screen admits Mind Storm against an innately Magic-Immune Sky Drake, then the resolver-local Magic Immunity guard refuses it before 0x0008 is written; melee and breath strengths remain unchanged.',
     version: V_MOM_131,
     aUnitName: 'Sky Drake',
     a: { abilities: { mindStorm: true } },

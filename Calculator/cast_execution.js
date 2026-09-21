@@ -1802,8 +1802,10 @@ function initializeDosCastState(state, routines) {
   runDosBattlefield(state, routines);
 }
 
-// P1/P1.1 class-1/15 continuation: CoM aggregation precedes its rebuild;
-// MoM/CP run the local constructor and battlefield calls directly.
+// P1/P1.1 class-1/15 continuation, and independently F325's Mind Storm continuation: CoM
+// aggregation precedes its rebuild; MoM/CP run the local constructor and battlefield calls
+// directly. The opaque calls around the evidenced Mind Storm store establish no additional
+// calculator-modelled write and therefore add no invented step here.
 function continueDosCombatCast(state, routines, request) {
   if (isCoM1Version(state.version)) invokeCastRoutine(state, routines, 'dos.cast.aggregation',
     { slots: state.external.modeledUnitCount }, request);
@@ -4552,11 +4554,9 @@ function buildUnitCastProgram(version) {
       };
     }
   }
-  // C03.D.c: class 14 writes the same battle word, with its own local Magic and Illusion
-  // Immunity guards (F250.3.mind-truesight.evidence.md). The source step owns the OR write;
-  // this handler applies the same refusal to the live pre-attempt record. The generic
-  // continuation is an assumption: the reconstructed class-14 island does not establish its
-  // enclosing post-cast schedule or full-pass equivalence.
+  // F325 binds Mind Storm to class 14 and separates target-screen repeat/Illusions refusal from
+  // the resolver's ordered Magic/Illusions guards. The accepted path writes the same battle word
+  // through the source step, then uses the independently evidenced build-specific continuation.
   if (!modern) {
     const keys = DOS_C03_MIND_STORM_CAST_KEYS
       .filter(key => dosC03MindStormKeyInScope(version, 'markedAbilities', key));
@@ -4567,15 +4567,31 @@ function buildUnitCastProgram(version) {
       make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
       program.handlers[key] = {
         admit: (state, request, read) => {
-          const record = {
-            magicImmunity: read('calculated', 'magicImmunity'),
-            illusionImmunity: read('calculated', 'illusionImmunity'),
-            enchantments: read('calculated', 'enchantments'),
-          };
-          if (curseRefusedByImmunity(record, key, version, false)) {
-            return { admitted: false, reason: `${key} is refused by an immunity standing on the target` };
+          const effects = read('calculated', 'Combat_Effects');
+          if (dosCombatEffectPresent({ Combat_Effects: effects }, key)) {
+            return { admitted: false,
+              reason: 'Mind Storm already stands in the battle-unit effect word' };
           }
-          return { admitted: true, reason: 'landed class-14 curse with no refusing immunity' };
+          const attribs = read('calculated', 'Attribs_1');
+          if (attribs & DOS_CAST_NATIVE_ATTRIBS_1_BITS.illusionImmunity) {
+            return { admitted: false,
+              reason: 'target-screen Illusions Immunity refuses Mind Storm' };
+          }
+          return { admitted: true,
+            reason: 'target screen admits Mind Storm: no repeat or Illusions Immunity refusal' };
+        },
+        resolve: (state, request, read) => {
+          const attribs = read('calculated', 'Attribs_1');
+          if (attribs & DOS_CAST_NATIVE_ATTRIBS_1_BITS.magicImmunity) {
+            return { stage: 'resolver', succeeded: false,
+              reason: 'resolver-local Magic Immunity refuses Mind Storm' };
+          }
+          if (attribs & DOS_CAST_NATIVE_ATTRIBS_1_BITS.illusionImmunity) {
+            return { stage: 'resolver', succeeded: false,
+              reason: 'resolver-local Illusions Immunity refuses Mind Storm' };
+          }
+          return { stage: 'resolver', succeeded: true,
+            reason: 'resolver-local Magic and Illusions guards admit Mind Storm' };
         },
         writeRoutine: `${key}.write`,
         continue: (state, request) => continueDosCombatCast(state, routines, request),
@@ -5099,7 +5115,7 @@ function qualifyUnitCastInputs(input, program) {
     } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
         && dosC03MindStormKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
-        evidence: 'Reference docs/DOS reconstructed/F250.3.mind-truesight.evidence.md' };
+        evidence: 'Reference docs/DOS reconstructed/F325.evidence.md' };
     } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
         && dosC10aKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C10.a.D. The evidence is **consumer-side**, and it is the weakest cited on any DOS row

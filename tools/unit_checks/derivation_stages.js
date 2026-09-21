@@ -909,6 +909,97 @@ function runCastExecutionChecks(ctx) {
     assertEqual(illusionState.events.filter(event => event.kind === 'resolution').length, 0,
       `${version}: a target-screen refusal never reaches resistance`);
   }
+  // F331. Mind Storm uses the same optional event-stage abstraction F330 introduced, but its
+  // second event is the class-14 resolver rather than a resistance roll. The target screen reads
+  // repeat occupancy and Illusions Immunity; a screen-admitted request is then checked in order
+  // against resolver-local Magic and Illusions Immunity before the store. F325's successful tail
+  // has the old-build local pair and CoM 1's aggregation/all-slot projection.
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    const supplied = baseUnitInput({ version, atk: 8,
+      identity: { templateId: 50, baseRace: 'High Men' },
+      markedAbilities: { mindStorm: true } });
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'mindStorm');
+    assert(request, `${version}: a marked DOS Mind Storm states a cast request`);
+    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+    const admissions = state.events.filter(event => event.kind === 'admission');
+    const resolutions = state.events.filter(event => event.kind === 'resolution');
+    assert(admissions[0].admitted && !admissions[1].admitted,
+      `${version}: the target screen admits fresh Mind Storm and refuses its occupied repeat`);
+    assertEqual(admissions[0].reads.map(read => read.field).join(','), 'Combat_Effects,Attribs_1',
+      `${version}: Mind Storm target admission reads repeat and Illusions fields, not Magic Immunity`);
+    assertEqual(resolutions.length, 1,
+      `${version}: only screen-admitted Mind Storm reaches the resolver`);
+    assert(resolutions[0].stage === 'resolver' && resolutions[0].succeeded,
+      `${version}: ordinary Mind Storm records resolver success separately from target admission`);
+    assertEqual(resolutions[0].reads.map(read => read.field).join(','), 'Attribs_1',
+      `${version}: the resolver records its own ordered immunity-field read`);
+    assertEqual(state.calculated.Combat_Effects & 0x0008, 0x0008,
+      `${version}: resolver success writes literal BUE_MIND_STORM 0x0008`);
+    const requestRoutines = state.execution.invocations
+      .filter(invocation => invocation.requestId === request.id)
+      .map(invocation => invocation.routine);
+    assertEqual(requestRoutines.includes('dos.cast.aggregation'), version === 'com_6.08',
+      `${version}: Mind Storm follows F325's CoM-only aggregation continuation`);
+    assert(requestRoutines.includes('dos.constructor.toMask'),
+      `${version}: Mind Storm reaches the version-specific constructor continuation`);
+    assert(requestRoutines.includes('dos.battlefield.toMask'),
+      `${version}: Mind Storm reaches the version-specific battlefield continuation`);
+
+    const magicInput = { ...supplied, innateAbilities: { magicImmunity: true } };
+    const magicProgram = ctx.buildUnitCastProgram(version);
+    const magicState = ctx.createCastState(version, magicProgram.prepare(magicInput));
+    const magicRequest = ctx.unitCastRequests(magicInput).find(item => item.key === 'mindStorm');
+    ctx.executeCastRequests(magicState, magicProgram, [magicRequest]);
+    const magicAdmission = magicState.events.find(event => event.kind === 'admission');
+    const magicResolution = magicState.events.find(event => event.kind === 'resolution');
+    assert(magicAdmission && magicAdmission.admitted,
+      `${version}: Magic Immunity does not refuse Mind Storm at the target screen`);
+    assert(magicResolution && magicResolution.stage === 'resolver' && !magicResolution.succeeded,
+      `${version}: Magic Immunity refuses Mind Storm in the later resolver`);
+    assertEqual(magicState.calculated.Combat_Effects & 0x0008, 0,
+      `${version}: resolver refusal reaches neither the Mind Storm store nor continuation`);
+    assertEqual(magicState.events.filter(event => event.kind === 'application').length, 0,
+      `${version}: resolver refusal is not misreported as an application`);
+
+    const illusionInput = { ...supplied, innateAbilities: { illusionImmunity: true } };
+    const illusionProgram = ctx.buildUnitCastProgram(version);
+    const illusionState = ctx.createCastState(version, illusionProgram.prepare(illusionInput));
+    const illusionRequest = ctx.unitCastRequests(illusionInput).find(item => item.key === 'mindStorm');
+    ctx.executeCastRequests(illusionState, illusionProgram, [illusionRequest]);
+    const illusionAdmission = illusionState.events.find(event => event.kind === 'admission');
+    assert(illusionAdmission && !illusionAdmission.admitted,
+      `${version}: Illusions Immunity refuses Mind Storm at the target screen`);
+    assertEqual(illusionState.events.filter(event => event.kind === 'resolution').length, 0,
+      `${version}: target-screen Illusions refusal never reaches the resolver`);
+
+    // The binary repeats the Illusions guard in the resolver. Make that independently live by
+    // changing only the battle record between the two modeled stages; this is a structural probe
+    // of the resolver guard, not a claim that the calculator schedules such a producer here.
+    const lateProgram = ctx.buildUnitCastProgram(version);
+    const originalAdmit = lateProgram.handlers.mindStorm.admit;
+    lateProgram.handlers.mindStorm.admit = (lateState, lateRequest, read) => {
+      const result = originalAdmit(lateState, lateRequest, read);
+      lateState.calculated.Attribs_1 |= 0x0008;
+      return result;
+    };
+    const lateState = ctx.createCastState(version, lateProgram.prepare(supplied));
+    ctx.executeCastRequests(lateState, lateProgram, [request]);
+    const lateAdmission = lateState.events.find(event => event.kind === 'admission');
+    const lateResolution = lateState.events.find(event => event.kind === 'resolution');
+    assert(lateAdmission && lateAdmission.admitted,
+      `${version}: the first-stage snapshot remains admitted before a later record change`);
+    assert(lateResolution && !lateResolution.succeeded
+      && lateResolution.reason.includes('Illusions Immunity'),
+      `${version}: the resolver carries its own live Illusions-Immunity refusal`);
+    assertEqual(lateState.calculated.Combat_Effects & 0x0008, 0,
+      `${version}: resolver-local Illusions refusal suppresses the native store`);
+    const orderedResolution = lateProgram.handlers.mindStorm.resolve(lateState, request,
+      () => 0x0028);
+    assert(!orderedResolution.succeeded && orderedResolution.reason.includes('Magic Immunity'),
+      `${version}: the resolver tests Magic before Illusions Immunity when both bits stand`);
+  }
   // Black Sleep's combat, spell-damage and immobility readers ask the calculated
   // aggregate. The combat cast continuation must produce it after the source write.
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {

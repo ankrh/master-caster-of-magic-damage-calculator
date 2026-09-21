@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="900" viewBox="0 0 1180 900" role="img" aria-labelledby="title desc">
+  <title id="title">F331 DOS Mind Storm staged cast execution</title>
+  <desc id="desc">Mind Storm target-screen admission, resolver-local guards, effect store, version-specific continuation, opaque boundaries, and temporary fallback.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#334155"/></marker>
+    <style>
+      .title{font:700 26px system-ui,sans-serif;fill:#0f172a}.sub{font:15px system-ui,sans-serif;fill:#475569}
+      .h{font:700 16px system-ui,sans-serif;fill:#0f172a}.t{font:14px system-ui,sans-serif;fill:#1e293b}
+      .small{font:12px system-ui,sans-serif;fill:#475569}.box{rx:12;stroke-width:2}.line{stroke:#334155;stroke-width:2;fill:none;marker-end:url(#arrow)}
+      .admit{fill:#e0f2fe;stroke:#0284c7}.resolve{fill:#fef3c7;stroke:#d97706}.write{fill:#dcfce7;stroke:#16a34a}
+      .cont{fill:#ede9fe;stroke:#7c3aed}.stop{fill:#fee2e2;stroke:#dc2626}.note{fill:#f8fafc;stroke:#94a3b8}
+      .future{fill:#fff1f2;stroke:#e11d48;stroke-dasharray:8 6}
+    </style>
+  </defs>
+  <rect width="1180" height="900" fill="#ffffff"/>
+  <text x="40" y="46" class="title">F331 · DOS Mind Storm: two admission layers stay visible</text>
+  <text x="40" y="72" class="sub">One marked request, three ledger events on success, and F325’s per-build continuation</text>
+
+  <rect x="35" y="110" width="255" height="160" class="box admit"/>
+  <text x="55" y="140" class="h">1 · admission event</text>
+  <text x="55" y="168" class="t">Target-screen reads</text>
+  <text x="55" y="194" class="small">Combat_Effects &amp; 0x0008 → refuse repeat</text>
+  <text x="55" y="216" class="small">Attribs_1 &amp; 0x0008 → refuse Illusions</text>
+  <text x="55" y="244" class="small">No target-screen Magic Immunity test</text>
+
+  <path d="M290 190 H360" class="line"/>
+  <text x="307" y="178" class="small">admitted</text>
+  <rect x="360" y="110" width="275" height="160" class="box resolve"/>
+  <text x="380" y="140" class="h">2 · resolution event</text>
+  <text x="380" y="168" class="t">stage = resolver</text>
+  <text x="380" y="194" class="small">First: Magic Immunity → refuse</text>
+  <text x="380" y="216" class="small">Second: Illusions Immunity → refuse</text>
+  <text x="380" y="244" class="small">No tested resistance result on this path</text>
+
+  <path d="M635 190 H705" class="line"/>
+  <text x="649" y="178" class="small">succeeded</text>
+  <rect x="705" y="110" width="210" height="160" class="box write"/>
+  <text x="725" y="140" class="h">3 · application event</text>
+  <text x="725" y="174" class="t">Combat_Effects |= 0x0008</text>
+  <text x="725" y="204" class="small">Opaque 0418:0043 precedes</text>
+  <text x="725" y="226" class="small">the store; no semantics invented</text>
+
+  <path d="M915 190 H985" class="line"/>
+  <rect x="985" y="125" width="160" height="130" class="box cont"/>
+  <text x="1003" y="157" class="h">4 · continue</text>
+  <text x="1003" y="187" class="t">Version split</text>
+  <text x="1003" y="216" class="small">Only after store</text>
+
+  <path d="M162 270 V328 H360" class="line"/>
+  <rect x="360" y="300" width="275" height="76" class="box stop"/>
+  <text x="380" y="331" class="h">Target-screen refusal</text>
+  <text x="380" y="355" class="small">No resolver, store, or continuation</text>
+  <path d="M498 270 V405" class="line"/>
+  <rect x="360" y="405" width="275" height="76" class="box stop"/>
+  <text x="380" y="436" class="h">Resolver refusal</text>
+  <text x="380" y="460" class="small">Admission stays true; no store or continuation</text>
+
+  <path d="M1065 255 V515 H312 V550" class="line"/>
+  <path d="M1065 255 V515 H865 V550" class="line"/>
+  <rect x="45" y="550" width="535" height="150" class="box cont"/>
+  <text x="68" y="584" class="h">MoM 1.31 / CP 1.60 successful continuation</text>
+  <text x="68" y="616" class="t">runDosConstructor → runDosBattlefield</text>
+  <text x="68" y="646" class="small">The binary preserves movement byte +0x07 around these calls.</text>
+  <text x="68" y="670" class="small">Movement is outside the calculator, so no snapshot is fabricated.</text>
+
+  <rect x="600" y="550" width="535" height="150" class="box cont"/>
+  <text x="623" y="584" class="h">CoM 1 successful continuation</text>
+  <text x="623" y="616" class="t">dos.cast.aggregation → constructor → battlefield</text>
+  <text x="623" y="646" class="small">Models Calc_Battlefield_Bonuses and its broader all-slot rebuild</text>
+  <text x="623" y="670" class="small">for the calculator’s modeled unit; not the absent local old-build tail.</text>
+
+  <rect x="120" y="730" width="940" height="62" class="box note"/>
+  <text x="145" y="760" class="h">Opaque boundaries retained as opaque</text>
+  <text x="145" y="782" class="small">Common calls, automatic/AI selection, and ordinary resolver internals add no calculator-modelled writes without evidence.</text>
+
+  <rect x="150" y="820" width="880" height="58" class="box future"/>
+  <text x="175" y="846" class="h">Scheduled removal · temporary whole-run flat fallback (F279.5)</text>
+  <text x="175" y="868" class="small">These staged events apply only to the qualified DOS Mind Storm path; incomplete domains still take the temporary flat route.</text>
+</svg>
