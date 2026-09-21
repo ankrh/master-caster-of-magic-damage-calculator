@@ -3148,7 +3148,13 @@ function prepareUnitStatCalculation(input, castMode = false) {
     const mindStormPresent = dosCombatEffectPresent(statUnit, 'mindStorm');
     if (mindStormPresent || 'mindStorm' in grantedAbilities) grantedAbilities.mindStorm = mindStormPresent;
   }
-  if (isModernVersion(version)) {
+  // C02.D.b / C02.M.b. Weakness now has the same two-family native projection as Shatter:
+  // DOS reads BUE_WEAKNESS from the battle word; modern reads EncWeakness from the aggregate.
+  // No build remains on the synthetic scalar.
+  if (!isModernVersion(version)) {
+    const present = dosCombatEffectPresent(statUnit, 'weakness');
+    if (present || 'weakness' in grantedAbilities) grantedAbilities.weakness = present;
+  } else {
     const present = unitEnchantmentPresent(statUnit, version, 'weakness', statRunContext.base);
     if (present || 'weakness' in grantedAbilities) grantedAbilities.weakness = present;
   }

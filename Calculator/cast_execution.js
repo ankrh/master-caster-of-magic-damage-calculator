@@ -944,7 +944,7 @@ function dosC01KeyInScope(version, source, key) {
   return isMoMVersion(version)
     && DOS_C01_CONCEALMENT_CAST_KEYS.includes(key);
 }
-// C02.D: Shatter, every DOS build's. This is the first migrated **battle curse** on the DOS side
+// C02.D: Shatter and Weakness, every DOS build's. These migrated **battle curses**
 // and the first DOS cast whose store is not the enchantment word: `BATTLE_UNIT.Combat_Effects`
 // has one home, `DOS_COMBAT_EFFECT_FIELDS` in `stats_identity.js`, and this helper repeats none of
 // it.
@@ -958,7 +958,7 @@ function dosC01KeyInScope(version, source, key) {
 // type 11, whose whole predicate is the enemy/race pair in `A32_human_shatter_target`
 // (`combat.c`:1753-1764). `dosShatterTargetClassAdmitted` is the one home for the race half and
 // the one home for why the enemy half is satisfied by construction here.
-const DOS_C02_BATTLE_CURSE_CAST_KEYS = Object.freeze(['shatter']);
+const DOS_C02_BATTLE_CURSE_CAST_KEYS = Object.freeze(['shatter', 'weakness']);
 function dosC02KeyInScope(version, source, key) {
   if (isModernVersion(version)) return false;
   // An enchantment-drawer control with no innate half, so only the marked context states a cast.
@@ -2640,16 +2640,16 @@ function buildUnitCastProgram(version) {
           // three builds `blackChannelsCastSteps` returns no step for the clear to reposition and
           // the control is hidden anyway (`enchantments.js`, `MoM only`).
           ...(isMoMVersion(version) ? { blackChannels: false } : {}),
-          // C02.D / C02.M: Shatter, cleared on **every** build, and it is the first key here that
-          // needs no version term at all. The clear does the same job as its neighbours' - the
+          // C02.D / C02.M: Shatter and Weakness, cleared on **every** build. The clear does the
+          // same job as its neighbours' - the
           // admitted handler's native write becomes the only route into the carrier, where leaving
           // the mark set would let `debuffs:shatter:cast` fire as well and write it twice - and the
           // narrowings its neighbours carry exist only because some build has the carrier but no
           // handler. Here the two halves of the row's key are both built: the DOS builds write
           // `Combat_Effects`, the modern ones `CombatEnchantmentFlags`, and no build is left
           // driving the flat placement off the mark.
-          shatter: false,
-          ...(modern ? { weakness: false, blackSleep: false } : {}),
+          shatter: false, weakness: false,
+          ...(modern ? { blackSleep: false } : {}),
           // C03.D / C03.D.b: Warp Creature's three and Vertigo, cleared on DOS alone. The
           // clear does the same job Shatter's does - the admitted handlers' native writes become
           // the only route into `Combat_Effects`, and a mark left standing would let
@@ -4355,6 +4355,8 @@ function buildUnitCastProgram(version) {
           // taken whole, so the admission's dependencies are the ones it declares.
           const record = {
             race: read('calculated', 'race'),
+            Attribs_1: read('calculated', 'Attribs_1'),
+            deathImmunity: read('calculated', 'deathImmunity'),
             magicImmunity: read('calculated', 'magicImmunity'),
             illusionImmunity: read('calculated', 'illusionImmunity'),
             // No `trueSight` member: the cast record has no such field, and on a DOS build the
@@ -4365,6 +4367,13 @@ function buildUnitCastProgram(version) {
           };
           if (curseRefusedByImmunity(record, key, version, false)) {
             return { admitted: false, reason: `${key} is refused by an immunity standing on the target` };
+          }
+          if (key === 'weakness' && dosWeaknessDeathImmunityRefuses(record, version)) {
+            return { admitted: false, reason: 'Weakness is refused by Death Immunity on this DOS build' };
+          }
+          if (dosCombatEffectPresent(
+            { Combat_Effects: read('calculated', 'Combat_Effects') }, key)) {
+            return { admitted: false, reason: `${key} already stands in the battle-unit effect word` };
           }
           // **F308.4: the class-16 target class is read here, where the engine reads it.**
           // `A32_human_shatter_target` refuses `(int8_t)bu->race >= RACE_FIRST_FANTASTIC`
@@ -4379,11 +4388,14 @@ function buildUnitCastProgram(version) {
           //
           // The same predicate is `debuffs:shatter:cast`'s own gate, at this same rank and over
           // this same record, so an admitted request cannot then write nothing.
-          if (!dosShatterTargetClassAdmitted(record, `Shatter ${version} ${key} cast target class`)) {
+          if (key === 'shatter' && !dosShatterTargetClassAdmitted(
+            record, `Shatter ${version} ${key} cast target class`)) {
             return { admitted: false, reason: `${key} is refused by the class-16 target class: `
               + `the target's race byte is at or above RACE_FIRST_FANTASTIC` };
           }
-          return { admitted: true, reason: 'no refusing immunity; an enemy target inside the class-16 target class' };
+          return { admitted: true, reason: key === 'shatter'
+            ? 'no refusing immunity; an enemy target inside the class-16 target class'
+            : 'enemy target; no repeat, Magic Immunity, or version-applicable Death Immunity refusal' };
         },
         writeRoutine: `${key}.write`,
         continue: (state, request) => continueDosCombatCast(state, routines, request),

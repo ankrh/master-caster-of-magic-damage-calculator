@@ -1541,6 +1541,35 @@ function dosShatterCastBody(version, marked, eyeOfHeaven) {
   };
 }
 
+// C02.D.b. Weakness is the class-13 sibling of Shatter in the DOS engines, but its cast gate is
+// not identical. SPELLDAT record 162 supplies effect mask 0x0020 on all three builds and the
+// generic resolver ORs that mask into `BATTLE_UNIT.Combat_Effects`. MoM 1.31 and CP 1.60 refuse
+// a target whose native `Attribs_1` has Death Immunity (0x0040); CoM 1's record-162 branch skips
+// the realm-immunity block, so the same bit does not refuse there. The calculator's landed-curse
+// convention still leaves resistance itself outside the model.
+function dosWeaknessDeathImmunityRefuses(record, version) {
+  if (isCoM1Version(version)) return false;
+  if (Number.isInteger(record.Attribs_1)) return !!(record.Attribs_1 & 0x0040);
+  // The temporary flat placement predates the native cast record. Its logical projection is the
+  // compatibility read until F279.5 removes that path; qualified cast execution always takes the
+  // native word above.
+  return !!record.deathImmunity;
+}
+
+function dosWeaknessCastBody(version, marked, eyeOfHeaven) {
+  return {
+    sourceId: 'weakness', sourceLabel: CURSE_CAST_LABELS.weakness,
+    writes: ['Combat_Effects'], recordValues: true,
+    when: u => !!marked.weakness
+      && !curseRefusedByImmunity(u, 'weakness', version, eyeOfHeaven)
+      && !dosWeaknessDeathImmunityRefuses(u, version)
+      && !dosCombatEffectPresent(u, 'weakness'),
+    apply: u => {
+      u.Combat_Effects = (u.Combat_Effects | dosCombatEffectFieldFor('weakness')) >>> 0;
+    },
+  };
+}
+
 function dosVertigoCastBody(version, marked, eyeOfHeaven) {
   return {
     sourceId: 'vertigo', sourceLabel: CURSE_CAST_LABELS.vertigo,
@@ -1704,8 +1733,8 @@ function curseCastSteps(version, marked, eyeOfHeaven) {
   const isWarlord = isWarlordVersion(version);
   // C02.D: the three DOS builds store a battle curse in `BATTLE_UNIT.Combat_Effects`, not in a
   // scalar record field. C02.M: the two modern builds store one in
-  // `BaseUnits[].CombatEnchantmentFlags`. Shatter is migrated on both families, Weakness on
-  // modern, and Vertigo/Mind Storm on DOS; the remaining cells keep their scalar until their rows close.
+  // `BaseUnits[].CombatEnchantmentFlags`. Shatter and Weakness are migrated on both families,
+  // and Vertigo/Mind Storm on DOS; the remaining cells keep their scalar until their rows close.
   const dos = isDOSVersion(version);
   // The body every one of them has: the mark is the value, and the immunities on the record at
   // this position are the gate. Written once so a step cannot fire without the gate that admits
@@ -1714,9 +1743,10 @@ function curseCastSteps(version, marked, eyeOfHeaven) {
     when: u => !!marked[key] && !curseRefusedByImmunity(u, key, version, eyeOfHeaven),
     apply: u => { u[key] = true; } });
   return [
-    // PROVENANCE[weakness:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=Modern spells.ini [162] in each build fixes EnchantmentID=13 and CastingLocation=255, with group 13 in base CoM2 and 14 in Warlord. F250.2 locates the combat flag store and recalculation merge. Units.RecalculateUnits.pas:2273 and Warlord UnitCalc.CAS consume the aggregate. DOS still uses the scalar pending C02.D.b. The mark-as-landed assumption remains the shared deliberate deviation.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
+    // PROVENANCE[weakness:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=Both halves are located. DOS SPELLDAT record 162 is class 13, Death realm and effect mask 0x0020 on all three builds. F322 reconstructs its target, repeat, versioned Death-Immunity gate and generic Combat_Effects writer, while unitcalc.c:3777-3806 consumes the bit. Modern spells.ini [162] fixes EnchantmentID=13 and CastingLocation=255. F250.2 locates the combat flag store and recalculation merge. The mark-as-landed assumption remains the shared deliberate deviation.; pointer=Reference docs/DOS reconstructed/F322.evidence.md
     statStep({ id: 'weakness:cast', phase: 'debuffs',
-      ...(dos ? cast('weakness') : modernWeaknessCastBody(version, marked, eyeOfHeaven)) }),
+      ...(dos ? dosWeaknessCastBody(version, marked, eyeOfHeaven)
+        : modernWeaknessCastBody(version, marked, eyeOfHeaven)) }),
     // PROVENANCE[blackSleep:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=Modern spells.ini [165] in both builds fixes group 13, EnchantmentID=46 and combat-only CastingLocation=255. F250.2 locates the combat flag store and merge, and ApplyAttack, DamageSpells and RecalculateUnits read the calculated aggregate. DOS A32 owns the generic class13/16 battle store, and named binding remains open. The mark-as-landed assumption is the shared deliberate deviation.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
     statStep({ id: 'blackSleep:cast', phase: 'debuffs',
       ...(dos ? cast('blackSleep') : modernBlackSleepCastBody(version, marked, eyeOfHeaven)) }),
@@ -2096,8 +2126,9 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
 // and com1:0x907DC all test `BUE_SHATTER`. No build reuses a slot here, so a raw-bit read answers
 // the same question everywhere and no `versions` list is needed.
 //
-// C03.D adds the three Warp Creature bits; C03.D.b adds Vertigo's 0x0001 and C03.D.c adds
-// Mind Storm's 0x0008. Black Sleep and Weakness retain scalar DOS cast steps.
+// C02.D.b adds Weakness's 0x0020. C03.D adds the three Warp Creature bits; C03.D.b adds
+// Vertigo's 0x0001 and C03.D.c adds Mind Storm's 0x0008. Black Sleep retains a scalar DOS cast
+// step.
 //
 // C10.a.D adds `haste`, and it is the **first beneficial** effect in this word. That is the
 // engine's arrangement rather than a reclassification: `unitcalc.c`:107-118 is one bit list, and
@@ -2120,6 +2151,10 @@ const DOS_COMBAT_EFFECT_FIELDS = Object.freeze({
   // (`A32.evidence.md` calls it a dword; `A32_spell_effect_mask` reads `uint16_t`, `combat.c`:1620)
   // the field at `131:0x822E5` (`A32.evidence.md`, *Data binding*; `combat.c`:1780).
   shatter: 0x0010,
+  // C02.D.b. SPELLDAT record 162 names Weakness as class 13 with effect mask 0x0020 in all
+  // three DOS builds. F322 reconstructs the generic writer's OR into `Combat_Effects`; the
+  // consumer tests `BUE_WEAKNESS` in unitcalc.c:3777-3806 on those same builds.
+  weakness: 0x0020,
   // C03.D. Warp Creature's three, bound the same way twice over. `unitcalc.c`:113-115 names
   // `BUE_WARPED_ATTACK` `0x0080`, `BUE_WARPED_DEFENSE` `0x0100` and `BUE_WARPED_RESIST` `0x0200`
   // from the consumer side, and F250.3's reconstruction of the spell's own writer at `0xAE020`

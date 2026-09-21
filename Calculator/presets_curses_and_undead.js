@@ -1828,6 +1828,46 @@ definePresets({
     b: { race: 'Barbarian', hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
   },
+  // C02.D.b. Weakness is a qualified DOS cast on all three builds. The two MoM engines subtract
+  // 2; CoM 1 subtracts 3. The immunity pair pins the source's deliberate version split: record
+  // 162 takes the Death-Immunity refusal in 1.31/1.60 and bypasses it in CoM 1.
+  weaknessCastAdmittedMoM131: {
+    desc: 'C02.D.b. MoM 1.31 Weakness through qualified cast execution: SPELLDAT record 162 writes BUE_WEAKNESS 0x0020 into BATTLE_UNIT.Combat_Effects, and unitcalc.c:3777-3806 subtracts 2 from melee 5. Three dice at 30% against no defence: mean 0.900, sd sqrt(3*0.3*0.7)=0.794.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk: 5, hp: 10, abilities: { weakness: true } },
+    b: { race: 'Barbarian', def: 0, hp: 10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
+  },
+  weaknessCastAdmittedMoM160: {
+    desc: 'C02.D.b. CP 1.60 uses the same record-162 Combat_Effects 0x0020 store and the same melee -2 consumer as 1.31. Melee 5 becomes 3 dice at 30%: mean 0.900, sd 0.794.',
+    version: V_MOM_CP,
+    a: { race: 'Barbarian', atk: 5, hp: 10, abilities: { weakness: true } },
+    b: { race: 'Barbarian', def: 0, hp: 10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
+  },
+  weaknessCastAdmittedCoM1: {
+    desc: 'C02.D.b. CoM 1 record 162 writes the same BUE_WEAKNESS 0x0020 battle bit; its consumer subtracts 3 from melee 5. Two dice at 30%: mean 0.600, sd 0.648.',
+    version: V_COM,
+    a: { race: 'Barbarian', atk: 5, hp: 10, abilities: { weakness: true } },
+    b: { race: 'Barbarian', def: 0, hp: 10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
+  },
+  weaknessDeathImmunityRefusedMoM131: {
+    desc: 'C02.D.b. MoM 1.31 record 162 takes its Death-realm immunity refusal before the Combat_Effects write. Innate Death Immunity leaves melee 5 untouched: five dice at 30%, mean 1.500, sd 1.025.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk: 5, hp: 10,
+      abilities: { weakness: true, deathImmunity: true } },
+    b: { race: 'Barbarian', def: 0, hp: 10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.025 },
+  },
+  weaknessDeathImmunityBypassedCoM1: {
+    desc: 'C02.D.b. CoM 1 explicitly skips the realm-immunity blocks for spell 0xA2, so Death Immunity does not refuse Weakness. The admitted 0x0020 bit subtracts 3 from melee 5: mean 0.600, sd 0.648.',
+    version: V_COM,
+    a: { race: 'Barbarian', atk: 5, hp: 10,
+      abilities: { weakness: true, deathImmunity: true } },
+    b: { race: 'Barbarian', def: 0, hp: 10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
+  },
   // C02.M. The four rows below are what make the *modern* Shatter migration falsifiable, and the
   // corpus had nothing that could have done it: `magicImmunityGatesShatter`
   // (`presets_warlord_effects.js`) was the only CoM2 Shatter card, its run stays flat - for two

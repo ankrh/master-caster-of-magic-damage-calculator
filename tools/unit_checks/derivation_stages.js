@@ -774,6 +774,42 @@ function runCastExecutionChecks(ctx) {
     assert(state.calculated.units[0].EnchantmentFlags.EncWeakness,
       `${version}: recalculation merges Weakness into the consumer's aggregate`);
   }
+  // C02.D.b. The DOS sibling shares one native bit across the three builds, but not one
+  // Death-Immunity answer. Keep these structural claims in the existing cast-execution suite:
+  // the numeric fixtures measure all three consumers and both sides of the version split.
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    const supplied = baseUnitInput({ version, atk: 5,
+      identity: { templateId: 50, baseRace: 'High Men' },
+      markedAbilities: { weakness: true } });
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'weakness');
+    assert(request, `${version}: a marked DOS Weakness states a cast request`);
+    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+    const admissions = state.events.filter(event => event.kind === 'admission');
+    assert(admissions[0].admitted && !admissions[1].admitted,
+      `${version}: Weakness occupies Combat_Effects and refuses a repeat`);
+    assertEqual(state.calculated.Combat_Effects & 0x0020, 0x0020,
+      `${version}: Weakness writes literal BUE_WEAKNESS 0x0020`);
+    assertEqual(state.calculated.atk, version === 'com_6.08' ? 2 : 3,
+      `${version}: continuation reaches the versioned Weakness consumer`);
+    assertEqual(state.events.filter(event => event.kind === 'application').length, 1,
+      `${version}: the refused repeat never applies its source write`);
+
+    const immune = { ...supplied, innateAbilities: { magicImmunity: true } };
+    const magicDenied = ctx.deriveUnitStats(immune).castExecution;
+    const magicAdmission = magicDenied.admissions.find(event => event.kind === 'admission'
+      && event.requestId.endsWith('weakness:0'));
+    assert(magicAdmission && !magicAdmission.admitted,
+      `${version}: innate Magic Immunity refuses Weakness at admission`);
+
+    const deathImmune = { ...supplied, innateAbilities: { deathImmunity: true } };
+    const deathResult = ctx.deriveUnitStats(deathImmune).castExecution;
+    const deathAdmission = deathResult.admissions.find(event => event.kind === 'admission'
+      && event.requestId.endsWith('weakness:0'));
+    assertEqual(deathAdmission.admitted, version === 'com_6.08',
+      `${version}: Death Immunity follows record 162's build-specific bypass`);
+  }
   // Black Sleep's combat, spell-damage and immobility readers ask the calculated
   // aggregate. The combat cast continuation must produce it after the source write.
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {

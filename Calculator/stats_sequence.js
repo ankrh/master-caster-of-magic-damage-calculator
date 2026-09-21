@@ -1900,7 +1900,7 @@ function magicCalcBinaryStatSteps(ctx) {
     statStep({ id: 'weakness', phase: 'c', writes: ['atk', ...strengthFields],
       when: (u, runCtx) => (isModernVersion(version)
         ? unitEnchantmentPresent(u, version, 'weakness', runCtx.base)
-        : !!u.weakness),
+        : dosCombatEffectPresent(u, 'weakness')),
       apply: (u, runCtx) => {
         if (hasMeleeAttackAt(runCtx)) u.atk += isCoMPlusVersion(version) ? -3 : -2;
         for (const c of channels) {
