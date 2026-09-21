@@ -377,7 +377,9 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'debuffs:rust:material': SCOPE_WARLORD,
   // The nine curse flags an immunity can refuse, each the cast's own permanent write, gated on the
   // immunities standing on the record at this phase (`curseCastSteps`, `stats_identity.js`).
-  // `nausea` is Warlord's alone: it is a `UnitCalcPre.CAS` effect with no spell record.
+  // `nausea` is Warlord's alone. Its backing record is Conjuring Pact [343],
+  // EnchantmentID 94 (`spells.ini`); UnitCalcPre.CAS reads the base combat flag.
+  // This cast step is still a synthetic permanent carrier pending C13 migration.
   'debuffs:blackSleep:cast': SCOPE_ALL,
   'debuffs:mindStorm:cast': SCOPE_ALL,
   'debuffs:nausea:cast': SCOPE_WARLORD,
