@@ -778,16 +778,16 @@ definePresets({
       abilities: { vertigo: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
-  vertigoCastToBlockCoM1: {
-    desc: 'C03.D.b. CoM 1 reads BUE_VERTIGO and lowers To Block by ten points; one 30% attack die against one 20% block die deals 0.240 damage on average.',
+  vertigoCastNoLocalRebuildCoM1: {
+    desc: 'F330. CoM 1 stores BUE_VERTIGO but its named successful continuation has no local rebuild, so the current one-die defense remains at 30% To Block for this click: one 30% attack die deals 0.210 damage on average. The later consumer still reads the stored bit when a recalculation occurs.',
     version: V_COM,
     a: { atk: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
     b: { def: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { vertigo: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.240, sdDmgToB: 0.427 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.210, sdDmgToB: 0.407 },
   },
-  vertigoCastRefusedMagicImmunityMoM131: {
-    desc: 'C03.D.b. A cast request against an innately Magic-Immune Sky Drake is refused before Combat_Effects 0x0001 is written. Its 20 melee and 20 breath dice keep their roster 60% To Hit, dealing 24.000 damage on average; an admitted Vertigo would lower them to 40% and 16.000.',
+  vertigoCastResistedMagicImmunityMoM131: {
+    desc: 'F330. The target screen admits Vertigo against an innately Magic-Immune Sky Drake, then Magic Immunity guarantees failure at the later resistance stage before Combat_Effects 0x0001 is written. Its 20 melee and 20 breath dice keep their roster 60% To Hit, dealing 24.000 damage on average; a successful Vertigo would lower them to 40% and 16.000.',
     version: V_MOM_131,
     aUnitName: 'Sky Drake',
     a: { abilities: { vertigo: true } },
@@ -831,13 +831,13 @@ definePresets({
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.250, sdDmgToB: 0.433 },
   },
-  vertigoRangedHitCoM: {
-    desc: 'CoM Vertigo: -30% To Hit on ranged attacks. Both To Hit fields are lifted by 20, putting the common hitchance field at 50 so the penalty is subtracted above the 10% floor the modern clamp applies to that field before the per-channel sum (Units.RecalculateUnits.pas:2456-2480): 50 - 30 = 20, so missile 1 vs 0 def → 0.2 dmg. Left at the default 30 the floor absorbs every version\'s penalty and MoM, CoM2 and CoM 1 all print 0.3. Probability is the subject here, so the +70% determinism convention deliberately does not apply.',
+  vertigoRangedNoLocalRebuildCoM1: {
+    desc: 'F330. CoM 1 stores BUE_VERTIGO but performs no local recalculation on the named cast continuation, so the current ranged hit chance remains 50% for this click and missile 1 vs 0 defense deals 0.500 damage. A later recalculation consumes the bit and subtracts 30 percentage points.',
     version: V_COM,
     a: { race: 'Barbarian', rtbType:'missile', rtb:1, toHitMod:20, toHitRtbMod:20, hp:10, abilities: { vertigo: true } },
     b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.200, sdDmgToB: 0.400 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.500, sdDmgToB: 0.500 },
   },
   vertigoDefenseMoM: {
     desc: 'MoM Vertigo: -1 defense. Defender 1 def with 100% block loses the die entirely, so 1 guaranteed hit deals 1 dmg',

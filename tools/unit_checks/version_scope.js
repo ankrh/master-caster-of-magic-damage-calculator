@@ -438,7 +438,7 @@ function runCanonicalVersionScopeChecks(ctx) {
     for (const source of ['innateAbilities', 'markedAbilities']) {
     assertEqual(!!curseGated({ [source]: { magicImmunity: true }, markedAbilities: {
       ...(source === 'markedAbilities' ? { magicImmunity: true } : {}), vertigo: true, weakness: true } }, version).vertigo,
-      false, `[${source}] ` + (`Magic Immunity refuses Vertigo in ${version}`));
+      false, `[${source}] ` + (`the shared flat curse gate blocks Vertigo in ${version}`));
     assertEqual(!!curseGated({ [source]: { magicImmunity: true }, markedAbilities: {
       ...(source === 'markedAbilities' ? { magicImmunity: true } : {}), blackPrayer: true } }, version).blackPrayer,
       true, `[${source}] ` + (`Magic Immunity leaves the bypass list alone in ${version} (${source})`));

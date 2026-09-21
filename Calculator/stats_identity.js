@@ -1455,14 +1455,13 @@ function markedImmunitySteps(marked) {
   ];
 }
 
-// Whether the immunities standing on the record at this step's own position refuse the curse.
-// This predicate is the single audited home of the refusal mechanism: both engine families make
-// the target's resistance unreachable for any spell carrying a realm, so the roll cannot fail.
-// The nine `debuffs:*:cast` steps below apply it rather than restating its citation, which is why
-// each of them is UNVERIFIED for its own write and none of them repeats these spans (F244.3b
-// review, findings 4 and 5). F250.4 establishes local engine Illusion-refusal predicates;
-// equivalence to this pre-cast flag/True Sight shortcut still depends on record and schedule
-// migration. The spans below remain the Magic Immunity resistance mechanism alone.
+// Whether the immunities standing on the record at this step's own position block the curse on
+// the temporary flat path and on handlers whose named stages have not been separated. The nine
+// `debuffs:*:cast` steps below keep that defensive gate rather than restating its citation.
+// A qualified named handler may be more exact: F330 admits DOS Vertigo past the target screen and
+// records Magic Immunity as a later guaranteed resistance failure before this step is invoked.
+// F250.4 establishes local engine Illusion-refusal predicates; equivalence to this positioned
+// flag/True Sight shortcut still depends on each remaining record and schedule migration.
 // `record` is the sequence record — `magicImmunity` and `illusionImmunity` are seeded by the
 // template phase and `trueSight` is written by `buffs:trueSight:cast`, all of which rank ahead of every
 // `debuffs` step, so the answer is a positioned read rather than a projection of the finished set.
@@ -1796,7 +1795,7 @@ function curseCastSteps(version, marked, eyeOfHeaven) {
     statStep({ id: 'shatter:cast', phase: 'debuffs',
       ...(dos ? dosShatterCastBody(version, marked, eyeOfHeaven)
         : modernShatterCastBody(version, marked, eyeOfHeaven)) }),
-    // PROVENANCE[vertigo:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=DOS SPELLDAT record 53 identifies Vertigo as class 13 with effect mask 0x0001 in all three builds, matching the generic class-13 battle Combat_Effects OR at 131:0x822E5 and the recalculation consumers in unitcalc.c:3761-3774. Named runtime binding, full admission and post-store continuation remain open. F250.2 establishes modern BaseUnits.CombatEnchantmentFlags stores and recalculation aggregation. Modern runtime installation and full admission remain open. The card mark is assumed landed by the calculator convention.; pointer=Reference docs/DOS reconstructed/F250.3.reconciliation.md
+    // PROVENANCE[vertigo:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F324 closes the DOS named player binding, target-screen repeat/Illusions refusal, later Magic-Immunity resistance failure, generic Combat_Effects 0x0001 store and build-specific continuation. F250.2 establishes modern BaseUnits.CombatEnchantmentFlags stores and recalculation aggregation, but modern runtime installation and full admission remain open. The card mark is assumed landed by the calculator convention when no evidenced guaranteed failure applies.; pointer=Reference docs/DOS reconstructed/F324.evidence.md
     statStep({ id: 'vertigo:cast', phase: 'debuffs',
       ...(dos ? dosVertigoCastBody(version, marked, eyeOfHeaven) : cast('vertigo')) }),
     // C03.D. The three Warp Creature steps below take the evidenced battle store on the three DOS

@@ -846,6 +846,69 @@ function runCastExecutionChecks(ctx) {
     assert(deathAdmission && !deathAdmission.admitted,
       `${version}: Death Immunity refuses Black Sleep before the native store`);
   }
+  // F330. Vertigo's player-screen admission and later resistance result are separate ledger
+  // events. Existing-effect and Illusions Immunity refusals stop at the screen; Magic Immunity
+  // admits selection and then guarantees resistance failure. Only a successful store reaches the
+  // F324 continuation, whose local constructor/battlefield pair is absent in CoM 1.
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    const supplied = baseUnitInput({ version, atk: 5,
+      identity: { templateId: 50, baseRace: 'High Men' },
+      markedAbilities: { vertigo: true } });
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'vertigo');
+    assert(request, `${version}: a marked DOS Vertigo states a cast request`);
+    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+    const admissions = state.events.filter(event => event.kind === 'admission');
+    const resolutions = state.events.filter(event => event.kind === 'resolution');
+    assert(admissions[0].admitted && !admissions[1].admitted,
+      `${version}: the target screen admits the first Vertigo and refuses its occupied repeat`);
+    assertEqual(admissions[0].reads.map(read => read.field).join(','), 'Combat_Effects,Attribs_1',
+      `${version}: target-screen admission reads the native repeat and Illusions fields only`);
+    assertEqual(resolutions.length, 1, `${version}: only the screen-admitted Vertigo reaches resistance`);
+    assert(resolutions[0].stage === 'resistance' && resolutions[0].succeeded,
+      `${version}: ordinary Vertigo records assumed resistance success separately from admission`);
+    assertEqual(state.calculated.Combat_Effects & 0x0001, 0x0001,
+      `${version}: successful resistance writes literal BUE_VERTIGO 0x0001`);
+    const requestRoutines = state.execution.invocations
+      .filter(invocation => invocation.requestId === request.id)
+      .map(invocation => invocation.routine);
+    assertEqual(requestRoutines.includes('dos.constructor.toMask'), version !== 'com_6.08',
+      `${version}: Vertigo follows F324's build-specific local constructor continuation`);
+    assertEqual(requestRoutines.includes('dos.battlefield.toMask'), version !== 'com_6.08',
+      `${version}: Vertigo follows F324's build-specific local battlefield continuation`);
+    assert(!requestRoutines.includes('dos.cast.aggregation'),
+      `${version}: the three common opaque calls do not become a modelled aggregation pass`);
+
+    const magicInput = { ...supplied, innateAbilities: { magicImmunity: true } };
+    const magicProgram = ctx.buildUnitCastProgram(version);
+    const magicState = ctx.createCastState(version, magicProgram.prepare(magicInput));
+    const magicRequest = ctx.unitCastRequests(magicInput).find(item => item.key === 'vertigo');
+    ctx.executeCastRequests(magicState, magicProgram, [magicRequest]);
+    const magicAdmission = magicState.events.find(event => event.kind === 'admission');
+    const magicResolution = magicState.events.find(event => event.kind === 'resolution');
+    assert(magicAdmission.admitted,
+      `${version}: Magic Immunity does not refuse Vertigo at the target screen`);
+    assert(magicResolution && magicResolution.stage === 'resistance' && !magicResolution.succeeded,
+      `${version}: Magic Immunity fails Vertigo at the later resistance stage`);
+    assertEqual(magicResolution.reads.map(read => read.field).join(','), 'Attribs_1',
+      `${version}: resistance records its own native Magic-Immunity read`);
+    assertEqual(magicState.calculated.Combat_Effects & 0x0001, 0,
+      `${version}: failed resistance reaches neither the Vertigo store nor its continuation`);
+    assertEqual(magicState.events.filter(event => event.kind === 'application').length, 0,
+      `${version}: resistance failure is not misreported as a source-layer application`);
+
+    const illusionInput = { ...supplied, innateAbilities: { illusionImmunity: true } };
+    const illusionProgram = ctx.buildUnitCastProgram(version);
+    const illusionState = ctx.createCastState(version, illusionProgram.prepare(illusionInput));
+    const illusionRequest = ctx.unitCastRequests(illusionInput).find(item => item.key === 'vertigo');
+    ctx.executeCastRequests(illusionState, illusionProgram, [illusionRequest]);
+    const illusionAdmission = illusionState.events.find(event => event.kind === 'admission');
+    assert(illusionAdmission && !illusionAdmission.admitted,
+      `${version}: Illusions Immunity refuses Vertigo at the target screen`);
+    assertEqual(illusionState.events.filter(event => event.kind === 'resolution').length, 0,
+      `${version}: a target-screen refusal never reaches resistance`);
+  }
   // Black Sleep's combat, spell-damage and immobility readers ask the calculated
   // aggregate. The combat cast continuation must produce it after the source write.
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {

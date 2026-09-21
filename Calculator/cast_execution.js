@@ -81,23 +81,42 @@ function executeCastRequests(state, program, requests) {
     if (program.beforeRequest) program.beforeRequest(state, request);
     const handler = program.handlers[request.key];
     if (!handler) throw new Error(`cast execution: missing handler ${request.key}`);
-    const reads = [];
-    const read = (recordName, field) => {
+    const admissionReads = [];
+    const readAdmission = (recordName, field) => {
       const value = requiredCastField(state[recordName], field, recordName);
       const snapshot = copyStatInvocationValue(value);
-      reads.push({ record: recordName, field, value: snapshot });
+      admissionReads.push({ record: recordName, field, value: snapshot });
       return snapshot;
     };
-    const admission = handler.admit(state, request, read);
+    const admission = handler.admit(state, request, readAdmission);
     if (!admission || typeof admission.admitted !== 'boolean' || typeof admission.reason !== 'string') {
       throw new Error(`cast execution: ${request.key} returned no explicit admission result/reason`);
     }
     state.events.push(Object.freeze({ kind: 'admission', requestId: request.id,
-      executionIndex: state.execution.nextExecutionIndex++, reads: Object.freeze(reads),
+      executionIndex: state.execution.nextExecutionIndex++, reads: Object.freeze(admissionReads),
       admitted: admission.admitted, reason: admission.reason }));
     if (!admission.admitted) {
       if (handler.refused) handler.refused(state, request, admission);
       continue;
+    }
+    if (handler.resolve) {
+      const resolutionReads = [];
+      const readResolution = (recordName, field) => {
+        const value = requiredCastField(state[recordName], field, recordName);
+        const snapshot = copyStatInvocationValue(value);
+        resolutionReads.push({ record: recordName, field, value: snapshot });
+        return snapshot;
+      };
+      const resolution = handler.resolve(state, request, readResolution, admission);
+      if (!resolution || typeof resolution.stage !== 'string' || !resolution.stage
+          || typeof resolution.succeeded !== 'boolean' || typeof resolution.reason !== 'string') {
+        throw new Error(`cast execution: ${request.key} returned no explicit resolution stage/result/reason`);
+      }
+      state.events.push(Object.freeze({ kind: 'resolution', stage: resolution.stage,
+        requestId: request.id, executionIndex: state.execution.nextExecutionIndex++,
+        reads: Object.freeze(resolutionReads), succeeded: resolution.succeeded,
+        reason: resolution.reason }));
+      if (!resolution.succeeded) continue;
     }
     // Store/no-op status comes from the executed writes. An unchanged store does not suppress
     // its continuation, and a rejected request does not enter an admitted continuation.
@@ -1800,6 +1819,18 @@ function continueDosCombatCast(state, routines, request) {
 // opaque calls have no established calculator-modelled write, so this function does not invent
 // one. The Combat_Effects bit itself remains live for every out-of-chain reader without a rebuild.
 function continueDosBlackSleepCast(state, routines, request) {
+  if (isCoM1Version(state.version)) return;
+  runDosConstructor(state, routines, request);
+  runDosBattlefield(state, routines, request);
+}
+
+// F324's successful Vertigo tail has the same visible version split as Black Sleep, but it is
+// independently evidenced: the three calls common to every build remain opaque and establish no
+// calculator-modelled write. MoM 1.31 and CP 1.60 then call BU_Construct and
+// BU_Apply_Battlefield_Effects; CoM 1 exits the local extent without aggregation or either pass.
+// Byte +0x07 preservation surrounds the MoM calls in the binary, but movement is outside the
+// calculator's model, so there is no state here to snapshot or restore.
+function continueDosVertigoCast(state, routines, request) {
   if (isCoM1Version(state.version)) return;
   runDosConstructor(state, routines, request);
   runDosBattlefield(state, routines, request);
@@ -4492,18 +4523,32 @@ function buildUnitCastProgram(version) {
       make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
       program.handlers[key] = {
         admit: (state, request, read) => {
-          const record = {
-            magicImmunity: read('calculated', 'magicImmunity'),
-            illusionImmunity: read('calculated', 'illusionImmunity'),
-            enchantments: read('calculated', 'enchantments'),
-          };
-          if (curseRefusedByImmunity(record, key, version, false)) {
-            return { admitted: false, reason: `${key} is refused by an immunity standing on the target` };
+          const effects = read('calculated', 'Combat_Effects');
+          if (dosCombatEffectPresent({ Combat_Effects: effects }, key)) {
+            return { admitted: false,
+              reason: 'Vertigo already stands in the battle-unit effect word' };
           }
-          return { admitted: true, reason: 'landed class-13 curse with no refusing immunity' };
+          const attribs = read('calculated', 'Attribs_1');
+          if (attribs & DOS_CAST_NATIVE_ATTRIBS_1_BITS.illusionImmunity) {
+            return { admitted: false,
+              reason: 'target-screen Illusions Immunity refuses Vertigo' };
+          }
+          return { admitted: true,
+            reason: 'target screen admits Vertigo: no repeat or Illusions Immunity refusal' };
+        },
+        // F324 separates the player screen from Combat_Resistance_Check. The calculator's
+        // landed-curse convention supplies ordinary success; Magic Immunity's +30 adjustment is
+        // the evidenced exceptional outcome and guarantees failure after selection.
+        resolve: (state, request, read) => {
+          const attribs = read('calculated', 'Attribs_1');
+          return attribs & DOS_CAST_NATIVE_ATTRIBS_1_BITS.magicImmunity
+            ? { stage: 'resistance', succeeded: false,
+              reason: 'Magic Immunity guarantees Vertigo resistance failure after target selection' }
+            : { stage: 'resistance', succeeded: true,
+              reason: 'landed-curse convention assumes the admitted Vertigo passes resistance' };
         },
         writeRoutine: `${key}.write`,
-        continue: (state, request) => continueDosCombatCast(state, routines, request),
+        continue: (state, request) => continueDosVertigoCast(state, routines, request),
       };
     }
   }
@@ -5050,7 +5095,7 @@ function qualifyUnitCastInputs(input, program) {
     } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
         && dosC03VertigoKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
-        evidence: 'Reference docs/DOS reconstructed/F250.3.reconciliation.md' };
+        evidence: 'Reference docs/DOS reconstructed/F324.evidence.md' };
     } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
         && dosC03MindStormKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
