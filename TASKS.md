@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 16 | **C02.D.c** | `enchantment:blackSleep` (131,160,C1) and its out-of-chain consumers. Split out of C02.D. |
 | 17 | **F330** | Make DOS Vertigo preserve the evidenced admission/resistance stages and version-specific continuation. Faithfulness; uses F324. |
 | 18 | **F331** | Make DOS Mind Storm preserve the evidenced target-screen/resolver stages and version-specific continuation. Faithfulness; uses F325. |
 | 20 | **C10.b.D** | Focus Magic. Needs F326; exact cell and acceptance remain in the filed plan. |

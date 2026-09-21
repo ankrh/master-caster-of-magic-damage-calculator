@@ -1497,7 +1497,7 @@ function curseRefusedByImmunity(record, key, version, eyeOfHeaven) {
 // (`tools/unit_checks/ability_origins.js`) guard against treating a template statement as a cast.
 // The seed's positioned-write check verifies producer availability, a separate claim.
 //
-// Shatter has no scalar carrier left on any build: C02.D gave the three DOS builds
+// Shatter and Black Sleep have no scalar carrier left on any build: C02.D/C02.D.c gave the three DOS builds
 // the evidenced battle store `BATTLE_UNIT.Combat_Effects`
 // (`dosShatterCastBody`, `DOS_COMBAT_EFFECT_FIELDS`) and C02.M gives the two modern ones
 // `BaseUnits[].CombatEnchantmentFlags[EncShatter]` (`modernShatterCastBody`). Rust's qualified handler writes native EncRust
@@ -1566,6 +1566,32 @@ function dosWeaknessCastBody(version, marked, eyeOfHeaven) {
       && !dosCombatEffectPresent(u, 'weakness'),
     apply: u => {
       u.Combat_Effects = (u.Combat_Effects | dosCombatEffectFieldFor('weakness')) >>> 0;
+    },
+  };
+}
+
+// C02.D.c. Black Sleep is record 165 (0xA5), class 13, Death realm, with effect mask 0x0040
+// in all three DOS builds. F323 binds the named player cast to the generic Combat_Effects store.
+// Unlike Weakness, CoM 1 has no spell-id exception here: Death Immunity refuses Black Sleep on
+// every DOS build. The successful resistance roll remains represented by the shared landed-curse
+// convention rather than simulated here.
+function dosBlackSleepDeathImmunityRefuses(record) {
+  if (Number.isInteger(record.Attribs_1)) return !!(record.Attribs_1 & 0x0040);
+  // Temporary flat execution has no native Attribs_1 record. Keep its logical projection only
+  // until F279.5 removes that path; qualified cast execution always reads the native word above.
+  return !!record.deathImmunity;
+}
+
+function dosBlackSleepCastBody(version, marked, eyeOfHeaven) {
+  return {
+    sourceId: 'blackSleep', sourceLabel: CURSE_CAST_LABELS.blackSleep,
+    writes: ['Combat_Effects'], recordValues: true,
+    when: u => !!marked.blackSleep
+      && !curseRefusedByImmunity(u, 'blackSleep', version, eyeOfHeaven)
+      && !dosBlackSleepDeathImmunityRefuses(u)
+      && !dosCombatEffectPresent(u, 'blackSleep'),
+    apply: u => {
+      u.Combat_Effects = (u.Combat_Effects | dosCombatEffectFieldFor('blackSleep')) >>> 0;
     },
   };
 }
@@ -1733,7 +1759,7 @@ function curseCastSteps(version, marked, eyeOfHeaven) {
   const isWarlord = isWarlordVersion(version);
   // C02.D: the three DOS builds store a battle curse in `BATTLE_UNIT.Combat_Effects`, not in a
   // scalar record field. C02.M: the two modern builds store one in
-  // `BaseUnits[].CombatEnchantmentFlags`. Shatter and Weakness are migrated on both families,
+  // `BaseUnits[].CombatEnchantmentFlags`. Shatter, Weakness and Black Sleep are migrated on both families,
   // and Vertigo/Mind Storm on DOS; the remaining cells keep their scalar until their rows close.
   const dos = isDOSVersion(version);
   // The body every one of them has: the mark is the value, and the immunities on the record at
@@ -1747,9 +1773,10 @@ function curseCastSteps(version, marked, eyeOfHeaven) {
     statStep({ id: 'weakness:cast', phase: 'debuffs',
       ...(dos ? dosWeaknessCastBody(version, marked, eyeOfHeaven)
         : modernWeaknessCastBody(version, marked, eyeOfHeaven)) }),
-    // PROVENANCE[blackSleep:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=Modern spells.ini [165] in both builds fixes group 13, EnchantmentID=46 and combat-only CastingLocation=255. F250.2 locates the combat flag store and merge, and ApplyAttack, DamageSpells and RecalculateUnits read the calculated aggregate. DOS A32 owns the generic class13/16 battle store, and named binding remains open. The mark-as-landed assumption is the shared deliberate deviation.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
+    // PROVENANCE[blackSleep:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=Both named stores are located. DOS F323 binds SPELLDAT record 165 to class 13, Death realm, effect mask 0x0040, the repeat and Death-Immunity refusals, the generic Combat_Effects store and the versioned immediate continuation. Modern spells.ini [165] fixes group 13, EnchantmentID=46 and combat-only CastingLocation=255, and F250.2 locates that combat flag store and merge. The mark-as-landed assumption remains the shared deliberate deviation.; pointer=Reference docs/DOS reconstructed/F323.evidence.md
     statStep({ id: 'blackSleep:cast', phase: 'debuffs',
-      ...(dos ? cast('blackSleep') : modernBlackSleepCastBody(version, marked, eyeOfHeaven)) }),
+      ...(dos ? dosBlackSleepCastBody(version, marked, eyeOfHeaven)
+        : modernBlackSleepCastBody(version, marked, eyeOfHeaven)) }),
     // C02.D and C02.M. **Neither arm of this step is the undifferentiated flag write any more.**
     // The DOS arm writes `BUE_SHATTER` into `BATTLE_UNIT.Combat_Effects`, the store A32 located,
     // at the rank the class-13/16 resolver makes it; the modern arm writes `EncShatter` into
@@ -2126,9 +2153,8 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
 // and com1:0x907DC all test `BUE_SHATTER`. No build reuses a slot here, so a raw-bit read answers
 // the same question everywhere and no `versions` list is needed.
 //
-// C02.D.b adds Weakness's 0x0020. C03.D adds the three Warp Creature bits; C03.D.b adds
-// Vertigo's 0x0001 and C03.D.c adds Mind Storm's 0x0008. Black Sleep retains a scalar DOS cast
-// step.
+// C02.D.b adds Weakness's 0x0020 and C02.D.c adds Black Sleep's 0x0040. C03.D adds the three
+// Warp Creature bits; C03.D.b adds Vertigo's 0x0001 and C03.D.c adds Mind Storm's 0x0008.
 //
 // C10.a.D adds `haste`, and it is the **first beneficial** effect in this word. That is the
 // engine's arrangement rather than a reclassification: `unitcalc.c`:107-118 is one bit list, and
@@ -2155,6 +2181,11 @@ const DOS_COMBAT_EFFECT_FIELDS = Object.freeze({
   // three DOS builds. F322 reconstructs the generic writer's OR into `Combat_Effects`; the
   // consumer tests `BUE_WEAKNESS` in unitcalc.c:3777-3806 on those same builds.
   weakness: 0x0020,
+  // C02.D.c. SPELLDAT record 165 names Black Sleep as class 13, Death realm, with effect mask
+  // 0x0040 in all three builds. F323 binds the named player admission and successful generic OR
+  // store to this same BATTLE_UNIT.Combat_Effects bit. Combat and direct-spell readers consume
+  // the bit without a recalculation-produced scalar.
+  blackSleep: 0x0040,
   // C03.D. Warp Creature's three, bound the same way twice over. `unitcalc.c`:113-115 names
   // `BUE_WARPED_ATTACK` `0x0080`, `BUE_WARPED_DEFENSE` `0x0100` and `BUE_WARPED_RESIST` `0x0200`
   // from the consumer side, and F250.3's reconstruction of the spell's own writer at `0xAE020`

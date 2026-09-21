@@ -810,6 +810,42 @@ function runCastExecutionChecks(ctx) {
     assertEqual(deathAdmission.admitted, version === 'com_6.08',
       `${version}: Death Immunity follows record 162's build-specific bypass`);
   }
+  // C02.D.c. DOS Black Sleep has its own named class-13 binding and continuation. The first
+  // attempt writes literal BUE_BLACK_SLEEP; repeat occupancy and Death Immunity refuse before
+  // that store on every build. F323 then splits the immediate tail: 1.31/1.60 run constructor
+  // and battlefield passes, while CoM 1 performs no local rebuild. The numeric fixtures exercise
+  // the published combat readers; these assertions pin the carrier and schedule they cannot see.
+  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+    const supplied = baseUnitInput({ version, atk: 5,
+      identity: { templateId: 50, baseRace: 'High Men' },
+      markedAbilities: { blackSleep: true } });
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'blackSleep');
+    assert(request, `${version}: a marked DOS Black Sleep states a cast request`);
+    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+    const admissions = state.events.filter(event => event.kind === 'admission');
+    assert(admissions[0].admitted && !admissions[1].admitted,
+      `${version}: Black Sleep occupies Combat_Effects and refuses a repeat`);
+    assertEqual(state.calculated.Combat_Effects & 0x0040, 0x0040,
+      `${version}: Black Sleep writes literal BUE_BLACK_SLEEP 0x0040`);
+    assert(ctx.deriveUnitStats(supplied).abilities.blackSleep,
+      `${version}: the DOS battle carrier publishes to every out-of-chain reader`);
+    const requestRoutines = state.execution.invocations
+      .filter(invocation => invocation.requestId === request.id)
+      .map(invocation => invocation.routine);
+    assertEqual(requestRoutines.includes('dos.constructor.toMask'), version !== 'com_6.08',
+      `${version}: Black Sleep follows F323's build-specific local constructor continuation`);
+    assertEqual(requestRoutines.includes('dos.battlefield.toMask'), version !== 'com_6.08',
+      `${version}: Black Sleep follows F323's build-specific local battlefield continuation`);
+
+    const deathImmune = { ...supplied, innateAbilities: { deathImmunity: true } };
+    const deathResult = ctx.deriveUnitStats(deathImmune).castExecution;
+    const deathAdmission = deathResult.admissions.find(event => event.kind === 'admission'
+      && event.requestId.endsWith('blackSleep:0'));
+    assert(deathAdmission && !deathAdmission.admitted,
+      `${version}: Death Immunity refuses Black Sleep before the native store`);
+  }
   // Black Sleep's combat, spell-damage and immobility readers ask the calculated
   // aggregate. The combat cast continuation must produce it after the source write.
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {

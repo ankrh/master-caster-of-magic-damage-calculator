@@ -1868,6 +1868,30 @@ definePresets({
     b: { race: 'Barbarian', def: 0, hp: 10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
   },
+  // C02.D.c. MoM 1.31's Black Sleep group above now reaches the qualified cast path. These two
+  // rows cover the other DOS builds, whose immediate continuations differ even though all three
+  // publish the same battle bit directly to combat.
+  blackSleepCastAdmittedMoM160: {
+    desc: 'C02.D.c. CP 1.60 record 165 writes BUE_BLACK_SLEEP 0x0040, then runs its local constructor/battlefield continuation. The published bit makes strength 5 exact Doom damage through Defense 5 and suppresses the sleeper counterattack.',
+    version: V_MOM_CP,
+    a: { race: 'Barbarian', atk: 5, hp: 10 },
+    b: { race: 'Barbarian', atk: 5, def: 5, hp: 10, abilities: { blackSleep: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
+  },
+  blackSleepCastAdmittedCoM1: {
+    desc: 'C02.D.c. CoM 1 record 165 writes BUE_BLACK_SLEEP 0x0040 and has no local constructor/battlefield rebuild after the common opaque calls. Combat reads the battle bit directly: strength 5 deals exact 5 through Defense 5 and the sleeper cannot counterattack.',
+    version: V_COM,
+    a: { race: 'Barbarian', atk: 5, hp: 10 },
+    b: { race: 'Barbarian', atk: 5, def: 5, hp: 10, abilities: { blackSleep: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
+  },
+  blackSleepDosSpellDamageDoomMoM131: {
+    desc: 'C02.D.c. DOS spell damage reads BUE_BLACK_SLEEP directly: melee strength 1 and Immolation strength 4 both become exact Doom damage through Defense 100, for deterministic total 5.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk: 1, toHitMod: 70, hp: 10, abilities: { immolation: true } },
+    b: { race: 'Barbarian', def: 100, hp: 10, abilities: { blackSleep: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
+  },
   // C02.M. The four rows below are what make the *modern* Shatter migration falsifiable, and the
   // corpus had nothing that could have done it: `magicImmunityGatesShatter`
   // (`presets_warlord_effects.js`) was the only CoM2 Shatter card, its run stays flat - for two

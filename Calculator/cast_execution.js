@@ -944,7 +944,7 @@ function dosC01KeyInScope(version, source, key) {
   return isMoMVersion(version)
     && DOS_C01_CONCEALMENT_CAST_KEYS.includes(key);
 }
-// C02.D: Shatter and Weakness, every DOS build's. These migrated **battle curses**
+// C02.D: Shatter, Weakness and Black Sleep, every DOS build's. These migrated **battle curses**
 // and the first DOS cast whose store is not the enchantment word: `BATTLE_UNIT.Combat_Effects`
 // has one home, `DOS_COMBAT_EFFECT_FIELDS` in `stats_identity.js`, and this helper repeats none of
 // it.
@@ -952,13 +952,12 @@ function dosC01KeyInScope(version, source, key) {
 // There is no version narrowing, unlike C01.D's and C04.D's neighbours above: all three builds
 // allocate the same `Combat_Effects` bit for the same spell, so no build reuses the slot.
 //
-// The admission is neither the non-class form those rows take nor C08.D's class-15 form. Shatter
-// has a recorded SPELLDAT class — 16, the mundane curse, record 88's `+0x15` byte in all three
-// `SPELLDAT.LBX` files (A32, *Data binding*) — and the human cast dispatches that class to target
-// type 11, whose whole predicate is the enemy/race pair in `A32_human_shatter_target`
-// (`combat.c`:1753-1764). `dosShatterTargetClassAdmitted` is the one home for the race half and
-// the one home for why the enemy half is satisfied by construction here.
-const DOS_C02_BATTLE_CURSE_CAST_KEYS = Object.freeze(['shatter', 'weakness']);
+// The admissions are neither the non-class form those rows take nor C08.D's class-15 form.
+// Shatter is class 16 / target type 11 and adds the normal-race term held in
+// `dosShatterTargetClassAdmitted`. Weakness and Black Sleep are class 13 / target type 10;
+// F322/F323 bind their repeat and Death-Immunity terms. The enemy-controller term is satisfied by
+// construction for all three because the calculator is deriving the curse target's card.
+const DOS_C02_BATTLE_CURSE_CAST_KEYS = Object.freeze(['shatter', 'weakness', 'blackSleep']);
 function dosC02KeyInScope(version, source, key) {
   if (isModernVersion(version)) return false;
   // An enchantment-drawer control with no innate half, so only the marked context states a cast.
@@ -1789,6 +1788,19 @@ function initializeDosCastState(state, routines) {
 function continueDosCombatCast(state, routines, request) {
   if (isCoM1Version(state.version)) invokeCastRoutine(state, routines, 'dos.cast.aggregation',
     { slots: state.external.modeledUnitCount }, request);
+  runDosConstructor(state, routines, request);
+  runDosBattlefield(state, routines, request);
+}
+
+// F323's Black Sleep continuation differs from the common DOS cast continuation. MoM 1.31 and
+// CP 1.60 locally reconstruct the battle unit and apply battlefield effects after the successful
+// store; CoM 1 exits the reconstructed local extent after three opaque calls and performs neither
+// local pass. The direct status=4 and movement=0 writes, the post-pass movement preservation, and
+// CP/CoM's later movement-flag clear are outside the calculator's combat-stat/output domain. The
+// opaque calls have no established calculator-modelled write, so this function does not invent
+// one. The Combat_Effects bit itself remains live for every out-of-chain reader without a rebuild.
+function continueDosBlackSleepCast(state, routines, request) {
+  if (isCoM1Version(state.version)) return;
   runDosConstructor(state, routines, request);
   runDosBattlefield(state, routines, request);
 }
@@ -2648,8 +2660,7 @@ function buildUnitCastProgram(version) {
           // handler. Here the two halves of the row's key are both built: the DOS builds write
           // `Combat_Effects`, the modern ones `CombatEnchantmentFlags`, and no build is left
           // driving the flat placement off the mark.
-          shatter: false, weakness: false,
-          ...(modern ? { blackSleep: false } : {}),
+          shatter: false, weakness: false, blackSleep: false,
           // C03.D / C03.D.b: Warp Creature's three and Vertigo, cleared on DOS alone. The
           // clear does the same job Shatter's does - the admitted handlers' native writes become
           // the only route into `Combat_Effects`, and a mark left standing would let
@@ -4322,7 +4333,7 @@ function buildUnitCastProgram(version) {
       };
     }
   }
-  // C02.D: Shatter's cast, the first migrated DOS battle curse. Its native writer is the
+  // C02.D/C02.D.c: the three migrated DOS battle curses. Their native writers are the
   // `curseCastSteps` body the temporary flat placement uses, so the handler supplies admission
   // and continuation only and no second writer appears.
   //
@@ -4371,6 +4382,9 @@ function buildUnitCastProgram(version) {
           if (key === 'weakness' && dosWeaknessDeathImmunityRefuses(record, version)) {
             return { admitted: false, reason: 'Weakness is refused by Death Immunity on this DOS build' };
           }
+          if (key === 'blackSleep' && dosBlackSleepDeathImmunityRefuses(record)) {
+            return { admitted: false, reason: 'Black Sleep is refused by Death Immunity on this DOS build' };
+          }
           if (dosCombatEffectPresent(
             { Combat_Effects: read('calculated', 'Combat_Effects') }, key)) {
             return { admitted: false, reason: `${key} already stands in the battle-unit effect word` };
@@ -4395,10 +4409,13 @@ function buildUnitCastProgram(version) {
           }
           return { admitted: true, reason: key === 'shatter'
             ? 'no refusing immunity; an enemy target inside the class-16 target class'
-            : 'enemy target; no repeat, Magic Immunity, or version-applicable Death Immunity refusal' };
+            : `enemy target; no repeat, Magic Immunity, or ${key === 'weakness'
+              ? 'version-applicable ' : ''}Death Immunity refusal` };
         },
         writeRoutine: `${key}.write`,
-        continue: (state, request) => continueDosCombatCast(state, routines, request),
+        continue: key === 'blackSleep'
+          ? (state, request) => continueDosBlackSleepCast(state, routines, request)
+          : (state, request) => continueDosCombatCast(state, routines, request),
       };
     }
   }
@@ -5010,13 +5027,15 @@ function qualifyUnitCastInputs(input, program) {
         evidence: 'Reference docs/DOS reconstructed/overland.c' };
     } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
         && dosC02KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
-      // C02.D. Unlike its three DOS neighbours above this cell needs no non-class form: A32 gives
-      // the spell a recorded SPELLDAT class, 16, and its human target type, 11, so the admission
-      // is the engine's own at `combat.c`:1753-1764 / 131:0x85F0F..0x85F50. The writer is the
-      // class-13/16 resolver's OR at 131:0x822E5, and the consumer is the recompute block at
-      // 131:0x90AD1 / 160:0x90AD1 / com1:0x907DC, whose addresses the step bodies carry.
+      // C02.D/C02.D.c. A32 supplies Shatter's class-16 target form. F322/F323 supply Weakness and
+      // Black Sleep's named class-13 bindings, repeat and Death-Immunity gates, generic writer,
+      // and immediate continuation. Each consumer reads the same battle Combat_Effects word.
       program.coverage[cell.key] = { implemented: true,
-        evidence: 'Reference docs/DOS reconstructed/A32.evidence.md' };
+        evidence: cell.key.endsWith(':blackSleep')
+          ? 'Reference docs/DOS reconstructed/F323.evidence.md'
+          : (cell.key.endsWith(':weakness')
+            ? 'Reference docs/DOS reconstructed/F322.evidence.md'
+            : 'Reference docs/DOS reconstructed/A32.evidence.md') };
     } else if (!isModernVersion(input.version) && cell.category === 'markedAbilities'
         && dosC03KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C03.D. The evidence is the Method B reconstruction of the spell's own writer: SPELLDAT

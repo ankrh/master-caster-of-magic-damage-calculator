@@ -463,12 +463,15 @@ function applyDamageSpellAmplifier(damageRecord, amplified) {
 }
 
 // Which arm of the spell path a cast takes. The modern engine returns before reading Defense
-// on Magic Immunity, and Black Sleep turns the spell into Doom damage, which reads no Defense
-// either; only `rolled` scores against one. Dispatched on by `calcDamageSpellDist` below, and
+// on Magic Immunity. Both engine families let Black Sleep turn the spell into Doom damage, which
+// reads no Defense either; only `rolled` scores against one. Dispatched on by `calcDamageSpellDist` below, and
 // read by the hover chain an Immolation histogram shows so the two cannot disagree (F222.5).
 function damageSpellArm(version, targetAbilities, nonmagic = false) {
-  if (!isModernVersion(version)) return 'rolled';
-  if (hasAbil(targetAbilities, 'magicImmunity') && !nonmagic) return 'immune';
+  // The modern path exits on Magic Immunity before inspecting Black Sleep. DOS has no matching
+  // early-exit arm here, but R6.2f's spell-damage loop tests BUE_BLACK_SLEEP 0x0040 and selects
+  // automatic/Doom damage on all three builds. The order therefore differs while the Black Sleep
+  // result itself is shared.
+  if (isModernVersion(version) && hasAbil(targetAbilities, 'magicImmunity') && !nonmagic) return 'immune';
   if (hasAbil(targetAbilities, 'blackSleep')) return 'doom';
   return 'rolled';
 }
