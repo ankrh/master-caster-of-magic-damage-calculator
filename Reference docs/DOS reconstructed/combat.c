@@ -2077,6 +2077,68 @@ static int16_t F325_player_mind_storm_target_screen(int16_t battle_unit_idx)
      * locally before its opaque call and Combat_Effects store. */
     return ST_TRUE;
 }
+
+/* ===========================================================================
+ * F326 -- CoM 1 Focus Magic named player cast.
+ * Record 47 is class 1, target type 0x14 and effect mask 0x00000800. The
+ * player selector tests the union of permanent, item and battle enchantments;
+ * the resolver writes the battle enchantment carrier. Full composition and
+ * the continuation through CoM's all-slot rebuild: F326.evidence.md.
+ * ======================================================================== */
+#if BUILD == COM1
+#define F326_SPELL_FOCUS_MAGIC              0x002F
+#define F326_SPELL_CLASS_UNIT_ENCHANTMENT   0x01
+#define F326_TARGET_FRIENDLY_ENCHANTMENT    0x0014
+#define F326_UE_FOCUS_MAGIC                 0x00000800UL
+
+static int16_t F326_focus_magic_target_type(int16_t spell_class)
+{
+    if (spell_class != F326_SPELL_CLASS_UNIT_ENCHANTMENT)
+        return -1;                              /* 131:— 160:— com1:0x85C36..0x85C47 */
+    return F326_TARGET_FRIENDLY_ENCHANTMENT;   /* 131:— 160:— com1:0x85C60,0x85C66..0x85C68 */
+}
+
+static int16_t F326_player_focus_magic_admission(int16_t battle_unit_idx)
+{
+    struct s_BATTLE_UNIT __far *bu;
+    uint32_t enchantments;
+
+    if (battle_unit_idx < 0)
+        return ST_FALSE;                       /* 131:— 160:— com1:0x85E94..0x85EA3 */
+    bu = &_battle_units[battle_unit_idx];
+    if (bu->controller_idx != HUMAN_PLAYER_IDX)
+        return ST_FALSE;                       /* 131:— 160:— com1:0x85F0F..0x85F2E,
+                                                                            0x86128..0x862F6 */
+    if (F326_focus_magic_target_type(
+            A32_spell_class(F326_SPELL_FOCUS_MAGIC))
+        != F326_TARGET_FRIENDLY_ENCHANTMENT)
+        return ST_FALSE;                       /* 131:— 160:— com1:0x85C29..0x85C68,
+                                                                            0x862F9..0x8630E */
+
+    enchantments = _UNITS[bu->unit_idx].enchantments
+                 | bu->item_enchantments
+                 | bu->enchantments;          /* 131:— 160:— com1:0x85EB1..0x85F0C */
+    if (enchantments & F326_UE_FOCUS_MAGIC)
+        return ST_FALSE;                       /* 131:— 160:— com1:0x86468..0x86487 */
+    return ST_TRUE;
+}
+
+/* Called after the shared 0418:0043 prefix returns with DI=0x2F and the
+ * selected battle index still in SI. The machine code stores the unchanged
+ * high word first, then the low word that receives Focus Magic. */
+static void F326_store_focus_magic(int16_t battle_unit_idx)
+{
+    struct s_BATTLE_UNIT __far *bu = &_battle_units[battle_unit_idx];
+    uint16_t __far *words = (uint16_t __far *)&bu->enchantments;
+    uint16_t high = words[1];                  /* 131:— 160:— com1:0x82680..0x8269D */
+    uint16_t low = words[0] | (uint16_t)F326_UE_FOCUS_MAGIC;
+                                                /* 131:— 160:— com1:0x82684..0x82698 */
+
+    words[1] = high;                           /* 131:— 160:— com1:0x826A1..0x826B1 */
+    words[0] = low;                            /* 131:— 160:— com1:0x826B5..0x826B6 */
+}
+#endif
+
 extern struct s_BATTLEFIELD __far *battlefield;
 extern int8_t __far *combat_enchantments;
 extern int16_t _combat_defender_player;

@@ -556,7 +556,7 @@ These keyed entries supplement, rather than replace, each row's original admissi
 | enchantment:badMoon | C1 | X | UC C1 Bad Moon block 0x90374 -> 0x9038C, ungated resist -2; global event producer G-X |
 | enchantment:natureConjunction | C1 | X | UC C1 Nature Conjunction gate 0x9038C, body 0x90306 -> 0x9032B, live bu->race >= 15 and != rt_Death, resist/defense +2; global event producer G-X |
 | enchantment:landLinking | C1 | C | G-C |
-| enchantment:focusMagic | C1 | C | G-C |
+| enchantment:focusMagic | C1 | C | E-C named player cast: record 47 / live `0x2F`, target type `0x14`; controller byte zero and no `0x0800` in permanent/item/battle enchantments; battle-enchantment low-word write at `0x826B6`; CoM common exit reaches battlefield aggregation and the all-slot constructor/battlefield-effects loop ([F326](DOS%20reconstructed/F326.evidence.md)) |
 | enchantment:realmWard | C1 | X | Defending-city realm context in stats.js realmWardActive; city-state writer G-X |
 | enchantment:spellLock | C1 | B | G-C |
 | enchantment:guidingBeaconAura | C1 | X | G-X |

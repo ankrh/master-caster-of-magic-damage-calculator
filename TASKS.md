@@ -30,7 +30,6 @@ does not lift that pause.
 |---|---|---|
 | 15 | **C02.D.b** | `enchantment:weakness` (131,160,C1). Split out of C02.D. |
 | 16 | **C02.D.c** | `enchantment:blackSleep` (131,160,C1) and its out-of-chain consumers. Split out of C02.D. |
-| 19 | **F326** | Reconstruct CoM 1 Focus Magic's named cast binding, admission, write and continuation. Binary reconstruction; prerequisite for C10.b.D. |
 | 20 | **C10.b.D** | Focus Magic. Needs F326; exact cell and acceptance remain in the filed plan. |
 | 21 | **F327** | Reconstruct CoM 1 Spell Lock's named cast binding, admission, write and continuation. Binary reconstruction; prerequisite for C10.c.D. |
 | 22 | **C10.c.D** | Spell Lock. Needs F327; exact cell and acceptance remain in the filed plan. |
@@ -235,19 +234,6 @@ Filed out of F308.2 on 2026-09-19, approved by the user in conversation. Categor
 `Calculator/ui_card.js`:540 still spells the retired option's label when a trace step has no value,
 so the hover chain can show a string the control no longer offers. Re-derive the site and the reach
 before changing it.
-
-## F326 — CoM 1 Focus Magic named cast binding
-
-Approved 2026-09-21. Category: **binary reconstruction**. In CoM 1 `WIZARDS.EXE`, reconstruct
-Focus Magic's spell-record/runtime binding and player cast path: the complete target/admission
-predicate, exact flag-write address and destination layer, and immediate post-store continuation
-through any recalculation calls. Include the record bytes that select the path. Reuse the known
-`UE_FOCUS_MAGIC = 0x0800` consumers in `Reference docs/DOS reconstructed/unitcalc.c`:1134-1156,
-:2053-2057 and :2490-2491 and the generic permanent writer at `overland.c`:222-243; do not treat
-that generic writer as the missing named binding. The direct-cast census leaves this cell G-C at
-`Reference docs/Stat derivation control census.md`:559. Prepare an address-backed Method B packet
-of at most 1200 instructions, splitting the reconstruction if the needed extent is larger.
-C10.b.D remains open until this evidence is complete.
 
 ## F327 — CoM 1 Spell Lock named cast binding
 
