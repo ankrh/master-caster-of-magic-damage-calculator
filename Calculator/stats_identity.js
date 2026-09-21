@@ -2131,9 +2131,11 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // ($005B33E2, the ranged repeat) and again at :152 ($005B3772, the attacker gaze/breath/thrown
   // repeat), which `combat.js`:117-118 owns through the granted-ability projection.
   haste: versionScopedCarrier({ modern: 'EncHaste' }, SCOPE_MODERN),
-  // C10.b.M: both modern builds allocate EncFocusMagic=49. CoM 1's 0x0800
-  // carrier belongs to C10.b.D; its scalar path remains until that row closes.
-  focusMagic: versionScopedCarrier({ modern: 'EncFocusMagic' }, SCOPE_MODERN),
+  // C10.b.D / C10.b.M. CoM 1 allocates UE_FOCUS_MAGIC=0x0800 while both modern builds allocate
+  // EncFocusMagic=49. The two MoM builds are deliberately outside this carrier: their 0x0800 is
+  // Stone Skin. F326 binds the CoM 1 player cast to the battle `enchantments` layer and its target
+  // screen tests the union of that word, `item_enchantments` and the persistent unit word.
+  focusMagic: versionScopedCarrier({ modern: 'EncFocusMagic', dos: 0x00000800 }, SCOPE_COM_PLUS),
   spellLock: versionScopedCarrier({ modern: 'EncSpellLock' }, SCOPE_MODERN),
 });
 
@@ -3008,13 +3010,17 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
     // PROVENANCE[haste:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=the Haste cast's own writer is located in no supported source on any of the five builds, and C10.a.D did not locate it either - what that row established is the DOS *store*, `BUE_HASTE` 0x0800 in `BATTLE_UNIT.Combat_Effects`, bound consumer-side by `combat.c`:3743/:3848/:4004/:4066 and producer-side only by the unrelated hero-item power at `unitcalc.c`:3418, so the census keeps this cell at G-C. On the modern side C10.a.M located the spell record and not the writer: `spells.ini` [77] is `SpellTypeGroup=1`, `EnchantmentID=15` in both builds, with `CastingLocation=255` base and 6 Warlord, and `EncHaste`=15 with the two calculated-record repeat gates at `Combat.PerformAttacks.pas`:95/$005B33E2 and :152/$005B3772 - but the cast's own store into `BaseUnits[].CombatEnchantmentFlags` is reconstructed in no supported source. What the scripts do reconstruct is a *training* write of the same flag - `CreateUnit.CAS!HASEVILPRESENCE!+75 "SETENCHANTMENTFLAG(U,EncHaste,ABase,1)"`, which is training:temporalDrive and not this step - and reads of it on neighbouring units at `UnitCalcPre.CAS!NOZOMBIEMASTERY!+42 "%AND (GETENCHANTMENTFLAG(UNITONTILE(P,OX,OY,N),EncHaste,1)>0)"`, which prove the permanent record carries the flag but not that a cast is what put it there. The corpus's other EncHaste writers are a different record: `COSpell.CAS~"SETCOMBATENCHANTMENTFLAG(TU,EncHaste,1,1)"` (Power of Sorcery) and `SpellMysticSurge.CAS~"SETCOMBATENCHANTMENTFLAG(TU,EncHaste,ABase,1)"` set the *combat* enchantment flag, which is not the permanent one this step writes, and base CoM2's only writer is the same Mystic Surge line. The four non-Warlord engines have no reconstructed permanent writer at all, and no source makes the card's mark evidence that the cast landed - the calculator's own assumption, stated in CLAUDE.md under Damage calculator purpose and non-goals, the paragraph beginning `Generally, the calculator should assume that unit curses have succeeded`; pointer=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS
     statStep({ id: 'haste:cast', phase: 'buffs',
       ...(isCoM2 ? modernHasteCastBody(version, cast) : dosHasteCastBody(cast)) }),
-    // PROVENANCE[focusMagic:cast]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=the generic group-1 stores are reconstructed at F250.2, but a marked card still assumes the requested cast landed; pointer=Reference docs/Caster binary/F250.2.overland-store.evidence.md
-    ...(isCoM2 ? [statStep({ id: 'focusMagic:cast', phase: 'buffs',
+    // PROVENANCE[focusMagic:cast]: UNVERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F326 proves CoM 1 record 47's player admission, battle-layer 0x0800 store and named constructor-before-battlefield continuation, but the automatic/AI selector and three post-store opaque call bodies remain unreconstructed, while the modern generic group-1 stores are reconstructed at F250.2 and a marked modern card still assumes the requested cast landed; pointer=Reference docs/DOS reconstructed/F326.evidence.md
+    ...(isCoMPlusVersion(version) ? [statStep({ id: 'focusMagic:cast', phase: 'buffs',
       sourceId: 'focusMagic', sourceLabel: 'Focus Magic',
-      writes: [isWarlord ? 'CombatEnchantmentFlags' : 'OverlandEnchantmentFlags'],
+      writes: [isCoM2 ? (isWarlord ? 'CombatEnchantmentFlags' : 'OverlandEnchantmentFlags') : 'enchantments'],
       recordValues: true, when: () => !!cast.focusMagic,
       apply: u => {
-        u[isWarlord ? 'CombatEnchantmentFlags' : 'OverlandEnchantmentFlags'].EncFocusMagic = true;
+        if (isCoM2) {
+          u[isWarlord ? 'CombatEnchantmentFlags' : 'OverlandEnchantmentFlags'].EncFocusMagic = true;
+        } else {
+          u.enchantments = (u.enchantments | 0x00000800) >>> 0;
+        }
       } })] : []),
     // C10.c.M: [54] is group 1, CastingLocation 1 and EnchantmentID 26 in both
     // modern records. The generic overland group-1 writer sets the persistent

@@ -548,7 +548,7 @@ const STEP_VERSION_SCOPES = Object.freeze({
   // builds, so its cast carrier is Warlord-scoped where the blade/wind pair above is not.
   'buffs:fieryFury:cast': SCOPE_WARLORD,
   'c:focusMagic': SCOPE_COM_PLUS,
-  'buffs:focusMagic:cast': SCOPE_MODERN,
+  'buffs:focusMagic:cast': SCOPE_COM_PLUS,
   'c:giantStrength': SCOPE_MOM,
   'c:goodMoon': SCOPE_MODERN,
   'c:guardian': SCOPE_COM_PLUS,

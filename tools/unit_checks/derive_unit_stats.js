@@ -783,8 +783,10 @@ function runDeriveUnitStatsChecks(ctx) {
     'CoM 1 Flame Blade adds 2 before Focus Magic applies its minimum of 3');
   assertEqual(com1FlameBeforeFocus.statTrace
     .filter(step => ['level', 'weapon', 'flameBlade', 'focusMagic'].includes(step.id))
-    .map(step => step.id).join(','), 'flameBlade,focusMagic',
-  'CoM 1 trace preserves Flame Blade before Focus Magic when no other step mutates');
+    // C10.b.D gives Focus Magic its own earlier request/continuation. Inspect the final pass,
+    // after the later Flame Blade request has landed, to pin the recompute's internal order.
+    .slice(-2).map(step => step.id).join(','), 'flameBlade,focusMagic',
+  'CoM 1 final trace preserves Flame Blade before Focus Magic when no other step mutates');
 
   const com1MaterialOrder = ctx.deriveUnitStats(baseUnitInput({
     version: 'com_6.08', weapon: 'mithril', markedAbilities: { focusMagic: true },

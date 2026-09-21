@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="720" viewBox="0 0 1180 720" role="img" aria-labelledby="title desc">
+  <title id="title">C10.b.D CoM 1 Focus Magic bounded player-cast flow</title>
+  <desc id="desc">The selected player battle unit is admitted only for controller zero and no Focus Magic bit in the permanent, item, and battle carrier union. The resolver writes the battle layer, followed by a bounded modeled aggregation, constructor, and battlefield sequence. Opaque calls and AI selection are outside the proven domain.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#24415b"/></marker>
+    <style>
+      .bg{fill:#f7f4ed}.box{fill:#fff;stroke:#24415b;stroke-width:2}.proven{fill:#e4f3eb}.model{fill:#e7eef8}.boundary{fill:#eee;stroke:#777;stroke-dasharray:7 5}.reject{fill:#fae6e2;stroke:#8d3428}.t{font:16px system-ui,sans-serif;fill:#172736}.h{font:bold 19px system-ui,sans-serif;fill:#172736}.small{font:14px system-ui,sans-serif;fill:#35495b}.arrow{stroke:#24415b;stroke-width:2;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect class="bg" width="1180" height="720"/>
+  <text class="h" x="40" y="42">C10.b.D — CoM 1 Focus Magic, proven player path and modeled boundary</text>
+
+  <rect class="box proven" x="40" y="80" rx="12" width="215" height="92"/>
+  <text class="h" x="58" y="110">SPELLDAT record 47</text>
+  <text class="t" x="58" y="137">class 1 · target 0x14</text>
+  <text class="small" x="58" y="158">selected battle unit</text>
+
+  <path class="arrow" d="M255 126 H312"/>
+  <rect class="box proven" x="312" y="70" rx="12" width="305" height="132"/>
+  <text class="h" x="330" y="101">Player admission</text>
+  <text class="t" x="330" y="130">controller_idx == 0</text>
+  <text class="t" x="330" y="157">and (permanent | item | battle)</text>
+  <text class="t" x="330" y="182">&amp; 0x0800 == 0</text>
+
+  <path class="arrow" d="M617 126 H680"/>
+  <rect class="box proven" x="680" y="80" rx="12" width="245" height="92"/>
+  <text class="h" x="698" y="110">Resolver store</text>
+  <text class="t" x="698" y="138">battle enchantments |= 0x0800</text>
+  <text class="small" x="698" y="159">not persistent generic writer</text>
+
+  <path class="arrow" d="M465 202 V258 H280"/>
+  <rect class="box reject" x="80" y="235" rx="12" width="200" height="80"/>
+  <text class="h" x="98" y="266">Refuse / re-prompt</text>
+  <text class="small" x="98" y="290">owner or any carrier fails</text>
+
+  <path class="arrow" d="M802 172 V245"/>
+  <rect class="box boundary" x="680" y="245" rx="12" width="245" height="88"/>
+  <text class="h" x="698" y="275">Three opaque calls</text>
+  <text class="small" x="698" y="300">bodies unreconstructed;</text>
+  <text class="small" x="698" y="319">no semantics inferred</text>
+
+  <path class="arrow" d="M802 333 V386"/>
+  <rect class="box model" x="645" y="386" rx="12" width="315" height="112"/>
+  <text class="h" x="663" y="417">Bounded calculator continuation</text>
+  <text class="t" x="663" y="445">CoM aggregation → constructor</text>
+  <text class="t" x="663" y="472">→ battlefield effects</text>
+  <text class="small" x="663" y="492">one modeled unit; named order only</text>
+
+  <path class="arrow" d="M645 442 H565"/>
+  <rect class="box proven" x="275" y="375" rx="12" width="290" height="134"/>
+  <text class="h" x="293" y="407">Consumers after rebuild</text>
+  <text class="t" x="293" y="436">c:focusMagic stat transformation</text>
+  <text class="t" x="293" y="463">weapon-material secondary veto</text>
+  <text class="t" x="293" y="490">Supreme Light / publication</text>
+
+  <rect class="box boundary" x="40" y="575" rx="12" width="1100" height="105"/>
+  <text class="h" x="60" y="607">Unproven boundaries retained</text>
+  <text class="t" x="60" y="636">Automatic/AI target selection · opaque call bodies · full global all-slot machine-state equivalence · clear/dispel path</text>
+  <text class="small" x="60" y="661">Version scope: CoM 1 only. MoM 0x0800 is Stone Skin; modern Focus Magic remains under its existing C10.b.M path.</text>
+</svg>

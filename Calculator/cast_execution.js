@@ -1051,6 +1051,12 @@ function dosC10aKeyInScope(version, source, key) {
   if (source !== 'markedAbilities') return false;
   return DOS_C10A_HASTE_CAST_KEYS.includes(key);
 }
+// C10.b.D is intentionally narrower than Haste's DOS scope. CoM 1 record 47 is Focus Magic and
+// F326 binds its player selector and class-1 resolver; the two MoM builds reuse enchantment bit
+// 0x0800 for Stone Skin and therefore cannot enter this handler.
+function dosC10bKeyInScope(version, source, key) {
+  return isCoM1Version(version) && source === 'markedAbilities' && key === 'focusMagic';
+}
 // C10.a.M: the modern half of the same cell, and it is the **better evidenced of the two**, which
 // is the row's finding. Its DOS sibling has no located record at all and inherits its admission as
 // convention; here `spells.ini` [77] Haste is present in both shipped files and supplies the four
@@ -2247,6 +2253,8 @@ function selectUnitCastExecution(input) {
   // absence.
   const dosC10aDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     dosC10aKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  const dosC10bDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    dosC10bKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // C10.a.M: the modern counterpart, the same key off each build's own [77] record. The control is
   // the same plain boolean, so `contextValueIsActive` is again the right reader.
   const modernC10aDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
@@ -2278,7 +2286,7 @@ function selectUnitCastExecution(input) {
     || (isWarlordVersion(input.version) && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
-    || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
+    || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
     || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || dosG04Domain || modernG04Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -2454,6 +2462,9 @@ function unitCastDomain(input) {
       // modern clause stands beside this one: C10.a.M owns the modern cell, so a modern card
       // marking the key keeps falling through to the reasons list below.
       if (dos && dosC10aKeyInScope(input.version, source, key)) continue;
+      // C10.b.D: the narrower CoM 1-only Focus Magic path proven by F326. The MoM builds must
+      // fall through because the same enchantment slot is Stone Skin there.
+      if (dos && dosC10bKeyInScope(input.version, source, key)) continue;
       // C10.a.M: the same key on the two modern builds, each off its own `spells.ini` [77] row.
       if (!dos && modernC10aKeyInScope(input.version, source, key)) continue;
       if (!dos && modernC10bKeyInScope(input.version, source, key)) continue;
@@ -2720,7 +2731,11 @@ function buildUnitCastProgram(version) {
           // `CombatEnchantmentFlags[EncHaste]` and the DOS ones `Combat_Effects`, and no build is
           // left driving the flat placement off the mark.
           haste: false,
-          ...(modern ? { focusMagic: false, spellLock: false } : {}),
+          // C10.b.D clears Focus Magic on CoM 1 too: the request is absent from the source-step
+          // environment and only the admitted handler may write the battle carrier. MoM remains
+          // untouched because its same numeric slot is Stone Skin, not Focus Magic.
+          ...(isCoMPlusVersion(version) ? { focusMagic: false } : {}),
+          ...(modern ? { spellLock: false } : {}),
           ...(version === 'com2_1.05.11' ? { bloodLust: false } : {}),
           // C01.M: Resist Magic, cleared on the two modern builds alone and for the same reason.
           // The DOS builds hold the carrier too, but the key is not an admitted cast there - C01.D
@@ -4858,6 +4873,37 @@ function buildUnitCastProgram(version) {
       };
     }
   }
+  // C10.b.D. CoM 1 SPELLDAT record 47 is the class-1 Focus Magic spell. F326's player selector
+  // admits only a selected controller-zero battle unit whose permanent, item and battle
+  // enchantment union lacks UE_FOCUS_MAGIC 0x0800. Its resolver writes that bit to the battle
+  // layer (`BATTLE_UNIT.enchantments`), not the separate generic permanent writer's unit layer.
+  //
+  // After three opaque calls, the evidenced path reaches Calc_Battlefield_Bonuses, whose named
+  // sequence is the all-slot constructor before battlefield effects. `continueDosCombatCast`
+  // represents that order for the calculator's one modeled unit: CoM aggregation, constructor,
+  // battlefield. It does not claim the opaque bodies or global all-slot machine state are
+  // equivalent; no reconstructed calculator-visible write from those bodies is invented here.
+  if (isCoM1Version(version)) {
+    const key = 'focusMagic';
+    const field = unitEnchantmentFieldFor(key, version);
+    const sourceStep = permanentCastFlagSteps(version, { [key]: true }, true)
+      .find(step => step.sourceId === key);
+    make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
+    program.handlers[key] = {
+      admit: (state, request, read) => {
+        if (read('calculated', 'controller_idx') !== 0) {
+          return { admitted: false, reason: 'selected battle-unit controller is not zero' };
+        }
+        const present = read('persistent', 'enchantments')
+          | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
+        return { admitted: !(present & field.dos), reason: present & field.dos
+          ? 'Focus Magic is already present on a permanent, item or battle carrier'
+          : 'controller-zero selected battle unit has no three-carrier Focus Magic collision' };
+      },
+      writeRoutine: `${key}.write`,
+      continue: (state, request) => continueDosCombatCast(state, routines, request),
+    };
+  }
   // Warlord [47] admits the combat arm and uses the shared group-1 generic
   // combat store. Base CoM2's [47] is handled by the overland route above.
   if (isWarlordVersion(version)) {
@@ -5126,6 +5172,14 @@ function qualifyUnitCastInputs(input, program) {
       // inherited non-class DOS form and the handler block above says so.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/combat.c' };
+    } else if (cell.category === 'markedAbilities'
+        && dosC10bKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C10.b.D. F326 closes CoM 1 record 47's player-side target selection, three-carrier
+      // collision gate, battle-layer store and the named constructor-before-battlefield tail.
+      // Automatic/AI selection and the three opaque post-store call bodies stay outside the
+      // qualified domain and are not assigned semantics here.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/DOS reconstructed/F326.evidence.md' };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC02KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C02.M's per-build records supply each spell's group, enchantment id and

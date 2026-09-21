@@ -1076,6 +1076,62 @@ function runCastExecutionChecks(ctx) {
     assertEqual(state.events.filter(event => event.kind === 'application').length, 1,
       `${version}: the occupied second cast never writes its source again`);
   }
+  // C10.b.D. F326 closes CoM 1 Focus Magic's complete bounded player path. Unlike Haste above,
+  // the spell uses the enchantment-word three-carrier gate and writes the battle layer, and
+  // unlike the two MoM builds the 0x0800 slot means Focus Magic here rather than Stone Skin.
+  {
+    const version = 'com_6.08';
+    const supplied = baseUnitInput({ version, atk: 5,
+      identity: { baseRace: 'High Men', baseFantastic: false },
+      markedAbilities: { focusMagic: true } });
+    assertEqual(ctx.selectUnitCastExecution(supplied).qualification().mode, 'cast',
+      'CoM 1 Focus Magic alone selects the implemented cast program');
+    const ordered = ctx.unitCastRequests({ ...supplied,
+      markedAbilities: { haste: true, focusMagic: true, bless: true } }).map(item => item.key);
+    assert(ordered.indexOf('haste') < ordered.indexOf('focusMagic')
+      && ordered.indexOf('focusMagic') < ordered.indexOf('bless'),
+      'CoM 1 Focus Magic retains the manifest ruling between Haste and Bless');
+
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'focusMagic');
+    assert(request, 'CoM 1 marked Focus Magic states a cast request');
+    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+    const admissions = state.events.filter(event => event.kind === 'admission');
+    assert(admissions[0].admitted && !admissions[1].admitted,
+      'CoM 1 Focus Magic admits a clear friendly target and refuses its occupied repeat');
+    assertEqual(state.calculated.enchantments & 0x0800, 0x0800,
+      'CoM 1 Focus Magic writes literal UE_FOCUS_MAGIC 0x0800 to the battle enchantment layer');
+    assertEqual(state.persistent.enchantments & 0x0800, 0,
+      'CoM 1 Focus Magic does not use the separate persistent generic-writer layer');
+    assert(program.publish(state).abilities.focusMagic,
+      'CoM 1 Focus Magic publishes from the landed carrier rather than the cleared request mark');
+    const names = state.execution.invocations
+      .filter(invocation => invocation.requestId === request.id).map(invocation => invocation.routine);
+    const aggregation = names.indexOf('dos.cast.aggregation');
+    const constructor = names.indexOf('dos.constructor.toMask');
+    const battlefield = names.indexOf('dos.battlefield.toMask');
+    assert(aggregation >= 0 && aggregation < constructor && constructor < battlefield,
+      'CoM 1 Focus Magic models the named aggregation/constructor/battlefield order');
+    assertEqual(state.events.filter(event => event.kind === 'application').length, 1,
+      'the refused Focus Magic repeat cannot replay the battle-layer writer or continuation');
+
+    for (const collision of ['persistent', 'item', 'battle', 'controller']) {
+      const refusedProgram = ctx.buildUnitCastProgram(version);
+      const refused = ctx.createCastState(version, refusedProgram.prepare(supplied));
+      refusedProgram.initialize(refused);
+      if (collision === 'persistent') refused.persistent.enchantments |= 0x0800;
+      if (collision === 'item') refused.calculated.item_enchantments |= 0x0800;
+      if (collision === 'battle') refused.calculated.enchantments |= 0x0800;
+      if (collision === 'controller') refused.calculated.controller_idx = 1;
+      const admission = refusedProgram.handlers.focusMagic.admit(refused, request,
+        (record, field) => refused[record][field]);
+      assert(admission && !admission.admitted,
+        `CoM 1 Focus Magic refuses the sourced ${collision} target condition`);
+      assertEqual(refused.trace.filter(event => event.id === 'focusMagic:cast').length, 0,
+        `testing the CoM 1 Focus Magic ${collision} refusal invokes no writer`);
+    }
+  }
   // C10.a.M. The modern Haste cast, whose structural claims no preset can reach either, and they
   // are not the same two as the DOS sibling's above:
   //

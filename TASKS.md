@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 20 | **C10.b.D** | Focus Magic. Needs F326; exact cell and acceptance remain in the filed plan. |
 | 21 | **F327** | Reconstruct CoM 1 Spell Lock's named cast binding, admission, write and continuation. Binary reconstruction; prerequisite for C10.c.D. |
 | 22 | **C10.c.D** | Spell Lock. Needs F327; exact cell and acceptance remain in the filed plan. |
 | 23 | **F328** | Reconstruct CoM 1 Mystic Surge's named cast binding, admission, write and continuation. Binary reconstruction; prerequisite for C10.d.D. |

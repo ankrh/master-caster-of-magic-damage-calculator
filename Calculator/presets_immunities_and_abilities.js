@@ -1164,7 +1164,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   focusMagicConvertsZeroThrownCoM: {
-    desc: 'Focus Magic (CoM 1): a Thrown template is excluded from arm 1 by `base_rt <> RAT_THROWN` (com1:0x8F829) and from arm 2 by `> RAT_THROWN` (com1:0x8F839), so it falls to arm 3 whatever its strength — retyped to shot type 34 and floored at 3 (com1:0x8F840, com1:0x8F84C). Ranged mode at 100% To Hit → 3.0. Gating the conversion on positive Thrown strength leaves the unit with no ranged attack for 0.0, which is also what removing Focus Magic gives.',
+    desc: 'C10.b.D Focus Magic through the qualified CoM 1 player cast (mode: cast): F326 admits this controller-zero target with an empty permanent/item/battle union, writes UE_FOCUS_MAGIC 0x0800 to the battle enchantment layer, and the bounded constructor-before-battlefield continuation reaches the existing consumer. A Thrown template is excluded from arm 1 by `base_rt <> RAT_THROWN` (com1:0x8F829) and from arm 2 by `> RAT_THROWN` (com1:0x8F839), so it falls to arm 3 whatever its strength — retyped to shot type 34 and floored at 3 (com1:0x8F840, com1:0x8F84C). Ranged mode at 100% To Hit → 3.0. Gating the conversion on positive Thrown strength leaves the unit with no ranged attack for 0.0, which is also what removing Focus Magic gives. Existing-carrier refusals and the Haste/Focus/Bless request ruling are structural checks because neither has a distinct published numeric result.',
     version: V_COM,
     a: { race: 'Barbarian', rtbType:'thrown', rtb:0, toHitRtbMod:70, hp:10, abilities: { focusMagic: true } },
     b: { race: 'Barbarian', hp:10 },

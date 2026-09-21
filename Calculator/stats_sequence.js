@@ -1544,8 +1544,8 @@ function magicCalcBinaryStatSteps(ctx) {
     statStep({ id: 'focusMagic', phase: 'c',
       writes: [...strengthFields, 'doomGaze', ...(isCoM1 ? ['gaze'] : []),
         ...rangedTypeFields, ...thrownTypeFields],
-      when: u => isCoM2
-        ? unitEnchantmentPresent(u, version, 'focusMagic') : focusMagicActive,
+      when: (u, runCtx) => unitEnchantmentPresent(
+        u, version, 'focusMagic', runCtx.base),
       // `runCtx`, not `ctx`: the enclosing name is this file's derivation context, while the
       // runner passes the sequence context that carries the permanent record.
       apply: (u, runCtx) => {
@@ -2239,7 +2239,7 @@ function magicCalcBinaryStatSteps(ctx) {
     // engine takes it — after Warp Resist and Darkness, before Tactician (0x90992-0x90A53).
     // PROVENANCE[supremeLight]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:24:b1236fda671c45bc369f8550 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:21:57c5217db1d984c019548cee
     statStep({ id: 'supremeLight', phase: 'c', writes: ['def', 'atk', ...strengthFields],
-      when: u => isCoM1 && supremeLightEligibleAt(u, recordContext),
+      when: (u, runCtx) => isCoM1 && supremeLightEligibleAt(u, recordContext, runCtx),
       apply: u => {
         u.def += Math.trunc(u.res / 3);
         u.atk += 2;
@@ -2759,16 +2759,16 @@ function postHookStatSteps(ctx) {
     // Ranged field and after the region-`e` floor has settled a field an ungated decrement drove
     // below zero.
     statStep({ id: 'supremeLight', phase: 'e', writes: ['def', 'atk', ...strengthFields],
-      when: u => !isCoM1
-        && (supremeLightEligibleAt(u, recordContext)
-          || channels.some(c => supremeLightEligibleAt(u, c))),
+      when: (u, runCtx) => !isCoM1
+        && (supremeLightEligibleAt(u, recordContext, runCtx)
+          || channels.some(c => supremeLightEligibleAt(u, c, runCtx))),
       apply: (u, runCtx) => {
-        if (supremeLightEligibleAt(u, recordContext)) {
+        if (supremeLightEligibleAt(u, recordContext, runCtx)) {
           u.def += Math.floor(Math.max(0, u.res) / 3);
           if (hasMeleeAttackAt(runCtx)) u.atk += 2;
         }
         for (const c of channels) {
-          if (supremeLightEligibleAt(u, c) && isRangedFieldSlot(u, c)
+          if (supremeLightEligibleAt(u, c, runCtx) && isRangedFieldSlot(u, c)
             && u[c.strengthField] > 0) {
             u[c.strengthField] += 2;
           }

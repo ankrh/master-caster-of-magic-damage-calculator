@@ -2339,8 +2339,11 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Supreme Light's eligibility is a live read of the record's ranged type at the block's own
   // position — region `e` in CoM2/Warlord, after CoM 1's Warp block in CoM 1. The write is
   // `PROVENANCE[supremeLight]` (`stats_sequence.js`).
-  const supremeLightEligibleAt = (u, context) => supremeLightActiveForUnit(
-    abilities, unitTypeAt(u), version,
+  const focusMagicPresentAt = (u, runCtx) => isCoMPlusVersion(version)
+    && unitEnchantmentPresent(u, version, 'focusMagic', runCtx?.base || statRecord);
+  const supremeLightEligibleAt = (u, context, runCtx) => supremeLightActiveForUnit(
+    focusMagicPresentAt(u, runCtx) ? { ...abilities, focusMagic: true } : abilities,
+    unitTypeAt(u), version,
     { liveRangedType: u[context.rangedTypeField], baseRangedType: context.rtbTypeRaw });
   // Heavenly Light's material tail and Holy Weapon write the same two secondary thresholds, on
   // the same two gates, so one factory states both (stats_sequence.js).
@@ -2394,33 +2397,33 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // none of it even though the block runs before the conversion at com1:0x8F7E6 and the record
   // still carries the physical type here. The enchantment flag is what the engine tests, not the
   // type the conversion will later write.
-  const materialSecondaryOpen = !(isCoM1 && focusMagicActive);
+  const materialSecondaryOpenAt = (u, runCtx) => !(isCoM1 && focusMagicPresentAt(u, runCtx));
   // `wpn` is the material's bonus row, read off the record at this step's own position:
   // `training:weaponQuality` (and, in Warlord, `training:artificer`) put the quality there
   // and `debuffs:rust:material` may have cleared it, which is the state both engines' material gate asks about.
   const weaponMaterialBonus = u => weaponBonus(u.weaponMaterial);
-  const weaponHitRanged = (u, context) => (weaponMaterialBonus(u).toHit !== 0
-    && materialSecondaryOpen
+  const weaponHitRanged = (u, context, runCtx) => (weaponMaterialBonus(u).toHit !== 0
+    && materialSecondaryOpenAt(u, runCtx)
     && isNonMagicalRangedFieldSlot(u, context) ? weaponMaterialBonus(u).toHit : 0);
   // `if Units[i].thrown > 0 then Inc(Units[i].hitchancethrown, …)`
   // (Units.RecalculateUnits.pas:660-662): the modern threshold is gated on the **calculated**
   // Thrown strength at this position, which by `c:weapon` has already seen region `b` and
   // `c:focusMagic`. The DOS body writes `ranged_tohit++` inside its one type-only gate
   // (`unitcalc.c`, 131:0x8F0DD) and makes no strength test at all.
-  const weaponHitThrown = (u, context) => (weaponMaterialBonus(u).toHit !== 0
-    && materialSecondaryOpen
+  const weaponHitThrown = (u, context, runCtx) => (weaponMaterialBonus(u).toHit !== 0
+    && materialSecondaryOpenAt(u, runCtx)
     && slotHasThrown(u, context) && (!isCoM2 || u[context.strengthField] > 0)
     ? weaponMaterialBonus(u).toHit : 0);
-  const weaponHitWrite = (u, target) => {
+  const weaponHitWrite = (u, target, runCtx) => {
     const kind = target.kindAt(u);
     for (const context of target.contexts) {
       if (!isCoM2) {
-        const value = weaponHitRanged(u, context) + weaponHitThrown(u, context);
+        const value = weaponHitRanged(u, context, runCtx) + weaponHitThrown(u, context, runCtx);
         if (value !== 0) return value;
         continue;
       }
-      const value = kind === 'thrown' ? weaponHitThrown(u, context)
-        : kind === 'ranged' ? weaponHitRanged(u, context) : 0;
+      const value = kind === 'thrown' ? weaponHitThrown(u, context, runCtx)
+        : kind === 'ranged' ? weaponHitRanged(u, context, runCtx) : 0;
       if (value !== 0) return value;
     }
     return 0;
@@ -2486,10 +2489,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
         // bu->ranged_type == RAT_THROWN` (`unitcalc.c`, 131:0x8F089/0x8F09C/0x8F0A4) — and its
         // three writes, `bu->ranged += quality - 1`, `Gold_Ranged` and `ranged_tohit++`, make no
         // strength test, so the calculator makes none either.
-        // `materialSecondaryOpen` closes the secondary half alone. The melee To-Hit write below
+        // `materialSecondaryOpenAt` closes the secondary half alone. The melee To-Hit write below
         // is outside it, which is why this is a guard around the strength loop and not an early
         // return out of the block.
-        if (materialSecondaryOpen) {
+        if (materialSecondaryOpenAt(u, runCtx)) {
           for (const context of derivationContexts) {
             const isRangedField = (context.isCoM2 && context.channelKey === 'ranged')
               || u[context.rangedTypeField] !== 'none';
@@ -2518,7 +2521,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
           u.toHitMelee += wpn.toHit;
         }
         for (const target of secondaryHitTargets) {
-          const value = weaponHitWrite(u, target);
+          const value = weaponHitWrite(u, target, runCtx);
           if (value === 0) continue;
           u[target.field] += value;
           if (target.field === recordContext.secondaryHitField) appliedRtbToHitWpn = value;
@@ -3210,12 +3213,14 @@ function prepareUnitStatCalculation(input, castMode = false) {
   if (isCoM2) {
     const present = unitEnchantmentPresent(statUnit, version, 'resistMagic', statRunContext.base);
     if (present || 'resistMagic' in grantedAbilities) grantedAbilities.resistMagic = present;
-    const focusPresent = unitEnchantmentPresent(statUnit, version, 'focusMagic', statRunContext.base);
-    if (focusPresent || 'focusMagic' in grantedAbilities) grantedAbilities.focusMagic = focusPresent;
     if (castMode) {
       const spellLockPresent = unitEnchantmentPresent(statUnit, version, 'spellLock', statRunContext.base);
       if (spellLockPresent || 'spellLock' in grantedAbilities) grantedAbilities.spellLock = spellLockPresent;
     }
+  }
+  if (isCoMPlusVersion(version)) {
+    const focusPresent = unitEnchantmentPresent(statUnit, version, 'focusMagic', statRunContext.base);
+    if (focusPresent || 'focusMagic' in grantedAbilities) grantedAbilities.focusMagic = focusPresent;
   }
   if (castMode && Object.prototype.hasOwnProperty.call(statUnit, 'mutations')) {
     const present = !!(Number(statUnit.mutations) & 0x20);
