@@ -30,6 +30,8 @@ does not lift that pause.
 |---|---|---|
 | 15 | **C02.D.b** | `enchantment:weakness` (131,160,C1). Split out of C02.D. |
 | 16 | **C02.D.c** | `enchantment:blackSleep` (131,160,C1) and its out-of-chain consumers. Split out of C02.D. |
+| 17 | **F330** | Make DOS Vertigo preserve the evidenced admission/resistance stages and version-specific continuation. Faithfulness; uses F324. |
+| 18 | **F331** | Make DOS Mind Storm preserve the evidenced target-screen/resolver stages and version-specific continuation. Faithfulness; uses F325. |
 | 20 | **C10.b.D** | Focus Magic. Needs F326; exact cell and acceptance remain in the filed plan. |
 | 21 | **F327** | Reconstruct CoM 1 Spell Lock's named cast binding, admission, write and continuation. Binary reconstruction; prerequisite for C10.c.D. |
 | 22 | **C10.c.D** | Spell Lock. Needs F327; exact cell and acceptance remain in the filed plan. |
@@ -234,6 +236,25 @@ Filed out of F308.2 on 2026-09-19, approved by the user in conversation. Categor
 `Calculator/ui_card.js`:540 still spells the retired option's label when a trace step has no value,
 so the hover chain can show a string the control no longer offers. Re-derive the site and the reach
 before changing it.
+
+## F330 — DOS Vertigo admission, resistance and continuation fidelity
+
+Approved 2026-09-21 from F324. Category: **faithfulness**. Make DOS Vertigo's cast handler
+distinguish target-screen admission from Magic-Immunity resistance failure and follow the
+evidenced version-specific continuation: MoM 1.31 and CP 1.60 run the constructor and battlefield
+passes, while CoM 1 has no local rebuild. First determine whether F324's three common opaque calls
+affect any calculator-modelled state; preserve only evidenced effects. Use
+`Reference docs/DOS reconstructed/F324.evidence.md` and the reviewed Method-B artifacts under
+`.derivations/` and `.reviews/F324/`.
+
+## F331 — DOS Mind Storm admission-stage and continuation fidelity
+
+Approved 2026-09-21 from F325. Category: **faithfulness**. Preserve Mind Storm's two-stage
+admission ledger: target-screen existing-effect/Illusions refusal, followed by resolver-local
+Magic/Illusions guards. Retain the evidenced per-version continuation. First determine whether
+F325's opaque calls affect any calculator-modelled state; preserve only evidenced effects. Use
+`Reference docs/DOS reconstructed/F325.evidence.md` and the reviewed Method-B artifacts under
+`.derivations/` and `.reviews/F325/`.
 
 ## F327 — CoM 1 Spell Lock named cast binding
 
