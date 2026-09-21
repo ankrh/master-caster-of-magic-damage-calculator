@@ -6,7 +6,7 @@
  * R6.5b's exported battle-unit healing/temporary-Hits routine, and R6.5d's exported
  * battlefield side-bonus aggregation routine, and R9-G1a-R1's battle-unit load-to-combat
  * routine and CoM 1 identity tail, A32's Shatter target-admission and generic
- * effect-setter path, F322/F323/F324's named Weakness, Black Sleep and Vertigo player-cast bindings
+ * effect-setter path, F322/F323/F324/F325's named Weakness, Black Sleep, Vertigo and Mind Storm player-cast bindings
  * and successful-store tails, D35's CoM 1 Raise Dead routine and dispatcher case, and D37's
  * complete CoM 6.08 post-combat result-materialization routine.
  *
@@ -157,6 +157,7 @@
 #define SPELL_BLACK_SLEEP           0xA5
 #define SPELL_RAISE_DEAD            0x89
 #define SPELL_CLASS_SPECIAL_CURSE   0x0D
+#define SPELL_CLASS_MENTAL_CURSE    0x0E
 #define SPELL_CLASS_MUNDANE_CURSE   0x10
 #define COMBAT_TARGET_ENEMY_EFFECT  0x0A
 #define COMBAT_TARGET_ENEMY_NORMAL  11
@@ -2017,6 +2018,64 @@ static void F324_after_successful_vertigo_store(int16_t battle_unit_idx)
                                                     /* 131:0x822E9..0x8244E
                                                        160:0x822E9..0x8244E
                                                        com1:0x822E9..0x82393,0x8244E */
+}
+
+/* ===========================================================================
+ * F325 -- Mind Storm named player-target admission.
+ * F322 owns the loader/caller/resolver boundaries; F250.4 owns the target-screen
+ * splice; F250.3 owns the class-14 writer and continuation. Full composition:
+ * F325.evidence.md. This helper states the named target-screen result only.
+ * ======================================================================== */
+#define F325_SPELL_MIND_STORM       0x0043
+#define F325_BUE_MIND_STORM         0x0008
+
+static int16_t F325_class14_target_type(int16_t spell_class)
+{
+    if (spell_class != SPELL_CLASS_MENTAL_CURSE)
+        return -1;                              /* 131:0x85C3D..0x85C42
+                                                   160:0x85C3D..0x85C42
+                                                   com1:0x85C3D..0x85C42 */
+    return COMBAT_TARGET_ENEMY_EFFECT;          /* 131:0x85C47..0x85C52
+                                                   160:0x85C47..0x85C4E,0x85C66..0x85C68
+                                                   com1:0x85C47..0x85C4E,0x85C66..0x85C68 */
+}
+
+static int16_t F325_player_mind_storm_target_screen(int16_t battle_unit_idx)
+{
+    struct s_BATTLE_UNIT __far *bu = &_battle_units[battle_unit_idx];
+
+    /* The class-table word at file 0x86975 is 0x039C; relative to the
+     * target-screen body base 0x858B0 it selects the target-type-10 body. */
+    if (F325_class14_target_type(A32_spell_class(F325_SPELL_MIND_STORM))
+        != COMBAT_TARGET_ENEMY_EFFECT)
+        return ST_FALSE;                       /* 131:0x85C29..0x85C52
+                                                   160:0x85C29..0x85C68
+                                                   com1:0x85C29..0x85C68 */
+
+    /* Incoming DI is zero. Controller zero bypasses the checks below; the
+     * reviewed P1.3 continuation admits only classes 1 and 15 before its
+     * unconditional common-refusal route, so class 14 remains refused. */
+    if (bu->controller_idx == HUMAN_PLAYER_IDX)
+        return ST_FALSE;                       /* 131:0x85F0F..0x85F16,0x862F9..0x863ED
+                                                   160:0x85F0F..0x85F16,0x862F9..0x863ED
+                                                   com1:0x85F0F..0x85F16,0x862F9..0x863ED */
+
+    /* Controller nonzero and target type 10 set the live validity register. */
+                                                  /* 131:0x85F19..0x85F2E
+                                                     160:0x85F19..0x85F2E
+                                                     com1:0x85F19..0x85F2E */
+    if (bu->Combat_Effects & F325_BUE_MIND_STORM)
+        return ST_FALSE;                       /* 131:0x861DE..0x8620E
+                                                   160:0x861DE..0x8620E
+                                                   com1:0x861DE..0x8620E */
+    if (bu->Attribs_1 & USA_IMMUNITY_ILLUSION)
+        return ST_FALSE;                       /* 131:0x8626B..0x86295
+                                                   160:0x8626B..0x86295
+                                                   com1:0x8626D..0x86295 */
+
+    /* Magic Immunity is not tested here. The class-14 resolver tests it
+     * locally before its opaque call and Combat_Effects store. */
+    return ST_TRUE;
 }
 extern struct s_BATTLEFIELD __far *battlefield;
 extern int8_t __far *combat_enchantments;
@@ -5982,6 +6041,24 @@ p1_exit_82A9C:
 #undef SADDR
 #undef BARG
 #undef CALL6
+
+/* F325 named composition of the class-14 island above.
+ * Record 67 has class 14, Sorcery realm 1 and low effect mask 0x0008. DI is
+ * the selected spell index on resolver entry, so it is not the island's
+ * special index 5. Magic Immunity refuses at 0x8246B; otherwise Sorcery plus
+ * Illusions Immunity refuses at 0x824D2. Record 67 skips the Chaos/Death saved-
+ * aggregate guard. Acceptance calls opaque 0418:0043 at 0x824E5 and, with no
+ * intervening conditional branch, ORs 0x0008 into Combat_Effects at 0x82520.
+ * No resistance roll or resistance-result branch is established here.
+ *
+ * Success then takes 0x82527 -> 0x82560 and the common calls at 0x82560,
+ * 0x82565 and 0x8256A. MoM/CP continue through the byte-+0x07 preservation,
+ * BU_Construct (0x825C3) and BU_Apply_Battlefield_Effects (0x825DC), then
+ * 0x8262A -> 0x82F61. CoM takes 0x8256F -> 0x8262A -> 0x82F61 instead; P1.1
+ * establishes its later 0x82AA0 Calc_Battlefield_Bonuses call and the existing
+ * all-slot constructor/battlefield loop at 0x9988B/0x99892. Refusal uses the
+ * separate three-call block at 0x8261B/0x82620/0x82625 before the same exit.
+ */
 
 /* =====================================================================================
  * F250.3 Warp Creature: class-5 route, id89 caller and resolved overlay-133 writer.

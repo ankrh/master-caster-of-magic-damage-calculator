@@ -27,6 +27,7 @@ vocabulary matches.
 | `F250.3.reconciliation.md` | DOS cast-store coverage and remaining claims; routes to the Mind Storm/combat True Sight, Warp and overland True Sight writer evidence and diagrams |
 | `F250.4.dos.evidence.md` | Player-target Vertigo/Mind Storm Illusion refusal; bounded `combat.c` splice, raw packet and flow diagram |
 | `F324.evidence.md` | Vertigo record 53 live binding, complete named player admission/refusal and immediate successful-store continuation |
+| `F325.evidence.md` | Mind Storm record 67 live binding, two-stage player admission/refusal, class-14 store and version-specific recalculation continuation |
 | `P1.1.evidence.md` | Shared DOS cast-exit calls and CoM's connection to existing aggregation/rebuild source; raw packet and flow diagram |
 | `P1.2.packet.md` | DOS Holy Weapon human-admission raw-packet inventory and known-source subtraction |
 | `P1.3.evidence.md` | DOS Holy Weapon local admission, current record/carrier reads and conditional common-return joins; source and flow diagram |

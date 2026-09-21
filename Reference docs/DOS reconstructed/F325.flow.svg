@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="790" viewBox="0 0 1180 790" role="img" aria-labelledby="title desc">
+  <title id="title">F325 Mind Storm player cast flow</title>
+  <desc id="desc">Record 67 loading, player target-screen checks, resolver guards, store, and version-specific recalculation continuation.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#334155"/></marker>
+    <style>
+      .box{fill:#f8fafc;stroke:#334155;stroke-width:2;rx:12}.ok{fill:#ecfdf5;stroke:#047857}.no{fill:#fff1f2;stroke:#be123c}.ver{fill:#eff6ff;stroke:#1d4ed8}.t{font:16px system-ui,sans-serif;fill:#0f172a}.s{font:13px system-ui,sans-serif;fill:#334155}.h{font:bold 24px system-ui,sans-serif;fill:#0f172a}.a{stroke:#334155;stroke-width:2;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1180" height="790" fill="#ffffff"/>
+  <text x="40" y="42" class="h">F325 · DOS Mind Storm record 67</text>
+  <rect class="box" x="40" y="70" width="270" height="88"/><text class="t" x="60" y="100">SPELLDAT record 67</text><text class="s" x="60" y="125">class 14 · realm 1 · mask 0x0008</text><text class="s" x="60" y="146">live table DS:912E:912C</text>
+  <rect class="box" x="365" y="70" width="260" height="88"/><text class="t" x="385" y="100">Interactive player selector</text><text class="s" x="385" y="125">0388:002A at 0x83C69</text><text class="s" x="385" y="146">AI/automatic selector stays separate</text>
+  <rect class="box" x="680" y="70" width="450" height="88"/><text class="t" x="700" y="100">Class table slot 14 = 0x039C</text><text class="s" x="700" y="125">0x858B0 + 0x039C = 0x85C4C</text><text class="s" x="700" y="146">target type 10</text>
+  <path class="a" d="M310 114H365"/><path class="a" d="M625 114H680"/>
+
+  <rect class="box" x="390" y="205" width="400" height="105"/><text class="t" x="410" y="235">Target-screen admission</text><text class="s" x="410" y="260">controller ≠ 0 → DI = 1</text><text class="s" x="410" y="282">existing bit? · Illusions Immunity?</text><text class="s" x="410" y="302">no Magic Immunity test here</text>
+  <path class="a" d="M905 158V185H590V205"/>
+  <rect class="no" x="40" y="215" width="285" height="85" rx="12"/><text class="t" x="60" y="245">Controller zero</text><text class="s" x="60" y="270">class 14 misses class 1/15 continuation</text><text class="s" x="60" y="290">DI remains 0 → refusal route</text>
+  <path class="a" d="M390 250H325"/>
+  <rect class="no" x="855" y="215" width="275" height="85" rx="12"/><text class="t" x="875" y="245">Target-screen refusal</text><text class="s" x="875" y="270">existing 0x0008 or Illusions</text><text class="s" x="875" y="290">live DI retested after opaque calls</text>
+  <path class="a" d="M790 250H855"/>
+
+  <rect class="box" x="390" y="365" width="400" height="105"/><text class="t" x="410" y="395">Class-14 resolver</text><text class="s" x="410" y="420">Magic Immunity guard</text><text class="s" x="410" y="442">Sorcery Illusions Immunity guard</text><text class="s" x="410" y="462">no established resistance-result branch</text>
+  <path class="a" d="M590 310V365"/>
+  <rect class="no" x="855" y="375" width="275" height="85" rx="12"/><text class="t" x="875" y="405">Resolver refusal</text><text class="s" x="875" y="430">three opaque calls</text><text class="s" x="875" y="450">no Combat_Effects store</text>
+  <path class="a" d="M790 417H855"/>
+
+  <rect class="ok" x="390" y="525" width="400" height="95" rx="12"/><text class="t" x="410" y="555">Accepted store · 0x82520</text><text class="s" x="410" y="580">Combat_Effects |= 0x0008</text><text class="s" x="410" y="602">then three common calls</text>
+  <path class="a" d="M590 470V525"/>
+  <rect class="ver" x="40" y="675" width="485" height="85" rx="12"/><text class="t" x="60" y="705">MoM 1.31 / CP 1.60</text><text class="s" x="60" y="730">preserve byte +0x07 · BU_Construct · Battlefield</text><text class="s" x="60" y="750">restore/recompute byte → common exit</text>
+  <rect class="ver" x="655" y="675" width="475" height="85" rx="12"/><text class="t" x="675" y="705">CoM 1</text><text class="s" x="675" y="730">skip local tail → common exit → Calc_Battlefield_Bonuses</text><text class="s" x="675" y="750">existing all-slot constructor/battlefield loop</text>
+  <path class="a" d="M500 620V650H282V675"/><path class="a" d="M680 620V650H892V675"/>
+</svg>
