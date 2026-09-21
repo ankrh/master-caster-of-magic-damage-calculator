@@ -6,14 +6,14 @@
  * R6.5b's exported battle-unit healing/temporary-Hits routine, and R6.5d's exported
  * battlefield side-bonus aggregation routine, and R9-G1a-R1's battle-unit load-to-combat
  * routine and CoM 1 identity tail, A32's Shatter target-admission and generic
- * effect-setter path, F322's named Weakness player-cast binding and successful-store
- * tail, D35's CoM 1 Raise Dead routine and dispatcher case, and D37's
+ * effect-setter path, F322/F323's named Weakness and Black Sleep player-cast bindings
+ * and successful-store tails, D35's CoM 1 Raise Dead routine and dispatcher case, and D37's
  * complete CoM 6.08 post-combat result-materialization routine.
  *
  * Conventions (C vocabulary, fixed 131/160/com1 address order, symbolic constants and
  * per-build ledgers) are in README.md. Coverage, branch/call inventories and findings live in
  * R6.2a.evidence.md through R6.2f.evidence.md, R6.5a/b/d.evidence.md, and
- * A32.evidence.md, F322.evidence.md, D28.evidence.md, D35.evidence.md,
+ * A32.evidence.md, F322.evidence.md, F323.evidence.md, D28.evidence.md, D35.evidence.md,
  * D37.evidence.md, and D39.evidence.md. Overlay operands can be mapped to file offsets using
  * byte-backed VROOMM metadata (tools/resolve_dos_overlays.py). Each evidence unit records
  * the targets it verifies; a resolved address alone does not establish the callee's behavior.
@@ -153,6 +153,7 @@
 #define SPELL_FIREBALL              0x60
 #define SPELL_SHATTER               0x58
 #define SPELL_WEAKNESS              0xA2
+#define SPELL_BLACK_SLEEP           0xA5
 #define SPELL_RAISE_DEAD            0x89
 #define SPELL_CLASS_SPECIAL_CURSE   0x0D
 #define SPELL_CLASS_MUNDANE_CURSE   0x10
@@ -1822,9 +1823,9 @@ static void F322_load_spell_data(void)
 
 /* Class-13 table word 0x039C enters 0x85C4C. CP/CoM continue through the
  * byte-backed common store at 0x85C66; 1.31 stores the word directly. */
-static int16_t F322_weakness_target_type(void)
+static int16_t F322_F323_class13_target_type(int16_t spell_idx)
 {
-    if (A32_spell_class(SPELL_WEAKNESS) != SPELL_CLASS_SPECIAL_CURSE)
+    if (A32_spell_class(spell_idx) != SPELL_CLASS_SPECIAL_CURSE)
         return ST_UNDEFINED;                       /* table read/dispatch:
                                                        131:0x85C29..0x85C4C
                                                        160:0x85C29..0x85C4C
@@ -1848,7 +1849,7 @@ static int16_t F322_player_weakness_admission_fragment(int16_t battle_unit_idx)
         return F322_ADMISSION_OUTSIDE_FRAGMENT;    /* 131:0x85F0F..0x85F16
                                                        160:0x85F0F..0x85F16
                                                        com1:0x85F0F..0x85F16 */
-    if (F322_weakness_target_type() != COMBAT_TARGET_ENEMY_EFFECT)
+    if (F322_F323_class13_target_type(SPELL_WEAKNESS) != COMBAT_TARGET_ENEMY_EFFECT)
         return ST_FALSE;
                                                     /* type-10 sets DI=1:
                                                        131:0x85F19..0x85F2E
@@ -1873,7 +1874,7 @@ static int16_t F322_player_weakness_admission_fragment(int16_t battle_unit_idx)
 
 /* Called only after A32's successful Combat_Effects OR at 0x822E5. Weakness
  * matches none of the neighboring spell-specific branches. */
-static void F322_after_successful_weakness_store(int16_t battle_unit_idx)
+static void F322_F323_after_successful_class13_common_tail(int16_t battle_unit_idx)
 {
 #if BUILD == MOM131 || BUILD == CP160
     int16_t saved_movement;
@@ -1907,6 +1908,63 @@ static void F322_after_successful_weakness_store(int16_t battle_unit_idx)
 #endif
 }                                                   /* exit: 131:0x8244E 160:0x8244E
                                                              com1:0x82393,0x8244E */
+
+/* ===========================================================================
+ * F323 -- Black Sleep named admission and immediate successful-store effects.
+ * F322 above owns the shared live loader, class-13 target dispatch and common
+ * tail; A32 owns resistance and the generic Combat_Effects OR. Full evidence:
+ * F323.evidence.md.
+ * ======================================================================== */
+
+static int16_t F323_player_black_sleep_admission_fragment(int16_t battle_unit_idx)
+{
+    struct s_BATTLE_UNIT __far *bu = &_battle_units[battle_unit_idx];
+
+    if (bu->controller_idx == HUMAN_PLAYER_IDX)
+        return F322_ADMISSION_OUTSIDE_FRAGMENT;    /* 131:0x85F0F..0x85F16
+                                                       160:0x85F0F..0x85F16
+                                                       com1:0x85F0F..0x85F16 */
+    if (F322_F323_class13_target_type(SPELL_BLACK_SLEEP)
+        != COMBAT_TARGET_ENEMY_EFFECT)
+        return ST_FALSE;                           /* class dispatch/store:
+                                                       131:0x85C29..0x85C52
+                                                       160:0x85C29..0x85C4E,0x85C66..0x85C68
+                                                       com1:0x85C29..0x85C4E,0x85C66..0x85C68 */
+                                                    /* type-10 sets DI=1:
+                                                       131:0x85F19..0x85F2E
+                                                       160:0x85F19..0x85F2E
+                                                       com1:0x85F19..0x85F2E */
+    if (bu->Combat_Effects & BUE_BLACK_SLEEP)
+        return ST_FALSE;                           /* 131:0x861DE..0x8620E
+                                                       160:0x861DE..0x8620E
+                                                       com1:0x861DE..0x8620E */
+
+    /* CoM's special SI==0xA2 bypass is not taken for Black Sleep 0xA5. */
+                                                    /* 131:-- 160:-- com1:0x86272..0x86276 */
+    if (bu->Attribs_1 & USA_IMMUNITY_DEATH)
+        return ST_FALSE;                           /* 131:0x862C0..0x862F5
+                                                       160:0x862C0..0x862F5
+                                                       com1:0x862C0..0x862F5 */
+    return ST_TRUE;
+}
+
+/* Called only on A32's successful class-13 store fallthrough. The direct
+ * Black Sleep writes precede all three opaque calls. */
+static void F323_after_successful_black_sleep_store(int16_t battle_unit_idx)
+{
+    struct s_BATTLE_UNIT __far *bu = &_battle_units[battle_unit_idx];
+
+    bu->status = 4;                                /* 131:0x8235F..0x8236C
+                                                       160:0x8235F..0x8236C
+                                                       com1:0x8236C..0x82379 */
+    bu->movement_points = 0;                       /* 131:0x82372..0x8237F
+                                                       160:0x82372..0x8237F
+                                                       com1:0x8237F */
+    F322_F323_after_successful_class13_common_tail(battle_unit_idx);
+                                                    /* 131:0x82384..0x8244E
+                                                       160:0x82384..0x8244E
+                                                       com1:0x82384..0x8244E */
+}
 extern struct s_BATTLEFIELD __far *battlefield;
 extern int8_t __far *combat_enchantments;
 extern int16_t _combat_defender_player;

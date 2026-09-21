@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 14 | **F323** | Reconstruct DOS Black Sleep's named class-13 binding and immediate post-store continuation. Binary reconstruction; prerequisite for C02.D.c. |
 | 15 | **C02.D.b** | `enchantment:weakness` (131,160,C1). Split out of C02.D. |
 | 16 | **C02.D.c** | `enchantment:blackSleep` (131,160,C1) and its out-of-chain consumers. Split out of C02.D. |
 | 17 | **F324** | Reconstruct DOS Vertigo's named class-13 player cast, complete admission and immediate continuation. Binary reconstruction. |
@@ -238,18 +237,6 @@ Filed out of F308.2 on 2026-09-19, approved by the user in conversation. Categor
 `Calculator/ui_card.js`:540 still spells the retired option's label when a trace step has no value,
 so the hover chain can show a string the control no longer offers. Re-derive the site and the reach
 before changing it.
-
-## F323 — DOS Black Sleep named cast and immediate continuation
-
-Approved 2026-09-21. Category: **binary reconstruction**. Reconstruct the named runtime
-loading/dispatch and player admission for Black Sleep in MoM 1.31, CP 1.60 and CoM 1, then the
-successful class-13 store's immediate continuation and relevant post-store callees/version
-differences. Separate what happens immediately from later unit recalculation so C02.D.c can
-assess its full-pass equivalence. `Reference docs/DOS reconstructed/F250.3.reconciliation.md`:22,
-:73-78 leaves both the binding and effects past A32 unmerged; A32 already owns the generic store.
-Reuse F322's loader/dispatch reconstruction where it applies. Prepare an address-backed Method B
-packet of at most 1200 instructions; split if the required extent is larger. C02.D.c remains
-open until this evidence is complete.
 
 ## F324 — DOS Vertigo named cast, admission and continuation
 
