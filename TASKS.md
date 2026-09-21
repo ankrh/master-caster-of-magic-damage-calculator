@@ -40,7 +40,6 @@ does not lift that pause.
 | 25 | **C10.d.D** | Mystic Surge. Exact cells/dependencies/acceptance in the filed plan. |
 | 26 | **C06.M** | Blood Lust, W Vampirism/Revenant, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 27 | **C06.D** | Blood Lust, W Vampirism/Revenant, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 28 | **G04.D** | city/node/ward/range/warp context, DOS. Exact cells/dependencies/acceptance in the filed plan. |
 | 29 | **G04.M** | city/node/ward/range/warp context, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 30 | **C13** | Discipline and Nausea admission, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 31 | **G08** | Breakthrough, Inner Power and related scripted grants, modern. Exact cells/dependencies/acceptance in the filed plan. |

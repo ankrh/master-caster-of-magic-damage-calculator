@@ -326,6 +326,10 @@ const MODERN_RAGE_RECORD_FIELDS = Object.freeze(['rage']);
 // marked input only, since the innate pair is the unit's own native Attribs_2 field. The three
 // side-maximum auras and the Guardian/Tactician player retort bytes exist only in CoM 1.
 const DOS_AURA_CONTEXT_KEYS = Object.freeze(['nodeAura']);
+const DOS_G04_CONTEXT_KEYS = Object.freeze(['cityWalls', 'rangedDist', 'warpReality']);
+function dosG04AbilityKeyInScope(version, source, key) {
+  return isCoM1Version(version) && source === 'markedAbilities' && key === 'realmWard';
+}
 const DOS_RECEIVED_AURA_KEYS = Object.freeze(['holyBonus', 'resistanceToAll']);
 const DOS_AURA_ABILITY_KEYS = Object.freeze([
   'guidingBeaconAura', 'divineBarrierAura', 'soulLinkerAura',
@@ -505,9 +509,7 @@ function dosG03ContextKeyInScope(version, key) {
 //
 // **`cityWalls` therefore needs no admission guard, on any build.** A stated wall position reaches
 // block 1, which is modelled, and block 2 is out of scope rather than unmodelled-in-scope. The
-// same argument bears on G03.D's refusal of `wallOfFire` on CP 1.60 and CoM 1, which rests on
-// block 2 being an in-scope unmodelled write; that refusal is G03.D's and is left standing here,
-// flagged rather than flipped.
+// same argument bears on G03.D's Wall of Fire qualification on CP 1.60 and CoM 1.
 function dosG03Evidence(key) {
   // Blur and the Wall of Fire crossing check are `combat.c` bodies; Blazing March and Chaos Surge
   // are `unitcalc.c` recompute blocks. R6.5d is not cited here even now that every build reaches
@@ -2117,6 +2119,14 @@ function selectUnitCastExecution(input) {
     dosG03ContextKeyInScope(input.version, key) && contextValueStated(input[key]))
     || Object.entries(input.markedAbilities || {}).some(([key, value]) =>
       dosG03AbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // G04.D: the wall position and range are external attack context; Warp Reality is a combat
+  // global, and CoM 1 Realm Ward is a defending-city fact. None is a unit cast request.
+  const dosG04Domain = !isModernVersion(input.version) && (
+    DOS_G04_CONTEXT_KEYS.some(key => key === 'rangedDist'
+      ? Number(input.rangedDist) > 1 && !!input.rangedCheck
+      : contextValueStated(input[key]))
+    || Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+      dosG04AbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value)));
   // G03.M: the same on the modern builds. `contextValueStated` for the context keys, on G03.D's
   // finding — `chaosSurge` reaches here as a string and `'0'` is what a card with no Chaos Surge
   // states, which `contextValueIsActive` answers true for.
@@ -2203,7 +2213,7 @@ function selectUnitCastExecution(input) {
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || modernC10aDomain || modernC10bDomain || modernC02Domain
-    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain
+    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || dosG04Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -2386,6 +2396,7 @@ function unitCastDomain(input) {
       // cast and neither writes a record, so no clause stands beside this one for the modern
       // builds: G03.M owns the modern halves of both cells.
       if (dos && dosG03AbilityKeyInScope(input.version, source, key)) continue;
+      if (dos && dosG04AbilityKeyInScope(input.version, source, key)) continue;
       // G03.M: the modern halves of both, plus Warlord's Wall of Fire garrison package. Same
       // shape as the DOS clause above — three side/city facts, no carrier, no cast.
       if (!dos && modernG03AbilityKeyInScope(input.version, source, key)) continue;
@@ -2482,6 +2493,7 @@ function unitCastDomain(input) {
     // gives the cell a single home with its own evidence. The version narrowing on Wall of Fire is
     // `dosG03ContextKeyInScope`'s to state.
     if (dos && dosG03ContextKeyInScope(input.version, key)) continue;
+    if (dos && key === 'warpReality') continue;
     // G03.M: Wall of Fire and the Chaos Surge count on both modern builds. No narrowing here:
     // neither modern recompute reads a wall word, and Warlord's one stat-routine reader of the
     // city enchantment is `b:wallOfFire:garrison`, this row's own cell.
@@ -5071,6 +5083,12 @@ function qualifyUnitCastInputs(input, program) {
         evidence: isModernVersion(input.version)
           ? 'Reference docs/Caster binary/CoM2 binary - resolution helpers.md'
           : 'Reference docs/DOS reconstructed/combat.c' };
+    } else if (!isModernVersion(input.version) && cell.key === 'input:warpReality') {
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
+    } else if (isCoM1Version(input.version) && cell.key === 'markedAbilities:realmWard') {
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/DOS reconstructed/unitcalc.c' };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernG03AbilityKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // G03.M. Blur's body is the `ApplyAttack` reduction, outside every recompute; Blazing

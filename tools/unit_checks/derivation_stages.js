@@ -1029,9 +1029,8 @@ function runCastExecutionChecks(ctx) {
     // every build, including the two that refuse `wallOfFire`, and that asymmetry is the claim.
     // `Calc_Battlefield_Bonuses`' city term is the strategic-combat siege bonus (Insecticide
     // IW084), which is out of scope; the block a wall position actually reaches is
-    // `BU_ProcessAttack`'s per-attack `+3`/`+1`, which is modelled. The pilot's Holy Weapon stands
-    // beside the position because a wall position is an *input* and never a migrated feature, so a
-    // card stating one alone selects no program and would read as flat for the wrong reason.
+    // `BU_ProcessAttack`'s per-attack `+3`/`+1`, which is modelled. The pilot's Holy Weapon also
+    // selects the program here; G04.D below checks that a wall position selects it alone.
     // Both positions are asserted: they are the two arms of that block.
     for (const position of ['1', '3']) {
       const walls = ctx.deriveUnitStats(g03WithPilot(version, { cityWalls: position }));
@@ -1039,6 +1038,35 @@ function runCastExecutionChecks(ctx) {
         `${version}: a stated wall position reaches only the modelled per-attack block (walls=${position})`);
     }
   }
+  // G04.D. Each external context can select the native executor without a unit cast. The
+  // numeric effects are pinned by the existing wall, distance, aura, ward and warp presets.
+  for (const version of DOS_BUILDS) {
+    const cases = [
+      { cityWalls: '3' }, { nodeAura: 'chaos' }, { warpReality: true },
+      { rangedCheck: true, rangedDist: 5, rtbType: 'missile', rtb: 2 },
+    ];
+    for (const stated of cases) {
+      const label = Object.keys(stated)[0];
+      const result = ctx.deriveUnitStats(g03Card(version, stated));
+      assertEqual(result.castExecution.mode, 'cast',
+        `${version}: G04 ${label} alone selects native execution`);
+      assertEqual(result.castExecution.admissions.length, 0,
+        `${version}: G04 ${label} is external context, with no unit cast`);
+    }
+    const combined = ctx.deriveUnitStats(g03Card(version, {
+      cityWalls: '3', nodeAura: 'chaos', warpReality: true,
+      rangedCheck: true, rangedDist: 5, rtbType: 'missile', rtb: 2,
+    }));
+    assertEqual(combined.castExecution.mode, 'cast',
+      `${version}: G04 battlefield and attack context qualify together`);
+  }
+  const ward = ctx.deriveUnitStats(g03Card('com_6.08', {
+    unitType: 'fantastic_chaos', markedAbilities: { realmWard: 'chaos' },
+  }));
+  assertEqual(ward.castExecution.mode, 'cast',
+    'CoM 1: Realm Ward alone selects native execution');
+  assertEqual(ward.castExecution.admissions.length, 0,
+    'CoM 1: a city ward is not a unit cast request');
   // F312, the modern half. `@Combat@ApplyAttack` passes the wall bonus as `EffectiveDefense`'s
   // `extradef` and no modern recompute reads a wall word, so a stated position qualifies there too.
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
