@@ -34,12 +34,17 @@ does not lift that pause.
 | 16 | **C02.D.c** | `enchantment:blackSleep` (131,160,C1) and its out-of-chain consumers. Split out of C02.D. |
 | 17 | **F324** | Reconstruct DOS Vertigo's named class-13 player cast, complete admission and immediate continuation. Binary reconstruction. |
 | 18 | **F325** | Reconstruct DOS Mind Storm's named class-14 player cast, complete admission and immediate continuation. Binary reconstruction. |
-| 21 | **C10.b.D** | Focus Magic. Exact cells/dependencies/acceptance in the filed plan. |
-| 23 | **C10.c.D** | Spell Lock. Exact cells/dependencies/acceptance in the filed plan. |
-| 25 | **C10.d.D** | Mystic Surge. Exact cells/dependencies/acceptance in the filed plan. |
-| 26 | **C06.M** | Blood Lust, W Vampirism/Revenant, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 27 | **C06.D** | Blood Lust, W Vampirism/Revenant, DOS. Exact cells/dependencies/acceptance in the filed plan. |
-| 30 | **C13** | Discipline and Nausea admission, modern. Exact cells/dependencies/acceptance in the filed plan. |
+| 19 | **F326** | Reconstruct CoM 1 Focus Magic's named cast binding, admission, write and continuation. Binary reconstruction; prerequisite for C10.b.D. |
+| 20 | **C10.b.D** | Focus Magic. Needs F326; exact cell and acceptance remain in the filed plan. |
+| 21 | **F327** | Reconstruct CoM 1 Spell Lock's named cast binding, admission, write and continuation. Binary reconstruction; prerequisite for C10.c.D. |
+| 22 | **C10.c.D** | Spell Lock. Needs F327; exact cell and acceptance remain in the filed plan. |
+| 23 | **F328** | Reconstruct CoM 1 Mystic Surge's named cast binding, admission, write and continuation. Binary reconstruction; prerequisite for C10.d.D. |
+| 24 | **C10.d.D** | Mystic Surge. Needs F328; exact cell and acceptance remain in the filed plan. |
+| 25 | **F329** | Reconstruct CoM 1 Blood Lust's named cast admission, mutation write and recalculation path. Binary reconstruction; prerequisite for C06.D. |
+| 26 | **C06.D** | Blood Lust, CoM 1. Needs F329; exact cell and acceptance remain in the filed plan. |
+| 27 | **C06.M.b** | Warlord Frenzy alias, literal Blood Lust write and combat-origin No Heal. Split out of C06.M. |
+| 28 | **C06.M.c** | Warlord Revenant cast, permanent Undead write and calculated package. Split out of C06.M. |
+| 29 | **C06.M.d** | Warlord Vampirism overland cast, repeated Undead writes and late readers. Split out of C06.M. |
 | 31 | **G08** | Breakthrough, Inner Power and related scripted grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 32 | **C12.M** | identity and conversion casts, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 33 | **T01** | Lava Smelter and Hillfort grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
@@ -210,10 +215,13 @@ does not lift that pause.
 | 198 | **C01.c.D** | DOS `enchantment:magicImmunity` (131,160,C1). Heaviest of the three and last: dual-source, and the record field is read as an **admission gate** by `MAGIC_IMMUNITY_GATED_CURSES`, so the carrier conversion has to carry that gate with it or every magic-immunity curse refusal stops working. `UE_MAGIC_IMMUNITY 0x00080000` needs its own slot survey. Category: faithfulness. Split out of C01.D. |
 | 199 | **C01.M.b** | Modern `enchantment:invisibility` (C2,W). Dual-source; the modern consumer is the blur path (`Units.RecalculateUnits.pas`:1485), a separate closure. Ordered before Magic Immunity because it touches no curse gate. Category: faithfulness. Split out of C01.M. |
 | 200 | **C01.M.c** | Modern `enchantment:magicImmunity` (C2,W). The record field gates `MAGIC_IMMUNITY_GATED_CURSES`, with eight fixtures depending on that refusal, and it shares a closure clause with `missileImmunity` at three sites (`cast_execution.js`:1517, `:1752`, `:3627`) which must be re-cut rather than added to. Category: faithfulness. Split out of C01.M. |
-| 201 | **C04.b.D** | Decide the DOS mutation-byte carrier shape, before any Chaos Channels key is migrated. `UNIT_ENCHANTMENT_FIELDS` admits only `dos`/`modern` enchantment-mask getters and has no mutation shape, so the three `cc*` keys have nowhere to land. Carries three decisions: the carrier shape itself; consolidation of the five remaining bare `UM_UNDEAD` literals and the two copies of the `cc*` bit map, given that `undead` already reads the same byte through a third mechanism (`stats.js`:3116) and a second home for that read would be a defect; and the mutual-exclusivity question. Category: decision. Split out of C04.D. |
-| 202 | **C04.c.D** | DOS `enchantment:ccDefense`, `ccFlight` and `ccFireBreath` (131,160,C1) as one row: they share one writer (`Apply_Chaos_Channels`, overlay 129 entry 7, `0xA4DEF..0xA4EEE`, `unitcalc.c`:404-480, reconstructed on all three builds), one carrier field and one design decision, so splitting per key would repeat that decision three times. Needs C04.b.D. Build the per-mutation rejection tests **faithfully** as ordinary per-key admission; only the `Random(3)-1` exactly-one draw has no per-key expression, and that alone is proposed as a deliberate deviation through `PROPOSALS.md` when this row runs. Category: faithfulness. Split out of C04.D. |
-| 203 | **C05.d.M** | Modern `enchantment:animated` remaining migration parts. **Blocked, source gap**: `spells.ini` [195] is `SpellTypeGroup=5` with no `EnchantmentID`, so the cast admission has no located record and three of the five parts stay unwritten until it resolves. Category: faithfulness. Split out of C05.M. |
-| 204 | **F307** | Locate the Caster-line poison save modifier in the binaries. `poisonFailProb` (`combat_special_attacks.js`:55-62) applies a universal -1 to the target's resistance on every `com*` build - CoM 1 6.08, CoM2 and Warlord - so the fail probability is `(11 - res)/10` against the MoM line's `(10 - res)/10`. The rule is carried by a code comment with no `PROVENANCE` anchor and no located address, unlike the neighbouring Stoning and Death Gaze paths in the same file, and every existing fixture was authored to agree with it, so none would catch it being wrong. Note the split is MoM line versus Caster line, not DOS versus modern: CoM 1 is a DOS build and takes the -1. Category: binary reconstruction. |
+| 201 | **C13.a** | Base CoM2 Discipline group-15 cast, native carrier and continuation. Needs C01.M.c. Category: faithfulness. Split out of C13. |
+| 202 | **C13.b** | Warlord Tactical Drill / Discipline input semantics and native flag-layer mapping. Needs C01.M.c. Category: faithfulness. Split out of C13. |
+| 203 | **C13.c** | Warlord Conjuring Pact admission, combat source, Creature Binding branch and continuation. Needs C01.M.c. Category: faithfulness. Split out of C13. |
+| 204 | **C04.b.D** | Decide the DOS mutation-byte carrier shape, before any Chaos Channels key is migrated. `UNIT_ENCHANTMENT_FIELDS` admits only `dos`/`modern` enchantment-mask getters and has no mutation shape, so the three `cc*` keys have nowhere to land. Carries three decisions: the carrier shape itself; consolidation of the five remaining bare `UM_UNDEAD` literals and the two copies of the `cc*` bit map, given that `undead` already reads the same byte through a third mechanism (`stats.js`:3116) and a second home for that read would be a defect; and the mutual-exclusivity question. Category: decision. Split out of C04.D. |
+| 205 | **C04.c.D** | DOS `enchantment:ccDefense`, `ccFlight` and `ccFireBreath` (131,160,C1) as one row: they share one writer (`Apply_Chaos_Channels`, overlay 129 entry 7, `0xA4DEF..0xA4EEE`, `unitcalc.c`:404-480, reconstructed on all three builds), one carrier field and one design decision, so splitting per key would repeat that decision three times. Needs C04.b.D. Build the per-mutation rejection tests **faithfully** as ordinary per-key admission; only the `Random(3)-1` exactly-one draw has no per-key expression, and that alone is proposed as a deliberate deviation through `PROPOSALS.md` when this row runs. Category: faithfulness. Split out of C04.D. |
+| 206 | **C05.d.M** | Modern `enchantment:animated` remaining migration parts. **Blocked, source gap**: `spells.ini` [195] is `SpellTypeGroup=5` with no `EnchantmentID`, so the cast admission has no located record and three of the five parts stay unwritten until it resolves. Category: faithfulness. Split out of C05.M. |
+| 207 | **F307** | Locate the Caster-line poison save modifier in the binaries. `poisonFailProb` (`combat_special_attacks.js`:55-62) applies a universal -1 to the target's resistance on every `com*` build - CoM 1 6.08, CoM2 and Warlord - so the fail probability is `(11 - res)/10` against the MoM line's `(10 - res)/10`. The rule is carried by a code comment with no `PROVENANCE` anchor and no located address, unlike the neighbouring Stoning and Death Gaze paths in the same file, and every existing fixture was authored to agree with it, so none would catch it being wrong. Note the split is MoM line versus Caster line, not DOS versus modern: CoM 1 is a DOS build and takes the -1. Category: binary reconstruction. |
 
 ## F318 — two UI specs red on clean `main`
 
@@ -289,6 +297,113 @@ rederive the stat penalties. Prepare an address-backed Method B packet of at mos
 instructions; split the reconstruction if the needed extent is larger. Record any calculator
 mismatch as a separate proposed faithfulness task rather than changing executable code in this
 source task.
+
+## F326 — CoM 1 Focus Magic named cast binding
+
+Approved 2026-09-21. Category: **binary reconstruction**. In CoM 1 `WIZARDS.EXE`, reconstruct
+Focus Magic's spell-record/runtime binding and player cast path: the complete target/admission
+predicate, exact flag-write address and destination layer, and immediate post-store continuation
+through any recalculation calls. Include the record bytes that select the path. Reuse the known
+`UE_FOCUS_MAGIC = 0x0800` consumers in `Reference docs/DOS reconstructed/unitcalc.c`:1134-1156,
+:2053-2057 and :2490-2491 and the generic permanent writer at `overland.c`:222-243; do not treat
+that generic writer as the missing named binding. The direct-cast census leaves this cell G-C at
+`Reference docs/Stat derivation control census.md`:559. Prepare an address-backed Method B packet
+of at most 1200 instructions, splitting the reconstruction if the needed extent is larger.
+C10.b.D remains open until this evidence is complete.
+
+## F327 — CoM 1 Spell Lock named cast binding
+
+Approved 2026-09-21. Category: **binary reconstruction**. In CoM 1 `WIZARDS.EXE`, establish
+Spell Lock's spell-record index and mask, named player cast branch and complete target/admission
+predicate, exact flag write and record destination, and the enclosing caller through its immediate
+recalculation calls. Reuse the permanent `UE_SPELL_LOCK = 0x00004000` Exorcise reader at
+`Reference docs/DOS reconstructed/combat.c`:4587-4590 and the generic writer at
+`overland.c`:222-256 without inferring the missing join from either. Include binary path/hash,
+raw spell data, address-backed ranges and instruction counts in a Method B packet of at most
+1200 instructions; split if larger. C10.c.D remains open until this evidence is complete.
+
+## F328 — CoM 1 Mystic Surge named cast binding
+
+Approved 2026-09-21. Category: **binary reconstruction**. In CoM 1 `WIZARDS.EXE`, identify
+Mystic Surge's spell-record index and mask, player cast route and complete target/admission
+predicate, exact flag write and record layer, and the enclosing caller through its immediate
+recalculation calls. Reuse the `UE_MYSTIC_SURGE = 0x00200000` consumers at `Reference docs/DOS
+reconstructed/unitcalc.c`:1067-1124 and :1886 and `combat.c`:975, :1094 and :1114-1118; the
+generic writer does not establish the named route. The census keeps the cell G-C at
+`Reference docs/Stat derivation control census.md`:553. Prepare a Method B packet of at most
+1200 instructions, splitting if larger. C10.d.D remains open until this evidence is complete.
+
+## F329 — CoM 1 Blood Lust named cast and mutation path
+
+Approved 2026-09-21. Category: **binary reconstruction**. In CoM 1 `WIZARDS.EXE`, locate Blood
+Lust's spell-specific target admission, backing-store grant and clear, and enclosing
+cast-to-recalculation call path. Join it to the known recalculation consumer at `Reference docs/DOS
+reconstructed/unitcalc.c`:1012-1028, which writes Death race, persistent `UM_UNDEAD`, the local
+mutation and the immediate Undead package. `Reference docs/Stat derivation control census.md`:430,
+:436 and :552 leaves the original cast writer, full eligibility and caller boundary G-C. Prepare an
+address-backed Method B packet of at most 1200 instructions, splitting if larger. C06.D remains
+open until this evidence is complete.
+
+## C06.M.b — Warlord Frenzy and Blood Lust
+
+Approved 2026-09-21. Category: **faithfulness**. Split out of C06.M after its base CoM2 slice
+completed. Join Warlord spell [237], the Frenzy UI alias and `EncFrenzy=71` to admission, its
+native source layer and continuation. Preserve the distinction between that flag and the literal
+`EncBloodLust` write in `UnitCalc.CAS`:517-526, including its later position and the combat-origin
+No Heal result. Warlord spell [179] is disabled. Migrate the carrier, positioned writes,
+publication and readers together, with discriminating admitted/refused/order coverage under the
+filed plan's common acceptance.
+
+## C06.M.c — Warlord Revenant
+
+Approved 2026-09-21. Category: **faithfulness**. Split out of C06.M. Join Warlord spell [256]
+to its combat cast admission, source flag and continuation; carry the permanent `EncUndead` write
+from `COSpell.CAS`:653-655 and the calculated Death Touch / Regeneration package at
+`UnitCalcPre.CAS`:1769-1777 through publication and all late Undead readers. Reuse the existing
+Undead implementation rather than replaying the cast during recalculation. Supply discriminating
+admission, persistence and repeated-calculation cases under the filed plan's common acceptance.
+
+## C06.M.d — Warlord Vampirism
+
+Approved 2026-09-21. Category: **faithfulness**. Split out of C06.M. Join Warlord spell [257]
+to its overland cast admission, source flag and continuation. Preserve the script and repeated late
+permanent `EncUndead` writes in `OLSpell.CAS`:832-839 and `UnitCalc.CAS`:1238-1252, the split
+region-`d` attack/grant/source-reset sequence, and Blood Sucker/Create Undead publication and
+readers. Reuse F226.1 and F235. Qualify the combined domain only after the native handler, script
+timing, positioned writes and late readers have discriminating coverage.
+
+## C13.a — base CoM2 Discipline
+
+Approved 2026-09-21. Category: **faithfulness**. Split out of C13 and scheduled after C01.M.c.
+Join base CoM2 spell [221] (`SpellTypeGroup=15`, combat, `EnchantmentID=56`, `NonHero=True`) to
+the complete native admission, combat carrier and continuation, then migrate the Discipline stat
+package and Negate First Strike reader together. Reuse the group-15 store and the existing
+`Units.RecalculateUnits` consumer. `F264.1.evidence.md` ends before the validator's
+realm/immunity tail and records last-match behavior; establish whether that tail is required for
+this spell rather than assuming it inert. If required binary extent is absent, leave this row open
+and propose a bounded Method B reconstruction.
+
+## C13.b — Warlord Tactical Drill and Discipline
+
+Approved 2026-09-21. Category: **faithfulness**. Split out of C13 and scheduled after C01.M.c.
+Define faithful input semantics for Warlord [221] Tactical Drill and disabled/custom [271]
+Discipline, including whether Tattoo Magic is researched for the overland route. Model the
+distinct old/new enchantment ids and overland/combat layers: `OLSpell.CAS`:68-140 writes generic
+Discipline and clears the old overland flag under Tattoo Magic, while `UnitCalcPre.CAS` maps the
+calculated new flag to the old flag before the compiled consumer. Preserve training and other
+non-cast producers, repeated recalculation and native admission; do not keep a single scalar as a
+proxy for both routes.
+
+## C13.c — Warlord Conjuring Pact
+
+Approved 2026-09-21. Category: **faithfulness**. Split out of C13 and scheduled after C01.M.c.
+Replace the synthetic permanent `nausea` path with Warlord spell [343] Conjuring Pact
+(`SpellTypeGroup=13`, combat, `EnchantmentID=94`, `Custom=True`, `NonMagic=True`). Join its
+complete admission and continuation to the base combat flag. At `UnitCalcPre.CAS`:1131-1141 the
+early hook reads that source: Fantastic units receive base combat Creature Binding, while other
+units receive current To Hit and To Block penalties. Migrate both branches, remove the unsupported
+automatic Magic Immunity refusal only when C01.M.c supplies the live record gate, and cover source
+layer, refusal, ordering and repeated recalculation without inventing a permanent Nausea flag.
 
 
 The three rows C02.D, C02.M and C03.D were **split rather than left open** on 2026-09-18: each had
