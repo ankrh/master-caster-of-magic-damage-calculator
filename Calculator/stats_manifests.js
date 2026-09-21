@@ -659,7 +659,7 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // C09.c.M. Base CoM2's Land Linking is `spells.ini` [16] `CastingLocation=1`, overland only,
     // so it joins the leading overland group. Warlord's [16] is `2` and takes a combat position
     // below — the same calc key, placed per build off its own record.
-    'endurance', 'landLinking',
+    'endurance', 'landLinking', 'bloodLust',
     // C10.a.M. Haste takes an ordinary combat position: [77] is `CastingLocation=255` in base
     // CoM2 and 6 in Warlord, and both admit the combat arm, so neither build puts it in the
     // leading overland group. It is placed between True Sight and Bless, which is where

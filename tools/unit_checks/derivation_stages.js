@@ -928,6 +928,37 @@ function runCastExecutionChecks(ctx) {
     assertEqual(state.events.filter(event => event.kind === 'application').length, 1,
       `${version}: refused repeat cannot replay the cast`);
   }
+  // C06.M.a: base CoM2 [179] stores the literal overland Blood Lust flag. Its
+  // compiled recalculation mutates both records before the later Undead reader.
+  {
+    const version = 'com2_1.05.11';
+    const supplied = baseUnitInput({ version, atk: 5,
+      identity: { templateId: 50, baseRace: 'High Men', baseFantastic: false },
+      markedAbilities: { bloodLust: true } });
+    assertEqual(ctx.selectUnitCastExecution(supplied).qualification().mode, 'cast',
+      'base CoM2 Blood Lust alone selects native execution');
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'bloodLust');
+    assertEqual(request.context, 'overland', 'base CoM2 [179] requests the overland arm');
+    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+    const admissions = state.events.filter(event => event.kind === 'admission');
+    assert(admissions[0].admitted && !admissions[1].admitted,
+      'Blood Lust occupies its group-1 source and refuses a repeated cast');
+    assert(state.persistent.units[0].OverlandEnchantmentFlags.EncBloodLust,
+      'Blood Lust is stored on the overland record');
+    assert(state.persistent.units[0].EnchantmentFlags.EncUndead,
+      'compiled Blood Lust mutates the permanent Undead flag');
+    assert(state.calculated.units[0].EnchantmentFlags.EncUndead,
+      'compiled Blood Lust mutates the calculated Undead flag');
+    assertEqual(state.calculated.units[0].race, 'Death',
+      'the later Undead reader observes the Blood Lust mutation');
+    assertEqual(state.events.filter(event => event.kind === 'application').length, 1,
+      'the refused repeated cast does not replay Blood Lust');
+    const published = ctx.deriveUnitStats(supplied);
+    assert(published.abilities.bloodLust && published.abilities.undead && published.noHealing,
+      'the carrier reaches Blood Lust, Undead and No Healing publication');
+  }
   // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
   // rather than numeric: none of the four is a unit cast, none has a record carrier, and every
   // writer they have was already positioned. What the row moves is which runs qualify, and a

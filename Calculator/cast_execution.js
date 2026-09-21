@@ -1240,6 +1240,7 @@ function modernC02Evidence(version) {
 // Link, the same calc key, admits the combat arm.
 function modernOverlandCastKey(version, key) {
   if (!isModernVersion(version)) return false;
+  if (version === 'com2_1.05.11' && key === 'bloodLust') return true;
   if (['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment', 'endurance'].includes(key)) {
     return true;
   }
@@ -1248,6 +1249,14 @@ function modernOverlandCastKey(version, key) {
   const record = C09C_MODERN_SPELLS[version]?.[key];
   const focusRecord = C10B_MODERN_SPELLS[version]?.[key];
   return !!(record || focusRecord) && (record || focusRecord).location === 1;
+}
+// CoM2's shipped [179] is the overland group-1 EncBloodLust spell. Warlord
+// disables that row and casts its separate Frenzy spell; that migration stays C06.M.b.
+const C06_BASE_BLOOD_LUST_SPELL = Object.freeze({
+  slot: 179, group: 1, enchantment: 48, location: 1,
+});
+function baseBloodLustCastInScope(version, source, key) {
+  return version === 'com2_1.05.11' && source === 'markedAbilities' && key === 'bloodLust';
 }
 // The spell record is the whole source for the modern admission; the writes the key's steps make
 // are cited at those steps.
@@ -2170,6 +2179,8 @@ function selectUnitCastExecution(input) {
     modernC10aKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const modernC10bDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernC10bKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  const baseBloodLustDomain = !!input.markedAbilities?.bloodLust
+    && input.version === 'com2_1.05.11';
   // The three modern C02 curses each have shipped records in both builds.
   const modernC02Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernC02KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
@@ -2192,7 +2203,7 @@ function selectUnitCastExecution(input) {
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || modernC10aDomain || modernC10bDomain || modernC02Domain
-    || modernC08Domain || modernC11Domain || modernG01Domain
+    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -2370,6 +2381,7 @@ function unitCastDomain(input) {
       // C10.a.M: the same key on the two modern builds, each off its own `spells.ini` [77] row.
       if (!dos && modernC10aKeyInScope(input.version, source, key)) continue;
       if (!dos && modernC10bKeyInScope(input.version, source, key)) continue;
+      if (baseBloodLustCastInScope(input.version, source, key)) continue;
       // G03.D: the side Blur context on every DOS build, and CoM 1's Blazing March. Neither is a
       // cast and neither writes a record, so no clause stands beside this one for the modern
       // builds: G03.M owns the modern halves of both cells.
@@ -2629,6 +2641,7 @@ function buildUnitCastProgram(version) {
           // left driving the flat placement off the mark.
           haste: false,
           ...(modern ? { focusMagic: false } : {}),
+          ...(version === 'com2_1.05.11' ? { bloodLust: false } : {}),
           // C01.M: Resist Magic, cleared on the two modern builds alone and for the same reason.
           // The DOS builds hold the carrier too, but the key is not an admitted cast there - C01.D
           // owns that cell - so clearing the mark would delete the effect rather than reposition
@@ -2659,7 +2672,7 @@ function buildUnitCastProgram(version) {
         const overlandRequested = [
           ...(isWarlordVersion(version)
             ? ['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment'] : []),
-          'endurance', 'landLinking', 'focusMagic',
+          'endurance', 'landLinking', 'focusMagic', 'bloodLust',
         ].some(key => modernOverlandCastKey(version, key) && value.markedAbilities?.[key]);
         const record = { ...seed,
           atk: Math.max(0, parseInt(value.atk) || 0),
@@ -2733,7 +2746,8 @@ function buildUnitCastProgram(version) {
           // F273.1e $629BB7/$629BC4/$629BD1 initialize the template location to 1.
           // Representative valid indices only; no terrain or stack state is inferred.
           plane: 1, overlandx: 1, overlandy: 1,
-          EnchantmentFlags: { EncHolyWeapon: false, EncSanctify: false, EncSpiritLink: false,
+          EnchantmentFlags: { EncHolyWeapon: false, EncBloodLust: false,
+            EncSanctify: false, EncSpiritLink: false,
             EncDestiny: false, EncRust: false, EncMagic: false, EncTrueSight: false, EncBless: false,
             EncHolyArmor: false, EncInvulnerability: false,
             EncUndead: !!seed.undead || !!value.innateAbilities?.undead,
@@ -2794,6 +2808,7 @@ function buildUnitCastProgram(version) {
           // C09.c.M. The [16] row is not shared between the arms as [123]/[141] are: the two
           // builds ship different names and different casting locations for it.
           : { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}), ...(C10B_MODERN_SPELLS[version] || {}),
+            bloodLust: C06_BASE_BLOOD_LUST_SPELL,
             ...(C02_MODERN_SPELLS[version] || {}),
             ...(C10A_MODERN_SPELLS[version] || {}) } },
           persistent: { units: [record] }, calculated: { units: [{}] },
@@ -2922,6 +2937,9 @@ function buildUnitCastProgram(version) {
       const statTrace = state.trace.filter(event => !['persistent', 'BaseUnits[0]'].includes(event.destination));
       const result = plan.publish(current, context(state), statTrace, state.execution, root,
         state.executionTrace, false);
+      if (version === 'com2_1.05.11') {
+        result.abilities.bloodLust = !!current.EnchantmentFlags.EncBloodLust;
+      }
       if (isWarlordVersion(version)) {
         result.abilities.spiritLink = !!current.EnchantmentFlags.EncSpiritLink;
         result.abilities.destiny = !!current.EnchantmentFlags.EncDestiny;
@@ -2979,6 +2997,23 @@ function buildUnitCastProgram(version) {
           ...requiredSelectedStep('buffs', 'destiny:level'),
           id: 'destiny:permanent:destiny:level', sourceId: 'destiny', phase: 'c', destination: 'BaseUnits[0]' }),
         step,
+      ] : [step])
+      .flatMap(step => version === 'com2_1.05.11' && step.id === 'bloodLust' ? [
+        // $0059F600: the base flag precedes the current flag and the race write.
+        // STAT-FORMULA[bloodLust:baseUndead]
+        // PROVENANCE[bloodLust:baseUndead]: VERIFIED versions=com2_1.05.11; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:13:ef98ab4f1bd2277cbd5fb59a
+        statStep({ id: 'bloodLust:baseUndead', sourceId: 'bloodLust',
+          sourceLabel: 'Blood Lust', phase: 'c', destination: 'BaseUnits[0]',
+          writes: ['EnchantmentFlags'], recordValues: true,
+          when: (u, ctx) => !!ctx.state.calculated.units[0].EnchantmentFlags.EncBloodLust,
+          apply: u => { u.EnchantmentFlags.EncUndead = true; } }),
+        // STAT-FORMULA[bloodLust:currentUndead]
+        // PROVENANCE[bloodLust:currentUndead]: VERIFIED versions=com2_1.05.11; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:13:ef98ab4f1bd2277cbd5fb59a
+        statStep({ id: 'bloodLust:currentUndead', sourceId: 'bloodLust',
+          sourceLabel: 'Blood Lust', phase: 'c', writes: ['EnchantmentFlags'], recordValues: true,
+          when: u => !!u.EnchantmentFlags.EncBloodLust,
+          apply: u => { u.EnchantmentFlags.EncUndead = true; } }),
+        { ...step, when: u => !!u.EnchantmentFlags.EncBloodLust },
       ] : [step])
       .map(step => (step.sourceId === 'destiny' || step.id === 'destiny') ? { ...step,
         when: (u, ctx) => !!ctx.state.calculated.units[0].EnchantmentFlags.EncDestiny,
@@ -3114,6 +3149,21 @@ function buildUnitCastProgram(version) {
         }, continue: continuation,
       };
     };
+    if (version === 'com2_1.05.11') {
+      // [179] uses the generic overland group-1 source store. Its two later
+      // recalculations make the compiled Blood Lust mutation durable.
+      // STAT-FORMULA[bloodLust:overlandSource]
+      // PROVENANCE[bloodLust:overlandSource]: VERIFIED versions=com2_1.05.11; sources=Reference docs/Caster binary/F250.2.overland-store.reconstruction.md@span:25:a2f2e4e39294350d4cf34f65
+      const sourceStep = statStep({ id: 'bloodLust:overlandSource', sourceId: 'bloodLust',
+        sourceLabel: 'Blood Lust', phase: 'buffs', writes: ['OverlandEnchantmentFlags'],
+        recordValues: true,
+        apply: u => { u.OverlandEnchantmentFlags.EncBloodLust = true; } });
+      installOverlandHandler('bloodLust', 'EncBloodLust', C06_BASE_BLOOD_LUST_SPELL,
+        sourceStep, (state, request) => {
+          localOverlandRecalculation(state, request);
+          finishOverlandRequest(state, request, 179);
+        });
+    }
 
     // C09.b.M: Endurance, the one modern key of this row whose record is overland-only.
     // `spells.ini` [123] is `CastingLocation=1` in both builds, so unlike Lionheart there is no
@@ -4968,6 +5018,12 @@ function qualifyUnitCastInputs(input, program) {
         && modernC10bKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: modernC10bEvidence(input.version) };
+    } else if (cell.category === 'markedAbilities'
+        && baseBloodLustCastInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/Script source/CoM2 1.05.11 base/spells.ini; '
+          + 'Reference docs/Caster binary/F250.2.overland-store.reconstruction.md; '
+          + 'Reference docs/Caster binary/Units.RecalculateUnits.pas' };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC09cKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C09.c.M. Each build's own `spells.ini` [16] supplies the group and the casting location

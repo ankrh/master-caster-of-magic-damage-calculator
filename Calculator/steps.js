@@ -235,6 +235,9 @@ const CAST_STEP_VERSION_SCOPES = Object.freeze({
   'c:toHitNormalize:absentSecondary': Object.freeze(['mom_cp_1.60.00', 'com_6.08']),
   'buffs:holyWeapon:overlandSource': SCOPE_DOS,
   'buffs:holyWeapon:combatSource': SCOPE_MODERN,
+  'buffs:bloodLust:overlandSource': SCOPE_COM2,
+  'c:bloodLust:baseUndead': SCOPE_COM2,
+  'c:bloodLust:currentUndead': SCOPE_COM2,
 });
 
 const STEP_VERSION_SCOPES = Object.freeze({
