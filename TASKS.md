@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 13 | **F322** | Reconstruct DOS Weakness's named class-13 runtime binding and player cast path. Binary reconstruction; prerequisite for C02.D.b. |
 | 14 | **F323** | Reconstruct DOS Black Sleep's named class-13 binding and immediate post-store continuation. Binary reconstruction; prerequisite for C02.D.c. |
 | 15 | **C02.D.b** | `enchantment:weakness` (131,160,C1). Split out of C02.D. |
 | 16 | **C02.D.c** | `enchantment:blackSleep` (131,160,C1) and its out-of-chain consumers. Split out of C02.D. |
@@ -239,18 +238,6 @@ Filed out of F308.2 on 2026-09-19, approved by the user in conversation. Categor
 `Calculator/ui_card.js`:540 still spells the retired option's label when a trace step has no value,
 so the hover chain can show a string the control no longer offers. Re-derive the site and the reach
 before changing it.
-
-## F322 — DOS Weakness named cast binding
-
-Approved 2026-09-21. Category: **binary reconstruction**. Reconstruct, for MoM 1.31, CP 1.60
-and CoM 1, how the shipped Weakness record is loaded and selected by the player's class-13 cast,
-and join that path to the known generic `BATTLE_UNIT.Combat_Effects` writer. Establish the
-admission, recast/clear and enclosing calls needed by C02.D.b, distinguishing them from AI
-selection and the resistance roll. `Reference docs/DOS reconstructed/F250.3.reconciliation.md`:21
-explicitly leaves the named runtime binding open; `A32.evidence.md` binds Shatter, not Weakness.
-Reuse the reconstructed writer and consumer rather than deriving their arithmetic again. Prepare
-an address-backed Method B packet of at most 1200 instructions; split the reconstruction if the
-needed extent is larger. C02.D.b remains open until this evidence is complete.
 
 ## F323 — DOS Black Sleep named cast and immediate continuation
 

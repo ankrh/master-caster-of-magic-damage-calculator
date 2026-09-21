@@ -6,13 +6,15 @@
  * R6.5b's exported battle-unit healing/temporary-Hits routine, and R6.5d's exported
  * battlefield side-bonus aggregation routine, and R9-G1a-R1's battle-unit load-to-combat
  * routine and CoM 1 identity tail, A32's Shatter target-admission and generic
- * effect-setter path, D35's CoM 1 Raise Dead routine and dispatcher case, and D37's
+ * effect-setter path, F322's named Weakness player-cast binding and successful-store
+ * tail, D35's CoM 1 Raise Dead routine and dispatcher case, and D37's
  * complete CoM 6.08 post-combat result-materialization routine.
  *
  * Conventions (C vocabulary, fixed 131/160/com1 address order, symbolic constants and
  * per-build ledgers) are in README.md. Coverage, branch/call inventories and findings live in
  * R6.2a.evidence.md through R6.2f.evidence.md, R6.5a/b/d.evidence.md, and
- * A32.evidence.md, D28.evidence.md, D35.evidence.md, D37.evidence.md, and D39.evidence.md. Overlay operands can be mapped to file offsets using
+ * A32.evidence.md, F322.evidence.md, D28.evidence.md, D35.evidence.md,
+ * D37.evidence.md, and D39.evidence.md. Overlay operands can be mapped to file offsets using
  * byte-backed VROOMM metadata (tools/resolve_dos_overlays.py). Each evidence unit records
  * the targets it verifies; a resolved address alone does not establish the callee's behavior.
  * Older semantic overlay-entry names remain ReMoM attributions unless separately verified.
@@ -150,9 +152,13 @@
 #define HERO_SLOT_NONE              (-1)
 #define SPELL_FIREBALL              0x60
 #define SPELL_SHATTER               0x58
+#define SPELL_WEAKNESS              0xA2
 #define SPELL_RAISE_DEAD            0x89
+#define SPELL_CLASS_SPECIAL_CURSE   0x0D
 #define SPELL_CLASS_MUNDANE_CURSE   0x10
+#define COMBAT_TARGET_ENEMY_EFFECT  0x0A
 #define COMBAT_TARGET_ENEMY_NORMAL  11
+#define BUE_WEAKNESS                0x0020
 #define BUE_SHATTER                 0x0010
 #define COM1_SHATTER_CONFLICT_MASK  0x0052
 #define SPELL_RECORD_CLASS_OFFSET   0x15
@@ -1781,6 +1787,126 @@ static int16_t A32_apply_class_16_effect(int16_t spell_idx, int16_t battle_unit_
                                                     /* 131:0x822B2..0x822E9 160:= com1:= */
     return ST_TRUE;
 }
+
+/* ===========================================================================
+ * F322 -- Weakness named loader, player admission and successful-store tail.
+ * Complete byte coverage, qualifications and review record: F322.evidence.md.
+ * A32 above owns the resistance check and generic class-13/16 store. F250.4/P1.3
+ * own the larger player-target predicate; this section projects spell 0xA2 only.
+ * ======================================================================== */
+
+extern int16_t __far F322_opaque_0050_0060(uint16_t name_offset, int16_t arg1,
+                                            int16_t arg2, int16_t record_count,
+                                            int16_t record_size);
+extern struct s_SPELL_DATA __far *F322_opaque_0040_0480(int16_t opaque_result);
+extern void __far F322_opaque_00E0_001A(void);
+extern void __far F322_opaque_0318_0020(void);
+extern void __far F322_opaque_0008_0503(void);
+extern int16_t __far F322_opaque_03E0_003E(int16_t battle_unit_idx);
+
+static void F322_load_spell_data(void)
+{
+    int16_t opaque_result;
+
+    opaque_result = F322_opaque_0050_0060(0x2A05, 0, 0, 0x00D7, 0x0024);
+                                                    /* 131:0x395F2..0x39609
+                                                       160:0x395F2..0x39609
+                                                       com1:0x395F2..0x39609 */
+    _SPELL_DATA = F322_opaque_0040_0480(opaque_result);
+                                                    /* 131:0x3960C..0x39617
+                                                       160:0x3960C..0x39617
+                                                       com1:0x3960C..0x39617 */
+}                                                   /* 131:0x395EF..0x3961C
+                                                       160:0x395EF..0x3961C
+                                                       com1:0x395EF..0x3961C */
+
+/* Class-13 table word 0x039C enters 0x85C4C. CP/CoM continue through the
+ * byte-backed common store at 0x85C66; 1.31 stores the word directly. */
+static int16_t F322_weakness_target_type(void)
+{
+    if (A32_spell_class(SPELL_WEAKNESS) != SPELL_CLASS_SPECIAL_CURSE)
+        return ST_UNDEFINED;                       /* table read/dispatch:
+                                                       131:0x85C29..0x85C4C
+                                                       160:0x85C29..0x85C4C
+                                                       com1:0x85C29..0x85C4C */
+    return COMBAT_TARGET_ENEMY_EFFECT;             /* 131:0x85C4C..0x85C52
+                                                       160:0x85C4C..0x85C4E,0x85C66..0x85C68
+                                                       com1:0x85C4C..0x85C4E,0x85C66..0x85C68 */
+}
+
+enum {
+    F322_ADMISSION_OUTSIDE_FRAGMENT = -2
+};
+
+/* Projection of the supplied player-target fragments. A controller value zero
+ * transfers to excluded 0x862F9, so this helper does not invent its result. */
+static int16_t F322_player_weakness_admission_fragment(int16_t battle_unit_idx)
+{
+    struct s_BATTLE_UNIT __far *bu = &_battle_units[battle_unit_idx];
+
+    if (bu->controller_idx == HUMAN_PLAYER_IDX)
+        return F322_ADMISSION_OUTSIDE_FRAGMENT;    /* 131:0x85F0F..0x85F16
+                                                       160:0x85F0F..0x85F16
+                                                       com1:0x85F0F..0x85F16 */
+    if (F322_weakness_target_type() != COMBAT_TARGET_ENEMY_EFFECT)
+        return ST_FALSE;
+                                                    /* type-10 sets DI=1:
+                                                       131:0x85F19..0x85F2E
+                                                       160:0x85F19..0x85F2E
+                                                       com1:0x85F19..0x85F2E */
+    if (bu->Combat_Effects & BUE_WEAKNESS)
+        return ST_FALSE;                           /* 131:0x861DE..0x8620E
+                                                       160:0x861DE..0x8620E
+                                                       com1:0x861DE..0x8620E */
+
+#if BUILD == MOM131 || BUILD == CP160
+    if (bu->Attribs_1 & USA_IMMUNITY_DEATH)
+        return ST_FALSE;                           /* 131:0x862C0..0x862F5
+                                                       160:0x862C0..0x862F5
+                                                       com1:-- */
+#elif BUILD == COM1
+    /* Spell 0xA2 jumps to the common exit before either realm test. */
+                                                    /* 131:-- 160:-- com1:0x86272..0x862F6 */
+#endif
+    return ST_TRUE;
+}
+
+/* Called only after A32's successful Combat_Effects OR at 0x822E5. Weakness
+ * matches none of the neighboring spell-specific branches. */
+static void F322_after_successful_weakness_store(int16_t battle_unit_idx)
+{
+#if BUILD == MOM131 || BUILD == CP160
+    int16_t saved_movement;
+    int16_t was_at_full_movement;
+#endif
+    struct s_BATTLE_UNIT __far *bu = &_battle_units[battle_unit_idx];
+
+    F322_opaque_00E0_001A();                    /* 131:0x82384 160:0x82384 com1:0x82384 */
+    F322_opaque_0318_0020();                    /* 131:0x82389 160:0x82389 com1:0x82389 */
+    F322_opaque_0008_0503();                    /* 131:0x8238E 160:0x8238E com1:0x8238E */
+
+#if BUILD == MOM131 || BUILD == CP160
+    saved_movement = F322_opaque_03E0_003E(battle_unit_idx);
+                                                    /* 131:0x82393..0x8239A
+                                                       160:0x82393..0x8239A com1:-- */
+    was_at_full_movement = ((int8_t)bu->movement_points == saved_movement);
+                                                    /* 131:0x8239D..0x823BE
+                                                       160:0x8239D..0x823BE com1:-- */
+    if (!was_at_full_movement)
+        saved_movement = (int8_t)bu->movement_points;
+                                                    /* 131:0x823C0..0x823D2
+                                                       160:0x823C0..0x823D2 com1:-- */
+    BU_Construct(bu);                              /* 131:0x823D5..0x823ED
+                                                       160:0x823D5..0x823ED com1:-- */
+    BU_Apply_Battlefield_Effects(bu);              /* 131:0x823EE..0x82406
+                                                       160:0x823EE..0x82406 com1:-- */
+    bu->movement_points = was_at_full_movement
+        ? (int8_t)F322_opaque_03E0_003E(battle_unit_idx)
+        : (int8_t)saved_movement;                  /* 131:0x82407..0x8243D
+                                                       160:0x82407..0x8243D com1:-- */
+#endif
+}                                                   /* exit: 131:0x8244E 160:0x8244E
+                                                             com1:0x82393,0x8244E */
 extern struct s_BATTLEFIELD __far *battlefield;
 extern int8_t __far *combat_enchantments;
 extern int16_t _combat_defender_player;
