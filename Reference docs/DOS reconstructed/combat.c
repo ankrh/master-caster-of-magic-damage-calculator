@@ -2188,6 +2188,83 @@ static void F327_store_spell_lock(int16_t battle_unit_idx)
 }
 #endif
 
+/* ===========================================================================
+ * F328 -- CoM 1 Mystic Surge named player cast.
+ * Record/index 94 is class 1, target type 0x14 and effect mask 0x00200000.
+ * The packet leaves RNG and UI callees opaque; raw offsets are retained where
+ * it does not establish a field identity. Full evidence: F328.evidence.md.
+ * ======================================================================== */
+#if BUILD == COM1
+#define F328_SPELL_MYSTIC_SURGE                 0x005E
+#define F328_SPELL_CLASS_UNIT_ENCHANTMENT       0x01
+#define F328_TARGET_FRIENDLY_ENCHANTMENT        0x0014
+#define F328_UE_MYSTIC_SURGE                    0x00200000UL
+
+extern int16_t __far F328_opaque_00B0_00D8(uint16_t argument);
+
+static uint16_t F328_x86_shl16(uint16_t value, uint8_t count)
+{
+    count &= 0x1F;
+    return count >= 16 ? 0 : (uint16_t)(value << count);
+}
+
+static int16_t F328_player_mystic_surge_admission(
+    int16_t battle_unit_idx,
+    uint8_t raw_35,
+    uint16_t persistent_high,
+    uint16_t item_high,
+    uint16_t battle_high)
+{
+    if (battle_unit_idx < 0)
+        return ST_FALSE;                       /* 131:— / 160:— / com1:0x85E94..0x85EA0 */
+    if (raw_35 != 0)
+        return ST_FALSE;                       /* 131:— / 160:— / com1:0x85F0F..0x85F55,
+                                                                            0x86128..0x862F6 */
+    if ((persistent_high | item_high | battle_high) & 0x0020)
+        return ST_FALSE;                       /* 131:— / 160:— / com1:0x86468..0x86487 */
+    return ST_TRUE;                            /* 131:— / 160:— / com1:0x862F9..0x8630E */
+}
+
+static void F328_mystic_random_grants(uint8_t __far *battle_record)
+{
+    int16_t continuation;
+
+    do {
+        uint8_t selector = (uint8_t)F328_opaque_00B0_00D8(0x001F) - 1;
+                                                /* 131:— / 160:— / com1:0x80DE3..0x80DF5 */
+        if ((int8_t)selector < 15) {
+            *(uint16_t __far *)(battle_record + 0x3A)
+                |= F328_x86_shl16(1, selector); /* 131:— / 160:— / com1:0x80DF7..0x80E08 */
+        } else if (selector == 15) {
+            battle_record[0x23] |= 0x08;        /* 131:— / 160:— / com1:0x80E1C..0x80E24 */
+        } else {
+            uint8_t bit = selector - 16;        /* 131:— / 160:— / com1:0x80E0A..0x80E0F */
+            if (bit == 14)
+                ++bit;                         /* 131:— / 160:— / com1:0x80E11..0x80E15 */
+            *(uint16_t __far *)(battle_record + 0x3C)
+                |= F328_x86_shl16(1, bit);      /* 131:— / 160:— / com1:0x80E17..0x80E1B */
+        }
+        continuation = F328_opaque_00B0_00D8(0x0064);
+                                                /* 131:— / 160:— / com1:0x80E26..0x80E2B */
+    } while (continuation <= 0x0046);           /* signed 16-bit; 131:— / 160:— / com1:0x80E2E */
+}
+
+static void F328_store_mystic_surge(int16_t battle_unit_idx)
+{
+    uint8_t __far *raw = (uint8_t __far *)&_battle_units[battle_unit_idx];
+    uint16_t __far *low = (uint16_t __far *)(raw + 0x3A);
+    uint16_t __far *high = (uint16_t __far *)(raw + 0x3C);
+    uint16_t new_low;
+    uint16_t new_high;
+
+    F328_mystic_random_grants(raw);             /* 131:— / 160:— / com1:0x82678..0x82680 */
+    new_low = *low | 0x0000;                    /* 131:— / 160:— / com1:0x82680..0x826A1 */
+    new_high = *high | 0x0020;                  /* 131:— / 160:— / com1:0x82680..0x826A8 */
+    *high = new_high;                           /* 131:— / 160:— / com1:0x826AA..0x826B1 */
+    *low = new_low;                             /* 131:— / 160:— / com1:0x826B5..0x826B6 */
+}
+#endif
+
 extern struct s_BATTLEFIELD __far *battlefield;
 extern int8_t __far *combat_enchantments;
 extern int16_t _combat_defender_player;

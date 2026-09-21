@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 23 | **F328** | Reconstruct CoM 1 Mystic Surge's named cast binding, admission, write and continuation. Binary reconstruction; prerequisite for C10.d.D. |
 | 24 | **C10.d.D** | Mystic Surge. Needs F328; exact cell and acceptance remain in the filed plan. |
 | 25 | **F329** | Reconstruct CoM 1 Blood Lust's named cast admission, mutation write and recalculation path. Binary reconstruction; prerequisite for C06.D. |
 | 26 | **C06.D** | Blood Lust, CoM 1. Needs F329; exact cell and acceptance remain in the filed plan. |
@@ -248,17 +247,6 @@ Magic/Illusions guards. Retain the evidenced per-version continuation. First det
 F325's opaque calls affect any calculator-modelled state; preserve only evidenced effects. Use
 `Reference docs/DOS reconstructed/F325.evidence.md` and the reviewed Method-B artifacts under
 `.derivations/` and `.reviews/F325/`.
-
-## F328 — CoM 1 Mystic Surge named cast binding
-
-Approved 2026-09-21. Category: **binary reconstruction**. In CoM 1 `WIZARDS.EXE`, identify
-Mystic Surge's spell-record index and mask, player cast route and complete target/admission
-predicate, exact flag write and record layer, and the enclosing caller through its immediate
-recalculation calls. Reuse the `UE_MYSTIC_SURGE = 0x00200000` consumers at `Reference docs/DOS
-reconstructed/unitcalc.c`:1067-1124 and :1886 and `combat.c`:975, :1094 and :1114-1118; the
-generic writer does not establish the named route. The census keeps the cell G-C at
-`Reference docs/Stat derivation control census.md`:553. Prepare a Method B packet of at most
-1200 instructions, splitting if larger. C10.d.D remains open until this evidence is complete.
 
 ## F329 — CoM 1 Blood Lust named cast and mutation path
 
