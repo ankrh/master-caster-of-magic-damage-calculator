@@ -1,0 +1,554 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sequence 2026-09-22</title>
+<style>:root{--bg:#f6f7f9;--fg:#18212c;--muted:#566476;--card:#fff;--line:#cfd6de;--warn:#fff3dc;--warnb:#b27a1c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161b;--fg:#e4e8ee;--muted:#9aa6b4;--card:#1b2129;--line:#33404e;--warn:#3a2f19;--warnb:#d6a24a}}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif;margin:0;padding:24px 16px}main{max-width:1100px;margin:auto}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:20px 0}h2 small{font-weight:400;color:var(--muted);font-size:.7em}
+.fig{background:#fff;border-radius:8px;padding:8px;overflow-x:auto}.note{background:var(--warn);border-left:4px solid var(--warnb);padding:12px;border-radius:6px}a{color:inherit}</style>
+<main><h1>Migration sequence, 2026-09-22</h1><p>Five modern-version rows moved from the flat calculation onto native cast/grant execution. <a href="#C06.M.c">C06.M.c</a> · <a href="#C06.M.d">C06.M.d</a> · <a href="#G08">G08</a> · <a href="#C12.M">C12.M</a> · <a href="#T01">T01</a></p>
+<p class="note"><b>Scheduled for removal (F279.5):</b> every diagram's red/amber flat-path box. A run that mixes any of these controls with an input owned by a still-open row executes the old flat path once; there Revenant keeps its approximations, Rebuild keeps Clergy and lets Cause Fear roll, and Rust leaves a Lava Fiery Blade in place (4 instead of 1).</p>
+<section id="C06.M.c"><h2>C06.M.c — Warlord Revenant <small>commit 8fe8c44</small></h2><p>Spell [256] is admitted (owner, not already Revenant), stores combat <code>EncRevenant</code>, COSpell writes permanent <code>EncUndead</code>; every pass rebuilds melee-only Death Touch in <code>b:revenant:deathTouch</code>. Regeneration writes are not modelled.</p><div class="fig"><svg style="max-width:100%;height:auto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 900" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <title>C06.M.c Warlord Revenant cast flow</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+    <style>
+      .box { fill: #f4f7fb; stroke: #3b5b8a; stroke-width: 1.4; rx: 6; }
+      .new { fill: #eaf6ea; stroke: #2f7d32; stroke-width: 1.6; rx: 6; }
+      .old { fill: #fdeeee; stroke: #b3261e; stroke-width: 1.6; stroke-dasharray: 6 4; rx: 6; }
+      .t { font-weight: 600; }
+      .s { font-size: 11.5px; fill: #333; }
+      .h { font-size: 16px; font-weight: 700; }
+      .edge { stroke: #444; stroke-width: 1.3; fill: none; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <text x="20" y="30" class="h">C06.M.c: Warlord Revenant [256], native cast path (green = added/changed in this subtask)</text>
+  <text x="20" y="50" class="s">Red dashed = temporary flat-path code kept only for runs that still fall back to flat mode; F279.5 owns its removal.</text>
+
+  <!-- selection -->
+  <rect x="20" y="70" width="330" height="92" class="new"/>
+  <text x="32" y="92" class="t">selectUnitCastExecution / unitCastDomain</text>
+  <text x="32" y="112" class="s">warlordRevenantDomain; warlordRevenantCastInScope</text>
+  <text x="32" y="130" class="s">qualifyUnitCastInputs: coverage for markedAbilities:revenant</text>
+  <text x="32" y="148" class="s">CAST_REQUEST_CHAINS: ... 'undead', 'revenant', ... (ruling)</text>
+
+  <rect x="400" y="70" width="360" height="92" class="new"/>
+  <text x="412" y="92" class="t">buildUnitCastProgram.prepare</text>
+  <text x="412" y="112" class="s">castMarks.revenant = false (request, not a record flag)</text>
+  <text x="412" y="130" class="s">template.spells.revenant = {256, group 1, Enc 79, loc 255}</text>
+  <text x="412" y="148" class="s">EncRevenant:false seeded on Warlord records only</text>
+
+  <rect x="810" y="70" width="350" height="92" class="box"/>
+  <text x="822" y="92" class="t">initial runModernRecalculation</text>
+  <text x="822" y="112" class="s">baseCopyAndMerge, regions a..e</text>
+  <text x="822" y="130" class="s">b:revenant:deathTouch evaluated: skipped</text>
+  <text x="822" y="148" class="s">(no EncRevenant yet)</text>
+
+  <path d="M350,116 L398,116" class="edge"/>
+  <path d="M760,116 L808,116" class="edge"/>
+
+  <!-- handler -->
+  <rect x="20" y="210" width="360" height="120" class="new"/>
+  <text x="32" y="232" class="t">handlers.revenant.admit</text>
+  <text x="32" y="252" class="s">runtime record must be [256]/1/79/255, else throw</text>
+  <text x="32" y="270" class="s">refuse: current owner is not the caster</text>
+  <text x="32" y="288" class="s">refuse: Overland or Combat EncRevenant already set</text>
+  <text x="32" y="306" class="s">no Undead/immunity refusal: group 1 is outside the</text>
+  <text x="32" y="322" class="s">prefix's 4/12/13/14/16 rejection gate (F250.2)</text>
+
+  <rect x="420" y="210" width="340" height="120" class="new"/>
+  <text x="432" y="232" class="t">revenant.write (writeRoutine)</text>
+  <text x="432" y="252" class="s">step buffs:revenant:combatSource</text>
+  <text x="432" y="270" class="s">BaseUnits[0].CombatEnchantmentFlags.EncRevenant := 1</text>
+  <text x="432" y="288" class="s">spells.ini [256] + F250.2 generic group-1 store</text>
+  <text x="432" y="306" class="s">PROVENANCE VERIFIED</text>
+
+  <rect x="810" y="210" width="350" height="120" class="new"/>
+  <text x="822" y="232" class="t">continueModernCombatCast</text>
+  <text x="822" y="252" class="s">modern.cast.script -> revenantScriptSteps</text>
+  <text x="822" y="270" class="s">reuses step buffs:revenant:undeadCast</text>
+  <text x="822" y="288" class="s">BaseUnits[0].EnchantmentFlags.EncUndead := 1</text>
+  <text x="822" y="306" class="s">COSpell.CAS SRevenant arm, selector 1 (VERIFIED)</text>
+  <text x="822" y="322" class="s">then runModernRecalculation(com, -1, -1, -1)</text>
+
+  <path d="M985,162 L985,180 L200,180 L200,208" class="edge"/>
+  <path d="M380,270 L418,270" class="edge"/>
+  <path d="M760,270 L808,270" class="edge"/>
+
+  <!-- recalculation -->
+  <rect x="20" y="380" width="1140" height="150" class="box"/>
+  <text x="32" y="402" class="t">runModernRecalculation (every pass after the cast; the cast and COSpell are never replayed)</text>
+  <rect x="40" y="420" width="250" height="96" class="box"/>
+  <text x="52" y="442" class="t">baseCopyAndMerge</text>
+  <text x="52" y="462" class="s">combat EncRevenant -> aggregate</text>
+  <text x="52" y="480" class="s">generic EncUndead copied</text>
+  <rect x="330" y="420" width="390" height="96" class="new"/>
+  <text x="342" y="442" class="t">b:revenant:deathTouch (after b:godsPlayDices)</text>
+  <text x="342" y="462" class="s">when GetEnchantmentFlag(U,EncRevenant,0)</text>
+  <text x="342" y="480" class="s">attackflags / rangedflags deathtouch := absent (100)</text>
+  <text x="342" y="498" class="s">meleeflags deathtouch := 0 (UnitCalcPre, VERIFIED)</text>
+  <rect x="760" y="420" width="380" height="96" class="box"/>
+  <text x="772" y="442" class="t">existing Undead readers (reused)</text>
+  <text x="772" y="462" class="s">b: True Light, Eternal Night, Great Unbinding</text>
+  <text x="772" y="480" class="s">c:undead normalization, IsDeathUnit/IsChaosUnit</text>
+  <text x="772" y="498" class="s">Great Unbinding also reads record EncRevenant (new)</text>
+  <path d="M290,468 L328,468" class="edge"/>
+  <path d="M720,468 L758,468" class="edge"/>
+  <path d="M985,330 L985,355 L590,355 L590,378" class="edge"/>
+
+  <!-- publication -->
+  <rect x="20" y="580" width="560" height="110" class="new"/>
+  <text x="32" y="602" class="t">publish (cast_execution.js / stats.js)</text>
+  <text x="32" y="622" class="s">abilities.revenant := aggregate EncRevenant</text>
+  <text x="32" y="640" class="s">abilities.undead := EncUndead (existing)</text>
+  <text x="32" y="658" class="s">deathTouch: native general record authoritative; a cleared flag drops the</text>
+  <text x="32" y="676" class="s">input map's intrinsic value. modernRiderRecords carry melee/ranged channels.</text>
+
+  <rect x="620" y="580" width="540" height="110" class="new"/>
+  <text x="632" y="602" class="t">combat: applyWarlordTouchFlagPlacement</text>
+  <text x="632" y="622" class="s">native unit: melee/ranged records seeded from modernRiderRecords</text>
+  <text x="632" y="640" class="s">Thrown shares melee (existing touchRecordForPhase)</text>
+  <text x="632" y="658" class="s">Focus Magic arm unchanged (runs after, as UnitCalc does)</text>
+  <path d="M590,530 L300,578" class="edge"/>
+  <path d="M580,635 L618,635" class="edge"/>
+
+  <!-- flat path -->
+  <rect x="20" y="730" width="1140" height="140" class="old"/>
+  <text x="32" y="752" class="t" fill="#b3261e">Temporary flat path (whole-run fallback, scheduled for removal by F279.5)</text>
+  <text x="32" y="774" class="s">permanentCastFlagSteps: buffs:revenant:undeadCast fires from the card mark, assuming admission and a following recalculation.</text>
+  <text x="32" y="794" class="s">applyRevenantEffects (combat_effects.js): undead + deathTouch 0 from abilities.revenant; now returns early for a native unit.</text>
+  <text x="32" y="814" class="s">Revenant arm of applyWarlordTouchFlagPlacement: deletes global/ranged, melee 0; now gated to units without native records.</text>
+  <text x="32" y="834" class="s">Still reached by any Warlord Revenant run whose other cells are unqualified (e.g. with Vampirism: C06.M.d).</text>
+  <text x="32" y="854" class="s">Not modelled on either path: the block's SRegeneration writes (Regeneration is outside the calculator; no roster SRegeneration input).</text>
+</svg>
+</div><p><a href="../C06.M.c/REPORT.C06.M.c.md">REPORT.C06.M.c.md</a></p></section><section id="C06.M.d"><h2>C06.M.d — Warlord Vampirism <small>commit 3435343</small></h2><p>Overland spell [257] refuses Fantastic/duplicate targets; permanent Undead written by the recalculation and again by OLSpell; late block split into script order with Blood Sucker added and Create Undead reused.</p><div class="fig"><svg style="max-width:100%;height:auto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1010" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <title>C06.M.d Warlord Vampirism native execution flow</title>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="1010" fill="#ffffff"/>
+  <text x="20" y="30" font-size="19" font-weight="bold">C06.M.d: Warlord [257] Vampirism, native overland cast</text>
+  <text x="20" y="50" fill="#555">Blue: new or changed native path. Grey: existing machinery reused. Red: the temporary flat path that F279.5 removes.</text>
+
+  <!-- selection -->
+  <rect x="20" y="70" width="330" height="92" rx="6" fill="#e8f0fe" stroke="#1a56db"/>
+  <text x="30" y="90" font-weight="bold">selectUnitCastExecution / unitCastDomain</text>
+  <text x="30" y="108">warlordVampirismDomain; warlordVampirismCastInScope</text>
+  <text x="30" y="126">qualifyUnitCastInputs: markedAbilities:vampirism and the</text>
+  <text x="30" y="144">createUndead / bloodSucker region-d producer cells</text>
+
+  <rect x="380" y="70" width="330" height="92" rx="6" fill="#e8f0fe" stroke="#1a56db"/>
+  <text x="390" y="90" font-weight="bold">unitCastRequests (CAST_REQUEST_CHAINS)</text>
+  <text x="390" y="108">'vampirism' joins the leading overland group,</text>
+  <text x="390" y="126">after spellLock and before the combat 'undead' request.</text>
+  <text x="390" y="144">modernOverlandCastKey: context = 'overland'</text>
+
+  <rect x="740" y="70" width="340" height="92" rx="6" fill="#f1f1f1" stroke="#777"/>
+  <text x="750" y="90" font-weight="bold">prepare: persistent record seed</text>
+  <text x="750" y="108">incombat false (overland start list gains 'vampirism')</text>
+  <text x="750" y="126">EncVampirism:false in the generic and combat layers</text>
+  <text x="750" y="144">castMarks.vampirism = false (mark is a request)</text>
+
+  <line x1="350" y1="116" x2="378" y2="116" stroke="#444" marker-end="url(#arr)"/>
+  <line x1="710" y1="116" x2="738" y2="116" stroke="#444" marker-end="url(#arr)"/>
+
+  <!-- admission -->
+  <rect x="20" y="190" width="520" height="118" rx="6" fill="#e8f0fe" stroke="#1a56db"/>
+  <text x="30" y="210" font-weight="bold">executeCastRequests -> beforeRequest (overland guard) -> handler.admit</text>
+  <text x="30" y="228">installOverlandHandler('vampirism', 'EncVampirism', [257] g15 e80 loc1)</text>
+  <text x="30" y="246">1. calculated owner must be the caster</text>
+  <text x="30" y="264">2. group 15 refuses permanent Fantastic (F264.1 $0053DCC5)</text>
+  <text x="30" y="282">3. refuses an occupied overland or combat EncVampirism ($0053E050/$0053E090)</text>
+  <text x="30" y="300" fill="#555">No slot-257 arm in ValidUnitSpellTarget; overland caller per F254.1 section 3.3</text>
+
+  <rect x="570" y="190" width="510" height="118" rx="6" fill="#e8f0fe" stroke="#1a56db"/>
+  <text x="580" y="210" font-weight="bold">enter + write: vampirism.write</text>
+  <text x="580" y="228">modern.overland.initialize / modern.overland.entry (slot 257)</text>
+  <text x="580" y="246">buffs:vampirism:overlandSource</text>
+  <text x="580" y="264">BaseUnits[0].OverlandEnchantmentFlags.EncVampirism = true</text>
+  <text x="580" y="282" fill="#555">generic overland store $005C4D79 (F250.2)</text>
+  <line x1="540" y1="250" x2="568" y2="250" stroke="#444" marker-end="url(#arr)"/>
+
+  <!-- local recalc -->
+  <rect x="20" y="336" width="1060" height="176" rx="6" fill="#f7fbff" stroke="#1a56db"/>
+  <text x="30" y="356" font-weight="bold">localOverlandRecalculation: the single $5C5032 pass before OLSpell (runModernRecalculation, com=false)</text>
+  <text x="30" y="374">baseCopyAndMerge ORs the overland layer into Units[0].EnchantmentFlags, so EncVampirism is already set in this pass.</text>
+  <text x="30" y="392">Region c's Undead reader (c:undead) runs first and is skipped: no EncUndead yet.</text>
+  <text x="30" y="414" font-weight="bold">Late UnitCalc.CAS Vampirism block (stats_sequence.js), gated by vampirismAt(u) = record EncVampirism in cast mode:</text>
+  <rect x="30" y="424" width="190" height="72" rx="4" fill="#e8f0fe" stroke="#1a56db"/>
+  <text x="38" y="442">d:vampirism:transfer</text>
+  <text x="38" y="460">atk += trunc((Thrown +</text>
+  <text x="38" y="478">Fire + Lightning) / 2)</text>
+  <rect x="236" y="424" width="200" height="72" rx="4" fill="#e8f0fe" stroke="#1a56db"/>
+  <text x="244" y="442">d:vampirism:undead (new)</text>
+  <text x="244" y="460">BaseUnits[0] generic EncUndead</text>
+  <text x="244" y="478">repeated every pass</text>
+  <rect x="452" y="424" width="190" height="72" rx="4" fill="#f1f1f1" stroke="#777"/>
+  <text x="460" y="442">d:vampirism:createUndead</text>
+  <text x="460" y="460">calculated flag (F226.1)</text>
+  <rect x="658" y="424" width="200" height="72" rx="4" fill="#e8f0fe" stroke="#1a56db"/>
+  <text x="666" y="442">d:vampirism:bloodSucker (new)</text>
+  <text x="666" y="460">calculated ABloodsucker</text>
+  <rect x="874" y="424" width="196" height="72" rx="4" fill="#e8f0fe" stroke="#1a56db"/>
+  <text x="882" y="442">d:vampirism:sourceReset</text>
+  <text x="882" y="460">(split out of transfer)</text>
+  <text x="882" y="478">each positive source = 1</text>
+  <line x1="220" y1="460" x2="234" y2="460" stroke="#444" marker-end="url(#arr)"/>
+  <line x1="436" y1="460" x2="450" y2="460" stroke="#444" marker-end="url(#arr)"/>
+  <line x1="642" y1="460" x2="656" y2="460" stroke="#444" marker-end="url(#arr)"/>
+  <line x1="858" y1="460" x2="872" y2="460" stroke="#444" marker-end="url(#arr)"/>
+  <line x1="300" y1="308" x2="300" y2="334" stroke="#444" marker-end="url(#arr)"/>
+
+  <!-- OLSpell -->
+  <rect x="20" y="540" width="520" height="124" rx="6" fill="#e8f0fe" stroke="#1a56db"/>
+  <text x="30" y="560" font-weight="bold">finishOverlandRequest -> modern.overland.script</text>
+  <text x="30" y="578">vampirismOverlandScriptSteps (OLSpell.CAS SVampirism arm, selector 1):</text>
+  <text x="30" y="596">1. vampirism:undeadCast (reused flat store): permanent EncUndead</text>
+  <text x="46" y="614" fill="#555">changes nothing here: the local pass already set it</text>
+  <text x="30" y="632">2. vampirism:script:clearOverlandSource: overland EncVampirism = false</text>
+  <text x="30" y="650">3. vampirism:script:persistentSource: generic EncVampirism = true</text>
+  <line x1="300" y1="512" x2="300" y2="538" stroke="#444" marker-end="url(#arr)"/>
+
+  <rect x="570" y="540" width="510" height="124" rx="6" fill="#f1f1f1" stroke="#777"/>
+  <text x="580" y="560" font-weight="bold">Later passes (no cast or script replay)</text>
+  <text x="580" y="578">checkForDrowning recalculation (com=false), then</text>
+  <text x="580" y="596">program.finalize = enterCombat recalculation (com=true).</text>
+  <text x="580" y="614">Each re-copies BaseUnits[0]; c:undead now applies; the region-d</text>
+  <text x="580" y="632">block re-runs from the permanent EncVampirism and repeats the</text>
+  <text x="580" y="650">permanent EncUndead store.</text>
+  <line x1="540" y1="600" x2="568" y2="600" stroke="#444" marker-end="url(#arr)"/>
+
+  <!-- publication -->
+  <rect x="20" y="692" width="520" height="104" rx="6" fill="#e8f0fe" stroke="#1a56db"/>
+  <text x="30" y="712" font-weight="bold">program.publish / plan.publish</text>
+  <text x="30" y="730">abilities.vampirism = aggregate EncVampirism (new)</text>
+  <text x="30" y="748">abilities.undead = aggregate EncUndead (existing cast-mode read)</text>
+  <text x="30" y="766">bloodSucker, createUndead from the record (POSITIONED_GRANT_WRITES)</text>
+  <text x="30" y="784">Great Unbinding term reads the record's EncVampirism too</text>
+  <line x1="820" y1="664" x2="540" y2="740" stroke="#444" marker-end="url(#arr)"/>
+
+  <rect x="570" y="692" width="510" height="104" rx="6" fill="#f1f1f1" stroke="#777"/>
+  <text x="580" y="712" font-weight="bold">Combat readers</text>
+  <text x="580" y="730">applyUndeadImmunities from published undead</text>
+  <text x="580" y="748">Blood Sucker rider from published bloodSucker (combat_phases.js)</text>
+  <text x="580" y="766">Create Undead: publication only; the damage reader is F226.2's</text>
+  <line x1="540" y1="744" x2="568" y2="744" stroke="#444" marker-end="url(#arr)"/>
+
+  <!-- flat path -->
+  <rect x="20" y="824" width="1060" height="118" rx="6" fill="#fdecec" stroke="#c81e1e"/>
+  <text x="30" y="844" font-weight="bold" fill="#c81e1e">Temporary flat path (F279.5 removes; used only when another cell in the run is unqualified)</text>
+  <text x="30" y="864">buffs:vampirism:undeadCast fires from the card mark before a:baseCopy (permanentCastFlagSteps).</text>
+  <text x="30" y="882">vampirismActive (stats.js) gates the region-d steps from the mark; d:vampirism:undead is not emitted.</text>
+  <text x="30" y="900">applyVampirismEffects (combat_effects.js) adds undead at combat time, now only for non-native units;</text>
+  <text x="30" y="918">its former Blood Sucker grant moved to d:vampirism:bloodSucker, which serves both paths.</text>
+
+  <text x="20" y="970" fill="#555">Not modelled: UnitCalcPre.CAS region-b overland-flag toggle (INCOMBAT / OVERLANDACTIVEPLAYER), which only protects a later recast.</text>
+  <text x="20" y="990" fill="#555">Sources: spells.ini [257]; MASTER.CAS SVampirism=257, EncVampirism=80; OLSpell.CAS 832-839; UnitCalc.CAS 1237-1252; F250.2; F264.1; F254.1; F235.</text>
+</svg>
+</div><p><a href="../C06.M.d/REPORT.C06.M.d.md">REPORT.C06.M.d.md</a></p></section><section id="G08"><h2>G08 — Breakthrough, Inner Power, Blazing Eyes, Reinforce Magic, Chaos Embrace <small>commit fc12ad0</small></h2><p>Global/combat-wide effects admitted to native execution; W Inner Power's Mountaineer and Breakthrough's Wall Crusher added as positioned writes; Breakthrough skipped outside combat; Non-Corporeal read from the record.</p><div class="fig"><svg style="max-width:100%;height:auto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 760" font-family="Segoe UI, Arial, sans-serif" font-size="12">
+  <style>
+    .box { fill: #f5f7fb; stroke: #3b4a66; stroke-width: 1.2; }
+    .new { fill: #e8f6ea; stroke: #2e7d32; stroke-width: 1.6; }
+    .temp { fill: #fdecea; stroke: #c62828; stroke-width: 1.6; stroke-dasharray: 5 3; }
+    .title { font-size: 16px; font-weight: 600; }
+    .h { font-weight: 600; }
+    .note { fill: #444; font-size: 11px; }
+    .arrow { stroke: #3b4a66; stroke-width: 1.2; fill: none; marker-end: url(#a); }
+  </style>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b4a66"/></marker></defs>
+
+  <text x="20" y="28" class="title">G08: modern wizard/combat globals on the native cast path</text>
+  <text x="20" y="46" class="note">Green = added or changed by G08. Red dashed = temporary flat path, removed by F279.5. No cast request, carrier or handler is added: the four keys are globals.</text>
+
+  <rect x="20" y="64" width="300" height="64" class="box"/>
+  <text x="30" y="84" class="h">cardStateToDerivationInput</text>
+  <text x="30" y="101" class="note">markedAbilities.breakthrough / innerPower /</text>
+  <text x="30" y="116" class="note">blazingEyes (W: Chaos Embrace calcKey) / reinforceMagic</text>
+
+  <rect x="360" y="64" width="300" height="80" class="new"/>
+  <text x="370" y="84" class="h">selectUnitCastExecution</text>
+  <text x="370" y="101" class="note">modernG08Domain: modernG08AbilityKeyInScope</text>
+  <text x="370" y="116" class="note">(modern builds, marked source only)</text>
+  <text x="370" y="131" class="note">selects buildUnitCastProgram on its own</text>
+
+  <rect x="700" y="64" width="260" height="80" class="new"/>
+  <text x="710" y="84" class="h">unitCastDomain / qualifyUnitCastInputs</text>
+  <text x="710" y="101" class="note">skip clause for the four keys;</text>
+  <text x="710" y="116" class="note">coverage: modernG08Evidence; producer cells</text>
+  <text x="710" y="131" class="note">wallCrusher (c) and mountaineer (b) covered</text>
+
+  <path d="M320,96 L358,96" class="arrow"/>
+  <path d="M660,104 L698,104" class="arrow"/>
+
+  <rect x="700" y="170" width="260" height="56" class="temp"/>
+  <text x="710" y="190" class="h">flat fallback (F279.5 removes)</text>
+  <text x="710" y="206" class="note">any other unqualified cell in the run,</text>
+  <text x="710" y="220" class="note">e.g. ccDefense (C04.M), CoM2 destiny (C12.M)</text>
+  <path d="M830,144 L830,168" class="arrow"/>
+
+  <rect x="360" y="170" width="300" height="56" class="box"/>
+  <text x="370" y="190" class="h">executeQualifiedUnitCasts</text>
+  <text x="370" y="206" class="note">modern.recalculate passes; each pass re-runs the chain</text>
+  <text x="370" y="220" class="note">from the record, reading the unchanged global marks</text>
+  <path d="M510,144 L510,168" class="arrow"/>
+
+  <!-- region b -->
+  <rect x="20" y="260" width="440" height="150" class="box"/>
+  <text x="30" y="280" class="h">Region b (Warlord UnitCalcPre.CAS, combat section)</text>
+  <text x="30" y="298" class="note">... b:wallOfFire:garrison, b:godsPlayDices</text>
+  <rect x="30" y="306" width="420" height="54" class="new"/>
+  <text x="40" y="324" class="h">b:innerPower:mountaineer (new)</text>
+  <text x="40" y="340" class="note">when innerPowerMountaineerActiveAt: Warlord, mark, baseInCombatAt(ctx)</text>
+  <text x="40" y="354" class="note">writes u.mountaineer = true; no modelled reader (movement)</text>
+  <text x="30" y="378" class="note">b:revenant:deathTouch, b:eyeOfHeaven</text>
+  <text x="30" y="396" class="note">order checked in derivation_stages: godsPlayDices &lt; mountaineer &lt; revenant</text>
+
+  <!-- region c wizard globals -->
+  <rect x="500" y="260" width="460" height="150" class="box"/>
+  <text x="510" y="280" class="h">Region c, before the combat guard (every pass)</text>
+  <text x="510" y="300" class="note">c:innerPower   $005A1957: owner global AND live Fire Imm. OR Lightning Res.</text>
+  <text x="510" y="316" class="note">                +2 def, +2 res, +3 melee (B.attack &gt; 0), +3 ranged/breaths</text>
+  <text x="510" y="336" class="note">c:blazingEyes  $005A1E16: any wizard's global AND IsChaosUnit(i)</text>
+  <text x="510" y="352" class="note">                doomGaze 0 -&gt; 3, else +1 (one copy per card mark)</text>
+  <text x="510" y="372" class="note">c:reinforceMagic $005A1F12: owner global, +2 res, +2 magical ranged</text>
+  <text x="510" y="396" class="note">Unchanged steps; G08 lets them run natively.</text>
+
+  <!-- region c combat global -->
+  <rect x="20" y="440" width="940" height="150" class="new"/>
+  <text x="30" y="460" class="h">Region c, combat-global section: if not B.incombat then goto R5_1b_End ($005A2F0E)</text>
+  <text x="30" y="480" class="note">All three Breakthrough steps: when breakthroughInCombatAt(ctx) (cast) / always true (flat). Selector value is presence only.</text>
+  <text x="30" y="502" class="h">c:breakthrough:normal</text>
+  <text x="200" y="502" class="note">not combatSummonedAt(u) AND not ctx.base.fantastic -&gt; +1 melee, u.wallCrusher = true (new write; deviation: walls unaffected)</text>
+  <text x="30" y="524" class="h">c:breakthrough:noncorporeal</text>
+  <text x="230" y="524" class="note">nonCorporealAt(u): cast reads u.noncorporeal (new), flat reads the template mark -&gt; +1 melee, +1 def</text>
+  <text x="30" y="546" class="h">c:breakthrough:combatSummoned</text>
+  <text x="250" y="546" class="note">combatSummonedAt(u) -&gt; +1 melee, +1 def</text>
+  <text x="30" y="572" class="note">Overland passes (incombat false) skip all three; the combat-entry pass applies them.</text>
+
+  <path d="M240,410 L240,438" class="arrow"/>
+  <path d="M730,410 L730,438" class="arrow"/>
+
+  <rect x="20" y="620" width="460" height="120" class="box"/>
+  <text x="30" y="640" class="h">program.publish</text>
+  <text x="30" y="658" class="note">finished record -&gt; atk/def/res/doomGaze, abilities.wallCrusher,</text>
+  <text x="30" y="674" class="note">abilities.mountaineer (display only; no combat reader)</text>
+  <text x="30" y="694" class="note">resolveCombat reads the published stats unchanged</text>
+
+  <rect x="500" y="620" width="460" height="120" class="box"/>
+  <text x="510" y="640" class="h">Checks</text>
+  <text x="510" y="658" class="note">Presets: 3 new (Non-Corporeal attack W, Non-Corporeal defense C2,</text>
+  <text x="510" y="674" class="note">normal package refused on Fantastic C2); 21 existing G08 sides now cast.</text>
+  <text x="510" y="694" class="note">derivation_stages: selection alone/together, no requests,</text>
+  <text x="510" y="710" class="note">wallCrusher, mountaineer, combat-guard pass ledger, b-order.</text>
+  <path d="M480,590 L480,618" class="arrow"/>
+</svg>
+</div><p><a href="../G08/REPORT.G08.md">REPORT.G08.md</a></p></section><section id="C12.M"><h2>C12.M — CoM2 Destiny, Warlord Rebuild (+ Apotheosis/Spirit Link/Sanctify) <small>commit 287e871</small></h2><p>CoM2 Destiny reuses the Apotheosis handler; non-hero Rebuild becomes eight positioned OLSpell writes. Native path: Rebuild clears Clergy and grants permanent Death Immunity (Cause Fear refused).</p><div class="fig"><svg style="max-width:100%;height:auto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 900" font-family="Segoe UI, Arial, sans-serif" font-size="12">
+  <title>C12.M identity and conversion casts: code flow</title>
+  <style>
+    .box { fill: #f5f7fb; stroke: #4a5a78; stroke-width: 1.2; }
+    .new { fill: #e8f6ea; stroke: #2e7d32; stroke-width: 1.6; }
+    .moved { fill: #fff6e0; stroke: #b7791f; stroke-width: 1.6; }
+    .flat { fill: #fdecec; stroke: #c62828; stroke-width: 1.6; stroke-dasharray: 5 3; }
+    .h { font-weight: 600; font-size: 13px; }
+    .s { font-size: 11px; fill: #333; }
+    .arrow { stroke: #4a5a78; stroke-width: 1.3; fill: none; marker-end: url(#a); }
+    .arrowr { stroke: #c62828; stroke-width: 1.3; fill: none; marker-end: url(#ar); stroke-dasharray: 5 3; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a5a78"/></marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c62828"/></marker>
+  </defs>
+
+  <text x="20" y="28" class="h" font-size="16">C12.M: CoM2 Destiny [229] and Warlord Rebuild [338] on the native cast path</text>
+  <text x="20" y="46" class="s">Green: new in C12.M. Amber: moved from the Warlord-only branch to both modern builds. Red dashed: temporary flat path, removed by F279.5.</text>
+
+  <!-- selection -->
+  <rect x="20" y="64" width="330" height="92" class="new"/>
+  <text x="30" y="84" class="h">selectUnitCastExecution(input)</text>
+  <text x="30" y="102" class="s">modernC12Domain: modernC12KeyInScope(version, key)</text>
+  <text x="30" y="118" class="s">C12_MODERN_SPELLS: C2 {destiny}, W {destiny, rebuild}</text>
+  <text x="30" y="134" class="s">unitCastDomain skips the key; qualifyUnitCastInputs</text>
+  <text x="30" y="150" class="s">covers markedAbilities:destiny/rebuild (modernC12Evidence)</text>
+
+  <rect x="400" y="64" width="300" height="92" class="flat"/>
+  <text x="410" y="84" class="h">flat fallback (F279.5 removes)</text>
+  <text x="410" y="102" class="s">any run that also states an unmigrated input,</text>
+  <text x="410" y="118" class="s">and every hero (Rebuild hero: B01.Mh / H01):</text>
+  <text x="410" y="134" class="s">buffs:destiny*, c:destiny, buffs:rebuild:cast,</text>
+  <text x="410" y="150" class="s">buffs:rebuild, applyRebuildEffects (combat time)</text>
+  <path d="M350,110 L398,110" class="arrowr"/>
+
+  <!-- request chain -->
+  <rect x="20" y="180" width="680" height="62" class="new"/>
+  <text x="30" y="200" class="h">CAST_REQUEST_CHAINS (stats_manifests.js) and unitCastRequests(input)</text>
+  <text x="30" y="218" class="s">C2: destiny, endurance, landLinking, bloodLust, spellLock, ...   (overland group first)</text>
+  <text x="30" y="234" class="s">W: sanctify, spiritLink, destiny, transmuteEquipment, rebuild, endurance, ...   modernOverlandCastKey reads location 1</text>
+  <path d="M185,156 L185,178" class="arrow"/>
+
+  <!-- prepare -->
+  <rect x="20" y="266" width="680" height="62" class="box"/>
+  <text x="30" y="286" class="h">buildUnitCastProgram(version).prepare</text>
+  <text x="30" y="304" class="s">castMarks clears destiny (both modern) and rebuild (W); template.spells gets ...C12_MODERN_SPELLS[version];</text>
+  <text x="30" y="320" class="s">record starts overland (overlandRequested), W EnchantmentFlags adds EncRebuild: false</text>
+  <path d="M360,242 L360,264" class="arrow"/>
+
+  <!-- destiny handler -->
+  <rect x="20" y="352" width="520" height="190" class="moved"/>
+  <text x="30" y="372" class="h">installOverlandHandler('destiny')  [hoisted, both modern]</text>
+  <text x="30" y="390" class="s">admit: owner = caster; group 15 refuses permanent Fantastic;</text>
+  <text x="30" y="406" class="s">refuses an occupied overland/combat EncDestiny</text>
+  <text x="30" y="424" class="s">write: destiny:overlandSource (OverlandEnchantmentFlags.EncDestiny)</text>
+  <text x="30" y="442" class="s">continue:</text>
+  <text x="44" y="458" class="s">apotheosis.removeNormalUnitEffects: 12 overland clears, experience 0, level 1</text>
+  <text x="44" y="474" class="s">   (sourceLabel destinyLabel: 'Destiny' on C2, 'Apotheosis' on W)</text>
+  <text x="44" y="490" class="s">localOverlandRecalculation x2 (slot 229 extra $5C4F00, shared $5C5032)</text>
+  <text x="44" y="506" class="s">finishOverlandRequest(229): OLSpell (no C2/W arm), drowning pass, tail</text>
+  <text x="30" y="530" class="s">F276-source.evidence.md; F250.2 overland store; shared Caster.exe</text>
+
+  <!-- rebuild handler -->
+  <rect x="560" y="352" width="520" height="190" class="new"/>
+  <text x="570" y="372" class="h">installOverlandHandler('rebuild')  [Warlord]</text>
+  <text x="570" y="390" class="s">admit: owner = caster; group 1 (no Fantastic refusal);</text>
+  <text x="570" y="406" class="s">refuses an occupied overland/combat EncRebuild</text>
+  <text x="570" y="424" class="s">write: rebuild:overlandSource (OverlandEnchantmentFlags.EncRebuild)</text>
+  <text x="570" y="442" class="s">continue: localOverlandRecalculation ($5C5032), then</text>
+  <text x="570" y="458" class="s">finishOverlandRequest(338) -> modern.overland.script -></text>
+  <text x="570" y="474" class="s">rebuildOverlandScriptSteps (OLSpell SRebuild arm, selector 1):</text>
+  <text x="584" y="490" class="s">clearOverlandSource, persistentSource (EncRebuild),</text>
+  <text x="584" y="506" class="s">if !ishero: mechanical (clergy := false), attack +2, defense +2,</text>
+  <text x="584" y="522" class="s">armorPiercing, illusionImmunity, deathImmunity</text>
+  <text x="570" y="538" class="s">Spirit Link's [344] sequence; OLSpell.CAS:581-593</text>
+  <path d="M250,328 L250,350" class="arrow"/>
+  <path d="M600,328 L760,350" class="arrow"/>
+
+  <!-- recalculation -->
+  <rect x="20" y="566" width="1060" height="78" class="box"/>
+  <text x="30" y="586" class="h">runModernRecalculation: baseCopyAndMerge, firstLoop (a..e), auraBoundary, secondLoop — every pass re-seeded from BaseUnits[0]</text>
+  <text x="30" y="604" class="s">firstLoop flatMap at c:destiny (now both modern builds, gated on calculated EncDestiny): destiny:permanent:destiny (B.race Life, B.Fantastic),</text>
+  <text x="30" y="620" class="s">:supernatural, :experience 0, :level 1, then c:destiny doubles melee/ranged/thrown/breaths/HP, +4 Def, +4 Res.  Rebuild's package needs no per-pass step:</text>
+  <text x="30" y="636" class="s">it lives on the permanent record and each copy carries it; d:mechanicalExpert reads u.mechanical, Sanctify's clergy arm reads ctx.base.clergy.</text>
+  <path d="M280,542 L280,564" class="arrow"/>
+  <path d="M820,542 L820,564" class="arrow"/>
+
+  <!-- publish -->
+  <rect x="20" y="668" width="520" height="110" class="new"/>
+  <text x="30" y="688" class="h">program.publish(state)</text>
+  <text x="30" y="706" class="s">modern: abilities.destiny := EncDestiny aggregate;</text>
+  <text x="30" y="722" class="s">baseDeathImmunity := BaseUnits[0].deathImmunity (Cause Fear gate 0x5B1D1C)</text>
+  <text x="30" y="738" class="s">W: abilities.rebuild := EncRebuild aggregate;</text>
+  <text x="30" y="754" class="s">abilities.clergy := record clergy (Custom19 scalar)</text>
+  <text x="30" y="770" class="s">native projection (stats.js) publishes the immunities and AP</text>
+  <path d="M280,644 L280,666" class="arrow"/>
+
+  <rect x="560" y="668" width="520" height="110" class="new"/>
+  <text x="570" y="688" class="h">combat: normalizeCombatUnit</text>
+  <text x="570" y="706" class="s">applyRebuildEffects returns early on a native unit</text>
+  <text x="570" y="722" class="s">(unit.modernRiderRecords), as Revenant/Vampirism do;</text>
+  <text x="570" y="738" class="s">fearFailProb reads the published baseDeathImmunity, so a</text>
+  <text x="570" y="754" class="s">rebuilt non-hero is never feared.</text>
+  <text x="570" y="770" class="s" fill="#c62828">The combat-time re-derivation remains for the flat path (F279.5).</text>
+  <path d="M540,722 L558,722" class="arrow"/>
+
+  <!-- checks -->
+  <rect x="20" y="800" width="1060" height="84" class="box"/>
+  <text x="30" y="820" class="h">Checks</text>
+  <text x="30" y="838" class="s">Fixtures: destinyRefusedOnPermanentFantasticCoM2, rebuildBaseDeathImmunitySkipsCauseFearWarlord, rebuildEndsClergyForSanctifyWarlord (+ 9 existing C2 Destiny and 5 Rebuild sides now native).</text>
+  <text x="30" y="854" class="s">derivation_stages: [229]/[338] records, admission matrix, store/script order, recalculation counts, no replay, hero gate, Apotheosis-then-Rebuild order.</text>
+  <text x="30" y="870" class="s">step_traces: Destiny trace read on the final pass. backlog_checks F23: non-hero Rebuild skips Cause Fear, hero Rebuild still rolls.</text>
+</svg>
+</div><p><a href="../C12.M/REPORT.C12.M.md">REPORT.C12.M.md</a></p></section><section id="T01"><h2>T01 — Lava Smelter grants and Hillfort <small>commit d5aade4</small></h2><p>Five Lava grants are one-time permanent writes at creation, never replayed; Rust now clears the Lava Fiery Blade. Hillfort re-keyed to a calculated <code>d:hillfort</code> write; the unsourced permanent Missile Immunity step is deleted.</p><div class="fig"><svg style="max-width:100%;height:auto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 760" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <title>T01: Lava Smelter and Hillfort on the native path</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker>
+  </defs>
+  <rect width="980" height="760" fill="#ffffff"/>
+  <text x="20" y="30" font-size="18" font-weight="bold">T01 — Warlord Lava Smelter grants and Hillfort (cast_execution.js / stats_sequence.js)</text>
+  <text x="20" y="50" fill="#555">Neither is a cast: no request, no admission handler, no castMarks clear. Each mark is a city fact a positioned step reads.</text>
+
+  <!-- selection -->
+  <rect x="20" y="70" width="300" height="92" rx="6" fill="#eef4ff" stroke="#3a6ee8"/>
+  <text x="30" y="90" font-weight="bold">selectUnitCastExecution(input)</text>
+  <text x="30" y="108">warlordT01Domain: any marked key in</text>
+  <text x="30" y="124">WARLORD_T01_KEYS (5 Lava + hillfort)</text>
+  <text x="30" y="140">→ buildUnitCastProgram(version)</text>
+  <text x="30" y="156" fill="#555">(Lava elemental pair moved here from `elemental`)</text>
+
+  <rect x="340" y="70" width="300" height="92" rx="6" fill="#eef4ff" stroke="#3a6ee8"/>
+  <text x="350" y="90" font-weight="bold">unitCastDomain(input)</text>
+  <text x="350" y="108">warlordT01KeyInScope → skip (no reason)</text>
+  <text x="350" y="124">heroes still rejected: "hero constructor</text>
+  <text x="350" y="140">and equipment" → flat (B01.Mh/H01)</text>
+  <text x="350" y="156" fill="#555">marked missileImmunity clause removed</text>
+
+  <rect x="660" y="70" width="300" height="92" rx="6" fill="#eef4ff" stroke="#3a6ee8"/>
+  <text x="670" y="90" font-weight="bold">qualifyUnitCastInputs(input, program)</text>
+  <text x="670" y="108">markedAbilities:&lt;T01 key&gt; → implemented</text>
+  <text x="670" y="124">  (CreateUnit.CAS / UnitCalc.CAS)</text>
+  <text x="670" y="140">producer rows: lava training step live if</text>
+  <text x="670" y="156">marked, inert otherwise; d:hillfort never blocks</text>
+
+  <line x1="320" y1="116" x2="340" y2="116" stroke="#444" marker-end="url(#a)"/>
+  <line x1="640" y1="116" x2="660" y2="116" stroke="#444" marker-end="url(#a)"/>
+
+  <!-- prepare -->
+  <rect x="20" y="200" width="440" height="150" rx="6" fill="#eaf7ea" stroke="#2e8b3e"/>
+  <text x="30" y="220" font-weight="bold">program.prepare → pilot.prepare (destination BaseUnits[0])</text>
+  <text x="30" y="240">template + training steps, once, before the first recalculation:</text>
+  <text x="40" y="258">training:lavaSmelter:weaponImmunity    u.weaponImmunity = true</text>
+  <text x="40" y="274">training:lavaSmelter:missileImmunity   u.missileImmunity = true</text>
+  <text x="40" y="290">training:lavaSmelter:resistElementsAlias / elementalProtection</text>
+  <text x="40" y="306">training:lavaSmelter:flameBlade        EnchantmentFlags.EncFlameBlade</text>
+  <text x="30" y="326" fill="#555">gate: mark &amp;&amp; !permanent Fantastic (CreateUnit.CAS ISBUILT(C,BLavaSmelter),</text>
+  <text x="30" y="342" fill="#555">selector ABase=1). Permanent; never replayed.</text>
+
+  <rect x="500" y="200" width="460" height="150" rx="6" fill="#fff6e5" stroke="#d98a00"/>
+  <text x="510" y="220" font-weight="bold">Cast request (only if Rust is marked)</text>
+  <text x="510" y="240">executeCastRequests → rust handler</text>
+  <text x="510" y="258">rustPermanentClearSteps (BaseUnits[0]):</text>
+  <text x="520" y="276">rust:clear:EncResistElements / EncElementalArmor</text>
+  <text x="520" y="292">rust:clear:EncFlameBlade  ← clears Lava Fiery Blade</text>
+  <text x="510" y="312" fill="#555">Weapon/Missile Immunity grants are not in the SRust arm.</text>
+  <text x="510" y="330" fill="#555">Fixture: rustClearsLavaSmelterFieryBladeWarlord (1; flat 4)</text>
+
+  <line x1="460" y1="275" x2="500" y2="275" stroke="#444" marker-end="url(#a)"/>
+
+  <!-- recalculation -->
+  <rect x="20" y="390" width="940" height="170" rx="6" fill="#f3f3f3" stroke="#666"/>
+  <text x="30" y="410" font-weight="bold">runModernRecalculation (every pass)</text>
+  <text x="30" y="430">modern.recalculate.baseCopyAndMerge: Units[0] := copy(BaseUnits[0]) — the Lava grants arrive here from the copy</text>
+  <text x="30" y="450">modern.recalculate.firstLoop (phases a..e, file order):</text>
+  <text x="50" y="470">… d:rust → d:hurricane → d:favoredTerrain →</text>
+  <rect x="330" y="456" width="240" height="22" fill="#dff0ff" stroke="#3a6ee8"/>
+  <text x="338" y="472" font-weight="bold">d:hillfort  u.missileImmunity = true</text>
+  <text x="580" y="470">→ d:fortification → d:colossalStrength …</text>
+  <text x="50" y="494" fill="#555">d:hillfort: UnitCalc.CAS tactical-siege block, SETSTAT(U,AMissileImmunity,0,1) — selector 0, Units[0] only;</text>
+  <text x="50" y="510" fill="#555">gates ISBUILT(C,BHillfort), W=D, city box are the control. Runs past !NOTFIRSTTURN!, so every turn.</text>
+  <text x="50" y="530">postChain:applyHierophanyAbilityStrip (later UnitCalc block) strips it → fixture hillfortStrippedByHierophanyWarlord (2)</text>
+  <text x="50" y="548">e:modern:nativeRecordProjection maps weaponImmunity → weaponimmunity etc.; program.publish reads the finished record</text>
+
+  <line x1="240" y1="350" x2="240" y2="390" stroke="#444" marker-end="url(#a)"/>
+  <line x1="730" y1="350" x2="730" y2="390" stroke="#444" marker-end="url(#a)"/>
+
+  <!-- removed -->
+  <rect x="20" y="590" width="460" height="150" rx="6" fill="#fdecec" stroke="#c0392b"/>
+  <text x="30" y="610" font-weight="bold" fill="#a02020">Removed in T01</text>
+  <text x="30" y="630">immunities:missileImmunity:marked (stats_identity.js) — the</text>
+  <text x="30" y="646">pre-cast permanent write Hillfort used through calcKey</text>
+  <text x="30" y="662">'missileImmunity'. Hillfort now has its own key.</text>
+  <text x="30" y="682">'control:hillfort' producers (stats_origins.js)</text>
+  <text x="30" y="702">excludedProducer's lavaSmelter: and control:hillfort arms</text>
+  <text x="30" y="722">marked missileImmunity selection/domain/coverage clauses</text>
+
+  <rect x="500" y="590" width="460" height="150" rx="6" fill="#fdecec" stroke="#c0392b" stroke-dasharray="6 4"/>
+  <text x="510" y="610" font-weight="bold" fill="#a02020">Still scheduled for removal (F279.5)</text>
+  <text x="510" y="630">Temporary whole-run flat fallback: a T01 mark beside an</text>
+  <text x="510" y="646">unmigrated input, a hero card, or the legacy lavaSmelter</text>
+  <text x="510" y="662">selector runs the flat path. There Rust does not clear the</text>
+  <text x="510" y="678">Lava Fiery Blade (4 instead of 1). Not patched.</text>
+  <text x="510" y="702">Cross-group audits of record: F279.5c19 (T01→C08),</text>
+  <text x="510" y="718">c20 (C08/C11/N02→T01), c21 (N04/T07→T01).</text>
+</svg>
+</div><p><a href="../T01/REPORT.T01.md">REPORT.T01.md</a></p></section></main></html>
