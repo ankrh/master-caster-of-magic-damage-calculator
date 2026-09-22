@@ -2020,14 +2020,40 @@ function runCastExecutionChecks(ctx) {
       assert(q.cells.some(cell => String(cell.reason || '').includes(reason)),
         `T02: ${label} names its refusal (${reason})`);
     };
-    refused('an off-race building', { race: 'Barbarian', markedAbilities: { dragonMound: true } },
-      'dragonMound on a non-Draconian unit');
     refused('a permanently Fantastic unit', { unitType: 'fantastic_nature',
       markedAbilities: { pillarOfFaithLucky: true } }, 'permanently Fantastic unit');
-    refused('a generic unit', { race: 'Special', modernAttacks: thrown,
+    refused('a generic unit with Military Workshop', { race: 'Special', modernAttacks: thrown,
       markedAbilities: { militaryWorkshop: true } }, 'generic unit converted');
-    refused('a custom card named for a type arm', { race: 'Gnoll', name: 'Gnoll Hunters',
-      markedAbilities: { altarOfTheMoon: true } }, 'Hunters arm read off the name');
+    refused('a generic unit with Pillar of Faith', { race: 'Special',
+      markedAbilities: { poolOfRepentance: true, pillarOfFaithRes: 2 } }, 'generic unit converted');
+    refused('a generic unit with two unique buildings', { race: 'Special',
+      markedAbilities: { poolOfRepentance: true, motherFungus: true } }, 'applies only the first');
+    // F340, the user's rulings. Each card runs native; what it receives is the ruling's answer.
+    const derivedT02 = card => ctx.deriveUnitStats(baseUnitInput({ version, def: 2, ...card }));
+    const offRace = derivedT02({ race: 'Barbarian', markedAbilities: { poolOfRepentance: true } });
+    assertEqual(offRace.castExecution.mode, 'cast', 'F340: an off-race building runs native');
+    assertEqual(`${offRace.def}/${offRace.res}`, "2/1", 'F340: an off-race building writes nothing');
+    const genericPool = derivedT02({ race: 'Special', markedAbilities: { poolOfRepentance: true } });
+    assertEqual(genericPool.castExecution.mode, 'cast', 'F340: a generic unit with a racial building runs native');
+    assertEqual(`${genericPool.def}/${genericPool.res}`, "3/2", 'F340: a generic unit receives the Pool');
+    const altarPoison = card => {
+      const derived = derivedT02({ markedAbilities: { altarOfTheMoon: true }, ...card });
+      assertEqual(derived.castExecution.mode, 'cast', 'F340: an Altar of the Moon card runs native');
+      return derived.modernRiderRecords.global.poisonvalue || 0;
+    };
+    assertEqual(altarPoison({ identity: { templateId: 210, baseRace: 'Gnoll' } }), 2,
+      'F340: STypeID 210 takes the Hunters arm');
+    assertEqual(altarPoison({ race: 'Gnoll', name: 'Gnoll Hunters' }), 0,
+      'F340: a custom card named Hunters has no type id and no Hunters arm');
+    const agogeAtk = card => {
+      const derived = derivedT02({ markedAbilities: { ludusAgoge: true }, ...card });
+      assertEqual(derived.castExecution.mode, 'cast', 'F340: a Ludus Agoge card runs native');
+      return derived.atk;
+    };
+    assertEqual(agogeAtk({ identity: { templateId: 139, baseRace: 'Orc' } }), 1,
+      'F340: STypeID 139 takes the Legionary branch, which writes no stat');
+    assertEqual(agogeAtk({ race: 'Orc', name: 'Orc Legionary' }), 2,
+      'F340: a custom card named Legionary takes the ELSE branch');
     refused('a unique building with a Lava Smelter grant', { race: 'Orc',
       markedAbilities: { ludusAgoge: true, lavaSmelterWeaponImmunity: true } }, 'Lava Smelter grant');
     refused('a faith count above the eleven FAITH terms', { race: 'Barbarian',

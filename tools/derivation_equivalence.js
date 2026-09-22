@@ -236,7 +236,7 @@ const IDENTITIES = [
 //   NOT REACHED — those extra identities against a *solo* control or a bare environment, so a
 //   defect that needs one of them plus exactly one control is only found if the draw happens to
 //   pair them. NOT REACHED at all — the unit *name*, which the unit-specific building branches
-//   test with `endsWith` (Hunters, Witchdoctors, Holy Mother, Legionary); roster-selected units;
+//   test with `endsWith` (Holy Mother, Rocs); roster-selected units;
 //   and the defending side's identity, since every case derives side `a`.
 const ROAMING_IDENTITIES = [
   ...IDENTITIES,
@@ -389,10 +389,7 @@ function nameGateValues() {
 // the `false` arm — but an *unpaired* name halts, so a gate added to `stats.js` is a halt here
 // rather than a name stated against a race that can never admit it.
 const NAME_GATE_PAIRINGS = {
-  Hunters: { baseRace: 'Gnoll', control: 'altarOfTheMoon' },
-  Witchdoctors: { baseRace: 'Gnoll', control: 'altarOfTheMoon' },
   'Holy Mother': { baseRace: 'Hawkmen', control: 'altarOfTheSun' },
-  Legionary: { baseRace: 'Orc', control: 'ludusAgoge' },
   Rocs: { baseRace: 'Halfling', control: 'alumniOfAcademy' },
 };
 

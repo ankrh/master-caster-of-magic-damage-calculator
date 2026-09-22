@@ -1445,8 +1445,11 @@ const WARLORD_T01_LAVA_PRODUCERS = Object.freeze({
 // before the first recalculation copies it, so later passes inherit them and none replays them.
 //
 // What the calculator reads in place of the city is not the script's own test, and `unitCastDomain`
-// qualifies only where the two provably agree (`warlordT02Refusals`). The race each building is
-// keyed on is the one `races.ini` leaves it allowed for (Engine verification evidence.md, D38).
+// qualifies only where the two agree or the user has ruled (`warlordT02Refusals`). The race each
+// building is keyed on is the one `races.ini` leaves it allowed for (Engine verification
+// evidence.md, D38). By the user's ruling (CLAUDE.md, *Damage calculator purpose and non-goals*)
+// such a building cannot reach a unit of another race, a generic unit benefits from it, and a
+// script `STypeID` test matches a custom card by type id; `stats.js` reads all three that way.
 const WARLORD_T02_RACIAL_BUILDINGS = Object.freeze({
   poolOfRepentance: 'Rakhshasa', dragonMound: 'Draconian', ludusAgoge: 'Orc',
   altarOfTheMoon: 'Gnoll', sanctaBasilica: 'High Men', motherFungus: 'Goblin',
@@ -1475,12 +1478,6 @@ const WARLORD_T02_PRODUCERS = Object.freeze({
   'step:training:sanctaBasilica:crusadersLucky': 'sanctaBasilica',
   'step:training:sanctaBasilica:paladinsMagicImmunity': 'sanctaBasilica',
 });
-// The `STypeID` arms inside two blocks, which `stats.js` reads off the card's name: Altar of the
-// Moon's 210 and 203 and Agoge's 139 (`CreateUnit.CAS` `IF (GetStat(U,STypeID,1)=…)`).
-const WARLORD_T02_TYPE_ARMS = Object.freeze({
-  altarOfTheMoon: Object.freeze([['Hunters', 210], ['Witchdoctors', 203]]),
-  ludusAgoge: Object.freeze([['Legionary', 139]]),
-});
 // The Pillar block's `FAITH` accumulator has eleven `FAITH=FAITH+1` terms, so no creation writes
 // a larger `SPowerOfFaith`.
 const WARLORD_T02_FAITH_TERMS = 11;
@@ -1499,23 +1496,30 @@ function warlordT02Refusals(input, identity) {
   // terms the creation blocks do not.
   if (identity.fantastic) reasons.push('T02: creation-hook reachability for a permanently Fantastic unit');
   // `IF (GETSTAT(U,SRace,1)<>RCGeneric) … GOTO "NOTGENERIC"`: a generic unit takes the city's
-  // race, and its conversion writes, before any building block reads it. The card has no city race.
-  if (identity.race === 'Special') reasons.push('T02: generic unit converted to the training city race first');
-  for (const [key, race] of Object.entries(WARLORD_T02_RACIAL_BUILDINGS)) {
-    if (!stated.includes(key) || identity.race === 'Special') continue;
-    // The script tests the city's building, not the unit's race. That no other race's unit is
-    // trained where the building stands is not shown (D38), so the proxy's refusal is not qualified.
-    if (identity.race !== race) {
-      reasons.push(`T02: ${key} on a non-${race} unit (unit-race proxy for the city building)`);
-      continue;
+  // race, and its conversion writes, before any building block reads it. The card has no city race,
+  // and the conversion is not modelled. The user's ruling admits a generic unit to the racial
+  // buildings; it does not reach Military Workshop, whose block reads the converted ranged type
+  // (the Dark Elf arm's `SETSTAT(U,SRangedType,1,30)`), or the Pillar of Faith.
+  const generic = identity.race === 'Special';
+  if (generic) {
+    const unruled = stated.filter(key => !(key in WARLORD_T02_RACIAL_BUILDINGS));
+    if (unruled.length) {
+      reasons.push(`T02: generic unit converted to the training city race first (${unruled.join(', ')})`);
     }
-    for (const [suffix, typeId] of WARLORD_T02_TYPE_ARMS[key] || []) {
-      if (String(input.name || '').endsWith(suffix) !== (identity.unittype === typeId)) {
-        reasons.push(`T02: ${key} ${suffix} arm read off the name disagrees with STypeID ${typeId}`);
-      }
-    }
-    // Every arm of the unique-building chain ends `GOTO "ENDOFUNIQUEBUILDING"`, which skips the
-    // Lava Smelter block below it; the calculator's Lava steps have no such exclusion.
+  }
+  const reaching = Object.entries(WARLORD_T02_RACIAL_BUILDINGS)
+    .filter(([key, race]) => stated.includes(key) && (generic || identity.race === race))
+    .map(([key]) => key);
+  // A building on another race's unit writes nothing, by the ruling, and needs no refusal. Every
+  // arm of the unique-building chain ends `GOTO "ENDOFUNIQUEBUILDING"`, so only the first open
+  // arm writes; the calculator applies every reaching building, and a generic card is the one
+  // that can reach two.
+  if (reaching.length > 1) {
+    reasons.push(`T02: ${reaching.join(' and ')} together (the chain's GOTO applies only the first)`);
+  }
+  // The same GOTO skips the Lava Smelter block below the chain; the calculator's Lava steps have
+  // no such exclusion.
+  for (const key of reaching) {
     if (WARLORD_T01_LAVA_KEYS.some(lava => contextValueIsActive(marked[lava]))) {
       reasons.push(`T02: ${key} with a Lava Smelter grant (the chain's GOTO skips the Lava block)`);
     }

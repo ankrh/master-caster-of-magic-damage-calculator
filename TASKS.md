@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 36 | **F340** | T02's refusals 2-4 give way to the user's rulings: an off-race racial building is refused, a generic unit receives any ticked racial building, and Hunters/Witchdoctors/Legionary match by type id. Category: faithfulness. |
 | 37 | **F341** | Fantastic units cannot be built in a city: city-creation grants (T01, T02, T03 and the T04-T06 rows) are refused on a Fantastic unit instead of keeping it flat. Category: faithfulness. |
 | 38 | **F343** | Forester, Mountaineer and Waterwalking reach the Warlord roster data from `UNITS.INI`, so Favored Terrain is refused on a unit with none. Category: faithfulness. |
 | 39 | **T04** | Warlord engineering and attribute grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
@@ -328,22 +327,6 @@ global, whoever owns the unit (`.reviews/G08/REPORT.G08.md`; re-derive from the 
 cites). Move `blazingEyes` (CoM2) and `chaosEmbrace` (Warlord) off the unit card into the globals
 frame, including the matrix's global inputs, with a stated saved-state and share-link migration.
 Presets move with it.
-
-## F340 — T02 rulings on race and type-id matching
-
-Approved 2026-09-22 by the user in conversation. Category: **faithfulness**. User rulings, quoted:
-"racial building cannot reach a unit of another race, generic units are assumed to benefit from any
-ticked racial building, Hunters, Witchdoctors and Legionary are matched on custom cards by type
-id." These replace three of T02's flat-fallback refusals in `warlordT02Refusals`
-(`Calculator/cast_execution.js`; `.reviews/T02/REPORT.T02.md`, refusals 2-4): a racial building
-ticked on a unit of another race runs native and is refused (the marked control writes nothing); a
-generic (`Special`) unit runs native and receives every ticked racial building; and the Altar of
-the Moon / Ludus Agoge arms read the unit type id (210/203/139) the way Basilica already does,
-not the card name. Re-derive the arms from `CreateUnit.CAS`. The script also converts a generic
-unit to the city race before the building blocks; report which other reads that conversion
-reaches, and do not model it beyond the ruling without asking. T03's "Wild game on a generic card"
-refusal reads the converted race; state whether the ruling settles it. Discriminating admitted and
-refused fixtures; the three custom-named fixtures the report names move with the type-id change.
 
 ## F341 — Fantastic units cannot be built in a city
 

@@ -1136,7 +1136,7 @@ function runF259Checks(ctx) {
   // with the race and control that open it — an unpaired name is a case that could only exercise
   // the false arm, so the tool halts instead.
   const gates = nameGateValues();
-  assert(gates.length >= 4, '[F259.2] the unit-name gates are read out of Calculator/stats.js');
+  assert(gates.length >= 2, '[F259.2] the unit-name gates are read out of Calculator/stats.js');
   for (const name of gates) {
     assert(NAME_GATE_PAIRINGS[name], `[F259.2] the name gate ${name} is paired with a race and a control`);
   }

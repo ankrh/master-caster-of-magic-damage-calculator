@@ -182,13 +182,16 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // F244.3c), and the Outlander reform's four permanent grants left the same way (F244.3d).
   // Race-exclusive building enchantments gate on the unit's intrinsic race/name, supplied by the
   // caller from the selected roster unit. The script itself tests only `ISBUILT(C,B<building>)`
-  // on the training city (`CreateUnit.CAS`). The seven race comparisons below are retained
-  // city proxies, not proven equivalent unit eligibility tests; the checked manual/changelog,
-  // roster evidence and missing proof live in `Reference docs/Engine verification evidence.md`,
-  // D38. Where a script block narrows further it does so by `STypeID`, whose ids are
-  // `Unit rosters/Warlord mod unit data/UNITS.INI`. Custom (hand-entered) units carry neither,
-  // so building buffs are inert on them. The display name may be race-prefixed for some
-  // units and not others, so name exceptions match with endsWith (always gated by race).
+  // on the training city (`CreateUnit.CAS`). The seven race comparisons below stand for that
+  // city test; the evidence lives in `Reference docs/Engine verification evidence.md`, D38. For
+  // the six T02 buildings (Pool, Dragon Mound, Agoge, Altar of the Moon, Basilica, Fungus) the
+  // user has ruled what the comparison is (CLAUDE.md, *Damage calculator purpose and
+  // non-goals*): a racial building cannot reach a unit of another race, and a generic
+  // (`Special`) unit benefits from any ticked racial building (`racialBuildingReaches`). The
+  // script's generic-unit conversion to the city race is not modelled (F340). Where a script
+  // block narrows further it does so by `STypeID`, whose ids are
+  // `Unit rosters/Warlord mod unit data/UNITS.INI`; a custom card is matched by its type id, not
+  // its name (`unittype`). Altar of the Sun and Alumni of Academy still read the display name.
   // The record's race as it stands at `template` rank, which is the permanent record's race, and
   // it is the only race any of these gates may read: each is either a
   // `CreateUnit.CAS`/`OverlandEndTurn.CAS` training gate — which runs before combat
@@ -198,6 +201,9 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // question with `Life`/`Death`; read here, before any step runs, the seed is the permanent
   // value (F267.4).
   const baseUnitRace = statRecord.race;
+  // The six T02 buildings' race term under the user's ruling: the building's own race, or a
+  // generic unit (Warlord race 14, `MASTER.CAS~"RCGeneric = 14;"`, `Special` in the roster).
+  const racialBuildingReaches = race => baseUnitRace === race || baseUnitRace === 'Special';
   const unitName = input.name || '';
   const marionetteDerivation = deriveMarionettePackage(
     statRecord, suppliedAbilities, version);
@@ -400,17 +406,17 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Altar of the Moon (Warlord, Gnoll building): Gnoll units trained here gain Rage and
   // Poison Immunity; ranged units also gain +2 Ranged Attack. The granted abilities are
   // folded into effectiveAbilities below; the ranged bonus is added to the rtb total.
-  // Gated on the Gnoll race — non-Gnoll units and heroes gain nothing. What the building writes
-  // is `PROVENANCE[altarOfTheMoon]` (`stats_sequence.js`), from `CreateUnit.CAS`.
+  // Gated on the Gnoll race (or a generic unit) — other units and heroes gain nothing. What the
+  // building writes is `PROVENANCE[altarOfTheMoon]` (`stats_sequence.js`), from `CreateUnit.CAS`.
   const altarOfTheMoon = isWarlord && !!abilities.altarOfTheMoon
-    && baseUnitRace === 'Gnoll' && !isHero;
+    && racialBuildingReaches('Gnoll') && !isHero;
   // Unit-specific Altar of the Moon grants, two mutually exclusive `STypeID` branches
   // (`CreateUnit.CAS!NOALTAROFTHESUN!+12..+20 "IF (GetStat(U,STypeID,1)=210) THEN {" "}"`): 210 Hunters take `SETSTAT(U,AFPoison,1,2,1)`, and 203
   // Witchdoctors take `AFPoison` 100 plus `AFLifeSteal` -1. 100 is the scripts' no-poison
   // sentinel — every `AFPoison` increment reads `<>100` and restarts at 1 — so that branch
   // removes the poison rather than raising it. Applied via effectiveAbilities below.
-  const altarHunter = altarOfTheMoon && baseUnitRace === 'Gnoll' && unitName.endsWith('Hunters');
-  const altarWitchdoctor = altarOfTheMoon && baseUnitRace === 'Gnoll' && unitName.endsWith('Witchdoctors');
+  const altarHunter = altarOfTheMoon && unittype === 210;
+  const altarWitchdoctor = altarOfTheMoon && unittype === 203;
   // Altar of the Sun (Warlord, Hawkmen building): Hawkmen units trained here gain +1
   // Figure, except Holy Mother who gains +1 Melee instead. Gated on the Hawkmen race —
   // heroes are excluded and gain nothing. Only these unit bonuses are modelled; the
@@ -423,38 +429,39 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Dragon Mound (Warlord, Draconian building): Draconian units trained here gain +1 Armor
   // (folded into def below) and, for units that already have a Fire Breath attack, +2 Fire
   // Breath. Like the Military Workshop breath bonus, it boosts an existing fire breath rather
-  // than granting one to melee-only units. Gated on the Draconian race — non-Draconian
+  // than granting one to melee-only units. Gated on the Draconian race (or a generic unit) — other
   // units and heroes gain nothing, with the race proxy documented in D38 above. The writes are
   // `PROVENANCE[dragonMound]` (`stats_sequence.js`).
   const dragonMound = isWarlord
-    && !!abilities.dragonMound && baseUnitRace === 'Draconian' && !isHero;
+    && !!abilities.dragonMound && racialBuildingReaches('Draconian') && !isHero;
   // Ludus Agoge (Warlord, Orc building): Orc units trained here gain +1 Attack (melee, folded
   // into atk below), +1 Resistance, and +1 HP. Legionary units gain +1 Movement instead — not
-  // modelled here — so they receive no stat bonus. Gated on the Orc race — non-Orc units,
-  // Legionaries, and heroes gain nothing, with the race proxy documented in D38 above. The
+  // modelled here — so they receive no stat bonus. Gated on the Orc race (or a generic unit) —
+  // other units, Legionaries (`STypeID` 139,
+  // `CreateUnit.CAS!NODRAGONMOUND!+6 "IF (GetStat(U,STypeID,1)=139) THEN {"`), and heroes gain nothing, with the race proxy documented in D38 above. The
   // writes are `PROVENANCE[ludusAgoge]` (`stats_sequence.js`), which also carries the +1 ranged
   // strength the building's prose description omits.
   const ludusAgoge = isWarlord
-    && !!abilities.ludusAgoge && baseUnitRace === 'Orc' && !unitName.endsWith('Legionary') && !isHero;
+    && !!abilities.ludusAgoge && racialBuildingReaches('Orc') && unittype !== 139 && !isHero;
   // Mother Fungus (Warlord, Goblin building): Goblin units trained here gain +2 Attack (melee,
   // folded into atk below), +10% To Defend (folded into toBlock below), and Poison 1 (boosts an
   // existing poison attack, or grants Poison 1 if it has none). The ×2 Spellcharge bonus is not
-  // modelled. Gated on the Goblin race — non-Goblin units and heroes gain nothing, with the race
-  // proxy documented in D38 above. The writes are `PROVENANCE[motherFungus]`
+  // modelled. Gated on the Goblin race (or a generic unit) — other units and heroes gain nothing,
+  // with the race proxy documented in D38 above. The writes are `PROVENANCE[motherFungus]`
   // (`stats_sequence.js`).
   const motherFungus = isWarlord
-    && !!abilities.motherFungus && baseUnitRace === 'Goblin' && !isHero;
+    && !!abilities.motherFungus && racialBuildingReaches('Goblin') && !isHero;
   // Pool of Repentance (Warlord, Rakhshasa building): Rakhshasa units trained here gain +1 Armor
-  // (folded into defBase below) and +1 Resistance (folded into res below). Gated on the Rakhshasa
-  // race — non-Rakhshasa units and heroes gain nothing, with the race proxy documented
-  // in D38 above. The writes are `PROVENANCE[poolOfRepentance]` (`stats_sequence.js`).
+  // (folded into defBase below) and +1 Resistance (folded into res below). Gated on the
+  // Rakhshasa race (or a generic unit) — other units and heroes gain nothing, with the race
+  // proxy documented in D38 above. The writes are `PROVENANCE[poolOfRepentance]` (`stats_sequence.js`).
   const poolOfRepentance = isWarlord
-    && !!abilities.poolOfRepentance && baseUnitRace === 'Rakhshasa' && !isHero;
+    && !!abilities.poolOfRepentance && racialBuildingReaches('Rakhshasa') && !isHero;
   // Sancta Basilica's +3 Resistance and six native grants are positioned training writes
   // in stats_sequence.js, keyed on the permanent unit type. The retained High Men/hero
   // city proxies have their evidence limits in Engine verification evidence.md, D38.
   const sanctaBasilica = isWarlord
-    && !!abilities.sanctaBasilica && baseUnitRace === 'High Men' && !isHero;
+    && !!abilities.sanctaBasilica && racialBuildingReaches('High Men') && !isHero;
   // Rust's group-16 target test reads calculated Units.Fantastic at request time
   // (F264.1.evidence.md). F276 positions that single decision in the cast executor,
   // after preceding requests and their recalculations. A later final record is not

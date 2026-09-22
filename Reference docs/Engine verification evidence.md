@@ -314,9 +314,11 @@ compiled enforcement of the field was not read here. The unresolved scope of all
 relationship between the city-based creation condition and the calculator's unit-race proxy
 over the supported input domain. The off-race preset reasons in
 `Calculator/presets_buildings_and_machines.js` describe current calculator behavior, not that proof.
-Native execution (T02) qualifies only the admitted direction — a card whose race is the building's —
-and keeps an off-race or generic (`Special`) card on the flat fallback, so the unproved refusal
-and the generic conversion are not carried into the qualified domain.
+For the six T02 buildings (all but Altar of the Sun) the user has since ruled the comparison
+(CLAUDE.md, *Damage calculator purpose and non-goals*): a racial building cannot reach a unit of
+another race, a generic unit benefits from any ticked racial building, and a script `STypeID`
+test matches a custom card by type id. F340 implements the three and runs such cards native. The
+generic conversion itself (race write and the arm's stat writes) is still not modelled.
 
 
 #### Hero terms
