@@ -2500,6 +2500,120 @@ function runCastExecutionChecks(ctx) {
     assertEqual(soldierState.executionTrace.materialize().filter(event => event.id === 'energyWeaponry'
       && event.status === 'applied').length, 2, 'T05: each recalculation pass runs energyWeaponry once');
   }
+  // T06. Temporal Engineering is a `CreateUnit.CAS` creation write nested in the Heat Power Engine
+  // arm; Xenoveterinary, Xenopsychology, Radio, Psycho Converter and Fortification are selector-0
+  // writes every recalculation repeats. What a preset cannot see: which cards qualify, which record
+  // each write lands on, and that recalculation neither replays the one nor accumulates the others.
+  {
+    const version = 'com2_warlord_1.5.12.9';
+    const ow = { outlanderWizard: true };
+    const mech = { mechanical: true };
+    const alone = { temporalEngineering: { ...ow, heatPowerEngine: true, temporalEngineering: true },
+      xenoveterinary: { ...ow, xenoveterinary: true }, xenopsychology: { ...ow, xenopsychology: true },
+      radio: { ...ow, radio: true }, psychoConverter: { ...ow, psychoConverter: true },
+      fortification: { fortification: true } };
+    const qualification = card => ctx.selectUnitCastExecution(baseUnitInput({ version, ...card }))
+      .qualification();
+    for (const [key, marked] of Object.entries(alone)) {
+      const input = baseUnitInput({ version, race: 'Barbarian', innateAbilities: mech, markedAbilities: marked });
+      assertEqual(ctx.selectUnitCastExecution(input).qualification().mode, 'cast',
+        `T06: ${key} selects and qualifies native execution`);
+      assertEqual(ctx.unitCastRequests(input).length, 0, `T06: ${key} constructs no cast request`);
+    }
+    const fantastic = { race: 'Barbarian', unitType: 'fantastic_nature' };
+    const xenovetArmorclad = { ...alone.xenoveterinary, armorcladReform: true };
+    const q = qualification({ ...fantastic, markedAbilities: xenovetArmorclad });
+    assertEqual(q.mode, 'flat', 'T06: Xenoveterinary with Armorclad on a permanently Fantastic unit stays flat');
+    assert(q.cells.some(cell => String(cell.reason || '').includes(
+      'xenoveterinary and armorcladReform on a permanently Fantastic unit')),
+    'T06: Xenoveterinary with Armorclad on a permanently Fantastic unit names its refusal');
+    // The Obsolescence arm cannot fire without either research, without the owner, or on a unit
+    // that is not base-Fantastic; the other five keys have no Fantastic-dependent second entrance.
+    for (const [label, card] of [
+      ['Xenoveterinary alone on a Fantastic unit', { ...fantastic, markedAbilities: alone.xenoveterinary }],
+      ['Xenoveterinary and Armorclad research without an owner on a Fantastic unit', { ...fantastic,
+        markedAbilities: { xenoveterinary: true, armorcladReform: true } }],
+      ['Xenoveterinary and Armorclad on a non-Fantastic unit', { race: 'Barbarian',
+        markedAbilities: xenovetArmorclad }],
+      ['Temporal Engineering without Heat Power Engine on a Fantastic Mechanical unit', { ...fantastic,
+        innateAbilities: mech, markedAbilities: { ...ow, temporalEngineering: true } }],
+      ['Radio, Xenopsychology, Psycho Converter and Fortification on a Fantastic unit', { ...fantastic,
+        markedAbilities: { ...ow, radio: true, xenopsychology: true, psychoConverter: true, fortification: true } }],
+      ['every T06 key on a generic unit', { race: 'Special', innateAbilities: mech,
+        markedAbilities: { ...alone.temporalEngineering, xenoveterinary: true, xenopsychology: true,
+          radio: true, psychoConverter: true, fortification: true } }],
+    ]) assertEqual(qualification(card).mode, 'cast', `T06: ${label} qualifies`);
+    // Producer rows: Temporal Engineering's three training rows are live when Heat Power Engine and
+    // Temporal Engineering are stated under an owner, inert under Temporal Engineering alone.
+    const origins = evalInContext(ctx, 'ABILITY_KEY_ORIGINS');
+    const rowOf = (key, producer) => `producer:${key}:${origins[key]
+      .findIndex(row => row.producers.includes(producer))}`;
+    const rowStatus = (marked, key) => qualification({ race: 'Barbarian', innateAbilities: mech,
+      markedAbilities: marked }).cells.find(cell => cell.key === key).status;
+    for (const key of ['haste', 'flying', 'illusionImmunity']) {
+      const row = rowOf(key, 'step:training:temporalDrive');
+      assertEqual(rowStatus(alone.temporalEngineering, row), 'qualified',
+        `T06: the training:temporalDrive ${key} row is live when its marks are stated`);
+      assertEqual(rowStatus({ ...ow, temporalEngineering: true }, row), 'inapplicable',
+        `T06: the training:temporalDrive ${key} row is inert without Heat Power Engine`);
+    }
+    // One creation, many passes. A Fantastic unit carries Xenoveterinary; a Sailing Mechanical one
+    // the rest.
+    const run = input => {
+      const program = ctx.buildUnitCastProgram(version);
+      const state = ctx.createCastState(version, program.prepare(input));
+      program.initialize(state);
+      const applied = id => state.executionTrace.materialize()
+        .filter(event => event.id === id && event.status === 'applied');
+      return { program, state, applied };
+    };
+    const sailor = baseUnitInput({ version, race: 'Barbarian', level: 'veteran', atk: 2, def: 3, res: 4,
+      innateAbilities: { ...mech, sailing: true }, markedAbilities: { ...alone.temporalEngineering,
+        armorcladReform: true, xenopsychology: true, radio: true, psychoConverter: true, fortification: true } });
+    const s = run(sailor);
+    assertEqual(s.applied('temporalDrive').length, 1, 'T06: temporalDrive is written once');
+    assertEqual(s.applied('temporalDrive')[0].destination, 'BaseUnits[0]',
+      'T06: temporalDrive writes the permanent record');
+    const perPass = ['outlanderXenopsychology', 'outlanderRadio', 'psychoForce', 'fortification'];
+    for (const id of perPass) {
+      assertEqual(s.applied(id).length, 1, `T06: the initial pass runs ${id} once`);
+      assertEqual(s.applied(id)[0].destination, 'Units[0]', `T06: ${id} writes the calculated record`);
+    }
+    const base = s.state.persistent.units[0];
+    assert(base.EnchantmentFlags.EncHaste && base.flying && base.illusionImmunity,
+      'T06: BaseUnits carries the Temporal Engineering Haste, Flying and Illusion Immunity');
+    assert(!base.largeShield && s.state.calculated.units[0].largeShield,
+      'T06: only the calculated record carries the Fortification Large Shield');
+    const firstPass = { res: s.state.calculated.units[0].res, toHit: s.state.calculated.units[0].toHit,
+      toBlk: s.state.calculated.units[0].toBlk };
+    ctx.runModernRecalculation(s.state, s.program.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    assertEqual(s.applied('temporalDrive').length, 1, 'T06: recalculation does not replay temporalDrive');
+    for (const id of perPass) assertEqual(s.applied(id).length, 2, `T06: each recalculation pass runs ${id} once`);
+    for (const field of ['res', 'toHit', 'toBlk']) {
+      assertEqual(s.state.calculated.units[0][field], firstPass[field],
+        `T06: the calculated ${field} does not accumulate across passes`);
+    }
+    const published = s.program.publish(s.state, sailor);
+    const flat = ctx.prepareUnitStatCalculation(sailor).runFlat();
+    for (const field of ['atk', 'def', 'res', 'hp', 'toHitMelee', 'toBlock']) {
+      assertEqual(published[field], flat[field],
+        `T06: after a second pass ${field} still equals the single flat derivation`);
+    }
+    for (const key of ['haste', 'flying', 'illusionImmunity', 'largeShield']) {
+      assertEqual(!!published.abilities[key], !!flat.abilities[key],
+        `T06: the published ${key} equals the flat derivation`);
+    }
+    const beast = baseUnitInput({ version, ...fantastic, hp: 6, markedAbilities: alone.xenoveterinary });
+    const b = run(beast);
+    assertEqual(b.applied('outlanderXenoveterinary').length, 1, 'T06: the initial pass runs outlanderXenoveterinary once');
+    assertEqual(b.applied('outlanderXenoveterinary')[0].destination, 'Units[0]',
+      'T06: outlanderXenoveterinary writes the calculated record');
+    assertEqual(b.state.calculated.units[0].hp - b.state.persistent.units[0].hp, 1,
+      'T06: Xenoveterinary adds %I(6 / 4) = 1 HP on the calculated record only');
+    ctx.runModernRecalculation(b.state, b.program.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    assertEqual(b.state.calculated.units[0].hp - b.state.persistent.units[0].hp, 1,
+      'T06: Xenoveterinary does not accumulate across passes');
+  }
   // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
   // rather than numeric: none of the four is a unit cast, none has a record carrier, and every
   // writer they have was already positioned. What the row moves is which runs qualify, and a

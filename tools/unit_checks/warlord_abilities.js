@@ -628,8 +628,8 @@ function runWarlordUnitAbilityChecks(ctx) {
     markedAbilities: { psychoConverter: true },
   }));
   assertEqual(psychoForce.res, 7, 'Psycho Force reads current Resistance after level bonus');
-  assertClose(psychoForce.toHitMelee, 0.57, 'Psycho Force adds floor(7 * 5 / 2)=17% To-Hit');
-  assertClose(psychoForce.toBlock, 0.47, 'Psycho Force adds floor(7 * 5 / 2)=17% To-Defend');
+  assertClose(psychoForce.toHitMelee, 0.61, 'Psycho Force adds trunc(7 * 6 / 2)=21% To-Hit (Champion is engine level 6)');
+  assertClose(psychoForce.toBlock, 0.51, 'Psycho Force adds trunc(7 * 6 / 2)=21% To-Defend');
 
   const pneumaField = ctx.deriveUnitStats(warlordUnit({
     res: 5,

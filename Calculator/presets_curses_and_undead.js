@@ -1480,14 +1480,14 @@ definePresets({
     },
   },
   psychoForceWarlord: {
-    desc: 'Psycho Converter derives Psycho Force: Champion current Res 7 × Level 5 / 2 = 17%; atk 5 at 57% → 2.85.',
+    desc: 'Psycho Converter derives Psycho Force: Champion current Res 7 × engine Level 6 / 2 = 21% (`GETSTAT(U,ALevel,0)` counts Recruit as 1, T06); atk 5 at 61% → 3.05.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, level:'champion', res:4, hp:10, abilities: { outlanderWizard: true, psychoConverter: true } },
     b: { race: 'Barbarian', def:0, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.850, sdDmgToB: 1.107 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.050, sdDmgToB: 1.091 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A pure tokenisation artefact - containsRun looks for \'outlander wizard\' and \'psycho converter\' and the key says \'psycho force warlord\'. All three features are live: the reform pair at delta 0.85 and a.level=champion at delta 2.55, the level being half the derived To Hit formula.',
+        'Keep. A pure tokenisation artefact - containsRun looks for \'outlander wizard\' and \'psycho converter\' and the key says \'psycho force warlord\'. All three features are live: the reform pair at delta 1.05 and a.level=champion at delta 2.73, the level being half the derived To Hit formula.',
     },
   },
   pneumaFieldWarlord: {

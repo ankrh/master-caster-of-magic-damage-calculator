@@ -953,13 +953,13 @@ function runDeriveUnitStatsChecks(ctx) {
   const psychoWithAura = ctx.deriveUnitStats(psychoForceInput({
     innateAbilities: { outlanderWizard: true }, markedAbilities: { psychoConverter: true, holyBonus: 2 },
   }));
-  // res 4 + Xenopsychology-free base = 5 at region d, veteran rank 2 => trunc(5 * 2 / 2) = 5.
+  // res 4 + Xenopsychology-free base = 5 at region d, Veteran engine level 3 => trunc(5 * 3 / 2) = 7.
   assertEqual(psychoNoAura.res, 5, 'Baseline resistance for the Psycho Force reads');
   assertEqual(psychoWithAura.res, 7, 'The Holy Bonus aura raises the finished resistance to 7');
-  assertClose(psychoNoAura.toBlock, 0.35, 'Psycho Force adds resistance x level / 2 To-Defend');
-  assertClose(psychoWithAura.toBlock, 0.35,
+  assertClose(psychoNoAura.toBlock, 0.37, 'Psycho Force adds resistance x level / 2 To-Defend');
+  assertClose(psychoWithAura.toBlock, 0.37,
     'Psycho Force reads resistance at region d, so the region-e aura does not feed it');
-  assertClose(psychoWithAura.toHitMelee, 0.35,
+  assertClose(psychoWithAura.toHitMelee, 0.37,
     'and the same pre-aura value drives its To-Hit half');
 
   const pneumaNoAura = ctx.deriveUnitStats(psychoForceInput({

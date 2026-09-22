@@ -2625,13 +2625,18 @@ function magicCalcScriptStatSteps(ctx) {
     // instead — which is what the pre-step code did — over-applied both whenever an aura was
     // present. `%I` is the integer part, so the division truncates toward zero rather than
     // flooring, which is visible only when a curse has driven Resistance negative.
+    // T06. `GETSTAT(U,ALevel,0)` counts Recruit as 1: `CreateUnit.CAS` gives Barracks
+    // `SETSTAT(U,ALevel,ABase,2)` and War College 3, which helptext `#B BARRACKS` / `#B WAR COLLEGE`
+    // state as "+1 Level" and "start as Veterans", and `DisAbil.CAS` tests a fresh recruit as
+    // `GETSTAT(U,ALevel,1)<>1`. The calculator's `normal` rung is that Recruit, so the engine level
+    // is `levelRankOf(u.level) + 1`, as `soulFlayLevels` (`stats.js`) already reads it.
     // PROVENANCE[psychoForce]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:4:f3235558e9ec7dbd4427844b
     statStep({ id: 'psychoForce', sourceId: 'psychoConverter', sourceLabel: 'Psycho Converter',
       phase: 'd', writes: ['toHit', 'toBlk'],
       when: (u, ctx) => !!outlanderReform.psychoConverter
         && outlanderCombatSoldierAt(u, ctx, outlanderReform),
       apply: u => {
-        const psyche = Math.trunc(u.res * levelRankOf(u.level) / 2);
+        const psyche = Math.trunc(u.res * (levelRankOf(u.level) + 1) / 2);
         u.toHit += psyche;
         u.toBlk += psyche;
       } }),

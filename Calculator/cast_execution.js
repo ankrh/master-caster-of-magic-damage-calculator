@@ -1854,6 +1854,64 @@ function warlordT05Refusals(input, identity) {
   }
   return reasons;
 }
+// T06: Warlord's late engineering and support grants. **None of the six is a cast**; each mark
+// states a fact about the owning wizard or the city being fought over, and the writes are the
+// script blocks that fact opens.
+//
+// - Temporal Engineering is the `SPELLSTATE(W,STMagitekAntiGravityDrive)=2` arm nested inside the
+//   Heat Power Engine arm of `CreateUnit.CAS`'s `NOMECHUPGRADE`: a creation write with selector
+//   `ABase`/1 at `training:temporalDrive`, which `pilot.prepare` runs into `BaseUnits[0]` once.
+//   Its other three entrances (the Obsolescence Rearmament pass in `OverlandEndTurn.CAS` and the
+//   `OLSpell.CAS`/`COSpell.CAS` summon handlers) make the same idempotent write behind the same
+//   permanent `EncPowerEngine` read, so where T04 qualifies the Power Engine they agree.
+//   `UnitCalcPre.CAS`'s `NOTEMPORALDRIVE` block exits on `INCOMBAT(U)` and writes nothing here.
+// - Xenoveterinary, Xenopsychology and Radio are `UnitCalcPre.CAS`'s Outlander combat block,
+//   Psycho Converter `UnitCalc.CAS`'s `!COMBATOVERRIDE!` soldier block and Fortification
+//   `UnitCalc.CAS`'s `ISBUILT(C,BMoats)` block, all selector 0: calculated writes each
+//   recalculation repeats, at `b:outlanderXenoveterinary`, `b:outlanderXenopsychology`,
+//   `b:outlanderRadio`, `d:psychoForce` and `d:fortification`. None reads the producing city, so
+//   none is a creation grant.
+const WARLORD_T06_EVIDENCE = Object.freeze({
+  temporalEngineering: 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS',
+  xenoveterinary: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS',
+  xenopsychology: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS',
+  radio: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS',
+  psychoConverter: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS',
+  fortification: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS',
+});
+const WARLORD_T06_KEYS = Object.freeze(Object.keys(WARLORD_T06_EVIDENCE));
+function warlordT06KeyInScope(version, source, key) {
+  return isWarlordVersion(version) && source === 'markedAbilities' && WARLORD_T06_KEYS.includes(key);
+}
+// The positioned producer the T06 marks open, keyed by the marks that must all be stated, under an
+// Outlander owner, for its step to be composed or its `when` to pass. The Power Engine flag and
+// the Sailing label are the step's own reads on either path.
+const WARLORD_T06_PRODUCERS = Object.freeze({
+  'step:training:temporalDrive': ['heatPowerEngine', 'temporalEngineering'],
+});
+function warlordT06ProducerLive(input, producer) {
+  const marked = input.markedAbilities || {};
+  return isWarlordVersion(input.version) && contextValueIsActive(marked.outlanderWizard)
+    && WARLORD_T06_PRODUCERS[producer].every(key => contextValueIsActive(marked[key]));
+}
+// The reasons a Warlord card stating a T06 key stays on the flat path, each a predicate the
+// calculator reads in place of the script's own and that is not shown to agree with it. Heroes are
+// refused earlier ("hero constructor and equipment").
+function warlordT06Refusals(input, identity) {
+  if (!isWarlordVersion(input.version)) return [];
+  const marked = input.markedAbilities || {};
+  const owner = contextValueIsActive(marked.outlanderWizard);
+  const reasons = [];
+  // The Obsolescence Rearmament pass's `!NOXENOVET!` arm (`OverlandEndTurn.CAS`) writes a permanent
+  // `EncArmorClad` and `SDefense +6` on a `BASEFANTASTIC(U)` unit under Xenoveterinary and
+  // Armorclad. No control states that research, and the calculator writes neither, so the card's
+  // Defense and Armorclad flag depend on an unstated fact (T04's refusals 1-3 are the same gap).
+  if (owner && identity.fantastic && contextValueIsActive(marked.xenoveterinary)
+      && contextValueIsActive(marked.armorcladReform)) {
+    reasons.push('T06: xenoveterinary and armorcladReform on a permanently Fantastic unit (the Obsolescence Rearmament upgrade pass may add permanent Armorclad)');
+  }
+  return reasons;
+}
 function modernC12Evidence(version, key) {
   const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   return `Reference docs/Script source/${source}/spells.ini; ` + (key === 'rebuild'
@@ -2798,6 +2856,9 @@ function selectUnitCastExecution(input) {
   // T05: a marked weapon or military training fact selects on its own too.
   const warlordT05Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     warlordT05KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // T06: a marked late engineering or support fact selects on its own too.
+  const warlordT06Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    warlordT06KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const protection = ['trueSight', 'bless', 'holyArmor', 'invulnerability']
     .some(key => input.markedAbilities?.[key]);
   const eyeOfHeaven = isWarlordVersion(input.version)
@@ -2978,7 +3039,7 @@ function selectUnitCastExecution(input) {
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
-    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain || warlordT05Domain
+    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain || warlordT05Domain || warlordT06Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -3121,6 +3182,9 @@ function unitCastDomain(input) {
       // T05: the seven weapon and military training facts. What still refuses a stated one is
       // `warlordT05Refusals`, below the loop.
       if (warlordT05KeyInScope(input.version, source, key)) continue;
+      // T06: the six late engineering and support facts. What still refuses a stated one is
+      // `warlordT06Refusals`, below the loop.
+      if (warlordT06KeyInScope(input.version, source, key)) continue;
       if (source === 'markedAbilities' && key === 'holyArms') continue;
       if (dos && dosAuraAbilityKeyInScope(input.version, source, key)) continue;
       // G01.D: the marked prayers, Eternal Night and CoM 1's Supreme Light. Their three sibling
@@ -3273,6 +3337,7 @@ function unitCastDomain(input) {
   reasons.push(...warlordT03Refusals(input, identity));
   reasons.push(...warlordT04Refusals(input, identity));
   reasons.push(...warlordT05Refusals(input, identity));
+  reasons.push(...warlordT06Refusals(input, identity));
   for (const key of LOADOUT_KEYS) {
     if (!loadoutValueStated(input[key])) continue;
     if (loadoutKeyInScope(input.version, key)) continue;
@@ -5983,7 +6048,7 @@ function qualifyUnitCastInputs(input, program) {
     ...DOS_AURA_CONTEXT_KEYS]);
   // These are the explicitly inspected producer families. Unknown census producers are
   // unresolved, even if a future origin-table addition happens to name an inactive input.
-  const excludedProducer = producer => /^(step:(?:b:marionette:|training:temporalDrive|d:(?:blazeOfGlory|fortification|rust|venom)|b:(?:insulation|divineProtection|eyeOfHeaven)|c:trueSight)|postChain:apply(?:HierophanyAbilityStrip|AngelicGuardiansEffects)|grant:the item-power loop sets U.darkforce)/.test(producer);
+  const excludedProducer = producer => /^(step:(?:b:marionette:|d:(?:blazeOfGlory|rust|venom)|b:(?:insulation|divineProtection|eyeOfHeaven)|c:trueSight)|postChain:apply(?:HierophanyAbilityStrip|AngelicGuardiansEffects)|grant:the item-power loop sets U.darkforce)/.test(producer);
   for (const cell of castInputCells(input)) {
     if (domain.reasons.length) {
       program.coverage[cell.key] = { evidence, owner: 'F279.4 / assigned migration owners',
@@ -6078,6 +6143,17 @@ function qualifyUnitCastInputs(input, program) {
           : 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS';
         program.coverage[cell.key] = live ? { implemented: true, evidence: t05Evidence }
           : { evidence: t05Evidence, excludes: () => true };
+        continue;
+      }
+      // T06. Temporal Engineering's Haste, Flying and Illusion Immunity rows are its creation write
+      // alone: live and run by `pilot.prepare` into the permanent record when Heat Power Engine and
+      // Temporal Engineering are stated under an Outlander owner, inert when not.
+      if (isWarlordVersion(input.version)
+          && cell.producers.every(producer => producer in WARLORD_T06_PRODUCERS)) {
+        const live = cell.producers.some(producer => warlordT06ProducerLive(input, producer));
+        program.coverage[cell.key] = live
+          ? { implemented: true, evidence: WARLORD_T06_EVIDENCE.temporalEngineering }
+          : { evidence: WARLORD_T06_EVIDENCE.temporalEngineering, excludes: () => true };
         continue;
       }
       // T03. Malnourished's row is its famine-block write alone: live and run by `pilot.prepare`
@@ -6195,6 +6271,10 @@ function qualifyUnitCastInputs(input, program) {
         // `b:fieryFury`'s two reasons: unmarked it is inert, and marked it is the positioned
         // calculated write this path runs on every pass, gated on the city fact alone.
         || (producer === 'step:d:hillfort' && isWarlordVersion(input.version))
+        // T06. `d:fortification` shares the Large Shield and Missile Immunity region-d rows for the
+        // same two reasons: unmarked it is inert, and marked it is the positioned calculated write
+        // this path runs on every pass, gated on the city fact alone.
+        || (producer === 'step:d:fortification' && isWarlordVersion(input.version))
         || (producer === 'step:d:guardianWind:permanent'
           && isModernVersion(input.version) && domain.identity.unittype !== 360)
         || excludedProducer(producer))) program.coverage[cell.key] = {
@@ -6594,6 +6674,11 @@ function qualifyUnitCastInputs(input, program) {
       // T05: the script block each owner, city or side fact opens; its writes are cited at their steps.
       program.coverage[cell.key] = { implemented: true,
         evidence: WARLORD_T05_EVIDENCE[cell.key.split(':')[1]] };
+    } else if (cell.category === 'markedAbilities'
+        && warlordT06KeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
+      // T06: the script block each owner or city fact opens; its writes are cited at their steps.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: WARLORD_T06_EVIDENCE[cell.key.split(':')[1]] };
     } else if (cell.category === 'markedAbilities'
         && warlordT01KeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
       // T01: the script block each city fact stands for; the write it makes is cited at its step.

@@ -120,6 +120,8 @@ const LEVEL_LADDER = Object.freeze(
 // halved-Resistance term. It takes the same argument the tables do — the level the record carries
 // at the reading step — so an unlisted value stops rather than ranking as an unpromoted unit,
 // which would silently withhold those writes (`SPEC.md`, *Out-of-range values stop the run*).
+// The ordinal is 0-based; the scripts' `ALevel` counts Recruit as 1, so the two reads of it (Soul
+// Flay and Psycho Force) add 1 at their own sites.
 function levelRankOf(level) {
   const rank = LEVEL_LADDER.indexOf(level);
   if (rank < 0) {

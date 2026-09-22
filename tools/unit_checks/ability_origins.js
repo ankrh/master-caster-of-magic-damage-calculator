@@ -1424,8 +1424,9 @@ function runCombatOverrideChecks(deps) {
   // Psycho Force shares the same predicate, and it is the only one of the three whose refusal is
   // invisible in the ability map — its write is a To-Defend delta. Without this arm, deleting
   // `outlanderCombatSoldierAt` from `d:psychoForce` alone leaves every other check green
-  // (F244.3e review, finding 2). Resistance is 5 + the veteran +1 = 6 at region `d`, veteran rank
-  // 2, so the grant is trunc(6 * 2 / 2) = 6 points of To-Defend on the 30% base.
+  // (F244.3e review, finding 2). Resistance is 5 + the veteran +1 = 6 at region `d`, Veteran engine
+  // level 3 (`ALevel` counts Recruit as 1, T06), so the grant is trunc(6 * 3 / 2) = 9 points of
+  // To-Defend on the 30% base.
   assertClose(mechNoClad.toBlock, 0.30, 'and refuses Psycho Force with them');
   // Armorclad on the record clears the same gate, which is what makes it a record read: the flag
   // comes from `training:armorclad`, several ranks earlier.
@@ -1434,12 +1435,12 @@ function runCombatOverrideChecks(deps) {
   assertEqual(mechClad.abilities.energyWeaponry, true,
     'while the flag training:armorclad wrote onto the record clears it');
   assertEqual(mechClad.abilities.lifeSteal, -3, 'and Pneuma Field lands with it');
-  assertClose(mechClad.toBlock, 0.36, 'and Psycho Force with them');
+  assertClose(mechClad.toBlock, 0.39, 'and Psycho Force with them');
   // A non-mechanical regular unit passes with neither flag.
   const regular = warlordUnit({ innateAbilities: { ...OUTLANDER_WIZARD, ...soldier.innateAbilities }, markedAbilities: { ...soldier.markedAbilities } }, over);
   assertEqual(regular.abilities.energyWeaponry, true,
     'and a non-mechanical regular unit clears it with neither flag');
-  assertClose(regular.toBlock, 0.36, 'on all three effects');
+  assertClose(regular.toBlock, 0.39, 'on all three effects');
   // Rebuild writes the permanent Mechanical flag at `buffs:rebuild`, before region `d`, so a
   // Rebuilt non-hero is refused exactly as a roster-Mechanical one is. That is the read this
   // section alone covers: the retired constant carried the same term, so no number moves, and
