@@ -327,14 +327,18 @@ const NATIVE_INNATE_KEYS = Object.freeze([
 const MODERN_CUSTOM_ATTRIBUTE_KEYS = Object.freeze(['clergy', 'mechanical', 'sapiens']);
 const MODERN_CAST_CUSTOM_RECORD_FIELDS = Object.freeze(['clergy', 'mechanical', 'sapiens']);
 // N06.b: these UnitT movement/combat properties are template fields in the modern engines.
-// Merging is offered by CoM2 and Warlord; the other four are Warlord-only controls. The record
-// deliberately keeps the calculator's camel-case names for these five fields because the
+// Merging is offered by CoM2 and Warlord; the others are Warlord-only controls. The record
+// deliberately keeps the calculator's camel-case names for these fields because the
 // existing positioned writers/readers use those names; the source-native IDs are covered below.
+// F343 adds the three terrain flags `LoadUnitsINI` reads from `Forester`, `Mountainwalk` and
+// `Waterwalking` (`F273.1e.reconstruction.md`, offsets BE, BF and BB).
 const MODERN_MOVEMENT_COMBAT_KEYS = Object.freeze([
   'amplifier', 'bloodSucker', 'flying', 'merging', 'sailing',
+  'forester', 'mountaineer', 'waterWalking',
 ]);
 const MODERN_CAST_MOVEMENT_COMBAT_RECORD_FIELDS = Object.freeze([
   'amplifier', 'bloodSucker', 'flying', 'merging', 'sailing',
+  'forester', 'mountaineer', 'waterWalking',
 ]);
 // N06.c: Warlord's permanent Rage selector is read by NORAGE in the pre-combat calculation,
 // while the per-attack casualty count is supplied by the resolution pass.
@@ -1574,16 +1578,29 @@ function warlordT03ValueStated(key, value) {
 }
 // The reasons a Warlord card stating a T03 key stays on the flat path, each a predicate the
 // calculator reads in place of the script's own and that is not shown to agree with it. Heroes are
-// refused earlier ("hero constructor and equipment"). Uphill Battle and Favored Terrain carry no
-// calculator gate the script lacks, and Malnourished's one (its Fantastic term) is the user's
-// ruling, so none of these applies to them.
+// refused earlier ("hero constructor and equipment"). Uphill Battle carries no calculator gate the
+// script lacks, and Malnourished's one (its Fantastic term) is the user's ruling, so none of these
+// applies to them. Favored Terrain's gate is the script's own terrain-ability test (F343).
 function warlordT03Refusals(input, identity) {
   if (!isWarlordVersion(input.version)) return [];
   const marked = input.markedAbilities || {};
   const stated = WARLORD_T03_NATURAL_SELECTION_KEYS.filter(key =>
     warlordT03ValueStated(key, marked[key]));
-  if (!stated.length) return [];
   const reasons = [];
+  // F343. Favored Terrain fires only on a unit whose calculated record carries AForester,
+  // AMountaineer or AWaterwalking (`UnitCalc.CAS!NOTANGLINGROOT!`). A non-Fantastic generic unit
+  // takes the training city's race first, and four arms of that conversion write Forester or
+  // Mountaineer (`CreateUnit.CAS`, `NOTGENERIC`: Barbarian, Dwarf, High Elf, Rakhshasa, Hawkmen).
+  // The card states no city race, so on a generic card stating none of the three flags the
+  // premise is not determined. Settlers (`STypeID=44`) skip the conversion but take
+  // `settler.CAS`'s race writes, whose entrance is not established; the roster omits them.
+  const terrainFlagStated = ['forester', 'mountaineer', 'waterWalking']
+    .some(key => nativeAbilityIsActive(input.innateAbilities?.[key]));
+  if (contextValueIsActive(marked.favoredTerrain) && identity.race === 'Special'
+      && !identity.fantastic && !terrainFlagStated) {
+    reasons.push('T03: Favored Terrain on a generic unit whose training city race may grant Forester or Mountaineer');
+  }
+  if (!stated.length) return reasons;
   // A permanently Fantastic unit is never built in a city (CLAUDE.md, F341), so the
   // `GENaturalSelection` block and the famine block never reach it: `naturalSelectionEligibleAt`
   // (`stats.js`) and `training:malnourished`'s own `when` write nothing on one, and the card runs
@@ -1796,6 +1813,9 @@ function modernMovementCombatEvidence(version, key) {
   if (key === 'amplifier') {
     return 'Reference docs/Script source/CAS reference/Typedec.pas; '
       + 'Reference docs/Caster binary/Combat.AmplifiedDamage.pas';
+  }
+  if (['forester', 'mountaineer', 'waterWalking'].includes(key)) {
+    return `Reference docs/Caster binary/F273.1e.reconstruction.md; Reference docs/Script source/${source}/MASTER.CAS`;
   }
   return `Reference docs/Script source/CAS reference/Typedec.pas; Reference docs/Script source/${source}/MASTER.CAS`;
 }
@@ -5784,6 +5804,25 @@ function qualifyUnitCastInputs(input, program) {
         program.coverage[cell.key] = input.markedAbilities?.malnourished
           ? { implemented: true, evidence: WARLORD_T03_EVIDENCE.malnourished }
           : { evidence: WARLORD_T03_EVIDENCE.malnourished, excludes: () => true };
+        continue;
+      }
+      // F343. Wild game's Forester write is the same creation block's, run by `pilot.prepare` when
+      // the mark is stated and inert when it is not.
+      if (isWarlordVersion(input.version) && cell.producers.every(producer =>
+        producer === 'step:training:naturalSelection:wildGame:forester')) {
+        program.coverage[cell.key] = input.markedAbilities?.wildGame
+          ? { implemented: true, evidence: WARLORD_T03_EVIDENCE.wildGame }
+          : { evidence: WARLORD_T03_EVIDENCE.wildGame, excludes: () => true };
+        continue;
+      }
+      // F343. Land Link's two terrain writes read the same carrier as `c:landLinking`, which the
+      // admitted cast writes; with no Land Link stated nothing writes it.
+      if (isWarlordVersion(input.version) && cell.producers.every(producer =>
+        producer === 'step:c:landLinking:terrainAbilities')) {
+        const evidenceLandLink = 'Reference docs/Caster binary/Units.RecalculateUnits.pas';
+        program.coverage[cell.key] = input.markedAbilities?.landLinking || input.innateAbilities?.landLinking
+          ? { implemented: true, evidence: evidenceLandLink }
+          : { evidence: evidenceLandLink, excludes: () => true };
         continue;
       }
       if (cell.producers.every(producer => ['step:c:fear:enchantment', 'step:c:immolation:enchantment', 'step:c:immolation:coldImmunity'].includes(producer))) {

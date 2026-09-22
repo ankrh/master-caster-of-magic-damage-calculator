@@ -602,12 +602,27 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'buffs', versions: SCOPE_COM_PLUS,
       producers: ['step:buffs:focusMagic:cast'] },
   ],
+  // F343. AForester, AMountaineer and AWaterwalking: the `UNITS.INI` template flags, and the
+  // writers ahead of Favored Terrain's read (`d:favoredTerrain`), which is the one modelled reader.
   forester: [
+    { origin: 'template', versions: SCOPE_WARLORD,
+      producers: ['control'] },
+    // `IF OREINRANGE(C,OreWildgame)>0 THEN { SETSTAT(U,AForester,ABase,1); }`, with no ranged
+    // test (`CreateUnit.CAS`, the `GENaturalSelection` block).
+    { origin: 'training', versions: SCOPE_WARLORD,
+      producers: ['step:training:naturalSelection:wildGame:forester'],
+      admits: ['wildGame'] },
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:marionette:books:forester'],
       // The owned branch's grant table gate: a Channeler owner and the realm's book count
-      // (`MARIONETTE_OWNED_GRANTS`, `stats_identity.js`). The key itself is never read.
+      // (`MARIONETTE_OWNED_GRANTS`, `stats_identity.js`).
       admits: ['channeler', 'marionetteNatureBooks'] },
+    // The Land Link block's first two writes, before its Fantastic test ($005A09FB). CoM2 makes
+    // the same compiled write and reads the flag nowhere the calculator models, so the row is
+    // Warlord's.
+    { origin: 'regionC', versions: SCOPE_WARLORD,
+      producers: ['step:c:landLinking:terrainAbilities'],
+      admits: ['landLinking'] },
   ],
   fortification: [
     { origin: 'nonRecord', versions: SCOPE_WARLORD,
@@ -994,12 +1009,17 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['input:the training city held a Mother Fungus'] },
   ],
   mountaineer: [
+    { origin: 'template', versions: SCOPE_WARLORD,
+      producers: ['control'] },
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:marionette:books:mountaineer', 'step:b:innerPower:mountaineer'],
       // The owned branch's grant table gate: a Channeler owner and the realm's book count
       // (`MARIONETTE_OWNED_GRANTS`, `stats_identity.js`); and the owner's Inner Power global in
-      // combat (G08). The key itself is never read.
+      // combat (G08).
       admits: ['channeler', 'marionetteNatureBooks', 'innerPower'] },
+    { origin: 'regionC', versions: SCOPE_WARLORD,
+      producers: ['step:c:landLinking:terrainAbilities'],
+      admits: ['landLinking'] },
   ],
   mysticSurge: [
     { origin: 'buffs', versions: SCOPE_COM1,
@@ -1536,6 +1556,10 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   warpResist: [
     { origin: 'debuffs', versions: SCOPE_ALL,
       producers: ['step:debuffs:warpResist:cast'] },
+  ],
+  waterWalking: [
+    { origin: 'template', versions: SCOPE_WARLORD,
+      producers: ['control'] },
   ],
   weakness: [
     { origin: 'debuffs', versions: SCOPE_ALL,

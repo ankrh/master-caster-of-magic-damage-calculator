@@ -826,8 +826,8 @@ const OWNED_GRANT_STEPS = {
   lifeSteal: 'b:marionette:ascension:lifeSteal',
 };
 
-const OWNED_UNCONTROLLED_KEYS = ['forester', 'mountaineer', 'healer', 'counterImmunity',
-  'healingAura', 'regeneration'];
+// `forester` and `mountaineer` left this list in F343: each is a Warlord template control now.
+const OWNED_UNCONTROLLED_KEYS = ['healer', 'counterImmunity', 'healingAura', 'regeneration'];
 
 function runOwnedMarionetteChecks(ctx, deps) {
   const read = expression => vm.runInContext(expression, ctx);
@@ -973,7 +973,7 @@ function runOwnedMarionetteChecks(ctx, deps) {
   // step that calls the right helper and then overwrites the field passes a helper-level assertion
   // and fails this one (F244.3g review, finding 6, which proved it with an injected mutation).
 
-  // 7. The six with no control anywhere are outputs, never inputs: a raw mark publishes nothing,
+  // 7. The keys with no control anywhere are outputs, never inputs: a raw mark publishes nothing,
   // in every version. This is the half a derived assertion cannot reach.
   for (const version of versions) {
     for (const key of OWNED_UNCONTROLLED_KEYS) {

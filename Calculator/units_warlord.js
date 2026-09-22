@@ -19,7 +19,7 @@ const WARLORD_UNITS_DATA = {
     "ammo": 8,
     "abilities": [
       "Hero",
-      "Mountainwalk",
+      "Mountaineer",
       "Wall Crusher",
       "Spellcaster=Spell#260x1"
     ],
@@ -49,7 +49,8 @@ const WARLORD_UNITS_DATA = {
     "abilities": [
       "Hero",
       "Cold Immunity",
-      "Pathfinding"
+      "Forester",
+      "Mountaineer"
     ],
     "category": "Heroes",
     "moves": 4,
@@ -105,10 +106,11 @@ const WARLORD_UNITS_DATA = {
     "thrown_breath_type": "thrown",
     "abilities": [
       "Hero",
+      "Forester",
+      "Mountaineer",
       "Healer",
       "Purify",
       "Spellcaster=Healingx1",
-      "Pathfinding",
       "Clergy"
     ],
     "category": "Heroes",
@@ -242,9 +244,10 @@ const WARLORD_UNITS_DATA = {
     "ammo": 8,
     "abilities": [
       "Hero",
+      "Forester",
+      "Mountaineer",
       "Quick Casting",
-      "Spellcaster=Spell#283x1",
-      "Pathfinding"
+      "Spellcaster=Spell#283x1"
     ],
     "category": "Heroes",
     "moves": 3,
@@ -465,9 +468,10 @@ const WARLORD_UNITS_DATA = {
       "Hero",
       "Poison Immunity",
       "Stealth",
+      "Forester",
+      "Mountaineer",
       "Quick Casting",
-      "Spellcaster=Spell#283x1",
-      "Pathfinding"
+      "Spellcaster=Spell#283x1"
     ],
     "category": "Heroes",
     "moves": 3,
@@ -626,7 +630,8 @@ const WARLORD_UNITS_DATA = {
     "abilities": [
       "Hero",
       "Negate First Strike",
-      "Pathfinding"
+      "Forester",
+      "Mountaineer"
     ],
     "category": "Heroes",
     "moves": 3,
@@ -1120,8 +1125,9 @@ const WARLORD_UNITS_DATA = {
     "thrown_breath": 2,
     "thrown_breath_type": "thrown",
     "abilities": [
-      "Large Shield",
-      "Pathfinding"
+      "Forester",
+      "Mountaineer",
+      "Large Shield"
     ],
     "category": "Barbarian",
     "moves": 2,
@@ -1150,7 +1156,8 @@ const WARLORD_UNITS_DATA = {
     "thrown_breath": 1,
     "thrown_breath_type": "thrown",
     "abilities": [
-      "Pathfinding"
+      "Forester",
+      "Mountaineer"
     ],
     "category": "Barbarian",
     "moves": 2,
@@ -1177,7 +1184,8 @@ const WARLORD_UNITS_DATA = {
     "thrown_breath_type": "thrown",
     "abilities": [
       "First Strike",
-      "Pathfinding"
+      "Forester",
+      "Mountaineer"
     ],
     "category": "Barbarian",
     "moves": 5,
@@ -1206,10 +1214,11 @@ const WARLORD_UNITS_DATA = {
     "thrown_breath": 1,
     "thrown_breath_type": "thrown",
     "abilities": [
+      "Forester",
+      "Mountaineer",
       "Healer",
       "Purify",
       "Spellcaster=Healingx1",
-      "Pathfinding",
       "Clergy"
     ],
     "category": "Barbarian",
@@ -1236,7 +1245,8 @@ const WARLORD_UNITS_DATA = {
     "thrown_breath": 2,
     "thrown_breath_type": "thrown",
     "abilities": [
-      "Pathfinding",
+      "Forester",
+      "Mountaineer",
       "Rage"
     ],
     "category": "Barbarian",
@@ -1454,8 +1464,9 @@ const WARLORD_UNITS_DATA = {
     "thrown_breath_type": "thrown",
     "abilities": [
       "Flight",
-      "Blood Sucker",
-      "Pathfinding"
+      "Forester",
+      "Mountaineer",
+      "Blood Sucker"
     ],
     "category": "Rakhshasa",
     "moves": 4,
@@ -1984,7 +1995,7 @@ const WARLORD_UNITS_DATA = {
     "defense": 4,
     "resist": 6,
     "abilities": [
-      "Mountainwalk",
+      "Mountaineer",
       "Large Shield"
     ],
     "category": "Dwarf",
@@ -2008,7 +2019,7 @@ const WARLORD_UNITS_DATA = {
     "resist": 7,
     "abilities": [
       "Negate First Strike",
-      "Mountainwalk"
+      "Mountaineer"
     ],
     "category": "Dwarf",
     "moves": 2,
@@ -2033,7 +2044,7 @@ const WARLORD_UNITS_DATA = {
     "ranged_type": "Boulder",
     "ammo": 8,
     "abilities": [
-      "Mountainwalk",
+      "Mountaineer",
       "Wall Crusher",
       "Counter Immunity",
       "Spellcaster=Spell#281x1"
@@ -2058,7 +2069,7 @@ const WARLORD_UNITS_DATA = {
     "defense": 4,
     "resist": 8,
     "abilities": [
-      "Mountainwalk",
+      "Mountaineer",
       "Wall Crusher"
     ],
     "category": "Dwarf",
@@ -2086,7 +2097,7 @@ const WARLORD_UNITS_DATA = {
     "ammo": 10,
     "abilities": [
       "Poison Immunity",
-      "Mountainwalk",
+      "Mountaineer",
       "Long Range",
       "Wall Crusher",
       "Mechanical"
@@ -2146,7 +2157,8 @@ const WARLORD_UNITS_DATA = {
     "thrown_breath_type": "thrown",
     "abilities": [
       "Negate First Strike",
-      "Pathfinding"
+      "Forester",
+      "Mountaineer"
     ],
     "category": "Barbarian",
     "moves": 2,
@@ -2234,8 +2246,9 @@ const WARLORD_UNITS_DATA = {
     "defense": 4,
     "resist": 7,
     "abilities": [
-      "Cause Fear",
-      "Pathfinding"
+      "Forester",
+      "Mountaineer",
+      "Cause Fear"
     ],
     "category": "Gnoll",
     "moves": 4,
@@ -2261,8 +2274,9 @@ const WARLORD_UNITS_DATA = {
     "thrown_breath": 5,
     "thrown_breath_type": "thrown",
     "abilities": [
-      "Large Shield",
-      "Pathfinding"
+      "Forester",
+      "Mountaineer",
+      "Large Shield"
     ],
     "category": "Barbarian",
     "moves": 3,
@@ -2284,7 +2298,8 @@ const WARLORD_UNITS_DATA = {
     "defense": 3,
     "resist": 5,
     "abilities": [
-      "Pathfinding"
+      "Forester",
+      "Mountaineer"
     ],
     "category": "Gnoll",
     "moves": 5,
@@ -2413,8 +2428,9 @@ const WARLORD_UNITS_DATA = {
     "thrown_breath_type": "thrown",
     "abilities": [
       "Missile Immunity",
-      "Caster=20",
-      "Pathfinding"
+      "Forester",
+      "Mountaineer",
+      "Caster=20"
     ],
     "category": "Barbarian",
     "moves": 3,
@@ -3247,10 +3263,11 @@ const WARLORD_UNITS_DATA = {
     "defense": 6,
     "resist": 9,
     "abilities": [
+      "Forester",
+      "Mountaineer",
       "Regeneration=2",
       "Large Shield",
-      "Spellcaster=Raise Deadx2",
-      "Pathfinding"
+      "Spellcaster=Raise Deadx2"
     ],
     "category": "Troll",
     "moves": 3,
@@ -3412,10 +3429,11 @@ const WARLORD_UNITS_DATA = {
     "abilities": [
       "Poison Immunity",
       "Stealth",
+      "Forester",
+      "Mountaineer",
       "Long Range",
       "Quick Casting",
-      "Spellcaster=Spell#283x1",
-      "Pathfinding"
+      "Spellcaster=Spell#283x1"
     ],
     "category": "High Elf",
     "moves": 3,
@@ -3889,7 +3907,7 @@ const WARLORD_UNITS_DATA = {
     "thrown_breath": 6,
     "thrown_breath_type": "fire",
     "abilities": [
-      "Mountainwalk",
+      "Mountaineer",
       "Fantastic"
     ],
     "category": "Chaos Creatures",
@@ -3945,7 +3963,7 @@ const WARLORD_UNITS_DATA = {
     "abilities": [
       "Fire Immunity",
       "Cold Immunity",
-      "Mountainwalk",
+      "Mountaineer",
       "Wall Crusher",
       "Fantastic",
       "Large Shield",
@@ -4037,7 +4055,7 @@ const WARLORD_UNITS_DATA = {
     "thrown_breath_type": "fire",
     "abilities": [
       "Flight",
-      "Mountainwalk",
+      "Mountaineer",
       "Fantastic"
     ],
     "category": "Chaos Creatures",
@@ -4157,7 +4175,7 @@ const WARLORD_UNITS_DATA = {
     "thrown_breath_type": "fire",
     "abilities": [
       "Flight",
-      "Mountainwalk",
+      "Mountaineer",
       "Fantastic",
       "Cause Fear",
       "Immolation",
@@ -4763,7 +4781,7 @@ const WARLORD_UNITS_DATA = {
     "ammo": 3,
     "abilities": [
       "Poison Immunity",
-      "Mountainwalk",
+      "Mountaineer",
       "Wall Crusher",
       "Fantastic",
       "Stoning Immunity",
@@ -4797,12 +4815,13 @@ const WARLORD_UNITS_DATA = {
       "First Strike",
       "Illusion Immunity",
       "Poison Immunity",
+      "Forester",
+      "Mountaineer",
       "Wall Crusher",
       "Fantastic",
       "Stoning Immunity",
       "Lightning Resist",
       "Supernatural",
-      "Pathfinding",
       "Sapiens"
     ],
     "category": "Nature Creatures",
@@ -4999,7 +5018,7 @@ const WARLORD_UNITS_DATA = {
     "abilities": [
       "Armor Piercing",
       "Missile Immunity",
-      "Mountainwalk",
+      "Mountaineer",
       "Wall Crusher",
       "Fantastic",
       "Lightning Resist",
@@ -5095,7 +5114,7 @@ const WARLORD_UNITS_DATA = {
       "Magic Immunity",
       "Illusion Immunity",
       "Flight",
-      "Mountainwalk",
+      "Mountaineer",
       "Fantastic",
       "Lightning Resist",
       "Supernatural"
@@ -5279,7 +5298,7 @@ const WARLORD_UNITS_DATA = {
       "Missile Immunity",
       "Poison Immunity",
       "Weapon Immunity",
-      "Mountainwalk",
+      "Mountaineer",
       "Wall Crusher",
       "Large Shield",
       "Lightning Resist",
@@ -5498,9 +5517,10 @@ const WARLORD_UNITS_DATA = {
     "thrown_breath": 1,
     "thrown_breath_type": "thrown",
     "abilities": [
+      "Forester",
+      "Mountaineer",
       "Quick Casting",
-      "Spellcaster=Spell#283x1",
-      "Pathfinding"
+      "Spellcaster=Spell#283x1"
     ],
     "category": "Gnoll",
     "moves": 3,
@@ -5610,7 +5630,8 @@ const WARLORD_UNITS_DATA = {
     "thrown_breath_type": "thrown",
     "abilities": [
       "First Strike",
-      "Pathfinding"
+      "Forester",
+      "Mountaineer"
     ],
     "category": "Barbarian",
     "moves": 4,
@@ -6326,7 +6347,7 @@ const WARLORD_UNITS_DATA = {
     "ammo": 8,
     "abilities": [
       "Armor Piercing",
-      "Mountainwalk",
+      "Mountaineer",
       "Large Shield"
     ],
     "category": "Dwarf",
@@ -6404,7 +6425,7 @@ const WARLORD_UNITS_DATA = {
     "resist": 10,
     "abilities": [
       "Armor Piercing",
-      "Mountainwalk",
+      "Mountaineer",
       "Large Shield"
     ],
     "category": "Dwarf",
@@ -6434,7 +6455,7 @@ const WARLORD_UNITS_DATA = {
     "thrown_breath_type": "thrown",
     "abilities": [
       "Negate First Strike",
-      "Mountainwalk",
+      "Mountaineer",
       "Cause Fear"
     ],
     "category": "Dwarf",
@@ -6464,7 +6485,7 @@ const WARLORD_UNITS_DATA = {
     "thrown_breath_type": "thrown",
     "abilities": [
       "Negate First Strike",
-      "Mountainwalk",
+      "Mountaineer",
       "Cause Fear"
     ],
     "category": "Dwarf",
@@ -6875,6 +6896,8 @@ const WARLORD_UNITS_DATA = {
       "Missile Immunity",
       "Illusion Immunity",
       "Poison Immunity",
+      "Forester",
+      "Mountaineer",
       "Water Walking",
       "Wall Crusher",
       "Regeneration=2",
@@ -6889,8 +6912,7 @@ const WARLORD_UNITS_DATA = {
       "Poison Touch=20",
       "Spellcaster=Spell#33x1",
       "Resistance to All=3",
-      "Stoning Gaze=-4",
-      "Pathfinding"
+      "Stoning Gaze=-4"
     ],
     "category": "Nature Creatures",
     "moves": 4,
@@ -6923,6 +6945,8 @@ const WARLORD_UNITS_DATA = {
       "Missile Immunity",
       "Illusion Immunity",
       "Poison Immunity",
+      "Forester",
+      "Mountaineer",
       "Water Walking",
       "Wall Crusher",
       "Regeneration=3",
@@ -6938,8 +6962,7 @@ const WARLORD_UNITS_DATA = {
       "Spellcaster=Spell#33x1",
       "Resistance to All=4",
       "Stoning Gaze=-4",
-      "Stoning Touch=-6",
-      "Pathfinding"
+      "Stoning Touch=-6"
     ],
     "category": "Nature Creatures",
     "moves": 4,
@@ -7269,10 +7292,11 @@ const WARLORD_UNITS_DATA = {
     "to_hit": 10,
     "abilities": [
       "Hero",
+      "Forester",
+      "Mountaineer",
       "Cause Fear",
       "Counter Immunity",
-      "Spellcaster=Spell#237x7",
-      "Pathfinding"
+      "Spellcaster=Spell#237x7"
     ],
     "category": "Heroes",
     "moves": 5,
@@ -7360,7 +7384,7 @@ const WARLORD_UNITS_DATA = {
       "Hero",
       "Armor Piercing",
       "Fire Immunity",
-      "Mountainwalk",
+      "Mountaineer",
       "Wall Crusher",
       "Egoism"
     ],
@@ -7495,7 +7519,7 @@ const WARLORD_UNITS_DATA = {
     "abilities": [
       "Missile Immunity",
       "Flight",
-      "Mountainwalk",
+      "Mountaineer",
       "Fantastic",
       "Lightning Resist"
     ],
@@ -7636,11 +7660,12 @@ const WARLORD_UNITS_DATA = {
       "Hero",
       "First Strike",
       "Cold Immunity",
+      "Forester",
+      "Mountaineer",
       "Wall Crusher",
       "Regeneration=3",
       "Large Shield",
-      "Spellcaster=Spell#280x3",
-      "Pathfinding"
+      "Spellcaster=Spell#280x3"
     ],
     "category": "Heroes",
     "moves": 3,
@@ -8811,8 +8836,9 @@ const WARLORD_UNITS_DATA = {
     "abilities": [
       "First Strike",
       "Cold Immunity",
-      "Fantastic",
-      "Pathfinding"
+      "Forester",
+      "Mountaineer",
+      "Fantastic"
     ],
     "category": "Nature Creatures",
     "moves": 5,
@@ -9011,10 +9037,11 @@ const WARLORD_UNITS_DATA = {
     "thrown_breath": 1,
     "thrown_breath_type": "thrown",
     "abilities": [
+      "Forester",
+      "Mountaineer",
       "Healer",
       "Purify",
       "Spellcaster=Healingx1",
-      "Pathfinding",
       "Clergy"
     ],
     "category": "Nomad",

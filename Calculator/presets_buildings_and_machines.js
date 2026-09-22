@@ -92,9 +92,9 @@ definePresets({
     },
   },
   temporalTwistTacticianRestoresFavoredTerrainStrikesWarlord: {
-    desc: 'Temporal Twist clears strike flags before the later Tactician Favored Terrain branch restores both; A kills B by First Strike and takes no counter damage.',
+    desc: 'Temporal Twist clears strike flags before the later Tactician Favored Terrain branch restores both on a Forester unit; A kills B by First Strike and takes no counter damage.',
     version: V_WARLORD,
-    a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { tactician: true, favoredTerrain: true, temporalTwist: true } },
+    a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { forester: true, tactician: true, favoredTerrain: true, temporalTwist: true } },
     b: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {

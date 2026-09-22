@@ -45,6 +45,7 @@ function baseStatSteps(ctx) {
     naturalSelectionCoalAt, naturalSelectionIronAt, naturalSelectionNightshadeAt,
     naturalSelectionNightshadeCount, naturalSelectionPowerMineralsAt,
     naturalSelectionPowerMineralsCountAt, naturalSelectionEligibleAt,
+    naturalSelectionWildGameForesterAt,
     pillarOfFaithAt, pillarOfFaithCountAt, pillarOfFaithLuckySelected, poolOfRepentance,
     rangedTypeFields, recordContext, sanctaBasilica, secondaryHitFields, strengthFields,
     survivalInstinctToBlkBonus, thrownTypeFields, version, markedAbilities,
@@ -634,6 +635,12 @@ function baseStatSteps(ctx) {
           if (c.naturalSelectionWildGameSlot && c.hasPermanentRangedStat) u[c.strengthField] += 1;
         }
       } }),
+    // F343. The Forester write sits in its own `IF`, with no `RNG>0` term, so a unit with no
+    // ranged attack takes it too. Favored Terrain reads it at `d:favoredTerrain`.
+    // PROVENANCE[naturalSelection:wildGame:forester]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:3:84f927e7e83e0429e417f652
+    statStep({ id: 'naturalSelection:wildGame:forester', phase: 'training', writes: ['forester'],
+      when: u => naturalSelectionWildGameForesterAt(u),
+      apply: u => { u.forester = true; } }),
     // PROVENANCE[naturalSelection:coal]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:26:cef191739c3f088137ea1ffc
     statStep({ id: 'naturalSelection:coal', phase: 'training', writes: ['atk'],
       when: u => naturalSelectionCoalAt(u), apply: u => { u.atk += 1; } }),
@@ -1405,7 +1412,7 @@ function magicCalcBinaryStatSteps(ctx) {
     goodMoonActiveAt,
     hasDarkness, hasMeleeAttackAt, heavenlyLightActive, heavenlyLightHitPickAt,
     heavenlyLightMeleeToHitAt, holyArmorActive, holyWeaponHitPick, hwMeleeToHit,
-    landLinkingEligible,
+    landLinkingEligible, natureLinkActiveAt,
     inputBaseAtk, isCoM1, isCoM2, isHero,
     isCoMVersion, isWarlord,
     natureConjunctionActiveAt, natureConjunctionCoM1At, nodeAuraActive, orihalconActive,
@@ -1781,6 +1788,15 @@ function magicCalcBinaryStatSteps(ctx) {
     // emitted from `getAbilityStatSteps` because its attack-strength half reads a per-channel
     // mod that builder never receives.
     ...(!isCoM1 ? [guardianWindStep, flameBladeStep] : []),
+    // F343. The Land Link block's first two writes, `U.forester := True; U.mountaineer := True;`,
+    // precede its `if U.Fantastic` package, so every Land Link unit takes them. Warlord only:
+    // Favored Terrain is their one modelled reader, and `natureLinkActiveAt` is the same
+    // `EncLandLink` carrier test (`stats.js`).
+    // PROVENANCE[landLinking:terrainAbilities]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:8:54bff08e3c509cea22ecf252
+    statStep({ id: 'landLinking:terrainAbilities', sourceId: 'landLinking', sourceLabel: 'Nature Link',
+      phase: 'c', writes: ['forester', 'mountaineer'],
+      when: (u, runCtx) => natureLinkActiveAt(u, runCtx),
+      apply: u => { u.forester = true; u.mountaineer = true; } }),
     // One write: the flat melee/defence package and the Breath addition the same block makes.
     // CoM/CoM2 Land Linking boosts melee and breath only.
     // PROVENANCE[landLinking]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:9:3fa8c2fabf80e91cf859f9b0 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:16:df8d58cf51472b304559af37

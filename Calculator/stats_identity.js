@@ -913,6 +913,13 @@ const POSITIONED_GRANT_FIELDS = [
   // `outlanderSapiensAt` gates read it off `ctx.base` beside the `BASEFANTASTIC(U)` term F262
   // positioned. The `sapiens` control seeds it and `buffs:spiritLink:sapiens` is the cast's write.
   'sapiens',      // the template seed and `buffs:spiritLink:sapiens`  ->  `outlanderSapiensAt`
+  // F343. Favored Terrain's three terrain terms, `GETSTAT(U,AForester,0)`, `AMountaineer` and
+  // `AWaterwalking` (`UnitCalc.CAS!NOTANGLINGROOT!`), read off the calculated record at
+  // `d:favoredTerrain`: the template seed, `training:naturalSelection:wildGame:forester`, the
+  // Marionette books and Inner Power in region `b`, and `c:landLinking:terrainAbilities`.
+  'forester',
+  'mountaineer',
+  'waterWalking', // the template seed alone
 ];
 
 // The ability keys a **positioned grant step** writes. Each is a record field seeded from the
@@ -1028,13 +1035,18 @@ const POSITIONED_GRANT_WRITES = [
   // branch's write adds to it — `bloodSucker`'s control is Warlord's alone, which is the only
   // version this branch runs in anyway. `bless` has no `template` row: its only control is a cast
   // enchantment, so `buffs:bless:cast` carries the card's mark, the way `haste` and `spellLock` are
-  // carried (`permanentCastFlagSteps`). And `forester`, `mountaineer`, `healer`, `counterImmunity`,
+  // carried (`permanentCastFlagSteps`). `forester` and `mountaineer` are Warlord template
+  // abilities since F343, so their seed carries the card's mark and the branch's write adds to
+  // it, as do Wild game's, Inner Power's and Land Link's; Favored Terrain reads them (the read
+  // list above). And `healer`, `counterImmunity`,
   // `healingAura` have no control of any kind in any version, so the branch's
-  // step is their one source — each stands for a real engine write (`AForester`, `AMountaineer`,
-  // `AHealer`, `ACounterImmunity`, `AHealingAura`) that no modelled reader
+  // step is their one source — each stands for a real engine write (`AHealer`,
+  // `ACounterImmunity`, `AHealingAura`) that no modelled reader
   // consumes, so the record carries them and combat resolution reads past them.
-  'forester',         // `b:marionette:books:forester`
-  'mountaineer',      // `b:marionette:books:mountaineer`
+  'forester',         // `b:marionette:books:forester`, `training:naturalSelection:wildGame:forester`,
+                      // `c:landLinking:terrainAbilities`
+  'mountaineer',      // `b:marionette:books:mountaineer`, `b:innerPower:mountaineer`,
+                      // `c:landLinking:terrainAbilities`
   'stoningImmunity',  // `b:marionette:books:stoningImmunity`
   'healer',           // `b:marionette:books:healer`
   'counterImmunity',  // `b:marionette:ascension:counterImmunity`

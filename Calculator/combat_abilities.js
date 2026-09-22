@@ -1397,7 +1397,11 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   if (hasAbil(abilities, 'favoredTerrain') && isWarlordVersion(version)) {
     const mult = hasAbil(abilities, 'tactician') ? 2 : 1;
     // PROVENANCE[favoredTerrain]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:29:8a7eccc577a846564d7742f8
+    // The control states the premise that the unit stands on a tile its flags name; the flags
+    // themselves are the calculated record's at this position (F343). With none of the three no
+    // tile can satisfy the test, so the block writes nothing.
     abilityStep('favoredTerrain', 'd', { writes: ['def', 'toHit'],
+      when: u => !!(u.forester || u.mountaineer || u.waterWalking),
       apply: u => { u.def += 1 * mult; u.toHit += 5 * mult; } });
   }
 

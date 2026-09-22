@@ -1611,50 +1611,103 @@ definePresets({
 
   // --- Favored Terrain ---
   favoredTerrainDefenseWarlord: {
-    desc: 'Favored Terrain (Warlord): unit on favored tile gets +1 defense. 5 hits vs 1 shield at 100% block → 4 dmg',
+    desc: 'Favored Terrain (Warlord): Forester unit on its forest tile gets +1 defense. 5 hits vs 1 shield at 100% block → 4 dmg',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { favoredTerrain: true } },
+    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { forester: true, favoredTerrain: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   favoredTerrainToHitWarlord: {
-    desc: 'Favored Terrain (Warlord): unit on favored tile gets +5% To Hit. 10 dice at 30%+5%=35% → 3.5 dmg',
+    desc: 'Favored Terrain (Warlord): Forester unit on its forest tile gets +5% To Hit. 10 dice at 30%+5%=35% → 3.5 dmg',
     version: V_WARLORD,
-    a: { race: 'Barbarian', atk:10, hp:10, abilities: { favoredTerrain: true } },
+    a: { race: 'Barbarian', atk:10, hp:10, abilities: { forester: true, favoredTerrain: true } },
     b: { race: 'Barbarian', def:0, atk:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.500, sdDmgToB: 1.508 },
   },
   favoredTerrainTacticianDefenseWarlord: {
-    desc: 'Favored Terrain + Tactician (Warlord): terrain bonus doubled (+2 def) stacks with Tactician +1 def → +3. 5 hits vs 3 shields at 100% block → 2 dmg',
+    desc: 'Favored Terrain + Tactician (Warlord), Forester unit: terrain bonus doubled (+2 def) stacks with Tactician +1 def → +3. 5 hits vs 3 shields at 100% block → 2 dmg',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { favoredTerrain: true, tactician: true } },
+    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { forester: true, favoredTerrain: true, tactician: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   favoredTerrainTacticianToHitWarlord: {
-    desc: 'Favored Terrain + Tactician (Warlord): To Hit bonus doubled to +10%. 10 dice at 30%+10%=40% → 4.0 dmg',
+    desc: 'Favored Terrain + Tactician (Warlord), Forester unit: To Hit bonus doubled to +10%. 10 dice at 30%+10%=40% → 4.0 dmg',
     version: V_WARLORD,
-    a: { race: 'Barbarian', atk:10, hp:10, abilities: { favoredTerrain: true, tactician: true } },
+    a: { race: 'Barbarian', atk:10, hp:10, abilities: { forester: true, favoredTerrain: true, tactician: true } },
     b: { race: 'Barbarian', def:0, atk:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 1.549 },
   },
   favoredTerrainTacticianFirstStrikeWarlord: {
-    desc: 'Favored Terrain + Tactician (Warlord): unit gains First Strike — kills B before B can counter (dmgToA=0)',
+    desc: 'Favored Terrain + Tactician (Warlord), Forester unit: unit gains First Strike — kills B before B can counter (dmgToA=0)',
     version: V_WARLORD,
-    a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { favoredTerrain: true, tactician: true } },
+    a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { forester: true, favoredTerrain: true, tactician: true } },
     b: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   favoredTerrainTacticianNegateFirstStrikeWarlord: {
-    desc: 'Favored Terrain + Tactician (Warlord): unit gains Negate First Strike — survives A\'s First Strike to retaliate (dmgToA=5)',
+    desc: 'Favored Terrain + Tactician (Warlord), Forester unit: unit gains Negate First Strike — survives A\'s First Strike to retaliate (dmgToA=5)',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:20, hitChance:70, hp:10, abilities: { firstStrike: true } },
-    b: { race: 'Barbarian', atk:5, hitChance:70, hp:10, toBlkMod:70, abilities: { favoredTerrain: true, tactician: true } },
+    b: { race: 'Barbarian', atk:5, hitChance:70, hp:10, toBlkMod:70, abilities: { forester: true, favoredTerrain: true, tactician: true } },
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.firstStrike':
         'Keep, and the absence is the rule under test: `hasFirstStrike` is `!isRanged && hasAbil(a.abilities, \'firstStrike\') && !hasAbil(b.abilities, \'negateFirstStrike\')` (combat.js:85-87, branch at :889), so A\'s flag and its negation cancel to the same path and the ablation is expected to be inert. The claim rides on dmgToA, not dmgToB: the doubled terrain bonus puts B at Defense 2 (`u.def += 1 * mult` with `mult` 2 under the retort, combat_abilities.js:1223, 1226), which still leaves A\'s 20 enough to take the whole 10-point pool, so dmgToB is at the pool either way while the 5.000 to A is what a lost negation would drop to 0. This member pins the favoredTerrain arm, which grants both flags together (combat_effects.js:137-140) rather than going through `hasNonCorporealEffect`; b.ability.favoredTerrain and b.ability.tactician are the live halves, the retort being the function\'s own guard (combat_effects.js:132).',
     },
+  },
+
+  // F343. The block's terrain test, `(AForester AND TREE) OR (AMountaineer AND ROCKY) OR
+  // (AWaterwalking AND WET)` (`UnitCalc.CAS!NOTANGLINGROOT!`), read off the calculated record: each
+  // flag and each modelled writer of one, and the unit with none.
+  favoredTerrainNoTerrainAbilityRefusedWarlord: {
+    desc: 'Favored Terrain (Warlord) on a unit with none of Forester, Mountaineer or Water Walking: no tile satisfies the terrain test, so defense stays 0. 5 hits at 100% vs no shields → 5 dmg',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
+    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { favoredTerrain: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
+  },
+  favoredTerrainWaterWalkingDefenseWarlord: {
+    desc: 'Favored Terrain (Warlord): a Water Walking unit on ice or swamp gets +1 defense. 5 hits vs 1 shield at 100% block → 4 dmg',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
+    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { waterWalking: true, favoredTerrain: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+  },
+  favoredTerrainMountaineerDefenseWarlord: {
+    desc: 'Favored Terrain (Warlord): a Mountaineer unit on rock or mountain gets +1 defense. 5 hits vs 1 shield at 100% block → 4 dmg',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
+    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { mountaineer: true, favoredTerrain: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+  },
+  favoredTerrainWildGameForesterWarlord: {
+    desc: 'Natural Selection Wild game writes Forester at creation with no ranged test (`CreateUnit.CAS`), so a melee-only unit with no terrain flag of its own meets Favored Terrain\'s forest term: +1 defense. 5 hits vs 1 shield at 100% block → 4 dmg',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
+    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { wildGame: true, favoredTerrain: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+  },
+  favoredTerrainNatureLinkForesterWarlord: {
+    desc: 'Nature Link\'s compiled Land Link block writes Forester and Mountaineer before its Fantastic test ($005A09FB), so a normal unit takes the flags without the Fantastic package and meets Favored Terrain: +1 defense. 5 hits vs 1 shield at 100% block → 4 dmg',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
+    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { natureLink: true, favoredTerrain: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+  },
+  favoredTerrainInnerPowerMountaineerWarlord: {
+    desc: 'Inner Power gives every unit of its owner Mountaineer in tactical combat (`UnitCalcPre.CAS!NOTWATERELEMENTALTACTIC!`), ahead of Favored Terrain\'s read, so a unit with no terrain flag of its own meets the rock term: +1 defense. 5 hits vs 1 shield at 100% block → 4 dmg',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
+    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { innerPower: true, favoredTerrain: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+  },
+  favoredTerrainTacticianNoTerrainAbilityWarlord: {
+    desc: 'Favored Terrain + Tactician (Warlord) on a unit with no terrain flag: the doubled branch has the same terrain test, so neither First Strike nor the bonus lands and B counters: 5 hits at 100% vs A\'s Tactician defense 1 at 30% block → 4.7 to A.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { favoredTerrain: true, tactician: true } },
+    b: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
+    expected: { dmgToA: 4.700, sdDmgToA: 0.458, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
 
   // --- Fortification ---

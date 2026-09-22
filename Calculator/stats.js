@@ -1296,8 +1296,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   //   Nightshade → +1 resistance; Power minerals → +N resistance (the numeric input
   //   holds the resistance bonus directly). The Resistance resources are not independent:
   //   Nightshade's later snapshot-based write replaces the Power-mineral bonus.
-  // Forester is a terrain/movement perk with no combat effect, so only the +1 ranged
-  // attack from Wild game is reflected in the stats. The five writes are
+  // Wild game's Forester is its own step, `PROVENANCE[naturalSelection:wildGame:forester]`
+  // (F343): Favored Terrain reads it. The five stat writes are
   // `PROVENANCE[naturalSelection:coal|iron|wildGame|nightshade|powerMinerals]`
   // (`stats_sequence.js`), all from `CreateUnit.CAS`, and the Nightshade anchor is where the
   // snapshot ordering that makes the two Resistance resources non-independent is recorded.
@@ -1317,6 +1317,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
     && !!(abilities && abilities.coal);
   const naturalSelectionIronAt = u => naturalSelectionEligibleAt(u)
     && !!(abilities && abilities.iron);
+  const naturalSelectionWildGameForesterAt = u => naturalSelectionEligibleAt(u)
+    && !!(abilities && abilities.wildGame);
   const naturalSelectionNightshadeCount = abilities && abilities.nightshade === true
     ? 1 : Math.max(0, parseInt(abilities && abilities.nightshade) || 0);
   const naturalSelectionNightshadeAt = u => naturalSelectionEligibleAt(u)
@@ -2734,6 +2736,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     naturalSelectionCoalAt, naturalSelectionIronAt, naturalSelectionNightshadeAt,
     naturalSelectionNightshadeCount, naturalSelectionPowerMineralsAt,
     naturalSelectionPowerMineralsCountAt, naturalSelectionEligibleAt,
+    naturalSelectionWildGameForesterAt,
     natureConjunctionActiveAt, natureLinkActiveAt, nodeAuraActive,
     orihalconActive, outlanderReform,
     pillarOfFaithAt, pillarOfFaithCountAt,

@@ -435,7 +435,8 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'training:lavaSmelter:flameBlade',
   'training:survivalInstinctToBlock',
   'training:naturalSelection:powerMinerals', 'training:naturalSelection:nightshade',
-  'training:naturalSelection:wildGame', 'training:naturalSelection:coal',
+  'training:naturalSelection:wildGame', 'training:naturalSelection:wildGame:forester',
+  'training:naturalSelection:coal',
   'training:naturalSelection:iron', 'training:pillarOfFaith', 'training:pillarOfFaith:lucky',
   'training:malnourished',
   // The Outlander reform's five permanent writes, in `CreateUnit.CAS` line order inside the
@@ -560,7 +561,9 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'c:fear:enchantment', 'c:endurance', 'c:discipline', 'c:chaosChannels:flight',
   'c:chaosChannels:armor', 'c:chaosChannels:armor:race', 'c:animated', 'c:undead',
   'c:guardianWind:enchantment', 'c:flameBlade', 'c:immolation:enchantment', 'c:immolation:coldImmunity', 'c:mysticSurge', 'c:noHealConversion',
-  'c:lionheart', 'c:ironSkin', 'c:landLinking', 'c:holyArmor', 'c:orihalcon',
+  // F343. The Land Link block writes Forester and Mountaineer before its Fantastic test ($005A09FB).
+  'c:lionheart', 'c:ironSkin', 'c:landLinking:terrainAbilities', 'c:landLinking', 'c:holyArmor',
+  'c:orihalcon',
   'c:holyWeapon', 'c:chaosSurge', 'c:survivalInstinct',
   'c:innerPower', 'c:blazingEyes', 'c:reinforceMagic',
   'c:eternalNight:enemyResistance', 'c:charmOfLife',

@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 38 | **F343** | Forester, Mountaineer and Waterwalking reach the Warlord roster data from `UNITS.INI`, so Favored Terrain is refused on a unit with none. Category: faithfulness. |
 | 39 | **T04** | Warlord engineering and attribute grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 40 | **T05** | Warlord weapon and military training, modern. Exact cells/dependencies/acceptance in the filed plan. Also owns recording the garrison Military Workshop retype range (`OverlandEndTurn.CAS:126-158`, `SRangedType>13` to 13), from T02 filing 7. |
 | 41 | **T06** | Warlord late engineering and support grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
@@ -334,14 +333,6 @@ priority. `CreateUnit.CAS`'s `GOTO` skips the Lava Smelter block after a unique 
 (`.reviews/T02/REPORT.T02.md`, refusal 5). Model the skip on the native path and retire refusal 5.
 Under `races.ini` the combination may be unreachable; if so, report that and state the refusal as
 the ruling instead.
-
-## F343 — roster terrain flags for Favored Terrain
-
-Approved 2026-09-22 by the user in conversation, from T03. Category: faithfulness. `UNITS.INI`
-carries `Forester=Yes` and `Waterwalking=Yes` (and possibly Mountaineer) on Warlord units, but
-`Calculator/units_warlord.js` carries none of them (`.reviews/T03/REPORT.T03.md`). Carry them
-through the roster generator under `tools/` (never the output), and let Favored Terrain refuse a
-unit with none of the script's terrain abilities. Re-derive the script's read set first.
 
 ## F344 — city resource range for the resource counts
 

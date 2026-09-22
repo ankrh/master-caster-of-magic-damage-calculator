@@ -59,8 +59,7 @@ ABILITY_FLAGS = [
     ("PlaneShifting",      "Plane Shifting"),
     # Movement abilities
     ("Forester",           "Forester"),
-    ("Mountainwalk",       "Mountainwalk"),
-    ("Pathfinding",        "Pathfinding"),
+    ("Mountaineer",        "Mountaineer"),
     ("Waterwalking",       "Waterwalking"),
     ("Windwalking",        "Windwalking"),
     ("Sailing",            "Sailing"),

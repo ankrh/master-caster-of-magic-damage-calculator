@@ -49,6 +49,7 @@ ABILITY_NAME_MAP = {
     'Flying':            'Flight',
     'Windwalking':       'Wind Walking',
     'Waterwalking':      'Water Walking',
+    'Mountainwalk':      'Mountaineer',
     'LongRange':         'Long Range',
     'WallCrusher':       'Wall Crusher',
     'HolyBonus':         'Holy Bonus',
@@ -366,11 +367,10 @@ def ini_unit_to_record(u):
         if val and val != '0':
             abilities.append(f'{ab}={val}')
 
-    # Collapse Forester + Mountainwalk into Pathfinding
-    if 'Forester' in abilities and 'Mountainwalk' in abilities:
-        abilities.remove('Forester')
-        abilities.remove('Mountainwalk')
-        abilities.append('Pathfinding')
+    # Forester, Mountainwalk and Waterwalking stay three separate flags: they are the record's
+    # AForester, AMountaineer and AWaterwalking (`MASTER.CAS`), and Warlord's Favored Terrain
+    # block reads each against its own terrain (`UnitCalc.CAS`, F343). `LoadUnitsINI` reads
+    # `Mountainwalk` into the Mountaineer byte (`F273.1e.reconstruction.md`, offset BF).
 
     # Normalize ability names to match MoM/CoM1 format
     def _rename(ab):

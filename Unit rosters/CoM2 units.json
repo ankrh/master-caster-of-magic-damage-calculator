@@ -15,7 +15,7 @@
     "resist": 10,
     "abilities": [
       "Hero",
-      "Mountainwalk"
+      "Mountaineer"
     ],
     "category": "Heroes",
     "moves": 3,
@@ -219,7 +219,8 @@
     "ammo": 8,
     "abilities": [
       "Hero",
-      "Pathfinding"
+      "Forester",
+      "Mountaineer"
     ],
     "category": "Heroes",
     "moves": 3,
@@ -422,7 +423,8 @@
     "abilities": [
       "Hero",
       "Poison Immunity",
-      "Pathfinding"
+      "Forester",
+      "Mountaineer"
     ],
     "category": "Heroes",
     "moves": 3,
@@ -1036,8 +1038,9 @@
     "thrown_breath": 2,
     "thrown_breath_type": "thrown",
     "abilities": [
-      "Large Shield",
-      "Pathfinding"
+      "Forester",
+      "Mountaineer",
+      "Large Shield"
     ],
     "category": "Barbarian",
     "moves": 2,
@@ -1063,7 +1066,8 @@
     "ranged_type": "Missile",
     "ammo": 8,
     "abilities": [
-      "Pathfinding"
+      "Forester",
+      "Mountaineer"
     ],
     "category": "Barbarian",
     "moves": 2,
@@ -1115,10 +1119,11 @@
     "ranged_type": "Magic",
     "ammo": 4,
     "abilities": [
+      "Forester",
+      "Mountaineer",
       "Healer",
       "Purify",
-      "Spellcaster=Healingx1",
-      "Pathfinding"
+      "Spellcaster=Healingx1"
     ],
     "category": "Barbarian",
     "moves": 2,
@@ -1144,7 +1149,8 @@
     "thrown_breath": 3,
     "thrown_breath_type": "thrown",
     "abilities": [
-      "Pathfinding"
+      "Forester",
+      "Mountaineer"
     ],
     "category": "Barbarian",
     "moves": 3,
@@ -1853,7 +1859,7 @@
     "defense": 3,
     "resist": 6,
     "abilities": [
-      "Mountainwalk",
+      "Mountaineer",
       "Large Shield"
     ],
     "category": "Dwarf",
@@ -1877,7 +1883,7 @@
     "resist": 7,
     "abilities": [
       "Negate First Strike",
-      "Mountainwalk"
+      "Mountaineer"
     ],
     "category": "Dwarf",
     "moves": 2,
@@ -1899,7 +1905,7 @@
     "defense": 1,
     "resist": 8,
     "abilities": [
-      "Mountainwalk",
+      "Mountaineer",
       "Wall Crusher"
     ],
     "category": "Dwarf",
@@ -1922,7 +1928,7 @@
     "defense": 4,
     "resist": 10,
     "abilities": [
-      "Mountainwalk"
+      "Mountaineer"
     ],
     "category": "Dwarf",
     "moves": 2,
@@ -1948,7 +1954,7 @@
     "ammo": 10,
     "abilities": [
       "Poison Immunity",
-      "Mountainwalk",
+      "Mountaineer",
       "Long Range",
       "Wall Crusher"
     ],
@@ -2003,7 +2009,8 @@
     "thrown_breath": 1,
     "thrown_breath_type": "thrown",
     "abilities": [
-      "Pathfinding"
+      "Forester",
+      "Mountaineer"
     ],
     "category": "Barbarian",
     "moves": 2,
@@ -2114,8 +2121,9 @@
     "thrown_breath": 4,
     "thrown_breath_type": "thrown",
     "abilities": [
-      "Large Shield",
-      "Pathfinding"
+      "Forester",
+      "Mountaineer",
+      "Large Shield"
     ],
     "category": "Barbarian",
     "moves": 3,
@@ -2137,7 +2145,8 @@
     "defense": 3,
     "resist": 5,
     "abilities": [
-      "Pathfinding"
+      "Forester",
+      "Mountaineer"
     ],
     "category": "Gnoll",
     "moves": 5,
@@ -2264,8 +2273,9 @@
     "thrown_breath_type": "thrown",
     "abilities": [
       "Missile Immunity",
-      "Caster=20",
-      "Pathfinding"
+      "Forester",
+      "Mountaineer",
+      "Caster=20"
     ],
     "category": "Barbarian",
     "moves": 3,
@@ -3224,8 +3234,9 @@
     "ammo": 6,
     "abilities": [
       "Poison Immunity",
-      "Long Range",
-      "Pathfinding"
+      "Forester",
+      "Mountaineer",
+      "Long Range"
     ],
     "category": "Nomad",
     "moves": 3,
@@ -3729,7 +3740,7 @@
     "ammo": 3,
     "abilities": [
       "Fire Immunity",
-      "Mountainwalk",
+      "Mountaineer",
       "Wall Crusher",
       "Fantastic",
       "Spellcaster=Fireballx1"
@@ -4507,7 +4518,7 @@
     "ammo": 3,
     "abilities": [
       "Poison Immunity",
-      "Mountainwalk",
+      "Mountaineer",
       "Wall Crusher",
       "Fantastic",
       "Stoning Immunity"
@@ -4539,11 +4550,12 @@
       "First Strike",
       "Illusion Immunity",
       "Poison Immunity",
+      "Forester",
+      "Mountaineer",
       "Wall Crusher",
       "Fantastic",
       "Stoning Immunity",
-      "Supernatural",
-      "Pathfinding"
+      "Supernatural"
     ],
     "category": "Nature Creatures",
     "moves": 3,

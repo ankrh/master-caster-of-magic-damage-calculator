@@ -542,6 +542,13 @@ const TEST_TREE = [
           'favoredTerrainTacticianToHitWarlord',
           'favoredTerrainTacticianFirstStrikeWarlord',
           'favoredTerrainTacticianNegateFirstStrikeWarlord',
+          'favoredTerrainNoTerrainAbilityRefusedWarlord',
+          'favoredTerrainWaterWalkingDefenseWarlord',
+          'favoredTerrainMountaineerDefenseWarlord',
+          'favoredTerrainWildGameForesterWarlord',
+          'favoredTerrainNatureLinkForesterWarlord',
+          'favoredTerrainInnerPowerMountaineerWarlord',
+          'favoredTerrainTacticianNoTerrainAbilityWarlord',
         ],
       },
       {

@@ -151,8 +151,11 @@ function applyTacticianWarlordEffects(unit, version) {
   const extra = {};
   if (hasAbil(unit.abilities, 'teleporting')) extra.firstStrike = true;
   if (hasNonCorporealEffect(unit.abilities, version)) extra.negateFirstStrike = true;
-  // A unit on its favored terrain gains both First Strike and Negate First Strike.
-  if (hasAbil(unit.abilities, 'favoredTerrain')) {
+  // A unit on its favored terrain gains both First Strike and Negate First Strike. The doubled
+  // branch has the same terrain test as the single one (F343), so it needs one of the three
+  // flags; nothing after `d:favoredTerrain` writes them, so the published set is that read.
+  if (hasAbil(unit.abilities, 'favoredTerrain')
+      && ['forester', 'mountaineer', 'waterWalking'].some(key => hasAbil(unit.abilities, key))) {
     extra.firstStrike = true;
     extra.negateFirstStrike = true;
   }
