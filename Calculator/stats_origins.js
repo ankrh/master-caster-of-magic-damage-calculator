@@ -682,6 +682,10 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'nonRecord', versions: SCOPE_ALL,
       producers: ['input:the CGHighPrayer combat global'] },
   ],
+  hillfort: [
+    { origin: 'nonRecord', versions: SCOPE_WARLORD,
+      producers: ['input:the unit defends inside the city area of a Hillfort city'] },
+  ],
   holyArmor: [
     { origin: 'buffs', versions: SCOPE_ALL,
       producers: ['step:buffs:holyArmor:cast'] },
@@ -978,14 +982,12 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     // enchantment carriers grant the calculated ability at the consumer positions above.
     { origin: 'template', versions: SCOPE_ALL,
       producers: ['control'] },
-    { origin: 'immunities', versions: SCOPE_ALL,
-      producers: ['step:immunities:missileImmunity:marked'] },
     { origin: 'training', versions: SCOPE_WARLORD,
       producers: ['step:training:lavaSmelter:missileImmunity'] },
     { origin: 'regionB', versions: SCOPE_WARLORD,
-      producers: ['step:b:marionette:books:missileImmunity', 'control:hillfort'] },
+      producers: ['step:b:marionette:books:missileImmunity'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
-      producers: ['step:d:guardianWind:permanent', 'step:d:fortification', 'postChain:applyHierophanyAbilityStrip', 'control:hillfort'] },
+      producers: ['step:d:guardianWind:permanent', 'step:d:hillfort', 'step:d:fortification', 'postChain:applyHierophanyAbilityStrip'] },
   ],
   motherFungus: [
     { origin: 'nonRecord', versions: SCOPE_WARLORD,

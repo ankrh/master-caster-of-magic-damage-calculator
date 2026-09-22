@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 33 | **T01** | Lava Smelter and Hillfort grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 34 | **T02** | Warlord racial building grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 35 | **T03** | terrain and resource statistic modifiers, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 36 | **T04** | Warlord engineering and attribute grants, modern. Exact cells/dependencies/acceptance in the filed plan. |

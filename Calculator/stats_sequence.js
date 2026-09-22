@@ -2435,6 +2435,21 @@ function magicCalcScriptStatSteps(ctx) {
       } }),
     // Favored Terrain is later in the same script, after Hurricane.
     ...abilByPhase.d.filter(step => step.id === 'favoredTerrain'),
+    // Hillfort (Warlord, city building): the tactical-siege block immediately ahead of
+    // Fortification's, `UnitCalc.CAS~": Hill fort give missile immunity :"+2 "SETSTAT(U,AMissileImmunity,0,1);"`.
+    // Selector `0` is the calculated record, so the grant is repeated by every pass of the late
+    // hook and never reaches the permanent record; there is nothing to persist and nothing to
+    // replay. Its gates are the city model the calculator does not have — `ISBUILT(C,BHillfort)`,
+    // the defending side `W=D` and the same city-area coordinate box Fortification tests — which
+    // is what the `hillfort` control stands for. The block sits past `!NOTFIRSTTURN!`, so it runs
+    // on every combat turn, not only the first. Its rock-formation half is terrain, and the +3
+    // Defense block at `UnitCalcPre.CAS~": bonus for hillfort in strategic combat :"` is
+    // strategic combat; neither is modelled, for Fortification's reason.
+    // PROVENANCE[hillfort]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:7:8619d280f6134b6e80ac2a36
+    statStep({ id: 'hillfort', sourceId: 'hillfort', sourceLabel: 'Hillfort',
+      phase: 'd', writes: ['missileImmunity'],
+      when: () => isWarlord && !!abilities.hillfort,
+      apply: u => { u.missileImmunity = true; } }),
     // Fortification (Warlord, city building): the defending units inside the city area gain Large
     // Shield, or Missile Immunity where they already have it. The already-shielded test is
     // `GETSTAT(U,ALargeShield,0)` — selector `0`, the *calculated* record — so it reads what

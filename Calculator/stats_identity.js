@@ -947,14 +947,14 @@ const POSITIONED_GRANT_WRITES = [
                       // their own rank, and combat resolution reads the finished value
                       // (`applyRebuildEffects`, `combat_effects.js`), so the record has to be
                       // its carrier in both directions (F244.3b review, finding 3).
-  'missileImmunity',  // `d:fortification`'s already-shielded arm,
+  'missileImmunity',  // `d:fortification`'s already-shielded arm, `d:hillfort`,
                       // `training:lavaSmelter:missileImmunity`
   // The other four Lava Smelter grants (F244.3c). The three carry the card's own mark two
   // different ways. `weaponImmunity` has one control, a `template` row and no marked row, so its
   // seed carries the mark and the training write adds the mineral pair's. `missileImmunity` is
-  // dual-source: since F252.4 its seed carries the **innate** control and its `immunities` row
-  // carries Guardian Wind and Hillfort, with the training write adding the pair's on top of
-  // whichever of the two stands. Fiery Blade has no control of its own. The elemental
+  // the same shape: its seed carries the **innate** control and the training write adds the
+  // pair's on top; Hillfort is a later calculated write (`d:hillfort`, T01) and Guardian Wind has
+  // its own native carrier. Fiery Blade has no control of its own. The elemental
   // pair instead writes native enchantment arrays, shared with its independent casts.
   'weaponImmunity',   // `training:lavaSmelter:weaponImmunity`
   // The Outlander reform's three flag grants (F244.3d). `armorclad` and `powerEngine` have no
@@ -1445,9 +1445,9 @@ const CURSE_CAST_LABELS = Object.freeze({
   nausea: 'Conjuring Pact nausea', mindStorm: 'Mind Storm',
 });
 
-// Remaining flat scalar immunity writes. Guardian Wind has its own native enchantment
-// source and calculated consumer, independent of innate Missile Immunity and Hillfort.
-// Their full admission/call migrations remain qualified separately by F279.4/F279.5.
+// The remaining flat scalar immunity write, the Magic Immunity cast. Its full admission/call
+// migration remains qualified separately by F279.4/F279.5. Hillfort, which once shared this
+// shape through Missile Immunity, is the positioned calculated write `d:hillfort` (T01).
 function markedImmunitySteps(marked) {
   const immunity = (key, label) => ({ sourceId: key, sourceLabel: label, writes: [key],
     when: () => !!marked[key],
@@ -1455,8 +1455,6 @@ function markedImmunitySteps(marked) {
   return [
     // PROVENANCE[magicImmunity:marked]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=no supported source reconstructs the Magic Immunity cast writing its flag onto the permanent record, so the immunities rank this write takes is the calculator's own ordering ruling — the Warlord building grant that does write it (CreateUnit.CAS~"SETSTAT(U,AMagicImmunity,1,1)") is positioned separately at training rank and is not evidence for this one; pointer=Reference docs/Caster binary/Combat.ResolutionHelpers.pas
     statStep({ id: 'magicImmunity:marked', phase: 'immunities', ...immunity('magicImmunity', 'Magic Immunity') }),
-    // PROVENANCE[missileImmunity:marked]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=no supported source reconstructs Hillfort writing Missile Immunity onto the permanent record, so the immunity rank used here is the calculator's own ordering ruling — the Warlord Lava Smelter grant that does write it (CreateUnit.CAS~"SETSTAT(U,AMissileImmunity,ABase,1)") is positioned separately at training rank and is not evidence for this one; pointer=Reference docs/Caster binary/Units.RecalculateUnits.pas
-    statStep({ id: 'missileImmunity:marked', phase: 'immunities', ...immunity('missileImmunity', 'Missile Immunity') }),
   ];
 }
 

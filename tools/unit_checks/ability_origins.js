@@ -40,7 +40,7 @@ const PRODUCER_ORIGINS = {
 
 // The producer's form, for `PRODUCER_ORIGINS`. `control:<key>` is deliberately not `control`: a
 // bare `control` is the key's own control stating a roster fact, so it implies `template`, while a
-// second control naming the same calc key (Hillfort naming Missile Immunity) says only that the
+// second control naming the same calc key says only that the
 // control exists — the origin beside it is what says when the engine makes the write.
 function producerForm(producer) {
   if (producer === 'control') return 'control';

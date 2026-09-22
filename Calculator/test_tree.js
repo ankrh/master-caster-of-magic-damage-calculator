@@ -630,6 +630,7 @@ const TEST_TREE = [
         keys: [
           'hillfortMissileWarlord',
           'hillfortMeleeUnaffectedWarlord',
+          'hillfortStrippedByHierophanyWarlord',
         ],
       },
       {
@@ -682,6 +683,7 @@ const TEST_TREE = [
           'lavaSmelterFantasticExcludedWarlord',
           'lavaSmelterProtectionsStackWarlord',
           'rustClearsLavaSmelterProtectionsWarlord',
+          'rustClearsLavaSmelterFieryBladeWarlord',
         ],
       },
       {

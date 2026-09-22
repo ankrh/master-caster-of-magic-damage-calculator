@@ -133,7 +133,7 @@ const CHAIN_MOM_1_31 = versionChain('mom_1.31', [
   'training:weaponQuality', 'training:veterancy',
   // The immunities the card marks, ahead of every phase that tests them. Order within the
   // phase is this list's own ruling: the two writes touch disjoint fields.
-  'immunities:magicImmunity:marked', 'immunities:missileImmunity:marked', 'immunities:guardianWind:cast',
+  'immunities:magicImmunity:marked', 'immunities:guardianWind:cast',
   // The four beneficial cast flags with no roster row, then the nine curse writes: a curse an
   // immunity refuses is never made, rather than made and stripped (F244.3b). Order within a phase
   // is this list's own ruling — the writes touch disjoint fields, and no source ranks them.
@@ -192,7 +192,7 @@ const CHAIN_MOM_CP_1_60 = versionChain('mom_cp_1.60.00', [
   'training:weaponQuality', 'training:veterancy',
   // The immunities the card marks, ahead of every phase that tests them. Order within the
   // phase is this list's own ruling: the two writes touch disjoint fields.
-  'immunities:magicImmunity:marked', 'immunities:missileImmunity:marked', 'immunities:guardianWind:cast',
+  'immunities:magicImmunity:marked', 'immunities:guardianWind:cast',
   // The four beneficial cast flags with no roster row, then the nine curse writes: a curse an
   // immunity refuses is never made, rather than made and stripped (F244.3b). Order within a phase
   // is this list's own ruling — the writes touch disjoint fields, and no source ranks them.
@@ -258,7 +258,7 @@ const CHAIN_COM_6_08 = versionChain('com_6.08', [
   'training:weaponQuality', 'training:armorQuality', 'training:veterancy', 'training:raiseDead',
   // The immunities the card marks, ahead of every phase that tests them. Order within the
   // phase is this list's own ruling: the two writes touch disjoint fields.
-  'immunities:magicImmunity:marked', 'immunities:missileImmunity:marked', 'immunities:guardianWind:cast',
+  'immunities:magicImmunity:marked', 'immunities:guardianWind:cast',
   // The beneficial cast flags with no roster row, then the nine curse writes: a curse an
   // immunity refuses is never made, rather than made and stripped (F244.3b). Order within a phase
   // is this list's own ruling — the writes touch disjoint fields, and no source ranks them.
@@ -335,7 +335,7 @@ const CHAIN_COM2_1_05_11 = versionChain('com2_1.05.11', [
   'training:weaponQuality', 'training:armorQuality', 'training:veterancy',
   // The immunities the card marks, ahead of every phase that tests them. Order within the
   // phase is this list's own ruling: the two writes touch disjoint fields.
-  'immunities:magicImmunity:marked', 'immunities:missileImmunity:marked', 'immunities:guardianWind:cast',
+  'immunities:magicImmunity:marked', 'immunities:guardianWind:cast',
   // The beneficial cast writes with no roster row — six here, since base CoM2 offers the
   // Discipline and Spell Lock controls and Rebuild is Warlord's (F244.3b–F244.3g) — then Destiny's three
   // per-pass permanent writes, then the nine curse writes. Order within a phase is this list's own
@@ -455,7 +455,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // reason. Destiny's three are the permanent writes the recalculation re-makes on every pass.
   // The immunities the card marks, ahead of every phase that tests them. Order within the
   // phase is this list's own ruling: the two writes touch disjoint fields.
-  'immunities:magicImmunity:marked', 'immunities:missileImmunity:marked', 'immunities:guardianWind:cast',
+  'immunities:magicImmunity:marked', 'immunities:guardianWind:cast',
   // The five cast writes the roster template cannot state come first, each ahead of the stat
   // package it admits: `buffs:rebuild` gates on the flag `buffs:rebuild:cast` writes, and
   // `buffs:discipline:cast` overwrites the `overland` `training:militaryDrilling` left (F244.3d).
@@ -574,7 +574,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'd:mechanicalExpert', 'd:weakness',
   // `UnitCalc.CAS!NOANGELICGUARDIAN!+2..+12 ": on the opposite, Night Goblin gain bonus from Darkness or Eternal Night :"`, between combat Flame Blade (`UnitCalc.CAS!NOTZEAL!+8 "IF (GETCOMBATENCHANTMENTFLAG(U,EncFlameBlade,0)>0) THEN {"`) and Rust (`UnitCalc.CAS!NOTCITY!+11 "IF (GETENCHANTMENTFLAG(U,EncRust,0)=0) THEN { GOTO"`).
   'd:trueSight', 'd:flameBlade', 'd:nightGoblinsNightVision', 'd:rust', 'd:hurricane',
-  'd:favoredTerrain', 'd:fortification', 'd:colossalStrength',
+  'd:favoredTerrain', 'd:hillfort', 'd:fortification', 'd:colossalStrength',
   // C06.M.d. `UnitCalc.CAS`'s Vampirism block in its own line order: attack, repeated permanent
   // EncUndead (native only), Create Undead, Blood Sucker, then the source reset.
   'd:vampirism:transfer', 'd:vampirism:undead', 'd:vampirism:createUndead',

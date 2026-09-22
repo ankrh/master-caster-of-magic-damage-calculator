@@ -20,7 +20,20 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Hillfort does not reach a melee attack, so the only feature the fixture adds cannot move the number.',
       'b.ability.hillfort':
-        'Keep, and the absence is the rule under test. Hillfort is Missile Immunity under another name (`calcKey: \'missileImmunity\'`, enchantments.js:138, resolved at ability_gating.js:27), and the immunity write at combat_effects.js:470 is gated on `ctx.isMissile`, which only the ranged arm of computeCasterDefenseForAttack sets (combat_effects.js:681). The melee arm builds no such field at all (combat_effects.js:650-657), so def 2 stands and 3 - 2 = 1. hillfortMissileWarlord is the positive arm at 0 against this 1; it is not a one-value sibling, since it also swaps the melee attack for a missile one and sets rangedCheck and rangedDist.',
+        'Keep, and the absence is the rule under test. Hillfort is the calculated Missile Immunity write `d:hillfort` (stats_sequence.js), and the immunity write at combat_effects.js:470 is gated on `ctx.isMissile`, which only the ranged arm of computeCasterDefenseForAttack sets (combat_effects.js:681). The melee arm builds no such field at all (combat_effects.js:650-657), so def 2 stands and 3 - 2 = 1. hillfortMissileWarlord is the positive arm at 0 against this 1; it is not a one-value sibling, since it also swaps the melee attack for a missile one and sets rangedCheck and rangedDist.',
+    },
+  },
+
+  hillfortStrippedByHierophanyWarlord: {
+    desc: 'Hillfort then Hierophany (Warlord): UnitCalc grants Hillfort Missile Immunity at its siege block, and the later Hierophany block strips every immunity and halves Defense. Missile 3 (100% hit) vs def 2 halved to 1 → 2 (Hillfort after the strip would give 0)',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', modernAttacks: { ranged: { strength:3, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp: 10 },
+    b: { race: 'Barbarian', def: 2, toBlkMod: 70, hp: 10, abilities: { hillfort: true, hierophany: true } },
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2, sdDmgToB: 0.000 },
+    vacuity: {
+      'b.ability.hillfort':
+        'Keep, and the inertness is the rule under test: Hierophany strips the immunity Hillfort wrote earlier in UnitCalc.CAS, so removing Hillfort cannot move the number. Placing Hillfort after the strip would give 0. hillfortMissileWarlord is the sibling without Hierophany, at 0.',
     },
   },
 
@@ -446,6 +459,13 @@ definePresets({
     } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 20.000, sdDmgToB: 0.000 },
+  },
+  rustClearsLavaSmelterFieryBladeWarlord: {
+    desc: 'Rust (Warlord): the SRust arm clears the permanent EncFlameBlade the Lava Smelter grant wrote at creation, so the +3 is gone before the Rust -3. Melee 4 (100% hit) vs def 0 → 1 (keeping the grant gives 4)',
+    version: V_WARLORD,
+    a: { race: 'Dwarf', atk: 4, hitChance: 70, hp: 10, abilities: { lavaSmelterFieryBlade: true, rust: true } },
+    b: { race: 'Barbarian', def: 0, hp: 20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000 },
   },
 
   // --- Lightning Blade ---

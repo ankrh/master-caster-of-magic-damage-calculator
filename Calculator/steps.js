@@ -317,7 +317,6 @@ const STEP_VERSION_SCOPES = Object.freeze({
   // the template seed. The artificial curse strip that used to be this phase's one entry is gone:
   // a curse is refused at its own `debuffs` write now (F244.3b).
   'immunities:magicImmunity:marked': SCOPE_ALL,
-  'immunities:missileImmunity:marked': SCOPE_ALL,
   // --- buffs: beneficial permanent writes made when the spell landed, and the per-pass ones ---
   'buffs:destiny': SCOPE_MODERN,
   'buffs:destiny:supernatural': SCOPE_MODERN,
@@ -640,6 +639,7 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'd:trueSight': SCOPE_WARLORD,
   'd:colossalStrength': SCOPE_WARLORD,
   'd:favoredTerrain': SCOPE_WARLORD,
+  'd:hillfort': SCOPE_WARLORD,
   'd:fortification': SCOPE_WARLORD,
   'd:flameBlade': SCOPE_WARLORD,
   'd:hierophany': SCOPE_WARLORD,

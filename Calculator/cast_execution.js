@@ -1405,6 +1405,37 @@ const C12_MODERN_SPELLS = Object.freeze({
 function modernC12KeyInScope(version, source, key) {
   return source === 'markedAbilities' && !!C12_MODERN_SPELLS[version]?.[key];
 }
+// T01: Warlord's Lava Smelter mineral-pair grants and Hillfort. **None of the six is a cast**, so
+// none makes a request, takes an admission or is cleared from the source-step environment: each
+// mark is a city fact the positioned step reads.
+//
+// - The five Lava Smelter controls are the five `CreateUnit.CAS` writes of the
+//   `ISBUILT(C,BLavaSmelter)` block, each with selector `ABase` (`MASTER.CAS` `ABase=1;`), made
+//   once when the city builds the unit. `pilot.prepare` runs their `training:lavaSmelter:*` steps
+//   into `BaseUnits[0]` before the first recalculation copies it, so every later pass inherits
+//   them from the copy and none replays them.
+// - Hillfort is `UnitCalc.CAS`'s tactical-siege block, `SETSTAT(U,AMissileImmunity,0,1)` with
+//   selector 0: a calculated write the late hook repeats on every recalculation, at `d:hillfort`.
+const WARLORD_T01_LAVA_KEYS = Object.freeze(['lavaSmelterWeaponImmunity',
+  'lavaSmelterMissileImmunity', 'lavaSmelterResistElements', 'lavaSmelterElementalArmor',
+  'lavaSmelterFieryBlade']);
+const WARLORD_T01_KEYS = Object.freeze([...WARLORD_T01_LAVA_KEYS, 'hillfort']);
+function warlordT01KeyInScope(version, source, key) {
+  return isWarlordVersion(version) && source === 'markedAbilities' && WARLORD_T01_KEYS.includes(key);
+}
+function warlordT01Evidence(key) {
+  return key === 'hillfort'
+    ? 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS'
+    : 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS';
+}
+// The three Lava Smelter training producers whose rows are single-producer rows of
+// `ABILITY_KEY_ORIGINS`, keyed by the control that admits them. The two elemental producers share
+// a row with other sources and keep their F272.3 coverage.
+const WARLORD_T01_LAVA_PRODUCERS = Object.freeze({
+  'step:training:lavaSmelter:weaponImmunity': 'lavaSmelterWeaponImmunity',
+  'step:training:lavaSmelter:missileImmunity': 'lavaSmelterMissileImmunity',
+  'step:training:lavaSmelter:flameBlade': 'lavaSmelterFieryBlade',
+});
 function modernC12Evidence(version, key) {
   const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   return `Reference docs/Script source/${source}/spells.ini; ` + (key === 'rebuild'
@@ -2330,8 +2361,10 @@ function unimplementedCastProgram(version) {
 function selectUnitCastExecution(input) {
   const modernC07 = isModernVersion(input.version) && MODERN_C07_CAST_INPUT_KEYS.some(key =>
     input.markedAbilities?.[key] || input.innateAbilities?.[key]);
-  const elemental = ['resistElements', 'elementalArmor', 'lavaSmelterResistElements',
-    'lavaSmelterElementalArmor'].some(key => input.markedAbilities?.[key]);
+  const elemental = ['resistElements', 'elementalArmor'].some(key => input.markedAbilities?.[key]);
+  // T01: a marked Lava Smelter grant or Hillfort selects native execution on its own.
+  const warlordT01Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    warlordT01KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const protection = ['trueSight', 'bless', 'holyArmor', 'invulnerability']
     .some(key => input.markedAbilities?.[key]);
   const eyeOfHeaven = isWarlordVersion(input.version)
@@ -2362,8 +2395,7 @@ function selectUnitCastExecution(input) {
   const nativeAbilityDomain = Object.entries(input.innateAbilities || {}).some(([key, value]) =>
     NATIVE_INNATE_KEYS.includes(key) && nativeAbilityIsActive(value)
       && !(key === 'lightningResist' && !isModernVersion(input.version)))
-    || ['magicImmunity', 'missileImmunity']
-      .some(key => nativeAbilityIsActive(input.markedAbilities?.[key]));
+    || nativeAbilityIsActive(input.markedAbilities?.magicImmunity);
   const customAttributeDomain = isWarlordVersion(input.version)
     && MODERN_CUSTOM_ATTRIBUTE_KEYS.some(key => nativeAbilityIsActive(input.innateAbilities?.[key]));
   const movementCombatDomain = MODERN_MOVEMENT_COMBAT_KEYS.some(key =>
@@ -2513,7 +2545,7 @@ function selectUnitCastExecution(input) {
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
-    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain
+    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -2642,8 +2674,8 @@ function unitCastDomain(input) {
           || (isWarlordVersion(input.version) && ['hierophany', 'soulFlay'].includes(key)))) continue;
       if (source === 'markedAbilities' && key === 'eyeOfHeaven'
           && isWarlordVersion(input.version)) continue;
-      if (isWarlordVersion(input.version) && source === 'markedAbilities'
-        && ['lavaSmelterResistElements', 'lavaSmelterElementalArmor'].includes(key)) continue;
+      // T01: the five Lava Smelter grants and Hillfort, Warlord's alone.
+      if (warlordT01KeyInScope(input.version, source, key)) continue;
       if (source === 'markedAbilities' && key === 'holyArms') continue;
       if (dos && dosAuraAbilityKeyInScope(input.version, source, key)) continue;
       // G01.D: the marked prayers, Eternal Night and CoM 1's Supreme Light. Their three sibling
@@ -2748,8 +2780,7 @@ function unitCastDomain(input) {
       if (!dos && source === 'innateAbilities' && MODERN_CAST_RIDER_KEYS.includes(key)) continue;
       if (source === 'innateAbilities' && NATIVE_INNATE_KEYS.includes(key)
           && !(dos && key === 'lightningResist')) continue;
-      if (source === 'markedAbilities'
-          && ['magicImmunity', 'missileImmunity'].includes(key)) continue;
+      if (source === 'markedAbilities' && key === 'magicImmunity') continue;
       // C10.a.M narrowed this clause, and the narrowing is a **refusal the row had to add rather
       // than a cell it declined to cover**. `doomGaze` still passes: it is a non-negative strength,
       // `prepare` seeds `doomgaze: max(0, value)` and the projection publishes `statUnit.doomgaze`
@@ -5503,7 +5534,7 @@ function qualifyUnitCastInputs(input, program) {
     ...DOS_AURA_CONTEXT_KEYS]);
   // These are the explicitly inspected producer families. Unknown census producers are
   // unresolved, even if a future origin-table addition happens to name an inactive input.
-  const excludedProducer = producer => /^(step:(?:b:marionette:|training:(?:pillarOfFaith:lucky|sanctaBasilica:|militaryWorkshop|armorclad|militaryDrilling|lavaSmelter:|energyCannon|temporalDrive|altarOfTheMoon|malnourished|motherFungus|powerEngine|magitekScience)|d:(?:blazeOfGlory|energyWeaponry|fortification|rust|pneumaField|venom)|b:(?:insulation|divineProtection|magitekEngine|eyeOfHeaven|bombsGrenades)|c:trueSight)|postChain:apply(?:HierophanyAbilityStrip|AngelicGuardiansEffects)|control:hillfort|grant:the item-power loop sets U.darkforce)/.test(producer);
+  const excludedProducer = producer => /^(step:(?:b:marionette:|training:(?:pillarOfFaith:lucky|sanctaBasilica:|militaryWorkshop|armorclad|militaryDrilling|energyCannon|temporalDrive|altarOfTheMoon|malnourished|motherFungus|powerEngine|magitekScience)|d:(?:blazeOfGlory|energyWeaponry|fortification|rust|pneumaField|venom)|b:(?:insulation|divineProtection|magitekEngine|eyeOfHeaven|bombsGrenades)|c:trueSight)|postChain:apply(?:HierophanyAbilityStrip|AngelicGuardiansEffects)|grant:the item-power loop sets U.darkforce)/.test(producer);
   for (const cell of castInputCells(input)) {
     if (domain.reasons.length) {
       program.coverage[cell.key] = { evidence, owner: 'F279.4 / assigned migration owners',
@@ -5540,6 +5571,16 @@ function qualifyUnitCastInputs(input, program) {
       if (cell.producers.every(producer => ['step:training:lavaSmelter:resistElementsAlias',
         'step:training:lavaSmelter:elementalProtection'].includes(producer))) {
         program.coverage[cell.key] = { implemented: true, evidence: elementalEvidence };
+        continue;
+      }
+      // T01. Each of the other three Lava Smelter rows is its training write alone: live and run by
+      // `pilot.prepare` into the permanent record when its mineral pair is marked, inert when not.
+      if (isWarlordVersion(input.version)
+          && cell.producers.every(producer => producer in WARLORD_T01_LAVA_PRODUCERS)) {
+        const control = WARLORD_T01_LAVA_PRODUCERS[cell.producers[0]];
+        program.coverage[cell.key] = input.markedAbilities?.[control]
+          ? { implemented: true, evidence: warlordT01Evidence(control) }
+          : { evidence: warlordT01Evidence(control), excludes: () => true };
         continue;
       }
       if (cell.producers.every(producer => ['step:c:fear:enchantment', 'step:c:immolation:enchantment', 'step:c:immolation:coldImmunity'].includes(producer))) {
@@ -5625,6 +5666,10 @@ function qualifyUnitCastInputs(input, program) {
         // unmarked it is inert, marked it is the positioned step this path runs, and no modelled
         // reader consumes the flag.
         || (producer === 'step:b:innerPower:mountaineer' && isWarlordVersion(input.version))
+        // T01. `d:hillfort` shares Missile Immunity's region-d row and never blocks it, for
+        // `b:fieryFury`'s two reasons: unmarked it is inert, and marked it is the positioned
+        // calculated write this path runs on every pass, gated on the city fact alone.
+        || (producer === 'step:d:hillfort' && isWarlordVersion(input.version))
         || (producer === 'step:d:guardianWind:permanent'
           && isModernVersion(input.version) && domain.identity.unittype !== 360)
         || excludedProducer(producer))) program.coverage[cell.key] = {
@@ -6000,11 +6045,15 @@ function qualifyUnitCastInputs(input, program) {
         evidence: isModernVersion(input.version)
           ? 'Reference docs/Script source/CAS reference/Typedec.pas'
           : 'Reference docs/DOS reconstructed/combat.c' };
-    } else if (cell.category === 'markedAbilities'
-        && ['magicImmunity', 'missileImmunity'].includes(cell.key.split(':')[1])) {
+    } else if (cell.key === 'markedAbilities:magicImmunity') {
       program.coverage[cell.key] = { implemented: false, owner: 'native marked-immunity cast handlers',
         reason: 'The marked record write is preserved by flat execution; native cast request construction is not migrated',
         evidence: 'Calculator/stats_identity.js marked record writes and Reference docs/DOS reconstructed/combat.c' };
+    } else if (cell.category === 'markedAbilities'
+        && warlordT01KeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
+      // T01: the script block each city fact stands for; the write it makes is cited at its step.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: warlordT01Evidence(cell.key.split(':')[1]) };
     } else if (cell.category === 'markedAbilities'
         && modernC12KeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
       // C12.M: the build's own record, and the source of each write the request makes.
@@ -6023,8 +6072,7 @@ function qualifyUnitCastInputs(input, program) {
         [`markedAbilities:${key}`, `innateAbilities:${key}`]) : []),
       ...(isWarlordVersion(input.version) ? ['markedAbilities:sanctify', 'innateAbilities:clergy',
         'innateAbilities:mechanical', 'innateAbilities:sapiens',
-        'markedAbilities:spiritLink', 'markedAbilities:rust',
-        'markedAbilities:lavaSmelterResistElements', 'markedAbilities:lavaSmelterElementalArmor'] : [])].includes(cell.key)
+        'markedAbilities:spiritLink', 'markedAbilities:rust'] : [])].includes(cell.key)
       || /^(?:markedAbilities|innateAbilities):(?:combatSummoned|survivalInstinct|charmOfLife)$/.test(cell.key)
       || (cell.key.startsWith('input:') && inputRoots.has(cell.key.slice(6).split('.')[0]))) {
       program.coverage[cell.key] = { implemented: true, evidence: /^(?:markedAbilities|innateAbilities):combatSummoned$/.test(cell.key)
@@ -6033,7 +6081,7 @@ function qualifyUnitCastInputs(input, program) {
             : 'Reference docs/DOS reconstructed/R6.2f.evidence.md')
           : cell.key === 'markedAbilities:holyArms'
           ? 'Reference docs/DOS reconstructed/F236.1.holy-weapon-sources.md'
-          : /^(?:markedAbilities:(?:resistElements|elementalArmor|lavaSmelterResistElements|lavaSmelterElementalArmor))$/.test(cell.key)
+          : /^(?:markedAbilities:(?:resistElements|elementalArmor))$/.test(cell.key)
           || (['records', 'publication'].includes(cell.key) && (input.markedAbilities?.resistElements || input.markedAbilities?.elementalArmor
             || input.markedAbilities?.bless || input.markedAbilities?.holyArmor || input.markedAbilities?.invulnerability))
           ? elementalEvidence : evidence,

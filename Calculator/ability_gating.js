@@ -209,7 +209,7 @@ const PROVIDED_RECEIVED_CALC_KEYS = Object.freeze(['holyBonus', 'resistanceToAll
 const INNATE_CONDITION_FLAG_KEYS = Object.freeze(['undead', 'teleporting']);
 
 // The def each half of a calc key comes from. A key can have several defs on one side —
-// Guardian Wind and Hillfort both write `missileImmunity` — and the fold within that side has
+// Flame Blade and its Warlord relabel both name `flameBlade` — and the fold within that side has
 // already contended them by the time the halves meet, so the *last* def is the one whose type
 // states how the two halves contend, exactly as it did when one fold ran over both lists. That is
 // the seven booleans; the provided/received pair does not contend here at all (F252.2).

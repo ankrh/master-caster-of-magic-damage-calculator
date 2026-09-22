@@ -11,7 +11,7 @@ function abilVal(ab, key, def) { return (ab && ab[key] != null) ? ab[key] : def;
 function abilDefined(ab, key) { return ab != null && ab[key] != null; }
 
 // The write side of the same object, folding **within one source**: several controls of one
-// list can name one `calcKey` — Guardian Wind and Hillfort both granting Missile Immunity — and
+// list can name one `calcKey` — Flame Blade and its Warlord relabel both name `flameBlade` — and
 // how two grants of one effect combine is an engine rule, not marshalling.
 //
 // A boolean is a record flag, and both engine families combine the two grants with the bitwise

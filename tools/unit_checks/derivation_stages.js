@@ -1912,6 +1912,88 @@ function runCastExecutionChecks(ctx) {
     'destiny:true,rebuild:true', 'Apotheosis is attempted before Rebuild and both admit');
     assertEqual(both.atk, 6, '(1 + 2) doubled by the region-c block');
   }
+  // T01. Warlord's Lava Smelter grants and Hillfort. Neither is a cast, so what a preset cannot
+  // see is where each write lands and that recalculation neither replays nor accumulates it:
+  // the five `CreateUnit.CAS` grants are one-time `ABase` writes to the permanent record, and
+  // Hillfort is `UnitCalc.CAS`'s selector-0 write, repeated on the calculated record every pass.
+  {
+    const version = 'com2_warlord_1.5.12.9';
+    const identity = { templateId: 50, baseRace: 'High Men', baseFantastic: false };
+    const lava = { lavaSmelterWeaponImmunity: true, lavaSmelterMissileImmunity: true,
+      lavaSmelterFieryBlade: true };
+    const lavaIds = ['weaponImmunity', 'missileImmunity', 'flameBlade']
+      .map(id => `lavaSmelter:${id}`);
+    for (const key of [...Object.keys(lava), 'lavaSmelterResistElements',
+      'lavaSmelterElementalArmor', 'hillfort']) {
+      const alone = baseUnitInput({ version, identity, markedAbilities: { [key]: true } });
+      assertEqual(ctx.selectUnitCastExecution(alone).qualification().mode, 'cast',
+        `T01: ${key} alone selects and qualifies native execution`);
+      assertEqual(ctx.unitCastRequests(alone).length, 0, `T01: ${key} constructs no cast request`);
+    }
+    const supplied = baseUnitInput({ version, atk: 1, identity,
+      markedAbilities: { ...lava, hillfort: true } });
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    program.initialize(state);
+    const base = state.persistent.units[0];
+    const current = state.calculated.units[0];
+    assert(base.weaponImmunity && base.missileImmunity && base.EnchantmentFlags.EncFlameBlade,
+      'T01: the three Lava Smelter grants are on BaseUnits');
+    const events = () => state.executionTrace.materialize();
+    const applied = id => events().filter(event => event.id === id && event.status === 'applied');
+    for (const id of lavaIds) {
+      assertEqual(applied(id).length, 1, `T01: ${id} is written once`);
+      assertEqual(applied(id)[0].destination, 'BaseUnits[0]', `T01: ${id} writes the permanent record`);
+    }
+    assertEqual(applied('hillfort').length, 1, 'T01: the initial pass runs d:hillfort once');
+    assertEqual(applied('hillfort')[0].destination, 'Units[0]',
+      'T01: Hillfort writes the calculated record (selector 0)');
+    const chain = ctx.statChain(version).map(entry => entry.key);
+    assert(chain.indexOf('d:favoredTerrain') < chain.indexOf('d:hillfort')
+      && chain.indexOf('d:hillfort') + 1 === chain.indexOf('d:fortification'),
+    'T01: d:hillfort follows Favored Terrain and immediately precedes Fortification, in file order');
+    assert(!ctx.statChain(version).some(entry => entry.key === 'immunities:missileImmunity:marked'),
+      'T01: no immunities-rank Missile Immunity write stands for Hillfort');
+    assert(current.missileImmunity && current.weaponImmunity && current.EnchantmentFlags.EncFlameBlade,
+      'T01: the calculated record carries all four grants');
+    // Hillfort alone: the permanent record never receives Missile Immunity.
+    const hillOnly = baseUnitInput({ version, identity, markedAbilities: { hillfort: true } });
+    const hillProgram = ctx.buildUnitCastProgram(version);
+    const hill = ctx.createCastState(version, hillProgram.prepare(hillOnly));
+    hillProgram.initialize(hill);
+    assert(!hill.persistent.units[0].missileImmunity && hill.calculated.units[0].missileImmunity,
+      'T01: Hillfort is calculated only; BaseUnits keeps no Missile Immunity');
+    hill.calculated.units[0].missileImmunity = false;
+    ctx.runModernRecalculation(hill, hillProgram.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    assert(!hill.persistent.units[0].missileImmunity && hill.calculated.units[0].missileImmunity,
+      'T01: the next pass re-derives Hillfort from the copy, not from a retained write');
+    assertEqual(hill.executionTrace.materialize().filter(event => event.id === 'hillfort'
+      && event.status === 'applied').length, 2, 'T01: each recalculation pass runs d:hillfort once');
+    // Recalculation keeps the permanent grants without replaying CreateUnit.
+    ctx.runModernRecalculation(state, program.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    for (const id of lavaIds) {
+      assertEqual(applied(id).length, 1, `T01: recalculation does not replay ${id}`);
+    }
+    const published = program.publish(state, supplied);
+    assert(published.abilities.weaponImmunity && published.abilities.missileImmunity
+      && published.abilities.fieryBlade, 'T01: publication carries the retained grants');
+    assertEqual(published.atk, 4, 'T01: the Fiery Blade +3 is not re-added on the next pass');
+    // Refused: the block's permanent-Fantastic gate.
+    const fantastic = baseUnitInput({ version, unitType: 'fantastic_chaos',
+      identity: { ...identity, baseFantastic: true }, markedAbilities: lava });
+    const refusedProgram = ctx.buildUnitCastProgram(version);
+    const refused = ctx.createCastState(version, refusedProgram.prepare(fantastic));
+    refusedProgram.initialize(refused);
+    for (const id of lavaIds) {
+      assertEqual(refused.executionTrace.materialize().filter(event => event.id === id
+        && event.status === 'applied').length, 0, `T01: a permanently Fantastic unit refuses ${id}`);
+    }
+    // Rust's SRust arm clears the permanent EncFlameBlade the Fiery Blade grant wrote.
+    const rusted = ctx.deriveUnitStats(baseUnitInput({ version, atk: 4, identity,
+      markedAbilities: { lavaSmelterFieryBlade: true, rust: true } }));
+    assertEqual(rusted.castExecution.mode, 'cast', 'T01: Lava Fiery Blade with Rust qualifies');
+    assert(!rusted.abilities.fieryBlade, 'T01: Rust removes the permanent Fiery Blade grant');
+  }
   // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
   // rather than numeric: none of the four is a unit cast, none has a record carrier, and every
   // writer they have was already positioned. What the row moves is which runs qualify, and a
