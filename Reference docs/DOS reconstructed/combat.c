@@ -2265,6 +2265,63 @@ static void F328_store_mystic_surge(int16_t battle_unit_idx)
 }
 #endif
 
+/* ===========================================================================
+ * F329 -- CoM 1 Blood Lust named player cast and mutation bridge.
+ * Record/index 179 uses the ordinary class-1 battle writer. The following
+ * battlefield-effects pass supplies B & ~P to BU_Apply_Specials, whose
+ * persistent UM_UNDEAD write is reconstructed in unitcalc.c. Evidence and
+ * composition premises: F329.evidence.md.
+ * ======================================================================== */
+#if BUILD == COM1
+#define F329_SPELL_BLOOD_LUST                    0x00B3
+#define F329_SPELL_CLASS_UNIT_ENCHANTMENT        0x01
+#define F329_TARGET_FRIENDLY_ENCHANTMENT         0x0014
+#define F329_UE_BLOOD_LUST                       0x00000004UL
+
+static int16_t F329_player_blood_lust_admission(
+    int16_t battle_unit_idx,
+    uint8_t raw_35,
+    uint16_t persistent_low,
+    uint16_t item_low,
+    uint16_t battle_low)
+{
+    if (battle_unit_idx < 0)
+        return ST_FALSE;                       /* 131:— / 160:— / com1:0x85E94..0x85EA0 */
+    if (raw_35 != 0)
+        return ST_FALSE;                       /* 131:— / 160:— / com1:0x85F0F..0x86164 */
+    if ((persistent_low | item_low | battle_low) & F329_UE_BLOOD_LUST)
+        return ST_FALSE;                       /* 131:— / 160:— / com1:0x86468..0x86487 */
+    return ST_TRUE;                            /* 131:— / 160:— / com1:0x862F9..0x8630E */
+}
+
+static void F329_store_blood_lust(int16_t battle_unit_idx)
+{
+    struct s_BATTLE_UNIT __far *bu = &_battle_units[battle_unit_idx];
+    uint16_t __far *words = (uint16_t __far *)&bu->enchantments;
+    uint16_t high = words[1] | 0x0000;         /* 131:— / 160:— / com1:0x82680..0x826A8 */
+    uint16_t low = words[0] | 0x0004;          /* 131:— / 160:— / com1:0x82680..0x826A1 */
+
+    words[1] = high;                           /* 131:— / 160:— / com1:0x826AA..0x826B1 */
+    words[0] = low;                            /* 131:— / 160:— / com1:0x826B5..0x826B6 */
+}
+
+/* Analysis bridge for the second per-slot call. P is the individual-unit
+ * carrier and B is the battle carrier. This call, not constructor P|I, carries
+ * a freshly stored battle-only Blood Lust bit into the unitcalc.c consumer. */
+static uint32_t F329_battlefield_specials_delta(
+    uint16_t persistent_low,
+    uint16_t persistent_high,
+    uint16_t battle_low,
+    uint16_t battle_high)
+{
+    uint16_t delta_low = (persistent_low ^ battle_low) & battle_low;
+                                                /* 131:— / 160:— / com1:0x906F4..0x9072F */
+    uint16_t delta_high = (persistent_high ^ battle_high) & battle_high;
+                                                /* 131:— / 160:— / com1:0x906F4..0x9072C */
+    return ((uint32_t)delta_high << 16) | delta_low;
+}
+#endif
+
 extern struct s_BATTLEFIELD __far *battlefield;
 extern int8_t __far *combat_enchantments;
 extern int16_t _combat_defender_player;

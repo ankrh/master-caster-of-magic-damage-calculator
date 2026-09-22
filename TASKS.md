@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 25 | **F329** | Reconstruct CoM 1 Blood Lust's named cast admission, mutation write and recalculation path. Binary reconstruction; prerequisite for C06.D. |
 | 26 | **C06.D** | Blood Lust, CoM 1. Needs F329; exact cell and acceptance remain in the filed plan. |
 | 27 | **C06.M.b** | Warlord Frenzy alias, literal Blood Lust write and combat-origin No Heal. Split out of C06.M. |
 | 28 | **C06.M.c** | Warlord Revenant cast, permanent Undead write and calculated package. Split out of C06.M. |
@@ -246,17 +245,6 @@ Magic/Illusions guards. Retain the evidenced per-version continuation. First det
 F325's opaque calls affect any calculator-modelled state; preserve only evidenced effects. Use
 `Reference docs/DOS reconstructed/F325.evidence.md` and the reviewed Method-B artifacts under
 `.derivations/` and `.reviews/F325/`.
-
-## F329 — CoM 1 Blood Lust named cast and mutation path
-
-Approved 2026-09-21. Category: **binary reconstruction**. In CoM 1 `WIZARDS.EXE`, locate Blood
-Lust's spell-specific target admission, backing-store grant and clear, and enclosing
-cast-to-recalculation call path. Join it to the known recalculation consumer at `Reference docs/DOS
-reconstructed/unitcalc.c`:1012-1028, which writes Death race, persistent `UM_UNDEAD`, the local
-mutation and the immediate Undead package. `Reference docs/Stat derivation control census.md`:430,
-:436 and :552 leaves the original cast writer, full eligibility and caller boundary G-C. Prepare an
-address-backed Method B packet of at most 1200 instructions, splitting if larger. C06.D remains
-open until this evidence is complete.
 
 ## C06.M.b — Warlord Frenzy and Blood Lust
 

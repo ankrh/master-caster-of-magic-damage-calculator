@@ -549,7 +549,7 @@ These keyed entries supplement, rather than replace, each row's original admissi
 | enchantment:tactician | C1 | X | G-X |
 | enchantment:supremeLight | C1 | X | G-X |
 | enchantment:endurance | C1 | C | G-C |
-| enchantment:bloodLust | C1 | C | E-BL; G-C |
+| enchantment:bloodLust | C1 | C | E-C named player cast: record/live index 179 (`0xB3`), target type `0x14`; raw controller byte zero and no low `0x0004` in individual-unit/item/battle enchantments; battle low-word store at `0x826B6`; per-slot constructor precedes battlefield `B & ~P` consumer, which persistently grants `UM_UNDEAD` and immediately applies the Undead package including Create Outpost clear; no supplied Blood Lust-flag clear ([F329](DOS%20reconstructed/F329.evidence.md)) |
 | enchantment:mysticSurge | C1 | C | E-C named player cast: record/live index 94 (`0x5E`), target type `0x14`; raw controller byte zero and no high-word `0x0020` in permanent/item/battle enchantments; Mystic-only random battle grants precede battle high-word fixed store at `0x826B1`; CoM common exit reaches battlefield aggregation and the all-slot constructor/battlefield-effects loop ([F328](DOS%20reconstructed/F328.evidence.md)) |
 | enchantment:blazingMarch | C1 | X | G-X |
 | enchantment:survivalInstinct | C1 | X | UC controller survival_instinct read 0x8F277; global producer G-X |

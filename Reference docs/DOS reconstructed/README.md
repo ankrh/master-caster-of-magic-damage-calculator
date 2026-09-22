@@ -31,6 +31,7 @@ vocabulary matches.
 | `F326.evidence.md` | CoM 1 Focus Magic record 47 binding, player admission, battle-enchantment store and all-slot recalculation continuation |
 | `F327.evidence.md` | CoM 1 Spell Lock record 54 binding, player admission, battle-enchantment store and all-slot recalculation continuation |
 | `F328.evidence.md` | CoM 1 Mystic Surge record 94 binding, player admission, random battle grants, fixed battle-enchantment store and recalculation continuation |
+| `F329.evidence.md` | CoM 1 Blood Lust record 179 binding, player admission, battle store, battlefield-delta consumer, persistent Undead mutation and immediate package |
 | `P1.1.evidence.md` | Shared DOS cast-exit calls and CoM's connection to existing aggregation/rebuild source; raw packet and flow diagram |
 | `P1.2.packet.md` | DOS Holy Weapon human-admission raw-packet inventory and known-source subtraction |
 | `P1.3.evidence.md` | DOS Holy Weapon local admission, current record/carrier reads and conditional common-return joins; source and flow diagram |
