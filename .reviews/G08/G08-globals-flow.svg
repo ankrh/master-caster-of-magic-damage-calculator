@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 760" font-family="Segoe UI, Arial, sans-serif" font-size="12">
+  <style>
+    .box { fill: #f5f7fb; stroke: #3b4a66; stroke-width: 1.2; }
+    .new { fill: #e8f6ea; stroke: #2e7d32; stroke-width: 1.6; }
+    .temp { fill: #fdecea; stroke: #c62828; stroke-width: 1.6; stroke-dasharray: 5 3; }
+    .title { font-size: 16px; font-weight: 600; }
+    .h { font-weight: 600; }
+    .note { fill: #444; font-size: 11px; }
+    .arrow { stroke: #3b4a66; stroke-width: 1.2; fill: none; marker-end: url(#a); }
+  </style>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b4a66"/></marker></defs>
+
+  <text x="20" y="28" class="title">G08: modern wizard/combat globals on the native cast path</text>
+  <text x="20" y="46" class="note">Green = added or changed by G08. Red dashed = temporary flat path, removed by F279.5. No cast request, carrier or handler is added: the four keys are globals.</text>
+
+  <rect x="20" y="64" width="300" height="64" class="box"/>
+  <text x="30" y="84" class="h">cardStateToDerivationInput</text>
+  <text x="30" y="101" class="note">markedAbilities.breakthrough / innerPower /</text>
+  <text x="30" y="116" class="note">blazingEyes (W: Chaos Embrace calcKey) / reinforceMagic</text>
+
+  <rect x="360" y="64" width="300" height="80" class="new"/>
+  <text x="370" y="84" class="h">selectUnitCastExecution</text>
+  <text x="370" y="101" class="note">modernG08Domain: modernG08AbilityKeyInScope</text>
+  <text x="370" y="116" class="note">(modern builds, marked source only)</text>
+  <text x="370" y="131" class="note">selects buildUnitCastProgram on its own</text>
+
+  <rect x="700" y="64" width="260" height="80" class="new"/>
+  <text x="710" y="84" class="h">unitCastDomain / qualifyUnitCastInputs</text>
+  <text x="710" y="101" class="note">skip clause for the four keys;</text>
+  <text x="710" y="116" class="note">coverage: modernG08Evidence; producer cells</text>
+  <text x="710" y="131" class="note">wallCrusher (c) and mountaineer (b) covered</text>
+
+  <path d="M320,96 L358,96" class="arrow"/>
+  <path d="M660,104 L698,104" class="arrow"/>
+
+  <rect x="700" y="170" width="260" height="56" class="temp"/>
+  <text x="710" y="190" class="h">flat fallback (F279.5 removes)</text>
+  <text x="710" y="206" class="note">any other unqualified cell in the run,</text>
+  <text x="710" y="220" class="note">e.g. ccDefense (C04.M), CoM2 destiny (C12.M)</text>
+  <path d="M830,144 L830,168" class="arrow"/>
+
+  <rect x="360" y="170" width="300" height="56" class="box"/>
+  <text x="370" y="190" class="h">executeQualifiedUnitCasts</text>
+  <text x="370" y="206" class="note">modern.recalculate passes; each pass re-runs the chain</text>
+  <text x="370" y="220" class="note">from the record, reading the unchanged global marks</text>
+  <path d="M510,144 L510,168" class="arrow"/>
+
+  <!-- region b -->
+  <rect x="20" y="260" width="440" height="150" class="box"/>
+  <text x="30" y="280" class="h">Region b (Warlord UnitCalcPre.CAS, combat section)</text>
+  <text x="30" y="298" class="note">... b:wallOfFire:garrison, b:godsPlayDices</text>
+  <rect x="30" y="306" width="420" height="54" class="new"/>
+  <text x="40" y="324" class="h">b:innerPower:mountaineer (new)</text>
+  <text x="40" y="340" class="note">when innerPowerMountaineerActiveAt: Warlord, mark, baseInCombatAt(ctx)</text>
+  <text x="40" y="354" class="note">writes u.mountaineer = true; no modelled reader (movement)</text>
+  <text x="30" y="378" class="note">b:revenant:deathTouch, b:eyeOfHeaven</text>
+  <text x="30" y="396" class="note">order checked in derivation_stages: godsPlayDices &lt; mountaineer &lt; revenant</text>
+
+  <!-- region c wizard globals -->
+  <rect x="500" y="260" width="460" height="150" class="box"/>
+  <text x="510" y="280" class="h">Region c, before the combat guard (every pass)</text>
+  <text x="510" y="300" class="note">c:innerPower   $005A1957: owner global AND live Fire Imm. OR Lightning Res.</text>
+  <text x="510" y="316" class="note">                +2 def, +2 res, +3 melee (B.attack &gt; 0), +3 ranged/breaths</text>
+  <text x="510" y="336" class="note">c:blazingEyes  $005A1E16: any wizard's global AND IsChaosUnit(i)</text>
+  <text x="510" y="352" class="note">                doomGaze 0 -&gt; 3, else +1 (one copy per card mark)</text>
+  <text x="510" y="372" class="note">c:reinforceMagic $005A1F12: owner global, +2 res, +2 magical ranged</text>
+  <text x="510" y="396" class="note">Unchanged steps; G08 lets them run natively.</text>
+
+  <!-- region c combat global -->
+  <rect x="20" y="440" width="940" height="150" class="new"/>
+  <text x="30" y="460" class="h">Region c, combat-global section: if not B.incombat then goto R5_1b_End ($005A2F0E)</text>
+  <text x="30" y="480" class="note">All three Breakthrough steps: when breakthroughInCombatAt(ctx) (cast) / always true (flat). Selector value is presence only.</text>
+  <text x="30" y="502" class="h">c:breakthrough:normal</text>
+  <text x="200" y="502" class="note">not combatSummonedAt(u) AND not ctx.base.fantastic -&gt; +1 melee, u.wallCrusher = true (new write; deviation: walls unaffected)</text>
+  <text x="30" y="524" class="h">c:breakthrough:noncorporeal</text>
+  <text x="230" y="524" class="note">nonCorporealAt(u): cast reads u.noncorporeal (new), flat reads the template mark -&gt; +1 melee, +1 def</text>
+  <text x="30" y="546" class="h">c:breakthrough:combatSummoned</text>
+  <text x="250" y="546" class="note">combatSummonedAt(u) -&gt; +1 melee, +1 def</text>
+  <text x="30" y="572" class="note">Overland passes (incombat false) skip all three; the combat-entry pass applies them.</text>
+
+  <path d="M240,410 L240,438" class="arrow"/>
+  <path d="M730,410 L730,438" class="arrow"/>
+
+  <rect x="20" y="620" width="460" height="120" class="box"/>
+  <text x="30" y="640" class="h">program.publish</text>
+  <text x="30" y="658" class="note">finished record -&gt; atk/def/res/doomGaze, abilities.wallCrusher,</text>
+  <text x="30" y="674" class="note">abilities.mountaineer (display only; no combat reader)</text>
+  <text x="30" y="694" class="note">resolveCombat reads the published stats unchanged</text>
+
+  <rect x="500" y="620" width="460" height="120" class="box"/>
+  <text x="510" y="640" class="h">Checks</text>
+  <text x="510" y="658" class="note">Presets: 3 new (Non-Corporeal attack W, Non-Corporeal defense C2,</text>
+  <text x="510" y="674" class="note">normal package refused on Fantastic C2); 21 existing G08 sides now cast.</text>
+  <text x="510" y="694" class="note">derivation_stages: selection alone/together, no requests,</text>
+  <text x="510" y="710" class="note">wallCrusher, mountaineer, combat-guard pass ledger, b-order.</text>
+  <path d="M480,590 L480,618" class="arrow"/>
+</svg>

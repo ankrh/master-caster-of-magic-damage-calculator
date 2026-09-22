@@ -817,6 +817,34 @@ definePresets({
     },
   },
 
+  // G08. The Non-Corporeal package reads the calculated record at its own position, and the normal
+  // package's `not B.Fantastic` refusal, both on the native path.
+  breakthroughNonCorporealAttackWarlord: {
+    desc: 'The Breakthrough packages are independent ($005A376D..$005A3DDE): a permanent normal Non-Corporeal unit takes the normal +1 melee and the `if U.noncorporeal then` +1 melee as well. atk 1 + 1 + 1 = 3 at 100% hit vs def 0 -> 3.0; breakthroughMeleeCoM2 is the same card without Non-Corporeal at 2.0.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { nonCorporeal: true, breakthrough: 'melee' } },
+    b: { race: 'Barbarian', hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
+  },
+  breakthroughNonCorporealDefenseCoM2: {
+    desc: 'The Defense half of the same Non-Corporeal package: `BreakthroughDefenseBonus2=1`, while the normal package has `BreakthroughDefenseBonus=0` and adds none. Defender def 0 + 1 blocks the single 1-point hit at 100% To Block -> 0.0; breakthroughMeleeDefDefenseCoM2, whose defender is not Non-Corporeal, takes 1.0.',
+    version: V_COM2,
+    a: { race: 'Barbarian', atk:1, hitChance:70, hp:10 },
+    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { nonCorporeal: true, breakthrough: 'melee' } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
+  },
+  breakthroughNormalRefusedOnFantasticCoM2: {
+    desc: 'The `not B.Fantastic` test of the normal package refuses a permanently Fantastic unit that is neither Non-Corporeal nor combat-summoned, so none of the three packages fires. melee 1 at 100% hit vs def 0 -> 1.0; breakthroughReachesSpiritLinkedFantasticWarlord is the Fantastic card whose permanent flag Spirit Link cleared, at 2.0.',
+    version: V_COM2,
+    a: { unitType: 'fantastic_nature', atk:1, hitChance:70, hp:10, abilities: { breakthrough: 'melee' } },
+    b: { race: 'Barbarian', hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+    vacuity: {
+      'a.ability.breakthrough':
+        'Keep, and the absence is the rule under test: the global has to be up for the refusal to be what is measured. Removing it leaves the same 1.000.',
+    },
+  },
+
   // --- Combat Discipline / Overland Discipline ---
   combatDisciplineEliteNegatesFirstStrikeCoM2: {
     desc: 'Combat Discipline (CoM2): Elite+ grants Negate First Strike, so the defender cancels First Strike and trades damage normally',

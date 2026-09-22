@@ -924,16 +924,27 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // which F279.5 owns. It is a completion of the block's transcription rather than a
   // correction. Read fail-loud rather than truthily: an absent `incombat` would silently
   // refuse Bad Moon everywhere instead of halting, which is the failure the rule exists to stop.
-  const baseInCombatAt = runCtx => {
+  // G08 reuses the reader for two more sites, so each caller names its own gate in the halt.
+  const baseInCombatAt = (runCtx, site) => {
     if (typeof runCtx.base.incombat !== 'boolean') {
-      throw new Error('deriveUnitStats: the permanent record reaching c:badMoon carries '
-        + `incombat ${JSON.stringify(runCtx.base.incombat)}, not a boolean. Bad Moon's gate is `
-        + '`B.incombat` at $005A273C (Units.RecalculateUnits.pas).');
+      throw new Error(`deriveUnitStats: the permanent record reaching ${site} carries `
+        + `incombat ${JSON.stringify(runCtx.base.incombat)}, not a boolean.`);
     }
     return runCtx.base.incombat;
   };
   const badMoonActiveAt = runCtx => isCoM2 && !!abilities.badMoon
-    && baseInCombatAt(runCtx) && !runCtx.base.fantastic;
+    && baseInCombatAt(runCtx, 'c:badMoon, whose gate is `B.incombat` at $005A273C '
+      + '(Units.RecalculateUnits.pas)') && !runCtx.base.fantastic;
+  // G08. Warlord's Inner Power script arm (`UnitCalcPre.CAS`, the `!NOINNERPOWER!` block):
+  // `IF (HASGLOBAL(W,GEInnerPower)=0) THEN { GOTO "NOINNERPOWER"; }`
+  // then `SETSTAT(U,AMountaineer,0,1)`. It sits inside `IF (INCOMBAT(U)=0) THEN {GOTO "NOTCOMBAT";}` and
+  // `IF (TACTICALCOMBAT=0) THEN { GOTO "NOTTACTICALCOMBAT"; }`. The first guard is the record's
+  // `incombat`, read as Bad Moon's is. The second is taken as true, which is the calculator's
+  // standing assumption for every block in that section (`b:godsPlayDices` beside it included):
+  // the page resolves one tactical attack.
+  const innerPowerMountaineerActiveAt = runCtx => isWarlord && !!abilities.innerPower
+    && baseInCombatAt(runCtx, 'b:innerPower:mountaineer, whose script arm is inside '
+      + 'UnitCalcPre.CAS\'s `IF (INCOMBAT(U)=0)` combat section');
   const goodMoonActiveAt = runCtx => isCoM2 && !!abilities.goodMoon && !runCtx.base.fantastic;
   const natureConjunctionActiveAt = runCtx => isCoM2 && !!abilities.natureConjunction
     && !!runCtx.base.fantastic;
@@ -2198,6 +2209,14 @@ function prepareUnitStatCalculation(input, castMode = false) {
     isHero,
     combatSummoned: !!effectiveAbilities.combatSummoned,
     combatSummonedAt: castMode ? u => !!u.combatsummoned : null,
+    // G08. Breakthrough's second package tests `U.noncorporeal`, the calculated record at its own
+    // region-c position ($005A376D..$005A3DDE), and the whole combat-global section it opens is
+    // skipped when `not B.incombat` ($005A2F0E). The flat path keeps the template mark and its
+    // always-true `incombat` seed, so both predicates are for cast mode.
+    nonCorporealAt: castMode ? u => !!(u.nonCorporeal ?? u.noncorporeal) : null,
+    breakthroughInCombatAt: runCtx => baseInCombatAt(runCtx, 'the c:breakthrough packages, '
+      + 'inside the combat-global section `if not B.incombat then goto R5_1b_End` skips '
+      + '($005A2F0E, Units.RecalculateUnits.pas)'),
     // The Outlander reform block's eligibility record: the gate of `b:battleArmor` and
     // `b:magitekEngine`, neither of which has an ability key any more (F198).
     outlanderReform,
@@ -2675,7 +2694,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     blazingEyesActive,
     goblinPoxDefMod, goblinPoxResMod, godsPlayDicesResMod, goodMoonActiveAt,
     greatUnbindingActive, hasDarkness, hasMeleeAttackAt,
-    heavenlyLightActive, heavenlyLightMeleeToHitAt,
+    heavenlyLightActive, heavenlyLightMeleeToHitAt, innerPowerMountaineerActiveAt,
     heavenlyLightThrownToHit,
     holyArmorActive, hurricaneActive, hwMeleeToHit,
     input, inputBaseAtk,

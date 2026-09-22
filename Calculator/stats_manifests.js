@@ -545,6 +545,8 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'b:eternalNight:poorVision',
   'b:greatUnbinding', 'b:prayer', 'b:rally', 'b:trueLight', 'b:plague', 'b:goblinPox',
   'b:luckyStar', 'b:disheartenProphecy', 'b:wallOfFire:garrison', 'b:godsPlayDices',
+  // G08. `UnitCalcPre.CAS`'s Inner Power arm, after Gods Play Dices and before Revenant.
+  'b:innerPower:mountaineer',
   // C06.M.c. `UnitCalcPre.CAS`'s Revenant block, later in the same tactical-combat section.
   'b:revenant:deathTouch',
   // `UnitCalcPre.CAS!ENDOFCOMBAT!+2..+5 ", all friendly units gain True Sight while enemy lose all gaze ability :" "}"`, the last block of region `b`, immediately before the combat

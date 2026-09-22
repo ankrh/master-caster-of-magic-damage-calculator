@@ -759,7 +759,7 @@ function precalcScriptStatSteps(ctx) {
     abilByPhase, abilities, bombsGrenadesActive, channels, explosiveEligibleAt,
     ffRegularBonusAt,
     fieryFuryRtbWrite, goblinPoxAtkMod, goblinPoxDefMod, goblinPoxResMod, godsPlayDicesResMod,
-    greatUnbindingActive, isHero, isWarlord, castMode,
+    greatUnbindingActive, innerPowerMountaineerActiveAt, isHero, isWarlord, castMode,
     marionette, marionetteAttackBonus, marionetteDefenseBonus, marionetteOwned,
     marionetteStrayed, natureLinkActiveAt, outlanderReform,
     plagueActive, poxHostActive, poxHostIsGoblin, rangedTypeFields,
@@ -1317,6 +1317,17 @@ function precalcScriptStatSteps(ctx) {
       // none of them.
       when: () => godsPlayDicesResMod !== 0,
       apply: u => { u.res += godsPlayDicesResMod; } }),
+    // G08. Warlord's Inner Power arm, later in the same tactical-combat section: "new effect of
+    // Inner Power, all units gain mountaineer in combat". The script's
+    // `IF (GetStat(U,AMountaineer,0)=0)` guard only skips a write of the value already there, so
+    // the step is the plain assignment. Its gate is the owner's global and the combat guard
+    // (`innerPowerMountaineerActiveAt`, `stats.js`). The flag has no modelled reader; movement is
+    // out of scope, so the record carries it as it carries the Marionette books' Mountaineer.
+    // PROVENANCE[innerPower:mountaineer]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:8:bc35e8f73ca7eb47d84097ef
+    statStep({ id: 'innerPower:mountaineer', sourceId: 'innerPower', sourceLabel: 'Inner Power',
+      phase: 'b', writes: ['mountaineer'],
+      when: (u, runCtx) => innerPowerMountaineerActiveAt(runCtx),
+      apply: u => { u.mountaineer = true; } }),
     // C06.M.c. Revenant's calculated package, in the same tactical-combat section as Gods Play
     // Dices and read off the current aggregate (`GetEnchantmentFlag(U,EncRevenant,0)`), so every
     // recalculation re-makes it from the retained combat flag without replaying the cast. The

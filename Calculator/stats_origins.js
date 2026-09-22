@@ -257,10 +257,11 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['cast:EncBlazeOfGlory on the unit'] },
   ],
   blazingEyes: [
-    // `Units.RecalculateUnits.pas:1892` `Wizards[j].GlobalEnchantments[GEBlazingEyes]`. Warlord
-    // renames the global Chaos Embrace and keeps the same slot.
+    // `Units.RecalculateUnits.pas:1892` `Wizards[j].GlobalEnchantments[GEBlazingEyes]`, tested
+    // for every wizard index, not the owner's alone. Warlord renames the global Chaos Embrace and
+    // keeps the same slot.
     { origin: 'nonRecord', versions: SCOPE_MODERN,
-      producers: ['input:the owner holds the Blazing Eyes / Chaos Embrace global enchantment'] },
+      producers: ['input:a wizard holds the Blazing Eyes / Chaos Embrace global enchantment'] },
   ],
   blazingMarch: [
     { origin: 'nonRecord', versions: SCOPE_MODERN,
@@ -980,10 +981,11 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   ],
   mountaineer: [
     { origin: 'regionB', versions: SCOPE_WARLORD,
-      producers: ['step:b:marionette:books:mountaineer'],
+      producers: ['step:b:marionette:books:mountaineer', 'step:b:innerPower:mountaineer'],
       // The owned branch's grant table gate: a Channeler owner and the realm's book count
-      // (`MARIONETTE_OWNED_GRANTS`, `stats_identity.js`). The key itself is never read.
-      admits: ['channeler', 'marionetteNatureBooks'] },
+      // (`MARIONETTE_OWNED_GRANTS`, `stats_identity.js`); and the owner's Inner Power global in
+      // combat (G08). The key itself is never read.
+      admits: ['channeler', 'marionetteNatureBooks', 'innerPower'] },
   ],
   mysticSurge: [
     { origin: 'buffs', versions: SCOPE_COM1,
@@ -1491,6 +1493,11 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       // Chaos ascension arm's. Neither reads the flag it writes.
       admits: ['explosive', 'outlanderWizard', 'sapiens', 'channeler', 'marionetteAscension',
         'marionettePrimary'] },
+    // G08. Breakthrough's normal package ends `U.wallcrusher := True` ($005A376D..$005A3DDE),
+    // on both modern builds. No modelled reader consumes the flag.
+    { origin: 'regionC', versions: SCOPE_MODERN,
+      producers: ['step:c:breakthrough:normal'],
+      admits: ['breakthrough'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
       producers: ['step:d:blazeOfGlory'],
       admits: ['blazeOfGlory'] },

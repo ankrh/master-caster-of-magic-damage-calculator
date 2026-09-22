@@ -1897,6 +1897,67 @@ function runCastExecutionChecks(ctx) {
     assertEqual(combined.castExecution.mode, 'cast',
       `${version}: G04.M city, node, ward, range and warp qualify together`);
   }
+  // G08. The four wizard/combat globals select a native run alone and together, and create no
+  // unit cast request. Warlord's Chaos Embrace control projects onto the `blazingEyes` calc key.
+  // Their numbers are pinned by the preset corpus; these checks cover what no number can see.
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const card = over => baseUnitInput({ version, atk: 5, ...over });
+    for (const marked of [{ breakthrough: 'melee' }, { innerPower: true }, { blazingEyes: true },
+      { reinforceMagic: true }]) {
+      const result = ctx.deriveUnitStats(card({ markedAbilities: marked }));
+      assertEqual(result.castExecution.mode, 'cast',
+        `${version}: G08 ${Object.keys(marked)[0]} alone selects native execution`);
+      assertEqual(result.castExecution.admissions.length, 0,
+        `${version}: G08 ${Object.keys(marked)[0]} is a global and creates no unit cast request`);
+    }
+    const all = ctx.deriveUnitStats(card({ markedAbilities: { breakthrough: 'melee',
+      innerPower: true, blazingEyes: true, reinforceMagic: true } }));
+    assertEqual(all.castExecution.mode, 'cast', `${version}: G08's four globals qualify together`);
+    // Breakthrough's normal package ends `U.wallcrusher := True`; a permanently Fantastic unit
+    // takes none of the three packages and so no Wall Crusher.
+    assert(all.abilities.wallCrusher, `${version}: the normal Breakthrough package writes Wall Crusher`);
+    const fantastic = ctx.deriveUnitStats(card({ unitType: 'fantastic_nature',
+      markedAbilities: { breakthrough: 'melee' } }));
+    assertEqual(fantastic.castExecution.mode, 'cast', `${version}: a Fantastic Breakthrough card runs natively`);
+    assert(!fantastic.abilities.wallCrusher,
+      `${version}: the refused normal package writes no Wall Crusher on a Fantastic unit`);
+    // Inner Power's Mountaineer is Warlord's script arm alone.
+    assertEqual(!!all.abilities.mountaineer, version === 'com2_warlord_1.5.12.9',
+      `${version}: only Warlord's Inner Power grants Mountaineer`);
+  }
+  {
+    // G08's combat-section guards, seen through a Warlord overland request (Vampirism): the
+    // initial, local and drowning passes run with `incombat` false, the combat-entry pass with it
+    // true. Breakthrough (`if not B.incombat then goto R5_1b_End`) and Inner Power's Mountaineer
+    // (`IF (INCOMBAT(U)=0) THEN {GOTO "NOTCOMBAT";}`) run only on the last; Inner Power's own
+    // block stands before the guard and runs on every pass.
+    const version = 'com2_warlord_1.5.12.9';
+    const result = ctx.deriveUnitStats(baseUnitInput({ version, atk: 3, hitChance: 70,
+      identity: { templateId: 50, baseRace: 'High Men', baseFantastic: false },
+      innateAbilities: { fireImmunity: true },
+      markedAbilities: { vampirism: true, innerPower: true, breakthrough: 'melee' } }));
+    assertEqual(result.castExecution.mode, 'cast', 'G08 globals beside an overland request run natively');
+    const ledger = result.statExecutionTrace;
+    const passes = id => ledger.filter(event => event.id === id)
+      .map(event => `${event.status}:${event.invocation.arguments.com}`).join(',');
+    assertEqual(passes('breakthrough:normal'),
+      'skipped:false,skipped:false,skipped:false,applied:true',
+      'Breakthrough is skipped on overland passes and applied on the combat pass');
+    assertEqual(passes('innerPower:mountaineer'),
+      'skipped:false,skipped:false,skipped:false,applied:true',
+      "Inner Power's Mountaineer is skipped on overland passes and applied in combat");
+    assertEqual(passes('innerPower'),
+      'applied:false,applied:false,applied:false,applied:true',
+      "Inner Power's compiled block precedes the combat guard and runs on every pass");
+    const combat = ledger.filter(event => event.invocation.arguments.com === true).map(event => event.id);
+    const at = id => combat.indexOf(id);
+    assert(at('godsPlayDices') >= 0 && at('godsPlayDices') < at('innerPower:mountaineer')
+      && at('innerPower:mountaineer') < at('revenant:deathTouch')
+      && at('revenant:deathTouch') < at('innerPower'),
+    "the Mountaineer arm stands between Gods Play Dices and Revenant in region b, before region c's Inner Power");
+    assert(result.abilities.mountaineer && result.abilities.wallCrusher,
+      'the combat pass leaves Mountaineer and Wall Crusher on the finished record');
+  }
   // G03.M. The modern half of the same group, and the same reason for being structural: what the
   // row moves is which runs qualify, which no published number can see — a cell that stops
   // qualifying falls back to the flat path and computes the same answer. The **numeric** halves are

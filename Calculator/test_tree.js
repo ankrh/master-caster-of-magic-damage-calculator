@@ -349,6 +349,9 @@ const TEST_TREE = [
           'breakthroughMeleeCoM2',
           'breakthroughMeleeDefAttackCoM2',
           'breakthroughMeleeDefDefenseCoM2',
+          'breakthroughNonCorporealAttackWarlord',
+          'breakthroughNonCorporealDefenseCoM2',
+          'breakthroughNormalRefusedOnFantasticCoM2',
         ],
       },
       {

@@ -427,6 +427,7 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'b:fieryFury': SCOPE_WARLORD,
   'b:goblinPox': SCOPE_WARLORD,
   'b:godsPlayDices': SCOPE_WARLORD,
+  'b:innerPower:mountaineer': SCOPE_WARLORD,
   'b:revenant:deathTouch': SCOPE_WARLORD,
   'b:greatUnbinding': SCOPE_WARLORD,
   'b:insulation': SCOPE_WARLORD,

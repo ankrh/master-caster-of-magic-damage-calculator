@@ -1170,9 +1170,10 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // MissileRangedBonus=3, BreathBonus=0 both versions, ThrownBonus 0 (CoM2) / 3 (Warlord).
   // Phase c — no CAS implementation.
 
-  // Breakthrough: CoM2 combat enchantment resolved via the UI selector.
-  // '+1melee' grants +1 melee attack.
-  // '+1melee/+1def' grants +1 melee attack and +1 defense.
+  // Breakthrough: the CGBreakthrough combat global (CoM2 and Warlord), read at
+  // `inferred_CombatGlobals[ownCG][CGBreakthrough] > 0` ($005A376D..$005A3DDE). The control's two
+  // non-`none` values are one engine fact, the global being up: the block derives its three
+  // packages from the unit, never from which option was chosen.
   const breakthroughVal = isModernVersion(version)
     ? abilVal(abilities, 'breakthrough', 'none')
     : 'none';
@@ -1181,7 +1182,13 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   if (breakthroughVal !== 'none') {
     const combatSummoned = identityPredicates.combatSummoned != null
       ? !!identityPredicates.combatSummoned : !!abilities.combatSummoned;
-    const nonCorporeal = !!abilities.nonCorporeal;
+    // G08. `if U.noncorporeal then` reads the calculated record at the block. Cast mode reads
+    // that field; the flat path keeps the template mark.
+    const nonCorporealAt = identityPredicates.nonCorporealAt
+      || (() => !!abilities.nonCorporeal);
+    // G08. The block lies in the combat-global section that `if not B.incombat then goto
+    // R5_1b_End` skips ($005A2F0E), so an overland pass runs none of the three packages.
+    const inCombatAt = identityPredicates.breakthroughInCombatAt || (() => true);
     // The executable derives three independent packages from direct predicates, and they are
     // structurally independent: a Noncorporeal combat summon takes the second and the third.
     // The normal package's admission is `(not U.combatsummoned) and (not B.Fantastic)`
@@ -1189,7 +1196,11 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
     // term the **permanent** one, the same `B.` selector as the `B.attack > 0` melee gate
     // inside the package. There is no live-Fantastic term at the block, so a unit converted
     // to Fantastic mid-pipeline (Chaos Channels, Undead, Blood Lust, Spirit Link) keeps the
-    // normal package (F179).
+    // normal package (F179). Its ammunition term, `(not ((U.ranged > 0) and (U.ammo > 0))) or
+    // (BreakthroughAffectRanged > 0)`, is always true in both shipped builds, whose MODDING.INI
+    // sets `BreakthroughAffectRanged=1`; `BreakthroughDefenseBonus=0` is why the package writes no
+    // Defense. `U.wallcrusher := True` is its last write (G08). Nothing modelled reads the flag:
+    // Wall Crusher is not applied to the city-wall bonus (CLAUDE.md, *Deliberate deviations*).
     //
     // `B.Fantastic` is the record `a:baseCopy` publishes, not the unit's training-time flag:
     // `buffs:destiny` writes it True ($0059A390) and `buffs:spiritLink:fantastic` clears it,
@@ -1197,18 +1208,19 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
     // a decision about whether to create the step — which is also what makes the exclusion
     // visible in the chain, as a step present and unfired (F244.3h).
     // PROVENANCE[breakthrough:normal]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:16:3ca5011dcfb4738952b30067 | TABLE=Reference docs/Script source/CoM2 1.05.11 base/MODDING.INI@span:8:06d8d5bae6b5fee3340ddf09 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/MODDING.INI@span:8:06d8d5bae6b5fee3340ddf09
-    abilityStep('breakthrough:normal', 'c', { writes: ['atk'],
-      when: (u, ctx) => !combatSummonedAt(u) && !ctx.base.fantastic,
-      apply: (u, ctx) => { addToSlot(u, ctx, 'melee', 1); } });
+    abilityStep('breakthrough:normal', 'c', { writes: ['atk', 'wallCrusher'],
+      when: (u, ctx) => inCombatAt(ctx) && !combatSummonedAt(u) && !ctx.base.fantastic,
+      apply: (u, ctx) => { addToSlot(u, ctx, 'melee', 1); u.wallCrusher = true; } });
     // PROVENANCE[breakthrough:noncorporeal]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:9:fa4543aa4289101fada66dad
-    if (nonCorporeal) {
+    if (abilities.nonCorporeal || identityPredicates.nonCorporealAt) {
       abilityStep('breakthrough:noncorporeal', 'c', { writes: ['atk', 'def'],
+        when: (u, ctx) => inCombatAt(ctx) && nonCorporealAt(u),
         apply: (u, ctx) => { addToSlot(u, ctx, 'melee', 1); u.def += 1; } });
     }
     // PROVENANCE[breakthrough:combatSummoned]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:9:0f491fbb9d925602e7b57300
     if (combatSummoned || identityPredicates.combatSummonedAt) {
       abilityStep('breakthrough:combatSummoned', 'c', { writes: ['atk', 'def'],
-        when: u => combatSummonedAt(u),
+        when: (u, ctx) => inCombatAt(ctx) && combatSummonedAt(u),
         apply: (u, ctx) => { addToSlot(u, ctx, 'melee', 1); u.def += 1; } });
     }
   }

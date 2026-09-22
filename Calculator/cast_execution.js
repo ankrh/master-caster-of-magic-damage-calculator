@@ -690,6 +690,52 @@ function modernG03Evidence(version, key) {
   }
   return 'Reference docs/Caster binary/Units.RecalculateUnits.pas';
 }
+// G08: Breakthrough, Inner Power, Blazing Eyes (Warlord's Chaos Embrace, the same calc key) and
+// Reinforce Magic, on both modern builds. **None of the four is a unit cast.** Three are wizard
+// globals and one is a combat global, so, as in G01.M and G03.M, this adds no carrier, handler,
+// cast request or `castMarks` clear. The marks stay on the ability map, which every stat pass
+// reads at the block's own position, so a repeated recalculation re-makes each package with
+// nothing replayed.
+//
+// | Key | Engine producer | Reader, `Units.RecalculateUnits.pas` region c |
+// |---|---|---|
+// | `innerPower` | `Wizards[U.owner].GlobalEnchantments[GEInnerPower]`, [228] | $005A1957..$005A1E16, gated on current Fire Immunity or Lightning Resist |
+// | `blazingEyes` | `Wizards[j].GlobalEnchantments[GEBlazingEyes]` for every wizard j, [227] | $005A1E16..$005A1F12, `IsChaosUnit(i)` |
+// | `reinforceMagic` | `Wizards[U.owner].GlobalEnchantments[GEReinforceMagic]`, [224] | $005A1F12..$005A212B |
+// | `breakthrough` | `inferred_CombatGlobals[ownCG][CGBreakthrough]`, [236] | $005A376D..$005A3DDE, three packages |
+//
+// The spells.ini records are `SpellTypeGroup=9` with `EnchantmentID` 33/32/29 for the three
+// globals, and `SpellTypeGroup=10`, `ACGlobalEffect=1`, `EnchantmentID=16` for Breakthrough, the
+// same in both builds. The MASTER.CAS constants agree in both builds (`GEInnerPower = 33`,
+// `GEBlazingEyes = 32`, `GEReinforceMagic = 29`, `CGBreakthrough = 16`).
+//
+// What this row adds beyond admission:
+// - `b:innerPower:mountaineer` (Warlord). The `!NOINNERPOWER!` script arm writes AMountaineer in
+//   the combat section of `UnitCalcPre.CAS`.
+// - Breakthrough's normal package now makes its `U.wallcrusher := True` write.
+// - The Noncorporeal package reads the running record in cast mode.
+// - All three packages honour the combat-section guard, `if not B.incombat then goto R5_1b_End`.
+// The three wizard-global blocks lie before that guard, so they run on overland passes too.
+//
+// Warlord's other scripted Breakthrough producers state the same global and need no input of
+// their own: the Conduit of Chaos combat spell (`COSpell.CAS`), the Nodeborne Souls chaos-node
+// roll (`EnterCombat.CAS`), and item power 84's Chaos Conduit (`UnitCalcPre.CAS`, hero equipment,
+// deferred). Chaos Embrace's other Warlord effects (`OverlandEndTurn.CAS` garrison damage,
+// `EcoPower.CAS` power) are overland and outside a single attack.
+//
+// Marked source only, on G01.M's argument: a wizard or battlefield global stated as an innate
+// unit flag is not a record field the executor may read.
+const MODERN_G08_MARKED_KEYS = Object.freeze(['breakthrough', 'innerPower', 'blazingEyes',
+  'reinforceMagic']);
+function modernG08AbilityKeyInScope(version, source, key) {
+  if (!isModernVersion(version) || source !== 'markedAbilities') return false;
+  return MODERN_G08_MARKED_KEYS.includes(key);
+}
+function modernG08Evidence(version, key) {
+  return 'Reference docs/Caster binary/Units.RecalculateUnits.pas'
+    + (key === 'innerPower' && isWarlordVersion(version)
+      ? '; Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS' : '');
+}
 // C08.D: the DOS blade/wind casts and the Metal Fires global. Each version's SPELLDAT.LBX
 // record area (start 0x224, stride 0x24, class byte +0x15, effect words +0x20/+0x22, the layout
 // P1 and F272.3-source establish) was re-read for this subtask and gives three different answers,
@@ -2373,12 +2419,15 @@ function selectUnitCastExecution(input) {
     modernG01ContextKeyInScope(input.version, key) && contextValueIsActive(input[key]))
     || Object.entries(input.markedAbilities || {}).some(([key, value]) =>
       modernG01AbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // G08: the four modern wizard/combat globals. Each selects on its own and creates no request.
+  const modernG08Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    modernG08AbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || modernC07 || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (isWarlordVersion(input.version) && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
-    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain
+    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -2598,6 +2647,8 @@ function unitCastDomain(input) {
       // G01.M: the marked modern prayers, Eternal Night and Supreme Light. Their three sibling
       // battlefield globals are inputs, admitted by the `input:` loop below.
       if (!dos && modernG01AbilityKeyInScope(input.version, source, key)) continue;
+      // G08: Breakthrough, Inner Power, Blazing Eyes/Chaos Embrace and Reinforce Magic.
+      if (!dos && modernG08AbilityKeyInScope(input.version, source, key)) continue;
       if (dos && source === 'innateAbilities' && DOS_CAST_GAZE_SELECTOR_KEYS.includes(key)) {
         if (['stoningGaze', 'deathGaze'].includes(key)
             && !dosGazeSelectorMatchesSharedType(input, key)) {
@@ -5364,6 +5415,15 @@ function qualifyUnitCastInputs(input, program) {
           : { evidence: 'Reference docs/Caster binary/F250.4.script-reconciliation.md', excludes: () => true };
         continue;
       }
+      // G08. Breakthrough's normal package is the row's one producer on both modern builds: live
+      // and positioned when the global is marked, inert when it is not.
+      if (cell.producers.every(producer => producer === 'step:c:breakthrough:normal')) {
+        program.coverage[cell.key] = input.markedAbilities?.breakthrough
+            && input.markedAbilities.breakthrough !== 'none'
+          ? { implemented: true, evidence: modernG08Evidence(input.version, 'breakthrough') }
+          : { evidence: modernG08Evidence(input.version, 'breakthrough'), excludes: () => true };
+        continue;
+      }
       if (cell.producers.every(producer => producer === 'step:c:trueSight')) {
         program.coverage[cell.key] = { implemented: true,
           evidence: 'Reference docs/Caster binary/F250.2.combat.evidence.md' };
@@ -5416,6 +5476,11 @@ function qualifyUnitCastInputs(input, program) {
         // unmarked it is inert, and marked it is reached by the admitted cast that writes the
         // carrier its `when` reads. Only Warlord builds the step at all (`steps.js`).
         || (producer === 'step:b:fieryFury' && isModernVersion(input.version))
+        // G08. Inner Power's Mountaineer shares its row with the Marionette books' grant, which
+        // `excludedProducer` leaves to H01. Like `b:fieryFury` it never blocks a Warlord row:
+        // unmarked it is inert, marked it is the positioned step this path runs, and no modelled
+        // reader consumes the flag.
+        || (producer === 'step:b:innerPower:mountaineer' && isWarlordVersion(input.version))
         || (producer === 'step:d:guardianWind:permanent'
           && isModernVersion(input.version) && domain.identity.unittype !== 360)
         || excludedProducer(producer))) program.coverage[cell.key] = {
@@ -5735,6 +5800,12 @@ function qualifyUnitCastInputs(input, program) {
     } else if (isModernVersion(input.version) && cell.key.startsWith('input:')
         && modernG01ContextKeyInScope(input.version, cell.key.slice(6).split('.')[0])) {
       program.coverage[cell.key] = { implemented: true, evidence: modernG01Evidence(input.version) };
+    } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
+        && modernG08AbilityKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // G08. Each is a compiled recompute block whose address its step carries; Warlord's Inner
+      // Power adds the `!NOINNERPOWER!` script arm.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: modernG08Evidence(input.version, cell.key.split(':')[1]) };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC08KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C08.M. Each key's own `spells.ini` record supplies the group, and F264.1 supplies what
