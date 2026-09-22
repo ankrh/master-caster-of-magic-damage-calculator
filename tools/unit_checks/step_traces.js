@@ -487,9 +487,15 @@ function runModifierTraceChecks(ctx) {
     ['resistance', 4, 8],
     ['hits', 2, 4],
   ];
+  // C12.M: base CoM2's Destiny is the admitted [229] overland cast, so the chain carries every
+  // recalculation the cast schedules, each re-seeded from the permanent record at a `baseCopy`
+  // boundary. The published value is the final pass's, and that pass holds the one write.
+  assertEqual(tracedDestiny.castExecution.mode, 'cast', 'Destiny runs as the native overland cast');
   for (const [field, from, to] of destinyWrites) {
     const trace = tracedDestiny.modifierTraces[field];
-    const writes = traceWrites(trace);
+    const finalBoundary = trace.entries.map(entry => !!entry.boundary).lastIndexOf(true);
+    assert(finalBoundary >= 0, `Destiny ${field} trace carries a boundary to slice the final pass at`);
+    const writes = traceWrites({ entries: trace.entries.slice(finalBoundary + 1) });
     assertEqual(trace.base, from, `Destiny ${field} trace starts at the editable value`);
     assertEqual(writes.length, 1, `Destiny ${field} is one independently attributed write`);
     assertEqual(writes[0].source.id, 'destiny', `Destiny owns the ${field} write`);

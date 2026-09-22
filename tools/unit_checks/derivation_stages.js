@@ -1756,6 +1756,162 @@ function runCastExecutionChecks(ctx) {
       'Vampirism is attempted first; Undead then finds its carrier occupied');
     assert(both.abilities.undead, 'the unit is Undead either way');
   }
+  // C12.M. Destiny/Apotheosis [229] on both modern builds and Warlord's Rebuild [338], each an
+  // overland request with an admitted native store and a retained permanent package.
+  {
+    const identity = { templateId: 50, baseRace: 'High Men', baseFantastic: false };
+    for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+      const label = version === 'com2_1.05.11' ? 'Destiny' : 'Apotheosis';
+      const supplied = baseUnitInput({ version, atk: 3, def: 2, identity,
+        markedAbilities: { destiny: true } });
+      assertEqual(ctx.selectUnitCastExecution(supplied).qualification().mode, 'cast',
+        `${version}: ${label} selects the implemented cast program`);
+      const program = ctx.buildUnitCastProgram(version);
+      const state = ctx.createCastState(version, program.prepare({ ...supplied, level: 'elite' }));
+      state.persistent.units[0].experience = 20;
+      const request = ctx.unitCastRequests(supplied).find(item => item.key === 'destiny');
+      assertEqual(request.context, 'overland', `${version}: [229] requests the overland arm`);
+      const runtime = state.template.spells.destiny;
+      assert(runtime.slot === 229 && runtime.group === 15 && runtime.enchantment === 57
+        && runtime.location === 1, `${version}: the runtime record is [229], group 15, index 57, overland`);
+      ctx.executeCastRequests(state, program, [request]);
+      assert(state.events.find(event => event.kind === 'admission').admitted,
+        `${version}: ${label} admits a friendly non-Fantastic target with an empty source`);
+      const base = state.persistent.units[0];
+      assert(base.fantastic && base.race === 'Life' && base.supernatural
+        && base.experience === 0 && base.level === 'normal',
+      `${version}: the region-c block leaves B.race Life, B.Fantastic, supernatural, experience 0 and level 1`);
+      const removeCalls = new Set(state.execution.invocations.filter(call =>
+        call.routine === 'apotheosis.removeNormalUnitEffects').map(call => call.id));
+      assertEqual(removeCalls.size, 1, `${version}: slot 229 calls RemoveNormalUniteffects once`);
+      const removeWrites = state.executionTrace.materialize().filter(event =>
+        event.id.startsWith('apotheosis:') && event.status === 'applied');
+      assertEqual(removeWrites.length, 14, `${version}: twelve flag stores, experience zero and level one`);
+      const removeSteps = program.routines['apotheosis.removeNormalUnitEffects'].steps(state, {}, request);
+      assert(removeSteps.length === 14 && removeSteps.every(step => step.sourceLabel === label),
+        `${version}: the slot-229 writes carry the build's own spell name`);
+      assertEqual(state.execution.invocations.filter(call => call.requestId === request.id
+        && call.routine === 'modern.recalculate.firstLoop').length, 3,
+      `${version}: the extra $5C4F00, shared $5C5032 and cleanup recalculations stay distinct`);
+      let published = program.publish(state);
+      assert(published.abilities.destiny && published.abilities.supernatural,
+        `${version}: publication carries ${label} and Supernatural from the record`);
+      assertEqual(published.atk, 6, `${version}: melee doubles once from the permanent 3`);
+      const applications = state.events.filter(event => event.kind === 'application').length;
+      ctx.runModernRecalculation(state, program.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+      published = program.publish(state);
+      assertEqual(state.events.filter(event => event.kind === 'application').length, applications,
+        `${version}: recalculation retains ${label} without replaying its cast`);
+      assertEqual(published.atk, 6,
+        `${version}: the next pass doubles the permanent melee again, not the prior result`);
+      for (const collision of ['overland', 'combat', 'controller', 'fantastic', 'generic']) {
+        const refusedProgram = ctx.buildUnitCastProgram(version);
+        const refused = ctx.createCastState(version, refusedProgram.prepare(supplied));
+        refusedProgram.initialize(refused);
+        const permanent = refused.persistent.units[0];
+        if (collision === 'overland') permanent.OverlandEnchantmentFlags.EncDestiny = true;
+        if (collision === 'combat') permanent.CombatEnchantmentFlags.EncDestiny = true;
+        if (collision === 'controller') refused.calculated.units[0].owner = 1;
+        if (collision === 'fantastic') permanent.fantastic = true;
+        if (collision === 'generic') permanent.EnchantmentFlags.EncDestiny = true;
+        const admission = refusedProgram.handlers.destiny.admit(refused, request,
+          (record, field) => refused[record][field]);
+        assertEqual(admission.admitted, collision === 'generic',
+          `${version}: ${label} admission for the ${collision} target condition`);
+      }
+    }
+    // Rebuild: Warlord's record only.
+    const version = 'com2_warlord_1.5.12.9';
+    const supplied = baseUnitInput({ version, atk: 1, def: 1, identity,
+      innateAbilities: { clergy: true }, markedAbilities: { rebuild: true } });
+    assertEqual(ctx.selectUnitCastExecution(supplied).qualification().mode, 'cast',
+      'Warlord Rebuild selects the implemented cast program');
+    assert(!ctx.selectUnitCastExecution({ ...supplied, version: 'com2_1.05.11',
+      innateAbilities: {}, identity: { ...identity, version: 'com2_1.05.11' } }).qualification().cells
+      .some(cell => cell.key === 'markedAbilities:rebuild' && cell.status === 'qualified'),
+    'base CoM2 ships no [338] and does not qualify a Rebuild cell');
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'rebuild');
+    assertEqual(request.context, 'overland', 'Warlord [338] requests the overland arm');
+    const runtime = state.template.spells.rebuild;
+    assert(runtime.slot === 338 && runtime.group === 1 && runtime.enchantment === 70
+      && runtime.location === 1, 'the runtime record is [338], group 1, index 70, overland');
+    ctx.executeCastRequests(state, program, [request]);
+    assert(state.events.find(event => event.kind === 'admission').admitted,
+      'Rebuild admits a friendly target with an empty source');
+    const base = state.persistent.units[0];
+    assert(base.EnchantmentFlags.EncRebuild && !base.OverlandEnchantmentFlags.EncRebuild
+      && !base.CombatEnchantmentFlags.EncRebuild,
+    'OLSpell clears the overland source and sets the permanent generic EncRebuild');
+    assert(base.mechanical && !base.clergy && base.atk === 3 && base.def === 3 && base.armorPiercing
+      && base.illusionImmunity && base.deathImmunity,
+    'the non-hero package is on the permanent record, and Custom19 = 1 ends Clergy');
+    const scriptIds = ['clearOverlandSource', 'persistentSource', 'mechanical', 'attack', 'defense',
+      'armorPiercing', 'illusionImmunity', 'deathImmunity'].map(id => `rebuild:script:${id}`);
+    const ledger = state.executionTrace.materialize().filter(event => event.status === 'applied')
+      .map(event => event.id);
+    const store = ledger.indexOf('rebuild:overlandSource');
+    const script = scriptIds.map(id => ledger.indexOf(id));
+    assert(store >= 0 && script.every((at, i) => at > (i ? script[i - 1] : store)),
+      'the overland store precedes OLSpell, whose eight writes run in line order');
+    assertEqual(state.execution.invocations.filter(call => call.requestId === request.id
+      && call.routine === 'modern.recalculate.firstLoop').length, 2,
+    'slot 338 takes the single local $5C5032 pass and the cleanup pass, as Spirit Link does');
+    let published = program.publish(state);
+    assert(published.abilities.rebuild && published.abilities.mechanical && !published.abilities.clergy
+      && published.abilities.deathImmunity && published.abilities.illusionImmunity
+      && published.abilities.armorPiercing && published.baseDeathImmunity,
+    'publication carries Rebuild, its package and the permanent Death Immunity Cause Fear reads');
+    const scripts = state.executionTrace.materialize().filter(event =>
+      event.id === 'rebuild:script:attack' && event.status === 'applied').length;
+    const applications = state.events.filter(event => event.kind === 'application').length;
+    ctx.runModernRecalculation(state, program.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    published = program.publish(state);
+    assertEqual(state.events.filter(event => event.kind === 'application').length, applications,
+      'recalculation retains Rebuild without replaying its cast');
+    assertEqual(state.executionTrace.materialize().filter(event =>
+      event.id === 'rebuild:script:attack' && event.status === 'applied').length, scripts,
+    'recalculation does not replay OLSpell');
+    assert(published.atk === 3 && published.def === 3, 'the permanent +2 melee and Defense are not re-added');
+    // The six package writes sit inside `IF (ISHERO(TU)=0)`; the two flag writes do not.
+    const heroProgram = ctx.buildUnitCastProgram(version);
+    const hero = ctx.createCastState(version, heroProgram.prepare(supplied));
+    heroProgram.initialize(hero);
+    hero.persistent.units[0].ishero = true;
+    ctx.executeCastRequests(hero, heroProgram, [request]);
+    const heroApplied = hero.executionTrace.materialize().filter(event =>
+      event.id.startsWith('rebuild:script:') && event.status === 'applied').map(event => event.id);
+    assertEqual(heroApplied.join(','), scriptIds.slice(0, 2).join(','),
+      'a hero target takes only the clear-then-set pair of the OLSpell arm');
+    for (const collision of ['overland', 'combat', 'controller', 'fantastic', 'generic']) {
+      const refusedProgram = ctx.buildUnitCastProgram(version);
+      const refused = ctx.createCastState(version, refusedProgram.prepare(supplied));
+      refusedProgram.initialize(refused);
+      const permanent = refused.persistent.units[0];
+      if (collision === 'overland') permanent.OverlandEnchantmentFlags.EncRebuild = true;
+      if (collision === 'combat') permanent.CombatEnchantmentFlags.EncRebuild = true;
+      if (collision === 'controller') refused.calculated.units[0].owner = 1;
+      if (collision === 'fantastic') permanent.fantastic = true;
+      if (collision === 'generic') permanent.EnchantmentFlags.EncRebuild = true;
+      const admission = refusedProgram.handlers.rebuild.admit(refused, request,
+        (record, field) => refused[record][field]);
+      // Group 1 has no Fantastic refusal; the duplicate test reads the overland and combat layers.
+      assertEqual(admission.admitted, ['fantastic', 'generic'].includes(collision),
+        `Warlord Rebuild admission for the ${collision} target condition`);
+      assertEqual(refused.trace.filter(event => event.id.startsWith('rebuild:')).length, 0,
+        `testing the Rebuild ${collision} condition invokes no writer`);
+    }
+    // Both requests together: Apotheosis leads the Warlord overland group, and the doubling reads
+    // the permanent melee Rebuild raised.
+    const both = ctx.deriveUnitStats(baseUnitInput({ version, atk: 1, identity,
+      markedAbilities: { destiny: true, rebuild: true } }));
+    assertEqual(both.castExecution.mode, 'cast', 'Apotheosis with Rebuild qualifies');
+    assertEqual(both.castExecution.admissions.filter(event => event.kind === 'admission')
+      .map(event => `${event.requestId.split(':')[1]}:${event.admitted}`).join(','),
+    'destiny:true,rebuild:true', 'Apotheosis is attempted before Rebuild and both admit');
+    assertEqual(both.atk, 6, '(1 + 2) doubled by the region-c block');
+  }
   // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
   // rather than numeric: none of the four is a unit cast, none has a record carrier, and every
   // writer they have was already positioned. What the row moves is which runs qualify, and a

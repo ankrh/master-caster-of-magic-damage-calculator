@@ -180,6 +180,9 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['step:training:militaryWorkshop'] },
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:marionette:ascension:armorPiercing'] },
+    // C12.M: Rebuild's OLSpell arm, the native path's permanent non-hero write.
+    { origin: 'buffs', versions: SCOPE_WARLORD,
+      producers: ['step:buffs:rebuild:script:armorPiercing'], admits: ['rebuild'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
       producers: ['step:d:blazeOfGlory'] },
   ],
@@ -360,6 +363,9 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   clergy: [
     { origin: 'template', versions: SCOPE_WARLORD,
       producers: ['control'] },
+    // C12.M: Rebuild stores Custom19 = 1 on the permanent record, which ends a Clergy value 2.
+    { origin: 'buffs', versions: SCOPE_WARLORD,
+      producers: ['step:buffs:rebuild:script:mechanical'], admits: ['rebuild'] },
   ],
   coal: [
     { origin: 'nonRecord', versions: SCOPE_WARLORD,
@@ -416,6 +422,9 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['control'] },
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:divineProtection', 'step:b:marionette:books:deathImmunity'] },
+    // C12.M: Rebuild's OLSpell arm, the native path's permanent non-hero write.
+    { origin: 'buffs', versions: SCOPE_WARLORD,
+      producers: ['step:buffs:rebuild:script:deathImmunity'], admits: ['rebuild'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
       producers: ['postChain:applyHierophanyAbilityStrip'] },
   ],
@@ -706,6 +715,9 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['step:training:temporalDrive'] },
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:marionette:books:illusionImmunity'] },
+    // C12.M: Rebuild's OLSpell arm, the native path's permanent non-hero write.
+    { origin: 'buffs', versions: SCOPE_WARLORD,
+      producers: ['step:buffs:rebuild:script:illusionImmunity'], admits: ['rebuild'] },
     { origin: 'regionC', versions: SCOPE_ALL,
       producers: ['step:c:trueSight'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
@@ -919,7 +931,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'template', versions: SCOPE_WARLORD,
       producers: ['control'] },
     { origin: 'buffs', versions: SCOPE_WARLORD,
-      producers: ['step:buffs:rebuild'] },
+      producers: ['step:buffs:rebuild', 'step:buffs:rebuild:script:mechanical'] },
   ],
   mechanicalExpert: [
     { origin: 'nonRecord', versions: SCOPE_WARLORD,

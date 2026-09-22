@@ -676,7 +676,11 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // C09.c.M. Base CoM2's Land Linking is `spells.ini` [16] `CastingLocation=1`, overland only,
     // so it joins the leading overland group. Warlord's [16] is `2` and takes a combat position
     // below — the same calc key, placed per build off its own record.
-    'endurance', 'landLinking', 'bloodLust', 'spellLock',
+    // C12.M. Destiny [229] is `CastingLocation=1`, overland only, so it joins the group too. It
+    // leads it, as Apotheosis precedes Endurance on the Warlord chain below; none of the other
+    // three writes a flag the slot-229 clear resets or makes the unit permanently Fantastic, so
+    // the position is this manifest's ruling and inert against its neighbours.
+    'destiny', 'endurance', 'landLinking', 'bloodLust', 'spellLock',
     // C10.a.M. Haste takes an ordinary combat position: [77] is `CastingLocation=255` in base
     // CoM2 and 6 in Warlord, and both admit the combat arm, so neither build puts it in the
     // leading overland group. It is placed between True Sight and Bless, which is where
@@ -704,7 +708,12 @@ const CAST_REQUEST_CHAINS = Object.freeze({
   // Sanctify, Spirit Link and Apotheosis — and every overland request has to precede the combat
   // transition (`program.beforeRequest`). Insulation's `CastingLocation=0` admits either arm and
   // the combat one is modelled, so it takes the ordinary combat position among the `buffs`.
-  'com2_warlord_1.5.12.9': Object.freeze(['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment',
+  // C12.M adds Rebuild [338], `CastingLocation=1`, to the leading overland group after
+  // Transmute Equipment - the order `UnitCalcPre.CAS` visits the two permanent flags in. It is
+  // inert against the others: its OLSpell arm writes EncRebuild, the Custom19 scalar, melee,
+  // Defense, Armor Piercing and two immunities, none of which another overland request writes or
+  // admits on (group 15's refusal reads permanent Fantastic, which Rebuild leaves alone).
+  'com2_warlord_1.5.12.9': Object.freeze(['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment', 'rebuild',
     // C09.b.M. Endurance joins the leading overland group for the same reason Transmute
     // Equipment is in it: `spells.ini` [123] is `CastingLocation=1`, overland only.
     'endurance', 'spellLock',

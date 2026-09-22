@@ -126,6 +126,10 @@ function applyBlackChannelsEffects(unit, version) {
 // PROVENANCE[rebuildEffectDerivation]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:14:4bf7fbd36a952469a8d78b9b | Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:8:ff5769532c07ec8df9389ec0
 function applyRebuildEffects(unit, version) {
   if (!isWarlordVersion(version) || !hasAbil(unit.abilities, 'rebuild')) return unit;
+  // C12.M: a native (cast-mode) unit already carries the package — OLSpell's permanent writes
+  // (`rebuild:script:*`, `cast_execution.js`) are on the record it publishes. This combat-time
+  // re-derivation is the temporary flat path's alone; F279.5 removes it.
+  if (unit.modernRiderRecords) return unit;
   const isHero = !!(unit.isHero || unit.unitType === 'hero');
   return Object.assign({}, unit, {
     abilities: Object.assign({}, unit.abilities, {

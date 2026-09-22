@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 900" font-family="Segoe UI, Arial, sans-serif" font-size="12">
+  <title>C12.M identity and conversion casts: code flow</title>
+  <style>
+    .box { fill: #f5f7fb; stroke: #4a5a78; stroke-width: 1.2; }
+    .new { fill: #e8f6ea; stroke: #2e7d32; stroke-width: 1.6; }
+    .moved { fill: #fff6e0; stroke: #b7791f; stroke-width: 1.6; }
+    .flat { fill: #fdecec; stroke: #c62828; stroke-width: 1.6; stroke-dasharray: 5 3; }
+    .h { font-weight: 600; font-size: 13px; }
+    .s { font-size: 11px; fill: #333; }
+    .arrow { stroke: #4a5a78; stroke-width: 1.3; fill: none; marker-end: url(#a); }
+    .arrowr { stroke: #c62828; stroke-width: 1.3; fill: none; marker-end: url(#ar); stroke-dasharray: 5 3; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a5a78"/></marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c62828"/></marker>
+  </defs>
+
+  <text x="20" y="28" class="h" font-size="16">C12.M: CoM2 Destiny [229] and Warlord Rebuild [338] on the native cast path</text>
+  <text x="20" y="46" class="s">Green: new in C12.M. Amber: moved from the Warlord-only branch to both modern builds. Red dashed: temporary flat path, removed by F279.5.</text>
+
+  <!-- selection -->
+  <rect x="20" y="64" width="330" height="92" class="new"/>
+  <text x="30" y="84" class="h">selectUnitCastExecution(input)</text>
+  <text x="30" y="102" class="s">modernC12Domain: modernC12KeyInScope(version, key)</text>
+  <text x="30" y="118" class="s">C12_MODERN_SPELLS: C2 {destiny}, W {destiny, rebuild}</text>
+  <text x="30" y="134" class="s">unitCastDomain skips the key; qualifyUnitCastInputs</text>
+  <text x="30" y="150" class="s">covers markedAbilities:destiny/rebuild (modernC12Evidence)</text>
+
+  <rect x="400" y="64" width="300" height="92" class="flat"/>
+  <text x="410" y="84" class="h">flat fallback (F279.5 removes)</text>
+  <text x="410" y="102" class="s">any run that also states an unmigrated input,</text>
+  <text x="410" y="118" class="s">and every hero (Rebuild hero: B01.Mh / H01):</text>
+  <text x="410" y="134" class="s">buffs:destiny*, c:destiny, buffs:rebuild:cast,</text>
+  <text x="410" y="150" class="s">buffs:rebuild, applyRebuildEffects (combat time)</text>
+  <path d="M350,110 L398,110" class="arrowr"/>
+
+  <!-- request chain -->
+  <rect x="20" y="180" width="680" height="62" class="new"/>
+  <text x="30" y="200" class="h">CAST_REQUEST_CHAINS (stats_manifests.js) and unitCastRequests(input)</text>
+  <text x="30" y="218" class="s">C2: destiny, endurance, landLinking, bloodLust, spellLock, ...   (overland group first)</text>
+  <text x="30" y="234" class="s">W: sanctify, spiritLink, destiny, transmuteEquipment, rebuild, endurance, ...   modernOverlandCastKey reads location 1</text>
+  <path d="M185,156 L185,178" class="arrow"/>
+
+  <!-- prepare -->
+  <rect x="20" y="266" width="680" height="62" class="box"/>
+  <text x="30" y="286" class="h">buildUnitCastProgram(version).prepare</text>
+  <text x="30" y="304" class="s">castMarks clears destiny (both modern) and rebuild (W); template.spells gets ...C12_MODERN_SPELLS[version];</text>
+  <text x="30" y="320" class="s">record starts overland (overlandRequested), W EnchantmentFlags adds EncRebuild: false</text>
+  <path d="M360,242 L360,264" class="arrow"/>
+
+  <!-- destiny handler -->
+  <rect x="20" y="352" width="520" height="190" class="moved"/>
+  <text x="30" y="372" class="h">installOverlandHandler('destiny')  [hoisted, both modern]</text>
+  <text x="30" y="390" class="s">admit: owner = caster; group 15 refuses permanent Fantastic;</text>
+  <text x="30" y="406" class="s">refuses an occupied overland/combat EncDestiny</text>
+  <text x="30" y="424" class="s">write: destiny:overlandSource (OverlandEnchantmentFlags.EncDestiny)</text>
+  <text x="30" y="442" class="s">continue:</text>
+  <text x="44" y="458" class="s">apotheosis.removeNormalUnitEffects: 12 overland clears, experience 0, level 1</text>
+  <text x="44" y="474" class="s">   (sourceLabel destinyLabel: 'Destiny' on C2, 'Apotheosis' on W)</text>
+  <text x="44" y="490" class="s">localOverlandRecalculation x2 (slot 229 extra $5C4F00, shared $5C5032)</text>
+  <text x="44" y="506" class="s">finishOverlandRequest(229): OLSpell (no C2/W arm), drowning pass, tail</text>
+  <text x="30" y="530" class="s">F276-source.evidence.md; F250.2 overland store; shared Caster.exe</text>
+
+  <!-- rebuild handler -->
+  <rect x="560" y="352" width="520" height="190" class="new"/>
+  <text x="570" y="372" class="h">installOverlandHandler('rebuild')  [Warlord]</text>
+  <text x="570" y="390" class="s">admit: owner = caster; group 1 (no Fantastic refusal);</text>
+  <text x="570" y="406" class="s">refuses an occupied overland/combat EncRebuild</text>
+  <text x="570" y="424" class="s">write: rebuild:overlandSource (OverlandEnchantmentFlags.EncRebuild)</text>
+  <text x="570" y="442" class="s">continue: localOverlandRecalculation ($5C5032), then</text>
+  <text x="570" y="458" class="s">finishOverlandRequest(338) -> modern.overland.script -></text>
+  <text x="570" y="474" class="s">rebuildOverlandScriptSteps (OLSpell SRebuild arm, selector 1):</text>
+  <text x="584" y="490" class="s">clearOverlandSource, persistentSource (EncRebuild),</text>
+  <text x="584" y="506" class="s">if !ishero: mechanical (clergy := false), attack +2, defense +2,</text>
+  <text x="584" y="522" class="s">armorPiercing, illusionImmunity, deathImmunity</text>
+  <text x="570" y="538" class="s">Spirit Link's [344] sequence; OLSpell.CAS:581-593</text>
+  <path d="M250,328 L250,350" class="arrow"/>
+  <path d="M600,328 L760,350" class="arrow"/>
+
+  <!-- recalculation -->
+  <rect x="20" y="566" width="1060" height="78" class="box"/>
+  <text x="30" y="586" class="h">runModernRecalculation: baseCopyAndMerge, firstLoop (a..e), auraBoundary, secondLoop — every pass re-seeded from BaseUnits[0]</text>
+  <text x="30" y="604" class="s">firstLoop flatMap at c:destiny (now both modern builds, gated on calculated EncDestiny): destiny:permanent:destiny (B.race Life, B.Fantastic),</text>
+  <text x="30" y="620" class="s">:supernatural, :experience 0, :level 1, then c:destiny doubles melee/ranged/thrown/breaths/HP, +4 Def, +4 Res.  Rebuild's package needs no per-pass step:</text>
+  <text x="30" y="636" class="s">it lives on the permanent record and each copy carries it; d:mechanicalExpert reads u.mechanical, Sanctify's clergy arm reads ctx.base.clergy.</text>
+  <path d="M280,542 L280,564" class="arrow"/>
+  <path d="M820,542 L820,564" class="arrow"/>
+
+  <!-- publish -->
+  <rect x="20" y="668" width="520" height="110" class="new"/>
+  <text x="30" y="688" class="h">program.publish(state)</text>
+  <text x="30" y="706" class="s">modern: abilities.destiny := EncDestiny aggregate;</text>
+  <text x="30" y="722" class="s">baseDeathImmunity := BaseUnits[0].deathImmunity (Cause Fear gate 0x5B1D1C)</text>
+  <text x="30" y="738" class="s">W: abilities.rebuild := EncRebuild aggregate;</text>
+  <text x="30" y="754" class="s">abilities.clergy := record clergy (Custom19 scalar)</text>
+  <text x="30" y="770" class="s">native projection (stats.js) publishes the immunities and AP</text>
+  <path d="M280,644 L280,666" class="arrow"/>
+
+  <rect x="560" y="668" width="520" height="110" class="new"/>
+  <text x="570" y="688" class="h">combat: normalizeCombatUnit</text>
+  <text x="570" y="706" class="s">applyRebuildEffects returns early on a native unit</text>
+  <text x="570" y="722" class="s">(unit.modernRiderRecords), as Revenant/Vampirism do;</text>
+  <text x="570" y="738" class="s">fearFailProb reads the published baseDeathImmunity, so a</text>
+  <text x="570" y="754" class="s">rebuilt non-hero is never feared.</text>
+  <text x="570" y="770" class="s" fill="#c62828">The combat-time re-derivation remains for the flat path (F279.5).</text>
+  <path d="M540,722 L558,722" class="arrow"/>
+
+  <!-- checks -->
+  <rect x="20" y="800" width="1060" height="84" class="box"/>
+  <text x="30" y="820" class="h">Checks</text>
+  <text x="30" y="838" class="s">Fixtures: destinyRefusedOnPermanentFantasticCoM2, rebuildBaseDeathImmunitySkipsCauseFearWarlord, rebuildEndsClergyForSanctifyWarlord (+ 9 existing C2 Destiny and 5 Rebuild sides now native).</text>
+  <text x="30" y="854" class="s">derivation_stages: [229]/[338] records, admission matrix, store/script order, recalculation counts, no replay, hero gate, Apotheosis-then-Rebuild order.</text>
+  <text x="30" y="870" class="s">step_traces: Destiny trace read on the final pass. backlog_checks F23: non-hero Rebuild skips Cause Fear, hero Rebuild still rolls.</text>
+</svg>

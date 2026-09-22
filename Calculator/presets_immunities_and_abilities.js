@@ -1003,6 +1003,13 @@ definePresets({
     b: { race: 'Barbarian', def:0, hp:30 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
+  destinyRefusedOnPermanentFantasticCoM2: {
+    desc: 'C12.M. Destiny [229] is `SpellTypeGroup=15`, and the group-15 target test refuses a permanently Fantastic unit (F264.1), so the cast never stores EncDestiny and nothing doubles: melee 1 at 100% hit vs Defense 0 → 1.0. An admitted Destiny doubles it to 2.0 (destinyMeleeRemovesLevelsCoM2).',
+    version: V_COM2,
+    a: { unitType: 'fantastic_nature', atk:1, hitChance:70, hp:10, abilities: { destiny: true } },
+    b: { race: 'Barbarian', hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
   destinyResistanceAndHpCoM2: {
     desc: 'Destiny (CoM2): +4 resistance and doubled HP turn Death Gaze vs res 3 / hp 10 into res 7 / hp 20, for 6 damage on average',
     version: V_COM2,

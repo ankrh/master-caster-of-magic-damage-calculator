@@ -1269,6 +1269,21 @@ definePresets({
         'Keep, and the absence is the rule under test: the illusion write is `u.effectiveDefense = 0` (combat_effects.js:431), gated on `ctx.illusion && !hasAbil(u.abilities, \'illusionImmunity\')` (:432), and applyRebuildEffects hands the defender `illusionImmunity: true` (combat_effects.js:120). With the immunity standing the gate is closed, so the attack is scored against the defender\'s full Defense exactly as an ordinary one would be and removing it from the fixture changes nothing. b.ability.rebuild is the live half, and it moves both numbers: the immunity goes with it and the Defense collapses to 0, while B also loses the ungated `u.atk += 2` (combat_abilities.js:1359) that its 0.600 counterattack is made of.',
     },
   },
+  rebuildBaseDeathImmunitySkipsCauseFearWarlord: {
+    desc: 'C12.M. A non-hero\'s Rebuild writes Death Immunity to the permanent record — `SETSTAT(TU,ADeathImmunity,1,1)`, selector 1, at OLSpell.CAS!NOTMARKOFCONQUEROR!+13 "SETSTAT(TU,ADeathImmunity,1,1);" — and Cause Fear\'s immunity test reads that record (`BaseUnits + 0xC7` at 0x5B1D1C, `CoM2 binary - combat flow.md`). So the Rebuilt defender is never feared and keeps its counterattack: its permanent melee 0 + 2 at 30% → 0.6. A\'s melee 3 at 100% vs Defense 0 + 2 at 30% → 2.4. Treating the grant as recalculation-only let Cause Fear roll at res 0 − 3, removing the counter for 0.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:3, hitChance:70, hp:10, abilities: { fear: true } },
+    b: { race: 'Barbarian', res:0, hp:10, abilities: { rebuild: true } },
+    expected: { dmgToA: 0.600, sdDmgToA: 0.648, dmgToB: 2.400, sdDmgToB: 0.648 },
+  },
+  rebuildEndsClergyForSanctifyWarlord: {
+    desc: 'C12.M. `SCustomAttribute` is one Custom19 scalar — 1 = Mechanical, 2 = Clergy (MASTER.CAS~"SCustomAttribute=118;") — and Rebuild stores 1 into it on the permanent record (OLSpell.CAS!NOTMARKOFCONQUEROR!+8 "SETSTAT(TU,SCustomAttribute,1,1);"). Sanctify\'s clergy-Fantastic arm reads that record, `GETSTAT(U,SCustomAttribute,1)=2` (UnitCalcPre.CAS), so a Rebuilt clergy unit is no longer Fantastic, gets no Magic Weapons, and Weapon Immunity\'s +10 Defense holds: melee 6 + 2 + True Light 1 = 9 vs Defense 12 at 100% block → 0. sanctifyClergyFantasticWarlord is the same card without Rebuild, at 5.0; keeping Clergy beside the new Mechanical value would give 9 − 2 = 7.0.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', figs:1, atk:6, res:5, hp:10, hitChance:70, weapon:'normal', unitType:'normal', abilities: { sanctify: true, clergy: true, rebuild: true } },
+    b: { race: 'Barbarian', figs:1, atk:0, def:2, res:5, hp:10, toBlkMod:70, unitType:'normal', abilities: { weaponImmunity: true } },
+    trueLight: true,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
   rebuildMechanicalTooLateForArtificerWarlord: {
     desc: 'Exclusion the engine makes, by rank: Rebuild writes Mechanical (`SCustomAttribute` 1) permanently at OLSpell.CAS!NOTMARKOFCONQUEROR!+8 "SETSTAT(TU,SCustomAttribute,1,1);" when the spell is cast, but the Artificer retort reads that same permanent flag at CreateUnit.CAS!NOLOGISTIC!+8 "IF RETORT(W,Artificer) %AND (GetStat(U,SCustomAttribute,1)=1) THEN {", which runs once when the city builds the unit — and Rebuild is cast on a unit that already exists, so the retort never sees it. atk 1 + Rebuild(+2) = 3, 100% hit vs 0 def → 3 dmg; the retort\'s +1 melee and its Magic Weapons grant both stay away (they would give 4). Later readers do see the write: `mechanicalExpertRebuildMakesMechanicalWarlord` is the same unit taking Mechanical Expert\'s +20% To Hit from region d. The engine displays the retort\'s ability lines on a Rebuilt unit anyway — DisAbil.CAS!NOLOGISTIC!+3 "IF RETORT(W,Artificer) %AND (GetStat(U,SCustomAttribute,1)=1) THEN {" and DisAbil.CAS!NOLOGISTIC!+9 "%OR ( (RETORT(W,Artificer)) %AND (GetStat(U,SCustomAttribute,1)=1) )" recompute them from the base record every draw — which is display and AI only.',
     version: V_WARLORD,

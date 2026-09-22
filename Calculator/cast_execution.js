@@ -1343,9 +1343,12 @@ function modernOverlandCastKey(version, key) {
   if (version === 'com2_1.05.11' && key === 'bloodLust') return true;
   // C06.M.d. Warlord [257] is `CastingLocation=1`, overland only; base CoM2 has no such record.
   if (isWarlordVersion(version) && key === 'vampirism') return true;
-  if (['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment', 'endurance'].includes(key)) {
+  if (['sanctify', 'spiritLink', 'transmuteEquipment', 'endurance'].includes(key)) {
     return true;
   }
+  // C12.M. Destiny/Apotheosis [229] and Rebuild [338] are `CastingLocation=1` in every build
+  // that ships them; the arm is read off the record.
+  if (C12_MODERN_SPELLS[version]?.[key]) return C12_MODERN_SPELLS[version][key].location === 1;
   // The arm is the record's own `CastingLocation`, read from the record rather than restated in a
   // second list: base CoM2's [16] is `1`, overland only; Warlord's is `2`, which admits combat.
   const record = C09C_MODERN_SPELLS[version]?.[key];
@@ -1381,6 +1384,34 @@ const C06_WARLORD_VAMPIRISM_SPELL = Object.freeze({
 });
 function warlordVampirismCastInScope(version, source, key) {
   return isWarlordVersion(version) && source === 'markedAbilities' && key === 'vampirism';
+}
+// C12.M. The modern identity and conversion casts, one record per build. [229] is the same row
+// in both builds' `spells.ini` apart from its name (Destiny in base CoM2, Apotheosis in
+// Warlord): `SpellTypeGroup=15`, `CastingLocation=1`, `EnchantmentID=57`. Both builds run the
+// one shared `Caster.exe`, so the slot-229 overland arm (`F276-source.evidence.md`) and the
+// region-c EncDestiny block (`Units.RecalculateUnits.pas` $0059A35E) are the same code for both.
+// Base CoM2's scripts name EncDestiny nowhere but `MASTER.CAS`, so its cast has no script arm.
+// Warlord [338] Rebuild is `SpellTypeGroup=1`, `CastingLocation=1`, `EnchantmentID=70`, the
+// same row shape as [344] Spirit Link; base CoM2 ships no such record.
+const C12_MODERN_SPELLS = Object.freeze({
+  'com2_1.05.11': Object.freeze({
+    destiny: Object.freeze({ slot: 229, group: 15, enchantment: 57, location: 1 }),
+  }),
+  'com2_warlord_1.5.12.9': Object.freeze({
+    destiny: Object.freeze({ slot: 229, group: 15, enchantment: 57, location: 1 }),
+    rebuild: Object.freeze({ slot: 338, group: 1, enchantment: 70, location: 1 }),
+  }),
+});
+function modernC12KeyInScope(version, source, key) {
+  return source === 'markedAbilities' && !!C12_MODERN_SPELLS[version]?.[key];
+}
+function modernC12Evidence(version, key) {
+  const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
+  return `Reference docs/Script source/${source}/spells.ini; ` + (key === 'rebuild'
+    ? 'Reference docs/Caster binary/F250.2.overland-store.reconstruction.md; '
+      + 'Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS'
+    : 'Reference docs/Caster binary/F276-source.evidence.md; '
+      + 'Reference docs/Caster binary/Units.RecalculateUnits.pas');
 }
 // The spell record is the whole source for the modern admission; the writes the key's steps make
 // are cited at those steps.
@@ -2099,6 +2130,57 @@ function vampirismOverlandScriptSteps(version) {
   ];
 }
 
+// C12.M: Rebuild's OLSpell arm, `TU` the target, every write selector 1 (the permanent record,
+// `Scripts.TXT` SETSTAT: "when B=1, this sets the base stat"). The first two lines are the same
+// clear-then-set pair Spirit Link's and Vampirism's arms make; the six below run only for a
+// non-hero (`IF (ISHERO(TU)=0)`), and the hero half is `UnitCalcPre.CAS!NOHEROAUGMENT!`'s
+// per-pass calculated re-application, which B01.Mh/H01 own. One step per engine write.
+// `SCustomAttribute` is one Custom19 scalar (Warlord `MASTER.CAS`: 1 = Mechanical, 2 = Clergy,
+// 3 = Tangling Root), so storing 1 into it also ends a permanent Clergy value; the record keeps
+// the scalar as two booleans, and the step writes both.
+// The logical field names (`deathImmunity`, `illusionImmunity`, `armorPiercing`) are the ones
+// the record's other writers use and the native projection (`stats.js`) reads first.
+function rebuildOverlandScriptSteps() {
+  const nonHero = u => !u.ishero;
+  const common = { sourceId: 'rebuild', sourceLabel: 'Rebuild', phase: 'buffs',
+    destination: 'BaseUnits[0]', recordValues: true };
+  return [
+    // STAT-FORMULA[rebuild:script:clearOverlandSource]
+    // PROVENANCE[rebuild:script:clearOverlandSource]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:13:cd5b95676a7928d0fa134508
+    statStep({ id: 'rebuild:script:clearOverlandSource', ...common, writes: ['OverlandEnchantmentFlags'],
+      apply: u => { u.OverlandEnchantmentFlags.EncRebuild = false; } }),
+    // STAT-FORMULA[rebuild:script:persistentSource]
+    // PROVENANCE[rebuild:script:persistentSource]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:13:cd5b95676a7928d0fa134508
+    statStep({ id: 'rebuild:script:persistentSource', ...common, writes: ['EnchantmentFlags'],
+      apply: u => { u.EnchantmentFlags.EncRebuild = true; } }),
+    // STAT-FORMULA[rebuild:script:mechanical]
+    // PROVENANCE[rebuild:script:mechanical]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:13:cd5b95676a7928d0fa134508 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/MASTER.CAS@span:1:91aeee371fd040043b4773e6
+    statStep({ id: 'rebuild:script:mechanical', ...common, writes: ['mechanical', 'clergy'], when: nonHero,
+      apply: u => { u.mechanical = true; u.clergy = false; } }),
+    // STAT-FORMULA[rebuild:script:attack]
+    // PROVENANCE[rebuild:script:attack]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:13:cd5b95676a7928d0fa134508
+    statStep({ id: 'rebuild:script:attack', ...common, writes: ['atk'], when: nonHero,
+      apply: u => { u.atk += 2; } }),
+    // STAT-FORMULA[rebuild:script:defense]
+    // PROVENANCE[rebuild:script:defense]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:13:cd5b95676a7928d0fa134508
+    statStep({ id: 'rebuild:script:defense', ...common, writes: ['def'], when: nonHero,
+      apply: u => { u.def += 2; } }),
+    // `SETSTAT(TU,AFArmorPiercing,1,1,1)`: the fifth argument 1 is the global attack flag record.
+    // STAT-FORMULA[rebuild:script:armorPiercing]
+    // PROVENANCE[rebuild:script:armorPiercing]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:13:cd5b95676a7928d0fa134508
+    statStep({ id: 'rebuild:script:armorPiercing', ...common, writes: ['armorPiercing'], when: nonHero,
+      apply: u => { u.armorPiercing = true; } }),
+    // STAT-FORMULA[rebuild:script:illusionImmunity]
+    // PROVENANCE[rebuild:script:illusionImmunity]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:13:cd5b95676a7928d0fa134508
+    statStep({ id: 'rebuild:script:illusionImmunity', ...common, writes: ['illusionImmunity'], when: nonHero,
+      apply: u => { u.illusionImmunity = true; } }),
+    // STAT-FORMULA[rebuild:script:deathImmunity]
+    // PROVENANCE[rebuild:script:deathImmunity]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:13:cd5b95676a7928d0fa134508
+    statStep({ id: 'rebuild:script:deathImmunity', ...common, writes: ['deathImmunity'], when: nonHero,
+      apply: u => { u.deathImmunity = true; } }),
+  ];
+}
+
 // Overland requests precede combat requests in the approved fresh-combat composition.
 // Only implemented cast handlers are constructed; other marked casts remain unresolved cells.
 // One native store implementation, shared by the executor and F279.5's temporary flat
@@ -2272,7 +2354,11 @@ function selectUnitCastExecution(input) {
   const dosDeathRace = ['mom_1.31', 'mom_cp_1.60.00'].includes(input.version)
     && identity.race === 'Death';
   const warlordRustSequence = isWarlordVersion(input.version)
-    && ['spiritLink', 'destiny', 'rust'].some(key => input.markedAbilities?.[key]);
+    && ['spiritLink', 'rust'].some(key => input.markedAbilities?.[key]);
+  // C12.M: a marked Destiny/Apotheosis (both modern builds) or Warlord Rebuild selects native
+  // execution on its own. Each is an overland request with an admitted native store.
+  const modernC12Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    modernC12KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const nativeAbilityDomain = Object.entries(input.innateAbilities || {}).some(([key, value]) =>
     NATIVE_INNATE_KEYS.includes(key) && nativeAbilityIsActive(value)
       && !(key === 'lightningResist' && !isModernVersion(input.version)))
@@ -2427,7 +2513,7 @@ function selectUnitCastExecution(input) {
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
-    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain
+    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -2542,7 +2628,7 @@ function unitCastDomain(input) {
       if ((!dos && key === 'combatSummoned')
           || (dos && ['combatSummoned', 'survivalInstinct', 'charmOfLife'].includes(key))) continue;
       if (isWarlordVersion(input.version)
-        && ((source === 'markedAbilities' && ['sanctify', 'spiritLink', 'destiny', 'rust'].includes(key))
+        && ((source === 'markedAbilities' && ['sanctify', 'spiritLink', 'rust'].includes(key))
           || (source === 'innateAbilities' && MODERN_CUSTOM_ATTRIBUTE_KEYS.includes(key)))) continue;
       if (!dos && source === 'innateAbilities'
           && MODERN_MOVEMENT_COMBAT_KEYS.includes(key)
@@ -2619,6 +2705,8 @@ function unitCastDomain(input) {
       if (warlordFrenzyCastInScope(input.version, source, key)) continue;
       if (warlordRevenantCastInScope(input.version, source, key)) continue;
       if (warlordVampirismCastInScope(input.version, source, key)) continue;
+      // C12.M: Destiny/Apotheosis on both modern builds and Warlord's Rebuild.
+      if (!dos && modernC12KeyInScope(input.version, source, key)) continue;
       // G03.D: the side Blur context on every DOS build, and CoM 1's Blazing March. Neither is a
       // cast and neither writes a record, so no clause stands beside this one for the modern
       // builds: G03.M owns the modern halves of both cells.
@@ -2904,10 +2992,15 @@ function buildUnitCastProgram(version) {
           ...(modern ? { resistMagic: false } : {}),
           ...(modern ? Object.fromEntries(MODERN_C07_CAST_INPUT_KEYS.map(key => [key, false])) : {}),
           ...(modern ? { mislead: false, hierophany: false, soulFlay: false } : {}),
+          // C12.M: [229] is a request on both modern builds and [338] on Warlord. The overland
+          // store and the region-c EncDestiny block, and Rebuild's OLSpell arm, are the only
+          // routes into the record, so neither the flat `buffs:destiny*` writes nor
+          // `buffs:rebuild:cast` may fire from the card's mark.
+          ...(modern ? { destiny: false } : {}),
           ...(isWarlordVersion(version)
             // C11.M clears its two keys for the same reason: each is a request now, and the
             // admitted handler's native write is the only route into the record.
-            ? { sanctify: false, spiritLink: false, destiny: false, rust: false,
+            ? { sanctify: false, spiritLink: false, rust: false, rebuild: false,
               insulation: false, transmuteEquipment: false,
               // F282. Warlord-only, matching `modernC08KeyInScope`'s narrower gate for this key.
               fieryFury: false,
@@ -2933,8 +3026,8 @@ function buildUnitCastProgram(version) {
         // does not — `modernOverlandCastKey` is the one home for that per-build split.
         const overlandRequested = [
           ...(isWarlordVersion(version)
-            ? ['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment', 'vampirism'] : []),
-          'endurance', 'landLinking', 'focusMagic', 'spellLock', 'bloodLust',
+            ? ['sanctify', 'spiritLink', 'transmuteEquipment', 'vampirism'] : []),
+          'endurance', 'landLinking', 'focusMagic', 'spellLock', 'bloodLust', 'destiny', 'rebuild',
         ].some(key => modernOverlandCastKey(version, key) && value.markedAbilities?.[key]);
         const record = { ...seed,
           atk: Math.max(0, parseInt(value.atk) || 0),
@@ -3012,6 +3105,8 @@ function buildUnitCastProgram(version) {
             // C06.M.c. `EncRevenant = 79` is allocated by Warlord's MASTER.CAS alone.
             // C06.M.d. `EncVampirism = 80` likewise (Warlord `MASTER.CAS`).
             ...(isWarlordVersion(version) ? { EncRevenant: false, EncVampirism: false } : {}), EncSanctify: false, EncSpiritLink: false,
+            // C12.M. `EncRebuild = 70` is allocated by Warlord's MASTER.CAS alone.
+            ...(isWarlordVersion(version) ? { EncRebuild: false } : {}),
             EncDestiny: false, EncRust: false, EncMagic: false, EncTrueSight: false, EncBless: false,
             EncHolyArmor: false, EncInvulnerability: false,
             EncUndead: !!seed.undead || !!value.innateAbilities?.undead,
@@ -3067,7 +3162,8 @@ function buildUnitCastProgram(version) {
             vampirism: C06_WARLORD_VAMPIRISM_SPELL,
             sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 },
             spiritLink: { slot: 344, group: 1, enchantment: 95, location: 1 },
-            destiny: { slot: 229, group: 15, enchantment: 57, location: 1 },
+            // C12.M. Apotheosis [229] and Rebuild [338].
+            ...C12_MODERN_SPELLS[version],
             rust: { slot: 88, group: 16, enchantment: 83, location: 255 },
             // C11.M. Both rows are read straight off the shipped `spells.ini`, and each handler
             // re-asserts them before admitting, so a re-tuned record halts rather than silently
@@ -3078,6 +3174,8 @@ function buildUnitCastProgram(version) {
           // builds ship different names and different casting locations for it.
           : { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}), ...(C10B_MODERN_SPELLS[version] || {}), ...(C10C_MODERN_SPELLS[version] || {}),
             bloodLust: C06_BASE_BLOOD_LUST_SPELL,
+            // C12.M. Destiny [229].
+            ...C12_MODERN_SPELLS[version],
             ...(C02_MODERN_SPELLS[version] || {}),
             ...(C10A_MODERN_SPELLS[version] || {}) } },
           persistent: { units: [record] }, calculated: { units: [{}] },
@@ -3209,6 +3307,17 @@ function buildUnitCastProgram(version) {
       if (version === 'com2_1.05.11') {
         result.abilities.bloodLust = !!current.EnchantmentFlags.EncBloodLust;
       }
+      if (modern) {
+        // C12.M: native execution clears the Destiny mark on both modern builds, so the
+        // published ability is the finished aggregate EncDestiny, as Warlord's was already.
+        result.abilities.destiny = !!current.EnchantmentFlags.EncDestiny;
+        // C12.M: Cause Fear's immunity test reads Death Immunity off BaseUnits (0x5B1D1C,
+        // `CoM2 binary - combat flow.md`, *Cause Fear uses a base-record immunity gate*), so
+        // native execution publishes the permanent record the run left. Before this the value was
+        // the card's supplied flag alone; the permanent record differs from it only where a
+        // permanent writer ran, which is Rebuild's OLSpell arm (`rebuild:script:deathImmunity`).
+        result.baseDeathImmunity = !!base(state).deathImmunity;
+      }
       if (isCoM1Version(version)) {
         result.abilities.bloodLust = !!(current.enchantments & 0x0004);
       }
@@ -3221,7 +3330,16 @@ function buildUnitCastProgram(version) {
         result.noHealing = result.noHealing
           || !!base(state).CombatEnchantmentFlags.EncNoHeal;
         result.abilities.spiritLink = !!current.EnchantmentFlags.EncSpiritLink;
-        result.abilities.destiny = !!current.EnchantmentFlags.EncDestiny;
+        // C12.M: the published Rebuild ability is the finished aggregate EncRebuild, which
+        // OLSpell's permanent generic write keeps on every pass. Its package is already on the
+        // permanent record (`rebuild:script:*`), so combat reads those fields rather than
+        // re-deriving them from this flag (`applyRebuildEffects` returns early on a native unit).
+        result.abilities.rebuild = !!current.EnchantmentFlags.EncRebuild;
+        // C12.M: Clergy is the Custom19 scalar's value 2, and Rebuild's `SCustomAttribute := 1`
+        // ends it on the permanent record. The flat publication echoes the card's innate value,
+        // so native execution publishes the record's instead, where the card stated it or the
+        // record holds it (the `POSITIONED_GRANT_WRITES` read-back rule, `stats.js`).
+        if (current.clergy || 'clergy' in result.abilities) result.abilities.clergy = !!current.clergy;
         // C08.M: Fiery Fury's base-Fantastic arm grants First Strike after the chain
         // (`applyFieryFuryEffects`, `combat_effects.js`), and that grant reads the *published*
         // ability. Native execution clears the mark, so without this the admitted cast would lose
@@ -3249,6 +3367,8 @@ function buildUnitCastProgram(version) {
     { destination: modern ? 'BaseUnits[0]' : 'persistent' });
   if (modern) {
     const modernReads = () => ({ persistent: ['units'], calculated: ['units'], external: ['isCombat'] });
+    // C12.M: [229]'s name per build (`spells.ini` [229] `Name=`), for the steps the cast makes.
+    const destinyLabel = isWarlordVersion(version) ? 'Apotheosis' : 'Destiny';
     const requiredSelectedStep = (phase, id) => {
       const step = selected(candidate => candidate.phase === phase && candidate.id === id)[0];
       if (!step) throw new Error(`required ${phase}:${id} template step is missing`);
@@ -3264,23 +3384,25 @@ function buildUnitCastProgram(version) {
         ['EnchantmentFlags'], u => { if (u.fantastic) u.EnchantmentFlags.EncMagic = true; }),
         sourceId: 'fantastic', sourceLabel: 'Fantastic magical weapon',
         sourceOrder: step.sourceOrder }, step] : [step])
-      .flatMap(step => isWarlordVersion(version) && step.id === 'destiny' ? [
+      // C12.M: the region-c EncDestiny block is the shared binary's, so both modern builds take
+      // these four permanent writes at its position; only the display name differs.
+      .flatMap(step => step.id === 'destiny' ? [
         // STAT-FORMULA[destiny:permanent:destiny]
-        // PROVENANCE[destiny:permanent:destiny]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:19:e90777a680ce0ccd0df5ea87
+        // PROVENANCE[destiny:permanent:destiny]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:19:e90777a680ce0ccd0df5ea87
         statStep({ id: 'destiny:permanent:destiny',
           ...requiredSelectedStep('buffs', 'destiny'),
           id: 'destiny:permanent:destiny', sourceId: 'destiny', phase: 'c', destination: 'BaseUnits[0]' }),
         // STAT-FORMULA[destiny:permanent:destiny:supernatural]
-        // PROVENANCE[destiny:permanent:destiny:supernatural]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:19:e90777a680ce0ccd0df5ea87
+        // PROVENANCE[destiny:permanent:destiny:supernatural]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:19:e90777a680ce0ccd0df5ea87
         statStep({ id: 'destiny:permanent:destiny:supernatural',
           ...requiredSelectedStep('buffs', 'destiny:supernatural'),
           id: 'destiny:permanent:destiny:supernatural', sourceId: 'destiny', phase: 'c', destination: 'BaseUnits[0]' }),
         // STAT-FORMULA[destiny:permanent:experience]
-        // PROVENANCE[destiny:permanent:experience]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:8:62eca77040eb653b523e1598
-        statStep({ id: 'destiny:permanent:experience', sourceId: 'destiny', sourceLabel: 'Apotheosis',
+        // PROVENANCE[destiny:permanent:experience]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:8:62eca77040eb653b523e1598
+        statStep({ id: 'destiny:permanent:experience', sourceId: 'destiny', sourceLabel: destinyLabel,
           phase: 'c', destination: 'BaseUnits[0]', writes: ['experience'], apply: u => { u.experience = 0; } }),
         // STAT-FORMULA[destiny:permanent:destiny:level]
-        // PROVENANCE[destiny:permanent:destiny:level]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:19:e90777a680ce0ccd0df5ea87
+        // PROVENANCE[destiny:permanent:destiny:level]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:19:e90777a680ce0ccd0df5ea87
         statStep({ id: 'destiny:permanent:destiny:level',
           ...requiredSelectedStep('buffs', 'destiny:level'),
           id: 'destiny:permanent:destiny:level', sourceId: 'destiny', phase: 'c', destination: 'BaseUnits[0]' }),
@@ -3530,6 +3652,96 @@ function buildUnitCastProgram(version) {
         finishOverlandRequest(state, request, spell.slot);
       });
     }
+    // C12.M hoists [229]'s overland arm out of the Warlord branch. The slot-229 continuation
+    // (`F276-source.evidence.md`, $5C4E57..$5C4F12) and `RemoveNormalUniteffects` ($5C4328) are
+    // in the one `Caster.exe` both builds ship, and neither build's OLSpell has a slot-229 arm,
+    // so base CoM2's Destiny takes the same sequence Warlord's Apotheosis already took.
+    // F276-source.evidence.md reconstructs these fourteen stores in this exact order.
+    make('apotheosis.removeNormalUnitEffects', () => {
+      return [
+      // STAT-FORMULA[apotheosis:clear:EncHeroism]
+      // PROVENANCE[apotheosis:clear:EncHeroism]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+      statStep({ id: 'apotheosis:clear:EncHeroism', sourceId: 'destiny', sourceLabel: destinyLabel,
+        phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+        apply: u => { u.OverlandEnchantmentFlags.EncHeroism = false; } }),
+      // STAT-FORMULA[apotheosis:clear:EncHolyWeapon]
+      // PROVENANCE[apotheosis:clear:EncHolyWeapon]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+      statStep({ id: 'apotheosis:clear:EncHolyWeapon', sourceId: 'destiny', sourceLabel: destinyLabel,
+        phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+        apply: u => { u.OverlandEnchantmentFlags.EncHolyWeapon = false; } }),
+      // STAT-FORMULA[apotheosis:clear:EncHolyArmor]
+      // PROVENANCE[apotheosis:clear:EncHolyArmor]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+      statStep({ id: 'apotheosis:clear:EncHolyArmor', sourceId: 'destiny', sourceLabel: destinyLabel,
+        phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+        apply: u => { u.OverlandEnchantmentFlags.EncHolyArmor = false; } }),
+      // STAT-FORMULA[apotheosis:clear:EncFlameBlade]
+      // PROVENANCE[apotheosis:clear:EncFlameBlade]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+      statStep({ id: 'apotheosis:clear:EncFlameBlade', sourceId: 'destiny', sourceLabel: destinyLabel,
+        phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+        apply: u => { u.OverlandEnchantmentFlags.EncFlameBlade = false; } }),
+      // STAT-FORMULA[apotheosis:clear:EncCCBreath]
+      // PROVENANCE[apotheosis:clear:EncCCBreath]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+      statStep({ id: 'apotheosis:clear:EncCCBreath', sourceId: 'destiny', sourceLabel: destinyLabel,
+        phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+        apply: u => { u.OverlandEnchantmentFlags.EncCCBreath = false; } }),
+      // STAT-FORMULA[apotheosis:clear:EncCCFlight]
+      // PROVENANCE[apotheosis:clear:EncCCFlight]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+      statStep({ id: 'apotheosis:clear:EncCCFlight', sourceId: 'destiny', sourceLabel: destinyLabel,
+        phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+        apply: u => { u.OverlandEnchantmentFlags.EncCCFlight = false; } }),
+      // STAT-FORMULA[apotheosis:clear:EncCCArmor]
+      // PROVENANCE[apotheosis:clear:EncCCArmor]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+      statStep({ id: 'apotheosis:clear:EncCCArmor', sourceId: 'destiny', sourceLabel: destinyLabel,
+        phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+        apply: u => { u.OverlandEnchantmentFlags.EncCCArmor = false; } }),
+      // STAT-FORMULA[apotheosis:clear:EncOrihalcon]
+      // PROVENANCE[apotheosis:clear:EncOrihalcon]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+      statStep({ id: 'apotheosis:clear:EncOrihalcon', sourceId: 'destiny', sourceLabel: destinyLabel,
+        phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+        apply: u => { u.OverlandEnchantmentFlags.EncOrihalcon = false; } }),
+      // STAT-FORMULA[apotheosis:clear:EncAnimated]
+      // PROVENANCE[apotheosis:clear:EncAnimated]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+      statStep({ id: 'apotheosis:clear:EncAnimated', sourceId: 'destiny', sourceLabel: destinyLabel,
+        phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+        apply: u => { u.OverlandEnchantmentFlags.EncAnimated = false; } }),
+      // STAT-FORMULA[apotheosis:clear:EncMithril]
+      // PROVENANCE[apotheosis:clear:EncMithril]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+      statStep({ id: 'apotheosis:clear:EncMithril', sourceId: 'destiny', sourceLabel: destinyLabel,
+        phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+        apply: u => { u.OverlandEnchantmentFlags.EncMithril = false; } }),
+      // STAT-FORMULA[apotheosis:clear:EncAdamant]
+      // PROVENANCE[apotheosis:clear:EncAdamant]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+      statStep({ id: 'apotheosis:clear:EncAdamant', sourceId: 'destiny', sourceLabel: destinyLabel,
+        phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+        apply: u => { u.OverlandEnchantmentFlags.EncAdamant = false; } }),
+      // STAT-FORMULA[apotheosis:clear:EncMagic]
+      // PROVENANCE[apotheosis:clear:EncMagic]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+      statStep({ id: 'apotheosis:clear:EncMagic', sourceId: 'destiny', sourceLabel: destinyLabel,
+        phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+        apply: u => { u.OverlandEnchantmentFlags.EncMagic = false; } }),
+        // STAT-FORMULA[apotheosis:experience]
+        // PROVENANCE[apotheosis:experience]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+        statStep({ id: 'apotheosis:experience', sourceId: 'destiny', sourceLabel: destinyLabel,
+          phase: 'buffs', writes: ['experience'], apply: u => { u.experience = 0; } }),
+        // STAT-FORMULA[apotheosis:level]
+        // PROVENANCE[apotheosis:level]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
+        statStep({ id: 'apotheosis:level', sourceId: 'destiny', sourceLabel: destinyLabel,
+          phase: 'buffs', writes: ['level'], apply: u => { u.level = 'normal'; } }),
+      ];
+    }, base,
+    { destination: 'BaseUnits[0]' });
+    // STAT-FORMULA[destiny:overlandSource]
+    // PROVENANCE[destiny:overlandSource]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F250.2.overland-store.reconstruction.md@span:25:a2f2e4e39294350d4cf34f65
+    const destinyOverlandSource = statStep({ id: 'destiny:overlandSource', sourceId: 'destiny',
+      sourceLabel: destinyLabel, phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+      apply: u => { u.OverlandEnchantmentFlags.EncDestiny = true; } });
+    installOverlandHandler('destiny', 'EncDestiny',
+      C12_MODERN_SPELLS[version].destiny, destinyOverlandSource, (state, request) => {
+        invokeCastRoutine(state, routines, 'apotheosis.removeNormalUnitEffects', {}, request);
+        localOverlandRecalculation(state, request); // slot 229's extra $5C4F00 call
+        localOverlandRecalculation(state, request); // shared $5C5032 call
+        finishOverlandRequest(state, request, 229);
+      });
     if (isWarlordVersion(version)) {
       combatScriptSteps = (state, args, request) => [...rustPermanentClearSteps(request),
         ...revenantScriptSteps(version, request)];
@@ -3593,6 +3805,8 @@ function buildUnitCastProgram(version) {
         // (the permanent record). The permanent generic EncUndead is the store the flat path
         // already positions as `vampirism:undeadCast`, so it is reused rather than spelt twice.
         if (request && request.key === 'vampirism') return vampirismOverlandScriptSteps(version);
+        // C12.M: Rebuild's OLSpell arm. Its store is the generic one, as Spirit Link's is.
+        if (request && request.key === 'rebuild') return rebuildOverlandScriptSteps();
         if (!request || request.key !== 'spiritLink') return [];
         let wasFantastic = false;
         return [
@@ -3639,92 +3853,6 @@ function buildUnitCastProgram(version) {
         { slot: 344, group: 1, enchantment: 95 }, spiritLinkOverlandSource, (state, request) => {
           localOverlandRecalculation(state, request);
           finishOverlandRequest(state, request, 344);
-        });
-      // F276-source.evidence.md reconstructs these fourteen stores in this exact order.
-      make('apotheosis.removeNormalUnitEffects', () => {
-        return [
-        // STAT-FORMULA[apotheosis:clear:EncHeroism]
-        // PROVENANCE[apotheosis:clear:EncHeroism]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
-        statStep({ id: 'apotheosis:clear:EncHeroism', sourceId: 'destiny', sourceLabel: 'Apotheosis',
-          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
-          apply: u => { u.OverlandEnchantmentFlags.EncHeroism = false; } }),
-        // STAT-FORMULA[apotheosis:clear:EncHolyWeapon]
-        // PROVENANCE[apotheosis:clear:EncHolyWeapon]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
-        statStep({ id: 'apotheosis:clear:EncHolyWeapon', sourceId: 'destiny', sourceLabel: 'Apotheosis',
-          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
-          apply: u => { u.OverlandEnchantmentFlags.EncHolyWeapon = false; } }),
-        // STAT-FORMULA[apotheosis:clear:EncHolyArmor]
-        // PROVENANCE[apotheosis:clear:EncHolyArmor]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
-        statStep({ id: 'apotheosis:clear:EncHolyArmor', sourceId: 'destiny', sourceLabel: 'Apotheosis',
-          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
-          apply: u => { u.OverlandEnchantmentFlags.EncHolyArmor = false; } }),
-        // STAT-FORMULA[apotheosis:clear:EncFlameBlade]
-        // PROVENANCE[apotheosis:clear:EncFlameBlade]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
-        statStep({ id: 'apotheosis:clear:EncFlameBlade', sourceId: 'destiny', sourceLabel: 'Apotheosis',
-          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
-          apply: u => { u.OverlandEnchantmentFlags.EncFlameBlade = false; } }),
-        // STAT-FORMULA[apotheosis:clear:EncCCBreath]
-        // PROVENANCE[apotheosis:clear:EncCCBreath]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
-        statStep({ id: 'apotheosis:clear:EncCCBreath', sourceId: 'destiny', sourceLabel: 'Apotheosis',
-          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
-          apply: u => { u.OverlandEnchantmentFlags.EncCCBreath = false; } }),
-        // STAT-FORMULA[apotheosis:clear:EncCCFlight]
-        // PROVENANCE[apotheosis:clear:EncCCFlight]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
-        statStep({ id: 'apotheosis:clear:EncCCFlight', sourceId: 'destiny', sourceLabel: 'Apotheosis',
-          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
-          apply: u => { u.OverlandEnchantmentFlags.EncCCFlight = false; } }),
-        // STAT-FORMULA[apotheosis:clear:EncCCArmor]
-        // PROVENANCE[apotheosis:clear:EncCCArmor]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
-        statStep({ id: 'apotheosis:clear:EncCCArmor', sourceId: 'destiny', sourceLabel: 'Apotheosis',
-          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
-          apply: u => { u.OverlandEnchantmentFlags.EncCCArmor = false; } }),
-        // STAT-FORMULA[apotheosis:clear:EncOrihalcon]
-        // PROVENANCE[apotheosis:clear:EncOrihalcon]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
-        statStep({ id: 'apotheosis:clear:EncOrihalcon', sourceId: 'destiny', sourceLabel: 'Apotheosis',
-          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
-          apply: u => { u.OverlandEnchantmentFlags.EncOrihalcon = false; } }),
-        // STAT-FORMULA[apotheosis:clear:EncAnimated]
-        // PROVENANCE[apotheosis:clear:EncAnimated]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
-        statStep({ id: 'apotheosis:clear:EncAnimated', sourceId: 'destiny', sourceLabel: 'Apotheosis',
-          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
-          apply: u => { u.OverlandEnchantmentFlags.EncAnimated = false; } }),
-        // STAT-FORMULA[apotheosis:clear:EncMithril]
-        // PROVENANCE[apotheosis:clear:EncMithril]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
-        statStep({ id: 'apotheosis:clear:EncMithril', sourceId: 'destiny', sourceLabel: 'Apotheosis',
-          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
-          apply: u => { u.OverlandEnchantmentFlags.EncMithril = false; } }),
-        // STAT-FORMULA[apotheosis:clear:EncAdamant]
-        // PROVENANCE[apotheosis:clear:EncAdamant]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
-        statStep({ id: 'apotheosis:clear:EncAdamant', sourceId: 'destiny', sourceLabel: 'Apotheosis',
-          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
-          apply: u => { u.OverlandEnchantmentFlags.EncAdamant = false; } }),
-        // STAT-FORMULA[apotheosis:clear:EncMagic]
-        // PROVENANCE[apotheosis:clear:EncMagic]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
-        statStep({ id: 'apotheosis:clear:EncMagic', sourceId: 'destiny', sourceLabel: 'Apotheosis',
-          phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
-          apply: u => { u.OverlandEnchantmentFlags.EncMagic = false; } }),
-          // STAT-FORMULA[apotheosis:experience]
-          // PROVENANCE[apotheosis:experience]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
-          statStep({ id: 'apotheosis:experience', sourceId: 'destiny', sourceLabel: 'Apotheosis',
-            phase: 'buffs', writes: ['experience'], apply: u => { u.experience = 0; } }),
-          // STAT-FORMULA[apotheosis:level]
-          // PROVENANCE[apotheosis:level]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F276-apotheosis.reconstruction.md@span:17:f7ad925e167fcb15d5bac84c
-          statStep({ id: 'apotheosis:level', sourceId: 'destiny', sourceLabel: 'Apotheosis',
-            phase: 'buffs', writes: ['level'], apply: u => { u.level = 'normal'; } }),
-        ];
-      }, base,
-      { destination: 'BaseUnits[0]' });
-      // STAT-FORMULA[destiny:overlandSource]
-      // PROVENANCE[destiny:overlandSource]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F250.2.overland-store.reconstruction.md@span:25:a2f2e4e39294350d4cf34f65
-      const destinyOverlandSource = statStep({ id: 'destiny:overlandSource', sourceId: 'destiny',
-        sourceLabel: 'Apotheosis', phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
-        apply: u => { u.OverlandEnchantmentFlags.EncDestiny = true; } });
-      installOverlandHandler('destiny', 'EncDestiny',
-        { slot: 229, group: 15, enchantment: 57 }, destinyOverlandSource, (state, request) => {
-          invokeCastRoutine(state, routines, 'apotheosis.removeNormalUnitEffects', {}, request);
-          localOverlandRecalculation(state, request); // slot 229's extra $5C4F00 call
-          localOverlandRecalculation(state, request); // shared $5C5032 call
-          finishOverlandRequest(state, request, 229);
         });
       // STAT-FORMULA[rust:combatSource]
       // PROVENANCE[rust:combatSource]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/F250.2.combat.reconstruction.md@span:26:9e097ad3a0b501e61a0fab92
@@ -3812,6 +3940,22 @@ function buildUnitCastProgram(version) {
         vampirismOverlandSource, (state, request) => {
           localOverlandRecalculation(state, request); // shared $5C5032 call
           finishOverlandRequest(state, request, C06_WARLORD_VAMPIRISM_SPELL.slot);
+        });
+      // C12.M: Rebuild, an overland group-1 cast whose record is [344] Spirit Link's shape, so it
+      // takes Spirit Link's sequence: the generic overland store (group 1, no Fantastic refusal,
+      // the overland/combat duplicate test), then the single local `$5C5032` recalculation (slot
+      // 338 is neither 229 nor 168), then OLSpell's arm (`rebuildOverlandScriptSteps`) and the
+      // common tail. The UnitCalcPre `!NOREBUILD!` block that re-sets the overland flag each pass
+      // only feeds that duplicate test, which no second request in one run reaches.
+      // STAT-FORMULA[rebuild:overlandSource]
+      // PROVENANCE[rebuild:overlandSource]: VERIFIED versions=com2_warlord_1.5.12.9; sources=TABLE=Reference docs/Script source/Warlord 1.5.12.9/spells.ini@span:19:402a947b018b20a37cf8169f | Reference docs/Caster binary/F250.2.overland-store.reconstruction.md@span:25:a2f2e4e39294350d4cf34f65
+      const rebuildOverlandSource = statStep({ id: 'rebuild:overlandSource', sourceId: 'rebuild',
+        sourceLabel: 'Rebuild', phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+        apply: u => { u.OverlandEnchantmentFlags.EncRebuild = true; } });
+      installOverlandHandler('rebuild', 'EncRebuild', C12_MODERN_SPELLS[version].rebuild,
+        rebuildOverlandSource, (state, request) => {
+          localOverlandRecalculation(state, request); // shared $5C5032 call
+          finishOverlandRequest(state, request, C12_MODERN_SPELLS[version].rebuild.slot);
         });
     }
 
@@ -5862,6 +6006,11 @@ function qualifyUnitCastInputs(input, program) {
         reason: 'The marked record write is preserved by flat execution; native cast request construction is not migrated',
         evidence: 'Calculator/stats_identity.js marked record writes and Reference docs/DOS reconstructed/combat.c' };
     } else if (cell.category === 'markedAbilities'
+        && modernC12KeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
+      // C12.M: the build's own record, and the source of each write the request makes.
+      program.coverage[cell.key] = { implemented: true, evidence: modernC12Evidence(input.version,
+        cell.key.split(':')[1]) };
+    } else if (cell.category === 'markedAbilities'
         && ['undead', 'teleporting', 'mislead', 'hierophany', 'soulFlay'].includes(cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/F279.4.migration-plan.md' };
@@ -5874,7 +6023,7 @@ function qualifyUnitCastInputs(input, program) {
         [`markedAbilities:${key}`, `innateAbilities:${key}`]) : []),
       ...(isWarlordVersion(input.version) ? ['markedAbilities:sanctify', 'innateAbilities:clergy',
         'innateAbilities:mechanical', 'innateAbilities:sapiens',
-        'markedAbilities:spiritLink', 'markedAbilities:destiny', 'markedAbilities:rust',
+        'markedAbilities:spiritLink', 'markedAbilities:rust',
         'markedAbilities:lavaSmelterResistElements', 'markedAbilities:lavaSmelterElementalArmor'] : [])].includes(cell.key)
       || /^(?:markedAbilities|innateAbilities):(?:combatSummoned|survivalInstinct|charmOfLife)$/.test(cell.key)
       || (cell.key.startsWith('input:') && inputRoots.has(cell.key.slice(6).split('.')[0]))) {

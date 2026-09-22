@@ -484,9 +484,19 @@ function runF23Checks(ctx) {
     assertClose(animated.chance, 0.8,
       `[${fearSourceHalf}] ` + ('F23 CoM2 Animated-derived Death Immunity still rolls against Cause Fear'));
 
+    // C12.M: a non-hero's Rebuild is not a recalculation-only grant. OLSpell's arm writes
+    // `SETSTAT(TU,ADeathImmunity,1,1)`, selector 1, the permanent record the 0x5B1D1C gate reads,
+    // and native execution now carries that write. The hero half is UnitCalcPre's selector-0
+    // re-application, calculated only, and still rolls (flat path; B01.Mh/H01 own heroes).
     const rebuild = fearedChance('com2_warlord_1.5.12.9', { markedAbilities: { rebuild: true } });
-    assertClose(rebuild.chance, 0.8,
-      `[${fearSourceHalf}] ` + ('F23 Warlord Rebuild-derived Death Immunity still rolls against Cause Fear'));
+    assertEqual(rebuild.feared.baseDeathImmunity, true,
+      `[${fearSourceHalf}] ` + ('F23 Warlord non-hero Rebuild writes base Death Immunity'));
+    assertClose(rebuild.chance, 0,
+      `[${fearSourceHalf}] ` + ('F23 Warlord non-hero Rebuild Death Immunity skips Cause Fear'));
+    const heroRebuild = fearedChance('com2_warlord_1.5.12.9', { unitType: 'hero',
+      markedAbilities: { rebuild: true } });
+    assertClose(heroRebuild.chance, 0.8,
+      `[${fearSourceHalf}] ` + ('F23 Warlord hero Rebuild-derived Death Immunity still rolls against Cause Fear'));
 
     const divineProtection = fearedChance('com2_warlord_1.5.12.9', {
       markedAbilities: { divineProtection: true },

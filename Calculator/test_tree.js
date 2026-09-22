@@ -405,6 +405,7 @@ const TEST_TREE = [
           'destinyRangedDoublesBaseCoM2',
           'destinyResistanceAndHpCoM2',
           'destinyThrownDoublesCoM2',
+          'destinyRefusedOnPermanentFantasticCoM2',
           'badMoonSkipsDestinyPermanentFantasticCoM2',
           'goodMoonSkipsDestinyPermanentFantasticCoM2',
           'natureConjunctionSeesDestinyPermanentFantasticCoM2',
@@ -948,6 +949,8 @@ const TEST_TREE = [
           'rebuildDeathImmunityWarlord',
           'rebuildIllusionImmunityWarlord',
           'rebuildMechanicalTooLateForArtificerWarlord',
+          'rebuildBaseDeathImmunitySkipsCauseFearWarlord',
+          'rebuildEndsClergyForSanctifyWarlord',
         ],
       },
       {
