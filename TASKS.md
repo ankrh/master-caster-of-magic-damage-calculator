@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 26 | **C06.D** | Blood Lust, CoM 1. Needs F329; exact cell and acceptance remain in the filed plan. |
 | 27 | **C06.M.b** | Warlord Frenzy alias, literal Blood Lust write and combat-origin No Heal. Split out of C06.M. |
 | 28 | **C06.M.c** | Warlord Revenant cast, permanent Undead write and calculated package. Split out of C06.M. |
 | 29 | **C06.M.d** | Warlord Vampirism overland cast, repeated Undead writes and late readers. Split out of C06.M. |

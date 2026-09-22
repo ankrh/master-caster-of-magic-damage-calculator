@@ -651,10 +651,11 @@ const CAST_REQUEST_CHAINS = Object.freeze({
   // There is deliberately no modern entry - the modern admission is unlocated and C05.c.M is
   // blocked on it, so a modern card marking the key keeps selecting flat execution.
   // C10.b/c/d.D place Focus Magic, Spell Lock and Mystic Surge after Haste in the beneficial
-  // source-step chain. F326-F328 prove each spell-local write and continuation but do not rank
-  // sibling casts; these relative positions are the manifest's ruling. Mystic Surge's opaque
-  // helper is not sampled, so no invented random grant participates in this order.
-  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'focusMagic', 'spellLock', 'mysticSurge', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'endurance', 'lionheart', 'landLinking', 'animated', 'flameBlade', 'undead', 'shatter', 'weakness', 'blackSleep', 'vertigo', 'mindStorm', 'warpAttack', 'warpDefense', 'warpResist']),
+  // source-step chain. C06.D places literal Blood Lust beside them. F326-F329 prove each
+  // spell-local write and continuation but do not rank sibling casts; these relative positions
+  // are the manifest's ruling. Mystic Surge's opaque helper is not sampled, so no invented random
+  // grant participates in this order.
+  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'focusMagic', 'spellLock', 'mysticSurge', 'bloodLust', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'endurance', 'lionheart', 'landLinking', 'animated', 'flameBlade', 'undead', 'shatter', 'weakness', 'blackSleep', 'vertigo', 'mindStorm', 'warpAttack', 'warpDefense', 'warpResist']),
   // C08.M adds the modern blade/wind pair, and Warlord's Fiery Fury beside them. Guardian Wind
   // leads for the same reason it does on the DOS chains — its origin row is `immunities`. Flame
   // Blade and Fiery Fury are `buffs`, and the fury precedes the blade because the script's

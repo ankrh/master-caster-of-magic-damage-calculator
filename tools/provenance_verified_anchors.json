@@ -428,5 +428,6 @@
   "holyWeapon:overlandSource": "8f4372c6c30fb6358598505f393017a2600f30a1c81fe83cd7a1a8cf2dec40d5",
   "bloodLust:baseUndead": "501575e18822fffe1ceef3eb7c365616a66103b177dd9d3dcf8280426669e609",
   "bloodLust:currentUndead": "501575e18822fffe1ceef3eb7c365616a66103b177dd9d3dcf8280426669e609",
-  "bloodLust:overlandSource": "1cde17de5e86e33f72fc6fc55adca6a9fd96b8d5ab3f5291605e1dc80e73c7b5"
+  "bloodLust:overlandSource": "1cde17de5e86e33f72fc6fc55adca6a9fd96b8d5ab3f5291605e1dc80e73c7b5",
+  "bloodLust:cast": "86c42a14c40ef839ade93d774ef5a4d9f1725750f8ac27c2a18d339ca60977a5"
 }

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="680" viewBox="0 0 1120 680" role="img" aria-labelledby="title desc">
+  <title id="title">C06.D CoM 1 Blood Lust cast flow</title>
+  <desc id="desc">The selected request passes the controller and three-carrier gate, writes the battle carrier, then runs aggregation, constructor and battlefield effects. Blood Lust creates a permanent Undead mutation and the later combat normalization grants the Undead immunity package.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L10,3 L0,6 Z" fill="#64748b"/></marker>
+    <style>
+      .box{rx:14;fill:#f8fafc;stroke:#334155;stroke-width:2}.native{fill:#ecfeff;stroke:#0891b2}.persist{fill:#fef3c7;stroke:#d97706}.late{fill:#f0fdf4;stroke:#16a34a}.refuse{fill:#fef2f2;stroke:#dc2626}.t{font:15px system-ui,sans-serif;fill:#0f172a}.h{font:bold 18px system-ui,sans-serif;fill:#0f172a}.small{font:13px system-ui,sans-serif;fill:#475569}.line{stroke:#64748b;stroke-width:2;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1120" height="680" fill="#ffffff"/>
+  <text x="50" y="45" class="h">CoM 1 Blood Lust — literal cast, retained mutation, late readers</text>
+
+  <rect class="box" x="50" y="80" width="250" height="90"/>
+  <text class="h" x="70" y="110">unitCastRequests</text>
+  <text class="t" x="70" y="138">marked bloodLust → request</text>
+  <text class="small" x="70" y="158">CoM 1 only; MoM bit 0x0004 is Berserk</text>
+
+  <rect class="box native" x="385" y="70" width="340" height="120"/>
+  <text class="h" x="405" y="101">bloodLust.admit</text>
+  <text class="t" x="405" y="130">controller_idx = 0</text>
+  <text class="t" x="405" y="153">(persistent | item | battle) &amp; 0x0004 = 0</text>
+  <text class="small" x="405" y="176">No extra already-Undead refusal</text>
+  <path class="line" d="M300 125 H385"/>
+
+  <rect class="box refuse" x="805" y="75" width="265" height="105"/>
+  <text class="h" x="825" y="107">Refused request</text>
+  <text class="t" x="825" y="136">No writer, continuation, or replay</text>
+  <text class="small" x="825" y="160">Also catches an occupied repeat</text>
+  <path class="line" d="M725 105 H805"/>
+
+  <rect class="box native" x="50" y="255" width="250" height="100"/>
+  <text class="h" x="70" y="287">bloodLust.write</text>
+  <text class="t" x="70" y="316">calculated.enchantments |= 0x0004</text>
+  <text class="small" x="70" y="339">Battle layer; persistent carrier unchanged</text>
+  <path class="line" d="M555 190 V225 H175 V255"/>
+
+  <rect class="box" x="385" y="250" width="260" height="110"/>
+  <text class="h" x="405" y="282">Visible continuation</text>
+  <text class="t" x="405" y="311">dos.cast.aggregation</text>
+  <text class="t" x="405" y="334">constructor → battlefield effects</text>
+  <text class="small" x="405" y="354">Opaque callees receive no invented behavior</text>
+  <path class="line" d="M300 305 H385"/>
+
+  <rect class="box persist" x="730" y="245" width="340" height="125"/>
+  <text class="h" x="750" y="277">BU_Apply_Specials(B &amp; ~P)</text>
+  <text class="t" x="750" y="306">local mutation |= UM_UNDEAD</text>
+  <text class="t" x="750" y="330">persistent.mutations |= 0x20</text>
+  <text class="small" x="750" y="353">Same invocation reaches the Undead block</text>
+  <path class="line" d="M645 305 H730"/>
+
+  <rect class="box persist" x="50" y="455" width="300" height="115"/>
+  <text class="h" x="70" y="487">Repeated recalculation</text>
+  <text class="t" x="70" y="516">Reads persistent UM_UNDEAD</text>
+  <text class="t" x="70" y="540">Does not replay bloodLust.write</text>
+  <path class="line" d="M900 370 V410 H200 V455"/>
+
+  <rect class="box late" x="430" y="445" width="300" height="135"/>
+  <text class="h" x="450" y="478">Published identity</text>
+  <text class="t" x="450" y="507">Fantastic + Death race</text>
+  <text class="t" x="450" y="531">bloodLust from battle carrier</text>
+  <text class="small" x="450" y="558">The request mark remains cleared</text>
+  <path class="line" d="M350 512 H430"/>
+
+  <rect class="box late" x="810" y="440" width="260" height="145"/>
+  <text class="h" x="830" y="473">Late combat readers</text>
+  <text class="t" x="830" y="502">Undead state</text>
+  <text class="t" x="830" y="526">Death / Cold / Illusion immunity</text>
+  <text class="t" x="830" y="550">Blood Lust melee doubling</text>
+  <path class="line" d="M730 512 H810"/>
+
+  <text class="small" x="50" y="640">Red is a terminal refusal. Amber is retained engine state. Green is observable publication/consumption. The temporary whole-run flat fallback remains scheduled for F279.5 removal outside this qualified CoM 1 domain.</text>
+</svg>

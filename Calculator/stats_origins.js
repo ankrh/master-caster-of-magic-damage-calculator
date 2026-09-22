@@ -285,7 +285,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   ],
   bloodLust: [
     { origin: 'buffs', versions: SCOPE_COM_PLUS,
-      producers: ['cast:Blood Lust writes its flag on the unit'] },
+      producers: ['cast:version-specific Blood Lust/Frenzy source routes'] },
   ],
   bloodSucker: [
     { origin: 'template', versions: SCOPE_WARLORD,

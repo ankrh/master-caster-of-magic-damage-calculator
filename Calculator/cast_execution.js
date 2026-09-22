@@ -1068,6 +1068,12 @@ function dosC10cKeyInScope(version, source, key) {
 function dosC10dKeyInScope(version, source, key) {
   return isCoM1Version(version) && source === 'markedAbilities' && key === 'mysticSurge';
 }
+// C06.D. CoM 1's SPELLDAT record 179 is the literal Blood Lust spell. F329 binds its
+// class-1 player admission, three-carrier 0x0004 collision, battle-layer write and the
+// constructor-before-battlefield continuation. MoM reuses the same bit for Berserk.
+function dosC06KeyInScope(version, source, key) {
+  return isCoM1Version(version) && source === 'markedAbilities' && key === 'bloodLust';
+}
 // C10.a.M: the modern half of the same cell, and it is the **better evidenced of the two**, which
 // is the row's finding. Its DOS sibling has no located record at all and inherits its admission as
 // convention; here `spells.ini` [77] Haste is present in both shipped files and supplies the four
@@ -2270,6 +2276,8 @@ function selectUnitCastExecution(input) {
     dosC10cKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const dosC10dDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     dosC10dKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  const dosC06Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    dosC06KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // C10.a.M: the modern counterpart, the same key off each build's own [77] record. The control is
   // the same plain boolean, so `contextValueIsActive` is again the right reader.
   const modernC10aDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
@@ -2301,7 +2309,7 @@ function selectUnitCastExecution(input) {
     || (isWarlordVersion(input.version) && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
-    || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
+    || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
     || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || dosG04Domain || modernG04Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -2484,6 +2492,8 @@ function unitCastDomain(input) {
       if (dos && dosC10cKeyInScope(input.version, source, key)) continue;
       // C10.d.D: CoM 1 Mystic Surge's named class-1 route. Its random helper is kept opaque.
       if (dos && dosC10dKeyInScope(input.version, source, key)) continue;
+      // C06.D: CoM 1's named Blood Lust route. MoM's numeric alias remains Berserk.
+      if (dos && dosC06KeyInScope(input.version, source, key)) continue;
       // C10.a.M: the same key on the two modern builds, each off its own `spells.ini` [77] row.
       if (!dos && modernC10aKeyInScope(input.version, source, key)) continue;
       if (!dos && modernC10bKeyInScope(input.version, source, key)) continue;
@@ -2760,7 +2770,10 @@ function buildUnitCastProgram(version) {
           // C10.d.D: CoM 1's fixed Mystic Surge carrier is written only by its admitted handler.
           // Modern keeps the mark until C10.d.M/E02.b settles that different scripted package.
           ...(isCoM1Version(version) ? { mysticSurge: false } : {}),
-          ...(version === 'com2_1.05.11' ? { bloodLust: false } : {}),
+          // C06.D / C06.M.a: on each implemented literal Blood Lust route the request mark is
+          // cleared and the native store is the only route into the carrier. Warlord stays
+          // marked until its distinct Frenzy alias is migrated by C06.M.b.
+          ...(['com_6.08', 'com2_1.05.11'].includes(version) ? { bloodLust: false } : {}),
           // C01.M: Resist Magic, cleared on the two modern builds alone and for the same reason.
           // The DOS builds hold the carrier too, but the key is not an admitted cast there - C01.D
           // owns that cell - so clearing the mark would delete the effect rather than reposition
@@ -3058,6 +3071,9 @@ function buildUnitCastProgram(version) {
         state.executionTrace, false);
       if (version === 'com2_1.05.11') {
         result.abilities.bloodLust = !!current.EnchantmentFlags.EncBloodLust;
+      }
+      if (isCoM1Version(version)) {
+        result.abilities.bloodLust = !!(current.enchantments & 0x0004);
       }
       if (isWarlordVersion(version)) {
         result.abilities.spiritLink = !!current.EnchantmentFlags.EncSpiritLink;
@@ -4987,6 +5003,35 @@ function buildUnitCastProgram(version) {
       continue: (state, request) => continueDosCombatCast(state, routines, request),
     };
   }
+  // C06.D. F329 proves CoM 1 Blood Lust's ordinary player route: an occupied controller-zero
+  // battle unit with no 0x0004 collision across persistent, item and battle enchantments. The
+  // generic class-1 resolver ORs 0x0004 into the battle carrier, then aggregation reaches the
+  // constructor-before-battlefield loop. The battlefield delta carries the fresh bit into
+  // BU_Apply_Specials, whose local mutation immediately reaches the Undead package and whose
+  // persistent UM_UNDEAD write survives later recalculation without replaying this request.
+  if (isCoM1Version(version)) {
+    const key = 'bloodLust';
+    // STAT-FORMULA[bloodLust:cast]
+    // PROVENANCE[bloodLust:cast]: VERIFIED versions=com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:28:5070e20e74ba83c7ca65632c
+    const sourceStep = statStep({ id: 'bloodLust:cast', phase: 'buffs', sourceId: key,
+      sourceLabel: 'Blood Lust', writes: ['enchantments'], recordValues: true,
+      apply: u => { u.enchantments = (u.enchantments | 0x0004) >>> 0; } });
+    make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
+    program.handlers[key] = {
+      admit: (state, request, read) => {
+        if (read('calculated', 'controller_idx') !== 0) {
+          return { admitted: false, reason: 'selected battle-unit controller is not zero' };
+        }
+        const present = read('persistent', 'enchantments')
+          | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
+        return { admitted: !(present & 0x0004), reason: present & 0x0004
+          ? 'Blood Lust is already present on a permanent, item or battle carrier'
+          : 'controller-zero selected battle unit has no three-carrier Blood Lust collision' };
+      },
+      writeRoutine: `${key}.write`,
+      continue: (state, request) => continueDosCombatCast(state, routines, request),
+    };
+  }
   // Warlord [47] admits the combat arm and uses the shared group-1 generic
   // combat store. Base CoM2's [47] is handled by the overland route above.
   if (isWarlordVersion(version)) {
@@ -5277,6 +5322,14 @@ function qualifyUnitCastInputs(input, program) {
       // automatic/AI route remain outside the deterministic calculator projection.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/DOS reconstructed/F328.evidence.md' };
+    } else if (cell.category === 'markedAbilities'
+        && dosC06KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C06.D. F329 binds CoM 1 record 179 to the literal Blood Lust player admission,
+      // battle-layer store, aggregation/constructor/battlefield continuation, persistent
+      // mutation and immediate Undead package. Automatic selection and opaque callees remain
+      // outside this qualified ordinary-player route.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/DOS reconstructed/F329.evidence.md' };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC02KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C02.M's per-build records supply each spell's group, enchantment id and

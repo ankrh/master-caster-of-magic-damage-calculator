@@ -1276,6 +1276,76 @@ function runCastExecutionChecks(ctx) {
       `testing the CoM 1 Mystic Surge ${collision} refusal invokes no opaque helper`);
     }
   }
+  // C06.D. F329 binds the literal CoM 1 Blood Lust request to the same class-1 admission
+  // shape, its own 0x0004 battle carrier and the local-to-persistent Undead mutation package.
+  // The repeat below is discriminating: recalculation must retain the mutation but must not
+  // replay the cast request or admit a second write.
+  {
+    const version = 'com_6.08';
+    const supplied = baseUnitInput({ version, atk: 5, hp: 10,
+      identity: { baseRace: 'High Men', baseFantastic: false },
+      markedAbilities: { bloodLust: true } });
+    assertEqual(ctx.selectUnitCastExecution(supplied).qualification().mode, 'cast',
+      'CoM 1 Blood Lust alone selects the implemented cast program');
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'bloodLust');
+    assert(request, 'CoM 1 marked Blood Lust states a literal cast request');
+    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+    const admissions = state.events.filter(event => event.kind === 'admission');
+    assert(admissions[0].admitted && !admissions[1].admitted,
+      'CoM 1 Blood Lust admits a clear controller-zero target and refuses its occupied repeat');
+    assertEqual(state.calculated.enchantments & 0x0004, 0x0004,
+      'CoM 1 Blood Lust writes literal UE_BLOOD_LUST 0x0004 to the battle layer');
+    assertEqual(state.persistent.enchantments & 0x0004, 0,
+      'CoM 1 Blood Lust does not use a persistent enchantment carrier');
+    assertEqual(state.persistent.mutations & 0x20, 0x20,
+      'CoM 1 Blood Lust persistently writes UM_UNDEAD');
+    const published = program.publish(state);
+    assert(published.abilities.bloodLust,
+      'the landed carrier publishes Blood Lust rather than the cleared request mark');
+    assert(published.abilities.liveFantastic && published.abilities.liveRace === 'Death',
+      'the immediate Undead package publishes Fantastic Death identity');
+    const normalized = ctx.normalizeCombatUnit(published, version);
+    assert(normalized.abilities.undead,
+      'the late combat reader consumes published Blood Lust as Undead');
+    for (const immunity of ['deathImmunity', 'coldImmunity', 'illusionImmunity']) {
+      assert(normalized.abilities[immunity], `the late Undead package grants ${immunity}`);
+    }
+    const names = state.execution.invocations
+      .filter(invocation => invocation.requestId === request.id).map(invocation => invocation.routine);
+    const write = names.indexOf('bloodLust.write');
+    const aggregation = names.indexOf('dos.cast.aggregation');
+    const constructor = names.indexOf('dos.constructor.toMask');
+    const battlefield = names.indexOf('dos.battlefield.toMask');
+    assert(write >= 0 && write < aggregation && aggregation < constructor && constructor < battlefield,
+      'CoM 1 Blood Lust preserves write/aggregation/constructor/battlefield order');
+    assertEqual(state.events.filter(event => event.kind === 'application').length, 1,
+      'the refused Blood Lust repeat cannot replay its writer or mutation package');
+    const applications = state.events.filter(event => event.kind === 'application').length;
+    ctx.runDosConstructor(state, program.routines);
+    ctx.runDosBattlefield(state, program.routines);
+    assertEqual(state.persistent.mutations & 0x20, 0x20,
+      'later recalculation retains the permanent Undead mutation');
+    assertEqual(state.events.filter(event => event.kind === 'application').length, applications,
+      'later recalculation retains state without replaying a cast');
+
+    for (const collision of ['persistent', 'item', 'battle', 'controller']) {
+      const refusedProgram = ctx.buildUnitCastProgram(version);
+      const refused = ctx.createCastState(version, refusedProgram.prepare(supplied));
+      refusedProgram.initialize(refused);
+      if (collision === 'persistent') refused.persistent.enchantments |= 0x0004;
+      if (collision === 'item') refused.calculated.item_enchantments |= 0x0004;
+      if (collision === 'battle') refused.calculated.enchantments |= 0x0004;
+      if (collision === 'controller') refused.calculated.controller_idx = 1;
+      const admission = refusedProgram.handlers.bloodLust.admit(refused, request,
+        (record, field) => refused[record][field]);
+      assert(admission && !admission.admitted,
+        `CoM 1 Blood Lust refuses the sourced ${collision} target condition`);
+      assertEqual(refused.trace.filter(event => event.id === 'bloodLust:cast').length, 0,
+        `testing the CoM 1 Blood Lust ${collision} refusal invokes no writer`);
+    }
+  }
   // C10.a.M. The modern Haste cast, whose structural claims no preset can reach either, and they
   // are not the same two as the DOS sibling's above:
   //

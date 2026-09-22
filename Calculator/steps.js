@@ -152,6 +152,7 @@ const CAST_STEP_VERSION_SCOPES = Object.freeze({
   'c:dos.hp.charmOfLife': SCOPE_DOS,
   'c:dos.hp.extraHits': SCOPE_DOS,
   'c:bloodLust:persistentMutation': SCOPE_COM1,
+  'buffs:bloodLust:cast': SCOPE_COM1,
   'c:animated:race': SCOPE_COM1,
   'c:holyWeapon:fantasticMagic': SCOPE_MODERN,
   'c:destiny:permanent:destiny': SCOPE_WARLORD,
