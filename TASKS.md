@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 28 | **C06.M.c** | Warlord Revenant cast, permanent Undead write and calculated package. Split out of C06.M. |
 | 29 | **C06.M.d** | Warlord Vampirism overland cast, repeated Undead writes and late readers. Split out of C06.M. |
 | 31 | **G08** | Breakthrough, Inner Power and related scripted grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 32 | **C12.M** | identity and conversion casts, modern. Exact cells/dependencies/acceptance in the filed plan. |
@@ -243,15 +242,6 @@ Magic/Illusions guards. Retain the evidenced per-version continuation. First det
 F325's opaque calls affect any calculator-modelled state; preserve only evidenced effects. Use
 `Reference docs/DOS reconstructed/F325.evidence.md` and the reviewed Method-B artifacts under
 `.derivations/` and `.reviews/F325/`.
-
-## C06.M.c — Warlord Revenant
-
-Approved 2026-09-21. Category: **faithfulness**. Split out of C06.M. Join Warlord spell [256]
-to its combat cast admission, source flag and continuation; carry the permanent `EncUndead` write
-from `COSpell.CAS`:653-655 and the calculated Death Touch / Regeneration package at
-`UnitCalcPre.CAS`:1769-1777 through publication and all late Undead readers. Reuse the existing
-Undead implementation rather than replaying the cast during recalculation. Supply discriminating
-admission, persistence and repeated-calculation cases under the filed plan's common acceptance.
 
 ## C06.M.d — Warlord Vampirism
 

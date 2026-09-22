@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 900" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <title>C06.M.c Warlord Revenant cast flow</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+    <style>
+      .box { fill: #f4f7fb; stroke: #3b5b8a; stroke-width: 1.4; rx: 6; }
+      .new { fill: #eaf6ea; stroke: #2f7d32; stroke-width: 1.6; rx: 6; }
+      .old { fill: #fdeeee; stroke: #b3261e; stroke-width: 1.6; stroke-dasharray: 6 4; rx: 6; }
+      .t { font-weight: 600; }
+      .s { font-size: 11.5px; fill: #333; }
+      .h { font-size: 16px; font-weight: 700; }
+      .edge { stroke: #444; stroke-width: 1.3; fill: none; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <text x="20" y="30" class="h">C06.M.c: Warlord Revenant [256], native cast path (green = added/changed in this subtask)</text>
+  <text x="20" y="50" class="s">Red dashed = temporary flat-path code kept only for runs that still fall back to flat mode; F279.5 owns its removal.</text>
+
+  <!-- selection -->
+  <rect x="20" y="70" width="330" height="92" class="new"/>
+  <text x="32" y="92" class="t">selectUnitCastExecution / unitCastDomain</text>
+  <text x="32" y="112" class="s">warlordRevenantDomain; warlordRevenantCastInScope</text>
+  <text x="32" y="130" class="s">qualifyUnitCastInputs: coverage for markedAbilities:revenant</text>
+  <text x="32" y="148" class="s">CAST_REQUEST_CHAINS: ... 'undead', 'revenant', ... (ruling)</text>
+
+  <rect x="400" y="70" width="360" height="92" class="new"/>
+  <text x="412" y="92" class="t">buildUnitCastProgram.prepare</text>
+  <text x="412" y="112" class="s">castMarks.revenant = false (request, not a record flag)</text>
+  <text x="412" y="130" class="s">template.spells.revenant = {256, group 1, Enc 79, loc 255}</text>
+  <text x="412" y="148" class="s">EncRevenant:false seeded on Warlord records only</text>
+
+  <rect x="810" y="70" width="350" height="92" class="box"/>
+  <text x="822" y="92" class="t">initial runModernRecalculation</text>
+  <text x="822" y="112" class="s">baseCopyAndMerge, regions a..e</text>
+  <text x="822" y="130" class="s">b:revenant:deathTouch evaluated: skipped</text>
+  <text x="822" y="148" class="s">(no EncRevenant yet)</text>
+
+  <path d="M350,116 L398,116" class="edge"/>
+  <path d="M760,116 L808,116" class="edge"/>
+
+  <!-- handler -->
+  <rect x="20" y="210" width="360" height="120" class="new"/>
+  <text x="32" y="232" class="t">handlers.revenant.admit</text>
+  <text x="32" y="252" class="s">runtime record must be [256]/1/79/255, else throw</text>
+  <text x="32" y="270" class="s">refuse: current owner is not the caster</text>
+  <text x="32" y="288" class="s">refuse: Overland or Combat EncRevenant already set</text>
+  <text x="32" y="306" class="s">no Undead/immunity refusal: group 1 is outside the</text>
+  <text x="32" y="322" class="s">prefix's 4/12/13/14/16 rejection gate (F250.2)</text>
+
+  <rect x="420" y="210" width="340" height="120" class="new"/>
+  <text x="432" y="232" class="t">revenant.write (writeRoutine)</text>
+  <text x="432" y="252" class="s">step buffs:revenant:combatSource</text>
+  <text x="432" y="270" class="s">BaseUnits[0].CombatEnchantmentFlags.EncRevenant := 1</text>
+  <text x="432" y="288" class="s">spells.ini [256] + F250.2 generic group-1 store</text>
+  <text x="432" y="306" class="s">PROVENANCE VERIFIED</text>
+
+  <rect x="810" y="210" width="350" height="120" class="new"/>
+  <text x="822" y="232" class="t">continueModernCombatCast</text>
+  <text x="822" y="252" class="s">modern.cast.script -> revenantScriptSteps</text>
+  <text x="822" y="270" class="s">reuses step buffs:revenant:undeadCast</text>
+  <text x="822" y="288" class="s">BaseUnits[0].EnchantmentFlags.EncUndead := 1</text>
+  <text x="822" y="306" class="s">COSpell.CAS SRevenant arm, selector 1 (VERIFIED)</text>
+  <text x="822" y="322" class="s">then runModernRecalculation(com, -1, -1, -1)</text>
+
+  <path d="M985,162 L985,180 L200,180 L200,208" class="edge"/>
+  <path d="M380,270 L418,270" class="edge"/>
+  <path d="M760,270 L808,270" class="edge"/>
+
+  <!-- recalculation -->
+  <rect x="20" y="380" width="1140" height="150" class="box"/>
+  <text x="32" y="402" class="t">runModernRecalculation (every pass after the cast; the cast and COSpell are never replayed)</text>
+  <rect x="40" y="420" width="250" height="96" class="box"/>
+  <text x="52" y="442" class="t">baseCopyAndMerge</text>
+  <text x="52" y="462" class="s">combat EncRevenant -> aggregate</text>
+  <text x="52" y="480" class="s">generic EncUndead copied</text>
+  <rect x="330" y="420" width="390" height="96" class="new"/>
+  <text x="342" y="442" class="t">b:revenant:deathTouch (after b:godsPlayDices)</text>
+  <text x="342" y="462" class="s">when GetEnchantmentFlag(U,EncRevenant,0)</text>
+  <text x="342" y="480" class="s">attackflags / rangedflags deathtouch := absent (100)</text>
+  <text x="342" y="498" class="s">meleeflags deathtouch := 0 (UnitCalcPre, VERIFIED)</text>
+  <rect x="760" y="420" width="380" height="96" class="box"/>
+  <text x="772" y="442" class="t">existing Undead readers (reused)</text>
+  <text x="772" y="462" class="s">b: True Light, Eternal Night, Great Unbinding</text>
+  <text x="772" y="480" class="s">c:undead normalization, IsDeathUnit/IsChaosUnit</text>
+  <text x="772" y="498" class="s">Great Unbinding also reads record EncRevenant (new)</text>
+  <path d="M290,468 L328,468" class="edge"/>
+  <path d="M720,468 L758,468" class="edge"/>
+  <path d="M985,330 L985,355 L590,355 L590,378" class="edge"/>
+
+  <!-- publication -->
+  <rect x="20" y="580" width="560" height="110" class="new"/>
+  <text x="32" y="602" class="t">publish (cast_execution.js / stats.js)</text>
+  <text x="32" y="622" class="s">abilities.revenant := aggregate EncRevenant</text>
+  <text x="32" y="640" class="s">abilities.undead := EncUndead (existing)</text>
+  <text x="32" y="658" class="s">deathTouch: native general record authoritative; a cleared flag drops the</text>
+  <text x="32" y="676" class="s">input map's intrinsic value. modernRiderRecords carry melee/ranged channels.</text>
+
+  <rect x="620" y="580" width="540" height="110" class="new"/>
+  <text x="632" y="602" class="t">combat: applyWarlordTouchFlagPlacement</text>
+  <text x="632" y="622" class="s">native unit: melee/ranged records seeded from modernRiderRecords</text>
+  <text x="632" y="640" class="s">Thrown shares melee (existing touchRecordForPhase)</text>
+  <text x="632" y="658" class="s">Focus Magic arm unchanged (runs after, as UnitCalc does)</text>
+  <path d="M590,530 L300,578" class="edge"/>
+  <path d="M580,635 L618,635" class="edge"/>
+
+  <!-- flat path -->
+  <rect x="20" y="730" width="1140" height="140" class="old"/>
+  <text x="32" y="752" class="t" fill="#b3261e">Temporary flat path (whole-run fallback, scheduled for removal by F279.5)</text>
+  <text x="32" y="774" class="s">permanentCastFlagSteps: buffs:revenant:undeadCast fires from the card mark, assuming admission and a following recalculation.</text>
+  <text x="32" y="794" class="s">applyRevenantEffects (combat_effects.js): undead + deathTouch 0 from abilities.revenant; now returns early for a native unit.</text>
+  <text x="32" y="814" class="s">Revenant arm of applyWarlordTouchFlagPlacement: deletes global/ranged, melee 0; now gated to units without native records.</text>
+  <text x="32" y="834" class="s">Still reached by any Warlord Revenant run whose other cells are unqualified (e.g. with Vampirism: C06.M.d).</text>
+  <text x="32" y="854" class="s">Not modelled on either path: the block's SRegeneration writes (Regeneration is outside the calculator; no roster SRegeneration input).</text>
+</svg>

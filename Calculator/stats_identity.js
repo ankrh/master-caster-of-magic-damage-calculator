@@ -2882,7 +2882,10 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
       writes: ['EnchantmentFlags'], recordValues: true,
       when: () => !!cast.vampirism,
       apply: u => { u.EnchantmentFlags.EncUndead = true; } })] : []),
-    // PROVENANCE[revenant:undeadCast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the permanent store and record selector are source-present, while the flat card mark still assumes successful admission and a following recalculation; pointer=Reference docs/Caster binary/F235.undead-write-timing.md
+    // C06.M.c: native execution runs this same store as COSpell's SRevenant arm, after the admitted
+    // [256] combat store and before the common tail's recalculation (`revenantScriptSteps`,
+    // `cast_execution.js`). The flat path still assumes admission and a following recalculation.
+    // PROVENANCE[revenant:undeadCast]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS@span:3:6d47f9da2fa86fd972f40ae4
     ...(isWarlord ? [statStep({ id: 'revenant:undeadCast', phase: 'buffs',
       sourceId: 'revenant', sourceLabel: 'Revenant: Undead',
       writes: ['EnchantmentFlags'], recordValues: true,

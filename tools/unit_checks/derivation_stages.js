@@ -1547,6 +1547,98 @@ function runCastExecutionChecks(ctx) {
         `testing the Warlord Frenzy ${collision} refusal invokes no writer`);
     }
   }
+  // C06.M.c. Warlord [256] Revenant: the generic combat store writes EncRevenant, COSpell's
+  // SRevenant arm stores permanent generic EncUndead before the common-tail recalculation, and
+  // `b:revenant:deathTouch` re-makes the channel package from the retained flag on every pass.
+  // An intrinsic general Death Touch is cleared rather than kept beside the melee 0.
+  {
+    const version = 'com2_warlord_1.5.12.9';
+    const supplied = baseUnitInput({ version, atk: 3, hitChance: 70,
+      identity: { templateId: 50, baseRace: 'High Men', baseFantastic: false },
+      innateAbilities: { deathTouch: -3 }, markedAbilities: { revenant: true } });
+    assertEqual(ctx.selectUnitCastExecution(supplied).qualification().mode, 'cast',
+      'Warlord Revenant selects the implemented cast program');
+    assert(!ctx.selectUnitCastExecution({ ...supplied, version: 'com2_1.05.11',
+      identity: { ...supplied.identity, version: 'com2_1.05.11' } }).qualification().cells
+      .some(cell => cell.key === 'markedAbilities:revenant' && cell.status === 'qualified'),
+    'base CoM2 ships no [256] and does not qualify a Revenant cell');
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'revenant');
+    assertEqual(request.context, 'combat', 'Warlord [256] requests the combat arm');
+    assertEqual(state.template.spells.revenant.slot, 256, 'the runtime record is [256]');
+    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+    const admissions = state.events.filter(event => event.kind === 'admission');
+    assert(admissions[0].admitted && !admissions[1].admitted,
+      'Revenant admits an empty friendly source and refuses its occupied repeat');
+    const base = state.persistent.units[0];
+    const current = state.calculated.units[0];
+    assert(base.CombatEnchantmentFlags.EncRevenant && !base.EnchantmentFlags.EncRevenant,
+      'the generic store writes the combat EncRevenant layer only');
+    assert(base.EnchantmentFlags.EncUndead && !base.CombatEnchantmentFlags.EncUndead,
+      'COSpell stores permanent EncUndead in the generic base layer (selector 1)');
+    // `state.trace` holds the writes that landed, in execution order.
+    const ids = state.trace.map(event => event.id);
+    const source = ids.indexOf('revenant:combatSource');
+    const script = ids.indexOf('revenant:undeadCast');
+    const packageWrite = ids.indexOf('revenant:deathTouch');
+    const undeadWrite = ids.lastIndexOf('undead');
+    assert(source >= 0 && script > source && packageWrite > script && undeadWrite > packageWrite,
+      'combat store, COSpell EncUndead, then the region-b package of the next pass and c:undead');
+    assertEqual(ids.filter(id => id === 'revenant:deathTouch').length, 1,
+      'the package lands once, in the pass after the store');
+    const ledger = ctx.deriveUnitStats(supplied).statExecutionTrace
+      .filter(event => event.id === 'revenant:deathTouch').map(event => event.status);
+    assertEqual(ledger.join(','), 'skipped,applied',
+      'the pre-cast pass skips the package; the post-cast pass applies it');
+    assert(!current.attackflags.deathtouch && !current.rangedflags.deathtouch
+      && current.meleeflags.deathtouch && current.meleeflags.deathtouchvalue === 0,
+    'general and ranged Death Touch are cleared over the intrinsic -3 and melee is 0');
+    let published = program.publish(state);
+    assert(published.abilities.revenant && published.abilities.undead
+      && !('deathTouch' in published.abilities),
+    'publication carries Revenant and Undead, and no stale general Death Touch');
+    assert(published.modernRiderRecords.melee.deathtouch
+      && !published.modernRiderRecords.global.deathtouch,
+    'the published channel records carry the melee-only package');
+    const applications = state.events.filter(event => event.kind === 'application').length;
+    const scripts = state.trace.filter(event => event.id === 'revenant:undeadCast').length;
+    ctx.runModernRecalculation(state, program.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    published = program.publish(state);
+    assertEqual(state.events.filter(event => event.kind === 'application').length, applications,
+      'recalculation retains Revenant without replaying its cast');
+    assertEqual(state.trace.filter(event => event.id === 'revenant:undeadCast').length, scripts,
+      'recalculation does not replay COSpell\'s EncUndead store');
+    assertEqual(state.trace.filter(event => event.id === 'revenant:deathTouch').length, 2,
+    'the next pass re-makes the package from the retained combat flag');
+    assert(published.abilities.undead && state.calculated.units[0].meleeflags.deathtouch
+      && !state.calculated.units[0].attackflags.deathtouch,
+    'the repeated pass keeps Undead and the melee-only Death Touch');
+
+    for (const collision of ['overland', 'combat', 'controller']) {
+      const refusedProgram = ctx.buildUnitCastProgram(version);
+      const refused = ctx.createCastState(version, refusedProgram.prepare(supplied));
+      refusedProgram.initialize(refused);
+      if (collision === 'overland') refused.persistent.units[0].OverlandEnchantmentFlags.EncRevenant = true;
+      if (collision === 'combat') refused.persistent.units[0].CombatEnchantmentFlags.EncRevenant = true;
+      if (collision === 'controller') refused.calculated.units[0].owner = 1;
+      const admission = refusedProgram.handlers.revenant.admit(refused, request,
+        (record, field) => refused[record][field]);
+      assert(admission && !admission.admitted, `Warlord Revenant refuses the ${collision} target condition`);
+      assertEqual(refused.trace.filter(event => ['revenant:combatSource', 'revenant:undeadCast']
+        .includes(event.id)).length, 0, `the Revenant ${collision} refusal invokes no writer`);
+    }
+
+    // The chain ruling places Undead before Revenant, so a card marking both admits both: group 1
+    // has no Undead refusal, and Undead's own refusal reads the EncUndead COSpell would store.
+    const both = baseUnitInput({ version, identity: supplied.identity,
+      markedAbilities: { undead: true, revenant: true } });
+    const bothResult = ctx.deriveUnitStats(both);
+    assertEqual(bothResult.castExecution.mode, 'cast', 'Undead with Revenant qualifies');
+    const order = bothResult.castExecution.admissions.filter(event => event.kind === 'admission')
+      .map(event => `${event.requestId.split(':')[1]}:${event.admitted}`);
+    assertEqual(order.join(','), 'undead:true,revenant:true', 'Undead is attempted first and both admit');
+  }
   // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
   // rather than numeric: none of the four is a unit cast, none has a record carrier, and every
   // writer they have was already positioned. What the row moves is which runs qualify, and a

@@ -626,7 +626,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that the melee-only Death Touch does not join a ranged attack, and the magic 1 is fully blocked by def 1, so the one feature the fixture adds cannot move the zero.',
       'a.ability.revenant':
-        'Keep, and the absence is the rule under test. Revenant\'s placement deletes the general and ranged copies of the flag and writes it to the melee record alone (combat_effects.js:288-290). A ranged phase asks for the \'ranged\' record (combat_phases.js:60), `placedTouchValue` finds neither a global nor a ranged entry and returns null (combat_phases.js:29), and `touchParams` then leaves `deathTouchFail` at 0 on its `deathTouch != null` guard (combat_phases.js:83). revenantDeathTouchOnThrownWarlord is the positive arm at 7.500, where Warlord Thrown is redirected to the melee record (combat_phases.js:61); it is not a one-value sibling, differing in a.atk, in the channel, and in the rangedCheck/rangedDist pair.',
+        'Keep, and the absence is the rule under test. The admitted Revenant cast leaves `b:revenant:deathTouch` to clear the general and ranged AttackFlagsT Death Touch and set melee to 0 (`stats_sequence.js`), and the Warlord placement seeds its channel records from those (`applyWarlordTouchFlagPlacement`, `combat_effects.js`). A ranged phase asks for the \'ranged\' record, `placedTouchValue` finds neither a global nor a ranged entry and returns null (`combat_phases.js`), and `touchParams` then leaves `deathTouchFail` at 0 on its `deathTouch != null` guard. revenantDeathTouchOnThrownWarlord is the positive arm at 7.500, where Warlord Thrown is redirected to the melee record (combat_phases.js:61); it is not a one-value sibling, differing in a.atk, in the channel, and in the rangedCheck/rangedDist pair.',
     },
   },
   revenantOverwritesStrongerDeathTouchWarlord: {
@@ -637,8 +637,16 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 5.000 },
     vacuity: {
       'a.ability.deathTouch':
-        'Keep, and the absence is the rule under test. `applyRevenantEffects` writes `deathTouch: 0` over the ability map unconditionally (combat_effects.js:239), and the placement then deletes the general copy the intrinsic -3 would have been written to and sets the melee record to 0 (combat_effects.js:282, :288, :290), so the -3 can never reach `touchParams`. That the ablation changes nothing is the assertion: revenantGrantsDeathTouchWarlord differs only in a.abilities.deathTouch and pins the same 5.000. The discriminating control is Revenant itself, which the sweep measures as live — remove it and the intrinsic -3 survives into the melee call.',
+        'Keep, and the absence is the rule under test. `b:revenant:deathTouch` clears the general AttackFlagsT Death Touch the intrinsic -3 was seeded into and sets the melee record to 0 (`stats_sequence.js`), and publication then drops the input map\'s -3 because the native general flag is clear (`stats.js`), so the -3 can never reach `touchParams`. That the ablation changes nothing is the assertion: revenantGrantsDeathTouchWarlord differs only in a.abilities.deathTouch and pins the same 5.000. The discriminating control is Revenant itself, which the sweep measures as live — remove it and the intrinsic -3 survives into the melee call.',
     },
+  },
+  revenantClearsIntrinsicRangedDeathTouchWarlord: {
+    desc: 'Revenant clears an intrinsic general Death Touch for the ranged channel too: the region-b block writes the general and ranged Death Touch to the absent 100 and only melee to 0, so magic 1 fully blocked by def 1 deals 0. deathTouchRangedMagicWarlord is the same card without Revenant, where the general -3 joins the ranged attack for 8.0.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', modernAttacks: { ranged: { strength:1, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { revenant: true, deathTouch: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10 },
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
   },
   revenantGrantsUndeadImmunityWarlord: {
     desc: 'Revenant makes defender undead → Death Touch immune. Atk 1 (100% blocked by def 1) + attacker Death Touch -3 vs Res 5 → 0 (immune). Without undead it would be (10−5−3)/10 × 10 = 2.0. '

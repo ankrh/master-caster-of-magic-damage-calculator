@@ -545,6 +545,8 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'b:eternalNight:poorVision',
   'b:greatUnbinding', 'b:prayer', 'b:rally', 'b:trueLight', 'b:plague', 'b:goblinPox',
   'b:luckyStar', 'b:disheartenProphecy', 'b:wallOfFire:garrison', 'b:godsPlayDices',
+  // C06.M.c. `UnitCalcPre.CAS`'s Revenant block, later in the same tactical-combat section.
+  'b:revenant:deathTouch',
   // `UnitCalcPre.CAS!ENDOFCOMBAT!+2..+5 ", all friendly units gain True Sight while enemy lose all gaze ability :" "}"`, the last block of region `b`, immediately before the combat
   // `HALT` — the grant the CoM2 region map records as crossing the hook boundary deliberately.
   'b:eyeOfHeaven',
@@ -722,7 +724,10 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // C06.M.b. The UI key requests Warlord [237] Frenzy, not disabled [179]. It is a combat
     // group-1 source; UnitCalc.CAS derives literal EncBloodLust and combat-only No Heal later.
     'bloodLust', 'fieryFury', 'flameBlade', 'insulation',
-    'undead', 'teleporting', 'hierophany', 'soulFlay', 'mislead', 'fear', 'immolation', 'rust',
+    // C06.M.c. Revenant [256] (`CastingLocation=255`) follows Undead: its COSpell arm stores the
+    // same permanent EncUndead the Undead handler refuses on, so this ruling lets a card marking
+    // both admit both. The later position refuses nothing, since group 1 has no Undead refusal.
+    'undead', 'revenant', 'teleporting', 'hierophany', 'soulFlay', 'mislead', 'fear', 'immolation', 'rust',
     // C02.M. Shatter last, for the reason given on the base CoM2 chain above. Warlord's record is
     // `[272]`, not `[88]`, but its `CastingLocation` is the same 255.
     'shatter', 'weakness', 'blackSleep']),

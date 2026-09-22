@@ -1318,6 +1318,14 @@ function baseBloodLustCastInScope(version, source, key) {
 function warlordFrenzyCastInScope(version, source, key) {
   return isWarlordVersion(version) && source === 'markedAbilities' && key === 'bloodLust';
 }
+// C06.M.c. Warlord [256] Revenant: combat-only group 1 (`CastingLocation=255`) storing
+// `EncRevenant = 79`. Base CoM2 ships no such spell, so the key is Warlord's alone.
+const C06_WARLORD_REVENANT_SPELL = Object.freeze({
+  slot: 256, group: 1, enchantment: 79, location: 255,
+});
+function warlordRevenantCastInScope(version, source, key) {
+  return isWarlordVersion(version) && source === 'markedAbilities' && key === 'revenant';
+}
 // The spell record is the whole source for the modern admission; the writes the key's steps make
 // are cited at those steps.
 function modernC09cEvidence(version) {
@@ -1997,6 +2005,18 @@ function rustPermanentClearSteps(request) {
   ];
 }
 
+// C06.M.c. `COSpell.CAS`'s `SRevenant` arm, run by the combat common tail after the generic
+// store and before its recalculation: `SETENCHANTMENTFLAG(TU,EncUndead,1,1)` is the permanent
+// record's generic layer (selector 1). The write is the one the flat path already positions as
+// `revenant:undeadCast`, so this reuses that step rather than spelling the store a second time.
+function revenantScriptSteps(version, request) {
+  if (!request || request.key !== 'revenant') return [];
+  const step = permanentCastFlagSteps(version, { revenant: true }, true)
+    .find(candidate => candidate.id === 'revenant:undeadCast');
+  if (!step) throw new Error(`revenant: no permanent EncUndead store step in ${version}`);
+  return [{ ...step, destination: 'BaseUnits[0]' }];
+}
+
 // Overland requests precede combat requests in the approved fresh-combat composition.
 // Only implemented cast handlers are constructed; other marked casts remain unresolved cells.
 // One native store implementation, shared by the executor and F279.5's temporary flat
@@ -2296,6 +2316,8 @@ function selectUnitCastExecution(input) {
     && input.version === 'com2_1.05.11';
   const warlordFrenzyDomain = !!input.markedAbilities?.bloodLust
     && isWarlordVersion(input.version);
+  const warlordRevenantDomain = !!input.markedAbilities?.revenant
+    && isWarlordVersion(input.version);
   // The three modern C02 curses each have shipped records in both builds.
   const modernC02Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernC02KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
@@ -2318,7 +2340,7 @@ function selectUnitCastExecution(input) {
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
-    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || dosG04Domain || modernG04Domain
+    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || dosG04Domain || modernG04Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -2508,6 +2530,7 @@ function unitCastDomain(input) {
       if (!dos && modernC10cKeyInScope(input.version, source, key)) continue;
       if (baseBloodLustCastInScope(input.version, source, key)) continue;
       if (warlordFrenzyCastInScope(input.version, source, key)) continue;
+      if (warlordRevenantCastInScope(input.version, source, key)) continue;
       // G03.D: the side Blur context on every DOS build, and CoM 1's Blazing March. Neither is a
       // cast and neither writes a record, so no clause stands beside this one for the modern
       // builds: G03.M owns the modern halves of both cells.
@@ -2797,7 +2820,10 @@ function buildUnitCastProgram(version) {
             ? { sanctify: false, spiritLink: false, destiny: false, rust: false,
               insulation: false, transmuteEquipment: false,
               // F282. Warlord-only, matching `modernC08KeyInScope`'s narrower gate for this key.
-              fieryFury: false } : {}) };
+              fieryFury: false,
+              // C06.M.c. [256] is a request; its combat store and COSpell's permanent EncUndead
+              // are the only routes into the record, so the flat `buffs` store must not fire.
+              revenant: false } : {}) };
       plan = prepareUnitStatCalculation({ ...value, innateAbilities: castInnateAbilities(value),
         markedAbilities: castMarks, nativeMarkedAbilities: value.markedAbilities }, true);
       const seed = { ...copyCastRecord(plan.seed), holyWeaponPresent: false,
@@ -2889,7 +2915,8 @@ function buildUnitCastProgram(version) {
           // Representative valid indices only; no terrain or stack state is inferred.
           plane: 1, overlandx: 1, overlandy: 1,
           EnchantmentFlags: { EncHolyWeapon: false, EncBloodLust: false, EncFrenzy: false,
-            EncSanctify: false, EncSpiritLink: false,
+            // C06.M.c. `EncRevenant = 79` is allocated by Warlord's MASTER.CAS alone.
+            ...(isWarlordVersion(version) ? { EncRevenant: false } : {}), EncSanctify: false, EncSpiritLink: false,
             EncDestiny: false, EncRust: false, EncMagic: false, EncTrueSight: false, EncBless: false,
             EncHolyArmor: false, EncInvulnerability: false,
             EncUndead: !!seed.undead || !!value.innateAbilities?.undead,
@@ -2897,6 +2924,7 @@ function buildUnitCastProgram(version) {
           ItemEnchantmentFlags: {}, CombatEnchantmentFlags: { EncTrueSight: false, EncBless: false,
             EncHolyArmor: false, EncInvulnerability: false, EncUndead: false,
             EncFrenzy: false, EncNoHeal: false,
+            ...(isWarlordVersion(version) ? { EncRevenant: false } : {}),
             EncMisfortune: false, EncHierophany: false, EncSoulFlay: false }, OverlandEnchantmentFlags: {} };
         for (const field of MODERN_CAST_IDENTITY_FIELDS) {
           requiredCastField(record, field, 'persistent modern identity record');
@@ -2940,6 +2968,7 @@ function buildUnitCastProgram(version) {
             // C10.a.M. Per build too, because the two files tune [77]'s CastingLocation apart.
             ...(C10A_MODERN_SPELLS[version] || {}),
             bloodLust: C06_WARLORD_FRENZY_SPELL,
+            revenant: C06_WARLORD_REVENANT_SPELL,
             sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 },
             spiritLink: { slot: 344, group: 1, enchantment: 95, location: 1 },
             destiny: { slot: 229, group: 15, enchantment: 57, location: 1 },
@@ -3107,6 +3136,10 @@ function buildUnitCastProgram(version) {
         // finished record's own aggregate — the same flag `b:insulation` asked. Without this an
         // admitted Insulation would grant its three immunities and still publish `false`.
         result.abilities.insulation = !!current.EnchantmentFlags.EncInsulation;
+        // C06.M.c: the published Revenant ability is the finished aggregate EncRevenant. Its
+        // package is already on the native rider records (`b:revenant:deathTouch`), so combat
+        // reads it from there rather than re-deriving it from this flag.
+        result.abilities.revenant = !!current.EnchantmentFlags.EncRevenant;
       }
       return result;
     } };
@@ -3397,7 +3430,8 @@ function buildUnitCastProgram(version) {
       });
     }
     if (isWarlordVersion(version)) {
-      combatScriptSteps = (state, args, request) => rustPermanentClearSteps(request);
+      combatScriptSteps = (state, args, request) => [...rustPermanentClearSteps(request),
+        ...revenantScriptSteps(version, request)];
       make('sanctify.write', () => [sanctifySourceStep()], base, { destination: 'BaseUnits[0]' });
       program.handlers.sanctify = {
         admit: (state, request, read) => {
@@ -5109,6 +5143,45 @@ function buildUnitCastProgram(version) {
       continue: (state, request) => continueModernCombatCast(state, routines, request),
     };
   }
+  // C06.M.c. Warlord [256] Revenant is combat-only group 1: the generic combat store writes
+  // EncRevenant=79, the common tail runs COSpell's SRevenant arm (`revenantScriptSteps`) and then
+  // the recalculation. Every later pass recomputes the region-b package from the retained combat
+  // flag and reads the retained permanent EncUndead; neither the cast nor its script is replayed.
+  if (isWarlordVersion(version)) {
+    const key = 'revenant';
+    // STAT-FORMULA[revenant:combatSource]
+    // PROVENANCE[revenant:combatSource]: VERIFIED versions=com2_warlord_1.5.12.9; sources=TABLE=Reference docs/Script source/Warlord 1.5.12.9/spells.ini@span:18:5e82bb47f955301870a69e39 | Reference docs/Caster binary/F250.2.combat.reconstruction.md@span:26:9e097ad3a0b501e61a0fab92
+    const sourceStep = statStep({ id: 'revenant:combatSource', phase: 'buffs',
+      sourceId: key, sourceLabel: 'Revenant', writes: ['CombatEnchantmentFlags'],
+      recordValues: true,
+      apply: u => { u.CombatEnchantmentFlags.EncRevenant = true; } });
+    make(`${key}.write`, () => [sourceStep], base, { destination: 'BaseUnits[0]' });
+    program.handlers[key] = {
+      admit: (state, request, read) => {
+        const runtime = read('template', 'spells')[key];
+        if (!runtime || runtime.slot !== C06_WARLORD_REVENANT_SPELL.slot
+            || runtime.group !== C06_WARLORD_REVENANT_SPELL.group
+            || runtime.enchantment !== C06_WARLORD_REVENANT_SPELL.enchantment
+            || runtime.location !== C06_WARLORD_REVENANT_SPELL.location) {
+          throw new Error('revenant runtime definition is outside the qualified Warlord Revenant slice');
+        }
+        const current = read('calculated', 'units')[0];
+        const permanent = read('persistent', 'units')[0];
+        if (current.owner !== read('external', 'caster')) {
+          return { admitted: false, reason: 'current owner is not the caster' };
+        }
+        // Group 1 is outside the prefix's immunity-rejection gate (groups 4/12/13/14/16), so an
+        // Undead or Death-immune target is not refused; only an occupied source is.
+        const present = permanent.OverlandEnchantmentFlags.EncRevenant
+          || permanent.CombatEnchantmentFlags.EncRevenant;
+        return { admitted: !present, reason: present
+          ? 'Revenant already occupies an overland or combat source'
+          : 'friendly group-1 target with an empty Revenant source' };
+      },
+      writeRoutine: `${key}.write`,
+      continue: (state, request) => continueModernCombatCast(state, routines, request),
+    };
+  }
   // Warlord [47] admits the combat arm and uses the shared group-1 generic
   // combat store. Base CoM2's [47] is handled by the overland route above.
   if (isWarlordVersion(version)) {
@@ -5460,6 +5533,15 @@ function qualifyUnitCastInputs(input, program) {
         evidence: 'Reference docs/Script source/Warlord 1.5.12.9/spells.ini; '
           + 'Reference docs/Caster binary/F250.2.combat.reconstruction.md; '
           + 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS' };
+    } else if (cell.category === 'markedAbilities'
+        && warlordRevenantCastInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C06.M.c. [256] supplies group/location/id, the combat store owns EncRevenant, COSpell
+      // supplies the permanent EncUndead, and UnitCalcPre supplies the region-b package.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/Script source/Warlord 1.5.12.9/spells.ini; '
+          + 'Reference docs/Caster binary/F250.2.combat.reconstruction.md; '
+          + 'Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS; '
+          + 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS' };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC09cKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C09.c.M. Each build's own `spells.ini` [16] supplies the group and the casting location

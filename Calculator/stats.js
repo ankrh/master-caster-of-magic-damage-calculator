@@ -1258,6 +1258,9 @@ function prepareUnitStatCalculation(input, castMode = false) {
       || hasAbil(abilities, 'ccDefense')
       || hasAbil(abilities, 'ccFireBreath')
       || hasAbil(abilities, 'ccFlight')
+      // C06.M.c: the record's own `EncRevenant` aggregate, which native execution is the only
+      // writer of (the admitted combat store, merged); the mark is the temporary flat path's.
+      || !!u.EnchantmentFlags?.EncRevenant
       || hasAbil(abilities, 'revenant')
       || hasAbil(abilities, 'vampirism'));
 
@@ -3283,6 +3286,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
     };
     for (const [key, [flag, value]] of Object.entries(riderFields)) {
       if (modernNativeRider.global[flag]) grantedAbilities[key] = modernNativeRider.global[value];
+      // C06.M.c: a rider no positioned scalar step writes lives on the native record alone, so a
+      // cleared general flag (Revenant's `SETSTAT(U,AFDeathTouch,0,100,1)`) must not leave the
+      // input map's intrinsic value published beside it. Death Touch is the one such rider.
+      else if (!POSITIONED_GRANT_VALUE_WRITES.includes(key)) delete grantedAbilities[key];
     }
   }
   // N01.b.D: DOS combat receives the rider flags and the shared magnitude from the native battle

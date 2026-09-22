@@ -1317,6 +1317,27 @@ function precalcScriptStatSteps(ctx) {
       // none of them.
       when: () => godsPlayDicesResMod !== 0,
       apply: u => { u.res += godsPlayDicesResMod; } }),
+    // C06.M.c. Revenant's calculated package, in the same tactical-combat section as Gods Play
+    // Dices and read off the current aggregate (`GetEnchantmentFlag(U,EncRevenant,0)`), so every
+    // recalculation re-makes it from the retained combat flag without replaying the cast. The
+    // attack-flag selector is `1 - Global, 2 - Melee, 3 - Ranged` (`CAS reference/Scripts.TXT`),
+    // and 100 is the scripts' absent value (`UnitCalc.CAS`'s Focus Magic block tests
+    // `(GetStat(U,AFDeathTouch,0,1))<100` for presence): the general and ranged Death Touch are
+    // cleared and melee is set to 0, over any intrinsic value. Only the native AttackFlagsT
+    // records carry the three channels, so the step exists in cast mode alone; the temporary
+    // flat path keeps `applyRevenantEffects` until F279.5 removes it. The block's Regeneration
+    // writes are not modelled: Regeneration is outside the calculator and the roster import
+    // carries no SRegeneration value for them to start from.
+    // PROVENANCE[revenant:deathTouch]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:6:bf8beec4ccd51fdc496e4248
+    ...(isWarlord && castMode ? [statStep({ id: 'revenant:deathTouch', sourceId: 'revenant',
+      sourceLabel: 'Revenant', phase: 'b', writes: ['attackflags', 'meleeflags', 'rangedflags'],
+      recordValues: true,
+      when: u => !!u.EnchantmentFlags.EncRevenant,
+      apply: u => {
+        u.attackflags.deathtouch = false; u.attackflags.deathtouchvalue = 0;
+        u.rangedflags.deathtouch = false; u.rangedflags.deathtouchvalue = 0;
+        u.meleeflags.deathtouch = true; u.meleeflags.deathtouchvalue = 0;
+      } })] : []),
     // Eye of Heaven is a Warlord combat enchantment and its whole represented effect on the
     // enchanted side is one flag write: `SETENCHANTMENTFLAG(U,EncTrueSight,0,1)` for every
     // friendly unit while `CGEyeOfHeaven` slot 1 is up. It is the last block of region `b`,

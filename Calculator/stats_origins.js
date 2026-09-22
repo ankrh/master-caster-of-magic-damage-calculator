@@ -1173,7 +1173,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   ],
   revenant: [
     { origin: 'buffs', versions: SCOPE_WARLORD,
-      producers: ['cast:Revenant writes EncRevenant index 1 on the unit'] },
+      producers: ['cast:[256] Revenant generic combat store writes combat-layer EncRevenant'] },
   ],
   righteousness: [
     // C01.D. The cast is a positioned step now, writing `UE_RIGHTEOUSNESS` 0x40000000 on the

@@ -248,6 +248,10 @@ function applyVampirismEffects(unit, version) {
 // PROVENANCE[revenantAbilityDerivation]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS@span:3:6d47f9da2fa86fd972f40ae4 | Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:7:76f065dbf8571714ba992fd1
 function applyRevenantEffects(unit, version) {
   if (!isWarlordVersion(version) || !hasAbil(unit.abilities, 'revenant')) return unit;
+  // C06.M.c: a native (cast-mode) unit already carries the package — `b:revenant:deathTouch` on
+  // its AttackFlagsT records and Undead published from the permanent EncUndead COSpell stored.
+  // This combat-time re-derivation is the temporary flat path's alone; F279.5 removes it.
+  if (unit.modernRiderRecords) return unit;
   return Object.assign({}, unit, {
     // UnitCalcPre.CAS writes the touch value unconditionally, so Revenant replaces
     // an intrinsic stronger Death Touch rather than preserving it.
@@ -297,9 +301,23 @@ function applyWarlordTouchFlagPlacement(unit, version) {
     if (abilDefined(unit.abilities, key)) records.global[key] = unit.abilities[key];
   }
 
+  // C06.M.c: a native (cast-mode) unit brings its finished channel records. Region-b writes such
+  // as `b:revenant:deathTouch` land there, so they seed the placement the arms below continue.
+  const native = unit.modernRiderRecords;
+  if (native) {
+    for (const key of PLACED_TOUCH_KEYS) {
+      const fields = MODERN_NATIVE_RIDER_FIELDS[key];
+      if (!fields || !touchKeyInVersion(key, version)) continue;
+      for (const channel of ['melee', 'ranged']) {
+        if (native[channel][fields[0]]) records[channel][key] = native[channel][fields[1]];
+      }
+    }
+  }
+
   // UnitCalcPre.CAS writes Death Touch 0 to melee and clears the general/ranged
-  // copies. This intentionally overwrites any stronger intrinsic Death Touch.
-  if (hasAbil(unit.abilities, 'revenant')) {
+  // copies. This intentionally overwrites any stronger intrinsic Death Touch. A native unit
+  // already carries that write on its records (above); this arm is the flat path's (F279.5).
+  if (!native && hasAbil(unit.abilities, 'revenant')) {
     delete records.global.deathTouch;
     delete records.ranged.deathTouch;
     records.melee.deathTouch = 0;
