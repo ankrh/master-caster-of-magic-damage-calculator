@@ -689,8 +689,13 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // `CreateUnit.CAS!NOBARAY!+10..+15 ": new effect of Altar of Storm, all units recruit from the city gains +1 lightning breath, if unit already have thrown then convert innate thrown to innate lightning breath :" "ENDOFUNIQUEBUILDING"`. Without Thrown it assigns strength 1 even beside another
   // independent attack; with Thrown it preserves that channel's earlier permanent bonuses and
   // adds one. The resulting Lightning Breath is innate and gains veterancy level bonuses.
+  // The Altar of Storm is Barbarian's unique building (`races.ini` disallows building 59 in every
+  // other race section; Engine verification evidence.md, D38), so the user's rulings apply as for
+  // the T02 buildings: it cannot reach another race's unit, a generic unit benefits from it, and a
+  // Fantastic unit is never city-built (`racialBuildingReaches`). The `!isHero` term is the same
+  // retained, unproven hero exclusion the other unique buildings carry (D38, *Hero terms*).
   const lightningBladeAbil = isWarlordVersion(version) && !!abilities.lightningBlade
-    && baseNormalTrainingUnit;
+    && racialBuildingReaches('Barbarian') && !isHero;
 
   // Base values from inputs
   const baseFigs = Math.max(1, parseInt(input.figs) || 1);

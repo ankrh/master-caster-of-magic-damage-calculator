@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 40 | **T05** | Warlord weapon and military training, modern. Exact cells/dependencies/acceptance in the filed plan. Also owns recording the garrison Military Workshop retype range (`OverlandEndTurn.CAS:126-158`, `SRangedType>13` to 13), from T02 filing 7. |
 | 41 | **T06** | Warlord late engineering and support grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 42 | **G07.a** | army grants. Exact cells/dependencies/acceptance in the filed plan. |
 | 43 | **G07.b** | temporal/strip state. Exact cells/dependencies/acceptance in the filed plan. |

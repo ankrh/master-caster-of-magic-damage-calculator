@@ -509,6 +509,13 @@ definePresets({
     b: { race: 'Barbarian', atk:0, def:1, toBlkMod:70, hp:30 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
+  lightningBladeOffRaceNoBreathWarlord: {
+    desc: 'Lightning Blade (Warlord): the Altar of Storm is the Barbarian unique building, and a racial building cannot reach a unit of another race (T05), so an Orc unit gains no Lightning Breath. Melee atk 2 vs def 1 (100% block) → 1 (with the grant, 2 as in lightningBladeGrantsBreathWarlord)',
+    version: V_WARLORD,
+    a: { race: 'Orc', atk:2, hitChance:70, hp:10, abilities: { lightningBlade: true } },
+    b: { race: 'Barbarian', atk:0, def:1, toBlkMod:70, hp:30 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
 
   // --- Ludus Agoge ---
   // Orc-race building. Trained Orc units gain +1 Attack, +1 existing ranged,

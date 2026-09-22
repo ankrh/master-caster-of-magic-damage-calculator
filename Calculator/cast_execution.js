@@ -58,6 +58,41 @@ function invokeCastRoutine(state, routines, name, args = {}, request = null) {
   }), record, context);
 }
 
+// The trace a native run publishes for the hover chains. The permanent-record events are left out,
+// except the modern creation writes `pilot.prepare` makes into `BaseUnits[0]` before the first
+// recalculation copies that record: without them the chain showed a creation grant's whole effect
+// as the copy (T05). The copy's first write to such a field is an allocation with no `from`, which
+// the projections would count again from the seed; the running value it copies is the one those
+// writes left, so it is restated as that value, a write of no change. A request's permanent
+// package between later passes (Rebuild's) and the DOS `persistent` record stay left out, and
+// their effect still shows as the next copy.
+function modernCreationHoverTrace(trace) {
+  const touched = new Set();
+  let copied = false;
+  const out = [];
+  for (const event of trace) {
+    if (event.destination === 'persistent') continue;
+    if (event.destination === 'BaseUnits[0]') {
+      if (copied) continue;
+      for (const field of Object.keys(event.changes || {})) touched.add(field);
+      out.push(event);
+      continue;
+    }
+    if (!copied && event.id === 'modern.recalculate.baseCopyAndMerge' && event.destination === 'Units[0]') {
+      copied = true;
+      const changes = { ...event.changes };
+      for (const field of touched) {
+        const change = changes[field];
+        if (change && change.from === undefined) changes[field] = { ...change, from: change.to, delta: 0 };
+      }
+      out.push({ ...event, changes });
+      continue;
+    }
+    out.push(event);
+  }
+  return out;
+}
+
 function castRecordOperation(state, name, phase, record, fields, apply, request = null, destination = 'calculated', stepOptions = {}) {
   const { boundary, ...metadata } = stepOptions;
   const operation = { [name]: { record: () => record, destination, steps: () => [statStep({
@@ -1708,6 +1743,117 @@ function warlordT04Refusals(input, identity) {
   }
   return reasons;
 }
+// T05: Warlord's weapon and military training. **None of the seven is a cast**; each mark states a
+// fact about the owning wizard, the training city or the friendly side, and the writes are the
+// script blocks that fact opens.
+//
+// - Military Drilling, Rocketry and Energy Beam Weapons' Beam conversion are `CreateUnit.CAS`
+//   creation writes with selector `ABase`/1: the `SPELLSTATE(W,STMilitaryDrilling)=2` Discipline
+//   block, the `IF (ISBUILT(C,BMilitaryWorkshop)=0) %AND (SPELLSTATE(W,STRocketry)<>2)` block that
+//   Military Workshop (T02) also opens, and the `STMagitekBeamWeapon` arm inside the Heat Power
+//   Engine arm of `NOMECHUPGRADE`. Lightning Blade is the Altar of Storm arm of the unique-building
+//   chain. `pilot.prepare` runs their positioned `training:*` steps into `BaseUnits[0]` once, and
+//   later passes inherit them.
+// - Explosive and Ballistics Training are `UnitCalcPre.CAS`'s `NOTSAPIENS` tail, Energy Beam
+//   Weapons' melee Doom and its Destruction threshold `UnitCalc.CAS`'s `!COMBATOVERRIDE!` blocks, and
+//   Mechanical Expert `UnitCalc.CAS`'s engineer block, all selector 0: calculated writes each
+//   recalculation repeats, at `b:bombsGrenades`, `b:upgradedExplosive:*`,
+//   `b:outlanderBallisticsTraining`, `d:energyWeaponry`, `d:energyCannonThreshold` and
+//   `d:mechanicalExpert`.
+// The five research marks are owned by the Outlander wizard (`deriveOutlanderReformRecord`), which
+// is T04's `outlanderWizard` term.
+const WARLORD_T05_EVIDENCE = Object.freeze({
+  militaryDrilling: 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS',
+  rocketry: 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS',
+  lightningBlade: 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS',
+  energyBeamWeapons: 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS; '
+    + 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS',
+  explosive: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS',
+  ballisticsTraining: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS',
+  mechanicalExpert: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS',
+});
+const WARLORD_T05_KEYS = Object.freeze(Object.keys(WARLORD_T05_EVIDENCE));
+function warlordT05KeyInScope(version, source, key) {
+  return isWarlordVersion(version) && source === 'markedAbilities' && WARLORD_T05_KEYS.includes(key);
+}
+// The positioned producers the T05 marks open, each keyed by the marks that must all be stated,
+// under an Outlander owner, for its step to be composed or its `when` to pass. The unit-side terms
+// (Mechanical, Power Engine, attack shape, Fantastic) are the step's own reads on either path.
+// Military Workshop's step is T02's; Rocketry is the second control that opens its block.
+const WARLORD_T05_PRODUCERS = Object.freeze({
+  'step:training:militaryDrilling': ['militaryDrilling'],
+  'step:training:militaryWorkshop': ['rocketry'],
+  'step:training:energyCannon': ['heatPowerEngine', 'energyBeamWeapons'],
+  'step:d:energyWeaponry': ['energyBeamWeapons'],
+  'step:b:bombsGrenades': ['explosive'],
+});
+function warlordT05ProducerLive(input, producer) {
+  const marked = input.markedAbilities || {};
+  return isWarlordVersion(input.version) && contextValueIsActive(marked.outlanderWizard)
+    && WARLORD_T05_PRODUCERS[producer].every(key => contextValueIsActive(marked[key]));
+}
+// The Altar of Storm is Barbarian's unique building: `races.ini` disallows building 59 in every
+// other race section (Engine verification evidence.md, D38). By the user's ruling it cannot reach a
+// unit of another race and a generic unit benefits from it (`stats.js`, `lightningBladeAbil`).
+const WARLORD_T05_ALTAR_OF_STORM_RACE = 'Barbarian';
+// The reasons a Warlord card stating a T05 key stays on the flat path, each a predicate the
+// calculator reads in place of the script's own and that is not shown to agree with it. Heroes are
+// refused earlier ("hero constructor and equipment"), which leaves the overland Rocketry and
+// Military Drilling upgrades a hero can take to B02.Mh/H01.
+function warlordT05Refusals(input, identity) {
+  if (!isWarlordVersion(input.version)) return [];
+  const marked = input.markedAbilities || {};
+  const innate = input.innateAbilities || {};
+  const owner = contextValueIsActive(marked.outlanderWizard);
+  const reasons = [];
+  // A non-Fantastic generic unit takes the training city's race, and its conversion writes, before
+  // any creation block reads it (`CreateUnit.CAS`, `NOTGENERIC`). The card states no city race, and
+  // the conversion is not modelled. A Fantastic generic unit is never city-built (CLAUDE.md, F341),
+  // and the user's ruling admits a generic unit to a racial building, so neither is refused here.
+  const convertedGeneric = identity.race === 'Special' && !identity.fantastic;
+  if (convertedGeneric && owner) {
+    // The Military Workshop / Rocketry block tests `SRanged`, `SRangedType<30`, `SThrown` and
+    // `SFireBreath`; the Dark Elf arm retypes a ranged attack to 30 first, as T02 refuses for the
+    // Workshop itself.
+    if (contextValueIsActive(marked.rocketry)) {
+      reasons.push('T05: Rocketry on a generic unit converted to the training city race first');
+    }
+    // The Beam conversion reads `SMaxAmmo` and adds `%I(SRanged/2)`; the Dark Elf arm zeroes both
+    // on the Catapult, the Goblin arm takes `%I(SRanged/5)` off and the Nomad arm adds ammo.
+    if (contextValueIsActive(marked.energyBeamWeapons) && contextValueIsActive(marked.heatPowerEngine)
+        && nativeAbilityIsActive(innate.mechanical)) {
+      reasons.push('T05: Energy Beam Weapons Beam conversion on a generic unit converted to the training city race first');
+    }
+    // Bombs & Grenades reads `GETSTAT(U,SAttack,1)` and `GETSTAT(U,SFigures,1)` off the permanent
+    // record, which the Beastmen, Gnoll, Halfling, Troll and Goblin arms rewrite.
+    if (contextValueIsActive(marked.explosive)) {
+      reasons.push('T05: Explosive on a generic unit whose training city race rewrites melee and figures');
+    }
+  }
+  // The Altar of Storm is the first arm of the unique-building chain, and every arm ends
+  // `GOTO "ENDOFUNIQUEBUILDING"`, which also skips the Lava Smelter block below the chain. The
+  // calculator applies every reaching building and every Lava grant.
+  const altarReaches = contextValueIsActive(marked.lightningBlade) && !identity.fantastic
+    && (identity.race === 'Special' || identity.race === WARLORD_T05_ALTAR_OF_STORM_RACE);
+  if (altarReaches) {
+    const others = Object.entries(WARLORD_T02_RACIAL_BUILDINGS)
+      .filter(([key, race]) => contextValueIsActive(marked[key])
+        && (identity.race === 'Special' || identity.race === race))
+      .map(([key]) => key);
+    if (others.length) {
+      reasons.push(`T05: lightningBlade and ${others.join(', ')} together (the chain's GOTO applies only the Altar of Storm)`);
+    }
+    if (WARLORD_T01_LAVA_KEYS.some(lava => contextValueIsActive(marked[lava]))) {
+      reasons.push("T05: lightningBlade with a Lava Smelter grant (the chain's GOTO skips the Lava block)");
+    }
+    // The arm's `SETSTAT(U,SMultiLabel,1,1)` overwrites a template Sapiens label 14, which the
+    // `NOTSAPIENS` gate reads once the unit is permanently Fantastic; the `sapiens` field keeps it.
+    if (nativeAbilityIsActive(innate.sapiens) || contextValueIsActive(marked.sapiens)) {
+      reasons.push('T05: lightningBlade over a stated Sapiens label (the Altar of Storm arm overwrites SMultiLabel)');
+    }
+  }
+  return reasons;
+}
 function modernC12Evidence(version, key) {
   const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   return `Reference docs/Script source/${source}/spells.ini; ` + (key === 'rebuild'
@@ -2649,6 +2795,9 @@ function selectUnitCastExecution(input) {
   // T04: a marked Artificer retort, Outlander owner or one of its five research states.
   const warlordT04Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     warlordT04KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // T05: a marked weapon or military training fact selects on its own too.
+  const warlordT05Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    warlordT05KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const protection = ['trueSight', 'bless', 'holyArmor', 'invulnerability']
     .some(key => input.markedAbilities?.[key]);
   const eyeOfHeaven = isWarlordVersion(input.version)
@@ -2829,7 +2978,7 @@ function selectUnitCastExecution(input) {
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
-    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain
+    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain || warlordT05Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -2969,6 +3118,9 @@ function unitCastDomain(input) {
       // T04: Artificer, the Outlander owner and five research states. What still refuses a stated
       // one is `warlordT04Refusals`, below the loop.
       if (warlordT04KeyInScope(input.version, source, key)) continue;
+      // T05: the seven weapon and military training facts. What still refuses a stated one is
+      // `warlordT05Refusals`, below the loop.
+      if (warlordT05KeyInScope(input.version, source, key)) continue;
       if (source === 'markedAbilities' && key === 'holyArms') continue;
       if (dos && dosAuraAbilityKeyInScope(input.version, source, key)) continue;
       // G01.D: the marked prayers, Eternal Night and CoM 1's Supreme Light. Their three sibling
@@ -3120,6 +3272,7 @@ function unitCastDomain(input) {
   reasons.push(...warlordT02Refusals(input, identity));
   reasons.push(...warlordT03Refusals(input, identity));
   reasons.push(...warlordT04Refusals(input, identity));
+  reasons.push(...warlordT05Refusals(input, identity));
   for (const key of LOADOUT_KEYS) {
     if (!loadoutValueStated(input[key])) continue;
     if (loadoutKeyInScope(input.version, key)) continue;
@@ -3628,7 +3781,7 @@ function buildUnitCastProgram(version) {
     publish: state => {
       const current = unit(state);
       const root = { descriptor: state.execution.invocations[0] };
-      const statTrace = state.trace.filter(event => !['persistent', 'BaseUnits[0]'].includes(event.destination));
+      const statTrace = modernCreationHoverTrace(state.trace);
       const result = plan.publish(current, context(state), statTrace, state.execution, root,
         state.executionTrace, false);
       if (version === 'com2_1.05.11') {
@@ -5830,7 +5983,7 @@ function qualifyUnitCastInputs(input, program) {
     ...DOS_AURA_CONTEXT_KEYS]);
   // These are the explicitly inspected producer families. Unknown census producers are
   // unresolved, even if a future origin-table addition happens to name an inactive input.
-  const excludedProducer = producer => /^(step:(?:b:marionette:|training:(?:militaryDrilling|energyCannon|temporalDrive)|d:(?:blazeOfGlory|energyWeaponry|fortification|rust|venom)|b:(?:insulation|divineProtection|eyeOfHeaven|bombsGrenades)|c:trueSight)|postChain:apply(?:HierophanyAbilityStrip|AngelicGuardiansEffects)|grant:the item-power loop sets U.darkforce)/.test(producer);
+  const excludedProducer = producer => /^(step:(?:b:marionette:|training:temporalDrive|d:(?:blazeOfGlory|fortification|rust|venom)|b:(?:insulation|divineProtection|eyeOfHeaven)|c:trueSight)|postChain:apply(?:HierophanyAbilityStrip|AngelicGuardiansEffects)|grant:the item-power loop sets U.darkforce)/.test(producer);
   for (const cell of castInputCells(input)) {
     if (domain.reasons.length) {
       program.coverage[cell.key] = { evidence, owner: 'F279.4 / assigned migration owners',
@@ -5881,12 +6034,13 @@ function qualifyUnitCastInputs(input, program) {
       }
       // T02. Each of these rows is its creation block's writes alone: live and run by
       // `pilot.prepare` into the permanent record when a control opening one of the blocks is
-      // marked, inert when none is. Military Workshop's row also admits Rocketry under the Outlander
-      // owner, and Rocketry is not inside the domain, so a qualified run reaching here has none.
+      // marked, inert when none is. Military Workshop's block is also opened by Rocketry under the
+      // Outlander owner (T05).
       if (isWarlordVersion(input.version)
           && cell.producers.every(producer => producer in WARLORD_T02_PRODUCERS)) {
         const live = cell.producers.some(producer => warlordT02ValueStated(
-          WARLORD_T02_PRODUCERS[producer], input.markedAbilities?.[WARLORD_T02_PRODUCERS[producer]]));
+          WARLORD_T02_PRODUCERS[producer], input.markedAbilities?.[WARLORD_T02_PRODUCERS[producer]])
+          || (producer in WARLORD_T05_PRODUCERS && warlordT05ProducerLive(input, producer)));
         const t02Evidence = 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS';
         program.coverage[cell.key] = live ? { implemented: true, evidence: t02Evidence }
           : { evidence: t02Evidence, excludes: () => true };
@@ -5907,6 +6061,23 @@ function qualifyUnitCastInputs(input, program) {
           : 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS';
         program.coverage[cell.key] = live ? { implemented: true, evidence: t04Evidence }
           : { evidence: t04Evidence, excludes: () => true };
+        continue;
+      }
+      // T05. The four research producers' rows, alone or beside producers `excludedProducer`
+      // leaves inert: live and run on the native path - `pilot.prepare` for the two `training`
+      // writes, every pass for `b:bombsGrenades` and `d:energyWeaponry` - when the marks opening
+      // the step are stated under an Outlander owner, inert when not.
+      if (isWarlordVersion(input.version)
+          && cell.producers.some(producer => producer in WARLORD_T05_PRODUCERS)
+          && cell.producers.every(producer => producer in WARLORD_T05_PRODUCERS
+            || excludedProducer(producer))) {
+        const live = cell.producers.find(producer => producer in WARLORD_T05_PRODUCERS
+          && warlordT05ProducerLive(input, producer));
+        const t05Evidence = live
+          ? WARLORD_T05_EVIDENCE[WARLORD_T05_PRODUCERS[live].at(-1)]
+          : 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS';
+        program.coverage[cell.key] = live ? { implemented: true, evidence: t05Evidence }
+          : { evidence: t05Evidence, excludes: () => true };
         continue;
       }
       // T03. Malnourished's row is its famine-block write alone: live and run by `pilot.prepare`
@@ -6418,6 +6589,11 @@ function qualifyUnitCastInputs(input, program) {
       // T04: the script block each owner fact opens; its writes are cited at their steps.
       program.coverage[cell.key] = { implemented: true,
         evidence: WARLORD_T04_EVIDENCE[cell.key.split(':')[1]] };
+    } else if (cell.category === 'markedAbilities'
+        && warlordT05KeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
+      // T05: the script block each owner, city or side fact opens; its writes are cited at their steps.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: WARLORD_T05_EVIDENCE[cell.key.split(':')[1]] };
     } else if (cell.category === 'markedAbilities'
         && warlordT01KeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
       // T01: the script block each city fact stands for; the write it makes is cited at its step.

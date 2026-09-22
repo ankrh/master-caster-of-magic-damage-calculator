@@ -2356,6 +2356,150 @@ function runCastExecutionChecks(ctx) {
     ctx.runModernRecalculation(armorState, armorProgram.routines, { com: true, tap: -1, tax: -1, tay: -1 });
     assertEqual(armorState.calculated.units[0].def, 6, 'T04: Battle Armor does not accumulate across passes');
   }
+  // T05. Military Drilling, Rocketry, the Beam conversion and the Altar of Storm are `CreateUnit.CAS`
+  // creation writes; Explosive, Ballistics Training, Energy Weaponry, the Destruction threshold and
+  // Mechanical Expert are selector-0 writes every recalculation repeats. What a preset cannot see:
+  // which cards qualify, which record each write lands on, and that recalculation neither replays
+  // the creation writes nor accumulates the others.
+  {
+    const version = 'com2_warlord_1.5.12.9';
+    const ow = { outlanderWizard: true };
+    const thrown = { thrown: { strength: 2, type: 'thrown' } };
+    const alone = { militaryDrilling: { ...ow, militaryDrilling: true }, rocketry: { ...ow, rocketry: true },
+      explosive: { ...ow, explosive: true }, ballisticsTraining: { ...ow, ballisticsTraining: true },
+      energyBeamWeapons: { ...ow, energyBeamWeapons: true }, lightningBlade: { lightningBlade: true },
+      mechanicalExpert: { mechanicalExpert: true } };
+    const qualification = card => ctx.selectUnitCastExecution(baseUnitInput({ version, ...card }))
+      .qualification();
+    for (const [key, marked] of Object.entries(alone)) {
+      const input = baseUnitInput({ version, race: 'Barbarian', atk: 2, modernAttacks: thrown,
+        innateAbilities: { mechanical: true }, markedAbilities: marked });
+      assertEqual(ctx.selectUnitCastExecution(input).qualification().mode, 'cast',
+        `T05: ${key} selects and qualifies native execution`);
+      assertEqual(ctx.unitCastRequests(input).length, 0, `T05: ${key} constructs no cast request`);
+    }
+    const refused = (label, card, reason) => {
+      const q = qualification(card);
+      assertEqual(q.mode, 'flat', `T05: ${label} stays flat`);
+      assert(q.cells.some(cell => String(cell.reason || '').includes(reason)),
+        `T05: ${label} names its refusal (${reason})`);
+    };
+    refused('Rocketry on a generic unit', { race: 'Special', modernAttacks: thrown,
+      markedAbilities: alone.rocketry }, 'Rocketry on a generic unit converted');
+    refused('the Beam conversion on a generic Mechanical unit', { race: 'Special',
+      innateAbilities: { mechanical: true }, modernAttacks: { ranged: { strength: 4, type: 'missile' } },
+      markedAbilities: { ...alone.energyBeamWeapons, heatPowerEngine: true } },
+    'Energy Beam Weapons Beam conversion on a generic unit');
+    refused('Explosive on a generic unit', { race: 'Special', markedAbilities: alone.explosive },
+      'Explosive on a generic unit');
+    refused('the Altar of Storm beside a second unique building', { race: 'Special',
+      markedAbilities: { lightningBlade: true, poolOfRepentance: true } }, "applies only the Altar of Storm");
+    refused('the Altar of Storm with a Lava Smelter grant', { race: 'Barbarian',
+      markedAbilities: { lightningBlade: true, lavaSmelterWeaponImmunity: true } }, 'skips the Lava block');
+    refused('the Altar of Storm over a Sapiens label', { race: 'Barbarian',
+      innateAbilities: { sapiens: true }, markedAbilities: alone.lightningBlade }, 'overwrites SMultiLabel');
+    // The block no card reaches needs no refusal: on another race's or a Fantastic unit the Altar
+    // writes nothing, and a generic unit takes it (the user's rulings); a Fantastic generic unit is
+    // never converted; the owner-less research and the conversion-free writes qualify on a generic card.
+    for (const [label, card] of [
+      ['the Altar of Storm on an Orc unit beside the Orc Ludus Agoge', { race: 'Orc',
+        markedAbilities: { lightningBlade: true, ludusAgoge: true } }],
+      ['the Altar of Storm on a generic unit', { race: 'Special', markedAbilities: alone.lightningBlade }],
+      ['Rocketry and Explosive on a Fantastic generic unit', { race: 'Special', unitType: 'fantastic_nature',
+        markedAbilities: { ...alone.rocketry, explosive: true } }],
+      ['research without an Outlander owner on a generic unit', { race: 'Special',
+        markedAbilities: { rocketry: true, explosive: true } }],
+      ['Military Drilling, Ballistics Training and Mechanical Expert on a generic unit', { race: 'Special',
+        innateAbilities: { mechanical: true },
+        markedAbilities: { ...alone.militaryDrilling, ballisticsTraining: true, mechanicalExpert: true } }],
+    ]) assertEqual(qualification(card).mode, 'cast', `T05: ${label} qualifies`);
+    const t05Digest = card => {
+      const d = ctx.deriveUnitStats(baseUnitInput({ version, atk: 2, def: 3, res: 3, modernAttacks: thrown, ...card }));
+      const marked = card.markedAbilities || {};
+      return { mode: d.castExecution.mode, digest: JSON.stringify([d.atk, d.def, d.res, d.hp,
+        d.toBlk, presentKeys(d.abilities, marked), presentKeys(d.modernAttacks, {})]) };
+    };
+    for (const [label, card] of [['an Orc unit', { race: 'Orc' }],
+      ['a permanently Fantastic Barbarian unit', { race: 'Barbarian', unitType: 'fantastic_nature' }]]) {
+      const marked = t05Digest({ ...card, markedAbilities: alone.lightningBlade });
+      assertEqual(marked.mode, 'cast', `T05: the Altar of Storm on ${label} runs native`);
+      assertEqual(marked.digest, t05Digest(card).digest, `T05: the Altar of Storm on ${label} writes nothing`);
+    }
+    assert(t05Digest({ race: 'Special', markedAbilities: alone.lightningBlade }).digest
+      !== t05Digest({ race: 'Special' }).digest, 'T05: a generic unit takes the Altar of Storm');
+    // Producer rows: live when the marks opening the step are stated under an owner.
+    const origins = evalInContext(ctx, 'ABILITY_KEY_ORIGINS');
+    const rowOf = (key, producer) => `producer:${key}:${origins[key]
+      .findIndex(row => row.producers.includes(producer))}`;
+    const rowStatus = (marked, key) => qualification({ race: 'Barbarian', atk: 2, modernAttacks: thrown,
+      innateAbilities: { mechanical: true }, markedAbilities: marked }).cells.find(cell => cell.key === key).status;
+    for (const [key, producer, marked] of [
+      ['discipline', 'step:training:militaryDrilling', alone.militaryDrilling],
+      ['blackpowder', 'step:training:militaryWorkshop', alone.rocketry],
+      ['energyCannon', 'step:training:energyCannon', { ...alone.energyBeamWeapons, heatPowerEngine: true }],
+      ['energyWeaponry', 'step:d:energyWeaponry', alone.energyBeamWeapons],
+      ['wallCrusher', 'step:b:bombsGrenades', alone.explosive],
+    ]) {
+      assertEqual(rowStatus(marked, rowOf(key, producer)), 'qualified',
+        `T05: the ${producer} row is live when its marks are stated`);
+      assertEqual(rowStatus(ow, rowOf(key, producer)), 'inapplicable',
+        `T05: the ${producer} row is inert under the owner alone`);
+    }
+    // One creation, many passes.
+    const supplied = baseUnitInput({ version, race: 'Barbarian', atk: 2, def: 3, res: 5,
+      modernAttacks: { ranged: { strength: 4, type: 'missile' }, ...thrown },
+      innateAbilities: { mechanical: true }, markedAbilities: { ...ow, militaryDrilling: true,
+        rocketry: true, explosive: true, ballisticsTraining: true, heatPowerEngine: true,
+        energyBeamWeapons: true, mechanicalExpert: true, lightningBlade: true } });
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    program.initialize(state);
+    const applied = id => state.executionTrace.materialize()
+      .filter(event => event.id === id && event.status === 'applied');
+    const creation = ['militaryDrilling', 'militaryWorkshop', 'lightningBlade:breath', 'energyCannon'];
+    const perPass = ['bombsGrenades', 'upgradedExplosive:ranged', 'outlanderBallisticsTraining',
+      'energyCannonThreshold', 'mechanicalExpert'];
+    for (const id of creation) {
+      assertEqual(applied(id).length, 1, `T05: ${id} is written once`);
+      assertEqual(applied(id)[0].destination, 'BaseUnits[0]', `T05: ${id} writes the permanent record`);
+    }
+    for (const id of perPass) {
+      assertEqual(applied(id).length, 1, `T05: the initial pass runs ${id} once`);
+      assertEqual(applied(id)[0].destination, 'Units[0]', `T05: ${id} writes the calculated record`);
+    }
+    const base = state.persistent.units[0];
+    const current = state.calculated.units[0];
+    assertEqual(base.discipline, 'overland', 'T05: BaseUnits carries the Military Drilling Discipline');
+    assert(base.blackpowder && base.energyCannon, 'T05: BaseUnits carries the Blackpowder and Beam writes');
+    assertEqual(base.rtbLightningBreath, 3, 'T05: the Altar of Storm writes Lightning Breath = Thrown 2 + 1 on BaseUnits');
+    assertEqual(base.rtbThrown, 0, 'T05: the Altar of Storm clears Thrown on BaseUnits');
+    assert(!base.wallCrusher && current.wallCrusher, 'T05: only the calculated record carries Bombs & Grenades');
+    assertEqual(current.toBlk - base.toBlk, 10, 'T05: only the calculated record carries Mechanical Expert +10 To Defend');
+    ctx.runModernRecalculation(state, program.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    for (const id of creation) assertEqual(applied(id).length, 1, `T05: recalculation does not replay ${id}`);
+    for (const id of perPass) assertEqual(applied(id).length, 2, `T05: each recalculation pass runs ${id} once`);
+    assertEqual(state.calculated.units[0].toBlk - base.toBlk, 10, 'T05: Mechanical Expert does not accumulate across passes');
+    const published = program.publish(state, supplied);
+    const flat = ctx.prepareUnitStatCalculation(supplied).runFlat();
+    for (const field of ['atk', 'def', 'res', 'rtb', 'toHitMelee', 'toHitRtb', 'toBlock']) {
+      assertEqual(published[field], flat[field],
+        `T05: after a second pass ${field} still equals the single flat derivation`);
+    }
+    const channelDigest = attacks => JSON.stringify(Object.entries(attacks || {}).sort()
+      .map(([key, c]) => [key, c.strength, c.type, c.toHit]));
+    assertEqual(channelDigest(published.modernAttacks), channelDigest(flat.modernAttacks),
+      'T05: after a second pass the attack channels equal the single flat derivation');
+    // Energy Weaponry on a non-Mechanical soldier: calculated only, every pass.
+    const soldier = baseUnitInput({ version, race: 'Barbarian', atk: 3, markedAbilities: alone.energyBeamWeapons });
+    const soldierProgram = ctx.buildUnitCastProgram(version);
+    const soldierState = ctx.createCastState(version, soldierProgram.prepare(soldier));
+    soldierProgram.initialize(soldierState);
+    assert(soldierState.calculated.units[0].energyWeaponry && !soldierState.persistent.units[0].energyWeaponry,
+      'T05: Energy Weaponry is on the calculated record only');
+    ctx.runModernRecalculation(soldierState, soldierProgram.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    assertEqual(soldierState.executionTrace.materialize().filter(event => event.id === 'energyWeaponry'
+      && event.status === 'applied').length, 2, 'T05: each recalculation pass runs energyWeaponry once');
+  }
   // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
   // rather than numeric: none of the four is a unit cast, none has a record carrier, and every
   // writer they have was already positioned. What the row moves is which runs qualify, and a

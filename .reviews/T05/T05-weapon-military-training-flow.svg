@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 860" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <title>T05 weapon and military training: execution flow</title>
+  <style>
+    .box { fill: #f4f6fb; stroke: #34495e; stroke-width: 1.2; }
+    .new { fill: #e8f6ec; stroke: #1e8449; stroke-width: 1.6; }
+    .chg { fill: #fff6e0; stroke: #b9770e; stroke-width: 1.6; }
+    .flat { fill: #fdecea; stroke: #c0392b; stroke-width: 1.6; stroke-dasharray: 6 4; }
+    .gap { fill: #ffffff; stroke: #c0392b; stroke-width: 1.2; stroke-dasharray: 3 3; }
+    .h { font-weight: 600; font-size: 14px; }
+    .s { font-size: 11.5px; fill: #333; }
+    .m { font-family: Consolas, monospace; font-size: 11.5px; }
+    line, path { stroke: #34495e; stroke-width: 1.3; fill: none; marker-end: url(#a); }
+    .dash { stroke: #c0392b; stroke-dasharray: 6 4; }
+  </style>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#34495e" stroke="none"/></marker></defs>
+
+  <text x="20" y="28" class="h" font-size="17">T05: Warlord weapon and military training (modern), cast_execution.js / stats.js</text>
+  <text x="20" y="48" class="s">Green = new in T05. Amber = changed behaviour. Red dashed = F279.5-owned flat fallback (scheduled for removal) and unmodelled routes.</text>
+
+  <rect x="20" y="70" width="330" height="96" class="new"/>
+  <text x="32" y="92" class="h">selectUnitCastExecution(input)</text>
+  <text x="32" y="112" class="m">warlordT05Domain: any marked key in</text>
+  <text x="32" y="128" class="m">WARLORD_T05_KEYS (7) selects the</text>
+  <text x="32" y="144" class="m">native program on its own</text>
+  <text x="32" y="160" class="s">no request is constructed: none is a cast</text>
+
+  <rect x="400" y="70" width="360" height="96" class="new"/>
+  <text x="412" y="92" class="h">unitCastDomain(input)</text>
+  <text x="412" y="112" class="m">loop: warlordT05KeyInScope -&gt; continue</text>
+  <text x="412" y="128" class="m">then reasons.push(...warlordT05Refusals())</text>
+  <text x="412" y="144" class="s">empty reason list = qualified domain</text>
+  <text x="412" y="160" class="s">heroes refused earlier (hero constructor)</text>
+
+  <rect x="810" y="70" width="350" height="96" class="new"/>
+  <text x="822" y="92" class="h">buildUnitCastProgram coverage</text>
+  <text x="822" y="112" class="m">markedAbilities:&lt;T05 key&gt; -&gt; WARLORD_T05_EVIDENCE</text>
+  <text x="822" y="128" class="m">producer rows: WARLORD_T05_PRODUCERS +</text>
+  <text x="822" y="144" class="m">warlordT05ProducerLive (owner + marks)</text>
+  <text x="822" y="160" class="s">excludedProducer no longer lists the 4 T05 steps</text>
+
+  <line x1="350" y1="118" x2="398" y2="118"/>
+  <line x1="760" y1="118" x2="808" y2="118"/>
+
+  <rect x="400" y="190" width="360" height="200" class="new"/>
+  <text x="412" y="212" class="h">warlordT05Refusals(input, identity)</text>
+  <text x="412" y="234" class="s">Non-Fantastic generic card + owner (city-race conversion first):</text>
+  <text x="422" y="252" class="s">1. Rocketry (Dark Elf retype to 30 before the Workshop block)</text>
+  <text x="422" y="270" class="s">2. Beam conversion (reads SMaxAmmo, SRanged; Dark Elf/Goblin/Nomad)</text>
+  <text x="422" y="288" class="s">3. Explosive (SAttack,1 / SFigures,1 rewritten by 5 arms)</text>
+  <text x="412" y="310" class="s">Altar of Storm reaching (Barbarian or generic, non-Fantastic):</text>
+  <text x="422" y="328" class="s">4. with another reaching unique building (chain GOTO)</text>
+  <text x="422" y="346" class="s">5. with a Lava Smelter grant (GOTO skips the Lava block)</text>
+  <text x="422" y="364" class="s">6. over a stated Sapiens label (SMultiLabel overwritten)</text>
+  <text x="412" y="382" class="s">non-empty -&gt; run stays flat</text>
+  <line x1="580" y1="166" x2="580" y2="188"/>
+
+  <rect x="20" y="190" width="330" height="120" class="flat"/>
+  <text x="32" y="212" class="h">Flat fallback (F279.5 removes)</text>
+  <text x="32" y="232" class="s">runs the existing flat calculation once for</text>
+  <text x="32" y="250" class="s">every refused card; named deviation</text>
+  <text x="32" y="268" class="s">"Temporary whole-run execution selection"</text>
+  <text x="32" y="288" class="s">34 fixture sides state a T05 key: 30 now native,</text>
+  <text x="32" y="304" class="s">4 flat (2 heroes, Blaze of Glory, Raise Dead)</text>
+  <path d="M400,380 C370,380 370,300 352,300" class="dash"/>
+
+  <rect x="810" y="190" width="350" height="200" class="chg"/>
+  <text x="822" y="212" class="h">program.publish: hover trace (changed)</text>
+  <text x="822" y="232" class="m">modernCreationHoverTrace(state.trace)</text>
+  <text x="822" y="254" class="s">keeps the BaseUnits[0] writes pilot.prepare makes</text>
+  <text x="822" y="270" class="s">before the first copy (T01-T05 creation grants);</text>
+  <text x="822" y="286" class="s">the copy's first allocation of such a field is</text>
+  <text x="822" y="302" class="s">restated as a no-change write, so projections do</text>
+  <text x="822" y="318" class="s">not count it twice. Later permanent packages</text>
+  <text x="822" y="334" class="s">(Rebuild) and DOS 'persistent' still fold into copy.</text>
+  <text x="822" y="358" class="s">Found by step_traces: Lightning Blade's write read</text>
+  <text x="822" y="374" class="s">as baseCopy once it ran native.</text>
+
+  <text x="20" y="428" class="h">Native path (buildUnitCastProgram)</text>
+  <rect x="20" y="440" width="560" height="232" class="box"/>
+  <text x="32" y="462" class="h">pilot.prepare: creation writes into BaseUnits[0], once, never replayed</text>
+  <text x="32" y="486" class="m">training:militaryWorkshop</text>
+  <text x="250" y="486" class="s">Rocketry opens T02's block (owner + research)</text>
+  <text x="32" y="506" class="m">training:lightningBlade:breath</text>
+  <text x="250" y="506" class="s">Altar of Storm: LB = Thrown+1, Thrown = 0</text>
+  <text x="32" y="526" class="m">training:militaryDrilling</text>
+  <text x="250" y="526" class="s">EncDiscipline, !u.fantastic</text>
+  <text x="32" y="546" class="m">training:powerEngine (T04)</text>
+  <text x="250" y="546" class="s">read by the next step</text>
+  <text x="32" y="566" class="m">training:energyCannon</text>
+  <text x="250" y="566" class="s">Beam: ranged +trunc(r/2), type magic, Doom</text>
+  <rect x="32" y="584" width="536" height="78" class="chg"/>
+  <text x="44" y="604" class="h">stats.js lightningBladeAbil (changed)</text>
+  <text x="44" y="622" class="m">before: abilities.lightningBlade &amp;&amp; baseNormalTrainingUnit</text>
+  <text x="44" y="640" class="m">after:  ... &amp;&amp; racialBuildingReaches('Barbarian') &amp;&amp; !isHero</text>
+  <text x="44" y="656" class="s">off-race card writes nothing (fixture lightningBladeOffRaceNoBreathWarlord: 1.000, was 2.000)</text>
+
+  <rect x="610" y="440" width="550" height="232" class="box"/>
+  <text x="622" y="462" class="h">runModernRecalculation: calculated writes on Units[0], every pass</text>
+  <text x="622" y="486" class="m">b:bombsGrenades</text>
+  <text x="840" y="486" class="s">Thrown += trunc(8 - figs/2), Wall Crusher</text>
+  <text x="622" y="506" class="m">b:upgradedExplosive:ranged/fireBreath</text>
+  <text x="890" y="506" class="s">+2 ranged / x2 Fire Breath</text>
+  <text x="622" y="526" class="m">b:outlanderBallisticsTraining</text>
+  <text x="840" y="526" class="s">+10 ranged, +20 breath/thrown To Hit</text>
+  <text x="622" y="546" class="m">d:mechanicalExpert</text>
+  <text x="840" y="546" class="s">+20 To Hit, +10 To Defend if Mechanical</text>
+  <text x="622" y="566" class="m">d:energyWeaponry</text>
+  <text x="840" y="566" class="s">melee Doom, Outlander soldier gate</text>
+  <text x="622" y="586" class="m">d:energyCannonThreshold</text>
+  <text x="840" y="586" class="s">Destruction To Hit on Power Engine</text>
+  <text x="622" y="614" class="s">NOTSAPIENS gate (outlanderSapiensAt) and soldier gate (outlanderCombatSoldierAt)</text>
+  <text x="622" y="632" class="s">read the permanent record at the step's own rank.</text>
+  <text x="622" y="656" class="s">Checked: 2 passes run each once, no accumulation, publish == flat.</text>
+  <line x1="580" y1="556" x2="608" y2="556"/>
+
+  <text x="20" y="706" class="h">Not modelled (recorded, not defaulted)</text>
+  <rect x="20" y="716" width="1140" height="128" class="gap"/>
+  <text x="32" y="738" class="s">OverlandEndTurn.CAS garrison Military Workshop and Obsolescence Rocketry upgrades: retype band &gt;13 (vs creation &gt;19); only id 14 (Midget Submarine) differs, 13 and 14 are both 'boulder'.</text>
+  <text x="32" y="758" class="s">Obsolescence Rearmament pass (no control): Military Drilling, Rocketry and Beam conversion upgrades for units built before the research; heroes reach the Rocketry and Drilling arms.</text>
+  <text x="32" y="778" class="s">Air Support Doctrine drone summon (OLSpell/COSpell): Discipline, Rocketry, Beam writes on a non-Fantastic drone (F341 filing A).</text>
+  <text x="32" y="798" class="s">Enlightenment global: second opener of the Discipline write, no control. CombatEndTurn Military Drilling damage control: multi-round healing, out of scope.</text>
+  <text x="32" y="818" class="s">Mechanical Expert scan: UNITONTILE over the overland combat tile; whether a Clockwork Tinmen (type 363) counts itself is not established, so the mark stays the presence statement.</text>
+  <text x="32" y="838" class="s">Generic city-race conversion itself (B01/G06); the Rebuild label differences seen in the native/flat probe predate T05 (T04 report).</text>
+</svg>

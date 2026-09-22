@@ -319,6 +319,10 @@ For the six T02 buildings (all but Altar of the Sun) the user has since ruled th
 another race, a generic unit benefits from any ticked racial building, and a script `STypeID`
 test matches a custom card by type id. F340 implements the three and runs such cards native. The
 generic conversion itself (race write and the arm's stat writes) is still not modelled.
+T05 applies the same rulings to the Altar of Storm, building 59, the first arm of the chain
+(`CreateUnit.CAS~": new effect of Altar of Storm, all units recruit from the city gains +1 lightning breath"`). The `races.ini` city-race sections `[1]`-`[13]` and `[22]`-`[25]` each list
+`DisallowedBuildingN=59` and `[0]` Barbarian does not, so it is Barbarian's. Before T05 the calculator's Lightning Blade gate had
+no race term.
 
 
 #### Hero terms
@@ -364,6 +368,25 @@ if it is not already present. The calculator rejects that same hero through
 Rocketry, not merely missing proof. The common hero gate is retained under this task.
 `DisAbil.CAS~": new effect of Military Workshop :"` only adds a display line and cannot
 supply a grant rule. These distinctions do not change Rocketry or Workshop behavior in this pass.
+
+**Blackpowder retype range per entrance (T05, from T02 filing 7).** The three Blackpowder
+entrances retype a different projectile band to `13`:
+
+| Entrance | Gate | Retype |
+|---|---|---|
+| Creation, `CreateUnit.CAS~": new effect of Military Workshop or have Rocketry :"` | `ISBUILT(C,BMilitaryWorkshop)` or `SPELLSTATE(W,STRocketry)=2` | `CreateUnit.CAS!NOMILITARYWORKSHOP!-11 "(GetStat(U,SRangedType,1)>19)"`, `>19 %AND <30` |
+| Garrison, `OverlandEndTurn.CAS~": Garrison without blackpowder upgrade get one from Military Workshop :"` | city holds Military Workshop or Caravanserai (`OverlandEndTurn.CAS~"IF (ISBUILT(CITY,BMilitaryWorkshop)=0) %AND (ISBUILT(CITY,BCaravanserai)=0)"`), no hero or base-Fantastic unit (`OverlandEndTurn.CAS~"IF ISHERO(U) %OR BASEFANTASTIC(U) THEN"`), Workshop built (`OverlandEndTurn.CAS~"IF (ISBUILT(CITY,BMilitaryWorkshop)=0) THEN"`) | `OverlandEndTurn.CAS!NOMILITARYWORKSHOP!-10 "(GetStat(U,SRangedType,1)>13)"`, `>13 %AND <30` |
+| Obsolescence Rocketry, `OverlandEndTurn.CAS~": Rocketry give blackpowder upgrade :"` | `STRocketry=2` inside the `STObsolescenceRearmament=2` pass, past the `BASEFANTASTIC(U)>0` exit | `OverlandEndTurn.CAS!NOROCKETRY!-10 "(GetStat(U,SRangedType,1)>13)"`, `>13 %AND <30` |
+
+All three skip a unit that already has `SBlackpowderUpgrade`. So a unit keeps whichever retype it
+received first.
+
+The one id in the band the upgrade routes add is 14. `RangedType.INI` gives both `[13]` and `[14]` `StatIcon=2` with no
+`IsMissile`/`IsMagic` flag, so they differ only in image and sound. `tools/ranged_types.py` maps
+both to the calculator's `boulder`, and the only shipped Warlord unit with `RangedType=14` is
+`UNITS.INI [361]` Midget Submarine. The difference therefore moves no modelled value. The
+calculator writes one retype at the creation position (`training:militaryWorkshop`), which is
+the `>19` band.
 
 `UNITS.INI` also does not establish the exclusion: hero entries retain ordinary race IDs.
 Examples are Draconian `[17]` (`HeroType=18`, `Race=3`), Warmaster `[272]`

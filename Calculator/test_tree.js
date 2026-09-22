@@ -711,6 +711,7 @@ const TEST_TREE = [
         keys: [
           'lightningBladeConvertsThrownWarlord',
           'lightningBladeGrantsBreathWarlord',
+          'lightningBladeOffRaceNoBreathWarlord',
         ],
       },
       {
