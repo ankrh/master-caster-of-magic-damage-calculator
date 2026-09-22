@@ -314,6 +314,9 @@ compiled enforcement of the field was not read here. The unresolved scope of all
 relationship between the city-based creation condition and the calculator's unit-race proxy
 over the supported input domain. The off-race preset reasons in
 `Calculator/presets_buildings_and_machines.js` describe current calculator behavior, not that proof.
+Native execution (T02) qualifies only the admitted direction — a card whose race is the building's —
+and keeps an off-race or generic (`Special`) card on the flat fallback, so the unproved refusal
+and the generic conversion are not carried into the qualified domain.
 
 
 #### Hero terms

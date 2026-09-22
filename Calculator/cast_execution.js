@@ -1436,6 +1436,105 @@ const WARLORD_T01_LAVA_PRODUCERS = Object.freeze({
   'step:training:lavaSmelter:missileImmunity': 'lavaSmelterMissileImmunity',
   'step:training:lavaSmelter:flameBlade': 'lavaSmelterFieryBlade',
 });
+// T02: Warlord's Military Workshop, the six race-exclusive unique buildings and Pillar of Faith.
+// Like T01, **none is a cast**: each mark states a fact about the city that built the unit, and the
+// writes are the `CreateUnit.CAS` blocks that fact opens — Military Workshop's
+// `ISBUILT(C,BMilitaryWorkshop)`, the unique-building chain's `ISBUILT(C,B…)` arms and the
+// `CITYENCHANT(C,CEPillarOfFaith)` block — each made once, at creation, with selector 1/`ABase`
+// (the base record). `pilot.prepare` runs their positioned `training:*` steps into `BaseUnits[0]`
+// before the first recalculation copies it, so later passes inherit them and none replays them.
+//
+// What the calculator reads in place of the city is not the script's own test, and `unitCastDomain`
+// qualifies only where the two provably agree (`warlordT02Refusals`). The race each building is
+// keyed on is the one `races.ini` leaves it allowed for (Engine verification evidence.md, D38).
+const WARLORD_T02_RACIAL_BUILDINGS = Object.freeze({
+  poolOfRepentance: 'Rakhshasa', dragonMound: 'Draconian', ludusAgoge: 'Orc',
+  altarOfTheMoon: 'Gnoll', sanctaBasilica: 'High Men', motherFungus: 'Goblin',
+});
+const WARLORD_T02_KEYS = Object.freeze(['militaryWorkshop',
+  ...Object.keys(WARLORD_T02_RACIAL_BUILDINGS), 'pillarOfFaithRes', 'pillarOfFaithLucky']);
+function warlordT02KeyInScope(version, source, key) {
+  return isWarlordVersion(version) && source === 'markedAbilities' && WARLORD_T02_KEYS.includes(key);
+}
+// `pillarOfFaithRes` is a count and reaches the input as a number or its string; zero is no faith.
+function warlordT02ValueStated(key, value) {
+  return key === 'pillarOfFaithRes' ? contextValueStated(value) && Number(value) !== 0
+    : contextValueIsActive(value);
+}
+// The ten single-family producer rows of `ABILITY_KEY_ORIGINS` these steps write, keyed by the
+// control that opens their block. Every row that names one of them names only T02 producers.
+const WARLORD_T02_PRODUCERS = Object.freeze({
+  'step:training:militaryWorkshop': 'militaryWorkshop',
+  'step:training:altarOfTheMoon': 'altarOfTheMoon',
+  'step:training:motherFungus': 'motherFungus',
+  'step:training:pillarOfFaith:lucky': 'pillarOfFaithLucky',
+  'step:training:sanctaBasilica:monksSanctify': 'sanctaBasilica',
+  'step:training:sanctaBasilica:monksExorcise': 'sanctaBasilica',
+  'step:training:sanctaBasilica:inquisitorsSanctify': 'sanctaBasilica',
+  'step:training:sanctaBasilica:inquisitorsExorcise': 'sanctaBasilica',
+  'step:training:sanctaBasilica:crusadersLucky': 'sanctaBasilica',
+  'step:training:sanctaBasilica:paladinsMagicImmunity': 'sanctaBasilica',
+});
+// The `STypeID` arms inside two blocks, which `stats.js` reads off the card's name: Altar of the
+// Moon's 210 and 203 and Agoge's 139 (`CreateUnit.CAS` `IF (GetStat(U,STypeID,1)=…)`).
+const WARLORD_T02_TYPE_ARMS = Object.freeze({
+  altarOfTheMoon: Object.freeze([['Hunters', 210], ['Witchdoctors', 203]]),
+  ludusAgoge: Object.freeze([['Legionary', 139]]),
+});
+// The Pillar block's `FAITH` accumulator has eleven `FAITH=FAITH+1` terms, so no creation writes
+// a larger `SPowerOfFaith`.
+const WARLORD_T02_FAITH_TERMS = 11;
+// The reasons a Warlord card stating a T02 key stays on the flat path. Each is a predicate the
+// calculator reads in place of the script's own and that is not shown to agree with it here; an
+// empty list is the qualified domain. Heroes are refused earlier ("hero constructor and
+// equipment"), which leaves their building terms to B02.Mh.
+function warlordT02Refusals(input, identity) {
+  if (!isWarlordVersion(input.version)) return [];
+  const marked = input.markedAbilities || {};
+  const stated = WARLORD_T02_KEYS.filter(key => warlordT02ValueStated(key, marked[key]));
+  if (!stated.length) return [];
+  const reasons = [];
+  // `CreateUnit.CAS` has no Fantastic test, and which permanently Fantastic units reach it is not
+  // established; the calculator's Pillar Resistance and Military Workshop gates carry Fantastic
+  // terms the creation blocks do not.
+  if (identity.fantastic) reasons.push('T02: creation-hook reachability for a permanently Fantastic unit');
+  // `IF (GETSTAT(U,SRace,1)<>RCGeneric) … GOTO "NOTGENERIC"`: a generic unit takes the city's
+  // race, and its conversion writes, before any building block reads it. The card has no city race.
+  if (identity.race === 'Special') reasons.push('T02: generic unit converted to the training city race first');
+  for (const [key, race] of Object.entries(WARLORD_T02_RACIAL_BUILDINGS)) {
+    if (!stated.includes(key) || identity.race === 'Special') continue;
+    // The script tests the city's building, not the unit's race. That no other race's unit is
+    // trained where the building stands is not shown (D38), so the proxy's refusal is not qualified.
+    if (identity.race !== race) {
+      reasons.push(`T02: ${key} on a non-${race} unit (unit-race proxy for the city building)`);
+      continue;
+    }
+    for (const [suffix, typeId] of WARLORD_T02_TYPE_ARMS[key] || []) {
+      if (String(input.name || '').endsWith(suffix) !== (identity.unittype === typeId)) {
+        reasons.push(`T02: ${key} ${suffix} arm read off the name disagrees with STypeID ${typeId}`);
+      }
+    }
+    // Every arm of the unique-building chain ends `GOTO "ENDOFUNIQUEBUILDING"`, which skips the
+    // Lava Smelter block below it; the calculator's Lava steps have no such exclusion.
+    if (WARLORD_T01_LAVA_KEYS.some(lava => contextValueIsActive(marked[lava]))) {
+      reasons.push(`T02: ${key} with a Lava Smelter grant (the chain's GOTO skips the Lava block)`);
+    }
+  }
+  if (stated.includes('pillarOfFaithRes')) {
+    const faith = Number(marked.pillarOfFaithRes);
+    if (!Number.isInteger(faith) || faith < 0 || faith > WARLORD_T02_FAITH_TERMS) {
+      reasons.push(`T02: pillarOfFaithRes ${marked.pillarOfFaithRes} outside the Pillar block's 0..${WARLORD_T02_FAITH_TERMS} FAITH`);
+    }
+  }
+  // The Pillar block counts `ISBUILT(C,BAltarOfTheMoon)` and `ISBUILT(C,BBasilica)` into `FAITH`,
+  // so a Pillar city holding either building has at least one faith.
+  const pillar = stated.includes('pillarOfFaithRes') || stated.includes('pillarOfFaithLucky');
+  if (pillar && ['altarOfTheMoon', 'sanctaBasilica'].some(key => stated.includes(key))
+      && !(Number(marked.pillarOfFaithRes) >= 1)) {
+    reasons.push('T02: Pillar of Faith with Altar of the Moon or Sancta Basilica but no faith counted');
+  }
+  return reasons;
+}
 function modernC12Evidence(version, key) {
   const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   return `Reference docs/Script source/${source}/spells.ini; ` + (key === 'rebuild'
@@ -2365,6 +2464,9 @@ function selectUnitCastExecution(input) {
   // T01: a marked Lava Smelter grant or Hillfort selects native execution on its own.
   const warlordT01Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     warlordT01KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // T02: a marked Military Workshop, unique building or Pillar of Faith selects on its own too.
+  const warlordT02Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    warlordT02KeyInScope(input.version, 'markedAbilities', key) && warlordT02ValueStated(key, value));
   const protection = ['trueSight', 'bless', 'holyArmor', 'invulnerability']
     .some(key => input.markedAbilities?.[key]);
   const eyeOfHeaven = isWarlordVersion(input.version)
@@ -2545,7 +2647,7 @@ function selectUnitCastExecution(input) {
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
-    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain
+    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -2676,6 +2778,9 @@ function unitCastDomain(input) {
           && isWarlordVersion(input.version)) continue;
       // T01: the five Lava Smelter grants and Hillfort, Warlord's alone.
       if (warlordT01KeyInScope(input.version, source, key)) continue;
+      // T02: Military Workshop, the six unique buildings and Pillar of Faith. What still refuses a
+      // stated one is `warlordT02Refusals`, below the loop.
+      if (warlordT02KeyInScope(input.version, source, key)) continue;
       if (source === 'markedAbilities' && key === 'holyArms') continue;
       if (dos && dosAuraAbilityKeyInScope(input.version, source, key)) continue;
       // G01.D: the marked prayers, Eternal Night and CoM 1's Supreme Light. Their three sibling
@@ -2824,6 +2929,7 @@ function unitCastDomain(input) {
   // directly. What still rejects here is a stated armour material under MoM, which has no such
   // block at all, and a hero, already outside this domain for the hero-constructor reason above —
   // which is what leaves the stated hero level/material fields to T07.Dh and T07.Mh.
+  reasons.push(...warlordT02Refusals(input, identity));
   for (const key of LOADOUT_KEYS) {
     if (!loadoutValueStated(input[key])) continue;
     if (loadoutKeyInScope(input.version, key)) continue;
@@ -5534,7 +5640,7 @@ function qualifyUnitCastInputs(input, program) {
     ...DOS_AURA_CONTEXT_KEYS]);
   // These are the explicitly inspected producer families. Unknown census producers are
   // unresolved, even if a future origin-table addition happens to name an inactive input.
-  const excludedProducer = producer => /^(step:(?:b:marionette:|training:(?:pillarOfFaith:lucky|sanctaBasilica:|militaryWorkshop|armorclad|militaryDrilling|energyCannon|temporalDrive|altarOfTheMoon|malnourished|motherFungus|powerEngine|magitekScience)|d:(?:blazeOfGlory|energyWeaponry|fortification|rust|pneumaField|venom)|b:(?:insulation|divineProtection|magitekEngine|eyeOfHeaven|bombsGrenades)|c:trueSight)|postChain:apply(?:HierophanyAbilityStrip|AngelicGuardiansEffects)|grant:the item-power loop sets U.darkforce)/.test(producer);
+  const excludedProducer = producer => /^(step:(?:b:marionette:|training:(?:armorclad|militaryDrilling|energyCannon|temporalDrive|malnourished|powerEngine|magitekScience)|d:(?:blazeOfGlory|energyWeaponry|fortification|rust|pneumaField|venom)|b:(?:insulation|divineProtection|magitekEngine|eyeOfHeaven|bombsGrenades)|c:trueSight)|postChain:apply(?:HierophanyAbilityStrip|AngelicGuardiansEffects)|grant:the item-power loop sets U.darkforce)/.test(producer);
   for (const cell of castInputCells(input)) {
     if (domain.reasons.length) {
       program.coverage[cell.key] = { evidence, owner: 'F279.4 / assigned migration owners',
@@ -5581,6 +5687,19 @@ function qualifyUnitCastInputs(input, program) {
         program.coverage[cell.key] = input.markedAbilities?.[control]
           ? { implemented: true, evidence: warlordT01Evidence(control) }
           : { evidence: warlordT01Evidence(control), excludes: () => true };
+        continue;
+      }
+      // T02. Each of these rows is its creation block's writes alone: live and run by
+      // `pilot.prepare` into the permanent record when a control opening one of the blocks is
+      // marked, inert when none is. Military Workshop's row also admits Rocketry and the Outlander
+      // reform, and neither is inside the domain, so a qualified run reaching here has neither.
+      if (isWarlordVersion(input.version)
+          && cell.producers.every(producer => producer in WARLORD_T02_PRODUCERS)) {
+        const live = cell.producers.some(producer => warlordT02ValueStated(
+          WARLORD_T02_PRODUCERS[producer], input.markedAbilities?.[WARLORD_T02_PRODUCERS[producer]]));
+        const t02Evidence = 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS';
+        program.coverage[cell.key] = live ? { implemented: true, evidence: t02Evidence }
+          : { evidence: t02Evidence, excludes: () => true };
         continue;
       }
       if (cell.producers.every(producer => ['step:c:fear:enchantment', 'step:c:immolation:enchantment', 'step:c:immolation:coldImmunity'].includes(producer))) {
@@ -6049,6 +6168,11 @@ function qualifyUnitCastInputs(input, program) {
       program.coverage[cell.key] = { implemented: false, owner: 'native marked-immunity cast handlers',
         reason: 'The marked record write is preserved by flat execution; native cast request construction is not migrated',
         evidence: 'Calculator/stats_identity.js marked record writes and Reference docs/DOS reconstructed/combat.c' };
+    } else if (cell.category === 'markedAbilities'
+        && warlordT02KeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
+      // T02: the creation block each city fact opens; the writes it makes are cited at their steps.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS' };
     } else if (cell.category === 'markedAbilities'
         && warlordT01KeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
       // T01: the script block each city fact stands for; the write it makes is cited at its step.

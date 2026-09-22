@@ -128,6 +128,8 @@ const TEST_TREE = [
           'altarOfTheMoonNonGnollWarlord',
           'altarOfTheMoonHunterPoisonWarlord',
           'altarOfTheMoonWitchdoctorLifeStealWarlord',
+          'altarOfTheMoonRosterWitchdoctorLifeStealWarlord',
+          'altarOfTheMoonAfterMilitaryWorkshopHunterPoisonWarlord',
         ],
       },
       {

@@ -59,6 +59,21 @@ function baseStatSteps(ctx) {
     // flat records have only the calculator's normalized `figs` field.
     if (Object.prototype.hasOwnProperty.call(u, 'figures')) u.figures += amount;
   };
+  // T02. The creation blocks write their riders with `SETSTAT(U,AF…,1,value,1)`: selector 1 is the
+  // base record, and the fifth argument 1 is the Global attack flag record ("1 - Global,
+  // 2 - Melee, 3 - Ranged attack flag", `CAS reference/Scripts.TXT`); 100 is the scripts' absent
+  // value, as at `revenant:deathTouch`. Native modern combat reads that record
+  // (`modernRiderRecords`), so on a modern cast record each rider write also lands there, beside
+  // the calculator's scalar that the flat path and the published ability map read.
+  const nativeRiderWrites = castMode && isCoM2 ? ['attackflags'] : [];
+  const setNativeRider = (u, flag, value) => {
+    if (!nativeRiderWrites.length) return;
+    u.attackflags[flag] = value !== 100;
+    u.attackflags[`${flag}value`] = value === 100 ? 0 : value;
+  };
+  // `IF (GetStat(U,AFPoison,1,1)<>100) THEN { … +1 … } ELSE { SETSTAT(U,AFPoison,1,1,1); }`.
+  const incrementNativePoison = u => setNativeRider(u, 'poison',
+    nativeRiderWrites.length && u.attackflags.poison ? u.attackflags.poisonvalue + 1 : 1);
   return [
     // The beneficial cast writes the roster template cannot state — two in the DOS builds, three
     // in base CoM2, four in Warlord — then the nine curse writes.
@@ -415,7 +430,8 @@ function baseStatSteps(ctx) {
     // Rage is a counter in the script (`SRage + 1`) and a flag here, which is the calculator's
     // one-figure model of it; nothing reads a Rage above 1.
     statStep({ id: 'altarOfTheMoon', phase: 'training',
-      writes: ['res', ...strengthFields, 'rage', 'poisonImmunity', 'poison', 'lifeSteal'],
+      writes: ['res', ...strengthFields, 'rage', 'poisonImmunity', 'poison', 'lifeSteal',
+        ...nativeRiderWrites], recordValues: true,
       when: () => altarOfTheMoon,
       apply: u => {
         u.res += 1;
@@ -432,15 +448,18 @@ function baseStatSteps(ctx) {
         // the script, so a Gnoll Hunter built in a workshop city finishes at 2, not 3, and a
         // Witchdoctor at the sentinel. That is what F204's line ordering buys: under the old
         // authoring order this block ran first and the increment landed on top of it.
-        if (altarHunter) u.poison = 2;
-        else if (altarWitchdoctor) { u.poison = 0; u.lifeSteal = -1; }
+        if (altarHunter) { u.poison = 2; setNativeRider(u, 'poison', 2); } else if (altarWitchdoctor) {
+          u.poison = 0; u.lifeSteal = -1;
+          setNativeRider(u, 'poison', 100); setNativeRider(u, 'lifesteal', -1);
+        }
       } }),
     // PROVENANCE[militaryWorkshop]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:24:ab44f1ca0fc9eab7723b232b
     // The missile-to-boulder projectile upgrade is made here, at the block's own position,
     // rather than seeded into the base record: `template:stat:base` is the chain's first entry and
     // carries the permanent identity alone.
     statStep({ id: 'militaryWorkshop', phase: 'training',
-      writes: [...strengthFields, ...rangedTypeFields, 'blackpowder', 'poison', 'armorPiercing'],
+      writes: [...strengthFields, ...rangedTypeFields, 'blackpowder', 'poison', 'armorPiercing',
+        ...nativeRiderWrites], recordValues: true,
       when: () => channels.some(c => c.blackpowder),
       apply: u => {
         // `SETSTAT(U,SBlackpowderUpgrade,1,1)` (`CreateUnit.CAS!NOTGENERIC!+46 "SETSTAT(U,SBlackpowderUpgrade,1,1);"`) and the `AFPoison` increment beside it
@@ -449,6 +468,7 @@ function baseStatSteps(ctx) {
         // being overwritten by it.
         u.blackpowder = true;
         u.poison = (u.poison || 0) + 1;
+        incrementNativePoison(u);
         // Doom or Armor Piercing means the block grants strength instead of the piercing flag:
         // +4 on Thrown, +2 on a physical ranged attack. Fire Breath takes +4 either way. All
         // three read the permanent record's channel, which is what the script's gates read.
@@ -531,8 +551,8 @@ function baseStatSteps(ctx) {
       } }),
     // PROVENANCE[motherFungus]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:13:5feb79a87ed503bfc3388e6a
     statStep({ id: 'motherFungus', sourceId: 'motherFungus', sourceLabel: 'Mother Fungus',
-      phase: 'training', writes: ['atk', ...strengthFields, 'toBlk', 'poison'],
-      when: () => motherFungus,
+      phase: 'training', writes: ['atk', ...strengthFields, 'toBlk', 'poison', ...nativeRiderWrites],
+      recordValues: true, when: () => motherFungus,
       apply: u => {
         u.atk += 2;
         for (const c of channels) {
@@ -543,6 +563,7 @@ function baseStatSteps(ctx) {
         // `CreateUnit.CAS!NOTGENERIC!+47 "IF (GetStat(U,AFPoison,1,1)<>100) THEN {"`. Both read the
         // field they raise, so a Goblin unit with both takes +2 (F201).
         u.poison = (u.poison || 0) + 1;
+        incrementNativePoison(u);
       } }),
     // PROVENANCE[altarOfTheSun:holyMother]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:12:08e36e60187df8bc650c42c7
     statStep({ id: 'altarOfTheSun:holyMother', phase: 'training', writes: ['atk'],
@@ -568,9 +589,9 @@ function baseStatSteps(ctx) {
       apply: u => { u.EnchantmentFlags.EncSanctify = true; } }),
     // PROVENANCE[sanctaBasilica:monksExorcise]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:4:6f25ebe59f11134bdfce802a
     statStep({ id: 'sanctaBasilica:monksExorcise', sourceId: 'sanctaBasilica', sourceLabel: 'Sancta Basilica',
-      phase: 'training', writes: ['exorcise'], recordValues: true,
+      phase: 'training', writes: ['exorcise', ...nativeRiderWrites], recordValues: true,
       when: u => sanctaBasilica && u.unittype === 108,
-      apply: u => { u.exorcise = -1; } }),
+      apply: u => { u.exorcise = -1; setNativeRider(u, 'exorcise', -1); } }),
     // PROVENANCE[sanctaBasilica:inquisitorsSanctify]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:4:9dcdb5125616549738c7669e
     statStep({ id: 'sanctaBasilica:inquisitorsSanctify', sourceId: 'sanctaBasilica', sourceLabel: 'Sancta Basilica',
       phase: 'training', writes: ['EnchantmentFlags'], recordValues: true,
@@ -578,9 +599,9 @@ function baseStatSteps(ctx) {
       apply: u => { u.EnchantmentFlags.EncSanctify = true; } }),
     // PROVENANCE[sanctaBasilica:inquisitorsExorcise]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:4:9dcdb5125616549738c7669e
     statStep({ id: 'sanctaBasilica:inquisitorsExorcise', sourceId: 'sanctaBasilica', sourceLabel: 'Sancta Basilica',
-      phase: 'training', writes: ['exorcise'], recordValues: true,
+      phase: 'training', writes: ['exorcise', ...nativeRiderWrites], recordValues: true,
       when: u => sanctaBasilica && u.unittype === 231,
-      apply: u => { u.exorcise = -3; } }),
+      apply: u => { u.exorcise = -3; setNativeRider(u, 'exorcise', -3); } }),
     // PROVENANCE[sanctaBasilica:crusadersLucky]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:4:cc1e3905be88026262bf9525
     statStep({ id: 'sanctaBasilica:crusadersLucky', sourceId: 'sanctaBasilica', sourceLabel: 'Sancta Basilica',
       phase: 'training', writes: ['lucky'], recordValues: true,

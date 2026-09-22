@@ -3,7 +3,7 @@
 
 'use strict';
 
-const { assert, assertEqual, assertClose, baseUnitInput } = require('./assertions');
+const { assert, assertEqual, assertClose, baseUnitInput, evalInContext } = require('./assertions');
 
 // Eldritch Weapon and Mystic Surge are one engine write reached under two names: MoM guards bit
 // 0x00200000 as Eldritch Weapon, CoM 1 as Mystic Surge (`COMBAT_VERSION_SCOPES`, `steps.js`). No
@@ -1994,6 +1994,80 @@ function runCastExecutionChecks(ctx) {
     assertEqual(rusted.castExecution.mode, 'cast', 'T01: Lava Fiery Blade with Rust qualifies');
     assert(!rusted.abilities.fieryBlade, 'T01: Rust removes the permanent Fiery Blade grant');
   }
+  // T02. Military Workshop, the six unique buildings and Pillar of Faith are `CreateUnit.CAS`
+  // creation writes, not casts. What a preset cannot see: which cards qualify at all (the refusals
+  // are the calculator's stand-ins for the city that the script reads), that every write lands once
+  // on the permanent record, and that recalculation neither replays nor re-adds it.
+  {
+    const version = 'com2_warlord_1.5.12.9';
+    const races = { poolOfRepentance: 'Rakhshasa', dragonMound: 'Draconian', ludusAgoge: 'Orc',
+      altarOfTheMoon: 'Gnoll', sanctaBasilica: 'High Men', motherFungus: 'Goblin' };
+    const thrown = { thrown: { strength: 2, type: 'thrown' } };
+    const alone = { ...Object.fromEntries(Object.entries(races).map(([key, race]) =>
+      [key, { race, markedAbilities: { [key]: true } }])),
+    militaryWorkshop: { race: 'Barbarian', modernAttacks: thrown, markedAbilities: { militaryWorkshop: true } },
+    pillarOfFaithRes: { race: 'Barbarian', markedAbilities: { pillarOfFaithRes: 11 } },
+    pillarOfFaithLucky: { race: 'Barbarian', markedAbilities: { pillarOfFaithLucky: true } } };
+    for (const [key, card] of Object.entries(alone)) {
+      const input = baseUnitInput({ version, ...card });
+      assertEqual(ctx.selectUnitCastExecution(input).qualification().mode, 'cast',
+        `T02: ${key} alone selects and qualifies native execution`);
+      assertEqual(ctx.unitCastRequests(input).length, 0, `T02: ${key} constructs no cast request`);
+    }
+    const refused = (label, card, reason) => {
+      const q = ctx.selectUnitCastExecution(baseUnitInput({ version, ...card })).qualification();
+      assertEqual(q.mode, 'flat', `T02: ${label} stays flat`);
+      assert(q.cells.some(cell => String(cell.reason || '').includes(reason)),
+        `T02: ${label} names its refusal (${reason})`);
+    };
+    refused('an off-race building', { race: 'Barbarian', markedAbilities: { dragonMound: true } },
+      'dragonMound on a non-Draconian unit');
+    refused('a permanently Fantastic unit', { unitType: 'fantastic_nature',
+      markedAbilities: { pillarOfFaithLucky: true } }, 'permanently Fantastic unit');
+    refused('a generic unit', { race: 'Special', modernAttacks: thrown,
+      markedAbilities: { militaryWorkshop: true } }, 'generic unit converted');
+    refused('a custom card named for a type arm', { race: 'Gnoll', name: 'Gnoll Hunters',
+      markedAbilities: { altarOfTheMoon: true } }, 'Hunters arm read off the name');
+    refused('a unique building with a Lava Smelter grant', { race: 'Orc',
+      markedAbilities: { ludusAgoge: true, lavaSmelterWeaponImmunity: true } }, 'Lava Smelter grant');
+    refused('a faith count above the eleven FAITH terms', { race: 'Barbarian',
+      markedAbilities: { pillarOfFaithRes: 12 } }, "outside the Pillar block's 0..11 FAITH");
+    refused('Pillar Lucky over a Basilica with no faith', { race: 'High Men',
+      markedAbilities: { sanctaBasilica: true, pillarOfFaithLucky: true } }, 'no faith counted');
+    // Producer rows: live when a control opening their block is marked, inapplicable otherwise.
+    const cellStatus = (card, key) => ctx.selectUnitCastExecution(baseUnitInput({ version, ...card }))
+      .qualification().cells.find(cell => cell.key === key).status;
+    const poisonRow = `producer:poison:${evalInContext(ctx, "ABILITY_KEY_ORIGINS").poison
+      .findIndex(row => row.producers.includes('step:training:motherFungus'))}`;
+    assertEqual(cellStatus(alone.motherFungus, poisonRow), 'qualified',
+      'T02: the training poison row is live under Mother Fungus');
+    assertEqual(cellStatus(alone.dragonMound, poisonRow), 'inapplicable',
+      'T02: the training poison row is inert when no block writing it is open');
+    // One creation, many passes. Mother Fungus's +2 melee, +10 To Defend and poison increment and
+    // the faith Resistance land on BaseUnits once; the Global attack flag record carries the poison.
+    const supplied = baseUnitInput({ version, race: 'Goblin', atk: 1, res: 2, modernAttacks: thrown,
+      markedAbilities: { motherFungus: true, militaryWorkshop: true, pillarOfFaithRes: 3 } });
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    program.initialize(state);
+    const base = state.persistent.units[0];
+    const ids = ['militaryWorkshop', 'motherFungus', 'pillarOfFaith'];
+    const applied = id => state.executionTrace.materialize()
+      .filter(event => event.id === id && event.status === 'applied');
+    for (const id of ids) {
+      assertEqual(applied(id).length, 1, `T02: ${id} is written once`);
+      assertEqual(applied(id)[0].destination, 'BaseUnits[0]', `T02: ${id} writes the permanent record`);
+    }
+    assert(base.attackflags.poison && base.attackflags.poisonvalue === 2,
+      'T02: the two <>100 increments stack on the permanent Global attack flag record');
+    ctx.runModernRecalculation(state, program.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    for (const id of ids) assertEqual(applied(id).length, 1, `T02: recalculation does not replay ${id}`);
+    const published = program.publish(state, supplied);
+    assertEqual(published.atk, 3, 'T02: the Mother Fungus +2 is not re-added on the next pass');
+    assertEqual(published.res, 5, 'T02: the faith Resistance is not re-added on the next pass');
+    assertEqual(published.modernRiderRecords.global.poisonvalue, 2,
+      'T02: the recalculated record keeps the creation poison');
+  }
   // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
   // rather than numeric: none of the four is a unit cast, none has a record carrier, and every
   // writer they have was already positioned. What the row moves is which runs qualify, and a
@@ -2665,9 +2739,15 @@ function runCastExecutionChecks(ctx) {
   const trainingSanctify = ctx.deriveUnitStats({ ...sanctifyInput,
     identity: { templateId:108, baseRace:'High Men', baseFantastic:false },
     markedAbilities: { sanctaBasilica: true } });
-  assertEqual(trainingSanctify.castExecution.mode, 'flat', 'unresolved Basilica domain remains whole-run fallback');
-  assert(trainingSanctify.statTrace.some(event => event.id === 'sanctaBasilica:monksSanctify')
-    && !trainingSanctify.statTrace.some(event => event.id === 'sanctify:overlandSource'),
+  // T02 qualifies the Basilica domain: a nonhero High Men card whose type arm is read off the
+  // permanent type id runs native, and the training write still invents no cast.
+  assertEqual(trainingSanctify.castExecution.mode, 'cast', 'T02: the Basilica creation domain qualifies');
+  // A qualified run's writes are its execution trace; `statTrace` is the flat path's.
+  const appliedWrites = derived => (derived.castExecution.mode === 'cast'
+    ? derived.statExecutionTrace.filter(event => event.status === 'applied') : derived.statTrace);
+  assert(appliedWrites(trainingSanctify).some(event => event.id === 'sanctaBasilica:monksSanctify'
+      && event.destination === 'BaseUnits[0]')
+    && !appliedWrites(trainingSanctify).some(event => event.id === 'sanctify:overlandSource'),
     'training source writes the base aggregate carrier without inventing a cast');
   // The native training writes are separate from cast source layers and precede baseCopy.
   for (const [type, suffixes] of [[108, ['monksSanctify', 'monksExorcise']],
@@ -2677,40 +2757,43 @@ function runCastExecutionChecks(ctx) {
       identity: { templateId: type, baseRace: 'High Men', baseFantastic: false },
       markedAbilities: { sanctaBasilica: true } };
     const derived = ctx.deriveUnitStats(supplied);
-    const writes = derived.statTrace.filter(e => e.phase === 'training'
+    assertEqual(derived.castExecution.mode, 'cast', `T02: Basilica ${type} qualifies`);
+    const writes = appliedWrites(derived).filter(e => e.phase === 'training'
       && e.id.startsWith('sanctaBasilica'));
     assertEqual(writes.map(e => e.id).join(','),
       ['sanctaBasilica', ...suffixes.map(key => `sanctaBasilica:${key}`)].join(','),
       `Basilica ${type}: source order is resistance then its exact atomic branch`);
-    const trainingFlag = writes.find(e => e.changes.EnchantmentFlags);
-    assertEqual(!!trainingFlag, type === 108 || type === 231,
+    assertEqual(writes.some(e => /Sanctify$/.test(e.id)), type === 108 || type === 231,
       `Basilica ${type}: only Monks/Inquisitors own a training Sanctify source`);
     assertEqual(derived.unitType, type === 108 || type === 231 ? 'fantastic_life' : 'normal',
       `Basilica ${type}: clergy conversion is not granted to Crusaders/Paladins`);
-    assert(!derived.statTrace.some(e => e.id === 'sanctify:overlandSource'),
+    assert(!appliedWrites(derived).some(e => e.id === 'sanctify:overlandSource'),
       `Basilica ${type}: training cannot invent a cast`);
   }
   const bothSources = ctx.deriveUnitStats({ ...sanctifyInput,
     identity: { templateId:108, baseRace:'High Men', baseFantastic:false },
     markedAbilities: { sanctaBasilica:true, sanctify:true } });
-  const trainingSource = bothSources.statTrace.find(e => e.id === 'sanctaBasilica:monksSanctify');
-  const castSource = bothSources.statTrace.find(e => e.id === 'sanctify:overlandSource');
+  // T02 x C12.M: the creation write lands on the permanent aggregate, the cast on its overland
+  // source layer, whose emptiness is what the group-1 admission reads; the pair runs native.
+  assertEqual(bothSources.castExecution.mode, 'cast', 'T02: Basilica with selected Sanctify qualifies');
+  const trainingSource = appliedWrites(bothSources).find(e => e.id === 'sanctaBasilica:monksSanctify');
+  const castSource = appliedWrites(bothSources).find(e => e.id === 'sanctify:overlandSource');
   assert(trainingSource && castSource && trainingSource.traceOrder < castSource.traceOrder,
-    'training and selected Sanctify retain independent, ordered carrier writes in fallback');
+    'training and selected Sanctify retain independent, ordered carrier writes');
   // Pillar's selected landed outcome is a training write after faith resistance.
   for (const [innate, basilica] of [[false,false],[true,false],[false,true]]) {
     const pillar = ctx.deriveUnitStats({ ...sanctifyInput,
       identity: {templateId:111,baseRace:'High Men',baseFantastic:false},
       innateAbilities: innate ? {lucky:true} : {},
       markedAbilities: {pillarOfFaithLucky:true,pillarOfFaithRes:2,...(basilica?{sanctaBasilica:true}:{})} });
-    const lucky = pillar.statTrace.find(e=>e.id==='pillarOfFaith:lucky');
-    const faith = pillar.statTrace.find(e=>e.id==='pillarOfFaith');
+    const lucky = appliedWrites(pillar).find(e=>e.id==='pillarOfFaith:lucky');
+    const faith = appliedWrites(pillar).find(e=>e.id==='pillarOfFaith');
     assertEqual(!!lucky,!innate && !basilica,
       'Pillar writes Lucky only when prior permanent state does not already carry it');
     if (lucky) assert(faith && faith.traceOrder < lucky.traceOrder,
       'Pillar faith resistance precedes its Lucky grant in the emitted execution trace');
-    assertEqual(pillar.castExecution.mode,'flat',
-      'positioning Pillar does not silently qualify its whole-run dependency closure');
+    // T02 closes the Pillar creation block's dependencies for a nonhero, non-Fantastic card.
+    assertEqual(pillar.castExecution.mode,'cast', 'T02: the Pillar creation domain qualifies');
   }
   const damagedSanctify = ctx.deriveUnitStats({ ...sanctifyInput, hp: 5, dmg: 1 });
   assertEqual(damagedSanctify.castExecution.mode, 'cast', 'living supplied regular damage joins the qualified domain');

@@ -220,6 +220,22 @@ definePresets({
     b: { race: 'Barbarian', atk:0, def:1, toBlkMod:70, res:5, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.100, sdDmgToB: 2.166, bonusHpToA: 2.100, sdBonusHpToA: 2.166, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 2.100, sdUndDmgToB: 2.166 },
   },
+  altarOfTheMoonRosterWitchdoctorLifeStealWarlord: {
+    desc: 'Altar of the Moon (Warlord), roster Witchdoctors (template 203) on the native path: the STypeID 203 arm writes `SETSTAT(U,AFPoison,1,100,1)` and `SETSTAT(U,AFLifeSteal,1,-1,1)` to the Global attack flag record, so the roster Poison Touch 2 is removed and Life Steal −1 takes its place. Four figures at melee 4 vs def 100 (100% block) → 0 physical; each figure drains Life Steal −1 vs res 5 (eff 4) → E = sum(1..6)/10 = 2.1, four figures 8.4, sd sqrt(4 × 4.69). Each drain is its own overheal Combatheal over four living figures, so it banks trunc(drain / 4) bonus HP: 1 when the drain is 4-6 (p 0.3), 4 × 0.3 = 1.2. Had the native record kept Poison 2 and no Life Steal, 4 × 2 × 0.6 = 4.8',
+    version: V_WARLORD, aUnitName: 'Witchdoctors',
+    a: { abilities: { altarOfTheMoon: true } },
+    b: { race: 'Barbarian', atk:0, def:100, toBlkMod:70, res:5, hp:30 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.400, sdDmgToB: 4.331, bonusHpToA: 1.200, sdBonusHpToA: 0.917, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 8.400, sdUndDmgToB: 4.331 },
+  },
+  altarOfTheMoonAfterMilitaryWorkshopHunterPoisonWarlord: {
+    desc: 'Altar of the Moon after Military Workshop (Warlord), roster Gnoll Hunters (template 210) on the native path. The `<>100` increment of the Workshop block stands earlier in `CreateUnit.CAS` than the STypeID 210 arm of the Altar, which *assigns* `SETSTAT(U,AFPoison,1,2,1)`, so the unit ends at Poison 2, not 3. Six figures fire boulder 3+2 with Armor Piercing at def 100 halved to 50 (100% block) → 0 physical, so only the poison shows: each figure 2 × (11−5)/10 = 1.2, six figures 7.2, sd sqrt(6 × 0.48). Increment after the assignment, Poison 3 → 10.8',
+    version: V_WARLORD, aUnitName: 'Gnoll Hunters',
+    a: { abilities: { altarOfTheMoon: true, militaryWorkshop: true } },
+    b: { race: 'Barbarian', atk:0, def:100, toBlkMod:70, res:5, hp:20 },
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.200, sdDmgToB: 1.697 },
+  },
+
 
   // --- Altar of the Sun ---
   altarOfTheSunFigureWarlord: {
