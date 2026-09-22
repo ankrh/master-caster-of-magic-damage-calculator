@@ -230,6 +230,9 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['none'] },
   ],
   berserkWarlord: [
+    // C14.a gave the cast a positioned carrier, `buffs:berserkWarlord:cast`; the producer keeps
+    // the prose form for the reason the `insulation` row gives. So do `blazeOfGlory` and
+    // `shadowStrike`.
     { origin: 'buffs', versions: SCOPE_WARLORD,
       producers: ['cast:the Medicineman Berserk cast writes EncBerserk on the unit'] },
   ],

@@ -2883,6 +2883,103 @@ function runCastExecutionChecks(ctx) {
       assert(derived.statTrace.some(entry => entry.id === id), `G07.c: the ${id} write is an entry of the step trace`);
     }
   }
+  // C14.a. Shadow Strike, Blaze of Glory and Berserk are group-1 combat casts whose only writes
+  // are the generic store's combat flag; each effect is one script block reading that flag back
+  // through selector 0 every pass. What a preset cannot see: which cards qualify, that each is a
+  // combat request, which record the store lands on, that a reader skips before its store and
+  // applies after, that a second request is refused from its own carrier, that a later pass
+  // recomputes rather than accumulates, and that the mark is not what the reader reads.
+  {
+    const version = 'com2_warlord_1.5.12.9';
+    const keys = [['shadowStrike', 'EncShadowStrike', 'shadowStrike:thrown'],
+      ['blazeOfGlory', 'EncBlazeOfGlory', 'blazeOfGlory'],
+      ['berserkWarlord', 'EncBerserk', 'berserkWarlord']];
+    for (const [key] of keys) {
+      const input = baseUnitInput({ version, race: 'Barbarian', markedAbilities: { [key]: true } });
+      assertEqual(ctx.selectUnitCastExecution(input).qualification().mode, 'cast',
+        `C14.a: ${key} selects and qualifies native execution`);
+      const requests = ctx.unitCastRequests(input);
+      assertEqual(requests.map(request => `${request.key}:${request.context}`).join(','),
+        `${key}:combat`, `C14.a: ${key} is one combat request`);
+    }
+    assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version, race: 'Chaos',
+      unitType: 'fantastic_chaos', markedAbilities: { shadowStrike: true, blazeOfGlory: true,
+        berserkWarlord: true } })).qualification().mode, 'cast',
+    'C14.a: all three on a Fantastic unit qualify (group 1 has no Fantastic refusal)');
+    const hero = ctx.selectUnitCastExecution(baseUnitInput({ version, race: 'Barbarian',
+      unitType: 'hero', markedAbilities: { blazeOfGlory: true } })).qualification();
+    assertEqual(hero.mode, 'flat', 'C14.a: a hero Blaze of Glory stays outside the domain');
+    // Script order of the three readers: Berserk in `UnitCalcPre.CAS`, then Shadow Strike before
+    // Blaze of Glory in `UnitCalc.CAS`; and the three carriers stand ahead of region `a`.
+    const chain = ctx.statChain(version).map(entry => entry.key);
+    assert(chain.indexOf('b:berserkWarlord') < chain.indexOf('d:shadowStrike:thrown')
+      && chain.indexOf('d:shadowStrike:thrown') < chain.indexOf('d:blazeOfGlory'),
+    'C14.a: b:berserkWarlord, d:shadowStrike:thrown and d:blazeOfGlory stand in script order');
+    for (const [key] of keys) {
+      assert(chain.indexOf(`buffs:${key}:cast`) >= 0
+        && chain.indexOf(`buffs:${key}:cast`) < chain.indexOf('a:modernEnchantmentMerge'),
+      `C14.a: buffs:${key}:cast precedes the region-a merge`);
+    }
+    const supplied = baseUnitInput({ version, race: 'Barbarian', atk: 3, def: 6, hitChance: 55,
+      modernAttacks: { ranged: { strength: 5, type: 'missile' } },
+      markedAbilities: { shadowStrike: true, blazeOfGlory: true, berserkWarlord: true } });
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    program.initialize(state);
+    const requests = ctx.unitCastRequests(supplied);
+    ctx.executeCastRequests(state, program, [...requests,
+      ...requests.map(request => ({ ...request, id: `${request.id}:second` }))]);
+    const admissions = state.events.filter(event => event.kind === 'admission');
+    assertEqual(admissions.map(event => event.admitted).join(','), 'true,true,true,false,false,false',
+      'C14.a: each first request is admitted and each repeat refused from its own combat carrier');
+    const trace = () => state.executionTrace.materialize();
+    for (const [key, flag, reader] of keys) {
+      const writes = trace().filter(event => event.id === `${key}:cast` && event.status === 'applied');
+      assertEqual(writes.length, 1, `C14.a: the ${key} store is written once, by the admitted request`);
+      assertEqual(writes[0].destination, 'BaseUnits[0]', `C14.a: the ${key} store lands on BaseUnits`);
+      assertEqual(state.persistent.units[0].CombatEnchantmentFlags[flag], true,
+        `C14.a: ${flag} stands on the permanent combat layer`);
+      const events = trace().filter(event => event.id === reader).map(event => event.status);
+      assertEqual(events[0], 'skipped', `C14.a: ${reader} skips on the pass before its store`);
+      assertEqual(events[events.length - 1], 'applied', `C14.a: ${reader} applies once its flag stands`);
+    }
+    const pass = () => {
+      const u = state.calculated.units[0];
+      return { atk: u.atk, def: u.def, toHit: u.toHit, thrown: u.thrown, ranged: u.ranged };
+    };
+    const first = pass();
+    const readerCount = id => trace().filter(event => event.id === id && event.status === 'applied').length;
+    const before = Object.fromEntries(keys.map(([, , reader]) => [reader, readerCount(reader)]));
+    ctx.runModernRecalculation(state, program.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    for (const [key, , reader] of keys) {
+      assertEqual(readerCount(reader), before[reader] + 1, `C14.a: a further pass runs ${reader} once more`);
+      assertEqual(trace().filter(event => event.id === `${key}:cast` && event.status === 'applied').length, 1,
+        `C14.a: a further pass does not replay the ${key} store`);
+    }
+    for (const [field, value] of Object.entries(first)) {
+      assertEqual(pass()[field], value, `C14.a: the calculated ${field} does not accumulate across passes`);
+    }
+    const published = program.publish(state, supplied);
+    const flat = ctx.prepareUnitStatCalculation(supplied).runFlat();
+    for (const field of ['atk', 'def', 'toBlock', 'toHitMelee']) {
+      assertEqual(published[field], flat[field], `C14.a: after a second pass ${field} still equals the flat derivation`);
+    }
+    assertEqual(published.modernAttacks.thrown.strength, flat.modernAttacks.thrown.strength,
+      'C14.a: after a second pass the Thrown strength still equals the flat derivation');
+    for (const [key] of keys) {
+      assertEqual(published.abilities[key], true, `C14.a: ${key} is published from the record`);
+    }
+    for (const flag of ['armorPiercing', 'wallCrusher', 'firstStrike']) {
+      assertEqual(!!published.abilities[flag], !!flat.abilities[flag],
+        `C14.a: the published ${flag} equals the flat derivation`);
+    }
+    // The native run clears the mark: what the readers see is the store, not the card.
+    const derived = ctx.deriveUnitStats(supplied);
+    assertEqual(derived.castExecution.mode, 'cast', 'C14.a: the traced card runs native');
+    for (const [, , reader] of keys) {
+      assert(derived.statTrace.some(entry => entry.id === reader), `C14.a: the ${reader} write is an entry of the step trace`);
+    }
+  }
   // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
   // rather than numeric: none of the four is a unit cast, none has a record carrier, and every
   // writer they have was already positioned. What the row moves is which runs qualify, and a

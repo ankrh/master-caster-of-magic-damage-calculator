@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 45 | **C14.a** | offensive ability grants. Exact cells/dependencies/acceptance in the filed plan. |
 | 46 | **C14.b** | late stat/venom grants. Exact cells/dependencies/acceptance in the filed plan. |
 | 47 | **C15** | Divine Protection grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 48 | **E02.a** | Base CoM2 Doom Mastery starting-input boundary. |

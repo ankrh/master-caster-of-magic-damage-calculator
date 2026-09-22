@@ -351,6 +351,12 @@ const STEP_VERSION_SCOPES = Object.freeze({
   // has no such spell and `MASTER.CAS` alone defines `EncInsulation = 76` — so the cast carrier
   // is Warlord-scoped exactly as `b:insulation`, the block that reads it, already is.
   'buffs:insulation:cast': SCOPE_WARLORD,
+  // C14.a. The three offensive carriers; `spells.ini` [253], [255] and [280] are Warlord's own
+  // records, as the blocks that read them (`b:berserkWarlord`, `d:shadowStrike:thrown`,
+  // `d:blazeOfGlory`) already are.
+  'buffs:shadowStrike:cast': SCOPE_WARLORD,
+  'buffs:blazeOfGlory:cast': SCOPE_WARLORD,
+  'buffs:berserkWarlord:cast': SCOPE_WARLORD,
   'buffs:spellLock:cast': SCOPE_COM_PLUS,
   'buffs:bless:cast': SCOPE_ALL,
   'buffs:holyArmor:cast': SCOPE_ALL,

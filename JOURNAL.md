@@ -10509,3 +10509,19 @@ Worth keeping:
   refused native, and its opponent cannot be (no cross-side projection).
 - Corpus: 32 fixture sides state a G07.c key, all flat at HEAD; 31 native now, 1 flat on
   `ccFireBreath`. A 120-card before/after probe moved no number.
+
+## C14.a — Warlord Shadow Strike, Blaze of Glory and Berserk native (2026-09-23)
+
+- **All three are compiled generic group-1 stores with no script arm** (no `SP=SShadowStrike`,
+  `SBlazeOfGlory` or `SBerserk` test in `COSpell.CAS`/`OLSpell.CAS`). Each reader asks selector 0,
+  so the Insulation carrier pattern applies: `buffs:<key>:cast` writes the combat flag on both paths
+  and the reader reads the aggregate.
+- **Berserk [280] is `Disabled=True`**; it reaches units through the Troll Medicineman's
+  `Spellability=280`. Whether a charge takes `ValidUnitSpellTarget` and the generic store is not
+  read (same gap as F254.1 §7 for Discipline).
+- **Channel seeds read the request, not the record** (fixed before admission), as Flame Blade's
+  does; `shadowStrikeRequested`/`blazeOfGloryRequested` in `stats.js`.
+- **Zeal still re-grants First Strike after Blaze clears it** (post-chain `applyZealEffects`),
+  confirmed by probe on a flat Zeal+Blaze card. Not entangled with C14.a's cells; Zeal is C14.b's.
+- Corpus: 25 fixture sides stated a C14.a key, 0 native at HEAD; 22 native now (3 flat: hero,
+  `colossalStrength`, `mindStorm`). Two new order fixtures, both native.

@@ -795,7 +795,7 @@ function precalcScriptStatSteps(ctx) {
     secondaryHitFields, secondaryHitTargets,
     soulFlayActiveAt, soulFlayAtkMod, soulFlayDefMod, soulFlayLevels, soulFlayResMod,
     strengthFields, thrownTypeFields,
-    uphillBattleActive, warlordBerserk, warlordEternalNightActive, warlordTrueLightStep,
+    uphillBattleActive, warlordEternalNightActive, warlordTrueLightStep,
     wofDefenderBonusActiveAt,
   } = ctx;
   const strayedPackageAdmitted = (u, runCtx) => marionetteStrayed
@@ -1145,8 +1145,13 @@ function precalcScriptStatSteps(ctx) {
     // and the three steps above already model their halves alone. Combat movement stays
     // unmodelled as before.
     // PROVENANCE[berserkWarlord]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:10:74c79ea30c7cfbcb3155f49d
+    // C14.a: the gate is the block's own record read, `GETENCHANTMENTFLAG(U,EncBerserk,0)`, the
+    // calculated aggregate, rather than the card's mark. `buffs:berserkWarlord:cast` writes the
+    // combat layer `a:modernEnchantmentMerge` folds into it, and under native execution the
+    // admitted request's store is that same write, so both paths ask the record.
     statStep({ id: 'berserkWarlord', sourceId: 'berserkWarlord', sourceLabel: 'Berserk',
-      phase: 'b', writes: ['toHit', 'def'], when: () => warlordBerserk,
+      phase: 'b', writes: ['toHit', 'def'],
+      when: u => isWarlord && !!u.EnchantmentFlags.EncBerserk,
       apply: u => { u.toHit += 15; u.def -= 1; } }),
     // Conjuring Pact and Uphill Battle immediately follow the Outlander block.
     // The branch is `IF FANTASTIC(U)` (`UnitCalcPre.CAS!NOBERSERK!+5 "IF FANTASTIC(U) THEN {"`), the calculated record read at
@@ -2357,13 +2362,13 @@ function makeSecondaryHitPick(active, thrownValue) {
 // `d`: magic calc, in UnitCalc.CAS (Warlord only).
 function magicCalcScriptStatSteps(ctx) {
   const {
-    abilByPhase, abilities, blazeOfGloryActive, channels, colossalScaled,
+    abilByPhase, abilities, channels, colossalScaled,
     colossalStrength, energyCannonResearchAt, energyCannonHitField, gazeDisabled,
     hasDarkness, hurricaneActive, isWarlord, outlanderReform,
     isCoM2,
     rangedTypeFields, recordContext, secondaryHitFieldsFor,
     secondaryHitTargets, secondaryHitFields, strengthFields, thrownTypeFields,
-    shadowStrikeActive, unitRealmAt, vampirismActive, version,
+    unitRealmAt, vampirismActive, version,
     venomActive, warlordCombatFlameBlade, warlordFlameBladeOwnsSlot,
     weaknessBinaryHits, weaknessPenalty,
     castMode,
@@ -2622,7 +2627,11 @@ function magicCalcScriptStatSteps(ctx) {
     statStep({ id: 'shadowStrike:thrown', sourceId: 'shadowStrike:thrown',
       sourceLabel: 'Shadow Strike', phase: 'd',
       writes: [...strengthFields, ...rangedTypeFields, ...thrownTypeFields],
-      when: u => shadowStrikeActive && channels.some(c => isThrownFieldSlot(u, c)),
+      // C14.a: `GetEnchantmentFlag(U,EncShadowStrike,0)` is the calculated aggregate, which
+      // `buffs:shadowStrike:cast` (or, natively, the admitted request's store) fills through the
+      // merge. The channel test is not a script term: it finds the record's Thrown field.
+      when: u => isWarlord && !!u.EnchantmentFlags.EncShadowStrike
+        && channels.some(c => isThrownFieldSlot(u, c)),
       apply: u => {
         for (const c of channels) {
           if (!isThrownFieldSlot(u, c)) continue;
@@ -2776,7 +2785,10 @@ function magicCalcScriptStatSteps(ctx) {
     statStep({ id: 'blazeOfGlory', phase: 'd',
       writes: ['def', 'atk', ...strengthFields, ...rangedTypeFields, ...thrownTypeFields,
         'wallCrusher', 'armorPiercing', 'firstStrike'],
-      when: () => blazeOfGloryActive,
+      // C14.a: `GetEnchantmentFlag(U,EncBlazeOfGlory,0)`, the calculated aggregate. The block
+      // itself has no hero test; the record's `NonHero=True` refusal is at the cast
+      // (`buffs:blazeOfGlory:cast`), so a hero never carries the flag this reads.
+      when: u => isWarlord && !!u.EnchantmentFlags.EncBlazeOfGlory,
       apply: u => {
         u.wallCrusher = true;
         u.armorPiercing = true;

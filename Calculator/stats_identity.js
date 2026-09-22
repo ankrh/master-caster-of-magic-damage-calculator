@@ -3016,6 +3016,46 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
       writes: ['CombatEnchantmentFlags'], recordValues: true,
       when: () => !!cast.insulation,
       apply: u => { u.CombatEnchantmentFlags.EncInsulation = true; } })] : []),
+    // C14.a gives Warlord's three offensive unit enchantments the carrier Insulation got in C11.M,
+    // for the same reason: each has one consumer, and each consumer asks the record through
+    // selector 0, the calculated aggregate:
+    // `UnitCalcPre.CAS!NOBERSERK!-8 "IF (GETENCHANTMENTFLAG(U,EncBerserk,0)=0) THEN { GOTO"`,
+    // `UnitCalc.CAS!NOVAMPIRISM!+3 "IF (GetEnchantmentFlag(U,EncShadowStrike,0)=0) THEN { GOTO"` and
+    // `UnitCalc.CAS!IMMUNETOROT!+15 "IF (GetEnchantmentFlag(U,EncBlazeOfGlory,0)=0) THEN { GOTO"`. None of the three spells has a script arm of its own
+    // (`COSpell.CAS` and `OLSpell.CAS` test no `SP=SBerserk`, `SShadowStrike` or `SBlazeOfGlory`),
+    // so each cast is the compiled generic group-1 store alone, which writes the combat layer
+    // `a:modernEnchantmentMerge` folds into that aggregate. The flag is named at the step for the
+    // reason `insulation:cast` gives: these are Warlord's own records, absent from every other build.
+    // Shadow Strike is `spells.ini` [255] `CastingLocation=0`, overland and combat, so its combat
+    // arm is a modelling choice exactly as Insulation's is.
+    // PROVENANCE[shadowStrike:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=Shadow Strike has no script arm of its own: its cast is the compiled generic group-1 store for spells.ini record [255], EnchantmentID=78, and the COSpell/EnterCombat/SpellMysticSurge/UnitCalcPre lines naming EncShadowStrike belong to Power of Death, a neutral-defender buff, a Mystic Surge draw and the Death Ascension hero grant, so they corroborate the layer rather than this write. Two things are assumed: the ordinary cast-landed assumption every buffs cast step carries, and the arm, since CastingLocation=0 is the legend's overland-and-combat and only the combat half is modelled; pointer=Reference docs/Caster binary/F250.2.combat.reconstruction.md
+    ...(isWarlord ? [statStep({ id: 'shadowStrike:cast', phase: 'buffs',
+      sourceId: 'shadowStrike', sourceLabel: 'Shadow Strike',
+      writes: ['CombatEnchantmentFlags'], recordValues: true,
+      when: () => !!cast.shadowStrike,
+      apply: u => { u.CombatEnchantmentFlags.EncShadowStrike = true; } })] : []),
+    // Blaze of Glory is [253], `CastingLocation=255`, combat only, and `NonHero=True`. The
+    // `!u.ishero` term is the flat path's stand-in for that record's `SPTNoHeroes` refusal, which
+    // F264.1 reads off the **permanent** `ishero` ($0053DF71), as `transmuteEquipment:materials`
+    // stands in for its own gate. Native execution never reaches a hero card
+    // (`unitCastDomain` refuses the hero constructor), so there the term is inert.
+    // STAT-FORMULA[blazeOfGlory:cast]
+    // PROVENANCE[blazeOfGlory:cast]: VERIFIED versions=com2_warlord_1.5.12.9; sources=TABLE=Reference docs/Script source/Warlord 1.5.12.9/spells.ini@span:19:b059b141aedda079e4078f7d | Reference docs/Caster binary/F250.2.combat.reconstruction.md@span:26:9e097ad3a0b501e61a0fab92
+    ...(isWarlord ? [statStep({ id: 'blazeOfGlory:cast', phase: 'buffs',
+      sourceId: 'blazeOfGlory', sourceLabel: 'Blaze of Glory',
+      writes: ['CombatEnchantmentFlags'], recordValues: true,
+      when: u => !!cast.blazeOfGlory && !u.ishero,
+      apply: u => { u.CombatEnchantmentFlags.EncBlazeOfGlory = true; } })] : []),
+    // Berserk is [280], group 1, `CastingLocation=255`, `EnchantmentID=85` and `Disabled=True`:
+    // no wizard casts it. The control states the Troll Medicineman's charge
+    // (`UNITS.INI` [150] `Spellability=280`), and the file's own note is that a disabled spell
+    // must also be removed from "unit spell abilities", which Warlord does not do here.
+    // PROVENANCE[berserkWarlord:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the write is the compiled generic group-1 combat store for spells.ini record [280], EnchantmentID=85, but the route that reaches it is a unit Spellability charge, and whether a charge is targeted and stored through the same ValidUnitSpellTarget ladder and store as a wizard's cast was not read (F254.1 section 7 names the same gap for the Centurion's Discipline charge). The COSpell/EnterCombat/SpellMysticSurge/UnitCalcPre lines naming EncBerserk belong to Power of Chaos, a neutral-defender buff, a Mystic Surge draw and the Chaos Boon hero grant; pointer=Reference docs/Caster binary/F254.1 Discipline eligibility.md
+    ...(isWarlord ? [statStep({ id: 'berserkWarlord:cast', phase: 'buffs',
+      sourceId: 'berserkWarlord', sourceLabel: 'Berserk',
+      writes: ['CombatEnchantmentFlags'], recordValues: true,
+      when: () => !!cast.berserkWarlord,
+      apply: u => { u.CombatEnchantmentFlags.EncBerserk = true; } })] : []),
     // Haste joined them in F244.3e for the same reason Resist Magic and Discipline joined in
     // F244.3d: the Anti-Gravity Drive reform's permanent `EncHaste` write became
     // `training:temporalDrive`, so `haste` is a record field, and its only control is a cast

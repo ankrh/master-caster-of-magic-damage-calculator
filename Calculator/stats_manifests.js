@@ -490,6 +490,11 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // the calculated aggregate, so the flag has to stand on the record before region `b` runs.
   // Order within the phase is this list's ruling: the write touches no field its neighbours do.
   'buffs:insulation:cast',
+  // C14.a: the three offensive carriers, for Insulation's reason. Each consumer reads its flag
+  // off the calculated aggregate — Berserk in region `b`, Shadow Strike and Blaze of Glory in
+  // region `d` — so the flag stands on the record before region `a` merges it. Each write sets a
+  // different `EncXxx` flag of the one layer and reads nothing, so their order is inert.
+  'buffs:shadowStrike:cast', 'buffs:blazeOfGlory:cast', 'buffs:berserkWarlord:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -747,6 +752,11 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // C06.M.b. The UI key requests Warlord [237] Frenzy, not disabled [179]. It is a combat
     // group-1 source; UnitCalc.CAS derives literal EncBloodLust and combat-only No Heal later.
     'bloodLust', 'fieryFury', 'flameBlade', 'insulation',
+    // C14.a. Shadow Strike [255] is `CastingLocation=0` and its combat arm is modelled, as
+    // Insulation's is; Blaze of Glory [253] and Berserk [280] are 255, combat only. None is in
+    // the leading overland group. Their order is this manifest's ruling and inert: each group-1
+    // admission reads only its own flag's two layers, and each store writes a different flag.
+    'shadowStrike', 'blazeOfGlory', 'berserkWarlord',
     // C06.M.c. Revenant [256] (`CastingLocation=255`) follows Undead: its COSpell arm stores the
     // same permanent EncUndead the Undead handler refuses on, so this ruling lets a card marking
     // both admit both. The later position refuses nothing, since group 1 has no Undead refusal.

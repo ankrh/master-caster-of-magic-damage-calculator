@@ -2022,6 +2022,45 @@ function warlordG07cRefusals(input, identity) {
   }
   return reasons;
 }
+// C14.a: Warlord's three offensive unit enchantments. Each is an ordinary group-1 record with no
+// script arm of its own (`COSpell.CAS` and `OLSpell.CAS` test none of `SP=SShadowStrike`,
+// `SBlazeOfGlory` or `SBerserk`), so the cast is the compiled generic store alone - the
+// `SpellGroup` 1 arm of F250.2's combat store, `CombatEnchantmentFlags[e] := 1` - and the spell's
+// effect is the one script block that reads the flag back through selector 0 every pass:
+//
+// | Key | Record | Location | Enchantment | Reader |
+// |---|---|---|---|---|
+// | `shadowStrike` | [255] | 0 (overland and combat) | 78 | `d:shadowStrike:thrown` |
+// | `blazeOfGlory` | [253] | 255 (combat only), `NonHero=True` | 77 | `d:blazeOfGlory` |
+// | `berserkWarlord` | [280] | 255 (combat only), `Disabled=True` | 85 | `b:berserkWarlord` |
+//
+// Shadow Strike's combat arm is modelled, as Insulation's is. Berserk is disabled for wizards and
+// reaches a unit through the Troll Medicineman's `Spellability=280` charge (`UNITS.INI` [150]);
+// that the charge takes the same targeting ladder and store is inferred, not read (F254.1
+// section 7). No reader writes a permanent field, so a later pass recomputes each block from the
+// retained combat flag without replaying the request. Heroes stay outside the domain (the hero
+// constructor), so Blaze of Glory's `NonHero` refusal is never reached here.
+const C14A_WARLORD_SPELLS = Object.freeze({
+  shadowStrike: Object.freeze({ slot: 255, group: 1, enchantment: 78, location: 0 }),
+  blazeOfGlory: Object.freeze({ slot: 253, group: 1, enchantment: 77, location: 255 }),
+  berserkWarlord: Object.freeze({ slot: 280, group: 1, enchantment: 85, location: 255 }),
+});
+const C14A_WARLORD_FLAGS = Object.freeze({
+  shadowStrike: 'EncShadowStrike', blazeOfGlory: 'EncBlazeOfGlory', berserkWarlord: 'EncBerserk',
+});
+const C14A_WARLORD_KEYS = Object.freeze(Object.keys(C14A_WARLORD_SPELLS));
+function warlordC14aKeyInScope(version, source, key) {
+  // Enchantment-drawer controls with no innate half: no `units_warlord.js` row carries any of the
+  // three, so only the marked context states a cast.
+  return isWarlordVersion(version) && source === 'markedAbilities' && C14A_WARLORD_KEYS.includes(key);
+}
+// The record supplies the admission and F250.2 the store; each reader is cited at its step.
+function warlordC14aEvidence(key) {
+  return 'Reference docs/Script source/Warlord 1.5.12.9/spells.ini; '
+    + 'Reference docs/Caster binary/F250.2.combat.reconstruction.md; '
+    + 'Reference docs/Caster binary/F264.1.evidence.md'
+    + (key === 'berserkWarlord' ? '; Reference docs/Caster binary/F254.1 Discipline eligibility.md' : '');
+}
 function modernC12Evidence(version, key) {
   const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   return `Reference docs/Script source/${source}/spells.ini; ` + (key === 'rebuild'
@@ -2977,6 +3016,9 @@ function selectUnitCastExecution(input) {
     warlordG07bKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // G07.c: a marked Plague, or a stated Hurricane or Pox host global, selects on its own too. The
   // two globals are `input:` roots, which no other term selected.
+  // C14.a: a marked Shadow Strike, Blaze of Glory or Berserk selects on its own too.
+  const warlordC14aDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    warlordC14aKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const warlordG07cDomain = WARLORD_G07C_CONTEXT_KEYS.some(key =>
     warlordG07cContextKeyInScope(input.version, key) && contextValueIsActive(input[key]))
     || Object.entries(input.markedAbilities || {}).some(([key, value]) =>
@@ -3161,7 +3203,7 @@ function selectUnitCastExecution(input) {
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
-    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain || warlordT05Domain || warlordT06Domain || warlordG07aDomain || warlordG07bDomain || warlordG07cDomain
+    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain || warlordT05Domain || warlordT06Domain || warlordG07aDomain || warlordG07bDomain || warlordG07cDomain || warlordC14aDomain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -3313,6 +3355,8 @@ function unitCastDomain(input) {
       if (warlordG07bKeyInScope(input.version, source, key)) continue;
       // G07.c: Plague. Its refusals, and the two globals', are `warlordG07cRefusals`.
       if (warlordG07cKeyInScope(input.version, source, key)) continue;
+      // C14.a: the three offensive casts. None has a refusal in the qualified domain.
+      if (warlordC14aKeyInScope(input.version, source, key)) continue;
       if (source === 'markedAbilities' && key === 'holyArms') continue;
       if (dos && dosAuraAbilityKeyInScope(input.version, source, key)) continue;
       // G01.D: the marked prayers, Eternal Night and CoM 1's Supreme Light. Their three sibling
@@ -3687,7 +3731,9 @@ function buildUnitCastProgram(version) {
               // C06.M.d. [257] is a request; the overland store and OLSpell's arm are the only
               // routes into the record, so neither the flat `buffs` Undead store nor the
               // mark-driven region-d package may fire from the card's mark.
-              vampirism: false } : {}) };
+              vampirism: false,
+              // C14.a. Each is a request; its admitted store is the only route into the record.
+              shadowStrike: false, blazeOfGlory: false, berserkWarlord: false } : {}) };
       plan = prepareUnitStatCalculation({ ...value, innateAbilities: castInnateAbilities(value),
         markedAbilities: castMarks, nativeMarkedAbilities: value.markedAbilities }, true);
       const seed = { ...copyCastRecord(plan.seed), holyWeaponPresent: false,
@@ -3846,7 +3892,9 @@ function buildUnitCastProgram(version) {
             // re-asserts them before admitting, so a re-tuned record halts rather than silently
             // taking a gate it no longer matches.
             insulation: { slot: 252, group: 1, enchantment: 76, location: 0 },
-            transmuteEquipment: { slot: 264, group: 15, enchantment: 69, location: 1 } }
+            transmuteEquipment: { slot: 264, group: 15, enchantment: 69, location: 1 },
+            // C14.a. [255], [253] and [280], read off the shipped `spells.ini`.
+            ...C14A_WARLORD_SPELLS }
           // C09.c.M. The [16] row is not shared between the arms as [123]/[141] are: the two
           // builds ship different names and different casting locations for it.
           : { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}), ...(C10B_MODERN_SPELLS[version] || {}), ...(C10C_MODERN_SPELLS[version] || {}),
@@ -4027,6 +4075,10 @@ function buildUnitCastProgram(version) {
         // finished record's own aggregate — the same flag `b:insulation` asked. Without this an
         // admitted Insulation would grant its three immunities and still publish `false`.
         result.abilities.insulation = !!current.EnchantmentFlags.EncInsulation;
+        // C14.a: likewise the three offensive flags, each the aggregate its own block asked.
+        for (const key of C14A_WARLORD_KEYS) {
+          result.abilities[key] = !!current.EnchantmentFlags[C14A_WARLORD_FLAGS[key]];
+        }
         // C06.M.c: the published Revenant ability is the finished aggregate EncRevenant. Its
         // package is already on the native rider records (`b:revenant:deathTouch`), so combat
         // reads it from there rather than re-deriving it from this flag.
@@ -4581,6 +4633,39 @@ function buildUnitCastProgram(version) {
         }, writeRoutine: 'insulation.write',
         continue: (state, request) => continueModernCombatCast(state, routines, request),
       };
+      // C14.a: Shadow Strike, Blaze of Glory and Berserk, admitted as group-1 combat casts the way
+      // Insulation is. Each writer is its carrier step `buffs:<key>:cast`
+      // (`permanentCastFlagSteps`), the same body the temporary flat placement uses, so the
+      // handler supplies admission and continuation only.
+      for (const key of C14A_WARLORD_KEYS) {
+        const spell = C14A_WARLORD_SPELLS[key];
+        const flag = C14A_WARLORD_FLAGS[key];
+        make(`${key}.write`, () => permanentCastFlagSteps(version, { [key]: true }, true)
+          .filter(step => step.id === `${key}:cast`), base, { destination: 'BaseUnits[0]' });
+        program.handlers[key] = {
+          admit: (state, request, read) => {
+            const permanent = read('persistent', 'units')[0];
+            const current = read('calculated', 'units')[0];
+            const runtime = read('template', 'spells')[key];
+            if (!runtime || runtime.slot !== spell.slot || runtime.group !== spell.group
+                || runtime.enchantment !== spell.enchantment || runtime.location !== spell.location) {
+              throw new Error(`${key} runtime definition is outside the qualified C14.a source slice`);
+            }
+            if (current.owner !== read('external', 'caster')) {
+              return { admitted: false, reason: 'current owner is not the caster' };
+            }
+            // Group 1 has no Fantastic refusal. Blaze of Glory's `NonHero` refusal reads the
+            // permanent `ishero` (F264.1 $0053DF71); heroes are outside this domain, so the
+            // duplicate test is the only other gate reached.
+            const present = permanent.OverlandEnchantmentFlags[flag]
+              || permanent.CombatEnchantmentFlags[flag];
+            return { admitted: !present, reason: present
+              ? `${key} already occupies an overland or combat source`
+              : 'friendly group-1 target with an empty cast source' };
+          }, writeRoutine: `${key}.write`,
+          continue: (state, request) => continueModernCombatCast(state, routines, request),
+        };
+      }
       // C11.M: Transmute Equipment, an overland group-15 cast. The source store is the generic
       // overland one; the spell's own writes are its OLSpell arm, supplied by
       // `overlandScriptSteps` above. Slot 264 is not one of the slots the overland continuation
@@ -6180,6 +6265,8 @@ function qualifyUnitCastInputs(input, program) {
     ...DOS_AURA_CONTEXT_KEYS]);
   // These are the explicitly inspected producer families. Unknown census producers are
   // unresolved, even if a future origin-table addition happens to name an inactive input.
+  // `d:blazeOfGlory` never blocks a Warlord row for `b:fieryFury`'s two reasons (below): unmarked
+  // it is inert, and marked it reads the flag the admitted C14.a request stores.
   const excludedProducer = producer => /^(step:(?:b:marionette:|d:(?:blazeOfGlory|rust|venom)|b:(?:insulation|divineProtection|eyeOfHeaven)|c:trueSight)|postChain:applyHierophanyAbilityStrip|grant:the item-power loop sets U.darkforce)/.test(producer);
   for (const cell of castInputCells(input)) {
     if (domain.reasons.length) {
@@ -6836,6 +6923,12 @@ function qualifyUnitCastInputs(input, program) {
       // G07.c: Plague's block; its write is cited at `b:plague`.
       program.coverage[cell.key] = { implemented: true,
         evidence: WARLORD_G07C_EVIDENCE[cell.key.split(':')[1]] };
+    } else if (cell.category === 'markedAbilities'
+        && warlordC14aKeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
+      // C14.a: the record supplies the group and location, F264.1 the group-1 gate and F250.2 the
+      // store; each reader's write is cited at its step.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: warlordC14aEvidence(cell.key.split(':')[1]) };
     } else if (cell.key.startsWith('input:')
         && warlordG07cContextKeyInScope(input.version, cell.key.slice(6).split('.')[0])) {
       // G07.c: as at G03.M this refines an evidence locator and refuses nothing; both keys are in

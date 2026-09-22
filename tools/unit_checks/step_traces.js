@@ -804,7 +804,15 @@ function runModifierTraceChecks(ctx) {
     'Shadow Strike-created modern Thrown retains its editable zero base');
   assertEqual(grantedThrown.modifierTrace.base, 0,
     'Shadow Strike-created modern Thrown trace starts from zero');
-  const grantedThrownWrites = traceWrites(grantedThrown.modifierTrace);
+  // C14.a: Shadow Strike is an admitted [255] combat request, so the trace carries each
+  // recalculation the cast schedules, re-seeded at a `baseCopy` boundary; the published value is
+  // the final pass's, as for Destiny above.
+  assertEqual(shadowStrikeGrant.castExecution.mode, 'cast', 'Shadow Strike runs as the native combat cast');
+  const shadowFinalBoundary = grantedThrown.modifierTrace.entries
+    .map(entry => !!entry.boundary).lastIndexOf(true);
+  assert(shadowFinalBoundary >= 0, 'Shadow Strike Thrown trace carries a boundary to slice the final pass at');
+  const grantedThrownWrites = traceWrites({
+    entries: grantedThrown.modifierTrace.entries.slice(shadowFinalBoundary + 1) });
   assertEqual(grantedThrownWrites.length, 1,
     'Shadow Strike-created modern Thrown has one applied grant entry');
   assertEqual(grantedThrownWrites[0].source.id, 'shadowStrike:thrown',

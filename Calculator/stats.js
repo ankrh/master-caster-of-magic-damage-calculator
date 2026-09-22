@@ -802,7 +802,13 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // creates Thrown even at zero melee. Because Thrown is a separate pre-melee
   // phase, per-hit riders (Poison, Life Steal, Blood Sucker) fire on both the thrown and the
   // melee phase — that double trigger falls out naturally from the granted thrown phase.
-  const shadowStrikeActive = !!(abilities && abilities.shadowStrike) && isWarlordVersion(version);
+  // C14.a: the step itself reads the record's `EncShadowStrike` (`stats_sequence.js`). What stays
+  // here is the Thrown-field seed below and the hit-kind projection, which are fixed before any
+  // request is admitted and so read the request, as `warlordCombatFlameBlade` does: native
+  // execution clears the mark, and the attempted cast survives only in `nativeMarkedAbilities`.
+  const shadowStrikeRequested = isWarlordVersion(version)
+    && !!(castMode ? (input.nativeMarkedAbilities || {}).shadowStrike
+      : (abilities && abilities.shadowStrike));
   // Warlord Blaze of Glory: the unit's whole Ranged strength is added to the Thrown field and
   // the Ranged field is emptied (Ammo goes with it; the model tracks neither Ammo nor the
   // `SRangedPenalty` bookkeeping write). Breath attacks are not "Ranged" and are untouched.
@@ -810,8 +816,12 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // loss are all fields of the one step now, at the block's own rank (F201, F206).
   // Blaze of Glory targets a friendly non-hero unit (normal or fantastic); heroes are exempt.
   // The transfer is `PROVENANCE[blazeOfGlory]` (`stats_sequence.js`), from `UnitCalc.CAS!IMMUNETOROT!+18 "BLAZETHROWN=GetStat(U,SRanged,0);"`.
-  const blazeOfGloryActive = !!(abilities && abilities.blazeOfGlory)
-    && isWarlordVersion(version) && !isHero;
+  // C14.a: that step reads the record's `EncBlazeOfGlory`; this is the request, for the two
+  // channel seeds below alone, read as `shadowStrikeRequested` is. The hero term is the
+  // `NonHero=True` refusal `buffs:blazeOfGlory:cast` makes, so no field is seeded on a hero.
+  const blazeOfGloryRequested = isWarlordVersion(version) && !isHero
+    && !!(castMode ? (input.nativeMarkedAbilities || {}).blazeOfGlory
+      : (abilities && abilities.blazeOfGlory));
   // Warlord Venom enchantment, `PROVENANCE[venom]` (`stats_sequence.js`): the gate of `d:venom`,
   // whose two writes are the Poison Immunity flag and the `<>100` poison increment.
   const venomActive = isWarlord && !!(abilities && abilities.venom);
@@ -1492,13 +1502,11 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // that the `e:clamp` floor turns into a displayed 0, absorbing every later bonus
   // rather than being raised by it. The value itself is `PROVENANCE[berserk]` in
   // `stats_sequence.js` and is deliberately not restated here. Removed in CoM/CoM2.
-  // 'berserkWarlord' (Warlord Troll Medicineman buff, UI-gated to Warlord): +15% To
-  // Hit, +1 combat movement (irrelevant here), and -10% To Block. No atk-doubling
-  // and no def-zeroing.
-  // The two writes are `PROVENANCE[berserk]` (MoM builds only) and
-  // `PROVENANCE[berserkWarlord]` (`stats_sequence.js`), whose version lists are the split.
+  // 'berserkWarlord' (Warlord Troll Medicineman buff, UI-gated to Warlord) is `b:berserkWarlord`,
+  // `PROVENANCE[berserkWarlord]` (`stats_sequence.js`): +15% To Hit and -1 Defense, gated on the
+  // record's own `EncBerserk` since C14.a, so it has no pre-sequence term here. No atk-doubling
+  // and no def-zeroing; the classic write below is `PROVENANCE[berserk]`, MoM builds only.
   const classicBerserk = !!(abilities && abilities.berserk) && isMoMVersion(version);
-  const warlordBerserk = !!(abilities && abilities.berserkWarlord) && isWarlord;
   // `B.attack > 0`, the melee-presence test the **compiled** blocks make. It is a per-write
   // gate and nothing else: no terminal pass consults it, because the engine has none. The
   // recompute's melee tail is `if U.attack < 0 then U.attack := 0`
@@ -1933,7 +1941,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     // is the block's eligibility alone, not its write gate: that gate reads the permanent melee
     // the permanent-record phases leave and is therefore resolved at the step's own rank, so the field has
     // to stand ready wherever the block can reach it (F202).
-    if ((bombsGrenadesCanWriteThrown || shadowStrikeActive) && !modernInputs.thrown) {
+    if ((bombsGrenadesCanWriteThrown || shadowStrikeRequested) && !modernInputs.thrown) {
       modernInputs.thrown = { strength: 0, type: 'none' };
     }
     // Focus Magic always executes its ranged branch, and every arm of it writes `U.ranged`
@@ -1982,7 +1990,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     // Thrown field has to exist for the positioned transfer to land on it. It is seeded empty
     // and typeless: nothing before `UnitCalc.CAS!IMMUNETOROT!+14 ", gain first strike, and doom damage but lose all base defense, lose original range attack and become throw power instead :"` may see a Thrown channel that the
     // transfer has not yet created, and the step itself supplies the identity.
-    if (blazeOfGloryActive && !modernInputs.thrown) {
+    if (blazeOfGloryRequested && !modernInputs.thrown) {
       modernInputs.thrown = { strength: 0, type: 'none' };
     }
     // `BLAZETHROWN = GetStat(U,SRanged,0)` (UnitCalc.CAS!IMMUNETOROT!+18..+24 "BLAZETHROWN=GetStat(U,SRanged,0);" "SETSTAT(U,SRanged,0,((GetStat(U,SRanged,0))-BLAZETHROWN));") reads the Ranged *field*
@@ -1991,12 +1999,12 @@ function prepareUnitStatCalculation(input, castMode = false) {
     // Discipline at level 3 (`:1554`) and the weapon material (`:651`) all land on `SRanged`
     // even where the unit owns no ranged attack. The field therefore has to exist for the
     // transfer to have something to move — the same reason the Thrown field is seeded above.
-    if (blazeOfGloryActive && !modernInputs.ranged) {
+    if (blazeOfGloryRequested && !modernInputs.ranged) {
       modernInputs.ranged = { strength: 0, type: 'none' };
     }
     for (const [channelKey, attack] of Object.entries(modernInputs)) {
       const seeded = (channelKey === 'ranged' && (focusMagicActive || focusMagicRequested))
-        || (channelKey === 'ranged' && blazeOfGloryActive)
+        || (channelKey === 'ranged' && blazeOfGloryRequested)
         || (channelKey === 'ranged' && (marionetteOwned || marionetteStrayed))
         || (channelKey === 'fireBreath' && ccFireBreathAbil)
         || (channelKey === 'fireBreath' && warlordCombatFlameBlade)
@@ -2070,7 +2078,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     kindAt: field === SHARED_HIT_FIELD
       ? (u => (slotHasBreath(u, recordContext) ? 'breath'
         : slotHasThrown(u, recordContext) ? 'thrown'
-          : (shadowStrikeActive && isThrownFieldSlot(u, recordContext)) ? 'thrown' : 'ranged'))
+          : (shadowStrikeRequested && isThrownFieldSlot(u, recordContext)) ? 'thrown' : 'ranged'))
       : () => SECONDARY_HIT_KINDS.find(kind => SECONDARY_HIT_FIELD_BY_KIND[kind] === field),
     contexts: derivationContexts.filter(context => context.secondaryHitField === field),
   }));
@@ -2705,7 +2713,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     baseDoomGaze, baseGazeRanged,
     baseToBlkMod, baseToHitMod, baseToHitRtbMod,
     baseHitChance, baseHitMelee, modernSecondaryHitMod,
-    blazeOfGloryActive, bombsGrenadesActive, explosiveEligibleAt,
+    bombsGrenadesActive, explosiveEligibleAt,
     calcBaseAtk, calcBaseDef, calcBaseHP, calcBaseRes,
     ccFireBreathStrength, ccIndependentChannels,
     chaosSurgeCount, chaosSurgeMeleeBonus, chaosSurgeResBonus,
@@ -2719,7 +2727,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     enduranceActive, energyCannonResearchAt, energyCannonHitField,
     baseFigs, alumniOfAcademy, ccGrantsThisSlot, eternalNightEnemyResPenalty, ffRegularBonusAt,
     lightningBladeSlots,
-    fieryFuryRtbWrite, focusMagicBranchSlots, poxHostIsGoblin, shadowStrikeActive,
+    fieryFuryRtbWrite, focusMagicBranchSlots, poxHostIsGoblin,
     soulFlayLevels, warlordFlameBladeOwnsSlot, weaknessBinaryHits, weaknessPenalty,
     flameBladeStep, guardianWindStep, focusMagicActive,
     gazeLvlMod, gazeWarpHalves, goblinPoxAtkMod, hasGazeRangedSlot, hasDoomGazeSlot, gazeDisabled,
@@ -2765,7 +2773,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     unitRealmAt,
     uphillBattleActive, vampirismActive,
     venomActive,
-    version, vertigoBlockPenalty, vertigoDefPenalty, vertigoHitPenalty, warlordBerserk,
+    version, vertigoBlockPenalty, vertigoDefPenalty, vertigoHitPenalty,
     warlordCombatFlameBlade, warlordEternalNightActive, warlordTrueLightStep,
     warpRealityActive, weaponStatSteps, wofDefenderBonusActiveAt,
     markedAbilities: effectiveAbilities, eyeOfHeavenActive: !!effectiveAbilities.eyeOfHeaven,

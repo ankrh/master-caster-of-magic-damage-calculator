@@ -1484,8 +1484,24 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.blazeOfGlory':
-        'Keep, and the absence is the rule under test. `blazeOfGloryActive` requires `!isHero` (stats.js:505), and `unitType: \'hero\'` sets that flag (stats_identity.js:134), so the step\'s `when` is false (stats_sequence.js:1706) and none of the Wall Crusher and Armor Piercing grants, the First Strike clear, the Armor-into-Melee move or the Ranged-into-Thrown transfer runs (stats_sequence.js:1708-1712 and :1726). a.unitType=hero is the live half, which the sweep measures: blazeOfGloryArmorToMeleeWarlord differs only in carrying no a.unitType at all — defaulting to \'normal\' (UNIT_DEFAULTS, data.js:110, spread at ui_state.js:362), which is also the value the ablation writes (tools/preset_vacuity_sweep.js:204, assigned at :300) — and pins 8.000 against this 2.000.',
+        'Keep, and the absence is the rule under test. `buffs:blazeOfGlory:cast` refuses a hero (`!u.ishero`, the stand-in for the record\'s `NonHero=True`), and `unitType: \'hero\'` sets that flag, so the record never carries `EncBlazeOfGlory`, the `when` of `d:blazeOfGlory` is false, and none of the Wall Crusher and Armor Piercing grants, the First Strike clear, the Armor-into-Melee move or the Ranged-into-Thrown transfer runs. a.unitType=hero is the live half, which the sweep measures: blazeOfGloryArmorToMeleeWarlord differs only in carrying no a.unitType at all — defaulting to \'normal\' (UNIT_DEFAULTS, data.js:110, spread at ui_state.js:362), which is also the value the ablation writes (tools/preset_vacuity_sweep.js:204, assigned at :300) — and pins 8.000 against this 2.000.',
     },
+  },
+  // C14.a: two orders among the three offensive casts, both now native. Each reader asks the
+  // calculated record at its own block, so an earlier block's write is what a later one reads.
+  blazeOfGloryReadsBerserkArmorWarlord: {
+    desc: 'Berserk\'s −1 Defense is written in region b (UnitCalcPre.CAS), so Blaze of Glory\'s BLAZEMELEE in region d reads the lowered Armor. Melee 2, Armor 6 → Berserk 5 → melee 2+5 = 7; To Hit 30+55+15 = 100% vs def 0 → 7.0. Reading the Armor before Berserk would give 8.0; without Berserk\'s +15 To Hit, 85% of 8 = 6.8.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:2, def:6, hitChance:55, hp:10, abilities: { berserkWarlord: true, blazeOfGlory: true } },
+    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:30 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
+  },
+  shadowStrikeReadsPreBlazeMeleeWarlord: {
+    desc: 'Shadow Strike (UnitCalc.CAS NOVAMPIRISM block) runs before Blaze of Glory (IMMUNETOROT block), so the grant reads melee before the Armor transfer. Melee 3, Armor 6: thrown 1+floor(3/3) = 2, then melee 3+6 = 9, 100% hit vs def 0 → 9 + 2 = 11.0. Blaze first would grant 1+floor(9/3) = 4 → 13.0.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:3, def:6, hitChance:70, hp:10, abilities: { shadowStrike: true, blazeOfGlory: true } },
+    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:30 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.000, sdDmgToB: 0.000 },
   },
 
   // --- Black Channels ---

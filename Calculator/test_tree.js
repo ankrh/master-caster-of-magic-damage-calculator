@@ -282,6 +282,8 @@ const TEST_TREE = [
           'blazeOfGloryCarriesNoBombsGrenadesGrantWarlord',
           'blazeOfGloryThrownReadsHolyWeaponToHitWarlord',
           'blazeOfGloryHeroUnaffectedWarlord',
+          'blazeOfGloryReadsBerserkArmorWarlord',
+          'shadowStrikeReadsPreBlazeMeleeWarlord',
         ],
       },
       {
