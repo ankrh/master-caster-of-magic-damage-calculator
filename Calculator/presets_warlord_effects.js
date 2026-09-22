@@ -839,7 +839,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.angelicGuardians':
-        'Keep, and the absence is the rule under test. With no Exorcise already on the record, `applyAngelicGuardiansEffects` takes its else arm and returns the unit untouched whenever the base record is Fantastic and the current realm is not Life (combat_effects.js:337). A fixture that states `unitType: \'fantastic_chaos\'` and no identity gets `baseFantastic` true (stats_identity.js:136) and realm \'chaos\' (combat_abilities.js:364), so the enchantment writes nothing and the ablation has nothing to take away. a.unitType=fantastic_chaos is the live half, which the sweep measures: angelicGuardiansGrantsExorciseRegularWarlord differs only in carrying no a.unitType at all — defaulting to \'normal\' (UNIT_DEFAULTS, data.js:110, spread at ui_state.js:362), which is also the value the ablation writes (tools/preset_vacuity_sweep.js:204, assigned at :300) — and pins 5.000 against this 0.',
+        'Keep, and the absence is the rule under test. With no Exorcise already on the record, `d:angelicGuardians` (stats_sequence.js) writes nothing whenever the base record is Fantastic and the calculated race is not Life. A fixture that states `unitType: \'fantastic_chaos\'` and no identity gets `baseFantastic` true (stats_identity.js:136) and realm \'chaos\' (combat_abilities.js:364), so the enchantment writes nothing and the ablation has nothing to take away. a.unitType=fantastic_chaos is the live half, which the sweep measures: angelicGuardiansGrantsExorciseRegularWarlord differs only in carrying no a.unitType at all — defaulting to \'normal\' (UNIT_DEFAULTS, data.js:110, spread at ui_state.js:362), which is also the value the ablation writes (tools/preset_vacuity_sweep.js:204, assigned at :300) — and pins 5.000 against this 0.',
     },
   },
   angelicGuardiansImprovesExistingExorciseOnChaosWarlord: {
@@ -855,6 +855,20 @@ definePresets({
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { angelicGuardians: true, combatSummoned: true } },
     b: { def:1, toBlkMod:70, res:5, hp:10, unitType:'fantastic_nature' },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  angelicGuardiansInquisitorsNativeWarlord: {
+    desc: 'Angelic Guardians over a Sancta Basilica Inquisitor, on the native path (G07.a). Template 231 writes Sanctify and Exorcise -3 at creation (CreateUnit.CAS); Sanctify makes the calculated race Life in combat, so `d:angelicGuardians` lowers the existing -3 by 2 + 1 to -6 (UnitCalc.CAS!NOANGELICGUARDIAN!). Four Inquisitors each test Fantastic Res 9: effective 3, fail 70%, so the target survives with 0.3^4 and the damage is 10*(1-0.0081) = 9.919, sd 10*sqrt(0.9919*0.0081) = 0.896. Without the global, -3 gives effective 6 and 10*(1-0.6^4) = 8.704; a -2 regular tier would give -5, effective 4 and 10*(1-0.4^4) = 9.744. The Exorcise rider total is uncapped: 4 * 0.7 * 10 = 28, sd 10*sqrt(4*0.7*0.3) = 9.165. Defense blocks every melee hit.',
+    version: V_WARLORD, aUnitName: 'High Men Inquisitors',
+    a: { abilities: { sanctaBasilica: true, angelicGuardians: true } },
+    b: { atk:0, def:100, toBlkMod:70, res:9, hp:10, unitType:'fantastic_nature' },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.919, sdDmgToB: 0.896, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 28.000, sdIrrDmgToB: 9.165 },
+  },
+  angelicGuardiansSpiritLinkedChaosWarlord: {
+    desc: 'Angelic Guardians reads BASEFANTASTIC where its block runs (UnitCalc.CAS!NOANGELICGUARDIAN!), after Spirit Link has cleared the permanent Fantastic flag: `IF BASEFANTASTIC(TU) THEN { ... SETSTAT(TU,AFantastic,1,0); ... }` (OLSpell.CAS). A Spirit-Linked fantastic Chaos unit is therefore base non-Fantastic and gains Exorcise -0 even though its race stays Chaos: vs fantastic Res 5, effRes 5 -> pFail 0.5 x 10 = 5.0. angelicGuardiansFantasticChaosNotBuffedWarlord is the same card without Spirit Link and pins 0. Before G07.a the grant was a post-chain rewrite reading the pre-cast Fantastic flag and gave 0 here.',
+    version: V_WARLORD,
+    a: { atk:1, hitChance:70, hp:10, unitType:'fantastic_chaos', abilities: { angelicGuardians: true, spiritLink: true } },
+    b: { def:1, toBlkMod:70, res:5, hp:10, unitType:'fantastic_nature' },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 5.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 5.000, sdIrrDmgToB: 5.000 },
   },
   shadowStrikeGrantsThrownWarlord: {
     desc: 'Shadow Strike (Warlord): melee-only unit gains a thrown attack at 1 + 1/3 of melee. Melee 9 → thrown 1+floor(9/3)=4. Both 100% hit vs def 0 → 9 + 4 = 13.0 (without Shadow Strike, melee 9 only → 9.0)',

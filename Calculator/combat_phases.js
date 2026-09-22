@@ -395,9 +395,7 @@ function normalizeCombatUnit(unit, version) {
       || (combatEffectInVersion('resolution:mysticSurge', version)
         && hasAbil(normalized.abilities, 'mysticSurge')),
   });
-  // Angelic Guardians grants/improves Exorcise based on the finalized realm.
-  const withGuardians = applyAngelicGuardiansEffects(withType, version);
-  return applyWarlordTouchFlagPlacement(withGuardians, version);
+  return applyWarlordTouchFlagPlacement(withType, version);
 }
 
 function combatHealStateFromUnit(unit, additionalDamage = 0) {

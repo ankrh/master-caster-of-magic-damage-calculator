@@ -529,7 +529,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:marionette:ascension:exorcise'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
-      producers: ['postChain:applyAngelicGuardiansEffects'] },
+      producers: ['step:d:angelicGuardians'], admits: ['angelicGuardians'] },
   ],
   explosive: [
     { origin: 'nonRecord', versions: SCOPE_WARLORD,

@@ -356,40 +356,6 @@ function applyWarlordTouchFlagPlacement(unit, version) {
   return Object.assign({}, unit, { touchFlagRecords: records });
 }
 
-// Warlord Angelic Guardians (Life rare global enchantment): in combat, grants or
-// improves Exorcise Touch on friendly units. Existing Exorcise is improved on every
-// realm: extra -3 (Life) or -2 (all others). A unit without Exorcise receives it when
-// its base record is non-Fantastic (value 0) or its current realm is Life (value -1).
-// Run after the effective unit type is finalized, so Sanctify's life-realm rewrite is
-// already reflected. The extra -3 vs created-undead defenders lives in exorciseFailProb.
-// STAT-FORMULA[angelicGuardiansAbilityDerivation]
-// PROVENANCE[angelicGuardiansAbilityDerivation]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:9:f742373b8f5966edd2fa5c3b
-function applyAngelicGuardiansEffects(unit, version) {
-  if (!isWarlordVersion(version) || !hasAbil(unit.abilities, 'angelicGuardians')) return unit;
-  // The live realm comes from `liveRace`, the record's own `race` as the stat run left it and
-  // published for combat resolution — not from the identity object, which no longer carries a
-  // live pair (F267.5).
-  const realm = realmOfUnitType(unit.unitType, (unit.abilities || {}).liveRace);
-  const isLife = realm === 'life';
-  // The permanent Fantastic flag, off the pair the derivation publishes from the boundary
-  // record. It used to prefer `unit.identity.baseFantastic`; there is no identity object on a
-  // derived unit any more (F267.6) and `abilities.baseFantastic` is the same boundary field.
-  // The token fallback stays for a caller that hand-builds a combat unit without one.
-  const baseFantastic = typeof unit.abilities.baseFantastic === 'boolean'
-    ? unit.abilities.baseFantastic
-    : (unit.unitType || '').startsWith('fantastic_');
-  let val;
-  if (abilDefined(unit.abilities, 'exorcise')) {
-    val = abilVal(unit.abilities, 'exorcise', 0) + (isLife ? -3 : -2);
-  } else {
-    if (baseFantastic && !isLife) return unit;
-    val = isLife ? -1 : 0;
-  }
-  return Object.assign({}, unit, {
-    abilities: Object.assign({}, unit.abilities, { exorcise: val }),
-  });
-}
-
 // PROVENANCE[bloodLustMeleeAttack]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/combat.c@span:7:28677485bcd26d6205a27127 | Reference docs/Caster binary/Combat.ApplyAttack.pas@span:4:ac0c26ac4b856f2574b214d5
 // STAT-FORMULA[bloodLustMeleeAttack]
 function bloodLustMeleeAttack(atkUnit, defUnit, attackStrength = atkUnit.atk) {

@@ -2614,6 +2614,92 @@ function runCastExecutionChecks(ctx) {
     assertEqual(b.state.calculated.units[0].hp - b.state.persistent.units[0].hp, 1,
       'T06: Xenoveterinary does not accumulate across passes');
   }
+  // G07.a. Angelic Guardians, Beat of Swiftness and Rally are side globals whose script blocks are
+  // selector-0 writes every recalculation repeats. What a preset cannot see: which cards qualify,
+  // that none constructs a request, which record each write lands on, that a second pass does not
+  // accumulate them, and that Angelic Guardians is a positioned chain step rather than a post-chain
+  // rewrite.
+  {
+    const version = 'com2_warlord_1.5.12.9';
+    const keys = ['angelicGuardians', 'beatOfSwiftness', 'rally'];
+    const qualification = card => ctx.selectUnitCastExecution(baseUnitInput({ version, ...card }))
+      .qualification();
+    for (const key of keys) {
+      const input = baseUnitInput({ version, race: 'Barbarian', markedAbilities: { [key]: true } });
+      assertEqual(ctx.selectUnitCastExecution(input).qualification().mode, 'cast',
+        `G07.a: ${key} selects and qualifies native execution`);
+      assertEqual(ctx.unitCastRequests(input).length, 0, `G07.a: ${key} constructs no cast request`);
+    }
+    for (const [label, card] of [
+      ['all three on a Fantastic Chaos unit with Exorcise', { race: 'Chaos', unitType: 'fantastic_chaos',
+        innateAbilities: { exorcise: -1 }, markedAbilities: { angelicGuardians: true, beatOfSwiftness: true, rally: true } }],
+      ['Angelic Guardians with Sanctify', { race: 'Barbarian', markedAbilities: { angelicGuardians: true, sanctify: true } }],
+      ['Angelic Guardians with Spirit Link on a Fantastic unit', { race: 'Chaos', unitType: 'fantastic_chaos',
+        markedAbilities: { angelicGuardians: true, spiritLink: true } }],
+      ['Angelic Guardians on a generic unit', { race: 'Special', markedAbilities: { angelicGuardians: true } }],
+    ]) assertEqual(qualification(card).mode, 'cast', `G07.a: ${label} qualifies`);
+    // The Exorcise producer row: live when the global is marked, inert when it is not.
+    const origins = evalInContext(ctx, 'ABILITY_KEY_ORIGINS');
+    const row = `producer:exorcise:${origins.exorcise
+      .findIndex(r => r.producers.includes('step:d:angelicGuardians'))}`;
+    const rowStatus = marked => qualification({ race: 'Barbarian', markedAbilities: marked })
+      .cells.find(cell => cell.key === row).status;
+    assertEqual(rowStatus({ angelicGuardians: true }), 'qualified',
+      'G07.a: the d:angelicGuardians Exorcise row is live when the global is marked');
+    assertEqual(rowStatus({ rally: true }), 'inapplicable',
+      'G07.a: the d:angelicGuardians Exorcise row is inert when it is not');
+    // Script order: the Angelic Guardians block stands between combat Flame Blade and the Night
+    // Goblin block.
+    const chain = ctx.statChain(version).map(entry => entry.key);
+    assert(chain.indexOf('d:flameBlade') + 1 === chain.indexOf('d:angelicGuardians')
+      && chain.indexOf('d:angelicGuardians') + 1 === chain.indexOf('d:nightGoblinsNightVision'),
+    'G07.a: d:angelicGuardians follows combat Flame Blade and precedes the Night Goblin block');
+    // Every pass, calculated record only, no accumulation. An existing Exorcise -1 on a Life unit
+    // is lowered by 3 on the Global attack flag record each pass, from -1.
+    const supplied = baseUnitInput({ version, race: 'Life', unitType: 'fantastic_life', def: 14, res: 4,
+      innateAbilities: { exorcise: -1 },
+      markedAbilities: { angelicGuardians: true, beatOfSwiftness: true, rally: true } });
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    program.initialize(state);
+    const applied = id => state.executionTrace.materialize()
+      .filter(event => event.id === id && event.status === 'applied');
+    for (const id of keys) {
+      assertEqual(applied(id).length, 1, `G07.a: the initial pass runs ${id} once`);
+      assertEqual(applied(id)[0].destination, 'Units[0]', `G07.a: ${id} writes the calculated record`);
+    }
+    const base = state.persistent.units[0];
+    const firstPass = () => {
+      const u = state.calculated.units[0];
+      return { exorcise: u.attackflags.exorcisevalue, flag: u.attackflags.exorcise, scalar: u.exorcise,
+        def: u.def, res: u.res };
+    };
+    const first = firstPass();
+    assertEqual(first.flag, true, 'G07.a: the Global attack flag record carries Exorcise');
+    assertEqual(first.exorcise, -4, 'G07.a: Angelic Guardians lowers Exorcise -1 by 2 + 1 on a Life unit');
+    assertEqual(first.scalar, first.exorcise, 'G07.a: the scalar and the native Global record agree');
+    assertEqual(base.attackflags.exorcisevalue, -1, 'G07.a: BaseUnits keeps the unmodified Exorcise');
+    assertEqual(base.res + 2, first.res, 'G07.a: Rally adds +2 Resistance on the calculated record only');
+    ctx.runModernRecalculation(state, program.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    for (const id of keys) assertEqual(applied(id).length, 2, `G07.a: each recalculation pass runs ${id} once`);
+    for (const [field, value] of Object.entries(first)) {
+      assertEqual(firstPass()[field], value, `G07.a: the calculated ${field} does not accumulate across passes`);
+    }
+    const published = program.publish(state, supplied);
+    const flat = ctx.prepareUnitStatCalculation(supplied).runFlat();
+    for (const field of ['def', 'res', 'toBlock']) {
+      assertEqual(published[field], flat[field], `G07.a: after a second pass ${field} still equals the flat derivation`);
+    }
+    assertEqual(published.abilities.exorcise, flat.abilities.exorcise,
+      'G07.a: after a second pass the published Exorcise equals the flat derivation');
+    // The hover chain is the ordered step trace on both paths.
+    const derived = ctx.deriveUnitStats(supplied);
+    assertEqual(derived.castExecution.mode, 'cast', 'G07.a: the traced card runs native');
+    for (const run of [derived, flat]) {
+      assert(run.statTrace.some(entry => entry.id === 'angelicGuardians'),
+        'G07.a: the Angelic Guardians write is an entry of the step trace');
+    }
+  }
   // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
   // rather than numeric: none of the four is a unit cast, none has a record carrier, and every
   // writer they have was already positioned. What the row moves is which runs qualify, and a

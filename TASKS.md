@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 42 | **G07.a** | army grants. Exact cells/dependencies/acceptance in the filed plan. |
 | 43 | **G07.b** | temporal/strip state. Exact cells/dependencies/acceptance in the filed plan. |
 | 44 | **G07.c** | disease/battlefield state. Exact cells/dependencies/acceptance in the filed plan. |
 | 45 | **C14.a** | offensive ability grants. Exact cells/dependencies/acceptance in the filed plan. |

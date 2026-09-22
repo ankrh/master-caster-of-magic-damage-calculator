@@ -70,7 +70,7 @@ scalar.
 | S7 | Supreme Light | `Calculator/combat_abilities.js:301-305` (modern branch), called at `Calculator/stats.js:1788-1790` | `$005A6FDF..$005A744B` (`Units.RecalculateUnits.pas:2623`) | `U.race = RCLife` |
 | S8 | True Light (Warlord) | `Calculator/stats.js:713-717` | `UnitCalcPre.CAS!NOUPLIFTSPEECH!+7 "IF ( (GetStat(U,SRace,0)=RCDeath)", UnitCalcPre.CAS!NOUPLIFTSPEECH!+19 "IF (GetStat(U,SRace,0)=RCLife)"` | `GetStat(U,SRace,0)`, plus its own explicit `EncUndead` term |
 | S9 | Eternal Night "Poor Vision" (Warlord) | `Calculator/stats.js:680-682` | `UnitCalcPre.CAS!NOBLOODANDIRON!+7..+9 "%AND (GetStat(U,SRace,0)<>RCDeath)" "THEN {"` | `GetStat(U,SRace,0)<>RCDeath`, plus its own explicit `EncUndead` term |
-| S10 | Angelic Guardians (Warlord) | `Calculator/combat_effects.js:332-333` | `UnitCalc.CAS!NOTZEAL!+16..+20 "IF ( (GETSTAT(U,SRace,0)=RCLife) %OR (BASEFANTASTIC(U)=0) ) THEN {" "SETSTAT(U,AFExorcise,0,(GetStat(U,AFExorcise,0,1))-( 2 + (GETSTAT(U,SRace,0)=RCLife) ),1);"` | `GETSTAT(U,SRace,0)=RCLife` |
+| S10 | Angelic Guardians (Warlord) | `Calculator/stats_sequence.js`, step `d:angelicGuardians` (reads `unitRealmAt`) | `UnitCalc.CAS!NOTZEAL!+16..+20 "IF ( (GETSTAT(U,SRace,0)=RCLife) %OR (BASEFANTASTIC(U)=0) ) THEN {" "SETSTAT(U,AFExorcise,0,(GetStat(U,AFExorcise,0,1))-( 2 + (GETSTAT(U,SRace,0)=RCLife) ),1);"` | `GETSTAT(U,SRace,0)=RCLife` |
 | S11 | `CanHealNaturally`'s realm arm | `Calculator/engine.js:336,355` (`state.raceNoHeal`) | `$005ECB8B..$005ECBB9` (`Combat.CallClosureHelpers.pas:112`) | `Units[u].race = RCNoHeal` |
 
 S8 and S9 are the instructive pair: where the script author wanted the flag as well as the realm,

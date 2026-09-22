@@ -134,7 +134,6 @@ const directFunctionIds = new Map([
   ['applyBloodLustEffects', 'bloodLustAbilityDerivation'],
   ['applyVampirismEffects', 'vampirismAbilityDerivation'],
   ['applyRevenantEffects', 'revenantAbilityDerivation'],
-  ['applyAngelicGuardiansEffects', 'angelicGuardiansAbilityDerivation'],
   ['bloodLustMeleeAttack', 'bloodLustMeleeAttack'],
   ['computeDefenseProfile', 'dosEffectiveDefenseProfile'],
   ['applyDoomUAHalving', 'doomAttackStrengthModifiers'],

@@ -395,7 +395,7 @@
   "bloodLustAbilityDerivation": "17e293a280f3a7b38edaaf2a597fed6c2a95c27a26c1b67c4b5b46db35e2b619",
   "vampirismAbilityDerivation": "3916a6753f5e26f8eed3f4906bcffe09d9bcf3c108d2c440ae9b019fb59e83a6",
   "revenantAbilityDerivation": "4004cbfd1a1513d6eb3077a24547e01ec603682bb80c330f2f237a8c3f5813a2",
-  "angelicGuardiansAbilityDerivation": "ae4d638f3a37feed019cfb5ab3c4ff8f27a8aed3cfcc6c2889806d2eba4bd19e",
+  "angelicGuardians": "ae4d638f3a37feed019cfb5ab3c4ff8f27a8aed3cfcc6c2889806d2eba4bd19e",
   "bloodLustMeleeAttack": "acf1673658e22a01b9b5b2a5e579f4ac46445db0ded189896176c8a923727886",
   "effectiveResistance:base": "fa569a4375284a044e9bd3b90c04b6b0f89d94551f8a5e3fb07f7071462d9a0d",
   "effectiveResistance:charmed": "fa569a4375284a044e9bd3b90c04b6b0f89d94551f8a5e3fb07f7071462d9a0d",

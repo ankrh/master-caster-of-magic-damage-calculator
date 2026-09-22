@@ -5511,10 +5511,11 @@ pin it, but a branch no probe reaches would go unmeasured.
   `UnitCalcPre.CAS` (region `b`) with a counterpart in `UnitCalc.CAS` (region `d`), so the control
   sits on `missileImmunity`'s region rows, not its training row. The first draft had it under
   `training` beside Lava Smelter.
-- **Two region-`d` ability writes run after the chain.** `applyHierophanyAbilityStrip` (13 clears)
-  and `applyAngelicGuardiansEffects` (`exorcise`) both transcribe a `UnitCalc.CAS` block but run on
-  the finished ability map — the census's defect 5. A clear is a write, so each key they touch takes
-  a `regionD` row naming the post-chain producer.
+- **A region-`d` ability write runs after the chain.** `applyHierophanyAbilityStrip` (13 clears)
+  transcribes a `UnitCalc.CAS` block but runs on the finished ability map — the census's defect 5.
+  A clear is a write, so each key it touches takes a `regionD` row naming the post-chain producer.
+  (Angelic Guardians' `exorcise` write was the second such rewrite; G07.a made it the positioned
+  step `d:angelicGuardians`.)
 
 ### Findings, described and not filed
 

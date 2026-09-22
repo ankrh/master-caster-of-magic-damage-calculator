@@ -2363,7 +2363,7 @@ function magicCalcScriptStatSteps(ctx) {
     isCoM2,
     rangedTypeFields, recordContext, secondaryHitFieldsFor,
     secondaryHitTargets, secondaryHitFields, strengthFields, thrownTypeFields,
-    shadowStrikeActive, vampirismActive, version,
+    shadowStrikeActive, unitRealmAt, vampirismActive, version,
     venomActive, warlordCombatFlameBlade, warlordFlameBladeOwnsSlot,
     weaknessBinaryHits, weaknessPenalty,
     castMode,
@@ -2375,6 +2375,12 @@ function magicCalcScriptStatSteps(ctx) {
   // Native execution reads it off the record, where the admitted [257] overland store and then
   // OLSpell's permanent layer put it; the temporary flat path reads the card's mark (F279.5).
   const vampirismAt = u => (castMode ? !!u.EnchantmentFlags?.EncVampirism : vampirismActive);
+  // G07.a. The Exorcise value on the calculated Global attack flag record, or null where the record
+  // carries the scripts' absent value 100: the native record's `AttackFlagsT` on the cast path, the
+  // calculator's scalar on the flat one.
+  const angelicGuardiansExorciseAt = u => (castMode && isCoM2
+    ? (u.attackflags.exorcise ? u.attackflags.exorcisevalue : null)
+    : (u.exorcise != null ? u.exorcise : null));
   const vampirismSourceValue = (u, c) =>
     (u[c.strengthField] > 0 && ['thrown', 'fire', 'lightning'].includes(u[c.thrownTypeField]))
       ? u[c.strengthField] : 0;
@@ -2436,6 +2442,33 @@ function magicCalcScriptStatSteps(ctx) {
       apply: u => {
         for (const c of channels) {
           if (warlordFlameBladeOwnsSlot(u, c)) u[c.strengthField] += 1;
+        }
+      } }),
+    // Angelic Guardians (Warlord Life global enchantment): `UnitCalc.CAS!NOANGELICGUARDIAN!`,
+    // between combat Flame Blade and the Night Goblin block, inside the file's `INCOMBAT` section.
+    // `W` is the owner, so the mark states the unit's own side. With no Exorcise on the calculated
+    // Global attack flag record (`GetStat(U,AFExorcise,0,1)=100`) a Life-race or base-non-Fantastic
+    // unit gains it at `0 - (race = Life)`; an existing one on any unit is lowered by
+    // `2 + (race = Life)`. `SRace` is the calculated race at this rank (`unitRealmAt`, the `U.race`
+    // compare, `Reference docs/Modern realm test inventory.md` S10), so Sanctify's `d:sanctify:lateRace`
+    // is already in it; `BASEFANTASTIC` is the permanent record (`ctx.base`). The native path reads
+    // and writes the Global `AttackFlagsT` record the modern publication takes the rider from; the
+    // flat path its scalar. It was a post-chain rewrite of the published map until G07.a.
+    // PROVENANCE[angelicGuardians]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:9:f742373b8f5966edd2fa5c3b
+    statStep({ id: 'angelicGuardians', sourceLabel: 'Angelic Guardians', phase: 'd',
+      writes: ['exorcise', ...(castMode && isCoM2 ? ['attackflags'] : [])],
+      recordValues: true,
+      when: (u, runCtx) => isWarlord && !!(abilities && abilities.angelicGuardians)
+        && (angelicGuardiansExorciseAt(u) != null || unitRealmAt(u) === 'life'
+          || !runCtx.base.fantastic),
+      apply: u => {
+        const life = unitRealmAt(u) === 'life' ? 1 : 0;
+        const existing = angelicGuardiansExorciseAt(u);
+        const value = existing != null ? existing - (2 + life) : 0 - life;
+        u.exorcise = value;
+        if (castMode && isCoM2) {
+          u.attackflags.exorcise = true;
+          u.attackflags.exorcisevalue = value;
         }
       } }),
     // "on the opposite, Night Goblin gain bonus from Darkness or Eternal Night"

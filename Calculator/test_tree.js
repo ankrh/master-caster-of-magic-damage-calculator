@@ -151,6 +151,8 @@ const TEST_TREE = [
           'angelicGuardiansFantasticChaosNotBuffedWarlord',
           'angelicGuardiansImprovesExistingExorciseOnChaosWarlord',
           'angelicGuardiansUsesBaseFantasticGateWarlord',
+          'angelicGuardiansInquisitorsNativeWarlord',
+          'angelicGuardiansSpiritLinkedChaosWarlord',
         ],
       },
       {

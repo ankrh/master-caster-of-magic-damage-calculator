@@ -1912,6 +1912,32 @@ function warlordT06Refusals(input, identity) {
   }
   return reasons;
 }
+// G07.a: Warlord's three army grants. **None is a unit cast**; each mark states that the unit's
+// own side holds a global the scripts read for every friendly unit, and the write is the block
+// that read opens. All three are selector-0 writes each recalculation repeats, inside the file's
+// combat section, with no test of the producing city, so none is a creation grant.
+//
+// - Angelic Guardians is `HASGLOBAL(W,GEAngelicGuardians)` (`W` the owner), `UnitCalc.CAS`'s
+//   `!NOANGELICGUARDIAN!` block between combat Flame Blade and the Night Goblin block, at
+//   `d:angelicGuardians`. It reads and writes the calculated Global `AFExorcise` record and reads
+//   the calculated `SRace` and `BASEFANTASTIC`.
+// - Beat of Swiftness is `HASCOMBATGLOBAL(W,CGBeatOfSwiftness,1)`, `UnitCalc.CAS`'s
+//   `!COMBATOVERRIDE!` block after Blaze of Glory, at `d:beatOfSwiftness`.
+// - Rally is `HASCOMBATGLOBAL(W,CGRally,1)`, `UnitCalcPre.CAS`'s `!NOUPLIFTSPEECH!` block after
+//   Prayer, at `b:rally`.
+//
+// `I=1` is the wizard's own side ("their current opponent's when I=2", `CAS reference/Scripts.TXT`),
+// so no cross-side read is involved. The other producers of the two combat globals (Conduit of
+// Chaos in `COSpell.CAS`, item power 84 in `UnitCalcPre.CAS`) state the same "global is up" fact.
+const WARLORD_G07A_EVIDENCE = Object.freeze({
+  angelicGuardians: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS',
+  beatOfSwiftness: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS',
+  rally: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS',
+});
+const WARLORD_G07A_KEYS = Object.freeze(Object.keys(WARLORD_G07A_EVIDENCE));
+function warlordG07aKeyInScope(version, source, key) {
+  return isWarlordVersion(version) && source === 'markedAbilities' && WARLORD_G07A_KEYS.includes(key);
+}
 function modernC12Evidence(version, key) {
   const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   return `Reference docs/Script source/${source}/spells.ini; ` + (key === 'rebuild'
@@ -2859,6 +2885,9 @@ function selectUnitCastExecution(input) {
   // T06: a marked late engineering or support fact selects on its own too.
   const warlordT06Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     warlordT06KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // G07.a: a marked army grant selects on its own too.
+  const warlordG07aDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    warlordG07aKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const protection = ['trueSight', 'bless', 'holyArmor', 'invulnerability']
     .some(key => input.markedAbilities?.[key]);
   const eyeOfHeaven = isWarlordVersion(input.version)
@@ -3039,7 +3068,7 @@ function selectUnitCastExecution(input) {
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
-    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain || warlordT05Domain || warlordT06Domain
+    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain || warlordT05Domain || warlordT06Domain || warlordG07aDomain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -3185,6 +3214,8 @@ function unitCastDomain(input) {
       // T06: the six late engineering and support facts. What still refuses a stated one is
       // `warlordT06Refusals`, below the loop.
       if (warlordT06KeyInScope(input.version, source, key)) continue;
+      // G07.a: the three army grants. None has a refusal.
+      if (warlordG07aKeyInScope(input.version, source, key)) continue;
       if (source === 'markedAbilities' && key === 'holyArms') continue;
       if (dos && dosAuraAbilityKeyInScope(input.version, source, key)) continue;
       // G01.D: the marked prayers, Eternal Night and CoM 1's Supreme Light. Their three sibling
@@ -6048,7 +6079,7 @@ function qualifyUnitCastInputs(input, program) {
     ...DOS_AURA_CONTEXT_KEYS]);
   // These are the explicitly inspected producer families. Unknown census producers are
   // unresolved, even if a future origin-table addition happens to name an inactive input.
-  const excludedProducer = producer => /^(step:(?:b:marionette:|d:(?:blazeOfGlory|rust|venom)|b:(?:insulation|divineProtection|eyeOfHeaven)|c:trueSight)|postChain:apply(?:HierophanyAbilityStrip|AngelicGuardiansEffects)|grant:the item-power loop sets U.darkforce)/.test(producer);
+  const excludedProducer = producer => /^(step:(?:b:marionette:|d:(?:blazeOfGlory|rust|venom)|b:(?:insulation|divineProtection|eyeOfHeaven)|c:trueSight)|postChain:applyHierophanyAbilityStrip|grant:the item-power loop sets U.darkforce)/.test(producer);
   for (const cell of castInputCells(input)) {
     if (domain.reasons.length) {
       program.coverage[cell.key] = { evidence, owner: 'F279.4 / assigned migration owners',
@@ -6154,6 +6185,15 @@ function qualifyUnitCastInputs(input, program) {
         program.coverage[cell.key] = live
           ? { implemented: true, evidence: WARLORD_T06_EVIDENCE.temporalEngineering }
           : { evidence: WARLORD_T06_EVIDENCE.temporalEngineering, excludes: () => true };
+        continue;
+      }
+      // G07.a. Angelic Guardians' Exorcise row is its `UnitCalc.CAS` block alone: live and run on
+      // every pass at `d:angelicGuardians` when the global is marked, inert when it is not.
+      if (isWarlordVersion(input.version)
+          && cell.producers.every(producer => producer === 'step:d:angelicGuardians')) {
+        program.coverage[cell.key] = contextValueIsActive(input.markedAbilities?.angelicGuardians)
+          ? { implemented: true, evidence: WARLORD_G07A_EVIDENCE.angelicGuardians }
+          : { evidence: WARLORD_G07A_EVIDENCE.angelicGuardians, excludes: () => true };
         continue;
       }
       // T03. Malnourished's row is its famine-block write alone: live and run by `pilot.prepare`
@@ -6679,6 +6719,11 @@ function qualifyUnitCastInputs(input, program) {
       // T06: the script block each owner or city fact opens; its writes are cited at their steps.
       program.coverage[cell.key] = { implemented: true,
         evidence: WARLORD_T06_EVIDENCE[cell.key.split(':')[1]] };
+    } else if (cell.category === 'markedAbilities'
+        && warlordG07aKeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
+      // G07.a: the script block each side-global fact opens; its write is cited at its step.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: WARLORD_G07A_EVIDENCE[cell.key.split(':')[1]] };
     } else if (cell.category === 'markedAbilities'
         && warlordT01KeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
       // T01: the script block each city fact stands for; the write it makes is cited at its step.

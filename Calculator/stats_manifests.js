@@ -576,7 +576,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'd:guardianWind:permanent', 'd:venom', 'd:sanctify:lateRace',
   'd:mechanicalExpert', 'd:weakness',
   // `UnitCalc.CAS!NOANGELICGUARDIAN!+2..+12 ": on the opposite, Night Goblin gain bonus from Darkness or Eternal Night :"`, between combat Flame Blade (`UnitCalc.CAS!NOTZEAL!+8 "IF (GETCOMBATENCHANTMENTFLAG(U,EncFlameBlade,0)>0) THEN {"`) and Rust (`UnitCalc.CAS!NOTCITY!+11 "IF (GETENCHANTMENTFLAG(U,EncRust,0)=0) THEN { GOTO"`).
-  'd:trueSight', 'd:flameBlade', 'd:nightGoblinsNightVision', 'd:rust', 'd:hurricane',
+  'd:trueSight', 'd:flameBlade', 'd:angelicGuardians', 'd:nightGoblinsNightVision', 'd:rust', 'd:hurricane',
   'd:favoredTerrain', 'd:hillfort', 'd:fortification', 'd:colossalStrength',
   // C06.M.d. `UnitCalc.CAS`'s Vampirism block in its own line order: attack, repeated permanent
   // EncUndead (native only), Create Undead, Blood Sucker, then the source reset.

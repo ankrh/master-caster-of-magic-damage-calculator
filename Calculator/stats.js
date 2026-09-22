@@ -2754,6 +2754,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
     survivalInstinctToBlkBonus, unitIsChaos,
     // The calculated unit type at a step's own position, for `c:shatter`'s target class (F246).
     unitTypeAt,
+    // The `U.race` realm compare at a step's own position, for `d:angelicGuardians` (G07.a).
+    unitRealmAt,
     uphillBattleActive, vampirismActive,
     venomActive,
     version, vertigoBlockPenalty, vertigoDefPenalty, vertigoHitPenalty, warlordBerserk,

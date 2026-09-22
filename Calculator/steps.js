@@ -634,6 +634,7 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'c:weapon': SCOPE_ALL,
   // --- d: magic calc, in UnitCalc.CAS ---
   'd:beatOfSwiftness': SCOPE_WARLORD,
+  'd:angelicGuardians': SCOPE_WARLORD,
   'd:blazeOfGlory': SCOPE_WARLORD,
   'd:energyCannonThreshold': SCOPE_WARLORD,
   'd:eyeOfHeaven:enemyGaze': SCOPE_WARLORD,
