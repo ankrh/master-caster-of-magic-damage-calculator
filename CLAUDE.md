@@ -427,6 +427,11 @@ A spell that can be cast in combat but not overland is modelled as a combat cast
 always assumes tactical combat: an engine or script test of whether the battle is tactical combat is
 taken as true.
 
+A grant made when a unit is built in a city assumes that city could build it. Fantastic units
+cannot be built in a city. A racial building cannot reach a unit of another race. A generic unit is
+assumed to benefit from any ticked racial building. Where a script tests a unit's type id, a custom
+card is matched by its type id, not its name.
+
 Hero equipment is intended to be implemented after all other aspects of the calculator are functioning.
 
 The calculator is considered "good" when it's user-friendly for casual and expert fans of the game, it enables them to easily compare how different units fare in combat given varying sets of enchantments and conditions, and to learn using the tooltips why the final stat values end up the way they do, by stepping through the chain of modifiers.
