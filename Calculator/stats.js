@@ -1230,8 +1230,9 @@ function prepareUnitStatCalculation(input, castMode = false) {
   const soulFlayDefMod = u => -2 * soulFlayLevels(u);
   const soulFlayResMod = u => -2 * soulFlayLevels(u);
 
-  // Plague (Warlord combat curse): inflicted by the Pestilence city curse on defending
-  // garrison units, by the Plague Lord unit ability, and by the Plague Lord artifact power.
+  // Plague (Warlord combat global, `CGPlague` on the unit's own side): raised for the defender of
+  // a city under Pestilence or the Plague event (`EnterCombat.CAS~"SETCOMBATGLOBAL(D,CGPLAGUE,1,1);"`),
+  // and for the opponent of a hero carrying the Plague Lord item power 85 (`UnitCalcPre.CAS`).
   // −3 attack, −3 ranged, −3 armor, −6 resistance and −10% To-Hit for the rest of combat, on
   // any affected unit (no fantastic exclusion). The To-Hit penalty is applied below. The
   // script writes `SRanged`, the conventional ranged field, so the penalty lands on the
@@ -1250,7 +1251,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Read from the global toggle; the race picks the branch. The block's own read is
   // `GETSTAT(U,SRace,1)` — index 1, the permanent record — while the Specialist's Mastery block
   // immediately below it reads `GETSTAT(U,SRace,0)`, so the two slots are distinguished at this
-  // point in the file and this one takes the base race (empty on custom units).
+  // point in the file and this one takes the base race.
   const poxHostActive = isWarlordVersion(version) && !!input.poxHost;
   const poxHostIsGoblin = baseUnitRace === 'Goblin';
   const goblinPoxAtkMod = poxHostIsGoblin ? -1 : -3;

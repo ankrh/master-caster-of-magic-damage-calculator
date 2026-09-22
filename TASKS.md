@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 44 | **G07.c** | disease/battlefield state. Exact cells/dependencies/acceptance in the filed plan. |
 | 45 | **C14.a** | offensive ability grants. Exact cells/dependencies/acceptance in the filed plan. |
 | 46 | **C14.b** | late stat/venom grants. Exact cells/dependencies/acceptance in the filed plan. |
 | 47 | **C15** | Divine Protection grants, modern. Exact cells/dependencies/acceptance in the filed plan. |

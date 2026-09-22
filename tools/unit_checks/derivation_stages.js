@@ -2778,6 +2778,111 @@ function runCastExecutionChecks(ctx) {
       assertEqual(!!normalized.abilities[flag], false, `G07.b: Temporal Twist strips the published ${flag}`);
     }
   }
+  // G07.c. Plague is a marked own-side global and Hurricane and Pox host are globals-frame inputs;
+  // each opens a selector-0 block every recalculation repeats. What a preset cannot see: which
+  // cards qualify, which are refused and why, that none constructs a request, where the three
+  // writes sit, which record they land on, and that a second pass does not accumulate them.
+  {
+    const version = 'com2_warlord_1.5.12.9';
+    const qualification = card => ctx.selectUnitCastExecution(baseUnitInput({ version, ...card }))
+      .qualification();
+    for (const [key, card] of [
+      ['plague', { markedAbilities: { plague: true } }],
+      ['hurricane', { hurricane: true }],
+      ['poxHost', { poxHost: true }],
+    ]) {
+      const input = baseUnitInput({ version, race: 'Barbarian', ...card });
+      assertEqual(ctx.selectUnitCastExecution(input).qualification().mode, 'cast',
+        `G07.c: ${key} selects and qualifies native execution`);
+      assertEqual(ctx.unitCastRequests(input).length, 0, `G07.c: ${key} constructs no cast request`);
+    }
+    // The matrix-only globals on the other builds stay U02/.5a's.
+    for (const other of ['mom_1.31', 'com2_1.05.11']) {
+      for (const key of ['hurricane', 'poxHost']) {
+        const q = ctx.selectUnitCastExecution(baseUnitInput({ version: other, race: 'Barbarian',
+          [key]: true, markedAbilities: { holyWeapon: true } })).qualification();
+        assert(q.mode !== 'cast' && q.cells.some(cell => String(cell.reason || '').includes(`input:${key}`)),
+          `G07.c: ${other} still rejects a stated ${key}`);
+      }
+    }
+    for (const [label, card] of [
+      ['all three on a Goblin with a breath attack', { race: 'Goblin', atk: 3,
+        modernAttacks: { fireBreath: { strength: 2, type: 'fire' } },
+        hurricane: true, poxHost: true, markedAbilities: { plague: true } }],
+      ['Pox host on a Goblin Poxbearers card', { identity: { templateId: 358, baseRace: 'Goblin' },
+        poxHost: true }],
+      ['Pox host on a Fantastic generic unit', { race: 'Special', unitType: 'fantastic_sorcery',
+        poxHost: true }],
+      ['Hurricane on a roster Sorcery creature without Custom2', {
+        identity: { templateId: 195, baseRace: 'Sorcery', baseFantastic: true }, hurricane: true }],
+      ['Plague with Great Unbinding and Rally', { race: 'Barbarian',
+        markedAbilities: { plague: true, greatUnbinding: true, rally: true } }],
+    ]) assertEqual(qualification(card).mode, 'cast', `G07.c: ${label} qualifies`);
+    const refused = (label, card, reason) => {
+      const q = qualification(card);
+      assertEqual(q.mode, 'flat', `G07.c: ${label} stays flat`);
+      assert(q.cells.some(cell => String(cell.reason || '').includes(reason)),
+        `G07.c: ${label} names its refusal (${reason})`);
+    };
+    for (const [templateId, name] of [[193, 'Storm Giant'], [194, 'Air Elemental'], [279, 'Thunderbird']]) {
+      refused(`Hurricane on the ${name}`, { identity: { templateId, baseRace: 'Sorcery',
+        baseFantastic: true }, hurricane: true }, 'Custom2 Lord of Storm template');
+    }
+    refused('Pox host on a non-Fantastic generic unit', { race: 'Special', poxHost: true },
+      'permanent race is the training city race');
+    refused('a Goblin Poxbearers card without Pox host', { identity: { templateId: 358,
+      baseRace: 'Goblin' }, markedAbilities: { plague: true } }, 'raise the Goblin Pox global');
+    // Script order: Plague and Goblin Pox follow True Light in `UnitCalcPre.CAS`; Hurricane follows
+    // Rust in `UnitCalc.CAS`.
+    const chain = ctx.statChain(version).map(entry => entry.key);
+    assert(chain.indexOf('b:trueLight') + 1 === chain.indexOf('b:plague')
+      && chain.indexOf('b:plague') + 1 === chain.indexOf('b:goblinPox'),
+    'G07.c: b:plague and b:goblinPox follow the True Light block in script order');
+    assert(chain.indexOf('d:rust') + 1 === chain.indexOf('d:hurricane'),
+      'G07.c: d:hurricane follows Rust');
+    // Every pass, calculated record only, no accumulation.
+    const supplied = baseUnitInput({ version, race: 'Barbarian', atk: 8, def: 8, res: 9,
+      modernAttacks: { ranged: { strength: 8, type: 'missile' } }, hitRanged: 70,
+      hurricane: true, poxHost: true, markedAbilities: { plague: true } });
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    program.initialize(state);
+    const ids = ['plague', 'goblinPox', 'hurricane'];
+    const applied = id => state.executionTrace.materialize()
+      .filter(event => event.id === id && event.status === 'applied');
+    for (const id of ids) {
+      assertEqual(applied(id).length, 1, `G07.c: the initial pass runs ${id} once`);
+      assertEqual(applied(id)[0].destination, 'Units[0]', `G07.c: ${id} writes the calculated record`);
+    }
+    const pass = () => {
+      const u = state.calculated.units[0];
+      return { atk: u.atk, def: u.def, res: u.res, toHit: u.toHit };
+    };
+    const first = pass();
+    const permanent = state.persistent.units[0];
+    assertEqual(permanent.res - 7, first.res,
+      'G07.c: Plague -6 and non-Goblin Pox -1 lower Resistance on the calculated record only');
+    assertEqual(permanent.def - 6, first.def, 'G07.c: Plague -3 and Pox -3 lower Defense on the calculated record only');
+    ctx.runModernRecalculation(state, program.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    for (const id of ids) assertEqual(applied(id).length, 2, `G07.c: each recalculation pass runs ${id} once`);
+    for (const [field, value] of Object.entries(first)) {
+      assertEqual(pass()[field], value, `G07.c: the calculated ${field} does not accumulate across passes`);
+    }
+    const published = program.publish(state, supplied);
+    const flat = ctx.prepareUnitStatCalculation(supplied).runFlat();
+    for (const field of ['atk', 'def', 'res', 'toBlock', 'toHitMelee']) {
+      assertEqual(published[field], flat[field], `G07.c: after a second pass ${field} still equals the flat derivation`);
+    }
+    const derived = ctx.deriveUnitStats(supplied);
+    assertEqual(derived.castExecution.mode, 'cast', 'G07.c: the traced card runs native');
+    assertEqual(derived.modernAttacks.ranged.toHit, ctx.deriveUnitStats({ ...supplied, poxHost: false })
+      .modernAttacks.ranged.toHit, 'G07.c: Goblin Pox leaves the Ranged To Hit alone');
+    assertEqual(Math.round(derived.modernAttacks.ranged.toHit * 100), 70,
+      'G07.c: Hurricane -20 and Plague -10 take the native Ranged To Hit from 100 to 70');
+    for (const id of ids) {
+      assert(derived.statTrace.some(entry => entry.id === id), `G07.c: the ${id} write is an entry of the step trace`);
+    }
+  }
   // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
   // rather than numeric: none of the four is a unit cast, none has a record carrier, and every
   // writer they have was already positioned. What the row moves is which runs qualify, and a

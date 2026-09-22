@@ -10497,3 +10497,15 @@ Worth keeping:
   (`zealStrippedByTemporalTwistWarlord`). The script's strike-flag writers (Zeal, Temporal Twist,
   Tactician, Blaze of Glory, Hierophany) move together or not at all; that is a decision in the
   G07.b report.
+
+## G07.c — Warlord Plague, Hurricane and Pox host native (2026-09-23)
+
+- **Hurricane has an unread exemption.** `UnitCalc.CAS!NOAETHERSURGE!+7 "IF (GETSTAT(U,SLordOfStorm,0)>0) THEN { GOTO"`
+  skips a unit with `SLordOfStorm` (Custom2, `MASTER.CAS`); `UNITS.INI` sets `Custom2=1` on Storm Giant, Air
+  Elemental and Thunderbird. The roster build drops Custom2, so both paths apply Hurricane to them.
+  Refused native; a faithfulness filing is in the G07.c report.
+- **A Goblin Poxbearers card is always under Goblin Pox** (`UnitCalc.CAS~": Goblin Pox :"`,
+  `CombatEndTurn.CAS`), for both sides. Neither path derives that; a 358 card not stating Pox host is
+  refused native, and its opponent cannot be (no cross-side projection).
+- Corpus: 32 fixture sides state a G07.c key, all flat at HEAD; 31 native now, 1 flat on
+  `ccFireBreath`. A 120-card before/after probe moved no number.

@@ -1960,6 +1960,68 @@ const WARLORD_G07B_KEYS = Object.freeze(Object.keys(WARLORD_G07B_EVIDENCE));
 function warlordG07bKeyInScope(version, source, key) {
   return isWarlordVersion(version) && source === 'markedAbilities' && WARLORD_G07B_KEYS.includes(key);
 }
+// G07.c: Plague, Hurricane and Goblin Pox. **None is a unit cast**: `spells.ini` [282] Plague and
+// [295] Goblin Pox are `Disabled=True` combat-global records, and Hurricane [247]'s cast only sets
+// the caster's side global (`COSpell.CAS`). Each input states that a combat global is up, and the
+// write is the block that global opens, a selector-0 write each recalculation repeats with no test
+// of a producing city.
+//
+// - Plague is a unit mark: `HASCOMBATGLOBAL(W,CGPlague,1)`, the unit's own side, at the
+//   `UnitCalcPre.CAS!NOPLAGUE!` block after True Light, `b:plague`. The block reads nothing else.
+// - Hurricane and Pox host are globals-frame inputs (`card_state.js`), because each block opens
+//   on either side's global: `UnitCalc.CAS!NOHURRICANE!` (`d:hurricane`) and
+//   `UnitCalcPre.CAS!NOGOBLINPOX!` (`b:goblinPox`). They are `input:` roots, not marked keys, so
+//   they take the context-key form G01.M and G03.M use.
+//
+// Refusals, each a read the calculator does not make (`warlordG07cRefusals`).
+const WARLORD_G07C_EVIDENCE = Object.freeze({
+  plague: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS',
+  hurricane: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS',
+  poxHost: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS',
+});
+const WARLORD_G07C_MARKED_KEYS = Object.freeze(['plague']);
+const WARLORD_G07C_CONTEXT_KEYS = Object.freeze(['hurricane', 'poxHost']);
+function warlordG07cKeyInScope(version, source, key) {
+  return isWarlordVersion(version) && source === 'markedAbilities'
+    && WARLORD_G07C_MARKED_KEYS.includes(key);
+}
+function warlordG07cContextKeyInScope(version, key) {
+  return isWarlordVersion(version) && WARLORD_G07C_CONTEXT_KEYS.includes(key);
+}
+// The Warlord templates whose `UNITS.INI` section states `Custom2=1`: Storm Giant [193], Air
+// Elemental [194] and Thunderbird [279]. `MASTER.CAS~"SLordOfStorm=101;"` names Custom2 as the
+// Lord of Storm stat, and the Hurricane block skips a unit carrying it
+// (`UnitCalc.CAS!NOAETHERSURGE!+7 "IF (GETSTAT(U,SLordOfStorm,0)>0) THEN { GOTO"`). The roster
+// build carries no Custom2 field and no step reads one, so on these three both paths apply
+// Hurricane where the script does not. This list is a second copy of those three INI lines and
+// goes when the roster carries the field.
+const WARLORD_LORD_OF_STORM_TEMPLATES = Object.freeze([193, 194, 279]);
+// Goblin Poxbearers, `STypeID` 358. Its own recalculation raises its side's Goblin Pox global
+// (`UnitCalc.CAS~": Goblin Pox :"`), and `CombatEndTurn.CAS~": Poxbearer counter :"` keeps it up
+// every turn a Poxbearer lives, so a Poxbearer card is always under Goblin Pox.
+const WARLORD_POXBEARER_TEMPLATE = 358;
+function warlordG07cRefusals(input, identity) {
+  if (!isWarlordVersion(input.version)) return [];
+  const reasons = [];
+  const pox = contextValueIsActive(input.poxHost);
+  // Hurricane's Lord of Storm exemption, above.
+  if (contextValueIsActive(input.hurricane)
+      && WARLORD_LORD_OF_STORM_TEMPLATES.includes(identity.unittype)) {
+    reasons.push('G07.c: Hurricane on a Custom2 Lord of Storm template, whose exemption is not read');
+  }
+  // The Goblin Pox block picks its branch on `GETSTAT(U,SRace,1)`, the permanent race. A
+  // non-Fantastic generic unit takes the training city's race there first
+  // (`CreateUnit.CAS!NOTGENERIC!`, whose Goblin arm is one of them); the card states no city race.
+  if (pox && identity.race === 'Special' && !identity.fantastic) {
+    reasons.push('G07.c: Goblin Pox on a generic unit whose permanent race is the training city race');
+  }
+  // A Poxbearer raises the global its recalculation then reads; a card that does not state it has
+  // a recalculation-produced write no step makes. Stating it makes that write idempotent.
+  if (!pox && identity.unittype === WARLORD_POXBEARER_TEMPLATE) {
+    reasons.push('G07.c: Goblin Poxbearers raise the Goblin Pox global the card does not state');
+  }
+  return reasons;
+}
 function modernC12Evidence(version, key) {
   const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   return `Reference docs/Script source/${source}/spells.ini; ` + (key === 'rebuild'
@@ -2913,6 +2975,12 @@ function selectUnitCastExecution(input) {
   // G07.b: a marked opponent global (Great Unbinding, Temporal Twist) selects on its own too.
   const warlordG07bDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     warlordG07bKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // G07.c: a marked Plague, or a stated Hurricane or Pox host global, selects on its own too. The
+  // two globals are `input:` roots, which no other term selected.
+  const warlordG07cDomain = WARLORD_G07C_CONTEXT_KEYS.some(key =>
+    warlordG07cContextKeyInScope(input.version, key) && contextValueIsActive(input[key]))
+    || Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+      warlordG07cKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const protection = ['trueSight', 'bless', 'holyArmor', 'invulnerability']
     .some(key => input.markedAbilities?.[key]);
   const eyeOfHeaven = isWarlordVersion(input.version)
@@ -3093,7 +3161,7 @@ function selectUnitCastExecution(input) {
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
-    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain || warlordT05Domain || warlordT06Domain || warlordG07aDomain || warlordG07bDomain
+    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain || warlordT05Domain || warlordT06Domain || warlordG07aDomain || warlordG07bDomain || warlordG07cDomain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -3243,6 +3311,8 @@ function unitCastDomain(input) {
       if (warlordG07aKeyInScope(input.version, source, key)) continue;
       // G07.b: the two opponent globals. Neither has a refusal.
       if (warlordG07bKeyInScope(input.version, source, key)) continue;
+      // G07.c: Plague. Its refusals, and the two globals', are `warlordG07cRefusals`.
+      if (warlordG07cKeyInScope(input.version, source, key)) continue;
       if (source === 'markedAbilities' && key === 'holyArms') continue;
       if (dos && dosAuraAbilityKeyInScope(input.version, source, key)) continue;
       // G01.D: the marked prayers, Eternal Night and CoM 1's Supreme Light. Their three sibling
@@ -3396,6 +3466,7 @@ function unitCastDomain(input) {
   reasons.push(...warlordT04Refusals(input, identity));
   reasons.push(...warlordT05Refusals(input, identity));
   reasons.push(...warlordT06Refusals(input, identity));
+  reasons.push(...warlordG07cRefusals(input, identity));
   for (const key of LOADOUT_KEYS) {
     if (!loadoutValueStated(input[key])) continue;
     if (loadoutKeyInScope(input.version, key)) continue;
@@ -3423,6 +3494,9 @@ function unitCastDomain(input) {
     // G01.M: Darkness and the cross-side Eternal Night projection on both modern builds, and True
     // Light on Warlord alone. Base CoM2's True Light stays a rejection (U02/.5a owns it).
     if (!dos && modernG01ContextKeyInScope(input.version, key)) continue;
+    // G07.c: Hurricane and Pox host on Warlord. The matrix-only DOS and base CoM2 cells stay
+    // rejections (U02/.5a); `warlordG07cRefusals` holds what still refuses a Warlord one.
+    if (warlordG07cContextKeyInScope(input.version, key)) continue;
     if (contextValueStated(input[key])) reasons.push(`input:${key}`);
   }
   if (dos && input.toBlkMod && input.toBlkMod !== '0') {
@@ -6757,6 +6831,17 @@ function qualifyUnitCastInputs(input, program) {
       // step (`b:greatUnbinding`) or strip (`temporalTwistAbilityDerivation`).
       program.coverage[cell.key] = { implemented: true,
         evidence: WARLORD_G07B_EVIDENCE[cell.key.split(':')[1]] };
+    } else if (cell.category === 'markedAbilities'
+        && warlordG07cKeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
+      // G07.c: Plague's block; its write is cited at `b:plague`.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: WARLORD_G07C_EVIDENCE[cell.key.split(':')[1]] };
+    } else if (cell.key.startsWith('input:')
+        && warlordG07cContextKeyInScope(input.version, cell.key.slice(6).split('.')[0])) {
+      // G07.c: as at G03.M this refines an evidence locator and refuses nothing; both keys are in
+      // `inputRoots`. What qualified them is the `unitCastDomain` exemption.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: WARLORD_G07C_EVIDENCE[cell.key.slice(6).split('.')[0]] };
     } else if (cell.category === 'markedAbilities'
         && warlordT01KeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
       // T01: the script block each city fact stands for; the write it makes is cited at its step.
