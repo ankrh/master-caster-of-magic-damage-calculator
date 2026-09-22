@@ -1304,13 +1304,19 @@ function modernOverlandCastKey(version, key) {
   const c10Record = C10B_MODERN_SPELLS[version]?.[key] || C10C_MODERN_SPELLS[version]?.[key];
   return !!(record || c10Record) && (record || c10Record).location === 1;
 }
-// CoM2's shipped [179] is the overland group-1 EncBloodLust spell. Warlord
-// disables that row and casts its separate Frenzy spell; that migration stays C06.M.b.
+// CoM2's shipped [179] is the overland group-1 EncBloodLust spell. Warlord disables that row
+// and casts [237] Frenzy instead; keep the records separate because their native flags differ.
 const C06_BASE_BLOOD_LUST_SPELL = Object.freeze({
   slot: 179, group: 1, enchantment: 48, location: 1,
 });
+const C06_WARLORD_FRENZY_SPELL = Object.freeze({
+  slot: 237, group: 1, enchantment: 71, location: 3,
+});
 function baseBloodLustCastInScope(version, source, key) {
   return version === 'com2_1.05.11' && source === 'markedAbilities' && key === 'bloodLust';
+}
+function warlordFrenzyCastInScope(version, source, key) {
+  return isWarlordVersion(version) && source === 'markedAbilities' && key === 'bloodLust';
 }
 // The spell record is the whole source for the modern admission; the writes the key's steps make
 // are cited at those steps.
@@ -2288,6 +2294,8 @@ function selectUnitCastExecution(input) {
     modernC10cKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const baseBloodLustDomain = !!input.markedAbilities?.bloodLust
     && input.version === 'com2_1.05.11';
+  const warlordFrenzyDomain = !!input.markedAbilities?.bloodLust
+    && isWarlordVersion(input.version);
   // The three modern C02 curses each have shipped records in both builds.
   const modernC02Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernC02KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
@@ -2310,7 +2318,7 @@ function selectUnitCastExecution(input) {
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
-    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || dosG04Domain || modernG04Domain
+    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || dosG04Domain || modernG04Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -2499,6 +2507,7 @@ function unitCastDomain(input) {
       if (!dos && modernC10bKeyInScope(input.version, source, key)) continue;
       if (!dos && modernC10cKeyInScope(input.version, source, key)) continue;
       if (baseBloodLustCastInScope(input.version, source, key)) continue;
+      if (warlordFrenzyCastInScope(input.version, source, key)) continue;
       // G03.D: the side Blur context on every DOS build, and CoM 1's Blazing March. Neither is a
       // cast and neither writes a record, so no clause stands beside this one for the modern
       // builds: G03.M owns the modern halves of both cells.
@@ -2770,10 +2779,11 @@ function buildUnitCastProgram(version) {
           // C10.d.D: CoM 1's fixed Mystic Surge carrier is written only by its admitted handler.
           // Modern keeps the mark until C10.d.M/E02.b settles that different scripted package.
           ...(isCoM1Version(version) ? { mysticSurge: false } : {}),
-          // C06.D / C06.M.a: on each implemented literal Blood Lust route the request mark is
-          // cleared and the native store is the only route into the carrier. Warlord stays
-          // marked until its distinct Frenzy alias is migrated by C06.M.b.
-          ...(['com_6.08', 'com2_1.05.11'].includes(version) ? { bloodLust: false } : {}),
+          // C06.D / C06.M.a-b: every implemented route clears the UI request mark. Warlord's
+          // `bloodLust` control is an alias for [237] Frenzy/EncFrenzy; its later script write
+          // creates the literal EncBloodLust result rather than treating those flags as synonyms.
+          ...(['com_6.08', 'com2_1.05.11', 'com2_warlord_1.5.12.9'].includes(version)
+            ? { bloodLust: false } : {}),
           // C01.M: Resist Magic, cleared on the two modern builds alone and for the same reason.
           // The DOS builds hold the carrier too, but the key is not an admitted cast there - C01.D
           // owns that cell - so clearing the mark would delete the effect rather than reposition
@@ -2878,7 +2888,7 @@ function buildUnitCastProgram(version) {
           // F273.1e $629BB7/$629BC4/$629BD1 initialize the template location to 1.
           // Representative valid indices only; no terrain or stack state is inferred.
           plane: 1, overlandx: 1, overlandy: 1,
-          EnchantmentFlags: { EncHolyWeapon: false, EncBloodLust: false,
+          EnchantmentFlags: { EncHolyWeapon: false, EncBloodLust: false, EncFrenzy: false,
             EncSanctify: false, EncSpiritLink: false,
             EncDestiny: false, EncRust: false, EncMagic: false, EncTrueSight: false, EncBless: false,
             EncHolyArmor: false, EncInvulnerability: false,
@@ -2886,6 +2896,7 @@ function buildUnitCastProgram(version) {
             EncMisfortune: false, EncHierophany: false, EncSoulFlay: false },
           ItemEnchantmentFlags: {}, CombatEnchantmentFlags: { EncTrueSight: false, EncBless: false,
             EncHolyArmor: false, EncInvulnerability: false, EncUndead: false,
+            EncFrenzy: false, EncNoHeal: false,
             EncMisfortune: false, EncHierophany: false, EncSoulFlay: false }, OverlandEnchantmentFlags: {} };
         for (const field of MODERN_CAST_IDENTITY_FIELDS) {
           requiredCastField(record, field, 'persistent modern identity record');
@@ -2928,6 +2939,7 @@ function buildUnitCastProgram(version) {
             ...(C02_MODERN_SPELLS[version] || {}),
             // C10.a.M. Per build too, because the two files tune [77]'s CastingLocation apart.
             ...(C10A_MODERN_SPELLS[version] || {}),
+            bloodLust: C06_WARLORD_FRENZY_SPELL,
             sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 },
             spiritLink: { slot: 344, group: 1, enchantment: 95, location: 1 },
             destiny: { slot: 229, group: 15, enchantment: 57, location: 1 },
@@ -3076,6 +3088,13 @@ function buildUnitCastProgram(version) {
         result.abilities.bloodLust = !!(current.enchantments & 0x0004);
       }
       if (isWarlordVersion(version)) {
+        // C06.M.b. The UI key names the displayed Blood Lust ability, but Warlord stores [237]
+        // as EncFrenzy and only later writes literal calculated EncBloodLust in UnitCalc.CAS.
+        // Publish the latter, while No Healing also observes the combat-origin EncNoHeal write
+        // that deliberately lands too late for this pass's earlier compiled conversion block.
+        result.abilities.bloodLust = !!current.EnchantmentFlags.EncBloodLust;
+        result.noHealing = result.noHealing
+          || !!base(state).CombatEnchantmentFlags.EncNoHeal;
         result.abilities.spiritLink = !!current.EnchantmentFlags.EncSpiritLink;
         result.abilities.destiny = !!current.EnchantmentFlags.EncDestiny;
         // C08.M: Fiery Fury's base-Fantastic arm grants First Strike after the chain
@@ -3149,6 +3168,28 @@ function buildUnitCastProgram(version) {
           when: u => !!u.EnchantmentFlags.EncBloodLust,
           apply: u => { u.EnchantmentFlags.EncUndead = true; } }),
         { ...step, when: u => !!u.EnchantmentFlags.EncBloodLust },
+      ] : [step])
+      .flatMap(step => isWarlordVersion(version) && step.id === 'rust' ? [
+        step,
+        // `UnitCalc.CAS!NOTFOCUSMAGIC!+2..+11 ": Modify Bloodlust spell :" "!NOTFRENZY!"`.
+        // EncFrenzy is the source flag; EncBloodLust is a later,
+        // calculated-only result and remains a distinct carrier.
+        // STAT-FORMULA[bloodLust:frenzyAlias]
+        // PROVENANCE[bloodLust:frenzyAlias]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:10:22628deef93aef7a52582f1a
+        statStep({ id: 'bloodLust:frenzyAlias', sourceId: 'bloodLust', sourceLabel: 'Blood Lust',
+          phase: 'd', writes: ['EnchantmentFlags'], recordValues: true,
+          when: u => !!u.EnchantmentFlags.EncFrenzy,
+          apply: u => { u.EnchantmentFlags.EncBloodLust = true; } }),
+        // The nested combat-source test writes the permanent record's combat layer. Since the
+        // compiled No Heal conversion is earlier in region c, this pass publishes No Healing
+        // from the carrier but does not retroactively rewrite its race; the next recalculation does.
+        // STAT-FORMULA[bloodLust:frenzyNoHeal]
+        // PROVENANCE[bloodLust:frenzyNoHeal]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:10:22628deef93aef7a52582f1a
+        statStep({ id: 'bloodLust:frenzyNoHeal', sourceId: 'bloodLust', sourceLabel: 'Blood Lust',
+          phase: 'd', destination: 'BaseUnits[0]', writes: ['CombatEnchantmentFlags'],
+          recordValues: true,
+          when: (u, ctx) => !!ctx.state.calculated.units[0].CombatEnchantmentFlags.EncFrenzy,
+          apply: u => { u.CombatEnchantmentFlags.EncNoHeal = true; } }),
       ] : [step])
       .map(step => (step.sourceId === 'destiny' || step.id === 'destiny') ? { ...step,
         when: (u, ctx) => !!ctx.state.calculated.units[0].EnchantmentFlags.EncDestiny,
@@ -5032,6 +5073,42 @@ function buildUnitCastProgram(version) {
       continue: (state, request) => continueDosCombatCast(state, routines, request),
     };
   }
+  // C06.M.b. Warlord disables [179] and exposes [237] Frenzy through the existing Blood Lust UI
+  // key. The generic combat store writes EncFrenzy=71; UnitCalc.CAS later derives the literal
+  // calculated EncBloodLust and, only for this combat source, permanent combat EncNoHeal.
+  if (isWarlordVersion(version)) {
+    const key = 'bloodLust';
+    // STAT-FORMULA[bloodLust:frenzyCombatSource]
+    // PROVENANCE[bloodLust:frenzyCombatSource]: VERIFIED versions=com2_warlord_1.5.12.9; sources=TABLE=Reference docs/Script source/Warlord 1.5.12.9/spells.ini@span:15:3d320c28b1a3a7596ff95950 | Reference docs/Caster binary/F250.2.combat.reconstruction.md@span:26:9e097ad3a0b501e61a0fab92
+    const sourceStep = statStep({ id: 'bloodLust:frenzyCombatSource', phase: 'buffs',
+      sourceId: key, sourceLabel: 'Blood Lust', writes: ['CombatEnchantmentFlags'],
+      recordValues: true,
+      apply: u => { u.CombatEnchantmentFlags.EncFrenzy = true; } });
+    make(`${key}.write`, () => [sourceStep], base, { destination: 'BaseUnits[0]' });
+    program.handlers[key] = {
+      admit: (state, request, read) => {
+        const runtime = read('template', 'spells')[key];
+        if (!runtime || runtime.slot !== C06_WARLORD_FRENZY_SPELL.slot
+            || runtime.group !== C06_WARLORD_FRENZY_SPELL.group
+            || runtime.enchantment !== C06_WARLORD_FRENZY_SPELL.enchantment
+            || runtime.location !== C06_WARLORD_FRENZY_SPELL.location) {
+          throw new Error('bloodLust runtime definition is outside the qualified Warlord Frenzy slice');
+        }
+        const current = read('calculated', 'units')[0];
+        const permanent = read('persistent', 'units')[0];
+        if (current.owner !== read('external', 'caster')) {
+          return { admitted: false, reason: 'current owner is not the caster' };
+        }
+        const present = permanent.OverlandEnchantmentFlags.EncFrenzy
+          || permanent.CombatEnchantmentFlags.EncFrenzy;
+        return { admitted: !present, reason: present
+          ? 'Frenzy already occupies an overland or combat source'
+          : 'friendly group-1 target with an empty Frenzy source' };
+      },
+      writeRoutine: `${key}.write`,
+      continue: (state, request) => continueModernCombatCast(state, routines, request),
+    };
+  }
   // Warlord [47] admits the combat arm and uses the shared group-1 generic
   // combat store. Base CoM2's [47] is handled by the overland route above.
   if (isWarlordVersion(version)) {
@@ -5374,6 +5451,15 @@ function qualifyUnitCastInputs(input, program) {
         evidence: 'Reference docs/Script source/CoM2 1.05.11 base/spells.ini; '
           + 'Reference docs/Caster binary/F250.2.overland-store.reconstruction.md; '
           + 'Reference docs/Caster binary/Units.RecalculateUnits.pas' };
+    } else if (cell.category === 'markedAbilities'
+        && warlordFrenzyCastInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C06.M.b. [237] supplies group/location/id, the combat store owns EncFrenzy, and the
+      // UnitCalc block supplies the later literal Blood Lust and combat-origin No Heal writes.
+      // Disabled [179] is intentionally absent from this Warlord route.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/Script source/Warlord 1.5.12.9/spells.ini; '
+          + 'Reference docs/Caster binary/F250.2.combat.reconstruction.md; '
+          + 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS' };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC09cKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C09.c.M. Each build's own `spells.ini` [16] supplies the group and the casting location

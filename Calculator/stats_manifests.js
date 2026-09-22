@@ -719,7 +719,9 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // C01.M. Resist Magic, at the ordinary combat position for the reason given on the base
     // CoM2 chain above: both builds ship the same `CastingLocation=2` row.
     'resistMagic',
-    'fieryFury', 'flameBlade', 'insulation',
+    // C06.M.b. The UI key requests Warlord [237] Frenzy, not disabled [179]. It is a combat
+    // group-1 source; UnitCalc.CAS derives literal EncBloodLust and combat-only No Heal later.
+    'bloodLust', 'fieryFury', 'flameBlade', 'insulation',
     'undead', 'teleporting', 'hierophany', 'soulFlay', 'mislead', 'fear', 'immolation', 'rust',
     // C02.M. Shatter last, for the reason given on the base CoM2 chain above. Warlord's record is
     // `[272]`, not `[88]`, but its `CastingLocation` is the same 255.

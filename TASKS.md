@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 27 | **C06.M.b** | Warlord Frenzy alias, literal Blood Lust write and combat-origin No Heal. Split out of C06.M. |
 | 28 | **C06.M.c** | Warlord Revenant cast, permanent Undead write and calculated package. Split out of C06.M. |
 | 29 | **C06.M.d** | Warlord Vampirism overland cast, repeated Undead writes and late readers. Split out of C06.M. |
 | 31 | **G08** | Breakthrough, Inner Power and related scripted grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
@@ -244,16 +243,6 @@ Magic/Illusions guards. Retain the evidenced per-version continuation. First det
 F325's opaque calls affect any calculator-modelled state; preserve only evidenced effects. Use
 `Reference docs/DOS reconstructed/F325.evidence.md` and the reviewed Method-B artifacts under
 `.derivations/` and `.reviews/F325/`.
-
-## C06.M.b — Warlord Frenzy and Blood Lust
-
-Approved 2026-09-21. Category: **faithfulness**. Split out of C06.M after its base CoM2 slice
-completed. Join Warlord spell [237], the Frenzy UI alias and `EncFrenzy=71` to admission, its
-native source layer and continuation. Preserve the distinction between that flag and the literal
-`EncBloodLust` write in `UnitCalc.CAS`:517-526, including its later position and the combat-origin
-No Heal result. Warlord spell [179] is disabled. Migrate the carrier, positioned writes,
-publication and readers together, with discriminating admitted/refused/order coverage under the
-filed plan's common acceptance.
 
 ## C06.M.c — Warlord Revenant
 

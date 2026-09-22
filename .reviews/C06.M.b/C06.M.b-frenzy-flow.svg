@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="650" viewBox="0 0 1120 650" role="img" aria-labelledby="title desc">
+  <title id="title">C06.M.b Warlord Frenzy execution flow</title>
+  <desc id="desc">Warlord spell 237 admits a combat Blood Lust request, writes combat EncFrenzy, then the later UnitCalc script writes calculated EncBloodLust and permanent combat EncNoHeal. Publication exposes Blood Lust and No Healing without Undead. A later recalculation consumes retained EncNoHeal before rewriting it.</desc>
+  <defs>
+    <style>
+      .bg{fill:#0b1020}.box{fill:#18243d;stroke:#76a9fa;stroke-width:2}.late{fill:#332250;stroke:#c084fc;stroke-width:2}.persist{fill:#16362f;stroke:#6ee7b7;stroke-width:2}.defer{fill:#3a2916;stroke:#fbbf24;stroke-width:2}.h{font:700 19px system-ui;fill:#f8fafc}.t{font:15px system-ui;fill:#dbeafe}.s{font:13px system-ui;fill:#bfdbfe}.arrow{stroke:#93c5fd;stroke-width:3;fill:none;marker-end:url(#m)}.dash{stroke:#fbbf24;stroke-width:2;stroke-dasharray:8 6;fill:none;marker-end:url(#y)}
+    </style>
+    <marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0l10 5-10 5z" fill="#93c5fd"/></marker>
+    <marker id="y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0l10 5-10 5z" fill="#fbbf24"/></marker>
+  </defs>
+  <rect class="bg" width="1120" height="650" rx="18"/>
+  <text class="h" x="35" y="42">C06.M.b — Warlord [237] Frenzy / Blood Lust</text>
+  <text class="s" x="35" y="67">[179] is disabled in Warlord. EncFrenzy, EncBloodLust and EncNoHeal remain separate fields.</text>
+
+  <rect class="box" x="35" y="105" width="210" height="120" rx="12"/>
+  <text class="h" x="55" y="137">UI request</text>
+  <text class="t" x="55" y="166">bloodLust = true</text>
+  <text class="s" x="55" y="192">aliases spell [237]</text>
+  <text class="s" x="55" y="211">not disabled [179]</text>
+
+  <rect class="box" x="295" y="105" width="230" height="120" rx="12"/>
+  <text class="h" x="315" y="137">Admission</text>
+  <text class="t" x="315" y="166">friendly group-1 target</text>
+  <text class="s" x="315" y="192">refuse OL or combat</text>
+  <text class="s" x="315" y="211">EncFrenzy collision</text>
+
+  <rect class="persist" x="575" y="105" width="230" height="120" rx="12"/>
+  <text class="h" x="595" y="137">Native combat store</text>
+  <text class="t" x="595" y="166">BaseUnits[0]</text>
+  <text class="s" x="595" y="192">CombatEnchantmentFlags</text>
+  <text class="s" x="595" y="211">EncFrenzy = true</text>
+
+  <rect class="late" x="855" y="105" width="230" height="120" rx="12"/>
+  <text class="h" x="875" y="137">UnitCalc late block</text>
+  <text class="t" x="875" y="166">calculated EncBloodLust</text>
+  <text class="s" x="875" y="192">later than compiled region c</text>
+  <text class="s" x="875" y="211">no Undead mutation</text>
+
+  <path class="arrow" d="M245 165h50"/><path class="arrow" d="M525 165h50"/><path class="arrow" d="M805 165h50"/>
+
+  <rect class="persist" x="575" y="285" width="230" height="110" rx="12"/>
+  <text class="h" x="595" y="317">Combat-origin branch</text>
+  <text class="t" x="595" y="346">Base combat EncNoHeal</text>
+  <text class="s" x="595" y="372">retained across recalculation</text>
+  <path class="arrow" d="M970 225v60H805"/>
+
+  <rect class="box" x="855" y="285" width="230" height="110" rx="12"/>
+  <text class="h" x="875" y="317">Immediate publication</text>
+  <text class="t" x="875" y="346">Blood Lust + No Healing</text>
+  <text class="s" x="875" y="372">Undead = false; race unchanged</text>
+  <path class="arrow" d="M805 340h50"/>
+
+  <rect class="late" x="575" y="455" width="230" height="110" rx="12"/>
+  <text class="h" x="595" y="487">Next recalculation</text>
+  <text class="t" x="595" y="516">region-c No Heal reader</text>
+  <text class="s" x="595" y="542">race = No Heal; no cast replay</text>
+  <path class="arrow" d="M690 395v60"/>
+
+  <rect class="defer" x="35" y="455" width="420" height="135" rx="12"/>
+  <text class="h" x="55" y="487">Still scheduled in the C06 pipeline</text>
+  <text class="t" x="55" y="518">C06.M.c — Revenant [256]</text>
+  <text class="t" x="55" y="546">C06.M.d — Vampirism [257]</text>
+  <text class="s" x="55" y="572">Their Undead grants and late readers remain separate work.</text>
+  <path class="dash" d="M455 520h120"/>
+</svg>

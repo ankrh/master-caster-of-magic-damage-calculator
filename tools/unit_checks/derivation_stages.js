@@ -1485,6 +1485,68 @@ function runCastExecutionChecks(ctx) {
     assert(published.abilities.bloodLust && published.abilities.undead && published.noHealing,
       'the carrier reaches Blood Lust, Undead and No Healing publication');
   }
+  // C06.M.b. Warlord [237] is Frenzy/EncFrenzy even though the UI displays Blood Lust. The
+  // UnitCalc script derives literal EncBloodLust later than the compiled conversion and writes
+  // EncNoHeal only when the source is the combat layer. A second recalculation consumes that
+  // retained No Heal carrier without replaying the cast.
+  {
+    const version = 'com2_warlord_1.5.12.9';
+    const supplied = baseUnitInput({ version, atk: 3, hitChance: 70,
+      identity: { templateId: 50, baseRace: 'High Men', baseFantastic: false },
+      markedAbilities: { bloodLust: true } });
+    assertEqual(ctx.selectUnitCastExecution(supplied).qualification().mode, 'cast',
+      'Warlord Blood Lust selects the implemented Frenzy cast program');
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'bloodLust');
+    assertEqual(request.context, 'combat', 'Warlord [237] requests the combat arm');
+    assertEqual(state.template.spells.bloodLust.slot, 237,
+      'the Warlord runtime record is [237], not disabled [179]');
+    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+    const admissions = state.events.filter(event => event.kind === 'admission');
+    assert(admissions[0].admitted && !admissions[1].admitted,
+      'Frenzy admits an empty friendly source and refuses its occupied repeat');
+    assert(state.persistent.units[0].CombatEnchantmentFlags.EncFrenzy,
+      'the cast writes the native combat EncFrenzy carrier');
+    assert(state.calculated.units[0].EnchantmentFlags.EncBloodLust,
+      'the later UnitCalc block writes literal calculated EncBloodLust');
+    assert(!state.calculated.units[0].EnchantmentFlags.EncUndead,
+      'Frenzy stays distinct from base CoM2 Blood Lust and grants no Undead flag');
+    assert(state.persistent.units[0].CombatEnchantmentFlags.EncNoHeal,
+      'combat-origin Frenzy retains its separate EncNoHeal write');
+    let published = program.publish(state);
+    assert(published.abilities.bloodLust && !published.abilities.undead && published.noHealing,
+      'the Frenzy alias publishes Blood Lust and combat No Healing without Undead');
+    assertEqual(published.raceNoHeal, false,
+      'the later script write does not retroactively run the earlier No Heal conversion');
+    const applications = state.events.filter(event => event.kind === 'application').length;
+    ctx.runModernRecalculation(state, program.routines,
+      { com: true, tap: -1, tax: -1, tay: -1 });
+    published = program.publish(state);
+    assertEqual(published.raceNoHeal, true,
+      'the next recalculation consumes retained EncNoHeal at its native earlier position');
+    assertEqual(state.events.filter(event => event.kind === 'application').length, applications,
+      'recalculation retains the Frenzy result without replaying its cast');
+
+    for (const collision of ['overland', 'combat', 'controller']) {
+      const refusedProgram = ctx.buildUnitCastProgram(version);
+      const refused = ctx.createCastState(version, refusedProgram.prepare(supplied));
+      refusedProgram.initialize(refused);
+      if (collision === 'overland') {
+        refused.persistent.units[0].OverlandEnchantmentFlags.EncFrenzy = true;
+      }
+      if (collision === 'combat') {
+        refused.persistent.units[0].CombatEnchantmentFlags.EncFrenzy = true;
+      }
+      if (collision === 'controller') refused.calculated.units[0].owner = 1;
+      const admission = refusedProgram.handlers.bloodLust.admit(refused, request,
+        (record, field) => refused[record][field]);
+      assert(admission && !admission.admitted,
+        `Warlord Frenzy refuses the sourced ${collision} target condition`);
+      assertEqual(refused.trace.filter(event => event.id === 'bloodLust:frenzyCombatSource').length, 0,
+        `testing the Warlord Frenzy ${collision} refusal invokes no writer`);
+    }
+  }
   // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
   // rather than numeric: none of the four is a unit cast, none has a record carrier, and every
   // writer they have was already positioned. What the row moves is which runs qualify, and a

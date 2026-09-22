@@ -237,8 +237,11 @@ const CAST_STEP_VERSION_SCOPES = Object.freeze({
   'buffs:holyWeapon:overlandSource': SCOPE_DOS,
   'buffs:holyWeapon:combatSource': SCOPE_MODERN,
   'buffs:bloodLust:overlandSource': SCOPE_COM2,
+  'buffs:bloodLust:frenzyCombatSource': SCOPE_WARLORD,
   'c:bloodLust:baseUndead': SCOPE_COM2,
   'c:bloodLust:currentUndead': SCOPE_COM2,
+  'd:bloodLust:frenzyAlias': SCOPE_WARLORD,
+  'd:bloodLust:frenzyNoHeal': SCOPE_WARLORD,
 });
 
 const STEP_VERSION_SCOPES = Object.freeze({
