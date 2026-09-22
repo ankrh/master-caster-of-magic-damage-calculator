@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 37 | **F341** | Fantastic units cannot be built in a city: city-creation grants (T01, T02, T03 and the T04-T06 rows) are refused on a Fantastic unit instead of keeping it flat. Category: faithfulness. |
 | 38 | **F343** | Forester, Mountaineer and Waterwalking reach the Warlord roster data from `UNITS.INI`, so Favored Terrain is refused on a unit with none. Category: faithfulness. |
 | 39 | **T04** | Warlord engineering and attribute grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 40 | **T05** | Warlord weapon and military training, modern. Exact cells/dependencies/acceptance in the filed plan. Also owns recording the garrison Military Workshop retype range (`OverlandEndTurn.CAS:126-158`, `SRangedType>13` to 13), from T02 filing 7. |
@@ -327,18 +326,6 @@ global, whoever owns the unit (`.reviews/G08/REPORT.G08.md`; re-derive from the 
 cites). Move `blazingEyes` (CoM2) and `chaosEmbrace` (Warlord) off the unit card into the globals
 frame, including the matrix's global inputs, with a stated saved-state and share-link migration.
 Presets move with it.
-
-## F341 — Fantastic units cannot be built in a city
-
-Approved 2026-09-22 by the user in conversation. Category: **faithfulness**. User ruling, quoted:
-"Fantastic units cannot be built in a city." A grant that `CreateUnit.CAS` (or the compiled
-creation path) applies only to a city-built unit is refused on a Fantastic unit: the card runs
-native and the marked control writes nothing. Re-derive the set of such grants, including T01's
-Lava Smelter (which currently qualifies Fantastic cards and applies), T02's buildings (refusal 1)
-and T03's Natural Selection resources (its Fantastic refusal). Pillar of Faith also has summon-route
-blocks (`OLSpell.CAS:325-348`, `COSpell.CAS:352-375`) that do reach summoned units; the ruling does
-not remove those, and the row states how the Pillar controls read on a Fantastic card rather than
-refusing them by analogy. Supersedes T02's filing 5; T04-T06 apply the ruling to their own grants.
 
 ## F342 — unique building plus Lava Smelter GOTO
 

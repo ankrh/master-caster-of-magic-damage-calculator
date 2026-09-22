@@ -752,6 +752,7 @@ const TEST_TREE = [
           'malnourishedMeleePenaltyWarlord',
           'malnourishedClosesMeleeSlotWarlord',
           'malnourishedDefensePenaltyWarlord',
+          'malnourishedFantasticRefusedWarlord',
         ],
       },
       {
@@ -899,6 +900,7 @@ const TEST_TREE = [
           'poolOfRepentanceResistanceWarlord',
           'poolOfRepentanceNonRakhshasaWarlord',
           'poolOfRepentanceGenericTriremeWarlord',
+          'poolOfRepentanceFantasticRakhshasaWarlord',
           'poolOfRepentanceHeroExcludedWarlord',
         ],
       },

@@ -201,9 +201,12 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // question with `Life`/`Death`; read here, before any step runs, the seed is the permanent
   // value (F267.4).
   const baseUnitRace = statRecord.race;
-  // The six T02 buildings' race term under the user's ruling: the building's own race, or a
-  // generic unit (Warlord race 14, `MASTER.CAS~"RCGeneric = 14;"`, `Special` in the roster).
-  const racialBuildingReaches = race => baseUnitRace === race || baseUnitRace === 'Special';
+  // Whether one of the six T02 buildings reaches the unit, under the user's rulings: the
+  // building's own race, or a generic unit (Warlord race 14, `MASTER.CAS~"RCGeneric = 14;"`,
+  // `Special` in the roster), and never a permanently Fantastic unit — "Fantastic units cannot be
+  // built in a city" (CLAUDE.md, F341), so no Fantastic unit enters `CreateUnit.CAS` at all.
+  const racialBuildingReaches = race => !isFantasticBase
+    && (baseUnitRace === race || baseUnitRace === 'Special');
   const unitName = input.name || '';
   const marionetteDerivation = deriveMarionettePackage(
     statRecord, suppliedAbilities, version);
@@ -1298,8 +1301,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // `PROVENANCE[naturalSelection:coal|iron|wildGame|nightshade|powerMinerals]`
   // (`stats_sequence.js`), all from `CreateUnit.CAS`, and the Nightshade anchor is where the
   // snapshot ordering that makes the two Resistance resources non-independent is recorded.
-  // The Fantastic and hero terms are the calculator's own — `CreateUnit.CAS` carries neither
-  // `BASEFANTASTIC` nor `ISHERO` anywhere in the file. The Fantastic half is read off the record
+  // `CreateUnit.CAS` carries neither `BASEFANTASTIC` nor `ISHERO` anywhere in the file. The
+  // Fantastic term is the user's ruling that Fantastic units cannot be built in a city (CLAUDE.md,
+  // F341), so none reaches the block; the hero term is the calculator's own, with its evidence
+  // limits in D38 (`Engine verification evidence.md`). The Fantastic half is read off the record
   // at each `training:naturalSelection:*` step's own position rather than captured ahead of the
   // sequence (F244.3h); the hero half stays a constant, since no conversion writes that flag
   // (F187). A `training` step ranks four phases ahead of `a:baseCopy`, so
@@ -1448,7 +1453,13 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // holds the count.
   // Same reading as Natural Selection's eligibility above: a `training` gate has no `ctx.base`
   // to read, so its Fantastic term is the record the training phase is building — the running
-  // `u.fantastic` at this step's own rank (F244.3h).
+  // `u.fantastic` at this step's own rank (F244.3h). That term, here and on the Lucky step, is
+  // not an analogy with the creation route but where both routes into a Pillar block leave the
+  // unit (F341): `CreateUnit.CAS`'s is closed to a Fantastic unit by the user's ruling, and the
+  // Air Support Doctrine summon's (the `STAirSupportDoctrine` branch of `OLSpell.CAS` and of
+  // `COSpell.CAS`) writes `SETSTAT(NEWU,AFantastic,1,0);` under `IF BASEFANTASTIC(NEWU) THEN {`
+  // ahead of its own Pillar block, so neither block ever reads a
+  // Fantastic unit. That summon is not modelled; a card stays at its template's Fantastic flag.
   const pillarOfFaithCountAt = u => (isWarlord && !u.fantastic && !isHero
     ? Math.max(0, parseInt(abilities.pillarOfFaithRes) || 0)
     : 0);

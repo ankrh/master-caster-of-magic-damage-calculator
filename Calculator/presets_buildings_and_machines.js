@@ -676,6 +676,13 @@ definePresets({
     b: { abilities: { poolOfRepentance: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.500, sdDmgToB: 6.874 },
   },
+  poolOfRepentanceFantasticRakhshasaWarlord: {
+    desc: 'Negative claim, and the absence is the rule under test: Fantastic units cannot be built in a city (CLAUDE.md, F341), so the Pool of Repentance reaches no permanently Fantastic unit even where the card states the building race. The card runs native and writes nothing: atk 5 (100% hit) vs def 0 → 5 dmg. poolOfRepentanceArmorWarlord differs only in unitType and gains +1 Armor → 4 dmg.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
+    b: { def:0, toBlkMod:70, hp:10, race:'Rakhshasa', unitType:'fantastic_nature', abilities: { poolOfRepentance: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
+  },
   poolOfRepentanceHeroExcludedWarlord: {
     desc: 'Pool of Repentance (Warlord): a Rakhshasa hero is excluded — no +1 Armor. atk 5 (100% hit) vs def 0 → 5 dmg (a non-hero Rakhshasa would gain +1 Armor → 4 dmg)',
     version: V_WARLORD,

@@ -1994,6 +1994,13 @@ function runCastExecutionChecks(ctx) {
     assertEqual(rusted.castExecution.mode, 'cast', 'T01: Lava Fiery Blade with Rust qualifies');
     assert(!rusted.abilities.fieryBlade, 'T01: Rust removes the permanent Fiery Blade grant');
   }
+  // F341's digest: the truthy entries of a record, nested, less the card's marked keys and the
+  // traces, which name the execution path rather than the value.
+  const presentKeys = (record, marked) => Object.entries(record || {})
+    .filter(([key, value]) => value && !(key in marked) && !key.endsWith('Trace')).map(([key, value]) =>
+      (typeof value === 'object' ? (presentKeys(value, {}) && `${key}:[${presentKeys(value, {})}]`)
+        : `${key}=${value}`))
+    .filter(Boolean).sort().join(',');
   // T02. Military Workshop, the six unique buildings and Pillar of Faith are `CreateUnit.CAS`
   // creation writes, not casts. What a preset cannot see: which cards qualify at all (the refusals
   // are the calculator's stand-ins for the city that the script reads), that every write lands once
@@ -2020,8 +2027,25 @@ function runCastExecutionChecks(ctx) {
       assert(q.cells.some(cell => String(cell.reason || '').includes(reason)),
         `T02: ${label} names its refusal (${reason})`);
     };
-    refused('a permanently Fantastic unit', { unitType: 'fantastic_nature',
-      markedAbilities: { pillarOfFaithLucky: true } }, 'permanently Fantastic unit');
+    // F341, the user's ruling: Fantastic units cannot be built in a city. Each control on a
+    // permanently Fantastic card whose race the building would otherwise admit, and on a Fantastic
+    // generic card, runs native and writes nothing: the record is the unmarked card's, which runs
+    // flat, so the two are compared on the stats and on the set of abilities and riders present.
+    const derivedDigest = card => {
+      const d = ctx.deriveUnitStats(baseUnitInput({ version, def: 2, ...card }));
+      const marked = card.markedAbilities || {};
+      return { mode: d.castExecution.mode, digest: JSON.stringify([d.atk, d.def, d.res, d.hp,
+        d.figs, d.toBlk, presentKeys(d.abilities, marked), presentKeys(d.modernRiderRecords, {}),
+        presentKeys(d.modernAttacks, {})]) };
+    };
+    for (const [key, card] of [...Object.entries(alone), ['militaryWorkshop (generic)',
+      { race: 'Special', modernAttacks: thrown, markedAbilities: { militaryWorkshop: true, pillarOfFaithRes: 2 } }]]) {
+      const fantastic = { ...card, unitType: 'fantastic_nature' };
+      const marked = derivedDigest(fantastic);
+      assertEqual(marked.mode, 'cast', `F341: ${key} on a permanently Fantastic unit runs native`);
+      assertEqual(marked.digest, derivedDigest({ ...fantastic, markedAbilities: {} }).digest,
+        `F341: ${key} on a permanently Fantastic unit writes nothing`);
+    }
     refused('a generic unit with Military Workshop', { race: 'Special', modernAttacks: thrown,
       markedAbilities: { militaryWorkshop: true } }, 'generic unit converted');
     refused('a generic unit with Pillar of Faith', { race: 'Special',
@@ -2118,18 +2142,34 @@ function runCastExecutionChecks(ctx) {
       assert(q.cells.some(cell => String(cell.reason || '').includes(reason)),
         `T03: ${label} names its refusal (${reason})`);
     };
-    refused('Natural Selection on a permanently Fantastic unit', { unitType: 'fantastic_nature',
-      markedAbilities: { coal: true } }, 'Natural Selection Fantastic gate');
     refused('Wild game on a generic unit', { race: 'Special', modernAttacks: ranged,
       markedAbilities: { wildGame: true } }, 'Wild game RNG>0 read after the generic unit');
     refused('a fractional Nightshade count', { race: 'Barbarian',
       markedAbilities: { nightshade: 2.5 } }, 'nightshade 2.5 is not a non-negative integer count');
     refused('a negative Power minerals value', { race: 'Barbarian',
       markedAbilities: { powerMinerals: -1 } }, 'powerMinerals -1 is not a non-negative integer count');
-    // The script carries no Fantastic or race gate on these, and neither does the calculator.
-    for (const key of ['malnourished', 'uphillBattle', 'favoredTerrain']) {
+    // Uphill Battle and Favored Terrain are battle writes with no Fantastic or race gate.
+    for (const key of ['uphillBattle', 'favoredTerrain']) {
       assertEqual(qualification({ unitType: 'fantastic_nature', markedAbilities: { [key]: true } }).mode,
         'cast', `T03: ${key} on a permanently Fantastic unit qualifies`);
+    }
+    // F341: the five resources and Malnourished are creation writes, and Fantastic units cannot be
+    // built in a city. On a Fantastic card, generic or not, each runs native and writes nothing.
+    const t03Digest = card => {
+      const d = ctx.deriveUnitStats(baseUnitInput({ version, atk: 2, def: 3, modernAttacks: ranged, ...card }));
+      const marked = card.markedAbilities || {};
+      return { mode: d.castExecution.mode, digest: JSON.stringify([d.atk, d.def, d.res, d.hp,
+        d.toBlk, presentKeys(d.abilities, marked), presentKeys(d.modernAttacks, {})]) };
+    };
+    for (const [key, value] of Object.entries(alone)) {
+      if (key === 'uphillBattle' || key === 'favoredTerrain') continue;
+      for (const race of [undefined, 'Special']) {
+        const card = { unitType: 'fantastic_nature', ...(race ? { race } : {}) };
+        const marked = t03Digest({ ...card, markedAbilities: { [key]: value } });
+        const label = `${key} on a permanently Fantastic${race ? ' generic' : ''} unit`;
+        assertEqual(marked.mode, 'cast', `F341: ${label} runs native`);
+        assertEqual(marked.digest, t03Digest(card).digest, `F341: ${label} writes nothing`);
+      }
     }
     assertEqual(qualification({ race: 'Special', markedAbilities: { coal: true } }).mode, 'cast',
       'T03: Coal on a generic unit qualifies (its write reads no field the conversion sets)');

@@ -1491,24 +1491,27 @@ function warlordT02Refusals(input, identity) {
   const stated = WARLORD_T02_KEYS.filter(key => warlordT02ValueStated(key, marked[key]));
   if (!stated.length) return [];
   const reasons = [];
-  // `CreateUnit.CAS` has no Fantastic test, and which permanently Fantastic units reach it is not
-  // established; the calculator's Pillar Resistance and Military Workshop gates carry Fantastic
-  // terms the creation blocks do not.
-  if (identity.fantastic) reasons.push('T02: creation-hook reachability for a permanently Fantastic unit');
+  // "Fantastic units cannot be built in a city" (CLAUDE.md, F341): no block of `CreateUnit.CAS`
+  // reaches a permanently Fantastic unit, so none of these controls writes on one and the card
+  // runs native. `stats.js` carries the term on every T02 gate (`racialBuildingReaches`,
+  // `baseNormalTrainingUnit`, `pillarOfFaithCountAt`, and the Lucky step's own `when`), and the
+  // refusals below that depend on a block being reached — the generic conversion, the chain's GOTO
+  // and the Pillar's faith count — do not arise.
+  const cityBuilt = !identity.fantastic;
   // `IF (GETSTAT(U,SRace,1)<>RCGeneric) … GOTO "NOTGENERIC"`: a generic unit takes the city's
   // race, and its conversion writes, before any building block reads it. The card has no city race,
   // and the conversion is not modelled. The user's ruling admits a generic unit to the racial
   // buildings; it does not reach Military Workshop, whose block reads the converted ranged type
   // (the Dark Elf arm's `SETSTAT(U,SRangedType,1,30)`), or the Pillar of Faith.
   const generic = identity.race === 'Special';
-  if (generic) {
+  if (generic && cityBuilt) {
     const unruled = stated.filter(key => !(key in WARLORD_T02_RACIAL_BUILDINGS));
     if (unruled.length) {
       reasons.push(`T02: generic unit converted to the training city race first (${unruled.join(', ')})`);
     }
   }
   const reaching = Object.entries(WARLORD_T02_RACIAL_BUILDINGS)
-    .filter(([key, race]) => stated.includes(key) && (generic || identity.race === race))
+    .filter(([key, race]) => cityBuilt && stated.includes(key) && (generic || identity.race === race))
     .map(([key]) => key);
   // A building on another race's unit writes nothing, by the ruling, and needs no refusal. Every
   // arm of the unique-building chain ends `GOTO "ENDOFUNIQUEBUILDING"`, so only the first open
@@ -1533,7 +1536,7 @@ function warlordT02Refusals(input, identity) {
   // The Pillar block counts `ISBUILT(C,BAltarOfTheMoon)` and `ISBUILT(C,BBasilica)` into `FAITH`,
   // so a Pillar city holding either building has at least one faith.
   const pillar = stated.includes('pillarOfFaithRes') || stated.includes('pillarOfFaithLucky');
-  if (pillar && ['altarOfTheMoon', 'sanctaBasilica'].some(key => stated.includes(key))
+  if (cityBuilt && pillar && ['altarOfTheMoon', 'sanctaBasilica'].some(key => stated.includes(key))
       && !(Number(marked.pillarOfFaithRes) >= 1)) {
     reasons.push('T02: Pillar of Faith with Altar of the Moon or Sancta Basilica but no faith counted');
   }
@@ -1571,8 +1574,9 @@ function warlordT03ValueStated(key, value) {
 }
 // The reasons a Warlord card stating a T03 key stays on the flat path, each a predicate the
 // calculator reads in place of the script's own and that is not shown to agree with it. Heroes are
-// refused earlier ("hero constructor and equipment"). Malnourished, Uphill Battle and Favored
-// Terrain carry no calculator gate the script lacks, so none of these applies to them.
+// refused earlier ("hero constructor and equipment"). Uphill Battle and Favored Terrain carry no
+// calculator gate the script lacks, and Malnourished's one (its Fantastic term) is the user's
+// ruling, so none of these applies to them.
 function warlordT03Refusals(input, identity) {
   if (!isWarlordVersion(input.version)) return [];
   const marked = input.markedAbilities || {};
@@ -1580,15 +1584,13 @@ function warlordT03Refusals(input, identity) {
     warlordT03ValueStated(key, marked[key]));
   if (!stated.length) return [];
   const reasons = [];
-  // The calculator withholds every Natural Selection write from a permanently Fantastic unit
-  // (`naturalSelectionEligibleAt`, `stats.js`); the `GENaturalSelection` block has no Fantastic
-  // test, and which permanently Fantastic units reach `CreateUnit.CAS` is not established.
-  if (identity.fantastic) {
-    reasons.push('T03: Natural Selection Fantastic gate the creation block does not carry');
-  }
+  // A permanently Fantastic unit is never built in a city (CLAUDE.md, F341), so the
+  // `GENaturalSelection` block and the famine block never reach it: `naturalSelectionEligibleAt`
+  // (`stats.js`) and `training:malnourished`'s own `when` write nothing on one, and the card runs
+  // native. Nor is a Fantastic generic unit converted to a city race first.
   // `RNG=GETSTAT(U,SRanged,ABase)` is read after the generic-unit conversion, whose Dark Elf arm
   // rewrites `SRanged`; the card states no city race, so the Wild game test is not determined.
-  if (stated.includes('wildGame') && identity.race === 'Special') {
+  if (stated.includes('wildGame') && identity.race === 'Special' && !identity.fantastic) {
     reasons.push('T03: Wild game RNG>0 read after the generic unit takes the training city race');
   }
   // `OREINRANGE` is a count of tiles. The calculator truncates or floors any other value.

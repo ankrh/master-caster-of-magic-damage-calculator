@@ -645,10 +645,11 @@ function baseStatSteps(ctx) {
       when: u => pillarOfFaithAt(u), apply: u => { u.res += pillarOfFaithCountAt(u); } }),
     // Landed 20% creation outcome, independent of the supplied faith count. The
     // permanent Lucky test is after the Resistance write, including prior training grants.
+    // The Fantastic term is the Resistance step's (`pillarOfFaithCountAt`, `stats.js`, F341).
     // PROVENANCE[pillarOfFaith:lucky]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:22:2efd9e2c6877da408fbaddc5
     statStep({ id: 'pillarOfFaith:lucky', sourceLabel: 'Pillar of Faith: Lucky',
       phase: 'training', writes: ['lucky'],
-      when: u => pillarOfFaithLuckySelected && !u.lucky,
+      when: u => pillarOfFaithLuckySelected && !u.fantastic && !u.lucky,
       apply: u => { u.lucky = true; } }),
     // Energy Cannon is the last represented CreateUnit.CAS ranged-strength write, so its
     // +50% reads every earlier permanent ranged contribution in this sequence.

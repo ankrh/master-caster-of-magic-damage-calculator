@@ -1326,11 +1326,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
   },
   pillarOfFaithLuckyFantasticWarlord: {
-    desc: 'Landed Lucky adds one resistance independently of faith eligibility. Poison 4 vs base resistance 5: normal faith count 3 plus Lucky gives res 9 and mean 0.8; retained hero/Fantastic faith exclusion leaves res 6 and mean 2.',
+    desc: 'Negative claim, and the absence is the rule under test: Fantastic units cannot be built in a city (CLAUDE.md, F341), and the Air Support Doctrine summon clears AFantastic before its own Pillar block, so neither the faith Resistance nor the landed Lucky reaches a permanently Fantastic card, which runs native. Poison 4 (CoM -1) vs res 5 -> pFail 0.6 over 4 dice = 2.4. pillarOfFaithLuckyPositiveFaithWarlord is the normal card with faith 3 and Lucky (res 9, 0.8); Lucky alone, the pre-F341 reading here, gave res 6 and 2.0.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities:{poison:4} },
     b: { unitType:'fantastic_nature',def:1,toBlkMod:70,res:5,hp:10,abilities:{pillarOfFaithLucky:true,pillarOfFaithRes:3} },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 0.980 },
   },
   pillarOfFaithLuckyBasilicaCompositionWarlord: {
     desc: 'Roster Crusaders already receive Basilica Lucky: adding landed Pillar cannot duplicate it. Four certain boulder hits against nine defense dice at 40% block give mean 0.79501824.',

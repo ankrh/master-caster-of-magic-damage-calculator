@@ -1122,7 +1122,9 @@ function lavaSmelterGrantSteps(unitType, marked) {
   const legacy = marked.lavaSmelter || 'none';
   // The body every one of them has: the mineral pair's own control or the legacy selector's value
   // is the mark, the permanent Fantastic test is the block's shared gate, and the write is the
-  // flag. Written once so a grant cannot be added without the gate that admits it.
+  // flag. Written once so a grant cannot be added without the gate that admits it. The test is the
+  // retrain entrance's own `BASEFANTASTIC`, and it is the user's ruling for the `CreateUnit.CAS`
+  // entrance, which has none: Fantastic units cannot be built in a city (CLAUDE.md, F341).
   const grant = (key, control, legacyValue, label) => ({
     sourceId: control, sourceLabel: label, writes: [key],
     when: () => !fantasticBase && (!!marked[control] || legacy === legacyValue),

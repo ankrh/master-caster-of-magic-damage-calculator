@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 860" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <title>F341: Fantastic units cannot be built in a city</title>
+  <style>
+    .box { fill: #f5f7fb; stroke: #34495e; stroke-width: 1.2; }
+    .chg { fill: #e8f6ec; stroke: #1e8449; stroke-width: 1.6; }
+    .rm { fill: #fdecea; stroke: #c0392b; stroke-width: 1.6; }
+    .keep { fill: #f5f7fb; stroke: #7f8c8d; stroke-width: 1.2; }
+    .flat { fill: #fff4e5; stroke: #d35400; stroke-width: 1.6; stroke-dasharray: 6 4; }
+    .gap { fill: #fbf6ff; stroke: #7d3c98; stroke-width: 1.2; stroke-dasharray: 3 3; }
+    .h { font-weight: 700; font-size: 14px; }
+    .s { font-size: 12px; fill: #2c3e50; }
+    .m { font-family: Consolas, monospace; font-size: 11.5px; }
+    line, path { stroke: #34495e; stroke-width: 1.3; fill: none; marker-end: url(#a); }
+  </style>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#34495e" stroke="none"/></marker></defs>
+
+  <text x="20" y="30" class="h" font-size="18">F341 — ruling "Fantastic units cannot be built in a city" applied to the T01–T03 creation grants</text>
+  <text x="20" y="50" class="s">Green: changed in F341. Red: removed. Grey: already carried the term. Orange dashed: F279.5-owned flat fallback (scheduled for removal). Purple: not modelled / deferred.</text>
+
+  <rect x="20" y="70" width="300" height="60" class="box"/>
+  <text x="32" y="92" class="h">Warlord card (permanently Fantastic)</text>
+  <text x="32" y="112" class="s">marks a T01/T02/T03 creation control</text>
+
+  <rect x="400" y="70" width="330" height="60" class="box"/>
+  <text x="412" y="92" class="h m">selectUnitCastExecution → unitCastDomain</text>
+  <text x="412" y="112" class="s">cast_execution.js: T01/T02/T03 keys select native</text>
+  <line x1="320" y1="100" x2="398" y2="100"/>
+
+  <rect x="20" y="160" width="540" height="190" class="chg"/>
+  <text x="32" y="182" class="h m">warlordT02Refusals(input, identity)</text>
+  <rect x="32" y="192" width="516" height="34" class="rm"/>
+  <text x="42" y="214" class="s">removed: 'T02: creation-hook reachability for a permanently Fantastic unit'</text>
+  <text x="32" y="246" class="s m">const cityBuilt = !identity.fantastic;</text>
+  <text x="32" y="266" class="s">generic-conversion refusal, reaching-building list (two buildings,</text>
+  <text x="32" y="282" class="s">Lava GOTO) and Pillar-faith consistency now apply only when cityBuilt:</text>
+  <text x="32" y="298" class="s">no block is reached on a Fantastic card, so none of them arises.</text>
+  <text x="32" y="318" class="s">kept: faith count outside 0..11 (an input no Pillar block produces).</text>
+  <text x="32" y="338" class="s">Result: a Fantastic card with any T02 control runs native.</text>
+
+  <rect x="600" y="160" width="560" height="190" class="chg"/>
+  <text x="612" y="182" class="h m">warlordT03Refusals(input, identity)</text>
+  <rect x="612" y="192" width="536" height="34" class="rm"/>
+  <text x="622" y="214" class="s">removed: 'T03: Natural Selection Fantastic gate the creation block does not carry'</text>
+  <text x="612" y="246" class="s">Wild game generic refusal now needs !identity.fantastic</text>
+  <text x="612" y="266" class="s">(a Fantastic unit is never converted to a city race).</text>
+  <text x="612" y="286" class="s">kept: resource count not a non-negative integer.</text>
+  <text x="612" y="306" class="s">Result: a Fantastic card with a resource or Malnourished runs</text>
+  <text x="612" y="322" class="s">native; Uphill Battle / Favored Terrain unchanged (not creation).</text>
+  <path d="M565,130 L300,158"/>
+  <path d="M565,130 L870,158"/>
+
+  <rect x="20" y="380" width="1140" height="44" class="box"/>
+  <text x="32" y="400" class="h m">buildUnitCastProgram → pilot.prepare → training steps into BaseUnits[0] (stats_sequence.js / stats_identity.js / combat_abilities.js)</text>
+  <text x="32" y="416" class="s">each step's own gate decides whether the creation block writes; on a permanently Fantastic card none does</text>
+  <line x1="290" y1="350" x2="290" y2="378"/>
+  <line x1="880" y1="350" x2="880" y2="378"/>
+
+  <rect x="20" y="450" width="370" height="120" class="chg"/>
+  <text x="32" y="472" class="h m">racialBuildingReaches(race)  stats.js</text>
+  <text x="32" y="492" class="s m">!isFantasticBase &amp;&amp; (race || 'Special')</text>
+  <text x="32" y="512" class="s">gates Pool, Dragon Mound, Ludus Agoge,</text>
+  <text x="32" y="528" class="s">Altar of the Moon, Sancta Basilica (+6 arms),</text>
+  <text x="32" y="544" class="s">Mother Fungus. Before F341 a Fantastic card</text>
+  <text x="32" y="560" class="s">of the building race would have received them.</text>
+
+  <rect x="405" y="450" width="370" height="120" class="chg"/>
+  <text x="417" y="472" class="h m">pillarOfFaith:lucky  stats_sequence.js</text>
+  <text x="417" y="492" class="s m">when: selected &amp;&amp; !u.fantastic &amp;&amp; !u.lucky</text>
+  <text x="417" y="512" class="s">matches pillarOfFaithCountAt's existing</text>
+  <text x="417" y="528" class="s">!u.fantastic. Fixture</text>
+  <text x="417" y="544" class="s m">pillarOfFaithLuckyFantasticWarlord 2.0 → 2.4</text>
+
+  <rect x="790" y="450" width="370" height="120" class="chg"/>
+  <text x="802" y="472" class="h m">training:malnourished  combat_abilities.js</text>
+  <text x="802" y="492" class="s m">when: u =&gt; !u.fantastic</text>
+  <text x="802" y="512" class="s">famine block reads the training city.</text>
+  <text x="802" y="528" class="s">New fixture</text>
+  <text x="802" y="544" class="s m">malnourishedFantasticRefusedWarlord 2.0</text>
+
+  <rect x="20" y="590" width="370" height="92" class="keep"/>
+  <text x="32" y="612" class="h m">lavaSmelterGrantSteps  stats_identity.js</text>
+  <text x="32" y="632" class="s">already refused (unitType 'fantastic_*'); comment</text>
+  <text x="32" y="648" class="s">now cites the ruling for the CreateUnit entrance</text>
+  <text x="32" y="664" class="s">beside the retrain entrance's BASEFANTASTIC.</text>
+
+  <rect x="405" y="590" width="370" height="92" class="keep"/>
+  <text x="417" y="612" class="h m">militaryWorkshop / pillarOfFaith (Res)</text>
+  <text x="417" y="632" class="s">already refused: baseNormalTrainingUnit and</text>
+  <text x="417" y="648" class="s">pillarOfFaithCountAt(!u.fantastic). Comments</text>
+  <text x="417" y="664" class="s">now name the ruling as the term's source.</text>
+
+  <rect x="790" y="590" width="370" height="92" class="keep"/>
+  <text x="802" y="612" class="h m">naturalSelectionEligibleAt  stats.js</text>
+  <text x="802" y="632" class="s">already !u.fantastic (5 resources); comment</text>
+  <text x="802" y="648" class="s">no longer calls the term "the calculator's own"</text>
+  <text x="802" y="664" class="s">— it is the ruling.</text>
+
+  <line x1="200" y1="424" x2="200" y2="448"/>
+  <line x1="590" y1="424" x2="590" y2="448"/>
+  <line x1="975" y1="424" x2="975" y2="448"/>
+
+  <rect x="20" y="710" width="540" height="130" class="flat"/>
+  <text x="32" y="732" class="h">Flat fallback (F279.5 owns removal)</text>
+  <text x="32" y="752" class="s">Still reached by T02/T03 cards the remaining refusals keep flat:</text>
+  <text x="32" y="770" class="s">non-Fantastic generic + Workshop/Pillar, two unique buildings,</text>
+  <text x="32" y="788" class="s">unique building + Lava grant, faith outside 0..11, Pillar + Moon/Basilica</text>
+  <text x="32" y="806" class="s">with no faith, Wild game on a non-Fantastic generic, bad counts, heroes.</text>
+  <text x="32" y="824" class="s">It shares the same stats.js gates, so it also reads the ruling.</text>
+
+  <rect x="600" y="710" width="560" height="130" class="gap"/>
+  <text x="612" y="732" class="h">Not modelled (reported, not implemented)</text>
+  <text x="612" y="752" class="s">Air Support Doctrine (spell 380, summons 364 Aerial Support Drones):</text>
+  <text x="612" y="770" class="s m">IF BASEFANTASTIC(NEWU) THEN { SETSTAT(NEWU,AFantastic,1,0); ... }</text>
+  <text x="612" y="788" class="s">then its own Pillar and Lava blocks from the fortress city (HQ).</text>
+  <text x="612" y="806" class="s">The drone arrives non-Fantastic, so no Pillar block reads a Fantastic</text>
+  <text x="612" y="824" class="s">unit; the calculator's roster 364 card stays Fantastic (decision 2).</text>
+</svg>

@@ -1677,7 +1677,11 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
     // PROVENANCE[malnourished]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:5:66825b694152a9b945a1d0b6
     // `SETSTAT(U,SAttack,ABase,(GetStat(U,SAttack,ABase)-1))` (CreateUnit.CAS!HASEVILPRESENCE!+6 "SETSTAT(U,SAttack,ABase,(GetStat(U,SAttack,ABase)-1));") is ungated;
     // a permanent melee already at 0 goes to -1 here and `e:clamp` floors it (F142).
+    // The famine block reads the training city (`GETCITYDATA(C,CDFOOD)`), and Fantastic units
+    // cannot be built in a city (CLAUDE.md, F341): the running `u.fantastic` at this `training`
+    // rank is the permanent flag, the read Natural Selection's gate makes (`stats.js`).
     abilityStep('malnourished', 'training', { writes: ['atk', 'def'],
+      when: u => !u.fantastic,
       apply: u => { u.atk -= 1; u.def -= 2; } });
   }
 

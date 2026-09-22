@@ -321,6 +321,13 @@ definePresets({
     b: { race: 'Barbarian', def:3, toBlkMod:70, hp:10, abilities: { malnourished: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
+  malnourishedFantasticRefusedWarlord: {
+    desc: 'Negative claim, and the absence is the rule under test: the famine block reads the training city, and Fantastic units cannot be built in a city (CLAUDE.md, F341), so Malnourished writes nothing on a permanently Fantastic card. def 3 stays 3, 5 atk 100% hit, 3 of 5 blocked → 2 dmg; malnourishedDefensePenaltyWarlord differs only in unitType and reads def 1 → 4 dmg.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
+    b: { unitType:'fantastic_nature', def:3, toBlkMod:70, hp:10, abilities: { malnourished: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
+  },
   malnourishedClosesMeleeSlotWarlord: {
     desc: 'Malnourished (Warlord) writes −1 melee at ABase, so a 1-melee unit enters the recalculation with BaseUnits.attack 0 and every later melee-presence gate is shut — the exclusion is the rule under test. Holy Bonus\'s `if B.attack > 0` therefore skips melee: 0 dmg (reading the card\'s atk instead would leave 1 − 1 + 2 = 2 → 2.0)',
     version: V_WARLORD,
