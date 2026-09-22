@@ -1201,6 +1201,81 @@ function runCastExecutionChecks(ctx) {
       }
     }
   }
+  // C10.d.D. Mystic Surge shares the class-1 admission shape but has a spell-local pre-store
+  // helper. F328 proves that the helper makes opaque random grants before the fixed 0x00200000
+  // battle-layer OR; it does not prove a distribution. The executor therefore exposes the helper
+  // invocation and leaves its local trace empty, while separately stated card inputs remain
+  // deterministic current state.
+  {
+    const version = 'com_6.08';
+    const supplied = baseUnitInput({ version, atk: 5, def: 1, res: 5,
+      identity: { baseRace: 'High Men', baseFantastic: false },
+      markedAbilities: { mysticSurge: true } });
+    assertEqual(ctx.selectUnitCastExecution(supplied).qualification().mode, 'cast',
+      'CoM 1 Mystic Surge alone selects the implemented cast program');
+    const ordered = ctx.unitCastRequests({ ...supplied,
+      markedAbilities: { haste: true, focusMagic: true, spellLock: true,
+        mysticSurge: true, bless: true } }).map(item => item.key);
+    assert(ordered.indexOf('spellLock') < ordered.indexOf('mysticSurge')
+      && ordered.indexOf('mysticSurge') < ordered.indexOf('bless'),
+      'CoM 1 Mystic Surge retains the manifest ruling between Spell Lock and Bless');
+
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'mysticSurge');
+    assert(request, 'CoM 1 marked Mystic Surge states a cast request');
+    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+    const admissions = state.events.filter(event => event.kind === 'admission');
+    assert(admissions[0].admitted && !admissions[1].admitted,
+      'CoM 1 Mystic Surge admits a clear controller-zero target and refuses its occupied repeat');
+    assertEqual(state.calculated.enchantments & 0x00200000, 0x00200000,
+      'CoM 1 Mystic Surge writes the fixed high-word bit to the battle enchantment layer');
+    assertEqual(state.persistent.enchantments & 0x00200000, 0,
+      'CoM 1 Mystic Surge does not use the separate persistent generic-writer layer');
+    const published = program.publish(state);
+    assert(published.abilities.mysticSurge,
+      'CoM 1 Mystic Surge publishes from the landed carrier rather than the cleared request mark');
+    assertEqual(published.def, 3,
+      'the post-cast continuation reaches Mystic Surge fixed +2 Defense consumer');
+    assertEqual(published.res, 3,
+      'the post-cast continuation reaches Mystic Surge fixed -2 Resistance consumer');
+    assertEqual(published.abilities.liveRace, 'No Heal',
+      'the post-cast continuation reaches Mystic Surge unaligned-Fantastic conversion');
+
+    const calls = state.execution.invocations.filter(invocation => invocation.requestId === request.id);
+    const names = calls.map(invocation => invocation.routine);
+    const random = names.indexOf('mysticSurge.randomGrants');
+    const write = names.indexOf('mysticSurge.write');
+    const aggregation = names.indexOf('dos.cast.aggregation');
+    const constructor = names.indexOf('dos.constructor.toMask');
+    const battlefield = names.indexOf('dos.battlefield.toMask');
+    assert(random >= 0 && random < write && write < aggregation
+      && aggregation < constructor && constructor < battlefield,
+      'CoM 1 Mystic Surge preserves opaque-helper/fixed-write/aggregation/constructor/battlefield order');
+    const randomCall = calls[random];
+    assertEqual(state.executionTrace.materialize()
+      .filter(event => event.invocation?.id === randomCall.id).length, 0,
+    'the opaque random helper creates no invented deterministic grant step');
+    assertEqual(state.events.filter(event => event.kind === 'application').length, 1,
+      'the refused Mystic Surge repeat cannot replay the helper, fixed writer or continuation');
+
+    for (const collision of ['persistent', 'item', 'battle', 'controller']) {
+      const refusedProgram = ctx.buildUnitCastProgram(version);
+      const refused = ctx.createCastState(version, refusedProgram.prepare(supplied));
+      refusedProgram.initialize(refused);
+      if (collision === 'persistent') refused.persistent.enchantments |= 0x00200000;
+      if (collision === 'item') refused.calculated.item_enchantments |= 0x00200000;
+      if (collision === 'battle') refused.calculated.enchantments |= 0x00200000;
+      if (collision === 'controller') refused.calculated.controller_idx = 1;
+      const admission = refusedProgram.handlers.mysticSurge.admit(refused, request,
+        (record, field) => refused[record][field]);
+      assert(admission && !admission.admitted,
+        `CoM 1 Mystic Surge refuses the sourced ${collision} target condition`);
+      assertEqual(refused.execution.invocations
+        .filter(invocation => invocation.routine === 'mysticSurge.randomGrants').length, 0,
+      `testing the CoM 1 Mystic Surge ${collision} refusal invokes no opaque helper`);
+    }
+  }
   // C10.a.M. The modern Haste cast, whose structural claims no preset can reach either, and they
   // are not the same two as the DOS sibling's above:
   //

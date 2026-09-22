@@ -767,7 +767,12 @@ function identityConversionSteps(u, abilities, version) {
     // PROVENANCE[mysticSurge:race]: VERIFIED versions=com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:8:185c85844cf35c344b38d022
     statStep({ id: 'mysticSurge:race', sourceId: 'mysticSurge', sourceLabel: 'Mystic Surge',
       phase: 'c', writes: ['race', 'fantastic'],
-      when: () => hasAbil(abilities, 'mysticSurge'),
+      // C10.d.D: CoM 1 reads the live three-layer enchantment aggregate at this position. The
+      // modern half remains on its marked-input interpretation until C10.d.M establishes its
+      // distinct native carrier and scripted grant boundary.
+      when: (u, runCtx) => isCoM1Version(version)
+        ? unitEnchantmentPresent(u, version, 'mysticSurge', runCtx.base)
+        : hasAbil(abilities, 'mysticSurge'),
       apply: u => { u.race = 'No Heal'; u.fantastic = true; } }),
     // The modern builds' shared No Heal conversion, `$005A0420..$005A04A9`: `if
     // U.CombatEnchantmentFlags[EncNoHeal] then U.race := 21; U.Fantastic := True`. One block with
@@ -2140,6 +2145,10 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // F327 proves UE_SPELL_LOCK=0x00004000 in CoM 1's persistent/item/battle enchantment words and
   // the player cast's exact battle-layer write. The two MoM builds remain outside the scope.
   spellLock: versionScopedCarrier({ modern: 'EncSpellLock', dos: 0x00004000 }, SCOPE_COM_PLUS),
+  // C10.d.D. CoM 1 aliases this slot with MoM's Eldritch Weapon, so the scope is as important as
+  // the literal mask. F328 binds Mystic Surge record 94 to the class-1 battle-layer writer and
+  // its three-carrier duplicate test. C10.d.M owns the modern EncMysticSurge carrier separately.
+  mysticSurge: versionScopedCarrier({ dos: 0x00200000 }, SCOPE_COM1),
 });
 
 // C02.D. The DOS battle-unit effects do **not** live in the map above, and the separation is the
@@ -3041,6 +3050,15 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
         if (isCoM2) u.OverlandEnchantmentFlags.EncSpellLock = true;
         else u.enchantments = (u.enchantments | 0x00004000) >>> 0;
       } })] : []),
+    // C10.d.D. The fixed part of CoM 1 Mystic Surge is a literal battle-enchantment high-word
+    // OR. This carrier write is deterministic; the helper that precedes it performs opaque random
+    // grants and is represented by the executor boundary, not by sampling or inventing outcomes.
+    // Flat execution uses this same native carrier so every CoM 1 consumer has one record source.
+    // PROVENANCE[mysticSurge:cast]: UNVERIFIED versions=com_6.08; gap=F328 proves CoM 1 record 94's player admission, opaque random-grant helper, battle-layer 0x00200000 store and named constructor-before-battlefield continuation, but the helper's RNG range/distribution/termination and automatic/AI selection remain unreconstructed; pointer=Reference docs/DOS reconstructed/F328.evidence.md
+    ...(isCoM1 ? [statStep({ id: 'mysticSurge:cast', phase: 'buffs',
+      sourceId: 'mysticSurge', sourceLabel: 'Mystic Surge', writes: ['enchantments'],
+      recordValues: true, when: () => !!cast.mysticSurge,
+      apply: u => { u.enchantments = (u.enchantments | 0x00200000) >>> 0; } })] : []),
     // Bless joined them in F244.3g, and for the fifth time the mechanism forced it: the owned
     // Marionette's Life-ascension arm writes `SETENCHANTMENTFLAG(U,EncBless,1,1)`, so `bless`
     // became a record field, and its only control is a cast enchantment with no `template` row —

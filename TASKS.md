@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 24 | **C10.d.D** | Mystic Surge. Needs F328; exact cell and acceptance remain in the filed plan. |
 | 25 | **F329** | Reconstruct CoM 1 Blood Lust's named cast admission, mutation write and recalculation path. Binary reconstruction; prerequisite for C06.D. |
 | 26 | **C06.D** | Blood Lust, CoM 1. Needs F329; exact cell and acceptance remain in the filed plan. |
 | 27 | **C06.M.b** | Warlord Frenzy alias, literal Blood Lust write and combat-origin No Heal. Split out of C06.M. |

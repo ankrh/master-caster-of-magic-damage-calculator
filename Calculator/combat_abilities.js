@@ -1399,9 +1399,12 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // reaches through the same flag; the -10% To Block is in resolveCombat (MODDING.INI MysticSurgeToDefPenalty=10,
   // both versions).
   // Phase c — SpellMysticSurge.CAS sets enchantment flags only; no stat application.
-  if (hasAbil(abilities, 'mysticSurge')) {
+  const mysticSurgePresentAt = identityPredicates.mysticSurgePresentAt
+    || (() => hasAbil(abilities, 'mysticSurge'));
+  if (hasAbil(abilities, 'mysticSurge') || identityPredicates.emitMysticSurgeStep) {
     // PROVENANCE[mysticSurge]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:8:185c85844cf35c344b38d022 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:9:de8c9dc3bc0bf7ec94ba9028
     abilityStep('mysticSurge', 'c', { ...beforeHolyArmor, writes: ['def', 'res'],
+      when: (u, runCtx) => mysticSurgePresentAt(u, runCtx),
       apply: u => { u.def += 2; u.res -= 2; } });
   }
 

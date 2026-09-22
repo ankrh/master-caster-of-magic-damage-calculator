@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="620" viewBox="0 0 1120 620" role="img" aria-labelledby="title desc">
+  <title id="title">C10.d.D CoM 1 Mystic Surge cast flow</title>
+  <desc id="desc">The marked request is admitted by controller and carrier checks, passes an opaque random helper, writes the fixed battle enchantment bit, then runs aggregation, constructor, battlefield effects, and native consumers.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#334155"/></marker>
+    <style>
+      .box{fill:#f8fafc;stroke:#334155;stroke-width:2;rx:12}.fixed{fill:#dcfce7;stroke:#15803d}.opaque{fill:#fef3c7;stroke:#b45309;stroke-dasharray:8 5}.refuse{fill:#fee2e2;stroke:#b91c1c}.tail{fill:#dbeafe;stroke:#1d4ed8}.t{font:16px system-ui,sans-serif;fill:#0f172a}.h{font:bold 19px system-ui,sans-serif;fill:#0f172a}.small{font:14px system-ui,sans-serif;fill:#334155}.line{stroke:#334155;stroke-width:2;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <text x="40" y="38" class="h">CoM 1 Mystic Surge — deterministic calculator projection</text>
+  <rect x="40" y="70" width="210" height="88" class="box"/>
+  <text x="55" y="101" class="t">Marked Mystic Surge</text><text x="55" y="128" class="small">record 94 / live 0x5E</text><text x="55" y="149" class="small">class 1, mask 0x00200000</text>
+  <rect x="310" y="70" width="245" height="126" class="box"/>
+  <text x="325" y="101" class="t">Ordinary player admission</text><text x="325" y="128" class="small">controller byte = 0</text><text x="325" y="151" class="small">persistent | item | battle</text><text x="325" y="174" class="small">has no 0x00200000</text>
+  <rect x="615" y="70" width="215" height="104" class="opaque"/>
+  <text x="630" y="101" class="t">Opaque grant helper</text><text x="630" y="128" class="small">order retained</text><text x="630" y="151" class="small">no RNG sampling inferred</text>
+  <rect x="890" y="70" width="190" height="104" class="fixed"/>
+  <text x="905" y="101" class="t">Fixed writer</text><text x="905" y="128" class="small">battle high word |= 0x0020</text><text x="905" y="151" class="small">full mask 0x00200000</text>
+  <path d="M250 114 H310" class="line"/><path d="M555 120 H615" class="line"/><path d="M830 120 H890" class="line"/>
+  <rect x="310" y="238" width="245" height="78" class="refuse"/>
+  <text x="325" y="269" class="t">Refuse without mutation</text><text x="325" y="294" class="small">nonzero controller or any collision</text>
+  <path d="M432 196 V238" class="line"/>
+  <rect x="65" y="385" width="220" height="82" class="tail"/><text x="82" y="418" class="t">CoM aggregation</text><text x="82" y="445" class="small">modeled one-unit projection</text>
+  <rect x="345" y="385" width="205" height="82" class="tail"/><text x="362" y="418" class="t">Constructor</text><text x="362" y="445" class="small">rebuild current record</text>
+  <rect x="610" y="385" width="205" height="82" class="tail"/><text x="627" y="418" class="t">Battlefield effects</text><text x="627" y="445" class="small">native continuation order</text>
+  <rect x="875" y="360" width="205" height="132" class="fixed"/><text x="892" y="393" class="t">Evidenced consumers</text><text x="892" y="420" class="small">+2 Defense, −2 Resistance</text><text x="892" y="443" class="small">unaligned Fantastic</text><text x="892" y="466" class="small">−10% opposing To Defend</text>
+  <path d="M985 174 V330 H175 V385" class="line"/><path d="M285 426 H345" class="line"/><path d="M550 426 H610" class="line"/><path d="M815 426 H875" class="line"/>
+  <text x="65" y="548" class="small">Random outcomes are not generated. Any separately selected enchantments describe current deterministic input and keep their own source routes.</text>
+  <text x="65" y="578" class="small">Scope left open: helper RNG range/distribution/termination, automatic/AI targeting, opaque callee bodies, and full all-slot machine-state equivalence.</text>
+</svg>

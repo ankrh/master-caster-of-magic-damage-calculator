@@ -2179,6 +2179,12 @@ function prepareUnitStatCalculation(input, castMode = false) {
     // C05.a.D / C05.a.M: the Animate Dead block's own gate, a function of the running record for
     // the same reason - it is answered at the block's position rather than before the sequence.
     animatedEligible,
+    // C10.d.D: the CoM 1 stat block tests the native enchantment aggregate after the cast writes
+    // its battle layer. Emit the step even though native preparation cleared the request mark.
+    emitMysticSurgeStep: castMode && isCoM1,
+    mysticSurgePresentAt: isCoM1
+      ? (u, runCtx) => unitEnchantmentPresent(u, version, 'mysticSurge', runCtx.base)
+      : null,
     // The hero flag itself, for the two blocks that test hero-ness rather than unit type
     // (Tactician's branch pair and Rebuild's phase choice). No conversion writes it, so it is
     // one value for the whole derivation and needs no position (F187).
@@ -3230,6 +3236,13 @@ function prepareUnitStatCalculation(input, castMode = false) {
   if (isCoMPlusVersion(version)) {
     const focusPresent = unitEnchantmentPresent(statUnit, version, 'focusMagic', statRunContext.base);
     if (focusPresent || 'focusMagic' in grantedAbilities) grantedAbilities.focusMagic = focusPresent;
+  }
+  // C10.d.D. CoM 1 publishes Mystic Surge from the fixed battle carrier left by the admitted
+  // handler. Its opaque random helper does not synthesize any additional published ability: the
+  // calculator's deterministic input describes current resulting enchantments independently.
+  if (isCoM1Version(version)) {
+    const present = unitEnchantmentPresent(statUnit, version, 'mysticSurge', statRunContext.base);
+    if (present || 'mysticSurge' in grantedAbilities) grantedAbilities.mysticSurge = present;
   }
   if (castMode && Object.prototype.hasOwnProperty.call(statUnit, 'mutations')) {
     const present = !!(Number(statUnit.mutations) & 0x20);

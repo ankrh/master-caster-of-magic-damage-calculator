@@ -169,7 +169,7 @@ definePresets({
       'a.ability.landLinking':
         'Keep, and the absence is the rule under test: the +2 melee is gated on the *calculated* Fantastic identity (stats.js:547, combat_abilities.js:325), and the CoM 1 chain ranks `c:landLinking` ahead of `c:mysticSurge:race` (stats_manifests.js:190-191), so the conversion at stats_identity.js:377 is not yet visible. Swap those two rows and the unit is fantastic at the block, taking atk 1 -> 3 for 3.000. version-dead is expected: this fixture states an absence, as landLinkingRangedCoM does. CoM 1\'s positive arm is raiseDeadBeforeLandLinkingCoM, where Raise Dead has already written the Fantastic identity by the time the block reads it and the +2 melee lands for 3.000.',
       'a.ability.mysticSurge':
-        'Keep. Inert as a consequence of the assertion: Mystic Surge is here only to make the unit fantastic *after* the block that would have used it, so by construction it moves nothing. version-dead follows - this is the only com_6.08 preset in the suite that configures Mystic Surge, its other four appearances being mysticSurgeDefenseBonusCoM2, mysticSurgeResistPenaltyCoM2, mysticSurgeFantasticAndToDefendCoM2 and mysticSurgeOverridesUndeadCoM2, all com2_1.05.11, plus natureLinkBeforeSpiritLinkClearWarlord.',
+        'Keep. Inert as a consequence of the assertion: Mystic Surge is here only to make the unit fantastic *after* the block that would have used it, so by construction it moves nothing. C10.d.D now gives CoM 1 a positive companion fixture, mysticSurgeDefenseBonusCoM1; this row remains the order witness while that row carries the fixed package through the admitted native cast path.',
     },
   },
   landLinkingFantasticMeleeCoM2: {
@@ -372,6 +372,13 @@ definePresets({
   },
 
   // --- Mystic Surge ---
+  mysticSurgeDefenseBonusCoM1: {
+    desc: 'C10.d.D. CoM 1 Mystic Surge through its qualified cast route: the opaque random-grant helper is not sampled, then the fixed battle high-word 0x0020 is stored and the bounded continuation reaches the native +2 Defense consumer. Five certain hits against two 30% defense dice deal 4.4 damage.',
+    version: V_COM,
+    a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10 },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { mysticSurge: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.400, sdDmgToB: 0.648 },
+  },
   mysticSurgeDefenseBonusCoM2: {
     desc: 'Mystic Surge (CoM2): surged defender gets +2 defense. 5 atk 100% hit vs 2 def at 30% block → 4.4 dmg',
     version: V_COM2,

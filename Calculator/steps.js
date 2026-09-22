@@ -549,6 +549,7 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'buffs:fieryFury:cast': SCOPE_WARLORD,
   'c:focusMagic': SCOPE_COM_PLUS,
   'buffs:focusMagic:cast': SCOPE_COM_PLUS,
+  'buffs:mysticSurge:cast': SCOPE_COM1,
   'c:giantStrength': SCOPE_MOM,
   'c:goodMoon': SCOPE_MODERN,
   'c:guardian': SCOPE_COM_PLUS,

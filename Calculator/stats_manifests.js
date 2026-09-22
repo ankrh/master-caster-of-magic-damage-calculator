@@ -279,7 +279,9 @@ const CHAIN_COM_6_08 = versionChain('com_6.08', [
   // reads the innate half alone (F252.3).
   'buffs:invisibility:cast',
   // Spell Lock is the three CoM-era engines'; `spellLock` became a record field in F244.3f.
-  'buffs:spellLock:cast',
+  // C10.d.D puts CoM 1 Mystic Surge's fixed carrier beside it. The opaque helper grants are not
+  // source steps because the calculator does not sample or infer their outcomes.
+  'buffs:spellLock:cast', 'buffs:mysticSurge:cast',
   'debuffs:weakness:cast', 'debuffs:blackSleep:cast', 'debuffs:shatter:cast',
   'debuffs:vertigo:cast', 'debuffs:warpAttack:cast', 'debuffs:warpDefense:cast',
   'debuffs:warpResist:cast', 'debuffs:mindStorm:cast', 'a:dos.constructor.mutationRead',
@@ -648,11 +650,11 @@ const CAST_REQUEST_CHAINS = Object.freeze({
   // Land Linking is: MoM holds Black Channels in the 0x10 slot and compiles no Animated block.
   // There is deliberately no modern entry - the modern admission is unlocated and C05.c.M is
   // blocked on it, so a modern card marking the key keeps selecting flat execution.
-  // C10.b.D places Focus Magic directly after Haste; C10.c.D places Spell Lock directly after
-  // Focus Magic. Both match the beneficial source-step chain. F326/F327 prove their spell-local
-  // writes and continuations but do not rank sibling casts; these relative positions are the
-  // manifest's ruling, and their disjoint OR writes commute.
-  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'focusMagic', 'spellLock', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'endurance', 'lionheart', 'landLinking', 'animated', 'flameBlade', 'undead', 'shatter', 'weakness', 'blackSleep', 'vertigo', 'mindStorm', 'warpAttack', 'warpDefense', 'warpResist']),
+  // C10.b/c/d.D place Focus Magic, Spell Lock and Mystic Surge after Haste in the beneficial
+  // source-step chain. F326-F328 prove each spell-local write and continuation but do not rank
+  // sibling casts; these relative positions are the manifest's ruling. Mystic Surge's opaque
+  // helper is not sampled, so no invented random grant participates in this order.
+  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'focusMagic', 'spellLock', 'mysticSurge', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'endurance', 'lionheart', 'landLinking', 'animated', 'flameBlade', 'undead', 'shatter', 'weakness', 'blackSleep', 'vertigo', 'mindStorm', 'warpAttack', 'warpDefense', 'warpResist']),
   // C08.M adds the modern blade/wind pair, and Warlord's Fiery Fury beside them. Guardian Wind
   // leads for the same reason it does on the DOS chains — its origin row is `immunities`. Flame
   // Blade and Fiery Fury are `buffs`, and the fury precedes the blade because the script's

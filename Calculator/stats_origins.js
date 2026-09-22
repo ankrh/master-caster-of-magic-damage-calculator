@@ -983,8 +983,12 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       admits: ['channeler', 'marionetteNatureBooks'] },
   ],
   mysticSurge: [
-    { origin: 'buffs', versions: SCOPE_COM_PLUS,
-      producers: ['cast:Mystic Surge writes its flag on the unit'] },
+    { origin: 'buffs', versions: SCOPE_COM1,
+      producers: ['step:buffs:mysticSurge:cast'] },
+    // C10.d.D migrates only the CoM 1 fixed carrier. The modern current-input interpretation and
+    // its scripted random grants remain the separately filed modern half.
+    { origin: 'buffs', versions: SCOPE_MODERN,
+      producers: ['cast:Mystic Surge modern current-input boundary (C10.d.M)'] },
   ],
   natureConjunction: [
     { origin: 'nonRecord', versions: SCOPE_COM_PLUS,
