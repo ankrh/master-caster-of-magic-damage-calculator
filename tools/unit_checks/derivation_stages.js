@@ -1639,6 +1639,123 @@ function runCastExecutionChecks(ctx) {
       .map(event => `${event.requestId.split(':')[1]}:${event.admitted}`);
     assertEqual(order.join(','), 'undead:true,revenant:true', 'Undead is attempted first and both admit');
   }
+  // C06.M.d. Warlord [257] Vampirism: an overland group-15 request. The generic overland store
+  // writes the overland EncVampirism; the local pass before OLSpell already sees it through the
+  // merge, so late UnitCalc's block runs there and stores permanent EncUndead ahead of OLSpell's
+  // own store; OLSpell then moves EncVampirism to the permanent generic layer. Each later pass
+  // re-makes the region-d package from the retained flag without replaying the cast.
+  {
+    const version = 'com2_warlord_1.5.12.9';
+    const supplied = baseUnitInput({ version, atk: 3, hitChance: 70,
+      identity: { templateId: 50, baseRace: 'High Men', baseFantastic: false },
+      modernAttacks: { thrown: { strength: 5, type: 'thrown' } },
+      markedAbilities: { vampirism: true } });
+    assertEqual(ctx.selectUnitCastExecution(supplied).qualification().mode, 'cast',
+      'Warlord Vampirism selects the implemented cast program');
+    assert(!ctx.selectUnitCastExecution({ ...supplied, version: 'com2_1.05.11',
+      identity: { ...supplied.identity, version: 'com2_1.05.11' } }).qualification().cells
+      .some(cell => cell.key === 'markedAbilities:vampirism' && cell.status === 'qualified'),
+    'base CoM2 ships no [257] and does not qualify a Vampirism cell');
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'vampirism');
+    assertEqual(request.context, 'overland', 'Warlord [257] requests the overland arm');
+    const runtime = state.template.spells.vampirism;
+    assert(runtime.slot === 257 && runtime.group === 15 && runtime.enchantment === 80
+      && runtime.location === 1, 'the runtime record is [257], group 15, index 80, overland');
+    ctx.executeCastRequests(state, program, [request]);
+    assert(state.events.find(event => event.kind === 'admission').admitted,
+      'Vampirism admits a friendly non-Fantastic target with an empty source');
+    const base = state.persistent.units[0];
+    const current = state.calculated.units[0];
+    assert(base.EnchantmentFlags.EncVampirism && !base.OverlandEnchantmentFlags.EncVampirism
+      && !base.CombatEnchantmentFlags.EncVampirism,
+    'OLSpell clears the overland source and sets the permanent generic EncVampirism');
+    assert(base.EnchantmentFlags.EncUndead && current.EnchantmentFlags.EncUndead,
+      'permanent generic EncUndead is stored and merged into the calculated aggregate');
+    // The executed ledger, not `state.trace`: OLSpell's EncUndead store changes nothing when the
+    // late write has already set it, and `state.trace` keeps only writes that changed a value.
+    const ledger = ctx.deriveUnitStats(supplied).statExecutionTrace;
+    const ids = ledger.filter(event => event.status === 'applied').map(event => event.id);
+    const store = ids.indexOf('vampirism:overlandSource');
+    const lateUndead = ids.indexOf('vampirism:undead');
+    const script = ids.indexOf('vampirism:undeadCast');
+    const clear = ids.indexOf('vampirism:script:clearOverlandSource');
+    const persist = ids.indexOf('vampirism:script:persistentSource');
+    assert(store >= 0 && lateUndead > store && script > lateUndead && clear > script && persist > clear,
+      "overland store, the local pass's late EncUndead, then OLSpell's three writes in line order");
+    // `state.trace` keeps the writes that changed a value. The late UnitCalc write of the local
+    // pass is the one that first sets permanent EncUndead, so OLSpell's own store changes nothing.
+    const landed = state.trace.map(event => event.id);
+    assert(landed.includes('vampirism:undead') && !landed.includes('vampirism:undeadCast')
+      && landed.indexOf('vampirism:undead') < landed.indexOf('vampirism:script:persistentSource'),
+    'the local pass sets permanent EncUndead before OLSpell repeats the same store');
+    const region = ['vampirism:transfer', 'vampirism:undead', 'vampirism:createUndead',
+      'vampirism:bloodSucker', 'vampirism:sourceReset'];
+    const firstPass = ids.slice(store, script).filter(id => region.includes(id));
+    assertEqual(firstPass.join(','), region.join(','),
+      'the region-d block runs attack, late EncUndead, grants, then source reset');
+    // F235's timing: the pass that makes the late write has already run its region-c Undead
+    // reader, which therefore sees the flag only from the next pass onwards.
+    const statuses = id => ledger.filter(event => event.id === id).map(event => event.status).join(',');
+    assertEqual(statuses('undead'), 'skipped,skipped,applied,applied',
+      "c:undead skips the initial and local passes and applies after OLSpell's store");
+    assertEqual(statuses('vampirism:undead'), 'skipped,applied,applied,applied',
+      'the late permanent EncUndead repeats on every pass that carries Vampirism');
+    let published = program.publish(state);
+    assert(published.abilities.vampirism && published.abilities.undead
+      && published.abilities.bloodSucker && published.abilities.createUndead,
+    'publication carries Vampirism, Undead, Blood Sucker and Create Undead from the record');
+    assertEqual(published.atk, 5, 'melee takes trunc(5 / 2) from the Thrown source');
+    assertEqual(published.modernAttacks.thrown.strength, 1, 'the positive Thrown source resets to 1');
+    const applications = state.events.filter(event => event.kind === 'application').length;
+    const ran = id => state.executionTrace.materialize()
+      .filter(event => event.id === id && event.status === 'applied').length;
+    const scripts = ran('vampirism:script:persistentSource');
+    const late = ran('vampirism:undead');
+    ctx.runModernRecalculation(state, program.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    published = program.publish(state);
+    assertEqual(state.events.filter(event => event.kind === 'application').length, applications,
+      'recalculation retains Vampirism without replaying its cast');
+    assertEqual(ran('vampirism:script:persistentSource'), scripts,
+      'recalculation does not replay OLSpell');
+    assertEqual(ran('vampirism:undead'), late + 1,
+      'the next pass repeats the late permanent EncUndead');
+    assert(published.abilities.bloodSucker && published.abilities.undead && published.atk === 5
+      && published.modernAttacks.thrown.strength === 1,
+    'the repeated pass re-makes the package from the permanent source, not from the prior result');
+
+    for (const collision of ['overland', 'combat', 'controller', 'fantastic', 'generic']) {
+      const refusedProgram = ctx.buildUnitCastProgram(version);
+      const refused = ctx.createCastState(version, refusedProgram.prepare(supplied));
+      refusedProgram.initialize(refused);
+      const permanent = refused.persistent.units[0];
+      if (collision === 'overland') permanent.OverlandEnchantmentFlags.EncVampirism = true;
+      if (collision === 'combat') permanent.CombatEnchantmentFlags.EncVampirism = true;
+      if (collision === 'controller') refused.calculated.units[0].owner = 1;
+      if (collision === 'fantastic') permanent.fantastic = true;
+      // F264.1's duplicate test reads the overland and combat layers only, so the permanent
+      // generic EncVampirism OLSpell leaves is not itself a refusal.
+      if (collision === 'generic') permanent.EnchantmentFlags.EncVampirism = true;
+      const admission = refusedProgram.handlers.vampirism.admit(refused, request,
+        (record, field) => refused[record][field]);
+      assertEqual(admission.admitted, collision === 'generic',
+        `Warlord Vampirism admission for the ${collision} target condition`);
+      assertEqual(refused.trace.filter(event => event.id.startsWith('vampirism:')).length, 0,
+        `testing the Vampirism ${collision} condition invokes no writer`);
+    }
+
+    // The request chain puts overland Vampirism ahead of the combat Undead request, whose
+    // occupied-carrier test then reads the EncUndead OLSpell stored.
+    const both = ctx.deriveUnitStats(baseUnitInput({ version, identity: supplied.identity,
+      markedAbilities: { undead: true, vampirism: true } }));
+    assertEqual(both.castExecution.mode, 'cast', 'Undead with Vampirism qualifies');
+    const order = both.castExecution.admissions.filter(event => event.kind === 'admission')
+      .map(event => `${event.requestId.split(':')[1]}:${event.admitted}`);
+    assertEqual(order.join(','), 'vampirism:true,undead:false',
+      'Vampirism is attempted first; Undead then finds its carrier occupied');
+    assert(both.abilities.undead, 'the unit is Undead either way');
+  }
   // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
   // rather than numeric: none of the four is a unit cast, none has a record carrier, and every
   // writer they have was already positioned. What the row moves is which runs qualify, and a
@@ -2568,7 +2685,7 @@ function runCreateUndeadRecordChecks(ctx) {
     const vamp = ctx.deriveUnitStats(baseUnitInput({ version, markedAbilities: { vampirism: true } }));
     assertEqual(!!vamp.abilities.createUndead, version === 'com2_warlord_1.5.12.9', `${version}: Vampirism grants the calculated flag only in Warlord`);
     if (version === 'com2_warlord_1.5.12.9') {
-      assertEqual(vamp.castExecution.mode, 'flat', 'Vampirism full dependency closure is still deferred');
+      assertEqual(vamp.castExecution.mode, 'cast', 'C06.M.d qualifies the Vampirism closure');
       assert(vamp.statExecutionTrace.some(event => event.id === 'vampirism:createUndead' && event.status === 'applied'), 'zero attack strength still reaches the Vampirism flag write');
       const vampStore = vamp.statExecutionTrace.find(event => event.id === 'vampirism:undeadCast');
       assert(vampStore && vampStore.status === 'applied', 'Vampirism stores permanent Undead');

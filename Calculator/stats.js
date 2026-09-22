@@ -776,6 +776,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   const focusMagicRequested = castMode && isCoM2 && !!input.nativeMarkedAbilities?.focusMagic;
   // Warlord Vampirism reads all three independent source fields at one region-d position and
   // truncates their combined total once — `PROVENANCE[vampirism:transfer]` (`stats_sequence.js`).
+  // This is the flat path's gate; native execution reads the record's EncVampirism instead.
   // Under one walk that is a plain cross-channel read at the step's own position; the four
   // strength fields all stand at their region-d values there.
   const vampirismActive = !!(abilities && abilities.vampirism) && isWarlordVersion(version);
@@ -1262,6 +1263,9 @@ function prepareUnitStatCalculation(input, castMode = false) {
       // writer of (the admitted combat store, merged); the mark is the temporary flat path's.
       || !!u.EnchantmentFlags?.EncRevenant
       || hasAbil(abilities, 'revenant')
+      // C06.M.d: likewise the record's own `EncVampirism` aggregate, whose native writers are
+      // the admitted overland store and OLSpell's permanent layer.
+      || !!u.EnchantmentFlags?.EncVampirism
       || hasAbil(abilities, 'vampirism'));
 
   // Natural Selection (Warlord Nature common global): units trained in a city gain

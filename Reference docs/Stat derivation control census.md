@@ -1242,7 +1242,7 @@ Each applicable version cell is populated independently; identical wording denot
 | ability:amplifier | — | S/wallOfFireAmplified reads opposing final map, W only; C/P passes amplifiedDamage into damageSpell kernel, adding1 to first positive damage category. MC-wall. |
 | ability:mechanical | — | I/deriveOutlanderReformRecord captures mechanical OR nonhero Rebuild as permanentMechanical. A training:artificer and d:mechanicalExpert read u.mechanical; I/outlanderCombatSoldierAt reads u.mechanical with u.armorclad and ctx.base.fantastic. WS-OR/MC-script; snapshot limitation below. |
 | ability:createUndead | Final flag published; Combat.ApplyAttack.pas $005B31FA reads createundead and target Magic/Death Immunity. Damage reader deferred F226.2. | Same; grant is present at d:vampirism:createUndead. |
-| ability:bloodSucker | — | Seeded record field published to final map. C selects joint-state execution and forwards the flag for conventional ranged; P independently reads/forwards the final flag for thrown, melee, counter and gaze phase records before F performs damage/healing using changing source/target state. E Vampirism also grants it after derivation. MC-attack. |
+| ability:bloodSucker | — | Seeded record field published to final map. C selects joint-state execution and forwards the flag for conventional ranged; P independently reads/forwards the final flag for thrown, melee, counter and gaze phase records before F performs damage/healing using changing source/target state. Warlord Vampirism grants it at `d:vampirism:bloodSucker` (C06.M.d). MC-attack. |
 | ability:rage | — | P melee/counter calls and C conventional ranged volley call S/applyRage at resolution time: normalized rage map, derived starting figs and current alive count determine the bonus. Engine UnitCalcPre.CAS!NORAGE! preceding Rage branch instead reads permanent SRage, current damage and calculated HP, then writes calculated melee/ranged during recalculation. MC-script; MG-time remains open, so per-strike dynamic calculator reads are not established by that engine branch. |
 | ability:clergy | — | F273.1c projects permanent clergy and calculated hero/aggregate Sanctify reads. The combat-only early Fantastic write is separate from early and late Life writes. Basilica uses exact-ID training writers; retained race/hero eligibility limits are D38. WS-SB/PF/MC-script. |
 | ability:sailing | — | A training:temporalDrive reads captured sailing map under Outlander research+live u.powerEngine; adds Flying/Illusion Immunity beside Haste. WS-OR. |
@@ -1396,7 +1396,7 @@ Each applicable version cell is populated independently; identical wording denot
 | enchantment:pillarOfFaithLucky | — | Q training:pillarOfFaith:lucky: W and landed mark plus live !u.lucky, after faith Resistance. No faith-count/hero/Fantastic gate on Lucky. A c:lucky consumes live u.lucky. WS-SB/PF; caller context remains unqualified. |
 | enchantment:shadowStrike | — | S0 seeds thrown channel; Q d captured flag plus current thrown-field shape adds1+trunc(u.atk/3). MC-script. |
 | enchantment:revenant | — | E normalize reads final mark ->Undead and DeathTouch0; W touchFlagRecords puts DeathTouch only melee. No I live identity conversion from this mark during derivation. WS-UV; F235. |
-| enchantment:vampirism | — | Q d captured mark reads positive thrown/breath strengths, transfers half sum to melee then sets each source1; E normalize adds Undead/BloodSucker after stat derivation. WS-UV; F235. |
+| enchantment:vampirism | — | C06.M.d: native [257] overland request; d reads the record's EncVampirism, transfers half the thrown/breath sum to melee, repeats permanent EncUndead, grants Create Undead and Blood Sucker, then sets each positive source to 1. Flat fallback keeps the captured mark and E normalize's Undead until F279.5. WS-UV; F235. |
 | enchantment:soulFlay | — | Q b captured flag +!ctx.base.fantastic, live u.level defines atk/def/res/ranged deltas. MC-script. |
 | enchantment:plague | — | Q b captured mark ->res-6/def-3/atk-3/ordinary ranged-3/hit-10. MC-script. |
 | enchantment:berserkWarlord | — | Q b captured flag hit+15/def-1; no classic c Berserk double-attack in W scope. MC-script. |
@@ -1537,8 +1537,8 @@ building/global/special-unit domains or remove their F279.4/F279.5 owners.
 record seed/copy/publication, CoM2 roster extraction and positioned Warlord Vampirism grant.
 The bounded innate domain qualifies independently and alongside existing migrated requests;
 unrelated inputs retain the existing whole-run fallback. No Create Undead cast is fabricated.
-Warlord Vampirism admission/whole package and Marionette closure remain assigned by F279.4;
-F226.1 does not qualify them. F226.2 owns damage-category readers and joint-state activation.
+C06.M.d qualifies Warlord Vampirism's admission and whole package; Marionette closure remains
+assigned by F279.4. F226.2 owns damage-category readers and joint-state activation.
 
 Additional source producers without controls: the Warlord UnitCalcPre source
 `IF (GETHEAB(U,HADeathAscension)>8) THEN {` grants the flag; F279.4 must account for

@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 29 | **C06.M.d** | Warlord Vampirism overland cast, repeated Undead writes and late readers. Split out of C06.M. |
 | 31 | **G08** | Breakthrough, Inner Power and related scripted grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 32 | **C12.M** | identity and conversion casts, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 33 | **T01** | Lava Smelter and Hillfort grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
@@ -242,15 +241,6 @@ Magic/Illusions guards. Retain the evidenced per-version continuation. First det
 F325's opaque calls affect any calculator-modelled state; preserve only evidenced effects. Use
 `Reference docs/DOS reconstructed/F325.evidence.md` and the reviewed Method-B artifacts under
 `.derivations/` and `.reviews/F325/`.
-
-## C06.M.d — Warlord Vampirism
-
-Approved 2026-09-21. Category: **faithfulness**. Split out of C06.M. Join Warlord spell [257]
-to its overland cast admission, source flag and continuation. Preserve the script and repeated late
-permanent `EncUndead` writes in `OLSpell.CAS`:832-839 and `UnitCalc.CAS`:1238-1252, the split
-region-`d` attack/grant/source-reset sequence, and Blood Sucker/Create Undead publication and
-readers. Reuse F226.1 and F235. Qualify the combined domain only after the native handler, script
-timing, positioned writes and late readers have discriminating coverage.
 
 ## C13.a — base CoM2 Discipline
 

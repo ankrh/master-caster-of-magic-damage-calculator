@@ -2876,7 +2876,10 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
     // Warlord's two cast handlers store EncUndead in the permanent generic layer before the
     // recalculation they affect. Vampirism's late UnitCalc write repeats that store only after
     // this pass's classifier/light readers; it becomes visible through the next pass's merge.
-    // PROVENANCE[vampirism:undeadCast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the permanent store and record selector are source-present, while the flat card mark still assumes successful admission and a following recalculation; pointer=Reference docs/Caster binary/F235.undead-write-timing.md
+    // C06.M.d: native execution runs this same store as OLSpell's SVampirism arm, after the
+    // admitted [257] overland store and its local recalculation (`vampirismOverlandScriptSteps`,
+    // `cast_execution.js`). The flat path still assumes admission and a following recalculation.
+    // PROVENANCE[vampirism:undeadCast]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:8:ae3d8dc66781e869d83acbaa
     ...(isWarlord ? [statStep({ id: 'vampirism:undeadCast', phase: 'buffs',
       sourceId: 'vampirism', sourceLabel: 'Vampirism: Undead',
       writes: ['EnchantmentFlags'], recordValues: true,

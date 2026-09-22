@@ -671,8 +671,12 @@ function runModifierTraceChecks(ctx) {
     atk: 3, rtb: 5, rtbType: 'thrown',
     modernAttacks: { thrown: { strength: 5, type: 'thrown' } },
   }));
+  // C06.M.d: a marked Vampirism is the admitted [257] overland cast, so the chain carries every
+  // recalculation the cast schedules, each re-seeded from the permanent record. The published
+  // value is the last pass's, and the melee add and source reset are two steps of one source.
+  assertEqual(tracedVampirism.castExecution.mode, 'cast', 'Vampirism runs as the native overland cast');
   for (const [field, from, to] of [['melee', 3, 5], ['sharedAttack', 5, 1]]) {
-    const entry = traceWrites(tracedVampirism.modifierTraces[field])[0];
+    const entry = traceWrites(tracedVampirism.modifierTraces[field]).slice(-1)[0];
     assertEqual(entry.source.id, 'vampirism:transfer', `Vampirism owns its ${field} transfer`);
     assertEqual(entry.from, from, `Vampirism ${field} records its running before value`);
     assertEqual(entry.to, to, `Vampirism ${field} records its running after value`);

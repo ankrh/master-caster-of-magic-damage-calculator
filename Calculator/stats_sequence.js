@@ -2322,6 +2322,10 @@ function magicCalcScriptStatSteps(ctx) {
   const vampirismSources = channels.filter(c => c.slotKey !== 'shared').length > 0
     ? channels.filter(c => c.slotKey !== 'shared')
     : channels;
+  // C06.M.d. The block's gate is `GetEnchantmentFlag(U,EncVampirism,0)`, the current aggregate.
+  // Native execution reads it off the record, where the admitted [257] overland store and then
+  // OLSpell's permanent layer put it; the temporary flat path reads the card's mark (F279.5).
+  const vampirismAt = u => (castMode ? !!u.EnchantmentFlags?.EncVampirism : vampirismActive);
   const vampirismSourceValue = (u, c) =>
     (u[c.strengthField] > 0 && ['thrown', 'fire', 'lightning'].includes(u[c.thrownTypeField]))
       ? u[c.strengthField] : 0;
@@ -2459,28 +2463,56 @@ function magicCalcScriptStatSteps(ctx) {
           }
         }
       } }),
-    // The script snapshots Thrown / 2 and (Fire + Lightning) / 2, truncates their combined
-    // total once, adds it to melee, then resets each positive source field independently. One
-    // walk reads all three fields at this position directly — the cross-channel read F80 exists
-    // to make expressible.
+    // The Vampirism block in its source order: the attack transfer, the repeated permanent
+    // EncUndead, the two grants, then the source reset. The script snapshots Thrown / 2 and
+    // (Fire + Lightning) / 2, truncates their combined total once and adds it to melee. One walk
+    // reads all three fields at this position directly — the cross-channel read F80 exists to
+    // make expressible. The reset is its own step four lines later; nothing between reads a
+    // source field, so the split moves no value, only the trace position.
     // PROVENANCE[vampirism:transfer]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:14:c5d3faadcc9d84865b5f1463
     statStep({ id: 'vampirism:transfer', sourceId: 'vampirism:transfer',
       sourceLabel: 'Vampirism', phase: 'd',
-      writes: ['atk', ...strengthFields],
-      when: u => vampirismActive
+      writes: ['atk'],
+      when: u => vampirismAt(u)
         && channels.some(c => vampirismSourceValue(u, c) > 0),
       apply: u => {
         let source = 0;
         for (const c of vampirismSources) source += vampirismSourceValue(u, c);
         u.atk += Math.trunc(source / 2);
+      } }),
+    // C06.M.d. `SETENCHANTMENTFLAG(U,EncUndead,1,1)`: selector 1, the permanent generic layer,
+    // written on every pass that carries Vampirism. This pass's region-b/c Undead readers have
+    // already run, so it reaches them only through the next pass's copy and merge (F235). Only
+    // native execution has a separate permanent record; the flat path's single record takes the
+    // cast-time store `buffs:vampirism:undeadCast` instead.
+    // PROVENANCE[vampirism:undead]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:16:2cc828c85c04d140e364fb4a
+    ...(castMode ? [statStep({ id: 'vampirism:undead', sourceId: 'vampirism',
+      sourceLabel: 'Vampirism', phase: 'd', destination: 'BaseUnits[0]',
+      writes: ['EnchantmentFlags'], recordValues: true,
+      when: (u, runCtx) => !!runCtx.state.calculated.units[0].EnchantmentFlags.EncVampirism,
+      apply: u => { u.EnchantmentFlags.EncUndead = true; } })] : []),
+    // PROVENANCE[vampirism:createUndead]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:10:9626bad18e6a220767556cb2
+    statStep({ id: 'vampirism:createUndead', sourceId: 'vampirism:createUndead',
+      sourceLabel: 'Vampirism', phase: 'd', writes: ['createUndead'],
+      when: u => vampirismAt(u), apply: u => { u.createUndead = true; } }),
+    // C06.M.d. `SETSTAT(U,ABloodsucker,0,1)`, the calculated record, on every pass. Combat reads
+    // the published record field, so the grant no longer waits for a combat-time re-derivation.
+    // PROVENANCE[vampirism:bloodSucker]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:16:2cc828c85c04d140e364fb4a
+    statStep({ id: 'vampirism:bloodSucker', sourceId: 'vampirism',
+      sourceLabel: 'Vampirism', phase: 'd', writes: ['bloodSucker'],
+      when: u => vampirismAt(u), apply: u => { u.bloodSucker = true; } }),
+    // Each positive source field is reset to 1 on its own test.
+    // PROVENANCE[vampirism:sourceReset]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:16:2cc828c85c04d140e364fb4a
+    statStep({ id: 'vampirism:sourceReset', sourceId: 'vampirism:transfer',
+      sourceLabel: 'Vampirism', phase: 'd',
+      writes: [...strengthFields],
+      when: u => vampirismAt(u)
+        && channels.some(c => vampirismSourceValue(u, c) > 0),
+      apply: u => {
         for (const c of channels) {
           if (vampirismSourceValue(u, c) > 0) u[c.strengthField] = 1;
         }
       } }),
-    // PROVENANCE[vampirism:createUndead]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:10:9626bad18e6a220767556cb2
-    statStep({ id: 'vampirism:createUndead', sourceId: 'vampirism:createUndead',
-      sourceLabel: 'Vampirism', phase: 'd', writes: ['createUndead'],
-      when: () => vampirismActive, apply: u => { u.createUndead = true; } }),
     // Shadow Strike follows both Colossal Strength and Vampirism, and therefore reads their
     // live melee result. `SThrown := SThrown + STRIKE` has no existence gate, so the grant is
     // an addition to the record's Thrown field whether or not the unit owns a Thrown attack:

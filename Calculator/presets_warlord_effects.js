@@ -597,6 +597,13 @@ definePresets({
     b: { race: 'Barbarian', def:2, toBlkMod:70, hp:30 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
+  vampirismRefusedOnFantasticWarlord: {
+    desc: 'Vampirism is spells.ini [257], SpellTypeGroup=15, the normal-unit buff class, and the group-15 arm of the target ladder refuses a permanently Fantastic unit. The same 1 fig atk 5 at 100% hit vs def 0 as vampirismGrantsBloodSuckerWarlord, but Fantastic: the cast is refused, no Blood Sucker is granted, and the attack deals 5.0 rather than 7.0.',
+    version: V_WARLORD,
+    a: { figs:1, atk:5, hitChance:70, hp:10, unitType:'fantastic_chaos', abilities: { vampirism: true } },
+    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
+  },
   // --- Revenant (Warlord enchantment: grants undead + melee Death Touch 0) ---
   revenantGrantsDeathTouchWarlord: {
     desc: 'Revenant grants Death Touch 0: atk 1 (100% blocked by def 1) + granted Death Touch 0 vs Res 5 — pFail (10−5)/10 = 0.5, E[dmg] = 0.5 × 10 = 5.0. Without Revenant it would be 0.',

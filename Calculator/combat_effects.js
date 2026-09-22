@@ -227,16 +227,19 @@ function applyBloodLustEffects(unit, version) {
   });
 }
 
-// Warlord Vampirism (Death very rare unit enchantment): unit becomes undead and gains
-// Blood Sucker. Immunities follow from the granted `undead` flag via applyUndeadImmunities.
-// The thrown/breath -> melee strength transfer is applied in deriveUnitStats (stats.js).
-// Create Undead is written at its UnitCalc position in stats_sequence.js.
+// Warlord Vampirism (Death very rare unit enchantment): unit becomes undead. Immunities follow
+// from the granted `undead` flag via applyUndeadImmunities. The thrown/breath -> melee strength
+// transfer, Create Undead and Blood Sucker are written at their UnitCalc positions in
+// stats_sequence.js. C06.M.d: a native (cast-mode) unit publishes Undead from the permanent
+// EncUndead OLSpell and late UnitCalc stored, so this combat-time grant is the temporary flat
+// path's alone; F279.5 removes it.
 // STAT-FORMULA[vampirismAbilityDerivation]
 // PROVENANCE[vampirismAbilityDerivation]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:13:6359ba6a575e608e160b3466
 function applyVampirismEffects(unit, version) {
   if (!isWarlordVersion(version) || !hasAbil(unit.abilities, 'vampirism')) return unit;
+  if (unit.modernRiderRecords) return unit;
   return Object.assign({}, unit, {
-    abilities: Object.assign({}, unit.abilities, { undead: true, bloodSucker: true }),
+    abilities: Object.assign({}, unit.abilities, { undead: true }),
   });
 }
 

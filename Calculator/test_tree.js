@@ -1227,6 +1227,7 @@ const TEST_TREE = [
           'vampirismGrantsUndeadImmunityWarlord',
           'vampirismUndeadNormalizationEnablesDarknessWarlord',
           'vampirismThrownToMeleeTransferWarlord',
+          'vampirismRefusedOnFantasticWarlord',
         ],
       },
       {

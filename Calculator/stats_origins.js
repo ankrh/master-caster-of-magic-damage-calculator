@@ -294,6 +294,9 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     // table until F244.3g for the same reason `bless`'s row was.
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:marionette:ascension:bloodSucker'] },
+    // C06.M.d. `SETSTAT(U,ABloodsucker,0,1)` in late `UnitCalc.CAS`'s Vampirism block.
+    { origin: 'regionD', versions: SCOPE_WARLORD,
+      producers: ['step:d:vampirism:bloodSucker'], admits: ['vampirism'] },
   ],
   blur: [
     // Not a unit enchantment in either family. The DOS builds read the side-indexed combat
@@ -1470,7 +1473,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   ],
   vampirism: [
     { origin: 'buffs', versions: SCOPE_WARLORD,
-      producers: ['cast:EncVampirism index 1 on the permanent record'] },
+      producers: ['cast:[257] Vampirism generic overland store; OLSpell moves EncVampirism to the permanent generic layer'] },
   ],
   venom: [
     { origin: 'buffs', versions: SCOPE_WARLORD,

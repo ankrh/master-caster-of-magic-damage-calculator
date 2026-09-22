@@ -164,6 +164,7 @@ const CAST_STEP_VERSION_SCOPES = Object.freeze({
   // C11.M. Transmute Equipment's overland cast takes the same generic store as the two above —
   // `spells.ini` [264] is `CastingLocation=1` — and the record is Warlord's own.
   'buffs:transmuteEquipment:overlandSource': SCOPE_WARLORD,
+  'buffs:vampirism:overlandSource': SCOPE_WARLORD,
   'debuffs:rust:combatSource': SCOPE_WARLORD,
   'debuffs:mislead:combatSource': SCOPE_MODERN,
   'debuffs:hierophany:combatSource': SCOPE_WARLORD,
@@ -188,6 +189,8 @@ const CAST_STEP_VERSION_SCOPES = Object.freeze({
   'buffs:spiritLink:script:sapiens': SCOPE_WARLORD,
   'buffs:spiritLink:script:fantastic': SCOPE_WARLORD,
   'buffs:spiritLink:script:level': SCOPE_WARLORD,
+  'buffs:vampirism:script:clearOverlandSource': SCOPE_WARLORD,
+  'buffs:vampirism:script:persistentSource': SCOPE_WARLORD,
   'template:dos.load.typeImportAndClears': SCOPE_DOS,
   'template:dos.load.poisonRiderFields': SCOPE_DOS,
   'template:dos.load.regularDamage': SCOPE_DOS,
@@ -638,6 +641,9 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'd:shadowStrike:thrown': SCOPE_WARLORD,
   'd:vampirism:transfer': SCOPE_WARLORD,
   'd:vampirism:createUndead': SCOPE_WARLORD,
+  'd:vampirism:undead': SCOPE_WARLORD,
+  'd:vampirism:bloodSucker': SCOPE_WARLORD,
+  'd:vampirism:sourceReset': SCOPE_WARLORD,
   'd:venom': SCOPE_WARLORD,
   'd:weakness': SCOPE_WARLORD,
   // --- e: the binary's post-hook tail ---

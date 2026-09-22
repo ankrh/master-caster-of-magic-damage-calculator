@@ -572,7 +572,11 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'd:mechanicalExpert', 'd:weakness',
   // `UnitCalc.CAS!NOANGELICGUARDIAN!+2..+12 ": on the opposite, Night Goblin gain bonus from Darkness or Eternal Night :"`, between combat Flame Blade (`UnitCalc.CAS!NOTZEAL!+8 "IF (GETCOMBATENCHANTMENTFLAG(U,EncFlameBlade,0)>0) THEN {"`) and Rust (`UnitCalc.CAS!NOTCITY!+11 "IF (GETENCHANTMENTFLAG(U,EncRust,0)=0) THEN { GOTO"`).
   'd:trueSight', 'd:flameBlade', 'd:nightGoblinsNightVision', 'd:rust', 'd:hurricane',
-  'd:favoredTerrain', 'd:fortification', 'd:colossalStrength', 'd:vampirism:transfer', 'd:vampirism:createUndead',
+  'd:favoredTerrain', 'd:fortification', 'd:colossalStrength',
+  // C06.M.d. `UnitCalc.CAS`'s Vampirism block in its own line order: attack, repeated permanent
+  // EncUndead (native only), Create Undead, Blood Sucker, then the source reset.
+  'd:vampirism:transfer', 'd:vampirism:undead', 'd:vampirism:createUndead',
+  'd:vampirism:bloodSucker', 'd:vampirism:sourceReset',
   'd:shadowStrike:thrown',
   'd:spiritLink', 'd:energyWeaponry', 'd:psychoForce', 'd:pneumaField',
   'd:energyCannonThreshold',
@@ -702,6 +706,11 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // C09.b.M. Endurance joins the leading overland group for the same reason Transmute
     // Equipment is in it: `spells.ini` [123] is `CastingLocation=1`, overland only.
     'endurance', 'spellLock',
+    // C06.M.d. Vampirism [257] is `CastingLocation=1`, overland only, so it joins the leading
+    // overland group. Its position inside the group is this manifest's ruling: none of the other
+    // overland requests reads or writes EncVampirism or EncUndead. It precedes the combat Undead
+    // request, whose occupied-carrier refusal then reads the EncUndead OLSpell stored.
+    'vampirism',
     'guardianWind', 'holyWeapon',
     // C10.a.M. Haste takes an ordinary combat position: [77] is `CastingLocation=255` in base
     // CoM2 and 6 in Warlord, and both admit the combat arm, so neither build puts it in the

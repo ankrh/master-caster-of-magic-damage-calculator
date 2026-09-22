@@ -1295,6 +1295,8 @@ function modernC02Evidence(version) {
 function modernOverlandCastKey(version, key) {
   if (!isModernVersion(version)) return false;
   if (version === 'com2_1.05.11' && key === 'bloodLust') return true;
+  // C06.M.d. Warlord [257] is `CastingLocation=1`, overland only; base CoM2 has no such record.
+  if (isWarlordVersion(version) && key === 'vampirism') return true;
   if (['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment', 'endurance'].includes(key)) {
     return true;
   }
@@ -1325,6 +1327,14 @@ const C06_WARLORD_REVENANT_SPELL = Object.freeze({
 });
 function warlordRevenantCastInScope(version, source, key) {
   return isWarlordVersion(version) && source === 'markedAbilities' && key === 'revenant';
+}
+// C06.M.d. Warlord [257] Vampirism: overland-only group 15 (`CastingLocation=1`) storing
+// `EncVampirism = 80`. Base CoM2 ships no such spell, so the key is Warlord's alone.
+const C06_WARLORD_VAMPIRISM_SPELL = Object.freeze({
+  slot: 257, group: 15, enchantment: 80, location: 1,
+});
+function warlordVampirismCastInScope(version, source, key) {
+  return isWarlordVersion(version) && source === 'markedAbilities' && key === 'vampirism';
 }
 // The spell record is the whole source for the modern admission; the writes the key's steps make
 // are cited at those steps.
@@ -2017,6 +2027,32 @@ function revenantScriptSteps(version, request) {
   return [{ ...step, destination: 'BaseUnits[0]' }];
 }
 
+// C06.M.d. `OLSpell.CAS`'s `SVampirism` arm, run by the overland continuation after the local
+// recalculation: permanent generic EncUndead, then the overland EncVampirism the generic store set
+// is cleared and the permanent generic EncVampirism set. Every write is selector 1, the base unit
+// (`CAS reference/Scripts.TXT`, `SETENCHANTMENTFLAG U,F,B,X`), so the three land on
+// `BaseUnits[0]` and the calculated record sees them only through the next pass's copy and merge.
+function vampirismOverlandScriptSteps(version) {
+  const undead = permanentCastFlagSteps(version, { vampirism: true }, true)
+    .find(candidate => candidate.id === 'vampirism:undeadCast');
+  if (!undead) throw new Error(`vampirism: no permanent EncUndead store step in ${version}`);
+  return [
+    { ...undead, destination: 'BaseUnits[0]' },
+    // STAT-FORMULA[vampirism:script:clearOverlandSource]
+    // PROVENANCE[vampirism:script:clearOverlandSource]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:8:ae3d8dc66781e869d83acbaa
+    statStep({ id: 'vampirism:script:clearOverlandSource', sourceId: 'vampirism',
+      sourceLabel: 'Vampirism', phase: 'buffs', destination: 'BaseUnits[0]',
+      writes: ['OverlandEnchantmentFlags'], recordValues: true,
+      apply: u => { u.OverlandEnchantmentFlags.EncVampirism = false; } }),
+    // STAT-FORMULA[vampirism:script:persistentSource]
+    // PROVENANCE[vampirism:script:persistentSource]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:8:ae3d8dc66781e869d83acbaa
+    statStep({ id: 'vampirism:script:persistentSource', sourceId: 'vampirism',
+      sourceLabel: 'Vampirism', phase: 'buffs', destination: 'BaseUnits[0]',
+      writes: ['EnchantmentFlags'], recordValues: true,
+      apply: u => { u.EnchantmentFlags.EncVampirism = true; } }),
+  ];
+}
+
 // Overland requests precede combat requests in the approved fresh-combat composition.
 // Only implemented cast handlers are constructed; other marked casts remain unresolved cells.
 // One native store implementation, shared by the executor and F279.5's temporary flat
@@ -2318,6 +2354,8 @@ function selectUnitCastExecution(input) {
     && isWarlordVersion(input.version);
   const warlordRevenantDomain = !!input.markedAbilities?.revenant
     && isWarlordVersion(input.version);
+  const warlordVampirismDomain = !!input.markedAbilities?.vampirism
+    && isWarlordVersion(input.version);
   // The three modern C02 curses each have shipped records in both builds.
   const modernC02Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernC02KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
@@ -2340,7 +2378,7 @@ function selectUnitCastExecution(input) {
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
-    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || dosG04Domain || modernG04Domain
+    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -2531,6 +2569,7 @@ function unitCastDomain(input) {
       if (baseBloodLustCastInScope(input.version, source, key)) continue;
       if (warlordFrenzyCastInScope(input.version, source, key)) continue;
       if (warlordRevenantCastInScope(input.version, source, key)) continue;
+      if (warlordVampirismCastInScope(input.version, source, key)) continue;
       // G03.D: the side Blur context on every DOS build, and CoM 1's Blazing March. Neither is a
       // cast and neither writes a record, so no clause stands beside this one for the modern
       // builds: G03.M owns the modern halves of both cells.
@@ -2823,7 +2862,11 @@ function buildUnitCastProgram(version) {
               fieryFury: false,
               // C06.M.c. [256] is a request; its combat store and COSpell's permanent EncUndead
               // are the only routes into the record, so the flat `buffs` store must not fire.
-              revenant: false } : {}) };
+              revenant: false,
+              // C06.M.d. [257] is a request; the overland store and OLSpell's arm are the only
+              // routes into the record, so neither the flat `buffs` Undead store nor the
+              // mark-driven region-d package may fire from the card's mark.
+              vampirism: false } : {}) };
       plan = prepareUnitStatCalculation({ ...value, innateAbilities: castInnateAbilities(value),
         markedAbilities: castMarks, nativeMarkedAbilities: value.markedAbilities }, true);
       const seed = { ...copyCastRecord(plan.seed), holyWeaponPresent: false,
@@ -2839,7 +2882,7 @@ function buildUnitCastProgram(version) {
         // does not — `modernOverlandCastKey` is the one home for that per-build split.
         const overlandRequested = [
           ...(isWarlordVersion(version)
-            ? ['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment'] : []),
+            ? ['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment', 'vampirism'] : []),
           'endurance', 'landLinking', 'focusMagic', 'spellLock', 'bloodLust',
         ].some(key => modernOverlandCastKey(version, key) && value.markedAbilities?.[key]);
         const record = { ...seed,
@@ -2916,7 +2959,8 @@ function buildUnitCastProgram(version) {
           plane: 1, overlandx: 1, overlandy: 1,
           EnchantmentFlags: { EncHolyWeapon: false, EncBloodLust: false, EncFrenzy: false,
             // C06.M.c. `EncRevenant = 79` is allocated by Warlord's MASTER.CAS alone.
-            ...(isWarlordVersion(version) ? { EncRevenant: false } : {}), EncSanctify: false, EncSpiritLink: false,
+            // C06.M.d. `EncVampirism = 80` likewise (Warlord `MASTER.CAS`).
+            ...(isWarlordVersion(version) ? { EncRevenant: false, EncVampirism: false } : {}), EncSanctify: false, EncSpiritLink: false,
             EncDestiny: false, EncRust: false, EncMagic: false, EncTrueSight: false, EncBless: false,
             EncHolyArmor: false, EncInvulnerability: false,
             EncUndead: !!seed.undead || !!value.innateAbilities?.undead,
@@ -2924,7 +2968,7 @@ function buildUnitCastProgram(version) {
           ItemEnchantmentFlags: {}, CombatEnchantmentFlags: { EncTrueSight: false, EncBless: false,
             EncHolyArmor: false, EncInvulnerability: false, EncUndead: false,
             EncFrenzy: false, EncNoHeal: false,
-            ...(isWarlordVersion(version) ? { EncRevenant: false } : {}),
+            ...(isWarlordVersion(version) ? { EncRevenant: false, EncVampirism: false } : {}),
             EncMisfortune: false, EncHierophany: false, EncSoulFlay: false }, OverlandEnchantmentFlags: {} };
         for (const field of MODERN_CAST_IDENTITY_FIELDS) {
           requiredCastField(record, field, 'persistent modern identity record');
@@ -2969,6 +3013,7 @@ function buildUnitCastProgram(version) {
             ...(C10A_MODERN_SPELLS[version] || {}),
             bloodLust: C06_WARLORD_FRENZY_SPELL,
             revenant: C06_WARLORD_REVENANT_SPELL,
+            vampirism: C06_WARLORD_VAMPIRISM_SPELL,
             sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 },
             spiritLink: { slot: 344, group: 1, enchantment: 95, location: 1 },
             destiny: { slot: 229, group: 15, enchantment: 57, location: 1 },
@@ -3140,6 +3185,11 @@ function buildUnitCastProgram(version) {
         // package is already on the native rider records (`b:revenant:deathTouch`), so combat
         // reads it from there rather than re-deriving it from this flag.
         result.abilities.revenant = !!current.EnchantmentFlags.EncRevenant;
+        // C06.M.d: the published Vampirism ability is the finished aggregate EncVampirism, which
+        // the permanent generic layer OLSpell set keeps on every pass. Its package (Blood Sucker,
+        // Create Undead, the attack transfer and the repeated base EncUndead) is already on the
+        // record from region d, so combat reads those rather than re-deriving them from this flag.
+        result.abilities.vampirism = !!current.EnchantmentFlags.EncVampirism;
       }
       return result;
     } };
@@ -3488,6 +3538,10 @@ function buildUnitCastProgram(version) {
           return permanentCastFlagSteps(version, { transmuteEquipment: true }, true)
             .filter(step => step.sourceId === 'transmuteEquipment');
         }
+        // C06.M.d: Vampirism's OLSpell arm, three consecutive writes on `TU`, all selector 1
+        // (the permanent record). The permanent generic EncUndead is the store the flat path
+        // already positions as `vampirism:undeadCast`, so it is reused rather than spelt twice.
+        if (request && request.key === 'vampirism') return vampirismOverlandScriptSteps(version);
         if (!request || request.key !== 'spiritLink') return [];
         let wasFantastic = false;
         return [
@@ -3686,6 +3740,27 @@ function buildUnitCastProgram(version) {
         { slot: 264, group: 15, enchantment: 69 }, transmuteOverlandSource, (state, request) => {
           localOverlandRecalculation(state, request); // shared $5C5032 call
           finishOverlandRequest(state, request, 264);
+        });
+      // C06.M.d: Vampirism, an overland group-15 cast. `IsOverlandUnitTargetingSpell` admits
+      // group 15 to the overland unit path, whose UI and AI callers reach the same
+      // `ValidUnitSpellTarget` ladder as the combat head (F254.1 §3.3). Slot 257 matches none of
+      // that ladder's special-slot arms, so the helper's three tests are the admission: calculated
+      // owner, the group-15 permanent-Fantastic arm, and the overland/combat duplicate test on
+      // index 80. The generic overland store sets the overland EncVampirism; slot 257 is not one
+      // of the slots the continuation tests specially (229 and 168), so it takes the single local
+      // `$5C5032` recalculation before OLSpell. That first pass already sees the overland flag
+      // through the merge, so late `UnitCalc` runs its Vampirism block — including the repeated
+      // permanent EncUndead — before OLSpell writes the same flag.
+      // STAT-FORMULA[vampirism:overlandSource]
+      // PROVENANCE[vampirism:overlandSource]: VERIFIED versions=com2_warlord_1.5.12.9; sources=TABLE=Reference docs/Script source/Warlord 1.5.12.9/spells.ini@span:16:5f60a7b76468e47a67c8313e | Reference docs/Caster binary/F250.2.overland-store.reconstruction.md@span:25:a2f2e4e39294350d4cf34f65
+      const vampirismOverlandSource = statStep({ id: 'vampirism:overlandSource',
+        sourceId: 'vampirism', sourceLabel: 'Vampirism',
+        phase: 'buffs', writes: ['OverlandEnchantmentFlags'], recordValues: true,
+        apply: u => { u.OverlandEnchantmentFlags.EncVampirism = true; } });
+      installOverlandHandler('vampirism', 'EncVampirism', C06_WARLORD_VAMPIRISM_SPELL,
+        vampirismOverlandSource, (state, request) => {
+          localOverlandRecalculation(state, request); // shared $5C5032 call
+          finishOverlandRequest(state, request, C06_WARLORD_VAMPIRISM_SPELL.slot);
         });
     }
 
@@ -5245,10 +5320,23 @@ function qualifyUnitCastInputs(input, program) {
       continue;
     }
     if (cell.key.startsWith('producer:')) {
-      if (cell.producers.every(producer => producer === 'step:d:vampirism:createUndead')
-          && !input.markedAbilities?.vampirism && !input.innateAbilities?.vampirism) {
-        program.coverage[cell.key] = { evidence: 'Reference docs/F226.1.create-undead.md', excludes: () => true };
-        continue;
+      // C06.M.d. Vampirism's two late grants. A marked Warlord Vampirism is the admitted
+      // [257] request, whose retained aggregate EncVampirism gates both steps on every pass; an
+      // unmarked run has no writer of that flag, so the cells are excluded. An innate Vampirism
+      // has no source route and stays unresolved.
+      if (cell.producers.every(producer => ['step:d:vampirism:createUndead',
+        'step:d:vampirism:bloodSucker'].includes(producer))) {
+        if (warlordVampirismCastInScope(input.version, 'markedAbilities', 'vampirism')
+            && input.markedAbilities?.vampirism && !input.innateAbilities?.vampirism) {
+          program.coverage[cell.key] = { implemented: true,
+            evidence: 'Reference docs/F226.1.create-undead.md; '
+              + 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS' };
+          continue;
+        }
+        if (!input.markedAbilities?.vampirism && !input.innateAbilities?.vampirism) {
+          program.coverage[cell.key] = { evidence: 'Reference docs/F226.1.create-undead.md', excludes: () => true };
+          continue;
+        }
       }
       if (cell.producers.every(producer => producer === 'step:a:golem:resistElements')) {
         program.coverage[cell.key] = { implemented: true, evidence: 'Reference docs/F251.3.golem-protection.md' };
@@ -5542,6 +5630,17 @@ function qualifyUnitCastInputs(input, program) {
           + 'Reference docs/Caster binary/F250.2.combat.reconstruction.md; '
           + 'Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS; '
           + 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS' };
+    } else if (cell.category === 'markedAbilities'
+        && warlordVampirismCastInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C06.M.d. [257] supplies group/location/id, the generic overland store owns the overland
+      // EncVampirism, OLSpell moves it to the permanent layer beside permanent EncUndead, and
+      // late UnitCalc supplies the region-d package and its repeated permanent EncUndead.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: 'Reference docs/Script source/Warlord 1.5.12.9/spells.ini; '
+          + 'Reference docs/Caster binary/F250.2.overland-store.reconstruction.md; '
+          + 'Reference docs/Caster binary/F264.1.evidence.md; '
+          + 'Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS; '
+          + 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS' };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC09cKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C09.c.M. Each build's own `spells.ini` [16] supplies the group and the casting location

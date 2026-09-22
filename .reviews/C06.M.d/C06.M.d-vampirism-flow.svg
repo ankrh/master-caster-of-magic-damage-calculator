@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1010" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <title>C06.M.d Warlord Vampirism native execution flow</title>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="1010" fill="#ffffff"/>
+  <text x="20" y="30" font-size="19" font-weight="bold">C06.M.d: Warlord [257] Vampirism, native overland cast</text>
+  <text x="20" y="50" fill="#555">Blue: new or changed native path. Grey: existing machinery reused. Red: the temporary flat path that F279.5 removes.</text>
+
+  <!-- selection -->
+  <rect x="20" y="70" width="330" height="92" rx="6" fill="#e8f0fe" stroke="#1a56db"/>
+  <text x="30" y="90" font-weight="bold">selectUnitCastExecution / unitCastDomain</text>
+  <text x="30" y="108">warlordVampirismDomain; warlordVampirismCastInScope</text>
+  <text x="30" y="126">qualifyUnitCastInputs: markedAbilities:vampirism and the</text>
+  <text x="30" y="144">createUndead / bloodSucker region-d producer cells</text>
+
+  <rect x="380" y="70" width="330" height="92" rx="6" fill="#e8f0fe" stroke="#1a56db"/>
+  <text x="390" y="90" font-weight="bold">unitCastRequests (CAST_REQUEST_CHAINS)</text>
+  <text x="390" y="108">'vampirism' joins the leading overland group,</text>
+  <text x="390" y="126">after spellLock and before the combat 'undead' request.</text>
+  <text x="390" y="144">modernOverlandCastKey: context = 'overland'</text>
+
+  <rect x="740" y="70" width="340" height="92" rx="6" fill="#f1f1f1" stroke="#777"/>
+  <text x="750" y="90" font-weight="bold">prepare: persistent record seed</text>
+  <text x="750" y="108">incombat false (overland start list gains 'vampirism')</text>
+  <text x="750" y="126">EncVampirism:false in the generic and combat layers</text>
+  <text x="750" y="144">castMarks.vampirism = false (mark is a request)</text>
+
+  <line x1="350" y1="116" x2="378" y2="116" stroke="#444" marker-end="url(#arr)"/>
+  <line x1="710" y1="116" x2="738" y2="116" stroke="#444" marker-end="url(#arr)"/>
+
+  <!-- admission -->
+  <rect x="20" y="190" width="520" height="118" rx="6" fill="#e8f0fe" stroke="#1a56db"/>
+  <text x="30" y="210" font-weight="bold">executeCastRequests -> beforeRequest (overland guard) -> handler.admit</text>
+  <text x="30" y="228">installOverlandHandler('vampirism', 'EncVampirism', [257] g15 e80 loc1)</text>
+  <text x="30" y="246">1. calculated owner must be the caster</text>
+  <text x="30" y="264">2. group 15 refuses permanent Fantastic (F264.1 $0053DCC5)</text>
+  <text x="30" y="282">3. refuses an occupied overland or combat EncVampirism ($0053E050/$0053E090)</text>
+  <text x="30" y="300" fill="#555">No slot-257 arm in ValidUnitSpellTarget; overland caller per F254.1 section 3.3</text>
+
+  <rect x="570" y="190" width="510" height="118" rx="6" fill="#e8f0fe" stroke="#1a56db"/>
+  <text x="580" y="210" font-weight="bold">enter + write: vampirism.write</text>
+  <text x="580" y="228">modern.overland.initialize / modern.overland.entry (slot 257)</text>
+  <text x="580" y="246">buffs:vampirism:overlandSource</text>
+  <text x="580" y="264">BaseUnits[0].OverlandEnchantmentFlags.EncVampirism = true</text>
+  <text x="580" y="282" fill="#555">generic overland store $005C4D79 (F250.2)</text>
+  <line x1="540" y1="250" x2="568" y2="250" stroke="#444" marker-end="url(#arr)"/>
+
+  <!-- local recalc -->
+  <rect x="20" y="336" width="1060" height="176" rx="6" fill="#f7fbff" stroke="#1a56db"/>
+  <text x="30" y="356" font-weight="bold">localOverlandRecalculation: the single $5C5032 pass before OLSpell (runModernRecalculation, com=false)</text>
+  <text x="30" y="374">baseCopyAndMerge ORs the overland layer into Units[0].EnchantmentFlags, so EncVampirism is already set in this pass.</text>
+  <text x="30" y="392">Region c's Undead reader (c:undead) runs first and is skipped: no EncUndead yet.</text>
+  <text x="30" y="414" font-weight="bold">Late UnitCalc.CAS Vampirism block (stats_sequence.js), gated by vampirismAt(u) = record EncVampirism in cast mode:</text>
+  <rect x="30" y="424" width="190" height="72" rx="4" fill="#e8f0fe" stroke="#1a56db"/>
+  <text x="38" y="442">d:vampirism:transfer</text>
+  <text x="38" y="460">atk += trunc((Thrown +</text>
+  <text x="38" y="478">Fire + Lightning) / 2)</text>
+  <rect x="236" y="424" width="200" height="72" rx="4" fill="#e8f0fe" stroke="#1a56db"/>
+  <text x="244" y="442">d:vampirism:undead (new)</text>
+  <text x="244" y="460">BaseUnits[0] generic EncUndead</text>
+  <text x="244" y="478">repeated every pass</text>
+  <rect x="452" y="424" width="190" height="72" rx="4" fill="#f1f1f1" stroke="#777"/>
+  <text x="460" y="442">d:vampirism:createUndead</text>
+  <text x="460" y="460">calculated flag (F226.1)</text>
+  <rect x="658" y="424" width="200" height="72" rx="4" fill="#e8f0fe" stroke="#1a56db"/>
+  <text x="666" y="442">d:vampirism:bloodSucker (new)</text>
+  <text x="666" y="460">calculated ABloodsucker</text>
+  <rect x="874" y="424" width="196" height="72" rx="4" fill="#e8f0fe" stroke="#1a56db"/>
+  <text x="882" y="442">d:vampirism:sourceReset</text>
+  <text x="882" y="460">(split out of transfer)</text>
+  <text x="882" y="478">each positive source = 1</text>
+  <line x1="220" y1="460" x2="234" y2="460" stroke="#444" marker-end="url(#arr)"/>
+  <line x1="436" y1="460" x2="450" y2="460" stroke="#444" marker-end="url(#arr)"/>
+  <line x1="642" y1="460" x2="656" y2="460" stroke="#444" marker-end="url(#arr)"/>
+  <line x1="858" y1="460" x2="872" y2="460" stroke="#444" marker-end="url(#arr)"/>
+  <line x1="300" y1="308" x2="300" y2="334" stroke="#444" marker-end="url(#arr)"/>
+
+  <!-- OLSpell -->
+  <rect x="20" y="540" width="520" height="124" rx="6" fill="#e8f0fe" stroke="#1a56db"/>
+  <text x="30" y="560" font-weight="bold">finishOverlandRequest -> modern.overland.script</text>
+  <text x="30" y="578">vampirismOverlandScriptSteps (OLSpell.CAS SVampirism arm, selector 1):</text>
+  <text x="30" y="596">1. vampirism:undeadCast (reused flat store): permanent EncUndead</text>
+  <text x="46" y="614" fill="#555">changes nothing here: the local pass already set it</text>
+  <text x="30" y="632">2. vampirism:script:clearOverlandSource: overland EncVampirism = false</text>
+  <text x="30" y="650">3. vampirism:script:persistentSource: generic EncVampirism = true</text>
+  <line x1="300" y1="512" x2="300" y2="538" stroke="#444" marker-end="url(#arr)"/>
+
+  <rect x="570" y="540" width="510" height="124" rx="6" fill="#f1f1f1" stroke="#777"/>
+  <text x="580" y="560" font-weight="bold">Later passes (no cast or script replay)</text>
+  <text x="580" y="578">checkForDrowning recalculation (com=false), then</text>
+  <text x="580" y="596">program.finalize = enterCombat recalculation (com=true).</text>
+  <text x="580" y="614">Each re-copies BaseUnits[0]; c:undead now applies; the region-d</text>
+  <text x="580" y="632">block re-runs from the permanent EncVampirism and repeats the</text>
+  <text x="580" y="650">permanent EncUndead store.</text>
+  <line x1="540" y1="600" x2="568" y2="600" stroke="#444" marker-end="url(#arr)"/>
+
+  <!-- publication -->
+  <rect x="20" y="692" width="520" height="104" rx="6" fill="#e8f0fe" stroke="#1a56db"/>
+  <text x="30" y="712" font-weight="bold">program.publish / plan.publish</text>
+  <text x="30" y="730">abilities.vampirism = aggregate EncVampirism (new)</text>
+  <text x="30" y="748">abilities.undead = aggregate EncUndead (existing cast-mode read)</text>
+  <text x="30" y="766">bloodSucker, createUndead from the record (POSITIONED_GRANT_WRITES)</text>
+  <text x="30" y="784">Great Unbinding term reads the record's EncVampirism too</text>
+  <line x1="820" y1="664" x2="540" y2="740" stroke="#444" marker-end="url(#arr)"/>
+
+  <rect x="570" y="692" width="510" height="104" rx="6" fill="#f1f1f1" stroke="#777"/>
+  <text x="580" y="712" font-weight="bold">Combat readers</text>
+  <text x="580" y="730">applyUndeadImmunities from published undead</text>
+  <text x="580" y="748">Blood Sucker rider from published bloodSucker (combat_phases.js)</text>
+  <text x="580" y="766">Create Undead: publication only; the damage reader is F226.2's</text>
+  <line x1="540" y1="744" x2="568" y2="744" stroke="#444" marker-end="url(#arr)"/>
+
+  <!-- flat path -->
+  <rect x="20" y="824" width="1060" height="118" rx="6" fill="#fdecec" stroke="#c81e1e"/>
+  <text x="30" y="844" font-weight="bold" fill="#c81e1e">Temporary flat path (F279.5 removes; used only when another cell in the run is unqualified)</text>
+  <text x="30" y="864">buffs:vampirism:undeadCast fires from the card mark before a:baseCopy (permanentCastFlagSteps).</text>
+  <text x="30" y="882">vampirismActive (stats.js) gates the region-d steps from the mark; d:vampirism:undead is not emitted.</text>
+  <text x="30" y="900">applyVampirismEffects (combat_effects.js) adds undead at combat time, now only for non-native units;</text>
+  <text x="30" y="918">its former Blood Sucker grant moved to d:vampirism:bloodSucker, which serves both paths.</text>
+
+  <text x="20" y="970" fill="#555">Not modelled: UnitCalcPre.CAS region-b overland-flag toggle (INCOMBAT / OVERLANDACTIVEPLAYER), which only protects a later recast.</text>
+  <text x="20" y="990" fill="#555">Sources: spells.ini [257]; MASTER.CAS SVampirism=257, EncVampirism=80; OLSpell.CAS 832-839; UnitCalc.CAS 1237-1252; F250.2; F264.1; F254.1; F235.</text>
+</svg>
