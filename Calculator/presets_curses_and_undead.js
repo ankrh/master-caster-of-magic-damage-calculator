@@ -1501,6 +1501,13 @@ definePresets({
         'Keep. A pure tokenisation artefact - containsRun looks for \'outlander wizard\' and \'pneuma reactor\' and the key says \'pneuma field warlord\'. Both features are live at delta 2.8.',
     },
   },
+  pneumaFieldStacksLifeStealWarlord: {
+    desc: 'Pneuma Reactor over an existing Life Steal -1: `UnitCalc.CAS!COMBATOVERRIDE!+19..+25 "IF (SPELLSTATE(W,STMagitekPneumaReactor)=2) THEN {" "SETSTAT(U,AFLifeSteal,0,PNEUMA,1);"` takes the value already on the global attack flag record when it is not above 0, so -1 - %I(5/2) = -3: resistance 5 - 3 = 2, d10 above it steals 1..8, mean 36/10 = 3.6 (pneumaFieldWarlord, without the -1, reads 2.8). On the native path that record is `attackflags`, which the rider is published from (T04).',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:1, hitChance:70, res:5, hp:10, abilities: { lifeSteal: -1, outlanderWizard: true, pneumaReactor: true } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.600, sdDmgToB: 2.728, bonusHpToA: 3.600, sdBonusHpToA: 2.728, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 3.600, sdUndDmgToB: 2.728 },
+  },
   magitekEngineeringWarlord: {
     desc: 'Heat Power Engine + Magitek Engineering gives a mechanical defender +20% To-Defend: atk 10 at 100% hit vs 50% block deals 5.0.',
     version: V_WARLORD,

@@ -2636,12 +2636,26 @@ function magicCalcScriptStatSteps(ctx) {
         u.toBlk += psyche;
       } }),
     // PROVENANCE[pneumaField]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:7:7f0a838eb82f6cc67584d242
+    // T04. On the native path the block's read and write are the calculated record's global
+    // `AttackFlagsT` (`GetStat(U,AFLifeSteal,0,1)`, `SETSTAT(U,AFLifeSteal,0,PNEUMA,1)`), which is
+    // what the modern publication reads the Life Steal rider from. An absent rider is the
+    // record's `lifesteal: false`, the scripts' `>0` arm.
     statStep({ id: 'pneumaField', sourceId: 'pneumaReactor', sourceLabel: 'Pneuma Reactor',
-      phase: 'd', writes: ['lifeSteal'],
+      phase: 'd', writes: ['lifeSteal', ...(castMode && isCoM2 ? ['attackflags'] : [])],
+      ...(castMode && isCoM2 ? { recordValues: true } : {}),
       when: (u, ctx) => !!outlanderReform.pneumaReactor
         && outlanderCombatSoldierAt(u, ctx, outlanderReform),
       apply: u => {
         const drain = Math.trunc(u.res / 2);
+        if (castMode && isCoM2) {
+          const flags = u.attackflags;
+          const pneuma = flags.lifesteal && flags.lifestealvalue <= 0
+            ? flags.lifestealvalue - drain : -drain;
+          flags.lifesteal = true;
+          flags.lifestealvalue = pneuma;
+          u.lifeSteal = pneuma;
+          return;
+        }
         u.lifeSteal = (u.lifeSteal != null && u.lifeSteal <= 0) ? u.lifeSteal - drain : -drain;
       } }),
     // Energy Cannon reads the live common-plus-ranged threshold here, before region e, and

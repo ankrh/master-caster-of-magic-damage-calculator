@@ -176,6 +176,7 @@ const TEST_TREE = [
         name: 'Artificer',
         keys: [
           'artificerMechanicalMeleeWarlord',
+          'artificerFantasticRefusedWarlord',
           'artificerMechanicalRangedWarlord',
           'artificerMechanicalDefenseWarlord',
           'artificerMechanicalResistanceWarlord',
@@ -898,6 +899,7 @@ const TEST_TREE = [
         name: 'Pneuma Field',
         keys: [
           'pneumaFieldWarlord',
+          'pneumaFieldStacksLifeStealWarlord',
         ],
       },
       {

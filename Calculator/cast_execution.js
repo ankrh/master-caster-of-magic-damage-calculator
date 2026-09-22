@@ -1620,6 +1620,94 @@ function warlordT03Refusals(input, identity) {
   }
   return reasons;
 }
+// T04: Warlord's Artificer retort, the Outlander owner and five Outlander research states.
+// **None of the seven is a cast**; each mark states a fact about the owning wizard, and the writes
+// are the script blocks that fact opens.
+//
+// - Artificer is `CreateUnit.CAS`'s `IF RETORT(W,Artificer) %AND (GetStat(U,SCustomAttribute,1)=1)`
+//   block, and Armorclad, Heat Power Engine and Magitek Science are its `NOMECHUPGRADE` block's
+//   `SPELLSTATE(W,…)=2` arms: creation writes with selector `ABase`/1. `pilot.prepare` runs their
+//   positioned `training:*` steps into `BaseUnits[0]` once, and later passes inherit them.
+// - Battle Armor and Magitek Engineering are `UnitCalcPre.CAS`'s Outlander combat block and Pneuma
+//   Reactor `UnitCalc.CAS`'s `!COMBATOVERRIDE!` soldier block, all selector 0 behind
+//   `GETWIZARDDATA(W,WDMuggleWizard)`: calculated writes each recalculation repeats, at
+//   `b:battleArmor`, `b:magitekEngine` and `d:pneumaField`.
+// - `outlanderWizard` is that `WDMuggleWizard` term. It writes nothing alone; every research read
+//   carries it (`deriveOutlanderReformRecord`, `stats_identity.js`).
+const WARLORD_T04_RESEARCH_KEYS = Object.freeze(['armorcladReform', 'heatPowerEngine',
+  'magitekEngineering', 'magitekScience', 'pneumaReactor']);
+const WARLORD_T04_KEYS = Object.freeze(['outlanderWizard', 'artificer', ...WARLORD_T04_RESEARCH_KEYS]);
+const WARLORD_T04_EVIDENCE = Object.freeze({
+  outlanderWizard: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS',
+  artificer: 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS',
+  armorcladReform: 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS',
+  heatPowerEngine: 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS',
+  magitekScience: 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS',
+  magitekEngineering: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS',
+  pneumaReactor: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS',
+});
+function warlordT04KeyInScope(version, source, key) {
+  return isWarlordVersion(version) && source === 'markedAbilities' && WARLORD_T04_KEYS.includes(key);
+}
+// The five positioned producers the research states open, each keyed by the research marks that
+// must all be stated, under an Outlander owner, for its step to be composed or its `when` to pass.
+// A row naming one is live when those marks are, and inert otherwise; the unit-side terms
+// (Mechanical, Armorclad, Fantastic) are the step's own reads on either path.
+const WARLORD_T04_PRODUCERS = Object.freeze({
+  'step:training:armorclad': ['armorcladReform'],
+  'step:training:powerEngine': ['heatPowerEngine'],
+  'step:training:magitekScience': ['armorcladReform', 'magitekScience'],
+  'step:b:magitekEngine': ['heatPowerEngine', 'magitekEngineering'],
+  'step:d:pneumaField': ['pneumaReactor'],
+});
+function warlordT04ProducerLive(input, producer) {
+  const marked = input.markedAbilities || {};
+  return isWarlordVersion(input.version) && contextValueIsActive(marked.outlanderWizard)
+    && WARLORD_T04_PRODUCERS[producer].every(key => contextValueIsActive(marked[key]));
+}
+// The reasons a Warlord card stating a T04 key stays on the flat path, each a predicate the
+// calculator reads in place of the script's own and that is not shown to agree with it. Heroes are
+// refused earlier ("hero constructor and equipment"), which leaves the Wanderer's Artificer rank
+// and the hero Rebuild branch to H01/B01.Mh.
+function warlordT04Refusals(input, identity) {
+  if (!isWarlordVersion(input.version)) return [];
+  const marked = input.markedAbilities || {};
+  const innate = input.innateAbilities || {};
+  const owner = contextValueIsActive(marked.outlanderWizard);
+  const reasons = [];
+  // Armorclad and Power Engine each have a second entrance, the `OverlandEndTurn.CAS` upgrade pass,
+  // which runs only under `SPELLSTATE(W,STObsolescenceRearmament)=2` and has no Fantastic test.
+  // The creation entrance cannot reach a permanently Fantastic unit (CLAUDE.md, F341) or a unit
+  // Rebuild made Mechanical after it was built, so for those cards the grant lands only if that
+  // research is held. No control states it, and the calculator's gates
+  // (`deriveOutlanderReformRecord`'s `permanentMechanical`) apply the grant regardless.
+  const mechanicalInnate = nativeAbilityIsActive(innate.mechanical);
+  const rebuildMechanical = contextValueIsActive(marked.rebuild) && !mechanicalInnate;
+  const upgraded = ['armorcladReform', 'heatPowerEngine'].filter(key =>
+    owner && contextValueIsActive(marked[key]));
+  if (upgraded.length && mechanicalInnate && identity.fantastic) {
+    reasons.push(`T04: ${upgraded.join(', ')} on a permanently Fantastic Mechanical unit (reached only by the Obsolescence Rearmament upgrade pass)`);
+  }
+  if (upgraded.length && rebuildMechanical) {
+    reasons.push(`T04: ${upgraded.join(', ')} on a unit Rebuild made Mechanical (reached only by the Obsolescence Rearmament upgrade pass)`);
+  }
+  // The same pass writes a permanent `EncFrenzy` on a permanently Undead unit under Pneuma Reactor
+  // (`OverlandEndTurn.CAS`, `!NOPNEUMA!`); the calculator writes none. The stated Undead sources.
+  const undead = nativeAbilityIsActive(innate.undead)
+    || ['undead', 'revenant', 'vampirism'].some(key => contextValueIsActive(marked[key]));
+  if (owner && contextValueIsActive(marked.pneumaReactor) && undead) {
+    reasons.push('T04: pneumaReactor on an Undead unit (the Obsolescence Rearmament upgrade pass may add permanent Frenzy)');
+  }
+  // `IF RETORT(W,Artificer) …` runs before the generic-unit conversion (`NOTGENERIC`), whose Goblin
+  // arm scales `SAttack` and `SRanged` by `%I(…/5)` and whose Dark Elf arm tests `SRanged>0`, both
+  // reading the retort's writes. The card states no city race. A Fantastic generic unit is never
+  // city-built, so neither block reaches it.
+  if (contextValueIsActive(marked.artificer) && identity.race === 'Special' && !identity.fantastic
+      && mechanicalInnate) {
+    reasons.push('T04: Artificer on a generic unit converted to the training city race after the retort block');
+  }
+  return reasons;
+}
 function modernC12Evidence(version, key) {
   const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   return `Reference docs/Script source/${source}/spells.ini; ` + (key === 'rebuild'
@@ -2558,6 +2646,9 @@ function selectUnitCastExecution(input) {
   // T03: a marked Natural Selection resource, Malnourished, Uphill Battle or Favored Terrain.
   const warlordT03Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     warlordT03KeyInScope(input.version, 'markedAbilities', key) && warlordT03ValueStated(key, value));
+  // T04: a marked Artificer retort, Outlander owner or one of its five research states.
+  const warlordT04Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    warlordT04KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const protection = ['trueSight', 'bless', 'holyArmor', 'invulnerability']
     .some(key => input.markedAbilities?.[key]);
   const eyeOfHeaven = isWarlordVersion(input.version)
@@ -2738,7 +2829,7 @@ function selectUnitCastExecution(input) {
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
-    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain
+    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -2875,6 +2966,9 @@ function unitCastDomain(input) {
       // T03: Natural Selection, Malnourished, Uphill Battle and Favored Terrain. What still refuses
       // a stated one is `warlordT03Refusals`, below the loop.
       if (warlordT03KeyInScope(input.version, source, key)) continue;
+      // T04: Artificer, the Outlander owner and five research states. What still refuses a stated
+      // one is `warlordT04Refusals`, below the loop.
+      if (warlordT04KeyInScope(input.version, source, key)) continue;
       if (source === 'markedAbilities' && key === 'holyArms') continue;
       if (dos && dosAuraAbilityKeyInScope(input.version, source, key)) continue;
       // G01.D: the marked prayers, Eternal Night and CoM 1's Supreme Light. Their three sibling
@@ -3025,6 +3119,7 @@ function unitCastDomain(input) {
   // which is what leaves the stated hero level/material fields to T07.Dh and T07.Mh.
   reasons.push(...warlordT02Refusals(input, identity));
   reasons.push(...warlordT03Refusals(input, identity));
+  reasons.push(...warlordT04Refusals(input, identity));
   for (const key of LOADOUT_KEYS) {
     if (!loadoutValueStated(input[key])) continue;
     if (loadoutKeyInScope(input.version, key)) continue;
@@ -5735,7 +5830,7 @@ function qualifyUnitCastInputs(input, program) {
     ...DOS_AURA_CONTEXT_KEYS]);
   // These are the explicitly inspected producer families. Unknown census producers are
   // unresolved, even if a future origin-table addition happens to name an inactive input.
-  const excludedProducer = producer => /^(step:(?:b:marionette:|training:(?:armorclad|militaryDrilling|energyCannon|temporalDrive|powerEngine|magitekScience)|d:(?:blazeOfGlory|energyWeaponry|fortification|rust|pneumaField|venom)|b:(?:insulation|divineProtection|magitekEngine|eyeOfHeaven|bombsGrenades)|c:trueSight)|postChain:apply(?:HierophanyAbilityStrip|AngelicGuardiansEffects)|grant:the item-power loop sets U.darkforce)/.test(producer);
+  const excludedProducer = producer => /^(step:(?:b:marionette:|training:(?:militaryDrilling|energyCannon|temporalDrive)|d:(?:blazeOfGlory|energyWeaponry|fortification|rust|venom)|b:(?:insulation|divineProtection|eyeOfHeaven|bombsGrenades)|c:trueSight)|postChain:apply(?:HierophanyAbilityStrip|AngelicGuardiansEffects)|grant:the item-power loop sets U.darkforce)/.test(producer);
   for (const cell of castInputCells(input)) {
     if (domain.reasons.length) {
       program.coverage[cell.key] = { evidence, owner: 'F279.4 / assigned migration owners',
@@ -5786,8 +5881,8 @@ function qualifyUnitCastInputs(input, program) {
       }
       // T02. Each of these rows is its creation block's writes alone: live and run by
       // `pilot.prepare` into the permanent record when a control opening one of the blocks is
-      // marked, inert when none is. Military Workshop's row also admits Rocketry and the Outlander
-      // reform, and neither is inside the domain, so a qualified run reaching here has neither.
+      // marked, inert when none is. Military Workshop's row also admits Rocketry under the Outlander
+      // owner, and Rocketry is not inside the domain, so a qualified run reaching here has none.
       if (isWarlordVersion(input.version)
           && cell.producers.every(producer => producer in WARLORD_T02_PRODUCERS)) {
         const live = cell.producers.some(producer => warlordT02ValueStated(
@@ -5795,6 +5890,23 @@ function qualifyUnitCastInputs(input, program) {
         const t02Evidence = 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS';
         program.coverage[cell.key] = live ? { implemented: true, evidence: t02Evidence }
           : { evidence: t02Evidence, excludes: () => true };
+        continue;
+      }
+      // T04. The five research producers' rows, alone or beside producers the rows above already
+      // leave inert (`excludedProducer`): live and run on the native path - `pilot.prepare` for the
+      // three `training` writes, every pass for `b:magitekEngine` and `d:pneumaField` - when the
+      // research marks opening the step are stated under an Outlander owner, inert when not.
+      if (isWarlordVersion(input.version)
+          && cell.producers.some(producer => producer in WARLORD_T04_PRODUCERS)
+          && cell.producers.every(producer => producer in WARLORD_T04_PRODUCERS
+            || excludedProducer(producer))) {
+        const live = cell.producers.find(producer => producer in WARLORD_T04_PRODUCERS
+          && warlordT04ProducerLive(input, producer));
+        const t04Evidence = live
+          ? WARLORD_T04_EVIDENCE[WARLORD_T04_PRODUCERS[live].at(-1)]
+          : 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS';
+        program.coverage[cell.key] = live ? { implemented: true, evidence: t04Evidence }
+          : { evidence: t04Evidence, excludes: () => true };
         continue;
       }
       // T03. Malnourished's row is its famine-block write alone: live and run by `pilot.prepare`
@@ -6301,6 +6413,11 @@ function qualifyUnitCastInputs(input, program) {
       // T03: the script block each city or battle fact opens; its writes are cited at their steps.
       program.coverage[cell.key] = { implemented: true,
         evidence: WARLORD_T03_EVIDENCE[cell.key.split(':')[1]] };
+    } else if (cell.category === 'markedAbilities'
+        && warlordT04KeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
+      // T04: the script block each owner fact opens; its writes are cited at their steps.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: WARLORD_T04_EVIDENCE[cell.key.split(':')[1]] };
     } else if (cell.category === 'markedAbilities'
         && warlordT01KeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
       // T01: the script block each city fact stands for; the write it makes is cited at its step.

@@ -2221,6 +2221,141 @@ function runCastExecutionChecks(ctx) {
         `T03: after a second pass ${field} still equals the single flat derivation`);
     }
   }
+  // T04. Artificer, the Outlander owner and five research states. The retort and the Armorclad,
+  // Heat Power Engine and Magitek Science arms are `CreateUnit.CAS` creation writes; Battle Armor,
+  // Magitek Engineering and Pneuma Reactor are selector-0 writes every recalculation repeats. What a
+  // preset cannot see: which cards qualify, which record each write lands on, and that
+  // recalculation neither replays the creation writes nor accumulates the others.
+  {
+    const version = 'com2_warlord_1.5.12.9';
+    const mech = { mechanical: true };
+    const ow = { outlanderWizard: true };
+    const alone = { outlanderWizard: ow, artificer: { artificer: true },
+      armorcladReform: { ...ow, armorcladReform: true }, heatPowerEngine: { ...ow, heatPowerEngine: true },
+      magitekEngineering: { ...ow, heatPowerEngine: true, magitekEngineering: true },
+      magitekScience: { ...ow, armorcladReform: true, magitekScience: true },
+      pneumaReactor: { ...ow, pneumaReactor: true } };
+    const qualification = card => ctx.selectUnitCastExecution(baseUnitInput({ version, ...card }))
+      .qualification();
+    for (const [key, marked] of Object.entries(alone)) {
+      const input = baseUnitInput({ version, race: 'Barbarian', innateAbilities: mech, markedAbilities: marked });
+      assertEqual(ctx.selectUnitCastExecution(input).qualification().mode, 'cast',
+        `T04: ${key} selects and qualifies native execution`);
+      assertEqual(ctx.unitCastRequests(input).length, 0, `T04: ${key} constructs no cast request`);
+    }
+    const refused = (label, card, reason) => {
+      const q = qualification(card);
+      assertEqual(q.mode, 'flat', `T04: ${label} stays flat`);
+      assert(q.cells.some(cell => String(cell.reason || '').includes(reason)),
+        `T04: ${label} names its refusal (${reason})`);
+    };
+    refused('Armorclad on a permanently Fantastic Mechanical unit', { unitType: 'fantastic_nature',
+      innateAbilities: mech, markedAbilities: alone.armorcladReform },
+    'armorcladReform on a permanently Fantastic Mechanical unit');
+    refused('Heat Power Engine on a unit Rebuild made Mechanical', { race: 'Barbarian',
+      markedAbilities: { ...alone.heatPowerEngine, rebuild: true } },
+    'heatPowerEngine on a unit Rebuild made Mechanical');
+    refused('Pneuma Reactor on an Undead unit', { race: 'Barbarian', innateAbilities: { undead: true },
+      markedAbilities: alone.pneumaReactor }, 'pneumaReactor on an Undead unit');
+    refused('Artificer on a generic Mechanical unit', { race: 'Special', innateAbilities: mech,
+      markedAbilities: alone.artificer }, 'Artificer on a generic unit converted');
+    // The creation route alone is closed on these, so they qualify: a unit Mechanical from its
+    // template and Rebuilt later, the retort over Rebuild (F208), and research without an owner.
+    for (const [label, card] of [
+      ['Armorclad on a Mechanical unit also Rebuilt', { race: 'Barbarian', innateAbilities: mech,
+        markedAbilities: { ...alone.armorcladReform, rebuild: true } }],
+      ['Artificer over Rebuild', { race: 'Barbarian', markedAbilities: { artificer: true, rebuild: true } }],
+      ['research without an Outlander owner', { race: 'Barbarian', innateAbilities: mech,
+        markedAbilities: { armorcladReform: true, pneumaReactor: true } }],
+      ['Artificer on a Fantastic generic unit', { race: 'Special', unitType: 'fantastic_nature',
+        innateAbilities: mech, markedAbilities: alone.artificer }],
+    ]) assertEqual(qualification(card).mode, 'cast', `T04: ${label} qualifies`);
+    // F341: the retort is a creation grant, and Fantastic units cannot be built in a city. On a
+    // Fantastic Mechanical card it runs native and writes nothing.
+    const t04Digest = card => {
+      const d = ctx.deriveUnitStats(baseUnitInput({ version, atk: 2, def: 3, res: 3,
+        modernAttacks: { ranged: { strength: 3, type: 'missile' } }, ...card }));
+      const marked = card.markedAbilities || {};
+      return { mode: d.castExecution.mode, digest: JSON.stringify([d.atk, d.def, d.res, d.hp,
+        d.toBlk, d.weaponMaterial, presentKeys(d.abilities, marked), presentKeys(d.modernAttacks, {})]) };
+    };
+    const fantasticMech = { unitType: 'fantastic_nature', innateAbilities: mech };
+    const artificerFantastic = t04Digest({ ...fantasticMech, markedAbilities: alone.artificer });
+    assertEqual(artificerFantastic.mode, 'cast', 'F341: Artificer on a permanently Fantastic unit runs native');
+    assertEqual(artificerFantastic.digest, t04Digest(fantasticMech).digest,
+      'F341: Artificer on a permanently Fantastic unit writes nothing');
+    // Producer rows: live when the research opening the step is stated under an owner.
+    const origins = evalInContext(ctx, 'ABILITY_KEY_ORIGINS');
+    const rowOf = (key, producer) => `producer:${key}:${origins[key]
+      .findIndex(row => row.producers.includes(producer))}`;
+    const rowStatus = (marked, key) => qualification({ race: 'Barbarian', innateAbilities: mech,
+      markedAbilities: marked }).cells.find(cell => cell.key === key).status;
+    for (const [key, producer, marked] of [
+      ['armorclad', 'step:training:armorclad', alone.armorcladReform],
+      ['powerEngine', 'step:training:powerEngine', alone.heatPowerEngine],
+      ['resistMagic', 'step:training:magitekScience', alone.magitekScience],
+      ['largeShield', 'step:b:magitekEngine', alone.magitekEngineering],
+      ['lifeSteal', 'step:d:pneumaField', alone.pneumaReactor],
+    ]) {
+      assertEqual(rowStatus(marked, rowOf(key, producer)), 'qualified',
+        `T04: the ${producer} row is live when its research is stated`);
+      assertEqual(rowStatus(ow, rowOf(key, producer)), 'inapplicable',
+        `T04: the ${producer} row is inert under the owner alone`);
+    }
+    // One creation, many passes.
+    const supplied = baseUnitInput({ version, race: 'Barbarian', atk: 2, def: 3, res: 5,
+      innateAbilities: { ...mech, lifeSteal: -1 }, markedAbilities: {
+        ...ow, artificer: true, armorcladReform: true, heatPowerEngine: true,
+        magitekEngineering: true, magitekScience: true, pneumaReactor: true } });
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    program.initialize(state);
+    const applied = id => state.executionTrace.materialize()
+      .filter(event => event.id === id && event.status === 'applied');
+    const creation = ['artificer', 'powerEngine', 'armorclad', 'magitekScience'];
+    for (const id of creation) {
+      assertEqual(applied(id).length, 1, `T04: ${id} is written once`);
+      assertEqual(applied(id)[0].destination, 'BaseUnits[0]', `T04: ${id} writes the permanent record`);
+    }
+    for (const id of ['magitekEngine', 'pneumaField']) {
+      assertEqual(applied(id).length, 1, `T04: the initial pass runs ${id} once`);
+      assertEqual(applied(id)[0].destination, 'Units[0]', `T04: ${id} writes the calculated record`);
+    }
+    const base = state.persistent.units[0];
+    assertEqual(base.def, 10, 'T04: BaseUnits armor is 3 + 1 (Artificer) + 6 (Armorclad)');
+    assert(base.armorclad && base.powerEngine && base.EnchantmentFlags.EncResistMagic,
+      'T04: BaseUnits carries the Armorclad, Power Engine and Resist Magic grants');
+    assertEqual(base.attackflags.lifestealvalue, -1, 'T04: BaseUnits keeps the template Life Steal');
+    const current = state.calculated.units[0];
+    assertEqual(current.toBlk - base.toBlk, 20,
+      'T04: only the calculated record carries Magitek Engineering +20 To Defend');
+    assertEqual(current.attackflags.lifestealvalue, -1 - Math.trunc(7 / 2),
+      'T04: Pneuma Field reads the calculated Resistance 5 + 2 and writes the global attack flag record');
+    ctx.runModernRecalculation(state, program.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    for (const id of creation) assertEqual(applied(id).length, 1, `T04: recalculation does not replay ${id}`);
+    for (const id of ['magitekEngine', 'pneumaField']) {
+      assertEqual(applied(id).length, 2, `T04: each recalculation pass runs ${id} once`);
+    }
+    assertEqual(state.calculated.units[0].attackflags.lifestealvalue, -4,
+      'T04: the second pass derives Pneuma Field from the copy, not from the first pass write');
+    const published = program.publish(state, supplied);
+    const flat = ctx.prepareUnitStatCalculation(supplied).runFlat();
+    for (const field of ['atk', 'def', 'res', 'rtb', 'toHitMelee', 'toHitRtb', 'toBlock', 'weaponMaterial']) {
+      assertEqual(published[field], flat[field],
+        `T04: after a second pass ${field} still equals the single flat derivation`);
+    }
+    assertEqual(published.abilities.lifeSteal, flat.abilities.lifeSteal,
+      'T04: the published Life Steal equals the flat derivation');
+    // Battle Armor on a non-Mechanical unit: calculated only, and not accumulated.
+    const armor = baseUnitInput({ version, race: 'Barbarian', def: 3, markedAbilities: alone.armorcladReform });
+    const armorProgram = ctx.buildUnitCastProgram(version);
+    const armorState = ctx.createCastState(version, armorProgram.prepare(armor));
+    armorProgram.initialize(armorState);
+    assertEqual(armorState.calculated.units[0].def - armorState.persistent.units[0].def, 3,
+      'T04: Battle Armor +3 is on the calculated record only');
+    ctx.runModernRecalculation(armorState, armorProgram.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    assertEqual(armorState.calculated.units[0].def, 6, 'T04: Battle Armor does not accumulate across passes');
+  }
   // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
   // rather than numeric: none of the four is a unit cast, none has a record carrier, and every
   // writer they have was already positioned. What the row moves is which runs qualify, and a

@@ -1599,11 +1599,16 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // is what settles the Rebuild case: `CreateUnit.CAS` runs once, when the city builds the unit,
   // and Rebuild is cast on a unit that already exists, so this gate never saw the later
   // `buffs:rebuild` write and a Rebuilt unit takes no part of the retort's package (F208).
+  // The block reads the producing city's owner (`CreateUnit.CAS~"W=CITYOWNER(C);"`), and
+  // Fantastic units cannot be built in a city (CLAUDE.md, F341), so the step also carries the
+  // permanent Fantastic term at its own rank. The retort's one other entrance, the Air Support
+  // Doctrine summon branch (`OLSpell.CAS`, `COSpell.CAS`), clears the drone's Fantastic flag first
+  // and is not modelled (T04).
   if (isWarlord && hasAbil(abilities, 'artificer')) {
     // PROVENANCE[artificer]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:12:bcf7fbdc48f5aef331e51d9d
     abilityStep('artificer', 'training',
       { writes: ['atk', 'def', 'res', 'weaponMaterial', ...attackWrites],
-        when: u => !!u.mechanical,
+        when: u => !!u.mechanical && !u.fantastic,
         apply: (u, ctx) => {
           // The Magic Weapons half is the block's first line,
           // `SETENCHANTMENTFLAG(U,EncMagic,1,1)` (CreateUnit.CAS!NOLOGISTIC!+9 "SETENCHANTMENTFLAG(U,EncMagic,1,1);") — a write to

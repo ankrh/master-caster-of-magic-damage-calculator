@@ -931,6 +931,13 @@ definePresets({
     b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
+  artificerFantasticRefusedWarlord: {
+    desc: 'Negative claim, and the absence is the rule under test: the retort block reads the owner of the producing city, and Fantastic units cannot be built in a city (CLAUDE.md, F341; T04), so a permanently Fantastic Mechanical unit takes none of the package. atk 1, 100% hit vs 0 def → 1 dmg; artificerMechanicalMeleeWarlord differs only in unitType and reads 2.',
+    version: V_WARLORD,
+    a: { unitType:'fantastic_nature', atk:1, hitChance:70, hp:10, abilities: { artificer: true, mechanical: true } },
+    b: { race: 'Barbarian', hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
   artificerNoBonusForNonMechanicalWarlord: {
     desc: 'Artificer (Warlord): non-mechanical unit gets no bonus. atk 1, 100% hit vs 0 def → 1 dmg (not 2)',
     version: V_WARLORD,
