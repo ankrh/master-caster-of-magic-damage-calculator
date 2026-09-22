@@ -360,6 +360,9 @@ one enchantment is attempted applied across a whole filter, and it must land on 
 and not the rest, which a disabled control could not express. The only controls disabled are those
 a roster unit selection locks.
 
+A condition that always applies equally to both sides, or always to the tactical attacker, or always
+to the tactical defender, is a control in the globals frame, not on the unit card.
+
 Warlord's Wall of Fire is one city enchantment with two separately stated effects, and the page
 offers a control for each: the `wallOfFire` global states that this click is a melee attack
 crossing into the city, which burns the attacking side, and the per-unit `wallOfFireBoost` mark
@@ -419,6 +422,10 @@ The calculator representation of the unit properties should very closely match t
 Likewise, the way that the calculator should calculate the effect of enchantments and conditions on unit stats should very closely follow the sequence that the binaries follow, with the addition of judgment calls we've made regarding the most likely ordering where spell casts and immunities interact. For example, a unit that has both magic immunity and mind storm marked is assumed to have had magic immunity before the mind storm spell was attempted against the unit, in which case the mind storm would fail to apply.
 
 Generally, the calculator should assume that unit curses have succeeded their resistance roll against the unit and have successfully landed, except in cases like the above where an immunity would guarantee that a unit cannot have become affected by that curse. Resistance rolls that are part of an attack such as Poison Touch, Stoning, Death Gaze, Life Steal are modelled exactly, and resistance granted or imposed by a landed effect still modifies the stat.
+
+A spell that can be cast in combat but not overland is modelled as a combat cast. The calculation
+always assumes tactical combat: an engine or script test of whether the battle is tactical combat is
+taken as true.
 
 Hero equipment is intended to be implemented after all other aspects of the calculator are functioning.
 
