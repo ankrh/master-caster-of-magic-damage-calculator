@@ -825,6 +825,7 @@ const TEST_TREE = [
           'naturalSelectionWildGameThrownNoBonusWarlord',
           'naturalSelectionNightshadeWarlord',
           'naturalSelectionPowerMineralsWarlord',
+          'naturalSelectionNightshadeReplacesPowerMineralsWarlord',
         ],
       },
       {

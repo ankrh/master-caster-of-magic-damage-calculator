@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 760" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <title>T03 terrain and resource modifiers: execution flow</title>
+  <style>
+    .box { fill: #f4f6fa; stroke: #4a5a78; stroke-width: 1.4; }
+    .new { fill: #e6f4ea; stroke: #2e7d32; stroke-width: 1.8; }
+    .refuse { fill: #fdecea; stroke: #c62828; stroke-width: 1.6; }
+    .fallback { fill: #fff; stroke: #c62828; stroke-width: 1.8; stroke-dasharray: 7 5; }
+    .h { font-weight: 600; font-size: 14px; }
+    .s { font-size: 12px; fill: #333; }
+    .note { font-size: 12px; fill: #555; font-style: italic; }
+    line, path { stroke: #4a5a78; stroke-width: 1.4; fill: none; marker-end: url(#a); }
+    .red { stroke: #c62828; }
+  </style>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a5a78" stroke="none"/></marker></defs>
+
+  <text x="20" y="30" font-size="18" font-weight="700">T03: Warlord terrain and resource modifiers (cast_execution.js)</text>
+  <text x="20" y="50" class="note">Green = added or changed in T03. Red = refusal. Dashed red = F279.5-owned flat fallback, scheduled for removal.</text>
+
+  <rect x="20" y="70" width="330" height="90" class="new" rx="6"/>
+  <text x="32" y="92" class="h">selectUnitCastExecution(input)</text>
+  <text x="32" y="112" class="s">new warlordT03Domain: any stated T03 mark</text>
+  <text x="32" y="130" class="s">(warlordT03KeyInScope + warlordT03ValueStated;</text>
+  <text x="32" y="148" class="s">counts 0 / '0' are not stated) selects buildUnitCastProgram</text>
+
+  <rect x="400" y="70" width="330" height="90" class="new" rx="6"/>
+  <text x="412" y="92" class="h">qualifyUnitCastInputs → unitCastDomain</text>
+  <text x="412" y="112" class="s">T03 keys skipped in the reasons loop;</text>
+  <text x="412" y="130" class="s">reasons.push(...warlordT03Refusals(input, identity))</text>
+  <text x="412" y="148" class="s">after warlordT02Refusals</text>
+
+  <rect x="780" y="70" width="300" height="150" class="refuse" rx="6"/>
+  <text x="792" y="92" class="h">warlordT03Refusals (Natural Selection only)</text>
+  <text x="792" y="114" class="s">1. permanently Fantastic card: calculator's</text>
+  <text x="792" y="130" class="s">   !u.fantastic gate, no script counterpart</text>
+  <text x="792" y="150" class="s">2. Wild game on a generic (Special) card:</text>
+  <text x="792" y="166" class="s">   RNG read after the city-race conversion</text>
+  <text x="792" y="186" class="s">3. nightshade / powerMinerals not a</text>
+  <text x="792" y="202" class="s">   non-negative integer count</text>
+
+  <rect x="400" y="190" width="330" height="110" class="new" rx="6"/>
+  <text x="412" y="212" class="h">coverage cells</text>
+  <text x="412" y="232" class="s">markedAbilities:&lt;T03 key&gt; → implemented,</text>
+  <text x="412" y="250" class="s">  evidence WARLORD_T03_EVIDENCE[key]</text>
+  <text x="412" y="270" class="s">producer:malnourished:0 → live when marked, else</text>
+  <text x="412" y="288" class="s">  inapplicable (removed from excludedProducer)</text>
+
+  <line x1="350" y1="115" x2="398" y2="115"/>
+  <line x1="730" y1="115" x2="778" y2="115"/>
+  <line x1="565" y1="160" x2="565" y2="188"/>
+
+  <rect x="20" y="190" width="330" height="110" class="fallback" rx="6"/>
+  <text x="32" y="212" class="h" fill="#c62828">flat fallback: prepareUnitStatCalculation().runFlat()</text>
+  <text x="32" y="232" class="s">any reason or unresolved cell → whole run flat</text>
+  <text x="32" y="250" class="s">same positioned steps, same numbers</text>
+  <text x="32" y="270" class="s">Deliberate deviation "temporary whole-run</text>
+  <text x="32" y="288" class="s">execution selection"; removal owned by F279.5</text>
+  <path class="red" d="M780,200 C700,330 420,330 352,260"/>
+
+  <rect x="20" y="340" width="520" height="190" class="box" rx="6"/>
+  <text x="32" y="362" class="h">pilot.prepare → BaseUnits[0]  (CreateUnit.CAS, selector ABase, once)</text>
+  <text x="32" y="384" class="s">training:survivalInstinctToBlock (unchanged)</text>
+  <text x="32" y="402" class="s">training:naturalSelection:powerMinerals   res += OREPOWER</text>
+  <text x="32" y="420" class="s">training:naturalSelection:nightshade      res += n − OREPOWER  (one RESIST snapshot)</text>
+  <text x="32" y="438" class="s">training:naturalSelection:wildGame        ranged channel +1 if RNG &gt; 0</text>
+  <text x="32" y="456" class="s">training:naturalSelection:coal / :iron    atk +1 / def +1</text>
+  <text x="32" y="474" class="s">training:pillarOfFaith, :lucky (T02)</text>
+  <text x="32" y="492" class="s">training:malnourished                     atk −1, def −2</text>
+  <text x="32" y="516" class="note">Step bodies unchanged; T03 only admits them to the native path.</text>
+
+  <rect x="580" y="340" width="500" height="190" class="box" rx="6"/>
+  <text x="592" y="362" class="h">runModernRecalculation (every pass)</text>
+  <text x="592" y="384" class="s">a: baseCopyAndMerge  Units[0] := BaseUnits[0]</text>
+  <text x="592" y="402" class="s">   (creation writes inherited, never replayed)</text>
+  <text x="592" y="424" class="s">b: uphillBattle   Units[0]: res +1, toHit +10, toBlk +10</text>
+  <text x="592" y="442" class="s">   (UnitCalcPre.CAS SCORINGOPTION(SUphillBattle))</text>
+  <text x="592" y="464" class="s">d: favoredTerrain Units[0]: def +1, toHit +5 (x2 Tactician)</text>
+  <text x="592" y="482" class="s">   (UnitCalc.CAS Terrain bonus module)</text>
+  <text x="592" y="504" class="s">e: clamps (floors Malnourished melee at 0)</text>
+  <line x1="540" y1="435" x2="578" y2="435"/>
+
+  <rect x="300" y="570" width="500" height="70" class="box" rx="6"/>
+  <text x="312" y="592" class="h">program.publish → deriveUnitStats result</text>
+  <text x="312" y="612" class="s">Checked: 980 probe cards and 23/25 corpus sides give the same</text>
+  <text x="312" y="628" class="s">published stats natively as on the flat path</text>
+  <line x1="830" y1="530" x2="700" y2="568"/>
+
+  <rect x="20" y="660" width="1060" height="84" class="box" rx="6"/>
+  <text x="32" y="682" class="h">Unresolved, not filled with defaults (see REPORT.T03.md)</text>
+  <text x="32" y="702" class="s">• Favored Terrain premise: the roster build product carries no Forester / Mountaineer / Waterwalking, so a card on a unit with none of them is not refused.</text>
+  <text x="32" y="720" class="s">• Upper bound of the OREINRANGE counts (city catchment size, compiled) is not established; any non-negative integer qualifies.</text>
+  <text x="32" y="738" class="s">• Wild game's AForester and the SHunter / SGiantStrength / SToughSkin / SNaturalResist / SImmunized / SMalnourished custom stats are not written: no modelled reader.</text>
+</svg>

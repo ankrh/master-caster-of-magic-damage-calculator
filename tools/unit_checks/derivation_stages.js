@@ -2068,6 +2068,93 @@ function runCastExecutionChecks(ctx) {
     assertEqual(published.modernRiderRecords.global.poisonvalue, 2,
       'T02: the recalculated record keeps the creation poison');
   }
+  // T03. Natural Selection's five resources and Malnourished are `CreateUnit.CAS` creation writes;
+  // Uphill Battle (`UnitCalcPre.CAS`) and Favored Terrain (`UnitCalc.CAS`) are selector-0 writes
+  // every recalculation repeats. What a preset cannot see: which cards qualify, which record each
+  // write lands on, and that recalculation neither replays the creation writes nor keeps the others.
+  {
+    const version = 'com2_warlord_1.5.12.9';
+    const ranged = { ranged: { strength: 3, type: 'missile' } };
+    const alone = { coal: true, iron: true, wildGame: true, nightshade: 2, powerMinerals: 2,
+      malnourished: true, uphillBattle: true, favoredTerrain: true };
+    for (const [key, value] of Object.entries(alone)) {
+      const input = baseUnitInput({ version, race: 'Barbarian', modernAttacks: ranged,
+        markedAbilities: { [key]: value } });
+      assertEqual(ctx.selectUnitCastExecution(input).qualification().mode, 'cast',
+        `T03: ${key} alone selects and qualifies native execution`);
+      assertEqual(ctx.unitCastRequests(input).length, 0, `T03: ${key} constructs no cast request`);
+    }
+    const qualification = card => ctx.selectUnitCastExecution(baseUnitInput({ version, ...card }))
+      .qualification();
+    const refused = (label, card, reason) => {
+      const q = qualification(card);
+      assertEqual(q.mode, 'flat', `T03: ${label} stays flat`);
+      assert(q.cells.some(cell => String(cell.reason || '').includes(reason)),
+        `T03: ${label} names its refusal (${reason})`);
+    };
+    refused('Natural Selection on a permanently Fantastic unit', { unitType: 'fantastic_nature',
+      markedAbilities: { coal: true } }, 'Natural Selection Fantastic gate');
+    refused('Wild game on a generic unit', { race: 'Special', modernAttacks: ranged,
+      markedAbilities: { wildGame: true } }, 'Wild game RNG>0 read after the generic unit');
+    refused('a fractional Nightshade count', { race: 'Barbarian',
+      markedAbilities: { nightshade: 2.5 } }, 'nightshade 2.5 is not a non-negative integer count');
+    refused('a negative Power minerals value', { race: 'Barbarian',
+      markedAbilities: { powerMinerals: -1 } }, 'powerMinerals -1 is not a non-negative integer count');
+    // The script carries no Fantastic or race gate on these, and neither does the calculator.
+    for (const key of ['malnourished', 'uphillBattle', 'favoredTerrain']) {
+      assertEqual(qualification({ unitType: 'fantastic_nature', markedAbilities: { [key]: true } }).mode,
+        'cast', `T03: ${key} on a permanently Fantastic unit qualifies`);
+    }
+    assertEqual(qualification({ race: 'Special', markedAbilities: { coal: true } }).mode, 'cast',
+      'T03: Coal on a generic unit qualifies (its write reads no field the conversion sets)');
+    // Malnourished's producer row: live when marked, inapplicable otherwise.
+    const malRow = `producer:malnourished:${evalInContext(ctx, 'ABILITY_KEY_ORIGINS').malnourished
+      .findIndex(row => row.producers.includes('step:training:malnourished'))}`;
+    const rowStatus = card => qualification(card).cells.find(cell => cell.key === malRow).status;
+    assertEqual(rowStatus({ race: 'Barbarian', markedAbilities: { malnourished: true } }), 'qualified',
+      'T03: the Malnourished training row is live when marked');
+    assertEqual(rowStatus({ race: 'Barbarian', markedAbilities: { coal: true } }), 'inapplicable',
+      'T03: the Malnourished training row is inert when unmarked');
+    // One creation, many passes.
+    const supplied = baseUnitInput({ version, race: 'Barbarian', atk: 3, def: 3, res: 3,
+      modernAttacks: ranged, markedAbilities: { ...alone, nightshade: 1 } });
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    program.initialize(state);
+    const applied = id => state.executionTrace.materialize()
+      .filter(event => event.id === id && event.status === 'applied');
+    const creation = ['naturalSelection:powerMinerals', 'naturalSelection:nightshade',
+      'naturalSelection:wildGame', 'naturalSelection:coal', 'naturalSelection:iron', 'malnourished'];
+    for (const id of creation) {
+      assertEqual(applied(id).length, 1, `T03: ${id} is written once`);
+      assertEqual(applied(id)[0].destination, 'BaseUnits[0]', `T03: ${id} writes the permanent record`);
+    }
+    for (const id of ['uphillBattle', 'favoredTerrain']) {
+      assertEqual(applied(id).length, 1, `T03: the initial pass runs ${id} once`);
+      assertEqual(applied(id)[0].destination, 'Units[0]', `T03: ${id} writes the calculated record`);
+    }
+    const base = state.persistent.units[0];
+    // Nightshade's write replaces Power minerals' (both read the one RESIST snapshot): 3 + 1.
+    assertEqual(base.res, 4, 'T03: BaseUnits Resistance is the Nightshade write, not both');
+    assertEqual(base.atk, 3, 'T03: BaseUnits melee is 3 + 1 (Coal) - 1 (Malnourished)');
+    assertEqual(base.def, 2, 'T03: BaseUnits armor is 3 + 1 (Iron) - 2 (Malnourished)');
+    const current = state.calculated.units[0];
+    assertEqual(current.toHit - base.toHit, 15,
+      'T03: only the calculated record carries Uphill +10 and Favored +5 To Hit');
+    assertEqual(current.toBlk - base.toBlk, 10, 'T03: only the calculated record carries Uphill +10 To Defend');
+    assertEqual(current.res - base.res, 1, 'T03: only the calculated record carries Uphill +1 Resistance');
+    ctx.runModernRecalculation(state, program.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    for (const id of creation) assertEqual(applied(id).length, 1, `T03: recalculation does not replay ${id}`);
+    for (const id of ['uphillBattle', 'favoredTerrain']) {
+      assertEqual(applied(id).length, 2, `T03: each recalculation pass runs ${id} once`);
+    }
+    const published = program.publish(state, supplied);
+    const flat = ctx.prepareUnitStatCalculation(supplied).runFlat();
+    for (const field of ['atk', 'def', 'res', 'rtb', 'toHitMelee', 'toHitRtb', 'toBlock']) {
+      assertEqual(published[field], flat[field],
+        `T03: after a second pass ${field} still equals the single flat derivation`);
+    }
+  }
   // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
   // rather than numeric: none of the four is a unit cast, none has a record carrier, and every
   // writer they have was already positioned. What the row moves is which runs qualify, and a

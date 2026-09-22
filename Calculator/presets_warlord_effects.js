@@ -1221,6 +1221,13 @@ definePresets({
     b: { race: 'Barbarian', def:4, toBlkMod:70, res:3, hp:10, abilities: { powerMinerals: 2 } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 5.000 },
   },
+  naturalSelectionNightshadeReplacesPowerMineralsWarlord: {
+    desc: 'Natural Selection Power minerals 2 with Nightshade 1 (Warlord): the block reads `RESIST=GETSTAT(U,SResist,ABase)` once, then writes `RESIST+OREPOWER` and after it `RESIST+(1*(OREINRANGE(C,OreNightshade))` (CreateUnit.CAS), so the Nightshade write replaces the mineral bonus. res 3 + 1 = 4. Death Touch 0 vs res 4 → 0.6 × 10 hp = 6.0 (the two bonuses stacking, res 6 → 4.0; Power minerals alone, res 5 → 5.0). Melee atk 1 fully blocked by armor 4.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { deathTouch: 0 } },
+    b: { race: 'Barbarian', def:4, toBlkMod:70, res:3, hp:10, abilities: { powerMinerals: 2, nightshade: 1 } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 4.899 },
+  },
 
   // --- Survival Instinct +To Block (Warlord recruitment bonus: +N% To Defend on normal units) ---
   survivalInstinctToBlockNormalWarlord: {

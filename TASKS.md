@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 35 | **T03** | terrain and resource statistic modifiers, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 36 | **T04** | Warlord engineering and attribute grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 37 | **T05** | Warlord weapon and military training, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 38 | **T06** | Warlord late engineering and support grants, modern. Exact cells/dependencies/acceptance in the filed plan. |

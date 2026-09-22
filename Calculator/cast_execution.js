@@ -1535,6 +1535,68 @@ function warlordT02Refusals(input, identity) {
   }
   return reasons;
 }
+// T03: Warlord's terrain and resource modifiers. **None of the eight is a cast**; each mark states
+// a fact about the unit's city or battle, and the writes are script blocks that fact opens.
+//
+// - Natural Selection's five resource controls and Malnourished are `CreateUnit.CAS` creation
+//   writes with selector `ABase`: the `HASGLOBAL(W,GENaturalSelection)` block's `OREINRANGE`
+//   arms and the famine block `IF (BASETURN()>0) %AND ( GETCITYDATA(C,CDFOOD) < 2*(POPUNITS(C)) )`.
+//   `pilot.prepare` runs their positioned `training:*` steps into `BaseUnits[0]` once, and later
+//   passes inherit them from the copy without replaying them.
+// - Uphill Battle is `UnitCalcPre.CAS`'s `SCORINGOPTION(SUphillBattle)` block and Favored Terrain
+//   `UnitCalc.CAS`'s Terrain bonus block, both selector 0: calculated writes each recalculation
+//   repeats, at `b:uphillBattle` and `d:favoredTerrain`.
+const WARLORD_T03_NATURAL_SELECTION_KEYS = Object.freeze(['powerMinerals', 'nightshade',
+  'wildGame', 'coal', 'iron']);
+const WARLORD_T03_COUNT_KEYS = Object.freeze(['powerMinerals', 'nightshade']);
+const WARLORD_T03_EVIDENCE = Object.freeze({
+  ...Object.fromEntries(WARLORD_T03_NATURAL_SELECTION_KEYS.map(key =>
+    [key, 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS'])),
+  malnourished: 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS',
+  uphillBattle: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS',
+  favoredTerrain: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS',
+});
+const WARLORD_T03_KEYS = Object.freeze(Object.keys(WARLORD_T03_EVIDENCE));
+function warlordT03KeyInScope(version, source, key) {
+  return isWarlordVersion(version) && source === 'markedAbilities' && WARLORD_T03_KEYS.includes(key);
+}
+// The two resource counts reach the input as a number or its string; zero is no resource.
+function warlordT03ValueStated(key, value) {
+  return WARLORD_T03_COUNT_KEYS.includes(key) ? contextValueStated(value) && Number(value) !== 0
+    : contextValueIsActive(value);
+}
+// The reasons a Warlord card stating a T03 key stays on the flat path, each a predicate the
+// calculator reads in place of the script's own and that is not shown to agree with it. Heroes are
+// refused earlier ("hero constructor and equipment"). Malnourished, Uphill Battle and Favored
+// Terrain carry no calculator gate the script lacks, so none of these applies to them.
+function warlordT03Refusals(input, identity) {
+  if (!isWarlordVersion(input.version)) return [];
+  const marked = input.markedAbilities || {};
+  const stated = WARLORD_T03_NATURAL_SELECTION_KEYS.filter(key =>
+    warlordT03ValueStated(key, marked[key]));
+  if (!stated.length) return [];
+  const reasons = [];
+  // The calculator withholds every Natural Selection write from a permanently Fantastic unit
+  // (`naturalSelectionEligibleAt`, `stats.js`); the `GENaturalSelection` block has no Fantastic
+  // test, and which permanently Fantastic units reach `CreateUnit.CAS` is not established.
+  if (identity.fantastic) {
+    reasons.push('T03: Natural Selection Fantastic gate the creation block does not carry');
+  }
+  // `RNG=GETSTAT(U,SRanged,ABase)` is read after the generic-unit conversion, whose Dark Elf arm
+  // rewrites `SRanged`; the card states no city race, so the Wild game test is not determined.
+  if (stated.includes('wildGame') && identity.race === 'Special') {
+    reasons.push('T03: Wild game RNG>0 read after the generic unit takes the training city race');
+  }
+  // `OREINRANGE` is a count of tiles. The calculator truncates or floors any other value.
+  for (const key of WARLORD_T03_COUNT_KEYS) {
+    if (!stated.includes(key)) continue;
+    const count = Number(marked[key]);
+    if (!Number.isInteger(count) || count < 0) {
+      reasons.push(`T03: ${key} ${marked[key]} is not a non-negative integer count`);
+    }
+  }
+  return reasons;
+}
 function modernC12Evidence(version, key) {
   const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   return `Reference docs/Script source/${source}/spells.ini; ` + (key === 'rebuild'
@@ -2467,6 +2529,9 @@ function selectUnitCastExecution(input) {
   // T02: a marked Military Workshop, unique building or Pillar of Faith selects on its own too.
   const warlordT02Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     warlordT02KeyInScope(input.version, 'markedAbilities', key) && warlordT02ValueStated(key, value));
+  // T03: a marked Natural Selection resource, Malnourished, Uphill Battle or Favored Terrain.
+  const warlordT03Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    warlordT03KeyInScope(input.version, 'markedAbilities', key) && warlordT03ValueStated(key, value));
   const protection = ['trueSight', 'bless', 'holyArmor', 'invulnerability']
     .some(key => input.markedAbilities?.[key]);
   const eyeOfHeaven = isWarlordVersion(input.version)
@@ -2647,7 +2712,7 @@ function selectUnitCastExecution(input) {
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
-    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain
+    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -2781,6 +2846,9 @@ function unitCastDomain(input) {
       // T02: Military Workshop, the six unique buildings and Pillar of Faith. What still refuses a
       // stated one is `warlordT02Refusals`, below the loop.
       if (warlordT02KeyInScope(input.version, source, key)) continue;
+      // T03: Natural Selection, Malnourished, Uphill Battle and Favored Terrain. What still refuses
+      // a stated one is `warlordT03Refusals`, below the loop.
+      if (warlordT03KeyInScope(input.version, source, key)) continue;
       if (source === 'markedAbilities' && key === 'holyArms') continue;
       if (dos && dosAuraAbilityKeyInScope(input.version, source, key)) continue;
       // G01.D: the marked prayers, Eternal Night and CoM 1's Supreme Light. Their three sibling
@@ -2930,6 +2998,7 @@ function unitCastDomain(input) {
   // block at all, and a hero, already outside this domain for the hero-constructor reason above —
   // which is what leaves the stated hero level/material fields to T07.Dh and T07.Mh.
   reasons.push(...warlordT02Refusals(input, identity));
+  reasons.push(...warlordT03Refusals(input, identity));
   for (const key of LOADOUT_KEYS) {
     if (!loadoutValueStated(input[key])) continue;
     if (loadoutKeyInScope(input.version, key)) continue;
@@ -5640,7 +5709,7 @@ function qualifyUnitCastInputs(input, program) {
     ...DOS_AURA_CONTEXT_KEYS]);
   // These are the explicitly inspected producer families. Unknown census producers are
   // unresolved, even if a future origin-table addition happens to name an inactive input.
-  const excludedProducer = producer => /^(step:(?:b:marionette:|training:(?:armorclad|militaryDrilling|energyCannon|temporalDrive|malnourished|powerEngine|magitekScience)|d:(?:blazeOfGlory|energyWeaponry|fortification|rust|pneumaField|venom)|b:(?:insulation|divineProtection|magitekEngine|eyeOfHeaven|bombsGrenades)|c:trueSight)|postChain:apply(?:HierophanyAbilityStrip|AngelicGuardiansEffects)|grant:the item-power loop sets U.darkforce)/.test(producer);
+  const excludedProducer = producer => /^(step:(?:b:marionette:|training:(?:armorclad|militaryDrilling|energyCannon|temporalDrive|powerEngine|magitekScience)|d:(?:blazeOfGlory|energyWeaponry|fortification|rust|pneumaField|venom)|b:(?:insulation|divineProtection|magitekEngine|eyeOfHeaven|bombsGrenades)|c:trueSight)|postChain:apply(?:HierophanyAbilityStrip|AngelicGuardiansEffects)|grant:the item-power loop sets U.darkforce)/.test(producer);
   for (const cell of castInputCells(input)) {
     if (domain.reasons.length) {
       program.coverage[cell.key] = { evidence, owner: 'F279.4 / assigned migration owners',
@@ -5700,6 +5769,15 @@ function qualifyUnitCastInputs(input, program) {
         const t02Evidence = 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS';
         program.coverage[cell.key] = live ? { implemented: true, evidence: t02Evidence }
           : { evidence: t02Evidence, excludes: () => true };
+        continue;
+      }
+      // T03. Malnourished's row is its famine-block write alone: live and run by `pilot.prepare`
+      // into the permanent record when the mark is stated, inert when it is not.
+      if (isWarlordVersion(input.version)
+          && cell.producers.every(producer => producer === 'step:training:malnourished')) {
+        program.coverage[cell.key] = input.markedAbilities?.malnourished
+          ? { implemented: true, evidence: WARLORD_T03_EVIDENCE.malnourished }
+          : { evidence: WARLORD_T03_EVIDENCE.malnourished, excludes: () => true };
         continue;
       }
       if (cell.producers.every(producer => ['step:c:fear:enchantment', 'step:c:immolation:enchantment', 'step:c:immolation:coldImmunity'].includes(producer))) {
@@ -6173,6 +6251,11 @@ function qualifyUnitCastInputs(input, program) {
       // T02: the creation block each city fact opens; the writes it makes are cited at their steps.
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS' };
+    } else if (cell.category === 'markedAbilities'
+        && warlordT03KeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
+      // T03: the script block each city or battle fact opens; its writes are cited at their steps.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: WARLORD_T03_EVIDENCE[cell.key.split(':')[1]] };
     } else if (cell.category === 'markedAbilities'
         && warlordT01KeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
       // T01: the script block each city fact stands for; the write it makes is cited at its step.
