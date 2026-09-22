@@ -1938,6 +1938,28 @@ const WARLORD_G07A_KEYS = Object.freeze(Object.keys(WARLORD_G07A_EVIDENCE));
 function warlordG07aKeyInScope(version, source, key) {
   return isWarlordVersion(version) && source === 'markedAbilities' && WARLORD_G07A_KEYS.includes(key);
 }
+// G07.b: Great Unbinding and Temporal Twist. **Neither is a unit cast**; each mark states that the
+// unit's *opponent* holds a global the scripts read for every enemy unit, and the write is the
+// block that read opens. Both are selector-0 writes each recalculation repeats, with no test of a
+// producing city, so neither is a creation grant.
+//
+// - Great Unbinding is `HASGLOBAL(OPPONENT,GEGreatUnbinding)`, `UnitCalcPre.CAS`'s `!NOTUNBINDING!`
+//   block after Eternal Night, at `b:greatUnbinding`. Its eligibility reads the live `FANTASTIC(U)`
+//   and the calculated `EncUndead`, Chaos Channels, `EncNecromancy`, `EncRevenant` and
+//   `EncVampirism` aggregates; its exemption reads the calculated `EncSpiritLink` aggregate.
+// - Temporal Twist is `HASCOMBATGLOBAL(W,CGTemporalTwist,2)` (the opponent's side,
+//   `CAS reference/Scripts.TXT`), `UnitCalc.CAS`'s `!NOTEMPORALTWIST!` block after Hurricane. It
+//   clears the calculated First Strike, Negate First Strike and Teleporting, which no step between
+//   its rank and the published record reads; its strip runs in `normalizeCombatUnit`, before the
+//   Tactician block that follows it in the script (`applyTemporalTwistEffects`, `combat_effects.js`).
+const WARLORD_G07B_EVIDENCE = Object.freeze({
+  greatUnbinding: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS',
+  temporalTwist: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS',
+});
+const WARLORD_G07B_KEYS = Object.freeze(Object.keys(WARLORD_G07B_EVIDENCE));
+function warlordG07bKeyInScope(version, source, key) {
+  return isWarlordVersion(version) && source === 'markedAbilities' && WARLORD_G07B_KEYS.includes(key);
+}
 function modernC12Evidence(version, key) {
   const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   return `Reference docs/Script source/${source}/spells.ini; ` + (key === 'rebuild'
@@ -2888,6 +2910,9 @@ function selectUnitCastExecution(input) {
   // G07.a: a marked army grant selects on its own too.
   const warlordG07aDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     warlordG07aKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // G07.b: a marked opponent global (Great Unbinding, Temporal Twist) selects on its own too.
+  const warlordG07bDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    warlordG07bKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const protection = ['trueSight', 'bless', 'holyArmor', 'invulnerability']
     .some(key => input.markedAbilities?.[key]);
   const eyeOfHeaven = isWarlordVersion(input.version)
@@ -3068,7 +3093,7 @@ function selectUnitCastExecution(input) {
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
-    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain || warlordT05Domain || warlordT06Domain || warlordG07aDomain
+    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain || warlordT05Domain || warlordT06Domain || warlordG07aDomain || warlordG07bDomain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -3216,6 +3241,8 @@ function unitCastDomain(input) {
       if (warlordT06KeyInScope(input.version, source, key)) continue;
       // G07.a: the three army grants. None has a refusal.
       if (warlordG07aKeyInScope(input.version, source, key)) continue;
+      // G07.b: the two opponent globals. Neither has a refusal.
+      if (warlordG07bKeyInScope(input.version, source, key)) continue;
       if (source === 'markedAbilities' && key === 'holyArms') continue;
       if (dos && dosAuraAbilityKeyInScope(input.version, source, key)) continue;
       // G01.D: the marked prayers, Eternal Night and CoM 1's Supreme Light. Their three sibling
@@ -6724,6 +6751,12 @@ function qualifyUnitCastInputs(input, program) {
       // G07.a: the script block each side-global fact opens; its write is cited at its step.
       program.coverage[cell.key] = { implemented: true,
         evidence: WARLORD_G07A_EVIDENCE[cell.key.split(':')[1]] };
+    } else if (cell.category === 'markedAbilities'
+        && warlordG07bKeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
+      // G07.b: the script block each opponent-global fact opens; its writes are cited at their
+      // step (`b:greatUnbinding`) or strip (`temporalTwistAbilityDerivation`).
+      program.coverage[cell.key] = { implemented: true,
+        evidence: WARLORD_G07B_EVIDENCE[cell.key.split(':')[1]] };
     } else if (cell.category === 'markedAbilities'
         && warlordT01KeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
       // T01: the script block each city fact stands for; the write it makes is cited at its step.

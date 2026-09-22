@@ -2700,6 +2700,84 @@ function runCastExecutionChecks(ctx) {
         'G07.a: the Angelic Guardians write is an entry of the step trace');
     }
   }
+  // G07.b. Great Unbinding and Temporal Twist are opponent globals whose script blocks are
+  // selector-0 writes every recalculation repeats. What a preset cannot see: which cards qualify,
+  // that neither constructs a request, where the Great Unbinding write sits and which record it
+  // lands on, that a second pass does not accumulate it, and that Temporal Twist's strip reaches
+  // the record native execution publishes.
+  {
+    const version = 'com2_warlord_1.5.12.9';
+    const keys = ['greatUnbinding', 'temporalTwist'];
+    const qualification = card => ctx.selectUnitCastExecution(baseUnitInput({ version, ...card }))
+      .qualification();
+    for (const key of keys) {
+      const input = baseUnitInput({ version, race: 'Barbarian', markedAbilities: { [key]: true } });
+      assertEqual(ctx.selectUnitCastExecution(input).qualification().mode, 'cast',
+        `G07.b: ${key} selects and qualifies native execution`);
+      assertEqual(ctx.unitCastRequests(input).length, 0, `G07.b: ${key} constructs no cast request`);
+    }
+    for (const [label, card] of [
+      ['both on a Fantastic Chaos unit with First Strike', { race: 'Chaos', unitType: 'fantastic_chaos',
+        innateAbilities: { firstStrike: true }, markedAbilities: { greatUnbinding: true, temporalTwist: true } }],
+      ['Great Unbinding with Spirit Link', { race: 'Barbarian', markedAbilities: { greatUnbinding: true, spiritLink: true } }],
+      ['Great Unbinding with Revenant', { race: 'Barbarian', markedAbilities: { greatUnbinding: true, revenant: true } }],
+      ['Temporal Twist with Tactician', { race: 'Barbarian', innateAbilities: { nonCorporeal: true },
+        markedAbilities: { temporalTwist: true, tactician: true } }],
+    ]) assertEqual(qualification(card).mode, 'cast', `G07.b: ${label} qualifies`);
+    // Script order: the Great Unbinding block follows Eternal Night's and precedes Prayer's.
+    const chain = ctx.statChain(version).map(entry => entry.key);
+    assert(chain.indexOf('b:eternalNight:poorVision') + 1 === chain.indexOf('b:greatUnbinding')
+      && chain.indexOf('b:greatUnbinding') + 1 === chain.indexOf('b:prayer'),
+    'G07.b: b:greatUnbinding follows the Eternal Night block and precedes Prayer');
+    // Every pass, calculated record only, no accumulation.
+    const supplied = baseUnitInput({ version, race: 'Chaos', unitType: 'fantastic_chaos', res: 6,
+      markedAbilities: { greatUnbinding: true } });
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    program.initialize(state);
+    const applied = () => state.executionTrace.materialize()
+      .filter(event => event.id === 'greatUnbinding' && event.status === 'applied');
+    assertEqual(applied().length, 1, 'G07.b: the initial pass runs greatUnbinding once');
+    assertEqual(applied()[0].destination, 'Units[0]', 'G07.b: greatUnbinding writes the calculated record');
+    const pass = () => {
+      const u = state.calculated.units[0];
+      return { res: u.res, toHit: u.toHit, toBlk: u.toBlk };
+    };
+    const first = pass();
+    assertEqual(state.persistent.units[0].res - 2, first.res,
+      'G07.b: Great Unbinding lowers Resistance by 2 on the calculated record only');
+    ctx.runModernRecalculation(state, program.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    assertEqual(applied().length, 2, 'G07.b: each recalculation pass runs greatUnbinding once');
+    for (const [field, value] of Object.entries(first)) {
+      assertEqual(pass()[field], value, `G07.b: the calculated ${field} does not accumulate across passes`);
+    }
+    const published = program.publish(state, supplied);
+    const flat = ctx.prepareUnitStatCalculation(supplied).runFlat();
+    for (const field of ['res', 'toBlock']) {
+      assertEqual(published[field], flat[field], `G07.b: after a second pass ${field} still equals the flat derivation`);
+    }
+    // The Spirit Link exemption reads the calculated EncSpiritLink native execution stores, not
+    // the card's mark, which native execution clears: the exempt unit keeps its Resistance.
+    const linked = baseUnitInput({ version, race: 'Barbarian', res: 6,
+      markedAbilities: { greatUnbinding: true, spiritLink: true } });
+    const linkedRun = ctx.deriveUnitStats(linked);
+    assertEqual(linkedRun.castExecution.mode, 'cast', 'G07.b: the Spirit-Linked card runs native');
+    assert(!linkedRun.statTrace.some(entry => entry.id === 'greatUnbinding'),
+      'G07.b: a Spirit-Linked unit takes no Great Unbinding write');
+    assertEqual(linkedRun.res, ctx.prepareUnitStatCalculation(linked).runFlat().res,
+      'G07.b: the Spirit-Linked native Resistance equals the flat derivation');
+    // Temporal Twist: the published native record still carries the strike flags, and the combat
+    // normalization strips them, as it does the flat record's.
+    const twisted = baseUnitInput({ version, race: 'Barbarian',
+      innateAbilities: { firstStrike: true, negateFirstStrike: true }, markedAbilities: { temporalTwist: true } });
+    const twistedRun = ctx.deriveUnitStats(twisted);
+    assertEqual(twistedRun.castExecution.mode, 'cast', 'G07.b: the Temporal Twist card runs native');
+    const normalized = ctx.normalizeCombatUnit(twistedRun, version);
+    for (const flag of ['firstStrike', 'negateFirstStrike']) {
+      assertEqual(!!twistedRun.abilities[flag], true, `G07.b: native execution publishes ${flag}`);
+      assertEqual(!!normalized.abilities[flag], false, `G07.b: Temporal Twist strips the published ${flag}`);
+    }
+  }
   // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
   // rather than numeric: none of the four is a unit cast, none has a record carrier, and every
   // writer they have was already positioned. What the row moves is which runs qualify, and a

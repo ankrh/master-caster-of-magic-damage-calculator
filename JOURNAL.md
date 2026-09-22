@@ -10486,3 +10486,14 @@ Worth keeping:
 - **Line endings.** Editing these files through Python's text mode silently converts CRLF to LF.
   `io.open(..., newline='')` on *write* does not help; the translation happens on *read*. Restored
   with a binary rewrite before committing.
+
+## G07.b — Warlord Great Unbinding and Temporal Twist native (2026-09-23)
+
+- **The Spirit Link exemption was mark-only and native execution clears that mark.** Before the
+  join, a native Spirit-Linked card with Great Unbinding took the −2/−20/−20 (measured: Resistance
+  6 instead of 8). The exemption now reads the calculated `EncSpiritLink` on native execution.
+- **Temporal Twist stays in `normalizeCombatUnit`.** Moving it alone to its `UnitCalc.CAS` rank
+  would put it *before* the post-chain Zeal grant that the script runs ahead of it
+  (`zealStrippedByTemporalTwistWarlord`). The script's strike-flag writers (Zeal, Temporal Twist,
+  Tactician, Blaze of Glory, Hierophany) move together or not at all; that is a decision in the
+  G07.b report.

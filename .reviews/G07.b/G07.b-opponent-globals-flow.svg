@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 760" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <style>
+    .box { fill: #f5f7fa; stroke: #4a5568; stroke-width: 1.2; }
+    .new { fill: #e6f4ea; stroke: #2f855a; stroke-width: 1.8; }
+    .changed { fill: #fff8e1; stroke: #b7791f; stroke-width: 1.8; }
+    .removal { fill: #fdecea; stroke: #c53030; stroke-width: 1.8; stroke-dasharray: 6 3; }
+    .title { font-weight: 700; font-size: 14px; }
+    .note { fill: #4a5568; font-size: 12px; }
+    .arrow { stroke: #2d3748; stroke-width: 1.4; fill: none; marker-end: url(#a); }
+  </style>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2d3748"/></marker></defs>
+  <rect width="980" height="760" fill="#ffffff"/>
+  <text x="20" y="30" class="title" font-size="17">G07.b: Great Unbinding and Temporal Twist (Warlord), function calls</text>
+  <text x="20" y="50" class="note">Green = new in G07.b. Amber = changed. Red dashed = scheduled for removal later in TASKS (F279.5) or proposed for a move (decision in the report).</text>
+
+  <rect x="20" y="70" width="300" height="70" class="box"/>
+  <text x="30" y="92" class="title">Card input</text>
+  <text x="30" y="112" class="note">markedAbilities.greatUnbinding / .temporalTwist</text>
+  <text x="30" y="128" class="note">= the OPPONENT holds the global (no unit flag)</text>
+
+  <rect x="360" y="70" width="290" height="90" class="new"/>
+  <text x="370" y="92" class="title">selectUnitCastExecution</text>
+  <text x="370" y="112" class="note">warlordG07bDomain: a marked G07.b key</text>
+  <text x="370" y="128" class="note">selects buildUnitCastProgram</text>
+  <text x="370" y="146" class="note">(cast_execution.js)</text>
+
+  <rect x="690" y="70" width="270" height="90" class="new"/>
+  <text x="700" y="92" class="title">unitCastDomain / qualify…</text>
+  <text x="700" y="112" class="note">warlordG07bKeyInScope: skip, no refusal;</text>
+  <text x="700" y="128" class="note">coverage cell implemented, evidence</text>
+  <text x="700" y="146" class="note">WARLORD_G07B_EVIDENCE</text>
+
+  <rect x="690" y="190" width="270" height="70" class="removal"/>
+  <text x="700" y="212" class="title">Flat fallback (runFlat)</text>
+  <text x="700" y="232" class="note">any other unmigrated key on the card;</text>
+  <text x="700" y="248" class="note">F279.5 owns its removal</text>
+
+  <rect x="20" y="190" width="630" height="150" class="changed"/>
+  <text x="30" y="212" class="title">Chain step b:greatUnbinding (stats_sequence.js), UnitCalcPre.CAS !NOTUNBINDING!</text>
+  <text x="30" y="234" class="note">rank: b:eternalNight:poorVision, then b:greatUnbinding, then b:prayer (checked structurally)</text>
+  <text x="30" y="254" class="note">greatUnbindingActive(u) (stats.js):</text>
+  <text x="46" y="272" class="note">marked AND NOT greatUnbindingSpiritLinkedAt(u)  [G07.b: native reads calculated EncSpiritLink; flat reads the mark]</text>
+  <text x="46" y="290" class="note">AND (live u.fantastic OR EncUndead OR CC marks OR EncRevenant OR EncVampirism)   [EncNecromancy: no input]</text>
+  <text x="30" y="312" class="note">writes Units[0]: res -2, toHit -20, toBlk -20; every pass; no accumulation (checked across a second pass)</text>
+  <text x="30" y="330" class="note">unresolved: own-side HASGLOBAL(W,GEGreatUnbinding) exemption has no input (both paths take it as absent)</text>
+
+  <rect x="20" y="370" width="630" height="60" class="box"/>
+  <text x="30" y="392" class="title">program.publish: abilities.firstStrike / negateFirstStrike / teleporting</text>
+  <text x="30" y="412" class="note">from the calculated record (firststrike, negatefirststrike, teleporting); no chain step after UnitCalc.CAS:575 reads them</text>
+
+  <rect x="20" y="460" width="940" height="150" class="removal"/>
+  <text x="30" y="482" class="title">normalizeCombatUnit (combat_phases.js), post-chain strike-flag cluster, unchanged order</text>
+  <rect x="40" y="496" width="200" height="60" class="box"/>
+  <text x="50" y="518" class="note">applyZealEffects</text>
+  <text x="50" y="536" class="note">UnitCalc.CAS:322 (C14.b)</text>
+  <rect x="280" y="496" width="230" height="60" class="new"/>
+  <text x="290" y="518" class="note">applyTemporalTwistEffects</text>
+  <text x="290" y="536" class="note">UnitCalc.CAS:575, now also native</text>
+  <rect x="550" y="496" width="220" height="60" class="box"/>
+  <text x="560" y="518" class="note">applyTacticianWarlordEffects</text>
+  <text x="560" y="536" class="note">UnitCalc.CAS:644-660</text>
+  <path d="M240,526 L278,526" class="arrow"/>
+  <path d="M510,526 L548,526" class="arrow"/>
+  <text x="30" y="580" class="note">Moving Temporal Twist alone to its rank would put it before the post-chain Zeal grant. Known cluster defects (pre-existing, not G07.b):</text>
+  <text x="30" y="598" class="note">Blaze of Glory's :1497 FS clear precedes the post-chain Zeal/Tactician grants; Hierophany's :1572 Teleporting clear precedes Tactician's FS grant.</text>
+
+  <path d="M320,105 L358,105" class="arrow"/>
+  <path d="M650,105 L688,105" class="arrow"/>
+  <path d="M505,160 L505,188" class="arrow"/>
+  <path d="M825,160 L825,188" class="arrow"/>
+  <path d="M335,340 L335,368" class="arrow"/>
+  <path d="M335,430 L335,458" class="arrow"/>
+
+  <rect x="20" y="640" width="940" height="100" class="box"/>
+  <text x="30" y="662" class="title">Checks</text>
+  <text x="30" y="682" class="note">derivation_stages.js G07.b block: qualification alone/combined, no requests, chain rank, calculated-record destination, two passes, flat equality,</text>
+  <text x="30" y="700" class="note">Spirit Link exemption on native, published strike flags stripped by normalizeCombatUnit. Presets: 11 of 14 G07.b fixture sides now run native;</text>
+  <text x="30" y="718" class="note">greatUnbindingSpiritLinkExemptWarlord is the numeric witness of the EncSpiritLink join. No expectation changed.</text>
+</svg>

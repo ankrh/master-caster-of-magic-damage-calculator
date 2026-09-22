@@ -1276,10 +1276,16 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // `EncVampirism`. `EncNecromancy` has no calculator input and so has no term here; every other
   // flag does. The Chaos-Channels terms are not redundant with `FANTASTIC(U)` in the script and
   // are written out for the same reason here.
-  const greatUnbindingCast = isWarlord
-    && !!(abilities && abilities.greatUnbinding)
-    && !hasAbil(abilities, 'spiritLink');
-  const greatUnbindingActive = u => greatUnbindingCast
+  //
+  // The exemption reads the calculated `EncSpiritLink` aggregate on native execution (G07.b):
+  // there the Spirit Link mark is a request, cleared before the derivation, and its admitted
+  // OLSpell arm's permanent `EncSpiritLink` is what reaches the region-b record. The flat path
+  // has no such record write and reads the mark.
+  const greatUnbindingMarked = isWarlord && !!(abilities && abilities.greatUnbinding);
+  const greatUnbindingSpiritLinkedAt = u => (castMode
+    ? !!u.EnchantmentFlags?.EncSpiritLink : hasAbil(abilities, 'spiritLink'));
+  const greatUnbindingActive = u => greatUnbindingMarked
+    && !greatUnbindingSpiritLinkedAt(u)
     && (!!u.fantastic
       || undeadEnchantmentFlagAt(u)
       || hasAbil(abilities, 'ccDefense')
