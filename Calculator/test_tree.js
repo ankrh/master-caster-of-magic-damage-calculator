@@ -468,6 +468,8 @@ const TEST_TREE = [
           'divineProtectionLuckyToHitWarlord',
           'divineProtectionLuckyResistanceWarlord',
           'divineProtectionDeathImmunityWarlord',
+          'divineProtectionRefusedFantasticWarlord',
+          'divineProtectionAfterSpiritLinkFantasticWarlord',
         ],
       },
       {

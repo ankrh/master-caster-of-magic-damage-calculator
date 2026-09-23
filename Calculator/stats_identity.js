@@ -3085,6 +3085,19 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
       writes: ['CombatEnchantmentFlags'], recordValues: true,
       when: () => !!cast.colossalStrength,
       apply: u => { u.CombatEnchantmentFlags.EncColossalStrength = true; } })] : []),
+    // C15 gives Divine Protection the same carrier. [278] is group 15, `CastingLocation=0`,
+    // `EnchantmentID=86`, with no script arm of its own (`COSpell.CAS` and `OLSpell.CAS` test no
+    // `SP=SDivineProtection`); its consumer reads the flag through selector 0,
+    // `UnitCalcPre.CAS!NOKHAN!+3 "IF (GETENCHANTMENTFLAG(U,EncDivineProtection,0)=0) THEN { GOTO"`.
+    // Group 15 refuses a permanently Fantastic target (F264.1 $0053DCC5), and the `!u.fantastic`
+    // term is the flat path's stand-in for that refusal, as `!u.ishero` is Blaze of Glory's; under
+    // native execution the handler has already refused such a card, so there the term is inert.
+    // PROVENANCE[divineProtection:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=Divine Protection has no script arm of its own: its cast is the compiled generic group-15 store for spells.ini record [278], EnchantmentID=86, and the COSpell/EnterCombat/SpellMysticSurge/UnitCalcPre lines naming EncDivineProtection belong to Power of Life, a neutral-lair buff, a Mystic Surge draw, Righteous Ward and item power 52, so they corroborate the layer rather than this write. Two things are assumed: the ordinary cast-landed assumption every buffs cast step carries, and the arm, since CastingLocation=0 is the legend's overland-and-combat and only the combat half is modelled; pointer=Reference docs/Caster binary/F250.2.combat.reconstruction.md
+    ...(isWarlord ? [statStep({ id: 'divineProtection:cast', phase: 'buffs',
+      sourceId: 'divineProtection', sourceLabel: 'Divine Protection',
+      writes: ['CombatEnchantmentFlags'], recordValues: true,
+      when: u => !!cast.divineProtection && !u.fantastic,
+      apply: u => { u.CombatEnchantmentFlags.EncDivineProtection = true; } })] : []),
     // Haste joined them in F244.3e for the same reason Resist Magic and Discipline joined in
     // F244.3d: the Anti-Gravity Drive reform's permanent `EncHaste` write became
     // `training:temporalDrive`, so `haste` is a record field, and its only control is a cast

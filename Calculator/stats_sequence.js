@@ -1315,10 +1315,14 @@ function precalcScriptStatSteps(ctx) {
     // power 52 arm re-asserts the enchantment flag and grants nothing; the calculator models no
     // items, so the step is the ELSE arm. Both writes are ability flags with no stat half, which
     // is why this block had no chain entry before (F200).
+    // C15: the gate is the block's own record read, `GETENCHANTMENTFLAG(U,EncDivineProtection,0)`,
+    // the calculated aggregate `buffs:divineProtection:cast` (natively, the admitted [278]
+    // request's store) fills through the merge, not the card's mark, so a refused cast grants
+    // neither flag.
     // PROVENANCE[divineProtection]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:11:a64dfa2d27c03c7d5ad7dc3c
     statStep({ id: 'divineProtection', sourceId: 'divineProtection',
       sourceLabel: 'Divine Protection', phase: 'b', writes: ['deathImmunity', 'lucky'],
-      when: () => isWarlord && !!abilities.divineProtection,
+      when: u => isWarlord && !!u.EnchantmentFlags.EncDivineProtection,
       apply: u => {
         u.deathImmunity = true;
         if (!u.lucky) u.lucky = true;

@@ -3094,6 +3094,103 @@ function runCastExecutionChecks(ctx) {
       assert(derived.statTrace.some(entry => entry.id === reader), `C14.b: the ${reader} write is an entry of the step trace`);
     }
   }
+  // C15. Divine Protection is a group-15 combat cast whose only write is the generic store's
+  // combat flag, read back through selector 0 by `b:divineProtection` every pass. What a preset
+  // cannot see: that the card qualifies and states one combat request, the carrier's rank against
+  // the permanent Fantastic writers, the store's record, that the reader skips before the store
+  // and applies after, that a repeat is refused from its own carrier and a permanently Fantastic
+  // target from the group-15 gate, that a later pass does not replay the store, and publication.
+  {
+    const version = 'com2_warlord_1.5.12.9';
+    const input = baseUnitInput({ version, race: 'Barbarian', res: 5,
+      markedAbilities: { divineProtection: true } });
+    assertEqual(ctx.selectUnitCastExecution(input).qualification().mode, 'cast',
+      'C15: Divine Protection selects and qualifies native execution');
+    assertEqual(ctx.unitCastRequests(input).map(request => `${request.key}:${request.context}`).join(','),
+      'divineProtection:combat', 'C15: Divine Protection is one combat request');
+    const fantastic = baseUnitInput({ version, race: 'Chaos', unitType: 'fantastic_chaos', res: 5,
+      markedAbilities: { divineProtection: true } });
+    assertEqual(ctx.selectUnitCastExecution(fantastic).qualification().mode, 'cast',
+      'C15: a Fantastic Divine Protection card qualifies; the refusal is the admission');
+    assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version, race: 'Barbarian',
+      unitType: 'hero', markedAbilities: { divineProtection: true } })).qualification().mode, 'flat',
+    'C15: a hero Divine Protection stays outside the domain');
+    const chain = ctx.statChain(version).map(entry => entry.key);
+    const at = key => chain.indexOf(key);
+    assert(at('buffs:spiritLink:fantastic') < at('buffs:divineProtection:cast')
+      && at('buffs:destiny') < at('buffs:divineProtection:cast')
+      && at('buffs:divineProtection:cast') < at('a:modernEnchantmentMerge'),
+    'C15: buffs:divineProtection:cast follows the permanent Fantastic writers and precedes the merge');
+    assert(at('b:insulation') < at('b:divineProtection') && at('b:divineProtection') < at('b:natureLink'),
+      'C15: b:divineProtection stands between b:insulation and b:natureLink, its UnitCalcPre.CAS rank');
+    const run = (supplied, repeat) => {
+      const program = ctx.buildUnitCastProgram(version);
+      const state = ctx.createCastState(version, program.prepare(supplied));
+      program.initialize(state);
+      const requests = ctx.unitCastRequests(supplied);
+      ctx.executeCastRequests(state, program, repeat ? [...requests,
+        ...requests.map(request => ({ ...request, id: `${request.id}:second` }))] : requests);
+      return { program, state, trace: () => state.executionTrace.materialize() };
+    };
+    const admitted = run(input, true);
+    assertEqual(admitted.state.events.filter(event => event.kind === 'admission')
+      .map(event => event.admitted).join(','), 'true,false',
+    'C15: the first request is admitted and the repeat refused from its own combat carrier');
+    const writes = admitted.trace().filter(event => event.id === 'divineProtection:cast' && event.status === 'applied');
+    assertEqual(writes.length, 1, 'C15: the store is written once, by the admitted request');
+    assertEqual(writes[0].destination, 'BaseUnits[0]', 'C15: the store lands on BaseUnits');
+    assertEqual(admitted.state.persistent.units[0].CombatEnchantmentFlags.EncDivineProtection, true,
+      'C15: EncDivineProtection stands on the permanent combat layer');
+    const readerEvents = admitted.trace().filter(event => event.id === 'divineProtection').map(event => event.status);
+    assertEqual(readerEvents[0], 'skipped', 'C15: b:divineProtection skips on the pass before its store');
+    assertEqual(readerEvents[readerEvents.length - 1], 'applied', 'C15: b:divineProtection applies once its flag stands');
+    const pass = () => {
+      const u = admitted.state.calculated.units[0];
+      return { deathimmunity: u.deathimmunity, lucky: u.lucky, res: u.res };
+    };
+    const first = pass();
+    const readerCount = () => admitted.trace().filter(event => event.id === 'divineProtection'
+      && event.status === 'applied').length;
+    const before = readerCount();
+    ctx.runModernRecalculation(admitted.state, admitted.program.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    assertEqual(readerCount(), before + 1, 'C15: a further pass runs b:divineProtection once more');
+    assertEqual(admitted.trace().filter(event => event.id === 'divineProtection:cast' && event.status === 'applied').length, 1,
+      'C15: a further pass does not replay the store');
+    for (const [field, value] of Object.entries(first)) {
+      assertEqual(pass()[field], value, `C15: the calculated ${field} does not accumulate across passes`);
+    }
+    const published = admitted.program.publish(admitted.state, input);
+    const flat = ctx.prepareUnitStatCalculation(input).runFlat();
+    for (const flag of ['divineProtection', 'deathImmunity', 'lucky']) {
+      assertEqual(published.abilities[flag], true, `C15: ${flag} is published from the record`);
+      assertEqual(published.abilities[flag], flat.abilities[flag], `C15: the published ${flag} equals the flat derivation`);
+    }
+    assertEqual(published.res, flat.res, 'C15: after a second pass Resistance still equals the flat derivation');
+    const refused = run(fantastic, false);
+    const refusal = refused.state.events.filter(event => event.kind === 'admission');
+    assertEqual(refusal.map(event => event.admitted).join(','), 'false',
+      'C15: a permanently Fantastic target refuses the group-15 cast');
+    assertEqual(refused.trace().filter(event => event.id === 'divineProtection:cast' && event.status === 'applied').length, 0,
+      'C15: a refused request writes no store');
+    const refusedPublished = refused.program.publish(refused.state, fantastic);
+    const refusedFlat = ctx.prepareUnitStatCalculation(fantastic).runFlat();
+    for (const flag of ['divineProtection', 'deathImmunity', 'lucky']) {
+      assert(!refusedPublished.abilities[flag], `C15: a refused request publishes no ${flag}`);
+    }
+    // The flat path still publishes the mark itself; its stand-in withholds the two grants.
+    for (const flag of ['deathImmunity', 'lucky']) {
+      assert(!refusedFlat.abilities[flag], `C15: the flat stand-in refuses ${flag} on the same card`);
+    }
+    const linked = run(baseUnitInput({ version, race: 'Chaos', unitType: 'fantastic_chaos', res: 5,
+      markedAbilities: { divineProtection: true, spiritLink: true } }), false);
+    assertEqual(linked.state.events.filter(event => event.kind === 'admission' && event.requestId.includes(':divineProtection:'))
+      .map(event => event.admitted).join(','), 'true',
+    'C15: after the overland Spirit Link clears permanent Fantastic, the group-15 gate admits the cast');
+    const derived = ctx.deriveUnitStats(input);
+    assertEqual(derived.castExecution.mode, 'cast', 'C15: the traced card runs native');
+    assert(derived.statTrace.some(entry => entry.id === 'divineProtection'),
+      'C15: the b:divineProtection write is an entry of the step trace');
+  }
   // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
   // rather than numeric: none of the four is a unit cast, none has a record carrier, and every
   // writer they have was already positioned. What the row moves is which runs qualify, and a

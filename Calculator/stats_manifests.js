@@ -511,6 +511,12 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'buffs:sanctify:overlandSource', 'buffs:rebuild', 'buffs:spiritLink',
   'buffs:spiritLink:sapiens', 'buffs:spiritLink:fantastic', 'buffs:spiritLink:level',
   'buffs:destiny', 'buffs:destiny:supernatural', 'buffs:destiny:level',
+  // C15: Divine Protection's carrier, for Insulation's reason: its consumer `b:divineProtection`
+  // reads the flag off the calculated aggregate. Unlike the carriers above it reads a field, the
+  // flat path's stand-in for group 15's permanent-Fantastic refusal, so it follows the two
+  // permanent Fantastic writers, Spirit Link's clear and Destiny's set, as the combat request
+  // follows their overland ones in `CAST_REQUEST_CHAINS`.
+  'buffs:divineProtection:cast',
   // Then the detrimental ones. Rust's material clear, the nine curse writes and Destiny's writes
   // touch disjoint fields, so the phase ranks decide this order rather than any source. A curse
   // an immunity refuses is never made, rather than made and stripped (F244.3b).
@@ -765,6 +771,11 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // C14.b. Zeal [240] is 255, combat only; Venom [244] and Colossal Strength [246] are 0 with
     // their combat arm modelled. The order is this manifest's ruling and inert for C14.a's reason.
     'zeal', 'venom', 'colossalStrength',
+    // C15. Divine Protection [278] is group 15, `CastingLocation=0`, combat arm modelled. The
+    // position is this manifest's ruling: its admission reads its own flag's two layers and the
+    // permanent Fantastic, which the overland Spirit Link (clear) and Destiny (set) requests of the
+    // leading group write before it, and no combat request writes.
+    'divineProtection',
     // C06.M.c. Revenant [256] (`CastingLocation=255`) follows Undead: its COSpell arm stores the
     // same permanent EncUndead the Undead handler refuses on, so this ruling lets a card marking
     // both admit both. The later position refuses nothing, since group 1 has no Undead refusal.

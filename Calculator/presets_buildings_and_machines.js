@@ -1244,6 +1244,23 @@ definePresets({
     b: { race: 'Barbarian', res:5, hp:10, abilities: { divineProtection: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
+  // C15: Divine Protection is `spells.ini` [278], `SpellTypeGroup=15`, whose target gate refuses a
+  // permanently Fantastic unit (F264.1 $0053DCC5). Before C15 the grant read the card's mark and
+  // this card measured dmgToB 0.
+  divineProtectionRefusedFantasticWarlord: {
+    desc: 'C15. Divine Protection refused on a Fantastic unit (spells.ini [278] SpellTypeGroup=15, "Target: friendly regular unit"): no Death Immunity and no Lucky, so the derived record is the unmarked card\'s (res 5, same abilities) and Death Gaze kills the single 10-HP figure half the time, E = 5.0, sd 5.0. Admitted, Death Immunity would block it (0).',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', hp:10, abilities: { deathGaze: 0 } },
+    b: { unitType: 'fantastic_chaos', res:5, hp:10, abilities: { divineProtection: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.0, sdDmgToB: 5.000 },
+  },
+  divineProtectionAfterSpiritLinkFantasticWarlord: {
+    desc: 'C15. Order: the overland Spirit Link request clears the permanent Fantastic flag before the combat Divine Protection request is admitted, so the group-15 gate admits it and Death Immunity blocks Death Gaze → 0. The sibling divineProtectionRefusedFantasticWarlord differs only in Spirit Link and measures 5.0.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', hp:10, abilities: { deathGaze: 0 } },
+    b: { unitType: 'fantastic_chaos', res:5, hp:10, abilities: { divineProtection: true, spiritLink: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
   luckyStarAuraMeleeWarlord: {
     desc: 'Lucky Star aura (Warlord): +1 melee to a friendly unit that is not itself enchanted, and no Lucky. (1+1) atk at base 30% To-Hit vs def 0 → E[dmg] = 0.6 (without the aura, 0.3; if it also granted Lucky, 0.8)',
     version: V_WARLORD,

@@ -2107,6 +2107,30 @@ function warlordC14bEvidence(key) {
     + 'Reference docs/Caster binary/F264.1.evidence.md'
     + (key === 'zeal' ? '; Reference docs/Caster binary/F254.1 Discipline eligibility.md' : '');
 }
+// C15: Warlord's Divine Protection, `spells.ini` [278]: `SpellTypeGroup=15`,
+// `CastingLocation=0` (overland and combat), `EnchantmentID=86` (`MASTER.CAS` `EncDivineProtection
+// = 86`). Neither `COSpell.CAS` nor `OLSpell.CAS` tests `SP=SDivineProtection`, so the cast is the
+// compiled generic store, whose group-15 arm is the group-1 arm's `CombatEnchantmentFlags[e] := 1`
+// (`F250.2.combat.reconstruction.md`, "Two ordered, separately checked group reads: 15, then 1"),
+// and the effect is `UnitCalcPre.CAS`'s `!NOKHAN!` block, `b:divineProtection`, reading the flag
+// back through selector 0 every pass. Group 15 is `SGUnitBuffNormalUnit`, whose gate reads the
+// **permanent** `Fantastic` (`F264.1.evidence.md`, `$0053DC9A`/`$0053DCC5`), so a permanently
+// Fantastic target refuses the cast, as Flame Blade's [281] does; the help text's "Target:
+// friendly regular unit" (`HELP.TXT`, `#Spell DIVINE PROTECTION`) says the same. The combat arm
+// is modelled, as Insulation's is. The other writers of `EncDivineProtection` are not this
+// control's: Righteous Ward level 7 (hero, H01.e), item power 52 (no item control), Power of
+// Life's `COSpell.CAS` arm, the neutral-lair Cosmic Chessboard buff (`EnterCombat.CAS`) and a
+// Mystic Surge draw (`SpellMysticSurge.CAS`, C10.d.M).
+const C15_WARLORD_DIVINE_PROTECTION = Object.freeze({ slot: 278, group: 15, enchantment: 86, location: 0 });
+function warlordC15KeyInScope(version, source, key) {
+  // An enchantment-drawer control with no innate half: no `units_warlord.js` row carries it.
+  return isWarlordVersion(version) && source === 'markedAbilities' && key === 'divineProtection';
+}
+function warlordC15Evidence() {
+  return 'Reference docs/Script source/Warlord 1.5.12.9/spells.ini; '
+    + 'Reference docs/Caster binary/F250.2.combat.reconstruction.md; '
+    + 'Reference docs/Caster binary/F264.1.evidence.md';
+}
 function modernC12Evidence(version, key) {
   const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   return `Reference docs/Script source/${source}/spells.ini; ` + (key === 'rebuild'
@@ -3068,6 +3092,9 @@ function selectUnitCastExecution(input) {
   // C14.b: a marked Zeal, Venom, Colossal Strength or Dishearten Prophesy selects on its own too.
   const warlordC14bDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     warlordC14bKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // C15: a marked Divine Protection selects on its own too.
+  const warlordC15Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    warlordC15KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const warlordG07cDomain = WARLORD_G07C_CONTEXT_KEYS.some(key =>
     warlordG07cContextKeyInScope(input.version, key) && contextValueIsActive(input[key]))
     || Object.entries(input.markedAbilities || {}).some(([key, value]) =>
@@ -3252,7 +3279,7 @@ function selectUnitCastExecution(input) {
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
-    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain || warlordT05Domain || warlordT06Domain || warlordG07aDomain || warlordG07bDomain || warlordG07cDomain || warlordC14aDomain || warlordC14bDomain
+    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain || warlordT05Domain || warlordT06Domain || warlordG07aDomain || warlordG07bDomain || warlordG07cDomain || warlordC14aDomain || warlordC14bDomain || warlordC15Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -3408,6 +3435,9 @@ function unitCastDomain(input) {
       if (warlordC14aKeyInScope(input.version, source, key)) continue;
       // C14.b: the three casts and Dishearten Prophesy. None has a refusal in the qualified domain.
       if (warlordC14bKeyInScope(input.version, source, key)) continue;
+      // C15: Divine Protection. Its group-15 refusal of a permanently Fantastic target is the
+      // handler's admission, not a domain refusal.
+      if (warlordC15KeyInScope(input.version, source, key)) continue;
       if (source === 'markedAbilities' && key === 'holyArms') continue;
       if (dos && dosAuraAbilityKeyInScope(input.version, source, key)) continue;
       // G01.D: the marked prayers, Eternal Night and CoM 1's Supreme Light. Their three sibling
@@ -3786,7 +3816,9 @@ function buildUnitCastProgram(version) {
               // C14.a. Each is a request; its admitted store is the only route into the record.
               shadowStrike: false, blazeOfGlory: false, berserkWarlord: false,
               // C14.b. Likewise; Dishearten Prophesy is not a cast and keeps its mark.
-              zeal: false, venom: false, colossalStrength: false } : {}) };
+              zeal: false, venom: false, colossalStrength: false,
+              // C15. Likewise.
+              divineProtection: false } : {}) };
       plan = prepareUnitStatCalculation({ ...value, innateAbilities: castInnateAbilities(value),
         markedAbilities: castMarks, nativeMarkedAbilities: value.markedAbilities }, true);
       const seed = { ...copyCastRecord(plan.seed), holyWeaponPresent: false,
@@ -3949,7 +3981,9 @@ function buildUnitCastProgram(version) {
             // C14.a. [255], [253] and [280], read off the shipped `spells.ini`.
             ...C14A_WARLORD_SPELLS,
             // C14.b. [240], [244] and [246], likewise.
-            ...C14B_WARLORD_SPELLS }
+            ...C14B_WARLORD_SPELLS,
+            // C15. [278], likewise.
+            divineProtection: C15_WARLORD_DIVINE_PROTECTION }
           // C09.c.M. The [16] row is not shared between the arms as [123]/[141] are: the two
           // builds ship different names and different casting locations for it.
           : { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}), ...(C10B_MODERN_SPELLS[version] || {}), ...(C10C_MODERN_SPELLS[version] || {}),
@@ -4135,6 +4169,8 @@ function buildUnitCastProgram(version) {
         for (const key of C14_WARLORD_CAST_KEYS) {
           result.abilities[key] = !!current.EnchantmentFlags[C14_WARLORD_FLAGS[key]];
         }
+        // C15: likewise Divine Protection, the aggregate `b:divineProtection` asked.
+        result.abilities.divineProtection = !!current.EnchantmentFlags.EncDivineProtection;
         // C06.M.c: the published Revenant ability is the finished aggregate EncRevenant. Its
         // package is already on the native rider records (`b:revenant:deathTouch`), so combat
         // reads it from there rather than re-deriving it from this flag.
@@ -4723,6 +4759,35 @@ function buildUnitCastProgram(version) {
           continue: (state, request) => continueModernCombatCast(state, routines, request),
         };
       }
+      // C15: Divine Protection, a group-15 combat cast. Its writer is the carrier step
+      // `buffs:divineProtection:cast` (`permanentCastFlagSteps`), the body the temporary flat
+      // placement uses too, so the handler supplies admission and continuation only. The
+      // admission is Flame Blade's group-15 one: calculated owner, the permanent-Fantastic refusal,
+      // then the overland/combat duplicate test on index 86.
+      make('divineProtection.write', () => permanentCastFlagSteps(version, { divineProtection: true }, true)
+        .filter(step => step.id === 'divineProtection:cast'), base, { destination: 'BaseUnits[0]' });
+      program.handlers.divineProtection = {
+        admit: (state, request, read) => {
+          const spell = C15_WARLORD_DIVINE_PROTECTION;
+          const permanent = read('persistent', 'units')[0];
+          const current = read('calculated', 'units')[0];
+          const runtime = read('template', 'spells').divineProtection;
+          if (!runtime || runtime.slot !== spell.slot || runtime.group !== spell.group
+              || runtime.enchantment !== spell.enchantment || runtime.location !== spell.location) {
+            throw new Error('divineProtection runtime definition is outside the qualified C15 source slice');
+          }
+          if (current.owner !== read('external', 'caster')) {
+            return { admitted: false, reason: 'current owner is not the caster' };
+          }
+          if (permanent.fantastic) return { admitted: false, reason: 'group 15 rejects permanent Fantastic' };
+          const present = permanent.OverlandEnchantmentFlags.EncDivineProtection
+            || permanent.CombatEnchantmentFlags.EncDivineProtection;
+          return { admitted: !present, reason: present
+            ? 'divineProtection already occupies an overland or combat source'
+            : 'friendly non-Fantastic group-15 target with an empty cast source' };
+        }, writeRoutine: 'divineProtection.write',
+        continue: (state, request) => continueModernCombatCast(state, routines, request),
+      };
       // C11.M: Transmute Equipment, an overland group-15 cast. The source store is the generic
       // overland one; the spell's own writes are its OLSpell arm, supplied by
       // `overlandScriptSteps` above. Slot 264 is not one of the slots the overland continuation
@@ -6324,7 +6389,7 @@ function qualifyUnitCastInputs(input, program) {
   // unresolved, even if a future origin-table addition happens to name an inactive input.
   // `d:blazeOfGlory` never blocks a Warlord row for `b:fieryFury`'s two reasons (below): unmarked
   // it is inert, and marked it reads the flag the admitted C14.a request stores. `d:zeal` and
-  // `d:venom` are the same for C14.b's requests.
+  // `d:venom` are the same for C14.b's requests, and `b:divineProtection` for C15's.
   const excludedProducer = producer => /^(step:(?:b:marionette:|d:(?:blazeOfGlory|rust|venom|zeal)|b:(?:insulation|divineProtection|eyeOfHeaven)|c:trueSight)|postChain:applyHierophanyAbilityStrip|grant:the item-power loop sets U.darkforce)/.test(producer);
   for (const cell of castInputCells(input)) {
     if (domain.reasons.length) {
@@ -6992,6 +7057,11 @@ function qualifyUnitCastInputs(input, program) {
       // C14.b: as C14.a for the three casts; Dishearten Prophesy's write is cited at its step.
       program.coverage[cell.key] = { implemented: true,
         evidence: warlordC14bEvidence(cell.key.split(':')[1]) };
+    } else if (cell.category === 'markedAbilities'
+        && warlordC15KeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
+      // C15: the record supplies the group and location, F264.1 the group-15 gate and F250.2 the
+      // store; the reader's writes are cited at `b:divineProtection`.
+      program.coverage[cell.key] = { implemented: true, evidence: warlordC15Evidence() };
     } else if (cell.key.startsWith('input:')
         && warlordG07cContextKeyInScope(input.version, cell.key.slice(6).split('.')[0])) {
       // G07.c: as at G03.M this refines an evidence locator and refuses nothing; both keys are in

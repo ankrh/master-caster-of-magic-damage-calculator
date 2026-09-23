@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 47 | **C15** | Divine Protection grants, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 48 | **E02.a** | Base CoM2 Doom Mastery starting-input boundary. |
 | 49 | **C04.M** | Chaos Channels/Black Channels and granted flags, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 50 | **C03.M** | mental/Warp curses, modern. Exact cells/dependencies/acceptance in the filed plan. |

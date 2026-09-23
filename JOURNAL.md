@@ -10543,3 +10543,19 @@ Worth keeping:
 - Corpus: 16 fixture sides state a C14.b key, 0 native at HEAD; 15 native now (1 flat:
   `warpBeforeColossalStrengthWarlord`, warpAttack). 40 hand-built cards: native equals flat; versus
   HEAD only the strike flags move (published in derivation now rather than at normalization).
+
+## C15 — Warlord Divine Protection native (2026-09-23)
+
+- **Shape is Flame Blade [281]'s, not C14's**: `spells.ini` [278] is `SpellTypeGroup=15`,
+  `CastingLocation=0`, `EnchantmentID=86`, no `SP=SDivineProtection` arm in `COSpell.CAS`/`OLSpell.CAS`.
+  Group 15 refuses permanent Fantastic (F264.1); help text says "friendly regular unit".
+- **Behaviour change**: a Fantastic DP card no longer gets Death Immunity/Lucky (HEAD granted both).
+  Fixture `divineProtectionRefusedFantasticWarlord` measured 0 at HEAD, 5.0 now.
+- **Carrier reads a field** (flat `!u.fantastic` stand-in), so it sits after `buffs:spiritLink:fantastic`
+  and `buffs:destiny`, not beside the C14 carriers; the request follows the overland Spirit Link/Destiny
+  requests. `divineProtectionAfterSpiritLinkFantasticWarlord` pins that order.
+- Flat path still publishes `abilities.divineProtection` from the mark on a refused card (grants withheld).
+- Death Gaze against a `fantastic_chaos` res-5 card fails half the time (not 0.3 as for Barbarian) —
+  not investigated; the fixture only relies on equality with the unmarked card.
+- Not this row's writers of `EncDivineProtection`: Righteous Ward 7 (hero), item power 52, Power of Life,
+  neutral-lair Cosmic Chessboard buff, Mystic Surge R=7.

@@ -362,6 +362,8 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'buffs:zeal:cast': SCOPE_WARLORD,
   'buffs:venom:cast': SCOPE_WARLORD,
   'buffs:colossalStrength:cast': SCOPE_WARLORD,
+  // C15. [278] is Warlord's own record, as `b:divineProtection`, the block that reads it, is.
+  'buffs:divineProtection:cast': SCOPE_WARLORD,
   'buffs:spellLock:cast': SCOPE_COM_PLUS,
   'buffs:bless:cast': SCOPE_ALL,
   'buffs:holyArmor:cast': SCOPE_ALL,

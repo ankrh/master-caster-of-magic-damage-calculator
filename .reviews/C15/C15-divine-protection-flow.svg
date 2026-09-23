@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 760" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <style>
+    .box { fill: #f5f7fa; stroke: #4a5568; stroke-width: 1.2; }
+    .new { fill: #e6f4ea; stroke: #2f855a; stroke-width: 1.8; }
+    .changed { fill: #fff8e1; stroke: #b7791f; stroke-width: 1.8; }
+    .removal { fill: #fdecea; stroke: #c53030; stroke-width: 1.8; stroke-dasharray: 6 3; }
+    .title { font-weight: 700; font-size: 14px; }
+    .note { fill: #4a5568; font-size: 12px; }
+    .arrow { stroke: #2d3748; stroke-width: 1.4; fill: none; marker-end: url(#a); }
+  </style>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2d3748"/></marker></defs>
+  <rect width="1000" height="760" fill="#ffffff"/>
+  <text x="20" y="30" class="title" font-size="17">C15: Warlord Divine Protection [278], function calls</text>
+  <text x="20" y="50" class="note">Green = new in C15. Amber = changed. Red dashed = scheduled for removal later in TASKS (F279.5 flat fallback).</text>
+
+  <rect x="20" y="70" width="300" height="96" class="box"/>
+  <text x="30" y="92" class="title">Card input (markedAbilities)</text>
+  <text x="30" y="112" class="note">divineProtection: spells.ini [278]</text>
+  <text x="30" y="128" class="note">SpellTypeGroup=15, CastingLocation=0,</text>
+  <text x="30" y="144" class="note">EnchantmentID=86; no COSpell/OLSpell arm</text>
+
+  <rect x="350" y="70" width="300" height="96" class="new"/>
+  <text x="360" y="92" class="title">selectUnitCastExecution</text>
+  <text x="360" y="112" class="note">warlordC15Domain selects; unitCastDomain skip;</text>
+  <text x="360" y="128" class="note">coverage: warlordC15Evidence;</text>
+  <text x="360" y="144" class="note">castMarks clears divineProtection</text>
+
+  <rect x="680" y="70" width="300" height="96" class="removal"/>
+  <text x="690" y="92" class="title">Flat fallback (runFlat)</text>
+  <text x="690" y="112" class="note">hero card, or any unmigrated key on the card.</text>
+  <text x="690" y="128" class="note">Same carrier step, with !u.fantastic stand-in</text>
+  <text x="690" y="144" class="note">for the group-15 refusal. F279.5 removes it.</text>
+
+  <path d="M320,118 L350,118" class="arrow"/>
+  <path d="M650,118 L680,118" class="arrow"/>
+
+  <rect x="20" y="200" width="460" height="130" class="box"/>
+  <text x="30" y="222" class="title">unitCastRequests / CAST_REQUEST_CHAINS (Warlord)</text>
+  <text x="30" y="242" class="note">leading overland group: sanctify, spiritLink, destiny, ...</text>
+  <text x="30" y="258" class="note">(spiritLink clears, destiny sets permanent Fantastic)</text>
+  <text x="30" y="274" class="note">... combat casts ... zeal, venom, colossalStrength,</text>
+  <text x="30" y="290" class="note" font-weight="700">divineProtection (new, combat request)</text>
+  <text x="30" y="306" class="note">position: after every permanent-Fantastic writer</text>
+
+  <rect x="520" y="200" width="460" height="130" class="new"/>
+  <text x="530" y="222" class="title">program.handlers.divineProtection.admit</text>
+  <text x="530" y="242" class="note">runtime record must equal {278, 15, 86, 0} else halt</text>
+  <text x="530" y="258" class="note">1. calculated owner == caster</text>
+  <text x="530" y="274" class="note">2. permanent Fantastic -> refused (group 15, F264.1)</text>
+  <text x="530" y="290" class="note">3. overland or combat EncDivineProtection -> refused</text>
+  <text x="530" y="306" class="note">writeRoutine divineProtection.write; continueModernCombatCast</text>
+
+  <path d="M250,166 L250,200" class="arrow"/>
+  <path d="M480,265 L520,265" class="arrow"/>
+
+  <rect x="520" y="360" width="460" height="100" class="new"/>
+  <text x="530" y="382" class="title">buffs:divineProtection:cast (stats_identity.js)</text>
+  <text x="530" y="402" class="note">permanentCastFlagSteps: BaseUnits CombatEnchantmentFlags</text>
+  <text x="530" y="418" class="note">.EncDivineProtection = true (once, never replayed)</text>
+  <text x="530" y="434" class="note">chain rank: after buffs:destiny:level, before debuffs</text>
+
+  <path d="M750,330 L750,360" class="arrow"/>
+
+  <rect x="20" y="360" width="460" height="100" class="box"/>
+  <text x="30" y="382" class="title">runModernRecalculation (every pass)</text>
+  <text x="30" y="402" class="note">a:baseCopy -> a:modernEnchantmentMerge folds the</text>
+  <text x="30" y="418" class="note">combat layer into calculated EnchantmentFlags</text>
+
+  <path d="M520,410 L480,410" class="arrow"/>
+
+  <rect x="20" y="490" width="460" height="110" class="changed"/>
+  <text x="30" y="512" class="title">b:divineProtection (stats_sequence.js)</text>
+  <text x="30" y="532" class="note">gate was the card mark; now u.EnchantmentFlags</text>
+  <text x="30" y="548" class="note">.EncDivineProtection (UnitCalcPre.CAS selector 0)</text>
+  <text x="30" y="564" class="note">writes deathImmunity; lucky if not already set</text>
+  <text x="30" y="580" class="note">item power 52 arm not modelled (no item control)</text>
+
+  <path d="M250,460 L250,490" class="arrow"/>
+
+  <rect x="520" y="490" width="460" height="110" class="box"/>
+  <text x="530" y="512" class="title">Later readers (unchanged)</text>
+  <text x="530" y="532" class="note">c:lucky: +1 res, +10% hit/block from u.lucky</text>
+  <text x="530" y="548" class="note">combat: Death Immunity blocks Death Gaze/Touch,</text>
+  <text x="530" y="564" class="note">fear/death resistance rolls</text>
+
+  <path d="M480,545 L520,545" class="arrow"/>
+
+  <rect x="20" y="630" width="960" height="110" class="changed"/>
+  <text x="30" y="652" class="title">publish (cast_execution.js) and fixtures</text>
+  <text x="30" y="672" class="note">result.abilities.divineProtection = calculated EncDivineProtection (a refused cast publishes false).</text>
+  <text x="30" y="688" class="note">New fixtures: divineProtectionRefusedFantasticWarlord (HEAD 0, now 5.0: refusal);</text>
+  <text x="30" y="704" class="note">divineProtectionAfterSpiritLinkFantasticWarlord (0: Spirit Link's overland clear precedes admission).</text>
+  <text x="30" y="720" class="note">Structural checks: derivation_stages.js C15 block (selection, request, rank, store, skip/apply, repeat refusal, no replay, publication).</text>
+</svg>
