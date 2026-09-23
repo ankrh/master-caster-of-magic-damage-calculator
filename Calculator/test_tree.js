@@ -50,7 +50,7 @@ const TEST_TREE = [
         'invisibilityCastCoM2', 'invisibilityCastBlurWarlord', 'invisibilityCastRangedBlockedCoM2',
         'marionetteAscensionInvisibilityWarlord'] },
       { name: 'Magic Immunity (cast)', keys: ['magicImmunityCastMagicRangedCoM2',
-        'magicImmunityCastGatesWeaknessCoM2'] },
+        'magicImmunityCastGatesWeaknessCoM2', 'magicImmunityRefusesWeaknessCastCoM2'] },
       { name: 'Invulnerability', keys: ['invulnerabilityMelee', 'invulnerabilityFloorsAtZero', 'invulnerabilityGrantsWeaponImmunity', 'invulnerabilityRanged', 'invulnerabilityImmolation', 'invulnerabilityNotDoom', 'invulnerabilityMultiFigOverflow'] },
       { name: 'Large Shield', keys: ['largeShieldRangedMissile', 'largeShieldMeleeNoEffect', 'largeShieldThrown', 'largeShieldArmorPiercing', 'largeShieldFireBreath'] },
       { name: 'Level & Weapon bonuses', keys: ['levelWeaponBonus'] },
@@ -652,6 +652,9 @@ const TEST_TREE = [
           'hierophanyStripsWeaponImmunityWarlord',
           'hierophanyStripsMagicImmunityWarlord',
           'hierophanyStripsCastMagicImmunityWarlord',
+          'hierophanyAdmitsBlackSleepMagicImmuneWarlord',
+          'hierophanyAdmitsShatterMagicImmuneWarlord',
+          'hierophanyAdmitsWeaknessMagicImmuneWarlord',
         ],
       },
       {

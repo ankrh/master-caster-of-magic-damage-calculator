@@ -667,6 +667,13 @@ definePresets({
     b: { race: 'Barbarian', def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
+  magicImmunityRefusesWeaknessCastCoM2: {
+    desc: 'F348. Base CoM2 Weakness is [162] group 13, so the `CombatSpellEffect` Magic Immunity guard at $5C9D2D refuses it on the calculated record whichever side of the Immunitycheck decision holds, and the innate-only card runs native. Melee 10 at 100% against defense 0 stays 10.000; drop the guard and Weakness lands for melee 7: 7.000. The Warlord group-14 row is the contrast: the same card there stays flat.',
+    version: V_COM2,
+    a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false, weakness: true } },
+    b: { race: 'Barbarian', def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
+  },
   hierophanyStripsCastMagicImmunityWarlord: {
     desc: 'C01.M.c. The order of the two record writes: the cast half sets Magic Immunity at region c ($0059FDED) and Hierophany clears it at its UnitCalc.CAS block, `SETSTAT(U,AMagicImmunity,0,0)` (`d:hierophany:immunities`), which runs later in the same recalculation. So sorcery magic ranged is not blocked: 3 dice at 100% against defense 0 → 3.000. Without the region-d clear the field stands and the 3 dice are stopped: 0.000. hierophanyStripsMagicImmunityWarlord is the innate half of the same claim.',
     version: V_WARLORD,

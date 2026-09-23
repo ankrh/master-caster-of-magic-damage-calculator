@@ -1774,7 +1774,9 @@ function dosWarpCastBody(key, version, marked, eyeOfHeaven) {
 // body's is, and F308.4 put both here for the reason stated there: the term is a cast-time target
 // class, and `Units.RecalculateUnits.pas`:2341 - the block that reads the landed flag - tests the
 // flag alone. `modernShatterTargetClassAdmitted` is the one home for the predicate, and the
-// handler's admission calls the same function.
+// handler's admission calls the same function. The immunity term is the flat placement's alone
+// (F348, `handlerAdmits`): the monotonicity argument below does not hold for Magic Immunity,
+// which Warlord Hierophany clears on the calculated record and leaves on the permanent one.
 //
 // The field is `Units[u].Fantastic`, the **calculated** record (`F264.1.evidence.md`, the group-16
 // row, against the group-15 mirror's permanent read). On the migrated cast path the write
@@ -1798,11 +1800,12 @@ function dosWarpCastBody(key, version, marked, eyeOfHeaven) {
 // path has no record a recalculation left to read, a second copy of the term guarded to flat runs
 // is the compatibility path `CLAUDE.md` does not keep, and F279.5 owns the path's removal. No
 // corpus fixture is in either state.
-function modernShatterCastBody(version, marked, eyeOfHeaven) {
+function modernShatterCastBody(version, marked, eyeOfHeaven, handlerAdmits) {
   return {
     sourceId: 'shatter', sourceLabel: CURSE_CAST_LABELS.shatter,
     writes: ['CombatEnchantmentFlags'], recordValues: true,
-    when: u => !!marked.shatter && !curseRefusedByImmunity(u, 'shatter', version, eyeOfHeaven)
+    when: u => !!marked.shatter
+      && (handlerAdmits || !curseRefusedByImmunity(u, 'shatter', version, eyeOfHeaven))
       && modernShatterTargetClassAdmitted(u, version,
         `Shatter ${version} debuffs:shatter:cast target class`),
     apply: u => {
@@ -1812,11 +1815,12 @@ function modernShatterCastBody(version, marked, eyeOfHeaven) {
   };
 }
 
-function modernWeaknessCastBody(version, marked, eyeOfHeaven) {
+function modernWeaknessCastBody(version, marked, eyeOfHeaven, handlerAdmits) {
   return {
     sourceId: 'weakness', sourceLabel: CURSE_CAST_LABELS.weakness,
     writes: ['CombatEnchantmentFlags'], recordValues: true,
-    when: u => !!marked.weakness && !curseRefusedByImmunity(u, 'weakness', version, eyeOfHeaven),
+    when: u => !!marked.weakness
+      && (handlerAdmits || !curseRefusedByImmunity(u, 'weakness', version, eyeOfHeaven)),
     apply: u => {
       u.CombatEnchantmentFlags[requiredModernEnchantmentFlag('weakness', version)] = true;
     },
@@ -1825,12 +1829,12 @@ function modernWeaknessCastBody(version, marked, eyeOfHeaven) {
 
 // Both modern [165] records are combat-only group-13 curses. The native store is on
 // BaseUnits; recalculation copies it into the aggregate read by combat and spells.
-function modernBlackSleepCastBody(version, marked, eyeOfHeaven) {
+function modernBlackSleepCastBody(version, marked, eyeOfHeaven, handlerAdmits) {
   return {
     sourceId: 'blackSleep', sourceLabel: CURSE_CAST_LABELS.blackSleep,
     writes: ['CombatEnchantmentFlags'], recordValues: true,
     when: u => !!marked.blackSleep
-      && !curseRefusedByImmunity(u, 'blackSleep', version, eyeOfHeaven),
+      && (handlerAdmits || !curseRefusedByImmunity(u, 'blackSleep', version, eyeOfHeaven)),
     apply: u => {
       u.CombatEnchantmentFlags[requiredModernEnchantmentFlag('blackSleep', version)] = true;
     },
@@ -1849,7 +1853,13 @@ function requiredModernEnchantmentFlag(key, version) {
   return field.modern;
 }
 
-function curseCastSteps(version, marked, eyeOfHeaven) {
+// `handlerAdmits` (F348) is set by the modern C02 cast handler alone (`cast_execution.js`), whose
+// admission asks the immunity refusal of the calculated record the engine reads. The write routine
+// runs on the permanent `BaseUnits[0]`, which still carries an innate Magic Immunity a Hierophany
+// request has cleared from the calculated record, so the modern Shatter, Weakness and Black Sleep
+// bodies drop their own immunity term there. The term stays for the flat placement, which has no
+// admission; F279.5 removes it with that path.
+function curseCastSteps(version, marked, eyeOfHeaven, handlerAdmits = false) {
   const isWarlord = isWarlordVersion(version);
   // C02.D: the three DOS builds store a battle curse in `BATTLE_UNIT.Combat_Effects`, not in a
   // scalar record field. C02.M: the two modern builds store one in
@@ -1866,11 +1876,11 @@ function curseCastSteps(version, marked, eyeOfHeaven) {
     // PROVENANCE[weakness:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=Both halves are located. DOS SPELLDAT record 162 is class 13, Death realm and effect mask 0x0020 on all three builds. F322 reconstructs its target, repeat, versioned Death-Immunity gate and generic Combat_Effects writer, while unitcalc.c:3777-3806 consumes the bit. Modern spells.ini [162] fixes EnchantmentID=13 and CastingLocation=255. F250.2 locates the combat flag store and recalculation merge. The mark-as-landed assumption remains the shared deliberate deviation.; pointer=Reference docs/DOS reconstructed/F322.evidence.md
     statStep({ id: 'weakness:cast', phase: 'debuffs',
       ...(dos ? dosWeaknessCastBody(version, marked, eyeOfHeaven)
-        : modernWeaknessCastBody(version, marked, eyeOfHeaven)) }),
+        : modernWeaknessCastBody(version, marked, eyeOfHeaven, handlerAdmits)) }),
     // PROVENANCE[blackSleep:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=Both named stores are located. DOS F323 binds SPELLDAT record 165 to class 13, Death realm, effect mask 0x0040, the repeat and Death-Immunity refusals, the generic Combat_Effects store and the versioned immediate continuation. Modern spells.ini [165] fixes group 13, EnchantmentID=46 and combat-only CastingLocation=255, and F250.2 locates that combat flag store and merge. The mark-as-landed assumption remains the shared deliberate deviation.; pointer=Reference docs/DOS reconstructed/F323.evidence.md
     statStep({ id: 'blackSleep:cast', phase: 'debuffs',
       ...(dos ? dosBlackSleepCastBody(version, marked, eyeOfHeaven)
-        : modernBlackSleepCastBody(version, marked, eyeOfHeaven)) }),
+        : modernBlackSleepCastBody(version, marked, eyeOfHeaven, handlerAdmits)) }),
     // C02.D and C02.M. **Neither arm of this step is the undifferentiated flag write any more.**
     // The DOS arm writes `BUE_SHATTER` into `BATTLE_UNIT.Combat_Effects`, the store A32 located,
     // at the rank the class-13/16 resolver makes it; the modern arm writes `EncShatter` into
@@ -1889,7 +1899,7 @@ function curseCastSteps(version, marked, eyeOfHeaven) {
     // PROVENANCE[shatter:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=both halves are located now. A32 binds SPELLDAT record 88's class byte 0x10 and effect word 0x00000010 to the generic class-13/16 resolver's OR into BATTLE_UNIT.Combat_Effects at 131:0x822E5 160:= com1:= (combat.c:1780), and the DOS consumer reads the same bit at 131:0x90AD1 160:0x90AD1 com1:0x907DC. On the modern side spells.ini [88] base / [272] Warlord give EnchantmentID=11 and CastingLocation=255, F250.2 establishes the BaseUnits.CombatEnchantmentFlags store and the recalculation that aggregates it, and Units.RecalculateUnits.pas:2341 is the consumer. What remains unverified is the assumption every debuffs cast step makes, that the card's mark is evidence the cast landed, which CLAUDE.md states as a deliberate deviation rather than a source gap. See Reference docs/DOS reconstructed/F250.3.reconciliation.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
     statStep({ id: 'shatter:cast', phase: 'debuffs',
       ...(dos ? dosShatterCastBody(version, marked, eyeOfHeaven)
-        : modernShatterCastBody(version, marked, eyeOfHeaven)) }),
+        : modernShatterCastBody(version, marked, eyeOfHeaven, handlerAdmits)) }),
     // PROVENANCE[vertigo:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F324 closes the DOS named player binding, target-screen repeat/Illusions refusal, later Magic-Immunity resistance failure, generic Combat_Effects 0x0001 store and build-specific continuation. F250.2 establishes modern BaseUnits.CombatEnchantmentFlags stores and recalculation aggregation, but modern runtime installation and full admission remain open. The card mark is assumed landed by the calculator convention when no evidenced guaranteed failure applies.; pointer=Reference docs/DOS reconstructed/F324.evidence.md
     statStep({ id: 'vertigo:cast', phase: 'debuffs',
       ...(dos ? dosVertigoCastBody(version, marked, eyeOfHeaven) : cast('vertigo')) }),

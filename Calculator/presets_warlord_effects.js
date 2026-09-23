@@ -1302,6 +1302,27 @@ definePresets({
         'Keep, and the absence is the rule under test. The same script block clears Magic Immunity, and since C01.M.c that clear is the record step `d:hierophany:immunities` (stats_sequence.js), at that block rank, from which the published ability set reads the field, so the step that would set `u.effectiveDefense = 100` on a magic-immune target (combat_effects.js:469) finds no flag to read — its eligibility term is satisfied here, the ranged branch setting `magicImmunityEligible` from the magical ranged type at combat_effects.js:680. Hierophany is the live half, which the sweep measures: it is the fixture\'s other named candidate and is not reported inert.',
     },
   },
+  hierophanyAdmitsBlackSleepMagicImmuneWarlord: {
+    desc: 'F348. Hierophany, then Black Sleep, on an innately Magic-Immune Warlord unit. The Hierophany request is admitted first (`CAST_REQUEST_CHAINS`) and `d:hierophany:immunities` clears calculated Magic Immunity; Black Sleep is group 13, and its admission reads that calculated byte as the `CombatSpellEffect` guard at $5C9D2D does, so it lands: 10 at 30% against defense 0 becomes doom-style 10.000. Read the permanent record instead and it is refused: 3.000.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:10, hp:10 },
+    b: { race: 'Barbarian', def:0, hp:20, abilities: { magicImmunity: true, enchantment_magicImmunity: false, hierophany: true, blackSleep: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
+  },
+  hierophanyAdmitsShatterMagicImmuneWarlord: {
+    desc: 'F348. Hierophany, then Shatter ([272], group 13 on Warlord), on an innately Magic-Immune attacker. The admission reads the calculated Magic Immunity Hierophany cleared, and the write routine carries no permanent-record immunity term on the cast path, so Shatter caps melee at 1: 1.000. With either read on the permanent record the curse is refused and melee stays 10: 10.000.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false, hierophany: true, shatter: true } },
+    b: { race: 'Barbarian', def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
+  hierophanyAdmitsWeaknessMagicImmuneWarlord: {
+    desc: 'F348. Hierophany, then Weakness ([162], group 14 on Warlord), on an innately Magic-Immune attacker. With calculated Magic Immunity cleared neither $5C9D2D (which skips group 14) nor T9 of the Immunitycheck-gated tail can refuse it, so this cell does not wait on that pending decision and runs native: melee 10 falls to 7.000. Without Hierophany the same card stays flat (F348, `modernC02ImmunityCheckDependent`). Read the permanent record and the curse is refused: 10.000.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false, hierophany: true, weakness: true } },
+    b: { race: 'Barbarian', def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
+  },
 
   // --- Pillar of Faith (Warlord Life city enchantment: 20% Lucky grant, +1 Resistance per Religious Building) ---
   pillarOfFaithLuckyResistanceWarlord: {

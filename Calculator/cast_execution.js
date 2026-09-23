@@ -1412,14 +1412,20 @@ const MODERN_C02_BATTLE_CURSE_CAST_KEYS = Object.freeze(['weakness', 'blackSleep
 // counted as one.
 const C02_MODERN_SPELLS = Object.freeze({
   'com2_1.05.11': Object.freeze({
-    weakness: Object.freeze({ slot: 162, group: 13, enchantment: 13, location: 255 }),
-    blackSleep: Object.freeze({ slot: 165, group: 13, enchantment: 46, location: 255 }),
-    shatter: Object.freeze({ slot: 88, group: 16, enchantment: 11, location: 255 }),
+    weakness: Object.freeze({ slot: 162, group: 13, enchantment: 13, location: 255,
+      illusion: false, nonmagic: false }),
+    blackSleep: Object.freeze({ slot: 165, group: 13, enchantment: 46, location: 255,
+      illusion: false, nonmagic: false }),
+    shatter: Object.freeze({ slot: 88, group: 16, enchantment: 11, location: 255,
+      illusion: false, nonmagic: false }),
   }),
   'com2_warlord_1.5.12.9': Object.freeze({
-    weakness: Object.freeze({ slot: 162, group: 14, enchantment: 13, location: 255 }),
-    blackSleep: Object.freeze({ slot: 165, group: 13, enchantment: 46, location: 255 }),
-    shatter: Object.freeze({ slot: 272, group: 13, enchantment: 11, location: 255 }),
+    weakness: Object.freeze({ slot: 162, group: 14, enchantment: 13, location: 255,
+      illusion: false, nonmagic: false }),
+    blackSleep: Object.freeze({ slot: 165, group: 13, enchantment: 46, location: 255,
+      illusion: false, nonmagic: false }),
+    shatter: Object.freeze({ slot: 272, group: 13, enchantment: 11, location: 255,
+      illusion: false, nonmagic: false }),
   }),
 });
 function modernC02KeyInScope(version, source, key) {
@@ -1427,6 +1433,32 @@ function modernC02KeyInScope(version, source, key) {
   if (!MODERN_C02_BATTLE_CURSE_CAST_KEYS.includes(key)) return false;
   // The record is what says this build casts this key, rather than a second list beside it.
   return !!C02_MODERN_SPELLS[version]?.[key];
+}
+// F348. The marked C02 keys whose admission on this input would turn on the pending
+// `Immunitycheck` decision: a group-14, non-NonMagic row meeting a calculated-Magic-Immune target.
+// `$5C9D2D` skips group 14, and only `ValidUnitSpellTarget`'s tail T9 refuses it, when the tail
+// runs (`F347.evidence.md`). Today that row is Warlord's Weakness [162] alone, read off the record
+// rather than a version test.
+//
+// The calculated byte's modelled sources are the innate control, the marked Magic Immunity cast
+// (region c, and flat anyway until C01.M.c's [69] arm is reconstructed) and Sancta Basilica's
+// Paladin grant (`training:sanctaBasilica:paladinsMagicImmunity`), taken here on its mark alone,
+// without the unit-type and race terms the step applies, so the exclusion can only over-reach
+// onto the flat path. A marked Hierophany clears the byte (`d:hierophany:immunities`) in the
+// recalculation after its own request, which `CAST_REQUEST_CHAINS` places ahead of every C02
+// curse on Warlord, so the admission then reads it clear and the cell is decided. The handler
+// halts if a calculated-Magic-Immune group-14 target reaches it anyway.
+function modernC02ImmunityCheckDependent(input) {
+  const records = C02_MODERN_SPELLS[input.version];
+  if (!records) return [];
+  const marked = input.markedAbilities || {};
+  const innate = input.innateAbilities || {};
+  const magicImmunitySource = nativeAbilityIsActive(innate.magicImmunity)
+    || nativeAbilityIsActive(marked.magicImmunity)
+    || contextValueIsActive(marked.sanctaBasilica) || contextValueIsActive(innate.sanctaBasilica);
+  if (!magicImmunitySource || contextValueIsActive(marked.hierophany)) return [];
+  return MODERN_C02_BATTLE_CURSE_CAST_KEYS.filter(key => records[key]
+    && records[key].group === 14 && !records[key].nonmagic && contextValueIsActive(marked[key]));
 }
 // Whether this build's Shatter record reaches the group-16 normal-unit arm. Its callers are the
 // C02.M admission below and `modernShatterCastBody` (`stats_identity.js`), the flat path's cast
@@ -6192,18 +6224,22 @@ function buildUnitCastProgram(version) {
   // wins, not the first."
   // (`F264.1.evidence.md`). Two consequences are open rather than answered:
   //
-  // - the **realm/immunity tail past `$0053E216`** is outside the reconstructed extent, so whether
-  //   an arm there refuses a Shatter this admission accepts is not established;
+  // - the **unit-target tail** is F347's (`F347.evidence.md`): it runs only under
+  //   `Immunitycheck(w)`, a pending decision, and its Magic Immunity test T9 reads the same
+  //   calculated byte as `$5C9D2D`, so it decides nothing `$5C9D2D` leaves open except a group-14
+  //   row, which qualification keeps flat (`modernC02ImmunityCheckDependent`). Its other tests
+  //   (T1-T8) are not modelled here;
   // - **last-arm-wins** means the group-16 `SPTMustBeNormal` assignment is not necessarily
   //   decisive, while this admission models it as if it were.
   //
-  // Neither moves a number the calculator can build today, and neither is filled with a default.
   // The terms that *are* modelled are three, all three read here:
   //
   // - the **occupancy** test, `OverlandEnchantmentFlags[enchantflag]` / `CombatEnchantmentFlags
   //   [enchantflag]` on the **permanent** record (`$0053E050`, `$0053E090`; F264.1's read table
   //   gives both as permanent), read here exactly as C01.M's handler reads it;
-  // - the immunity refusal `curseRefusedByImmunity` states for every curse, at this rank;
+  // - F348: `CombatSpellEffect`'s Illusion and Magic Immunity guards on the **calculated** record
+  //   (`modernCombatSpellEffectImmunityRefusal`, `$5C9C43`/`$5C9D2D`). Its Stoning and Death
+  //   guards (`$5C9BBB`, `$5C9CA5`) are not modelled, and Black Sleep is `Death=True`;
   // - and, since F308.4, the group-16 normal-unit term, on the *calculated* `Units[u].Fantastic`
   //   (`$0053DD20`) F264.1 pins it to, against the group-15 mirror's permanent read at
   //   `$0053DCC5`. Warlord's own record moots the question for that build: `[272]` is group 13 and
@@ -6217,7 +6253,7 @@ function buildUnitCastProgram(version) {
     const curseKeys = MODERN_C02_BATTLE_CURSE_CAST_KEYS
       .filter(key => modernC02KeyInScope(version, 'markedAbilities', key));
     const curseMarked = Object.fromEntries(curseKeys.map(key => [key, true]));
-    for (const sourceStep of curseCastSteps(version, curseMarked, false)) {
+    for (const sourceStep of curseCastSteps(version, curseMarked, false, true)) {
       const key = sourceStep.sourceId;
       if (!curseKeys.includes(key)) continue;
       const field = unitEnchantmentFieldFor(key, version);
@@ -6227,20 +6263,36 @@ function buildUnitCastProgram(version) {
           const runtime = read('template', 'spells')[key];
           const spell = C02_MODERN_SPELLS[version][key];
           if (!runtime || runtime.slot !== spell.slot || runtime.group !== spell.group
-              || runtime.enchantment !== spell.enchantment || runtime.location !== spell.location) {
+              || runtime.enchantment !== spell.enchantment || runtime.location !== spell.location
+              || runtime.illusion !== spell.illusion || runtime.nonmagic !== spell.nonmagic) {
             throw new Error(`${key} runtime definition is outside the qualified source slice`);
           }
-          // The refusal is asked of the **permanent** record, which is the record this request's
-          // own write routine operates on (`base`, `BaseUnits[0]`) and therefore the record the
-          // source step's `when` will read a moment later. Passing anything else here would let
-          // the admission and the write disagree, which is the one thing a migrated cast must not
-          // be able to do: an admitted request that then writes nothing. Shatter is not an
-          // Illusion-gated curse (`ILLUSION_IMMUNITY_GATED_CURSES`), so of the predicate's terms
-          // only Magic Immunity can fire for these two keys.
-          const permanent = read('persistent', 'units')[0];
-          if (curseRefusedByImmunity(permanent, key, version, false)) {
-            return { admitted: false, reason: `${key} is refused by an immunity standing on the target` };
+          // F348: the immunity refusal is asked of the **calculated** record, which is what
+          // `CombatSpellEffect`'s guards read (`modernCombatSpellEffectImmunityRefusal`), so a
+          // Warlord Hierophany request that cleared calculated Magic Immunity earlier in the chain
+          // (`d:hierophany:immunities`) lets the curse land on an innately Magic-Immune target. The
+          // write routine therefore carries no immunity gate of its own on this path
+          // (`curseCastSteps`' `handlerAdmits`); the admission is the one answer.
+          //
+          // A group-14 row on a calculated-Magic-Immune target is the cell no reconstructed code
+          // answers without the pending `Immunitycheck` decision: `$5C9D2D` skips group 14, and
+          // `ValidUnitSpellTarget`'s tail T9 refuses it only when the tail runs (F347). Qualification
+          // keeps every such input flat (`modernC02ImmunityCheckDependent`), so reaching it here
+          // means that predicate missed a Magic Immunity source, and the run halts rather than pick
+          // a side.
+          const current = read('calculated', 'units')[0];
+          if (spell.group === 14 && !spell.nonmagic && current.magicImmunity) {
+            throw new Error(`${key} (${version} spells.ini [${spell.slot}], group 14) reached a `
+              + 'calculated-Magic-Immune target; its refusal rests on the Immunitycheck-gated '
+              + 'ValidUnitSpellTarget tail (F347), which is a pending decision. '
+              + 'modernC02ImmunityCheckDependent (Calculator/cast_execution.js) should have kept '
+              + 'this input on the flat path.');
           }
+          const refusal = modernCombatSpellEffectImmunityRefusal(current, spell);
+          if (refusal.refused) {
+            return { admitted: false, reason: `${key} is refused by ${refusal.reason}` };
+          }
+          const permanent = read('persistent', 'units')[0];
           const present = permanent.OverlandEnchantmentFlags[field.modern]
             || permanent.CombatEnchantmentFlags[field.modern];
           if (present) {
@@ -7057,8 +7109,15 @@ function qualifyUnitCastInputs(input, program) {
         && modernC02KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C02.M's per-build records supply each spell's group, enchantment id and
       // combat-only location. Shatter alone has a group-16 normal-unit gate.
-      program.coverage[cell.key] = { implemented: true,
-        evidence: modernC02Evidence(input.version) };
+      // F348: a group-14 row on a Magic-Immune target waits on the Immunitycheck decision.
+      const key = cell.key.split(':')[1];
+      program.coverage[cell.key] = modernC02ImmunityCheckDependent(input).includes(key)
+        ? { implemented: false, owner: 'F348 (pending Immunitycheck decision)',
+          reason: `${key} is group 14 in this build's spells.ini, so on a Magic-Immune target only `
+            + "ValidUnitSpellTarget's Immunitycheck-gated tail (T9, $0053E958..$0053E9AC) "
+            + 'can refuse it; which side the calculator assumes is undecided',
+          evidence: 'Reference docs/Caster binary/F347.evidence.md' }
+        : { implemented: true, evidence: modernC02Evidence(input.version) };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC01KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C01.M. `spells.ini` [41] supplies the group (1) and the casting location (2, the legend's

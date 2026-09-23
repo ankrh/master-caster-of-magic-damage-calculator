@@ -1526,6 +1526,41 @@ function runCastExecutionChecks(ctx) {
       { slot: 165, group: 13, illusion: false, nonmagic: false }).refused,
       `${version}: so a Black Sleep admission reading that record is not refused`);
   }
+  // F348: the modern C02 handler reads the calculated record, and Warlord's group-14 Weakness on a
+  // Magic-Immune target stays flat until the Immunitycheck decision. The admitted halves are the
+  // `hierophanyAdmits*MagicImmuneWarlord` fixtures; the flat selection and the halt are not
+  // numbers, so they are pinned here.
+  {
+    const version = 'com2_warlord_1.5.12.9';
+    const weak = baseUnitInput({ version, innateAbilities: { magicImmunity: true },
+      markedAbilities: { weakness: true } });
+    const qualification = ctx.selectUnitCastExecution(weak).qualification();
+    assertEqual(qualification.mode, 'flat',
+      `${version}: group-14 Weakness on an innately Magic-Immune card stays flat`);
+    const unresolved = qualification.cells.filter(cell => cell.status === 'unresolved');
+    assertEqual(JSON.stringify(unresolved.map(cell => [cell.key, cell.owner])),
+      JSON.stringify([['markedAbilities:weakness', 'F348 (pending Immunitycheck decision)']]),
+      `${version}: and the one unresolved cell is the marked Weakness, owned by the decision`);
+    const cursed = baseUnitInput({ version, innateAbilities: { magicImmunity: true },
+      markedAbilities: { hierophany: true, weakness: true } });
+    assertEqual(ctx.selectUnitCastExecution(cursed).qualification().mode, 'cast',
+      `${version}: under a marked Hierophany the calculated byte is clear and the cell is decided`);
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(weak));
+    let halted = false;
+    try { ctx.executeCastRequests(state, program, ctx.unitCastRequests(weak)); }
+    catch (error) { halted = /Immunitycheck/.test(error.message); }
+    assert(halted, `${version}: a group-14 admission that meets calculated Magic Immunity halts`);
+    const sleep = baseUnitInput({ version, innateAbilities: { magicImmunity: true },
+      markedAbilities: { blackSleep: true } });
+    assertEqual(ctx.selectUnitCastExecution(sleep).qualification().mode, 'cast',
+      `${version}: group-13 Black Sleep on the same card is decided by $5C9D2D and runs native`);
+    const sleepState = ctx.createCastState(version, program.prepare(sleep));
+    ctx.executeCastRequests(sleepState, program, ctx.unitCastRequests(sleep));
+    const admission = sleepState.events.find(event => event.kind === 'admission');
+    assert(admission && !admission.admitted && /\$5C9D2D/.test(admission.reason),
+      `${version}: and its refusal is the calculated Magic Immunity guard`);
+  }
   // C10.b.M: [47] is overland-only in base CoM2 and combat-capable in Warlord.
   // Numeric fixtures cannot distinguish the two source layers after the merge.
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
