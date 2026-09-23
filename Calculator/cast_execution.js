@@ -2061,6 +2061,52 @@ function warlordC14aEvidence(key) {
     + 'Reference docs/Caster binary/F264.1.evidence.md'
     + (key === 'berserkWarlord' ? '; Reference docs/Caster binary/F254.1 Discipline eligibility.md' : '');
 }
+// C14.b: three more Warlord unit enchantments of C14.a's shape, and Dishearten Prophesy.
+//
+// | Key | Record | Location | Enchantment | Reader |
+// |---|---|---|---|---|
+// | `zeal` | [240] | 255 (combat only), `Disabled=True` | 73 | `d:zeal` |
+// | `venom` | [244] | 0 (overland and combat) | 74 | `d:venom` |
+// | `colossalStrength` | [246] | 0 (overland and combat) | 75 | `d:colossalStrength` |
+//
+// None has a script arm of its own (`COSpell.CAS` and `OLSpell.CAS` test no `SP=SZeal`, `SVenom`
+// or `SColossalStrength`), so each cast is the compiled generic group-1 store and each effect the
+// one `UnitCalc.CAS` block that reads the flag back through selector 0 every pass, writing only
+// selector-0 fields. Venom's and Colossal Strength's combat arm is modelled, as Shadow Strike's is.
+// Zeal is disabled for wizards and reaches a unit through the Inquisitors' `Spellability=240`
+// charge (`UNITS.INI` [231], [276]); the charge route is Berserk's inferred one (F254.1 section 7).
+//
+// Dishearten Prophesy is **not a unit cast**: it is `spells.ini` [342], a group-3 city enchantment,
+// and the mark states that the unit defends a city it curses. The write is `UnitCalcPre.CAS`'s
+// `!NOLUCKYSTAR!` block, `b:disheartenProphecy`, a selector-0 write each recalculation repeats.
+// Its gate `CITYENCHANT(C,CEDisheartenProphesy)>0` reads the caster's player id, which is 0 for the
+// human player (`CAS reference/Scripts.TXT`), so the mark states a computer wizard's curse; the
+// calculator holds no player id, so the mark is taken as that statement and refuses nothing.
+const C14B_WARLORD_SPELLS = Object.freeze({
+  zeal: Object.freeze({ slot: 240, group: 1, enchantment: 73, location: 255 }),
+  venom: Object.freeze({ slot: 244, group: 1, enchantment: 74, location: 0 }),
+  colossalStrength: Object.freeze({ slot: 246, group: 1, enchantment: 75, location: 0 }),
+});
+const C14B_WARLORD_FLAGS = Object.freeze({
+  zeal: 'EncZeal', venom: 'EncVenom', colossalStrength: 'EncColossalStrength',
+});
+// C14.a's and C14.b's casts share one admission, store and publication.
+const C14_WARLORD_SPELLS = Object.freeze({ ...C14A_WARLORD_SPELLS, ...C14B_WARLORD_SPELLS });
+const C14_WARLORD_FLAGS = Object.freeze({ ...C14A_WARLORD_FLAGS, ...C14B_WARLORD_FLAGS });
+const C14_WARLORD_CAST_KEYS = Object.freeze(Object.keys(C14_WARLORD_SPELLS));
+const C14B_WARLORD_KEYS = Object.freeze([...Object.keys(C14B_WARLORD_SPELLS), 'disheartenProphecy']);
+function warlordC14bKeyInScope(version, source, key) {
+  // Enchantment-drawer controls with no innate half: no `units_warlord.js` row carries any of the
+  // four, so only the marked context states them.
+  return isWarlordVersion(version) && source === 'markedAbilities' && C14B_WARLORD_KEYS.includes(key);
+}
+function warlordC14bEvidence(key) {
+  if (key === 'disheartenProphecy') return 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS';
+  return 'Reference docs/Script source/Warlord 1.5.12.9/spells.ini; '
+    + 'Reference docs/Caster binary/F250.2.combat.reconstruction.md; '
+    + 'Reference docs/Caster binary/F264.1.evidence.md'
+    + (key === 'zeal' ? '; Reference docs/Caster binary/F254.1 Discipline eligibility.md' : '');
+}
 function modernC12Evidence(version, key) {
   const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   return `Reference docs/Script source/${source}/spells.ini; ` + (key === 'rebuild'
@@ -3019,6 +3065,9 @@ function selectUnitCastExecution(input) {
   // C14.a: a marked Shadow Strike, Blaze of Glory or Berserk selects on its own too.
   const warlordC14aDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     warlordC14aKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // C14.b: a marked Zeal, Venom, Colossal Strength or Dishearten Prophesy selects on its own too.
+  const warlordC14bDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    warlordC14bKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const warlordG07cDomain = WARLORD_G07C_CONTEXT_KEYS.some(key =>
     warlordG07cContextKeyInScope(input.version, key) && contextValueIsActive(input[key]))
     || Object.entries(input.markedAbilities || {}).some(([key, value]) =>
@@ -3203,7 +3252,7 @@ function selectUnitCastExecution(input) {
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
-    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain || warlordT05Domain || warlordT06Domain || warlordG07aDomain || warlordG07bDomain || warlordG07cDomain || warlordC14aDomain
+    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain || warlordT05Domain || warlordT06Domain || warlordG07aDomain || warlordG07bDomain || warlordG07cDomain || warlordC14aDomain || warlordC14bDomain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -3357,6 +3406,8 @@ function unitCastDomain(input) {
       if (warlordG07cKeyInScope(input.version, source, key)) continue;
       // C14.a: the three offensive casts. None has a refusal in the qualified domain.
       if (warlordC14aKeyInScope(input.version, source, key)) continue;
+      // C14.b: the three casts and Dishearten Prophesy. None has a refusal in the qualified domain.
+      if (warlordC14bKeyInScope(input.version, source, key)) continue;
       if (source === 'markedAbilities' && key === 'holyArms') continue;
       if (dos && dosAuraAbilityKeyInScope(input.version, source, key)) continue;
       // G01.D: the marked prayers, Eternal Night and CoM 1's Supreme Light. Their three sibling
@@ -3733,7 +3784,9 @@ function buildUnitCastProgram(version) {
               // mark-driven region-d package may fire from the card's mark.
               vampirism: false,
               // C14.a. Each is a request; its admitted store is the only route into the record.
-              shadowStrike: false, blazeOfGlory: false, berserkWarlord: false } : {}) };
+              shadowStrike: false, blazeOfGlory: false, berserkWarlord: false,
+              // C14.b. Likewise; Dishearten Prophesy is not a cast and keeps its mark.
+              zeal: false, venom: false, colossalStrength: false } : {}) };
       plan = prepareUnitStatCalculation({ ...value, innateAbilities: castInnateAbilities(value),
         markedAbilities: castMarks, nativeMarkedAbilities: value.markedAbilities }, true);
       const seed = { ...copyCastRecord(plan.seed), holyWeaponPresent: false,
@@ -3894,7 +3947,9 @@ function buildUnitCastProgram(version) {
             insulation: { slot: 252, group: 1, enchantment: 76, location: 0 },
             transmuteEquipment: { slot: 264, group: 15, enchantment: 69, location: 1 },
             // C14.a. [255], [253] and [280], read off the shipped `spells.ini`.
-            ...C14A_WARLORD_SPELLS }
+            ...C14A_WARLORD_SPELLS,
+            // C14.b. [240], [244] and [246], likewise.
+            ...C14B_WARLORD_SPELLS }
           // C09.c.M. The [16] row is not shared between the arms as [123]/[141] are: the two
           // builds ship different names and different casting locations for it.
           : { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}), ...(C10B_MODERN_SPELLS[version] || {}), ...(C10C_MODERN_SPELLS[version] || {}),
@@ -4075,9 +4130,10 @@ function buildUnitCastProgram(version) {
         // finished record's own aggregate — the same flag `b:insulation` asked. Without this an
         // admitted Insulation would grant its three immunities and still publish `false`.
         result.abilities.insulation = !!current.EnchantmentFlags.EncInsulation;
-        // C14.a: likewise the three offensive flags, each the aggregate its own block asked.
-        for (const key of C14A_WARLORD_KEYS) {
-          result.abilities[key] = !!current.EnchantmentFlags[C14A_WARLORD_FLAGS[key]];
+        // C14.a / C14.b: likewise the six unit-enchantment flags, each the aggregate its own
+        // block asked.
+        for (const key of C14_WARLORD_CAST_KEYS) {
+          result.abilities[key] = !!current.EnchantmentFlags[C14_WARLORD_FLAGS[key]];
         }
         // C06.M.c: the published Revenant ability is the finished aggregate EncRevenant. Its
         // package is already on the native rider records (`b:revenant:deathTouch`), so combat
@@ -4637,9 +4693,10 @@ function buildUnitCastProgram(version) {
       // Insulation is. Each writer is its carrier step `buffs:<key>:cast`
       // (`permanentCastFlagSteps`), the same body the temporary flat placement uses, so the
       // handler supplies admission and continuation only.
-      for (const key of C14A_WARLORD_KEYS) {
-        const spell = C14A_WARLORD_SPELLS[key];
-        const flag = C14A_WARLORD_FLAGS[key];
+      // C14.b's Zeal, Venom and Colossal Strength take the same handler.
+      for (const key of C14_WARLORD_CAST_KEYS) {
+        const spell = C14_WARLORD_SPELLS[key];
+        const flag = C14_WARLORD_FLAGS[key];
         make(`${key}.write`, () => permanentCastFlagSteps(version, { [key]: true }, true)
           .filter(step => step.id === `${key}:cast`), base, { destination: 'BaseUnits[0]' });
         program.handlers[key] = {
@@ -4649,7 +4706,7 @@ function buildUnitCastProgram(version) {
             const runtime = read('template', 'spells')[key];
             if (!runtime || runtime.slot !== spell.slot || runtime.group !== spell.group
                 || runtime.enchantment !== spell.enchantment || runtime.location !== spell.location) {
-              throw new Error(`${key} runtime definition is outside the qualified C14.a source slice`);
+              throw new Error(`${key} runtime definition is outside the qualified C14 source slice`);
             }
             if (current.owner !== read('external', 'caster')) {
               return { admitted: false, reason: 'current owner is not the caster' };
@@ -6266,8 +6323,9 @@ function qualifyUnitCastInputs(input, program) {
   // These are the explicitly inspected producer families. Unknown census producers are
   // unresolved, even if a future origin-table addition happens to name an inactive input.
   // `d:blazeOfGlory` never blocks a Warlord row for `b:fieryFury`'s two reasons (below): unmarked
-  // it is inert, and marked it reads the flag the admitted C14.a request stores.
-  const excludedProducer = producer => /^(step:(?:b:marionette:|d:(?:blazeOfGlory|rust|venom)|b:(?:insulation|divineProtection|eyeOfHeaven)|c:trueSight)|postChain:applyHierophanyAbilityStrip|grant:the item-power loop sets U.darkforce)/.test(producer);
+  // it is inert, and marked it reads the flag the admitted C14.a request stores. `d:zeal` and
+  // `d:venom` are the same for C14.b's requests.
+  const excludedProducer = producer => /^(step:(?:b:marionette:|d:(?:blazeOfGlory|rust|venom|zeal)|b:(?:insulation|divineProtection|eyeOfHeaven)|c:trueSight)|postChain:applyHierophanyAbilityStrip|grant:the item-power loop sets U.darkforce)/.test(producer);
   for (const cell of castInputCells(input)) {
     if (domain.reasons.length) {
       program.coverage[cell.key] = { evidence, owner: 'F279.4 / assigned migration owners',
@@ -6929,6 +6987,11 @@ function qualifyUnitCastInputs(input, program) {
       // store; each reader's write is cited at its step.
       program.coverage[cell.key] = { implemented: true,
         evidence: warlordC14aEvidence(cell.key.split(':')[1]) };
+    } else if (cell.category === 'markedAbilities'
+        && warlordC14bKeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
+      // C14.b: as C14.a for the three casts; Dishearten Prophesy's write is cited at its step.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: warlordC14bEvidence(cell.key.split(':')[1]) };
     } else if (cell.key.startsWith('input:')
         && warlordG07cContextKeyInScope(input.version, cell.key.slice(6).split('.')[0])) {
       // G07.c: as at G03.M this refines an evidence locator and refuses nothing; both keys are in

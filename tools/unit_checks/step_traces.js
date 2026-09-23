@@ -723,12 +723,19 @@ function runModifierTraceChecks(ctx) {
     'Vampirism independently resets positive Fire Breath');
   assertEqual(orderedVampirism.modernAttacks.lightningBreath.strength, 1,
     'Vampirism independently resets positive Lightning Breath');
-  const vampirismMeleeEntry = orderedVampirism.modifierTraces.melee.entries
+  // C14.b: Colossal Strength is an admitted [246] combat request, so this card runs native and
+  // its traces carry each recalculation the casts schedule, re-seeded at a `baseCopy` boundary.
+  // The published values are the final pass's, so the order is read from that pass.
+  assertEqual(orderedVampirism.castExecution.mode, 'cast',
+    'Colossal Strength, Vampirism and Shadow Strike run as native casts');
+  const finalPass = trace => trace.entries.slice(
+    trace.entries.map(entry => !!entry.boundary).lastIndexOf(true) + 1);
+  const vampirismMeleeEntry = finalPass(orderedVampirism.modifierTraces.melee)
     .find(entry => entry.source.id === 'vampirism:transfer');
   assert(vampirismMeleeEntry && vampirismMeleeEntry.phase === 'd'
       && vampirismMeleeEntry.from === 6 && vampirismMeleeEntry.to === 11,
   'Vampirism records one coordinated region-d melee transfer');
-  const thrownOrder = orderedVampirism.modernAttacks.thrown.modifierTrace.entries
+  const thrownOrder = finalPass(orderedVampirism.modernAttacks.thrown.modifierTrace)
     .map(entry => entry.source.id);
   assert(thrownOrder.indexOf('colossalStrength') < thrownOrder.indexOf('vampirism:transfer')
       && thrownOrder.indexOf('vampirism:transfer') < thrownOrder.indexOf('shadowStrike:thrown'),

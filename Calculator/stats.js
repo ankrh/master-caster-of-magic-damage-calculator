@@ -822,9 +822,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   const blazeOfGloryRequested = isWarlordVersion(version) && !isHero
     && !!(castMode ? (input.nativeMarkedAbilities || {}).blazeOfGlory
       : (abilities && abilities.blazeOfGlory));
-  // Warlord Venom enchantment, `PROVENANCE[venom]` (`stats_sequence.js`): the gate of `d:venom`,
-  // whose two writes are the Poison Immunity flag and the `<>100` poison increment.
-  const venomActive = isWarlord && !!(abilities && abilities.venom);
+  // Warlord Venom enchantment, `PROVENANCE[venom]` (`stats_sequence.js`): `d:venom` gates on the
+  // record's own `EncVenom` since C14.b, so it has no pre-sequence term here.
 
   // Per-card wall position. Combat resolution admits this bonus only when the incoming attacker
   // is outside; card A/B exchange role and persistent army ownership are irrelevant.
@@ -1462,8 +1461,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // applied, plus the phase-d terms that precede it in the file: Rust (UnitCalc.CAS!NOTCITY!+10..+22 "unit loses 1/2 of melee/physical range/thrown strength :" "!NOTRUST!"), Focus
   // Magic (UnitCalc.CAS!NOVENOM!+5 "IF (GETENCHANTMENTFLAG(U,EncFocusMagic,0)=0) THEN { GOTO", UnitCalc.CAS!NOTRUST!+3 "IF (GETENCHANTMENTFLAG(U,EncFocusMagic,0)=0) THEN { GOTO") and Weakness's breath penalty (UnitCalc.CAS!NOTENGINEERCOUNT!+2..+8 ": Modified Weakness effect :" "!NOTWEAKNESS!"). Those are every phase-d
   // term the calculator models. As a step it simply reads `u.atk` / the channel's strength at
-  // the end of region `d`, which is that subtotal by construction.
-  const colossalStrength = isWarlord && !!(abilities && abilities.colossalStrength);
+  // the end of region `d`, which is that subtotal by construction. Its gate is the record's own
+  // `EncColossalStrength` since C14.b, so only the scaling helper is defined here.
   // Stats are never negative in the engine, so a subtotal driven below zero scales as zero.
   const colossalScaled = (subtotal) => 1 + Math.floor(0.4 * Math.max(0, subtotal));
   // F272.2b: cast-mode Holy Armor is admitted through its native enchantment carrier. The flat
@@ -2720,7 +2719,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     chaosSurgeRtbBonus, charmOfLifeActive,
     channels: derivationContexts, recordContext, strengthFields, rangedTypeFields,
     thrownTypeFields, secondaryHitTargets, secondaryHitFields, secondaryHitFieldsFor,
-    classicBerserk, colossalScaled, colossalStrength, com1DivineBarrierAura,
+    classicBerserk, colossalScaled, com1DivineBarrierAura,
     com1GuidingBeaconAura, com1SoulLinkerAura, darkForceActive, darknessAtkBonus,
     darknessDefBonus, darknessResBonus, destinyActive, disciplineActiveAt, disciplineAtkMod,
     disciplineDefMod, doomGazeLvlMod, dosTrueLightStep, dragonMound,
@@ -2772,7 +2771,6 @@ function prepareUnitStatCalculation(input, castMode = false) {
     // The `U.race` realm compare at a step's own position, for `d:angelicGuardians` (G07.a).
     unitRealmAt,
     uphillBattleActive, vampirismActive,
-    venomActive,
     version, vertigoBlockPenalty, vertigoDefPenalty, vertigoHitPenalty,
     warlordCombatFlameBlade, warlordEternalNightActive, warlordTrueLightStep,
     warpRealityActive, weaponStatSteps, wofDefenderBonusActiveAt,

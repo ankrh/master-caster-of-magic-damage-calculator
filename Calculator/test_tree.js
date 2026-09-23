@@ -1337,6 +1337,8 @@ const TEST_TREE = [
           'zealGrantsFirstStrikeWarlord',
           'zealGrantsNegateFirstStrikeWarlord',
           'zealStrippedByTemporalTwistWarlord',
+          'zealFirstStrikeClearedByBlazeOfGloryWarlord',
+          'zealNegateFirstStrikeClearedByHierophanyWarlord',
         ],
       },
     ],

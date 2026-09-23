@@ -495,6 +495,9 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // region `d` — so the flag stands on the record before region `a` merges it. Each write sets a
   // different `EncXxx` flag of the one layer and reads nothing, so their order is inert.
   'buffs:shadowStrike:cast', 'buffs:blazeOfGlory:cast', 'buffs:berserkWarlord:cast',
+  // C14.b: Zeal's, Venom's and Colossal Strength's carriers, for the same reason; all three
+  // consumers are region-`d` blocks. Each sets its own flag and reads nothing.
+  'buffs:zeal:cast', 'buffs:venom:cast', 'buffs:colossalStrength:cast',
   // Invisibility is the odd one among the cast writes: it is a dual-source calc key with a
   // `template` row, and this is where the *marked* control's write lands now that the seed
   // reads the innate half alone (F252.3).
@@ -580,6 +583,8 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // `UnitCalc.CAS!NOTPLANEWALK!+2..+12 ", +1 poison and gain poison immunity :" "!NOVENOM!"`, ahead of every other represented write of that file.
   'd:guardianWind:permanent', 'd:venom', 'd:sanctify:lateRace',
   'd:mechanicalExpert', 'd:weakness',
+  // `UnitCalc.CAS!NOTWEAKNESS!+3 "IF (GETENCHANTMENTFLAG(U,EncZeal,0)=0) %OR (GETITEMPOWER(U,78)>0) THEN { GOTO"`, the block after Weakness's and before True Sight's.
+  'd:zeal',
   // `UnitCalc.CAS!NOANGELICGUARDIAN!+2..+12 ": on the opposite, Night Goblin gain bonus from Darkness or Eternal Night :"`, between combat Flame Blade (`UnitCalc.CAS!NOTZEAL!+8 "IF (GETCOMBATENCHANTMENTFLAG(U,EncFlameBlade,0)>0) THEN {"`) and Rust (`UnitCalc.CAS!NOTCITY!+11 "IF (GETENCHANTMENTFLAG(U,EncRust,0)=0) THEN { GOTO"`).
   'd:trueSight', 'd:flameBlade', 'd:angelicGuardians', 'd:nightGoblinsNightVision', 'd:rust', 'd:hurricane',
   'd:favoredTerrain', 'd:hillfort', 'd:fortification', 'd:colossalStrength',
@@ -757,6 +762,9 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // the leading overland group. Their order is this manifest's ruling and inert: each group-1
     // admission reads only its own flag's two layers, and each store writes a different flag.
     'shadowStrike', 'blazeOfGlory', 'berserkWarlord',
+    // C14.b. Zeal [240] is 255, combat only; Venom [244] and Colossal Strength [246] are 0 with
+    // their combat arm modelled. The order is this manifest's ruling and inert for C14.a's reason.
+    'zeal', 'venom', 'colossalStrength',
     // C06.M.c. Revenant [256] (`CastingLocation=255`) follows Undead: its COSpell arm stores the
     // same permanent EncUndead the Undead handler refuses on, so this ruling lets a card marking
     // both admit both. The later position refuses nothing, since group 1 has no Undead refusal.

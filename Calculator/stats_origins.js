@@ -581,7 +581,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:marionette:books:firstStrike'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
-      producers: ['step:d:blazeOfGlory'] },
+      producers: ['step:d:zeal', 'step:d:blazeOfGlory'] },
   ],
   flameBlade: [
     { origin: 'regionB', versions: SCOPE_WARLORD,
@@ -1044,7 +1044,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'template', versions: SCOPE_ALL,
       producers: ['control'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
-      producers: ['postChain:applyHierophanyAbilityStrip'] },
+      producers: ['step:d:zeal', 'postChain:applyHierophanyAbilityStrip'] },
   ],
   nightshade: [
     { origin: 'nonRecord', versions: SCOPE_WARLORD,

@@ -375,7 +375,6 @@ function normalizeCombatUnit(unit, version) {
   normalized = applyBlackChannelsEffects(normalized, version);
   normalized = applyRebuildEffects(normalized, version);
   normalized = applyFieryFuryEffects(normalized, version);
-  normalized = applyZealEffects(normalized, version);
   normalized = applyTemporalTwistEffects(normalized, version);
   normalized = applyTacticianWarlordEffects(normalized, version);
   normalized = applyDoomUAHalving(normalized, version);

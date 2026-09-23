@@ -10521,7 +10521,25 @@ Worth keeping:
   read (same gap as F254.1 §7 for Discipline).
 - **Channel seeds read the request, not the record** (fixed before admission), as Flame Blade's
   does; `shadowStrikeRequested`/`blazeOfGloryRequested` in `stats.js`.
-- **Zeal still re-grants First Strike after Blaze clears it** (post-chain `applyZealEffects`),
-  confirmed by probe on a flat Zeal+Blaze card. Not entangled with C14.a's cells; Zeal is C14.b's.
 - Corpus: 25 fixture sides stated a C14.a key, 0 native at HEAD; 22 native now (3 flat: hero,
   `colossalStrength`, `mindStorm`). Two new order fixtures, both native.
+
+## C14.b — Warlord Zeal, Venom, Colossal Strength and Dishearten Prophesy native (2026-09-23)
+
+- **Zeal, Venom and Colossal Strength are C14.a's shape**: no `SP=` arm in `COSpell.CAS`/`OLSpell.CAS`,
+  each reader asks selector 0, so `buffs:<key>:cast` + a reader on `EnchantmentFlags.EncXxx`.
+  Zeal [240] is `Disabled=True`; its route is the Inquisitors' `Spellability=240` (UNITS.INI [231],
+  [276]), inferred like Berserk's.
+- **Zeal's move into the chain did not need the strike-flag group move.** Zeal (`UnitCalc.CAS`
+  line ~320) is the earliest of the strike-flag writers; placing it at `d:zeal` keeps Temporal
+  Twist and Tactician (post-chain) after it and puts Blaze's and Hierophany's clears after it too.
+  Moving Temporal Twist is the step that would need the others to move with it (G07.b).
+  `negateFirstStrike` joined `POSITIONED_GRANT_WRITES` so the flat record carries it.
+- **Dishearten Prophesy's gate is `CITYENCHANT(...)>0`**, and the human player is id 0
+  (`Scripts.TXT`), so a human-cast curse does nothing in the script. Other `CITYENCHANT` tests in
+  the same scripts use `>=0`/`>-1`. Tooltip now says so.
+- **Venom natively writes the Global attack flag record** (`SETSTAT(U,AFPoison,0,…,1)`); without
+  that the three Venom fixtures lose their poison on the native path.
+- Corpus: 16 fixture sides state a C14.b key, 0 native at HEAD; 15 native now (1 flat:
+  `warpBeforeColossalStrengthWarlord`, warpAttack). 40 hand-built cards: native equals flat; versus
+  HEAD only the strike flags move (published in derivation now rather than at normalization).

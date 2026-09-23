@@ -190,18 +190,6 @@ function applyFieryFuryEffects(unit, version) {
   });
 }
 
-// Warlord Zeal grants First Strike and Negate First Strike. Item power 78 grants the
-// same flags earlier in phase b; the ordinary phase-d Zeal block skips that duplicate.
-// Both precede Temporal Twist, which can strip the granted flags.
-// STAT-FORMULA[zealAbilityDerivation]
-// PROVENANCE[zealAbilityDerivation]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:4:d530a92fb1e7f722142a627e | Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:4:31ac70ff5715861521e99085
-function applyZealEffects(unit, version) {
-  if (!isWarlordVersion(version) || !hasAbil(unit.abilities, 'zeal')) return unit;
-  return Object.assign({}, unit, {
-    abilities: Object.assign({}, unit.abilities, { firstStrike: true, negateFirstStrike: true }),
-  });
-}
-
 // Warlord Temporal Twist (enemy combat global enchantment): strips First Strike,
 // Negate First Strike, and Teleporting from the affected unit. It runs before the
 // later Tactician block, which can restore Negate First Strike from Non-Corporeal

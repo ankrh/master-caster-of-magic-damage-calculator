@@ -2980,6 +2980,120 @@ function runCastExecutionChecks(ctx) {
       assert(derived.statTrace.some(entry => entry.id === reader), `C14.a: the ${reader} write is an entry of the step trace`);
     }
   }
+  // C14.b. Zeal, Venom and Colossal Strength are C14.a's shape: group-1 combat casts whose only
+  // write is the generic store's combat flag, each read back through selector 0 by one
+  // `UnitCalc.CAS` block every pass. Dishearten Prophesy is a city curse the mark states, with no
+  // request. What a preset cannot see: which cards qualify, which marks are requests, the ranks of
+  // the four blocks, that a reader skips before its store and applies after, that a repeat is
+  // refused from its own carrier, that a later pass recomputes the poison, attack and strike
+  // flags rather than accumulating them, and that the flat derivation agrees.
+  {
+    const version = 'com2_warlord_1.5.12.9';
+    const keys = [['zeal', 'EncZeal', 'zeal'], ['venom', 'EncVenom', 'venom'],
+      ['colossalStrength', 'EncColossalStrength', 'colossalStrength']];
+    for (const [key] of keys) {
+      const input = baseUnitInput({ version, race: 'Barbarian', markedAbilities: { [key]: true } });
+      assertEqual(ctx.selectUnitCastExecution(input).qualification().mode, 'cast',
+        `C14.b: ${key} selects and qualifies native execution`);
+      assertEqual(ctx.unitCastRequests(input).map(request => `${request.key}:${request.context}`).join(','),
+        `${key}:combat`, `C14.b: ${key} is one combat request`);
+    }
+    const dishearten = baseUnitInput({ version, race: 'Barbarian', res: 7,
+      markedAbilities: { disheartenProphecy: true } });
+    assertEqual(ctx.selectUnitCastExecution(dishearten).qualification().mode, 'cast',
+      'C14.b: Dishearten Prophesy selects and qualifies native execution');
+    assertEqual(ctx.unitCastRequests(dishearten).length, 0,
+      'C14.b: Dishearten Prophesy is a city curse, not a unit cast request');
+    const disheartened = ctx.deriveUnitStats(dishearten);
+    assertEqual(disheartened.res, ctx.prepareUnitStatCalculation(dishearten).runFlat().res,
+      'C14.b: native Dishearten Prophesy Resistance equals the flat derivation');
+    assert(disheartened.statTrace.some(entry => entry.id === 'disheartenProphecy'),
+      'C14.b: the b:disheartenProphecy write is an entry of the native step trace');
+    assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version, race: 'Chaos',
+      unitType: 'fantastic_chaos', markedAbilities: { zeal: true, venom: true,
+        colossalStrength: true, disheartenProphecy: true } })).qualification().mode, 'cast',
+    'C14.b: all four on a Fantastic unit qualify (group 1 has no Fantastic refusal)');
+    assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version, race: 'Barbarian',
+      unitType: 'hero', markedAbilities: { zeal: true } })).qualification().mode, 'flat',
+    'C14.b: a hero Zeal stays outside the domain');
+    // Script ranks: Dishearten Prophesy after Lucky Star in `UnitCalcPre.CAS`; in `UnitCalc.CAS`
+    // Venom first, Zeal between Weakness and True Sight, Colossal Strength after Fortification,
+    // and Blaze of Glory's First Strike clear after Zeal; the carriers ahead of region `a`.
+    const chain = ctx.statChain(version).map(entry => entry.key);
+    const at = key => chain.indexOf(key);
+    assert(at('b:luckyStar') < at('b:disheartenProphecy') && at('b:disheartenProphecy') < at('d:venom'),
+      'C14.b: b:disheartenProphecy follows b:luckyStar and precedes region d');
+    assert(at('d:venom') < at('d:weakness') && at('d:weakness') < at('d:zeal')
+      && at('d:zeal') < at('d:trueSight'),
+    'C14.b: d:venom, d:weakness, d:zeal and d:trueSight stand in script order');
+    assert(at('d:fortification') < at('d:colossalStrength') && at('d:zeal') < at('d:blazeOfGlory'),
+      'C14.b: d:colossalStrength follows d:fortification and d:zeal precedes d:blazeOfGlory');
+    for (const [key] of keys) {
+      assert(at(`buffs:${key}:cast`) >= 0 && at(`buffs:${key}:cast`) < at('a:modernEnchantmentMerge'),
+        `C14.b: buffs:${key}:cast precedes the region-a merge`);
+    }
+    const supplied = baseUnitInput({ version, race: 'Barbarian', atk: 6, hitChance: 55,
+      modernAttacks: { ranged: { strength: 5, type: 'missile' } },
+      innateAbilities: { poison: 2 },
+      markedAbilities: { zeal: true, venom: true, colossalStrength: true } });
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    program.initialize(state);
+    const requests = ctx.unitCastRequests(supplied);
+    ctx.executeCastRequests(state, program, [...requests,
+      ...requests.map(request => ({ ...request, id: `${request.id}:second` }))]);
+    assertEqual(state.events.filter(event => event.kind === 'admission')
+      .map(event => event.admitted).join(','), 'true,true,true,false,false,false',
+    'C14.b: each first request is admitted and each repeat refused from its own combat carrier');
+    const trace = () => state.executionTrace.materialize();
+    for (const [key, flag, reader] of keys) {
+      const writes = trace().filter(event => event.id === `${key}:cast` && event.status === 'applied');
+      assertEqual(writes.length, 1, `C14.b: the ${key} store is written once, by the admitted request`);
+      assertEqual(writes[0].destination, 'BaseUnits[0]', `C14.b: the ${key} store lands on BaseUnits`);
+      assertEqual(state.persistent.units[0].CombatEnchantmentFlags[flag], true,
+        `C14.b: ${flag} stands on the permanent combat layer`);
+      const events = trace().filter(event => event.id === reader).map(event => event.status);
+      assertEqual(events[0], 'skipped', `C14.b: ${reader} skips on the pass before its store`);
+      assertEqual(events[events.length - 1], 'applied', `C14.b: ${reader} applies once its flag stands`);
+    }
+    const pass = () => {
+      const u = state.calculated.units[0];
+      return { atk: u.atk, ranged: u.ranged, poison: u.attackflags.poison,
+        poisonvalue: u.attackflags.poisonvalue, poisonimmunity: u.poisonimmunity,
+        firststrike: u.firststrike, negatefirststrike: u.negatefirststrike };
+    };
+    const first = pass();
+    assertEqual(`${first.poisonvalue}/${first.firststrike}/${first.negatefirststrike}/${first.poisonimmunity}`,
+      '3/true/true/true', 'C14.b: the native record carries Poison 3, both strike flags and Poison Immunity');
+    const readerCount = id => trace().filter(event => event.id === id && event.status === 'applied').length;
+    const before = Object.fromEntries(keys.map(([, , reader]) => [reader, readerCount(reader)]));
+    ctx.runModernRecalculation(state, program.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    for (const [key, , reader] of keys) {
+      assertEqual(readerCount(reader), before[reader] + 1, `C14.b: a further pass runs ${reader} once more`);
+      assertEqual(trace().filter(event => event.id === `${key}:cast` && event.status === 'applied').length, 1,
+        `C14.b: a further pass does not replay the ${key} store`);
+    }
+    for (const [field, value] of Object.entries(first)) {
+      assertEqual(pass()[field], value, `C14.b: the calculated ${field} does not accumulate across passes`);
+    }
+    const published = program.publish(state, supplied);
+    const flat = ctx.prepareUnitStatCalculation(supplied).runFlat();
+    assertEqual(published.atk, flat.atk, 'C14.b: after a second pass atk still equals the flat derivation');
+    assertEqual(published.modernAttacks.ranged.strength, flat.modernAttacks.ranged.strength,
+      'C14.b: after a second pass the Ranged strength still equals the flat derivation');
+    for (const [key] of keys) {
+      assertEqual(published.abilities[key], true, `C14.b: ${key} is published from the record`);
+    }
+    for (const flag of ['poison', 'poisonImmunity', 'firstStrike', 'negateFirstStrike']) {
+      assertEqual(published.abilities[flag], flat.abilities[flag],
+        `C14.b: the published ${flag} equals the flat derivation`);
+    }
+    const derived = ctx.deriveUnitStats(supplied);
+    assertEqual(derived.castExecution.mode, 'cast', 'C14.b: the traced card runs native');
+    for (const [, , reader] of keys) {
+      assert(derived.statTrace.some(entry => entry.id === reader), `C14.b: the ${reader} write is an entry of the step trace`);
+    }
+  }
   // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
   // rather than numeric: none of the four is a unit cast, none has a record carrier, and every
   // writer they have was already positioned. What the row moves is which runs qualify, and a

@@ -119,7 +119,7 @@ definePresets({
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.firstStrike':
-        'Keep. Inert as a consequence of the assertion: B\'s Zeal grants Negate First Strike (combat_effects.js:178), the melee gate is `aFirstStrike && !bNegateFirstStrike` (combat.js:85-87), and a negated First Strike yields the same simultaneous exchange as no First Strike at all - so removing it changes nothing. The same shape is already declared on `negateFirstStrike` in presets_ranged_and_haste.js:1083-1085. b.ability.zeal is the live half: ablating it lets A\'s First Strike stand and dmgToA goes to 0. That delta is attributable to the Negate alone - the gate reads no `firstStrike` on the defender, so Zeal\'s other grant cannot be what moves the number here, and zealGrantsFirstStrikeWarlord pins that other grant separately.',
+        'Keep. Inert as a consequence of the assertion: B\'s Zeal grants Negate First Strike (`d:zeal`), the melee gate is `aFirstStrike && !bNegateFirstStrike` (combat.js:85-87), and a negated First Strike yields the same simultaneous exchange as no First Strike at all - so removing it changes nothing. The same shape is already declared on `negateFirstStrike` in presets_ranged_and_haste.js:1083-1085. b.ability.zeal is the live half: ablating it lets A\'s First Strike stand and dmgToA goes to 0. That delta is attributable to the Negate alone - the gate reads no `firstStrike` on the defender, so Zeal\'s other grant cannot be what moves the number here, and zealGrantsFirstStrikeWarlord pins that other grant separately.',
     },
   },
   zealStrippedByTemporalTwistWarlord: {
@@ -130,8 +130,25 @@ definePresets({
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.zeal':
-        'Keep, and the absence is the rule under test: the grant happens and is then taken away, which is an ordering claim. normalizeCombatUnit runs applyZealEffects before applyTemporalTwistEffects (combat_phases.js:193-194), and the strip deletes exactly the two flags Zeal writes (combat_effects.js:178 against 191-192), so A ends with neither and dropping Zeal from the fixture changes nothing. a.ability.temporalTwist is the live half, and zealGrantsFirstStrikeWarlord differs only in a.abilities.temporalTwist and pins dmgToA 0 against this 5.000.',
+        'Keep, and the absence is the rule under test: the grant happens and is then taken away, which is an ordering claim. `d:zeal` writes both strike flags in the chain and normalizeCombatUnit runs applyTemporalTwistEffects after it, and the strip deletes exactly the two flags Zeal writes, so A ends with neither and dropping Zeal from the fixture changes nothing. a.ability.temporalTwist is the live half, and zealGrantsFirstStrikeWarlord differs only in a.abilities.temporalTwist and pins dmgToA 0 against this 5.000.',
     },
+  },
+  // C14.b: Zeal's grant is `UnitCalc.CAS`'s block after Weakness, so the two later clears of its
+  // flags follow it. While the grant ran after the chain (before C14.b) the first card measured
+  // dmgToA 0 and the second 5.
+  zealFirstStrikeClearedByBlazeOfGloryWarlord: {
+    desc: 'Blaze of Glory clears First Strike after Zeal grants it (UnitCalc.CAS: Zeal block after Weakness, Blaze of Glory past the tactical-combat guard), so A attacks without First Strike and B counters simultaneously. A atk 10, def 0 → Blaze melee 10+0 = 10, 100% hit vs def 0 → 10 (B dies); B atk 5, 100% hit vs A def 0 → dmgToA 5. With Zeal\'s First Strike standing, B would die first → dmgToA 0.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:10, def:0, hitChance:70, hp:10, abilities: { zeal: true, blazeOfGlory: true } },
+    b: { race: 'Barbarian', atk:5, def:0, hitChance:70, hp:10 },
+    expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
+  },
+  zealNegateFirstStrikeClearedByHierophanyWarlord: {
+    desc: 'Hierophany clears Negate First Strike after Zeal grants it (UnitCalc.CAS: Zeal block after Weakness, Hierophany\'s strip near the end of the file), so A\'s First Strike stands: A atk 10, 100% hit vs def 0 → 10, B (hp 10) dies before countering → dmgToA 0. With Zeal\'s Negate First Strike standing, the exchange would be simultaneous → dmgToA 5.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { firstStrike: true } },
+    b: { race: 'Barbarian', atk:5, def:0, hitChance:70, hp:10, abilities: { zeal: true, hierophany: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
 
   // --- Rage ---

@@ -2363,16 +2363,18 @@ function makeSecondaryHitPick(active, thrownValue) {
 function magicCalcScriptStatSteps(ctx) {
   const {
     abilByPhase, abilities, channels, colossalScaled,
-    colossalStrength, energyCannonResearchAt, energyCannonHitField, gazeDisabled,
+    energyCannonResearchAt, energyCannonHitField, gazeDisabled,
     hasDarkness, hurricaneActive, isWarlord, outlanderReform,
     isCoM2,
     rangedTypeFields, recordContext, secondaryHitFieldsFor,
     secondaryHitTargets, secondaryHitFields, strengthFields, thrownTypeFields,
     unitRealmAt, vampirismActive, version,
-    venomActive, warlordCombatFlameBlade, warlordFlameBladeOwnsSlot,
+    warlordCombatFlameBlade, warlordFlameBladeOwnsSlot,
     weaknessBinaryHits, weaknessPenalty,
     castMode,
   } = ctx;
+  // C14.b. `d:venom`'s Global attack flag record write, on a native modern record alone.
+  const nativeVenomWrites = castMode && isCoM2 ? ['attackflags'] : [];
   const vampirismSources = channels.filter(c => c.slotKey !== 'shared').length > 0
     ? channels.filter(c => c.slotKey !== 'shared')
     : channels;
@@ -2398,13 +2400,23 @@ function magicCalcScriptStatSteps(ctx) {
     // restate their precedence by hand (F201). The prose is "Enchanted unit gains Poison
     // Immunity and coats their weapons with deadly venom, granting +1 Poison attack rating"
     // (`Unit rosters/Warlord mod unit data/HELP.TXT:5785`).
+    // C14.b: the gate is the block's own record read, `GetEnchantmentFlag(U,EncVenom,0)`, the
+    // calculated aggregate `buffs:venom:cast` (natively, the admitted [244] request's store) fills
+    // through the merge, not the card's mark. The increment is `SETSTAT(U,AFPoison,0,…,1)`: the
+    // fifth argument 1 is the Global attack flag record, which native modern combat reads, so on a
+    // native record the write lands there too, as `training:motherFungus`'s does.
     // PROVENANCE[venom]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:11:ea8bdedab4ef0568fc60f20b
     statStep({ id: 'venom', sourceId: 'venom', sourceLabel: 'Venom', phase: 'd',
-      writes: ['poisonImmunity', 'poison'],
-      when: () => venomActive,
+      writes: ['poisonImmunity', 'poison', ...nativeVenomWrites], recordValues: true,
+      when: u => isWarlord && !!u.EnchantmentFlags.EncVenom,
       apply: u => {
         u.poisonImmunity = true;
         u.poison = (u.poison || 0) + 1;
+        if (nativeVenomWrites.length) {
+          const present = u.attackflags.poison;
+          u.attackflags.poison = true;
+          u.attackflags.poisonvalue = present ? u.attackflags.poisonvalue + 1 : 1;
+        }
       } }),
     // UnitCalc.CAS line order is load-bearing for the chance record. Mechanical Expert is
     // the first represented phase-d chance writer.
@@ -2417,6 +2429,23 @@ function magicCalcScriptStatSteps(ctx) {
         for (const c of channels) {
           if (!weaknessBinaryHits(u, c) && slotHasBreath(u, c)) u[c.strengthField] -= weaknessPenalty;
         }
+      } }),
+    // Zeal, the block right after Weakness's: `GETENCHANTMENTFLAG(U,EncZeal,0)`, the calculated
+    // aggregate `buffs:zeal:cast` (natively, the admitted [240] request's store) fills, and two
+    // selector-0 writes, First Strike and Negate First Strike. Every other writer of the two flags
+    // is later in the file - Temporal Twist's strip, Tactician's grant, Blaze of Glory's First
+    // Strike clear (`d:blazeOfGlory`) and Hierophany's Negate First Strike clear
+    // (`applyHierophanyAbilityStrip`) - and each runs after this step, in the chain or after it
+    // (C14.b; a post-chain grant re-granted both flags over the two clears). The block's `GETITEMPOWER(U,78)>0` skip is a hero
+    // item power: item power 78 writes the same flag and both grants in `UnitCalcPre.CAS`, and
+    // no control states an item, so the skip is not modelled.
+    // PROVENANCE[zeal]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:4:d530a92fb1e7f722142a627e | Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:4:31ac70ff5715861521e99085
+    statStep({ id: 'zeal', sourceId: 'zeal', sourceLabel: 'Zeal', phase: 'd',
+      writes: ['firstStrike', 'negateFirstStrike'],
+      when: u => isWarlord && !!u.EnchantmentFlags.EncZeal,
+      apply: u => {
+        u.firstStrike = true;
+        u.negateFirstStrike = true;
       } }),
     // `UnitCalc.CAS!NOTZEAL!+3 "IF (GETENCHANTMENTFLAG(U,EncTrueSight,0)>0) THEN {"` gates on `GETENCHANTMENTFLAG(U,EncTrueSight,0)` — the **calculated**
     // record — and `b:eyeOfHeaven` sets that flag at the very end of region `b`, which is the
@@ -2548,9 +2577,11 @@ function magicCalcScriptStatSteps(ctx) {
     // (UnitCalc.CAS!NOCOMBAT!+4..+20 ", +40% melee and non-magic range attack :" "!NOCOLOSSALSTRENGTH!" reads GetStat there), so everything before it in the file
     // scales and everything after does not. Under the buckets its input was a named subtotal;
     // here it is just `u.atk`.
+    // C14.b: gated on `GetEnchantmentFlag(U,EncColossalStrength,0)`, the calculated aggregate
+    // `buffs:colossalStrength:cast` (natively, the admitted [246] request's store) fills.
     // PROVENANCE[colossalStrength]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:14:0df535b06a7a126d328bccbb
     statStep({ id: 'colossalStrength', phase: 'd', writes: ['atk', ...strengthFields],
-      when: () => colossalStrength,
+      when: u => isWarlord && !!u.EnchantmentFlags.EncColossalStrength,
       apply: u => {
         // `SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)+CSM))` (UnitCalc.CAS!NOCOMBAT!+10 "SETSTAT(U,SAttack,0,(GetStat(U,SAttack,0)+CSM));") carries no
         // melee-presence test, while the two lines under it gate their own channels

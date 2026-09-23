@@ -357,6 +357,11 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'buffs:shadowStrike:cast': SCOPE_WARLORD,
   'buffs:blazeOfGlory:cast': SCOPE_WARLORD,
   'buffs:berserkWarlord:cast': SCOPE_WARLORD,
+  // C14.b. [240], [244] and [246] are Warlord's own records, as `d:zeal`, `d:venom` and
+  // `d:colossalStrength`, the blocks that read them, are.
+  'buffs:zeal:cast': SCOPE_WARLORD,
+  'buffs:venom:cast': SCOPE_WARLORD,
+  'buffs:colossalStrength:cast': SCOPE_WARLORD,
   'buffs:spellLock:cast': SCOPE_COM_PLUS,
   'buffs:bless:cast': SCOPE_ALL,
   'buffs:holyArmor:cast': SCOPE_ALL,
@@ -666,6 +671,7 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'd:vampirism:bloodSucker': SCOPE_WARLORD,
   'd:vampirism:sourceReset': SCOPE_WARLORD,
   'd:venom': SCOPE_WARLORD,
+  'd:zeal': SCOPE_WARLORD,
   'd:weakness': SCOPE_WARLORD,
   // --- e: the binary's post-hook tail ---
   'e:clamp': SCOPE_ALL,

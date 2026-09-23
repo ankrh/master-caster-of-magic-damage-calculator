@@ -1002,7 +1002,8 @@ const POSITIONED_GRANT_WRITES = [
   'armorPiercing',    // `training:militaryWorkshop`, `d:blazeOfGlory`
   'energyCannon',     // `training:energyCannon`
   'wallCrusher',      // `b:bombsGrenades`, `d:blazeOfGlory`
-  'firstStrike',      // `d:blazeOfGlory` (clear)
+  'firstStrike',      // `d:zeal`, `d:blazeOfGlory` (clear)
+  'negateFirstStrike', // `d:zeal` (C14.b)
   'mechanical',       // `buffs:rebuild` — `SETSTAT(TU,SCustomAttribute,1,1)`; the hero
                       // branch writes selector 0, which nothing reads (F217.3)
   'supernatural',     // `buffs:destiny:supernatural` — `B.attackflags.supernatural := True`
@@ -3056,6 +3057,34 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
       writes: ['CombatEnchantmentFlags'], recordValues: true,
       when: () => !!cast.berserkWarlord,
       apply: u => { u.CombatEnchantmentFlags.EncBerserk = true; } })] : []),
+    // C14.b gives three more Warlord unit enchantments the same carrier, for the same reason.
+    // Each has no script arm of its own (`COSpell.CAS` and `OLSpell.CAS` test no `SP=SZeal`,
+    // `SVenom` or `SColossalStrength`), and each consumer reads the flag through selector 0:
+    // `UnitCalc.CAS!NOTWEAKNESS!+3 "IF (GETENCHANTMENTFLAG(U,EncZeal,0)=0) %OR (GETITEMPOWER(U,78)>0) THEN { GOTO"`,
+    // `UnitCalc.CAS!NOTPLANEWALK!+3 "IF (GetEnchantmentFlag(U,EncVenom,0)=0) THEN { GOTO"` and
+    // `UnitCalc.CAS!NOCOMBAT!+5 "IF (GetEnchantmentFlag(U,EncColossalStrength,0)=0) THEN { GOTO"`.
+    // Zeal is [240], `CastingLocation=255` and `Disabled=True`: it reaches a unit through the
+    // Inquisitors' and Grand Inquisitor's `Spellability=240` charge (`UNITS.INI` [231], [276]),
+    // Berserk's shape. Venom [244] and Colossal Strength [246] are `CastingLocation=0`, and only
+    // their combat arm is modelled, as Shadow Strike's is.
+    // PROVENANCE[zeal:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the write is the compiled generic group-1 combat store for spells.ini record [240], EnchantmentID=73, but the record is Disabled=True and the route that reaches a unit is the Inquisitors' Spellability=240 charge, and whether a charge is targeted and stored through the same ValidUnitSpellTarget ladder and store as a wizard's cast was not read (F254.1 section 7 names the same gap for the Centurion's Discipline charge). The COSpell/EnterCombat/SpellMysticSurge/UnitCalcPre lines naming EncZeal belong to Power of Life, a neutral-defender buff, a Mystic Surge draw and item power 78; pointer=Reference docs/Caster binary/F254.1 Discipline eligibility.md
+    ...(isWarlord ? [statStep({ id: 'zeal:cast', phase: 'buffs',
+      sourceId: 'zeal', sourceLabel: 'Zeal',
+      writes: ['CombatEnchantmentFlags'], recordValues: true,
+      when: () => !!cast.zeal,
+      apply: u => { u.CombatEnchantmentFlags.EncZeal = true; } })] : []),
+    // PROVENANCE[venom:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=Venom has no script arm of its own: its cast is the compiled generic group-1 store for spells.ini record [244], EnchantmentID=74, and the COSpell/EnterCombat/SpellMysticSurge lines naming EncVenom belong to Power of Nature, a neutral-defender buff and a Mystic Surge draw, so they corroborate the layer rather than this write. Two things are assumed: the ordinary cast-landed assumption every buffs cast step carries, and the arm, since CastingLocation=0 is the legend's overland-and-combat and only the combat half is modelled; pointer=Reference docs/Caster binary/F250.2.combat.reconstruction.md
+    ...(isWarlord ? [statStep({ id: 'venom:cast', phase: 'buffs',
+      sourceId: 'venom', sourceLabel: 'Venom',
+      writes: ['CombatEnchantmentFlags'], recordValues: true,
+      when: () => !!cast.venom,
+      apply: u => { u.CombatEnchantmentFlags.EncVenom = true; } })] : []),
+    // PROVENANCE[colossalStrength:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=Colossal Strength has no script arm of its own: its cast is the compiled generic group-1 store for spells.ini record [246], EnchantmentID=75, and the COSpell/EnterCombat/SpellMysticSurge/UnitCalcPre lines naming EncColossalStrength belong to Power of Nature, a neutral-defender buff, a Mystic Surge draw and item power 83, so they corroborate the layer rather than this write. Two things are assumed: the ordinary cast-landed assumption every buffs cast step carries, and the arm, since CastingLocation=0 is the legend's overland-and-combat and only the combat half is modelled; pointer=Reference docs/Caster binary/F250.2.combat.reconstruction.md
+    ...(isWarlord ? [statStep({ id: 'colossalStrength:cast', phase: 'buffs',
+      sourceId: 'colossalStrength', sourceLabel: 'Colossal Strength',
+      writes: ['CombatEnchantmentFlags'], recordValues: true,
+      when: () => !!cast.colossalStrength,
+      apply: u => { u.CombatEnchantmentFlags.EncColossalStrength = true; } })] : []),
     // Haste joined them in F244.3e for the same reason Resist Magic and Discipline joined in
     // F244.3d: the Anti-Gravity Drive reform's permanent `EncHaste` write became
     // `training:temporalDrive`, so `haste` is a record field, and its only control is a cast

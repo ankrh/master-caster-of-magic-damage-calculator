@@ -129,7 +129,6 @@ const directFunctionIds = new Map([
   ['applyRebuildEffects', 'rebuildEffectDerivation'],
   ['applyTacticianWarlordEffects', 'tacticianAbilityDerivation'],
   ['applyFieryFuryEffects', 'fieryFuryAbilityDerivation'],
-  ['applyZealEffects', 'zealAbilityDerivation'],
   ['applyTemporalTwistEffects', 'temporalTwistAbilityDerivation'],
   ['applyBloodLustEffects', 'bloodLustAbilityDerivation'],
   ['applyVampirismEffects', 'vampirismAbilityDerivation'],
