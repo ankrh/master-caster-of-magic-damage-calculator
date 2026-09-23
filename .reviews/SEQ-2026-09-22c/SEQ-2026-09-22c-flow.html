@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sequence 2026-09-22c flow</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5d6570;--card:#fff;--line:#d8d4cc;--native:#1f6f4a;--nativebg:#e5f3ec;--flat:#a33b2b;--flatbg:#fbe9e5;--block:#8a5a00;--blockbg:#fdf1d8;--refac:#2d4f9a;--refacbg:#e6ecf9}
+@media (prefers-color-scheme:dark){:root{--bg:#16181c;--fg:#e6e6e6;--muted:#9aa2ad;--card:#1f2227;--line:#343941;--native:#6fd3a0;--nativebg:#16352a;--flat:#f08a78;--flatbg:#3a1e1a;--block:#f0c060;--blockbg:#3a2e12;--refac:#8fb0f5;--refacbg:#1c2640}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.15rem;margin:32px 0 8px}
+p.lead{color:var(--muted);margin:0 0 16px}
+.pipe{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 4px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.85rem}
+.box code{font-size:.8rem}
+.arrow{color:var(--muted)}
+.native{border-color:var(--native);background:var(--nativebg)}
+.flat{border-color:var(--flat);background:var(--flatbg);border-style:dashed}
+.block{border-color:var(--block);background:var(--blockbg)}
+.refac{border-color:var(--refac);background:var(--refacbg)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.row{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.row h3{margin:0 0 4px;font-size:1rem}
+.tag{display:inline-block;font-size:.72rem;padding:1px 7px;border-radius:10px;margin-left:6px;vertical-align:1px}
+.t-n{background:var(--nativebg);color:var(--native)}.t-b{background:var(--blockbg);color:var(--block)}.t-r{background:var(--refacbg);color:var(--refac)}
+.row ul{margin:6px 0 0;padding-left:18px}.row li{margin:2px 0}
+.del{text-decoration:line-through;color:var(--flat)}
+.muted{color:var(--muted);font-size:.85rem}
+code{font-family:ui-monospace,Consolas,monospace}
+</style>
+</head>
+<body><main>
+<h1>Sequence 2026-09-22c — what moved where</h1>
+<p class="lead">Rows 36–55 of <code>TASKS.md</code>. Fifteen finished, five blocked or not run. Every migration row follows the same path through <code>Calculator/cast_execution.js</code>; the per-row cards say which pieces each row added, and which post-chain functions were deleted in favour of ordered steps.</p>
+
+<div class="legend">
+<span class="box native">native path (new cast model)</span>
+<span class="box flat">flat fallback — scheduled for removal by F279.5</span>
+<span class="box refac">refactor, no behaviour change</span>
+<span class="box block">blocked on evidence / decision</span>
+</div>
+
+<h2>The shared path each migration row extends</h2>
+<div class="pipe">
+<span class="box">card state → <code>cardStateToDerivationInput</code></span><span class="arrow">→</span>
+<span class="box"><code>selectUnitCastExecution</code><br><span class="muted">domain terms per row: <code>warlordT0xDomain</code>, <code>warlordG07*Domain</code>, <code>warlordC14aDomain</code>, <code>warlordC15Domain</code>; refusals <code>warlordT02/T05/G07cRefusals</code></span></span><span class="arrow">→</span>
+<span class="box native"><code>executeCastRequests</code><br><span class="muted">handler admit → carrier step writes <code>BaseUnits[0]</code> record → recalculation readers</span></span>
+<span class="arrow">or</span>
+<span class="box flat">flat run of <code>deriveUnitStats</code> (F279.5)</span><span class="arrow">→</span>
+<span class="box"><code>resolveCombat</code></span>
+</div>
+<div class="pipe">
+<span class="box refac">F333 <code>modernGroup1Admission(read, current, permanent, flag, …)</code><br><span class="muted">owner = caster, then permanent Overland/Combat flag empty — 12 handler sites</span></span>
+<span class="box refac">F332 <code>modernSpellTable(version)</code> → <code>modernOverlandCastKey</code> reads <code>CastingLocation</code><br><span class="muted">one home replacing four lists; <span class="del">MODERN_C09B_OVERLAND_CAST_KEYS</span> deleted</span></span>
+</div>
+
+<h2>Warlord city-creation grants (F340, F341, F343, T04–T06)</h2>
+<div class="grid">
+<div class="row"><h3>F340<span class="tag t-n">native</span></h3>
+<ul><li><code>racialBuildingReaches(race)</code> in <code>stats.js</code>: own race or <code>Special</code></li>
+<li>Hunters / Witchdoctors / Legionary arms read <code>unittype</code> 210 / 203 / 139; <span class="del">name matching</span></li>
+<li><code>warlordT02Refusals</code>: <span class="del">off-race, name-vs-type-id</span> refusals removed</li></ul></div>
+<div class="row"><h3>F341<span class="tag t-n">native</span></h3>
+<ul><li>Fantastic term on the six unique buildings, Pillar Lucky, Malnourished</li>
+<li><span class="del">T02 refusal 1, T03 Natural Selection Fantastic refusal</span></li>
+<li>Rule handed to T04–T06: creation grants carry <code>!isFantasticBase</code></li></ul></div>
+<div class="row"><h3>F343<span class="tag t-n">native</span></h3>
+<ul><li>Roster generators emit Forester / Mountaineer / Water Walking (no <span class="del">Pathfinding</span> merge)</li>
+<li>Favored Terrain and its Tactician grant require one flag (<code>UnitCalc.CAS:621-647</code>)</li>
+<li>Three new Warlord ability controls</li></ul></div>
+<div class="row"><h3>T04<span class="tag t-n">native</span></h3>
+<ul><li>7 engineering/attribute keys; 4 named flat refusals (Obsolescence Rearmament route)</li>
+<li>Artificer Fantastic term; Pneuma Reactor Life Steal now on native attack-flag record</li></ul></div>
+<div class="row"><h3>T05<span class="tag t-n">native</span></h3>
+<ul><li>7 weapon/military keys; 6 named flat refusals</li>
+<li>Lightning Blade gains the racial-building (Barbarian) gate</li>
+<li><code>modernCreationHoverTrace</code>: creation grants now appear in native hover chains</li></ul></div>
+<div class="row"><h3>T06<span class="tag t-n">native</span></h3>
+<ul><li>6 late engineering/support keys; 1 flat refusal</li>
+<li>Psycho Converter reads <code>levelRankOf + 1</code> (Recruit = level 1)</li></ul></div>
+</div>
+
+<h2>Battlefield globals and late grants (G07.a–c, C14.a, C14.b, C15)</h2>
+<div class="grid">
+<div class="row"><h3>G07.a<span class="tag t-n">native</span></h3>
+<ul><li>New step <code>d:angelicGuardians</code> between <code>d:flameBlade</code> and the Night Goblin block</li>
+<li><span class="del">applyAngelicGuardiansEffects</span> (post-chain rewrite) deleted</li></ul></div>
+<div class="row"><h3>G07.b<span class="tag t-n">native</span></h3>
+<ul><li><code>greatUnbindingSpiritLinkedAt</code> reads calculated <code>EncSpiritLink</code> on native</li>
+<li><code>applyTemporalTwistEffects</code> stays post-chain (proposed group move F-a)</li></ul></div>
+<div class="row"><h3>G07.c<span class="tag t-n">native</span></h3>
+<ul><li><code>global:hurricane</code> / <code>global:poxHost</code> selected as context keys</li>
+<li>3 refusals; stop-gap id lists <code>WARLORD_LORD_OF_STORM_TEMPLATES</code>, <code>WARLORD_POXBEARER_TEMPLATE</code> — delete with filings</li></ul></div>
+<div class="row"><h3>C14.a<span class="tag t-n">native</span></h3>
+<ul><li>Carriers <code>shadowStrike:cast</code>, <code>blazeOfGlory:cast</code>, <code>berserkWarlord:cast</code></li>
+<li>Readers gate on the record aggregate; <span class="del">warlordBerserk</span> removed</li></ul></div>
+<div class="row"><h3>C14.b<span class="tag t-n">native</span></h3>
+<ul><li>Carriers <code>zeal:cast</code>, <code>venom:cast</code>, <code>colossalStrength:cast</code>; step <code>d:zeal</code> at its script rank</li>
+<li><span class="del">applyZealEffects</span> deleted — fixes Zeal+Blaze and Zeal+Hierophany</li></ul></div>
+<div class="row"><h3>C15<span class="tag t-n">native</span></h3>
+<ul><li>Carrier <code>divineProtection:cast</code>, group-15 handler refusing permanent Fantastic</li>
+<li><code>b:divineProtection</code> reads the record</li></ul></div>
+</div>
+
+<h2>Blocked or not run</h2>
+<div class="grid">
+<div class="row"><h3>E02.a<span class="tag t-b">blocked</span></h3><p class="muted">Needs <code>@Spells@ChaosChannelsEffect</code> <code>$5C4070..$5C4326</code> reconstructed (D39).</p></div>
+<div class="row"><h3>C04.M<span class="tag t-b">blocked</span></h3><p class="muted">Same helper plus the spell-93 admission body <code>$0053E37E..$0053E40F</code> and the OLSpell hook order.</p></div>
+<div class="row"><h3>C03.M<span class="tag t-b">blocked</span></h3><p class="muted">Waits on C01.M.c, C04.M and the <code>$0053E65A</code> target tail (D40).</p></div>
+<div class="row"><h3>C10.d.M<span class="tag t-b">not run</span></h3><p class="muted">Needs the Mystic Surge deviation ruling (PROPOSALS.md) and C01.M.</p></div>
+<div class="row"><h3>F314<span class="tag t-b">not run</span></h3><p class="muted">Needs the C10 group closed (C10.d.M open).</p></div>
+<div class="row"><h3>E02.b<span class="tag t-r">evidence</span></h3><p class="muted">Finished: <code>E02.b.mystic-surge-starting-input.md</code>; recommends option A plus a named deviation.</p></div>
+</div>
+</main></body></html>
