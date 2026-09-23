@@ -83,7 +83,7 @@ sequentially itself. Review obligations follow the method selected for each subt
 Use the active platform's background execution and wait facilities for long-running agents. Run
 test commands as `AGENT_WORKFLOW.md` specifies.
 
-Each subtask agent writes its report to `REPORT.<ID>.md` in that task scratch directory before returning it.
+Each subtask agent returns its complete report as its final answer, and the main agent saves it unchanged to `REPORT.<ID>.md` in that task scratch directory.
 
 After all requested subtasks have been executed, any code changes should be visualized in an interactive diagram or standalone HTML/SVG artifact linked in the report, showing function calls and explanatory text, with special emphasis for any features that are still scheduled for removal later in the TASKS pipeline.
 
@@ -260,6 +260,11 @@ At a fork between a binary-faithful implementation and one that is not, the fait
 - **Only total Damage Taken is a starting-state input.** Irrecoverable/Irreversible Damage, Undeath Damage and Bonus HP/Extra Hits are exact internal state but are not exposed on the card or matrix, which start from Regular damage with zero bonus and no explicit override.
 - **Wall Crusher is not applied to the city-wall defense bonus.** In CoM2 a Wall-Crusher attacker calls `CrushWall` before its own attack resolves, so an intact segment's +3 becomes +1 within the same click. The calculator does not model that transition.
 - **Rust's two resistance rolls are represented as a single control despite being two independent conditions in the binary.**
+- **Modern Mystic Surge's random draws are not modelled.** The `mysticSurge` mark on CoM2 and
+  Warlord states the cast, its compiled store and recalculation package, and each build's
+  deterministic `SpellMysticSurge.CAS` tail. The script's random draw loop writes nothing, so the
+  modelled outcome is the one where every draw was a no-op. Effects marked beside Mystic Surge are
+  ordinary requests, not draws.
 
 - **Temporary whole-run execution selection during the cast-model migration.** Use the new
   executor only for version/input domains whose complete dependency closure is covered,
@@ -439,3 +444,7 @@ The calculator is considered "good" when it's user-friendly for casual and exper
 ## Decided against
 
 <!-- Directions considered and rejected, each with a short reason, so they are not re-proposed. -->
+
+- **Modelling Mystic Surge's random draws**, whether as an input stating the drawn outcomes or as
+  an exact mixture over the draw loop. The loop writes a random, unbounded set of permanent fields
+  with no admission test, which a card state cannot state faithfully.
