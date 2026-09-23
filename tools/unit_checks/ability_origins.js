@@ -1537,8 +1537,14 @@ function runSeedExecutionChecks(ctx, deps) {
     const carriable = seeded.filter(key => !noRowIn(key, version));
     const marked = Object.fromEntries(carriable.map(key => [key, true]));
     const seed = seedFn(version, marked, marked, marked);
-    assertSameKeyList(Object.keys(seed).sort(), [...scalarSeeded].sort(),
-      `${version}: the seed names exactly the scalar record fields; native enchantments use carriers`);
+    // A dual-source key with a carrier keeps its scalar for the innate half: `invisibility`'s
+    // template row is `UnitT.invisible`, and only its cast half is the `EncInvisibility` carrier
+    // (C01.M.b). So a native field is exempt exactly where the origin table gives it a template row.
+    const expectedSeed = [...scalarSeeded, ...seeded.filter(key => nativeFields.has(key)
+      && abilityOriginIsTemplate(key, version))];
+    assertSameKeyList(Object.keys(seed).sort(), [...new Set(expectedSeed)].sort(),
+      `${version}: the seed names exactly the scalar record fields plus the template half of a `
+      + 'dual-source carrier key; native enchantments use carriers');
     for (const key of seeded) {
       // Since F252.4 there is no exception: the template row is the whole rule. The two marked
       // immunities used to be forced false here however template-capable they were, which was the

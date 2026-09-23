@@ -372,6 +372,8 @@ const CHAIN_COM2_1_05_11 = versionChain('com2_1.05.11', [
   'a:chaosChannels:fireBreath:race', 'a:chaosChannels:fireBreath',
   'c:level:fantastic', 'c:destiny', 'c:level', 'c:focusMagic',
   'c:modernEquipmentEnchantmentMerge', 'c:lucky', 'c:darkForce', 'c:heavenlyLight', 'c:weapon',
+  // C01.M.b. $0059E7B6, Invisibility's flag onto `U.invisible`, the block before True Sight's.
+  'c:invisibility:enchantment',
   // $0059E810, between `ApplyMagicWeapons` ($0059E4AD) and Endurance ($0059EC03).
   'c:trueSight',
   'c:fear:enchantment', 'c:endurance', 'c:discipline', 'c:chaosChannels:flight',
@@ -577,6 +579,8 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'c:level:fantastic', 'c:destiny',
   'c:level', 'c:focusMagic', 'c:modernEquipmentEnchantmentMerge', 'c:lucky', 'c:darkForce', 'c:heavenlyLight',
   'c:weapon',
+  // C01.M.b. $0059E7B6, Invisibility's flag onto `U.invisible`, the block before True Sight's.
+  'c:invisibility:enchantment',
   // $0059E810, between `ApplyMagicWeapons` ($0059E4AD) and Endurance ($0059EC03).
   'c:trueSight',
   'c:fear:enchantment', 'c:endurance', 'c:discipline', 'c:chaosChannels:flight',
@@ -730,6 +734,9 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // `buffs`, not the `immunities` rank Guardian Wind leads on. There are no DOS entries beside
     // these two - the key is offered on all five builds, but C01.D owns the DOS cell.
     'resistMagic',
+    // C01.M.b. Invisibility, beside Resist Magic and for its reason: `spells.ini` [62] is
+    // `CastingLocation=0` in both builds, an ordinary combat request rather than an overland one.
+    'invisibility',
     'undead', 'flameBlade', 'mislead', 'fear', 'immolation',
     // C02.M. Shatter is placed last, which is where C02.D put it on the three DOS chains and for
     // the same reason: its origin row is `debuffs`, the last rank the phase table offers a cast,
@@ -786,6 +793,8 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // C01.M. Resist Magic, at the ordinary combat position for the reason given on the base
     // CoM2 chain above: both builds ship the same `CastingLocation=2` row.
     'resistMagic',
+    // C01.M.b. Invisibility, at the same position for the reason given on the base CoM2 chain.
+    'invisibility',
     // C06.M.b. The UI key requests Warlord [237] Frenzy, not disabled [179]. It is a combat
     // group-1 source; UnitCalc.CAS derives literal EncBloodLust and combat-only No Heal later.
     'bloodLust', 'fieryFury', 'flameBlade', 'insulation',

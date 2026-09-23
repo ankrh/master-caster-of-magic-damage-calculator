@@ -1259,9 +1259,9 @@ function dosC04KeyInScope(version, source, key) {
   return isMoMVersion(version)
     && DOS_C04_CHANNELS_CAST_KEYS.includes(key);
 }
-// C01.M: the modern half of the same family. Resist Magic alone so far - Invisibility and Magic
-// Immunity are the row's other two cells and are unbuilt, each entangled with an innate half this
-// pass does not touch.
+// C01.M: the modern half of the same family. Resist Magic (C01.M) and Invisibility (C01.M.b) so
+// far - Magic Immunity is the third cell and is unbuilt (C01.M.c), entangled with the curse gate
+// and the Missile Immunity closure clause.
 //
 // **There is no version narrowing and that is the finding, not an omission.** Both modern builds
 // ship the same `spells.ini` row - `[41] Resist Magic`, `SpellTypeGroup=1`, `CastingLocation=2`,
@@ -1275,26 +1275,42 @@ function dosC04KeyInScope(version, source, key) {
 // permanent-Fantastic refusal - that term belongs to group 15
 // (`@Spelltargeting@ValidUnitSpellTarget` $0053DC9A, `Reference docs/Caster binary/F254.1
 // Discipline eligibility.md`) and this row is group 1, exactly as Iron Skin [24] is.
-const MODERN_C01_CONCEALMENT_CAST_KEYS = Object.freeze(['resistMagic']);
+// C01.M.b adds Invisibility, the same shape on a different row: both builds ship `[62]
+// Invisibility` with `SpellTypeGroup=1`, `CastingLocation=0` and `EnchantmentID=28`, identical in
+// the four fields the admission reads, so it is one shared record as well. Location 0 admits the
+// combat arm, which is the one modelled, exactly as Lionheart's does. The key is dual-source: this
+// scope is the marked half alone, and the innate half is the template's `invisible` field.
+const MODERN_C01_CONCEALMENT_CAST_KEYS = Object.freeze(['resistMagic', 'invisibility']);
 // The [41] row, re-asserted by the handler before it admits, so a re-tuned record halts rather
 // than silently taking a gate it no longer matches. One object rather than one per build, as
 // `C09B_MODERN_SPELLS` is and `C09C_MODERN_SPELLS` deliberately is not: the two files agree field
 // for field here.
 const C01_MODERN_SPELLS = Object.freeze({
   resistMagic: Object.freeze({ slot: 41, group: 1, enchantment: 23, location: 2 }),
+  invisibility: Object.freeze({ slot: 62, group: 1, enchantment: 28, location: 0 }),
 });
 function modernC01KeyInScope(version, source, key) {
   if (!isModernVersion(version) || source !== 'markedAbilities') return false;
   return MODERN_C01_CONCEALMENT_CAST_KEYS.includes(key);
 }
-// The spell record is the whole source for the modern admission; the +5 the flag then buys is
-// cited at its own consumer step, and the magnitude at the build's own `MODDING.INI`.
-function modernC01Evidence(version) {
+// The spell record is the whole source for the modern admission; what the flag then buys is
+// cited at its own consumer step, and the magnitude at the build's own `MODDING.INI`. Resist
+// Magic's consumer is the +5 in `Combat.ResolutionHelpers.pas`; Invisibility's is the region-c
+// derivation of `U.invisible` in `Units.RecalculateUnits.pas`, read by `Combat.ApplyAttack.pas`.
+function modernC01Evidence(version, key) {
   const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
-  return `Reference docs/Script source/${source}/spells.ini; `
-    + `Reference docs/Script source/${source}/MODDING.INI; `
-    + 'Reference docs/Caster binary/Combat.ResolutionHelpers.pas; '
-    + 'Reference docs/Caster binary/F264.1.evidence.md';
+  const consumer = {
+    resistMagic: ['Reference docs/Caster binary/Combat.ResolutionHelpers.pas'],
+    invisibility: ['Reference docs/Caster binary/Units.RecalculateUnits.pas',
+      'Reference docs/Caster binary/Combat.ApplyAttack.pas'],
+  }[key];
+  if (!consumer) {
+    throw new Error(`modernC01Evidence: '${key}' is not one of `
+      + `${MODERN_C01_CONCEALMENT_CAST_KEYS.join(', ')} (Calculator/cast_execution.js)`);
+  }
+  return [`Reference docs/Script source/${source}/spells.ini`,
+    `Reference docs/Script source/${source}/MODDING.INI`, ...consumer,
+    'Reference docs/Caster binary/F264.1.evidence.md'].join('; ');
 }
 // C02.M/C02.M.b/C02.M.c: modern Shatter, Weakness and Black Sleep use native
 // combat-layer curse records.
@@ -3636,9 +3652,9 @@ function unitCastDomain(input) {
       // C02.M: the same key on the two modern builds, each off its own `spells.ini` record.
       // All three modern battle curses have native combat flag stores.
       if (!dos && modernC02KeyInScope(input.version, source, key)) continue;
-      // C01.M: the modern half, Resist Magic alone. Invisibility and Magic Immunity are the row's
-      // other two cells and are unbuilt, so a modern card marking either keeps falling through to
-      // the reasons list below and the whole run stays flat. Magic Immunity additionally has a
+      // C01.M / C01.M.b: the modern half, Resist Magic and Invisibility. Magic Immunity is the
+      // row's third cell and is unbuilt (C01.M.c), so a modern card marking it keeps falling
+      // through to the reasons list below and the whole run stays flat. It additionally has a
       // clause of its own further down, shared with Missile Immunity, which this one leaves alone.
       if (!dos && modernC01KeyInScope(input.version, source, key)) continue;
       // C08.M: the modern blade/wind pair and Warlord's Fiery Fury. Metal Fires has no modern
@@ -3915,7 +3931,10 @@ function buildUnitCastProgram(version) {
           // The DOS builds hold the carrier too, but the key is not an admitted cast there - C01.D
           // owns that cell - so clearing the mark would delete the effect rather than reposition
           // it, exactly as it would for CoM 1 Animate Dead above.
-          ...(modern ? { resistMagic: false } : {}),
+          // C01.M.b adds Invisibility, on the modern builds alone for the same reason. This map is
+          // the marked half only, so the clear leaves the innate `invisible` the template seed
+          // carries untouched: a unit built Invisible keeps it whether or not the cast is admitted.
+          ...(modern ? { resistMagic: false, invisibility: false } : {}),
           ...(modern ? Object.fromEntries(MODERN_C07_CAST_INPUT_KEYS.map(key => [key, false])) : {}),
           ...(modern ? { mislead: false, hierophany: false, soulFlay: false } : {}),
           // C12.M: [229] is a request on both modern builds and [338] on Warlord. The overland
@@ -6176,7 +6195,8 @@ function buildUnitCastProgram(version) {
       };
     }
   }
-  // C01.M: Resist Magic's cast, the modern half of C01. Its native writer is the
+  // C01.M / C01.M.b: Resist Magic's and Invisibility's casts, the modern half of C01. The native
+  // writer is the
   // `permanentCastFlagSteps` body the temporary flat placement uses, so the handler supplies
   // admission and continuation only and no second writer appears.
   //
@@ -6648,6 +6668,16 @@ function qualifyUnitCastInputs(input, program) {
           evidence: 'Reference docs/F272.4.dual-source-pilot.md' };
         continue;
       }
+      // C01.M.b. The region-c derivation of `U.invisible` from the aggregate flag. It writes
+      // nothing unless a writer of `EncInvisibility` ran, and each writer is qualified - or not -
+      // on its own cell (the admitted [62] cast, the Marionette ascension grant), so the step
+      // itself is always the implemented engine block.
+      if (isModernVersion(input.version) && cell.producers.every(producer =>
+        producer === 'step:c:invisibility:enchantment')) {
+        program.coverage[cell.key] = { implemented: true,
+          evidence: 'Reference docs/Caster binary/Units.RecalculateUnits.pas' };
+        continue;
+      }
       if (cell.producers.every(producer => producer === 'step:c:invulnerability:weaponImmunity')) {
         program.coverage[cell.key] = input.markedAbilities?.invulnerability
           ? { implemented: true, evidence: 'Reference docs/F279.4.migration-plan.md' }
@@ -6898,8 +6928,23 @@ function qualifyUnitCastInputs(input, program) {
       // "same as 0"), identically in both modern builds, and F264.1 supplies what the group's gate
       // reads; the consumer is the +5 at `Combat.ResolutionHelpers.pas`:128, $00595C9D..$00595CD8,
       // over the bonus `MODDING.INI` supplies.
-      program.coverage[cell.key] = { implemented: true,
-        evidence: modernC01Evidence(input.version) };
+      //
+      // C01.M.b. Invisibility's carrier, handler and region-c consumer are built, but its admission
+      // is **not** qualified, and the gap is one arm. `ValidUnitSpellTarget` holds a pre-tail arm
+      // keyed on this very slot - `cmp [ebp-$C],$3E` at $0053E4C6, `jne $0053E501`, body
+      // $0053E4CC..$0053E501 (13 instructions) - which F347's packet elided as outside its four
+      // spells and no reconstruction covers (`.reviews/F347/packet.md`). A pre-tail arm runs
+      // whatever `Immunitycheck` answers, and its sibling arms each write `Result` from a unit
+      // read, so it may refuse a target the group-1 tests admit. What it reads is not guessed:
+      // the cell stays unresolved, a marked Invisibility keeps the whole run flat, and the flat
+      // placement writes the same carrier the handler would.
+      const key = cell.key.split(':')[1];
+      program.coverage[cell.key] = key === 'invisibility'
+        ? { implemented: false, owner: 'C01.M.b (Method B reconstruction of the [62] arm)',
+          reason: 'ValidUnitSpellTarget arm for spell 62 ($0053E4CC..$0053E501, 13 instructions) '
+            + 'is unreconstructed, so the [62] admission is not proven complete',
+          evidence: modernC01Evidence(input.version, key) }
+        : { implemented: true, evidence: modernC01Evidence(input.version, key) };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC10aKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C10.a.M. Each build's own `spells.ini` [77] supplies the group (1, the friendly unit buff

@@ -1399,6 +1399,50 @@ function runCastExecutionChecks(ctx) {
     assertEqual(state.events.filter(event => event.kind === 'application').length, 1,
       `${version}: the occupied second cast never writes its source again`);
   }
+  // C01.M.b: modern Invisibility, the one dual-source key of the C01 family built so far. The
+  // fixtures (`invisibilityCastCoM2`, `invisibilityCastBlurWarlord`) run flat and see the finished
+  // field; what they cannot see is the handler, so this drives the program directly: the marked
+  // half reaches the record only through the admitted [62] request's combat-layer write and the
+  // region-c derivation, and the innate half never touches the flag. `EncInvisibility` is written out
+  // rather than read from `UNIT_ENCHANTMENT_FIELDS`, for the reason the Haste block states.
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const supplied = baseUnitInput({ version, markedAbilities: { invisibility: true } });
+    // The admission is built but not qualified: the [62] arm at $0053E4CC..$0053E501 is
+    // unreconstructed, so the cell is unresolved and the run stays flat. Qualifying it without
+    // that reconstruction is what this pins against.
+    const qualification = ctx.selectUnitCastExecution(supplied).qualification();
+    assertEqual(qualification.mode, 'flat',
+      `${version}: a marked Invisibility keeps the run flat until the [62] arm is reconstructed`);
+    assertEqual(JSON.stringify(qualification.cells.filter(cell => cell.status === 'unresolved')
+      .map(cell => cell.key)), JSON.stringify(['markedAbilities:invisibility']),
+      `${version}: and the one unresolved cell is the marked Invisibility`);
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'invisibility');
+    assert(request, `${version}: a marked Invisibility states a cast request`);
+    assertEqual(request.context, 'combat', `${version}: [62] CastingLocation=0 takes the combat arm`);
+    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+    const admissions = state.events.filter(event => event.kind === 'admission');
+    assert(admissions[0].admitted && !admissions[1].admitted,
+      `${version}: an empty group-1 source admits once and the occupied source refuses the repeat`);
+    assert(state.persistent.units[0].CombatEnchantmentFlags.EncInvisibility
+      && !state.persistent.units[0].OverlandEnchantmentFlags.EncInvisibility,
+      `${version}: the cast writes the combat layer and only that layer`);
+    assert(state.calculated.units[0].EnchantmentFlags.EncInvisibility,
+      `${version}: recalculation folds the cast source into the aggregate`);
+    assert(state.calculated.units[0].invisibility && state.calculated.units[0].invisible,
+      `${version}: and region c derives the ability field from that aggregate`);
+    const innate = baseUnitInput({ version, innateAbilities: { invisibility: true } });
+    assertEqual(ctx.unitCastRequests(innate).filter(item => item.key === 'invisibility').length, 0,
+      `${version}: the innate half is not a cast request`);
+    const innateState = ctx.createCastState(version, program.prepare(innate));
+    ctx.executeCastRequests(innateState, program, []);
+    assert(!innateState.persistent.units[0].CombatEnchantmentFlags.EncInvisibility
+      && !innateState.calculated.units[0].EnchantmentFlags.EncInvisibility,
+      `${version}: the innate half never writes the enchantment flag`);
+    assert(innateState.calculated.units[0].invisibility,
+      `${version}: yet the template field carries it through the recalculation`);
+  }
   // C10.b.M: [47] is overland-only in base CoM2 and combat-capable in Warlord.
   // Numeric fixtures cannot distinguish the two source layers after the merge.
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {

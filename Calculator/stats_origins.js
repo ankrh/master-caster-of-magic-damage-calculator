@@ -783,6 +783,10 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['step:buffs:invisibility:cast'] },
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:marionette:ascension:invisibility'] },
+    // C01.M.b. On the modern builds the cast and the Marionette grant write `EncInvisibility`, and
+    // this region-c block is what turns the aggregate flag into the ability field.
+    { origin: 'regionC', versions: SCOPE_MODERN,
+      producers: ['step:c:invisibility:enchantment'] },
   ],
   invulnerability: [
     { origin: 'buffs', versions: SCOPE_ALL,

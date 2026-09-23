@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 720" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <style>
+    .box { fill: #f4f6fa; stroke: #4a5a78; stroke-width: 1.2; }
+    .new { fill: #e6f4ea; stroke: #2e7d32; stroke-width: 1.6; }
+    .gap { fill: #fdecea; stroke: #c62828; stroke-width: 1.8; stroke-dasharray: 6 3; }
+    .tmp { fill: #fff8e1; stroke: #f9a825; stroke-width: 1.6; stroke-dasharray: 4 3; }
+    .t { fill: #1b2233; }
+    .s { fill: #4a5568; font-size: 11.5px; }
+    .h { font-weight: 600; font-size: 14px; }
+    .arrow { stroke: #4a5a78; stroke-width: 1.4; fill: none; marker-end: url(#a); }
+  </style>
+  <defs><marker id="a" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0, 9 3.5, 0 7" fill="#4a5a78"/></marker></defs>
+  <text x="20" y="30" class="t h" font-size="17">C01.M.b: modern enchantment:invisibility (CoM2 1.05.11, Warlord 1.5.12.9)</text>
+  <text x="20" y="50" class="s">Green: added or changed in this subtask. Red dashed: the unreconstructed gap that keeps the cell unqualified. Amber dashed: the flat placement F279.5 removes.</text>
+
+  <!-- inputs -->
+  <rect x="20" y="75" width="210" height="60" rx="6" class="box"/>
+  <text x="32" y="97" class="t h">Innate half</text>
+  <text x="32" y="115" class="s">ability control -> template seed</text>
+  <text x="32" y="129" class="s">UnitT.invisible (+$0D5)</text>
+
+  <rect x="260" y="75" width="220" height="60" rx="6" class="box"/>
+  <text x="272" y="97" class="t h">Marked half (enchantment_invisibility)</text>
+  <text x="272" y="115" class="s">unitCastDomain: modernC01KeyInScope</text>
+  <text x="272" y="129" class="s">MODERN_C01_CONCEALMENT_CAST_KEYS += invisibility</text>
+
+  <rect x="510" y="75" width="220" height="60" rx="6" class="new"/>
+  <text x="522" y="97" class="t h">Warlord Marionette ascension</text>
+  <text x="522" y="115" class="s">b:marionette:ascension:invisibility</text>
+  <text x="522" y="129" class="s">now writes EnchantmentFlags.EncInvisibility</text>
+
+  <!-- qualification -->
+  <rect x="260" y="165" width="440" height="80" rx="6" class="gap"/>
+  <text x="272" y="187" class="t h">qualifyCastProgram: markedAbilities:invisibility = unresolved</text>
+  <text x="272" y="205" class="s">ValidUnitSpellTarget arm for slot 62: cmp [ebp-$C],$3E at $0053E4C6,</text>
+  <text x="272" y="220" class="s">body $0053E4CC..$0053E501 (13 instr.), elided by F347, reconstructed nowhere.</text>
+  <text x="272" y="236" class="s">Result: a marked Invisibility keeps the whole run flat.</text>
+  <path d="M370 135 L370 165" class="arrow"/>
+
+  <!-- flat path -->
+  <rect x="20" y="280" width="330" height="95" rx="6" class="tmp"/>
+  <text x="32" y="302" class="t h">Flat placement (today's path; F279.5 removes)</text>
+  <text x="32" y="320" class="s">buffs:invisibility:cast, modern arm forked:</text>
+  <text x="32" y="336" class="s">CombatEnchantmentFlags[EncInvisibility] := true</text>
+  <text x="32" y="352" class="s">(DOS arm unchanged: scalar u.invisibility, C01.D owns it)</text>
+  <text x="32" y="368" class="s">permanentCastFlagSteps, stats_identity.js</text>
+  <path d="M400 245 L200 280" class="arrow"/>
+  <text x="215" y="262" class="s">mode: flat</text>
+
+  <!-- native path -->
+  <rect x="400" y="280" width="330" height="95" rx="6" class="new"/>
+  <text x="412" y="302" class="t h">Native handler (built, not selected yet)</text>
+  <text x="412" y="320" class="s">C01_MODERN_SPELLS.invisibility {62, group 1, enc 28, loc 0}</text>
+  <text x="412" y="336" class="s">admit: modernGroup1Admission (owner, occupancy)</text>
+  <text x="412" y="352" class="s">write: same step -> BaseUnits[0] combat layer</text>
+  <text x="412" y="368" class="s">castMarks clear; CAST_REQUEST_CHAINS entries</text>
+  <path d="M560 245 L565 280" class="arrow" stroke-dasharray="4 3"/>
+  <text x="575" y="265" class="s">once the arm is reconstructed</text>
+
+  <!-- merge -->
+  <rect x="200" y="410" width="370" height="55" rx="6" class="box"/>
+  <text x="212" y="432" class="t h">a:modernEnchantmentMerge</text>
+  <text x="212" y="450" class="s">combat/overland/item layers OR-ed into the aggregate EnchantmentFlags</text>
+  <path d="M185 375 L300 410" class="arrow"/>
+  <path d="M565 375 L470 410" class="arrow"/>
+  <path d="M620 135 L620 150 L760 150 L760 500 L570 500" class="arrow"/>
+  <text x="768" y="330" class="s">region b write,</text>
+  <text x="768" y="345" class="s">same record</text>
+
+  <!-- consumer -->
+  <rect x="200" y="485" width="370" height="70" rx="6" class="new"/>
+  <text x="212" y="507" class="t h">c:invisibility:enchantment (new, SCOPE_MODERN)</text>
+  <text x="212" y="525" class="s">if U.EnchantmentFlags[EncInvisibility] then U.invisible := True</text>
+  <text x="212" y="541" class="s">Units.RecalculateUnits.pas:1485, $0059E7B6, before c:trueSight</text>
+  <path d="M385 465 L385 485" class="arrow"/>
+  <path d="M125 135 L125 590 L200 590" class="arrow"/>
+  <text x="40" y="580" class="s">seed sets the same</text>
+  <text x="40" y="594" class="s">field (OR, a set)</text>
+
+  <!-- readers -->
+  <rect x="200" y="575" width="370" height="55" rx="6" class="box"/>
+  <text x="212" y="597" class="t h">Published invisibility (native projection / flat record)</text>
+  <text x="212" y="615" class="s">stats.js: invisibility := statUnit.invisible</text>
+  <path d="M385 555 L385 575" class="arrow"/>
+
+  <rect x="200" y="650" width="175" height="55" rx="6" class="box"/>
+  <text x="210" y="672" class="t h">Blur/Invisibility rate</text>
+  <text x="210" y="690" class="s">Combat.ApplyAttack.pas:570</text>
+  <rect x="395" y="650" width="175" height="55" rx="6" class="box"/>
+  <text x="405" y="672" class="t h">Ranged targeting gate</text>
+  <text x="405" y="690" class="s">combat_phases.js bInvisible</text>
+  <path d="M290 630 L290 650" class="arrow"/>
+  <path d="M480 630 L480 650" class="arrow"/>
+
+  <rect x="610" y="560" width="350" height="145" rx="6" class="box"/>
+  <text x="622" y="582" class="t h">Evidence of the finished state</text>
+  <text x="622" y="600" class="s">4 preset fixtures (flat): invisibilityCastCoM2 8.000,</text>
+  <text x="622" y="615" class="s">invisibilityCastBlurWarlord 6.000,</text>
+  <text x="622" y="630" class="s">invisibilityCastRangedBlockedCoM2 0,</text>
+  <text x="622" y="645" class="s">marionetteAscensionInvisibilityWarlord 6.500.</text>
+  <text x="622" y="663" class="s">Disabling the c-step fails all four.</text>
+  <text x="622" y="681" class="s">derivation_stages drives the handler: admit once,</text>
+  <text x="622" y="696" class="s">refuse repeat, combat layer only, innate never writes flag.</text>
+</svg>

@@ -616,6 +616,42 @@ definePresets({
         'Keep, and the absence is the rule under test: an attacker carrying Illusion Immunity satisfies aCanSeeB whatever the defender has (combat_phases.js:276), so the ranged early return at combat.js:1147 is not taken and the MoM To Hit penalty is not applied (combat_phases.js:278). Invisibility has to be on the card for that to be what is measured. invisibilityRangedBlocked is the same card without the attacker\'s immunity and pins 0 against this 1.500.',
     },
   },
+  // C01.M.b. The modern cast half of `enchantment:invisibility`, stated through the enchantment
+  // control alone (`enchantment_invisibility`), so the innate `invisible` field stays off and the
+  // only route to the ability is the `EncInvisibility` write and its region-c derivation. Every
+  // earlier modern Invisibility card ticked both halves. These run flat: the [62] admission is
+  // built but unqualified (one unreconstructed `ValidUnitSpellTarget` arm), and the flat placement
+  // writes the same carrier the handler would, so they pin the carrier and its reader.
+  invisibilityCastCoM2: {
+    desc: 'C01.M.b. Invisibility through the cast half on CoM 2, with the innate control off (mode: flat until the [62] admission arm is reconstructed): `buffs:invisibility:cast` writes EncInvisibility = 28 into CombatEnchantmentFlags, the layer the admitted handler also writes, `a:modernEnchantmentMerge` folds it into the aggregate, and `if U.EnchantmentFlags[EncInvisibility] then U.invisible := True` (Units.RecalculateUnits.pas:1485, $0059E7B6) sets the field `if Units[du].invisible` reads in Combat.ApplyAttack.pas:570. With no Blur the reduction is MODDING.INI InvisibilitydamageReduction=20: 10 attack dice at 100% To Hit against 0 defence, each hit negated 20% → Binomial(10,0.8), E = 8.000, sd = sqrt(10*0.8*0.2) = 1.265. Drop the region-c derivation, or leave the cast step on the retired scalar with no reader, and all ten land: 10.000 at sd 0.',
+    version: V_COM2,
+    a: { race: 'Barbarian', atk:10, hitChance:70, hp:10 },
+    b: { race: 'Barbarian', def:0, hp:100, abilities: { enchantment_invisibility: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 1.265 },
+  },
+  invisibilityCastBlurWarlord: {
+    desc: 'C01.M.b. The same cast on Warlord, whose [62] record and EncInvisibility = 28 match base CoM 2 field for field, stated beside the tactical defender\'s army Blur so the number is Warlord\'s own: Blur alone is BlurDamageReduction=20, Blur with an invisible defender is BlurInvisibilityTotalReduction=40 (MODDING.INI; base CoM 2 states 30). 10 dice at 100% against 0 defence, each negated 40% → Binomial(10,0.6), E = 6.000, sd = sqrt(10*0.6*0.4) = 1.549. Without the cast half only the Blur rate applies: 8.000 at sd 1.265.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:10, hitChance:70, hp:10 },
+    b: { race: 'Barbarian', def:0, hp:100, abilities: { blur: true, enchantment_invisibility: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 1.549 },
+  },
+  invisibilityCastRangedBlockedCoM2: {
+    desc: 'C01.M.b. The second consumer of the cast-derived field: an invisible defender cannot be targeted by a ranged attack (combat_phases.js, the `bInvisible` ranged gate), reached here through the cast half alone with the innate control off. Three missile dice at the ordinary 30% against 0 defence would be 0.900 at sd sqrt(3*0.3*0.7) = 0.794; the cast-invisible defender takes 0. Without the cast half the volley lands for 0.900.',
+    version: V_COM2,
+    a: { race: 'Barbarian', modernAttacks: { ranged: { strength: 3, type: 'missile' } }, hp: 10, unitType: 'normal' },
+    b: { race: 'Barbarian', def: 0, hp: 20, abilities: { enchantment_invisibility: true } },
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  marionetteAscensionInvisibilityWarlord: {
+    desc: 'C01.M.b. The third modern writer of EncInvisibility, and like the Resist Magic Marionette grant it converted itself: marionetteOwnedGrantStep reads UNIT_ENCHANTMENT_FIELDS, so giving the key an entry moved `b:marionette:ascension:invisibility` from the scalar onto the flag `UnitCalcPre.CAS!ENDOFMARIONETTESPELLSELECT!+96 "SETENCHANTMENTFLAG(U,EncInvisibility,1,1);"` names, and only `c:invisibility:enchantment` now turns that flag into the ability. The corpus had no fixture reaching the grant. A Channeler-owned Wanderer (hp 12, defense 5, one figure) with Ascension, a Sorcery primary and 5 Sorcery books takes the BOOKS(W,Sorcery)>4 ascension arm. 10 attack dice at 100% To Hit, each negated 20% (MODDING.INI InvisibilitydamageReduction=20, no Blur), against 5 defence dice at 30%: E = 10*0.8 - 5*0.3 = 6.500 (the floor at 0 moves it by under 1e-4), sd = sqrt(10*0.8*0.2 + 5*0.3*0.7) = sqrt(2.65) = 1.628. At 4 books the arm is closed and the Wanderer is visible: 8.500 at sd 1.025. The Wanderer counterattacks with its roster melee 5 at its roster 40% against defence 0: 2.000, sd sqrt(5*0.4*0.6) = 1.095. This card runs flat (the Marionette package is not a migrated domain), so what it pins is the carrier write and its region-c reader on the flat placement, which is the path the grant takes today.',
+    version: V_WARLORD,
+    bUnitName: 'Wanderer',
+    a: { race: 'Barbarian', atk:10, hitChance:70, hp:10 },
+    b: { abilities: { channeler: true, marionetteSorceryBooks: 5, marionetteAscension: true, marionettePrimary: 'sorcery' } },
+    expected: { dmgToA: 2.000, sdDmgToA: 1.095, dmgToB: 6.500, sdDmgToB: 1.628 },
+  },
   invisibilityCounter: {
     desc: 'Invisible attacker: B counter gets −10% to hit penalty. A: 1×0.3=0.3; B counter: 5×0.2=1.0',
     a: { race: 'Barbarian', atk:1, def:0, hp:10, abilities: { invisibility: true } },

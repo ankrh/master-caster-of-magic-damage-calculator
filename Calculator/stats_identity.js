@@ -1282,6 +1282,14 @@ function modernDualSourceConsumerSteps() {
     statStep({ id: 'immolation:coldImmunity', sourceId: 'immolation', sourceLabel: 'Immolation',
       phase: 'c', writes: ['coldImmunity'], when: u => !!u.EnchantmentFlags.EncImmolation,
       apply: u => { u.coldImmunity = true; } }),
+    // C01.M.b. Invisibility's modern cast half reaches the ability field here and nowhere else:
+    // the aggregate flag, which `a:modernEnchantmentMerge` built from the permanent, item, combat
+    // and overland layers, sets `UnitT.invisible` - a set, not an assignment, so the innate bit the
+    // template seed carried survives it. Between Wind Walking and True Sight in region c.
+    // PROVENANCE[invisibility:enchantment]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:3:7883cfc5a782642471fbf12c
+    statStep({ id: 'invisibility:enchantment', sourceId: 'invisibility', sourceLabel: 'Invisibility',
+      phase: 'c', writes: ['invisibility'], when: u => !!u.EnchantmentFlags.EncInvisibility,
+      apply: u => { u.invisibility = true; } }),
   ];
 }
 
@@ -2123,6 +2131,21 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // `Combat.ResolutionHelpers.pas`:128, which `attackSpecific:effectiveResistance:resistMagic`
   // (`combat_effects.js`) owns.
   resistMagic: { modern: 'EncResistMagic', dos: 0x00040000 },
+  // C01.M.b. Invisibility is unscoped for Resist Magic's reason, surveyed separately: every
+  // build allocates the slot and none reuses it. `UE_INVISIBILITY` is 0x00008000 on all three DOS
+  // engines (`unitcalc.c`:45, no alias line beside it; written by the item accumulation for all
+  // three at `:1412-1413`, 131:0x8E23A / com1:0x8E20D), and `EncInvisibility` = 28 in both modern
+  // ones (`Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"EncInvisibility = 28;"` base,
+  // `MASTER.CAS~"EncInvisibility = 28;"` Warlord). Only the modern half is migrated;
+  // C01.D owns the DOS cell and the DOS `buffs:invisibility:cast` keeps its scalar write.
+  //
+  // The key is **dual-source**, and the two halves are two engine fields rather than one: the
+  // innate half is `UnitT.invisible` (+$0D5), which the template seed carries, and the cast half
+  // is this flag, which the modern engine turns into that same field at region c
+  // (`if U.EnchantmentFlags[EncInvisibility] then U.invisible := True`,
+  // `Units.RecalculateUnits.pas`:1485, $0059E7B6..$0059E810) - `c:invisibility:enchantment`.
+  // So the seed keeps writing the scalar for the innate half even though the key has a carrier.
+  invisibility: { modern: 'EncInvisibility', dos: 0x00008000 },
   // C02.M. Shatter is a *scoped* carrier, and its scope is the one shape none of the entries
   // above has: the two DOS engine families do hold the curse, but they hold it in a **different
   // address space**, not in a reused slot of this word. `DOS_COMBAT_EFFECT_FIELDS` below is their
@@ -3218,8 +3241,24 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
     // ruling (`CLAUDE.md`, the phase table), not something those addresses establish.
     // Scope is every engine, which is where the enchantment control is offered.
     // PROVENANCE[invisibility:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=three separate things are unverified here and the reconstructed reads establish none of them. (1) **The writer.** No supported source reconstructs an Invisibility cast writing a permanent flag on the unit. (2) **The backing store.** The reads that do exist are of an *aggregate*: `if U.EnchantmentFlags[EncInvisibility] then U.invisible := True` ($0059E7B6..$0059E810) sits after `Reference docs/Caster binary/Units.RecalculateUnits.pas` has already combined the permanent, item, combat and overland layers into `EnchantmentFlags` ($0059DCF2..$0059DDC3), so the reader cannot say which layer supplied the bit — the DOS side is the same shape, since `if (ench & UE_INVISIBILITY) bu->Abilities |= UA_INVISIBILITY` (`Reference docs/DOS reconstructed/unitcalc.c`, com1:0x8F32B) reads an accumulator built from item powers among others (`IP_INVISIBILITY`, 131:0x8E223). So neither read is evidence that the permanent record is where a cast Invisibility lives. (3) **The rank.** This step writes the permanent record ahead of recalculation, where CLAUDE.md's phase table puts a cast — the recalculation addresses above are a *later* derivation of the ability field from the flag and do not locate the cast's own write. What those addresses do establish, and all this step relies on them for, is that the derivation is a **set** onto the ability field rather than an assignment that could clear a template bit - which is why the innate seed and this write compose. The assumption that a marked flag means the cast landed is the calculator's own, stated in CLAUDE.md under Damage calculator purpose and non-goals, the paragraph beginning `Generally, the calculator should assume that unit curses have succeeded`; pointer=Reference docs/Caster binary/Units.RecalculateUnits.pas
+    //
+    // C01.M.b forks the modern arm onto the native carrier; the three DOS builds keep the scalar
+    // until C01.D's cell is built. The modern layer is the *combat* one, chosen on
+    // `resistMagic:cast`'s ground: both builds' `spells.ini` [62] is `CastingLocation=0`, which
+    // admits the overland and the combat arm alike, the card's one boolean cannot say which made
+    // the write, and both layers fold into the selector-0 aggregate at `a:modernEnchantmentMerge`
+    // that `c:invisibility:enchantment` reads. Warlord's Power of Sorcery package writes this layer
+    // for this flag (`COSpell.CAS!POWEROFNATURE!+8 "SETCOMBATENCHANTMENTFLAG(TU,EncInvisibility,1,1);"`),
+    // which is corroboration and not the source: it is not the ordinary Invisibility cast.
     statStep({ id: 'invisibility:cast', phase: 'buffs',
-      ...flag('invisibility', 'Invisibility') }),
+      sourceId: 'invisibility', sourceLabel: 'Invisibility',
+      writes: [isCoM2 ? 'CombatEnchantmentFlags' : 'invisibility'],
+      ...(isCoM2 ? { recordValues: true } : {}),
+      when: () => !!cast.invisibility,
+      apply: u => {
+        if (!isCoM2) { u.invisibility = true; return; }
+        u.CombatEnchantmentFlags[UNIT_ENCHANTMENT_FIELDS.invisibility.modern] = true;
+      } }),
   ];
 }
 
