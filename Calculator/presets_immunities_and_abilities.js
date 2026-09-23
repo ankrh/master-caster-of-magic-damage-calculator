@@ -638,11 +638,11 @@ definePresets({
   // C01.M.b. The modern cast half of `enchantment:invisibility`, stated through the enchantment
   // control alone (`enchantment_invisibility`), so the innate `invisible` field stays off and the
   // only route to the ability is the `EncInvisibility` write and its region-c derivation. Every
-  // earlier modern Invisibility card ticked both halves. These run flat: the [62] admission is
-  // built but unqualified (one unreconstructed `ValidUnitSpellTarget` arm), and the flat placement
-  // writes the same carrier the handler would, so they pin the carrier and its reader.
+  // earlier modern Invisibility card ticked both halves. The first three run on the cast path: the
+  // [62] handler admits the request (group-1 tests and F368's C23 arm, both clear here), writes the
+  // combat layer, and region c derives the field.
   invisibilityCastCoM2: {
-    desc: 'C01.M.b. Invisibility through the cast half on CoM 2, with the innate control off (mode: flat until the [62] admission arm is reconstructed): `buffs:invisibility:cast` writes EncInvisibility = 28 into CombatEnchantmentFlags, the layer the admitted handler also writes, `a:modernEnchantmentMerge` folds it into the aggregate, and `if U.EnchantmentFlags[EncInvisibility] then U.invisible := True` (Units.RecalculateUnits.pas:1485, $0059E7B6) sets the field `if Units[du].invisible` reads in Combat.ApplyAttack.pas:570. With no Blur the reduction is MODDING.INI InvisibilitydamageReduction=20: 10 attack dice at 100% To Hit against 0 defence, each hit negated 20% → Binomial(10,0.8), E = 8.000, sd = sqrt(10*0.8*0.2) = 1.265. Drop the region-c derivation, or leave the cast step on the retired scalar with no reader, and all ten land: 10.000 at sd 0.',
+    desc: 'C01.M.b. Invisibility through the cast half on CoM 2, with the innate control off (mode: cast): the admitted [62] request (group 1, with the permanent `invisible` byte F368 C23 reads clear) writes EncInvisibility = 28 into CombatEnchantmentFlags, `a:modernEnchantmentMerge` folds it into the aggregate, and `if U.EnchantmentFlags[EncInvisibility] then U.invisible := True` (Units.RecalculateUnits.pas:1485, $0059E7B6) sets the field `if Units[du].invisible` reads in Combat.ApplyAttack.pas:570. With no Blur the reduction is MODDING.INI InvisibilitydamageReduction=20: 10 attack dice at 100% To Hit against 0 defence, each hit negated 20% → Binomial(10,0.8), E = 8.000, sd = sqrt(10*0.8*0.2) = 1.265. Drop the region-c derivation, or leave the cast step on the retired scalar with no reader, and all ten land: 10.000 at sd 0.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10 },
     b: { race: 'Barbarian', def:0, hp:100, abilities: { enchantment_invisibility: true } },

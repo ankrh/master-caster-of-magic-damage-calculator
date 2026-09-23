@@ -1492,22 +1492,20 @@ function runCastExecutionChecks(ctx) {
     }
   }
   // C01.M.b: modern Invisibility, the one dual-source key of the C01 family built so far. The
-  // fixtures (`invisibilityCastCoM2`, `invisibilityCastBlurWarlord`) run flat and see the finished
-  // field; what they cannot see is the handler, so this drives the program directly: the marked
+  // fixtures (`invisibilityCastCoM2`, `invisibilityCastBlurWarlord`) see the finished field; what
+  // they cannot see is the admission, so this drives the program directly: the marked
   // half reaches the record only through the admitted [62] request's combat-layer write and the
   // region-c derivation, and the innate half never touches the flag. `EncInvisibility` is written out
   // rather than read from `UNIT_ENCHANTMENT_FIELDS`, for the reason the Haste block states.
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
     const supplied = baseUnitInput({ version, markedAbilities: { invisibility: true } });
-    // The admission is built but not qualified: the [62] arm at $0053E4CC..$0053E501 is
-    // unreconstructed, so the cell is unresolved and the run stays flat. Qualifying it without
-    // that reconstruction is what this pins against.
+    // The admission is qualified with the [62] arm F368 reconstructed (C23, $0053E4CC..$0053E501),
+    // and its coverage evidence names that reconstruction.
     const qualification = ctx.selectUnitCastExecution(supplied).qualification();
-    assertEqual(qualification.mode, 'flat',
-      `${version}: a marked Invisibility keeps the run flat until the [62] arm is reconstructed`);
-    assertEqual(JSON.stringify(qualification.cells.filter(cell => cell.status === 'unresolved')
-      .map(cell => cell.key)), JSON.stringify(['markedAbilities:invisibility']),
-      `${version}: and the one unresolved cell is the marked Invisibility`);
+    assertEqual(qualification.mode, 'cast', `${version}: a marked Invisibility runs on the cast path`);
+    const cell = qualification.cells.find(item => item.key === 'markedAbilities:invisibility');
+    assert(cell && cell.status === 'qualified' && /F368\.evidence\.md/.test(cell.evidence),
+      `${version}: the Invisibility cell is qualified on evidence naming F368`);
     const program = ctx.buildUnitCastProgram(version);
     const state = ctx.createCastState(version, program.prepare(supplied));
     const request = ctx.unitCastRequests(supplied).find(item => item.key === 'invisibility');
@@ -1534,6 +1532,35 @@ function runCastExecutionChecks(ctx) {
       `${version}: the innate half never writes the enchantment flag`);
     assert(innateState.calculated.units[0].invisibility,
       `${version}: yet the template field carries it through the recalculation`);
+    // F368 C23: an innate Invisibility (permanent `BU.invisible`, +$D5) refuses the [62] cast
+    // with -7, after the group-1 tests admitted it; the template field still carries the ability.
+    const both = baseUnitInput({ version, innateAbilities: { invisibility: true },
+      markedAbilities: { invisibility: true } });
+    assertEqual(ctx.selectUnitCastExecution(both).qualification().mode, 'cast',
+      `${version}: innate and marked Invisibility together run on the cast path`);
+    const bothState = ctx.createCastState(version, program.prepare(both));
+    assert(bothState.persistent.units[0].invisible, `${version}: the template seeds BU.invisible`);
+    ctx.executeCastRequests(bothState, program,
+      ctx.unitCastRequests(both).filter(item => item.key === 'invisibility'));
+    const bothAdmission = bothState.events.find(event => event.kind === 'admission');
+    assert(bothAdmission && !bothAdmission.admitted
+      && /spell 62 refuses permanent invisible \(SPTAlreadyHasAbility, \$0053E4F0\)/.test(bothAdmission.reason),
+      `${version}: permanent BU.invisible refuses the [62] cast with its own arm's reason`);
+    assert(!bothState.persistent.units[0].CombatEnchantmentFlags.EncInvisibility
+      && !bothState.calculated.units[0].EnchantmentFlags.EncInvisibility,
+      `${version}: the refused cast writes no enchantment flag`);
+    assert(bothState.calculated.units[0].invisibility && bothState.calculated.units[0].invisible,
+      `${version}: and the unit is still invisible through its template field`);
+    // The arm reads the permanent record, not the calculated one: a calculated `invisible` standing
+    // at admission (as Warlord's Marionette grant leaves it) does not refuse the cast.
+    const calculatedOnly = ctx.createCastState(version, program.prepare(supplied));
+    ctx.executeCastRequests(calculatedOnly, { ...program, beforeRequest: (castState, castRequest) => {
+      if (program.beforeRequest) program.beforeRequest(castState, castRequest);
+      castState.calculated.units[0].invisible = true;
+    } }, [request]);
+    assert(calculatedOnly.events.find(event => event.kind === 'admission').admitted
+      && !calculatedOnly.persistent.units[0].invisible,
+      `${version}: a calculated-only invisible does not refuse the [62] cast`);
   }
   // C01.M.c: modern Magic Immunity, the same shape as Invisibility above, plus the calculated-record
   // reads modern curse admission makes. The fixtures run flat; the handler, the Undead immunity

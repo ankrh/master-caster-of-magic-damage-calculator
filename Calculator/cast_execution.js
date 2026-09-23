@@ -3175,8 +3175,9 @@ function modernGroup1Admission(read, current, permanent, flag, occupiedReason,
 // set, so an innate ability refuses the cast and a calculated grant (Undead's Illusion Immunity,
 // Hillfort's Missile Immunity, an admitted Guardian Wind) does not. Each arm sits after A1 and A6
 // in address order and the routine returns the last refusal written, so an arm that fires names
-// the result even when the owner or cast-source test also refused. Slots 62 and 69 read the same
-// kind of byte and belong to C01.M.b and C01.M.c; their handlers stay unqualified until those rows.
+// the result even when the owner or cast-source test also refused. C01.M.b adds [62] Invisibility's
+// arm (C23, `BU.invisible` +$D5), so an innate Invisibility refuses the cast while the template
+// field still carries the ability. Slot 69 reads the same kind of byte and belongs to C01.M.c.
 const MODERN_SINGLE_SPELL_ABILITY_ARMS = Object.freeze({
   resistMagic: Object.freeze({ slot: 41, field: 'magicimmunity',
     code: 'SPTAlreadyHasMaxResistance', site: '$0053E12E' }),
@@ -3188,6 +3189,8 @@ const MODERN_SINGLE_SPELL_ABILITY_ARMS = Object.freeze({
     code: 'SPTAlreadyHasAbility', site: '$0053E477' }),
   fear: Object.freeze({ slot: 164, field: 'fear',
     code: 'SPTAlreadyHasAbility', site: '$0053E4B5' }),
+  invisibility: Object.freeze({ slot: 62, field: 'invisible',
+    code: 'SPTAlreadyHasAbility', site: '$0053E4F0' }),
 });
 function modernSingleSpellAbilityArm(key, permanent, admission) {
   const arm = MODERN_SINGLE_SPELL_ABILITY_ARMS[key];
@@ -6474,8 +6477,8 @@ function buildUnitCastProgram(version) {
   // Both modern builds are in this block and nothing in it is per-build: `spells.ini` [41] is
   // identical in the two files, so one admission serves both. The gate is that row's
   // `SpellTypeGroup=1` - the friendly unit buff with no group target predicate - so the group
-  // tests are ownership and cast-source occupancy, and [41]'s own arm adds the permanent Magic
-  // Immunity refusal (F369, `modernSingleSpellAbilityArm`). There is no DOS clause beside it:
+  // tests are ownership and cast-source occupancy, and each slot's own arm adds its permanent
+  // refusal (F369, `modernSingleSpellAbilityArm`): Magic Immunity for [41], Invisibility for [62]. There is no DOS clause beside it:
   // `enchantment:resistMagic` is offered on all five builds but C01.D owns the DOS cell, and the
   // three DOS engines keep the scalar route until it is built.
   if (modern) {
@@ -6499,7 +6502,7 @@ function buildUnitCastProgram(version) {
           const permanent = read('persistent', 'units')[0];
           const admission = modernGroup1Admission(read, current, permanent, field.modern,
             `${key} already occupies an overland or combat source`);
-          // F369: Resist Magic [41]'s own arm (F368 C13). Invisibility's [62] arm is C01.M.b's.
+          // F369 / C01.M.b: the slot's own arm (F368 C13 for [41], C23 for [62]).
           return key in MODERN_SINGLE_SPELL_ABILITY_ARMS
             ? modernSingleSpellAbilityArm(key, permanent, admission) : admission;
         },
@@ -7270,22 +7273,13 @@ function qualifyUnitCastInputs(input, program) {
       // reads; the consumer is the +5 at `Combat.ResolutionHelpers.pas`:128, $00595C9D..$00595CD8,
       // over the bonus `MODDING.INI` supplies.
       //
-      // C01.M.b. Invisibility's carrier, handler and region-c consumer are built, but its admission
-      // is **not** qualified, and the gap is one arm. `ValidUnitSpellTarget` holds a pre-tail arm
-      // keyed on this very slot - `cmp [ebp-$C],$3E` at $0053E4C6, `jne $0053E501`, body
-      // $0053E4CC..$0053E501 (13 instructions) - which F347's packet elided as outside its four
-      // spells and no reconstruction covers (`.reviews/F347/packet.md`). A pre-tail arm runs
-      // whatever `Immunitycheck` answers, and its sibling arms each write `Result` from a unit
-      // read, so it may refuse a target the group-1 tests admit. What it reads is not guessed:
-      // the cell stays unresolved, a marked Invisibility keeps the whole run flat, and the flat
-      // placement writes the same carrier the handler would.
+      // C01.M.b. Invisibility's [62] admission carries its own `ValidUnitSpellTarget` arm, C23
+      // at $0053E4CC..$0053E501 (`Reference docs/Caster binary/F368.evidence.md`): the permanent
+      // `BU.invisible` byte refuses with -7. [62] is group 1, so the `Immunitycheck`-gated tail
+      // does not run for it, and the group-1 tests plus that arm are the whole admission.
       const key = cell.key.split(':')[1];
-      program.coverage[cell.key] = key === 'invisibility'
-        ? { implemented: false, owner: 'C01.M.b (Method B reconstruction of the [62] arm)',
-          reason: 'ValidUnitSpellTarget arm for spell 62 ($0053E4CC..$0053E501, 13 instructions) '
-            + 'is unreconstructed, so the [62] admission is not proven complete',
-          evidence: modernC01Evidence(input.version, key) }
-        : { implemented: true, evidence: withSingleSpellArmEvidence(input.version, cell.key,
+      program.coverage[cell.key] = { implemented: true,
+        evidence: withSingleSpellArmEvidence(input.version, cell.key,
           modernC01Evidence(input.version, key)) };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC10aKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
