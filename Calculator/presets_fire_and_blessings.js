@@ -790,29 +790,37 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.700, sdDmgToB: 0.794 },
   },
 
-  ccFireBreathOverridesDestinyCoM2: {
-    desc: 'Realm precedence (CoM2): Destiny writes the *permanent* record — `B.race := 19; B.Fantastic := True` at $0059A390 — not the calculated one, so it stands before this recalculation rather than inside region c, and the Chaos Channels Fire Breath realm write at $00599EE8 lands after it. The finished realm is therefore Chaos, Warp Reality exempts the unit, and the doubled channels keep their To Hit → 1.403 dmg. Destiny still doubles more than melee and HP: fire breath ($0059A51F), lightning breath ($0059A559) and thrown ($0059A593) too, so the Chaos Channels breath 4 doubles to 8. Dropping Destiny gives 0.300; treating its realm write as a region-c write of the calculated record gives 0.387.',
+  ccFireBreathClearedByDestinyCoM2: {
+    desc: 'C04.M, base CoM2. Chaos Channels [93] leads the overland requests, so its Breath outcome is stored first (`OverlandEnchantmentFlags[EncCCBreath]`, F346 $005C431A). Destiny [229] still admits the unit: its admission reads owner, permanent Fantastic, hero, Create Outpost and its own base flag (F368.evidence.md:244-250), none of which the helper writes. Its `RemoveNormalUniteffects` then clears EncCCBreath (F276-source.evidence.md:93, $5C4403), so the unit ends as Destiny alone: no breath, Life realm, and Warp Reality charges its -20%: melee 1 doubled to 2 at 10% = 0.2. Without the clear the Chaos breath would survive and the pair deal 1.403.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hp:10, abilities: { destiny: true, ccFireBreath: true } },
     b: { race: 'Barbarian', hp:10, abilities: { fireImmunity: true } },
     warpReality: true,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.403, sdDmgToB: 0.833 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.200, sdDmgToB: 0.424 },
   },
-  ccDefenseOverridesDestinyCoM2: {
-    desc: 'Type precedence (CoM2): Chaos Channels Defense is applied after Destiny, so final type is Chaos. Destiny still doubles melee to 2, and Warp Reality is ignored → 0.6 dmg',
+  ccDefenseClearedByDestinyCoM2: {
+    desc: 'C04.M, base CoM2. As ccFireBreathClearedByDestinyCoM2 for the Defense outcome: Destiny admits the Chaos-Channelled unit and its `RemoveNormalUniteffects` clears EncCCArmor (F276-source.evidence.md:95, $5C445B), so the unit is not Chaos and Warp Reality charges -20%: melee 2 at 10% = 0.2. Without the clear the unit stays Chaos, exempt, 0.6.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hp:10, abilities: { destiny: true, ccDefense: true } },
     b: { race: 'Barbarian', hp:10 },
     warpReality: true,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.200, sdDmgToB: 0.424 },
   },
-  ccFlightOverridesDestinyCoM2: {
-    desc: 'Type precedence (CoM2): Chaos Channels Flight is applied after Destiny, so final type is Chaos. Destiny still doubles melee to 2, and Warp Reality is ignored → 0.6 dmg',
+  ccFlightClearedByDestinyCoM2: {
+    desc: 'C04.M, base CoM2. As ccFireBreathClearedByDestinyCoM2 for the Flight outcome: Destiny’s `RemoveNormalUniteffects` clears EncCCFlight (F276-source.evidence.md:94, $5C442F), so Warp Reality charges -20%: melee 2 at 10% = 0.2. Without the clear the unit stays Chaos, exempt, 0.6.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hp:10, abilities: { destiny: true, ccFlight: true } },
     b: { race: 'Barbarian', hp:10 },
     warpReality: true,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.200, sdDmgToB: 0.424 },
+  },
+  ccFlightRefusedOnRosterFlyerCoM2: {
+    desc: 'C04.M, base CoM2, roster Draconian Spearmen (template 66, `UNITS.INI` Flying=Yes). The Flight outcome acts as if unchecked (user ruling 2026-09-23), which is the helper’s own exclusion on `BaseUnits.flying` (F346 $005C41C7; the byte LoadUnitsINI loads from Flying, F273.1e +$BC). The unit stays a normal Draconian and Warp Reality charges -20%, so the card deals exactly what it deals with Chaos Channels unchecked: 1.800 (measured). Admitted, the unit would be Chaos and exempt: 5.392.',
+    version: V_COM2, aUnitName: 'Draconian Spearmen',
+    a: { abilities: { ccFlight: true } },
+    b: { race: 'Barbarian', hp:10 },
+    warpReality: true,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.273 },
   },
   bloodLustUndeadFlagRecoversChaosCoM2: {
     desc: 'Blood Lust sets `EncUndead` and only then writes `RCDeath` ($0059F600, the flag first and the race at $0059F68A; Q31 ladder block 4), so the Chaos realm it overwrites on a Chaos-Channelled unit is exactly what `IsChaosUnit` recovers through its `ChaosChannel(u) and EncUndead` arm ($00594FE4). Warp Reality therefore exempts this attacker: Blood Lust doubles melee 1 to 2 against the normal target, the To Hit stays the unmodified 30%, and the pair deal 0.600. Reading the scalar realm sees Death, charges the -20%, and gives 0.200. The type precedence this fixture was named for still holds - Chaos Channels Armor writes Chaos at $0059F5A5 and Blood Lust overwrites it at $0059F68A - but it is no longer observable through Warp Reality, because a unit carrying both flags answers True to the helper whichever write landed last.',

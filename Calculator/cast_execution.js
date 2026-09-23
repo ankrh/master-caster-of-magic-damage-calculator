@@ -2477,42 +2477,46 @@ function modernC04Evidence(version) {
   return `Reference docs/Script source/${source}/spells.ini; `
     + `Reference docs/Script source/${source}/MODDING.INI; `
     + 'Reference docs/Caster binary/F346.evidence.md; '
+    + 'Reference docs/Caster binary/F368.evidence.md; '
+    + 'Reference docs/Caster binary/F273.1e.reconstruction.md; '
     + 'Reference docs/Caster binary/Units.RecalculateUnits.pas';
 }
-// What keeps a stated Chaos Channels mark off the native path. Each is a predicate the helper or
-// its neighbours read that the calculator cannot settle, not a refusal the engine makes (those are
-// the handler's admission).
-// - Base CoM2's unit record carries no `flying` field (the Flying control is Warlord's), but the
-//   helper excludes Flight on base `flying` (F346 $005C41C7). A roster template whose `UNITS.INI`
-//   row flies is therefore an unstated input to a Flight request. A custom card states no flight.
-// - Destiny/Apotheosis beside any mark: `ValidUnitSpellTarget` has a slot-229 arm
-//   `$0053DF82 cmp sp,$E5` whose 13-instruction body `$0053DF8B..$0053DFC0` is unreconstructed
-//   (elided in the F346 and F347 packets), so whether a Chaos-Channelled unit is still a Destiny
-//   target is unknown. Admitted, slot 229's `RemoveNormalUniteffects` clears all three overland CC
-//   flags (`F276-source.evidence.md`, $5C4403/$5C442F/$5C445B); refused, the mutation stands.
-function modernC04Refusals(input, identity) {
-  if (!isModernVersion(input.version)) return [];
+// Base CoM2's `@Spells@ChaosChannelsEffect` excludes Flight on `BaseUnits.flying` (F346
+// $005C41C7), the byte `LoadUnitsINI` fills from the template's `Flying` key (+$BC,
+// `F273.1e.reconstruction.md`:463). Base CoM2 offers no Flying control, so the prepared record's
+// `flying` is not that byte; the template layer carries it instead, read off the `UNITS.INI` row
+// the roster generator maps `Flying=Yes` to "Flight" from (`tools/generate_com2_units_json.py`:49).
+// A custom card names no template and states no flight. User ruling 2026-09-23 (TASKS C04.M):
+// "For a flying unit that has chaos channels flight, treat as if the enchantment is not checked."
+// The helper's own exclusion refuses that request, which is the ruling's outcome.
+function baseCoM2TemplateFlies(input) {
+  const templateId = input.identity?.templateId;
+  if (templateId == null) return false;
+  const template = Object.values(VERSION_DATA[input.version] || {})
+    .find(row => row.templateId === templateId);
+  if (!template) {
+    throw new Error(`C04.M: ${input.version} roster has no template ${templateId}; expected `
+      + 'a templateId of Calculator/units_com2.js');
+  }
+  return (template.abilities || []).includes('Flight');
+}
+// What keeps a stated Chaos Channels mark off the native path: a predicate the calculator cannot
+// settle, not a refusal the engine makes (those are the handler's admission).
+// - Warlord Apotheosis beside any mark. [229]'s admission reads nothing Chaos Channels writes
+//   (`F368.evidence.md`:244-250), and its `RemoveNormalUniteffects` clears the three overland CC
+//   flags (`F276-source.evidence.md`, $5C4403/$5C442F/$5C445B). But Warlord's OLSpell
+//   `SChaosChannels` arm (`OLSpell.CAS!NOTCHAOSCHANNELS!`, the block ending at that label) may first copy each overland flag into the
+//   permanent generic layer, which that clear does not touch, and which branch its malformed
+//   `IF (HASGLOBAL(W,GEDoomMastery) THEN {` line takes is F371's to settle. Base CoM2's OLSpell
+//   is empty, so the base CoM2 pair runs native.
+function modernC04Refusals(input) {
+  if (!isWarlordVersion(input.version)) return [];
   const marked = C04M_CC_KEYS.filter(key => contextValueIsActive(input.markedAbilities?.[key]));
   if (!marked.length) return [];
-  const reasons = [];
-  if (isBaseCoM2Version(input.version) && marked.includes('ccFlight')) {
-    const templateId = input.identity?.templateId;
-    if (templateId != null) {
-      const template = Object.values(VERSION_DATA[input.version] || {})
-        .find(row => row.templateId === templateId);
-      if (!template) {
-        throw new Error(`C04.M: ${input.version} roster has no template ${templateId}; expected `
-          + 'a templateId of Calculator/units_com2.js');
-      }
-      if ((template.abilities || []).includes('Flight')) {
-        reasons.push('C04.M: base CoM2 record carries no flying field for the Chaos Channels Flight exclusion');
-      }
-    }
-  }
   if (contextValueIsActive(input.markedAbilities?.destiny)) {
-    reasons.push('C04.M: ValidUnitSpellTarget slot-229 arm $0053DF8B..$0053DFC0 unreconstructed beside Chaos Channels');
+    return ['C04.M: Warlord OLSpell SChaosChannels arm (F371) decides whether Chaos Channels survives Apotheosis'];
   }
-  return reasons;
+  return [];
 }
 function modernC12Evidence(version, key) {
   const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
@@ -4055,7 +4059,7 @@ function unitCastDomain(input) {
   reasons.push(...warlordT05Refusals(input, identity));
   reasons.push(...warlordT06Refusals(input, identity));
   reasons.push(...warlordG07cRefusals(input, identity));
-  reasons.push(...modernC04Refusals(input, identity));
+  reasons.push(...modernC04Refusals(input));
   reasons.push(...modernC10dRefusals(input));
   for (const key of LOADOUT_KEYS) {
     if (!loadoutValueStated(input[key])) continue;
@@ -4463,7 +4467,10 @@ function buildUnitCastProgram(version) {
             requiredCastField(record, field, 'persistent modern rage record');
           }
         }
-        return { template: { seed, spells: modernSpellTable(version) },
+        return { template: { seed, spells: modernSpellTable(version),
+          // C04.M: base CoM2's `BaseUnits.flying` as `LoadUnitsINI` loads it; see
+          // `baseCoM2TemplateFlies`. Warlord's record carries the byte itself.
+          ...(isBaseCoM2Version(version) ? { unitsIniFlying: baseCoM2TemplateFlies(value) } : {}) },
           persistent: { units: [record] }, calculated: { units: [{}] },
           external: { modeledUnitCount: 1, holyArms: !!value.markedAbilities?.holyArms,
             isCombat: record.incombat, caster: 0, enemyCaster: 1, target: 1 } };
@@ -5068,8 +5075,12 @@ function buildUnitCastProgram(version) {
     // a line missing its closing parenthesis: one arm sets all three permanent generic CC flags,
     // the other copies each overland CC flag into the permanent generic layer. Which branch the interpreter takes is unresolved, and no calculator input states Doom
     // Mastery, so no step is made for it. The copy is inert over the qualified domain: the only
-    // qualified reader that tells the two layers apart is Apotheosis's overland clear, and a card
-    // marking Apotheosis beside Chaos Channels is refused by `modernC04Refusals`.
+    // qualified reader that tells the two layers apart is Apotheosis's overland clear, and a
+    // Warlord card marking Apotheosis beside Chaos Channels is refused by `modernC04Refusals`.
+    // On base CoM2 the Destiny pair is native: [229] admits a Chaos-Channelled unit (its reads,
+    // `F368.evidence.md`:244-250, are none the helper writes), then its `RemoveNormalUniteffects`
+    // clears the overland CC flag; in the other order spell 93 refuses Destiny's permanent
+    // Fantastic. Either order ends with no Chaos Channels outcome.
     for (const key of C04M_CC_KEYS) {
       const spell = C04M_CHAOS_CHANNELS_SPELL;
       make(`${key}.write`, () => permanentCastFlagSteps(version, { [key]: true }, true)
@@ -5092,10 +5103,12 @@ function buildUnitCastProgram(version) {
           if (C04M_CC_KEYS.some(other => overland[C04M_CC_FLAGS[other]])) {
             return { admitted: false, reason: 'ChaosChannelsEffect exits: a base overland CC flag is set' };
           }
-          // Base CoM2 carries no `flying` field; `modernC04Refusals` keeps a flying roster template
-          // off this path, so a base CoM2 card that reaches here states no flight.
-          if (key === 'ccFlight' && isWarlordVersion(version)
-              && requiredCastField(permanent, 'flying', 'BaseUnits')) {
+          // Base CoM2's byte is the template layer's (`baseCoM2TemplateFlies`); Warlord's is the
+          // record's own. Refusing here is the user's 2026-09-23 ruling for a flying base CoM2
+          // template: the Flight mark acts as if it were not checked.
+          if (key === 'ccFlight' && (isWarlordVersion(version)
+            ? requiredCastField(permanent, 'flying', 'BaseUnits')
+            : read('template', 'unitsIniFlying'))) {
             return { admitted: false, reason: 'ChaosChannelsEffect cannot draw Flight: base flying' };
           }
           if (key === 'ccFireBreath') {

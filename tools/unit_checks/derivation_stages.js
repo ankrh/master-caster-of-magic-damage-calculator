@@ -3618,32 +3618,73 @@ function runCastExecutionChecks(ctx) {
     const store = order.indexOf('ccDefense:cast');
     assert(store >= 0 && order.slice(store).includes('modern.recalculate.baseCopyAndMerge'),
       `${tag}: a recalculation follows the helper store`);
-    // Domain refusals: Destiny beside a mark (the slot-229 arm is unreconstructed).
-    const destiny = ctx.selectUnitCastExecution(baseUnitInput({ version, race: 'Barbarian',
-      markedAbilities: { ccDefense: true, destiny: true } })).qualification();
-    assertEqual(destiny.mode, 'flat', `${tag}: Destiny beside Chaos Channels stays flat`);
-    assert(destiny.cells.some(cell => /slot-229 arm \$0053DF8B\.\.\$0053DFC0/.test(cell.reason || '')),
-      `${tag}: the Destiny refusal names the unreconstructed slot-229 arm`);
+    // Destiny/Apotheosis beside a mark. Base CoM2 runs the pair native, and in either request
+    // order no outcome survives: led by Chaos Channels, [229] admits the unit (F368's arm reads
+    // nothing the helper writes) and its RemoveNormalUniteffects clears the overland byte; led by
+    // Destiny, spell 93 refuses the permanent Fantastic Destiny wrote. Warlord stays flat on its
+    // OLSpell SChaosChannels arm, which F371 owns.
+    const pair = baseUnitInput({ version, race: 'Barbarian', markedAbilities: { ccDefense: true, destiny: true } });
+    const pairQualification = ctx.selectUnitCastExecution(pair).qualification();
+    if (version === 'com2_warlord_1.5.12.9') {
+      assertEqual(pairQualification.mode, 'flat', `${tag}: Apotheosis beside Chaos Channels stays flat`);
+      assert(pairQualification.cells.some(cell => /OLSpell SChaosChannels arm \(F371\)/.test(cell.reason || '')),
+        `${tag}: the Apotheosis refusal names the OLSpell arm F371 owns`);
+    } else {
+      assertEqual(pairQualification.mode, 'cast', `${tag}: Destiny beside Chaos Channels runs native`);
+      const pairRequests = ctx.unitCastRequests(pair);
+      const orders = { ccFirst: pairRequests, destinyFirst: [...pairRequests].reverse() };
+      for (const [label, requests] of Object.entries(orders)) {
+        const program = ctx.buildUnitCastProgram(version);
+        const state = ctx.createCastState(version, program.prepare(pair));
+        ctx.executeCastRequests(state, program, requests);
+        const admissions = state.events.filter(event => event.kind === 'admission')
+          .map(event => `${event.requestId.includes('destiny') ? 'destiny' : 'cc'}:${event.admitted}`).join(',');
+        assertEqual(admissions, label === 'ccFirst' ? 'cc:true,destiny:true' : 'destiny:true,cc:false',
+          `${tag} (${label}): the admissions`);
+        if (label === 'destinyFirst') {
+          assertEqual(state.events.filter(event => event.kind === 'admission')[1].reason,
+            'spell 93 refuses permanent Fantastic', `${tag}: after Destiny, spell 93 refuses its permanent Fantastic`);
+        }
+        const permanent = state.persistent.units[0];
+        assert(!permanent.OverlandEnchantmentFlags.EncCCArmor, `${tag} (${label}): no overland CC flag stands`);
+        assert(!state.calculated.units[0].EnchantmentFlags.EncCCArmor,
+          `${tag} (${label}): no calculated CC flag stands`);
+        assertEqual(program.publish(state, pair).abilities.ccDefense, false,
+          `${tag} (${label}): no Chaos Channels outcome is published`);
+      }
+    }
     const derived = ctx.deriveUnitStats(input);
     assertEqual(derived.castExecution.mode, 'cast', `${tag}: the traced card runs native`);
     assert(derived.statTrace.some(entry => entry.id === 'chaosChannels:armor'),
       `${tag}: the c:chaosChannels:armor write is an entry of the step trace`);
   }
   {
-    // C04.M: base CoM2 carries no flying field, so a roster template that flies is refused for
-    // a Flight request and admitted for the other two outcomes; a custom card states no flight.
+    // C04.M: base CoM2 offers no Flying control, so the helper's `BaseUnits.flying` for a roster
+    // template is the template layer's `unitsIniFlying`. A flying template's Flight request is
+    // refused (the user's 2026-09-23 ruling: as if unchecked); its Armor request is admitted; a
+    // custom card names no template and states no flight.
     const version = 'com2_1.05.11';
     const roster = ctx.createUnitIdentity({ version, templateId: 66, baseRace: 'Draconian',
       baseFantastic: false });
-    const flight = ctx.selectUnitCastExecution(baseUnitInput({ version, identity: roster,
-      markedAbilities: { ccFlight: true } })).qualification();
-    assertEqual(flight.mode, 'flat', 'C04.M: a base CoM2 flying roster template keeps a Flight request flat');
-    assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version, identity: roster,
-      markedAbilities: { ccDefense: true } })).qualification().mode, 'cast',
-    'C04.M: the same template qualifies for the Armor outcome');
-    assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version, race: 'Draconian',
-      markedAbilities: { ccFlight: true } })).qualification().mode, 'cast',
-    'C04.M: a custom base CoM2 card, which states no flight, qualifies for the Flight outcome');
+    const outcome = markedAbilities => {
+      const supplied = baseUnitInput({ version, identity: roster, markedAbilities });
+      assertEqual(ctx.selectUnitCastExecution(supplied).qualification().mode, 'cast',
+        `C04.M: a base CoM2 flying roster template qualifies for ${Object.keys(markedAbilities)}`);
+      const program = ctx.buildUnitCastProgram(version);
+      const prepared = program.prepare(supplied);
+      assertEqual(prepared.template.unitsIniFlying, true, 'C04.M: template 66 flies in UNITS.INI');
+      const state = ctx.createCastState(version, prepared);
+      ctx.executeCastRequests(state, program, ctx.unitCastRequests(supplied));
+      return state.events.filter(event => event.kind === 'admission')
+        .map(event => `${event.admitted}:${event.reason}`).join(',');
+    };
+    assertEqual(outcome({ ccFlight: true }), 'false:ChaosChannelsEffect cannot draw Flight: base flying',
+      'C04.M: a base CoM2 flying roster template refuses the Flight outcome');
+    assert(/^true:/.test(outcome({ ccDefense: true })),
+      'C04.M: the same template admits the Armor outcome');
+    const custom = baseUnitInput({ version, race: 'Draconian', markedAbilities: { ccFlight: true } });
+    assertEqual(ctx.buildUnitCastProgram(version).prepare(custom).template.unitsIniFlying, false,
+      'C04.M: a custom base CoM2 card states no flight');
   }
   // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
   // rather than numeric: none of the four is a unit cast, none has a record carrier, and every

@@ -734,7 +734,9 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // before any cast is possible (D39, *E02.a decision*, still awaiting the user), so one
     // position serves both origins. It is inert here: no neighbour writes permanent Fantastic,
     // base flying/firebreath/ranged or a CC flag before a Chaos Channels request would read it,
-    // except Destiny, and a card marking Destiny beside it is refused (`modernC04Refusals`).
+    // except Destiny, and against Destiny the position is inert too: after it, spell 93 refuses
+    // Destiny's permanent Fantastic; before it, Destiny's `RemoveNormalUniteffects` clears the
+    // outcome's overland flag.
     // Among the three the order is this manifest's ruling: the first admitted outcome's flag
     // refuses the others through spell 93's calculated `SPTAlreadyHasBuff`.
     'ccDefense', 'ccFireBreath', 'ccFlight',

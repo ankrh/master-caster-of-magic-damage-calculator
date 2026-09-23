@@ -478,7 +478,7 @@ serves both origins.
   arms both read base `Fantastic` (`Caster binary/F347.evidence.md`, arm A3; F346, `$0053DD65`). So
   a Chaos Channels cast after Destiny is refused, and Destiny after Chaos Channels is admitted.
   CC-then-Destiny is therefore the only order in which the pair coexists, and it is the order Doom
-  Mastery fixes. The existing `cc*OverridesDestinyCoM2` fixtures state that pair.
+  Mastery fixes. (Superseded below: Destiny's `RemoveNormalUniteffects` then clears the mutation.)
 - *Consequence for C04.M.* Carry the marks in the base overland layer, and attempt them ahead of
   every other modern request, including `destiny`. Admit them with the helper's exclusions and the
   spell-93 arms. That serves both origins, subject to the conditions below.
@@ -506,13 +506,12 @@ decision above, which C04.M implements pending the user's answer:
   `RemoveNormalUniteffects`, which clears the three **overland** CC flags
   (`Caster binary/F276-source.evidence.md`, stores `$5C4403`, `$5C442F`, `$5C445B`), the layer the
   helper writes. So Chaos Channels then Destiny loses the mutation if Destiny is admitted, and
-  Destiny then Chaos Channels is refused by `SPTMustBeNormal`. The existing
-  `cc*OverridesDestinyCoM2` fixtures state a record neither order reaches; they stay on the flat
-  path. On Warlord the pair can coexist through the OLSpell copy into the generic layer (below).
+  Destiny then Chaos Channels is refused by `SPTMustBeNormal`. Base CoM2 runs the pair native
+  (C04.M, second remainder run); `cc*ClearedByDestinyCoM2` carry the clear. On Warlord the pair
+  can coexist through the OLSpell copy into the generic layer (below), so it stays flat.
 - *Whether Destiny admits a Chaos-Channelled unit* — resolved by F368
   (`Caster binary/F368.evidence.md`, arm C9): the slot-229 body `$0053DF8B..$0053DFC0` refuses with
-  `SPTNoSettlers` (−37) iff `BaseUnits.createoutpost`, which Chaos Channels does not write. Until
-  C04.M consumes it, a card marking Destiny/Apotheosis beside a CC mark stays off the native path. No other
+  `SPTNoSettlers` (−37) iff `BaseUnits.createoutpost`, which Chaos Channels does not write. No other
   overland request in either chain has a slot arm: the routine's constant-`sp` compares are
   2, 5, 31, 41, 44, 56, 62, 68, 69, 73, 89, 93, 99, 125, 130, 131, 164, 168, 172, 173 and 229
   (`.reviews/F346/packet.md`), against overland slots 16, 54, 123, 138, 179, 257, 264, 338 and 344.
@@ -521,9 +520,14 @@ decision above, which C04.M implements pending the user's answer:
 - *Warlord's OLSpell arm is unresolved.* It branches on `IF (HASGLOBAL(W,GEDoomMastery) THEN {`,
   which lacks a closing parenthesis, and either sets or copies the permanent generic CC flags.
   No step is made. Over the qualified domain it is inert: Apotheosis's overland clear is the
-  only reader that tells the layers apart, and that pair is excluded.
-- *Base CoM2 carries no `flying` field*, so a flying roster template's Flight request is kept
-  off the native path; the helper would exclude it.
+  only reader that tells the layers apart, and a Warlord card marking Apotheosis beside a CC mark
+  stays flat until F371 settles the arm.
+- *Base CoM2 offers no Flying control.* The helper's `BaseUnits.flying` is the byte
+  `LoadUnitsINI` fills from the template's `Flying` key (`Caster binary/F273.1e.reconstruction.md`,
+  offset `BC`), so the base CoM2 cast program carries it on the template layer (`unitsIniFlying`,
+  from the roster row) and refuses a flying template's Flight request natively. This is also the
+  user's ruling of 2026-09-23 (TASKS C04.M): "For a flying unit that has chaos channels flight,
+  treat as if the enchantment is not checked." A custom card names no template and states no flight.
 
 ### D40. Modern Vertigo, Mind Storm and Warp Creature admission
 

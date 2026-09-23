@@ -567,8 +567,11 @@ function runModifierTraceChecks(ctx) {
   assert(earlyHookIds.indexOf('b:luckyStar') < earlyHookIds.indexOf('c:destiny'),
     'Destiny follows UnitCalcPre and precedes later phase-c transforms');
 
+  // Warlord: on base CoM2 Destiny's RemoveNormalUniteffects clears the Chaos Channels byte, so
+  // no record there carries both (C04.M, `ccFireBreathClearedByDestinyCoM2`). Warlord's pair
+  // stays on the flat chain until F371 settles OLSpell's SChaosChannels arm.
   const destinyChannels = ctx.deriveUnitStats(baseUnitInput({
-    version: 'com2_1.05.11', atk: 1, markedAbilities: { ccFireBreath: true, destiny: true },
+    version: 'com2_warlord_1.5.12.9', atk: 1, markedAbilities: { ccFireBreath: true, destiny: true },
     modernAttacks: {},
   }));
   assertEqual(destinyChannels.modernAttacks.fireBreath.strength, 8,
