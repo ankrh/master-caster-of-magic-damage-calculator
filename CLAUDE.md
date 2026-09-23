@@ -435,6 +435,11 @@ taken as true.
 Doom Mastery is assumed absent: an engine or script test of whether a wizard has Doom Mastery is
 taken as false.
 
+A unit-targeted spell's immunity screen is assumed to run: the engine's test of whether the caster
+is computer-controlled, in auto combat or has Targeting Aid on (`Immunitycheck`) is taken as true,
+so a target's calculated Magic and Illusion Immunity refuse the spells whose target tail reaches
+them.
+
 A grant made when a unit is built in a city assumes that city could build it. Fantastic units
 cannot be built in a city. A racial building cannot reach a unit of another race. A generic unit is
 assumed to benefit from any ticked racial building. Where a script tests a unit's type id, a custom
