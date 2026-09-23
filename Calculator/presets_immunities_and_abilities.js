@@ -470,7 +470,7 @@ definePresets({
   trueSightAdmittedBesideCalculatedUndeadWarlord: {
     desc: 'F369. The layer the arm reads. Innate Undead gives the calculated record Illusion Immunity (`c:undead:immunities`), and that byte stands when True Sight is attempted, but [131]\'s arm reads the permanent BaseUnits byte, which is clear, so the cast is admitted and `d:trueSight` adds its 5: ranged 1 at 35% → 0.350. Reading the calculated record would refuse it and give 0.300. vertigoRefusedByCalculatedUndeadCoM2 is the curse whose admission reads that calculated byte.',
     version: V_WARLORD,
-    a: { race: 'Barbarian', modernAttacks: { ranged: { strength:1, type:'magic' } }, hp:10, abilities: { trueSight: true, undead: true, enchantment_undead: false } },
+    a: { race: 'Barbarian', modernAttacks: { ranged: { strength:1, type:'magic' } }, hp:10, abilities: { trueSight: true, undead: true } },
     b: { race: 'Barbarian', atk:0, def:0, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.350, sdDmgToB: 0.477 },

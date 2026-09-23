@@ -1507,11 +1507,10 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     // normalisation and no engine derives an Undead ability bit from it, so ticking the innate
     // control declares that the permanent record already carries `EncUndead` / the `UM_UNDEAD`
     // mutation. `INNATE_CONDITION_FLAG_KEYS` (`ability_gating.js`) is where that is stated in
-    // full (F252.3). The marked row below is the positioned write for the native carrier.
+    // full (F252.3). Undead is innate only (F337, user ruling 2026-09-22): the card offers no
+    // marked Undead, and the casts that make a unit Undead write their own carriers.
     { origin: 'template', versions: SCOPE_ALL,
       producers: ['control'] },
-    { origin: 'buffs', versions: SCOPE_ALL,
-      producers: ['step:buffs:undead:cast'] },
   ],
   upgradedExplosive: [
     { origin: 'derived', versions: SCOPE_WARLORD,

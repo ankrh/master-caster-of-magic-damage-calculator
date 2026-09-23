@@ -139,7 +139,7 @@ const CHAIN_MOM_1_31 = versionChain('mom_1.31', [
   // is this list's own ruling — the writes touch disjoint fields, and no source ranks them.
   // Bless joined them in F244.3g, when the owned Marionette's Life-ascension `EncBless` write made
   // `bless` a record field; its control is offered in every engine, so the step is too.
-  'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:undead:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
+  'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
   // C09.a.D. Order within the phase is this list's own ruling, as it is for its neighbours: the
   // three writes touch disjoint carriers and no source ranks them against the casts above.
   'buffs:ironSkin:cast',
@@ -198,7 +198,7 @@ const CHAIN_MOM_CP_1_60 = versionChain('mom_cp_1.60.00', [
   // is this list's own ruling — the writes touch disjoint fields, and no source ranks them.
   // Bless joined them in F244.3g, when the owned Marionette's Life-ascension `EncBless` write made
   // `bless` a record field; its control is offered in every engine, so the step is too.
-  'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:undead:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
+  'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
   // C09.a.D. Order within the phase is this list's own ruling, as it is for its neighbours: the
   // three writes touch disjoint carriers and no source ranks them against the casts above.
   'buffs:ironSkin:cast',
@@ -262,7 +262,7 @@ const CHAIN_COM_6_08 = versionChain('com_6.08', [
   // The beneficial cast flags with no roster row, then the nine curse writes: a curse an
   // immunity refuses is never made, rather than made and stripped (F244.3b). Order within a phase
   // is this list's own ruling — the writes touch disjoint fields, and no source ranks them.
-  'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:undead:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:focusMagic:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
+  'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:haste:cast', 'buffs:focusMagic:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
   // C09.a.D. Order within the phase is this list's own ruling, as it is for its neighbours: the
   // three writes touch disjoint carriers and no source ranks them against the casts above.
   'buffs:ironSkin:cast',
@@ -344,7 +344,7 @@ const CHAIN_COM2_1_05_11 = versionChain('com2_1.05.11', [
   // `CAST_REQUEST_CHAINS`. Each sets its own overland flag and reads nothing, so the position is
   // inert; the consumers read the aggregate `a:modernEnchantmentMerge` folds it into.
   'buffs:ccDefense:cast', 'buffs:ccFireBreath:cast', 'buffs:ccFlight:cast',
-  'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:undead:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:discipline:cast',
+  'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:discipline:cast',
   'buffs:haste:cast', 'buffs:focusMagic:cast', 'buffs:spellLock:cast',
   // C10.d.M. Mystic Surge's compiled store, then its script's unconditional No Heal tail, in the
   // order the cast runs them; the draw loop between them writes nothing (CLAUDE.md, Deliberate
@@ -484,7 +484,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // C08.M positions Fiery Fury's own carrier write beside the blade it grants: the script's
   // non-Fantastic arm writes `EncFlameBlade` from `EncFieryFury`, so the fury flag has to stand
   // on the record before region `b` reads it. Order within the phase is this list's ruling.
-  'buffs:rebuild:cast', 'buffs:fieryFury:cast', 'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:teleporting:cast', 'buffs:undead:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast',
+  'buffs:rebuild:cast', 'buffs:fieryFury:cast', 'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:teleporting:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast',
   'buffs:discipline:cast', 'buffs:haste:cast', 'buffs:focusMagic:cast', 'buffs:spellLock:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
   // C09.a.M. Iron Skin is the one of the physical three the modern engine compiles.
   'buffs:ironSkin:cast',
@@ -699,8 +699,8 @@ const CAST_REQUEST_CHAINS = Object.freeze({
   // That agreement is this manifest's own ruling as its neighbours' is: no source ranks one DOS
   // cast against another. The ruling is inert against the `Combat_Effects` requests beside
   // it, which commute - each ORs a different bit into the same word.
-  'mom_1.31': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'lionheart', 'flameBlade', 'righteousness', 'blackChannels', 'undead', 'shatter', 'weakness', 'blackSleep', 'vertigo', 'mindStorm', 'warpAttack', 'warpDefense', 'warpResist']),
-  'mom_cp_1.60.00': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'lionheart', 'flameBlade', 'righteousness', 'blackChannels', 'undead', 'shatter', 'weakness', 'blackSleep', 'vertigo', 'mindStorm', 'warpAttack', 'warpDefense', 'warpResist']),
+  'mom_1.31': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'lionheart', 'flameBlade', 'righteousness', 'blackChannels', 'shatter', 'weakness', 'blackSleep', 'vertigo', 'mindStorm', 'warpAttack', 'warpDefense', 'warpResist']),
+  'mom_cp_1.60.00': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'stoneSkin', 'giantStrength', 'lionheart', 'flameBlade', 'righteousness', 'blackChannels', 'shatter', 'weakness', 'blackSleep', 'vertigo', 'mindStorm', 'warpAttack', 'warpDefense', 'warpResist']),
   // C09.c.D adds Land Linking, CoM 1's alone among the DOS builds: MoM keeps Path Finding in the
   // 0x80 slot and compiles no Land Link block.
   // C05.a.D adds Animate Dead, CoM 1's alone among the DOS builds for the same kind of reason
@@ -712,7 +712,7 @@ const CAST_REQUEST_CHAINS = Object.freeze({
   // spell-local write and continuation but do not rank sibling casts; these relative positions
   // are the manifest's ruling. Mystic Surge's opaque helper is not sampled, so no invented random
   // grant participates in this order.
-  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'focusMagic', 'spellLock', 'mysticSurge', 'bloodLust', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'endurance', 'lionheart', 'landLinking', 'animated', 'flameBlade', 'undead', 'shatter', 'weakness', 'blackSleep', 'vertigo', 'mindStorm', 'warpAttack', 'warpDefense', 'warpResist']),
+  'com_6.08': Object.freeze(['guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'focusMagic', 'spellLock', 'mysticSurge', 'bloodLust', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'endurance', 'lionheart', 'landLinking', 'animated', 'flameBlade', 'shatter', 'weakness', 'blackSleep', 'vertigo', 'mindStorm', 'warpAttack', 'warpDefense', 'warpResist']),
   // C08.M adds the modern blade/wind pair, and Warlord's Fiery Fury beside them. Guardian Wind
   // leads for the same reason it does on the DOS chains — its origin row is `immunities`. Flame
   // Blade and Fiery Fury are `buffs`, and the fury precedes the blade because the script's
@@ -769,7 +769,7 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // C01.M.b. Invisibility, beside Resist Magic and for its reason: `spells.ini` [62] is
     // `CastingLocation=0` in both builds, an ordinary combat request rather than an overland one.
     'invisibility',
-    'undead', 'flameBlade', 'mislead', 'fear', 'immolation',
+    'flameBlade', 'mislead', 'fear', 'immolation',
     // C02.M. Shatter is placed last, which is where C02.D put it on the three DOS chains and for
     // the same reason: its origin row is `debuffs`, the last rank the phase table offers a cast,
     // so a marked immunity or an identity-changing buff is already in place when the curse's own
@@ -855,10 +855,9 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // permanent Fantastic, which the overland Spirit Link (clear) and Destiny (set) requests of the
     // leading group write before it, and no combat request writes.
     'divineProtection',
-    // C06.M.c. Revenant [256] (`CastingLocation=255`) follows Undead: its COSpell arm stores the
-    // same permanent EncUndead the Undead handler refuses on, so this ruling lets a card marking
-    // both admit both. The later position refuses nothing, since group 1 has no Undead refusal.
-    'undead', 'revenant', 'teleporting', 'hierophany', 'soulFlay', 'mislead', 'fear', 'immolation', 'rust',
+    // C06.M.c. Revenant [256] (`CastingLocation=255`); its COSpell arm stores the permanent
+    // EncUndead. Group 1 has no Undead refusal, so an innate Undead card still admits it.
+    'revenant', 'teleporting', 'hierophany', 'soulFlay', 'mislead', 'fear', 'immolation', 'rust',
     // C02.M. Shatter last, for the reason given on the base CoM2 chain above. Warlord's record is
     // `[272]`, not `[88]`, but its `CastingLocation` is the same 255.
     'shatter', 'weakness', 'blackSleep',

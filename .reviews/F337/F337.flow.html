@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F337 Undead flow</title>
+<style>
+:root { --bg:#fbfaf7; --fg:#1d1d1b; --muted:#6b6962; --line:#b9b5aa; --box:#ffffff;
+  --gone:#b3261e; --gonebg:#fdecea; --keep:#1f6f43; --keepbg:#e8f4ec; --warn:#8a5a00; --warnbg:#fff4de; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg:#1b1b1a; --fg:#ecebe6; --muted:#a19f97; --line:#55534d; --box:#262624;
+  --gone:#ff8a80; --gonebg:#3a1f1d; --keep:#7fd1a0; --keepbg:#1d3326; --warn:#f3c26b; --warnbg:#3a2f18; } }
+:root[data-theme="dark"] { --bg:#1b1b1a; --fg:#ecebe6; --muted:#a19f97; --line:#55534d; --box:#262624;
+  --gone:#ff8a80; --gonebg:#3a1f1d; --keep:#7fd1a0; --keepbg:#1d3326; --warn:#f3c26b; --warnbg:#3a2f18; }
+body { background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, sans-serif; margin:0; padding:24px 16px; }
+main { max-width:980px; margin:0 auto; }
+h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:17px; margin:28px 0 8px; }
+p.lede { color:var(--muted); margin:0 0 16px; }
+svg { width:100%; height:auto; display:block; }
+.box { fill:var(--box); stroke:var(--line); } .t { fill:var(--fg); font-size:13px; } .s { fill:var(--muted); font-size:11.5px; }
+.gone { fill:var(--gonebg); stroke:var(--gone); stroke-dasharray:5 4; } .gt { fill:var(--gone); font-size:13px; text-decoration:line-through; }
+.keep { fill:var(--keepbg); stroke:var(--keep); } .warn { fill:var(--warnbg); stroke:var(--warn); }
+.ar { stroke:var(--line); stroke-width:1.5; fill:none; marker-end:url(#a); } .arg { stroke:var(--gone); stroke-dasharray:5 4; stroke-width:1.5; fill:none; marker-end:url(#ag); }
+table { border-collapse:collapse; width:100%; font-size:14px; } td, th { border-top:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+code { font-size:13px; }
+.legend span { display:inline-block; margin-right:14px; font-size:13px; }
+.sw { display:inline-block; width:12px; height:12px; vertical-align:-1px; margin-right:5px; border:1px solid; }
+</style>
+</head>
+<body><main>
+<h1>F337: Undead is only an innate property</h1>
+<p class="lede">What the derivation does with Undead after the marked Enchantments control and its <code>undead:cast</code> request were retired. Struck-through red boxes are the removed path; green boxes carry Undead now.</p>
+<div class="legend"><span><i class="sw" style="background:var(--gonebg);border-color:var(--gone)"></i>removed by F337</span><span><i class="sw" style="background:var(--keepbg);border-color:var(--keep)"></i>Undead source after F337</span><span><i class="sw" style="background:var(--warnbg);border-color:var(--warn)"></i>scheduled for removal (F279.5)</span></div>
+<svg viewBox="0 0 960 560" role="img" aria-label="Undead data flow after F337">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#8f8b80"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#b3261e"/></marker>
+</defs>
+<!-- inputs -->
+<rect class="keep" x="20" y="20" width="250" height="62" rx="6"/><text class="t" x="32" y="44">Abilities: Undead (innate)</text><text class="s" x="32" y="64">aAbil_undead · roster-locked / custom template</text>
+<rect class="gone" x="20" y="100" width="250" height="62" rx="6"/><text class="gt" x="32" y="124">Enchantments: Undead (marked)</text><text class="s" x="32" y="144">aAbil_enchantment_undead · retired</text>
+<rect class="keep" x="20" y="180" width="250" height="78" rx="6"/><text class="t" x="32" y="204">Evidenced producers (marked)</text><text class="s" x="32" y="222">Vampirism, Revenant (Warlord), Blood Lust,</text><text class="s" x="32" y="238">Animate Dead, Black Channels (MoM)</text>
+<!-- boundary -->
+<rect class="box" x="330" y="20" width="270" height="62" rx="6"/><text class="t" x="342" y="44">cardStateToDerivationInput</text><text class="s" x="342" y="64">innate half / marked half</text>
+<rect class="box" x="330" y="100" width="270" height="62" rx="6"/><text class="t" x="342" y="124">mergeAbilitySourceHalves</text><text class="s" x="342" y="144">marked key with no enchantment def halts</text>
+<rect class="box" x="330" y="180" width="270" height="62" rx="6"/><text class="t" x="342" y="204">selectUnitCastExecution</text><text class="s" x="342" y="224">NATIVE_INNATE_KEYS has undead → cast</text>
+<!-- cast path -->
+<rect class="keep" x="660" y="20" width="280" height="62" rx="6"/><text class="t" x="672" y="44">program.prepare seed</text><text class="s" x="672" y="64">EncUndead (modern) / mutations 0x20 (DOS)</text>
+<rect class="gone" x="660" y="100" width="280" height="62" rx="6"/><text class="gt" x="672" y="124">handlers.undead + undead.write</text><text class="s" x="672" y="144">admit on empty carrier · buffs:undead:cast</text>
+<rect class="keep" x="660" y="180" width="280" height="62" rx="6"/><text class="t" x="672" y="204">producer handlers</text><text class="s" x="672" y="224">revenant:undeadCast, vampirism:undeadCast …</text>
+<rect class="box" x="660" y="270" width="280" height="62" rx="6"/><text class="t" x="672" y="294">recalculation: c:undead</text><text class="s" x="672" y="314">+ c:undead:immunities (modern)</text>
+<rect class="box" x="660" y="360" width="280" height="62" rx="6"/><text class="t" x="672" y="384">publish</text><text class="s" x="672" y="404">grantedAbilities.undead from the carrier</text>
+<!-- flat path -->
+<rect class="warn" x="330" y="290" width="270" height="78" rx="6"/><text class="t" x="342" y="314">flat path (whole-run fallback)</text><text class="s" x="342" y="334">seed.undead from innate half;</text><text class="s" x="342" y="350">undead:cast step gone from buffs</text>
+<rect class="gone" x="330" y="390" width="270" height="44" rx="6"/><text class="gt" x="342" y="417">CAST_REQUEST_CHAINS 'undead' ×5</text>
+<!-- page -->
+<rect class="box" x="20" y="300" width="250" height="78" rx="6"/><text class="t" x="32" y="324">applyState</text><text class="s" x="32" y="342">migrateRetiredMarkedUndead:</text><text class="s" x="32" y="358">custom ✓ → innate ✓; roster → dropped</text>
+<rect class="box" x="20" y="400" width="250" height="62" rx="6"/><text class="t" x="32" y="424">matrix storage load</text><text class="s" x="32" y="444">enchantment_undead row dropped</text>
+<!-- arrows -->
+<path class="ar" d="M270,51 H330"/><path class="arg" d="M270,131 H330"/><path class="ar" d="M270,219 C300,219 300,60 330,60"/>
+<path class="ar" d="M465,82 V100"/><path class="ar" d="M465,162 V180"/>
+<path class="ar" d="M600,211 C630,211 630,51 660,51"/><path class="arg" d="M600,211 C630,211 630,131 660,131"/><path class="ar" d="M600,211 H660"/>
+<path class="ar" d="M800,82 C950,82 950,300 940,300"/><path class="ar" d="M800,242 V270"/><path class="ar" d="M800,332 V360"/>
+<path class="ar" d="M465,242 V290"/><path class="arg" d="M465,368 V390"/>
+<path class="ar" d="M145,378 V400"/>
+</svg>
+
+<h2>Changed call sites</h2>
+<table>
+<tr><th>Where</th><th>Change</th></tr>
+<tr><td><code>enchantments.js</code></td><td>Undead enchantment definition removed.</td></tr>
+<tr><td><code>stats_identity.js</code> <code>permanentCastFlagSteps</code></td><td><code>undead:cast</code> step removed (flat and native). <code>POSITIONED_GRANT_WRITES</code> keeps <code>undead</code>, now seeded only.</td></tr>
+<tr><td><code>cast_execution.js</code></td><td>Undead handler, admission and write routine removed; Planewalking handler kept (Warlord). <code>conditionCast</code>, the domain skip, <code>castMarks</code> clear, ledger coverage and the Pneuma Reactor Undead test no longer name a marked Undead.</td></tr>
+<tr><td><code>stats_manifests.js</code>, <code>steps.js</code>, <code>stats_origins.js</code></td><td><code>buffs:undead:cast</code> out of the five chains, the scope table and the origin rows; <code>undead</code> out of the five request chains.</td></tr>
+<tr><td><code>ability_gating.js</code> <code>mergeAbilitySourceHalves</code></td><td>A marked key with no enchantment definition halts (was: fell back to the innate def).</td></tr>
+<tr><td><code>dos_stat_schedule.js</code></td><td>Specials plan drops the innate declaration instead of synthesising a marked Undead.</td></tr>
+<tr><td><code>ui_state.js</code>, <code>ui_matrix_properties.js</code></td><td>Saved-state and share-link migration; matrix row drop.</td></tr>
+</table>
+<p class="lede" style="margin-top:16px">The flat path (amber) is the temporary whole-run execution selection that F279.5 owns; it still exists after this change.</p>
+</main></body></html>

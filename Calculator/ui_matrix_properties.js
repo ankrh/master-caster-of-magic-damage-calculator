@@ -82,12 +82,14 @@ function loadMatrixPropertyStateFromStorage() {
       }
       rows.splice(0, rows.length, ...rows.filter(row => row.key !== 'elemArmor'));
     }
-    const retiredStartingState = new Set([
-      'irrecoverableDamage', 'undeadDamage', 'baseBonusHp', 'noHealing',
+    // F337 retired the marked Undead enchantment. Undead is innate, and the matrix states no
+    // innate abilities (the roster record and the card do), so a saved row is dropped.
+    const retiredSideRows = new Set([
+      'irrecoverableDamage', 'undeadDamage', 'baseBonusHp', 'noHealing', 'enchantment_undead',
     ]);
     return {
-      a: a.filter(row => !retiredStartingState.has(row.key)),
-      b: b.filter(row => !retiredStartingState.has(row.key)),
+      a: a.filter(row => !retiredSideRows.has(row.key)),
+      b: b.filter(row => !retiredSideRows.has(row.key)),
       global: global.filter(row => row.key !== 'cityWalls' && !retiredBlurKeys.has(row.key)),
       _seeded: true,
     };
@@ -321,7 +323,7 @@ function matrixAppliedEnchantments(prefix) {
 
 // True if the matrix state has the named enchantment row active for the given side.
 //
-// `enchKey` is the enchantment's own `key`, deliberately not its `calcKey`: nine calcKeys have
+// `enchKey` is the enchantment's own `key`, deliberately not its `calcKey`: several calcKeys have
 // more than one contributing def, so answering through the map above would report a sibling's row
 // (asking for `teleporting` would answer for Planewalking). The two callers name one row each.
 function matrixHasActiveEnchantment(prefix, enchKey) {

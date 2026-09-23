@@ -2019,9 +2019,10 @@ function warlordT04Refusals(input, identity) {
     reasons.push(`T04: ${upgraded.join(', ')} on a unit Rebuild made Mechanical (reached only by the Obsolescence Rearmament upgrade pass)`);
   }
   // The same pass writes a permanent `EncFrenzy` on a permanently Undead unit under Pneuma Reactor
-  // (`OverlandEndTurn.CAS`, `!NOPNEUMA!`); the calculator writes none. The stated Undead sources.
+  // (`OverlandEndTurn.CAS`, `!NOPNEUMA!`); the calculator writes none. The stated Undead sources:
+  // the innate declaration and the two Warlord casts that store permanent EncUndead.
   const undead = nativeAbilityIsActive(innate.undead)
-    || ['undead', 'revenant', 'vampirism'].some(key => contextValueIsActive(marked[key]));
+    || ['revenant', 'vampirism'].some(key => contextValueIsActive(marked[key]));
   if (owner && contextValueIsActive(marked.pneumaReactor) && undead) {
     reasons.push('T04: pneumaReactor on an Undead unit (the Obsolescence Rearmament upgrade pass may add permanent Frenzy)');
   }
@@ -3587,8 +3588,7 @@ function selectUnitCastExecution(input) {
     .some(key => input.markedAbilities?.[key]);
   const eyeOfHeaven = isWarlordVersion(input.version)
     && !!input.markedAbilities?.eyeOfHeaven;
-  const conditionCast = !!input.markedAbilities?.undead
-    || (isWarlordVersion(input.version) && !!input.markedAbilities?.teleporting);
+  const conditionCast = isWarlordVersion(input.version) && !!input.markedAbilities?.teleporting;
   // F320: the `mislead` term was the one unscoped term in this whole block, and with the empty
   // base race retired it became reachable: a DOS run whose race now resolves has no other
   // unresolved dependency, so marking a control DOS does not have decided the execution mode and
@@ -3898,7 +3898,7 @@ function unitCastDomain(input) {
       if (source === 'markedAbilities' && ['resistElements', 'elementalArmor'].includes(key)) continue;
       if (source === 'markedAbilities' && ['bless', 'holyArmor', 'invulnerability'].includes(key)) continue;
       if (source === 'markedAbilities' && key === 'trueSight') continue;
-      if (source === 'markedAbilities' && ['undead', 'teleporting'].includes(key)) continue;
+      if (source === 'markedAbilities' && key === 'teleporting') continue;
       if (source === 'markedAbilities' && (key === 'mislead'
           || (isWarlordVersion(input.version) && ['hierophany', 'soulFlay'].includes(key)))) continue;
       if (source === 'markedAbilities' && key === 'eyeOfHeaven'
@@ -4230,7 +4230,7 @@ function buildUnitCastProgram(version) {
       const castMarks = { ...value.markedAbilities, holyWeapon: false,
           resistElements: false, elementalArmor: false,
           bless: false, holyArmor: false, invulnerability: false,
-          undead: false, teleporting: false,
+          teleporting: false,
           // C08.D: the two DOS blade/wind casts are requests, so they leave the source-step
           // environment the same way every other migrated cast does — the admitted handler's
           // native write is the only route into the battle mask. Metal Fires is deliberately
@@ -5729,48 +5729,29 @@ function buildUnitCastProgram(version) {
         : (state, request) => continueDosCombatCast(state, routines, request),
     };
   }
-  // F272.5: Undead and Warlord Planewalking are condition flags whose innate controls declare
-  // the permanent carrier. A marked cast writes that carrier at the buffs position, then runs
-  // the ordinary recalculation so `c:undead` and the combat readers consume the landed state.
-  const conditionSteps = [
-    permanentCastFlagSteps(version, { undead: true }, true).find(step => step.id === 'undead:cast'),
-    ...(isWarlordVersion(version)
-      ? [permanentCastFlagSteps(version, { teleporting: true }, true)
-        .find(step => step.id === 'teleporting:cast')] : []),
-  ].filter(Boolean);
-  for (const sourceStep of conditionSteps) {
-    const key = sourceStep.sourceId;
-    make(`${key}.write`, () => [sourceStep], base,
-      { destination: modern ? 'BaseUnits[0]' : 'persistent' });
-    program.handlers[key] = {
+  // F272.5: Warlord Planewalking is a condition flag whose innate control declares the permanent
+  // carrier. A marked cast writes that carrier at the buffs position, then runs the ordinary
+  // recalculation so the combat readers consume the landed state. Undead has no marked half
+  // (F337): it is innate, or the carrier store of a cast that makes the unit Undead.
+  if (isWarlordVersion(version)) {
+    const sourceStep = permanentCastFlagSteps(version, { teleporting: true }, true)
+      .find(step => step.id === 'teleporting:cast');
+    if (!sourceStep) throw new Error(`teleporting: no permanent Teleporting store step in ${version}`);
+    make('teleporting.write', () => [sourceStep], base, { destination: 'BaseUnits[0]' });
+    program.handlers.teleporting = {
       admit: (state, request, read) => {
-        if (modern) {
-          const current = read('calculated', 'units')[0];
-          const permanent = read('persistent', 'units')[0];
-          if (current.owner !== read('external', 'caster')) {
-            return { admitted: false, reason: 'current owner is not the caster' };
-          }
-          const present = key === 'undead'
-            ? permanent.EnchantmentFlags.EncUndead
-              || permanent.CombatEnchantmentFlags.EncUndead
-              || permanent.OverlandEnchantmentFlags.EncUndead
-            : permanent.teleporting;
-          return { admitted: !present, reason: present
-            ? `${key} already occupies its permanent condition carrier`
-            : 'friendly target with an empty condition carrier' };
+        const current = read('calculated', 'units')[0];
+        const permanent = read('persistent', 'units')[0];
+        if (current.owner !== read('external', 'caster')) {
+          return { admitted: false, reason: 'current owner is not the caster' };
         }
-        if (read('calculated', 'controller_idx') !== 0) {
-          return { admitted: false, reason: 'current controller is not the caster' };
-        }
-        const present = !!(read('persistent', 'mutations') & 0x20);
+        const present = permanent.teleporting;
         return { admitted: !present, reason: present
-          ? 'Undead is already present on the permanent mutation carrier'
-          : 'friendly target with no UM_UNDEAD mutation' };
+          ? 'teleporting already occupies its permanent condition carrier'
+          : 'friendly target with an empty condition carrier' };
       },
-      writeRoutine: `${key}.write`,
-      continue: modern
-        ? (state, request) => continueModernCombatCast(state, routines, request)
-        : (state, request) => continueDosCombatCast(state, routines, request),
+      writeRoutine: 'teleporting.write',
+      continue: (state, request) => continueModernCombatCast(state, routines, request),
     };
   }
   // F272.6: these marked modern curses land in the native combat-enchantment layer. The
@@ -7593,7 +7574,7 @@ function qualifyUnitCastInputs(input, program) {
       program.coverage[cell.key] = { implemented: true, evidence: modernC12Evidence(input.version,
         cell.key.split(':')[1]) };
     } else if (cell.category === 'markedAbilities'
-        && ['undead', 'teleporting', 'mislead', 'hierophany', 'soulFlay'].includes(cell.key.split(':')[1])) {
+        && ['teleporting', 'mislead', 'hierophany', 'soulFlay'].includes(cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,
         evidence: 'Reference docs/F279.4.migration-plan.md' };
     } else if (['initialization', 'records', 'externalScope', 'publication',

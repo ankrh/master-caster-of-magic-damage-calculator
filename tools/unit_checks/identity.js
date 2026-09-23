@@ -105,9 +105,12 @@ function runIdentityProjectionChecks(ctx) {
   // The projection itself, decoded by the grammar above rather than re-run: no derivation may
   // report a token whose realm or Fantastic value its live identity does not carry.
   const conversionControls = ['ccFireBreath', 'fieryFury', 'sanctify', 'destiny',
-    'ccFlight', 'ccDefense', 'bloodLust', 'blackChannels', 'undead', 'animated', 'mysticSurge',
+    'ccFlight', 'ccDefense', 'bloodLust', 'blackChannels', 'animated', 'mysticSurge',
     'raiseDead'];
-  const identityProbes = [['none', {}], ['clergy', { innateAbilities: { clergy: true } }],
+  // Undead is innate only (F337), so it is probed as the template declaration beside Clergy.
+  const innateProbes = ['clergy', 'undead'];
+  const identityProbes = [['none', {}],
+    ...innateProbes.map(control => [control, { innateAbilities: { [control]: true } }]),
     ...conversionControls.map(control => [control, { markedAbilities: { [control]: true } }])];
   // C04.D. A probe is run only where the version actually offers the control. Stating a hidden
   // enchantment is not an input any card can produce - `applyVersionGating` (`card_state.js`)
@@ -145,7 +148,8 @@ function runIdentityProjectionChecks(ctx) {
   for (const version of evalInContext(ctx, 'ENGINE_VERSIONS')) {
     for (const shape of identityShapes) {
       for (const [control, sourceInput] of identityProbes) {
-        if (control !== 'none' && control !== 'clergy' && !controlOfferedIn(control, version)) continue;
+        if (control !== 'none' && !innateProbes.includes(control)
+          && !controlOfferedIn(control, version)) continue;
         probesRun += 1;
         const result = ctx.deriveUnitStats(baseUnitInput({
           version,
@@ -1058,37 +1062,31 @@ function runNativeAbilityRecordChecks(ctx) {
   assert(eyeResult.statTrace.some(event => event.id === 'eyeOfHeaven')
     && eyeResult.statTrace.some(event => event.id === 'trueSight'),
   'Warlord Eye of Heaven trace keeps its grant and reader distinct');
+  // F337: Undead is innate only. The template declaration seeds the native carrier, the
+  // recalculation's reader converts the identity, and no cast request or write step exists.
   for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08',
     'com2_1.05.11', 'com2_warlord_1.5.12.9']) {
     const identity = validDosIdentity[version.replaceAll('.', '_')];
     const input = baseUnitInput({ version, ...(identity ? { identity } : {}),
-      markedAbilities: { undead: true } });
+      innateAbilities: { undead: true } });
     const result = ctx.deriveUnitStats(input);
-    assertEqual(result.castExecution.mode, 'cast', `${version}: Undead selects native cast execution`);
+    assertEqual(result.castExecution.mode, 'cast', `${version}: innate Undead selects native cast execution`);
     assert(result.abilities.undead && result.abilities.liveRace === 'Death'
       && result.abilities.liveFantastic,
-      `${version}: Undead native carrier reaches the identity conversion`);
-    assert(result.statExecutionTrace.some(event => event.id === 'undead:cast')
+      `${version}: innate Undead's native carrier reaches the identity conversion`);
+    assert(!result.statExecutionTrace.some(event => event.id === 'undead:cast')
       && result.statTrace.some(event => event.id === 'undead'),
-    `${version}: Undead cast and reader remain distinct in the trace`);
-    const program = ctx.buildUnitCastProgram(version);
-    const state = ctx.createCastState(version, program.prepare(input));
-    ctx.executeCastRequests(state, program, ctx.unitCastRequests(input));
-    if (version.startsWith('com2')) {
-      assert(state.persistent.units[0].EnchantmentFlags.EncUndead
-        && state.calculated.units[0].EnchantmentFlags.EncUndead,
-      `${version}: direct cast stores native EncUndead`);
-    } else {
-      assert((state.persistent.mutations & 0x20) !== 0,
-        `${version}: direct cast stores DOS UM_UNDEAD`);
-    }
-    const innateAndMarked = { ...input, innateAbilities: { undead: true } };
-    const refusalProgram = ctx.buildUnitCastProgram(version);
-    const refusalState = ctx.createCastState(version, refusalProgram.prepare(innateAndMarked));
-    const refusalRequest = ctx.unitCastRequests(innateAndMarked)[0];
-    ctx.executeCastRequests(refusalState, refusalProgram, [refusalRequest]);
-    assert(!refusalState.events.find(event => event.kind === 'admission').admitted,
-      `${version}: an existing native Undead carrier refuses a repeat cast`);
+    `${version}: innate Undead has a reader and no cast write`);
+    assertEqual(ctx.unitCastRequests(input).length, 0, `${version}: innate Undead requests no cast`);
+    assert(!ctx.buildUnitCastProgram(version).handlers.undead,
+      `${version}: no Undead cast handler is installed`);
+    let halted = null;
+    try {
+      ctx.deriveUnitStats(baseUnitInput({ version, ...(identity ? { identity } : {}),
+        markedAbilities: { undead: true } }));
+    } catch (err) { halted = err; }
+    assert(halted && /marked ability half names calc key 'undead'/.test(halted.message),
+      `${version}: a marked Undead halts, since no enchantment definition writes it`);
   }
   const planewalkingInput = baseUnitInput({ version: 'com2_warlord_1.5.12.9',
     markedAbilities: { teleporting: true } });
@@ -1382,10 +1380,10 @@ function runIdentityChecks(ctx) {
   const orderedRealmInputs = [
     {},
     { markedAbilities: { ccDefense: true } },
-    { markedAbilities: { ccDefense: true, undead: true } },
-    { markedAbilities: { ccDefense: true, undead: true, mysticSurge: true } },
-    { innateAbilities: { clergy: true },
-      markedAbilities: { ccDefense: true, undead: true, mysticSurge: true, sanctify: true } },
+    { innateAbilities: { undead: true }, markedAbilities: { ccDefense: true } },
+    { innateAbilities: { undead: true }, markedAbilities: { ccDefense: true, mysticSurge: true } },
+    { innateAbilities: { clergy: true, undead: true },
+      markedAbilities: { ccDefense: true, mysticSurge: true, sanctify: true } },
   ];
   const orderedRealmExpected = [
     ['Life', 'fantastic_life'],

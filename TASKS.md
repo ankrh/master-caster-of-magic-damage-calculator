@@ -30,7 +30,6 @@ does not lift that pause.
 |---|---|---|
 | 3 | **C04.M** | Chaos Channels/Black Channels and granted flags, modern. Exact cells/dependencies/acceptance in the filed plan. Remaining after the 2026-09-23 partial run (`.reviews/C04.M/REPORT.C04.M.md`): the Destiny/Apotheosis pair, blocked on F368's slot-229 arm; and base CoM2 flying roster templates, on which the user ruled 2026-09-23: "For a flying unit that has chaos channels flight, treat as if the enchantment is not checked." |
 | 9 | **F371** | Apply the Doom Mastery-absent ruling (CLAUDE.md) to the modern cells kept flat for want of it. Category: faithfulness. |
-| 10 | **F337** | Undead is only an innate property: the Enchantments Undead control and its `undead:cast` request path are retired. Category: faithfulness. |
 | 11 | **F313** | Locate the Haste cast's own store, both engine families. |
 | 12 | **F338** | Census of unit-card controls against the globals-frame rule, one cited source per control. Category: documentation. |
 | 13 | **F339** | Blazing Eyes / Chaos Embrace move from the unit card to the globals frame, with a saved-state migration. Needs F338. Category: other. |
@@ -278,20 +277,6 @@ fails to load with `MODULE_NOT_FOUND` (reported by the T01 agent); find the move
 and repair the import, or report why the instrument should be retired. The `control:<key>` producer
 form documented at `Calculator/stats_origins.js`:42 has no remaining user after T01 deleted
 Hillfort's `calcKey: 'missileImmunity'`; confirm and remove the form and its documentation.
-
-## F337 — Undead is only an innate property
-
-Approved 2026-09-22 by the user in conversation. Category: **faithfulness**. User ruling: "undead"
-on the unit card is an innate property, locked by the roster data and treated as a template input
-if the unit is custom. Undead currently has two controls merged into one calc key: the innate one
-(`Calculator/abilities.js`, key `undead`) and a marked cast request (`Calculator/enchantments.js`,
-key `undead`) with no spell behind it (`INNATE_CONDITION_FLAG_KEYS`, `Calculator/ability_gating.js`).
-Retire the marked control and its `undead:cast` request path in both engine families (handler,
-admission, request-chain entries, ledger coverage), leaving Warlord Planewalking's `teleporting`
-half untouched. Undead then comes only from the innate/template input or from an evidenced producer
-(Vampirism, Revenant, Animate Dead, Create Undead and the like). Re-derive which half each preset
-setting `undead: true` uses, and move each to the innate control or a real producer. State the
-saved-state and share-link migration for the retired control.
 
 ## F338 — census of unit-card controls against the globals-frame rule
 

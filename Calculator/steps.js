@@ -327,14 +327,13 @@ const STEP_VERSION_SCOPES = Object.freeze({
   // `stats_identity.js`). Seven are `buffs`-origin record keys with no `template` row, so the seed
   // cannot carry them; `discipline` carries a value rather than a flag and is scoped to the two
   // builds whose control offers it. `invisibility` is the eighth and the odd one — it *has* a
-  // `template` row, because it is one of the nine dual-source calc keys, and F252.3 gave the
+  // `template` row, because it is a dual-source calc key, and F252.3 gave the
   // marked half this rank when the seed stopped reading the merged map.
   'buffs:discipline:cast': SCOPE_MODERN,
   'buffs:haste:cast': SCOPE_ALL,
   'buffs:rebuild:cast': SCOPE_WARLORD,
   'buffs:vampirism:undeadCast': SCOPE_WARLORD,
   'buffs:revenant:undeadCast': SCOPE_WARLORD,
-  'buffs:undead:cast': SCOPE_ALL,
   // C01.D. MoM's alone: CoM 1 renamed the 0x40000000 slot to Shadow Attack (`unitcalc.c`:61-62),
   // so that build has no Righteousness to write and its control is hidden.
   'buffs:righteousness:cast': SCOPE_MOM,

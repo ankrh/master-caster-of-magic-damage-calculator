@@ -1040,7 +1040,8 @@ const POSITIONED_GRANT_WRITES = [
                       // branch writes selector 0, which nothing reads (F217.3)
   'supernatural',     // `buffs:destiny:supernatural` — `B.attackflags.supernatural := True`
   'trueSight',        // `buffs:trueSight:cast` and `b:eyeOfHeaven`
-  'undead',           // native EncUndead / UM_UNDEAD -> `c:undead`
+  'undead',           // no positioned writer since F337: the seed carries the innate
+                      // declaration; native EncUndead / UM_UNDEAD -> `c:undead`
   'illusionImmunity', // `c:trueSight`, `training:temporalDrive`
   'fireImmunity',     // `b:insulation`
   'lightningResist',  // `b:insulation`
@@ -3117,16 +3118,6 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
       sourceLabel: 'Planewalking', writes: ['teleporting'],
       when: () => useNativeCarriers && !!cast.teleporting,
       apply: u => { u.teleporting = true; } })] : []),
-    // PROVENANCE[undead:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=direct Undead cast carrier admission and full invocation boundary remain bounded by F272.5; pointer=Reference docs/F279.4.migration-plan.md
-    statStep({ id: 'undead:cast', phase: 'buffs', sourceId: 'undead', sourceLabel: 'Undead',
-      writes: [useNativeCarriers ? (isCoM2 ? 'EnchantmentFlags' : 'mutations') : 'undead'],
-      ...(useNativeCarriers ? { recordValues: true } : {}),
-      when: () => !!cast.undead,
-      apply: u => {
-        if (!useNativeCarriers) u.undead = true;
-        else if (isCoM2) u.EnchantmentFlags.EncUndead = true;
-        else u.mutations = (u.mutations | DOS_UM_UNDEAD) >>> 0;
-      } }),
     // C01.M migrates the modern half of this cast onto its native carrier; the three DOS builds
     // keep the scalar until C01.D's cell is built. The modelled modern layer is the *combat* one,
     // and that is the same choice `ironSkin:cast` and `insulation:cast` state for the same reason:
@@ -3400,7 +3391,7 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
     statStep({ id: 'bless:cast', phase: 'buffs', ...protectionCastStep(version, cast, 'bless') }),
     // Invisibility joined them in F252.3, and it is the first that joined for the *source* reason
     // rather than the record-field one. `invisibility` was already a record field
-    // (`b:marionette:ascension:invisibility` writes it), and it is one of the nine dual-source calc
+    // (`b:marionette:ascension:invisibility` writes it), and it is a dual-source calc
     // keys: an ability control states the unit was built Invisible and an enchantment control
     // states the cast. While the seed read the merged map the cast rode the `template` seed; since
     // the seed reads the innate half alone, the cast needs its own rank, and this is it.

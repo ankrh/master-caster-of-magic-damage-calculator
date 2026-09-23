@@ -1629,13 +1629,13 @@ function runCastExecutionChecks(ctx) {
       && !calculatedOnly.persistent.units[0].magicimmunity,
       `${version}: a calculated-only Magic Immunity does not refuse the [69] cast`);
     // The Undead normalization's immunity writes land on the calculated record ($0059FBD0).
-    const undead = baseUnitInput({ version, markedAbilities: { undead: true } });
+    const undead = baseUnitInput({ version, innateAbilities: { undead: true } });
     const undeadProgram = ctx.buildUnitCastProgram(version);
     const undeadState = ctx.createCastState(version, undeadProgram.prepare(undead));
     ctx.executeCastRequests(undeadState, undeadProgram, ctx.unitCastRequests(undead));
     const undeadUnit = undeadState.calculated.units[0];
     assert(undeadUnit.illusionImmunity && undeadUnit.deathImmunity && undeadUnit.coldImmunity,
-      `${version}: an admitted Undead leaves Illusion, Death and Cold Immunity on the calculated record`);
+      `${version}: an innate Undead leaves Illusion, Death and Cold Immunity on the calculated record`);
     // The reader: `CombatSpellEffect`'s two guards over that record, with `spells.ini` rows.
     const vertigo = { slot: 53, group: 13, illusion: true, nonmagic: false, stoning: false, death: false };
     const mindStorm = { slot: 67, group: 14, illusion: true, nonmagic: false, stoning: false, death: false };
@@ -2090,15 +2090,15 @@ function runCastExecutionChecks(ctx) {
         .includes(event.id)).length, 0, `the Revenant ${collision} refusal invokes no writer`);
     }
 
-    // The chain ruling places Undead before Revenant, so a card marking both admits both: group 1
-    // has no Undead refusal, and Undead's own refusal reads the EncUndead COSpell would store.
+    // Group 1 has no Undead refusal, so an innately Undead card still admits Revenant (F337: the
+    // card has no marked Undead request to order against it).
     const both = baseUnitInput({ version, identity: supplied.identity,
-      markedAbilities: { undead: true, revenant: true } });
+      innateAbilities: { undead: true }, markedAbilities: { revenant: true } });
     const bothResult = ctx.deriveUnitStats(both);
-    assertEqual(bothResult.castExecution.mode, 'cast', 'Undead with Revenant qualifies');
+    assertEqual(bothResult.castExecution.mode, 'cast', 'innate Undead with Revenant qualifies');
     const order = bothResult.castExecution.admissions.filter(event => event.kind === 'admission')
       .map(event => `${event.requestId.split(':')[1]}:${event.admitted}`);
-    assertEqual(order.join(','), 'undead:true,revenant:true', 'Undead is attempted first and both admit');
+    assertEqual(order.join(','), 'revenant:true', 'Revenant is the one request and it admits');
   }
   // C06.M.d. Warlord [257] Vampirism: an overland group-15 request. The generic overland store
   // writes the overland EncVampirism; the local pass before OLSpell already sees it through the
@@ -2206,16 +2206,6 @@ function runCastExecutionChecks(ctx) {
         `testing the Vampirism ${collision} condition invokes no writer`);
     }
 
-    // The request chain puts overland Vampirism ahead of the combat Undead request, whose
-    // occupied-carrier test then reads the EncUndead OLSpell stored.
-    const both = ctx.deriveUnitStats(baseUnitInput({ version, identity: supplied.identity,
-      markedAbilities: { undead: true, vampirism: true } }));
-    assertEqual(both.castExecution.mode, 'cast', 'Undead with Vampirism qualifies');
-    const order = both.castExecution.admissions.filter(event => event.kind === 'admission')
-      .map(event => `${event.requestId.split(':')[1]}:${event.admitted}`);
-    assertEqual(order.join(','), 'vampirism:true,undead:false',
-      'Vampirism is attempted first; Undead then finds its carrier occupied');
-    assert(both.abilities.undead, 'the unit is Undead either way');
   }
   // C12.M. Destiny/Apotheosis [229] on both modern builds and Warlord's Rebuild [338], each an
   // overland request with an admitted native store and a retained permanent package.

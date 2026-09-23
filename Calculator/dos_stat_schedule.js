@@ -71,12 +71,12 @@ function dosSpecialsSourcePlan(input, enchantments, mutations) {
     marked[key] = !!(enchantments & bit);
     delete innate[key];
   }
-  for (const [key, bit] of Object.entries({ ccDefense: 4, ccFlight: 8, ccFireBreath: 16, undead: 32 })) {
+  for (const [key, bit] of Object.entries({ ccDefense: 4, ccFlight: 8, ccFireBreath: 16 })) {
     marked[key] = !!(mutations & bit); delete innate[key];
   }
-  // UM_UNDEAD is already the native source consumed by the DOS c:undead step. Do not
-  // reintroduce it as a synthetic marked control when this helper rebuilds a Specials plan.
-  marked.undead = false;
+  // UM_UNDEAD is already the native source consumed by the DOS c:undead step, so the innate
+  // declaration is dropped here and no marked Undead exists to stand in for it (F337).
+  delete innate.undead;
   marked.holyWeapon = false;
   return prepareUnitStatCalculation({ ...input,
     armor: com && (enchantments & 0x08000000) ? 'orihalcon' : 'normal',

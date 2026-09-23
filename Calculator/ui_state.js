@@ -726,6 +726,27 @@ function migrateRetiredControlIds(ids, fallbackVersion = '') {
   return migrateRetiredDosSpecialIds(migrated, version);
 }
 
+// F337 retired the Enchantments `Undead` control (`<side>Abil_enchantment_undead`): Undead is an
+// innate property, locked by the roster data and a template input on a custom unit (user ruling,
+// 2026-09-22). The migration (`CLAUDE.md`, *Input/output contract*): on a custom card a ticked
+// old mark becomes the innate `<side>Abil_undead`, which the old calculation OR'd it with; on a
+// roster card it is dropped, because the roster record owns the innate control. It runs on the
+// merged map, since whether a side is custom is read from its restored `<side>Unit`, resolved
+// the way `applyFullState` resolves it (an id the roster does not hold is Custom).
+function migrateRetiredMarkedUndead(ids, version) {
+  const migrated = { ...ids };
+  for (const prefix of ['a', 'b']) {
+    const oldId = prefix + 'Abil_enchantment_undead';
+    if (!Object.prototype.hasOwnProperty.call(migrated, oldId)) continue;
+    const selection = migrated[prefix + 'Unit'];
+    const custom = selection === 'custom' || !(unitDatabases[version] || [])
+      .some(unit => String(unit.id) === String(selection));
+    if (custom && migrated[oldId] === true) migrated[prefix + 'Abil_undead'] = true;
+    delete migrated[oldId];
+  }
+  return migrated;
+}
+
 // Restore a blob from collectState(): re-expand the default-diff against the blob version's
 // defaults, then apply the full map. Tolerant of full (undiffed) blobs too — legacy
 // localStorage and older share links merge cleanly since their ids already cover everything.
@@ -750,7 +771,8 @@ function applyState(blob) {
     || loadPersistedGameVersion() || DEFAULT_GAME_VERSION;
   const migratedIds = migrateRetiredControlIds(blob.ids, version);
   const migratedIdentity = migrateRetiredIdentityBaseRace(blob);
-  const merged = { ...getDefaultIds(version), ...migratedIds, gameVersion: version };
+  const merged = migrateRetiredMarkedUndead(
+    { ...getDefaultIds(version), ...migratedIds, gameVersion: version }, version);
   applyFullState({
     v: blob.v,
     ids: merged,

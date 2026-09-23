@@ -113,12 +113,14 @@ function globalEnchantmentAllowedForVersion(elementId, version) {
 // `immunities`/`buffs`/`debuffs` — so the derivation boundary carries the two halves separately
 // and only `mergeAbilitySourceHalves` puts them back together (F252.1).
 //
-// Nine calc keys are named by both lists: `fear`, `holyBonus`, `immolation`, `invisibility`,
-// `magicImmunity`, `missileImmunity`, `resistanceToAll`, `teleporting`, `undead`. Their two
-// writes are what the halves keep apart, and F252.2 rules on what the record then holds:
+// Seven calc keys are named by both lists (measured F337): `fear`, `holyBonus`, `immolation`,
+// `invisibility`, `magicImmunity`, `resistanceToAll`, `teleporting`. `missileImmunity` left when
+// T01 retired Hillfort's marked half and `undead` when F337 retired the marked Undead control; the
+// shapes below still describe how the engines treat both. Their two writes are what the halves
+// keep apart, and F252.2 rules on what the record then holds:
 //
-// - **Seven of them are booleans** (`fear`, `immolation`, `invisibility`, `magicImmunity`,
-//   `missileImmunity`, `teleporting`, `undead`). Each is an OR of the two sources at the grant
+// - **The booleans** (`fear`, `immolation`, `invisibility`, `magicImmunity`, `teleporting`, and
+//   formerly `missileImmunity` and `undead`). Each is an OR of the two sources at the grant
 //   position, so no fold is needed at input — but the engines reach that OR in three different
 //   ways, and the three must not be collapsed into one when F252.3-F252.6 position the writes:
 //
@@ -197,12 +199,13 @@ const PROVIDED_RECEIVED_CALC_KEYS = Object.freeze(['holyBonus', 'resistanceToAll
 // recalculation begins, whatever put it there. It is not inferred from a Death-race Fantastic
 // identity, and no supported source makes such an identity evidence of the flag.
 //
-// The marked control is the other half and states the cast. The two are an OR at the grant
-// position like the other five booleans; what is declared here is only what the *innate* side
-// means, because the record shape gives it no derivation of its own.
+// For `teleporting` the marked control (Warlord Planewalking) is the other half and states the
+// cast; the two are an OR at the grant position. `undead` has no marked half (F337, user ruling
+// 2026-09-22: Undead on the card is innate, locked by the roster and a template input on a custom
+// unit); the casts that make a unit Undead write the carrier themselves.
 //
-// Both keys now have sequence-record carriers. Their innate half seeds that carrier and their
-// marked half writes it at `buffs:<key>:cast`; `c:undead` reads the native Undead carrier, while
+// Both keys have sequence-record carriers. The innate half seeds that carrier and Planewalking
+// writes it at `buffs:teleporting:cast`; `c:undead` reads the native Undead carrier, while
 // Teleporting is published from its native scalar. The source halves are merged for the input
 // surface, then carried into the positioned record and native write at the grant position.
 // F252.5 left the record placement open; F272.5 supplies the field, source step and readers.
@@ -232,17 +235,18 @@ function abilityCalcKeySources() {
 // one effect — applied innate-first, which is the order the single fold ran in
 // (`abilityUiDefs()` lists every ability def before every enchantment def).
 //
-// A marked key no def list names cannot have come from a control, so it halts rather than being
-// merged under a guessed type (`CLAUDE.md`, *Architecture*: fail loud).
+// A marked key no enchantment def names cannot have come from a marking control, so it halts
+// rather than being merged under a guessed type (`CLAUDE.md`, *Architecture*: fail loud). An
+// innate-only key such as `undead` (F337) is in that set.
 function mergeAbilitySourceHalves(innateAbilities, markedAbilities, source) {
   const merged = { ...(innateAbilities || {}) };
   for (const [calcKey, value] of Object.entries(markedAbilities || {})) {
     const entry = abilityCalcKeySources().get(calcKey);
-    const def = entry && (entry.marked || entry.innate);
+    const def = entry && entry.marked;
     if (!def) {
       throw new Error(`${source || 'mergeAbilitySourceHalves'}: the marked ability half names `
-        + `calc key '${calcKey}', which no ability or enchantment definition writes, so there is `
-        + 'no rule for how it combines with the innate half.');
+        + `calc key '${calcKey}', which no enchantment definition writes, so no control can have `
+        + 'marked it and there is no rule for how it combines with the innate half.');
     }
     // A control the card does not have is absent from the half and contributes nothing — the same
     // statement `cardStateAbilityCalcValues` makes by skipping it. The key is still checked above,

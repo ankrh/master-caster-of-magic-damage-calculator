@@ -361,7 +361,7 @@ function runModernWeaponImmunityMappingChecks(ctx) {
     ['Destiny conversion', derive({ markedAbilities: { destiny: true } }), true],
     ['Warlord Apotheosis conversion', deriveWarlord({ markedAbilities: { destiny: true } }), true],
     ['Blood Lust conversion', derive({ markedAbilities: { bloodLust: true } }), true],
-    ['Undead conversion', derive({ markedAbilities: { undead: true } }), true],
+    ['Undead conversion', derive({ innateAbilities: { undead: true } }), true],
     ['Animated conversion', derive({ markedAbilities: { animated: true } }), true],
     ['Mystic Surge conversion', derive({ markedAbilities: { mysticSurge: true } }), true],
     ['Raise Dead conversion', derive({ markedAbilities: { raiseDead: true } }), true],
