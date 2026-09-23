@@ -33,7 +33,6 @@ does not lift that pause.
 | 50 | **C03.M** | mental/Warp curses, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 52 | **C10.d.M** | Mystic Surge. Exact cells/dependencies/acceptance in the filed plan. |
 | 53 | **F314** | The four-plus near-identical DOS cast-handler loops in `cast_execution.js` become one. Needs the C10 group closed. |
-| 55 | **F333** | The modern group-1 cast admission check becomes one shared helper. Category: other. |
 | 56 | **F337** | Undead is only an innate property: the Enchantments Undead control and its `undead:cast` request path are retired. Category: faithfulness. |
 | 57 | **F313** | Locate the Haste cast's own store, both engine families. |
 | 58 | **F338** | Census of unit-card controls against the globals-frame rule, one cited source per control. Category: documentation. |
@@ -235,15 +234,6 @@ Magic/Illusions guards. Retain the evidenced per-version continuation. First det
 F325's opaque calls affect any calculator-modelled state; preserve only evidenced effects. Use
 `Reference docs/DOS reconstructed/F325.evidence.md` and the reviewed Method-B artifacts under
 `.derivations/` and `.reviews/F325/`.
-
-## F333 — shared modern group-1 admission helper
-
-Approved 2026-09-22 from C06.M.c. Category: other. The modern group-1 admission test (current
-owner is the caster; no overland or combat source of the same flag already set) is written inline
-in more than ten handlers in `Calculator/cast_execution.js`. Re-derive the set of handlers that
-state exactly this test, give it one helper with the refusal reasons unchanged, and leave handlers
-whose test differs alone. No behaviour change; structural checks in `derivation_stages` must stay
-green without edits to their expectations.
 
 ## F334 — Breakthrough control becomes a checkbox
 

@@ -2794,6 +2794,26 @@ function continueModernCombatCast(state, routines, request) {
   runModernRecalculation(state, routines, { com: true, tap: -1, tax: -1, tay: -1 }, request);
 }
 
+// F333: the modern group-1 unit-cast admission, for every handler whose test is exactly this one.
+// `ValidUnitSpellTarget` reads `owner` from the calculated record ($0053DBEA, $0053DC67) and the
+// two cast-source layers from the permanent record ($0053E050, $0053E090)
+// (`Reference docs/Caster binary/F264.1.evidence.md`, field table). The caller reads `current` and
+// `permanent` itself, so each handler keeps its own recorded admission-read order; the caster is
+// read here, after both, where every caller already read it. A handler whose test adds any other
+// term - a group-15 or group-16 target predicate, an immunity, a slot test, a different carrier -
+// does not call this, and no such term is to be added here.
+function modernGroup1Admission(read, current, permanent, flag, occupiedReason,
+  admittedReason = 'friendly group-1 target with an empty cast source') {
+  if (typeof flag !== 'string' || !flag) {
+    throw new Error(`modern group-1 admission: enchantment flag ${flag}; expected a flag name`);
+  }
+  if (current.owner !== read('external', 'caster')) {
+    return { admitted: false, reason: 'current owner is not the caster' };
+  }
+  const present = permanent.OverlandEnchantmentFlags[flag] || permanent.CombatEnchantmentFlags[flag];
+  return { admitted: !present, reason: present ? occupiedReason : admittedReason };
+}
+
 // COSpell's SRust arm clears the permanent aggregate after its own resistance test. The
 // calculator's one marked Rust control represents both successful resistance tests: the cast
 // application that stores combat EncRust and this script-local roll. Keep each source store as a
@@ -4297,11 +4317,9 @@ function buildUnitCastProgram(version) {
         admit: (state, request, read) => {
           const permanent = read('persistent', 'units')[0];
           const current = read('calculated', 'units')[0];
-          if (current.owner !== read('external', 'caster')) return { admitted: false, reason: 'current owner is not the caster' };
-          const present = permanent.OverlandEnchantmentFlags[enchantment]
-            || permanent.CombatEnchantmentFlags[enchantment];
-          return { admitted: !present, reason: present ? 'overland or combat cast source already occupied'
-            : 'friendly group-1 target with an empty cast source; innate ability does not refuse the cast' };
+          return modernGroup1Admission(read, current, permanent, enchantment,
+            'overland or combat cast source already occupied',
+            'friendly group-1 target with an empty cast source; innate ability does not refuse the cast');
         }, writeRoutine: `${key}.write`,
         continue: (state, request) => continueModernCombatCast(state, routines, request),
       };
@@ -4706,15 +4724,9 @@ function buildUnitCastProgram(version) {
               || runtime.enchantment !== 76 || runtime.location !== 0) {
             throw new Error('Insulation runtime definition is outside the qualified source slice');
           }
-          if (current.owner !== read('external', 'caster')) {
-            return { admitted: false, reason: 'current owner is not the caster' };
-          }
           // Group 1 has no Fantastic or hero refusal; the duplicate test is the only other gate.
-          const present = permanent.OverlandEnchantmentFlags.EncInsulation
-            || permanent.CombatEnchantmentFlags.EncInsulation;
-          return { admitted: !present, reason: present
-            ? 'Insulation already occupies an overland or combat source'
-            : 'friendly group-1 target with an empty cast source' };
+          return modernGroup1Admission(read, current, permanent, 'EncInsulation',
+            'Insulation already occupies an overland or combat source');
         }, writeRoutine: 'insulation.write',
         continue: (state, request) => continueModernCombatCast(state, routines, request),
       };
@@ -4737,17 +4749,11 @@ function buildUnitCastProgram(version) {
                 || runtime.enchantment !== spell.enchantment || runtime.location !== spell.location) {
               throw new Error(`${key} runtime definition is outside the qualified C14 source slice`);
             }
-            if (current.owner !== read('external', 'caster')) {
-              return { admitted: false, reason: 'current owner is not the caster' };
-            }
             // Group 1 has no Fantastic refusal. Blaze of Glory's `NonHero` refusal reads the
             // permanent `ishero` (F264.1 $0053DF71); heroes are outside this domain, so the
             // duplicate test is the only other gate reached.
-            const present = permanent.OverlandEnchantmentFlags[flag]
-              || permanent.CombatEnchantmentFlags[flag];
-            return { admitted: !present, reason: present
-              ? `${key} already occupies an overland or combat source`
-              : 'friendly group-1 target with an empty cast source' };
+            return modernGroup1Admission(read, current, permanent, flag,
+              `${key} already occupies an overland or combat source`);
           }, writeRoutine: `${key}.write`,
           continue: (state, request) => continueModernCombatCast(state, routines, request),
         };
@@ -5137,13 +5143,8 @@ function buildUnitCastProgram(version) {
         if (modern) {
           const current = read('calculated', 'units')[0];
           const permanent = read('persistent', 'units')[0];
-          if (current.owner !== read('external', 'caster')) {
-            return { admitted: false, reason: 'current owner is not the caster' };
-          }
-          const present = permanent.OverlandEnchantmentFlags[field.modern]
-            || permanent.CombatEnchantmentFlags[field.modern];
-          return { admitted: !present, reason: present ? `${key} already occupies an overland or combat source`
-            : 'friendly group-1 target with an empty cast source' };
+          return modernGroup1Admission(read, current, permanent, field.modern,
+            `${key} already occupies an overland or combat source`);
         }
         if (read('calculated', 'controller_idx') !== 0) {
           return { admitted: false, reason: 'current controller is not the caster' };
@@ -5379,14 +5380,8 @@ function buildUnitCastProgram(version) {
           if (modern) {
             const current = read('calculated', 'units')[0];
             const permanent = read('persistent', 'units')[0];
-            if (current.owner !== read('external', 'caster')) {
-              return { admitted: false, reason: 'current owner is not the caster' };
-            }
-            const present = permanent.OverlandEnchantmentFlags[field.modern]
-              || permanent.CombatEnchantmentFlags[field.modern];
-            return { admitted: !present, reason: present
-              ? `${key} already occupies an overland or combat source`
-              : 'friendly group-1 target with an empty cast source' };
+            return modernGroup1Admission(read, current, permanent, field.modern,
+              `${key} already occupies an overland or combat source`);
           }
           if (read('calculated', 'controller_idx') !== 0) {
             return { admitted: false, reason: 'current controller is not the caster' };
@@ -5440,14 +5435,8 @@ function buildUnitCastProgram(version) {
                 || runtime.enchantment !== spell.enchantment || runtime.location !== spell.location) {
               throw new Error(`${key} runtime definition is outside the qualified source slice`);
             }
-            if (current.owner !== read('external', 'caster')) {
-              return { admitted: false, reason: 'current owner is not the caster' };
-            }
-            const present = permanent.OverlandEnchantmentFlags[field.modern]
-              || permanent.CombatEnchantmentFlags[field.modern];
-            return { admitted: !present, reason: present
-              ? `${key} already occupies an overland or combat source`
-              : 'friendly group-1 target with an empty cast source' };
+            return modernGroup1Admission(read, current, permanent, field.modern,
+              `${key} already occupies an overland or combat source`);
           }
           if (read('calculated', 'controller_idx') !== 0) {
             return { admitted: false, reason: 'current controller is not the caster' };
@@ -5501,14 +5490,8 @@ function buildUnitCastProgram(version) {
                 || runtime.enchantment !== spell.enchantment || runtime.location !== spell.location) {
               throw new Error(`${key} runtime definition is outside the qualified source slice`);
             }
-            if (current.owner !== read('external', 'caster')) {
-              return { admitted: false, reason: 'current owner is not the caster' };
-            }
-            const present = permanent.OverlandEnchantmentFlags[field.modern]
-              || permanent.CombatEnchantmentFlags[field.modern];
-            return { admitted: !present, reason: present
-              ? `${key} already occupies an overland or combat source`
-              : 'friendly group-1 target with an empty cast source' };
+            return modernGroup1Admission(read, current, permanent, field.modern,
+              `${key} already occupies an overland or combat source`);
           }
           if (read('calculated', 'controller_idx') !== 0) {
             return { admitted: false, reason: 'current controller is not the caster' };
@@ -6062,14 +6045,8 @@ function buildUnitCastProgram(version) {
           }
           const current = read('calculated', 'units')[0];
           const permanent = read('persistent', 'units')[0];
-          if (current.owner !== read('external', 'caster')) {
-            return { admitted: false, reason: 'current owner is not the caster' };
-          }
-          const present = permanent.OverlandEnchantmentFlags[field.modern]
-            || permanent.CombatEnchantmentFlags[field.modern];
-          return { admitted: !present, reason: present
-            ? `${key} already occupies an overland or combat source`
-            : 'friendly group-1 target with an empty cast source' };
+          return modernGroup1Admission(read, current, permanent, field.modern,
+            `${key} already occupies an overland or combat source`);
         },
         writeRoutine: `${key}.write`,
         continue: (state, request) => continueModernCombatCast(state, routines, request),
@@ -6121,14 +6098,8 @@ function buildUnitCastProgram(version) {
           }
           const current = read('calculated', 'units')[0];
           const permanent = read('persistent', 'units')[0];
-          if (current.owner !== read('external', 'caster')) {
-            return { admitted: false, reason: 'current owner is not the caster' };
-          }
-          const present = permanent.OverlandEnchantmentFlags[field.modern]
-            || permanent.CombatEnchantmentFlags[field.modern];
-          return { admitted: !present, reason: present
-            ? `${key} already occupies an overland or combat source`
-            : 'friendly group-1 target with an empty cast source' };
+          return modernGroup1Admission(read, current, permanent, field.modern,
+            `${key} already occupies an overland or combat source`);
         },
         writeRoutine: `${key}.write`,
         continue: (state, request) => continueModernCombatCast(state, routines, request),
@@ -6277,14 +6248,9 @@ function buildUnitCastProgram(version) {
         }
         const current = read('calculated', 'units')[0];
         const permanent = read('persistent', 'units')[0];
-        if (current.owner !== read('external', 'caster')) {
-          return { admitted: false, reason: 'current owner is not the caster' };
-        }
-        const present = permanent.OverlandEnchantmentFlags.EncFrenzy
-          || permanent.CombatEnchantmentFlags.EncFrenzy;
-        return { admitted: !present, reason: present
-          ? 'Frenzy already occupies an overland or combat source'
-          : 'friendly group-1 target with an empty Frenzy source' };
+        return modernGroup1Admission(read, current, permanent, 'EncFrenzy',
+          'Frenzy already occupies an overland or combat source',
+          'friendly group-1 target with an empty Frenzy source');
       },
       writeRoutine: `${key}.write`,
       continue: (state, request) => continueModernCombatCast(state, routines, request),
@@ -6314,16 +6280,11 @@ function buildUnitCastProgram(version) {
         }
         const current = read('calculated', 'units')[0];
         const permanent = read('persistent', 'units')[0];
-        if (current.owner !== read('external', 'caster')) {
-          return { admitted: false, reason: 'current owner is not the caster' };
-        }
         // Group 1 is outside the prefix's immunity-rejection gate (groups 4/12/13/14/16), so an
         // Undead or Death-immune target is not refused; only an occupied source is.
-        const present = permanent.OverlandEnchantmentFlags.EncRevenant
-          || permanent.CombatEnchantmentFlags.EncRevenant;
-        return { admitted: !present, reason: present
-          ? 'Revenant already occupies an overland or combat source'
-          : 'friendly group-1 target with an empty Revenant source' };
+        return modernGroup1Admission(read, current, permanent, 'EncRevenant',
+          'Revenant already occupies an overland or combat source',
+          'friendly group-1 target with an empty Revenant source');
       },
       writeRoutine: `${key}.write`,
       continue: (state, request) => continueModernCombatCast(state, routines, request),
@@ -6347,14 +6308,8 @@ function buildUnitCastProgram(version) {
         }
         const current = read('calculated', 'units')[0];
         const permanent = read('persistent', 'units')[0];
-        if (current.owner !== read('external', 'caster')) {
-          return { admitted: false, reason: 'current owner is not the caster' };
-        }
-        const present = permanent.OverlandEnchantmentFlags[field.modern]
-          || permanent.CombatEnchantmentFlags[field.modern];
-        return { admitted: !present, reason: present
-          ? `${key} already occupies an overland or combat source`
-          : 'friendly group-1 target with an empty cast source' };
+        return modernGroup1Admission(read, current, permanent, field.modern,
+          `${key} already occupies an overland or combat source`);
       },
       writeRoutine: `${key}.write`,
       continue: (state, request) => continueModernCombatCast(state, routines, request),
