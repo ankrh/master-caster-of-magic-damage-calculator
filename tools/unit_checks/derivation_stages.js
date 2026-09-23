@@ -1785,6 +1785,40 @@ function runCastExecutionChecks(ctx) {
     catch (error) { halted = /death/.test(error.message); }
     assert(halted, `${version}: a row that omits Death halts rather than taking a default`);
   }
+  // F377: Mislead/Liability [230] is group 16 with `Death` and `Illusion` in both builds, so its
+  // native admission asks the tail's T6/T8/T9 before `CombatSpellEffect`'s guards. The numeric
+  // halves are the `misleadRefused*CoM2` and `liability*Warlord` fixtures; which test answers,
+  // the unwritten flag and the record re-assertion are not numbers.
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const program = ctx.buildUnitCastProgram(version);
+    const runMislead = innateAbilities => {
+      const input = baseUnitInput({ version, innateAbilities, markedAbilities: { mislead: true } });
+      assertEqual(ctx.selectUnitCastExecution(input).qualification().mode, 'cast',
+        `${version}: Mislead on ${JSON.stringify(innateAbilities)} runs native`);
+      const state = ctx.createCastState(version, program.prepare(input));
+      const requests = ctx.unitCastRequests(input);
+      ctx.executeCastRequests(state, program, requests);
+      const id = requests.find(item => item.key === 'mislead').id;
+      return { state, admission: state.events.find(event => event.kind === 'admission'
+        && event.requestId === id) };
+    };
+    const admitted = runMislead({});
+    assert(admitted.admission?.admitted
+      && admitted.state.persistent.units[0].CombatEnchantmentFlags.EncMisfortune,
+      `${version}: Mislead on a card with no immunity is admitted and writes EncMisfortune`);
+    for (const [field, test] of [['deathImmunity', 'T6'], ['illusionImmunity', 'T8'],
+      ['magicImmunity', 'T9']]) {
+      const { state, admission } = runMislead({ [field]: true });
+      assert(admission && !admission.admitted && new RegExp(`tail ${test}`).test(admission.reason),
+        `${version}: on a ${field} card the refusal is the tail's ${test}`);
+      assert(!state.persistent.units[0].CombatEnchantmentFlags.EncMisfortune
+        && !state.calculated.units[0].EnchantmentFlags.EncMisfortune,
+        `${version}: and the refused Mislead writes no EncMisfortune`);
+      assert(ctx.modernCombatSpellEffectImmunityRefusal(state.calculated.units[0],
+        ctx.modernSpellTable(version).mislead).refused,
+        `${version}: and CombatSpellEffect's guard refuses the same calculated record`);
+    }
+  }
   // C03.M: modern Vertigo, Mind Storm and Warp Creature. The numeric admitted/refused/order cases
   // are fixtures (`vertigoRefusedByCalculatedUndeadCoM2`, `warpDefenseCastAdmittedCoM2`,
   // `hierophanyAdmits{WarpAttack,MindStorm}*Warlord`); the store layer, the repeat refusals, the

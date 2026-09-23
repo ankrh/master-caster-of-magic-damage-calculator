@@ -1664,6 +1664,18 @@ const C03M_MODERN_SPELLS = Object.freeze({
     illusion: true, nonmagic: false, stoning: false, death: false }),
   warpAttack: C03M_WARP_SPELL, warpDefense: C03M_WARP_SPELL, warpResist: C03M_WARP_SPELL,
 });
+// F377: Mislead [230] (base CoM2) / Liability [230] (Warlord). The two rows differ only in
+// `Name` and `ResearchCost`; every field an admission reads is the same (base `spells.ini`:
+// 3805-3821, Warlord :4159-4175: `SpellTypeGroup=16`, `CastingLocation=255`, `EnchantmentID=58`,
+// `Death=True`, `Illusion=True`, no `NonMagic`/`Stoning`/`Fire`/`Cold`/`Poison`/`Corporeal`/
+// `Missile` key), so one record serves both builds. Group 16 is in both the tail ladder
+// ({4, 13, 14, 16}) and `CombatSpellEffect`'s gate ([4,12,13,14,16]), and `CombatSpellEffect` is
+// the routine that casts it: `GetSpellSaveModifier` special-cases `sp = 230` (`$5C9731`) and the
+// generic conversion stores `SpellIDToUnitEnchantment(sp)` into the combat layer (`$5CA1F0`,
+// `F250.2.combat.reconstruction.md`). So its admission asks T6/T8/T9 and `$5C9C43`/`$5C9CA5`/
+// `$5C9D2D` through `modernUnitCurseImmunityRefusal`, as C02.M's and C03.M's do.
+const MODERN_MISLEAD_SPELL = Object.freeze({ slot: 230, group: 16, enchantment: 58, location: 255,
+  illusion: true, nonmagic: false, stoning: false, death: true });
 function modernC03KeyInScope(version, source, key) {
   return isModernVersion(version) && source === 'markedAbilities'
     && MODERN_C03_CURSE_CAST_KEYS.includes(key);
@@ -2457,7 +2469,9 @@ function modernSpellTable(version) {
       // C03.M. [53], [67] and [89], shipped identically by both builds.
       ...C03M_MODERN_SPELLS,
       // C10.d.M. [94], shipped identically by both builds.
-      ...C10D_MODERN_SPELLS }
+      ...C10D_MODERN_SPELLS,
+      // F377. [230] Liability, the same admission fields as base CoM2's Mislead.
+      mislead: MODERN_MISLEAD_SPELL }
     // C09.c.M. The [16] row is not shared between the arms as [123]/[141] are: the two
     // builds ship different names and different casting locations for it.
     : { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}), ...(C10B_MODERN_SPELLS[version] || {}), ...(C10C_MODERN_SPELLS[version] || {}),
@@ -2469,7 +2483,9 @@ function modernSpellTable(version) {
       ...(C01C_MODERN_SPELLS[version] || {}),
       // C04.M. [93], shipped with the same group and location as Warlord's.
       ...Object.fromEntries(C04M_CC_KEYS.map(key => [key, C04M_CHAOS_CHANNELS_SPELL])),
-      ...C03M_MODERN_SPELLS, ...C10D_MODERN_SPELLS };
+      ...C03M_MODERN_SPELLS, ...C10D_MODERN_SPELLS,
+      // F377. [230] Mislead.
+      mislead: MODERN_MISLEAD_SPELL };
 }
 function warlordC15KeyInScope(version, source, key) {
   // An enchantment-drawer control with no innate half: no `units_warlord.js` row carries it.
@@ -5733,7 +5749,8 @@ function buildUnitCastProgram(version) {
   }
   // F272.6: these marked modern curses land in the native combat-enchantment layer. The
   // ordinary recalculation then copies them to the aggregate record consumed by the existing
-  // Hierophany, Mislead and Soul Flay readers.
+  // Hierophany, Mislead and Soul Flay readers. Mislead/Liability's admission also asks the
+  // immunity refusal its [230] record selects (F377).
   const nativeCurseSources = modern ? [
     { key: 'mislead', flag: 'EncMisfortune', versions: ['com2_1.05.11', 'com2_warlord_1.5.12.9'] },
     { key: 'hierophany', flag: 'EncHierophany', versions: ['com2_warlord_1.5.12.9'] },
@@ -5775,9 +5792,26 @@ function buildUnitCastProgram(version) {
         const present = permanent.EnchantmentFlags[source.flag]
           || permanent.CombatEnchantmentFlags[source.flag]
           || permanent.OverlandEnchantmentFlags[source.flag];
-        return { admitted: !present, reason: present
-          ? `${key} already occupies a native combat-enchantment carrier`
-          : 'eligible target with an empty native combat-enchantment carrier' };
+        if (present) {
+          return { admitted: false, reason: `${key} already occupies a native combat-enchantment carrier` };
+        }
+        // F377: [230]'s `Death`/`Illusion` flags, asked of the calculated record by the target
+        // tail (T6/T8/T9) and then `CombatSpellEffect`'s guards (`MODERN_MISLEAD_SPELL`). The
+        // runtime row is re-asserted against the record first, as C02.M/C03.M do.
+        if (key === 'mislead') {
+          const runtime = read('template', 'spells').mislead;
+          const spell = MODERN_MISLEAD_SPELL;
+          if (!runtime || ['slot', 'group', 'enchantment', 'location', 'illusion', 'nonmagic',
+            'stoning', 'death'].some(field => runtime[field] !== spell[field])) {
+            throw new Error(`mislead runtime definition in ${version} is outside the qualified `
+              + 'source slice (MODERN_MISLEAD_SPELL, Calculator/cast_execution.js)');
+          }
+          const refusal = modernUnitCurseImmunityRefusal(current, spell);
+          if (refusal.refused) {
+            return { admitted: false, reason: `${key} is refused by ${refusal.reason}` };
+          }
+        }
+        return { admitted: true, reason: 'eligible target with an empty native combat-enchantment carrier' };
       },
       writeRoutine: `${key}.write`,
       continue: (state, request) => continueModernCombatCast(state, routines, request),

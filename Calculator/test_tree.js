@@ -839,6 +839,11 @@ const TEST_TREE = [
           'misleadMisfortuneNormalDefenseCoM2',
           'misleadMisfortuneNormalResistanceCoM2',
           'misleadMisfortuneHeroAffectedCoM2',
+          'misleadRefusedDeathImmuneCoM2',
+          'misleadRefusedIllusionImmuneCoM2',
+          'misleadRefusedMagicImmuneCoM2',
+          'liabilityCastAdmittedWarlord',
+          'liabilityRefusedIllusionImmuneWarlord',
         ],
       },
       {

@@ -30,7 +30,6 @@ does not lift that pause.
 |---|---|---|
 | 2 | **F375** | Warlord `OLSpell.CAS` `SChaosChannels` under F374's rule: Apotheosis beside a Chaos Channels mark goes native. Needs F374. Category: faithfulness. |
 | 3 | **F376** | Re-check the calculator-modelled unbalanced `IF` lines against F374's rule. Needs F374. Category: faithfulness. |
-| 4 | **F377** | Modern Mislead/Liability [230] admission runs the target tail and `CombatSpellEffect` immunity checks. Category: faithfulness. |
 | 11 | **F313** | Locate the Haste cast's own store, both engine families. |
 | 12 | **F338** | Census of unit-card controls against the globals-frame rule, one cited source per control. Category: documentation. |
 | 13 | **F339** | Blazing Eyes / Chaos Embrace move from the unit card to the globals frame, with a saved-state migration. Needs F338. Category: other. |
@@ -412,10 +411,6 @@ Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-23b c
 ## F376 — modelled unbalanced `IF` lines against the bracket rule
 
 Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-23b closing block (`.reviews/SEQ-2026-09-23b/REPORT.SEQ-2026-09-23b.md`). Category: **faithfulness**. Needs F374. For each line of `Reference docs/Script source/Unbalanced IF conditions.md` whose effect the calculator models (candidates include Warlord `UnitCalc.CAS`:134 and :626, `UnitCalcPre.CAS`:881, :1567, :1611 and :1821, `COSpell.CAS`:56 and :669, `DisAbil.CAS`, `CombatEndTurn.CAS`; re-derive which are modelled), compare the modelled reading with F374's rule and fix or narrow what differs. `OLSpell.CAS`:802 is F375's.
-
-## F377 — modern Mislead/Liability immunity checks
-
-Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-23b closing block (`.reviews/SEQ-2026-09-23b/REPORT.SEQ-2026-09-23b.md`). Category: **faithfulness**. Measured by F370 (`.reviews/F370/REPORT.F370.md`, filing A): [230] is group 16, `Death=True`, `Illusion=True` in both builds (CoM2 `spells.ini`:3816-3821), and its handler in the F272.6 native-curse loop of `cast_execution.js` asks none of the tail tests T6/T8/T9 nor `CombatSpellEffect`'s `$5C9C43`/`$5C9CA5`/`$5C9D2D`, so it is admitted on Death-, Illusion- or Magic-Immune targets. Give it a spell record and call `modernUnitCurseImmunityRefusal`. Re-derive.
 
 ## F372 — combat-time Undead immunities after the Hierophany strip
 

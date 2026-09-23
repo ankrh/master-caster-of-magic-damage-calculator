@@ -377,6 +377,41 @@ definePresets({
         'Keep, and the absence is the rule under test: the eligibility gate is `!liveFantastic` and nothing else (combat_abilities.js:343-346), so a hero takes the same four penalties a normal unit does. misleadMisfortuneNormalMeleeCoM2 is this fixture with the unitType line removed and pins the same 0.000, which is the control; add a hero exemption to the gate and atk 1 survives for 1.000. Mislead is the live half.',
     },
   },
+  misleadRefusedDeathImmuneCoM2: {
+    desc: 'F377. Base CoM2 Mislead [230] is group 16 with Death=True (spells.ini:3820), so the target tail\'s T6 and `CombatSpellEffect`\'s Death guard ($5C9CA5) refuse it on this card\'s calculated Death Immunity (`modernUnitCurseImmunityRefusal`). No EncMisfortune is written and melee 1 survives: one certain hit, 1.000. misleadMisfortuneNormalMeleeCoM2 is this card without Death Immunity, at 0.000.',
+    version: V_COM2,
+    a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { mislead: true, deathImmunity: true } },
+    b: { race: 'Barbarian', hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
+  misleadRefusedIllusionImmuneCoM2: {
+    desc: 'F377. Base CoM2 Mislead [230] is group 16 with Illusion=True (spells.ini:3821); group 16 is not the exempt group 4, so the tail\'s T8 and `CombatSpellEffect`\'s $5C9C43 refuse it on calculated Illusion Immunity. Melee 1 survives: 1.000. Admitted, it is 0.000.',
+    version: V_COM2,
+    a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { mislead: true, illusionImmunity: true } },
+    b: { race: 'Barbarian', hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
+  misleadRefusedMagicImmuneCoM2: {
+    desc: 'F377. Base CoM2 Mislead [230] is group 16 with no NonMagic key (spells.ini:3805-3821), so the tail\'s T9 and `CombatSpellEffect`\'s $5C9D2D (which skips only group 14) refuse it on calculated Magic Immunity. Melee 1 survives: 1.000. Admitted, it is 0.000.',
+    version: V_COM2,
+    a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { mislead: true, magicImmunity: true } },
+    b: { race: 'Barbarian', hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
+  liabilityCastAdmittedWarlord: {
+    desc: 'F377. Warlord Liability [230], the same group-16 Death/Illusion record as base CoM2\'s Mislead (spells.ini:4159-4175), admitted on a normal unit with no immunity: EncMisfortune lands and melee 1 drops to 0, so 0.000. The control for liabilityRefusedIllusionImmuneWarlord.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { liability: true } },
+    b: { race: 'Barbarian', hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
+  },
+  liabilityRefusedIllusionImmuneWarlord: {
+    desc: 'F377. Warlord Liability [230] is group 16 with Illusion=True (spells.ini:4175), so the tail\'s T8 and `CombatSpellEffect`\'s $5C9C43 refuse it on calculated Illusion Immunity. Melee 1 survives: 1.000. liabilityCastAdmittedWarlord is this card without the immunity, at 0.000.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { liability: true, illusionImmunity: true } },
+    b: { race: 'Barbarian', hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
 
   // --- Mystic Surge ---
   mysticSurgeDefenseBonusCoM1: {
