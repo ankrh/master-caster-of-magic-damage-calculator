@@ -808,6 +808,71 @@ function com1NormalCeilingRefusal(type) {
     ? 'the permanent record is Fantastic, the derived form of the 0x97 ceiling'
     : 'permanent type byte is at least 0x97';
 }
+// F314: the class-15 target-kind refusal Holy Weapon and Flame Blade share (P1.3), or null when
+// the target passes it. CoM 1 reads F309.2's derived form of its 0x97 ceiling off the permanent
+// record; the two MoM builds read the current battle race byte. `label` names the spell in the
+// fail-loud message.
+function dosClass15TargetRefusal(read, version, label) {
+  if (isCoM1Version(version)) {
+    const type = read('persistent', 'type');
+    if (!com1NormalCeilingAdmits(type, read('persistent', 'fantastic'), `${label} ${version}`)) {
+      return { admitted: false, reason: com1NormalCeilingRefusal(type) };
+    }
+    return null;
+  }
+  const kind = dosRaceByte(read('calculated', 'race'));
+  if (!Number.isInteger(kind) || kind < 0 || kind > 255) {
+    throw new Error(`${label} ${version}: admission record kind ${JSON.stringify(kind)}; expected an established byte`);
+  }
+  return kind < 0x0F ? null : { admitted: false, reason: 'current battle race is at least 0x0F' };
+}
+// F314: the DOS non-class admission the friendly unit-enchantment casts in this file share —
+// the target's current controller is the caster, then `mask` is absent from the union of the
+// permanent, item and battle enchantment carriers. `targetRefusal`, when given, runs between the
+// two tests and returns a refusal or null. The reads, their order and their short-circuits are
+// the admission's declared dependencies, so they stay exactly this sequence. Why a given cast
+// takes this form rather than a class-keyed one is each caller's comment to state.
+const DOS_THREE_CARRIER_REASONS = Object.freeze({
+  controller: 'current controller is not the caster',
+  admitted: 'friendly target with no three-carrier collision',
+});
+function dosThreeCarrierAdmission(read, mask, reasons, targetRefusal = null) {
+  if (read('calculated', 'controller_idx') !== 0) {
+    return { admitted: false, reason: reasons.controller };
+  }
+  const refusal = targetRefusal ? targetRefusal() : null;
+  if (refusal) return refusal;
+  const present = read('persistent', 'enchantments')
+    | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
+  return { admitted: !(present & mask), reason: present & mask ? reasons.present : reasons.admitted };
+}
+// F314: the player target screen Vertigo (F324) and Mind Storm (F325) share: a repeat in the
+// battle-unit effect word refuses, then Illusions Immunity refuses. Their post-selection stages
+// differ and stay with each handler.
+function dosTargetScreenAdmission(read, key, label) {
+  const effects = read('calculated', 'Combat_Effects');
+  if (dosCombatEffectPresent({ Combat_Effects: effects }, key)) {
+    return { admitted: false, reason: `${label} already stands in the battle-unit effect word` };
+  }
+  const attribs = read('calculated', 'Attribs_1');
+  if (attribs & DOS_CAST_NATIVE_ATTRIBS_1_BITS.illusionImmunity) {
+    return { admitted: false, reason: `target-screen Illusions Immunity refuses ${label}` };
+  }
+  return { admitted: true,
+    reason: `target screen admits ${label}: no repeat or Illusions Immunity refusal` };
+}
+// The common wording, naming the request's key.
+function dosKeyReasons(key) {
+  return { ...DOS_THREE_CARRIER_REASONS,
+    present: `${key} is already present on a permanent, item or battle carrier` };
+}
+// The wording C10.b.D, C10.c.D, C10.d.D and C06.D give the same admission, which names the
+// selected battle unit rather than the caster.
+function dosSelectedUnitReasons(label) {
+  return { controller: 'selected battle-unit controller is not zero',
+    present: `${label} is already present on a permanent, item or battle carrier`,
+    admitted: `controller-zero selected battle unit has no three-carrier ${label} collision` };
+}
 const DOS_BLADE_WIND_CAST_KEYS = Object.freeze(['guardianWind', 'flameBlade']);
 const DOS_GLOBAL_ENCHANTMENT_KEYS = Object.freeze(['metalFires']);
 function dosBladeWindKeyInScope(version, source, key) {
@@ -4028,6 +4093,46 @@ function buildUnitCastProgram(version) {
   };
   const selected = (predicate) => plan.steps.filter(predicate);
   const noSteps = () => [];
+  // F314: the one DOS cast-handler installer. Each DOS cast's handler supplies admission (and
+  // optionally a resolution stage and an entry routine) around the source step body the temporary
+  // flat placement also uses, so no second writer appears. `destination` is the engine store the
+  // cast writes - `calculated` for the battle unit, `persistent` for `_UNITS[]` - and each caller
+  // states why. `continuation` defaults to the common DOS tail; the casts whose evidenced tails
+  // differ name their own.
+  const installDosCast = (key, steps, { destination = 'calculated', admit, resolve, enter,
+    continuation = continueDosCombatCast }) => {
+    make(`${key}.write`, () => steps, destination === 'persistent' ? base : unit, { destination });
+    program.handlers[key] = { admit, ...(resolve ? { resolve } : {}), ...(enter ? { enter } : {}),
+      writeRoutine: `${key}.write`,
+      continue: (state, request) => continuation(state, routines, request) };
+  };
+  // The loop form: one handler per in-scope key that `buildSteps(marked)` yields a step for, in
+  // step order. A key with several steps gets one write routine carrying all of them, because
+  // they are one admitted request and must not be separately admissible (Black Channels).
+  const installDosCasts = (keys, buildSteps, optionsFor) => {
+    const stepsByKey = new Map();
+    for (const step of buildSteps(Object.fromEntries(keys.map(key => [key, true])))) {
+      if (!keys.includes(step.sourceId)) continue;
+      if (!stepsByKey.has(step.sourceId)) stepsByKey.set(step.sourceId, []);
+      stepsByKey.get(step.sourceId).push(step);
+    }
+    for (const [key, steps] of stepsByKey) installDosCast(key, steps, optionsFor(key));
+  };
+  // The CoM 1 class-1 casts whose F326-F328 selector admits a controller-zero battle unit lacking
+  // the flag on all three carriers, and whose writer is the generic class-1 battle-layer store.
+  const installDosCombatFlagCast = (key, label, extra = {}) => {
+    const field = unitEnchantmentFieldFor(key, version);
+    installDosCast(key, [permanentCastFlagSteps(version, { [key]: true }, true)
+      .find(step => step.sourceId === key)], { ...extra,
+      admit: (state, request, read) => dosThreeCarrierAdmission(read, field.dos,
+        dosSelectedUnitReasons(label)) });
+  };
+  // The options of a cast that takes the common three-carrier admission on its own carrier field.
+  const dosThreeCarrierCast = key => {
+    const field = unitEnchantmentFieldFor(key, version);
+    return { admit: (state, request, read) => dosThreeCarrierAdmission(read, field.dos,
+      dosKeyReasons(key)) };
+  };
   const initPhases = new Set(['template', 'training']);
   const flag = 0x00800000;
   const nativeStep = (id, phase, writes, apply) => statStep({ id, phase,
@@ -5441,43 +5546,22 @@ function buildUnitCastProgram(version) {
   // answers "the battle unit has Holy Weapon as Specials saw it" — and a permanent-carrier write
   // cannot set it. It moves to the consumer, `holyWeapon:melee`, which is where the modern arm
   // has always set it (`:2845`-`:2848`).
+  // F309.2: CoM 1's arm of the kind test reduces to `!fantastic` on the permanent record where
+  // the card states no type byte. `com1NormalCeilingAdmits` (`stats_identity.js`) owns why, and
+  // owns the fail-loud half.
   // STAT-FORMULA[holyWeapon:overlandSource]
   // PROVENANCE[holyWeapon:overlandSource]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/overland.c@span:29:71afc2f30a069800cdf2a54b | Reference docs/DOS reconstructed/unitcalc.c@span:11:8fbde2719b84f604aaf13dee | Reference docs/DOS reconstructed/unitcalc.c@span:8:a2ab012ef7a46620ac8f6a86
-    make('holyWeapon.write', () => [nativeStep('holyWeapon:overlandSource', 'buffs',
+    installDosCast('holyWeapon', [nativeStep('holyWeapon:overlandSource', 'buffs',
       ['enchantments'], u => {
         u.enchantments = (u.enchantments | flag) >>> 0;
-      })], base, { destination: 'persistent' });
-    program.handlers.holyWeapon = {
-      admit: (state, request, read) => {
-        if (read('calculated', 'controller_idx') !== 0) {
-          return { admitted: false, reason: 'current controller is not the caster' };
-        }
-        // F309.2: CoM 1's arm reduces to `!fantastic` on the permanent record where the card
-        // states no type byte. `com1NormalCeilingAdmits` (`stats_identity.js`) owns why, and owns
-        // the fail-loud half.
-        if (isCoM1Version(version)) {
-          const type = read('persistent', 'type');
-          if (!com1NormalCeilingAdmits(type, read('persistent', 'fantastic'),
-            `Holy Weapon ${version}`)) {
-            return { admitted: false, reason: com1NormalCeilingRefusal(type) };
-          }
-        } else {
-          const kind = dosRaceByte(read('calculated', 'race'));
-          if (!Number.isInteger(kind) || kind < 0 || kind > 255) {
-            throw new Error(`Holy Weapon ${version}: admission record kind ${JSON.stringify(kind)}; expected an established byte`);
-          }
-          if (!(kind < 0x0F)) {
-            return { admitted: false, reason: 'current battle race is at least 0x0F' };
-          }
-        }
-        const present = read('persistent', 'enchantments')
-          | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
-        return { admitted: !(present & flag), reason: present & flag
-          ? 'Holy Weapon is already present on a permanent, item or battle carrier'
-          : 'friendly target passes kind and three-carrier presence tests' };
-      }, writeRoutine: 'holyWeapon.write',
-      continue: (state, request) => continueDosCombatCast(state, routines, request),
-    };
+      })], {
+      destination: 'persistent',
+      admit: (state, request, read) => dosThreeCarrierAdmission(read, flag, {
+        controller: DOS_THREE_CARRIER_REASONS.controller,
+        present: 'Holy Weapon is already present on a permanent, item or battle carrier',
+        admitted: 'friendly target passes kind and three-carrier presence tests' },
+      () => dosClass15TargetRefusal(read, version, 'Holy Weapon')),
+    });
   }
   // The same source steps serve the qualified handler and F279.5's flat placement.
   // Modern group 1 reads calculated ownership but permanent cast-source occupancy;
@@ -5509,14 +5593,10 @@ function buildUnitCastProgram(version) {
           return { admitted: !present, reason: present ? 'overland or combat cast source already occupied'
             : 'friendly group-1 target with an empty cast source' };
         }
-        if (read('calculated', 'controller_idx') !== 0) {
-          return { admitted: false, reason: 'current controller is not the caster' };
-        }
-        const present = read('persistent', 'enchantments')
-          | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
-        return { admitted: !(present & field.dos), reason: present & field.dos
-          ? 'elemental protection already present on a permanent, item or battle carrier'
-          : 'friendly type-0x14 target with no three-carrier collision' };
+        return dosThreeCarrierAdmission(read, field.dos, {
+          controller: DOS_THREE_CARRIER_REASONS.controller,
+          present: 'elemental protection already present on a permanent, item or battle carrier',
+          admitted: 'friendly type-0x14 target with no three-carrier collision' });
       },
       writeRoutine: `${key}.write`,
       continue: modern
@@ -5546,14 +5626,8 @@ function buildUnitCastProgram(version) {
           return modernGroup1Admission(read, current, permanent, field.modern,
             `${key} already occupies an overland or combat source`);
         }
-        if (read('calculated', 'controller_idx') !== 0) {
-          return { admitted: false, reason: 'current controller is not the caster' };
-        }
-        const present = read('persistent', 'enchantments')
-          | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
-        return { admitted: !(present & field.dos), reason: present & field.dos
-          ? `${key} already present on a permanent, item or battle carrier`
-          : 'friendly target with no three-carrier collision' };
+        return dosThreeCarrierAdmission(read, field.dos, { ...DOS_THREE_CARRIER_REASONS,
+          present: `${key} already present on a permanent, item or battle carrier` });
       },
       writeRoutine: `${key}.write`,
       continue: modern
@@ -5712,47 +5786,17 @@ function buildUnitCastProgram(version) {
   // reaches DI=1 on target type 0x14 directly, while Flame Blade's class 15 writes target type 21
   // and therefore runs Holy Weapon's own race/type predicate before the shared collision test.
   if (!modern) {
-    for (const sourceStep of remainingRustTargetCastSteps(version,
-      { guardianWind: true, flameBlade: true })) {
-      const key = sourceStep.sourceId;
-      const field = UNIT_ENCHANTMENT_FIELDS[key];
-      make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
-      program.handlers[key] = {
-        admit: (state, request, read) => {
-          if (read('calculated', 'controller_idx') !== 0) {
-            return { admitted: false, reason: 'current controller is not the caster' };
-          }
-          if (key === 'flameBlade') {
-            // P1.3's class-15 target-kind gate, read off the same records Holy Weapon reads,
-            // including F309.2's derived form of the CoM 1 ceiling.
-            if (isCoM1Version(version)) {
-              const type = read('persistent', 'type');
-              if (!com1NormalCeilingAdmits(type, read('persistent', 'fantastic'),
-                `Flame Blade ${version}`)) {
-                return { admitted: false, reason: com1NormalCeilingRefusal(type) };
-              }
-            } else {
-              const kind = dosRaceByte(read('calculated', 'race'));
-              if (!Number.isInteger(kind) || kind < 0 || kind > 255) {
-                throw new Error(`Flame Blade ${version}: admission record kind ${JSON.stringify(kind)}; expected an established byte`);
-              }
-              if (!(kind < 0x0F)) {
-                return { admitted: false, reason: 'current battle race is at least 0x0F' };
-              }
-            }
-          }
-          const present = read('persistent', 'enchantments')
-            | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
-          return { admitted: !(present & field.dos), reason: present & field.dos
-            ? `${key} is already present on a permanent, item or battle carrier`
-            : key === 'flameBlade'
+    // P1.3's class-15 target-kind gate, read off the same records Holy Weapon reads, including
+    // F309.2's derived form of the CoM 1 ceiling.
+    installDosCasts(['guardianWind', 'flameBlade'],
+      marked => remainingRustTargetCastSteps(version, marked), key => ({
+        admit: (state, request, read) => dosThreeCarrierAdmission(read,
+          UNIT_ENCHANTMENT_FIELDS[key].dos, { ...dosKeyReasons(key),
+            admitted: key === 'flameBlade'
               ? 'friendly type-21 target passes the kind and three-carrier presence tests'
-              : 'friendly type-0x14 target with no three-carrier collision' };
-        },
-        writeRoutine: `${key}.write`,
-        continue: (state, request) => continueDosCombatCast(state, routines, request),
-      };
-    }
+              : 'friendly type-0x14 target with no three-carrier collision' },
+          key === 'flameBlade' ? () => dosClass15TargetRefusal(read, version, 'Flame Blade') : null),
+      }));
   }
   // C09.a.D / C09.a.M: the physical armor/strength casts. Their native writers are the
   // `physicalSkinCastSteps` bodies the temporary flat placement uses, so the handler supplies
@@ -5783,14 +5827,7 @@ function buildUnitCastProgram(version) {
             return modernGroup1Admission(read, current, permanent, field.modern,
               `${key} already occupies an overland or combat source`);
           }
-          if (read('calculated', 'controller_idx') !== 0) {
-            return { admitted: false, reason: 'current controller is not the caster' };
-          }
-          const present = read('persistent', 'enchantments')
-            | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
-          return { admitted: !(present & field.dos), reason: present & field.dos
-            ? `${key} is already present on a permanent, item or battle carrier`
-            : 'friendly target with no three-carrier collision' };
+          return dosThreeCarrierAdmission(read, field.dos, dosKeyReasons(key));
         },
         writeRoutine: `${key}.write`,
         continue: modern
@@ -5838,14 +5875,7 @@ function buildUnitCastProgram(version) {
             return modernGroup1Admission(read, current, permanent, field.modern,
               `${key} already occupies an overland or combat source`);
           }
-          if (read('calculated', 'controller_idx') !== 0) {
-            return { admitted: false, reason: 'current controller is not the caster' };
-          }
-          const present = read('persistent', 'enchantments')
-            | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
-          return { admitted: !(present & field.dos), reason: present & field.dos
-            ? `${key} is already present on a permanent, item or battle carrier`
-            : 'friendly target with no three-carrier collision' };
+          return dosThreeCarrierAdmission(read, field.dos, dosKeyReasons(key));
         },
         writeRoutine: `${key}.write`,
         continue: modern
@@ -5893,14 +5923,7 @@ function buildUnitCastProgram(version) {
             return modernGroup1Admission(read, current, permanent, field.modern,
               `${key} already occupies an overland or combat source`);
           }
-          if (read('calculated', 'controller_idx') !== 0) {
-            return { admitted: false, reason: 'current controller is not the caster' };
-          }
-          const present = read('persistent', 'enchantments')
-            | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
-          return { admitted: !(present & field.dos), reason: present & field.dos
-            ? `${key} is already present on a permanent, item or battle carrier`
-            : 'friendly target with no three-carrier collision' };
+          return dosThreeCarrierAdmission(read, field.dos, dosKeyReasons(key));
         },
         writeRoutine: `${key}.write`,
         continue: modern
@@ -5921,29 +5944,9 @@ function buildUnitCastProgram(version) {
   // class and no SI is recorded for Animate Dead on any DOS build, so C08.D's class-keyed shape
   // cannot be mirrored without inventing a gate.
   if (!modern) {
-    const animateKeys = DOS_C05A_ANIMATE_CAST_KEYS
-      .filter(key => dosC05aKeyInScope(version, 'markedAbilities', key));
-    const animateMarked = Object.fromEntries(animateKeys.map(key => [key, true]));
-    for (const sourceStep of animatedCastSteps(version, animateMarked)) {
-      const key = sourceStep.sourceId;
-      if (!animateKeys.includes(key)) continue;
-      const field = unitEnchantmentFieldFor(key, version);
-      make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
-      program.handlers[key] = {
-        admit: (state, request, read) => {
-          if (read('calculated', 'controller_idx') !== 0) {
-            return { admitted: false, reason: 'current controller is not the caster' };
-          }
-          const present = read('persistent', 'enchantments')
-            | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
-          return { admitted: !(present & field.dos), reason: present & field.dos
-            ? `${key} is already present on a permanent, item or battle carrier`
-            : 'friendly target with no three-carrier collision' };
-        },
-        writeRoutine: `${key}.write`,
-        continue: (state, request) => continueDosCombatCast(state, routines, request),
-      };
-    }
+    installDosCasts(DOS_C05A_ANIMATE_CAST_KEYS
+      .filter(key => dosC05aKeyInScope(version, 'markedAbilities', key)),
+    marked => animatedCastSteps(version, marked), dosThreeCarrierCast);
   }
   // C01.D: Righteousness's cast. Its native writer is the `righteousnessCastSteps` body the
   // temporary flat placement uses, so the handler supplies admission and continuation only and no
@@ -5956,29 +5959,9 @@ function buildUnitCastProgram(version) {
   // The admission is the non-class DOS form for the reason given at the scope helper: no SPELLDAT
   // class and no SI is recorded for Righteousness on any DOS build.
   if (!modern) {
-    const righteousKeys = DOS_C01_CONCEALMENT_CAST_KEYS
-      .filter(key => dosC01KeyInScope(version, 'markedAbilities', key));
-    const righteousMarked = Object.fromEntries(righteousKeys.map(key => [key, true]));
-    for (const sourceStep of righteousnessCastSteps(version, righteousMarked)) {
-      const key = sourceStep.sourceId;
-      if (!righteousKeys.includes(key)) continue;
-      const field = unitEnchantmentFieldFor(key, version);
-      make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
-      program.handlers[key] = {
-        admit: (state, request, read) => {
-          if (read('calculated', 'controller_idx') !== 0) {
-            return { admitted: false, reason: 'current controller is not the caster' };
-          }
-          const present = read('persistent', 'enchantments')
-            | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
-          return { admitted: !(present & field.dos), reason: present & field.dos
-            ? `${key} is already present on a permanent, item or battle carrier`
-            : 'friendly target with no three-carrier collision' };
-        },
-        writeRoutine: `${key}.write`,
-        continue: (state, request) => continueDosCombatCast(state, routines, request),
-      };
-    }
+    installDosCasts(DOS_C01_CONCEALMENT_CAST_KEYS
+      .filter(key => dosC01KeyInScope(version, 'markedAbilities', key)),
+    marked => righteousnessCastSteps(version, marked), dosThreeCarrierCast);
   }
   // C04.D: Black Channels' cast. Its native writers are the `blackChannelsCastSteps` bodies the
   // temporary flat placement uses, so the handler supplies admission and continuation only and no
@@ -5999,32 +5982,12 @@ function buildUnitCastProgram(version) {
   // Animated in the 0x10 slot (C05.a.D owns that cast) and the modern engines allocate no Black
   // Channels flag at all, so there is no modern half for C04.M to pair with here.
   if (!modern) {
-    const channelKeys = DOS_C04_CHANNELS_CAST_KEYS
-      .filter(key => dosC04KeyInScope(version, 'markedAbilities', key));
-    const channelMarked = Object.fromEntries(channelKeys.map(key => [key, true]));
-    const channelSteps = blackChannelsCastSteps(version, channelMarked);
-    for (const key of channelKeys) {
-      // One cast, two engine stores, so the routine carries both steps rather than one routine
-      // per step: they are the same admitted request and must not be separately admissible.
-      const steps = channelSteps.filter(step => step.sourceId === key);
-      if (steps.length === 0) continue;
-      const field = unitEnchantmentFieldFor(key, version);
-      make(`${key}.write`, () => steps, base, { destination: 'persistent' });
-      program.handlers[key] = {
-        admit: (state, request, read) => {
-          if (read('calculated', 'controller_idx') !== 0) {
-            return { admitted: false, reason: 'current controller is not the caster' };
-          }
-          const present = read('persistent', 'enchantments')
-            | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
-          return { admitted: !(present & field.dos), reason: present & field.dos
-            ? `${key} is already present on a permanent, item or battle carrier`
-            : 'friendly target with no three-carrier collision' };
-        },
-        writeRoutine: `${key}.write`,
-        continue: (state, request) => continueDosCombatCast(state, routines, request),
-      };
-    }
+    // One cast, two engine stores, so the routine carries both steps rather than one routine per
+    // step: they are the same admitted request and must not be separately admissible.
+    installDosCasts(DOS_C04_CHANNELS_CAST_KEYS
+      .filter(key => dosC04KeyInScope(version, 'markedAbilities', key)),
+    marked => blackChannelsCastSteps(version, marked),
+    key => ({ ...dosThreeCarrierCast(key), destination: 'persistent' }));
   }
   // C02.D/C02.D.c: the three migrated DOS battle curses. Their native writers are the
   // `curseCastSteps` body the temporary flat placement uses, so the handler supplies admission
@@ -6046,71 +6009,62 @@ function buildUnitCastProgram(version) {
   // `curseRefusedByImmunity` states for every curse. Both are the same predicates the source
   // step's own gate applies at the same rank, so an admitted request cannot then write nothing.
   if (!modern) {
-    const curseKeys = DOS_C02_BATTLE_CURSE_CAST_KEYS
-      .filter(key => dosC02KeyInScope(version, 'markedAbilities', key));
-    const curseMarked = Object.fromEntries(curseKeys.map(key => [key, true]));
-    for (const sourceStep of curseCastSteps(version, curseMarked, false)) {
-      const key = sourceStep.sourceId;
-      if (!curseKeys.includes(key)) continue;
-      make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
-      program.handlers[key] = {
-        admit: (state, request, read) => {
-          // The record the two predicates read, assembled from the tracked reads rather than
-          // taken whole, so the admission's dependencies are the ones it declares.
-          const record = {
-            race: read('calculated', 'race'),
-            Attribs_1: read('calculated', 'Attribs_1'),
-            deathImmunity: read('calculated', 'deathImmunity'),
-            magicImmunity: read('calculated', 'magicImmunity'),
-            illusionImmunity: read('calculated', 'illusionImmunity'),
-            // No `trueSight` member: the cast record has no such field, and on a DOS build the
-            // predicate's True Sight term is the `0x00400000` enchantment bit below, which is the
-            // engine's own carrier. Both are Illusion-side terms and Shatter is not an
-            // Illusion-gated curse in any case (`ILLUSION_IMMUNITY_GATED_CURSES`).
-            enchantments: read('calculated', 'enchantments'),
-          };
-          if (curseRefusedByImmunity(record, key, version, false)) {
-            return { admitted: false, reason: `${key} is refused by an immunity standing on the target` };
-          }
-          if (key === 'weakness' && dosWeaknessDeathImmunityRefuses(record, version)) {
-            return { admitted: false, reason: 'Weakness is refused by Death Immunity on this DOS build' };
-          }
-          if (key === 'blackSleep' && dosBlackSleepDeathImmunityRefuses(record)) {
-            return { admitted: false, reason: 'Black Sleep is refused by Death Immunity on this DOS build' };
-          }
-          if (dosCombatEffectPresent(
-            { Combat_Effects: read('calculated', 'Combat_Effects') }, key)) {
-            return { admitted: false, reason: `${key} already stands in the battle-unit effect word` };
-          }
-          // **F308.4: the class-16 target class is read here, where the engine reads it.**
-          // `A32_human_shatter_target` refuses `(int8_t)bu->race >= RACE_FIRST_FANTASTIC`
-          // (`combat.c`:1753-1764), once, at cast time, on the battle unit as the last
-          // recalculation left it. The rank objection that kept this term at `c:shatter` does not
-          // hold on the cast path: `initializeDosCastState` runs a complete load, constructor and
-          // battlefield pass before any request is attempted, so `state.calculated` here already
-          // is the record a recalculation produced - a CoM 1 combat-summoned Catapult reads race
-          // `Nature`, the byte `a:constructCatapult` wrote, and the cast is refused as the engine
-          // refuses it. The consumer this term used to ride carries no race test at all (A32
-          // finding 6), so `c:shatter` was never where the engine asks the question.
-          //
-          // The same predicate is `debuffs:shatter:cast`'s own gate, at this same rank and over
-          // this same record, so an admitted request cannot then write nothing.
-          if (key === 'shatter' && !dosShatterTargetClassAdmitted(
-            record, `Shatter ${version} ${key} cast target class`)) {
-            return { admitted: false, reason: `${key} is refused by the class-16 target class: `
-              + `the target's race byte is at or above RACE_FIRST_FANTASTIC` };
-          }
-          return { admitted: true, reason: key === 'shatter'
-            ? 'no refusing immunity; an enemy target inside the class-16 target class'
-            : `enemy target; no repeat, Magic Immunity, or ${key === 'weakness'
-              ? 'version-applicable ' : ''}Death Immunity refusal` };
-        },
-        writeRoutine: `${key}.write`,
-        continue: key === 'blackSleep'
-          ? (state, request) => continueDosBlackSleepCast(state, routines, request)
-          : (state, request) => continueDosCombatCast(state, routines, request),
-      };
-    }
+    installDosCasts(DOS_C02_BATTLE_CURSE_CAST_KEYS
+      .filter(key => dosC02KeyInScope(version, 'markedAbilities', key)),
+    marked => curseCastSteps(version, marked, false), key => ({
+      admit: (state, request, read) => {
+        // The record the two predicates read, assembled from the tracked reads rather than
+        // taken whole, so the admission's dependencies are the ones it declares.
+        const record = {
+          race: read('calculated', 'race'),
+          Attribs_1: read('calculated', 'Attribs_1'),
+          deathImmunity: read('calculated', 'deathImmunity'),
+          magicImmunity: read('calculated', 'magicImmunity'),
+          illusionImmunity: read('calculated', 'illusionImmunity'),
+          // No `trueSight` member: the cast record has no such field, and on a DOS build the
+          // predicate's True Sight term is the `0x00400000` enchantment bit below, which is the
+          // engine's own carrier. Both are Illusion-side terms and Shatter is not an
+          // Illusion-gated curse in any case (`ILLUSION_IMMUNITY_GATED_CURSES`).
+          enchantments: read('calculated', 'enchantments'),
+        };
+        if (curseRefusedByImmunity(record, key, version, false)) {
+          return { admitted: false, reason: `${key} is refused by an immunity standing on the target` };
+        }
+        if (key === 'weakness' && dosWeaknessDeathImmunityRefuses(record, version)) {
+          return { admitted: false, reason: 'Weakness is refused by Death Immunity on this DOS build' };
+        }
+        if (key === 'blackSleep' && dosBlackSleepDeathImmunityRefuses(record)) {
+          return { admitted: false, reason: 'Black Sleep is refused by Death Immunity on this DOS build' };
+        }
+        if (dosCombatEffectPresent(
+          { Combat_Effects: read('calculated', 'Combat_Effects') }, key)) {
+          return { admitted: false, reason: `${key} already stands in the battle-unit effect word` };
+        }
+        // **F308.4: the class-16 target class is read here, where the engine reads it.**
+        // `A32_human_shatter_target` refuses `(int8_t)bu->race >= RACE_FIRST_FANTASTIC`
+        // (`combat.c`:1753-1764), once, at cast time, on the battle unit as the last
+        // recalculation left it. The rank objection that kept this term at `c:shatter` does not
+        // hold on the cast path: `initializeDosCastState` runs a complete load, constructor and
+        // battlefield pass before any request is attempted, so `state.calculated` here already
+        // is the record a recalculation produced - a CoM 1 combat-summoned Catapult reads race
+        // `Nature`, the byte `a:constructCatapult` wrote, and the cast is refused as the engine
+        // refuses it. The consumer this term used to ride carries no race test at all (A32
+        // finding 6), so `c:shatter` was never where the engine asks the question.
+        //
+        // The same predicate is `debuffs:shatter:cast`'s own gate, at this same rank and over
+        // this same record, so an admitted request cannot then write nothing.
+        if (key === 'shatter' && !dosShatterTargetClassAdmitted(
+          record, `Shatter ${version} ${key} cast target class`)) {
+          return { admitted: false, reason: `${key} is refused by the class-16 target class: `
+            + `the target's race byte is at or above RACE_FIRST_FANTASTIC` };
+        }
+        return { admitted: true, reason: key === 'shatter'
+          ? 'no refusing immunity; an enemy target inside the class-16 target class'
+          : `enemy target; no repeat, Magic Immunity, or ${key === 'weakness'
+            ? 'version-applicable ' : ''}Death Immunity refusal` };
+      },
+      continuation: key === 'blackSleep' ? continueDosBlackSleepCast : continueDosCombatCast,
+    }));
   }
   // C03.D: Warp Creature's cast, three requests for one spell. Their native writers are the
   // `curseCastSteps` bodies the temporary flat placement uses, so the handlers supply admission and
@@ -6144,119 +6098,70 @@ function buildUnitCastProgram(version) {
   // recorded here because this row is the first to have read the evidence that bounds them. The
   // arrangement is currently inert on CoM 1, whose runs do not reach this program at all.
   if (!modern) {
-    const warpKeys = DOS_C03_WARP_CAST_KEYS
-      .filter(key => dosC03KeyInScope(version, 'markedAbilities', key));
-    const warpMarked = Object.fromEntries(warpKeys.map(key => [key, true]));
-    for (const sourceStep of curseCastSteps(version, warpMarked, false)) {
-      const key = sourceStep.sourceId;
-      if (!warpKeys.includes(key)) continue;
-      make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
-      program.handlers[key] = {
-        admit: (state, request, read) => {
-          // The record the predicate reads, assembled from the tracked reads rather than taken
-          // whole, so the admission's dependencies are the ones it declares. The Illusion-side
-          // members are here because `curseRefusedByImmunity` reads them for every key; they are
-          // inert for these three, which are Magic-Immunity-gated and not
-          // `ILLUSION_IMMUNITY_GATED_CURSES` members.
-          const record = {
-            magicImmunity: read('calculated', 'magicImmunity'),
-            illusionImmunity: read('calculated', 'illusionImmunity'),
-            enchantments: read('calculated', 'enchantments'),
-          };
-          if (curseRefusedByImmunity(record, key, version, false)) {
-            return { admitted: false,
-              reason: `${key} is refused by an immunity standing on the target` };
-          }
-          return { admitted: true,
-            reason: 'no refusing immunity; no target-class predicate is reconstructed for class 5' };
-        },
-        writeRoutine: `${key}.write`,
-        continue: (state, request) => continueDosCombatCast(state, routines, request),
-      };
-    }
+    installDosCasts(DOS_C03_WARP_CAST_KEYS
+      .filter(key => dosC03KeyInScope(version, 'markedAbilities', key)),
+    marked => curseCastSteps(version, marked, false), key => ({
+      admit: (state, request, read) => {
+        // The record the predicate reads, assembled from the tracked reads rather than taken
+        // whole, so the admission's dependencies are the ones it declares. The Illusion-side
+        // members are here because `curseRefusedByImmunity` reads them for every key; they are
+        // inert for these three, which are Magic-Immunity-gated and not
+        // `ILLUSION_IMMUNITY_GATED_CURSES` members.
+        const record = {
+          magicImmunity: read('calculated', 'magicImmunity'),
+          illusionImmunity: read('calculated', 'illusionImmunity'),
+          enchantments: read('calculated', 'enchantments'),
+        };
+        if (curseRefusedByImmunity(record, key, version, false)) {
+          return { admitted: false,
+            reason: `${key} is refused by an immunity standing on the target` };
+        }
+        return { admitted: true,
+          reason: 'no refusing immunity; no target-class predicate is reconstructed for class 5' };
+      },
+    }));
   }
   if (!modern) {
-    const keys = DOS_C03_VERTIGO_CAST_KEYS
-      .filter(key => dosC03VertigoKeyInScope(version, 'markedAbilities', key));
-    const marked = Object.fromEntries(keys.map(key => [key, true]));
-    for (const sourceStep of curseCastSteps(version, marked, false)) {
-      const key = sourceStep.sourceId;
-      if (!keys.includes(key)) continue;
-      make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
-      program.handlers[key] = {
-        admit: (state, request, read) => {
-          const effects = read('calculated', 'Combat_Effects');
-          if (dosCombatEffectPresent({ Combat_Effects: effects }, key)) {
-            return { admitted: false,
-              reason: 'Vertigo already stands in the battle-unit effect word' };
-          }
-          const attribs = read('calculated', 'Attribs_1');
-          if (attribs & DOS_CAST_NATIVE_ATTRIBS_1_BITS.illusionImmunity) {
-            return { admitted: false,
-              reason: 'target-screen Illusions Immunity refuses Vertigo' };
-          }
-          return { admitted: true,
-            reason: 'target screen admits Vertigo: no repeat or Illusions Immunity refusal' };
-        },
-        // F324 separates the player screen from Combat_Resistance_Check. The calculator's
-        // landed-curse convention supplies ordinary success; Magic Immunity's +30 adjustment is
-        // the evidenced exceptional outcome and guarantees failure after selection.
-        resolve: (state, request, read) => {
-          const attribs = read('calculated', 'Attribs_1');
-          return attribs & DOS_CAST_NATIVE_ATTRIBS_1_BITS.magicImmunity
-            ? { stage: 'resistance', succeeded: false,
-              reason: 'Magic Immunity guarantees Vertigo resistance failure after target selection' }
-            : { stage: 'resistance', succeeded: true,
-              reason: 'landed-curse convention assumes the admitted Vertigo passes resistance' };
-        },
-        writeRoutine: `${key}.write`,
-        continue: (state, request) => continueDosVertigoCast(state, routines, request),
-      };
-    }
+    installDosCasts(DOS_C03_VERTIGO_CAST_KEYS
+      .filter(key => dosC03VertigoKeyInScope(version, 'markedAbilities', key)),
+    marked => curseCastSteps(version, marked, false), key => ({
+      admit: (state, request, read) => dosTargetScreenAdmission(read, key, 'Vertigo'),
+      // F324 separates the player screen from Combat_Resistance_Check. The calculator's
+      // landed-curse convention supplies ordinary success; Magic Immunity's +30 adjustment is
+      // the evidenced exceptional outcome and guarantees failure after selection.
+      resolve: (state, request, read) => {
+        const attribs = read('calculated', 'Attribs_1');
+        return attribs & DOS_CAST_NATIVE_ATTRIBS_1_BITS.magicImmunity
+          ? { stage: 'resistance', succeeded: false,
+            reason: 'Magic Immunity guarantees Vertigo resistance failure after target selection' }
+          : { stage: 'resistance', succeeded: true,
+            reason: 'landed-curse convention assumes the admitted Vertigo passes resistance' };
+      },
+      continuation: continueDosVertigoCast,
+    }));
   }
   // F325 binds Mind Storm to class 14 and separates target-screen repeat/Illusions refusal from
   // the resolver's ordered Magic/Illusions guards. The accepted path writes the same battle word
   // through the source step, then uses the independently evidenced build-specific continuation.
   if (!modern) {
-    const keys = DOS_C03_MIND_STORM_CAST_KEYS
-      .filter(key => dosC03MindStormKeyInScope(version, 'markedAbilities', key));
-    const marked = Object.fromEntries(keys.map(key => [key, true]));
-    for (const sourceStep of curseCastSteps(version, marked, false)) {
-      const key = sourceStep.sourceId;
-      if (!keys.includes(key)) continue;
-      make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
-      program.handlers[key] = {
-        admit: (state, request, read) => {
-          const effects = read('calculated', 'Combat_Effects');
-          if (dosCombatEffectPresent({ Combat_Effects: effects }, key)) {
-            return { admitted: false,
-              reason: 'Mind Storm already stands in the battle-unit effect word' };
-          }
-          const attribs = read('calculated', 'Attribs_1');
-          if (attribs & DOS_CAST_NATIVE_ATTRIBS_1_BITS.illusionImmunity) {
-            return { admitted: false,
-              reason: 'target-screen Illusions Immunity refuses Mind Storm' };
-          }
-          return { admitted: true,
-            reason: 'target screen admits Mind Storm: no repeat or Illusions Immunity refusal' };
-        },
-        resolve: (state, request, read) => {
-          const attribs = read('calculated', 'Attribs_1');
-          if (attribs & DOS_CAST_NATIVE_ATTRIBS_1_BITS.magicImmunity) {
-            return { stage: 'resolver', succeeded: false,
-              reason: 'resolver-local Magic Immunity refuses Mind Storm' };
-          }
-          if (attribs & DOS_CAST_NATIVE_ATTRIBS_1_BITS.illusionImmunity) {
-            return { stage: 'resolver', succeeded: false,
-              reason: 'resolver-local Illusions Immunity refuses Mind Storm' };
-          }
-          return { stage: 'resolver', succeeded: true,
-            reason: 'resolver-local Magic and Illusions guards admit Mind Storm' };
-        },
-        writeRoutine: `${key}.write`,
-        continue: (state, request) => continueDosCombatCast(state, routines, request),
-      };
-    }
+    installDosCasts(DOS_C03_MIND_STORM_CAST_KEYS
+      .filter(key => dosC03MindStormKeyInScope(version, 'markedAbilities', key)),
+    marked => curseCastSteps(version, marked, false), key => ({
+      admit: (state, request, read) => dosTargetScreenAdmission(read, key, 'Mind Storm'),
+      resolve: (state, request, read) => {
+        const attribs = read('calculated', 'Attribs_1');
+        if (attribs & DOS_CAST_NATIVE_ATTRIBS_1_BITS.magicImmunity) {
+          return { stage: 'resolver', succeeded: false,
+            reason: 'resolver-local Magic Immunity refuses Mind Storm' };
+        }
+        if (attribs & DOS_CAST_NATIVE_ATTRIBS_1_BITS.illusionImmunity) {
+          return { stage: 'resolver', succeeded: false,
+            reason: 'resolver-local Illusions Immunity refuses Mind Storm' };
+        }
+        return { stage: 'resolver', succeeded: true,
+          reason: 'resolver-local Magic and Illusions guards admit Mind Storm' };
+      },
+    }));
   }
   // C10.a.D: Haste's cast, the first **beneficial** DOS cast whose store is the battle-unit effect
   // word. Its native writer is the `permanentCastFlagSteps` body the temporary flat placement uses,
@@ -6286,28 +6191,20 @@ function buildUnitCastProgram(version) {
   // constructor and battlefield passes after the write, and no reconstructed source places that
   // tail on *this* cast's path in any build, because this cast's path is not located at all.
   if (!modern) {
-    const hasteKeys = DOS_C10A_HASTE_CAST_KEYS
-      .filter(key => dosC10aKeyInScope(version, 'markedAbilities', key));
-    const hasteMarked = Object.fromEntries(hasteKeys.map(key => [key, true]));
-    for (const sourceStep of permanentCastFlagSteps(version, hasteMarked, true)) {
-      const key = sourceStep.sourceId;
-      if (!hasteKeys.includes(key)) continue;
-      make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
-      program.handlers[key] = {
-        admit: (state, request, read) => {
-          if (read('calculated', 'controller_idx') !== 0) {
-            return { admitted: false, reason: 'current controller is not the caster' };
-          }
-          const present = dosCombatEffectPresent(
-            { Combat_Effects: read('calculated', 'Combat_Effects') }, key);
-          return { admitted: !present, reason: present
-            ? `${key} already stands in the battle-unit effect word`
-            : 'friendly target whose battle-unit effect word is clear of this bit' };
-        },
-        writeRoutine: `${key}.write`,
-        continue: (state, request) => continueDosCombatCast(state, routines, request),
-      };
-    }
+    installDosCasts(DOS_C10A_HASTE_CAST_KEYS
+      .filter(key => dosC10aKeyInScope(version, 'markedAbilities', key)),
+    marked => permanentCastFlagSteps(version, marked, true), key => ({
+      admit: (state, request, read) => {
+        if (read('calculated', 'controller_idx') !== 0) {
+          return { admitted: false, reason: 'current controller is not the caster' };
+        }
+        const present = dosCombatEffectPresent(
+          { Combat_Effects: read('calculated', 'Combat_Effects') }, key);
+        return { admitted: !present, reason: present
+          ? `${key} already stands in the battle-unit effect word`
+          : 'friendly target whose battle-unit effect word is clear of this bit' };
+      },
+    }));
   }
   // C02.M: Shatter's cast, the modern half of C02 and the first migrated modern **curse** whose
   // store is a unit enchantment layer. Its native writer is the `curseCastSteps` body the temporary
@@ -6641,25 +6538,7 @@ function buildUnitCastProgram(version) {
   // battlefield. It does not claim the opaque bodies or global all-slot machine state are
   // equivalent; no reconstructed calculator-visible write from those bodies is invented here.
   if (isCoM1Version(version)) {
-    const key = 'focusMagic';
-    const field = unitEnchantmentFieldFor(key, version);
-    const sourceStep = permanentCastFlagSteps(version, { [key]: true }, true)
-      .find(step => step.sourceId === key);
-    make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
-    program.handlers[key] = {
-      admit: (state, request, read) => {
-        if (read('calculated', 'controller_idx') !== 0) {
-          return { admitted: false, reason: 'selected battle-unit controller is not zero' };
-        }
-        const present = read('persistent', 'enchantments')
-          | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
-        return { admitted: !(present & field.dos), reason: present & field.dos
-          ? 'Focus Magic is already present on a permanent, item or battle carrier'
-          : 'controller-zero selected battle unit has no three-carrier Focus Magic collision' };
-      },
-      writeRoutine: `${key}.write`,
-      continue: (state, request) => continueDosCombatCast(state, routines, request),
-    };
+    installDosCombatFlagCast('focusMagic', 'Focus Magic');
   }
   // C10.c.D. CoM 1 SPELLDAT record 54 is Spell Lock: class 1, Sorcery, effect 0x4000.
   // F327's player selector admits an occupied controller-zero battle unit only when that bit is
@@ -6671,25 +6550,7 @@ function buildUnitCastProgram(version) {
   // order through the existing one-unit continuation. F327 does not prove full-pass equivalence or
   // the absence of calculator-modelled writes inside the opaque callees, so none is invented here.
   if (isCoM1Version(version)) {
-    const key = 'spellLock';
-    const field = unitEnchantmentFieldFor(key, version);
-    const sourceStep = permanentCastFlagSteps(version, { [key]: true }, true)
-      .find(step => step.sourceId === key);
-    make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
-    program.handlers[key] = {
-      admit: (state, request, read) => {
-        if (read('calculated', 'controller_idx') !== 0) {
-          return { admitted: false, reason: 'selected battle-unit controller is not zero' };
-        }
-        const present = read('persistent', 'enchantments')
-          | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
-        return { admitted: !(present & field.dos), reason: present & field.dos
-          ? 'Spell Lock is already present on a permanent, item or battle carrier'
-          : 'controller-zero selected battle unit has no three-carrier Spell Lock collision' };
-      },
-      writeRoutine: `${key}.write`,
-      continue: (state, request) => continueDosCombatCast(state, routines, request),
-    };
+    installDosCombatFlagCast('spellLock', 'Spell Lock');
   }
   // C10.d.D. F328 proves the ordinary selected-cell route for CoM 1 Mystic Surge: controller
   // zero, no 0x00200000 collision across the persistent/item/battle enchantment carriers, then a
@@ -6697,28 +6558,10 @@ function buildUnitCastProgram(version) {
   // opaque, so `mysticSurge.randomGrants` records its exact pre-store position but deliberately
   // emits no sampled effect. Separately selected enchantments remain deterministic current input.
   if (isCoM1Version(version)) {
-    const key = 'mysticSurge';
-    const field = unitEnchantmentFieldFor(key, version);
-    const sourceStep = permanentCastFlagSteps(version, { [key]: true }, true)
-      .find(step => step.sourceId === key);
-    make(`${key}.randomGrants`, noSteps);
-    make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
-    program.handlers[key] = {
-      admit: (state, request, read) => {
-        if (read('calculated', 'controller_idx') !== 0) {
-          return { admitted: false, reason: 'selected battle-unit controller is not zero' };
-        }
-        const present = read('persistent', 'enchantments')
-          | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
-        return { admitted: !(present & field.dos), reason: present & field.dos
-          ? 'Mystic Surge is already present on a permanent, item or battle carrier'
-          : 'controller-zero selected battle unit has no three-carrier Mystic Surge collision' };
-      },
+    make('mysticSurge.randomGrants', noSteps);
+    installDosCombatFlagCast('mysticSurge', 'Mystic Surge', {
       enter: (state, request) => invokeCastRoutine(
-        state, routines, `${key}.randomGrants`, { spell: 0x5E }, request),
-      writeRoutine: `${key}.write`,
-      continue: (state, request) => continueDosCombatCast(state, routines, request),
-    };
+        state, routines, 'mysticSurge.randomGrants', { spell: 0x5E }, request) });
   }
   // C06.D. F329 proves CoM 1 Blood Lust's ordinary player route: an occupied controller-zero
   // battle unit with no 0x0004 collision across persistent, item and battle enchantments. The
@@ -6733,21 +6576,8 @@ function buildUnitCastProgram(version) {
     const sourceStep = statStep({ id: 'bloodLust:cast', phase: 'buffs', sourceId: key,
       sourceLabel: 'Blood Lust', writes: ['enchantments'], recordValues: true,
       apply: u => { u.enchantments = (u.enchantments | 0x0004) >>> 0; } });
-    make(`${key}.write`, () => [sourceStep], unit, { destination: 'calculated' });
-    program.handlers[key] = {
-      admit: (state, request, read) => {
-        if (read('calculated', 'controller_idx') !== 0) {
-          return { admitted: false, reason: 'selected battle-unit controller is not zero' };
-        }
-        const present = read('persistent', 'enchantments')
-          | read('calculated', 'item_enchantments') | read('calculated', 'enchantments');
-        return { admitted: !(present & 0x0004), reason: present & 0x0004
-          ? 'Blood Lust is already present on a permanent, item or battle carrier'
-          : 'controller-zero selected battle unit has no three-carrier Blood Lust collision' };
-      },
-      writeRoutine: `${key}.write`,
-      continue: (state, request) => continueDosCombatCast(state, routines, request),
-    };
+    installDosCast(key, [sourceStep], { admit: (state, request, read) =>
+      dosThreeCarrierAdmission(read, 0x0004, dosSelectedUnitReasons('Blood Lust')) });
   }
   // C06.M.b. Warlord disables [179] and exposes [237] Frenzy through the existing Blood Lust UI
   // key. The generic combat store writes EncFrenzy=71; UnitCalc.CAS later derives the literal

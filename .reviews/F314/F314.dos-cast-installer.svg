@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 760" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <title>F314: DOS cast handlers through one installer</title>
+  <style>
+    .box { fill: #f4f6fb; stroke: #4a5a80; stroke-width: 1.2; }
+    .new { fill: #e6f4ea; stroke: #2e7d32; stroke-width: 1.5; }
+    .keep { fill: #fff4e0; stroke: #b26a00; stroke-width: 1.2; }
+    .flat { fill: #fdecea; stroke: #c62828; stroke-width: 1.5; stroke-dasharray: 5 3; }
+    .h { font-weight: 600; font-size: 14px; }
+    .s { font-size: 11.5px; fill: #333; }
+    line, path { stroke: #4a5a80; stroke-width: 1.2; fill: none; marker-end: url(#a); }
+  </style>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a5a80" stroke="none"/></marker></defs>
+
+  <text x="20" y="28" class="h" font-size="17">F314 - DOS cast handlers in Calculator/cast_execution.js, after the refactor</text>
+  <text x="20" y="48" class="s">Green: added by F314. Orange: kept separate on purpose (a real difference). Red dashed: the F279.5-owned flat fallback, still scheduled for removal.</text>
+
+  <!-- callers -->
+  <rect x="20" y="70" width="300" height="250" rx="6" class="box"/>
+  <text x="32" y="92" class="h">Callers in buildUnitCastProgram (DOS)</text>
+  <text x="32" y="114" class="s">installDosCasts(keys, buildSteps, optionsFor):</text>
+  <text x="44" y="132" class="s">C08.D guardianWind, flameBlade</text>
+  <text x="44" y="148" class="s">C05.a.D animated · C01.D righteousness</text>
+  <text x="44" y="164" class="s">C04.D blackChannels (2 steps, persistent)</text>
+  <text x="44" y="180" class="s">C02.D weakness, blackSleep, shatter</text>
+  <text x="44" y="196" class="s">C03.D warpAttack/Defense/Resist</text>
+  <text x="44" y="212" class="s">F324 vertigo · F325 mindStorm · C10.a.D haste</text>
+  <text x="32" y="236" class="s">installDosCombatFlagCast(key, label, extra):</text>
+  <text x="44" y="254" class="s">C10.b.D focusMagic · C10.c.D spellLock</text>
+  <text x="44" y="270" class="s">C10.d.D mysticSurge (+ enter: randomGrants)</text>
+  <text x="32" y="294" class="s">installDosCast directly:</text>
+  <text x="44" y="310" class="s">holyWeapon (persistent) · C06.D bloodLust</text>
+
+  <!-- installer -->
+  <rect x="400" y="110" width="300" height="150" rx="6" class="new"/>
+  <text x="412" y="132" class="h">installDosCasts</text>
+  <text x="412" y="150" class="s">marked = keys→true; steps = buildSteps(marked)</text>
+  <text x="412" y="166" class="s">group in-scope steps by sourceId, in step order</text>
+  <text x="412" y="196" class="h">installDosCast(key, steps, options)</text>
+  <text x="412" y="214" class="s">make(key.write, steps, unit|base, {destination})</text>
+  <text x="412" y="230" class="s">handlers[key] = {admit, resolve?, enter?,</text>
+  <text x="412" y="246" class="s">  writeRoutine, continue → continuation(...)}</text>
+  <path d="M320,150 L398,170"/>
+  <path d="M320,262 L398,215"/>
+  <path d="M320,305 L398,235"/>
+
+  <!-- continuations -->
+  <rect x="780" y="80" width="300" height="140" rx="6" class="keep"/>
+  <text x="792" y="102" class="h">continuation (per cast, evidenced)</text>
+  <text x="792" y="124" class="s">continueDosCombatCast - default</text>
+  <text x="804" y="140" class="s">CoM 1 aggregation, constructor, battlefield</text>
+  <text x="792" y="162" class="s">continueDosBlackSleepCast - blackSleep (F323)</text>
+  <text x="792" y="184" class="s">continueDosVertigoCast - vertigo (F324)</text>
+  <text x="792" y="206" class="s">CoM 1: no local pass for either</text>
+  <path d="M700,200 L778,160"/>
+
+  <!-- admissions -->
+  <text x="20" y="360" class="h">Admission helpers (module scope)</text>
+  <rect x="20" y="375" width="340" height="150" rx="6" class="new"/>
+  <text x="32" y="397" class="h">dosThreeCarrierAdmission(read, mask, reasons, target?)</text>
+  <text x="32" y="417" class="s">1. calculated.controller_idx !== 0 → reasons.controller</text>
+  <text x="32" y="433" class="s">2. target?() → its refusal (class-15 kind test)</text>
+  <text x="32" y="449" class="s">3. persistent.enchantments | calculated.item_enchantments</text>
+  <text x="44" y="465" class="s">| calculated.enchantments, &amp; mask → present / admitted</text>
+  <text x="32" y="489" class="s">Reasons: dosKeyReasons(key), dosSelectedUnitReasons(label),</text>
+  <text x="32" y="505" class="s">or a literal set (holyWeapon, elemental, flameBlade)</text>
+
+  <rect x="380" y="375" width="330" height="90" rx="6" class="new"/>
+  <text x="392" y="397" class="h">dosClass15TargetRefusal(read, version, label)</text>
+  <text x="392" y="417" class="s">CoM 1: com1NormalCeilingAdmits(persistent.type, .fantastic)</text>
+  <text x="392" y="433" class="s">MoM: dosRaceByte(calculated.race) &lt; 0x0F, fail-loud</text>
+  <text x="392" y="453" class="s">Used by holyWeapon and flameBlade</text>
+
+  <rect x="730" y="375" width="350" height="90" rx="6" class="new"/>
+  <text x="742" y="397" class="h">dosTargetScreenAdmission(read, key, label)</text>
+  <text x="742" y="417" class="s">repeat in Combat_Effects, then Illusions Immunity</text>
+  <text x="742" y="433" class="s">vertigo and mindStorm; their resolve stages differ</text>
+  <text x="742" y="449" class="s">(resistance vs resolver) and stay per handler</text>
+  <path d="M360,450 L378,430"/>
+
+  <rect x="20" y="545" width="520" height="95" rx="6" class="keep"/>
+  <text x="32" y="567" class="h">Kept as their own admissions (real differences)</text>
+  <text x="32" y="587" class="s">C02.D curses: immunity record, Death Immunity refusals, repeat, class-16 target</text>
+  <text x="32" y="603" class="s">C03.D Warp: immunity refusal only · C10.a.D Haste: controller + Combat_Effects</text>
+  <text x="32" y="619" class="s">F272.5 undead: controller + UM_UNDEAD mutation byte (mixed modern/DOS block)</text>
+
+  <rect x="560" y="545" width="520" height="95" rx="6" class="keep"/>
+  <text x="572" y="567" class="h">Mixed modern/DOS loops left in place</text>
+  <text x="572" y="587" class="s">elemental, protection, C09.a/b/c: one loop serves both families.</text>
+  <text x="572" y="603" class="s">Only their DOS admission arm now calls dosThreeCarrierAdmission;</text>
+  <text x="572" y="619" class="s">splitting them per family is the larger option (report, question 1).</text>
+
+  <rect x="20" y="660" width="1060" height="80" rx="6" class="flat"/>
+  <text x="32" y="682" class="h">F279.5 flat fallback (temporary deliberate deviation) - unchanged by F314</text>
+  <text x="32" y="702" class="s">Every write routine above carries the same source step body the flat whole-run path places (animatedCastSteps, righteousnessCastSteps,</text>
+  <text x="32" y="718" class="s">blackChannelsCastSteps, curseCastSteps, permanentCastFlagSteps, remainingRustTargetCastSteps). F279.5 owns removing the flat path;</text>
+  <text x="32" y="734" class="s">the installer stays, and qualifyUnitCastInputs' per-row dosXxKeyInScope clauses are untouched.</text>
+</svg>

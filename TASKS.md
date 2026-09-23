@@ -33,7 +33,6 @@ does not lift that pause.
 | 6 | **C01.M.c** | Modern `enchantment:magicImmunity` (C2,W). The record field gates `MAGIC_IMMUNITY_GATED_CURSES`, with eight fixtures depending on that refusal, and it shares a closure clause with `missileImmunity` at three sites (`cast_execution.js`:1517, `:1752`, `:3627`) which must be re-cut rather than added to. Also carries the calculated-record reads for modern curse admission: Magic Immunity and Illusion Immunity are read from the calculated record, which must hold the Undead illusion immunity and the Warlord Hierophany strip (`.reviews/C03.M/REPORT.C03.M.md`, item 7). Category: faithfulness. Split out of C01.M. |
 | 7 | **F348** | Two defects in the migrated modern curse handlers: the C02 handler reads Magic Immunity from the permanent record, and Warlord Weakness refuses a Magic-Immune target that group 14 does not refuse in the reconstructed code. Category: faithfulness. |
 | 8 | **C03.M** | mental/Warp curses, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 10 | **F314** | The four-plus near-identical DOS cast-handler loops in `cast_execution.js` become one. Needs the C10 group closed. |
 | 11 | **F337** | Undead is only an innate property: the Enchantments Undead control and its `undead:cast` request path are retired. Category: faithfulness. |
 | 12 | **F313** | Locate the Haste cast's own store, both engine families. |
 | 13 | **F338** | Census of unit-card controls against the globals-frame rule, one cited source per control. Category: documentation. |
@@ -499,11 +498,6 @@ spell: Warp is one SPELLDAT record, one writer and three masks; the mental pair 
 classes, two admissions, the separate `F250.3.mind-truesight` evidence, and the only two
 `ILLUSION_IMMUNITY_GATED_CURSES` members. The U1 display item `vertigo` carried is done: F311
 closed it by moving the Defense write onto `c:vertigo`.
-
-**F314 - the DOS cast-handler duplication.** Category **other**. `cast_execution.js` holds four
-near-identical DOS handler loops (C01.D, C02.D, C03.D, C10.a.D) and the remaining C10 and C02/C03
-rows will add more. Filed to run once the C10 group has closed, so the shape is stable before it is
-unified; until then each new row names the copy it adds rather than refactoring mid-flight.
 
 
 ## Filed F279 migration work
