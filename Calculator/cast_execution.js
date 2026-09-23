@@ -1215,6 +1215,41 @@ const C10C_MODERN_SPELLS = Object.freeze({
 function modernC10cKeyInScope(version, source, key) {
   return source === 'markedAbilities' && !!C10C_MODERN_SPELLS[version]?.[key];
 }
+// C10.d.M: Mystic Surge. `spells.ini` [94] is `SpellTypeGroup=1`, `CastingLocation=255` (combat
+// only) and `EnchantmentID=32` in both builds, so one row serves both. The compiled combat store
+// is the generic group-1 one (`F250.2.combat.reconstruction.md`, store $5C9FD3), followed for
+// `sp = 94` alone by `RunScript` on the Mystic Surge script ($5C9FDB..$5CA001) and then the shared
+// dispatch to the common combat tail. `ValidUnitSpellTarget` compares `sp` against no 94 anywhere
+// (F347 packet, extent A), so the group-1 terms are the whole admission.
+const C10D_MODERN_SPELLS = Object.freeze({
+  mysticSurge: Object.freeze({ slot: 94, group: 1, enchantment: 32, location: 255 }),
+});
+function modernC10dKeyInScope(version, source, key) {
+  return isModernVersion(version) && source === 'markedAbilities' && !!C10D_MODERN_SPELLS[key];
+}
+function modernC10dEvidence(version) {
+  const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
+  return [`Reference docs/Script source/${source}/spells.ini`,
+    `Reference docs/Script source/${source}/SpellMysticSurge.CAS`,
+    'Reference docs/Caster binary/F250.2.combat.reconstruction.md',
+    'Reference docs/Caster binary/F250.2.truesight-continuation.evidence.md',
+    'Reference docs/Caster binary/Units.RecalculateUnits.pas',
+    'Reference docs/E02.b.mystic-surge-starting-input.md'].join('; ');
+}
+// C10.d.M. Warlord's script tail completes the three Chaos Channels flags when the owner has Doom
+// Mastery and the target already carries a generic `EncCC*` flag
+// (`SpellMysticSurge.CAS~",GEDoomMastery)>0)"`). No input states the owner's Doom Mastery, and the
+// generic layer that tail reads is the one C04.M left unmodelled (Warlord's OLSpell Chaos Channels
+// arm, `.reviews/C04.M/REPORT.C04.M.md` item 6). A card marking an outcome beside Mystic Surge is
+// the one place both reach the tail, so it stays on the flat path.
+function modernC10dRefusals(input) {
+  if (!isWarlordVersion(input.version)) return [];
+  if (!contextValueIsActive(input.markedAbilities?.mysticSurge)) return [];
+  return C04M_CC_KEYS.some(key => contextValueIsActive(input.markedAbilities?.[key]))
+    ? ['C10.d.M: SpellMysticSurge.CAS Doom Mastery tail reads GEDoomMastery (no input) and the '
+      + 'generic EncCC* layer (C04.M OLSpell arm unmodelled) beside a Chaos Channels outcome']
+    : [];
+}
 function modernC10bKeyInScope(version, source, key) {
   return source === 'markedAbilities' && !!C10B_MODERN_SPELLS[version]?.[key];
 }
@@ -2330,7 +2365,9 @@ function modernSpellTable(version) {
       // C04.M. [93], one record behind three outcome keys.
       ...Object.fromEntries(C04M_CC_KEYS.map(key => [key, C04M_CHAOS_CHANNELS_SPELL])),
       // C03.M. [53], [67] and [89], shipped identically by both builds.
-      ...C03M_MODERN_SPELLS }
+      ...C03M_MODERN_SPELLS,
+      // C10.d.M. [94], shipped identically by both builds.
+      ...C10D_MODERN_SPELLS }
     // C09.c.M. The [16] row is not shared between the arms as [123]/[141] are: the two
     // builds ship different names and different casting locations for it.
     : { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}), ...(C10B_MODERN_SPELLS[version] || {}), ...(C10C_MODERN_SPELLS[version] || {}),
@@ -2342,7 +2379,7 @@ function modernSpellTable(version) {
       ...(C01C_MODERN_SPELLS[version] || {}),
       // C04.M. [93], shipped with the same group and location as Warlord's.
       ...Object.fromEntries(C04M_CC_KEYS.map(key => [key, C04M_CHAOS_CHANNELS_SPELL])),
-      ...C03M_MODERN_SPELLS };
+      ...C03M_MODERN_SPELLS, ...C10D_MODERN_SPELLS };
 }
 function warlordC15KeyInScope(version, source, key) {
   // An enchantment-drawer control with no innate half: no `units_warlord.js` row carries it.
@@ -3553,6 +3590,9 @@ function selectUnitCastExecution(input) {
     modernC10bKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const modernC10cDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernC10cKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // C10.d.M: a marked modern Mystic Surge selects native execution on its own.
+  const modernC10dDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    modernC10dKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const baseBloodLustDomain = !!input.markedAbilities?.bloodLust
     && input.version === 'com2_1.05.11';
   const warlordFrenzyDomain = !!input.markedAbilities?.bloodLust
@@ -3590,7 +3630,7 @@ function selectUnitCastExecution(input) {
     || (isWarlordVersion(input.version) && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain || modernC01cDomain
-    || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain || modernC03Domain
+    || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC10dDomain || modernC02Domain || modernC03Domain
     || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain || warlordT05Domain || warlordT06Domain || warlordG07aDomain || warlordG07bDomain || warlordG07cDomain || warlordC14aDomain || warlordC14bDomain || warlordC15Domain || modernC04Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -3809,6 +3849,8 @@ function unitCastDomain(input) {
       if (!dos && modernC10aKeyInScope(input.version, source, key)) continue;
       if (!dos && modernC10bKeyInScope(input.version, source, key)) continue;
       if (!dos && modernC10cKeyInScope(input.version, source, key)) continue;
+      // C10.d.M: modern Mystic Surge. What still refuses a stated one is `modernC10dRefusals`.
+      if (!dos && modernC10dKeyInScope(input.version, source, key)) continue;
       if (baseBloodLustCastInScope(input.version, source, key)) continue;
       if (warlordFrenzyCastInScope(input.version, source, key)) continue;
       if (warlordRevenantCastInScope(input.version, source, key)) continue;
@@ -3910,6 +3952,7 @@ function unitCastDomain(input) {
   reasons.push(...warlordT06Refusals(input, identity));
   reasons.push(...warlordG07cRefusals(input, identity));
   reasons.push(...modernC04Refusals(input, identity));
+  reasons.push(...modernC10dRefusals(input));
   for (const key of LOADOUT_KEYS) {
     if (!loadoutValueStated(input[key])) continue;
     if (loadoutKeyInScope(input.version, key)) continue;
@@ -4095,9 +4138,9 @@ function buildUnitCastProgram(version) {
           // C10.c.D / C10.c.M: the native handler is now the only request writer on every build
           // that offers Spell Lock. CoM 1 writes the battle word; modern writes the overland flag.
           ...(isCoMPlusVersion(version) ? { spellLock: false } : {}),
-          // C10.d.D: CoM 1's fixed Mystic Surge carrier is written only by its admitted handler.
-          // Modern keeps the mark until C10.d.M/E02.b settles that different scripted package.
-          ...(isCoM1Version(version) ? { mysticSurge: false } : {}),
+          // C10.d.D / C10.d.M: the admitted handler is the only writer of the Mystic Surge
+          // carrier on every build that offers it - CoM 1's battle word, the modern combat flag.
+          ...(isCoMPlusVersion(version) ? { mysticSurge: false } : {}),
           // C06.D / C06.M.a-b: every implemented route clears the UI request mark. Warlord's
           // `bloodLust` control is an alias for [237] Frenzy/EncFrenzy; its later script write
           // creates the literal EncBloodLust result rather than treating those flags as synonyms.
@@ -6796,6 +6839,62 @@ function buildUnitCastProgram(version) {
       continue: (state, request) => continueModernCombatCast(state, routines, request),
     };
   }
+  // C10.d.M. Modern Mystic Surge, both builds off the one [94] row. The admission is the group-1
+  // gate and nothing else (`C10D_MODERN_SPELLS`). The compiled store writes
+  // `BaseUnits[].CombatEnchantmentFlags[EncMysticSurge]` at $5C9FD3; then, for `sp = 94` alone,
+  // `SetScriptNumVar("TU")` ($5C9FF3) and `RunScript` on the Mystic Surge script ($5CA001), whose
+  // handle F349 has still to bind; then the group-1 dispatch reaches the common combat tail
+  // (`F250.2.truesight-continuation.evidence.md`: no spell-id head compares 94), whose script
+  // bridge and `RecalculateUnits` are `continueModernCombatCast`.
+  //
+  // The script is split at its loop. `mysticSurge.randomGrants` is the draw loop's position and
+  // emits no write: its draws are the named deliberate deviation (CLAUDE.md), so the modelled
+  // outcome is the one in which every draw was a no-op. `mysticSurge.scriptTail` is each build's
+  // deterministic remainder (`modernMysticSurgeScriptTailSteps`, `stats_identity.js`).
+  if (modern) {
+    const key = 'mysticSurge';
+    const spell = C10D_MODERN_SPELLS[key];
+    const field = unitEnchantmentFieldFor(key, version);
+    const castSteps = permanentCastFlagSteps(version, { [key]: true }, true);
+    const sourceStep = castSteps.find(step => step.id === 'mysticSurge:cast');
+    const tailSteps = castSteps.filter(step => step.id.startsWith('mysticSurge:script:'));
+    make(`${key}.write`, () => [sourceStep], base, { destination: 'BaseUnits[0]' });
+    make(`${key}.randomGrants`, noSteps, base, { destination: 'BaseUnits[0]' });
+    make(`${key}.scriptTail`, state => {
+      // Warlord's Doom Mastery statement is false wherever no generic `EncCC*` flag stands at
+      // this position, whatever the owner's unstated `GEDoomMastery`. Halt if that stops holding
+      // rather than answer the unstated operand (`modernC10dRefusals`).
+      if (isWarlordVersion(version)) {
+        const generic = requiredCastField(base(state), 'EnchantmentFlags', 'BaseUnits');
+        const standing = ['EncCCArmor', 'EncCCFlight', 'EncCCBreath'].filter(flag => generic[flag]);
+        if (standing.length) {
+          throw new Error(`C10.d.M: SpellMysticSurge.CAS Doom Mastery tail reached with generic `
+            + `${standing.join(', ')} set; its GEDoomMastery operand has no input `
+            + '(Calculator/cast_execution.js, modernC10dRefusals)');
+        }
+      }
+      return tailSteps;
+    }, base, { destination: 'BaseUnits[0]' });
+    program.handlers[key] = {
+      admit: (state, request, read) => {
+        const runtime = read('template', 'spells')[key];
+        if (!runtime || runtime.slot !== spell.slot || runtime.group !== spell.group
+            || runtime.enchantment !== spell.enchantment || runtime.location !== spell.location) {
+          throw new Error(`${key} runtime definition is outside the qualified source slice`);
+        }
+        const current = read('calculated', 'units')[0];
+        const permanent = read('persistent', 'units')[0];
+        return modernGroup1Admission(read, current, permanent, field.modern,
+          `${key} already occupies an overland or combat source`);
+      },
+      writeRoutine: `${key}.write`,
+      continue: (state, request) => {
+        invokeCastRoutine(state, routines, `${key}.randomGrants`, { spell: spell.slot }, request);
+        invokeCastRoutine(state, routines, `${key}.scriptTail`, {}, request);
+        continueModernCombatCast(state, routines, request);
+      },
+    };
+  }
   if (!modern) installDosStatSchedule(program, () => plan, () => input);
   return program;
 }
@@ -7314,6 +7413,14 @@ function qualifyUnitCastInputs(input, program) {
           + 'Reference docs/Caster binary/F264.1.evidence.md; '
           + 'Reference docs/Caster binary/F250.2.overland-store.evidence.md; '
           + 'Reference docs/Caster binary/Combat.ApplyAttack.pas' };
+    } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
+        && modernC10dKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C10.d.M. [94]'s group-1 admission, the $5C9FD3 store, the draw loop's position with no
+      // write (the named deviation), each build's deterministic script tail, and the fixed
+      // recalculation package. Warlord's Doom Mastery tail beside a Chaos Channels outcome is
+      // refused at the domain (`modernC10dRefusals`).
+      program.coverage[cell.key] = { implemented: true,
+        evidence: modernC10dEvidence(input.version) };
     } else if (cell.category === 'markedAbilities'
         && baseBloodLustCastInScope(input.version, cell.category, cell.key.split(':')[1])) {
       program.coverage[cell.key] = { implemented: true,

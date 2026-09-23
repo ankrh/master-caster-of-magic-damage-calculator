@@ -345,7 +345,12 @@ const CHAIN_COM2_1_05_11 = versionChain('com2_1.05.11', [
   // inert; the consumers read the aggregate `a:modernEnchantmentMerge` folds it into.
   'buffs:ccDefense:cast', 'buffs:ccFireBreath:cast', 'buffs:ccFlight:cast',
   'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:undead:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:discipline:cast',
-  'buffs:haste:cast', 'buffs:focusMagic:cast', 'buffs:spellLock:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
+  'buffs:haste:cast', 'buffs:focusMagic:cast', 'buffs:spellLock:cast',
+  // C10.d.M. Mystic Surge's compiled store, then its script's unconditional No Heal tail, in the
+  // order the cast runs them; the draw loop between them writes nothing (CLAUDE.md, Deliberate
+  // deviations). Beside Spell Lock, as on the CoM 1 chain.
+  'buffs:mysticSurge:cast', 'buffs:mysticSurge:script:noHeal',
+  'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
   // C09.a.M. Iron Skin is the one of the physical three the modern engine compiles.
   'buffs:ironSkin:cast',
   // C09.b.M. Lionheart is every build's; Endurance is CoM 1's and the two modern builds'.
@@ -498,6 +503,10 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // what `b:transmuteEquipment:heroAugment` reads 298 lines into `UnitCalcPre.CAS`, and the
   // materials are what `a:baseCopy` hands the compiled quality ladder.
   'buffs:transmuteEquipment:cast', 'buffs:transmuteEquipment:materials',
+  // C10.d.M. Mystic Surge's compiled store, then its script's Transmute Equipment tail, which
+  // reads the flag and materials the two writes above leave; Transmute Equipment's request is an
+  // overland one and precedes it (`CAST_REQUEST_CHAINS`).
+  'buffs:mysticSurge:cast', 'buffs:mysticSurge:script:transmute',
   // C11.M positions Insulation's own carrier write among the cast writes. Its three immunity
   // grants are made 800 lines into `UnitCalcPre.CAS` by `b:insulation`, which reads the flag off
   // the calculated aggregate, so the flag has to stand on the record before region `b` runs.
@@ -741,7 +750,14 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // leads the combat group because its origin row is `immunities`, the rank the phase table
     // puts ahead of every `buffs` cast. Nothing beside it reads or writes `EncMagicImmunity`.
     'magicImmunity',
-    'guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'focusMagic', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'lionheart',
+    'guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'focusMagic',
+    // C10.d.M. Mystic Surge [94] is `CastingLocation=255`, an ordinary combat request, placed
+    // after Focus Magic as on the CoM 1 chain. The position is this manifest's ruling. It is not
+    // inert against the curses: its recalculation makes the unit Fantastic, which base CoM2
+    // Shatter's group-16 term reads on the calculated record - the phase table's reason for
+    // attempting every buff before any debuff.
+    'mysticSurge',
+    'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'lionheart',
     // C01.M. Resist Magic joins the beneficial casts in both modern chains, and at the same
     // position in each: `spells.ini` [41] is `CastingLocation=2`, the legend's "same as 0", so it
     // is an ordinary combat request and not one of the leading overland group. Its origin row is
@@ -805,7 +821,10 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // two in the chain manifests above. The placement is this manifest's own ruling, as its
     // neighbours' are - no source ranks one modern combat cast against another - and it is inert
     // against every request beside it, each writing a different `EncXxx` flag of the same layer.
-    'resistElements', 'elementalArmor', 'trueSight', 'haste', 'focusMagic', 'bless', 'holyArmor', 'invulnerability',
+    'resistElements', 'elementalArmor', 'trueSight', 'haste', 'focusMagic',
+    // C10.d.M. Mystic Surge, at the position and for the reason given on the base CoM2 chain.
+    'mysticSurge',
+    'bless', 'holyArmor', 'invulnerability',
     // C09.a.M. Iron Skin is the one of the physical three the modern engine compiles.
     'ironSkin',
     // C09.b.M. Lionheart is `CastingLocation=0`, so it takes the ordinary combat position.

@@ -1403,6 +1403,94 @@ function runCastExecutionChecks(ctx) {
     assertEqual(state.events.filter(event => event.kind === 'application').length, 1,
       `${version}: the occupied second cast never writes its source again`);
   }
+  // C10.d.M. Modern Mystic Surge. The fixtures see the fixed package's numbers, which the flat
+  // placement reaches through the same carrier; what they cannot see is the selection, the
+  // store's layer, the script split into the draw loop's empty position and each build's tail,
+  // the order against the common combat tail, and the refusals. `EncMysticSurge` is written out
+  // for the reason the Haste block gives.
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const base = version === 'com2_1.05.11';
+    const supplied = baseUnitInput({ version, atk: 5, def: 1, res: 5,
+      identity: { templateId: 50, baseRace: 'High Men' },
+      markedAbilities: { mysticSurge: true } });
+    assertEqual(ctx.selectUnitCastExecution(supplied).qualification().mode, 'cast',
+      `${version}: a marked Mystic Surge alone selects the implemented cast program`);
+    const ordered = ctx.unitCastRequests({ ...supplied, markedAbilities: { focusMagic: true,
+      mysticSurge: true, bless: true, shatter: true } }).map(item => item.key);
+    assert(ordered.indexOf('focusMagic') < ordered.indexOf('mysticSurge')
+      && ordered.indexOf('mysticSurge') < ordered.indexOf('bless')
+      && ordered.indexOf('mysticSurge') < ordered.indexOf('shatter'),
+    `${version}: Mystic Surge keeps the manifest ruling after Focus Magic, before Bless and every curse`);
+
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'mysticSurge');
+    assert(request, `${version}: a marked Mystic Surge states a cast request`);
+    assertEqual(request.context, 'combat', `${version}: [94] CastingLocation=255 takes the combat arm`);
+    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+    const admissions = state.events.filter(event => event.kind === 'admission');
+    assert(admissions[0].admitted && !admissions[1].admitted,
+      `${version}: an empty group-1 source admits once and the occupied source refuses the repeat`);
+    const permanent = state.persistent.units[0];
+    const current = state.calculated.units[0];
+    assert(permanent.CombatEnchantmentFlags.EncMysticSurge
+      && !permanent.OverlandEnchantmentFlags.EncMysticSurge,
+    `${version}: the $5C9FD3 store writes the combat layer and only that layer`);
+    assert(current.EnchantmentFlags.EncMysticSurge && current.EnchantmentFlags.EncMagic
+      && current.CombatEnchantmentFlags.EncNoHeal && current.fantastic,
+    `${version}: recalculation's block sets EncMagic and combat No Heal, and the conversion follows`);
+    assertEqual(!!permanent.CombatEnchantmentFlags.EncNoHeal, base,
+      `${version}: only base CoM2's script tail stores No Heal on the permanent record`);
+    assertEqual(state.events.filter(event => event.kind === 'application').length, 1,
+      `${version}: the refused repeat replays neither the store, the script nor the recalculation`);
+    const calls = state.execution.invocations.filter(invocation => invocation.requestId === request.id);
+    const names = calls.map(invocation => invocation.routine);
+    const at = name => names.indexOf(name);
+    assert(at('mysticSurge.write') >= 0 && at('mysticSurge.write') < at('mysticSurge.randomGrants')
+      && at('mysticSurge.randomGrants') < at('mysticSurge.scriptTail')
+      && at('mysticSurge.scriptTail') < at('modern.cast.script')
+      && at('modern.cast.script') < at('modern.recalculate.entry'),
+    `${version}: store, draw loop, script tail, then the common combat tail's script and recalculation`);
+    const randomCall = calls[at('mysticSurge.randomGrants')];
+    assertEqual(state.executionTrace.materialize()
+      .filter(event => event.invocation?.id === randomCall.id).length, 0,
+    `${version}: the draw loop's position writes nothing (CLAUDE.md, Deliberate deviations)`);
+
+    // The occupied refusal read off the permanent combat layer, with nothing else changed.
+    const occupiedProgram = ctx.buildUnitCastProgram(version);
+    const occupied = ctx.createCastState(version, occupiedProgram.prepare(supplied));
+    occupiedProgram.initialize(occupied);
+    occupied.persistent.units[0].CombatEnchantmentFlags.EncMysticSurge = true;
+    const refusal = occupiedProgram.handlers.mysticSurge.admit(occupied, request,
+      (record, field) => occupied[record][field]);
+    assert(refusal && !refusal.admitted, `${version}: a combat-layer Mystic Surge refuses the cast`);
+
+    if (!base) {
+      // The Transmute tail, driven on a record the calculator's training grant never leaves:
+      // adamantium and orihalcon standing without the flag. The script sets it.
+      const tailProgram = ctx.buildUnitCastProgram(version);
+      const tail = ctx.createCastState(version, tailProgram.prepare(supplied));
+      Object.assign(tail.persistent.units[0], { weaponMaterial: 'adamantium', armorMaterial: 'orihalcon' });
+      tail.persistent.units[0].EnchantmentFlags.EncTransmuteEquipment = false;
+      ctx.executeCastRequests(tail, tailProgram, [request]);
+      assert(tail.persistent.units[0].EnchantmentFlags.EncTransmuteEquipment,
+        `${version}: the script's Transmute tail sets the generic flag over both materials`);
+      // The Doom Mastery tail halts rather than answer its unstated GEDoomMastery operand.
+      const doomProgram = ctx.buildUnitCastProgram(version);
+      const doom = ctx.createCastState(version, doomProgram.prepare(supplied));
+      doom.persistent.units[0].EnchantmentFlags.EncCCArmor = true;
+      let halted = null;
+      try { ctx.executeCastRequests(doom, doomProgram, [request]); } catch (err) { halted = err; }
+      assert(halted && /GEDoomMastery/.test(halted.message),
+        `${version}: a generic EncCC flag at the script tail halts on the unstated Doom Mastery`);
+      const withChannels = ctx.selectUnitCastExecution({ ...supplied,
+        markedAbilities: { mysticSurge: true, ccDefense: true } }).qualification();
+      assertEqual(withChannels.mode, 'flat',
+        `${version}: a Chaos Channels outcome beside Mystic Surge stays off the cast path`);
+      assert(JSON.stringify(withChannels.cells).includes('C10.d.M: SpellMysticSurge.CAS Doom Mastery'),
+        `${version}: and the refusal names the Doom Mastery tail`);
+    }
+  }
   // C01.M.b: modern Invisibility, the one dual-source key of the C01 family built so far. The
   // fixtures (`invisibilityCastCoM2`, `invisibilityCastBlurWarlord`) run flat and see the finished
   // field; what they cannot see is the handler, so this drives the program directly: the marked

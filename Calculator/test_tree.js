@@ -842,7 +842,9 @@ const TEST_TREE = [
         keys: [
           'mysticSurgeDefenseBonusCoM1',
           'mysticSurgeDefenseBonusCoM2',
+          'mysticSurgeDefenseBonusWarlord',
           'mysticSurgeFantasticAndToDefendCoM2',
+          'mysticSurgeRefusesShatterCoM2',
           'mysticSurgeResistPenaltyCoM2',
         ],
       },

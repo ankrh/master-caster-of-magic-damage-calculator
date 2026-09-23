@@ -2253,8 +2253,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
     animatedEligible,
     // C10.d.D: the CoM 1 stat block tests the native enchantment aggregate after the cast writes
     // its battle layer. Emit the step even though native preparation cleared the request mark.
-    emitMysticSurgeStep: castMode && isCoM1,
-    mysticSurgePresentAt: isCoM1
+    // C10.d.M: the modern block tests the aggregate `U.EnchantmentFlags[EncMysticSurge]`, which
+    // `a:modernEnchantmentMerge` folds from the combat layer the cast stores, on both paths.
+    emitMysticSurgeStep: castMode && isCoMPlusVersion(version),
+    mysticSurgePresentAt: isCoMPlusVersion(version)
       ? (u, runCtx) => unitEnchantmentPresent(u, version, 'mysticSurge', runCtx.base)
       : null,
     // The hero flag itself, for the two blocks that test hero-ness rather than unit type
@@ -3320,7 +3322,10 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // C10.d.D. CoM 1 publishes Mystic Surge from the fixed battle carrier left by the admitted
   // handler. Its opaque random helper does not synthesize any additional published ability: the
   // calculator's deterministic input describes current resulting enchantments independently.
-  if (isCoM1Version(version)) {
+  // C10.d.M: the modern builds publish it off the aggregate `EncMysticSurge` the recalculation
+  // block reads, standing for the `attackflags.mysticsurge` that block sets and the combat
+  // resolver's To Defend penalty reads.
+  if (isCoMPlusVersion(version)) {
     const present = unitEnchantmentPresent(statUnit, version, 'mysticSurge', statRunContext.base);
     if (present || 'mysticSurge' in grantedAbilities) grantedAbilities.mysticSurge = present;
   }

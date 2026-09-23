@@ -1038,12 +1038,10 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       admits: ['landLinking'] },
   ],
   mysticSurge: [
-    { origin: 'buffs', versions: SCOPE_COM1,
+    // C10.d.D (CoM 1) and C10.d.M (modern): the fixed carrier each build's admitted cast stores.
+    // The modern script's random draws are not producers here (CLAUDE.md, Deliberate deviations).
+    { origin: 'buffs', versions: SCOPE_COM_PLUS,
       producers: ['step:buffs:mysticSurge:cast'] },
-    // C10.d.D migrates only the CoM 1 fixed carrier. The modern current-input interpretation and
-    // its scripted random grants remain the separately filed modern half.
-    { origin: 'buffs', versions: SCOPE_MODERN,
-      producers: ['cast:Mystic Surge modern current-input boundary (C10.d.M)'] },
   ],
   natureConjunction: [
     { origin: 'nonRecord', versions: SCOPE_COM_PLUS,

@@ -393,6 +393,20 @@ definePresets({
     b: { race: 'Barbarian', def:0, hp:10, abilities: { mysticSurge: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.400, sdDmgToB: 0.648 },
   },
+  mysticSurgeDefenseBonusWarlord: {
+    desc: 'C10.d.M. Warlord Mystic Surge through its qualified cast (mode: cast): the [94] group-1 store writes EncMysticSurge = 32 into BaseUnits[].CombatEnchantmentFlags, the draw loop writes nothing (the named deviation), the Transmute tail finds no Adamant/Orihalcon pair, and the recalculation Mystic Surge block gives +2 Defense (Units.RecalculateUnits.pas, $005A016D). Five certain hits against two 30% defense dice deal 4.4 damage; without the block, 5.000 at sd 0.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { mysticSurge: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.400, sdDmgToB: 0.648 },
+  },
+  mysticSurgeRefusesShatterCoM2: {
+    desc: 'C10.d.M order case. Mystic Surge is a buff and Shatter a curse, so the phase table attempts Mystic Surge first; its recalculation converts the unit through combat No Heal to race 21, Fantastic ($005A0420). Base CoM2 Shatter [88] is SpellTypeGroup=16, whose normal-unit term reads the calculated Fantastic (F264.1, $0053DD20), so the curse is refused and all 5 melee dice land at 100% against defense 0: 5.000 at sd 0. Attempted in the other order Shatter lands first and caps melee at 1, the 1.000 its fixture without Mystic Surge gives.',
+    version: V_COM2,
+    a: { race: 'Barbarian', atk:5, hitChance:70, hp:10, abilities: { mysticSurge: true, shatter: true } },
+    b: { race: 'Barbarian', def:0, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
+  },
   mysticSurgeResistPenaltyCoM2: {
     desc: 'Mystic Surge (CoM2): surged unit loses 2 resistance. Death Gaze vs 2-figure res 5 stack becomes res 3 → pFail=0.7 per figure → 14.0 dmg',
     version: V_COM2,

@@ -799,11 +799,9 @@ function identityConversionSteps(u, abilities, version) {
     statStep({ id: 'mysticSurge:race', sourceId: 'mysticSurge', sourceLabel: 'Mystic Surge',
       phase: 'c', writes: ['race', 'fantastic'],
       // C10.d.D: CoM 1 reads the live three-layer enchantment aggregate at this position. The
-      // modern half remains on its marked-input interpretation until C10.d.M establishes its
-      // distinct native carrier and scripted grant boundary.
-      when: (u, runCtx) => isCoM1Version(version)
-        ? unitEnchantmentPresent(u, version, 'mysticSurge', runCtx.base)
-        : hasAbil(abilities, 'mysticSurge'),
+      // step is CoM 1's alone (`steps.js`); the modern builds reach the conversion through
+      // `c:noHealConversion` instead.
+      when: (u, runCtx) => unitEnchantmentPresent(u, version, 'mysticSurge', runCtx.base),
       apply: u => { u.race = 'No Heal'; u.fantastic = true; } }),
     // The modern builds' shared No Heal conversion, `$005A0420..$005A04A9`: `if
     // U.CombatEnchantmentFlags[EncNoHeal] then U.race := 21; U.Fantastic := True`. One block with
@@ -816,10 +814,11 @@ function identityConversionSteps(u, abilities, version) {
     //   record read. That is what the migration buys: an admitted cast that cleared the card's mark
     //   would still be seen here.
     // - **Mystic Surge** derives the flag inside this same recalculation, $005A016D, immediately
-    //   above this block — so there is nothing for `a:modernEnchantmentMerge` to fold, and its arm
-    //   stays the mark it has been. C10.d owns that block; when it migrates, its arm becomes a read
-    //   of `u.CombatEnchantmentFlags` written by `c:mysticSurge` at its own rank, and this gate is
-    //   where that change lands.
+    //   above this block — so there is nothing for `a:modernEnchantmentMerge` to fold. Since
+    //   C10.d.M that arm is the literal read of the calculated `u.CombatEnchantmentFlags[EncNoHeal]`
+    //   that `c:mysticSurge` writes at its own rank. Base CoM2's script tail
+    //   (`mysticSurge:script:noHeal`) also stores the flag on the permanent record, which the merge
+    //   folds like Raise Dead's; both arms then agree.
     //
     // Reading the merged aggregate rather than `u.CombatEnchantmentFlags` directly is exact for
     // this flag: the cast's write is the only source outside the recalculation, so the two agree
@@ -829,7 +828,7 @@ function identityConversionSteps(u, abilities, version) {
     // PROVENANCE[noHealConversion]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:23:662a6a49c604798625ed7e49
     statStep({ id: 'noHealConversion', sourceLabel: 'No Heal', phase: 'c',
       writes: ['race', 'fantastic'],
-      when: (u, runCtx) => hasAbil(abilities, 'mysticSurge')
+      when: (u, runCtx) => !!u.CombatEnchantmentFlags?.EncNoHeal
         || unitEnchantmentPresent(u, version, 'raiseDead', runCtx.base),
       apply: u => { u.race = 'No Heal'; u.fantastic = true; } }),
     // CoM 1 alone: the resurrection writes `bu->race = rt_Fantastic_No_Realm` directly at
@@ -2311,8 +2310,12 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   spellLock: versionScopedCarrier({ modern: 'EncSpellLock', dos: 0x00004000 }, SCOPE_COM_PLUS),
   // C10.d.D. CoM 1 aliases this slot with MoM's Eldritch Weapon, so the scope is as important as
   // the literal mask. F328 binds Mystic Surge record 94 to the class-1 battle-layer writer and
-  // its three-carrier duplicate test. C10.d.M owns the modern EncMysticSurge carrier separately.
-  mysticSurge: versionScopedCarrier({ dos: 0x00200000 }, SCOPE_COM1),
+  // its three-carrier duplicate test. C10.d.M adds the modern carrier: `spells.ini` [94] is
+  // `EnchantmentID=32` in both modern builds and `EncMysticSurge = 32` in both `MASTER.CAS`, and
+  // the compiled group-1 combat store writes it into `BaseUnits[].CombatEnchantmentFlags`
+  // ($5C9FD3, `Caster binary/F250.2.combat.evidence.md`). The recalculation block reads the
+  // aggregate (`Units.RecalculateUnits.pas`, `if U.EnchantmentFlags[EncMysticSurge]`).
+  mysticSurge: versionScopedCarrier({ modern: 'EncMysticSurge', dos: 0x00200000 }, SCOPE_COM_PLUS),
 });
 
 // C02.D. The DOS battle-unit effects do **not** live in the map above, and the separation is the
@@ -3027,6 +3030,49 @@ function modernHasteCastBody(version, marked) {
   };
 }
 
+// C10.d.M. The deterministic statements `SpellMysticSurge.CAS` makes after its draw loop, one list
+// per build. The loop itself writes nothing in the modelled outcome (CLAUDE.md, Deliberate
+// deviations: modern Mystic Surge's random draws are not modelled), so what follows it reads the
+// record exactly as the compiled store left it. Every statement here writes the base unit
+// (`ABase=1`, `MASTER.CAS~"ABase=1;"`), and none recalculates (`Scripts.TXT`, the
+// `SET*ENCHANTMENTFLAG` entry: "executing this will NOT trigger unit stat recalculation").
+//
+// Warlord's third statement, the Doom Mastery Chaos Channels completion
+// (`SpellMysticSurge.CAS~",GEDoomMastery)>0)"`), is not a step: its first operand is the owner's
+// `GEDoomMastery`, which no input states. Its second operand reads the generic `EncCC*` flags,
+// which no modelled writer sets before this position, so the statement is false over every record
+// the qualified domain admits; `mysticSurgeScriptTail` (`cast_execution.js`) halts if that ever
+// stops holding, and `modernC10dRefusals` keeps a card marking a Chaos Channels outcome beside it
+// out of the qualified domain.
+function modernMysticSurgeScriptTailSteps(version, cast) {
+  if (isBaseCoM2Version(version)) {
+    return [
+      // PROVENANCE[mysticSurge:script:noHeal]: UNVERIFIED versions=com2_1.05.11; gap=the write is the script's last, unconditional line, `CoM2 1.05.11 base/SpellMysticSurge.CAS~"SETCOMBATENCHANTMENTFLAG TU,EncNoHeal,ABase,1"`, reached after the draw loop in every run, and what is unreconstructed is that the compiled cast's RunScript(ImportedI32($708914)) at $5CA001 runs this script, which MODDING.INI MysticSurgeScript=SpellMysticSurge names but no reconstruction binds (F349); pointer=Reference docs/Script source/CoM2 1.05.11 base/SpellMysticSurge.CAS
+      statStep({ id: 'mysticSurge:script:noHeal', phase: 'buffs',
+        sourceId: 'mysticSurge', sourceLabel: 'Mystic Surge: script No Heal',
+        writes: ['CombatEnchantmentFlags'], recordValues: true,
+        when: () => !!cast.mysticSurge,
+        apply: u => { u.CombatEnchantmentFlags.EncNoHeal = true; } }),
+    ];
+  }
+  if (isWarlordVersion(version)) {
+    return [
+      // The script reads the three generic flags; the record carries the two material ones as the
+      // weapon and armour material fields (`transmuteEquipment:materials` gives the equivalence),
+      // which is also what `transmuteEquipment:materialGrant` reads for the same pair.
+      // PROVENANCE[mysticSurge:script:transmute]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the gate and write are the script's own post-loop block, `SpellMysticSurge.CAS~"%AND (GETENCHANTMENTFLAG(TU,EncTransmuteEquipment,ABase)=0)"`, and what is unreconstructed is that the compiled cast's RunScript(ImportedI32($708914)) at $5CA001 runs this script, which MODDING.INI MysticSurgeScript=SpellMysticSurge names but no reconstruction binds (F349); pointer=Reference docs/Script source/Warlord 1.5.12.9/SpellMysticSurge.CAS
+      statStep({ id: 'mysticSurge:script:transmute', phase: 'buffs',
+        sourceId: 'mysticSurge', sourceLabel: 'Mystic Surge: script Transmute Equipment',
+        writes: ['EnchantmentFlags'], recordValues: true,
+        when: u => !!cast.mysticSurge && u.weaponMaterial === 'adamantium'
+          && u.armorMaterial === 'orihalcon' && !u.EnchantmentFlags.EncTransmuteEquipment,
+        apply: u => { u.EnchantmentFlags.EncTransmuteEquipment = true; } }),
+    ];
+  }
+  throw new Error(`modernMysticSurgeScriptTailSteps: ${version} ships no SpellMysticSurge.CAS; `
+    + 'expected com2_1.05.11 or com2_warlord_1.5.12.9 (Calculator/stats_identity.js)');
+}
+
 function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
   const isWarlord = isWarlordVersion(version);
   const isCoM2 = isModernVersion(version);
@@ -3334,11 +3380,19 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
     // OR. This carrier write is deterministic; the helper that precedes it performs opaque random
     // grants and is represented by the executor boundary, not by sampling or inventing outcomes.
     // Flat execution uses this same native carrier so every CoM 1 consumer has one record source.
-    // PROVENANCE[mysticSurge:cast]: UNVERIFIED versions=com_6.08; gap=F328 proves CoM 1 record 94's player admission, opaque random-grant helper, battle-layer 0x00200000 store and named constructor-before-battlefield continuation, but the helper's RNG range/distribution/termination and automatic/AI selection remain unreconstructed; pointer=Reference docs/DOS reconstructed/F328.evidence.md
-    ...(isCoM1 ? [statStep({ id: 'mysticSurge:cast', phase: 'buffs',
-      sourceId: 'mysticSurge', sourceLabel: 'Mystic Surge', writes: ['enchantments'],
+    // C10.d.M: the modern builds store `EncMysticSurge` in `BaseUnits[].CombatEnchantmentFlags`,
+    // the compiled group-1 combat store at $5C9FD3, before `SpellMysticSurge.CAS` runs. The flat
+    // path writes the same carrier, so both paths' consumers read one record source.
+    // PROVENANCE[mysticSurge:cast]: UNVERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F328 proves CoM 1 record 94's player admission, opaque random-grant helper, battle-layer 0x00200000 store and named constructor-before-battlefield continuation, but the helper's RNG range/distribution/termination and automatic/AI selection remain unreconstructed. On the modern builds the group-1 combat store at $5C9FD3 (F250.2.combat.reconstruction.md) writes BaseUnits[].CombatEnchantmentFlags[32] for spells.ini [94] and then runs the MysticSurgeScript, the binding of ImportedI32($708914) to that script handle is F349's and unreconstructed, and a marked modern card assumes the requested cast landed; pointer=Reference docs/Caster binary/F250.2.combat.reconstruction.md
+    ...(isCoM1 || isCoM2 ? [statStep({ id: 'mysticSurge:cast', phase: 'buffs',
+      sourceId: 'mysticSurge', sourceLabel: 'Mystic Surge',
+      writes: [isCoM2 ? 'CombatEnchantmentFlags' : 'enchantments'],
       recordValues: true, when: () => !!cast.mysticSurge,
-      apply: u => { u.enchantments = (u.enchantments | 0x00200000) >>> 0; } })] : []),
+      apply: u => {
+        if (isCoM2) u.CombatEnchantmentFlags.EncMysticSurge = true;
+        else u.enchantments = (u.enchantments | 0x00200000) >>> 0;
+      } })] : []),
+    ...(isCoM2 ? modernMysticSurgeScriptTailSteps(version, cast) : []),
     // Bless joined them in F244.3g, and for the fifth time the mechanism forced it: the owned
     // Marionette's Life-ascension arm writes `SETENCHANTMENTFLAG(U,EncBless,1,1)`, so `bless`
     // became a record field, and its only control is a cast enchantment with no `template` row —

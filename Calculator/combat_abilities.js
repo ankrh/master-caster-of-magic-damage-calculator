@@ -1430,9 +1430,22 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
     || (() => hasAbil(abilities, 'mysticSurge'));
   if (hasAbil(abilities, 'mysticSurge') || identityPredicates.emitMysticSurgeStep) {
     // PROVENANCE[mysticSurge]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:8:185c85844cf35c344b38d022 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:9:de8c9dc3bc0bf7ec94ba9028
-    abilityStep('mysticSurge', 'c', { ...beforeHolyArmor, writes: ['def', 'res'],
+    // C10.d.M: on the modern builds the same block also sets `U.EnchantmentFlags[EncMagic]` and
+    // `U.CombatEnchantmentFlags[EncNoHeal]` ($005A016D..$005A0420), the second of which is what
+    // `c:noHealConversion` reads immediately below. Its combat movement, `Displayrace` and
+    // `attackflags.mysticsurge` writes are not record fields here; the published `mysticSurge`
+    // ability carries the last (`stats.js`).
+    const modernSurge = isModernVersion(version);
+    abilityStep('mysticSurge', 'c', { ...beforeHolyArmor,
+      writes: modernSurge ? ['def', 'res', 'EnchantmentFlags', 'CombatEnchantmentFlags'] : ['def', 'res'],
       when: (u, runCtx) => mysticSurgePresentAt(u, runCtx),
-      apply: u => { u.def += 2; u.res -= 2; } });
+      apply: u => {
+        u.def += 2; u.res -= 2;
+        if (modernSurge) {
+          u.EnchantmentFlags.EncMagic = true;
+          u.CombatEnchantmentFlags.EncNoHeal = true;
+        }
+      } });
   }
 
   // Artificer retort (Warlord): mechanical units gain +1 melee, +1 ranged,
