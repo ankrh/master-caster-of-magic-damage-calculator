@@ -54,3 +54,50 @@ Every `IF … THEN` condition in the two modern builds' shipped scripts whose `(
 | `UnitCalcPre.CAS`:1567 | -1 | yes | `IF (GETSTAT(U,SRace,1)=RCGoblin) )` |
 | `UnitCalcPre.CAS`:1611 | +1 | yes | `IF ( (C=0) %OR ( (C>0) %AND ( CITYRACE(C) <> HOMERACE(W) ) ) %AND ( GETSTAT(U,SRace,1) = HOMERACE(W) )` |
 | `UnitCalcPre.CAS`:1821 | +1 | yes | `IF ( (RETORT(W,Tactician)>0) %OR ( (SCORINGOPTION(SKhanTheConqueror)=1) %AND (W=NeutralPlayerID) )` |
+
+## Readings (F374)
+
+Where the unmatched bracket falls, found by counting each condition above left to right: every surplus `)` (Δ < 0) is the last character before `THEN`; the balanced prefix is the whole condition bar that `)`. Every missing `)` (Δ > 0) is an open group still unclosed at `THEN`.
+
+Candidate readings:
+
+- **A** — a missing `)` is supplied at the end of the condition; a surplus final `)` is ignored.
+- **F** — the condition evaluates false: `THEN` skipped, `ELSE` (if any) runs.
+- **S** — the `IF` statement is abandoned, neither branch runs, execution continues after it.
+- **H** — the script halts.
+- **T** — the condition evaluates true (considered only where it changes a verdict).
+
+For each Δ > 0 line, the author's evident closing point (inside an `%AND` chain, an `%OR` chain, or at the end) gives the same value as closing at `THEN`, under `Scripts.TXT`:57-58: "Operator priority doesn't exist. Processing is from the left to right but does use recursion." Lines marked † depend on that left-to-right reading.
+
+H would stop the named script at every pass through the line, including `UnitCalcPre.CAS` for every Divine Protection unit and `AIBuilding.CAS` for every Library; it is not repeated per line. "Intent" is what the surrounding script evidently does with the branch.
+
+| Script:line | Intent | A | F / S |
+|---|---|---|---|
+| CoM2 `AIProd.CAS`:210; Warlord `AIProd.CAS`:1368 | AI unit priority +3 (and ore multipliers) where the city has an Alchemists' Guild and no Evil Presence | intended | bonus never applies |
+| CoM2 `AIRes.CAS`:44; Warlord `AIRes.CAS`:49 | +150 research priority when the spell is Lycanthropy/Giant Spiders/Gargoyles **and** (one of them known, or turn ≥ 75) | intended: the unclosed `%AND ((` group closes at the end | never |
+| CoM2 `EcoRes.CAS`:56 | Altar of Peace counts contacted, undefeated other wizards and averages relations (:55-62) | intended | K = 0, so J = 12 flat |
+| Warlord `AIBuilding.CAS`:120, :133, :167, :177, :189, :198 | Uranus' Blessing city: +3 priority (and `PowerPrio`) | intended | never |
+| `AIProd.CAS`:622 | "need better ship": Sawmill/Ship Yard for MIL > 85, Dock, no Ship Yard, not Lizardman/Hawkman | intended (`%AND` chain) | never |
+| `AIProd.CAS`:852, :896 | Dark Elf / Troll AI builds a Shrine when it has none | intended | never |
+| `AISSpell.CAS`:842 | AI picks Fate Mastery when `PICKRDEATH > 0` **and** (Militarist, Expansionist, Chaotic, or Chaos+Sorcery books > 3) | intended | never |
+| `COSpell.CAS`:56 | Budding clone copies the original's Children of the Mother bonus (`SMultiLabel` 12) | intended | never copied |
+| `COSpell.CAS`:669 † | Persuasive Whisperer save penalty 2 when the caster is the wizard with Charismatic, or a unit with Charmed | intended: `(A %AND B) %OR (C %AND D)` | penalty never |
+| `CombatEndTurn.CAS`:182 | Night of Death ends when any companion death global is gone (:183-190) | intended | never ends here |
+| `CombatEndTurn.CAS`:212 | Trapped clears when `SEnabler` runs out | intended | never clears |
+| `DisAbil.CAS`:418, :584 | Berserk ability line; type-350 goblin count | intended | line / count never |
+| `DisAbil.CAS`:862, :863 | ore level for the Mithril/Adamantium upgrade lines | intended | ORELEVEL stays 0 |
+| `DisAbil.CAS`:1399, :1406 | Tactical / Terrain Advantage line | intended | neither line |
+| `EcoFood.CAS`:89, `EcoGold.CAS`:89, `EcoPower.CAS`:104, `EcoProd.CAS`:116, `EcoRes.CAS`:89 | `GOTO "DIFFERENTPLANE"` when fortress and city planes differ | intended | a city on the other plane takes the same-plane distance path |
+| `EcoProd.CAS`:43 | Heat Power Engine +3 with coal access | intended | never |
+| `EndofCombat.CAS`:829 † | `SR = 0` when the winner is not a Specialist **and** holds fewer than 6 retorts | **fits badly**: left to right, A reads `((Spec = 0) %AND sum) < 6`; the intent needs a missing `(` before `((RETORT`, not an ignored `)` | F: `SR = 1` always; S: `SR` unset |
+| `OLSpell.CAS`:802 | Doom Mastery: all three Chaos Channels flags; otherwise copy the overland CC flags to the generic layer (:808-811) | condition is `HASGLOBAL(W,GEDoomMastery)`; with Doom Mastery absent, `ELSE` (:808-811) | F: `ELSE`; S: neither branch, then `GOTO "ENDOFOLSPELL"` (:813); T: `THEN` (:803-806) |
+| `ProdCost.CAS`:155, :198 | skip the Troll/Rakshasa ship and Crysx-engine cost blocks for other races/units | intended | the `GOTO` is never taken, so every unit enters the block |
+| `UnitCalc.CAS`:134 | hero +40 max MP for an Archmage with Archmage's Mentorship | intended | never |
+| `UnitCalc.CAS`:626 | `GOTO "TACTICIANEFFECT"` for a Tactician or Khan-scoring neutral | intended | such units take the non-Tactician terrain branch |
+| `UnitCalcPre.CAS`:881 | Divine Protection grants Lucky when absent | intended | no Lucky (Death Immunity at :880 still set) |
+| `UnitCalcPre.CAS`:1197 | opponent Doom Mastery: a unit with any Warp Creature flag gets all three; unreachable with Doom Mastery absent (:1195) | intended | never |
+| `UnitCalcPre.CAS`:1567 | Goblin Pox: goblins −1, others −3 (`ELSE`, :1574-) | intended | F: goblins take −3 (inverted); S: no penalty at all |
+| `UnitCalcPre.CAS`:1611 † | Lord Protector: (no city, or a city of another race) **and** the unit is of the home race | intended: `((C=0) %OR X) %AND Y` | never |
+| `UnitCalcPre.CAS`:1821 | Tactician / Khan-scoring neutral: First Strike, +1 attack, +1 defense | intended | never |
+
+A gives the evident intent on every line except `EndofCombat.CAS`:829, whose misfit is the evaluation order rather than the bracket. F and S remove a named feature on most lines and invert Goblin Pox. Outside this list, other statements carry unbalanced brackets too (for example `COSpell.CAS`:58-59, which also lack `;`, and `DisAbil.CAS`:413); they are not scanned here.

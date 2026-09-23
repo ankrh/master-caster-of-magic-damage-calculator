@@ -531,8 +531,9 @@ decision above, which C04.M implements pending the user's answer:
   statement differ. Over the qualified domain it is inert only if the line does not reach the THEN
   writes, which would add the other two outcomes to every Warlord cast. Apotheosis's overland clear
   is the only reader that tells the layers apart, so a Warlord card marking Apotheosis beside a CC
-  mark stays flat. F374 rules the reading of unbalanced lines by intended behaviour instead of a
-  reconstruction; F375 models this arm under it.
+  mark stays flat. The reading of unbalanced lines is ruled by intended behaviour instead of a
+  reconstruction (proposed by F374; `Script source/Unbalanced IF conditions.md`, Readings); F375
+  models this arm under it.
 - *Base CoM2 Flying.* The helper's `BaseUnits.flying` is the byte `LoadUnitsINI` fills from the
   template's `Flying` key (`Caster binary/F273.1e.reconstruction.md`, offset `BC`). Both modern
   builds offer the Flying control, which a roster card locks to that row, and the cast program's

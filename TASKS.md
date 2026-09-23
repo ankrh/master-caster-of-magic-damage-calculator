@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F374** | Rule how the script interpreter reads an `IF` condition with a missing or extra `)`, chosen to give the most meaningful in-game behaviour across the listed lines. Category: decision. |
 | 2 | **F375** | Warlord `OLSpell.CAS` `SChaosChannels` under F374's rule: Apotheosis beside a Chaos Channels mark goes native. Needs F374. Category: faithfulness. |
 | 3 | **F376** | Re-check the calculator-modelled unbalanced `IF` lines against F374's rule. Needs F374. Category: faithfulness. |
 | 4 | **F377** | Modern Mislead/Liability [230] admission runs the target tail and `CombatSpellEffect` immunity checks. Category: faithfulness. |
@@ -405,10 +404,6 @@ Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c c
 ## F367 — Warlord Baray city control
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Low priority. The Baray grants Water Walking at type-219 creation and to city defenders; no control states it. Source: `.reviews/F343/REPORT.F343.md`, filing C.
-
-## F374 — interpretation rule for unbalanced `IF` brackets
-
-Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-23b closing block (`.reviews/SEQ-2026-09-23b/REPORT.SEQ-2026-09-23b.md`). Category: **decision**. Three CoM2 and 39 Warlord `.CAS` `IF` conditions have a missing or extra `)`; the list is `Reference docs/Script source/Unbalanced IF conditions.md`. The user ruled against reconstructing the interpreter: "make a task to guess the interpretation rules that would best reproduce the subjectively most meaningful in-game behavior. The developers have probably tested the scripts and found them working in-game". For each listed line, state the candidate readings (e.g. an auto-closed bracket, a stray `)` ignored, the statement abandoned) and which gives the behaviour the surrounding script evidently intends. Propose the rule or rules that best fit all lines, with the lines each rule fits badly, as a CLAUDE.md ruling via `PROPOSALS.md`. Implements nothing.
 
 ## F375 — Warlord `OLSpell.CAS` `SChaosChannels` under the bracket rule
 
