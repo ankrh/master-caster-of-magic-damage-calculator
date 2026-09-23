@@ -456,6 +456,25 @@ definePresets({
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.350, sdDmgToB: 0.477 },
   },
+  // F369. [131]'s own `ValidUnitSpellTarget` arm (F368 C21, $0053E477) reads the permanent
+  // `BaseUnits` Illusion Immunity byte. Warlord's region-d To-Hit is the one number the cast's
+  // admission moves on a target that already has the immunity, so the pair below is Warlord's.
+  trueSightRefusedByInnateIllusionImmunityWarlord: {
+    desc: 'F369. True Sight [131] on an attacker with innate Illusion Immunity: the slot\'s own arm refuses a target whose permanent record already carries the byte (SPTAlreadyHasAbility, F368 C21), so EncTrueSight is never stored and `d:trueSight` adds no 5 points of ranged To Hit. Ranged 1 at the base 30% against defense 0 → 0.300. Admitting the cast gives 0.350, the trueSightRangedToHitWarlord number.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', modernAttacks: { ranged: { strength:1, type:'magic' } }, hp:10, abilities: { trueSight: true, illusionImmunity: true } },
+    b: { race: 'Barbarian', atk:0, def:0, hp:10 },
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+  },
+  trueSightAdmittedBesideCalculatedUndeadWarlord: {
+    desc: 'F369. The layer the arm reads. Innate Undead gives the calculated record Illusion Immunity (`c:undead:immunities`), and that byte stands when True Sight is attempted, but [131]\'s arm reads the permanent BaseUnits byte, which is clear, so the cast is admitted and `d:trueSight` adds its 5: ranged 1 at 35% → 0.350. Reading the calculated record would refuse it and give 0.300. vertigoRefusedByCalculatedUndeadCoM2 is the curse whose admission reads that calculated byte.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', modernAttacks: { ranged: { strength:1, type:'magic' } }, hp:10, abilities: { trueSight: true, undead: true, enchantment_undead: false } },
+    b: { race: 'Barbarian', atk:0, def:0, hp:10 },
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.350, sdDmgToB: 0.477 },
+  },
   trueSightBreathUnaffectedWarlord: {
     desc: 'True Sight (Warlord) writes SToRanged only: melee 1 and fire breath 1 both stay at 30% → 0.3 + 0.3 = 0.6. If the bonus reached the Breath channel the breath would hit at 35% and give 0.650.',
     version: V_WARLORD,

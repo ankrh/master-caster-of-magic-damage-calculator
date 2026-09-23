@@ -516,6 +516,17 @@ definePresets({
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { resistMagic: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 4.583, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 3.000, sdIrrDmgToB: 4.583 },
   },
+  // F369. [41]'s own `ValidUnitSpellTarget` arm (F368 C13, $0053E12E). A calculated Magic
+  // Immunity stops every realm resistance roll, so on its own it hides the +5 either way; only
+  // Warlord's Hierophany, which clears the calculated byte later and leaves the permanent one,
+  // lets a number see whether the cast was admitted.
+  resistMagicRefusedByInnateMagicImmunityWarlord: {
+    desc: 'F369. Resist Magic [41] on an innately Magic-Immune defender, then Hierophany. The arm refuses Resist Magic on the permanent BaseUnits Magic Immunity byte (SPTAlreadyHasMaxResistance, F368 C13), and Hierophany, a later debuff request, clears only the calculated byte (`d:hierophany:immunities`), so Stoning Touch reaches the unit at res 5: effectiveRes 2, fails 80%. Hierophany also halves defense 1 to 0, so the one melee die always lands. E = 0.8*10 + 0.2*1 = 8.200, sd = sqrt(0.8*100 + 0.2*1 - 8.2^2) = 3.600; the melee rider is 1 in every cell and the stoning rider 10 at 80%, which bound the capped total rather than sum to it. Admitting Resist Magic gives res 10, effectiveRes 7, 30%: 3.700, sd 4.124.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { stoningTouch: -3 } },
+    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { resistMagic: true, hierophany: true, magicImmunity: true, enchantment_magicImmunity: false } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.200, sdDmgToB: 3.600, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
+  },
   magitekScienceResistMagicWarlord: {
     desc: 'Resist Magic from Magitek Material Science rather than from a cast: the two spans on PROVENANCE[magitekScience] (combat_abilities.js) both write SETENCHANTMENTFLAG(U,EncResistMagic,...,1), the permanent selector, on an Armorclad unit. C01.M moved training:magitekScience onto that carrier, and this row is what makes the move falsifiable — the corpus had no Magitek fixture at all, so leaving the step on the scalar would have deleted the grant in silence once the modern projection began reading the carrier. res 5+5=10, stoningTouch -3 → effectiveRes 7, 30% → 3.000, sd 4.583. Drop the Magitek reform and res stays 5 → 8.000. The unit is Mechanical and Armorclad, so its defense is 1+6=7, which the 1-die melee cannot reach either way.',
     version: V_WARLORD,

@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 2 | **F369** | Re-check the modern admissions already qualified without their own single-spell arm (slots 2, 41, 44, 93, 99, 131, 164, 229) against F368. Needs F368. Category: faithfulness. |
 | 3 | **C04.M** | Chaos Channels/Black Channels and granted flags, modern. Exact cells/dependencies/acceptance in the filed plan. Remaining after the 2026-09-23 partial run (`.reviews/C04.M/REPORT.C04.M.md`): the Destiny/Apotheosis pair, blocked on F368's slot-229 arm; and base CoM2 flying roster templates, on which the user ruled 2026-09-23: "For a flying unit that has chaos channels flight, treat as if the enchantment is not checked." |
 | 4 | **C01.M.b** | Modern `enchantment:invisibility` (C2,W). Dual-source; the modern consumer is the blur path (`Units.RecalculateUnits.pas`:1485), a separate closure. Ordered before Magic Immunity because it touches no curse gate. Category: faithfulness. Split out of C01.M. Remaining after the 2026-09-23 partial run: the [62] arm `$0053E4CC..$0053E501` from F368, then qualify `markedAbilities:invisibility`. |
 | 5 | **C01.M.c** | Modern `enchantment:magicImmunity` (C2,W). The record field gates `MAGIC_IMMUNITY_GATED_CURSES`, with eight fixtures depending on that refusal, and it shares a closure clause with `missileImmunity` at three sites (`cast_execution.js`:1517, `:1752`, `:3627`) which must be re-cut rather than added to. Also carries the calculated-record reads for modern curse admission: Magic Immunity and Illusion Immunity are read from the calculated record, which must hold the Undead illusion immunity and the Warlord Hierophany strip (`.reviews/C03.M/REPORT.C03.M.md`, item 7). Category: faithfulness. Split out of C01.M. Remaining after the 2026-09-23 partial run (the calculated-record reads are done): the [69] arm `$0053E2A4..$0053E2D9` from F368, then qualify `markedAbilities:magicImmunity`. |
@@ -428,10 +427,6 @@ Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c c
 ## F367 — Warlord Baray city control
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Low priority. The Baray grants Water Walking at type-219 creation and to city defenders; no control states it. Source: `.reviews/F343/REPORT.F343.md`, filing C.
-
-## F369 — re-check the qualified admissions against their own arms
-
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-23 closing block (`.reviews/SEQ-2026-09-23/REPORT.SEQ-2026-09-23.md`). Category: **faithfulness**. C01.M.b measured that modern admissions for slots 2, 41, 44, 93, 99, 131, 164 and 229 qualify native execution today without their own `ValidUnitSpellTarget` arm. Once F368 reconstructs those arms, check each handler against its arm and fix or narrow what differs. Needs F368.
 
 ## F370 — modern Stoning and Death guards in the curse admission
 

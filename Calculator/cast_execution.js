@@ -3151,7 +3151,8 @@ function continueModernCombatCast(state, routines, request) {
 // `permanent` itself, so each handler keeps its own recorded admission-read order; the caster is
 // read here, after both, where every caller already read it. A handler whose test adds any other
 // term - a group-15 or group-16 target predicate, an immunity, a slot test, a different carrier -
-// does not call this, and no such term is to be added here.
+// does not call this alone, and no such term is to be added here. A slot's own base-ability arm
+// is composed on top by `modernSingleSpellAbilityArm` below.
 function modernGroup1Admission(read, current, permanent, flag, occupiedReason,
   admittedReason = 'friendly group-1 target with an empty cast source') {
   if (typeof flag !== 'string' || !flag) {
@@ -3162,6 +3163,44 @@ function modernGroup1Admission(read, current, permanent, flag, occupiedReason,
   }
   const present = permanent.OverlandEnchantmentFlags[flag] || permanent.CombatEnchantmentFlags[flag];
   return { admitted: !present, reason: present ? occupiedReason : admittedReason };
+}
+
+// F369: the single-spell arms of `ValidUnitSpellTarget` that a qualified modern group-1 handler
+// has to carry beside the group-1 test, from `Reference docs/Caster binary/F368.evidence.md`
+// (C13, C14, C20, C21, C22). Each refuses when one byte of the **permanent** `BaseUnits` record is
+// set, so an innate ability refuses the cast and a calculated grant (Undead's Illusion Immunity,
+// Hillfort's Missile Immunity, an admitted Guardian Wind) does not. Each arm sits after A1 and A6
+// in address order and the routine returns the last refusal written, so an arm that fires names
+// the result even when the owner or cast-source test also refused. Slots 62 and 69 read the same
+// kind of byte and belong to C01.M.b and C01.M.c; their handlers stay unqualified until those rows.
+const MODERN_SINGLE_SPELL_ABILITY_ARMS = Object.freeze({
+  resistMagic: Object.freeze({ slot: 41, field: 'magicimmunity',
+    code: 'SPTAlreadyHasMaxResistance', site: '$0053E12E' }),
+  guardianWind: Object.freeze({ slot: 44, field: 'missileImmunity',
+    code: 'SPTAlreadyHasAbility', site: '$0053E169' }),
+  immolation: Object.freeze({ slot: 99, field: 'immolation',
+    code: 'SPTAlreadyHasAbility', site: '$0053E439' }),
+  trueSight: Object.freeze({ slot: 131, field: 'illusionimmunity',
+    code: 'SPTAlreadyHasAbility', site: '$0053E477' }),
+  fear: Object.freeze({ slot: 164, field: 'fear',
+    code: 'SPTAlreadyHasAbility', site: '$0053E4B5' }),
+});
+function modernSingleSpellAbilityArm(key, permanent, admission) {
+  const arm = MODERN_SINGLE_SPELL_ABILITY_ARMS[key];
+  if (!arm) {
+    throw new Error(`modern single-spell arm: '${key}' is not one of `
+      + `${Object.keys(MODERN_SINGLE_SPELL_ABILITY_ARMS).join(', ')} (Calculator/cast_execution.js)`);
+  }
+  if (!requiredCastField(permanent, arm.field, 'BaseUnits')) return admission;
+  return { admitted: false,
+    reason: `spell ${arm.slot} refuses permanent ${arm.field} (${arm.code}, ${arm.site})` };
+}
+// The coverage evidence of a marked cell whose admission carries one of the arms above.
+function withSingleSpellArmEvidence(version, cellKey, evidence) {
+  const [category, key] = cellKey.split(':');
+  return isModernVersion(version) && category === 'markedAbilities'
+    && key in MODERN_SINGLE_SPELL_ABILITY_ARMS
+    ? `${evidence}; Reference docs/Caster binary/F368.evidence.md` : evidence;
 }
 
 // COSpell's SRust arm clears the permanent aggregate after its own resistance test. The
@@ -4743,9 +4782,11 @@ function buildUnitCastProgram(version) {
         admit: (state, request, read) => {
           const permanent = read('persistent', 'units')[0];
           const current = read('calculated', 'units')[0];
-          return modernGroup1Admission(read, current, permanent, enchantment,
-            'overland or combat cast source already occupied',
-            'friendly group-1 target with an empty cast source; innate ability does not refuse the cast');
+          // F369: the innate ability does refuse the cast, through the slot's own arm (F368
+          // C20 for [99], C22 for [164]); only a calculated grant does not.
+          return modernSingleSpellAbilityArm(key, permanent,
+            modernGroup1Admission(read, current, permanent, enchantment,
+              'overland or combat cast source already occupied'));
         }, writeRoutine: `${key}.write`,
         continue: (state, request) => continueModernCombatCast(state, routines, request),
       };
@@ -5623,8 +5664,11 @@ function buildUnitCastProgram(version) {
         if (modern) {
           const current = read('calculated', 'units')[0];
           const permanent = read('persistent', 'units')[0];
-          return modernGroup1Admission(read, current, permanent, field.modern,
+          const admission = modernGroup1Admission(read, current, permanent, field.modern,
             `${key} already occupies an overland or combat source`);
+          // F369: True Sight [131] alone of the four has its own arm (F368 C21).
+          return key in MODERN_SINGLE_SPELL_ABILITY_ARMS
+            ? modernSingleSpellAbilityArm(key, permanent, admission) : admission;
         }
         return dosThreeCarrierAdmission(read, field.dos, { ...DOS_THREE_CARRIER_REASONS,
           present: `${key} already present on a permanent, item or battle carrier` });
@@ -5738,8 +5782,9 @@ function buildUnitCastProgram(version) {
   // `SETCOMBATENCHANTMENTFLAG(TU,Enc…,1,1)` — and what the ordinary recalculation then merges
   // into the aggregate every consumer reads.
   //
-  // Two admissions, by group: group 1 is the friendly unit buff with no target predicate, and
-  // group 15 adds the permanent-Fantastic refusal stated at the scope helper above.
+  // Two admissions, by group: group 1 is the friendly unit buff with no group target predicate,
+  // and group 15 adds the permanent-Fantastic refusal stated at the scope helper above. Guardian
+  // Wind's [44] slot adds its own arm (F369).
   if (modern) {
     const modernC08Marked = { guardianWind: true, flameBlade: true,
       // F282: Warlord's alone, on the same gate `modernC08KeyInScope` applies.
@@ -5761,18 +5806,23 @@ function buildUnitCastProgram(version) {
             return { admitted: false, reason: 'current owner is not the caster' };
           }
           // Only Flame Blade is group 15. Guardian Wind ([44]) and Fiery Fury ([86]) are group 1,
-          // the friendly unit buff with no target predicate, so a permanently Fantastic target
+          // the friendly unit buff with no group target predicate, so a permanently Fantastic target
           // does not refuse them — which is why F281 had to settle the combat-summon record first.
           if (key === 'flameBlade' && permanent.fantastic) {
             return { admitted: false, reason: 'group 15 rejects permanent Fantastic' };
           }
           const present = permanent.OverlandEnchantmentFlags[modernField]
             || permanent.CombatEnchantmentFlags[modernField];
-          return { admitted: !present, reason: present
+          const admission = { admitted: !present, reason: present
             ? `${key} already occupies an overland or combat source`
             : key === 'flameBlade'
               ? 'friendly non-Fantastic group-15 target with an empty cast source'
               : 'friendly group-1 target with an empty cast source' };
+          // F369: Guardian Wind [44] alone of the three has its own arm (F368 C14). The owner
+          // refusal above returns early; the arm is later in address order and would overwrite
+          // its code, but both refuse, so only the reason differs.
+          return key in MODERN_SINGLE_SPELL_ABILITY_ARMS
+            ? modernSingleSpellAbilityArm(key, permanent, admission) : admission;
         },
         writeRoutine: `${key}.write`,
         continue: (state, request) => continueModernCombatCast(state, routines, request),
@@ -6410,8 +6460,9 @@ function buildUnitCastProgram(version) {
   //
   // Both modern builds are in this block and nothing in it is per-build: `spells.ini` [41] is
   // identical in the two files, so one admission serves both. The gate is that row's
-  // `SpellTypeGroup=1` - the friendly unit buff with no target predicate - so the tests are
-  // ownership and cast-source occupancy and nothing else. There is no DOS clause beside it:
+  // `SpellTypeGroup=1` - the friendly unit buff with no group target predicate - so the group
+  // tests are ownership and cast-source occupancy, and [41]'s own arm adds the permanent Magic
+  // Immunity refusal (F369, `modernSingleSpellAbilityArm`). There is no DOS clause beside it:
   // `enchantment:resistMagic` is offered on all five builds but C01.D owns the DOS cell, and the
   // three DOS engines keep the scalar route until it is built.
   if (modern) {
@@ -6433,8 +6484,11 @@ function buildUnitCastProgram(version) {
           }
           const current = read('calculated', 'units')[0];
           const permanent = read('persistent', 'units')[0];
-          return modernGroup1Admission(read, current, permanent, field.modern,
+          const admission = modernGroup1Admission(read, current, permanent, field.modern,
             `${key} already occupies an overland or combat source`);
+          // F369: Resist Magic [41]'s own arm (F368 C13). Invisibility's [62] arm is C01.M.b's.
+          return key in MODERN_SINGLE_SPELL_ABILITY_ARMS
+            ? modernSingleSpellAbilityArm(key, permanent, admission) : admission;
         },
         writeRoutine: `${key}.write`,
         continue: (state, request) => continueModernCombatCast(state, routines, request),
@@ -7218,7 +7272,8 @@ function qualifyUnitCastInputs(input, program) {
           reason: 'ValidUnitSpellTarget arm for spell 62 ($0053E4CC..$0053E501, 13 instructions) '
             + 'is unreconstructed, so the [62] admission is not proven complete',
           evidence: modernC01Evidence(input.version, key) }
-        : { implemented: true, evidence: modernC01Evidence(input.version, key) };
+        : { implemented: true, evidence: withSingleSpellArmEvidence(input.version, cell.key,
+          modernC01Evidence(input.version, key)) };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC10aKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C10.a.M. Each build's own `spells.ini` [77] supplies the group (1, the friendly unit buff
@@ -7392,7 +7447,7 @@ function qualifyUnitCastInputs(input, program) {
       // the group's gate reads. F282's Fiery Fury needs no special case: its combat cast is
       // engine-native, so the record plus F264.1 is its whole evidence too.
       program.coverage[cell.key] = { implemented: true,
-        evidence: modernC08Evidence(input.version) };
+        evidence: withSingleSpellArmEvidence(input.version, cell.key, modernC08Evidence(input.version)) };
     } else if (cell.category === 'markedAbilities'
         && modernC11KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C11.M. Each key's `spells.ini` record supplies the group and casting location, F264.1
@@ -7559,7 +7614,7 @@ function qualifyUnitCastInputs(input, program) {
           : /^(?:markedAbilities:(?:resistElements|elementalArmor))$/.test(cell.key)
           || (['records', 'publication'].includes(cell.key) && (input.markedAbilities?.resistElements || input.markedAbilities?.elementalArmor
             || input.markedAbilities?.bless || input.markedAbilities?.holyArmor || input.markedAbilities?.invulnerability))
-          ? elementalEvidence : evidence,
+          ? elementalEvidence : withSingleSpellArmEvidence(input.version, cell.key, evidence),
         ...(cell.key === 'externalScope' && isWarlordVersion(input.version)
           && input.markedAbilities?.sanctify ? {
             evidence: evidence + '#cleanup-and-world-validity-boundary',

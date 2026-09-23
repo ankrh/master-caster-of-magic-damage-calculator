@@ -3924,16 +3924,30 @@ function runCastExecutionChecks(ctx) {
         innateAbilities: { [key]: true }, markedAbilities: { [key]: true } });
       const result = ctx.deriveUnitStats(supplied);
       assertEqual(result.castExecution.mode, 'cast', `${version}/${key}: dual-source domain is qualified`);
-      assert(result.castExecution.admissions.find(event => event.kind === 'admission').admitted,
-        `${version}/${key}: innate ability and Fantastic do not refuse group 1`);
+      // F369: the slot's own `ValidUnitSpellTarget` arm (F368 C20 [99], C22 [164]) refuses a
+      // target whose permanent record already carries the ability, so the innate half refuses
+      // the cast. The calculated field still reaches consumers from the innate bit.
+      const innateAdmission = result.castExecution.admissions.find(event => event.kind === 'admission');
+      assert(!innateAdmission.admitted && innateAdmission.reason.startsWith(`spell ${key === 'fear' ? 164 : 99} refuses permanent ${key}`),
+        `${version}/${key}: the innate ability refuses the cast through the slot's own arm`);
       assert(result.abilities[key], `${version}/${key}: calculated field reaches consumers`);
       const program = ctx.buildUnitCastProgram(version);
-      const state = ctx.createCastState(version, program.prepare(supplied));
-      const request = ctx.unitCastRequests(supplied)[0];
+      const refusedState = ctx.createCastState(version, program.prepare(supplied));
+      ctx.executeCastRequests(refusedState, program, ctx.unitCastRequests(supplied));
+      assert(!refusedState.persistent.units[0].CombatEnchantmentFlags[flag],
+        `${version}/${key}: the refused cast writes no source`);
+      // A permanent-Fantastic target with no innate ability is admitted: group 1 has no target
+      // class, and the arm reads the ability byte alone.
+      const castInput = { ...supplied, innateAbilities: {} };
+      const castResult = ctx.deriveUnitStats(castInput);
+      assert(castResult.castExecution.admissions.find(event => event.kind === 'admission').admitted,
+        `${version}/${key}: Fantastic does not refuse group 1`);
+      const state = ctx.createCastState(version, program.prepare(castInput));
+      const request = ctx.unitCastRequests(castInput)[0];
       ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
       assertEqual(state.events.filter(event => event.kind === 'admission' && event.admitted).length, 1,
         `${version}/${key}: repeated cast is refused from its native source carrier`);
-      assert(state.persistent.units[0][key], `${version}/${key}: intrinsic field survives on base record`);
+      assert(refusedState.persistent.units[0][key], `${version}/${key}: intrinsic field survives on base record`);
       assert(state.persistent.units[0].CombatEnchantmentFlags[flag], `${version}/${key}: cast writes separate base source`);
       assert(state.calculated.units[0].EnchantmentFlags[flag], `${version}/${key}: recalculation merges cast source`);
       const innate = ctx.deriveUnitStats({ ...supplied, markedAbilities: {} });
@@ -3956,13 +3970,15 @@ function runCastExecutionChecks(ctx) {
       if (key === 'immolation') {
         assert(!castOnly.persistent.units[0].coldImmunity && castOnly.calculated.units[0].coldImmunity,
           `${version}: cast Cold Immunity belongs only to the calculated record`);
-        assert(!innate.abilities.coldImmunity && result.abilities.coldImmunity,
+        assert(!innate.abilities.coldImmunity && castResult.abilities.coldImmunity,
           `${version}: innate-only Immolation grants no Cold Immunity; the admitted cast does`);
+        assert(!result.abilities.coldImmunity,
+          `${version}: the cast refused on an innately Immolated unit grants no Cold Immunity (F369)`);
         const grant = castOnly.trace.find(event => event.id === 'immolation:coldImmunity');
         const ability = castOnly.trace.find(event => event.id === 'immolation:enchantment');
         assert(grant && ability && grant.sourceOrder === ability.sourceOrder + 1,
           `${version}: Cold Immunity is a separate immediately following write`);
-        assertEqual(ctx.effectiveDefense(result, version, { coldSpell: true }), 100,
+        assertEqual(ctx.effectiveDefense(castResult, version, { coldSpell: true }), 100,
           `${version}: the published cast grant reaches the cold-spell defense consumer`);
         assertEqual(ctx.effectiveDefense(innate, version, { coldSpell: true }), innate.def,
           `${version}: innate Immolation alone leaves cold-spell defense unchanged`);
@@ -3994,6 +4010,58 @@ function runCastExecutionChecks(ctx) {
     const dos = ctx.deriveUnitStats(baseUnitInput({ version, markedAbilities: { immolation: true } }));
     assert(!dos.abilities.coldImmunity && !dos.statTrace.some(event => event.id === 'immolation:coldImmunity'),
       `${version}: DOS cast Immolation grants no Cold Immunity`);
+  }
+  // F369. The other three qualified group-1 casts whose slot has its own base-ability arm in
+  // `ValidUnitSpellTarget` (F368 C13 [41], C14 [44], C21 [131]). Each arm reads the permanent
+  // record, so the innate ability or a training grant into `BaseUnits` refuses the cast and a
+  // calculated grant of the same field does not. Most outcomes publish no number that differs
+  // (the refused and the admitted cast both leave the field set), so they are asserted here; the
+  // two Warlord cells a number can see are `trueSight*` and `resistMagicRefused*` fixtures.
+  const f369 = (version, innate, marked, over = {}) => ctx.deriveUnitStats(baseUnitInput({ version,
+    atk: 4, def: 2, res: 4, hp: 9, hitChance: 70, ...over,
+    identity: { version, templateId: 50, isHero: false, baseRace: over.race || 'High Men', baseFantastic: false },
+    innateAbilities: innate, markedAbilities: marked }));
+  const f369Admission = (result, key) => {
+    assertEqual(result.castExecution.mode, 'cast', `F369 ${key}: the run is qualified`);
+    return result.castExecution.admissions.find(event => event.kind === 'admission'
+      && event.requestId.includes(`:${key}:`));
+  };
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    for (const [key, innateKey, slot, field] of [
+      ['resistMagic', 'magicImmunity', 41, 'magicimmunity'],
+      ['guardianWind', 'missileImmunity', 44, 'missileImmunity'],
+      ['trueSight', 'illusionImmunity', 131, 'illusionimmunity'],
+    ]) {
+      const refused = f369Admission(f369(version, { [innateKey]: true }, { [key]: true }), key);
+      assert(refused && !refused.admitted
+        && refused.reason.startsWith(`spell ${slot} refuses permanent ${field}`),
+      `${version}/${key}: innate ${innateKey} refuses the cast through slot ${slot}'s own arm`);
+      const admitted = f369Admission(f369(version, {}, { [key]: true }), key);
+      assert(admitted && admitted.admitted, `${version}/${key}: the arm admits a clear permanent byte`);
+    }
+    // The layer: Undead's Illusion Immunity is a calculated write (`c:undead:immunities`), which
+    // Vertigo's calculated read refuses (`vertigoRefusedByCalculatedUndeadCoM2`) and True Sight's
+    // permanent read does not.
+    const undead = f369Admission(f369(version, { undead: true }, { trueSight: true }), 'trueSight');
+    const calculatedRead = (event, field) => event.reads.find(read => read.record === 'calculated'
+      && read.field === 'units').value[0][field];
+    assert(undead && undead.admitted && calculatedRead(undead, 'illusionimmunity'),
+      `${version}: calculated Undead Illusion Immunity, standing at admission, does not refuse `
+      + "True Sight's permanent arm");
+  }
+  {
+    const version = 'com2_warlord_1.5.12.9';
+    // Lava Smelter's grant is a `CreateUnit.CAS` `ABase` write into `BaseUnits`, so it refuses;
+    // Hillfort's is the calculated `d:hillfort` write, so it does not.
+    const lava = f369Admission(f369(version, {}, { guardianWind: true, lavaSmelterMissileImmunity: true },
+      { race: 'Dwarf' }), 'guardianWind');
+    assert(lava && !lava.admitted && lava.reason.startsWith('spell 44 refuses permanent missileImmunity'),
+      `${version}: a Lava Smelter Missile Immunity grant on the permanent record refuses Guardian Wind`);
+    const hill = f369Admission(f369(version, {}, { guardianWind: true, hillfort: true }), 'guardianWind');
+    assert(hill && hill.admitted && hill.reads.find(read => read.record === 'calculated'
+      && read.field === 'units').value[0].missileImmunity,
+    `${version}: Hillfort's calculated Missile Immunity, standing at admission, does not refuse `
+      + "Guardian Wind's permanent arm");
   }
   // F272.3: source ownership, local admission and invocation structure are not
   // distinguishable from published fixture moments or repeated-cast card inputs.
