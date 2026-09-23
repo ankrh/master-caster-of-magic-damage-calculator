@@ -447,3 +447,16 @@ Missing proof: a Method B reconstruction of `$5C4070..$5C4326`, answering exactl
 
 Until then, whether the stated per-mutation marks reach the record Doom Mastery creates is an
 open question, not an equivalence.
+
+C04.M (2026-09-23) adds the cast path's own gaps. Both builds' `spells.ini` [93] is Chaos Channels,
+`SpellTypeGroup=5`, `CastingLocation=1`, with no `EnchantmentID`, so no generic enchantment store
+applies and the overland cast's only writer is the call at `$5C5049`. Its admission in
+`@Spelltargeting@ValidUnitSpellTarget` has two slot-93 arms. The first, `$0053DD31..$0053DD6C`,
+assigns `SPTMustBeNormal` when the permanent `BaseUnits.Fantastic` byte is set (`Caster binary/P2.1.raw.md`
+around `$0053DD5B`; inside the F264.1 extent). The second is a gate at `$0053E374` whose body
+`$0053E37E..$0053E40F` (145 bytes) `Caster binary/P2.1.reconstruction.md` records as an external
+fall-through, not reconstructed. The position of the `OverlandSpellEffect=OLSpell` hook call
+relative to `$5C5049` inside `@Spells@SpellEffect` is also unreconstructed; Warlord's
+`OLSpell.CAS!NOTCHAOSCHANNELS!` non-Doom-Mastery arm reads the overland layer, so its effect
+depends on that order and on question 1. A Method B packet for the helper should include the
+`$0053E37E..$0053E40F` body and the `SpellEffect` span from the slot-93 dispatch to the hook call.
