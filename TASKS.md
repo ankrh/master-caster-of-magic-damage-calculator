@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 2 | **F347** | Method B: `ValidUnitSpellTarget` unit-target tail from `$0053E65A` and the output range of `$40495C`. Needed by C03.M and F348. Category: binary reconstruction. |
 | 3 | **E02.a** | Base CoM2 Doom Mastery starting-input boundary. |
 | 4 | **C04.M** | Chaos Channels/Black Channels and granted flags, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 5 | **C01.M.b** | Modern `enchantment:invisibility` (C2,W). Dual-source; the modern consumer is the blur path (`Units.RecalculateUnits.pas`:1485), a separate closure. Ordered before Magic Immunity because it touches no curse gate. Category: faithfulness. Split out of C01.M. |
@@ -347,10 +346,6 @@ refusals 1-3, `.reviews/T06/REPORT.T06.md` refusal). No control states the resea
 stay on the flat path. Evaluate the options - an input stating the research, or a ruling that the
 fresh-unit starting-state convention excludes the end-of-turn pass - and what each moves, and
 present them for a decision. Implements nothing.
-
-## F347 — `ValidUnitSpellTarget` target tail and the random routine range
-
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **binary reconstruction (Method B)**. CoM2 1.05.11 `Caster.exe`: the unit-target tail reached at `$0053E65A` for groups {13,14,16} and slots {5,68,89} (`Caster binary/P2.1.reconstruction.md`:222-229, :243), and the output range of `$40495C`, which Warp Creature draws from. Dossier D40 states the questions. Needed by C03.M (Vertigo, Mind Storm, Warp) and by F348's Warlord Weakness half. Source: `.reviews/C03.M/REPORT.C03.M.md`.
 
 ## F348 — two defects in the migrated modern curse handlers
 

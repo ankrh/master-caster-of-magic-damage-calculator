@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 1000" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <title>F347 — ValidUnitSpellTarget unit-target tail, Immunitycheck, Random and WarpCreatureEffect (CoM2 1.05.11 Caster.exe)</title>
+  <style>
+    .box { fill: #f5f7fb; stroke: #34495e; stroke-width: 1.2; }
+    .gate { fill: #fff8e6; stroke: #b7791f; stroke-width: 1.2; }
+    .write { fill: #e8f6ec; stroke: #2f855a; stroke-width: 1.4; }
+    .opaque { fill: #eeeeee; stroke: #777; stroke-dasharray: 4 3; }
+    .refuse { fill: #fdecec; stroke: #c53030; stroke-width: 1.2; }
+    .key { fill: #fdecec; stroke: #c53030; stroke-width: 2.4; }
+    .h { font-weight: 600; font-size: 14px; }
+    .s { font-size: 11.5px; fill: #333; }
+    .a { stroke: #34495e; stroke-width: 1.3; fill: none; marker-end: url(#ar); }
+    .ad { stroke: #777; stroke-width: 1.2; fill: none; stroke-dasharray: 5 4; marker-end: url(#ar); }
+  </style>
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#34495e"/></marker></defs>
+  <rect width="1180" height="1000" fill="#ffffff"/>
+  <text x="20" y="28" class="h" font-size="17">F347 — unit-target tail of @Spelltargeting@ValidUnitSpellTarget, CoM2 1.05.11 Caster.exe (shared by Warlord 1.5.12.9)</text>
+  <text x="20" y="48" class="s">Evidence: F347.evidence.md. Amber = gate; red = Result write (last write wins); green = record write; grey dashed = opaque / outside F347. No calculator code changed.</text>
+
+  <!-- Pre-tail column -->
+  <text x="20" y="84" class="h">1. Pre-tail arms ($53DB78..$53E5FF) for sp 53 / 67 / 89 / 162</text>
+  <rect x="20" y="96" width="360" height="30" class="box"/>
+  <text x="30" y="116" class="s">Result := SPTValid (0)  $53DB89</text>
+  <rect x="20" y="136" width="360" height="44" class="refuse"/>
+  <text x="30" y="154" class="s">A2: group {13,14,16} or sp {5,67,68,89}, U.owner = w</text>
+  <text x="30" y="170" class="s">→ SPTMustBeEnemy (−14)  $53DC74   [all four spells]</text>
+  <rect x="20" y="190" width="360" height="44" class="opaque"/>
+  <text x="30" y="208" class="s">A5: Nonhero (+$5D) and BU.ishero → −11  $53DF7B</text>
+  <text x="30" y="224" class="s">+$5D = 0 for the four under LC (no NonHero key)</text>
+  <rect x="20" y="244" width="360" height="58" class="refuse"/>
+  <text x="30" y="262" class="s">A6: ef := SpellIDToUnitEnchantment(sp) ($5C2F24)</text>
+  <text x="30" y="278" class="s">BU.Overland/CombatEnchantmentFlags[ef] → −6  $53E09A</text>
+  <text x="30" y="294" class="s">ef = 25 / 14 / 13; Warp −1 (group 5) → skipped</text>
+  <rect x="20" y="312" width="360" height="44" class="refuse"/>
+  <text x="30" y="330" class="s">A8 (sp 89): U.EnchantmentFlags[6],[7],[8] all set</text>
+  <text x="30" y="346" class="s">→ SPTAlreadyHasBuff (−6)  $53E36D</text>
+  <path d="M200,126 L200,136" class="a"/>
+  <path d="M200,180 L200,190" class="a"/>
+  <path d="M200,234 L200,244" class="a"/>
+  <path d="M200,302 L200,312" class="a"/>
+
+  <!-- Immunitycheck -->
+  <text x="20" y="396" class="h">2. @Spelltargeting@Immunitycheck ($53C714), called at $53E602</text>
+  <rect x="20" y="408" width="360" height="92" class="gate"/>
+  <text x="30" y="428" class="s">true iff  w &gt; 0                         ($53C71D)</text>
+  <text x="30" y="446" class="s">   or CD.Auto &gt; 0  (@Vars@CD + $4594)   ($53C72E)</text>
+  <text x="30" y="464" class="s">   or GD.options[8] (@Vars@GD + $AFB8417) ($53C742)</text>
+  <text x="30" y="484" class="s">No unit field read. Player 0 = human (header prose);</text>
+  <text x="30" y="498" class="s">option 8 = "Targeting Aid" is a manual lead only.</text>
+  <path d="M200,356 L200,408" class="a"/>
+  <rect x="20" y="520" width="360" height="58" class="key"/>
+  <text x="30" y="540" class="s">false → $53E609 je $53E9B3: tail skipped. Magic- or</text>
+  <text x="30" y="556" class="s">Illusion-Immune target NOT refused here; Result is the</text>
+  <text x="30" y="572" class="s">pre-tail value (−14 / −6 / 0).</text>
+  <path d="M200,500 L200,520" class="a"/>
+
+  <!-- Tail column -->
+  <text x="420" y="84" class="h">3. Ladder and tail ($53E60F..$53E9B3), calculated Units record</text>
+  <rect x="420" y="96" width="400" height="44" class="gate"/>
+  <text x="430" y="114" class="s">group ∈ {4,13,14,16} or sp ∈ {5,68,89} → $53E65A</text>
+  <text x="430" y="130" class="s">else → return.  ($53E632..$53E654)</text>
+  <path d="M380,450 C400,450 400,118 420,118" class="a"/>
+  <text x="386" y="300" class="s" transform="rotate(-90 392 300)">true</text>
+  <rect x="420" y="150" width="400" height="24" class="refuse"/>
+  <text x="430" y="167" class="s">T1 Cold +$57 ∧ U.coldimmunity +$C5 → −10</text>
+  <rect x="420" y="178" width="400" height="24" class="refuse"/>
+  <text x="430" y="195" class="s">T2 Fire +$56 ∧ U.Fireimmunity +$C1 → −10</text>
+  <rect x="420" y="206" width="400" height="24" class="refuse"/>
+  <text x="430" y="223" class="s">T3 Poison +$55 ∧ U.poisonimmunity +$C8 → −10</text>
+  <rect x="420" y="234" width="400" height="24" class="refuse"/>
+  <text x="430" y="251" class="s">T4 Corporeal +$5C ∧ U.noncorporeal +$DA → −8</text>
+  <rect x="420" y="262" width="400" height="24" class="refuse"/>
+  <text x="430" y="279" class="s">T5 Stoning +$59 ∧ U.stoningimmunity +$C2 → −10</text>
+  <rect x="420" y="290" width="400" height="24" class="refuse"/>
+  <text x="430" y="307" class="s">T6 Death +$5A ∧ U.deathimmunity +$C7 → −10</text>
+  <rect x="420" y="318" width="400" height="24" class="refuse"/>
+  <text x="430" y="335" class="s">T7 Missile +$58 ∧ U.coldimmunity +$C5 (sic) → −10</text>
+  <rect x="420" y="346" width="400" height="38" class="refuse"/>
+  <text x="430" y="362" class="s">T8 group ≠ 4 ∧ Illusion +$50 ∧ U.illusionimmunity +$C4 → −10</text>
+  <text x="430" y="377" class="s">   fires for Vertigo, Mind Storm (Illusion = 1)</text>
+  <rect x="420" y="388" width="400" height="38" class="key"/>
+  <text x="430" y="404" class="s">T9 U.magicimmunity +$C6 ∧ ¬Nonmagic +$5B → −10 ($53E9AC)</text>
+  <text x="430" y="419" class="s">   last write: fires for all four spells (Nonmagic = 0, LC)</text>
+  <rect x="420" y="436" width="400" height="30" class="box"/>
+  <text x="430" y="456" class="s">return Result ($53E9B3). Last write wins; nothing resets to 0.</text>
+  <path d="M620,140 L620,150" class="a"/>
+  <path d="M620,426 L620,436" class="a"/>
+
+  <!-- Per-spell table -->
+  <text x="420" y="500" class="h">4. Shipped values and tail refusals (both builds; LC)</text>
+  <rect x="420" y="512" width="400" height="120" class="box"/>
+  <text x="430" y="530" class="s">[53] Vertigo  group 13, Illusion 1  → T8, T9</text>
+  <text x="430" y="548" class="s">[67] Mind Storm  group 14, Illusion 1  → T8, T9</text>
+  <text x="430" y="566" class="s">[89] Warp Creature  group 5, selected by sp 89  → T9</text>
+  <text x="430" y="584" class="s">[162] Weakness  CoM2 group 13 / Warlord group 14  → T9</text>
+  <text x="430" y="604" class="s">No Realm (+$34), Chaos or unit-kind test in the tail or</text>
+  <text x="430" y="620" class="s">on any supplied pre-tail arm these spells execute.</text>
+
+  <!-- Random / Warp column -->
+  <text x="860" y="84" class="h">5. Warp Creature effect</text>
+  <rect x="860" y="96" width="300" height="58" class="gate"/>
+  <text x="870" y="114" class="s">@Spells@WarpCreatureEffect $5C8E34</text>
+  <text x="870" y="130" class="s">BU.CombatEnchantmentFlags[6..8] all set</text>
+  <text x="870" y="146" class="s">→ exit, no draw ($5C8E86 jne $5C8EF7)</text>
+  <rect x="860" y="166" width="300" height="76" class="box"/>
+  <text x="870" y="184" class="s">repeat i := Random(3)  (call $5C8E94)</text>
+  <text x="870" y="200" class="s">  0 → 6, 1 → 7, else 8</text>
+  <text x="870" y="216" class="s">until BU.CombatEnchantmentFlags[j] = 0</text>
+  <text x="870" y="232" class="s">($5C8ED3, $5C8EDB jne back)</text>
+  <rect x="860" y="252" width="300" height="30" class="write"/>
+  <text x="870" y="272" class="s">BU.CombatEnchantmentFlags[j] := 1  ($5C8EEF)</text>
+  <path d="M1010,154 L1010,166" class="a"/>
+  <path d="M1010,242 L1010,252" class="a"/>
+  <rect x="860" y="300" width="300" height="112" class="box"/>
+  <text x="870" y="318" class="s">@System@Random $40495C</text>
+  <text x="870" y="336" class="s">RandSeed := RandSeed·$08088405 + 1</text>
+  <text x="870" y="352" class="s">Result := (Cardinal(n) · RandSeed) shr 32</text>
+  <text x="870" y="370" class="s">→ 0..n−1; full 2^32 period (Hull–Dobell)</text>
+  <text x="870" y="386" class="s">n = 3: 0, 1, 2 all reachable</text>
+  <text x="870" y="402" class="s">⇒ every clear Warp flag is reachable</text>
+  <path d="M1010,300 L1010,242" class="ad"/>
+  <rect x="860" y="430" width="300" height="58" class="opaque"/>
+  <text x="870" y="448" class="s">Admission A8 reads calculated Units</text>
+  <text x="870" y="464" class="s">EnchantmentFlags[6..8]; the effect reads</text>
+  <text x="870" y="480" class="s">BaseUnits CombatEnchantmentFlags[6..8].</text>
+
+  <!-- Open -->
+  <text x="20" y="680" class="h">6. What stays open (outside F347)</text>
+  <rect x="20" y="692" width="1140" height="120" class="opaque"/>
+  <text x="30" y="712" class="s">• What each caller does with a nonzero result: ValidCombatSpellTarget $53C8A4, Castercore.ValidUnitSpellTarget $6437E8 (UI), AIOverlandBuffTargeting $55DBDC (caller scan, not derived).</text>
+  <text x="30" y="730" class="s">• CombatSpellEffect for a Magic-Immune group-14 target when the tail did not run (group 14 skips its Magic Immunity gate, F250.2.combat).</text>
+  <text x="30" y="748" class="s">• The calculator has no caster identity, auto-combat state or option 8: which side of Immunitycheck it models is a decision for C03.M / F348.</text>
+  <text x="30" y="766" class="s">• LC: the IniFile reader, UStrEqual and cached Spells.dat; how RecalculateUnits forms the calculated immunity bytes; the meaning of options[8].</text>
+  <text x="30" y="784" class="s">• T7 pairs Missile with coldimmunity; missileImmunity and weaponimmunity are never read. No effect on the four spells (Missile = 0).</text>
+  <text x="30" y="802" class="s">• The F347 row's "groups {13,14,16}" is the A2 MustBeEnemy selector; the tail ladder is {4,13,14,16} / {5,68,89}.</text>
+</svg>

@@ -466,20 +466,26 @@ generic combat store and `WarpCreatureEffect` write `BaseUnits[u].CombatEnchantm
 :312). Group 14 skips the Magic Immunity gate and the resistance call
 (`F250.2.combat.reconstruction.md`:307).
 
-Missing proof, per question:
+Per question:
 
-1. **Mind Storm on a Magic-Immune target.** Inside the reconstructed extent nothing refuses it.
-   The calculator's `MAGIC_IMMUNITY_GATED_CURSES` refusal can only be right if the unit-target
-   tail after `ValidUnitSpellTarget`'s `Immunitycheck`, external `$0053E65A` for groups
-   {4,13,14,16} and slots {5,68,89} (`Caster binary/P2.1.reconstruction.md`:222-229, :243), refuses
-   it. The same question applies to Warlord Weakness ([162] is group 14 there), whose migrated
-   admission refuses a Magic-Immune target today.
-2. **Warp Creature's outcome domain.** `WarpCreatureEffect` selects the index from opaque
-   `$40495C(EAX=3)` and retries until it finds an unset combat flag
-   (`F250.2.combat.reconstruction.md`:171-183). Whether each of the three results is reachable
-   rests on the TD32 name `System.Random` alone. The slot-89 target tail (question 1's `$0053E65A`)
-   is the only place a realm or Chaos-unit test (`Caster binary/Q31.evidence.md`) could refuse
-   the Chaos-realm spell.
+1. **Mind Storm on a Magic-Immune target — answered by F347
+   (2026-09-23, Method B; `Caster binary/F347.evidence.md`), with a new open condition.** The unit-target tail
+   (`$0053E65A`, reached for groups {4,13,14,16} and slots {5,68,89}) ends with a calculated
+   `magicimmunity` test that writes `SPTHasImmunity` unless the spell's `NonMagic` byte is set. It
+   fires for Mind Storm, Vertigo, Warp Creature and Weakness (CoM2 group 13, Warlord group 14) in
+   both builds, and calculated `illusionimmunity` also refuses Vertigo and Mind Storm. But the tail
+   runs only when `Immunitycheck(w)` is true: caster `w > 0`, or combat auto mode, or game option 8
+   (the manual's "Targeting Aid", a naming lead). Otherwise nothing in `ValidUnitSpellTarget`
+   refuses a Magic-Immune target. **Still open:** what each caller of `ValidUnitSpellTarget` does
+   with a nonzero result, what `CombatSpellEffect` does with a Magic-Immune group-14 target when the
+   tail did not run, and which side of `Immunitycheck` the calculator models, given that it has
+   no caster identity, auto mode or option state. The last is a decision.
+2. **Warp Creature's outcome domain — answered by F347.** `$40495C` is Delphi's `Random`, a
+   full-period LCG, so `Random(3)` returns 0, 1 and 2. `WarpCreatureEffect` sets exactly one
+   currently clear `BaseUnits.CombatEnchantmentFlags[6..8]`, and does nothing if all three are set.
+   Neither the tail nor any supplied pre-tail arm that slot 89 executes tests realm, Chaos or unit
+   kind. Admission reads the calculated `Units.EnchantmentFlags[6..8]` (all three set gives
+   `SPTAlreadyHasBuff`); the effect uses the base combat layer.
 3. **The calculated immunity bytes on the native record.** Measured on the cast path
    (2026-09-23, `selectUnitCastExecution` / `executeCastRequests`, High Men template 50):
    - a marked Undead (native) gives calculated `EncUndead` but no calculated
