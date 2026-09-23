@@ -1637,17 +1637,17 @@ function runCastExecutionChecks(ctx) {
     assert(undeadUnit.illusionImmunity && undeadUnit.deathImmunity && undeadUnit.coldImmunity,
       `${version}: an admitted Undead leaves Illusion, Death and Cold Immunity on the calculated record`);
     // The reader: `CombatSpellEffect`'s two guards over that record, with `spells.ini` rows.
-    const vertigo = { slot: 53, group: 13, illusion: true, nonmagic: false };
-    const mindStorm = { slot: 67, group: 14, illusion: true, nonmagic: false };
+    const vertigo = { slot: 53, group: 13, illusion: true, nonmagic: false, stoning: false, death: false };
+    const mindStorm = { slot: 67, group: 14, illusion: true, nonmagic: false, stoning: false, death: false };
     assert(ctx.modernCombatSpellEffectImmunityRefusal(undeadUnit, vertigo).refused,
       `${version}: calculated Illusion Immunity refuses a group-13 Illusion spell ($5C9C43)`);
     assert(!ctx.modernCombatSpellEffectImmunityRefusal({ magicImmunity: true }, mindStorm).refused,
       `${version}: group 14 skips the Magic Immunity guard`);
     assert(!ctx.modernCombatSpellEffectImmunityRefusal({ magicImmunity: true },
-      { slot: 53, group: 13, illusion: false, nonmagic: true }).refused,
+      { slot: 53, group: 13, illusion: false, nonmagic: true, stoning: false, death: false }).refused,
       `${version}: NonMagic skips the Magic Immunity guard`);
     assert(!ctx.modernCombatSpellEffectImmunityRefusal({ magicImmunity: true, illusionImmunity: true },
-      { slot: 69, group: 1, illusion: true, nonmagic: false }).refused,
+      { slot: 69, group: 1, illusion: true, nonmagic: false, stoning: false, death: false }).refused,
       `${version}: a group-1 spell outside slots 5/68/89 never reaches the guards`);
     let halted = false;
     try { ctx.modernCombatSpellEffectImmunityRefusal({}, { slot: 53, group: 13, illusion: true }); }
@@ -1674,7 +1674,7 @@ function runCastExecutionChecks(ctx) {
     assert(!unit.magicImmunity && !unit.illusionImmunity,
       `${version}: after it, d:hierophany:immunities has cleared both calculated bytes`);
     assert(!ctx.modernCombatSpellEffectImmunityRefusal(unit,
-      { slot: 165, group: 13, illusion: false, nonmagic: false }).refused,
+      { slot: 165, group: 13, illusion: false, nonmagic: false, stoning: false, death: true }).refused,
       `${version}: so a Black Sleep admission reading that record is not refused`);
   }
   // F348: the modern C02 handler reads the calculated record, and Warlord's group-14 Weakness on a
@@ -1702,23 +1702,23 @@ function runCastExecutionChecks(ctx) {
         `${version}: and the refused Weakness writes no combat flag`);
     }
     const tail = ctx.modernUnitTargetTailImmunityRefusal;
-    const weakness = { slot: 162, group: 14, illusion: false, nonmagic: false };
+    const weakness = { slot: 162, group: 14, illusion: false, nonmagic: false, stoning: false, death: false };
     assert(tail({ magicImmunity: true }, weakness).refused
       && !ctx.modernCombatSpellEffectImmunityRefusal({ magicImmunity: true }, weakness).refused,
       `${version}: T9 refuses group 14 where $5C9D2D does not`);
-    assert(!tail({ magicImmunity: true }, { ...weakness, nonmagic: true }).refused,
+    assert(!tail({ magicImmunity: true }, { ...weakness, nonmagic: true, stoning: false, death: false }).refused,
       `${version}: NonMagic skips T9`);
     assert(!tail({ magicImmunity: true, illusionImmunity: true },
-      { slot: 1, group: 12, illusion: true, nonmagic: false }).refused,
+      { slot: 1, group: 12, illusion: true, nonmagic: false, stoning: false, death: false }).refused,
       `${version}: group 12 is in CombatSpellEffect's gate but not the tail ladder`);
-    assert(tail({ magicImmunity: true }, { slot: 68, group: 5, illusion: false, nonmagic: false }).refused,
+    assert(tail({ magicImmunity: true }, { slot: 68, group: 5, illusion: false, nonmagic: false, stoning: false, death: false }).refused,
       `${version}: slot 68 is selected by the ladder whatever its group`);
-    assert(!tail({ illusionImmunity: true }, { slot: 1, group: 4, illusion: true, nonmagic: false }).refused
-      && tail({ illusionImmunity: true }, { slot: 1, group: 13, illusion: true, nonmagic: false }).refused,
+    assert(!tail({ illusionImmunity: true }, { slot: 1, group: 4, illusion: true, nonmagic: false, stoning: false, death: false }).refused
+      && tail({ illusionImmunity: true }, { slot: 1, group: 13, illusion: true, nonmagic: false, stoning: false, death: false }).refused,
       `${version}: T8 skips group 4 and refuses group 13 on calculated Illusion Immunity`);
     let halted = false;
-    try { tail({}, { ...weakness, death: true }); }
-    catch (error) { halted = /T1-T7/.test(error.message); }
+    try { tail({}, { ...weakness, cold: true }); }
+    catch (error) { halted = /T1-T4, T7/.test(error.message); }
     assert(halted, `${version}: a row stating an unmodelled tail flag halts`);
     const sleep = baseUnitInput({ version, innateAbilities: { magicImmunity: true },
       markedAbilities: { blackSleep: true } });
@@ -1729,8 +1729,61 @@ function runCastExecutionChecks(ctx) {
     const admission = sleepState.events.find(event => event.kind === 'admission');
     assert(admission && !admission.admitted && /tail T9/.test(admission.reason)
       && ctx.modernCombatSpellEffectImmunityRefusal(sleepState.calculated.units[0],
-        { slot: 165, group: 13, illusion: false, nonmagic: false }).refused,
+        { slot: 165, group: 13, illusion: false, nonmagic: false, stoning: false, death: true }).refused,
       `${version}: and it is refused by T9 first, with $5C9D2D refusing the same record`);
+  }
+  // F370: Black Sleep [165] is `Death=True` in both builds, so the tail's T6 and
+  // `CombatSpellEffect`'s $5C9CA5 refuse it on calculated Death Immunity. The numeric halves are
+  // `blackSleepRefusedDeathImmuneCoM2` and `blackSleepRefusedByCalculatedUndeadWarlord`; the
+  // selection, the refusal's source, the guard order and the Stoning arms are not numbers.
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const program = ctx.buildUnitCastProgram(version);
+    for (const [label, innateAbilities] of [['Death-Immune', { deathImmunity: true }],
+      ['Undead', { undead: true }]]) {
+      const sleep = baseUnitInput({ version, innateAbilities, markedAbilities: { blackSleep: true } });
+      assertEqual(ctx.selectUnitCastExecution(sleep).qualification().mode, 'cast',
+        `${version}: Black Sleep on an innate ${label} card runs native`);
+      const state = ctx.createCastState(version, program.prepare(sleep));
+      const requests = ctx.unitCastRequests(sleep);
+      ctx.executeCastRequests(state, program, requests);
+      const sleepId = requests.find(item => item.key === 'blackSleep').id;
+      const admission = state.events.find(event => event.kind === 'admission'
+        && event.requestId === sleepId);
+      assert(admission && !admission.admitted && /tail T6/.test(admission.reason),
+        `${version}: on the ${label} card the refusal is the tail's T6`);
+      assert(/\$5C9CA5/.test(ctx.modernCombatSpellEffectImmunityRefusal(state.calculated.units[0],
+        { slot: 165, group: 13, illusion: false, nonmagic: false, stoning: false, death: true }).reason),
+        `${version}: and $5C9CA5 refuses the same calculated record`);
+      assert(!state.persistent.units[0].CombatEnchantmentFlags.EncBlackSleep,
+        `${version}: and the refused Black Sleep writes no combat flag`);
+    }
+    const tail = ctx.modernUnitTargetTailImmunityRefusal;
+    const cse = ctx.modernCombatSpellEffectImmunityRefusal;
+    const row = { slot: 1, group: 13, illusion: false, nonmagic: false, stoning: false, death: false };
+    assert(/T5/.test(tail({ stoningImmunity: true }, { ...row, stoning: true }).reason)
+      && /\$5C9BBB/.test(cse({ stoningImmunity: true }, { ...row, stoning: true }).reason),
+      `${version}: a Stoning row is refused on calculated Stoning Immunity by T5 and $5C9BBB`);
+    assert(!tail({ stoningImmunity: true, deathImmunity: true }, row).refused
+      && !cse({ stoningImmunity: true, deathImmunity: true }, row).refused,
+      `${version}: neither immunity refuses a row without its flag`);
+    assert(cse({ deathImmunity: true }, { ...row, group: 14, death: true }).refused
+      && tail({ deathImmunity: true }, { ...row, group: 4, death: true }).refused,
+      `${version}: the Death tests carry no group exemption (unlike $5C9D2D and T8)`);
+    assert(!cse({ deathImmunity: true }, { ...row, group: 1, death: true }).refused
+      && !tail({ deathImmunity: true }, { ...row, group: 12, death: true }).refused
+      && cse({ deathImmunity: true }, { ...row, group: 12, death: true }).refused,
+      `${version}: each Death test sits behind its own group/slot gate`);
+    assert(/\$5C9BBB/.test(cse({ stoningImmunity: true, illusionImmunity: true },
+      { ...row, stoning: true, illusion: true }).reason),
+      `${version}: $5C9BBB is asked before $5C9C43`);
+    let halted = false;
+    try { cse({}, { ...row, fire: true }); }
+    catch (error) { halted = /\$5C9D8F/.test(error.message); }
+    assert(halted, `${version}: a row stating an unmodelled CombatSpellEffect flag halts`);
+    halted = false;
+    try { tail({}, { slot: 165, group: 13, illusion: false, nonmagic: false, stoning: false }); }
+    catch (error) { halted = /death/.test(error.message); }
+    assert(halted, `${version}: a row that omits Death halts rather than taking a default`);
   }
   // C03.M: modern Vertigo, Mind Storm and Warp Creature. The numeric admitted/refused/order cases
   // are fixtures (`vertigoRefusedByCalculatedUndeadCoM2`, `warpDefenseCastAdmittedCoM2`,

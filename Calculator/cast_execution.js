@@ -1442,43 +1442,68 @@ function modernC01cEvidence(version) {
     'Reference docs/Caster binary/Units.RecalculateUnits.pas',
     'Reference docs/Caster binary/F264.1.evidence.md'].join('; ');
 }
-// C01.M.c. `CombatSpellEffect`'s two immunity guards, asked of the **calculated** record - the
+// C01.M.c, F370. `CombatSpellEffect`'s immunity guards, asked of the **calculated** record - the
 // read modern curse admission makes and the one `curseRefusedByImmunity`, the flat-path gate,
 // does not model. Quoting the reconstruction (`F250.2.combat.reconstruction.md`:288-312): the
-// guards sit inside `if (SF32(sp, $2C) in [4,12,13,14,16]) or else (sp in [5,68,89])`, and
-// within it the Illusion guard is `(SF32(sp, $2C) <> 4) and then (SF8(sp, $50) <> 0) and then
-// (M8[UnitAddress(TargetIndex, $642695C)] <> 0)` (`RejectAt($5C9C43)`, calculated `+$C4`
-// `illusionimmunity`), and the Magic Immunity guard is `(SF32(sp, $2C) <> 14) and then
-// (SF8(sp, $5B) = 0) and then (M8[UnitAddress(TargetIndex, $642695E)] <> 0)` (`RejectAt($5C9D2D)`,
-// calculated `+$C6` `magicimmunity`). Each reject jumps to the cleanup, so the first that fires is
-// the answer; the Stoning guard ($5C9BBB) precedes the Illusion one and the Death guard ($5C9CA5)
-// sits between the two, and neither of those, nor the four after Magic Immunity, is modelled here.
+// guards sit inside `if (SF32(sp, $2C) in [4,12,13,14,16]) or else (sp in [5,68,89])`, and in
+// order within it:
+// - Stoning, `(SF8(sp, $59) <> 0) and then (M8[UnitAddress(TargetIndex, $642695A)] <> 0)`
+//   (`RejectAt($5C9BBB)`, calculated `+$C2` `stoningimmunity`);
+// - Illusion, `(SF32(sp, $2C) <> 4) and then (SF8(sp, $50) <> 0) and then
+//   (M8[UnitAddress(TargetIndex, $642695C)] <> 0)` (`RejectAt($5C9C43)`, calculated `+$C4`
+//   `illusionimmunity`);
+// - Death, `(SF8(sp, $5A) <> 0) and then (M8[UnitAddress(TargetIndex, $642695F)] <> 0)`
+//   (`RejectAt($5C9CA5)`, calculated `+$C7` `deathimmunity`);
+// - Magic Immunity, `(SF32(sp, $2C) <> 14) and then (SF8(sp, $5B) = 0) and then
+//   (M8[UnitAddress(TargetIndex, $642695E)] <> 0)` (`RejectAt($5C9D2D)`, calculated `+$C6`
+//   `magicimmunity`).
+// The byte offsets are F347's `SpellTableT` and `unitT` layouts, `U.` being calculated `Units` at
+// `GD+$6426898`. Each reject jumps to the cleanup, so the first that fires is the answer. The four
+// guards after Magic Immunity read Fire `+$56`, Cold `+$57`, Poison `+$55` and Corporeal `+$5C`;
+// they are not modelled, and a record that states one of those flags halts.
 //
-// `spell` is the build's own `spells.ini` row: `slot`, `group` (`SpellTypeGroup`, `+$2C`),
-// `illusion` (`Illusion=True`, `+$50`) and `nonmagic` (`NonMagic=True`, `+$5B`). Both flags must be
-// stated booleans; a record that omits one halts rather than taking a default.
+// `spell` is the build's own `spells.ini` row: `slot`, `group` (`SpellTypeGroup`, `+$2C`) and the
+// four booleans `illusion` (`+$50`), `nonmagic` (`+$5B`), `stoning` (`+$59`) and `death` (`+$5A`).
+// Each must be stated; a record that omits one halts rather than taking a default.
 //
 // What this does **not** answer is `ValidUnitSpellTarget`'s unit-target tail, which runs before
 // it; `modernUnitTargetTailImmunityRefusal` is that, and `modernUnitCurseImmunityRefusal` asks the
 // two in the engine's order.
-function modernCombatSpellEffectImmunityRefusal(current, spell) {
-  for (const field of ['illusion', 'nonmagic']) {
+const MODERN_SPELL_IMMUNITY_FLAGS = Object.freeze(['illusion', 'nonmagic', 'stoning', 'death']);
+function modernSpellImmunityFlagsStated(caller, spell) {
+  for (const field of MODERN_SPELL_IMMUNITY_FLAGS) {
     if (typeof spell?.[field] !== 'boolean') {
-      throw new Error(`modernCombatSpellEffectImmunityRefusal: spell ${spell?.slot} states `
+      throw new Error(`${caller}: spell ${spell?.slot} states `
         + `${field} = ${spell?.[field]}; expected a boolean read off its spells.ini row`);
     }
   }
+}
+const MODERN_CSE_UNMODELLED_SPELL_FLAGS = Object.freeze(['fire', 'cold', 'poison', 'corporeal']);
+function modernCombatSpellEffectImmunityRefusal(current, spell) {
+  modernSpellImmunityFlagsStated('modernCombatSpellEffectImmunityRefusal', spell);
+  const stated = MODERN_CSE_UNMODELLED_SPELL_FLAGS.filter(field => spell[field]);
+  if (stated.length) {
+    throw new Error(`modernCombatSpellEffectImmunityRefusal: spell ${spell.slot} states `
+      + `${stated.join(', ')}, whose CombatSpellEffect guards ($5C9D8F..$5C9EB5, `
+      + 'F250.2.combat.reconstruction.md) are not modelled; expected none of them');
+  }
   const guarded = [4, 12, 13, 14, 16].includes(spell.group) || [5, 68, 89].includes(spell.slot);
   if (!guarded) return { refused: false, reason: 'outside the $5C9B3B group/slot gate' };
+  if (spell.stoning && current.stoningImmunity) {
+    return { refused: true, reason: 'calculated Stoning Immunity ($5C9BBB)' };
+  }
   if (spell.group !== 4 && spell.illusion && current.illusionImmunity) {
     return { refused: true, reason: 'calculated Illusion Immunity ($5C9C43)' };
+  }
+  if (spell.death && current.deathImmunity) {
+    return { refused: true, reason: 'calculated Death Immunity ($5C9CA5)' };
   }
   if (spell.group !== 14 && !spell.nonmagic && current.magicImmunity) {
     return { refused: true, reason: 'calculated Magic Immunity ($5C9D2D)' };
   }
-  return { refused: false, reason: 'no calculated Illusion or Magic Immunity guard fires' };
+  return { refused: false, reason: 'no modelled CombatSpellEffect immunity guard fires' };
 }
-// F348. `ValidUnitSpellTarget`'s unit-target tail, `$0053E5FF..$0053E9BA`
+// F348, F370. `ValidUnitSpellTarget`'s unit-target tail, `$0053E5FF..$0053E9BA`
 // (`Reference docs/Caster binary/F347.evidence.md`), asked of the **calculated** record: F347
 // states "Every unit read in the tail is the **calculated `Units`** record". The tail runs only
 // when `Immunitycheck(w)` is true (`$0053E5FF..$0053E60F`), and CLAUDE.md rules that test true
@@ -1486,33 +1511,39 @@ function modernCombatSpellEffectImmunityRefusal(current, spell) {
 // The ladder then selects groups {4, 13, 14, 16} and slots {5, 68, 89} (`$0053E60F..$0053E65A`) -
 // not `CombatSpellEffect`'s set, which also has 12 - and a spell outside it leaves the tail at once.
 //
-// Modelled are the two tests the calculator's spell records carry the flags for:
+// Modelled are the four tests the calculator's spell records carry the flags for:
+// - T5 (`$0053E7C6..$0053E821`): the spell's `Stoning` byte (+$59) and calculated
+//   `stoningimmunity` (+$C2) refuse -10;
+// - T6 (`$0053E821..$0053E87C`): the spell's `Death` byte (+$5A) and calculated `deathimmunity`
+//   (+$C7) refuse -10;
 // - T8 (`$0053E8D7..$0053E958`): group not 4, the spell's `Illusion` byte and calculated
 //   `illusionimmunity` (+$C4) refuse -10;
 // - T9 (`$0053E958..$0053E9B3`): calculated `magicimmunity` (+$C6) and not the spell's `Nonmagic`
 //   byte refuse -10. T9 has **no group exemption**, which is what separates it from `$5C9D2D`:
 //   a group-14 row (Warlord Weakness [162], Mind Storm [67]) is refused here and nowhere else.
-// T1-T7 (Cold, Fire, Poison, Corporeal, Stoning, Death, Missile; `$0053E65A..$0053E8D7`) read
-// spell flags these records do not state; they are not modelled, and a record that states one of
-// them halts rather than being answered by T8/T9 alone. Every test overwrites `Result` and none
-// exits early, so any one firing refuses; which code is returned does not change admission.
+// T1-T4 and T7 (Cold, Fire, Poison, Corporeal, Missile) read spell flags these records do not
+// state; they are not modelled, and a record that states one of them halts rather than being
+// answered by the modelled tests alone. Every test overwrites `Result` and none exits early, so
+// any one firing refuses; which code is returned does not change admission, and the reason
+// returned here names the first modelled test that fires.
 const MODERN_TAIL_UNMODELLED_SPELL_FLAGS = Object.freeze(['cold', 'fire', 'poison', 'corporeal',
-  'stoning', 'death', 'missile']);
+  'missile']);
 function modernUnitTargetTailImmunityRefusal(current, spell) {
-  for (const field of ['illusion', 'nonmagic']) {
-    if (typeof spell?.[field] !== 'boolean') {
-      throw new Error(`modernUnitTargetTailImmunityRefusal: spell ${spell?.slot} states `
-        + `${field} = ${spell?.[field]}; expected a boolean read off its spells.ini row`);
-    }
-  }
+  modernSpellImmunityFlagsStated('modernUnitTargetTailImmunityRefusal', spell);
   const stated = MODERN_TAIL_UNMODELLED_SPELL_FLAGS.filter(field => spell[field]);
   if (stated.length) {
     throw new Error(`modernUnitTargetTailImmunityRefusal: spell ${spell.slot} states `
-      + `${stated.join(', ')}, whose tail tests (T1-T7, $0053E65A..$0053E8D7, F347.evidence.md) `
-      + 'are not modelled; expected none of them');
+      + `${stated.join(', ')}, whose tail tests (T1-T4, T7; $0053E65A..$0053E7C6, `
+      + '$0053E87C..$0053E8D7, F347.evidence.md) are not modelled; expected none of them');
   }
   const selected = [4, 13, 14, 16].includes(spell.group) || [5, 68, 89].includes(spell.slot);
   if (!selected) return { refused: false, reason: 'outside the tail ladder ($0053E60F..$0053E65A)' };
+  if (spell.stoning && current.stoningImmunity) {
+    return { refused: true, reason: 'calculated Stoning Immunity (tail T5, $0053E7C6..$0053E821)' };
+  }
+  if (spell.death && current.deathImmunity) {
+    return { refused: true, reason: 'calculated Death Immunity (tail T6, $0053E821..$0053E87C)' };
+  }
   if (spell.group !== 4 && spell.illusion && current.illusionImmunity) {
     return { refused: true, reason: 'calculated Illusion Immunity (tail T8, $0053E8FD..$0053E958)' };
   }
@@ -1561,19 +1592,19 @@ const MODERN_C02_BATTLE_CURSE_CAST_KEYS = Object.freeze(['weakness', 'blackSleep
 const C02_MODERN_SPELLS = Object.freeze({
   'com2_1.05.11': Object.freeze({
     weakness: Object.freeze({ slot: 162, group: 13, enchantment: 13, location: 255,
-      illusion: false, nonmagic: false }),
+      illusion: false, nonmagic: false, stoning: false, death: false }),
     blackSleep: Object.freeze({ slot: 165, group: 13, enchantment: 46, location: 255,
-      illusion: false, nonmagic: false }),
+      illusion: false, nonmagic: false, stoning: false, death: true }),
     shatter: Object.freeze({ slot: 88, group: 16, enchantment: 11, location: 255,
-      illusion: false, nonmagic: false }),
+      illusion: false, nonmagic: false, stoning: false, death: false }),
   }),
   'com2_warlord_1.5.12.9': Object.freeze({
     weakness: Object.freeze({ slot: 162, group: 14, enchantment: 13, location: 255,
-      illusion: false, nonmagic: false }),
+      illusion: false, nonmagic: false, stoning: false, death: false }),
     blackSleep: Object.freeze({ slot: 165, group: 13, enchantment: 46, location: 255,
-      illusion: false, nonmagic: false }),
+      illusion: false, nonmagic: false, stoning: false, death: true }),
     shatter: Object.freeze({ slot: 272, group: 13, enchantment: 11, location: 255,
-      illusion: false, nonmagic: false }),
+      illusion: false, nonmagic: false, stoning: false, death: false }),
   }),
 });
 function modernC02KeyInScope(version, source, key) {
@@ -1616,8 +1647,9 @@ function modernC02Evidence(version) {
 // :1516-1531, :1726-1740, :2062-2075), so one table serves both, as `C01_MODERN_SPELLS` does. No
 // row carries a `NonMagic`, `Stoning`, `Death`, `Fire`, `Cold`, `Poison` or `Corporeal` key, so
 // under F347's loader condition (an absent key reads as `'False'`) every `CombatSpellEffect`
-// guard but Illusion and Magic Immunity is inert for them, and those two are
-// `modernCombatSpellEffectImmunityRefusal`; no tail test T1-T7 is selected by their flags either.
+// guard but Illusion and Magic Immunity is inert for them, and the records state `stoning` and
+// `death` false for `modernCombatSpellEffectImmunityRefusal`, which asks all four; no tail test
+// T1-T7 is selected by their flags either.
 // Warp has no `EnchantmentID`; its three outcome keys
 // share the one row, as C04.M's Chaos Channels outcomes share [93].
 //
@@ -1638,12 +1670,12 @@ function modernC02Evidence(version) {
 const MODERN_C03_CURSE_CAST_KEYS = Object.freeze(['vertigo', 'mindStorm',
   'warpAttack', 'warpDefense', 'warpResist']);
 const C03M_WARP_SPELL = Object.freeze({ slot: 89, group: 5, location: 255,
-  illusion: false, nonmagic: false });
+  illusion: false, nonmagic: false, stoning: false, death: false });
 const C03M_MODERN_SPELLS = Object.freeze({
   vertigo: Object.freeze({ slot: 53, group: 13, enchantment: 25, location: 255,
-    illusion: true, nonmagic: false }),
+    illusion: true, nonmagic: false, stoning: false, death: false }),
   mindStorm: Object.freeze({ slot: 67, group: 14, enchantment: 14, location: 255,
-    illusion: true, nonmagic: false }),
+    illusion: true, nonmagic: false, stoning: false, death: false }),
   warpAttack: C03M_WARP_SPELL, warpDefense: C03M_WARP_SPELL, warpResist: C03M_WARP_SPELL,
 });
 function modernC03KeyInScope(version, source, key) {
@@ -6307,9 +6339,10 @@ function buildUnitCastProgram(version) {
   // (`F264.1.evidence.md`). Two consequences are open rather than answered:
   //
   // - the **unit-target tail** is F347's (`F347.evidence.md`); CLAUDE.md rules its
-  //   `Immunitycheck(w)` gate true, and its T8/T9 are modelled below
-  //   (`modernUnitTargetTailImmunityRefusal`). T1-T7 are not: none of these rows states their
-  //   flags except Black Sleep's `Death=True`, which the record here does not yet carry (F370);
+  //   `Immunitycheck(w)` gate true, and its T5/T6/T8/T9 are modelled below
+  //   (`modernUnitTargetTailImmunityRefusal`). T1-T4 and T7 are not: none of these rows states
+  //   their flags. Of T5/T6 only Black Sleep's `Death=True` (`spells.ini` [165], both builds) is
+  //   live (F370);
   // - **last-arm-wins** means the group-16 `SPTMustBeNormal` assignment is not necessarily
   //   decisive, while this admission models it as if it were.
   //
@@ -6318,10 +6351,10 @@ function buildUnitCastProgram(version) {
   // - the **occupancy** test, `OverlandEnchantmentFlags[enchantflag]` / `CombatEnchantmentFlags
   //   [enchantflag]` on the **permanent** record (`$0053E050`, `$0053E090`; F264.1's read table
   //   gives both as permanent), read here exactly as C01.M's handler reads it;
-  // - F348: the tail's T8/T9, then `CombatSpellEffect`'s Illusion and Magic Immunity guards, on
-  //   the **calculated** record (`modernUnitCurseImmunityRefusal`; `$5C9C43`/`$5C9D2D`). The
-  //   Stoning and Death guards (`$5C9BBB`, `$5C9CA5`) are not modelled, and Black Sleep is
-  //   `Death=True` (F370);
+  // - F348, F370: the tail's T5/T6/T8/T9, then `CombatSpellEffect`'s Stoning, Illusion, Death and
+  //   Magic Immunity guards, on the **calculated** record (`modernUnitCurseImmunityRefusal`;
+  //   `$5C9BBB`/`$5C9C43`/`$5C9CA5`/`$5C9D2D`). A Death-Immune target, innate or from the Undead
+  //   normalization's write, refuses Black Sleep at T6 and again at `$5C9CA5`;
   // - and, since F308.4, the group-16 normal-unit term, on the *calculated* `Units[u].Fantastic`
   //   (`$0053DD20`) F264.1 pins it to, against the group-15 mirror's permanent read at
   //   `$0053DCC5`. Warlord's own record moots the question for that build: `[272]` is group 13 and
@@ -6346,7 +6379,8 @@ function buildUnitCastProgram(version) {
           const spell = C02_MODERN_SPELLS[version][key];
           if (!runtime || runtime.slot !== spell.slot || runtime.group !== spell.group
               || runtime.enchantment !== spell.enchantment || runtime.location !== spell.location
-              || runtime.illusion !== spell.illusion || runtime.nonmagic !== spell.nonmagic) {
+              || runtime.illusion !== spell.illusion || runtime.nonmagic !== spell.nonmagic
+              || runtime.stoning !== spell.stoning || runtime.death !== spell.death) {
             throw new Error(`${key} runtime definition is outside the qualified source slice`);
           }
           // F348: the immunity refusal is asked of the **calculated** record, which is what the
@@ -6417,7 +6451,8 @@ function buildUnitCastProgram(version) {
           const spell = C03M_MODERN_SPELLS[key];
           if (!runtime || runtime.slot !== spell.slot || runtime.group !== spell.group
               || runtime.enchantment !== spell.enchantment || runtime.location !== spell.location
-              || runtime.illusion !== spell.illusion || runtime.nonmagic !== spell.nonmagic) {
+              || runtime.illusion !== spell.illusion || runtime.nonmagic !== spell.nonmagic
+              || runtime.stoning !== spell.stoning || runtime.death !== spell.death) {
             throw new Error(`${key} runtime definition is outside the qualified source slice`);
           }
           const current = read('calculated', 'units')[0];

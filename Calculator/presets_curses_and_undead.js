@@ -1943,6 +1943,20 @@ definePresets({
     b: { race: 'Barbarian', atk: 5, def: 5, hp: 10, abilities: { blackSleep: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
+  blackSleepRefusedDeathImmuneCoM2: {
+    desc: 'F370. Base CoM2 Black Sleep [165] is group 13 with Death=True (spells.ini:2883), so the target tail\'s T6 ($0053E821..$0053E87C, F347) and `CombatSpellEffect`\'s Death guard ($5C9CA5, F250.2) both refuse it on the calculated Death Immunity byte this innate Death-Immune defender carries (`modernUnitCurseImmunityRefusal`). No EncBlackSleep is written, so the defender blocks and counterattacks: five 30% swings against five 30% blocks give 0.558 (sd 0.860), and its counter gives 1.500 (sd 1.025). blackSleepCastAdmittedCoM2 is this card without Death Immunity, at 5.000 and 0.',
+    version: V_COM2,
+    a: { race: 'Barbarian', atk: 5, hp: 10 },
+    b: { race: 'Barbarian', atk: 5, def: 5, hp: 10, abilities: { deathImmunity: true, blackSleep: true } },
+    expected: { dmgToA: 1.500, sdDmgToA: 1.025, dmgToB: 0.558, sdDmgToB: 0.860 },
+  },
+  blackSleepRefusedByCalculatedUndeadWarlord: {
+    desc: 'F370. Warlord Black Sleep [165] is group 13 with Death=True (spells.ini:3216). This defender is innately Undead, and the Undead normalization ($0059FBD0, `c:undead:immunities`) writes Death Immunity onto the calculated record, which the target tail\'s T6 and `CombatSpellEffect`\'s $5C9CA5 read, so the curse is refused and the defender blocks and counterattacks: 0.558 (sd 0.860) and 1.500 (sd 1.025). blackSleepCastAdmittedWarlord is this card without Undead, at 5.000 and 0.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk: 5, hp: 10 },
+    b: { race: 'Barbarian', atk: 5, def: 5, hp: 10, abilities: { undead: true, enchantment_undead: false, blackSleep: true } },
+    expected: { dmgToA: 1.500, sdDmgToA: 1.025, dmgToB: 0.558, sdDmgToB: 0.860 },
+  },
   vertigoRefusedByCalculatedUndeadCoM2: {
     desc: 'C03.M. Base CoM2 Vertigo [53] is group 13 with Illusion=True, and its native admission asks `CombatSpellEffect`\'s Illusion guard ($5C9C43) of the calculated record, where the Undead normalization ($0059FBD0, `c:undead:immunities`) has set Illusion Immunity on this innately Undead attacker. The curse is refused and melee 10 keeps its 30% To Hit: 3.000. The tail\'s T8 refuses the same target first (the CLAUDE.md Immunitycheck ruling runs the tail), so the refusal would stand without it. Read the permanent record, which carries no Illusion Immunity, and Vertigo lands at 10%: 1.000.',
     version: V_COM2,

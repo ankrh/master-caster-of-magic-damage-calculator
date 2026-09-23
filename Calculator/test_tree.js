@@ -1342,6 +1342,8 @@ const TEST_TREE = [
           'weaknessCastAdmittedWarlord',
           'blackSleepCastAdmittedCoM2',
           'blackSleepCastAdmittedWarlord',
+          'blackSleepRefusedDeathImmuneCoM2',
+          'blackSleepRefusedByCalculatedUndeadWarlord',
           'vertigoRefusedByCalculatedUndeadCoM2',
           'warpDefenseCastAdmittedCoM2',
           'shatterCastAdmittedCoM2',

@@ -29,7 +29,6 @@ does not lift that pause.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 3 | **C04.M** | Chaos Channels/Black Channels and granted flags, modern. Exact cells/dependencies/acceptance in the filed plan. Remaining after the 2026-09-23 partial run (`.reviews/C04.M/REPORT.C04.M.md`): the Destiny/Apotheosis pair, blocked on F368's slot-229 arm; and base CoM2 flying roster templates, on which the user ruled 2026-09-23: "For a flying unit that has chaos channels flight, treat as if the enchantment is not checked." |
-| 8 | **F370** | Modern `CombatSpellEffect` Stoning and Death guards in the curse admission: Black Sleep is admitted on Death-Immune and Undead targets today. Category: faithfulness. |
 | 9 | **F371** | Apply the Doom Mastery-absent ruling (CLAUDE.md) to the modern cells kept flat for want of it. Category: faithfulness. |
 | 10 | **F337** | Undead is only an innate property: the Enchantments Undead control and its `undead:cast` request path are retired. Category: faithfulness. |
 | 11 | **F313** | Locate the Haste cast's own store, both engine families. |
@@ -419,10 +418,6 @@ Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c c
 ## F367 — Warlord Baray city control
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Low priority. The Baray grants Water Walking at type-219 creation and to city defenders; no control states it. Source: `.reviews/F343/REPORT.F343.md`, filing C.
-
-## F370 — modern Stoning and Death guards in the curse admission
-
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-23 closing block (`.reviews/SEQ-2026-09-23/REPORT.SEQ-2026-09-23.md`). Category: **faithfulness**. `CombatSpellEffect`'s Stoning (`$5C9BBB`) and Death (`$5C9CA5`) guards (`Caster binary/F250.2.combat.reconstruction.md`:288-312) are not in `modernCombatSpellEffectImmunityRefusal`. Measured by F348 (`.reviews/F348/REPORT.F348.md`, filing A): Black Sleep (`Death=True` in both builds) is admitted on a target with innate Death Immunity and on a marked-Undead target, which the engine refuses. Re-derive.
 
 ## F371 — apply the Doom Mastery-absent ruling
 
