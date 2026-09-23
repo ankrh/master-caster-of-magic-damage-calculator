@@ -28,8 +28,10 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 3 | **C04.M** | Chaos Channels/Black Channels and granted flags, modern. Exact cells/dependencies/acceptance in the filed plan. Remaining after the 2026-09-23 partial run (`.reviews/C04.M/REPORT.C04.M.md`): the Destiny/Apotheosis pair, blocked on F368's slot-229 arm; and base CoM2 flying roster templates, on which the user ruled 2026-09-23: "For a flying unit that has chaos channels flight, treat as if the enchantment is not checked." |
-| 9 | **F371** | Apply the Doom Mastery-absent ruling (CLAUDE.md) to the modern cells kept flat for want of it. Category: faithfulness. |
+| 1 | **F374** | Rule how the script interpreter reads an `IF` condition with a missing or extra `)`, chosen to give the most meaningful in-game behaviour across the listed lines. Category: decision. |
+| 2 | **F375** | Warlord `OLSpell.CAS` `SChaosChannels` under F374's rule: Apotheosis beside a Chaos Channels mark goes native. Needs F374. Category: faithfulness. |
+| 3 | **F376** | Re-check the calculator-modelled unbalanced `IF` lines against F374's rule. Needs F374. Category: faithfulness. |
+| 4 | **F377** | Modern Mislead/Liability [230] admission runs the target tail and `CombatSpellEffect` immunity checks. Category: faithfulness. |
 | 11 | **F313** | Locate the Haste cast's own store, both engine families. |
 | 12 | **F338** | Census of unit-card controls against the globals-frame rule, one cited source per control. Category: documentation. |
 | 13 | **F339** | Blazing Eyes / Chaos Embrace move from the unit card to the globals frame, with a saved-state migration. Needs F338. Category: other. |
@@ -207,9 +209,9 @@ does not lift that pause.
 | 185 | **C01.a.D** | DOS `enchantment:resistMagic` (131,160,C1) onto native cast execution. The `UNIT_ENCHANTMENT_FIELDS` entry already exists and is deliberately unscoped: C01.M established that all five engines allocate `0x00040000` (`unitcalc.c`:47, written for all three DOS builds at `:1417`, read at `combat.c`:2100) and none reuses it. This row adds the DOS scope helper, handler, `castMarks` clear, `CAST_REQUEST_CHAINS` entries and carrier step only. `seedNonStatRecordFields`'s version-less lookup needs **no** change - C01.M measured the forecast fix and it throws in its literal form and fails `node_unit_checks` in its guarded form. Category: faithfulness. Split out of C01.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. |
 | 186 | **C01.b.D** | DOS `enchantment:invisibility` (131,160,C1). Dual-source: the innate half is positioned by N02/F252.3. Carrier scoping must be derived, not inherited from either sibling - `UE_INVISIBILITY 0x00008000` needs its own write/read survey. Re-derive rather than take from the C01.D report: MoM 1.31 appears to compile no `UE_INVISIBILITY` to `UA_INVISIBILITY` derivation (`unitcalc.c`:2461-2463 is `#if BUILD == CP160`), while 1.31 does write the bit (Mass Invisibility `:3708`, item powers `:1413`) and `combat.c`:613-617/`:3557` read it ungated on every build, so 1.31 would need the carrier and never publish the ability. Category: faithfulness. Split out of C01.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. |
 | 187 | **C01.c.D** | DOS `enchantment:magicImmunity` (131,160,C1). Heaviest of the three and last: dual-source, and the record field is read as an **admission gate** by `MAGIC_IMMUNITY_GATED_CURSES`, so the carrier conversion has to carry that gate with it or every magic-immunity curse refusal stops working. `UE_MAGIC_IMMUNITY 0x00080000` needs its own slot survey. Category: faithfulness. Split out of C01.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. |
-| 188 | **C13.a** | Base CoM2 Discipline group-15 cast, native carrier and continuation. Needs C01.M.c. Category: faithfulness. Split out of C13. |
-| 189 | **C13.b** | Warlord Tactical Drill / Discipline input semantics and native flag-layer mapping. Needs C01.M.c. Category: faithfulness. Split out of C13. |
-| 190 | **C13.c** | Warlord Conjuring Pact admission, combat source, Creature Binding branch and continuation. Needs C01.M.c. Category: faithfulness. Split out of C13. |
+| 188 | **C13.a** | Base CoM2 Discipline group-15 cast, native carrier and continuation. Category: faithfulness. Split out of C13. |
+| 189 | **C13.b** | Warlord Tactical Drill / Discipline input semantics and native flag-layer mapping. Category: faithfulness. Split out of C13. |
+| 190 | **C13.c** | Warlord Conjuring Pact admission, combat source, Creature Binding branch and continuation. Category: faithfulness. Split out of C13. |
 | 191 | **C04.b.D** | Decide the DOS mutation-byte carrier shape, before any Chaos Channels key is migrated. `UNIT_ENCHANTMENT_FIELDS` admits only `dos`/`modern` enchantment-mask getters and has no mutation shape, so the three `cc*` keys have nowhere to land. Carries three decisions: the carrier shape itself; consolidation of the five remaining bare `UM_UNDEAD` literals and the two copies of the `cc*` bit map, given that `undead` already reads the same byte through a third mechanism (`stats.js`:3116) and a second home for that read would be a defect; and the mutual-exclusivity question. Category: decision. Split out of C04.D. |
 | 192 | **C04.c.D** | DOS `enchantment:ccDefense`, `ccFlight` and `ccFireBreath` (131,160,C1) as one row: they share one writer (`Apply_Chaos_Channels`, overlay 129 entry 7, `0xA4DEF..0xA4EEE`, `unitcalc.c`:404-480, reconstructed on all three builds), one carrier field and one design decision, so splitting per key would repeat that decision three times. Needs C04.b.D. Build the per-mutation rejection tests **faithfully** as ordinary per-key admission; only the `Random(3)-1` exactly-one draw has no per-key expression, and that alone is proposed as a deliberate deviation through `PROPOSALS.md` when this row runs. Category: faithfulness. Split out of C04.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. |
 | 193 | **C05.d.M** | Modern `enchantment:animated` remaining migration parts. **Blocked, source gap**: `spells.ini` [195] is `SpellTypeGroup=5` with no `EnchantmentID`, so the cast admission has no located record and three of the five parts stay unwritten until it resolves. Category: faithfulness. Split out of C05.M. |
@@ -404,9 +406,21 @@ Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c c
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Low priority. The Baray grants Water Walking at type-219 creation and to city defenders; no control states it. Source: `.reviews/F343/REPORT.F343.md`, filing C.
 
-## F371 — apply the Doom Mastery-absent ruling
+## F374 — interpretation rule for unbalanced `IF` brackets
 
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-23 closing block (`.reviews/SEQ-2026-09-23/REPORT.SEQ-2026-09-23.md`). Category: **faithfulness**. User ruling, now in CLAUDE.md: Doom Mastery is assumed absent. Cells kept flat for want of a Doom Mastery input become decidable: Warlord Mystic Surge beside a Chaos Channels outcome (`.reviews/C10.d.M/REPORT.C10.d.M.md`, claim 6), the Warlord `OLSpell.CAS` `SChaosChannels` arm's non-Doom-Mastery branch including how its malformed `IF (HASGLOBAL(W,GEDoomMastery) THEN {` line evaluates (`.reviews/C04.M/REPORT.C04.M.md`, item 6), and the Warlord `UnitCalcPre.CAS` and `CreateUnit.CAS` Doom Mastery blocks (C04.M item 8, C03.M claim 6). Chaos' Blessing is not covered by the ruling.
+Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-23b closing block (`.reviews/SEQ-2026-09-23b/REPORT.SEQ-2026-09-23b.md`). Category: **decision**. Three CoM2 and 39 Warlord `.CAS` `IF` conditions have a missing or extra `)`; the list is `Reference docs/Script source/Unbalanced IF conditions.md`. The user ruled against reconstructing the interpreter: "make a task to guess the interpretation rules that would best reproduce the subjectively most meaningful in-game behavior. The developers have probably tested the scripts and found them working in-game". For each listed line, state the candidate readings (e.g. an auto-closed bracket, a stray `)` ignored, the statement abandoned) and which gives the behaviour the surrounding script evidently intends. Propose the rule or rules that best fit all lines, with the lines each rule fits badly, as a CLAUDE.md ruling via `PROPOSALS.md`. Implements nothing.
+
+## F375 — Warlord `OLSpell.CAS` `SChaosChannels` under the bracket rule
+
+Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-23b closing block (`.reviews/SEQ-2026-09-23b/REPORT.SEQ-2026-09-23b.md`). Category: **faithfulness**. Needs F374. Takes over the remainder of C04.M and F371. Model the `OLSpell.CAS`:800-813 arm (condition line `IF (HASGLOBAL(W,GEDoomMastery) THEN {`, Doom Mastery absent) on the branch F374's rule selects, then remove the Warlord branch of `modernC04Refusals` (`Calculator/cast_execution.js`) so Warlord Apotheosis beside a Chaos Channels mark runs native, and confirm or correct the Warlord Chaos Channels single-outcome qualification (`.reviews/F371/REPORT.F371.md`, claim 5).
+
+## F376 — modelled unbalanced `IF` lines against the bracket rule
+
+Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-23b closing block (`.reviews/SEQ-2026-09-23b/REPORT.SEQ-2026-09-23b.md`). Category: **faithfulness**. Needs F374. For each line of `Reference docs/Script source/Unbalanced IF conditions.md` whose effect the calculator models (candidates include Warlord `UnitCalc.CAS`:134 and :626, `UnitCalcPre.CAS`:881, :1567, :1611 and :1821, `COSpell.CAS`:56 and :669, `DisAbil.CAS`, `CombatEndTurn.CAS`; re-derive which are modelled), compare the modelled reading with F374's rule and fix or narrow what differs. `OLSpell.CAS`:802 is F375's.
+
+## F377 — modern Mislead/Liability immunity checks
+
+Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-23b closing block (`.reviews/SEQ-2026-09-23b/REPORT.SEQ-2026-09-23b.md`). Category: **faithfulness**. Measured by F370 (`.reviews/F370/REPORT.F370.md`, filing A): [230] is group 16, `Death=True`, `Illusion=True` in both builds (CoM2 `spells.ini`:3816-3821), and its handler in the F272.6 native-curse loop of `cast_execution.js` asks none of the tail tests T6/T8/T9 nor `CombatSpellEffect`'s `$5C9C43`/`$5C9CA5`/`$5C9D2D`, so it is admitted on Death-, Illusion- or Magic-Immune targets. Give it a spell record and call `modernUnitCurseImmunityRefusal`. Re-derive.
 
 ## F372 — combat-time Undead immunities after the Hierophany strip
 
@@ -418,7 +432,7 @@ Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-23 cl
 
 ## C13.a — base CoM2 Discipline
 
-Approved 2026-09-21. Category: **faithfulness**. Split out of C13 and scheduled after C01.M.c.
+Approved 2026-09-21. Category: **faithfulness**. Split out of C13.
 Join base CoM2 spell [221] (`SpellTypeGroup=15`, combat, `EnchantmentID=56`, `NonHero=True`) to
 the complete native admission, combat carrier and continuation, then migrate the Discipline stat
 package and Negate First Strike reader together. Reuse the group-15 store and the existing
@@ -429,7 +443,7 @@ and propose a bounded Method B reconstruction.
 
 ## C13.b — Warlord Tactical Drill and Discipline
 
-Approved 2026-09-21. Category: **faithfulness**. Split out of C13 and scheduled after C01.M.c.
+Approved 2026-09-21. Category: **faithfulness**. Split out of C13.
 Define faithful input semantics for Warlord [221] Tactical Drill and disabled/custom [271]
 Discipline, including whether Tattoo Magic is researched for the overland route. Model the
 distinct old/new enchantment ids and overland/combat layers: `OLSpell.CAS`:68-140 writes generic
@@ -440,7 +454,7 @@ proxy for both routes.
 
 ## C13.c — Warlord Conjuring Pact
 
-Approved 2026-09-21. Category: **faithfulness**. Split out of C13 and scheduled after C01.M.c.
+Approved 2026-09-21. Category: **faithfulness**. Split out of C13.
 Replace the synthetic permanent `nausea` path with Warlord spell [343] Conjuring Pact
 (`SpellTypeGroup=13`, combat, `EnchantmentID=94`, `Custom=True`, `NonMagic=True`). Join its
 complete admission and continuation to the base combat flag. At `UnitCalcPre.CAS`:1131-1141 the
