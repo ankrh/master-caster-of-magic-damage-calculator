@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 3 | **E02.a** | Base CoM2 Doom Mastery starting-input boundary. |
 | 4 | **C04.M** | Chaos Channels/Black Channels and granted flags, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 5 | **C01.M.b** | Modern `enchantment:invisibility` (C2,W). Dual-source; the modern consumer is the blur path (`Units.RecalculateUnits.pas`:1485), a separate closure. Ordered before Magic Immunity because it touches no curse gate. Category: faithfulness. Split out of C01.M. |
 | 6 | **C01.M.c** | Modern `enchantment:magicImmunity` (C2,W). The record field gates `MAGIC_IMMUNITY_GATED_CURSES`, with eight fixtures depending on that refusal, and it shares a closure clause with `missileImmunity` at three sites (`cast_execution.js`:1517, `:1752`, `:3627`) which must be re-cut rather than added to. Also carries the calculated-record reads for modern curse admission: Magic Immunity and Illusion Immunity are read from the calculated record, which must hold the Undead illusion immunity and the Warlord Hierophany strip (`.reviews/C03.M/REPORT.C03.M.md`, item 7). Category: faithfulness. Split out of C01.M. |
@@ -512,7 +511,7 @@ unified; until then each new row names the copy it adds rather than refactoring 
 
 The priority rows individually file the 97 approved IDs plus nine bounded late-hero
 subparts. **Category: faithfulness** for every B/N/T/C/G/H row, including the `.Dh`/`.Mh`
-closures; **documentation** for E01; **decision** for E02.a and E02.c; **other** for
+closures; **documentation** for E01; **decision** for E02.c; **other** for
 U02. Each is one prompt. Its exact cells, source family, dependencies and acceptance
 are the matching individual/group/closure rows in the
 [migration plan](Reference%20docs/F279.4.migration-plan.md#individual-approved-execution-rows)

@@ -451,6 +451,51 @@ Still open, all outside the F346 extents:
 - runtime writers of `SpellTable[93].+$2C`/`+$5D` other than the INI loader;
 - the combat caller `$5CB1A1` in `@Spells@CombatSpellEffect`.
 
+**E02.a decision (2026-09-23), base CoM2 only.** A stated `cc*` mark describes the whole record
+Doom Mastery creation writes, provided the migrated mark lands where the helper writes. No Doom
+Mastery input is needed. What the global fixes is the *position* of that write, and one ordering
+serves both origins.
+
+- *Record.* Creation runs the helper once (the call quoted above; `W` from
+  `Reference docs/Script source/CoM2 1.05.11 base/CreateUnit.CAS~"W=CITYOWNER(C);"`). Per F346
+  the helper writes exactly one byte, `BaseUnits.OverlandEnchantmentFlags[33|34|35]`, and nothing
+  else, so one mark in that layer is the complete record. Its race, Fantastic, flight and breath
+  consequences come from recalculation, as for a cast. Before the call the script writes only
+  `EncMagic`/`EncMithril`/`EncAdamant`/`EncOrihalcon` (the Alchemy and ore blocks quoted above), and `UNITS.INI` carries no
+  enchantment-flag key. The helper's inputs at creation are therefore the template's `flying`,
+  `firebreath` and `ranged` with all three CC bytes clear, and its no-op guard cannot fire.
+- *Draw.* The mark states which admissible outcome was drawn, the same kind of statement a cast
+  mark makes. The helper's exclusions (base `flying`, base `firebreath > 0`, base `ranged > 0`
+  with `CCRangedFBAllowed=0`, `MODDING.INI`:439) apply to both origins because both run the same
+  routine. Marking an outcome the helper excludes has no reachable record under either origin.
+- *Admission.* Creation bypasses `ValidUnitSpellTarget`. Its two spell-93 refusals do not fire
+  over the creation domain. Base `Fantastic` is false by the city-build ruling (CLAUDE.md,
+  "Fantastic units cannot be built in a city"), and no calculated CC flag is set before the call.
+- *Position.* Creation precedes every cast. Chaos Channels is `CastingLocation=1` (`spells.ini`:1817),
+  so a cast of it also precedes every combat request. Among overland requests, Destiny
+  (`spells.ini`:3800-3801, group 15, location 1) writes base `Fantastic` during recalculation
+  (`Caster binary/Units.RecalculateUnits.pas`:852-853). The group-15 and spell-93 `SPTMustBeNormal`
+  arms both read base `Fantastic` (`Caster binary/F347.evidence.md`, arm A3; F346, `$0053DD65`). So
+  a Chaos Channels cast after Destiny is refused, and Destiny after Chaos Channels is admitted.
+  CC-then-Destiny is therefore the only order in which the pair coexists, and it is the order Doom
+  Mastery fixes. The existing `cc*OverridesDestinyCoM2` fixtures state that pair.
+- *Consequence for C04.M.* Carry the marks in the base overland layer, and attempt them ahead of
+  every other modern request, including `destiny`. Admit them with the helper's exclusions and the
+  spell-93 arms. That serves both origins, subject to the conditions below.
+
+Conditions not proven here:
+
+- no spell-specific `ValidUnitSpellTarget` arm for Destiny or the other overland requests reads
+  state that Chaos Channels changes (F346/F347 elided those arms);
+- `ValidUnitSpellTarget` is the overland admission at all (F346: `SpellEffect` does not call it on
+  the supplied path);
+- which engine callers run the `CreateUnit` hook (the city-build ruling covers the domain).
+
+The recalculation after `$590B60` does not change the record. It could matter only for a cast
+admitted before the next recalculation, and the calculator has no such history. The combat caller
+`$5CB1A1` is unreachable for spell 93 with the shipped `CastingLocation=1`. Warlord's creation hook
+(three generic flags plus the helper) is a different record and is outside this decision.
+
 ### D40. Modern Vertigo, Mind Storm and Warp Creature admission
 
 Filed 2026-09-23 out of C03.M. CoM2 1.05.11 and Warlord 1.5.12.9. Nothing here changes the
