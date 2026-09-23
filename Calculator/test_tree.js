@@ -369,9 +369,17 @@ const TEST_TREE = [
         ],
       },
       {
-        name: 'Chaos Channels (Warlord)',
+        name: 'Chaos Channels (modern cast)',
         keys: [
-          'ccFireBreathAddsToExistingWarlord',
+          'ccFireBreathRefusedOnFireBreatherCoM2',
+          'ccFireBreathRefusedOnFireBreatherWarlord',
+          'ccFireBreathRefusedOnRangedCoM2',
+          'ccFlightRefusedOnFlyerWarlord',
+          'ccDefenseRefusedFantasticCoM2',
+          'ccDefenseAdmittedNormalCoM2',
+          'ccDefenseBeforeFireBreathCoM2',
+          'ccDefenseAfterSpiritLinkFantasticWarlord',
+          'ccDefenseRefusedFantasticWarlord',
         ],
       },
       {
@@ -1350,7 +1358,7 @@ const TEST_TREE = [
       { name: 'Blood Lust', keys: ['bloodLustThrownCoM1MeleeOnly', 'bloodLustThrownCoM2'] },
       { name: 'Blur', keys: ['blurBasicMoM131', 'blurFixedMoM160', 'blurCoM2', 'blurCoM2CounterOwnSide', 'blurIllImmBugV131', 'blurIllImmDefenderFixed', 'blurIllImmAtkBugV131', 'blurIllImmFixed', 'blurPlusInvisCoM', 'blurPlusInvisCoM2v2', 'blurPlusInvisWarlord'] },
       { name: 'Cause Fear', keys: ['dualSourceFearCoM2', 'dualSourceFearWarlord', 'fearBasic', 'fearAttackerFixed', 'fearDefenderNoop', 'fearDefenderFixed', 'fearDefenderPenaltyCoM2', 'fearDefenderFixedFirstStrike'] },
-      { name: 'Chaos Channels', keys: ['ccDefense131', 'ccDefenseFixed', 'ccFireBreathBasic', 'ccFireBreathAfterLevelMoM', 'ccFireBreathCoM', 'ccFireBreathReplacesThrown', 'ccFireBreathRejectsPositiveThrownCP', 'ccFireBreathRepeatsAtRecompute131', 'ccFireBreathRecomputeFixedCP', 'ccFireBreathCoexistsWithLightningCoM2', 'ccFireBreathCoexistsWithGazeCoM2', 'ccFireBreathAddsToExistingCoM2', 'ccFireBreathAddsToExistingWarlord'] },
+      { name: 'Chaos Channels', keys: ['ccDefense131', 'ccDefenseFixed', 'ccFireBreathBasic', 'ccFireBreathAfterLevelMoM', 'ccFireBreathCoM', 'ccFireBreathReplacesThrown', 'ccFireBreathRejectsPositiveThrownCP', 'ccFireBreathRepeatsAtRecompute131', 'ccFireBreathRecomputeFixedCP', 'ccFireBreathCoexistsWithLightningCoM2', 'ccFireBreathCoexistsWithGazeCoM2', 'ccFireBreathRefusedOnFireBreatherCoM2', 'ccFireBreathRefusedOnFireBreatherWarlord'] },
       { name: 'Chaos Surge', keys: ['chaosSurgeThrownCoM', 'chaosSurgeThrownCoM2', 'chaosSurgeDoomGazeCoM', 'chaosSurgeDoomGazeCoM2', 'chaosSurgeChaosChannelsBreathMoM', 'chaosSurgeChaosChannelsBreathCoM', 'chaosSurgeChaosChannelsArmorMoM', 'chaosSurgeChaosChannelsArmorCP', 'chaosSurgeChaosChannelsArmorCoM'] },
       { name: 'Defense Rollover', keys: ['defRolloverWoundedCoM', 'defRolloverWoundedCoM2'] },
       { name: 'Elemental Armor / Resist Elements', keys: ['elementalPairDefenseCoM2', 'elementalPairResistanceCoM2', 'elementalPairDefenseWarlord', 'elementalPairResistanceWarlord', 'resistElementsMagicC', 'resistElementsNotVsMagicSMoM', 'resistElementsMagicRangedCoM2', 'resistElementsFireBreathMoM', 'resistElementsFireBreathCoM2', 'elemArmorNotVsMagicS', 'elemArmorMagicRangedCoM2'] },

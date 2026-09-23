@@ -328,10 +328,12 @@ function prepareUnitStatCalculation(input, castMode = false) {
     || (isCoM2 && !isWarlordVersion(version) && hasAbil(abilities, 'bloodLust'));
   // `ChaosChannel(u)` at $005950B4 is `EncCCArmor or EncCCFlight or EncCCBreath`
   // (`Q31.evidence.md`) — three enchantment flags and no realm term. Like `EncUndead` above it is
-  // a flag read rather than a record read, so it has no chain position of its own. The same three
-  // flags are written out at `greatUnbindingActive` below, for the same reason.
-  const chaosChannelFlag = hasAbil(abilities, 'ccDefense')
-    || hasAbil(abilities, 'ccFlight') || hasAbil(abilities, 'ccFireBreath');
+  // a flag read, and since C04.M it reads the three flags off the running record's merged
+  // aggregate, which the carriers (flat) or the admitted [93] request (native) fill; native
+  // preparation clears the marks. Both readers, this helper and `greatUnbindingActive` below, are
+  // modern-only, and the DOS engines have no classifier at all.
+  const chaosChannelFlagAt = u => !!(u.EnchantmentFlags && (u.EnchantmentFlags.EncCCArmor
+    || u.EnchantmentFlags.EncCCFlight || u.EnchantmentFlags.EncCCBreath));
   // Realm membership as a **set**, which is what the modern engine's two classifier helpers make
   // it. `race` is one scalar and holds only the last conversion the recalculation ladder made,
   // but `Caster.exe` classifies with two helpers that each recover a realm that scalar can no
@@ -354,7 +356,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Only a consumer whose block *calls* one of the two helpers reads this; a block that compares
   // `U.race` keeps `unitRealmAt` and must not acquire the recovery arm.
   // `Reference docs/Modern realm test inventory.md` is the ruling table for which is which.
-  const helperRealmRecoveryAt = u => isCoM2 && chaosChannelFlag && encUndeadAtClassifier(u);
+  const helperRealmRecoveryAt = u => isCoM2 && chaosChannelFlagAt(u) && encUndeadAtClassifier(u);
   const realmMembershipAt = (u) => {
     const realms = new Set();
     const scalar = unitRealmAt(u);
@@ -668,7 +670,12 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Chaos Channels Fire Breath in the shared slot. Once admitted, `BU_Apply_Specials` *assigns*
   // `bu->ranged` — 2 in both MoM builds (131:0x8F728) and 4 in CoM 1 (com1:0x8F47C).
   // CoM2/Warlord instead have independent channels and add 4 to Fire Breath.
-  const ccFireBreathAbil = !!abilities.ccFireBreath;
+  // C04.M: on the modern builds this is only whether the Fire Breath field must exist for the
+  // write to land on — the attempted request, which native preparation keeps in
+  // `nativeMarkedAbilities` alone. Whether the grant runs is the merged `EncCCBreath` flag at the
+  // block's own position (`ccGrantsThisSlot`).
+  const ccFireBreathAbil = isCoM2 && castMode
+    ? !!(input.nativeMarkedAbilities || {}).ccFireBreath : !!abilities.ccFireBreath;
   // Chaos Channels *adds* a Fire Breath; it never removes another attack. `Caster.exe`
   // $00599EE8-$00599FA8 writes only `firebreath += 4`, `race := RCChaos` and `Fantastic`,
   // and Warlord's `UnitCalc.CAS!NOTCCBREATH!-5 "IF (GETENCHANTMENTFLAG(U,EncCCBreath,0)=0) THEN { GOTO"` touches only `SFireBreath` — neither clears a gaze,
@@ -1298,9 +1305,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     && !greatUnbindingSpiritLinkedAt(u)
     && (!!u.fantastic
       || undeadEnchantmentFlagAt(u)
-      || hasAbil(abilities, 'ccDefense')
-      || hasAbil(abilities, 'ccFireBreath')
-      || hasAbil(abilities, 'ccFlight')
+      || chaosChannelFlagAt(u)
       // C06.M.c: the record's own `EncRevenant` aggregate, which native execution is the only
       // writer of (the admitted combat store, merged); the mark is the temporary flat path's.
       || !!u.EnchantmentFlags?.EncRevenant
@@ -2232,6 +2237,11 @@ function prepareUnitStatCalculation(input, castMode = false) {
     // deciding, before the sequence, whether the step exists at all (F163).
     misleadEligible,
     nativeMislead: castMode && isCoM2 && !!(input.nativeMarkedAbilities || {}).mislead,
+    // C04.M: whether the modern Chaos Channels Armor block is emitted at all. Native preparation
+    // clears the mark, so the attempted request survives only in `nativeMarkedAbilities`; the
+    // block itself is gated on the merged `EncCCArmor` flag at its own position.
+    ccDefenseRequested: isCoM2 && !!(castMode
+      ? (input.nativeMarkedAbilities || {}).ccDefense : effectiveAbilities.ccDefense),
     survivalInstinctEligible,
     // C05.a.D / C05.a.M: the Animate Dead block's own gate, a function of the running record for
     // the same reason - it is answered at the block's position rather than before the sequence.
@@ -2400,7 +2410,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
       && !(base.doomGaze > 0)
       && base[context.strengthField] <= ccDosBaseRangedMax;
   };
-  const ccGrantsThisSlot = (u, context, runCtx) => context.ccFireBreathAbil
+  const ccGrantsThisSlot = (u, context, runCtx) => (ccIndependentChannels
+    ? !!(u.EnchantmentFlags && u.EnchantmentFlags.EncCCBreath) : context.ccFireBreathAbil)
     && context.ccOwnsThisSlot
     && (ccIndependentChannels ? u[context.rangedTypeField] === 'none'
       : ccDosBreathEligibleAt(runCtx, context));

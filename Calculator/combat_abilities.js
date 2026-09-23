@@ -1240,10 +1240,15 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // *`BU_Apply_Specials` runs twice, and only 1.31 lets mutations apply twice*.
   // Fire Breath option is handled in stats.js (modifies thrownType/rtb).
   // Phase c: UnitCalcPre.CAS's EncCCArmor references only set or test the flag.
-  if (abilVal(abilities, 'ccDefense', false)) {
+  // C04.M: on the modern builds the block's own test is `U.EnchantmentFlags[EncCCArmor]`
+  // ($0059F4A3), the aggregate the carrier or the admitted [93] request fills, so the step is
+  // emitted wherever the mark was attempted (native preparation clears it) and gated on the flag.
+  const modernCCArmor = isModernVersion(version);
+  if (modernCCArmor ? !!identityPredicates.ccDefenseRequested : abilVal(abilities, 'ccDefense', false)) {
     // PROVENANCE[chaosChannels:armor]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:7:bd2b6b86ac7fbcc85505a039 | Reference docs/DOS reconstructed/unitcalc.c@span:13:55dbda9953bbaf8f2f1bb81f | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:8:490bf1c3cfe8b5827cde324a
     const ccArmorDef = isMoM131Version(version) ? 6 : 3;
     abilityStep('chaosChannels:armor', 'c', { ...beforeHolyArmor, writes: ['def'],
+      ...(modernCCArmor ? { when: u => !!u.EnchantmentFlags.EncCCArmor } : {}),
       apply: u => { u.def += ccArmorDef; } });
   }
 

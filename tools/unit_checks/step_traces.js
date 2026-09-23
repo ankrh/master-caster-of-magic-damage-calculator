@@ -526,7 +526,8 @@ function runModifierTraceChecks(ctx) {
     const trace = ctx.deriveUnitStats(input).modifierTraces.modernAttacks[channel];
     // An overland Focus Magic request runs a complete recalculation before the
     // combat transition. Its later base copy is a trace write before the effect.
-    const [first] = sourceId === 'focusMagic'
+    // C04.M: the Chaos Channels [93] request is overland too, so the same holds for it.
+    const [first] = ['focusMagic', 'chaosChannels:fireBreath'].includes(sourceId)
       ? traceWrites(trace).filter(entry => entry.source.id === sourceId)
       : traceWrites(trace);
     assert(first, `${label} has its ordered ${channel} write`);
@@ -1074,12 +1075,18 @@ function runRecordFieldChecks(ctx) {
   const toHits = derived => ['ranged', 'thrown', 'fireBreath', 'lightningBreath']
     .map(key => derived.modernAttacks[key].toHit);
 
-  // `Caster.exe` $00599EE8-$00599FA8 writes `firebreath += 4` and no other attack field.
+  // `Caster.exe` $00599EE8-$00599FA8 writes `firebreath += 4` and no other attack field. C04.M:
+  // the probe states empty Ranged and Fire Breath fields, because `ChaosChannelsEffect` never
+  // draws Breath for a unit whose base `ranged` or `firebreath` is positive (F346 $005C4234,
+  // $005C4266), and a refused request would make the probe vacuous.
   const chaosChannels = probe({
-    markedAbilities: { ccFireBreath: true }, rtbType: 'missile', rtb: 5,
-    modernAttacks: fourChannels('missile'),
+    markedAbilities: { ccFireBreath: true },
+    modernAttacks: { ...fourChannels('missile'), ranged: { strength: 0, type: 'missile' },
+      fireBreath: { strength: 0, type: 'fire' } },
   });
-  assertEqual(strengths(chaosChannels).join(','), '5,4,7,2',
+  // An empty Ranged field publishes no channel, which reads here as 0.
+  assertEqual(['ranged', 'thrown', 'fireBreath', 'lightningBreath']
+    .map(key => chaosChannels.modernAttacks[key]?.strength ?? 0).join(','), '0,4,4,2',
     'Chaos Channels adds its Fire Breath to the Fire Breath field alone');
 
   // Units.RecalculateUnits.pas:1451-1454 and its strength half (:span e405a407) write the

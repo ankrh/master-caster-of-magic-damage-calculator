@@ -340,6 +340,10 @@ const CHAIN_COM2_1_05_11 = versionChain('com2_1.05.11', [
   // Discipline and Spell Lock controls and Rebuild is Warlord's (F244.3b–F244.3g) — then Destiny's three
   // per-pass permanent writes, then the nine curse writes. Order within a phase is this list's own
   // ruling: the writes touch disjoint fields and no source ranks them (F244.3b).
+  // C04.M: the three Chaos Channels carriers lead the cast writes, as their requests lead
+  // `CAST_REQUEST_CHAINS`. Each sets its own overland flag and reads nothing, so the position is
+  // inert; the consumers read the aggregate `a:modernEnchantmentMerge` folds it into.
+  'buffs:ccDefense:cast', 'buffs:ccFireBreath:cast', 'buffs:ccFlight:cast',
   'buffs:flameBlade:cast', 'buffs:trueSight:cast', 'buffs:undead:cast', 'buffs:resistMagic:cast', 'buffs:resistElements:cast', 'buffs:elementalArmor:cast', 'buffs:discipline:cast',
   'buffs:haste:cast', 'buffs:focusMagic:cast', 'buffs:spellLock:cast', 'buffs:bless:cast', 'buffs:holyArmor:cast', 'buffs:invulnerability:cast',
   // C09.a.M. Iron Skin is the one of the physical three the modern engine compiles.
@@ -463,6 +467,9 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // `buffs:haste:cast` is the card's Haste mark, which no roster row can carry now that
   // `training:temporalDrive` has made `haste` a record field (F244.3e).
   'buffs:vampirism:undeadCast', 'buffs:revenant:undeadCast',
+  // C04.M: the three Chaos Channels carriers, for base CoM2's reason. Each sets its own overland
+  // flag and reads nothing, so the position among these is inert.
+  'buffs:ccDefense:cast', 'buffs:ccFireBreath:cast', 'buffs:ccFlight:cast',
   // C08.M positions Fiery Fury's own carrier write beside the blade it grants: the script's
   // non-Fantastic arm writes `EncFlameBlade` from `EncFieryFury`, so the fury flag has to stand
   // on the record before region `b` reads it. Order within the phase is this list's ruling.
@@ -699,6 +706,15 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // leads it, as Apotheosis precedes Endurance on the Warlord chain below; none of the other
     // three writes a flag the slot-229 clear resets or makes the unit permanently Fantastic, so
     // the position is this manifest's ruling and inert against its neighbours.
+    // C04.M. Chaos Channels [93] is `CastingLocation=1`, and its three outcome keys lead the
+    // group, ahead of Destiny: base CoM2's Doom Mastery creation writes the same helper byte
+    // before any cast is possible (D39, *E02.a decision*, still awaiting the user), so one
+    // position serves both origins. It is inert here: no neighbour writes permanent Fantastic,
+    // base flying/firebreath/ranged or a CC flag before a Chaos Channels request would read it,
+    // except Destiny, and a card marking Destiny beside it is refused (`modernC04Refusals`).
+    // Among the three the order is this manifest's ruling: the first admitted outcome's flag
+    // refuses the others through spell 93's calculated `SPTAlreadyHasBuff`.
+    'ccDefense', 'ccFireBreath', 'ccFlight',
     'destiny', 'endurance', 'landLinking', 'bloodLust', 'spellLock',
     // C10.a.M. Haste takes an ordinary combat position: [77] is `CastingLocation=255` in base
     // CoM2 and 6 in Warlord, and both admit the combat arm, so neither build puts it in the
@@ -732,7 +748,17 @@ const CAST_REQUEST_CHAINS = Object.freeze({
   // inert against the others: its OLSpell arm writes EncRebuild, the Custom19 scalar, melee,
   // Defense, Armor Piercing and two immunities, none of which another overland request writes or
   // admits on (group 15's refusal reads permanent Fantastic, which Rebuild leaves alone).
-  'com2_warlord_1.5.12.9': Object.freeze(['sanctify', 'spiritLink', 'destiny', 'transmuteEquipment', 'rebuild',
+  // C04.M. Chaos Channels' three outcome keys join the leading overland group after Spirit Link
+  // and ahead of Apotheosis. Spirit Link is the one overland request here whose write changes
+  // [93]'s admission: its OLSpell arm clears the permanent Fantastic that spell 93's
+  // `SPTMustBeNormal` reads, so this order is the one in which a Fantastic card marking both
+  // receives both. Warlord has no Doom Mastery creation argument for a leading position (its
+  // creation hook writes a different record, D39). Against Sanctify, Transmute Equipment, Rebuild,
+  // Endurance, Spell Lock and Vampirism the position is inert, and a card marking Apotheosis
+  // beside it is refused (`modernC04Refusals`). The order among the three is as on base CoM2.
+  'com2_warlord_1.5.12.9': Object.freeze(['sanctify', 'spiritLink',
+    'ccDefense', 'ccFireBreath', 'ccFlight',
+    'destiny', 'transmuteEquipment', 'rebuild',
     // C09.b.M. Endurance joins the leading overland group for the same reason Transmute
     // Equipment is in it: `spells.ini` [123] is `CastingLocation=1`, overland only.
     'endurance', 'spellLock',

@@ -680,7 +680,11 @@ function identityConversionSteps(u, abilities, version) {
     ...['a', 'c'].map(phase => statStep({
       id: 'chaosChannels:fireBreath:race', sourceId: 'chaosChannels:fireBreath',
       sourceLabel: 'Chaos Channels', phase, writes: ['race', 'fantastic'],
-      when: () => !!abilVal(abilities, 'ccFireBreath', false),
+      // C04.M: the modern block's own test is `Units[i].EnchantmentFlags[EncCCBreath]`, the
+      // merged aggregate, which the carrier `buffs:ccFireBreath:cast` (flat) or the admitted
+      // [93] request (native) fills. The DOS half still reads the mark (C04.D owns it).
+      when: u => (isModern ? !!u.EnchantmentFlags.EncCCBreath
+        : !!abilVal(abilities, 'ccFireBreath', false)),
       apply: u => { u.race = 'Chaos'; u.fantastic = true; } })),
     // Spirit Link's first write, and the head of region `b`: `SETSTAT(U,AFantastic,0,1)` at
     // `UnitCalcPre.CAS!NOSPIRITLINK!-11 "SETSTAT(U,AFantastic,0,1);"`, record selector `0` — the calculated record — with no test of the
@@ -726,12 +730,16 @@ function identityConversionSteps(u, abilities, version) {
     // PROVENANCE[chaosChannels:flight]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:5:2ae7951f1bbf4272fb3fb151 | Reference docs/DOS reconstructed/unitcalc.c@span:6:e09942f2ee9f377d85168241 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:11:81ed5af7fe4aa5e7b8bcf958
     statStep({ id: 'chaosChannels:flight',
       sourceLabel: 'Chaos Channels', phase: 'c', writes: ['race', 'fantastic'],
-      when: () => !!abilVal(abilities, 'ccFlight', false),
+      // C04.M: modern reads `U.EnchantmentFlags[EncCCFlight]` ($0059F330), as the breath block.
+      when: u => (isModern ? !!u.EnchantmentFlags.EncCCFlight
+        : !!abilVal(abilities, 'ccFlight', false)),
       apply: u => { u.race = 'Chaos'; u.fantastic = true; } }),
     // PROVENANCE[chaosChannels:armor:race]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:7:bd2b6b86ac7fbcc85505a039 | Reference docs/DOS reconstructed/unitcalc.c@span:6:2202b972a2c87abe05bad467 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:8:490bf1c3cfe8b5827cde324a
     statStep({ id: 'chaosChannels:armor:race', sourceId: 'chaosChannels:armor',
       sourceLabel: 'Chaos Channels', phase: 'c', writes: ['race', 'fantastic'],
-      when: () => !!abilVal(abilities, 'ccDefense', false),
+      // C04.M: modern reads `U.EnchantmentFlags[EncCCArmor]` ($0059F4A3), as the breath block.
+      when: u => (isModern ? !!u.EnchantmentFlags.EncCCArmor
+        : !!abilVal(abilities, 'ccDefense', false)),
       apply: u => { u.race = 'Chaos'; u.fantastic = true; } }),
     // Warlord is out of scope rather than gated: `UnitCalc.CAS` recasts the spell as Frenzy and
     // sets `EncBloodLust` only afterwards, so the compiled region-`c` block never sees the flag.
@@ -3098,6 +3106,35 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
       writes: ['CombatEnchantmentFlags'], recordValues: true,
       when: u => !!cast.divineProtection && !u.fantastic,
       apply: u => { u.CombatEnchantmentFlags.EncDivineProtection = true; } })] : []),
+    // C04.M gives the three modern Chaos Channels marks their native carrier. `spells.ini` [93]
+    // is `SpellTypeGroup=5`, `CastingLocation=1` and names no `EnchantmentID` in both builds, so
+    // there is no generic store: the one writer is `@Spells@ChaosChannelsEffect`, which sets
+    // exactly one byte of `BaseUnits.OverlandEnchantmentFlags` — `EncCCArmor` `+$58F` at
+    // $005C42BE, `EncCCFlight` `+$58E` at $005C42EC, `EncCCBreath` `+$58D` at $005C431A — and
+    // nothing else (`Reference docs/Caster binary/F346.evidence.md`). A mark states which outcome
+    // was drawn (`Engine verification evidence.md` D39, *E02.a decision*). The consumers read the
+    // selector-0 aggregate that `a:modernEnchantmentMerge` folds the overland layer into. No
+    // stand-in rides on these: the helper's exclusions and the two spell-93 refusals are the
+    // native handler's admission (`cast_execution.js`), and the temporary flat placement keeps
+    // the mark-driven result it had.
+    // PROVENANCE[ccDefense:cast]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=the store itself is F346's exact helper write of BaseUnits.OverlandEnchantmentFlags[EncCCArmor] at $005C42BE. What is assumed is that the card's mark states the helper drew Armor, which is E02.a's decision and still awaits the user, and on the flat path that the cast was admitted; pointer=Reference docs/Caster binary/F346.evidence.md
+    ...(isCoM2 ? [statStep({ id: 'ccDefense:cast', phase: 'buffs',
+      sourceId: 'chaosChannels:armor', sourceLabel: 'Chaos Channels',
+      writes: ['OverlandEnchantmentFlags'], recordValues: true,
+      when: () => !!cast.ccDefense,
+      apply: u => { u.OverlandEnchantmentFlags.EncCCArmor = true; } })] : []),
+    // PROVENANCE[ccFireBreath:cast]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=the store itself is F346's exact helper write of BaseUnits.OverlandEnchantmentFlags[EncCCBreath] at $005C431A. What is assumed is that the card's mark states the helper drew Breath, which is E02.a's decision and still awaits the user, and on the flat path that the cast was admitted; pointer=Reference docs/Caster binary/F346.evidence.md
+    ...(isCoM2 ? [statStep({ id: 'ccFireBreath:cast', phase: 'buffs',
+      sourceId: 'chaosChannels:fireBreath', sourceLabel: 'Chaos Channels',
+      writes: ['OverlandEnchantmentFlags'], recordValues: true,
+      when: () => !!cast.ccFireBreath,
+      apply: u => { u.OverlandEnchantmentFlags.EncCCBreath = true; } })] : []),
+    // PROVENANCE[ccFlight:cast]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=the store itself is F346's exact helper write of BaseUnits.OverlandEnchantmentFlags[EncCCFlight] at $005C42EC. What is assumed is that the card's mark states the helper drew Flight, which is E02.a's decision and still awaits the user, and on the flat path that the cast was admitted; pointer=Reference docs/Caster binary/F346.evidence.md
+    ...(isCoM2 ? [statStep({ id: 'ccFlight:cast', phase: 'buffs',
+      sourceId: 'chaosChannels:flight', sourceLabel: 'Chaos Channels',
+      writes: ['OverlandEnchantmentFlags'], recordValues: true,
+      when: () => !!cast.ccFlight,
+      apply: u => { u.OverlandEnchantmentFlags.EncCCFlight = true; } })] : []),
     // Haste joined them in F244.3e for the same reason Resist Magic and Discipline joined in
     // F244.3d: the Anti-Gravity Drive reform's permanent `EncHaste` write became
     // `training:temporalDrive`, so `haste` is a record field, and its only control is a cast

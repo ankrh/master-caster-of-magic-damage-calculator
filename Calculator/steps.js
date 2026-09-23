@@ -364,6 +364,10 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'buffs:colossalStrength:cast': SCOPE_WARLORD,
   // C15. [278] is Warlord's own record, as `b:divineProtection`, the block that reads it, is.
   'buffs:divineProtection:cast': SCOPE_WARLORD,
+  // C04.M. [93] is both modern builds' record; the DOS mutation byte is C04.D's.
+  'buffs:ccDefense:cast': SCOPE_MODERN,
+  'buffs:ccFireBreath:cast': SCOPE_MODERN,
+  'buffs:ccFlight:cast': SCOPE_MODERN,
   'buffs:spellLock:cast': SCOPE_COM_PLUS,
   'buffs:bless:cast': SCOPE_ALL,
   'buffs:holyArmor:cast': SCOPE_ALL,

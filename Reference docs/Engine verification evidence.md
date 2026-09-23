@@ -496,6 +496,33 @@ admitted before the next recalculation, and the calculator has no such history. 
 `$5CB1A1` is unreachable for spell 93 with the shipped `CastingLocation=1`. Warlord's creation hook
 (three generic flags plus the helper) is a different record and is outside this decision.
 
+**C04.M implementation (2026-09-23), partial.** The three marks are native [93] requests on both
+modern builds (`Calculator/cast_execution.js`, `modernC04*`). Two findings qualify the E02.a
+decision above, which C04.M implements pending the user's answer:
+
+- *The Destiny pair does not coexist in base CoM2.* Slot 229's continuation calls
+  `RemoveNormalUniteffects`, which clears the three **overland** CC flags
+  (`Caster binary/F276-source.evidence.md`, stores `$5C4403`, `$5C442F`, `$5C445B`), the layer the
+  helper writes. So Chaos Channels then Destiny loses the mutation if Destiny is admitted, and
+  Destiny then Chaos Channels is refused by `SPTMustBeNormal`. The existing
+  `cc*OverridesDestinyCoM2` fixtures state a record neither order reaches; they stay on the flat
+  path. On Warlord the pair can coexist through the OLSpell copy into the generic layer (below).
+- *Whether Destiny admits a Chaos-Channelled unit is unknown.* `ValidUnitSpellTarget` has a
+  slot-229 arm, `cmp sp,$E5` at `$0053DF82`, whose 13-instruction body `$0053DF8B..$0053DFC0` the
+  F346 and F347 packets elided. It could read calculated state the mutation changes. A card
+  marking Destiny/Apotheosis beside a CC mark is therefore kept off the native path. No other
+  overland request in either chain has a slot arm: the routine's constant-`sp` compares are
+  2, 5, 31, 41, 44, 56, 62, 68, 69, 73, 89, 93, 99, 125, 130, 131, 164, 168, 172, 173 and 229
+  (`.reviews/F346/packet.md`), against overland slots 16, 54, 123, 138, 179, 257, 264, 338 and 344.
+  Six migrated combat requests have one (2, 41, 44, 99, 131, 164); their handlers already omit it
+  for every identity.
+- *Warlord's OLSpell arm is unresolved.* It branches on `IF (HASGLOBAL(W,GEDoomMastery) THEN {`,
+  which lacks a closing parenthesis, and either sets or copies the permanent generic CC flags.
+  No step is made. Over the qualified domain it is inert: Apotheosis's overland clear is the
+  only reader that tells the layers apart, and that pair is excluded.
+- *Base CoM2 carries no `flying` field*, so a flying roster template's Flight request is kept
+  off the native path; the helper would exclude it.
+
 ### D40. Modern Vertigo, Mind Storm and Warp Creature admission
 
 Filed 2026-09-23 out of C03.M. CoM2 1.05.11 and Warlord 1.5.12.9. Nothing here changes the

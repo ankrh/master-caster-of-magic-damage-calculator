@@ -2689,7 +2689,11 @@ function runPermanentAttackRecordChecks(ctx) {
     return JSON.stringify([result.rtb, result.rtbType, result.thrownType, result.gaze,
       result.effectiveGazeRanged, result.effectiveDoomGaze, result.baseDoomGaze,
       result.abilities.stoningGaze, result.abilities.deathGaze, result.abilities.doomGaze,
-      result.modernAttacks ? JSON.stringify(result.modernAttacks) : null]);
+      // The channel values without their traces: since C04.M a base CoM2 Chaos Channels card
+      // runs native while the same card stating the unmodelled `enemyEyeOfHeaven` input falls
+      // back to flat, and the two paths trace different invocations for the same values.
+      result.modernAttacks ? JSON.stringify(result.modernAttacks,
+        (key, value) => (/Trace$/.test(key) ? undefined : value)) : null]);
   };
   // The shared byte's type has to vary: a record already typed as a gaze refuses the Chaos
   // Channels conversion whatever the Doom Gaze field says, so a grid that only ever states

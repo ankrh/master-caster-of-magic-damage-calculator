@@ -639,19 +639,21 @@ function runDeriveUnitStatsChecks(ctx) {
   assertEqual(ccPatchedSignedNegative.thrownType, 'fire',
     'CP 1.60 replaces an admitted negative Thrown slot with Fire Breath 2');
 
+  // C04.M: beside Thrown rather than conventional Ranged, which `ChaosChannelsEffect` refuses a
+  // Breath outcome for while `CCRangedFBAllowed = 0` (F346 $005C4266); Thrown is not excluded.
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
     const ccModernBesideRanged = ctx.deriveUnitStats(baseUnitInput({
-      version, rtb: 7, rtbType: 'missile',
+      version, rtb: 7, rtbType: 'thrown',
       innateAbilities: { stoningGaze: -3 }, markedAbilities: { ccFireBreath: true },
       modernAttacks: {
-        ranged: { strength: 7, type: 'missile' },
-        thrown: null, fireBreath: null, lightningBreath: null,
+        thrown: { strength: 7, type: 'thrown' },
+        ranged: null, fireBreath: null, lightningBreath: null,
       },
     }));
-    assertEqual(ccModernBesideRanged.modernAttacks.ranged.strength, 7,
-      `${version}: Chaos Channels leaves conventional Ranged unchanged`);
+    assertEqual(ccModernBesideRanged.modernAttacks.thrown.strength, 7,
+      `${version}: Chaos Channels leaves Thrown unchanged`);
     assertEqual(ccModernBesideRanged.modernAttacks.fireBreath.strength, 4,
-      `${version}: Chaos Channels seeds Fire Breath beside conventional Ranged and Gaze`);
+      `${version}: Chaos Channels seeds Fire Breath beside Thrown and Gaze`);
     assertEqual(ccModernBesideRanged.abilities.stoningGaze, -3,
       `${version}: Chaos Channels leaves the independent Stoning Gaze unchanged`);
     const ccModernTrace = ccModernBesideRanged.modernAttacks.fireBreath.modifierTrace.entries

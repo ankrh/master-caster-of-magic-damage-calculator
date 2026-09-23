@@ -3191,6 +3191,129 @@ function runCastExecutionChecks(ctx) {
     assert(derived.statTrace.some(entry => entry.id === 'divineProtection'),
       'C15: the b:divineProtection write is an entry of the step trace');
   }
+  // C04.M. The three modern Chaos Channels outcomes are one overland [93] cast, whose helper writes
+  // one byte of `BaseUnits.OverlandEnchantmentFlags` and whose consumers read the merged aggregate.
+  // What a preset cannot see: the request context and order, the store's layer and record, the
+  // refusal reasons and which spell-93 arm made them, that the continuation recalculates before the
+  // script, that a later pass does not replay the store, publication, and the two domain refusals.
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const tag = `C04.M ${version}`;
+    const input = baseUnitInput({ version, race: 'Barbarian', def: 0,
+      markedAbilities: { ccDefense: true } });
+    assertEqual(ctx.selectUnitCastExecution(input).qualification().mode, 'cast',
+      `${tag}: a marked Chaos Channels outcome selects and qualifies native execution`);
+    assertEqual(ctx.unitCastRequests(baseUnitInput({ version, race: 'Barbarian',
+      markedAbilities: { ccFlight: true, ccFireBreath: true, ccDefense: true } }))
+      .map(request => `${request.key}:${request.context}`).join(','),
+    'ccDefense:overland,ccFireBreath:overland,ccFlight:overland',
+    `${tag}: the three outcomes are overland requests in the manifest's order`);
+    const chain = ctx.statChain(version).map(entry => entry.key);
+    for (const key of ['ccDefense', 'ccFireBreath', 'ccFlight']) {
+      assert(chain.indexOf(`buffs:${key}:cast`) >= 0
+        && chain.indexOf(`buffs:${key}:cast`) < chain.indexOf('a:modernEnchantmentMerge'),
+      `${tag}: buffs:${key}:cast precedes the merge its consumers read`);
+    }
+    const requestOrder = ctx.unitCastRequests(baseUnitInput({ version, race: 'Barbarian',
+      markedAbilities: { destiny: true, ccFlight: true, endurance: true,
+        ...(version === 'com2_warlord_1.5.12.9' ? { spiritLink: true } : {}) } }))
+      .map(request => request.key).join(',');
+    assertEqual(requestOrder, version === 'com2_warlord_1.5.12.9'
+      ? 'spiritLink,ccFlight,destiny,endurance' : 'ccFlight,destiny,endurance',
+    `${tag}: Chaos Channels precedes Destiny/Apotheosis${version === 'com2_warlord_1.5.12.9'
+      ? ' and follows Spirit Link, whose OLSpell arm clears permanent Fantastic' : ' and leads'}`);
+    const run = (supplied, repeat) => {
+      const program = ctx.buildUnitCastProgram(version);
+      const state = ctx.createCastState(version, program.prepare(supplied));
+      program.initialize(state);
+      const requests = ctx.unitCastRequests(supplied);
+      ctx.executeCastRequests(state, program, repeat ? [...requests,
+        ...requests.map(request => ({ ...request, id: `${request.id}:second` }))] : requests);
+      return { program, state, trace: () => state.executionTrace.materialize(),
+        admissions: () => state.events.filter(event => event.kind === 'admission') };
+    };
+    const admitted = run(input, true);
+    assertEqual(admitted.admissions().map(event => event.admitted).join(','), 'true,false',
+      `${tag}: the first request is admitted and the repeat refused`);
+    assertEqual(admitted.admissions()[1].reason, 'spell 93 refuses a calculated EncCCArmor',
+      `${tag}: the repeat is refused by the calculated-flag arm, not by the helper's no-op exit`);
+    const writes = admitted.trace().filter(event => event.id === 'ccDefense:cast' && event.status === 'applied');
+    assertEqual(writes.length, 1, `${tag}: the helper store is written once, by the admitted request`);
+    assertEqual(writes[0].destination, 'BaseUnits[0]', `${tag}: the store lands on BaseUnits`);
+    const persistent = admitted.state.persistent.units[0];
+    assertEqual(persistent.OverlandEnchantmentFlags.EncCCArmor, true,
+      `${tag}: EncCCArmor stands on the permanent overland layer`);
+    assert(!persistent.EnchantmentFlags.EncCCArmor && !persistent.CombatEnchantmentFlags.EncCCArmor,
+      `${tag}: the helper writes neither the permanent generic nor the combat layer`);
+    assertEqual(persistent.fantastic, false,
+      `${tag}: the mutation's Fantastic is the calculated record's, never the permanent one`);
+    const armorEvents = admitted.trace().filter(event => event.id === 'chaosChannels:armor').map(event => event.status);
+    assertEqual(armorEvents[0], 'skipped', `${tag}: c:chaosChannels:armor skips on the pass before the store`);
+    assertEqual(armorEvents[armorEvents.length - 1], 'applied', `${tag}: c:chaosChannels:armor applies once the flag stands`);
+    const def = () => admitted.state.calculated.units[0].def;
+    const first = def();
+    const storeCount = () => admitted.trace().filter(event => event.id === 'ccDefense:cast'
+      && event.status === 'applied').length;
+    ctx.runModernRecalculation(admitted.state, admitted.program.routines, { com: true, tap: -1, tax: -1, tay: -1 });
+    assertEqual(storeCount(), 1, `${tag}: a further pass does not replay the store`);
+    assertEqual(def(), first, `${tag}: the calculated Defense does not accumulate across passes`);
+    const published = admitted.program.publish(admitted.state, input);
+    const flat = ctx.prepareUnitStatCalculation(input).runFlat();
+    assertEqual(published.abilities.ccDefense, true, `${tag}: ccDefense is published from the record`);
+    assertEqual(published.def, flat.def, `${tag}: the published Defense equals the flat derivation`);
+    assertEqual(published.unitType, flat.unitType, `${tag}: the published identity equals the flat derivation`);
+    // The four refusals, each with its own card and reason.
+    const refusal = (markedAbilities, extra, reason) => {
+      const supplied = baseUnitInput({ version, race: 'Barbarian', markedAbilities, ...extra });
+      assertEqual(ctx.selectUnitCastExecution(supplied).qualification().mode, 'cast',
+        `${tag}: ${reason} is an admission refusal, not a domain refusal`);
+      const refused = run(supplied, false);
+      assertEqual(refused.admissions().map(event => `${event.admitted}:${event.reason}`).join(','),
+        `false:${reason}`, `${tag}: ${reason}`);
+      assertEqual(refused.trace().filter(event => /^cc[A-Z]\w*:cast$/.test(event.id)
+        && event.status === 'applied').length, 0, `${tag}: a refused request writes no store`);
+    };
+    refusal({ ccDefense: true }, { race: 'Chaos', unitType: 'fantastic_chaos' },
+      'spell 93 refuses permanent Fantastic');
+    refusal({ ccFireBreath: true }, { modernAttacks: { fireBreath: { strength: 3, type: 'fire' } } },
+      'ChaosChannelsEffect cannot draw Breath: base firebreath > 0');
+    refusal({ ccFireBreath: true }, { modernAttacks: { ranged: { strength: 2, type: 'missile' } } },
+      'ChaosChannelsEffect cannot draw Breath: base ranged > 0 and CCRangedFBAllowed = 0');
+    if (version === 'com2_warlord_1.5.12.9') {
+      refusal({ ccFlight: true }, { innateAbilities: { flying: true } },
+        'ChaosChannelsEffect cannot draw Flight: base flying');
+    }
+    // The continuation: the local recalculation runs between the store and the overland script.
+    const order = admitted.trace().map(event => event.id);
+    const store = order.indexOf('ccDefense:cast');
+    assert(store >= 0 && order.slice(store).includes('modern.recalculate.baseCopyAndMerge'),
+      `${tag}: a recalculation follows the helper store`);
+    // Domain refusals: Destiny beside a mark (the slot-229 arm is unreconstructed).
+    const destiny = ctx.selectUnitCastExecution(baseUnitInput({ version, race: 'Barbarian',
+      markedAbilities: { ccDefense: true, destiny: true } })).qualification();
+    assertEqual(destiny.mode, 'flat', `${tag}: Destiny beside Chaos Channels stays flat`);
+    assert(destiny.cells.some(cell => /slot-229 arm \$0053DF8B\.\.\$0053DFC0/.test(cell.reason || '')),
+      `${tag}: the Destiny refusal names the unreconstructed slot-229 arm`);
+    const derived = ctx.deriveUnitStats(input);
+    assertEqual(derived.castExecution.mode, 'cast', `${tag}: the traced card runs native`);
+    assert(derived.statTrace.some(entry => entry.id === 'chaosChannels:armor'),
+      `${tag}: the c:chaosChannels:armor write is an entry of the step trace`);
+  }
+  {
+    // C04.M: base CoM2 carries no flying field, so a roster template that flies is refused for
+    // a Flight request and admitted for the other two outcomes; a custom card states no flight.
+    const version = 'com2_1.05.11';
+    const roster = ctx.createUnitIdentity({ version, templateId: 66, baseRace: 'Draconian',
+      baseFantastic: false });
+    const flight = ctx.selectUnitCastExecution(baseUnitInput({ version, identity: roster,
+      markedAbilities: { ccFlight: true } })).qualification();
+    assertEqual(flight.mode, 'flat', 'C04.M: a base CoM2 flying roster template keeps a Flight request flat');
+    assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version, identity: roster,
+      markedAbilities: { ccDefense: true } })).qualification().mode, 'cast',
+    'C04.M: the same template qualifies for the Armor outcome');
+    assertEqual(ctx.selectUnitCastExecution(baseUnitInput({ version, race: 'Draconian',
+      markedAbilities: { ccFlight: true } })).qualification().mode, 'cast',
+    'C04.M: a custom base CoM2 card, which states no flight, qualifies for the Flight outcome');
+  }
   // G03.D. The DOS battlefield-damage / Blur / surge-and-fire cells, whose claims are structural
   // rather than numeric: none of the four is a unit cast, none has a record carrier, and every
   // writer they have was already positioned. What the row moves is which runs qualify, and a
@@ -3853,8 +3976,10 @@ function runCastExecutionChecks(ctx) {
     'global and unit combat context are represented separately at publication');
   // Uncovered combinations still run the flat chain once, with positioned source layers.
   const flatSanctify = ctx.deriveUnitStats({ ...sanctifyInput,
-    markedAbilities: { sanctify: true, ccDefense: true } });
-  assertEqual(flatSanctify.castExecution.mode, 'flat', 'Chaos Channels remains an uncovered complete domain');
+    markedAbilities: { sanctify: true, animated: true } });
+  // C04.M migrated Chaos Channels, the uncovered key this check used to state; modern Animate
+  // Dead has no handler (C05.c.M is blocked on its unlocated writer), so it stands in.
+  assertEqual(flatSanctify.castExecution.mode, 'flat', 'modern Animate Dead remains an uncovered complete domain');
   const flatStore = flatSanctify.statTrace.find(event => event.id === 'sanctify:overlandSource');
   const flatConsumer = flatSanctify.statTrace.find(event => event.id === 'sanctify');
   assert(flatStore && flatConsumer && flatStore.traceOrder < flatConsumer.traceOrder,
@@ -4018,7 +4143,9 @@ function runCastExecutionChecks(ctx) {
   assert(!clergyRust.statTrace.some(event => event.id === 'rust'),
     'the native melee reader ignores the bare requested key after refusal');
   const unsupportedRust = ctx.deriveUnitStats({ ...rustSequenceInput,
-    markedAbilities: { rust: true, ccFlight: true } });
+    // Chaos Channels Flight stood here until C04.M migrated it; modern Animate Dead, whose writer
+    // is unlocated (C05.c.M), is the identity-producing key still without a handler.
+    markedAbilities: { rust: true, animated: true } });
   assertEqual(unsupportedRust.castExecution.mode, 'flat',
     'unmigrated identity-producing combinations retain explicit whole-run fallback');
   assertEqual(unsupportedRust.abilities.rust, true,

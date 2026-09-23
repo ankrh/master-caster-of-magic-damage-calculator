@@ -1808,23 +1808,77 @@ definePresets({
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
-  // This pair is kept although both sides now agree: CoM2 was modelled as replacing an
-  // existing fire breath and Warlord as stacking, but `Caster.exe` $00599F3E is one `add`
-  // routine serving both, so the split was invented. Keeping the pair locks the agreement —
-  // a regression that re-splits them fails exactly one side.
-  ccFireBreathAddsToExistingCoM2: {
-    desc: 'CC Fire Breath vs existing fire breath (CoM2): adds. melee 1 + fire breath (3+4) = 8 dmg',
+  // C04.M retired this pair's former claim, that the modern Chaos Channels breath block *adds* 4
+  // to an existing Fire Breath rather than assigning it (`Caster.exe` $00599F3E). The cast cannot
+  // reach that case: `@Spells@ChaosChannelsEffect` never draws Breath for a unit whose base
+  // `firebreath > 0` (F346 $005C4234), and the helper is the only writer of the flag a stated mark
+  // stands for. The block itself is unchanged; every origin that could still set the flag on a
+  // fire-breather (Warlord's Doom Mastery and Chaos' Blessing creation, Chaos Boon, a Mystic Surge
+  // draw) is outside the calculator's inputs. The pair now states the refusal, one fixture per
+  // build, since both builds ship the one `Caster.exe`.
+  ccFireBreathRefusedOnFireBreatherCoM2: {
+    desc: 'C04.M. Chaos Channels cannot draw Breath for a unit with a base Fire Breath (CoM2): `ChaosChannelsEffect` excludes Breath while base firebreath > 0 (F346 $005C4234), so the stated Breath outcome is refused and the unit keeps melee 1 + its own fire breath 3 = 4 at 100%. Admitted, the block would add 4 and deal 8.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hitChance:70, modernAttacks: { fireBreath: { strength:3, type:'fire' } }, hp:10, abilities: { ccFireBreath: true } },
     b: { race: 'Barbarian', hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
-  ccFireBreathAddsToExistingWarlord: {
-    desc: 'CC Fire Breath vs existing fire breath (Warlord): adds, identically to CoM2. melee 1 + fire breath (3+4) = 8 dmg',
+  ccFireBreathRefusedOnFireBreatherWarlord: {
+    desc: 'C04.M. The same refusal on Warlord, which ships the same `Caster.exe`: base firebreath 3 excludes the Breath outcome, so melee 1 + fire breath 3 = 4. Admitted, 8.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, modernAttacks: { fireBreath: { strength:3, type:'fire' } }, hp:10, abilities: { ccFireBreath: true } },
     b: { race: 'Barbarian', hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+  },
+  ccFireBreathRefusedOnRangedCoM2: {
+    desc: 'C04.M. Chaos Channels cannot draw Breath for a unit with a base ranged attack while `CCRangedFBAllowed` is 0 (F346 $005C4266/$005C4275; both builds\' MODDING.INI:439 ship 0), so the Breath outcome is refused and the melee attack deals 1 at 100%. Admitted, the block would create a fire breath of 4 and deal 5.',
+    version: V_COM2,
+    a: { race: 'Barbarian', atk:1, hitChance:70, modernAttacks: { ranged: { strength:2, type:'missile' } }, hp:10, abilities: { ccFireBreath: true } },
+    b: { race: 'Barbarian', hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
+  ccFlightRefusedOnFlyerWarlord: {
+    desc: 'C04.M. Chaos Channels cannot draw Flight for a unit whose base record flies (F346 $005C41C7): the Flight outcome is refused, the unit stays a normal Barbarian, and Warp Reality charges its -20% To Hit: 10% of melee 1 = 0.1. Admitted, the unit would be Chaos, exempt, and deal 0.3.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:1, hp:10, abilities: { flying: true, ccFlight: true } },
+    b: { race: 'Barbarian', hp:10 },
+    warpReality: true,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.100, sdDmgToB: 0.300 },
+  },
+  ccDefenseRefusedFantasticCoM2: {
+    desc: 'C04.M. Spell 93 refuses a permanently Fantastic target (`SPTMustBeNormal`, F346 $0053DD65), so a Fantastic Nature defender marked CC:+Defense keeps Defense 0 and takes the full 3 at 100%. Admitted, its +3 Defense at 100% To Block would stop all 3.',
+    version: V_COM2,
+    a: { race: 'Barbarian', atk:3, hitChance:70, hp:10 },
+    b: { unitType: 'fantastic_nature', def:0, toBlkMod:70, hp:10, abilities: { ccDefense: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
+  },
+  ccDefenseAdmittedNormalCoM2: {
+    desc: 'C04.M. The admitted sibling of ccDefenseRefusedFantasticCoM2: a normal Barbarian defender is not Fantastic, so the [93] request is admitted, the helper writes the overland EncCCArmor, and its +3 Defense at 100% To Block stops all 3 = 0.',
+    version: V_COM2,
+    a: { race: 'Barbarian', atk:3, hitChance:70, hp:10 },
+    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { ccDefense: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  ccDefenseBeforeFireBreathCoM2: {
+    desc: 'C04.M. Two outcomes marked together: one [93] cast writes one flag, and once it is in the calculated record spell 93 refuses the next (`SPTAlreadyHasBuff`, F346 $0053E408). The request order is the manifest\'s ruling, Defense first, so Breath is refused and the unit deals melee 1 at 100% = 1. Both landing would deal 5.',
+    version: V_COM2,
+    a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { ccDefense: true, ccFireBreath: true } },
+    b: { race: 'Barbarian', hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
+  ccDefenseAfterSpiritLinkFantasticWarlord: {
+    desc: 'C04.M. Order (Warlord): the Spirit Link request precedes Chaos Channels, and its OLSpell arm clears the permanent Fantastic that spell 93\'s `SPTMustBeNormal` reads, so the Fantastic Nature defender is admitted, gains +3 Defense and stops all 3 = 0. ccDefenseRefusedFantasticWarlord differs only in Spirit Link and measures 3.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:3, hitChance:70, hp:10 },
+    b: { unitType: 'fantastic_nature', def:0, toBlkMod:70, hp:10, abilities: { spiritLink: true, ccDefense: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  ccDefenseRefusedFantasticWarlord: {
+    desc: 'C04.M. Spell 93 refuses a permanently Fantastic target on Warlord too (same `Caster.exe`, F346 $0053DD65): Defense stays 0 and the defender takes 3.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:3, hitChance:70, hp:10 },
+    b: { unitType: 'fantastic_nature', def:0, toBlkMod:70, hp:10, abilities: { ccDefense: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
 
   // --- Lucky ---

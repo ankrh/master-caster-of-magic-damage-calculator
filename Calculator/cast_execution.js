@@ -2145,7 +2145,9 @@ function modernSpellTable(version) {
       // C14.b. [240], [244] and [246], likewise.
       ...C14B_WARLORD_SPELLS,
       // C15. [278], likewise.
-      divineProtection: C15_WARLORD_DIVINE_PROTECTION }
+      divineProtection: C15_WARLORD_DIVINE_PROTECTION,
+      // C04.M. [93], one record behind three outcome keys.
+      ...Object.fromEntries(C04M_CC_KEYS.map(key => [key, C04M_CHAOS_CHANNELS_SPELL])) }
     // C09.c.M. The [16] row is not shared between the arms as [123]/[141] are: the two
     // builds ship different names and different casting locations for it.
     : { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}), ...(C10B_MODERN_SPELLS[version] || {}), ...(C10C_MODERN_SPELLS[version] || {}),
@@ -2153,7 +2155,9 @@ function modernSpellTable(version) {
       // C12.M. Destiny [229].
       ...C12_MODERN_SPELLS[version],
       ...(C02_MODERN_SPELLS[version] || {}),
-      ...(C10A_MODERN_SPELLS[version] || {}) };
+      ...(C10A_MODERN_SPELLS[version] || {}),
+      // C04.M. [93], shipped with the same group and location as Warlord's.
+      ...Object.fromEntries(C04M_CC_KEYS.map(key => [key, C04M_CHAOS_CHANNELS_SPELL])) };
 }
 function warlordC15KeyInScope(version, source, key) {
   // An enchantment-drawer control with no innate half: no `units_warlord.js` row carries it.
@@ -2163,6 +2167,65 @@ function warlordC15Evidence() {
   return 'Reference docs/Script source/Warlord 1.5.12.9/spells.ini; '
     + 'Reference docs/Caster binary/F250.2.combat.reconstruction.md; '
     + 'Reference docs/Caster binary/F264.1.evidence.md';
+}
+// C04.M: the three modern Chaos Channels marks. Each is one outcome of the same [93] cast, which
+// both builds ship as `SpellTypeGroup=5`, `CastingLocation=1` with no `EnchantmentID` (CoM2
+// `spells.ini` [93], Warlord `spells.ini` [93]); the one `Caster.exe` both builds share supplies
+// the writer, the admission and the hook order (`Reference docs/Caster binary/F346.evidence.md`).
+// A mark states which outcome `@Spells@ChaosChannelsEffect` drew (D39, *E02.a decision*, which
+// still awaits the user).
+const C04M_CHAOS_CHANNELS_SPELL = Object.freeze({ slot: 93, group: 5, location: 1 });
+const C04M_CC_FLAGS = Object.freeze({
+  ccDefense: 'EncCCArmor', ccFireBreath: 'EncCCBreath', ccFlight: 'EncCCFlight',
+});
+const C04M_CC_KEYS = Object.freeze(Object.keys(C04M_CC_FLAGS));
+// `@Vars@CCRangedFBAllowed`, stored at $006341D5 from `[Spells] CCRangedFBAllowed` (default 0).
+// Both builds' `MODDING.INI`:439 ship `CCRangedFBAllowed=0`.
+const C04M_CC_RANGED_FB_ALLOWED = 0;
+function modernC04KeyInScope(version, source, key) {
+  return isModernVersion(version) && source === 'markedAbilities' && key in C04M_CC_FLAGS;
+}
+function modernC04Evidence(version) {
+  const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
+  return `Reference docs/Script source/${source}/spells.ini; `
+    + `Reference docs/Script source/${source}/MODDING.INI; `
+    + 'Reference docs/Caster binary/F346.evidence.md; '
+    + 'Reference docs/Caster binary/Units.RecalculateUnits.pas';
+}
+// What keeps a stated Chaos Channels mark off the native path. Each is a predicate the helper or
+// its neighbours read that the calculator cannot settle, not a refusal the engine makes (those are
+// the handler's admission).
+// - Base CoM2's unit record carries no `flying` field (the Flying control is Warlord's), but the
+//   helper excludes Flight on base `flying` (F346 $005C41C7). A roster template whose `UNITS.INI`
+//   row flies is therefore an unstated input to a Flight request. A custom card states no flight.
+// - Destiny/Apotheosis beside any mark: `ValidUnitSpellTarget` has a slot-229 arm
+//   `$0053DF82 cmp sp,$E5` whose 13-instruction body `$0053DF8B..$0053DFC0` is unreconstructed
+//   (elided in the F346 and F347 packets), so whether a Chaos-Channelled unit is still a Destiny
+//   target is unknown. Admitted, slot 229's `RemoveNormalUniteffects` clears all three overland CC
+//   flags (`F276-source.evidence.md`, $5C4403/$5C442F/$5C445B); refused, the mutation stands.
+function modernC04Refusals(input, identity) {
+  if (!isModernVersion(input.version)) return [];
+  const marked = C04M_CC_KEYS.filter(key => contextValueIsActive(input.markedAbilities?.[key]));
+  if (!marked.length) return [];
+  const reasons = [];
+  if (isBaseCoM2Version(input.version) && marked.includes('ccFlight')) {
+    const templateId = input.identity?.templateId;
+    if (templateId != null) {
+      const template = Object.values(VERSION_DATA[input.version] || {})
+        .find(row => row.templateId === templateId);
+      if (!template) {
+        throw new Error(`C04.M: ${input.version} roster has no template ${templateId}; expected `
+          + 'a templateId of Calculator/units_com2.js');
+      }
+      if ((template.abilities || []).includes('Flight')) {
+        reasons.push('C04.M: base CoM2 record carries no flying field for the Chaos Channels Flight exclusion');
+      }
+    }
+  }
+  if (contextValueIsActive(input.markedAbilities?.destiny)) {
+    reasons.push('C04.M: ValidUnitSpellTarget slot-229 arm $0053DF8B..$0053DFC0 unreconstructed beside Chaos Channels');
+  }
+  return reasons;
 }
 function modernC12Evidence(version, key) {
   const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
@@ -3148,6 +3211,9 @@ function selectUnitCastExecution(input) {
   // C15: a marked Divine Protection selects on its own too.
   const warlordC15Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     warlordC15KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // C04.M: a marked Chaos Channels outcome selects on its own too, on both modern builds.
+  const modernC04Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    modernC04KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const warlordG07cDomain = WARLORD_G07C_CONTEXT_KEYS.some(key =>
     warlordG07cContextKeyInScope(input.version, key) && contextValueIsActive(input[key]))
     || Object.entries(input.markedAbilities || {}).some(([key, value]) =>
@@ -3332,7 +3398,7 @@ function selectUnitCastExecution(input) {
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
-    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain || warlordT05Domain || warlordT06Domain || warlordG07aDomain || warlordG07bDomain || warlordG07cDomain || warlordC14aDomain || warlordC14bDomain || warlordC15Domain
+    || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain || warlordT05Domain || warlordT06Domain || warlordG07aDomain || warlordG07bDomain || warlordG07cDomain || warlordC14aDomain || warlordC14bDomain || warlordC15Domain || modernC04Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
   const capturedInput = copyStatInvocationValue(input);
@@ -3491,6 +3557,10 @@ function unitCastDomain(input) {
       // C15: Divine Protection. Its group-15 refusal of a permanently Fantastic target is the
       // handler's admission, not a domain refusal.
       if (warlordC15KeyInScope(input.version, source, key)) continue;
+      // C04.M: the three Chaos Channels outcomes. The spell-93 refusals and the helper's
+      // exclusions are the handler's admission; what still refuses a stated one is
+      // `modernC04Refusals`, below the loop.
+      if (modernC04KeyInScope(input.version, source, key)) continue;
       if (source === 'markedAbilities' && key === 'holyArms') continue;
       if (dos && dosAuraAbilityKeyInScope(input.version, source, key)) continue;
       // G01.D: the marked prayers, Eternal Night and CoM 1's Supreme Light. Their three sibling
@@ -3645,6 +3715,7 @@ function unitCastDomain(input) {
   reasons.push(...warlordT05Refusals(input, identity));
   reasons.push(...warlordT06Refusals(input, identity));
   reasons.push(...warlordG07cRefusals(input, identity));
+  reasons.push(...modernC04Refusals(input, identity));
   for (const key of LOADOUT_KEYS) {
     if (!loadoutValueStated(input[key])) continue;
     if (loadoutKeyInScope(input.version, key)) continue;
@@ -3852,6 +3923,11 @@ function buildUnitCastProgram(version) {
           // routes into the record, so neither the flat `buffs:destiny*` writes nor
           // `buffs:rebuild:cast` may fire from the card's mark.
           ...(modern ? { destiny: false } : {}),
+          // C04.M: each Chaos Channels outcome is a [93] request on both modern builds, and the
+          // admitted helper write is the only route into `OverlandEnchantmentFlags`, so the flat
+          // carriers `buffs:cc*:cast` must not fire from the card's mark. The DOS builds keep
+          // their marks: C04.D owns those cells.
+          ...(modern ? { ccDefense: false, ccFireBreath: false, ccFlight: false } : {}),
           ...(isWarlordVersion(version)
             // C11.M clears its two keys for the same reason: each is a request now, and the
             // admitted handler's native write is the only route into the record.
@@ -4143,6 +4219,11 @@ function buildUnitCastProgram(version) {
         // the card's supplied flag alone; the permanent record differs from it only where a
         // permanent writer ran, which is Rebuild's OLSpell arm (`rebuild:script:deathImmunity`).
         result.baseDeathImmunity = !!base(state).deathImmunity;
+        // C04.M: native execution clears the three Chaos Channels marks, so each published
+        // ability is the finished aggregate flag its consumers asked.
+        for (const key of C04M_CC_KEYS) {
+          result.abilities[key] = !!current.EnchantmentFlags[C04M_CC_FLAGS[key]];
+        }
       }
       if (isCoM1Version(version)) {
         result.abilities.bloodLust = !!(current.enchantments & 0x0004);
@@ -4574,6 +4655,85 @@ function buildUnitCastProgram(version) {
         localOverlandRecalculation(state, request); // shared $5C5032 call
         finishOverlandRequest(state, request, 229);
       });
+    // C04.M: Chaos Channels [93], one overland cast behind three outcome keys, on both modern
+    // builds (they ship one `Caster.exe`). Everything below is `F346.evidence.md`'s.
+    //
+    // Admission. Group 5 switches off the ownership, enemy, type-15/16, generic-duplicate and
+    // immunity arms of `ValidUnitSpellTarget`, and the shipped [93] has no `NonHero` key, so two
+    // refusals are reachable, the later winning: `SPTMustBeNormal` on the **permanent** Fantastic
+    // byte ($0053DD65) and `SPTAlreadyHasBuff` on any of the **calculated** `EnchantmentFlags[33..35]`
+    // ($0053E408). A group-5 cast has no owner test, so none is made here.
+    //
+    // The helper. `@Spells@ChaosChannelsEffect` exits without a write when any base overland CC
+    // byte is set, and otherwise redraws `Random(3)` until the outcome is admissible: Flight is
+    // excluded by base `flying` ($005C41C7), Breath by base `firebreath > 0` ($005C4234) and by base
+    // `ranged > 0` while `CCRangedFBAllowed = 0` ($005C4266/$005C4275). The mark states the drawn
+    // outcome, so an excluded outcome is one this cast cannot produce and the request is refused
+    // with the helper's reason; the calculator does not substitute the outcome the redraw would
+    // have found, which the card does not state.
+    //
+    // Continuation. The `$5D` arm calls the helper at $005C5049, then `RecalculateUnit` at
+    // $005C5055, whose body is `RecalculateUnits(False, plane, x, y)` ($005A8C63), then joins the
+    // overland common tail at $005C84B5: the `OverlandSpellEffect` script (`OLSpell` in both
+    // builds, `MODDING.INI`:1107) and the Checkfordrowning tail, as every other overland cast.
+    //
+    // The script. Base CoM2's OLSpell has no Chaos Channels arm. Warlord's, the `SChaosChannels`
+    // block ending at the `NOTCHAOSCHANNELS` label, branches on `IF (HASGLOBAL(W,GEDoomMastery) THEN {`,
+    // a line missing its closing parenthesis: one arm sets all three permanent generic CC flags,
+    // the other copies each overland CC flag into the permanent generic layer. Which branch the interpreter takes is unresolved, and no calculator input states Doom
+    // Mastery, so no step is made for it. The copy is inert over the qualified domain: the only
+    // qualified reader that tells the two layers apart is Apotheosis's overland clear, and a card
+    // marking Apotheosis beside Chaos Channels is refused by `modernC04Refusals`.
+    for (const key of C04M_CC_KEYS) {
+      const spell = C04M_CHAOS_CHANNELS_SPELL;
+      make(`${key}.write`, () => permanentCastFlagSteps(version, { [key]: true }, true)
+        .filter(step => step.id === `${key}:cast`), base, { destination: 'BaseUnits[0]' });
+      program.handlers[key] = {
+        admit: (state, request, read) => {
+          const permanent = read('persistent', 'units')[0];
+          const current = read('calculated', 'units')[0];
+          const runtime = read('template', 'spells')[key];
+          if (!runtime || runtime.slot !== spell.slot || runtime.group !== spell.group
+              || runtime.location !== spell.location) {
+            throw new Error(`${key} runtime definition is outside the qualified C04.M source slice`);
+          }
+          // $0053E3A2/$0053E3D0/$0053E3FE, the later and winning refusal.
+          const heldFlag = C04M_CC_KEYS.map(other => C04M_CC_FLAGS[other])
+            .find(flag => current.EnchantmentFlags[flag]);
+          if (heldFlag) return { admitted: false, reason: `spell 93 refuses a calculated ${heldFlag}` };
+          if (permanent.fantastic) return { admitted: false, reason: 'spell 93 refuses permanent Fantastic' };
+          const overland = permanent.OverlandEnchantmentFlags;
+          if (C04M_CC_KEYS.some(other => overland[C04M_CC_FLAGS[other]])) {
+            return { admitted: false, reason: 'ChaosChannelsEffect exits: a base overland CC flag is set' };
+          }
+          // Base CoM2 carries no `flying` field; `modernC04Refusals` keeps a flying roster template
+          // off this path, so a base CoM2 card that reaches here states no flight.
+          if (key === 'ccFlight' && isWarlordVersion(version)
+              && requiredCastField(permanent, 'flying', 'BaseUnits')) {
+            return { admitted: false, reason: 'ChaosChannelsEffect cannot draw Flight: base flying' };
+          }
+          if (key === 'ccFireBreath') {
+            if (requiredCastField(permanent, 'firebreath', 'BaseUnits') > 0) {
+              return { admitted: false, reason: 'ChaosChannelsEffect cannot draw Breath: base firebreath > 0' };
+            }
+            if (requiredCastField(permanent, 'ranged', 'BaseUnits') > 0
+                && C04M_CC_RANGED_FB_ALLOWED === 0) {
+              return { admitted: false, reason: 'ChaosChannelsEffect cannot draw Breath: base ranged > 0 and CCRangedFBAllowed = 0' };
+            }
+          }
+          return { admitted: true, reason: 'non-Fantastic target with no Chaos Channels flag; the drawn outcome is admissible' };
+        }, writeRoutine: `${key}.write`,
+        enter: (state, request) => {
+          invokeCastRoutine(state, routines, 'modern.overland.initialize', { spell: spell.slot }, request);
+          invokeCastRoutine(state, routines, 'modern.overland.entry',
+            { spell: spell.slot, target: state.external.target, caster: state.external.caster }, request);
+        },
+        continue: (state, request) => {
+          localOverlandRecalculation(state, request); // RecalculateUnit, $005C5055
+          finishOverlandRequest(state, request, spell.slot);
+        },
+      };
+    }
     if (isWarlordVersion(version)) {
       combatScriptSteps = (state, args, request) => [...rustPermanentClearSteps(request),
         ...revenantScriptSteps(version, request)];
@@ -7005,6 +7165,12 @@ function qualifyUnitCastInputs(input, program) {
       // C14.b: as C14.a for the three casts; Dishearten Prophesy's write is cited at its step.
       program.coverage[cell.key] = { implemented: true,
         evidence: warlordC14bEvidence(cell.key.split(':')[1]) };
+    } else if (cell.category === 'markedAbilities'
+        && modernC04KeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
+      // C04.M: the record supplies the group and location, MODDING.INI the ranged exclusion's
+      // switch, F346 the helper, the admission and the hook order; the readers' writes are cited
+      // at their steps.
+      program.coverage[cell.key] = { implemented: true, evidence: modernC04Evidence(input.version) };
     } else if (cell.category === 'markedAbilities'
         && warlordC15KeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
       // C15: the record supplies the group and location, F264.1 the group-15 gate and F250.2 the
