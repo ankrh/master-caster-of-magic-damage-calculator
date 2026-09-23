@@ -655,6 +655,8 @@ const TEST_TREE = [
           'hierophanyAdmitsBlackSleepMagicImmuneWarlord',
           'hierophanyAdmitsShatterMagicImmuneWarlord',
           'hierophanyAdmitsWeaknessMagicImmuneWarlord',
+          'hierophanyAdmitsWarpAttackMagicImmuneWarlord',
+          'hierophanyAdmitsMindStormIllusionImmuneWarlord',
         ],
       },
       {
@@ -1333,6 +1335,8 @@ const TEST_TREE = [
           'weaknessCastAdmittedWarlord',
           'blackSleepCastAdmittedCoM2',
           'blackSleepCastAdmittedWarlord',
+          'vertigoRefusedByCalculatedUndeadCoM2',
+          'warpDefenseCastAdmittedCoM2',
           'shatterCastAdmittedCoM2',
           'shatterCastRefusedFantasticCoM2',
           'shatterCastAdmittedFantasticWarlord',

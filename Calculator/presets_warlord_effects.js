@@ -1323,6 +1323,20 @@ definePresets({
     b: { race: 'Barbarian', def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
+  hierophanyAdmitsWarpAttackMagicImmuneWarlord: {
+    desc: 'C03.M. Hierophany, then a Warp Creature [89] cast drawn on Attack, on an innately Magic-Immune attacker. Hierophany\'s request comes first (`CAST_REQUEST_CHAINS`) and `d:hierophany:immunities` clears calculated Magic Immunity, which is what `CombatSpellEffect`\'s $5C9D2D guard (slot 89 is in its gate) and the tail\'s T9 both read, so Warp lands and melee 10 halves to 5: 1.500. Read the permanent record and the cast is refused: 3.000.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk: 10, hp: 10, abilities: { magicImmunity: true, enchantment_magicImmunity: false, hierophany: true, warpAttack: true } },
+    b: { race: 'Barbarian', def: 0, hp: 20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.025 },
+  },
+  hierophanyAdmitsMindStormIllusionImmuneWarlord: {
+    desc: 'C03.M. Hierophany, then Mind Storm [67] (group 14, Illusion=True), on an innately Illusion-Immune attacker. `d:hierophany:immunities` clears calculated Illusion Immunity, which `CombatSpellEffect`\'s $5C9C43 guard and the tail\'s T8 read, so Mind Storm lands and melee 10 falls to 7: 2.100. Read the permanent record and it is refused: 3.000.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk: 10, hp: 10, abilities: { illusionImmunity: true, hierophany: true, mindStorm: true } },
+    b: { race: 'Barbarian', def: 0, hp: 20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.100, sdDmgToB: 1.212 },
+  },
 
   // --- Pillar of Faith (Warlord Life city enchantment: 20% Lucky grant, +1 Resistance per Religious Building) ---
   pillarOfFaithLuckyResistanceWarlord: {

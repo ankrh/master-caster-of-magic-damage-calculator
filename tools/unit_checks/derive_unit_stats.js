@@ -220,7 +220,9 @@ function runDeriveUnitStatsChecks(ctx) {
     'Warlord combat Flame Blade adds Fire Breath after region-c Warp');
   const flameBladeFireIds = flameBladeAfterWarp.modernAttacks.fireBreath.modifierTrace.entries
     .map(entry => entry.source.id);
-  assert(flameBladeFireIds.indexOf('warpAttack') < flameBladeFireIds.indexOf('flameBlade'),
+  // C03.M: the marked Warp is a native request, so the trace carries one recalculation per
+  // request and the Flame Blade request's own pass precedes Warp's; the claim is the last pass's.
+  assert(flameBladeFireIds.lastIndexOf('warpAttack') < flameBladeFireIds.lastIndexOf('flameBlade'),
     'Warlord combat Flame Blade Fire Breath trace follows Warp in region d');
 
   const flameBladeCreatesFireBreath = ctx.deriveUnitStats(baseUnitInput({

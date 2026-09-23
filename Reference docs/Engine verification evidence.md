@@ -577,3 +577,9 @@ Per question:
      is F348's, done the same day: the modern C02 handler asks `modernCombatSpellEffectImmunityRefusal`
      of the calculated record, and Warlord's group-14 Weakness on a Magic-Immune target stays flat
      (`modernC02ImmunityCheckDependent`) until the `Immunitycheck` decision (F347).
+4. **C03.M (2026-09-23, second attempt) migrated the three spells on this record.** Vertigo and
+   Warp are decided by `CombatSpellEffect`'s guards whichever way `Immunitycheck` goes: the tail's
+   T8/T9 refuse the same calculated immunities `$5C9C43`/`$5C9D2D` do, and no other guard's spell
+   flag is set on these rows. Mind Storm on a target whose calculated Magic Immunity may stand
+   stays flat (`modernC03ImmunityCheckDependent`) until that decision. Question 1's caller and
+   `CombatSpellEffect` follow-up remains open.

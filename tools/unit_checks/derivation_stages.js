@@ -117,8 +117,12 @@ function runDerivationStageChecks(ctx) {
       `${modernVersion}: Misfortune subtracts Resistance after the calculator's terminal floor`);
     assertEqual(afterClamp.rtb, -1,
       `${modernVersion}: base Ranged remains eligible when an earlier write and clamp reduce it to zero`);
-    const clampIndex = afterClamp.statTrace.findIndex(entry => entry.id === 'clamp');
-    const misfortuneIndex = afterClamp.statTrace.findIndex(entry => entry.id === 'mislead');
+    // C03.M made Mind Storm a native request too, so both marks write only in post-cast passes;
+    // the order claim is read off the final pass, as the Supreme Light case below explains.
+    const clampTraceIds = afterClamp.statTrace.map(entry => entry.id);
+    const clampFinalPass = clampTraceIds.slice(clampTraceIds.lastIndexOf('baseCopy'));
+    const clampIndex = clampFinalPass.indexOf('clamp');
+    const misfortuneIndex = clampFinalPass.indexOf('mislead');
     assert(clampIndex >= 0 && clampIndex < misfortuneIndex,
       `${modernVersion}: the trace keeps the terminal clamp before Misfortune aura type 10`);
 
@@ -1560,6 +1564,83 @@ function runCastExecutionChecks(ctx) {
     const admission = sleepState.events.find(event => event.kind === 'admission');
     assert(admission && !admission.admitted && /\$5C9D2D/.test(admission.reason),
       `${version}: and its refusal is the calculated Magic Immunity guard`);
+  }
+  // C03.M: modern Vertigo, Mind Storm and Warp Creature. The numeric admitted/refused/order cases
+  // are fixtures (`vertigoRefusedByCalculatedUndeadCoM2`, `warpDefenseCastAdmittedCoM2`,
+  // `hierophanyAdmits{WarpAttack,MindStorm}*Warlord`); the store layer, the repeat refusals, the
+  // standing-outcome halt and the flat selection are not numbers.
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const keys = ['vertigo', 'mindStorm', 'warpAttack', 'warpDefense', 'warpResist'];
+    const supplied = baseUnitInput({ version, atk: 5,
+      markedAbilities: Object.fromEntries(keys.map(key => [key, true])) });
+    assertEqual(ctx.selectUnitCastExecution(supplied).qualification().mode, 'cast',
+      `${version}: the five C03 marks qualify together on a card with no immunity`);
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const requests = ctx.unitCastRequests(supplied);
+    assertEqual(JSON.stringify(requests.map(item => item.key).filter(key => keys.includes(key))),
+      JSON.stringify(keys), `${version}: each mark states one request, in the manifest's order`);
+    const byKey = Object.fromEntries(requests.map(item => [item.key, item]));
+    ctx.executeCastRequests(state, program, [...requests,
+      { ...byKey.vertigo, id: byKey.vertigo.id + ':repeat' },
+      { ...byKey.mindStorm, id: byKey.mindStorm.id + ':repeat' },
+      { ...byKey.warpAttack, id: byKey.warpAttack.id + ':fourth' }]);
+    const admissions = state.events.filter(event => event.kind === 'admission');
+    const tail = admissions.slice(-3);
+    assert(admissions.length >= 8 && admissions.slice(-8, -3).every(event => event.admitted),
+      `${version}: the five first requests are admitted`);
+    assert(!tail[0].admitted && /occupies/.test(tail[0].reason)
+      && !tail[1].admitted && /occupies/.test(tail[1].reason),
+      `${version}: a repeated Vertigo or Mind Storm is refused by the A6 occupancy arm`);
+    assert(!tail[2].admitted && /A8/.test(tail[2].reason),
+      `${version}: a fourth Warp with all three flags standing is refused by arm A8`);
+    for (const flag of ['EncVertigo', 'EncMindStorm', 'EncWarpAttack', 'EncWarpDefense',
+      'EncWarpResist']) {
+      assert(state.persistent.units[0].CombatEnchantmentFlags[flag]
+        && !state.persistent.units[0].OverlandEnchantmentFlags[flag],
+        `${version}: ${flag} is written to the combat layer alone`);
+      assert(state.calculated.units[0].EnchantmentFlags[flag],
+        `${version}: recalculation merges ${flag} into the consumers' aggregate`);
+    }
+    // A request stating a Warp outcome that already stands names a draw `WarpCreatureEffect`
+    // cannot make; it halts rather than being read as another outcome.
+    const warp = baseUnitInput({ version, markedAbilities: { warpAttack: true } });
+    const warpState = ctx.createCastState(version, program.prepare(warp));
+    const warpRequest = ctx.unitCastRequests(warp).find(item => item.key === 'warpAttack');
+    let halted = false;
+    try {
+      ctx.executeCastRequests(warpState, program,
+        [warpRequest, { ...warpRequest, id: warpRequest.id + ':repeat' }]);
+    } catch (error) { halted = /no draw/.test(error.message); }
+    assert(halted, `${version}: a second Warp Attack request halts on the standing outcome`);
+    // Mind Storm is group 14: on a Magic-Immune card its refusal is the Immunitycheck-gated
+    // tail's alone, so the card stays flat; Vertigo and Warp are decided by $5C9D2D and run native.
+    const stormed = baseUnitInput({ version, innateAbilities: { magicImmunity: true },
+      markedAbilities: { mindStorm: true } });
+    const qualification = ctx.selectUnitCastExecution(stormed).qualification();
+    assertEqual(qualification.mode, 'flat',
+      `${version}: Mind Storm on an innately Magic-Immune card stays flat`);
+    assertEqual(JSON.stringify(qualification.cells.filter(cell => cell.status === 'unresolved')
+      .map(cell => [cell.key, cell.owner])),
+    JSON.stringify([['markedAbilities:mindStorm', 'C03.M (pending Immunitycheck decision)']]),
+    `${version}: and the one unresolved cell is the marked Mind Storm, owned by the decision`);
+    let stormHalted = false;
+    try {
+      ctx.executeCastRequests(ctx.createCastState(version, program.prepare(stormed)), program,
+        ctx.unitCastRequests(stormed));
+    } catch (error) { stormHalted = /Immunitycheck/.test(error.message); }
+    assert(stormHalted, `${version}: a forced Mind Storm admission on that card halts`);
+    for (const key of ['vertigo', 'warpResist']) {
+      const warded = baseUnitInput({ version, innateAbilities: { magicImmunity: true },
+        markedAbilities: { [key]: true } });
+      assertEqual(ctx.selectUnitCastExecution(warded).qualification().mode, 'cast',
+        `${version}: ${key} on the same card runs native`);
+      const wardedState = ctx.createCastState(version, program.prepare(warded));
+      ctx.executeCastRequests(wardedState, program, ctx.unitCastRequests(warded));
+      const refused = wardedState.events.find(event => event.kind === 'admission');
+      assert(refused && !refused.admitted && /\$5C9D2D/.test(refused.reason),
+        `${version}: and ${key} is refused by the calculated Magic Immunity guard`);
+    }
   }
   // C10.b.M: [47] is overland-only in base CoM2 and combat-capable in Warlord.
   // Numeric fixtures cannot distinguish the two source layers after the merge.

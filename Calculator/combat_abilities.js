@@ -1295,13 +1295,17 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // Thrown only, -5 defense, -5 resistance; both Breath fields and all gazes are separate.
   // Phase c: UnitCalcPre.CAS!NOCHAOSEMBRACE!+26..+28 "IF GETCOMBATENCHANTMENTFLAG(U,EncMindStorm,0) THEN {" "}" only mirrors the combat flag to overland.
   // DOS emission is unconditional because its cast writes Combat_Effects; the step's live bit
-  // read is the gate. Modern emission remains keyed to the ability set and reads its scalar.
-  if (hasAbil(abilities, 'mindStorm') || !isModern) {
+  // read is the gate. C03.M: modern emission is keyed to the attempted request (native
+  // preparation clears the mark, so it survives in `nativeMarkedAbilities`), and the gate is the
+  // block's own test, `U.EnchantmentFlags[EncMindStorm]` (`Units.RecalculateUnits.pas`:2284).
+  if (!isModern || identityPredicates.mindStormRequested) {
     // PROVENANCE[mindStorm]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:21:5aef6d0a81b854a2f8a97a63 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:12:b93fe4b2bed30f6662144a8f
     const mindStormMelee = isCoMPlusVersion(version) ? -3 : -5;
     abilityStep('mindStorm', 'c', {
       writes: ['atk', 'def', 'res', ...(isModern ? attackWrites : rtbWrites)],
-      when: u => (isModern ? !!u.mindStorm : dosCombatEffectPresent(u, 'mindStorm')),
+      when: (u, runCtx) => (isModern
+        ? unitEnchantmentPresent(u, version, 'mindStorm', runCtx.base)
+        : dosCombatEffectPresent(u, 'mindStorm')),
       apply: (u, ctx) => {
         addToSlot(u, ctx, 'melee', mindStormMelee); u.def -= 5; u.res -= 5;
         if (isModern) {

@@ -2244,6 +2244,9 @@ function prepareUnitStatCalculation(input, castMode = false) {
     // block itself is gated on the merged `EncCCArmor` flag at its own position.
     ccDefenseRequested: isCoM2 && !!(castMode
       ? (input.nativeMarkedAbilities || {}).ccDefense : effectiveAbilities.ccDefense),
+    // C03.M: the same for the modern Mind Storm block, gated on the merged `EncMindStorm` flag.
+    mindStormRequested: isCoM2 && !!(castMode
+      ? (input.nativeMarkedAbilities || {}).mindStorm : effectiveAbilities.mindStorm),
     survivalInstinctEligible,
     // C05.a.D / C05.a.M: the Animate Dead block's own gate, a function of the running record for
     // the same reason - it is answered at the block's position rather than before the sequence.
@@ -3233,11 +3236,13 @@ function prepareUnitStatCalculation(input, castMode = false) {
     const present = unitEnchantmentPresent(statUnit, version, 'shatter', statRunContext.base);
     if (present || 'shatter' in grantedAbilities) grantedAbilities.shatter = present;
   }
-  if (!isModernVersion(version)) {
-    const present = dosCombatEffectPresent(statUnit, 'vertigo');
-    if (present || 'vertigo' in grantedAbilities) grantedAbilities.vertigo = present;
-    const mindStormPresent = dosCombatEffectPresent(statUnit, 'mindStorm');
-    if (mindStormPresent || 'mindStorm' in grantedAbilities) grantedAbilities.mindStorm = mindStormPresent;
+  // C03.D.b / C03.D.c / C03.M. Vertigo and Mind Storm branch as Shatter does: DOS reads the battle
+  // word, modern the aggregate `EncVertigo` / `EncMindStorm`. No build is left on the scalar.
+  for (const key of ['vertigo', 'mindStorm']) {
+    const present = isModernVersion(version)
+      ? unitEnchantmentPresent(statUnit, version, key, statRunContext.base)
+      : dosCombatEffectPresent(statUnit, key);
+    if (present || key in grantedAbilities) grantedAbilities[key] = present;
   }
   // C02.D.b / C02.M.b. Weakness now has the same two-family native projection as Shatter:
   // DOS reads BUE_WEAKNESS from the battle word; modern reads EncWeakness from the aggregate.
@@ -3249,26 +3254,21 @@ function prepareUnitStatCalculation(input, castMode = false) {
     const present = unitEnchantmentPresent(statUnit, version, 'weakness', statRunContext.base);
     if (present || 'weakness' in grantedAbilities) grantedAbilities.weakness = present;
   }
-  // C03.D adds Warp Creature's three, and the guard is the build family rather than a carrier
-  // lookup, the way C02.D's Shatter arm above is: the controls are offered on all five builds,
-  // the three DOS ones now carry the effects in `BATTLE_UNIT.Combat_Effects` and the two modern
-  // ones still carry them in the scalar C03.M owns. There is deliberately **no modern else arm**
-  // here, unlike Shatter's above — projecting `false` over a modern card's own mark would delete
-  // the curse, which is Animate Dead's failure mode below.
-  if (!isModernVersion(version)) {
-    for (const key of ['warpAttack', 'warpDefense', 'warpResist']) {
-      const present = dosCombatEffectPresent(statUnit, key);
-      if (present || key in grantedAbilities) grantedAbilities[key] = present;
-    }
+  // C03.D / C03.M. Warp Creature's three branch the same way: DOS reads
+  // `BATTLE_UNIT.Combat_Effects`, modern the aggregate `EncWarp*` flags.
+  for (const key of ['warpAttack', 'warpDefense', 'warpResist']) {
+    const present = isModernVersion(version)
+      ? unitEnchantmentPresent(statUnit, version, key, statRunContext.base)
+      : dosCombatEffectPresent(statUnit, key);
+    if (present || key in grantedAbilities) grantedAbilities[key] = present;
   }
   // C10.a.D and C10.a.M add Haste, and after both halves it **branches** exactly as Shatter's
   // projection above does and for the same reason: every build carries the effect natively now,
   // in two different address spaces. The DOS builds read `BATTLE_UNIT.Combat_Effects`, which
   // `UNIT_ENCHANTMENT_FIELDS` cannot address; the modern ones read the aggregate
   // `EnchantmentFlags[EncHaste]`, which is the record the engine's own repeat gates read
-  // (`Combat.PerformAttacks.pas`:95, :152). No build is left on the scalar, so unlike Warp
-  // Creature's arm above there is no half that must be skipped to avoid publishing `false` over a
-  // card's own mark.
+  // (`Combat.PerformAttacks.pas`:95, :152). No build is left on the scalar, so there is no half
+  // that must be skipped to avoid publishing `false` over a card's own mark.
   //
   // It sits after the `POSITIONED_GRANT_WRITES` loop, which no longer names `haste` at all - both
   // of that key's writers, `buffs:haste:cast` and Warlord's `training:temporalDrive`, write a

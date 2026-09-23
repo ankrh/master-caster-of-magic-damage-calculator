@@ -1559,8 +1559,9 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   // C03.D. One row each still, because each step id is still one: what changed is what the step
   // writes on the three DOS builds. There it is a carrier write - `BUE_WARPED_ATTACK` 0x0080,
   // `BUE_WARPED_DEFENSE` 0x0100 and `BUE_WARPED_RESIST` 0x0200 into `BATTLE_UNIT.Combat_Effects` -
-  // and each key's presence is projected back off its bit (`stats.js`), where the two modern
-  // builds keep the scalar C03.M owns.
+  // and each key's presence is projected back off its bit (`stats.js`). C03.M does the same on the
+  // two modern builds with `EncWarpAttack` / `EncWarpDefense` / `EncWarpResist` in
+  // `BaseUnits[].CombatEnchantmentFlags`, projected off the aggregate.
   warpAttack: [
     { origin: 'debuffs', versions: SCOPE_ALL,
       producers: ['step:debuffs:warpAttack:cast'] },

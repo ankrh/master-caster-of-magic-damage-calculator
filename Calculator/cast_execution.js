@@ -1451,14 +1451,22 @@ function modernC02KeyInScope(version, source, key) {
 function modernC02ImmunityCheckDependent(input) {
   const records = C02_MODERN_SPELLS[input.version];
   if (!records) return [];
+  if (!modernCalculatedMagicImmunityMayStand(input)) return [];
+  const marked = input.markedAbilities || {};
+  return MODERN_C02_BATTLE_CURSE_CAST_KEYS.filter(key => records[key]
+    && records[key].group === 14 && !records[key].nonmagic && contextValueIsActive(marked[key]));
+}
+// F348 / C03.M. Whether calculated Magic Immunity may stand when the modern curses are attempted:
+// one of its modelled sources is stated and no Hierophany request clears it first. The sources and
+// the over-reach are the ones `modernC02ImmunityCheckDependent`'s comment names; C03.M's Mind
+// Storm asks the same question, so it has one home.
+function modernCalculatedMagicImmunityMayStand(input) {
   const marked = input.markedAbilities || {};
   const innate = input.innateAbilities || {};
   const magicImmunitySource = nativeAbilityIsActive(innate.magicImmunity)
     || nativeAbilityIsActive(marked.magicImmunity)
     || contextValueIsActive(marked.sanctaBasilica) || contextValueIsActive(innate.sanctaBasilica);
-  if (!magicImmunitySource || contextValueIsActive(marked.hierophany)) return [];
-  return MODERN_C02_BATTLE_CURSE_CAST_KEYS.filter(key => records[key]
-    && records[key].group === 14 && !records[key].nonmagic && contextValueIsActive(marked[key]));
+  return magicImmunitySource && !contextValueIsActive(marked.hierophany);
 }
 // Whether this build's Shatter record reaches the group-16 normal-unit arm. Its callers are the
 // C02.M admission below and `modernShatterCastBody` (`stats_identity.js`), the flat path's cast
@@ -1487,6 +1495,61 @@ function modernC02Evidence(version) {
   return `Reference docs/Script source/${source}/spells.ini; `
     + 'Reference docs/Caster binary/Units.RecalculateUnits.pas; '
     + 'Reference docs/Caster binary/F264.1.evidence.md';
+}
+// C03.M: modern Vertigo [53], Mind Storm [67] and Warp Creature [89]. The three rows are identical
+// field for field in the two builds (base `spells.ini`:1214-1229, :1419-1433, :1749-1762; Warlord
+// :1516-1531, :1726-1740, :2062-2075), so one table serves both, as `C01_MODERN_SPELLS` does. No
+// row carries a `NonMagic`, `Stoning`, `Death`, `Fire`, `Cold`, `Poison` or `Corporeal` key, so
+// under F347's loader condition (an absent key reads as `'False'`) every `CombatSpellEffect`
+// guard but Illusion and Magic Immunity is inert for them, and those two are
+// `modernCombatSpellEffectImmunityRefusal`. Warp has no `EnchantmentID`; its three outcome keys
+// share the one row, as C04.M's Chaos Channels outcomes share [93].
+//
+// Admission, re-derived per spell (F347 `ValidUnitSpellTarget`; `F250.2.combat.reconstruction.md`
+// `CombatSpellEffect`):
+// - no elided single-spell arm runs for 53, 67 or 89 (F347: every elided body sits behind a
+//   `cmp [ebp-$C],imm; jne` whose immediate is outside {53, 67, 89, 162});
+// - the occupancy arm A6 reads the permanent overland and combat flags at the row's
+//   `EnchantmentID` (Vertigo, Mind Storm); Warp's helper index is -1 there, and its own arm A8
+//   refuses when calculated `EnchantmentFlags[6]`, `[7]` and `[8]` all stand;
+// - the tail, when `Immunitycheck` runs it, refuses on calculated Illusion (T8) and Magic (T9)
+//   Immunity. For Vertigo (group 13) and Warp (slot 89) `CombatSpellEffect`'s guards refuse
+//   exactly the same targets, so the pending decision moves nothing; Mind Storm is group 14, whose
+//   Magic Immunity refusal only the tail makes (`modernC03ImmunityCheckDependent`);
+// - the enemy arm A2 is satisfied by construction, as C02.M states for its curses, and the
+//   resistance call (`$5CA0E5`, skipped for group 14) is assumed passed, the calculator's curse
+//   convention.
+const MODERN_C03_CURSE_CAST_KEYS = Object.freeze(['vertigo', 'mindStorm',
+  'warpAttack', 'warpDefense', 'warpResist']);
+const C03M_WARP_SPELL = Object.freeze({ slot: 89, group: 5, location: 255,
+  illusion: false, nonmagic: false });
+const C03M_MODERN_SPELLS = Object.freeze({
+  vertigo: Object.freeze({ slot: 53, group: 13, enchantment: 25, location: 255,
+    illusion: true, nonmagic: false }),
+  mindStorm: Object.freeze({ slot: 67, group: 14, enchantment: 14, location: 255,
+    illusion: true, nonmagic: false }),
+  warpAttack: C03M_WARP_SPELL, warpDefense: C03M_WARP_SPELL, warpResist: C03M_WARP_SPELL,
+});
+function modernC03KeyInScope(version, source, key) {
+  return isModernVersion(version) && source === 'markedAbilities'
+    && MODERN_C03_CURSE_CAST_KEYS.includes(key);
+}
+// The marked C03 keys whose admission on this input turns on the pending `Immunitycheck` decision:
+// Mind Storm, group 14, on a target whose calculated Magic Immunity may stand. An Illusion-Immune
+// target is refused by `$5C9C43` either way, but whether calculated Illusion Immunity stands is not
+// predicted here, so the exclusion can only over-reach onto the flat path.
+function modernC03ImmunityCheckDependent(input) {
+  if (!isModernVersion(input.version) || !modernCalculatedMagicImmunityMayStand(input)) return [];
+  const marked = input.markedAbilities || {};
+  return MODERN_C03_CURSE_CAST_KEYS.filter(key => C03M_MODERN_SPELLS[key].group === 14
+    && !C03M_MODERN_SPELLS[key].nonmagic && contextValueIsActive(marked[key]));
+}
+function modernC03Evidence(version) {
+  const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
+  return `Reference docs/Script source/${source}/spells.ini; `
+    + 'Reference docs/Caster binary/F347.evidence.md; '
+    + 'Reference docs/Caster binary/F250.2.combat.reconstruction.md; '
+    + 'Reference docs/Caster binary/Units.RecalculateUnits.pas';
 }
 // Whether this build casts this key on the overland arm. C09.c.M is why this is a function of the
 // version as well as the key: base CoM2's Land Linking is overland-only while Warlord's Nature
@@ -2265,7 +2328,9 @@ function modernSpellTable(version) {
       // C15. [278], likewise.
       divineProtection: C15_WARLORD_DIVINE_PROTECTION,
       // C04.M. [93], one record behind three outcome keys.
-      ...Object.fromEntries(C04M_CC_KEYS.map(key => [key, C04M_CHAOS_CHANNELS_SPELL])) }
+      ...Object.fromEntries(C04M_CC_KEYS.map(key => [key, C04M_CHAOS_CHANNELS_SPELL])),
+      // C03.M. [53], [67] and [89], shipped identically by both builds.
+      ...C03M_MODERN_SPELLS }
     // C09.c.M. The [16] row is not shared between the arms as [123]/[141] are: the two
     // builds ship different names and different casting locations for it.
     : { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}), ...(C10B_MODERN_SPELLS[version] || {}), ...(C10C_MODERN_SPELLS[version] || {}),
@@ -2276,7 +2341,8 @@ function modernSpellTable(version) {
       ...(C10A_MODERN_SPELLS[version] || {}),
       ...(C01C_MODERN_SPELLS[version] || {}),
       // C04.M. [93], shipped with the same group and location as Warlord's.
-      ...Object.fromEntries(C04M_CC_KEYS.map(key => [key, C04M_CHAOS_CHANNELS_SPELL])) };
+      ...Object.fromEntries(C04M_CC_KEYS.map(key => [key, C04M_CHAOS_CHANNELS_SPELL])),
+      ...C03M_MODERN_SPELLS };
 }
 function warlordC15KeyInScope(version, source, key) {
   // An enchantment-drawer control with no innate half: no `units_warlord.js` row carries it.
@@ -3459,7 +3525,7 @@ function selectUnitCastExecution(input) {
   const dosC02Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     dosC02KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // C03.D / C03.D.b: marked Warp Creature or Vertigo selects native execution on DOS.
-  // There is no modern counterpart: C03.M owns that half of the row.
+  // The modern counterpart is `modernC03Domain` (C03.M).
   const dosC03Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     (dosC03KeyInScope(input.version, 'markedAbilities', key)
       || dosC03VertigoKeyInScope(input.version, 'markedAbilities', key)
@@ -3498,6 +3564,9 @@ function selectUnitCastExecution(input) {
   // The three modern C02 curses each have shipped records in both builds.
   const modernC02Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernC02KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // C03.M: marked Vertigo, Mind Storm or a Warp outcome on the two modern builds.
+  const modernC03Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    modernC03KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // C04.D: a marked Black Channels selects native execution on its own. There is no modern
   // counterpart: the modern engines allocate no Black Channels carrier at all.
   const dosC04Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
@@ -3521,7 +3590,7 @@ function selectUnitCastExecution(input) {
     || (isWarlordVersion(input.version) && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
     || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain || modernC01cDomain
-    || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
+    || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain || modernC03Domain
     || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain || warlordT05Domain || warlordT06Domain || warlordG07aDomain || warlordG07bDomain || warlordG07cDomain || warlordC14aDomain || warlordC14bDomain || warlordC15Domain || modernC04Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
   if (program.prepare) qualifyUnitCastInputs(input, program);
@@ -3719,9 +3788,7 @@ function unitCastDomain(input) {
       // C02.D: Shatter, every DOS build's - all three allocate the same `Combat_Effects` bit.
       if (dos && dosC02KeyInScope(input.version, source, key)) continue;
       // C03.D: Warp Creature's three, every DOS build's - all three allocate the same
-      // `Combat_Effects` bits. No modern clause stands beside this one: C03.M owns the modern
-      // cells, so a modern card marking any of the three keeps falling through to the reasons list
-      // below.
+      // `Combat_Effects` bits. The modern cells are C03.M's clause further down.
       if (dos && dosC03KeyInScope(input.version, source, key)) continue;
       if (dos && dosC03VertigoKeyInScope(input.version, source, key)) continue;
       if (dos && dosC03MindStormKeyInScope(input.version, source, key)) continue;
@@ -3760,6 +3827,8 @@ function unitCastDomain(input) {
       // C02.M: the same key on the two modern builds, each off its own `spells.ini` record.
       // All three modern battle curses have native combat flag stores.
       if (!dos && modernC02KeyInScope(input.version, source, key)) continue;
+      // C03.M: Vertigo, Mind Storm and Warp Creature's three, off the shared modern rows.
+      if (!dos && modernC03KeyInScope(input.version, source, key)) continue;
       // C01.M / C01.M.b: the modern half, Resist Magic and Invisibility. Magic Immunity, the
       // third cell, has its own scope (C01.M.c) in the clause further down.
       if (!dos && modernC01KeyInScope(input.version, source, key)) continue;
@@ -3995,15 +4064,13 @@ function buildUnitCastProgram(version) {
           // `Combat_Effects`, the modern ones `CombatEnchantmentFlags`, and no build is left
           // driving the flat placement off the mark.
           shatter: false, weakness: false, blackSleep: false,
-          // C03.D / C03.D.b: Warp Creature's three and Vertigo, cleared on DOS alone. The
-          // clear does the same job Shatter's does - the admitted handlers' native writes become
-          // the only route into `Combat_Effects`, and a mark left standing would let
-          // `debuffs:warp*:cast` fire as well and OR each bit twice. The narrowing is the one
-          // Resist Magic's carries just below, with the families swapped: the modern builds hold
-          // the carrier but have no handler, because C03.M owns that half, so clearing there would
-          // delete the curse rather than reposition it.
-          ...(modern ? {} : { vertigo: false, mindStorm: false,
-            warpAttack: false, warpDefense: false, warpResist: false }),
+          // C03.D / C03.D.b / C03.M: Vertigo, Mind Storm and Warp Creature's three, cleared on
+          // every build. The clear does the same job Shatter's does - the admitted handlers'
+          // native writes become the only route into the carrier (`Combat_Effects` on DOS,
+          // `CombatEnchantmentFlags` on the modern builds) - and since C03.M no build is left
+          // driving the flat placement off the mark.
+          vertigo: false, mindStorm: false,
+          warpAttack: false, warpDefense: false, warpResist: false,
           // C10.a.D / C10.a.M: Haste. The clear does the usual job: the admitted handler's native
           // write becomes the only route into the carrier, where a mark left standing would let
           // `buffs:haste:cast` fire as well and write it twice.
@@ -6326,6 +6393,76 @@ function buildUnitCastProgram(version) {
       };
     }
   }
+  // C03.M: modern Vertigo, Mind Storm and Warp Creature. The writer is `modernC03CurseCastBody`
+  // (`stats_identity.js`), shared with the flat placement, whose immunity term `handlerAdmits`
+  // drops here; the admission below is the one answer. `C03M_MODERN_SPELLS` states what each
+  // test is read from. Each Warp outcome key is one [89] cast whose `Random(3)` draw landed on
+  // that index: `WarpCreatureEffect` retries until the drawn flag is clear
+  // (`$5C8ED0..$5C8EDB`), so a clear outcome is reachable (F347) and a standing one is not, and a
+  // request stating a standing one halts rather than being read as some other outcome.
+  if (modern) {
+    const c03Keys = MODERN_C03_CURSE_CAST_KEYS
+      .filter(key => modernC03KeyInScope(version, 'markedAbilities', key));
+    const c03Marked = Object.fromEntries(c03Keys.map(key => [key, true]));
+    for (const sourceStep of curseCastSteps(version, c03Marked, false, true)) {
+      const key = sourceStep.sourceId;
+      if (!c03Keys.includes(key)) continue;
+      const field = unitEnchantmentFieldFor(key, version);
+      make(`${key}.write`, () => [sourceStep], base, { destination: 'BaseUnits[0]' });
+      program.handlers[key] = {
+        admit: (state, request, read) => {
+          const runtime = read('template', 'spells')[key];
+          const spell = C03M_MODERN_SPELLS[key];
+          if (!runtime || runtime.slot !== spell.slot || runtime.group !== spell.group
+              || runtime.enchantment !== spell.enchantment || runtime.location !== spell.location
+              || runtime.illusion !== spell.illusion || runtime.nonmagic !== spell.nonmagic) {
+            throw new Error(`${key} runtime definition is outside the qualified source slice`);
+          }
+          const current = read('calculated', 'units')[0];
+          const permanent = read('persistent', 'units')[0];
+          const warp = spell.slot === 89;
+          if (warp) {
+            // A8 ($0053E2D9..$0053E36D): all three calculated Warp flags standing is
+            // `SPTAlreadyHasBuff`.
+            if (['EncWarpAttack', 'EncWarpDefense', 'EncWarpResist']
+              .every(flag => current.EnchantmentFlags[flag])) {
+              return { admitted: false, reason: `${key}: all three Warp Creature flags already `
+                + 'stand on the calculated record (ValidUnitSpellTarget arm A8)' };
+            }
+          } else if (permanent.OverlandEnchantmentFlags[field.modern]
+              || permanent.CombatEnchantmentFlags[field.modern]) {
+            // A6 ($0053DFFB..$0053E09A): the permanent overland or combat flag at the row's
+            // `EnchantmentID`.
+            return { admitted: false, reason: `${key} already occupies an overland or combat source` };
+          }
+          const refusal = modernCombatSpellEffectImmunityRefusal(current, spell);
+          if (refusal.refused) {
+            return { admitted: false, reason: `${key} is refused by ${refusal.reason}` };
+          }
+          // Mind Storm is group 14: `$5C9D2D` skips it, and only the Immunitycheck-gated tail T9
+          // refuses a Magic-Immune target (F347), a pending decision that qualification keeps
+          // flat (`modernC03ImmunityCheckDependent`).
+          if (spell.group === 14 && !spell.nonmagic && current.magicImmunity) {
+            throw new Error(`${key} (${version} spells.ini [${spell.slot}], group 14) reached a `
+              + 'calculated-Magic-Immune target; its refusal rests on the Immunitycheck-gated '
+              + 'ValidUnitSpellTarget tail (F347), which is a pending decision. '
+              + 'modernC03ImmunityCheckDependent (Calculator/cast_execution.js) should have kept '
+              + 'this input on the flat path.');
+          }
+          if (warp && permanent.CombatEnchantmentFlags[field.modern]) {
+            throw new Error(`${key}: the request states that Warp Creature's draw landed on `
+              + `${field.modern}, which already stands on BaseUnits[0].CombatEnchantmentFlags; `
+              + 'WarpCreatureEffect retries past a standing flag ($5C8ED0..$5C8EDB), so no draw '
+              + 'can land there.');
+          }
+          return { admitted: true,
+            reason: 'enemy target with no standing source, and no CombatSpellEffect guard fires' };
+        },
+        writeRoutine: `${key}.write`,
+        continue: (state, request) => continueModernCombatCast(state, routines, request),
+      };
+    }
+  }
   // C01.M / C01.M.b: Resist Magic's and Invisibility's casts, the modern half of C01. The native
   // writer is the
   // `permanentCastFlagSteps` body the temporary flat placement uses, so the handler supplies
@@ -7118,6 +7255,18 @@ function qualifyUnitCastInputs(input, program) {
             + 'can refuse it; which side the calculator assumes is undecided',
           evidence: 'Reference docs/Caster binary/F347.evidence.md' }
         : { implemented: true, evidence: modernC02Evidence(input.version) };
+    } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
+        && modernC03KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C03.M. Mind Storm on a target whose calculated Magic Immunity may stand waits on the
+      // Immunitycheck decision, as F348's Warlord Weakness does.
+      const key = cell.key.split(':')[1];
+      program.coverage[cell.key] = modernC03ImmunityCheckDependent(input).includes(key)
+        ? { implemented: false, owner: 'C03.M (pending Immunitycheck decision)',
+          reason: `${key} is group 14 in this build's spells.ini, so on a Magic-Immune target only `
+            + "ValidUnitSpellTarget's Immunitycheck-gated tail (T9, $0053E958..$0053E9AC) "
+            + 'can refuse it; which side the calculator assumes is undecided',
+          evidence: 'Reference docs/Caster binary/F347.evidence.md' }
+        : { implemented: true, evidence: modernC03Evidence(input.version) };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC01KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C01.M. `spells.ini` [41] supplies the group (1) and the casting location (2, the legend's

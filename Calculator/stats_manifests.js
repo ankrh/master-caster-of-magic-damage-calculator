@@ -758,7 +758,13 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // admission runs. `[88]` is `CastingLocation=255`, combat only, so it is certainly no part of
     // the leading overland group. Nothing ranks it against `mislead`, the one other migrated
     // modern curse, or against the unmigrated ones that keep their flat placement.
-    'shatter', 'weakness', 'blackSleep']),
+    'shatter', 'weakness', 'blackSleep',
+    // C03.M. Vertigo, Mind Storm and Warp Creature's three outcomes follow, all `CastingLocation=255`.
+    // Their admissions read calculated Illusion and Magic Immunity, which every earlier request
+    // that writes them (Undead, and Warlord's Hierophany) has already settled; none of the five
+    // writes either field or another's flag, so their order among themselves is this manifest's
+    // ruling and inert.
+    'vertigo', 'mindStorm', 'warpAttack', 'warpDefense', 'warpResist']),
   // C11.M adds Warlord's Insulation and Transmute Equipment. Transmute Equipment joins the
   // leading overland group — `spells.ini` [264] is `CastingLocation=1`, overland only, like
   // Sanctify, Spirit Link and Apotheosis — and every overland request has to precede the combat
@@ -834,5 +840,7 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     'undead', 'revenant', 'teleporting', 'hierophany', 'soulFlay', 'mislead', 'fear', 'immolation', 'rust',
     // C02.M. Shatter last, for the reason given on the base CoM2 chain above. Warlord's record is
     // `[272]`, not `[88]`, but its `CastingLocation` is the same 255.
-    'shatter', 'weakness', 'blackSleep']),
+    'shatter', 'weakness', 'blackSleep',
+    // C03.M, for the reason given on the base CoM2 chain above.
+    'vertigo', 'mindStorm', 'warpAttack', 'warpDefense', 'warpResist']),
 });

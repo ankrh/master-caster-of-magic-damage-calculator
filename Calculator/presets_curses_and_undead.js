@@ -1943,6 +1943,20 @@ definePresets({
     b: { race: 'Barbarian', atk: 5, def: 5, hp: 10, abilities: { blackSleep: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
+  vertigoRefusedByCalculatedUndeadCoM2: {
+    desc: 'C03.M. Base CoM2 Vertigo [53] is group 13 with Illusion=True, and its native admission asks `CombatSpellEffect`\'s Illusion guard ($5C9C43) of the calculated record, where the Undead normalization ($0059FBD0, `c:undead:immunities`) has set Illusion Immunity on this innately Undead attacker. The curse is refused and melee 10 keeps its 30% To Hit: 3.000. The tail\'s T8 refuses the same target, so the pending Immunitycheck decision moves nothing. Read the permanent record, which carries no Illusion Immunity, and Vertigo lands at 10%: 1.000.',
+    version: V_COM2,
+    a: { race: 'Barbarian', atk: 10, hp: 10, abilities: { undead: true, enchantment_undead: false, vertigo: true } },
+    b: { race: 'Barbarian', def: 0, hp: 20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.449 },
+  },
+  warpDefenseCastAdmittedCoM2: {
+    desc: 'C03.M. A base CoM2 Warp Creature [89] cast whose `Random(3)` draw landed on index 7: `WarpCreatureEffect` sets `BaseUnits[].CombatEnchantmentFlags[EncWarpDefense]`, the merge folds it into the aggregate and `c:warpDefense` reads that flag, so Defense 6 becomes 2. Ten 70% swings against 2 defence dice at 30%: 9.400, sd 0.648. Without the flag read Defense 6 stands: 8.200.',
+    version: V_COM2,
+    a: { race: 'Barbarian', atk: 10, hitChance: 70, hp: 10 },
+    b: { race: 'Barbarian', def: 6, hp: 20, abilities: { warpDefense: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.400, sdDmgToB: 0.648 },
+  },
   shatterCastAdmittedCoM2: {
     desc: 'C02.M. Shatter through a qualified cast (mode: cast), not a card mark: the admitted handler writes EncShatter = 11 into BaseUnits[].CombatEnchantmentFlags, the layer the spells.ini of both builds forces with CastingLocation=255 (combat only), `a:modernEnchantmentMerge` folds it into the calculated EnchantmentFlags, and `if U.EnchantmentFlags[EncShatter] then` (Units.RecalculateUnits.pas:2341) caps melee 5 at 1 off that flag alone. A normal unit is what the [88] SpellTypeGroup=16 record of base CoM2 admits. One attack die at the ordinary 30% To Hit against a defender with 0 defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the row to the unshattered 5 dice, E = 1.500, which is the sibling row below.',
     version: V_COM2,

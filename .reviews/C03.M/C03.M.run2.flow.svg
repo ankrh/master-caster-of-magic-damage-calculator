@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 760" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <title>C03.M second attempt: modern Vertigo, Mind Storm and Warp Creature</title>
+  <style>
+    .box { fill: #f4f6fa; stroke: #4a5a78; stroke-width: 1.2; }
+    .new { fill: #e8f4ea; stroke: #2f7a3f; stroke-width: 1.4; }
+    .temp { fill: #fff3dc; stroke: #b7791f; stroke-width: 1.4; }
+    .blocked { fill: #fde8e8; stroke: #b83232; stroke-width: 1.4; }
+    .h { font-weight: 600; font-size: 14px; }
+    .s { font-size: 11.5px; fill: #333; }
+    .arrow { stroke: #4a5a78; stroke-width: 1.3; fill: none; marker-end: url(#a); }
+  </style>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a5a78"/></marker></defs>
+
+  <text x="20" y="28" class="h" font-size="17">C03.M (run 2): modern Vertigo [53], Mind Storm [67], Warp Creature [89]</text>
+  <text x="20" y="48" class="s">Green: added or changed in this run. Amber: kept only for the temporary flat path (F279.5 removes). Red: the cell left out of the qualified domain.</text>
+
+  <rect x="20" y="70" width="300" height="118" class="new"/>
+  <text x="30" y="90" class="h">selectUnitCastExecution</text>
+  <text x="30" y="108" class="s">modernC03Domain: any marked C03 key selects cast</text>
+  <text x="30" y="124" class="s">qualifyUnitCastInputs → coverage per cell:</text>
+  <text x="30" y="140" class="s">  modernC03ImmunityCheckDependent(input)</text>
+  <text x="30" y="156" class="s">  (uses modernCalculatedMagicImmunityMayStand,</text>
+  <text x="30" y="172" class="s">   now shared with F348's C02 predicate)</text>
+
+  <rect x="360" y="70" width="290" height="118" class="blocked"/>
+  <text x="370" y="90" class="h">Unresolved cell → whole run flat</text>
+  <text x="370" y="108" class="s">markedAbilities:mindStorm when a Magic Immunity</text>
+  <text x="370" y="124" class="s">source is stated and no Hierophany is marked.</text>
+  <text x="370" y="140" class="s">Group 14: $5C9D2D skips it; only tail T9</text>
+  <text x="370" y="156" class="s">($0053E958..$0053E9AC) refuses, and only under</text>
+  <text x="370" y="172" class="s">Immunitycheck(w): pending user decision (F347).</text>
+
+  <rect x="690" y="70" width="270" height="118" class="temp"/>
+  <text x="700" y="90" class="h">Flat placement (F279.5)</text>
+  <text x="700" y="108" class="s">debuffs:&lt;key&gt;:cast = modernC03CurseCastBody</text>
+  <text x="700" y="124" class="s">with handlerAdmits=false: keeps the</text>
+  <text x="700" y="140" class="s">curseRefusedByImmunity gate on the</text>
+  <text x="700" y="156" class="s">positioned record, writes the same</text>
+  <text x="700" y="172" class="s">CombatEnchantmentFlags carrier.</text>
+
+  <path d="M170,188 L170,222" class="arrow"/>
+  <path d="M320,130 L358,130" class="arrow"/>
+
+  <rect x="20" y="224" width="940" height="46" class="box"/>
+  <text x="30" y="244" class="h">executeCastRequests over CAST_REQUEST_CHAINS (both modern chains)</text>
+  <text x="30" y="261" class="s">... undead, hierophany (Warlord), ..., shatter, weakness, blackSleep, then vertigo, mindStorm, warpAttack, warpDefense, warpResist (castMarks clears all five on every build)</text>
+
+  <path d="M170,270 L170,294" class="arrow"/>
+
+  <rect x="20" y="296" width="610" height="250" class="new"/>
+  <text x="30" y="316" class="h">program.handlers[key].admit (cast_execution.js, C03.M block)</text>
+  <text x="30" y="336" class="s">1. runtime row == C03M_MODERN_SPELLS[key] (slot, group, enchantment, location, illusion, nonmagic)</text>
+  <text x="30" y="354" class="s">2. Warp: A8 ($0053E2D9..$0053E36D) all three calculated EncWarp* set → refused</text>
+  <text x="30" y="370" class="s">   Vertigo / Mind Storm: A6 ($0053DFFB..$0053E09A) permanent overland|combat flag → refused</text>
+  <text x="30" y="388" class="s">3. modernCombatSpellEffectImmunityRefusal(calculated, row)</text>
+  <text x="30" y="404" class="s">   $5C9C43 Illusion (Vertigo, Mind Storm) · $5C9D2D Magic (Vertigo group 13, Warp slot 89)</text>
+  <text x="30" y="420" class="s">   tail T8/T9 refuse the same targets, so Immunitycheck moves nothing for Vertigo and Warp</text>
+  <text x="30" y="438" class="s">4. group 14 (Mind Storm) meeting calculated Magic Immunity → halt (qualification should</text>
+  <text x="30" y="454" class="s">   have kept it flat)</text>
+  <text x="30" y="472" class="s">5. Warp: requested outcome already on BaseUnits.CombatEnchantmentFlags → halt</text>
+  <text x="30" y="488" class="s">   (WarpCreatureEffect retries past a standing flag, $5C8ED0..$5C8EDB)</text>
+  <text x="30" y="506" class="s">6. admitted → writeRoutine &lt;key&gt;.write = curseCastSteps(..., handlerAdmits=true)</text>
+  <text x="30" y="522" class="s">   → modernC03CurseCastBody writes CombatEnchantmentFlags[EncVertigo|EncMindStorm|EncWarp*]</text>
+  <text x="30" y="538" class="s">7. continueModernCombatCast → runModernRecalculation</text>
+
+  <rect x="660" y="296" width="300" height="250" class="new"/>
+  <text x="670" y="316" class="h">Recalculation consumers</text>
+  <text x="670" y="336" class="s">a:modernEnchantmentMerge folds the combat</text>
+  <text x="670" y="352" class="s">layer into EnchantmentFlags, then:</text>
+  <text x="670" y="372" class="s">c:vertigo      (RecalculateUnits.pas:2265)</text>
+  <text x="670" y="388" class="s">c:mindStorm   (:2284) emitted when requested</text>
+  <text x="670" y="404" class="s">   (identityPredicates.mindStormRequested)</text>
+  <text x="670" y="420" class="s">c:warpAttack   (:2301)</text>
+  <text x="670" y="436" class="s">c:warpDefense  (:2315)</text>
+  <text x="670" y="452" class="s">c:warpResist   (:2322)</text>
+  <text x="670" y="472" class="s">each `when` = unitEnchantmentPresent(u,</text>
+  <text x="670" y="488" class="s">version, key, base) on modern builds;</text>
+  <text x="670" y="504" class="s">DOS keeps dosCombatEffectPresent.</text>
+
+  <path d="M630,420 L658,420" class="arrow"/>
+  <path d="M810,546 L810,576" class="arrow"/>
+
+  <rect x="560" y="578" width="400" height="80" class="new"/>
+  <text x="570" y="598" class="h">Publication (stats.js)</text>
+  <text x="570" y="616" class="s">abilities.vertigo / mindStorm / warp* projected from the</text>
+  <text x="570" y="632" class="s">aggregate on modern, battle word on DOS; no build left</text>
+  <text x="570" y="648" class="s">on the synthetic scalar (only Warlord nausea keeps it).</text>
+
+  <rect x="20" y="578" width="510" height="160" class="box"/>
+  <text x="30" y="598" class="h">Evidence (re-derived)</text>
+  <text x="30" y="616" class="s">spells.ini both builds: [53] g13 E25 L255 Illusion; [67] g14 E14 L255 Illusion;</text>
+  <text x="30" y="632" class="s">[89] g5 no EnchantmentID L255. No NonMagic/Stoning/Death/Fire/Cold/Poison/Corporeal.</text>
+  <text x="30" y="648" class="s">F347: no elided single-spell arm runs for 53/67/89; A6, A8, tail T1-T9, Random(3).</text>
+  <text x="30" y="664" class="s">F250.2: CombatSpellEffect guards, $5CA1F0 store, WarpCreatureEffect 6/7/8.</text>
+  <text x="30" y="680" class="s">MASTER.CAS both builds: EncWarpAttack 6, EncWarpDefense 7, EncWarpResist 8,</text>
+  <text x="30" y="696" class="s">EncMindStorm 14, EncVertigo 25.</text>
+  <text x="30" y="714" class="s">Unmodelled (no input): Warlord UnitCalcPre Doom Mastery / Domain of the Enchanter</text>
+  <text x="30" y="730" class="s">blocks, EnterCombat city curses, CreateUnit random Warp.</text>
+</svg>

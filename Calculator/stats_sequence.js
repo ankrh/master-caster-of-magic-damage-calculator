@@ -2196,7 +2196,8 @@ function magicCalcBinaryStatSteps(ctx) {
     // position the engine does not clamp at.
     statStep({ id: 'vertigo', sourceId: 'vertigo', sourceLabel: 'Vertigo',
       phase: 'c', writes: ['toHit', 'toBlk', 'def'],
-      when: u => (dosBattleCurse ? dosCombatEffectPresent(u, 'vertigo') : !!u.vertigo),
+      when: (u, runCtx) => (dosBattleCurse ? dosCombatEffectPresent(u, 'vertigo')
+        : unitEnchantmentPresent(u, version, 'vertigo', runCtx.base)),
       apply: u => {
         u.toHit -= vertigoHitPenalty * 100;
         u.toBlk -= vertigoBlockPenalty * 100;
@@ -2244,11 +2245,13 @@ function magicCalcBinaryStatSteps(ctx) {
     // each engine's consumer tests its bit and nothing else — `if (bu->Combat_Effects &
     // BUE_WARPED_ATTACK)` at 131:0x90A26 160:= com1:0x9074C and its two siblings
     // (`unitcalc.c`) — so there is no target class to place at a rank here, which is the one way
-    // this migration is simpler than Shatter's next door. The two modern builds keep the scalar:
-    // C03.M owns that cell.
+    // this migration is simpler than Shatter's next door. C03.M does the same on the two modern
+    // builds: the compiled blocks test the aggregate `U.EnchantmentFlags[EncWarp*]`, which
+    // `a:modernEnchantmentMerge` fills from the combat layer `WarpCreatureEffect` writes.
     statStep({ id: 'warpAttack', phase: 'c',
       writes: ['atk', ...strengthFields, 'gaze', 'doomGaze'],
-      when: u => (dosBattleCurse ? dosCombatEffectPresent(u, 'warpAttack') : !!u.warpAttack),
+      when: (u, runCtx) => (dosBattleCurse ? dosCombatEffectPresent(u, 'warpAttack')
+        : unitEnchantmentPresent(u, version, 'warpAttack', runCtx.base)),
       apply: u => {
         u.atk = isCoM2 ? Math.trunc(u.atk / 2) : Math.floor(u.atk / 2);
         if (isCoMVersion) {
@@ -2267,14 +2270,16 @@ function magicCalcBinaryStatSteps(ctx) {
       } }),
     // PROVENANCE[warpDefense]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:20:4ade353524404839658c2a92 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:5:f4bf3085892f0c76764a91bc
     statStep({ id: 'warpDefense', phase: 'c', writes: ['def'],
-      when: u => (dosBattleCurse ? dosCombatEffectPresent(u, 'warpDefense') : !!u.warpDefense),
+      when: (u, runCtx) => (dosBattleCurse ? dosCombatEffectPresent(u, 'warpDefense')
+        : unitEnchantmentPresent(u, version, 'warpDefense', runCtx.base)),
       apply: u => {
         u.def = isCoM1 ? Math.trunc(u.def / 3)
           : Math.floor(u.def / (isCoMVersion ? 3 : 2));
       } }),
     // PROVENANCE[warpResist]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:4:af84302cc4211baa873b72e0 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:5:a15539b1a7a69de6c7548391
     statStep({ id: 'warpResist', phase: 'c', writes: ['res'],
-      when: u => (dosBattleCurse ? dosCombatEffectPresent(u, 'warpResist') : !!u.warpResist),
+      when: (u, runCtx) => (dosBattleCurse ? dosCombatEffectPresent(u, 'warpResist')
+        : unitEnchantmentPresent(u, version, 'warpResist', runCtx.base)),
       apply: u => { u.res = 0; } }),
     // Shatter reduces every attack strength to 1, and this block's whole gate is the landed
     // carrier. Every engine's recalculation block tests the flag alone - `if
