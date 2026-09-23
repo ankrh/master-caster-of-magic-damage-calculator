@@ -580,9 +580,10 @@ Per question:
      (measured), where the engine's calculated read would admit it under the manifest's order.
    - **C01.M.c (2026-09-23) put the first two on the calculated record**: `c:undead:immunities`
      (modern, $0059FBD0) and `d:hierophany:immunities` (Warlord, the `NOEPIPHANY` block). The third
-     is F348's, done the same day: the modern C02 handler asks `modernCombatSpellEffectImmunityRefusal`
-     of the calculated record, and Warlord's group-14 Weakness on a Magic-Immune target stays flat
-     (`modernC02ImmunityCheckDependent`) until the `Immunitycheck` decision (F347).
+     is F348's, done the same day: the modern C02 handler asks `modernUnitCurseImmunityRefusal`
+     (the tail's T8/T9, then `$5C9C43`/`$5C9D2D`) of the calculated record. Under the
+     `Immunitycheck` ruling (CLAUDE.md) the tail runs, so T9 refuses Warlord's group-14 Weakness on
+     a calculated-Magic-Immune target, and that cell runs native.
 4. **C03.M (2026-09-23, second attempt) migrated the three spells on this record.** Vertigo and
    Warp are decided by `CombatSpellEffect`'s guards whichever way `Immunitycheck` goes: the tail's
    T8/T9 refuse the same calculated immunities `$5C9C43`/`$5C9D2D` do, and no other guard's spell

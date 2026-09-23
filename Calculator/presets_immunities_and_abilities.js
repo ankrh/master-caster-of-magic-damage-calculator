@@ -694,7 +694,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   magicImmunityRefusesWeaknessCastCoM2: {
-    desc: 'F348. Base CoM2 Weakness is [162] group 13, so the `CombatSpellEffect` Magic Immunity guard at $5C9D2D refuses it on the calculated record whichever side of the Immunitycheck decision holds, and the innate-only card runs native. Melee 10 at 100% against defense 0 stays 10.000; drop the guard and Weakness lands for melee 7: 7.000. The Warlord group-14 row is the contrast: the same card there stays flat.',
+    desc: 'F348. Base CoM2 Weakness is [162] group 13, so the `CombatSpellEffect` Magic Immunity guard at $5C9D2D refuses it on the calculated record and so does T9 of the target tail, and the innate-only card runs native. Melee 10 at 100% against defense 0 stays 10.000; drop both and Weakness lands for melee 7: 7.000. The Warlord group-14 row is the contrast: $5C9D2D skips it and only T9 refuses it (magicImmunityRefusesWeaknessCastWarlord).',
     version: V_COM2,
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false, weakness: true } },
     b: { race: 'Barbarian', def:0, hp:20 },

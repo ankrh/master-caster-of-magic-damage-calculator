@@ -169,7 +169,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.weakness':
-        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written. Since C01.M.c this card runs native: the modern handler refuses at `CombatSpellEffect`\'s $5C9D2D guard on the calculated Magic Immunity byte (`modernCombatSpellEffectImmunityRefusal`, cast_execution.js), after the [69] request that the same innate byte refuses (F368 C18). On the flat path the same refusal is `curseRefusedByImmunity` at `debuffs:<curse>:cast`, where `weakness` is a member of MAGIC_IMMUNITY_GATED_CURSES (stats_identity.js), so the curse the fixture configures is gone before any step could read it. Magic Immunity is the live half — ablating it lets Weakness land and the melee falls to 7.',
+        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written. Since C01.M.c this card runs native: the modern handler refuses at T9 of the target tail and at `CombatSpellEffect`\'s $5C9D2D guard, both on the calculated Magic Immunity byte (`modernUnitCurseImmunityRefusal`, cast_execution.js), after the [69] request that the same innate byte refuses (F368 C18). On the flat path the same refusal is `curseRefusedByImmunity` at `debuffs:<curse>:cast`, where `weakness` is a member of MAGIC_IMMUNITY_GATED_CURSES (stats_identity.js), so the curse the fixture configures is gone before any step could read it. Magic Immunity is the live half — ablating it lets Weakness land and the melee falls to 7.',
     },
   },
   magicImmunityGatesBlackSleep: {
@@ -180,7 +180,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.449 },
     vacuity: {
       'b.ability.blackSleep':
-        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written. Since C01.M.c this card runs native: the modern handler refuses at `CombatSpellEffect`\'s $5C9D2D guard on the calculated Magic Immunity byte (`modernCombatSpellEffectImmunityRefusal`, cast_execution.js), after the [69] request that the same innate byte refuses (F368 C18). On the flat path the same refusal is `curseRefusedByImmunity` at `debuffs:<curse>:cast`, where `blackSleep` is a member of MAGIC_IMMUNITY_GATED_CURSES (stats_identity.js), so the defender rolls normally instead of taking doom-style assigned damage. Magic Immunity is the live half. version-dead is literally true and uninformative: this is the only preset in Calculator/presets_*.js that runs blackSleep at com2_1.05.11 — the eight in presets_curses_and_undead.js all sit under TEST_TREE\'s mom_1.31 group (test_tree.js:8, :14) — so CoM2\'s positive Black Sleep behaviour is unasserted.',
+        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written. Since C01.M.c this card runs native: the modern handler refuses at T9 of the target tail and at `CombatSpellEffect`\'s $5C9D2D guard, both on the calculated Magic Immunity byte (`modernUnitCurseImmunityRefusal`, cast_execution.js), after the [69] request that the same innate byte refuses (F368 C18). On the flat path the same refusal is `curseRefusedByImmunity` at `debuffs:<curse>:cast`, where `blackSleep` is a member of MAGIC_IMMUNITY_GATED_CURSES (stats_identity.js), so the defender rolls normally instead of taking doom-style assigned damage. Magic Immunity is the live half. version-dead is literally true and uninformative: this is the only preset in Calculator/presets_*.js that runs blackSleep at com2_1.05.11 — the eight in presets_curses_and_undead.js all sit under TEST_TREE\'s mom_1.31 group (test_tree.js:8, :14) — so CoM2\'s positive Black Sleep behaviour is unasserted.',
     },
   },
   magicImmunityGatesShatter: {
@@ -191,7 +191,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.shatter':
-        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written (on the flat path through `curseRefusedByImmunity`, where `shatter` is a member of MAGIC_IMMUNITY_GATED_CURSES, stats_identity.js), so the melee is never capped at 1. Magic Immunity is the live half. Since C01.M.c qualified the marked Magic Immunity cell this card runs native, so the refusal it witnesses is the migrated Shatter handler\'s $5C9D2D guard on the calculated Magic Immunity byte (`modernCombatSpellEffectImmunityRefusal`, cast_execution.js), not the `debuffs:shatter:cast` step gate. CoM2\'s positive Shatter behaviour is no longer unasserted — shatterCastAdmittedCoM2 and shatterCastRefusedFantasticCoM2 (presets_curses_and_undead.js) carry it on the cast path.',
+        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written (on the flat path through `curseRefusedByImmunity`, where `shatter` is a member of MAGIC_IMMUNITY_GATED_CURSES, stats_identity.js), so the melee is never capped at 1. Magic Immunity is the live half. Since C01.M.c qualified the marked Magic Immunity cell this card runs native, so the refusal it witnesses is the migrated Shatter handler\'s tail T9 and $5C9D2D guard on the calculated Magic Immunity byte (`modernUnitCurseImmunityRefusal`, cast_execution.js), not the `debuffs:shatter:cast` step gate. CoM2\'s positive Shatter behaviour is no longer unasserted — shatterCastAdmittedCoM2 and shatterCastRefusedFantasticCoM2 (presets_curses_and_undead.js) carry it on the cast path.',
     },
   },
   magicImmunityGatesVertigo: {
@@ -1317,11 +1317,18 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   hierophanyAdmitsWeaknessMagicImmuneWarlord: {
-    desc: 'F348. Hierophany, then Weakness ([162], group 14 on Warlord), on an innately Magic-Immune attacker. With calculated Magic Immunity cleared neither $5C9D2D (which skips group 14) nor T9 of the Immunitycheck-gated tail can refuse it, so this cell does not wait on that pending decision and runs native: melee 10 falls to 7.000. Without Hierophany the same card stays flat (F348, `modernC02ImmunityCheckDependent`). Read the permanent record and the curse is refused: 10.000.',
+    desc: 'F348. Hierophany, then Weakness ([162], group 14 on Warlord), on an innately Magic-Immune attacker. With calculated Magic Immunity cleared neither $5C9D2D (which skips group 14) nor T9 of the target tail can refuse it, and the card runs native: melee 10 falls to 7.000. Without Hierophany T9 refuses it (magicImmunityRefusesWeaknessCastWarlord). Read the permanent record and the curse is refused: 10.000.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false, hierophany: true, weakness: true } },
     b: { race: 'Barbarian', def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
+  },
+  magicImmunityRefusesWeaknessCastWarlord: {
+    desc: 'F348. Warlord Weakness is [162] group 14, which the `CombatSpellEffect` Magic Immunity guard $5C9D2D skips. The `ValidUnitSpellTarget` target tail runs (CLAUDE.md: `Immunitycheck` is taken as true), selects group 14 and its T9 ($0053E958..$0053E9B3) refuses on calculated Magic Immunity with no group exemption, so on an innately Magic-Immune card the curse is refused natively: melee 10 at 100% against defense 0 stays 10.000. Drop T9 and Weakness lands for melee 7: 7.000. The base CoM2 group-13 row is refused by $5C9D2D instead (magicImmunityRefusesWeaknessCastCoM2).',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false, weakness: true } },
+    b: { race: 'Barbarian', def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   hierophanyAdmitsWarpAttackMagicImmuneWarlord: {
     desc: 'C03.M. Hierophany, then a Warp Creature [89] cast drawn on Attack, on an innately Magic-Immune attacker. Hierophany\'s request comes first (`CAST_REQUEST_CHAINS`) and `d:hierophany:immunities` clears calculated Magic Immunity, which is what `CombatSpellEffect`\'s $5C9D2D guard (slot 89 is in its gate) and the tail\'s T9 both read, so Warp lands and melee 10 halves to 5: 1.500. Read the permanent record and the cast is refused: 3.000.',

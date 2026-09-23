@@ -1570,7 +1570,7 @@ function curseRefusedByImmunity(record, key, version, eyeOfHeaven) {
   // This is the flat-path stand-in, read the way the True Sight term above is. Cast-path
   // admission does not ask this function: the engine's refusal reads the calculated
   // `magicimmunity` byte, after the region-d Hierophany clear, and
-  // `modernCombatSpellEffectImmunityRefusal` (`cast_execution.js`) is that read.
+  // `modernUnitCurseImmunityRefusal` (`cast_execution.js`) is that read for the C02 curses.
   const magicImmune = !!record.magicImmunity || (isModernVersion(version)
     && !!(record.EnchantmentFlags?.EncMagicImmunity
       || record.CombatEnchantmentFlags?.EncMagicImmunity

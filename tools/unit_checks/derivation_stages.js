@@ -1678,39 +1678,59 @@ function runCastExecutionChecks(ctx) {
       `${version}: so a Black Sleep admission reading that record is not refused`);
   }
   // F348: the modern C02 handler reads the calculated record, and Warlord's group-14 Weakness on a
-  // Magic-Immune target stays flat until the Immunitycheck decision. The admitted halves are the
-  // `hierophanyAdmits*MagicImmuneWarlord` fixtures; the flat selection and the halt are not
-  // numbers, so they are pinned here.
+  // Magic-Immune target is refused by the target tail's T9 (Immunitycheck ruled true). The numeric
+  // halves are `magicImmunityRefusesWeaknessCastWarlord` and the `hierophanyAdmits*` fixtures; the
+  // selection, the refusal's source and the tail helper's ladder are not numbers, so they are here.
   {
     const version = 'com2_warlord_1.5.12.9';
-    const weak = baseUnitInput({ version, innateAbilities: { magicImmunity: true },
-      markedAbilities: { weakness: true } });
-    const qualification = ctx.selectUnitCastExecution(weak).qualification();
-    assertEqual(qualification.mode, 'flat',
-      `${version}: group-14 Weakness on an innately Magic-Immune card stays flat`);
-    const unresolved = qualification.cells.filter(cell => cell.status === 'unresolved');
-    assertEqual(JSON.stringify(unresolved.map(cell => [cell.key, cell.owner])),
-      JSON.stringify([['markedAbilities:weakness', 'F348 (pending Immunitycheck decision)']]),
-      `${version}: and the one unresolved cell is the marked Weakness, owned by the decision`);
-    const cursed = baseUnitInput({ version, innateAbilities: { magicImmunity: true },
-      markedAbilities: { hierophany: true, weakness: true } });
-    assertEqual(ctx.selectUnitCastExecution(cursed).qualification().mode, 'cast',
-      `${version}: under a marked Hierophany the calculated byte is clear and the cell is decided`);
     const program = ctx.buildUnitCastProgram(version);
-    const state = ctx.createCastState(version, program.prepare(weak));
+    for (const [label, abilities] of [['innate', { innateAbilities: { magicImmunity: true } }],
+      ['marked', { markedAbilities: { magicImmunity: true } }]]) {
+      const weak = baseUnitInput({ version, ...abilities,
+        markedAbilities: { ...(abilities.markedAbilities || {}), weakness: true } });
+      assertEqual(ctx.selectUnitCastExecution(weak).qualification().mode, 'cast',
+        `${version}: group-14 Weakness on a ${label} Magic-Immune card runs native`);
+      const state = ctx.createCastState(version, program.prepare(weak));
+      const requests = ctx.unitCastRequests(weak);
+      ctx.executeCastRequests(state, program, requests);
+      const weaknessId = requests.find(item => item.key === 'weakness').id;
+      const admission = state.events.find(event => event.kind === 'admission'
+        && event.requestId === weaknessId);
+      assert(admission && !admission.admitted && /tail T9/.test(admission.reason),
+        `${version}: and on the ${label} card the refusal is the tail's T9`);
+      assert(!state.persistent.units[0].CombatEnchantmentFlags.EncWeakness,
+        `${version}: and the refused Weakness writes no combat flag`);
+    }
+    const tail = ctx.modernUnitTargetTailImmunityRefusal;
+    const weakness = { slot: 162, group: 14, illusion: false, nonmagic: false };
+    assert(tail({ magicImmunity: true }, weakness).refused
+      && !ctx.modernCombatSpellEffectImmunityRefusal({ magicImmunity: true }, weakness).refused,
+      `${version}: T9 refuses group 14 where $5C9D2D does not`);
+    assert(!tail({ magicImmunity: true }, { ...weakness, nonmagic: true }).refused,
+      `${version}: NonMagic skips T9`);
+    assert(!tail({ magicImmunity: true, illusionImmunity: true },
+      { slot: 1, group: 12, illusion: true, nonmagic: false }).refused,
+      `${version}: group 12 is in CombatSpellEffect's gate but not the tail ladder`);
+    assert(tail({ magicImmunity: true }, { slot: 68, group: 5, illusion: false, nonmagic: false }).refused,
+      `${version}: slot 68 is selected by the ladder whatever its group`);
+    assert(!tail({ illusionImmunity: true }, { slot: 1, group: 4, illusion: true, nonmagic: false }).refused
+      && tail({ illusionImmunity: true }, { slot: 1, group: 13, illusion: true, nonmagic: false }).refused,
+      `${version}: T8 skips group 4 and refuses group 13 on calculated Illusion Immunity`);
     let halted = false;
-    try { ctx.executeCastRequests(state, program, ctx.unitCastRequests(weak)); }
-    catch (error) { halted = /Immunitycheck/.test(error.message); }
-    assert(halted, `${version}: a group-14 admission that meets calculated Magic Immunity halts`);
+    try { tail({}, { ...weakness, death: true }); }
+    catch (error) { halted = /T1-T7/.test(error.message); }
+    assert(halted, `${version}: a row stating an unmodelled tail flag halts`);
     const sleep = baseUnitInput({ version, innateAbilities: { magicImmunity: true },
       markedAbilities: { blackSleep: true } });
     assertEqual(ctx.selectUnitCastExecution(sleep).qualification().mode, 'cast',
-      `${version}: group-13 Black Sleep on the same card is decided by $5C9D2D and runs native`);
+      `${version}: group-13 Black Sleep on the same card runs native`);
     const sleepState = ctx.createCastState(version, program.prepare(sleep));
     ctx.executeCastRequests(sleepState, program, ctx.unitCastRequests(sleep));
     const admission = sleepState.events.find(event => event.kind === 'admission');
-    assert(admission && !admission.admitted && /\$5C9D2D/.test(admission.reason),
-      `${version}: and its refusal is the calculated Magic Immunity guard`);
+    assert(admission && !admission.admitted && /tail T9/.test(admission.reason)
+      && ctx.modernCombatSpellEffectImmunityRefusal(sleepState.calculated.units[0],
+        { slot: 165, group: 13, illusion: false, nonmagic: false }).refused,
+      `${version}: and it is refused by T9 first, with $5C9D2D refusing the same record`);
   }
   // C03.M: modern Vertigo, Mind Storm and Warp Creature. The numeric admitted/refused/order cases
   // are fixtures (`vertigoRefusedByCalculatedUndeadCoM2`, `warpDefenseCastAdmittedCoM2`,

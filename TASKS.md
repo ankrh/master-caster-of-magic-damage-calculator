@@ -29,7 +29,6 @@ does not lift that pause.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 3 | **C04.M** | Chaos Channels/Black Channels and granted flags, modern. Exact cells/dependencies/acceptance in the filed plan. Remaining after the 2026-09-23 partial run (`.reviews/C04.M/REPORT.C04.M.md`): the Destiny/Apotheosis pair, blocked on F368's slot-229 arm; and base CoM2 flying roster templates, on which the user ruled 2026-09-23: "For a flying unit that has chaos channels flight, treat as if the enchantment is not checked." |
-| 6 | **F348** | Two defects in the migrated modern curse handlers: the C02 handler reads Magic Immunity from the permanent record, and Warlord Weakness refuses a Magic-Immune target that group 14 does not refuse in the reconstructed code. Category: faithfulness. Remaining after the 2026-09-23 partial run (defect (1) fixed): defect (2). User decision 2026-09-23: the unit-target tail is assumed to run (`Immunitycheck` true), so Warlord Weakness on a calculated-Magic-Immune target is refused; implement and qualify that cell. |
 | 7 | **C03.M** | mental/Warp curses, modern. Exact cells/dependencies/acceptance in the filed plan. Remaining after the 2026-09-23 partial run: Mind Storm on a calculated-Magic-Immune target, refused under the same 2026-09-23 `Immunitycheck` decision as F348; implement and qualify that cell. |
 | 8 | **F370** | Modern `CombatSpellEffect` Stoning and Death guards in the curse admission: Black Sleep is admitted on Death-Immune and Undead targets today. Category: faithfulness. |
 | 9 | **F371** | Apply the Doom Mastery-absent ruling (CLAUDE.md) to the modern cells kept flat for want of it. Category: faithfulness. |
@@ -345,10 +344,6 @@ refusals 1-3, `.reviews/T06/REPORT.T06.md` refusal). No control states the resea
 stay on the flat path. Evaluate the options - an input stating the research, or a ruling that the
 fresh-unit starting-state convention excludes the end-of-turn pass - and what each moves, and
 present them for a decision. Implements nothing.
-
-## F348 — two defects in the migrated modern curse handlers
-
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Measured by the C03.M agent (`.reviews/C03.M/REPORT.C03.M.md`, "Findings on already-migrated rows"); re-derive. (1) The modern C02 handler reads Magic Immunity from the permanent record, while the engine's refusal at `$5C9D2D` reads the calculated record; on Warlord, Hierophany then Black Sleep or Shatter on an innately Magic-Immune target is refused where the engine would admit it. (2) Warlord moves Weakness [162] into group 14, which skips the Magic Immunity gate in the reconstructed code, yet the native handler refuses a Magic-Immune target; that refusal can rest only on the unreconstructed `$0053E65A` tail. Fix (1) on C01.M.c's calculated record; for (2), keep Warlord Weakness on a Magic-Immune target out of the qualified domain until F347 settles the tail, then implement what it shows. Needs C01.M.c.
 
 ## F349 — bind `$708914` to `MysticSurgeScript`
 

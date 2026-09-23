@@ -658,6 +658,7 @@ const TEST_TREE = [
           'hierophanyAdmitsBlackSleepMagicImmuneWarlord',
           'hierophanyAdmitsShatterMagicImmuneWarlord',
           'hierophanyAdmitsWeaknessMagicImmuneWarlord',
+          'magicImmunityRefusesWeaknessCastWarlord',
           'hierophanyAdmitsWarpAttackMagicImmuneWarlord',
           'hierophanyAdmitsMindStormIllusionImmuneWarlord',
         ],

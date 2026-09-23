@@ -1458,11 +1458,9 @@ function modernC01cEvidence(version) {
 // `illusion` (`Illusion=True`, `+$50`) and `nonmagic` (`NonMagic=True`, `+$5B`). Both flags must be
 // stated booleans; a record that omits one halts rather than taking a default.
 //
-// What this does **not** answer, and a consumer must keep out of its qualified domain: a group-14
-// spell on a Magic-Immune target, and any target `ValidUnitSpellTarget`'s tail would refuse. F347
-// (`Reference docs/Caster binary/F347.evidence.md`) shows the tail refuses calculated Magic and
-// Illusion Immunity for groups {4,13,14,16} and slots {5,68,89}, but runs only under
-// `Immunitycheck(w)`, and which side of that the calculator models is a pending user decision.
+// What this does **not** answer is `ValidUnitSpellTarget`'s unit-target tail, which runs before
+// it; `modernUnitTargetTailImmunityRefusal` is that, and `modernUnitCurseImmunityRefusal` asks the
+// two in the engine's order.
 function modernCombatSpellEffectImmunityRefusal(current, spell) {
   for (const field of ['illusion', 'nonmagic']) {
     if (typeof spell?.[field] !== 'boolean') {
@@ -1479,6 +1477,56 @@ function modernCombatSpellEffectImmunityRefusal(current, spell) {
     return { refused: true, reason: 'calculated Magic Immunity ($5C9D2D)' };
   }
   return { refused: false, reason: 'no calculated Illusion or Magic Immunity guard fires' };
+}
+// F348. `ValidUnitSpellTarget`'s unit-target tail, `$0053E5FF..$0053E9BA`
+// (`Reference docs/Caster binary/F347.evidence.md`), asked of the **calculated** record: F347
+// states "Every unit read in the tail is the **calculated `Units`** record". The tail runs only
+// when `Immunitycheck(w)` is true (`$0053E5FF..$0053E60F`), and CLAUDE.md rules that test true
+// ("A unit-targeted spell's immunity screen is assumed to run"), so the gate is not a parameter.
+// The ladder then selects groups {4, 13, 14, 16} and slots {5, 68, 89} (`$0053E60F..$0053E65A`) -
+// not `CombatSpellEffect`'s set, which also has 12 - and a spell outside it leaves the tail at once.
+//
+// Modelled are the two tests the calculator's spell records carry the flags for:
+// - T8 (`$0053E8D7..$0053E958`): group not 4, the spell's `Illusion` byte and calculated
+//   `illusionimmunity` (+$C4) refuse -10;
+// - T9 (`$0053E958..$0053E9B3`): calculated `magicimmunity` (+$C6) and not the spell's `Nonmagic`
+//   byte refuse -10. T9 has **no group exemption**, which is what separates it from `$5C9D2D`:
+//   a group-14 row (Warlord Weakness [162], Mind Storm [67]) is refused here and nowhere else.
+// T1-T7 (Cold, Fire, Poison, Corporeal, Stoning, Death, Missile; `$0053E65A..$0053E8D7`) read
+// spell flags these records do not state; they are not modelled, and a record that states one of
+// them halts rather than being answered by T8/T9 alone. Every test overwrites `Result` and none
+// exits early, so any one firing refuses; which code is returned does not change admission.
+const MODERN_TAIL_UNMODELLED_SPELL_FLAGS = Object.freeze(['cold', 'fire', 'poison', 'corporeal',
+  'stoning', 'death', 'missile']);
+function modernUnitTargetTailImmunityRefusal(current, spell) {
+  for (const field of ['illusion', 'nonmagic']) {
+    if (typeof spell?.[field] !== 'boolean') {
+      throw new Error(`modernUnitTargetTailImmunityRefusal: spell ${spell?.slot} states `
+        + `${field} = ${spell?.[field]}; expected a boolean read off its spells.ini row`);
+    }
+  }
+  const stated = MODERN_TAIL_UNMODELLED_SPELL_FLAGS.filter(field => spell[field]);
+  if (stated.length) {
+    throw new Error(`modernUnitTargetTailImmunityRefusal: spell ${spell.slot} states `
+      + `${stated.join(', ')}, whose tail tests (T1-T7, $0053E65A..$0053E8D7, F347.evidence.md) `
+      + 'are not modelled; expected none of them');
+  }
+  const selected = [4, 13, 14, 16].includes(spell.group) || [5, 68, 89].includes(spell.slot);
+  if (!selected) return { refused: false, reason: 'outside the tail ladder ($0053E60F..$0053E65A)' };
+  if (spell.group !== 4 && spell.illusion && current.illusionImmunity) {
+    return { refused: true, reason: 'calculated Illusion Immunity (tail T8, $0053E8FD..$0053E958)' };
+  }
+  if (!spell.nonmagic && current.magicImmunity) {
+    return { refused: true, reason: 'calculated Magic Immunity (tail T9, $0053E958..$0053E9B3)' };
+  }
+  return { refused: false, reason: 'no modelled tail test fires' };
+}
+// The immunity refusal a modern unit curse's admission asks of the calculated record: the
+// target tail, which the cast's target validation runs, then `CombatSpellEffect`'s guards. Either
+// refusal refuses; the tail is asked first so a cell both answer names the earlier one.
+function modernUnitCurseImmunityRefusal(current, spell) {
+  const tail = modernUnitTargetTailImmunityRefusal(current, spell);
+  return tail.refused ? tail : modernCombatSpellEffectImmunityRefusal(current, spell);
 }
 // C02.M/C02.M.b/C02.M.c: modern Shatter, Weakness and Black Sleep use native
 // combat-layer curse records.
@@ -1534,32 +1582,15 @@ function modernC02KeyInScope(version, source, key) {
   // The record is what says this build casts this key, rather than a second list beside it.
   return !!C02_MODERN_SPELLS[version]?.[key];
 }
-// F348. The marked C02 keys whose admission on this input would turn on the pending
-// `Immunitycheck` decision: a group-14, non-NonMagic row meeting a calculated-Magic-Immune target.
-// `$5C9D2D` skips group 14, and only `ValidUnitSpellTarget`'s tail T9 refuses it, when the tail
-// runs (`F347.evidence.md`). Today that row is Warlord's Weakness [162] alone, read off the record
-// rather than a version test.
-//
-// The calculated byte's modelled sources are the innate control, the marked Magic Immunity cast
-// (region c, after its admitted [69] request) and Sancta Basilica's
-// Paladin grant (`training:sanctaBasilica:paladinsMagicImmunity`), taken here on its mark alone,
-// without the unit-type and race terms the step applies, so the exclusion can only over-reach
-// onto the flat path. A marked Hierophany clears the byte (`d:hierophany:immunities`) in the
-// recalculation after its own request, which `CAST_REQUEST_CHAINS` places ahead of every C02
-// curse on Warlord, so the admission then reads it clear and the cell is decided. The handler
-// halts if a calculated-Magic-Immune group-14 target reaches it anyway.
-function modernC02ImmunityCheckDependent(input) {
-  const records = C02_MODERN_SPELLS[input.version];
-  if (!records) return [];
-  if (!modernCalculatedMagicImmunityMayStand(input)) return [];
-  const marked = input.markedAbilities || {};
-  return MODERN_C02_BATTLE_CURSE_CAST_KEYS.filter(key => records[key]
-    && records[key].group === 14 && !records[key].nonmagic && contextValueIsActive(marked[key]));
-}
-// F348 / C03.M. Whether calculated Magic Immunity may stand when the modern curses are attempted:
-// one of its modelled sources is stated and no Hierophany request clears it first. The sources and
-// the over-reach are the ones `modernC02ImmunityCheckDependent`'s comment names; C03.M's Mind
-// Storm asks the same question, so it has one home.
+// C03.M. Whether calculated Magic Immunity may stand when the modern curses are attempted: one of
+// its modelled sources is stated and no Hierophany request clears it first. The sources are the
+// innate control, the marked Magic Immunity cast (region c, after its admitted [69] request) and
+// Sancta Basilica's Paladin grant (`training:sanctaBasilica:paladinsMagicImmunity`), taken on its
+// mark alone, without the unit-type and race terms the step applies, so the exclusion can only
+// over-reach onto the flat path. A marked Hierophany clears the byte (`d:hierophany:immunities`)
+// in the recalculation after its own request, which `CAST_REQUEST_CHAINS` places ahead of the
+// curses. F348 retired the C02 reader: the tail is modelled (`modernUnitTargetTailImmunityRefusal`)
+// and the calculated record answers. C03.M's Mind Storm is the last reader.
 function modernCalculatedMagicImmunityMayStand(input) {
   const marked = input.markedAbilities || {};
   const innate = input.innateAbilities || {};
@@ -1594,7 +1625,8 @@ function modernC02Evidence(version) {
   const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   return `Reference docs/Script source/${source}/spells.ini; `
     + 'Reference docs/Caster binary/Units.RecalculateUnits.pas; '
-    + 'Reference docs/Caster binary/F264.1.evidence.md';
+    + 'Reference docs/Caster binary/F264.1.evidence.md; '
+    + 'Reference docs/Caster binary/F347.evidence.md';
 }
 // C03.M: modern Vertigo [53], Mind Storm [67] and Warp Creature [89]. The three rows are identical
 // field for field in the two builds (base `spells.ini`:1214-1229, :1419-1433, :1749-1762; Warlord
@@ -6300,11 +6332,10 @@ function buildUnitCastProgram(version) {
   // wins, not the first."
   // (`F264.1.evidence.md`). Two consequences are open rather than answered:
   //
-  // - the **unit-target tail** is F347's (`F347.evidence.md`): it runs only under
-  //   `Immunitycheck(w)`, a pending decision, and its Magic Immunity test T9 reads the same
-  //   calculated byte as `$5C9D2D`, so it decides nothing `$5C9D2D` leaves open except a group-14
-  //   row, which qualification keeps flat (`modernC02ImmunityCheckDependent`). Its other tests
-  //   (T1-T8) are not modelled here;
+  // - the **unit-target tail** is F347's (`F347.evidence.md`); CLAUDE.md rules its
+  //   `Immunitycheck(w)` gate true, and its T8/T9 are modelled below
+  //   (`modernUnitTargetTailImmunityRefusal`). T1-T7 are not: none of these rows states their
+  //   flags except Black Sleep's `Death=True`, which the record here does not yet carry (F370);
   // - **last-arm-wins** means the group-16 `SPTMustBeNormal` assignment is not necessarily
   //   decisive, while this admission models it as if it were.
   //
@@ -6313,9 +6344,10 @@ function buildUnitCastProgram(version) {
   // - the **occupancy** test, `OverlandEnchantmentFlags[enchantflag]` / `CombatEnchantmentFlags
   //   [enchantflag]` on the **permanent** record (`$0053E050`, `$0053E090`; F264.1's read table
   //   gives both as permanent), read here exactly as C01.M's handler reads it;
-  // - F348: `CombatSpellEffect`'s Illusion and Magic Immunity guards on the **calculated** record
-  //   (`modernCombatSpellEffectImmunityRefusal`, `$5C9C43`/`$5C9D2D`). Its Stoning and Death
-  //   guards (`$5C9BBB`, `$5C9CA5`) are not modelled, and Black Sleep is `Death=True`;
+  // - F348: the tail's T8/T9, then `CombatSpellEffect`'s Illusion and Magic Immunity guards, on
+  //   the **calculated** record (`modernUnitCurseImmunityRefusal`; `$5C9C43`/`$5C9D2D`). The
+  //   Stoning and Death guards (`$5C9BBB`, `$5C9CA5`) are not modelled, and Black Sleep is
+  //   `Death=True` (F370);
   // - and, since F308.4, the group-16 normal-unit term, on the *calculated* `Units[u].Fantastic`
   //   (`$0053DD20`) F264.1 pins it to, against the group-15 mirror's permanent read at
   //   `$0053DCC5`. Warlord's own record moots the question for that build: `[272]` is group 13 and
@@ -6343,28 +6375,15 @@ function buildUnitCastProgram(version) {
               || runtime.illusion !== spell.illusion || runtime.nonmagic !== spell.nonmagic) {
             throw new Error(`${key} runtime definition is outside the qualified source slice`);
           }
-          // F348: the immunity refusal is asked of the **calculated** record, which is what
-          // `CombatSpellEffect`'s guards read (`modernCombatSpellEffectImmunityRefusal`), so a
-          // Warlord Hierophany request that cleared calculated Magic Immunity earlier in the chain
-          // (`d:hierophany:immunities`) lets the curse land on an innately Magic-Immune target. The
-          // write routine therefore carries no immunity gate of its own on this path
-          // (`curseCastSteps`' `handlerAdmits`); the admission is the one answer.
-          //
-          // A group-14 row on a calculated-Magic-Immune target is the cell no reconstructed code
-          // answers without the pending `Immunitycheck` decision: `$5C9D2D` skips group 14, and
-          // `ValidUnitSpellTarget`'s tail T9 refuses it only when the tail runs (F347). Qualification
-          // keeps every such input flat (`modernC02ImmunityCheckDependent`), so reaching it here
-          // means that predicate missed a Magic Immunity source, and the run halts rather than pick
-          // a side.
+          // F348: the immunity refusal is asked of the **calculated** record, which is what the
+          // target tail and `CombatSpellEffect`'s guards read (`modernUnitCurseImmunityRefusal`),
+          // so a Warlord Hierophany request that cleared calculated Magic Immunity earlier in the
+          // chain (`d:hierophany:immunities`) lets the curse land on an innately Magic-Immune
+          // target. The write routine therefore carries no immunity gate of its own on this path
+          // (`curseCastSteps`' `handlerAdmits`); the admission is the one answer. Warlord's
+          // group-14 Weakness, which `$5C9D2D` skips, is refused by the tail's T9.
           const current = read('calculated', 'units')[0];
-          if (spell.group === 14 && !spell.nonmagic && current.magicImmunity) {
-            throw new Error(`${key} (${version} spells.ini [${spell.slot}], group 14) reached a `
-              + 'calculated-Magic-Immune target; its refusal rests on the Immunitycheck-gated '
-              + 'ValidUnitSpellTarget tail (F347), which is a pending decision. '
-              + 'modernC02ImmunityCheckDependent (Calculator/cast_execution.js) should have kept '
-              + 'this input on the flat path.');
-          }
-          const refusal = modernCombatSpellEffectImmunityRefusal(current, spell);
+          const refusal = modernUnitCurseImmunityRefusal(current, spell);
           if (refusal.refused) {
             return { admitted: false, reason: `${key} is refused by ${refusal.reason}` };
           }
@@ -6383,9 +6402,9 @@ function buildUnitCastProgram(version) {
           // rather than a version boolean - base CoM2's `[88]` is `SpellTypeGroup=16`, Warlord's
           // `[272]` is group 13 - which `modernShatterNormalUnitGated` is the one home for.
           //
-          // The read is deliberately the calculated record while the occupancy and immunity
-          // refusals above are the permanent one, because the engine reads three different things:
-          // this is the cast's target class, and those are the store it is about to write. The
+          // The read is deliberately the calculated record while the occupancy
+          // refusal above is the permanent one, because the engine reads different things:
+          // this is the cast's target class, and that is the store it is about to write. The
           // predicate itself has one home, `modernShatterTargetClassAdmitted`
           // (`stats_identity.js`), which `modernShatterCastBody` also calls; only the record
           // differs, and the body states why the pair cannot disagree.
@@ -7251,16 +7270,9 @@ function qualifyUnitCastInputs(input, program) {
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC02KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C02.M's per-build records supply each spell's group, enchantment id and
-      // combat-only location. Shatter alone has a group-16 normal-unit gate.
-      // F348: a group-14 row on a Magic-Immune target waits on the Immunitycheck decision.
-      const key = cell.key.split(':')[1];
-      program.coverage[cell.key] = modernC02ImmunityCheckDependent(input).includes(key)
-        ? { implemented: false, owner: 'F348 (pending Immunitycheck decision)',
-          reason: `${key} is group 14 in this build's spells.ini, so on a Magic-Immune target only `
-            + "ValidUnitSpellTarget's Immunitycheck-gated tail (T9, $0053E958..$0053E9AC) "
-            + 'can refuse it; which side the calculator assumes is undecided',
-          evidence: 'Reference docs/Caster binary/F347.evidence.md' }
-        : { implemented: true, evidence: modernC02Evidence(input.version) };
+      // combat-only location. Shatter alone has a group-16 normal-unit gate. F348: the target
+      // tail's T9 answers a group-14 row on a Magic-Immune target, under the Immunitycheck ruling.
+      program.coverage[cell.key] = { implemented: true, evidence: modernC02Evidence(input.version) };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC03KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C03.M. Mind Storm on a target whose calculated Magic Immunity may stand waits on the
