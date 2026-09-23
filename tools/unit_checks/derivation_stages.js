@@ -1475,20 +1475,20 @@ function runCastExecutionChecks(ctx) {
       ctx.executeCastRequests(tail, tailProgram, [request]);
       assert(tail.persistent.units[0].EnchantmentFlags.EncTransmuteEquipment,
         `${version}: the script's Transmute tail sets the generic flag over both materials`);
-      // The Doom Mastery tail halts rather than answer its unstated GEDoomMastery operand.
+      // F371. The Doom Mastery tail is false under CLAUDE.md's ruling, so a generic EncCC flag
+      // standing at the tail completes nothing, and a Chaos Channels outcome beside Mystic Surge
+      // runs the cast program.
       const doomProgram = ctx.buildUnitCastProgram(version);
       const doom = ctx.createCastState(version, doomProgram.prepare(supplied));
       doom.persistent.units[0].EnchantmentFlags.EncCCArmor = true;
-      let halted = null;
-      try { ctx.executeCastRequests(doom, doomProgram, [request]); } catch (err) { halted = err; }
-      assert(halted && /GEDoomMastery/.test(halted.message),
-        `${version}: a generic EncCC flag at the script tail halts on the unstated Doom Mastery`);
+      ctx.executeCastRequests(doom, doomProgram, [request]);
+      const doomFlags = doom.persistent.units[0].EnchantmentFlags;
+      assert(doomFlags.EncCCArmor && !doomFlags.EncCCFlight && !doomFlags.EncCCBreath,
+        `${version}: a generic EncCC flag at the script tail is not completed with Doom Mastery absent`);
       const withChannels = ctx.selectUnitCastExecution({ ...supplied,
         markedAbilities: { mysticSurge: true, ccDefense: true } }).qualification();
-      assertEqual(withChannels.mode, 'flat',
-        `${version}: a Chaos Channels outcome beside Mystic Surge stays off the cast path`);
-      assert(JSON.stringify(withChannels.cells).includes('C10.d.M: SpellMysticSurge.CAS Doom Mastery'),
-        `${version}: and the refusal names the Doom Mastery tail`);
+      assertEqual(withChannels.mode, 'cast',
+        `${version}: a Chaos Channels outcome beside Mystic Surge runs the cast program`);
     }
   }
   // C01.M.b: modern Invisibility, the one dual-source key of the C01 family built so far. The
@@ -3752,13 +3752,14 @@ function runCastExecutionChecks(ctx) {
     // order no outcome survives: led by Chaos Channels, [229] admits the unit (F368's arm reads
     // nothing the helper writes) and its RemoveNormalUniteffects clears the overland byte; led by
     // Destiny, spell 93 refuses the permanent Fantastic Destiny wrote. Warlord stays flat on its
-    // OLSpell SChaosChannels arm, which F371 owns.
+    // OLSpell SChaosChannels arm, whose unbalanced condition line the interpreter reads in a way
+    // no reconstruction establishes (F371).
     const pair = baseUnitInput({ version, race: 'Barbarian', markedAbilities: { ccDefense: true, destiny: true } });
     const pairQualification = ctx.selectUnitCastExecution(pair).qualification();
     if (version === 'com2_warlord_1.5.12.9') {
       assertEqual(pairQualification.mode, 'flat', `${tag}: Apotheosis beside Chaos Channels stays flat`);
-      assert(pairQualification.cells.some(cell => /OLSpell SChaosChannels arm \(F371\)/.test(cell.reason || '')),
-        `${tag}: the Apotheosis refusal names the OLSpell arm F371 owns`);
+      assert(pairQualification.cells.some(cell => /OLSpell SChaosChannels arm .*@Scripts@Run/.test(cell.reason || '')),
+        `${tag}: the Apotheosis refusal names the OLSpell arm and the interpreter question`);
     } else {
       assertEqual(pairQualification.mode, 'cast', `${tag}: Destiny beside Chaos Channels runs native`);
       const pairRequests = ctx.unitCastRequests(pair);

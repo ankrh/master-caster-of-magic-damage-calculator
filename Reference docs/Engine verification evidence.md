@@ -451,6 +451,12 @@ Still open, all outside the F346 extents:
 - runtime writers of `SpellTable[93].+$2C`/`+$5D` other than the INI loader;
 - the combat caller `$5CB1A1` in `@Spells@CombatSpellEffect`.
 
+**Doom Mastery ruled absent (CLAUDE.md, 2026-09-23; applied by F371).** The base CoM2 creation
+call and Warlord's creation, `UnitCalcPre.CAS` and Mystic Surge Doom Mastery blocks do not fire.
+Warlord's creation block (`CreateUnit.CAS~": Effect of Chaos' Blessing and/or Doom Mastery :"`)
+reduces to its Chaos' Blessing test, which the ruling does not cover. The OLSpell arm below is
+still open.
+
 **E02.a decision (2026-09-23), base CoM2 only.** A stated `cc*` mark describes the whole record
 Doom Mastery creation writes, provided the migrated mark lands where the helper writes. No Doom
 Mastery input is needed. What the global fixes is the *position* of that write, and one ordering
@@ -519,9 +525,13 @@ decision above, which C04.M implements pending the user's answer:
   for every identity.
 - *Warlord's OLSpell arm is unresolved.* It branches on `IF (HASGLOBAL(W,GEDoomMastery) THEN {`,
   which lacks a closing parenthesis, and either sets or copies the permanent generic CC flags.
-  No step is made. Over the qualified domain it is inert: Apotheosis's overland clear is the
-  only reader that tells the layers apart, and a Warlord card marking Apotheosis beside a CC mark
-  stays flat until F371 settles the arm.
+  No step is made. CLAUDE.md rules the global false (F371), but that does not settle the branch:
+  how `@Scripts@Run` (`$0058A400`) and `@Scripts@EvaluateExpression` (`$00583B94`) treat the
+  unbalanced line is not reconstructed, and the ELSE copy, the THEN writes and an abandoned
+  statement differ. Over the qualified domain it is inert only if the line does not reach the THEN
+  writes, which would add the other two outcomes to every Warlord cast. Apotheosis's overland clear
+  is the only reader that tells the layers apart, so a Warlord card marking Apotheosis beside a CC
+  mark stays flat.
 - *Base CoM2 offers no Flying control.* The helper's `BaseUnits.flying` is the byte
   `LoadUnitsINI` fills from the template's `Flying` key (`Caster binary/F273.1e.reconstruction.md`,
   offset `BC`), so the base CoM2 cast program carries it on the template layer (`unitsIniFlying`,

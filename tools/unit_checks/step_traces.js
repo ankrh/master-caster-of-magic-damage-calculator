@@ -569,7 +569,8 @@ function runModifierTraceChecks(ctx) {
 
   // Warlord: on base CoM2 Destiny's RemoveNormalUniteffects clears the Chaos Channels byte, so
   // no record there carries both (C04.M, `ccFireBreathClearedByDestinyCoM2`). Warlord's pair
-  // stays on the flat chain until F371 settles OLSpell's SChaosChannels arm.
+  // stays on the flat chain until the interpreter's reading of OLSpell's SChaosChannels
+  // condition line is reconstructed (F371).
   const destinyChannels = ctx.deriveUnitStats(baseUnitInput({
     version: 'com2_warlord_1.5.12.9', atk: 1, markedAbilities: { ccFireBreath: true, destiny: true },
     modernAttacks: {},

@@ -730,9 +730,9 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // three writes a flag the slot-229 clear resets or makes the unit permanently Fantastic, so
     // the position is this manifest's ruling and inert against its neighbours.
     // C04.M. Chaos Channels [93] is `CastingLocation=1`, and its three outcome keys lead the
-    // group, ahead of Destiny: base CoM2's Doom Mastery creation writes the same helper byte
-    // before any cast is possible (D39, *E02.a decision*, still awaiting the user), so one
-    // position serves both origins. It is inert here: no neighbour writes permanent Fantastic,
+    // group, ahead of Destiny. E02.a (D39) chose this position so that it would also serve base
+    // CoM2's Doom Mastery creation, which writes the same helper byte before any cast is possible;
+    // CLAUDE.md now rules Doom Mastery absent, so the cast is the only origin. It is inert here: no neighbour writes permanent Fantastic,
     // base flying/firebreath/ranged or a CC flag before a Chaos Channels request would read it,
     // except Destiny, and against Destiny the position is inert too: after it, spell 93 refuses
     // Destiny's permanent Fantastic; before it, Destiny's `RemoveNormalUniteffects` clears the
@@ -798,7 +798,7 @@ const CAST_REQUEST_CHAINS = Object.freeze({
   // [93]'s admission: its OLSpell arm clears the permanent Fantastic that spell 93's
   // `SPTMustBeNormal` reads, so this order is the one in which a Fantastic card marking both
   // receives both. Warlord has no Doom Mastery creation argument for a leading position (its
-  // creation hook writes a different record, D39). Against Sanctify, Transmute Equipment, Rebuild,
+  // creation hook writes a different record, D39, and Doom Mastery is ruled absent). Against Sanctify, Transmute Equipment, Rebuild,
   // Endurance, Spell Lock and Vampirism the position is inert, and a card marking Apotheosis
   // beside it is refused (`modernC04Refusals`). The order among the three is as on base CoM2.
   'com2_warlord_1.5.12.9': Object.freeze(['sanctify', 'spiritLink',

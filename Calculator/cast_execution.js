@@ -1301,20 +1301,6 @@ function modernC10dEvidence(version) {
     'Reference docs/Caster binary/Units.RecalculateUnits.pas',
     'Reference docs/E02.b.mystic-surge-starting-input.md'].join('; ');
 }
-// C10.d.M. Warlord's script tail completes the three Chaos Channels flags when the owner has Doom
-// Mastery and the target already carries a generic `EncCC*` flag
-// (`SpellMysticSurge.CAS~",GEDoomMastery)>0)"`). No input states the owner's Doom Mastery, and the
-// generic layer that tail reads is the one C04.M left unmodelled (Warlord's OLSpell Chaos Channels
-// arm, `.reviews/C04.M/REPORT.C04.M.md` item 6). A card marking an outcome beside Mystic Surge is
-// the one place both reach the tail, so it stays on the flat path.
-function modernC10dRefusals(input) {
-  if (!isWarlordVersion(input.version)) return [];
-  if (!contextValueIsActive(input.markedAbilities?.mysticSurge)) return [];
-  return C04M_CC_KEYS.some(key => contextValueIsActive(input.markedAbilities?.[key]))
-    ? ['C10.d.M: SpellMysticSurge.CAS Doom Mastery tail reads GEDoomMastery (no input) and the '
-      + 'generic EncCC* layer (C04.M OLSpell arm unmodelled) beside a Chaos Channels outcome']
-    : [];
-}
 function modernC10bKeyInScope(version, source, key) {
   return source === 'markedAbilities' && !!C10B_MODERN_SPELLS[version]?.[key];
 }
@@ -2544,15 +2530,20 @@ function baseCoM2TemplateFlies(input) {
 //   (`F368.evidence.md`:244-250), and its `RemoveNormalUniteffects` clears the three overland CC
 //   flags (`F276-source.evidence.md`, $5C4403/$5C442F/$5C445B). But Warlord's OLSpell
 //   `SChaosChannels` arm (`OLSpell.CAS!NOTCHAOSCHANNELS!`, the block ending at that label) may first copy each overland flag into the
-//   permanent generic layer, which that clear does not touch, and which branch its malformed
-//   `IF (HASGLOBAL(W,GEDoomMastery) THEN {` line takes is F371's to settle. Base CoM2's OLSpell
-//   is empty, so the base CoM2 pair runs native.
+//   permanent generic layer, which that clear does not touch. CLAUDE.md's ruling makes
+//   `HASGLOBAL(W,GEDoomMastery)` false, but the arm's condition line
+//   `IF (HASGLOBAL(W,GEDoomMastery) THEN {` has no closing parenthesis, and what the interpreter
+//   does with it (`@Scripts@Run`'s IF handling and `@Scripts@EvaluateExpression`, neither
+//   reconstructed) decides among the ELSE copy, which survives the clear, the THEN writes, which
+//   survive it too, and an abandoned statement, which does not (F371). Base CoM2's OLSpell is
+//   empty, so the base CoM2 pair runs native.
 function modernC04Refusals(input) {
   if (!isWarlordVersion(input.version)) return [];
   const marked = C04M_CC_KEYS.filter(key => contextValueIsActive(input.markedAbilities?.[key]));
   if (!marked.length) return [];
   if (contextValueIsActive(input.markedAbilities?.destiny)) {
-    return ['C04.M: Warlord OLSpell SChaosChannels arm (F371) decides whether Chaos Channels survives Apotheosis'];
+    return ['C04.M: Warlord OLSpell SChaosChannels arm decides whether Chaos Channels survives Apotheosis; '
+      + 'how @Scripts@Run evaluates its unbalanced IF (HASGLOBAL(W,GEDoomMastery) THEN { is unreconstructed'];
   }
   return [];
 }
@@ -4001,7 +3992,8 @@ function unitCastDomain(input) {
       if (!dos && modernC10aKeyInScope(input.version, source, key)) continue;
       if (!dos && modernC10bKeyInScope(input.version, source, key)) continue;
       if (!dos && modernC10cKeyInScope(input.version, source, key)) continue;
-      // C10.d.M: modern Mystic Surge. What still refuses a stated one is `modernC10dRefusals`.
+      // C10.d.M: modern Mystic Surge. F371: no stated one is refused at the domain; Warlord's
+      // Doom Mastery tail is false under CLAUDE.md's Doom Mastery ruling.
       if (!dos && modernC10dKeyInScope(input.version, source, key)) continue;
       if (baseBloodLustCastInScope(input.version, source, key)) continue;
       if (warlordFrenzyCastInScope(input.version, source, key)) continue;
@@ -4104,7 +4096,6 @@ function unitCastDomain(input) {
   reasons.push(...warlordT06Refusals(input, identity));
   reasons.push(...warlordG07cRefusals(input, identity));
   reasons.push(...modernC04Refusals(input));
-  reasons.push(...modernC10dRefusals(input));
   for (const key of LOADOUT_KEYS) {
     if (!loadoutValueStated(input[key])) continue;
     if (loadoutKeyInScope(input.version, key)) continue;
@@ -5117,8 +5108,10 @@ function buildUnitCastProgram(version) {
     // The script. Base CoM2's OLSpell has no Chaos Channels arm. Warlord's, the `SChaosChannels`
     // block ending at the `NOTCHAOSCHANNELS` label, branches on `IF (HASGLOBAL(W,GEDoomMastery) THEN {`,
     // a line missing its closing parenthesis: one arm sets all three permanent generic CC flags,
-    // the other copies each overland CC flag into the permanent generic layer. Which branch the interpreter takes is unresolved, and no calculator input states Doom
-    // Mastery, so no step is made for it. The copy is inert over the qualified domain: the only
+    // the other copies each overland CC flag into the permanent generic layer. CLAUDE.md's ruling
+    // makes the global false, but which branch the interpreter takes on the unbalanced line is
+    // unreconstructed (F371), so no step is made for it. Every Warlord cast here rests on that
+    // line not reaching the THEN writes, which would add the other two outcomes to any cast. The copy is inert over the qualified domain: the only
     // qualified reader that tells the two layers apart is Apotheosis's overland clear, and a
     // Warlord card marking Apotheosis beside Chaos Channels is refused by `modernC04Refusals`.
     // On base CoM2 the Destiny pair is native: [229] admits a Chaos-Channelled unit (its reads,
@@ -6788,19 +6781,13 @@ function buildUnitCastProgram(version) {
     const tailSteps = castSteps.filter(step => step.id.startsWith('mysticSurge:script:'));
     make(`${key}.write`, () => [sourceStep], base, { destination: 'BaseUnits[0]' });
     make(`${key}.randomGrants`, noSteps, base, { destination: 'BaseUnits[0]' });
-    make(`${key}.scriptTail`, state => {
-      // Warlord's Doom Mastery statement is false wherever no generic `EncCC*` flag stands at
-      // this position, whatever the owner's unstated `GEDoomMastery`. Halt if that stops holding
-      // rather than answer the unstated operand (`modernC10dRefusals`).
-      if (isWarlordVersion(version)) {
-        const generic = requiredCastField(base(state), 'EnchantmentFlags', 'BaseUnits');
-        const standing = ['EncCCArmor', 'EncCCFlight', 'EncCCBreath'].filter(flag => generic[flag]);
-        if (standing.length) {
-          throw new Error(`C10.d.M: SpellMysticSurge.CAS Doom Mastery tail reached with generic `
-            + `${standing.join(', ')} set; its GEDoomMastery operand has no input `
-            + '(Calculator/cast_execution.js, modernC10dRefusals)');
-        }
-      }
+    make(`${key}.scriptTail`, () => {
+      // F371. Warlord's third tail statement, the Doom Mastery Chaos Channels completion
+      // (`SpellMysticSurge.CAS~",GEDoomMastery)>0)"`), makes no write: its leading operand is
+      // `HASGLOBAL(owner, GEDoomMastery) > 0`, which CLAUDE.md's ruling takes as false, and it is
+      // joined to the rest by `%AND`, so the statement is false whatever generic `EncCC*` flag
+      // stands here (`CAS reference/Scripts.TXT`, `%AND`: "Output will be 1 if both inputs are 1").
+      // No step is emitted for it.
       return tailSteps;
     }, base, { destination: 'BaseUnits[0]' });
     program.handlers[key] = {
@@ -7323,8 +7310,8 @@ function qualifyUnitCastInputs(input, program) {
         && modernC10dKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C10.d.M. [94]'s group-1 admission, the $5C9FD3 store, the draw loop's position with no
       // write (the named deviation), each build's deterministic script tail, and the fixed
-      // recalculation package. Warlord's Doom Mastery tail beside a Chaos Channels outcome is
-      // refused at the domain (`modernC10dRefusals`).
+      // recalculation package. Warlord's Doom Mastery tail is false under CLAUDE.md's ruling (F371),
+      // so a Chaos Channels outcome beside it is in the domain.
       program.coverage[cell.key] = { implemented: true,
         evidence: modernC10dEvidence(input.version) };
     } else if (cell.category === 'markedAbilities'

@@ -400,6 +400,13 @@ definePresets({
     b: { race: 'Barbarian', def:0, hp:10, abilities: { mysticSurge: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.400, sdDmgToB: 0.648 },
   },
+  mysticSurgeBesideChaosChannelsDefenseWarlord: {
+    desc: 'F371. Warlord Mystic Surge beside a Chaos Channels Defense outcome, now through the cast path (mode: cast). The overland [93] request leads the chain and writes EncCCArmor; Mystic Surge then stores EncMysticSurge, and the Doom Mastery completion in its script tail (`SpellMysticSurge.CAS~",GEDoomMastery)>0)"`) is false under the CLAUDE.md Doom Mastery ruling, so no other outcome is added. Defense 0 + 3 (Chaos Channels) + 2 (Mystic Surge) = 5: five certain hits against five 30% defense dice deal 3.5. Either write alone gives 4.4 (mysticSurgeDefenseBonusWarlord) or 4.1.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { mysticSurge: true, ccDefense: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.500, sdDmgToB: 1.025 },
+  },
   mysticSurgeRefusesShatterCoM2: {
     desc: 'C10.d.M order case. Mystic Surge is a buff and Shatter a curse, so the phase table attempts Mystic Surge first; its recalculation converts the unit through combat No Heal to race 21, Fantastic ($005A0420). Base CoM2 Shatter [88] is SpellTypeGroup=16, whose normal-unit term reads the calculated Fantastic (F264.1, $0053DD20), so the curse is refused and all 5 melee dice land at 100% against defense 0: 5.000 at sd 0. Attempted in the other order Shatter lands first and caps melee at 1, the 1.000 its fixture without Mystic Surge gives.',
     version: V_COM2,
@@ -1838,8 +1845,8 @@ definePresets({
   // reach that case: `@Spells@ChaosChannelsEffect` never draws Breath for a unit whose base
   // `firebreath > 0` (F346 $005C4234), and the helper is the only writer of the flag a stated mark
   // stands for. The block itself is unchanged; every origin that could still set the flag on a
-  // fire-breather (Warlord's Doom Mastery and Chaos' Blessing creation, Chaos Boon, a Mystic Surge
-  // draw) is outside the calculator's inputs. The pair now states the refusal, one fixture per
+  // fire-breather (Warlord's Chaos' Blessing creation, Chaos Boon, a Mystic Surge draw) is outside
+  // the calculator's inputs, and Doom Mastery is ruled absent (CLAUDE.md). The pair now states the refusal, one fixture per
   // build, since both builds ship the one `Caster.exe`.
   ccFireBreathRefusedOnFireBreatherCoM2: {
     desc: 'C04.M. Chaos Channels cannot draw Breath for a unit with a base Fire Breath (CoM2): `ChaosChannelsEffect` excludes Breath while base firebreath > 0 (F346 $005C4234), so the stated Breath outcome is refused and the unit keeps melee 1 + its own fire breath 3 = 4 at 100%. Admitted, the block would add 4 and deal 8.',

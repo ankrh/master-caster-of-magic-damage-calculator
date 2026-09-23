@@ -3039,11 +3039,8 @@ function modernHasteCastBody(version, marked) {
 //
 // Warlord's third statement, the Doom Mastery Chaos Channels completion
 // (`SpellMysticSurge.CAS~",GEDoomMastery)>0)"`), is not a step: its first operand is the owner's
-// `GEDoomMastery`, which no input states. Its second operand reads the generic `EncCC*` flags,
-// which no modelled writer sets before this position, so the statement is false over every record
-// the qualified domain admits; `mysticSurgeScriptTail` (`cast_execution.js`) halts if that ever
-// stops holding, and `modernC10dRefusals` keeps a card marking a Chaos Channels outcome beside it
-// out of the qualified domain.
+// `GEDoomMastery`, which CLAUDE.md's ruling takes as absent, and `%AND` makes the whole statement
+// false whatever generic `EncCC*` flag it then reads (F371).
 function modernMysticSurgeScriptTailSteps(version, cast) {
   if (isBaseCoM2Version(version)) {
     return [
