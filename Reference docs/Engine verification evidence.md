@@ -485,8 +485,10 @@ serves both origins.
 
 Conditions not proven here:
 
-- no spell-specific `ValidUnitSpellTarget` arm for Destiny or the other overland requests reads
-  state that Chaos Channels changes (F346/F347 elided those arms);
+- ~~no spell-specific `ValidUnitSpellTarget` arm for Destiny or the other overland requests reads
+  state that Chaos Channels changes~~ — resolved by F368 (`Caster binary/F368.evidence.md`): the
+  slot-229 arm reads only `BaseUnits.createoutpost`, and no Destiny/Apotheosis admission read is a
+  byte Chaos Channels changes;
 - `ValidUnitSpellTarget` is the overland admission at all (F346: `SpellEffect` does not call it on
   the supplied path);
 - which engine callers run the `CreateUnit` hook (the city-build ruling covers the domain).
@@ -507,10 +509,10 @@ decision above, which C04.M implements pending the user's answer:
   Destiny then Chaos Channels is refused by `SPTMustBeNormal`. The existing
   `cc*OverridesDestinyCoM2` fixtures state a record neither order reaches; they stay on the flat
   path. On Warlord the pair can coexist through the OLSpell copy into the generic layer (below).
-- *Whether Destiny admits a Chaos-Channelled unit is unknown.* `ValidUnitSpellTarget` has a
-  slot-229 arm, `cmp sp,$E5` at `$0053DF82`, whose 13-instruction body `$0053DF8B..$0053DFC0` the
-  F346 and F347 packets elided. It could read calculated state the mutation changes. A card
-  marking Destiny/Apotheosis beside a CC mark is therefore kept off the native path. No other
+- *Whether Destiny admits a Chaos-Channelled unit* — resolved by F368
+  (`Caster binary/F368.evidence.md`, arm C9): the slot-229 body `$0053DF8B..$0053DFC0` refuses with
+  `SPTNoSettlers` (−37) iff `BaseUnits.createoutpost`, which Chaos Channels does not write. Until
+  C04.M consumes it, a card marking Destiny/Apotheosis beside a CC mark stays off the native path. No other
   overland request in either chain has a slot arm: the routine's constant-`sp` compares are
   2, 5, 31, 41, 44, 56, 62, 68, 69, 73, 89, 93, 99, 125, 130, 131, 164, 168, 172, 173 and 229
   (`.reviews/F346/packet.md`), against overland slots 16, 54, 123, 138, 179, 257, 264, 338 and 344.

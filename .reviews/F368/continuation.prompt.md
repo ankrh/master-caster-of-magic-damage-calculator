@@ -1,0 +1,7 @@
+# F368 continuation (same stage: independent derivation)
+
+Stage: continue your own initial derivation only. Do not review another agent, delegate, edit any file, or run the project's task protocol. The coordinator has answered the evidence requests (both derivation agents asked for overlapping material; both receive this identical file): read `continuation.md` in your working directory, alongside `packet.md`, `context-F347.evidence.md` and `initial.prompt.md`. Read only these files.
+
+`continuation.md` supplies: the full `spells.ini` sections of every gated spell id and [89] in both builds; the `ItemT`, `AttackFlagsT` and `SpellTableT` declarations; the INI loader blocks for spell-table `+$2C`, `+$90`, `+$50` and `+$55..+$5D`; `@Game@Max`; and a reconnaissance census of `@Vars@ExpToLevel` references. The IniFile readers, which file extent D's object reads, `$421D14`, the cached `Spells.dat` path and the `Maxlevel`/`MaxNormalLevel` writers stay opaque: state results that depend on them as conditions.
+
+Using it, return your complete derivation again (not a diff), revised where the new evidence settles or changes a claim: in particular resolve, per build, which of the context file's group/slot-selected arms A1-A6 run for each gated spell id, whether the tail after `$0053E5FF` is selected for each, and which tail refusals can fire given the shipped spell-table bytes (under the loader condition). Check `regeneration` at `unitT +$3C6` against the declarations. Keep every rule of `initial.prompt.md`. The launcher saves your final answer verbatim.

@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F368** | Method B: the 27 unreconstructed single-spell arms of modern `ValidUnitSpellTarget` (`$0053DD37..$0053E5FF`), including [62], [69] and [229]. Unblocks C01.M.b, C01.M.c and C04.M's Destiny pair. Category: binary reconstruction. |
 | 2 | **F369** | Re-check the modern admissions already qualified without their own single-spell arm (slots 2, 41, 44, 93, 99, 131, 164, 229) against F368. Needs F368. Category: faithfulness. |
 | 3 | **C04.M** | Chaos Channels/Black Channels and granted flags, modern. Exact cells/dependencies/acceptance in the filed plan. Remaining after the 2026-09-23 partial run (`.reviews/C04.M/REPORT.C04.M.md`): the Destiny/Apotheosis pair, blocked on F368's slot-229 arm; and base CoM2 flying roster templates, on which the user ruled 2026-09-23: "For a flying unit that has chaos channels flight, treat as if the enchantment is not checked." |
 | 4 | **C01.M.b** | Modern `enchantment:invisibility` (C2,W). Dual-source; the modern consumer is the blur path (`Units.RecalculateUnits.pas`:1485), a separate closure. Ordered before Magic Immunity because it touches no curse gate. Category: faithfulness. Split out of C01.M. Remaining after the 2026-09-23 partial run: the [62] arm `$0053E4CC..$0053E501` from F368, then qualify `markedAbilities:invisibility`. |
@@ -429,10 +428,6 @@ Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c c
 ## F367 — Warlord Baray city control
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Low priority. The Baray grants Water Walking at type-219 creation and to city defenders; no control states it. Source: `.reviews/F343/REPORT.F343.md`, filing C.
-
-## F368 — the unreconstructed single-spell arms of modern `ValidUnitSpellTarget`
-
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-23 closing block (`.reviews/SEQ-2026-09-23/REPORT.SEQ-2026-09-23.md`). Category: **binary reconstruction (Method B)**. CoM2 1.05.11 `Caster.exe`: the single-spell arms F347's packet elided from `ValidUnitSpellTarget`, reported as 27 arms and 402 instructions in `$0053DD37..$0053E5FF` for slots 2, 5, 31, 41, 44, 56, 62, 68, 69, 73, 93, 99, 125, 130, 131, 164, 168, 172, 173 and 229 (`.reviews/C01.M.b/REPORT.C01.M.b.md`). Named bodies: [62] `$0053E4CC..$0053E501`, [69] `$0053E2A4..$0053E2D9`, [229] `$0053DF8B..$0053DFC0`. Re-derive the extents and counts. Unblocks C01.M.b, C01.M.c and C04.M's Destiny/Apotheosis pair; F369 consumes it.
 
 ## F369 — re-check the qualified admissions against their own arms
 
