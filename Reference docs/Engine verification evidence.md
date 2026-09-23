@@ -460,3 +460,47 @@ relative to `$5C5049` inside `@Spells@SpellEffect` is also unreconstructed; Warl
 `OLSpell.CAS!NOTCHAOSCHANNELS!` non-Doom-Mastery arm reads the overland layer, so its effect
 depends on that order and on question 1. A Method B packet for the helper should include the
 `$0053E37E..$0053E40F` body and the `SpellEffect` span from the slot-93 dispatch to the hook call.
+
+### D40. Modern Vertigo, Mind Storm and Warp Creature admission
+
+Filed 2026-09-23 out of C03.M. CoM2 1.05.11 and Warlord 1.5.12.9. Nothing here changes the
+calculator.
+
+What is established. Both `spells.ini` files carry [53] Vertigo (group 13, `EnchantmentID=25`,
+`Illusion=True`), [67] Mind Storm (group 14, `EnchantmentID=14`, `Illusion=True`) and [89] Warp
+Creature (group 5, `Realm=3`, no `EnchantmentID`); all three are `CastingLocation=255`. The
+generic combat store and `WarpCreatureEffect` write `BaseUnits[u].CombatEnchantmentFlags`
+(`Caster binary/F250.2.combat.evidence.md`). `CombatSpellEffect`'s guards read the **calculated**
+`Units` record: Illusion at `$5C9C43` against `illusionimmunity` (+0xC4) and Magic Immunity at
+`$5C9D2D` against `magicimmunity` (+0xC6) (`Caster binary/F250.2.combat.reconstruction.md`:301,
+:312). Group 14 skips the Magic Immunity gate and the resistance call
+(`F250.2.combat.reconstruction.md`:307).
+
+Missing proof, per question:
+
+1. **Mind Storm on a Magic-Immune target.** Inside the reconstructed extent nothing refuses it.
+   The calculator's `MAGIC_IMMUNITY_GATED_CURSES` refusal can only be right if the unit-target
+   tail after `ValidUnitSpellTarget`'s `Immunitycheck`, external `$0053E65A` for groups
+   {4,13,14,16} and slots {5,68,89} (`Caster binary/P2.1.reconstruction.md`:222-229, :243), refuses
+   it. The same question applies to Warlord Weakness ([162] is group 14 there), whose migrated
+   admission refuses a Magic-Immune target today.
+2. **Warp Creature's outcome domain.** `WarpCreatureEffect` selects the index from opaque
+   `$40495C(EAX=3)` and retries until it finds an unset combat flag
+   (`F250.2.combat.reconstruction.md`:171-183). Whether each of the three results is reachable
+   rests on the TD32 name `System.Random` alone. The slot-89 target tail (question 1's `$0053E65A`)
+   is the only place a realm or Chaos-unit test (`Caster binary/Q31.evidence.md`) could refuse
+   the Chaos-realm spell.
+3. **The calculated immunity bytes on the native record.** Measured on the cast path
+   (2026-09-23, `selectUnitCastExecution` / `executeCastRequests`, High Men template 50):
+   - a marked Undead (native) gives calculated `EncUndead` but no calculated
+     `illusionImmunity`. The engine sets it in recalculation
+     (`Caster binary/Units.RecalculateUnits.pas`:1645-1653); the calculator applies it at combat
+     time (`Calculator/combat_effects.js` `applyUndeadImmunities`).
+   - Warlord Hierophany (native) leaves calculated `illusionImmunity`/`magicImmunity` set. The
+     script clears both on the calculated record in `UnitCalc.CAS`'s Hierophany block
+     (`UnitCalc.CAS!NOEPIPHANY!-17..-11 "SETSTAT(U,AIllusionImmunity,0,0)" "SETSTAT(U,AMagicImmunity,0,0)"`); the calculator strips them after the chain
+     (`Calculator/stats_identity.js` `applyHierophanyAbilityStrip`).
+   - The migrated modern curse handlers read Magic Immunity from the permanent record
+     (`Calculator/cast_execution.js`, `curseRefusedByImmunity(permanent, ...)`), so Warlord
+     Hierophany followed by Black Sleep or Shatter on an innately Magic-Immune target is refused
+     (measured), where the engine's calculated read would admit it under the manifest's order.
