@@ -169,7 +169,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.weakness':
-        'Keep, and the absence is the rule under test. `weakness` is a member of MAGIC_IMMUNITY_GATED_CURSES (`MAGIC_IMMUNITY_GATED_CURSES`, stats_identity.js), so `curseRefusedByImmunity` refuses the cast at `debuffs:<curse>:cast` and the flag is never written, so the curse the fixture configures is gone before any step could read it. Magic Immunity is the live half — ablating it lets Weakness land and the melee falls to 7.',
+        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written. Since C01.M.c this card runs native: the modern handler refuses at `CombatSpellEffect`\'s $5C9D2D guard on the calculated Magic Immunity byte (`modernCombatSpellEffectImmunityRefusal`, cast_execution.js), after the [69] request that the same innate byte refuses (F368 C18). On the flat path the same refusal is `curseRefusedByImmunity` at `debuffs:<curse>:cast`, where `weakness` is a member of MAGIC_IMMUNITY_GATED_CURSES (stats_identity.js), so the curse the fixture configures is gone before any step could read it. Magic Immunity is the live half — ablating it lets Weakness land and the melee falls to 7.',
     },
   },
   magicImmunityGatesBlackSleep: {
@@ -180,7 +180,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.449 },
     vacuity: {
       'b.ability.blackSleep':
-        'Keep, and the absence is the rule under test. `blackSleep` is a member of MAGIC_IMMUNITY_GATED_CURSES (`MAGIC_IMMUNITY_GATED_CURSES`, stats_identity.js), so `curseRefusedByImmunity` refuses the cast at `debuffs:<curse>:cast` and the flag is never written, so the defender rolls normally instead of taking doom-style assigned damage. Magic Immunity is the live half. version-dead is literally true and uninformative: this is the only preset in Calculator/presets_*.js that runs blackSleep at com2_1.05.11 — the eight in presets_curses_and_undead.js all sit under TEST_TREE\'s mom_1.31 group (test_tree.js:8, :14) — so CoM2\'s positive Black Sleep behaviour is unasserted.',
+        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written. Since C01.M.c this card runs native: the modern handler refuses at `CombatSpellEffect`\'s $5C9D2D guard on the calculated Magic Immunity byte (`modernCombatSpellEffectImmunityRefusal`, cast_execution.js), after the [69] request that the same innate byte refuses (F368 C18). On the flat path the same refusal is `curseRefusedByImmunity` at `debuffs:<curse>:cast`, where `blackSleep` is a member of MAGIC_IMMUNITY_GATED_CURSES (stats_identity.js), so the defender rolls normally instead of taking doom-style assigned damage. Magic Immunity is the live half. version-dead is literally true and uninformative: this is the only preset in Calculator/presets_*.js that runs blackSleep at com2_1.05.11 — the eight in presets_curses_and_undead.js all sit under TEST_TREE\'s mom_1.31 group (test_tree.js:8, :14) — so CoM2\'s positive Black Sleep behaviour is unasserted.',
     },
   },
   magicImmunityGatesShatter: {
@@ -191,7 +191,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.shatter':
-        'Keep, and the absence is the rule under test. `shatter` is a member of MAGIC_IMMUNITY_GATED_CURSES (`MAGIC_IMMUNITY_GATED_CURSES`, stats_identity.js), so `curseRefusedByImmunity` refuses the cast at `debuffs:<curse>:cast` and the flag is never written, so the melee is never capped at 1. Magic Immunity is the live half. What this row uniquely carries since C02.M is the **flat** path: two things keep the run out of cast execution, the stated To Hit override and the *marked* Magic Immunity that the unbuilt C01.M cell leaves `unresolved`, so the refusal it witnesses is the `debuffs:shatter:cast` step gate rather than the admission of the migrated handler. CoM2\'s positive Shatter behaviour is no longer unasserted — shatterCastAdmittedCoM2 and shatterCastRefusedFantasticCoM2 (presets_curses_and_undead.js) carry it on the cast path.',
+        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written (on the flat path through `curseRefusedByImmunity`, where `shatter` is a member of MAGIC_IMMUNITY_GATED_CURSES, stats_identity.js), so the melee is never capped at 1. Magic Immunity is the live half. Since C01.M.c qualified the marked Magic Immunity cell this card runs native, so the refusal it witnesses is the migrated Shatter handler\'s $5C9D2D guard on the calculated Magic Immunity byte (`modernCombatSpellEffectImmunityRefusal`, cast_execution.js), not the `debuffs:shatter:cast` step gate. CoM2\'s positive Shatter behaviour is no longer unasserted — shatterCastAdmittedCoM2 and shatterCastRefusedFantasticCoM2 (presets_curses_and_undead.js) carry it on the cast path.',
     },
   },
   magicImmunityGatesVertigo: {
@@ -202,7 +202,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.vertigo':
-        'Keep, and the absence is the rule under test. `vertigo` is a member of MAGIC_IMMUNITY_GATED_CURSES (`MAGIC_IMMUNITY_GATED_CURSES`, stats_identity.js), so `curseRefusedByImmunity` refuses the cast at `debuffs:<curse>:cast` and the flag is never written, so the -25% To Hit never lands. Magic Immunity is the live half — ablating it drops the hit chance to 75% and the total to 7.5.',
+        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written. Since C01.M.c this card runs native: the modern handler refuses at `CombatSpellEffect`\'s $5C9D2D guard on the calculated Magic Immunity byte (`modernCombatSpellEffectImmunityRefusal`, cast_execution.js), after the [69] request that the same innate byte refuses (F368 C18). On the flat path the same refusal is `curseRefusedByImmunity` at `debuffs:<curse>:cast`, where `vertigo` is a member of MAGIC_IMMUNITY_GATED_CURSES (stats_identity.js), so the -25% To Hit never lands. Magic Immunity is the live half — ablating it drops the hit chance to 75% and the total to 7.5.',
     },
   },
   magicImmunityGatesWarpAttack: {
@@ -213,7 +213,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.warpAttack':
-        'Keep, and the absence is the rule under test. `warpAttack` is a member of MAGIC_IMMUNITY_GATED_CURSES (`MAGIC_IMMUNITY_GATED_CURSES`, stats_identity.js), so `curseRefusedByImmunity` refuses the cast at `debuffs:<curse>:cast` and the flag is never written, so the melee halving never runs. Magic Immunity is the live half — ablating it halves the melee to 5.',
+        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written. Since C01.M.c this card runs native: the modern handler refuses at `CombatSpellEffect`\'s $5C9D2D guard on the calculated Magic Immunity byte (`modernCombatSpellEffectImmunityRefusal`, cast_execution.js), after the [69] request that the same innate byte refuses (F368 C18). On the flat path the same refusal is `curseRefusedByImmunity` at `debuffs:<curse>:cast`, where `warpAttack` is a member of MAGIC_IMMUNITY_GATED_CURSES (stats_identity.js), so the melee halving never runs. Magic Immunity is the live half — ablating it halves the melee to 5.',
     },
   },
   magicImmunityGatesMindStorm: {

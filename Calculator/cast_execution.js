@@ -1434,8 +1434,8 @@ function modernC01cKeyInScope(version, source, key) {
   return !!C01C_MODERN_SPELLS[version]?.[key];
 }
 // The spell record, the region-c consumer that turns the flag into the field, and the group-1
-// gate's reads. `ValidUnitSpellTarget`'s own arm for slot 69 is not among them: it is unreconstructed
-// (`qualifyUnitCastInputs`, the `markedAbilities:magicImmunity` cell).
+// gate's reads. `ValidUnitSpellTarget`'s own arm for slot 69 (F368 C18) is appended by
+// `withSingleSpellArmEvidence` at the cell (`qualifyUnitCastInputs`).
 function modernC01cEvidence(version) {
   const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
   return [`Reference docs/Script source/${source}/spells.ini`,
@@ -1541,7 +1541,7 @@ function modernC02KeyInScope(version, source, key) {
 // rather than a version test.
 //
 // The calculated byte's modelled sources are the innate control, the marked Magic Immunity cast
-// (region c, and flat anyway until C01.M.c's [69] arm is reconstructed) and Sancta Basilica's
+// (region c, after its admitted [69] request) and Sancta Basilica's
 // Paladin grant (`training:sanctaBasilica:paladinsMagicImmunity`), taken here on its mark alone,
 // without the unit-type and race terms the step applies, so the exclusion can only over-reach
 // onto the flat path. A marked Hierophany clears the byte (`d:hierophany:immunities`) in the
@@ -3177,7 +3177,8 @@ function modernGroup1Admission(read, current, permanent, flag, occupiedReason,
 // in address order and the routine returns the last refusal written, so an arm that fires names
 // the result even when the owner or cast-source test also refused. C01.M.b adds [62] Invisibility's
 // arm (C23, `BU.invisible` +$D5), so an innate Invisibility refuses the cast while the template
-// field still carries the ability. Slot 69 reads the same kind of byte and belongs to C01.M.c.
+// field still carries the ability. C01.M.c adds [69] Magic Immunity's arm (C18, `BU.magicimmunity`
+// +$C6), the byte [41]'s arm also reads, so an innate Magic Immunity refuses the [69] cast.
 const MODERN_SINGLE_SPELL_ABILITY_ARMS = Object.freeze({
   resistMagic: Object.freeze({ slot: 41, field: 'magicimmunity',
     code: 'SPTAlreadyHasMaxResistance', site: '$0053E12E' }),
@@ -3191,6 +3192,8 @@ const MODERN_SINGLE_SPELL_ABILITY_ARMS = Object.freeze({
     code: 'SPTAlreadyHasAbility', site: '$0053E4B5' }),
   invisibility: Object.freeze({ slot: 62, field: 'invisible',
     code: 'SPTAlreadyHasAbility', site: '$0053E4F0' }),
+  magicImmunity: Object.freeze({ slot: 69, field: 'magicimmunity',
+    code: 'SPTAlreadyHasAbility', site: '$0053E2C8' }),
 });
 function modernSingleSpellAbilityArm(key, permanent, admission) {
   const arm = MODERN_SINGLE_SPELL_ABILITY_ARMS[key];
@@ -6515,8 +6518,10 @@ function buildUnitCastProgram(version) {
   // body the temporary flat placement uses (`markedImmunitySteps`, `stats_identity.js`), so the
   // handler supplies admission and continuation only and no second writer appears. The admission
   // is C01.M's: [69] is group 1 in both builds, the friendly unit buff whose modelled tests are
-  // ownership and cast-source occupancy (`modernGroup1Admission`). The slot's own
-  // `ValidUnitSpellTarget` arm is not modelled; `qualifyUnitCastInputs` keeps the cell unresolved.
+  // ownership and cast-source occupancy (`modernGroup1Admission`), and the slot's own
+  // `ValidUnitSpellTarget` arm, F368's C18 (`modernSingleSpellAbilityArm`), adds the refusal on
+  // the permanent `BU.magicimmunity` byte. [69] is group 1, so the `Immunitycheck`-gated tail does
+  // not run for it.
   if (modern) {
     const keys = MODERN_C01C_MAGIC_IMMUNITY_CAST_KEYS
       .filter(key => modernC01cKeyInScope(version, 'markedAbilities', key));
@@ -6536,8 +6541,10 @@ function buildUnitCastProgram(version) {
           }
           const current = read('calculated', 'units')[0];
           const permanent = read('persistent', 'units')[0];
-          return modernGroup1Admission(read, current, permanent, field.modern,
+          const admission = modernGroup1Admission(read, current, permanent, field.modern,
             `${key} already occupies an overland or combat source`);
+          // F368 C18: the slot's own arm, after A1 and A6 in address order.
+          return modernSingleSpellAbilityArm(key, permanent, admission);
         },
         writeRoutine: `${key}.write`,
         continue: (state, request) => continueModernCombatCast(state, routines, request),
@@ -7500,18 +7507,13 @@ function qualifyUnitCastInputs(input, program) {
           : 'Reference docs/DOS reconstructed/combat.c' };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC01cKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
-      // C01.M.c. The carrier, handler and region-c consumer are built, but the admission is **not**
-      // qualified, for C01.M.b's reason: `ValidUnitSpellTarget` holds a pre-tail arm keyed on this
-      // slot - `cmp [ebp-$C],$45` at $0053E29E, `jne $0053E2D9`, body $0053E2A4..$0053E2D9 (13
-      // instructions) - which F347's packet elided and no reconstruction covers
-      // (`.reviews/F347/packet.md`). [69] is group 1, so the tail and its `Immunitycheck` gate do
-      // not run for it; the arm is the whole gap. A marked Magic Immunity keeps the run flat, and
-      // the flat placement writes the same carrier the handler would.
-      program.coverage[cell.key] = { implemented: false,
-        owner: 'C01.M.c (Method B reconstruction of the [69] arm)',
-        reason: 'ValidUnitSpellTarget arm for spell 69 ($0053E2A4..$0053E2D9, 13 instructions) '
-          + 'is unreconstructed, so the [69] admission is not proven complete',
-        evidence: modernC01cEvidence(input.version) };
+      // C01.M.c. [69]'s admission carries its own `ValidUnitSpellTarget` arm, C18 at
+      // $0053E2A4..$0053E2D9 (`Reference docs/Caster binary/F368.evidence.md`): the permanent
+      // `BU.magicimmunity` byte refuses with -7. [69] is group 1, so the `Immunitycheck`-gated tail
+      // does not run for it, and the group-1 tests plus that arm are the whole admission.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: withSingleSpellArmEvidence(input.version, cell.key,
+          modernC01cEvidence(input.version)) };
     } else if (cell.key === 'markedAbilities:magicImmunity') {
       // The DOS half. C01.M.c re-cut this clause to the three DOS builds; C01.D owns the cell.
       program.coverage[cell.key] = { implemented: false, owner: 'C01.D',

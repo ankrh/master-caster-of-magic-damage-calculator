@@ -672,7 +672,7 @@ definePresets({
     expected: { dmgToA: 2.000, sdDmgToA: 1.095, dmgToB: 6.500, sdDmgToB: 1.628 },
   },
   magicImmunityCastMagicRangedCoM2: {
-    desc: 'C01.M.c. Magic Immunity through the cast half on CoM 2, with the innate control off (mode: flat until the [69] admission arm is reconstructed): `immunities:magicImmunity:marked` writes EncMagicImmunity = 30 into CombatEnchantmentFlags, the layer the admitted handler also writes, `a:modernEnchantmentMerge` folds it into the aggregate, and `if U.EnchantmentFlags[EncMagicImmunity] then U.magicimmunity := True` (Units.RecalculateUnits.pas:1667, $0059FDED) sets the field the magic-ranged defense read asks. 3 magic ranged dice at 100% against defense 0 are all stopped: 0.000. Drop the region-c derivation and the field is never set: 3.000 at sd 0.',
+    desc: 'C01.M.c. Magic Immunity through the cast half on CoM 2, with the innate control off (mode: cast): the admitted [69] request (group 1, with the permanent `magicimmunity` byte F368 C18 reads clear) runs `immunities:magicImmunity:marked`, which writes EncMagicImmunity = 30 into CombatEnchantmentFlags, `a:modernEnchantmentMerge` folds it into the aggregate, and `if U.EnchantmentFlags[EncMagicImmunity] then U.magicimmunity := True` (Units.RecalculateUnits.pas:1667, $0059FDED) sets the field the magic-ranged defense read asks. 3 magic ranged dice at 100% against defense 0 are all stopped: 0.000. Drop the region-c derivation and the field is never set: 3.000 at sd 0.',
     version: V_COM2,
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength:3, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
     b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { enchantment_magicImmunity: true } },
@@ -680,9 +680,16 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   magicImmunityCastGatesWeaknessCoM2: {
-    desc: 'C01.M.c. The cast half of Magic Immunity still refuses a curse on the flat path. `debuffs:weakness:cast` ranks ahead of region c, so the field is not yet derived there; `curseRefusedByImmunity` reads the EncMagicImmunity carrier the immunities-rank write left, the way it reads True Sight. Melee 10 at 100% against defense 0 stays 10.000; read the field alone and Weakness lands for melee 7: 7.000.',
+    desc: 'C01.M.c. The cast half of Magic Immunity refuses a curse on the cast path. The [69] request is admitted (group-1 tests and F368 C18, whose permanent `BU.magicimmunity` byte is clear with the innate control off), writes EncMagicImmunity into CombatEnchantmentFlags, and the recalculation after it sets `U.magicimmunity` at region c ($0059FDED) before the Weakness request is attempted. Base CoM2 Weakness [162] is group 13, so `CombatSpellEffect`\'s guard at $5C9D2D refuses it on that calculated byte. Melee 10 at 100% against defense 0 stays 10.000; without the region-c derivation Weakness lands for melee 7: 7.000.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { enchantment_magicImmunity: true, weakness: true } },
+    b: { race: 'Barbarian', def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
+  },
+  magicImmunityCastGatesMindStormFlatCoM2: {
+    desc: 'C01.M.c. The cast half of Magic Immunity still refuses a curse on the flat path, which F279.5 removes. Mind Storm [67] is group 14, so on a card whose calculated Magic Immunity may stand its admission waits on the pending Immunitycheck decision and the whole run stays flat. There `debuffs:mindStorm:cast` ranks ahead of region c, so the field is not yet derived; `curseRefusedByImmunity` reads the EncMagicImmunity carrier the immunities-rank write left, the way it reads True Sight. Melee 10 at 100% against defense 0 stays 10.000; read the field alone and Mind Storm lands for melee 7: 7.000.',
+    version: V_COM2,
+    a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { enchantment_magicImmunity: true, mindStorm: true } },
     b: { race: 'Barbarian', def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },

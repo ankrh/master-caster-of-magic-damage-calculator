@@ -1563,16 +1563,18 @@ function runCastExecutionChecks(ctx) {
       `${version}: a calculated-only invisible does not refuse the [62] cast`);
   }
   // C01.M.c: modern Magic Immunity, the same shape as Invisibility above, plus the calculated-record
-  // reads modern curse admission makes. The fixtures run flat; the handler, the Undead immunity
-  // writes and the Hierophany clear on the native record are what no fixture can see.
+  // reads modern curse admission makes. The fixtures see the finished field; the admission, its
+  // [69] arm, the Undead immunity writes and the Hierophany clear on the native record are what no
+  // fixture can see.
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
     const supplied = baseUnitInput({ version, markedAbilities: { magicImmunity: true } });
+    // The admission is qualified with the [69] arm F368 reconstructed (C18, $0053E2A4..$0053E2D9),
+    // and its coverage evidence names that reconstruction.
     const qualification = ctx.selectUnitCastExecution(supplied).qualification();
-    assertEqual(qualification.mode, 'flat',
-      `${version}: a marked Magic Immunity keeps the run flat until the [69] arm is reconstructed`);
-    assertEqual(JSON.stringify(qualification.cells.filter(cell => cell.status === 'unresolved')
-      .map(cell => cell.key)), JSON.stringify(['markedAbilities:magicImmunity']),
-      `${version}: and the one unresolved cell is the marked Magic Immunity`);
+    assertEqual(qualification.mode, 'cast', `${version}: a marked Magic Immunity runs on the cast path`);
+    const miCell = qualification.cells.find(item => item.key === 'markedAbilities:magicImmunity');
+    assert(miCell && miCell.status === 'qualified' && /F368\.evidence\.md/.test(miCell.evidence),
+      `${version}: the Magic Immunity cell is qualified on evidence naming F368`);
     const program = ctx.buildUnitCastProgram(version);
     const state = ctx.createCastState(version, program.prepare(supplied));
     const request = ctx.unitCastRequests(supplied).find(item => item.key === 'magicImmunity');
@@ -1596,6 +1598,36 @@ function runCastExecutionChecks(ctx) {
     assert(!innateState.calculated.units[0].EnchantmentFlags.EncMagicImmunity
       && innateState.calculated.units[0].magicImmunity,
       `${version}: the innate half never writes the flag, yet the template field carries it`);
+    // F368 C18: an innate Magic Immunity (permanent `BU.magicimmunity`, +$C6) refuses the [69]
+    // cast with -7, after the group-1 tests admitted it; the template field still carries it.
+    const both = baseUnitInput({ version, innateAbilities: { magicImmunity: true },
+      markedAbilities: { magicImmunity: true } });
+    assertEqual(ctx.selectUnitCastExecution(both).qualification().mode, 'cast',
+      `${version}: innate and marked Magic Immunity together run on the cast path`);
+    const bothState = ctx.createCastState(version, program.prepare(both));
+    assert(bothState.persistent.units[0].magicimmunity, `${version}: the template seeds BU.magicimmunity`);
+    ctx.executeCastRequests(bothState, program,
+      ctx.unitCastRequests(both).filter(item => item.key === 'magicImmunity'));
+    const bothAdmission = bothState.events.find(event => event.kind === 'admission');
+    assert(bothAdmission && !bothAdmission.admitted
+      && /spell 69 refuses permanent magicimmunity \(SPTAlreadyHasAbility, \$0053E2C8\)/.test(bothAdmission.reason),
+      `${version}: permanent BU.magicimmunity refuses the [69] cast with its own arm's reason`);
+    assert(!bothState.persistent.units[0].CombatEnchantmentFlags.EncMagicImmunity
+      && !bothState.calculated.units[0].EnchantmentFlags.EncMagicImmunity,
+      `${version}: the refused cast writes no enchantment flag`);
+    assert(bothState.calculated.units[0].magicImmunity,
+      `${version}: and the unit is still Magic-Immune through its template field`);
+    // The arm reads the permanent record, not the calculated one: a calculated `magicImmunity`
+    // standing at admission does not refuse the cast.
+    const calculatedOnly = ctx.createCastState(version, program.prepare(supplied));
+    ctx.executeCastRequests(calculatedOnly, { ...program, beforeRequest: (castState, castRequest) => {
+      if (program.beforeRequest) program.beforeRequest(castState, castRequest);
+      castState.calculated.units[0].magicimmunity = true;
+      castState.calculated.units[0].magicImmunity = true;
+    } }, [request]);
+    assert(calculatedOnly.events.find(event => event.kind === 'admission').admitted
+      && !calculatedOnly.persistent.units[0].magicimmunity,
+      `${version}: a calculated-only Magic Immunity does not refuse the [69] cast`);
     // The Undead normalization's immunity writes land on the calculated record ($0059FBD0).
     const undead = baseUnitInput({ version, markedAbilities: { undead: true } });
     const undeadProgram = ctx.buildUnitCastProgram(version);
