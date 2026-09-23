@@ -202,7 +202,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.vertigo':
-        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written. Since C01.M.c this card runs native: the modern handler refuses at `CombatSpellEffect`\'s $5C9D2D guard on the calculated Magic Immunity byte (`modernCombatSpellEffectImmunityRefusal`, cast_execution.js), after the [69] request that the same innate byte refuses (F368 C18). On the flat path the same refusal is `curseRefusedByImmunity` at `debuffs:<curse>:cast`, where `vertigo` is a member of MAGIC_IMMUNITY_GATED_CURSES (stats_identity.js), so the -25% To Hit never lands. Magic Immunity is the live half — ablating it drops the hit chance to 75% and the total to 7.5.',
+        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written. Since C01.M.c this card runs native: the modern handler refuses at T9 of the target tail and at `CombatSpellEffect`\'s $5C9D2D guard, both on the calculated Magic Immunity byte (`modernUnitCurseImmunityRefusal`, cast_execution.js), after the [69] request that the same innate byte refuses (F368 C18). On the flat path the same refusal is `curseRefusedByImmunity` at `debuffs:<curse>:cast`, where `vertigo` is a member of MAGIC_IMMUNITY_GATED_CURSES (stats_identity.js), so the -25% To Hit never lands. Magic Immunity is the live half — ablating it drops the hit chance to 75% and the total to 7.5.',
     },
   },
   magicImmunityGatesWarpAttack: {
@@ -213,7 +213,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.warpAttack':
-        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written. Since C01.M.c this card runs native: the modern handler refuses at `CombatSpellEffect`\'s $5C9D2D guard on the calculated Magic Immunity byte (`modernCombatSpellEffectImmunityRefusal`, cast_execution.js), after the [69] request that the same innate byte refuses (F368 C18). On the flat path the same refusal is `curseRefusedByImmunity` at `debuffs:<curse>:cast`, where `warpAttack` is a member of MAGIC_IMMUNITY_GATED_CURSES (stats_identity.js), so the melee halving never runs. Magic Immunity is the live half — ablating it halves the melee to 5.',
+        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written. Since C01.M.c this card runs native: the modern handler refuses at T9 of the target tail and at `CombatSpellEffect`\'s $5C9D2D guard, both on the calculated Magic Immunity byte (`modernUnitCurseImmunityRefusal`, cast_execution.js), after the [69] request that the same innate byte refuses (F368 C18). On the flat path the same refusal is `curseRefusedByImmunity` at `debuffs:<curse>:cast`, where `warpAttack` is a member of MAGIC_IMMUNITY_GATED_CURSES (stats_identity.js), so the melee halving never runs. Magic Immunity is the live half — ablating it halves the melee to 5.',
     },
   },
   magicImmunityGatesMindStorm: {
@@ -224,7 +224,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.mindStorm':
-        'Keep, and the absence is the rule under test. `mindStorm` is a member of MAGIC_IMMUNITY_GATED_CURSES (`MAGIC_IMMUNITY_GATED_CURSES`, stats_identity.js), so `curseRefusedByImmunity` refuses the cast at `debuffs:<curse>:cast` and the flag is never written, so the -3 melee never lands. Magic Immunity is the live half — ablating it drops the melee to 7. illusionImmunityGatesMindStorm is the Illusion arm of the same strip, reached through the separate ILLUSION_IMMUNITY_GATED_CURSES list at stats_identity.js:630.',
+        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written, so the -3 melee never lands. Since the C03.M remainder this card runs native: Mind Storm [67] is group 14, which `CombatSpellEffect`\'s $5C9D2D guard skips, so the refusal is the target tail\'s T9 alone, on the calculated Magic Immunity byte (`modernUnitCurseImmunityRefusal`, cast_execution.js), under the CLAUDE.md Immunitycheck ruling. On the flat path the same refusal is `curseRefusedByImmunity` at `debuffs:<curse>:cast`, where `mindStorm` is a member of MAGIC_IMMUNITY_GATED_CURSES (stats_identity.js). Magic Immunity is the live half — ablating it drops the melee to 7. illusionImmunityGatesMindStorm is the Illusion arm (tail T8).',
     },
   },
   illusionImmunityGatesMindStorm: {
@@ -235,7 +235,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.mindStorm':
-        'Keep, and the absence is the rule under test. `mindStorm` is one of the two members of ILLUSION_IMMUNITY_GATED_CURSES (stats_identity.js), which `curseRefusedByImmunity` refuses whenever `illusionImmunity`, `trueSight` or Warlord\'s Eye of Heaven stands. That is the flat path\'s gate; since C03.M this card runs native, where the admission asks `CombatSpellEffect`\'s Illusion guard ($5C9C43) of the calculated record, so the handler refuses and the -3 melee never lands. Illusion Immunity is the live half — ablating it drops the melee to 7.',
+        'Keep, and the absence is the rule under test. `mindStorm` is one of the two members of ILLUSION_IMMUNITY_GATED_CURSES (stats_identity.js), which `curseRefusedByImmunity` refuses whenever `illusionImmunity`, `trueSight` or Warlord\'s Eye of Heaven stands. That is the flat path\'s gate; since C03.M this card runs native, where the admission asks the target tail\'s T8 and then `CombatSpellEffect`\'s Illusion guard ($5C9C43) of the calculated record (`modernUnitCurseImmunityRefusal`), so the handler refuses and the -3 melee never lands. Illusion Immunity is the live half — ablating it drops the melee to 7.',
     },
   },
   illusionImmunityGatesVertigo: {

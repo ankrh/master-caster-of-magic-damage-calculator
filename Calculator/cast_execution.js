@@ -1582,23 +1582,6 @@ function modernC02KeyInScope(version, source, key) {
   // The record is what says this build casts this key, rather than a second list beside it.
   return !!C02_MODERN_SPELLS[version]?.[key];
 }
-// C03.M. Whether calculated Magic Immunity may stand when the modern curses are attempted: one of
-// its modelled sources is stated and no Hierophany request clears it first. The sources are the
-// innate control, the marked Magic Immunity cast (region c, after its admitted [69] request) and
-// Sancta Basilica's Paladin grant (`training:sanctaBasilica:paladinsMagicImmunity`), taken on its
-// mark alone, without the unit-type and race terms the step applies, so the exclusion can only
-// over-reach onto the flat path. A marked Hierophany clears the byte (`d:hierophany:immunities`)
-// in the recalculation after its own request, which `CAST_REQUEST_CHAINS` places ahead of the
-// curses. F348 retired the C02 reader: the tail is modelled (`modernUnitTargetTailImmunityRefusal`)
-// and the calculated record answers. C03.M's Mind Storm is the last reader.
-function modernCalculatedMagicImmunityMayStand(input) {
-  const marked = input.markedAbilities || {};
-  const innate = input.innateAbilities || {};
-  const magicImmunitySource = nativeAbilityIsActive(innate.magicImmunity)
-    || nativeAbilityIsActive(marked.magicImmunity)
-    || contextValueIsActive(marked.sanctaBasilica) || contextValueIsActive(innate.sanctaBasilica);
-  return magicImmunitySource && !contextValueIsActive(marked.hierophany);
-}
 // Whether this build's Shatter record reaches the group-16 normal-unit arm. Its callers are the
 // C02.M admission below and `modernShatterCastBody` (`stats_identity.js`), the flat path's cast
 // step: the term is read at the cast on both, and *whether the build asks the question at all* is
@@ -1634,7 +1617,8 @@ function modernC02Evidence(version) {
 // row carries a `NonMagic`, `Stoning`, `Death`, `Fire`, `Cold`, `Poison` or `Corporeal` key, so
 // under F347's loader condition (an absent key reads as `'False'`) every `CombatSpellEffect`
 // guard but Illusion and Magic Immunity is inert for them, and those two are
-// `modernCombatSpellEffectImmunityRefusal`. Warp has no `EnchantmentID`; its three outcome keys
+// `modernCombatSpellEffectImmunityRefusal`; no tail test T1-T7 is selected by their flags either.
+// Warp has no `EnchantmentID`; its three outcome keys
 // share the one row, as C04.M's Chaos Channels outcomes share [93].
 //
 // Admission, re-derived per spell (F347 `ValidUnitSpellTarget`; `F250.2.combat.reconstruction.md`
@@ -1644,10 +1628,10 @@ function modernC02Evidence(version) {
 // - the occupancy arm A6 reads the permanent overland and combat flags at the row's
 //   `EnchantmentID` (Vertigo, Mind Storm); Warp's helper index is -1 there, and its own arm A8
 //   refuses when calculated `EnchantmentFlags[6]`, `[7]` and `[8]` all stand;
-// - the tail, when `Immunitycheck` runs it, refuses on calculated Illusion (T8) and Magic (T9)
-//   Immunity. For Vertigo (group 13) and Warp (slot 89) `CombatSpellEffect`'s guards refuse
-//   exactly the same targets, so the pending decision moves nothing; Mind Storm is group 14, whose
-//   Magic Immunity refusal only the tail makes (`modernC03ImmunityCheckDependent`);
+// - the tail, which runs because CLAUDE.md rules `Immunitycheck` true, refuses on calculated
+//   Illusion (T8) and Magic (T9) Immunity (`modernUnitCurseImmunityRefusal`). For Vertigo
+//   (group 13) and Warp (slot 89) `CombatSpellEffect`'s guards refuse exactly the same targets;
+//   Mind Storm is group 14, whose Magic Immunity refusal only the tail's T9 makes;
 // - the enemy arm A2 is satisfied by construction, as C02.M states for its curses, and the
 //   resistance call (`$5CA0E5`, skipped for group 14) is assumed passed, the calculator's curse
 //   convention.
@@ -1665,16 +1649,6 @@ const C03M_MODERN_SPELLS = Object.freeze({
 function modernC03KeyInScope(version, source, key) {
   return isModernVersion(version) && source === 'markedAbilities'
     && MODERN_C03_CURSE_CAST_KEYS.includes(key);
-}
-// The marked C03 keys whose admission on this input turns on the pending `Immunitycheck` decision:
-// Mind Storm, group 14, on a target whose calculated Magic Immunity may stand. An Illusion-Immune
-// target is refused by `$5C9C43` either way, but whether calculated Illusion Immunity stands is not
-// predicted here, so the exclusion can only over-reach onto the flat path.
-function modernC03ImmunityCheckDependent(input) {
-  if (!isModernVersion(input.version) || !modernCalculatedMagicImmunityMayStand(input)) return [];
-  const marked = input.markedAbilities || {};
-  return MODERN_C03_CURSE_CAST_KEYS.filter(key => C03M_MODERN_SPELLS[key].group === 14
-    && !C03M_MODERN_SPELLS[key].nonmagic && contextValueIsActive(marked[key]));
 }
 function modernC03Evidence(version) {
   const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
@@ -6463,19 +6437,12 @@ function buildUnitCastProgram(version) {
             // `EnchantmentID`.
             return { admitted: false, reason: `${key} already occupies an overland or combat source` };
           }
-          const refusal = modernCombatSpellEffectImmunityRefusal(current, spell);
+          // The target tail (T8/T9, Immunitycheck ruled true) and then `CombatSpellEffect`'s
+          // guards, both on the calculated record. For group-14 Mind Storm on a Magic-Immune
+          // target the tail's T9 is the only refusal: `$5C9D2D` skips group 14.
+          const refusal = modernUnitCurseImmunityRefusal(current, spell);
           if (refusal.refused) {
             return { admitted: false, reason: `${key} is refused by ${refusal.reason}` };
-          }
-          // Mind Storm is group 14: `$5C9D2D` skips it, and only the Immunitycheck-gated tail T9
-          // refuses a Magic-Immune target (F347), a pending decision that qualification keeps
-          // flat (`modernC03ImmunityCheckDependent`).
-          if (spell.group === 14 && !spell.nonmagic && current.magicImmunity) {
-            throw new Error(`${key} (${version} spells.ini [${spell.slot}], group 14) reached a `
-              + 'calculated-Magic-Immune target; its refusal rests on the Immunitycheck-gated '
-              + 'ValidUnitSpellTarget tail (F347), which is a pending decision. '
-              + 'modernC03ImmunityCheckDependent (Calculator/cast_execution.js) should have kept '
-              + 'this input on the flat path.');
           }
           if (warp && permanent.CombatEnchantmentFlags[field.modern]) {
             throw new Error(`${key}: the request states that Warp Creature's draw landed on `
@@ -7275,16 +7242,9 @@ function qualifyUnitCastInputs(input, program) {
       program.coverage[cell.key] = { implemented: true, evidence: modernC02Evidence(input.version) };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC03KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
-      // C03.M. Mind Storm on a target whose calculated Magic Immunity may stand waits on the
-      // Immunitycheck decision, as F348's Warlord Weakness does.
-      const key = cell.key.split(':')[1];
-      program.coverage[cell.key] = modernC03ImmunityCheckDependent(input).includes(key)
-        ? { implemented: false, owner: 'C03.M (pending Immunitycheck decision)',
-          reason: `${key} is group 14 in this build's spells.ini, so on a Magic-Immune target only `
-            + "ValidUnitSpellTarget's Immunitycheck-gated tail (T9, $0053E958..$0053E9AC) "
-            + 'can refuse it; which side the calculator assumes is undecided',
-          evidence: 'Reference docs/Caster binary/F347.evidence.md' }
-        : { implemented: true, evidence: modernC03Evidence(input.version) };
+      // C03.M. The target tail's T9 answers group-14 Mind Storm on a Magic-Immune target,
+      // under the Immunitycheck ruling, as F348 did for Warlord Weakness.
+      program.coverage[cell.key] = { implemented: true, evidence: modernC03Evidence(input.version) };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC01KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C01.M. `spells.ini` [41] supplies the group (1) and the casting location (2, the legend's

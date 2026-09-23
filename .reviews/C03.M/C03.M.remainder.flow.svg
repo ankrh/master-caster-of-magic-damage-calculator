@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 700" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <title>C03.M remainder: modern Mind Storm admission on a calculated-Magic-Immune target</title>
+  <style>
+    .box { fill: #f4f6f8; stroke: #44505c; stroke-width: 1.2; }
+    .new { fill: #e3f4e6; stroke: #2e7d3a; stroke-width: 1.6; }
+    .del { fill: #fbe4e4; stroke: #b3261e; stroke-width: 1.6; stroke-dasharray: 6 3; }
+    .amber { fill: #fff3d6; stroke: #b7791f; stroke-width: 1.6; }
+    .h { font-weight: 600; font-size: 14px; }
+    .s { font-size: 12px; fill: #333; }
+    .a { stroke: #44505c; stroke-width: 1.4; fill: none; marker-end: url(#m); }
+    .ad { stroke: #b3261e; stroke-width: 1.4; fill: none; stroke-dasharray: 5 3; marker-end: url(#md); }
+  </style>
+  <defs>
+    <marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#44505c"/></marker>
+    <marker id="md" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker>
+  </defs>
+  <rect width="980" height="700" fill="#ffffff"/>
+  <text x="20" y="30" class="h" font-size="17">C03.M remainder — Calculator/cast_execution.js</text>
+  <text x="20" y="50" class="s">Green: now called. Red dashed: deleted. Amber: flat path, removed later by F279.5 (TASKS).</text>
+
+  <!-- selection -->
+  <rect x="20" y="75" width="300" height="70" class="box"/>
+  <text x="32" y="97" class="h">selectUnitCastExecution(input)</text>
+  <text x="32" y="116" class="s">coverage for markedAbilities:mindStorm</text>
+  <text x="32" y="133" class="s">now always { implemented: true } (modernC03Evidence)</text>
+
+  <rect x="360" y="75" width="290" height="70" class="del"/>
+  <text x="372" y="97" class="h">modernC03ImmunityCheckDependent</text>
+  <text x="372" y="116" class="s">marked Mind Storm on a card whose Magic</text>
+  <text x="372" y="133" class="s">Immunity may stand → unresolved, run flat</text>
+  <path d="M320,110 L358,110" class="ad"/>
+
+  <rect x="680" y="75" width="280" height="70" class="del"/>
+  <text x="692" y="97" class="h">modernCalculatedMagicImmunityMayStand</text>
+  <text x="692" y="116" class="s">innate / marked MI / Sancta Basilica source</text>
+  <text x="692" y="133" class="s">test, minus Hierophany (last reader gone)</text>
+  <path d="M650,110 L678,110" class="ad"/>
+
+  <!-- handler -->
+  <rect x="20" y="185" width="420" height="190" class="box"/>
+  <text x="32" y="207" class="h">program.handlers[vertigo|mindStorm|warp*].admit</text>
+  <text x="32" y="228" class="s">1. runtime spells.ini row = C03M_MODERN_SPELLS (else halt)</text>
+  <text x="32" y="247" class="s">2. Warp: arm A8 (all three calculated Warp flags) → refuse</text>
+  <text x="32" y="266" class="s">   else: arm A6 (permanent overland/combat flag) → refuse</text>
+  <text x="32" y="285" class="s" fill="#2e7d3a">3. modernUnitCurseImmunityRefusal(calculated, spell)</text>
+  <text x="32" y="304" class="s" fill="#b3261e">   (was: modernCombatSpellEffectImmunityRefusal, then a</text>
+  <text x="32" y="321" class="s" fill="#b3261e">    throw on group 14 + calculated Magic Immunity)</text>
+  <text x="32" y="340" class="s">4. Warp: a standing drawn outcome halts</text>
+  <text x="32" y="359" class="s">5. write (modernC03CurseCastBody) → continueModernCombatCast</text>
+
+  <rect x="490" y="185" width="470" height="80" class="new"/>
+  <text x="502" y="207" class="h">modernUnitCurseImmunityRefusal (F348)</text>
+  <text x="502" y="227" class="s">tail first; if it does not refuse, CombatSpellEffect's guards.</text>
+  <text x="502" y="245" class="s">Either refusal refuses. Same helper as the C02 handler.</text>
+  <path d="M440,285 L488,230" class="a"/>
+
+  <rect x="490" y="290" width="225" height="150" class="new"/>
+  <text x="502" y="312" class="h">modernUnitTargetTail…</text>
+  <text x="502" y="330" class="s">F347 $0053E5FF..$0053E9BA</text>
+  <text x="502" y="348" class="s">Immunitycheck: ruled true</text>
+  <text x="502" y="366" class="s">ladder: groups 4,13,14,16;</text>
+  <text x="502" y="382" class="s">slots 5,68,89</text>
+  <text x="502" y="400" class="s">T8 Illusion (not group 4)</text>
+  <text x="502" y="418" class="s" font-weight="600">T9 Magic Immunity, no group</text>
+  <text x="502" y="434" class="s" font-weight="600">exemption → refuses [67]</text>
+  <path d="M600,265 L600,288" class="a"/>
+
+  <rect x="735" y="290" width="225" height="150" class="box"/>
+  <text x="747" y="312" class="h">modernCombatSpellEffect…</text>
+  <text x="747" y="330" class="s">F250.2 CombatSpellEffect</text>
+  <text x="747" y="348" class="s">$5C9C43 Illusion guard</text>
+  <text x="747" y="366" class="s">$5C9D2D Magic Immunity guard</text>
+  <text x="747" y="384" class="s">skips group 14 (Mind Storm)</text>
+  <text x="747" y="402" class="s">For C03 rows it now refuses</text>
+  <text x="747" y="418" class="s">nothing the tail has not</text>
+  <text x="747" y="434" class="s">already refused.</text>
+  <path d="M845,265 L845,288" class="a"/>
+
+  <!-- flat path -->
+  <rect x="20" y="480" width="420" height="120" class="amber"/>
+  <text x="32" y="502" class="h">Flat path (F279.5 removes it)</text>
+  <text x="32" y="522" class="s">debuffs:mindStorm:cast → curseRefusedByImmunity</text>
+  <text x="32" y="540" class="s">(stats_identity.js), whose EncMagicImmunity carrier term</text>
+  <text x="32" y="558" class="s">is witnessed by magicImmunityCastGatesMindStormFlatCoM2,</text>
+  <text x="32" y="576" class="s">now held flat by a marked Charm of Life (G05's cell),</text>
+  <text x="32" y="594" class="s">since Mind Storm alone no longer forces flat.</text>
+
+  <rect x="490" y="480" width="470" height="120" class="box"/>
+  <text x="502" y="502" class="h">Witnesses</text>
+  <text x="502" y="522" class="s">magicImmunityGatesMindStorm (CoM2, innate MI): now native;</text>
+  <text x="502" y="540" class="s">T9 off → 7.000 (also the two Warlord Weakness fixtures).</text>
+  <text x="502" y="558" class="s">derivation_stages.js C03 block: Mind Storm, Vertigo, Warp</text>
+  <text x="502" y="576" class="s">Resist on innate and marked MI run native, refused "tail T9",</text>
+  <text x="502" y="594" class="s">no flag written; both modern builds.</text>
+
+  <text x="20" y="640" class="s">Unchanged: marionetteRegionBGrantDoesNotRefuseMindStormWarlord stays flat (0.800) on other cells; its H01.b re-expectation</text>
+  <text x="20" y="658" class="s">rests on T8 / $5C9C43 (Illusion Immunity), which this change does not touch.</text>
+</svg>

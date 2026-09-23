@@ -1780,33 +1780,31 @@ function runCastExecutionChecks(ctx) {
         [warpRequest, { ...warpRequest, id: warpRequest.id + ':repeat' }]);
     } catch (error) { halted = /no draw/.test(error.message); }
     assert(halted, `${version}: a second Warp Attack request halts on the standing outcome`);
-    // Mind Storm is group 14: on a Magic-Immune card its refusal is the Immunitycheck-gated
-    // tail's alone, so the card stays flat; Vertigo and Warp are decided by $5C9D2D and run native.
-    const stormed = baseUnitInput({ version, innateAbilities: { magicImmunity: true },
-      markedAbilities: { mindStorm: true } });
-    const qualification = ctx.selectUnitCastExecution(stormed).qualification();
-    assertEqual(qualification.mode, 'flat',
-      `${version}: Mind Storm on an innately Magic-Immune card stays flat`);
-    assertEqual(JSON.stringify(qualification.cells.filter(cell => cell.status === 'unresolved')
-      .map(cell => [cell.key, cell.owner])),
-    JSON.stringify([['markedAbilities:mindStorm', 'C03.M (pending Immunitycheck decision)']]),
-    `${version}: and the one unresolved cell is the marked Mind Storm, owned by the decision`);
-    let stormHalted = false;
-    try {
-      ctx.executeCastRequests(ctx.createCastState(version, program.prepare(stormed)), program,
-        ctx.unitCastRequests(stormed));
-    } catch (error) { stormHalted = /Immunitycheck/.test(error.message); }
-    assert(stormHalted, `${version}: a forced Mind Storm admission on that card halts`);
-    for (const key of ['vertigo', 'warpResist']) {
-      const warded = baseUnitInput({ version, innateAbilities: { magicImmunity: true },
-        markedAbilities: { [key]: true } });
-      assertEqual(ctx.selectUnitCastExecution(warded).qualification().mode, 'cast',
-        `${version}: ${key} on the same card runs native`);
-      const wardedState = ctx.createCastState(version, program.prepare(warded));
-      ctx.executeCastRequests(wardedState, program, ctx.unitCastRequests(warded));
-      const refused = wardedState.events.find(event => event.kind === 'admission');
-      assert(refused && !refused.admitted && /\$5C9D2D/.test(refused.reason),
-        `${version}: and ${key} is refused by the calculated Magic Immunity guard`);
+    // Mind Storm is group 14: `$5C9D2D` skips it, and on a Magic-Immune card the target tail's T9
+    // (Immunitycheck ruled true) is its refusal. Vertigo and Warp are refused by T9 too, and
+    // `$5C9D2D` would refuse them on the same byte.
+    for (const key of ['mindStorm', 'vertigo', 'warpResist']) {
+      for (const [label, abilities] of [['innate', { innateAbilities: { magicImmunity: true } }],
+        ['marked', { markedAbilities: { magicImmunity: true } }]]) {
+        const warded = baseUnitInput({ version, ...abilities,
+          markedAbilities: { ...(abilities.markedAbilities || {}), [key]: true } });
+        const qualification = ctx.selectUnitCastExecution(warded).qualification();
+        assertEqual(qualification.mode, 'cast',
+          `${version}: ${key} on a ${label} Magic-Immune card runs native`);
+        const wardedState = ctx.createCastState(version, program.prepare(warded));
+        const wardedRequests = ctx.unitCastRequests(warded);
+        ctx.executeCastRequests(wardedState, program, wardedRequests);
+        const requestId = wardedRequests.find(item => item.key === key).id;
+        const refused = wardedState.events.find(event => event.kind === 'admission'
+          && event.requestId === requestId);
+        assert(refused && !refused.admitted && /tail T9/.test(refused.reason),
+          `${version}: and ${key} on the ${label} card is refused by the target tail's T9`);
+        const flag = { mindStorm: 'EncMindStorm', vertigo: 'EncVertigo',
+          warpResist: 'EncWarpResist' }[key];
+        assert(!wardedState.persistent.units[0].CombatEnchantmentFlags[flag]
+          && !wardedState.calculated.units[0].EnchantmentFlags[flag],
+          `${version}: the refused ${key} writes no ${flag}`);
+      }
     }
   }
   // C10.b.M: [47] is overland-only in base CoM2 and combat-capable in Warlord.

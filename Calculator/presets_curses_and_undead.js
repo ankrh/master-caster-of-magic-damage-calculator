@@ -1944,7 +1944,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   vertigoRefusedByCalculatedUndeadCoM2: {
-    desc: 'C03.M. Base CoM2 Vertigo [53] is group 13 with Illusion=True, and its native admission asks `CombatSpellEffect`\'s Illusion guard ($5C9C43) of the calculated record, where the Undead normalization ($0059FBD0, `c:undead:immunities`) has set Illusion Immunity on this innately Undead attacker. The curse is refused and melee 10 keeps its 30% To Hit: 3.000. The tail\'s T8 refuses the same target, so the pending Immunitycheck decision moves nothing. Read the permanent record, which carries no Illusion Immunity, and Vertigo lands at 10%: 1.000.',
+    desc: 'C03.M. Base CoM2 Vertigo [53] is group 13 with Illusion=True, and its native admission asks `CombatSpellEffect`\'s Illusion guard ($5C9C43) of the calculated record, where the Undead normalization ($0059FBD0, `c:undead:immunities`) has set Illusion Immunity on this innately Undead attacker. The curse is refused and melee 10 keeps its 30% To Hit: 3.000. The tail\'s T8 refuses the same target first (the CLAUDE.md Immunitycheck ruling runs the tail), so the refusal would stand without it. Read the permanent record, which carries no Illusion Immunity, and Vertigo lands at 10%: 1.000.',
     version: V_COM2,
     a: { race: 'Barbarian', atk: 10, hp: 10, abilities: { undead: true, enchantment_undead: false, vertigo: true } },
     b: { race: 'Barbarian', def: 0, hp: 20 },

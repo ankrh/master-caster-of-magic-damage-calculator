@@ -29,7 +29,6 @@ does not lift that pause.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 3 | **C04.M** | Chaos Channels/Black Channels and granted flags, modern. Exact cells/dependencies/acceptance in the filed plan. Remaining after the 2026-09-23 partial run (`.reviews/C04.M/REPORT.C04.M.md`): the Destiny/Apotheosis pair, blocked on F368's slot-229 arm; and base CoM2 flying roster templates, on which the user ruled 2026-09-23: "For a flying unit that has chaos channels flight, treat as if the enchantment is not checked." |
-| 7 | **C03.M** | mental/Warp curses, modern. Exact cells/dependencies/acceptance in the filed plan. Remaining after the 2026-09-23 partial run: Mind Storm on a calculated-Magic-Immune target, refused under the same 2026-09-23 `Immunitycheck` decision as F348; implement and qualify that cell. |
 | 8 | **F370** | Modern `CombatSpellEffect` Stoning and Death guards in the curse admission: Black Sleep is admitted on Death-Immune and Undead targets today. Category: faithfulness. |
 | 9 | **F371** | Apply the Doom Mastery-absent ruling (CLAUDE.md) to the modern cells kept flat for want of it. Category: faithfulness. |
 | 10 | **F337** | Undead is only an innate property: the Enchantments Undead control and its `undead:cast` request path are retired. Category: faithfulness. |
