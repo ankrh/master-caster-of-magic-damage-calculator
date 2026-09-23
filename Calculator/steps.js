@@ -521,6 +521,8 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'c:immolation:enchantment': SCOPE_MODERN,
   // C01.M.b. The modern Invisibility flag onto the ability field; the DOS cast keeps its scalar.
   'c:invisibility:enchantment': SCOPE_MODERN,
+  // C01.M.c. The modern Magic Immunity flag onto the ability field; the DOS cast keeps its scalar.
+  'c:magicImmunity:enchantment': SCOPE_MODERN,
   'c:immolation:coldImmunity': SCOPE_MODERN,
   'b:sanctify': SCOPE_WARLORD,
   'b:sanctify:fantastic': SCOPE_WARLORD,
@@ -644,6 +646,9 @@ const STEP_VERSION_SCOPES = Object.freeze({
   // `d:trueSight` is its separate script write of ranged To Hit, and the two share a citation.
   'c:trueSight': SCOPE_ALL,
   'c:undead': SCOPE_ALL,
+  // C01.M.c. The modern Undead block's immunity writes on the calculated record; the DOS
+  // builds' Undead immunities stay with `applyUndeadImmunities` (`combat_effects.js`).
+  'c:undead:immunities': SCOPE_MODERN,
   'c:warpAttack': SCOPE_ALL,
   'c:warpDefense': SCOPE_ALL,
   'c:warpResist': SCOPE_ALL,
@@ -665,6 +670,7 @@ const STEP_VERSION_SCOPES = Object.freeze({
   'd:fortification': SCOPE_WARLORD,
   'd:flameBlade': SCOPE_WARLORD,
   'd:hierophany': SCOPE_WARLORD,
+  'd:hierophany:immunities': SCOPE_WARLORD,
   'd:spiritLink': SCOPE_WARLORD,
   'd:mechanicalExpert': SCOPE_WARLORD,
   'd:nightGoblinsNightVision': SCOPE_WARLORD,

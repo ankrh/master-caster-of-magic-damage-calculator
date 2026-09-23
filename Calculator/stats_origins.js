@@ -380,7 +380,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:insulation', 'step:b:marionette:books:coldImmunity'] },
     { origin: 'regionC', versions: SCOPE_MODERN,
-      producers: ['step:c:immolation:coldImmunity'] },
+      producers: ['step:c:immolation:coldImmunity', 'step:c:undead:immunities'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
       producers: ['postChain:applyHierophanyAbilityStrip'] },
   ],
@@ -428,6 +428,9 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     // C12.M: Rebuild's OLSpell arm, the native path's permanent non-hero write.
     { origin: 'buffs', versions: SCOPE_WARLORD,
       producers: ['step:buffs:rebuild:script:deathImmunity'], admits: ['rebuild'] },
+    // C01.M.c. The modern Undead normalization's write, on the calculated record.
+    { origin: 'regionC', versions: SCOPE_MODERN,
+      producers: ['step:c:undead:immunities'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
       producers: ['postChain:applyHierophanyAbilityStrip'] },
   ],
@@ -740,10 +743,12 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     // C12.M: Rebuild's OLSpell arm, the native path's permanent non-hero write.
     { origin: 'buffs', versions: SCOPE_WARLORD,
       producers: ['step:buffs:rebuild:script:illusionImmunity'], admits: ['rebuild'] },
+    // C01.M.c adds the modern Undead normalization's write, on the calculated record. The row's
+    // scope is the union of its two steps' (`c:undead:immunities` is modern only).
     { origin: 'regionC', versions: SCOPE_ALL,
-      producers: ['step:c:trueSight'] },
+      producers: ['step:c:trueSight', 'step:c:undead:immunities'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
-      producers: ['postChain:applyHierophanyAbilityStrip'] },
+      producers: ['step:d:hierophany:immunities'] },
   ],
   immolation: [
     { origin: 'template', versions: SCOPE_ALL,
@@ -902,8 +907,12 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['step:immunities:magicImmunity:marked'] },
     { origin: 'training', versions: SCOPE_WARLORD,
       producers: ['step:training:sanctaBasilica:paladinsMagicImmunity'] },
+    // C01.M.c. On the modern builds the cast writes `EncMagicImmunity`, and this region-c block
+    // turns the aggregate flag into the ability field; the Hierophany clear is on the record now.
+    { origin: 'regionC', versions: SCOPE_MODERN,
+      producers: ['step:c:magicImmunity:enchantment'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
-      producers: ['postChain:applyHierophanyAbilityStrip'] },
+      producers: ['step:d:hierophany:immunities'] },
   ],
   magitekEngineering: [
     { origin: 'nonRecord', versions: SCOPE_WARLORD,

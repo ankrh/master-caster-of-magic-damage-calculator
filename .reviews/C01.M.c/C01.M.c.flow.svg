@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 800" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <title>C01.M.c: modern Magic Immunity carrier and the calculated-record immunity reads</title>
+  <style>
+    .box { fill: #f4f6fb; stroke: #4a5a80; stroke-width: 1.2; }
+    .new { fill: #e8f5e9; stroke: #2e7d32; stroke-width: 1.6; }
+    .gap { fill: #fdecea; stroke: #c62828; stroke-width: 1.6; stroke-dasharray: 5 3; }
+    .temp { fill: #fff4e0; stroke: #e08a00; stroke-width: 1.6; }
+    .h { font-weight: 600; font-size: 14px; }
+    .s { font-size: 11.5px; fill: #333; }
+    .arrow { stroke: #555; stroke-width: 1.3; fill: none; marker-end: url(#a); }
+  </style>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+
+  <text x="20" y="28" class="h" font-size="17">C01.M.c: modern Magic Immunity (CoM2 1.05.11, Warlord 1.5.12.9)</text>
+  <text x="20" y="48" class="s">Green: added by this row. Red dashed: the unreconstructed gap that keeps the cell unresolved. Amber: temporary, owned by a later TASKS row.</text>
+
+  <!-- Selection -->
+  <rect x="20" y="70" width="330" height="92" class="box"/>
+  <text x="30" y="90" class="h">selectUnitCastExecution(input)</text>
+  <text x="30" y="108" class="s">unitCastDomain: modernC01cDomain (new) selects the program;</text>
+  <text x="30" y="123" class="s">the old clause now names the DOS builds only (owner C01.D)</text>
+  <text x="30" y="138" class="s">qualifyUnitCastInputs: markedAbilities:magicImmunity</text>
+  <text x="30" y="153" class="s">= unresolved (owner C01.M.c), so the run is flat</text>
+
+  <rect x="380" y="70" width="330" height="92" class="gap"/>
+  <text x="390" y="90" class="h">ValidUnitSpellTarget slot-69 arm</text>
+  <text x="390" y="108" class="s">cmp [ebp-$C],$45 at $0053E29E</text>
+  <text x="390" y="123" class="s">body $0053E2A4..$0053E2D9, 13 instructions</text>
+  <text x="390" y="138" class="s">elided by F347's packet; no reconstruction.</text>
+  <text x="390" y="153" class="s">[69] is group 1: the tail / Immunitycheck do not apply.</text>
+  <path d="M380,116 L352,116" class="arrow"/>
+
+  <rect x="740" y="70" width="340" height="92" class="temp"/>
+  <text x="750" y="90" class="h">Flat fallback (F279.5 removes)</text>
+  <text x="750" y="108" class="s">A marked Magic Immunity keeps the whole run flat.</text>
+  <text x="750" y="123" class="s">The flat placement runs the same writer step the</text>
+  <text x="750" y="138" class="s">handler would, so the carrier and every published</text>
+  <text x="750" y="153" class="s">number are the same either way.</text>
+
+  <!-- Chain -->
+  <text x="20" y="200" class="h" font-size="15">Ordered chain (one recalculation), both paths</text>
+
+  <rect x="20" y="215" width="250" height="96" class="new"/>
+  <text x="30" y="235" class="h">immunities:magicImmunity:marked</text>
+  <text x="30" y="253" class="s">markedImmunitySteps(version, marked)</text>
+  <text x="30" y="268" class="s">modern: CombatEnchantmentFlags</text>
+  <text x="30" y="283" class="s">.EncMagicImmunity (30) = true</text>
+  <text x="30" y="298" class="s">DOS: scalar magicImmunity (C01.D)</text>
+
+  <rect x="290" y="215" width="250" height="96" class="temp"/>
+  <text x="300" y="235" class="h">debuffs:*:cast gates</text>
+  <text x="300" y="253" class="s">curseRefusedByImmunity(u, key, ...)</text>
+  <text x="300" y="268" class="s">new modern term: reads EncMagicImmunity</text>
+  <text x="300" y="283" class="s">on the three layers (flat stand-in,</text>
+  <text x="300" y="298" class="s">ranks ahead of region c; F279.5)</text>
+
+  <rect x="560" y="215" width="250" height="96" class="new"/>
+  <text x="570" y="235" class="h">c:undead + c:undead:immunities</text>
+  <text x="570" y="253" class="s">$0059FBD0: shared undeadConversionGate;</text>
+  <text x="570" y="268" class="s">undeadImmunitySteps writes illusionImmunity,</text>
+  <text x="570" y="283" class="s">deathImmunity, coldImmunity on the</text>
+  <text x="570" y="298" class="s">calculated record (modern only)</text>
+
+  <rect x="830" y="215" width="250" height="96" class="new"/>
+  <text x="840" y="235" class="h">c:magicImmunity:enchantment</text>
+  <text x="840" y="253" class="s">$0059FDED, after Guardian Wind</text>
+  <text x="840" y="268" class="s">if EnchantmentFlags[EncMagicImmunity]</text>
+  <text x="840" y="283" class="s">then magicImmunity := true (a set,</text>
+  <text x="840" y="298" class="s">so the innate bit survives)</text>
+
+  <path d="M270,263 L288,263" class="arrow"/>
+  <path d="M540,263 L558,263" class="arrow"/>
+  <path d="M810,263 L828,263" class="arrow"/>
+
+  <rect x="560" y="340" width="250" height="96" class="new"/>
+  <text x="570" y="360" class="h">d:hierophany:immunities (Warlord)</text>
+  <text x="570" y="378" class="s">UnitCalc.CAS NOEPIPHANY block:</text>
+  <text x="570" y="393" class="s">SETSTAT(U,AIllusionImmunity,0,0)</text>
+  <text x="570" y="408" class="s">SETSTAT(U,AMagicImmunity,0,0)</text>
+  <text x="570" y="423" class="s">shares hierophanyStandsAt with d:hierophany</text>
+  <path d="M955,311 L955,388 L812,388" class="arrow"/>
+
+  <rect x="830" y="340" width="250" height="96" class="temp"/>
+  <text x="840" y="360" class="h">applyHierophanyAbilityStrip</text>
+  <text x="840" y="378" class="s">post-chain, published set only.</text>
+  <text x="840" y="393" class="s">Magic/Illusion Immunity removed from it;</text>
+  <text x="840" y="408" class="s">the other 11 clears stay until F350</text>
+  <text x="840" y="423" class="s">moves them to ordered steps.</text>
+
+  <rect x="290" y="340" width="250" height="96" class="temp"/>
+  <text x="300" y="360" class="h">applyUndeadImmunities (combat time)</text>
+  <text x="300" y="378" class="s">still grants the same bits to the</text>
+  <text x="300" y="393" class="s">published set: it has to serve the flat</text>
+  <text x="300" y="408" class="s">Blood Lust / Vampirism / Revenant grants</text>
+  <text x="300" y="423" class="s">(F279.5). Re-adds Illusion after the strip.</text>
+
+  <!-- Cast path -->
+  <text x="20" y="480" class="h" font-size="15">Native cast path (built, not reachable while the cell is unresolved)</text>
+
+  <rect x="20" y="495" width="330" height="110" class="new"/>
+  <text x="30" y="515" class="h">buildUnitCastProgram: magicImmunity handler</text>
+  <text x="30" y="533" class="s">re-asserts C01C_MODERN_SPELLS[version]</text>
+  <text x="30" y="548" class="s">([69] group 1, enchantment 30, location 2 / 6)</text>
+  <text x="30" y="563" class="s">admit: modernGroup1Admission (owner, occupancy)</text>
+  <text x="30" y="578" class="s">write: the same markedImmunitySteps step -> BaseUnits[0]</text>
+  <text x="30" y="593" class="s">continue: continueModernCombatCast (recalculation)</text>
+
+  <rect x="380" y="495" width="330" height="110" class="new"/>
+  <text x="390" y="515" class="h">CAST_REQUEST_CHAINS / castMarks</text>
+  <text x="390" y="533" class="s">'magicImmunity' leads the combat group on both</text>
+  <text x="390" y="548" class="s">modern chains (origin row: immunities)</text>
+  <text x="390" y="563" class="s">castMarks clears the marked half on modern builds;</text>
+  <text x="390" y="578" class="s">the innate magicimmunity seed is untouched</text>
+
+  <rect x="740" y="495" width="340" height="110" class="new"/>
+  <text x="750" y="515" class="h">modernCombatSpellEffectImmunityRefusal</text>
+  <text x="750" y="533" class="s">(current, {slot, group, illusion, nonmagic})</text>
+  <text x="750" y="548" class="s">gate: group in {4,12,13,14,16} or slot in {5,68,89}</text>
+  <text x="750" y="563" class="s">$5C9C43: group != 4, Illusion, calc illusionImmunity</text>
+  <text x="750" y="578" class="s">$5C9D2D: group != 14, !NonMagic, calc magicImmunity</text>
+  <text x="750" y="593" class="s">missing flag halts. No handler calls it yet.</text>
+
+  <rect x="740" y="630" width="340" height="80" class="box"/>
+  <text x="750" y="650" class="h">Consumers still to come</text>
+  <text x="750" y="668" class="s">F348: C02 handler moves from the permanent read</text>
+  <text x="750" y="683" class="s">to this calculated read. C03.M: Vertigo/Mind Storm/Warp.</text>
+  <text x="750" y="698" class="s">Group-14 / tail cases wait on the Immunitycheck decision.</text>
+  <path d="M910,605 L910,628" class="arrow"/>
+
+  <rect x="20" y="630" width="690" height="150" class="box"/>
+  <text x="30" y="650" class="h">Fixtures and checks</text>
+  <text x="30" y="670" class="s">magicImmunityCastMagicRangedCoM2 (0.000): fails at 3.000 if c:magicImmunity:enchantment is disabled.</text>
+  <text x="30" y="688" class="s">magicImmunityCastGatesWeaknessCoM2 (10.000): fails at 7.000 if the carrier term in curseRefusedByImmunity is removed.</text>
+  <text x="30" y="706" class="s">hierophanyStripsCastMagicImmunityWarlord (3.000): fails at 0.000 if d:hierophany:immunities is disabled</text>
+  <text x="30" y="722" class="s">(and so does the existing hierophanyStripsMagicImmunityWarlord).</text>
+  <text x="30" y="742" class="s">derivation_stages: handler admits once / refuses repeat, combat layer only, region-c field, innate not a request;</text>
+  <text x="30" y="758" class="s">Undead immunities on the calculated record (fails if the step writes nothing); Hierophany clears both calculated</text>
+  <text x="30" y="774" class="s">bytes; the refusal reader's group-4 / group-14 / NonMagic / outside-gate / missing-flag cases.</text>
+</svg>

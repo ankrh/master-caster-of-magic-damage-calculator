@@ -1259,9 +1259,8 @@ function dosC04KeyInScope(version, source, key) {
   return isMoMVersion(version)
     && DOS_C04_CHANNELS_CAST_KEYS.includes(key);
 }
-// C01.M: the modern half of the same family. Resist Magic (C01.M) and Invisibility (C01.M.b) so
-// far - Magic Immunity is the third cell and is unbuilt (C01.M.c), entangled with the curse gate
-// and the Missile Immunity closure clause.
+// C01.M: the modern half of the same family, Resist Magic (C01.M) and Invisibility (C01.M.b).
+// Magic Immunity, the third cell, has its own per-build table below (C01.M.c).
 //
 // **There is no version narrowing and that is the finding, not an omission.** Both modern builds
 // ship the same `spells.ini` row - `[41] Resist Magic`, `SpellTypeGroup=1`, `CastingLocation=2`,
@@ -1311,6 +1310,75 @@ function modernC01Evidence(version, key) {
   return [`Reference docs/Script source/${source}/spells.ini`,
     `Reference docs/Script source/${source}/MODDING.INI`, ...consumer,
     'Reference docs/Caster binary/F264.1.evidence.md'].join('; ');
+}
+// C01.M.c: Magic Immunity, the C01 family's third modern cell. Its record differs between the
+// builds in the one field the arm reads - `spells.ini` [69] is `SpellTypeGroup=1`,
+// `EnchantmentID=30` in both, but `CastingLocation=2` in base CoM2 and 6 in Warlord - so the table
+// is one row per build, `C10A_MODERN_SPELLS`' shape rather than `C01_MODERN_SPELLS`'. Both
+// locations admit the combat arm (2 is the legend's "same as 0", 6 is "Overland and combat"),
+// which is the one modelled. Its writer is not a `buffs` step but `immunities:magicImmunity:marked`,
+// the immunity rank the phase table gives a cast-origin immunity, so it has its own handler block.
+// Tautological re-assertion, for the reason `C10A_MODERN_SPELLS` gives.
+const MODERN_C01C_MAGIC_IMMUNITY_CAST_KEYS = Object.freeze(['magicImmunity']);
+const C01C_MODERN_SPELLS = Object.freeze({
+  'com2_1.05.11': Object.freeze({
+    magicImmunity: Object.freeze({ slot: 69, group: 1, enchantment: 30, location: 2 }),
+  }),
+  'com2_warlord_1.5.12.9': Object.freeze({
+    magicImmunity: Object.freeze({ slot: 69, group: 1, enchantment: 30, location: 6 }),
+  }),
+});
+function modernC01cKeyInScope(version, source, key) {
+  if (!isModernVersion(version) || source !== 'markedAbilities') return false;
+  if (!MODERN_C01C_MAGIC_IMMUNITY_CAST_KEYS.includes(key)) return false;
+  return !!C01C_MODERN_SPELLS[version]?.[key];
+}
+// The spell record, the region-c consumer that turns the flag into the field, and the group-1
+// gate's reads. `ValidUnitSpellTarget`'s own arm for slot 69 is not among them: it is unreconstructed
+// (`qualifyUnitCastInputs`, the `markedAbilities:magicImmunity` cell).
+function modernC01cEvidence(version) {
+  const source = isWarlordVersion(version) ? 'Warlord 1.5.12.9' : 'CoM2 1.05.11 base';
+  return [`Reference docs/Script source/${source}/spells.ini`,
+    'Reference docs/Caster binary/Units.RecalculateUnits.pas',
+    'Reference docs/Caster binary/F264.1.evidence.md'].join('; ');
+}
+// C01.M.c. `CombatSpellEffect`'s two immunity guards, asked of the **calculated** record - the
+// read modern curse admission makes and the one `curseRefusedByImmunity`, the flat-path gate,
+// does not model. Quoting the reconstruction (`F250.2.combat.reconstruction.md`:288-312): the
+// guards sit inside `if (SF32(sp, $2C) in [4,12,13,14,16]) or else (sp in [5,68,89])`, and
+// within it the Illusion guard is `(SF32(sp, $2C) <> 4) and then (SF8(sp, $50) <> 0) and then
+// (M8[UnitAddress(TargetIndex, $642695C)] <> 0)` (`RejectAt($5C9C43)`, calculated `+$C4`
+// `illusionimmunity`), and the Magic Immunity guard is `(SF32(sp, $2C) <> 14) and then
+// (SF8(sp, $5B) = 0) and then (M8[UnitAddress(TargetIndex, $642695E)] <> 0)` (`RejectAt($5C9D2D)`,
+// calculated `+$C6` `magicimmunity`). Each reject jumps to the cleanup, so the first that fires is
+// the answer; the Stoning guard ($5C9BBB) precedes the Illusion one and the Death guard ($5C9CA5)
+// sits between the two, and neither of those, nor the four after Magic Immunity, is modelled here.
+//
+// `spell` is the build's own `spells.ini` row: `slot`, `group` (`SpellTypeGroup`, `+$2C`),
+// `illusion` (`Illusion=True`, `+$50`) and `nonmagic` (`NonMagic=True`, `+$5B`). Both flags must be
+// stated booleans; a record that omits one halts rather than taking a default.
+//
+// What this does **not** answer, and a consumer must keep out of its qualified domain: a group-14
+// spell on a Magic-Immune target, and any target `ValidUnitSpellTarget`'s tail would refuse. F347
+// (`Reference docs/Caster binary/F347.evidence.md`) shows the tail refuses calculated Magic and
+// Illusion Immunity for groups {4,13,14,16} and slots {5,68,89}, but runs only under
+// `Immunitycheck(w)`, and which side of that the calculator models is a pending user decision.
+function modernCombatSpellEffectImmunityRefusal(current, spell) {
+  for (const field of ['illusion', 'nonmagic']) {
+    if (typeof spell?.[field] !== 'boolean') {
+      throw new Error(`modernCombatSpellEffectImmunityRefusal: spell ${spell?.slot} states `
+        + `${field} = ${spell?.[field]}; expected a boolean read off its spells.ini row`);
+    }
+  }
+  const guarded = [4, 12, 13, 14, 16].includes(spell.group) || [5, 68, 89].includes(spell.slot);
+  if (!guarded) return { refused: false, reason: 'outside the $5C9B3B group/slot gate' };
+  if (spell.group !== 4 && spell.illusion && current.illusionImmunity) {
+    return { refused: true, reason: 'calculated Illusion Immunity ($5C9C43)' };
+  }
+  if (spell.group !== 14 && !spell.nonmagic && current.magicImmunity) {
+    return { refused: true, reason: 'calculated Magic Immunity ($5C9D2D)' };
+  }
+  return { refused: false, reason: 'no calculated Illusion or Magic Immunity guard fires' };
 }
 // C02.M/C02.M.b/C02.M.c: modern Shatter, Weakness and Black Sleep use native
 // combat-layer curse records.
@@ -2139,6 +2207,8 @@ function modernSpellTable(version) {
     // C09.b.M. Endurance [123] and Lionheart [141] are shipped identically by both modern
     // builds, so the pair joins each arm rather than being restated in the Warlord one.
     ? { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}), ...(C10B_MODERN_SPELLS[version] || {}), ...(C10C_MODERN_SPELLS[version] || {}),
+      // C01.M.c. Per build, because the two files tune [69]'s CastingLocation apart.
+      ...(C01C_MODERN_SPELLS[version] || {}),
       // C02.M. Per build, because the two files ship different Shatter records.
       ...(C02_MODERN_SPELLS[version] || {}),
       // C10.a.M. Per build too, because the two files tune [77]'s CastingLocation apart.
@@ -2172,6 +2242,7 @@ function modernSpellTable(version) {
       ...C12_MODERN_SPELLS[version],
       ...(C02_MODERN_SPELLS[version] || {}),
       ...(C10A_MODERN_SPELLS[version] || {}),
+      ...(C01C_MODERN_SPELLS[version] || {}),
       // C04.M. [93], shipped with the same group and location as Warlord's.
       ...Object.fromEntries(C04M_CC_KEYS.map(key => [key, C04M_CHAOS_CHANNELS_SPELL])) };
 }
@@ -3264,7 +3335,10 @@ function selectUnitCastExecution(input) {
   const nativeAbilityDomain = Object.entries(input.innateAbilities || {}).some(([key, value]) =>
     NATIVE_INNATE_KEYS.includes(key) && nativeAbilityIsActive(value)
       && !(key === 'lightningResist' && !isModernVersion(input.version)))
-    || nativeAbilityIsActive(input.markedAbilities?.magicImmunity);
+    // C01.M.c re-cut this clause: it now names the three DOS builds alone, whose marked Magic
+    // Immunity C01.D owns. The modern half selects through `modernC01cDomain` below.
+    || (!isModernVersion(input.version)
+      && nativeAbilityIsActive(input.markedAbilities?.magicImmunity));
   const customAttributeDomain = isWarlordVersion(input.version)
     && MODERN_CUSTOM_ATTRIBUTE_KEYS.some(key => nativeAbilityIsActive(input.innateAbilities?.[key]));
   const movementCombatDomain = MODERN_MOVEMENT_COMBAT_KEYS.some(key =>
@@ -3398,6 +3472,8 @@ function selectUnitCastExecution(input) {
     dosC04KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const modernC01Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
     modernC01KeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  const modernC01cDomain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+    modernC01cKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // G01.M: a stated modern battlefield global or a marked prayer/light effect selects native
   // execution on its own. Unlike the DOS half, the three context keys do not reach the domain
   // already — `unitCastDomain`'s `input:` loop admitted them for DOS builds only — so both the
@@ -3412,7 +3488,7 @@ function selectUnitCastExecution(input) {
   const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || modernC07 || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (isWarlordVersion(input.version) && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
-    || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain
+    || dosC09cDomain || modernC09cDomain || dosC05aDomain || dosC01Domain || modernC01Domain || modernC01cDomain
     || dosC04Domain || dosC02Domain || dosC03Domain || dosC10aDomain || dosC10bDomain || dosC10cDomain || dosC10dDomain || dosC06Domain || modernC10aDomain || modernC10bDomain || modernC10cDomain || modernC02Domain
     || modernC08Domain || modernC11Domain || modernG01Domain || baseBloodLustDomain || warlordFrenzyDomain || warlordRevenantDomain || warlordVampirismDomain || dosG04Domain || modernG04Domain || modernG08Domain || modernC12Domain || warlordT01Domain || warlordT02Domain || warlordT03Domain || warlordT04Domain || warlordT05Domain || warlordT06Domain || warlordG07aDomain || warlordG07bDomain || warlordG07cDomain || warlordC14aDomain || warlordC14bDomain || warlordC15Domain || modernC04Domain
     ? buildUnitCastProgram(input.version) : unimplementedCastProgram(input.version);
@@ -3652,10 +3728,8 @@ function unitCastDomain(input) {
       // C02.M: the same key on the two modern builds, each off its own `spells.ini` record.
       // All three modern battle curses have native combat flag stores.
       if (!dos && modernC02KeyInScope(input.version, source, key)) continue;
-      // C01.M / C01.M.b: the modern half, Resist Magic and Invisibility. Magic Immunity is the
-      // row's third cell and is unbuilt (C01.M.c), so a modern card marking it keeps falling
-      // through to the reasons list below and the whole run stays flat. It additionally has a
-      // clause of its own further down, shared with Missile Immunity, which this one leaves alone.
+      // C01.M / C01.M.b: the modern half, Resist Magic and Invisibility. Magic Immunity, the
+      // third cell, has its own scope (C01.M.c) in the clause further down.
       if (!dos && modernC01KeyInScope(input.version, source, key)) continue;
       // C08.M: the modern blade/wind pair and Warlord's Fiery Fury. Metal Fires has no modern
       // half to admit — it is compiled into the two MoM builds alone, and its control is hidden
@@ -3681,7 +3755,10 @@ function unitCastDomain(input) {
       if (!dos && source === 'innateAbilities' && MODERN_CAST_RIDER_KEYS.includes(key)) continue;
       if (source === 'innateAbilities' && NATIVE_INNATE_KEYS.includes(key)
           && !(dos && key === 'lightningResist')) continue;
-      if (source === 'markedAbilities' && key === 'magicImmunity') continue;
+      // C01.M.c re-cut: the modern marked Magic Immunity passes through its own scope; the DOS
+      // one keeps passing here for C01.D, and is refused as an unresolved cell below.
+      if (!dos && modernC01cKeyInScope(input.version, source, key)) continue;
+      if (dos && source === 'markedAbilities' && key === 'magicImmunity') continue;
       // C10.a.M narrowed this clause, and the narrowing is a **refusal the row had to add rather
       // than a cell it declined to cover**. `doomGaze` still passes: it is a non-negative strength,
       // `prepare` seeds `doomgaze: max(0, value)` and the projection publishes `statUnit.doomgaze`
@@ -3934,7 +4011,9 @@ function buildUnitCastProgram(version) {
           // C01.M.b adds Invisibility, on the modern builds alone for the same reason. This map is
           // the marked half only, so the clear leaves the innate `invisible` the template seed
           // carries untouched: a unit built Invisible keeps it whether or not the cast is admitted.
-          ...(modern ? { resistMagic: false, invisibility: false } : {}),
+          // C01.M.c adds Magic Immunity, modern alone for the same reason, and again the marked
+          // half only: the innate `magicimmunity` the template seed carries is untouched.
+          ...(modern ? { resistMagic: false, invisibility: false, magicImmunity: false } : {}),
           ...(modern ? Object.fromEntries(MODERN_C07_CAST_INPUT_KEYS.map(key => [key, false])) : {}),
           ...(modern ? { mislead: false, hierophany: false, soulFlay: false } : {}),
           // C12.M: [229] is a request on both modern builds and [338] on Warlord. The overland
@@ -6233,6 +6312,39 @@ function buildUnitCastProgram(version) {
       };
     }
   }
+  // C01.M.c: Magic Immunity's cast. The native writer is `immunities:magicImmunity:marked`, the
+  // body the temporary flat placement uses (`markedImmunitySteps`, `stats_identity.js`), so the
+  // handler supplies admission and continuation only and no second writer appears. The admission
+  // is C01.M's: [69] is group 1 in both builds, the friendly unit buff whose modelled tests are
+  // ownership and cast-source occupancy (`modernGroup1Admission`). The slot's own
+  // `ValidUnitSpellTarget` arm is not modelled; `qualifyUnitCastInputs` keeps the cell unresolved.
+  if (modern) {
+    const keys = MODERN_C01C_MAGIC_IMMUNITY_CAST_KEYS
+      .filter(key => modernC01cKeyInScope(version, 'markedAbilities', key));
+    const marked = Object.fromEntries(keys.map(key => [key, true]));
+    for (const sourceStep of markedImmunitySteps(version, marked)) {
+      const key = sourceStep.sourceId;
+      if (!keys.includes(key)) continue;
+      const field = unitEnchantmentFieldFor(key, version);
+      make(`${key}.write`, () => [sourceStep], base, { destination: 'BaseUnits[0]' });
+      program.handlers[key] = {
+        admit: (state, request, read) => {
+          const runtime = read('template', 'spells')[key];
+          const spell = C01C_MODERN_SPELLS[version][key];
+          if (!runtime || runtime.slot !== spell.slot || runtime.group !== spell.group
+              || runtime.enchantment !== spell.enchantment || runtime.location !== spell.location) {
+            throw new Error(`${key} runtime definition is outside the qualified source slice`);
+          }
+          const current = read('calculated', 'units')[0];
+          const permanent = read('persistent', 'units')[0];
+          return modernGroup1Admission(read, current, permanent, field.modern,
+            `${key} already occupies an overland or combat source`);
+        },
+        writeRoutine: `${key}.write`,
+        continue: (state, request) => continueModernCombatCast(state, routines, request),
+      };
+    }
+  }
   // C10.a.M: Haste's cast, the modern half of C10.a. Its native writer is the
   // `permanentCastFlagSteps` body the temporary flat placement uses (`modernHasteCastBody`,
   // `stats_identity.js`), so the handler supplies admission and continuation only and no second
@@ -6676,6 +6788,31 @@ function qualifyUnitCastInputs(input, program) {
         producer === 'step:c:invisibility:enchantment')) {
         program.coverage[cell.key] = { implemented: true,
           evidence: 'Reference docs/Caster binary/Units.RecalculateUnits.pas' };
+        continue;
+      }
+      // C01.M.c. Three positioned engine writes on the calculated record: Magic Immunity's
+      // region-c derivation from the aggregate flag, the Undead normalization's three immunities,
+      // and Warlord Hierophany's Illusion/Magic Immunity clears. Each writes nothing unless its own
+      // gate's carrier stands, and each carrier's writers are qualified - or not - on their own
+      // cells, so the steps themselves are the implemented engine blocks. The Cold Immunity row
+      // pairs the Undead write with Immolation's and the modern Illusion Immunity row pairs it with
+      // True Sight's, each of which a clause here already covers on its own.
+      const c01cProducers = {
+        'step:c:magicImmunity:enchantment': isModernVersion(input.version),
+        // Scoped to the modern builds (`STEP_VERSION_SCOPES`), so on a DOS build it never runs and
+        // shares the Illusion Immunity row with True Sight inertly.
+        'step:c:undead:immunities': true,
+        'step:d:hierophany:immunities': isWarlordVersion(input.version),
+        'step:c:immolation:coldImmunity': true,
+        'step:c:trueSight': true,
+      };
+      if (cell.producers.some(producer => !['step:c:immolation:coldImmunity', 'step:c:trueSight'].includes(producer)
+          && c01cProducers[producer])
+        && cell.producers.every(producer => c01cProducers[producer])) {
+        program.coverage[cell.key] = { implemented: true,
+          evidence: isWarlordVersion(input.version) && cell.producers.includes('step:d:hierophany:immunities')
+            ? 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS'
+            : 'Reference docs/Caster binary/Units.RecalculateUnits.pas' };
         continue;
       }
       if (cell.producers.every(producer => producer === 'step:c:invulnerability:weaponImmunity')) {
@@ -7154,8 +7291,23 @@ function qualifyUnitCastInputs(input, program) {
         evidence: isModernVersion(input.version)
           ? 'Reference docs/Script source/CAS reference/Typedec.pas'
           : 'Reference docs/DOS reconstructed/combat.c' };
+    } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
+        && modernC01cKeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
+      // C01.M.c. The carrier, handler and region-c consumer are built, but the admission is **not**
+      // qualified, for C01.M.b's reason: `ValidUnitSpellTarget` holds a pre-tail arm keyed on this
+      // slot - `cmp [ebp-$C],$45` at $0053E29E, `jne $0053E2D9`, body $0053E2A4..$0053E2D9 (13
+      // instructions) - which F347's packet elided and no reconstruction covers
+      // (`.reviews/F347/packet.md`). [69] is group 1, so the tail and its `Immunitycheck` gate do
+      // not run for it; the arm is the whole gap. A marked Magic Immunity keeps the run flat, and
+      // the flat placement writes the same carrier the handler would.
+      program.coverage[cell.key] = { implemented: false,
+        owner: 'C01.M.c (Method B reconstruction of the [69] arm)',
+        reason: 'ValidUnitSpellTarget arm for spell 69 ($0053E2A4..$0053E2D9, 13 instructions) '
+          + 'is unreconstructed, so the [69] admission is not proven complete',
+        evidence: modernC01cEvidence(input.version) };
     } else if (cell.key === 'markedAbilities:magicImmunity') {
-      program.coverage[cell.key] = { implemented: false, owner: 'native marked-immunity cast handlers',
+      // The DOS half. C01.M.c re-cut this clause to the three DOS builds; C01.D owns the cell.
+      program.coverage[cell.key] = { implemented: false, owner: 'C01.D',
         reason: 'The marked record write is preserved by flat execution; native cast request construction is not migrated',
         evidence: 'Calculator/stats_identity.js marked record writes and Reference docs/DOS reconstructed/combat.c' };
     } else if (cell.category === 'markedAbilities'

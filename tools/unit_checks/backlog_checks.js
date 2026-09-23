@@ -474,7 +474,13 @@ function runF23Checks(ctx) {
       delete directIntrinsic.baseDeathImmunity;
       assertClose(fearPhaseChance(directIntrinsic, intrinsic.fearSource, version), 0,
         `[${fearSourceHalf}] ` + (`F23 ${version} direct resolver callers treat supplied Death Immunity as intrinsic`));
-      const directBloodLust = { ...bloodLust.feared };
+      // A direct caller states Blood Lust and no Death Immunity of its own. Since C01.M.c the
+      // derived record also publishes the calculated Death Immunity the modern Undead block writes
+      // ($0059FBD0), which an unmarked caller could only read as intrinsic, so it is dropped here
+      // with the marker: what this pins is that normalization captures the base before
+      // `applyBloodLustEffects` grants Undead.
+      const directBloodLust = { ...bloodLust.feared,
+        abilities: { ...bloodLust.feared.abilities, deathImmunity: false } };
       delete directBloodLust.baseDeathImmunity;
       assertClose(fearPhaseChance(directBloodLust, bloodLust.fearSource, version), 0.8,
         `[${fearSourceHalf}] ` + (`F23 ${version} direct resolver normalization captures base immunity before Blood Lust`));

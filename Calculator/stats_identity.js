@@ -531,6 +531,34 @@ function spiritLinkClearsPermanentFantastic(abilities, version, baseFantastic) {
 // boundary and written by no step, so the eager read is the same answer the record gives at any
 // position. The `meta` object this took beside the identity is gone with it: it restated
 // `isHero` and `unittype`, which are record members, and a display name no conversion reads.
+// The aggregate Undead normalization's gate, shared by `c:undead` and its immunity half.
+// C05.a.D / C05.a.M: the Animated disjunct is the carrier as well as the mark now. The mark alone
+// could not survive an admitted cast that clears it, and it is still read because MoM holds no
+// Animate Dead carrier to read instead (C05.b.D).
+function undeadConversionGate(abilities, version) {
+  return (unit, runCtx) => !!unit.EnchantmentFlags?.EncUndead
+    || !!(Number(unit.mutations) & DOS_UM_UNDEAD)
+    || hasAbil(abilities, 'undead') || hasAbil(abilities, 'animated')
+    || unitEnchantmentPresent(unit, version, 'animated', runCtx.base);
+}
+
+// C01.M.c. The modern Undead normalization block's three immunity writes ($0059FBD0), on the
+// calculated record where the engine makes them, so a cast-time admission reading calculated
+// `illusionimmunity` sees an Undead target as the engine does. A separate factory from
+// `identityConversionSteps`, whose steps write the live race and Fantastic pair alone; it shares
+// `c:undead`'s gate. The published ability set also gets these bits from `applyUndeadImmunities`
+// (`combat_effects.js`) at combat time, which still has to serve the flat-only Undead grants
+// (Blood Lust, Vampirism, Revenant) that do not reach this gate.
+function undeadImmunitySteps(abilities, version) {
+  return [
+    // PROVENANCE[undead:immunities]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:14:72983808652ef35682fa6526
+    statStep({ id: 'undead:immunities', sourceId: 'undead', sourceLabel: 'Undead', phase: 'c',
+      writes: ['illusionImmunity', 'deathImmunity', 'coldImmunity'],
+      when: undeadConversionGate(abilities, version),
+      apply: u => { u.illusionImmunity = true; u.deathImmunity = true; u.coldImmunity = true; } }),
+  ];
+}
+
 function identityConversionSteps(u, abilities, version) {
   const sourceUnitType = u.unittype;
   // The **permanent** Fantastic flag, read here at build time for the same reason
@@ -560,6 +588,7 @@ function identityConversionSteps(u, abilities, version) {
   // state, so the pair is a set/clear of one flag rather than two separately conditioned writes.
   const spiritLinkActive = isWarlordVersion(version)
     && !!(abilities && abilities.spiritLink);
+  const undeadConversionAt = undeadConversionGate(abilities, version);
 
   return [
     // Spirit Link's cast clears the **permanent** record's Fantastic flag —
@@ -758,13 +787,7 @@ function identityConversionSteps(u, abilities, version) {
     // follows it. `c:animated` carries the same block's stat half.
     // PROVENANCE[undead]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:5:e9bb34d05b36853748045d37 | Reference docs/DOS reconstructed/unitcalc.c@span:8:204c1ca5e5884733de92e687 | Reference docs/DOS reconstructed/unitcalc.c@span:19:6f6aeaf7cbc23a280cd7996e | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:17:b7e9d476a7f9ec33bbaca56c | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:10:53a2c4bd769924b58f286c8d
     statStep({ id: 'undead', sourceLabel: 'Undead', phase: 'c', writes: ['race', 'fantastic'],
-      // C05.a.D / C05.a.M: the Animated disjunct is the carrier as well as the mark now. The
-      // mark alone could not survive an admitted cast that clears it, and it is still read
-      // because MoM holds no Animate Dead carrier to read instead (C05.b.D).
-      when: (u, runCtx) => !!u.EnchantmentFlags?.EncUndead
-        || !!(Number(u.mutations) & DOS_UM_UNDEAD)
-        || hasAbil(abilities, 'undead') || hasAbil(abilities, 'animated')
-        || unitEnchantmentPresent(u, version, 'animated', runCtx.base),
+      when: undeadConversionAt,
       apply: u => { u.race = 'Death'; u.fantastic = true; } }),
     // The No Heal normalization block, $005A0420..$005A04A9 — `if U.CombatEnchantmentFlags`
     // `[EncNoHeal] then U.race := 21; U.Fantastic := True`, immediately after the Mystic Surge
@@ -912,8 +935,9 @@ const POSITIONED_GRANT_FIELDS = [
   'trueSight',    // `buffs:trueSight:cast`/`b:eyeOfHeaven` -> `c:trueSight`, `d:trueSight`
   'fireImmunity',    // `b:insulation`, `b:marionette:books:fireImmunity`  ->  `c:innerPower`
   'lightningResist', // `b:insulation`, `b:marionette:books:lightningResist`  ->  `c:innerPower`
-  'magicImmunity',   // template, Basilica training and `immunities:magicImmunity:marked`
-                     //   ->  the nine `debuffs:*:cast` gates
+  'magicImmunity',   // template, Basilica training, the DOS `immunities:magicImmunity:marked`
+                     //   and modern `c:magicImmunity:enchantment`  ->  the nine
+                     //   `debuffs:*:cast` gates (modern: through the carrier, C01.M.c)
   'flying',       // `training:temporalDrive`  ->  `b:bombsGrenades`'s qualification gate
   'illusion',     // `b:marionette:ascension:illusion`  ->  the Illusion malus inside `b:trueLight`
   // The Sapiens label, `SMultiLabel = 14` (F263). The `NOTSAPIENS` gate's second term reads it —
@@ -955,7 +979,8 @@ const POSITIONED_GRANT_FIELDS = [
 // while `training:artificer` and `d:mechanicalExpert` read it — and take opposite answers, because the writes are cast-time and
 // the retort's read is training-time, F208).
 const POSITIONED_GRANT_WRITES = [
-  'magicImmunity',    // training:sanctaBasilica:paladinsMagicImmunity; later casts share the field
+  'magicImmunity',    // training:sanctaBasilica:paladinsMagicImmunity, `c:magicImmunity:enchantment`,
+                      // `d:hierophany:immunities` (clear); the DOS cast shares the field
   'largeShield',      // `b:magitekEngine`, `d:rust` (clear), `d:fortification`
   'rebuild',          // `buffs:rebuild:cast` — the cast's own flag. On both lists for the
                       // reason the five below are: `buffs:rebuild` and `b:rebuild` read it at
@@ -1290,6 +1315,14 @@ function modernDualSourceConsumerSteps() {
     statStep({ id: 'invisibility:enchantment', sourceId: 'invisibility', sourceLabel: 'Invisibility',
       phase: 'c', writes: ['invisibility'], when: u => !!u.EnchantmentFlags.EncInvisibility,
       apply: u => { u.invisibility = true; } }),
+    // C01.M.c. Magic Immunity's modern cast half, the same shape: the aggregate flag sets
+    // `UnitT.magicimmunity`, a set rather than an assignment, so the innate bit survives. Directly
+    // after Guardian Wind's block ($0059FD93) and before Flame Blade's ($0059FE47).
+    // PROVENANCE[magicImmunity:enchantment]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:3:53bf33a278759e2b628a33dc
+    statStep({ id: 'magicImmunity:enchantment', sourceId: 'magicImmunity',
+      sourceLabel: 'Magic Immunity', phase: 'c', writes: ['magicImmunity'],
+      when: u => !!u.EnchantmentFlags.EncMagicImmunity,
+      apply: u => { u.magicImmunity = true; } }),
   ];
 }
 
@@ -1476,16 +1509,34 @@ const CURSE_CAST_LABELS = Object.freeze({
   nausea: 'Conjuring Pact nausea', mindStorm: 'Mind Storm',
 });
 
-// The remaining flat scalar immunity write, the Magic Immunity cast. Its full admission/call
-// migration remains qualified separately by F279.4/F279.5. Hillfort, which once shared this
-// shape through Missile Immunity, is the positioned calculated write `d:hillfort` (T01).
-function markedImmunitySteps(marked) {
-  const immunity = (key, label) => ({ sourceId: key, sourceLabel: label, writes: [key],
-    when: () => !!marked[key],
-    apply: u => { u[key] = true; } });
+// The Magic Immunity cast. Hillfort, which once shared this shape through Missile Immunity, is
+// the positioned calculated write `d:hillfort` (T01).
+//
+// C01.M.c forks the modern arm onto the native carrier, as C01.M.b did for Invisibility; the three
+// DOS builds keep the scalar until C01.D's cell is built. The modern layer is the *combat* one,
+// chosen on `resistMagic:cast`'s ground: `spells.ini` [69] is `CastingLocation=2` in base CoM2
+// (the legend's "same as 0") and 6 in Warlord ("Overland and combat"), both admit either arm, the
+// card's one boolean cannot say which made the write, and both layers fold into the aggregate at
+// `a:modernEnchantmentMerge` that `c:magicImmunity:enchantment` reads. Warlord's Power of Sorcery
+// package writes this layer for this flag (`COSpell.CAS!POWEROFNATURE!+9 "SETCOMBATENCHANTMENTFLAG(TU,EncMagicImmunity,1,1);"`),
+// which is corroboration and not the source: it is not the ordinary Magic Immunity cast.
+//
+// On the modern builds the field this step used to set is now set by the region-c derivation, so
+// on the temporary flat path, where every `debuffs:*:cast` gate ranks ahead of region `c`, the
+// curse gate reads the carrier instead (`curseRefusedByImmunity`, below).
+function markedImmunitySteps(version, marked) {
+  const isCoM2 = isModernVersion(version);
   return [
     // PROVENANCE[magicImmunity:marked]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=no supported source reconstructs the Magic Immunity cast writing its flag onto the permanent record, so the immunities rank this write takes is the calculator's own ordering ruling — the Warlord building grant that does write it (CreateUnit.CAS~"SETSTAT(U,AMagicImmunity,1,1)") is positioned separately at training rank and is not evidence for this one; pointer=Reference docs/Caster binary/Combat.ResolutionHelpers.pas
-    statStep({ id: 'magicImmunity:marked', phase: 'immunities', ...immunity('magicImmunity', 'Magic Immunity') }),
+    statStep({ id: 'magicImmunity:marked', phase: 'immunities',
+      sourceId: 'magicImmunity', sourceLabel: 'Magic Immunity',
+      writes: [isCoM2 ? 'CombatEnchantmentFlags' : 'magicImmunity'],
+      ...(isCoM2 ? { recordValues: true } : {}),
+      when: () => !!marked.magicImmunity,
+      apply: u => {
+        if (!isCoM2) { u.magicImmunity = true; return; }
+        u.CombatEnchantmentFlags[UNIT_ENCHANTMENT_FIELDS.magicImmunity.modern] = true;
+      } }),
   ];
 }
 
@@ -1515,7 +1566,17 @@ function curseRefusedByImmunity(record, key, version, eyeOfHeaven) {
         || record.OverlandEnchantmentFlags?.EncTrueSight)
       : !!(Number(record.enchantments) & 0x00400000));
   const illusionImmune = !!(record.illusionImmunity || trueSight || eye);
-  if (record.magicImmunity && MAGIC_IMMUNITY_GATED_CURSES.includes(key)) return true;
+  // C01.M.c. The modern marked Magic Immunity is a carrier now (`immunities:magicImmunity:marked`)
+  // and the field is derived from it only at region c, so at this rank the flag is what stands.
+  // This is the flat-path stand-in, read the way the True Sight term above is. Cast-path
+  // admission does not ask this function: the engine's refusal reads the calculated
+  // `magicimmunity` byte, after the region-d Hierophany clear, and
+  // `modernCombatSpellEffectImmunityRefusal` (`cast_execution.js`) is that read.
+  const magicImmune = !!record.magicImmunity || (isModernVersion(version)
+    && !!(record.EnchantmentFlags?.EncMagicImmunity
+      || record.CombatEnchantmentFlags?.EncMagicImmunity
+      || record.OverlandEnchantmentFlags?.EncMagicImmunity));
+  if (magicImmune && MAGIC_IMMUNITY_GATED_CURSES.includes(key)) return true;
   return illusionImmune && ILLUSION_IMMUNITY_GATED_CURSES.includes(key);
 }
 
@@ -2146,6 +2207,17 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // `Units.RecalculateUnits.pas`:1485, $0059E7B6..$0059E810) - `c:invisibility:enchantment`.
   // So the seed keeps writing the scalar for the innate half even though the key has a carrier.
   invisibility: { modern: 'EncInvisibility', dos: 0x00008000 },
+  // C01.M.c. Magic Immunity is unscoped for the same reason: `UE_MAGIC_IMMUNITY` is 0x00080000 on
+  // all three DOS engines (`unitcalc.c`:48, no alias line beside it), and `EncMagicImmunity` = 30
+  // in both modern ones (`Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"EncMagicImmunity = 30;"`
+  // base, `MASTER.CAS~"EncMagicImmunity = 30;"` Warlord). Only the modern half is migrated; C01.D owns
+  // the DOS cell and the DOS `immunities:magicImmunity:marked` keeps its scalar write.
+  //
+  // Dual-source like Invisibility: the innate half is `UnitT.magicimmunity` (+$C6), which the
+  // template seed carries, and the cast half is this flag, which the modern engine turns into that
+  // same field at region c (`if U.EnchantmentFlags[EncMagicImmunity] then U.magicimmunity := True`,
+  // `Units.RecalculateUnits.pas`:1667-1668, $0059FDED..$0059FE47) - `c:magicImmunity:enchantment`.
+  magicImmunity: { modern: 'EncMagicImmunity', dos: 0x00080000 },
   // C02.M. Shatter is a *scoped* carrier, and its scope is the one shape none of the entries
   // above has: the two DOS engine families do hold the curse, but they hold it in a **different
   // address space**, not in a reused slot of this word. `DOS_COMBAT_EFFECT_FIELDS` below is their
@@ -3815,7 +3887,9 @@ function outlanderCombatSoldierAt(u, runCtx, reform) {
 }
 
 // Hierophany's calculated ability writes run with its Defense write and remove both movement
-// flags consumed by FirewallEffect, in addition to the modeled combat immunities.
+// flags consumed by FirewallEffect, in addition to the modeled combat immunities. Its Illusion and
+// Magic Immunity clears are not here: C01.M.c moved them onto the record at the block's rank,
+// `d:hierophany:immunities` (`stats_sequence.js`), and the published set reads both off it.
 // STAT-FORMULA[hierophanyAbilityStrip]
 // PROVENANCE[hierophanyAbilityStrip]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:23:cffe3872cfdacaf6f0361e5a
 function applyHierophanyAbilityStrip(combatAbilities, isWarlord) {
@@ -3824,11 +3898,9 @@ function applyHierophanyAbilityStrip(combatAbilities, isWarlord) {
     ...combatAbilities,
     weaponImmunity: false,
     missileImmunity: false,
-    magicImmunity: false,
     deathImmunity: false,
     fireImmunity: false,
     coldImmunity: false,
-    illusionImmunity: false,
     poisonImmunity: false,
     stoningImmunity: false,
     lightningResist: false,

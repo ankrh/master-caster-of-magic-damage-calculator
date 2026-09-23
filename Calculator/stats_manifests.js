@@ -379,7 +379,11 @@ const CHAIN_COM2_1_05_11 = versionChain('com2_1.05.11', [
   'c:fear:enchantment', 'c:endurance', 'c:discipline', 'c:chaosChannels:flight',
   'c:chaosChannels:armor', 'c:chaosChannels:armor:race',
   'c:bloodLust', 'c:animated', 'c:undead',
-  'c:guardianWind:enchantment', 'c:flameBlade', 'c:immolation:enchantment', 'c:immolation:coldImmunity', 'c:mysticSurge', 'c:noHealConversion', 'c:lionheart',
+  // C01.M.c. The same $0059FBD0 block's Illusion, Death and Cold Immunity writes.
+  'c:undead:immunities',
+  'c:guardianWind:enchantment',
+  // C01.M.c. $0059FDED, Magic Immunity's flag onto `U.magicimmunity`, after Guardian Wind's block.
+  'c:magicImmunity:enchantment', 'c:flameBlade', 'c:immolation:enchantment', 'c:immolation:coldImmunity', 'c:mysticSurge', 'c:noHealConversion', 'c:lionheart',
   'c:ironSkin',
   'c:landLinking', 'c:holyArmor', 'c:orihalcon', 'c:holyWeapon', 'c:chaosSurge',
   'c:survivalInstinct', 'c:innerPower', 'c:blazingEyes', 'c:reinforceMagic',
@@ -585,7 +589,11 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'c:trueSight',
   'c:fear:enchantment', 'c:endurance', 'c:discipline', 'c:chaosChannels:flight',
   'c:chaosChannels:armor', 'c:chaosChannels:armor:race', 'c:animated', 'c:undead',
-  'c:guardianWind:enchantment', 'c:flameBlade', 'c:immolation:enchantment', 'c:immolation:coldImmunity', 'c:mysticSurge', 'c:noHealConversion',
+  // C01.M.c. The same $0059FBD0 block's Illusion, Death and Cold Immunity writes.
+  'c:undead:immunities',
+  'c:guardianWind:enchantment',
+  // C01.M.c. $0059FDED, Magic Immunity's flag onto `U.magicimmunity`, after Guardian Wind's block.
+  'c:magicImmunity:enchantment', 'c:flameBlade', 'c:immolation:enchantment', 'c:immolation:coldImmunity', 'c:mysticSurge', 'c:noHealConversion',
   // F343. The Land Link block writes Forester and Mountaineer before its Fantastic test ($005A09FB).
   'c:lionheart', 'c:ironSkin', 'c:landLinking:terrainAbilities', 'c:landLinking', 'c:holyArmor',
   'c:orihalcon',
@@ -615,7 +623,9 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // `UnitCalc.CAS!IMMUNETOROT!+8..+11 "IF (HASCOMBATGLOBAL(W,CGEyeOfHeaven,2)>0) THEN {" "SETSTAT(U,SDoomGaze,0,0);"`, the first block past the file's
   // tactical-combat guard and immediately ahead of Blaze of Glory.
   'd:eyeOfHeaven:enemyGaze',
-  'd:blazeOfGlory', 'd:beatOfSwiftness', 'd:hierophany', 'e:modernClampCommon', 'e:clamp',
+  'd:blazeOfGlory', 'd:beatOfSwiftness', 'd:hierophany',
+  // C01.M.c. The Hierophany block's Illusion and Magic Immunity clears, the same block's later lines.
+  'd:hierophany:immunities', 'e:modernClampCommon', 'e:clamp',
   'e:holyBonus', 'e:guidingBeaconAura', 'e:resistanceToAll', 'e:divineBarrierAura',
   'e:soulLinkerAura', 'e:leadershipAura', 'e:mislead', 'e:supremeLight',
   'e:modern:nativeRecordProjection',
@@ -727,6 +737,10 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // two in the chain manifests above. The placement is this manifest's own ruling, as its
     // neighbours' are - no source ranks one modern combat cast against another - and it is inert
     // against every request beside it, each writing a different `EncXxx` flag of the same layer.
+    // C01.M.c. Magic Immunity [69] is `CastingLocation=2`, an ordinary combat request, and it
+    // leads the combat group because its origin row is `immunities`, the rank the phase table
+    // puts ahead of every `buffs` cast. Nothing beside it reads or writes `EncMagicImmunity`.
+    'magicImmunity',
     'guardianWind', 'holyWeapon', 'resistElements', 'elementalArmor', 'trueSight', 'haste', 'focusMagic', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'lionheart',
     // C01.M. Resist Magic joins the beneficial casts in both modern chains, and at the same
     // position in each: `spells.ini` [41] is `CastingLocation=2`, the legend's "same as 0", so it
@@ -774,6 +788,9 @@ const CAST_REQUEST_CHAINS = Object.freeze({
     // overland requests reads or writes EncVampirism or EncUndead. It precedes the combat Undead
     // request, whose occupied-carrier refusal then reads the EncUndead OLSpell stored.
     'vampirism',
+    // C01.M.c. Magic Immunity [69] is `CastingLocation=6` here, overland and combat, and takes the
+    // combat arm; it leads the combat group for the reason given on the base CoM2 chain.
+    'magicImmunity',
     'guardianWind', 'holyWeapon',
     // C10.a.M. Haste takes an ordinary combat position: [77] is `CastingLocation=255` in base
     // CoM2 and 6 in Warlord, and both admit the combat arm, so neither build puts it in the

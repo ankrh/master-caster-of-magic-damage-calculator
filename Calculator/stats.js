@@ -267,6 +267,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // the record `a:baseCopy` publishes, for a
   // permanent write the pipeline itself makes), and the record the recalculation *leaves*.
   const identityConversions = identityConversionSteps(statRecord, abilities, version);
+  // C01.M.c. The same Undead block's immunity writes, a list of their own beside the conversions.
+  const undeadImmunities = undeadImmunitySteps(abilities, version);
   // There is no identity *projection* any more. `targetingIdentity` used to replay the conversion
   // list on a scratch record before the sequence, so that a read wanting the record the
   // recalculation leaves could be answered ahead of the run. F246 retired it by classifying every
@@ -2808,7 +2810,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // The identity conversions join the same list: they are ordinary steps writing two ordinary
   // fields, filtered by the same version scope and ordered by the same chain (F163).
   const applicableRawStatSteps = filterStepsToVersionScope(
-    [...rawStatSteps, ...identityConversions], version);
+    [...rawStatSteps, ...identityConversions, ...undeadImmunities], version);
   const statSteps = orderStatStepsBySource(applicableRawStatSteps, statChain(version));
   // B04.M: the ordered walk uses normalized projections for shared output, while the modern
   // cast record owns the four attack fields, five hit fields and To-Defend field. Write the
@@ -3514,7 +3516,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // immunities, Lightning Resist, Negate First Strike, Merging, and Teleporting. The latter two
   // are combat-damage-relevant because FirewallEffect reads their calculated values. The
   // half-Defense penalty is applied in the ordered record above, on `PROVENANCE[hierophany]`
-  // (`stats_sequence.js`); the strip itself is `PROVENANCE[hierophanyAbilityStrip]`
+  // (`stats_sequence.js`), and so, since C01.M.c, are the Illusion and Magic Immunity clears
+  // (`d:hierophany:immunities`); the rest of the strip is `PROVENANCE[hierophanyAbilityStrip]`
   // (`stats_identity.js`). The calculator models only the landed outcome, so the strip is
   // unconditional when active.
   const hierophanyPresent = castMode && isCoM2

@@ -572,3 +572,6 @@ Per question:
      (`Calculator/cast_execution.js`, `curseRefusedByImmunity(permanent, ...)`), so Warlord
      Hierophany followed by Black Sleep or Shatter on an innately Magic-Immune target is refused
      (measured), where the engine's calculated read would admit it under the manifest's order.
+   - **C01.M.c (2026-09-23) put the first two on the calculated record**: `c:undead:immunities`
+     (modern, $0059FBD0) and `d:hierophany:immunities` (Warlord, the `NOEPIPHANY` block). The third
+     is F348's: the C02 handler still reads the permanent record.

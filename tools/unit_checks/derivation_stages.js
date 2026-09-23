@@ -1443,6 +1443,89 @@ function runCastExecutionChecks(ctx) {
     assert(innateState.calculated.units[0].invisibility,
       `${version}: yet the template field carries it through the recalculation`);
   }
+  // C01.M.c: modern Magic Immunity, the same shape as Invisibility above, plus the calculated-record
+  // reads modern curse admission makes. The fixtures run flat; the handler, the Undead immunity
+  // writes and the Hierophany clear on the native record are what no fixture can see.
+  for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    const supplied = baseUnitInput({ version, markedAbilities: { magicImmunity: true } });
+    const qualification = ctx.selectUnitCastExecution(supplied).qualification();
+    assertEqual(qualification.mode, 'flat',
+      `${version}: a marked Magic Immunity keeps the run flat until the [69] arm is reconstructed`);
+    assertEqual(JSON.stringify(qualification.cells.filter(cell => cell.status === 'unresolved')
+      .map(cell => cell.key)), JSON.stringify(['markedAbilities:magicImmunity']),
+      `${version}: and the one unresolved cell is the marked Magic Immunity`);
+    const program = ctx.buildUnitCastProgram(version);
+    const state = ctx.createCastState(version, program.prepare(supplied));
+    const request = ctx.unitCastRequests(supplied).find(item => item.key === 'magicImmunity');
+    assert(request, `${version}: a marked Magic Immunity states a cast request`);
+    assertEqual(request.context, 'combat', `${version}: [69] takes the combat arm`);
+    ctx.executeCastRequests(state, program, [request, { ...request, id: request.id + ':repeat' }]);
+    const admissions = state.events.filter(event => event.kind === 'admission');
+    assert(admissions[0].admitted && !admissions[1].admitted,
+      `${version}: an empty group-1 source admits once and the occupied source refuses the repeat`);
+    assert(state.persistent.units[0].CombatEnchantmentFlags.EncMagicImmunity
+      && !state.persistent.units[0].OverlandEnchantmentFlags.EncMagicImmunity,
+      `${version}: the cast writes the combat layer and only that layer`);
+    assert(state.calculated.units[0].EnchantmentFlags.EncMagicImmunity
+      && state.calculated.units[0].magicImmunity,
+      `${version}: recalculation folds the source into the aggregate and region c derives the field`);
+    const innate = baseUnitInput({ version, innateAbilities: { magicImmunity: true } });
+    assertEqual(ctx.unitCastRequests(innate).filter(item => item.key === 'magicImmunity').length, 0,
+      `${version}: the innate half is not a cast request`);
+    const innateState = ctx.createCastState(version, program.prepare(innate));
+    ctx.executeCastRequests(innateState, program, []);
+    assert(!innateState.calculated.units[0].EnchantmentFlags.EncMagicImmunity
+      && innateState.calculated.units[0].magicImmunity,
+      `${version}: the innate half never writes the flag, yet the template field carries it`);
+    // The Undead normalization's immunity writes land on the calculated record ($0059FBD0).
+    const undead = baseUnitInput({ version, markedAbilities: { undead: true } });
+    const undeadProgram = ctx.buildUnitCastProgram(version);
+    const undeadState = ctx.createCastState(version, undeadProgram.prepare(undead));
+    ctx.executeCastRequests(undeadState, undeadProgram, ctx.unitCastRequests(undead));
+    const undeadUnit = undeadState.calculated.units[0];
+    assert(undeadUnit.illusionImmunity && undeadUnit.deathImmunity && undeadUnit.coldImmunity,
+      `${version}: an admitted Undead leaves Illusion, Death and Cold Immunity on the calculated record`);
+    // The reader: `CombatSpellEffect`'s two guards over that record, with `spells.ini` rows.
+    const vertigo = { slot: 53, group: 13, illusion: true, nonmagic: false };
+    const mindStorm = { slot: 67, group: 14, illusion: true, nonmagic: false };
+    assert(ctx.modernCombatSpellEffectImmunityRefusal(undeadUnit, vertigo).refused,
+      `${version}: calculated Illusion Immunity refuses a group-13 Illusion spell ($5C9C43)`);
+    assert(!ctx.modernCombatSpellEffectImmunityRefusal({ magicImmunity: true }, mindStorm).refused,
+      `${version}: group 14 skips the Magic Immunity guard`);
+    assert(!ctx.modernCombatSpellEffectImmunityRefusal({ magicImmunity: true },
+      { slot: 53, group: 13, illusion: false, nonmagic: true }).refused,
+      `${version}: NonMagic skips the Magic Immunity guard`);
+    assert(!ctx.modernCombatSpellEffectImmunityRefusal({ magicImmunity: true, illusionImmunity: true },
+      { slot: 69, group: 1, illusion: true, nonmagic: false }).refused,
+      `${version}: a group-1 spell outside slots 5/68/89 never reaches the guards`);
+    let halted = false;
+    try { ctx.modernCombatSpellEffectImmunityRefusal({}, { slot: 53, group: 13, illusion: true }); }
+    catch (error) { halted = /nonmagic/.test(error.message); }
+    assert(halted, `${version}: a spell row that omits NonMagic halts rather than taking a default`);
+  }
+  // Warlord Hierophany clears calculated Magic and Illusion Immunity at its UnitCalc.CAS block, so
+  // the record a later curse admission reads carries the clear.
+  {
+    const version = 'com2_warlord_1.5.12.9';
+    const cursed = baseUnitInput({ version,
+      innateAbilities: { magicImmunity: true, illusionImmunity: true },
+      markedAbilities: { hierophany: true } });
+    assertEqual(ctx.selectUnitCastExecution(cursed).qualification().mode, 'cast',
+      `${version}: innate immunities under a marked Hierophany run native`);
+    const program = ctx.buildUnitCastProgram(version);
+    const uncursed = ctx.createCastState(version, program.prepare(cursed));
+    ctx.executeCastRequests(uncursed, program, []);
+    assert(uncursed.calculated.units[0].magicImmunity && uncursed.calculated.units[0].illusionImmunity,
+      `${version}: without the Hierophany request the calculated record carries both innate bits`);
+    const state = ctx.createCastState(version, program.prepare(cursed));
+    ctx.executeCastRequests(state, program, ctx.unitCastRequests(cursed));
+    const unit = state.calculated.units[0];
+    assert(!unit.magicImmunity && !unit.illusionImmunity,
+      `${version}: after it, d:hierophany:immunities has cleared both calculated bytes`);
+    assert(!ctx.modernCombatSpellEffectImmunityRefusal(unit,
+      { slot: 165, group: 13, illusion: false, nonmagic: false }).refused,
+      `${version}: so a Black Sleep admission reading that record is not refused`);
+  }
   // C10.b.M: [47] is overland-only in base CoM2 and combat-capable in Warlord.
   // Numeric fixtures cannot distinguish the two source layers after the merge.
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {

@@ -1299,7 +1299,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.magicImmunity':
-        'Keep, and the absence is the rule under test. The same strip assigns `magicImmunity: false` (stats_identity.js:974) on `combatAbilities` (stats.js:2259), the ability map the finished unit carries out of derivation (stats.js:2609), so the step that would set `u.effectiveDefense = 100` on a magic-immune target (combat_effects.js:469) finds no flag to read — its eligibility term is satisfied here, the ranged branch setting `magicImmunityEligible` from the magical ranged type at combat_effects.js:680. Hierophany is the live half, which the sweep measures: it is the fixture\'s other named candidate and is not reported inert.',
+        'Keep, and the absence is the rule under test. The same script block clears Magic Immunity, and since C01.M.c that clear is the record step `d:hierophany:immunities` (stats_sequence.js), at that block rank, from which the published ability set reads the field, so the step that would set `u.effectiveDefense = 100` on a magic-immune target (combat_effects.js:469) finds no flag to read — its eligibility term is satisfied here, the ranged branch setting `magicImmunityEligible` from the magical ranged type at combat_effects.js:680. Hierophany is the live half, which the sweep measures: it is the fixture\'s other named candidate and is not reported inert.',
     },
   },
 

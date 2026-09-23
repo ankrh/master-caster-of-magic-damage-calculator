@@ -951,16 +951,23 @@ function runNativeAbilityRecordChecks(ctx) {
   assertEqual(ctx.selectUnitCastExecution(dosInput).mode, 'cast',
     'an active DOS native ability selects cast execution');
 
-  // Marked Magic/Missile Immunity remains on the explicit flat path until its spell-request
-  // handlers are migrated. The selector must still preserve the marked ability through that
-  // path instead of silently treating the native-domain match as a qualified cast.
+  // Marked Magic Immunity remains on the explicit flat path. On the DOS builds its request is not
+  // constructed at all (C01.D); on the modern ones C01.M.c built the request and handler but left
+  // the cell unresolved on the unreconstructed [69] arm. Either way the selector must preserve the
+  // marked ability through the flat path instead of treating the domain match as a qualified cast.
   for (const version of ['mom_cp_1.60.00', 'com2_1.05.11']) {
     const markedInput = baseUnitInput({ version, markedAbilities: { magicImmunity: true } });
     const markedSelection = ctx.selectUnitCastExecution(markedInput);
     const markedQualification = markedSelection.qualification();
     assertEqual(markedSelection.mode, 'flat', `${version}: marked Magic Immunity keeps flat execution`);
-    assert(markedQualification.missing.includes('request-construction:markedAbilities:magicImmunity'),
-      `${version}: marked Magic Immunity exposes its unresolved request construction`);
+    if (version === 'com2_1.05.11') {
+      assert(markedQualification.cells.some(cell => cell.key === 'markedAbilities:magicImmunity'
+        && cell.status === 'unresolved'),
+        `${version}: marked Magic Immunity exposes its unresolved admission cell`);
+    } else {
+      assert(markedQualification.missing.includes('request-construction:markedAbilities:magicImmunity'),
+        `${version}: marked Magic Immunity exposes its unresolved request construction`);
+    }
     assert(ctx.deriveUnitStats(markedInput).abilities.magicImmunity,
       `${version}: flat execution preserves marked Magic Immunity`);
   }

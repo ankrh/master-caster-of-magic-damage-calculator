@@ -95,7 +95,7 @@ function baseStatSteps(ctx) {
     // dual-source, so the innate control seeds the record at `template` rank and only the
     // enchantment half is a write here (F252.4). Basilica's Paladin Magic Immunity is its
     // own earlier training write to the same field.
-    ...markedImmunitySteps(cardMarkedAbilities),
+    ...markedImmunitySteps(version, cardMarkedAbilities),
     ...permanentCastFlagSteps(version, cardMarkedAbilities, castMode),
     ...elementalCastSteps(version, cardMarkedAbilities),
     ...protectionCastSteps(version, cardMarkedAbilities),
@@ -2386,6 +2386,14 @@ function magicCalcScriptStatSteps(ctx) {
   // Native execution reads it off the record, where the admitted [257] overland store and then
   // OLSpell's permanent layer put it; the temporary flat path reads the card's mark (F279.5).
   const vampirismAt = u => (castMode ? !!u.EnchantmentFlags?.EncVampirism : vampirismActive);
+  // The Hierophany block's gate, `GETCOMBATENCHANTMENTFLAG(U,EncHierophany,0)` or
+  // `GETENCHANTMENTFLAG(U,EncHierophany,0)`: the native record's flags on the cast path, the card's
+  // mark on the temporary flat one. Shared by the block's Defense write and its immunity clears.
+  const hierophanyStandsAt = runCtx => isWarlord && (castMode
+    ? !!(runCtx.base.EnchantmentFlags?.EncHierophany
+      || runCtx.base.CombatEnchantmentFlags?.EncHierophany
+      || runCtx.base.OverlandEnchantmentFlags?.EncHierophany)
+    : !!(abilities && abilities.hierophany));
   // G07.a. The Exorcise value on the calculated Global attack flag record, or null where the record
   // carries the scripts' absent value 100: the native record's `AttackFlagsT` on the cast path, the
   // calculator's scalar on the flat one.
@@ -2863,12 +2871,18 @@ function magicCalcScriptStatSteps(ctx) {
       apply: u => { u.def -= roundTiesToEven(u.def / 10); } }),
     // PROVENANCE[hierophany]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:8:d2bbbf57ed3ded3bf92652f9
     statStep({ id: 'hierophany', phase: 'd', writes: ['def'],
-      when: (u, runCtx) => isWarlord && (castMode
-        ? !!(runCtx.base.EnchantmentFlags?.EncHierophany
-          || runCtx.base.CombatEnchantmentFlags?.EncHierophany
-          || runCtx.base.OverlandEnchantmentFlags?.EncHierophany)
-        : !!(abilities && abilities.hierophany)),
+      when: (u, runCtx) => hierophanyStandsAt(runCtx),
       apply: u => { u.def = Math.floor(u.def * 0.5); } }),
+    // C01.M.c. The same block's Illusion and Magic Immunity clears, on the calculated record at
+    // the block's own rank rather than on the published set after the chain, because modern curse
+    // admission reads those two calculated bytes (`CombatSpellEffect` $5C9C43, $5C9D2D): a cast
+    // attempted after a Hierophany-cursed recalculation meets the cleared bytes. The block's other
+    // clears still run after the chain in `applyHierophanyAbilityStrip`; F350 owns moving them.
+    // PROVENANCE[hierophany:immunities]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:17:d1926a1876a979ae4b5bb7b0
+    statStep({ id: 'hierophany:immunities', sourceId: 'hierophany', sourceLabel: 'Hierophany',
+      phase: 'd', writes: ['illusionImmunity', 'magicImmunity'],
+      when: (u, runCtx) => hierophanyStandsAt(runCtx),
+      apply: u => { u.illusionImmunity = false; u.magicImmunity = false; } }),
   ];
 }
 
