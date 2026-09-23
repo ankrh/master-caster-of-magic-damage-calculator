@@ -190,6 +190,7 @@ review gates exist only in `Calculator/BACKLOG.md`.
 | R5.2m | [`Combat.AmplifiedDamage.pas`](./Combat.AmplifiedDamage.pas); [`Combat.AmplifiedDamage.R5.2m.evidence.md`](./Combat.AmplifiedDamage.R5.2m.evidence.md) | Combat-only, non-stacking opposing-owner Amplifier predicate |
 | R9-G1a-R2 | [`Spells.CombatSummonUnit.pas`](./Spells.CombatSummonUnit.pas); [`R9-G1a-R2.evidence.md`](./R9-G1a-R2.evidence.md) | Complete combat-summon creation, identity writes, Demon Lord/Lesser Demon gate and script handoff; merged 2026-08-09 from independent Claude/Codex derivations and reciprocal byte review with no surviving disagreement |
 | Q31 | [`Q31.evidence.md`](./Q31.evidence.md) | Complete `@Units@IsChaosUnit`, `@Units@IsDeathUnit` and `@Units@ChaosChannel` (`$00594FE4..$0059511F`): the realm-plus-recovery predicate, one-based flag indexing, calculated-record proof, full caller set, and `BUG-Q31`; merged 2026-08-31 from independent Claude/GPT derivations and reciprocal review, both revising from a defect reading to the recovery reading |
+| F346 | [`F346.evidence.md`](./F346.evidence.md); [flow](./F346.flow.svg) | Complete `@Spells@ChaosChannelsEffect` `$005C4070..$005C4326` (one random base-overland CC mutation, exclusions, `CCRangedFBAllowed`), the spell-93 `ValidUnitSpellTarget` refusal set including `$0053E37E..$0053E40F`, and the `SpellEffect` order helper → `RecalculateUnit` → `OLSpell` hook; merged 2026-09-23 from independent Claude/GPT derivations and reciprocal review with no surviving disagreement |
 
 ## F250.2 modern cast-store reconciliation
 

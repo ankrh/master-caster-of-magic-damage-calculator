@@ -420,46 +420,36 @@ The dispatch is located, not reconstructed. In `Caster.exe` (identity: `Caster b
 `@Spells@CombatSpellEffect`. The Doom Mastery creation outcome is therefore written by the same
 routine as an overland or combat Chaos Channels cast, without either spell path's own targeting.
 
-`@Spells@ChaosChannelsEffect` is `$5C4070..$5C4326` (TD32 length `$2B6`, 181 instructions; locals
-`u`, `i`, `b`). Its body is unreconstructed. Its only non-runtime-check callee is `@System@Random`
-(`$5C4118`), so the outcome is selected at random; which outcomes, and from what, is not known.
+**The compiled half is answered by F346** (2026-09-23, Method B;
+`Caster binary/F346.evidence.md`), for both builds since they share `Caster.exe`. The filing's four
+questions (layer, single mutation and draw domain, exclusions, other writes) and the C04.M additions (the `$0053E37E..$0053E40F` admission body and the hook order),
+are answered there: the helper writes exactly one of `BaseUnits.OverlandEnchantmentFlags[33..35]`
+per call, chosen uniformly by redrawing `Random(3)` among the admissible outcomes (Flight excluded
+by base `flying`, Breath by base `firebreath > 0` or by base `ranged > 0` while
+`CCRangedFBAllowed = 0`), is a no-op when any of the three base overland flags is already set, and
+writes no other field; spell-93 admission refuses only base `Fantastic` (`SPTMustBeNormal`) and a
+set calculated CC flag (`SPTAlreadyHasBuff`, later and winning) with the shipped data; the overland
+cast runs the helper, then `RecalculateUnit`, then the `OverlandSpellEffect` (`OLSpell`) hook.
 
 The calculator's modern card offers `ccDefense`, `ccFlight` and `ccFireBreath` as three independent
 marks and forms `ChaosChannel(u)` from any of them (`Calculator/stats.js`, `chaosChannelFlag`). No
 Doom Mastery control exists.
 
-Leads, not proof: Warlord's creation hook sets all three base generic flags
-under Chaos' Blessing with Doom Mastery and still call the command afterwards
-(`CreateUnit.CAS~": Effect of Chaos' Blessing and/or Doom Mastery :"+1..+8 "%AND (HASGLOBAL(W,GEDoomMastery))" "APPLYCHAOSCHANNEL(U);"`),
-and Warlord's Chaos Channels cast hook, without Doom Mastery, sets the base unit's generic flag for each mutation already present in its overland layer
-(`OLSpell.CAS!NOTCHAOSCHANNELS!-13..-5 "IF (HASGLOBAL(W,GEDoomMastery) THEN {" "IF GETOLENCHANTMENTFLAG(TU,EncCCBreath,1)"`).
-Both suggest the helper writes a layer other than the generic flags, but neither shows which.
+Script leads, now read against F346: Warlord's creation hook sets all three base generic flags
+under Chaos' Blessing with Doom Mastery and still calls the command afterwards
+(`CreateUnit.CAS~": Effect of Chaos' Blessing and/or Doom Mastery :"+1..+8 "%AND (HASGLOBAL(W,GEDoomMastery))" "APPLYCHAOSCHANNEL(U);"`);
+the helper's no-op guard reads only the overland layer, so those generic flags do not suppress its
+draw. Warlord's Chaos Channels cast hook, without Doom Mastery, sets the base unit's generic flag
+for each mutation already present in its overland layer
+(`OLSpell.CAS!NOTCHAOSCHANNELS!-13..-5 "IF (HASGLOBAL(W,GEDoomMastery) THEN {" "IF GETOLENCHANTMENTFLAG(TU,EncCCBreath,1)"`);
+F346 places that hook after the helper's overland write.
 
-Missing proof: a Method B reconstruction of `$5C4070..$5C4326`, answering exactly:
+Still open, all outside the F346 extents:
 
-1. which flag layer or layers it writes (overland, generic or combat; base or current unit) and for
-   which of `EncCCBreath`/`EncCCFlight`/`EncCCArmor`;
-2. whether it writes exactly one mutation per call, and what the `Random` range selects among;
-3. whether any read of the unit record (existing mutation flags, Fire Breath, flight, unit kind,
-   material flags) excludes or redirects an outcome;
-4. whether it writes any other field (race, `Fantastic`, movement) directly rather than leaving
-   those to `RecalculateUnits`.
-
-Until then, whether the stated per-mutation marks reach the record Doom Mastery creates is an
-open question, not an equivalence.
-
-C04.M (2026-09-23) adds the cast path's own gaps. Both builds' `spells.ini` [93] is Chaos Channels,
-`SpellTypeGroup=5`, `CastingLocation=1`, with no `EnchantmentID`, so no generic enchantment store
-applies and the overland cast's only writer is the call at `$5C5049`. Its admission in
-`@Spelltargeting@ValidUnitSpellTarget` has two slot-93 arms. The first, `$0053DD31..$0053DD6C`,
-assigns `SPTMustBeNormal` when the permanent `BaseUnits.Fantastic` byte is set (`Caster binary/P2.1.raw.md`
-around `$0053DD5B`; inside the F264.1 extent). The second is a gate at `$0053E374` whose body
-`$0053E37E..$0053E40F` (145 bytes) `Caster binary/P2.1.reconstruction.md` records as an external
-fall-through, not reconstructed. The position of the `OverlandSpellEffect=OLSpell` hook call
-relative to `$5C5049` inside `@Spells@SpellEffect` is also unreconstructed; Warlord's
-`OLSpell.CAS!NOTCHAOSCHANNELS!` non-Doom-Mastery arm reads the overland layer, so its effect
-depends on that order and on question 1. A Method B packet for the helper should include the
-`$0053E37E..$0053E40F` body and the `SpellEffect` span from the slot-93 dispatch to the hook call.
+- whether `@Scripts@Run` recalculates the unit after the `APPLYCHAOSCHANNEL` call (`jmp $590B60`),
+  and the command-name dispatch into `$58BABF`;
+- runtime writers of `SpellTable[93].+$2C`/`+$5D` other than the INI loader;
+- the combat caller `$5CB1A1` in `@Spells@CombatSpellEffect`.
 
 ### D40. Modern Vertigo, Mind Storm and Warp Creature admission
 

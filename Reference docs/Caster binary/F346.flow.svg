@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 900" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <title>F346 — modern Chaos Channels: admission, writer, recalculation and hook order (CoM2 1.05.11 Caster.exe)</title>
+  <style>
+    .box { fill: #f5f7fb; stroke: #34495e; stroke-width: 1.2; }
+    .gate { fill: #fff8e6; stroke: #b7791f; stroke-width: 1.2; }
+    .write { fill: #e8f6ec; stroke: #2f855a; stroke-width: 1.4; }
+    .opaque { fill: #eeeeee; stroke: #777; stroke-dasharray: 4 3; }
+    .refuse { fill: #fdecec; stroke: #c53030; stroke-width: 1.2; }
+    .h { font-weight: 600; font-size: 14px; }
+    .s { font-size: 11.5px; fill: #333; }
+    .a { stroke: #34495e; stroke-width: 1.3; fill: none; marker-end: url(#ar); }
+    .ad { stroke: #777; stroke-width: 1.2; fill: none; stroke-dasharray: 5 4; marker-end: url(#ar); }
+  </style>
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#34495e"/></marker></defs>
+  <rect width="1100" height="900" fill="#ffffff"/>
+  <text x="20" y="28" class="h" font-size="17">F346 — Chaos Channels (spell 93) in CoM2 1.05.11 Caster.exe (shared by Warlord 1.5.12.9)</text>
+  <text x="20" y="48" class="s">Evidence: F346.evidence.md. Green = record write; amber = gate; red = refusal; grey dashed = opaque/not reconstructed. No calculator code changed.</text>
+
+  <!-- Admission column -->
+  <text x="20" y="84" class="h">1. Admission — @Spelltargeting@ValidUnitSpellTarget $53DB78</text>
+  <rect x="20" y="96" width="330" height="44" class="box"/>
+  <text x="30" y="114" class="s">Result := SPTValid ($53DB89)</text>
+  <text x="30" y="130" class="s">stg = SpellTable[93].+$2C = SpellTypeGroup = 5</text>
+  <rect x="20" y="152" width="330" height="44" class="refuse"/>
+  <text x="30" y="170" class="s">sp=$5D: BaseUnits.Fantastic → SPTMustBeNormal (−4)</text>
+  <text x="30" y="186" class="s">$53DD5B / $53DD65 (base Fantastic, not calculated)</text>
+  <rect x="20" y="208" width="330" height="44" class="opaque"/>
+  <text x="30" y="226" class="s">NonHero (+$5D) → SPTNoHeroes (−11), $53DF7B</text>
+  <text x="30" y="242" class="s">not reached: shipped [93] has no NonHero key</text>
+  <rect x="20" y="264" width="330" height="58" class="refuse"/>
+  <text x="30" y="282" class="s">sp=$5D: Units.EnchantmentFlags[33|35|34]</text>
+  <text x="30" y="298" class="s">→ SPTAlreadyHasBuff (−6), $53E408 (wins)</text>
+  <text x="30" y="314" class="s">reads the CALCULATED record ($53E3A2/$53E3D0/$53E3FE)</text>
+  <rect x="20" y="334" width="330" height="58" class="gate"/>
+  <text x="30" y="352" class="s">stg=5 disables: owner/enemy, type 15/16, generic</text>
+  <text x="30" y="368" class="s">duplicate (SpellIDToUnitEnchantment = −1), immunity</text>
+  <text x="30" y="384" class="s">block. flying/firebreath/ranged never tested here.</text>
+  <path d="M185,140 L185,152" class="a"/><path d="M185,196 L185,208" class="a"/><path d="M185,252 L185,264" class="a"/><path d="M185,322 L185,334" class="a"/>
+
+  <!-- Cast path column -->
+  <text x="390" y="84" class="h">2. Overland cast — @Spells@SpellEffect $5C47E4</text>
+  <rect x="390" y="96" width="330" height="58" class="box"/>
+  <text x="400" y="114" class="s">SpellHadEffect^ := True ($5C480D); Result := 0</text>
+  <text x="400" y="130" class="s">OverlandBaseCost; k := −1; TimeStop-gated</text>
+  <text x="400" y="146" class="s">Power Link pass ($5C48A8..$5C4A99)</text>
+  <rect x="390" y="166" width="330" height="44" class="gate"/>
+  <text x="400" y="184" class="s">k=−1 ($5C4A9F) → stg≠0 ($5C4AC8) → sp≠$2B</text>
+  <text x="400" y="200" class="s">→ stg∉{1,15} ($5C4D24) → sp=$5D ($5C503C)</text>
+  <rect x="390" y="222" width="330" height="36" class="write"/>
+  <text x="400" y="244" class="s">① ChaosChannelsEffect(SpellTargetUnit^)  $5C5049</text>
+  <rect x="390" y="270" width="330" height="52" class="box"/>
+  <text x="400" y="288" class="s">② RecalculateUnit(SpellTargetUnit^)  $5C5055</text>
+  <text x="400" y="304" class="s">→ RecalculateUnits(False, BU.+$4DC, +$4AC, +$4B0)</text>
+  <text x="400" y="318" class="s">at $5A8C63 (target's tile)</text>
+  <rect x="390" y="334" width="330" height="44" class="box"/>
+  <text x="400" y="352" class="s">③ 8× SetScriptNumVar: SP, W, SPELLTARGETCITY/PLANE/</text>
+  <text x="400" y="368" class="s">X/Y/UNIT/PLAYER ($5C84C2..$5C855E) — no outcome export</text>
+  <rect x="390" y="390" width="330" height="44" class="opaque"/>
+  <text x="400" y="408" class="s">④ RunScript(OverlandSpellEffectScript^ = 'OLSpell', DL=1)</text>
+  <text x="400" y="424" class="s">$5C856C — runs AFTER the write and the recalculation</text>
+  <path d="M555,154 L555,166" class="a"/><path d="M555,210 L555,222" class="a"/><path d="M555,258 L555,270" class="a"/><path d="M555,322 L555,334" class="a"/><path d="M555,378 L555,390" class="a"/>
+
+  <!-- Callers -->
+  <text x="760" y="84" class="h">Callers of $5C4070 (rel32 scan)</text>
+  <rect x="760" y="96" width="320" height="30" class="opaque"/>
+  <text x="770" y="115" class="s">$58BACA @Scripts@Run: APPLYCHAOSCHANNEL (Doom Mastery)</text>
+  <rect x="760" y="132" width="320" height="30" class="box"/>
+  <text x="770" y="151" class="s">$5C5049 @Spells@SpellEffect (overland cast, column 2)</text>
+  <rect x="760" y="168" width="320" height="30" class="opaque"/>
+  <text x="770" y="187" class="s">$5CB1A1 @Spells@CombatSpellEffect (out of scope)</text>
+  <text x="770" y="216" class="s">All three reach the same base-overland write: the helper</text>
+  <text x="770" y="231" class="s">takes only the unit index. The script caller jumps to</text>
+  <text x="770" y="246" class="s">$590B60 with no recalculation in the supplied bytes.</text>
+
+  <!-- Helper -->
+  <text x="20" y="470" class="h">3. Writer — @Spells@ChaosChannelsEffect $5C4070..$5C4326 (181 instructions, all exact)</text>
+  <rect x="20" y="482" width="330" height="58" class="gate"/>
+  <text x="30" y="500" class="s">Entry guards on BaseUnits.OverlandEnchantmentFlags:</text>
+  <text x="30" y="516" class="s">[35 Armor] $5C409D, [34 Flight] $5C40CF, [33 Breath] $5C4101</text>
+  <text x="30" y="532" class="s">any set → Exit, no write, no draw</text>
+  <rect x="20" y="552" width="330" height="44" class="box"/>
+  <text x="30" y="570" class="s">repeat b := True; i := Random(3) ($5C4118)</text>
+  <text x="30" y="586" class="s">0 → Armor, 1 → Flight, 2 → Breath</text>
+  <rect x="20" y="608" width="330" height="74" class="gate"/>
+  <text x="30" y="626" class="s">1: BU.flying ≠ 0 → reject ($5C41C7)</text>
+  <text x="30" y="642" class="s">2: BU.firebreath &gt; 0 → reject ($5C4234)</text>
+  <text x="30" y="658" class="s">2: BU.ranged &gt; 0 and CCRangedFBAllowed = 0 → reject</text>
+  <text x="30" y="674" class="s">   ($5C4266/$5C4275; MODDING.INI:439 = 0). Armor: never</text>
+  <rect x="20" y="694" width="330" height="30" class="box"/>
+  <text x="30" y="713" class="s">until b ($5C427E) — rejected draws are redrawn</text>
+  <rect x="20" y="736" width="330" height="58" class="write"/>
+  <text x="30" y="754" class="s">exactly one write, BaseUnits only, overland layer:</text>
+  <text x="30" y="770" class="s">+$58F Armor $5C42BE | +$58E Flight $5C42EC</text>
+  <text x="30" y="786" class="s">+$58D Breath $5C431A. No race/Fantastic/movement write.</text>
+  <path d="M185,540 L185,552" class="a"/><path d="M185,596 L185,608" class="a"/><path d="M185,682 L185,694" class="a"/><path d="M185,724 L185,736" class="a"/>
+  <path d="M20,709 C0,709 0,574 20,574" class="a"/>
+  <path d="M390,240 C360,240 370,500 350,500" class="ad"/>
+
+  <!-- Recalc join -->
+  <text x="390" y="470" class="h">4. Base write → calculated record (boundary-dependent)</text>
+  <rect x="390" y="482" width="690" height="92" class="opaque"/>
+  <text x="400" y="500" class="s">Existing Units.RecalculateUnits.pas (not re-derived here): Units[i] := BaseUnits[i], then for j := 1..100 (loop bound exact: $599B5C, $599C20..$599C27)</text>
+  <text x="400" y="516" class="s">Units.EnchantmentFlags[j] := EF or ItemEF or CombatEF or OverlandEF. So the BU bit reaches U.EnchantmentFlags[33..35] before the hook.</text>
+  <text x="400" y="532" class="s">Mutation packages then act on Units only: Breath $599EE8 (firebreath+4, race Chaos, Fantastic); Flight $59F330 (flying, race 18, Fantastic, moves ≥ 4);</text>
+  <text x="400" y="548" class="s">Armor $59F4A3 (defense +3, race 18, Fantastic).</text>
+  <text x="400" y="564" class="s">Admission −6 reads U.EF, so an admitted target never hits the helper's no-op exit; a CC bit in another base layer refuses admission anyway.</text>
+  <path d="M555,434 L555,482" class="ad"/>
+
+  <!-- Distribution -->
+  <text x="390" y="612" class="h">5. Outcome distribution (Random(3) uniform, independent)</text>
+  <rect x="390" y="624" width="690" height="110" class="box"/>
+  <text x="400" y="644" class="s">Admissible set A = {Armor} ∪ {Flight | BU.flying = 0} ∪ {Breath | BU.firebreath ≤ 0 and (BU.ranged ≤ 0 or CCRangedFBAllowed ≠ 0)}</text>
+  <text x="400" y="662" class="s">P(each outcome in A) = 1/|A|; expected draws 3/|A|.</text>
+  <text x="400" y="680" class="s">melee flier, no Fire Breath: Armor 1/2, Breath 1/2  |  non-flying ranged (shipped CCRangedFBAllowed=0): Armor 1/2, Flight 1/2</text>
+  <text x="400" y="698" class="s">flying ranged, or flying with Fire Breath: Armor 1  |  plain melee non-flier: 1/3 each</text>
+  <text x="400" y="716" class="s">Any BU overland CC flag already set: certain no-op (SpellHadEffect still True).</text>
+
+  <text x="20" y="840" class="h">Still open</text>
+  <text x="20" y="858" class="s">Runtime writers of SpellTable[93].+$2C/+$5D; INI object methods (opaque); whether OLSpell can read unit flags; @Scripts@Run after $590B60 (APPLYCHAOSCHANNEL recalculation);</text>
+  <text x="20" y="874" class="s">combat caller $5CB1A1; @System@Random body. None of these is scheduled for removal; no calculator path is touched by F346.</text>
+</svg>

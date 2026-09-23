@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F346** | Method B: modern `@Spells@ChaosChannelsEffect` with its spell-93 admission body and `OverlandSpellEffect` hook order. Unblocks E02.a, C04.M and C03.M. Category: binary reconstruction. |
 | 2 | **F347** | Method B: `ValidUnitSpellTarget` unit-target tail from `$0053E65A` and the output range of `$40495C`. Needed by C03.M and F348. Category: binary reconstruction. |
 | 3 | **E02.a** | Base CoM2 Doom Mastery starting-input boundary. |
 | 4 | **C04.M** | Chaos Channels/Black Channels and granted flags, modern. Exact cells/dependencies/acceptance in the filed plan. |
@@ -348,10 +347,6 @@ refusals 1-3, `.reviews/T06/REPORT.T06.md` refusal). No control states the resea
 stay on the flat path. Evaluate the options - an input stating the research, or a ruling that the
 fresh-unit starting-state convention excludes the end-of-turn pass - and what each moves, and
 present them for a decision. Implements nothing.
-
-## F346 — modern Chaos Channels writer, admission tail and hook order
-
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **binary reconstruction (Method B)**. CoM2 1.05.11 `Caster.exe`: `@Spells@ChaosChannelsEffect` `$5C4070..$5C4326` (181 instructions, calls `@System@Random`), the `ValidUnitSpellTarget` spell-93 body `$0053E37E..$0053E40F`, and the `@Spells@SpellEffect` span from the spell-93 dispatch at `$5C5049` to the `OverlandSpellEffect` hook call. One packet; it answers dossier D39's questions in `Reference docs/Engine verification evidence.md` (layer, single mutation and draw domain, exclusions, other writes, admission refusals, hook order). Unblocks E02.a, C04.M and, through C04.M, C03.M. Sources: `.reviews/E02.a/REPORT.E02.a.md`, `.reviews/C04.M/REPORT.C04.M.md`.
 
 ## F347 — `ValidUnitSpellTarget` target tail and the random routine range
 
