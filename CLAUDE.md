@@ -64,7 +64,7 @@ constants, and Warlord scripts may add to or overwrite the result.
 
 Every `TASKS.md` item is executed under this protocol, including items that move no numbers.
 
-Method A uses a Claude agent and a GPT agent for implementation and review. The preferred agents are Claude Opus 5 on medium effort and GPT-5.6 Sol on medium reasoning, while potentially using a more advanced model such as Fable 5.1 or GPT-6 Astra for the main coordinating agent.
+Method A uses a Claude agent and a GPT agent for implementation and review. The preferred agents are Claude Opus 5.5 on medium effort and GPT-5.6 Sol on medium reasoning, while potentially using a more advanced model such as Fable 5.1 or GPT-6 Astra for the main coordinating agent.
 
 Before launching another agent, read `AGENT_WORKFLOW.md` for the supported launch, output,
 resume and waiting procedures. The same procedures apply whichever model coordinates the task.
@@ -431,6 +431,9 @@ Generally, the calculator should assume that unit curses have succeeded their re
 A spell that can be cast in combat but not overland is modelled as a combat cast. The calculation
 always assumes tactical combat: an engine or script test of whether the battle is tactical combat is
 taken as true.
+
+Doom Mastery is assumed absent: an engine or script test of whether a wizard has Doom Mastery is
+taken as false.
 
 A grant made when a unit is built in a city assumes that city could build it. Fantastic units
 cannot be built in a city. A racial building cannot reach a unit of another race. A generic unit is
