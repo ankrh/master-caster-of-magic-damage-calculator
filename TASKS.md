@@ -33,7 +33,6 @@ does not lift that pause.
 | 50 | **C03.M** | mental/Warp curses, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 52 | **C10.d.M** | Mystic Surge. Exact cells/dependencies/acceptance in the filed plan. |
 | 53 | **F314** | The four-plus near-identical DOS cast-handler loops in `cast_execution.js` become one. Needs the C10 group closed. |
-| 54 | **F332** | The Warlord overland cast keys get one home in `cast_execution.js` instead of two. Category: other. |
 | 55 | **F333** | The modern group-1 cast admission check becomes one shared helper. Category: other. |
 | 56 | **F337** | Undead is only an innate property: the Enchantments Undead control and its `undead:cast` request path are retired. Category: faithfulness. |
 | 57 | **F313** | Locate the Haste cast's own store, both engine families. |
@@ -236,14 +235,6 @@ Magic/Illusions guards. Retain the evidenced per-version continuation. First det
 F325's opaque calls affect any calculator-modelled state; preserve only evidenced effects. Use
 `Reference docs/DOS reconstructed/F325.evidence.md` and the reviewed Method-B artifacts under
 `.derivations/` and `.reviews/F325/`.
-
-## F332 — one home for the Warlord overland cast keys
-
-Approved 2026-09-22 from C06.M.d. Category: other. `Calculator/cast_execution.js` states which
-Warlord keys are overland casts twice: the `overlandRequested` list in the native preparation
-(about `:3058`) and `modernOverlandCastKey` (about `:1341`). A key added to only one of them makes
-the fixtures throw (reported by the C06.M.d agent). Re-derive both sites and every reader, then
-derive one from the other or from a single table. No behaviour change.
 
 ## F333 — shared modern group-1 admission helper
 

@@ -909,8 +909,6 @@ const DOS_C09B_LIFE_CAST_KEYS = Object.freeze(['lionheart', 'endurance']);
 const COM1_ONLY_C09B_CAST_KEYS = Object.freeze(['endurance']);
 // Both modern builds compile both blocks; only their casting arms differ.
 const MODERN_C09B_LIFE_CAST_KEYS = Object.freeze(['lionheart', 'endurance']);
-// The one of the two whose record is overland-only, and so the one installed as an overland cast.
-const MODERN_C09B_OVERLAND_CAST_KEYS = Object.freeze(['endurance']);
 // Both modern builds ship identical [123] and [141] rows, so the runtime pair is shared by the
 // two arms of the spell table rather than restated inside the Warlord one.
 const C09B_MODERN_SPELLS = Object.freeze({
@@ -1377,22 +1375,13 @@ function modernC02Evidence(version) {
 // Whether this build casts this key on the overland arm. C09.c.M is why this is a function of the
 // version as well as the key: base CoM2's Land Linking is overland-only while Warlord's Nature
 // Link, the same calc key, admits the combat arm.
+//
+// F332. The answer is the build's own record in `modernSpellTable` — `CastingLocation=1`, the
+// value `installOverlandHandler` re-asserts — and no key list restates it. A key the build ships
+// no record for is not an overland cast of that build.
 function modernOverlandCastKey(version, key) {
   if (!isModernVersion(version)) return false;
-  if (version === 'com2_1.05.11' && key === 'bloodLust') return true;
-  // C06.M.d. Warlord [257] is `CastingLocation=1`, overland only; base CoM2 has no such record.
-  if (isWarlordVersion(version) && key === 'vampirism') return true;
-  if (['sanctify', 'spiritLink', 'transmuteEquipment', 'endurance'].includes(key)) {
-    return true;
-  }
-  // C12.M. Destiny/Apotheosis [229] and Rebuild [338] are `CastingLocation=1` in every build
-  // that ships them; the arm is read off the record.
-  if (C12_MODERN_SPELLS[version]?.[key]) return C12_MODERN_SPELLS[version][key].location === 1;
-  // The arm is the record's own `CastingLocation`, read from the record rather than restated in a
-  // second list: base CoM2's [16] is `1`, overland only; Warlord's is `2`, which admits combat.
-  const record = C09C_MODERN_SPELLS[version]?.[key];
-  const c10Record = C10B_MODERN_SPELLS[version]?.[key] || C10C_MODERN_SPELLS[version]?.[key];
-  return !!(record || c10Record) && (record || c10Record).location === 1;
+  return modernSpellTable(version)[key]?.location === 1;
 }
 // CoM2's shipped [179] is the overland group-1 EncBloodLust spell. Warlord disables that row
 // and casts [237] Frenzy instead; keep the records separate because their native flags differ.
@@ -2122,6 +2111,50 @@ function warlordC14bEvidence(key) {
 // Life's `COSpell.CAS` arm, the neutral-lair Cosmic Chessboard buff (`EnterCombat.CAS`) and a
 // Mystic Surge draw (`SpellMysticSurge.CAS`, C10.d.M).
 const C15_WARLORD_DIVINE_PROTECTION = Object.freeze({ slot: 278, group: 15, enchantment: 86, location: 0 });
+// One build's `spells.ini` rows for the modern casts this file executes: the native program's
+// `template.spells`, and the one home of each key's `CastingLocation` (`modernOverlandCastKey`
+// reads the arm off it). A fresh object per call, as the program literal it replaced was.
+function modernSpellTable(version) {
+  if (!isModernVersion(version)) {
+    throw new Error(`modernSpellTable: ${version} is not a modern build; only CoM2 1.05.11 and `
+      + 'Warlord 1.5.12.9 ship a spells.ini (Calculator/cast_execution.js)');
+  }
+  return isWarlordVersion(version)
+    // C09.b.M. Endurance [123] and Lionheart [141] are shipped identically by both modern
+    // builds, so the pair joins each arm rather than being restated in the Warlord one.
+    ? { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}), ...(C10B_MODERN_SPELLS[version] || {}), ...(C10C_MODERN_SPELLS[version] || {}),
+      // C02.M. Per build, because the two files ship different Shatter records.
+      ...(C02_MODERN_SPELLS[version] || {}),
+      // C10.a.M. Per build too, because the two files tune [77]'s CastingLocation apart.
+      ...(C10A_MODERN_SPELLS[version] || {}),
+      bloodLust: C06_WARLORD_FRENZY_SPELL,
+      revenant: C06_WARLORD_REVENANT_SPELL,
+      vampirism: C06_WARLORD_VAMPIRISM_SPELL,
+      sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 },
+      spiritLink: { slot: 344, group: 1, enchantment: 95, location: 1 },
+      // C12.M. Apotheosis [229] and Rebuild [338].
+      ...C12_MODERN_SPELLS[version],
+      rust: { slot: 88, group: 16, enchantment: 83, location: 255 },
+      // C11.M. Both rows are read straight off the shipped `spells.ini`, and each handler
+      // re-asserts them before admitting, so a re-tuned record halts rather than silently
+      // taking a gate it no longer matches.
+      insulation: { slot: 252, group: 1, enchantment: 76, location: 0 },
+      transmuteEquipment: { slot: 264, group: 15, enchantment: 69, location: 1 },
+      // C14.a. [255], [253] and [280], read off the shipped `spells.ini`.
+      ...C14A_WARLORD_SPELLS,
+      // C14.b. [240], [244] and [246], likewise.
+      ...C14B_WARLORD_SPELLS,
+      // C15. [278], likewise.
+      divineProtection: C15_WARLORD_DIVINE_PROTECTION }
+    // C09.c.M. The [16] row is not shared between the arms as [123]/[141] are: the two
+    // builds ship different names and different casting locations for it.
+    : { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}), ...(C10B_MODERN_SPELLS[version] || {}), ...(C10C_MODERN_SPELLS[version] || {}),
+      bloodLust: C06_BASE_BLOOD_LUST_SPELL,
+      // C12.M. Destiny [229].
+      ...C12_MODERN_SPELLS[version],
+      ...(C02_MODERN_SPELLS[version] || {}),
+      ...(C10A_MODERN_SPELLS[version] || {}) };
+}
 function warlordC15KeyInScope(version, source, key) {
   // An enchantment-drawer control with no innate half: no `units_warlord.js` row carries it.
   return isWarlordVersion(version) && source === 'markedAbilities' && key === 'divineProtection';
@@ -3826,17 +3859,10 @@ function buildUnitCastProgram(version) {
       if (modern) {
         // Explicit overland/combat starting context; F273.1e does not prove a template
         // incombat zero (NewUnit's noncombat branch retains that byte).
-        // C09.b.M: the overland starting context is no longer Warlord's alone. Endurance is
-        // `spells.ini` [123] `CastingLocation=1` in *both* modern builds, so a base CoM2 card
-        // marking it opens overland too. The other four stay Warlord-scoped because base CoM2
-        // ships no record for any of them.
-        // C09.c.M: base CoM2's Land Linking joins them, and Warlord's Nature Link deliberately
-        // does not — `modernOverlandCastKey` is the one home for that per-build split.
-        const overlandRequested = [
-          ...(isWarlordVersion(version)
-            ? ['sanctify', 'spiritLink', 'transmuteEquipment', 'vampirism'] : []),
-          'endurance', 'landLinking', 'focusMagic', 'spellLock', 'bloodLust', 'destiny', 'rebuild',
-        ].some(key => modernOverlandCastKey(version, key) && value.markedAbilities?.[key]);
+        // Any marked key whose record in this build's table is overland-only opens overland;
+        // `modernOverlandCastKey` is the one home for which keys those are (F332).
+        const overlandRequested = Object.keys(value.markedAbilities || {})
+          .some(key => value.markedAbilities[key] && modernOverlandCastKey(version, key));
         const record = { ...seed,
           atk: Math.max(0, parseInt(value.atk) || 0),
           def: Math.max(0, parseInt(value.def) || 0),
@@ -3957,41 +3983,7 @@ function buildUnitCastProgram(version) {
             requiredCastField(record, field, 'persistent modern rage record');
           }
         }
-        return { template: { seed, spells: isWarlordVersion(version)
-          // C09.b.M. Endurance [123] and Lionheart [141] are shipped identically by both modern
-          // builds, so the pair joins each arm rather than being restated in the Warlord one.
-          ? { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}), ...(C10B_MODERN_SPELLS[version] || {}), ...(C10C_MODERN_SPELLS[version] || {}),
-            // C02.M. Per build, because the two files ship different Shatter records.
-            ...(C02_MODERN_SPELLS[version] || {}),
-            // C10.a.M. Per build too, because the two files tune [77]'s CastingLocation apart.
-            ...(C10A_MODERN_SPELLS[version] || {}),
-            bloodLust: C06_WARLORD_FRENZY_SPELL,
-            revenant: C06_WARLORD_REVENANT_SPELL,
-            vampirism: C06_WARLORD_VAMPIRISM_SPELL,
-            sanctify: { slot: 138, group: 1, enchantment: 42, location: 1 },
-            spiritLink: { slot: 344, group: 1, enchantment: 95, location: 1 },
-            // C12.M. Apotheosis [229] and Rebuild [338].
-            ...C12_MODERN_SPELLS[version],
-            rust: { slot: 88, group: 16, enchantment: 83, location: 255 },
-            // C11.M. Both rows are read straight off the shipped `spells.ini`, and each handler
-            // re-asserts them before admitting, so a re-tuned record halts rather than silently
-            // taking a gate it no longer matches.
-            insulation: { slot: 252, group: 1, enchantment: 76, location: 0 },
-            transmuteEquipment: { slot: 264, group: 15, enchantment: 69, location: 1 },
-            // C14.a. [255], [253] and [280], read off the shipped `spells.ini`.
-            ...C14A_WARLORD_SPELLS,
-            // C14.b. [240], [244] and [246], likewise.
-            ...C14B_WARLORD_SPELLS,
-            // C15. [278], likewise.
-            divineProtection: C15_WARLORD_DIVINE_PROTECTION }
-          // C09.c.M. The [16] row is not shared between the arms as [123]/[141] are: the two
-          // builds ship different names and different casting locations for it.
-          : { ...C09B_MODERN_SPELLS, ...C01_MODERN_SPELLS, ...(C09C_MODERN_SPELLS[version] || {}), ...(C10B_MODERN_SPELLS[version] || {}), ...(C10C_MODERN_SPELLS[version] || {}),
-            bloodLust: C06_BASE_BLOOD_LUST_SPELL,
-            // C12.M. Destiny [229].
-            ...C12_MODERN_SPELLS[version],
-            ...(C02_MODERN_SPELLS[version] || {}),
-            ...(C10A_MODERN_SPELLS[version] || {}) } },
+        return { template: { seed, spells: modernSpellTable(version) },
           persistent: { units: [record] }, calculated: { units: [{}] },
           external: { modeledUnitCount: 1, holyArms: !!value.markedAbilities?.holyArms,
             isCombat: record.incombat, caster: 0, enemyCaster: 1, target: 1 } };
@@ -4424,7 +4416,8 @@ function buildUnitCastProgram(version) {
     // the flag merges into the selector-0 aggregate its region-c consumer reads. Slot 123 is not
     // one of the slots the overland continuation tests for specially (229 and 168), so it takes
     // the ordinary single `$5C5032` recalculation, as slots 344 and 264 do.
-    for (const key of MODERN_C09B_OVERLAND_CAST_KEYS) {
+    for (const key of MODERN_C09B_LIFE_CAST_KEYS) {
+      if (!modernOverlandCastKey(version, key)) continue;
       const spell = C09B_MODERN_SPELLS[key];
       const field = unitEnchantmentFieldFor(key, version);
       const sourceStep = lifeBuffCastSteps(version, { [key]: true })
@@ -5428,7 +5421,7 @@ function buildUnitCastProgram(version) {
     const lifeKeys = (modern ? MODERN_C09B_LIFE_CAST_KEYS : DOS_C09B_LIFE_CAST_KEYS)
       .filter(key => (modern ? modernC09bKeyInScope : dosC09bKeyInScope)(version, 'markedAbilities', key))
       // Modern Endurance is the overland handler installed above; do not install it twice.
-      .filter(key => !(modern && MODERN_C09B_OVERLAND_CAST_KEYS.includes(key)));
+      .filter(key => !(modern && modernOverlandCastKey(version, key)));
     const lifeMarked = Object.fromEntries(lifeKeys.map(key => [key, true]));
     for (const sourceStep of lifeBuffCastSteps(version, lifeMarked)) {
       const key = sourceStep.sourceId;
