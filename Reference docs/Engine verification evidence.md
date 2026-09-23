@@ -399,3 +399,51 @@ added: this task accepts an evidence home for the missing fact and makes no bina
 
 The hero-excluded reasons in `Calculator/presets_buildings_and_machines.js` preserve the
 calculator's current results; they do not turn these missing equivalences into game evidence.
+
+### D39. Base CoM2 Doom Mastery creation mutation (`APPLYCHAOSCHANNEL`)
+
+Filed 2026-09-23 out of E02.a. CoM2 1.05.11 base; the Warlord call sites below are leads only.
+
+The script half is established. Base CoM2's creation hook, run per city-built unit with `W` the
+city owner, reads
+`Reference docs/Script source/CoM2 1.05.11 base/CreateUnit.CAS~"IF HASGLOBAL(W,GEDoomMastery)"`:
+`IF HASGLOBAL(W,GEDoomMastery) THEN { APPLYCHAOSCHANNEL U;}`. It sits after the Alchemy and
+Philosopher's Stone/Alchemist's Guild material writes and before the Altar of Battle/War
+College/Barracks `ALevel` block. The command's only argument is the unit; `Scripts.TXT` documents it
+as "Applies the effect of the Chaos Channels spell to the unit U."
+
+The dispatch is located, not reconstructed. In `Caster.exe` (identity: `Caster binary/README.md`),
+`@Scripts@Run` (`$58A400..$590CF0`) evaluates one integer argument through `@Scripts@GetIntVal`
+(`call $583B34` at `$58BABF`) and passes it directly to `@Spells@ChaosChannelsEffect`
+(`call $5C4070` at `$58BACA`). A whole-code rel32 scan finds exactly three callers of that routine:
+`$58BACA` (the script command), `$5C5049` in `@Spells@SpellEffect` and `$5CB1A1` in
+`@Spells@CombatSpellEffect`. The Doom Mastery creation outcome is therefore written by the same
+routine as an overland or combat Chaos Channels cast, without either spell path's own targeting.
+
+`@Spells@ChaosChannelsEffect` is `$5C4070..$5C4326` (TD32 length `$2B6`, 181 instructions; locals
+`u`, `i`, `b`). Its body is unreconstructed. Its only non-runtime-check callee is `@System@Random`
+(`$5C4118`), so the outcome is selected at random; which outcomes, and from what, is not known.
+
+The calculator's modern card offers `ccDefense`, `ccFlight` and `ccFireBreath` as three independent
+marks and forms `ChaosChannel(u)` from any of them (`Calculator/stats.js`, `chaosChannelFlag`). No
+Doom Mastery control exists.
+
+Leads, not proof: Warlord's creation hook sets all three base generic flags
+under Chaos' Blessing with Doom Mastery and still call the command afterwards
+(`CreateUnit.CAS~": Effect of Chaos' Blessing and/or Doom Mastery :"+1..+8 "%AND (HASGLOBAL(W,GEDoomMastery))" "APPLYCHAOSCHANNEL(U);"`),
+and Warlord's Chaos Channels cast hook, without Doom Mastery, sets the base unit's generic flag for each mutation already present in its overland layer
+(`OLSpell.CAS!NOTCHAOSCHANNELS!-13..-5 "IF (HASGLOBAL(W,GEDoomMastery) THEN {" "IF GETOLENCHANTMENTFLAG(TU,EncCCBreath,1)"`).
+Both suggest the helper writes a layer other than the generic flags, but neither shows which.
+
+Missing proof: a Method B reconstruction of `$5C4070..$5C4326`, answering exactly:
+
+1. which flag layer or layers it writes (overland, generic or combat; base or current unit) and for
+   which of `EncCCBreath`/`EncCCFlight`/`EncCCArmor`;
+2. whether it writes exactly one mutation per call, and what the `Random` range selects among;
+3. whether any read of the unit record (existing mutation flags, Fire Breath, flight, unit kind,
+   material flags) excludes or redirects an outcome;
+4. whether it writes any other field (race, `Fantastic`, movement) directly rather than leaving
+   those to `RecalculateUnits`.
+
+Until then, whether the stated per-mutation marks reach the record Doom Mastery creates is an
+open question, not an equivalence.
