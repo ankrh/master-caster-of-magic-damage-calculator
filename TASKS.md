@@ -31,7 +31,6 @@ does not lift that pause.
 | 48 | **E02.a** | Base CoM2 Doom Mastery starting-input boundary. |
 | 49 | **C04.M** | Chaos Channels/Black Channels and granted flags, modern. Exact cells/dependencies/acceptance in the filed plan. |
 | 50 | **C03.M** | mental/Warp curses, modern. Exact cells/dependencies/acceptance in the filed plan. |
-| 51 | **E02.b** | Modern Mystic Surge starting-input boundary. |
 | 52 | **C10.d.M** | Mystic Surge. Exact cells/dependencies/acceptance in the filed plan. |
 | 53 | **F314** | The four-plus near-identical DOS cast-handler loops in `cast_execution.js` become one. Needs the C10 group closed. |
 | 54 | **F332** | The Warlord overland cast keys get one home in `cast_execution.js` instead of two. Category: other. |
@@ -418,7 +417,7 @@ unified; until then each new row names the copy it adds rather than refactoring 
 
 The priority rows individually file the 97 approved IDs plus nine bounded late-hero
 subparts. **Category: faithfulness** for every B/N/T/C/G/H row, including the `.Dh`/`.Mh`
-closures; **documentation** for E01; **decision** for E02.a, E02.b and E02.c; **other** for
+closures; **documentation** for E01; **decision** for E02.a and E02.c; **other** for
 U02. Each is one prompt. Its exact cells, source family, dependencies and acceptance
 are the matching individual/group/closure rows in the
 [migration plan](Reference%20docs/F279.4.migration-plan.md#individual-approved-execution-rows)
