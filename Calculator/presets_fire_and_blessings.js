@@ -815,7 +815,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.200, sdDmgToB: 0.424 },
   },
   ccFlightRefusedOnRosterFlyerCoM2: {
-    desc: 'C04.M, base CoM2, roster Draconian Spearmen (template 66, `UNITS.INI` Flying=Yes). The Flight outcome acts as if unchecked (user ruling 2026-09-23), which is the helper’s own exclusion on `BaseUnits.flying` (F346 $005C41C7; the byte LoadUnitsINI loads from Flying, F273.1e +$BC). The unit stays a normal Draconian and Warp Reality charges -20%, so the card deals exactly what it deals with Chaos Channels unchecked: 1.800 (measured). Admitted, the unit would be Chaos and exempt: 5.392.',
+    desc: 'C04.M, base CoM2, roster Draconian Spearmen (template 66, `UNITS.INI` Flying=Yes, so the roster locks the Flying control on). The Flight outcome acts as if unchecked (user ruling 2026-09-23), which is the helper’s own exclusion on `BaseUnits.flying` (F346 $005C41C7; the byte LoadUnitsINI loads from Flying, F273.1e +$BC). The unit stays a normal Draconian and Warp Reality charges -20%, so the card deals exactly what it deals with Chaos Channels unchecked: 1.800 (measured). Admitted, the unit would be Chaos and exempt: 5.392.',
     version: V_COM2, aUnitName: 'Draconian Spearmen',
     a: { abilities: { ccFlight: true } },
     b: { race: 'Barbarian', hp:10 },

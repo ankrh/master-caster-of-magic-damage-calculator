@@ -686,10 +686,10 @@ definePresets({
     b: { race: 'Barbarian', def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
-  magicImmunityCastGatesMindStormFlatCoM2: {
-    desc: 'C01.M.c. The cast half of Magic Immunity still refuses a curse on the flat path, which F279.5 removes. The marked Charm of Life keeps this card flat: its cell is G05\'s and still unqualified, so the whole run takes the flat path. C03.M qualified Mind Storm on a Magic-Immune target, which is why the card needs a second reason: without Charm of Life it runs native, where the target tail\'s T9 refuses Mind Storm on the calculated byte for the same 10.000 (magicImmunityGatesMindStorm is the numeric witness of T9 for this row). On the flat path `debuffs:mindStorm:cast` ranks ahead of region c, so the field is not yet derived; `curseRefusedByImmunity` reads the EncMagicImmunity carrier the immunities-rank write left, the way it reads True Sight. Charm of Life raises only the attacker\'s HP. Melee 10 at 100% against defense 0 stays 10.000; read the field alone and Mind Storm lands for melee 7: 7.000.',
+  magicImmunityCastGatesMindStormCoM2: {
+    desc: 'C03.M. A cast Magic Immunity alone refuses Mind Storm natively. The [69] request is admitted (no permanent byte), region c writes the calculated magicimmunity, and the target tail T9 refuses Mind Storm [67] on that calculated byte; `$5C9D2D` skips group 14. magicImmunityGatesMindStorm is the innate-immunity counterpart. Melee 10 at 100% against defense 0 stays 10.000; if Mind Storm landed, melee 7: 7.000.',
     version: V_COM2,
-    a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { enchantment_magicImmunity: true, mindStorm: true, charmOfLife: true } },
+    a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { enchantment_magicImmunity: true, mindStorm: true } },
     b: { race: 'Barbarian', def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },

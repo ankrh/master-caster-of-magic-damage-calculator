@@ -67,7 +67,7 @@ There are **225 definition rows** (49 ability, 176 enchantment), with **210 dist
 | ability:rage | Rage | rage → rage | bool | W | innate: base Rage |
 | ability:clergy | Clergy | clergy → clergy | bool | W | innate: base Clergy |
 | ability:sailing | Sailing | sailing → sailing | bool | W | innate: base Sailing |
-| ability:flying | Flying | flying → flying | bool | W | innate: base Flying |
+| ability:flying | Flying | flying → flying | bool | C2,W | innate: base Flying |
 | ability:sapiens | Sapiens | sapiens → sapiens | bool | W | innate: base Sapiens |
 | enchantment:combatSummoned | Combat Summoned | combatSummoned → combatSummoned | bool | All | battlefield: Combat Summoned |
 | enchantment:resistanceToAll | Received res. to all | enchantment_resistanceToAll → resistanceToAll | num | All | battlefield: Received res. to all |

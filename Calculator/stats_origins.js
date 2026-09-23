@@ -599,7 +599,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
       producers: ['step:immunities:guardianWind:cast'] },
   ],
   flying: [
-    { origin: 'template', versions: SCOPE_WARLORD,
+    { origin: 'template', versions: SCOPE_MODERN,
       producers: ['control'] },
     { origin: 'training', versions: SCOPE_WARLORD,
       producers: ['step:training:temporalDrive'] },

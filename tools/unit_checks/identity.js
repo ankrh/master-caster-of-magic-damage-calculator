@@ -1154,9 +1154,10 @@ function runNativeAbilityRecordChecks(ctx) {
   assert(conflictResult.castExecution.qualification.cells.some(cell => cell.reason.includes('Custom19')),
     'Warlord Mechanical and Clergy conflict is reported as a native scalar collision');
   // N06.b: modern movement/combat template fields must use native preparation and survive the
-  // persistent/calculated record copy. Merging is the CoM2 and Warlord field; the other four are Warlord-only.
+  // persistent/calculated record copy. Merging and Flying are CoM2 and Warlord fields; the other three are Warlord-only.
   for (const testCase of [
     { version: 'com2_1.05.11', key: 'merging' },
+    { version: 'com2_1.05.11', key: 'flying' },
     { version: 'com2_warlord_1.5.12.9', key: 'amplifier' },
     { version: 'com2_warlord_1.5.12.9', key: 'bloodSucker' },
     { version: 'com2_warlord_1.5.12.9', key: 'flying' },

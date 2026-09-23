@@ -1013,7 +1013,7 @@ const POSITIONED_GRANT_WRITES = [
   // (F244.3e). `haste` and `illusionImmunity` have a control of their own whose mark reaches the
   // record its own way — Haste is a cast enchantment with no `template` row, so
   // `buffs:haste:cast` carries it, while Illusion Immunity is a template ability and its seed
-  // does; `flying` is a Warlord-only template ability, and `energyWeaponry` has no control at all,
+  // does; `flying` is a template ability, and `energyWeaponry` has no control at all,
   // so the step is its one source.
   // **`haste` is no longer on this list**, and its removal is the one thing C10 did here that its
   // C01/C02 siblings could not do for theirs. C10.a.D moved the DOS half onto
@@ -1572,6 +1572,8 @@ function curseRefusedByImmunity(record, key, version, eyeOfHeaven) {
   // admission does not ask this function: the engine's refusal reads the calculated
   // `magicimmunity` byte, after the region-d Hierophany clear, and
   // `modernUnitCurseImmunityRefusal` (`cast_execution.js`) is that read for the C02 curses.
+  // No fixture witnesses this carrier term: its claim was retired 2026-09-24 (user decision),
+  // since F279.5 deletes the flat path it serves.
   const magicImmune = !!record.magicImmunity || (isModernVersion(version)
     && !!(record.EnchantmentFlags?.EncMagicImmunity
       || record.CombatEnchantmentFlags?.EncMagicImmunity
