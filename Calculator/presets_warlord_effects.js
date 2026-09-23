@@ -235,7 +235,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.mindStorm':
-        'Keep, and the absence is the rule under test. `mindStorm` is one of the two members of ILLUSION_IMMUNITY_GATED_CURSES (stats_identity.js), which `curseRefusedByImmunity` refuses whenever `illusionImmunity`, `trueSight` or Warlord\'s Eye of Heaven stands. The first two are record fields read at the refusing step\'s own rank (`illusionImmunity` from the template seed, `trueSight` from `buffs:trueSight:cast`); Eye of Heaven stays a constant because it is a `nonRecord` key. So `debuffs:mindStorm:cast` never writes the flag and the -3 melee never lands. Illusion Immunity is the live half — ablating it drops the melee to 7.',
+        'Keep, and the absence is the rule under test. `mindStorm` is one of the two members of ILLUSION_IMMUNITY_GATED_CURSES (stats_identity.js), which `curseRefusedByImmunity` refuses whenever `illusionImmunity`, `trueSight` or Warlord\'s Eye of Heaven stands. That is the flat path\'s gate; since C03.M this card runs native, where the admission asks `CombatSpellEffect`\'s Illusion guard ($5C9C43) of the calculated record, so the handler refuses and the -3 melee never lands. Illusion Immunity is the live half — ablating it drops the melee to 7.',
     },
   },
   illusionImmunityGatesVertigo: {
@@ -246,7 +246,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.vertigo':
-        'Keep, and the absence is the rule under test. `vertigo` is the other member of ILLUSION_IMMUNITY_GATED_CURSES (stats_identity.js), so `curseRefusedByImmunity`\'s Illusion arm refuses `debuffs:vertigo:cast`, the flag is never written and the -25% To Hit never lands. Illusion Immunity is the live half — ablating it drops the hit chance to 75% and the total to 7.5.',
+        'Keep, and the absence is the rule under test. `vertigo` is the other member of ILLUSION_IMMUNITY_GATED_CURSES (stats_identity.js), so `curseRefusedByImmunity`\'s Illusion arm refuses it on the flat path; since C03.M this card runs native and `CombatSpellEffect`\'s Illusion guard ($5C9C43) refuses the admission instead, so the -25% To Hit never lands. Illusion Immunity is the live half — ablating it drops the hit chance to 75% and the total to 7.5.',
     },
   },
   magicImmunityGatesNausea: {
