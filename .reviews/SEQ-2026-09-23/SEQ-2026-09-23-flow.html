@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sequence 2026-09-23 flow</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5d6570;--card:#fff;--line:#d8d4cc;--native:#1f6f4a;--nativebg:#e5f3ec;--flat:#a33b2b;--flatbg:#fbe9e5;--block:#8a5a00;--blockbg:#fdf1d8;--refac:#2d4f9a;--refacbg:#e6ecf9}
+@media (prefers-color-scheme:dark){:root{--bg:#16181c;--fg:#e6e6e6;--muted:#9aa2ad;--card:#1f2227;--line:#343941;--native:#6fd3a0;--nativebg:#16352a;--flat:#f08a78;--flatbg:#3a1e1a;--block:#f0c060;--blockbg:#3a2e12;--refac:#8fb0f5;--refacbg:#1c2640}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.15rem;margin:32px 0 8px}
+p.lead{color:var(--muted);margin:0 0 16px}
+.pipe{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 4px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.85rem}
+.box code{font-size:.8rem}
+.arrow{color:var(--muted)}
+.native{border-color:var(--native);background:var(--nativebg)}
+.flat{border-color:var(--flat);background:var(--flatbg);border-style:dashed}
+.block{border-color:var(--block);background:var(--blockbg)}
+.refac{border-color:var(--refac);background:var(--refacbg)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.row{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.row h3{margin:0 0 4px;font-size:1rem}
+.tag{display:inline-block;font-size:.72rem;padding:1px 7px;border-radius:10px;margin-left:6px;vertical-align:1px}
+.t-n{background:var(--nativebg);color:var(--native)}.t-b{background:var(--blockbg);color:var(--block)}.t-r{background:var(--refacbg);color:var(--refac)}
+.row ul{margin:6px 0 0;padding-left:18px}.row li{margin:2px 0}
+.del{text-decoration:line-through;color:var(--flat)}
+.muted{color:var(--muted);font-size:.85rem}
+code{font-family:ui-monospace,Consolas,monospace}
+</style>
+</head>
+<body><main>
+<h1>Sequence 2026-09-23 — what moved where</h1>
+<p class="lead">Rows 1–10 of <code>TASKS.md</code>. Two Method B reconstructions of <code>Caster.exe</code> (F346, F347) supplied the evidence the blocked modern cast rows needed; four rows finished, five migrated what the evidence supports and stay open on named gaps; F314 unified the DOS handler installation without changing behaviour.</p>
+
+<div class="legend">
+<span class="box native">native path (new cast model)</span>
+<span class="box flat">flat fallback / temporary term — scheduled for removal by F279.5</span>
+<span class="box refac">refactor, no behaviour change</span>
+<span class="box block">blocked on evidence / decision</span>
+</div>
+
+<h2>The shared path each migration row extends</h2>
+<div class="pipe">
+<span class="box">card state → <code>cardStateToDerivationInput</code></span><span class="arrow">→</span>
+<span class="box"><code>selectUnitCastExecution</code><br><span class="muted">new scopes <code>modernC04KeyInScope</code>, <code>modernC01cKeyInScope</code>, <code>modernC03KeyInScope</code>, <code>modernC10dRefusals</code>; unresolved cells from <code>modernC02/C03ImmunityCheckDependent</code></span></span><span class="arrow">→</span>
+<span class="box native"><code>executeCastRequests</code><br><span class="muted">handler admit → carrier write (combat or overland layer) → <code>continueModernCombatCast</code> / <code>localOverlandRecalculation</code> → region-c readers</span></span>
+<span class="arrow">or</span>
+<span class="box flat">flat run of <code>deriveUnitStats</code> (F279.5)</span><span class="arrow">→</span>
+<span class="box"><code>resolveCombat</code></span>
+</div>
+<div class="pipe">
+<span class="box native"><code>modernCombatSpellEffectImmunityRefusal(current, spell)</code> (C01.M.c)<br><span class="muted">engine guards <code>$5C9C43</code> Illusion / <code>$5C9D2D</code> Magic Immunity over the <b>calculated</b> record; called by the C02 handler (F348) and the C03 handlers (C03.M)</span></span>
+<span class="box block">group-14 spell × calculated Magic Immunity<br><span class="muted">only the F347 tail refuses it, and that tail runs only under <code>Immunitycheck(w)</code> — pending decision; cells kept flat (Warlord Weakness, Mind Storm)</span></span>
+<span class="box flat"><code>handlerAdmits</code> parameter on <code>curseCastSteps</code>, carrier term in <code>curseRefusedByImmunity</code><br><span class="muted">keep the flat path's own gate; deleted with it (F279.5)</span></span>
+</div>
+
+<h2>Evidence rows (Method B, no calculator change)</h2>
+<div class="grid">
+<div class="row"><h3>F346<span class="tag t-n">finished</span></h3>
+<ul><li><code>@Spells@ChaosChannelsEffect</code> writes one base <b>overland</b> CC flag; no-op if any is set; <code>Random(3)</code> redrawn past excluded outcomes</li>
+<li>Exclusions: flying → no Flight; firebreath or ranged (<code>CCRangedFBAllowed=0</code>) → no Breath</li>
+<li>Spell-93 admission: base Fantastic (−4), calculated CC flag (−6)</li>
+<li>Order: helper → <code>RecalculateUnit</code> → <code>OLSpell</code></li></ul></div>
+<div class="row"><h3>F347<span class="tag t-n">finished</span></h3>
+<ul><li>Unit-target tail: groups {4,13,14,16}, slots {5,68,89}; T8 Illusion, T9 Magic Immunity on the calculated record</li>
+<li>Tail runs only if <code>Immunitycheck(w)</code>: caster <code>w&gt;0</code>, auto combat, or option 8</li>
+<li><code>$40495C</code> = <code>System.Random</code>; all three Warp outcomes reachable</li></ul></div>
+<div class="row"><h3>E02.a<span class="tag t-n">finished (decision)</span></h3>
+<ul><li>Stated <code>cc*</code> marks carry the base CoM2 Doom Mastery creation record</li>
+<li>No Doom Mastery control, no deviation; C04.M places the marks first (base CoM2)</li></ul></div>
+</div>
+
+<h2>Modern cast migrations</h2>
+<div class="grid">
+<div class="row"><h3>C04.M<span class="tag t-b">partial</span></h3>
+<ul><li>Carriers <code>buffs:cc{Defense,FireBreath,Flight}:cast</code> → <code>OverlandEnchantmentFlags</code></li>
+<li>Readers <code>a:chaosChannels:fireBreath:race</code>, <code>c:chaosChannels:flight/armor</code> read the aggregate</li>
+<li>Chain: base CoM2 CC first; Warlord CC after <code>spiritLink</code></li>
+<li>Flat: Destiny/Apotheosis × CC (slot-229 arm <code>$0053DF8B..$0053DFC0</code>); base CoM2 flying templates</li>
+<li><span class="del">"Breath adds rather than assigns"</span> claim retired (unreachable)</li></ul></div>
+<div class="row"><h3>C01.M.b<span class="tag t-b">partial</span></h3>
+<ul><li>Carrier <code>EncInvisibility</code> (combat layer), region-c <code>c:invisibility:enchantment</code></li>
+<li>[62] handler built but <b>unqualified</b>: spell-62 arm <code>$0053E4CC..$0053E501</code> unreconstructed</li>
+<li>Found: 27 single-spell arms, 402 instr., none reconstructed; 8 qualified admissions rest on them</li></ul></div>
+<div class="row"><h3>C01.M.c<span class="tag t-b">partial</span></h3>
+<ul><li>Carrier <code>EncMagicImmunity</code>, <code>c:magicImmunity:enchantment</code>; [69] unqualified (<code>$0053E2A4..$0053E2D9</code>)</li>
+<li><code>c:undead:immunities</code>: Illusion/Death/Cold on the calculated record</li>
+<li><code>d:hierophany:immunities</code>; <span class="del">two clears in the post-chain strip</span></li>
+<li>Missile Immunity clauses re-cut: DOS-only old clauses + <code>modernC01cKeyInScope</code></li></ul></div>
+<div class="row"><h3>F348<span class="tag t-b">partial</span></h3>
+<ul><li>C02 admission reads the calculated record: Hierophany → Black Sleep/Shatter/Weakness now admitted</li>
+<li>Warlord Weakness × Magic Immunity kept flat (pending <code>Immunitycheck</code>)</li>
+<li>Found: Black Sleep admitted on Death-Immune/Undead targets (Death guard unmodelled)</li></ul></div>
+<div class="row"><h3>C03.M<span class="tag t-b">partial</span></h3>
+<ul><li>Vertigo, Mind Storm, three Warp outcomes native; <code>modernC03CurseCastBody</code> writes the combat layer</li>
+<li>Vertigo and Warp independent of the pending decision; Mind Storm × Magic Immunity kept flat</li></ul></div>
+<div class="row"><h3>C10.d.M<span class="tag t-n">finished</span></h3>
+<ul><li>[94] store → <code>randomGrants</code> (writes nothing, deliberate deviation) → script tail → recalculation</li>
+<li>Base tail: persistent <code>EncNoHeal</code>; Warlord tail: Transmute; <code>c:noHealConversion</code> reads calculated <code>EncNoHeal</code></li>
+<li>Warlord Mystic Surge × CC kept flat (no Doom Mastery input)</li></ul></div>
+</div>
+
+<h2>Refactor</h2>
+<div class="grid">
+<div class="row"><h3>F314<span class="tag t-r">refactor</span></h3>
+<ul><li><code>installDosCast</code> / <code>installDosCasts</code> / <code>installDosCombatFlagCast</code> inside <code>buildUnitCastProgram</code></li>
+<li>Shared admissions: <code>dosThreeCarrierAdmission</code> (was 16 copies), <code>dosClass15TargetRefusal</code>, <code>dosTargetScreenAdmission</code></li>
+<li>Kept separate: curse immunity/repeat tests, Haste occupancy, Undead mutation byte, Vertigo/Mind Storm resolve, Black Sleep/Vertigo continuations</li>
+<li>Probe: 171 handlers, 0 differences; mixed modern/DOS loops left as they were</li></ul></div>
+</div>
+</main></body></html>
