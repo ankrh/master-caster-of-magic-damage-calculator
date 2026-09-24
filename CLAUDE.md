@@ -260,6 +260,10 @@ At a fork between a binary-faithful implementation and one that is not, the fait
 - **Only total Damage Taken is a starting-state input.** Irrecoverable/Irreversible Damage, Undeath Damage and Bonus HP/Extra Hits are exact internal state but are not exposed on the card or matrix, which start from Regular damage with zero bonus and no explicit override.
 - **Wall Crusher is not applied to the city-wall defense bonus.** In CoM2 a Wall-Crusher attacker calls `CrushWall` before its own attack resolves, so an intact segment's +3 becomes +1 within the same click. The calculator does not model that transition.
 - **Rust's two resistance rolls are represented as a single control despite being two independent conditions in the binary.**
+- **A spell ward's counter of combat spells is not modelled.** CoM 1's Realm Ward and CoM2's and
+  Warlord's Spell Ward apply only their stat penalties to units of the warded realm. No cast is
+  refused by a ward, although the helptext of each build says the ward counters every combat spell
+  of its realm cast in the city unless the caster has researched Spell of Mastery.
 - **Modern Mystic Surge's random draws are not modelled.** The `mysticSurge` mark on CoM2 and
   Warlord states the cast, its compiled store and recalculation package, and each build's
   deterministic `SpellMysticSurge.CAS` tail. The script's random draw loop writes nothing, so the
@@ -434,6 +438,11 @@ taken as true.
 
 Doom Mastery is assumed absent: an engine or script test of whether a wizard has Doom Mastery is
 taken as false.
+
+A `.CAS` `IF` condition whose brackets do not balance is read as its author evidently intended:
+each missing `)` is supplied at the end of the condition, immediately before `THEN`, and a surplus
+`)` at the end of the condition is ignored. The rest of the line is evaluated as written. This is a
+ruling, not a reconstruction of the script interpreter.
 
 A unit-targeted spell's immunity screen is assumed to run: the engine's test of whether the caster
 is computer-controlled, in auto combat or has Targeting Aid on (`Immunitycheck`) is taken as true,
