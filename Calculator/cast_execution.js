@@ -2258,9 +2258,8 @@ function warlordG07aKeyInScope(version, source, key) {
 //   `EncVampirism` aggregates; its exemption reads the calculated `EncSpiritLink` aggregate.
 // - Temporal Twist is `HASCOMBATGLOBAL(W,CGTemporalTwist,2)` (the opponent's side,
 //   `CAS reference/Scripts.TXT`), `UnitCalc.CAS`'s `!NOTEMPORALTWIST!` block after Hurricane. It
-//   clears the calculated First Strike, Negate First Strike and Teleporting, which no step between
-//   its rank and the published record reads; its strip runs in `normalizeCombatUnit`, before the
-//   Tactician block that follows it in the script (`applyTemporalTwistEffects`, `combat_effects.js`).
+//   clears the calculated First Strike, Negate First Strike and Teleporting at `d:temporalTwist`,
+//   ahead of the Tactician block that reads Teleporting (`d:tactician:strikeFlags`, F350).
 const WARLORD_G07B_EVIDENCE = Object.freeze({
   greatUnbinding: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS',
   temporalTwist: 'Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS',
@@ -2596,8 +2595,8 @@ function modernC09cEvidence(version) {
 // before its `RecalculateUnits` call at $005CC061, and the recalculation re-asserts the same flag
 // on the calculated record at $00599FA8. Both records agree, and none leaves a combat summon
 // non-Fantastic. The permanent write is modelled at `template` rank by
-// `combatSummonPermanentFantastic` (`stats_identity.js`) and `abilities.baseFantastic` follows it,
-// so a combat-summoned card takes the THEN arm of the one `IF (BASEFANTASTIC(U))` — First Strike
+// `combatSummonPermanentFantastic` (`stats_identity.js`), and the permanent record
+// `b:fieryFury:firstStrike` and `b:fieryFury:race` read carries it, so a combat-summoned card takes the THEN arm of the one `IF (BASEFANTASTIC(U))` — First Strike
 // and the Chaos realm — rather than neither arm. Base CoM2 keeps rejecting it for a different
 // reason, stated at `WARLORD_ONLY_C08_CAST_KEYS`: that build ships no Fiery Fury record.
 // Its carrier conversion stands either way: `buffs:fieryFury:cast` writes the flag both paths
@@ -2695,10 +2694,9 @@ const MODERN_RECEIVED_AURA_KEYS = Object.freeze(['holyBonus', 'resistanceToAll']
 const MODERN_AURA_ABILITY_KEYS = Object.freeze([
   'guidingBeaconAura', 'divineBarrierAura', 'soulLinkerAura', 'prayermasterAura', 'leadershipAura',
 ]);
-// Named deviation: Warlord's Tactician also grants First Strike / Negate First Strike through the
-// post-chain applyTacticianWarlordEffects, and stats_origins.js carries no producer row for that
-// half. The grant runs outside the stat chain and is reached identically by both execution paths,
-// so qualifying the retort cannot move it; the missing census row is reported, not repaired here.
+// Warlord's Tactician also grants First Strike / Negate First Strike, at `d:tactician:strikeFlags`
+// (F350): a calculated-record write on every pass, gated on the retort mark this scope qualifies,
+// with its producer rows in `stats_origins.js`.
 const MODERN_WIZARD_RETORT_KEYS = Object.freeze(['guardian', 'tactician']);
 // Gods Play Dices is the per-unit EncDICE roll and Lucky Star the friendly-side enchantment scan;
 // both exist only in the Warlord script set.
@@ -4678,11 +4676,9 @@ function buildUnitCastProgram(version) {
         // so native execution publishes the record's instead, where the card stated it or the
         // record holds it (the `POSITIONED_GRANT_WRITES` read-back rule, `stats.js`).
         if (current.clergy || 'clergy' in result.abilities) result.abilities.clergy = !!current.clergy;
-        // C08.M: Fiery Fury's base-Fantastic arm grants First Strike after the chain
-        // (`applyFieryFuryEffects`, `combat_effects.js`), and that grant reads the *published*
-        // ability. Native execution clears the mark, so without this the admitted cast would lose
-        // the half of its THEN arm that is not a stat write. The value is the finished record's
-        // own aggregate flag, which is the same thing the in-chain arms read.
+        // C08.M: native execution clears the mark, so the published boolean comes from the
+        // finished record's own aggregate flag, the one the in-chain arms read (`b:fieryFury`,
+        // `b:fieryFury:firstStrike`, `b:fieryFury:race`).
         result.abilities.fieryFury = !!current.EnchantmentFlags.EncFieryFury;
         // C11.M: native execution clears the mark, so the published boolean comes from the
         // finished record's own aggregate — the same flag `b:insulation` asked. Without this an
@@ -6835,7 +6831,12 @@ function qualifyUnitCastInputs(input, program) {
   // `d:blazeOfGlory` never blocks a Warlord row for `b:fieryFury`'s two reasons (below): unmarked
   // it is inert, and marked it reads the flag the admitted C14.a request stores. `d:zeal` and
   // `d:venom` are the same for C14.b's requests, and `b:divineProtection` for C15's.
-  const excludedProducer = producer => /^(step:(?:b:marionette:|d:(?:blazeOfGlory|rust|venom|zeal)|b:(?:insulation|divineProtection|eyeOfHeaven)|c:trueSight)|postChain:applyHierophanyAbilityStrip|grant:the item-power loop sets U.darkforce)/.test(producer);
+  // F350: `d:temporalTwist`, `d:tactician:strikeFlags` and `d:hierophany:abilityStrip` are
+  // selector-0 writes every pass repeats, gated on the Temporal Twist mark, the Tactician retort
+  // and the Hierophany carrier, each qualified on its own cell; `b:fieryFury:firstStrike` and
+  // `c:discipline:negateFirstStrike` are gated on the Fiery Fury and Discipline carriers the same
+  // way. Each is inert unmarked and the positioned write this path runs when marked.
+  const excludedProducer = producer => /^(step:(?:b:marionette:|d:(?:blazeOfGlory|rust|venom|zeal|temporalTwist|tactician:strikeFlags|hierophany:abilityStrip)|b:(?:insulation|divineProtection|eyeOfHeaven|fieryFury:firstStrike)|c:(?:trueSight|discipline:negateFirstStrike))|grant:the item-power loop sets U.darkforce)/.test(producer);
   for (const cell of castInputCells(input)) {
     if (domain.reasons.length) {
       program.coverage[cell.key] = { evidence, owner: 'F279.4 / assigned migration owners',
@@ -7554,7 +7555,7 @@ function qualifyUnitCastInputs(input, program) {
     } else if (cell.category === 'markedAbilities'
         && warlordG07bKeyInScope(input.version, 'markedAbilities', cell.key.split(':')[1])) {
       // G07.b: the script block each opponent-global fact opens; its writes are cited at their
-      // step (`b:greatUnbinding`) or strip (`temporalTwistAbilityDerivation`).
+      // step (`b:greatUnbinding`, `d:temporalTwist`).
       program.coverage[cell.key] = { implemented: true,
         evidence: WARLORD_G07B_EVIDENCE[cell.key.split(':')[1]] };
     } else if (cell.category === 'markedAbilities'

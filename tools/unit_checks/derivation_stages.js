@@ -3251,16 +3251,16 @@ function runCastExecutionChecks(ctx) {
       'G07.b: a Spirit-Linked unit takes no Great Unbinding write');
     assertEqual(linkedRun.res, ctx.prepareUnitStatCalculation(linked).runFlat().res,
       'G07.b: the Spirit-Linked native Resistance equals the flat derivation');
-    // Temporal Twist: the published native record still carries the strike flags, and the combat
-    // normalization strips them, as it does the flat record's.
+    // Temporal Twist: the strip is the chain step `d:temporalTwist` (F350), so the record native
+    // execution publishes has already lost both strike flags, as the flat record has.
     const twisted = baseUnitInput({ version, race: 'Barbarian',
       innateAbilities: { firstStrike: true, negateFirstStrike: true }, markedAbilities: { temporalTwist: true } });
     const twistedRun = ctx.deriveUnitStats(twisted);
     assertEqual(twistedRun.castExecution.mode, 'cast', 'G07.b: the Temporal Twist card runs native');
-    const normalized = ctx.normalizeCombatUnit(twistedRun, version);
+    const twistedFlat = ctx.prepareUnitStatCalculation(twisted).runFlat();
     for (const flag of ['firstStrike', 'negateFirstStrike']) {
-      assertEqual(!!twistedRun.abilities[flag], true, `G07.b: native execution publishes ${flag}`);
-      assertEqual(!!normalized.abilities[flag], false, `G07.b: Temporal Twist strips the published ${flag}`);
+      assertEqual(!!twistedRun.abilities[flag], false, `G07.b: native execution publishes the stripped ${flag}`);
+      assertEqual(!!twistedFlat.abilities[flag], false, `G07.b: the flat derivation publishes the stripped ${flag}`);
     }
   }
   // G07.c. Plague is a marked own-side global and Hurricane and Pox host are globals-frame inputs;
@@ -3577,6 +3577,82 @@ function runCastExecutionChecks(ctx) {
     assertEqual(derived.castExecution.mode, 'cast', 'C14.b: the traced card runs native');
     for (const [, , reader] of keys) {
       assert(derived.statTrace.some(entry => entry.id === reader), `C14.b: the ${reader} write is an entry of the step trace`);
+    }
+  }
+  // F350. Temporal Twist, Tactician's strike flags and the rest of Hierophany's strip are chain
+  // steps at their `UnitCalc.CAS` ranks, and the two grants they now follow - Fiery Fury's First
+  // Strike and Combat Discipline's Negate First Strike - are record writes at theirs. What a preset
+  // cannot see: the ranks, that no post-chain function is left, that the writes are hover-chain
+  // entries of the step trace on both paths, and that native publication equals the flat one.
+  {
+    const version = 'com2_warlord_1.5.12.9';
+    const chain = ctx.statChain(version).map(entry => entry.key);
+    const at = key => chain.indexOf(key);
+    const order = ['b:fieryFury:firstStrike', 'b:fieryFury:race', 'c:discipline', 'c:discipline:negateFirstStrike', 'd:zeal',
+      'd:hurricane', 'd:temporalTwist', 'd:favoredTerrain', 'd:tactician:strikeFlags',
+      'd:blazeOfGlory', 'd:hierophany', 'd:hierophany:immunities', 'd:hierophany:abilityStrip',
+      'e:modernClampCommon'];
+    for (let i = 1; i < order.length; i++) {
+      assert(at(order[i - 1]) >= 0 && at(order[i - 1]) < at(order[i]),
+        `F350: ${order[i - 1]} precedes ${order[i]} in the Warlord chain`);
+    }
+    assert(at('d:hurricane') + 1 === at('d:temporalTwist')
+      && at('d:favoredTerrain') + 1 === at('d:tactician:strikeFlags')
+      && at('d:hierophany:immunities') + 1 === at('d:hierophany:abilityStrip'),
+    'F350: each moved step stands immediately after the block its script line follows');
+    const base = ctx.statChain('com2_1.05.11').map(entry => entry.key);
+    assert(base.indexOf('c:discipline') + 1 === base.indexOf('c:discipline:negateFirstStrike')
+      && base.indexOf('d:temporalTwist') < 0 && base.indexOf('d:hierophany:abilityStrip') < 0,
+    'F350: base CoM2 takes the Discipline write and none of the Warlord script steps');
+    for (const name of ['applyTemporalTwistEffects', 'applyTacticianWarlordEffects',
+      'applyFieryFuryEffects', 'applyHierophanyAbilityStrip']) {
+      assertEqual(typeof ctx[name], 'undefined', `F350: the post-chain ${name} is gone`);
+    }
+    const entry = (run, id) => run.statTrace.find(event => event.id === id);
+    // Planewalking + Tactician + Hierophany: Tactician's First Strike, then Hierophany's clear of
+    // Teleporting and not of First Strike. Native and flat agree.
+    const card = baseUnitInput({ version, race: 'Barbarian',
+      markedAbilities: { teleporting: true, tactician: true, hierophany: true } });
+    const run = ctx.deriveUnitStats(card);
+    const flat = ctx.prepareUnitStatCalculation(card).runFlat();
+    assertEqual(run.castExecution.mode, 'cast', 'F350: the Planewalking/Tactician/Hierophany card runs native');
+    for (const result of [run, flat]) {
+      const label = result === run ? 'native' : 'flat';
+      const grant = entry(result, 'tactician:strikeFlags');
+      const strip = entry(result, 'hierophany:abilityStrip');
+      assert(grant && grant.phase === 'd' && grant.changes.firstStrike,
+        `F350 ${label}: d:tactician:strikeFlags is a trace entry writing First Strike`);
+      assert(strip && strip.changes.teleporting && !strip.changes.firstStrike
+        && grant.traceOrder < strip.traceOrder,
+      `F350 ${label}: d:hierophany:abilityStrip follows it and clears Teleporting, not First Strike`);
+      assertEqual(`${!!result.abilities.firstStrike}/${!!result.abilities.teleporting}`, 'true/false',
+        `F350 ${label}: First Strike is published and Teleporting is not`);
+    }
+    // Temporal Twist clears Planewalking's Teleporting before Tactician reads it.
+    const twisted = baseUnitInput({ version, race: 'Barbarian',
+      markedAbilities: { teleporting: true, tactician: true, temporalTwist: true } });
+    const twistedRun = ctx.deriveUnitStats(twisted);
+    assert(entry(twistedRun, 'temporalTwist') && !entry(twistedRun, 'tactician:strikeFlags')
+      && !twistedRun.abilities.firstStrike,
+    'F350: after d:temporalTwist Tactician finds no Teleporting and grants no First Strike');
+    // Fiery Fury's First Strike is the THEN arm's own write, stripped by a later Temporal Twist.
+    const fury = baseUnitInput({ version, race: 'Chaos', unitType: 'fantastic_chaos',
+      markedAbilities: { fieryFury: true } });
+    const furyRun = ctx.deriveUnitStats(fury);
+    assert(entry(furyRun, 'fieryFury:firstStrike') && entry(furyRun, 'fieryFury:firstStrike').changes.firstStrike
+      && furyRun.abilities.firstStrike, 'F350: b:fieryFury:firstStrike writes and publishes First Strike');
+    // Combat Discipline's Negate First Strike is a region-c record write on both modern builds.
+    for (const discVersion of ['com2_1.05.11', version]) {
+      const disciplined = baseUnitInput({ version: discVersion, race: 'Barbarian', level: 'elite',
+        markedAbilities: { discipline: 'combat' } });
+      const discRun = ctx.deriveUnitStats(disciplined);
+      const discEntry = entry(discRun, 'discipline:negateFirstStrike');
+      assert(discEntry && discEntry.phase === 'c' && discRun.abilities.negateFirstStrike,
+        `F350 ${discVersion}: c:discipline:negateFirstStrike writes and publishes Negate First Strike`);
+      const veteran = ctx.deriveUnitStats(baseUnitInput({ version: discVersion, race: 'Barbarian',
+        level: 'veteran', markedAbilities: { discipline: 'combat' } }));
+      assert(!entry(veteran, 'discipline:negateFirstStrike') && !veteran.abilities.negateFirstStrike,
+        `F350 ${discVersion}: below Elite the Discipline write does not fire`);
     }
   }
   // C15. Divine Protection is a group-15 combat cast whose only write is the generic store's

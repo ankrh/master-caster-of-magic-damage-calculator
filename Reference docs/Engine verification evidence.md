@@ -584,8 +584,7 @@ Per question:
      time (`Calculator/combat_effects.js` `applyUndeadImmunities`).
    - Warlord Hierophany (native) leaves calculated `illusionImmunity`/`magicImmunity` set. The
      script clears both on the calculated record in `UnitCalc.CAS`'s Hierophany block
-     (`UnitCalc.CAS!NOEPIPHANY!-17..-11 "SETSTAT(U,AIllusionImmunity,0,0)" "SETSTAT(U,AMagicImmunity,0,0)"`); the calculator strips them after the chain
-     (`Calculator/stats_identity.js` `applyHierophanyAbilityStrip`).
+     (`UnitCalc.CAS!NOEPIPHANY!-17..-11 "SETSTAT(U,AIllusionImmunity,0,0)" "SETSTAT(U,AMagicImmunity,0,0)"`); the calculator stripped them after the chain.
    - The migrated modern curse handlers read Magic Immunity from the permanent record
      (`Calculator/cast_execution.js`, `curseRefusedByImmunity(permanent, ...)`), so Warlord
      Hierophany followed by Black Sleep or Shatter on an innately Magic-Immune target is refused

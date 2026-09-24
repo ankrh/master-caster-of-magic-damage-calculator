@@ -1403,7 +1403,7 @@ function getAbilityStatSteps(abilities, version, identityPredicates = {}) {
   // Favored Terrain (Warlord): a unit fighting on its favored combat tile gains
   // +5% To Hit and +1 defense. With the Tactician retort the terrain bonus is
   // doubled (and Tactician also grants First Strike + Negate First Strike — see
-  // applyTacticianWarlordEffects).
+  // `d:tactician:strikeFlags`, `stats_sequence.js`).
   // Phase d — UnitCalc.CAS!NOTANGLINGROOT!+2..+44 ": new bonus for Terrain bonus module, First Strike and Nagate First Strike require tactician to trigger :" "!ENDOFTACTICIANEFFECT!", with the doubled branch at UnitCalc.CAS!TACTICIANEFFECT!+2..+11 "IF ( ( (GETSTAT(U,AForester,0)>0) %AND TREE )" "}".
   if (hasAbil(abilities, 'favoredTerrain') && isWarlordVersion(version)) {
     const mult = hasAbil(abilities, 'tactician') ? 2 : 1;

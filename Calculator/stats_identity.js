@@ -730,6 +730,7 @@ function identityConversionSteps(u, abilities, version) {
         && !!(abilities && abilities.channeler),
       apply: u => { u.fantastic = true; } }),
     // The THEN arm of Fiery Fury's one `IF (BASEFANTASTIC(U))`; `b:fieryFury` is its ELSE arm.
+    // The arm's First Strike write, the line before this one, is `b:fieryFury:firstStrike`.
     // PROVENANCE[fieryFury:race]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:17:e0211f9ae323b4ad5ba16aa7
     statStep({ id: 'fieryFury:race', sourceId: 'fieryFury', sourceLabel: 'Fiery Fury',
       phase: 'b', writes: ['race', 'fantastic'],
@@ -1034,8 +1035,16 @@ const POSITIONED_GRANT_WRITES = [
   'armorPiercing',    // `training:militaryWorkshop`, `d:blazeOfGlory`
   'energyCannon',     // `training:energyCannon`
   'wallCrusher',      // `b:bombsGrenades`, `d:blazeOfGlory`
-  'firstStrike',      // `d:zeal`, `d:blazeOfGlory` (clear)
-  'negateFirstStrike', // `d:zeal` (C14.b)
+  'firstStrike',      // `b:fieryFury:firstStrike`, `d:zeal`, `d:temporalTwist` (clear),
+                      // `d:tactician:strikeFlags`, `d:blazeOfGlory` (clear)
+  'negateFirstStrike', // `c:discipline:negateFirstStrike`, `d:zeal` (C14.b), `d:temporalTwist`
+                      // and `d:hierophany:abilityStrip` (clears), `d:tactician:strikeFlags`
+  // F350. Temporal Twist's and Hierophany's clears and Tactician's read made these two chain
+  // fields: `teleporting` is seeded from the innate control and written by Planewalking's
+  // `buffs:teleporting:cast`; `merging` is template-only. FirewallEffect reads both finished values.
+  'teleporting',      // `buffs:teleporting:cast`, `d:temporalTwist` and
+                      // `d:hierophany:abilityStrip` (clears)
+  'merging',          // `d:hierophany:abilityStrip` (clear)
   'mechanical',       // `buffs:rebuild` — `SETSTAT(TU,SCustomAttribute,1,1)`; the hero
                       // branch writes selector 0, which nothing reads (F217.3)
   'supernatural',     // `buffs:destiny:supernatural` — `B.attackflags.supernatural := True`
@@ -3115,10 +3124,14 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
         else if (isCoM2) u.CombatEnchantmentFlags[field.modern] = true;
         else u.enchantments = (u.enchantments | field.dos) >>> 0;
       } }),
+    // F350: the step runs on the temporary flat path too. `teleporting` is a positioned record
+    // field there since Temporal Twist's and Hierophany's clears became chain steps, so the
+    // Planewalking mark needs a positioned write to land in on both paths. Native execution clears
+    // the mark (`castMarks`) and reaches the same step through its admitted handler.
     // PROVENANCE[teleporting:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the native permanent flag store and full admission boundary remain bounded by F272.5; pointer=Reference docs/F279.4.migration-plan.md
     ...(isWarlord ? [statStep({ id: 'teleporting:cast', phase: 'buffs', sourceId: 'teleporting',
       sourceLabel: 'Planewalking', writes: ['teleporting'],
-      when: () => useNativeCarriers && !!cast.teleporting,
+      when: () => !!cast.teleporting,
       apply: u => { u.teleporting = true; } })] : []),
     // C01.M migrates the modern half of this cast onto its native carrier; the three DOS builds
     // keep the scalar until C01.D's cell is built. The modelled modern layer is the *combat* one,
@@ -3978,29 +3991,6 @@ function outlanderCombatSoldierAt(u, runCtx, reform) {
     && (!u.mechanical || !!u.armorclad);
 }
 
-// Hierophany's calculated ability writes run with its Defense write and remove both movement
-// flags consumed by FirewallEffect, in addition to the modeled combat immunities. Its Illusion and
-// Magic Immunity clears are not here: C01.M.c moved them onto the record at the block's rank,
-// `d:hierophany:immunities` (`stats_sequence.js`), and the published set reads both off it.
-// STAT-FORMULA[hierophanyAbilityStrip]
-// PROVENANCE[hierophanyAbilityStrip]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:23:cffe3872cfdacaf6f0361e5a
-function applyHierophanyAbilityStrip(combatAbilities, isWarlord) {
-  if (!isWarlord || !combatAbilities.hierophany) return combatAbilities;
-  return {
-    ...combatAbilities,
-    weaponImmunity: false,
-    missileImmunity: false,
-    deathImmunity: false,
-    fireImmunity: false,
-    coldImmunity: false,
-    poisonImmunity: false,
-    stoningImmunity: false,
-    lightningResist: false,
-    negateFirstStrike: false,
-    merging: false,
-    teleporting: false,
-  };
-}
 // DOS unit-type table +0x0D, all three versioned executables; raw row joins are
 // recorded in Reference docs/F279.3b.holy-weapon-pilot.md. The input vocabulary is
 // preserved by parse_tweaker_unit_data.py. An unnamed/custom race has no byte.

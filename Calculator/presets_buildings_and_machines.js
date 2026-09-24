@@ -55,7 +55,7 @@ definePresets({
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.firstStrike':
-        'Keep. Inert as a consequence of the assertion: applyTemporalTwistEffects deletes `firstStrike` outright (combat_effects.js:191), so with the Twist on there is no flag left for the melee gate to read (combat.js:85-87) and removing it from the fixture as well changes nothing. a.ability.temporalTwist is the live half - ablating it lets the First Strike stand, A kills B before the counter, and dmgToA goes from 5.000 to 0.',
+        'Keep. Inert as a consequence of the assertion: `d:temporalTwist` clears `firstStrike` (stats_sequence.js), so with the Twist on there is no flag left for the melee gate to read (combat.js:85-87) and removing it from the fixture as well changes nothing. a.ability.temporalTwist is the live half - ablating it lets the First Strike stand, A kills B before the counter, and dmgToA goes from 5.000 to 0.',
     },
   },
   temporalTwistStripsNegateFirstStrikeWarlord: {
@@ -66,7 +66,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.negateFirstStrike':
-        'Keep, and the absence is the rule under test: applyTemporalTwistEffects deletes `negateFirstStrike` (combat_effects.js:192) before the melee gate reads it (combat.js:85-87), so B enters the exchange without the flag and removing it from the fixture changes nothing. a.ability.firstStrike and b.ability.temporalTwist are both live here. version-dead is literally true and uninformative. No Warlord fixture *configures* the ability directly - the only other preset that does is `negateFirstStrike` in presets_ranged_and_haste.js:1078, which sits in the artificial MoM 1.31 group (test_tree.js:5-8, 36). Its effect is asserted in Warlord all the same, through the grants that write the flag: tacticianNonCorporealNegateFirstStrikeWarlord, tacticianWraithFormNegateFirstStrikeWarlord, tacticianRulerNegateFirstStrikeWarlord and favoredTerrainTacticianNegateFirstStrikeWarlord (presets_immunities_and_abilities.js:1271-1334), plus temporalTwistTacticianRestoresNonCorporealNegateWarlord and zealGrantsNegateFirstStrikeWarlord in this file.',
+        'Keep, and the absence is the rule under test: `d:temporalTwist` clears `negateFirstStrike` (stats_sequence.js) before the melee gate reads it (combat.js:85-87), so B enters the exchange without the flag and removing it from the fixture changes nothing. a.ability.firstStrike and b.ability.temporalTwist are both live here. version-dead is literally true and uninformative. No Warlord fixture *configures* the ability directly - the only other preset that does is `negateFirstStrike` in presets_ranged_and_haste.js:1078, which sits in the artificial MoM 1.31 group (test_tree.js:5-8, 36). Its effect is asserted in Warlord all the same, through the grants that write the flag: tacticianNonCorporealNegateFirstStrikeWarlord, tacticianWraithFormNegateFirstStrikeWarlord, tacticianRulerNegateFirstStrikeWarlord and favoredTerrainTacticianNegateFirstStrikeWarlord (presets_immunities_and_abilities.js:1271-1334), plus temporalTwistTacticianRestoresNonCorporealNegateWarlord and zealGrantsNegateFirstStrikeWarlord in this file.',
     },
   },
   temporalTwistStripsTeleportingWarlord: {
@@ -77,7 +77,7 @@ definePresets({
     expected: { dmgToA: 4.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.teleporting':
-        'Keep, and the absence is the rule under test: applyTemporalTwistEffects deletes `teleporting` (combat_effects.js:193), and normalizeCombatUnit runs the strip before the Tactician block (combat_phases.js:194-195), so Tactician\'s teleporting arm at combat_effects.js:134 finds nothing and grants no First Strike. A carrying the flag or not carrying it therefore reach the same exchange. a.ability.temporalTwist is live here. planewalkingTacticianFirstStrikeWarlord runs the same Tactician grant with Teleporting intact and pins dmgToA 0 against this 4.000; it is not a one-value sibling - it reaches Teleporting through Planewalking and sets no def or toBlkMod.',
+        'Keep, and the absence is the rule under test: `d:temporalTwist` clears `teleporting`, and the chain runs it before `d:tactician:strikeFlags` (stats_manifests.js), so Tactician\'s teleporting arm finds nothing and grants no First Strike. A carrying the flag or not carrying it therefore reach the same exchange. a.ability.temporalTwist is live here. planewalkingTacticianFirstStrikeWarlord runs the same Tactician grant with Teleporting intact and pins dmgToA 0 against this 4.000; it is not a one-value sibling - it reaches Teleporting through Planewalking and sets no def or toBlkMod.',
     },
   },
   temporalTwistTacticianRestoresNonCorporealNegateWarlord: {
@@ -88,7 +88,7 @@ definePresets({
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.temporalTwist':
-        'Keep, and the absence is the rule under test: the strip is inert precisely because the later block restores what it took, and that is the ordering claim. normalizeCombatUnit runs applyTemporalTwistEffects and then applyTacticianWarlordEffects (combat_phases.js:194-195), so the delete at combat_effects.js:192 is followed by the non-corporeal arm rewriting `negateFirstStrike` at combat_effects.js:135 and B ends the derivation with the flag either way. Swap the two and B loses it: A\'s First Strike takes B\'s 9 HP before the counter and dmgToA becomes 0 rather than 5.000. The fixture\'s other three candidates - b.tactician, b.nonCorporeal and a.firstStrike - are all live.',
+        'Keep, and the absence is the rule under test: the strip is inert precisely because the later block restores what it took, and that is the ordering claim. the chain runs `d:temporalTwist` and then `d:tactician:strikeFlags` (stats_manifests.js), so the clear is followed by the non-corporeal arm rewriting `negateFirstStrike` and B ends the derivation with the flag either way. Swap the two and B loses it: A\'s First Strike takes B\'s 9 HP before the counter and dmgToA becomes 0 rather than 5.000. The fixture\'s other three candidates - b.tactician, b.nonCorporeal and a.firstStrike - are all live.',
     },
   },
   temporalTwistTacticianRestoresFavoredTerrainStrikesWarlord: {
@@ -99,7 +99,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.temporalTwist':
-        'Keep, and the absence is the rule under test: the strip is inert precisely because the later block restores what it took, and that is the ordering claim. normalizeCombatUnit runs applyTemporalTwistEffects and then applyTacticianWarlordEffects (combat_phases.js:194-195), so the deletes at combat_effects.js:191-192 are followed by the favored-terrain arm rewriting both strike flags at combat_effects.js:137-140 and A keeps First Strike either way. Swap the two and A loses it, B survives to counter, and dmgToA becomes 5 rather than 0. a.ability.tactician and a.ability.favoredTerrain are both live here.',
+        'Keep, and the absence is the rule under test: the strip is inert precisely because the later block restores what it took, and that is the ordering claim. the chain runs `d:temporalTwist` and then `d:tactician:strikeFlags` (stats_manifests.js), so the clears are followed by the favored-terrain arm rewriting both strike flags and A keeps First Strike either way. Swap the two and A loses it, B survives to counter, and dmgToA becomes 5 rather than 0. a.ability.tactician and a.ability.favoredTerrain are both live here.',
     },
   },
 
@@ -130,7 +130,7 @@ definePresets({
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.zeal':
-        'Keep, and the absence is the rule under test: the grant happens and is then taken away, which is an ordering claim. `d:zeal` writes both strike flags in the chain and normalizeCombatUnit runs applyTemporalTwistEffects after it, and the strip deletes exactly the two flags Zeal writes, so A ends with neither and dropping Zeal from the fixture changes nothing. a.ability.temporalTwist is the live half, and zealGrantsFirstStrikeWarlord differs only in a.abilities.temporalTwist and pins dmgToA 0 against this 5.000.',
+        'Keep, and the absence is the rule under test: the grant happens and is then taken away, which is an ordering claim. `d:zeal` writes both strike flags in the chain and `d:temporalTwist` follows it, and the strip clears exactly the two flags Zeal writes, so A ends with neither and dropping Zeal from the fixture changes nothing. a.ability.temporalTwist is the live half, and zealGrantsFirstStrikeWarlord differs only in a.abilities.temporalTwist and pins dmgToA 0 against this 5.000.',
     },
   },
   // C14.b: Zeal's grant is `UnitCalc.CAS`'s block after Weakness, so the two later clears of its

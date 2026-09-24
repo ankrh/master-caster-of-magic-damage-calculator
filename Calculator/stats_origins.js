@@ -221,14 +221,6 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'buffs', versions: SCOPE_MOM,
       producers: ['cast:Berserk writes EncBerserk on the unit'] },
   ],
-  baseFantastic: [
-    // Identity metadata, not an ability. Its home is the identity record
-    // (`identity.baseFantastic`); `combat_abilities.js` and `combat_effects.js` read it off the
-    // ability map only as a fallback when the identity record is absent. It stands for no engine
-    // ability flag, so no positioned write follows from it.
-    { origin: 'derived', versions: SCOPE_ALL,
-      producers: ['none'] },
-  ],
   berserkWarlord: [
     // C14.a gave the cast a positioned carrier, `buffs:berserkWarlord:cast`; the producer keeps
     // the prose form for the reason the `insulation` row gives. So do `blazeOfGlory` and
@@ -375,7 +367,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'regionC', versions: SCOPE_MODERN,
       producers: ['step:c:immolation:coldImmunity', 'step:c:undead:immunities'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
-      producers: ['postChain:applyHierophanyAbilityStrip'] },
+      producers: ['step:d:hierophany:abilityStrip'] },
   ],
   colossalStrength: [
     { origin: 'buffs', versions: SCOPE_WARLORD,
@@ -425,7 +417,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'regionC', versions: SCOPE_MODERN,
       producers: ['step:c:undead:immunities'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
-      producers: ['postChain:applyHierophanyAbilityStrip'] },
+      producers: ['step:d:hierophany:abilityStrip'] },
   ],
   deathTouch: [
     { origin: 'template', versions: SCOPE_ALL,
@@ -569,15 +561,16 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:insulation', 'step:b:marionette:books:fireImmunity'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
-      producers: ['postChain:applyHierophanyAbilityStrip'] },
+      producers: ['step:d:hierophany:abilityStrip'] },
   ],
   firstStrike: [
     { origin: 'template', versions: SCOPE_ALL,
       producers: ['control'] },
     { origin: 'regionB', versions: SCOPE_WARLORD,
-      producers: ['step:b:marionette:books:firstStrike'] },
+      producers: ['step:b:marionette:books:firstStrike', 'step:b:fieryFury:firstStrike'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
-      producers: ['step:d:zeal', 'step:d:blazeOfGlory'] },
+      producers: ['step:d:zeal', 'step:d:temporalTwist', 'step:d:tactician:strikeFlags',
+        'step:d:blazeOfGlory'] },
   ],
   flameBlade: [
     { origin: 'regionB', versions: SCOPE_WARLORD,
@@ -863,7 +856,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:insulation', 'step:b:marionette:books:lightningResist'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
-      producers: ['postChain:applyHierophanyAbilityStrip'] },
+      producers: ['step:d:hierophany:abilityStrip'] },
   ],
   lionheart: [
     { origin: 'buffs', versions: SCOPE_ALL,
@@ -977,7 +970,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'template', versions: SCOPE_MODERN,
       producers: ['control'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
-      producers: ['postChain:applyHierophanyAbilityStrip'] },
+      producers: ['step:d:hierophany:abilityStrip'] },
   ],
   metalFires: [
     { origin: 'nonRecord', versions: SCOPE_MOM,
@@ -1011,7 +1004,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:marionette:books:missileImmunity'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
-      producers: ['step:d:guardianWind:permanent', 'step:d:hillfort', 'step:d:fortification', 'postChain:applyHierophanyAbilityStrip'] },
+      producers: ['step:d:guardianWind:permanent', 'step:d:hillfort', 'step:d:fortification', 'step:d:hierophany:abilityStrip'] },
   ],
   motherFungus: [
     { origin: 'nonRecord', versions: SCOPE_WARLORD,
@@ -1047,8 +1040,12 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   negateFirstStrike: [
     { origin: 'template', versions: SCOPE_ALL,
       producers: ['control'] },
+    // F350. The combat-layer Discipline package's write ($0059F2A8), on the calculated record.
+    { origin: 'regionC', versions: SCOPE_MODERN,
+      producers: ['step:c:discipline:negateFirstStrike'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
-      producers: ['step:d:zeal', 'postChain:applyHierophanyAbilityStrip'] },
+      producers: ['step:d:zeal', 'step:d:temporalTwist', 'step:d:tactician:strikeFlags',
+        'step:d:hierophany:abilityStrip'] },
   ],
   nightshade: [
     { origin: 'nonRecord', versions: SCOPE_WARLORD,
@@ -1096,7 +1093,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:marionette:books:poisonImmunity'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
-      producers: ['step:d:venom', 'postChain:applyHierophanyAbilityStrip'] },
+      producers: ['step:d:venom', 'step:d:hierophany:abilityStrip'] },
   ],
   poolOfRepentance: [
     { origin: 'nonRecord', versions: SCOPE_WARLORD,
@@ -1334,7 +1331,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:marionette:books:stoningImmunity'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
-      producers: ['postChain:applyHierophanyAbilityStrip'] },
+      producers: ['step:d:hierophany:abilityStrip'] },
   ],
   stoningTouch: [
     { origin: 'template', versions: SCOPE_ALL,
@@ -1373,10 +1370,12 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     // `ability_gating.js`; F252.3).
     { origin: 'template', versions: SCOPE_MODERN,
       producers: ['control'] },
+    // F350: Planewalking's write is the positioned step on both paths, so the record carries it
+    // before Temporal Twist's and Hierophany's clears and Tactician's read.
     { origin: 'buffs', versions: SCOPE_WARLORD,
-      producers: ['cast:the Planewalking cast writes native permanent Teleporting'] },
+      producers: ['step:buffs:teleporting:cast'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
-      producers: ['postChain:applyHierophanyAbilityStrip'] },
+      producers: ['step:d:temporalTwist', 'step:d:hierophany:abilityStrip'] },
   ],
   temporalEngineering: [
     { origin: 'nonRecord', versions: SCOPE_WARLORD,
@@ -1582,7 +1581,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'regionB', versions: SCOPE_WARLORD,
       producers: ['step:b:marionette:books:weaponImmunity'] },
     { origin: 'regionD', versions: SCOPE_WARLORD,
-      producers: ['postChain:applyHierophanyAbilityStrip'] },
+      producers: ['step:d:hierophany:abilityStrip'] },
   ],
   wildGame: [
     { origin: 'nonRecord', versions: SCOPE_WARLORD,

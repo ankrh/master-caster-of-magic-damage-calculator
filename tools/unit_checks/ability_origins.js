@@ -60,10 +60,6 @@ function producerForm(producer) {
 const COMPATIBILITY_ABILITY_KEYS = {
   // The legacy Lava Smelter selector, kept so old presets and share payloads still load.
   lavaSmelter: [['Calculator/stats_identity.js', 'marked.lavaSmelter']],
-  // Identity metadata mirrored into the ability map; the identity record is its home. The
-  // `combat_abilities.js` site was Breakthrough's fallback and went with F244.3h, which made the
-  // block's `not B.Fantastic` a `when` over `ctx.base`; the two combat_effects.js reads remain.
-  baseFantastic: [['Calculator/combat_effects.js', 'abilities.baseFantastic']],
 };
 
 function assertCompatibilityReads() {
@@ -1594,6 +1590,14 @@ function runSeedExecutionChecks(ctx, deps) {
     for (const key of seeded) {
       if (!abilityOriginIsTemplate(key, version)) continue;
       const markedOnly = () => seedFn(version, {}, { [key]: true }, { [key]: true });
+      // A marked control this version hides is not part of its record contract, and the seed
+      // ignores its statement (`markedControlVisibleInVersion`): Warlord's Planewalking names
+      // `teleporting`, which base CoM2 seeds from its template row alone (F350).
+      if (!read('markedControlVisibleInVersion')(key, version)) {
+        assertEqual(!!markedOnly()[key], false,
+          `${version}: '${key}''s marked control is hidden here, so the seed ignores its mark`);
+        continue;
+      }
       if (read('abilityMarkedWriteIsPositioned')(key, version)) {
         assertEqual(!!markedOnly()[key], false,
           `${version}: '${key}' has a positioned marked write, so the seed leaves the mark to it `

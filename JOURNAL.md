@@ -10559,3 +10559,32 @@ Worth keeping:
   not investigated; the fixture only relies on equality with the unmarked card.
 - Not this row's writers of `EncDivineProtection`: Righteous Ward 7 (hero), item power 52, Power of Life,
   neutral-lair Cosmic Chessboard buff, Mystic Surge R=7.
+
+## F350 — Warlord strike-flag group into the chain (2026-09-24)
+
+- **Moving the group dragged two grants with it.** Once Temporal Twist and Hierophany's strip are
+  chain steps, any grant still made after the chain survives them. Two such grants existed: Fiery
+  Fury's First Strike (`applyFieryFuryEffects`, post-chain; script `UnitCalcPre.CAS!NOTHERO!+7`) and
+  Combat Discipline's Negate First Strike (published-set write in `stats.js`; binary `$0059F2A8`,
+  region c). Both became steps (`b:fieryFury:firstStrike`, `c:discipline:negateFirstStrike`). Without
+  that, Fiery Fury + Temporal Twist and Warlord combat Discipline + Hierophany would regress to
+  dmgToA 0 / 5 (fixtures now pin 5 / 0).
+- **Identity steps may write only race and Fantastic** (`identity.js` check), so the Fiery Fury
+  First Strike cannot ride on `b:fieryFury:race`; it is its own step one rank earlier, same span.
+- **`teleporting` and `merging` became record fields** (`POSITIONED_GRANT_WRITES`). The seed guard
+  then requires the Planewalking mark to have a positioned write on the flat path too, so
+  `buffs:teleporting:cast` lost its `useNativeCarriers` condition and its origin row became a
+  `step:` producer.
+- Measured moves (HEAD → now): Planewalking+Tactician+Hierophany dmgToA 5 → 0; Planewalking+Tactician
+  +Blaze of Glory 0 → 5; defender Forester+Favored Terrain+Tactician+Hierophany vs First Strike 5 → 0.
+  No existing fixture expectation moved.
+- Hierophany's Flying, Non-Corporeal, Waterwalking, Forester and Mountaineer clears are still not
+  written: nothing after the block reads them. `applyUndeadImmunities` still re-adds Death, Cold
+  and Illusion Immunity after the strip (F372 names only Illusion).
+- **Coverage gaps found on the way.** No fixture pinned `wallOfFireEligible`'s Teleporting/Merging
+  exemption or Hierophany's clears of them; added three. `combatDisciplineEliteNegatesFirstStrikeCoM2`
+  is not a witness of the Negate (B has 11 HP at Elite, so A's 10 never kills it and First Strike
+  is moot either way); `combatDisciplineNegateSavesFromLethalFirstStrikeCoM2` is.
+- Base CoM2 seeds `teleporting` from the template only: Planewalking's control is hidden there and
+  the seed ignores a hidden control's mark. `ability_origins.js`'s marked-only seed check now
+  says so instead of expecting a halt.

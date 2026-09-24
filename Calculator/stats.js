@@ -2758,7 +2758,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     classicBerserk, colossalScaled, com1DivineBarrierAura,
     com1GuidingBeaconAura, com1SoulLinkerAura, darkForceActive, darknessAtkBonus,
     darknessDefBonus, darknessResBonus, destinyActive, disciplineActiveAt, disciplineAtkMod,
-    disciplineDefMod, doomGazeLvlMod, dosTrueLightStep, dragonMound,
+    disciplineDefMod, disciplineValueAt, doomGazeLvlMod, dosTrueLightStep, dragonMound,
     enduranceActive, energyCannonResearchAt, energyCannonHitField,
     baseFigs, alumniOfAcademy, ccGrantsThisSlot, eternalNightEnemyResPenalty, ffRegularBonusAt,
     lightningBladeSlots,
@@ -3482,16 +3482,9 @@ function prepareUnitStatCalculation(input, castMode = false) {
       if (present || key in grantedAbilities) grantedAbilities[key] = present;
     }
   }
-  // Combat Discipline cancels an opposing First Strike from Elite (rank 3) up. It is a result
-  // field, read by the exchange rather than by a step, so both of its terms come off the finished
-  // record — the level `training:veterancy` wrote, less whatever `buffs:destiny:level` and
-  // `c:level:fantastic` took back (F244.2), and the Discipline value `training:militaryDrilling`
-  // and `buffs:discipline:cast` left (F244.3d).
-  const combatDisciplineNegatesFirstStrike = statUnit.discipline === 'combat'
-    && levelRankOf(statUnit.level) >= 3;
-  let combatAbilitiesBase = combatDisciplineNegatesFirstStrike
-    ? { ...grantedAbilities, negateFirstStrike: true }
-    : grantedAbilities;
+  // Combat Discipline's Negate First Strike is the record write `c:discipline:negateFirstStrike`
+  // since F350, read back with the other `POSITIONED_GRANT_WRITES` above.
+  let combatAbilitiesBase = grantedAbilities;
   // N01.a.M: modern combat readers receive the finished native gaze fields. The two kill-gaze
   // fields use 100 as Eye of Heaven's disabled sentinel; Doom Gaze is the independent strength
   // field that later combat resolution consumes.
@@ -3535,21 +3528,17 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // What that buys is the block 576 lines below it: `d:fortification` reads the calculated
   // `ALargeShield` the clear left and grants Large Shield back (F200).
 
-  // Hierophany (Warlord Life uncommon combat curse): the landed curse strips the target's
-  // immunities, Lightning Resist, Negate First Strike, Merging, and Teleporting. The latter two
-  // are combat-damage-relevant because FirewallEffect reads their calculated values. The
-  // half-Defense penalty is applied in the ordered record above, on `PROVENANCE[hierophany]`
-  // (`stats_sequence.js`), and so, since C01.M.c, are the Illusion and Magic Immunity clears
-  // (`d:hierophany:immunities`); the rest of the strip is `PROVENANCE[hierophanyAbilityStrip]`
-  // (`stats_identity.js`). The calculator models only the landed outcome, so the strip is
-  // unconditional when active.
+  // Hierophany (Warlord Life uncommon combat curse): every write of its block is an ordered step -
+  // the half-Defense penalty `d:hierophany`, the Illusion and Magic Immunity clears
+  // `d:hierophany:immunities` (C01.M.c) and the other ability clears `d:hierophany:abilityStrip`
+  // (F350) - and the published set reads the fields back off the record. Only the curse's own
+  // presence is published here, off the native record's flags on the cast path.
   const hierophanyPresent = castMode && isCoM2
     ? !!(statUnit.EnchantmentFlags?.EncHierophany
       || statUnit.CombatEnchantmentFlags?.EncHierophany
       || statUnit.OverlandEnchantmentFlags?.EncHierophany)
     : !!combatAbilities.hierophany;
-  combatAbilities = applyHierophanyAbilityStrip(
-    { ...combatAbilities, hierophany: hierophanyPresent }, isWarlord);
+  combatAbilities = { ...combatAbilities, hierophany: hierophanyPresent };
   if (castMode) combatAbilities = { ...combatAbilities, holyWeapon: !!statUnit.holyWeaponPresent };
   if (isWarlord && ('sanctify' in combatAbilities || statUnit.EnchantmentFlags.EncSanctify)) {
     combatAbilities = { ...combatAbilities, sanctify: !!statUnit.EnchantmentFlags.EncSanctify };

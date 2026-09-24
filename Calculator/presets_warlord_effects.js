@@ -270,7 +270,7 @@ definePresets({
       'a.ability.magicImmunity':
         'Keep, and the absence of its effect is the rule under test: the immunity must not reach Temporal Twist, so ablating it changes nothing. It did until 2026-09-03, when `temporalTwist` left MAGIC_IMMUNITY_GATED_CURSES — before that the strip cleared the Twist here, First Strike stood and dmgToA was 0. a.ability.temporalTwist is the live half: ablating it leaves First Strike in place and A kills B before the counter. The sibling assertion for a combat global that was never gated is blackPrayerBypassesMagicImmunity.',
       'a.ability.firstStrike':
-        'Keep. Inert as a consequence of the assertion, exactly as in temporalTwistStripsFirstStrikeWarlord: applyTemporalTwistEffects deletes the flag before the melee gate reads it, so removing it from the fixture as well changes nothing.',
+        'Keep. Inert as a consequence of the assertion, exactly as in temporalTwistStripsFirstStrikeWarlord: `d:temporalTwist` clears the flag before the melee gate reads it, so removing it from the fixture as well changes nothing.',
     },
   },
   // The corpus was blind to the grant/strip combination: every fixture above states its immunity
@@ -1279,6 +1279,32 @@ definePresets({
     b: { race: 'Barbarian', def:8, toBlkMod:70, hp:20, abilities: { hierophany: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
+  // F350. FirewallEffect reads the attacker's calculated Teleporting and Merging
+  // (`wallOfFireEligible`), and Hierophany's block clears both (`d:hierophany:abilityStrip`).
+  wallOfFireSkipsTeleportingWarlord: {
+    desc: 'A Teleporting attacker (Planewalking) crosses the Wall of Fire without being burned: melee 1 at 100% vs def 0 → 1 to B, 0 to A.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:1, hitChance:70, def:0, hp:10, abilities: { planewalking: true } },
+    b: { race: 'Barbarian', atk:0, def:0, hp:10 },
+    wallOfFire: true,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
+  hierophanyStripsTeleportingWallOfFireWarlord: {
+    desc: 'Hierophany clears Teleporting (UnitCalc.CAS!NOEPIPHANY!-2 "SETSTAT(U,ATeleporting,0,0)"), so the Planewalking attacker is burned as if it had none: the same 7.178 to A as an unenchanted attacker. With Teleporting standing it would take 0 (wallOfFireSkipsTeleportingWarlord).',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:1, hitChance:70, def:0, hp:10, abilities: { planewalking: true, hierophany: true } },
+    b: { race: 'Barbarian', atk:0, def:0, hp:10 },
+    wallOfFire: true,
+    expected: { dmgToA: 7.178, sdDmgToA: 1.653, dmgToB: 0.917, sdDmgToB: 0.277 },
+  },
+  hierophanyStripsMergingWallOfFireWarlord: {
+    desc: 'Hierophany clears Merging (UnitCalc.CAS!NOEPIPHANY!-8 "SETSTAT(U,AMerging,0,0)"), so a Merging attacker is burned as if it had none: 7.178 to A. With Merging standing it would take 0.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:1, hitChance:70, def:0, hp:10, abilities: { merging: true, hierophany: true } },
+    b: { race: 'Barbarian', atk:0, def:0, hp:10 },
+    wallOfFire: true,
+    expected: { dmgToA: 7.178, sdDmgToA: 1.653, dmgToB: 0.917, sdDmgToB: 0.277 },
+  },
   hierophanyStripsWeaponImmunityWarlord: {
     desc: 'Hierophany (Warlord) strips Weapon Immunity from the cursed unit: a normal melee attacker is no longer blocked. atk 8 (100% hit/block) vs def 0 → 8.0 (with Weapon Immunity intact, Warlord raises def to 10 → 0.0)',
     version: V_WARLORD,
@@ -1287,7 +1313,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test. `applyHierophanyAbilityStrip` assigns `weaponImmunity: false` unconditionally on a cursed Warlord unit (stats_identity.js:972); it runs on `combatAbilities` (stats.js:2259), which is the ability map the finished unit carries out of derivation (stats.js:2609). So the flag the fixture states is already gone where the melee arm reads it (`wi(false)` at combat_effects.js:656, reading the target\'s abilities at :647), and the Warlord Weapon Immunity bonus of 10 (combat_effects.js:499) is never added to the effective defense (:474). Hierophany is the live half, which the sweep measures: it is the fixture\'s other named candidate and is not reported inert.',
+        'Keep, and the absence is the rule under test. `d:hierophany:abilityStrip` writes `weaponImmunity = false` on a cursed Warlord unit\'s record (stats_sequence.js), which the finished unit\'s ability map reads back (`POSITIONED_GRANT_WRITES`, stats.js). So the flag the fixture states is already gone where the melee arm reads it (`wi(false)` at combat_effects.js:656, reading the target\'s abilities at :647), and the Warlord Weapon Immunity bonus of 10 (combat_effects.js:499) is never added to the effective defense (:474). Hierophany is the live half, which the sweep measures: it is the fixture\'s other named candidate and is not reported inert.',
     },
   },
   hierophanyStripsMagicImmunityWarlord: {

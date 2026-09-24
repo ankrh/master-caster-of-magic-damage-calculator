@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 900" width="1100" height="900" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+  <style>
+    .title { font-size: 20px; font-weight: 600; fill: #1b1b1b; }
+    .sub { font-size: 12px; fill: #555; }
+    .box { fill: #eef4fb; stroke: #3a6ea5; stroke-width: 1.4; rx: 6; }
+    .new { fill: #e7f6ea; stroke: #2e8b47; stroke-width: 1.8; rx: 6; }
+    .old { fill: #fbecec; stroke: #b33a3a; stroke-width: 1.4; rx: 6; stroke-dasharray: 5 3; }
+    .later { fill: #fff4dc; stroke: #c98a00; stroke-width: 1.6; rx: 6; }
+    .lbl { font-size: 13px; fill: #1b1b1b; }
+    .id { font-family: Consolas, Menlo, monospace; font-size: 12.5px; fill: #1b1b1b; }
+    .note { font-size: 11.5px; fill: #444; }
+    .strike { stroke: #b33a3a; stroke-width: 1.4; }
+    .arrow { stroke: #555; stroke-width: 1.3; fill: none; marker-end: url(#a); }
+    .head { font-size: 14px; font-weight: 600; fill: #333; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
+    </marker>
+  </defs>
+
+  <text x="24" y="34" class="title">F350: Warlord strike-flag writes become ordered chain steps</text>
+  <text x="24" y="54" class="sub">Each step writes the calculated record at its script / binary rank and emits its own hover-chain (statTrace) entry. The published ability set reads the fields back (POSITIONED_GRANT_WRITES).</text>
+
+  <!-- legend -->
+  <rect x="24" y="68" width="18" height="12" class="new"/><text x="48" y="79" class="note">new step (F350)</text>
+  <rect x="160" y="68" width="18" height="12" class="box"/><text x="184" y="79" class="note">existing step</text>
+  <rect x="290" y="68" width="18" height="12" class="old"/><text x="314" y="79" class="note">deleted post-chain code</text>
+  <rect x="470" y="68" width="18" height="12" class="later"/><text x="494" y="79" class="note">still scheduled for later removal / change (F279.5, F372)</text>
+
+  <!-- chain column -->
+  <text x="24" y="112" class="head">Warlord stat chain (stats_manifests.js), in order</text>
+
+  <rect x="24" y="124" width="520" height="44" class="box"/>
+  <text x="34" y="142" class="id">buffs:teleporting:cast</text>
+  <text x="34" y="160" class="note">Planewalking writes Teleporting; now on the flat path too (was native-only)</text>
+
+  <rect x="24" y="178" width="520" height="44" class="new"/>
+  <text x="34" y="196" class="id">b:fieryFury:firstStrike</text>
+  <text x="34" y="214" class="note">UnitCalcPre.CAS!NOTHERO!+7  SETSTAT(U,AFirstStrike,0,1)  (THEN arm, base-Fantastic)</text>
+
+  <rect x="24" y="232" width="520" height="44" class="new"/>
+  <text x="34" y="250" class="id">c:discipline:negateFirstStrike</text>
+  <text x="34" y="268" class="note">$0059F2A8  combat-layer Discipline, level &gt;= Elite  ->  negatefirststrike (CoM2 + Warlord)</text>
+
+  <rect x="24" y="286" width="520" height="36" class="box"/>
+  <text x="34" y="309" class="id">d:zeal  (C14.b)  ...  d:hurricane</text>
+
+  <rect x="24" y="332" width="520" height="44" class="new"/>
+  <text x="34" y="350" class="id">d:temporalTwist</text>
+  <text x="34" y="368" class="note">UnitCalc.CAS!NOHURRICANE!+3..  clears First Strike, Negate First Strike, Teleporting</text>
+
+  <rect x="24" y="386" width="520" height="36" class="box"/>
+  <text x="34" y="409" class="id">d:favoredTerrain  (Def/To Hit, doubled under Tactician)</text>
+
+  <rect x="24" y="432" width="520" height="58" class="new"/>
+  <text x="34" y="450" class="id">d:tactician:strikeFlags</text>
+  <text x="34" y="467" class="note">!TACTICIANEFFECT!: terrain arm -&gt; FS + NFS;  Teleporting -&gt; FS;  Non-Corporeal -&gt; NFS</text>
+  <text x="34" y="483" class="note">gate read = the card's Tactician retort mark (Khan-scoring neutral term not modelled)</text>
+
+  <rect x="24" y="500" width="520" height="36" class="box"/>
+  <text x="34" y="523" class="id">d:blazeOfGlory  (clears First Strike)  ...  d:hierophany  (Def / 2)</text>
+
+  <rect x="24" y="546" width="520" height="36" class="box"/>
+  <text x="34" y="569" class="id">d:hierophany:immunities  (Illusion, Magic; C01.M.c)</text>
+
+  <rect x="24" y="592" width="520" height="58" class="new"/>
+  <text x="34" y="610" class="id">d:hierophany:abilityStrip</text>
+  <text x="34" y="627" class="note">UnitCalc.CAS NOEPIPHANY block: 7 immunities, Lightning Resist, Negate First Strike,</text>
+  <text x="34" y="643" class="note">Merging, Teleporting  -&gt;  false  (teleporting + merging are now record fields)</text>
+
+  <rect x="24" y="660" width="520" height="36" class="box"/>
+  <text x="34" y="683" class="id">e:... clamps, auras, e:modern:nativeRecordProjection</text>
+
+  <path d="M284 168 V178" class="arrow"/>
+  <path d="M284 222 V232" class="arrow"/>
+  <path d="M284 276 V286" class="arrow"/>
+  <path d="M284 322 V332" class="arrow"/>
+  <path d="M284 376 V386" class="arrow"/>
+  <path d="M284 422 V432" class="arrow"/>
+  <path d="M284 490 V500" class="arrow"/>
+  <path d="M284 536 V546" class="arrow"/>
+  <path d="M284 582 V592" class="arrow"/>
+  <path d="M284 650 V660" class="arrow"/>
+
+  <!-- publication and normalization -->
+  <rect x="24" y="716" width="520" height="44" class="box"/>
+  <text x="34" y="734" class="id">publish (stats.js): POSITIONED_GRANT_WRITES read-back</text>
+  <text x="34" y="752" class="note">Combat Discipline NFS no longer added here; Hierophany strip call removed</text>
+  <path d="M284 696 V716" class="arrow"/>
+
+  <rect x="24" y="780" width="520" height="58" class="later"/>
+  <text x="34" y="798" class="id">normalizeCombatUnit (combat_phases.js)</text>
+  <text x="34" y="815" class="note">Blood Lust, Vampirism, Revenant, Animated, applyUndeadImmunities (re-adds Death/Cold/</text>
+  <text x="34" y="831" class="note">Illusion after the strip: F372), Black Channels, Rebuild (flat only: F279.5), Doom halving</text>
+  <path d="M284 760 V780" class="arrow"/>
+
+  <!-- deleted column -->
+  <text x="590" y="112" class="head">Deleted (no compatibility path)</text>
+
+  <rect x="590" y="124" width="480" height="44" class="old"/>
+  <text x="600" y="142" class="id">applyFieryFuryEffects</text>
+  <line x1="600" y1="138" x2="760" y2="138" class="strike"/>
+  <text x="600" y="160" class="note">post-chain FS grant; would have survived the in-chain Temporal Twist</text>
+
+  <rect x="590" y="178" width="480" height="44" class="old"/>
+  <text x="600" y="196" class="id">applyTemporalTwistEffects</text>
+  <line x1="600" y1="192" x2="784" y2="192" class="strike"/>
+  <text x="600" y="214" class="note">post-chain strip -&gt; d:temporalTwist</text>
+
+  <rect x="590" y="232" width="480" height="44" class="old"/>
+  <text x="600" y="250" class="id">applyTacticianWarlordEffects</text>
+  <line x1="600" y1="246" x2="806" y2="246" class="strike"/>
+  <text x="600" y="268" class="note">post-chain grant after both clears -&gt; d:tactician:strikeFlags</text>
+
+  <rect x="590" y="286" width="480" height="44" class="old"/>
+  <text x="600" y="304" class="id">applyHierophanyAbilityStrip (stats_identity.js)</text>
+  <line x1="600" y1="300" x2="936" y2="300" class="strike"/>
+  <text x="600" y="322" class="note">published-set strip -&gt; d:hierophany:abilityStrip</text>
+
+  <rect x="590" y="340" width="480" height="44" class="old"/>
+  <text x="600" y="358" class="id">combatDisciplineNegatesFirstStrike (stats.js)</text>
+  <line x1="600" y1="354" x2="926" y2="354" class="strike"/>
+  <text x="600" y="376" class="note">published-set NFS -&gt; c:discipline:negateFirstStrike</text>
+
+  <path d="M590 146 C 570 146, 560 200, 544 200" class="arrow"/>
+  <path d="M590 200 C 566 200, 566 354, 544 354" class="arrow"/>
+  <path d="M590 254 C 572 254, 572 460, 544 460" class="arrow"/>
+  <path d="M590 308 C 578 308, 578 620, 544 620" class="arrow"/>
+  <path d="M590 362 C 562 362, 562 254, 544 254" class="arrow"/>
+
+  <!-- measured -->
+  <text x="590" y="430" class="head">Measured order effects (dmgToA, HEAD -&gt; now)</text>
+  <rect x="590" y="442" width="480" height="150" class="box"/>
+  <text x="600" y="462" class="note">Planewalking + Tactician + Hierophany attacker: 5 -&gt; 0</text>
+  <text x="614" y="478" class="note">(Tactician's FS at :651-655 precedes the Teleporting clear at :1572)</text>
+  <text x="600" y="498" class="note">Planewalking + Tactician + Blaze of Glory attacker: 0 -&gt; 5</text>
+  <text x="614" y="514" class="note">(Blaze's First Strike clear follows Tactician's grant)</text>
+  <text x="600" y="534" class="note">Forester + Favored Terrain + Tactician + Hierophany defender: 5 -&gt; 0</text>
+  <text x="614" y="550" class="note">(Hierophany clears Tactician's Negate First Strike)</text>
+  <text x="600" y="570" class="note">Guards (same at HEAD): Fiery Fury + Temporal Twist 5; Discipline + Hierophany 0;</text>
+  <text x="600" y="586" class="note">Hierophany clears Teleporting / Merging before Wall of Fire. No old expectation moved.</text>
+
+  <text x="590" y="626" class="head">Both execution paths</text>
+  <rect x="590" y="638" width="480" height="78" class="later"/>
+  <text x="600" y="658" class="note">The steps run on native execution and on the temporary flat path alike;</text>
+  <text x="600" y="674" class="note">the flat path itself is the F279.5-owned whole-run fallback.</text>
+  <text x="600" y="690" class="note">Innate Teleporting still selects flat (outside the shared cast closure);</text>
+  <text x="600" y="706" class="note">marked Planewalking runs native, and native = flat on the probed cards.</text>
+</svg>

@@ -946,8 +946,25 @@ definePresets({
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.firstStrike':
-        'Keep, and the absence is the rule under test: Combat Discipline at level rank 3 or better sets combatDisciplineNegatesFirstStrike, which reads the experience level off the finished record (stats.js), which puts negateFirstStrike onto the unit\'s combat ability set (stats.js:2235), and the exchange grants the pre-emptive strike only while the defender lacks that flag (combat.js:87). So the attacker\'s First Strike is cancelled and both sides trade, which is why dmgToA is not 0. It has to be on the card for the cancellation to be what is measured. b.ability.discipline and b.level=elite are the two live halves - that test needs both.',
+        'Keep, and the absence is the rule under test: Combat Discipline at level rank 3 or better fires `c:discipline:negateFirstStrike`, which reads the experience level at its own rank (stats_sequence.js) and writes negateFirstStrike on the record the unit\'s combat ability set reads back, and the exchange grants the pre-emptive strike only while the defender lacks that flag (combat.js:87). So the attacker\'s First Strike is cancelled and both sides trade, which is why dmgToA is not 0. It has to be on the card for the cancellation to be what is measured. b.ability.discipline and b.level=elite are the two live halves - that test needs both.',
     },
+  },
+  // F350. Combat Discipline's Negate First Strike is the compiled region-c write ($0059F2A8), so
+  // Warlord Hierophany's later clear removes it. Its sibling without Hierophany is
+  // combatDisciplineEliteNegatesFirstStrikeCoM2's shape: there the Negate stands and dmgToA is 5.
+  combatDisciplineNegateSavesFromLethalFirstStrikeCoM2: {
+    desc: 'Combat Discipline at Elite writes Negate First Strike ($0059F2A8, `c:discipline:negateFirstStrike`), so A\'s First Strike is cancelled: A\'s 11 illusion damage at 100% still takes B\'s 11 HP, but simultaneously, and B counters with 2 (+1 Elite Discipline melee) at 100% vs def 0 → dmgToA 5. Without the Negate, B dies before the counter → dmgToA 0.',
+    version: V_COM2,
+    a: { race: 'Barbarian', atk:11, hitChance:70, hp:10, abilities: { firstStrike: true, illusion: true } },
+    b: { race: 'Barbarian', atk:2, hitChance:70, hp:10, level:'elite', abilities: { discipline: 'combat' } },
+    expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 11.000, sdDmgToB: 0.000 },
+  },
+  combatDisciplineNegateClearedByHierophanyWarlord: {
+    desc: 'Combat Discipline at Elite grants Negate First Strike in region c, and Hierophany clears it in UnitCalc.CAS (UnitCalc.CAS!NOEPIPHANY!-9 "SETSTAT(U,ANegateFirstStrike,0,0)"), so A\'s First Strike stands: A\'s 11 illusion damage at 100% takes B\'s 11 HP before the counter → dmgToA 0. With the Negate standing, B counters → dmgToA 5.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:11, hitChance:70, hp:10, abilities: { firstStrike: true, illusion: true } },
+    b: { race: 'Barbarian', atk:2, hitChance:70, hp:10, level:'elite', abilities: { disciplineWarlord: 'combat', hierophany: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.000, sdDmgToB: 0.000 },
   },
   overlandDisciplineDefenseNormalCoM2: {
     desc: 'Overland Discipline (CoM2): normal unit gets +1 defense. 2 missile atk at 100% vs def 1 at 100% block → 1 dmg',
@@ -1710,7 +1727,7 @@ definePresets({
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.firstStrike':
-        'Keep, and the absence is the rule under test: the exchange takes the First Strike path only on `!isRanged && hasAbil(a.abilities, \'firstStrike\') && !hasAbil(b.abilities, \'negateFirstStrike\')` (combat.js:85-87, branch at :889), so a negated First Strike and an absent one make that term false the same way and ablating A\'s flag cannot move anything - that equivalence is the claim. The 5.000 to A is what witnesses it: A\'s 10 at 100% takes B\'s whole 9-point pool, so on the First Strike path B is gone before the counter and dmgToA is 0. Both of B\'s features are live halves: `applyTacticianWarlordEffects` returns before writing anything without the retort (combat_effects.js:132) and reaches `negateFirstStrike` only through `hasNonCorporealEffect` (combat_effects.js:135), whose first term is `nonCorporeal` (combat_special_attacks.js:610-613).',
+        'Keep, and the absence is the rule under test: the exchange takes the First Strike path only on `!isRanged && hasAbil(a.abilities, \'firstStrike\') && !hasAbil(b.abilities, \'negateFirstStrike\')` (combat.js:85-87, branch at :889), so a negated First Strike and an absent one make that term false the same way and ablating A\'s flag cannot move anything - that equivalence is the claim. The 5.000 to A is what witnesses it: A\'s 10 at 100% takes B\'s whole 9-point pool, so on the First Strike path B is gone before the counter and dmgToA is 0. Both of B\'s features are live halves: `d:tactician:strikeFlags` does not fire without the retort and reaches `negateFirstStrike` here only through `hasNonCorporealEffect` (stats_sequence.js), whose first term is `nonCorporeal` (combat_special_attacks.js:610-613).',
     },
   },
   tacticianWraithFormNegateFirstStrikeWarlord: {
@@ -1721,7 +1738,7 @@ definePresets({
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.firstStrike':
-        'Keep, and the absence is the rule under test: `hasFirstStrike` is `!isRanged && hasAbil(a.abilities, \'firstStrike\') && !hasAbil(b.abilities, \'negateFirstStrike\')` (combat.js:85-87, branch at :889), so the negation and an absent flag close the same term and A\'s First Strike is expected to move nothing - that is the claim. The 5.000 to A carries it: A\'s 12 at 100% empties B\'s 1-point pool, so on the First Strike path the counter never happens and dmgToA is 0. This member pins the second term of `hasNonCorporealEffect`, `wraithForm` (combat_special_attacks.js:610-613), read by `applyTacticianWarlordEffects` at combat_effects.js:135 under the retort guard at :132; b.ability.tactician and b.ability.wraithForm are the live halves.',
+        'Keep, and the absence is the rule under test: `hasFirstStrike` is `!isRanged && hasAbil(a.abilities, \'firstStrike\') && !hasAbil(b.abilities, \'negateFirstStrike\')` (combat.js:85-87, branch at :889), so the negation and an absent flag close the same term and A\'s First Strike is expected to move nothing - that is the claim. The 5.000 to A carries it: A\'s 12 at 100% empties B\'s 1-point pool, so on the First Strike path the counter never happens and dmgToA is 0. This member pins the second term of `hasNonCorporealEffect`, `wraithForm` (combat_special_attacks.js:610-613), read by `d:tactician:strikeFlags` (stats_sequence.js) under its retort gate; b.ability.tactician and b.ability.wraithForm are the live halves.',
     },
   },
   tacticianRulerNegateFirstStrikeWarlord: {
@@ -1732,8 +1749,33 @@ definePresets({
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.firstStrike':
-        'Keep, and the absence is the rule under test: `hasFirstStrike` is `!isRanged && hasAbil(a.abilities, \'firstStrike\') && !hasAbil(b.abilities, \'negateFirstStrike\')` (combat.js:85-87, branch at :889), so the negation makes that term false exactly as an absent flag would and ablating A\'s First Strike cannot move the number - the claim itself. The 5.000 to A witnesses it: A\'s 12 at 100% empties B\'s 1-point pool, so on the First Strike path there is no counter and dmgToA is 0. This member pins the third term of `hasNonCorporealEffect`, `rulerOfUnderworldActiveForUnit` (combat_special_attacks.js:613), which carries a version gate of its own (:537-539) beside the ability test; b.ability.tactician is the live half at the retort guard `applyTacticianWarlordEffects` makes (combat_effects.js:132).',
+        'Keep, and the absence is the rule under test: `hasFirstStrike` is `!isRanged && hasAbil(a.abilities, \'firstStrike\') && !hasAbil(b.abilities, \'negateFirstStrike\')` (combat.js:85-87, branch at :889), so the negation makes that term false exactly as an absent flag would and ablating A\'s First Strike cannot move the number - the claim itself. The 5.000 to A witnesses it: A\'s 12 at 100% empties B\'s 1-point pool, so on the First Strike path there is no counter and dmgToA is 0. This member pins the third term of `hasNonCorporealEffect`, `rulerOfUnderworldActiveForUnit` (combat_special_attacks.js:613), which carries a version gate of its own (:537-539) beside the ability test; b.ability.tactician is the live half at the retort gate `d:tactician:strikeFlags` makes (stats_sequence.js).',
     },
+  },
+
+  // F350. Tactician's strike-flag writes (`UnitCalc.CAS!TACTICIANEFFECT!`) against the two later
+  // clears in the same file, Blaze of Glory's First Strike and Hierophany's Negate First Strike and
+  // Teleporting. While Tactician ran after the chain the three cards measured dmgToA 5, 0 and 5.
+  tacticianTeleportingFirstStrikeSurvivesHierophanyWarlord: {
+    desc: 'Tactician grants First Strike to a Teleporting unit (UnitCalc.CAS!TACTICIANEFFECT!+13 "IF (GETSTAT(U,ATeleporting,0)>0)") before Hierophany clears Teleporting (UnitCalc.CAS!NOEPIPHANY!-2 "SETSTAT(U,ATeleporting,0,0)"); Hierophany does not clear First Strike, so A (Planewalking) keeps it and kills B (10 at 100% vs def 0, 10 HP) before the counter → dmgToA 0. Tactician reading the stripped Teleporting would leave a simultaneous exchange → dmgToA 5.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:10, def:0, hitChance:70, hp:10, abilities: { tactician: true, planewalking: true, hierophany: true } },
+    b: { race: 'Barbarian', atk:5, def:0, hitChance:70, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
+  },
+  tacticianTeleportingFirstStrikeClearedByBlazeOfGloryWarlord: {
+    desc: 'Tactician grants First Strike to a Teleporting unit, and Blaze of Glory, later in UnitCalc.CAS, clears it (UnitCalc.CAS!NOBLAZEOFGLORY!-2 "SETSTAT(U,AFirstStrike,0,0);"). A (Planewalking) attacks without First Strike: Blaze melee 10+0 = 10 at 100% kills B, and B\'s 5 at 100% vs def 0 lands simultaneously → dmgToA 5. With Tactician\'s grant after the clear, dmgToA 0.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:10, def:0, hitChance:70, hp:10, abilities: { tactician: true, planewalking: true, blazeOfGlory: true } },
+    b: { race: 'Barbarian', atk:5, def:0, hitChance:70, hp:10 },
+    expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
+  },
+  tacticianFavoredTerrainNegateClearedByHierophanyWarlord: {
+    desc: 'Tactician\'s favored-terrain arm grants B both strike flags; Hierophany, later, clears Negate First Strike (UnitCalc.CAS!NOEPIPHANY!-9 "SETSTAT(U,ANegateFirstStrike,0,0)"), so A\'s First Strike stands. B\'s Defense: 0 + 2 (doubled terrain) + 1 (Tactician) = 3, halved by Hierophany to 1, blocked at 100%; A\'s 12 at 100% leaves 11 ≥ 10 HP, so B dies before the counter → dmgToA 0. With the Negate standing, the exchange is simultaneous → dmgToA 5.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:12, hitChance:70, hp:10, abilities: { firstStrike: true } },
+    b: { race: 'Barbarian', atk:5, def:0, toBlkMod:70, hitChance:70, hp:10, abilities: { forester: true, favoredTerrain: true, tactician: true, hierophany: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
 
   // --- Favored Terrain ---
@@ -1780,7 +1822,7 @@ definePresets({
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.firstStrike':
-        'Keep, and the absence is the rule under test: `hasFirstStrike` is `!isRanged && hasAbil(a.abilities, \'firstStrike\') && !hasAbil(b.abilities, \'negateFirstStrike\')` (combat.js:85-87, branch at :889), so A\'s flag and its negation cancel to the same path and the ablation is expected to be inert. The claim rides on dmgToA, not dmgToB: the doubled terrain bonus puts B at Defense 2 (`u.def += 1 * mult` with `mult` 2 under the retort, combat_abilities.js:1223, 1226), which still leaves A\'s 20 enough to take the whole 10-point pool, so dmgToB is at the pool either way while the 5.000 to A is what a lost negation would drop to 0. This member pins the favoredTerrain arm, which grants both flags together (combat_effects.js:137-140) rather than going through `hasNonCorporealEffect`; b.ability.favoredTerrain and b.ability.tactician are the live halves, the retort being the function\'s own guard (combat_effects.js:132).',
+        'Keep, and the absence is the rule under test: `hasFirstStrike` is `!isRanged && hasAbil(a.abilities, \'firstStrike\') && !hasAbil(b.abilities, \'negateFirstStrike\')` (combat.js:85-87, branch at :889), so A\'s flag and its negation cancel to the same path and the ablation is expected to be inert. The claim rides on dmgToA, not dmgToB: the doubled terrain bonus puts B at Defense 2 (`u.def += 1 * mult` with `mult` 2 under the retort, combat_abilities.js:1223, 1226), which still leaves A\'s 20 enough to take the whole 10-point pool, so dmgToB is at the pool either way while the 5.000 to A is what a lost negation would drop to 0. This member pins the favoredTerrain arm, which grants both flags together (`d:tactician:strikeFlags`, stats_sequence.js) rather than going through `hasNonCorporealEffect`; b.ability.favoredTerrain and b.ability.tactician are the live halves, the retort being the function\'s own guard (combat_effects.js:132).',
     },
   },
 

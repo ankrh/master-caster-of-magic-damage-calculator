@@ -30,7 +30,6 @@ does not lift that pause.
 |---|---|---|
 | 2 | **F375** | Warlord `OLSpell.CAS` `SChaosChannels` under F374's rule: Apotheosis beside a Chaos Channels mark goes native. Needs F374. Category: faithfulness. |
 | 3 | **F376** | Re-check the calculator-modelled unbalanced `IF` lines against F374's rule. Needs F374. Category: faithfulness. |
-| 15 | **F350** | Temporal Twist, Tactician and the Hierophany strip become ordered chain steps at their script ranks, replacing their post-chain functions. Category: faithfulness. The Hierophany strip's Illusion and Magic Immunity clears already moved to `d:hierophany:immunities` (C01.M.c); this row owns the rest. |
 | 16 | **F351** | Warlord `UNITS.INI` Custom2 reaches the roster as Lord of Storm and `d:hurricane` reads it; the G07.c stop-gap id list goes. Category: faithfulness. |
 | 17 | **F352** | The racial-building, generic-unit, type-id and Fantastic rulings are applied to Altar of the Sun and Alumni of Academy. Category: faithfulness. |
 | 18 | **F353** | T03's "Wild game on a generic card" refusal narrows to type 37. Category: faithfulness. |
@@ -306,10 +305,6 @@ present them for a decision. Implements nothing.
 ## F349 — bind `$708914` to `MysticSurgeScript`
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **binary reconstruction (Method B)**. Low priority. The Mystic Surge cast runs `RunScript(ImportedI32($708914))` at `$5CA001` (`Caster binary/F250.2.combat.reconstruction.md`:341-361); no reconstruction proves that `$708914` holds the handle loaded from `MODDING.INI` `MysticSurgeScript=SpellMysticSurge`. Reconstruct the loader write. It confirms which script C10.d.M's deterministic tails come from; it does not block C10.d.M. Source: `.reviews/E02.b/REPORT.E02.b.md`.
-
-## F350 — strike-flag group to ordered steps
-
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Temporal Twist (`applyTemporalTwistEffects`), Warlord Tactician (`applyTacticianWarlordEffects`) and the Hierophany strip (`applyHierophanyAbilityStrip`) still run after the chain in `normalizeCombatUnit`. Their script ranks are `UnitCalc.CAS:575`, `:644-660` and `:1565`/`:1572`. Move them to ordered chain steps at those ranks, with hover-chain entries. This fixes the measured defect that Teleporting with Tactician and Hierophany yields no First Strike (the script grants it at `:651-655` before Hierophany clears Teleporting at `:1572`). Zeal already moved in C14.b (`d:zeal`). The strip's Illusion and Magic Immunity clears already moved to `d:hierophany:immunities` in C01.M.c; the rest of the strip is this row's. Sources: `.reviews/G07.b/REPORT.G07.b.md` (F-a), `.reviews/C14.b/REPORT.C14.b.md`.
 
 ## F351 — Lord of Storm roster ability
 

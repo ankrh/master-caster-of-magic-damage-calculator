@@ -1620,6 +1620,16 @@ definePresets({
     b: { race: 'Barbarian', atk:5, hitChance:70, def:0, hp:5, figs:1 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
+  // F350. Fiery Fury's First Strike is the THEN arm's own write in UnitCalcPre.CAS, so Temporal
+  // Twist's clear in UnitCalc.CAS removes it. A grant made after the chain would survive the clear
+  // (dmgToA 0).
+  fieryFuryFantasticFirstStrikeStrippedByTemporalTwistWarlord: {
+    desc: 'Warlord Fiery Fury on a fantastic unit sets First Strike (UnitCalcPre.CAS!NOTHERO!+7 "SETSTAT(U,AFirstStrike,0,1);"), and Temporal Twist, in UnitCalc.CAS, clears it (UnitCalc.CAS!NOHURRICANE!+5 "SETSTAT(U,AFirstStrike,0,0);"). Without First Strike B counters: atk 5 at 100% vs def 0 → dmgToA 5, and A\'s 5 takes B\'s 5 HP → dmgToB 5.',
+    version: V_WARLORD,
+    a: { atk:5, hitChance:70, hp:10, figs:1, unitType:'fantastic_nature', abilities: { fieryFury: true, temporalTwist: true } },
+    b: { race: 'Barbarian', atk:5, hitChance:70, def:0, hp:5, figs:1 },
+    expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
+  },
   fieryFuryFantasticChaosConversion: {
     desc: 'Warlord Fiery Fury on a fantastic non-undead creature converts it to Chaos: Chaos Surge (count 1, Warlord) then grants +3 melee. atk 1 + ChaosSurge(3) = 4 → E[dmg]=4.0',
     version: V_WARLORD,

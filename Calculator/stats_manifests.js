@@ -381,7 +381,9 @@ const CHAIN_COM2_1_05_11 = versionChain('com2_1.05.11', [
   'c:invisibility:enchantment',
   // $0059E810, between `ApplyMagicWeapons` ($0059E4AD) and Endurance ($0059EC03).
   'c:trueSight',
-  'c:fear:enchantment', 'c:endurance', 'c:discipline', 'c:chaosChannels:flight',
+  'c:fear:enchantment', 'c:endurance', 'c:discipline',
+  // F350. $0059F2A8, the combat-layer Discipline block right after the one above.
+  'c:discipline:negateFirstStrike', 'c:chaosChannels:flight',
   'c:chaosChannels:armor', 'c:chaosChannels:armor:race',
   'c:bloodLust', 'c:animated', 'c:undead',
   // C01.M.c. The same $0059FBD0 block's Illusion, Death and Cold Immunity writes.
@@ -573,7 +575,7 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   // writes, then the Spell Lock write outside their skip, and only 298 lines later Transmute
   // Equipment's hero augmentation and Rebuild's, each reading the permanent flag the package set.
   'b:marionette:transmuteEquipment', 'b:marionette:strayedPackage', 'b:marionette:spellLock',
-  'b:transmuteEquipment:heroAugment', 'b:rebuild', 'b:tactician', 'b:fieryFury:race',
+  'b:transmuteEquipment:heroAugment', 'b:rebuild', 'b:tactician', 'b:fieryFury:firstStrike', 'b:fieryFury:race',
   'b:fieryFury', 'b:insulation', 'b:divineProtection', 'b:natureLink',
   'b:outlanderXenoveterinary', 'b:magitekEngine', 'b:bombsGrenades',
   'b:upgradedExplosive:ranged', 'b:upgradedExplosive:fireBreath',
@@ -596,7 +598,9 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'c:invisibility:enchantment',
   // $0059E810, between `ApplyMagicWeapons` ($0059E4AD) and Endurance ($0059EC03).
   'c:trueSight',
-  'c:fear:enchantment', 'c:endurance', 'c:discipline', 'c:chaosChannels:flight',
+  'c:fear:enchantment', 'c:endurance', 'c:discipline',
+  // F350. $0059F2A8, the combat-layer Discipline block right after the one above.
+  'c:discipline:negateFirstStrike', 'c:chaosChannels:flight',
   'c:chaosChannels:armor', 'c:chaosChannels:armor:race', 'c:animated', 'c:undead',
   // C01.M.c. The same $0059FBD0 block's Illusion, Death and Cold Immunity writes.
   'c:undead:immunities',
@@ -621,7 +625,10 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'd:zeal',
   // `UnitCalc.CAS!NOANGELICGUARDIAN!+2..+12 ": on the opposite, Night Goblin gain bonus from Darkness or Eternal Night :"`, between combat Flame Blade (`UnitCalc.CAS!NOTZEAL!+8 "IF (GETCOMBATENCHANTMENTFLAG(U,EncFlameBlade,0)>0) THEN {"`) and Rust (`UnitCalc.CAS!NOTCITY!+11 "IF (GETENCHANTMENTFLAG(U,EncRust,0)=0) THEN { GOTO"`).
   'd:trueSight', 'd:flameBlade', 'd:angelicGuardians', 'd:nightGoblinsNightVision', 'd:rust', 'd:hurricane',
-  'd:favoredTerrain', 'd:hillfort', 'd:fortification', 'd:colossalStrength',
+  // F350. `UnitCalc.CAS!NOHURRICANE!+3 "IF ((HASCOMBATGLOBAL(W,CGTemporalTwist,2))=0) THEN { GOTO"`, the block after
+  // Hurricane's; then the terrain module, whose `!TACTICIANEFFECT!` branch ends in the strike-flag
+  // writes at `UnitCalc.CAS!TACTICIANEFFECT!+13 "IF (GETSTAT(U,ATeleporting,0)>0)"`.
+  'd:temporalTwist', 'd:favoredTerrain', 'd:tactician:strikeFlags', 'd:hillfort', 'd:fortification', 'd:colossalStrength',
   // C06.M.d. `UnitCalc.CAS`'s Vampirism block in its own line order: attack, repeated permanent
   // EncUndead (native only), Create Undead, Blood Sucker, then the source reset.
   'd:vampirism:transfer', 'd:vampirism:undead', 'd:vampirism:createUndead',
@@ -634,7 +641,9 @@ const CHAIN_COM2_WARLORD_1_5_12_9 = versionChain('com2_warlord_1.5.12.9', [
   'd:eyeOfHeaven:enemyGaze',
   'd:blazeOfGlory', 'd:beatOfSwiftness', 'd:hierophany',
   // C01.M.c. The Hierophany block's Illusion and Magic Immunity clears, the same block's later lines.
-  'd:hierophany:immunities', 'e:modernClampCommon', 'e:clamp',
+  'd:hierophany:immunities',
+  // F350. The same block's remaining clears, through `UnitCalc.CAS!NOEPIPHANY!-2 "SETSTAT(U,ATeleporting,0,0)"`.
+  'd:hierophany:abilityStrip', 'e:modernClampCommon', 'e:clamp',
   'e:holyBonus', 'e:guidingBeaconAura', 'e:resistanceToAll', 'e:divineBarrierAura',
   'e:soulLinkerAura', 'e:leadershipAura', 'e:mislead', 'e:supremeLight',
   'e:modern:nativeRecordProjection',

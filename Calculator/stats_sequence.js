@@ -1172,6 +1172,15 @@ function precalcScriptStatSteps(ctx) {
       when: () => uphillBattleActive, apply: u => {
         u.res += 1; u.toHit += 10; u.toBlk += 10;
       } }),
+    // F350. The first write of Fiery Fury's THEN arm, `SETSTAT(U,AFirstStrike,0,1)`, beside the
+    // arm's race write `b:fieryFury:race` and under the same gate: the calculated `EncFieryFury`
+    // and `BASEFANTASTIC(U)`, the permanent record. It was a post-chain grant, which put it after
+    // Temporal Twist's and Blaze of Glory's clears of the flag; at this rank both follow it.
+    // PROVENANCE[fieryFury:firstStrike]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:17:e0211f9ae323b4ad5ba16aa7
+    statStep({ id: 'fieryFury:firstStrike', sourceId: 'fieryFury', sourceLabel: 'Fiery Fury',
+      phase: 'b', writes: ['firstStrike'],
+      when: (u, runCtx) => isWarlord && !!u.EnchantmentFlags.EncFieryFury && !!runCtx.base.fantastic,
+      apply: u => { u.firstStrike = true; } }),
     // Fiery Fury: melee at UnitCalcPre.CAS!NOTHERO!+3..+17 "IF (GETENCHANTMENTFLAG(U,EncFieryFury,0)=0) THEN { GOTO", and the ranged half of what the bucket
     // model merged into one `Math.max` term — see the M4 note at `flameBladeStep`.
     // PROVENANCE[fieryFury]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:15:124bc19c147f5de83f487583 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:19:551d408ad4d5ae821c5eaf58 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/MODDING.INI@span:3:d7cdec7c168e641613b36c19
@@ -1415,7 +1424,8 @@ function magicCalcBinaryStatSteps(ctx) {
     chaosSurgeCount, chaosSurgeMeleeBonus, chaosSurgeResBonus, chaosSurgeRtbBonus,
     charmOfLifeActive, classicBerserk, com1DivineBarrierAura, com1SoulLinkerAura,
     com1GuidingBeaconAura, darkForceActive, darknessAtkBonus, darknessDefBonus, darknessResBonus,
-    destinyActive, disciplineActiveAt, disciplineAtkMod, disciplineDefMod, doomGazeLvlMod,
+    destinyActive, disciplineActiveAt, disciplineAtkMod, disciplineDefMod, disciplineValueAt,
+    doomGazeLvlMod,
     dosTrueLightStep, enduranceActive,
     eternalNightEnemyResPenalty, flameBladeStep, guardianWindStep,
     focusMagicActive, focusMagicBranchSlots, gazeLvlMod, gazeWarpHalves,
@@ -1794,6 +1804,19 @@ function magicCalcBinaryStatSteps(ctx) {
           }
         }
       } }),
+    // F350. The combat-layer Discipline package, `if U.CombatEnchantmentFlags[EncDiscipline] and
+    // (U.level >= 4) then U.negatefirststrike := True` ($0059F2A8), right after the block above
+    // and before the Chaos Channels flight block. It is a calculated-record write in region `c`,
+    // so every later clear of the flag - Warlord's Temporal Twist (`d:temporalTwist`) and
+    // Hierophany (`d:hierophany:abilityStrip`) - follows it; it used to be added to the published
+    // set after the chain, which only stayed right while Hierophany's clear ran later still. The
+    // combat layer is the calculator's `'combat'` Discipline value, and `U.level >= 4` is level
+    // rank 3 (Elite) on `LEVEL_LADDER`, read at this rank, which is after every level write.
+    // PROVENANCE[discipline:negateFirstStrike]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:4:2a9687bcdbacf789934380d0
+    statStep({ id: 'discipline:negateFirstStrike', sourceId: 'discipline', sourceLabel: 'Discipline',
+      phase: 'c', writes: ['negateFirstStrike'],
+      when: u => disciplineValueAt(u) === 'combat' && levelRankOf(u.level) >= 3,
+      apply: u => { u.negateFirstStrike = true; } }),
     // Each of these is one enchantment's whole region-c write, hand-written here rather than
     // emitted from `getAbilityStatSteps` because its attack-strength half reads a per-channel
     // mod that builder never receives.
@@ -2403,6 +2426,11 @@ function magicCalcScriptStatSteps(ctx) {
       || runCtx.base.CombatEnchantmentFlags?.EncHierophany
       || runCtx.base.OverlandEnchantmentFlags?.EncHierophany)
     : !!(abilities && abilities.hierophany));
+  // F350. The favored-terrain test inside Tactician's branch: the card's `favoredTerrain` premise
+  // (the unit stands on a tile its flags name) over the three terrain flags on the calculated
+  // record, the same test `d:favoredTerrain` makes one step earlier.
+  const tacticianTerrainAt = u => !!(abilities && abilities.favoredTerrain)
+    && !!(u.forester || u.mountaineer || u.waterWalking);
   // G07.a. The Exorcise value on the calculated Global attack flag record, or null where the record
   // carries the scripts' absent value 100: the native record's `AttackFlagsT` on the cast path, the
   // calculator's scalar on the flat one.
@@ -2453,11 +2481,11 @@ function magicCalcScriptStatSteps(ctx) {
       } }),
     // Zeal, the block right after Weakness's: `GETENCHANTMENTFLAG(U,EncZeal,0)`, the calculated
     // aggregate `buffs:zeal:cast` (natively, the admitted [240] request's store) fills, and two
-    // selector-0 writes, First Strike and Negate First Strike. Every other writer of the two flags
-    // is later in the file - Temporal Twist's strip, Tactician's grant, Blaze of Glory's First
-    // Strike clear (`d:blazeOfGlory`) and Hierophany's Negate First Strike clear
-    // (`applyHierophanyAbilityStrip`) - and each runs after this step, in the chain or after it
-    // (C14.b; a post-chain grant re-granted both flags over the two clears). The block's `GETITEMPOWER(U,78)>0` skip is a hero
+    // selector-0 writes, First Strike and Negate First Strike. Every other `UnitCalc.CAS` writer
+    // of the two flags is later in the file - Temporal Twist's strip (`d:temporalTwist`),
+    // Tactician's grant (`d:tactician:strikeFlags`), Blaze of Glory's First Strike clear
+    // (`d:blazeOfGlory`) and Hierophany's Negate First Strike clear (`d:hierophany:abilityStrip`) -
+    // and each is a later chain step (C14.b, F350). The block's `GETITEMPOWER(U,78)>0` skip is a hero
     // item power: item power 78 writes the same flag and both grants in `UnitCalcPre.CAS`, and
     // no control states an item, so the skip is not modelled.
     // PROVENANCE[zeal]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:4:d530a92fb1e7f722142a627e | Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:4:31ac70ff5715861521e99085
@@ -2559,8 +2587,50 @@ function magicCalcScriptStatSteps(ctx) {
           u[target.field] -= target.kindAt(u) === 'breath' ? 30 : 20;
         }
       } }),
+    // Temporal Twist, the block after Hurricane's: `HASCOMBATGLOBAL(W,CGTemporalTwist,2)` - the
+    // opponent's combat global, which the card's `temporalTwist` mark states - then three
+    // selector-0 clears, First Strike, Negate First Strike and Teleporting. The rest of the block
+    // is movement. It has no immunity term. Its rank orders it after the earlier grants of the two
+    // strike flags (`b:fieryFury:firstStrike`, `c:discipline:negateFirstStrike`, `d:zeal`) and before
+    // Tactician's grant below (F350).
+    // PROVENANCE[temporalTwist]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:5:f1f4495ca7b57ea954b01136
+    statStep({ id: 'temporalTwist', sourceId: 'temporalTwist', sourceLabel: 'Temporal Twist',
+      phase: 'd', writes: ['firstStrike', 'negateFirstStrike', 'teleporting'],
+      when: () => isWarlord && !!(abilities && abilities.temporalTwist),
+      apply: u => {
+        u.firstStrike = false;
+        u.negateFirstStrike = false;
+        u.teleporting = false;
+      } }),
     // Favored Terrain is later in the same script, after Hurricane.
     ...abilByPhase.d.filter(step => step.id === 'favoredTerrain'),
+    // Tactician's strike flags: the `!TACTICIANEFFECT!` branch the retort's gate sends the unit
+    // to. The gate is `UnitCalc.CAS!NOTANGLINGROOT!+7 "IF ( (RETORT(W,Tactician)>0) %OR"`; the
+    // calculator states its Tactician half alone, with the card's `tactician` mark - the reading
+    // `d:favoredTerrain` already takes for its doubled bonus. The Khan-scoring neutral term has no
+    // input. Three writes, each on the calculated record at this rank:
+    // - the favored-terrain arm sets both flags beside the doubled bonus (the tile test
+    //   `d:favoredTerrain` makes, on the three terrain flags standing here);
+    // - `GETSTAT(U,ATeleporting,0)>0` sets First Strike, so Temporal Twist's clear above removes
+    //   the premise and Hierophany's later Teleporting clear does not remove the grant;
+    // - `GETSTAT(U,ANoncorporeal,0)>0` sets Negate First Strike. No chain step writes
+    //   Non-Corporeal, so this is the region-`c` value: the innate flag or the Wraith Form / Ruler
+    //   of Underworld aggregate `hasNonCorporealEffect` names.
+    // Its rank puts Blaze of Glory's First Strike clear and Hierophany's Negate First Strike clear
+    // after it (F350).
+    // PROVENANCE[tactician:strikeFlags]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:20:ad27ec0c811d3a388faf52ab | Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:22:89e62a9b6d30ab5269ff1a55
+    statStep({ id: 'tactician:strikeFlags', sourceId: 'tactician', sourceLabel: 'Tactician',
+      phase: 'd', writes: ['firstStrike', 'negateFirstStrike'],
+      when: u => isWarlord && !!(abilities && abilities.tactician)
+        && (tacticianTerrainAt(u) || !!u.teleporting || hasNonCorporealEffect(abilities, version)),
+      apply: u => {
+        if (tacticianTerrainAt(u)) {
+          u.firstStrike = true;
+          u.negateFirstStrike = true;
+        }
+        if (u.teleporting) u.firstStrike = true;
+        if (hasNonCorporealEffect(abilities, version)) u.negateFirstStrike = true;
+      } }),
     // Hillfort (Warlord, city building): the tactical-siege block immediately ahead of
     // Fortification's, `UnitCalc.CAS~": Hill fort give missile immunity :"+2 "SETSTAT(U,AMissileImmunity,0,1);"`.
     // Selector `0` is the calculated record, so the grant is repeated by every pass of the late
@@ -2886,12 +2956,39 @@ function magicCalcScriptStatSteps(ctx) {
     // the block's own rank rather than on the published set after the chain, because modern curse
     // admission reads those two calculated bytes (`CombatSpellEffect` $5C9C43, $5C9D2D): a cast
     // attempted after a Hierophany-cursed recalculation meets the cleared bytes. The block's other
-    // clears still run after the chain in `applyHierophanyAbilityStrip`; F350 owns moving them.
+    // clears are `d:hierophany:abilityStrip` below.
     // PROVENANCE[hierophany:immunities]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:17:d1926a1876a979ae4b5bb7b0
     statStep({ id: 'hierophany:immunities', sourceId: 'hierophany', sourceLabel: 'Hierophany',
       phase: 'd', writes: ['illusionImmunity', 'magicImmunity'],
       when: (u, runCtx) => hierophanyStandsAt(runCtx),
       apply: u => { u.illusionImmunity = false; u.magicImmunity = false; } }),
+    // F350. The rest of the block's clears that a modelled reader consumes: the seven other
+    // immunities, Lightning Resistance, Negate First Strike, Merging and Teleporting, each a
+    // selector-0 write. Merging and Teleporting matter because FirewallEffect reads their
+    // calculated values (`wallOfFireEligible`). At this rank they follow every chain grant of the
+    // same fields - Zeal's, Tactician's and Discipline's Negate First Strike, Planewalking's
+    // Teleporting - as in the script; the published set reads them back
+    // (`POSITIONED_GRANT_WRITES`). The block's Flying, Non-Corporeal, Waterwalking, Forester and
+    // Mountaineer clears are not written: no modelled reader consumes those fields after this rank.
+    // PROVENANCE[hierophany:abilityStrip]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:26:5918ad3c3de1fd24f20dd976
+    statStep({ id: 'hierophany:abilityStrip', sourceId: 'hierophany', sourceLabel: 'Hierophany',
+      phase: 'd', writes: ['poisonImmunity', 'stoningImmunity', 'deathImmunity', 'fireImmunity',
+        'coldImmunity', 'weaponImmunity', 'missileImmunity', 'lightningResist',
+        'negateFirstStrike', 'merging', 'teleporting'],
+      when: (u, runCtx) => hierophanyStandsAt(runCtx),
+      apply: u => {
+        u.poisonImmunity = false;
+        u.stoningImmunity = false;
+        u.deathImmunity = false;
+        u.fireImmunity = false;
+        u.coldImmunity = false;
+        u.weaponImmunity = false;
+        u.missileImmunity = false;
+        u.lightningResist = false;
+        u.negateFirstStrike = false;
+        u.merging = false;
+        u.teleporting = false;
+      } }),
   ];
 }
 

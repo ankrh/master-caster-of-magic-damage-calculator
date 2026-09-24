@@ -374,9 +374,6 @@ function normalizeCombatUnit(unit, version) {
   normalized = applyUndeadImmunities(normalized, version);
   normalized = applyBlackChannelsEffects(normalized, version);
   normalized = applyRebuildEffects(normalized, version);
-  normalized = applyFieryFuryEffects(normalized, version);
-  normalized = applyTemporalTwistEffects(normalized, version);
-  normalized = applyTacticianWarlordEffects(normalized, version);
   normalized = applyDoomUAHalving(normalized, version);
   const extraHitsCap = isCoMPlusVersion(version)
     ? 90 : 255;
