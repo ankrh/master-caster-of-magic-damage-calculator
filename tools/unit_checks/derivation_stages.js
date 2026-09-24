@@ -3309,9 +3309,41 @@ function runCastExecutionChecks(ctx) {
       assert(q.cells.some(cell => String(cell.reason || '').includes(reason)),
         `G07.c: ${label} names its refusal (${reason})`);
     };
-    for (const [templateId, name] of [[193, 'Storm Giant'], [194, 'Air Elemental'], [279, 'Thunderbird']]) {
-      refused(`Hurricane on the ${name}`, { identity: { templateId, baseRace: 'Sorcery',
-        baseFantastic: true }, hurricane: true }, 'Custom2 Lord of Storm template');
+    // F351. Lord of Storm (`UNITS.INI` Custom2) is a template record field, so a card stating it
+    // qualifies, and the Hurricane block's skip is `d:hurricane`'s own read of it on either path.
+    // The ids that carry it are the roster generator's output, compared against `UNITS.INI` here.
+    {
+      const ini = require('fs').readFileSync(require('path').join(__dirname, '..', '..',
+        'Unit rosters', 'Warlord mod unit data', 'UNITS.INI'), 'utf8');
+      const custom2 = ini.split(/^\[/m).slice(1)
+        .filter(section => /^Custom2\s*=\s*[1-9]/m.test(section))
+        .map(section => parseInt(section, 10));
+      const emitted = evalInContext(ctx, "Object.values(WARLORD_UNITS_DATA).filter(u => (u.abilities || [])"
+        + ".includes('Lord of Storm')).map(u => u.id)");
+      assertEqual(emitted.join(','), custom2.join(','),
+        'F351: the Warlord roster emits Lord of Storm on exactly the UNITS.INI Custom2 sections');
+      assert(custom2.length > 0, 'F351: UNITS.INI states Custom2 on some section');
+      const hurricaneRan = run => run.statTrace.some(entry => entry.id === 'hurricane');
+      for (const [label, card] of [
+        ['a Custom2 roster template', { identity: { templateId: 193, baseRace: 'Sorcery', baseFantastic: true },
+          innateAbilities: { lordOfStorm: true } }],
+        ['a custom card', { race: 'Barbarian', innateAbilities: { lordOfStorm: true } }],
+      ]) {
+        const input = baseUnitInput({ version, ...card, hurricane: true,
+          modernAttacks: { ranged: { strength: 4, type: 'missile' } }, hitRanged: 70 });
+        const run = ctx.deriveUnitStats(input);
+        assertEqual(run.castExecution.mode, 'cast', `F351: Hurricane on ${label} with Lord of Storm runs native`);
+        assert(!hurricaneRan(run), `F351: Hurricane skips ${label} with Lord of Storm`);
+        assertEqual(Math.round(run.modernAttacks.ranged.toHit * 100), 100,
+          `F351: ${label} with Lord of Storm keeps its Ranged To Hit`);
+        const flat = ctx.prepareUnitStatCalculation(input).runFlat();
+        assertEqual(flat.modernAttacks.ranged.toHit, run.modernAttacks.ranged.toHit,
+          `F351: the flat derivation agrees on ${label}`);
+        const without = ctx.deriveUnitStats({ ...input, innateAbilities: {} });
+        assert(hurricaneRan(without), `F351: Hurricane applies to ${label} without Lord of Storm`);
+      }
+      assertEqual(qualification({ race: 'Barbarian', innateAbilities: { lordOfStorm: true } }).mode, 'cast',
+        'F351: a stated Lord of Storm selects native execution on its own');
     }
     refused('Pox host on a non-Fantastic generic unit', { race: 'Special', poxHost: true },
       'permanent race is the training city race');

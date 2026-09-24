@@ -10502,8 +10502,8 @@ Worth keeping:
 
 - **Hurricane has an unread exemption.** `UnitCalc.CAS!NOAETHERSURGE!+7 "IF (GETSTAT(U,SLordOfStorm,0)>0) THEN { GOTO"`
   skips a unit with `SLordOfStorm` (Custom2, `MASTER.CAS`); `UNITS.INI` sets `Custom2=1` on Storm Giant, Air
-  Elemental and Thunderbird. The roster build drops Custom2, so both paths apply Hurricane to them.
-  Refused native; a faithfulness filing is in the G07.c report.
+  Elemental and Thunderbird. Closed by F351: the roster carries Custom2 as Lord of Storm and
+  `d:hurricane` reads it.
 - **A Goblin Poxbearers card is always under Goblin Pox** (`UnitCalc.CAS~": Goblin Pox :"`,
   `CombatEndTurn.CAS`), for both sides. Neither path derives that; a 358 card not stating Pox host is
   refused native, and its opponent cannot be (no cross-side projection).

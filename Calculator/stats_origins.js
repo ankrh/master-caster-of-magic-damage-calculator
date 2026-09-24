@@ -866,6 +866,12 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'template', versions: SCOPE_ALL,
       producers: ['control'] },
   ],
+  // F351. `SLordOfStorm`, `UNITS.INI` Custom2. The Eye of Storm item power's script writes
+  // (`UnitCalcPre.CAS`) are hero equipment, which has no control.
+  lordOfStorm: [
+    { origin: 'template', versions: SCOPE_WARLORD,
+      producers: ['control'] },
+  ],
   lucky: [
     { origin: 'template', versions: SCOPE_ALL,
       producers: ['control'] },

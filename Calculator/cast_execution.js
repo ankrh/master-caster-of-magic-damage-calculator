@@ -357,10 +357,11 @@ const NATIVE_INNATE_KEYS = Object.freeze([
   'poisonImmunity', 'stoningImmunity', 'illusionImmunity', 'weaponImmunity',
   'undead',
 ]);
-// Warlord's Custom19 scalar and SMultiLabel fields. These are template record fields, not
-// cast requests, but they still require the native preparation path when stated on a card.
-const MODERN_CUSTOM_ATTRIBUTE_KEYS = Object.freeze(['clergy', 'mechanical', 'sapiens']);
-const MODERN_CAST_CUSTOM_RECORD_FIELDS = Object.freeze(['clergy', 'mechanical', 'sapiens']);
+// Warlord's Custom19 scalar, SMultiLabel and Custom2 (`SLordOfStorm`, F351) fields. These are
+// template record fields, not cast requests, but they still require the native preparation path
+// when stated on a card.
+const MODERN_CUSTOM_ATTRIBUTE_KEYS = Object.freeze(['clergy', 'mechanical', 'sapiens', 'lordOfStorm']);
+const MODERN_CAST_CUSTOM_RECORD_FIELDS = Object.freeze(['clergy', 'mechanical', 'sapiens', 'lordOfStorm']);
 // N06.b: these UnitT movement/combat properties are template fields in the modern engines.
 // Merging and Flying are offered by CoM2 and Warlord; the others are Warlord-only controls. The record
 // deliberately keeps the calculator's camel-case names for these fields because the
@@ -2279,7 +2280,8 @@ function warlordG07bKeyInScope(version, source, key) {
 // - Hurricane and Pox host are globals-frame inputs (`card_state.js`), because each block opens
 //   on either side's global: `UnitCalc.CAS!NOHURRICANE!` (`d:hurricane`) and
 //   `UnitCalcPre.CAS!NOGOBLINPOX!` (`b:goblinPox`). They are `input:` roots, not marked keys, so
-//   they take the context-key form G01.M and G03.M use.
+//   they take the context-key form G01.M and G03.M use. Hurricane's Lord of Storm skip is
+//   `d:hurricane`'s own read of the `lordOfStorm` record field, `UNITS.INI` Custom2 (F351).
 //
 // Refusals, each a read the calculator does not make (`warlordG07cRefusals`).
 const WARLORD_G07C_EVIDENCE = Object.freeze({
@@ -2296,14 +2298,6 @@ function warlordG07cKeyInScope(version, source, key) {
 function warlordG07cContextKeyInScope(version, key) {
   return isWarlordVersion(version) && WARLORD_G07C_CONTEXT_KEYS.includes(key);
 }
-// The Warlord templates whose `UNITS.INI` section states `Custom2=1`: Storm Giant [193], Air
-// Elemental [194] and Thunderbird [279]. `MASTER.CAS~"SLordOfStorm=101;"` names Custom2 as the
-// Lord of Storm stat, and the Hurricane block skips a unit carrying it
-// (`UnitCalc.CAS!NOAETHERSURGE!+7 "IF (GETSTAT(U,SLordOfStorm,0)>0) THEN { GOTO"`). The roster
-// build carries no Custom2 field and no step reads one, so on these three both paths apply
-// Hurricane where the script does not. This list is a second copy of those three INI lines and
-// goes when the roster carries the field.
-const WARLORD_LORD_OF_STORM_TEMPLATES = Object.freeze([193, 194, 279]);
 // Goblin Poxbearers, `STypeID` 358. Its own recalculation raises its side's Goblin Pox global
 // (`UnitCalc.CAS~": Goblin Pox :"`), and `CombatEndTurn.CAS~": Poxbearer counter :"` keeps it up
 // every turn a Poxbearer lives, so a Poxbearer card is always under Goblin Pox.
@@ -2312,11 +2306,6 @@ function warlordG07cRefusals(input, identity) {
   if (!isWarlordVersion(input.version)) return [];
   const reasons = [];
   const pox = contextValueIsActive(input.poxHost);
-  // Hurricane's Lord of Storm exemption, above.
-  if (contextValueIsActive(input.hurricane)
-      && WARLORD_LORD_OF_STORM_TEMPLATES.includes(identity.unittype)) {
-    reasons.push('G07.c: Hurricane on a Custom2 Lord of Storm template, whose exemption is not read');
-  }
   // The Goblin Pox block picks its branch on `GETSTAT(U,SRace,1)`, the permanent race. A
   // non-Fantastic generic unit takes the training city's race there first
   // (`CreateUnit.CAS!NOTGENERIC!`, whose Goblin arm is one of them); the card states no city race.
@@ -4401,6 +4390,7 @@ function buildUnitCastProgram(version) {
             clergy: !!seed.clergy,
             mechanical: !!seed.mechanical,
             sapiens: !!seed.sapiens,
+            lordOfStorm: !!seed.lordOfStorm,
           } : {}),
           ...Object.fromEntries(MODERN_CAST_MOVEMENT_COMBAT_RECORD_FIELDS
             .filter(field => modernMovementCombatKeyInScope(version, field))
@@ -7613,7 +7603,7 @@ function qualifyUnitCastInputs(input, program) {
       ...(isModernVersion(input.version) ? MODERN_C07_CAST_INPUT_KEYS.flatMap(key =>
         [`markedAbilities:${key}`, `innateAbilities:${key}`]) : []),
       ...(isWarlordVersion(input.version) ? ['markedAbilities:sanctify', 'innateAbilities:clergy',
-        'innateAbilities:mechanical', 'innateAbilities:sapiens',
+        'innateAbilities:mechanical', 'innateAbilities:sapiens', 'innateAbilities:lordOfStorm',
         'markedAbilities:spiritLink', 'markedAbilities:rust'] : [])].includes(cell.key)
       || /^(?:markedAbilities|innateAbilities):(?:combatSummoned|survivalInstinct|charmOfLife)$/.test(cell.key)
       || (cell.key.startsWith('input:') && inputRoots.has(cell.key.slice(6).split('.')[0]))) {

@@ -2575,11 +2575,13 @@ function magicCalcScriptStatSteps(ctx) {
       apply: u => { u.toHit += 10; u.toBlk += 10; } }),
     ...abilByPhase.d.filter(step => step.id === 'rust'),
     // Hurricane writes all three secondary channel modifiers, at HURRICANESTR 2: −10 per
-    // strength on Ranged and Thrown, −15 per strength on Breath.
+    // strength on Ranged and Thrown, −15 per strength on Breath. A Lord of Storm unit skips the
+    // block, `UnitCalc.CAS!NOAETHERSURGE!+7 "IF (GETSTAT(U,SLordOfStorm,0)>0) THEN { GOTO"`, a
+    // selector-0 read of the record at this rank (F351).
     // PROVENANCE[hurricane]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:16:06e78c928483b8a3e5c56c68
     statStep({ id: 'hurricane', sourceId: 'hurricane', sourceLabel: 'Hurricane',
       phase: 'd', writes: secondaryHitFields,
-      when: () => hurricaneActive,
+      when: u => hurricaneActive && !u.lordOfStorm,
       apply: u => {
         // HURRICANESTR is 2 for a normally cast Hurricane: the script seeds 1 and adds 1 for
         // the cast level, which is the case its own comment at UnitCalc.CAS!NOAETHERSURGE!+3 "IF (HASCOMBATGLOBAL(W,CGHurricane,1)=0)" states.

@@ -30,7 +30,6 @@ does not lift that pause.
 |---|---|---|
 | 2 | **F375** | Warlord `OLSpell.CAS` `SChaosChannels` under F374's rule: Apotheosis beside a Chaos Channels mark goes native. Needs F374. Category: faithfulness. |
 | 3 | **F376** | Re-check the calculator-modelled unbalanced `IF` lines against F374's rule. Needs F374. Category: faithfulness. |
-| 16 | **F351** | Warlord `UNITS.INI` Custom2 reaches the roster as Lord of Storm and `d:hurricane` reads it; the G07.c stop-gap id list goes. Category: faithfulness. |
 | 17 | **F352** | The racial-building, generic-unit, type-id and Fantastic rulings are applied to Altar of the Sun and Alumni of Academy. Category: faithfulness. |
 | 18 | **F353** | T03's "Wild game on a generic card" refusal narrows to type 37. Category: faithfulness. |
 | 19 | **F354** | Pillar of Faith on a generic card runs native under the generic-unit ruling. Category: faithfulness. |
@@ -305,10 +304,6 @@ present them for a decision. Implements nothing.
 ## F349 — bind `$708914` to `MysticSurgeScript`
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **binary reconstruction (Method B)**. Low priority. The Mystic Surge cast runs `RunScript(ImportedI32($708914))` at `$5CA001` (`Caster binary/F250.2.combat.reconstruction.md`:341-361); no reconstruction proves that `$708914` holds the handle loaded from `MODDING.INI` `MysticSurgeScript=SpellMysticSurge`. Reconstruct the loader write. It confirms which script C10.d.M's deterministic tails come from; it does not block C10.d.M. Source: `.reviews/E02.b/REPORT.E02.b.md`.
-
-## F351 — Lord of Storm roster ability
-
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. `MASTER.CAS:1100` reads "SLordOfStorm=101; Custom2, also using in UNITS.INI"; Warlord `UNITS.INI` sets `Custom2=1` on [193] Storm Giant, [194] Air Elemental and [279] Thunderbird, and Hurricane skips a unit with `GETSTAT(U,SLordOfStorm,0)>0` (`UnitCalc.CAS:554`). Carry Custom2 through the roster generator under `tools/` as a Lord of Storm ability with a tooltip, read it at `d:hurricane`, and delete `WARLORD_LORD_OF_STORM_TEMPLATES` and its G07.c refusal. Moves Hurricane results for those units. Re-derive every claim. Source: `.reviews/G07.c/REPORT.G07.c.md` (filing A).
 
 ## F352 — rulings applied to Altar of the Sun and Alumni of Academy
 

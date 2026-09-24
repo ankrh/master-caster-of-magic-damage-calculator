@@ -5022,6 +5022,7 @@ const WARLORD_UNITS_DATA = {
       "Wall Crusher",
       "Fantastic",
       "Lightning Resist",
+      "Lord of Storm",
       "Sapiens"
     ],
     "category": "Sorcery Creatures",
@@ -5053,7 +5054,8 @@ const WARLORD_UNITS_DATA = {
       "Flight",
       "Fantastic",
       "Non-Corporeal",
-      "Stoning Immunity"
+      "Stoning Immunity",
+      "Lord of Storm"
     ],
     "category": "Sorcery Creatures",
     "moves": 5,
@@ -7521,7 +7523,8 @@ const WARLORD_UNITS_DATA = {
       "Flight",
       "Mountaineer",
       "Fantastic",
-      "Lightning Resist"
+      "Lightning Resist",
+      "Lord of Storm"
     ],
     "category": "Nature Creatures",
     "moves": 4,

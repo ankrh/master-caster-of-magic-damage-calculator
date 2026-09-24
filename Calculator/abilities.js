@@ -64,6 +64,9 @@ const ABILITY_DEFS = [
     // the record's AForester, AMountaineer and AWaterwalking (`MASTER.CAS`). Their one modelled reader
     // is Favored Terrain (`UnitCalc.CAS!NOTANGLINGROOT!`), which fires only on a unit carrying one.
     { key: 'forester', label: 'Forester', type: 'bool', match: 'Forester', group: 'Abilities', subgroup: 'Warlord', tooltip: 'Versions: Warlord\nWith Favored Terrain: its bonus applies on forest and pine tiles.\nAlso granted by Wild game, Nature Link and Marionette Nature books.' },
+    // F351. `UNITS.INI` `Custom2`, which `MASTER.CAS` names `SLordOfStorm` (stat 101). Its one
+    // modelled reader is the Hurricane block's skip (`d:hurricane`).
+    { key: 'lordOfStorm', label: 'Lord of Storm', type: 'bool', match: 'LordofStorm', group: 'Abilities', subgroup: 'Warlord', tooltip: 'Versions: Warlord\nHurricane does not affect this unit.' },
     // Artificer's resistance write is `GetStat(U,SResist,1)+2` (CreateUnit.CAS!NOLOGISTIC!+13 "SETSTAT(U,SResist,1,(GetStat(U,SResist,1)+2));"), not the +1
     // this tooltip used to state; the Magic Weapons half is the `SETENCHANTMENTFLAG(U,EncMagic,1,1)`
     // at `CreateUnit.CAS!NOLOGISTIC!+9 "SETENCHANTMENTFLAG(U,EncMagic,1,1);"`, modelled as `training:artificer`'s `weaponMaterial` write (combat_abilities.js). The rank is the F208 ruling:

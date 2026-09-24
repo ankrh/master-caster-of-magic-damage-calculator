@@ -952,6 +952,10 @@ const POSITIONED_GRANT_FIELDS = [
   'forester',
   'mountaineer',
   'waterWalking', // the template seed alone
+  // F351. The Hurricane block's skip,
+  // `UnitCalc.CAS!NOAETHERSURGE!+7 "IF (GETSTAT(U,SLordOfStorm,0)>0) THEN { GOTO"`, selector 0,
+  // read off the calculated record at `d:hurricane`. `SLordOfStorm` is `UNITS.INI` Custom2.
+  'lordOfStorm',  // the template seed alone
 ];
 
 // The ability keys a **positioned grant step** writes. Each is a record field seeded from the

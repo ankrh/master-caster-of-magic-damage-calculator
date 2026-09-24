@@ -789,6 +789,36 @@ definePresets({
     hurricane: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.700, sdDmgToB: 0.794 },
   },
+  // F351. The Hurricane block skips a unit whose calculated `SLordOfStorm` is positive,
+  // UnitCalc.CAS!NOAETHERSURGE!+7 "IF (GETSTAT(U,SLordOfStorm,0)>0) THEN { GOTO", and
+  // `MASTER.CAS~"SLordOfStorm=101;"` names that stat `UNITS.INI` Custom2.
+  hurricaneLordOfStormRosterWarlord: {
+    desc: 'Hurricane skips a Lord of Storm roster unit (F351). The Warlord Storm Giant [193] states Custom2=1 in UNITS.INI, so its magical ranged 18 keeps its To Hit of 30% + 20% = 50% vs 0 def → 9.0 dmg. Without the skip Hurricane takes it to 30% → 5.4. hurricaneFireGiantControlWarlord is the same shape on a giant without Custom2.',
+    version: V_WARLORD,
+    aUnitName: 'Storm Giant',
+    b: { race: 'Barbarian', def: 0, hp: 100 },
+    rangedCheck: true, rangedDist: 1,
+    hurricane: true,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 2.121 },
+  },
+  hurricaneFireGiantControlWarlord: {
+    desc: 'Control for hurricaneLordOfStormRosterWarlord: the Warlord Fire Giant [157] has no Custom2, so Hurricane takes its magical ranged 13 from 30% + 20% = 50% to 30% To Hit vs 0 def → 3.9 dmg. Without Hurricane this is 6.5.',
+    version: V_WARLORD,
+    aUnitName: 'Fire Giant',
+    b: { race: 'Barbarian', def: 0, hp: 100 },
+    rangedCheck: true, rangedDist: 1,
+    hurricane: true,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.900, sdDmgToB: 1.652 },
+  },
+  hurricaneLordOfStormCustomWarlord: {
+    desc: 'Hurricane skips a custom card stating Lord of Storm (F351): the same unit as hurricanePenaltySizeBreath, whose fire breath 2 falls from 100% to 70% To Hit there, keeps its 100% here → 2.0, plus 1 melee at 30% → 2.3 dmg.',
+    version: V_WARLORD,
+    a: { race: 'Barbarian', atk:1, modernAttacks: { fireBreath: { strength:2, type:'fire' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, abilities: { lordOfStorm: true } },
+    b: { race: 'Barbarian', hp:10 },
+    rangedCheck: false,
+    hurricane: true,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.300, sdDmgToB: 0.458 },
+  },
 
   ccFireBreathClearedByDestinyCoM2: {
     desc: 'C04.M, base CoM2. Chaos Channels [93] leads the overland requests, so its Breath outcome is stored first (`OverlandEnchantmentFlags[EncCCBreath]`, F346 $005C431A). Destiny [229] still admits the unit: its admission reads owner, permanent Fantastic, hero, Create Outpost and its own base flag (F368.evidence.md:244-250), none of which the helper writes. Its `RemoveNormalUniteffects` then clears EncCCBreath (F276-source.evidence.md:93, $5C4403), so the unit ends as Destiny alone: no breath, Life realm, and Warp Reality charges its -20%: melee 1 doubled to 2 at 10% = 0.2. Without the clear the Chaos breath would survive and the pair deal 1.403.',

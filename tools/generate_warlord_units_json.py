@@ -370,6 +370,13 @@ def ini_unit_to_record(u):
     # block reads each against its own terrain (`UnitCalc.CAS`, F343). `LoadUnitsINI` reads
     # `Mountainwalk` into the Mountaineer byte (`F273.1e.reconstruction.md`, offset BF).
 
+    # Custom2: Lord of Storm. `MASTER.CAS` names stat 101 `SLordOfStorm`, "Custom2, also using in
+    # UNITS.INI"; the Hurricane block skips a unit with `GETSTAT(U,SLordOfStorm,0)>0` (`UnitCalc.CAS`).
+    # The block tests `>0`, so any positive value is the ability.
+    custom2 = u.get('Custom2', '').strip()
+    if custom2 and int(custom2) > 0:
+        abilities.append('Lord of Storm')
+
     # Custom17: Rage (Warlord) — +1 Melee (and +1 Ranged, if applicable) per figure lost in combat
     if u.get('Custom17', '').strip() == '1':
         abilities.append('Rage')

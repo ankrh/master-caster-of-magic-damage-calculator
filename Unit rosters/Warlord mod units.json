@@ -5022,6 +5022,7 @@
       "Wall Crusher",
       "Fantastic",
       "Lightning Resist",
+      "Lord of Storm",
       "Sapiens"
     ],
     "category": "Sorcery Creatures",
@@ -5053,7 +5054,8 @@
       "Flight",
       "Fantastic",
       "Non-Corporeal",
-      "Stoning Immunity"
+      "Stoning Immunity",
+      "Lord of Storm"
     ],
     "category": "Sorcery Creatures",
     "moves": 5,
@@ -7521,7 +7523,8 @@
       "Flight",
       "Mountaineer",
       "Fantastic",
-      "Lightning Resist"
+      "Lightning Resist",
+      "Lord of Storm"
     ],
     "category": "Nature Creatures",
     "moves": 4,

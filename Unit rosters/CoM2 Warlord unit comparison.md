@@ -68,21 +68,21 @@ These appear below under their **Warlord** category, not their CoM2 one.
 
 ### Ability tags Warlord introduces
 
-`Amplifier`, `Clergy`, `Create Undead`, `DarkForce`, `Death Touch`, `Egoism`, `Mechanical`, `Merging`, `No Healing`, `Rage`, `Sapiens`
+`Amplifier`, `Clergy`, `DarkForce`, `Death Touch`, `Egoism`, `Lord of Storm`, `Mechanical`, `Merging`, `No Healing`, `Rage`, `Sapiens`
 
 ## Heroes
 
 | Unit | Fig | Mel | Def | Res | HP | ToHit | ToBlk | Ranged | Ammo | Thrown/Breath | Mv | Cost | Upk | Abilities |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Dwarf (Brax) → Master Engineer | 1 | 9 → 6 | 5 → 6 | 10 | 15 | - → +10% | - | - → 6 (Boulder) | - → 8 | - | 3 | 100 → 600 | 2 → 12 | Mountainwalk, +Spellcaster=Spell#260x1, +Wall Crusher |
-| Barbarian (Gunther) → Berserker | 1 | 8 → 7 | 4 → 5 | 5 → 6 | 14 | - → +20% | - | - | - | Thrown 5 | 3 → 4 | 100 → 200 | 2 → 4 | Cold Immunity, +Pathfinding |
+| Dwarf (Brax) → Master Engineer | 1 | 9 → 6 | 5 → 6 | 10 | 15 | - → +10% | - | - → 6 (Boulder) | - → 8 | - | 3 | 100 → 600 | 2 → 12 | Mountaineer, +Spellcaster=Spell#260x1, +Wall Crusher |
+| Barbarian (Gunther) → Berserker | 1 | 8 → 7 | 4 → 5 | 5 → 6 | 14 | - → +20% | - | - | - | Thrown 5 | 3 → 4 | 100 → 200 | 2 → 4 | Cold Immunity, +Forester, +Mountaineer |
 | Sage (Zaldron) | 1 | 1 | 4 | 6 → 7 | 10 | - → +10% | - | 10 (Magic) → 8 (Magic) | 4 | - | 3 | 200 | 3 → 5 |  |
-| Dervish (B'Shan) | 1 | 8 | 5 → 4 | 5 → 8 | 11 | - → +10% | - | 9 (Missile) → 7 (Missile) | 8 | - → Thrown 1 | 3 | 200 | 2 → 4 | +Clergy, +Healer, +Pathfinding, +Purify, +Spellcaster=Healingx1 |
+| Dervish (B'Shan) | 1 | 8 | 5 → 4 | 5 → 8 | 11 | - → +10% | - | 9 (Missile) → 7 (Missile) | 8 | - → Thrown 1 | 3 | 200 | 2 → 4 | +Clergy, +Forester, +Healer, +Mountaineer, +Purify, +Spellcaster=Healingx1 |
 | Beastmaster (Rakir) | 1 | 7 | 5 | 6 | 12 | - → +10% | - | 9 (Missile) → 7 (Missile) | 8 | - | 3 | 200 | 4 → 5 | Forester, −Negate First Strike |
 | Bard (Valana) | 1 | 8 | 5 | 6 → 7 | 11 | - → +10% | - | - | - | - | 3 | 200 | 4 | Holy Bonus=1 |
 | Orc Archer (Bahgtru) → Centurion | 1 | 7 → 8 | 6 | 7 | 12 | - → +10% | - | 10 (Missile) → - | 8 → - | - → Thrown 4 | 3 | 200 | 4 | +Counter Immunity, +Spellcaster=Spell#271x3 |
 | Healer (Serena) | 1 | 3 | 6 | 8 → 9 | 10 | - → +10% | - | 10 (Magic) → 8 (Magic) | 6 | - | 3 | 200 | 4 | Healer |
-| Huntress (Shuri) | 1 | 4 | 5 | 5 → 6 | 12 | +5% → +15% | - | 12 (Missile) → 9 (Missile) | 8 | - | 3 | 200 | 2 → 4 | Pathfinding, +Quick Casting, +Spellcaster=Spell#283x1 |
+| Huntress (Shuri) | 1 | 4 | 5 | 5 → 6 | 12 | +5% → +15% | - | 12 (Missile) → 9 (Missile) | 8 | - | 3 | 200 | 2 → 4 | Forester, Mountaineer, +Quick Casting, +Spellcaster=Spell#283x1 |
 | Thief (Theria) | 1 | 9 | 4 | 5 | 12 | - → +10% | - | - | - | - | 4 | 500 → 400 | 8 | +Lucky, Stealth |
 | Druid (Greyfairer) | 1 | 1 | 5 | 5 → 6 | 10 → 9 | - → +20% | - | 10 (Magic) → 7 (Magic) | 4 | - | 3 | 200 | 2 → 4 | +Healer, Purify, +Spellcaster=Spell#2x2 |
 | War Monk (Taki) | 1 | 10 | 6 → 5 | 5 → 8 | 11 | - → +10% | - → +10% | - | - | - | 3 | 400 → 300 | 6 | +Clergy, +Healer, Negate First Strike, +Purify, +Spellcaster=Healingx2 |
@@ -90,13 +90,13 @@ These appear below under their **Warlord** category, not their CoM2 one.
 | Magician (Malleus) | 1 | 1 | 5 | 8 → 10 | 10 | - → +10% | - | 12 (Magic) → 9 (Magic) | 6 | - | 3 | 600 | 10 → 12 | Destruction=0, Missile Immunity |
 | Assassin (Tumu) | 1 | 10 | 5 → 4 | 5 → 8 | 12 | - → +10% | - | - | - | - | 4 | 400 | 6 → 8 | First Strike, +Poison Immunity, Poison Touch=9, Stealth |
 | Wind Mage (Jaer) | 1 | 1 | 5 | 5 → 9 | 10 | - → +10% | - | 10 (Magic) → 8 (Magic) | 6 | - | 3 | 500 | 10 | Missile Immunity, Wind Walking |
-| Ranger (Marcus) | 1 | 8 → 6 | 5 | 6 → 7 | 13 → 12 | - → +20% | - | 11 (Missile) → 7 (Missile) | 8 | - | 3 | 400 | 6 → 8 | Pathfinding, Poison Immunity, +Quick Casting, +Spellcaster=Spell#283x1, +Stealth |
+| Ranger (Marcus) | 1 | 8 → 6 | 5 | 6 → 7 | 13 → 12 | - → +20% | - | 11 (Missile) → 7 (Missile) | 8 | - | 3 | 400 | 6 → 8 | Forester, Mountaineer, Poison Immunity, +Quick Casting, +Spellcaster=Spell#283x1, +Stealth |
 | Draconian (Fang) | 1 | 10 | 5 | 6 → 8 | 13 | - → +20% | - | - | - | Fire 5 → Fire 7 | 3 → 5 | 400 | 8 | +Cause Fear, Flight |
 | Witch (Morgana) | 1 | 1 | 5 | 5 → 6 | 10 | - → +10% | - | 12 (Magic) → 9 (Magic) | 6 | - | 3 | 500 | 8 → 10 | Missile Immunity |
 | Golden One (Aureus) → Bronze Sentinel | 1 | 10 → 9 | 7 | 9 | 11 | - → +10% | - | 10 (Magic) → 8 (Magic) | 8 → 4 | - | 3 | 400 | 10 → 8 | Negate First Strike |
 | Ninja (Shin Bo) | 1 | 10 | 6 | 5 → 8 | 12 | - → +10% | - | - | - | - | 3 | 600 | 10 → 12 | Invisibility, +Poison Touch=2, +Stealth |
 | Rogue (Spyder) | 1 | 11 | 6 | 5 → 6 | 13 | - → +10% | - | - | - | - | 3 | 250 | 6 → 5 |  |
-| Amazon (Shalla) | 1 | 10 | 5 | 5 → 6 | 12 | - → +20% | - | - | - | Thrown 4 | 3 | 600 | 10 → 12 | Negate First Strike, +Pathfinding |
+| Amazon (Shalla) | 1 | 10 | 5 | 5 → 6 | 12 | - → +20% | - | - | - | Thrown 4 | 3 | 600 | 10 → 12 | +Forester, +Mountaineer, Negate First Strike |
 | Warlock (Yramrag) | 1 | 1 | 5 | 8 → 10 | 10 | - → +10% | - | 12 (Magic-lightning) → 9 (Magic-lightning) | 6 | - | 3 | 600 | 10 → 12 | +Armor Piercing, Missile Immunity |
 | Unknown (Mystic X) | 1 | 9 | 6 | 8 → 9 | 13 | - → +10% | - | 9 (Magic) → 7 (Magic) | 6 | - | 3 | 600 | 10 → 12 | Water Walking |
 | Illusionist (Aerie) | 1 | 1 | 6 | 6 → 8 | 10 → 12 | - → +10% | - | 9 (Magic) → 7 (Magic) | 6 | - | 3 | 999 | 12 → 15 | Illusion, Missile Immunity, Quick Casting |
@@ -114,16 +114,16 @@ These appear below under their **Warlord** category, not their CoM2 one.
 
 | Unit | Fig | Mel | Def | Res | HP | ToHit | ToBlk | Ranged | Ammo | Thrown/Breath | Mv | Cost | Upk | Abilities |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Warmaster | 1 | 9 | 7 | 6 | 14 | +10% | - | - | - | - | 5 | 999 | 15 | Cause Fear, Counter Immunity, Pathfinding, Spellcaster=Spell#237x7 |
+| Warmaster | 1 | 9 | 7 | 6 | 14 | +10% | - | - | - | - | 5 | 999 | 15 | Cause Fear, Counter Immunity, Forester, Mountaineer, Spellcaster=Spell#237x7 |
 | Gambler | 1 | 7 | 6 | 6 | 15 | +10% | - | 4 (Missile) | 6 | - | 3 | 777 | 7 | DarkForce, Lucky, Spellcaster=Spell#94x3, Stealth, Stoning Touch=-1 |
 | Dreamwalker | 1 | 6 | 6 | 12 | 11 | +10% | - | 8 (Magic) | 6 | - | 3 | 999 | 15 | Amplifier, Cause Fear, Flight, Illusion, Missile Immunity |
-| Steelbreaker | 1 | 8 | 6 | 10 | 12 | +10% | - | - | - | - | 3 | 300 | 6 | Armor Piercing, Egoism, Fire Immunity, Mountainwalk, Wall Crusher |
+| Steelbreaker | 1 | 8 | 6 | 10 | 12 | +10% | - | - | - | - | 3 | 300 | 6 | Armor Piercing, Egoism, Fire Immunity, Mountaineer, Wall Crusher |
 | Grand Inquisitor | 1 | 2 | 7 | 10 | 12 | +10% | - | 8 (Magic) | 9 | - | 3 | 1400 | 20 | Clergy, Cold Immunity, Exorcise=-3, Fire Immunity, Healer, Holy Bonus=2, Missile Immunity, Purify, Spellcaster=Spell#240x9 |
 | Crone | 1 | 1 | 7 | 10 | 13 | +10% | - | 9 (Magic) | 6 | - | 3 | 1300 | 20 | Create Undead, Death Immunity, Forester, Healer, Illusion Immunity, Missile Immunity, Poison Immunity, Poison Touch=6, Purify, Spellcaster=Spell#162x15 |
 | Sagittarius | 1 | 9 | 6 | 8 | 16 | +10% | - | 10 (Missile) | 8 | Thrown 10 | 4 | 999 | 15 | Counter Immunity, First Strike, Healer, Purify, Spellcaster=Spell#130x5 |
 | Swarm Queen | 1 | 12 | 6 | 8 | 22 | +10% | - | - | - | Fire 8 | 3 | 1600 | 20 | Amplifier, Egoism, Holy Bonus=1, Negate First Strike, Poison Touch=3 |
 | Sea Lord | 1 | 13 | 9 | 12 | 24 | +10% | +10% | - | - | Lightning 8 | 3 | 1200 | 20 | Cause Fear, Fire Immunity, Poison Touch=2, Spellcaster=Spell#293x1, Water Walking |
-| War Chief | 1 | 12 | 7 | 9 | 14 | +10% | - | - | - | - | 3 | 999 | 15 | Cold Immunity, First Strike, Large Shield, Pathfinding, Regeneration=3, Spellcaster=Spell#280x3, Wall Crusher |
+| War Chief | 1 | 12 | 7 | 9 | 14 | +10% | - | - | - | - | 3 | 999 | 15 | Cold Immunity, First Strike, Forester, Large Shield, Mountaineer, Regeneration=3, Spellcaster=Spell#280x3, Wall Crusher |
 | Planewalker | 1 | 2 | 6 | 10 | 10 | +10% | - | 9 (Magic) | 6 | - | 3 | 1200 | 20 | Missile Immunity, Non-Corporeal, Plane Shifting, Teleporting, Weapon Immunity, Wind Walking |
 | Elementalist | 1 | 1 | 7 | 9 | 10 | +10% | - | 10 (Magic-lightning) | 6 | Fire 14, Lightning 8 | 3 | 1200 | 20 | Amplifier, Armor Piercing, Cold Immunity, Fire Immunity, Immolation, Lightning Resist, Missile Immunity, Poison Immunity, Stoning Immunity, Water Walking |
 | Wanderer | 1 | 5 | 5 | 10 | 12 | +10% | - | 0 (Magic-lightning) | - | - | 3 | 1100 | 1 | Amplifier, Stealth |
@@ -132,20 +132,20 @@ These appear below under their **Warlord** category, not their CoM2 one.
 
 | Unit | Fig | Mel | Def | Res | HP | ToHit | ToBlk | Ranged | Ammo | Thrown/Breath | Mv | Cost | Upk | Abilities |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Barbarian Swordsmen | 6 | 3 → 4 | 3 → 4 | 3 → 4 | 1 | +10% | - | - | - | Thrown 2 | 2 | 25 → 30 | 1 | Large Shield, Pathfinding |
-| Barbarian Bowmen | 6 | 1 | 1 → 2 | 3 → 4 | 1 | +10% → +15% | - | 3 (Missile) | 8 | - → Thrown 1 | 2 | 30 | 1 | Pathfinding |
-| Barbarian Cavalry | 4 | 5 | 2 | 3 → 4 | 3 | +10% | - | - | - | Thrown 3 | 5 | 40 | 1 → 2 | First Strike, +Pathfinding |
-| Barbarian Shaman → Barbarian Shamans | 4 | 2 | 3 | 5 → 6 | 1 | +10% | - | 3 (Magic) | 4 | - → Thrown 1 | 2 → 3 | 50 | 2 | +Clergy, Healer, Pathfinding, Purify, Spellcaster=Healingx1 |
-| Berserkers | 6 | 7 → 6 | 3 → 4 | 3 → 4 | 3 | +10% | - | - | - | Thrown 3 → Thrown 2 | 3 | 100 → 90 | 2 → 3 | Pathfinding, +Rage |
-| Barbarian Spearmen | 6 → 8 | 2 | 1 → 2 | 2 → 3 | 1 | +10% | - | - | - | Thrown 1 | 2 | 10 → 15 | 0 | +Negate First Strike, Pathfinding |
-| Gladiators | 3 → 4 | 5 → 6 | 6 | 5 → 7 | 6 → 7 | +20% | - | - | - | Thrown 4 → Thrown 5 | 3 | 120 → 175 | 3 → 6 | Large Shield, Pathfinding |
-| Spellserkers | 4 | 3 | 4 | 6 | 4 | +10% | - | - | - | Thrown 5 | 3 | 120 | 3 → 4 | Caster=20, Missile Immunity, Pathfinding |
+| Barbarian Swordsmen | 6 | 3 → 4 | 3 → 4 | 3 → 4 | 1 | +10% | - | - | - | Thrown 2 | 2 | 25 → 30 | 1 | Forester, Large Shield, Mountaineer |
+| Barbarian Bowmen | 6 | 1 | 1 → 2 | 3 → 4 | 1 | +10% → +15% | - | 3 (Missile) | 8 | - → Thrown 1 | 2 | 30 | 1 | Forester, Mountaineer |
+| Barbarian Cavalry | 4 | 5 | 2 | 3 → 4 | 3 | +10% | - | - | - | Thrown 3 | 5 | 40 | 1 → 2 | First Strike, +Forester, +Mountaineer |
+| Barbarian Shaman → Barbarian Shamans | 4 | 2 | 3 | 5 → 6 | 1 | +10% | - | 3 (Magic) | 4 | - → Thrown 1 | 2 → 3 | 50 | 2 | +Clergy, Forester, Healer, Mountaineer, Purify, Spellcaster=Healingx1 |
+| Berserkers | 6 | 7 → 6 | 3 → 4 | 3 → 4 | 3 | +10% | - | - | - | Thrown 3 → Thrown 2 | 3 | 100 → 90 | 2 → 3 | Forester, Mountaineer, +Rage |
+| Barbarian Spearmen | 6 → 8 | 2 | 1 → 2 | 2 → 3 | 1 | +10% | - | - | - | Thrown 1 | 2 | 10 → 15 | 0 | Forester, Mountaineer, +Negate First Strike |
+| Gladiators | 3 → 4 | 5 → 6 | 6 | 5 → 7 | 6 → 7 | +20% | - | - | - | Thrown 4 → Thrown 5 | 3 | 120 → 175 | 3 → 6 | Forester, Large Shield, Mountaineer |
+| Spellserkers | 4 | 3 | 4 | 6 | 4 | +10% | - | - | - | Thrown 5 | 3 | 120 | 3 → 4 | Caster=20, Forester, Missile Immunity, Mountaineer |
 
 ### Barbarian — new in Warlord
 
 | Unit | Fig | Mel | Def | Res | HP | ToHit | ToBlk | Ranged | Ammo | Thrown/Breath | Mv | Cost | Upk | Abilities |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Barbarian Heavy Cavalry | 4 | 7 | 4 | 6 | 4 | +10% | - | - | - | Thrown 4 | 4 | 100 | 4 | First Strike, Pathfinding |
+| Barbarian Heavy Cavalry | 4 | 7 | 4 | 6 | 4 | +10% | - | - | - | Thrown 4 | 4 | 100 | 4 | First Strike, Forester, Mountaineer |
 | Barbarian Longships | 2 | 16 | 5 | 7 | 15 | +10% | - | 8 (Missile) | 4 | Thrown 4 | 5 | 140 | 4 | Mechanical, Sailing |
 
 ## Gnoll
@@ -155,15 +155,15 @@ These appear below under their **Warlord** category, not their CoM2 one.
 | Gnoll Spearmen | 6 → 8 | 4 | 1 → 2 | 3 | 1 | - | - | - | - | - | 3 | 10 → 15 | 0 | +Negate First Strike |
 | Gnoll Swordsmen | 6 | 5 → 6 | 3 → 4 | 4 | 1 | - | - | - | - | - | 3 | 25 → 30 | 1 | Large Shield |
 | Gnoll Halberdiers | 6 | 7 | 4 | 5 → 4 | 2 | - | - | - | - | - | 3 | 60 → 50 | 2 | Negate First Strike |
-| Jackal Riders | 8 | 6 → 7 | 3 → 4 | 5 → 7 | 3 → 4 | - | - | - | - | - | 4 | 150 → 190 | 2 → 6 | Cause Fear, +Pathfinding |
-| Wolf Riders | 4 | 7 | 3 | 5 | 5 | - | - | - | - | - | 5 | 80 → 70 | 2 → 3 | Pathfinding |
+| Jackal Riders | 8 | 6 → 7 | 3 → 4 | 5 → 7 | 3 → 4 | - | - | - | - | - | 4 | 150 → 190 | 2 → 6 | Cause Fear, +Forester, +Mountaineer |
+| Wolf Riders | 4 | 7 | 3 | 5 | 5 | - | - | - | - | - | 5 | 80 → 70 | 2 → 3 | Forester, Mountaineer |
 
 ### Gnoll — new in Warlord
 
 | Unit | Fig | Mel | Def | Res | HP | ToHit | ToBlk | Ranged | Ammo | Thrown/Breath | Mv | Cost | Upk | Abilities |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Witchdoctors | 4 | 4 | 2 | 6 | 2 | - | - | 3 (Magic) | 4 | - | 3 | 90 | 3 | Healer, Illusion Immunity, Poison Immunity, Poison Touch=2, Purify, Spellcaster=Spell#162x2 |
-| Gnoll Hunters | 6 | 3 | 3 | 4 | 1 | +5% | - | 3 (Missile) | 8 | Thrown 1 | 3 | 40 | 2 | Pathfinding, Quick Casting, Spellcaster=Spell#283x1 |
+| Gnoll Hunters | 6 | 3 | 3 | 4 | 1 | +5% | - | 3 (Missile) | 8 | Thrown 1 | 3 | 40 | 2 | Forester, Mountaineer, Quick Casting, Spellcaster=Spell#283x1 |
 | Gnoll Marauders | 6 | 8 | 4 | 6 | 3 | - | - | - | - | - | 3 | 120 | 4 | First Strike, Large Shield |
 
 ## Halfling
@@ -198,7 +198,7 @@ These appear below under their **Warlord** category, not their CoM2 one.
 | Longbowmen | 6 | 1 | 2 | 5 | 1 | +10% | - | 3 (Missile) → 4 (Missile) | 8 | - | 2 | 50 | 1 → 2 | Forester, Long Range |
 | Elven Lords | 4 | 5 → 6 | 6 | 10 | 4 → 5 | +20% | - | - | - | - | 4 | 160 → 250 | 4 → 8 | Armor Piercing, First Strike, Forester, Poison Immunity |
 | Pegasi → Pegasus Riders | 4 | 4 → 7 | 4 → 5 | 8 → 9 | 4 → 5 | +10% | - | 3 (Missile) → 5 (Missile) | 8 | - | 5 | 120 → 280 | 2 → 8 | Flight, +Forester |
-| Rangers | 4 | 6 | 3 | 8 → 7 | 3 | - → +10% | - | 7 (Missile) | 6 → 8 | - | 3 | 150 → 200 | 3 → 6 | Long Range, Pathfinding, Poison Immunity, +Quick Casting, +Spellcaster=Spell#283x1, +Stealth |
+| Rangers | 4 | 6 | 3 | 8 → 7 | 3 | - → +10% | - | 7 (Missile) | 6 → 8 | - | 3 | 150 → 200 | 3 → 6 | Forester, Long Range, Mountaineer, Poison Immunity, +Quick Casting, +Spellcaster=Spell#283x1, +Stealth |
 
 ### High Elf — new in Warlord
 
@@ -296,7 +296,7 @@ These appear below under their **Warlord** category, not their CoM2 one.
 | Nomad Monks | 4 | 2 | 3 | 9 | 1 | - | - | 3 (Magic) | 4 | - | 2 | 50 | 2 | Clergy, Healer, Purify, Spellcaster=Healingx1 |
 | Nomad Disciples | 4 | 2 | 3 | 8 | 1 | - | - | 4 (Magic) | 6 | - | 2 | 60 | 2 | Caster=14 |
 | Nomad Pioneers | 6 | 1 | 1 | 7 | 1 | - | - | 1 (Missile) | 4 | - | 3 | 50 | 1 |  |
-| Dervishes | 4 | 2 | 3 | 8 | 3 | - | - | 3 (Missile) | 6 | Thrown 1 | 5 | 100 | 3 | Clergy, Healer, Pathfinding, Purify, Spellcaster=Healingx1 |
+| Dervishes | 4 | 2 | 3 | 8 | 3 | - | - | 3 (Missile) | 6 | Thrown 1 | 5 | 100 | 3 | Clergy, Forester, Healer, Mountaineer, Purify, Spellcaster=Healingx1 |
 
 ## Orc
 
@@ -394,28 +394,28 @@ These appear below under their **Warlord** category, not their CoM2 one.
 
 | Unit | Fig | Mel | Def | Res | HP | ToHit | ToBlk | Ranged | Ammo | Thrown/Breath | Mv | Cost | Upk | Abilities |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Dwarf Swordsmen | 6 | 3 → 4 | 3 → 4 | 6 | 2 | - | - | - | - | - | 2 | 25 → 30 | 1 | Large Shield, Mountainwalk |
-| Dwarf Halberdiers | 6 | 5 | 4 | 7 | 3 | - | - | - | - | - | 2 | 60 → 50 | 2 | Mountainwalk, Negate First Strike |
-| Dwarf Engineers → Dwarf Combat Engineers | 6 → 4 | 1 | 1 → 3 | 8 | 2 | - | - | - → 6 (Boulder) | - → 8 | - | 1 → 2 | 40 → 100 | 1 → 3 | +Counter Immunity, Mountainwalk, +Spellcaster=Spell#281x1, Wall Crusher |
-| Hammerhands | 6 | 8 → 5 | 4 | 10 → 8 | 4 | - | - | - | - | - | 2 → 3 | 140 → 90 | 4 → 3 | Mountainwalk, +Wall Crusher |
-| Steam Cannon | 1 | 0 | 5 | 9 | 12 | - → +10% | - | 15 (Boulder) → 16 (Boulder) | 10 | - | 1 | 100 → 120 | 2 → 4 | Long Range, +Mechanical, Mountainwalk, Poison Immunity, Wall Crusher |
+| Dwarf Swordsmen | 6 | 3 → 4 | 3 → 4 | 6 | 2 | - | - | - | - | - | 2 | 25 → 30 | 1 | Large Shield, Mountaineer |
+| Dwarf Halberdiers | 6 | 5 | 4 | 7 | 3 | - | - | - | - | - | 2 | 60 → 50 | 2 | Mountaineer, Negate First Strike |
+| Dwarf Engineers → Dwarf Combat Engineers | 6 → 4 | 1 | 1 → 3 | 8 | 2 | - | - | - → 6 (Boulder) | - → 8 | - | 1 → 2 | 40 → 100 | 1 → 3 | +Counter Immunity, Mountaineer, +Spellcaster=Spell#281x1, Wall Crusher |
+| Hammerhands | 6 | 8 → 5 | 4 | 10 → 8 | 4 | - | - | - | - | - | 2 → 3 | 140 → 90 | 4 → 3 | Mountaineer, +Wall Crusher |
+| Steam Cannon | 1 | 0 | 5 | 9 | 12 | - → +10% | - | 15 (Boulder) → 16 (Boulder) | 10 | - | 1 | 100 → 120 | 2 → 4 | Long Range, +Mechanical, Mountaineer, Poison Immunity, Wall Crusher |
 | Golem | 1 | 14 | 7 | 15 | 20 | - → +10% | - → +10% | - | - | - | 3 → 4 | 180 → 280 | 5 → 8 | Cold Immunity, Death Immunity, Fire Immunity, +Mechanical, Poison Immunity, Stoning Immunity, Wall Crusher |
 
 ### Dwarf — new in Warlord
 
 | Unit | Fig | Mel | Def | Res | HP | ToHit | ToBlk | Ranged | Ammo | Thrown/Breath | Mv | Cost | Upk | Abilities |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Steam Tank | 1 | 2 | 9 | 12 | 14 | +30% | - | 12 (Boulder) | 8 | Fire 14 | 2 | 300 | 8 | Large Shield, Lightning Resist, Mechanical, Missile Immunity, Mountainwalk, Poison Immunity, Wall Crusher, Weapon Immunity |
-| Dwarf Crossbowmen | 4 | 1 | 3 | 7 | 3 | +5% | - | 5 (Missile) | 8 | - | 2 | 90 | 3 | Armor Piercing, Large Shield, Mountainwalk |
-| Huskarls | 6 | 6 | 6 | 10 | 5 | - | - | - | - | - | 2 | 250 | 7 | Armor Piercing, Large Shield, Mountainwalk |
-| Arquebusiers | 6 | 2 | 3 | 7 | 3 | - | - | 3 (Missile) | 4 | Thrown 5 | 2 | 65 | 2 | Cause Fear, Mountainwalk, Negate First Strike |
-| Musketeers | 6 | 3 | 5 | 7 | 4 | - | - | 5 (Missile) | 4 | Thrown 9 | 2 | 160 | 5 | Cause Fear, Mountainwalk, Negate First Strike |
+| Steam Tank | 1 | 2 | 9 | 12 | 14 | +30% | - | 12 (Boulder) | 8 | Fire 14 | 2 | 300 | 8 | Large Shield, Lightning Resist, Mechanical, Missile Immunity, Mountaineer, Poison Immunity, Wall Crusher, Weapon Immunity |
+| Dwarf Crossbowmen | 4 | 1 | 3 | 7 | 3 | +5% | - | 5 (Missile) | 8 | - | 2 | 90 | 3 | Armor Piercing, Large Shield, Mountaineer |
+| Huskarls | 6 | 6 | 6 | 10 | 5 | - | - | - | - | - | 2 | 250 | 7 | Armor Piercing, Large Shield, Mountaineer |
+| Arquebusiers | 6 | 2 | 3 | 7 | 3 | - | - | 3 (Missile) | 4 | Thrown 5 | 2 | 65 | 2 | Cause Fear, Mountaineer, Negate First Strike |
+| Musketeers | 6 | 3 | 5 | 7 | 4 | - | - | 5 (Missile) | 4 | Thrown 9 | 2 | 160 | 5 | Cause Fear, Mountaineer, Negate First Strike |
 
 ## Troll
 
 | Unit | Fig | Mel | Def | Res | HP | ToHit | ToBlk | Ranged | Ammo | Thrown/Breath | Mv | Cost | Upk | Abilities |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Troll Magicians → Troll Chieftains | 4 | 4 → 5 | 2 → 6 | 8 → 9 | 4 → 5 | - | - | 7 (Magic) → - | 4 → - | - | 2 → 3 | 180 → 290 | 3 → 8 | −Caster=20, +Large Shield, −Missile Immunity, +Pathfinding, Regeneration=1 → Regeneration=2, +Spellcaster=Raise Deadx2 |
+| Troll Magicians → Troll Chieftains | 4 | 4 → 5 | 2 → 6 | 8 → 9 | 4 → 5 | - | - | 7 (Magic) → - | 4 → - | - | 2 → 3 | 180 → 290 | 3 → 8 | −Caster=20, +Forester, +Large Shield, −Missile Immunity, +Mountaineer, Regeneration=1 → Regeneration=2, +Spellcaster=Raise Deadx2 |
 | War Trolls | 4 | 8 → 11 | 4 | 6 → 8 | 8 | - | - | - | - | - → Thrown 3 | 3 | 150 → 220 | 3 → 7 | Regeneration=1 → Regeneration=3 |
 | War Mammoths | 3 | 12 | 6 → 7 | 8 → 9 | 12 → 13 | - → +10% | - | - | - | - | 2 → 3 | 180 → 290 | 5 → 8 | Cold Immunity, First Strike, Wall Crusher |
 | Troll Spearmen | 4 → 5 | 4 → 5 | 1 → 2 | 5 → 4 | 4 | - | - | - | - | - | 2 | 15 → 30 | 0 → 1 | +Negate First Strike, Regeneration=1 |
@@ -460,7 +460,7 @@ Every unit in this category is new in Warlord.
 
 | Unit | Fig | Mel | Def | Res | HP | ToHit | ToBlk | Ranged | Ammo | Thrown/Breath | Mv | Cost | Upk | Abilities |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Manticores | 3 | 7 → 9 | 3 → 5 | 8 | 6 → 8 | +10% | - | 1 (Missile) → - | 2 → - | - → Thrown 2 | 3 → 4 | 160 → 280 | 2 → 8 | +Blood Sucker, Flight, +Pathfinding, −Poison Touch=4, −Weapon Immunity |
+| Manticores | 3 | 7 → 9 | 3 → 5 | 8 | 6 → 8 | +10% | - | 1 (Missile) → - | 2 → - | - → Thrown 2 | 3 → 4 | 160 → 280 | 2 → 8 | +Blood Sucker, Flight, +Forester, +Mountaineer, −Poison Touch=4, −Weapon Immunity |
 
 ### Rakhshasa — new in Warlord
 
@@ -560,7 +560,7 @@ Every unit in this category is new in Warlord.
 | Unit | Fig | Mel | Def | Res | HP | ToHit | ToBlk | Ranged | Ammo | Thrown/Breath | Mv | Cost | Upk | Abilities |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Skeletons | 7 | 3 | 4 | 3 | 1 | +10% | - | - | - | - | 2 | 40 → 25 | 0 | Cold Immunity, Death Immunity, Fantastic, Illusion Immunity, Missile Immunity, +No Healing, Poison Immunity, +Sapiens |
-| Ghouls | 4 | 5 | 3 | 6 | 3 | - → +10% | - | 4 (Magic) | 4 | - | 2 | 110 → 80 | 1 | Cold Immunity, +Create Undead, Death Immunity, Fantastic, Illusion Immunity, Poison Immunity, −Poison Touch=1, +Sapiens |
+| Ghouls | 4 | 5 | 3 | 6 | 3 | - → +10% | - | 4 (Magic) | 4 | - | 2 | 110 → 80 | 1 | Cold Immunity, Create Undead, Death Immunity, Fantastic, Illusion Immunity, Poison Immunity, −Poison Touch=1, +Sapiens |
 | Night Stalker | 1 | 7 | 5 | 8 | 13 | +10% | - | - | - | - | 3 | 239 → 275 | 1 | Cold Immunity, Death Gaze=-3, Death Immunity, Fantastic, Illusion Immunity, Invisibility, Poison Immunity, +Sapiens, +Stealth, Weapon Immunity |
 | Werewolves | 6 | 6 → 5 | 3 | 4 → 5 | 5 | +20% | - | - | - | - | 3 | 130 → 90 | 2 | Cold Immunity, Death Immunity, Fantastic, +Forester, +Rage, +Sapiens, Weapon Immunity |
 | Demon | 1 | 14 → 16 | 5 → 6 | 7 | 12 → 13 | +10% | - | - | - | - | 2 | 238 → 150 | 3 → 4 | Caster=40, +Create Undead, Death Immunity, Fantastic, Flight, Illusion Immunity, Missile Immunity, +Sapiens, Weapon Immunity |
@@ -568,7 +568,7 @@ Every unit in this category is new in Warlord.
 | Shadow Demons | 4 | 5 | 4 | 6 | 5 | +20% | - | 5 (Magic) | 8 | - | 2 | 240 → 175 | 4 | Cold Immunity, Death Immunity, Fantastic, Flight, Illusion Immunity, Non-Corporeal, Plane Shifting, Poison Immunity, Regeneration=2, +Sapiens, Weapon Immunity |
 | Death Knights | 4 | 12 | 9 | 10 | 8 | +30% | - | - | - | - | 5 | 550 → 420 | 8 | Armor Piercing, Cold Immunity, Death Immunity, Fantastic, First Strike, Flight, Illusion Immunity, Life Steal=-5, Negate First Strike, Non-Corporeal, Poison Immunity, +Sapiens, +Spellcaster=Spell#164x1, Supernatural, Weapon Immunity |
 | Demon Lord | 1 | 25 | 8 | 13 | 35 | +30% | - | 20 (Magic) | 8 | - | 4 | 610 → 550 | 18 | Cause Fear, Death Immunity, Fantastic, Flight, Illusion Immunity, Life Steal=-2, Missile Immunity, −Negate First Strike, Quick Casting, +Sapiens, Spellcaster=Summon Demonx3, Supernatural, Weapon Immunity |
-| Zombies | 6 | 4 → 5 | 3 | 3 | 3 | +10% | -10% → - | - | - | - | 1 → 2 | 70 → 72 | 0 | Cold Immunity, +Create Undead, Death Immunity, Fantastic, Illusion Immunity, +No Healing, +Sapiens |
+| Zombies | 6 | 4 → 5 | 3 | 3 | 3 | +10% | -10% → - | - | - | - | 1 → 2 | 70 → 72 | 0 | Cold Immunity, Create Undead, Death Immunity, Fantastic, Illusion Immunity, +No Healing, +Sapiens |
 | Vampire → Vampire Lord | 1 | 20 → 13 | 10 → 11 | 6 → 9 | 25 → 19 | +20% → +36% | - | - | - | - | 4 | 329 → 395 | 10 | Blood Sucker, Cold Immunity, +Create Undead, Death Immunity, Fantastic, Flight, Illusion Immunity, +Life Steal=-2, +Negate First Strike, Poison Immunity, −Regeneration=2, +Sapiens, +Spellcaster=Spell#175x1, Weapon Immunity |
 
 ### Death Creatures — new in Warlord
@@ -584,15 +584,15 @@ Every unit in this category is new in Warlord.
 | Unit | Fig | Mel | Def | Res | HP | ToHit | ToBlk | Ranged | Ammo | Thrown/Breath | Mv | Cost | Upk | Abilities |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Fire Elemental | 1 | 12 → 2 | 5 | 4 | 10 → 12 | - → +10% | - | - | - | - → Fire 14 | 2 | 70 → 72 | 1 → 2 | +Cold Immunity, Fantastic, Fire Immunity, +Immolation, +Non-Corporeal, Poison Immunity, Stoning Immunity, Weapon Immunity |
-| Hell Hounds | 4 | 4 → 6 | 2 | 5 | 4 | +10% | - | - | - | Fire 4 → Fire 6 | 3 → 5 | 40 → 54 | 1 | Fantastic, +Mountainwalk |
+| Hell Hounds | 4 | 4 → 6 | 2 | 5 | 4 | +10% | - | - | - | Fire 4 → Fire 6 | 3 → 5 | 40 → 54 | 1 | Fantastic, +Mountaineer |
 | Gargoyles | 4 | 5 | 9 | 9 | 4 | +10% | - | - | - | - | 3 | 130 → 100 | 1 | Fantastic, Flight, Poison Immunity, +Sapiens, Stoning Immunity |
-| Fire Giant | 1 | 18 | 5 → 8 | 7 → 9 | 18 → 25 | +10% → +20% | - | 12 (Magic) → 13 (Magic) | 3 → 4 | - | 3 | 210 → 220 | 3 → 6 | +Cold Immunity, Fantastic, Fire Immunity, +Immolation, +Large Shield, Mountainwalk, +Sapiens, −Spellcaster=Fireballx1, Wall Crusher |
+| Fire Giant | 1 | 18 | 5 → 8 | 7 → 9 | 18 → 25 | +10% → +20% | - | 12 (Magic) → 13 (Magic) | 3 → 4 | - | 3 | 210 → 220 | 3 → 6 | +Cold Immunity, Fantastic, Fire Immunity, +Immolation, +Large Shield, Mountaineer, +Sapiens, −Spellcaster=Fireballx1, Wall Crusher |
 | Chaos Spawn | 1 | 1 | 8 | 12 | 22 | - | - | - | - | - | 2 | 238 → 303 | 5 → 8 | Cause Fear, Death Gaze=-4, Doom Gaze=4, Fantastic, Flight, Illusion Immunity, Poison Touch=4, Stoning Gaze=-4 |
-| Chimera | 4 | 10 | 5 | 8 | 8 | +10% | - | - | - | Fire 6 | 3 → 4 | 210 → 180 | 4 | Fantastic, Flight, +Mountainwalk |
+| Chimera | 4 | 10 | 5 | 8 | 8 | +10% | - | - | - | Fire 6 | 3 → 4 | 210 → 180 | 4 | Fantastic, Flight, +Mountaineer |
 | Doom Bat | 1 | 16 → 12 | 7 | 10 → 8 | 30 → 24 | +20% | - | - | - | - | 6 | 360 → 150 | 7 → 3 | +Cold Immunity, Doom, Fantastic, +First Strike, Flight, Immolation, Negate First Strike |
 | Efreet | 1 | 15 | 7 | 9 | 27 | +20% | - | 18 (Magic) | 8 | - | 4 | 330 → 333 | 9 | Caster=40 → Caster=39, Fantastic, Fire Immunity, Flight, Immolation, +Sapiens |
 | Hydra | 9 | 9 | 4 | 12 | 10 | +10% | - | - | - | Fire 6 → Lightning 6 | 2 | 300 → 480 | 11 | Fantastic, +Lightning Resist, +Poison Immunity, +Poison Touch=4, Regeneration=7, Supernatural, +Water Walking |
-| Great Drake | 1 | 35 | 11 | 15 | 40 | +30% | - | - | - | Fire 35 | 4 | 550 → 500 | 15 | +Cause Fear, Fantastic, Flight, +Immolation, +Lightning Resist, +Mountainwalk, −Negate First Strike, Supernatural |
+| Great Drake | 1 | 35 | 11 | 15 | 40 | +30% | - | - | - | Fire 35 | 4 | 550 → 500 | 15 | +Cause Fear, Fantastic, Flight, +Immolation, +Lightning Resist, +Mountaineer, −Negate First Strike, Supernatural |
 
 ### Chaos Creatures — new in Warlord
 
@@ -613,8 +613,8 @@ Every unit in this category is new in Warlord.
 | Cockatrices | 4 | 4 | 5 | 7 | 7 | +10% | - | - | - | - | 3 | 210 → 150 | 4 | Fantastic, Flight, Stoning Touch=-4 |
 | Great Lizard | 1 | 18 | 7 | 7 | 30 | +20% | - | - | - | - | 3 | 240 → 250 | 5 | Fantastic, +Poison Touch=3, Regeneration=2, +Stealth, +Water Walking |
 | Giant Spiders | 4 | 6 | 5 | 9 | 5 | +10% | - | - | - | - | 5 | 130 → 110 | 2 | Counter Immunity, Fantastic, Poison Touch=3, Spellcaster=Webx1 → Spellcaster=Webx2 |
-| Stone Giant | 1 | 20 | 12 | 10 | 25 | +20% | - | 20 (Boulder) | 3 | - | 3 | 329 → 250 | 5 | Fantastic, Mountainwalk, Poison Immunity, +Sapiens, Stoning Immunity, Wall Crusher |
-| Colossus | 1 | 25 | 12 | 15 | 37 | +30% | - → +10% | 25 (Boulder) | 4 → 3 | - | 3 → 4 | 610 → 500 | 12 → 15 | Fantastic, First Strike, Illusion Immunity, +Lightning Resist, Pathfinding, Poison Immunity, +Sapiens, Stoning Immunity, Supernatural, Wall Crusher |
+| Stone Giant | 1 | 20 | 12 | 10 | 25 | +20% | - | 20 (Boulder) | 3 | - | 3 | 329 → 250 | 5 | Fantastic, Mountaineer, Poison Immunity, +Sapiens, Stoning Immunity, Wall Crusher |
+| Colossus | 1 | 25 | 12 | 15 | 37 | +30% | - → +10% | 25 (Boulder) | 4 → 3 | - | 3 → 4 | 610 → 500 | 12 → 15 | Fantastic, First Strike, Forester, Illusion Immunity, +Lightning Resist, Mountaineer, Poison Immunity, +Sapiens, Stoning Immunity, Supernatural, Wall Crusher |
 | Gorgons | 3 | 15 → 13 | 7 | 9 | 14 → 12 | +20% | - | - | - | - | 3 | 450 → 320 | 8 | +Caster=40, Fantastic, +Sapiens, Stoning Gaze=-3, −Supernatural |
 | Earth Elemental | 1 | 25 | 4 | 8 | 30 | +10% | - | - | - | - | 1 | 237 → 150 | 5 → 4 | Fantastic, Poison Immunity, Stoning Immunity, Wall Crusher |
 | Behemoth | 1 | 25 | 15 | 13 | 42 | +20% | - | - | - | - | 3 | 450 → 480 | 12 → 14 | +Armor Piercing, −Caster=40, +Cause Fear, Fantastic, −Negate First Strike, Regeneration=3, +Stoning Gaze=-4, Supernatural, +Wall Crusher, +Water Walking |
@@ -625,11 +625,11 @@ Every unit in this category is new in Warlord.
 | Unit | Fig | Mel | Def | Res | HP | ToHit | ToBlk | Ranged | Ammo | Thrown/Breath | Mv | Cost | Upk | Abilities |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Killer Wasps | 9 | 2 | 7 | 6 | 1 | - | - | - | - | - | 2 | 55 | 1 | Armor Piercing, Fantastic, Flight, Missile Immunity, Negate First Strike |
-| Lesser Gaia Lord | 1 | 35 | 14 | 14 | 60 | +30% | +10% | 20 (Boulder) | 4 | - | 4 | 600 | 20 | Caster=50, Cause Fear, Fantastic, First Strike, Illusion Immunity, Lightning Resist, Merging, Missile Immunity, Negate First Strike, Pathfinding, Poison Immunity, Poison Touch=20, Quick Casting, Regeneration=2, Resistance to All=3, Spellcaster=Spell#33x1, Stoning Gaze=-4, Stoning Immunity, Supernatural, Wall Crusher, Water Walking |
-| Great Gaia Lord | 1 | 36 | 15 | 15 | 100 | +30% | +10% | 25 (Boulder) | 4 | - | 4 | 777 | 30 | Armor Piercing, Caster=255, Cause Fear, Fantastic, First Strike, Illusion Immunity, Lightning Resist, Merging, Missile Immunity, Negate First Strike, Pathfinding, Poison Immunity, Poison Touch=30, Quick Casting, Regeneration=3, Resistance to All=4, Spellcaster=Spell#33x1, Stoning Gaze=-4, Stoning Immunity, Stoning Touch=-6, Supernatural, Wall Crusher, Water Walking |
+| Lesser Gaia Lord | 1 | 35 | 14 | 14 | 60 | +30% | +10% | 20 (Boulder) | 4 | - | 4 | 600 | 20 | Caster=50, Cause Fear, Fantastic, First Strike, Forester, Illusion Immunity, Lightning Resist, Merging, Missile Immunity, Mountaineer, Negate First Strike, Poison Immunity, Poison Touch=20, Quick Casting, Regeneration=2, Resistance to All=3, Spellcaster=Spell#33x1, Stoning Gaze=-4, Stoning Immunity, Supernatural, Wall Crusher, Water Walking |
+| Great Gaia Lord | 1 | 36 | 15 | 15 | 100 | +30% | +10% | 25 (Boulder) | 4 | - | 4 | 777 | 30 | Armor Piercing, Caster=255, Cause Fear, Fantastic, First Strike, Forester, Illusion Immunity, Lightning Resist, Merging, Missile Immunity, Mountaineer, Negate First Strike, Poison Immunity, Poison Touch=30, Quick Casting, Regeneration=3, Resistance to All=4, Spellcaster=Spell#33x1, Stoning Gaze=-4, Stoning Immunity, Stoning Touch=-6, Supernatural, Wall Crusher, Water Walking |
 | Sacred Ancient | 1 | 10 | 9 | 7 | 20 | +10% | - | - | - | - | 0 | 96 | 0 | Death Immunity, Fantastic, Forester, Healer, Illusion Immunity, Resistance to All=1, Spellcaster=Spell#7x3 |
-| Thunderbird | 1 | 15 | 10 | 10 | 30 | +20% | - | - | - | Lightning 25 | 4 | 350 | 7 | Fantastic, Flight, Lightning Resist, Missile Immunity, Mountainwalk |
-| Wargs | 6 | 5 | 3 | 6 | 3 | +10% | - | - | - | - | 5 | 64 | 1 | Cold Immunity, Fantastic, First Strike, Pathfinding |
+| Thunderbird | 1 | 15 | 10 | 10 | 30 | +20% | - | - | - | Lightning 25 | 4 | 350 | 7 | Fantastic, Flight, Lightning Resist, Lord of Storm, Missile Immunity, Mountaineer |
+| Wargs | 6 | 5 | 3 | 6 | 3 | +10% | - | - | - | - | 5 | 64 | 1 | Cold Immunity, Fantastic, First Strike, Forester, Mountaineer |
 
 ## Sorcery Creatures
 
@@ -637,10 +637,10 @@ Every unit in this category is new in Warlord.
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Phantom Beast | 1 | 18 | 0 | 6 | 25 | +10% | - | - | - | - | 2 | 70 → 105 | 3 → 2 | Death Immunity, Fantastic, Illusion, Non-Corporeal, Poison Immunity, Stoning Immunity, Water Walking |
 | Phantom Warrior → Phantom Warriors | 7 | 3 | 0 | 4 | 1 | - | - | - | - | - | 2 | 30 → 35 | 1 → 0 | Death Immunity, Fantastic, Illusion, Non-Corporeal, Poison Immunity, Stoning Immunity, Water Walking |
-| Storm Giant | 1 | 18 | 7 | 9 | 25 | +20% | - | 18 (Magic-lightning) | 5 | - | 3 | 330 | 5 | Armor Piercing, Fantastic, Lightning Resist, Missile Immunity, +Mountainwalk, +Sapiens, Wall Crusher |
-| Air Elemental | 1 | 15 | 7 | 9 | 10 | +10% | - | - | - | - | 5 | 239 → 250 | 5 | Armor Piercing, Fantastic, Flight, Invisibility, Non-Corporeal, Poison Immunity, +Stealth, Stoning Immunity, Weapon Immunity |
+| Storm Giant | 1 | 18 | 7 | 9 | 25 | +20% | - | 18 (Magic-lightning) | 5 | - | 3 | 330 | 5 | Armor Piercing, Fantastic, Lightning Resist, +Lord of Storm, Missile Immunity, +Mountaineer, +Sapiens, Wall Crusher |
+| Air Elemental | 1 | 15 | 7 | 9 | 10 | +10% | - | - | - | - | 5 | 239 → 250 | 5 | Armor Piercing, Fantastic, Flight, Invisibility, +Lord of Storm, Non-Corporeal, Poison Immunity, +Stealth, Stoning Immunity, Weapon Immunity |
 | Djinn | 1 | 18 | 8 | 12 | 29 | +30% | - | 15 (Magic) | 8 | - | 4 | 450 → 395 | 9 → 10 | Caster=35 → Caster=40, Fantastic, Flight, +Sapiens, Supernatural, Teleporting, Wind Walking |
-| Sky Drake | 1 | 28 | 10 | 14 | 30 | +30% | - | - | - | Lightning 21 | 4 | 611 → 500 | 15 | Fantastic, Flight, Illusion Immunity, Lightning Resist, Magic Immunity, +Mountainwalk, −Negate First Strike, Supernatural |
+| Sky Drake | 1 | 28 | 10 | 14 | 30 | +30% | - | - | - | Lightning 21 | 4 | 611 → 500 | 15 | Fantastic, Flight, Illusion Immunity, Lightning Resist, Magic Immunity, +Mountaineer, −Negate First Strike, Supernatural |
 | Nagas | 3 | 5 → 4 | 4 | 7 | 5 → 4 | +10% | - | - | - | - | 3 | 85 → 65 | 2 → 1 | Fantastic, First Strike, Poison Touch=3, +Sapiens, Water Walking |
 
 ### Sorcery Creatures — new in Warlord
