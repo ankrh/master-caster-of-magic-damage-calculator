@@ -28,6 +28,7 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 1 | **F390** | Scope a clean break from the flat path: measure what combat reads from the old shape, write the target record model per engine family, list what the cutover deletes, and draft the contract and TESTS.md changes as proposals. High priority. Category: decision. |
 | 1a | **F389** | The derivation result publishes the permanent record's identity fields off `ctx.base`, replacing the template-rank `abilities.baseFantastic` / `abilities.baseRace` scalars. High priority. Category: other. |
 | 2 | **F375** | Warlord `OLSpell.CAS` `SChaosChannels` under the CLAUDE.md bracket ruling: Apotheosis beside a Chaos Channels mark goes native. Category: faithfulness. |
 | 3 | **F376** | Re-check the calculator-modelled unbalanced `IF` lines against the CLAUDE.md bracket ruling. Category: faithfulness. |
@@ -424,6 +425,16 @@ Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c c
 ## F367 — Warlord Baray city control
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Low priority. The Baray grants Water Walking at type-219 creation and to city defenders; no control states it. Source: `.reviews/F343/REPORT.F343.md`, filing C.
+
+## F390 — scoping a clean break from the flat path
+
+Approved 2026-09-24 by the user in conversation. Category: **decision**. High priority. Implements nothing. The user is weighing whether to stop migrating gradually and instead delete the old calculation (the flat path, the whole-run execution selection, and the duplicate field sets with their copying code, e.g. `modern:nativeRecordProjection` in `Calculator/stats.js` and `projectDosNativeAbilityFields` in `Calculator/cast_execution.js`), accept that unsupported inputs halt, and rebuild on the native records. A coordinator measurement on 2026-09-24 (`deriveUnitStats(...).castExecution.mode` over every fixture side) found 1,010 of 2,242 sides on the cast path; re-measure. Deliver, as a reference document under `Reference docs/`:
+1. What `Calculator/combat_*.js`, the page and the matrix read from the flat result shape (the `abilities` map and the other published fields) versus native record fields, with counts and a size estimate for moving each reader onto the native records.
+2. The target record model per engine family: permanent and calculated records laid out like modern `UnitT`/`BaseUnits`/`Units` (`Reference docs/Script source/CAS reference/Typedec.pas`) and DOS `_UNITS` plus the battle unit (`Reference docs/DOS reconstructed/unitcalc.c`, `combat.c`), one field per fact under the engine's names, and what stays off the unit (globals, city and combat-enchantment slots, attack-specific state).
+3. What the cutover change deletes, file by file, and what it keeps (the step library, citations, fixtures).
+4. How the fixture corpus and `npm test` behave during the rebuild (a pending state for fixtures whose inputs are unsupported), and how the page reports an unsupported input without breaking INV-5.
+5. Which open TASKS rows the break absorbs, replaces or leaves standing (F279.5a-d and its audit rows, F389, F372 and others).
+6. Drafted `PROPOSALS.md` entries for the CLAUDE.md and TESTS.md changes.
 
 ## F389 — publish the permanent record's identity
 
