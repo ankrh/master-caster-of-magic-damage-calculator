@@ -30,7 +30,6 @@ does not lift that pause.
 |---|---|---|
 | 2 | **F375** | Warlord `OLSpell.CAS` `SChaosChannels` under F374's rule: Apotheosis beside a Chaos Channels mark goes native. Needs F374. Category: faithfulness. |
 | 3 | **F376** | Re-check the calculator-modelled unbalanced `IF` lines against F374's rule. Needs F374. Category: faithfulness. |
-| 11 | **F313** | Locate the Haste cast's own store, both engine families. |
 | 12 | **F338** | Census of unit-card controls against the globals-frame rule, one cited source per control. Category: documentation. |
 | 13 | **F339** | Blazing Eyes / Chaos Embrace move from the unit card to the globals frame, with a saved-state migration. Needs F338. Category: other. |
 | 14 | **U02** | Shared matrix global availability and state handling. |
@@ -468,16 +467,6 @@ which has since closed. The three
 splits produce two rows each, so eleven priority rows. Measurements below were taken by the
 sequence's main agent and are leads to re-derive, not authority. Per-row detail is in
 `.reviews/SEQ-2026-09-18/LEDGER.md` and the named `REPORT.<ID>.md` files.
-
-**F313 - the Haste cast's own store.** Category **binary reconstruction**. On both families the
-record and the consumers are located and the cast's write is not. DOS: `BUE_HASTE` `0x0800` and four
-consumers are located (`unitcalc.c`:117, `combat.c`:3743/:3848/:4004/:4066); the validator, grant
-write and caller-to-recalc boundary are not, and the census cell stays at `G-C`. Modern:
-`spells.ini` `[77]` group 1 and the two `Combat.PerformAttacks.pas` repeat gates are located; no
-reconstructed source shows Haste writing `BaseUnits[].CombatEnchantmentFlags`. Two script casts
-corroborate the layer, not the source. One row for one spell. Low priority: both DOS admission terms
-are currently unreachable, so it moves no number today and becomes urgent only if a later row makes
-one reachable.
 
 **C02.D.b / C02.D.c, C02.M.b / C02.M.c** - the remainders of the two Shatter rows, category
 **faithfulness** each. `weakness` follows `shatter`'s shape directly on both families

@@ -1,0 +1,7 @@
+# F313.D reciprocal review of the GPT derivation
+
+Stage: reciprocal review only, in your own derivation session. Read `packet.md`, `continuation.md` and `other-derivation.md`; the last is the GPT author's complete final derivation (after the shared continuation). Review it against the raw packet (1,059 instructions) and continuation (347; total 1,406). Do not revise your own derivation, edit files, delegate or launch the project protocol.
+
+Identify concrete defects, each with its location in the other derivation, the bytes/addresses that decide it, its impact, and the exact correction. Separate optional suggestions from defects. Check especially: live record index versus record ordinal; resolver argument binding (DI = spell, SI = target) per build; the admission predicate's layer, bit and unit index; whether Haste reaches 0x86468; the exact store instruction, field, layer and mask per build; CP 1.60's byte +0x07 write; the MoM/CP +0x07 save/restore and the dead reload branch; every call in order to the far return per build; prefix stack balance and the MoM 1.31 [bp+0x0E] gate; symbolic constants expanding to the raw operands; per-build address annotations (`131 / 160 / com1`, `=`, `—`) and no-gap ledgers with correct Within values. Treat unnamed calls as opaque.
+
+Relevant rules: binaries outrank prose; do not claim excluded code absent; game bugs are reproduced, not corrected. Suite count is a cost: this is a reference-only reconstruction and no new test suite is warranted. Return only the review.

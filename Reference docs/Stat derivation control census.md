@@ -533,7 +533,7 @@ These keyed entries supplement, rather than replace, each row's original admissi
 | enchantment:guardianWind | 131,160,C1 | M | E-G; G-C |
 | enchantment:blur | 131,160,C1 | X | G-X; CB combat_enchantments[BLUR_ATTKR/BLUR_DFNDR] is side state; inventory correctly labels side/army context |
 | enchantment:resistMagic | 131,160,C1 | B | G-C |
-| enchantment:haste | 131,160,C1 | B | E-G item producer; G-C cast |
+| enchantment:haste | 131,160,C1 | B | E-G item producer; E-C named player cast: record 70 / live `0x46` (131/160), 77 / `0x4D` (C1), target type `0x14`; admission tests only battle `Combat_Effects & 0x0800` (`0x86403`), never the generic collision; store `Combat_Effects |= 0x0800` 131 `0x8266D`, 160/C1 `0x82657`; 160 also doubles byte `+0x07` (`0x8265D`); 131/160 restore the pre-constructor `+0x07` around constructor/battlefield effects, C1 reaches battlefield aggregation ([F313.D](DOS%20reconstructed/F313.D.evidence.md)). AI selector remains G-C |
 | enchantment:vertigo | 131,160,C1 | D | E-R; G-D, G-C |
 | enchantment:mindStorm | 131,160,C1 | D | E-R; G-D, G-C |
 | enchantment:righteousness | 131,160 | C | G-C |
@@ -786,7 +786,7 @@ Each non-dash cell is independent version coverage. INI metadata names the shipp
 | enchantment:guardianWind | M; MR-A; INI spells.ini [44] group 1; MG-target/MG-cast/MG-time; MS-C2 | M; MR-A; WS-RU; WS-GL; WS-TM; INI spells.ini [44] group 1; MG-target/MG-cast/MG-time; WS-CC; MS-W |
 | enchantment:blur | O; MG-context | O; MG-context |
 | enchantment:resistMagic | B; INI spells.ini [41] group 1; MG-target/MG-cast/MG-time; MS-C2 | B; WS-OR; WS-MP; WS-TM; INI spells.ini [41] group 1; MG-target/MG-cast/MG-time; WS-CC; WS-HA; MS-W |
-| enchantment:haste | B; INI spells.ini [77] group 1; MG-target/MG-cast/MG-time; MS-C2 | B; WS-OR; INI spells.ini [77] group 1; MG-target/MG-cast/MG-time; WS-CC; MS-W |
+| enchantment:haste | B; INI spells.ini [77] group 1; combat store `CombatEnchantmentFlags[15]` `$5C9FD3` ([F313.M](Caster%20binary/F313.M.evidence.md)); MG-target/MG-time; MS-C2 | B; WS-OR; INI spells.ini [77] group 1; combat store `CombatEnchantmentFlags[15]` `$5C9FD3` ([F313.M](Caster%20binary/F313.M.evidence.md)), overland arm's route to `$5C4CF9` not reconstructed; MG-target/MG-time; WS-CC; MS-W |
 | enchantment:vertigo | D; INI spells.ini [53] group 13; MG-target/MG-cast/MG-time | D; INI spells.ini [53] group 13; MG-target/MG-cast/MG-time |
 | enchantment:mindStorm | D; INI spells.ini [67] group 14; MG-target/MG-cast/MG-time | D; INI spells.ini [67] group 14; MG-target/MG-cast/MG-time |
 | enchantment:guardian | O; MG-context | O; MG-context |
