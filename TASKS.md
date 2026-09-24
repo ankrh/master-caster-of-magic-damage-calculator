@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F390** | Design the engine-shaped port and the clean break from the flat path, MoM 1.31 first: target records, routine modules, cutover deletions, fixture pending state, absorbed rows, drafted contract changes. High priority. Category: decision. |
 | 1b | **F391** | Spike: an oracle that gets MoM 1.31 unit stats from the game binary itself, to check fixtures against. High priority. Category: other. |
 | 1a | **F389** | The derivation result publishes the permanent record's identity fields off `ctx.base`, replacing the template-rank `abilities.baseFantastic` / `abilities.baseRace` scalars. High priority. Category: other. |
 | 2 | **F375** | Warlord `OLSpell.CAS` `SChaosChannels` under the CLAUDE.md bracket ruling: Apotheosis beside a Chaos Channels mark goes native. Category: faithfulness. |
@@ -426,18 +425,6 @@ Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c c
 ## F367 — Warlord Baray city control
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Low priority. The Baray grants Water Walking at type-219 creation and to city defenders; no control states it. Source: `.reviews/F343/REPORT.F343.md`, filing C.
-
-## F390 — design the engine-shaped port, MoM 1.31 first
-
-Approved 2026-09-24 by the user in conversation. Category: **decision**. High priority. Implements nothing. User decisions, 2026-09-24: the calculator becomes an engine-shaped port ("option 2 is what I always had in mind for the calculator"), meaning code organised as the reconstructed engine routines with the engine's own records, one field per fact, and a marked effect executed by calling the engine routine that applies it. Warlord scripts are ported by hand into that shape, not interpreted ("I lean toward not having the calculator implementations be literally CAS file script execution"), and effects that do not transfer to a deterministic calculator stay rulings. The old calculation is abandoned rather than migrated: the flat path, the whole-run execution selection and the duplicate field sets with their copying code (e.g. `modern:nativeRecordProjection` in `Calculator/stats.js`, `projectDosNativeAbilityFields` in `Calculator/cast_execution.js`). The public GitHub Pages build is frozen on an older commit, so the calculator may be partial during the rebuild. MoM 1.31 is built first. Deliver, as a reference document under `Reference docs/`:
-1. The MoM 1.31 target: persistent unit and battle-unit records and the combat globals, laid out as `Reference docs/DOS reconstructed/unitcalc.c` / `combat.c` declare them; the list of engine routines to port (e.g. `Load_Battle_Unit`, `BU_Construct`, `BU_Apply_Battlefield_Effects`, `Calc_Battlefield_Bonuses`, the spell admission and store routines) with their reconstruction status; and each reconstruction gap, named for Method B.
-2. The module layout: one function per engine routine, same control flow and names, each record write recorded with its citation for the hover chain. State where combat resolution (exact distributions, not a literal port) reads the records, and measure what `Calculator/combat_*.js` reads from the old result shape (a coordinator count on 2026-09-24 found 153 `hasAbil(` calls; re-measure).
-3. How the other four versions follow: shared DOS build tables for 1.60 and CoM 1; the modern layout over `UnitT`/`BaseUnits`/`Units` (`Reference docs/Script source/CAS reference/Typedec.pas`) with Warlord script labels ported as functions.
-4. What the cutover deletes, file by file, and what it keeps (citations, reconstructions, fixture expectations as targets).
-5. How the fixture corpus and `npm test` behave during the rebuild: a pending state for fixtures whose inputs the port does not support yet, and how the page reports an unsupported input without breaking INV-5.
-6. Which open TASKS rows the port absorbs, replaces or leaves standing (F279.5a-d and its audit rows, F389, F372, the per-spell rows, others).
-7. How the page's controls map onto engine state, MoM 1.31 first (user, 2026-09-24: "we also need to carefully consider how well the UI elements map onto the actual engine logic and data object properties"). For every card, globals-frame and matrix control: the engine field, global, city or combat-enchantment slot, or routine call it translates to. Name the controls with no engine counterpart; the engine inputs a modelled result reads that no control states; controls whose value set differs from the engine field's (a boolean where the engine counts, one control for two engine facts, two controls for one); and where the card's grouping (unit card, globals frame, persistent versus combat enchantments) departs from where the engine keeps the fact. Propose the control changes, each with category and a saved-state consequence.
-8. Drafted `PROPOSALS.md` entries for the CLAUDE.md and TESTS.md changes this needs, including removing the "Temporary whole-run execution selection" deviation and reconciling the phase table and the "ordered list of individually cited steps" rule with the port.
 
 ## F391 — spike: a MoM 1.31 oracle from the binary
 

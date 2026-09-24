@@ -1,0 +1,355 @@
+# Engine port design
+
+Reference tier. This is the target shape of the calculator after the break from the flat path,
+with MoM 1.31 built first. Measurements were taken at `ba09f4a`. UC is
+`DOS reconstructed/unitcalc.c` and CB is `DOS reconstructed/combat.c`. P, I and B stand for the
+permanent `_UNITS[].enchantments`, the battle unit's `item_enchantments` and its `enchantments`
+([P8.1](DOS%20reconstructed/P8.1.mom131-specials-calls.md)). Open decisions D1–D5 are listed at
+the end. Where the design depends on one, it names it.
+
+## 1. MoM 1.31 target
+
+### Records
+
+The port holds these records under the reconstructions' field names. Complete offset and width
+tables are not in the repository; see gap G5.
+
+| Record | Layout evidence | Fields the 1.31 stat and attack path uses |
+|---|---|---|
+| `unit_types[]` | stride 0x24 from raw `0x2963C` ([R9-G1a-R3](DOS%20reconstructed/R9-G1a-R3.evidence.md):75) | Melee, Ranged, ranged_type, To_Hit, Defense, Resist, Hits, Figures, race, Abilities, Attribs_1, Attribs_2, attack_attributes, Spec_Att_Attrib, Move_Flags. `Load_Battle_Unit` copies 0x24 bytes from `.Melee` (UC:1995-2005) |
+| `_UNITS[]` | stride 0x20: type +0x05, Status +0x0B, Level +0x0C, mutations +0x17, enchantments +0x18/+0x1A (overland.c:14-26) | type, owner_idx, Level, Hero_Slot, mutations, enchantments, Damage |
+| `BATTLE_UNIT` | stride 0x6E ([R6.2e](DOS%20reconstructed/R6.2e.evidence.md):83) | the imported bytes, tohit, melee_tohit, ranged_tohit, toblock, Weapon_Plus1, melee/ranged_attack_attributes, item_enchantments, enchantments, Combat_Effects, Gold_*/Grey_* accumulators, controller_idx, unit_idx, damage[3], Max_Figures, Cur_Figures, front_figure_damage, Extra_Hits, Poison_Strength, mana_max, status, cgx/cgy |
+| `players[]` | stride 0x4C8 ([R6.5d](DOS%20reconstructed/R6.5d.evidence.md):34) | holy_arms, Globals[] (UC:297-303), Heroes[].Items[]. 1.31 reads only player 0's Chaos Surge byte (UC:345, UC:2519-2539) |
+| combat globals | slot table UC:210-231; Blur slots 0x1C/0x1D ([MoM binary analysis](MoM%20binary%20analysis.md):1812-1817) | `combat_enchantments[]` attacker/defender pairs, `_combat_attacker_player`, `_combat_defender_player`, `_combat_node_type` (UC:206-208), side maxima `holy_bonus[]` and `resistance_to_all[]` |
+| `battlefield` | CB:3673-3682, CB:4161-4185, CB:5029-5047 | city_enchantments[], walled, walls[], wall_of_fire |
+| `_ITEMS[]`, `_HEROES2` | item stride 0x32 ([D41](DOS%20reconstructed/D41.evidence.md):77) | ported with the hero rows, last |
+
+Constants come from the reconstructions' `#define` tables with their raw values (UC:18-395,
+CB:52-286). The port keeps one JS table per record family. Resolve these before porting:
+
+- `RAT_NONE` is `(-1)` at UC:166 and `0` at CB:56. The byte a 1.31 `unit_types` row stores
+  for "no ranged attack" decides which is right (G5).
+- One bit or array carries two names in each of these pairs: `ATT_SUPERNATURAL` and
+  `ATT_DAMAGE_LIMIT` (both 0x2000, CB:92-93); `UA_LARGESHIELD` (UC:334) and `UA_LARGE_SHIELD`
+  (CB:115); the side maxima `holy_bonus[]`/`resistance_to_all[]` (UC:3381-3403) and
+  `battlefield_holy_bonus_max`/`battlefield_resist_prayer_max` (CB:3731-3790). The two array
+  names are joined only in prose ([Engine verification evidence](Engine%20verification%20evidence.md):69-72).
+  The port uses one name for each.
+
+### Routines
+
+| Routine | Source | Status | Port role |
+|---|---|---|---|
+| `Create_Unit` | UC:540 (B9) | reconstructed | Not called in 1.31, because the card states `_UNITS` Level and weapon quality directly (§7) |
+| `Apply_Chaos_Channels` | UC:405 (F6) | reconstructed | Its rejection tests refuse a marked outcome. The marked outcome replaces the random pick (ruling) |
+| overland unit-enchantment writer | overland.c ([F250.3](DOS%20reconstructed/F250.3.overland.evidence.md)) | writer reconstructed; player admission is not (G3) | ORs the spell record's mask words into P (D1) |
+| `Load_Battle_Unit` | UC:1995 (D41) | reconstructed | Runs once per unit when the combat loads |
+| `BU_Construct` | UC:2276 (R6.1b) | reconstructed | Called by Load and by every rebuild. The 1.31 Holy Weapon block is inline at UC:2602-2636 |
+| `BU_Apply_Level_Bonus` | UC:2756 (R6.1f) | reconstructed | |
+| `BU_Apply_Specials` | UC:732 (R6.1a) | reconstructed | Two calls: from the constructor with (P\|I, M) at UC:2646, and from the battlefield pass with (B & ~P, M) at UC:3831-3842 |
+| `BU_HitPoints`, `BU_Recompute_Hit_Points` | UC:1518, UC:1654 (R6.1e/g) | reconstructed | |
+| `BU_Apply_Battlefield_Effects` | UC:3318 (R6.1c/d) | reconstructed | |
+| `Calc_Battlefield_Bonuses` | CB:3665 (R6.5d) | reconstructed, but no 1.31 caller located ([Engine verification evidence](Engine%20verification%20evidence.md):64) | Computes the side maxima and imports Darkness and True Light. The city +3 branch is not taken (A34) |
+| `BU_UnitLoadToBattle` | CB:2355 (R9-G1a-R1) | reconstructed | Its 1.31 arm makes no battlefield call (CB:2490) |
+| combat-start schedule | — | not located (G1) | Interim schedule: D2 |
+| class-13 curses (Weakness, Black Sleep) | CB:1829-1976 (F322, F323); store CB:1778 (A32) | reconstructed | Admission, then store, then continuation. The continuation runs `BU_Construct` and the battlefield pass on the target (CB:1880-1906) |
+| Vertigo; Mind Storm (class 14) | CB:1979-2031 (F324); CB:2032-2093 (F325) | reconstructed | |
+| Shatter (class 16) | CB:1764-1800 (A32) | admission and store reconstructed; continuation for record 88 unconfirmed (G4) | |
+| Warp Creature | CB:6354-6800 ([F250.3 warp](DOS%20reconstructed/F250.3.warp.evidence.md)) | machine notation; the named binding depends on the runtime index | The marked mask replaces the random pick (ruling) |
+| Haste | CB:8088 (F313.D) | reconstructed | Sets `Combat_Effects` 0x0800 |
+| combat unit-enchantment writer (class 1/15) | CB:7522 (F272.3, P1.3) | reconstructed for Holy Weapon and the elemental records | Writes B. The MoM continuation rebuilds the target ([P1.1](DOS%20reconstructed/P1.1.evidence.md)) |
+| combat enchantments (Prayer, High Prayer, Black Prayer, Metal Fires, True Light, Darkness, Warp Reality, Mass Invisibility, Blur) | readers at UC:3425-3530, UC:3681-3730 and [MoM binary analysis](MoM%20binary%20analysis.md):1808-1830 | store and continuation not located (G2) | Interim: D2 |
+| Animate Dead, Raise Dead | — | not located (TASKS C05.b.D, C05.d.D) | Blocked |
+| attack routines | `BU_AttackTarget` CB:4208, `BU_ProcessAttack` CB:4624, `Battle_Unit_Defense_Special` CB:2828, `Combat_Effective_Resistance` CB:2572, `Battle_Unit_Attack_Immunities` CB:2648, `Battle_Unit_Attack_Magic_Realm` CB:2701, `BU_CauseFear` CB:2787, `Check_Wall_Of_Fire_Attack` CB:3066, `BU_ApplyDamage` CB:3296, `Battle_Unit_Heal` CB:3438 | reconstructed (R6.2*) | §2 |
+| hero routines | UC:1217, UC:1382, UC:1477, UC:3067 | reconstructed | Ported with the hero rows, last |
+
+### Gaps for Method B
+
+WIZARDS.EXE 1.31, identified in [MoM binary analysis](MoM%20binary%20analysis.md), *The binaries*.
+
+| Gap | Range | Question | Blocks |
+|---|---|---|---|
+| G1 | unknown. Start from the callers of `03D0:004D` (→ `0x9A8AB`) and of overlay 98 slot 102 (`0x75C69`) | What does 1.31 run between loading the battle units and the first action: which calls, in what order, and for which units? | the faithful initial recalculation |
+| G2 | unknown. Start from the resolver class dispatch `0x81F4C..0x81F6F` and the `combat_enchantments` base at DS:0x922E | Where are the listed combat enchantments stored, and which units does the continuation rebuild? | faithful combat-enchantment requests |
+| G3 | unknown. It lies before the overland.c splice, which was entered with `DI=131` | What is the player target screen for an overland unit enchantment? | overland admission (D1) |
+| G4 | `0x822E9..0x82384`, already in the F322 packet | Do the sibling spell-id tests at `0x822ED..0x8235D` divert record 88 (Shatter) before the common tail? | Shatter continuation |
+| G5 | the table data and every access width | Complete offsets and widths for `BATTLE_UNIT`, `_UNITS`, `unit_types`, player and battlefield records; the raw `unit_types` rows themselves | byte-wrap arithmetic, `RAT_NONE`, the raw roster (data collation, not a derivation) |
+| G6 | unknown | Is there a 1.31 engine field for Lightning Resist? UC and CB have none | the `lightningResist` control |
+| G7 | opaque `03E0:0052` and `03E0:0057` (CB:5029-5047) | What do the in-city test and the wall-square test read? | the City walls mapping |
+
+### One click, re-derived
+
+The example is a High Men Swordsmen with Holy Weapon, Lionheart, Prayer and Shatter.
+
+1. Under D1, the overland writer ORs Holy Weapon (0x00800000) and Lionheart (0x04000000) into P.
+   Admission for this step is G3.
+2. The combat loads under D2. For each unit, `Load_Battle_Unit` calls `BU_Construct`:
+   - To_Hit is set (UC:2308).
+   - The weapon quality block runs (UC:2467).
+   - The inline Holy Weapon block reads P|I and writes B, `melee_tohit` +1 and `Weapon_Plus1` (UC:2602-2636).
+   - `BU_Apply_Specials(P|I, M)` applies Lionheart: melee +3 and resist +3 (UC:869-882).
+   - `BU_HitPoints` adds Lionheart's +3 hits from P (UC:1538-1539).
+
+   After the load, `Calc_Battlefield_Bonuses` runs, then `BU_Apply_Battlefield_Effects`. The
+   battlefield pass's Prayer block reads the unit's side slot (UC:3452-3462).
+3. Under D2, Prayer is a slot value set before step 2. Its store is G2.
+4. Shatter runs in three stages:
+   - Admission (CB:1764-1776): the target must not be player 0's unit, and its race must be below 0x0F.
+   - Its resistance roll is taken as failed (CLAUDE.md). The store sets `Combat_Effects |= 0x10` (CB:1791).
+   - The continuation rebuilds the target with `BU_Construct` and the battlefield pass (CB:1880-1906, G4). That pass sets melee and ranged above 1 to 1 (UC:3888-3898).
+
+The sketch had a separate step 5. That step does not exist: the battlefield pass runs inside the
+load and inside each continuation.
+
+## 2. Module layout
+
+All modules are `data-scope="core"` plain scripts at the top level of `Calculator/`.
+
+| File | Holds |
+|---|---|
+| `port_trace.js` | The write recorder `put(rec, field, value, site)`. It wraps the value to the field's width. When tracing is on, it also logs the routine stack, the field, before, after and the site |
+| `dos_records.js` | Record schemas (field, offset, width, signedness) and the per-build constant tables |
+| `dos_unitcalc.js` | The UC routines |
+| `dos_combat.js` | `Calc_Battlefield_Bonuses` and the CB admission, store and continuation routines |
+| `dos_attack.js` | The deterministic parts of `BU_ProcessAttack` and its helpers |
+| `dos_translate.js` | Card and globals → engine state; the request list and its assumed order; the support table |
+| `dos_run.js` | One click: load, requests, and the published records for each side |
+
+- **One function per engine routine**, with the same name, arguments and control flow. A
+  reconstruction's `#if BUILD` becomes `if (BUILD === …)` at the same site (D3). An opaque
+  callee that nothing modelled depends on becomes a named no-op stub (for example
+  `Sub_03C8_0043`, movement), so the call sequence stays visible.
+- **Every record write goes through `put`.** Its site is `<routine>@<build>:<address>`, the
+  reconstruction's annotation for that statement. The citations check resolves it (see
+  PROPOSALS). A field outside the schema halts.
+- **The hover chain is the write log**, filtered by record and field. It starts from the
+  `unit_types` value the card states and ends at the final field. Tracing is off in the matrix,
+  which runs the same functions. The `Gold_*`/`Grey_*` accumulators feed the card's
+  bonus/penalty display.
+- **Request order.** The assumed order within immunities, buffs and debuffs moves from
+  `stats_manifests.js` (1.31: :134-168) into the request list before that file is deleted.
+
+**Where combat resolution reads the records.** The port publishes each side's `_UNITS` row, its
+`BATTLE_UNIT` and the combat globals as they stand at the click. Combat resolution keeps its
+exact-distribution machinery:
+- `engine.js`;
+- the joint state and phase application in `combat_state.js`;
+- phase composition in `combat.js` and `combat_phases.js`.
+
+Every per-unit fact it uses comes from the ported attack routines, called on the records:
+- attack strength, flags, realm and To-Hit, from the `BU_ProcessAttack` prologue (CB:4624-4760);
+- immunities (CB:2648);
+- defense special, including city walls and Bless (CB:2828, CB:5029-5064);
+- effective resistance (CB:2572);
+- fear (CB:2787);
+- Wall of Fire (CB:3066).
+
+The engine's random loops are replaced by distributions: `CMB_AttackRoll` (CB:2498),
+`CMB_DefenseRoll` (CB:2520), the resistance rolls and the Blur loop. A rebuild the engine makes
+inside an attack runs in each joint-state cell that reaches it:
+`Battle_Unit_Heal` → `BU_Construct` + battlefield pass (CB:3653-3659).
+
+**Measured old read surface.** These counts are `grep` totals over the seven
+`Calculator/combat*.js` files.
+
+| Read | Count |
+|---|---|
+| `hasAbil(` | 165 occurrences on 153 lines: combat.js 22, combat_abilities.js 34, combat_effects.js 45, combat_fear_and_touch.js 1, combat_phases.js 33, combat_special_attacks.js 30, combat_state.js 0 |
+| of which inside stat-writing code the cutover deletes | 42: `getAbilityStatSteps` combat_abilities.js:719-1747 (24); appliers combat_effects.js:64-281 (11); `applyDoomUAHalving`/`normalizeCombatUnit` combat_phases.js:341-393 (7) |
+| combat readers to re-point | 123 `hasAbil(`, 7 `abilVal(`, 8 direct `abilities.<key>`; 83 distinct keys |
+| result scalars, as `.field` tokens (may include same-named fields of other objects) | `.abilities` 176, hp 80, def 33, res 27, undeadDamage 20, rangedType 17, atk 16, rtb 15, irrecoverableDamage 14, unitType 13, thrownType 12, figs 9, toHitMelee 8, effectiveGazeRanged 8, toHitRtb 7, toHitImmolation 7, cityWallBonus 5, isHero 5, weapon 5, modernRiderRecords 5 |
+
+## 3. The other versions
+
+**CP 1.60 and CoM 1** use the same DOS files. Each routine gains the reconstruction's `CP160` and
+`COM1` branches at their sites, which UC and CB already hold. Build-specific pieces:
+- per-build constant aliases (UC:26-64; for example `UE_BLOOD_LUST` = `UE_BERSERK`);
+- CoM 1's level and mana tables (UC:2735-2753);
+- CoM-only routines: `Set_Mana_Max_From_Table` UC:2716, `Eternal_Night_Penalty_0x90B11` UC:4052,
+  the all-slot rebuild CB:5724, and the summon conversions in `BU_UnitLoadToBattle` (CB:2450-2490);
+- the relocated Holy Weapon tail in Specials (UC:924-967).
+
+**CoM2 and Warlord** get `modern_*.js` files. The two share one `Caster.exe`
+([Caster binary README](Caster%20binary/README.md):3-4, :30-33), so they share its compiled
+routines. They differ in INI data and scripts.
+- **Records:** `unitT` (`Script source/CAS reference/Typedec.pas`:161), `BaseUnits`/`Units` (:336),
+  `WizardT` (:47), `CombatdataT` (:372).
+- **Routines:** `RecalculateUnits` and its callees (`Caster binary/Units.RecalculateUnits.pas`:61-70);
+  `ValidUnitSpellTarget` ([F254.1](Caster%20binary/F254.1%20Discipline%20eligibility.md):48);
+  `CombatSpellEffect` (`F250.2.combat.reconstruction.md`); `CombatSummonUnit`; `ApplyAttack` and
+  its helpers.
+- **Scripts:** each version's `.CAS` labels on the modelled path are ported by hand, one function
+  per label. They are called where the binary calls `RunScript`
+  ([CoM2 binary analysis](Caster%20binary/CoM2%20binary%20analysis.md):118). The scripts are
+  under `Script source/CoM2 1.05.11 base/` and `Script source/Warlord 1.5.12.9/`. The CAS
+  bracket ruling and the Mystic Surge rulings apply inside those functions.
+- **Data:** INI constants are data tables ([CoM2 data tables](CoM2%20data%20tables.md)). Rosters
+  come from `UNITS.INI`, as now.
+
+## 4. Cutover: what goes and what stays
+
+D5 fixes when this happens.
+
+| Deleted | Detail |
+|---|---|
+| `Calculator/stats.js`, `stats_sequence.js`, `stats_manifests.js`, `stats_origins.js`, `stats_identity.js`, `steps.js`, `cast_execution.js`, `dos_stat_schedule.js` | The flat path, the whole-run selection, the qualification ledgers and the duplicate field sets with their copying code (e.g. `modern:nativeRecordProjection`, `projectDosNativeAbilityFields`). The special-unit table in `stats_identity.js` moves to the translator first |
+| stat-writing code in combat modules | combat_abilities.js:719-1747; combat_effects.js:64-281; the stat writes in combat_phases.js:341-393 |
+| `card_state.js` derivation projection | `cardStateToDerivationInput` and its helpers. Card state, persistence, `presetToCardState` and the version-gating pass stay |
+| instruments | `tools/derivation_equivalence.js`, `derivation_equivalence_diff.js`, `bench_derive_unit_stats.js`, `ability_read_census.js` |
+| unit-check families | See the TESTS.md proposals |
+| PROVENANCE entries of deleted code | Removed by `tools/rebind_provenance_anchors.js --write` |
+| reference docs of the abandoned mechanism | `F279.2.*`, `F279.3a.*`, `F279.3b.*`, `F279.3c.*`, `F279.4.migration-plan.md`, `F277.3.*`, `Migration vocabulary.md`, and the "current calculator" columns of `Stat derivation control census.md` |
+
+| Kept | Why |
+|---|---|
+| `Reference docs/` reconstructions, evidence and censuses (engine columns) | They are the sources of the port. The censuses stay as leads |
+| `units_*.js` and their generators; `Unit rosters/` | Roster data. The DOS port adds raw `unit_types` rows (G5) |
+| `engine.js`, `combat_state.js`, `combat.js`, `combat_phases.js`, `combat_special_attacks.js`, `combat_fear_and_touch.js`, `combat_effects.js` readers | Distribution machinery; readers are re-pointed to the ported attack routines |
+| `abilities.js`, `enchantments.js`, `ability_gating.js`, `data.js`, UI files | Control definitions, tooltips and gating. A tooltip is re-checked when its routine lands |
+| fixtures (`presets_*.js`, `test_tree.js`) | Their `expected` blocks are the targets |
+| citation, quotation, generator and derivation-verifier tools | Unchanged |
+
+## 5. Fixtures and the page during the rebuild
+
+- **Support table.** Each version has one table in its translator. It lists the controls and
+  values the port executes. An input outside it makes the translation return `unsupported`
+  with the list, rather than throw. An out-of-range value still halts.
+- **`npm test`.** A fixture is pending when its translation is unsupported. The runner prints
+  the pending count and inputs per version. A supported fixture that throws or misses fails.
+  "Nothing checked halts" stays, so the first cutover commit must carry a passing 1.31 slice.
+  Resolved-version counts are 424 for mom_1.31, 53 for 1.60, 139 for CoM 1, 277 for CoM2 and
+  532 for Warlord. Coverage shrinks only by an edit to a support table, which shows in the diff.
+- **Expected blocks are not edited to match the port.** When a fixture and the port disagree, the
+  reconstruction decides, or the F391 oracle if it lands. A changed expectation cites that source.
+- **Page (INV-5).** When the version or any stated input is unsupported, the results area names
+  the unsupported inputs and draws no distribution. No exception reaches the console. The
+  matrix shows a dash in an unsupported cell, with the reason on hover, and computes the rest.
+  All five versions stay selectable.
+
+## 6. Open TASKS rows
+
+These are recommendations; the user decides.
+
+| Disposition | Rows |
+|---|---|
+| **Replaced** (they serve the abandoned mechanism): delete at cutover | F279.5a, F279.5b1–b22, F279.5c1–c29, F279.5d, E01, E02.c, B01.Dh, B01.Mh, B02.Dh, B02.Mh, B03.Dh, B04.Dh, B04.Mh, T07.Dh, T07.Mh, H01.a–e, F257.3, F389, F356, F305, F240, F182, F297, F298, F336 (its origin-form half), F159.1–4, F129, F284.1, F284.2 |
+| **Absorbed** (their finding becomes acceptance for the port row of that version) | DOS: C01.a.D, C01.b.D, C01.c.D, C04.b.D, C04.c.D, C07.c.D, C07.d.D, F330, F331, F384. CoM 1: F230, F300, F301. Modern: C13.a–c, C05.c.M, C05.d.M, F372, F375, F376, F352–F355, F357, F358–F367, F373, F280, F283, F285, F286, F295, F296, F299, F362, F386 |
+| **Standing** | source gaps C05.b.D, C05.d.D; evidence rows F307, F344, F349, F363, F387, F290–F292, F345, F385; combat rows F226.2, F229, F233, F215.1, F153, T8.1–T8.5; UI rows F318, F321, F334, F335, F269, F270, F278, F140, F151, F128, F146, F378–F383, F388; F41.1–F41.4, M3; Q1, Q2, Q6, Q8, Q12, Q19, Q21, Q26; H1, H2; T15, F115, F238, F265; F147 (paused) |
+
+## 7. Controls mapped to engine state, MoM 1.31
+
+The offered set is 86 definition rows (38 ability, 48 enchantment), plus the card base rows and
+the globals frame. It was evaluated headlessly through `abilityUiDefs()` and
+`abilityVersionGated()`. The matrix drawers use the same definitions and the same mapping. Its
+unit filters iterate `_UNITS[].type`.
+
+**Card base rows**
+
+| Control | Engine state |
+|---|---|
+| Unit, Special unit | `_UNITS[].type` → one `unit_types` row (the raw rows are G5) |
+| Hero | `_UNITS[].Hero_Slot > -1` (UC:2437). Hero rows come last |
+| Fantastic, Base race / realm, Figures, Melee, Defense, Resistance, Hit Points | `unit_types` Abilities `UA_FANTASTIC`, race, Figures, Melee, Defense, Resist, Hits |
+| Rng/Thr/Breath/Gaze type and value | `unit_types` ranged_type and Ranged: one shared slot, as in the engine |
+| DOS special (magnitude and flags) | `Spec_Att_Attrib` plus attack_attributes/Attribs_2 bits (CB:4958-4984, CB:3775-3790). Poison moves the byte to `Poison_Strength` (UC:2140-2147). The card is already engine-shaped here (`card_state.js`:751-770) |
+| To hit melee | `unit_types` To_Hit (UC:2308) |
+| To hit rng/thr/breath | **none**: `ranged_tohit` is zeroed at load and in the constructor (UC:2011, UC:2313) |
+| To block | **none**: `toblock` is zeroed (UC:2015, UC:2316). In 1.31 only Lucky (UC:2424) and Prayer (UC:3425-3467) raise it |
+| City walls | Three facts: `battlefield->walled`; the two opaque position predicates at CB:5029-5047 (G7) |
+| Level | `_UNITS[].Level` 0..5 (UC:2772, ladder UC:2963) |
+| Weapon Type | `_UNITS[].mutations & 0x03` (UC:2467) |
+| Damage Taken | `_UNITS[].Damage` (UC:2190-2197) |
+
+**Ability controls**
+
+| Controls | Engine state |
+|---|---|
+| fire, stoning, missile, illusion, cold, magic, death, poison and weapon immunity | Attribs_1 `USA_IMMUNITY_*` (UC:67-76) |
+| lucky; caster | Attribs_1 `USA_LUCKY` (UC:77); `USA_CASTER_20` or `USA_CASTER_40` (UC:78-79) |
+| fear, immolation | Attribs_2 0x20, 0x08 (UC:84-85) |
+| holyBonus, resistanceToAll | Attribs_2 0x80, 0x40 (CB:285-286), with the magnitude in `Spec_Att_Attrib` |
+| armorPiercing, firstStrike, poison, lifeSteal, doom, destruction, illusion, stoningTouch, deathTouch, dispelEvil, supernatural | attack_attributes `ATT_*` (UC:141-153, CB:80-95) |
+| stoningGaze, deathGaze, doomGaze | ranged_type 103/105/104 (CB:74-76). Multiple Gaze sets Doom (CB:4741-4743) |
+| largeShield, longRange, negateFirstStrike, nonCorporeal, invisibility, createUndead | Abilities `UA_*` (UC:89-94, CB:113-118) |
+| undead | `_UNITS[].mutations` `UM_UNDEAD` (UC:126), read in Specials at UC:763 |
+| charmed | hero template `HSA_CHARMED` (CB:216). Hero rows |
+| lightningResist | none located (G6) |
+
+**Enchantment controls**
+
+| Controls | Engine state and writer |
+|---|---|
+| holyWeapon, lionheart, holyArmor, trueSight, bless, righteousness, invulnerability, resistMagic, resistElements, elementalArmor, wraithForm, flameBlade, ironSkin, stoneSkin, giantStrength, eldritchWeapon, berserk, blackChannels, guardianWind, and the magicImmunity, invisibility, immolation and fear (Cloak of Fear) enchantments | a `UE_*` bit (UC:26-64). It goes in P when the spell's SPELLDAT record admits an overland cast (D1), otherwise in B through the class-1/15 writer |
+| haste; weakness, blackSleep, vertigo, mindStorm, shatter, warpAttack, warpDefense, warpResist | `Combat_Effects` bits (UC:107-118), through the §1 routines |
+| prayer, highPrayer, metalFires, blur | the unit's side slot in `combat_enchantments[]` |
+| blackPrayer | the enemy side's slot (UC:3717-3730) |
+| holyArms | `players[owner].holy_arms` (UC:2607) |
+| charmOfLife | `Globals[OE_CHARM_OF_LIFE]` (UC:303, UC:1622) |
+| eternalNight | `Globals[OE_ETERNAL_NIGHT]`, which sets the Darkness slots of both sides (CB:3692-3712) |
+| ccDefense, ccFlight, ccFireBreath | `_UNITS[].mutations` 0x04/0x08/0x10 (UC:123-125), admitted by `Apply_Chaos_Channels`' rejection tests |
+| Received holy bonus, Received res. to all | a contributor to the side maxima that `Calc_Battlefield_Bonuses` computes (CB:3775-3790) and `BU_Apply_Battlefield_Effects` reads (UC:3381-3403) |
+| animated, raiseDead | not located |
+| combatSummoned | **none**: in 1.31, "summoned" is a unit-type predicate (CB:4188-4205) |
+
+**Globals frame**
+
+| Control | Engine state |
+|---|---|
+| True Light, Darkness, Warp Reality | the attacker and defender slots, which the readers OR (UC:3474, UC:3490, UC:3711) |
+| Wall of Fire | `battlefield->wall_of_fire` and positions; `Check_Wall_Of_Fire_Attack` (CB:3066) |
+| Chaos Surge enchantments (count) | 1.31: player 0's byte only (UC:2519-2539) |
+| Node aura | `_combat_node_type` 0/1/2 (UC:3336-3346) |
+| Ranged attack; Ranged attack distance | which routine the click runs (CB:4077); `Range_To_Battle_Unit` from positions (CB:2763) |
+
+**Findings**
+
+- **No engine counterpart:**
+  - To hit rng/thr/breath
+  - To block
+  - combatSummoned
+  - lightningResist (not located)
+- **Engine inputs no control states:**
+  - Heroism (`UE_HEROISM`: level floor UC:2778-2785, hits UC:1529)
+  - the strategic attacker, `_combat_attacker_player` (it selects slots at UC:3425-3467 and UC:3681-3730)
+  - which side is player 0: admission (CB:1764-1772, CB:1851-1852) and 1.31 Chaos Surge (UC:2523). See D4
+  - Cloud of Shadow and Heavenly Light (CB:3673-3682)
+  - Mass Invisibility (UC:3703-3708)
+  - `Combat_Effects & 0x0400`, meaning unknown (UC:3733-3739)
+  - item and hero state
+- **Value sets differ:**
+  - the two DOS To hit controls feed one To_Hit
+  - Caster is a boolean where the engine has two bits (only mana_max reads them in 1.31, UC:2387-2390)
+  - Chaos Surge is a count where 1.31 reads one boolean, player 0's
+  - City walls is one number per card where the engine has three facts
+  - Warp's three bits and Chaos Channels' three mutations each come from one random spell; the controls state the outcome
+  - Received holy bonus is one number where the engine takes a side maximum
+- **Grouping departs from where the engine keeps the fact:**
+  - side slots on the unit card: Prayer, High Prayer, Black Prayer, Metal Fires, Blur. This is equivalent with one unit per side
+  - wizard facts on the card: Holy Arms, Charm of Life. The contract counts these as conditions of the owning wizard
+  - a both-sides global on the card: Eternal Night. F379 moves it
+  - a persistent mutation among the template abilities: undead
+  - side maxima on the card: the two Received controls
+
+**Proposed control changes.** Each is a TASKS row for the user.
+
+| Change | Category | Saved-state consequence |
+|---|---|---|
+| DOS: one "To hit" control replaces To hit melee and To hit rng/thr/breath (template To_Hit) | faithfulness | Equal values migrate. Unequal values halt, naming both |
+| DOS: the base To block control goes | faithfulness | 0 is dropped. Any other value halts |
+| 1.31: combatSummoned is not offered | other | The existing version-gating pass clears it |
+| 1.31: a Heroism control | faithfulness | New id. An older state reads it as off |
+| 1.31: Chaos Surge is stated as "player 0 holds Chaos Surge" | faithfulness | A count above 0 migrates to true |
+
+## 8. Contract changes
+
+The drafts are in `PROPOSALS.md`, appended on 2026-09-24 under F390.
+
+## Open decisions
+
+| # | Decision | Recommendation |
+|---|---|---|
+| D1 | A marked unit enchantment whose spell can be cast overland is an overland cast into P, applied before the combat loads | yes |
+| D2 | Interim until G1 and G2 land: the combat loads with `Load_Battle_Unit` per unit, then `Calc_Battlefield_Bonuses`, then the battlefield pass per unit. Combat-enchantment controls write their slot before the load. This is a named deviation | yes |
+| D3 | DOS routines are ported once with the reconstruction's `BUILD` branches, rather than as one body per build | yes |
+| D4 | Each DOS request is admitted through the human (player 0) target screen, relative to the side the spell addresses | yes |
+| D5 | Delete-first cutover: the commit that deletes the old derivation also wires the port and carries a passing 1.31 slice. The alternative is to build beside the old code and delete at 1.31 parity, which keeps two paths for the duration | yes, delete-first |
