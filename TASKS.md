@@ -36,6 +36,7 @@ does not lift that pause.
 | 20 | **F355** | Great Unbinding's own-side exemption: `greatUnbindingActive` also skips when the enemy card marks Great Unbinding. Category: faithfulness. |
 | 21 | **F356** | The native hover chain shows between-pass permanent packages and DOS `persistent` writes. Category: faithfulness. |
 | 22 | **F357** | One named city-built predicate replaces the three spellings of the permanent Fantastic read in the creation-grant gates. Category: other. |
+| 22a | **F378** | Modern Blur moves from the unit card to the globals frame as the tactical defender's army Blur, with the CGADEnemy bug explained in its tooltip. Category: other. |
 | 23 | **F279.5a** | Re-enumerate live controls/options/aliases and U02 availability; surface only. |
 | 24 | **E01** | Bounded modern hero-rank bridge evidence preparation. |
 | 25 | **E02.c** | W current hero-rank/Marionette input boundary. |
@@ -360,6 +361,10 @@ Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c c
 ## F365 — Warlord Water Walking enchantment control
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Low priority. `EncWaterWalking` grants `U.waterwalking` (`$0059E6A1`), one of Favored Terrain's three abilities; no control states it. Source: `.reviews/F343/REPORT.F343.md`, filing A.
+
+## F378 — modern Blur to the globals frame
+
+Approved 2026-09-24 by the user in conversation ("we choose to make it a global in the current modern versions, explaining the bug in the tooltip"), from F338 filing 3 (`.reviews/F338/REPORT.F338.md`; `Reference docs/Globals-frame control census.md`, BLUR). Category: **other**. On CoM2 and Warlord, `ApplyAttack` reads Blur from the turn-relative `CGADEnemy` side, so only the tactical defender's army Blur is read, in both directions of the exchange, including the counterattack (the H1 bug). Replace the per-card `blur` control on those two versions with one globals-frame control and a matrix global, with a saved-state, share-link and matrix-state migration from the old per-card ticks. The tooltip states the bug. The DOS versions keep the per-card control. Re-derive every claim.
 
 ## F366 — Warlord Clairvoyance global control
 
