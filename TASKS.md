@@ -30,7 +30,6 @@ does not lift that pause.
 |---|---|---|
 | 2 | **F375** | Warlord `OLSpell.CAS` `SChaosChannels` under F374's rule: Apotheosis beside a Chaos Channels mark goes native. Needs F374. Category: faithfulness. |
 | 3 | **F376** | Re-check the calculator-modelled unbalanced `IF` lines against F374's rule. Needs F374. Category: faithfulness. |
-| 14 | **U02** | Shared matrix global availability and state handling. |
 | 15 | **F350** | Temporal Twist, Tactician and the Hierophany strip become ordered chain steps at their script ranks, replacing their post-chain functions. Category: faithfulness. The Hierophany strip's Illusion and Magic Immunity clears already moved to `d:hierophany:immunities` (C01.M.c); this row owns the rest. |
 | 16 | **F351** | Warlord `UNITS.INI` Custom2 reaches the roster as Lord of Storm and `d:hurricane` reads it; the G07.c stop-gap id list goes. Category: faithfulness. |
 | 17 | **F352** | The racial-building, generic-unit, type-id and Fantastic rulings are applied to Altar of the Sun and Alumni of Academy. Category: faithfulness. |

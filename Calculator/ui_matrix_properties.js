@@ -7,18 +7,22 @@ const MATRIX_WEAPON_OPTIONS = [['normal','Normal'],['magic','Magic'],['mithril',
 const MATRIX_ARMOR_OPTIONS  = [['normal','Normal'],['orihalcon','Orihalcon']];
 const MATRIX_CITY_WALL_OPTIONS = [['none','Outside / none'],['1','Inside (+1 def)'],['3','Inside (+3 def)']];
 
+// The version a global is offered in is not stated here: `globalEnchantmentAllowedForVersion`
+// (`ability_gating.js`), the card's rule, answers it for every key below, and the candidate list,
+// the reader and the rendering all ask it (U02). `rangedOnly` is a matrix-mode rule, not a
+// version rule.
 const MATRIX_GLOBAL_DEFS = [
   { key: 'trueLight',   label: 'True Light',    type: 'bool' },
   { key: 'darkness',    label: 'Darkness',      type: 'bool' },
   { key: 'wallOfFire',  label: 'Wall of Fire',  type: 'bool' },
   { key: 'warpReality', label: 'Warp Reality',  type: 'bool' },
-  { key: 'chaosConjunction', label: 'Chaos Conjunction', type: 'bool', modernOnly: true },
+  { key: 'chaosConjunction', label: 'Chaos Conjunction', type: 'bool' },
   { key: 'hurricane',   label: 'Hurricane',     type: 'bool' },
   { key: 'poxHost',     label: 'Pox host present', type: 'bool' },
   { key: 'chaosSurge',  label: 'Chaos Surge enchantments', type: 'num', min: 0, max: 99 },
   // F339: a count of holding wizards, the globals-frame control of the same id.
   { key: 'blazingEyes', label: 'Blazing Eyes / Chaos Embrace holders', type: 'num', min: 0,
-    max: 14, modernOnly: true },
+    max: 14 },
   { key: 'nodeAura',    label: 'Node aura',  type: 'select',
     options: [['none','None'],['chaos','Chaos'],['nature','Nature'],['sorcery','Sorcery']] },
   { key: 'rangedDist',  label: 'Ranged distance', type: 'num', min: 1, max: 99,
@@ -156,10 +160,10 @@ function matrixPropertyDef(box, key) {
 function matrixPropertyCandidates(box) {
   if (box === 'global') {
     const isRanged = activeMatrixMode === 'ranged';
-    const modern = isModernVersion(document.getElementById('gameVersion').value);
+    const version = document.getElementById('gameVersion').value;
     return MATRIX_GLOBAL_DEFS
       .filter(d => !d.rangedOnly || isRanged)
-      .filter(d => !d.modernOnly || modern)
+      .filter(d => globalEnchantmentAllowedForVersion(d.key, version))
       .map(d => ({ key: d.key, label: d.label }));
   }
   const version = document.getElementById('gameVersion').value;
@@ -261,23 +265,35 @@ function matrixSideSetting(prefix, key) {
   return row.value ?? defaultValue;
 }
 
+// The value a global property states when it has no enabled row.
+function matrixGlobalOffValue(def) {
+  if (def.type === 'bool') return false;
+  if (def.type === 'select') return def.options[0][0];
+  if (def.key === 'rangedDist') return 1;
+  return 0;
+}
+
 // Read the effective value of a global property.
+//
+// Restoration policy (U02): a saved global row is version-independent state, like a side
+// enchantment row (`matrixEnchantmentValue` below). Switching version never rewrites
+// `matrixPropertyState`, and the load (`loadMatrixPropertyStateFromStorage`) runs without a
+// version to test against, so a row for a global the active version withholds is kept, neither
+// dropped nor a halt: its key is one this build has and its value is one the control offers in
+// the versions that have it. It is read here as the off value and not rendered
+// (`matrixPropertyRowShown`), and it comes back when a version offering it is chosen. A key no
+// def names halts rather than reading as off.
 function matrixGlobalValue(key) {
   const def = MATRIX_GLOBAL_DEFS.find(d => d.key === key);
-  if (def && def.modernOnly
-      && !isModernVersion(document.getElementById('gameVersion').value)) {
-    if (def.type === 'bool') return false;
-    if (def.type === 'select') return def.options[0][0];
-    if (def.type === 'num') return 0;
+  if (!def) {
+    throw new Error(`matrixGlobalValue: '${key}' is not a matrix global; expected one of `
+      + MATRIX_GLOBAL_DEFS.map(d => d.key).join(', ') + '.');
+  }
+  if (!globalEnchantmentAllowedForVersion(key, document.getElementById('gameVersion').value)) {
+    return matrixGlobalOffValue(def);
   }
   const row = matrixPropertyRow('global', key);
-  if (!row || !row.enabled) {
-    if (!def) return null;
-    if (def.type === 'bool') return false;
-    if (def.type === 'select') return (def.options && def.options[0] ? def.options[0][0] : 'none');
-    if (def.key === 'rangedDist') return 1;
-    return 0;
-  }
+  if (!row || !row.enabled) return matrixGlobalOffValue(def);
   return row.value;
 }
 
@@ -365,6 +381,22 @@ function isMatrixRowRequired(box, def) {
   return box === 'global' && def.requiredInRanged && activeMatrixMode === 'ranged';
 }
 
+// Whether a stored row is drawn in its box under `version`. The version rules are the ones the
+// candidate list and the readers ask: `globalEnchantmentAllowedForVersion` for a global,
+// `abilityVersionGated` for an enchantment, `versionHasArmorQuality` for armor. A row not shown
+// stays in the state (see `matrixGlobalValue`'s restoration policy).
+function matrixPropertyRowShown(box, row, version) {
+  const def = matrixPropertyDef(box, row.key);
+  if (!def) return false;
+  if (box === 'global') {
+    if (def.rangedOnly && activeMatrixMode !== 'ranged') return false;
+    return globalEnchantmentAllowedForVersion(def.key, version);
+  }
+  if (def.abil && abilityVersionGated(def.abil, version)) return false;
+  if (row.key === 'armor' && !versionHasArmorQuality(version)) return false; // no armor in MoM
+  return true;
+}
+
 // Render the editable list for one box.
 function renderMatrixPropList(box) {
   ensureRequiredMatrixRows(box);
@@ -375,15 +407,8 @@ function renderMatrixPropList(box) {
   if (!list) return;
   list.textContent = '';
   const version = document.getElementById('gameVersion').value;
-  const rows = (matrixPropertyState[box] || []).filter(row => {
-    const def = matrixPropertyDef(box, row.key);
-    if (!def) return false;
-    if (box === 'global' && def.rangedOnly && activeMatrixMode !== 'ranged') return false;
-    if (box === 'global' && def.modernOnly && !isModernVersion(version)) return false;
-    if (def.abil && abilityVersionGated(def.abil, version)) return false;
-    if (row.key === 'armor' && !versionHasArmorQuality(version)) return false; // no armor in MoM
-    return true;
-  });
+  const rows = (matrixPropertyState[box] || [])
+    .filter(row => matrixPropertyRowShown(box, row, version));
   if (!rows.length) {
     const empty = document.createElement('li');
     empty.className = 'empty';

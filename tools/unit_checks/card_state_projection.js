@@ -280,6 +280,82 @@ function runMatrixRosterParityChecks() {
   }
 
   runBlazingEyesGlobalChecks(context, state);
+  runMatrixGlobalAvailabilityChecks(context, state);
+}
+
+// U02: the matrix's globals are offered, read and drawn by the card's version rule
+// (`globalEnchantmentAllowedForVersion`), not by a matrix-only flag. Every def in every version, with
+// a saved enabled row stating the def's active value:
+//   - the candidate list offers the key exactly where the rule allows it (ranged mode, so the
+//     `rangedOnly` row is not filtered by mode);
+//   - the reader returns the row's value where allowed and the off value elsewhere;
+//   - the row is drawn exactly where allowed (`matrixPropertyRowShown`);
+//   - the globals object the matrix projects is already what `applyGlobalVersionGating` makes of it,
+//     so the card's clearing pass would change nothing.
+// Then the restoration policy: a saved row for a withheld global survives the load unchanged and
+// is read again once a version offering it is active; a reader asked for an unknown key halts.
+function runMatrixGlobalAvailabilityChecks(context, state) {
+  const read = expression => evalInContext(context, expression);
+  const defs = read('MATRIX_GLOBAL_DEFS');
+  const allowed = read('globalEnchantmentAllowedForVersion');
+  const activeValue = def => (def.type === 'bool' ? true
+    : def.type === 'select' ? def.options[1][0] : def.key === 'rangedDist' ? 3 : 2);
+  const savedRows = defs.map(def => ({ key: def.key, enabled: true, value: activeValue(def) }));
+  vm.runInContext('matrixPropertyState = ' + JSON.stringify({
+    a: [], b: [], global: savedRows, _seeded: true }) + ';', context);
+  vm.runInContext("activeMatrixMode = 'ranged';", context);
+  const withheld = [];
+  for (const version of Object.keys(read('VERSION_DATA'))) {
+    state.version = version;
+    const offered = new Set(read("matrixPropertyCandidates('global')").map(c => c.key));
+    for (const def of defs) {
+      const ok = allowed(def.key, version);
+      if (!ok) withheld.push(`${def.key}@${version}`);
+      assertEqual(offered.has(def.key), ok,
+        `the matrix offers global '${def.key}' in ${version} exactly where the card rule does`);
+      assertEqual(JSON.stringify(read(`matrixGlobalValue(${JSON.stringify(def.key)})`)),
+        JSON.stringify(ok ? activeValue(def) : read('matrixGlobalOffValue')(def)),
+        `the matrix reads a saved '${def.key}' row in ${version} only where the card rule allows it`);
+      const row = savedRows.find(r => r.key === def.key);
+      assertEqual(read('matrixPropertyRowShown')('global', row, version), ok,
+        `the matrix draws a saved '${def.key}' row in ${version} exactly where the card rule allows it`);
+    }
+    const globals = read('matrixGlobalsForSide')('a', 'ranged', version);
+    const gated = read('applyGlobalVersionGating')(globals);
+    if (JSON.stringify(globals) !== JSON.stringify(gated)) {
+      throw new Error(`the matrix globals for ${version} carry a value the card's gating clears — `
+        + firstDifferingFields(globals, gated).join('; '));
+    }
+  }
+  // The live set of withheld cells, named so a rule change says which cell moved.
+  assertEqual(withheld.sort().join(' '), [
+    'blazingEyes@com_6.08', 'blazingEyes@mom_1.31', 'blazingEyes@mom_cp_1.60.00',
+    'chaosConjunction@com_6.08', 'chaosConjunction@mom_1.31', 'chaosConjunction@mom_cp_1.60.00',
+    'hurricane@com2_1.05.11', 'hurricane@com_6.08', 'hurricane@mom_1.31', 'hurricane@mom_cp_1.60.00',
+    'poxHost@com2_1.05.11', 'poxHost@com_6.08', 'poxHost@mom_1.31', 'poxHost@mom_cp_1.60.00',
+    'trueLight@com2_1.05.11', 'trueLight@com_6.08',
+  ].join(' '), 'the matrix withholds exactly the global/version cells the card rule withholds');
+
+  vm.runInContext(`localStorage.getItem = () => ${JSON.stringify(JSON.stringify({
+    a: [], b: [], global: [{ key: 'hurricane', enabled: true, value: true }], _seeded: true,
+  }))};`, context);
+  const restored = read('loadMatrixPropertyStateFromStorage()');
+  assertEqual(JSON.stringify(restored.global),
+    JSON.stringify([{ key: 'hurricane', enabled: true, value: true }]),
+    'a saved row for a global some versions withhold is restored unchanged');
+  vm.runInContext('matrixPropertyState = ' + JSON.stringify(restored) + ';', context);
+  state.version = 'mom_1.31';
+  assertEqual(read("matrixGlobalValue('hurricane')"), false,
+    'the restored Hurricane row reads off under a version withholding it');
+  state.version = 'com2_warlord_1.5.12.9';
+  assertEqual(read("matrixGlobalValue('hurricane')"), true,
+    'the restored Hurricane row reads on again under Warlord');
+  let unknownKeyHalted = false;
+  try { read("matrixGlobalValue('cityWalls')"); } catch (err) { unknownKeyHalted = true; }
+  assert(unknownKeyHalted, 'the matrix global reader halts on a key no global def names');
+  vm.runInContext('localStorage.getItem = () => null;', context);
+  vm.runInContext('matrixPropertyState = { a: [], b: [], global: [], _seeded: true };', context);
+  vm.runInContext("activeMatrixMode = 'melee';", context);
 }
 
 // F339: Blazing Eyes / Chaos Embrace left the unit card for the globals-frame holder count
@@ -314,7 +390,8 @@ function runBlazingEyesGlobalChecks(context, state) {
     throw new Error('the matrix Blazing Eyes global states a different unit than the fixture count — '
       + firstDifferingFields(fromMatrix, fromCard).join('; '));
   }
-  // The same row under a DOS version is withheld (`modernOnly`), as the card's gating clears it.
+  // The same row under a DOS version is withheld by the card's rule; the general case, every
+  // global in every version, is `runMatrixGlobalAvailabilityChecks` below.
   state.version = 'com_6.08';
   assertEqual(read("matrixGlobalValue('blazingEyes')"), 0,
     'a DOS matrix reads no Blazing Eyes holder from a saved global row');

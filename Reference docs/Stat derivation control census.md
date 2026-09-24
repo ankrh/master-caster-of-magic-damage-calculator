@@ -314,20 +314,20 @@ Hidden carriers `{a,b}Abil_unitType`, and `{a,b}Unit` are not independently expo
 | Stable control key | Main card/global offered | Matrix menu offered | Card version rule | Requested meaning / projection |
 |---|---|---|---|---|
 | global:gameVersion | All | shared page selector | All | other: engine version |
-| global:trueLight | 131,160,W | All | 131,160,W | battlefield: True Light |
+| global:trueLight | 131,160,W | 131,160,W | 131,160,W | battlefield: True Light |
 | global:darkness | All | All | All | battlefield: Darkness |
 | global:wallOfFire | All | All | All | battlefield: crossing-fire condition; distinct from enchantment:wallOfFireBoost |
 | global:warpReality | All | All | All | battlefield: Warp Reality |
 | global:chaosConjunction | C2,W | C2,W | C2,W | battlefield: Chaos conjunction |
-| global:hurricane | W | All | W | battlefield: Hurricane |
-| global:poxHost | W | All | W | battlefield: Pox host presence |
+| global:hurricane | W | W | W | battlefield: Hurricane |
+| global:poxHost | W | W | W | battlefield: Pox host presence |
 | global:chaosSurge | All | All | All | battlefield: Chaos Surge count |
 | global:blazingEyes | C2,W | C2,W | C2,W | battlefield: number of wizards holding Blazing Eyes (C2) / Chaos Embrace (W), 0..14; the per-card controls it replaced were retired by F339 |
 | global:nodeAura | All | All | All | battlefield: none/chaos/nature/sorcery node aura |
 | global:rangedCheck | All, when attacker has ranged | mode buttons instead | All | other: ranged/melee attack mode |
 | global:rangedDist | All, ranged mode | All, ranged matrix only | All | battlefield: ranged distance |
 
-Card version-rule sets come from `globalEnchantmentAllowedForVersion` in ability_gating.js. Matrix `matrixPropertyCandidates('global')` filters only modernOnly/rangedOnly, and `matrixGlobalValue` also checks only modernOnly. Thus the menu and raw reader offer True Light in C1/C2 and Hurricane/Pox in 131/160/C1/C2 despite the card version rule. The consumer sections locate their downstream suppression and bounded probes. The offered pairs remain in the census; the menu discrepancy is filed U02 in the current migration plan.
+Card version-rule sets come from `globalEnchantmentAllowedForVersion` in ability_gating.js. Since U02 the matrix's candidate list (`matrixPropertyCandidates('global')`), raw reader (`matrixGlobalValue`) and row drawing (`matrixPropertyRowShown`) ask the same rule, plus the ranged-mode filter for `rangedDist`. The ten matrix-only pairs this census counted before U02 (True Light in C1/C2, Hurricane and Pox in 131/160/C1/C2) are no longer offered; the coverage checkpoint's pair counts below predate that removal.
 
 Side-owned effects such as Eternal Night and Eye of Heaven remain their enchantment rows even when `collectGlobals` also projects them into cross-side context (`CROSS_SIDE_ENCHANTMENT_KEYS` in card_state.js). Blur's army context likewise does not create a second control row. No independent opposing-wizard Great Unbinding exemption input exists.
 
