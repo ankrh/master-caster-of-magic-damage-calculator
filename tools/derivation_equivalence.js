@@ -295,6 +295,8 @@ const BOUNDARY_FIELD_PLAN = {
   // Read at `stats.js` `hurricaneActive` and `poxHostActive`.
   hurricane: { values: [true] },
   poxHost: { values: [true] },
+  // Read at `stats.js` `blazingEyesCopies`: the globals-frame holder count (F339).
+  blazingEyes: { values: ['2'] },
   // Read as `input.generic`, and carried into the result the digest compares.
   generic: { values: [true] },
   // The starting healing state. Two of these are clamped to the damage they are taken out of
@@ -451,6 +453,7 @@ function baseInput(context, version, over) {
     enemyEyeOfHeaven: false,
     hurricane: false,
     poxHost: false,
+    blazingEyes: '0',
     wallOfFire: false,
     irrecoverableDamage: 0,
     undeadDamage: 0,

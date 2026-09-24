@@ -2675,7 +2675,7 @@ function runPermanentAttackRecordChecks(ctx) {
   // The region-`e` floor no longer touches the modern Doom Gaze field, so a grant made after the
   // seed must still reach the finished record: `c:blazingEyes` writes 3 onto a unit whose card
   // states none, and the floor used to be what re-published it.
-  const blazingCard = { markedAbilities: { blazingEyes: true }, unitType: 'fantastic_chaos' };
+  const blazingCard = { blazingEyes: '1', unitType: 'fantastic_chaos' };
   const blazing = derive(eyeInput(WARLORD, blazingCard));
   assertEqual(blazing.effectiveDoomGaze, 3,
     'c:blazingEyes still reaches the finished record with the modern arm of the region-e floor gone');

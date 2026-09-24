@@ -490,7 +490,7 @@ function runCanonicalVersionScopeChecks(ctx) {
     // spelling that names no City walls option, so the axis produced bonus 0 and was never
     // exercised. F113's fail-loud conversion in `deriveUnitStats` is what surfaced it.
     { cityWalls: '3' }, { nodeAura: 'chaos' }, { chaosSurge: true }, { poxHost: true },
-    { rangedCheck: true, rangedDist: 5 }];
+    { rangedCheck: true, rangedDist: 5 }, { blazingEyes: '1' }];
 
   // The sweep's axis is (shape x version), so its shared-slot token has to be stated as the
   // record the version really has (`assertions.js`, `modernRecordForSharedSlot`).

@@ -262,13 +262,6 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
     { origin: 'buffs', versions: SCOPE_WARLORD,
       producers: ['cast:EncBlazeOfGlory on the unit'] },
   ],
-  blazingEyes: [
-    // `Units.RecalculateUnits.pas:1892` `Wizards[j].GlobalEnchantments[GEBlazingEyes]`, tested
-    // for every wizard index, not the owner's alone. Warlord renames the global Chaos Embrace and
-    // keeps the same slot.
-    { origin: 'nonRecord', versions: SCOPE_MODERN,
-      producers: ['input:a wizard holds the Blazing Eyes / Chaos Embrace global enchantment'] },
-  ],
   blazingMarch: [
     { origin: 'nonRecord', versions: SCOPE_MODERN,
       producers: ['input:the CGBlazingMarch combat global'] },

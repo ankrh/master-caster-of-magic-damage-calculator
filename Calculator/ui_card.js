@@ -123,6 +123,7 @@ function collectGlobals(overrides) {
     chaosConjunction: !!el('chaosConjunction').checked,
     hurricane: !!el('hurricane').checked,
     poxHost: !!el('poxHost').checked,
+    blazingEyes: el('blazingEyes').value,
     perSide,
   };
 }

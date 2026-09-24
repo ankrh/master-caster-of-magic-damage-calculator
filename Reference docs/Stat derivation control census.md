@@ -148,11 +148,9 @@ There are **225 definition rows** (49 ability, 176 enchantment), with **210 dist
 | enchantment:rulerOfUnderworld | Ruler of Underworld | rulerOfUnderworld → rulerOfUnderworld | bool | C2,W | cast: Ruler of Underworld |
 | enchantment:mislead | Mislead | mislead → mislead | bool | C2 | cast: Mislead |
 | enchantment:innerPower | Inner Power | innerPower → innerPower | bool | C2,W | cast: Inner Power |
-| enchantment:blazingEyes | Blazing Eyes | blazingEyes → blazingEyes | bool | C2 | cast: Blazing Eyes |
 | enchantment:reinforceMagic | Reinforce Magic | reinforceMagic → reinforceMagic | bool | C2,W | cast: Reinforce Magic |
 | enchantment:apotheosis | Apotheosis | apotheosis → destiny | bool | W | cast: Apotheosis |
 | enchantment:liability | Liability | liability → mislead | bool | W | cast: Liability |
-| enchantment:chaosEmbrace | Chaos Embrace | chaosEmbrace → blazingEyes | bool | W | cast: Chaos Embrace |
 | enchantment:natureLink | Nature Link | natureLink → landLinking | bool | W | cast: Nature Link |
 | enchantment:lavaSmelterWeaponImmunity | Lava Smelter: Weapon Imm. | lavaSmelterWeaponImmunity → lavaSmelterWeaponImmunity | bool | W | training: Lava Smelter: Weapon Imm. |
 | enchantment:lavaSmelterMissileImmunity | Lava Smelter: Missile Imm. | lavaSmelterMissileImmunity → lavaSmelterMissileImmunity | bool | W | training: Lava Smelter: Missile Imm. |
@@ -267,7 +265,6 @@ The mapping above records every alias, including disjoint-version labels. Sharin
 | discipline | enchantment:discipline; enchantment:disciplineWarlord |
 | destiny | enchantment:destiny; enchantment:apotheosis |
 | mislead | enchantment:mislead; enchantment:liability |
-| blazingEyes | enchantment:blazingEyes; enchantment:chaosEmbrace |
 
 - `holyBonus` and `resistanceToAll`: innate row declares the unit's provided aura; enchantment row declares a received stackmate contribution. They remain separate inputs even though their calc keys match (`PROVIDED_RECEIVED_CALC_KEYS`).
 - Innate `undead`/`teleporting` declare a pre-existing condition flag; marked rows request the corresponding effect. No identity inference is made by the census.
@@ -325,6 +322,7 @@ Hidden carriers `{a,b}Abil_unitType`, and `{a,b}Unit` are not independently expo
 | global:hurricane | W | All | W | battlefield: Hurricane |
 | global:poxHost | W | All | W | battlefield: Pox host presence |
 | global:chaosSurge | All | All | All | battlefield: Chaos Surge count |
+| global:blazingEyes | C2,W | C2,W | C2,W | battlefield: number of wizards holding Blazing Eyes (C2) / Chaos Embrace (W), 0..14; the per-card controls it replaced were retired by F339 |
 | global:nodeAura | All | All | All | battlefield: none/chaos/nature/sorcery node aura |
 | global:rangedCheck | All, when attacker has ranged | mode buttons instead | All | other: ranged/melee attack mode |
 | global:rangedDist | All, ranged mode | All, ranged matrix only | All | battlefield: ranged distance |
@@ -820,11 +818,9 @@ Each non-dash cell is independent version coverage. INI metadata names the shipp
 | enchantment:rulerOfUnderworld | O; MR-K; INI spells.ini [225] group 9; MG-context/MG-time (context cast, no unit-target claim) | O; MR-K; INI spells.ini [225] group 9; MG-context/MG-time (context cast, no unit-target claim) |
 | enchantment:mislead | O; INI spells.ini [230] group 16; MG-target/MG-cast/MG-time | — |
 | enchantment:innerPower | O; INI spells.ini [228] group 9; MG-context/MG-time (context cast, no unit-target claim) | O; INI spells.ini [228] group 9; MG-context/MG-time (context cast, no unit-target claim) |
-| enchantment:blazingEyes | O; INI spells.ini [227] group 9; MG-context/MG-time (context cast, no unit-target claim) | — |
 | enchantment:reinforceMagic | O; INI spells.ini [224] group 9; MG-context/MG-time (context cast, no unit-target claim) | O; INI spells.ini [224] group 9; MG-context/MG-time (context cast, no unit-target claim) |
 | enchantment:apotheosis | — | DE; MR-DE; INI spells.ini [229] group 15 NonHero=True; MG-target/MG-cast/MG-time |
 | enchantment:liability | — | O; INI spells.ini [230] group 16; MG-target/MG-cast/MG-time |
-| enchantment:chaosEmbrace | — | O; INI spells.ini [227] group 9; MG-context/MG-time (context cast, no unit-target claim) |
 | enchantment:natureLink | — | O; INI spells.ini [16] group 1; MG-target/MG-cast/MG-time; WS-CC; MS-W |
 | enchantment:lavaSmelterWeaponImmunity | — | LS; WS-LS; MG-context |
 | enchantment:lavaSmelterMissileImmunity | — | LS; WS-LS; MG-context |
@@ -953,6 +949,7 @@ Each non-dash cell is independent version coverage. INI metadata names the shipp
 | global:hurricane | X; MG-context | X; MG-context |
 | global:poxHost | X; MG-context | X; MG-context |
 | global:chaosSurge | X; MG-context | X; MG-context |
+| global:blazingEyes | O; INI spells.ini [227] group 9; MG-context/MG-time (context cast, no unit-target claim) | O; INI spells.ini [227] group 9; MG-context/MG-time (context cast, no unit-target claim) |
 | global:nodeAura | X; MG-context | X; MG-context |
 | global:rangedCheck | Q; no unit flag writer | Q; no unit flag writer |
 | global:rangedDist | X; MG-context | X; MG-context |
@@ -1316,11 +1313,9 @@ Each applicable version cell is populated independently; identical wording denot
 | enchantment:rulerOfUnderworld | S0 captured flag contributes encMagic; S/hasWeaponImmunityEffect and hasNonCorporealEffect read final map, E weapon-immunity policy uses Ruler to ignore material-only EncMagic. W Tactician sees noncorporeality. MR-A/MR-K/MC-defense. | S0 captured flag contributes encMagic; S/hasWeaponImmunityEffect and hasNonCorporealEffect read final map, E weapon-immunity policy uses Ruler to ignore material-only EncMagic. W Tactician sees noncorporeality. MR-A/MR-K/MC-defense. |
 | enchantment:mislead | Aliases mislead; A e:mislead captured mark plus live !u.fantastic; atk/def/res-1 and persistent ranged ctx.base strength-1. MC-recalc. | — |
 | enchantment:innerPower | A c:innerPower captured mark then live u.fireImmunity OR lightningResist; melee snapshot+3, def/res+2, positive ranged/breath+3. MC-recalc. | A c:innerPower captured mark then live u.fireImmunity OR lightningResist; melee snapshot+3, def/res+2, positive ranged/breath+3. Q b:innerPower:mountaineer writes mountaineer when ctx.base.incombat (G08; no modelled reader). MC-recalc/MC-script. |
-| enchantment:blazingEyes | Aliases blazingEyes; Q c uses captured mark plus live Chaos helper; u.doomGaze adds3 if0 else1. W label does not mean Power of Chaos cast package. MC-recalc. | — |
 | enchantment:reinforceMagic | Q c captured mark ->res+2 and live magical ranged strength+2. MC-recalc. | Q c captured mark ->res+2 and live magical ranged strength+2. MC-recalc. |
 | enchantment:apotheosis | — | Aliases destiny; I/Q buffs permanent-state simulation and c calculated package use captured mark; A minimum-damage helper also checks final Destiny. Actual MR-DE permanently mutates B during recalc; current pre-copy placement differs. MR-DE/MC-recalc. |
 | enchantment:liability | — | Aliases mislead; A e:mislead captured mark plus live !u.fantastic; atk/def/res-1 and persistent ranged ctx.base strength-1. MC-recalc. |
-| enchantment:chaosEmbrace | — | Aliases blazingEyes; Q c uses captured mark plus live Chaos helper; u.doomGaze adds3 if0 else1. W label does not mean Power of Chaos cast package. MC-recalc. |
 | enchantment:natureLink | — | Aliases landLinking; Q c:landLinking captured mark with live Fantastic type ->snapshot melee+2/def+2/live breath+2; W also b:natureLink res+1 from captured mark. MC-recalc/MC-script. |
 | enchantment:lavaSmelterWeaponImmunity | — | I/lavaSmelterGrantSteps training checks captured mark/base unitType and sets respective record field; later E defense/resistance reads published flag (FieryBlade instead Q c:flameBlade/live u.fieryBlade and S0 encMagic). WS-LS; individual writer map above. |
 | enchantment:lavaSmelterMissileImmunity | — | I/lavaSmelterGrantSteps training checks captured mark/base unitType and sets respective record field; later E defense/resistance reads published flag (FieryBlade instead Q c:flameBlade/live u.fieryBlade and S0 encMagic). WS-LS; individual writer map above. |
@@ -1449,6 +1444,7 @@ Each applicable version cell is populated independently; identical wording denot
 | global:hurricane | C2 excluded by step version scope; W Q d:hurricane raw context flag ->secondary hit ranged/thrown-20, breath-30. MC-script; offered matrix exception retained. | C2 excluded by step version scope; W Q d:hurricane raw context flag ->secondary hit ranged/thrown-20, breath-30; native since G07.c except the three Custom2 Lord of Storm templates, whose exemption no step reads. MC-script; offered matrix exception retained. |
 | global:poxHost | C2 S0 isWarlord gate false; W Q b:goblinPox reads context flag and initial base Goblin race, modifies atk/def/res/conventional ranged. MC-script; offered matrix exception retained. | C2 S0 isWarlord gate false; W Q b:goblinPox reads context flag and initial base Goblin race, modifies atk/def/res/conventional ranged; native since G07.c except a non-Fantastic generic card (city race) and a Goblin Poxbearers card not stating it (self-raised global). MC-script; offered matrix exception retained. |
 | global:chaosSurge | S0 count parameter+live Chaos helper; Q c adds res, snapshot-positive melee and live ranged/breath bonuses. MC-recalc; external owner count not recomputed. | S0 count parameter+live Chaos helper; Q c adds res, snapshot-positive melee and live ranged/breath bonuses. MC-recalc; external owner count not recomputed. |
+| global:blazingEyes | S0 holder count (0..14, fail-loud) + live Chaos helper; Q c:blazingEyes repeats u.doomGaze adds3 if0 else1 once per holder. MC-recalc. | S0 holder count (0..14, fail-loud) + live Chaos helper; Q c:blazingEyes repeats u.doomGaze adds3 if0 else1 once per holder. MC-recalc. |
 | global:nodeAura | S0 selected realm; Q c:nodeAura live Chaos helper or scalar matching, snapshot melee and positive ranged/breath. MC-recalc. | S0 selected realm; Q c:nodeAura live Chaos helper or scalar matching, snapshot melee and positive ranged/breath. MC-recalc. |
 | global:rangedCheck | S0 attacker distance projection and C opts.isRanged select ranged versus melee dispatch, exclude fear/firststrike/wall/thrown/gaze melee path. MC-action/MC-range. | S0 attacker distance projection and C opts.isRanged select ranged versus melee dispatch, exclude fear/firststrike/wall/thrown/gaze melee path. MC-action/MC-range. |
 | global:rangedDist | S0 distancePenaltyFor parses minimum1, only prefix a+rangedCheck+final missile/boulder; A/distancePenalty uses captured LongRange/initialhero. MC-range. | S0 distancePenaltyFor parses minimum1, only prefix a+rangedCheck+final missile/boulder; A/distancePenalty uses captured LongRange/initialhero. MC-range. |

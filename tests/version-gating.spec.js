@@ -180,7 +180,7 @@ test('the matrix reader gates on exceptVersions, not the subgroup alone (F261)',
   const PAIRS = [
     ['flameBlade', 'flameBladeWarlord'], ['landLinking', 'natureLink'],
     ['discipline', 'disciplineWarlord'], ['destiny', 'apotheosis'],
-    ['mislead', 'liability'], ['blazingEyes', 'chaosEmbrace'],
+    ['mislead', 'liability'],
   ];
 
   // The breadth the retired `KNOWN_GATE_DIVERGENCES` worklist had, restated as behaviour rather

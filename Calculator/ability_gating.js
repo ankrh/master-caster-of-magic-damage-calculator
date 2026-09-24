@@ -83,7 +83,14 @@ function abilityVersionGated(abil, version) {
 // visibility pass and `applyGlobalVersionGating` (`card_state.js`) walk. The other globals the
 // rule below answers `true` for in every version are deliberately not here: this names the
 // controls a version can take away, not every global there is.
-const GLOBAL_ENCHANTMENT_CONTROL_IDS = ['trueLight', 'chaosConjunction', 'hurricane', 'poxHost'];
+const GLOBAL_ENCHANTMENT_CONTROL_IDS = ['trueLight', 'chaosConjunction', 'hurricane', 'poxHost',
+  'blazingEyes'];
+
+// The globals among those whose value is a count rather than a tick, with the count that states
+// "none". `applyGlobalVersionGating` (`card_state.js`) clears a withheld count to this, and the
+// page's visibility pass writes it back to the number input. `blazingEyes` is the number of
+// wizards holding the Blazing Eyes global (Chaos Embrace in Warlord), F339.
+const GLOBAL_COUNT_CONTROL_OFF_VALUES = Object.freeze({ blazingEyes: '0' });
 
 function globalEnchantmentAllowedForVersion(elementId, version) {
   const isMoM = isMoMVersion(version);
@@ -91,6 +98,7 @@ function globalEnchantmentAllowedForVersion(elementId, version) {
   switch (elementId) {
     case 'trueLight': return isMoM || isWarlord; // removed in CoM 1 & 2
     case 'chaosConjunction': return isModernVersion(version);
+    case 'blazingEyes': return isModernVersion(version);
     case 'hurricane': return isWarlord;
     case 'poxHost':   return isWarlord;
     case 'darkness':        return true;

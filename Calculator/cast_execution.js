@@ -729,12 +729,13 @@ function modernG03Evidence(version, key) {
   }
   return 'Reference docs/Caster binary/Units.RecalculateUnits.pas';
 }
-// G08: Breakthrough, Inner Power, Blazing Eyes (Warlord's Chaos Embrace, the same calc key) and
+// G08: Breakthrough, Inner Power, Blazing Eyes (Warlord's Chaos Embrace, the same global) and
 // Reinforce Magic, on both modern builds. **None of the four is a unit cast.** Three are wizard
 // globals and one is a combat global, so, as in G01.M and G03.M, this adds no carrier, handler,
 // cast request or `castMarks` clear. The marks stay on the ability map, which every stat pass
 // reads at the block's own position, so a repeated recalculation re-makes each package with
-// nothing replayed.
+// nothing replayed. Since F339 Blazing Eyes is not a mark: its block has no owner test, so it is
+// the globals-frame count `blazingEyes` (the number of holding wizards), a context key.
 //
 // | Key | Engine producer | Reader, `Units.RecalculateUnits.pas` region c |
 // |---|---|---|
@@ -764,11 +765,14 @@ function modernG03Evidence(version, key) {
 //
 // Marked source only, on G01.M's argument: a wizard or battlefield global stated as an innate
 // unit flag is not a record field the executor may read.
-const MODERN_G08_MARKED_KEYS = Object.freeze(['breakthrough', 'innerPower', 'blazingEyes',
-  'reinforceMagic']);
+const MODERN_G08_MARKED_KEYS = Object.freeze(['breakthrough', 'innerPower', 'reinforceMagic']);
+const MODERN_G08_CONTEXT_KEYS = Object.freeze(['blazingEyes']);
 function modernG08AbilityKeyInScope(version, source, key) {
   if (!isModernVersion(version) || source !== 'markedAbilities') return false;
   return MODERN_G08_MARKED_KEYS.includes(key);
+}
+function modernG08ContextKeyInScope(version, key) {
+  return isModernVersion(version) && MODERN_G08_CONTEXT_KEYS.includes(key);
 }
 function modernG08Evidence(version, key) {
   return 'Reference docs/Caster binary/Units.RecalculateUnits.pas'
@@ -3765,8 +3769,11 @@ function selectUnitCastExecution(input) {
     || Object.entries(input.markedAbilities || {}).some(([key, value]) =>
       modernG01AbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   // G08: the four modern wizard/combat globals. Each selects on its own and creates no request.
-  const modernG08Domain = Object.entries(input.markedAbilities || {}).some(([key, value]) =>
-    modernG08AbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
+  // The Blazing Eyes count is a string, so `contextValueStated` (`'0'` states none).
+  const modernG08Domain = MODERN_G08_CONTEXT_KEYS.some(key =>
+    modernG08ContextKeyInScope(input.version, key) && contextValueStated(input[key]))
+    || Object.entries(input.markedAbilities || {}).some(([key, value]) =>
+      modernG08AbilityKeyInScope(input.version, 'markedAbilities', key) && contextValueIsActive(value));
   const program = input.markedAbilities?.holyArms || input.innateAbilities?.createUndead || conditionCast || migratedCurseCast || golem || elemental || protection || eyeOfHeaven || modernC07 || warlordRustSequence || dosDeathRace || nativeAbilityDomain || customAttributeDomain || movementCombatDomain || rageDomain || (input.markedAbilities && (input.markedAbilities.holyWeapon
     || (isWarlordVersion(input.version) && input.markedAbilities.sanctify)))
     || combatSummonedDomain || dosAuraDomain || dosG01Domain || dosG03Domain || modernG03Domain || modernAuraDomain || loadoutDomain || dosC08Domain || dosC09Domain || modernC09Domain || dosC09bDomain || modernC09bDomain
@@ -4027,7 +4034,8 @@ function unitCastDomain(input) {
       // G01.M: the marked modern prayers, Eternal Night and Supreme Light. Their three sibling
       // battlefield globals are inputs, admitted by the `input:` loop below.
       if (!dos && modernG01AbilityKeyInScope(input.version, source, key)) continue;
-      // G08: Breakthrough, Inner Power, Blazing Eyes/Chaos Embrace and Reinforce Magic.
+      // G08: Breakthrough, Inner Power and Reinforce Magic. Blazing Eyes/Chaos Embrace is the
+      // `input:` loop's below.
       if (!dos && modernG08AbilityKeyInScope(input.version, source, key)) continue;
       if (dos && source === 'innateAbilities' && DOS_CAST_GAZE_SELECTOR_KEYS.includes(key)) {
         if (['stoningGaze', 'deathGaze'].includes(key)
@@ -4100,8 +4108,8 @@ function unitCastDomain(input) {
     reasons.push(`training:${key}`);
   }
   for (const key of ['nodeAura', 'wallOfFire', 'trueLight', 'darkness', 'enemyEternalNight',
-    'enemyEyeOfHeaven', 'chaosSurge', 'warpReality', 'hurricane', 'poxHost', 'noHealing',
-    'irrecoverableDamage', 'undeadDamage', 'baseBonusHp',
+    'enemyEyeOfHeaven', 'chaosSurge', 'warpReality', 'hurricane', 'poxHost', 'blazingEyes',
+    'noHealing', 'irrecoverableDamage', 'undeadDamage', 'baseBonusHp',
     'hitChance', 'hitMelee', 'hitRanged', 'hitThrown', 'hitBreath', 'chaosChannels']) {
     // B04.M moves the modern native attack/chance fields into the cast record. They are valid
     // source values for both modern builds; the DOS branch still rejects these modern fields.
@@ -4124,6 +4132,8 @@ function unitCastDomain(input) {
     // G07.c: Hurricane and Pox host on Warlord. The matrix-only DOS and base CoM2 cells stay
     // rejections (U02/.5a); `warlordG07cRefusals` holds what still refuses a Warlord one.
     if (warlordG07cContextKeyInScope(input.version, key)) continue;
+    // G08 / F339: the Blazing Eyes holder count on both modern builds.
+    if (modernG08ContextKeyInScope(input.version, key)) continue;
     if (contextValueStated(input[key])) reasons.push(`input:${key}`);
   }
   if (dos && input.toBlkMod && input.toBlkMod !== '0') {
@@ -6818,7 +6828,7 @@ function qualifyUnitCastInputs(input, program) {
     'toHitMod', 'toHitRtbMod', 'toBlkMod', 'hitChance', 'hitMelee', 'hitRanged', 'hitThrown',
     'hitBreath', 'cityWalls', 'nodeAura', 'wallOfFire', 'trueLight', 'darkness',
     'enemyEternalNight', 'enemyEyeOfHeaven', 'chaosSurge', 'rangedCheck', 'rangedDist',
-    'warpReality', 'hurricane', 'poxHost', 'generic', 'chaosChannels',
+    'warpReality', 'hurricane', 'poxHost', 'blazingEyes', 'generic', 'chaosChannels',
     ...DOS_AURA_CONTEXT_KEYS]);
   // These are the explicitly inspected producer families. Unknown census producers are
   // unresolved, even if a future origin-table addition happens to name an inactive input.
@@ -7441,6 +7451,12 @@ function qualifyUnitCastInputs(input, program) {
       // Power adds the `!NOINNERPOWER!` script arm.
       program.coverage[cell.key] = { implemented: true,
         evidence: modernG08Evidence(input.version, cell.key.split(':')[1]) };
+    } else if (cell.key.startsWith('input:')
+        && modernG08ContextKeyInScope(input.version, cell.key.slice(6).split('.')[0])) {
+      // G08 / F339: the Blazing Eyes holder count. As at G07.c this refines an evidence locator
+      // and refuses nothing; the key is in `inputRoots`.
+      program.coverage[cell.key] = { implemented: true,
+        evidence: modernG08Evidence(input.version, 'blazingEyes') };
     } else if (isModernVersion(input.version) && cell.category === 'markedAbilities'
         && modernC08KeyInScope(input.version, cell.category, cell.key.split(':')[1])) {
       // C08.M. Each key's own `spells.ini` record supplies the group, and F264.1 supplies what

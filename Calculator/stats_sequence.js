@@ -1410,7 +1410,8 @@ function precalcScriptStatSteps(ctx) {
 // `c`: magic calc, in the binary, including the Warp Creature block.
 function magicCalcBinaryStatSteps(ctx) {
   const {
-    abilByPhase, abilities, badMoonActiveAt, badMoonCoM1Active, blazingEyesActive, channels,
+    abilByPhase, abilities, badMoonActiveAt, badMoonCoM1Active, blazingEyesActive,
+    blazingEyesCopies, channels,
     chaosSurgeCount, chaosSurgeMeleeBonus, chaosSurgeResBonus, chaosSurgeRtbBonus,
     charmOfLifeActive, classicBerserk, com1DivineBarrierAura, com1SoulLinkerAura,
     com1GuidingBeaconAura, darkForceActive, darknessAtkBonus, darknessDefBonus, darknessResBonus,
@@ -1917,13 +1918,16 @@ function magicCalcBinaryStatSteps(ctx) {
     // 1)` reads and writes the *calculated* field at this position, which is what puts it after
     // Focus Magic's `if U.doomgaze > 0` ($0059A66D) and after Chaos Surge ($005A1271): neither of
     // those sees a Doom Gaze this block conjures. Its `IsChaosUnit(i)` gate is a calculated-record
-    // read too, resolved at this position by `blazingEyesActive` (`stats.js`). One copy: the
-    // engine repeats the block per active Blazing Eyes across wizards and the calculator's
-    // control is a single boolean, as the Chaos Embrace/Blazing Eyes tooltips state.
+    // read too, resolved at this position by `blazingEyesActive` (`stats.js`). The engine repeats
+    // the block once per wizard holding the global, `for j := 0 to ...` over `Wizards[j]` with no
+    // owner test, so the step applies the write once per stated holder: the globals-frame count
+    // `blazingEyesCopies` (F339).
     // PROVENANCE[blazingEyes]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:12:c4d9140bdc468735df396fa7
     statStep({ id: 'blazingEyes', phase: 'c', writes: ['doomGaze'],
       when: u => blazingEyesActive(u),
-      apply: u => { u.doomGaze += u.doomGaze === 0 ? 3 : 1; } }),
+      apply: u => {
+        for (let copy = 0; copy < blazingEyesCopies; copy++) u.doomGaze += u.doomGaze === 0 ? 3 : 1;
+      } }),
     // PROVENANCE[reinforceMagic]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Units.RecalculateUnits.pas@span:9:c46cf0a067fb9eff1afc4064
     statStep({ id: 'reinforceMagic', phase: 'c', writes: ['res', ...strengthFields],
       when: () => !!(abilities && abilities.reinforceMagic),

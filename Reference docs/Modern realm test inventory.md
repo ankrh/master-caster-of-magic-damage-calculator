@@ -40,7 +40,7 @@ Spell Ward or Darkness-Death block. Warlord's realm-reading blocks are separate 
 | # | Consumer | Calculator site | Binary call | Block | Test |
 |---|---|---|---|---|---|
 | H1 | Chaos Surge | `Calculator/stats.js:609-611` | `$005A1274` | `$005A1271..$005A1664` | `IsChaosUnit(i)` |
-| H2 | Blazing Eyes / Chaos Embrace | `Calculator/stats.js:358-359` | `$005A1E19` | `$005A1E16..$005A1F12` | `IsChaosUnit(i)` |
+| H2 | Blazing Eyes / Chaos Embrace (the `blazingEyes` holder count, F339) | `Calculator/stats.js` `blazingEyesActive` | `$005A1E19` | `$005A1E16..$005A1F12` | `IsChaosUnit(i)` |
 | H3 | Eternal Night, enemy Resistance | `Calculator/stats.js:650-651` | `$005A22D9` | `$005A228C..$005A238A` | `not IsDeathUnit(i)` |
 | H4 | Node Aura, **Chaos arm only** | `Calculator/stats.js:546-550` | `$005A272B` | `$005A25F0..$005A273C` | `case 3: IsChaosUnit(i)` |
 | H5 | Warp Reality exemption | `Calculator/stats.js:1165`, consumed at `Calculator/stats_sequence.js:1339` | `$005A3E94` | `$005A3E33..$005A3ED0` | `not IsChaosUnit(i)` |

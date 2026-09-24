@@ -659,7 +659,25 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Chaos Surge and Warp Reality's exemption — the same helper over this same positional
   // identity — now spell the test the one way. `Reference docs/Modern realm test inventory.md`
   // rules this consumer H2, helper form (F224.2a).
-  const blazingEyesActive = u => isCoM2 && !!abilities.blazingEyes
+  //
+  // The block runs once per wizard holding the global, with no owner test
+  // (`Units.RecalculateUnits.pas:1891-1892`), so the input is a globals-frame count, not a card
+  // mark (F339). Its ceiling is the wizard table's size: `Wizards: array[0..MaxMaxWizards]` with
+  // `MaxMaxWizards = 13` (`Combat.CallClosureHelpers.pas:34`, `:57`), 14 slots. A count outside
+  // 0..14, or one that is not a whole number, halts. An absent input is a caller that states no
+  // global, and counts as none.
+  const blazingEyesCopies = (() => {
+    const raw = input.blazingEyes;
+    if (raw === undefined) return 0;
+    const count = typeof raw === 'number' ? raw
+      : (typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : NaN);
+    if (!Number.isInteger(count) || count < 0 || count > 14) {
+      throw new Error(`deriveUnitStats: blazingEyes = ${JSON.stringify(raw)} from the globals `
+        + 'frame; expected a whole number of Blazing Eyes / Chaos Embrace holders in 0..14.');
+    }
+    return count;
+  })();
+  const blazingEyesActive = u => isCoM2 && blazingEyesCopies > 0
     && unitInRealmAt(u, 'chaos');
   const baseDoomGazeStat = abilVal(abilities, 'doomGaze', 0);
 
@@ -2748,7 +2766,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     soulFlayLevels, warlordFlameBladeOwnsSlot, weaknessBinaryHits, weaknessPenalty,
     flameBladeStep, guardianWindStep, focusMagicActive,
     gazeLvlMod, gazeWarpHalves, goblinPoxAtkMod, hasGazeRangedSlot, hasDoomGazeSlot, gazeDisabled,
-    blazingEyesActive,
+    blazingEyesActive, blazingEyesCopies,
     goblinPoxDefMod, goblinPoxResMod, godsPlayDicesResMod, goodMoonActiveAt,
     greatUnbindingActive, hasDarkness, hasMeleeAttackAt,
     heavenlyLightActive, heavenlyLightMeleeToHitAt, innerPowerMountaineerActiveAt,

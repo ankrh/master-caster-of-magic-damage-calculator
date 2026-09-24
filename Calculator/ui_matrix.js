@@ -129,7 +129,7 @@ function matrixGlobalsForSide(prefix, matrixMode, version) {
     wallOfFire: !!matrixGlobalValue('wallOfFire'),
     trueLight: !!matrixGlobalValue('trueLight'),
     darkness: !!matrixGlobalValue('darkness'),
-    // The two numeric globals are stringified because that is what the card's controls hold and
+    // The numeric globals are stringified because that is what the card's controls hold and
     // what `collectGlobals` and `presetGlobals` therefore state. `deriveUnitStats` parses either
     // (`parseInt`), so nothing moves; what it buys is that a matrix globals object and a card one
     // agree field for field, so a comparison of the two can be exact.
@@ -140,6 +140,7 @@ function matrixGlobalsForSide(prefix, matrixMode, version) {
     chaosConjunction: !!matrixGlobalValue('chaosConjunction'),
     hurricane: !!matrixGlobalValue('hurricane'),
     poxHost: !!matrixGlobalValue('poxHost'),
+    blazingEyes: String(matrixGlobalValue('blazingEyes')),
     perSide: { a: crossSide('a'), b: crossSide('b') },
   };
 }
@@ -567,6 +568,7 @@ function applyMatrixCellToMain(attackerIndex, defenderIndex) {
   document.getElementById('hurricane').checked   = !!matrixGlobalValue('hurricane');
   document.getElementById('poxHost').checked     = !!matrixGlobalValue('poxHost');
   document.getElementById('chaosSurge').value    = matrixGlobalValue('chaosSurge') || 0;
+  document.getElementById('blazingEyes').value   = matrixGlobalValue('blazingEyes') || 0;
   refreshAbilityFieldVisibility();
   updateTypeVisibility();
   updateAbilityVisibility();

@@ -65,6 +65,11 @@ sides.** One copy per holding wizard: the first copy makes a zero Doom Gaze 3, e
 adds 1 (`Units.RecalculateUnits.pas:1894-1897`). A global control states which count of copies is in play, not who owns
 them.
 
+**Moved by F339.** Both card controls are retired; the globals frame and the matrix global list
+carry the holder count `blazingEyes` (0..14, the size of the `Wizards` table,
+`Caster binary/Combat.CallClosureHelpers.pas:34`), with a saved-state, share-link and matrix-state
+migration from the old per-card ticks.
+
 ### EN — Eternal Night
 
 - **131, 160: both.** `DOS reconstructed/combat.c:3692-3716`: for every player holding the

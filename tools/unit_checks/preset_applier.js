@@ -66,7 +66,9 @@ function runPresetApplierChecks() {
         for (const field of Object.keys(state.globals)) {
           if (field === 'version' || field === 'perSide') continue;
           if (globalEnchantmentAllowedForVersion(field, state.version)) continue;
-          if (state.globals[field] !== false) {
+          const off = Object.prototype.hasOwnProperty.call(GLOBAL_COUNT_CONTROL_OFF_VALUES, field)
+            ? GLOBAL_COUNT_CONTROL_OFF_VALUES[field] : false;
+          if (state.globals[field] !== off) {
             report.failures.push(name + ': global ' + field + ' survived the gating pass');
           }
         }

@@ -1311,67 +1311,102 @@ definePresets({
   blazingEyesChaosCreatureGetsDoomGazeCoM2: {
     desc: 'Blazing Eyes (CoM2): Chaos creature gains Doom Gaze 3 → 3 exact damage',
     version: V_COM2,
-    a: { hp:10, unitType:'fantastic_chaos', abilities: { blazingEyes: true } },
+    blazingEyes: 1,
+    a: { hp:10, unitType:'fantastic_chaos' },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   blazingEyesChaosCreatureUpgradesDoomGazeCoM2: {
     desc: 'Blazing Eyes (CoM2): Chaos creature with Doom Gaze 4 gets +1 instead of replacing it, so it deals 5 exact damage',
     version: V_COM2,
-    a: { hp:10, unitType:'fantastic_chaos', abilities: { blazingEyes: true, doomGaze: 4 } },
+    blazingEyes: 1,
+    a: { hp:10, unitType:'fantastic_chaos', abilities: { doomGaze: 4 } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   blazingEyesChaosChannelsEligibleCoM2: {
     desc: 'Blazing Eyes (CoM2): a normal unit transformed to fantastic_chaos by Chaos Channels qualifies and gains Doom Gaze 3',
     version: V_COM2,
-    a: { race: 'Barbarian', hp:10, unitType:'normal', abilities: { blazingEyes: true, ccDefense: true } },
+    blazingEyes: 1,
+    a: { race: 'Barbarian', hp:10, unitType:'normal', abilities: { ccDefense: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   blazingEyesReachesChaosChannelsUndeadCoM2: {
     desc: 'Blazing Eyes (CoM2) still reaches a Chaos-Channelled unit that a later Undead conversion re-tagged Death. The block at $005A1E16 gates on `IsChaosUnit(i)`, which is `(race = RCChaos) or (ChaosChannel(u) and EncUndead)` at $00594FE4, so the second arm recovers the Chaos realm `c:chaosChannels:armor:race` wrote and `c:undead` overwrote. The conjured Doom Gaze 3 is the card\'s only attack, for 3 exact damage -> 3.000. Reading the compact `fantastic_chaos` token instead sees fantastic_death, conjures no gaze, and gives 0.000 - and that token is narrower on a second count as well, since `IsChaosUnit` tests no Fantastic flag.',
     version: V_COM2,
-    a: { race: 'Barbarian', hp:10, abilities: { blazingEyes: true, ccDefense: true, undead: true } },
+    blazingEyes: 1,
+    a: { race: 'Barbarian', hp:10, abilities: { ccDefense: true, undead: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.undead':
-        'Keep, and the absence is the rule under test: the claim is that the Undead conversion does not cost this unit the Doom Gaze, so ablating Undead has to leave the same 3.000 - it removes the very overwrite the recovery arm exists to undo. Both other features are live at delta 3: without a.ability.ccDefense there is no Chaos realm to recover, and without a.ability.blazingEyes there is no block.',
+        'Keep, and the absence is the rule under test: the claim is that the Undead conversion does not cost this unit the Doom Gaze, so ablating Undead has to leave the same 3.000 - it removes the very overwrite the recovery arm exists to undo. Both other features are live at delta 3: without a.ability.ccDefense there is no Chaos realm to recover, and without combat.blazingEyes there is no block.',
     },
   },
   blazingEyesLandsAfterFocusMagicCoM2: {
     desc: 'Blazing Eyes is a region-c block at $005A1E16, later than Focus Magic\'s doom-gaze clause `if U.doomgaze > 0` at $0059A66D, so a Doom Gaze this block conjures is not one Focus Magic can find: the Chaos creature ends at Doom Gaze 3 and deals 3 exact damage. Melee mode, so Focus Magic\'s separately created magic ranged attack does not fire. Removing Blazing Eyes leaves no gaze and 0; removing Focus Magic leaves the same 3, which is the point. Before F174 the grant was folded into the base seed, Focus Magic saw it there, and the unit dealt 6.',
     version: V_COM2,
-    a: { hp:10, unitType:'fantastic_chaos', abilities: { blazingEyes: true, focusMagic: true } },
+    blazingEyes: 1,
+    a: { hp:10, unitType:'fantastic_chaos', abilities: { focusMagic: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.focusMagic':
-        'Keep, and the absence is the rule under test: Focus Magic\'s doom-gaze clause is `if (u.doomGaze > 0) u.doomGaze += 3` (stats_sequence.js:879), and Blazing Eyes conjures the field later in the same region with `u.doomGaze += u.doomGaze === 0 ? 3 : 1` (stats_sequence.js:1107), so at Focus Magic\'s position there is no gaze to find and the unit ends at 3. Focus Magic\'s other product, the created strength-3 magic ranged attack, cannot fire either: this is melee mode and the ranged phase is `ranged: isRanged` (combat.js:293). a.ability.blazingEyes and a.unitType=fantastic_chaos are the live halves - the grant needs both, `isCoM2 && abilities.blazingEyes && unitTypeAt(u) === \'fantastic_chaos\'` (stats.js:365-366).',
+        'Keep, and the absence is the rule under test: Focus Magic\'s doom-gaze clause is `if (u.doomGaze > 0) u.doomGaze += 3` (stats_sequence.js, `c:focusMagic`), and Blazing Eyes conjures the field later in the same region with `u.doomGaze += u.doomGaze === 0 ? 3 : 1` (stats_sequence.js, `c:blazingEyes`), so at Focus Magic\'s position there is no gaze to find and the unit ends at 3. Focus Magic\'s other product, the created strength-3 magic ranged attack, cannot fire either: this is melee mode and the ranged phase is `ranged: isRanged` (combat.js). combat.blazingEyes and a.unitType=fantastic_chaos are the live halves - the grant needs both, a nonzero holder count and `unitInRealmAt(u, \'chaos\')` (stats.js, `blazingEyesActive`).',
     },
   },
   chaosEmbraceLandsAfterFocusMagicWarlord: {
     desc: 'The Warlord arm of the same order: Chaos Embrace is Blazing Eyes renamed, writes the same $005A1E16 block, and still lands after Focus Magic ($0059A66D), so the conjured Doom Gaze 3 deals 3 exact damage rather than the 6 a base-seeded grant would have reached.',
     version: V_WARLORD,
-    a: { hp:10, unitType:'fantastic_chaos', abilities: { chaosEmbrace: true, focusMagic: true } },
+    blazingEyes: 1,
+    a: { hp:10, unitType:'fantastic_chaos', abilities: { focusMagic: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.focusMagic':
-        'Keep, and the absence is the rule under test: Chaos Embrace is the Warlord name for the same write - its control carries `calcKey: \'blazingEyes\'` (enchantments.js:102) - so the conjuring at stats_sequence.js:1107 again lands after Focus Magic\'s `if (u.doomGaze > 0) u.doomGaze += 3` (stats_sequence.js:879) and finds no gaze to raise; the unit ends at 3. Melee mode, so the created strength-3 magic ranged attack does not fire either (combat.js:293). a.ability.chaosEmbrace and a.unitType=fantastic_chaos are the live halves, on the same two-term gate (stats.js:365-366).',
+        'Keep, and the absence is the rule under test: Chaos Embrace is the Warlord name for the same global - `spells.ini` [227] keeps `EnchantmentID=32` - and both builds state it as the one globals-frame count `blazingEyes`, so the conjuring at `c:blazingEyes` again lands after Focus Magic\'s `if (u.doomGaze > 0) u.doomGaze += 3` (`c:focusMagic`) and finds no gaze to raise; the unit ends at 3. Melee mode, so the created strength-3 magic ranged attack does not fire either. combat.blazingEyes and a.unitType=fantastic_chaos are the live halves, on the same two-term gate (stats.js, `blazingEyesActive`).',
     },
   },
   blazingEyesNonChaosNoUpgradeCoM2: {
     desc: 'Blazing Eyes (CoM2): non-Chaos creature with Doom Gaze 4 does not get the +1 bonus, so it stays at 4 damage',
     version: V_COM2,
-    a: { hp:10, unitType:'fantastic_nature', abilities: { blazingEyes: true, doomGaze: 4 } },
+    blazingEyes: 1,
+    a: { hp:10, unitType:'fantastic_nature', abilities: { doomGaze: 4 } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
     vacuity: {
-      'a.ability.blazingEyes':
-        'Keep, and the absence is the rule under test: the grant carries `isCoM2 && !!abilities.blazingEyes && unitTypeAt(u) === \'fantastic_chaos\'` (stats.js:365-366) over the live identity (stats.js:115), so a Nature creature never reaches `u.doomGaze += u.doomGaze === 0 ? 3 : 1` (stats_sequence.js:1107) and the gaze stays at the 4 the card gave it. blazingEyesChaosCreatureUpgradesDoomGazeCoM2 differs only in a.unitType and pins 5.000 against this 4.000. Note the unit-type field cannot be measured live here either: ablation rewrites it to \'normal\' (tools/preset_vacuity_sweep.js:204, :300), which is equally outside the Chaos gate. a.ability.doomGaze is the live half - it is the only damage on the card.',
+      'combat.blazingEyes':
+        'Keep, and the absence is the rule under test: the grant carries a nonzero holder count and `unitInRealmAt(u, \'chaos\')` (stats.js, `blazingEyesActive`) over the positional identity, so a Nature creature never reaches `u.doomGaze += u.doomGaze === 0 ? 3 : 1` (stats_sequence.js, `c:blazingEyes`) and the gaze stays at the 4 the card gave it. blazingEyesChaosCreatureUpgradesDoomGazeCoM2 differs only in a.unitType and pins 5.000 against this 4.000. Note the unit-type field cannot be measured live here either: ablation rewrites it to \'normal\' (tools/preset_vacuity_sweep.js:204, :300), which is equally outside the Chaos gate. a.ability.doomGaze is the live half - it is the only damage on the card.',
     },
+  },
+
+  // F339: the block runs once per wizard holding the global, with no owner test
+  // (`Units.RecalculateUnits.pas:1890-1898`), so the globals-frame count states the holders and
+  // the grant reaches both cards.
+  blazingEyesTwoHoldersConjureFourCoM2: {
+    desc: 'Blazing Eyes (CoM2) held by two wizards: the $005A1E16 block runs once per holder in wizard order, `if U.doomgaze = 0 then Inc(U.doomgaze, 3) else Inc(U.doomgaze, 1)`, so a Chaos creature with no Doom Gaze ends at 3 + 1 = 4 and deals 4 exact damage. One holder gives 3 (blazingEyesChaosCreatureGetsDoomGazeCoM2).',
+    version: V_COM2,
+    blazingEyes: 2,
+    a: { hp:10, unitType:'fantastic_chaos' },
+    b: { race: 'Barbarian', hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
+  },
+  chaosEmbraceThreeHoldersRaiseDoomGazeWarlord: {
+    desc: 'Chaos Embrace (Warlord, the same global slot) held by three wizards on a Chaos creature that already has Doom Gaze 4: each copy takes the `Inc(U.doomgaze, 1)` arm, so the gaze ends at 4 + 3 = 7 and deals 7 exact damage.',
+    version: V_WARLORD,
+    blazingEyes: 3,
+    a: { hp:10, unitType:'fantastic_chaos', abilities: { doomGaze: 4 } },
+    b: { race: 'Barbarian', hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
+  },
+  blazingEyesReachesDefenderCoM2: {
+    desc: 'Blazing Eyes (CoM2) reaches the defending card as well: the block tests `IsChaosUnit(i)` and no owner, so one holder conjures Doom Gaze 3 on a Chaos defender whose card states no attack of its own, and its gaze deals 3 exact damage to the attacker.',
+    version: V_COM2,
+    blazingEyes: 1,
+    a: { race: 'Barbarian', hp:10 },
+    b: { hp:10, unitType:'fantastic_chaos' },
+    expected: { dmgToA: 3.000, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
 
   // --- Inner Power ---

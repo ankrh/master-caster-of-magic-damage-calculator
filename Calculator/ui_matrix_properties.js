@@ -16,6 +16,9 @@ const MATRIX_GLOBAL_DEFS = [
   { key: 'hurricane',   label: 'Hurricane',     type: 'bool' },
   { key: 'poxHost',     label: 'Pox host present', type: 'bool' },
   { key: 'chaosSurge',  label: 'Chaos Surge enchantments', type: 'num', min: 0, max: 99 },
+  // F339: a count of holding wizards, the globals-frame control of the same id.
+  { key: 'blazingEyes', label: 'Blazing Eyes / Chaos Embrace holders', type: 'num', min: 0,
+    max: 14, modernOnly: true },
   { key: 'nodeAura',    label: 'Node aura',  type: 'select',
     options: [['none','None'],['chaos','Chaos'],['nature','Nature'],['sorcery','Sorcery']] },
   { key: 'rangedDist',  label: 'Ranged distance', type: 'num', min: 1, max: 99,
@@ -82,10 +85,22 @@ function loadMatrixPropertyStateFromStorage() {
       }
       rows.splice(0, rows.length, ...rows.filter(row => row.key !== 'elemArmor'));
     }
+    // F339 moved Blazing Eyes / Chaos Embrace from the side boxes to the global count
+    // `blazingEyes`, with the card state's migration (`migrateRetiredBlazingEyesMarks`,
+    // `ui_state.js`): any saved side row states one holder. The new row keeps the old row's
+    // enabled flag (enabled if any old row was), and a saved global row is kept as it is.
+    const retiredBlazingEyesRows = [...a, ...b]
+      .filter(row => row.key === 'blazingEyes' || row.key === 'chaosEmbrace');
+    if (retiredBlazingEyesRows.length && !global.some(row => row.key === 'blazingEyes')) {
+      global.push({ key: 'blazingEyes',
+        enabled: retiredBlazingEyesRows.some(row => row.enabled && row.value === true),
+        value: 1 });
+    }
     // F337 retired the marked Undead enchantment. Undead is innate, and the matrix states no
     // innate abilities (the roster record and the card do), so a saved row is dropped.
     const retiredSideRows = new Set([
       'irrecoverableDamage', 'undeadDamage', 'baseBonusHp', 'noHealing', 'enchantment_undead',
+      'blazingEyes', 'chaosEmbrace',
     ]);
     return {
       a: a.filter(row => !retiredSideRows.has(row.key)),
@@ -253,6 +268,7 @@ function matrixGlobalValue(key) {
       && !isModernVersion(document.getElementById('gameVersion').value)) {
     if (def.type === 'bool') return false;
     if (def.type === 'select') return def.options[0][0];
+    if (def.type === 'num') return 0;
   }
   const row = matrixPropertyRow('global', key);
   if (!row || !row.enabled) {

@@ -30,7 +30,6 @@ does not lift that pause.
 |---|---|---|
 | 2 | **F375** | Warlord `OLSpell.CAS` `SChaosChannels` under F374's rule: Apotheosis beside a Chaos Channels mark goes native. Needs F374. Category: faithfulness. |
 | 3 | **F376** | Re-check the calculator-modelled unbalanced `IF` lines against F374's rule. Needs F374. Category: faithfulness. |
-| 13 | **F339** | Blazing Eyes / Chaos Embrace move from the unit card to the globals frame, with a saved-state migration. Needs F338. Category: other. |
 | 14 | **U02** | Shared matrix global availability and state handling. |
 | 15 | **F350** | Temporal Twist, Tactician and the Hierophany strip become ordered chain steps at their script ranks, replacing their post-chain functions. Category: faithfulness. The Hierophany strip's Illusion and Magic Immunity clears already moved to `d:hierophany:immunities` (C01.M.c); this row owns the rest. |
 | 16 | **F351** | Warlord `UNITS.INI` Custom2 reaches the roster as Lord of Storm and `d:hurricane` reads it; the G07.c stop-gap id list goes. Category: faithfulness. |
@@ -275,15 +274,6 @@ fails to load with `MODULE_NOT_FOUND` (reported by the T01 agent); find the move
 and repair the import, or report why the instrument should be retired. The `control:<key>` producer
 form documented at `Calculator/stats_origins.js`:42 has no remaining user after T01 deleted
 Hillfort's `calcKey: 'missileImmunity'`; confirm and remove the form and its documentation.
-
-## F339 — Blazing Eyes / Chaos Embrace to the globals frame
-
-Approved 2026-09-22 by the user in conversation. Category: other. Needs F338's confirmation of
-this control. The engine applies the block to every Chaos creature once per wizard holding the
-global, whoever owns the unit (`.reviews/G08/REPORT.G08.md`; re-derive from the reconstruction it
-cites). Move `blazingEyes` (CoM2) and `chaosEmbrace` (Warlord) off the unit card into the globals
-frame, including the matrix's global inputs, with a stated saved-state and share-link migration.
-Presets move with it.
 
 ## F342 — unique building plus Lava Smelter GOTO
 

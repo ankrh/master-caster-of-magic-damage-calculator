@@ -303,6 +303,9 @@ const TEST_TREE = [
           'blazingEyesLandsAfterFocusMagicCoM2',
           'chaosEmbraceLandsAfterFocusMagicWarlord',
           'blazingEyesNonChaosNoUpgradeCoM2',
+          'blazingEyesTwoHoldersConjureFourCoM2',
+          'chaosEmbraceThreeHoldersRaiseDoomGazeWarlord',
+          'blazingEyesReachesDefenderCoM2',
         ],
       },
       {

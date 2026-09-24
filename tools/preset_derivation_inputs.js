@@ -253,6 +253,7 @@ function syntheticFixtures(context) {
           chaosConjunction: true,
           hurricane: true,
           poxHost: true,
+          blazingEyes: variant % 3,
           rangedCheck: true,
           rangedDist: 1 + (variant % 5),
           a: side(0),

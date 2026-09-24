@@ -1229,7 +1229,6 @@ const F20_PROBE_ABILITIES = {
     survivalInstinct: true,
     reinforceMagic: true,
     innerPower: true,
-    blazingEyes: true,
     blazingMarch: true,
     charmOfLife: true,
     badMoon: true,
@@ -1409,6 +1408,8 @@ function f20Input(ctx, version, scenario) {
     level: 'normal', weapon: 'normal', armor: 'normal',
     toHitMod: 0, toHitRtbMod: 0, toBlkMod: 0,
     cityWalls: 'none', nodeAura: 'life', chaosSurge: 1,
+    // The Blazing Eyes holder count is a globals-frame input the modern builds alone offer (F339).
+    blazingEyes: version.startsWith('com2') ? '1' : '0',
     guidingBeaconAura: 2, divineBarrierAura: 2, soulLinkerAura: 2,
     // Minus any key the origin table does not place in this version: stating one is a halt since
     // F253.1, and it is not part of the version's input surface — no control offers it either, so

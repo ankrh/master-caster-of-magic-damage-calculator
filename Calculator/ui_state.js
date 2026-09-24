@@ -91,6 +91,7 @@ function resetGlobalOptions() {
   document.getElementById('chaosConjunction').checked = false;
   document.getElementById('hurricane').checked = false;
   document.getElementById('poxHost').checked = false;
+  document.getElementById('blazingEyes').value = 0;
 }
 
 function resetAbilityPanelVisibility() {
@@ -723,7 +724,31 @@ function migrateRetiredControlIds(ids, fallbackVersion = '') {
     }
     delete migrated[prefix + 'IdentityPreGolemElemArmor'];
   }
-  return migrateRetiredDosSpecialIds(migrated, version);
+  return migrateRetiredDosSpecialIds(migrateRetiredBlazingEyesMarks(migrated), version);
+}
+
+// F339 retired the per-card Blazing Eyes (CoM2) and Chaos Embrace (Warlord) checkboxes
+// (`<side>Abil_blazingEyes`, `<side>Abil_chaosEmbrace`). The engine runs the block once per wizard
+// holding the global, with no owner test, so the fact is the globals-frame count `blazingEyes`.
+// The migration (`CLAUDE.md`, *Input/output contract*): a state with either old box ticked on
+// either card states one holder, `'1'`; one with none ticked states none. A payload that already
+// carries the count keeps it. The old per-card reading — one copy reaching the ticked card only —
+// has no engine counterpart, so a state that ticked one card and held a Chaos creature on the
+// other now reaches that creature too; that is the change the move makes, not a migration loss.
+// Shared by the saved state and the share link (`applyState` is the only caller of this path).
+const RETIRED_BLAZING_EYES_MARK_IDS = ['aAbil_blazingEyes', 'bAbil_blazingEyes',
+  'aAbil_chaosEmbrace', 'bAbil_chaosEmbrace'];
+
+function migrateRetiredBlazingEyesMarks(ids) {
+  const migrated = { ...ids };
+  const present = RETIRED_BLAZING_EYES_MARK_IDS
+    .filter(id => Object.prototype.hasOwnProperty.call(migrated, id));
+  if (!present.length) return migrated;
+  if (!Object.prototype.hasOwnProperty.call(migrated, 'blazingEyes')) {
+    migrated.blazingEyes = present.some(id => migrated[id] === true) ? '1' : '0';
+  }
+  for (const id of present) delete migrated[id];
+  return migrated;
 }
 
 // F337 retired the Enchantments `Undead` control (`<side>Abil_enchantment_undead`): Undead is an

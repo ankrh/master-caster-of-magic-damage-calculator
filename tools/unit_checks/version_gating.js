@@ -34,14 +34,14 @@ const repoRoot = path.resolve(__dirname, '..', '..');
 // renames. Each pair writes one `calcKey`: the CoM2-named half carries
 // `exceptVersions: ['com2_warlord_']` and must be gated under Warlord, the Warlord-named half
 // must not. Kept by name rather than re-derived, so re-adding the weaker test — or dropping an
-// `exceptVersions` from one of the six — fails here.
+// `exceptVersions` from one of the six — fails here. Five remain: F339 moved the sixth pair,
+// Blazing Eyes / Chaos Embrace, off the card to the globals-frame count `blazingEyes`.
 const WARLORD_RENAME_PAIRS = [
   ['flameBlade', 'flameBladeWarlord'],
   ['landLinking', 'natureLink'],
   ['discipline', 'disciplineWarlord'],
   ['destiny', 'apotheosis'],
   ['mislead', 'liability'],
-  ['blazingEyes', 'chaosEmbrace'],
 ];
 
 // The matrix's three gating sites, and the file they live in. A fourth site calling something
@@ -101,7 +101,7 @@ function globalsWithEveryEnchantmentOn(version) {
     version,
     nodeAura: 'none', wallOfFire: true, trueLight: true, darkness: true, chaosSurge: 0,
     rangedCheck: false, rangedDist: 1, warpReality: true, chaosConjunction: true,
-    hurricane: true, poxHost: true,
+    hurricane: true, poxHost: true, blazingEyes: '2',
     perSide: {
       a: { eternalNight: false, eyeOfHeaven: false },
       b: { eternalNight: false, eyeOfHeaven: false },
@@ -336,6 +336,9 @@ function runVersionGateDivergenceChecks(ctx) {
       assertEqual(gated[field], globalEnchantmentAllowedForVersion(field, version),
         `a global enchantment survives exactly where the version has it (${version}|${field})`);
     }
+    // A count global is cleared to its stated none, not to `false` (F339).
+    assertEqual(gated.blazingEyes, globalEnchantmentAllowedForVersion('blazingEyes', version)
+      ? '2' : '0', `the Blazing Eyes holder count survives exactly where the version has it (${version})`);
     assertEqual(gated.wallOfFire, true,
       `an all-version global enchantment is untouched (${version})`);
     assertEqual(gated.nodeAura, 'none',

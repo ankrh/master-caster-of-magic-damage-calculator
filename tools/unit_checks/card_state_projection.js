@@ -56,7 +56,7 @@ function handBuiltGlobals(version) {
     version,
     nodeAura: 'none', wallOfFire: false, trueLight: false, darkness: false, chaosSurge: 0,
     rangedCheck: false, rangedDist: 1, warpReality: false, chaosConjunction: false,
-    hurricane: false, poxHost: false,
+    hurricane: false, poxHost: false, blazingEyes: '0',
     perSide: {
       a: { eternalNight: false, eyeOfHeaven: false },
       b: { eternalNight: false, eyeOfHeaven: false },
@@ -278,6 +278,75 @@ function runMatrixRosterParityChecks() {
     assertEqual(stats.abilities[calcKey], expected,
       `${version} ${name}: the matrix row carries ${calcKey} from the card's own roster statement`);
   }
+
+  runBlazingEyesGlobalChecks(context, state);
+}
+
+// F339: Blazing Eyes / Chaos Embrace left the unit card for the globals-frame holder count
+// `blazingEyes`. Three headless halves of that move, in this family because it already owns the
+// matrix reader's context; the page restore itself (`applyState`) needs a page and is not run here.
+//   1. A matrix global row states the same derivation input as a fixture's top-level count.
+//   2. A saved matrix state carrying the retired side rows migrates to one global holder.
+//   3. A saved page state or share link carrying the retired card ids migrates the same way
+//      (`migrateRetiredBlazingEyesMarks`, `ui_state.js`, loaded alone: it reads no other symbol).
+function runBlazingEyesGlobalChecks(context, state) {
+  const read = expression => evalInContext(context, expression);
+  const version = 'com2_warlord_1.5.12.9';
+  state.version = version;
+  const unit = Object.values(read('VERSION_DATA')[version])
+    .find(record => record.name === 'Chaos Spawn');
+  assert(!!unit, `${version} ships the Chaos Spawn roster record this check names`);
+  vm.runInContext('matrixPropertyState = ' + JSON.stringify({
+    a: [], b: [], global: [{ key: 'blazingEyes', enabled: true, value: 2 }], _seeded: true,
+  }) + ';', context);
+  const fromMatrix = read(`(function (prefix, unit, version) {
+    return cardStateToDerivationInput(
+      matrixRosterCardState(prefix, unit, matrixEnchantmentRows(prefix), version),
+      matrixGlobalsForSide(prefix, 'melee', version));
+  })`)('a', unit, version);
+  const fromCard = read(`(function (unitName, version) {
+    const applied = presetToCardState('the Blazing Eyes global probe',
+      { version, aUnitName: unitName, blazingEyes: 2 }, {});
+    return cardStateToDerivationInput(applied.a, applied.globals);
+  })`)(unit.name, version);
+  assertEqual(fromMatrix.blazingEyes, '2', 'the matrix global row states two Blazing Eyes holders');
+  if (JSON.stringify(fromMatrix) !== JSON.stringify(fromCard)) {
+    throw new Error('the matrix Blazing Eyes global states a different unit than the fixture count — '
+      + firstDifferingFields(fromMatrix, fromCard).join('; '));
+  }
+  // The same row under a DOS version is withheld (`modernOnly`), as the card's gating clears it.
+  state.version = 'com_6.08';
+  assertEqual(read("matrixGlobalValue('blazingEyes')"), 0,
+    'a DOS matrix reads no Blazing Eyes holder from a saved global row');
+  state.version = version;
+
+  vm.runInContext(`localStorage.getItem = () => ${JSON.stringify(JSON.stringify({
+    a: [{ key: 'chaosEmbrace', enabled: true, value: true }, { key: 'haste', enabled: true, value: true }],
+    b: [{ key: 'blazingEyes', enabled: false, value: true }], global: [], _seeded: true,
+  }))};`, context);
+  const migrated = read('loadMatrixPropertyStateFromStorage()');
+  assertEqual(JSON.stringify(migrated.global), JSON.stringify([{ key: 'blazingEyes', enabled: true, value: 1 }]),
+    'a saved matrix state with a ticked Chaos Embrace side row migrates to one global holder');
+  assertEqual(JSON.stringify(migrated.a.map(row => row.key)), JSON.stringify(['haste']),
+    'the migration drops the retired side rows and keeps the others');
+  assertEqual(migrated.b.length, 0, 'the retired defender row is dropped as well');
+  vm.runInContext('localStorage.getItem = () => null;', context);
+  vm.runInContext('matrixPropertyState = { a: [], b: [], global: [], _seeded: true };', context);
+
+  const pageContext = vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.join(repoRoot, 'Calculator', 'ui_state.js'), 'utf8'),
+    pageContext, { filename: 'Calculator/ui_state.js' });
+  const migrateIds = ids => JSON.stringify(
+    evalInContext(pageContext, 'migrateRetiredBlazingEyesMarks')(ids));
+  assertEqual(migrateIds({ aAbil_blazingEyes: true, bAbil_blazingEyes: false, x: 1 }),
+    JSON.stringify({ x: 1, blazingEyes: '1' }),
+    'a saved state with a ticked Blazing Eyes card migrates to one holder');
+  assertEqual(migrateIds({ bAbil_chaosEmbrace: false }), JSON.stringify({ blazingEyes: '0' }),
+    'a saved state with only unticked retired ids migrates to none');
+  assertEqual(migrateIds({ aAbil_chaosEmbrace: true, blazingEyes: '3' }),
+    JSON.stringify({ blazingEyes: '3' }), 'a payload already carrying the count keeps it');
+  assertEqual(migrateIds({ y: 2 }), JSON.stringify({ y: 2 }),
+    'a state carrying no retired id is untouched');
 }
 
 function runCardStateProjectionChecks(ctx) {

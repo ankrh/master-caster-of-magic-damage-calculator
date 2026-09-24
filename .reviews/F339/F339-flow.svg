@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 900" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <title>F339: Blazing Eyes / Chaos Embrace as a globals-frame holder count</title>
+  <style>
+    .box { fill: #f4f6fb; stroke: #4a5a80; stroke-width: 1.2; }
+    .new { fill: #e8f6ea; stroke: #2e7d32; stroke-width: 1.6; }
+    .gone { fill: #fdecea; stroke: #c62828; stroke-width: 1.6; stroke-dasharray: 5 3; }
+    .flat { fill: #fff4e5; stroke: #c62828; stroke-width: 1.6; }
+    .h { font-weight: 600; }
+    .note { font-size: 11.5px; fill: #333; }
+    .arrow { stroke: #4a5a80; stroke-width: 1.4; fill: none; marker-end: url(#a); }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a5a80"/>
+    </marker>
+  </defs>
+
+  <text x="20" y="30" font-size="18" class="h">F339 — Blazing Eyes (CoM2) / Chaos Embrace (Warlord) move to the globals frame</text>
+  <text x="20" y="50" class="note">Engine: Units.RecalculateUnits.pas:1890-1898 ($005A1E16..$005A1F12) — if IsChaosUnit(i) then for every wizard j holding GEBlazingEyes: doomgaze = 0 ? +3 : +1. No owner test.</text>
+
+  <!-- Inputs -->
+  <rect class="gone" x="20" y="75" width="330" height="70" rx="6"/>
+  <text x="32" y="96" class="h">Retired: per-card checkboxes</text>
+  <text x="32" y="114" class="note">aAbil_/bAbil_blazingEyes (CoM2), aAbil_/bAbil_chaosEmbrace (W)</text>
+  <text x="32" y="130" class="note">enchantments.js defs deleted; stats_origins row deleted</text>
+
+  <rect class="new" x="380" y="75" width="330" height="70" rx="6"/>
+  <text x="392" y="96" class="h">index.html #blazingEyes (number, 0..14)</text>
+  <text x="392" y="114" class="note">globals frame; hidden + cleared to '0' outside CoM2/W</text>
+  <text x="392" y="130" class="note">(GLOBAL_COUNT_CONTROL_OFF_VALUES, ability_gating.js)</text>
+
+  <rect class="new" x="740" y="75" width="340" height="70" rx="6"/>
+  <text x="752" y="96" class="h">Matrix global row blazingEyes</text>
+  <text x="752" y="114" class="note">MATRIX_GLOBAL_DEFS: num 0..14, modernOnly</text>
+  <text x="752" y="130" class="note">matrixGlobalValue → 0 on DOS; matrixGlobalsForSide stringifies</text>
+
+  <!-- Migrations -->
+  <rect class="new" x="20" y="175" width="330" height="95" rx="6"/>
+  <text x="32" y="196" class="h">ui_state.js migrateRetiredBlazingEyesMarks</text>
+  <text x="32" y="214" class="note">called from migrateRetiredControlIds ← applyState</text>
+  <text x="32" y="230" class="note">(saved state and share link). Any old tick → '1',</text>
+  <text x="32" y="246" class="note">none ticked → '0', explicit blazingEyes kept;</text>
+  <text x="32" y="262" class="note">old ids deleted.</text>
+
+  <rect class="new" x="740" y="175" width="340" height="95" rx="6"/>
+  <text x="752" y="196" class="h">ui_matrix_properties.js loadMatrixPropertyState…</text>
+  <text x="752" y="214" class="note">old side rows blazingEyes / chaosEmbrace → one global</text>
+  <text x="752" y="230" class="note">row {blazingEyes, value 1, enabled if any old row was</text>
+  <text x="752" y="246" class="note">ticked}; side rows dropped; a saved global row wins.</text>
+
+  <path class="arrow" d="M185,145 L185,175"/>
+  <path class="arrow" d="M350,222 L545,222 L545,145"/>
+  <path class="arrow" d="M910,175 L910,145"/>
+
+  <!-- Globals object -->
+  <rect class="box" x="300" y="300" width="500" height="85" rx="6"/>
+  <text x="312" y="321" class="h">globals.blazingEyes (string count)</text>
+  <text x="312" y="339" class="note">collectGlobals (ui_card.js) · presetGlobals (card_state.js: String(preset.blazingEyes || 0))</text>
+  <text x="312" y="355" class="note">REQUIRED_GLOBAL_FIELDS · applyGlobalVersionGating → '0' where withheld</text>
+  <text x="312" y="371" class="note">writeGlobalsToControls · matrix "open on card" writes #blazingEyes</text>
+  <path class="arrow" d="M545,145 L545,300"/>
+  <path class="arrow" d="M910,270 L910,340 L800,340"/>
+
+  <!-- Projection -->
+  <rect class="box" x="300" y="410" width="500" height="55" rx="6"/>
+  <text x="312" y="431" class="h">cardStateToDerivationInput → input.blazingEyes</text>
+  <text x="312" y="449" class="note">both sides read the same count: the global reaches attacker and defender</text>
+  <path class="arrow" d="M550,385 L550,410"/>
+
+  <!-- stats -->
+  <rect class="new" x="40" y="495" width="480" height="95" rx="6"/>
+  <text x="52" y="516" class="h">stats.js blazingEyesCopies (fail-loud)</text>
+  <text x="52" y="534" class="note">absent → 0; whole number 0..14 else halt naming the value</text>
+  <text x="52" y="550" class="note">ceiling: Wizards: array[0..MaxMaxWizards], MaxMaxWizards = 13</text>
+  <text x="52" y="566" class="note">(Combat.CallClosureHelpers.pas:34, :57)</text>
+  <text x="52" y="582" class="note">blazingEyesActive(u) = modern &amp;&amp; copies &gt; 0 &amp;&amp; unitInRealmAt(u,'chaos')</text>
+
+  <rect class="new" x="580" y="495" width="480" height="95" rx="6"/>
+  <text x="592" y="516" class="h">stats_sequence.js step c:blazingEyes</text>
+  <text x="592" y="534" class="note">region c, after Inner Power, before Reinforce Magic</text>
+  <text x="592" y="550" class="note">apply: for each copy, doomGaze += doomGaze === 0 ? 3 : 1</text>
+  <text x="592" y="566" class="note">(was: one write per card mark). One step, one trace entry;</text>
+  <text x="592" y="582" class="note">the hover chain shows the whole n-copy write.</text>
+  <path class="arrow" d="M450,465 L300,495"/>
+  <path class="arrow" d="M650,465 L800,495"/>
+  <path class="arrow" d="M520,545 L580,545"/>
+
+  <!-- cast execution -->
+  <rect class="box" x="40" y="620" width="1020" height="110" rx="6"/>
+  <text x="52" y="641" class="h">cast_execution.js (G08 selection, domain, coverage)</text>
+  <text x="52" y="659" class="note">MODERN_G08_MARKED_KEYS = breakthrough, innerPower, reinforceMagic · MODERN_G08_CONTEXT_KEYS = blazingEyes (modernG08ContextKeyInScope)</text>
+  <text x="52" y="675" class="note">selectUnitCastExecution: modernG08Domain also true when contextValueStated(input.blazingEyes) on a modern build ('0' states none)</text>
+  <text x="52" y="691" class="note">unitCastDomain input loop: blazingEyes exempt on modern (a DOS value is still a reason) · inputRoots + evidence coverage for input:blazingEyes</text>
+
+  <rect class="flat" x="40" y="745" width="1020" height="55" rx="6"/>
+  <text x="52" y="766" class="h" fill="#c62828">Still scheduled for removal (F279.5): the temporary whole-run flat fallback</text>
+  <text x="52" y="784" class="note">A run that also states an out-of-domain cell executes the old flat calculation once; c:blazingEyes is the same step on both paths.</text>
+
+  <rect class="box" x="40" y="815" width="1020" height="70" rx="6"/>
+  <text x="52" y="836" class="h">Checks</text>
+  <text x="52" y="854" class="note">Presets: 7 moved to top-level blazingEyes: 1; new blazingEyesTwoHoldersConjureFourCoM2 (4), chaosEmbraceThreeHoldersRaiseDoomGazeWarlord (7), blazingEyesReachesDefenderCoM2 (3 to A)</text>
+  <text x="52" y="870" class="note">node checks: version_gating (count cleared to '0'), derivation_stages (G08 count selects native; '0' selects as absent), card_state_projection (matrix parity + both migrations)</text>
+</svg>

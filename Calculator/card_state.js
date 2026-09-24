@@ -37,6 +37,7 @@ const CROSS_SIDE_ENCHANTMENT_KEYS = ['eternalNight', 'eyeOfHeaven'];
 const REQUIRED_GLOBAL_FIELDS = [
   'version', 'nodeAura', 'wallOfFire', 'trueLight', 'darkness', 'chaosSurge',
   'rangedCheck', 'rangedDist', 'warpReality', 'chaosConjunction', 'hurricane', 'poxHost',
+  'blazingEyes',
 ];
 
 // The card's own scalar controls, read by both engine families.
@@ -404,8 +405,9 @@ function applyVersionGating(state, version) {
 // The same for the battlefield-wide controls, whose rule is `globalEnchantmentAllowedForVersion`.
 // The page clears a disallowed global enchantment in one place (`updateGlobalEnchantmentVisibility`
 // and `updateTypeVisibility`); this is the state twin the preset path needs. Every field the rule
-// disallows must be a boolean, because there is no other stated "off" for a global — a non-boolean
-// one halts rather than being guessed at.
+// disallows must be a boolean or a count named in `GLOBAL_COUNT_CONTROL_OFF_VALUES`
+// (`ability_gating.js`), because there is no other stated "off" for a global — anything else
+// halts rather than being guessed at.
 function applyGlobalVersionGating(globals) {
   if (!globals || typeof globals !== 'object' || typeof globals.version !== 'string') {
     throw new Error('applyGlobalVersionGating: expected a globals object carrying `version`, got '
@@ -415,6 +417,10 @@ function applyGlobalVersionGating(globals) {
   for (const field of REQUIRED_GLOBAL_FIELDS) {
     if (field === 'version') continue;
     if (globalEnchantmentAllowedForVersion(field, globals.version)) continue;
+    if (Object.prototype.hasOwnProperty.call(GLOBAL_COUNT_CONTROL_OFF_VALUES, field)) {
+      gated[field] = GLOBAL_COUNT_CONTROL_OFF_VALUES[field];
+      continue;
+    }
     if (typeof gated[field] !== 'boolean') {
       throw new Error(`applyGlobalVersionGating: '${field}' is not available in `
         + `${globals.version} but holds ${JSON.stringify(gated[field])}, which is not a boolean, `
@@ -516,6 +522,7 @@ function cardStateToDerivationInput(state, globals) {
     warpReality: globals.warpReality,
     hurricane: globals.hurricane,
     poxHost: globals.poxHost,
+    blazingEyes: globals.blazingEyes,
     generic: !!state.generic,
   };
 }
@@ -1387,7 +1394,7 @@ function presetCustomCardState(state, name, prefix, fixture, version) {
 }
 
 // The battlefield-wide statement, `applyPreset`'s globals tail as one object. The card's controls
-// hold strings, so the three that are selects or number inputs are stringified and the rest are
+// hold strings, so the four that are selects or number inputs are stringified and the rest are
 // the booleans their checkboxes hold.
 //
 // `perSide` is not read from the preset: Eternal Night and Eye of Heaven are ability controls on
@@ -1417,6 +1424,7 @@ function presetGlobals(preset, version, states) {
     chaosConjunction: !!preset.chaosConjunction,
     hurricane: !!preset.hurricane,
     poxHost: !!preset.poxHost,
+    blazingEyes: String(preset.blazingEyes || 0),
     perSide,
   };
 }

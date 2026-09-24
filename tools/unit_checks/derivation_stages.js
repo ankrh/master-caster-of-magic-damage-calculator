@@ -3981,20 +3981,28 @@ function runCastExecutionChecks(ctx) {
       `${version}: G04.M city, node, ward, range and warp qualify together`);
   }
   // G08. The four wizard/combat globals select a native run alone and together, and create no
-  // unit cast request. Warlord's Chaos Embrace control projects onto the `blazingEyes` calc key.
+  // unit cast request. Blazing Eyes (Warlord's Chaos Embrace) is the globals-frame holder count
+  // `blazingEyes` since F339, an input rather than a mark.
   // Their numbers are pinned by the preset corpus; these checks cover what no number can see.
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
     const card = over => baseUnitInput({ version, atk: 5, ...over });
-    for (const marked of [{ breakthrough: 'melee' }, { innerPower: true }, { blazingEyes: true },
-      { reinforceMagic: true }]) {
-      const result = ctx.deriveUnitStats(card({ markedAbilities: marked }));
+    for (const stated of [{ markedAbilities: { breakthrough: 'melee' } },
+      { markedAbilities: { innerPower: true } }, { blazingEyes: '2' },
+      { markedAbilities: { reinforceMagic: true } }]) {
+      const label = Object.keys(stated.markedAbilities || stated)[0];
+      const result = ctx.deriveUnitStats(card(stated));
       assertEqual(result.castExecution.mode, 'cast',
-        `${version}: G08 ${Object.keys(marked)[0]} alone selects native execution`);
+        `${version}: G08 ${label} alone selects native execution`);
       assertEqual(result.castExecution.admissions.length, 0,
-        `${version}: G08 ${Object.keys(marked)[0]} is a global and creates no unit cast request`);
+        `${version}: G08 ${label} is a global and creates no unit cast request`);
     }
-    const all = ctx.deriveUnitStats(card({ markedAbilities: { breakthrough: 'melee',
-      innerPower: true, blazingEyes: true, reinforceMagic: true } }));
+    // A zero count states no holder: it must not select the executor on its own (`'0'` is what
+    // every card without the global carries).
+    assertEqual(ctx.deriveUnitStats(card({ blazingEyes: '0' })).castExecution.mode,
+      ctx.deriveUnitStats(card({})).castExecution.mode,
+      `${version}: a Blazing Eyes count of 0 selects exactly what an absent input selects`);
+    const all = ctx.deriveUnitStats(card({ blazingEyes: '1', markedAbilities: {
+      breakthrough: 'melee', innerPower: true, reinforceMagic: true } }));
     assertEqual(all.castExecution.mode, 'cast', `${version}: G08's four globals qualify together`);
     // Breakthrough's normal package ends `U.wallcrusher := True`; a permanently Fantastic unit
     // takes none of the three packages and so no Wall Crusher.
