@@ -28,6 +28,7 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 1a | **F389** | The derivation result publishes the permanent record's identity fields off `ctx.base`, replacing the template-rank `abilities.baseFantastic` / `abilities.baseRace` scalars. High priority. Category: other. |
 | 2 | **F375** | Warlord `OLSpell.CAS` `SChaosChannels` under the CLAUDE.md bracket ruling: Apotheosis beside a Chaos Channels mark goes native. Category: faithfulness. |
 | 3 | **F376** | Re-check the calculator-modelled unbalanced `IF` lines against the CLAUDE.md bracket ruling. Category: faithfulness. |
 | 17 | **F352** | The racial-building, generic-unit, type-id and Fantastic rulings are applied to Altar of the Sun and Alumni of Academy. Category: faithfulness. |
@@ -423,6 +424,10 @@ Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c c
 ## F367 — Warlord Baray city control
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Low priority. The Baray grants Water Walking at type-219 creation and to city defenders; no control states it. Source: `.reviews/F343/REPORT.F343.md`, filing C.
+
+## F389 — publish the permanent record's identity
+
+Approved 2026-09-24 by the user in conversation as high priority ("file the proper fix as a high-priority row"). Category: **other**. `deriveUnitStats` publishes `abilities.baseFantastic` and `abilities.baseRace` from `isFantasticBase` / `baseUnitRace` (`Calculator/stats.js`, read from `statRecord` at template rank and spread into the result through `effectiveAbilities`). The permanent record the engine keeps (`BaseUnits[]` on modern, the persistent unit on DOS) is `ctx.base`, which `a:baseCopy` (`Calculator/stats_sequence.js`) snapshots after the template, training, immunity, buff and debuff phases and which the result does not publish. The two differ: Warlord `buffs:spiritLink:fantastic` clears the permanent Fantastic flag before `a:baseCopy`, so on a Spirit-Linked Fantastic unit the published `baseFantastic` reads true while `ctx.base.fantastic` is false. Publish the permanent record's identity fields off `ctx.base` as the one source of the permanent flags. Publish the template bit only if a check needs it, under a name that says so. Re-point every reader and check: `tools/unit_checks/identity.js` (the published-pair assertions), the paused `tests/roster-smoke.spec.js` and `tests/matrix.spec.js` (Spirit Link re-classing), `tools/derivation_equivalence.js`. Re-check which value each claim that now says "permanent" really needs, and fix the `stats.js` result comment. Establish whether `baseRace` diverges from `ctx.base.race` in any modelled case. No number should move; a moved number is a finding.
 
 ## F375 — Warlord `OLSpell.CAS` `SChaosChannels` under the bracket rule
 
