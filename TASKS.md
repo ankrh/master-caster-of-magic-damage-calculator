@@ -28,7 +28,6 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1b | **F391** | Spike: an oracle that gets MoM 1.31 unit stats from the game binary itself, to check fixtures against. High priority. Category: other. |
 | 1a | **F389** | The derivation result publishes the permanent record's identity fields off `ctx.base`, replacing the template-rank `abilities.baseFantastic` / `abilities.baseRace` scalars. High priority. Category: other. |
 | 2 | **F375** | Warlord `OLSpell.CAS` `SChaosChannels` under the CLAUDE.md bracket ruling: Apotheosis beside a Chaos Channels mark goes native. Category: faithfulness. |
 | 3 | **F376** | Re-check the calculator-modelled unbalanced `IF` lines against the CLAUDE.md bracket ruling. Category: faithfulness. |
@@ -425,10 +424,6 @@ Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c c
 ## F367 — Warlord Baray city control
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Low priority. The Baray grants Water Walking at type-219 creation and to city defenders; no control states it. Source: `.reviews/F343/REPORT.F343.md`, filing C.
-
-## F391 — spike: a MoM 1.31 oracle from the binary
-
-Approved 2026-09-24 by the user in conversation ("we should try and see what we can learn"). Category: **other**. High priority. Find a way to get MoM 1.31's own stat results for a stated unit and battle state, so fixtures can be checked against the game rather than against an agent's reading. Candidates to evaluate: emulating only the stat routines of `WIZARDS.EXE` (e.g. `BU_Construct`, `BU_Apply_Battlefield_Effects`) over a crafted battle-unit record in a CPU emulator; running the game in DOSBox or DOSBox-X from a prepared save and dumping battle-unit memory with the debugger; anything else found. Binary identity is owned by `Reference docs/MoM binary analysis.md`. Deliverable: a report of what works and what does not, and, if one works, a proof on at least three existing MoM 1.31 fixtures (their derived stats compared with the oracle's). No calculator code changes. Any tool kept afterwards is a measuring instrument, per the global contract.
 
 ## F389 — publish the permanent record's identity
 
