@@ -30,7 +30,6 @@ does not lift that pause.
 |---|---|---|
 | 2 | **F375** | Warlord `OLSpell.CAS` `SChaosChannels` under F374's rule: Apotheosis beside a Chaos Channels mark goes native. Needs F374. Category: faithfulness. |
 | 3 | **F376** | Re-check the calculator-modelled unbalanced `IF` lines against F374's rule. Needs F374. Category: faithfulness. |
-| 12 | **F338** | Census of unit-card controls against the globals-frame rule, one cited source per control. Category: documentation. |
 | 13 | **F339** | Blazing Eyes / Chaos Embrace move from the unit card to the globals frame, with a saved-state migration. Needs F338. Category: other. |
 | 14 | **U02** | Shared matrix global availability and state handling. |
 | 15 | **F350** | Temporal Twist, Tactician and the Hierophany strip become ordered chain steps at their script ranks, replacing their post-chain functions. Category: faithfulness. The Hierophany strip's Illusion and Magic Immunity clears already moved to `d:hierophany:immunities` (C01.M.c); this row owns the rest. |
@@ -276,18 +275,6 @@ fails to load with `MODULE_NOT_FOUND` (reported by the T01 agent); find the move
 and repair the import, or report why the instrument should be retired. The `control:<key>` producer
 form documented at `Calculator/stats_origins.js`:42 has no remaining user after T01 deleted
 Hillfort's `calcKey: 'missileImmunity'`; confirm and remove the form and its documentation.
-
-## F338 — census of unit-card controls against the globals-frame rule
-
-Approved 2026-09-22 by the user in conversation. Category: documentation. User ruling: any
-condition that always applies equally to both sides, or always to the tactical attacker, or always
-to the tactical defender, belongs in the globals frame, not on the unit card. For every unit-card
-control, establish from source (binary reconstructions, version-matched scripts) which of those it
-is, if any, with one citation per control, and list the controls to move. Do not move anything;
-each confirmed move beyond F339 is proposed to the user as its own row.
-Also folded in from T02 filing 6: the Pillar of Faith faith count is offered beyond the script's
-range of 0..11, and Altar of the Moon / Basilica need a faith count of at least 1
-(`.reviews/T02/REPORT.T02.md`, refusals 6-7); bound the offered range or state the floor.
 
 ## F339 — Blazing Eyes / Chaos Embrace to the globals frame
 

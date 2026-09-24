@@ -2,6 +2,8 @@
 
 CP160/CoM1 invocation and per-step coverage is now documented in the [F277.1 execution census](DOS%20reconstructed/F277.1.execution-census.md). References below assigning that local pass work to F277.1 resolve there; outer cast timing and other named gaps remain open.
 
+Which unit-card controls the globals-frame rule would move is classified per control in the [globals-frame control census](Globals-frame%20control%20census.md).
+
 Reference inventory of the calculator input surface. [F279.4 reconciliation](F279.4.migration-plan.md) re-enumerates the live controls on 2026-09-14 and assigns remaining migration work; the engine-source bindings below retain their bounded evidence claims. All current-input/admission/writer/consumer columns are populated; unknown engine facts remain explicit below. This completes the census, not engine verification or F279's mechanism. No new disassembly is included.
 
 ## Keys and scope
