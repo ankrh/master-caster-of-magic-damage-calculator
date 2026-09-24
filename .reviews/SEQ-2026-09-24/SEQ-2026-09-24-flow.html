@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sequence 2026-09-24 flow</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5d6570;--card:#fff;--line:#d8d4cc;--native:#1f6f4a;--nativebg:#e5f3ec;--flat:#a33b2b;--flatbg:#fbe9e5;--block:#8a5a00;--blockbg:#fdf1d8;--refac:#2d4f9a;--refacbg:#e6ecf9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16181c;--fg:#e6e6e6;--muted:#9aa2ad;--card:#1f2227;--line:#343941;--native:#6fd3a0;--nativebg:#16352a;--flat:#f08a78;--flatbg:#3a1e1a;--block:#f0c060;--blockbg:#3a2e12;--refac:#8fb0f5;--refacbg:#1c2640}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.15rem;margin:32px 0 8px}
+p.lead{color:var(--muted);margin:0 0 16px}
+.pipe{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 4px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.85rem}
+.arrow{color:var(--muted)}
+.native{border-color:var(--native);background:var(--nativebg)}
+.flat{border-color:var(--flat);background:var(--flatbg);border-style:dashed}
+.block{border-color:var(--block);background:var(--blockbg)}
+.refac{border-color:var(--refac);background:var(--refacbg)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.row{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.row h3{margin:0 0 4px;font-size:1rem}
+.tag{display:inline-block;font-size:.72rem;padding:1px 7px;border-radius:10px;margin-left:6px;vertical-align:1px}
+.t-n{background:var(--nativebg);color:var(--native)}.t-b{background:var(--blockbg);color:var(--block)}.t-r{background:var(--refacbg);color:var(--refac)}
+.row ul{margin:6px 0 0;padding-left:18px}.row li{margin:2px 0}
+.del{text-decoration:line-through;color:var(--flat)}
+.muted{color:var(--muted);font-size:.85rem}
+code{font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+</style>
+</head>
+<body><main>
+<h1>Sequence 2026-09-24 — what moved where</h1>
+<p class="lead">TASKS rows F374, F375, F376, F377, F313, F338, F339, U02, F350, F351. Eight finished. F375 and F376 wait on the F374 bracket rule, which is a CLAUDE.md proposal only the user can merge.</p>
+
+<div class="legend">
+<span class="box native">calculator code changed (native path)</span>
+<span class="box flat">flat fallback / temporary — removed later by F279.5</span>
+<span class="box refac">evidence / documentation only</span>
+<span class="box block">blocked, awaiting a decision</span>
+</div>
+
+<h2>Stat chain after F350 (Warlord region d, script order)</h2>
+<div class="pipe">
+<span class="box">b:fieryFury:<b>firstStrike</b> <span class="muted">new</span></span><span class="arrow">→</span>
+<span class="box">c:discipline:<b>negateFirstStrike</b> <span class="muted">new, CoM2 chains</span></span><span class="arrow">→</span>
+<span class="box">c:blazingEyes <span class="muted">× holder count (F339)</span></span><span class="arrow">→</span>
+<span class="box">d:hurricane <span class="muted">skips <code>lordOfStorm</code> (F351)</span></span><span class="arrow">→</span>
+<span class="box native">d:temporalTwist</span><span class="arrow">→</span>
+<span class="box">d:favoredTerrain</span><span class="arrow">→</span>
+<span class="box native">d:tactician:strikeFlags</span><span class="arrow">→</span>
+<span class="box">d:hierophany:immunities</span><span class="arrow">→</span>
+<span class="box native">d:hierophany:abilityStrip</span>
+</div>
+<p class="muted">Deleted post-chain functions: <span class="del">applyTemporalTwistEffects</span>, <span class="del">applyTacticianWarlordEffects</span>, <span class="del">applyHierophanyAbilityStrip</span>, <span class="del">applyFieryFuryEffects</span>, and the Discipline write in <code>stats.js</code>. Still after the chain in <code>normalizeCombatUnit</code>: <code>applyUndeadImmunities</code>, <code>applyAnimatedEffects</code> (F372's scope).</p>
+<div class="pipe"><span class="box flat">whole-run flat fallback (F279.5 deviation) — every new step also runs on it; removed by F279.5d</span></div>
+
+<h2>Rows</h2>
+<div class="grid">
+<div class="row"><h3>F374 <span class="tag t-r">decision</span></h3>
+<ul><li>Per-line readings of 42 unbalanced <code>IF</code> conditions in <code>Unbalanced IF conditions.md</code>.</li>
+<li>Proposed rule: supply the missing <code>)</code> before <code>THEN</code>; ignore an extra final <code>)</code>. Fits 41 of 42 lines.</li>
+<li><code>OLSpell.CAS</code>:802 → ELSE copy under the rule.</li></ul></div>
+<div class="row"><h3>F375, F376 <span class="tag t-b">blocked</span></h3>
+<ul><li>Need the F374 proposal merged into CLAUDE.md. Not launched.</li></ul></div>
+<div class="row"><h3>F377 <span class="tag t-n">calculator</span></h3>
+<ul><li><code>MODERN_MISLEAD_SPELL</code> record [230], group 16.</li>
+<li>F272.6 handler → <code>modernUnitCurseImmunityRefusal</code> (tail T6/T8/T9, then <code>$5C9C43/$5C9CA5/$5C9D2D</code>).</li>
+<li>The flat path still admits it on immune targets (F279.5).</li></ul></div>
+<div class="row"><h3>F313 <span class="tag t-r">Method B</span></h3>
+<ul><li>DOS: Haste sets <code>Combat_Effects |= 0x0800</code> (1.31 <code>0x8266D</code>; 1.60/CoM1 <code>0x82657</code>); 1.60 also doubles <code>+0x07</code>.</li>
+<li>Modern: group-1 store <code>$5C9FD3</code> → <code>CombatEnchantmentFlags[15]</code>.</li>
+<li>Evidence: <code>F313.D.evidence.md</code>, <code>F313.M.evidence.md</code>, <code>combat.c</code> section.</li></ul></div>
+<div class="row"><h3>F338 <span class="tag t-r">census</span></h3>
+<ul><li><code>Globals-frame control census.md</code>: every unit-card control classified, one citation each.</li>
+<li>Would move: Blazing Eyes/Chaos Embrace, Bad/Good Moon, Nature Conjunction, Spell/Realm Ward, DOS Eternal Night, modern Blur.</li></ul></div>
+<div class="row"><h3>F339 <span class="tag t-n">calculator + page</span></h3>
+<ul><li><span class="del">aAbil/bAbil_blazingEyes</span>, <span class="del">chaosEmbrace</span> → global <code>#blazingEyes</code> holder count 0–14.</li>
+<li><code>migrateRetiredBlazingEyesMarks</code>, matrix-settings migration.</li>
+<li><code>blazingEyesCopies</code> → <code>c:blazingEyes</code> once per holder.</li></ul></div>
+<div class="row"><h3>U02 <span class="tag t-n">matrix</span></h3>
+<ul><li><span class="del">modernOnly</span> → <code>globalEnchantmentAllowedForVersion</code> in candidates, reader, and <code>matrixPropertyRowShown</code>.</li>
+<li>Ten matrix-only cells withdrawn (True Light CoM1/CoM2; Hurricane/Pox pre-Warlord). They could move numbers through the flat fallback.</li></ul></div>
+<div class="row"><h3>F350 <span class="tag t-n">chain</span></h3>
+<ul><li>Five new ordered steps (see the chain above), with hover-chain entries.</li>
+<li>Fixes: Teleporting + Tactician + Hierophany now keeps First Strike.</li></ul></div>
+<div class="row"><h3>F351 <span class="tag t-n">roster</span></h3>
+<ul><li>Generator: Warlord <code>UNITS.INI</code> <code>Custom2&gt;0</code> → <code>Lord of Storm</code> (193, 194, 279).</li>
+<li><code>d:hurricane</code> reads <code>u.lordOfStorm</code>; <span class="del">WARLORD_LORD_OF_STORM_TEMPLATES</span> deleted.</li></ul></div>
+</div>
+</main></body></html>
