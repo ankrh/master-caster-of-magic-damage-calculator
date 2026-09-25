@@ -439,8 +439,8 @@ function dosG01ContextKeyInScope(version, key) {
 }
 // G03.D: the DOS battlefield damage global, the side Blur context, CoM 1's Blazing March and the
 // Chaos Surge count. None of the four is a unit cast and none has a unit-record carrier: every one
-// is read from a *side-* or *battlefield-indexed* global. That is what this row's "preserve side
-// ownership" means, and it is why `castMarks` below clears none of them — the same reason G01.D
+// is read from a *side-* or *battlefield-indexed* global. That is what this row's side-ownership
+// requirement means, and it is why `castMarks` below clears none of them — the same reason G01.D
 // and C08.D's Metal Fires give. No carrier is invented here, so nothing of the kind C02.D built
 // for `BATTLE_UNIT.Combat_Effects` appears in this row.
 //
@@ -452,7 +452,7 @@ function dosG01ContextKeyInScope(version, key) {
 //   and against the defender player at 131:0x9A25B 160:=, whose fall-through applies no Blur at
 //   all. Nothing in `BU_Construct`, `BU_Apply_Specials` or
 //   `BU_Apply_Battlefield_Effects` touches either word, which is why the key has no `c:` step on
-//   any build and why the DOS half of the Blur tooltip calling it a "unit-owned enchantment" was
+//   any build and why the DOS half of the Blur tooltip calling it a unit-owned enchantment was
 //   factually wrong (U3; corrected in `enchantments.js` and in `getBlurChance`'s header comment).
 //   The version-specific immunity reader is left exactly as it stands: 1.31 tests the *attacked*
 //   unit's `USA_IMMUNITY_ILLUSION` (131:0x9A239) while 1.60 and CoM 1 test the attacker's
@@ -2925,7 +2925,7 @@ function projectDosTrainingLoadoutFields(state) {
       }
     }, null, 'persistent');
 }
-// PROVENANCE[castDosLoadProjection]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=larger record and input projections remain with the F279.4 migration census; pointer=Reference docs/DOS reconstructed/unitcalc.c
+// PROVENANCE[castDosLoadProjection]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=larger record and input projections remain unmigrated; pointer=Reference docs/DOS reconstructed/unitcalc.c
 function prepareDosBattleProjection(state) {
   if (isModernVersion(state.version)) throw new Error('DOS load requested for modern records');
   const prefix = requiredCastField(state.template, 'battlePrefix', 'template');
@@ -2956,7 +2956,7 @@ function prepareDosBattleProjection(state) {
 
 // D41 imports regular damage AFTER the constructor. Damage-dependent figure/HP work belongs
 // to the load suffix implementation; it must not be replaced by a second constructor.
-// PROVENANCE[castDosRegularDamage]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=larger record and input projections remain with the F279.4 migration census; pointer=Reference docs/DOS reconstructed/unitcalc.c
+// PROVENANCE[castDosRegularDamage]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=larger record and input projections remain unmigrated; pointer=Reference docs/DOS reconstructed/unitcalc.c
 function importDosRegularDamage(state) {
   // STAT-FORMULA[dos.load.regularDamage]
   // PROVENANCE[dos.load.regularDamage]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/unitcalc.c@span:35:9bd0881b716049baa02c6cbe | Reference docs/DOS reconstructed/unitcalc.c@span:35:f921d08cb5c1ffe7cd0d3b97
@@ -2966,10 +2966,10 @@ function importDosRegularDamage(state) {
   });
 }
 
-// P8.1 / F277.1: mutation and enchantment arguments are saved at different source positions.
+// P8.1 / R6.1d: mutation and enchantment arguments are saved at different source positions.
 // The supplied intervals must include their complete qualified writes. Holy Weapon is inline
 // before Specials in 1.31; its later-build consumer belongs inside the shared Specials routine.
-// PROVENANCE[castDosConstructorArguments]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=larger record and input projections remain with the F279.4 migration census; pointer=Reference docs/DOS reconstructed/unitcalc.c
+// PROVENANCE[castDosConstructorArguments]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=larger record and input projections remain unmigrated; pointer=Reference docs/DOS reconstructed/unitcalc.c
 function runDosConstructor(state, routines, request = null) {
   const mutations = requiredCastField(state.persistent, 'mutations', 'persistent');
   invokeCastRoutine(state, routines, 'dos.constructor.toMask', { mutations }, request);
@@ -2994,7 +2994,7 @@ function runDosConstructor(state, routines, request = null) {
   }, request);
 }
 
-// PROVENANCE[castDosBattlefieldArguments]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=larger record and input projections remain with the F279.4 migration census; pointer=Reference docs/DOS reconstructed/unitcalc.c
+// PROVENANCE[castDosBattlefieldArguments]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=larger record and input projections remain unmigrated; pointer=Reference docs/DOS reconstructed/unitcalc.c
 function runDosBattlefield(state, routines, request = null) {
   invokeCastRoutine(state, routines, 'dos.battlefield.toMutationRead', {}, request);
   const savedMutations = requiredCastField(state.persistent, 'mutations', 'persistent');
@@ -3056,7 +3056,7 @@ function initializeDosCastState(state, routines) {
   });
   importDosRegularDamage(state);
   invokeCastRoutine(state, routines, 'dos.load.afterDamage');
-  // Fresh combat composition approved in F279.2, not claimed as 1.31's load-wrapper sequence.
+  // Fresh combat composition, not claimed as 1.31's load-wrapper sequence.
   invokeCastRoutine(state, routines, 'dos.initial.externalContext');
   runDosBattlefield(state, routines);
 }
@@ -3099,7 +3099,7 @@ function continueDosVertigoCast(state, routines, request) {
 
 // R5.1a $59997D..$599C2D: eligibility, incoming movement, complete projected-record copy,
 // then clear EncMagic and self-inclusively merge base/item/combat/overland flag layers.
-// PROVENANCE[castModernUnitFilter]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=larger record and input projections remain with the F279.4 migration census; pointer=Reference docs/Caster binary/Units.RecalculateUnits.pas
+// PROVENANCE[castModernUnitFilter]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=larger record and input projections remain unmigrated; pointer=Reference docs/Caster binary/Units.RecalculateUnits.pas
 function modernUnitInRecalculation(base, args) {
   if (requiredCastField(base, 'dead', 'BaseUnits')) return false;
   if (args.com && !requiredCastField(base, 'incombat', 'BaseUnits')) return false;
@@ -3108,7 +3108,7 @@ function modernUnitInRecalculation(base, args) {
     && requiredCastField(base, 'overlandy', 'BaseUnits') === args.tay);
 }
 
-// PROVENANCE[castModernResetMerge]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=larger record and input projections remain with the F279.4 migration census; pointer=Reference docs/Caster binary/Units.RecalculateUnits.pas
+// PROVENANCE[castModernResetMerge]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=larger record and input projections remain unmigrated; pointer=Reference docs/Caster binary/Units.RecalculateUnits.pas
 function resetModernUnitProjection(base, calculated) {
   // Movement can be opaque only if no qualified modeled reader needs it. Preserve that
   // absence explicitly, rather than inventing zero before the engine's read-before-copy.
@@ -3786,7 +3786,7 @@ function executeQualifiedUnitCasts(input, selection) {
   executeCastRequests(state, program, unitCastRequests(input));
   const result = program.publish(state, input);
   // Publishers own numeric output and its field projections. Invocation/full execution
-  // properties are supplied here so every cast-mode result retains the F279.3a interface.
+  // properties are supplied here so every cast-mode result retains the same interface.
   // publish must not define statInvocations or statExecutionTrace on its returned object.
   Object.defineProperties(result, {
     statInvocations: { enumerable: false, get: () => Object.freeze(state.execution.invocations.slice()) },
@@ -3800,7 +3800,8 @@ function executeQualifiedUnitCasts(input, selection) {
 }
 // Restricted dependency closure for the first cast-to-consumer migration. Additional
 // controls keep the explicit whole-run fallback until their assigned migrations land.
-// Bounded static template projection audited in Reference docs/F251.3.golem-protection.md.
+// Bounded static template projection: the five immunity flags are template fields copied on every
+// pass (Reference docs/DOS reconstructed/unitcalc.c, Reference docs/Caster binary/F273.1e.reconstruction.md).
 // These are qualification capabilities, not another roster or grant writer.
 const GOLEM_CAST_INNATE_KEYS = Object.freeze(['deathImmunity', 'poisonImmunity',
   'fireImmunity', 'coldImmunity', 'stoningImmunity']);
@@ -5646,7 +5647,8 @@ function buildUnitCastProgram(version) {
   // The same source steps serve the qualified handler and F279.5's flat placement.
   // Modern group 1 reads calculated ownership but permanent cast-source occupancy;
   // DOS class 1/type 0x14 reuses the three-carrier gate, without class 15's kind test.
-  // Source joins and selected-slot script audit: Reference docs/F272.3.elemental-casts.md.
+  // Sources: Reference docs/DOS reconstructed/F272.3-source.evidence.md; modern group-1 store
+  // $5C9F46..$5C9FD3 in Reference docs/Caster binary/F250.2.combat.reconstruction.md.
   for (const sourceStep of elementalCastSteps(version, { resistElements: true, elementalArmor: true })) {
     const key = sourceStep.sourceId;
     const field = UNIT_ENCHANTMENT_FIELDS[key];

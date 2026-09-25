@@ -10,9 +10,8 @@
 // exchange per pair rather than the sweep's dozens.
 //
 // What went with the sweep is its combat tier's *breadth* — dozens of exchanges per pair rather
-// than one. `Reference docs/Version gating census.md` carries the retirement note and names that
-// reduction, along with the other direction of INV-2 (a gate narrower than the effect) which
-// `narrow_control_scope_sweep.js` probed and which nothing probes now.
+// than one. That reduction stands, along with the other direction of INV-2 (a gate narrower than
+// the effect) which `narrow_control_scope_sweep.js` probed and which nothing probes now.
 //
 // No preset can reach these inputs, because `updateTypeVisibility` clears a version-gated
 // control before anything reads it. That is why the regression evidence here is a sweep rather
@@ -205,7 +204,7 @@ function runHiddenControlGatingChecks(ctx) {
   // attack and leaves the defender `normal`/`fantastic`/`hero` with no realm, so no probe ever
   // put a **resist-or-banish touch rider** in front of a **Fantastic defender**. That is the
   // blind spot that hid `dispelEvil`, `exorcise` and then the two defender-side `spiritLink`
-  // reads, each found by hand rather than by a sweep (`Version gating census.md`). This adds the
+  // reads, each found by hand rather than by a sweep. This adds the
   // shape, and probes the hidden key on the **defender**, which is the side these riders read.
   //
   // The attacker carries both rider names at once; `touchKeyInVersion` (`combat_effects.js`)

@@ -993,7 +993,7 @@ function precalcScriptStatSteps(ctx) {
     // The first span is the branch entrance — the three tests that admit this step, which no
     // span containing the writes can also reach: they are 280 lines apart. The second is the
     // block itself, whose leading `IF` **is** this step's own gate.
-    // PROVENANCE[marionette:transmuteEquipment]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=source permanent flag is explicit in UnitCalcPre.CAS strayed package, remaining package execution closure stays unqualified pending F279.4/F279.5; pointer=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS
+    // PROVENANCE[marionette:transmuteEquipment]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=source permanent flag is explicit in UnitCalcPre.CAS strayed package, remaining package execution closure stays unqualified; pointer=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS
     statStep({ id: 'marionette:transmuteEquipment', sourceId: 'marionetteStrayed',
       sourceLabel: 'Marionette (strayed): Transmute Equipment', phase: 'b',
       writes: ['EnchantmentFlags'], recordValues: true, destination: 'BaseUnits[0]',
@@ -2513,7 +2513,7 @@ function magicCalcScriptStatSteps(ctx) {
     // secondary channel. It executes after True Sight and before Berserk, so Warp (region c)
     // cannot halve it and Colossal Strength (later in d) does not scale it. One id, two
     // regions, one citation: `PROVENANCE[flameBlade]` (stats.js) covers this write too.
-    // PROVENANCE[guardianWind:permanent]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=UnitCalc.CAS permanent-source reassertion is explicit, broader request admission and invocation closure remain with F279.4/F279.5; pointer=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS
+    // PROVENANCE[guardianWind:permanent]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=UnitCalc.CAS permanent-source reassertion is explicit, broader request admission and invocation closure remain open; pointer=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS
     statStep({ id: 'guardianWind:permanent', sourceId: 'guardianWind',
       sourceLabel: 'Guardian Wind: permanent source', phase: 'd', writes: ['missileImmunity'],
       when: (u, runCtx) => !!runCtx.base.EnchantmentFlags.EncGuardianWind,
@@ -2533,7 +2533,7 @@ function magicCalcScriptStatSteps(ctx) {
     // Global attack flag record (`GetStat(U,AFExorcise,0,1)=100`) a Life-race or base-non-Fantastic
     // unit gains it at `0 - (race = Life)`; an existing one on any unit is lowered by
     // `2 + (race = Life)`. `SRace` is the calculated race at this rank (`unitRealmAt`, the `U.race`
-    // compare, `Reference docs/Modern realm test inventory.md` S10), so Sanctify's `d:sanctify:lateRace`
+    // compare), so Sanctify's `d:sanctify:lateRace`
     // is already in it; `BASEFANTASTIC` is the permanent record (`ctx.base`). The native path reads
     // and writes the Global `AttackFlagsT` record the modern publication takes the rider from; the
     // flat path its scalar. It was a post-chain rewrite of the published map until G07.a.

@@ -357,7 +357,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   //
   // Only a consumer whose block *calls* one of the two helpers reads this; a block that compares
   // `U.race` keeps `unitRealmAt` and must not acquire the recovery arm.
-  // `Reference docs/Modern realm test inventory.md` is the ruling table for which is which.
+  // `Reference docs/Caster binary/Q31.evidence.md` (*Callers*) lists the eight helper call sites;
+  // every other modern realm test compares the scalar.
   const helperRealmRecoveryAt = u => isCoM2 && chaosChannelFlagAt(u) && encUndeadAtClassifier(u);
   const realmMembershipAt = (u) => {
     const realms = new Set();
@@ -368,7 +369,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   };
   // The two classifiers name two realms and no others, so this reader answers about two realms and
   // no others. A block testing any other realm compares `U.race` and reads `unitRealmAt`; routing
-  // one through here would be the over-generalisation the inventory's Life case rules out, and a
+  // one through here would be the over-generalisation the Spell Ward chain's Life arm rules out (`Q31.evidence.md`), and a
   // misspelt token would answer False everywhere and leave the consumer silently inert, which is
   // the shape the fail-loud rule forbids (`SPEC.md`, *Out-of-range values stop the run*).
   const unitInRealmAt = (u, realm) => {
@@ -657,8 +658,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // are `unitInRealmAt`, the membership reader above: the compact `fantastic_chaos` token that
   // used to stand here was narrower on the Fantastic term and on the recovery arm alike, and
   // Chaos Surge and Warp Reality's exemption — the same helper over this same positional
-  // identity — now spell the test the one way. `Reference docs/Modern realm test inventory.md`
-  // rules this consumer H2, helper form (F224.2a).
+  // identity — now spell the test the one way. This block is an `IsChaosUnit` call site
+  // (`Reference docs/Caster binary/Q31.evidence.md`, *Callers*).
   //
   // The block runs once per wizard holding the global, with no owner test
   // (`Units.RecalculateUnits.pas:1891-1892`), so the input is a globals-frame count, not a card
@@ -1041,8 +1042,8 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // arm that shows the split is the binary's and not a rule about conversion: ladder block 5
   // overwrites Life just as later blocks overwrite Chaos, yet the Life arm stays a direct compare
   // (`Q31.evidence.md`, the ward table's loose end), so it must not gain the recovery arm.
-  // `Reference docs/Modern realm test inventory.md` rules the arms H7, H8 and S4, S5, S6
-  // (F224.2b).
+  // The Death and Chaos arms call the helpers (`Reference docs/Caster binary/Q31.evidence.md`,
+  // *Callers*); the other arms compare the scalar.
   const spellWardArmMatches = u => (abilities.spellWard === 'death' || abilities.spellWard === 'chaos')
     ? unitInRealmAt(u, abilities.spellWard)
     : abilities.spellWard === unitRealmAt(u);
@@ -1075,7 +1076,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // here through the helper's `ChaosChannel(u) and EncUndead` arm even though `c:undead`
   // overwrote the scalar the Chaos Channels step wrote. DOS has no helper and `unitInRealmAt`
   // carries no recovery arm there, so the three DOS builds keep the plain realm compare.
-  // `Reference docs/Modern realm test inventory.md` rules this consumer H1 (F224.2a).
+  // `Reference docs/Caster binary/Q31.evidence.md` (*Callers*) lists that call site.
   const chaosSurgeCount = u => unitInRealmAt(u, 'chaos')
     ? Math.max(0, parseInt(input.chaosSurge) || 0)
     : 0;
@@ -1129,7 +1130,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // there is no recovery arm to route. Darkness's Life arm is a `U.race = 19` compare in every
   // build and keeps `unitRealmAt` below; Warlord's Poor Vision and True Light blocks write out
   // `GetStat(U,SRace,0)` beside their own `EncUndead` term and are not this predicate.
-  // `Reference docs/Modern realm test inventory.md` rules these H3 and H6 (F224.2c).
+  // The modern Death tests are `IsDeathUnit` call sites (`Reference docs/Caster binary/Q31.evidence.md`).
   const isDeathUnitAt = u => (isCoM2 ? unitInRealmAt(u, 'death') : unitRealmAt(u) === 'death');
   // Modern Eternal Night sets the Death-package loop count to two: any wizard holding
   // `GEEternalNight` raises `k` from 1 to 2 and the Death branch applies its attack/Defense
@@ -1705,7 +1706,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // race compare, because those engines have no helper or recovery arm: `bu->race != rt_Chaos`
   // (131:0x9077A; com1:0x904DF). It therefore ignores Fantastic and answers from live race alone.
   // This is the separate DOS correction F234.
-  // `Reference docs/Modern realm test inventory.md` rules the modern half H5 (F224.2a).
+  // The modern half is an `IsChaosUnit` call site (`Reference docs/Caster binary/Q31.evidence.md`).
   const unitIsChaos = u => (isCoM2
     ? unitInRealmAt(u, 'chaos')
     : u.race === 'Chaos');
@@ -2676,7 +2677,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
     && (slotHasPhysicalRanged(u, context) || slotHasThrown(u, context)) ? 2 : 0);
   // MoM's block adds 2 melee, the CoM engines' 3 (`MODDING.INI` FlameBladeAttackBonus).
   const bladeMeleeBonus = isCoMVersion ? 3 : 2;
-  // PROVENANCE[guardianWind:enchantment]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=native carrier consumer positioned from the reconstructed Specials/RecalculateUnits block, full request call closure remains with F279.4/F279.5; pointer=Reference docs/DOS reconstructed/unitcalc.c
+  // PROVENANCE[guardianWind:enchantment]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=native carrier consumer positioned from the reconstructed Specials/RecalculateUnits block, full request call closure remains open; pointer=Reference docs/DOS reconstructed/unitcalc.c
   const guardianWindStep = statStep({ id: 'guardianWind:enchantment', sourceId: 'guardianWind',
     sourceLabel: 'Guardian Wind', phase: 'c', writes: ['missileImmunity'],
     when: (u, ctx) => unitEnchantmentPresent(u, version, 'guardianWind', ctx.base),

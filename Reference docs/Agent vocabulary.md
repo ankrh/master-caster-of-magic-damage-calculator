@@ -1,10 +1,10 @@
 <!-- Tier: reference. Not binding. A glossary of how the cast-migration documents and agent reports
-use recurring words; the authoritative definitions of any mechanism are CLAUDE.md, the migration
-plan and the code itself. -->
+use recurring words; the authoritative definitions of any mechanism are CLAUDE.md and the code
+itself. -->
 
 # Agent vocabulary
 
-Recurring terms in `TASKS.md`, `Reference docs/F279.4.migration-plan.md` and agent reports about the
+Recurring terms in `TASKS.md`, the retired cast-migration plan and agent reports about the
 flat → cast-sequence migration. Each entry marks whether the term is **project vocabulary** (used by
 the project's own documents, so it carries their meaning) or **general** (ordinary engineering
 vocabulary, included because it is used densely here).
@@ -59,9 +59,8 @@ currently marked UNVERIFIED — so *promoting a citation* means raising its conf
 ## census — *project*
 
 A once-produced enumeration of every instance of something, kept as a reference document or a tool.
-`Reference docs/Stat derivation control census.md` (F279.1a) lists every exposed control;
-`Reference docs/Version gating census.md` lists version splits; `tools/comment_citation_census.js`
-counts unsourced comment blocks.
+`Reference docs/Globals-frame control census.md` lists the globals-frame controls;
+`tools/comment_citation_census.js` counts unsourced comment blocks.
 
 What makes it a census rather than a list is that **completeness is the claim**. That is why "not in
 the census" is itself a finding — F289 is filed precisely because Metal Fires' `Weapon_Plus1` write
@@ -160,7 +159,7 @@ nonhero inputs are let through.
 1. **Effect-level** — the sense in `CLAUDE.md`'s **buffs**/**debuffs** phases: whether the engine's
    own test lets a marked effect actually write the record. A Magic-Immune unit marked with Mind
    Storm is *marked but not admitted*.
-2. **Run-level** — the sense used across F279.4: whether a whole run is accepted into the cast
+2. **Run-level** — the sense used across the retired cast-migration plan: whether a whole run is accepted into the cast
    executor at all. "Admission is blocked" in this sense means the run falls back to flat.
 
 The plan distinguishes these as "early structural acceptance … distinct from admitted runtime
@@ -263,7 +262,7 @@ Two separate schemes share the alphabet.
 | `M` | `M3`, the DOS Destruction path. |
 | `H` | `H1`, `H2` — blocked on a person (contacting Seravy). |
 
-**Migration group letters**, from the F279.4 plan's group table. These are the letters in rows like
+**Migration group letters**, from the retired cast-migration plan's group table. These are the letters in rows like
 `B01.Mh`, `N02.c.D`, `C10.b.M`. The plan does not spell the letters out; the readings below are
 taken from what each group's rows actually cover, so treat them as descriptive rather than stated:
 

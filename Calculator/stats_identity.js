@@ -1877,7 +1877,7 @@ function modernC03CurseCastBody(key, version, marked, eyeOfHeaven, handlerAdmits
 }
 
 // The modern flag name for a version-scoped carrier, fail-loud where the build holds none. The
-// accessor returns `null` off-scope and a `null` dereference would read as "no such flag" only by
+// accessor returns `null` off-scope and a `null` dereference would read as an absent flag only by
 // accident, so the halt names the key and the version instead.
 function requiredModernEnchantmentFlag(key, version) {
   const field = unitEnchantmentFieldFor(key, version);
@@ -2167,10 +2167,9 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // Animated block at `:1030`, which is the block that address belongs to.
   //
   // MoM is therefore outside the scope because it holds no Animate Dead carrier *at all*, not
-  // merely no block for one. C05.b.D is blocked on exactly that, and the census instruction is
-  // "131/160 Animate Dead cast backing store remains G-C; never identify it with C1 Animated
-  // merely by label" (`Reference docs/Stat derivation control census.md`). MoM's `animated`
-  // control keeps the marked route it has always had.
+  // merely no block for one. C05.b.D is blocked on exactly that: the MoM 1.31/1.60 Animate Dead
+  // cast backing store is not located, and CoM 1's Animated bit is not identified with it merely
+  // by label (`unitcalc.c`:32-33). MoM's `animated` control keeps the marked route it has always had.
   //
   // `EncAnimated` = 50 in both modern builds (`Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"EncAnimated = 50;"` base, `MASTER.CAS~"EncAnimated = 50;"` Warlord,
   // `SharedConstants.pas`:785).
@@ -2412,16 +2411,14 @@ const DOS_COMBAT_EFFECT_FIELDS = Object.freeze({
   //
   // What is **not** here is a producer that is this cast. The one reconstructed writer of the bit
   // is a hero item's Haste power inside the recompute — `if (_ITEMS[item_idx].Powers & IP_HASTE)
-  // bu->Combat_Effects |= BUE_HASTE` at `131:0x9021F 160:= com1:=` (`unitcalc.c`:3418) — which the
-  // census names as a separate producer and says outright is not this step's writer (*Stat
-  // derivation control census*, the `enchantment:haste ← hero item Haste power` row). Equipment is
+  // bu->Combat_Effects |= BUE_HASTE` at `131:0x9021F 160:= com1:=` (`unitcalc.c`:3418) — a
+  // separate producer, not this step's writer. Equipment is
   // out of scope, so nothing models it; it is named because it is why an observed Haste bit cannot
   // be attributed to a cast in the engine, and because it ORs into the same word this step writes,
   // which is what makes the cast's write survive a recompute rather than be rebuilt by one.
   //
-  // The census keeps this cell at `G-C` — "the particular cast's full validator, backing-store
-  // grant/clear write and caller-to-recalc boundary have not been located in this reading". The
-  // migration does not change that, and the handler (`cast_execution.js`) is where the admission
+  // The particular cast's full validator, backing-store grant/clear write and caller-to-recalc
+  // boundary have not been located. The migration does not change that, and the handler (`cast_execution.js`) is where the admission
   // it uses instead is stated. What the migration does claim is narrower and is fully evidenced:
   // the DOS store for Haste is this bit of this word, not a scalar the engine has no field for.
   haste: 0x0800,
@@ -2935,7 +2932,7 @@ function dosInvulnerabilityWeaponImmunityStep() {
 // later overland-only repair does not run during a combat recalculation.
 function rustTargetTrainingSteps() {
   return [
-    // PROVENANCE[transmuteEquipment:materialGrant]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=CreateUnit.CAS permanent grant is explicit, material input preparation retains existing creation eligibility assumptions pending F279.4; pointer=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS
+    // PROVENANCE[transmuteEquipment:materialGrant]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=CreateUnit.CAS permanent grant is explicit, material input preparation retains existing creation eligibility assumptions; pointer=Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS
     statStep({ id: 'transmuteEquipment:materialGrant', phase: 'training',
       sourceId: 'transmuteEquipment', sourceLabel: 'Transmute Equipment: materials',
       writes: ['EnchantmentFlags'], recordValues: true,
@@ -2970,9 +2967,9 @@ function remainingRustTargetCastSteps(version, marked) {
       else u.enchantments |= UNIT_ENCHANTMENT_FIELDS[key].dos;
     } });
   return [
-    // PROVENANCE[guardianWind:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=native source presence only, existing whole-run fallback retains assumed admission and call timing pending F279.4/F279.5; pointer=Reference docs/Stat derivation control census.md
+    // PROVENANCE[guardianWind:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=native source presence only, existing whole-run fallback retains assumed admission and call timing; pointer=Reference docs/Caster binary/F250.2.combat.reconstruction.md
     statStep({ id: 'guardianWind:cast', phase: 'immunities', ...write('guardianWind') }),
-    // PROVENANCE[flameBlade:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=native source presence only, existing whole-run fallback retains assumed admission and call timing pending F279.4/F279.5; pointer=Reference docs/Stat derivation control census.md
+    // PROVENANCE[flameBlade:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=native source presence only, existing whole-run fallback retains assumed admission and call timing; pointer=Reference docs/Caster binary/F250.2.combat.reconstruction.md
     statStep({ id: 'flameBlade:cast', phase: 'buffs', ...write('flameBlade') }),
     // C08.M. Warlord's Fiery Fury had no carrier step at all: every consumer read the card's
     // ability map directly, so the flag existed only as an input and native execution — which
@@ -2987,7 +2984,7 @@ function remainingRustTargetCastSteps(version, marked) {
     // scripted handler for this spell is the overland arm,
     // `OLSpell.CAS~"IF (SP=SFieryFury) THEN {"`, which writes the permanent and overland layers
     // and never the combat one.
-    // PROVENANCE[fieryFury:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=native source presence only, existing whole-run fallback retains assumed admission and call timing pending F279.4/F279.5. The combat write is engine-native, so no script grounds it and the pointer names the overland arm instead; pointer=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS
+    // PROVENANCE[fieryFury:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=native source presence only, existing whole-run fallback retains assumed admission and call timing. The combat write is engine-native, so no script grounds it and the pointer names the overland arm instead; pointer=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS
     ...(isWarlord ? [statStep({ id: 'fieryFury:cast', phase: 'buffs', ...write('fieryFury') })] : []),
   ];
 }
@@ -3132,7 +3129,7 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
     // field there since Temporal Twist's and Hierophany's clears became chain steps, so the
     // Planewalking mark needs a positioned write to land in on both paths. Native execution clears
     // the mark (`castMarks`) and reaches the same step through its admitted handler.
-    // PROVENANCE[teleporting:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the native permanent flag store and full admission boundary remain bounded by F272.5; pointer=Reference docs/F279.4.migration-plan.md
+    // PROVENANCE[teleporting:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the native permanent flag store and full admission boundary remain bounded by F272.5; pointer=Reference docs/Script source/Warlord 1.5.12.9/spells.ini
     ...(isWarlord ? [statStep({ id: 'teleporting:cast', phase: 'buffs', sourceId: 'teleporting',
       sourceLabel: 'Planewalking', writes: ['teleporting'],
       when: () => !!cast.teleporting,
@@ -3995,8 +3992,8 @@ function outlanderCombatSoldierAt(u, runCtx, reform) {
     && (!u.mechanical || !!u.armorclad);
 }
 
-// DOS unit-type table +0x0D, all three versioned executables; raw row joins are
-// recorded in Reference docs/F279.3b.holy-weapon-pilot.md. The input vocabulary is
+// DOS unit-type table +0x0D, all three versioned executables (table layout and race byte:
+// Reference docs/MoM binary analysis.md, unit-type table). The input vocabulary is
 // preserved by parse_tweaker_unit_data.py. An unnamed/custom race has no byte.
 const DOS_RACE_BYTES = Object.freeze({ Barbarian: 0, Beastmen: 1, 'Dark Elf': 2,
   Draconian: 3, Dwarven: 4, Gnoll: 5, Halfling: 6, 'High Elf': 7, 'High Men': 8,

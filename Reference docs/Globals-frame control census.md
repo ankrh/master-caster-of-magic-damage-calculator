@@ -24,7 +24,7 @@ tactical roles: a unit of the city-defending army can be the clicking unit.
   `wallOfFire`, `warpReality`, `chaosConjunction`, `hurricane`, `chaosSurge`, `nodeAura`,
   `poxHost`, `rangedCheck`, `rangedDist`.
 
-Version abbreviations as in [Stat derivation control census](Stat%20derivation%20control%20census.md).
+Version abbreviations: **131** = MoM 1.31 (`mom_1.31`), **160** = MoM CP 1.60 (`mom_cp_1.60.00`), **C1** = CoM 6.08 (`com_6.08`), **C2** = CoM2 1.05.11 (`com2_1.05.11`), **W** = Warlord 1.5.12.9 (`com2_warlord_1.5.12.9`).
 
 ## Controls the rule moves
 

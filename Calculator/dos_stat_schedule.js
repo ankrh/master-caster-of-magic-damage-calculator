@@ -1,5 +1,4 @@
 // DOS invocation positions for the source steps already represented by the calculator.
-// F277.1's complete 50/37-key census is a classification, not cast admission coverage.
 // Future cast migrations supply source masks; this module never treats a request as a flag.
 // A string names the carrier in UNIT_ENCHANTMENT_FIELDS, the one home for its DOS
 // mask and version scope. Numeric entries are schedule-only sources not in that map yet.

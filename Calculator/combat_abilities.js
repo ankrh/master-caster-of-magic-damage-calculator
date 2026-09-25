@@ -345,8 +345,7 @@ function supremeLightActiveForUnit(abilities, unitType, version, rangedContext =
 // record rather than a unit-type token (G05.D). `Caster.exe` tests `if U.Fantastic`, the flag.
 // CoM 1 tests `bu->race >= RACE_FIRST_FANTASTIC` (com1:0x8F27F) — a **race-byte** compare, so a
 // realm race carrying a cleared Fantastic bit is admitted and a Fantastic bit over a mundane race
-// is not, neither of which the token can express. `Reference docs/F277.3.dos-stat-schedule.md`
-// records the same reading. Until G05.D the CoM 1 rule lived only in `dos_stat_schedule.js`'s
+// is not, neither of which the token can express. Until G05.D the CoM 1 rule lived only in `dos_stat_schedule.js`'s
 // per-step override, so the flat composer answered CoM 1 with the modern rule and the two paths
 // disagreed on exactly those two records; the rule has one home now.
 // PROVENANCE[survivalInstinctEligibility]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:10:392fb79051e1dfb503869c27 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:9:b1ed625810a6547724965296

@@ -57,7 +57,7 @@ CB:52-286). The port keeps one JS table per record family. Resolve these before 
 | Shatter (class 16) | CB:1764-1800 (A32) | admission and store reconstructed; continuation for record 88 unconfirmed (G4) | |
 | Warp Creature | CB:6354-6800 ([F250.3 warp](DOS%20reconstructed/F250.3.warp.evidence.md)) | machine notation; the named binding depends on the runtime index | The marked mask replaces the random pick (ruling) |
 | Haste | CB:8088 (F313.D) | reconstructed | Sets `Combat_Effects` 0x0800 |
-| combat unit-enchantment writer (class 1/15) | CB:7522 (F272.3, P1.3) | reconstructed for Holy Weapon and the elemental records | Writes B. The MoM continuation rebuilds the target ([P1.1](DOS%20reconstructed/P1.1.evidence.md)) |
+| combat unit-enchantment writer (class 1/15) | CB:7522 (F272.3-source, P1.3) | reconstructed for Holy Weapon and the elemental records | Writes B. The MoM continuation rebuilds the target ([P1.1](DOS%20reconstructed/P1.1.evidence.md)) |
 | combat enchantments (Prayer, High Prayer, Black Prayer, Metal Fires, True Light, Darkness, Warp Reality, Mass Invisibility, Blur) | readers at UC:3425-3530, UC:3681-3730 and [MoM binary analysis](MoM%20binary%20analysis.md):1808-1830 | store and continuation not located (G2) | Interim: D2 |
 | Animate Dead, Raise Dead | — | not located (TASKS C05.b.D, C05.d.D) | Blocked |
 | attack routines | `BU_AttackTarget` CB:4208, `BU_ProcessAttack` CB:4624, `Battle_Unit_Defense_Special` CB:2828, `Combat_Effective_Resistance` CB:2572, `Battle_Unit_Attack_Immunities` CB:2648, `Battle_Unit_Attack_Magic_Realm` CB:2701, `BU_CauseFear` CB:2787, `Check_Wall_Of_Fire_Attack` CB:3066, `BU_ApplyDamage` CB:3296, `Battle_Unit_Heal` CB:3438 | reconstructed (R6.2*) | §2 |
@@ -198,7 +198,6 @@ D5 fixes when this happens.
 | instruments | `tools/derivation_equivalence.js`, `derivation_equivalence_diff.js`, `bench_derive_unit_stats.js`, `ability_read_census.js` |
 | unit-check families | See the TESTS.md proposals |
 | PROVENANCE entries of deleted code | Removed by `tools/rebind_provenance_anchors.js --write` |
-| reference docs of the abandoned mechanism | `F279.2.*`, `F279.3a.*`, `F279.3b.*`, `F279.3c.*`, `F279.4.migration-plan.md`, `F277.3.*` and the censuses, all deleted by TASKS F392. `Agent vocabulary.md` stays; F396 revises it for the port |
 
 | Kept | Why |
 |---|---|
@@ -234,7 +233,7 @@ These are recommendations; the user decides. They were applied to `TASKS.md` on 
 |---|---|
 | **Replaced** (they serve the abandoned mechanism): delete at cutover | F279.5a, F279.5b1–b22, F279.5c1–c29, F279.5d, E01, E02.c, B01.Dh, B01.Mh, B02.Dh, B02.Mh, B03.Dh, B04.Dh, B04.Mh, T07.Dh, T07.Mh, H01.a–e, F257.3, F389, F356, F305, F240, F182, F297, F298, F336 (its origin-form half), F159.1–4, F129, F284.1, F284.2 |
 | **Absorbed** (their finding becomes acceptance for the port row of that version) | DOS: C01.a.D, C01.b.D, C01.c.D, C04.b.D, C04.c.D, C07.c.D, C07.d.D, F330, F331, F384. CoM 1: F230, F300, F301. Modern: C13.a–c, C05.c.M, C05.d.M, F372, F375, F376, F352–F355, F357, F358–F367, F373, F280, F283, F285, F286, F295, F296, F299, F362, F386 |
-| **Standing** | source gaps C05.b.D, C05.d.D; evidence rows F307, F344, F349, F363, F387, F290–F292, F345, F385; combat rows F226.2, F229, F233, F215.1, F153, T8.1–T8.5; UI rows F318, F321, F334, F335, F269, F270, F278, F140, F151, F128, F146, F378–F383, F388; F41.1–F41.4, M3; Q1, Q2, Q6, Q8, Q12, Q19, Q21, Q26; H1, H2; T15, F115, F238, F265; F147 (paused) |
+| **Standing** | source gaps C05.b.D, C05.d.D; evidence rows F307, F344, F349, F363, F387, F290–F292, F345, F385; combat rows F226.2, F229, F233, F215.1, F153, T8.1–T8.5; UI rows F318, F321, F334, F335, F269, F270, F278, F140, F151, F128, F146, F378–F383; F41.1–F41.4, M3; Q1, Q2, Q6, Q8, Q12, Q19, Q21, Q26; H1, H2; T15, F115, F238, F265; F147 (paused) |
 
 ## 7. Controls mapped to engine state, MoM 1.31
 

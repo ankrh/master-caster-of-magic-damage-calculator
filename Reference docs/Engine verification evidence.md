@@ -200,7 +200,7 @@ Death Touch and unconditionally writes melee value 0 (`UnitCalcPre.CAS!NOINNERPO
 uses melee flags, both spell-specific placements fire on melee and Thrown only. The contradictory
 manual/helptext statement is retained in `Source discrepancies.md`.
 
-Evidence: `Touch attack trigger matrix.md`; `Caster binary/CoM2 binary - combat flow.md`,
+Evidence: `Caster binary/Combat.ApplyAttack.pas` (R5.2c); `Caster binary/CoM2 binary - combat flow.md`,
 *ApplyAttack riders, damage loop and result routing*.
 
 ### D21. Level bonuses for gazes — resolved 2026-08-10
