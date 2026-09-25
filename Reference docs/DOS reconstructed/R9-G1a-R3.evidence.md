@@ -1,12 +1,11 @@
 # R9-G1a-R3 — CoM 1 Zombies type-table binding
 
-The merged source-shaped binding is in `unitcalc.c`. This item locates CoM 1's full
+The source-shaped binding is in `unitcalc.c`. This item locates CoM 1's full
 `unit_types` record base and stride, binds only type `0xAE` Zombies' `Abilities` word, and
-connects that word to the already reconstructed full-word copy in `BU_Construct`. Calculator
-behavior and calculator provenance promotion are outside this reconstruction.
+connects that word to the already reconstructed full-word copy in `BU_Construct`.
 
 The executable hash was checked against the canonical value in `MoM binary analysis.md`,
-*The binaries*, before either derivation read these offsets.
+*The binaries*, before these offsets were read.
 
 ## Merged reconstruction
 
@@ -237,23 +236,11 @@ feeds it to `0x8EF02`, whose `89` opcode stores a full word to battle-unit `Abil
 This item records the source value and linkage; it does not promote `identity:zombies` or alter
 calculator behavior.
 
-## Disputed evidence scope
+## Unresolved evidence scope
 
-The review round left one scope disagreement, with no disagreement about any byte or mechanic:
-
-- Codex: “Retain only raw `[0x2AED2,0x2AED4)` (`81 00`) for the target value” and cite the
-  checked-in mapping, ability names and prior identity evidence; D1–D8 exceed a row frozen to
-  “only” the Zombies Abilities word.
-- Claude: “Restricting the read to the two target bytes is exactly the position that produced the
-  wrong record base”; the neighbouring name-pointer rows, table origin, mask-table bound and
-  selected strings are the minimum evidence that independently locates the row and distinguishes
-  the full base from the stat-payload base.
-
-The union is retained above with every opened data extent ledgered. Q26 records the unresolved
-scope/representation choice. It does not affect the three merged findings.
-
-## Provenance
-
-Verified: Claude 2026-08-09; Codex 2026-08-09, independent. Both derivations were subsequently
-reviewed byte-for-byte. The sole surviving review dispute concerns evidence extent selection,
-not the executable result.
+Open question, with no disagreement about any byte or mechanic: should the evidence retain only
+raw `[0x2AED2,0x2AED4)` (`81 00`) for the target value, citing the checked-in mapping, ability
+names and prior identity evidence, or also D1–D8 — the neighbouring name-pointer rows, table
+origin, mask-table bound and selected strings that independently locate the row and distinguish
+the full base from the stat-payload base? The union is retained above with every opened data
+extent ledgered. The choice does not affect the three findings.

@@ -34,7 +34,7 @@ vocabulary matches.
 | `P1.1.evidence.md` | Shared DOS cast-exit calls and CoM's connection to existing aggregation/rebuild source |
 | `P1.3.evidence.md` | DOS Holy Weapon local admission, current record/carrier reads and conditional common-return joins; source and flow diagram |
 | `F272.3-source.evidence.md` | Class-1 elemental spell records and human target-type producer binding; reuses P1.3 admission and class-1/15 writer |
-| `F309.1.type-byte-reads.evidence.md` | Every `_UNITS[].type` read by kind, what a custom CoM 1 card answers each with, and the bounded residue of roster rows it cannot be; the evidence behind F309's choice, which `TASKS.md` records |
+| `F309.1.type-byte-reads.evidence.md` | Every `_UNITS[].type` read by kind, what a custom CoM 1 card answers each with, and the bounded residue of roster rows it cannot be; the evidence behind the derived-predicate decision |
 
 The `.c` files are shared across items and grow as items land. Reconstruction bodies go in the
 `.c`; ledgers and prose go in the evidence markdown.

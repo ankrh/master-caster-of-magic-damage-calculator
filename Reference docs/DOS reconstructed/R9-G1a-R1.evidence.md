@@ -1,8 +1,8 @@
-# R9-G1a-R1 merged evidence — `BU_UnitLoadToBattle`
+# R9-G1a-R1 evidence — `BU_UnitLoadToBattle`
 
 Complete reconstruction of the overlay-98 routine identified by the ReMoM orientation name
 `BU_UnitLoadToBattle__SEGRAX` (`WZD o98p15`) over the half-open extent
-`[0x75C69, 0x75D93)` in all three pinned DOS builds. The merged source-shaped body is in
+`[0x75C69, 0x75D93)` in all three pinned DOS builds. The source-shaped body is in
 `combat.c`.
 
 ## Provenance and binary identity
@@ -17,11 +17,6 @@ The extent comes from overlay table entry 98: exported offset `0x17C9` resolves 
 and the next entry, `0x18F3`, resolves to `0x75D93`. Every build begins `55 8B EC` and ends in
 `CB` at `0x75D92`. CP's reachable count excludes the patched residue skipped by
 `0x75D1B: EB 67`; a linear sweep reports 122 instructions because it decodes that residue.
-
-Verified independently by Claude and Codex on 2026-08-09, followed by reciprocal byte review.
-Both agents accepted and incorporated the four review corrections: the 1.31 `bufpi` value, CP's
-reachable final call, the record-write counts, and removal of an out-of-scope caller survey.
-No disagreement survived review.
 
 ## Interface and build shape
 
@@ -249,7 +244,7 @@ not established by this extent and is deliberately not mislabeled as Flying.
 - state writes omitted: 0
 - disputed items: none
 
-Verifier commands (run against the merged evidence and `combat.c`):
+Verifier commands (run against this evidence and `combat.c`):
 
 ```text
 python tools/verify_dos_derivation.py <mom131 WIZARDS.EXE> "Reference docs/DOS reconstructed/R9-G1a-R1.evidence.md,Reference docs/DOS reconstructed/combat.c" mom131 0x75C69 0x75D93

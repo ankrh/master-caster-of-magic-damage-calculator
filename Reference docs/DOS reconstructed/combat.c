@@ -1794,7 +1794,7 @@ static int16_t A32_apply_class_16_effect(int16_t spell_idx, int16_t battle_unit_
 
 /* ===========================================================================
  * F322 -- Weakness named loader, player admission and successful-store tail.
- * Complete byte coverage, qualifications and review record: F322.evidence.md.
+ * Complete byte coverage and qualifications: F322.evidence.md.
  * A32 above owns the resistance check and generic class-13/16 store. F250.4/P1.3
  * own the larger player-target predicate; this section projects spell 0xA2 only.
  * ======================================================================== */

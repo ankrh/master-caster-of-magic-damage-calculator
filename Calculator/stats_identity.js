@@ -2198,7 +2198,7 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // C01.D. Righteousness is a *scoped* carrier for Stone Skin's reason rather than Endurance's:
   // CoM 1 renamed the slot, so the bit means something else there. `UE_SHADOW_ATTACK` is a
   // `#define` alias of `UE_RIGHTEOUSNESS` 0x40000000 (`unitcalc.c`:61-62), recorded again as the
-  // repurposing in `R6.1a.evidence.md`:316 and `R6.1g.evidence.md`:206, so a raw-bit presence test
+  // repurposing in `R6.1a.evidence.md`:308 and `R6.1g.evidence.md`:204, so a raw-bit presence test
   // against a CoM 1 record would answer Shadow Attack's question instead of this one. The control
   // is offered on the two MoM builds alone for the same reason (`enchantments.js`, `MoM only`).
   //
@@ -2216,7 +2216,7 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // the battle mask only — `(_UNITS[bu->unit_idx].enchantments & UE_RIGHTEOUSNESS) ||
   // (bu->enchantments & UE_RIGHTEOUSNESS)`, 131:0x9A6D6..0x9A720 — while CP 1.60 folds the test
   // onto the three-carrier OR at 160:0x9A6D6, leaving 1.31's block as an unreachable orphan
-  // (`R6.2e.evidence.md`:312-360, :797). The two agree except on an *item*-sourced Righteousness,
+  // (`R6.2e.evidence.md`:308-353, :787). The two agree except on an *item*-sourced Righteousness,
   // which this calculator has no source for: hero equipment is post-MVP (CLAUDE.md), no item power
   // grants the bit outside `Apply_Item_Powers` at 131:0x8E42A (`unitcalc.c`:1442), and no card
   // states it. So the divergence is unobservable here rather than resolved.
@@ -2473,14 +2473,12 @@ function dosCombatEffectPresent(record, key) {
 // `isNormalUnitType(unitTypeAt(u))` term this replaces admitted it. `dosRaceByteForGate` is the
 // one home for that comparison (G05.D).
 //
-// **A32 says no calculator change is needed here, and this overrides that.** Its scope section
-// concludes "This confirms the calculator's existing normal-unit-plus-hero scope; no calculator
-// behavior, specification, or test change is needed" (`A32.evidence.md`:14-18). The argument it
-// rests on is that all 35 `isHero` records in the MoM 1.31 roster carry `baseFantastic: false`,
-// which shows the two formulations agree on *shipped roster records*. It does not extend to the
-// cards this calculator can build: a custom unit stating a realm race with the Fantastic flag
-// clear, and a unit a conversion gives `u.race = 'Life'`, are records no roster holds, and the two
-// formulations answer differently for both.
+// A32's hero argument is that all 35 `isHero` records in the MoM 1.31 roster carry
+// `baseFantastic: false` (`A32.evidence.md`:14-16), which shows the two formulations agree on
+// *shipped roster records*. It does not extend to the cards this calculator can build: a custom
+// unit stating a realm race with the Fantastic flag clear, and a unit a conversion gives
+// `u.race = 'Life'`, are records no roster holds, and the two formulations answer differently for
+// both.
 function dosShatterTargetClassAdmitted(record, site) {
   // Fail loud rather than defaulting, as `survivalInstinctActiveForUnit` does at the sibling race
   // gate (`combat_abilities.js`): `dosRaceByteForGate` answers `-1` for an absent race, which this
@@ -2493,7 +2491,7 @@ function dosShatterTargetClassAdmitted(record, site) {
   // The literal 15 is `RACE_FIRST_FANTASTIC` (`combat.c`:143, with :143-152 enumerating the
   // 0x10..0x15 realms above it), spelled as the two existing `dosRaceByteForGate` gates spell it.
   // The engine's human compare is **signed** - `(int8_t)bu->race < RACE_FIRST_FANTASTIC`, whose
-  // `JGE` A32 flags at `A32.evidence.md`:57-61, against the AI path's `(uint8_t)` - and over
+  // `JGE` A32 flags at `A32.evidence.md`:55-58, against the AI path's `(uint8_t)` - and over
   // `DOS_RACE_BYTES`' 0..21 the two widths agree, so the table's answer is the byte's answer.
   return dosRaceByteForGate(record.race, site) < 15;
 }
@@ -2787,8 +2785,8 @@ function animatedCastSteps(version, marked) {
 // the control is hidden outside MoM. `steps.js` carries the same scope for the id.
 //
 // No SPELLDAT class and no SI is recorded for Righteousness on any DOS build — a search of the
-// transcribed DOS evidence returns only the consumer sites (`R6.2d.evidence.md`:43-46,
-// `R6.2e.evidence.md`:312-360, `R6.1a.evidence.md`:316) — so C08.D's class-keyed admission cannot
+// transcribed DOS evidence returns only the consumer sites (`R6.2d.evidence.md`:42-45,
+// `R6.2e.evidence.md`:308-353, `R6.1a.evidence.md`:308) — so C08.D's class-keyed admission cannot
 // be mirrored here and the handler takes the evidenced non-class form instead, as C09.a.D, C09.b.D
 // and C09.c.D each do. That is a recorded gap rather than a derivation.
 function righteousnessCastSteps(version, marked) {
