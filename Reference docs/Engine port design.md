@@ -198,11 +198,11 @@ D5 fixes when this happens.
 | instruments | `tools/derivation_equivalence.js`, `derivation_equivalence_diff.js`, `bench_derive_unit_stats.js`, `ability_read_census.js` |
 | unit-check families | See the TESTS.md proposals |
 | PROVENANCE entries of deleted code | Removed by `tools/rebind_provenance_anchors.js --write` |
-| reference docs of the abandoned mechanism | `F279.2.*`, `F279.3a.*`, `F279.3b.*`, `F279.3c.*`, `F279.4.migration-plan.md`, `F277.3.*`, `Migration vocabulary.md`, and the "current calculator" columns of `Stat derivation control census.md` |
+| reference docs of the abandoned mechanism | `F279.2.*`, `F279.3a.*`, `F279.3b.*`, `F279.3c.*`, `F279.4.migration-plan.md`, `F277.3.*` and the censuses, all deleted by TASKS F392. `Migration vocabulary.md` stays; F396 revises it for the port |
 
 | Kept | Why |
 |---|---|
-| `Reference docs/` reconstructions, evidence and censuses (engine columns) | They are the sources of the port. The censuses stay as leads |
+| `Reference docs/` reconstructions and evidence | They are the sources of the port |
 | `units_*.js` and their generators; `Unit rosters/` | Roster data. The DOS port adds raw `unit_types` rows (G5) |
 | `engine.js`, `combat_state.js`, `combat.js`, `combat_phases.js`, `combat_special_attacks.js`, `combat_fear_and_touch.js`, `combat_effects.js` readers | Distribution machinery; readers are re-pointed to the ported attack routines |
 | `abilities.js`, `enchantments.js`, `ability_gating.js`, `data.js`, UI files | Control definitions, tooltips and gating. A tooltip is re-checked when its routine lands |
@@ -228,7 +228,7 @@ D5 fixes when this happens.
 
 ## 6. Open TASKS rows
 
-These are recommendations; the user decides.
+These are recommendations; the user decides. They were applied to `TASKS.md` on 2026-09-26.
 
 | Disposition | Rows |
 |---|---|
