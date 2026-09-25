@@ -106,13 +106,6 @@ requests run. Selected cast-origin effects are requests, not preloaded record fl
 starting-state convention, not an inferred cast history.
 
 Document: CLAUDE.md
-Section: Rulings — new bullet after "A spell that can be cast in combat but not overland is modelled as a combat cast."
-Change: addition
-Text:
-A spell that can also be cast overland is modelled as an overland cast, stored on the
-persistent unit record before the combat loads.
-
-Document: CLAUDE.md
 Section: Architecture — new paragraph after "Fail-loud on out-of-range values. …"
 Change: addition
 Text:

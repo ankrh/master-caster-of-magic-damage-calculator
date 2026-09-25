@@ -85,6 +85,8 @@ Where the calculator cannot know what happened before the click, these rulings d
   are modelled exactly, and resistance granted or imposed by a landed effect still modifies the
   stat.
 - A spell that can be cast in combat but not overland is modelled as a combat cast.
+- A spell that can also be cast overland is modelled as an overland cast, stored on the
+  persistent unit record before the combat loads.
 - The battle is tactical combat: an engine or script test of whether it is, is taken as true.
 - Doom Mastery is absent: an engine or script test of whether a wizard has it is taken as false.
 - A `.CAS` `IF` condition whose brackets do not balance is read as its author evidently intended:
