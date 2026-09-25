@@ -305,8 +305,7 @@ function matrixGlobalValue(key) {
 // the next and stays readable. The card needs no such filter because `applyVersionGating`
 // (`card_state.js`) clears version-hidden controls, and a cleared checkbox reads unchecked; the
 // matrix has no equivalent cleaning step, and inheriting the card's assumption without its
-// cleaning is how a Warlord-only `enemyEyeOfHeaven` reached DOS matrix runs against INV-2
-// (F258.1).
+// cleaning is how a Warlord-only `enemyEyeOfHeaven` reached DOS matrix runs against INV-2.
 //
 // `abilityValueIsActive` is the card's own predicate, so routing through it also makes the two
 // views agree on what "active" means rather than restating it a third time.

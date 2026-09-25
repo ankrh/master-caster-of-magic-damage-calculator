@@ -1634,12 +1634,12 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // Eye of Heaven switches a gaze off: `UnitCalc.CAS!IMMUNETOROT!+7 ", is also shut off gaze attack of opponent :"` zeroes
   // `SStoningGaze`/`SDeathGaze`/`SDoomGaze`, and it is the only write of those three fields in the
   // shipped Warlord script set — a search result over that set, not a claim about the DOS
-  // binaries, where whether some differently named effect suppresses a gaze is open (F258.1 §3.3).
+  // binaries, where whether some differently named effect suppresses a gaze is open.
   //
   // Warlord only, and the version test is this read's own. `CGEyeOfHeaven` is combat global 21
   // (`MASTER.CAS~"CGEyeOfHeaven = 21"`), a Warlord addition implemented as a *scripted* combat
   // global; the DOS builds have no script system for one to live in and none of the three names
-  // the enchantment anywhere, and neither does the CoM2 1.05.11 base script set (F258.1). The
+  // the enchantment anywhere, and neither does the CoM2 1.05.11 base script set. The
   // other two `eyeOfHeaven` reads in the calculation layer already carry the test
   // (`stats_sequence.js`, `stats_identity.js`); this one did not, and a Warlord matrix row
   // surviving a version switch reached DOS runs through it (F258).

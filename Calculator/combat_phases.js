@@ -1059,7 +1059,8 @@ function buildAttackerGazePhase(active, params) {
       // writes `local_damage[2]` (`combat.c:4419`), so it rides the touch channel with its own
       // bucket and its own histogram while the physical component, the doom damage and the
       // death kill stay on the base as regular damage. The two loops are still counted over
-      // the same unreduced `tAlive` — nothing between them reduces `Cur_Figures` (F225.1) —
+      // the same unreduced `tAlive` — nothing between them reduces `Cur_Figures`
+      // (`combat.c`, `BU_ProcessAttack`) —
       // which is why this is not sequenced the way the modern arm above is.
       let dist = buildGazeDist(a, b, sAlive, tAlive, cap, 0, aDeathGazeFailP, aGazeDoomStrP, bDefForGaze, bInvulnBonus, bBlurChance, blurBuggy,
         isCoM2 ? woundedTopFigHP(cap, b.hp) : undefined, bBlackSleep, bToBlockVsAAll, aMinDamageFromHits, sAlive);

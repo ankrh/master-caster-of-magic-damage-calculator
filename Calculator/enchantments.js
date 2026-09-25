@@ -109,7 +109,7 @@ const ENCHANTMENT_DEFS = [
   { key: 'lavaSmelterFieryBlade', label: 'Lava Smelter: Fiery Blade', type: 'bool', group: 'Enchantments', subgroup: 'Warlord only', tooltip: 'Versions: Warlord\nPermanent Adamantium + Crysx grant.\n+3 melee, +2 Missile/Thrown, and bypasses Weapon Immunity.\nDoes not stack corresponding bonuses with Flame Blade.' },
   { key: 'godsPlayDices', label: 'Gods Play Dices: Resistance', type: 'num', min: -2, max: 2, signed: true, match: 'GodsPlayDices', group: 'Enchantments', subgroup: 'Warlord only', tooltip: 'Versions: Warlord\nEnter the Resistance modifier rolled for this unit at combat start.\nInteger from −2 to +2.' },
   // The four wizard retorts the Marionette ascension tail reads that do not already have a
-  // control (F257.1, `Reference docs/Caster binary/F257.1 Marionette retort tail.md`). Each
+  // control (`Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS`). Each
   // states a property of the *owning wizard*, the shape `guardian`, `tactician`, `artificer`,
   // `channeler` and `marionetteConjurer` already take. The tail's fifth retort is Artificer,
   // whose existing control is reused: one wizard fact, one control (`CLAUDE.md`, single source

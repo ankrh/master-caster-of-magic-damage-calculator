@@ -23,7 +23,6 @@ vocabulary matches.
 | `spelldat.c` | Source-shaped `SPELLDAT.LBX` records materialized by dedicated table-reconstruction items |
 | `<ID>.evidence.md` | One item's coverage ledgers, counts, findings and any `disputed` rows |
 | `R6.version-differences.md` | Merged three-build difference index and overlay-aware call closure |
-| `F250.3.reconciliation.md` | DOS cast-store coverage and remaining claims; routes to the Mind Storm/combat True Sight, Warp and overland True Sight writer evidence |
 | `F250.4.dos.evidence.md` | Player-target Vertigo/Mind Storm Illusion refusal; bounded `combat.c` splice |
 | `F324.evidence.md` | Vertigo record 53 live binding, complete named player admission/refusal and immediate successful-store continuation |
 | `F325.evidence.md` | Mind Storm record 67 live binding, two-stage player admission/refusal, class-14 store and version-specific recalculation continuation |
@@ -33,7 +32,6 @@ vocabulary matches.
 | `F329.evidence.md` | CoM 1 Blood Lust record 179 binding, player admission, battle store, battlefield-delta consumer, persistent Undead mutation and immediate package |
 | `F313.D.evidence.md` | Haste records 70/70/77 binding, three-build player admission, `Combat_Effects` store, CP `+0x07` doubling and post-store continuation |
 | `P1.1.evidence.md` | Shared DOS cast-exit calls and CoM's connection to existing aggregation/rebuild source |
-| `P1.2.packet.md` | DOS Holy Weapon human-admission packet inventory and known-source subtraction |
 | `P1.3.evidence.md` | DOS Holy Weapon local admission, current record/carrier reads and conditional common-return joins; source and flow diagram |
 | `F272.3-source.evidence.md` | Class-1 elemental spell records and human target-type producer binding; reuses P1.3 admission and class-1/15 writer |
 | `F309.1.type-byte-reads.evidence.md` | Every `_UNITS[].type` read by kind, what a custom CoM 1 card answers each with, and the bounded residue of roster rows it cannot be; the evidence behind F309's choice, which `TASKS.md` records |

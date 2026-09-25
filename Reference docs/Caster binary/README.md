@@ -183,7 +183,6 @@ review gates exist only in `Calculator/BACKLOG.md`.
 | R5.2f | [`Combat.DamageHandling.pas`](./Combat.DamageHandling.pas); [`Combat.DamageHandling.R5.2f.evidence.md`](./Combat.DamageHandling.R5.2f.evidence.md) | Damage accumulation, healing, living/top-figure and damage-dealing routines; five ledgers and review provenance |
 | R5.2g | [`Spells.DamageSpells.pas`](./Spells.DamageSpells.pas); [`Spells.DamageSpells.R5.2g.evidence.md`](./Spells.DamageSpells.R5.2g.evidence.md) | `DamageSpell` and `FirewallEffect`; reciprocal review corrected the non-area spill to a pre-tested repeated loop, while the whole-routine ledger remained unchanged |
 | R5.2h | [`Combat.AttackAndWallHelpers.pas`](./Combat.AttackAndWallHelpers.pas); [`Combat.AttackAndWallHelpers.R5.2h.evidence.md`](./Combat.AttackAndWallHelpers.R5.2h.evidence.md) | Attack-flag, missile-classification, flying-eligibility and wall-helper extents; review provenance includes the corrected `mergeflags` labels |
-| R5.2i | [`Combat.CallClosure.R5.2i.audit.md`](./Combat.CallClosure.R5.2i.audit.md) | Classification of all semantic callees behind R5.2a–h and the derivation scope assigned to R5.2j–R5.2l |
 | R5.2j | [`Spells.DamageSpells.pas`](./Spells.DamageSpells.pas); [`Spells.ApplyDamageSpell.R5.2j.evidence.md`](./Spells.ApplyDamageSpell.R5.2j.evidence.md) | `ApplyDamageSpell` category adjustment, dealing, spell-specific state flow and off-combat death routing |
 | R5.2k | [`Combat.CallClosureHelpers.pas`](./Combat.CallClosureHelpers.pas); [`Combat.CallClosureHelpers.R5.2k.evidence.md`](./Combat.CallClosureHelpers.R5.2k.evidence.md) | Six resistance, spell, damage, distance, Blur-side and healing helpers |
 | R5.2l | [`Combat.AttackAndWallHelpers.pas`](./Combat.AttackAndWallHelpers.pas); [`Combat.WallStateMapping.R5.2l.evidence.md`](./Combat.WallStateMapping.R5.2l.evidence.md) | `ctws` 12-slot wall-perimeter mapping and `SetWallState` |
@@ -213,8 +212,7 @@ route to its known tail and establish overland recalculation before the script/c
 [Evidence](F250.4.modern.evidence.md), [reconstruction](F250.4.modern.reconstruction.md).
 The Illusion-key writer
 and conditional player/animation paths join the existing effect-entry refusal. Earlier
-admission, runtime loading and animation scheduling remain external. The
-[script reconciliation](F250.4.script-reconciliation.md) routes Warlord grants and DOS evidence.
+admission, runtime loading and animation scheduling remain external.
 
 ## P2.1 Holy Weapon admission and animation links
 

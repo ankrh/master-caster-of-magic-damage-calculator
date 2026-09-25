@@ -410,7 +410,7 @@ function buildGazeDist(atk, def, atkAlive, defAlive, defRemHP, stoningFail, deat
   // (`total / bu->hits`, 0x8747E) and clamps only in overkill (0x874D3), so the second charge
   // raises expected kills across the normal range too. The joint per-figure probability this
   // replaced was true of the figure count and false of the damage record, which is what the
-  // calculator publishes (`Reference docs/DOS reconstructed/F225.1 gaze kill adjudication.md`).
+  // calculator publishes (`Reference docs/DOS reconstructed/combat.c`, `BU_ProcessAttack`).
   //
   // A modern gaze is its own `ApplyAttack` call and passes one of the two as 0, so this
   // degenerates to a single kill roll there. The DOS caller passes `stoningFail` as 0 and

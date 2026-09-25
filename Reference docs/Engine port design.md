@@ -3,8 +3,8 @@
 Reference tier. This is the target shape of the calculator after the break from the flat path,
 with MoM 1.31 built first. Measurements were taken at `ba09f4a`. UC is
 `DOS reconstructed/unitcalc.c` and CB is `DOS reconstructed/combat.c`. P, I and B stand for the
-permanent `_UNITS[].enchantments`, the battle unit's `item_enchantments` and its `enchantments`
-([P8.1](DOS%20reconstructed/P8.1.mom131-specials-calls.md)). Open decisions D1–D5 are listed at
+permanent `_UNITS[].enchantments`, the battle unit's `item_enchantments` and its `enchantments`.
+Open decisions D1–D5 are listed at
 the end. Where the design depends on one, it names it.
 
 ## 1. MoM 1.31 target
@@ -175,7 +175,7 @@ routines. They differ in INI data and scripts.
 - **Records:** `unitT` (`Script source/CAS reference/Typedec.pas`:161), `BaseUnits`/`Units` (:336),
   `WizardT` (:47), `CombatdataT` (:372).
 - **Routines:** `RecalculateUnits` and its callees (`Caster binary/Units.RecalculateUnits.pas`:61-70);
-  `ValidUnitSpellTarget` ([F254.1](Caster%20binary/F254.1%20Discipline%20eligibility.md):48);
+  `ValidUnitSpellTarget` ([F264.1](Caster%20binary/F264.1.evidence.md));
   `CombatSpellEffect` (`F250.2.combat.reconstruction.md`); `CombatSummonUnit`; `ApplyAttack` and
   its helpers.
 - **Scripts:** each version's `.CAS` labels on the modelled path are ported by hand, one function

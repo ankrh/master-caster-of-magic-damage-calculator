@@ -1565,7 +1565,7 @@ function markedImmunitySteps(version, marked) {
 // `debuffs` step, so the answer is a positioned read rather than a projection of the finished set.
 // `eyeOfHeaven` stays a captured nonRecord input in this implementation. Warlord UnitCalcPre
 // grants current True Sight at the early recalculation hook, under the owning wizard's combat
-// global test (F250.4.script-reconciliation.md). That grant does not establish this pre-cast
+// global test (`UnitCalcPre.CAS!ENDOFCOMBAT!`). That grant does not establish this pre-cast
 // shortcut's timing. F250.4 maps the local player-path guards separately; no other version
 // receives this Eye of Heaven shortcut here.
 // STAT-FORMULA[curseImmunityRefusal]
@@ -1599,7 +1599,6 @@ function curseRefusedByImmunity(record, key, version, eyeOfHeaven) {
 // destination; the remaining keys use the scalar cast helper. Immunity refusal is asked at
 // the cast rank. A32 reconstructs the generic DOS battle Combat_Effects store; modern casts
 // write BaseUnits combat flags, copied and aggregated by recalculation.
-// F250.3.reconciliation.md maps DOS consumers/stores and qualifies named runtime bindings.
 // The refusal mechanism has its own VERIFIED anchor; named admission is a separate claim.
 //
 // `marked` is the marked half alone. Innate-only cases in `runMarkedDebuffPhaseChecks`
@@ -1933,7 +1932,7 @@ function curseCastSteps(version, marked, eyeOfHeaven, handlerAdmits = false) {
     // at it on both execution paths: the flat placement has no admission of its own, and the cast
     // path's handler calls the same predicate at the same rank, so the two cannot answer
     // differently.
-    // PROVENANCE[shatter:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=both halves are located now. A32 binds SPELLDAT record 88's class byte 0x10 and effect word 0x00000010 to the generic class-13/16 resolver's OR into BATTLE_UNIT.Combat_Effects at 131:0x822E5 160:= com1:= (combat.c:1780), and the DOS consumer reads the same bit at 131:0x90AD1 160:0x90AD1 com1:0x907DC. On the modern side spells.ini [88] base / [272] Warlord give EnchantmentID=11 and CastingLocation=255, F250.2 establishes the BaseUnits.CombatEnchantmentFlags store and the recalculation that aggregates it, and Units.RecalculateUnits.pas:2341 is the consumer. What remains unverified is the assumption every debuffs cast step makes, that the card's mark is evidence the cast landed, which CLAUDE.md states as a deliberate deviation rather than a source gap. See Reference docs/DOS reconstructed/F250.3.reconciliation.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
+    // PROVENANCE[shatter:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=both halves are located now. A32 binds SPELLDAT record 88's class byte 0x10 and effect word 0x00000010 to the generic class-13/16 resolver's OR into BATTLE_UNIT.Combat_Effects at 131:0x822E5 160:= com1:= (combat.c:1780), and the DOS consumer reads the same bit at 131:0x90AD1 160:0x90AD1 com1:0x907DC. On the modern side spells.ini [88] base / [272] Warlord give EnchantmentID=11 and CastingLocation=255, F250.2 establishes the BaseUnits.CombatEnchantmentFlags store and the recalculation that aggregates it, and Units.RecalculateUnits.pas:2341 is the consumer. What remains unverified is the assumption every debuffs cast step makes, that the card's mark is evidence the cast landed, which CLAUDE.md states as a deliberate deviation rather than a source gap. See Reference docs/DOS reconstructed/A32.evidence.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
     statStep({ id: 'shatter:cast', phase: 'debuffs',
       ...(dos ? dosShatterCastBody(version, marked, eyeOfHeaven)
         : modernShatterCastBody(version, marked, eyeOfHeaven, handlerAdmits)) }),
@@ -1963,7 +1962,7 @@ function curseCastSteps(version, marked, eyeOfHeaven, handlerAdmits = false) {
       ...(dos ? dosMindStormCastBody(version, marked, eyeOfHeaven)
         : modernC03CurseCastBody('mindStorm', version, marked, eyeOfHeaven, handlerAdmits)) }),
     // The Warlord Conjuring Pact script writes current hit/block stats, not a nausea flag.
-    // PROVENANCE[nausea:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=F250.4 identifies Conjuring Pact [343], EncConjuringPact94 and NonMagic=True. UnitCalcPre reads its base combat flag, tests current Fantastic and writes current hit/block stats for nonfantastic units. This synthetic permanent nausea flag and its Magic Immunity refusal are not those source operations. Complete Conjuring Pact admission remains separate from the known script effect.; pointer=Reference docs/Caster binary/F250.4.script-reconciliation.md
+    // PROVENANCE[nausea:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=F250.4 identifies Conjuring Pact [343], EncConjuringPact94 and NonMagic=True. UnitCalcPre reads its base combat flag, tests current Fantastic and writes current hit/block stats for nonfantastic units. This synthetic permanent nausea flag and its Magic Immunity refusal are not those source operations. Complete Conjuring Pact admission remains separate from the known script effect.; pointer=Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS
     ...(isWarlord ? [statStep({ id: 'nausea:cast', phase: 'debuffs', ...cast('nausea') })] : []),
   ];
 }
@@ -2008,8 +2007,8 @@ function curseCastSteps(version, marked, eyeOfHeaven, handlerAdmits = false) {
 // `rebuild`, which are not casts. F244.3g positioned all thirty-nine of those grants as steps, so
 // no preparation helper writes these ability keys. The marked half is the card's own
 // `ENCHANTMENT_DEFS` reading, which no transform touches.
-// **The Discipline cast's target gate** (F254.2), from
-// `Reference docs/Caster binary/F254.1 Discipline eligibility.md`.
+// **The Discipline cast's target gate** (F254.2), from `@Spelltargeting@ValidUnitSpellTarget`
+// (`Reference docs/Caster binary/F264.1.evidence.md`).
 //
 // The exclusion both tooltips used to claim is a spell-*targeting* rule and not an effect rule.
 // `Reference docs/Caster binary/Units.RecalculateUnits.pas` applies Discipline's whole stat package
@@ -3114,7 +3113,7 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
       writes: ['EnchantmentFlags'], recordValues: true,
       when: () => !!cast.revenant,
       apply: u => { u.EnchantmentFlags.EncUndead = true; } })] : []),
-    // PROVENANCE[trueSight:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F250.2 establishes BaseUnits combat and overland-layer stores consistent with modern True Sight index 41. See Reference docs/Caster binary/F250.2.overland-store.evidence.md. Modern local group/index assignments and combat/overland continuation order are known. Runtime installation, full admission and flag-layer/pass equivalence remain open. See Reference docs/Caster binary/F250.2.truesight-continuation.evidence.md. DOS F250.3 reconstructs distinct battle-enchantment and overland _UNITS.enchantments writers, including the conditional CoM1 Status clear. Named runtime binding, enclosing timing and full-pass equivalence remain conditional. See Reference docs/DOS reconstructed/F250.3.reconciliation.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
+    // PROVENANCE[trueSight:cast]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; gap=F250.2 establishes BaseUnits combat and overland-layer stores consistent with modern True Sight index 41. See Reference docs/Caster binary/F250.2.overland-store.evidence.md. Modern local group/index assignments and combat/overland continuation order are known. Runtime installation, full admission and flag-layer/pass equivalence remain open. See Reference docs/Caster binary/F250.2.truesight-continuation.evidence.md. DOS F250.3 reconstructs distinct battle-enchantment and overland _UNITS.enchantments writers, including the conditional CoM1 Status clear. Named runtime binding, enclosing timing and full-pass equivalence remain conditional. See Reference docs/DOS reconstructed/F250.3.mind-truesight.evidence.md and Reference docs/DOS reconstructed/F250.3.overland.evidence.md.; pointer=Reference docs/Caster binary/F250.2.combat.evidence.md
     statStep({ id: 'trueSight:cast', phase: 'buffs', sourceId: 'trueSight', sourceLabel: 'True Sight',
       writes: [useNativeCarriers ? (isCoM2 ? 'CombatEnchantmentFlags' : 'enchantments') : 'trueSight'],
       ...(useNativeCarriers ? { recordValues: true } : {}),
@@ -3155,13 +3154,13 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
         if (!isCoM2) { u.resistMagic = true; return; }
         u.CombatEnchantmentFlags[UNIT_ENCHANTMENT_FIELDS.resistMagic.modern] = true;
       } }),
-    // PROVENANCE[discipline:cast]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=Warlord does reconstruct a Tactical Drill cast writing the permanent flag, at `OLSpell.CAS!NOPERMENCHANT!-5 "SETENCHANTMENTFLAG(TU,EncDiscipline,1,1)"`, and `Reference docs/Caster binary/Units.RecalculateUnits.pas` reconstructs the modern aggregation the value is read through. Neither covers this step's claim. The script write stands behind the Tattoo Magic research gate at `OLSpell.CAS!NOPERMENCHANT!-74 "IF (SPELLSTATE(W,STattooMagic)<>2) THEN { GOTO"` while the step is unconditional, base CoM2 has no reconstructed writer of its own, and overland-versus-combat is a calculator distinction the single EncDiscipline flag does not carry, so the card states it. What is *not* left unverified is the step's target gate, `disciplineCastTargetAdmitted` above: the permanent-Fantastic refusal and base CoM2's hero refusal are read off the spell rows' SpellTypeGroup=15 and NonHero=True by `@Spelltargeting@ValidUnitSpellTarget`, stated in `Reference docs/Caster binary/F254.1 Discipline eligibility.md`; pointer=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS
+    // PROVENANCE[discipline:cast]: UNVERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; gap=Warlord does reconstruct a Tactical Drill cast writing the permanent flag, at `OLSpell.CAS!NOPERMENCHANT!-5 "SETENCHANTMENTFLAG(TU,EncDiscipline,1,1)"`, and `Reference docs/Caster binary/Units.RecalculateUnits.pas` reconstructs the modern aggregation the value is read through. Neither covers this step's claim. The script write stands behind the Tattoo Magic research gate at `OLSpell.CAS!NOPERMENCHANT!-74 "IF (SPELLSTATE(W,STattooMagic)<>2) THEN { GOTO"` while the step is unconditional, base CoM2 has no reconstructed writer of its own, and overland-versus-combat is a calculator distinction the single EncDiscipline flag does not carry, so the card states it. What is *not* left unverified is the step's target gate, `disciplineCastTargetAdmitted` above: the permanent-Fantastic refusal and base CoM2's hero refusal are read off the spell rows' SpellTypeGroup=15 and NonHero=True by `@Spelltargeting@ValidUnitSpellTarget`, stated in `Reference docs/Caster binary/F264.1.evidence.md`; pointer=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS
     ...(isCoM2 ? [statStep({ id: 'discipline:cast', phase: 'buffs',
       sourceId: 'discipline', sourceLabel: 'Discipline', writes: ['discipline'],
       when: u => (cast.discipline === 'overland' || cast.discipline === 'combat')
         && disciplineCastTargetAdmitted(u, version),
       apply: u => { u.discipline = disciplineValue(); } })] : []),
-    // PROVENANCE[rebuild:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=F250.4 confirms OLSpell clears target base overland EncRebuild then sets base generic EncRebuild for SRebuild before the nonhero package. The writer and selectors are source-present. This single flag step does not represent the overland clear or establish the enclosing target and cast/recalculation boundary.; pointer=Reference docs/Caster binary/F250.4.script-reconciliation.md
+    // PROVENANCE[rebuild:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=F250.4 confirms OLSpell clears target base overland EncRebuild then sets base generic EncRebuild for SRebuild before the nonhero package. The writer and selectors are source-present. This single flag step does not represent the overland clear or establish the enclosing target and cast/recalculation boundary.; pointer=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS
     ...(isWarlord ? [statStep({ id: 'rebuild:cast', phase: 'buffs', ...flag('rebuild', 'Rebuild') })] : []),
     // Transmute Equipment joined them in F256.2. The block is two writes, not one, and they are
     // two steps for that reason: the permanent flag is written for every admitted target, and a
@@ -3172,7 +3171,7 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
     //
     // This retains the existing flat assumed-admission placement. The native overland
     // conversion stores below are ready for the separately qualified overland handler.
-    // PROVENANCE[transmuteEquipment:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the write itself is reconstructed: `OLSpell.CAS!NOTTRANSMUTEEQUIPMENT!-10..-9 "SETOLENCHANTMENTFLAG(TU,EncTransmuteEquipment,1,0)" "SETENCHANTMENTFLAG(TU,EncTransmuteEquipment,1,1)"` is the Transmute Equipment cast writing the permanent flag, unconditionally and in this step's one version. What is left unverified is the same thing every buffs cast step leaves unverified - that the card's mark is evidence the cast landed - plus the target gate, which is read off the `spells.ini` [264] row's `SpellTypeGroup=15` through `@Spelltargeting@ValidUnitSpellTarget` rather than off any line of the script, and F254.1's evidence file is where that routine is reconstructed and F250 owns the promotion decision; pointer=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS
+    // PROVENANCE[transmuteEquipment:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the write itself is reconstructed: `OLSpell.CAS!NOTTRANSMUTEEQUIPMENT!-10..-9 "SETOLENCHANTMENTFLAG(TU,EncTransmuteEquipment,1,0)" "SETENCHANTMENTFLAG(TU,EncTransmuteEquipment,1,1)"` is the Transmute Equipment cast writing the permanent flag, unconditionally and in this step's one version. What is left unverified is the same thing every buffs cast step leaves unverified - that the card's mark is evidence the cast landed - plus the target gate, which is read off the `spells.ini` [264] row's `SpellTypeGroup=15` through `@Spelltargeting@ValidUnitSpellTarget` rather than off any line of the script, and `Reference docs/Caster binary/F264.1.evidence.md` is where that routine is reconstructed and F250 owns the promotion decision; pointer=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS
     ...(isWarlord ? [statStep({ id: 'transmuteEquipment:cast', phase: 'buffs',
       sourceId: 'transmuteEquipment', sourceLabel: 'Transmute Equipment',
       writes: ['EnchantmentFlags', 'OverlandEnchantmentFlags'], recordValues: true,
@@ -3252,7 +3251,7 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
     // no wizard casts it. The control states the Troll Medicineman's charge
     // (`UNITS.INI` [150] `Spellability=280`), and the file's own note is that a disabled spell
     // must also be removed from "unit spell abilities", which Warlord does not do here.
-    // PROVENANCE[berserkWarlord:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the write is the compiled generic group-1 combat store for spells.ini record [280], EnchantmentID=85, but the route that reaches it is a unit Spellability charge, and whether a charge is targeted and stored through the same ValidUnitSpellTarget ladder and store as a wizard's cast was not read (F254.1 section 7 names the same gap for the Centurion's Discipline charge). The COSpell/EnterCombat/SpellMysticSurge/UnitCalcPre lines naming EncBerserk belong to Power of Chaos, a neutral-defender buff, a Mystic Surge draw and the Chaos Boon hero grant; pointer=Reference docs/Caster binary/F254.1 Discipline eligibility.md
+    // PROVENANCE[berserkWarlord:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the write is the compiled generic group-1 combat store for spells.ini record [280], EnchantmentID=85, but the route that reaches it is a unit Spellability charge, and whether a charge is targeted and stored through the same ValidUnitSpellTarget ladder and store as a wizard's cast was not read (the same gap holds for the Centurion's Discipline charge). The COSpell/EnterCombat/SpellMysticSurge/UnitCalcPre lines naming EncBerserk belong to Power of Chaos, a neutral-defender buff, a Mystic Surge draw and the Chaos Boon hero grant; pointer=Reference docs/Caster binary/F264.1.evidence.md
     ...(isWarlord ? [statStep({ id: 'berserkWarlord:cast', phase: 'buffs',
       sourceId: 'berserkWarlord', sourceLabel: 'Berserk',
       writes: ['CombatEnchantmentFlags'], recordValues: true,
@@ -3268,7 +3267,7 @@ function permanentCastFlagSteps(version, marked, useNativeCarriers = false) {
     // Inquisitors' and Grand Inquisitor's `Spellability=240` charge (`UNITS.INI` [231], [276]),
     // Berserk's shape. Venom [244] and Colossal Strength [246] are `CastingLocation=0`, and only
     // their combat arm is modelled, as Shadow Strike's is.
-    // PROVENANCE[zeal:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the write is the compiled generic group-1 combat store for spells.ini record [240], EnchantmentID=73, but the record is Disabled=True and the route that reaches a unit is the Inquisitors' Spellability=240 charge, and whether a charge is targeted and stored through the same ValidUnitSpellTarget ladder and store as a wizard's cast was not read (F254.1 section 7 names the same gap for the Centurion's Discipline charge). The COSpell/EnterCombat/SpellMysticSurge/UnitCalcPre lines naming EncZeal belong to Power of Life, a neutral-defender buff, a Mystic Surge draw and item power 78; pointer=Reference docs/Caster binary/F254.1 Discipline eligibility.md
+    // PROVENANCE[zeal:cast]: UNVERIFIED versions=com2_warlord_1.5.12.9; gap=the write is the compiled generic group-1 combat store for spells.ini record [240], EnchantmentID=73, but the record is Disabled=True and the route that reaches a unit is the Inquisitors' Spellability=240 charge, and whether a charge is targeted and stored through the same ValidUnitSpellTarget ladder and store as a wizard's cast was not read (the same gap holds for the Centurion's Discipline charge). The COSpell/EnterCombat/SpellMysticSurge/UnitCalcPre lines naming EncZeal belong to Power of Life, a neutral-defender buff, a Mystic Surge draw and item power 78; pointer=Reference docs/Caster binary/F264.1.evidence.md
     ...(isWarlord ? [statStep({ id: 'zeal:cast', phase: 'buffs',
       sourceId: 'zeal', sourceLabel: 'Zeal',
       writes: ['CombatEnchantmentFlags'], recordValues: true,

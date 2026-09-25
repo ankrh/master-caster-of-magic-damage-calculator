@@ -259,7 +259,7 @@ Contrast `HACharmed`, which needs no fold: `$00595BC0` reads
 Missing proof: a Method B reconstruction of `ApplyHeroBonus`'s body, specifically which
 `heroabil.ini` entries it maps onto unit fields and whether the `Bonus=0 / Super=No` flag abilities
 (`Lucky` `[18]`, `Charmed` `[14]`) are among them. Until then any step positioning that write is a
-declared inference. Reading: `Caster binary/F257.1 Marionette retort tail.md`.
+declared inference.
 
 ### D38. Warlord race-building eligibility
 

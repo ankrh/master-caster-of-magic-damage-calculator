@@ -1363,8 +1363,8 @@ function dosC04KeyInScope(version, source, key) {
 // The admission is the [41] row's own group 1: the friendly unit buff with no target predicate,
 // so the only tests are ownership and cast-source occupancy. There is deliberately no
 // permanent-Fantastic refusal - that term belongs to group 15
-// (`@Spelltargeting@ValidUnitSpellTarget` $0053DC9A, `Reference docs/Caster binary/F254.1
-// Discipline eligibility.md`) and this row is group 1, exactly as Iron Skin [24] is.
+// (`@Spelltargeting@ValidUnitSpellTarget` $0053DC9A, `Reference docs/Caster binary/F264.1.evidence.md`)
+// and this row is group 1, exactly as Iron Skin [24] is.
 // C01.M.b adds Invisibility, the same shape on a different row: both builds ship `[62]
 // Invisibility` with `SpellTypeGroup=1`, `CastingLocation=0` and `EnchantmentID=28`, identical in
 // the four fields the admission reads, so it is one shared record as well. Location 0 admits the
@@ -2333,8 +2333,8 @@ function warlordG07cRefusals(input, identity) {
 //
 // Shadow Strike's combat arm is modelled, as Insulation's is. Berserk is disabled for wizards and
 // reaches a unit through the Troll Medicineman's `Spellability=280` charge (`UNITS.INI` [150]);
-// that the charge takes the same targeting ladder and store is inferred, not read (F254.1
-// section 7). No reader writes a permanent field, so a later pass recomputes each block from the
+// that the charge takes the same targeting ladder and store is inferred, not read. No reader
+// writes a permanent field, so a later pass recomputes each block from the
 // retained combat flag without replaying the request. Heroes stay outside the domain (the hero
 // constructor), so Blaze of Glory's `NonHero` refusal is never reached here.
 const C14A_WARLORD_SPELLS = Object.freeze({
@@ -2371,7 +2371,7 @@ function warlordC14aEvidence(key) {
 // one `UnitCalc.CAS` block that reads the flag back through selector 0 every pass, writing only
 // selector-0 fields. Venom's and Colossal Strength's combat arm is modelled, as Shadow Strike's is.
 // Zeal is disabled for wizards and reaches a unit through the Inquisitors' `Spellability=240`
-// charge (`UNITS.INI` [231], [276]); the charge route is Berserk's inferred one (F254.1 section 7).
+// charge (`UNITS.INI` [231], [276]); the charge route is Berserk's inferred one.
 //
 // Dishearten Prophesy is **not a unit cast**: it is `spells.ini` [342], a group-3 city enchantment,
 // and the mark states that the unit defends a city it curses. The write is `UnitCalcPre.CAS`'s
@@ -2966,7 +2966,7 @@ function importDosRegularDamage(state) {
   });
 }
 
-// P8.1 / R6.1d: mutation and enchantment arguments are saved at different source positions.
+// R6.1b / R6.1d: mutation and enchantment arguments are saved at different source positions.
 // The supplied intervals must include their complete qualified writes. Holy Weapon is inline
 // before Specials in 1.31; its later-build consumer belongs inside the shared Specials routine.
 // PROVENANCE[castDosConstructorArguments]: UNVERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; gap=larger record and input projections remain unmigrated; pointer=Reference docs/DOS reconstructed/unitcalc.c
@@ -4826,7 +4826,7 @@ function buildUnitCastProgram(version) {
       };
     }
     make('modern.cast.script', (state, args, request) => combatScriptSteps(state, args, request));
-    // F273.1a: selected slot 138 skips every OLSpell unit-writing branch. The common
+    // Warlord `OLSpell.CAS`: selected slot 138 skips every unit-writing branch. The common
     // script still performs external reads/counter updates; this is only its unit projection.
     make('modern.overland.initialize', noSteps);
     make('modern.overland.entry', noSteps);
@@ -5391,7 +5391,8 @@ function buildUnitCastProgram(version) {
         });
       // C06.M.d: Vampirism, an overland group-15 cast. `IsOverlandUnitTargetingSpell` admits
       // group 15 to the overland unit path, whose UI and AI callers reach the same
-      // `ValidUnitSpellTarget` ladder as the combat head (F254.1 §3.3). Slot 257 matches none of
+      // `ValidUnitSpellTarget` ladder as the combat head
+      // (`Reference docs/Caster binary/F264.1.evidence.md`). Slot 257 matches none of
       // that ladder's special-slot arms, so the helper's three tests are the admission: calculated
       // owner, the group-15 permanent-Fantastic arm, and the overland/combat duplicate test on
       // index 80. The generic overland store sets the overland EncVampirism; slot 257 is not one
@@ -5619,9 +5620,9 @@ function buildUnitCastProgram(version) {
   // spell table, stride 0x24 with mask words at +0x20/+0x22, that the combat writer reads
   // (`combat.c`:5626-5635). That Holy Weapon is record 124 with those words `0/0x0080` is a
   // **data witness, not a behaviour match**: all three versioned SPELLDAT.LBX files hold it at
-  // file `0x1394 = 0x224 + 124*0x24`, re-read for `P1.holy-weapon-cast-boundary.md` and named
-  // there. The audit forbids citing prose, so the *value* `0x00800000` this step writes is
-  // witnessed by the cited consumer instead, and only the record index by that dump.
+  // file `0x1394 = 0x224 + 124*0x24`, re-read in `Reference docs/DOS reconstructed/P1.1.evidence.md`.
+  // The audit forbids citing prose, so the *value* `0x00800000` this step writes is witnessed by
+  // the cited consumer instead, and only the record index by that dump.
   //
   // `holyWeaponPresent` is not written here any more. It is a calculated-record projection — it
   // answers "the battle unit has Holy Weapon as Specials saw it" — and a permanent-carrier write
