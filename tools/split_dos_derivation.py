@@ -1,7 +1,7 @@
 """Split a DOS derivation artifact into per-build citation extracts.
 
     split_dos_derivation.py <doc.md>[,<more>...] <build> <out.md>
-    split_dos_derivation.py .derivations/R6.1d.claude.md com1 /tmp/ex_com1.md
+    split_dos_derivation.py <derivation.md> com1 /tmp/ex_com1.md
 
 `verify_dos_derivation.py` keeps **one** citation set for the whole document, so
 wherever two builds share an address a citation written for one silently

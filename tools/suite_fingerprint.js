@@ -13,7 +13,6 @@
 //   .reviews/       task scratch and review artifacts. Same.
 //   .derivations/   derivation artifacts. Same.
 //   TASKS.md        OUT_OF_SCOPE in the citation audit, and read by no script `npm test` runs.
-//   JOURNAL.md      the same.
 //   PROPOSALS.md    the same.
 //   .claude/        harness settings; no suite reads them.
 //   node_modules/   Playwright's own tree; `package-lock.json` pins it and is *not* excluded.
@@ -31,7 +30,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 
 const EXCLUDED_PREFIXES = ['tmp/', '.reviews/', '.derivations/', '.claude/', 'node_modules/'];
-const EXCLUDED_FILES = new Set(['TASKS.md', 'JOURNAL.md', 'PROPOSALS.md']);
+const EXCLUDED_FILES = new Set(['TASKS.md', 'PROPOSALS.md']);
 
 function fail(why) {
   process.stderr.write(`suite_fingerprint: ${why}\n`);

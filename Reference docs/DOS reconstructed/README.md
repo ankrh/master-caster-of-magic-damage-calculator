@@ -24,8 +24,8 @@ vocabulary matches.
 | `<ID>.evidence.md` | One item's coverage ledgers, counts, findings and any `disputed` rows |
 | `R6.version-differences.md` | Merged three-build difference index and overlay-aware call closure |
 | `F277.1.execution-census.md` | CP 1.60 / CoM 1 calculator-step mapping to constructor, Specials invocations and battlefield effects |
-| `F250.3.reconciliation.md` | DOS cast-store coverage and remaining claims; routes to the Mind Storm/combat True Sight, Warp and overland True Sight writer evidence and diagrams |
-| `F250.4.dos.evidence.md` | Player-target Vertigo/Mind Storm Illusion refusal; bounded `combat.c` splice, raw packet and flow diagram |
+| `F250.3.reconciliation.md` | DOS cast-store coverage and remaining claims; routes to the Mind Storm/combat True Sight, Warp and overland True Sight writer evidence |
+| `F250.4.dos.evidence.md` | Player-target Vertigo/Mind Storm Illusion refusal; bounded `combat.c` splice |
 | `F324.evidence.md` | Vertigo record 53 live binding, complete named player admission/refusal and immediate successful-store continuation |
 | `F325.evidence.md` | Mind Storm record 67 live binding, two-stage player admission/refusal, class-14 store and version-specific recalculation continuation |
 | `F326.evidence.md` | CoM 1 Focus Magic record 47 binding, player admission, battle-enchantment store and all-slot recalculation continuation |
@@ -33,8 +33,8 @@ vocabulary matches.
 | `F328.evidence.md` | CoM 1 Mystic Surge record 94 binding, player admission, random battle grants, fixed battle-enchantment store and recalculation continuation |
 | `F329.evidence.md` | CoM 1 Blood Lust record 179 binding, player admission, battle store, battlefield-delta consumer, persistent Undead mutation and immediate package |
 | `F313.D.evidence.md` | Haste records 70/70/77 binding, three-build player admission, `Combat_Effects` store, CP `+0x07` doubling and post-store continuation |
-| `P1.1.evidence.md` | Shared DOS cast-exit calls and CoM's connection to existing aggregation/rebuild source; raw packet and flow diagram |
-| `P1.2.packet.md` | DOS Holy Weapon human-admission raw-packet inventory and known-source subtraction |
+| `P1.1.evidence.md` | Shared DOS cast-exit calls and CoM's connection to existing aggregation/rebuild source |
+| `P1.2.packet.md` | DOS Holy Weapon human-admission packet inventory and known-source subtraction |
 | `P1.3.evidence.md` | DOS Holy Weapon local admission, current record/carrier reads and conditional common-return joins; source and flow diagram |
 | `F272.3-source.evidence.md` | Class-1 elemental spell records and human target-type producer binding; reuses P1.3 admission and class-1/15 writer |
 | `F309.1.type-byte-reads.evidence.md` | Every `_UNITS[].type` read by kind, what a custom CoM 1 card answers each with, and the bounded residue of roster rows it cannot be; the evidence behind F309's choice, which `TASKS.md` records |
@@ -156,7 +156,7 @@ when none exists). An out-of-line island or callable helper can therefore have `
 when another jump or call enters it. Put those alternate entries in the row title or an adjacent
 byte-backed note; do not change `Within` to express exclusive CFG ownership.
 
-Check once per build. While deriving, everything is in one `.derivations/<ID>.<agent>.md`; once
+Check once per build. While deriving, everything is in one derivation file; once
 merged, the ledgers are in the evidence markdown and the annotations are in the `.c`, so pass
 both — comma-separated, no spaces — or the merged artifact appears to cite nothing:
 

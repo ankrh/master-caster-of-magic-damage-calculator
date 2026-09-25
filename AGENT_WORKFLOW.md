@@ -2,6 +2,34 @@
 
 # Agent execution
 
+## Method B: binary reconstruction
+
+1. The main agent prepares the reconstruction task and keeps it to at most 1200 instructions.
+   A larger task is split into subunits, and only the first subunit is reconstructed.
+2. The main agent prepares an address-backed evidence packet from the binary, recording the
+   version, the binary's path and hash, the extraction commands, the address range and the
+   instruction count. It includes the disassembly and the relevant raw data, but no existing
+   reconstruction of the target.
+3. One Claude agent and one GPT agent each receive the same packet and independently derive the
+   source code, using the derivation procedure below. Each returns its complete derivation as its
+   answer, and the launcher saves it unchanged to the untracked `.reviews/` scratch directory. An agent may extend the
+   extent where it judges other code relevant, keeping the total under 1800 instructions.
+   Evidence either agent requests is extracted from the binary and supplied to both before the
+   round completes.
+4. Once both return, each derivation session is resumed through its wrapper to review the other
+   agent's work, and each review is saved separately.
+5. Each agent revises in a fresh derivation session. Do not resume the reviewing session, because
+   it already contains the other derivation. The revision's inputs are the agent's own derivation,
+   the other agent's review, and the binary; the other agent's derivation is not an input.
+6. The main agent merges the two revised derivations into the final reconstruction, preserving
+   provenance and naming unresolved disagreements. It does not rewrite either agent's derivation.
+
+Derivations, reviews, prompts and packets are working files in the untracked `.reviews/` scratch
+directory, and are deleted once the reconstruction is merged. The only kept output is the merged
+evidence, written by the main agent: `Reference docs/DOS reconstructed/<PACKAGE>.evidence.md` for
+`WIZARDS.EXE`, `Reference docs/Caster binary/<PACKAGE>.evidence.md` for `CASTER.EXE`. It records the
+binary's hash, the address ranges and the extraction commands, so a packet can be regenerated.
+
 ## Launchers and prompts
 
 Use these launchers for cross-model review and derivation from either coordinator. Resolve `~`
@@ -25,8 +53,7 @@ use `--mode review` (the default). Do not type `codex exec` or `codex exec resum
 Use a distinct output filename for every call, including evidence continuations, so prior answers
 and their logs remain available and the GPT launcher's existing-log guard does not reject a run.
 
-Put prompts, evidence packets, status files and reports in a named task directory under
-`.reviews/`. Pass relevant global and project instructions explicitly in every launch prompt;
+Put prompts and evidence packets in a named task directory under `.reviews/`. Pass relevant global and project instructions explicitly in every launch prompt;
 do not assume the child inherits the coordinator's context. The Claude launcher disables
 automatic customizations, hooks, skills and MCP servers. Identify the child's assigned stage so
 it performs only that stage, without recursively launching the project's full task protocol.
@@ -34,8 +61,8 @@ it performs only that stage, without recursively launching the project's full ta
 For a review, supply the exact scope, user requirements, relevant source paths, a diff that
 includes new files, and verification results. Claude can read and search files but has no shell:
 the coordinator supplies the diff and any tool-generated evidence. Ask for concrete defects,
-locations, impact and corrections, separating optional suggestions. Include Method A's test-cost
-rule from `CLAUDE.md`.
+locations, impact and corrections, separating optional suggestions. Include the suite-cost rule from
+`CLAUDE.md`, *Validation*.
 
 For a derivation, supply the common evidence packet required by Method B and ask for the complete
 derivation as the final answer. Use reading tools only, with no delegation or workspace edits;
@@ -52,7 +79,7 @@ uses its wrapper's read-only sandbox; direct its reads to the supplied evidence.
 
 Use Claude's review mode for the reciprocal review, and derivation mode for the fresh revision
 session. Provide binary evidence directly; do not supply links to excluded derivations through
-handoff files. When merging, preserve provenance and name unresolved disagreements.
+handoff files.
 
 ## Waiting and validation
 
@@ -66,8 +93,8 @@ handoff files. When merging, preserve provenance and name unresolved disagreemen
   treat a running job as a failed one.
 
 A run counts as completed only when its wrapper exits successfully and its new, nonempty answer
-has been read and checked against the task. Save the printed session ID and log paths in the
-task's status/report files. Failed runs can leave an older answer in place; that file is not a
+has been read and checked against the task. Give the printed session ID and log paths in the
+report. Failed runs can leave an older answer in place; that file is not a
 successful result of the failed attempt. Inspect error logs before retrying. Use the active
 platform's normal approval mechanism when execution requires access outside its permissions;
 do not weaken the wrapper's restrictions to work around a denial.

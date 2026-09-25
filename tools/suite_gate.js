@@ -117,7 +117,7 @@ function pre(input) {
 
   deny(`\`${suite}\` already passed on this exact tree (fingerprint ${fp.slice(0, 12)}, recorded `
     + `${ledger.at || 'earlier'}${ledger.by ? ` by ${ledger.by}` : ''}). Nothing the suites read has `
-    + `changed since — tmp/, .reviews/, .derivations/, TASKS.md, JOURNAL.md and PROPOSALS.md are read `
+    + `changed since — tmp/, .reviews/, .derivations/, TASKS.md and PROPOSALS.md are read `
     + `by no suite, so editing them cannot make a rerun meaningful.\n\n`
     + `Take the recorded pass. If you believe a rerun is genuinely needed, say so to the user and why `
     + `— do not set CLAUDE_FORCE_SUITE yourself.`);

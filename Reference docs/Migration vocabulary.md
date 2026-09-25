@@ -78,8 +78,8 @@ blocking, *test* emphasises the reading.
 **2. A check that can fail a run.** The CI sense, and the one in "the audit **gates** in-scope script
 citations": a gated citation is one whose failure to resolve exits nonzero, as against one
 that is merely counted and printed. `cas_citation_audit.js` states the contrast directly —
-"Out-of-scope sources are counted and printed and never gate", because `.reviews/`, `.derivations/`
-and `JOURNAL.md` are records, and "rewriting any of those would falsify the record." F318 uses the
+"Out-of-scope sources are counted and printed and never gate", because `.reviews/` and `.derivations/`
+are records, and "rewriting any of those would falsify the record." F318 uses the
 noun the same way: two red specs mean `npm run test:all` is not "a usable gate".
 
 Nothing about a gated citation is conditional — it is the build that is. The tool's own usage line

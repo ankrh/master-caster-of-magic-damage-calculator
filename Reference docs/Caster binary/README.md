@@ -190,14 +190,14 @@ review gates exist only in `Calculator/BACKLOG.md`.
 | R5.2m | [`Combat.AmplifiedDamage.pas`](./Combat.AmplifiedDamage.pas); [`Combat.AmplifiedDamage.R5.2m.evidence.md`](./Combat.AmplifiedDamage.R5.2m.evidence.md) | Combat-only, non-stacking opposing-owner Amplifier predicate |
 | R9-G1a-R2 | [`Spells.CombatSummonUnit.pas`](./Spells.CombatSummonUnit.pas); [`R9-G1a-R2.evidence.md`](./R9-G1a-R2.evidence.md) | Complete combat-summon creation, identity writes, Demon Lord/Lesser Demon gate and script handoff; merged 2026-08-09 from independent Claude/Codex derivations and reciprocal byte review with no surviving disagreement |
 | Q31 | [`Q31.evidence.md`](./Q31.evidence.md) | Complete `@Units@IsChaosUnit`, `@Units@IsDeathUnit` and `@Units@ChaosChannel` (`$00594FE4..$0059511F`): the realm-plus-recovery predicate, one-based flag indexing, calculated-record proof, full caller set, and `BUG-Q31`; merged 2026-08-31 from independent Claude/GPT derivations and reciprocal review, both revising from a defect reading to the recovery reading |
-| F346 | [`F346.evidence.md`](./F346.evidence.md); [flow](./F346.flow.svg) | Complete `@Spells@ChaosChannelsEffect` `$005C4070..$005C4326` (one random base-overland CC mutation, exclusions, `CCRangedFBAllowed`), the spell-93 `ValidUnitSpellTarget` refusal set including `$0053E37E..$0053E40F`, and the `SpellEffect` order helper → `RecalculateUnit` → `OLSpell` hook; merged 2026-09-23 from independent Claude/GPT derivations and reciprocal review with no surviving disagreement |
-| F347 | [`F347.evidence.md`](./F347.evidence.md); [flow](./F347.flow.svg) | `ValidUnitSpellTarget`'s unit-target tail `$0053E5FF..$0053E9BA` (group {4,13,14,16} / slot {5,68,89} ladder, then nine spell-flag × calculated-immunity refusals; Magic Immunity last), complete `Immunitycheck` (`w > 0` or `CD.Auto` or `GD.options[8]`), `System.Random`'s `0..n-1` full-period range and `WarpCreatureEffect`'s outcome domain; merged 2026-09-23 from independent Claude/GPT derivations and reciprocal review with no surviving disagreement |
-| F368 | [`F368.evidence.md`](./F368.evidence.md); [flow](./F368.flow.svg) | `ValidUnitSpellTarget`'s constant-`sp` arms `$0053DD31..$0053E5FF` (28 arms, 21 spell ids; the 27 F347 elided), `Iscombat`, `CanHealNaturally` and the `ExpToLevel` loader, with per-spell refusal order and tail selection; merged 2026-09-23 from independent Claude/GPT derivations and reciprocal review with no surviving load-bearing disagreement |
-| F313.M | [`F313.M.evidence.md`](./F313.M.evidence.md); [flow](../DOS%20reconstructed/F313.flow.svg) | Haste slot 77's combat store `BaseUnits.CombatEnchantmentFlags[15]` at `$5C9FD3` and route to the common tail, joined from existing reconstructions (no new binary reconstruction); Warlord's overland route open |
+| F346 | [`F346.evidence.md`](./F346.evidence.md) | Complete `@Spells@ChaosChannelsEffect` `$005C4070..$005C4326` (one random base-overland CC mutation, exclusions, `CCRangedFBAllowed`), the spell-93 `ValidUnitSpellTarget` refusal set including `$0053E37E..$0053E40F`, and the `SpellEffect` order helper → `RecalculateUnit` → `OLSpell` hook; merged 2026-09-23 from independent Claude/GPT derivations and reciprocal review with no surviving disagreement |
+| F347 | [`F347.evidence.md`](./F347.evidence.md) | `ValidUnitSpellTarget`'s unit-target tail `$0053E5FF..$0053E9BA` (group {4,13,14,16} / slot {5,68,89} ladder, then nine spell-flag × calculated-immunity refusals; Magic Immunity last), complete `Immunitycheck` (`w > 0` or `CD.Auto` or `GD.options[8]`), `System.Random`'s `0..n-1` full-period range and `WarpCreatureEffect`'s outcome domain; merged 2026-09-23 from independent Claude/GPT derivations and reciprocal review with no surviving disagreement |
+| F368 | [`F368.evidence.md`](./F368.evidence.md) | `ValidUnitSpellTarget`'s constant-`sp` arms `$0053DD31..$0053E5FF` (28 arms, 21 spell ids; the 27 F347 elided), `Iscombat`, `CanHealNaturally` and the `ExpToLevel` loader, with per-spell refusal order and tail selection; merged 2026-09-23 from independent Claude/GPT derivations and reciprocal review with no surviving load-bearing disagreement |
+| F313.M | [`F313.M.evidence.md`](./F313.M.evidence.md) | Haste slot 77's combat store `BaseUnits.CombatEnchantmentFlags[15]` at `$5C9FD3` and route to the common tail, joined from existing reconstructions (no new binary reconstruction); Warlord's overland route open |
 
 ## F250.2 modern cast-store reconciliation
 
-[Evidence](F250.2.combat.evidence.md), [reconstruction](F250.2.combat.reconstruction.md), [raw packet](F250.2.combat.raw.md), [flow](F250.2.combat.flow.svg). Generic combat buffs/curses and Warp write `BaseUnits.CombatEnchantmentFlags`; existing accessor and recalculation evidence distinguishes that persistent object's combat layer from its base enchantment layer. The bounded reconciliation is complete; full admission, runtime installation and migration conditions remain explicit.
+[Evidence](F250.2.combat.evidence.md), [reconstruction](F250.2.combat.reconstruction.md). Generic combat buffs/curses and Warp write `BaseUnits.CombatEnchantmentFlags`; existing accessor and recalculation evidence distinguishes that persistent object's combat layer from its base enchantment layer. The bounded reconciliation is complete; full admission, runtime installation and migration conditions remain explicit.
 
 The subsequent [37-instruction overland store](F250.2.overland-store.evidence.md) writes
 `BaseUnits.OverlandEnchantmentFlags`; it reuses the known converter, record mapping and
@@ -210,16 +210,16 @@ route to its known tail and establish overland recalculation before the script/c
 
 ## F250.4 player Illusion-refusal links
 
-[Evidence](F250.4.modern.evidence.md), [reconstruction](F250.4.modern.reconstruction.md),
-[raw packet](F250.4.modern.raw.md), [flow](F250.4.modern.flow.svg). The Illusion-key writer
+[Evidence](F250.4.modern.evidence.md), [reconstruction](F250.4.modern.reconstruction.md).
+The Illusion-key writer
 and conditional player/animation paths join the existing effect-entry refusal. Earlier
 admission, runtime loading and animation scheduling remain external. The
 [script reconciliation](F250.4.script-reconciliation.md) routes Warlord grants and DOS evidence.
 
 ## P2.1 Holy Weapon admission and animation links
 
-[Evidence](P2.1.evidence.md), [reconstruction](P2.1.reconstruction.md),
-[raw packet](P2.1.raw.md), [flow](P2.1.flow.svg). The bounded unit/outer-target continuations
+[Evidence](P2.1.evidence.md), [reconstruction](P2.1.reconstruction.md).
+The bounded unit/outer-target continuations
 preserve the preceding result for the stated live slot-124/group-15 route. The generic
 animation and selected renderer entry connect conditionally to the known effect wrapper;
 initializer, custom, runtime and intervening-call conditions remain explicit.

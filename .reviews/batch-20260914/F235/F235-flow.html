@@ -1,9 +1,0 @@
-<!doctype html>
-<html lang="en"><meta charset="utf-8"><title>F235 Undead write timing</title>
-<style>body{font:16px system-ui;max-width:1050px;margin:2rem auto;padding:0 1rem;background:#10151c;color:#eaf0f6}button{padding:.5rem;margin:.2rem}section{display:grid;grid-template-columns:repeat(5,1fr);gap:.7rem;margin-top:1rem}.n{border:1px solid #6684a5;border-radius:8px;padding:.8rem}.write{border-color:#d8a657}.reader{border-color:#67b58b}.late{border-color:#db6f6f}.off{opacity:.28}.note{color:#ffcf70}</style>
-<h1>F235: when EncUndead reaches its readers</h1>
-<p><button onclick="show('vamp')">Vampirism cast</button><button onclick="show('rev')">Revenant cast</button><button onclick="show('repeat')">Late Vampirism repeat</button></p>
-<section><div class="n write" data-on="vamp rev">Spell handler writes BaseUnits.EncUndead</div><div class="n reader" data-on="vamp rev repeat">Next RecalculateUnits: copy + merge</div><div class="n reader" data-on="vamp rev repeat">UnitCalcPre: Poor Vision / True Light</div><div class="n reader" data-on="vamp rev repeat">Region c: classifier / Darkness</div><div class="n late" data-on="repeat">Late UnitCalc repeats Vampirism write</div></section>
-<p id="caption"></p><p class="note">The flat migration fallback models an already-landed mark and is scheduled for removal by F279.5d. C06.M will supply qualified invocation ownership, including the late repeat.</p>
-<script>function show(x){document.querySelectorAll('[data-on]').forEach(n=>n.classList.toggle('off',!n.dataset.on.includes(x)));caption.textContent=x==='repeat'?'The repeat occurs after this pass’s readers; only a later recalculation can consume it.':'The spell write is durable; the first following recalculation merges it before every named reader.'}show('vamp')</script>
-</html>

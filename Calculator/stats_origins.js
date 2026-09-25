@@ -46,7 +46,7 @@
 //                             named where no calculator step makes it
 //   `step:<id>`               a positioned step that writes the key
 //   `postChain:<name>`        a write made after the chain has run
-//   `none`                    nothing writes it — see the defect list in `JOURNAL.md`
+//   `none`                    nothing writes it
 //
 // **`admits`: which input key admits the row's write (F253.2).** A row's write does not always
 // follow from the caller stating the row's own key. `training:lavaSmelter:flameBlade` writes
@@ -122,7 +122,7 @@ const ORIGIN_PHASE = Object.freeze({
 // Those lists gate on Magic or Illusion Immunity; a curse outside them is one the engine's own
 // rule does not block that way, or one whose absence is an open question. `rust` is the open one: its `spells.ini` record ([88])
 // carries no `NonMagic`, and the rule the list states ("by default, spells are blocked by Magic
-// Immunity") therefore puts it in — see `JOURNAL.md`, 2026-09-02, F244.3a.
+// Immunity") therefore puts it in.
 const DEBUFFS_OUTSIDE_CURSE_LISTS = Object.freeze({
   hierophany: 'spells.ini [239] carries NonMagic, so Magic Immunity does not block it',
   mislead: 'the spell roll gates the targeted unit; the Misfortune/Jinx debuff then spreads '

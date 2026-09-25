@@ -1,5 +1,0 @@
-# F368 reciprocal review
-
-Stage: reciprocal review only. Do not revise your own derivation, delegate, edit files, or run the project's task protocol. Read `other-derivation.md` in your working directory (another agent's independent derivation from the identical `packet.md`) and check it against `packet.md`, the bytes being the authority (`context-F347.evidence.md` is context only).
-
-Report concrete defects only where the packet's bytes contradict or fail to support a claim: give the claim, its location in the other derivation, the packet addresses that decide it, the impact on the answers (items 1-3 and questions 1-6 of the original prompt, `initial.prompt.md`), and the correction. Separate (a) defects, (b) unsupported or over-claimed statements that should be tagged `unresolved`, (c) omissions in the no-gap ledger over `$0053DD31..$0053E5FF` or in the per-arm table, and (d) optional suggestions. State explicitly where you agree with each answer. Return the complete review as your final answer.

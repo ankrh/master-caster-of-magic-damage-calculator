@@ -1498,7 +1498,7 @@ function modernCombatSpellEffectImmunityRefusal(current, spell) {
 // (`Reference docs/Caster binary/F347.evidence.md`), asked of the **calculated** record: F347
 // states "Every unit read in the tail is the **calculated `Units`** record". The tail runs only
 // when `Immunitycheck(w)` is true (`$0053E5FF..$0053E60F`), and CLAUDE.md rules that test true
-// ("A unit-targeted spell's immunity screen is assumed to run"), so the gate is not a parameter.
+// ("A unit-targeted spell's immunity screen runs"), so the gate is not a parameter.
 // The ladder then selects groups {4, 13, 14, 16} and slots {5, 68, 89} (`$0053E60F..$0053E65A`) -
 // not `CombatSpellEffect`'s set, which also has 12 - and a spell outside it leaves the tail at once.
 //

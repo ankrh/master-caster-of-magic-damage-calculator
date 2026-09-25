@@ -520,7 +520,7 @@ decision above, which C04.M implements pending the user's answer:
   `SPTNoSettlers` (−37) iff `BaseUnits.createoutpost`, which Chaos Channels does not write. No other
   overland request in either chain has a slot arm: the routine's constant-`sp` compares are
   2, 5, 31, 41, 44, 56, 62, 68, 69, 73, 89, 93, 99, 125, 130, 131, 164, 168, 172, 173 and 229
-  (`.reviews/F346/packet.md`), against overland slots 16, 54, 123, 138, 179, 257, 264, 338 and 344.
+  (`Caster binary/F368.evidence.md`), against overland slots 16, 54, 123, 138, 179, 257, 264, 338 and 344.
   Six migrated combat requests have one (2, 41, 44, 99, 131, 164); their handlers already omit it
   for every identity.
 - *Warlord's OLSpell arm is unresolved.* It branches on `IF (HASGLOBAL(W,GEDoomMastery) THEN {`,

@@ -1,7 +1,0 @@
-# F368 Method B revision (fresh session)
-
-Stage: revision of your own derivation only. Do not delegate, edit files, or run the project's task protocol. Your working directory contains: `own-derivation.md` (your derivation), `review-of-own.md` (the other agent's review of it), the binary evidence `packet.md` and `continuation.md` (continuation evidence both derivation agents received; its prompt `continuation.prompt.md` is part of the task), the context file `context-F347.evidence.md`, and `initial.prompt.md` (the original task). You have not seen the other agent's derivation and must not look for it. Read only these files.
-
-Rules (from the project contract): binaries outrank prose; re-derive every substantive claim from the supplied bytes and cite it by address; say "unresolved" rather than guess; keep unsupplied callees opaque; keep TD32 names verbatim, use `inferred_` for semantic aliases and `field_XXXX` for unnamed fields; tag every block `exact`, `inferred` or `unresolved`. Output is the complete Pascal-like reconstruction with a no-gap ledger over `$0053DD31..$0053E5FF`, the other reconstructed extents, and the answers to items 1-3 and questions 1-6 of `initial.prompt.md`.
-
-For each review finding: adopt it where the bytes support it, or rebut it with the deciding addresses. At the end add a short section "Review disposition" listing each finding and what you did. Return the complete revised derivation as your final answer; the launcher saves it verbatim. Write plain ASCII where you can (use `<=`, `>=`, `..`).

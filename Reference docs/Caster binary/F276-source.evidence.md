@@ -7,13 +7,7 @@ it cannot be replaced by Sanctify's schedule without accounting for the extra ca
 
 Method B, 2026-09-13: independent Sol and Opus derivations, reciprocal reviews, fresh
 revisions, then coordinator merge. Both revised outputs agree on the writes, call setup
-and rejoin. [Raw packet](F276-source.raw.md) · [Flow](F276-source.flow.svg).
-
-| Artifact | Path |
-|---|---|
-| GPT initial / revised | `.derivations/F276-source.GPT.md`, `.derivations/F276-source.GPT.revised.md` |
-| Claude initial / revised | `.derivations/F276-source.Claude.md`, `.derivations/F276-source.Claude.revised.md` |
-| Reciprocal reviews | `.reviews/F276-source.review-of-GPT.md`, `.reviews/F276-source.review-of-Claude.md` |
+and rejoin.
 
 ## Binary and extent
 
@@ -29,7 +23,9 @@ MD5 `540c22dbd701fb2caa95bd3ecccd9447`.
 | `$5C4328..$5C459C` | 161 | TD32 `@Spells@RemoveNormalUniteffects` |
 
 Initial and final total: 207 instructions; no expansion after the common packet.
-The packet includes raw bytes, range hashes, PE mapping and extraction commands.
+The packet held raw Capstone x86-32 disassembly of both ranges (VA minus image base 0x400000
+gives the file offset); regenerate a range with
+`python tools/scan_caster_binary.py dis <binary> <VA> <length>`.
 `RecalculateUnits` is an existing reconstruction, not rederived by these agents.
 
 ## Address-backed reconstruction

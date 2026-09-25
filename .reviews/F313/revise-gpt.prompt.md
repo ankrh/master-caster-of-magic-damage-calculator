@@ -1,5 +1,0 @@
-# F313.D fresh GPT revision
-
-Stage: fresh revision session. Read only `packet.md`, `continuation.md`, `conventions.md`, `own-derivation.md` (your own complete derivation) and `review-of-own.md` (the Claude author's review of it). The other author's derivation is deliberately not supplied. Do not edit files, delegate or launch the project protocol.
-
-Re-adjudicate every review finding against the raw bytes (packet 1,059 + continuation 347 = 1,406 instructions). Accept only claims the bytes support; reject the rest with the deciding addresses. Return your complete revised derivation as the final answer — the full source-shaped C, answers to the seven packet questions, per-build no-gap ledgers and inventories — not a response to the review. Keep per-build address annotations (`131 / 160 / com1`), symbolic constants defined from raw values, opaque-call caveats, and the separation of player selection, automatic/AI selection (opaque) and the resolver. Binaries outrank prose; game bugs are reproduced, not corrected; unsupplied evidence stays unresolved. At the end, add a short section "Review disposition" listing each finding as accepted or rejected with the reason.

@@ -56,7 +56,7 @@ does not lift that pause.
 | 33 | **B04.Mh** | Modern current hero independent attacks/hit/block copy/read closure. Late retirement prerequisite. |
 | 34 | **T07.Mh** | Modern stated hero level/material native fields; no expanded ladder or equipment. Late retirement prerequisite. |
 | 35 | **H01.a** | current hero/book/rank input and native-record preparation; no grants. Exact cells/dependencies/acceptance in the filed plan. |
-| 36 | **H01.b** | Marionette book/skill grants only. Exact cells/dependencies/acceptance in the filed plan. If this row qualifies the Warlord Marionette region-b Illusion Immunity grant, re-expect `marionetteRegionBGrantDoesNotRefuseMindStormWarlord` (flat 0.800; C03.M expects about 2.000 natively, `.reviews/C03.M/REPORT.C03.M.md` filing 1). |
+| 36 | **H01.b** | Marionette book/skill grants only. Exact cells/dependencies/acceptance in the filed plan. If this row qualifies the Warlord Marionette region-b Illusion Immunity grant, re-expect `marionetteRegionBGrantDoesNotRefuseMindStormWarlord` (flat 0.800; C03.M expects about 2.000 natively). |
 | 37 | **H01.d** | strayed Marionette Spell Lock guard and permanent package only. Exact cells/dependencies/acceptance in the filed plan. |
 | 38 | **H01.e** | non-Marionette HARighteousWard/HAArcaneWard/HAChaosBoon/HADeathAscension blocks only; NOTRIGHTEOUSWARD through NOTDEATHLORD. Exact cells/dependencies/acceptance in the filed plan. |
 | 39 | **F257.3** | The six writes become positioned steps at their `UnitCalcPre.CAS` ranks, one per engine write. Uses completed F279.4; the retort inputs are already implemented. |
@@ -245,8 +245,7 @@ distinguish target-screen admission from Magic-Immunity resistance failure and f
 evidenced version-specific continuation: MoM 1.31 and CP 1.60 run the constructor and battlefield
 passes, while CoM 1 has no local rebuild. First determine whether F324's three common opaque calls
 affect any calculator-modelled state; preserve only evidenced effects. Use
-`Reference docs/DOS reconstructed/F324.evidence.md` and the reviewed Method-B artifacts under
-`.derivations/` and `.reviews/F324/`.
+`Reference docs/DOS reconstructed/F324.evidence.md`.
 
 ## F331 — DOS Mind Storm admission-stage and continuation fidelity
 
@@ -254,15 +253,14 @@ Approved 2026-09-21 from F325. Category: **faithfulness**. Preserve Mind Storm's
 admission ledger: target-screen existing-effect/Illusions refusal, followed by resolver-local
 Magic/Illusions guards. Retain the evidenced per-version continuation. First determine whether
 F325's opaque calls affect any calculator-modelled state; preserve only evidenced effects. Use
-`Reference docs/DOS reconstructed/F325.evidence.md` and the reviewed Method-B artifacts under
-`.derivations/` and `.reviews/F325/`.
+`Reference docs/DOS reconstructed/F325.evidence.md`.
 
 ## F334 — Breakthrough control becomes a checkbox
 
 Approved 2026-09-22 from G08. Category: other. Breakthrough's `melee` and `meleeDef` options
 (`Calculator/enchantments.js`, key `breakthrough`) state the same engine state: the engine picks
 the +1 melee or +1 melee/+1 defense package from the unit, not from the caster. Re-verify that
-against the G08 evidence in `.reviews/G08/REPORT.G08.md` and the reconstruction it cites, then
+against the reconstructed engine code, then
 replace the select with a checkbox. Retiring the options obliges a stated migration of saved states
 and share links holding `melee`/`meleeDef`/`none` (CLAUDE.md, Input/output contract). Presets using
 the select move with it.
@@ -287,8 +285,8 @@ Hillfort's `calcKey: 'missileImmunity'`; confirm and remove the form and its doc
 ## F342 — unique building plus Lava Smelter GOTO
 
 Approved 2026-09-22 by the user in conversation, from T02 filing 4. Category: faithfulness. Low
-priority. `CreateUnit.CAS`'s `GOTO` skips the Lava Smelter block after a unique racial building
-(`.reviews/T02/REPORT.T02.md`, refusal 5). Model the skip on the native path and retire refusal 5.
+priority. `CreateUnit.CAS`'s `GOTO` skips the Lava Smelter block after a unique racial building.
+Model the skip on the native path and retire T02's refusal of that combination.
 Under `races.ini` the combination may be unreachable; if so, report that and state the refusal as
 the ruling instead.
 
@@ -307,123 +305,122 @@ priority. User instruction, quoted: "don't add a Obsolescence Rearmament input b
 low priority to evaluate whether we should model it or not". Warlord's `OverlandEndTurn.CAS`
 upgrade pass behind `STObsolescenceRearmament` grants Armorclad, Heat Power Engine, Magitek Science,
 Temporal Engineering and Xenoveterinary's Armorclad arm, and a permanent Frenzy under Pneuma
-Reactor, including to units the city-creation route cannot reach (`.reviews/T04/REPORT.T04.md`
-refusals 1-3, `.reviews/T06/REPORT.T06.md` refusal). No control states the research, so those cards
+Reactor, including to units the city-creation route cannot reach. No control states the research, so those cards
 stay on the flat path. Evaluate the options - an input stating the research, or a ruling that the
 fresh-unit starting-state convention excludes the end-of-turn pass - and what each moves, and
 present them for a decision. Implements nothing.
 
 ## F349 — bind `$708914` to `MysticSurgeScript`
 
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **binary reconstruction (Method B)**. Low priority. The Mystic Surge cast runs `RunScript(ImportedI32($708914))` at `$5CA001` (`Caster binary/F250.2.combat.reconstruction.md`:341-361); no reconstruction proves that `$708914` holds the handle loaded from `MODDING.INI` `MysticSurgeScript=SpellMysticSurge`. Reconstruct the loader write. It confirms which script C10.d.M's deterministic tails come from; it does not block C10.d.M. Source: `.reviews/E02.b/REPORT.E02.b.md`.
+Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **binary reconstruction (Method B)**. Low priority. The Mystic Surge cast runs `RunScript(ImportedI32($708914))` at `$5CA001` (`Caster binary/F250.2.combat.reconstruction.md`:341-361); no reconstruction proves that `$708914` holds the handle loaded from `MODDING.INI` `MysticSurgeScript=SpellMysticSurge`. Reconstruct the loader write. It confirms which script C10.d.M's deterministic tails come from; it does not block C10.d.M. Source: E02.b.
 
 ## F352 — rulings applied to Altar of the Sun and Alumni of Academy
 
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Apply CLAUDE.md's city-build rulings (off-race refused, generic benefits, type-id matching on custom cards, Fantastic units not city-built) to Altar of the Sun and Alumni of Academy, which F243 migrated before the rulings. F340 names Holy Mother by type id 323 and the Settlers `<>44` term; F341 names the Fantastic half. Re-derive from `CreateUnit.CAS`. Sources: `.reviews/F340/REPORT.F340.md` (filing A), `.reviews/F341/REPORT.F341.md` (filing B).
+Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. Apply CLAUDE.md's city-build rulings (off-race refused, generic benefits, type-id matching on custom cards, Fantastic units not city-built) to Altar of the Sun and Alumni of Academy, which F243 migrated before the rulings. F340 names Holy Mother by type id 323 and the Settlers `<>44` term; F341 names the Fantastic half. Re-derive from `CreateUnit.CAS`. Sources: F340 filing A, F341 filing B.
 
 ## F353 — narrow T03's Wild game generic refusal
 
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. T03 refuses Wild game on a generic card because the generic unit's conversion to the city race precedes the block. F340 measured that the only type whose `RNG>0` test the conversion can change is type 37 in a Dark Elf city. Narrow the refusal to that case and add discriminating fixtures. Re-derive. Source: `.reviews/F340/REPORT.F340.md`, To close item 4.
+Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. T03 refuses Wild game on a generic card because the generic unit's conversion to the city race precedes the block. F340 measured that the only type whose `RNG>0` test the conversion can change is type 37 in a Dark Elf city. Narrow the refusal to that case and add discriminating fixtures. Re-derive. Source: F340 To close item 4.
 
 ## F354 — Pillar of Faith on a generic card runs native
 
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Under the generic-unit ruling a generic card receives Pillar of Faith. F340 left Pillar on a generic card refused because the script converts a generic unit to the city race first; Pillar's own writes (+FAITH, Lucky) do not depend on that conversion. Let it run native and remove that part of the refusal; Military Workshop keeps its refusal because its ranged branch reads the converted ranged type. Re-derive. Source: `.reviews/F340/REPORT.F340.md`, To close item 2.
+Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. Under the generic-unit ruling a generic card receives Pillar of Faith. F340 left Pillar on a generic card refused because the script converts a generic unit to the city race first; Pillar's own writes (+FAITH, Lucky) do not depend on that conversion. Let it run native and remove that part of the refusal; Military Workshop keeps its refusal because its ranged branch reads the converted ranged type. Re-derive. Source: F340 To close item 2.
 
 ## F355 — Great Unbinding own-side exemption
 
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. User fact, stated 2026-09-23: "Both wizards can have great unbinding". `UnitCalcPre.CAS:1362-1382` exempts a unit when `HASGLOBAL(W,GEGreatUnbinding)`, i.e. its own wizard also holds the global. The unit mark `greatUnbinding` states that the unit's opponent holds it, so the unit's own wizard holding it is the enemy card's mark. Project the enemy card's mark into the derivation (as `card_state.js` does for `enemyEternalNight`), make `greatUnbindingActive` skip the penalty when it is set, correct the tooltip's "Not modeled" note for the exemption, and pin the both-sides-marked case with a fixture on the native path. Source: `.reviews/G07.b/REPORT.G07.b.md`, unresolved item 1.
+Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. User fact, stated 2026-09-23: "Both wizards can have great unbinding". `UnitCalcPre.CAS:1362-1382` exempts a unit when `HASGLOBAL(W,GEGreatUnbinding)`, i.e. its own wizard also holds the global. The unit mark `greatUnbinding` states that the unit's opponent holds it, so the unit's own wizard holding it is the enemy card's mark. Project the enemy card's mark into the derivation (as `card_state.js` does for `enemyEternalNight`), make `greatUnbindingActive` skip the penalty when it is set, correct the tooltip's "Not modeled" note for the exemption, and pin the both-sides-marked case with a fixture on the native path. Source: G07.b unresolved item 1.
 
 ## F356 — native hover chain for between-pass and DOS persistent writes
 
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. T05's `modernCreationHoverTrace` made modern creation grants visible in native hover chains, but permanent writes made between recalculation passes (e.g. Rebuild's package) and the DOS permanent record still appear only as the `baseCopy` entry. Complete the chain without double-counting (T05 found that keeping the raw events double-counted To-Hit and To-Block). Source: `.reviews/T05/REPORT.T05.md`, filing 3.
+Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. T05's `modernCreationHoverTrace` made modern creation grants visible in native hover chains, but permanent writes made between recalculation passes (e.g. Rebuild's package) and the DOS permanent record still appear only as the `baseCopy` entry. Complete the chain without double-counting (T05 found that keeping the raw events double-counted To-Hit and To-Block). Source: T05 filing 3.
 
 ## F357 — one city-built predicate
 
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **other**. The creation-grant gates read the permanent Fantastic flag in three spellings (`isFantasticBase`, training-rank `u.fantastic`, the `fantastic_` unit-type prefix), which F341 states are one value; T04-T06 added more gates. Give the "can be city-built" test one named home and use it at every creation-grant gate. No behaviour change. Source: `.reviews/F341/REPORT.F341.md`, To close item 3.
+Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **other**. The creation-grant gates read the permanent Fantastic flag in three spellings (`isFantasticBase`, training-rank `u.fantastic`, the `fantastic_` unit-type prefix), which F341 states are one value; T04-T06 added more gates. Give the "can be city-built" test one named home and use it at every creation-grant gate. No behaviour change. Source: F341 To close item 3.
 
 ## F358 — Goblin Poxbearers imply Goblin Pox on both sides
 
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Low priority. Type 358 raises its own side's `CGGoblinPox` during recalculation (`UnitCalc.CAS:259-264`), and Goblin Pox opens on either side's global. Derive the global from a Poxbearers card on either side through a cross-side projection, and delete G07.c's type-358 refusal and `WARLORD_POXBEARER_TEMPLATE`. Source: `.reviews/G07.c/REPORT.G07.c.md`, filing B.
+Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. Low priority. Type 358 raises its own side's `CGGoblinPox` during recalculation (`UnitCalc.CAS:259-264`), and Goblin Pox opens on either side's global. Derive the global from a Poxbearers card on either side through a cross-side projection, and delete G07.c's type-358 refusal and `WARLORD_POXBEARER_TEMPLATE`. Source: G07.c filing B.
 
 ## F359 — Warlord heavy-unit Flying to Thrown block
 
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Low priority. `UnitCalc.CAS:1270-1282`: types 189/260/261/331 with calculated Flying lose it and gain Thrown +1. Not modelled on either path. Model it at its rank, after Hurricane's Flying clear. Source: `.reviews/G07.c/REPORT.G07.c.md`, filing C.
+Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. Low priority. `UnitCalc.CAS:1270-1282`: types 189/260/261/331 with calculated Flying lose it and gain Thrown +1. Not modelled on either path. Model it at its rank, after Hurricane's Flying clear. Source: G07.c filing C.
 
 ## F360 — Explosive on a unit with no ranged attack
 
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Low priority. Explosive adds +2 ranged even to a unit with no ranged attack; what the engine does with that value is not established. Establish it and model it. Source: `.reviews/T05/REPORT.T05.md`, filing 1.
+Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. Low priority. Explosive adds +2 ranged even to a unit with no ranged attack; what the engine does with that value is not established. Establish it and model it. Source: T05 filing 1.
 
 ## F361 — Sapiens-label overwrite in the unique-building blocks
 
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Low priority. T05 refuses the Altar of Storm over a stated Sapiens label because the block overwrites the label; T02's other unique buildings have the same overwrite and no refusal. Re-derive from `CreateUnit.CAS` and make them agree. Source: `.reviews/T05/REPORT.T05.md`, filing 2.
+Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. Low priority. T05 refuses the Altar of Storm over a stated Sapiens label because the block overwrites the label; T02's other unique buildings have the same overwrite and no refusal. Re-derive from `CreateUnit.CAS` and make them agree. Source: T05 filing 2.
 
 ## F362 — one engine-level conversion helper
 
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **other**. Low priority. The engine's level stat counts Recruit as 1; Soul Flay and Psycho Force each write `levelRankOf + 1`. Give the conversion one helper. No behaviour change. Source: `.reviews/T06/REPORT.T06.md`, filing 1.
+Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **other**. Low priority. The engine's level stat counts Recruit as 1; Soul Flay and Psycho Force each write `levelRankOf + 1`. Give the conversion one helper. No behaviour change. Source: T06 filing 1.
 
 ## F363 — CAS `%R` tie rounding
 
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **binary reconstruction (Method B)**. Low priority. `Scripts.TXT:43` defines `%R` only as "Round the operand (3.75->4)"; the calculator uses ties-to-even, which is evidenced for compiled `@System@@ROUND`, not for this script operator. It decides Beat of Swiftness at Defense 5, 15, 25. Reconstruct the CAS expression evaluator's `%R` in `CASTER.EXE` (address range unknown). Source: `.reviews/G07.a/REPORT.G07.a.md`.
+Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **binary reconstruction (Method B)**. Low priority. `Scripts.TXT:43` defines `%R` only as "Round the operand (3.75->4)"; the calculator uses ties-to-even, which is evidenced for compiled `@System@@ROUND`, not for this script operator. It decides Beat of Swiftness at Defense 5, 15, 25. Reconstruct the CAS expression evaluator's `%R` in `CASTER.EXE` (address range unknown). Source: G07.a.
 
 ## F364 — Air Support Doctrine drone summon
 
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Low priority. Air Support Doctrine (spell 380, unit 364) clears the drone's Fantastic flag before its Pillar and Lava blocks (`OLSpell.CAS:181-230`, `:325-348`; `COSpell.CAS:208-257`, `:352-375`). The calculator does not model the summon, so a drone card cannot receive them. Source: `.reviews/F341/REPORT.F341.md`, filing A.
+Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. Low priority. Air Support Doctrine (spell 380, unit 364) clears the drone's Fantastic flag before its Pillar and Lava blocks (`OLSpell.CAS:181-230`, `:325-348`; `COSpell.CAS:208-257`, `:352-375`). The calculator does not model the summon, so a drone card cannot receive them. Source: F341 filing A.
 
 ## F365 — Warlord Water Walking enchantment control
 
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Low priority. `EncWaterWalking` grants `U.waterwalking` (`$0059E6A1`), one of Favored Terrain's three abilities; no control states it. Source: `.reviews/F343/REPORT.F343.md`, filing A.
+Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. Low priority. `EncWaterWalking` grants `U.waterwalking` (`$0059E6A1`), one of Favored Terrain's three abilities; no control states it. Source: F343 filing A.
 
 ## F378 — modern Blur to the globals frame
 
-Approved 2026-09-24 by the user in conversation ("we choose to make it a global in the current modern versions, explaining the bug in the tooltip"), from F338 filing 3 (`.reviews/F338/REPORT.F338.md`; `Reference docs/Globals-frame control census.md`, BLUR). Category: **other**. On CoM2 and Warlord, `ApplyAttack` reads Blur from the turn-relative `CGADEnemy` side, so only the tactical defender's army Blur is read, in both directions of the exchange, including the counterattack (the H1 bug). Replace the per-card `blur` control on those two versions with one globals-frame control and a matrix global, with a saved-state, share-link and matrix-state migration from the old per-card ticks. The tooltip states the bug. The DOS versions keep the per-card control. Re-derive every claim.
+Approved 2026-09-24 by the user in conversation ("we choose to make it a global in the current modern versions, explaining the bug in the tooltip"), from F338 filing 3 (`Reference docs/Globals-frame control census.md`, BLUR). Category: **other**. On CoM2 and Warlord, `ApplyAttack` reads Blur from the turn-relative `CGADEnemy` side, so only the tactical defender's army Blur is read, in both directions of the exchange, including the counterattack (the H1 bug). Replace the per-card `blur` control on those two versions with one globals-frame control and a matrix global, with a saved-state, share-link and matrix-state migration from the old per-card ticks. The tooltip states the bug. The DOS versions keep the per-card control. Re-derive every claim.
 
 ## F379 — MoM light/dark end-state dropdown
 
-Approved 2026-09-24 by the user in conversation, resolving F338 filing 4 (`.reviews/F338/REPORT.F338.md`). Category: **other**. User ruling, quoted: "For MoM, let's replace all true light, darkness and eternal night controls with a single global dropdown describing the three end states, however they were reached (none/both, true light, darkness). It's up to the user to be aware of the eternal night / heavenly light interaction." On MoM 1.31 and 1.60 only, replace the `trueLight` and `darkness` globals and the per-card `eternalNight` control with one globals-frame select and matching matrix global, with a saved-state, share-link and matrix-state migration from every old combination (old True Light with Darkness or Eternal Night maps to "none or both"). The other versions keep their controls. The tooltip names the city sources (Heavenly Light, Cloud of Shadow) and says Heavenly Light suppresses Eternal Night (`combat.c` `Calc_Battlefield_Bonuses`, R6.5d). Retire the `enchLightDark` legacy reader in `stats.js` if this replaces it. Merging "none" and "both" is exact only after the end-of-calculation clamp (`unitcalc.c` melee/ranged `< 0` clamp at 131:0x90B1F): under both, the melee and ranged bonus needs the stat above 0 while the penalty does not (`unitcalc.c` R6.1c True Light/Darkness blocks). Establish whether any step between those blocks and the clamp can observe the difference. If one can, name it as a deliberate deviation via `PROPOSALS.md`. Re-derive every claim.
+Approved 2026-09-24 by the user in conversation, resolving F338 filing 4. Category: **other**. User ruling, quoted: "For MoM, let's replace all true light, darkness and eternal night controls with a single global dropdown describing the three end states, however they were reached (none/both, true light, darkness). It's up to the user to be aware of the eternal night / heavenly light interaction." On MoM 1.31 and 1.60 only, replace the `trueLight` and `darkness` globals and the per-card `eternalNight` control with one globals-frame select and matching matrix global, with a saved-state, share-link and matrix-state migration from every old combination (old True Light with Darkness or Eternal Night maps to "none or both"). The other versions keep their controls. The tooltip names the city sources (Heavenly Light, Cloud of Shadow) and says Heavenly Light suppresses Eternal Night (`combat.c` `Calc_Battlefield_Bonuses`, R6.5d). Retire the `enchLightDark` legacy reader in `stats.js` if this replaces it. Merging "none" and "both" is exact only after the end-of-calculation clamp (`unitcalc.c` melee/ranged `< 0` clamp at 131:0x90B1F): under both, the melee and ranged bonus needs the stat above 0 while the penalty does not (`unitcalc.c` R6.1c True Light/Darkness blocks). Establish whether any step between those blocks and the clamp can observe the difference. If one can, name it as a deliberate deviation via `PROPOSALS.md`. Re-derive every claim.
 
 ## F380 — Moon and Conjunction globals to the globals frame
 
-Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block (`.reviews/SEQ-2026-09-24/REPORT.SEQ-2026-09-24.md`). Category: **other**. F338 filing 1 (`.reviews/F338/REPORT.F338.md`; `Reference docs/Globals-frame control census.md`). `badMoon` (CoM 1, CoM2, Warlord), `goodMoon` (CoM2, Warlord) and `natureConjunction` (CoM 1, CoM2, Warlord) apply to every unit of the matching realm with no owner test. Move them off the unit card into the globals frame and the matrix's global inputs, following F339's shape (`c2a4325`) and U02's shared version gate (`7e168ef`), with a saved-state, share-link and matrix-state migration. Coordinate with F305: these are unmigrated G05 keys. Re-derive every claim.
+Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block. Category: **other**. F338 filing 1 (`Reference docs/Globals-frame control census.md`). `badMoon` (CoM 1, CoM2, Warlord), `goodMoon` (CoM2, Warlord) and `natureConjunction` (CoM 1, CoM2, Warlord) apply to every unit of the matching realm with no owner test. Move them off the unit card into the globals frame and the matrix's global inputs, following F339's shape (`c2a4325`) and U02's shared version gate (`7e168ef`), with a saved-state, share-link and matrix-state migration. Coordinate with F305: these are unmigrated G05 keys. Re-derive every claim.
 
 ## F381 — spell wards to the globals frame
 
-Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block (`.reviews/SEQ-2026-09-24/REPORT.SEQ-2026-09-24.md`). Category: **other**. F338 filing 2. Spell Ward (CoM2, Warlord) and Realm Ward (CoM 1) apply their penalties to every unit of the warded realm fighting in the city, with no owner test. Replace the per-card controls with one globals-frame combat-city ward select and matrix global, with a saved-state, share-link and matrix-state migration. The ward's counter of combat spells stays unmodelled (CLAUDE.md, Deliberate deviations); the tooltip says so. Re-derive every claim.
+Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block. Category: **other**. F338 filing 2. Spell Ward (CoM2, Warlord) and Realm Ward (CoM 1) apply their penalties to every unit of the warded realm fighting in the city, with no owner test. Replace the per-card controls with one globals-frame combat-city ward select and matrix global, with a saved-state, share-link and matrix-state migration. The ward's counter of combat spells stays unmodelled (CLAUDE.md, Deliberate deviations); the tooltip says so. Re-derive every claim.
 
 ## F382 — Pillar of Faith range and floor
 
-Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block (`.reviews/SEQ-2026-09-24/REPORT.SEQ-2026-09-24.md`). Category: **faithfulness**. F338 filing 5. `CreateUnit.CAS`'s Pillar block sums eleven `FAITH=FAITH+1` terms, so the count is 0..11, and a Pillar city holding k of Altar of Storm, Altar of the Sun, Altar of the Moon and Basilica has faith of at least k. Set the control's maximum to 11, correct the tooltip (only the resulting Resistance is uncapped), extend the T02 faith-floor refusal (`Calculator/cast_execution.js`) from Moon and Basilica to all four, and retire or rewrite `pillarOfFaithResistanceUncappedWarlord`. User decision: saved states above 11 halt on restore, with no migration. Re-derive every claim.
+Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block. Category: **faithfulness**. F338 filing 5. `CreateUnit.CAS`'s Pillar block sums eleven `FAITH=FAITH+1` terms, so the count is 0..11, and a Pillar city holding k of Altar of Storm, Altar of the Sun, Altar of the Moon and Basilica has faith of at least k. Set the control's maximum to 11, correct the tooltip (only the resulting Resistance is uncapped), extend the T02 faith-floor refusal (`Calculator/cast_execution.js`) from Moon and Basilica to all four, and retire or rewrite `pillarOfFaithResistanceUncappedWarlord`. User decision: saved states above 11 halt on restore, with no migration. Re-derive every claim.
 
 ## F383 — matrix restore checks saved values
 
-Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block (`.reviews/SEQ-2026-09-24/REPORT.SEQ-2026-09-24.md`). Category: **other**. From U02 (`.reviews/U02/REPORT.U02.md`). The matrix restore does not check saved values, e.g. a Node aura value outside its options or a number outside its min/max, and the number field's commit path accepts out-of-range integers. Make the restore halt on a value outside its control's set, per the Input/output contract, and fix the entry path first.
+Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block. Category: **other**. From U02. The matrix restore does not check saved values, e.g. a Node aura value outside its options or a number outside its min/max, and the number field's commit path accepts out-of-range integers. Make the restore halt on a value outside its control's set, per the Input/output contract, and fix the entry path first.
 
 ## F384 — DOS Haste admission
 
-Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block (`.reviews/SEQ-2026-09-24/REPORT.SEQ-2026-09-24.md`). Category: **faithfulness**. Low priority. F313 filing 1 (`.reviews/F313/REPORT.F313.md`; `Reference docs/DOS reconstructed/F313.D.evidence.md`). The player's Haste target check tests only `Combat_Effects & 0x0800` (`0x86403`); the calculator's C10.a.D admission uses an inherited convention. Align it and refresh the stale "store unlocated" comments in `Calculator/cast_execution.js` (C10.a.D, C10.a.M) and `PROVENANCE[haste:cast]` in `Calculator/stats_identity.js`. Confirm that CP 1.60's `+0x07` doubling moves no number. Re-derive every claim.
+Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block. Category: **faithfulness**. Low priority. F313 filing 1 (`Reference docs/DOS reconstructed/F313.D.evidence.md`). The player's Haste target check tests only `Combat_Effects & 0x0800` (`0x86403`); the calculator's C10.a.D admission uses an inherited convention. Align it and refresh the stale "store unlocated" comments in `Calculator/cast_execution.js` (C10.a.D, C10.a.M) and `PROVENANCE[haste:cast]` in `Calculator/stats_identity.js`. Confirm that CP 1.60's `+0x07` doubling moves no number. Re-derive every claim.
 
 ## F385 — Mislead combat-store provenance
 
-Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block (`.reviews/SEQ-2026-09-24/REPORT.SEQ-2026-09-24.md`). Category: **documentation**. Low priority. F377 filing A (`.reviews/F377/REPORT.F377.md`). Verify the UNVERIFIED `mislead:combatSource` provenance against `CombatSpellEffect`'s generic store `$5CA1F0` and the combat-cast caller chain into it.
+Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block. Category: **documentation**. Low priority. F377 filing A. Verify the UNVERIFIED `mislead:combatSource` provenance against `CombatSpellEffect`'s generic store `$5CA1F0` and the combat-cast caller chain into it.
 
 ## F386 — Discipline Elite fixture
 
-Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block (`.reviews/SEQ-2026-09-24/REPORT.SEQ-2026-09-24.md`). Category: **other**. Low priority. F350 filing 2 (`.reviews/F350/REPORT.F350.md`). In `combatDisciplineEliteNegatesFirstStrikeCoM2`, B has 11 HP at Elite and A's 10 never kills it, so First Strike cannot move the number. `combatDisciplineNegateSavesFromLethalFirstStrikeCoM2` is the real witness. Retarget the old fixture so it discriminates, or delete it and name the fixture now carrying the claim.
+Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block. Category: **other**. Low priority. F350 filing 2. In `combatDisciplineEliteNegatesFirstStrikeCoM2`, B has 11 HP at Elite and A's 10 never kills it, so First Strike cannot move the number. `combatDisciplineNegateSavesFromLethalFirstStrikeCoM2` is the real witness. Retarget the old fixture so it discriminates, or delete it and name the fixture now carrying the claim.
 
 ## F387 — script custom stat selectors
 
-Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block (`.reviews/SEQ-2026-09-24/REPORT.SEQ-2026-09-24.md`). Category: **binary reconstruction** (Method B). Low priority. F351 filing A (`.reviews/F351/REPORT.F351.md`). Reconstruct the `Caster.exe` script interpreter's `GETSTAT`/`SETSTAT` handling of selectors 100-119 (`UnitT.custom`) and the per-recalculation copy of `custom` into the calculated `Units[]` record. This address-backs Custom2 (Lord of Storm, F351), Custom19 (F251.3), Custom13 and Custom17, which now rest on `MASTER.CAS` declarations.
+Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block. Category: **binary reconstruction** (Method B). Low priority. F351 filing A. Reconstruct the `Caster.exe` script interpreter's `GETSTAT`/`SETSTAT` handling of selectors 100-119 (`UnitT.custom`) and the per-recalculation copy of `custom` into the calculated `Units[]` record. This address-backs Custom2 (Lord of Storm, F351), Custom19 (F251.3), Custom13 and Custom17, which now rest on `MASTER.CAS` declarations.
 
 ## F388 — control census refresh
 
-Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block (`.reviews/SEQ-2026-09-24/REPORT.SEQ-2026-09-24.md`). Category: **documentation**. Low priority. Reported by F338, U02 and F351. `Reference docs/Stat derivation control census.md` still gives 225 definitions / 49 abilities (live: 228 / 52 before F351 added `lordOfStorm`), predates U02's matrix pair counts, and lacks rows for the Warlord terrain flags and CoM2 Flying. Re-enumerate and bring the count and rows up to date.
+Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-24 closing block. Category: **documentation**. Low priority. Reported by F338, U02 and F351. `Reference docs/Stat derivation control census.md` still gives 225 definitions / 49 abilities (live: 228 / 52 before F351 added `lordOfStorm`), predates U02's matrix pair counts, and lacks rows for the Warlord terrain flags and CoM2 Flying. Re-enumerate and bring the count and rows up to date.
 
 ## F366 — Warlord Clairvoyance global control
 
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Low priority. The Clairvoyance global grants `U.forester` (`$005A18AA`); no control states it. Source: `.reviews/F343/REPORT.F343.md`, filing B.
+Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. Low priority. The Clairvoyance global grants `U.forester` (`$005A18AA`); no control states it. Source: F343 filing B.
 
 ## F367 — Warlord Baray city control
 
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block (`.reviews/SEQ-2026-09-22c/REPORT.SEQ-2026-09-22c.md`). Category: **faithfulness**. Low priority. The Baray grants Water Walking at type-219 creation and to city defenders; no control states it. Source: `.reviews/F343/REPORT.F343.md`, filing C.
+Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. Low priority. The Baray grants Water Walking at type-219 creation and to city defenders; no control states it. Source: F343 filing C.
 
 ## F389 — publish the permanent record's identity
 
@@ -431,19 +428,19 @@ Approved 2026-09-24 by the user in conversation as high priority ("file the prop
 
 ## F375 — Warlord `OLSpell.CAS` `SChaosChannels` under the bracket rule
 
-Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-23b closing block (`.reviews/SEQ-2026-09-23b/REPORT.SEQ-2026-09-23b.md`). Category: **faithfulness**. Takes over the remainder of C04.M and F371. Model the `OLSpell.CAS`:800-813 arm (condition line `IF (HASGLOBAL(W,GEDoomMastery) THEN {`, Doom Mastery absent) on the branch the CLAUDE.md bracket ruling selects (per F374's readings, `.reviews/F374/REPORT.F374.md`, accepted by the user on 2026-09-24: the ELSE copy at :808-811; re-derive), then remove the Warlord branch of `modernC04Refusals` (`Calculator/cast_execution.js`) so Warlord Apotheosis beside a Chaos Channels mark runs native, and confirm or correct the Warlord Chaos Channels single-outcome qualification (`.reviews/F371/REPORT.F371.md`, claim 5).
+Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-23b closing block. Category: **faithfulness**. Takes over the remainder of C04.M and F371. Model the `OLSpell.CAS`:800-813 arm (condition line `IF (HASGLOBAL(W,GEDoomMastery) THEN {`, Doom Mastery absent) on the branch the CLAUDE.md bracket ruling selects (per F374's readings, accepted by the user on 2026-09-24: the ELSE copy at :808-811; re-derive), then remove the Warlord branch of `modernC04Refusals` (`Calculator/cast_execution.js`) so Warlord Apotheosis beside a Chaos Channels mark runs native, and confirm or correct the Warlord Chaos Channels single-outcome qualification (F371 claim 5).
 
 ## F376 — modelled unbalanced `IF` lines against the bracket rule
 
-Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-23b closing block (`.reviews/SEQ-2026-09-23b/REPORT.SEQ-2026-09-23b.md`). Category: **faithfulness**. For each line of `Reference docs/Script source/Unbalanced IF conditions.md` whose effect the calculator models (candidates include Warlord `UnitCalc.CAS`:134 and :626, `UnitCalcPre.CAS`:881, :1567, :1611 and :1821, `COSpell.CAS`:56 and :669, `DisAbil.CAS`, `CombatEndTurn.CAS`; re-derive which are modelled), compare the modelled reading with the CLAUDE.md bracket ruling and fix or narrow what differs. F374's readings table (`Reference docs/Script source/Unbalanced IF conditions.md`, Readings) is a lead; re-derive. F350 kept the Tactician gate (`UnitCalc.CAS`:626) as the card's mark alone; re-check it here (`.reviews/F350/REPORT.F350.md`). `OLSpell.CAS`:802 is F375's.
+Approved 2026-09-24 by the user in conversation, from the sequence 2026-09-23b closing block. Category: **faithfulness**. For each line of `Reference docs/Script source/Unbalanced IF conditions.md` whose effect the calculator models (candidates include Warlord `UnitCalc.CAS`:134 and :626, `UnitCalcPre.CAS`:881, :1567, :1611 and :1821, `COSpell.CAS`:56 and :669, `DisAbil.CAS`, `CombatEndTurn.CAS`; re-derive which are modelled), compare the modelled reading with the CLAUDE.md bracket ruling and fix or narrow what differs. F374's readings table (`Reference docs/Script source/Unbalanced IF conditions.md`, Readings) is a lead; re-derive. F350 kept the Tactician gate (`UnitCalc.CAS`:626) as the card's mark alone; re-check it here. `OLSpell.CAS`:802 is F375's.
 
 ## F372 — combat-time Undead immunities after the Hierophany strip
 
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-23 closing block (`.reviews/SEQ-2026-09-23/REPORT.SEQ-2026-09-23.md`). Category: **faithfulness**. Low priority. `applyUndeadImmunities` grants Undead immunities at combat time and so re-adds Death, Cold and Illusion Immunity after Warlord Hierophany's `d:hierophany:immunities` and `d:hierophany:abilityStrip` clears (`.reviews/C01.M.c/REPORT.C01.M.c.md`, filing 2; `.reviews/F350/REPORT.F350.md`). `applyAnimatedEffects` (Weapon Immunity) and the flat path's `applyRebuildEffects` also grant after the strip in `normalizeCombatUnit`. It also serves the flat-only Blood Lust, Vampirism and Revenant grants. Possibly belongs with F279.5.
+Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-23 closing block. Category: **faithfulness**. Low priority. `applyUndeadImmunities` grants Undead immunities at combat time and so re-adds Death, Cold and Illusion Immunity after Warlord Hierophany's `d:hierophany:immunities` and `d:hierophany:abilityStrip` clears. `applyAnimatedEffects` (Weapon Immunity) and the flat path's `applyRebuildEffects` also grant after the strip in `normalizeCombatUnit`. It also serves the flat-only Blood Lust, Vampirism and Revenant grants. Possibly belongs with F279.5.
 
 ## F373 — Warlord Midget Submarine creation-time Invisibility
 
-Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-23 closing block (`.reviews/SEQ-2026-09-23/REPORT.SEQ-2026-09-23.md`). Category: **faithfulness**. Low priority. Warlord `CreateUnit.CAS`:233-235 sets `EncInvisibility` on the Midget Submarine at creation; roster unit 361 shows no Invisibility (`.reviews/C01.M.b/REPORT.C01.M.b.md`, filing 3). Re-derive.
+Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-23 closing block. Category: **faithfulness**. Low priority. Warlord `CreateUnit.CAS`:233-235 sets `EncInvisibility` on the Midget Submarine at creation; roster unit 361 shows no Invisibility. Re-derive.
 
 ## C13.a — base CoM2 Discipline
 
@@ -491,8 +488,7 @@ blocker.
 Eight filings approved by the user in conversation on 2026-09-18, placed after the F308/F309 block,
 which has since closed. The three
 splits produce two rows each, so eleven priority rows. Measurements below were taken by the
-sequence's main agent and are leads to re-derive, not authority. Per-row detail is in
-the named `REPORT.<ID>.md` files.
+sequence's main agent and are leads to re-derive, not authority.
 
 **C02.D.b / C02.D.c, C02.M.b / C02.M.c** - the remainders of the two Shatter rows, category
 **faithfulness** each. `weakness` follows `shatter`'s shape directly on both families
@@ -540,7 +536,6 @@ The tool used to separate the two by regex over the preset key and `desc`, which
 sample was wrong on 6 — missing every genuine absence claim and matching one preset that should not
 be suppressed. That regex is gone. A fixture now declares its own verdict in a `vacuity` map keyed
 by the sweep's finding; the schema is in the tool's header comment, which is its only home.
-Detail and provenance in [JOURNAL.md](JOURNAL.md), 2026-08-29 and 2026-08-30.
 
 Per preset: read it against the code that decides its number, and record whether it meaningfully
 tests its claim (keep / re-aim / delete) and whether the absence is its subject. Then declare that
@@ -591,15 +586,13 @@ T2.11–T2.23 landed 2026-08-30: 195 of those 202 declared `keep`, seven left op
 `missileImmunityArmorPiercing`, `supremeLightCasterRangedCoM2`,
 `goodMoonSkipsDestinyPermanentFantasticCoM2`, `focusMagicConvertsThrownCoM2` and
 `spiritLinkBlessNoBonusWarlord` re-aim, `lavaSmelterFlameBladeWarlord` re-aim as a rename, and
-`focusMagicDoomGazeRangedBranchCoM2` delete. Reasons for all eleven open verdicts are in
-[JOURNAL.md](JOURNAL.md), 2026-08-30.
+`focusMagicDoomGazeRangedBranchCoM2` delete.
 
 **Closed 2026-08-30.** All 389 adjudicated. The 23 slices sum to exactly 389, so there was no
 balance outside them. `longRangeMidRange`, the last one carrying the ambiguous "re-aim/delete", was
 settled as **delete** and executed: the fixture is gone from `presets_ranged_and_haste.js`, its key
 removed from the *Ranged* group in `test_tree.js`, and `longRangeClose`'s reason updated where it
-named it. Its redundancy was re-derived before deleting rather than taken from the record — see
-[JOURNAL.md](JOURNAL.md), where the original reason's cited sibling is corrected.
+named it. Its redundancy was re-derived before deleting rather than taken from the record.
 
 Final state: 378 fixtures carry a `vacuity` block, 10 carry a deliberate non-declaration. The sweep
 reports 1121 swept, `baselineMismatches` empty, 0 stale declarations, and 10 open findings whose keys
@@ -619,8 +612,7 @@ shape should say which it means.
 
 The 10 are follow-on work this item generated and deliberately excluded from its own scope. They are
 not filed as items: each is a single fixture change, and the sweep goes on reporting it until acted
-on, which is the mechanism the schema was built for. Their reasoning is in `JOURNAL.md`, which is
-journal tier and freely pruned — if it is worth more than that, it needs a home decided on.
+on, which is the mechanism the schema was built for.
 
 Filing note: the run also produced F211–F216, each found by reading a fixture against the code
 rather than by the sweep, and each out of this item's scope.
@@ -851,8 +843,7 @@ says "in CoM". So the name claims a build the fixture does not run, and
 `lionheartHpUnflooredCoM2` (added by C09.b) is in fact the **only modern Lionheart HP fixture**,
 not merely the only home of the floor asymmetry.
 
-Renaming touches `Calculator/test_tree.js:1285` and would strand `JOURNAL.md:7480`, which is why the
-revision agent recorded it rather than doing it. Decide whether the fixture is renamed to match its
+Renaming touches `Calculator/test_tree.js:1285`. Decide whether the fixture is renamed to match its
 version or re-aimed at CoM 2; the two answers differ in what the corpus then covers.
 
 ### F298 — The `Attack-type predicate inventory` I7 row names a deleted symbol

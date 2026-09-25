@@ -1,6 +1,6 @@
 """Check a derivation artifact's rendered Pascal against the extent's semantic flow.
 
-    verify_derivation.py Caster.exe .derivations/R5.1b.claude.md
+    verify_derivation.py Caster.exe <derivation.md>
     verify_derivation.py Caster.exe <doc.md> 0x59A02C 0x5A65B2
 
 A document may own several disjoint assigned extents, each with its own ledger.

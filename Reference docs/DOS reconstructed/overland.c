@@ -1,6 +1,6 @@
 /* F250.3: local overland enchantment writer and supplied post-store tails.
  * MoM 1.31 / CP 1.60 / CoM 6.08; source-shaped machine notation, not executable calculator code.
- * Evidence and coverage: F250.3.overland.evidence.md; immutable raw: F250.3.overland.raw.md.
+ * Evidence and coverage: F250.3.overland.evidence.md.
  * Only requested entry DI=131 is bound here; admission/loading remain outside this splice.
  * Existing unitcalc.c joins DS:9EC2 to _UNITS, stride0x20, enchantments+0x18,
  * type+0x05, Status+0x0B, mutations+0x17. Raw state is retained rather than

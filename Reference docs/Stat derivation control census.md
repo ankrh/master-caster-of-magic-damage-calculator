@@ -1503,8 +1503,7 @@ bounded source question, not a second reconstruction of the already available wr
 
 ## F273.1c execution reconciliation
 
-[Implementation/source map](F273.1c.sanctify-execution.md) and
-[call diagram](F273.1c.sanctify-flow.html) distinguish genuine qualified executor coverage
+[Implementation/source map](F273.1c.sanctify-execution.md) distinguishes genuine qualified executor coverage
 from the temporary flat path. Sanctify requests have a shared native overland-store step;
 no consumer ORs an old selected-cast input or reads a precomputed final admission result.
 The qualified Warlord nonhero subset runs overland admission/store/local recalculation,

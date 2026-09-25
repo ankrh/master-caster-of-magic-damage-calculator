@@ -6550,7 +6550,7 @@ static void F250_W_draw_wrapper_notation(void)
 
 /* ===========================================================================
  * F250.4 / P1.3 DOS player-target predicates: shared bounded source splice.
- * Canonical evidence: F250.4.dos.evidence.md and P1.3.evidence.md; raw packets linked there.
+ * Canonical evidence: F250.4.dos.evidence.md and P1.3.evidence.md.
  * Existing layout join: DS:922A -> BATTLE_UNIT[], stride6E; +22 Combat_Effects;
  * +18 Attribs_1; mask0008 Illusion Immunity; mask0040 Death Immunity.
  * DS:912C -> spell records, stride24; +17 magic_realm (1 Sorcery,4 Death).

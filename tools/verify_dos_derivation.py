@@ -1,6 +1,6 @@
 """Check a DOS derivation artifact's rendered C against the extent's semantic flow.
 
-    verify_dos_derivation.py WIZARDS.EXE .derivations/R6.1a.claude.md mom131
+    verify_dos_derivation.py WIZARDS.EXE <derivation.md> mom131
     verify_dos_derivation.py WIZARDS.EXE <doc.md>[,<more>...] <build> [lo hi]
     verify_dos_derivation.py WIZARDS.EXE 'R6.1a.evidence.md,unitcalc.c' com1
 

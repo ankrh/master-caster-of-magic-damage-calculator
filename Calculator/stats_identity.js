@@ -2360,7 +2360,7 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
 // also asked a friendly question.
 const DOS_COMBAT_EFFECT_FIELDS = Object.freeze({
   // SPELLDAT record 53 names Vertigo with class 13 and effect mask 0x0001 in all three DOS
-  // builds (F250.3.mind-truesight.raw.md); the consumers test BUE_VERTIGO in unitcalc.c:3761-3774.
+  // builds (F250.3.mind-truesight.evidence.md, Packet); the consumers test BUE_VERTIGO in unitcalc.c:3761-3774.
   vertigo: 0x0001,
   // SPELLDAT record 67 supplies class 14, Sorcery and low effect mask 0x0008 in all three
   // builds. The class-14 writer ORs this mask into battle +0x22 at 0x82520, and the
@@ -2834,7 +2834,7 @@ function righteousnessCastSteps(version, marked) {
 // reconstructed source file holds the table - so the value `0x10` this step writes is
 // witnessed by the cited consumer block, and the *index* by that dump.
 // The raw bytes are `cmp di, 0xaf` / `or al, 0x20` / `mov es:[bx+0x17], al`
-// (`F250.3.overland.raw.md`:55-67), on the same `_UNITS` far pointer `[0x9EC2]` and stride 0x20
+// (`F250.3.overland.evidence.md`, `Spell record 0xAF, read directly`), on the same `_UNITS` far pointer `[0x9EC2]` and stride 0x20
 // that `unitcalc.c` uses, and `+0x17` is the mutation byte (`overland.c`:19).
 //
 // **Both writes are on the permanent record**, which is why this handler's routine writes
