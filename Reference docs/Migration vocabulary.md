@@ -243,6 +243,12 @@ triage verdict is recorded on the fixture, so it does not have to be redone.
 Two rules the project has learned about it: a flag is a lead, not a verdict; and a triage pass is
 itself reviewable — F268's deletions were caught by review *after* the fact.
 
+## spike — *general*
+
+A short, time-boxed investigation whose product is an answer, not a feature: can this be done, and
+how? It may leave a working tool behind, but its report is what counts, including a "no" and why.
+F391, the MoM 1.31 stat oracle, was a spike.
+
 ## Task label letters
 
 Two separate schemes share the alphabet.

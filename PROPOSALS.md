@@ -86,14 +86,6 @@ where the engine's own admission, read against the records as earlier requests l
 have admitted it.
 
 Document: CLAUDE.md
-Section: Architecture — new paragraph after "Each supported version is a first-class rule set, …"
-Change: addition
-Text:
-The three DOS builds share one port of each routine, with the reconstruction's `BUILD` branches
-at the sites where the builds' code differs. CoM2 and Warlord share the routines of their one
-`Caster.exe`, and each has its own script functions and INI data.
-
-Document: CLAUDE.md
 Section: Architecture
 Change: deletion
 Text:
@@ -119,14 +111,6 @@ Change: addition
 Text:
 A spell that can also be cast overland is modelled as an overland cast, stored on the
 persistent unit record before the combat loads.
-
-Document: CLAUDE.md
-Section: Rulings — new bullet after the `Immunitycheck` bullet
-Change: addition
-Text:
-A DOS request is admitted through the human player's target screen. The caster is player 0, and
-the target is on the side the spell addresses: its caster's own side for a beneficial spell, and
-the enemy side for a curse. Every other read of a unit's controller uses the side the card states.
 
 Document: CLAUDE.md
 Section: Architecture — new paragraph after "Fail-loud on out-of-range values. …"

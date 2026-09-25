@@ -95,6 +95,9 @@ Where the calculator cannot know what happened before the click, these rulings d
   computer-controlled, in auto combat or has Targeting Aid on (`Immunitycheck`) is taken as true,
   so a target's calculated Magic and Illusion Immunity refuse the spells whose target tail reaches
   them.
+- A DOS request is admitted through the human player's target screen. The caster is player 0, and
+  the target is on the side the spell addresses: its caster's own side for a beneficial spell, and
+  the enemy side for a curse. Every other read of a unit's controller uses the side the card states.
 - A grant made when a unit is built in a city applies only if some city could have built both the
   unit and the granting building: a city of the unit's race, or of any race for a generic unit,
   where neither the unit's required buildings nor the granting building, nor any of their
@@ -148,8 +151,11 @@ The call sequence and arguments follow each game version's own engine; sharing a
 implementation does not impose one version's sequence on another.
 
 Each supported version is a first-class rule set, independently correct, and Warlord is not a
-flavour of CoM2. Version is a dimension of the model, not a set of conditionals added at each point
-of need.
+flavour of CoM2.
+
+The three DOS builds share one port of each routine, with the reconstruction's `BUILD` branches
+at the sites where the builds' code differs. CoM2 and Warlord share the routines of their one
+`Caster.exe`, and each has its own script functions and INI data.
 
 Results are exact distributions computed in closed form. The state carried through an attack is a
 joint distribution over (damage to attacker, damage to defender), with living figure counts

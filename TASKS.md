@@ -30,6 +30,7 @@ does not lift that pause.
 |---|---|---|
 | 0a | **F392** | Delete the design and justification documents for the old calculator architecture from `Reference docs/`. Category: documentation. |
 | 0a2 | **F396** | Revise `Reference docs/Migration vocabulary.md` so its terms describe how agents talk about the engine port. Needs F392. Category: documentation. |
+| 0a3 | **F397** | Investigate a binary-emulation instrument that checks the port's damage PMFs against the game's own dice, run once per newly implemented kind of damage. Category: other. |
 | 0b | **F393** | Move the unique binary findings out of the per-decision analysis notes into their reconstructions, then delete the notes. Category: documentation. |
 | 0c | **F394** | Trim process narrative from the DOS evidence files (`Reference docs/DOS reconstructed/*.evidence.md`). Category: documentation. |
 | 0d | **F395** | Trim process narrative from the Caster evidence files (`Reference docs/Caster binary/*.evidence.md`). Category: documentation. |
@@ -434,6 +435,10 @@ Approved 2026-09-25 by the user in conversation. Category: **documentation**. Us
 ## F396 — vocabulary for the engine port
 
 Approved 2026-09-25 by the user in conversation: "I don't want migration vocabulary removed but rather revisited to ensure the explained vocabulary describes how the ai agent would talk about the new implementation. Some words would still describe the new architecture concepts". Category: **documentation**. Revise `Reference docs/Migration vocabulary.md` against `CLAUDE.md` and `Reference docs/Engine port design.md`: keep and redefine the terms that still name port concepts (for example admission, request, record, closure, run), drop the ones that only describe the flat/cast migration or deleted documents, and add the port's own recurring terms (for example routine, record write and its site, support table, pending, translation). Rename the file if the new content is no longer about a migration, and update pointers to it.
+
+## F397 — investigate a PMF-checking instrument from the binary
+
+Approved 2026-09-25 by the user in conversation: "file a task to investigate if we can make such a binary emulation PMF verification tool as a measuring instrument. Not as a test that runs in a suite but just a one-off for each implementation of a new type of damage." Category: **other**. Extend the F391 approach (`tools/mom131_oracle.py`, CPU emulation of `WIZARDS.EXE` under unicorn) from the stat routines to MoM 1.31's attack resolution (`BU_ProcessAttack` and its helpers, `Reference docs/DOS reconstructed/combat.c`). Every combat die goes through `Random(faces)` (far call `00B0:00D8`, e.g. `combat.c`:2564, :5335); intercept it. Evaluate, and build where it works: (1) a draw log of each `Random(n)` call's faces, call site and order, to compare with the dice schedule the port's closed-form PMF assumes; (2) exact enumeration of every draw outcome, weighted 1/n, for cases with few dice; (3) seeded sampling with a sample-size-based tolerance for larger cases. Find what the attack path needs stubbed (animation, screen and other callees) and which combat state it reads. The result is a measuring instrument per the global contract (outside the test directories, first line says so, not in `TESTS.md`), run by hand when a new kind of damage is implemented. Report which riders and damage types it can cover, and what blocks the rest. No calculator changes.
 
 ## F393 — fold and delete the per-decision analysis notes
 
