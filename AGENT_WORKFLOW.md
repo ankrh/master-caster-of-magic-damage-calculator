@@ -22,7 +22,8 @@
    it already contains the other derivation. The revision's inputs are the agent's own derivation,
    the other agent's review, and the binary; the other agent's derivation is not an input.
 6. The main agent merges the two revised derivations into the final reconstruction, preserving
-   provenance and naming unresolved disagreements. It does not rewrite either agent's derivation.
+   provenance (each claim's addresses and binary backing, not which agent derived it) and naming
+   unresolved disagreements. It does not rewrite either agent's derivation.
 
 Derivations, reviews, prompts and packets are working files in the untracked `.reviews/` scratch
 directory, and are deleted once the reconstruction is merged. The only kept output is the merged
