@@ -1,303 +1,225 @@
-<!-- Tier: reference. Not binding. A glossary of how the cast-migration documents and agent reports
-use recurring words; the authoritative definitions of any mechanism are CLAUDE.md and the code
-itself. -->
+<!-- Tier: reference. Not binding. A glossary of how TASKS.md and agent reports talk about the engine
+port; the authoritative definitions of any mechanism are CLAUDE.md, the Engine port design and the
+code itself. -->
 
 # Agent vocabulary
 
-Recurring terms in `TASKS.md`, the retired cast-migration plan and agent reports about the
-flat → cast-sequence migration. Each entry marks whether the term is **project vocabulary** (used by
-the project's own documents, so it carries their meaning) or **general** (ordinary engineering
-vocabulary, included because it is used densely here).
+Recurring terms in `TASKS.md` and agent reports about the engine port
+([Engine port design](Engine%20port%20design.md)). Where `CLAUDE.md` states the rule a term
+names, the entry points there instead of restating it. Terms fall into three registers: engine
+words (what the port is made of), work words (how `TASKS.md` schedules it) and evidence words (what
+is known and how well). A dense sentence usually crosses between them.
 
-Entries are ordered so that a term is defined before it is relied on: the standalone ones first, the
-ones built out of other entries last.
+## Engine words
 
-## run — *project, plus two ordinary senses*
+### routine
 
-**1. One unit-side stat derivation.** The usual sense, and the unit the executor decides over:
-`deriveUnitStats(input)` in `Calculator/stats.js` selects cast or flat once, for the side named by
-`input.prefix`. Attacker and defender are separate runs and can select differently.
+One engine function as a reconstruction or Pascal source has it (`BU_Construct`,
+`RecalculateUnits`). The port has one JS function per routine; `CLAUDE.md`, *Architecture*, owns
+that rule. "Port a routine" means writing that function; a **stub** is a named no-op standing in
+for an opaque callee nothing modelled depends on, so the call sequence stays visible.
 
-This is the scope of the temporary deviation in `CLAUDE.md`: "Do not mix the two paths **within a
-run** or use the old final result as new admission state." Note that a run is not a single pass
-through the steps — the architecture calls for repeated execution of a unit-stat routine, each call
-with its own position, arguments and trace entry, so one run may contain several recalculations.
-That is why the no-mixing rule is stated at run level rather than at call level.
+### record
 
-**2. A process invocation** — "fail a run", "a sweep re-run", "out-of-range values stop the run".
-The sense in *gate* (2).
+An engine record under its reconstruction's field names: `unit_types`, `_UNITS`, `BATTLE_UNIT`,
+the player and battlefield records, the combat globals (DOS); `unitT`, `CombatdataT` and the others
+for the modern builds. *P*, *I* and *B* are the permanent, item and battle enchantment words; the
+design's header defines them. A **field** outside a record's schema halts.
 
-**3. A work session over a sequence of rows** — "the F227 run", "the run also produced F211–F216",
-`CLAUDE.md`'s "Running a requested sequence".
+### write, site, write log
 
-The three rarely collide: sense 1 appears beside *mode*, *domain* and *ledger*, sense 2 beside
-*exit* and *suite*, sense 3 beside row ids.
+A **write** is one assignment to a record field, made through `put` in `port_trace.js`. Its
+**site** is `<routine>@<build>:<address>`, the reconstruction's annotation for that statement; the
+citations check resolves it. The **write log** is the traced sequence of writes, and the hover
+chain is that log filtered to one field.
 
-## row — *project*
+### branch
 
-One line of `TASKS.md`'s priority list: one subtask, sized for a single agent prompt (T-2). "A row
-that turns out blocked", "approved rows precede consumers" and "the row is left open" all refer to
-this unit of work.
+One arm of a conditional **in the game binary or script**, not in JavaScript. A **build branch**
+is a reconstruction's `#if BUILD` arm, ported as `if (BUILD === …)` at the same site (decision D3).
+"Implement both branches" means writing both arms as the source has them, even where only one is
+currently reachable.
 
-The migration plan also has rows in the ordinary table sense, and warns that these are not the same
-thing: the group table "is the shared scope/acceptance home; its rows are not themselves execution
-prompts." A group table row can expand into many `TASKS.md` rows.
+### translation, translator
 
-The unit *inside* a row is a **cell** — one control × version pair, e.g. `enchantment:weakness`
-under `com2_1.05.11`. Audit sizes are quoted in cells ("58 cells"); work is scheduled in rows.
+Turning the card and the globals frame into engine state: records, globals and the request list.
+The design places it in `dos_translate.js`, with the support table. `CLAUDE.md`,
+*Architecture*, limits what such code may contain.
 
-## citation — *project*
+### request
 
-The `file:line`, binary address or CAS locator attached to an engine write, recorded in the code as
-a provenance comment. `CLAUDE.md`: "Each engine write is its own step carrying its provenance
-citation, and the citations are checked mechanically."
+A marked control translated into a call to the engine routine that would apply it, in the assumed
+cast order. The ruling that decides whether a spell is an overland or a combat cast is in
+`CLAUDE.md`, *Rulings*.
 
-A citation has a status as well as a value. F284 exists to "anchor-review … and promote" citations
-currently marked UNVERIFIED — so *promoting a citation* means raising its confidence, not moving it.
-`Reference docs/CAS citation grammar.md` owns the syntax for script locations.
+### admission, store, continuation
 
-## census — *project*
+The three stages a request passes through, named after the engine's own split:
 
-A once-produced enumeration of every instance of something, kept as a reference document or a tool.
-`Reference docs/Globals-frame control census.md` lists the globals-frame controls;
-`tools/comment_citation_census.js` counts unsourced comment blocks.
+- **Admission** — the engine's test of whether the effect may land on this target, read against
+  the records as earlier writes left them. *Marked but not admitted* is the normal outcome for,
+  say, Mind Storm on a Magic-Immune unit. Which target screen admits a request is a `CLAUDE.md`
+  ruling.
+- **Store** — the write that records the effect (`Combat_Effects |= 0x10` for Shatter).
+- **Continuation** — what the engine runs after the store, typically a rebuild of the target.
 
-What makes it a census rather than a list is that **completeness is the claim**. That is why "not in
-the census" is itself a finding — F289 is filed precisely because Metal Fires' `Weapon_Plus1` write
-is absent from one. A census is a snapshot: it is re-run or re-enumerated rather than trusted
-indefinitely, which is what F279.5a exists to do.
+"Admission" means only this. The old derivation's second sense, a whole run being accepted into
+the cast path, retires with that code.
 
-## gate — *general, three senses*
+### rebuild, recalculation
 
-**1. A conditional test that decides whether something proceeds.** Used at every scale: an engine
-gate (Supreme Light's type-token test), an admission gate (`identity.ishero`), a version gate
-(INV-2). "Gated on X" means X must hold. Near-interchangeable with *test*; *gate* emphasises the
-blocking, *test* emphasises the reading.
+A call that recomputes a unit's calculated record from its permanent one: `BU_Construct` plus the
+battlefield pass on DOS, `RecalculateUnits` on the modern builds. Each call is its own position in
+the sequence and its own trace entry (`CLAUDE.md`, *Architecture*).
 
-**2. A check that can fail a run.** The CI sense, and the one in "the audit **gates** in-scope script
-citations": a gated citation is one whose failure to resolve exits nonzero, as against one
-that is merely counted and printed. `cas_citation_audit.js` states the contrast directly —
-"Out-of-scope sources are counted and printed and never gate", because `.reviews/` and `.derivations/`
-are records, and "rewriting any of those would falsify the record." F318 uses the
-noun the same way: two red specs mean `npm run test:all` is not "a usable gate".
+### run
 
-Nothing about a gated citation is conditional — it is the build that is. The tool's own usage line
-calls plain mode "census + gate": the complete list, and the pass/fail over the part of it that
-counts.
+**1. One click.** `dos_run.js`: load, requests, and the records each side publishes. Attacker and
+defender are computed in the same run.
 
-**3. Restricting by version**, usually as *guard* — "version-guarding the coverage match", "with no
-version guard" (F305).
+**2. A process invocation** — "fail a run", "re-run the sweep". The sense in *gate* (2).
 
-## predicate — *project, from the code and plan*
+**3. A work session over a sequence of rows** — "the F227 run", `CLAUDE.md`'s *Requested
+sequences*.
 
-A named boolean function standing in for an inline condition. F145.1 added family predicates over
-the `SCOPE_*` sets. The F145 subtasks used them to replace open-coded version tests. A gate given a name
-and a home — which is why it is a refactoring target rather than just a condition.
+Sense 1 appears beside *request* and *record*, sense 2 beside *exit* and *suite*, sense 3 beside
+row ids.
 
-## disjunction — *general*
+### reader
 
-A logical OR. `selectUnitCastExecution` is described as "a disjunction of domain predicates": each
-term names one migrated effect family, and **any single term matching selects the cast path for the
-whole run**.
+Code that reads a record field to decide something, typically in combat resolution. "Re-point the
+readers" (F408) means replacing a read of the old derivation's result (`hasAbil(`) with a read of
+the field the ported attack routine produces.
 
-That is why an unscoped term is a real defect and not a cosmetic one. The F320 comment in
-`cast_execution.js` records exactly this: a term for a control the active version hides still
-matched, so marking that control chose the execution mode and flipped the run from flat to cast,
-against INV-2.
+### phase
 
-## unscoped term — *project*
+**1. A combat phase** — thrown, breath, gaze, melee and the rest of one attack (`CLAUDE.md`,
+*Architecture*).
 
-One term of a disjunction (or any condition) that does not restrict itself to the versions its
-control belongs to. The control's own definition carries a `versions` list; the term testing it does
-not repeat that restriction, so it can match under a version where the control is hidden.
+**2. A stat-derivation phase label** — template, training, buffs, `a`–`e` — from `CLAUDE.md`'s
+*Current stat derivation*. It describes the old derivation and goes with it at the cutover.
 
-F320 is the worked case: `mislead`'s carrier entry is scoped to the two modern versions, but its
-term in `selectUnitCastExecution` was not, so a DOS run marking it chose the cast path. No stat
-moved — what moved was the execution mode, and with it the trace flags the cast path publishes.
-"Unscoped" therefore means *missing a restriction the source already states elsewhere*, not
-*unknown scope*: the fix quotes the carrier entry rather than making a new ruling. F145 is the
-general remedy — route version membership through named predicates so a term cannot omit it.
+### support table, unsupported, pending
 
-## (source) branch — *project*
+A version's **support table** lists the controls and values its port executes. An input outside it
+is **unsupported**: translation returns the list instead of throwing, and the page names the
+inputs. A fixture whose translation is unsupported is **pending** in `npm test`, not failing. So
+*written* and *reachable* are separate: code for a routine can exist before any input is supported
+through it.
 
-One arm of a conditional **in the game binary or CAS script** — the engine doing one thing for a
-hero and another for a nonhero. "Implement both source branches" means writing both arms as the
-binary has them, even where only one is currently reachable. *Source* here means game source, not
-JavaScript source.
+### gate
 
-## (effect) family — *project*
+**1. A conditional test that decides whether something proceeds** — an engine gate (a type-token
+test), an admission test, a version gate (INV-2). "Gated on X" means X must hold.
 
-A set of related controls treated as one scope. Three different kinds of kinship get the word:
+**2. A check that can fail a run.** A gated citation is one whose failure exits nonzero, as
+against one that is counted and printed. `cas_citation_audit.js`: "Out-of-scope sources are counted
+and printed and never gate".
 
-- **Engine kinship** — effects the binary handles together, e.g. `['fear','immolation']`, or the
-  blade/wind group in C08.
-- **Audit partition** — the `F279.5b` rows are "family audits", each covering one group of the
-  ownership table (preparation, innate immunity, curses and mutations, …).
-- **Field kinship** — "prove this field family structurally", meaning a set of record fields that
-  are read and written together. The To-Hit/To-Block family is the clearest example: the
-  projection-roots table groups `toHitMod`, `toHitRtbMod`, `hitChance`, `hitMelee`, `hitRanged`,
-  `hitThrown`, `hitBreath` and `toBlkMod` as one row owned by B03/B04. They move together because
-  the engine's source/copy/publication path is shared — modern per-channel hit changes and nonzero
-  block changes are rejected by the domain as a group, not field by field.
+**3. Restricting by version**, usually as *guard*.
 
-*Family* marks that the members must move together; it does not itself say which grouping is meant.
+### predicate
 
-## domain — *project*
+A named boolean function standing in for an inline condition (F357's city-built predicate). A gate
+given a name and one home.
 
-The set of version + input combinations the new executor currently accepts, computed by
-`unitCastDomain`. Everything outside it runs the old flat path. A set, not a subsystem: widening the
-domain means accepting more input shapes, not adding features.
+### family
 
-## qualifying — *project*
+Effects the engine handles together, e.g. fear and immolation, or the blade/wind group. It says
+the members move together, not which grouping is meant.
 
-What the executor does when it checks an input set against the domain (`qualifyUnitCastInputs`).
-"Qualifying only the nonhero domain" means the code exists for both source branches, but only
-nonhero inputs are let through.
+### old derivation
 
-## admission — *project, two related senses*
+The code the cutover deletes (design §4): `stats.js`, `cast_execution.js` and their siblings.
+Agents still call its two modes the **flat path** and the **cast path** until it is gone.
 
-1. **Effect-level** — the sense in `CLAUDE.md`'s **buffs**/**debuffs** phases: whether the engine's
-   own test lets a marked effect actually write the record. A Magic-Immune unit marked with Mind
-   Storm is *marked but not admitted*.
-2. **Run-level** — the sense used across the retired cast-migration plan: whether a whole run is accepted into the cast
-   executor at all. "Admission is blocked" in this sense means the run falls back to flat.
+## Work words
 
-The plan distinguishes these as "early structural acceptance … distinct from admitted runtime
-acceptance".
+### row
 
-## implementation — *project*
+One line of `TASKS.md`'s priority list: one subtask (`CLAUDE.md`, *Working on tasks*). Closing a
+row deletes it, so *closed* and *absent from `TASKS.md`* mean the same.
 
-Writing the calculator code for an effect: the positioned steps, their citations, and the readers
-that consume what they write. Deliberately **not** the same as making those steps run for a given
-input — the plan's early owner "retains implementation of its reusable reader" even where hero
-inputs cannot yet qualify. Implementation is a property of the code; admission is a property of a
-run.
+### needs, consumer
 
-## (effect) owner — *project*
+"Needs F400" names a row that must close first. A **consumer** is the later row: it reads what the
+earlier row's code writes.
 
-The `TASKS.md` row accountable for a given control or effect family — C11 owns material/Transmute,
-G01 owns nonhero globals, N04 owns certain innate immunities. Accountability for a scope, not a
-person or a code module. The migration plan's ownership appendix maps every cell to exactly one
-owner, which is what makes "unowned" a meaningful finding.
+### cutover, slice
 
-## consumer — *project*
+The **cutover** (F400) is the one commit that deletes the old derivation and wires the port
+(decision D5). A **slice** is the first set of inputs the port supports end to end and checks
+against the oracle.
 
-A row that depends on an earlier row's output and is therefore scheduled after it. F230 consumes
-G01's global implementation: G01 does nonhero globals, F230 later corrects the Life-hero reader on
-top. "Approved rows precede consumers" is T-3 restated.
+### absorbed, replaced, standing
 
-A scheduling relationship, not a runtime one — though it usually mirrors one, since the later row's
-code reads what the earlier row's code writes.
+The design's §6 dispositions of rows filed before the port. An **absorbed** row's finding becomes
+acceptance for the port row of its version, and its body names that row. A **replaced** row served
+the old derivation and is deleted at the cutover. A **standing** row is unaffected.
 
-## closure — *project, overloaded three ways*
+### gap, decision
 
-**1. Dependency closure** — the transitive set of everything a run touches. `CLAUDE.md`'s deviation
-note requires "version/input domains whose complete dependency closure is covered": not just the
-marked effect, but its innate/template/training inputs, the globals, whatever recalculation
-produces, and every reader of those. The mathematical sense, and the reason the domain is narrow —
-one uncovered reader anywhere in the closure disqualifies the run.
+**G1**–**G7** are the design's source gaps, each a Method B row. **D1**–**D5** are its open
+decisions. **C1**–**C5** are its proposed control changes (F410).
 
-**2. A closure task** — a `TASKS.md` row that finishes something an earlier row deliberately left
-open. The nine `.Dh`/`.Mh` rows are the standard example: `B02.M` implemented the reusable modern
-statistics work and stopped at the nonhero domain; `B02.Mh` is "the closure" that takes the hero
-acceptance it deferred. The plan's phrase is that the acceptance "transfers to the corresponding
-late row … it is not waived".
+### ruling, deviation, interim
 
-**3. Closing a row** — finishing it. "Needs the C10 group closed", "F311 closed and carried the U1
-item with it". Per `CLAUDE.md`, a closed row is deleted in the same change that finishes it, so
-*closed* and *absent from `TASKS.md`* mean the same thing.
+A **ruling** decides what the calculator cannot know about before the click; a **deviation** is a
+named departure from the binary. Both are listed in `CLAUDE.md`. **Interim** marks a stand-in until
+a gap closes (D2's combat-start schedule), which the design names as a deviation.
 
-Sense 1 is a property of a run; senses 2 and 3 are about work. Context separates them, but the
-collision is real and worth reading for.
+### spike
 
-## audit — *project, two uses*
+A short, time-boxed investigation whose product is an answer, including a "no" and why. F391 was a
+spike.
 
-**1. A migration audit** — a `TASKS.md` row whose product is proof rather than behaviour. The
-`F279.5b` family audits and `F279.5c` pair audits check, over an assigned set of cells, that the
-records, invocation arguments, reset/carry rules, permanent changes, reader time and discriminating
-coverage are what the migration claims. They are bounded by construction: each cell is assigned to
-exactly one audit, and the partition is "cleanup against completed bounded audit reports, not an
-unsized review of all combinations".
+## Evidence words
 
-**2. A tooling audit** — a mechanical check that gates something, e.g. `tools/cas_citation_audit.js`
-gating script citations, including bare continuations and slash tails, while reporting non-script
-references without gating them. Here *audit* means the program.
+### oracle
 
-The shared sense is *verification of an existing claim*, as against implementation. An audit that
-finds real work files a row; it does not do the work itself.
+`tools/mom131_oracle.py`, from F391: CPU emulation of the 1.31 `WIZARDS.EXE` stat routines under
+unicorn. Where a fixture and the port disagree, the reconstruction or the oracle decides.
 
-## triage — *project*
+### citation
 
-The reading step that separates genuine findings from legitimate ones in a tool's output. It is
-named as a separate step because the tools are deliberately over-inclusive:
-`tools/drift_class_sweep.js` says so outright — "Triage is still a human step — `predicates` in
-particular reports co-located repetition beside genuine second homes, and only reading them
-separates the two."
+The `file:line`, binary address or CAS locator attached to a claim or a write. In the port a
+write's citation is its site. `CAS citation grammar.md` owns the script syntax.
 
-T2 is the worked example. `preset_vacuity_sweep.js` flagged 389 of 1122 presets; each was read
-against the code that decides its number and given a verdict of keep / re-aim / delete. A `keep`
-clears the finding, and the other two are left undeclared so the sweep goes on reporting them — the
-triage verdict is recorded on the fixture, so it does not have to be redone.
+### census
 
-Two rules the project has learned about it: a flag is a lead, not a verdict; and a triage pass is
-itself reviewable — F268's deletions were caught by review *after* the fact.
+A once-produced enumeration of every instance of something, where **completeness is the claim**:
+"not in the census" is itself a finding. A census is a snapshot and is re-run rather than trusted
+indefinitely. `tools/comment_citation_census.js` is one. A census is a measuring instrument in the
+global contract's sense.
 
-## spike — *general*
+### audit
 
-A short, time-boxed investigation whose product is an answer, not a feature: can this be done, and
-how? It may leave a working tool behind, but its report is what counts, including a "no" and why.
-F391, the MoM 1.31 stat oracle, was a spike.
+A mechanical check that gates something, e.g. `tools/cas_citation_audit.js`. An audit verifies an
+existing claim; one that finds real work files a row rather than doing it.
+
+### triage
+
+Reading a deliberately over-inclusive tool's output to separate real findings from legitimate ones
+(`tools/drift_class_sweep.js`: "Triage is still a human step"). A flag is a lead, not a verdict, and
+a triage pass is itself reviewable.
 
 ## Task label letters
 
-Two separate schemes share the alphabet.
-
-**Standalone item prefixes**, used across `TASKS.md` generally:
+Standalone item prefixes:
 
 | Prefix | Meaning |
 |---|---|
-| `F` | Filed item — defect, refactor, or documentation work. Sequential; the letter carries no meaning beyond "an item". The largest class by far. |
+| `F` | Filed item — defect, refactor, documentation or port work. Sequential; the letter carries no meaning. |
 | `Q` | Open evidence question awaiting an answer from a source. |
-| `T` | An older-style multi-subtask item (`T2`, `T8`, `T15`), split as `T8.1`, `T8.2` … |
+| `T` | An older multi-subtask item (`T8`, `T15`), split as `T8.1`, `T8.2` … |
 | `M` | `M3`, the DOS Destruction path. |
 | `H` | `H1`, `H2` — blocked on a person (contacting Seravy). |
 
-**Migration group letters**, from the retired cast-migration plan's group table. These are the letters in rows like
-`B01.Mh`, `N02.c.D`, `C10.b.M`. The plan does not spell the letters out; the readings below are
-taken from what each group's rows actually cover, so treat them as descriptive rather than stated:
+**Legacy migration ids.** Absorbed rows keep ids from the retired cast-migration plan, such as
+`C01.a.D`, `C05.c.M` and `C13.a`: a group letter and number (`C` was cast effects), lettered
+subclaims, and `.D`/`.M` for DOS or modern. Their bodies still use the old path's words; read them
+for the finding, which the named port row takes over.
 
-| Letter | Group table contents |
-|---|---|
-| `B` | Baseline preparation — identity, primary fields/figures/damage, attacks, To-Hit/To-Block (B01–B04). |
-| `N` | Native/innate record — innate gaze and touch, typed immunities, attack property bits, granted statuses, aura and caster fields, Warlord custom attributes (N01–N06). |
-| `T` | Training and materials — selected level and weapon/armor (T07), then buildings, terrain and Warlord training grants (T01–T06). |
-| `C` | Cast effects — immunities, curses, mutations, resurrection, buffs, materials, identity casts (C01–C15). |
-| `G` | Globals and battlefield — light/darkness/prayers, auras, battlefield damage, city/node/ward context, summon routes, scripted effects (G01–G08). |
-| `H` | Hero packages — `H01.a`–`H01.e`, the Warlord Marionette books, ascension and grant closure. |
-| `E` | Evidence or decision preparation that must precede an implementation row (E01, E02.a–c). |
-| `U` | UI/surface work (U02, matrix global availability). |
-
-**Suffixes** on migration ids:
-
-- `.D` / `.M` — restrict the row to DOS or modern cells.
-- `.Dh` / `.Mh` — the late hero closure of that row (sense 2 of *closure*).
-- `.a`, `.b`, `.c` … — lettered subclaims splitting a group into one-prompt rows.
-- `S` in the group table's *source* column marks scripted (Warlord `.CAS`) material, alongside `D`
-  and `M`. It is a source-family marker in that table, not an id suffix.
-
-**Collisions worth knowing.** `T2`/`T8`/`T15` are standalone items; `T01`–`T07` are migration
-groups. `H1`/`H2` are people-blocked items; `H01` is the hero migration group. `M3` is an item;
-`.M` is a modern suffix. Separately, `Reference docs/Engine verification evidence.md` numbers its
-own entries `A32`, `B10`, `D37` and so on by section — those are evidence ids and unrelated to the
-migration groups that share their letters.
-
-## Two patterns
-
-- The project consistently separates **writing code** from **letting inputs reach it**:
-  implementation versus admission / qualification / domain. Most of the hero discussion is this one
-  distinction applied repeatedly.
-- The vocabulary falls into three registers, and a dense sentence is usually crossing between them:
-  **row**, **owner**, **consumer** and **closure** (sense 2) are scheduling words attached to
-  `TASKS.md`; **gate**, **predicate**, **branch**, **disjunction** and **unscoped term** are code
-  words; **census**, **audit**, **triage** and **citation** are evidence words, about what is known
-  and how well. A sentence mixing registers is describing how the work plan maps onto the codebase.
+**Collisions.** `T8`/`T15` are items, and `M3` is an item where `.M` is a suffix. The design's
+`G1`–`G7`, `D1`–`D5` and `C1`–`C5` are unrelated to the legacy group ids that share their letters,
+and so are `Engine verification evidence.md`'s section-numbered ids (`A32`, `D37`).
