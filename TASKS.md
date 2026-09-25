@@ -28,6 +28,10 @@ does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
+| 0a | **F392** | Delete the design and justification documents for the old calculator architecture from `Reference docs/`. Category: documentation. |
+| 0b | **F393** | Move the unique binary findings out of the per-decision analysis notes into their reconstructions, then delete the notes. Category: documentation. |
+| 0c | **F394** | Trim process narrative from the DOS evidence files (`Reference docs/DOS reconstructed/*.evidence.md`). Category: documentation. |
+| 0d | **F395** | Trim process narrative from the Caster evidence files (`Reference docs/Caster binary/*.evidence.md`). Category: documentation. |
 | 1a | **F389** | The derivation result publishes the permanent record's identity fields off `ctx.base`, replacing the template-rank `abilities.baseFantastic` / `abilities.baseRace` scalars. High priority. Category: other. |
 | 2 | **F375** | Warlord `OLSpell.CAS` `SChaosChannels` under the CLAUDE.md bracket ruling: Apotheosis beside a Chaos Channels mark goes native. Category: faithfulness. |
 | 3 | **F376** | Re-check the calculator-modelled unbalanced `IF` lines against the CLAUDE.md bracket ruling. Category: faithfulness. |
@@ -421,6 +425,22 @@ Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c c
 ## F367 — Warlord Baray city control
 
 Approved 2026-09-23 by the user in conversation, from the sequence 2026-09-22c closing block. Category: **faithfulness**. Low priority. The Baray grants Water Walking at type-219 creation and to city defenders; no control states it. Source: F343 filing C.
+
+## F392 — delete the old-architecture design documents
+
+Approved 2026-09-25 by the user in conversation. Category: **documentation**. User decision: "get rid of the justification and design documents for the old calculator architecture". Delete from `Reference docs/` the documents that explain the current flat/cast derivation rather than the game: the F279 cast-execution design and plan (`F279.2`, `F279.3a`, `F279.3b`, `F279.3c`, `F279.4.migration-plan.md`), `Migration vocabulary.md`, the censuses (`Stat derivation control census.md`, `Version gating census.md`, `Modern realm test inventory.md`, `Attack-type predicate inventory.md`, `Touch attack trigger matrix.md`), the per-task implementation notes (`F209.1`, `F226.1`, `F251.3`, `F271.1`, `F272.2a`, `F272.3`, `F272.4`, `F273.1`, `F273.1c`, `F273.2`, `F277.3`, `E02.b`, `Q28`) and `DOS reconstructed/F277.1`, `F277.2`. Re-check each is about the calculator, not the game, before deleting; a file that also carries a binary finding found nowhere else goes to F393 instead. Keep `Globals-frame control census.md` while F380/F381 are open, `DOS reconstructed/R6.version-differences.md`, `Engine port design.md`, and the `MoM source - Fandom site/` pages (user: "The fandom site pages stay"). Remove or reword every pointer to a deleted file in `Reference docs/`, `TASKS.md`, the READMEs and code comments; a code comment that quotes a deleted file is re-pointed at the source it quotes. Validation: `npm run citations`, `node tools/comment_quotation_check.js`, `node tools/test_list_audit.js`, `git diff --check`.
+
+## F393 — fold and delete the per-decision analysis notes
+
+Approved 2026-09-25 by the user in conversation. Category: **documentation**. User decision as for F392. These notes were written to justify one calculator decision but carry binary findings: `Caster binary/` `F254.1 Discipline eligibility.md`, `F257.1 Marionette retort tail.md`, `F258.1 Eye of Heaven gaze zeroing.md`, `F235.undead-write-timing.md`, `F273.1a.sanctify-overland-sources.md`, `P2.holy-weapon-cast-boundary.md`, `F250.2.recalculation-assessment.md`, `F250.2.remaining-reconciliation.md`, `F250.4.script-reconciliation.md`, `Combat.CallClosure.R5.2i.audit.md`; `DOS reconstructed/` `F225.1 gaze kill adjudication.md`, `F236.1.holy-weapon-sources.md`, `F250.3.reconciliation.md`, `P1.holy-weapon-cast-boundary.md`, `P1.2.packet.md`, `P8.1.mom131-specials-calls.md`. For each, find whether its address-backed binary content is already in a reconstruction or evidence file. Move what is not into the matching reconstruction or evidence file, concisely and with its addresses; drop the calculator justification; delete the note. Fix pointers as in F392. Same validation.
+
+## F394 — trim DOS evidence files
+
+Approved 2026-09-25 by the user in conversation. Category: **documentation**. User decision: "trim process narrative from the evidence files". In `Reference docs/DOS reconstructed/*.evidence.md`, keep the question, the binary identity, the address ranges, the extraction method, the reconstruction or its ledger, and the unresolved points. Remove process narrative: which agent wrote or revised what, review round-trips, merge choices between derivations, procedural exceptions, and task history. Do not change a reconstruction's content or an address. Same validation, plus `tools/verify_dos_derivation.py` on any file whose address tables were touched.
+
+## F395 — trim Caster evidence files
+
+Approved 2026-09-25 by the user in conversation. Category: **documentation**. As F394, for `Reference docs/Caster binary/*.evidence.md`, with `tools/verify_derivation.py` on any file whose address tables were touched.
 
 ## F389 — publish the permanent record's identity
 
