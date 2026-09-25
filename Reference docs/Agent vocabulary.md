@@ -2,7 +2,7 @@
 use recurring words; the authoritative definitions of any mechanism are CLAUDE.md, the migration
 plan and the code itself. -->
 
-# Migration vocabulary
+# Agent vocabulary
 
 Recurring terms in `TASKS.md`, `Reference docs/F279.4.migration-plan.md` and agent reports about the
 flat → cast-sequence migration. Each entry marks whether the term is **project vocabulary** (used by

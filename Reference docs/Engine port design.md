@@ -198,7 +198,7 @@ D5 fixes when this happens.
 | instruments | `tools/derivation_equivalence.js`, `derivation_equivalence_diff.js`, `bench_derive_unit_stats.js`, `ability_read_census.js` |
 | unit-check families | See the TESTS.md proposals |
 | PROVENANCE entries of deleted code | Removed by `tools/rebind_provenance_anchors.js --write` |
-| reference docs of the abandoned mechanism | `F279.2.*`, `F279.3a.*`, `F279.3b.*`, `F279.3c.*`, `F279.4.migration-plan.md`, `F277.3.*` and the censuses, all deleted by TASKS F392. `Migration vocabulary.md` stays; F396 revises it for the port |
+| reference docs of the abandoned mechanism | `F279.2.*`, `F279.3a.*`, `F279.3b.*`, `F279.3c.*`, `F279.4.migration-plan.md`, `F277.3.*` and the censuses, all deleted by TASKS F392. `Agent vocabulary.md` stays; F396 revises it for the port |
 
 | Kept | Why |
 |---|---|
