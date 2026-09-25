@@ -4,7 +4,7 @@
 
 ## Priority
 
-Execution order, one row per subtask (CLAUDE.md T-2 — a row naming a range such as `T2.11`–`T2.13` is
+Execution order, one row per subtask (CLAUDE.md, *Working on tasks* — a row naming a range such as `T2.11`–`T2.13` is
 malformed). Every subtask is sized for one agent prompt; the item bodies below are not a queue. A
 subtask appears here before any subtask that depends on it.
 
