@@ -52,7 +52,7 @@ CB:52-286). The port keeps one JS table per record family. Resolve these before 
 | `BU_Apply_Battlefield_Effects` | UC:3318 (R6.1c/d) | reconstructed | |
 | `Calc_Battlefield_Bonuses` | CB:3665 (R6.5d) | reconstructed, but no 1.31 caller located ([Engine verification evidence](Engine%20verification%20evidence.md):64) | Computes the side maxima and imports Darkness and True Light. The city +3 branch is not taken (A34) |
 | `BU_UnitLoadToBattle` | CB:2355 (R9-G1a-R1) | reconstructed | Its 1.31 arm makes no battlefield call (CB:2490) |
-| combat-start schedule | — | not located (G1) | Interim schedule: D2 |
+| combat-start schedule | [F399](DOS%20reconstructed/F399.combat-start.evidence.md) | reconstructed; the first action itself and several callees open | Interim schedule: D2 |
 | class-13 curses (Weakness, Black Sleep) | CB:1829-1976 (F322, F323); store CB:1778 (A32) | reconstructed | Admission, then store, then continuation. The continuation runs `BU_Construct` and the battlefield pass on the target (CB:1880-1906) |
 | Vertigo; Mind Storm (class 14) | CB:1979-2031 (F324); CB:2032-2093 (F325) | reconstructed | |
 | Shatter (class 16) | CB:1764-1800 (A32) | admission and store reconstructed; continuation for record 88 unconfirmed (G4) | |
@@ -70,7 +70,7 @@ WIZARDS.EXE 1.31, identified in [MoM binary analysis](MoM%20binary%20analysis.md
 
 | Gap | Range | Question | Blocks |
 |---|---|---|---|
-| G1 | unknown. Start from the callers of `03D0:004D` (→ `0x9A8AB`) and of overlay 98 slot 102 (`0x75C69`) | What does 1.31 run between loading the battle units and the first action: which calls, in what order, and for which units? | the faithful initial recalculation |
+| G1 | `0x6B110..0x6B459` and its callees; reconstructed in [F399](DOS%20reconstructed/F399.combat-start.evidence.md), whose open questions remain | What does 1.31 run between loading the battle units and the first action: which calls, in what order, and for which units? | the faithful initial recalculation |
 | G2 | unknown. Start from the resolver class dispatch `0x81F4C..0x81F6F` and the `combat_enchantments` base at DS:0x922E | Where are the listed combat enchantments stored, and which units does the continuation rebuild? | faithful combat-enchantment requests |
 | G3 | unknown. It lies before the overland.c splice, which was entered with `DI=131` | What is the player target screen for an overland unit enchantment? | overland admission (D1) |
 | G4 | `0x822E9..0x82384`, already in the F322 packet | Do the sibling spell-id tests at `0x822ED..0x8235D` divert record 88 (Shatter) before the common tail? | Shatter continuation |

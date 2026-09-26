@@ -36,6 +36,7 @@ vocabulary matches.
 | `F272.3-source.evidence.md` | Class-1 elemental spell records and human target-type producer binding; reuses P1.3 admission and class-1/15 writer |
 | `F309.1.type-byte-reads.evidence.md` | Every `_UNITS[].type` read by kind, what a custom CoM 1 card answers each with, and the bounded residue of roster rows it cannot be; the evidence behind the derived-predicate decision |
 | `F398.records.evidence.md` | MoM 1.31 layouts of `BATTLE_UNIT`, `_UNITS`, `unit_types`, the player record and the battlefield; the `RAT_NONE` ruling |
+| `F399.combat-start.evidence.md` | MoM 1.31 combat start: the unit loader, the all-unit preparation pass, each side's first turn and pass count; source and ledgers |
 
 The `.c` files are shared across items and grow as items land. Reconstruction bodies go in the
 `.c`; ledgers and prose go in the evidence markdown.
