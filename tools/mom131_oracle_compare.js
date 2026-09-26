@@ -187,6 +187,7 @@ function specFor(state) {
 }
 
 let realmRef = null;
+function useRealm(realm) { realmRef = realm; }
 function cardInput(state, side) {
   return realmRef.cardStateToDerivationInput(state[side], state.globals);
 }
@@ -231,7 +232,7 @@ function main() {
   const asJson = args.includes('--json');
   const only = args.filter(a => !a.startsWith('--'));
   const { realm, presetVersions } = prepareRealm(VERSION);
-  realmRef = realm;
+  useRealm(realm);
   const names = Object.keys(realm.PRESETS).filter(n =>
     (realm.PRESETS[n].version || presetVersions[n]) === VERSION && (!only.length || only.includes(n)));
 
@@ -282,4 +283,7 @@ function main() {
   }
 }
 
-main();
+// tools/mom131_attack_compare.js reads the same card-to-engine mapping.
+module.exports = { VERSION, specFor, useRealm };
+
+if (require.main === module) main();

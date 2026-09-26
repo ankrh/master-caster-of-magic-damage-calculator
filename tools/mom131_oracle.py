@@ -157,8 +157,11 @@ class Machine:
         mu.mem_write(SENT_SEG * 16, b'\xF4')
         mu.hook_add(UC_HOOK_INTR, self._intr)
         # The per-instruction hook also makes unicorn honour the CS:IP that _intr writes.
-        mu.hook_add(UC_HOOK_CODE, self._step)
+        self.step_hook = mu.hook_add(UC_HOOK_CODE, self._step)
+        self.restart_at = None                      # (CS, IP) an interrupt hook asks run_from() to restart at
+        self.paused = False                         # a hook stopped the run on purpose
         self.heap_next = HEAP * 16
+        self.stack = (STACK_SEG, 0xFFF0)            # (SS, initial SP) for call()
 
     # -- memory -------------------------------------------------------------
     def r16(self, lin): return struct.unpack('<H', self.mu.mem_read(lin, 2))[0]
@@ -226,26 +229,45 @@ class Machine:
         raise ValueError(f'{fa:#x} is in no code segment')
 
     def call(self, file_addr, *words, limit=5_000_000):
+        return self.run_from(self.enter(file_addr, *words), limit, f'{file_addr:#x}')
+
+    def enter(self, file_addr, *words):
+        """Stack the arguments and a far return to the sentinel; returns the entry's linear address."""
         mu = self.mu
         seg, off = self.code_address(file_addr)
-        sp = 0xFFF0
+        ss, sp = self.stack
         for w in reversed(words):                   # cdecl: rightmost argument pushed first
-            sp -= 2; self.w16(STACK_SEG * 16 + sp, w)
-        sp -= 2; self.w16(STACK_SEG * 16 + sp, SENT_SEG)
-        sp -= 2; self.w16(STACK_SEG * 16 + sp, 0)
-        for reg, v in ((UC_X86_REG_SS, STACK_SEG), (UC_X86_REG_SP, sp),
+            sp -= 2; self.w16(ss * 16 + sp, w)
+        sp -= 2; self.w16(ss * 16 + sp, SENT_SEG)
+        sp -= 2; self.w16(ss * 16 + sp, 0)
+        for reg, v in ((UC_X86_REG_SS, ss), (UC_X86_REG_SP, sp),
                        (UC_X86_REG_DS, self.dgroup), (UC_X86_REG_ES, self.dgroup),
                        (UC_X86_REG_BP, 0), (UC_X86_REG_CS, seg)):
             mu.reg_write(reg, v)
+        return seg * 16 + off
+
+    def run_from(self, begin, limit=5_000_000, what='the run'):
+        """Run until the sentinel and return AX, or return None if a hook paused the run."""
+        mu = self.mu
         self.steps = 0
-        mu.emu_start(seg * 16 + off, SENT_SEG * 16, count=limit)
+        self.paused = False
+        while True:
+            mu.emu_start(begin, SENT_SEG * 16, count=limit)
+            if self.restart_at is None:
+                break
+            (cs, ip), self.restart_at = self.restart_at, None
+            mu.reg_write(UC_X86_REG_CS, cs)
+            begin = cs * 16 + ip
+        if self.paused:
+            return None
         if mu.reg_read(UC_X86_REG_CS) * 16 + mu.reg_read(UC_X86_REG_IP) != SENT_SEG * 16:
-            raise RuntimeError(f'{file_addr:#x} did not return within {limit} instructions')
+            raise RuntimeError(f'{what} did not return within {limit} instructions')
         return mu.reg_read(UC_X86_REG_AX)
 
 
-def run(spec, exe):
-    m = Machine(exe)
+def prepare(spec, exe, machine=Machine):
+    """Build the stated engine state and run the stat protocol; returns (machine, bu_base, trace)."""
+    m = machine(exe)
     units = spec['units']
     combat = spec.get('combat', {})
     players = spec.get('players', [{}, {}])
@@ -314,17 +336,27 @@ def run(spec, exe):
         m.call(BU_CONSTRUCT, *far(bu_base + BU_STRIDE * i))
         m.call(BU_APPLY_BATTLEFIELD_EFFECTS, *far(bu_base + BU_STRIDE * i))
     trace.append('BU_Construct + BU_Apply_Battlefield_Effects x%d' % len(units))
+    return m, bu_base, trace
 
+
+def read_battle_unit(m, bu):
+    """The BU_FIELDS of the battle record at linear address `bu`, plus its raw bytes."""
+    raw = bytes(m.mu.mem_read(bu, BU_STRIDE))
+    rec = {}
+    for name, (off, size, signed) in BU_FIELDS.items():
+        fmt = {1: 'b', 2: 'h', 4: 'i'}[size]
+        rec[name] = struct.unpack_from('<' + (fmt if signed else fmt.upper()), raw, off)[0]
+    rec['damage'] = list(raw[0x36:0x39])
+    rec['_raw'] = raw.hex()
+    return rec
+
+
+def run(spec, exe):
+    m, bu_base, trace = prepare(spec, exe)
+    units = spec['units']
     out = []
     for i in range(len(units)):
-        raw = bytes(m.mu.mem_read(bu_base + BU_STRIDE * i, BU_STRIDE))
-        rec = {}
-        for name, (off, size, signed) in BU_FIELDS.items():
-            fmt = {1: 'b', 2: 'h', 4: 'i'}[size]
-            rec[name] = struct.unpack_from('<' + (fmt if signed else fmt.upper()), raw, off)[0]
-        rec['damage'] = list(raw[0x36:0x39])
-        rec['_raw'] = raw.hex()
-        out.append(rec)
+        out.append(read_battle_unit(m, bu_base + BU_STRIDE * i))
     return {'protocol': trace, 'overlays_loaded': sorted(m.ovl_seg), 'units': out}
 
 

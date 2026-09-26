@@ -138,9 +138,9 @@ function prepareRealm(startVersion) {
   return preparedRealm;
 }
 
-// One fixture, from the fixture object to the four numbers the page would publish. `realm` is the
-// caller's own global, which already holds every calculator source.
-function evaluatePreset(realm, name, preset, options) {
+// One fixture, from the fixture object to `resolveCombat`'s result. `realm` is the caller's own
+// global, which already holds every calculator source.
+function resolvePreset(realm, name, preset, options) {
   const state = realm.presetToCardState(name, preset, options);
   const a = realm.deriveUnitStats(realm.cardStateToDerivationInput(state.a, state.globals));
   const b = realm.deriveUnitStats(realm.cardStateToDerivationInput(state.b, state.globals));
@@ -154,6 +154,12 @@ function evaluatePreset(realm, name, preset, options) {
     chaosConjunction: state.globals.chaosConjunction,
     riderChains: true,
   });
+  return { state, result };
+}
+
+// One fixture, from the fixture object to the four numbers the page would publish.
+function evaluatePreset(realm, name, preset, options) {
+  const { state, result } = resolvePreset(realm, name, preset, options);
   return {
     state,
     dmgToA: renderedMean(realm, result.totalDmgToA),
@@ -166,5 +172,5 @@ function evaluatePreset(realm, name, preset, options) {
 
 module.exports = {
   ORIGIN, REALM_BINDINGS, renderedMean, renderedStdDev, renderedCategoryMoments,
-  prepareRealm, evaluatePreset,
+  prepareRealm, resolvePreset, evaluatePreset,
 };

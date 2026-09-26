@@ -1,0 +1,181 @@
+// INSTRUMENT: MoM 1.31 fixture attack PMFs, the calculator's resolveCombat beside WIZARDS.EXE's own BU_AttackTarget (tools/mom131_attack_oracle.py). Read by whoever implements a new kind of MoM 1.31 damage.
+'use strict';
+
+// For each named MoM 1.31 fixture, map both cards onto an engine state with
+// tools/mom131_oracle_compare.js's mapping (`specFor`, whose conventions and skips apply here
+// unchanged), run the game's own attack over it, and set the total damage each side takes beside
+// the calculator's `totalDmgToA` / `totalDmgToB`. It reports; it asserts nothing.
+//
+// The engine's totals are uncapped; they are capped here at the HP the target had entering the
+// attack, read off the engine's battle record (Cur_Figures * hits - front_figure_damage), which is
+// the cap the project CLAUDE.md states for a published total.
+//
+// enumerate (default) compares exactly, with the dice weighted 1/faces as the calculator weighs
+// them; the game's own 9-bit-residue weighting is shown beside it as a mean. sample compares with
+// each bin's z = (sampled - calc) / sqrt(calc(1 - calc) / N).
+//
+// A side agrees when every bin is within 1e-9 (enumerate) or |z| < 4 (sample); --all runs every
+// MoM 1.31 fixture and prints the bins of the disagreeing ones only.
+//
+// Usage: node tools/mom131_attack_compare.js fixtureName ... | --all  [--mode enumerate|sample]
+//          [--samples N] [--seed S] [--max-runs N] [--json]
+// Requires python with unicorn on PATH (see tools/mom131_oracle.py).
+
+const { execFileSync } = require('child_process');
+const path = require('path');
+const { prepareRealm, resolvePreset, ORIGIN } = require('./preset_evaluation');
+const { VERSION, specFor, useRealm } = require('./mom131_oracle_compare');
+
+// The attack-time state `specFor` does not state. Each line is a convention of this instrument:
+//   - a is the attacker (unit 0), b the defender (unit 1); b stands `rangedDist` cells away on a
+//     ranged attack (Range_To_Battle_Unit is the larger coordinate difference) and 1 otherwise;
+//   - a card's `toHitRtbMod` and `toBlkMod` have no engine input; they are added, in tenths, to
+//     the battle record's ranged_tohit and toblock after the stat protocol (spec `adjust`).
+//     MoM 1.31 also subtracts the defender's toblock from the attacker's melee to-hit
+//     (combat.c BU_ProcessAttack, 131:0x99C21..0x99C41); the card's toBlkMod is a block-chance
+//     modifier only, so the opposing unit's melee_tohit is raised by the same amount to cancel it;
+//   - a custom missile or boulder row carries ammunition (8), the calculator's reading of an
+//     ammunition-based ranged type (project CLAUDE.md, *Deliberate deviations*).
+// Returns a skip reason, or nothing.
+function attackState(state, spec) {
+  const ranged = !!state.globals.rangedCheck;
+  const dist = ranged ? Number(state.globals.rangedDist) : 1;
+  if (!Number.isInteger(dist)) return `rangedDist ${state.globals.rangedDist}`;
+  spec.attack = { attacker: 0, defender: 1, ranged: ranged ? 1 : 0, cells: [[0, 0], [dist, 0]] };
+  for (const [k, side] of [[0, 'a'], [1, 'b']]) {
+    const adjust = {};
+    for (const [card, field] of [['toHitRtbMod', 'ranged_tohit'], ['toBlkMod', 'toblock']]) {
+      const v = Number(state[side][card] || 0);
+      if (v % 10) return `${side}: ${card} ${v}`;
+      if (v) adjust[field] = v / 10;
+    }
+    spec.units[k].adjust = adjust;
+  }
+  for (const [k, other] of [[0, 1], [1, 0]]) {
+    const blk = spec.units[other].adjust.toblock;
+    if (blk) spec.units[k].adjust.melee_tohit = blk;
+  }
+  if (state.globals.wallOfFire) return 'wallOfFire (battlefield wall state is not mapped)';
+  for (const u of spec.units) {
+    if (u.row && Math.floor(u.row.ranged_type / 10) >= 1 && Math.floor(u.row.ranged_type / 10) <= 2) u.row.ammo = 8;
+  }
+  return null;
+}
+
+function option(args, name, fallback) {
+  const i = args.indexOf(name);
+  return i === -1 ? fallback : args[i + 1];
+}
+
+function capped(pmf, cap) {
+  const out = new Array(cap + 1).fill(0);
+  for (const [v, p] of Object.entries(pmf)) out[Math.min(Number(v), cap)] += Array.isArray(p) ? p[0] : p;
+  return out;
+}
+
+const mean = (dist) => dist.reduce((s, p, v) => s + v * p, 0);
+
+function compareSide(calc, engine, mode, samples) {
+  const n = Math.max(calc.length, engine.length);
+  const rows = [];
+  let worst = 0;
+  for (let v = 0; v < n; v++) {
+    const c = calc[v] || 0;
+    const e = engine[v] || 0;
+    const row = { dmg: v, calc: +c.toFixed(6), engine: +e.toFixed(6) };
+    if (mode === 'sample') {
+      const se = Math.sqrt(c * (1 - c) / samples);
+      row.z = se > 0 ? +((e - c) / se).toFixed(2) : (e === c ? 0 : Infinity);
+      worst = Math.max(worst, Math.abs(row.z));
+    } else {
+      worst = Math.max(worst, Math.abs(e - c));
+    }
+    rows.push(row);
+  }
+  return { rows, worst, calcMean: mean(calc), engineMean: mean(engine) };
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  const mode = option(args, '--mode', 'enumerate');
+  const samples = Number(option(args, '--samples', 20000));
+  const valued = new Set(['--mode', '--samples', '--seed', '--max-runs']);
+  const all = args.includes('--all');
+  const { realm, presetVersions } = prepareRealm(VERSION);
+  useRealm(realm);
+  const names = all
+    ? Object.keys(realm.PRESETS).filter(n => (realm.PRESETS[n].version || presetVersions[n]) === VERSION)
+    : args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1]));
+  if (!names.length) throw new Error('name at least one MoM 1.31 fixture, or pass --all');
+  const limit = mode === 'sample' ? 4 : 1e-9;
+  const report = [];
+  for (const name of names) {
+    const preset = realm.PRESETS[name];
+    if (!preset) throw new Error(`no fixture ${name}`);
+    if ((preset.version || presetVersions[name]) !== VERSION) throw new Error(`${name} is not ${VERSION}`);
+    const { state, result } = resolvePreset(realm, name, preset, { origin: ORIGIN, version: VERSION });
+    const r = specFor(state);
+    if (r.skip) { report.push({ name, skip: r.skip }); continue; }
+    const why = attackState(state, r.spec);
+    if (why) { report.push({ name, skip: why }); continue; }
+    const py = [path.join(__dirname, 'mom131_attack_oracle.py'), '-', '--mode', mode];
+    for (const k of ['--samples', '--seed', '--max-runs']) {
+      const v = option(args, k, k === '--samples' ? String(samples) : undefined);
+      if (v !== undefined) py.push(k, v);
+    }
+    let out;
+    try {
+      out = JSON.parse(execFileSync('python', py, { input: JSON.stringify(r.spec),
+        maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'pipe'] }).toString());
+    } catch (err) {       // a halted run is reported, not hidden
+      report.push({ name, error: String(err.stderr || err.message).trim() });
+      continue;
+    }
+    const pmfs = mode === 'sample' ? out.sampled : out.uniform;
+    const remaining = (u) => u.Cur_Figures * u.hits - u.front_figure_damage;
+    const [ua, ub] = out.units;
+    const sides = {
+      toB: compareSide(result.totalDmgToB, capped(pmfs['defender total'].pmf, remaining(ub)),
+        mode, samples),
+      toA: compareSide(result.totalDmgToA, capped(pmfs['attacker total'].pmf, remaining(ua)),
+        mode, samples),
+    };
+    if (mode !== 'sample') {
+      sides.toB.gameMean = mean(capped(out.game['defender total'].pmf, remaining(ub)));
+      sides.toA.gameMean = mean(capped(out.game['attacker total'].pmf, remaining(ua)));
+    }
+    report.push({ name, spec: r.spec, refused: r.spec.refused, runs: out.runs, sides,
+      agree: Object.values(sides).every(x => x.worst < limit), engineDetail: pmfs });
+  }
+  if (args.includes('--json')) { console.log(JSON.stringify(report, null, 1)); return; }
+  const count = (f) => report.filter(f).length;
+  console.log(`MoM 1.31 fixtures: ${names.length}; agree ${count(r => r.agree)}; `
+    + `disagree ${count(r => r.sides && !r.agree)}; oracle errors ${count(r => r.error)}; `
+    + `skipped ${count(r => r.skip)}`);
+  for (const r of report) {
+    if (r.skip) { if (!all) console.log(`${r.name}: skipped (${r.skip})`); continue; }
+    if (r.error) { console.log(`${r.name}: ORACLE ERROR ${r.error.split(String.fromCharCode(10)).pop()}`); continue; }
+    if (all && r.agree) continue;
+    console.log(`${r.name}: ${r.agree ? 'agree' : 'DISAGREE'}, ${mode}`
+      + `${r.runs ? `, ${r.runs} runs` : `, ${samples} samples`}`
+      + (r.refused ? `; refused requests dropped: ${r.refused.join(', ')}` : ''));
+    for (const [side, s] of Object.entries(r.sides)) {
+      console.log(`  ${side}: mean calc ${s.calcMean.toFixed(4)} engine ${s.engineMean.toFixed(4)}`
+        + (s.gameMean !== undefined ? ` (game-weighted dice ${s.gameMean.toFixed(4)})` : '')
+        + `; ${mode === 'sample' ? 'max |z|' : 'max |dp|'} ${s.worst.toExponential(2)}`);
+      console.log('    ' + s.rows.filter(x => x.calc || x.engine).map(x => `${x.dmg}: ${x.calc} / ${x.engine}`
+        + (x.z !== undefined ? ` (z ${x.z})` : '')).join('   '));
+    }
+  }
+  if (all) {
+    const skipped = {};
+    for (const r of report.filter(x => x.skip)) (skipped[r.skip] = skipped[r.skip] || []).push(r.name);
+    console.log('');
+    console.log('skipped, by first unmapped feature:');
+    for (const [why, list] of Object.entries(skipped).sort((x, y) => y[1].length - x[1].length)) {
+      console.log(`  ${list.length}  ${why}`);
+    }
+  }
+}
+
+main();
