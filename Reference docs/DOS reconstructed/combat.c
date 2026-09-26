@@ -9,14 +9,16 @@
  * effect-setter path, F322/F323/F324/F325's named Weakness, Black Sleep, Vertigo and Mind Storm player-cast bindings
  * and successful-store tails, D35's CoM 1 Raise Dead routine and dispatcher case, and D37's
  * complete CoM 6.08 post-combat result-materialization routine, F399's MoM 1.31 combat start,
- * F424's MoM 1.31 combat-entry writers, and F425's MoM 1.31 battlefield builder.
+ * F424's MoM 1.31 combat-entry writers, F425's MoM 1.31 battlefield builder, and F426's
+ * MoM 1.31 battlefield wall and layout writer.
  *
  * Conventions (C vocabulary, fixed 131/160/com1 address order, symbolic constants and
  * per-build ledgers) are in README.md. Coverage, branch/call inventories and findings live in
  * R6.2a.evidence.md through R6.2f.evidence.md, R6.5a/b/d.evidence.md, and
  * A32.evidence.md, F322.evidence.md, F323.evidence.md, D28.evidence.md, D35.evidence.md,
  * D37.evidence.md, D39.evidence.md, F399.combat-start.evidence.md,
- * F424.combat-entry.evidence.md, and F425.battlefield-builder.evidence.md. Overlay operands
+ * F424.combat-entry.evidence.md, F425.battlefield-builder.evidence.md, and
+ * F426.battlefield-walls.evidence.md. Overlay operands
  * can be mapped to file offsets using byte-backed VROOMM metadata (tools/resolve_dos_overlays.py).
  * Each evidence unit records the targets it verifies; a resolved address alone does not establish
  * the callee's behavior. Older semantic overlay-entry names remain ReMoM attributions unless separately verified.
@@ -9027,7 +9029,7 @@ void ovl103_0x7AB77(void)                                        /* 131:0x7AB77 
  * have no established layout and are read by raw offset, and BF is the battlefield
  * at far [0x9274]. The parameter names x, y, layer are use-derived only: the bounds
  * 60/40 and the strides 0x960/0x3C/0x12C0/0x78. 0xD8FC8, the callee that consumes
- * the twelve words, is a separate reconstruction. Not standalone compilable C.
+ * the twelve words, is reconstructed in section F426. Not standalone compilable C.
  * Findings, callee evidence, open questions and ledgers:
  * F425.battlefield-builder.evidence.md.
  * ======================================================================== */
@@ -9460,4 +9462,396 @@ int ovl161_0xEDA5A(int x, int y, int layer)                      /* 131:0xEDA5A 
         || t == T9CDC_UNKNOWN_0A8)                             /* 131:0xEDAA0 */
         return F425_TRUE;                                      /* 131:0xEDAA6 */
     return F425_FALSE;                                         /* 131:0xEDAAB */
+}
+
+/* ===========================================================================
+ * F426 -- MoM 1.31 0xD8FC8 (overlay 154 slot 1, far 0x4D0:0x25; its one call site is
+ * the near call at 131:0xD8FA4 in ovl154_0xD89F0). It writes the battlefield (far g_9274)
+ * +0x14F2..+0x157A and three 22x21 byte grids, and calls nine overlay-154 routines that
+ * are read here only for their battlefield writes. Only MoM 1.31 was examined, so each
+ * annotation carries only its 131 field. Parameters are named by frame offset; the
+ * record tables behind them are described in F426.battlefield-walls.evidence.md, with
+ * the findings, callee check, open questions and ledger. Not standalone compilable C.
+ * ======================================================================== */
+
+/* ---- DS globals; the battlefield is the far pointer g_9274 ---- */
+extern int  g_CFA0;                      /* DS:0xCFA0 */
+extern int  UNKNOWN_CMBTCITY_RETURN[];   /* DS:0xD11A; [i], i=1..15 = return word of
+                                            0x50:0x43("CMBTCITY" DS:0x2A36, i+1, [0x9D1E])
+                                            per 0x397A2..0x397BC; meaning unknown */
+
+/* ---- battlefield offsets (raw) ---- */
+#define BF_UNKNOWN_039C        0x039C    /* byte grid [22][21] */
+#define BF_UNKNOWN_056A        0x056A    /* byte grid [22][21] */
+#define BF_UNKNOWN_0E70        0x0E70    /* word; entry count used by 0xD994E */
+#define BF_UNKNOWN_10CA        0x10CA    /* word; entry count used by 0xD9D83 */
+#define BF_UNKNOWN_1324        0x1324    /* byte grid [22][21] */
+#define BF_UNKNOWN_14F2        0x14F2    /* word; code set per location kind */
+#define BF_UNKNOWN_14F4        0x14F4    /* word; slot count */
+#define BF_UNKNOWN_14F6        0x14F6    /* word[16]; slot column 5..8 */
+#define BF_UNKNOWN_1516        0x1516    /* word[16]; slot row 10..13 */
+#define BF_UNKNOWN_1536        0x1536    /* word[16]; an UNKNOWN_CMBTCITY_RETURN value */
+#define BF_WALLED              0x1556    /* F398 identifier `walled` */
+#define BF_WALLS               0x1558    /* word[4][4], F398 identifier `walls` */
+#define BF_WALL_OF_FIRE        0x1578    /* F398 identifier */
+#define BF_WALL_OF_DARKNESS    0x157A    /* F398 identifier */
+
+#define BF_GRID_ROWS           22        /* raw 0x16 */
+#define BF_GRID_COLS           21        /* raw 0x15; also the row stride */
+#define BF_WALLS_ROW_STRIDE    8         /* shl ax,3 */
+#define BF_SLOT_COL_ORIGIN     5
+#define BF_SLOT_ROW_ORIGIN     10        /* raw 0xA */
+#define CMBTCITY_ROW_LEN       5
+
+#define BF_W(off)            (*(int far *)((char far *)g_9274 + (off)))
+#define BF_B(off)            (*(unsigned char far *)((char far *)g_9274 + (off)))
+#define BF_WARR(off, i)      BF_W((off) + (i) * 2)
+#define BF_GRID(off, r, c)   BF_B((off) + (r) * BF_GRID_COLS + (c))
+#define BF_WALL(r, c)        BF_W(BF_WALLS + (r) * BF_WALLS_ROW_STRIDE + (c) * 2)
+
+/* ---- arg06: location kind (caller [bp-0xC]) ---- */
+#define LOC_KIND_UNKNOWN_0     0
+#define LOC_KIND_UNKNOWN_1     1         /* caller: rec72 match, byte +0x14 == 0 */
+#define LOC_KIND_UNKNOWN_2     2         /* caller: rec72 match, byte +0x14 != 0 */
+#define LOC_KIND_UNKNOWN_3     3         /* caller: kind 2 plus a [0x9CC8] record match */
+#define LOC_KIND_UNKNOWN_4     4
+#define LOC_KIND_UNKNOWN_5     5
+#define LOC_KIND_UNKNOWN_6     6
+#define LOC_KIND_UNKNOWN_7     7
+#define LOC_KIND_UNKNOWN_8     8
+#define LOC_KIND_UNKNOWN_9     9
+#define LOC_KIND_UNKNOWN_10    10        /* raw 0xA */
+#define LOC_KIND_UNKNOWN_11    11        /* raw 0xB */
+#define LOC_KIND_UNKNOWN_12    12        /* raw 0xC */
+#define LOC_KIND_UNKNOWN_13    13        /* raw 0xD */
+#define LOC_KIND_UNKNOWN_14    14        /* raw 0xE; table limit at 0xD9016 */
+
+/* ---- values stored to +0x14F2 ---- */
+#define BF14F2_UNKNOWN_0   0
+#define BF14F2_UNKNOWN_1   1
+#define BF14F2_UNKNOWN_2   2
+#define BF14F2_UNKNOWN_3   3
+#define BF14F2_UNKNOWN_4   4
+#define BF14F2_UNKNOWN_5   5
+#define BF14F2_UNKNOWN_6   6
+#define BF14F2_UNKNOWN_7   7
+#define BF14F2_UNKNOWN_8   8
+#define BF14F2_UNKNOWN_9   9
+#define BF14F2_UNKNOWN_10  10            /* raw 0xA */
+#define BF14F2_UNKNOWN_11  11            /* raw 0xB */
+#define BF14F2_UNKNOWN_12  12            /* raw 0xC */
+
+#define KIND2_FIXED_COUNT  12            /* raw 0xC: threshold and stored count */
+#define KIND3_FIXED_COUNT  11            /* raw 0xB */
+
+/* ---- arg0E: square class from the overlay-161 predicates ---- */
+#define SQCLASS_UNKNOWN_0  0
+#define SQCLASS_UNKNOWN_1  1
+#define SQCLASS_UNKNOWN_2  2
+#define SQCLASS_UNKNOWN_3  3
+#define SQCLASS_UNKNOWN_4  4
+#define SQCLASS_UNKNOWN_5  5
+#define SQCLASS_UNKNOWN_6  6
+
+/* ---- arg1C bits (caller: rec72 +0x43 != 0, +0x5A != 0) ---- */
+#define ARG1C_UNKNOWN_0001 0x0001
+#define ARG1C_UNKNOWN_0002 0x0002
+
+/* ---- cell values ---- */
+#define WALL_CELL_UNKNOWN_0    0
+#define WALL_CELL_UNKNOWN_1    1
+#define GRID039C_UNKNOWN_0     0
+#define GRID039C_UNKNOWN_1     1         /* written by 0xDB7D5 call 1 */
+#define GRID039C_UNKNOWN_2     2         /* written by 0xDB7D5 call 2 */
+#define GRID039C_UNKNOWN_4     4
+#define GRID056A_UNKNOWN_0     0
+#define GRID056A_UNKNOWN_80    0x80
+#define GRID056A_UNKNOWN_81    0x81
+#define GRID1324_UNKNOWN_0     0
+
+
+void ovl154_0xD8FC8(int arg06, int arg08, int *arg0A, int arg0C, int arg0E,
+                    int *arg10, int arg12, int arg14, int arg16, int arg18,
+                    int arg1A, int arg1C)
+{
+    int  col, row;                        /* si, di */
+    int  n;                               /* [bp-6] */
+    int  taken;                           /* [bp-8] */
+    int  r_col, r_row;                    /* [bp-0xA], [bp-0xC] */
+    long seed;                            /* [bp-0x10] lo, [bp-0xE] hi */
+    int  clusters_1, clusters_2;          /* [bp-2], [bp-4] */
+
+    BF_W(BF_UNKNOWN_14F4) = 0;                                    /* 131:0xD8FD0 */
+    for (row = 0; row <= 3; row++)                                /* 131:0xD8FDB */ /* 131:0xD9003 */
+        for (col = 0; col <= 3; col++)                            /* 131:0xD8FDF */ /* 131:0xD8FFD */
+            BF_WALL(row, col) = WALL_CELL_UNKNOWN_0;              /* 131:0xD8FE3 */
+
+    seed = f_0x0FF59();                                     /* 131:0xD9008 */
+
+    switch (arg06) {                                              /* 131:0xD9013 */
+    default:                                                      /* 131:0xD901B: unsigned > 14, no store */
+        break;
+    case LOC_KIND_UNKNOWN_0:
+        BF_W(BF_UNKNOWN_14F2) = BF14F2_UNKNOWN_0;                 /* 131:0xD9025 */
+        break;
+    case LOC_KIND_UNKNOWN_1:
+        BF_W(BF_UNKNOWN_14F2) = BF14F2_UNKNOWN_1;                 /* 131:0xD9033 */
+        break;
+
+    case LOC_KIND_UNKNOWN_2:
+        BF_W(BF_UNKNOWN_14F2) = BF14F2_UNKNOWN_2;                 /* 131:0xD9041 */
+        if (arg1A >= KIND2_FIXED_COUNT) {                         /* 131:0xD904C */
+            n = 0;                                                /* 131:0xD9055 */
+            for (row = 0; row <= 3; row++) {                      /* 131:0xD905A */ /* 131:0xD90F3 */
+                for (col = 0; col <= 3; col++) {                  /* 131:0xD905F */ /* 131:0xD90EA */
+                    if (((col == 0 && row == 0)                   /* 131:0xD9064 */
+                         || (col == 3 && row == 0)                /* 131:0xD9071 */
+                         || (col == 0 && row == 3)
+                         || (col == 3 && row == 3))               /* 131:0xD907E */
+                        && arg18 != 0)                            /* 131:0xD9088 */
+                        continue;
+                    BF_WARR(BF_UNKNOWN_14F6, n) = col + BF_SLOT_COL_ORIGIN;   /* 131:0xD908E */
+                    BF_WARR(BF_UNKNOWN_1516, n) = row + BF_SLOT_ROW_ORIGIN;   /* 131:0xD90A3 */
+                    /* bytes call f_0xFFA8 first (0xD90BC), then read arg08 (0xD90C3) */
+                    BF_WARR(BF_UNKNOWN_1536, n) =
+                        UNKNOWN_CMBTCITY_RETURN[arg08 * CMBTCITY_ROW_LEN
+                                                + f_0xFFA8(CMBTCITY_ROW_LEN)];  /* 131:0xD90B8 */ /* 131:0xD90BC */
+                    n++;                                          /* 131:0xD90E6 */
+                }
+            }
+            BF_W(BF_UNKNOWN_14F4) = KIND2_FIXED_COUNT;            /* 131:0xD90FB */
+        } else {
+            BF_W(BF_UNKNOWN_14F4) = 0;                            /* 131:0xD9109 */
+            while (BF_W(BF_UNKNOWN_14F4) < arg1A) {               /* 131:0xD9242 */
+                r_col = f_0xFFA8(4) - 1;                            /* 131:0xD9117 */ /* 131:0xD911B */
+                r_row = f_0xFFA8(4) - 1;                            /* 131:0xD9125 */ /* 131:0xD9129 */
+                col = r_col + BF_SLOT_COL_ORIGIN;                 /* 131:0xD9133 */
+                row = r_row + BF_SLOT_ROW_ORIGIN;                 /* 131:0xD913B */
+                taken = 0;                                        /* 131:0xD9143 */
+                if (arg18 == 1) {                                 /* 131:0xD9148 */
+                    if (r_col == 0 && r_row == 0) taken = 1;      /* 131:0xD914E */
+                    if (r_col == 0 && r_row == 3) taken = 1;      /* 131:0xD915F */
+                    if (r_col == 3 && r_row == 0) taken = 1;      /* 131:0xD9170 */
+                    if (r_col == 3 && r_row == 3) taken = 1;      /* 131:0xD9181 */
+                }
+                for (n = 0; n < BF_W(BF_UNKNOWN_14F4); n++)       /* 131:0xD9192 */ /* 131:0xD91C5 */
+                    if (BF_WARR(BF_UNKNOWN_14F6, n) == col        /* 131:0xD91A4 */
+                        && BF_WARR(BF_UNKNOWN_1516, n) == row)    /* 131:0xD91B6 */
+                        taken = 1;                                /* 131:0xD91BD */
+                if (taken == 0) {                                 /* 131:0xD91D3 */
+                    BF_WARR(BF_UNKNOWN_14F6, BF_W(BF_UNKNOWN_14F4)) = col;    /* 131:0xD91D9 */
+                    BF_WARR(BF_UNKNOWN_1516, BF_W(BF_UNKNOWN_14F4)) = row;    /* 131:0xD91EF */
+                    BF_WARR(BF_UNKNOWN_1536, BF_W(BF_UNKNOWN_14F4)) =
+                        UNKNOWN_CMBTCITY_RETURN[arg08 * CMBTCITY_ROW_LEN
+                                                + f_0xFFA8(CMBTCITY_ROW_LEN)];  /* 131:0xD9205 */ /* 131:0xD9209 */
+                    BF_W(BF_UNKNOWN_14F4)++;                      /* 131:0xD9239 */
+                }
+            }
+        }
+        BF_W(BF_WALLED) = arg18;                                  /* 131:0xD9253 */
+        if (arg18 == 1) {                                         /* 131:0xD925F */
+            for (row = 0; row <= 3; row++)                        /* 131:0xD9265 */ /* 131:0xD928D */
+                for (col = 0; col <= 3; col++)                    /* 131:0xD9269 */ /* 131:0xD9287 */
+                    BF_WALL(row, col) = WALL_CELL_UNKNOWN_1;      /* 131:0xD926D */
+            BF_WALL(1, 1) = WALL_CELL_UNKNOWN_0;                  /* 131:0xD9292 */
+            BF_WALL(2, 1) = WALL_CELL_UNKNOWN_0;                  /* 131:0xD929D */
+            BF_WALL(1, 2) = WALL_CELL_UNKNOWN_0;                  /* 131:0xD92A8 */
+            BF_WALL(2, 2) = WALL_CELL_UNKNOWN_0;                  /* 131:0xD92B3 */
+        }
+        break;                                                    /* 131:0xD92BE */
+
+    case LOC_KIND_UNKNOWN_3:
+        BF_W(BF_UNKNOWN_14F2) = BF14F2_UNKNOWN_3;                 /* 131:0xD92C1 */
+        if (arg1A >= KIND3_FIXED_COUNT) {                         /* 131:0xD92CC */
+            n = 0;                                                /* 131:0xD92D5 */
+            for (row = 0; row <= 3; row++) {                      /* 131:0xD92DA */ /* 131:0xD937D */
+                for (col = 0; col <= 3; col++) {                  /* 131:0xD92DF */ /* 131:0xD9374 */
+                    if ((((col == 0 && row == 0)                  /* 131:0xD92E4 */
+                          || (col == 3 && row == 0)               /* 131:0xD92F1 */
+                          || (col == 0 && row == 3)
+                          || (col == 3 && row == 3))              /* 131:0xD92FE */
+                         && arg18 != 0)                           /* 131:0xD9308 */
+                        || (col == 1 && row == 1))                /* 131:0xD930E */
+                        continue;
+                    BF_WARR(BF_UNKNOWN_14F6, n) = col + BF_SLOT_COL_ORIGIN;   /* 131:0xD9318 */
+                    BF_WARR(BF_UNKNOWN_1516, n) = row + BF_SLOT_ROW_ORIGIN;   /* 131:0xD932D */
+                    BF_WARR(BF_UNKNOWN_1536, n) =
+                        UNKNOWN_CMBTCITY_RETURN[arg08 * CMBTCITY_ROW_LEN
+                                                + f_0xFFA8(CMBTCITY_ROW_LEN)];  /* 131:0xD9342 */ /* 131:0xD9346 */
+                    n++;                                          /* 131:0xD9370 */
+                }
+            }
+            BF_W(BF_UNKNOWN_14F4) = KIND3_FIXED_COUNT;            /* 131:0xD9385 */
+        } else {
+            BF_W(BF_UNKNOWN_14F4) = 0;                            /* 131:0xD9393 */
+            while (BF_W(BF_UNKNOWN_14F4) < arg1A) {               /* 131:0xD94DD */
+                r_col = f_0xFFA8(4) - 1;                            /* 131:0xD93A1 */ /* 131:0xD93A5 */
+                r_row = f_0xFFA8(4) - 1;                            /* 131:0xD93AF */ /* 131:0xD93B3 */
+                col = r_col + BF_SLOT_COL_ORIGIN;                 /* 131:0xD93BD */
+                row = r_row + BF_SLOT_ROW_ORIGIN;                 /* 131:0xD93C5 */
+                taken = 0;                                        /* 131:0xD93CD */
+                if (r_col == 1 && r_row == 1) taken = 1;          /* 131:0xD93D2 */
+                if (arg18 == 1) {                                 /* 131:0xD93E3 */
+                    if (r_col == 0 && r_row == 0) taken = 1;      /* 131:0xD93E9 */
+                    if (r_col == 0 && r_row == 3) taken = 1;      /* 131:0xD93FA */
+                    if (r_col == 3 && r_row == 0) taken = 1;      /* 131:0xD940B */
+                    if (r_col == 3 && r_row == 3) taken = 1;      /* 131:0xD941C */
+                }
+                for (n = 0; n < BF_W(BF_UNKNOWN_14F4); n++)       /* 131:0xD942D */ /* 131:0xD9460 */
+                    if (BF_WARR(BF_UNKNOWN_14F6, n) == col        /* 131:0xD943F */
+                        && BF_WARR(BF_UNKNOWN_1516, n) == row)    /* 131:0xD9451 */
+                        taken = 1;                                /* 131:0xD9458 */
+                if (taken == 0) {                                 /* 131:0xD946E */
+                    BF_WARR(BF_UNKNOWN_14F6, BF_W(BF_UNKNOWN_14F4)) = col;    /* 131:0xD9474 */
+                    BF_WARR(BF_UNKNOWN_1516, BF_W(BF_UNKNOWN_14F4)) = row;    /* 131:0xD948A */
+                    BF_WARR(BF_UNKNOWN_1536, BF_W(BF_UNKNOWN_14F4)) =
+                        UNKNOWN_CMBTCITY_RETURN[arg08 * CMBTCITY_ROW_LEN
+                                                + f_0xFFA8(CMBTCITY_ROW_LEN)];  /* 131:0xD94A0 */ /* 131:0xD94A4 */
+                    BF_W(BF_UNKNOWN_14F4)++;                      /* 131:0xD94D4 */
+                }
+            }
+        }
+        BF_W(BF_WALLED) = arg18;                                  /* 131:0xD94EE */
+        if (arg18 == 1) {                                         /* 131:0xD94FA */
+            for (row = 0; row <= 3; row++)                        /* 131:0xD9500 */ /* 131:0xD9528 */
+                for (col = 0; col <= 3; col++)                    /* 131:0xD9504 */ /* 131:0xD9522 */
+                    BF_WALL(row, col) = WALL_CELL_UNKNOWN_1;      /* 131:0xD9508 */
+            BF_WALL(1, 1) = WALL_CELL_UNKNOWN_0;                  /* 131:0xD952D */
+            BF_WALL(2, 1) = WALL_CELL_UNKNOWN_0;                  /* 131:0xD9538 */
+            BF_WALL(1, 2) = WALL_CELL_UNKNOWN_0;                  /* 131:0xD9543 */
+            BF_WALL(2, 2) = WALL_CELL_UNKNOWN_0;                  /* 131:0xD954E */
+        }
+        break;                                                    /* 131:0xD9559 */
+
+    case LOC_KIND_UNKNOWN_4:
+        BF_W(BF_UNKNOWN_14F2) = BF14F2_UNKNOWN_5;                 /* 131:0xD955B */
+        break;
+    case LOC_KIND_UNKNOWN_5:
+        BF_W(BF_UNKNOWN_14F2) = BF14F2_UNKNOWN_10;                /* 131:0xD9568 */
+        break;
+    case LOC_KIND_UNKNOWN_6:
+        BF_W(BF_UNKNOWN_14F2) = BF14F2_UNKNOWN_11;                /* 131:0xD9575 */
+        break;
+    case LOC_KIND_UNKNOWN_7:
+        BF_W(BF_UNKNOWN_14F2) = BF14F2_UNKNOWN_9;                 /* 131:0xD9582 */
+        break;
+    case LOC_KIND_UNKNOWN_8:                                      /* 131:0xD958F (jmp to case 12's store) */
+    case LOC_KIND_UNKNOWN_12:
+        BF_W(BF_UNKNOWN_14F2) = BF14F2_UNKNOWN_6;                 /* 131:0xD95AD */
+        break;
+    case LOC_KIND_UNKNOWN_9:                                      /* 131:0xD9591 (jmp to case 13's store) */
+    case LOC_KIND_UNKNOWN_13:
+        BF_W(BF_UNKNOWN_14F2) = BF14F2_UNKNOWN_4;                 /* 131:0xD95BA */
+        break;
+    case LOC_KIND_UNKNOWN_10:
+        BF_W(BF_UNKNOWN_14F2) = BF14F2_UNKNOWN_7;                 /* 131:0xD9593 */
+        break;
+    case LOC_KIND_UNKNOWN_11:
+        BF_W(BF_UNKNOWN_14F2) = BF14F2_UNKNOWN_8;                 /* 131:0xD95A0 */
+        break;
+    case LOC_KIND_UNKNOWN_14:
+        BF_W(BF_UNKNOWN_14F2) = BF14F2_UNKNOWN_12;                /* 131:0xD95C7 */
+        break;
+    }
+
+    f_0x0FF48(seed);                                        /* 131:0xD95D4 */ /* 131:0xD95DA */
+
+    for (row = 0; row < BF_GRID_ROWS; row++)                      /* 131:0xD95E1 */ /* 131:0xD9605 */
+        for (col = 0; col < BF_GRID_COLS; col++)                  /* 131:0xD95E5 */ /* 131:0xD95FF */
+            BF_GRID(BF_UNKNOWN_1324, row, col) = GRID1324_UNKNOWN_0;  /* 131:0xD95E9 */
+
+    if (arg1C & ARG1C_UNKNOWN_0001)                               /* 131:0xD960A */
+        BF_W(BF_WALL_OF_FIRE) = 1;                                /* 131:0xD9611 */
+    else
+        BF_W(BF_WALL_OF_FIRE) = 0;                                /* 131:0xD961E */
+    if (arg1C & ARG1C_UNKNOWN_0002)                               /* 131:0xD9629 */
+        BF_W(BF_WALL_OF_DARKNESS) = 1;                            /* 131:0xD9630 */
+    else
+        BF_W(BF_WALL_OF_DARKNESS) = 0;                            /* 131:0xD963D */
+
+    g_CFA0 = arg0C;                                               /* 131:0xD9648 */
+
+    for (row = 0; row < BF_GRID_ROWS; row++)                      /* 131:0xD964E */ /* 131:0xD9672 */
+        for (col = 0; col < BF_GRID_COLS; col++)                  /* 131:0xD9652 */ /* 131:0xD966C */
+            BF_GRID(BF_UNKNOWN_056A, row, col) = GRID056A_UNKNOWN_0;  /* 131:0xD9656 */
+
+    if (arg0E == SQCLASS_UNKNOWN_0) {                             /* 131:0xD9677 */
+        for (row = 0; row < BF_GRID_ROWS; row++)                  /* 131:0xD9680 */ /* 131:0xD96A4 */
+            for (col = 0; col < BF_GRID_COLS; col++)              /* 131:0xD9684 */ /* 131:0xD969E */
+                BF_GRID(BF_UNKNOWN_039C, row, col) = GRID039C_UNKNOWN_4;  /* 131:0xD9688 */
+
+        if (arg16 == 1) {                                         /* 131:0xD96A9 */
+            BF_GRID(BF_UNKNOWN_056A, 12, 5)  = GRID056A_UNKNOWN_80;   /* 131:0xD96AF  +0x66B */
+            BF_GRID(BF_UNKNOWN_056A, 12, 6)  = GRID056A_UNKNOWN_80;   /* 131:0xD96B9  +0x66C */
+            BF_GRID(BF_UNKNOWN_056A, 12, 7)  = GRID056A_UNKNOWN_80;   /* 131:0xD96C3  +0x66D */
+            BF_GRID(BF_UNKNOWN_056A, 11, 5)  = GRID056A_UNKNOWN_80;   /* 131:0xD96CD  +0x656 */
+            BF_GRID(BF_UNKNOWN_056A, 11, 6)  = GRID056A_UNKNOWN_80;   /* 131:0xD96D7  +0x657 */
+            BF_GRID(BF_UNKNOWN_056A, 11, 7)  = GRID056A_UNKNOWN_80;   /* 131:0xD96E1  +0x658 */
+            BF_GRID(BF_UNKNOWN_056A, 13, 5)  = GRID056A_UNKNOWN_80;   /* 131:0xD96EB  +0x680 */
+            BF_GRID(BF_UNKNOWN_056A, 13, 6)  = GRID056A_UNKNOWN_80;   /* 131:0xD96F5  +0x681 */
+            BF_GRID(BF_UNKNOWN_056A, 13, 7)  = GRID056A_UNKNOWN_80;   /* 131:0xD96FF  +0x682 */
+            BF_GRID(BF_UNKNOWN_056A, 13, 8)  = GRID056A_UNKNOWN_81;   /* 131:0xD9709  +0x683 */
+        }
+        if (arg14 == 1) {                                         /* 131:0xD9713 */
+            if (arg16 == 1) {                                     /* 131:0xD971C */
+                BF_GRID(BF_UNKNOWN_056A, 12, 8)  = GRID056A_UNKNOWN_80;   /* 131:0xD9722  +0x66E */
+                BF_GRID(BF_UNKNOWN_056A, 12, 9)  = GRID056A_UNKNOWN_80;   /* 131:0xD972C  +0x66F */
+                BF_GRID(BF_UNKNOWN_056A, 12, 10) = GRID056A_UNKNOWN_80;   /* 131:0xD9736  +0x670 */
+                BF_GRID(BF_UNKNOWN_056A, 12, 11) = GRID056A_UNKNOWN_80;   /* 131:0xD9740  +0x671 */
+                BF_GRID(BF_UNKNOWN_056A, 11, 9)  = GRID056A_UNKNOWN_80;   /* 131:0xD974A  +0x65A */
+                BF_GRID(BF_UNKNOWN_056A, 11, 10) = GRID056A_UNKNOWN_80;   /* 131:0xD9754  +0x65B */
+                BF_GRID(BF_UNKNOWN_056A, 11, 11) = GRID056A_UNKNOWN_80;   /* 131:0xD975E  +0x65C */
+                BF_GRID(BF_UNKNOWN_056A, 13, 9)  = GRID056A_UNKNOWN_80;   /* 131:0xD9768  +0x684 */
+                BF_GRID(BF_UNKNOWN_056A, 13, 10) = GRID056A_UNKNOWN_80;   /* 131:0xD9772  +0x685 */
+                BF_GRID(BF_UNKNOWN_056A, 13, 11) = GRID056A_UNKNOWN_80;   /* 131:0xD977C  +0x686 */
+                BF_GRID(BF_UNKNOWN_056A, 13, 12) = GRID056A_UNKNOWN_81;   /* 131:0xD9786  +0x687 */
+            } else {
+                BF_GRID(BF_UNKNOWN_056A, 11, 16) = GRID056A_UNKNOWN_80;   /* 131:0xD9792  +0x661 */
+                BF_GRID(BF_UNKNOWN_056A, 11, 17) = GRID056A_UNKNOWN_80;   /* 131:0xD979C  +0x662 */
+                BF_GRID(BF_UNKNOWN_056A, 11, 18) = GRID056A_UNKNOWN_80;   /* 131:0xD97A6  +0x663 */
+                BF_GRID(BF_UNKNOWN_056A, 10, 16) = GRID056A_UNKNOWN_80;   /* 131:0xD97B0  +0x64C */
+                BF_GRID(BF_UNKNOWN_056A, 10, 17) = GRID056A_UNKNOWN_80;   /* 131:0xD97BA  +0x64D */
+                BF_GRID(BF_UNKNOWN_056A, 10, 18) = GRID056A_UNKNOWN_80;   /* 131:0xD97C4  +0x64E */
+                BF_GRID(BF_UNKNOWN_056A, 12, 16) = GRID056A_UNKNOWN_80;   /* 131:0xD97CE  +0x676 */
+                BF_GRID(BF_UNKNOWN_056A, 12, 17) = GRID056A_UNKNOWN_80;   /* 131:0xD97D8  +0x677 */
+                BF_GRID(BF_UNKNOWN_056A, 12, 18) = GRID056A_UNKNOWN_80;   /* 131:0xD97E2  +0x678 */
+                BF_GRID(BF_UNKNOWN_056A, 12, 19) = GRID056A_UNKNOWN_81;   /* 131:0xD97EC  +0x679 */
+            }
+        }
+    } else {
+        for (row = 0; row < BF_GRID_ROWS; row++)                  /* 131:0xD97F9 */ /* 131:0xD981D */
+            for (col = 0; col < BF_GRID_COLS; col++)              /* 131:0xD97FD */ /* 131:0xD9817 */
+                BF_GRID(BF_UNKNOWN_039C, row, col) = GRID039C_UNKNOWN_0;  /* 131:0xD9801 */
+
+        clusters_1 = 0;                                           /* 131:0xD9822 */
+        clusters_2 = 8;                                           /* 131:0xD9827 */
+        if (arg0E == SQCLASS_UNKNOWN_1) clusters_1 = 5;           /* 131:0xD982C */
+        if (arg0E == SQCLASS_UNKNOWN_2) clusters_1 = 20;          /* 131:0xD9837  raw 0x14 */
+        if (arg0E == SQCLASS_UNKNOWN_3) clusters_1 = 10;          /* 131:0xD9842  raw 0xA */
+        if (arg0E == SQCLASS_UNKNOWN_4) clusters_1 = 30;          /* 131:0xD984D  raw 0x1E */
+        if (arg0E == SQCLASS_UNKNOWN_5) clusters_1 = 10;          /* 131:0xD9858  raw 0xA */
+        if (arg0E == SQCLASS_UNKNOWN_6) clusters_1 = 5;           /* 131:0xD9863 */
+
+        /* (cell value, clusters, f_0xFFA8 bound for cells per cluster, cells added) */
+        ovl154_0xDB7D5(GRID039C_UNKNOWN_1, clusters_1, 8, 3);      /* 131:0xD986E */ /* 131:0xD987F */
+        ovl154_0xDB7D5(GRID039C_UNKNOWN_2, clusters_2, 4, 0);      /* 131:0xD9885 */ /* 131:0xD9895 */
+        if (arg0E == SQCLASS_UNKNOWN_1)                           /* 131:0xD989B */
+            ovl154_0xDA7F3(arg10);                                 /* 131:0xD98A6 */
+        ovl154_0xDA0AE(arg06, arg0A);                              /* 131:0xD98B2 */
+        ovl154_0xDAAB6(arg06);                                     /* 131:0xD98BC */
+        ovl154_0xDA9E1();                                          /* 131:0xD98C2 */
+    }
+
+    ovl154_0xDAC50(arg0E);                                         /* 131:0xD98CA */
+    ovl154_0xDB3C8(arg06, arg18);                                  /* 131:0xD98D6 */
+
+    if (arg0E == SQCLASS_UNKNOWN_0) {                             /* 131:0xD98DB */
+        BF_W(BF_UNKNOWN_0E70) = 0;                                /* 131:0xD98E1 */
+        BF_W(BF_UNKNOWN_10CA) = 0;                                /* 131:0xD98EC */
+    } else {
+        BF_W(BF_UNKNOWN_0E70) = 0;                                /* 131:0xD98F9 */
+        BF_W(BF_UNKNOWN_10CA) = 0;                                /* 131:0xD9904 */
+        ovl154_0xD994E(arg0E, arg06);                              /* 131:0xD990F */ /* 131:0xD9917 */
+        ovl154_0xD9D83(arg0E, arg06);                              /* 131:0xD991C */ /* 131:0xD9924 */
+    }
 }
