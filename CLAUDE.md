@@ -191,8 +191,9 @@ dependencies: every source loads through a plain `<script src>` tag in `index.ht
 calculation layer holds no DOM references and loads headlessly. `index.html`'s `<script>` tags are
 the single source manifest, and each tag's scope marks whether the source is calculation or page.
 
-`Calculator/units_<version>.js` are build products of the generators under `tools/`. A wrong value
-is fixed in the generator or in its source data, never in the output.
+`Calculator/units_<version>.js` and `Calculator/unit_types_mom131.js` are build products of the
+generators under `tools/`. A wrong value is fixed in the generator or in its source data, never in
+the output.
 
 ### Current stat derivation (replaced by the engine port)
 
