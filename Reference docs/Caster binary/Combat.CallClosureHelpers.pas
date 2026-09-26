@@ -13,8 +13,7 @@
   This is reconstructed source, not recovered original source. R5.2k provides
   complete semantic coverage of all six TD32 extents. Names beginning
   `inferred_` are semantic aliases; exact bindings and all byte evidence are in
-  Combat.CallClosureHelpers.R5.2k.evidence.md. Claude reviewed all six extents
-  against the binary on 2026-08-03 (R5.C): no semantic misreading.
+  Combat.CallClosureHelpers.R5.2k.evidence.md.
 ==============================================================================}
 
 unit Combat_CallClosureHelpers_Reconstructed;

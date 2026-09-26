@@ -8,9 +8,8 @@
   Binary: Caster.exe — see README.md in this directory for identity.
   TD32 modules: Spells, Castercore
 
-  D36 merged two independent Codex GPT-5.6 Sol High derivations and one
-  Claude Opus 5 Medium review. D36.evidence.md owns the complete branch,
-  call, write and guard inventories, both coverage ledgers and provenance.
+  D36.evidence.md owns the complete branch, call, write and guard
+  inventories and both coverage ledgers.
 
   The Spells body below is a source splice for the assigned Raise Dead case,
   not a claim to reconstruct the enclosing multi-spell routine. The next

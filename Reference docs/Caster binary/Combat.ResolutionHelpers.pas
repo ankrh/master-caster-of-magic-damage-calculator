@@ -14,9 +14,9 @@
   This is reconstructed source, not recovered original source. R5.2e provides
   complete semantic coverage of all seven TD32 extents. Names beginning
   `inferred_` are reconstructed aliases; their dereferences and addresses are
-  exact and their MODDING.INI key bindings are proved in the evidence companion.
-  Claude reviewed all seven extents against the binary on 2026-08-03 (R5.C): no
-  semantic misreading.
+  exact and their MODDING.INI key bindings are proved in the evidence companion,
+  Combat.ResolutionHelpers.R5.2e.evidence.md, which also holds the seven
+  ledgers.
 ==============================================================================}
 
 unit Combat_ResolutionHelpers_Reconstructed;

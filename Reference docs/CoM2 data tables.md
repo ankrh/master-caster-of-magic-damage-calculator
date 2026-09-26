@@ -8,8 +8,7 @@ load time rather than compiling the numbers in.
 This is the runtime-values evidence home for the modern engine, alongside the compiled
 reconstruction indexed by `Caster binary/CoM2 binary analysis.md` and the executing Warlord
 scripts in `Script source/Warlord 1.5.12.9/`. The modern-engine source-of-truth routing table
-lives in that binary-analysis index. Tracking for everything here lives in
-`Calculator/BACKLOG.md`.
+lives in that binary-analysis index. Open work on anything here is in `TASKS.md`.
 
 **Precedence.** For Warlord, a `.CAS` script still outranks a table — a script runs after the
 table is read and can overwrite the result. Nothing here has been found in that position, but the

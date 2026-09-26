@@ -209,20 +209,16 @@ item, so read flags only where a dedicated binding exists.
 
 ## Verified findings
 
-### CoM 1 Zombies type-table binding (resolved 2026-08-09)
+### CoM 1 Zombies type-table binding
 
 R9-G1a-R3 locates the full CoM 1 `unit_types` record base at `DS:0x019C` / raw `0x2963C`, with a
 word name pointer at record `+0x00` and stride `0x24`; the earlier `DS:0x019E` figure is the
 first-stat payload base. The Zombies row is type `0xAE`, starts at raw `0x2AEB4`, and carries
 `Abilities = 0x0081` at record `+0x1E` / raw `0x2AED2`. `BU_Construct` loads the full word at
-`0x8EEC3` and copies it to `bu->Abilities` at `0x8EF02` (`26 89 47 1C`). The merged source is in
-`DOS reconstructed/unitcalc.c`; ledgers, counts, findings, review provenance and the disputed
-evidence-scope readings are in `DOS reconstructed/R9-G1a-R3.evidence.md`.
+`0x8EEC3` and copies it to `bu->Abilities` at `0x8EF02` (`26 89 47 1C`). The source is in
+`DOS reconstructed/unitcalc.c`; ledgers, counts, findings and the open evidence-scope question are in `DOS reconstructed/R9-G1a-R3.evidence.md`.
 
-Verified: Claude 2026-08-09; Codex 2026-08-09, independent. The executable result is undisputed;
-Q26 records only whether the extended raw-data corroboration belongs inside this narrow item.
-
-### CoM 1 unit-type table extent and realm boundary (resolved 2026-09-01)
+### CoM 1 unit-type table extent and realm boundary
 
 The CoM 1 table is 198 rows, `0x00`–`0xC5` (`Nagas`); `0xC6` decodes as unrelated data. Record
 `+0x0D` is the race/realm byte — `0x00`–`0x0E` normal races, then `0x0F` Arcane, `0x10` Nature,
@@ -240,11 +236,10 @@ The alignment is fixed by `Unit rosters/CoM 6.08 unit data.txt`, whose `Nr` colu
 CoM 1 roster JSON and in `Calculator/units_com.js` is that same `Nr`. The `roster id = record
 index + 1` convention above is a `units_mom.js` fact and does not carry over to CoM 1.
 
-### Combat-loaded identity and picture slots (resolved 2026-08-09)
+### Combat-loaded identity and picture slots
 
 R9-G1a-R1 reconstructed `BU_UnitLoadToBattle` across all three DOS builds. The merged body is in
-`DOS reconstructed/combat.c`; gapless ledgers, inventories, counts, findings, and dual-review
-provenance are in `DOS reconstructed/R9-G1a-R1.evidence.md`.
+`DOS reconstructed/combat.c`; gapless ledgers, inventories, counts and findings are in `DOS reconstructed/R9-G1a-R1.evidence.md`.
 
 CoM 1 changes Paladins to Life and Centaurs or Catapults to Nature, then marks every successful
 load Fantastic. The failed low-index Demon random path alone skips those identity writes and
@@ -253,23 +248,23 @@ the return from `Combat_Figure_Load`, not merely the selected slot, is stored as
 CoM replace 1.31's separate picture-slot opener with a bottom-tested in-line occupancy scan whose
 occupancy indexing and free-slot search have no upper-bound check.
 
-### Combat-resolution helper closure (resolved 2026-08-07)
+### Combat-resolution helper closure
 
 R6.2d reconstructed twelve helper extents in all three builds. The shared C is in
-`DOS reconstructed/combat.c`; complete inventories, ledgers, counts, merged findings, and
-dual-review provenance are in `DOS reconstructed/R6.2d.evidence.md`.
+`DOS reconstructed/combat.c`; complete inventories, ledgers, counts and findings are in
+`DOS reconstructed/R6.2d.evidence.md`.
 
 The closure confirms that the natural-10 To Hit floor exists in all three builds, CoM applies To
 Block only to the first fifteen defense dice, CP/CoM repair 1.31's unreachable Thrown Weapon
 Immunity arm, and CoM reclassifies Ice Bolt from Nature to Sorcery. It also bounds CoM's two
 damage-floor helpers, its bottom-tested relocated battle-unit tail, and the `SpFx`-gated hero-mana
-helper at `0x9AC1B..0x9AC8E`. No agent disagreement survived review.
+helper at `0x9AC1B..0x9AC8E`.
 
-### Battle-unit constructor across the DOS builds (resolved 2026-08-05)
+### Battle-unit constructor across the DOS builds
 
 R6.1b reconstructed the constructor instruction by instruction in all three builds; the shared C
-is in `DOS reconstructed/unitcalc.c` and its complete ledgers, counts, findings and dual-review
-provenance are in `DOS reconstructed/R6.1b.evidence.md`.
+is in `DOS reconstructed/unitcalc.c` and its complete ledgers, counts and findings are in
+`DOS reconstructed/R6.1b.evidence.md`.
 
 The constructor confirms and extends the findings below:
 
@@ -287,11 +282,11 @@ The constructor confirms and extends the findings below:
   `Grey_Hits` (`+0x6D`). Only CP 1.60 and CoM 1 later copy the hit-point routine's `DL` result to
   `Gold_Hits`.
 
-### Constructor hero-item and hit-point callees (resolved 2026-08-06)
+### Constructor hero-item and hit-point callees
 
 R6.1e reconstructed both constructor callees instruction by instruction in all three builds. The
-shared C is in `DOS reconstructed/unitcalc.c`; complete ledgers, counts, findings and dual-review
-provenance are in `DOS reconstructed/R6.1e.evidence.md`.
+shared C is in `DOS reconstructed/unitcalc.c`; complete ledgers, counts and findings are in
+`DOS reconstructed/R6.1e.evidence.md`.
 
 - CoM 1 reuses the old Endurance, Giant Strength and Power Drain item bits for the powers its
   manual calls Teleportation, Inner Fire and Divine Protection. The executed writes match the
@@ -317,12 +312,12 @@ provenance are in `DOS reconstructed/R6.1e.evidence.md`.
   table-shaped block after the routine's return is unreachable residue; CoM 1 makes its homolog
   live.
 
-### Item powers, recompute hit points, and CoM movement (resolved 2026-08-06)
+### Item powers, recompute hit points, and CoM movement
 
 R6.1g reconstructed the item-power helper and recompute hit-point routine in all three builds,
 plus CoM 1's far `Battle_Unit_Moves2` target and both private near helpers. The shared C is in
-`DOS reconstructed/unitcalc.c`; complete ledgers, inventories, counts, findings and dual-review
-provenance are in `DOS reconstructed/R6.1g.evidence.md`.
+`DOS reconstructed/unitcalc.c`; complete ledgers, inventories, counts and findings are in
+`DOS reconstructed/R6.1g.evidence.md`.
 
 - The item helper tests twenty power masks. CoM 1 turns Path Finding into Land Link, repurposes
   old Magic Immunity as a movement flag, and turns old Righteousness into Shadow's conditional
@@ -341,7 +336,7 @@ provenance are in `DOS reconstructed/R6.1g.evidence.md`.
   not expose the level-to-table scaling. CoM helptext says +0.5 movement per two levels while the
   manual says +0.5 per level; that prose discrepancy remains Q23.
 
-### Overland `Unit_Moves2` across DOS builds (resolved 2026-08-08)
+### Overland `Unit_Moves2` across DOS builds
 
 R6.5c identifies exported `03C8:0043` as the overland `Unit_Moves2` routine at
 `0x98494..0x986BD`. Its 553 bytes are identical in MoM 1.31 and CP 1.60; CoM retains a homolog at
@@ -358,15 +353,13 @@ toward zero. CoM changes `0x98669` to an unconditional next-player jump, so its 
 zero; the retained owner/balance writes and patched double/no-op scaling arms are unreachable.
 The routine makes no calls and writes no external state.
 
-Verified: Codex-A 2026-08-08, independent; Codex-B 2026-08-08, independent; followed by
-reciprocal review. Every review entry was resolved from quoted bytes; no disagreement survived.
 Full evidence: `DOS reconstructed/R6.5c.evidence.md`.
 
-### Item attack-special helper (resolved 2026-08-07)
+### Item attack-special helper
 
 R6.1h reconstructed `BU_Apply_Item_Attack_Specials` over `[0x8E4C4,0x8E668)` in all three
 builds. The shared C is in `DOS reconstructed/unitcalc.c`; complete ledgers, branch/write
-inventories, counts, merge findings and dual-derivation provenance are in
+inventories, counts and findings are in
 `DOS reconstructed/R6.1h.evidence.md`.
 
 - All three builds execute the same 420 bytes at the same offsets. The helper maps nine item
@@ -381,15 +374,11 @@ inventories, counts, merge findings and dual-derivation provenance are in
   `0x0400`, named Power Drain by the executable's table. A qualifying Divine Protection item
   therefore retains the old attack-special side effect in addition to its CoM defensive effects.
 
-Verified: Claude 2026-08-07; Codex 2026-08-07, independent. The one review disagreement, how to
-render the build-specific input name in shared C, was settled by Q25 on 2026-09-01 and never
-affected the byte or mechanic findings.
-
-### Battle-unit stat recompute, first half (resolved 2026-08-06)
+### Battle-unit stat recompute, first half
 
 R6.1c reconstructed `0x8FF09`–`0x90634` in MoM 1.31/CP 1.60 and `0x8FF09`–`0x9064A`
 in CoM 1 instruction by instruction. The shared C is in `DOS reconstructed/unitcalc.c`; complete
-ledgers, counts, findings and dual-review provenance are in `DOS reconstructed/R6.1c.evidence.md`.
+ledgers, counts and findings are in `DOS reconstructed/R6.1c.evidence.md`.
 
 - MoM 1.31 and CP 1.60 are byte-identical throughout this half. Node aura grants +2 to the four
   combat stats for the matching Fantastic realm; its melee write is ungated while ranged requires
@@ -412,12 +401,12 @@ ledgers, counts, findings and dual-review provenance are in `DOS reconstructed/R
 - `0x905B8` leaves the first-half extent for the R6.1d same-frame relocated block at
   `0x90B8E`–`0x90BFF`; `0x90BFD` returns to the live Heavenly Light block at `0x905BB`.
 
-### Battle-unit stat recompute, second half (resolved 2026-08-06)
+### Battle-unit stat recompute, second half
 
 R6.1d reconstructed `0x90635`–`0x90B8D` in MoM 1.31/CP 1.60, `0x9064B`–`0x90B8D`
 in CoM 1, and CoM 1's same-frame tail `0x90B8E`–`0x90BFF`. The shared C is in
-`DOS reconstructed/unitcalc.c`; complete ledgers, counts, findings and dual-review provenance
-are in `DOS reconstructed/R6.1d.evidence.md`.
+`DOS reconstructed/unitcalc.c`; complete ledgers, counts and findings are in
+`DOS reconstructed/R6.1d.evidence.md`.
 
 - CP 1.60 fixes Weakness's dead Thrown arm and Shatter's two `Grey_*` accounting writes. Its
   candidate player-byte `+0x6A` bonus block remains unreachable behind unconditional jumps.
@@ -438,7 +427,7 @@ are in `DOS reconstructed/R6.1d.evidence.md`.
 - The relocated tail consumes Guiding Beacon, Divine Barrier and Soul Linker side maxima before
   Heavenly Light, then calls still-unidentified far routine `0x03E0:0x003E` (`0x90B8E`–`0x90BFF`).
 
-### To-hit assembly (resolved 2026-07-26)
+### To-hit assembly
 
 `BU_ProcessAttack` builds `attack_tohit` in local `[bp-0x1a]`:
 
@@ -482,7 +471,7 @@ ranged type `0x64` — the Axe/Thrown case. So thrown gets the axe's *attack str
 `+0x01`) but never its to-hit, because mode 1 skips the only read of `+0x25`. A whole-function
 scan finds exactly one read of `+0x24` (`0x99C21`) and one of `+0x25` (`0x99B82`).
 
-### Ranged distance penalty (resolved 2026-07-27)
+### Ranged distance penalty
 
 This closes former verification item **A24**. The whole mechanism is `0x99B97`–`0x99BDF`, at the same addresses
 in all three builds:
@@ -519,7 +508,7 @@ because `bx` points into `_UNITS[]` rather than a battle unit. Independently sta
 attacks." The skip also bypasses `Has_Ranged_Attack` (`0x9BB03`, `0 < ranged_type < 100`) and
 its `attack_strength = 0`, which is inert: anything in the ranged phase already passes it.
 
-### Holy Weapon, and the to-hit normalisation that carries it to thrown (resolved 2026-07-27)
+### Holy Weapon, and the to-hit normalisation that carries it to thrown
 
 This closes former verification item **A26**. Holy Weapon is unit-enchantment mask `0x00800000`, and its block is
 version-identical in substance (`0x8F1C0` in 1.31, `0x8F1C5` in CP 1.60, `0x8F192` in CoM 1) —
@@ -561,7 +550,7 @@ bonus lands in `+0x04` and reaches the thrown attack. For a breath unit only `me
 raised, the minimum is 0, and nothing moves — breath stays excluded, as the Fandom
 `Holy Weapon.md` says it should.
 
-### Invisibility's To-Hit penalty (resolved 2026-07-27)
+### Invisibility's To-Hit penalty
 
 After assembling `attack_tohit`, MoM 1.31 tests all four sources of defender Invisibility:
 the combined base-unit, battle-unit, and item enchantment word at `[bp-0x2C]:[bp-0x2A]`
@@ -580,7 +569,7 @@ CP 1.60 is byte-identical through the whole `0x99C89`–`0x99CC4` block. CoM 1 r
 `0x99C89`–`0x99CC6` with 62 `nop` bytes and resumes at the unchanged counter-attack Suppression
 code at `0x99CC7`. Therefore MoM 1.31 and CP 1.60 impose the −10% penalty, while CoM 1 does not.
 
-### `BU_ProcessAttack` first-half control gates (resolved 2026-08-07)
+### `BU_ProcessAttack` first-half control gates
 
 The merged three-build reconstruction closes `[0x999C9,0x99ED7)`. A counterattack subtracts
 signed `Suppression / 2` from To Hit at `0x99CC7`–`0x99CE4`, with the compiler's signed division
@@ -594,7 +583,7 @@ the comparison survives but execution always continues into the second half. Com
 calls, writes, arithmetic bytes, and the CoM unreachable spell-7 arm are in
 `DOS reconstructed/R6.2b.evidence.md`.
 
-### Cause Fear direction and resistance modifier (resolved 2026-07-26)
+### Cause Fear direction and resistance modifier
 
 `BU_CauseFear` is the complete function at `0x9BB3E`–`0x9BC3F` in all three builds. Its
 arguments are unambiguous: `si = [bp+0x06]` is the **fear source**, and `di = [bp+0x08]` is
@@ -671,7 +660,7 @@ All three push realm 4 (Death) immediately before it at `0x9BBEC`–`0x9BBEF`. T
 both calculator branches: the two 1.31 direction bugs are confined to 1.31, and Cause Fear
 uses no save modifier in either MoM build but −3 in CoM 1.
 
-### First Strike's 24-HP cutoff and Haste repeats (resolved 2026-07-27)
+### First Strike's 24-HP cutoff and Haste repeats
 
 All three behaviors are in `BU_AttackTarget`, `0x99292`–`0x999C8`. The routine takes the
 attacker at `[bp+6]`, the defender at `[bp+8]`, and `ranged_attack_flag` at `[bp+0xE]`.
@@ -796,12 +785,10 @@ separately truncated damage-category quotients and omits attacker front-figure d
 CoM 1 replace that loop with one quotient over the accumulated damage plus front damage
 (`0x996D2`–`0x9972A`). Later attacker melee calls do not incorporate the defender's newly produced
 melee-counter buckets when choosing their figure count, preserving simultaneous/frozen attacker
-figures within this routine. The full three-build body, ledgers, branch/call/write inventories, and
-review provenance are in `DOS reconstructed/combat.c` and `DOS reconstructed/R6.2a.evidence.md`.
-Verified independently by Claude and Codex on 2026-08-06; merged after reciprocal review on
-2026-08-07, with no surviving disagreement.
+figures within this routine. The full three-build body, ledgers and branch/call/write inventories
+are in `DOS reconstructed/combat.c` and `DOS reconstructed/R6.2a.evidence.md`.
 
-### Resistance rolls and effective resistance (resolved 2026-07-26)
+### Resistance rolls and effective resistance
 
 Every resistable combat effect routes through two functions, both bounded prologue-to-`retf`:
 `Combat_Resistance_Check` at `0x98FCB`–`0x9900C` and `Combat_Effective_Resistance` at
@@ -865,7 +852,7 @@ narrowing that comes with it: CoM 1's Resist Elements no longer answers Chaos-re
 all on the resistance side, while on the *defence* side it still covers both realms (see
 *Defence specials*).
 
-### Defence specials — the 50/100 constant (resolved 2026-07-26)
+### Defence specials — the 50/100 constant
 
 `Battle_Unit_Defense_Special` is `0x9A587`–`0x9A79D` (ReMoM's `o122p08`). It is the *other*
 mechanism, and it does not share anything with `Combat_Effective_Resistance` above: where
@@ -903,11 +890,10 @@ unit, and item enchantments, but MoM 1.31's Righteousness arm separately checks 
 and live sources. CP tests the combined mask, so item-granted Righteousness starts counting there;
 CoM replaces the entire Righteousness arm with 87 NOPs (`0x9A6DC`–`0x9A732`). Both Bless and
 Righteousness remain inside the Chaos/Death realm gate. Armor Piercing runs after the additive
-bonuses and uses signed division by two, truncating toward zero (`0x9A770`–`0x9A778`). Verified:
-Claude 2026-08-07; Codex 2026-08-07, independent. Full evidence:
-`DOS reconstructed/R6.2e.evidence.md`.
+bonuses and uses signed division by two, truncating toward zero (`0x9A770`–`0x9A778`). Full
+evidence: `DOS reconstructed/R6.2e.evidence.md`.
 
-### Large Shield and elemental defence against spell damage (resolved 2026-07-27)
+### Large Shield and elemental defence against spell damage
 
 This closes former verification item **A22**. The bounded
 `Apply_Battle_Unit_Damage_From_Spell` routine is `0x87036`–`0x87388` in all three builds. At
@@ -930,7 +916,7 @@ gate with `ranged_type != 100 && ranged_type >= 30` at `0x9A733`–`0x9A73D`; it
 `0x9A766`. The calculator previously suppressed the elemental bonus for all `com*` versions;
 it now includes CoM 1 while leaving the separate CoM2/Warlord engine unchanged.
 
-### Magic Immunity against breath (resolved 2026-07-27)
+### Magic Immunity against breath
 
 This closes former verification item **A23**. In MoM 1.31 and CP 1.60, the direct Magic Immunity test at
 `0x9A69E` requires a non-negative realm and a non-zero ranged type. The attack classifier maps
@@ -943,7 +929,7 @@ override. This confirms the calculator's MoM/CP versus CoM 1 split. The calculat
 extends the CoM 1 branch to CoM2/Warlord; that is a separate engine-scope assumption, not evidence
 from these DOS binaries.
 
-### Visible-control version splits (resolved 2026-09-14)
+### Visible-control version splits
 
 The F180 source reading found that the four reported splits do not describe four version gates.
 
@@ -981,7 +967,7 @@ Modern evidence is `Caster binary/Units.RecalculateUnits.pas` and
 `Combat_Effective_Resistance`, `Battle_Unit_Defense_Special` and `BU_ProcessAttack`
 reconstructions under `DOS reconstructed/`.
 
-### Bless — magnitudes, and what "Chaos/Death attack" actually means (resolved 2026-07-27)
+### Bless — magnitudes, and what "Chaos/Death attack" actually means
 
 This closes former verification item **A21**. Both halves read `UE_BLESS` (low-word bit `0x200`) and both gate on
 realm ∈ {Chaos (2), Death (4)} in every build:
@@ -1024,7 +1010,7 @@ The calculator's Bless scope was corrected against this on 2026-07-27. CoM2 and 
 unit attack reaches `EffectiveDefense`'s Bless term at all there — only a spell caller with a real
 Chaos/Death spell ID does (`Caster binary/CoM2 binary - resolution helpers.md`, *D6*).
 
-### Touch-effect immunities are skips, not resistance bonuses (resolved 2026-07-27)
+### Touch-effect immunities are skips, not resistance bonuses
 
 Two gates jump past whole groups of effects before any resistance roll happens. Both test the
 **defender's** `Attribs_1 & 0x20` (Magic Immunity):
@@ -1076,10 +1062,10 @@ signed race at or above `0x0F`, uses −3/−3, exempts Spell Lock, and retains 
 compare (`0x99F96`–`0x99FC8`). Stoning and Death channel flags add −1 and −3 respectively.
 CoM 1's Life Steal channel correction tests raw attack bit `0x0040` (Illusionary), not Life
 Steal, and subtracts two in live AX (`0x9A154`–`0x9A15B`). Destruction is inside the
-per-attacking-figure loop in every build (`0x9A19E`–`0x9A1E5`). Verified: Claude 2026-08-07;
-Codex 2026-08-07, independent. Full evidence: `DOS reconstructed/R6.2c.evidence.md`.
+per-attacking-figure loop in every build (`0x9A19E`–`0x9A1E5`). Full evidence:
+`DOS reconstructed/R6.2c.evidence.md`.
 
-### Life Steal's healing and temporary-Hits target (resolved 2026-08-08)
+### Life Steal's healing and temporary-Hits target
 
 The exported `0370:002A` target called at `0x9A196` is `Battle_Unit_Heal`, reconstructed across
 all three builds at `0x7FCBA..0x7FF43`. Life Steal passes the already sampled resistance-failure
@@ -1096,10 +1082,9 @@ CP 1.60 alone reduces the restorable/effective figure maximum by unsigned
 (`0x7FCE0..0x7FCEF`, `0x7FE89..0x7FEC6`). CP and CoM clear the positive post-restoration local's
 low byte before the Extra-Hits test, where 1.31 retains it. CoM uses raw Max Figures, zero-extends
 that divisor, and caps the signed new `Extra_Hits` sum at 90 (`0x7FE52..0x7FE68`,
-`0x7FE89..0x7FECE`). Verified: Codex Agent A 2026-08-08, independent; Codex Agent B 2026-08-08,
-independent; followed by reciprocal review. Full evidence: `DOS reconstructed/R6.5b.evidence.md`.
+`0x7FE89..0x7FECE`). Full evidence: `DOS reconstructed/R6.5b.evidence.md`.
 
-### Weapon Immunity: eligibility, ordering, and magnitude (resolved 2026-07-27)
+### Weapon Immunity: eligibility, ordering, and magnitude
 
 Two functions decide it. The **immunity-mask builder** at `0x99150`–`0x99291` (prologue to
 `retf`; `[bp+6]` = attacker battle-unit index, `[bp+8]` = `attack_mode`) returns the set of
@@ -1174,7 +1159,7 @@ path and literal 0 on melee (`[bp-0xe]`, set at `0x99B43` / `0x99C66`) but only 
 `!= 0`. CoM 1 compares it against 30, 39, 100, 101 and 102 — which is how it excludes breath
 from Magic Immunity (`0x9A6A5`) and thrown from Elemental Armor (`0x9A733`).
 
-### Touch-effect dispatch is data-driven (resolved 2026-07-26)
+### Touch-effect dispatch is data-driven
 
 `attack_attributes` (local `[bp-0x14]`) is seeded from the unit's *common* attributes (+0x1E) at
 `0x99AA1`, then OR'd with `melee_atk_attrs` (+0x28) at `0x99BF9` on the melee path, or
@@ -1226,7 +1211,7 @@ CoM 1's Exorcise parameters differ from MoM's, and every one matches CoM 1's own
 | Extra exclusion | none | `[bx+0x19] & 0x40` → skip | Spell Lock "protects fantastic units from … Exorcism" |
 | Realm | 3 (Life) | 3 (Life) | — |
 
-### The zero-attack-strength abort, and what it takes down with it (resolved 2026-07-26)
+### The zero-attack-strength abort, and what it takes down with it
 
 `BU_ProcessAttack` loads `attack_strength` into `[bp-0x12]` from the battle unit's `.melee`
 (+0x00, at `0x99C55`) on the melee path or `.ranged` (+0x01, at `0x99B10`) on the
@@ -1272,7 +1257,7 @@ The phase gates in the caller are a separate question, and only one of them move
 So even the ranged-phase change is 1.31's *effective strength* giving way to a static roster
 property, not to a stored base value.
 
-### Combat-effect stat writes (resolved 2026-07-26)
+### Combat-effect stat writes
 
 This closes former verification item **A25** (Weakness) and the Mind Storm half of **A27**. The
 modern D8 half was subsequently resolved by the complete `Caster.exe` stat-pipeline reconstruction.
@@ -1308,7 +1293,7 @@ and gaze (`ranged_type >= 101`) are exempt in every build. This matches the Fand
 affected", thrown "does not [apply] in the official game" — and CoM 1's widening matches its own
 helptext, "melee, thrown and ranged attack strengths".
 
-### Immolation stops riding non-melee attacks after 1.31 (resolved 2026-07-26)
+### Immolation stops riding non-melee attacks after 1.31
 
 `BU_ProcessAttack` runs the attacker's Immolation block — `Attribs_2 & 8` at `0x99D57`, then an
 area-damage call at `0x99D6B` — between the Magic Immunity gaze skip and the gaze blocks
@@ -1317,7 +1302,7 @@ themselves. In 1.31 it is reached on every `attack_mode`. CP 1.60 inserts
 whenever the mode is non-melee. Both land on `0x99D73`, so the gaze and touch paths downstream
 are untouched — this test exists only to keep Immolation off ranged, thrown and breath.
 
-### Immolation and Wall of Fire are both Fireball (resolved 2026-07-27)
+### Immolation and Wall of Fire are both Fireball
 
 Neither has a damage routine of its own. Both call
 `Apply_Battle_Unit_Damage_From_Spell(spell_id, bu_idx, &dmg[3], strength_override)` at far
@@ -1357,10 +1342,10 @@ CoM also hides a separately called near helper in the wall routine's jumped-over
 `[0x9EDD2,0x9EE21)`. It scans 30 `s_NODE` records and, when a Guardian node belongs to the combat
 defender and matches the current overland action coordinates, writes `owner_idx + 1` to
 `battlefield.city_enchantments[Heavenly Light]` at raw `+0x1593`. Its sole direct predecessor is
-`0x9E96F`; the wall routine jumps over it at `0x9EDD0`. Verified: Claude 2026-08-07; Codex
-2026-08-07, independent. Full evidence: `DOS reconstructed/R6.2e.evidence.md`.
+`0x9E96F`; the wall routine jumps over it at `0x9EDD0`. Full evidence:
+`DOS reconstructed/R6.2e.evidence.md`.
 
-### Spell damage application, death classification and ranged visibility (resolved 2026-08-07)
+### Spell damage application, death classification and ranged visibility
 
 The completed R6.2f closure confirms the full path behind the Fireball-derived effects above.
 `Apply_Battle_Unit_Damage_From_Spell` returns before rolling against Magic Immunity, or against
@@ -1372,7 +1357,7 @@ strength each pass, and Black Sleep converts the spell to automatic damage
 The B4/B5/B6 closure follows both damage paths through every figure boundary. Conventional and
 non-Area spell excess repeats Defense and Invulnerability −2; Area attacks bypass rollover and cap
 each outer per-figure attack. Armor Piercing's signed `/2` truncates toward zero, while Immolation
-loads Fireball's Area-only flags and cannot inherit the initiator's Armor Piercing. Full reviewed
+loads Fireball's Area-only flags and cannot inherit the initiator's Armor Piercing. Full
 proof: `DOS reconstructed/B4_B5_B6.evidence.md`.
 
 `BU_ApplyDamage` returns before all state changes when the input-bucket sum is nonpositive or the
@@ -1390,18 +1375,16 @@ refreshes two side-wide Illusion-sight words. Its byte-identical
 `Update_Sees_Illusions` body at `0x7BDA0..0x7BE3B` first clears attacker DS:`0xC420` and
 defender DS:`0xC41E`, then scans active battle units. An active unit sets its controller side's
 word when `Attribs_1 & USA_IMMUNITY_ILLUSION` is nonzero (`0x7BDC0..0x7BE29`). Units belonging
-to neither combat-side controller are ignored. Verified: Codex Agent A 2026-08-07, independent;
-Codex Agent B 2026-08-07, independent; followed by reciprocal review. Full evidence:
+to neither combat-side controller are ignored. Full evidence:
 `DOS reconstructed/R6.5a.evidence.md`.
 
 `Check_Attack_Ranged` combines permanent, live battle and item enchantments for both combatants.
 The Wall of Darkness exemption checks True Sight in 1.31 but byte-wide Illusions Immunity in CP
 1.60 and CoM 1 (`0x877EC..0x877FC`). The same closure establishes Confusion-aware side counting in
 `Eliminated_Opponent`, the walled-city cell predicate's excluded inner two-by-two, and the exact
-combat-summon type list. Verified: Claude 2026-08-07, independent; Codex 2026-08-07, independent.
-Full evidence: `DOS reconstructed/R6.2f.evidence.md`.
+combat-summon type list. Full evidence: `DOS reconstructed/R6.2f.evidence.md`.
 
-### `BU_Apply_Specials` runs twice, and only 1.31 lets mutations apply twice (resolved 2026-07-27)
+### `BU_Apply_Specials` runs twice, and only 1.31 lets mutations apply twice
 
 `BU_Apply_Specials` is called once from the battle-unit constructor (`0x8F2A2`; CoM 1 `0x8F0E8`)
 and once from the stat recompute (`0x90A1D`; CoM 1 `0x90743`). These are the only two callers —
@@ -1439,7 +1422,7 @@ The constructor calls `BU_Apply_Specials` at `0x8F2A2` in both MoM builds and at
 CoM 1 — in MoM the call comes *after* the constructor's own Chaos Surge block, in CoM 1 *before*
 it. See *Chaos Surge* below for what that changes.
 
-### Berserk (resolved 2026-07-28)
+### Berserk
 
 This closes former verification item **A29**. Unit enchantment `0x00000004` — named from the binary's own table, not
 inferred. The block is the **last** one in `BU_Apply_Specials`, `0x8F832`–`0x8F87D`:
@@ -1489,7 +1472,7 @@ Marginal: `shl al,1` is a byte operation and the later clamp is signed, so a mel
 or more would double into a negative byte and be clamped to **0**. Nothing in the roster reaches
 that without heavy hero stacking.
 
-### Warp Creature runs early in CoM 1's recompute (resolved 2026-07-28)
+### Warp Creature runs early in CoM 1's recompute
 
 This closes former verification item **A30**. The magnitudes were never in doubt; the *ordering* was, and the two
 DOS engines disagree about it.
@@ -1556,7 +1539,7 @@ rather than the **a** the calculator assigns it — left alone because re-attrib
 change what Upgraded Explosive's fire-breath doubling reads, and that is a Warlord question with
 no evidence yet.
 
-### Prayer and High Prayer are identical in MoM and CoM 1, and both run before Warp (resolved 2026-07-28)
+### Prayer and High Prayer are identical in MoM and CoM 1, and both run before Warp
 
 | Build | Prayer | High Prayer |
 |---|---|---|
@@ -1576,13 +1559,13 @@ prayer boosts ranged, thrown, breath or gaze in either DOS engine.
 Both blocks sit ahead of even CoM 1's early Warp Creature (`0x9074C`), so they take no part in
 the ordering above.
 
-### Level bonuses and hero-template abilities (resolved 2026-08-06)
+### Level bonuses and hero-template abilities
 
 This closes former verification item **A31**. R6.1f exhaustively reconstructed both contiguous
 far routines in all three builds: `BU_Apply_Level_Bonus` at `0x8F881..0x8FB42` and
 `BU_Apply_Hero_Abilities` at `0x8FB42..0x8FF09`. MoM 1.31 and CP 1.60 are byte-identical
-throughout. The merged source is in `DOS reconstructed/unitcalc.c`; complete ledgers and review
-provenance are in `R6.1f.evidence.md`.
+throughout. The source is in `DOS reconstructed/unitcalc.c`; complete ledgers are in
+`R6.1f.evidence.md`.
 
 **Heroism changes stored state only in CoM 1.** MoM floors the routine-local level at three after
 testing Heroism on both the unit and battle-unit records (`0x8F89C..0x8F8D7`). CoM's floor is
@@ -1657,7 +1640,7 @@ AL quotient overflow and a divide-error interrupt rather than a wrapped byte res
 effective addend is one byte. MoM template Lucky directly adds one To Hit, To Block, Resistance
 and Gold Resistance. CoM instead idempotently sets `USA_LUCKY`; because its constructor calls
 the hero helper before the generic Lucky block, those four increments occur there exactly once.
-### Lionheart (resolved 2026-07-28)
+### Lionheart
 
 This closes former verification item **A28**. Unit enchantment `0x04000000`, in `BU_Apply_Specials` at `0x8F740`
 (1.31, CP 1.60) and `0x8F660` (CoM 1):
@@ -1689,7 +1672,7 @@ The HP bonus is in the hit-point routine instead, where `di` accumulates per-fig
 `+0x13` is `Max_Figures` (ReMoM `MOM_DAT.h:1943`); `div` leaves the quotient in `AL` and `xor
 ah,ah` keeps it, so the CoM 1 result floors. All of this matches the Fandom `Lionheart.md`.
 
-### Chaos Surge (resolved 2026-07-28)
+### Chaos Surge
 
 This closes former verification item **A27**. Not in `BU_Apply_Specials` at all — it is in the **battle-unit
 constructor**, so it applies exactly once per unit. MoM 1.31, `0x8F113`–`0x8F18F`:
@@ -1731,7 +1714,7 @@ enchantment, then `cx++`:
 
 CP 1.60 keeps 1.31's +2/+2/no-resist shape; the player indexing is its only change here.
 
-### Undead immunities are a race gate in MoM, a mutation gate in CoM 1 (resolved 2026-07-27)
+### Undead immunities are a race gate in MoM, a mutation gate in CoM 1
 
 MoM does not hang these off the mutation flag at all. `BU_Apply_Specials`'s undead block
 (`0x8F3DC`, `test cl,0x20`) writes only `race = 0x14` (rt_Death) and `Abilities |= UA_FANTASTIC`.
@@ -1804,7 +1787,7 @@ negative the to-hit goes. Note the implementation encodes the *symptom* per name
 rather than the *mechanism*; that is equivalent only because Lucky and Prayer are the sole
 To Block sources in 1.31, so adding any new one would need this revisited.
 
-### Blur (resolved 2026-07-26)
+### Blur
 
 The Blur filter sits between the attack roll and the defense roll — `CMB_AttackRoll` at
 `0x9A20E`, blur block, `CMB_DefenseRoll` at `0x9A2B1` — so it removes hits before defence is
@@ -1868,14 +1851,13 @@ The calculator matches all of this: `getBlurChance` (`combat_effects.js`) and `b
 (`engine.js`, whose DP is exactly the 1.31 loop's distribution). Its one simplification is
 modelling Blur as a defender ability rather than a side-wide enchantment.
 
-The entire block and its surrounding attack/defence ordering were independently reconstructed
-and cross-reviewed in R6.2c. Verified: Claude 2026-08-07; Codex 2026-08-07, independent. Full
+The entire block and its surrounding attack/defence ordering are reconstructed in R6.2c. Full
 evidence: `DOS reconstructed/R6.2c.evidence.md`.
 
 ReMoM renders this block correctly, including both `BUG:` annotations — unlike its to-hit
 assembly.
 
-### Gaze attacks: one slot, two figure bounds, and a realm (resolved 2026-07-27)
+### Gaze attacks: one slot, two figure bounds, and a realm
 
 **One data slot, settling former verification item B8.** A gaze's strength is `.ranged` (+0x01) and its type is
 `.ranged_type` (+0x02) — the same two fields ranged, thrown and breath use. There is no second
@@ -1957,7 +1939,7 @@ in the damage pipeline is gaze-specific.
 CP 1.60 keeps 1.31's realm gates; its only change here is the documented Righteousness lookup
 replacement at `0x9A6D9`.
 
-### Holy Bonus and Resistance to All are per-player maxima (resolved 2026-07-31)
+### Holy Bonus and Resistance to All are per-player maxima
 
 Both are `Attribs_2` (+0x1A) flags whose **magnitude is the unit's `Spec_Att_Attrib`** (+0x15) —
 `0x80` Holy Bonus, `0x40` Resistance to All. This is where those two abilities read the shared
@@ -1996,9 +1978,7 @@ the routine argument is city mode (`0x9A98F..0x9A9CF`). CP and CoM require eithe
 `wall_of_fire` and add 2 (`0x9A98F..0x9A9CF` CP; `0x9A98F..0x9A9CA` CoM). CP/CoM clear two
 prayer-source bytes and mark defender slot 0 or other slot 1 whenever Resistance or Prayer raises
 the shared maximum. The terminal Holy-Bonus fold uses `num_players` in 1.31 but seven fixed slots
-in CP/CoM (`0x9ACD9..0x9ACFC`). Verified: Codex Agent A 2026-08-08, independent; Codex Agent B
-2026-08-08, independent; followed by reciprocal review. Full evidence:
-`DOS reconstructed/R6.5d.evidence.md`.
+in CP/CoM (`0x9ACD9..0x9ACFC`). Full evidence: `DOS reconstructed/R6.5d.evidence.md`.
 
 Two consequences. **The engine maxes over providers and applies the winner once**, so copies do
 not stack — which is what `mergeAbilityCalcValue`'s `max(own, received)` already yields.

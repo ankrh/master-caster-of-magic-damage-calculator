@@ -8,9 +8,9 @@
 
   This is reconstructed source, not recovered original source. R5.2d provides
   complete semantic coverage of both TD32 extents. Names beginning `inferred_`
-  and record-field/result-field bindings are reconstructed aliases. Claude
-  reviewed both extents against the binary on 2026-08-03 (R5.C): no semantic
-  misreading.
+  and record-field/result-field bindings are reconstructed aliases. The branch,
+  call and write evidence and both ledgers are in
+  Combat.PerformAttacks.R5.2d.evidence.md.
 ==============================================================================}
 
 unit Combat_PerformAttacks_Reconstructed;

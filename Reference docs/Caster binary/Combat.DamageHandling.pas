@@ -11,9 +11,7 @@
 
   This is reconstructed source, not recovered original source. R5.2f provides
   complete semantic coverage of all five TD32 extents. The evidence companion
-  holds the branch-target bytes, calls, writes, ledgers, and review record.
-  Claude reviewed all five extents against the binary on 2026-08-03 (R5.C): no
-  semantic misreading.
+  holds the branch-target bytes, calls, writes and ledgers.
 ==============================================================================}
 
 unit Combat_DamageHandling_Reconstructed;

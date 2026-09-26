@@ -1139,7 +1139,7 @@ const ABILITY_KEY_ORIGINS = Object.freeze({
   raiseDead: [
     // C05.b.M. No engine flag is named Raise Dead. What the modern cast writes is a *different*
     // key, `B^.CombatEnchantmentFlags[EncNoHeal]`
-    // (`Spells.InitializeCombatSpellcasting.pas:85`), so the modern row is a positioned cast step
+    // (`Spells.InitializeCombatSpellcasting.pas:84`), so the modern row is a positioned cast step
     // that writes that carrier and `c:noHealConversion` reads it.
     { origin: 'buffs', versions: SCOPE_MODERN,
       producers: ['step:buffs:raiseDead:cast'] },

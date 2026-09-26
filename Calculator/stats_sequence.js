@@ -2900,7 +2900,7 @@ function magicCalcScriptStatSteps(ctx) {
     // flag: the engine's consequence is `CrushWall` -> `destroywall` at the top of
     // `PerformMeleeAttack`/`PerformRangedAttack` (`Combat.PerformAttacks.pas:91-92`, `:146-147`),
     // and `destroywall` turns state 1 into state 2 for the one wall slot the *defender's combat
-    // coordinates* map to (`Combat.AttackAndWallHelpers.pas:326`). This model has no coordinates:
+    // coordinates* map to (`Combat.AttackAndWallHelpers.pas:324`). This model has no coordinates:
     // its City Walls input is one per-side bonus that does not distinguish a unit standing on an
     // intact segment from one in the inner area, so there is nothing here to name the slot the
     // engine would break. The write is made because the block makes it, and it is published on

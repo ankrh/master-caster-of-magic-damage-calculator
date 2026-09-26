@@ -177,7 +177,7 @@ function healingStateRemainingHp(state) {
 // derived on the modern side rather than stored: `normalizeCombatHealState` already clamps
 // irrecoverable to the total and undead to what is left, so the remainder is the normal
 // damage `Combatheal` computes as `Totaldamage - Irrecoverabledamage - Undeaddamage`
-// (`Combat.DamageHandling.pas:80,84`). The DOS record stores its own regular byte.
+// (`Combat.DamageHandling.pas:78,85`). The DOS record stores its own regular byte.
 function combatHealingStateMetrics(state) {
   if (isDosCombatHealState(state)) {
     const normalized = normalizeDosCombatHealState(state);

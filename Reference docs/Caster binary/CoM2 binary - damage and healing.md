@@ -4,7 +4,7 @@ Damage accumulation, healing, living-figure accounting, and death routing.
 
 Addresses refer to the pinned `Caster.exe` build. See the [analysis index](./CoM2%20binary%20analysis.md) for binary identity, method, and the subsystem map.
 
-## Damage accumulation, healing and death routing (R5.2f, resolved 2026-08-02)
+## Damage accumulation, healing and death routing (R5.2f)
 
 The durable source-shaped reconstruction is `Combat.DamageHandling.pas`; encoded branch,
 call, arithmetic and write evidence plus five contiguous ledgers are in
@@ -19,8 +19,8 @@ incoming irrecoverable and undead buckets to their dedicated words and adds all 
 `figures - Totaldamage div HpPerFigure`, with complete signed `idiv` and no clamp, while
 `DeadFigures` is exactly `BaseUnits[u].figures - LivingFigures(u)`, also without its own clamp,
 and `TopFigureDamage` returns `Totaldamage - DeadFigures * HpPerFigure`
-(`$005964C6..$005964EE`, `$00596501..$00596549`, `$0059658F..$005965BB`). The completed
-callee body is in
+(`$005964C6..$005964EE`, `$00596501..$00596549`, `$0059658F..$005965BB`). The `DeadFigures`
+body is in
 `Combat.CallClosureHelpers.pas`, with byte evidence in
 `Combat.CallClosureHelpers.R5.2k.evidence.md`.
 
@@ -33,9 +33,9 @@ overheal removes recoverable normal damage first and undead damage second
 dead. `CanHealNaturally` is true exactly when calculated `nohealing` is false and calculated
 race is not `RCNoHeal` (21); if either condition fails, that dead-figure adjustment is also
 added to irrecoverable damage
-(`$005B13DA..$005B15B1`). This completes the callee-side evidence behind F27 and F28:
-Bloodsucker's configured healing amount and Life Steal's raw roll magnitude are accepted
-independently of target overkill.
+(`$005B13DA..$005B15B1`). So Bloodsucker's configured healing amount and Life Steal's raw roll
+magnitude are accepted independently of target overkill. The `overheal` and `isregen` parameter
+names are TD32's.
 
 Before accumulation, Buried merges all incoming damage into the irrecoverable bucket.
 Confusion, Possession, and Creature Binding do the same only when `CCIrrecoverable > 1`
@@ -50,11 +50,3 @@ also sets `irrecoverable` without clearing `undeaded`, so an undead-dominant com
 death can retain both flags (`$005B4488..$005B4548`). Damage is also added to `CAattdamage` or
 `CAdefdamage` when the damaged unit matches the corresponding current combat unit
 (`$005B4416..$005B4486`).
-
-Verified: Codex 2026-08-02, single-agent cold derivation followed by a complete raw-byte
-self-review and user-directed integration. No Claude derivation was produced. Claude reviewed the
-full extent against the binary on 2026-08-03 (R5.C) and found no semantic misreading: the
-`Combatheal(overheal, isregen)` parameter binding that F27/F28 rest on is confirmed from TD32
-rather than inference, and the control-enchantment merge, the `>=` death threshold, the
-category-dominance chain and the calculated-vs-base `figures` split all reproduce. No change was
-required.

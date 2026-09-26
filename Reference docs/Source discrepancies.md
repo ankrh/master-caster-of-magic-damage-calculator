@@ -6,9 +6,8 @@ conflict can be judged without re-deriving it.
 **Scope is Warlord only.** A three-way comparison is impossible for MoM, CoM and CoM2, because
 those versions ship their combat scripts as empty stubs and resolve mechanics inside
 `Caster.exe` (see the root `CLAUDE.md`). Two-way conflicts in those versions and unresolved
-mechanic questions are tracked as Q/X rows in `Calculator/BACKLOG.md`, *Open questions* and
-*Blocked on people*; this file is
-specifically the evidence register for *script-vs-prose* conflicts.
+mechanic questions belong in `Engine verification evidence.md`, and open work in `TASKS.md`; this
+file is specifically the evidence register for *script-vs-prose* conflicts.
 
 Sources cited:
 - **Manual** — `Warlord manual v1.5.12.9.html`, by PDF-page anchor; verify visual details
@@ -41,7 +40,7 @@ file shows.
 | 16 | Ballistics Training — Ranged To-Hit amount | manual (stale since v1.5.12.8) | resolved (script/helptext) |
 
 The table's `Status` column records the durable **source-resolution outcome**, not project work
-state. Any calculator or documentation follow-up is tracked only in `Calculator/BACKLOG.md`.
+state. Any calculator or documentation follow-up is tracked in `TASKS.md`.
 
 Seven entries were closed by the **v1.5.12.6.2 hotfix**, which the maintainer released in response
 to this register. The calculator needed no correction for §1, §2, §3, §6 or §9 — it had followed
@@ -421,14 +420,12 @@ helptext overgeneralize the Focus Magic-style placement into a blanket magical-r
 independent facts each defeat the described ability: the Tinmen are given Lucky Star rather than
 Sabotage, and Sabotage is disabled in the shipped spell table, so no unit in Warlord 1.5.12.9 can
 destroy a mechanical unit this way. The mechanic that *is* written down is an active spell cast
-against a chosen target, which `Calculator/SPEC.md`, *Scope*, excludes along with all charge
-consumption; it is not an attack rider under any reading.
+against a chosen target; it is not an attack rider under any reading.
 
 The calculator was the fourth source in this disagreement and the only one that executed: it
 modelled a melee-attack rider with three invented restrictions (melee only, attacker
 `atk > 0`, and firing on the counter-attack), and its Warlord roster hardcoded a
-`DestroyMechanical` tag onto the Tinmen against `Spellability=341`. Both were deleted
-(`Calculator/HISTORY.md`, F157). The structural confirmation is independent of the scripts:
+`DestroyMechanical` tag onto the Tinmen against `Spellability=341`. Both were deleted. The structural confirmation is independent of the scripts:
 `Caster binary/CoM2 binary - combat flow.md` enumerates `ApplyAttack`'s riders exhaustively over
 `$005B2994..$005B32BC` and finds **six** — Exorcise, Stoning Touch, Death Touch, Life Steal,
 Destruction, Poison — with no instant-kill seventh.

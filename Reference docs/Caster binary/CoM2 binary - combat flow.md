@@ -4,7 +4,7 @@ Attack setup, rider resolution, melee/ranged dispatch, gazes, and phase ordering
 
 Addresses refer to the pinned `Caster.exe` build. See the [analysis index](./CoM2%20binary%20analysis.md) for binary identity, method, and the subsystem map.
 
-## Gaze attacks (resolved 2026-07-27)
+## Gaze attacks
 
 `@Combat@ApplyAttack(au, du, at, figs, counter, simul)` at `0x5B1970` resolves every attack.
 `at` is a typed constant:
@@ -67,15 +67,11 @@ caller-supplied `figs` value is not read by either resistance loop, so passing
 The kill roll is skipped outright on the calculated defender's matching immunity or Magic
 Immunity: Death at `0x5B2568` / `0x5B259A`, Stoning at `0x5B267C` / `0x5B26AE`.
 
-Verified: Codex 2026-08-02, cold derivation followed by a byte-level self-review and
-user-directed integration. The independent Claude derivation and formal cross-review were not
-available.
-
-## `ApplyAttack` setup and pre-roll flow (R5.2a–b, resolved 2026-08-02)
+## `ApplyAttack` setup and pre-roll flow (R5.2a–b)
 
 The durable source-shaped reconstruction is `Combat.ApplyAttack.pas`; encoded branch/call/write
 evidence and completion ledgers are in `Combat.ApplyAttack.R5.2a-b.evidence.md`. These first two
-slices cover `$005B1970..$005B2994`; the completed R5.2c tail is described immediately below.
+slices cover `$005B1970..$005B2994`; the R5.2c tail is described immediately below.
 
 The attack-type dispatch selects the following calculated-record fields and flags before all
 common processing:
@@ -102,7 +98,6 @@ Four pre-roll mechanics are calculator-relevant:
   the roll harmless through `GetEffectiveResistance`.
 - **Blood Lust doubles both melee and Thrown.** `0x5B214E..0x5B21BA` admits attack types 2 and 5,
   requires `EncBloodLust`, rejects a calculated Fantastic defender, and writes `atk := atk * 2`.
-  The calculator currently doubles melee only; this discrepancy is registered as F22.
 - **Black Sleep has two different sides.** A sleeping attacker has `figs := 0` before dispatch
   (`0x5B19CA..0x5B19D6`). A sleeping defender instead sets `fulldoom` and the merged Doom flag
   (`0x5B277F..0x5B2793`) after gaze resolution.
@@ -119,13 +114,7 @@ attack that cannot reach a flying defender exits before Immolation (`0x5B248E..0
 melee Immolation resolves through `DamageSpell` before either gaze resistance loop
 (`0x5B24D8..0x5B2535`).
 
-Verified: Codex 2026-08-02, cold derivation plus byte-level self-review; the three review defects
-were corrected before user-directed integration. No independent Claude derivation was available.
-Claude reviewed the full extent against the binary on 2026-08-03 (R5.C) and found no semantic
-misreading; two documentation defects were fixed — the `Round` banker's-rounding mode (see F7)
-and the missing `counter`/`simul` call-site citation.
-
-## `ApplyAttack` riders, damage loop and result routing (R5.2c, resolved 2026-08-02)
+## `ApplyAttack` riders, damage loop and result routing (R5.2c)
 
 The durable source-shaped reconstruction is the tail of `Combat.ApplyAttack.pas`; its encoded
 branch/call/write evidence and contiguous ledger are in `Combat.ApplyAttack.R5.2c.evidence.md`.
@@ -135,8 +124,7 @@ The per-attacker-figure loop first applies six merged `AttackFlagsT` riders in t
 Exorcise, Stoning Touch, Death Touch, Life Steal, Destruction, Poison. The entry idiom at
 `$005B2994..$005B299D` skips the entire package only for attack types 6–8 — Doom, Death and
 Stoning Gaze. It therefore runs for conventional ranged, melee, both breaths and Thrown; which
-weapon-specific flags reach it was already selected by R5.2a. This supplies D18's compiled
-dispatcher evidence and corrects the prior all-phases assumption: **no touch rider accompanies any
+weapon-specific flags reach it was already selected by R5.2a. **No touch rider accompanies any
 gaze in `Caster.exe`**.
 
 The individual rider shapes are:
@@ -149,19 +137,16 @@ The individual rider shapes are:
   `HpPerFigure`, to result field 0 or 8 respectively (`$005B2ADC..$005B2C64`).
 - Life Steal is stopped by Magic or Death Immunity, rolls in Death, adds the returned magnitude
   to result field 4, and heals the attacker by that same raw magnitude only outside simulation
-  (`$005B2C6B..$005B2D3D`). The heal happens before target damage is applied or capped; the
-  calculator derives healing from its target-HP-capped damage distribution instead, registered
-  as F28.
+  (`$005B2C6B..$005B2D3D`). The heal happens before target damage is applied or capped.
 - Destruction is stopped only by Magic Immunity, rolls in Chaos, and on failure **assigns 150**
   to result field 0 rather than adding it (`$005B2D42..$005B2DC2`). Because this block is inside
-  the attacker-figure loop, it rolls once per attacking figure; the calculator's one-roll phase
-  model is registered as F26.
+  the attacker-figure loop, it rolls once per attacking figure.
 - Poison is stopped only by Poison Immunity. It makes `poisonvalue` realm-0 resistance rolls at
   `PoisonSavePenalty`, adding one ordinary-damage point per failed save
-  (`$005B2DC8..$005B2E6D`). Realm 0 is outside the 1–5 realm constants, so this closes D4: the
-  calculator is right to omit Magic Immunity and realm bonuses from Poison.
+  (`$005B2DC8..$005B2E6D`). Realm 0 is outside the 1–5 realm constants, so neither Magic
+  Immunity nor a realm bonus applies to Poison.
 
-The ordinary damage path is also explicit now. Doom damage skips attack and defence rolls:
+Doom damage skips attack and defence rolls:
 full Doom adds `atk`; ordinary Doom adds `DoomDamagePercentage * atk div 100`, using complete
 signed `idiv` arithmetic at `$005B2E83..$005B2E9C`. Otherwise `AttackRoll(atk,tohit)` produces
 `dam3`. Blur is a side-wide combat-global enchantment selected through `CGADEnemy`, while
@@ -173,9 +158,7 @@ target side for the initiating strike, but `PerformMeleeAttack` swaps `au` and `
 counterattack at `$005B3BA6..$005B3BAC` without changing the combat-turn role, so the
 counterattack reads its attacker's own side-wide Blur. Each original hit gets one `Random(100)`
 test; the configured Blur, Invisibility or combined percentage removes it before `DefenseRoll`.
-**The immunity gate reads the attacker’s `Units[au].illusionimmunity`** at `$005B2FCF`. This
-closes D5: the calculator's immunity side is correct, but its unit-owned Blur checkbox and
-always-target-side selection cannot represent the engine behavior (registered as F24).
+**The immunity gate reads the attacker’s `Units[au].illusionimmunity`** at `$005B2FCF`.
 
 After hit removal, the engine subtracts `DefenseRoll`, subtracts Invulnerability's configured
 flat reduction, clamps at zero, then applies Supernatural minimum damage only when effective
@@ -183,10 +166,7 @@ Defense is below 80. The minimum is
 `Round((dam3 - SupernaturalStarts) * SupernaturalRatio / 100.0)` — `fild` at `$005B2EFF`,
 `fdiv` at `$005B2F05`, and `@System@@ROUND` at `$005B2F0B`. **`@System@@ROUND` is banker's
 rounding — ties to even, not half-up**, so `Math.round` is not a faithful substitute; with the
-shipped `0`/`34` the ties fall exactly at `dam3 ≡ 25 (mod 50)`. The table's old truncation inference
-was wrong: its 7 → 2 example does not distinguish rounding from truncation. F7 remains a real
-calculator discrepancy, but the exact defect is use of `Math.round(hits / 3)` instead of the
-moddable rounded formula, not the formerly claimed one-third-of-counts overestimate.
+shipped `0`/`34` the ties fall exactly at `dam3 ≡ 25 (mod 50)`. It is rounding, not truncation.
 
 Damage that crosses a figure boundary is reduced by a fresh `DefenseRoll` and another
 Invulnerability subtraction for each new figure (`$005B309E..$005B3145`). Blur and the
@@ -200,17 +180,9 @@ Bloodsucker adds configured damage to field 8 and, outside simulation, passes th
 configured healing amount to `Combatheal` with `overheal=False, isregen=True`
 (`$005B3216..$005B3290`). The callee caps that amount to the attacker's recoverable damage; target
 overkill is irrelevant and no remainder becomes bonus HP. This is one post-result trigger per
-`ApplyAttack` call, not one per attacking figure. The calculator currently tests only the
-pre-rider base-damage distribution and instead caps healing to non-overkill target damage; both
-disagree with the engine (registered together as F27).
+`ApplyAttack` call, not one per attacking figure.
 
-Verified: Codex 2026-08-02, cold derivation followed by a byte-level self-review and
-user-directed single-agent integration. The independent Claude derivation was unavailable.
-Claude reviewed the full extent against the binary on 2026-08-03 (R5.C) and found no semantic
-misreading; two documentation defects were fixed — the `Round` banker's-rounding mode (see F7)
-and the missing `counter`/`simul` call-site citation.
-
-## Ranged and melee attack dispatch (R5.2d, resolved 2026-08-02)
+## Ranged and melee attack dispatch (R5.2d)
 
 The durable source-shaped reconstruction is `Combat.PerformAttacks.pas`; encoded branch,
 call and write evidence plus the two contiguous ledgers are in
@@ -236,15 +208,12 @@ The exact melee damage phase order is:
 5. First Strike if admitted, then the main/Haste/counter block (`$005B3AA0..$005B3BEE`).
 
 Wall crushing sits after Wall of Fire and before the gazes but is not unit damage. Because every
-phase deals damage before the next begins, this order decides later living-figure counts. The
-calculator then still ran the DOS-shaped Thrown/Breath → gazes → Wall of Fire opening for these
-builds; it was reordered to match under F29 (`Calculator/HISTORY.md`).
+phase deals damage before the next begins, this order decides later living-figure counts.
 
 The same Haste flag supplies repeat count two to **all three attacker gaze loops** as well as
 Lightning Breath, Fire Breath and Thrown. Defender retaliation gazes and the counterattack are
-outside those loops and remain single (`$005B3761..$005B3AA0`). This resolves D10: CoM2 and
-Warlord do not Haste the counterattack. The calculator then still excluded gazes from Haste
-outright; that was corrected under F30 (`Calculator/HISTORY.md`).
+outside those loops and remain single (`$005B3761..$005B3AA0`): CoM2 and Warlord do not Haste
+the counterattack.
 
 First Strike requires the attacker flag, absence of defender `negatefirststrike`, and
 `HpPerFigure(du) - TopFigureDamage(du) <= FirstStrikeCap`. The exact INI key is loaded through
@@ -259,18 +228,9 @@ On both paths the optional Haste attacker result and the counterattack result ar
 **before any slot is dealt**; the tail then deals them main, counter, Haste
 (`$005B3B48..$005B3BEE`). Each attacker result is a separate
 `ApplyAttack` call, and Cause Fear lives inside `ApplyAttack`; the two Hasted melee strikes
-therefore make independent Fear samples. The calculator then conditioned both strikes on one
-sampled active-figure count, including an explicit First-Strike/Haste coupling path; that was
-corrected under F31 (`Calculator/HISTORY.md`).
+therefore make independent Fear samples.
 
 Finally, melee increments the base attack count, spends half maximum movement using complete
 signed `div 2`, spends the signed `mod 2` remainder after the first attack, clamps remaining
 movement at zero, adds defender suppression, recalculates units, and refreshes the human-owned
 selected unit's move matrix (`$005B3BF3..$005B3EC6`).
-
-Verified: Codex 2026-08-02, single-agent cold derivation followed by a raw-byte self-review and
-user-directed integration. No Claude derivation was produced. Claude reviewed the full extent
-against the binary on 2026-08-03 (R5.C) and found no semantic misreading: the melee phase order,
-the Haste repeat loops and their exclusion of defender gazes and the counterattack, the First
-Strike gate and its zero placeholder, the counterattack argument swap, and the signed movement
-`div`/`mod` idioms all reproduce. No change was required.

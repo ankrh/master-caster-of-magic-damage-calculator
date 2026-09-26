@@ -655,7 +655,7 @@ function modernG01Evidence(version) {
 //   its one missing record write: `U.EnchantmentFlags[EncMagic] := True` (:2075). See the step's
 //   own comment for why that write is what the qualification needed.
 // - **Wall of Fire** (C2,W). `City.Enchantments[CEWallOfFire] >= 0` through
-//   `@Combat@HasWallOfFire` (`Combat.AttackAndWallHelpers.pas`:230-240,
+//   `@Combat@HasWallOfFire` (`Combat.AttackAndWallHelpers.pas`:228-238,
 //   `$005B403C..$005B40AC`), whose one modelled caller is `Combat.PerformAttacks.pas`:141 — the
 //   firewall crossing damage, which the calculator builds as its own combat phase. **No modern
 //   unit-stat routine reads it**, which is what separates this from G03.D's CP 1.60 / CoM 1
@@ -692,7 +692,7 @@ function modernG01Evidence(version) {
 // **`global:chaosConjunction` (C2,W) is the sixth appendix cell and needs no admission**, because
 // it never enters this domain: `cardStateToDerivationInput` does not read it (`card_state.js`:31
 // says so of the key it nonetheless persists), and the engine agrees — its only reads are
-// `inferred_ChaosConjunction_State` in `Spells.DamageSpells.pas`:119-124, the spell-damage scaling
+// `inferred_ChaosConjunction_State` in `Spells.DamageSpells.pas`:117-122, the spell-damage scaling
 // the calculator applies at the combat layer through `immolationStr` (`combat_special_attacks.js`),
 // and no unit-stat routine or shipped unit-calc script mentions it at all. There is consequently no
 // `unitCastDomain` reason to exempt and no coverage cell to stamp; a card stating it is already
@@ -5133,7 +5133,7 @@ function buildUnitCastProgram(version) {
             return { admitted: false, reason: 'ChaosChannelsEffect exits: a base overland CC flag is set' };
           }
           // `BaseUnits.flying` (+$BC), which `LoadUnitsINI` fills from `UNITS.INI`'s `Flying`
-          // (`F273.1e.reconstruction.md`:463): the Flying control, which a roster card locks to its
+          // (`F273.1e.reconstruction.md`:461): the Flying control, which a roster card locks to its
           // template. Refusing is the user's 2026-09-23 ruling: the Flight mark acts as if unchecked.
           if (key === 'ccFlight' && requiredCastField(permanent, 'flying', 'BaseUnits')) {
             return { admitted: false, reason: 'ChaosChannelsEffect cannot draw Flight: base flying' };

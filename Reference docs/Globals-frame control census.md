@@ -67,7 +67,7 @@ them.
 
 **Moved by F339.** Both card controls are retired; the globals frame and the matrix global list
 carry the holder count `blazingEyes` (0..14, the size of the `Wizards` table,
-`Caster binary/Combat.CallClosureHelpers.pas:34`), with a saved-state, share-link and matrix-state
+`Caster binary/Combat.CallClosureHelpers.pas:33`), with a saved-state, share-link and matrix-state
 migration from the old per-card ticks.
 
 ### EN — Eternal Night

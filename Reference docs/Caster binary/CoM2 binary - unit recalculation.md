@@ -4,7 +4,7 @@ The five-region calculated-unit pipeline, its two script hooks, field identities
 
 Addresses refer to the pinned `Caster.exe` build. See the [analysis index](./CoM2%20binary%20analysis.md) for binary identity, method, and the subsystem map.
 
-## Unit stat recalculation: two script hooks, and a fifth region after them (2026-07-28)
+## Unit stat recalculation: two script hooks, and a fifth region after them
 
 `@Units@RecalculateUnits` (`0x599920`, len `0xE150`) is the whole per-unit stat pipeline. It
 calls `@Scripts@RunScript` **exactly twice**, and no other routine in the binary runs a per-unit
@@ -20,7 +20,7 @@ The script identities are read, not inferred — `@Init@GameInitialize` loads th
 | `0x708F68` | `UnitRecalculate` | `UnitCalc` | `0x5A65D7` (+0x0CCB7) |
 | `0x709AF8` | `UnitRecalculateEnabled` | 0, at `0x6355CD` | guards both |
 
-This confirms the phase model in `Calculator/SPEC.md` (*Stat derivation contract*) — and extends
+This confirms the phase model in `CLAUDE.md` (*Current stat derivation*) — and extends
 it. The routine has **five** regions, not four:
 
 | Region | Offsets | Bytes | Direct literal unit-field writes | Distinct literal fields |
@@ -237,7 +237,7 @@ Four calculator-facing results follow directly:
   it, although the manual does. A roster-only importer will therefore miss the effect unless it
   adds this hard-coded unit-type rule.
 - **Chaos Channels Fire Breath is an addition, not an assignment, in this routine:**
-  `firebreath += 4`. This confirms the CoM2 constant from former verification item D12. Whether a particular
+  `firebreath += 4`. Whether a particular
   spell-targeting path permits `EncCCBreath` on a unit which already has Fire Breath is a
   separate eligibility question; if the flag is present, recalculation adds four.
 - **The same block confirms the type rewrite the calculator already performs.** `EncCCBreath`
@@ -258,7 +258,7 @@ The three named stat helpers all sit in `c`, after the first hook:
 `@Units@ApplyMagicWeapons` (+0x4B90). Region `a` itself performs setup, control/type resolution,
 and the one hard-coded Golem enchantment grant rather than general stat accumulation.
 
-### Warlord regions `b` and `d`: source order (resolved 2026-07-28)
+### Warlord regions `b` and `d`: source order
 
 These two regions need no disassembly. They are the current Warlord
 `UnitCalcPre.CAS` and `UnitCalc.CAS`, respectively, and CAS executes their statements in source
@@ -448,7 +448,7 @@ is a different quantity: hero item-power bytes at item +0x4D..+0x50 summed as -1
 
 Residual: an interior record pointer carried across a call boundary and read at `0x90 - K`.
 
-### The Warp blocks (resolved 2026-07-28)
+### The Warp blocks
 
 Each Warp is gated on its own enchantment byte — Attack `0x6426DA6` (6), Defense `0x6426DA7` (7),
 Resist `0x6426DA8` (8), and Shatter follows at `0x6426DAB` (11).
@@ -471,9 +471,8 @@ divisor immediately beforehand (`mov ecx, 2`), so `/2` holds per channel rather 
 carried over. The *loss* term is divided separately, and compiles to `sar edx,1 / jns / adc edx,0`
 (+0xBA85 melee) — Delphi's signed `div 2` truncating toward zero, **not** a bare arithmetic shift.
 Loss and store therefore agree at every sign, and Warp Attack carries no internal rounding
-inconsistency. Recorded as a negative because the `adc` correction is easy to miss: an earlier pass
-read the `sar` alone and inferred a divergence for negative stats that does not exist.
-*Verified: Claude 2026-08-02 (0x5A53C1, 0x5A5438), from the binary.* `lightningbreath`'s store at +0xBCB9 is the block's last stat write before the
+inconsistency. The `adc` correction is easy to miss: the `sar` read alone suggests a divergence
+for negative stats that does not exist (`0x5A53C1`, `0x5A5438`). `lightningbreath`'s store at +0xBCB9 is the block's last stat write before the
 Warp Defense gate at +0xBCDF, which confirms there is no sixth channel.
 
 **Warp Attack does not reach a gaze.** A complete, uncapped census of every `0x642xxxx` constant
@@ -727,8 +726,8 @@ admits 1–3; the fall-through then runs `add eax,-3; sub eax,4; jae <skip>`, wh
 range-check idiom for `7 <= it <= 10` — for `it` 4–6 the running value `it-7` is **negative**, so
 the unsigned `sub` does not borrow and `jae` takes the skip. Reading that `jae` as "skip when
 `it >= 11`" wrongly admits 4–6 to the melee arm. The ranged gate is the single range
-`add eax,-4; sub eax,7; jae <skip>`, i.e. `4 <= it <= 10`.
-*Verified: Claude 2026-08-02 (0x59CA2E–0x59CA3A, 0x59D438–0x59D441), from the binary.*
+`add eax,-4; sub eax,7; jae <skip>`, i.e. `4 <= it <= 10` (`0x59CA2E`–`0x59CA3A`,
+`0x59D438`–`0x59D441`).
 
 **69 of the 73 declared `IP*` powers are tested**, at 86 sites; the four never read are
 `IPSave1..IPSave4` (29–32). That is exhaustive for the `cmp byte ptr [item+disp], 0` form over the
@@ -945,7 +944,7 @@ wizard-record displacement `0x89AF3`. The tests in region `c` therefore resolve 
 | +0x08542 | 32 | Blazing Eyes | Same per-player scan as Chaos Surge but the effect is applied **inside** the loop, so each copy fires its own test: the first to find a zero Doom Gaze creates it at 3, every later one adds 1 |
 | +0x0866D | 29 | Reinforce Magic | +2 Resistance and +2 magical ranged |
 | +0x089A8, +0x0A8A2 | 1 | Eternal Night | The Resistance penalty is applied **in-loop and per copy**, and skips the caster's own — the gate is `Units[i].owner <> j`, so two *enemy* copies cost 2 Resistance and your own costs nothing. Non-Death units only. The second site sets the Darkness magnitude `k` and, on its own, **triggers** the Darkness block |
-| +0x08AE5 | 22 | Charm of Life | `hp div 4`, floored at 1, added to both `hp` and the gold-HP counter. The read is of the **calculated** `hp`, so it compounds on the item loop's `IPHP1..3`, Destiny's doubling, Endurance and Lionheart — which is the behaviour calculator defect **F16** requires |
+| +0x08AE5 | 22 | Charm of Life | `hp div 4`, floored at 1, added to both `hp` and the gold-HP counter. The read is of the **calculated** `hp`, so it compounds on the item loop's `IPHP1..3`, Destiny's doubling, Endurance and Lionheart |
 
 Chaos Surge and Blazing Eyes affect creatures of the matching realm rather than merely the
 casting wizard's own units, so their blocks count active copies across wizards. For Chaos
@@ -1144,15 +1143,14 @@ recorded with the rule itself in *Unit enchantment effects* above, and these thr
   values in `buildVertigoContext`, and the tooltip is correct. The displayed modifier
   calculation in `Calculator/stats.js`, however, selected −30 / −10 for every
   `version.startsWith('com')`, so CoM2/Warlord's red displayed modifiers used CoM 1's values.
-  *(Fixed 2026-07-29; the current contract is in `Calculator/SPEC.md`.)*
 
-  **Warlord inherits these values unchanged (resolved 2026-07-29).** `EncVertigo` appears
+  **Warlord inherits these values unchanged.** `EncVertigo` appears
   exactly twice in the Warlord stat scripts, both at `UnitCalcPre.CAS!NOCHAOSEMBRACE!+32..+33 "IF GETCOMBATENCHANTMENTFLAG(U,EncVertigo,0) THEN {" "SETENCHANTMENTFLAG(U,EncVertigo,1,1);"`, and the pair is
   a flag copy from the combat layer to the unit layer — the same shape applied to Weakness, Mind
   Storm, Web, Black Sleep, Hierophany and Soul Flay in the surrounding block. No magnitude is
   written. The search is exhaustive rather than sampled: all 190 enchantment-flag calls across
   `UnitCalc.CAS` and `UnitCalcPre.CAS` reference their enchantment by `Enc*` constant and none by
-  raw ID, so a name-based grep cannot miss one. This closes the Warlord half of verification item **D9**.
+  raw ID, so a name-based grep cannot miss one.
 - **Mind Storm:** the compiled CoM2 block writes −5 to ranged and Thrown but never writes Fire
   Breath or Lightning Breath. The shipped `UnitCalc.CAS` hook does not add a breath penalty.
   Calculator paths which apply its unified `rtbMod` to breath therefore need correction.
@@ -1177,21 +1175,14 @@ shipped `Typedec.pas` layout (`doom` +0, `illusion` +1, `supernatural` +2, `armo
 +9, `exorcise` +10, then the six values at +12…+32), and the per-weapon-type ranges are the two
 compiled range tests recorded above — melee +0x03120…+0x03B15, ranged +0x03B27…+0x0413A.
 
-**Everything from +0x00707 to +0x07951 has since been reconstructed statement by statement** in
+**Everything from +0x00707 to +0x07951 is reconstructed statement by statement** in
 `Units.RecalculateUnits.pas`. Its durable `Units.RecalculateUnits.R5.1b.evidence.md` companion
 preserves the contiguous coverage ledger, all six zero counts, every conditional-branch target
-and the complete arithmetic idioms. The findings folded into this file above are the union of the
-Claude and Codex passes. *Verified: Claude 2026-08-01; Codex 2026-08-01, independent from the
-shared thirteen-anchor spine; cross-review and independent address verification completed
-2026-08-02 with no surviving disagreement.*
+and the complete arithmetic idioms.
 
-**Neither derivation wins a disagreement by default.** Independent verification on 2026-08-02
-found five wrong readings in the Claude artifact — three of which had already been folded into
-this file and have since been reverted (the melee arm's item-type range, the Axe
-`hitchancethrown` rider, and Warp Attack's claimed rounding inconsistency). Citing an instruction
-address establishes that the instruction was seen, not that it was read correctly; four of the
-five errors were mis-read branch *targets*, and all five passed the coverage checker cleanly.
-Where this file and the merged reconstruction disagree, **re-read the binary** —
+Citing an instruction address establishes that the instruction was seen, not that it was read
+correctly: a mis-read branch *target* passes the coverage checker cleanly. Where this file and
+the reconstruction disagree, **re-read the binary** —
 `tools/annotate_caster_disasm.py` resolves the site in one command.
 
 ### Region `e`, block by block
@@ -1255,11 +1246,10 @@ Prayermaster" (`../CoM2 manual.txt:5545`).
 
 The three helpers are reconstructed statement by statement in `Units.RecalculateUnits.pas`;
 `Units.RecalculateUnits.R5.1c-c.evidence.md` preserves all 24 semantic conditional targets, 19
-calls, state writes, arithmetic idioms, and three contiguous ledgers. *Derived and byte-audited:
-Codex 2026-08-02 (`0x5973A4`, `0x5976CC`, `0x5933E8`). Completed 2026-08-02 by user direction;
-the independent Claude derivation and formal cross-review were unavailable at completion.*
+calls, state writes, arithmetic idioms, and three contiguous ledgers (`0x5973A4`, `0x5976CC`,
+`0x5933E8`).
 
-The earlier direct-displacement scan missed this whole table because at `0x5A6A0D` the routine
+A direct-displacement scan misses this whole table because at `0x5A6A0D` the routine
 forms
 
 ```
@@ -1270,12 +1260,11 @@ once, saves that pointer, and thereafter uses small structure-relative offsets. 
 result above remains exhaustive **for direct operands in the four accessor-visible literal
 windows**; it says nothing about computed-pointer layer accesses or aura-table effects.
 
-The R5.1c-a portion is now reconstructed statement by statement in
+The R5.1c-a portion is reconstructed statement by statement in
 `Units.RecalculateUnits.pas`; `Units.RecalculateUnits.R5.1c-a.evidence.md` preserves its four
 contiguous ledgers, every branch target, the raw jump table, the complete SmallInt and signed-
-division idioms, and the write reconciliation. *Verified: Claude 2026-08-02 and Codex
-2026-08-02, independent; cross-review and merge completed 2026-08-02 with no surviving
-disagreement (`0x5A65DC`, `0x5A6822`, `0x5D8CA0`, `0x5963F4`).*
+division idioms, and the write reconciliation (`0x5A65DC`, `0x5A6822`, `0x5D8CA0`,
+`0x5963F4`).
 
 #### Supreme Light
 
@@ -1354,12 +1343,9 @@ deferred-damage word is the shipped `Overdamage` field.
   The other nine entries land at `+0xD13F`, `+0xD2CC`, `+0xD31B`, `+0xD377`, `+0xD3C6`,
   `+0xD405`, `+0xD42E`, `+0xD46A` and `+0xD5B9`, all inside +0xD034–+0xD6B9.
 
-The merged source and `Units.RecalculateUnits.R5.1c-b.evidence.md` cover all six assigned
+The source and `Units.RecalculateUnits.R5.1c-b.evidence.md` cover all six assigned
 extents with contiguous ledgers, 27/27 semantic conditional jumps, 12/12 calls and every state
-write. *Verified: Claude and Codex 2026-08-02, independently derived; Codex reviewed Claude
-against quoted instruction bytes with no actionable finding; reciprocal Claude review was
-unavailable before the user-directed merge. Merged by Codex 2026-08-02 (`0x5A6FDF`,
-`0x5951D4`, `0x595354`, `0x5B9C54`, `0x595DB0`, `0x5FCF7C`).*
+write (`0x5A6FDF`, `0x5951D4`, `0x595354`, `0x5B9C54`, `0x595DB0`, `0x5FCF7C`).
 
 **Region `a` has no unidentified block.** Its control changes, type conversions, enchantment
 merger, Golem rule and script handoff are mapped in *Region a, block by block* above.
@@ -1367,11 +1353,10 @@ merger, Golem rule and script handoff are mapped in *Region a, block by block* a
 **Nine enchantments are not consumed by this stat pipeline**: overland Stasis, Resist Elements,
 Elemental Armor, Regeneration, Resist Magic, Spell Lock, Bless, Necromancy and No Heal. They are
 resolved elsewhere — Bless and the resistance enchantments during combat rather than during
-stat recalculation. Combat Stasis and Buried were previously on this list, but R5.1c-b shows that
-the pipeline calls `@Units@Immobile`, which reads both and suppresses movement reconciliation.
-The earlier list also included Misfortune; that was wrong. `@Units@BuildAuraTable` reads
-`EncMisfortune` (58) and feeds aura type 10 to region `e`, so its access is hidden behind the
-helper call that the direct enchantment scan did not include.
+stat recalculation. Combat Stasis and Buried are consumed: the pipeline calls `@Units@Immobile`,
+which reads both and suppresses movement reconciliation. So is Misfortune: `@Units@BuildAuraTable`
+reads `EncMisfortune` (58) and feeds aura type 10 to region `e`, so its access is hidden behind
+the helper call, which a direct enchantment scan does not include.
 
 **Not established in region `c`.** All 36 gates in the address-order table have been re-read
 against the binary and each resolves to the named enchantment and effect, but field identities
@@ -1379,9 +1364,7 @@ outside those blocks — chiefly inside the item loop — remain unassigned. The
 order, and while its monotonic sequence reads as a coherent pipeline, each block's complete
 incoming control flow has not been traced. That matters most for
 the claim that level and weapon bonuses land in `c` when `Calculator/stats.js` books them to
-`a`. Region `e` and the three aura-table helpers have complete source-shaped coverage. R5.1c-c
-was completed by user direction on 2026-08-02 with the unavailable independent derivation and
-formal cross-review recorded in its provenance.
+`a`. Region `e` and the three aura-table helpers have complete source-shaped coverage.
 
 ## Calculator sequential-transform audit (2026-07-30)
 
@@ -1401,8 +1384,8 @@ GetEffectiveResistance / EffectiveDefense: separate per-attack scratch sequences
 
 The three Warps followed by Shatter, Tactician after them, Colossal Strength before the
 post-magic Outlander effects, Blaze of Glory -> Beat of Swiftness -> Hierophany, and the two
-resolution-time routines all occupy the right relative positions. The remaining claim in
-`Calculator/SPEC.md` that every stat write is represented by one ordered step is not yet true.
+resolution-time routines all occupy the right relative positions. The requirement that every stat
+write be its own ordered step (`CLAUDE.md`, *Current stat derivation*) was not yet met.
 
 ### Confirmed list omissions and wrong positions
 

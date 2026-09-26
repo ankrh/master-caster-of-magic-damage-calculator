@@ -7,9 +7,7 @@
 
   This is reconstructed source, not recovered original source. R5.2m provides
   complete semantic coverage of the extent; the companion evidence holds the
-  branch-target bytes, calls, reads, ledger and self-review record. Claude
-  reviewed the extent against the binary on 2026-08-03 (R5.C): no semantic
-  misreading.
+  branch-target bytes, calls, reads, ledger and raw-byte checks.
 ==============================================================================}
 
 unit Combat_AmplifiedDamage_Reconstructed;

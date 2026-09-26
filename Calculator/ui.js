@@ -460,7 +460,7 @@ function renderLifeStealSummary(result, version) {
 // What the three damage categories are worth to a reader is their proportions, not their
 // magnitudes: `Combatheal` subtracts Irrecoverable damage out of the healable total before it
 // heals anything and never decrements it, and removes plain normal damage before undead
-// damage (`Combat.DamageHandling.pas:80-95`). So the split says how much of a wound is
+// damage (`Combat.DamageHandling.pas:78-93`). So the split says how much of a wound is
 // permanent, how much is healed last, and how much is ordinary — which a surviving unit has
 // and the raw magnitudes state badly, because the engine's accumulators are uncapped and a
 // single Destruction success books 150 against a unit that can hold 40.

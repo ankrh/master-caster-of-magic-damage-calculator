@@ -9,11 +9,9 @@
 
   This is reconstructed source, not recovered original source. R5.2g and R5.2j
   provide complete semantic coverage of the three TD32 extents. Their evidence
-  companions hold the branch-target bytes, calls, writes, ledgers and review
-  records. Claude's 2026-08-03 R5.C review cleared all three extents, but Codex's
-  reciprocal review found that DamageSpell's non-area spill back edge had been
-  flattened into a one-shot branch. Claude confirmed the repeated loop from the
-  cited bytes, and Codex integrated the correction below on 2026-08-03.
+  companions hold the branch-target bytes, calls, writes and ledgers.
+  DamageSpell's non-area spill is a pre-tested repeated loop, not a one-shot
+  branch.
 ==============================================================================}
 
 unit Spells_DamageSpells_Reconstructed;

@@ -1,6 +1,6 @@
 # F276 Apotheosis RemoveNormalUniteffects reconstruction
 
-This field-level projection maps the reviewed addresses in
+This field-level projection maps the addresses in
 [the source evidence](F276-source.evidence.md). `B` denotes `BaseUnits[source]`.
 It applies on the established valid-source, nonaliasing, helper-free path and preserves
 the fourteen native stores in order. The linked evidence retains the full guard and

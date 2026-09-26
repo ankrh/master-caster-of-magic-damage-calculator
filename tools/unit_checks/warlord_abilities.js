@@ -751,7 +751,7 @@ function runWarlordUnitAbilityChecks(ctx) {
   // RangedType.INI classifies by flag, not by id range: 12/13/14 carry neither `IsMagic` nor
   // `IsMissile` under `StatIcon=2`, which is the boulder class ids 10 and 11 already hold, and
   // 22 carries `IsMissile=Yes`. `Ismissileranged` reads that flag directly
-  // (Combat.AttackAndWallHelpers.pas:181), so a boulder must not reach Missile Immunity,
+  // (Combat.AttackAndWallHelpers.pas:179), so a boulder must not reach Missile Immunity,
   // Blazing March's magic-weapon grant or Elven Wind. Expectations come from the table.
   const rangedClassByName = vm.runInContext(
     "JSON.stringify(Object.fromEntries(['Stone Giant','Colossus','Lesser Gaia Lord',"

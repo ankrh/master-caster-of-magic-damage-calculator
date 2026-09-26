@@ -9,7 +9,7 @@ their owning pipeline in [unit recalculation](./CoM2%20binary%20-%20unit%20recal
 especially *Region a*, *Hovering, aggregate flags, node defense and weapon material*, and *The
 aura pass*.
 
-## Attack flags, flying eligibility and wall helpers (R5.2h, resolved 2026-08-02)
+## Attack flags, flying eligibility and wall helpers (R5.2h)
 
 The durable source-shaped reconstruction is `Combat.AttackAndWallHelpers.pas`; encoded branch,
 call and write evidence plus ten contiguous ledgers are in
@@ -52,14 +52,9 @@ The wall helpers resolve four separate questions:
 The CoM2 helptext and manual agree with the externally visible wall results: Wall of Fire fires
 on units moving or attacking through it, and destroyed City Walls reduce the Defense bonus from
 +3 to +1. Neither prose source specifies the exact rectangle, record layer, city-array sentinel,
-or state transition, so no prose discrepancy is opened.
+or state transition, so there is no prose discrepancy.
 
-Verified: Codex 2026-08-02, single-agent cold derivation followed by a raw-byte self-review and
-user-directed integration. Claude reviewed the full extent against the binary on 2026-08-03;
-Codex then corrected the one semantic-label defect it identified, which spanned three `mergeflags`
-rider labels. The other nine extents required no change.
-
-## Combat wall slot mapping and mutation (R5.2l, resolved 2026-08-02)
+## Combat wall slot mapping and mutation (R5.2l)
 
 The complete source-shaped `@Combat@ctws` and `@Combat@SetWallState` bodies are integrated in
 `Combat.AttackAndWallHelpers.pas`; encoded branch, call, write and checked-index evidence plus
@@ -80,8 +75,3 @@ uses the identical expression, closing the lookup/write symmetry behind `destroy
 1-to-2 transition. This internal mapping does not create a calculator defect or a source
 discrepancy: the calculator accepts the contextual wall bonus directly, and neither prose source
 specifies the slot numbering.
-
-Verified: Codex 2026-08-02, user-directed single-agent cold derivation followed by a distinct
-fresh-byte self-review. The review corrected the array-offset description and removed unsupported
-screen-direction wording; no Claude input was read or used during derivation. Claude reviewed both
-extents against the binary on 2026-08-03 (R5.C) and found no semantic misreading.

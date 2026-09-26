@@ -20,9 +20,7 @@
   provide complete semantic coverage of all twelve assigned extents. Names
   beginning `inferred_` are semantic aliases; exact addresses and supporting
   evidence are in Combat.AttackAndWallHelpers.R5.2h.evidence.md and
-  Combat.WallStateMapping.R5.2l.evidence.md. Claude reviewed all twelve extents
-  against the binary on 2026-08-03 (R5.C): one semantic-label defect, spanning
-  three `mergeflags` rider labels, was corrected; nothing else changed.
+  Combat.WallStateMapping.R5.2l.evidence.md.
 ==============================================================================}
 
 unit Combat_AttackAndWallHelpers_Reconstructed;

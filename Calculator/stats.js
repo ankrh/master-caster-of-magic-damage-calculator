@@ -63,7 +63,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // `BaseUnits[i].unittype = inferred_UnitGolem` (`Units.RecalculateUnits.pas:768`),
   // `B.unittype = ChosenUnitID` (:1611, the id read from `MODDING.INI`) and
   // `BaseUnits[UnitCaster].unittype = inferred_DemonLordUnitType`
-  // (`Spells.CombatSummonUnit.pas:136`) are three independent integer compares against the one
+  // (`Spells.CombatSummonUnit.pas:135`) are three independent integer compares against the one
   // field. `herotype` is a **separately stored** field, not a projection of `unittype`: they are
   // sized against different ceilings — `Maxunittypesarraysize = 400` and `MaxMaxherotypes = 85`
   // (`SharedConstants.pas:16` and `:21`) — and `herotype` indexes the wizard's per-hero ability
@@ -77,7 +77,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // `BaseUnits[au].herotype`, while the Charmed resistance step reads
   // `Wizards[BaseUnits[u].owner].Hero[Units[u].herotype]` — "`owner` is read from `BaseUnits`,
   // while `ishero` and `herotype` come from the current record"
-  // (`CoM2 binary - resolution helpers.md:208`).
+  // (`CoM2 binary - resolution helpers.md:197`).
   //
   // A custom unit has no roster template and a non-hero no hero type, so both ids seed `null`
   // rather than a sentinel integer: every modelled reader is an equality test against a stated
@@ -664,7 +664,7 @@ function prepareUnitStatCalculation(input, castMode = false) {
   // The block runs once per wizard holding the global, with no owner test
   // (`Units.RecalculateUnits.pas:1891-1892`), so the input is a globals-frame count, not a card
   // mark (F339). Its ceiling is the wizard table's size: `Wizards: array[0..MaxMaxWizards]` with
-  // `MaxMaxWizards = 13` (`Combat.CallClosureHelpers.pas:34`, `:57`), 14 slots. A count outside
+  // `MaxMaxWizards = 13` (`Combat.CallClosureHelpers.pas:33`, `:56`), 14 slots. A count outside
   // 0..14, or one that is not a whole number, halts. An absent input is a caller that states no
   // global, and counts as none.
   const blazingEyesCopies = (() => {

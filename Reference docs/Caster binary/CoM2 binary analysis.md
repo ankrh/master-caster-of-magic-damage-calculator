@@ -84,10 +84,11 @@ behind — and the extra 8 bytes sit ahead of `Retorts`, most plausibly in
 `Books : array[1..MaxRealm]`. The tool applies the correction as `WIZARD_DRIFT`; **any wizard-record
 offset computed from the shipped declaration without it is wrong by 8.** Unit-record findings are
 unaffected.
+
 ## Subsystem index
 
 Read only the subsystem relevant to the task. Findings remain address-backed; detailed coverage
-and review provenance stay in the reconstruction evidence indexed by `README.md`.
+and binary backing stay in the reconstruction evidence indexed by `README.md`.
 
 | Subsystem | Contents |
 |---|---|
@@ -98,7 +99,7 @@ and review provenance stay in the reconstruction evidence indexed by `README.md`
 | [Unit recalculation](./CoM2%20binary%20-%20unit%20recalculation.md) | Regions `a`–`e`, script hooks, unit fields, enchantments, auras, and the calculator transform audit |
 | [Map and city](./CoM2%20binary%20-%20map%20and%20city.md) | Combat-map eligibility, flying/attack flags, walls, and wall-state mapping |
 | [`Casapi.dll`](./Casapi.dll.md) | Shipped SDK identity, loader census, unchecked accessors, native-tool hazard, and the executable-version caveat |
-| [Reconstruction artifacts](./README.md#reconstruction-artifact-index) | Source-shaped `.pas` files, evidence companions, coverage, and provenance |
+| [Reconstruction artifacts](./README.md#reconstruction-artifact-index) | Source-shaped `.pas` files, evidence companions, and coverage |
 
 ## Useful entry points
 

@@ -4,7 +4,7 @@ Effective Resistance and Defense, combat rolls, distance penalties, and other re
 
 Addresses refer to the pinned `Caster.exe` build. See the [analysis index](./CoM2%20binary%20analysis.md) for binary identity, method, and the subsystem map.
 
-## Resolution-time modifiers (R5.2e executable reconstruction integrated 2026-08-02)
+## Resolution-time modifiers (R5.2e)
 
 Ten enchantments never appear in `@Units@RecalculateUnits`. They are not a sixth phase — they
 are a **different axis**. Phases `a`–`e` run once per unit and produce one stat block; these are
@@ -19,8 +19,7 @@ stat-modifying ones:
 
 Complete source-shaped bodies are in `Combat.ResolutionHelpers.pas`; branch bytes, loader
 bindings, calls, ledgers and completion counts are in
-`Combat.ResolutionHelpers.R5.2e.evidence.md`. Codex produced the cold derivation and a separate
-raw-byte self-review; the user directed integration while Claude was unavailable.
+`Combat.ResolutionHelpers.R5.2e.evidence.md`.
 
 **Both are strictly after `e`, and neither writes back.** Each forms a pointer to `Units[u]` —
 the *calculated* record, so its starting value is the finished post-`e` stat (`defense` +0x64,
@@ -36,9 +35,8 @@ Two consequences for the calculator, and they are not the same one:
   routines are decoded in execution order below, and `EffectiveDefense` in particular
   short-circuits, adds, halves the accumulated sum, replaces it outright and then adds again on
   top of the replacement. That is the same non-additive vocabulary as Warp and Shatter in region
-  `c`. `Calculator/HISTORY.md` records their completion under R1/R2: the same step mechanism as the
-  derivation phases, on a different axis — keyed per *(defender, attacker, attack type)* rather
-  than per unit.
+  `c`: the same step mechanism as the derivation phases, on a different axis — keyed per
+  *(defender, attacker, attack type)* rather than per unit.
 
 `realm` is `1..5` = Nature, Sorcery, Chaos, Life, Death (`SharedConstants.pas:62`); 0 means the
 effect has no realm. Magnitudes are `MODDING.INI` globals, shipped values in parentheses.
@@ -85,8 +83,8 @@ receive the walls bonus.
 
 `ApplyAttack` also pushes zero for **spell ID** at `$005B28ED` before calling
 `EffectiveDefense` at `$005B292A`. The positive-ID gate therefore excludes every unit attack
-handled by `ApplyAttack` from step 6, even when that call sets `ismagic2`. This closes D6 and
-exposes calculator defect F34; a spell caller with a real Chaos/Death spell ID can qualify.
+handled by `ApplyAttack` from step 6, even when that call sets `ismagic2`. A spell caller with a
+real Chaos/Death spell ID can qualify.
 
 Step 8's six tests, in order: `Fireimmunity` (+0xC1) against a fire *spell* (spell record +0x56);
 `Fireimmunity` against `isfire`; `coldimmunity` (+0xC5) against a cold spell (+0x57);
@@ -106,7 +104,7 @@ Three ordering consequences the calculator has to match:
 
 ### Combat roll and ranged-distance helpers (R5.2e and R5.2k)
 
-R5.2e reconstructed the consumers around those two transforms; R5.2k later reconstructed the
+R5.2e reconstructed the consumers around those two transforms; R5.2k reconstructed the
 small predicates and distance formula they call:
 
 | Symbol | Exact behavior |
@@ -114,8 +112,8 @@ small predicates and distance formula they call:
 | `@Wizard@HasGlobalEnchantment` `$00590DAC` | Wizard 15 (`NeutralplayerID`) returns true for every global enchantment without indexing the wizard/global arrays. Otherwise return `Wizards[w].GlobalEnchantments[ge]`, with real wizard bounds 0–13 and global-enchantment bounds 1–100. |
 | `@Units@ResistanceRoll` `$00595CEC` | `i := GetEffectiveResistance(u, realm, True) + save`; return `max(Random(10)+1-i, 0)`. With `fate`, a nonnegative wizard, Fate Mastery ID 35 and a zero first result, make exactly one new roll and replace the result. A failed resistance roll is never rerolled. |
 | `@Units@AttackRoll` `$00595E24` | Floor To Hit at 10, then for each attack die count `Random(100) < hit`. There is no upper clamp. |
-| `@Units@DefenseRoll` `$00595E7C` | For each one-based defense die, if its index exceeds `ToDefendCap` and To Defend exceeds `ToDefendCappedValue`, lower To Defend to the capped value before rolling. With shipped 15/30, dice 1–15 use the original chance and dice 16+ use `min(original, 30%)`. This closes Q14 and opens F32. |
-| `@Combat@RangedPenalty` `$005B1800` | Start from `CombatDistanceUnit`. A direct calculated `ishero` test sets distance to zero when shipped `HeroNoRangePenalty=0`; no ability is consulted. Magical ranged has a separate equivalent exemption. At/above the threshold, subtract it and return `(excess div Gap) * Growth + Base`; Long Range zeroes only `excess`, capping an applicable penalty at `Base`. This closes D14 and opens F33. |
+| `@Units@DefenseRoll` `$00595E7C` | For each one-based defense die, if its index exceeds `ToDefendCap` and To Defend exceeds `ToDefendCappedValue`, lower To Defend to the capped value before rolling. With shipped 15/30, dice 1–15 use the original chance and dice 16+ use `min(original, 30%)`. |
+| `@Combat@RangedPenalty` `$005B1800` | Start from `CombatDistanceUnit`. A direct calculated `ishero` test sets distance to zero when shipped `HeroNoRangePenalty=0`; no ability is consulted. Magical ranged has a separate equivalent exemption. At/above the threshold, subtract it and return `(excess div Gap) * Growth + Base`; Long Range zeroes only `excess`, capping an applicable penalty at `Base`. |
 | `@Combat@CombatDistanceUnit` `$005BB234` | Calls `CombatDistance` with all four coordinates from `BaseUnits`, in `(u.x, u.y, u2.x, u2.y)` order. |
 | `@Combat@CombatDistance` `$005BB1CC` | Returns `max(abs(x-x2), abs(y-y2))`, the Chebyshev distance on the combat grid. Both signed subtractions and absolute values retain Delphi overflow checks. |
 
@@ -123,24 +121,15 @@ The R5.2k source-shaped bodies are in
 [`Combat.CallClosureHelpers.pas`](./Combat.CallClosureHelpers.pas), with branch, call,
 arithmetic and coverage proof in
 [`Combat.CallClosureHelpers.R5.2k.evidence.md`](./Combat.CallClosureHelpers.R5.2k.evidence.md).
-They came from a Codex-only cold derivation and separate reverse-order raw-byte self-review;
-the review found no correction, and no Claude input was read or used during derivation. Claude
-reviewed all six extents against the binary on 2026-08-03 (R5.C) and found no semantic
-misreading; its one precision entry, attestation of the literal constants, is applied above.
 
-All configuration aliases above were independently checked against their
+All configuration aliases above were checked against their
 `@Init@GameInitialize` string loaders. In particular, `ToDefendCap` / `ToDefendCappedValue`
 load into pointer globals `$0070A284` / `$007099EC`, and the six ranged-penalty keys load into
 the exact globals dereferenced by `RangedPenalty`.
 
-Verified for R5.2e: Codex 2026-08-02, single-agent cold derivation plus raw-byte self-review,
-under the user's direction; no Claude derivation was available. Claude reviewed all seven extents
-against the binary on 2026-08-03 (R5.C) and found no semantic misreading: the `ToDefendCap`
-write-back, the To Hit floor with no ceiling, the inverted-looking `HeroNoRangePenalty` polarity,
-Long Range's excess-only zeroing, and the Charmed hero-array indexing all reproduce. Two
-documentation defects were fixed — the four undeclared `Enc*` constants (and `HACharmed`) now
-carry values and reading sites, and the Fire/Cold/Poison immunity blocks are recorded as lacking
-Bless's `spellid > 0` guard, inert with shipped spell record 0, which strengthens F34.
+The Fire/Cold/Poison immunity blocks lack Bless's `spellid > 0` guard, which is inert with
+shipped spell record 0.
+
 ### The other six
 
 Not stat modifiers at all, which is the second reason these ten do not share a phase:
@@ -168,7 +157,7 @@ places `Fireimmunity` +0xC1, `missileImmunity` +0xC3, `illusionimmunity` +0xC4, 
 +0xD0, `lightningresist` +0xDF and `ishero` +0xE2 — eight of which are independently corroborated
 by the condition each guards above.
 
-### Step 2 is the Charmed hero ability (resolved 2026-07-29)
+### Step 2 is the Charmed hero ability
 
 The lookup is solved rather than guessed. `@Castercore@GetHeroAbility(w, ht, ha)` (`0x647D2C`)
 is a one-line accessor resolving to

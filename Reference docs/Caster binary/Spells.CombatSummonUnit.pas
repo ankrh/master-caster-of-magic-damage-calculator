@@ -5,9 +5,8 @@
   Binary: Caster.exe — see README.md in this directory for identity.
   TD32 module: Spells
 
-  R9-G1a-R2 merged two independent derivations and reciprocal byte review.
   The companion R9-G1a-R2.evidence.md owns the complete branch/call/write
-  inventories, coverage ledger, counts, findings and provenance.
+  inventories, coverage ledger, counts and findings.
 
   TD32 declares length $514 through $005CC3F4, but code ends with the ret at
   $005CC3E2. $005CC3E3 is a zero pad and $005CC3E4 begins the ShortString

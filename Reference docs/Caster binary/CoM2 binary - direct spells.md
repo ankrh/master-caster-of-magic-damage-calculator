@@ -8,8 +8,8 @@ Addresses refer to the pinned `Caster.exe` build. See the [analysis index](./CoM
 ## Combat summoning and script handoff (R9-G1a-R2)
 
 `@Spells@CombatSummonUnit` (`$005CBEE0..$005CC3E3`) is reconstructed completely in
-[`Spells.CombatSummonUnit.pas`](./Spells.CombatSummonUnit.pas), with the merged ledger,
-inventories and derivation provenance in
+[`Spells.CombatSummonUnit.pas`](./Spells.CombatSummonUnit.pas), with the ledger
+and inventories in
 [`R9-G1a-R2.evidence.md`](./R9-G1a-R2.evidence.md).
 
 The routine obtains the summoned template through `SpellIDToSummon(sp)`, creates it, sets the
@@ -91,19 +91,6 @@ SpellTable[87].Attack)`. CoM2's `Area=True` therefore
 uses step 6 once per living figure. Warlord's deliberate removal of `Area` sends Wall of Fire
 through step 7 instead; it is not a one-figure area roll.
 
-Calculator implementation status is owned by
-[`Calculator/BACKLOG.md`](../../Calculator/BACKLOG.md) and
-[`Calculator/HISTORY.md`](../../Calculator/HISTORY.md). R5.2j subsequently completed the wrapper
-post-processing evidence described below. No calculator implementation was changed by either
-derivation or by this reconstruction correction.
-
-Verified: Codex 2026-08-02, cold derivation plus separate raw-byte self-review. The user directed
-single-agent integration. Claude's 2026-08-03 R5.C review initially found no semantic misreading;
-Codex's reciprocal review then found the non-area spill back edge had been cited but flattened.
-Claude re-read the cited bytes and confirmed the repeated loop. Codex corrected the source and
-downstream descriptions on 2026-08-03; AKH accepted the existing whole-routine coverage ledger
-unchanged.
-
 ## ApplyDamageSpell post-processing and AmplifiedDamage (R5.2j, R5.2m)
 
 `ApplyDamageSpell(u, sp, ov)` first obtains `dam := DamageSpell(u, sp, ov)`, then calls
@@ -155,17 +142,9 @@ CoM2 help/manual agree on all three Frozen exclusions and on halving magical amm
 help states the same side effects; its manual changes Ice Bolt's strength, hit chance and cost
 without contradicting them. No prose discrepancy was found. Mana, ammunition, Frozen's later-turn
 action denial and off-combat roster cleanup remain outside the calculator's single-engagement
-damage output. Amplifier's direct-damage adjustment is now fully supported by R5.2m evidence;
-the calculator implementation status is recorded in the owning calculator documents linked above.
+damage output.
 
-Verified: Codex 2026-08-02, cold single-agent derivation plus separate raw-byte self-review. The
-user directed single-agent integration. Claude reviewed the full R5.2j extent against the binary
-on 2026-08-03 (R5.C) and found no semantic misreading. The evidence ledger has seven contiguous rows,
-all six zero counts, 13/13 semantic conditionals, 7/7 calls and 3/3 verifier-classified
-named-field writes accounted for.
-
-Verified for `AmplifiedDamage`: Codex 2026-08-02, cold derivation plus a separate fresh raw-byte
-self-review, under the user's single-agent/no-Claude direction. Claude reviewed the extent against
-the binary on 2026-08-03 (R5.C) and found no semantic misreading. The R5.2m evidence has two
-contiguous ledger rows, all six zero counts, 7/7 semantic conditionals, 1/1 semantic call and
-0/0 verifier-classified named-field writes accounted for.
+The R5.2j evidence ledger has seven contiguous rows, all six zero counts, 13/13 semantic
+conditionals, 7/7 calls and 3/3 verifier-classified named-field writes accounted for. The R5.2m
+evidence has two contiguous ledger rows, all six zero counts, 7/7 semantic conditionals, 1/1
+semantic call and 0/0 verifier-classified named-field writes accounted for.

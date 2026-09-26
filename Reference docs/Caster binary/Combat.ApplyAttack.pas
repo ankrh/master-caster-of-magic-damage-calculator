@@ -7,9 +7,9 @@
   TD32 module: Combat
 
   This is reconstructed source, not recovered original source. R5.2a through
-  R5.2c provide complete semantic coverage of the full TD32 extent. Claude
-  reviewed all three extents against the binary on 2026-08-03 (R5.C): no
-  semantic misreading.
+  R5.2c provide complete semantic coverage of the full TD32 extent; the
+  branch-target bytes and ledgers are in Combat.ApplyAttack.R5.2a-b.evidence.md
+  and Combat.ApplyAttack.R5.2c.evidence.md.
 
   TD32 frame inventory (names and offsets are exact):
     [EBP-$00EC] aflags2

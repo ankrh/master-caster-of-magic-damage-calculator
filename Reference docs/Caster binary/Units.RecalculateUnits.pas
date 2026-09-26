@@ -798,10 +798,10 @@ begin
     end;
 
     { $0059A02C..$005A65B2 [exact/inferred]
-      Complete R5.1b reconstruction, merged 2026-08-02 from the independent
-      Claude and Codex derivations after both review files were processed.
-      Provenance: Claude 2026-08-01; Codex 2026-08-01, independent from the
-      shared thirteen-anchor spine already present in this reconstruction placeholder.
+      Complete R5.1b reconstruction: every semantic conditional branch, call
+      and state write in the extent is rendered below, with branch nesting,
+      loop order and write order as the binary has them, and no block left
+      as a placeholder.
 
       The source below uses U = Units[i], B = BaseUnits[i], and item for the
       current BaseUnits[i].equip[j] pointer. These are readability aliases in

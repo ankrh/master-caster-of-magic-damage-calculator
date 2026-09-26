@@ -41,7 +41,7 @@ const SPECIAL_UNIT_DEFS = [
 // `if BaseUnits[i].unittype = inferred_UnitGolem` (`Units.RecalculateUnits.pas:768`),
 // `if B.unittype = ChosenUnitID` (:1611, the id `MODDING.INI` supplies) and
 // `BaseUnits[UnitCaster].unittype = inferred_DemonLordUnitType`
-// (`Spells.CombatSummonUnit.pas:136`). The DOS side is the same shape with literal ids:
+// (`Spells.CombatSummonUnit.pas:135`). The DOS side is the same shape with literal ids:
 // `unitcalc.c` hardcodes `COM1_UT_CATAPULT` 0x25, `COM1_UT_GOLEM` 0x51 and `COM1_UT_ZOMBIES`
 // 0xAE, and Warlord's scripts compare `GetStat(U,STypeID,1)` against 356
 // (`UnitCalcPre.CAS!NOBLOODANDIRON!+6 "%AND (GetStat(U,STypeID,1)<>356)"`).
@@ -2183,7 +2183,7 @@ const UNIT_ENCHANTMENT_FIELDS = Object.freeze({
   // C05.b.M. No Heal is the modern engines' carrier and theirs alone, and that asymmetry is the
   // finding rather than a scope convenience. `EncNoHeal` = 62 in both modern builds
   // (`SharedConstants.pas`:797, `Reference docs/Script source/CoM2 1.05.11 base/MASTER.CAS~"EncNoHeal = 62;"` base and `MASTER.CAS~"EncNoHeal = 62;"` Warlord); the Raise Dead cast writes
-  // it on the permanent record's combat layer (`Spells.InitializeCombatSpellcasting.pas`:85, byte
+  // it on the permanent record's combat layer (`Spells.InitializeCombatSpellcasting.pas`:84, byte
   // write $005CD265) and the conversion at $005A0420 is its only reader.
   //
   // CoM 1 holds no such flag at all, which is why this entry is version-scoped rather than given a
