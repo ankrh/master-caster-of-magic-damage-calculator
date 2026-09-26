@@ -22,7 +22,7 @@ signedness tables are [F398](DOS%20reconstructed/F398.records.evidence.md), and
 | `BATTLE_UNIT` | stride 0x6E ([R6.2e](DOS%20reconstructed/R6.2e.evidence.md):83) | the imported bytes, tohit, melee_tohit, ranged_tohit, toblock, Weapon_Plus1, melee/ranged_attack_attributes, item_enchantments, enchantments, Combat_Effects, Gold_*/Grey_* accumulators, controller_idx, unit_idx, damage[3], Max_Figures, Cur_Figures, front_figure_damage, Extra_Hits, Poison_Strength, mana_max, status, cgx/cgy |
 | `players[]` | stride 0x4C8 ([R6.5d](DOS%20reconstructed/R6.5d.evidence.md):34) | holy_arms, Globals[] (UC:297-303), Heroes[].Items[]. 1.31 reads only player 0's Chaos Surge byte (UC:345, UC:2519-2539) |
 | combat globals | slot table UC:210-231; Blur slots 0x1C/0x1D ([MoM binary analysis](MoM%20binary%20analysis.md):1812-1817) | `combat_enchantments[]` attacker/defender pairs, `_combat_attacker_player`, `_combat_defender_player`, `_combat_node_type` (UC:206-208), side maxima `holy_bonus[]` and `resistance_to_all[]` |
-| `battlefield` | CB:3673-3682, CB:4161-4185, CB:5029-5047 | city_enchantments[], walled, walls[], wall_of_fire |
+| `battlefield` | CB:3673-3682, CB:4161-4185, CB:5029-5047; 1.31 combat-start writer of city_enchantments[] in [F425](DOS%20reconstructed/F425.battlefield-builder.evidence.md) | city_enchantments[], walled, walls[], wall_of_fire |
 | `_ITEMS[]`, `_HEROES2` | item stride 0x32 ([D41](DOS%20reconstructed/D41.evidence.md):77) | ported with the hero rows, last |
 
 Constants come from the reconstructions' `#define` tables with their raw values (UC:18-395,
@@ -52,7 +52,7 @@ CB:52-286). The port keeps one JS table per record family. Resolve these before 
 | `BU_Apply_Battlefield_Effects` | UC:3318 (R6.1c/d) | reconstructed | |
 | `Calc_Battlefield_Bonuses` | CB:3665 (R6.5d) | reconstructed; 1.31 callers 0x6B25A and 0x6C65C ([F399](DOS%20reconstructed/F399.combat-start.evidence.md)) and 0x7EB8E ([F424](DOS%20reconstructed/F424.combat-entry.evidence.md)) | Computes the side maxima and imports Darkness and True Light. The city +3 branch is not taken (A34) |
 | `BU_UnitLoadToBattle` | CB:2355 (R9-G1a-R1) | reconstructed | Its 1.31 arm makes no battlefield call (CB:2490) |
-| combat-start schedule | [F399](DOS%20reconstructed/F399.combat-start.evidence.md); its combat-entry writers in [F424](DOS%20reconstructed/F424.combat-entry.evidence.md) | reconstructed; the first action itself and several callees open | Interim schedule: D2 |
+| combat-start schedule | [F399](DOS%20reconstructed/F399.combat-start.evidence.md); its combat-entry writers in [F424](DOS%20reconstructed/F424.combat-entry.evidence.md) and the battlefield builder in [F425](DOS%20reconstructed/F425.battlefield-builder.evidence.md) | reconstructed; the first action itself and several callees open | Interim schedule: D2 |
 | class-13 curses (Weakness, Black Sleep) | CB:1829-1976 (F322, F323); store CB:1778 (A32) | reconstructed | Admission, then store, then continuation. The continuation runs `BU_Construct` and the battlefield pass on the target (CB:1880-1906) |
 | Vertigo; Mind Storm (class 14) | CB:1979-2031 (F324); CB:2032-2093 (F325) | reconstructed | |
 | Shatter (class 16) | CB:1764-1800 (A32) | admission and store reconstructed; continuation for record 88 unconfirmed (G4) | |

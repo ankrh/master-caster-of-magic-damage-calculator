@@ -9,14 +9,14 @@
  * effect-setter path, F322/F323/F324/F325's named Weakness, Black Sleep, Vertigo and Mind Storm player-cast bindings
  * and successful-store tails, D35's CoM 1 Raise Dead routine and dispatcher case, and D37's
  * complete CoM 6.08 post-combat result-materialization routine, F399's MoM 1.31 combat start,
- * and F424's MoM 1.31 combat-entry writers.
+ * F424's MoM 1.31 combat-entry writers, and F425's MoM 1.31 battlefield builder.
  *
  * Conventions (C vocabulary, fixed 131/160/com1 address order, symbolic constants and
  * per-build ledgers) are in README.md. Coverage, branch/call inventories and findings live in
  * R6.2a.evidence.md through R6.2f.evidence.md, R6.5a/b/d.evidence.md, and
  * A32.evidence.md, F322.evidence.md, F323.evidence.md, D28.evidence.md, D35.evidence.md,
- * D37.evidence.md, D39.evidence.md, F399.combat-start.evidence.md, and
- * F424.combat-entry.evidence.md. Overlay operands
+ * D37.evidence.md, D39.evidence.md, F399.combat-start.evidence.md,
+ * F424.combat-entry.evidence.md, and F425.battlefield-builder.evidence.md. Overlay operands
  * can be mapped to file offsets using byte-backed VROOMM metadata (tools/resolve_dos_overlays.py).
  * Each evidence unit records the targets it verifies; a resolved address alone does not establish
  * the callee's behavior. Older semantic overlay-entry names remain ReMoM attributions unless separately verified.
@@ -8273,7 +8273,7 @@ int ovl90_0x6B110(int p6, int p8, int *pA, int pC, int pE, int p10, int p12, int
     g_C586 = p6;                                                 /* 131:0x6B1BF..0x6B1C2 */
     g_C584 = p8;                                                 /* 131:0x6B1C5..0x6B1C8 */
     f_0x3A681();                                                 /* 131:0x6B1CB */
-    f_0xD89F0(pE, p10, p12);                                     /* 131:0x6B1D0..0x6B1D9 */
+    ovl154_0xD89F0(pE, p10, p12);                                /* 131:0x6B1D0..0x6B1D9 */
     l_32 = ovl98_0x75D93(pC, pA);                                /* 131:0x6B1E1..0x6B1E7, 131:0x6B1EE */
     f_0x1E9D3();                                                 /* 131:0x6B1F1 */
     f_0x22515();                                                 /* 131:0x6B1F6 */
@@ -9018,3 +9018,446 @@ void ovl103_0x7AB77(void)                                        /* 131:0x7AB77 
     f_0x07CF0(g_998E);                                           /* 131:0x7AF5E..0x7AF62 */
     ovl103_0x7AF70();                                            /* 131:0x7AF69..0x7AF6A */
 }                                                                /* 131:0x7AF6D..0x7AF6F */
+
+/* ===========================================================================
+ * F425 -- MoM 1.31 battlefield builder 0xD89F0 (overlay 154 slot 0) and the eight
+ * overlay-161 square predicates it calls. Only MoM 1.31 was examined, so each
+ * annotation carries only its 131 field. Notation as in F424; the far tables at
+ * [0x9CB0], [0x9CB4], [0x9CBC], [0x9CC0], [0x9CC4], [0x9CC8], [0x9CCC] and [0x9CDC]
+ * have no established layout and are read by raw offset, and BF is the battlefield
+ * at far [0x9274]. The parameter names x, y, layer are use-derived only: the bounds
+ * 60/40 and the strides 0x960/0x3C/0x12C0/0x78. 0xD8FC8, the callee that consumes
+ * the twelve words, is a separate reconstruction. Not standalone compilable C.
+ * Findings, callee evidence, open questions and ledgers:
+ * F425.battlefield-builder.evidence.md.
+ * ======================================================================== */
+#define F425_GRID_COLS                0x3C    /* cmp 0x3C: 131:0xD8D9F, 0xECCA6 */
+#define F425_GRID_ROWS                0x28    /* cmp 0x28: 131:0xD8D93, 0xECCB6 */
+#define F425_GRID_CELLS               0x960   /* imul 0x960: 131:0xD8DA8; 0x3C * 0x28 */
+/* byte grids at far [0x9CB4] and [0x9CB0]: l*0x960 + y*0x3C + x (131:0xD8DA8, 0xD8DB6, 0xED662) */
+#define M9CB4(l, y, x) (((unsigned char far *)g_9CB4)[(l) * F425_GRID_CELLS + (y) * F425_GRID_COLS + (x)])
+#define M9CB0(l, y, x) (((unsigned char far *)g_9CB0)[(l) * F425_GRID_CELLS + (y) * F425_GRID_COLS + (x)])
+#define M9CB4_UNKNOWN_08              0x08    /* test byte,8: 131:0xD8DC0 */
+#define M9CB4_UNKNOWN_10              0x10    /* test byte,0x10: 131:0xD8E19 */
+#define M9CB0_UNKNOWN_0               0       /* cmp byte,0: 131:0xED678 */
+
+/* residues of F424_GRID_WORD % 0x2FA tested by the overlay-161 predicates */
+#define T9CDC_UNKNOWN_0A2             0x0A2
+#define T9CDC_UNKNOWN_0A3             0x0A3
+#define T9CDC_UNKNOWN_0A4             0x0A4
+#define T9CDC_UNKNOWN_0A5             0x0A5
+#define T9CDC_UNKNOWN_0A6             0x0A6
+#define T9CDC_UNKNOWN_0A7             0x0A7
+#define T9CDC_UNKNOWN_0A8             0x0A8
+#define T9CDC_UNKNOWN_0A9             0x0A9
+#define T9CDC_UNKNOWN_0AA             0x0AA
+#define T9CDC_UNKNOWN_0AB             0x0AB
+#define T9CDC_UNKNOWN_0AC             0x0AC
+#define T9CDC_UNKNOWN_0AD             0x0AD
+#define T9CDC_UNKNOWN_0AE             0x0AE
+#define T9CDC_UNKNOWN_0AF             0x0AF
+#define T9CDC_UNKNOWN_0B0             0x0B0
+#define T9CDC_UNKNOWN_0B1             0x0B1
+#define T9CDC_UNKNOWN_0B2             0x0B2
+#define T9CDC_UNKNOWN_0B3             0x0B3
+#define T9CDC_UNKNOWN_0B4             0x0B4
+#define T9CDC_UNKNOWN_0B5             0x0B5
+#define T9CDC_UNKNOWN_0B6             0x0B6
+#define T9CDC_UNKNOWN_0B7             0x0B7
+#define T9CDC_UNKNOWN_0B8             0x0B8
+#define T9CDC_UNKNOWN_0C4             0x0C4
+#define T9CDC_UNKNOWN_0E8             0x0E8
+#define T9CDC_UNKNOWN_102             0x102
+#define T9CDC_UNKNOWN_112             0x112
+#define T9CDC_UNKNOWN_113             0x113
+#define T9CDC_UNKNOWN_123             0x123
+#define T9CDC_UNKNOWN_124             0x124
+#define T9CDC_UNKNOWN_1C4             0x1C4
+#define T9CDC_UNKNOWN_1D3             0x1D3
+#define T9CDC_UNKNOWN_1D8             0x1D8
+#define T9CDC_UNKNOWN_25A             0x25A
+
+/* [0x9CBC] records, stride T9CBC_STRIDE (imul 0x72: 131:0xD8A36) */
+#define T9CBC_OFF_UNKNOWN_0E          0x0E    /* 131:0xD8B2A; indexes the DS:0x1D9C words */
+#define T9CBC_OFF_UNKNOWN_0F          0x0F    /* 131:0xD8A41 */
+#define T9CBC_OFF_UNKNOWN_10          0x10    /* 131:0xD8A5A */
+#define T9CBC_OFF_UNKNOWN_11          0x11    /* 131:0xD8A74 */
+#define T9CBC_OFF_UNKNOWN_14          0x14    /* 131:0xD8A8E */
+#define T9CBC_OFF_UNKNOWN_42          0x42    /* 131:0xD8BB8 */
+#define T9CBC_OFF_UNKNOWN_43          0x43    /* 131:0xD8B87, 0xD8BDC; first byte copied */
+#define T9CBC_OFF_UNKNOWN_4B          0x4B    /* 131:0xD8B62 */
+#define T9CBC_OFF_UNKNOWN_5A          0x5A    /* 131:0xD8BA0 */
+#define T9CBC_OFF_UNKNOWN_5C          0x5C    /* 131:0xD8C17; last byte copied */
+#define T9CBC_REC(i)                  ((signed char far *)g_9CBC + (i) * T9CBC_STRIDE)
+
+/* [0x9CC8] records, stride 4 (shl 2: 131:0xD8AB5), g_BD9C of them */
+#define T9CC8_STRIDE                  4
+#define T9CC8_OFF_UNKNOWN_00          0       /* 131:0xD8AD1 */
+#define T9CC8_OFF_UNKNOWN_01          1       /* 131:0xD8AE6 */
+#define T9CC8_OFF_UNKNOWN_02          2       /* 131:0xD8AFD */
+#define T9CC8_OFF_UNKNOWN_03          3       /* 131:0xD8ABD */
+#define T9CC8_03_UNKNOWN_1            1       /* cmp byte,1: 131:0xD8ABD */
+#define T9CC8_REC(i)                  ((signed char far *)g_9CC8 + (i) * T9CC8_STRIDE)
+
+/* [0x9CC4] records, stride 4 (131:0xD8C3D), 6 scanned (131:0xD8C69) */
+#define T9CC4_STRIDE                  4
+#define T9CC4_COUNT                   6
+#define T9CC4_OFF_UNKNOWN_00          0       /* 131:0xD8C45 */
+#define T9CC4_OFF_UNKNOWN_01          1       /* 131:0xD8C59 */
+#define T9CC4_REC(i)                  ((signed char far *)g_9CC4 + (i) * T9CC4_STRIDE)
+
+/* [0x9CCC] records, stride T9CCC_STRIDE (imul 0x30: 131:0xD8C74), 0x1E scanned (131:0xD8CD0) */
+#define T9CCC_OFF_UNKNOWN_00          0       /* 131:0xD8C7F */
+#define T9CCC_OFF_UNKNOWN_01          1       /* 131:0xD8C94 */
+#define T9CCC_REC(i)                  ((signed char far *)g_9CCC + (i) * T9CCC_STRIDE)
+
+/* [0x9CC0] records, stride 0x18 (131:0xD8CDB), 0x66 scanned (131:0xD8D49) */
+#define T9CC0_STRIDE                  0x18
+#define T9CC0_COUNT                   0x66
+#define T9CC0_OFF_UNKNOWN_00          0       /* 131:0xD8CE6 */
+#define T9CC0_OFF_UNKNOWN_01          1       /* 131:0xD8CFB */
+#define T9CC0_OFF_UNKNOWN_02          2       /* 131:0xD8D12 */
+#define T9CC0_OFF_UNKNOWN_03          3       /* 131:0xD8D29 */
+#define T9CC0_OFF_UNKNOWN_04          4       /* 131:0xD8D3D */
+#define T9CC0_03_UNKNOWN_1            1       /* cmp byte,1: 131:0xD8D29 */
+#define T9CC0_REC(i)                  ((signed char far *)g_9CC0 + (i) * T9CC0_STRIDE)
+
+/* DGROUP words at DS:0x1D9C + 0x18*k: +0x16 of 0x18-byte records at DS:0x1D86 whose +0
+ * words point to "Barbarian".."Troll" in the file image */
+#define DS_1D9C_BASE                  0x1D9C  /* [bx+0x1D9C]: 131:0xD8B36 */
+#define DS_1D9C_STRIDE                0x18    /* imul 0x18: 131:0xD8B2F */
+#define DS_1D9C_UNKNOWN_1             1       /* 131:0xD8B3D, 0xD8B50 */
+#define DS_1D9C_UNKNOWN_2             2       /* 131:0xD8B43, 0xD8B4A */
+
+#define BF_UNKNOWN_157C               0x157C  /* word: 131:0xD8C30 */
+#define BF_157E                       0x157E  /* F398 label city_enchantments[]: 131:0xD8A0D, 0xD8BEC */
+#define BF_157E_CLEAR_LEN             0x1E    /* cmp si,0x1E: 131:0xD8A25 */
+
+#define D89F0_NEIGHBOUR_CELLS         9       /* cmp si,9: 131:0xD8D60, 0xD8D77 */
+#define L36_UNKNOWN_1                 1       /* 131:0xD8DE0 */
+#define L18_UNKNOWN_1                 1       /* 131:0xD8B0C; l_18 is never read */
+/* l_1C bits: 0xD8FC8 tests bit 0 for BF+0x1578 and bit 1 for BF+0x157A (131:0xD960A,
+ * 0xD9629); F398 labels those words wall_of_fire and wall_of_darkness */
+#define L1C_BIT_BF_1578               0x0001  /* mov word,1: 131:0xD8B8E */
+#define L1C_BIT_BF_157A               0x0002  /* add word,2: 131:0xD8BA7 */
+/* l_0C: 0xD8FC8's unsigned switch index (0..14; above 14 skips the switch) */
+#define L0C_UNKNOWN_0                 0
+#define L0C_UNKNOWN_1                 1
+#define L0C_UNKNOWN_2                 2
+#define L0C_UNKNOWN_3                 3
+#define L0C_UNKNOWN_4                 4
+#define L0C_UNKNOWN_6                 6       /* cmp word,6: 131:0xD8F15 */
+#define L0C_9CCC_MINUEND              7       /* mov dx,7: 131:0xD8CC7 */
+#define L0C_9CC0_ADDEND               4       /* add ax,4: 131:0xD8D42 */
+/* l_14: 0xF2710 picks a DS string pair by it: 1, 2, 6 CMBGRASS/CMBGRASC, 3 CMBDESRT/
+ * CMBDESRC, 4 CMBMOUNT/CMBMOUNC, 5 CMBTUNDR/CMBTUNDC; 0 loads none */
+#define L14_UNKNOWN_0                 0
+#define L14_UNKNOWN_1                 1
+#define L14_UNKNOWN_2                 2
+#define L14_UNKNOWN_3                 3
+#define L14_UNKNOWN_4                 4
+#define L14_UNKNOWN_5                 5
+#define L14_UNKNOWN_6                 6
+#define LAYER_UNKNOWN_1               1       /* cmp word [bp+0xA],1: 131:0xD8F20 */
+#define G706E_UNKNOWN_0               0
+#define G706E_UNKNOWN_1               1
+#define G9272_UNKNOWN_0               0
+#define GD152_UNKNOWN_0               0
+#define G709C_UNKNOWN_0               0
+#define F425_PRED_TRUE                1       /* cmp ax,1 after each predicate call */
+#define F425_FALSE                    0
+#define F425_TRUE                     1
+/* the long g_7846:g_7848 is the whole state of the generator at 0x0FFA8 */
+#define SQUARE_SEED_LAYER_ADDEND      5       /* add ax,5: 131:0xD8F4B */
+#define SQUARE_SEED_ADDEND            0x2737L /* add ax,0x2737; adc dx,0: 131:0xD8F57 */
+
+/* ovl154 slot 0: far-called from 0x6B1D9 (combat start) and 0xD5A11 */
+void ovl154_0xD89F0(int x, int y, int layer)                     /* 131:0xD89F0 */
+{
+    int  si;                          /* SI */
+    int  l_02, l_04, l_06;            /* [bp-2], [bp-4], [bp-6] */
+    long l_0A;                        /* [bp-0xA] lo, [bp-8] hi */
+    int  l_0C, l_0E, l_10, l_12, l_14, l_16, l_18, l_1A, l_1C;
+    signed char far *l_20;            /* [bp-0x20] off / [bp-0x1E] seg */
+    signed char far *l_24;            /* [bp-0x24] off / [bp-0x22] seg */
+    int  l_36[D89F0_NEIGHBOUR_CELLS]; /* [bp-0x36] */
+    int  l_48[D89F0_NEIGHBOUR_CELLS]; /* [bp-0x48] */
+
+    g_9272 = G9272_UNKNOWN_0;                                  /* 131:0xD89FB */
+    l_1C = 0;                                                  /* 131:0xD8A01 */
+
+    l_20 = (signed char far *)g_9274 + BF_157E;                /* 131:0xD8A06 */
+    for (si = 0; si < BF_157E_CLEAR_LEN; si++)                 /* 131:0xD8A17  131:0xD8A24  131:0xD8A28 */
+        l_20[si] = 0;                                          /* 131:0xD8A1B */
+
+    l_0C = L0C_UNKNOWN_0;                                      /* 131:0xD8A2A */
+    for (si = 0; si < g_BD94; si++) {                          /* 131:0xD8A2F  131:0xD8C1F  131:0xD8C24 */
+        if (T9CBC_REC(si)[T9CBC_OFF_UNKNOWN_0F] != x) continue;     /* 131:0xD8A34  131:0xD8A48 */
+        if (T9CBC_REC(si)[T9CBC_OFF_UNKNOWN_10] != y) continue;     /* 131:0xD8A4D  131:0xD8A62 */
+        if (T9CBC_REC(si)[T9CBC_OFF_UNKNOWN_11] != layer) continue; /* 131:0xD8A67  131:0xD8A7C */
+
+        l_0E = T9CBC_REC(si)[T9CBC_OFF_UNKNOWN_14];            /* 131:0xD8A81 */
+        if (l_0E == 0) {                                       /* 131:0xD8A96 */
+            l_0C = L0C_UNKNOWN_1;                              /* 131:0xD8A9C */
+        } else {
+            l_0C = L0C_UNKNOWN_2;                              /* 131:0xD8AA4 */
+            for (l_02 = 0; l_02 < g_BD9C; l_02++) {            /* 131:0xD8AA9  131:0xD8B11  131:0xD8B14 */
+                if (T9CC8_REC(l_02)[T9CC8_OFF_UNKNOWN_03] == T9CC8_03_UNKNOWN_1 /* 131:0xD8AB0  131:0xD8AC2 */
+                    && T9CC8_REC(l_02)[T9CC8_OFF_UNKNOWN_00] == x     /* 131:0xD8AC4  131:0xD8AD7 */
+                    && T9CC8_REC(l_02)[T9CC8_OFF_UNKNOWN_01] == y     /* 131:0xD8AD9  131:0xD8AEE */
+                    && T9CC8_REC(l_02)[T9CC8_OFF_UNKNOWN_02] == layer) { /* 131:0xD8AF0  131:0xD8B05 */
+                    l_0C = L0C_UNKNOWN_3;                      /* 131:0xD8B07 */
+                    l_18 = L18_UNKNOWN_1;                      /* 131:0xD8B0C (never read) */
+                }
+            }
+
+            l_10 = *(int near *)(DS_1D9C_BASE                  /* 131:0xD8B1D */
+                   + T9CBC_REC(si)[T9CBC_OFF_UNKNOWN_0E] * DS_1D9C_STRIDE);
+            if (l_10 == DS_1D9C_UNKNOWN_1)                     /* 131:0xD8B3D */
+                l_10 = DS_1D9C_UNKNOWN_2;                      /* 131:0xD8B43 */
+            else if (l_10 == DS_1D9C_UNKNOWN_2)                /* 131:0xD8B4A */
+                l_10 = DS_1D9C_UNKNOWN_1;                      /* 131:0xD8B50 */
+
+            if (T9CBC_REC(si)[T9CBC_OFF_UNKNOWN_4B] != 0)      /* 131:0xD8B55  131:0xD8B67 */
+                l_16 = F425_TRUE;                              /* 131:0xD8B69 */
+            else
+                l_16 = F425_FALSE;                             /* 131:0xD8B70 */
+
+            l_1C = 0;                                          /* 131:0xD8B75 */
+            if (T9CBC_REC(si)[T9CBC_OFF_UNKNOWN_43] != 0)      /* 131:0xD8B7A  131:0xD8B8C */
+                l_1C = L1C_BIT_BF_1578;                        /* 131:0xD8B8E (mov) */
+            if (T9CBC_REC(si)[T9CBC_OFF_UNKNOWN_5A] != 0)      /* 131:0xD8B93  131:0xD8BA5 */
+                l_1C += L1C_BIT_BF_157A;                       /* 131:0xD8BA7 (add) */
+
+            if (T9CBC_REC(si)[T9CBC_OFF_UNKNOWN_42] >= 0)      /* 131:0xD8BAB  131:0xD8BBD (signed) */
+                l_1A = F425_TRUE;                              /* 131:0xD8BBF */
+            else
+                l_1A = F425_FALSE;                             /* 131:0xD8BC6 */
+        }
+
+        /* both arms (0xD8AA1 jumps here): copy rec+0x43..+0x5C to BF+0x157E..; the test
+         * runs first (jmp 0xD8C0A at 0xD8BF6) and compares 16-bit offsets only, unsigned */
+        l_20 = T9CBC_REC(si) + T9CBC_OFF_UNKNOWN_43;           /* 131:0xD8BCB */
+        l_24 = (signed char far *)g_9274 + BF_157E;            /* 131:0xD8BE5 */
+        while ((unsigned)(FP_OFF(g_9CBC) + si * T9CBC_STRIDE + T9CBC_OFF_UNKNOWN_5C)
+               >= FP_OFF(l_20)) {                              /* 131:0xD8C0A  131:0xD8C1D */
+            *l_24 = *l_20;                                     /* 131:0xD8BF8 */
+            l_20++;                                            /* 131:0xD8C04 (offset word only) */
+            l_24++;                                            /* 131:0xD8C07 (offset word only) */
+        }
+    }
+
+    *(int far *)((char far *)g_9274 + BF_UNKNOWN_157C) = layer; /* 131:0xD8C29 */
+
+    for (si = 0; si < T9CC4_COUNT; si++)                       /* 131:0xD8C35  131:0xD8C68  131:0xD8C6C */
+        if (T9CC4_REC(si)[T9CC4_OFF_UNKNOWN_00] == x           /* 131:0xD8C39  131:0xD8C4B */
+            && T9CC4_REC(si)[T9CC4_OFF_UNKNOWN_01] == y)       /* 131:0xD8C4D  131:0xD8C61 */
+            l_0C = L0C_UNKNOWN_4;                              /* 131:0xD8C63 */
+
+    for (si = 0; si < T9CCC_LOOP_BOUND_UNKNOWN_1E; si++)       /* 131:0xD8C6E  131:0xD8CCF  131:0xD8CD3 */
+        if (T9CCC_REC(si)[T9CCC_OFF_UNKNOWN_00] == x           /* 131:0xD8C72  131:0xD8C85 */
+            && T9CCC_REC(si)[T9CCC_OFF_UNKNOWN_01] == y        /* 131:0xD8C87  131:0xD8C9C */
+            && T9CCC_REC(si)[T9CCC_OFF_UNKNOWN_02] == layer)   /* 131:0xD8C9E  131:0xD8CB3 */
+            l_0C = L0C_9CCC_MINUEND - T9CCC_REC(si)[T9CCC_OFF_UNKNOWN_2D]; /* 131:0xD8CB5 */
+
+    for (si = 0; si < T9CC0_COUNT; si++)                       /* 131:0xD8CD5  131:0xD8D48  131:0xD8D4C */
+        if (T9CC0_REC(si)[T9CC0_OFF_UNKNOWN_00] == x           /* 131:0xD8CD9  131:0xD8CEC */
+            && T9CC0_REC(si)[T9CC0_OFF_UNKNOWN_01] == y        /* 131:0xD8CEE  131:0xD8D03 */
+            && T9CC0_REC(si)[T9CC0_OFF_UNKNOWN_02] == layer    /* 131:0xD8D05  131:0xD8D1A */
+            && T9CC0_REC(si)[T9CC0_OFF_UNKNOWN_03] == T9CC0_03_UNKNOWN_1) /* 131:0xD8D1C  131:0xD8D2E */
+            l_0C = T9CC0_REC(si)[T9CC0_OFF_UNKNOWN_04] + L0C_9CC0_ADDEND; /* 131:0xD8D30 */
+
+    for (si = 0; si < D89F0_NEIGHBOUR_CELLS; si++)             /* 131:0xD8D4E  131:0xD8D5F  131:0xD8D63 */
+        l_36[si] = 0;                                          /* 131:0xD8D52 */
+    for (si = 0; si < D89F0_NEIGHBOUR_CELLS; si++)             /* 131:0xD8D65  131:0xD8D76  131:0xD8D7A */
+        l_48[si] = 0;                                          /* 131:0xD8D69 */
+
+    for (l_06 = y - 1; l_06 < y + 2; l_06++)                   /* 131:0xD8D7C  131:0xD8DF1  131:0xD8DF4  131:0xD8DFD */
+        for (l_04 = x - 1; l_04 < x + 2; l_04++)               /* 131:0xD8D85  131:0xD8DE4  131:0xD8DE7  131:0xD8DEF */
+            if (l_06 >= 0                                      /* 131:0xD8D8D */
+                && l_06 < F425_GRID_ROWS                       /* 131:0xD8D93 */
+                && l_04 >= 0                                   /* 131:0xD8D99 */
+                && l_04 < F425_GRID_COLS                       /* 131:0xD8D9F */
+                && (M9CB4(layer, l_06, l_04) & M9CB4_UNKNOWN_08)) /* 131:0xD8DA5  131:0xD8DC4 */
+                l_36[1 + (l_06 - y + 1) * 3 + (l_04 - x)]      /* 131:0xD8DC6 (base bp-0x34 = &l_36[1]) */
+                    = L36_UNKNOWN_1;
+
+    if (M9CB4(layer, y, x) & M9CB4_UNKNOWN_10)                 /* 131:0xD8DFF  131:0xD8E1D */
+        l_12 = F425_TRUE;                                      /* 131:0xD8E1F */
+    else
+        l_12 = F425_FALSE;                                     /* 131:0xD8E26 */
+
+    l_14 = L14_UNKNOWN_0;                                      /* 131:0xD8E2B */
+    if (ovl161_0xED62B(x, y, layer) == F425_PRED_TRUE) {       /* 131:0xD8E30  131:0xD8E37  131:0xD8E42 */
+        l_14 = L14_UNKNOWN_6;                                  /* 131:0xD8E44 */
+    } else if (ovl161_0xED8B7(x, y, layer) == F425_PRED_TRUE) { /* 131:0xD8E4C  131:0xD8E53  131:0xD8E5E */
+        l_14 = L14_UNKNOWN_2;                                  /* 131:0xD8E60 */
+    } else if (ovl161_0xED904(x, y, layer) == F425_PRED_TRUE) { /* 131:0xD8E68  131:0xD8E6F  131:0xD8E7A */
+        l_14 = L14_UNKNOWN_4;                                  /* 131:0xD8E7C */
+        g_706E = G706E_UNKNOWN_0;                              /* 131:0xD8E81 */
+    } else if (ovl161_0xED95D(x, y, layer) == F425_PRED_TRUE) { /* 131:0xD8E8A  131:0xD8E91  131:0xD8E9C */
+        l_14 = L14_UNKNOWN_3;                                  /* 131:0xD8E9E */
+        g_706E = G706E_UNKNOWN_0;                              /* 131:0xD8EA3 */
+    } else if (ovl161_0xEDA0F(x, y, layer) == F425_PRED_TRUE   /* 131:0xD8EAB  131:0xD8EB2  131:0xD8EBD */
+               || ovl161_0xEDA5A(x, y, layer) == F425_PRED_TRUE) { /* 131:0xD8EBF  131:0xD8EC6  131:0xD8ED1 */
+        l_14 = L14_UNKNOWN_1;                                  /* 131:0xD8ED3 */
+    } else if (ovl161_0xECC94(x, y, layer) == F425_PRED_TRUE) { /* 131:0xD8EDA  131:0xD8EE1  131:0xD8EEC */
+        l_14 = L14_UNKNOWN_1;                                  /* 131:0xD8EEE */
+    } else if (ovl161_0xED9BC(x, y, layer) == F425_PRED_TRUE) { /* 131:0xD8EF5  131:0xD8EFC  131:0xD8F07 */
+        l_14 = L14_UNKNOWN_5;                                  /* 131:0xD8F09 */
+    } else {
+        l_14 = L14_UNKNOWN_0;                                  /* 131:0xD8F10 */
+    }
+
+    if (l_0C == L0C_UNKNOWN_6)                                 /* 131:0xD8F15 */
+        l_14 = L14_UNKNOWN_6;                                  /* 131:0xD8F1B */
+
+    if (layer == LAYER_UNKNOWN_1)                              /* 131:0xD8F20 */
+        g_706E = G706E_UNKNOWN_1;                              /* 131:0xD8F26 */
+
+    /* save the generator state g_7846:g_7848 and install a square-derived one */
+    l_0A = f_0x0FF59();                                        /* 131:0xD8F2C */
+    f_0x0FF48((long)x * y * (layer + SQUARE_SEED_LAYER_ADDEND) /* 131:0xD8F37  131:0xD8F42  131:0xD8F52 */
+              + SQUARE_SEED_ADDEND);                           /* 131:0xD8F57  131:0xD8F5F */
+
+    ovl163_0xF2710(l_14, layer);                               /* 131:0xD8F66  131:0xD8F6C */
+
+    if (g_709C == G709C_UNKNOWN_0)                             /* 131:0xD8F73  131:0xD8F78 */
+        ovl154_0xD8FC8(l_0C, l_10, l_36, l_12, l_14, l_48,     /* 131:0xD8F7A  131:0xD8FA4 */
+                       l_16, g_D382, g_D380, l_1A, l_0E, l_1C); /* l_36/l_48: near SS offsets */
+
+    g_D152 = GD152_UNKNOWN_0;                                  /* 131:0xD8FAA */
+    f_0x0FF48(l_0A);                                           /* 131:0xD8FB0  131:0xD8FB6 (restore) */
+    ovl163_0xF2840();                                          /* 131:0xD8FBD */
+}
+
+/* ovl161 slot 2 */
+int ovl161_0xECC94(int x, int y, int layer)                      /* 131:0xECC94 */
+{
+    int t;                                                     /* SI; x in CX, y in DI */
+
+    if (x < 0)                                                 /* 131:0xECC9F */
+        x += F425_GRID_COLS;                                   /* 131:0xECCA3 */
+    if (x >= F425_GRID_COLS)                                   /* 131:0xECCA6 */
+        x -= F425_GRID_COLS;                                   /* 131:0xECCAB */
+    if (y < 0)                                                 /* 131:0xECCAE */
+        return F425_FALSE;                                     /* 131:0xECCB2 */
+    if (y >= F425_GRID_ROWS)                                   /* 131:0xECCB6 */
+        return F425_FALSE;                                     /*   (jmp 0xECCB2) */
+
+    t = F424_GRID_WORD(x, y, layer) % F424_GRID_MODULUS_UNKNOWN_2FA; /* 131:0xECCBD */
+    if (t > T9CDC_UNKNOWN_1D8) return F425_FALSE;              /* 131:0xECCE6 */
+    if (t > T9CDC_UNKNOWN_1D3) return F425_TRUE;               /* 131:0xECCEE */
+    if (t > T9CDC_UNKNOWN_102) return F425_FALSE;              /* 131:0xECCF6 */
+    if (t > T9CDC_UNKNOWN_0E8) return F425_TRUE;               /* 131:0xECCFE */
+    if (t > T9CDC_UNKNOWN_0C4) return F425_FALSE;              /* 131:0xECD06 */
+    if (t > T9CDC_UNKNOWN_0B8)                                 /* 131:0xECD0E */
+        return F425_TRUE;                                      /* 131:0xECD14 (shared TRUE exit) */
+    return F425_FALSE;                                         /* 131:0xECD19 */
+}
+
+/* ovl161 slot 9 */
+int ovl161_0xED62B(int x, int y, int layer)                      /* 131:0xED62B */
+{
+    int t;                                                     /* CX; x in SI, y in DI */
+
+    t = F424_GRID_WORD(x, y, layer) % F424_GRID_MODULUS_UNKNOWN_2FA; /* 131:0xED636 */
+    if (M9CB0(layer, y, x) == M9CB0_UNKNOWN_0)                 /* 131:0xED65F  131:0xED678  131:0xED67C */
+        return F425_FALSE;                                     /* 131:0xED67E */
+    if (t == T9CDC_UNKNOWN_0A3                                 /* 131:0xED682 */
+        || t == T9CDC_UNKNOWN_0B7                              /* 131:0xED688 */
+        || t == T9CDC_UNKNOWN_0B8                              /* 131:0xED68E */
+        || t == T9CDC_UNKNOWN_0A9)                             /* 131:0xED694 */
+        return F425_TRUE;                                      /* 131:0xED69A */
+    return F425_FALSE;                                         /* 131:0xED69F */
+}
+
+/* ovl161 slot 4 */
+int ovl161_0xED8B7(int x, int y, int layer)                      /* 131:0xED8B7 */
+{
+    int t;                                                     /* CX */
+
+    t = F424_GRID_WORD(x, y, layer) % F424_GRID_MODULUS_UNKNOWN_2FA; /* 131:0xED8BA */
+    if (t == T9CDC_UNKNOWN_0AB)                                /* 131:0xED8E5 */
+        return F425_TRUE;                                      /* 131:0xED8EB */
+    if (t > T9CDC_UNKNOWN_112                                  /* 131:0xED8F0 */
+        && t < T9CDC_UNKNOWN_124)                              /* 131:0xED8F6 */
+        return F425_TRUE;                                      /* 131:0xED8FC */
+    return F425_FALSE;                                         /* 131:0xED8FE */
+}
+
+/* ovl161 slot 32 */
+int ovl161_0xED904(int x, int y, int layer)                      /* 131:0xED904 */
+{
+    int t;                                                     /* CX */
+
+    t = F424_GRID_WORD(x, y, layer) % F424_GRID_MODULUS_UNKNOWN_2FA; /* 131:0xED907 */
+    if (t == T9CDC_UNKNOWN_0A4                                 /* 131:0xED932 */
+        || t == T9CDC_UNKNOWN_0AA                              /* 131:0xED938 */
+        || t == T9CDC_UNKNOWN_0B3)                             /* 131:0xED93E */
+        return F425_TRUE;                                      /* 131:0xED944 */
+    if (t > T9CDC_UNKNOWN_102                                  /* 131:0xED949 */
+        && t < T9CDC_UNKNOWN_113)                              /* 131:0xED94F */
+        return F425_TRUE;                                      /* 131:0xED955 */
+    return F425_FALSE;                                         /* 131:0xED957 */
+}
+
+/* ovl161 slot 6 */
+int ovl161_0xED95D(int x, int y, int layer)                      /* 131:0xED95D */
+{
+    int t;                                                     /* CX */
+
+    t = F424_GRID_WORD(x, y, layer) % F424_GRID_MODULUS_UNKNOWN_2FA; /* 131:0xED960 */
+    if (t > T9CDC_UNKNOWN_123                                  /* 131:0xED98B */
+        && t < T9CDC_UNKNOWN_1C4)                              /* 131:0xED991 */
+        return F425_TRUE;                                      /* 131:0xED997 */
+    if (t == T9CDC_UNKNOWN_0A5                                 /* 131:0xED99C */
+        || t == T9CDC_UNKNOWN_0AE                              /* 131:0xED9A2 */
+        || t == T9CDC_UNKNOWN_0AF                              /* 131:0xED9A8 */
+        || t == T9CDC_UNKNOWN_0B0)                             /* 131:0xED9AE */
+        return F425_TRUE;                                      /* 131:0xED9B4 */
+    return F425_FALSE;                                         /* 131:0xED9B6 */
+}
+
+/* ovl161 slot 33 */
+int ovl161_0xED9BC(int x, int y, int layer)                      /* 131:0xED9BC */
+{
+    int t;                                                     /* CX */
+
+    t = F424_GRID_WORD(x, y, layer) % F424_GRID_MODULUS_UNKNOWN_2FA; /* 131:0xED9BF */
+    if (t == T9CDC_UNKNOWN_0A7                                 /* 131:0xED9EA */
+        || t == T9CDC_UNKNOWN_0B5                              /* 131:0xED9F0 */
+        || t == T9CDC_UNKNOWN_0B6)                             /* 131:0xED9F6 */
+        return F425_TRUE;                                      /* 131:0xED9FC */
+    if (t > T9CDC_UNKNOWN_25A)                                 /* 131:0xEDA01 */
+        return F425_TRUE;                                      /* 131:0xEDA07 */
+    return F425_FALSE;                                         /* 131:0xEDA09 */
+}
+
+/* ovl161 slot 5 */
+int ovl161_0xEDA0F(int x, int y, int layer)                      /* 131:0xEDA0F */
+{
+    int t;                                                     /* CX */
+
+    t = F424_GRID_WORD(x, y, layer) % F424_GRID_MODULUS_UNKNOWN_2FA; /* 131:0xEDA12 */
+    if (t == T9CDC_UNKNOWN_0A6                                 /* 131:0xEDA3D */
+        || t == T9CDC_UNKNOWN_0B1                              /* 131:0xEDA43 */
+        || t == T9CDC_UNKNOWN_0B2)                             /* 131:0xEDA49 */
+        return F425_TRUE;                                      /* 131:0xEDA4F */
+    return F425_FALSE;                                         /* 131:0xEDA54 */
+}
+
+/* ovl161 slot 7 */
+int ovl161_0xEDA5A(int x, int y, int layer)                      /* 131:0xEDA5A */
+{
+    int t;                                                     /* CX */
+
+    t = F424_GRID_WORD(x, y, layer) % F424_GRID_MODULUS_UNKNOWN_2FA; /* 131:0xEDA5D */
+    if (t == T9CDC_UNKNOWN_0A2                                 /* 131:0xEDA88 */
+        || t == T9CDC_UNKNOWN_0AC                              /* 131:0xEDA8E */
+        || t == T9CDC_UNKNOWN_0AD                              /* 131:0xEDA94 */
+        || t == T9CDC_UNKNOWN_0B4                              /* 131:0xEDA9A */
+        || t == T9CDC_UNKNOWN_0A8)                             /* 131:0xEDAA0 */
+        return F425_TRUE;                                      /* 131:0xEDAA6 */
+    return F425_FALSE;                                         /* 131:0xEDAAB */
+}
