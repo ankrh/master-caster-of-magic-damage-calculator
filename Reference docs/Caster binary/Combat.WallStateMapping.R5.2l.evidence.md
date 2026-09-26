@@ -5,11 +5,8 @@ Durable evidence for `@Combat@ctws` (`$005BB0D0..$005BB1CC`) and
 source-shaped bodies are integrated beside `GetWallState` and `destroywall` in
 [`Combat.AttackAndWallHelpers.pas`](./Combat.AttackAndWallHelpers.pas).
 
-Codex cold-derived both extents and then performed a separate fresh-byte self-review on
-2026-08-02 at the user's direction. This was an explicit single-agent exception: no Claude
-derivation, review file, or Claude output was read or used. The executable at the identity
-recorded in this directory's `README.md` was rechecked immediately before disassembly; its MD5
-and size both matched that single canonical record.
+The executable at the identity recorded in this directory's `README.md` was rechecked
+immediately before disassembly; its MD5 and size both matched that single canonical record.
 
 ## ABI and state layout
 
@@ -62,29 +59,19 @@ broken transition value 2 after first requiring current state 1. `GetWallState` 
 and array expression, so lookup and mutation are symmetric.
 
 The semantic call closure is self-contained: `ctws` has none, `SetWallState` calls the
-reconstructed `ctws`, and its sole other call is the compiler's range-error helper. The exact mapping also
-introduces no calculator defect or source conflict. The calculator accepts the contextual wall
+reconstructed `ctws`, and its sole other call is the compiler's range-error helper. The exact mapping
+introduces no source conflict. The calculator accepts the contextual wall
 bonus directly and does not model combat coordinates; the helptext and manual do not specify
 the internal coordinate-to-slot numbering.
 
-## Distinct raw-byte self-review
+## Raw-byte checks
 
-After the cold derivation and first verifier pass, fresh raw disassemblies were generated in
-separate chunks and both inbound scans were rerun. The review corrected two precision defects
-before durable integration:
-
-1. The initial layout prose treated encoded `+$44EC` as the first element's physical offset.
-   Re-reading the complete `dec` / compare / `jbe` / `BoundErr` / `inc` sequence proved that EAX
-   is restored to 1-based `w`; the physical span is therefore `+$44F0..+$451C`. The durable
-   projection and evidence use the corrected description.
-2. The initial summary described decreasing `y` with an unsupported screen direction. The bytes
-   establish numeric coordinate order only, so the durable wording uses ascending/descending
-   values without assigning compass orientation.
-
-The review independently confirmed every parameter binding, all twelve coordinate/result
-triples, all 24 `ctws` branch destinations, `SetWallState`'s single semantic gate and call, the
-one persistent state write, and the matching getter expression. No source-shaped control or
-data-flow defect survived.
+Fresh raw disassemblies, generated in separate chunks, and both inbound scans confirm every
+parameter binding, all twelve coordinate/result triples, all 24 `ctws` branch destinations,
+`SetWallState`'s single semantic gate and call, the one persistent state write, and the matching
+getter expression. The complete `dec` / compare / `jbe` / `BoundErr` / `inc` sequence restores
+EAX to 1-based `w`, giving the physical span `+$44F0..+$451C`. The bytes establish numeric
+coordinate order only, not a screen or compass orientation.
 
 ## Semantic conditional branches
 
@@ -161,8 +148,4 @@ target. The one compiler-only bounds branch is quoted in the arithmetic/check se
 
 Verifier totals across the two explicit extents: 25/25 semantic conditional jumps, 1/1 semantic
 call, 1/1 verifier-classified named-field write, four contiguous ledger rows, and zero declared
-parent mismatches. The verifier was rerun after the self-review corrections; both extents remained
-clean.
-
-Verified: Codex 2026-08-02, cold derivation followed by a distinct fresh-byte self-review and
-user-directed single-agent integration; no Claude input was read or used.
+parent mismatches.

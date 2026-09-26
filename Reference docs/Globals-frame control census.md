@@ -90,7 +90,7 @@ migration from the old per-card ticks.
   with `BLUR_ATTKR`/`BLUR_DFNDR`, and `combat.c:5305-5314` (C1) does the same through
   `blur_defender->controller_idx`.
 - **C2, W: tactical defender.** `Caster binary/Combat.ApplyAttack.pas:565-569` reads
-  `inferred_CombatGlobals[CGADEnemy][CGBlur]`. `Combat.ApplyAttack.R5.2c.evidence.md:226-241`:
+  `inferred_CombatGlobals[CGADEnemy][CGBlur]`. `Combat.ApplyAttack.R5.2c.evidence.md:222-237`:
   `CGADEnemy` returns the side opposite the side whose turn it is, the clicking unit is always on
   the active side, and the counterattack keeps the same turn. The tactical defender's army Blur
   therefore reduces every hit of the exchange, including those the counterattack deals to the

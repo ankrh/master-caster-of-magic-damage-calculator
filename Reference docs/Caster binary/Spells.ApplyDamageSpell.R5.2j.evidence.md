@@ -142,18 +142,14 @@ With the hidden result pointer at `[ebp-$18]`, the three locals read at
 The range/overflow calls to `@System@@BoundErr` and `@System@@IntOver` are
 compiler-only under the reconstruction convention and are not semantic callees.
 
-## Single-agent review record
+## Raw-byte checks
 
-Codex first completed the source-shaped derivation without reading or receiving a
-Claude derivation. A separate raw-byte pass then re-read the entire extent in three
-independent windows: `$005C1983..$005C19F3`, `$005C19EF..$005C1B10`, and
-`$005C1B10..$005C1C45`. It rechecked all branch destinations, both division idioms,
-the three damage-category offsets, both ranged-type sources, all persistent writes,
-and the `UnitDies` argument registers. No correction was required.
-
-Claude reviewed the full extent against the binary on 2026-08-03. All thirteen conditionals,
-both division idioms, all seven calls, all writes, the `damageT` layout and the `Dealdamage`
-argument order reproduced; no semantic correction was required.
+A separate raw-byte pass re-read the entire extent in three windows: `$005C1983..$005C19F3`,
+`$005C19EF..$005C1B10`, and `$005C1B10..$005C1C45`. It rechecked all branch destinations, both
+division idioms, the three damage-category offsets, both ranged-type sources, all persistent
+writes, and the `UnitDies` argument registers. A further full check against the binary
+reproduced all thirteen conditionals, both division idioms, all seven calls, all writes, the
+`damageT` layout and the `Dealdamage` argument order.
 
 The spell IDs and prose meaning were cross-checked against both shipped data sets and
 both versions' co-equal prose sources. CoM2 `SPELLS.INI` and Warlord `SPELLS.INI`

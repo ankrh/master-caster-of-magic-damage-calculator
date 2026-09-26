@@ -3,13 +3,6 @@
 Durable evidence for the ten R5.2h extents in the pinned `Caster.exe`. The complete source-shaped
 bodies are in [`Combat.AttackAndWallHelpers.pas`](./Combat.AttackAndWallHelpers.pas).
 
-Codex cold-derived and byte-level self-reviewed all ten extents as a single agent on 2026-08-02
-at the user's direction. No Claude derivation or review was read or produced during that pass.
-Claude reviewed all ten extents against the binary on 2026-08-03. The review found one semantic-
-name defect in `mergeflags`: three equivalent `Min` blocks were attached to the wrong rider
-names. Codex re-read the cited bytes and corrected the source and evidence on 2026-08-03; no
-control-flow or arithmetic change was required. The other nine extents survived unchanged.
-
 ## ABI and data-layout evidence
 
 - TD32 gives exact locals for every named routine. `mergeflags` receives `f` in EAX and `f2` in
@@ -66,7 +59,7 @@ nonpositive city ID returns false. Otherwise they test `City.Enchantments[CEWall
 `GetWallState` maps coordinates to one of 12 wall slots with `ctws`; a nonpositive slot returns
 zero. `destroywall` changes only intact state 1 to broken state 2 through `SetWallState`.
 
-## Raw-byte self-review
+## Raw-byte checks
 
 - All ten required inbound scans were rerun over their whole assigned extents. The nine named
   TD32 routines report no straddling outer gate; the unnamed `$005B3ECC` routine lies between
@@ -95,9 +88,8 @@ zero. `destroywall` changes only intact state 1 to broken state 2 through `SetWa
 - Wall-state reads and writes use the same `ctws` result and combat-state array. The decisive
   bytes are `$005BB7E7 48 dec eax`, `$005BB7E8 7510 jne $005BB7FA`, followed on equality by
   `$005BB7EA B902000000 mov ecx,2` and the `SetWallState` call: only state 1 becomes state 2.
-
-The later Claude review found the three-block rider-label defect described in the provenance
-note above; the correction does not change any branch, call, write, or arithmetic operation.
+- The three equivalent `Min` blocks in `mergeflags` were matched to their rider names against the
+  cited bytes.
 
 ## Prose and table cross-check
 

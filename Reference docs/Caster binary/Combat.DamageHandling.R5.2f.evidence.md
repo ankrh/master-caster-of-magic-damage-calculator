@@ -11,15 +11,12 @@ extents in the pinned `Caster.exe`:
 | `@Units@TopFigureDamage` | `$00596554..$005965C6` |
 | `@Combat@Dealdamage` | `$005B41C0..$005B4555` |
 
-## Provenance and review status
+## Binary checks and names
 
-Codex produced a cold derivation without reading or searching for a Claude derivation. The
-executable matched the README MD5 before disassembly. Whole-routine inbound scans found no outer
-branch straddling any assigned extent. The user requested single-agent mode, so Codex performed a
-separate raw-byte self-review on 2026-08-02 and integrated the result without a Claude derivation
-or formal cross-review. The self-review re-decoded all 23 semantic conditional jumps, all ten
-semantic calls, the two complete signed-division sequences, the death-threshold multiply, and
-every persistent write; it found no actionable defect.
+The executable matched the README MD5 before disassembly. Whole-routine inbound scans found no
+outer branch straddling any assigned extent. A separate raw-byte pass re-decoded all 23 semantic
+conditional jumps, all ten semantic calls, the two complete signed-division sequences, the
+death-threshold multiply, and every persistent write, and found no defect.
 
 TD32 supplies all five routine names and these local/parameter names: `Combatheal`'s `u`,
 `amount`, `overheal`, `isregen`, `healable`, `normal`, `irrecfigures`, and `i`; and
@@ -224,8 +221,7 @@ Verifier totals, run separately: `AddDamage` 0 branches, 0 calls, 3/3 writes;
 branches, 1/1 calls, 10/10 classified writes. All five ledgers are contiguous and all declare
 zero parent mismatches.
 
-R5.2i classified the real callees: `Min` and `HpPerFigure` are already reconstructed in R5.1c-b;
-`CanHealNaturally` and `DeadFigures` are calculator-relevant and were subsequently reconstructed
-in R5.2k's [`Combat.CallClosureHelpers.pas`](./Combat.CallClosureHelpers.pas), with durable proof
-in [`Combat.CallClosureHelpers.R5.2k.evidence.md`](./Combat.CallClosureHelpers.R5.2k.evidence.md).
+Of the real callees, `Min` and `HpPerFigure` are reconstructed in R5.1c-b, and
+`CanHealNaturally` and `DeadFigures` in R5.2k's [`Combat.CallClosureHelpers.pas`](./Combat.CallClosureHelpers.pas),
+with evidence in [`Combat.CallClosureHelpers.R5.2k.evidence.md`](./Combat.CallClosureHelpers.R5.2k.evidence.md).
 `LivingFigures` is reconstructed here.

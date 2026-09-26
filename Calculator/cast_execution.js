@@ -2517,7 +2517,7 @@ function modernC04Evidence(version) {
 // What keeps a stated Chaos Channels mark off the native path: a predicate the calculator cannot
 // settle, not a refusal the engine makes (those are the handler's admission).
 // - Warlord Apotheosis beside any mark. [229]'s admission reads nothing Chaos Channels writes
-//   (`F368.evidence.md`:244-250), and its `RemoveNormalUniteffects` clears the three overland CC
+//   (`F368.evidence.md`:240-244), and its `RemoveNormalUniteffects` clears the three overland CC
 //   flags (`F276-source.evidence.md`, $5C4403/$5C442F/$5C445B). But Warlord's OLSpell
 //   `SChaosChannels` arm (`OLSpell.CAS!NOTCHAOSCHANNELS!`, the block ending at that label) may first copy each overland flag into the
 //   permanent generic layer, which that clear does not touch. CLAUDE.md's ruling makes
@@ -5107,7 +5107,7 @@ function buildUnitCastProgram(version) {
     // qualified reader that tells the two layers apart is Apotheosis's overland clear, and a
     // Warlord card marking Apotheosis beside Chaos Channels is refused by `modernC04Refusals`.
     // On base CoM2 the Destiny pair is native: [229] admits a Chaos-Channelled unit (its reads,
-    // `F368.evidence.md`:244-250, are none the helper writes), then its `RemoveNormalUniteffects`
+    // `F368.evidence.md`:240-244, are none the helper writes), then its `RemoveNormalUniteffects`
     // clears the overland CC flag; in the other order spell 93 refuses Destiny's permanent
     // Fantastic. Either order ends with no Chaos Channels outcome.
     for (const key of C04M_CC_KEYS) {

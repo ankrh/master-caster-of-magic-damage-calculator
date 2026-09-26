@@ -13,13 +13,11 @@ TD32 extents in the pinned `Caster.exe`:
 | `@Combat@RangedPenalty` | `$005B1800..$005B1927` |
 | `@Combat@CombatDistanceUnit` | `$005BB234..$005BB2FE` |
 
-## Provenance and review status
+## Binary checks and names
 
-Codex produced a cold derivation without reading or searching for a Claude derivation. The
-executable matched MD5 `540c22dbd701fb2caa95bd3ecccd9447` before disassembly. Each whole-routine
-inbound scan found no outer branch straddling its assigned extent. Claude was unavailable, so the
-user directed integration after Codex performed a separate raw-byte self-review on 2026-08-02.
-That review re-decoded all 58 semantic jumps and found no actionable defect.
+The executable matched MD5 `540c22dbd701fb2caa95bd3ecccd9447` before disassembly. Each
+whole-routine inbound scan found no outer branch straddling its assigned extent. A separate
+raw-byte pass re-decoded all 58 semantic jumps and found no defect.
 
 TD32 supplies all seven names and the local names used in the reconstruction. Delphi register
 convention places the first three scalar/pointer arguments in EAX, EDX and ECX; later arguments
@@ -261,9 +259,8 @@ Each assigned extent is one contiguous reconstructed row.
 - state writes omitted: 0
 - declared parent mismatches: 0
 
-R5.2i classified `HasGlobalEnchantment` and `CombatDistance` as calculator-relevant. R5.2k
-subsequently reconstructed both complete callees in
-[`Combat.CallClosureHelpers.pas`](./Combat.CallClosureHelpers.pas), with durable proof in
+The complete callees `HasGlobalEnchantment` and `CombatDistance` are reconstructed in
+[`Combat.CallClosureHelpers.pas`](./Combat.CallClosureHelpers.pas), with evidence in
 [`Combat.CallClosureHelpers.R5.2k.evidence.md`](./Combat.CallClosureHelpers.R5.2k.evidence.md).
 
 Verifier totals, run separately: `GetEffectiveResistance` 12/12 branches, 0 calls, 0 writes;

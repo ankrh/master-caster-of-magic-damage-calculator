@@ -12,19 +12,16 @@ complete TD32 extents in the pinned `Caster.exe`:
 | `@Combat@CGADEnemy` | `$005BD25C..$005BD284` |
 | `@Game@CanHealNaturally` | `$005ECB4C..$005ECBC4` |
 
-## Provenance and review status
+## Binary checks and names
 
 The executable's size and MD5 matched the identity in this directory's README
-immediately before disassembly. Codex produced the derivation cold without
-reading, searching for, or receiving a Claude derivation or review. Whole-routine
-inbound scans found no straddling outer branch for any extent. At the user's
-direction, Codex then performed a separate uncollapsed raw-byte self-review on
-2026-08-02 and integrated without Claude input or a formal cross-review.
+immediately before disassembly. Whole-routine inbound scans found no straddling
+outer branch for any extent.
 
-The second pass decoded the routines in reverse order, rechecked every branch
-destination, field layer, call target, result store and arithmetic sequence, and
-found no reconstruction or completeness correction. It specifically confirmed
-that `CanHealNaturally` always performs the race check after the `nohealing`
+A separate uncollapsed raw-byte pass decoded the routines in reverse order,
+rechecked every branch destination, field layer, call target, result store and
+arithmetic sequence, and found no reconstruction or completeness correction. It
+confirms that `CanHealNaturally` always performs the race check after the `nohealing`
 check, and that the neutral-player fast path in `HasGlobalEnchantment` bypasses
 both wizard and global-enchantment range checks.
 
@@ -232,8 +229,3 @@ Verifier totals, run separately: `HasGlobalEnchantment` 1/1 branches, 0 calls,
 `CombatDistance` 1/1, 0, 0; `CGADEnemy` 1/1, 0, 0; and
 `CanHealNaturally` 2/2, 0, 0. All six ledgers are contiguous and all declare
 zero parent mismatches.
-
-R5.2k closes the six R5.2i call-closure gaps. The exact `CGADEnemy` body supports
-existing defect F24; the exact natural-healing predicate completes the callee
-detail needed by F28. The newly proved Teleporting/Merging Wall-of-Fire exclusion
-is tracked as F40.

@@ -1,6 +1,6 @@
 # `@Units@RecalculateUnits` R5.1c-a completion evidence
 
-This is the durable evidence companion for the merged R5.1c-a reconstruction in
+This is the durable evidence companion for the R5.1c-a reconstruction in
 `Units.RecalculateUnits.pas`. It covers these assigned half-open extents:
 
 - `@Units@RecalculateUnits`: `$005A65DC..$005A681C`
@@ -8,9 +8,7 @@ This is the durable evidence companion for the merged R5.1c-a reconstruction in
 - `@Map@unitonoverlandtile`: `$005D8CA0..$005D8D07`
 - `@Units@Ismagicalranged`: `$005963F4..$00596440`
 
-The binary identity remains solely in `README.md`. Provenance: Claude 2026-08-02 and
-Codex 2026-08-02, independently derived; both cross-reviews resolved against quoted
-instruction bytes with no surviving disagreement; merged by Codex 2026-08-02.
+The binary identity is in `README.md`. The derivations have no disagreement.
 
 ## Entry and enclosing gates
 

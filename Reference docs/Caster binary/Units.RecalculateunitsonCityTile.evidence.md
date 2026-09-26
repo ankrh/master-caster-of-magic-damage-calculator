@@ -1,8 +1,7 @@
 # Units.RecalculateunitsonCityTile wrapper verification evidence
 
 This companion covers `@Units@RecalculateunitsonCityTile`,
-`$005A8C6C..$005A8D02`, included in R5.1a. Provenance: Codex 2026-08-02,
-single-agent audit against the md5-pinned executable.
+`$005A8C6C..$005A8D02`, included in R5.1a. It was audited against the md5-pinned executable.
 
 The three repeated `dec; cmp $3E7; jbe` and `imul $F7; jno` sequences are
 compiler range/overflow guards and record-address calculations. The semantic

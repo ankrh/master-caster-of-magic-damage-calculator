@@ -821,7 +821,7 @@ definePresets({
   },
 
   ccFireBreathClearedByDestinyCoM2: {
-    desc: 'C04.M, base CoM2. Chaos Channels [93] leads the overland requests, so its Breath outcome is stored first (`OverlandEnchantmentFlags[EncCCBreath]`, F346 $005C431A). Destiny [229] still admits the unit: its admission reads owner, permanent Fantastic, hero, Create Outpost and its own base flag (F368.evidence.md:244-250), none of which the helper writes. Its `RemoveNormalUniteffects` then clears EncCCBreath (F276-source.evidence.md:93, $5C4403), so the unit ends as Destiny alone: no breath, Life realm, and Warp Reality charges its -20%: melee 1 doubled to 2 at 10% = 0.2. Without the clear the Chaos breath would survive and the pair deal 1.403.',
+    desc: 'C04.M, base CoM2. Chaos Channels [93] leads the overland requests, so its Breath outcome is stored first (`OverlandEnchantmentFlags[EncCCBreath]`, F346 $005C431A). Destiny [229] still admits the unit: its admission reads owner, permanent Fantastic, hero, Create Outpost and its own base flag (F368.evidence.md:240-244), none of which the helper writes. Its `RemoveNormalUniteffects` then clears EncCCBreath (F276-source.evidence.md:87, $5C4403), so the unit ends as Destiny alone: no breath, Life realm, and Warp Reality charges its -20%: melee 1 doubled to 2 at 10% = 0.2. Without the clear the Chaos breath would survive and the pair deal 1.403.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hp:10, abilities: { destiny: true, ccFireBreath: true } },
     b: { race: 'Barbarian', hp:10, abilities: { fireImmunity: true } },
@@ -829,7 +829,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.200, sdDmgToB: 0.424 },
   },
   ccDefenseClearedByDestinyCoM2: {
-    desc: 'C04.M, base CoM2. As ccFireBreathClearedByDestinyCoM2 for the Defense outcome: Destiny admits the Chaos-Channelled unit and its `RemoveNormalUniteffects` clears EncCCArmor (F276-source.evidence.md:95, $5C445B), so the unit is not Chaos and Warp Reality charges -20%: melee 2 at 10% = 0.2. Without the clear the unit stays Chaos, exempt, 0.6.',
+    desc: 'C04.M, base CoM2. As ccFireBreathClearedByDestinyCoM2 for the Defense outcome: Destiny admits the Chaos-Channelled unit and its `RemoveNormalUniteffects` clears EncCCArmor (F276-source.evidence.md:89, $5C445B), so the unit is not Chaos and Warp Reality charges -20%: melee 2 at 10% = 0.2. Without the clear the unit stays Chaos, exempt, 0.6.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hp:10, abilities: { destiny: true, ccDefense: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -837,7 +837,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.200, sdDmgToB: 0.424 },
   },
   ccFlightClearedByDestinyCoM2: {
-    desc: 'C04.M, base CoM2. As ccFireBreathClearedByDestinyCoM2 for the Flight outcome: Destiny’s `RemoveNormalUniteffects` clears EncCCFlight (F276-source.evidence.md:94, $5C442F), so Warp Reality charges -20%: melee 2 at 10% = 0.2. Without the clear the unit stays Chaos, exempt, 0.6.',
+    desc: 'C04.M, base CoM2. As ccFireBreathClearedByDestinyCoM2 for the Flight outcome: Destiny’s `RemoveNormalUniteffects` clears EncCCFlight (F276-source.evidence.md:88, $5C442F), so Warp Reality charges -20%: melee 2 at 10% = 0.2. Without the clear the unit stays Chaos, exempt, 0.6.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hp:10, abilities: { destiny: true, ccFlight: true } },
     b: { race: 'Barbarian', hp:10 },

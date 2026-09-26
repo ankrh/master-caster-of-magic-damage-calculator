@@ -1,15 +1,9 @@
-# R5.1b merged verification evidence
+# R5.1b verification evidence
 
 This durable companion supports the canonical source body in
 `Units.RecalculateUnits.pas` for `@Units@RecalculateUnits`,
-`$0059A02C..$005A65B2`. It was promoted from the corrected Codex derivation
-after the Claude/Codex review round closed with no surviving disagreements.
-Claude's additional mechanic-level explanations are merged into
-`CoM2 binary - unit recalculation.md`.
-
-Provenance: Claude 2026-08-01; Codex 2026-08-01, independent from the shared
-thirteen-anchor spine already present in the reconstruction placeholder; cross-review and
-independent address verification completed 2026-08-02.
+`$0059A02C..$005A65B2`. The derivations have no disagreement. Further mechanic-level
+explanations are in `CoM2 binary - unit recalculation.md`.
 
 ## Branch-target and arithmetic evidence
 
@@ -542,8 +536,7 @@ Range/overflow guard calls and their branches are excluded under the reconstruct
 
 ## Coverage ledger
 
-The assigned extent is now fully represented. Reaching `$005A65B2` in the withdrawn survey did
-not reconstruct the omitted bodies; the replacement above does.
+The assigned extent is fully represented.
 
 | Row | Start | End | Within | Disposition | Reconstruction location |
 |---:|---|---|---:|---|---|

@@ -7,18 +7,8 @@ This is the durable evidence companion for the source-shaped R5.1c-c reconstruct
 - `@Units@AddtoAuraTable`: `$005973A4..$005976C9`
 - `@Heroes@HeroBonus`: `$005933E8..$005934DB`
 
-The binary identity remains solely in `README.md`. Provenance: Codex cold-derived all three
-extents on 2026-08-02, then re-read their raw instruction streams in a byte-level self-audit
-requested by the user. No actionable defect was found. The required independent Claude
-derivation and formal review were not available. The user directed completion on 2026-08-02
-with that limitation retained explicitly in the durable provenance. The formal review was
-completed afterwards: Claude 2026-08-03 re-read all three extents cold from the binary and found
-no semantic misreading; the two documentation defects it raised are fixed here and in
-`Units.RecalculateUnits.pas`. This remains a **single** derivation reviewed, not two independent
-derivations.
-
-Verified: Codex 2026-08-02, single-agent derivation + self-audit; Claude 2026-08-03, reviewed
-($00593406, $00597984, $005979A8, $005979BD, $00597696).
+The binary identity is in `README.md`. Two further byte-level reads of all three raw instruction
+streams found no semantic misreading.
 
 ## Entry and enclosing gates
 

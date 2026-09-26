@@ -4,9 +4,6 @@ Durable evidence for `@Combat@PerformRangedAttack` (`$005B3338..$005B35A2`) and
 `@Combat@PerformMeleeAttack` (`$005B35A4..$005B3ECB`) in the pinned `Caster.exe`. The complete
 source-shaped body is in [`Combat.PerformAttacks.pas`](./Combat.PerformAttacks.pas).
 
-Codex derived and byte-level self-reviewed both extents as a single agent on 2026-08-02 at the
-user's direction. No Claude derivation or review was read or produced.
-
 ## ABI and field evidence
 
 - TD32 names the two procedures and locals: ranged `dam`, `i`, `j`, `au`, `du`; melee `dam`,
@@ -46,7 +43,7 @@ deals whatever the three slots hold in the order main, counter, Haste. Each
 `ApplyAttack` call performs its own Cause Fear rolls, so Hasted melee strikes do not share one
 fear sample.
 
-## Byte-level self-review
+## Byte-level checks
 
 - Both required whole-routine inbound scans reported no straddling outer branch over either
   assigned extent.
@@ -64,7 +61,7 @@ fear sample.
   suppression use `BaseUnits` at their observed sites. The second-attack odd-movement debit is
   the base-record write `$005B3DAC 66898491921CAC01`.
 
-No reconstruction defect survived the raw-byte audit.
+The raw-byte audit found no reconstruction defect.
 
 ## Prose cross-check
 

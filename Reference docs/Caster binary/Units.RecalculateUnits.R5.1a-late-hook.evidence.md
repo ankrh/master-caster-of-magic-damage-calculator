@@ -1,8 +1,7 @@
 # R5.1a late UnitCalc-hook verification evidence
 
 This companion covers `@Units@RecalculateUnits`, `$005A65B2..$005A65DC`,
-the late `UnitCalc` hook included in R5.1a. Provenance: Codex 2026-08-02,
-single-agent audit against the md5-pinned executable.
+the late `UnitCalc` hook included in R5.1a. It was audited against the md5-pinned executable.
 
 The whole-routine inbound scan shows that this hook remains inside the first
 filtered unit pass. The unit-count branch at `$0059996D` can skip to `$005A6822`,

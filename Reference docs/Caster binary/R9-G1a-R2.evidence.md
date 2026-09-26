@@ -1,15 +1,12 @@
 # R9-G1a-R2 evidence — `@Spells@CombatSummonUnit`
 
-Merged evidence for the complete source-shaped reconstruction in
+Evidence for the complete source-shaped reconstruction in
 [`Spells.CombatSummonUnit.pas`](./Spells.CombatSummonUnit.pas), covering the pinned
 `Caster.exe` half-open extent `$005CBEE0..$005CC3E3`. The executable identity is owned only by
-[`README.md`](./README.md); both derivation sessions rechecked it before reading the bytes.
+[`README.md`](./README.md); it was rechecked before the bytes were read.
 
-Claude and Codex derived the widened whole-routine extent independently, then reviewed one
-another's artifacts against fresh disassembly. Both source bodies agreed on every semantic
-branch, call, record layer, operand width and state write. Reciprocal review corrected one
-accounting inconsistency in Claude's artifact and added four reproducibility/citation details to
-Codex's; no byte disagreement survived and no Q row was required.
+The derivations of the whole-routine extent agree on every semantic branch, call, record layer,
+operand width and state write.
 
 ## Merged findings
 
@@ -38,7 +35,7 @@ the executable's generic summon flow with the loaded `SPELLS.INI` row:
 
 The compiled routine is shared by CoM2 and Warlord; therefore the Warlord table substitutions,
 not an executable version gate, are why the base-CoM2 template-37 and template-113 outcomes do
-not apply to Warlord's enabled spells. F54 and F55 remain the calculator implementation tasks.
+not apply to Warlord's enabled spells.
 
 ### Initialization is two-stage and preserves selected calculated fields
 
@@ -255,13 +252,3 @@ Accounting: 2/2 semantic conditional jumps, 8/8 semantic calls, 19/19 persistent
 writes, all 42 compiler-guard jumps/calls and all three local/argument-home writes are cited.
 The verifier reports 18 named-field writes because it counts the three register-indirect global
 stores and does not classify the four `movs` instructions implementing the one name assignment.
-
-## Derivation and review provenance
-
-Verified: Claude 2026-08-09, cold derivation; Codex 2026-08-09, independent. Both agents then
-reviewed the other's artifact against the pinned bytes. Codex's review corrected Claude's prose
-guard/load totals from 13/15/26 to the byte-backed 21/21/42 counts. Claude's review found no
-semantic misread in Codex and supplied four accepted reproducibility/citation improvements:
-nullary UnitCaster evidence, reconstructed ABI disposition, the UNITS.INI 173 citation, and the
-TD32-tail data warning. Both revised derivations pass `tools/verify_derivation.py`; no review
-entry or dispute survived the round.

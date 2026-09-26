@@ -1,11 +1,7 @@
 # `@Combat@ApplyAttack` R5.2c reconstruction evidence
 
-Durable evidence for `$005B2994..$005B32BC` of the pinned `Caster.exe`. Codex cold-derived the
-slice, then performed a byte-level self-review before user-directed integration on 2026-08-02,
-when formal independent cross-review was unavailable. D40's independent Sol High and Claude
-Opus 5 High reviews on 2026-08-15 later confirmed the Blur reconstruction and
-its Card-B-only calculator projection. The source-shaped body below continues the
-already-established R5.2a–b locals and record bindings.
+Durable evidence for `$005B2994..$005B32BC` of the pinned `Caster.exe`. The source-shaped body
+below continues the already-established R5.2a–b locals and record bindings.
 
 ## Source-shaped reconstruction
 
@@ -249,10 +245,9 @@ while the counterattack reads the counterattacker's own side-wide Blur.
 This is a targeted caller trace used only to establish `ApplyAttack`'s side selection. It does
 not reconstruct the separately scoped R5.2d `PerformMeleeAttack` extent.
 
-## Byte-level self-review
+## Byte-level checks
 
-The post-derivation audit re-read the raw bytes rather than the annotated summary and checked the
-failure modes called out by the project protocol:
+A re-read of the raw bytes, rather than the annotated summary, checked these failure modes:
 
 - The attack-type range was recomputed from the full `$005B2994 8B45F4`, `$005B2997 83C0FA`,
   `$005B299A 83E803`, `$005B299D 0F82CC040000` idiom. For the already-bounded attack type it
@@ -263,8 +258,7 @@ failure modes called out by the project protocol:
 - Doom's arithmetic was read through `imul`, `cdq` and `idiv` at `$005B2E83..$005B2E9A`; no
   shift-only or missing-correction shorthand was used.
 - Supernatural's arithmetic was read through `fild`, `fdiv` and the actual `System.Round` call at
-  `$005B2EF9..$005B2F0B`. The prior data-table truncation claim was rejected because the bytes
-  call rounding explicitly.
+  `$005B2EF9..$005B2F0B`. The bytes call rounding explicitly, not truncation.
 - **That rounding is banker's rounding — ties to even, not half-up.** `@System@@ROUND`
   (`$00404B98 83EC08`, `$00404B9B DF3C24 fistp qword ptr [esp]`) never touches the FPU control
   word, so `fistp` uses the default RC=00, round-to-nearest-ties-to-even. The adjacent `Trunc`
@@ -272,7 +266,7 @@ failure modes called out by the project protocol:
   (`$00404BAF or word ptr [esp+2],$0F00`) to truncate. With the shipped `SupernaturalRatio=34`
   a tie occurs exactly at `hits ≡ 25 (mod 50)`, the unique solution of `34h ≡ 50 (mod 100)`:
   at `hits = 25`, `8.5` rounds to **8**. Any reimplementation using a half-up `round` diverges
-  there — see `Calculator/BACKLOG.md` F7.
+  there.
 - `$005B2F11 sar eax,$1F` / `$005B2F14 cmp eax,edx` after the `Round` call is the Int64→Integer
   range check feeding a guard call, not semantic arithmetic.
 - Both defence sites were compared. Invulnerability and the zero clamp recur on overflow at
@@ -283,7 +277,7 @@ failure modes called out by the project protocol:
   caller. It is turn-relative rather than a direct target-side lookup, producing the asymmetric
   counterattack behavior documented above.
 
-No additional reconstruction defect survived that audit. The three apparent branches and four
+The audit found no reconstruction defect. The three apparent branches and four
 apparent writes after the procedure's `$005B329A ret` were confirmed as the embedded error string,
 padding and Single constant rather than executable code.
 

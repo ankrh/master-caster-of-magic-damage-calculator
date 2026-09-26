@@ -5,9 +5,6 @@ Durable evidence for the `Combat.AmplifiedDamage.pas` reconstruction of pinned
 identity is owned by [`README.md`](./README.md); its byte size and MD5 were rechecked immediately
 before derivation and matched that record exactly. TD32 supplies the routine and local names.
 
-This was a user-directed **single-agent, no-Claude** derivation. Codex did not read or receive any
-Claude derivation or review artifact.
-
 ## Reconstructed body and exact predicate
 
 ```pascal
@@ -124,21 +121,15 @@ more damage after successfully dealing damage and that copies do not stack. Warl
 states the same behavior; its manual records changes to Amplifier's item cost/book requirement
 and no contradictory combat behavior. The executable tightens “friendly” to the owner comparison
 above for this damage caller and confirms the non-stacking Boolean. Healing is not inferred from
-this function; the sibling healing-side routine was outside R5.2m's assigned extent.
+this function; the sibling healing-side routine is outside this extent.
 
-## Separate raw-byte self-review
+## Raw-byte checks
 
-After the cold derivation was complete, Codex generated fresh Capstone disassembly directly from
-the pinned bytes in three windows: `$005BEB28..$005BEB85`, `$005BEB85..$005BEC17`, and
-`$005BEC17..$005BEC6F`. The second pass rechecked all branch targets and their first
-instructions, the call displacement, off-combat exit, five full checked-index sequences,
-base/current record selection, both owner operands, loop trip count, every local/result write,
-and the exclusive end.
-
-Self-review correction count: **0**. No unresolved or disputed instruction remains.
-
-Verified: Codex 2026-08-02, cold derivation plus separate raw-byte self-review. The user directed
-single-agent integration without Claude input; no Claude derivation or review was read or used.
+A second pass over fresh Capstone disassembly of the pinned bytes, in three windows
+(`$005BEB28..$005BEB85`, `$005BEB85..$005BEC17` and `$005BEC17..$005BEC6F`), rechecked all
+branch targets and their first instructions, the call displacement, off-combat exit, five full
+checked-index sequences, base/current record selection, both owner operands, loop trip count,
+every local/result write, and the exclusive end. No unresolved or disputed instruction remains.
 
 ## Coverage ledger
 

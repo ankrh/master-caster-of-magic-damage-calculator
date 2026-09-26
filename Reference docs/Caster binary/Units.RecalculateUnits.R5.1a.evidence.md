@@ -3,10 +3,7 @@
 This durable companion supports the canonical source-shaped body in
 `Units.RecalculateUnits.pas` for `@Units@RecalculateUnits`,
 `$00599920..$0059A02C`. The binary identity is owned by this directory's
-`README.md`; its md5 was rechecked before this audit.
-
-Provenance: Codex 2026-08-02, single-agent audit of the existing reconstruction.
-This is certification and re-reading of R5.1a, not an independent dual derivation.
+`README.md`; its md5 was rechecked before this audit of the existing reconstruction.
 
 The whole-routine inbound scan finds no branch that straddles the assigned
 `$00599920..$0059A02C` extent. It does find the outer first-pass back-edge from

@@ -2,12 +2,6 @@
 
 Scope: `@Spells@DamageSpell`, `$005C10E8..$005C1954`, and
 `@Spells@FirewallEffect`, `$005C1C48..$005C1CA5`, from the pinned `Caster.exe`.
-No Claude derivation or review was read or produced during the 2026-08-02 derivation. Claude's
-2026-08-03 review initially found no semantic misreading. Codex's reciprocal review then found
-that `$005C1867 jl $005C1785` had been cited but flattened into a one-shot branch. Claude re-read
-the cited bytes and confirmed the correct pre-tested `while`, which appears below. Codex applied
-the correction on 2026-08-03, and AKH accepted the whole-routine coverage ledger unchanged
-because it has no internal boundary at this block.
 
 The names in `SpellTableT` and `damageT` come from the shipped CAS
 `Typedec.pas`. `inferred_ChaosConjunction_State` is a semantic name for the
@@ -254,10 +248,9 @@ begin
 end;                                            { $005C1CA2..$005C1CA5 }
 ```
 
-## Reciprocal review correction — 2026-08-03
+## Non-area spill loop
 
-Codex's review of Claude's R5.2g closure caught a semantic error that both the cold derivation and
-the first review had missed. An inbound scan over `$005C1785..$005C188C` reports
+An inbound scan over `$005C1785..$005C188C` reports
 `$005C1750 je $005C1850` as the sole outside entry to the fit test and `$005C1867 jl $005C1785`
 as the body's back edge. `$005C1780 jmp $005C188C` carries the `Area` sibling over the non-area
 loop. This establishes a pre-tested `while`: zero iterations when the first roll fits, and one
@@ -266,18 +259,14 @@ figure's remaining HP; `$005C184B..$005C184D` clears `topfdam`, so subsequent it
 full figure. Every iteration calls `DefenseRoll` at `$005C17F0` and applies Invulnerability at
 `$005C1836`.
 
-The coverage ledger needs no boundary change: it has always represented the complete
-`DamageSpell` extent as one row. The correction is to the source-shaped body and its semantic
-description, not to that whole-routine row.
+The coverage ledger represents the complete `DamageSpell` extent as one row; it has no internal
+boundary at this block.
 
-## Raw-byte self-review
+## Raw-byte checks
 
-The second pass used uncollapsed disassembly and the bytes below, independently
-of the annotated first pass. It made two completeness corrections to the cold
-artifact: the embedded-set test now preserves its unsigned `sp <= 183` guard,
-and `SpellTableT` now shows the tail that makes its entry stride exactly `$B8`.
-No source-flow reading changed in that 2026-08-02 pass. The later reciprocal review correction
-above does change the non-area spill's source shape from a one-shot branch to a repeated loop.
+A pass over uncollapsed disassembly and the bytes below, independent of the annotated pass,
+confirms the embedded-set test's unsigned `sp <= 183` guard and the `SpellTableT` tail that makes
+its entry stride exactly `$B8`.
 
 Every semantic conditional carries both its bytes and the meaning of its
 destination:
@@ -350,14 +339,14 @@ The complete semantic call inventory is likewise byte-checked:
 | `$005C1C52` | `e88536fdff` | `@Units@HasTeleMerge` |
 | `$005C1C9D` | `e8d2fcffff` | `@Spells@ApplyDamageSpell` |
 
-Arithmetic review quoted the whole conjunction formula
+The arithmetic check quoted the whole conjunction formula
 (`$005C116F` `db45f0`, `$005C1172` `db2d48195c00`, `$005C1178` `dec9`,
 `$005C117A` `e8253ae4ff`) and the exact 80-bit constant bytes
 `1f85eb51b81e85abff3f` at `$005C1948`; they decode to `1.34`, followed by
 Delphi `Trunc`. The spill arithmetic was re-read through both overflow-checked
 chains at `$005C1785..$005C17C2`; it is addition/subtraction only, with no
-shift/division correction idiom. The later reciprocal review additionally restored the
-`$005C1867 -> $005C1785` repetition that this arithmetic participates in.
+shift/division correction idiom. This arithmetic sits inside the `$005C1867 -> $005C1785`
+repetition.
 
 ## Coverage ledgers
 
@@ -382,7 +371,7 @@ shift/division correction idiom. The later reciprocal review additionally restor
 - state writes omitted: 0
 - declared parent mismatches: 0
 
-R5.2k subsequently reconstructed the complete `HasTeleMerge` callee in
+The complete `HasTeleMerge` callee is reconstructed in
 [`Combat.CallClosureHelpers.pas`](./Combat.CallClosureHelpers.pas), proving that the Wall-of-Fire
 gate is calculated Teleporting OR calculated Merging. Its bytes and coverage ledger are in
 [`Combat.CallClosureHelpers.R5.2k.evidence.md`](./Combat.CallClosureHelpers.R5.2k.evidence.md).

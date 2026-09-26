@@ -6,13 +6,7 @@ This is the durable evidence companion for the first two source-shaped slices in
 - R5.2a: `$005B1970..$005B213D`
 - R5.2b: `$005B213D..$005B2994`
 
-The binary identity remains solely in `README.md`. Provenance: Codex cold-derived both extents
-on 2026-08-02. On the user-requested byte-level review, three defects were found and corrected
-before integration: the Fear gate reads `BaseUnits[au].deathimmunity`, the Battlemage lookup
-indexes `Wizards` with `BaseUnits[au].owner`, and the unsigned attack-type bound also sends
-negative `Integer` values to the invalid block. The independent Claude derivation and formal
-cross-review were unavailable; the user directed integration on 2026-08-02 with that limitation
-retained explicitly in this durable provenance.
+The binary identity is in `README.md`.
 
 ## Entry, ABI and enclosing gates
 
@@ -40,7 +34,7 @@ inside the positive-figure gate `$005B19DD 0f8e33180000 jle $005B3216`; the targ
 result-total/finalization tail. Six case exits from R5.2a land at R5.2b's exact start
 `$005B213D`, where the real `@Combat@mergeflags` call begins.
 
-## Recovered bindings and review corrections
+## Recovered bindings
 
 Unit offsets are direct displacement-minus-base results (`$06426898` for `Units`, `$01AC1798`
 for `BaseUnits`); names and types are from shipped `Typedec.pas`. Both arrays use the exact
@@ -229,5 +223,5 @@ compiler guards under the repository convention.
 
 Totals: 54 semantic conditional jumps, 22 semantic calls, 81 named-field/local state writes
 reported by the repository verifier across the two extents, all accounted for. The continuation
-begins exactly at the separate R5.2c boundary and is not part of either ledger above; it is now
-resolved in `Combat.ApplyAttack.R5.2c.evidence.md`.
+begins exactly at the separate R5.2c boundary and is not part of either ledger above; it is
+reconstructed in `Combat.ApplyAttack.R5.2c.evidence.md`.

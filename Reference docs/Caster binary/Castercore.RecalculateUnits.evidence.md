@@ -1,8 +1,7 @@
 # Castercore.RecalculateUnits wrapper verification evidence
 
 This companion covers `@Castercore@RecalculateUnits`,
-`$00648718..$0064873F`, included in R5.1a. Provenance: Codex 2026-08-02,
-single-agent audit against the md5-pinned executable.
+`$00648718..$0064873F`, included in R5.1a. It was audited against the md5-pinned executable.
 
 The wrapper spills its four incoming arguments, pushes stack argument `tay`,
 reloads ECX=`tax`, EDX=`tap`, AL=`com`, and performs

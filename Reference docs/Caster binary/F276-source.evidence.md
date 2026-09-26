@@ -5,9 +5,7 @@ level, then calls `RecalculateUnits(False, plane, x, y)` before rejoining the sh
 continuation. That is an additional invocation before the generic local recalculation;
 it cannot be replaced by Sanctify's schedule without accounting for the extra call.
 
-Method B, 2026-09-13: independent Sol and Opus derivations, reciprocal reviews, fresh
-revisions, then coordinator merge. Both revised outputs agree on the writes, call setup
-and rejoin.
+The derivations agree on the writes, call setup and rejoin.
 
 ## Binary and extent
 
@@ -22,11 +20,11 @@ MD5 `540c22dbd701fb2caa95bd3ecccd9447`.
 | `$5C4E57..$5C4F12` | 46 | Slot229 head/body and next dispatch head |
 | `$5C4328..$5C459C` | 161 | TD32 `@Spells@RemoveNormalUniteffects` |
 
-Initial and final total: 207 instructions; no expansion after the common packet.
+Total: 207 instructions.
 The packet held raw Capstone x86-32 disassembly of both ranges (VA minus image base 0x400000
 gives the file offset); regenerate a range with
 `python tools/scan_caster_binary.py dis <binary> <VA> <length>`.
-`RecalculateUnits` is an existing reconstruction, not rederived by these agents.
+`RecalculateUnits` is an existing reconstruction, not rederived here.
 
 ## Address-backed reconstruction
 
@@ -103,10 +101,10 @@ returning-helper or aliasing paths retain the raw memory/register semantics abov
 Besides these fourteen target stores, the local MOV and PUSH/CALL stack writes are real
 machine writes; they are not modelled unit fields.
 
-## Coordinator mapping and schedule composition
+## Field mapping and schedule composition
 
-The agents derived raw addresses. The field names in the table are the coordinator's
-join against `tools/caster_record_layout.py` and
+The field names in the table come from a join of the raw addresses against
+`tools/caster_record_layout.py` and
 [Units.RecalculateUnits.pas](Units.RecalculateUnits.pas): BaseUnits displacement
 `$1AC1798`, stride `$784`, Overland flags at `$56D`, level at `$4FD`, experience at `$4FE`.
 Both versioned `MASTER.CAS` files bind the twelve indexes to the names above.
@@ -121,11 +119,10 @@ valid runtime storage/target stability, not a claim about arbitrary helper-retur
 [F250.2's continuation](F250.2.truesight-continuation.reconstruction.md) already supplies
 `$5C4FA2..$5C503C`: slot229 skips the slot168 body and reaches the additional generic local
 recalculation at `$5C5032`, followed by the overland script/tail. The separately recovered
-CheckForDrowning recalculation follows that tail; reuse the
-[F273.1f cleanup boundary](F273.1f.evidence.md) when modelling it.
-Do not collapse the two pre-script calls merely because their arguments match: each runs
+CheckForDrowning recalculation follows that tail; see the
+[F273.1f cleanup boundary](F273.1f.evidence.md).
+The two pre-script calls are distinct even when their arguments match: each runs
 against the persistent/calculated state left by its predecessor.
 
-This source closes the previously excluded slot229 continuation extent. It does not
-qualify full prior-cast dependencies, unrelated script grants, heroes, world-state paths
-or arbitrary ongoing games; F276's implementation must establish its own bounded closure.
+This source does not qualify full prior-cast dependencies, unrelated script grants, heroes,
+world-state paths or arbitrary ongoing games.

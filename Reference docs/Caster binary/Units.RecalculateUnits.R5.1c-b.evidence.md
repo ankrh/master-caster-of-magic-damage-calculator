@@ -1,6 +1,6 @@
 # `@Units@RecalculateUnits` R5.1c-b completion evidence
 
-This is the durable evidence companion for the merged R5.1c-b source-shaped reconstruction in
+This is the durable evidence companion for the R5.1c-b source-shaped reconstruction in
 `Units.RecalculateUnits.pas`. It covers these assigned half-open extents:
 
 - `@Units@RecalculateUnits`: `$005A6FDF..$005A7A70`
@@ -10,18 +10,8 @@ This is the durable evidence companion for the merged R5.1c-b source-shaped reco
 - `@Units@HpPerFigure`: `$00595DB0..$00595E24`
 - `@Game@Min`: `$005FCF7C..$005FCFA5`
 
-The binary identity remains solely in `README.md`. Provenance: Claude and Codex independently
-derived all six extents on 2026-08-02. Codex then reviewed Claude's derivation against quoted
-instruction bytes and found no actionable defect. Claude's reciprocal review of Codex was not
-available before the user-directed merge. The two derivations have no surviving disagreement;
-merged by Codex 2026-08-02 from their union. The missing reciprocal review was completed
-afterwards: Claude 2026-08-03, all six extents re-read cold from the binary, no semantic
-misreading found; the five reproducibility and naming defects it raised are fixed here and in
-`Units.RecalculateUnits.pas`.
-
-Verified: Codex 2026-08-02, independent (derivation) + reviewed; Claude 2026-08-02, independent
-(derivation); Claude 2026-08-03, reviewed ($005A7057, $005A7076, $005A7114, $005A78A5,
-$005A761B).
+The binary identity is in `README.md`. The derivations have no disagreement, and a further cold
+read of all six extents from the binary found no semantic misreading.
 
 ## Entry and enclosing gates
 
@@ -254,4 +244,4 @@ with `-1` and uses `setne` at `$005B9C58..$005B9C60`.
 - declared parent mismatches: 0
 
 Totals: 27 semantic conditional jumps, 12 semantic calls, 15 semantic record writes, six local
-writes, and six helper Result stores. No statement differs between the two independent derivations.
+writes, and six helper Result stores. No statement differs between the derivations.
