@@ -12,10 +12,14 @@ Usage:
     scan_mom_binary.py dis   WIZARDS.EXE 0x99A63 0xD0     # disassemble a range
     scan_mom_binary.py census WIZARDS.EXE [BU|UNITS|UT|PL|BF] [--sites]
                                   # every access to a record's fields, with widths
+    scan_mom_binary.py writes WIZARDS.EXE 0x9E979 [...] [--stop 0x8EDFD,...]
+                                  # combat-state writes in each root's call closure
 
 Requires: pip install capstone
 """
 import bisect
+import re
+import struct
 import sys
 
 # BATTLE_UNIT is 0x6E bytes; the array base pointer lives at [0x922a] in WIZARDS.EXE.
@@ -216,11 +220,199 @@ def census_report(data, path, want, sites):
                 print(f'    0x{r[0]:05X}  {r[1]} {r[2]}  ;  {r[4]} {r[5]}')
 
 
+# `writes`: the call closure of a routine and the combat-state writes inside it. Far records are
+# the `census` anchors plus combat_enchantments [0x922E] and the three per-side arrays
+# [0xC896]/[0xC89A]/[0xC89E]; a write through `es:[reg+disp]` is attributed to the record the same
+# register was last `les`-loaded from. Every other read of a record pointer word is listed for
+# inspection, since a pointer copied to a local or passed as an argument is not followed.
+WRITES_FAR = {0x922A: 'BU', 0x922E: 'CE', 0x9EC2: 'UNITS', 0x9274: 'BF',
+              0xC896: 'C896', 0xC89A: 'C89A', 0xC89E: 'C89E'}
+WRITES_GLOBALS = {0xC582: 'g_C582', 0xC584: 'g_C584', 0xC586: 'g_C586', 0xC588: 'g_C588',
+                  0xC434: 'g_C434', 0xC436: 'g_C436', 0xC7C2: 'g_C7C2', 0xBD9C: 'g_BD9C'}
+WRITES_DS = {'PL': (0x9ECA, 0x4C8), 'UT': (0x19C, 0x24)}
+WRITE_MNEMONICS = {'mov', 'add', 'sub', 'inc', 'dec', 'or', 'and', 'xor', 'neg', 'not', 'shl',
+                   'shr', 'sar', 'sal', 'adc', 'sbb', 'pop', 'xchg', 'rol', 'ror', 'rcl', 'rcr'}
+
+
+class Closure:
+    """Recursive-descent routine extents and call edges over the load module and overlays."""
+
+    def __init__(self, data, path):
+        from capstone import CS_ARCH_X86, CS_MODE_16, Cs
+        sys.path.insert(0, __import__('os').path.dirname(__file__))
+        from resolve_dos_overlays import Overlays
+        self.data, self.ov = data, Overlays(path)
+        self.md = Cs(CS_ARCH_X86, CS_MODE_16)
+        self.md.detail = True
+        ov = self.ov
+        self.bodies = [ov.body(k) for k in range(ov.segnum) if ov.is_overlaid(k)]
+        self.resident = sorted({ov.hdr + ov.table[k][0] * 16 for k in range(ov.segnum)
+                                if not ov.is_overlaid(k)})
+        self.thunk = {}   # stub thunk file offset -> overlay routine
+        for k in range(ov.segnum):
+            if ov.is_overlaid(k):
+                base = ov.body(k)[0]
+                for off, target in ov.thunks(k):
+                    self.thunk[ov.stub_file(k) + off] = base + target
+
+    def segment(self, a):
+        """(segment base, end) of the code containing file offset `a`."""
+        for base, size in self.bodies:
+            if base <= a < base + size:
+                return base, base + size
+        return max(s for s in self.resident if s <= a), self.ov.load_end
+
+    def routine(self, entry):
+        """(instructions by address, [(site, target or None, kind)], [notes])."""
+        from capstone.x86 import X86_OP_IMM
+        data = self.data
+        base, end = self.segment(entry)
+        insns, calls, notes, work = {}, [], [], [entry]
+        while work:
+            a = work.pop()
+            while base <= a < end and a not in insns:
+                i = next(self.md.disasm(data[a:min(a + 16, end)], a), None)
+                if i is None:
+                    notes.append(f'undecodable at 0x{a:05X}')
+                    break
+                insns[a], m, ops = i, i.mnemonic, i.operands
+                if m in ('ret', 'retf', 'iret'):
+                    break
+                if m == 'call' and ops[0].type == X86_OP_IMM:
+                    calls.append((a, ops[0].imm, 'near'))
+                elif m == 'lcall' and len(ops) == 2 and ops[0].type == X86_OP_IMM:
+                    t = self.ov.resolve_from(a, ops[0].imm, ops[1].imm).get('target')
+                    calls.append((a, None if t is None else self.thunk.get(t, t), 'far'))
+                elif m in ('call', 'lcall'):
+                    calls.append((a, None, f'indirect {m} {i.op_str}'))
+                elif m == 'jmp' and ops[0].type == X86_OP_IMM:
+                    work.append(ops[0].imm)
+                    break
+                elif m in ('jmp', 'ljmp'):
+                    notes.extend(self.switch(a, i, insns, work, base))
+                    break
+                elif (m.startswith('j') or m.startswith('loop')) and ops[0].type == X86_OP_IMM:
+                    work.append(ops[0].imm)
+                a += i.size
+        return insns, calls, notes
+
+    def switch(self, a, i, insns, work, base):
+        """Follow a Borland `jmp word ptr cs:[bx+d]` switch: a `cmp reg,n` bound table, or a
+        value-search loop over `cx` keys at `cs:bx` whose targets sit at `+d`."""
+        m = re.fullmatch(r'word ptr cs:\[bx ([+-]) 0x([0-9a-f]+)\]', i.op_str)
+        if not m:
+            return [f'unfollowed jump {i.mnemonic} {i.op_str} at 0x{a:05X}']
+        d = (int(m.group(2), 16) * (1 if m.group(1) == '+' else -1)) & 0xFFFF
+        prev = [insns[b] for b in sorted(insns) if a - 40 <= b < a]
+
+        def imm(pattern, mnem):
+            return next((int(p.op_str.split(', ')[1], 0) for p in reversed(prev)
+                         if p.mnemonic == mnem and re.fullmatch(pattern, p.op_str)), None)
+        cx, bx = imm(r'cx, (?:0x)?[0-9a-f]+', 'mov'), imm(r'bx, (?:0x)?[0-9a-f]+', 'mov')
+        bound = imm(r'(?:[a-d]x|si|di), (?:0x)?[0-9a-f]+', 'cmp')
+        if cx is not None and bx is not None and any(p.mnemonic == 'loop' for p in prev):
+            table, n = base + bx + d, cx
+        elif bound is not None:
+            table, n = base + d, bound + 1
+        else:
+            return [f'switch with no bound at 0x{a:05X}']
+        work.extend(base + struct.unpack_from('<H', self.data, table + 2 * k)[0] for k in range(n))
+        return []
+
+    def closure(self, root, stop):
+        routines, work = {}, [root]
+        while work:
+            f = work.pop()
+            if f in routines:
+                continue
+            routines[f] = None if f in stop else self.routine(f)
+            if routines[f]:
+                work.extend(t for _, t, _ in routines[f][1] if t is not None and t not in routines)
+        return routines
+
+
+def routine_writes(insns):
+    """[(site, record, field or global, text)] for the writes in one routine."""
+    from capstone.x86 import (X86_OP_MEM, X86_OP_REG, X86_REG_BP, X86_REG_BX, X86_REG_DI,
+                              X86_REG_DS, X86_REG_ES, X86_REG_INVALID, X86_REG_SI)
+    out, loaded = [], {}
+    ptr_words = set(WRITES_FAR) | {p + 2 for p in WRITES_FAR}
+    for a in sorted(insns):
+        i = insns[a]
+        m, ops, text = mnemonic_16(i), i.operands, f'{mnemonic_16(i)} {i.op_str}'
+        dst = ops[0].mem if ops and ops[0].type == X86_OP_MEM and m in WRITE_MNEMONICS else None
+        if m.startswith('rep') or m[:4] in ('stos', 'movs'):
+            if 'es:' in i.op_str and loaded.get(X86_REG_DI):
+                out.append((a, loaded[X86_REG_DI], 'block', text))
+        elif dst is not None and dst.segment == X86_REG_ES and dst.base in loaded:
+            out.append((a, loaded[dst.base], dst.disp & 0xFFFF, text))
+        elif dst is not None and dst.segment in (X86_REG_INVALID, X86_REG_DS):
+            disp = dst.disp & 0xFFFF
+            if dst.base == X86_REG_INVALID and dst.index == X86_REG_INVALID:
+                if disp in WRITES_GLOBALS:
+                    out.append((a, 'global', WRITES_GLOBALS[disp], text))
+                elif disp in ptr_words:
+                    out.append((a, 'pointer', disp, text))
+            elif dst.base != X86_REG_BP:
+                for rec, (lo, stride) in WRITES_DS.items():
+                    if lo <= disp < lo + stride:
+                        out.append((a, rec, disp - lo, text))
+        if m in ('les', 'lds') and ops[1].mem.base == X86_REG_INVALID:
+            loaded[ops[0].reg] = WRITES_FAR.get(ops[1].mem.disp & 0xFFFF)
+        elif m in ('les', 'lds'):
+            loaded.pop(ops[0].reg, None)
+        elif ops and ops[0].type == X86_OP_REG and m not in ('cmp', 'test', 'push', 'add', 'sub',
+                                                             'inc', 'dec', 'shl'):
+            loaded.pop(ops[0].reg, None)
+        if m in ('call', 'lcall', 'ret', 'retf') or m.startswith('j'):
+            loaded = {}
+        loaded = {r: v for r, v in loaded.items() if v and r in (X86_REG_BX, X86_REG_SI, X86_REG_DI)}
+        if m not in ('les', 'lds'):
+            for o in ops:
+                if (o.type == X86_OP_MEM and o.mem.base == X86_REG_INVALID
+                        and o.mem.index == X86_REG_INVALID and (o.mem.disp & 0xFFFF) in ptr_words
+                        and not (o is ops[0] and dst is not None)):
+                    out.append((a, 'pointer read', o.mem.disp & 0xFFFF, text))
+    return out
+
+
+def writes_report(data, path, roots, stop):
+    cl = Closure(data, path)
+    for root in roots:
+        routines = cl.closure(root, stop)
+        live = {f: r for f, r in routines.items() if r}
+        head = (f'root 0x{root:05X}: {len(live)} routines, '
+                f'{sum(len(r[0]) for r in live.values())} instructions')
+        stopped = sorted(f for f, r in routines.items() if r is None)
+        print(head + (f'; stops reached: {", ".join(f"0x{f:05X}" for f in stopped)}'
+                      if stopped else ''))
+        for f in sorted(live):
+            insns, calls, notes = live[f]
+            for a, rec, field, text in routine_writes(insns):
+                where = (field if isinstance(field, str) else f'[0x{field:04X}]'
+                         if rec.startswith('pointer') else f'+0x{field:02X}')
+                print(f'  {rec:<12} {where:<8} 0x{a:05X}  {text}  (in 0x{f:05X})')
+            for a, t, kind in calls:
+                if t is None:
+                    print(f'  unresolved   call     0x{a:05X}  {kind}  (in 0x{f:05X})')
+            for n in notes:
+                print(f'  unresolved   jump     {n}  (in 0x{f:05X})')
+
+
 def main():
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     mode, path = sys.argv[1], sys.argv[2]
     data = open(path, 'rb').read()
+    if mode == 'writes':
+        args = sys.argv[3:]
+        stop = set()
+        if '--stop' in args:
+            k = args.index('--stop')
+            stop = {int(x, 16) for x in args[k + 1].split(',')}
+            args = args[:k] + args[k + 2:]
+        writes_report(data, path, [int(x, 16) for x in args], stop)
+        return
     if mode == 'census':
         args = sys.argv[3:]
         census_report(data, path, next((a for a in args if not a.startswith('--')), None),
