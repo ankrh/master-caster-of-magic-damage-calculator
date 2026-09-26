@@ -53,7 +53,16 @@
 #define RAT_CLASS_MAGIC             3
 #define RAT_MAGIC_FIRST             30
 #define RAT_MAGIC_LAST_EXCL         40
-#define RAT_NONE                    0
+/* A stored ranged_type byte of 0xFF means no ranged attack: every non-ranged 1.31 unit_types row
+   stores it, and the engine tests and writes it as 0xFF (131:0x8F437, 0x9B0D5). Layouts:
+   F398.records.evidence.md. */
+#define RAT_NONE                    (-1)
+/* BU_ProcessAttack's attack_ranged_type key for its melee channel, pushed as 0 at 131:0x99C59
+   and stored at 0x99C66; Battle_Unit_Attack_Magic_Realm's value table at 0x9A857 starts with it. */
+#define RAT_MELEE_CHANNEL           0
+/* Has_Ranged_Attack's signed lower bound (`cmp byte [bx+2],0 / jle`, 131:0x9BB19); RAT_NONE
+   and RAT_MELEE_CHANNEL both fail it. */
+#define RAT_RANGED_FLOOR            0
 #define RAT_ROCK                    10
 #define RAT_CANNON                  11
 #define RAT_BOW                     20
@@ -2708,7 +2717,7 @@ int16_t __far Battle_Unit_Attack_Magic_Realm(int16_t ranged_type_key,
        indirect JMP cs:[bx+0x2A] at 0x9A7C8. The value and target tables are
        0x9A857..0x9A8AA, outside this code extent. */
     switch (ranged_type_key) {
-    case RAT_NONE:
+    case RAT_MELEE_CHANNEL:
         if ((int8_t)_battle_units[battle_unit_idx].race < RACE_FIRST_FANTASTIC)
                                        /* JGE ->0x9A7E5 at 131:0x9A7DE  160:=  com1:= */
             magic_realm = sbr_NONE;   /* 131:0x9A7E0  160:=  com1:= */
@@ -2775,7 +2784,7 @@ int16_t __far Range_To_Battle_Unit(int16_t first_idx, int16_t second_idx)
 int16_t __far Battle_Unit_Has_Ranged_Attack(int16_t battle_unit_idx)
 {
     int16_t result = ST_FALSE;        /* 131:0x9BB0A  160:=  com1:= */
-    if ((int8_t)_battle_units[battle_unit_idx].ranged_type > RAT_NONE
+    if ((int8_t)_battle_units[battle_unit_idx].ranged_type > RAT_RANGED_FLOOR
                                        /* JLE ->0x9BB37 at 131:0x9BB1E  160:=  com1:= */
         && (int8_t)_battle_units[battle_unit_idx].ranged_type < RAT_THROWN) {
                                        /* JGE ->0x9BB37 at 131:0x9BB32  160:=  com1:= */
@@ -2860,7 +2869,7 @@ int16_t __far Battle_Unit_Defense_Special(int16_t defender_battle_unit_idx,
 
     if ((bu->Abilities & UA_LARGE_SHIELD) > 0
                                       /* JLE ->0x9A652; 131:0x9A634..0x9A647  160:=  com1:= */
-        && attack_ranged_type != RAT_NONE) {
+        && attack_ranged_type != RAT_MELEE_CHANNEL) {
                                       /* JE ->0x9A652; 131:0x9A649..0x9A64D  160:=  com1:= */
 #if BUILD == COM1
         defense += COM1_LARGE_SHIELD_DEFENSE; /* com1:0x9A64F */
@@ -2872,7 +2881,7 @@ int16_t __far Battle_Unit_Defense_Special(int16_t defender_battle_unit_idx,
 #if BUILD == MOM131
     if ((bu->Attribs_1 & attack_immunities) != 0
                                       /* JE ->0x9A673; 131:0x9A652..0x9A666 */
-        && attack_ranged_type != RAT_NONE) {
+        && attack_ranged_type != RAT_MELEE_CHANNEL) {
                                       /* JE ->0x9A673; 131:0x9A668..0x9A66C */
         defense_special = DEF_SPECIAL_FULL; /* write 131:0x9A66E */
     }
@@ -2889,7 +2898,7 @@ int16_t __far Battle_Unit_Defense_Special(int16_t defender_battle_unit_idx,
     if (((uint8_t)bu->Attribs_1 & (uint8_t)attack_immunities) != 0
                                       /* byte TEST; JE ->0x9A691;
                                          160:0x9A67D..0x9A684  com1:= */
-        && attack_ranged_type != RAT_NONE) {
+        && attack_ranged_type != RAT_MELEE_CHANNEL) {
                                       /* JE ->0x9A691; 160:0x9A686..0x9A68A  com1:= */
         defense_special = DEF_SPECIAL_FULL; /* write 160:0x9A68C  com1:= */
     }
@@ -2901,7 +2910,7 @@ int16_t __far Battle_Unit_Defense_Special(int16_t defender_battle_unit_idx,
         && attack_magic_realm > sbr_NONE
                                       /* JLE ->0x9A6B7; 131:0x9A6A6..0x9A6AA
                                          160:=  com1:0x9A699..0x9A69D */
-        && attack_ranged_type != RAT_NONE
+        && attack_ranged_type != RAT_MELEE_CHANNEL
                                       /* JE ->0x9A6B7; 131:0x9A6AC..0x9A6B0
                                          160:=  com1:0x9A69F..0x9A6A3 */
 #if BUILD == COM1
@@ -2933,7 +2942,7 @@ int16_t __far Battle_Unit_Defense_Special(int16_t defender_battle_unit_idx,
                                       /* JNE ->0x9A722; 131:0x9A6D6..0x9A701 */
             || (bu->enchantments & UE_RIGHTEOUSNESS)) {
                                       /* JE ->0x9A72D; 131:0x9A703..0x9A720 */
-            if (attack_ranged_type != RAT_NONE) {
+            if (attack_ranged_type != RAT_MELEE_CHANNEL) {
                                       /* JE ->0x9A72D; 131:0x9A722..0x9A726 */
                 defense_special = DEF_SPECIAL_FULL; /* write 131:0x9A728 */
             }
@@ -2942,7 +2951,7 @@ int16_t __far Battle_Unit_Defense_Special(int16_t defender_battle_unit_idx,
         if (enchantments & UE_RIGHTEOUSNESS) {
                                       /* JE ->0x9A72D / JMP ->0x9A722;
                                          160:0x9A6D6..0x9A6DE */
-            if (attack_ranged_type != RAT_NONE) {
+            if (attack_ranged_type != RAT_MELEE_CHANNEL) {
                                       /* JE ->0x9A72D; 160:0x9A722..0x9A726 */
                 defense_special = DEF_SPECIAL_FULL; /* write 160:0x9A728 */
             }
@@ -2971,7 +2980,7 @@ int16_t __far Battle_Unit_Defense_Special(int16_t defender_battle_unit_idx,
     if ((attack_magic_realm == sbr_Chaos || attack_magic_realm == sbr_Nature)
                                       /* JE ->0x9A739 / JNE ->0x9A769;
                                          131:0x9A72D..0x9A737  160:= */
-        && attack_ranged_type != RAT_NONE) {
+        && attack_ranged_type != RAT_MELEE_CHANNEL) {
                                       /* JE ->0x9A769; 131:0x9A739..0x9A73D  160:= */
         if (enchantments & UE_ELEMENTAL_ARMOR) {
                                       /* JE ->0x9A755; 131:0x9A73F..0x9A74E  160:= */
@@ -4843,9 +4852,9 @@ ranged_channel_done:
             attack_strength <<= 1;    /* 131:—  160:—  com1:0x99C55 */
 #endif
 
-        attack_magic_realm = Battle_Unit_Attack_Magic_Realm(RAT_NONE, attacker_battle_unit_idx);
+        attack_magic_realm = Battle_Unit_Attack_Magic_Realm(RAT_MELEE_CHANNEL, attacker_battle_unit_idx);
                                       /* 131:0x99C5E, store 0x99C63  160:=  com1:= */
-        attack_ranged_type = 0;       /* 131:0x99C66  160:=  com1:= */
+        attack_ranged_type = RAT_MELEE_CHANNEL; /* 131:0x99C66  160:=  com1:= */
     }
 
     for (itr_damage_types = 0; itr_damage_types < NUM_DAMAGE_TYPES; ++itr_damage_types)

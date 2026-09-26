@@ -11,8 +11,9 @@ the end. Where the design depends on one, it names it.
 
 ### Records
 
-The port holds these records under the reconstructions' field names. Complete offset and width
-tables are not in the repository; see gap G5.
+The port holds these records under the reconstructions' field names. Their 1.31 offset, width and
+signedness tables are [F398](DOS%20reconstructed/F398.records.evidence.md), and
+`Calculator/unit_types_mom131.js` holds the raw `unit_types` rows.
 
 | Record | Layout evidence | Fields the 1.31 stat and attack path uses |
 |---|---|---|
@@ -27,8 +28,8 @@ tables are not in the repository; see gap G5.
 Constants come from the reconstructions' `#define` tables with their raw values (UC:18-395,
 CB:52-286). The port keeps one JS table per record family. Resolve these before porting:
 
-- `RAT_NONE` is `(-1)` at UC:166 and `0` at CB:56. The byte a 1.31 `unit_types` row stores
-  for "no ranged attack" decides which is right (G5).
+- `RAT_NONE` is −1, the stored byte 0xFF, in both files; CB's former `0` is the melee-channel
+  key `RAT_MELEE_CHANNEL` ([F398](DOS%20reconstructed/F398.records.evidence.md), *`RAT_NONE`*).
 - One bit or array carries two names in each of these pairs: `ATT_SUPERNATURAL` and
   `ATT_DAMAGE_LIMIT` (both 0x2000, CB:92-93); `UA_LARGESHIELD` (UC:334) and `UA_LARGE_SHIELD`
   (CB:115); the side maxima `holy_bonus[]`/`resistance_to_all[]` (UC:3381-3403) and
@@ -73,7 +74,7 @@ WIZARDS.EXE 1.31, identified in [MoM binary analysis](MoM%20binary%20analysis.md
 | G2 | unknown. Start from the resolver class dispatch `0x81F4C..0x81F6F` and the `combat_enchantments` base at DS:0x922E | Where are the listed combat enchantments stored, and which units does the continuation rebuild? | faithful combat-enchantment requests |
 | G3 | unknown. It lies before the overland.c splice, which was entered with `DI=131` | What is the player target screen for an overland unit enchantment? | overland admission (D1) |
 | G4 | `0x822E9..0x82384`, already in the F322 packet | Do the sibling spell-id tests at `0x822ED..0x8235D` divert record 88 (Shatter) before the common tail? | Shatter continuation |
-| G5 | the table data and every access width | Complete offsets and widths for `BATTLE_UNIT`, `_UNITS`, `unit_types`, player and battlefield records; the raw `unit_types` rows themselves | byte-wrap arithmetic, `RAT_NONE`, the raw roster (data collation, not a derivation) |
+| G5 | collated in [F398](DOS%20reconstructed/F398.records.evidence.md) | The bytes and signedness it marks unresolved; the player and battlefield fields it does not collate | a port read of any of them |
 | G6 | unknown | Is there a 1.31 engine field for Lightning Resist? UC and CB have none | the `lightningResist` control |
 | G7 | opaque `03E0:0052` and `03E0:0057` (CB:5029-5047) | What do the in-city test and the wall-square test read? | the City walls mapping |
 
@@ -202,7 +203,7 @@ D5 fixes when this happens.
 | Kept | Why |
 |---|---|
 | `Reference docs/` reconstructions and evidence | They are the sources of the port |
-| `units_*.js` and their generators; `Unit rosters/` | Roster data. The DOS port adds raw `unit_types` rows (G5) |
+| `units_*.js` and their generators; `Unit rosters/` | Roster data. The DOS port adds `unit_types_mom131.js` and its generator |
 | `engine.js`, `combat_state.js`, `combat.js`, `combat_phases.js`, `combat_special_attacks.js`, `combat_fear_and_touch.js`, `combat_effects.js` readers | Distribution machinery; readers are re-pointed to the ported attack routines |
 | `abilities.js`, `enchantments.js`, `ability_gating.js`, `data.js`, UI files | Control definitions, tooltips and gating. A tooltip is re-checked when its routine lands |
 | fixtures (`presets_*.js`, `test_tree.js`) | Their `expected` blocks are the targets |
@@ -246,7 +247,7 @@ unit filters iterate `_UNITS[].type`.
 
 | Control | Engine state |
 |---|---|
-| Unit, Special unit | `_UNITS[].type` → one `unit_types` row (the raw rows are G5) |
+| Unit, Special unit | `_UNITS[].type` → one `unit_types` row (the raw rows are `unit_types_mom131.js`) |
 | Hero | `_UNITS[].Hero_Slot > -1` (UC:2437). Hero rows come last |
 | Fantastic, Base race / realm, Figures, Melee, Defense, Resistance, Hit Points | `unit_types` Abilities `UA_FANTASTIC`, race, Figures, Melee, Defense, Resist, Hits |
 | Rng/Thr/Breath/Gaze type and value | `unit_types` ranged_type and Ranged: one shared slot, as in the engine |

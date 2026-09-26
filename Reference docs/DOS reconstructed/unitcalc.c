@@ -163,7 +163,7 @@
 #define rt_Fantastic_No_Realm     0x15
 
 /* Battle-unit ranged-type values and decade classes. */
-#define RAT_NONE                  (-1)
+#define RAT_NONE                  (-1) /* stored byte 0xFF; F398.records.evidence.md */
 #define RAT_CLASS(value)          ((value) / 10)
 #define RAT_CLASS_BOULDER         1
 #define RAT_CLASS_MISSILE         2

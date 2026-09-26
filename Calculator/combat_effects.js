@@ -980,24 +980,24 @@ const DOS_DEFENSE_WRITES = {
   illusion: attackSpecificStep('dosEffectiveDefense:illusion', ['effectiveDefense'],
     u => { u.effectiveDefense = 0; return HALT; },
     (u, ctx) => ctx.illusion && !hasAbil(u.abilities, 'illusionImmunity')),
-  // PROVENANCE[dosEffectiveDefense:largeShield]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:10:57204d1dbc16cbd3fc70afe5
+  // PROVENANCE[dosEffectiveDefense:largeShield]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:10:4e3701cd2480a40282ff12df
   largeShield: attackSpecificStep('dosEffectiveDefense:largeShield', ['effectiveDefense'],
     (u, ctx) => { u.effectiveDefense += ctx.largeShieldBonus; },
     (u, ctx) => ctx.isRanged && hasAbil(u.abilities, 'largeShield')),
   // The blanket marker: any immunity bit the attack's `ranged_type` sets that the target also
   // carries. Missile and Fire are the two the mask builder derives from the type; Magic is
   // tested directly by the separate step below, which is how a gaze reaches it at all.
-  // PROVENANCE[dosEffectiveDefense:immunityMask]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:4:7631b0118223ca1089ef4ce6 | Reference docs/DOS reconstructed/combat.c@span:3:88dfe5adc853afc5bfed6290 | Reference docs/DOS reconstructed/combat.c@span:25:cd4c8b870408c2f3ef541b72
+  // PROVENANCE[dosEffectiveDefense:immunityMask]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:4:7631b0118223ca1089ef4ce6 | Reference docs/DOS reconstructed/combat.c@span:3:88dfe5adc853afc5bfed6290 | Reference docs/DOS reconstructed/combat.c@span:25:658b857bd14f23f9608834be
   immunityMask: attackSpecificStep('dosEffectiveDefense:immunityMask', ['defenseSpecial'],
     u => { u.defenseSpecial = DOS_DEFENSE_FULL; },
     (u, ctx) => ctx.isRanged
       && ((ctx.missileAttack && hasAbil(u.abilities, 'missileImmunity'))
         || (ctx.fireAttack && hasAbil(u.abilities, 'fireImmunity')))),
-  // PROVENANCE[dosEffectiveDefense:weaponImmunityMark]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:25:3a05783701e4dc0bb3997f01 | Reference docs/DOS reconstructed/combat.c@span:25:cd4c8b870408c2f3ef541b72
+  // PROVENANCE[dosEffectiveDefense:weaponImmunityMark]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:25:3a05783701e4dc0bb3997f01 | Reference docs/DOS reconstructed/combat.c@span:25:658b857bd14f23f9608834be
   weaponImmunityMark: attackSpecificStep('dosEffectiveDefense:weaponImmunityMark', ['defenseSpecial'],
     u => { u.defenseSpecial = DOS_DEFENSE_WEAPON_IMMUNITY; },
     (u, ctx) => ctx.weaponImmunityEligible),
-  // PROVENANCE[dosEffectiveDefense:magicImmunity]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:17:7ad26f1791d700f7e217ba27
+  // PROVENANCE[dosEffectiveDefense:magicImmunity]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:17:221933391440a882151de1b1
   magicImmunity: attackSpecificStep('dosEffectiveDefense:magicImmunity', ['defenseSpecial'],
     u => { u.defenseSpecial = DOS_DEFENSE_FULL; },
     (u, ctx) => ctx.magicImmunityEligible && hasAbil(u.abilities, 'magicImmunity')),
@@ -1008,17 +1008,17 @@ const DOS_DEFENSE_WRITES = {
   // CoM 1 replaces this whole block with an 87-byte NOP field (com1:0x9A6DC..0x9A732) and
   // repurposes the `UE_RIGHTEOUSNESS` bit itself as Shadow Attack, so the step is absent from
   // that engine's list below rather than gated per channel.
-  // PROVENANCE[dosEffectiveDefense:righteousness]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/combat.c@span:10:8b80214da56946e4a9fbfbdd | Reference docs/DOS reconstructed/combat.c@span:8:66077c35eb258dac5ab28d94
+  // PROVENANCE[dosEffectiveDefense:righteousness]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/combat.c@span:10:2df0843fd3eb1f405c9e8ae1 | Reference docs/DOS reconstructed/combat.c@span:8:f4335c268696632fbce82e14
   righteousness: attackSpecificStep('dosEffectiveDefense:righteousness', ['defenseSpecial'],
     u => { u.defenseSpecial = DOS_DEFENSE_FULL; },
     (u, ctx) => ctx.righteousnessEligible && hasAbil(u.abilities, 'righteousness')),
   // MoM's jump at 0x9A753 skips Resist Elements when Armor fired. CoM 1
   // replaces that jump with NOPs, so the same two writes become independent.
-  // PROVENANCE[dosEffectiveDefense:elementalArmor]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:30:3fc4cd987afcc5ead9252efc
+  // PROVENANCE[dosEffectiveDefense:elementalArmor]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:30:e380abdb3ebd4d88ec0a42a5
   elementalArmor: attackSpecificStep('dosEffectiveDefense:elementalArmor', ['effectiveDefense'],
     (u, ctx) => { u.effectiveDefense += ctx.elementalArmorBonus; },
     (u, ctx) => ctx.elementalEligible && hasElementalArmorEffect(u.abilities)),
-  // PROVENANCE[dosEffectiveDefense:resistElements]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:30:3fc4cd987afcc5ead9252efc
+  // PROVENANCE[dosEffectiveDefense:resistElements]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:30:e380abdb3ebd4d88ec0a42a5
   resistElements: attackSpecificStep('dosEffectiveDefense:resistElements', ['effectiveDefense'],
     (u, ctx) => { u.effectiveDefense += ctx.resistElementsBonus; },
     (u, ctx) => ctx.elementalEligible && hasResistElementsEffect(u.abilities)
@@ -1257,7 +1257,7 @@ function dosDefenseForAttack(target, attacker, version, attackType,
 //   target: defender unit (provides def, abilities, cityWallBonus, weapon, unitType)
 //   attacker: attacking unit (provides weapon, unitType, rangedType, thrownType, abilities, generic)
 // Returns: { vsMelee, vsRanged, vsThrown, vsGaze, vsImmolation }
-// PROVENANCE[dosEffectiveDefenseProfile]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:39:92665849702ec840ab52d0c4 | Reference docs/DOS reconstructed/combat.c@span:22:e75af0ad84433181ba29fac1 | Reference docs/DOS reconstructed/combat.c@span:39:87871cadde938ca420e0159a
+// PROVENANCE[dosEffectiveDefenseProfile]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:39:60864cf70ade0b4f0a7ba295 | Reference docs/DOS reconstructed/combat.c@span:22:e75af0ad84433181ba29fac1 | Reference docs/DOS reconstructed/combat.c@span:39:87871cadde938ca420e0159a
 // STAT-FORMULA[dosEffectiveDefenseProfile]
 // `chains`, when supplied, is filled with the hover chain each of the five sequences produced,
 // under the same key as its value.

@@ -18,139 +18,129 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F398** | G5: complete MoM 1.31 record layouts in `Reference docs/`, a generator for the raw 1.31 `unit_types` rows, and `RAT_NONE` settled. Category: other (data collation). |
-| 2 | **F399** | G1: what 1.31 runs at combat start, between loading the battle units and the first action. Method B. Category: binary reconstruction. |
-| 3 | **F400** | The cutover: delete the old derivation, add the port skeleton, translator, support table and pending state, with a passing 1.31 slice. Needs F398, F399. Category: other. |
-| 4 | **F401** | 1.31 unit enchantments, level bonus, hit points, the battlefield pass and the side bonuses, checked against the oracle. Needs F400. Category: faithfulness. |
-| 5 | **F409** | The hover chain built from the write log, and the write-site citation check. Needs F400. Category: other. |
-| 6 | **F408** | The 1.31 combat readers read record fields from the ported attack routines. Needs F401. Category: faithfulness. |
-| 7 | **F406** | G4: does record 88 (Shatter) divert before the common tail? From the existing F322 evidence. Category: documentation. |
-| 8 | **F407** | 1.31 combat curses, Warp, Haste and the combat unit-enchantment writer, through the human player's target screen. Needs F401, F406. Category: faithfulness. |
-| 9 | **F402** | G2: the 1.31 combat-enchantment store and the rebuild it triggers. Method B. Category: binary reconstruction. |
-| 10 | **F403** | 1.31 combat enchantments as cast requests through the G2 store. Needs F401, F402. Category: faithfulness. |
-| 11 | **F404** | G3: the 1.31 player target screen for an overland unit enchantment. Method B. Category: binary reconstruction. |
-| 12 | **F405** | 1.31 overland requests and the Chaos Channels outcomes; Berserk's cast store settled. Needs F401, F404. Category: faithfulness. |
-| 13 | **F410** | The 1.31 control changes C1–C5. Category: faithfulness. |
-| 14 | **F411** | The F391 oracle extended to skipped abilities, cast admission, CP 1.60 and CoM 1. Category: other. |
-| 15 | **F412** | G6: a 1.31 engine field for Lightning Resist. Method B. Low priority. Category: binary reconstruction. |
-| 16 | **F413** | G7: what the in-city and wall-square tests read. Method B. Low priority. Category: binary reconstruction. |
-| 17 | **F414** | Split the 1.60, CoM 1, CoM2 and Warlord ports into subtasks once 1.31 is through F408. Category: decision. |
-| 18 | **F415** | Modern city-build rule from `races.ini`, `buildings.ini` and `UNITS.INI` in the modern translator. Needs F414. Category: faithfulness. |
-| 19 | **C01.a.D** | DOS `enchantment:resistMagic` (131,160,C1) onto native cast execution. The `UNIT_ENCHANTMENT_FIELDS` entry already exists and is deliberately unscoped: C01.M established that all five engines allocate `0x00040000` (`unitcalc.c`:47, written for all three DOS builds at `:1417`, read at `combat.c`:2100) and none reuses it. This row adds the DOS scope helper, handler, `castMarks` clear, `CAST_REQUEST_CHAINS` entries and carrier step only. `seedNonStatRecordFields`'s version-less lookup needs **no** change - C01.M measured the forecast fix and it throws in its literal form and fails `node_unit_checks` in its guarded form. Category: faithfulness. Split out of C01.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. Absorbed into the 1.31 port: resolve within or after F401. |
-| 20 | **C01.b.D** | DOS `enchantment:invisibility` (131,160,C1). Dual-source: the innate half is positioned by N02/F252.3. Carrier scoping must be derived, not inherited from either sibling - `UE_INVISIBILITY 0x00008000` needs its own write/read survey. Re-derive rather than take from the C01.D report: MoM 1.31 appears to compile no `UE_INVISIBILITY` to `UA_INVISIBILITY` derivation (`unitcalc.c`:2461-2463 is `#if BUILD == CP160`), while 1.31 does write the bit (Mass Invisibility `:3708`, item powers `:1413`) and `combat.c`:613-617/`:3557` read it ungated on every build, so 1.31 would need the carrier and never publish the ability. Category: faithfulness. Split out of C01.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. Absorbed into the 1.31 port: resolve within or after F401. |
-| 21 | **C01.c.D** | DOS `enchantment:magicImmunity` (131,160,C1). Heaviest of the three and last: dual-source, and the record field is read as an **admission gate** by `MAGIC_IMMUNITY_GATED_CURSES`, so the carrier conversion has to carry that gate with it or every magic-immunity curse refusal stops working. `UE_MAGIC_IMMUNITY 0x00080000` needs its own slot survey. Category: faithfulness. Split out of C01.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. Absorbed into the 1.31 port: resolve within or after F407. |
-| 22 | **C04.b.D** | Decide the DOS mutation-byte carrier shape, before any Chaos Channels key is migrated. `UNIT_ENCHANTMENT_FIELDS` admits only `dos`/`modern` enchantment-mask getters and has no mutation shape, so the three `cc*` keys have nowhere to land. Carries three decisions: the carrier shape itself; consolidation of the five remaining bare `UM_UNDEAD` literals and the two copies of the `cc*` bit map, given that `undead` already reads the same byte through a third mechanism (`stats.js`:3116) and a second home for that read would be a defect; and the mutual-exclusivity question. Category: decision. Split out of C04.D. Absorbed into the 1.31 port: resolve within or after F405. |
-| 23 | **C04.c.D** | DOS `enchantment:ccDefense`, `ccFlight` and `ccFireBreath` (131,160,C1) as one row: they share one writer (`Apply_Chaos_Channels`, overlay 129 entry 7, `0xA4DEF..0xA4EEE`, `unitcalc.c`:404-480, reconstructed on all three builds), one carrier field and one design decision, so splitting per key would repeat that decision three times. Needs C04.b.D. Build the per-mutation rejection tests **faithfully** as ordinary per-key admission; only the `Random(3)-1` exactly-one draw has no per-key expression, and that alone is proposed as a deliberate deviation through `PROPOSALS.md` when this row runs. Category: faithfulness. Split out of C04.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. Absorbed into the 1.31 port: resolve within or after F405. |
-| 24 | **C07.c.D** | Eldritch Weapon (131,160). **Blocked**: which DOS constructor/recompute invocation aggregates the Eldritch Weapon attack-attribute flag, and when, must resolve first. Split out of C07.D. Absorbed into the 1.31 port: resolve within or after F401. |
-| 25 | **C07.d.D** | DOS Immolation (131,160,C1) onto native cast execution: four write paths (`unitcalc.c:835-836`/`:1065` enchantment, `:2357-2358` CP/CoM 1 type import, `:1280` CoM 1 Inner Fire), consumers at `combat.c:4356`/`:4365`/`:4383`. Not C09's shape — needs a new `UNIT_ENCHANTMENT_FIELDS` entry that reaches the closed C07.M half on all five builds, a new DOS region-`c` consumer with its own anchor, three chain rows, and expectation changes in `ability_origins`' positioned-write and record-field claims. Coverage must come from a roster side: `presetAbilityValues` addresses defs by key, so a custom side sets both halves and the claim goes blind (F268). Split out of C07.b.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. Absorbed into the 1.31 port: resolve within or after F401. |
-| 26 | **F330** | DOS Vertigo admission, resistance and continuation fidelity. Category: faithfulness. |
-| 27 | **F331** | DOS Mind Storm admission-stage and continuation fidelity. Category: faithfulness. |
-| 28 | **F384** | The DOS Haste admission follows the binary's single `Combat_Effects & 0x0800` test. Low priority. Category: faithfulness. |
-| 29 | **F300** | CoM 1's Land Link ranged arm admits gaze; the calculator tests breath only. |
-| 30 | **F301** | CoM 1's Land Link melee write is ungated where the calculator gates it. |
-| 31 | **C13.a** | Base CoM2 Discipline group-15 cast, native carrier and continuation. Category: faithfulness. Split out of C13. |
-| 32 | **C13.b** | Warlord Tactical Drill / Discipline input semantics and native flag-layer mapping. Category: faithfulness. Split out of C13. |
-| 33 | **C13.c** | Warlord Conjuring Pact admission, combat source, Creature Binding branch and continuation. Category: faithfulness. Split out of C13. |
-| 34 | **C05.c.M** | Modern Animate Dead **cast admission**. **Blocked, source gap**: the only `SETCOMBATENCHANTMENTFLAG …EncAnimated` in any shipped script is `SpellMysticSurge.CAS:33`, a random grant. Split out of C05.M. Absorbed into the modern port (after F414). |
-| 35 | **C05.d.M** | Modern `enchantment:animated` remaining migration parts. **Blocked, source gap**: `spells.ini` [195] is `SpellTypeGroup=5` with no `EnchantmentID`, so the cast admission has no located record and three of the five parts stay unwritten until it resolves. Category: faithfulness. Split out of C05.M. Absorbed into the modern port (after F414). |
-| 36 | **F372** | `applyUndeadImmunities` re-adds Death, Cold and Illusion Immunity, and Animated's grant Weapon Immunity, after the Warlord Hierophany strip. Low priority. Category: faithfulness. |
-| 37 | **F375** | Warlord `OLSpell.CAS` `SChaosChannels` under the CLAUDE.md bracket ruling: Apotheosis beside a Chaos Channels mark goes native. Category: faithfulness. |
-| 38 | **F376** | Re-check the calculator-modelled unbalanced `IF` lines against the CLAUDE.md bracket ruling. Category: faithfulness. |
-| 39 | **F352** | The racial-building, generic-unit, type-id and Fantastic rulings are applied to Altar of the Sun and Alumni of Academy. Category: faithfulness. |
-| 40 | **F353** | T03's "Wild game on a generic card" refusal narrows to type 37. Category: faithfulness. |
-| 41 | **F354** | Pillar of Faith on a generic card runs native under the generic-unit ruling. Category: faithfulness. |
-| 42 | **F355** | Great Unbinding's own-side exemption: `greatUnbindingActive` also skips when the enemy card marks Great Unbinding. Category: faithfulness. |
-| 43 | **F357** | One named city-built predicate replaces the three spellings of the permanent Fantastic read in the creation-grant gates. Category: other. |
-| 44 | **F358** | A Goblin Poxbearers card on either side implies Goblin Pox; the G07.c type-358 refusal goes. Low priority. Category: faithfulness. |
-| 45 | **F359** | The Warlord heavy-unit block: types 189/260/261/331 with Flying lose it and gain Thrown +1. Low priority. Category: faithfulness. |
-| 46 | **F360** | Establish what Explosive's +2 ranged does on a unit with no ranged attack. Low priority. Category: faithfulness. |
-| 47 | **F361** | The Sapiens-label overwrite in T02's unique-building blocks. Low priority. Category: faithfulness. |
-| 48 | **F362** | One helper for the engine-level conversion `levelRankOf + 1` (Soul Flay, Psycho Force). Low priority. Category: other. |
-| 49 | **F364** | The Air Support Doctrine drone summon, so a drone reads non-Fantastic for the Pillar and Lava grants. Low priority. Category: faithfulness. |
-| 50 | **F365** | A Warlord Water Walking enchantment control (`EncWaterWalking` to `U.waterwalking`). Low priority. Category: faithfulness. |
-| 51 | **F366** | A Warlord Clairvoyance global control granting Forester. Low priority. Category: faithfulness. |
-| 52 | **F367** | A Warlord Baray city control (type-219 creation and city-defender Water Walking). Low priority. Category: faithfulness. |
-| 53 | **F373** | Warlord Midget Submarine's creation-time `EncInvisibility` is missing from its roster unit. Low priority. Category: faithfulness. |
-| 54 | **F280** | Enforce modern Supernatural's effective-defense-below-80 gate and correct affected fixtures. |
-| 55 | **F283** | Settle whether the base `EncTransmuteEquipment` grant refuses a Transmute Equipment cast. |
-| 56 | **F285** | Warlord's stacked-Prayer arm makes its `SRanged`/`SRangedBuff` write. |
-| 57 | **F286** | Poor Vision honours its own-wizard Eternal Night exclusion, with `ETERNALNIGHTCOUNT`'s population settled. |
-| 58 | **F295** | Unmodelled script writes to `EncIronSkin` and `EncLandLink`. |
-| 59 | **F296** | `LionheartoldHPBonus` is silently dropped. |
-| 60 | **F299** | Wraith Form has no step in any engine. Split out of C09.c. |
-| 61 | **F386** | `combatDisciplineEliteNegatesFirstStrikeCoM2` is retargeted to discriminate, or deleted. Low priority. Category: other. |
-| 62 | **F230** | Supreme Light stops testing the compact type token, so a Life-race hero passes the gate the binary passes it on. |
-| 63 | **F293** | The modern group-15 permanent-Fantastic refusal gets discriminating fixtures. |
-| 64 | **F378** | Modern Blur moves from the unit card to the globals frame as the tactical defender's army Blur, with the CGADEnemy bug explained in its tooltip. Category: other. |
-| 65 | **F379** | MoM 1.31/1.60: one global light/dark dropdown (none or both / True Light / Darkness) replaces the True Light and Darkness globals and the Eternal Night card control. Category: other. |
-| 66 | **F380** | Bad Moon, Good Moon and Nature Conjunction move from the unit card to the globals frame. Category: other. |
-| 67 | **F381** | Spell Ward (CoM2, Warlord) and Realm Ward (CoM 1) move from the unit card to the globals frame as one combat-city ward select. Category: other. |
-| 68 | **F382** | Pillar of Faith's faith count is bounded to 0..11 and its floor covers all four unique buildings. Category: faithfulness. |
-| 69 | **F383** | The matrix restore halts on a saved value outside its control's set, and the number field stops accepting out-of-range integers. Category: other. |
-| 70 | **F226.2** | Create Undead routes the damage it colours into the undead bucket, in both engine families. Uses completed F226.1. |
-| 71 | **F233** | The post-combat composition states a normalisation rule for overkill cells, where uncapped riders sum past the capped published total. |
-| 72 | **F229** | Exorcise's created-undead penalty loses the `fantastic_death` term no version's block tests. |
-| 73 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
-| 74 | **T8.1** | The unsourced engine claims in `combat.js` get a citation or an evidence home. |
-| 75 | **T8.2** | The unsourced engine claims in `combat_special_attacks.js` get a citation or an evidence home. |
-| 76 | **T8.3** | The unsourced engine claims in `combat_effects.js` get a citation or an evidence home. |
-| 77 | **T8.4** | The unsourced engine claims in `combat_abilities.js` and `combat_phases.js` get a citation or an evidence home. |
-| 78 | **T8.5** | The unsourced engine claims in the remaining sources get a citation or an evidence home. |
-| 79 | **F153** | The modern gaze rider exclusion gets one home. |
-| 80 | **F146** | The seven roster facts the card and matrix decode separately get one reader each. |
-| 81 | **F147** | **PAUSED 2026-09-20** — its evidence no longer reproduces; see the item. Not to be picked up until the user lifts it. |
-| 82 | **F140** | The matrix stops computing a row and column for the card that nothing renders. |
-| 83 | **F151** | A version's default-state map is built without resetting the live page. |
-| 84 | **F128** | The `Other` unit category no roster can fill goes. |
-| 85 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
-| 86 | **T15** | The Markdown roster tools' drift from the roster JSON is fixed. |
-| 87 | **F238** | The Warlord source-order tables in `CoM2 binary - unit recalculation.md` are re-derived against 1.5.12.9 with label-bounded rows. |
-| 88 | **Q1** | Troll Shaman/Magician roster values versus the manual. |
-| 89 | **Q2** | The apparent Draconian common-unit +1 Resistance racial modifier. |
-| 90 | **Q6** | CoM High Prayer's +3-attack text versus the +2 used elsewhere. |
-| 91 | **Q8** | Whether Wraiths use Life Steal −4 or −3. |
-| 92 | **Q12** | When "ranged" includes each attack kind, across versions and effects. |
-| 93 | **Q19** | CoM 1 Realm Ward helptext against the executed −2/−3/−3 writes. |
-| 94 | **Q21** | CoM 1 helptext's retained powers against the manual's replacements. |
-| 95 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
-| 96 | **H1** | Contact Seravy about the Blur bug. |
-| 97 | **H2** | Contact Seravy about the Bless defense term's missing breath flag. |
-| 98 | **F265** | The ~60 `SPEC.md` references in `Calculator/*.js` name `CLAUDE.md`, the file that actually holds the content. |
-| 99 | **F318** | The two UI specs red on clean `main` go green, so `npm run test:all` is a usable gate again. |
-| 100 | **F321** | `formatTraceValue` stops rendering an absent value as the retired string `None / unaligned`. |
-| 101 | **F334** | Breakthrough's `melee`/`meleeDef` select becomes a checkbox, with a stated saved-state migration. Category: other. |
-| 102 | **F335** | Destiny/Apotheosis step labels agree on Warlord, and the Rust tooltip stops calling permanent-enchantment loss unmodelled. Category: documentation. |
-| 103 | **F336** | `tools/preset_vacuity_sweep.js` loads again. Category: other. |
-| 104 | **F269** | The post-combat panel stops showing `Bonus HP / figure` / `Extra Hits / figure`; the quantity stays internal. |
-| 105 | **F270** | The tooltip system is overhauled. Low priority, deliberately late: nothing depends on it and the F268 pass left tooltip wording unasserted in the meantime. |
-| 106 | **F278** | The cost of having the matrix worker import all 24 core sources instead of nine is measured, and the subset either goes or is kept with the number stated. |
-| 107 | **F41.1** | The DOS eight-threshold hero ladders. |
-| 108 | **F41.2** | The DOS template-ability formulas. |
-| 109 | **F41.3** | The modern nine-step hero table. |
-| 110 | **F41.4** | How the level control exposes them. Needs F41.1–F41.3. |
-| 111 | **M3** | The DOS Destruction path. Needs F41. |
-| 112 | **F290** | Resolve the `City_Best_Weapon` bound-versus-`>> 8` contradiction in the evidence. |
-| 113 | **F291** | Record that the DOS elemental closure covers the loadout and blade/wind combinations. |
-| 114 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. |
-| 115 | **F342** | A unique racial building together with a Lava Smelter grant follows `CreateUnit.CAS`'s `GOTO` past the Lava block. Low priority. Category: faithfulness. |
-| 116 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
-| 117 | **F345** | Evaluate whether the Warlord Obsolescence Rearmament end-of-turn upgrade pass should be modelled, and in what form. Low priority. Category: decision. |
-| 118 | **F349** | Bind `$708914` to the `MysticSurgeScript` handle through the script loader. Low priority. Category: binary reconstruction. |
-| 119 | **F363** | Method B: the CAS `%R` operator's tie rounding, which decides Beat of Swiftness at Defense 5, 15, 25. Low priority. Category: binary reconstruction. |
-| 120 | **F385** | The `mislead:combatSource` provenance is verified against `CombatSpellEffect`'s store `$5CA1F0`. Low priority. Category: documentation. |
-| 121 | **F387** | Method B: the script `GETSTAT`/`SETSTAT` handling of selectors 100-119 and the recalculation copy of `UnitT.custom`. Low priority. Category: binary reconstruction. |
-| 122 | **C05.b.D** | MoM 131/160 `enchantment:animated`. **Blocked, source gap**: `unitcalc.c:32-33` makes bit `0x10` Black Channels, with `UE_ANIMATED` only a CoM 1 alias, and the two blocks differ (`131:0x8F3FA` vs `com1:0x8F4D0`). They must not be identified by label alone. Likely resolves as "record the absence", as C07.b.D did for DOS fear — but that is a decision, not a guess. Split out of C05.D. |
-| 123 | **C05.d.D** | MoM 131/160 `enchantment:raiseDead`. **Blocked, source gap**: no located 131/160 writer or admission (CoM 1's is `CMB_Raise_Dead`, `combat.c`). The calculator models it inert, which is consistent but unevidenced either way. Split out of C05.D. |
-| 124 | **F307** | Locate the Caster-line poison save modifier in the binaries. `poisonFailProb` (`combat_special_attacks.js`:55-62) applies a universal -1 to the target's resistance on every `com*` build - CoM 1 6.08, CoM2 and Warlord - so the fail probability is `(11 - res)/10` against the MoM line's `(10 - res)/10`. The rule is carried by a code comment with no `PROVENANCE` anchor and no located address, unlike the neighbouring Stoning and Death Gaze paths in the same file, and every existing fixture was authored to agree with it, so none would catch it being wrong. Note the split is MoM line versus Caster line, not DOS versus modern: CoM 1 is a DOS build and takes the -1. Category: binary reconstruction. |
-
-## F398 — MoM 1.31 record layouts and raw `unit_types` rows
-
-Approved 2026-09-26 by the user in conversation. Category: **other** (data collation). Gap G5 of
-`Reference docs/Engine port design.md` §1 (*Records*, *Gaps for Method B*). Write a complete MoM
-1.31 record layout table (offset, width, signedness) for `BATTLE_UNIT`, `_UNITS`, `unit_types`,
-the player records and the battlefield, in `Reference docs/`. Add a generator under `tools/` that
-extracts the raw 1.31 `unit_types` rows from `WIZARDS.EXE` into a build product. Settle `RAT_NONE`,
-which is −1 at `unitcalc.c:166` but 0 at `combat.c:56`.
+| 1 | **F399** | G1: what 1.31 runs at combat start, between loading the battle units and the first action. Method B. Category: binary reconstruction. |
+| 2 | **F400** | The cutover: delete the old derivation, add the port skeleton, translator, support table and pending state, with a passing 1.31 slice. Needs F399. Category: other. |
+| 3 | **F401** | 1.31 unit enchantments, level bonus, hit points, the battlefield pass and the side bonuses, checked against the oracle. Needs F400. Category: faithfulness. |
+| 4 | **F409** | The hover chain built from the write log, and the write-site citation check. Needs F400. Category: other. |
+| 5 | **F408** | The 1.31 combat readers read record fields from the ported attack routines. Needs F401. Category: faithfulness. |
+| 6 | **F406** | G4: does record 88 (Shatter) divert before the common tail? From the existing F322 evidence. Category: documentation. |
+| 7 | **F407** | 1.31 combat curses, Warp, Haste and the combat unit-enchantment writer, through the human player's target screen. Needs F401, F406. Category: faithfulness. |
+| 8 | **F402** | G2: the 1.31 combat-enchantment store and the rebuild it triggers. Method B. Category: binary reconstruction. |
+| 9 | **F403** | 1.31 combat enchantments as cast requests through the G2 store. Needs F401, F402. Category: faithfulness. |
+| 10 | **F404** | G3: the 1.31 player target screen for an overland unit enchantment. Method B. Category: binary reconstruction. |
+| 11 | **F405** | 1.31 overland requests and the Chaos Channels outcomes; Berserk's cast store settled. Needs F401, F404. Category: faithfulness. |
+| 12 | **F410** | The 1.31 control changes C1–C5. Category: faithfulness. |
+| 13 | **F411** | The F391 oracle extended to skipped abilities, cast admission, CP 1.60 and CoM 1. Category: other. |
+| 14 | **F412** | G6: a 1.31 engine field for Lightning Resist. Method B. Low priority. Category: binary reconstruction. |
+| 15 | **F413** | G7: what the in-city and wall-square tests read. Method B. Low priority. Category: binary reconstruction. |
+| 16 | **F414** | Split the 1.60, CoM 1, CoM2 and Warlord ports into subtasks once 1.31 is through F408. Category: decision. |
+| 17 | **F415** | Modern city-build rule from `races.ini`, `buildings.ini` and `UNITS.INI` in the modern translator. Needs F414. Category: faithfulness. |
+| 18 | **C01.a.D** | DOS `enchantment:resistMagic` (131,160,C1) onto native cast execution. The `UNIT_ENCHANTMENT_FIELDS` entry already exists and is deliberately unscoped: C01.M established that all five engines allocate `0x00040000` (`unitcalc.c`:47, written for all three DOS builds at `:1417`, read at `combat.c`:2100) and none reuses it. This row adds the DOS scope helper, handler, `castMarks` clear, `CAST_REQUEST_CHAINS` entries and carrier step only. `seedNonStatRecordFields`'s version-less lookup needs **no** change - C01.M measured the forecast fix and it throws in its literal form and fails `node_unit_checks` in its guarded form. Category: faithfulness. Split out of C01.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. Absorbed into the 1.31 port: resolve within or after F401. |
+| 19 | **C01.b.D** | DOS `enchantment:invisibility` (131,160,C1). Dual-source: the innate half is positioned by N02/F252.3. Carrier scoping must be derived, not inherited from either sibling - `UE_INVISIBILITY 0x00008000` needs its own write/read survey. Re-derive rather than take from the C01.D report: MoM 1.31 appears to compile no `UE_INVISIBILITY` to `UA_INVISIBILITY` derivation (`unitcalc.c`:2461-2463 is `#if BUILD == CP160`), while 1.31 does write the bit (Mass Invisibility `:3708`, item powers `:1413`) and `combat.c`:613-617/`:3557` read it ungated on every build, so 1.31 would need the carrier and never publish the ability. Category: faithfulness. Split out of C01.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. Absorbed into the 1.31 port: resolve within or after F401. |
+| 20 | **C01.c.D** | DOS `enchantment:magicImmunity` (131,160,C1). Heaviest of the three and last: dual-source, and the record field is read as an **admission gate** by `MAGIC_IMMUNITY_GATED_CURSES`, so the carrier conversion has to carry that gate with it or every magic-immunity curse refusal stops working. `UE_MAGIC_IMMUNITY 0x00080000` needs its own slot survey. Category: faithfulness. Split out of C01.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. Absorbed into the 1.31 port: resolve within or after F407. |
+| 21 | **C04.b.D** | Decide the DOS mutation-byte carrier shape, before any Chaos Channels key is migrated. `UNIT_ENCHANTMENT_FIELDS` admits only `dos`/`modern` enchantment-mask getters and has no mutation shape, so the three `cc*` keys have nowhere to land. Carries three decisions: the carrier shape itself; consolidation of the five remaining bare `UM_UNDEAD` literals and the two copies of the `cc*` bit map, given that `undead` already reads the same byte through a third mechanism (`stats.js`:3116) and a second home for that read would be a defect; and the mutual-exclusivity question. Category: decision. Split out of C04.D. Absorbed into the 1.31 port: resolve within or after F405. |
+| 22 | **C04.c.D** | DOS `enchantment:ccDefense`, `ccFlight` and `ccFireBreath` (131,160,C1) as one row: they share one writer (`Apply_Chaos_Channels`, overlay 129 entry 7, `0xA4DEF..0xA4EEE`, `unitcalc.c`:404-480, reconstructed on all three builds), one carrier field and one design decision, so splitting per key would repeat that decision three times. Needs C04.b.D. Build the per-mutation rejection tests **faithfully** as ordinary per-key admission; only the `Random(3)-1` exactly-one draw has no per-key expression, and that alone is proposed as a deliberate deviation through `PROPOSALS.md` when this row runs. Category: faithfulness. Split out of C04.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. Absorbed into the 1.31 port: resolve within or after F405. |
+| 23 | **C07.c.D** | Eldritch Weapon (131,160). **Blocked**: which DOS constructor/recompute invocation aggregates the Eldritch Weapon attack-attribute flag, and when, must resolve first. Split out of C07.D. Absorbed into the 1.31 port: resolve within or after F401. |
+| 24 | **C07.d.D** | DOS Immolation (131,160,C1) onto native cast execution: four write paths (`unitcalc.c:835-836`/`:1065` enchantment, `:2357-2358` CP/CoM 1 type import, `:1280` CoM 1 Inner Fire), consumers at `combat.c:4356`/`:4365`/`:4383`. Not C09's shape — needs a new `UNIT_ENCHANTMENT_FIELDS` entry that reaches the closed C07.M half on all five builds, a new DOS region-`c` consumer with its own anchor, three chain rows, and expectation changes in `ability_origins`' positioned-write and record-field claims. Coverage must come from a roster side: `presetAbilityValues` addresses defs by key, so a custom side sets both halves and the claim goes blind (F268). Split out of C07.b.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. Absorbed into the 1.31 port: resolve within or after F401. |
+| 25 | **F330** | DOS Vertigo admission, resistance and continuation fidelity. Category: faithfulness. |
+| 26 | **F331** | DOS Mind Storm admission-stage and continuation fidelity. Category: faithfulness. |
+| 27 | **F384** | The DOS Haste admission follows the binary's single `Combat_Effects & 0x0800` test. Low priority. Category: faithfulness. |
+| 28 | **F300** | CoM 1's Land Link ranged arm admits gaze; the calculator tests breath only. |
+| 29 | **F301** | CoM 1's Land Link melee write is ungated where the calculator gates it. |
+| 30 | **C13.a** | Base CoM2 Discipline group-15 cast, native carrier and continuation. Category: faithfulness. Split out of C13. |
+| 31 | **C13.b** | Warlord Tactical Drill / Discipline input semantics and native flag-layer mapping. Category: faithfulness. Split out of C13. |
+| 32 | **C13.c** | Warlord Conjuring Pact admission, combat source, Creature Binding branch and continuation. Category: faithfulness. Split out of C13. |
+| 33 | **C05.c.M** | Modern Animate Dead **cast admission**. **Blocked, source gap**: the only `SETCOMBATENCHANTMENTFLAG …EncAnimated` in any shipped script is `SpellMysticSurge.CAS:33`, a random grant. Split out of C05.M. Absorbed into the modern port (after F414). |
+| 34 | **C05.d.M** | Modern `enchantment:animated` remaining migration parts. **Blocked, source gap**: `spells.ini` [195] is `SpellTypeGroup=5` with no `EnchantmentID`, so the cast admission has no located record and three of the five parts stay unwritten until it resolves. Category: faithfulness. Split out of C05.M. Absorbed into the modern port (after F414). |
+| 35 | **F372** | `applyUndeadImmunities` re-adds Death, Cold and Illusion Immunity, and Animated's grant Weapon Immunity, after the Warlord Hierophany strip. Low priority. Category: faithfulness. |
+| 36 | **F375** | Warlord `OLSpell.CAS` `SChaosChannels` under the CLAUDE.md bracket ruling: Apotheosis beside a Chaos Channels mark goes native. Category: faithfulness. |
+| 37 | **F376** | Re-check the calculator-modelled unbalanced `IF` lines against the CLAUDE.md bracket ruling. Category: faithfulness. |
+| 38 | **F352** | The racial-building, generic-unit, type-id and Fantastic rulings are applied to Altar of the Sun and Alumni of Academy. Category: faithfulness. |
+| 39 | **F353** | T03's "Wild game on a generic card" refusal narrows to type 37. Category: faithfulness. |
+| 40 | **F354** | Pillar of Faith on a generic card runs native under the generic-unit ruling. Category: faithfulness. |
+| 41 | **F355** | Great Unbinding's own-side exemption: `greatUnbindingActive` also skips when the enemy card marks Great Unbinding. Category: faithfulness. |
+| 42 | **F357** | One named city-built predicate replaces the three spellings of the permanent Fantastic read in the creation-grant gates. Category: other. |
+| 43 | **F358** | A Goblin Poxbearers card on either side implies Goblin Pox; the G07.c type-358 refusal goes. Low priority. Category: faithfulness. |
+| 44 | **F359** | The Warlord heavy-unit block: types 189/260/261/331 with Flying lose it and gain Thrown +1. Low priority. Category: faithfulness. |
+| 45 | **F360** | Establish what Explosive's +2 ranged does on a unit with no ranged attack. Low priority. Category: faithfulness. |
+| 46 | **F361** | The Sapiens-label overwrite in T02's unique-building blocks. Low priority. Category: faithfulness. |
+| 47 | **F362** | One helper for the engine-level conversion `levelRankOf + 1` (Soul Flay, Psycho Force). Low priority. Category: other. |
+| 48 | **F364** | The Air Support Doctrine drone summon, so a drone reads non-Fantastic for the Pillar and Lava grants. Low priority. Category: faithfulness. |
+| 49 | **F365** | A Warlord Water Walking enchantment control (`EncWaterWalking` to `U.waterwalking`). Low priority. Category: faithfulness. |
+| 50 | **F366** | A Warlord Clairvoyance global control granting Forester. Low priority. Category: faithfulness. |
+| 51 | **F367** | A Warlord Baray city control (type-219 creation and city-defender Water Walking). Low priority. Category: faithfulness. |
+| 52 | **F373** | Warlord Midget Submarine's creation-time `EncInvisibility` is missing from its roster unit. Low priority. Category: faithfulness. |
+| 53 | **F280** | Enforce modern Supernatural's effective-defense-below-80 gate and correct affected fixtures. |
+| 54 | **F283** | Settle whether the base `EncTransmuteEquipment` grant refuses a Transmute Equipment cast. |
+| 55 | **F285** | Warlord's stacked-Prayer arm makes its `SRanged`/`SRangedBuff` write. |
+| 56 | **F286** | Poor Vision honours its own-wizard Eternal Night exclusion, with `ETERNALNIGHTCOUNT`'s population settled. |
+| 57 | **F295** | Unmodelled script writes to `EncIronSkin` and `EncLandLink`. |
+| 58 | **F296** | `LionheartoldHPBonus` is silently dropped. |
+| 59 | **F299** | Wraith Form has no step in any engine. Split out of C09.c. |
+| 60 | **F386** | `combatDisciplineEliteNegatesFirstStrikeCoM2` is retargeted to discriminate, or deleted. Low priority. Category: other. |
+| 61 | **F230** | Supreme Light stops testing the compact type token, so a Life-race hero passes the gate the binary passes it on. |
+| 62 | **F293** | The modern group-15 permanent-Fantastic refusal gets discriminating fixtures. |
+| 63 | **F378** | Modern Blur moves from the unit card to the globals frame as the tactical defender's army Blur, with the CGADEnemy bug explained in its tooltip. Category: other. |
+| 64 | **F379** | MoM 1.31/1.60: one global light/dark dropdown (none or both / True Light / Darkness) replaces the True Light and Darkness globals and the Eternal Night card control. Category: other. |
+| 65 | **F380** | Bad Moon, Good Moon and Nature Conjunction move from the unit card to the globals frame. Category: other. |
+| 66 | **F381** | Spell Ward (CoM2, Warlord) and Realm Ward (CoM 1) move from the unit card to the globals frame as one combat-city ward select. Category: other. |
+| 67 | **F382** | Pillar of Faith's faith count is bounded to 0..11 and its floor covers all four unique buildings. Category: faithfulness. |
+| 68 | **F383** | The matrix restore halts on a saved value outside its control's set, and the number field stops accepting out-of-range integers. Category: other. |
+| 69 | **F226.2** | Create Undead routes the damage it colours into the undead bucket, in both engine families. Uses completed F226.1. |
+| 70 | **F233** | The post-combat composition states a normalisation rule for overkill cells, where uncapped riders sum past the capped published total. |
+| 71 | **F229** | Exorcise's created-undead penalty loses the `fantastic_death` term no version's block tests. |
+| 72 | **F215.1** | CoM2 gains a positive Black Sleep and a positive Shatter assertion. |
+| 73 | **T8.1** | The unsourced engine claims in `combat.js` get a citation or an evidence home. |
+| 74 | **T8.2** | The unsourced engine claims in `combat_special_attacks.js` get a citation or an evidence home. |
+| 75 | **T8.3** | The unsourced engine claims in `combat_effects.js` get a citation or an evidence home. |
+| 76 | **T8.4** | The unsourced engine claims in `combat_abilities.js` and `combat_phases.js` get a citation or an evidence home. |
+| 77 | **T8.5** | The unsourced engine claims in the remaining sources get a citation or an evidence home. |
+| 78 | **F153** | The modern gaze rider exclusion gets one home. |
+| 79 | **F146** | The seven roster facts the card and matrix decode separately get one reader each. |
+| 80 | **F147** | **PAUSED 2026-09-20** — its evidence no longer reproduces; see the item. Not to be picked up until the user lifts it. |
+| 81 | **F140** | The matrix stops computing a row and column for the card that nothing renders. |
+| 82 | **F151** | A version's default-state map is built without resetting the live page. |
+| 83 | **F128** | The `Other` unit category no roster can fill goes. |
+| 84 | **F115** | The 44 Warlord spell ids the roster renders as `Spell#N` get names. |
+| 85 | **T15** | The Markdown roster tools' drift from the roster JSON is fixed. |
+| 86 | **F238** | The Warlord source-order tables in `CoM2 binary - unit recalculation.md` are re-derived against 1.5.12.9 with label-bounded rows. |
+| 87 | **Q1** | Troll Shaman/Magician roster values versus the manual. |
+| 88 | **Q2** | The apparent Draconian common-unit +1 Resistance racial modifier. |
+| 89 | **Q6** | CoM High Prayer's +3-attack text versus the +2 used elsewhere. |
+| 90 | **Q8** | Whether Wraiths use Life Steal −4 or −3. |
+| 91 | **Q12** | When "ranged" includes each attack kind, across versions and effects. |
+| 92 | **Q19** | CoM 1 Realm Ward helptext against the executed −2/−3/−3 writes. |
+| 93 | **Q21** | CoM 1 helptext's retained powers against the manual's replacements. |
+| 94 | **Q26** | The R9-G1a-R3 evidence-scope disagreement. |
+| 95 | **H1** | Contact Seravy about the Blur bug. |
+| 96 | **H2** | Contact Seravy about the Bless defense term's missing breath flag. |
+| 97 | **F265** | The ~60 `SPEC.md` references in `Calculator/*.js` name `CLAUDE.md`, the file that actually holds the content. |
+| 98 | **F318** | The two UI specs red on clean `main` go green, so `npm run test:all` is a usable gate again. |
+| 99 | **F321** | `formatTraceValue` stops rendering an absent value as the retired string `None / unaligned`. |
+| 100 | **F334** | Breakthrough's `melee`/`meleeDef` select becomes a checkbox, with a stated saved-state migration. Category: other. |
+| 101 | **F335** | Destiny/Apotheosis step labels agree on Warlord, and the Rust tooltip stops calling permanent-enchantment loss unmodelled. Category: documentation. |
+| 102 | **F336** | `tools/preset_vacuity_sweep.js` loads again. Category: other. |
+| 103 | **F269** | The post-combat panel stops showing `Bonus HP / figure` / `Extra Hits / figure`; the quantity stays internal. |
+| 104 | **F270** | The tooltip system is overhauled. Low priority, deliberately late: nothing depends on it and the F268 pass left tooltip wording unasserted in the meantime. |
+| 105 | **F278** | The cost of having the matrix worker import all 24 core sources instead of nine is measured, and the subset either goes or is kept with the number stated. |
+| 106 | **F41.1** | The DOS eight-threshold hero ladders. |
+| 107 | **F41.2** | The DOS template-ability formulas. |
+| 108 | **F41.3** | The modern nine-step hero table. |
+| 109 | **F41.4** | How the level control exposes them. Needs F41.1–F41.3. |
+| 110 | **M3** | The DOS Destruction path. Needs F41. |
+| 111 | **F290** | Resolve the `City_Best_Weapon` bound-versus-`>> 8` contradiction in the evidence. |
+| 112 | **F291** | Record that the DOS elemental closure covers the loadout and blade/wind combinations. |
+| 113 | **F292** | Record the modern `spells.ini` group/location table for the blade/wind records. |
+| 114 | **F342** | A unique racial building together with a Lava Smelter grant follows `CreateUnit.CAS`'s `GOTO` past the Lava block. Low priority. Category: faithfulness. |
+| 115 | **F344** | Locate the city resource range (`OREINRANGE`) in `CASTER.EXE` and bound the Nightshade and Power minerals counts. Low priority. Category: binary reconstruction. |
+| 116 | **F345** | Evaluate whether the Warlord Obsolescence Rearmament end-of-turn upgrade pass should be modelled, and in what form. Low priority. Category: decision. |
+| 117 | **F349** | Bind `$708914` to the `MysticSurgeScript` handle through the script loader. Low priority. Category: binary reconstruction. |
+| 118 | **F363** | Method B: the CAS `%R` operator's tie rounding, which decides Beat of Swiftness at Defense 5, 15, 25. Low priority. Category: binary reconstruction. |
+| 119 | **F385** | The `mislead:combatSource` provenance is verified against `CombatSpellEffect`'s store `$5CA1F0`. Low priority. Category: documentation. |
+| 120 | **F387** | Method B: the script `GETSTAT`/`SETSTAT` handling of selectors 100-119 and the recalculation copy of `UnitT.custom`. Low priority. Category: binary reconstruction. |
+| 121 | **C05.b.D** | MoM 131/160 `enchantment:animated`. **Blocked, source gap**: `unitcalc.c:32-33` makes bit `0x10` Black Channels, with `UE_ANIMATED` only a CoM 1 alias, and the two blocks differ (`131:0x8F3FA` vs `com1:0x8F4D0`). They must not be identified by label alone. Likely resolves as "record the absence", as C07.b.D did for DOS fear — but that is a decision, not a guess. Split out of C05.D. |
+| 122 | **C05.d.D** | MoM 131/160 `enchantment:raiseDead`. **Blocked, source gap**: no located 131/160 writer or admission (CoM 1's is `CMB_Raise_Dead`, `combat.c`). The calculator models it inert, which is consistent but unevidenced either way. Split out of C05.D. |
+| 123 | **F307** | Locate the Caster-line poison save modifier in the binaries. `poisonFailProb` (`combat_special_attacks.js`:55-62) applies a universal -1 to the target's resistance on every `com*` build - CoM 1 6.08, CoM2 and Warlord - so the fail probability is `(11 - res)/10` against the MoM line's `(10 - res)/10`. The rule is carried by a code comment with no `PROVENANCE` anchor and no located address, unlike the neighbouring Stoning and Death Gaze paths in the same file, and every existing fixture was authored to agree with it, so none would catch it being wrong. Note the split is MoM line versus Caster line, not DOS versus modern: CoM 1 is a DOS build and takes the -1. Category: binary reconstruction. |
 
 ## F399 — 1.31 combat-start schedule
 
@@ -171,7 +161,7 @@ translator and the 1.31 support table; add the pending state in the fixture runn
 unsupported-input display (§5); carry a first passing 1.31 slice (units with no enchantments, plain
 melee and ranged) checked against the F391 oracle. The same commit merges the remaining F390
 entries in `PROPOSALS.md` (the CLAUDE.md architecture text and the TESTS.md "at cutover" entries),
-with the user approving their exact text at that time. Needs F398 and F399.
+with the user approving their exact text at that time. Needs F399.
 
 ## F401 — 1.31 unit enchantments, level, hit points and battlefield pass
 

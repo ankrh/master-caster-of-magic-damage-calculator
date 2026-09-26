@@ -195,3 +195,18 @@ Text:
 - Only it can fail: the hover-chain contract. The write log for every calculated stat, in
   execution order, and its presentation in the tooltip and on the per-rider effective-resistance
   and effective-defense chains, each header naming the realm its roll asked.
+
+Document: CLAUDE.md
+Section: Architecture — the paragraph beginning "`Calculator/units_<version>.js` are build products"
+Change: deletion
+Text:
+`Calculator/units_<version>.js` are build products of the generators under `tools/`. A wrong value
+is fixed in the generator or in its source data, never in the output.
+
+Document: CLAUDE.md
+Section: Architecture — in place of the deleted paragraph above
+Change: addition
+Text:
+`Calculator/units_<version>.js` and `Calculator/unit_types_mom131.js` are build products of the
+generators under `tools/`. A wrong value is fixed in the generator or in its source data, never in
+the output.

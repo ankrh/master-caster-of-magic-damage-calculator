@@ -159,7 +159,7 @@ ReMoM's `MoM/src/UNITTYPE.h`, confirmed by the branches that consume them:
 
 | Value(s) | Meaning |
 |---|---|
-| `0` | none |
+| `0xFF` (−1) | none (`RAT_NONE`; [F398](DOS%20reconstructed/F398.records.evidence.md)) |
 | `10`–`19` | Rock, Cannon ("boulder") |
 | `20`–`29` | Bow, Sling ("missile") |
 | `30`–`39` | magic ranged |
@@ -198,8 +198,8 @@ ReMoM's `MoM/src/UNITTYPE.h`, confirmed by the branches that consume them:
 | `Target_Unit_Value` (AI estimator, *not* a combat path) | `0x9B590`–`0x9BB02` |
 | Weapon-quality stat block | `0x8F060`–`0x8F0FF` |
 | Name→mask tables | `0x2D0B0` (`attack_attributes`), `0x2D020` (`Attribs_1`), `0x2CFA8` (`Abilities`), `0x2D13E` (unit enchantments), `0x2D27E` (`Combat_Effects`); data base `0x294A0` |
-| Unit-type table | full records at `0x2963C` (dseg `0x19C`), stride `0x24`, indexed by `_UNITS[].+0x05`; record +0 name pointer, +2 melee, +3 ranged, +4 `ranged_type`, +5 ammo. The older `0x2963E` / dseg `0x19E` anchor is the first-stat payload base |
-| Player record stride / global-enchantment bytes | stride `0x4C8`; Chaos Surge at `[0xA356]`, Holy Arms at `[0xA35F]`, CoM 1 Survival Instinct at `[0xA363]` for player 0 |
+| Unit-type table | full records at `0x2963C` (dseg `0x19C`), stride `0x24`, indexed by `_UNITS[].+0x05`; field layout in [F398](DOS%20reconstructed/F398.records.evidence.md). The older `0x2963E` / dseg `0x19E` anchor is the first-stat payload base |
+| Player records | six of `0x4C8` at DS:`0x9ECA`; 1.31 field layout in [F398](DOS%20reconstructed/F398.records.evidence.md). CoM 1 Survival Instinct at `[0xA363]` for player 0 |
 
 The unit-type table's first four stat columns are confirmed by decoding all 35 hero records and
 matching them row-for-row against `Calculator/units_mom.js` (roster id = record index + 1).
