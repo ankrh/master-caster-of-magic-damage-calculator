@@ -50,9 +50,9 @@ CB:52-286). The port keeps one JS table per record family. Resolve these before 
 | `BU_Apply_Specials` | UC:732 (R6.1a) | reconstructed | Two calls: from the constructor with (P\|I, M) at UC:2646, and from the battlefield pass with (B & ~P, M) at UC:3831-3842 |
 | `BU_HitPoints`, `BU_Recompute_Hit_Points` | UC:1518, UC:1654 (R6.1e/g) | reconstructed | |
 | `BU_Apply_Battlefield_Effects` | UC:3318 (R6.1c/d) | reconstructed | |
-| `Calc_Battlefield_Bonuses` | CB:3665 (R6.5d) | reconstructed, but no 1.31 caller located ([Engine verification evidence](Engine%20verification%20evidence.md):64) | Computes the side maxima and imports Darkness and True Light. The city +3 branch is not taken (A34) |
+| `Calc_Battlefield_Bonuses` | CB:3665 (R6.5d) | reconstructed; 1.31 callers 0x6B25A and 0x6C65C ([F399](DOS%20reconstructed/F399.combat-start.evidence.md)) and 0x7EB8E ([F424](DOS%20reconstructed/F424.combat-entry.evidence.md)) | Computes the side maxima and imports Darkness and True Light. The city +3 branch is not taken (A34) |
 | `BU_UnitLoadToBattle` | CB:2355 (R9-G1a-R1) | reconstructed | Its 1.31 arm makes no battlefield call (CB:2490) |
-| combat-start schedule | [F399](DOS%20reconstructed/F399.combat-start.evidence.md) | reconstructed; the first action itself and several callees open | Interim schedule: D2 |
+| combat-start schedule | [F399](DOS%20reconstructed/F399.combat-start.evidence.md); its combat-entry writers in [F424](DOS%20reconstructed/F424.combat-entry.evidence.md) | reconstructed; the first action itself and several callees open | Interim schedule: D2 |
 | class-13 curses (Weakness, Black Sleep) | CB:1829-1976 (F322, F323); store CB:1778 (A32) | reconstructed | Admission, then store, then continuation. The continuation runs `BU_Construct` and the battlefield pass on the target (CB:1880-1906) |
 | Vertigo; Mind Storm (class 14) | CB:1979-2031 (F324); CB:2032-2093 (F325) | reconstructed | |
 | Shatter (class 16) | CB:1764-1800 (A32) | admission and store reconstructed; continuation for record 88 unconfirmed (G4) | |

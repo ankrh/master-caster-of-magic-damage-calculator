@@ -60,11 +60,13 @@ Evidence in hand, all of it prose:
 
 Missing proof:
 
-- **No writer of `DS:0xC520` is located**, the word this gate compares against 1. R6.5d named it
-  the combat-structure selector *from this branch*, which is circular.
-- **No caller of the routine is located in MoM 1.31 or CP 1.60 at all.** The only two located are
-  CoM 1's, at the cast exit (com1:0x82AA0) and on a unit's death (com1:0x8753C), both added by
-  CoM 1. A setup caller must exist in all three builds, since the side maxima work.
+- **MoM 1.31 only** ([F424](DOS%20reconstructed/F424.combat-entry.evidence.md)): the one direct
+  writer of `DS:0xC520` is 131:0x6B22F in the F399 combat routine, storing `0x9E8C0(…, 0)`, which
+  cannot return 1 when its last argument is 0. The routine's 1.31 callers are 0x6B25A and 0x6C65C
+  (with `DS:0xC520`) and 0x7EB8E, which passes `0x9E8C0(…, 1)`'s result and so can pass 1. Not
+  established: that 0x6B110 is the only tactical path, that 0x7EA24's routine is strategic combat,
+  and whether a register-indirect write reaches `DS:0xC520`. CP 1.60 and CoM 1 were not examined.
+- CoM 1 adds two callers, at the cast exit (com1:0x82AA0) and on a unit's death (com1:0x8753C).
 
 What is *not* in doubt: the routine is live, not an AI-only simulator. It produces the
 `combat_enchantments[]` Darkness and True Light imports and the Leadership / Holy Bonus /

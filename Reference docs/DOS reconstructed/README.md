@@ -37,6 +37,7 @@ vocabulary matches.
 | `F309.1.type-byte-reads.evidence.md` | Every `_UNITS[].type` read by kind, what a custom CoM 1 card answers each with, and the bounded residue of roster rows it cannot be; the evidence behind the derived-predicate decision |
 | `F398.records.evidence.md` | MoM 1.31 layouts of `BATTLE_UNIT`, `_UNITS`, `unit_types`, the player record and the battlefield; the `RAT_NONE` ruling |
 | `F399.combat-start.evidence.md` | MoM 1.31 combat start: the unit loader, the all-unit preparation pass, each side's first turn and pass count; the write census of the path's callees; ledgers (source in `combat.c`) |
+| `F424.combat-entry.evidence.md` | MoM 1.31 combat-entry writers: the battle-memory setup and `combat_enchantments` clear, the `g_C520` classifier, the per-side status pass, the `g_C7C2` lookup and their square predicate; ledgers (source in `combat.c`) |
 
 The `.c` files are shared across items and grow as items land. Reconstruction bodies go in the
 `.c`; ledgers and prose go in the evidence markdown.
