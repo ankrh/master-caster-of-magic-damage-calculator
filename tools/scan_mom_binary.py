@@ -10,7 +10,7 @@ operands. Field offsets and record anchors come from the F398 layouts in
 Usage:
     scan_mom_binary.py find  WIZARDS.EXE 0x04 0x24 0x25   # co-occurrence clusters
     scan_mom_binary.py dis   WIZARDS.EXE 0x99A63 0xD0     # disassemble a range
-    scan_mom_binary.py census WIZARDS.EXE [BU|UNITS|UT|PL|BF] [--sites]
+    scan_mom_binary.py census WIZARDS.EXE [BU|UNITS|UT|PL|BF|CITY] [--sites]
                                   # every access to a record's fields, with widths
     scan_mom_binary.py writes WIZARDS.EXE 0x9E979 [...] [--stop 0x8EDFD,...]
                                   # combat-state writes in each root's call closure
@@ -128,8 +128,9 @@ def dis(data, start, length):
 # MoM 1.31 record contexts for `census`. A far-pointer record is addressed by `les bx,[ptr]`
 # followed by `es:[bx+disp]`; the DS-resident tables by `[reg+base+disp]` after a multiply by
 # their stride. The record bases are the anchors in `Reference docs/MoM binary analysis.md`.
-CENSUS_FAR = {LAYOUTS['BATTLE_UNIT']['pointer']: 'BU', LAYOUTS['_UNITS']['pointer']: 'UNITS',
+COMBAT_FAR = {LAYOUTS['BATTLE_UNIT']['pointer']: 'BU', LAYOUTS['_UNITS']['pointer']: 'UNITS',
               LAYOUTS['battlefield']['pointer']: 'BF'}
+CENSUS_FAR = {**COMBAT_FAR, LAYOUTS['_CITIES']['pointer']: 'CITY'}
 CENSUS_DS = {'UT': (LAYOUTS['unit_types']['base'], LAYOUTS['unit_types']['stride'],
                     hex(LAYOUTS['unit_types']['stride'])),
              'PL': (LAYOUTS['players']['base'], LAYOUTS['players']['stride'],
@@ -225,11 +226,11 @@ def census_report(data, path, want, sites):
 
 
 # `writes`: the call closure of a routine and the combat-state writes inside it. Far records are
-# the `census` anchors plus combat_enchantments [0x922E] and the three per-side arrays
-# [0xC896]/[0xC89A]/[0xC89E]; a write through `es:[reg+disp]` is attributed to the record the same
-# register was last `les`-loaded from. Every other read of a record pointer word is listed for
-# inspection, since a pointer copied to a local or passed as an argument is not followed.
-WRITES_FAR = {**CENSUS_FAR, LAYOUTS['combat_enchantments']['pointer']: 'CE',
+# the `census` anchors other than the city table, plus combat_enchantments [0x922E] and the three
+# per-side arrays [0xC896]/[0xC89A]/[0xC89E]; a write through `es:[reg+disp]` is attributed to the
+# record the same register was last `les`-loaded from. Every other read of a record pointer word is
+# listed for inspection, since a pointer copied to a local or passed as an argument is not followed.
+WRITES_FAR = {**COMBAT_FAR, LAYOUTS['combat_enchantments']['pointer']: 'CE',
               LAYOUTS['leadership_bonus']['pointer']: 'C896',
               LAYOUTS['resistance_to_all']['pointer']: 'C89A',
               LAYOUTS['holy_bonus']['pointer']: 'C89E'}

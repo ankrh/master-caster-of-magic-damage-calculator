@@ -12,6 +12,9 @@
 // where the census leaves it unresolved. `put` wraps a value to the stated width, and for an
 // unresolved signedness it halts on any value the two readings would disagree about.
 //
+// The city table `_CITIES` and the DGROUP word `num_cities` are collated in the same document,
+// section *City record*.
+//
 // Four record families F398 does not collate carry the provenance of their own rows:
 // `DGROUP` (the words the combat-start path reads, from F399 and F424), the combat-enchantment
 // byte block and the three per-side arrays (`combat_enchantments`, `holy_bonus`,
@@ -163,6 +166,18 @@ const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
       {"name": "Globals", "offset": "0x482", "width": 1, "sign": "s", "count": 24}
     ]
   },
+  "_CITIES": {
+    "stride": "0x72", "pointer": "0x9CBC", "rows": 100,
+    "fields": [
+      {"name": "race", "offset": "0x0E", "width": 1, "sign": "s"},
+      {"name": "wx", "offset": "0x0F", "width": 1, "sign": "s"},
+      {"name": "wy", "offset": "0x10", "width": 1, "sign": "s"},
+      {"name": "wp", "offset": "0x11", "width": 1, "sign": "s"},
+      {"name": "unknown_14", "offset": "0x14", "width": 1, "sign": null},
+      {"name": "city_walls", "offset": "0x42", "width": 1, "sign": "s"},
+      {"name": "city_enchantments", "offset": "0x43", "width": 1, "sign": "s", "count": 26}
+    ]
+  },
   "battlefield": {
     "pointer": "0x9274",
     "fields": [
@@ -198,6 +213,7 @@ const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
       {"name": "num_players", "offset": "0xBD9C", "width": 2, "sign": "s"},
       {"name": "g_BD8C", "offset": "0xBD8C", "width": 2, "sign": "s"},
       {"name": "g_BD92", "offset": "0xBD92", "width": 2, "sign": "s"},
+      {"name": "num_cities", "offset": "0xBD94", "width": 2, "sign": "s"},
       {"name": "g_C408", "offset": "0xC408", "width": 2, "sign": null},
       {"name": "g_C430", "offset": "0xC430", "width": 2, "sign": null},
       {"name": "g_C432", "offset": "0xC432", "width": 2, "sign": null},
