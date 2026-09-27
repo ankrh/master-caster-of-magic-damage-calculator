@@ -154,8 +154,12 @@ The engine's random loops are replaced by distributions: `CMB_AttackRoll` (CB:24
 attack call the click makes, `BU_ProcessAttack` run up to its rolls: what each roll is made with,
 and a chain for each defense and resistance (`dosCombatUnitViews`, `dos_run.js`). A rebuild the
 engine makes inside an attack runs in each joint-state cell that reaches it:
-`Battle_Unit_Heal` → `BU_Construct` + battlefield pass (CB:3653-3659). The Life Steal heal does
-not run it yet: the joint cells carry a transcription of its damage arithmetic.
+`Battle_Unit_Heal` → `BU_Construct` + battlefield pass (CB:3653-3659), for Life Steal's heal
+(CB:5236). A 1.31 cell carries each side's battle record, the fields that heal writes, beside the
+click's damage so far, which `BU_AttackTarget` keeps pending (`mom131CellState`, `engine.js`). The
+port runs the heals at the click, over every record the side's calls can reach
+(`dosLifeStealHealTable`, `dos_run.js`), because the matrix resolves in a worker that loads only
+the combat sources; the cells read that table.
 
 **Measured old read surface.** These counts are `grep` totals over the seven
 `Calculator/combat*.js` files.

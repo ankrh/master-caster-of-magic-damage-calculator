@@ -48,6 +48,17 @@ function dosCallAutomatic(call) {
   return dosCallDelivers(call) && call.automatic_damage !== null;
 }
 
+// The target a call reads. In a MoM 1.31 cell it is the unit with its battle record's `hits`,
+// which a Life Steal heal's rebuild raises with Extra_Hits (`mom131CellState`, `engine.js`), and
+// `BU_ProcessAttack` reads the defender's `hits` live: for each figure-kill rider's damage
+// (131:0x99DEF, 0x99E8E, 0x9A091, 0x9A11A) and for each figure boundary its damage crosses
+// (131:0x9A3B4, 0x9A4CE). Elsewhere it is the unit as the click published it.
+function cellTarget(unit, context) {
+  const state = context && context.targetState;
+  if (!isMoM131CellState(state) || state.record.hits === unit.hp) return unit;
+  return { ...unit, hp: state.record.hits };
+}
+
 // The rider group of one call, in the shape `touchParams` returns. The call lists only the rider
 // blocks its per-figure loop reaches — the defender's Magic Immunity gate and each block's own
 // immunity test already applied — so a listed rider is placed, and one that cannot fail still
@@ -430,6 +441,16 @@ function normalizeCombatUnit(unit, version) {
 function combatHealStateFromUnit(unit, additionalDamage = 0) {
   const baseTotal = Math.max(0, Math.trunc(Number(unit.totalDamage ?? unit.dmg) || 0));
   const totalDamage = baseTotal + Math.max(0, Math.trunc(Number(additionalDamage) || 0));
+  if (isMoM131Version(unit.combatVersion)) {
+    // The battle record the port published for this side at the click (`dosCombatUnitViews`),
+    // with the click's damage so far pending as regular damage.
+    if (!unit.dos || !unit.dos.record) {
+      throw new Error('combatHealStateFromUnit: a MoM 1.31 unit reaches combat resolution '
+        + 'without the battle record the engine port publishes (`portResolveCards`).');
+    }
+    return mom131CellState(unit.dos.record,
+      [Math.max(0, Math.trunc(Number(additionalDamage) || 0)), 0, 0], unit.dos.lifeStealHeal);
+  }
   if (usesDosCombatHealing(unit.combatVersion)) {
     return normalizeDosCombatHealState({
       version: unit.combatVersion,
@@ -724,16 +745,17 @@ function buildThrownPhase(active, params) {
     target: 'b',
     consumesFear: false,
     compute: (sAlive, tAlive, cap, _fearDist, context = {}) => {
+      const tgt = cellTarget(b, context);
       if (sAlive <= 0 || cap <= 0 || aBlackSleep) return { dist: [1], lifeStealEV: 0 };
       let dist = a.rtb > 0
         ? (aDoomsB ? calcDoomDist(sAlive, a.rtb)
-          : calcTotalDamageDist(sAlive, a.rtb, aToHitRtbVert, bDefForThrown, bToBlockVsAThrEW, b.hp, bInvulnBonus, bBlurChance, blurBuggy,
-              isCoM2 ? woundedTopFigHP(cap, b.hp) : undefined, aMinDamageFromHits))
+          : calcTotalDamageDist(sAlive, a.rtb, aToHitRtbVert, bDefForThrown, bToBlockVsAThrEW, tgt.hp, bInvulnBonus, bBlurChance, blurBuggy,
+              isCoM2 ? woundedTopFigHP(cap, tgt.hp) : undefined, aMinDamageFromHits))
         : [1];
       const aImmTDist = (aImmWithThrown && tAlive > 0)
         ? calcDamageSpellDist(tAlive, immStr, a.toHitImmolation, bDefForImm,
-          bToBlockVsAAll, b.hp, bInvulnBonus, aMinDamageFromHits,
-          woundedTopFigHP(cap, b.hp), version, b.abilities)
+          bToBlockVsAAll, tgt.hp, bInvulnBonus, aMinDamageFromHits,
+          woundedTopFigHP(cap, tgt.hp), version, b.abilities)
         : null;
       const touchSpec = {
         poisonStr: aPoisonStrT, poisonFail: aPoisonFailT,
@@ -742,7 +764,7 @@ function buildThrownPhase(active, params) {
         dispelEvilFail: aDispelEvilFailT,
         exorciseFail: aExorciseFailT,
         destructionFail: aDestructionFailT,
-        targetHP: b.hp,
+        targetHP: tgt.hp,
         lifeStealMod: aLifeStealModT, lifeStealRes,
         placed: aTouchPlacedT,
         immDist: aImmTDist,
@@ -798,6 +820,7 @@ function buildMeleePhase(params) {
     target: 'b',
     consumesFear: false,
     compute: (sAlive, tAlive, cap, _fearDist, context = {}) => {
+      const tgt = cellTarget(b, context);
       const fearD = aFearForCell(sAlive, tAlive);
       // ApplyAttack sets a Black-Sleeping source's caller-supplied `figs := 0` before its Cause
       // Fear loop (`Reference docs/Caster binary/Combat.ApplyAttack.R5.2a-b.evidence.md`,
@@ -812,14 +835,14 @@ function buildMeleePhase(params) {
       }
       const aImmMDist = (aImmWithMelee && tAlive > 0)
         ? calcDamageSpellDist(tAlive, immStr, a.toHitImmolation, bDefForImm,
-          bToBlockVsAAll, b.hp, bInvulnBonus, aMinDamageFromHits,
-          woundedTopFigHP(cap, b.hp), version, b.abilities)
+          bToBlockVsAAll, tgt.hp, bInvulnBonus, aMinDamageFromHits,
+          woundedTopFigHP(cap, tgt.hp), version, b.abilities)
         : null;
       const o = calcMeleeTouchOutcome(fearD, sAlive, aDoomsB, aBlackSleep ? 0 : applyRage(aMeleeAtkVsB, a, sAlive), aToHitMeleeVert,
-        bDefVsA, bToBlockVsAMelee, b.hp, cap,
+        bDefVsA, bToBlockVsAMelee, tgt.hp, cap,
         aPoisonStrM, aPoisonFailM, aStoningFailM, aDeathTouchFailM, aDispelEvilFailM, aExorciseFailM, aDestructionFailM, aLifeStealModM, lifeStealRes,
         aImmMDist, bInvulnBonus, bBlurChance, blurBuggy, aHaste,
-        isCoM2 ? woundedTopFigHP(cap, b.hp) : undefined,
+        isCoM2 ? woundedTopFigHP(cap, tgt.hp) : undefined,
         aMinDamageFromHits, hasAbil(a.abilities, 'bloodSucker'), version,
         context.sourceState || combatHealStateFromUnit(a),
         isCoM2 ? aFearProbability : null, aTouchPlacedM);
@@ -872,6 +895,7 @@ function buildCounterPhase(params) {
     target: 'a',
     consumesFear: false,
     compute: (sAlive, tAlive, cap, _fearDist, context = {}) => {
+      const tgt = cellTarget(a, context);
       const fearD = bFearForCell(sAlive);
       const fearedDist = bBlackSleep ? [1] : fearedCountDist(fearD, sAlive);
       if (sAlive <= 0 || cap <= 0 || (isCoM2 && bBlackSleep)) {
@@ -879,14 +903,14 @@ function buildCounterPhase(params) {
       }
       const bImmMDist = (bImmWithMelee && tAlive > 0)
         ? calcDamageSpellDist(tAlive, immStr, b.toHitImmolation, aDefForImm,
-          aToBlockVsBAll, a.hp, aInvulnBonus, bMinDamageFromHits,
-          woundedTopFigHP(cap, a.hp), version, a.abilities)
+          aToBlockVsBAll, tgt.hp, aInvulnBonus, bMinDamageFromHits,
+          woundedTopFigHP(cap, tgt.hp), version, a.abilities)
         : null;
       const o = calcMeleeTouchOutcome(fearD, sAlive, bDoomsA, bBlackSleep ? 0 : applyRage(bMeleeAtkVsA, b, sAlive), bToHitMeleeVert,
-        aDefVsB, aToBlockVsBMelee, a.hp, cap,
+        aDefVsB, aToBlockVsBMelee, tgt.hp, cap,
         bPoisonStrM, bPoisonFailM, bStoningFailM, bDeathTouchFailM, bDispelEvilFailM, bExorciseFailM, bDestructionFailM, bLifeStealModM, lifeStealRes,
         bImmMDist, aInvulnBonus, aBlurChance, blurBuggy, bCounterHaste,
-        isCoM2 ? woundedTopFigHP(cap, a.hp) : undefined,
+        isCoM2 ? woundedTopFigHP(cap, tgt.hp) : undefined,
         bMinDamageFromHits, hasAbil(b.abilities, 'bloodSucker'), version,
         context.sourceState || combatHealStateFromUnit(b), null, bTouchPlacedM);
       return { ...o, dist: o.damageDist, fearSamples: [fearedDist] };
@@ -934,6 +958,7 @@ function buildFirstStrikeComputes(params) {
   // in which fear distribution applies. `fearFor` maps (sAlive, tAlive) to the
   // fear PMF over A's unfeared count, or null for no fear.
   const makeAStrike = (fearFor) => (sAlive, tAlive, cap, _fearDist, context = {}) => {
+    const tgt = cellTarget(b, context);
     const fearDist = fearFor(sAlive, tAlive);
     const fearedDist = aBlackSleep ? [1] : fearedCountDist(fearDist, sAlive);
     if (sAlive <= 0 || cap <= 0 || (isCoM2 && aBlackSleep)) {
@@ -941,14 +966,14 @@ function buildFirstStrikeComputes(params) {
     }
     const aImmMDist = (aImmWithMelee && tAlive > 0)
       ? calcDamageSpellDist(tAlive, immStr, a.toHitImmolation, bDefForImm,
-        bToBlockVsAAll, b.hp, bInvulnBonus, aMinDamageFromHits,
-        woundedTopFigHP(cap, b.hp), version, b.abilities)
+        bToBlockVsAAll, tgt.hp, bInvulnBonus, aMinDamageFromHits,
+        woundedTopFigHP(cap, tgt.hp), version, b.abilities)
       : null;
     const o = calcMeleeTouchOutcome(fearDist, sAlive, aDoomsB, aBlackSleep ? 0 : applyRage(aMeleeAtkVsB, a, sAlive), aToHitMeleeVert,
-      bDefVsA, bToBlockVsAMelee, b.hp, cap,
+      bDefVsA, bToBlockVsAMelee, tgt.hp, cap,
       aPoisonStrM, aPoisonFailM, aStoningFailM, aDeathTouchFailM, aDispelEvilFailM, aExorciseFailM, aDestructionFailM, aLifeStealModM, lifeStealRes,
       aImmMDist, bInvulnBonus, bBlurChance, blurBuggy, false /* doubleStrike */,
-      isCoM2 ? woundedTopFigHP(cap, b.hp) : undefined,
+      isCoM2 ? woundedTopFigHP(cap, tgt.hp) : undefined,
       aMinDamageFromHits, hasAbil(a.abilities, 'bloodSucker'), version,
       context.sourceState || combatHealStateFromUnit(a), null, aTouchPlacedM);
     return { ...o, dist: o.damageDist, fearSamples: [fearedDist] };
@@ -1015,6 +1040,7 @@ function buildAttackerGazePhase(active, params) {
     target: 'b',
     consumesFear: false,
     compute: (sAlive, tAlive, cap, _fearDist, context = {}) => {
+      const tgt = cellTarget(b, context);
       if (sAlive <= 0 || cap <= 0) return { dist: [1], lifeStealEV: 0 };
       if (isCoM2) {
         const steps = [];
@@ -1027,7 +1053,7 @@ function buildAttackerGazePhase(active, params) {
         const commonSpec = {
           poisonStr: 0, poisonFail: 0, stoningFail: 0, deathTouchFail: 0,
           dispelEvilFail: 0, exorciseFail: 0, destructionFail: 0,
-          targetHP: b.hp, lifeStealMod: null, lifeStealRes,
+          targetHP: tgt.hp, lifeStealMod: null, lifeStealRes,
           // A modern gaze is its own ApplyAttack call and types 6..8 jump past every rider
           // block, so it places none: only the gaze's own damage draws a histogram.
           placed: aTouchPlacedG,
@@ -1035,9 +1061,9 @@ function buildAttackerGazePhase(active, params) {
         };
         if (aStoningGazeActiveP) {
           steps.push((remaining, stepAlive) => ({
-            dist: buildGazeDist(a, b, stepAlive, Math.max(0, Math.ceil(remaining / b.hp)),
+            dist: buildGazeDist(a, tgt, stepAlive, Math.max(0, Math.ceil(remaining / tgt.hp)),
               remaining, aStoningGazeFailP, 0, 0, bDefForGaze, bInvulnBonus,
-              bBlurChance, blurBuggy, woundedTopFigHP(remaining, b.hp), false,
+              bBlurChance, blurBuggy, woundedTopFigHP(remaining, tgt.hp), false,
               bToBlockVsAAll, aMinDamageFromHits),
             atkFigs: stepAlive,
             spec: nextGazeSpec({ baseDamageCategory: 'irrecoverableDamage' }),
@@ -1045,9 +1071,9 @@ function buildAttackerGazePhase(active, params) {
         }
         if (aDeathGazeActiveP) {
           steps.push((remaining, stepAlive) => ({
-            dist: buildGazeDist(a, b, stepAlive, Math.max(0, Math.ceil(remaining / b.hp)),
+            dist: buildGazeDist(a, tgt, stepAlive, Math.max(0, Math.ceil(remaining / tgt.hp)),
               remaining, 0, aDeathGazeFailP, 0, bDefForGaze, bInvulnBonus,
-              bBlurChance, blurBuggy, woundedTopFigHP(remaining, b.hp), false,
+              bBlurChance, blurBuggy, woundedTopFigHP(remaining, tgt.hp), false,
               bToBlockVsAAll, aMinDamageFromHits),
             atkFigs: stepAlive,
             spec: nextGazeSpec(),
@@ -1055,9 +1081,9 @@ function buildAttackerGazePhase(active, params) {
         }
         if (aGazeDoomStrP > 0) {
           steps.push((remaining, stepAlive) => ({
-            dist: buildGazeDist(a, b, stepAlive, Math.max(0, Math.ceil(remaining / b.hp)),
+            dist: buildGazeDist(a, tgt, stepAlive, Math.max(0, Math.ceil(remaining / tgt.hp)),
               remaining, 0, 0, aGazeDoomStrP, bDefForGaze, bInvulnBonus,
-              bBlurChance, blurBuggy, woundedTopFigHP(remaining, b.hp), bBlackSleep,
+              bBlurChance, blurBuggy, woundedTopFigHP(remaining, tgt.hp), bBlackSleep,
               bToBlockVsAAll, aMinDamageFromHits),
             atkFigs: 1,
             spec: nextGazeSpec(),
@@ -1077,8 +1103,8 @@ function buildAttackerGazePhase(active, params) {
       // the same unreduced `tAlive` — nothing between them reduces `Cur_Figures`
       // (`combat.c`, `BU_ProcessAttack`) —
       // which is why this is not sequenced the way the modern arm above is.
-      let dist = buildGazeDist(a, b, sAlive, tAlive, cap, 0, aDeathGazeFailP, aGazeDoomStrP, bDefForGaze, bInvulnBonus, bBlurChance, blurBuggy,
-        isCoM2 ? woundedTopFigHP(cap, b.hp) : undefined, bBlackSleep, bToBlockVsAAll, aMinDamageFromHits, sAlive);
+      let dist = buildGazeDist(a, tgt, sAlive, tAlive, cap, 0, aDeathGazeFailP, aGazeDoomStrP, bDefForGaze, bInvulnBonus, bBlurChance, blurBuggy,
+        isCoM2 ? woundedTopFigHP(cap, tgt.hp) : undefined, bBlackSleep, bToBlockVsAAll, aMinDamageFromHits, sAlive);
       // Placement, not landing: the stoning loop is skipped outright when the target carries
       // Stoning Immunity (`0x99D8F`) or Magic Immunity, whose gate at `0x99D3F` jumps past both
       // kill loops. A MoM 1.31 gaze call lists the loop only where it reaches its rolls
@@ -1087,11 +1113,11 @@ function buildAttackerGazePhase(active, params) {
       const aStoningGazeReaches = !!aStoningGazeActiveP && (aStoningGazeCallReaches === null
         ? stoningTouchReachesRoll(b.abilities) : aStoningGazeCallReaches);
       const aStoningGazeKillDist = aStoningGazeReaches
-        ? buildGazeKillDist(b, tAlive, cap, aStoningGazeFailP) : null;
+        ? buildGazeKillDist(tgt, tAlive, cap, aStoningGazeFailP) : null;
       const aImmGDist = (aImmWithGaze && tAlive > 0)
         ? calcDamageSpellDist(tAlive, immStr, a.toHitImmolation, bDefForImm,
-          bToBlockVsAAll, b.hp, bInvulnBonus, aMinDamageFromHits,
-          woundedTopFigHP(cap, b.hp), version, b.abilities)
+          bToBlockVsAAll, tgt.hp, bInvulnBonus, aMinDamageFromHits,
+          woundedTopFigHP(cap, tgt.hp), version, b.abilities)
         : null;
       const t = convolveTouchAttacks(dist, sAlive, {
         poisonStr: aPoisonWithGaze ? aPoisonStrG_raw : 0, poisonFail: aPoisonFailG,
@@ -1100,7 +1126,7 @@ function buildAttackerGazePhase(active, params) {
         dispelEvilFail: aDispelEvilWithGaze ? aDispelEvilFailG : 0,
         exorciseFail: aExorciseWithGaze ? aExorciseFailG : 0,
         destructionFail: aDestructionWithGaze ? aDestructionFailG : 0,
-        targetHP: b.hp,
+        targetHP: tgt.hp,
         lifeStealMod: aLifeStealWithGaze ? aLifeStealModG : null, lifeStealRes,
         stoningGazeDist: aStoningGazeKillDist,
         placed: { ...aTouchPlacedG, stoningGaze: aStoningGazeReaches },
@@ -1163,6 +1189,7 @@ function buildDefenderGazePhase(active, params) {
     target: 'a',
     consumesFear: false,
     compute: (sAlive, tAlive, cap, _fearDist, context = {}) => {
+      const tgt = cellTarget(a, context);
       if (sAlive <= 0 || cap <= 0) return { dist: [1], lifeStealEV: 0 };
       if (isCoM2) {
         const steps = [];
@@ -1175,7 +1202,7 @@ function buildDefenderGazePhase(active, params) {
         const commonSpec = {
           poisonStr: 0, poisonFail: 0, stoningFail: 0, deathTouchFail: 0,
           dispelEvilFail: 0, exorciseFail: 0, destructionFail: 0,
-          targetHP: a.hp, lifeStealMod: null, lifeStealRes,
+          targetHP: tgt.hp, lifeStealMod: null, lifeStealRes,
           // A modern gaze is its own ApplyAttack call and types 6..8 jump past every rider
           // block, so it places none: only the gaze's own damage draws a histogram.
           placed: bTouchPlacedG,
@@ -1183,9 +1210,9 @@ function buildDefenderGazePhase(active, params) {
         };
         if (bStoningGazeActiveP) {
           steps.push((remaining, stepAlive) => ({
-            dist: buildGazeDist(b, a, stepAlive, Math.max(0, Math.ceil(remaining / a.hp)),
+            dist: buildGazeDist(b, tgt, stepAlive, Math.max(0, Math.ceil(remaining / tgt.hp)),
               remaining, bStoningGazeFailP, 0, 0, aDefForGaze, aInvulnBonus,
-              aBlurChance, blurBuggy, woundedTopFigHP(remaining, a.hp), false,
+              aBlurChance, blurBuggy, woundedTopFigHP(remaining, tgt.hp), false,
               aToBlockVsBAll, bMinDamageFromHits),
             atkFigs: stepAlive,
             spec: nextGazeSpec({ baseDamageCategory: 'irrecoverableDamage' }),
@@ -1193,9 +1220,9 @@ function buildDefenderGazePhase(active, params) {
         }
         if (bDeathGazeActiveP) {
           steps.push((remaining, stepAlive) => ({
-            dist: buildGazeDist(b, a, stepAlive, Math.max(0, Math.ceil(remaining / a.hp)),
+            dist: buildGazeDist(b, tgt, stepAlive, Math.max(0, Math.ceil(remaining / tgt.hp)),
               remaining, 0, bDeathGazeFailP, 0, aDefForGaze, aInvulnBonus,
-              aBlurChance, blurBuggy, woundedTopFigHP(remaining, a.hp), false,
+              aBlurChance, blurBuggy, woundedTopFigHP(remaining, tgt.hp), false,
               aToBlockVsBAll, bMinDamageFromHits),
             atkFigs: stepAlive,
             spec: nextGazeSpec(),
@@ -1203,9 +1230,9 @@ function buildDefenderGazePhase(active, params) {
         }
         if (bGazeDoomStrP > 0) {
           steps.push((remaining, stepAlive) => ({
-            dist: buildGazeDist(b, a, stepAlive, Math.max(0, Math.ceil(remaining / a.hp)),
+            dist: buildGazeDist(b, tgt, stepAlive, Math.max(0, Math.ceil(remaining / tgt.hp)),
               remaining, 0, 0, bGazeDoomStrP, aDefForGaze, aInvulnBonus,
-              aBlurChance, blurBuggy, woundedTopFigHP(remaining, a.hp), aBlackSleep,
+              aBlurChance, blurBuggy, woundedTopFigHP(remaining, tgt.hp), aBlackSleep,
               aToBlockVsBAll, bMinDamageFromHits),
             atkFigs: 1,
             spec: nextGazeSpec(),
@@ -1217,17 +1244,17 @@ function buildDefenderGazePhase(active, params) {
       // DOS only — the modern branch returned above; `sAlive` is the gazing defender's figures.
       // Same split as the attacker arm: the stoning kill is the gaze's irreversible half and
       // rides the touch channel, over the same unreduced `tAlive` the death loop reads.
-      let dist = buildGazeDist(b, a, sAlive, tAlive, cap, 0, bDeathGazeFailP, bGazeDoomStrP, aDefForGaze, aInvulnBonus, aBlurChance, blurBuggy,
-        isCoM2 ? woundedTopFigHP(cap, a.hp) : undefined, aBlackSleep, aToBlockVsBAll, bMinDamageFromHits, sAlive);
+      let dist = buildGazeDist(b, tgt, sAlive, tAlive, cap, 0, bDeathGazeFailP, bGazeDoomStrP, aDefForGaze, aInvulnBonus, aBlurChance, blurBuggy,
+        isCoM2 ? woundedTopFigHP(cap, tgt.hp) : undefined, aBlackSleep, aToBlockVsBAll, bMinDamageFromHits, sAlive);
       // Same placement gate as the attacker arm: an immunity that skips the loop emits no key.
       const bStoningGazeReaches = !!bStoningGazeActiveP && (bStoningGazeCallReaches === null
         ? stoningTouchReachesRoll(a.abilities) : bStoningGazeCallReaches);
       const bStoningGazeKillDist = bStoningGazeReaches
-        ? buildGazeKillDist(a, tAlive, cap, bStoningGazeFailP) : null;
+        ? buildGazeKillDist(tgt, tAlive, cap, bStoningGazeFailP) : null;
       const bImmGDist = (bImmWithGaze && tAlive > 0)
         ? calcDamageSpellDist(tAlive, immStr, b.toHitImmolation, aDefForImm,
-          aToBlockVsBAll, a.hp, aInvulnBonus, bMinDamageFromHits,
-          woundedTopFigHP(cap, a.hp), version, a.abilities)
+          aToBlockVsBAll, tgt.hp, aInvulnBonus, bMinDamageFromHits,
+          woundedTopFigHP(cap, tgt.hp), version, a.abilities)
         : null;
       const t = convolveTouchAttacks(dist, sAlive, {
         poisonStr: bPoisonWithGaze ? bPoisonStrG_raw : 0, poisonFail: bPoisonFailG,
@@ -1236,7 +1263,7 @@ function buildDefenderGazePhase(active, params) {
         dispelEvilFail: bDispelEvilWithGaze ? bDispelEvilFailG : 0,
         exorciseFail: bExorciseWithGaze ? bExorciseFailG : 0,
         destructionFail: bDestructionWithGaze ? bDestructionFailG : 0,
-        targetHP: a.hp,
+        targetHP: tgt.hp,
         lifeStealMod: bLifeStealWithGaze ? bLifeStealModG : null, lifeStealRes,
         stoningGazeDist: bStoningGazeKillDist,
         placed: { ...bTouchPlacedG, stoningGaze: bStoningGazeReaches },

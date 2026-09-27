@@ -390,6 +390,7 @@ function isDosCombatHealState(state) {
 }
 
 function combatHealStateKey(state) {
+  if (isMoM131CellState(state)) return mom131CellStateKey(state);
   if (isDosCombatHealState(state)) {
     return ['dos', state.version, state.figures, state.baseHp, state.extraHits,
       state.currentFigures, state.frontFigureDamage, state.regularDamage,
@@ -419,14 +420,19 @@ function dosCombatHits(state) {
 }
 
 function normalizeDosCombatHealState(input) {
-  // The version selects the Extra Hits ceiling (CoM 1's 90 against the two MoM builds' 255),
-  // so it is a stat input, not a label. Every caller reaches here through
-  // `usesDosCombatHealing(version)` or re-normalizes a record that already carries one.
+  // The version selects the Extra Hits ceiling (CoM 1's 90 against CP 1.60's 255), so it is a
+  // stat input, not a label. Every caller reaches here through `usesDosCombatHealing(version)`
+  // or re-normalizes a record that already carries one. A MoM 1.31 cell carries its battle
+  // record instead (`mom131CellState`).
   const version = input.version;
   if (!ENGINE_VERSIONS.includes(version)) {
     throw new Error(
       `normalizeDosCombatHealState: version '${version}' is not one of `
       + `${ENGINE_VERSIONS.join(', ')}; the Extra Hits ceiling cannot be chosen without it.`);
+  }
+  if (isMoM131Version(version)) {
+    throw new Error('normalizeDosCombatHealState: a MoM 1.31 cell carries its battle record '
+      + '(`mom131CellState`), not this healing record.');
   }
   const figures = Math.min(255, Math.max(1, Math.trunc(Number(input.figures) || 1)));
   const baseHp = Math.max(1, Math.trunc(Number(input.baseHp ?? input.hp) || 1));
@@ -470,6 +476,101 @@ function dosCombatHealRemainingHp(state) {
     - s.frontFigureDamage);
 }
 
+// --- MoM 1.31: the battle record a joint cell carries ---
+//
+// A MoM 1.31 cell carries each side's battle record as the engine port holds it: the fields
+// `Battle_Unit_Heal` writes and a later read in the same click can see, which are the damage
+// kinds, the front figure's damage, the figure count, Extra_Hits and the rebuilt hits
+// (`MOM131_CELL_RECORD_FIELDS`). Beside it the cell carries `pending`, the damage the click has
+// dealt the side so far, by kind. `BU_AttackTarget` collects each call's damage in its two arrays
+// and writes none of it to a record (`combat.c`:4221-4640), so within a click the record moves
+// only through Life Steal's heal (131:0x9A196), which the port runs: `heals` is that side's
+// table of the port's heals (`dosLifeStealHealTable`, `dos_run.js`). The figures and hit points a
+// call sees are the record with the pending damage taken off: `Cur_Figures - (damage + front) /
+// hits`, the arithmetic `BU_AttackTarget` makes for a call's figures (131:0x995CA, 0x9979C) and
+// `BU_ApplyDamage` makes when the damage lands (131:0x8747E..0x87500).
+const MOM131_CELL_RECORD_FIELDS = Object.freeze(['damage', 'front_figure_damage', 'Cur_Figures',
+  'Extra_Hits', 'hits']);
+
+function isMoM131CellState(state) {
+  return !!(state && state.engine === 'mom131');
+}
+
+// The record's identity: the table of heals is keyed by it.
+function mom131RecordKey(record) {
+  return [...record.damage, record.front_figure_damage, record.Cur_Figures, record.Extra_Hits,
+    record.hits].join(',');
+}
+
+function mom131CellState(record, pending, heals) {
+  const ints = [...record.damage, record.front_figure_damage, record.Cur_Figures,
+    record.Extra_Hits, record.hits, ...pending];
+  if (record.damage.length !== 3 || pending.length !== 3 || !ints.every(Number.isInteger)
+      || pending.some(value => value < 0) || !(record.hits > 0)) {
+    throw new Error(`mom131CellState: the record ${JSON.stringify(record)} with pending damage `
+      + `${JSON.stringify(pending)} is not a battle record the combat readers can divide by.`);
+  }
+  return { engine: 'mom131', record, pending, heals };
+}
+
+function mom131CellStateKey(state) {
+  return `mom131,${mom131RecordKey(state.record)},${state.pending.join(',')}`;
+}
+
+// The record with the pending damage applied, as `BU_ApplyDamage` applies it: each kind
+// saturated at 200, and the figures and front figure from the unsaturated sum (131:0x873F8,
+// 0x8747E, 0x874D3, 0x87500).
+function mom131CellApplied(state) {
+  const { record, pending } = state;
+  const damage = record.damage.map((kind, i) => (kind + pending[i] > 200 ? 200
+    : kind + pending[i]));
+  let Cur_Figures = record.Cur_Figures;
+  let front_figure_damage = record.front_figure_damage;
+  let total = pending[0] + pending[1] + pending[2];
+  if (total > 0) {
+    total += front_figure_damage;
+    Cur_Figures -= Math.min(Cur_Figures, Math.trunc(total / record.hits));
+    front_figure_damage = total % record.hits;
+  }
+  return { damage, Cur_Figures, front_figure_damage, Extra_Hits: record.Extra_Hits,
+    hits: record.hits };
+}
+
+function mom131CellAlive(state) {
+  return mom131CellApplied(state).Cur_Figures;
+}
+
+function mom131CellRemainingHp(state) {
+  const applied = mom131CellApplied(state);
+  return Math.max(0, applied.Cur_Figures * applied.hits - applied.front_figure_damage);
+}
+
+// One `Battle_Unit_Heal(attacker, amount, 1)` on the cell's record, read from the side's table
+// of the port's heals. The healed damage is the hit points the cell gains, and the Extra Hits
+// gain is the record's; the pending damage is untouched.
+function mom131CellLifeStealHeal(state, amount) {
+  const table = state.heals;
+  if (!table) {
+    throw new Error('mom131CellLifeStealHeal: the side heals, and its view carries no table of '
+      + 'the port\'s heals (`dosLifeStealHealTable`).');
+  }
+  const successors = table.next[mom131RecordKey(state.record)];
+  const key = successors && successors[amount];
+  if (key === undefined) {
+    throw new Error(`mom131CellLifeStealHeal: the table of heals holds no heal of ${amount} `
+      + `from the record ${mom131RecordKey(state.record)}; it covers ${table.amounts + 1} `
+      + `amounts over ${table.depth} heals.`);
+  }
+  const healed = mom131CellState(table.records[key], state.pending, table);
+  const healedDamage = mom131CellRemainingHp(healed) - mom131CellRemainingHp(state);
+  const bonusHpGain = healed.record.Extra_Hits - state.record.Extra_Hits;
+  if (healedDamage < 0 || bonusHpGain < 0) {
+    throw new Error(`mom131CellLifeStealHeal: a heal of ${amount} takes the record from `
+      + `${mom131RecordKey(state.record)} to ${key}, which loses hit points or Extra Hits.`);
+  }
+  return { state: healed, healedDamage, bonusHpGain, bonusHpBenefit: 0 };
+}
+
 function dosLifeStealHealTransition(inputState, requestedAmount) {
   const state = normalizeDosCombatHealState(inputState);
   const oldRemaining = dosCombatHealRemainingHp(state);
@@ -489,7 +590,7 @@ function dosLifeStealHealTransition(inputState, requestedAmount) {
   state.frontFigureDamage = storedFront < 0 ? 0 : storedFront;
   // The local is initialized to zero and is populated only by the signed-negative
   // front-damage arm. A nonnegative byte stays in the record but cannot create
-  // MoM 1.31 Extra Hits merely because its value exceeds Max Figures.
+  // Extra Hits merely because its value exceeds Max Figures.
   let top = storedFront < 0 ? storedFront : 0;
   const hits = dosCombatHits(state);
   const signedHits = dosInt8(hits);
@@ -506,7 +607,7 @@ function dosLifeStealHealTransition(inputState, requestedAmount) {
   }
   if (top > 0) {
     state.frontFigureDamage = top & 0xff;
-    if (!isMoM131Version(state.version)) top &= 0xff00;
+    top &= 0xff00;
   }
   top = Math.abs(top);
 
@@ -523,13 +624,10 @@ function dosLifeStealHealTransition(inputState, requestedAmount) {
       state.irreversibleDamage = irreversible & 0xff;
     }
   } else if (dosInt8(state.figures) <= top && dosInt8(state.figures) !== 0) {
+    // CoM 1, the one other build this record serves.
     extraHitsGain = Math.trunc(top / dosInt8(state.figures));
-    if (isCoM1Version(state.version)) {
-      state.extraHits = Math.min(90, state.extraHits + extraHitsGain);
-      extraHitsGain = state.extraHits - oldExtraHits;
-    } else {
-      state.extraHits = (state.extraHits + extraHitsGain) & 0xff;
-    }
+    state.extraHits = Math.min(90, state.extraHits + extraHitsGain);
+    extraHitsGain = state.extraHits - oldExtraHits;
   }
 
   const normalized = normalizeDosCombatHealState(state);
@@ -541,9 +639,14 @@ function dosLifeStealHealTransition(inputState, requestedAmount) {
   };
 }
 
+// Life Steal's heal, one `Battle_Unit_Heal` call per attacking figure's roll, over the roll's
+// ten faces. A MoM 1.31 cell heals through the port (`mom131CellLifeStealHeal`); CP 1.60 and
+// CoM 1 through the transcription above.
 function calcDosLifeStealHealOutcomes(numFigs, defRes, modifier, inputState) {
   let paths = new Map();
-  const initial = normalizeDosCombatHealState(inputState);
+  const mom131 = isMoM131CellState(inputState);
+  const initial = mom131 ? inputState : normalizeDosCombatHealState(inputState);
+  const heal = mom131 ? mom131CellLifeStealHeal : dosLifeStealHealTransition;
   paths.set(`${combatHealStateKey(initial)}|0|0|0`, {
     probability: 1, state: initial, rawDrain: 0, healedDamage: 0,
     bonusHpGain: 0, bonusHpBenefit: 0,
@@ -554,7 +657,7 @@ function calcDosLifeStealHealOutcomes(numFigs, defRes, modifier, inputState) {
     for (const path of paths.values()) {
       for (let roll = 1; roll <= 10; roll++) {
         const raw = Math.max(0, roll - effRes);
-        const healed = dosLifeStealHealTransition(path.state, raw);
+        const healed = heal(path.state, raw);
         const value = {
           probability: path.probability / 10,
           state: healed.state,

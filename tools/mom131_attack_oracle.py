@@ -34,6 +34,8 @@ Modes:
              the seed carried over. Each probability carries its standard error.
 
 Every mode keys results per BU_ProcessAttack call site in BU_AttackTarget (PHASE_SITES).
+The enumerate and sample modes also key each side's battle record as the attack leaves it
+(`record_keys`).
 
 Usage:
     python tools/mom131_attack_oracle.py spec.json|- [--mode log|enumerate|sample]
@@ -75,6 +77,7 @@ STACK_LIMIT = 0xE000           # DGROUP 0xE000..0xFFFF is zero in the file; the 
 STACK_TOP = 0xFF00
 OUT_DEFENDER, OUT_ATTACKER = 0xFF00, 0xFF08
 DAMAGE_TYPES = ('regular', 'undeath', 'irreversible')   # combat.c DMG_*
+BU_DAMAGE_CEILING = 200                                # combat.c BU_DAMAGE_CEILING
 
 # BU_ProcessAttack call sites in BU_AttackTarget (combat.c R6.2a addresses, MoM 1.31).
 PHASE_SITES = {
@@ -309,6 +312,25 @@ def game_weight(value, faces):
     return len(range(value - 1, n, faces)) / n
 
 
+def record_keys(m, bu_base, att, dfn):
+    """Each side's battle record as the attack leaves it, beside the damage it collected: its
+    damage kinds with that damage applied as BU_ApplyDamage applies it (each kind saturated at
+    BU_DAMAGE_CEILING, 0x873F8), its Extra_Hits, and its remaining hit points before the damage,
+    Cur_Figures * hits - front_figure_damage. A Life Steal heal (Battle_Unit_Heal, 0x9A196) is
+    the one write the attack makes to a record."""
+    defender, attacker = m.outputs()
+    keys = {}
+    for side, idx, damage in (('attacker', att, attacker), ('defender', dfn, defender)):
+        r = oracle.read_battle_unit(m, bu_base + oracle.BU_STRIDE * idx)
+        for k, t in enumerate(DAMAGE_TYPES):
+            kind = r[f'damage[{k}]'] & 0xFF
+            keys[f'{side} record {t} after the damage'] = min(kind + damage[k], BU_DAMAGE_CEILING)
+        keys[f'{side} record Extra_Hits'] = r['Extra_Hits']
+        keys[f'{side} record remaining hits'] = (r['Cur_Figures'] * r['hits']
+                                                 - r['front_figure_damage'])
+    return keys
+
+
 def outcome_keys(defender, attacker, history):
     keys = {'defender total': sum(defender), 'attacker total': sum(attacker)}
     for side, arr in (('defender', defender), ('attacker', attacker)):
@@ -402,7 +424,7 @@ def run_log(spec, exe, seed):
 
 
 def run_enumerate(spec, exe, max_runs, merge):
-    m, (att, dfn, ranged), units, trace, _ = setup(spec, exe)
+    m, (att, dfn, ranged), units, trace, bu_base = setup(spec, exe)
     begin = m.enter_attack(att, dfn, ranged)
     pmfs = {w: defaultdict(lambda: defaultdict(float)) for w in ('uniform', 'game')}
     runs, draws_deep, most_states = 0, 0, 1
@@ -411,6 +433,7 @@ def run_enumerate(spec, exe, max_runs, merge):
         if m.pending:
             raise RuntimeError('a BU_ProcessAttack call did not return')
         keys = outcome_keys(*m.outputs(), [(p['site'], p['damage']) for p in m.phases])
+        keys.update(record_keys(m, bu_base, att, dfn))
         add(pmfs['uniform'], keys, wu)
         add(pmfs['game'], keys, wg)
 
@@ -487,7 +510,7 @@ def run_enumerate(spec, exe, max_runs, merge):
 
 
 def run_sample(spec, exe, samples, seed):
-    m, (att, dfn, ranged), units, trace, _ = setup(spec, exe)
+    m, (att, dfn, ranged), units, trace, bu_base = setup(spec, exe)
     start = snapshot(m)
     pmfs = defaultdict(lambda: defaultdict(float))
     for _ in range(samples):
@@ -496,7 +519,9 @@ def run_sample(spec, exe, samples, seed):
         r = m.attack(att, dfn, ranged)
         seed = struct.unpack('<I', m.mu.mem_read(m.ds(SEED), 4))[0]
         hist = [(p['site'], p['damage']) for p in r['phases']]
-        add(pmfs, outcome_keys(r['defender'], r['attacker'], hist), 1 / samples)
+        keys = outcome_keys(r['defender'], r['attacker'], hist)
+        keys.update(record_keys(m, bu_base, att, dfn))
+        add(pmfs, keys, 1 / samples)
     return {'protocol': trace, 'units': units, 'samples': samples, 'final_seed': seed,
             'note': 'each pmf entry is [p, standard error sqrt(p(1-p)/N)]',
             'sampled': publish(pmfs, samples)}

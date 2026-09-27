@@ -255,6 +255,133 @@ function dosBattleDamage(bu) {
   return total;
 }
 
+// --- Life Steal's heal, through the port ---
+//
+// `BU_ProcessAttack` heals its attacker by each Life Steal roll's margin when `SpFx` is set:
+// `Battle_Unit_Heal(attacker, i, 1)` (`combat.c`:5236, 131:0x9A196). The heal rewrites the
+// record's damage kinds, front-figure damage, figure count and Extra_Hits, and rebuilds it with
+// `BU_Construct` and `BU_Apply_Battlefield_Effects` (131:0x7FEF7, 0x7FF10), so a later read of
+// the record in the same click sees the heal. Combat resolution carries each side's record per
+// joint cell (`mom131CellState`, `engine.js`) and cannot run the port: the matrix resolves in a
+// worker that loads only the combat sources. So the port's heals are run here, at the click, from
+// the record the click stands on, for every amount a roll of the side's calls can drain, over as
+// many heals as its calls can make (one per attacking figure per call, and a Haste repeat of
+// each); the cells read the result.
+//
+// Each heal runs on a copy of the click's record in the side's slot, so the click's own records
+// are left as they stand. The rebuild reproduces every other field of the record, because the
+// preparation passes made the same rebuild before the click; that is checked, not assumed, since
+// the attack calls are published once, from the click's records. The one other field it moves is
+// `Gold_Hits`, the display accumulator `BU_Recompute_Hit_Points` adds Extra_Hits into
+// (131:0x8EAA1), which no attack reads.
+const DOS_HEAL_UNREAD_FIELDS = Object.freeze(['Gold_Hits']);
+const DOS_HEAL_TABLE_LIMIT = 50000;
+
+function dosHealRecordOf(bu) {
+  const record = {};
+  for (const field of MOM131_CELL_RECORD_FIELDS) {
+    record[field] = Array.isArray(bu[field]) ? bu[field].slice() : bu[field];
+  }
+  return record;
+}
+
+function dosRunLifeStealHeal(g, idx, clickRecord, from, amount) {
+  const scratch = dosNewRecord('BATTLE_UNIT');
+  for (const field of Object.values(scratch.__layout.fields)) {
+    const source = field.name in from ? from : clickRecord;
+    const value = source[field.name];
+    if (field.count) {
+      value.forEach((entry, i) => putStated(scratch, field.name, entry, 'a joint cell\'s record', i));
+    } else {
+      putStated(scratch, field.name, value, 'a joint cell\'s record');
+    }
+  }
+  const slot = g.BATTLE_UNIT[idx];
+  g.BATTLE_UNIT[idx] = scratch;
+  try {
+    Battle_Unit_Heal(g, idx, amount, 1);                           // 131:0x9A196
+  } finally {
+    g.BATTLE_UNIT[idx] = slot;
+  }
+  for (const field of Object.keys(scratch)) {
+    if (MOM131_CELL_RECORD_FIELDS.includes(field) || DOS_HEAL_UNREAD_FIELDS.includes(field)) {
+      continue;
+    }
+    if (JSON.stringify(scratch[field]) !== JSON.stringify(clickRecord[field])) {
+      throw new Error(`dosRunLifeStealHeal: the heal's rebuild moved ${field} from `
+        + `${JSON.stringify(clickRecord[field])} to ${JSON.stringify(scratch[field])}, and the `
+        + 'attack calls were published from the click\'s record.');
+    }
+  }
+  return dosHealRecordOf(scratch);
+}
+
+// The side's table of heals, or null when none of its calls heals: `records` by key
+// (`mom131RecordKey`), and `next[key][amount]` the key a heal of `amount` leads to. A record
+// reached by the last heal the calls can make has no `next` entry. `loss` is the first heal that
+// takes hit points or Extra Hits away, or null: the heal subtracts the amount from the front
+// figure's damage as a byte and tests the stored byte as signed (131:0x7FD99..0x7FDC0), so a
+// drain above 127 can wrap it into more damage. `halt` is the first heal the port refuses to
+// store, or null: a record store `put` halts on (`portWrapToField`), such as Extra Hits of 128 or
+// more reaching `Gold_Hits`, whose signedness F398 leaves open.
+function dosLifeStealHealTable(g, idx, calls, haste) {
+  const healing = Object.values(calls).map(call => call && call.riders
+    && call.riders.find(rider => rider.key === 'lifeSteal' && rider.heals)).filter(Boolean);
+  if (!healing.length) return null;
+  const clickRecord = g.BATTLE_UNIT[idx];
+  // `Combat_Resistance_Check` returns the roll's margin over the resistance, 0 when it holds
+  // (131:0x98FFB..0x99005), so a roll drains 0 .. D10_SIDES - (resistance + save_modifier).
+  const amounts = Math.max(0, ...healing.map(rider =>
+    D10_SIDES - (rider.resistance + rider.save_modifier)));
+  const depth = healing.length * clickRecord.Max_Figures * (haste ? 2 : 1);
+  const start = dosHealRecordOf(clickRecord);
+  const records = { [mom131RecordKey(start)]: start };
+  const next = {};
+  const remaining = record => record.Cur_Figures * record.hits - record.front_figure_damage;
+  let loss = null;
+  let halt = null;
+  let frontier = [mom131RecordKey(start)];
+  let count = 1;
+  for (let heal = 0; heal < depth && frontier.length; heal++) {
+    const following = [];
+    for (const key of frontier) {
+      next[key] = [];
+      for (let amount = 0; amount <= amounts; amount++) {
+        let after;
+        try {
+          after = dosRunLifeStealHeal(g, idx, clickRecord, records[key], amount);
+        } catch (err) {
+          if (!/^put: /.test(err.message)) throw err;
+          if (!halt) halt = { amount, from: key, message: err.message };
+          continue;
+        }
+        const afterKey = mom131RecordKey(after);
+        // A heal of 0 leaves the record as it stands, which is what lets combat resolution make
+        // no heal for a Life Steal roll that cannot drain (`dosTouchParams`, `combat_phases.js`).
+        if (amount === 0 && afterKey !== key) {
+          throw new Error(`dosLifeStealHealTable: a heal of 0 takes the record from ${key} to `
+            + `${afterKey}.`);
+        }
+        next[key][amount] = afterKey;
+        if (!loss && (remaining(after) < remaining(records[key])
+            || after.Extra_Hits < records[key].Extra_Hits)) {
+          loss = { amount, from: key, to: afterKey };
+        }
+        if (!records[afterKey]) {
+          records[afterKey] = after;
+          following.push(afterKey);
+          if (++count > DOS_HEAL_TABLE_LIMIT) {
+            throw new Error(`dosLifeStealHealTable: the side's heals reach more than `
+              + `${DOS_HEAL_TABLE_LIMIT} records.`);
+          }
+        }
+      }
+    }
+    frontier = following;
+  }
+  return { amounts, depth, records, next, loss, halt };
+}
+
 // `BU_AttackTarget`'s ranged gate (`combat.c`:4251-4270): a ranged click whose attacker has no
 // `ranged` strength, or which `Check_Attack_Ranged` does not report visible, is refused before any
 // attack call (131:0x992EF, 0x992F9; the return at 0x99489). The engine books
@@ -348,6 +475,9 @@ function dosCombatUnitViews(run) {
         blackSleep: !!(bu.Combat_Effects & BUE_BLACK_SLEEP),             // 131:0x9975E
         // The attacker's refused click, which makes no attack call (`dosRangedRefusal`).
         refusal: side === 'a' ? refusal : null,
+        // The record combat resolution carries per joint cell, and the port's heals of it.
+        record: dosHealRecordOf(bu),
+        lifeStealHeal: dosLifeStealHealTable(g, idx, calls[side], !!(bu.Combat_Effects & BUE_HASTE)),
       },
       modifierTraces: dosStatChains(run, bu, row),
     };
@@ -386,6 +516,28 @@ function dosClickPathUnsupported(run, views) {
   return reasons;
 }
 
+// A heal that takes hit points or Extra Hits away (`dosLifeStealHealTable`) is the engine's, and
+// the healing combat resolution publishes is a gain; a heal the port halts on has no record to
+// publish. Either way the click is not published.
+function dosHealUnsupported(views) {
+  const reasons = [];
+  for (const side of ['a', 'b']) {
+    const table = views[side].dos.lifeStealHeal;
+    if (!table) continue;
+    const who = side === 'a' ? 'Attacker' : 'Defender';
+    if (table.loss) {
+      reasons.push(`${who}: Life Steal: a drain of ${table.loss.amount} wraps the front-figure `
+        + 'byte of Battle_Unit_Heal (131:0x7FD99..0x7FDC0) and takes the record from '
+        + `${table.loss.from} to ${table.loss.to}, a loss the healing histogram cannot show`);
+    }
+    if (table.halt) {
+      reasons.push(`${who}: Life Steal: a heal of ${table.halt.amount} from the record `
+        + `${table.halt.from} halts the port: ${table.halt.message}`);
+    }
+  }
+  return reasons;
+}
+
 // The click from card states to both published views: `{ supported: false, unsupported }` or
 // `{ supported: true, a, b, run }`. Every version enters here; a version with no support table
 // is unsupported whole (`dosTranslateClick`).
@@ -395,7 +547,7 @@ function portResolveCards(stateA, stateB, globals, options = {}) {
   const run = dosRunClick(translation, options);
   if (run.unsupported.length) return { supported: false, unsupported: run.unsupported };
   const views = dosCombatUnitViews(run);
-  const unreached = dosClickPathUnsupported(run, views);
+  const unreached = [...dosClickPathUnsupported(run, views), ...dosHealUnsupported(views)];
   if (unreached.length) return { supported: false, unsupported: unreached };
   return { supported: true, run, ...views };
 }

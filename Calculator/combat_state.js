@@ -128,6 +128,19 @@ function applyOutcomeToHealingPath(path, side, outcome) {
 function applyOutcomeDamageToState(state, outcome) {
   const damage = Math.max(0, outcome.damage || 0);
   if (damage <= 0) return state;
+  if (isMoM131CellState(state)) {
+    // The click's damage stays pending beside the record (`mom131CellState`, `engine.js`), by
+    // the kind each outcome booked it as: normal to regular, undead to undeath, irrecoverable to
+    // irreversible (`combat.c` DMG_*).
+    const kinds = [outcome.normalDamage || 0, outcome.undeadDamage || 0,
+      outcome.irrecoverableDamage || 0];
+    if (kinds[0] + kinds[1] + kinds[2] !== damage) {
+      throw new Error(`applyOutcomeDamageToState: an outcome of ${damage} damage books `
+        + `${kinds.join('/')} by kind, and a MoM 1.31 record takes it by kind.`);
+    }
+    return mom131CellState(state.record,
+      state.pending.map((value, i) => value + kinds[i]), state.heals);
+  }
   if (isDosCombatHealState(state)) {
     const next = normalizeDosCombatHealState(state);
     // BU_ApplyDamage saturates each stored DOS category independently at 200, while
@@ -157,12 +170,14 @@ function applyOutcomeDamageToState(state, outcome) {
 }
 
 function healingStateAlive(state) {
+  if (isMoM131CellState(state)) return mom131CellAlive(state);
   return isDosCombatHealState(state)
     ? dosCombatHealLivingFigures(state)
     : Math.max(0, combatHealLivingFigures(state));
 }
 
 function healingStateRemainingHp(state) {
+  if (isMoM131CellState(state)) return mom131CellRemainingHp(state);
   if (isDosCombatHealState(state)) return dosCombatHealRemainingHp(state);
   const normalized = normalizeCombatHealState(state);
   return Math.max(0,
@@ -179,6 +194,16 @@ function healingStateRemainingHp(state) {
 // damage `Combatheal` computes as `Totaldamage - Irrecoverabledamage - Undeaddamage`
 // (`Combat.DamageHandling.pas:78,85`). The DOS record stores its own regular byte.
 function combatHealingStateMetrics(state) {
+  if (isMoM131CellState(state)) {
+    // The record as `BU_ApplyDamage` leaves it once the click's damage is applied.
+    const applied = mom131CellApplied(state);
+    return {
+      irreversibleDamage: applied.damage[2],
+      undeadDamage: applied.damage[1],
+      regularDamage: applied.damage[0],
+      extraHits: applied.Extra_Hits,
+    };
+  }
   if (isDosCombatHealState(state)) {
     const normalized = normalizeDosCombatHealState(state);
     return {
@@ -632,7 +657,8 @@ function applyDamagePhaseWithHealing(joint, phase, pendingFear, units, targetTot
           continue;
         }
         const fearDist = phase.consumesFear ? pendingFear[phase.source + 'FearDist'] : null;
-        const out = phase.compute(sourceAlive, targetAlive, cap, fearDist, { sourceState });
+        const out = phase.compute(sourceAlive, targetAlive, cap, fearDist,
+          { sourceState, targetState });
         tallyRiderPresence(riderTally, out);
         for (const outcome of outcomePaths(out, sourceState)) {
           const probability = path.probability * outcome.probability;
@@ -742,8 +768,58 @@ function applySimultaneousPairWithHealing(joint, subA, subB, pendingFear, units,
         // PerformMeleeAttack invokes every selected melee slot even when its target
         // was killed by an earlier, already-dealt phase.  The compute closure folds
         // damage to zero at cap 0 while still returning that call's fear metadata.
+        if (isMoM131CellState(path.aState)) {
+          // MoM 1.31 makes the counter (subA, B on A) before the melee (subB, A on B):
+          // `BU_AttackTarget` 131:0x99823, then 0x99939. Neither call sees the other's damage,
+          // which stays pending in the parent's arrays, but the counter's Life Steal heals B's
+          // record (131:0x9A196) before the melee reads it, so the melee's target is B as the
+          // counter left it. A's melee figures are counted after the counter from A's record
+          // and the gaze counter's damage alone (`Feared_Figures`, 131:0x998F3), neither of
+          // which the counter changes.
+          const capA = healingStateRemainingHp(path.aState);
+          const outA = subA.compute(bAlive, aAlive, capA, fearA,
+            { sourceState: path.bState, targetState: path.aState });
+          addWeightedFearSamples(fearSamplesA, outA.fearSamples, path.probability);
+          tallyRiderPresence(riderTallyA, outA);
+          for (const outcomeA of outcomePaths(outA, path.bState)) {
+            if (outcomeA.probability < 1e-15) continue;
+            tallyRiderOutcome(riderTallyA, outcomeA, path.probability * outcomeA.probability);
+            const meleeTarget = outcomeA.state || path.bState;
+            const capBAfterCounter = healingStateRemainingHp(meleeTarget);
+            const outB = subB.compute(aAlive, healingStateAlive(meleeTarget), capBAfterCounter,
+              fearB, { sourceState: path.aState, targetState: meleeTarget });
+            addWeightedFearSamples(fearSamplesB, outB.fearSamples,
+              path.probability * outcomeA.probability);
+            tallyRiderPresence(riderTallyB, outB);
+            for (const outcomeB of outcomePaths(outB, path.aState)) {
+              const probability = path.probability
+                * outcomeA.probability * outcomeB.probability;
+              if (probability < 1e-15) continue;
+              tallyRiderOutcome(riderTallyB, outcomeB, probability);
+              const shownA = shownDamage(outcomeA.damage, capA);
+              const shownB = shownDamage(outcomeB.damage, capBAfterCounter);
+              let nextPath = applyOutcomeToHealingPath(path, 'b', outcomeA);
+              nextPath = applyOutcomeToHealingPath(nextPath, 'a', outcomeB);
+              nextPath = {
+                ...nextPath,
+                probability,
+                aDamageTaken: nextPath.aDamageTaken + shownA,
+                bDamageTaken: nextPath.bDamageTaken + shownB,
+                aState: applyOutcomeDamageToState(nextPath.aState, outcomeA),
+                bState: applyOutcomeDamageToState(nextPath.bState, outcomeB),
+              };
+              addHealingPath(newJoint[Math.min(cumA + shownA, aTotalRemHP)]
+                [Math.min(cumB + shownB, bTotalRemHP)], nextPath);
+              addDistProbability(marginalA, shownA, probability);
+              addDistProbability(marginalB, shownB, probability);
+              lifeStealEV_a += probability * (outcomeB.healedDamage || 0);
+              lifeStealEV_b += probability * (outcomeA.healedDamage || 0);
+            }
+          }
+          continue;
+        }
         const outB = subB.compute(aAlive, bAlive, capB, fearB,
-          { sourceState: path.aState });
+          { sourceState: path.aState, targetState: path.bState });
         addWeightedFearSamples(fearSamplesB, outB.fearSamples, path.probability);
         tallyRiderPresence(riderTallyB, outB);
         for (const outcomeB of outcomePaths(outB, path.aState)) {
@@ -751,15 +827,15 @@ function applySimultaneousPairWithHealing(joint, subA, subB, pendingFear, units,
           tallyRiderOutcome(riderTallyB, outcomeB,
             path.probability * outcomeB.probability);
           if (isDosCombatHealState(path.aState)) {
-            // DOS main melee and counterattack execute from one frozen battle-unit
-            // snapshot: each of BU_AttackTarget's nine strike calls transfers its result
+            // CP 1.60's and CoM 1's main melee and counterattack execute from one frozen
+            // battle-unit snapshot: each of BU_AttackTarget's nine strike calls transfers its result
             // into one of the parent's two directional damage arrays rather than into the
             // record (`Reference docs/DOS reconstructed/D39.evidence.md`, *ABI, callers, and
             // output routing*). Each call may revise its own source state internally, but
             // neither observes the other's healing or still-pending damage.
             const capA = healingStateRemainingHp(path.aState);
             const outA = subA.compute(bAlive, aAlive, capA, fearA,
-              { sourceState: path.bState });
+              { sourceState: path.bState, targetState: path.aState });
             addWeightedFearSamples(fearSamplesA, outA.fearSamples,
               path.probability * outcomeB.probability);
             tallyRiderPresence(riderTallyA, outA);
@@ -794,7 +870,7 @@ function applySimultaneousPairWithHealing(joint, subA, subB, pendingFear, units,
           const counterTargetAlive = healingStateAlive(counterTargetState);
           const capA = healingStateRemainingHp(counterTargetState);
           const outA = subA.compute(bAlive, counterTargetAlive, capA, fearA,
-            { sourceState: path.bState });
+            { sourceState: path.bState, targetState: counterTargetState });
           addWeightedFearSamples(fearSamplesA, outA.fearSamples,
             path.probability * outcomeB.probability);
           tallyRiderPresence(riderTallyA, outA);
@@ -941,7 +1017,7 @@ function applyFsBlockNoHasteWithHealing(joint, computes, ctx) {
         const fsApplies = dosTopFigureRemainingHp(path.bState) <= 24;
         if (fsApplies) {
           const fsOut = computes.fsStrike(aAlive, bAlive, capB, null,
-            { sourceState: path.aState });
+            { sourceState: path.aState, targetState: path.bState });
           tallyRiderPresence(fsTally, fsOut);
           for (const fsOutcome of outcomePaths(fsOut, path.aState)) {
             const pFs = path.probability * fsOutcome.probability;
@@ -967,7 +1043,7 @@ function applyFsBlockNoHasteWithHealing(joint, computes, ctx) {
             const aAliveAfterFs = healingStateAlive(postFsPath.aState);
             const counterOut = capAAfterFs > 0 && bAliveAfterFs > 0
               ? computes.counter(bAliveAfterFs, aAliveAfterFs, capAAfterFs, null,
-                { sourceState: postFsPath.bState })
+                { sourceState: postFsPath.bState, targetState: postFsPath.aState })
               : { dist: [1], lifeStealEV: 0 };
             tallyRiderPresence(counterTally, counterOut);
             for (const counterOutcome of outcomePaths(counterOut, postFsPath.bState)) {
@@ -996,10 +1072,10 @@ function applyFsBlockNoHasteWithHealing(joint, computes, ctx) {
 
         // Suppressed CoM First Strike falls through to a simultaneous main/counter pair.
         const mainOut = computes.fsStrike(aAlive, bAlive, capB, null,
-          { sourceState: path.aState });
+          { sourceState: path.aState, targetState: path.bState });
         const counterOut = capA > 0 && bAlive > 0
           ? computes.counter(bAlive, aAlive, capA, null,
-            { sourceState: path.bState })
+            { sourceState: path.bState, targetState: path.aState })
           : { dist: [1], lifeStealEV: 0 };
         addHealingPath(postFsJoint[cumA][cumB], { ...path });
         tallyRiderPresence(fsTally, mainOut);
@@ -1164,10 +1240,10 @@ function applyFsBlockHasteCoupledWithHealing(joint, computes, ctx) {
           const capA = healingStateRemainingHp(path.aState);
           const capB = healingStateRemainingHp(path.bState);
           const mainOut = computes.fsStrike(aAlive, bAlive, capB, null,
-            { sourceState: path.aState });
+            { sourceState: path.aState, targetState: path.bState });
           const counterOut = capA > 0 && bAlive > 0
             ? computes.counter(bAlive, aAlive, capA, null,
-              { sourceState: path.bState })
+              { sourceState: path.bState, targetState: path.aState })
             : { dist: [1], lifeStealEV: 0 };
           addHealingPath(postFsJoint[cumA][cumB], { ...path });
           tallyRiderPresence(fsTally, mainOut);
@@ -1217,7 +1293,7 @@ function applyFsBlockHasteCoupledWithHealing(joint, computes, ctx) {
           const pK = fearKDist[k];
           if (pK < 1e-15) continue;
           const fsOut = computes.aStrikeNoFear(k, bAlive, capB, null,
-            { sourceState: path.aState });
+            { sourceState: path.aState, targetState: path.bState });
           tallyRiderPresence(fsTally, fsOut);
           for (const fsOutcome of outcomePaths(fsOut, path.aState)) {
             const pFs = path.probability * pK * fsOutcome.probability;
@@ -1241,11 +1317,11 @@ function applyFsBlockHasteCoupledWithHealing(joint, computes, ctx) {
             const aAliveAfterFs = healingStateAlive(postFsPath.aState);
             const counterOut = capAAfterFs > 0 && bAliveAfterFs > 0
               ? computes.counter(bAliveAfterFs, aAliveAfterFs, capAAfterFs, null,
-                { sourceState: postFsPath.bState })
+                { sourceState: postFsPath.bState, targetState: postFsPath.aState })
               : { dist: [1], lifeStealEV: 0 };
             const secondOut = k > 0 && capBAfterFs > 0
               ? computes.aStrikeNoFear(k, bAliveAfterFs, capBAfterFs, null,
-                { sourceState: postFsPath.aState })
+                { sourceState: postFsPath.aState, targetState: postFsPath.bState })
               : { dist: [1], lifeStealEV: 0 };
             tallyRiderPresence(counterTally, counterOut);
             tallyRiderPresence(secondTally, secondOut);

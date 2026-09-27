@@ -242,9 +242,11 @@ function runPhaseChecks(ctx) {
 
   // The builder's Life Steal resistance parameter travels with the rider that queried it. Both
   // cases above pass `aLifeStealModT: null`, so neither reads it; this one activates the rider so
-  // a wrong or missing name shows up as a wrong drain rather than passing.
+  // a wrong or missing name shows up as a wrong drain rather than passing. CP 1.60's unit carries
+  // the DOS healing record, which a hand-built unit can state; a MoM 1.31 unit heals the battle
+  // record the port publishes.
   const drainingThrown = ctx.buildThrownPhase(true, {
-    a: { rtb: 1, hp: 1, figs: 2, dmg: 0, toHitImmolation: 0.3, combatVersion: 'mom_1.31' },
+    a: { rtb: 1, hp: 1, figs: 2, dmg: 0, toHitImmolation: 0.3, combatVersion: 'mom_cp_1.60.00' },
     b: { hp: 3 },
     aDoomsB: true,
     aBlackSleep: false,
@@ -266,7 +268,7 @@ function runPhaseChecks(ctx) {
     aLifeStealModT: 0,
     lifeStealRes: 0,
     aHaste: false,
-    version: 'mom_1.31',
+    version: 'mom_cp_1.60.00',
   });
   const drainingResult = drainingThrown.compute(2, 2, 5);
   assertDistSumsToOne(drainingResult.dist, 'Thrown Life Steal distribution');
@@ -1864,6 +1866,21 @@ function runLifeStealHealingChecks(ctx) {
   const heal = (state, amount, overheal, isregen) =>
     ctx.combatHealTransition(state, amount, overheal, isregen);
   const dosHeal = (state, amount) => ctx.dosLifeStealHealTransition(state, amount);
+  // MoM 1.31 heals through the port: `Battle_Unit_Heal(0, amount, 1)` on the attacker's battle
+  // record of a click, stated to hold the probe's damage, figures and Extra Hits first. The
+  // card's Hits are the record's hits the rebuild starts from.
+  const portHeal = ({ figures, hits, damage, Cur_Figures, front_figure_damage, Extra_Hits },
+    amount) => {
+    const { g } = portClick131(ctx, { figs: figures, hp: hits, atk: 1 }, { atk: 1 }).run;
+    const bu = g.BATTLE_UNIT[0];
+    const state = evalInContext(ctx, 'putStated');
+    damage.forEach((kind, i) => state(bu, 'damage', kind, 'the probe', i));
+    state(bu, 'Cur_Figures', Cur_Figures, 'the probe');
+    state(bu, 'front_figure_damage', front_figure_damage, 'the probe');
+    state(bu, 'Extra_Hits', Extra_Hits, 'the probe');
+    evalInContext(ctx, 'Battle_Unit_Heal')(g, 0, amount, 1);
+    return bu;
+  };
 
   // [LSH-1] F28 — Combatheal removes ordinary damage before undead damage.  Healing 8 of a
   // 15-damage record carrying 2 irrecoverable and 4 undead leaves the undead 4 untouched.
@@ -1916,7 +1933,15 @@ function runLifeStealHealingChecks(ctx) {
 
   // [LSH-7] F57 — the DOS record heals its regular bucket before its undead bucket, and the three
   // builds agree on the category half of the transition.
-  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+  const momCategory = portHeal({ figures: 3, hits: 10, damage: [6, 4, 2], Cur_Figures: 2,
+    front_figure_damage: 2, Extra_Hits: 0 }, 8);
+  assertStrictArrayEqual(momCategory.damage, [0, 2, 2],
+    '[LSH-7] F57 mom_1.31 the ported heal empties the regular bucket, then takes from the undead '
+    + 'bucket, and never heals the irreversible one');
+  assertIs(momCategory.Cur_Figures, 3, '[LSH-7] F57 mom_1.31 the healed figures are restored');
+  assertIs(momCategory.front_figure_damage, 4,
+    '[LSH-7] F57 mom_1.31 and the front figure keeps the remainder');
+  for (const version of ['mom_cp_1.60.00', 'com_6.08']) {
     const category = dosHeal({ version, figures: 3, baseHp: 10, totalDamage: 12,
       irreversibleDamage: 2, undeadDamage: 4, extraHits: 0 }, 8);
     assertIs(category.state.regularDamage, 0,
@@ -1947,10 +1972,12 @@ function runLifeStealHealingChecks(ctx) {
   const extra = version => dosHeal({ version, figures: 4, baseHp: 10, regularDamage: 0,
     undeadDamage: 0, irreversibleDamage: 20, currentFigures: 1, frontFigureDamage: 0,
     extraHits: 0 }, 50);
-  const momExtra = extra('mom_1.31');
-  assertIs(momExtra.state.currentFigures, 4,
+  const momExtra = portHeal({ figures: 4, hits: 10, damage: [0, 0, 20], Cur_Figures: 1,
+    front_figure_damage: 0, Extra_Hits: 0 }, 50);
+  assertIs(momExtra.Cur_Figures, 4,
     '[LSH-9] F57 MoM 1.31 restores against the full figure count');
-  assertIs(momExtra.state.extraHits, 5, '[LSH-9] F57 and banks the surplus as Extra Hits');
+  assertIs(momExtra.Extra_Hits, 5, '[LSH-9] F57 and banks the surplus as Extra Hits');
+  assertIs(momExtra.hits, 15, '[LSH-9] F57 which the rebuild adds to the hits of the record');
   const cpExtra = extra('mom_cp_1.60.00');
   assertIs(cpExtra.state.currentFigures, 2,
     '[LSH-9] F57 CP 1.60 restores only to the ceiling irreversible damage leaves');

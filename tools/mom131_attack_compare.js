@@ -17,7 +17,10 @@
 // each bin's z = (sampled - calc) / sqrt(calc(1 - calc) / N).
 //
 // A side agrees when every bin is within 1e-9 (enumerate) or |z| < 4 (sample); --all runs every
-// MoM 1.31 fixture and prints the bins of the disagreeing ones only.
+// MoM 1.31 fixture and prints the bins of the disagreeing ones only. Apart from the totals, each
+// side's record as the attack leaves it (the oracle's `record_keys`) is set beside the
+// calculator's post-combat means, and an enumerated mean more than 1e-9 off is reported as a
+// records disagreement.
 //
 // Usage: node tools/mom131_attack_compare.js fixtureName ... | --all  [--mode enumerate|sample]
 //          [--samples N] [--seed S] [--max-runs N] [--json]
@@ -97,6 +100,26 @@ function compareSide(calc, engine, mode, samples) {
   return { rows, worst, calcMean: mean(calc), engineMean: mean(engine) };
 }
 
+// Each side's record as the attack leaves it, beside the calculator's post-combat means: the
+// damage kinds with the attack's damage applied, and Extra_Hits (the oracle's `record_keys`). A
+// Life Steal heal is the one write the attack makes to a record, so these pin it.
+const RECORD_METRICS = [['regular after the damage', 'regularDamage'],
+  ['undeath after the damage', 'undeadDamage'], ['irreversible after the damage', 'irreversibleDamage'],
+  ['Extra_Hits', 'extraHits']];
+function compareRecords(result, pmfs) {
+  const rows = [];
+  let worst = 0;
+  for (const [side, calc] of [['attacker', result.aPostCombatStateMean],
+    ['defender', result.bPostCombatStateMean]]) {
+    for (const [key, metric] of RECORD_METRICS) {
+      const engine = pmfs[`${side} record ${key}`].mean;
+      rows.push({ side, metric, calc: calc[metric], engine });
+      worst = Math.max(worst, Math.abs(calc[metric] - engine));
+    }
+  }
+  return { rows, worst };
+}
+
 function main() {
   const args = process.argv.slice(2);
   const mode = option(args, '--mode', 'enumerate');
@@ -148,19 +171,23 @@ function main() {
       sides.toB.gameMean = mean(capped(out.game['defender total'].pmf, remaining(ub)));
       sides.toA.gameMean = mean(capped(out.game['attacker total'].pmf, remaining(ua)));
     }
-    report.push({ name, spec: r.spec, runs: out.runs, sides,
-      agree: Object.values(sides).every(x => x.worst < limit), engineDetail: pmfs });
+    // The means are compared at the enumeration's tolerance; a sampled mean is not exact.
+    const records = compareRecords(result, pmfs);
+    report.push({ name, spec: r.spec, runs: out.runs, sides, records,
+      agree: Object.values(sides).every(x => x.worst < limit),
+      recordsAgree: mode === 'sample' || records.worst < 1e-9, engineDetail: pmfs });
   }
   if (args.includes('--json')) { console.log(JSON.stringify(report, null, 1)); return; }
   const count = (f) => report.filter(f).length;
   console.log(`MoM 1.31 fixtures: ${names.length}; agree ${count(r => r.agree)}; `
     + `disagree ${count(r => r.sides && !r.agree)}; oracle errors ${count(r => r.error)}; `
-    + `skipped ${count(r => r.skip)}`);
+    + `skipped ${count(r => r.skip)}; records disagree ${count(r => r.sides && !r.recordsAgree)}`);
   for (const r of report) {
     if (r.skip) { if (!all) console.log(`${r.name}: skipped (${r.skip})`); continue; }
     if (r.error) { console.log(`${r.name}: ORACLE ERROR ${r.error.split(String.fromCharCode(10)).pop()}`); continue; }
-    if (all && r.agree) continue;
-    console.log(`${r.name}: ${r.agree ? 'agree' : 'DISAGREE'}, ${mode}`
+    if (all && r.agree && r.recordsAgree) continue;
+    console.log(`${r.name}: ${r.agree ? 'agree' : 'DISAGREE'}`
+      + `${r.recordsAgree ? '' : ', RECORDS DISAGREE'}, ${mode}`
       + `${r.runs ? `, ${r.runs} runs` : `, ${samples} samples`}`);
     for (const [side, s] of Object.entries(r.sides)) {
       console.log(`  ${side}: mean calc ${s.calcMean.toFixed(4)} engine ${s.engineMean.toFixed(4)}`
@@ -169,6 +196,8 @@ function main() {
       console.log('    ' + s.rows.filter(x => x.calc || x.engine).map(x => `${x.dmg}: ${x.calc} / ${x.engine}`
         + (x.z !== undefined ? ` (z ${x.z})` : '')).join('   '));
     }
+    console.log('  records, calc / engine mean: ' + r.records.rows.map(x => `${x.side} ${x.metric} `
+      + `${x.calc.toFixed(4)} / ${x.engine.toFixed(4)}`).join('; '));
   }
   if (all) {
     const skipped = {};

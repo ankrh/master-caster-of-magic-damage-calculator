@@ -1024,6 +1024,27 @@ definePresets({
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.500, sdDmgToB: 2.872, bonusHpToA: 8.500, sdBonusHpToA: 2.872, healToA: 8.500, sdHealToA: 2.872, regDmgToB: 0.000, sdRegDmgToB: 0.000, undDmgToB: 8.500, sdUndDmgToB: 2.872 },
   },
+  lifeStealFirstStrikeExtraHitsMoM131: {
+    desc: 'The heal reaches the counterattack. A’s First Strike melee (`BU_AttackTarget`, combat.c 131:0x9972A) drains each of its two figures’ margin over B’s Death resistance 2 at −3, 2..11 per roll, and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on the undamaged record as Extra Hits, i/2 per heal rounded down, which the rebuild adds to A’s hits. When B survives, its counter (131:0x99823) kills an A figure with Death Touch (A’s Resistance 0 at −4 always fails) worth A’s hits as the heals left them, 5 plus the Extra Hits: 7..10 against A’s 10. Read at the click’s 5 hits instead, it would be 0.927. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, uniform dice): the totals, the damage kinds and Extra Hits of the records it leaves, and the healing as the hit points A’s record gained.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', figs:2, atk:1, hp:5, res:0, abilities: { firstStrike: true }, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
+    b: { race: 'Barbarian', atk:1, def:0, res:2, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
+    expected: { dmgToA: 1.468, sdDmgToA: 3.210, dmgToB: 9.561, sdDmgToB: 1.120, bonusHpToA: 6.000, sdBonusHpToA: 2.000, healToA: 12.000, sdHealToA: 4.000, regDmgToB: 0.600, sdRegDmgToB: 0.648, undDmgToB: 13.000, sdUndDmgToB: 4.062 },
+  },
+  lifeStealCounterExtraHitsMoM131: {
+    desc: 'The defender’s heal reaches the attacker’s melee. MoM 1.31 makes B’s counter (`BU_AttackTarget`, combat.c 131:0x99823) before A’s melee (131:0x99939). The counter’s three figures drain from A (Resistance 5 at −3, 1..8 per roll) and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on B’s undamaged record as Extra Hits, i/3 per heal rounded down. A’s melee then kills a B figure with Death Touch (B’s Resistance 0 at −4 always fails) worth B’s hits as the heals left them, 5 plus the Extra Hits. Read at the click’s 5 hits instead, it would be 5.3. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, uniform dice): the totals, the damage kinds and Extra Hits of the records it leaves, and the healing as the hit points B’s record gained.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk:1, res:5, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
+    b: { race: 'Barbarian', figs:3, atk:1, def:0, res:0, hp:5, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
+    expected: { dmgToA: 8.805, sdDmgToA: 2.127, dmgToB: 8.000, sdDmgToB: 1.510, regDmgToA: 0.900, sdRegDmgToA: 0.794, undDmgToA: 10.800, sdUndDmgToA: 4.724, bonusHpToB: 2.700, sdBonusHpToB: 1.439, healToB: 8.100, sdHealToB: 4.316 },
+  },
+  lifeStealRestoresFigureMoM131: {
+    desc: 'A heal that restores a figure. A holds Damage Taken 5 at the click: two of its three 4-hit figures standing, the front one down 1. Its First Strike melee drains 1..6 per roll (B’s Resistance 6 at −2), and `Battle_Unit_Heal(attacker, i, 1)` (combat.c 131:0x9A196) heals A’s record: the regular damage first, then, as the front figure’s damage goes below zero, the dead figure comes back (131:0x7FE00) and what is left over is banked as Extra Hits. B’s counter (131:0x99823) kills an A figure with Death Touch worth A’s hits as the heals left them. Read at the click’s record instead, A would take 3.599. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, uniform dice): the totals, the damage kinds and Extra Hits of the records it leaves, and the healing as the hit points A’s record gained.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', figs:3, atk:1, hp:4, res:2, dmg:5, abilities: { firstStrike: true }, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
+    b: { race: 'Barbarian', atk:1, def:1, res:6, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
+    expected: { dmgToA: 3.790, sdDmgToA: 1.746, dmgToB: 4.553, sdDmgToB: 2.977, regDmgToA: 5.490, sdRegDmgToA: 2.770, bonusHpToA: 0.310, sdBonusHpToA: 0.523, healToA: 4.230, sdHealToA: 2.745, regDmgToB: 0.420, sdRegDmgToB: 0.576, undDmgToB: 4.200, sdUndDmgToB: 3.063 },
+  },
   deathTouchBasic: {
     desc: 'Death Touch: 1 atk (100% blocked) + Death Touch -3 vs Res 5 — pFail 80%, E[dmg] = 0.8 × 10 = 8.0',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },

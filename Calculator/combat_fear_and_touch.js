@@ -245,9 +245,10 @@ function convolveTouchAttacks(dist, atkFigs, p) {
     }
     outcomes.push({ probability: dist[damage], damage,
       state: p.sourceState
-        ? (dosCombatHealing
-          ? normalizeDosCombatHealState(p.sourceState)
-          : normalizeCombatHealState(p.sourceState)) : null,
+        ? (isMoM131CellState(p.sourceState) ? p.sourceState
+          : dosCombatHealing
+            ? normalizeDosCombatHealState(p.sourceState)
+            : normalizeCombatHealState(p.sourceState)) : null,
       rawDrain: 0, healedDamage: 0, bonusHpGain: 0, bonusHpBenefit: 0,
       bloodsuckerHealed: 0,
       irrecoverableDamage: baseCategory === 'irrecoverableDamage' ? damage : 0,
