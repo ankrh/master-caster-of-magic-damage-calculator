@@ -1,10 +1,10 @@
 // --- The DOS combat routines, ported from `combat.c` ---
 //
 // `Calc_Battlefield_Bonuses` and the MoM 1.31 combat-start path: the combat routine's entry to
-// its loop (F399), the unit loader, the all-unit preparation pass, the non-input side turn, and
-// the combat-entry writers F424 reconstructed. Conventions are `dos_unitcalc.js`'s: `g` is the
-// engine's global data, every record write goes through `put` with the reconstruction's
-// address, and only the MoM 1.31 arm is ported.
+// its loop (F399), the unit loader, the all-unit preparation pass, the non-input side turn, the
+// combat-entry writers F424 reconstructed, and the battlefield builder (F425, F426). Conventions
+// are `dos_unitcalc.js`'s: `g` is the engine's global data, every record write goes through `put`
+// with the reconstruction's address, and only the MoM 1.31 arm is ported.
 //
 // The path's opaque callees are named where they are called. Those that write nothing the stat
 // and attack routines read (screen, sound, picture and graphics setup; F399 *Census of the
@@ -12,7 +12,8 @@
 // `portNotPorted` at a site the support table keeps unreachable, or, where they are the first
 // actions of a turn (F399 open question 1), are not modelled: no action precedes the click.
 
-// A callee F399's census shows writes nothing the stat and attack routines read.
+// A callee whose census (F399's, or the builder's below) shows it writes nothing the stat and
+// attack routines read.
 function dosOpaqueCall() {}
 
 // --- Calc_Battlefield_Bonuses(combat_structure) -- combat.c:3678 [R6.5d] ---
@@ -367,6 +368,343 @@ const ovl103_0x7A80A = portRoutine('ovl103_0x7A80A', (g, side) => {
   }
 });
 
+// --- The battlefield builder: combat.c, sections F425 and F426 ---
+//
+// `ovl154_0xD89F0` and `ovl154_0xD8FC8` are ported with their control flow. The writes they make
+// to battlefield `walls[]`, `walled`, `wall_of_fire`, `wall_of_darkness` and
+// `city_enchantments[]` go through `put`. Their other stores are not made, because no ported
+// routine reads those fields: DGROUP `g_9272`, `g_706E`, `g_D152`, `g_CFA0`, and battlefield
+// `+0x157C`, `+0x14F2` (read by the terrain callees and at 131:0x87A24 by `0x87823`'s unit
+// placement, which is not ported: positions are stated by the click), the slot list
+// `+0x14F4..+0x1555`, the three 22x21 grids `+0x39C`, `+0x56A` and `+0x1324`, and `+0xE70`,
+// `+0x10CA`. F426's callee census (*Callee battlefield writes*) finds
+// that no callee writes a battlefield byte above `+0x127A`. A closure write census of `0xD89F0`
+// (`scan_mom_binary.py writes`, every DGROUP-layout word added as a global) finds no store to a
+// `BATTLE_UNIT`, `_UNITS`, combat-enchantment or DGROUP-layout field. So the callees are opaque:
+// `ovl163_0xF2710` and `0xF2840`, and `0xD8FC8`'s terrain callees.
+//
+// The generator state (`g_7846:g_7848`) is not modelled; the port weighs each die it resolves
+// exactly instead. `0xD89F0` saves the state, seeds it from the square and restores it
+// (131:0xD8F2C..0xD8F5F, 0xD8FB6), and `0xD8FC8` saves and restores it around its switch
+// (131:0xD9008, 0xD95DA). The draws inside those brackets are the slot list's `Random` calls in
+// cases 2 and 3, the terrain callees' and any `0xF2710` makes (F425 open question 2). All of them
+// feed only stores the port does not make, so no distribution is taken for them.
+
+// A frame word the routine has not assigned when it is read: `0xD89F0`'s `l_0E`, `l_10`, `l_16`
+// and `l_1A` are assigned only by a matching city record (F425, *Unassigned locals*).
+const DOS_UNASSIGNED = Object.freeze({ unassigned: true });
+// A value the routine assigns but the port does not compute, because only stores it does not
+// make read it: `l_10` (the DS:0x1D9C word by race, read only by the slot list), `l_12` (the
+// `[0x9CB4]` grid's bit 0x10, read only as `g_CFA0`), and `g_D380` and `g_D382` (read only by
+// the `+0x56A` grid's blocks).
+const DOS_VALUE_NOT_MODELLED = Object.freeze({ notModelled: true });
+
+function dosAssertAssigned(value, what) {
+  if (value === DOS_UNASSIGNED) {
+    throw new Error(`Engine port: ${what} is read while unassigned. The binary reads whatever the `
+      + 'stack word holds there (F425 open question 1, F426 *Consequences for the combat '
+      + 'start*), so the value is unresolved.');
+  }
+  return value;
+}
+
+// A record of the city table `_CITIES` (far [0x9CBC]), which the translation states.
+function dosCity(g, i) {
+  const rec = g._CITIES[i];
+  if (!rec) {
+    throw new Error(`_CITIES: no stated record ${i} below num_cities ${g.DGROUP.num_cities}.`);
+  }
+  return rec;
+}
+
+// A record of one of the builder's location tables at far [0x9CC0], [0x9CC4] or [0x9CC8]. The
+// translation states no record in them (`dos_translate.js`, conventions). Their layouts are not
+// collated (F425 open question 6), so a stated record halts: it could not be read.
+function dosLocationRecord(g, table, i) {
+  const rows = g[table];
+  if (!Array.isArray(rows)) throw new Error(`The engine state has no table ${table}.`);
+  if (rows[i] === undefined) return null;
+  return portNotPorted(`a stated ${table} record: its layout is not collated (F425 open `
+    + 'question 6)');
+}
+
+// `walls[row][col]`, row stride 8 bytes and column stride 2 (F398, *Battlefield*).
+function dosWallIndex(row, col) { return row * 4 + col; }
+
+// --- ovl161 square predicates (x, y, layer) -- combat.c, section F425 ---
+// Each reads the grid word of the square, which the translation states for the combat square.
+const ovl161_0xECC94 = portRoutine('ovl161_0xECC94', (g, x, y, layer) => {
+  if (x < 0) x += 60;                                          // 131:0xECC9F, 0xECCA3
+  if (x >= 60) x -= 60;                                        // 131:0xECCA6, 0xECCAB
+  if (y < 0) return 0;                                         // 131:0xECCAE, 0xECCB2
+  if (y >= 40) return 0;                                       // 131:0xECCB6
+  const t = dosCombatSquareWord(g, x, y, layer) % 0x2FA;       // 131:0xECCBD
+  if (t > 0x1D8) return 0;                                     // 131:0xECCE6
+  if (t > 0x1D3) return 1;                                     // 131:0xECCEE
+  if (t > 0x102) return 0;                                     // 131:0xECCF6
+  if (t > 0xE8) return 1;                                      // 131:0xECCFE
+  if (t > 0xC4) return 0;                                      // 131:0xECD06
+  if (t > 0xB8) return 1;                                      // 131:0xECD0E, 0xECD14
+  return 0;                                                    // 131:0xECD19
+});
+
+// The routine tests the `[0x9CB0]` byte before the residue. Both tests only read, so testing the
+// residue first returns the same answer. The port tests it first because the translation does not
+// state the `[0x9CB0]` grid. For a residue outside the four, the byte is then never read.
+const ovl161_0xED62B = portRoutine('ovl161_0xED62B', (g, x, y, layer) => {
+  const t = dosCombatSquareWord(g, x, y, layer) % 0x2FA;       // 131:0xED636
+  if (t !== 0xA3 && t !== 0xB7 && t !== 0xB8 && t !== 0xA9) {  // 131:0xED682..0xED694
+    return 0;                                                  // 131:0xED69F
+  }
+  return portNotPorted('ovl161_0xED62B\'s [0x9CB0] grid byte (131:0xED65F..0xED67C), which the '
+    + 'translation does not state');
+});
+
+const ovl161_0xED8B7 = portRoutine('ovl161_0xED8B7', (g, x, y, layer) => {
+  const t = dosCombatSquareWord(g, x, y, layer) % 0x2FA;       // 131:0xED8BA
+  if (t === 0xAB) return 1;                                    // 131:0xED8E5, 0xED8EB
+  if (t > 0x112 && t < 0x124) return 1;                        // 131:0xED8F0, 0xED8F6, 0xED8FC
+  return 0;                                                    // 131:0xED8FE
+});
+
+const ovl161_0xED904 = portRoutine('ovl161_0xED904', (g, x, y, layer) => {
+  const t = dosCombatSquareWord(g, x, y, layer) % 0x2FA;       // 131:0xED907
+  if (t === 0xA4 || t === 0xAA || t === 0xB3) return 1;        // 131:0xED932..0xED944
+  if (t > 0x102 && t < 0x113) return 1;                        // 131:0xED949, 0xED94F, 0xED955
+  return 0;                                                    // 131:0xED957
+});
+
+const ovl161_0xED95D = portRoutine('ovl161_0xED95D', (g, x, y, layer) => {
+  const t = dosCombatSquareWord(g, x, y, layer) % 0x2FA;       // 131:0xED960
+  if (t > 0x123 && t < 0x1C4) return 1;                        // 131:0xED98B, 0xED991, 0xED997
+  if (t === 0xA5 || t === 0xAE || t === 0xAF || t === 0xB0) return 1; // 131:0xED99C..0xED9B4
+  return 0;                                                    // 131:0xED9B6
+});
+
+const ovl161_0xED9BC = portRoutine('ovl161_0xED9BC', (g, x, y, layer) => {
+  const t = dosCombatSquareWord(g, x, y, layer) % 0x2FA;       // 131:0xED9BF
+  if (t === 0xA7 || t === 0xB5 || t === 0xB6) return 1;        // 131:0xED9EA..0xED9FC
+  if (t > 0x25A) return 1;                                     // 131:0xEDA01, 0xEDA07
+  return 0;                                                    // 131:0xEDA09
+});
+
+const ovl161_0xEDA0F = portRoutine('ovl161_0xEDA0F', (g, x, y, layer) => {
+  const t = dosCombatSquareWord(g, x, y, layer) % 0x2FA;       // 131:0xEDA12
+  if (t === 0xA6 || t === 0xB1 || t === 0xB2) return 1;        // 131:0xEDA3D..0xEDA4F
+  return 0;                                                    // 131:0xEDA54
+});
+
+const ovl161_0xEDA5A = portRoutine('ovl161_0xEDA5A', (g, x, y, layer) => {
+  const t = dosCombatSquareWord(g, x, y, layer) % 0x2FA;       // 131:0xEDA5D
+  if (t === 0xA2 || t === 0xAC || t === 0xAD                   // 131:0xEDA88..0xEDA94
+      || t === 0xB4 || t === 0xA8) return 1;                   // 131:0xEDA9A..0xEDAA6
+  return 0;                                                    // 131:0xEDAAB
+});
+
+// --- ovl154_0xD89F0(x, y, layer) -- combat.c, section F425: the battlefield builder ---
+const ovl154_0xD89F0 = portRoutine('ovl154_0xD89F0', (g, x, y, layer) => {
+  dosAssertBuild(g, 'ovl154_0xD89F0');
+  const D = g.DGROUP;
+  const bf = g.battlefield;
+  const S = 'ovl154_0xD89F0@mom131:';
+  // 131:0xD89FB: `g_9272 = 0`; not made.
+  let l_1C = 0;                                                // 131:0xD8A01
+  for (let si = 0; si < 0x1E; si++) {                          // 131:0xD8A17, 0xD8A24, 0xD8A28
+    put(bf, 'city_enchantments', 0, S + '0xD8A1B', si);
+  }
+  let l_0C = 0;                                                // 131:0xD8A2A
+  let l_0E = DOS_UNASSIGNED;
+  let l_10 = DOS_UNASSIGNED;
+  let l_16 = DOS_UNASSIGNED;
+  let l_1A = DOS_UNASSIGNED;
+  for (let si = 0; si < D.num_cities; si++) {                  // 131:0xD8A2F, 0xD8C1F, 0xD8C24
+    const rec = dosCity(g, si);
+    if (rec.wx !== x) continue;                                // 131:0xD8A34, 0xD8A48
+    if (rec.wy !== y) continue;                                // 131:0xD8A4D, 0xD8A62
+    if (rec.wp !== layer) continue;                            // 131:0xD8A67, 0xD8A7C
+    // Read `cbw` (131:0xD8A92). `unknown_14`'s signedness is unresolved (F398), so `put` admits
+    // only 0..0x7F to it, where the signed and the unsigned readings agree.
+    l_0E = rec.unknown_14;                                     // 131:0xD8A81
+    if (l_0E === 0) {                                          // 131:0xD8A96
+      l_0C = 1;                                                // 131:0xD8A9C
+    } else {
+      l_0C = 2;                                                // 131:0xD8AA4
+      for (let l_02 = 0; l_02 < D.num_players; l_02++) {       // 131:0xD8AA9, 0xD8B11, 0xD8B14
+        const row = dosLocationRecord(g, 'table_9CC8', l_02);
+        if (row && row.unknown_03 === 1 && row.unknown_00 === x // 131:0xD8AB0, 0xD8AC4
+            && row.unknown_01 === y && row.unknown_02 === layer) { // 131:0xD8AD9, 0xD8AF0
+          l_0C = 3;                                            // 131:0xD8B07 (l_18, unread)
+        }
+      }
+      // 131:0xD8B1D..0xD8B50: the DS:0x1D9C word for the record's race, with 1 and 2 exchanged.
+      l_10 = DOS_VALUE_NOT_MODELLED;
+      l_16 = rec.city_enchantments[0x4B - 0x43] !== 0 ? 1 : 0; // 131:0xD8B55, 0xD8B69, 0xD8B70
+      l_1C = 0;                                                // 131:0xD8B75
+      if (rec.city_enchantments[0x43 - 0x43] !== 0) l_1C = 1;  // 131:0xD8B7A, 0xD8B8E
+      if (rec.city_enchantments[0x5A - 0x43] !== 0) l_1C += 2; // 131:0xD8B93, 0xD8BA7
+      l_1A = rec.city_walls >= 0 ? 1 : 0;                      // 131:0xD8BAB, 0xD8BBF, 0xD8BC6
+    }
+    // Both arms: record bytes +0x43..+0x5C to battlefield +0x157E... The loop compares 16-bit
+    // offsets only (F425 open question 7); the records here have no offsets, so its 26 bytes are
+    // copied.
+    for (let k = 0; k <= 0x5C - 0x43; k++) {                   // 131:0xD8BCB, 0xD8C0A
+      put(bf, 'city_enchantments', rec.city_enchantments[k], S + '0xD8BF8', k);
+    }
+  }
+  // 131:0xD8C29: battlefield `+0x157C = layer`; not made.
+  for (let si = 0; si < 6; si++) {                             // 131:0xD8C35, 0xD8C68, 0xD8C6C
+    const row = dosLocationRecord(g, 'table_9CC4', si);
+    if (row && row.unknown_00 === x && row.unknown_01 === y) { // 131:0xD8C39, 0xD8C4D
+      l_0C = 4;                                                // 131:0xD8C63
+    }
+  }
+  for (let si = 0; si < 0x1E; si++) {                          // 131:0xD8C6E, 0xD8CCF, 0xD8CD3
+    // The node table holds the rows the translation states; a later row is not stated
+    // (`ovl103_0x7A46B` reads the table the same way).
+    const row = g.nodes[si];
+    if (!row) continue;
+    if (row.unknown_00 === x && row.unknown_01 === y           // 131:0xD8C72, 0xD8C87
+        && row.wp === layer) {                                 // 131:0xD8C9E
+      l_0C = 7 - row.node_type;                                // 131:0xD8CB5
+    }
+  }
+  for (let si = 0; si < 0x66; si++) {                          // 131:0xD8CD5, 0xD8D48, 0xD8D4C
+    const row = dosLocationRecord(g, 'table_9CC0', si);
+    if (row && row.unknown_00 === x && row.unknown_01 === y    // 131:0xD8CD9, 0xD8CEE
+        && row.unknown_02 === layer && row.unknown_03 === 1) { // 131:0xD8D05, 0xD8D1C
+      l_0C = row.unknown_04 + 4;                               // 131:0xD8D30
+    }
+  }
+  // 131:0xD8D4E..0xD8E26: `l_36` and `l_48` are zeroed, `l_36` then marks the 3x3 squares whose
+  // `[0x9CB4]` byte has bit 0x08, and `l_12` is the square's bit 0x10. The translation does not
+  // state that grid, and the three reach only `g_CFA0` and the terrain callees `0xDA0AE` and
+  // `0xDA7F3`, so the marks are not computed.
+  const l_36 = new Array(9).fill(0);                           // 131:0xD8D52
+  const l_48 = new Array(9).fill(0);                           // 131:0xD8D69
+  const l_12 = DOS_VALUE_NOT_MODELLED;
+  let l_14 = 0;                                                // 131:0xD8E2B
+  if (ovl161_0xED62B(g, x, y, layer) === 1) {                  // 131:0xD8E30, 0xD8E42
+    l_14 = 6;                                                  // 131:0xD8E44
+  } else if (ovl161_0xED8B7(g, x, y, layer) === 1) {           // 131:0xD8E4C, 0xD8E5E
+    l_14 = 2;                                                  // 131:0xD8E60
+  } else if (ovl161_0xED904(g, x, y, layer) === 1) {           // 131:0xD8E68, 0xD8E7A
+    l_14 = 4;                                                  // 131:0xD8E7C; g_706E = 0 not made
+  } else if (ovl161_0xED95D(g, x, y, layer) === 1) {           // 131:0xD8E8A, 0xD8E9C
+    l_14 = 3;                                                  // 131:0xD8E9E; g_706E = 0 not made
+  } else if (ovl161_0xEDA0F(g, x, y, layer) === 1              // 131:0xD8EAB, 0xD8EBD
+             || ovl161_0xEDA5A(g, x, y, layer) === 1) {        // 131:0xD8EBF, 0xD8ED1
+    l_14 = 1;                                                  // 131:0xD8ED3
+  } else if (ovl161_0xECC94(g, x, y, layer) === 1) {           // 131:0xD8EDA, 0xD8EEC
+    l_14 = 1;                                                  // 131:0xD8EEE
+  } else if (ovl161_0xED9BC(g, x, y, layer) === 1) {           // 131:0xD8EF5, 0xD8F07
+    l_14 = 5;                                                  // 131:0xD8F09
+  } else {
+    l_14 = 0;                                                  // 131:0xD8F10
+  }
+  if (l_0C === 6) l_14 = 6;                                    // 131:0xD8F15, 0xD8F1B
+  // 131:0xD8F20..0xD8F26: `g_706E = 1` on layer 1; not made.
+  // 131:0xD8F2C..0xD8F5F: the generator state is saved and seeded from the square; not modelled.
+  dosOpaqueCall('ovl163_0xF2710');                             // 131:0xD8F66, 0xD8F6C
+  if (D.g_709C === 0) {                                        // 131:0xD8F73, 0xD8F78
+    ovl154_0xD8FC8(g, l_0C, l_10, l_36, l_12, l_14, l_48, l_16, // 131:0xD8F7A, 0xD8FA4
+      DOS_VALUE_NOT_MODELLED, DOS_VALUE_NOT_MODELLED, l_1A, l_0E, l_1C); // g_D382, g_D380
+  }
+  // 131:0xD8FAA: `g_D152 = 0`; not made. 131:0xD8FB0..0xD8FB6: the generator state is restored.
+  dosOpaqueCall('ovl163_0xF2840');                             // 131:0xD8FBD
+});
+
+// --- ovl154_0xD8FC8(arg06 .. arg1C) -- combat.c, section F426: the walls and the layout ---
+// Parameters are named by frame offset, as the reconstruction names them.
+const ovl154_0xD8FC8 = portRoutine('ovl154_0xD8FC8', (g, arg06, arg08, arg0A, arg0C, arg0E,
+  arg10, arg12, arg14, arg16, arg18, arg1A, arg1C) => {
+  const bf = g.battlefield;
+  const S = 'ovl154_0xD8FC8@mom131:';
+  // 131:0xD8FD0: the slot count `+0x14F4 = 0`; not made.
+  for (let row = 0; row <= 3; row++) {                         // 131:0xD8FDB, 0xD9003
+    for (let col = 0; col <= 3; col++) {                       // 131:0xD8FDF, 0xD8FFD
+      put(bf, 'walls', 0, S + '0xD8FE3', dosWallIndex(row, col));
+    }
+  }
+  // 131:0xD9008: the generator state is saved; not modelled.
+  // The switch is unsigned (131:0xD9013, 0xD9016): a negative index or one above 14 takes no
+  // case. Each case stores a code to `+0x14F2`, which is not made.
+  switch (arg06) {
+    case 2:                                                    // 131:0xD9041
+      // The slot list `+0x14F4..+0x1555` (131:0xD904C..0xD9242) is not made: its cells come from
+      // generator draws, and `arg08` and `arg1A` are read only by it.
+      dosAssertAssigned(arg1A, `ovl154_0xD8FC8 case 2's arg1A (0xD89F0's l_0E)`);
+      dosAssertAssigned(arg08, `ovl154_0xD8FC8 case 2's arg08 (0xD89F0's l_10)`);
+      dosAssertAssigned(arg18, `ovl154_0xD8FC8 case 2's arg18 (0xD89F0's l_1A)`);
+      put(bf, 'walled', arg18, S + '0xD9253');
+      if (arg18 === 1) {                                       // 131:0xD925F
+        for (let row = 0; row <= 3; row++) {                   // 131:0xD9265, 0xD928D
+          for (let col = 0; col <= 3; col++) {                 // 131:0xD9269, 0xD9287
+            put(bf, 'walls', 1, S + '0xD926D', dosWallIndex(row, col));
+          }
+        }
+        put(bf, 'walls', 0, S + '0xD9292', dosWallIndex(1, 1));
+        put(bf, 'walls', 0, S + '0xD929D', dosWallIndex(2, 1));
+        put(bf, 'walls', 0, S + '0xD92A8', dosWallIndex(1, 2));
+        put(bf, 'walls', 0, S + '0xD92B3', dosWallIndex(2, 2));
+      }
+      break;                                                   // 131:0xD92BE
+    case 3:                                                    // 131:0xD92C1
+      // The slot list (131:0xD92CC..0xD94DD) is not made, as in case 2.
+      dosAssertAssigned(arg1A, `ovl154_0xD8FC8 case 3's arg1A (0xD89F0's l_0E)`);
+      dosAssertAssigned(arg08, `ovl154_0xD8FC8 case 3's arg08 (0xD89F0's l_10)`);
+      dosAssertAssigned(arg18, `ovl154_0xD8FC8 case 3's arg18 (0xD89F0's l_1A)`);
+      put(bf, 'walled', arg18, S + '0xD94EE');
+      if (arg18 === 1) {                                       // 131:0xD94FA
+        for (let row = 0; row <= 3; row++) {                   // 131:0xD9500, 0xD9528
+          for (let col = 0; col <= 3; col++) {                 // 131:0xD9504, 0xD9522
+            put(bf, 'walls', 1, S + '0xD9508', dosWallIndex(row, col));
+          }
+        }
+        put(bf, 'walls', 0, S + '0xD952D', dosWallIndex(1, 1));
+        put(bf, 'walls', 0, S + '0xD9538', dosWallIndex(2, 1));
+        put(bf, 'walls', 0, S + '0xD9543', dosWallIndex(1, 2));
+        put(bf, 'walls', 0, S + '0xD954E', dosWallIndex(2, 2));
+      }
+      break;                                                   // 131:0xD9559
+    default:
+      // Cases 0, 1 and 4..14 store only `+0x14F2` (131:0xD9025..0xD95C7); any other index takes
+      // none (131:0xD901B).
+      break;
+  }
+  // 131:0xD95D4..0xD95DA: the generator state is restored.
+  // 131:0xD95E1..0xD9608: the `+0x1324` grid is cleared; not made.
+  if (arg1C & 0x0001) {                                        // 131:0xD960A
+    put(bf, 'wall_of_fire', 1, S + '0xD9611');
+  } else {
+    put(bf, 'wall_of_fire', 0, S + '0xD961E');
+  }
+  if (arg1C & 0x0002) {                                        // 131:0xD9629
+    put(bf, 'wall_of_darkness', 1, S + '0xD9630');
+  } else {
+    put(bf, 'wall_of_darkness', 0, S + '0xD963D');
+  }
+  // 131:0xD9648: `g_CFA0 = arg0C`; not made. 131:0xD964E..0xD9675: the `+0x56A` grid is cleared.
+  if (arg0E === 0) {                                           // 131:0xD9677
+    // 131:0xD9680..0xD97F0: the `+0x39C` grid is filled with 4 and the `+0x56A` grid's blocks
+    // A, B and C are set as `arg16` and `arg14` say; not made.
+  } else {
+    // 131:0xD97F9..0xD9869: the `+0x39C` grid is cleared and the cluster counts are chosen.
+    dosOpaqueCall('ovl154_0xDB7D5');                           // 131:0xD986E, 0xD987F
+    dosOpaqueCall('ovl154_0xDB7D5');                           // 131:0xD9885, 0xD9895
+    if (arg0E === 1) dosOpaqueCall('ovl154_0xDA7F3');          // 131:0xD989B, 0xD98A6
+    dosOpaqueCall('ovl154_0xDA0AE');                           // 131:0xD98B2
+    dosOpaqueCall('ovl154_0xDAAB6');                           // 131:0xD98BC
+    dosOpaqueCall('ovl154_0xDA9E1');                           // 131:0xD98C2
+  }
+  dosOpaqueCall('ovl154_0xDAC50');                             // 131:0xD98CA
+  dosOpaqueCall('ovl154_0xDB3C8');                             // 131:0xD98D6
+  // 131:0xD98DB..0xD9908: `+0xE70 = 0` and `+0x10CA = 0` on both arms; not made.
+  if (arg0E !== 0) {
+    dosOpaqueCall('ovl154_0xD994E');                           // 131:0xD990F, 0xD9917
+    dosOpaqueCall('ovl154_0xD9D83');                           // 131:0xD991C, 0xD9924
+  }
+});
+
 // --- ovl90_0x6B110(p6, p8, pA, pC, pE, p10, p12) -- combat.c, section F399 ---
 // The combat routine from its entry to the first iteration of its loop. The loop body is read
 // only in F399 and is not ported: the click happens in its first iteration, after this returns.
@@ -387,9 +725,7 @@ const ovl90_0x6B110 = portRoutine('ovl90_0x6B110', (g, p6, p8, pA, pC, pE, p10, 
   put(D, '_combat_attacker_player', p6, S + '0x6B1C2');
   put(D, '_combat_defender_player', p8, S + '0x6B1C8');
   dosOpaqueCall('f_0x3A681');                                  // 131:0x6B1CB
-  // 131:0x6B1D0..0x6B1D9: the battlefield builder 0xD89F0 (F425, F426). It writes
-  // city_enchantments, walled, walls[] and wall_of_fire, which the translation states.
-  dosOpaqueCall('ovl154_0xD89F0');
+  ovl154_0xD89F0(g, pE, p10, p12);                             // 131:0x6B1D0..0x6B1D9
   const l_32 = ovl98_0x75D93(g, pC, pA);                       // 131:0x6B1E1..0x6B1EE
   put(D, 'g_C520', ovl124_0x9E8C0(g, pE, p10, p12, 0), S + '0x6B22F');
   dosOpaqueCall('ovl98_0x744A0');                              // 131:0x6B232

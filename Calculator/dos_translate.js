@@ -21,6 +21,16 @@
 //   - the combat square's grid word is 1: `0xED6A5` answers 0 for it and `0x9E8C0` classifies
 //     it 0 (F424), so neither the per-side status pass nor the city arm runs. The residue
 //     classes' meaning is not established;
+//   - the combat is not in a city: `num_cities` is 0, so the battlefield builder `0xD89F0`
+//     matches no city record (F425);
+//   - the builder's location tables at far [0x9CC0], [0x9CC4] and [0x9CC8] hold no record, and
+//     the node the node aura states is not on the combat square: its row's `+0x00`/`+0x01`,
+//     which the builder compares with the square's x and y (131:0xD8C72, 0xD8C87), are 0. The
+//     tables' meanings are not established (F425 open question 6);
+//   - `g_709C`, which the builder tests before calling `0xD8FC8` (131:0xD8F73), holds its
+//     file-image 0: no writer is located (F425 open question 3);
+//   - the battlefield's `walled` is 0 before the builder, which leaves it unwritten outside its
+//     cases 2 and 3; what it holds there is not in evidence (F426 open question 1);
 //   - the word at far [0x912C]+0x62C, which the loader compares with each unit's type (F399,
 //     schedule row 2), is stated as 0xFFFF, which no type byte equals. Its real value is not
 //     established;
@@ -73,7 +83,7 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       trueLight: [false, 'a combat enchantment; its store is G2 (TASKS F402, F403)'],
       darkness: [false, 'a combat enchantment; its store is G2 (TASKS F402, F403)'],
       warpReality: [false, 'a combat enchantment; its store is G2 (TASKS F402, F403)'],
-      wallOfFire: [false, 'the battlefield builder states it (TASKS F428, F429)'],
+      wallOfFire: [false, 'a city enchantment; the city translation states it (TASKS F429)'],
       chaosConjunction: [false, 'no 1.31 engine field'],
       hurricane: [false, 'no 1.31 engine field'],
       poxHost: [false, 'no 1.31 engine field'],
@@ -526,6 +536,8 @@ function dosTranslateClick(stateA, stateB, globals) {
     putStated(row, 'wx', square.wx, 'globals:node aura', 0);
     putStated(row, 'wy', square.wy, 'globals:node aura', 0);
     putStated(row, 'node_type', node, 'globals:node aura');
+    putStated(row, 'unknown_00', 0, 'convention:the node is not on the combat square');
+    putStated(row, 'unknown_01', 0, 'convention:the node is not on the combat square');
     g.nodes.push(row);
   }
   return {
@@ -587,10 +599,17 @@ function dosNewEngineState(build, version, cards) {
     leadership_bonus: dosNewRecord('leadership_bonus'),
     grid: dosNewRecord('grid'),
     nodes: [],
+    _CITIES: [],
+    table_9CC0: [],
+    table_9CC4: [],
+    table_9CC8: [],
     special_type_word: 0xFFFF,
   };
   putStated(g.DGROUP, 'num_players', 2, 'convention:two players');
   putStated(g.DGROUP, 'g_BD92', 2, 'convention:two units');
   putStated(g.DGROUP, 'g_9284', 0, 'convention:not a city combat');
+  putStated(g.DGROUP, 'num_cities', 0, 'convention:not a city combat');
+  putStated(g.DGROUP, 'g_709C', 0, 'convention:g_709C holds its file-image 0');
+  putStated(g.battlefield, 'walled', 0, 'convention:walled is 0 before the battlefield builder');
   return g;
 }

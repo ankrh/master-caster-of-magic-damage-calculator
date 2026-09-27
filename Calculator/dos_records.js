@@ -16,11 +16,12 @@
 // section *City record*.
 //
 // Four record families F398 does not collate carry the provenance of their own rows:
-// `DGROUP` (the words the combat-start path reads, from F399 and F424), the combat-enchantment
-// byte block and the three per-side arrays (`combat_enchantments`, `holy_bonus`,
-// `resistance_to_all`, `leadership_bonus`: allocations and clears in F424, element width from
-// `Calc_Battlefield_Bonuses`, `combat.c` 131:0x9A93B..0x9A959), and the two stated tables the
-// combat-entry routines read by raw offset (`grid`, `nodes`; F424).
+// `DGROUP` (the words the combat-start path reads, from F399, F424 and F425), the
+// combat-enchantment byte block and the three per-side arrays (`combat_enchantments`,
+// `holy_bonus`, `resistance_to_all`, `leadership_bonus`: allocations and clears in F424, element
+// width from `Calc_Battlefield_Bonuses`, `combat.c` 131:0x9A93B..0x9A959), and the two stated
+// tables the combat-entry routines read by raw offset (`grid`, `nodes`; F424, and the node
+// table's `+0x00` and `+0x01`, which the battlefield builder compares with the square, F425).
 
 const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
   "binary": "mom131",
@@ -210,6 +211,7 @@ const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
     "fields": [
       {"name": "g_9284", "offset": "0x9284", "width": 2, "sign": null},
       {"name": "g_9286", "offset": "0x9286", "width": 2, "sign": null},
+      {"name": "g_709C", "offset": "0x709C", "width": 2, "sign": null},
       {"name": "num_players", "offset": "0xBD9C", "width": 2, "sign": "s"},
       {"name": "g_BD8C", "offset": "0xBD8C", "width": 2, "sign": "s"},
       {"name": "g_BD92", "offset": "0xBD92", "width": 2, "sign": "s"},
@@ -240,6 +242,8 @@ const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
   "nodes": {
     "pointer": "0x9CCC", "stride": "0x30",
     "fields": [
+      {"name": "unknown_00", "offset": "0x00", "width": 1, "sign": null},
+      {"name": "unknown_01", "offset": "0x01", "width": 1, "sign": null},
       {"name": "wp", "offset": "0x02", "width": 1, "sign": "s"},
       {"name": "count", "offset": "0x04", "width": 1, "sign": "s"},
       {"name": "wx", "offset": "0x05", "width": 1, "sign": "s", "count": 20},
