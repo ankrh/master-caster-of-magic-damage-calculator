@@ -18,21 +18,21 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F408** | The 1.31 combat readers read record fields from the ported attack routines. Category: faithfulness. |
-| 2 | **F419** | DOS dice follow `Random(n)`'s 9-bit residue weighting. Needs F408. Category: faithfulness. |
-| 3 | **F420** | Check four 1.31 attack-time disagreements found by the attack instrument. Needs F408. Category: faithfulness. |
-| 4 | **F413** | G7: what the in-city and wall-square tests read. Method B. Needed for city walls (F429). Category: binary reconstruction. |
-| 5 | **F427** | Collate the MoM 1.31 city record (`[0x9CBC]`, stride 0x72) the battlefield builder reads. Category: other (data collation). |
-| 6 | **F428** | Port the 1.31 battlefield builder `0xD89F0` and `0xD8FC8`. Needs F427. Category: faithfulness. |
-| 7 | **F429** | 1.31 city combat: the translator states a city on the combat square, and the city-walls control states the engine's facts. Needs F408, F413, F428. Category: faithfulness. |
-| 8 | **F431** | Re-point the four paused Playwright specs (matrix, modifier-traces, roster-smoke, version-gating) to `readCardClick`/`portResolveCards`. Category: other. |
-| 9 | **F432** | Remove the audit of deleted code from `CoM2 binary - unit recalculation.md`, keeping its binary-only findings. Category: documentation. |
-| 10 | **F433** | Re-point or trim the fixture `desc` strings and tool text that name deleted code. Low priority. Category: documentation. |
-| 11 | **F434** | Fix the 1.31 attack instrument's sample mode and its crash on large enumerations. Low priority. Category: other. |
-| 12 | **F435** | How the custom card's Caster control maps to 1.31's two engine bits, or keep refusing it. Low priority. Category: decision. |
-| 13 | **F406** | G4: does record 88 (Shatter) divert before the common tail? From the existing F322 evidence. Category: documentation. |
-| 14 | **F407** | 1.31 combat curses, Warp, Haste and the combat unit-enchantment writer, through the human player's target screen. Needs F406. Category: faithfulness. |
-| 15 | **F402** | G2: the 1.31 combat-enchantment store and the rebuild it triggers. Method B. Category: binary reconstruction. |
-| 16 | **F403** | 1.31 combat enchantments as cast requests through the G2 store. Needs F402. Category: faithfulness. |
+| 2 | **F420** | Check four 1.31 attack-time disagreements found by the attack instrument. Needs F408. Category: faithfulness. |
+| 3 | **F413** | G7: what the in-city and wall-square tests read. Method B. Needed for city walls (F429). Category: binary reconstruction. |
+| 4 | **F427** | Collate the MoM 1.31 city record (`[0x9CBC]`, stride 0x72) the battlefield builder reads. Category: other (data collation). |
+| 5 | **F428** | Port the 1.31 battlefield builder `0xD89F0` and `0xD8FC8`. Needs F427. Category: faithfulness. |
+| 6 | **F429** | 1.31 city combat: the translator states a city on the combat square, and the city-walls control states the engine's facts. Needs F408, F413, F428. Category: faithfulness. |
+| 7 | **F431** | Re-point the four paused Playwright specs (matrix, modifier-traces, roster-smoke, version-gating) to `readCardClick`/`portResolveCards`. Category: other. |
+| 8 | **F432** | Remove the audit of deleted code from `CoM2 binary - unit recalculation.md`, keeping its binary-only findings. Category: documentation. |
+| 9 | **F433** | Re-point or trim the fixture `desc` strings and tool text that name deleted code. Low priority. Category: documentation. |
+| 10 | **F434** | Fix the 1.31 attack instrument's sample mode and its crash on large enumerations. Low priority. Category: other. |
+| 11 | **F435** | How the custom card's Caster control maps to 1.31's two engine bits, or keep refusing it. Low priority. Category: decision. |
+| 12 | **F406** | G4: does record 88 (Shatter) divert before the common tail? From the existing F322 evidence. Category: documentation. |
+| 13 | **F407** | 1.31 combat curses, Warp, Haste and the combat unit-enchantment writer, through the human player's target screen. Needs F406. Category: faithfulness. |
+| 14 | **F402** | G2: the 1.31 combat-enchantment store and the rebuild it triggers. Method B. Category: binary reconstruction. |
+| 15 | **F403** | 1.31 combat enchantments as cast requests through the G2 store. Needs F402. Category: faithfulness. |
+| 16 | **F419** | DOS dice follow `Random(n)`'s 9-bit residue weighting. Needs F408. Postponed until after the 1.31 attack rows (F407, F403). Category: faithfulness. |
 | 17 | **F404** | G3: the 1.31 player target screen for an overland unit enchantment. Method B. Category: binary reconstruction. |
 | 18 | **F405** | 1.31 overland requests and the Chaos Channels outcomes; Berserk's cast store settled. Needs F404. Category: faithfulness. |
 | 19 | **F410** | The 1.31 control changes C1–C5. Category: faithfulness. |
@@ -170,7 +170,7 @@ Damage Taken on the card is the damage at the click, so healing before the click
 
 ## F419 — DOS dice weighting
 
-Approved 2026-09-26 by the user in conversation, from the sequence 2026-09-26 closing block. Category: **faithfulness**. F397 found that 1.31 `Random(n)` returns a 9-bit LFSR value mod n, plus 1 (`0xFFC7..0x10029`), so faces are not uniform (d10: P(1) = P(2) = 52/512, the others 51/512). The user chose the faithful fork over a deviation. Replace the uniform die in the DOS combat resolution with the residue weighting for every build whose `Random` has this shape (verify CP 1.60 and CoM 1), and establish whether the modern `Caster.exe` generator has a comparable bias before deciding the modern side. Check with `tools/mom131_attack_compare.js`. Needs F408.
+Approved 2026-09-26 by the user in conversation, from the sequence 2026-09-26 closing block. Category: **faithfulness**. F397 found that 1.31 `Random(n)` returns a 9-bit LFSR value mod n, plus 1 (`0xFFC7..0x10029`), so faces are not uniform (d10: P(1) = P(2) = 52/512, the others 51/512). The user chose the faithful fork over a deviation. Replace the uniform die in the DOS combat resolution with the residue weighting for every build whose `Random` has this shape (verify CP 1.60 and CoM 1), and establish whether the modern `Caster.exe` generator has a comparable bias before deciding the modern side. Check with `tools/mom131_attack_compare.js`. Needs F408. Postponed by the user on 2026-09-27 until after the 1.31 attack rows (F407, F403), so fixture expectations move once; until then the attack instrument's comparisons use uniform weighting.
 
 ## F420 — attack-time disagreements from the attack instrument
 

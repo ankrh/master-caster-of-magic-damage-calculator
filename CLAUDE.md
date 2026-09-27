@@ -116,6 +116,9 @@ Where the calculator cannot know what happened before the click, these rulings d
   1.31 `0xED6A5` and `0x9E8C0`) takes the answer that selects no special rule, and no unit on it
   is set aside by the loader's unit-type test (the word at far `[0x912C]+0x62C`, whose value is
   not established).
+- Damage Taken is the damage the unit has when the click is made. Healing the engine applies
+  before the click, such as MoM 1.31's preparation-pass Regeneration (`Battle_Unit_Heal` at
+  `0x6CB4D`), does not reduce it.
 
 ## Deliberate deviations
 
