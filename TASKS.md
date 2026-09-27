@@ -17,18 +17,18 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F401** | The signedness of the 1.31 `Gold_*`/`Grey_*` accumulators, settled before anything reads them (F391 acceptance item 4). Category: faithfulness. |
-| 2 | **F409** | The hover chain built from the write log, and the write-site citation check. Category: other. |
-| 3 | **F408** | The 1.31 combat readers read record fields from the ported attack routines. Category: faithfulness. |
-| 4 | **F419** | DOS dice follow `Random(n)`'s 9-bit residue weighting. Needs F408. Category: faithfulness. |
-| 5 | **F420** | Check four 1.31 attack-time disagreements found by the attack instrument. Needs F408. Category: faithfulness. |
-| 6 | **F413** | G7: what the in-city and wall-square tests read. Method B. Needed for city walls (F429). Category: binary reconstruction. |
-| 7 | **F427** | Collate the MoM 1.31 city record (`[0x9CBC]`, stride 0x72) the battlefield builder reads. Category: other (data collation). |
-| 8 | **F428** | Port the 1.31 battlefield builder `0xD89F0` and `0xD8FC8`. Needs F427. Category: faithfulness. |
-| 9 | **F429** | 1.31 city combat: the translator states a city on the combat square, and the city-walls control states the engine's facts. Needs F408, F413, F428. Category: faithfulness. |
-| 10 | **F431** | Re-point the four paused Playwright specs (matrix, modifier-traces, roster-smoke, version-gating) to `readCardClick`/`portResolveCards`. Category: other. |
-| 11 | **F432** | Remove the audit of deleted code from `CoM2 binary - unit recalculation.md`, keeping its binary-only findings. Category: documentation. |
-| 12 | **F433** | Re-point or trim the fixture `desc` strings and tool text that name deleted code. Low priority. Category: documentation. |
+| 1 | **F408** | The 1.31 combat readers read record fields from the ported attack routines. Category: faithfulness. |
+| 2 | **F419** | DOS dice follow `Random(n)`'s 9-bit residue weighting. Needs F408. Category: faithfulness. |
+| 3 | **F420** | Check four 1.31 attack-time disagreements found by the attack instrument. Needs F408. Category: faithfulness. |
+| 4 | **F413** | G7: what the in-city and wall-square tests read. Method B. Needed for city walls (F429). Category: binary reconstruction. |
+| 5 | **F427** | Collate the MoM 1.31 city record (`[0x9CBC]`, stride 0x72) the battlefield builder reads. Category: other (data collation). |
+| 6 | **F428** | Port the 1.31 battlefield builder `0xD89F0` and `0xD8FC8`. Needs F427. Category: faithfulness. |
+| 7 | **F429** | 1.31 city combat: the translator states a city on the combat square, and the city-walls control states the engine's facts. Needs F408, F413, F428. Category: faithfulness. |
+| 8 | **F431** | Re-point the four paused Playwright specs (matrix, modifier-traces, roster-smoke, version-gating) to `readCardClick`/`portResolveCards`. Category: other. |
+| 9 | **F432** | Remove the audit of deleted code from `CoM2 binary - unit recalculation.md`, keeping its binary-only findings. Category: documentation. |
+| 10 | **F433** | Re-point or trim the fixture `desc` strings and tool text that name deleted code. Low priority. Category: documentation. |
+| 11 | **F434** | Fix the 1.31 attack instrument's sample mode and its crash on large enumerations. Low priority. Category: other. |
+| 12 | **F435** | How the custom card's Caster control maps to 1.31's two engine bits, or keep refusing it. Low priority. Category: decision. |
 | 13 | **F406** | G4: does record 88 (Shatter) divert before the common tail? From the existing F322 evidence. Category: documentation. |
 | 14 | **F407** | 1.31 combat curses, Warp, Haste and the combat unit-enchantment writer, through the human player's target screen. Needs F406. Category: faithfulness. |
 | 15 | **F402** | G2: the 1.31 combat-enchantment store and the rebuild it triggers. Method B. Category: binary reconstruction. |
@@ -44,13 +44,13 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 | 25 | **F430** | What the 1.31 word at far `[0x912C]+0x62C` holds and what the end-of-combat test's `0x9F7B8` arm decides, to confirm or replace the two F400 Rulings. Method B. Category: binary reconstruction. |
 | 26 | **F414** | Split the 1.60, CoM 1, CoM2 and Warlord ports into subtasks once 1.31 is through F408. Category: decision. |
 | 27 | **F415** | Modern city-build rule from `races.ini`, `buildings.ini` and `UNITS.INI` in the modern translator. Needs F414. Category: faithfulness. |
-| 28 | **C01.a.D** | DOS `enchantment:resistMagic` (131,160,C1) onto native cast execution. The `UNIT_ENCHANTMENT_FIELDS` entry already exists and is deliberately unscoped: C01.M established that all five engines allocate `0x00040000` (`unitcalc.c`:47, written for all three DOS builds at `:1417`, read at `combat.c`:2100) and none reuses it. This row adds the DOS scope helper, handler, `castMarks` clear, `CAST_REQUEST_CHAINS` entries and carrier step only. `seedNonStatRecordFields`'s version-less lookup needs **no** change - C01.M measured the forecast fix and it throws in its literal form and fails `node_unit_checks` in its guarded form. Category: faithfulness. Split out of C01.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. Absorbed into the 1.31 port: resolve within or after F401. |
-| 29 | **C01.b.D** | DOS `enchantment:invisibility` (131,160,C1). Dual-source: the innate half is positioned by N02/F252.3. Carrier scoping must be derived, not inherited from either sibling - `UE_INVISIBILITY 0x00008000` needs its own write/read survey. Re-derive rather than take from the C01.D report: MoM 1.31 appears to compile no `UE_INVISIBILITY` to `UA_INVISIBILITY` derivation (`unitcalc.c`:2461-2463 is `#if BUILD == CP160`), while 1.31 does write the bit (Mass Invisibility `:3708`, item powers `:1413`) and `combat.c`:613-617/`:3557` read it ungated on every build, so 1.31 would need the carrier and never publish the ability. Category: faithfulness. Split out of C01.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. Absorbed into the 1.31 port: resolve within or after F401. |
+| 28 | **C01.a.D** | DOS `enchantment:resistMagic` (131,160,C1) onto native cast execution. The `UNIT_ENCHANTMENT_FIELDS` entry already exists and is deliberately unscoped: C01.M established that all five engines allocate `0x00040000` (`unitcalc.c`:47, written for all three DOS builds at `:1417`, read at `combat.c`:2100) and none reuses it. This row adds the DOS scope helper, handler, `castMarks` clear, `CAST_REQUEST_CHAINS` entries and carrier step only. `seedNonStatRecordFields`'s version-less lookup needs **no** change - C01.M measured the forecast fix and it throws in its literal form and fails `node_unit_checks` in its guarded form. Category: faithfulness. Split out of C01.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. Absorbed into the 1.31 port: resolve within or after F405 (re-pointed 2026-09-27: F401 executes no request). |
+| 29 | **C01.b.D** | DOS `enchantment:invisibility` (131,160,C1). Dual-source: the innate half is positioned by N02/F252.3. Carrier scoping must be derived, not inherited from either sibling - `UE_INVISIBILITY 0x00008000` needs its own write/read survey. Re-derive rather than take from the C01.D report: MoM 1.31 appears to compile no `UE_INVISIBILITY` to `UA_INVISIBILITY` derivation (`unitcalc.c`:2461-2463 is `#if BUILD == CP160`), while 1.31 does write the bit (Mass Invisibility `:3708`, item powers `:1413`) and `combat.c`:613-617/`:3557` read it ungated on every build, so 1.31 would need the carrier and never publish the ability. Category: faithfulness. Split out of C01.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. Absorbed into the 1.31 port: resolve within or after F405 (re-pointed 2026-09-27: F401 executes no request). |
 | 30 | **C01.c.D** | DOS `enchantment:magicImmunity` (131,160,C1). Heaviest of the three and last: dual-source, and the record field is read as an **admission gate** by `MAGIC_IMMUNITY_GATED_CURSES`, so the carrier conversion has to carry that gate with it or every magic-immunity curse refusal stops working. `UE_MAGIC_IMMUNITY 0x00080000` needs its own slot survey. Category: faithfulness. Split out of C01.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. Absorbed into the 1.31 port: resolve within or after F407. |
 | 31 | **C04.b.D** | Decide the DOS mutation-byte carrier shape, before any Chaos Channels key is migrated. `UNIT_ENCHANTMENT_FIELDS` admits only `dos`/`modern` enchantment-mask getters and has no mutation shape, so the three `cc*` keys have nowhere to land. Carries three decisions: the carrier shape itself; consolidation of the five remaining bare `UM_UNDEAD` literals and the two copies of the `cc*` bit map, given that `undead` already reads the same byte through a third mechanism (`stats.js`:3116) and a second home for that read would be a defect; and the mutual-exclusivity question. Category: decision. Split out of C04.D. Absorbed into the 1.31 port: resolve within or after F405. |
 | 32 | **C04.c.D** | DOS `enchantment:ccDefense`, `ccFlight` and `ccFireBreath` (131,160,C1) as one row: they share one writer (`Apply_Chaos_Channels`, overlay 129 entry 7, `0xA4DEF..0xA4EEE`, `unitcalc.c`:404-480, reconstructed on all three builds), one carrier field and one design decision, so splitting per key would repeat that decision three times. Needs C04.b.D. Build the per-mutation rejection tests **faithfully** as ordinary per-key admission; only the `Random(3)-1` exactly-one draw has no per-key expression, and that alone is proposed as a deliberate deviation through `PROPOSALS.md` when this row runs. Category: faithfulness. Split out of C04.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. Absorbed into the 1.31 port: resolve within or after F405. |
-| 33 | **C07.c.D** | Eldritch Weapon (131,160). **Blocked**: which DOS constructor/recompute invocation aggregates the Eldritch Weapon attack-attribute flag, and when, must resolve first. Split out of C07.D. Absorbed into the 1.31 port: resolve within or after F401. |
-| 34 | **C07.d.D** | DOS Immolation (131,160,C1) onto native cast execution: four write paths (`unitcalc.c:835-836`/`:1065` enchantment, `:2357-2358` CP/CoM 1 type import, `:1280` CoM 1 Inner Fire), consumers at `combat.c:4356`/`:4365`/`:4383`. Not C09's shape — needs a new `UNIT_ENCHANTMENT_FIELDS` entry that reaches the closed C07.M half on all five builds, a new DOS region-`c` consumer with its own anchor, three chain rows, and expectation changes in `ability_origins`' positioned-write and record-field claims. Coverage must come from a roster side: `presetAbilityValues` addresses defs by key, so a custom side sets both halves and the claim goes blind (F268). Split out of C07.b.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. Absorbed into the 1.31 port: resolve within or after F401. |
+| 33 | **C07.c.D** | Eldritch Weapon (131,160). **Blocked**: which DOS constructor/recompute invocation aggregates the Eldritch Weapon attack-attribute flag, and when, must resolve first. Split out of C07.D. Absorbed into the 1.31 port: resolve within or after F407 (re-pointed 2026-09-27: F401 executes no request). |
+| 34 | **C07.d.D** | DOS Immolation (131,160,C1) onto native cast execution: four write paths (`unitcalc.c:835-836`/`:1065` enchantment, `:2357-2358` CP/CoM 1 type import, `:1280` CoM 1 Inner Fire), consumers at `combat.c:4356`/`:4365`/`:4383`. Not C09's shape — needs a new `UNIT_ENCHANTMENT_FIELDS` entry that reaches the closed C07.M half on all five builds, a new DOS region-`c` consumer with its own anchor, three chain rows, and expectation changes in `ability_origins`' positioned-write and record-field claims. Coverage must come from a roster side: `presetAbilityValues` addresses defs by key, so a custom side sets both halves and the claim goes blind (F268). Split out of C07.b.D. Install through F314's `installDosCast`/`installDosCasts` and the shared DOS admission helpers rather than a new loop. Absorbed into the 1.31 port: resolve within or after F405 (re-pointed 2026-09-27: F401 executes no request). |
 | 35 | **F330** | DOS Vertigo admission, resistance and continuation fidelity. Category: faithfulness. |
 | 36 | **F331** | DOS Mind Storm admission-stage and continuation fidelity. Category: faithfulness. |
 | 37 | **F384** | The DOS Haste admission follows the binary's single `Combat_Effects & 0x0800` test. Low priority. Category: faithfulness. |
@@ -150,22 +150,6 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 | 131 | **C05.d.D** | MoM 131/160 `enchantment:raiseDead`. **Blocked, source gap**: no located 131/160 writer or admission (CoM 1's is `CMB_Raise_Dead`, `combat.c`). The calculator models it inert, which is consistent but unevidenced either way. Split out of C05.D. |
 | 132 | **F307** | Locate the Caster-line poison save modifier in the binaries. `poisonFailProb` (`combat_special_attacks.js`:55-62) applies a universal -1 to the target's resistance on every `com*` build - CoM 1 6.08, CoM2 and Warlord - so the fail probability is `(11 - res)/10` against the MoM line's `(10 - res)/10`. The rule is carried by a code comment with no `PROVENANCE` anchor and no located address, unlike the neighbouring Stoning and Death Gaze paths in the same file, and every existing fixture was authored to agree with it, so none would catch it being wrong. Note the split is MoM line versus Caster line, not DOS versus modern: CoM 1 is a DOS build and takes the -1. Category: binary reconstruction. |
 
-## F401 — 1.31 `Gold_*`/`Grey_*` signedness
-
-Approved 2026-09-26 by the user in conversation. Category: **faithfulness**. The remainder of
-F401 after its 2026-09-27 implementation: F391 acceptance item (4), settle the signedness of the
-`Gold_*`/`Grey_*` accumulators (`F398.records.evidence.md`) before anything reads them. Every
-access the F398 census reaches is a byte read-modify-write, which is sign-agnostic, so a reader
-that decides it lies outside the census. No port code reads them yet.
-
-## F409 — hover chain from the write log
-
-Approved 2026-09-26 by the user in conversation. Category: **other**.
-`Reference docs/Engine port design.md` §2. Build the hover chain from the write log, and add the
-write-site citation check to `npm run citations`. The same commit merges the two remaining F390
-entries in `PROPOSALS.md` (the `TESTS.md` citations addition and the modifier-traces rewrite), with
-the user approving their exact text at that time.
-
 ## F408 — 1.31 combat readers on record fields
 
 Approved 2026-09-26 by the user in conversation. Category: **faithfulness**.
@@ -176,6 +160,13 @@ Also in scope (user, 2026-09-27): replace F400's interim `dosCombatUnitView`, an
 code F400 left: `RANGED_TYPES` in `data.js` (and the comment leaning on it), the `touchFlagRecords`
 branches in `combat_phases.js`, `unitIdentityForDerivation`, `isAbilityDisabled`,
 `calcLifeStealRawDist` and `COMBAT_CATEGORY_ZERO_DEFAULT_KEYS`.
+Also in scope (user, 2026-09-27): build the per-rider effective-resistance and effective-defense
+chains from the ported attack routines' write log, and delete `formatTraceTooltip`,
+`projectStatTrace` and `appendProjectedTraceEntry` with the step runner; port `Battle_Unit_Heal`
+(`combat.c`:3451), which the preparation pass calls for regenerating units (131:0x6CB4D) and Life
+Steal calls in `BU_ProcessAttack` (`combat.c`:5236), so the Regeneration rows are supported.
+Damage Taken on the card is the damage at the click, so healing before the click does not reduce it
+(user decision, 2026-09-27; its Ruling is proposed in `PROPOSALS.md`).
 
 ## F419 — DOS dice weighting
 
@@ -208,6 +199,14 @@ Approved 2026-09-27 by the user in conversation, from the F400 closing block. Ca
 ## F433 — names of deleted code in fixture and tool text
 
 Approved 2026-09-27 by the user in conversation, from the F400 closing block. Category: **documentation**. Low priority. About 145 fixture `desc` strings name code F400 deleted, as do `tools/drift_class_sweep`, `parse_lbx_helptext` and `generate_mom_com2_unit_comparison`, and comments cite `SPEC.md` and two deleted spec files. Re-point each to the engine routine or source it describes, or trim it. Changes no expectation.
+
+## F434 — attack instrument defects
+
+Approved 2026-09-27 by the user in conversation, from the F401/F409 closing block. Category: **other**. Low priority. `tools/mom131_attack_oracle.py --mode sample` fails with "expected a nonnegative input, got -2.5e-17", and `predefDeathKnightsVsPaladins` crashes the instrument with an access violation, so that fixture's attack numbers are unverified. Fix both, and re-run `tools/mom131_attack_compare.js` over the supported 1.31 fixtures.
+
+## F435 — custom Caster on 1.31
+
+Approved 2026-09-27 by the user in conversation, from the F401/F409 closing block. Category: **decision**. Low priority. The card's Caster control is a boolean where 1.31 has two bits (only `mana_max` reads them, UC:2387-2390), so a custom card with Caster is unsupported. Decide how the control maps to the two bits, or keep refusing it.
 
 ## F406 — does Shatter divert before the common tail
 

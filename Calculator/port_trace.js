@@ -7,13 +7,17 @@
 // `<routine>@<build>:<address>`, the reconstruction's annotation for the statement that writes.
 //
 // The routine stack is kept by `portRoutine`, which every ported routine is defined through, so a
-// logged write carries the calls that led to it. A site whose routine is not the innermost one on
-// the stack halts: the site names where the write stands in the reconstruction, and a write
-// cited to one routine but made by another is a citation that does not describe the code.
+// logged write carries the calls that led to it: their names, and a serial per call, so two calls
+// of one routine stay two calls in the chain a hover shows. A site whose routine is not the
+// innermost one on the stack halts: the site names where the write stands in the reconstruction,
+// and a write cited to one routine but made by another is a citation that does not describe the
+// code.
 
 const PORT_TRACE = {
   enabled: false,
   stack: [],
+  calls: [],
+  serial: 0,
   log: [],
 };
 
@@ -21,6 +25,8 @@ const PORT_TRACE = {
 function portTraceBegin(enabled) {
   PORT_TRACE.enabled = !!enabled;
   PORT_TRACE.stack = [];
+  PORT_TRACE.calls = [];
+  PORT_TRACE.serial = 0;
   PORT_TRACE.log = [];
 }
 
@@ -34,10 +40,12 @@ function portRoutine(name, fn) {
   }
   const routine = function (...args) {
     PORT_TRACE.stack.push(name);
+    PORT_TRACE.calls.push(++PORT_TRACE.serial);
     try {
       return fn(...args);
     } finally {
       PORT_TRACE.stack.pop();
+      PORT_TRACE.calls.pop();
     }
   };
   Object.defineProperty(routine, 'name', { value: name });
@@ -121,7 +129,7 @@ function portStore(rec, fieldName, value, site, index) {
   }
   if (PORT_TRACE.enabled) {
     PORT_TRACE.log.push({
-      stack: PORT_TRACE.stack.slice(), record: rec, family: layout.family, field: fieldName,
+      stack: PORT_TRACE.stack.slice(), calls: PORT_TRACE.calls.slice(), record: rec, family: layout.family, field: fieldName,
       index, before, after, site,
     });
   }

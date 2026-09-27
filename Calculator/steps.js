@@ -287,12 +287,6 @@ function projectStatTrace(trace, field, base, result, options = {}) {
   return { field, ...(options.unit ? { unit: options.unit } : {}), base, entries, result };
 }
 
-// Whether a projected chain contains anything that moved the value.
-function traceHasWrites(projected) {
-  return !!(projected && Array.isArray(projected.entries)
-    && projected.entries.some(entry => !entry.boundary));
-}
-
 // Append a transform applied after the chain's own steps. A no-op transform stays absent.
 function appendProjectedTraceEntry(projected, step, from, to) {
   if (!projected || from === to) return projected;

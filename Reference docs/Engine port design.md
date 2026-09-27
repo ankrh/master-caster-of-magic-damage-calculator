@@ -122,11 +122,11 @@ All modules are `data-scope="core"` plain scripts at the top level of `Calculato
   callee that nothing modelled depends on becomes a named no-op stub (for example
   `Sub_03C8_0043`, movement), so the call sequence stays visible.
 - **Every record write goes through `put`.** Its site is `<routine>@<build>:<address>`, the
-  reconstruction's annotation for that statement. The citations check resolves it (see
-  PROPOSALS). A field outside the schema halts.
-- **The hover chain is the write log**, filtered by record and field. It starts from the
-  `unit_types` value the card states and ends at the final field. Tracing is off in the matrix,
-  which runs the same functions. The `Gold_*`/`Grey_*` accumulators feed the card's
+  reconstruction's annotation for that statement. `tools/port_site_audit.js`, run by
+  `npm run citations`, resolves it. A field outside the schema halts.
+- **The hover chain is the write log**, filtered by record and field (`dosStatChains`,
+  `dos_run.js`). It starts from the `unit_types` value the card states and ends at the final
+  field. Tracing is off in the matrix, which runs the same functions. The `Gold_*`/`Grey_*` accumulators feed the card's
   bonus/penalty display.
 - **Request order.** The assumed order within immunities, buffs and debuffs is the request list
   (`DOS_REQUEST_ORDER`, `dos_translate.js`).

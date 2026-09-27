@@ -279,9 +279,10 @@ function writeGlobalsToControls(globals) {
 // unsupported }`, or both sides' published records. Two steps with one home each:
 // `collectCardState`/`collectGlobals` read the controls, and `portResolveCards` (`dos_run.js`,
 // `data-scope="core"`) translates and runs what they hold, as a caller that builds the card
-// states without controls does.
+// states without controls does. The card shows each stat's chain, so the run is traced.
 function readCardClick(overrides) {
-  return portResolveCards(collectCardState('a'), collectCardState('b'), collectGlobals(overrides));
+  return portResolveCards(collectCardState('a'), collectCardState('b'), collectGlobals(overrides),
+    { trace: true });
 }
 
 // `hasConventionalRangedAttack` moved to `card_state.js` (`data-scope="core"`) with the preset
@@ -459,10 +460,10 @@ function buildDosFlagCell(prefix, key, label) {
 // output's dynamic trace.
 let refreshVisibleTooltipForElement = () => {};
 
-// R7.4's chain presentation. These three sit at module scope because two callers render the
-// same ordered chain in the same form: the card's final calculated values here, and the
-// per-rider histograms' effective-resistance / effective-defense chains (`renderRiderPanels`,
-// `ui.js`). One formatter, so the two cannot drift.
+// The chain presentation. `formatTraceValue` formats a value for both kinds of chain: the card's
+// write-log chains (`formatWriteChainTooltip` below) and the per-rider histograms'
+// effective-resistance / effective-defense chains (`renderRiderPanels`, `ui.js`), which the
+// attack-specific step runner still builds and `formatTraceTooltip` formats (TASKS F408).
 function formatTraceValue(value, trace) {
   if (trace && trace.unit === 'percent') return String(value) + '%';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
@@ -514,18 +515,61 @@ function formatTraceTooltip(trace) {
   return lines.join('\n');
 }
 
-// Show one final calculated value next to each editable base stat. R7.3's projection is
-// authoritative for both the displayed result and its explanation: the UI only formats the
-// existing ordered chain and never rebuilds modifier mechanics from controls.
+// A card stat's chain, read back from the engine port's write log (`dosStatChains`, `dos_run.js`).
+// Writes are grouped under the calls that made them: the routine path below the calls every
+// write of the chain shares, each routine numbered where the chain holds more than one of its
+// calls. Each write is the reconstruction address its site names, and the stat's value before
+// and after it. The rider chains above still come from the attack-specific step runner.
+function formatWriteChainTooltip(chain) {
+  const lines = ['Editable base: ' + formatTraceValue(chain.base, chain)];
+  const routed = chain.entries.filter(entry => !entry.site.startsWith('stated:'));
+  let shared = routed.length ? Math.min(...routed.map(entry => entry.calls.length)) - 1 : 0;
+  for (let depth = 0; depth < shared; depth++) {
+    const id = routed[0].calls[depth];
+    if (!routed.every(entry => entry.calls[depth] === id)) { shared = depth; break; }
+  }
+  const callsOf = new Map();
+  for (const entry of routed) {
+    entry.stack.forEach((name, depth) => {
+      if (!callsOf.has(name)) callsOf.set(name, []);
+      const ids = callsOf.get(name);
+      if (!ids.includes(entry.calls[depth])) ids.push(entry.calls[depth]);
+    });
+  }
+  let heading = null;
+  for (const entry of chain.entries) {
+    const change = formatTraceValue(entry.from, chain) + ' → ' + formatTraceValue(entry.to, chain);
+    if (entry.site.startsWith('stated:')) {
+      heading = null;
+      lines.push('Stated by ' + entry.site.slice('stated:'.length) + ': ' + change);
+      continue;
+    }
+    const path = entry.stack.slice(shared).map((name, k) => {
+      const ids = callsOf.get(name);
+      return ids.length > 1 ? `${name} (call ${ids.indexOf(entry.calls[shared + k]) + 1})` : name;
+    }).join(' › ');
+    if (path !== heading) {
+      lines.push(path + ':');
+      heading = path;
+    }
+    lines.push('  ' + entry.site.slice(entry.site.indexOf(':') + 1) + ': ' + change);
+  }
+  lines.push('Displayed result: ' + formatTraceValue(chain.result, chain));
+  return lines.join('\n');
+}
+
+// Show one final calculated value next to each editable base stat, with its chain. The value and
+// the chain both come from the engine port's write log; the UI only formats them. A click the
+// port does not execute has no chains, and shows no value.
 function updateModifiedDisplay(prefix, stats) {
   const traces = (stats && stats.modifierTraces) || {};
 
   function showTrace(id, trace) {
     const el = document.getElementById(id);
     if (!el) return;
-    if (traceHasWrites(trace)) {
+    if (trace) {
       el.textContent = formatTraceValue(trace.result, trace);
-      el.dataset.tooltip = formatTraceTooltip(trace);
+      el.dataset.tooltip = formatWriteChainTooltip(trace);
       el.classList.add('visible');
     } else {
       el.textContent = '';

@@ -91,6 +91,9 @@ anchor stays runnable.
   UNVERIFIED against its reviewed anchor with no stale manifest entry, and every citation into a
   shipped `.CAS` script resolves under `Reference docs/CAS citation grammar.md` — label and text
   anchors finding their landmark, and a line-list locator failing outright.
+  Every engine-write site in the port stands in the routine it names, and names an address
+  that routine's reconstruction annotates for that build; every site the fixture corpus
+  writes through is one the check read.
 
 ## 4. comment-quotations
 
@@ -146,9 +149,9 @@ anchor stays runnable.
 ## 9. modifier-traces
 
 - Command: `npx playwright test tests/modifier-traces.spec.js`
-- Only it can fail: the hover-chain contract. Source-ordered traces for every calculated stat,
-  including the `a:baseCopy` boundary marker over the stat record and its To-Hit/To-Block
-  projection; and their presentation in the tooltip and on the per-rider effective-resistance and
+- Only it can fail: the hover-chain contract as the page presents it. Each calculated stat's
+  tooltip is its write-log chain, from the editable base to the displayed result, and a click
+  the port does not execute shows none; and the per-rider effective-resistance and
   effective-defense chains, each header naming the realm its roll asked.
 
 ## 10. rider-histograms

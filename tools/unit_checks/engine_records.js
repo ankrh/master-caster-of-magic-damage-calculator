@@ -146,6 +146,50 @@ function runWriteLogChecks(ctx) {
       `a logged write's site names the routine that made it (${entry.site} in ${entry.top})`);
   }
   assertEqual(outcome.untraced, 0, 'with tracing off the write log stays empty');
+
+  // The hover chain is that log read back per displayed stat (`dosStatChains`, `dos_run.js`).
+  const chains = run(`(() => {
+    const click = portResolveCards(__probeCards.a, __probeCards.b, __probeCards.globals,
+      { trace: true });
+    const plain = portResolveCards(__probeCards.a, __probeCards.b, __probeCards.globals);
+    const bu = click.run.g.BATTLE_UNIT[0];
+    const log = click.run.log;
+    const melee = click.a.modifierTraces.melee;
+    const toHit = click.a.modifierTraces.toHitMelee;
+    const strip = chain => ({ base: chain.base, result: chain.result, unit: chain.unit,
+      entries: chain.entries.map(entry => ({ site: entry.site, from: entry.from, to: entry.to,
+        stack: entry.stack.slice(), calls: entry.calls.slice() })) });
+    return {
+      atk: click.a.atk, toHitMelee: click.a.toHitMelee,
+      melee: strip(melee), toHit: strip(toHit),
+      keys: Object.keys(click.a.modifierTraces).sort(),
+      // The log's melee writes that move the value, in order: the chain has to be exactly these.
+      moved: log.filter(entry => entry.record === bu && entry.field === 'melee'
+        && entry.before !== entry.after).map(entry => entry.site),
+      untraced: Object.keys(plain.a.modifierTraces).length,
+    };
+  })()`);
+  assertIs(chains.melee.base, 5, 'the melee chain starts from the unit_types Melee the card states');
+  assertIs(chains.melee.result, chains.atk, 'the melee chain ends on the published melee');
+  assertEqual(chains.melee.entries.map(entry => entry.site).join(), chains.moved.join(),
+    'the melee chain is the log\'s melee writes that move the value, in execution order');
+  for (let k = 1; k < chains.melee.entries.length; k++) {
+    assertIs(chains.melee.entries[k].from, chains.melee.entries[k - 1].to,
+      `melee chain entry ${k} starts from the value entry ${k - 1} left`);
+  }
+  assertIs(chains.melee.entries[chains.melee.entries.length - 1].to, chains.melee.result,
+    'the melee chain\'s last write ends on its displayed result');
+  const levelCalls = new Set(chains.melee.entries
+    .filter(entry => entry.site === 'BU_Apply_Level_Bonus@mom131:0x8FAA8')
+    .map(entry => entry.calls[entry.calls.length - 1]));
+  assert(levelCalls.size > 1, 'each call of the level ladder is its own set of chain entries');
+  assertIs(chains.toHit.unit, 'percent', 'the To-Hit chain is in percent');
+  assertIs(chains.toHit.result, Math.round(chains.toHitMelee * 100),
+    'the melee To-Hit chain ends on the published chance');
+  assertEqual(chains.keys.join(), ['defense', 'fantastic', 'figures', 'hits', 'melee', 'race',
+    'resistance', 'toBlock', 'toHitMelee', 'toHitShared'].join(),
+    'a unit with no ranged type has a chain for every displayed stat but the shared attack');
+  assertEqual(chains.untraced, 0, 'an untraced click publishes no chains');
   delete ctx.__probeCards;
 }
 

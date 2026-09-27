@@ -7,7 +7,7 @@
     "test": "npm run citations && node tools/comment_quotation_check.js && node tools/preset_checks.js && node tools/node_unit_checks.js",
     "test:ui": "playwright test",
     "test:all": "npm test && npm run test:ui",
-    "citations": "node tools/cas_citation_audit.js && node tools/provenance_audit.js && node tools/provenance_audit_tests.js"
+    "citations": "node tools/cas_citation_audit.js && node tools/provenance_audit.js && node tools/provenance_audit_tests.js && node tools/port_site_audit.js"
   },
   "repository": {
     "type": "git",
