@@ -816,7 +816,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.200, sdDmgToB: 0.400 },
   },
   vertigoRangedHitMoM: {
-    desc: 'MoM Vertigo: -20% To Hit on ranged attacks. Both To Hit fields are lifted by 20, putting the common hitchance field at 50 so the penalty is subtracted above the 10% floor the modern clamp applies to that field before the per-channel sum (Units.RecalculateUnits.pas:2456-2480): 50 - 20 = 30, so missile 1 vs 0 def → 0.3 dmg. Left at the default 30 the floor absorbs every version\'s penalty and MoM, CoM2 and CoM 1 all print 0.3. Probability is the subject here, so the +70% determinism convention deliberately does not apply.',
+    desc: 'MoM 1.31 Vertigo: BUE_VERTIGO lowers tohit by 2 (131:0x908A6), which a ranged attack reads with ranged_tohit (combat.c:4705-4775). To_Hit 2 (50%) - 20 = 30%, so missile 1 vs 0 def → 0.3 dmg. The attack instrument (WIZARDS.EXE, Vertigo stated as a landed Combat_Effects bit) agrees. Probability is the subject here, so the +70% determinism convention deliberately does not apply.',
     version: V_MOM_131,
     a: { race: 'Barbarian', rtbType:'missile', rtb:1, toHitMod:20, toHitRtbMod:20, hp:10, abilities: { vertigo: true } },
     b: { race: 'Barbarian', hp:10 },

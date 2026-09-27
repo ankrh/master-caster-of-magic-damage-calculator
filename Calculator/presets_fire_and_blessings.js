@@ -1302,18 +1302,20 @@ definePresets({
     version: V_MOM_131,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.894 },
   },
-  eldritchWeaponRangedKeepsWI: {
-    // Eldritch's magic-weapon upgrade is melee-only (MoM Eldritch Weapon page), so a bow
-    // attack does NOT bypass Weapon Immunity: defense is raised 5→10. The -10% To Block
-    // still applies (30%→20%). 5 hits vs 10 shields @20% block → E[dmg]≈3.007.
-    // If Eldritch wrongly upgraded the ranged weapon (the old bug), WI would be bypassed
-    // (def stays 5) and E[dmg] would be 4.000 instead.
-    desc: 'Eldritch Weapon ranged does NOT bypass WI: def 5→10 (WI applies) + toBlock 20% → E[dmg]≈3.007',
+  eldritchWeaponRangedBypassesWI: {
+    // MoM 1.31: Eldritch Weapon sets Weapon_Plus1 to 1 when it is 0 (BU_Apply_Specials,
+    // 131:0x8F6C7..0x8F6D1), and a missile attack adds USA_IMMUNITY_WEAPON to its immunity mask
+    // only while Weapon_Plus1 is 0 (131:0x99244..0x9924D), so Weapon Immunity does not raise the
+    // defense. The -10% To Block (131:0x99EEF..0x99EF6, the ATT_ELDRITCH_WEAPON bit set on the missile at
+    // 131:0x8F6BA) still applies: 5 hits vs 5 shields @20% block. Mean and spread from
+    // tools/mom131_attack_compare.js (WIZARDS.EXE's BU_AttackTarget, Eldritch Weapon stated on
+    // the permanent record).
+    desc: 'Eldritch Weapon missile bypasses Weapon Immunity (Weapon_Plus1 set, 131:0x8F6D1; missile WI mask only at Weapon_Plus1 0, 131:0x99249): def stays 5, toBlock 20% → E[dmg]=4.000',
     a: { race: 'Barbarian', rtbType:'missile', rtb:5, toHitRtbMod:70, hp:10, abilities: { eldritchWeapon: true } },
     b: { race: 'Barbarian', def:5, hp:10, abilities: { weaponImmunity: true } },
     version: V_MOM_131,
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.007, sdDmgToB: 1.244 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.894 },
   },
 
   // --- Giant Strength ---

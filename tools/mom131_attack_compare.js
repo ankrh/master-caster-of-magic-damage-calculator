@@ -34,8 +34,10 @@ const { VERSION, specFor, useRealm } = require('./mom131_oracle_compare');
 // The attack-time state `specFor` does not state. Each line is a convention of this instrument:
 //   - a is the attacker (unit 0), b the defender (unit 1); b stands `rangedDist` cells away on a
 //     ranged attack (Range_To_Battle_Unit is the larger coordinate difference) and 1 otherwise;
-//   - a card's `toHitRtbMod` and `toBlkMod` have no engine input; they are added, in tenths, to
-//     the battle record's ranged_tohit and toblock after the stat protocol (spec `adjust`).
+//   - a card's `toHitRtbMod` is its whole ranged to-hit, whose To_Hit part `toHitMod` already
+//     states (`specFor`), and `toBlkMod` has no engine input; the excess of `toHitRtbMod` over
+//     `toHitMod` on a card with a ranged type, and `toBlkMod`, are added, in tenths, to the
+//     battle record's ranged_tohit and toblock after the stat protocol (spec `adjust`).
 //     MoM 1.31 also subtracts the defender's toblock from the attacker's melee to-hit
 //     (combat.c BU_ProcessAttack, 131:0x99C21..0x99C41); the card's toBlkMod is a block-chance
 //     modifier only, so the opposing unit's melee_tohit is raised by the same amount to cancel it;
@@ -49,8 +51,10 @@ function attackState(state, spec) {
   spec.attack = { attacker: 0, defender: 1, ranged: ranged ? 1 : 0, cells: [[0, 0], [dist, 0]] };
   for (const [k, side] of [[0, 'a'], [1, 'b']]) {
     const adjust = {};
-    for (const [card, field] of [['toHitRtbMod', 'ranged_tohit'], ['toBlkMod', 'toblock']]) {
-      const v = Number(state[side][card] || 0);
+    const rtbDelta = state[side].rtbType === 'none' ? 0
+      : Number(state[side].toHitRtbMod || 0) - Number(state[side].toHitMod || 0);
+    for (const [card, field, v] of [['toHitRtbMod', 'ranged_tohit', rtbDelta],
+      ['toBlkMod', 'toblock', Number(state[side].toBlkMod || 0)]]) {
       if (v % 10) return `${side}: ${card} ${v}`;
       if (v) adjust[field] = v / 10;
     }
