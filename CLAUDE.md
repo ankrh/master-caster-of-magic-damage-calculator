@@ -118,7 +118,11 @@ Where the calculator cannot know what happened before the click, these rulings d
   not established).
 - Damage Taken is the damage the unit has when the click is made. Healing the engine applies
   before the click, such as MoM 1.31's preparation-pass Regeneration (`Battle_Unit_Heal` at
-  `0x6CB4D`), does not reduce it.
+  `0x6CB4D`), does not reduce it. The unit is taken to enter the combat undamaged and to have
+  received the card's damage during the combat, after the combat-start passes and before the click.
+- A click the game would not let the player make is still modelled: the engine's own targeting
+  tests decide whether the attack can be made, and a refused attack deals no damage to either
+  side and names the test that refused it.
 
 ## Deliberate deviations
 
