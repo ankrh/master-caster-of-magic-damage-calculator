@@ -110,6 +110,7 @@ const TEST_TREE = [
         keys: [
           'predefPhantomWarriorsVsPaladins',
           'predefPhantomWarriorsVsGreatDrakeCoM',
+          'regenerationDamageAtClickMoM131',
         ],
       },
     ],

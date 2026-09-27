@@ -464,14 +464,6 @@ function isAbilityActive(item) {
   return false;
 }
 
-// An item is disabled when its primary control carries the disabled attribute. For every
-// item type the first control in DOM order (bool checkbox, numcheck on-checkbox, select, or
-// number input) is the one we set, and numcheck pairs are disabled in lockstep.
-function isAbilityDisabled(item) {
-  const ctrl = item.querySelector('input, select');
-  return !!(ctrl && ctrl.disabled);
-}
-
 // Update which abilities are shown based on active state.
 // Hides inactive items, group headers, and empty grid containers when in hide-inactive mode.
 // An item is on screen only if neither hiding rule applies: abil-hidden (inactive/disabled,

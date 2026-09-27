@@ -24,7 +24,12 @@
 //   - the word at far [0x912C]+0x62C, which the loader compares with each unit's type (F399,
 //     schedule row 2), is stated as 0xFFFF, which no type byte equals. Its real value is not
 //     established;
-//   - two players take part (`num_players` 2) and the `_UNITS` table holds the two cards' units.
+//   - two players take part (`num_players` 2) and the `_UNITS` table holds the two cards' units;
+//   - the card's Damage Taken is the damage the unit has at the click (CLAUDE.md, *Rulings*).
+//     `_UNITS[].Damage` is the damage before the combat, which the preparation passes' healing
+//     can reduce before the click, so the translation states the pre-combat value the caller
+//     finds (`portResolveCards`, `dos_run.js`): the one the engine's own passes bring to the
+//     card's value at the click.
 
 // Race names the card offers, as `unit_types.race` bytes (`unitcalc.c`:176-190 for the realms;
 // the mundane races are the Tweaker roster's order, `Unit rosters/MoM 1.31 unit data.txt`).
@@ -93,7 +98,6 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       poisonImmunity: ['Attribs_1', USA_IMMUNITY_POISON],
       weaponImmunity: ['Attribs_1', USA_IMMUNITY_WEAPON],
       lucky: ['Attribs_1', USA_LUCKY],
-      immolation: ['Attribs_2', USA2_IMMOLATION],
       fear: ['Attribs_2', USA2_CAUSE_FEAR],
       largeShield: ['Abilities', UA_LARGE_SHIELD],
       invisibility: ['Abilities', UA_INVISIBILITY],
@@ -117,12 +121,6 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       holyBonus: ['Attribs_2', BU_ATTRIBS2_HOLY_BONUS],
       resistanceToAll: ['Attribs_2', BU_ATTRIBS2_RESIST_ALL],
     }),
-    // Row bits whose engine path is not ported. `UA_REGENERATION` makes the preparation pass call
-    // `Battle_Unit_Heal` (`dos_combat.js`, 131:0x6CAB1..0x6CB4D).
-    rowRefused: Object.freeze([
-      ['Abilities', UA_REGENERATION, 'Regeneration: the preparation pass calls Battle_Unit_Heal, '
-        + 'which is not ported'],
-    ]),
     // A persistent mutation stated on `_UNITS[].mutations` (UC:126, read in Specials at UC:763).
     mutations: Object.freeze({ undead: UM_UNDEAD }),
     // Conditions of the side's owning wizard, stated on `players[owner].Globals[]` (UC:297-303):
@@ -138,6 +136,10 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       lightningResist: 'no 1.31 engine field located (G6, TASKS F412)',
       // `combat_special_attacks.js`, `destructionInVersion`: the readers model no DOS arm.
       destruction: 'the DOS Destruction path is not modelled (TASKS M3)',
+      // `BU_ProcessAttack` calls the spell-damage routine for it (131:0x99D5F), and neither that
+      // routine nor SPELLDAT's Fireball record, which it reads, is ported.
+      immolation: 'the Immolation spell-damage call (Apply_Battle_Unit_Damage_From_Spell and '
+        + "SPELLDAT's Fireball record) is not ported",
       charmed: 'a hero template ability (hero rows, TASKS F41)',
       // `combat.c`:105-106: attack_attributes 0x2000 carries two names.
       supernatural: 'attack_attributes 0x2000 carries two names (ATT_SUPERNATURAL, '
@@ -297,8 +299,9 @@ function dosMappedRowMask(table) {
 }
 
 // One card's unit: its `unit_types` row bytes, its `_UNITS` statement and its owning wizard's
-// `Globals[]`, or the reasons it is unsupported.
-function dosTranslateCard(state, table, version, side) {
+// `Globals[]`, or the reasons it is unsupported. `preCombatDamage` is the `_UNITS[].Damage` to
+// state, when the caller has found one other than the card's Damage Taken.
+function dosTranslateCard(state, table, version, side, preCombatDamage) {
   const reasons = [];
   const label = side === 'a' ? 'Attacker' : 'Defender';
   const unsupported = text => reasons.push(`${label}: ${text}`);
@@ -386,9 +389,6 @@ function dosTranslateCard(state, table, version, side) {
         unsupported(`${field} ${value} differs from the ${shipped.name} row's ${decoded[field]}`);
       }
     }
-    for (const [field, bit, why] of table.rowRefused) {
-      if (decoded[field] & bit) unsupported(`${shipped.name}: ${why}`);
-    }
     const mask = dosMappedRowMask(table);
     for (const [field, bits] of Object.entries(stated.bits)) {
       const differs = ((decoded[field] & 0xFFFF) ^ bits) & mask[field];
@@ -444,8 +444,12 @@ function dosTranslateCard(state, table, version, side) {
     if (values.Hits < 1) unsupported(`Hit Points ${values.Hits}`);
     if (values.Figures < 1) unsupported(`Figures ${values.Figures}`);
   }
-  if (!dosFitsField(DOS_LAYOUTS._UNITS, 'Damage', damage)) {
-    unsupported(`Damage Taken ${damage} does not fit the engine's byte`);
+  const preCombat = preCombatDamage === undefined ? damage : preCombatDamage;
+  if (!dosFitsField(DOS_LAYOUTS._UNITS, 'Damage', preCombat)) {
+    unsupported(preCombat === damage
+      ? `Damage Taken ${damage} does not fit the engine's byte`
+      : `Damage Taken ${damage} at the click needs ${preCombat} before the combat, which does not `
+        + "fit the engine's byte");
   }
   return {
     reasons,
@@ -454,15 +458,17 @@ function dosTranslateCard(state, table, version, side) {
     unit: {
       level: table.level[state.level],
       mutations: table.weapon[state.weapon] | mutations,
-      damage,
+      damage: preCombat,
+      clickDamage: damage,
     },
     wizardGlobals,
   };
 }
 
 // The click's translation: `{ supported: false, unsupported: [...] }`, or the engine state and
-// the combat routine's arguments.
-function dosTranslateClick(stateA, stateB, globals) {
+// the combat routine's arguments. `preCombatDamage`, `{ a, b }`, overrides each side's
+// `_UNITS[].Damage` (see the Damage Taken convention above).
+function dosTranslateClick(stateA, stateB, globals, preCombatDamage = {}) {
   if (!globals || typeof globals.version !== 'string') {
     throw new Error('dosTranslateClick: globals state no version.');
   }
@@ -486,8 +492,8 @@ function dosTranslateClick(stateA, stateB, globals) {
     if (cross.eyeOfHeaven) reasons.push(`Globals: side ${side} Eye of Heaven: no 1.31 engine field`);
   }
   const cards = {
-    a: dosTranslateCard(stateA, table, version, 'a'),
-    b: dosTranslateCard(stateB, table, version, 'b'),
+    a: dosTranslateCard(stateA, table, version, 'a', preCombatDamage.a),
+    b: dosTranslateCard(stateB, table, version, 'b', preCombatDamage.b),
   };
   reasons.push(...cards.a.reasons, ...cards.b.reasons);
   const ranged = !!globals.rangedCheck;
@@ -511,7 +517,7 @@ function dosTranslateClick(stateA, stateB, globals) {
     putStated(unit, 'Hero_Slot', HERO_SLOT_NONE, 'card:hero');
     putStated(unit, 'Level', card.unit.level, `card ${side}:level`);
     putStated(unit, 'mutations', card.unit.mutations, `card ${side}:weapon and undead`);
-    putStated(unit, 'Damage', card.unit.damage, `card ${side}:damage taken`);
+    putStated(unit, 'Damage', card.unit.damage, `card ${side}:damage taken at the click (ruling)`);
     // The side's wizard is the unit's owner, player `i` (convention above).
     for (const index of card.wizardGlobals) {
       putStated(g.players[i], 'Globals', 1, `card ${side}:owning wizard`, index);
@@ -532,6 +538,7 @@ function dosTranslateClick(stateA, stateB, globals) {
     g,
     args: { L: 0, S: 1, list: [0], square },
     click: { attacker: 'a', ranged, distance },
+    clickDamage: { a: cards.a.unit.clickDamage, b: cards.b.unit.clickDamage },
   };
 }
 

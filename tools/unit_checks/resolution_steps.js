@@ -1,11 +1,12 @@
-// Resolution-time steps: the attack-specific sequences and the modern Weapon Immunity
-// attack-to-weapon mapping.
+// Resolution-time steps: the attack-specific sequences, the modern Weapon Immunity
+// attack-to-weapon mapping, and the MoM 1.31 attack calls the engine port publishes in their
+// place (`BU_ProcessAttack`, `Calculator/dos_attack.js`).
 
 'use strict';
 
 const {
   assert, assertEqual, assertClose, assertCloseToPrecision, assertDeepEqual, assertIs,
-  evalInContext, publishedUnit,
+  evalInContext, portClick131, publishedUnit,
 } = require('./assertions');
 
 function runResolutionStepChecks(ctx) {
@@ -67,7 +68,7 @@ function runResolutionStepChecks(ctx) {
     ...dosOutsideArmorPiercing,
     abilities: { illusion: true },
   };
-  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+  for (const version of ['mom_cp_1.60.00', 'com_6.08']) {
     const armorPiercingWall = ctx.computeDefenseProfile(
       dosWallTarget, dosOutsideArmorPiercing, version);
     assertEqual(armorPiercingWall.vsMelee, 7,
@@ -134,7 +135,7 @@ function runResolutionStepChecks(ctx) {
 
   const dosPoisonRes = ctx.resistanceQueries('touch',
     { res: 0, unitType: 'hero', abilities: { charmed: true } },
-    'mom_1.31', { poison: 1 }, true).poisonRes;
+    'mom_cp_1.60.00', { poison: 1 }, true).poisonRes;
   assertEqual(dosPoisonRes, 30,
     'DOS Charmed adds 30 Resistance to realm-less rolls for heroes');
 
@@ -143,7 +144,7 @@ function runResolutionStepChecks(ctx) {
     unitType: 'normal',
     abilities: { elementalArmor: true, resistElements: true },
   };
-  for (const version of ['mom_1.31', 'mom_cp_1.60.00']) {
+  for (const version of ['mom_cp_1.60.00']) {
     const stoningRes = ctx.resistanceQueries('touch', bothElemental, version,
       { stoningTouch: 0 }, true).stoningTouchRes;
     assertEqual(stoningRes, 10,
@@ -166,7 +167,7 @@ function runResolutionStepChecks(ctx) {
     thrownType: 'none',
     abilities: {},
   };
-  for (const version of ['mom_1.31', 'mom_cp_1.60.00']) {
+  for (const version of ['mom_cp_1.60.00']) {
     assertEqual(ctx.computeDefenseProfile(
       elementalDefenseTarget, natureRangedAttacker, version).vsRanged, 14,
     `${version}: Elemental Armor supersedes Resist Elements on the defense path`);
@@ -177,7 +178,7 @@ function runResolutionStepChecks(ctx) {
 
   // Both-marked card fixtures become expressible when F251.2 replaces the exclusive select.
   // These trace claims belong here: the fixture moments cannot identify individual writes.
-  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+  for (const version of ['mom_cp_1.60.00', 'com_6.08']) {
     const resistanceTrace = [];
     ctx.dosEffectiveResistance(bothElemental, version, 'nature', resistanceTrace);
     assertEqual(resistanceTrace.filter(row => /:(elementalArmor|resistElements)$/.test(row.id))
@@ -194,10 +195,9 @@ function runResolutionStepChecks(ctx) {
   }
 
   // Battle_Unit_Defense_Special carries one `defense_special` marker that the later immunity
-  // steps cash in, so which marker a build writes last decides the result. MoM 1.31 sets the
-  // blanket marker first (131:0x9A66E) and the Weapon Immunity one after it (0x9A68C), so
-  // Weapon Immunity overwrites Missile Immunity; CP 1.60 and CoM 1 write them the other way
-  // round (160:0x9A66B then 0x9A68C) and the blanket value survives.
+  // steps cash in, so which marker a build writes last decides the result. CP 1.60 and CoM 1
+  // write the Weapon Immunity marker first (160:0x9A66B then 0x9A68C), and the blanket value
+  // survives. MoM 1.31, which writes them the other way round, is the ported routine's, below.
   const missileAttacker = {
     unitType: 'normal', weapon: 'normal', generic: false,
     rangedType: 'missile', thrownType: 'none', abilities: {},
@@ -207,7 +207,6 @@ function runResolutionStepChecks(ctx) {
   };
   const missileImmuneOnly = { def: 4, unitType: 'normal', abilities: { missileImmunity: true } };
   const markerCases = [
-    ['mom_1.31', 10, 50],
     ['mom_cp_1.60.00', 50, 50],
     ['com_6.08', 100, 100],
   ];
@@ -218,14 +217,14 @@ function runResolutionStepChecks(ctx) {
       missileOnly, `${version}: Missile Immunity alone reaches the defense-special value`);
   }
 
-  // The mask admits the Weapon bit for Thrown only where `ranged_type == RAT_THROWN` is
-  // satisfiable, which MoM 1.31's second `/ 10` comparison is not (131:0x99235).
+  // The mask admits the Weapon bit for Thrown where `ranged_type == RAT_THROWN` is tested
+  // (160:0x99235); MoM 1.31's second `/ 10` comparison is the ported routine's, below.
   const thrownAttacker = {
     unitType: 'normal', weapon: 'normal', generic: false,
     rangedType: 'none', thrownType: 'thrown', abilities: {},
   };
   const weaponImmuneOnly = { def: 4, unitType: 'normal', abilities: { weaponImmunity: true } };
-  for (const [version, expected] of [['mom_1.31', 4], ['mom_cp_1.60.00', 10], ['com_6.08', 12]]) {
+  for (const [version, expected] of [['mom_cp_1.60.00', 10], ['com_6.08', 12]]) {
     assertEqual(ctx.computeDefenseProfile(weaponImmuneOnly, thrownAttacker, version).vsThrown,
       expected, `${version}: Thrown reaches Weapon Immunity only where the mask admits it`);
   }
@@ -237,11 +236,12 @@ function runResolutionStepChecks(ctx) {
     abilities: { charmed: true, resistMagic: true, bless: true },
   };
   const dosResistanceTrace = [];
-  assertEqual(ctx.dosEffectiveResistance(dosCharmedHero, 'mom_1.31', 'death', dosResistanceTrace),
-    108, 'DOS Charmed adds 30 rather than assigning, so Bless and Resist Magic stack past 100');
+  assertEqual(ctx.dosEffectiveResistance(dosCharmedHero, 'mom_cp_1.60.00', 'death',
+    dosResistanceTrace), 108,
+  'DOS Charmed adds 30 rather than assigning, so Bless and Resist Magic stack past 100');
   assertEqual(ctx.dosEffectiveResistance(dosCharmedHero, 'com_6.08', 'death'), 110,
     "CoM 1 raises only Bless's contribution, leaving the additive shape intact");
-  assertEqual(ctx.dosEffectiveResistance(dosCharmedHero, 'mom_1.31', null), 100,
+  assertEqual(ctx.dosEffectiveResistance(dosCharmedHero, 'mom_cp_1.60.00', null), 100,
     'A realm-less DOS roll takes Charmed alone: every other bonus is realm-gated');
   assert(dosResistanceTrace.length > 0,
     'Combat_Effective_Resistance emits an ordered trace, which the inline form could not');
@@ -252,7 +252,7 @@ function runResolutionStepChecks(ctx) {
     def: 4, unitType: 'normal', abilities: { largeShield: true },
   };
   const dosDefenseTrace = [];
-  assertEqual(ctx.dosEffectiveDefense(dosDefenseScratchTarget, 'mom_1.31',
+  assertEqual(ctx.dosEffectiveDefense(dosDefenseScratchTarget, 'mom_cp_1.60.00',
     { isRanged: true, armorPiercing: true }, dosDefenseTrace), 3,
   'Battle_Unit_Defense_Special halves the Large Shield bonus with the base: trunc((4 + 2) / 2)');
   assert(!Object.prototype.hasOwnProperty.call(dosDefenseScratchTarget, 'effectiveDefense')
@@ -262,17 +262,47 @@ function runResolutionStepChecks(ctx) {
     'Battle_Unit_Defense_Special emits an ordered trace, which the inline form could not');
 
   const paired = ctx.applyPairToHitModifiers(
-    { toHitMelee: 0.5, toHitRtb: 0.5, abilities: { prayer: true } },
-    { toHitMelee: 0.5, toHitRtb: 0.5, abilities: { lucky: true, invisibility: true } },
-    'mom_1.31');
-  assertClose(paired.a.toHitMelee, 0.3,
-    'MoM 1.31 combines defender Lucky and Invisibility melee To-Hit penalties');
+    { toHitMelee: 0.5, toHitRtb: 0.5, abilities: {} },
+    { toHitMelee: 0.5, toHitRtb: 0.5, abilities: { invisibility: true } },
+    'mom_cp_1.60.00');
+  assertClose(paired.a.toHitMelee, 0.4, 'CP 1.60 Invisibility costs the melee To Hit 10 points');
   assertClose(paired.a.toHitRtb, 0.4,
-    'MoM 1.31 Invisibility applies to the shared secondary-attack To-Hit channel');
-  assertClose(paired.b.toHitMelee, 0.4,
-    'MoM 1.31 opposing Prayer applies the defender To-Block melee quirk');
+    'CP 1.60 Invisibility applies to the shared secondary-attack To-Hit channel');
   assertEqual(paired.aCanSeeB, false,
     'An attacker without Illusion Immunity cannot target an Invisible defender at range');
+
+  runPortAttackCallChecks(ctx);
+}
+
+// MoM 1.31's attack calls, as the engine port publishes them (`dosCombatUnitViews`,
+// `Calculator/dos_run.js`): the figures `BU_ProcessAttack` rolls with, from the ported routine.
+function runPortAttackCallChecks(ctx) {
+  const ranged = (aFields, bFields) => portClick131(ctx,
+    { atk: 1, hp: 4, rtbType: 'missile', rtb: 4, ...aFields }, { hp: 4, ...bFields },
+    { rangedCheck: true, rangedDist: '1' }).a.dos.calls.ranged;
+  // 1.31 writes the blanket marker first (131:0x9A66E) and the Weapon Immunity one after it
+  // (0x9A68C), so Weapon Immunity overwrites Missile Immunity and its floor of 10 stands.
+  assertEqual(ranged({}, { def: 4, abilities: { missileImmunity: true, weaponImmunity: true } })
+    .defense_special, 10, 'MoM 1.31: Weapon Immunity overwrites Missile Immunity');
+  assertEqual(ranged({}, { def: 4, abilities: { missileImmunity: true } }).defense_special, 50,
+    'MoM 1.31: Missile Immunity alone reaches the defense-special value');
+  // Large Shield adds 2 before Armor Piercing halves, truncating (131:0x9A64F, 0x9A770).
+  assertEqual(ranged({ abilities: { armorPiercing: true } },
+    { def: 4, abilities: { largeShield: true } }).defense_special, 3,
+  'MoM 1.31: Armor Piercing halves the Large Shield bonus with the base: trunc((4 + 2) / 2)');
+  // The mask's second `/ 10` comparison is unsatisfiable, so Thrown never sets the Weapon bit
+  // (131:0x99235).
+  const thrown = portClick131(ctx, { atk: 1, hp: 4, rtbType: 'thrown', rtb: 4 },
+    { hp: 4, def: 4, abilities: { weaponImmunity: true } }).a.dos.calls.shared;
+  assertEqual(thrown.defense_special, 4, 'MoM 1.31: Thrown does not reach Weapon Immunity');
+  // The melee To Hit takes the defender's To Block (131:0x99C21..0x99C41) and Invisibility's
+  // -1 (131:0x99CC4); the counterattack is the defender's own call.
+  const melee = portClick131(ctx, { atk: 1, hp: 4 },
+    { hp: 4, abilities: { lucky: true, invisibility: true } });
+  assertEqual(melee.a.dos.calls.melee.to_hit, -2,
+    'MoM 1.31: the defender\'s Lucky To Block and Invisibility each cost the melee To Hit 1');
+  assertEqual(melee.b.dos.calls.melee.counterattack_flag, 1,
+    'MoM 1.31: the defender\'s melee call is its counterattack');
 }
 
 function runModernWeaponImmunityMappingChecks(ctx) {
@@ -409,7 +439,7 @@ function runDefenseSplitF32Checks(ctx) {
 
   // The DOS control: one flat chance and no cap dice, so 20 dice at 60% mean 12 rather than 10.5.
   // Without it "10.5" could be read as arithmetic rather than as the modern engine's own rule.
-  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+  for (const version of ['mom_cp_1.60.00', 'com_6.08']) {
     const chance = ctx.buildToBlockContext(
       makeUnit(), makeUnit({ def: 20, toBlock: 0.6 }), 0, 0, version,
     ).bToBlockVsAMelee;

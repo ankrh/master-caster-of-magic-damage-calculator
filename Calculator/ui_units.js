@@ -376,10 +376,6 @@ function cardIdentity(prefix) {
   return { templateId: null, heroTypeId: null, ...readIdentityControls(prefix), ...named };
 }
 
-function unitIdentityForDerivation(prefix, version) {
-  return cardStateIdentity({ prefix, identity: cardIdentity(prefix) }, version);
-}
-
 // Write the complete card identity into the page record.
 function setCardStateIdentityRecord(prefix, identity, version) {
   if (Object.prototype.toString.call(identity) !== '[object Object]') {

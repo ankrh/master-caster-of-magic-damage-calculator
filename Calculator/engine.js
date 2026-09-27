@@ -311,12 +311,6 @@ function calcLifeStealDmgDist(numFigs, defRes, modifier) {
   return result;
 }
 
-// Modern Caster keeps the resistance-roll magnitude separate from the target's remaining HP,
-// and nothing truncates it (`CLAUDE.md`, *Architecture*).
-function calcLifeStealRawDist(numFigs, defRes, modifier) {
-  return calcLifeStealDmgDist(numFigs, defRes, modifier);
-}
-
 // Persistent Combatheal state used by the modern Life Steal/Bloodsucker model.
 // `hp` excludes base bonus HP; HpPerFigure is hp + bonusHp.
 function normalizeCombatHealState(state) {

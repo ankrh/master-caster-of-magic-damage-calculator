@@ -298,23 +298,29 @@ function dosDecodeUnitTypeRow(bytes) {
 const UE_IMMOLATION = 0x00000001;
 const UE_GUARDIAN_WIND = 0x00000002;
 const UE_BERSERK = 0x00000004;
+const UE_CLOAK_OF_FEAR = 0x00000008;
 const UE_BLACK_CHANNELS = 0x00000010;
 const UE_WRAITH_FORM = 0x00000020;
 const UE_REGENERATION = 0x00000040;
 const UE_WATER_WALKING = 0x00000100;
+const UE_RESIST_ELEMENTS = 0x00000200;
+const UE_ELEMENTAL_ARMOR = 0x00000400;
 const UE_STONE_SKIN = 0x00000800;
 const UE_IRON_SKIN = 0x00001000;
 const UE_INVISIBILITY = 0x00008000;
 const UE_FLIGHT = 0x00020000;
+const UE_RESIST_MAGIC = 0x00040000;
 const UE_MAGIC_IMMUNITY = 0x00080000;
 const UE_FLAME_BLADE = 0x00100000;
 const UE_ELDRITCH_WEAPON = 0x00200000;
 const UE_TRUE_SIGHT = 0x00400000;
 const UE_HOLY_WEAPON = 0x00800000;
 const UE_HEROISM = 0x01000000;
+const UE_BLESS = 0x02000000;
 const UE_LION_HEART = 0x04000000;
 const UE_GIANT_STRENGTH = 0x08000000;
 const UE_HOLY_ARMOR = 0x20000000;
+const UE_RIGHTEOUSNESS = 0x40000000;
 const UE_INVULNERABILITY = 0x80000000;
 
 const USA_IMMUNITY_FIRE = 0x0001;
@@ -370,6 +376,8 @@ const ATT_FIRST_STRIKE = 0x0002;
 const ATT_POISON = 0x0004;
 const ATT_LIFE_STEAL = 0x0008;
 const ATT_DOOM_DAMAGE = 0x0010;
+const ATT_AUTOMATIC_DAMAGE = ATT_DOOM_DAMAGE;
+const ATT_DESTRUCTION = 0x0020;
 const ATT_ILLUSIONARY = 0x0040;
 const ATT_STONING_TOUCH = 0x0080;
 const ATT_DEATH_TOUCH = 0x0200;
@@ -383,12 +391,30 @@ const rt_Sorcery = 0x11;
 const rt_Chaos = 0x12;
 const rt_Life = 0x13;
 const rt_Death = 0x14;
+const RACE_REALM_BIAS = 0x10;
 
 // `unitcalc.c`:162-176. A stored `ranged_type` of 0xFF (-1) is no ranged attack (F398, *RAT_NONE*).
 const RAT_NONE = -1;
+// `combat.c`:66: the key `Battle_Unit_Attack_Magic_Realm` and `Battle_Unit_Defense_Special` take
+// for a melee attack.
+const RAT_MELEE_CHANNEL = 0;
 const RAT_CLASS_BOULDER = 1;
 const RAT_CLASS_MISSILE = 2;
 const RAT_CLASS_MAGIC = 3;
+const RAT_ROCK = 10;
+const RAT_CANNON = 11;
+const RAT_BOW = 20;
+const RAT_SLING = 21;
+const RAT_UNKNOWN = 22;
+const RAT_LIGHTNING = 30;
+const RAT_FIREBALL = 31;
+const RAT_SORCERY = 32;
+const RAT_DEATH_BOLT = 33;
+const RAT_ICE_BOLT = 34;
+const RAT_PRIEST_SHAMAN = 35;
+const RAT_DROW = 36;
+const RAT_SPRITE = 37;
+const RAT_NATURE_BOLT = 38;
 const RAT_THROWN = 100;
 const RAT_FIRE_BREATH = 101;
 const RAT_LIGHTNING_BREATH = 102;
@@ -452,6 +478,46 @@ const PLAYER0_CHAOS_SURGE_PLAYER = 0;
 // `combat.c`:226-228, the MoM ranged distance divisor and the Long Range penalty.
 const MOM_RANGED_DISTANCE_DIVISOR = 3;
 const LONG_RANGE_DISTANCE_PENALTY = 1;
+
+// `combat.c`:50-54: `BU_ProcessAttack`'s attack mode and counterattack flag.
+const am_Melee = 0;
+const am_ThrownOrBreath = 1;
+const am_Ranged = 2;
+const BU_PA_OWN_ATTACK = 0;
+const BU_PA_COUNTERATTACK = 1;
+
+// `combat.c`:339-345: the magic realms the attack routines pass.
+const sbr_NONE = -1;
+const sbr_Nature = 0;
+const sbr_Sorcery = 1;
+const sbr_Chaos = 2;
+const sbr_Life = 3;
+const sbr_Death = 4;
+const sbr_Arcane = 5;
+
+// `combat.c`:236-237: the d10 rolls' faces and target.
+const D10_SIDES = 10;
+const ROLL_TARGET_BASE = 8;
+
+// `combat.c`:261-274: `Battle_Unit_Defense_Special`'s markers and MoM constants.
+const DEF_SPECIAL_NONE = 0;
+const DEF_SPECIAL_WEAPON_IMMUNITY = 1;
+const DEF_SPECIAL_FULL = 2;
+const MOM_DEFENSE_SPECIAL_VALUE = 50;
+const MOM_WEAPON_IMMUNITY_FLOOR = 10;
+const MOM_LARGE_SHIELD_DEFENSE = 2;
+const MOM_BLESS_DEFENSE = 3;
+const MOM_ELEMENTAL_ARMOR_DEFENSE = 10;
+const MOM_RESIST_ELEMENTS_DEFENSE = 3;
+
+// `combat.c`:122: the 1.31 Attribs_1 bit that keeps Create Undead's damage regular.
+const USA_CREATE_UNDEAD_BLOCK_131 = USA_IMMUNITY_MAGIC;
+
+// `combat.c`:40-45: the battle record's damage kinds, and `Battle_Unit_Heal`'s temp-hits argument.
+const DMG_REGULAR = 0;
+const DMG_UNDEATH = 1;
+const DMG_IRREVERSIBLE = 2;
+const TEMP_HITS_DISABLED = 0;
 
 // The battle-unit array's size: the loader marks 36 slots (`combat.c` 131:0x75D98..0x75DC5).
 const DOS_BATTLE_UNIT_SLOTS = 36;

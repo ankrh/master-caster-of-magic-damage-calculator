@@ -17,7 +17,7 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F408** | The 1.31 combat readers read record fields from the ported attack routines. Category: faithfulness. |
+| 1 | **F408** | The rest of the 1.31 reader re-point: Life Steal's in-cell heal through the ported `Battle_Unit_Heal`, and the step runner's deletion. Category: faithfulness. |
 | 2 | **F420** | Check four 1.31 attack-time disagreements found by the attack instrument. Needs F408. Category: faithfulness. |
 | 3 | **F413** | G7: what the in-city and wall-square tests read. Method B. Needed for city walls (F429). Category: binary reconstruction. |
 | 4 | **F427** | Collate the MoM 1.31 city record (`[0x9CBC]`, stride 0x72) the battlefield builder reads. Category: other (data collation). |
@@ -152,21 +152,14 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 
 ## F408 — 1.31 combat readers on record fields
 
-Approved 2026-09-26 by the user in conversation. Category: **faithfulness**.
-`Reference docs/Engine port design.md` §2 (*Where combat resolution reads the records*). Re-point
-the 1.31 combat readers (the `hasAbil(` reads in `Calculator/combat_*.js`) to record fields
-produced by the ported deterministic parts of `BU_ProcessAttack` and its helpers.
-Also in scope (user, 2026-09-27): replace F400's interim `dosCombatUnitView`, and delete the dead
-code F400 left: `RANGED_TYPES` in `data.js` (and the comment leaning on it), the `touchFlagRecords`
-branches in `combat_phases.js`, `unitIdentityForDerivation`, `isAbilityDisabled`,
-`calcLifeStealRawDist` and `COMBAT_CATEGORY_ZERO_DEFAULT_KEYS`.
-Also in scope (user, 2026-09-27): build the per-rider effective-resistance and effective-defense
-chains from the ported attack routines' write log, and delete `formatTraceTooltip`,
-`projectStatTrace` and `appendProjectedTraceEntry` with the step runner; port `Battle_Unit_Heal`
-(`combat.c`:3451), which the preparation pass calls for regenerating units (131:0x6CB4D) and Life
-Steal calls in `BU_ProcessAttack` (`combat.c`:5236), so the Regeneration rows are supported.
-Damage Taken on the card is the damage at the click, so healing before the click does not reduce it
-(user decision, 2026-09-27; its Ruling is proposed in `PROPOSALS.md`).
+Approved 2026-09-26 by the user in conversation. Category: **faithfulness**. The 1.31 readers read
+the attack calls the port publishes (`dosCombatUnitViews`, `dos_run.js`; `dosClickContext`,
+`combat_phases.js`), and the preparation pass runs the ported `Battle_Unit_Heal`. Remaining:
+- Life Steal's heal (`combat.c`:5236) runs through the ported `Battle_Unit_Heal` and its
+  `BU_Construct` + battlefield rebuild in each joint cell that reaches it, in place of
+  `dosLifeStealHealTransition` (`engine.js`); `Reference docs/Engine port design.md` §2.
+- Delete `projectStatTrace`, `appendProjectedTraceEntry` and the step runner (user, 2026-09-27).
+  They now serve only the CP 1.60, CoM 1 and modern readers.
 
 ## F419 — DOS dice weighting
 

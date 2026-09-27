@@ -19,6 +19,7 @@ const PORT_TRACE = {
   calls: [],
   serial: 0,
   log: [],
+  values: null,
 };
 
 // Tracing is switched per run, and the log restarts with it.
@@ -79,18 +80,57 @@ function portWrapToField(value, field, where) {
   return wrapped;
 }
 
-function put(rec, fieldName, value, site, index) {
+// A site must name the innermost ported routine on the stack: it says where the statement stands
+// in the reconstruction, and a statement cited to one routine but executed by another is a
+// citation that does not describe the code.
+function portCheckSite(what, site) {
   if (typeof site !== 'string' || !/^[A-Za-z_][\w]*@(mom131|mom160|com1):0x[0-9A-F]+$/.test(site)) {
-    throw new Error(`put: '${fieldName}' is written with the site ${JSON.stringify(site)}; a `
-      + 'site is <routine>@<build>:<address>.');
+    throw new Error(`${what} carries the site ${JSON.stringify(site)}; a site is `
+      + '<routine>@<build>:<address>.');
   }
   const routine = site.slice(0, site.indexOf('@'));
   const current = PORT_TRACE.stack[PORT_TRACE.stack.length - 1];
   if (routine !== current) {
-    throw new Error(`put: the site ${site} names ${routine}, but the write is made inside `
-      + `${current || 'no ported routine'}.`);
+    throw new Error(`${what}: the site ${site} names ${routine}, but the statement is executed `
+      + `inside ${current || 'no ported routine'}.`);
   }
+}
+
+function put(rec, fieldName, value, site, index) {
+  portCheckSite(`put: '${fieldName}'`, site);
   return portStore(rec, fieldName, value, site, index);
+}
+
+// A value a ported routine computes in its frame rather than writing to a record: the attack
+// routines build a defense or a resistance in a local and return it. `portValue` returns
+// `value` unchanged and, while values are being collected (`portCollectValues`), logs it under
+// the quantity it builds, with the routine stack and the site, so the chain of a returned figure
+// is read back from the routine that computed it exactly as a stat's chain is read back from
+// the write log.
+function portValue(quantity, value, site) {
+  portCheckSite(`portValue: '${quantity}'`, site);
+  if (!Number.isInteger(value)) {
+    throw new Error(`portValue: '${quantity}' at ${site} is ${JSON.stringify(value)}, which is `
+      + 'not an integer.');
+  }
+  if (PORT_TRACE.values) {
+    PORT_TRACE.values.push({ stack: PORT_TRACE.stack.slice(), calls: PORT_TRACE.calls.slice(),
+      quantity, value, site });
+  }
+  return value;
+}
+
+// Runs `fn`, collecting the values it logs when `enabled`: `{ value, values }`, with `values`
+// null when not collecting.
+function portCollectValues(enabled, fn) {
+  const saved = PORT_TRACE.values;
+  PORT_TRACE.values = enabled ? [] : null;
+  try {
+    const value = fn();
+    return { value, values: PORT_TRACE.values };
+  } finally {
+    PORT_TRACE.values = saved;
+  }
 }
 
 // A value the translation states on an engine record before or between the ported routines:

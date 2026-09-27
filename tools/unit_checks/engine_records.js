@@ -5,7 +5,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { assert, assertEqual, assertIs, evalInContext } = require('./assertions');
+const { assert, assertEqual, assertIs, evalInContext, portCard131, portGlobals131 } = require('./assertions');
 const { repoRoot } = require('../calculator_sources');
 
 // Whether `run` halts with a message matching `pattern`.
@@ -22,19 +22,7 @@ function assertHalts(run, pattern, message) {
 
 // A card state the MoM 1.31 support table executes: a custom unit with no abilities.
 function slicedCard(ctx, prefix, overrides = {}) {
-  const state = evalInContext(ctx, `presetDefaultCardState(${JSON.stringify(prefix)}, 'mom_1.31')`);
-  return { ...state, prefix, ...overrides };
-}
-
-function slicedGlobals(overrides = {}) {
-  return {
-    version: 'mom_1.31', nodeAura: 'none', wallOfFire: false, trueLight: false, darkness: false,
-    chaosSurge: '0', rangedCheck: false, rangedDist: '1', warpReality: false,
-    chaosConjunction: false, hurricane: false, poxHost: false, blazingEyes: '0',
-    perSide: { a: { eternalNight: false, eyeOfHeaven: false },
-      b: { eternalNight: false, eyeOfHeaven: false } },
-    ...overrides,
-  };
+  return { ...portCard131(ctx, prefix), ...overrides };
 }
 
 function runLayoutChecks(ctx) {
@@ -104,7 +92,7 @@ function runRecorderChecks(ctx) {
   halts('an index outside an array field halts',
     "put(bu, 'damage', 0, 'BU_Construct@mom131:0x8EE63', 3);", /indexes an array of 3/);
   assertHalts(() => run(`put(dosNewRecord('BATTLE_UNIT'), 'melee', 1, 'BU_Construct@mom131:0x8EEF0')`),
-    /made inside no ported routine/, 'a write outside any ported routine halts');
+    /executed inside no ported routine/, 'a write outside any ported routine halts');
 }
 
 function runWriteLogChecks(ctx) {
@@ -112,7 +100,7 @@ function runWriteLogChecks(ctx) {
   ctx.__probeCards = {
     a: slicedCard(ctx, 'a', { atk: '5', level: 'elite' }),
     b: slicedCard(ctx, 'b', { atk: '3' }),
-    globals: slicedGlobals(),
+    globals: portGlobals131(),
   };
   const outcome = run(`(() => {
     const translation = dosTranslateClick(__probeCards.a, __probeCards.b, __probeCards.globals);
@@ -160,7 +148,7 @@ function runWriteLogChecks(ctx) {
       entries: chain.entries.map(entry => ({ site: entry.site, from: entry.from, to: entry.to,
         stack: entry.stack.slice(), calls: entry.calls.slice() })) });
     return {
-      atk: click.a.atk, toHitMelee: click.a.toHitMelee,
+      atk: click.a.atk, toHitMelee: 30 + 10 * (bu.tohit + bu.melee_tohit),
       melee: strip(melee), toHit: strip(toHit),
       keys: Object.keys(click.a.modifierTraces).sort(),
       // The log's melee writes that move the value, in order: the chain has to be exactly these.
@@ -184,8 +172,8 @@ function runWriteLogChecks(ctx) {
     .map(entry => entry.calls[entry.calls.length - 1]));
   assert(levelCalls.size > 1, 'each call of the level ladder is its own set of chain entries');
   assertIs(chains.toHit.unit, 'percent', 'the To-Hit chain is in percent');
-  assertIs(chains.toHit.result, Math.round(chains.toHitMelee * 100),
-    'the melee To-Hit chain ends on the published chance');
+  assertIs(chains.toHit.result, chains.toHitMelee,
+    'the melee To-Hit chain ends on the chance the record states');
   assertEqual(chains.keys.join(), ['defense', 'fantastic', 'figures', 'hits', 'melee', 'race',
     'resistance', 'toBlock', 'toHitMelee', 'toHitShared'].join(),
     'a unit with no ranged type has a chain for every displayed stat but the shared attack');

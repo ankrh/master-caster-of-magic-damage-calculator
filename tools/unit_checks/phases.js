@@ -1,12 +1,14 @@
 // Combat phase builders in isolation: the distributions each phase returns and the
-// invariants they must keep. Every unit here is a published unit object (`publishedUnit`)
-// stating the fields the combat readers read.
+// invariants they must keep. A modern, CP 1.60 or CoM 1 unit here is a published unit object
+// (`publishedUnit`) stating the fields the combat readers read; a MoM 1.31 unit is a card run
+// through the engine port (`portResolve131`), because its readers read the port's attack calls.
 
 'use strict';
 
 const {
   evalInContext, assert, assertEqual, assertClose, assertDistSumsToOne, assertSameKeyList,
-  assertCloseToPrecision, assertGreaterThan, assertIs, assertStrictArrayEqual, publishedUnit,
+  assertCloseToPrecision, assertGreaterThan, assertIs, assertStrictArrayEqual, portClick131,
+  portResolve131, publishedUnit,
 } = require('./assertions');
 
 // A modern attack channel as the published record carries it: its live and base strength, its
@@ -138,81 +140,6 @@ function runPhaseChecks(ctx) {
     }
   }
 
-  // B7: DOS uses the ranged attack-attribute record for every non-melee call. These
-  // normalized record-only fixtures isolate placement from the common roster flags.
-  const routedDosTouch = ({ version, channel = {}, isRanged = false, record }) => {
-    const dosTouchTarget = publishedUnit({
-      def: 1, hp: 10, toBlock: 1, abilities: { deathImmunity: true },
-    });
-    const attacker = publishedUnit({
-      atk: 1, hp: 10, toHitMelee: 1, toHitRtb: 1, ...channel,
-      touchFlagRecords: { global: {}, melee: {}, ranged: {}, [record]: { stoningTouch: -10 } },
-    });
-    return ctx.resolveCombat(attacker, dosTouchTarget, {
-      version, isRanged, wallOfFire: false, distance: 1,
-    });
-  };
-  // The DOS channels as the shared slot publishes them: a strength of 1 on the ranged, Thrown or
-  // Breath type, or a gaze's conventional component, or type 104's Doom strength.
-  const dosChannel = fields => ({ rtb: 1, baseRtb: 1, ...fields });
-  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
-    assertEqual(routedDosTouch({ version, record: 'melee' }).totalDmgToB[10], 1,
-      `B7 ${version} melee call merges the melee touch record`);
-    assertEqual(routedDosTouch({ version, record: 'ranged' }).totalDmgToB[0], 1,
-      `B7 ${version} melee call excludes a ranged-only touch record`);
-    for (const scenario of [
-      { label: 'ordinary ranged', channel: dosChannel({ rangedType: 'missile' }), isRanged: true },
-      { label: 'Thrown', channel: dosChannel({ thrownType: 'thrown' }) },
-      { label: 'Fire Breath', channel: dosChannel({ thrownType: 'fire' }) },
-      { label: 'Lightning Breath', channel: dosChannel({ thrownType: 'lightning' }) },
-      { label: 'Stoning or Death Gaze',
-        channel: dosChannel({ effectiveGazeRanged: 1, baseGazeRanged: 1 }) },
-      { label: 'Multiple Gaze', channel: dosChannel({
-        effectiveDoomGaze: 1, baseDoomGaze: 1, abilities: { doomGaze: 1 } }) },
-    ]) {
-      const result = routedDosTouch({ version, ...scenario, record: 'ranged' });
-      // The claim is that the Stoning Touch fired, i.e. that the target's one 10-HP figure
-      // was killed. Nothing truncates a phase's damage, so a channel that also lands its own
-      // damage — armour-piercing Lightning Breath does — carries the total past 10.
-      const killed = result.totalDmgToB
-        .reduce((sum, p, damage) => (damage >= 10 ? sum + p : sum), 0);
-      assertClose(killed, 1,
-        `B7 ${version} ${scenario.label} call merges the shared ranged touch record`);
-    }
-  }
-
-  const dosChannelModifier = key => {
-    const version = 'mom_cp_1.60.00';
-    const attacker = publishedUnit({
-      atk: 1, hp: 10, toHitMelee: 1,
-      touchFlagRecords: { global: {}, melee: { [key]: 0 }, ranged: {} },
-    });
-    const target = publishedUnit({ def: 1, res: 9, hp: 10, toBlock: 1 });
-    return ctx.resolveCombat(attacker, target,
-      { version, isRanged: false, wallOfFire: false, distance: 1 });
-  };
-  assertClose(dosChannelModifier('stoningTouch').totalDmgToB[10], 0.2,
-    'B7 DOS channel-carried Stoning Touch receives an additional -1 save modifier');
-  assertClose(dosChannelModifier('deathTouch').totalDmgToB[10], 0.4,
-    'B7 DOS channel-carried Death Touch receives an additional -3 save modifier');
-
-  // A Thrown channel whose base strength is 1 and whose live strength is 0.
-  const zeroStrengthThrownTouch = version => {
-    const attacker = publishedUnit({
-      atk: 1, rtb: 0, baseRtb: 1, thrownType: 'thrown', hp: 10, toHitMelee: 1, toHitRtb: 1,
-      touchFlagRecords: { global: {}, melee: {}, ranged: { stoningTouch: -10 } },
-    });
-    const target = publishedUnit({ def: 1, hp: 10, toBlock: 1 });
-    return ctx.resolveCombat(attacker, target,
-      { version, isRanged: false, wallOfFire: false, distance: 1 });
-  };
-  assertEqual(zeroStrengthThrownTouch('mom_1.31').totalDmgToB[0], 1,
-    'B7 MoM 1.31 does not admit a zero-live-strength Thrown call');
-  for (const version of ['mom_cp_1.60.00', 'com_6.08']) {
-    assertEqual(zeroStrengthThrownTouch(version).totalDmgToB[10], 1,
-      `B7 ${version} patched zero-strength Thrown call still dispatches its ranged record`);
-  }
-
   // The zero-strength abort is a distinct 1.31-only dispatcher gate. A gaze can admit
   // combat for a zero-melee attacker; CP then dispatches the common touch on both calls,
   // while 1.31 discards the zero-strength melee call's rider.
@@ -227,8 +154,14 @@ function runPhaseChecks(ctx) {
     return ctx.resolveCombat(attacker, target,
       { version, isRanged: false, wallOfFire: false, distance: 1 });
   };
-  assertEqual(zeroMeleeGazeTouch('mom_1.31').totalDmgToB[10], 1,
-    'B7 MoM 1.31 zero-strength melee abort leaves only the gaze-carried common touch');
+  // MoM 1.31 through the port: the Death Gaze call (its kill loop skipped on the target's Death
+  // Immunity) lands its 1 and runs its touch group, killing one figure; the zero-strength melee
+  // call's strength abort (131:0x99ED2) discards its own touch group.
+  assertEqual(portResolve131(ctx,
+    { atk: 0, hp: 10, rtbType: 'gaze_death', rtb: 1, toHitMod: 70, toHitRtbMod: 70,
+      dosSpecial: { magnitude: 10, flags: { stoningTouch: true } } },
+    { figs: 2, hp: 10, abilities: { deathImmunity: true } }).totalDmgToB[11], 1,
+  'B7 MoM 1.31 zero-strength melee abort leaves only the gaze-carried common touch');
   assertEqual(zeroMeleeGazeTouch('mom_cp_1.60.00').totalDmgToB[20], 1,
     'B7 CP 1.60 patched abort lets the common touch fire on gaze and zero-strength melee');
 
@@ -496,9 +429,9 @@ function runRiderHistogramChecks(ctx) {
   const compositionTarget = { figs: 4, atk: 1, res: 5, hp: 10 };
   const nonNormalRiders = [
     ['stoningTouch', { stoningTouch: -3 }, {}, 'irrec',
-      ['mom_1.31', 'com_6.08', 'com2_1.05.11']],
+      ['com_6.08', 'com2_1.05.11']],
     ['lifeSteal', { lifeSteal: -3 }, {}, 'undead',
-      ['mom_1.31', 'com_6.08', 'com2_1.05.11']],
+      ['com_6.08', 'com2_1.05.11']],
     ['destruction', { destruction: 0 }, {}, 'irrec', ['com2_1.05.11']],
     // Both families. `combat.c:4419` writes the DOS stoning gaze's kill into `local_damage[2]`,
     // the irreversible bucket (index 0 is regular and index 1 is undead — `combat.c:4934/4936`,
@@ -506,7 +439,7 @@ function runRiderHistogramChecks(ctx) {
     // regular damage would make it healable where the engine's is not
     // (`healable = damage[DMG_UNDEATH] + damage[DMG_REGULAR]`, `0x7FCC5`).
     ['stoningGaze', { stoningGaze: 0 }, dosGazeChannel, 'irrec',
-      ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08', 'com2_1.05.11']],
+      ['mom_cp_1.60.00', 'com_6.08', 'com2_1.05.11']],
   ];
   for (const [name, abilities, dosChannel, bucket, versions] of nonNormalRiders) {
     for (const version of versions) {
@@ -522,7 +455,7 @@ function runRiderHistogramChecks(ctx) {
   }
   // A DOS gaze carries the touch group, so a Stoning Touch can reach the irrecoverable bucket
   // with no melee or thrown placement at all, a shape the joint's tracking gate must still see.
-  for (const version of ['mom_1.31', 'com_6.08']) {
+  for (const version of ['com_6.08']) {
     const composition = compositionOf(resolve(version,
       { hp: 10, def: 1, toHitMelee: 0.37, ...dosGazeChannel,
         abilities: { deathGaze: 0, stoningTouch: -10 } },
@@ -533,7 +466,7 @@ function runRiderHistogramChecks(ctx) {
   }
 
   // And the converse: a rider that writes the normal bucket must not colour the composition.
-  for (const version of ['mom_1.31', 'com2_1.05.11']) {
+  for (const version of ['com2_1.05.11']) {
     const composition = compositionOf(resolve(version,
       { figs: 2, atk: 2, def: 1, hp: 10, ...toHitOf(version), abilities: { deathTouch: -3 } },
       compositionTarget), 'b');
@@ -559,7 +492,6 @@ function runRiderHistogramChecks(ctx) {
     // The CoM 1 suppression arm, and the same package where First Strike is not suppressed.
     ['com_6.08', { figs: 1, atk: 1, res: 5, hp: 30 }],
     ['com_6.08', { figs: 2, atk: 1, res: 5, hp: 6 }],
-    ['mom_1.31', { figs: 1, atk: 1, res: 5, hp: 30 }],
   ]) {
     phaseDistSums(
       resolve(version,
@@ -572,7 +504,7 @@ function runRiderHistogramChecks(ctx) {
   // A rider set that cannot reach the target's HP in any path, in both engine families: the
   // clip is the identity here, so the riders partition the published total exactly. Every
   // other rider fixture can overkill and so can only assert the bound.
-  for (const version of ['com2_1.05.11', 'mom_1.31']) {
+  for (const version of ['com2_1.05.11']) {
     const small = resolve(version,
       { figs: 1, atk: 2, def: 1, hp: 10, ...toHitOf(version),
         abilities: { poison: 2, haste: true } },
@@ -608,12 +540,11 @@ function runRiderHistogramChecks(ctx) {
   // `TOUCH_KEY_SCOPE_IDS` -> `COMBAT_VERSION_SCOPES` owns that fact; this asserts the resolver
   // reads it, so INV-2 holds at the histogram: a rider a version does not carry emits no key.
   const dosLifeRiderKey = {
-    'mom_1.31': 'dispelEvil',
     'mom_cp_1.60.00': 'dispelEvil',
     'com_6.08': 'exorcise',
   };
 
-  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+  for (const version of ['mom_cp_1.60.00', 'com_6.08']) {
     const lifeRider = dosLifeRiderKey[version];
     const otherLifeRider = lifeRider === 'dispelEvil' ? 'exorcise' : 'dispelEvil';
     // A Thrown attack gives the run a second row without Haste, and it is the DOS shared
@@ -758,6 +689,197 @@ function runRiderHistogramChecks(ctx) {
 
   }
 
+  // MoM 1.31 through the engine port (`portResolve131`): the touch riders are the card's special
+  // block, a gaze its shared slot's type, and To Hit a whole step.
+  const portSpecial = (magnitude, ...flags) => ({ dosSpecial: { magnitude,
+    flags: Object.fromEntries(flags.map(flag => [flag, true])) } });
+  // MoM 1.31: `BU_ProcessAttack` books Stoning Touch and the stoning gaze kill into the
+  // irreversible bucket and Life Steal's margin into undeath (`combat.c` 131:0x9A091, 0x99DF7,
+  // 0x9A185).
+  const portAttackerBase = { figs: 2, atk: 2, def: 1, hp: 10, toHitMod: 10, toHitRtbMod: 10 };
+  const dosNonNormalRiders = [
+    ['stoningTouch', portSpecial(3, 'stoningTouch'), 'irrec'],
+    ['lifeSteal', portSpecial(3, 'lifeSteal'), 'undead'],
+    ['stoningGaze', { rtbType: 'gaze_stoning', rtb: 1 }, 'irrec'],
+  ];
+  for (const [name, fields, bucket] of dosNonNormalRiders) {
+    const composition = compositionOf(portResolve131(ctx, { ...portAttackerBase, ...fields },
+      compositionTarget), 'b');
+    assert(composition[bucket] > 0,
+      `F222 mom_1.31 ${name} reaches the post-combat composition as ${bucket} damage `
+      + `(got irrec ${composition.irrec}, undead ${composition.undead}, `
+      + `regular ${composition.regular})`);
+  }
+  // A DOS gaze call carries the touch group, so a Stoning Touch reaches the irrecoverable bucket
+  // with no melee or thrown placement at all, a shape the joint's tracking gate must still see.
+  {
+    const composition = compositionOf(portResolve131(ctx,
+      { hp: 10, def: 1, rtbType: 'gaze_death', rtb: 1, ...portSpecial(10, 'stoningTouch') },
+      { figs: 2, atk: 1, hp: 10, abilities: { deathImmunity: true } }), 'b');
+    assert(composition.irrec > 0,
+      'F222 mom_1.31 a gaze-carried Stoning Touch reaches the composition as irrecoverable '
+      + `damage (got irrec ${composition.irrec}, regular ${composition.regular})`);
+  }
+
+  // And the converse: a rider that writes the normal bucket must not colour the composition.
+  {
+    const composition = compositionOf(portResolve131(ctx,
+      { ...portAttackerBase, ...portSpecial(3, 'deathTouch') }, compositionTarget), 'b');
+    assertEqual(composition.irrec, 0, 'F222 mom_1.31 Death Touch writes no irrecoverable damage');
+    assertEqual(composition.undead, 0, 'F222 mom_1.31 Death Touch writes no undead damage');
+    assert(composition.regular > 0, 'F222 mom_1.31 Death Touch is regular damage');
+  }
+
+  // INV-1 on every distribution a MoM 1.31 breakdown draws.
+  phaseDistSums(
+    portResolve131(ctx,
+      { figs: 2, atk: 3, def: 1, hp: 10, abilities: { firstStrike: true } },
+      { figs: 1, atk: 1, res: 5, hp: 30 }),
+    'F222 mom_1.31 hp30 First Strike');
+
+  // The non-overkill rider set, on MoM 1.31: the riders partition the published total exactly.
+  // The Thrown call is what gives the run a row; Haste is a request the port does not execute yet.
+  for (const [label, small] of [
+    ['mom_1.31', portResolve131(ctx,
+      { figs: 1, atk: 2, def: 1, hp: 10, toHitMod: 70, toHitRtbMod: 70, rtbType: 'thrown',
+        rtb: 1, ...portSpecial(2, 'poison') },
+      { figs: 4, atk: 1, res: 4, hp: 20 })],
+  ]) {
+    let partitioned = 0;
+    for (const phase of small.phases || []) {
+      const rows = (phase.riders || [])
+        .filter(rider => rider.side === 'def' && rider.quantity === 'targetHp');
+      if (!rows.length) continue;
+      assertRidersPartitionTotal(rows, phase.defDist, phase.defHP,
+        `F222 ${label} ${phase.label} def`);
+      partitioned++;
+    }
+    assert(partitioned > 0,
+      `F222 ${label} the non-overkill fixture drew a rider row to partition`);
+  }
+
+  // Every MoM 1.31 rider the attacker carries, against a Chaos-realm Fantastic target so that
+  // Dispel Evil is eligible and neither Death Touch nor Life Steal is turned off by a Death
+  // immunity. Life Steal is not on this card: a DOS drain is wide, so it gets its own
+  // single-figure card below. The riders share the special block's one magnitude.
+  const portRiders = { abilities: { dispelEvil: true },
+    ...portSpecial(3, 'stoningTouch', 'deathTouch', 'poison') };
+  const portTarget = { figs: 2, atk: 1, res: 5, hp: 6,
+    identity: { baseRace: 'Chaos', baseFantastic: true } };
+  const portAttacker = { atk: 4, def: 1, hp: 10, figs: 2 };
+  const portThrown = { rtbType: 'thrown', rtb: 3 };
+  const portRiderKeys = ['dispelEvil', 'stoningTouch', 'deathTouch', 'poison', 'melee'];
+  {
+    // A Thrown attack gives the run a second row, and it is its own `am_ThrownOrBreath` call.
+    const dos = portResolve131(ctx, { ...portAttacker, ...portThrown, ...portRiders }, portTarget);
+    const portRows = (dos.phases || []).filter(phase => (phase.riders || []).length);
+    assert(portRows.length >= 2,
+      'F222 mom_1.31 emits rider histograms on both the Thrown and the melee row');
+    for (const phase of portRows) {
+      for (const rider of phase.riders) {
+        assertRiderPmf(rider, `F222 mom_1.31 ${phase.label}`);
+        assert(rider.key !== 'destruction' && rider.key !== 'exorcise',
+          `F222 mom_1.31 emits no ${rider.key} histogram in ${phase.label}`);
+      }
+      for (const [side, dist, remHP] of [['def', phase.defDist, phase.defHP],
+        ['atk', phase.atkDist, phase.atkHP]]) {
+        assertRidersBoundTotal(
+          phase.riders.filter(rider => rider.side === side && rider.quantity === 'targetHp'),
+          dist, remHP, `F222 mom_1.31 ${phase.label} ${side}`);
+      }
+    }
+    const portKeys = new Set(portRows.flatMap(phase => phase.riders.map(rider => rider.key)));
+    for (const key of portRiderKeys) {
+      assert(portKeys.has(key), `F222 mom_1.31 emits a ${key} histogram`);
+    }
+  }
+  {
+    // The DOS gaze call places the touch riders: `BU_ProcessAttack` merges the ranged flag
+    // record into every non-melee call, so unlike a modern gaze the group is not jumped past.
+    const portGaze = portResolve131(ctx,
+      { ...portAttacker, rtbType: 'gaze_stoning', rtb: 1, ...portRiders }, portTarget);
+    const gazeRow = (portGaze.phases || []).find(phase => /Gaze/.test(phase.label));
+    assert(!!gazeRow, 'F222 mom_1.31 deals an attacker gaze row');
+    const gazeKeys = (gazeRow.riders || []).map(rider => rider.key);
+    for (const key of portRiderKeys) {
+      assert(gazeKeys.includes(key),
+        `F222 mom_1.31 a DOS gaze places the ${key} rider on its own row`);
+    }
+    for (const rider of gazeRow.riders) assertRiderPmf(rider, 'F222 mom_1.31 gaze');
+    assertRidersBoundTotal(
+      gazeRow.riders.filter(rider => rider.side === 'def' && rider.quantity === 'targetHp'),
+      gazeRow.defDist, gazeRow.defHP, "F222 mom_1.31 the DOS gaze row's");
+  }
+  {
+    // The ranged volley resolves without a joint and carries the same array at the top level,
+    // so it gets the same PMF and sum-to-total checks, against its own `totalDmgToB`.
+    const portVolley = portResolve131(ctx,
+      { ...portAttacker, rtbType: 'missile', rtb: 3, ...portRiders }, portTarget, { isRanged: true });
+    const volleyKeys = (portVolley.riders || []).map(rider => rider.key);
+    for (const key of portRiderKeys) {
+      assert(volleyKeys.includes(key),
+        `F222 mom_1.31 the DOS ranged volley emits a ${key} histogram`);
+    }
+    for (const rider of portVolley.riders) assertRiderPmf(rider, 'F222 mom_1.31 volley');
+    assertRidersBoundTotal(
+      portVolley.riders.filter(rider => rider.side === 'def' && rider.quantity === 'targetHp'),
+      portVolley.totalDmgToB, portVolley.bRemHP, "F222 mom_1.31 the DOS ranged volley's");
+  }
+  {
+    // R5, first half: a placed rider whose roll can never succeed still draws, at 0.
+    const portResistant = portResolve131(ctx,
+      { ...portAttacker, ...portThrown, ...portSpecial(0, 'stoningTouch') },
+      { ...portTarget, res: 10 });
+    const portStoningRows = (portResistant.phases || []).flatMap(
+      phase => (phase.riders || []).filter(rider => rider.key === 'stoningTouch'));
+    assert(portStoningRows.length > 0,
+      'F222 mom_1.31 a placed DOS rider that cannot land still emits a histogram');
+    for (const rider of portStoningRows) {
+      assertRiderPmf(rider, 'F222 mom_1.31 inert-rider');
+      assertClose(rider.dist[0], 1,
+        'F222 mom_1.31 a DOS rider that cannot land draws all its mass at 0', 1e-9);
+    }
+  }
+  {
+    // R5, second half: the DOS Magic-Immunity gate at `0x99F67` jumps past the whole rider
+    // group, so none of them emits. Poison sits outside that gate, at `0x9A2D8` behind its own
+    // Poison-Immunity test, and still does.
+    const portImmune = portResolve131(ctx,
+      { ...portAttacker, ...portThrown, abilities: { dispelEvil: true },
+        ...portSpecial(3, 'stoningTouch', 'deathTouch', 'poison', 'lifeSteal') },
+      { ...portTarget, abilities: { magicImmunity: true } });
+    const immuneKeys = new Set((portImmune.phases || [])
+      .flatMap(phase => (phase.riders || []).map(rider => rider.key)));
+    for (const key of ['dispelEvil', 'stoningTouch', 'deathTouch', 'lifeSteal', 'lifeStealHeal']) {
+      assert(!immuneKeys.has(key),
+        `F222 mom_1.31 the DOS Magic-Immunity gate leaves ${key} with no histogram`);
+    }
+    assert(immuneKeys.has('poison'),
+      'F222 mom_1.31 Poison is outside the DOS Magic-Immunity gate and still emits');
+  }
+  {
+    // Life Steal is the one DOS rider with a source-side histogram (R2), and it runs the DOS
+    // healing record (`calcDosLifeStealHealOutcomes`). One attacking figure keeps the drain's
+    // outcome list small; First Strike is what gives the run a row.
+    const portDrain = portResolve131(ctx,
+      { atk: 4, def: 1, hp: 10, figs: 1, abilities: { firstStrike: true },
+        ...portSpecial(3, 'lifeSteal') },
+      { figs: 2, atk: 1, res: 5, hp: 6 });
+    const drainRow = (portDrain.phases || []).find(
+      phase => (phase.riders || []).some(rider => rider.key === 'lifeSteal'));
+    assert(!!drainRow, 'F222 mom_1.31 emits a DOS Life Steal drain histogram');
+    const drainHeal = drainRow.riders.find(rider => rider.key === 'lifeStealHeal');
+    assert(!!drainHeal, 'F222 mom_1.31 emits the DOS Life Steal healing histogram beside it');
+    assertEqual(drainHeal.quantity, 'sourceHp',
+      'F222 mom_1.31 the DOS Life Steal healing plots source HP, not the shared axis');
+    assertEqual(drainHeal.side, 'atk',
+      'F222 mom_1.31 the DOS Life Steal healing is drawn under the draining unit');
+    for (const rider of drainRow.riders) assertRiderPmf(rider, 'F222 mom_1.31 life-steal');
+    assertRidersBoundTotal(
+      drainRow.riders.filter(rider => rider.side === 'def' && rider.quantity === 'targetHp'),
+      drainRow.defDist, drainRow.defHP, "F222 mom_1.31 the DOS Life Steal row's");
+  }
+
   // F222.4: every base-roll slot has a name for the side it rolled on.
   //
   // `melee` is the base-roll slot in every phase, so a gaze row's slot holds the gaze's own
@@ -805,7 +927,7 @@ function runRiderHistogramChecks(ctx) {
       a: { atk: 4, hp: 10 }, opts: { wallOfFire: true } },
   ];
   for (const version of
-    ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08', 'com2_1.05.11', 'com2_warlord_1.5.12.9']) {
+    ['mom_cp_1.60.00', 'com_6.08', 'com2_1.05.11', 'com2_warlord_1.5.12.9']) {
     const modern = version.startsWith('com2');
     // 80% To Hit on the modern records; the DOS records keep the 30% base.
     const toHitChance = modern ? 0.8 : 0.3;
@@ -847,6 +969,50 @@ function runRiderHistogramChecks(ctx) {
       if (rider.key !== 'melee') continue;
       assertEqual((volley.attackLabels || {})[rider.side], 'Ranged',
         `F222 ${version} the ranged volley names its base-roll slot`);
+    }
+  }
+
+  // The same shapes as MoM 1.31 cards through the engine port. Haste and Wall of Fire are requests
+  // the port does not execute yet, so their shapes are absent here.
+  const portLabelShapes = [
+    ['Thrown', { atk: 4, hp: 10, rtbType: 'thrown', rtb: 3 }, {}],
+    ['Fire Breath', { atk: 4, hp: 10, rtbType: 'fire', rtb: 3 }, {}],
+    ['attacker gaze', { atk: 4, hp: 10, rtbType: 'gaze_stoning', rtb: 1,
+      dosSpecial: { magnitude: 3 } }, {}],
+    ['defender gaze', { atk: 4, hp: 10 },
+      { rtbType: 'gaze_stoning', rtb: 1, dosSpecial: { magnitude: 3 } }],
+    ['First Strike', { atk: 4, hp: 10, abilities: { firstStrike: true } }, {}],
+  ];
+  for (const [name, aCard, bCard] of portLabelShapes) {
+    const shape = labelShapes.find(entry => entry.name === name);
+    const result = portResolve131(ctx, { figs: 2, def: 1, res: 1, ...aCard },
+      { figs: 2, res: 5, hp: 6, atk: 3, ...bCard });
+    const rows = result.phases || [];
+    const row = rows.find(phase => shape.match.test(phase.label));
+    assert(!!row, `F222 mom_1.31 deals a ${name} row for the attack-label check`);
+    for (const [side, expected] of Object.entries(shape.sides)) {
+      assertEqual((row.attackLabels || {})[side], expected,
+        `F222 mom_1.31 the ${name} row names its ${side}-side attack`);
+    }
+    for (const phase of rows) {
+      for (const rider of phase.riders || []) {
+        if (rider.key !== 'melee') continue;
+        const named = (phase.attackLabels || {})[rider.side];
+        assert(typeof named === 'string' && named.length > 0,
+          `F222 mom_1.31 ${phase.label} names its ${rider.side}-side base-roll slot`);
+      }
+    }
+  }
+  {
+    const volley = portResolve131(ctx,
+      { figs: 2, atk: 1, def: 1, hp: 10, rtbType: 'missile', rtb: 3 },
+      { figs: 2, atk: 1, res: 5, hp: 6 }, { isRanged: true });
+    assert((volley.riders || []).some(rider => rider.key === 'melee'),
+      'F222 mom_1.31 the ranged volley emits its base-roll slot');
+    for (const rider of volley.riders) {
+      if (rider.key !== 'melee') continue;
+      assertEqual((volley.attackLabels || {})[rider.side], 'Ranged',
+        'F222 mom_1.31 the ranged volley names its base-roll slot');
     }
   }
 
@@ -1033,7 +1199,7 @@ function runRiderChainChecks(ctx) {
     figs: 1, atk: 1, def: 5, res: 8, hp: 4, unitType: 'fantastic_chaos', weapon: 'magic',
     abilities: { bless: true, resistElements: true },
   };
-  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+  for (const version of ['mom_cp_1.60.00', 'com_6.08']) {
     const result = resolve(version, dosAttacker, dosTarget, { riderChains: true });
     const defender = unitFor(version, dosTarget);
     let sawResistanceChain = false;
@@ -1099,7 +1265,7 @@ function runRiderChainChecks(ctx) {
     abilities: { stoningGaze: -3, deathGaze: -3, doomGaze: 1 },
   };
   const dosGazed = { figs: 4, atk: 1, res: 5, hp: 10 };
-  for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
+  for (const version of ['mom_cp_1.60.00', 'com_6.08']) {
     const dosGaze = resolve(version, dosCombinedGazer, dosGazed, { riderChains: true });
     const row = (dosGaze.phases || []).find(phase => /Gaze/.test(phase.label));
     assert(!!row, `F225.2 ${version} deals a DOS combined gaze row`);
@@ -1125,6 +1291,106 @@ function runRiderChainChecks(ctx) {
       `F225.2 ${version} Stoning Immunity skips the loop and draws no histogram`);
   }
 
+  // MoM 1.31 reads its chains back from the ported attack routines (`dos_run.js`,
+  // `dosAttackCall`): each resistance chain is the values `Combat_Effective_Resistance` logged in
+  // the one call that produced the rider's figure, so it starts from the record's `resist`, runs
+  // continuously, names only that routine's sites, and ends on the resistance the rider rolled
+  // against. Dispel Evil is MoM's Life-realm rider; no DOS card places Destruction.
+  const portChainAttacker = { atk: 4, def: 1, hp: 4, figs: 1, abilities: { dispelEvil: true },
+    dosSpecial: { magnitude: 2, flags: { stoningTouch: true, deathTouch: true, poison: true } } };
+  const portChainTarget = { figs: 1, atk: 1, def: 5, res: 8, hp: 4,
+    identity: { baseRace: 'Chaos', baseFantastic: true } };
+  const assertDosChain = (chain, label) => {
+    let running = chain.base;
+    for (const entry of chain.entries) {
+      assertEqual(entry.from, running, `${label} is continuous at ${entry.site}`);
+      running = entry.to;
+    }
+    assertEqual(running, chain.result, `${label} reaches its own result`);
+  };
+  {
+    const click = portClick131(ctx, portChainAttacker, portChainTarget);
+    const result = ctx.resolveCombat(click.a, click.b,
+      { version: 'mom_1.31', isRanged: false, wallOfFire: false, riderChains: true });
+    // The figure each rider rolled against, as the attack call published it.
+    const rolled = Object.fromEntries(click.a.dos.calls.melee.riders
+      .map(roll => [roll.key, roll.resistance]));
+    rolled.poison = click.a.dos.calls.melee.poison.resistance;
+    rolled.lifeStealHeal = rolled.lifeSteal;
+    let sawResistanceChain = false;
+    for (const { phase, rider } of allRiders(result)) {
+      const label = `F222.5 mom_1.31 ${phase} rider ${rider.key}`;
+      assertEqual(rider.key === 'destruction', false, `${label} is not Destruction in a DOS build`);
+      assert(rider.chains && rider.chains.length > 0, `${label} carries a chain`);
+      for (const record of rider.chains) {
+        const routine = record.quantity === 'resistance'
+          ? 'Combat_Effective_Resistance' : 'Battle_Unit_Defense_Special';
+        for (const entry of record.chain.entries) {
+          assertEqual(entry.stack[entry.stack.length - 1], routine,
+            `${label} ${record.quantity} chain names only ${routine}'s writes (${entry.site})`);
+        }
+        assertDosChain(record.chain, `${label} ${record.quantity} chain`);
+        if (record.quantity !== 'resistance') continue;
+        sawResistanceChain = true;
+        // Against the rider's own realm from the table above, not against the realm the record
+        // happens to carry: reading the record back would let a wrong realm agree with itself.
+        const expectedRealm = RIDER_REALMS[rider.key];
+        assert(expectedRealm !== undefined, `${label} is a rider this check knows the realm of`);
+        assertEqual(record.realm, expectedRealm, `${label} chain names its source's realm`);
+        assertEqual(record.chain.base, click.b.res,
+          `${label} chain starts at the record's Resistance`);
+        assertEqual(record.chain.result, rolled[rider.key],
+          `${label} chain ends on the figure the DOS roll used`);
+      }
+    }
+    assert(sawResistanceChain, 'F222.5 mom_1.31 emits at least one DOS resistance chain');
+  }
+  // Magic Immunity's +30 is a write of the resistance routine for any named realm (131:0x990B6),
+  // so a Death roll the gate does not skip — Cause Fear's — carries it as a chain entry.
+  {
+    const click = portClick131(ctx, { atk: 1, hp: 4, abilities: { fear: true } },
+      { figs: 1, atk: 1, res: 5, hp: 4, abilities: { magicImmunity: true } });
+    const chain = click.a.dos.fear.roll.chain;
+    assertEqual(chain.realm, 'death', 'F222.5 mom_1.31 the Cause Fear roll is a Death roll');
+    assertEqual(chain.chain.base, 5, 'F222.5 mom_1.31 the fear chain starts at the record 5');
+    assertEqual(chain.chain.entries.map(entry => entry.site).join(),
+      'Combat_Effective_Resistance@mom131:0x990B6',
+      'F222.5 mom_1.31 Magic Immunity is the fear chain\'s one write, at its site');
+    assertEqual(chain.chain.result, 35, 'F222.5 mom_1.31 and ends on 5 + 30');
+  }
+
+  // F225.2: a DOS combined gaze splits its stoning kill into a rider of its own, so the roll
+  // that produced it heads that rider rather than the row's base-roll slot — which keeps the
+  // death roll, whose `hits` are still part of the base distribution. Both halves are asserted,
+  // because moving the record to the wrong slot passes either one alone.
+  const portCombinedGazer = { atk: 1, def: 1, hp: 10, figs: 1, rtbType: 'gaze_multiple', rtb: 1,
+    dosSpecial: { magnitude: 3 } };
+  const portGazed = { figs: 4, atk: 1, res: 5, hp: 10 };
+  {
+    const portGaze = portResolve131(ctx, portCombinedGazer, portGazed);
+    const row = (portGaze.phases || []).find(phase => /Gaze/.test(phase.label));
+    assert(!!row, 'F225.2 mom_1.31 deals a DOS combined gaze row');
+    const stoningRow = (row.riders || []).find(rider => rider.key === 'stoningGaze');
+    assert(!!stoningRow, 'F225.2 mom_1.31 the DOS stoning kill draws its own histogram');
+    assertEqual((stoningRow.chains || []).length, 1,
+      'F225.2 mom_1.31 that histogram carries one chain');
+    assertEqual(stoningRow.chains[0].quantity, 'resistance',
+      'F225.2 mom_1.31 and it is the resistance the kill roll had to beat');
+    assertEqual(stoningRow.chains[0].realm, 'nature',
+      'F225.2 mom_1.31 headed by the Nature realm the stoning loop rolls in');
+    const baseRow = (row.riders || []).find(rider => rider.key === 'melee');
+    const baseRealms = (baseRow.chains || [])
+      .filter(record => record.quantity === 'resistance').map(record => record.realm);
+    assertSameKeyList(baseRealms, ['death'],
+      'F225.2 mom_1.31 the base-roll slot keeps the death roll and only the death roll');
+    // And the placement gate: an immunity that skips the loop outright emits no key at all,
+    // rather than a row of zeroes claiming a roll the engine never made (0x99D8F).
+    const immune = portResolve131(ctx, portCombinedGazer,
+      { ...portGazed, abilities: { stoningImmunity: true } });
+    const immuneRow = (immune.phases || []).find(phase => /Gaze/.test(phase.label));
+    assert(!(immuneRow.riders || []).some(rider => rider.key === 'stoningGaze'),
+      'F225.2 mom_1.31 Stoning Immunity skips the loop and draws no histogram');
+  }
   // A rider whose roll is made and cannot succeed draws at zero, and shows the chain that says
   // why: the figure the roll had to beat is in it.
   const hopeless = resolve('com2_1.05.11',
@@ -1165,10 +1431,10 @@ function runRiderChainChecks(ctx) {
   }
   // The positive arm, on the shared DOS slot, which is where a conventional gaze component
   // lives: that component *is* rolled against Defense, so the same slot must claim it.
-  const conventionalGaze = resolve('mom_1.31',
-    { atk: 1, def: 1, rtb: 10, baseRtb: 10, effectiveGazeRanged: 10, baseGazeRanged: 10,
-      toHitRtb: 1, hp: 10, figs: 1 },
-    { figs: 1, atk: 1, def: 4, res: 8, hp: 20 }, { riderChains: true });
+  const conventionalGaze = portResolve131(ctx,
+    { atk: 1, def: 1, rtbType: 'gaze_stoning', rtb: 10, toHitMod: 70, toHitRtbMod: 70, hp: 10,
+      figs: 1 },
+    { figs: 1, atk: 1, def: 4, res: 8, hp: 20 });
   const conventionalRows = (conventionalGaze.phases || [])
     .filter(phase => /Gaze/.test(phase.label));
   assert(conventionalRows.length > 0, 'F222.5 the conventional gazer emits its rows');
@@ -1221,6 +1487,23 @@ function runRiderChainChecks(ctx) {
   assertEqual(walledChain.trace.entries.filter(
     entry => entry.id === 'dosEffectiveDefense:cityWalls').length, 1,
   'F222.5 the wall bonus is one entry, not none and not two');
+  // The MoM 1.31 defense chain: continuous, and carrying each write
+  // `Battle_Unit_Defense_Special` makes at its site. Large Shield adds 2 against any attack but
+  // melee (131:0x9A64F), so a ranged volley shows it.
+  const shielded = portResolve131(ctx,
+    { atk: 1, def: 1, hp: 4, figs: 1, rtbType: 'missile', rtb: 6 },
+    { figs: 1, atk: 1, def: 5, res: 8, hp: 4, abilities: { largeShield: true } },
+    { isRanged: true });
+  const shieldedBase = (shielded.riders || []).find(rider => rider.key === 'melee');
+  assert(shieldedBase && shieldedBase.chains, 'F222.5 the 1.31 volley carries its Defense chain');
+  const shieldedChain = shieldedBase.chains.find(record => record.quantity === 'defense');
+  assert(shieldedChain, 'F222.5 that chain is a Defense chain');
+  assertEqual(shieldedChain.chain.base, 5, 'F222.5 it starts at the record Defense');
+  assertEqual(shieldedChain.chain.result, 7, 'F222.5 and ends on 5 + the Large Shield 2');
+  assertEqual(shieldedChain.chain.entries.map(entry => entry.site).join(),
+    'Battle_Unit_Defense_Special@mom131:0x9A64F',
+    'F222.5 the Large Shield bonus is one entry at its site, not none and not two');
+  assertDosChain(shieldedChain.chain, 'F222.5 1.31 Defense chain');
 }
 
 // --- F25: the modern gaze call runs no touch rider ---

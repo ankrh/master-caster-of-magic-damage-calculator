@@ -21,20 +21,15 @@ const RANGED_TYPE_NORMALIZE = {
 // `#*RtbType` shared-slot list; a token outside its version's set cannot be selected there.
 const MODERN_RANGED_TYPES = ['missile', 'boulder', 'magic', 'magic_lightning'];
 const DOS_RANGED_TYPES = ['missile', 'boulder', 'magic_c', 'magic_n', 'magic_s'];
-
-// The union of both vocabularies. Reads that decide *behaviour* from the token use a predicate
-// instead: `isMagicalRangedType` (`combat_abilities.js`), which spans both vocabularies too.
-const RANGED_TYPES = [...MODERN_RANGED_TYPES,
-  ...DOS_RANGED_TYPES.filter(type => !MODERN_RANGED_TYPES.includes(type))];
 const THROWN_TYPES = ['thrown', 'fire', 'lightning'];
 const GAZE_TYPES = ['gaze_stoning', 'gaze_multiple', 'gaze_death'];
 
-// What the shared slot itself can hold, which is narrower than the union above: the DOS
-// projectile vocabulary, the thrown/breath tokens and the gazes, plus `none`. The modern-only
-// tokens (`magic`, `magic_lightning`) have no `<option>` in `#*RtbType`, which is why a modern
-// Ranged record typed with one leaves the slot saying `none` and states its projectile through
-// the modern selector instead (`sharedSlotTypeForToken`, `card_state.js`). `setSharedSlotRangedType`
-// (`ui_card.js`) checks the rendered option list against this, so the two cannot drift.
+// What the shared slot itself can hold: the DOS projectile vocabulary, the thrown/breath tokens
+// and the gazes, plus `none`. The modern-only tokens (`magic`, `magic_lightning`) have no
+// `<option>` in `#*RtbType`, which is why a modern Ranged record typed with one leaves the slot
+// saying `none` and states its projectile through the modern selector instead
+// (`sharedSlotTypeForToken`, `card_state.js`). `setSharedSlotRangedType` (`ui_card.js`) checks
+// the rendered option list against this, so the two cannot drift.
 const DOS_SLOT_ATTACK_TYPES = ['none', ...DOS_RANGED_TYPES, ...THROWN_TYPES, ...GAZE_TYPES];
 
 // --- Definition layout helpers ---

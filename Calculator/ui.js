@@ -148,10 +148,10 @@ const RIDER_SIDE_NAMES = Object.freeze({ atk: 'attacker', def: 'defender' });
 
 // --- The chain a rider histogram shows on hover (F222.5) ---
 //
-// The resolver hands each rider the chain records the queries that produced its number built,
-// in the order those queries were made (`rowRiderChains`, `combat_phases.js`). This layer only
-// heads and formats them, with `formatTraceTooltip` (`ui_card.js`) — the same formatter the
-// card's calculated values use, so the two presentations cannot drift.
+// The resolver hands each rider the chain records the attack routines that produced its number
+// logged, in the order they ran (`rowRiderChains`, `combat_phases.js`). This layer only heads and
+// formats them, with `formatWriteChainTooltip` (`ui_card.js`) — the same formatter the card's
+// calculated values use, so the two presentations cannot drift.
 //
 // A resistance chain is headed by the realm its roll named. One target has as many
 // simultaneously valid effective resistances inside one attack as its attacker has active
@@ -191,7 +191,7 @@ function riderChainHeading(record, subject) {
 // the chain is what makes the zero readable, since it is the figure the roll had to beat.
 function riderChainTooltip(title, chains, subject) {
   const blocks = (chains || []).map(record =>
-    riderChainHeading(record, subject) + '\n' + formatTraceTooltip(record.trace));
+    riderChainHeading(record, subject) + '\n' + formatWriteChainTooltip(record.chain));
   if (!blocks.length) {
     // Blood Sucker deals a flat amount after the per-figure loop and a Doom slot is not scored
     // against Defense, so neither has a figure to explain. Stated rather than left blank: an

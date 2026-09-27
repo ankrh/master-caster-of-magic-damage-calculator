@@ -475,10 +475,23 @@ function runCardStateProjectionChecks(ctx) {
   refused({ identity: { ...cardState('a').identity, isHero: true } }, {}, /heroes/, 'a hero card');
   refused({}, { trueLight: true }, /Globals: trueLight/, 'a global the port does not execute');
   refused({ hp: '200' }, {}, /Hits 200 does not fit/, 'a value the engine byte cannot hold');
+  refused({ abilities: { ...cardState('a').abilities, immolation: true } }, {},
+    /Immolation: the Immolation spell-damage call/, 'an ability whose attack call is not ported');
+  // Damage Taken is the damage at the click. A regenerating unit is healed 1 by each of the two
+  // preparation passes before it (`Battle_Unit_Heal`, 131:0x6CB4D), so the translation states the
+  // pre-combat damage those passes bring to the card's value.
   const hydra = read("presetToCardState('p', { version: 'mom_1.31', aUnitName: 'Hydra' }, {})");
-  const hydraClick = portResolveCards(hydra.a, cardState('b'), handBuiltGlobals('mom_1.31'));
-  assert(!hydraClick.supported && hydraClick.unsupported.some(r => /Hydra: Regeneration/.test(r)),
-    'a roster row carrying a bit whose engine path is not ported is unsupported and named');
+  const hydraClick = portResolveCards({ ...hydra.a, dmg: '5' }, cardState('b'),
+    handBuiltGlobals('mom_1.31'), { trace: true });
+  assertEqual(hydraClick.supported, true, 'a regenerating roster row is executed');
+  assertEqual(hydraClick.run.g._UNITS[0].Damage, 7,
+    "the pre-combat damage is the card's 5 plus the two passes' healing");
+  assertEqual(hydraClick.a.dmg, 5, "the record holds the card's Damage Taken at the click");
+  assertEqual(hydraClick.run.log.filter(entry => entry.site === 'Battle_Unit_Heal@mom131:0x7FD73'
+    && entry.index === 0).map(entry => `${entry.before}>${entry.after}`).join(), '7>6,6>5',
+    "each pass's heal is a logged write of the ported routine");
+  const hydraFresh = portResolveCards(hydra.a, cardState('b'), handBuiltGlobals('mom_1.31'));
+  assertEqual(hydraFresh.run.g._UNITS[0].Damage, 0, 'an unwounded regenerating unit loads unwounded');
   // The innate controls state the row's bits; a roster card's controls must agree with its row.
   const innate = dosTranslateClick(cardState('a', { abilities: { ...cardState('a').abilities,
     firstStrike: true, magicImmunity: true, largeShield: true, undead: true } }), cardState('b'),

@@ -10,9 +10,10 @@
 //     { figs, atk, def, res, hp, dmg, rtb, rangedType, thrownType,
 //       toHitMelee, toHitRtb, toBlock, abilities }
 //     where toHitMelee/toHitRtb are region-e-clamped decimals (0.1-1.0), while modern
-//     toBlock is DefenseRoll's effective probability projection (0.0-1.0). The 10-100
-//     clamp is `PROVENANCE[clampPct]` (`combat_abilities.js`); the To Block projection is
-//     `PROVENANCE[resolutionToBlockContext]` (`combat_phases.js`).
+//     toBlock is DefenseRoll's effective probability projection (0.0-1.0). The To Block
+//     projection is `PROVENANCE[resolutionToBlockContext]` (`combat_phases.js`). A MoM 1.31 side
+//     is the engine port's published view instead: its figures and the attack calls it makes
+//     (`dosCombatUnitViews`, `dos_run.js`), read through `dosClickContext` (`combat_phases.js`).
 //   opts: { isRanged, distance }
 //
 // Returns:
@@ -49,12 +50,20 @@ function resolveCombat(a, b, opts) {
 
   a = normalizeCombatUnit(a, ver);
   b = normalizeCombatUnit(b, ver);
-  const aMeleeAtkVsB = bloodLustMeleeAttack(a, b);
-  const bMeleeAtkVsA = bloodLustMeleeAttack(b, a);
+  // A MoM 1.31 click is read from the attack calls the engine port publishes for it
+  // (`dosClickContext`, `combat_phases.js`). The other versions' readers follow each `D ? :`
+  // until their ports publish calls of their own.
+  const D = isMoM131Version(ver) ? dosClickContext(a, b, isRanged, wantChains) : null;
+  if (D) {
+    a = D.a;
+    b = D.b;
+  }
+  const aMeleeAtkVsB = D ? a.atk : bloodLustMeleeAttack(a, b);
+  const bMeleeAtkVsA = D ? b.atk : bloodLustMeleeAttack(b, a);
   const aMinDamageFromHits = supernaturalMinDamageFn(a.abilities, ver);
   const bMinDamageFromHits = supernaturalMinDamageFn(b.abilities, ver);
 
-  const toHitContext = applyPairToHitModifiers(a, b, ver);
+  const toHitContext = D ? { a, b, aCanSeeB: D.aCanSeeB } : applyPairToHitModifiers(a, b, ver);
   a = toHitContext.a;
   b = toHitContext.b;
   const { aCanSeeB } = toHitContext;
@@ -89,8 +98,10 @@ function resolveCombat(a, b, opts) {
   // target unit's Blur, so a counterattack instead reads Card A's checkbox.
   const modernTacticalDefenderBlur = isModernVersion(ver)
     && hasAbil(b.abilities, 'blur');
-  const bBlurChance = getBlurChance(b.abilities, a.abilities, ver, modernTacticalDefenderBlur);
-  const aBlurChance = getBlurChance(a.abilities, b.abilities, ver, modernTacticalDefenderBlur);
+  const bBlurChance = D ? D.bBlurChance
+    : getBlurChance(b.abilities, a.abilities, ver, modernTacticalDefenderBlur);
+  const aBlurChance = D ? D.aBlurChance
+    : getBlurChance(a.abilities, b.abilities, ver, modernTacticalDefenderBlur);
   const blurBuggy = isMoM131Version(ver);
 
   // First Strike applies when A is voluntarily attacking in melee and B cannot negate it.
@@ -105,7 +116,7 @@ function resolveCombat(a, b, opts) {
   // modern `HpPerFigure(du) - TopFigureDamage(du) <= FirstStrikeCap` test is inert with shipped
   // data — both CoM2 and Warlord set `FirstStrikeCap` to 999 — and the calculator has no control
   // for the key, so it is not represented.
-  const hasFirstStrike = !isRanged
+  const hasFirstStrike = D ? D.hasFirstStrike : !isRanged
     && hasAbil(a.abilities, 'firstStrike')
     && !hasAbil(b.abilities, 'negateFirstStrike');
 
@@ -113,8 +124,8 @@ function resolveCombat(a, b, opts) {
   // repeats each initiating gaze and samples Cause Fear inside each melee ApplyAttack.
   // Wall of Fire never repeats. Counter-attacks repeat in MoM but not in CoM/CoM2:
   // `Reference docs/MoM binary analysis.md`, *First Strike's 24-HP cutoff and Haste repeats*.
-  const aHaste = hasAbil(a.abilities, 'haste');
-  const bHaste = hasAbil(b.abilities, 'haste');
+  const aHaste = D ? D.aHaste : hasAbil(a.abilities, 'haste');
+  const bHaste = D ? D.bHaste : hasAbil(b.abilities, 'haste');
   const isCoMVer = isCoMPlusVersion(ver);
   const aCounterHaste = aHaste && !isCoMVer;
   const bCounterHaste = bHaste && !isCoMVer;
@@ -143,11 +154,13 @@ function resolveCombat(a, b, opts) {
   };
 
   // Doom Damage: converts regular melee/ranged/thrown/breath attacks to exact damage (no to-hit, no defense).
+  // A DOS call carries its automatic damage itself: `BU_ProcessAttack` sets it from the Doom
+  // flag, Multiple Gaze and the target's Black Sleep (131:0x99B16, 0x99B1D, 0x99EC5).
   const aDoom = hasAbil(a.abilities, 'doom');
   const bDoom = hasAbil(b.abilities, 'doom');
   // Black Sleep: sleeping unit cannot attack; all incoming conventional damage becomes Doom.
-  const aBlackSleep = hasAbil(a.abilities, 'blackSleep');
-  const bBlackSleep = hasAbil(b.abilities, 'blackSleep');
+  const aBlackSleep = D ? D.aBlackSleep : hasAbil(a.abilities, 'blackSleep');
+  const bBlackSleep = D ? D.bBlackSleep : hasAbil(b.abilities, 'blackSleep');
   // A Black-Sleeping attacker lands no outgoing attack. That half is the engine's: modern
   // `ApplyAttack` zeroes the attacker's figure count on the flag at `$005B19C4` and the
   // `figs <= 0` test at `$005B19D9` then returns the empty result (`Reference docs/Caster
@@ -178,11 +191,11 @@ function resolveCombat(a, b, opts) {
       bRemHP, bHP: b.hp, bAlive,
     };
   }
-  const aDoomsB = aDoom || bBlackSleep; // A's conventional attacks against B → Doom
+  const aDoomsB = D ? D.aSharedDoomsB : aDoom || bBlackSleep; // A's conventional attacks → Doom
   const bDoomsA = bDoom || aBlackSleep; // B's conventional attacks against A → Doom
-  const aMeleeDoomsB = aDoomsB || hasAbil(a.abilities, 'energyWeaponry');
-  const bMeleeDoomsA = bDoomsA || hasAbil(b.abilities, 'energyWeaponry');
-  const aRangedDoomsB = aDoomsB || hasAbil(a.abilities, 'energyCannon');
+  const aMeleeDoomsB = D ? D.aMeleeDoomsB : aDoomsB || hasAbil(a.abilities, 'energyWeaponry');
+  const bMeleeDoomsA = D ? D.bMeleeDoomsA : bDoomsA || hasAbil(b.abilities, 'energyWeaponry');
+  const aRangedDoomsB = D ? D.aSharedDoomsB : aDoomsB || hasAbil(a.abilities, 'energyCannon');
 
   // Invulnerability: reduces incoming damage by 2 per defense roll (applies on every fresh
   // defense roll, including overflow chains and multi-figure area damage). Applies to melee,
@@ -192,23 +205,24 @@ function resolveCombat(a, b, opts) {
   // the automatic-damage skip; `Reference docs/Caster binary/CoM2 binary - combat flow.md` for
   // the modern per-figure repeat. The 2 is hard-coded in the DOS builds but a loaded constant in
   // the modern ones — `InvulnerabilityDamagereduction`, 2 in both shipped `MODDING.INI` files.
-  const aInvulnBonus = hasAbil(a.abilities, 'invulnerability') ? 2 : 0;
-  const bInvulnBonus = hasAbil(b.abilities, 'invulnerability') ? 2 : 0;
+  const aInvulnBonus = D ? D.aInvulnBonus : hasAbil(a.abilities, 'invulnerability') ? 2 : 0;
+  const bInvulnBonus = D ? D.bInvulnBonus : hasAbil(b.abilities, 'invulnerability') ? 2 : 0;
 
   // Cause Fear: reduces opponent's effective melee + touch-attack figures.
   // Fires before the melee exchange. MoM has no resistance modifier; CoM/CoM2 is -3.
   // v1.31 bugs: (1) defending Fear doesn't work; (2) attacker's Fear also self-fears attacker.
   // Both bugs are the caller's argument order and both are confined to 1.31:
   // `Reference docs/MoM binary analysis.md`, *Cause Fear direction and resistance modifier*.
-  const aFear = !isRanged && hasAbil(a.abilities, 'fear');
-  const bFear = !isRanged && hasAbil(b.abilities, 'fear');
+  // A DOS click reads `BU_CauseFear`'s test and roll in each direction (`dosClickContext`).
+  const aFear = D ? D.aFear : !isRanged && hasAbil(a.abilities, 'fear');
+  const bFear = D ? D.bFear : !isRanged && hasAbil(b.abilities, 'fear');
   // Each direction asks its own Death-realm query, at the rider that makes it
   // (`fearRiderResistance:fear`, `combat_effects.js`).
-  const bResFear = resistanceQueries('fear', b, ver, { fear: aFear }).fearRes;
-  const aResFear = resistanceQueries('fear', a, ver, { fear: bFear }).fearRes;
-  const bPFear = aFear
+  const bResFear = D ? null : resistanceQueries('fear', b, ver, { fear: aFear }).fearRes;
+  const aResFear = D ? null : resistanceQueries('fear', a, ver, { fear: bFear }).fearRes;
+  const bPFear = D ? D.bPFear : aFear
     ? fearFailProb(bResFear, b.abilities, opts.version, b.baseDeathImmunity) : 0; // A's fear on B
-  const aPFear = bFear
+  const aPFear = D ? D.aPFear : bFear
     ? fearFailProb(aResFear, a.abilities, opts.version, a.baseDeathImmunity) : 0; // B's fear on A
   // Phase always shows when either unit has Cause Fear; an immune defender shows it with 0
   // feared figures. The two immunities reach that zero by different routes, and only one of
@@ -244,7 +258,7 @@ function resolveCombat(a, b, opts) {
   // command-layer question above this routine and deliberately not modelled: the calculator
   // computes the exchange it is given.
   // Black Sleep also prevents all outgoing attacks.
-  const breathExists = isMoM131Version(ver) ? a.rtb > 0 : (a.baseRtb > 0 || a.rtb > 0);
+  const breathExists = D ? a.rtb > 0 : (a.baseRtb > 0 || a.rtb > 0);
   const dosThrown = !isRanged && a.thrownType !== 'none' && breathExists && !aBlackSleep;
   const modernThrown = isCoM2 && !isRanged ? modernAttackChannels(a) : null;
   const hasThrown = modernThrown ? modernThrown.length > 0 : dosThrown;
@@ -257,15 +271,24 @@ function resolveCombat(a, b, opts) {
     bToBlockVsAThrEW,
     bToBlockVsARangedEW,
     aToBlockVsBMelee,
-  } = buildToBlockContext(a, b, aVertigoBlockPenalty, bVertigoBlockPenalty, ver);
+  } = D ? {
+    bToBlockVsAAll: D.bToBlockVsAShared,
+    aToBlockVsBAll: D.aToBlockVsBShared,
+    bToBlockVsAMelee: D.bToBlockVsAMelee,
+    bToBlockVsAThrEW: D.bToBlockVsAShared,
+    bToBlockVsARangedEW: D.bToBlockVsAShared,
+    aToBlockVsBMelee: D.aToBlockVsBMelee,
+  } : buildToBlockContext(a, b, aVertigoBlockPenalty, bVertigoBlockPenalty, ver);
 
   // --- Immolation ---
   // Area fire damage: targets each defender figure independently (like fire breath).
-  // Strength 4 (MoM) / 10 (CoM/CoM2) — `PROVENANCE[immolationStrength]`, and the per-phase
-  // admission is `PROVENANCE[touchDispatcherAdmission]`, both `combat_special_attacks.js`.
+  // Strength 4 (MoM) / 10 (CoM/CoM2) — `PROVENANCE[immolationStrength]`,
+  // `combat_special_attacks.js`.
   // Defense vs immolation is computed in computeDefenseProfile (vsImmolation above).
-  const aHasImm = hasAbil(a.abilities, 'immolation');
-  const bHasImm = hasAbil(b.abilities, 'immolation');
+  // The DOS Immolation call is not ported: the translation refuses the ability, and a call that
+  // reaches it halts (`BU_ProcessAttack`, `dos_attack.js`).
+  const aHasImm = !D && hasAbil(a.abilities, 'immolation');
+  const bHasImm = !D && hasAbil(b.abilities, 'immolation');
   const immStr = (aHasImm || bHasImm)
     ? immolationStr(ver, !!opts.chaosConjunction) : 0;
 
@@ -297,12 +320,18 @@ function resolveCombat(a, b, opts) {
   // Gaze-active flags (used both by gate and by phase compute below).
   const aGazeDoomStrP = (a.effectiveDoomGaze || 0) > 0 ? a.effectiveDoomGaze : 0;
   const bGazeDoomStrP = (b.effectiveDoomGaze || 0) > 0 ? b.effectiveDoomGaze : 0;
-  const gazeFiresAP = gazeAttackFires(a.effectiveGazeRanged, aGazeDoomStrP, a.baseGazeRanged, a.baseDoomGaze, opts.version);
-  const gazeFiresBP = gazeAttackFires(b.effectiveGazeRanged, bGazeDoomStrP, b.baseGazeRanged, b.baseDoomGaze, opts.version);
-  const aStoningGazeActiveP = abilDefined(a.abilities, 'stoningGaze') && gazeFiresAP;
-  const bStoningGazeActiveP = abilDefined(b.abilities, 'stoningGaze') && gazeFiresBP;
-  const aDeathGazeActiveP = abilDefined(a.abilities, 'deathGaze') && gazeFiresAP;
-  const bDeathGazeActiveP = abilDefined(b.abilities, 'deathGaze') && gazeFiresBP;
+  const gazeFiresAP = !D && gazeAttackFires(a.effectiveGazeRanged, aGazeDoomStrP, a.baseGazeRanged, a.baseDoomGaze, opts.version);
+  const gazeFiresBP = !D && gazeAttackFires(b.effectiveGazeRanged, bGazeDoomStrP, b.baseGazeRanged, b.baseDoomGaze, opts.version);
+  // A DOS gaze call runs its kill loops before its strength abort (131:0x99D73..0x99ED2), so a
+  // loop is active whenever the call's type runs it.
+  const aStoningGazeActiveP = D ? D.aGazeKill.stoningActive
+    : abilDefined(a.abilities, 'stoningGaze') && gazeFiresAP;
+  const bStoningGazeActiveP = D ? D.bGazeKill.stoningActive
+    : abilDefined(b.abilities, 'stoningGaze') && gazeFiresBP;
+  const aDeathGazeActiveP = D ? D.aGazeKill.deathActive
+    : abilDefined(a.abilities, 'deathGaze') && gazeFiresAP;
+  const bDeathGazeActiveP = D ? D.bGazeKill.deathActive
+    : abilDefined(b.abilities, 'deathGaze') && gazeFiresBP;
   const aGazeRangedActiveP = (a.effectiveGazeRanged || 0) > 0;
   const bGazeRangedActiveP = (b.effectiveGazeRanged || 0) > 0;
   const aGazeActiveP = !aBlackSleep && (aStoningGazeActiveP || aDeathGazeActiveP || aGazeDoomStrP > 0 || aGazeRangedActiveP);
@@ -323,7 +352,17 @@ function resolveCombat(a, b, opts) {
     aDefForGaze,
     aDefForImm,
     defChains,
-  } = buildDefenseContext(a, b, ver, {
+  } = D ? {
+    bDefVsA: D.bDefVsA,
+    bDefVsARanged: D.bDefVsAShared,
+    bDefForThrown: D.bDefVsAShared,
+    bDefForGaze: D.bDefVsAShared,
+    bDefForImm: null,
+    aDefVsB: D.aDefVsB,
+    aDefForGaze: D.aDefVsBShared,
+    aDefForImm: null,
+    defChains: D.defChains,
+  } : buildDefenseContext(a, b, ver, {
     melee: !isRanged,
     ranged: isRanged,
     thrown: hasThrown,
@@ -355,16 +394,18 @@ function resolveCombat(a, b, opts) {
     // The only real melee-strength test in any build is MoM 1.31's `BU_ProcessAttack` abort at
     // `0x99ED2`, which discards a single attack call whose strength is 0 and which CP 1.60 and
     // CoM 1 patch (`7F` -> `EB`) to an unconditional jump; it is per call, never per exchange,
-    // so it cannot withhold the defender's counterattack, and `touchAttackFires` already carries
-    // it. The same section also settles which record such a test would read: there is no base
+    // so it cannot withhold the defender's counterattack, and the ported call carries it
+    // (`BU_ProcessAttack`, `dos_attack.js`). The same section also settles which record such a test would read: there is no base
     // attack strength at combat time — `.melee`/`.ranged` hold the live, already-debuffed values
     // — so neither a permanent record nor the card's `atk` input belongs in a melee gate here.
 
     // Touch attack params: melee-phase activation.
     const { poisonStr: aPoisonStrM, poisonFail: aPoisonFailM, stoningFail: aStoningFailM, deathTouchFail: aDeathTouchFailM, dispelEvilFail: aDispelEvilFailM, exorciseFail: aExorciseFailM, destructionFail: aDestructionFailM, lifeStealMod: aLifeStealModM, lifeStealRes: aLifeStealResM, placed: aTouchPlacedM, chains: aTouchChainsM }
-      = touchParams(a, b, opts.version, touchAttackFires(a.atk, opts.version), touchRecordForPhase(ver, 'melee'), wantChains);
+      = D ? D.aTouchMelee
+        : touchParams(a, b, opts.version, true, touchRecordForPhase(ver, 'melee'), wantChains);
     const { poisonStr: bPoisonStrM, poisonFail: bPoisonFailM, stoningFail: bStoningFailM, deathTouchFail: bDeathTouchFailM, dispelEvilFail: bDispelEvilFailM, exorciseFail: bExorciseFailM, destructionFail: bDestructionFailM, lifeStealMod: bLifeStealModM, lifeStealRes: bLifeStealResM, placed: bTouchPlacedM, chains: bTouchChainsM }
-      = touchParams(b, a, opts.version, touchAttackFires(b.atk, opts.version), touchRecordForPhase(ver, 'melee'), wantChains);
+      = D ? D.bTouchMelee
+        : touchParams(b, a, opts.version, true, touchRecordForPhase(ver, 'melee'), wantChains);
 
     // DOS BU_ProcessAttack gazes can carry common roster riders; modern ApplyAttack attack
     // types 6-8 jump past all six rider blocks, so no touch-rider parameters are constructed.
@@ -373,26 +414,27 @@ function resolveCombat(a, b, opts) {
     // `Reference docs/Caster binary/Combat.ApplyAttack.R5.2c.evidence.md`.
     const { poisonStr: aPoisonStrG_raw, poisonFail: aPoisonFailG, stoningFail: aStoningFailG, deathTouchFail: aDeathTouchFailG, dispelEvilFail: aDispelEvilFailG, exorciseFail: aExorciseFailG, destructionFail: aDestructionFailG, lifeStealMod: aLifeStealModG,
             poisonWith: aPoisonWithGaze, stoningWith: aStoningWithGaze, deathTouchWith: aDeathTouchWithGaze, dispelEvilWith: aDispelEvilWithGaze, exorciseWith: aExorciseWithGaze, destructionWith: aDestructionWithGaze, lifeStealWith: aLifeStealWithGaze, lifeStealRes: aLifeStealResG, placed: aTouchPlacedG, chains: aTouchChainsG }
-      = gazeTouchParams(a, b, aGazeActiveP, aBlackSleep, opts.version, wantChains);
+      = gazeTouchParams(a, b, aGazeActiveP, aBlackSleep, opts.version, wantChains,
+        D ? D.aGaze : undefined);
     const { poisonStr: bPoisonStrG_raw, poisonFail: bPoisonFailG, stoningFail: bStoningFailG, deathTouchFail: bDeathTouchFailG, dispelEvilFail: bDispelEvilFailG, exorciseFail: bExorciseFailG, destructionFail: bDestructionFailG, lifeStealMod: bLifeStealModG,
             poisonWith: bPoisonWithGaze, stoningWith: bStoningWithGaze, deathTouchWith: bDeathTouchWithGaze, dispelEvilWith: bDispelEvilWithGaze, exorciseWith: bExorciseWithGaze, destructionWith: bDestructionWithGaze, lifeStealWith: bLifeStealWithGaze, lifeStealRes: bLifeStealResG, placed: bTouchPlacedG, chains: bTouchChainsG }
-      = gazeTouchParams(b, a, bGazeActiveP, bBlackSleep, opts.version, wantChains);
+      = gazeTouchParams(b, a, bGazeActiveP, bBlackSleep, opts.version, wantChains,
+        D ? D.bGaze : undefined);
 
     // Gaze kill-roll probabilities (needed by buildGazeDist).
     const { stoningFail: aStoningGazeFailP, deathFail: aDeathGazeFailP,
             chains: aGazeKillChains }
-      = gazeKillProbs(a, aStoningGazeActiveP, aDeathGazeActiveP, b, ver, wantChains);
+      = D ? D.aGazeKill : gazeKillProbs(a, aStoningGazeActiveP, aDeathGazeActiveP, b, ver, wantChains);
     const { stoningFail: bStoningGazeFailP, deathFail: bDeathGazeFailP,
             chains: bGazeKillChains }
-      = gazeKillProbs(b, bStoningGazeActiveP, bDeathGazeActiveP, a, ver, wantChains);
+      = D ? D.bGazeKill : gazeKillProbs(b, bStoningGazeActiveP, bDeathGazeActiveP, a, ver, wantChains);
 
     // Immolation activation per phase.
-    const aImmWithThrown = aHasImm && !aBlackSleep && immolationFiresInPhase(ver, 'thrown')
-      && touchAttackFires(a.rtb, opts.version);
+    const aImmWithThrown = aHasImm && !aBlackSleep && immolationFiresInPhase(ver, 'thrown');
     const aImmWithGaze   = immolationFiresInPhase(ver, 'gaze') && aHasImm && aGazeActiveP;
     const bImmWithGaze   = immolationFiresInPhase(ver, 'gaze') && bHasImm && bGazeActiveP;
-    const aImmWithMelee  = aHasImm && !aBlackSleep && touchAttackFires(a.atk, opts.version);
-    const bImmWithMelee  = bHasImm && !bBlackSleep && touchAttackFires(b.atk, opts.version);
+    const aImmWithMelee  = aHasImm && !aBlackSleep;
+    const bImmWithMelee  = bHasImm && !bBlackSleep;
 
     // Phase compute closures.
     // Per-cell fear PMF over A's unfeared count. Re-computed per cell because alive
@@ -498,6 +540,7 @@ function resolveCombat(a, b, opts) {
       a,
       b,
       aStoningGazeActiveP,
+      aStoningGazeReaches: D ? D.aGazeKill.stoningReaches : null,
       aDeathGazeActiveP,
       aStoningGazeFailP,
       aDeathGazeFailP,
@@ -537,6 +580,7 @@ function resolveCombat(a, b, opts) {
       a,
       b,
       bStoningGazeActiveP,
+      bStoningGazeReaches: D ? D.bGazeKill.stoningReaches : null,
       bDeathGazeActiveP,
       bStoningGazeFailP,
       bDeathGazeFailP,
@@ -572,9 +616,9 @@ function resolveCombat(a, b, opts) {
       version: ver,
     };
 
-    // DOS represents its selected gaze as one shared-slot phase — the type contention is
-    // `PROVENANCE[dosGazeTypeContention]` and the slot itself `PROVENANCE[dosSharedSpecialByte]`
-    // (`combat_special_attacks.js`). Caster.exe instead makes six separately dealt ApplyAttack
+    // DOS represents its selected gaze as one shared-slot phase: the slot's `ranged_type` selects
+    // the gaze, and its modifier is the shared special byte (`DOS_SPECIAL_CONSUMERS`,
+    // `combat_special_attacks.js`). Caster.exe instead makes six separately dealt ApplyAttack
     // calls in fixed Stoning/Death/Doom order, attacker group then defender group
     // (`$005B377B..$005B3996`, `Reference docs/Caster binary/CoM2 binary - combat flow.md`).
     // Keeping those as distinct joint phases makes every later call recompute living figures and
@@ -665,9 +709,9 @@ function resolveCombat(a, b, opts) {
     // Thrown / breath: A→B, fires before melee. DOS has one shared slot; Caster.exe
     // runs each independently-derived channel (`Combat.PerformAttacks.pas` $005B399B..$005B3A9E).
     const buildThrown = (attacker, active, type, touchRecord) => {
-      const touchActive = active && !aBlackSleep
-        && touchAttackFires(attacker.rtb, opts.version);
-      const touch = touchParams(attacker, b, opts.version, touchActive, touchRecord, wantChains);
+      const touchActive = active && !aBlackSleep;
+      const touch = D ? dosTouchParams(touchActive ? D.aShared : null, wantChains)
+        : touchParams(attacker, b, opts.version, touchActive, touchRecord, wantChains);
       // Caster.exe scores each derived channel against its own EffectiveDefense call, so the
       // chain a modern Thrown/Breath row shows is that call's, not the shared context entry.
       const thrownDefSink = isCoM2 && wantChains ? {} : null;
@@ -729,7 +773,7 @@ function resolveCombat(a, b, opts) {
           attacker: a,
           type: a.thrownType,
           ...buildThrown(a, dosThrown, a.thrownType,
-            touchRecordForPhase(ver, a.thrownType)),
+            D ? null : touchRecordForPhase(ver, a.thrownType)),
         }];
 
     // Run the version-specific opening, then the shared fear/First Strike/melee tail.
@@ -1276,7 +1320,7 @@ function resolveCombat(a, b, opts) {
     // Immunity). This eligibility check is separate from, and earlier than, MoM's To Hit
     // penalty for the same state; both are `PROVENANCE[pairToHitModifiers]`
     // (`combat_phases.js`), which computes the `aCanSeeB` this reads.
-    if (!aCanSeeB) {
+    if (!aCanSeeB || (D && D.aRangedRefused)) {
       return {
         phases: null,
         totalDmgToA: [1], totalDmgToB: [1],
@@ -1326,10 +1370,12 @@ function resolveCombat(a, b, opts) {
     // Warlord's manual describes a magical-ranged exclusion, but the dispatcher has
     // no blanket type gate; represented spells instead move or clear record values.
     // The conflict is recorded in `Reference docs/Source discrepancies.md` §14.
-    const rangedTouchFires = touchAttackFires(rangedAttacker.rtb, opts.version);
+    // A MoM 1.31 volley whose call aborts on its strength (131:0x99ED2) deals no rider.
+    const rangedTouchFires = D ? rangedAttacker.rtb > 0 : true;
     const { poisonStr: aPoisonStrR, poisonFail: aPoisonFailR, stoningFail: aStoningFailR, deathTouchFail: aDeathTouchFailR, dispelEvilFail: aDispelEvilFailR, exorciseFail: aExorciseFailR, destructionFail: aDestructionFailR, lifeStealMod: aLifeStealModR, lifeStealRes: aLifeStealResR, placed: aTouchPlacedR, chains: aTouchChainsR }
-      = touchParams(rangedAttacker, b, opts.version, rangedTouchFires,
-        touchRecordForPhase(ver, 'ranged'), wantChains);
+      = D ? D.aTouchShared
+        : touchParams(rangedAttacker, b, opts.version, rangedTouchFires,
+          touchRecordForPhase(ver, 'ranged'), wantChains);
     const aImmWithRanged = aHasImm && immolationFiresInPhase(ver, 'ranged') && rangedTouchFires;
     const aImmDistR = (aImmWithRanged && aAlive > 0 && bAlive > 0 && bRemHP > 0)
       ? calcDamageSpellDist(bAlive, immStr, a.toHitImmolation, bDefForImm,

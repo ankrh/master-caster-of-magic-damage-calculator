@@ -70,7 +70,8 @@ gaze
 
 A different kind of tooltip, and not an authored string: the chain a calculated output shows on
 hover is built from the ordered transform path that computed it, and only its wording is decided
-here. It lies between an `Editable base:` line and a `Displayed result:` line.
+here. A card stat's chain lies between an `Editable base:` line and a `Displayed result:` line; a
+rider chain between a `Record value:` line and a `Figure the roll used:` line.
 
 A card stat's chain is the engine port's write log. Its writes stand under a heading naming the
 routines that made them, from the outermost call the chain's writes do not all share, as
@@ -78,8 +79,8 @@ routines that made them, from the outermost call the chain's writes do not all s
 one indented line, `  <address>: from → to`, the address being the reconstruction's annotation
 its site names. A value the translation states is `Stated by <source>: from → to`.
 
-A rider chain, from the attack-specific step runner, has one line per transform,
-`Label (phase X): from → to`.
+A rider chain is laid out the same way, read back from the values the attack routine that
+computed the figure logged (`Combat_Effective_Resistance`, `Battle_Unit_Defense_Special`).
 
 A rider histogram inside a phase row carries the chains of the figures its roll was scored
 against, each under a heading naming what was computed and whose it is:

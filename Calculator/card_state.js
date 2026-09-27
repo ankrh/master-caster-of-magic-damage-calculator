@@ -1450,12 +1450,14 @@ function presetToCardState(name, preset, options = {}) {
   // controls it wrote. A roster side keeps the record's identity, which is why the page's loop
   // skips it.
 
-  // The fixture's own level and weapon, after the loadout reset above and therefore able to
-  // survive it. `applyPreset` writes them for both paths, so a roster fixture can state a level.
+  // The fixture's own level, weapon and Damage Taken, after the loadout reset above and therefore
+  // able to survive it. `applyPreset` writes them for both paths, so a roster fixture can state a
+  // level, or a wounded roster unit.
   for (const prefix of ['a', 'b']) {
     const fixture = preset[prefix];
     if (fixture && fixture.level) states[prefix].level = String(fixture.level);
     if (fixture && fixture.weapon) states[prefix].weapon = String(fixture.weapon);
+    if (fixture && fixture.dmg !== undefined) states[prefix].dmg = String(fixture.dmg);
   }
 
   // City walls are a card field, not a global, and side b's falls back to the fixture-level

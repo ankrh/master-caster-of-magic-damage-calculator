@@ -2,39 +2,152 @@
 // Touch parameters, combat-unit normalization, the paired To-Hit/resistance/defense/To-Block
 // contexts, and the builders for each combat phase resolveCombat runs.
 
-// Touch-attack parameters for `self` striking `other`. Shared by every delivery
-// phase (melee, thrown, ranged, gaze) — the caller supplies the phase-specific
-// gates:
+// --- The DOS attack calls ---
+//
+// A DOS click publishes, for each side, the attack calls it makes, each ported up to its rolls
+// (`BU_ProcessAttack`, `Calculator/dos_attack.js`; the calls are listed at `dosCombatUnitViews`,
+// `Calculator/dos_run.js`). Everything combat resolution needs of a call is in it: the attack
+// strength and To Hit, the defense and To Block, whether the damage is automatic, and each
+// resistance roll with its rider, save modifier, realm and the target's effective resistance.
+// What the helpers below add is only the distribution of each roll.
+
+// `CMB_AttackRoll` counts a die of at least `8 - to_hit`, and a 10 always (`combat.c`
+// 131:0x98F84, 0x98F8A). The chance one d10 hits.
+function dosHitChance(to_hit) {
+  let faces = 0;
+  for (let die = 1; die <= 10; die++) if (die >= 8 - to_hit || die === 10) faces++;
+  return faces / 10;
+}
+
+// `CMB_DefenseRoll` counts a die of at least `8 - to_block` (`combat.c` 131:0x98FB5..0x98FBA).
+function dosBlockChance(to_block) {
+  let faces = 0;
+  for (let die = 1; die <= 10; die++) if (die >= 8 - to_block) faces++;
+  return faces / 10;
+}
+
+// `Combat_Resistance_Check` fails a d10 above the effective resistance plus the modifier
+// (`combat.c` 131:0x98FE8, 0x98FFB). The chance one roll fails.
+function dosResistanceFailChance(roll) {
+  const threshold = roll.resistance + roll.save_modifier;
+  let faces = 0;
+  for (let die = 1; die <= 10; die++) if (die > threshold) faces++;
+  return faces / 10;
+}
+
+// Whether a call reaches its per-figure loop, and the damage each figure's attack carries there:
+// the automatic damage when the call's flags make it automatic, else the attack strength.
+function dosCallDelivers(call) {
+  return !!call && !call.exit;
+}
+function dosCallStrength(call) {
+  if (!dosCallDelivers(call)) return 0;
+  return call.automatic_damage !== null ? call.automatic_damage : call.attack_strength;
+}
+function dosCallAutomatic(call) {
+  return dosCallDelivers(call) && call.automatic_damage !== null;
+}
+
+// The rider group of one call, in the shape `touchParams` returns. The call lists only the rider
+// blocks its per-figure loop reaches — the defender's Magic Immunity gate and each block's own
+// immunity test already applied — so a listed rider is placed, and one that cannot fail still
+// draws at 0. Destruction's DOS damage is not the modern rider's, and no 1.31 unit the
+// translation admits carries its flag, so a call that lists it halts.
+function dosTouchParams(call, wantChains) {
+  const delivers = dosCallDelivers(call);
+  const riders = delivers ? call.riders : [];
+  const rider = key => riders.find(entry => entry.key === key) || null;
+  const failOf = entry => (entry ? dosResistanceFailChance(entry) : 0);
+  if (rider('destruction')) {
+    throw new Error('dosTouchParams: the call lists the DOS Destruction rider, which combat '
+      + 'resolution does not model (TASKS M3).');
+  }
+  const lifeSteal = rider('lifeSteal');
+  const poison = delivers ? call.poison : null;
+  const chains = {};
+  if (wantChains) {
+    const hang = (key, entry) => {
+      if (!entry) return;
+      if (!entry.chain) {
+        throw new Error('dosTouchParams: rider chains were asked of a click the port ran '
+          + 'untraced.');
+      }
+      (chains[key] = chains[key] || []).push(entry.chain);
+    };
+    hang('dispelEvil', rider('dispelEvil'));
+    hang('stoningTouch', rider('stoningTouch'));
+    hang('deathTouch', rider('deathTouch'));
+    hang('lifeSteal', lifeSteal);
+    hang('lifeStealHeal', lifeSteal);
+    hang('poison', poison);
+  }
+  const poisonStr = poison ? poison.rolls : 0;
+  return {
+    poisonStr,
+    poisonFail: poison ? dosResistanceFailChance(poison) : 0,
+    stoningFail: failOf(rider('stoningTouch')),
+    deathTouchFail: failOf(rider('deathTouch')),
+    dispelEvilFail: failOf(rider('dispelEvil')),
+    exorciseFail: 0,
+    destructionFail: 0,
+    // A Life Steal roll that cannot fail drains nothing; the machinery reads that as no rider
+    // value while the placement below still draws it.
+    lifeStealMod: lifeSteal && lifeSteal.resistance + lifeSteal.save_modifier < 10
+      ? lifeSteal.save_modifier : null,
+    lifeStealRes: lifeSteal ? lifeSteal.resistance : null,
+    chains,
+    placed: {
+      poison: poisonStr > 0,
+      stoningTouch: !!rider('stoningTouch'),
+      deathTouch: !!rider('deathTouch'),
+      dispelEvil: !!rider('dispelEvil'),
+      exorcise: false,
+      destruction: false,
+      lifeSteal: !!lifeSteal,
+    },
+  };
+}
+
+// The gaze kill loops of one call (`BU_ProcessAttack`, 131:0x99D73..0x99EAE): whether the call's
+// type runs each, whether it reaches its rolls, and their chance.
+function dosGazeKillParams(call, wantChains) {
+  const type = call ? call.attack_ranged_type : null;
+  const kill = key => (call && call.gazeKills.find(entry => entry.key === key)) || null;
+  const stoning = kill('stoningGaze');
+  const death = kill('deathGaze');
+  const chainOf = entry => {
+    if (!wantChains || !entry) return null;
+    if (!entry.chain) {
+      throw new Error('dosGazeKillParams: rider chains were asked of a click the port ran '
+        + 'untraced.');
+    }
+    return entry.chain;
+  };
+  return {
+    stoningActive: type === 103 || type === 104,
+    deathActive: type === 104 || type === 105,
+    stoningReaches: !!stoning,
+    stoningFail: stoning ? dosResistanceFailChance(stoning) : 0,
+    deathFail: death ? dosResistanceFailChance(death) : 0,
+    // The stoning loop's `hits` go to their own bucket and draw their own row (F225.2), so its
+    // chain heads that row; the death loop's stays on the base-roll slot.
+    chains: {
+      stoningGaze: stoning && chainOf(stoning) ? { ...chainOf(stoning), riderKey: 'stoningGaze' }
+        : null,
+      deathGaze: chainOf(death),
+    },
+  };
+}
+
+// Touch-attack parameters for `self` striking `other`; a MoM 1.31 click reads its calls instead
+// (`dosTouchParams`). The caller supplies the phase-specific gates:
 //   fires:             whether touch attacks deliver at all this phase
-//                      (per-phase touchAttackFires / Black Sleep / gaze-active rule)
-//   record:            normalized global/melee/ranged flag record for this phase
-// `touchFlagRecords` is an internal normalized representation. When present it owns
-// placement; record values are already effective calculator values. The ordinary card and
-// every DOS roster ability remain common flags and therefore use the ability fallback.
+//                      (Black Sleep / the gaze-active rule)
+//   record:            the flag record for this phase
 //
 // The key comes from the caller, so this one read stands for all seven riders and no per-site
 // version test can express their differing scopes. `touchKeyInVersion` (`combat_effects.js`) is
-// that scope, per key: without it a MoM-only Dispel Evil fired in CoM 1, CoM2 and Warlord and a
-// CoM-plus Exorcise fired in both MoM builds, through the ability fallback below (F158).
-const DOS_NATIVE_RIDER_BITS = Object.freeze({
-  poison: 0x0004,
-  lifeSteal: 0x0008,
-  destruction: 0x0020,
-  stoningTouch: 0x0080,
-  deathTouch: 0x0200,
-  dispelEvil: 0x0800,
-});
-function dosNativeTouchValue(unit, key) {
-  const native = unit && unit.dosRiderRecord;
-  const bit = DOS_NATIVE_RIDER_BITS[key];
-  if (!native || bit == null) return undefined;
-  if (!(native.attack_attributes & bit)) return null;
-  const magnitude = Math.abs(Number(native.Spec_Att_Attrib) || 0);
-  if (['stoningTouch', 'deathTouch', 'lifeSteal'].includes(key)) return -magnitude;
-  if (key === 'poison') return Number(native.Poison_Strength) || 0;
-  if (key === 'destruction') return 0;
-  return true;
-}
+// that scope, per key (F158).
 const MODERN_NATIVE_RIDER_FIELDS = Object.freeze({
   lifeSteal: ['lifesteal', 'lifestealvalue'], poison: ['poison', 'poisonvalue'],
   destruction: ['destruction', 'destructionvalue'], stoningTouch: ['stoningtouch', 'stoningtouchvalue'],
@@ -54,49 +167,17 @@ function modernNativeTouchValue(unit, key, record) {
 }
 function placedTouchValue(self, key, record, ver) {
   if (!touchKeyInVersion(key, ver)) return null;
-  const native = dosNativeTouchValue(self, key);
-  if (native !== undefined && !self.touchFlagRecords) return native;
   const modernNative = modernNativeTouchValue(self, key, record);
-  if (modernNative !== undefined && !self.touchFlagRecords) return modernNative;
-  const fallback = abilDefined(self.abilities, key) ? self.abilities[key] : null;
-  if (!self.touchFlagRecords) return fallback;
-  const records = self.touchFlagRecords;
-  const values = [];
-  if (records.global && records.global[key] != null) values.push(records.global[key]);
-  if (record !== 'global' && records[record] && records[record][key] != null) {
-    values.push(records[record][key]);
-  }
-  if (!values.length) return null;
-  // `@Combat@mergeflags` **adds** the two Poison values where both records carry one, and that
-  // is not what `max` does — but no record other than `global` is ever given poison, so `values`
-  // holds one entry here
-  // and the two rules cannot be distinguished. A channel-specific poison would need the sum.
-  if (key === 'poison') return Math.max(...values);
-  if (key === 'dispelEvil') return values.some(Boolean);
-  // For the other valued riders `@Combat@mergeflags` keeps `Min(existing, incoming)` — the
-  // stronger, more negative save modifier — when a general and a channel-specific flag are both
-  // present: `Reference docs/Caster binary/CoM2 binary - map and city.md`, `$005B168A..$005B17FA`.
-  return Math.min(...values);
+  if (modernNative !== undefined) return modernNative;
+  return abilDefined(self.abilities, key) ? self.abilities[key] : null;
 }
 
-function dosChannelTouchModifier(self, key, record, ver) {
-  const dos = isDOSVersion(ver);
-  if (!dos || record === 'global' || !self.touchFlagRecords
-      || !self.touchFlagRecords[record]
-      || self.touchFlagRecords[record][key] == null) return 0;
-  if (key === 'stoningTouch') return -1;
-  if (key === 'deathTouch') return -3;
-  return 0;
-}
-
-// DOS loads one channel record for every non-melee BU_ProcessAttack call — ordinary ranged,
-// Thrown, both Breaths and all Gazes all read `ranged_attack_attributes` (131:0x99AF7), melee
-// reads `melee_attack_attributes` (131:0x99C0D): `Reference docs/DOS reconstructed/
-// R6.2c.evidence.md`, findings 5 and 7. Caster has distinct dispatch choices; Warlord Thrown
-// deliberately shares its melee record, while Breath and Gaze use only general flags.
+// DOS loads one channel record for every non-melee BU_ProcessAttack call and melee reads its own
+// (`Reference docs/DOS reconstructed/R6.2c.evidence.md`, findings 5 and 7). Caster has distinct
+// dispatch choices; Warlord Thrown deliberately shares its melee record, while Breath and Gaze
+// use only general flags.
 function touchRecordForPhase(ver, phase) {
-  const dos = isDOSVersion(ver);
-  if (dos) return phase === 'melee' ? 'melee' : 'ranged';
+  if (isDOSVersion(ver)) return phase === 'melee' ? 'melee' : 'ranged';
   if (phase === 'melee' || phase === 'ranged') return phase;
   if (phase === 'thrown' && isWarlordVersion(ver)) return 'melee';
   return 'global';
@@ -104,7 +185,7 @@ function touchRecordForPhase(ver, phase) {
 
 // The rider values `self` carries for this phase's record, in one read per key. The rider
 // resistance steps gate on this map, so the presence test a step asks is the one the fail
-// probability below asks (`resistanceQueries`, `combat_effects.js`).
+// probability below asks (`resistanceQueries`, `combat_effects.js`). Modern engines only.
 function placedTouchValues(self, record, ver) {
   const values = {};
   for (const key of PLACED_TOUCH_KEYS) values[key] = placedTouchValue(self, key, record, ver);
@@ -178,10 +259,8 @@ function touchParams(self, other, ver, fires, record = 'global', wantChains = fa
   const queryChains = wantChains ? {} : null;
   const res = resistanceQueries('touch', other, ver, values, fires, queryChains);
   const poisonStr = fires && values.poison != null ? values.poison : 0;
-  const stoningTouch = values.stoningTouch == null ? null
-    : values.stoningTouch + dosChannelTouchModifier(self, 'stoningTouch', record, ver);
-  const deathTouch = values.deathTouch == null ? null
-    : values.deathTouch + dosChannelTouchModifier(self, 'deathTouch', record, ver);
+  const stoningTouch = values.stoningTouch;
+  const deathTouch = values.deathTouch;
   return {
     poisonStr,
     poisonFail:     poisonStr > 0 ? poisonFailProb(res.poisonRes, other.abilities, ver) : 0,
@@ -236,24 +315,18 @@ function touchParams(self, other, ver, fires, record = 'global', wantChains = fa
   };
 }
 
-// Touch-attack parameters for `self` firing alongside its gaze phase against `other`.
-// DOS BU_ProcessAttack merges its ranged flag record into every non-melee call, including
-// Gazes. Modern ApplyAttack attack types 6-8 jump past all six rider blocks, so no modern
-// gaze rider is asked for and none queries a resistance.
-// Returns raw probs plus `*With` booleans gated on the gaze actually being active.
-function gazeTouchParams(self, other, gazeActive, selfSleep, ver, wantChains = false) {
-  // The unsigned two-step range idiom admits exactly attack types 6..8 and sends them past all
-  // six rider blocks, which every other type executes in order: `Reference docs/Caster binary/
-  // Combat.ApplyAttack.R5.2c.evidence.md`. Dispel Evil is not a seventh rider to exclude — it is
-  // MoM's name for the flag Caster reads as Exorcise, out of scope in the modern builds
-  // (`TOUCH_KEY_SCOPE_IDS`, `combat_effects.js`) and so already 0 there — and it rides the DOS
-  // gaze call unchanged.
-  const modernGazeSkipsRiders = isModernVersion(ver);
+// Touch-attack parameters for a gaze call, in the shape the gaze phases read: the call's rider
+// group, and `*With` booleans gated on the gaze actually being dealt. A DOS gaze carries the touch
+// group: `BU_ProcessAttack` merges its ranged flag record into every non-melee call, and a MoM
+// 1.31 click reads it off the gaze call (`dosTouchParams`, `dosCall`). A modern gaze places none,
+// because `ApplyAttack` attack types 6..8 jump past all six rider blocks (`Reference docs/Caster
+// binary/Combat.ApplyAttack.R5.2c.evidence.md`), so no modern gaze rider queries a resistance.
+function gazeTouchParams(self, other, gazeActive, selfSleep, ver, wantChains = false,
+  dosCall = undefined) {
   const active = !selfSleep && gazeActive;
-  // A gaze that is not dealt makes no call, so its riders query nothing. The `*With` booleans
-  // below already suppressed the values; making it the group gate stops the query as well.
-  const touch = touchParams(self, other, ver, !modernGazeSkipsRiders && active,
-    touchRecordForPhase(ver, 'gaze'), wantChains);
+  const touch = dosCall !== undefined ? dosTouchParams(active ? dosCall : null, wantChains)
+    : touchParams(self, other, ver, !isModernVersion(ver) && active,
+      touchRecordForPhase(ver, 'gaze'), wantChains);
   return {
     poisonStr: touch.poisonStr,
     poisonFail: touch.poisonFail,
@@ -279,9 +352,9 @@ function gazeTouchParams(self, other, gazeActive, selfSleep, ver, wantChains = f
   };
 }
 
-// Gaze kill-roll probabilities: stoning and death gaze fail chances for `self` vs `other`.
-// The two rolls are a rider group of their own — past the touch riders, in the order the engine
-// deals them — so each asks its own realm query rather than reading a precomputed figure.
+// Gaze kill-roll probabilities: stoning and death gaze fail chances for `self` vs `other`; a MoM
+// 1.31 click reads its gaze call instead (`dosGazeKillParams`). Each roll asks its own realm
+// query rather than reading a precomputed figure.
 // Whether this build's gaze splits its stoning kill into a rider of its own. The DOS builds do:
 // one `BU_ProcessAttack` produces one three-bucket record and the stoning loop is the only part
 // of it that writes `local_damage[2]` (F225.2). A modern gaze is already one `ApplyAttack` call
@@ -387,24 +460,6 @@ function combatHealStateFromUnit(unit, additionalDamage = 0) {
 // PROVENANCE[pairToHitModifiers]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:10:1ff32cf14236f60c8659c472 | Reference docs/DOS reconstructed/unitcalc.c@span:40:7a990661f197312ddc553d16 | Reference docs/DOS reconstructed/combat.c@span:20:cb4fa9e7501e8b1aefe9a152 | Reference docs/DOS reconstructed/combat.c@span:28:50bbe6203a794ed0191be832 | Reference docs/DOS reconstructed/combat.c@span:12:0485456526aaa82ac1801b1c | Reference docs/DOS reconstructed/combat.c@span:17:c3f9b1d6c7b49267895ba012 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:11:b08aaa1432383a78ae466dd0
 // STAT-FORMULA[pairToHitModifiers]
 function applyPairToHitModifiers(a, b, version) {
-  // Lucky v1.31: defender's Lucky penalizes opponent's melee To Hit by -10%.
-  // Prayer / High Prayer v1.31: enemy melee To Hit malus (-10%).
-  if (isMoM131Version(version)) {
-    if (hasAbil(b.abilities, 'lucky')) {
-      a = Object.assign({}, a, { toHitMelee: Math.max(0.1, a.toHitMelee - 0.1) });
-    }
-    if (hasAbil(a.abilities, 'lucky')) {
-      b = Object.assign({}, b, { toHitMelee: Math.max(0.1, b.toHitMelee - 0.1) });
-    }
-
-    if (hasAbil(a.abilities, 'prayer') || hasAbil(a.abilities, 'highPrayer')) {
-      b = Object.assign({}, b, { toHitMelee: Math.max(0.1, b.toHitMelee - 0.1) });
-    }
-    if (hasAbil(b.abilities, 'prayer') || hasAbil(b.abilities, 'highPrayer')) {
-      a = Object.assign({}, a, { toHitMelee: Math.max(0.1, a.toHitMelee - 0.1) });
-    }
-  }
-
   // Invisibility blocks ranged targeting in all versions — a separate, earlier eligibility
   // check. In MoM it additionally costs the attacker 10 percentage points of To Hit unless the
   // attacker has Illusions Immunity, a block CoM 1 replaces with 62 nops:
@@ -917,6 +972,7 @@ function buildAttackerGazePhase(active, params) {
     a,
     b,
     aStoningGazeActiveP,
+    aStoningGazeReaches: aStoningGazeCallReaches,
     aDeathGazeActiveP,
     aStoningGazeFailP,
     aDeathGazeFailP,
@@ -1025,11 +1081,11 @@ function buildAttackerGazePhase(active, params) {
         isCoM2 ? woundedTopFigHP(cap, b.hp) : undefined, bBlackSleep, bToBlockVsAAll, aMinDamageFromHits, sAlive);
       // Placement, not landing: the stoning loop is skipped outright when the target carries
       // Stoning Immunity (`0x99D8F`) or Magic Immunity, whose gate at `0x99D3F` jumps past both
-      // kill loops — the same pair `stoningFailProb` reads, and the same predicate this row's
-      // kill-roll chain is already withheld on (`gazeKillProbs` above). A skipped block emits no
-      // histogram; a roll that is made and cannot succeed still emits one, at 0.
-      const aStoningGazeReaches = !!aStoningGazeActiveP
-        && stoningTouchReachesRoll(b.abilities);
+      // kill loops. A MoM 1.31 gaze call lists the loop only where it reaches its rolls
+      // (`dosGazeKillParams`); the other DOS builds test the two immunities here. A skipped block
+      // emits no histogram; a roll that is made and cannot succeed still emits one, at 0.
+      const aStoningGazeReaches = !!aStoningGazeActiveP && (aStoningGazeCallReaches === null
+        ? stoningTouchReachesRoll(b.abilities) : aStoningGazeCallReaches);
       const aStoningGazeKillDist = aStoningGazeReaches
         ? buildGazeKillDist(b, tAlive, cap, aStoningGazeFailP) : null;
       const aImmGDist = (aImmWithGaze && tAlive > 0)
@@ -1064,6 +1120,7 @@ function buildDefenderGazePhase(active, params) {
     a,
     b,
     bStoningGazeActiveP,
+    bStoningGazeReaches: bStoningGazeCallReaches,
     bDeathGazeActiveP,
     bStoningGazeFailP,
     bDeathGazeFailP,
@@ -1163,8 +1220,8 @@ function buildDefenderGazePhase(active, params) {
       let dist = buildGazeDist(b, a, sAlive, tAlive, cap, 0, bDeathGazeFailP, bGazeDoomStrP, aDefForGaze, aInvulnBonus, aBlurChance, blurBuggy,
         isCoM2 ? woundedTopFigHP(cap, a.hp) : undefined, aBlackSleep, aToBlockVsBAll, bMinDamageFromHits, sAlive);
       // Same placement gate as the attacker arm: an immunity that skips the loop emits no key.
-      const bStoningGazeReaches = !!bStoningGazeActiveP
-        && stoningTouchReachesRoll(a.abilities);
+      const bStoningGazeReaches = !!bStoningGazeActiveP && (bStoningGazeCallReaches === null
+        ? stoningTouchReachesRoll(a.abilities) : bStoningGazeCallReaches);
       const bStoningGazeKillDist = bStoningGazeReaches
         ? buildGazeKillDist(a, tAlive, cap, bStoningGazeFailP) : null;
       const bImmGDist = (bImmWithGaze && tAlive > 0)
@@ -1190,5 +1247,101 @@ function buildDefenderGazePhase(active, params) {
       });
       return t;
     },
+  };
+}
+
+// Everything a DOS click's resolution reads of its two sides, from the attack calls each makes
+// and the record tests `BU_AttackTarget` makes (`dosCombatUnitViews`, `Calculator/dos_run.js`).
+// `a` and `b` come back with the fields the phase builders read set from those calls: the melee
+// and shared-slot strengths and To Hit, and a gaze's conventional and Doom components. The rest
+// are the per-call defenses, To Blocks, rider groups, gaze kill loops and fear checks, under the
+// names `resolveCombat` gives them.
+function dosClickContext(a, b, isRanged, wantChains) {
+  if (!a.dos || !b.dos) {
+    throw new Error('dosClickContext: a DOS unit reaches combat resolution without the attack '
+      + 'calls the engine port publishes (`portResolveCards`).');
+  }
+  const aMelee = a.dos.calls.melee || null;
+  const bMelee = b.dos.calls.melee || null;
+  const aShared = (isRanged ? a.dos.calls.ranged : a.dos.calls.shared) || null;
+  const bShared = b.dos.calls.shared || null;
+  const gazeOf = call => (call && call.attack_ranged_type >= 103 ? call : null);
+  const aGaze = isRanged ? null : gazeOf(aShared);
+  const bGaze = gazeOf(bShared);
+  // `CMB_DefenseRoll` rolls `defense` dice, none for a defense below 1 (131:0x98FA6).
+  const defense = call => (dosCallDelivers(call) ? Math.max(0, call.defense_special) : 0);
+  const block = call => (dosCallDelivers(call) ? dosBlockChance(call.defender_to_block) : 0);
+  const hit = call => (dosCallDelivers(call) ? dosHitChance(call.to_hit) : 0);
+  const against = (...calls) => calls.find(call => dosCallDelivers(call)) || null;
+  const callsOnB = against(aMelee, aShared);
+  const callsOnA = against(bMelee, bShared);
+  const gazeComponents = call => {
+    if (!dosCallDelivers(call)) return { effectiveGazeRanged: 0, effectiveDoomGaze: 0 };
+    return call.attack_ranged_type === 104
+      ? { effectiveGazeRanged: 0, effectiveDoomGaze: call.automatic_damage }
+      : { effectiveGazeRanged: call.attack_strength, effectiveDoomGaze: 0 };
+  };
+  const unit = (self, melee, shared, gaze) => ({
+    ...self,
+    atk: dosCallStrength(melee),
+    rtb: dosCallStrength(shared),
+    toHitMelee: hit(melee),
+    toHitRtb: hit(shared),
+    ...gazeComponents(gaze),
+  });
+  const defChains = {};
+  if (wantChains) {
+    const keyed = { bDefVsA: aMelee, bDefVsARanged: isRanged ? aShared : null,
+      bDefForThrown: aShared, bDefForGaze: aGaze, aDefVsB: bMelee, aDefForGaze: bGaze };
+    for (const [key, call] of Object.entries(keyed)) {
+      if (!dosCallDelivers(call)) continue;
+      if (!call.defenseChain) {
+        throw new Error('dosClickContext: rider chains were asked of a click the port ran '
+          + 'untraced.');
+      }
+      defChains[key] = call.defenseChain;
+    }
+  }
+  const fearChance = fear => (fear && fear.roll ? dosResistanceFailChance(fear.roll) : 0);
+  return {
+    a: unit(a, aMelee, aShared, aGaze),
+    b: unit(b, bMelee, bShared, bGaze),
+    aShared, aGaze, bGaze,
+    hasFirstStrike: !isRanged && a.dos.firstStrike && !b.dos.negateFirstStrike,
+    aHaste: a.dos.haste,
+    bHaste: b.dos.haste,
+    aBlackSleep: a.dos.blackSleep,
+    bBlackSleep: b.dos.blackSleep,
+    aMeleeDoomsB: dosCallAutomatic(aMelee),
+    bMeleeDoomsA: dosCallAutomatic(bMelee),
+    aSharedDoomsB: dosCallAutomatic(aShared),
+    // The -2 after each defense roll, and the Blur test, are the target's: every call on one
+    // target reads them alike.
+    aInvulnBonus: callsOnA && callsOnA.invulnerability ? 2 : 0,
+    bInvulnBonus: callsOnB && callsOnB.invulnerability ? 2 : 0,
+    // 1.31's Blur loop removes a hit on `Random(10) == 10` (131:0x9A28D..0x9A29C).
+    aBlurChance: callsOnA && callsOnA.blur ? 0.1 : 0,
+    bBlurChance: callsOnB && callsOnB.blur ? 0.1 : 0,
+    bToBlockVsAMelee: block(aMelee),
+    bToBlockVsAShared: block(aShared),
+    aToBlockVsBMelee: block(bMelee),
+    aToBlockVsBShared: block(bShared),
+    bDefVsA: defense(aMelee),
+    bDefVsAShared: defense(aShared),
+    aDefVsB: defense(bMelee),
+    aDefVsBShared: defense(bShared),
+    defChains,
+    aTouchMelee: dosTouchParams(aMelee, wantChains),
+    bTouchMelee: dosTouchParams(bMelee, wantChains),
+    aTouchShared: dosTouchParams(aShared, wantChains),
+    aGazeKill: dosGazeKillParams(aGaze, wantChains),
+    bGazeKill: dosGazeKillParams(bGaze, wantChains),
+    aFear: !isRanged && !!a.dos.fear && a.dos.fear.fears,
+    bFear: !isRanged && !!b.dos.fear && b.dos.fear.fears,
+    // A's fear on B's figures, and B's on A's: `BU_CauseFear(source, target)`'s per-figure roll.
+    bPFear: fearChance(a.dos.fear),
+    aPFear: fearChance(b.dos.fear),
+    aCanSeeB: !b.dos.invisible || a.dos.illusionImmune,
+    aRangedRefused: a.dos.rangedRefused,
   };
 }

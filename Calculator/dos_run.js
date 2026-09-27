@@ -7,8 +7,8 @@
 // between the passes and the click is the attacker's first action. The records as they stand
 // then are the click's state.
 //
-// `dosCombatUnitView` is the published view `resolveCombat` reads until its readers read the
-// records (TASKS F408): the old result shape, every value in it taken from the records.
+// `dosCombatUnitViews` publishes each side at the click for combat resolution: its records'
+// figures, and the attack calls the click makes, ported up to their rolls (`dos_attack.js`).
 
 // The two battle units of a click, by card side: the loader places the attacker's list first
 // and then the units it finds on the square (F399, terms L and S).
@@ -33,9 +33,9 @@ function dosRunClick(translation, options = {}) {
   return { g, click, log, traced: !!options.trace };
 }
 
-// The legacy compact unit-type token off the battle record: `race` and the Fantastic bit, as
-// the combat readers still ask for them. A race byte of 15 and above is a realm
-// (`RACE_FIRST_FANTASTIC`); a Fantastic unit of a mundane race reads as Arcane.
+// The page's realm token for a battle record: `race` and the Fantastic bit (`applyPanelRealmClass`,
+// `ui.js`). A race byte of 15 and above is a realm (`RACE_FIRST_FANTASTIC`); a Fantastic unit of a
+// mundane race reads as Arcane.
 function dosUnitTypeToken(bu) {
   const realm = { 15: 'arcane', 16: 'nature', 17: 'sorcery', 18: 'chaos', 19: 'life',
     20: 'death', 21: 'unaligned' }[bu.race];
@@ -43,37 +43,8 @@ function dosUnitTypeToken(bu) {
   return `fantastic_${realm || 'arcane'}`;
 }
 
-const DOS_WEAPON_TOKENS = Object.freeze(['normal', 'magic', 'mithril', 'adamantium']);
 const DOS_RACE_NAMES = Object.freeze(Object.fromEntries(
   Object.entries(DOS_RACE_BYTES).map(([name, byte]) => [byte, name])));
-
-// The ability keys the combat readers ask, each read off the battle record's bit: the record's
-// `Attribs_1`, `Attribs_2`, `Abilities` and `attack_attributes` as the load and the passes left
-// them, which is where the attack routines read them (`combat.c`, `BU_ProcessAttack` and its
-// helpers). The touch riders' magnitudes travel in `dosRiderRecord` instead.
-const DOS_PUBLISHED_ABILITY_BITS = Object.freeze({
-  fireImmunity: ['Attribs_1', USA_IMMUNITY_FIRE],
-  stoningImmunity: ['Attribs_1', USA_IMMUNITY_STONING],
-  missileImmunity: ['Attribs_1', USA_IMMUNITY_MISSILES],
-  illusionImmunity: ['Attribs_1', USA_IMMUNITY_ILLUSION],
-  coldImmunity: ['Attribs_1', USA_IMMUNITY_COLD],
-  magicImmunity: ['Attribs_1', USA_IMMUNITY_MAGIC],
-  deathImmunity: ['Attribs_1', USA_IMMUNITY_DEATH],
-  poisonImmunity: ['Attribs_1', USA_IMMUNITY_POISON],
-  weaponImmunity: ['Attribs_1', USA_IMMUNITY_WEAPON],
-  lucky: ['Attribs_1', USA_LUCKY],
-  immolation: ['Attribs_2', USA2_IMMOLATION],
-  fear: ['Attribs_2', USA2_CAUSE_FEAR],
-  largeShield: ['Abilities', UA_LARGE_SHIELD],
-  createUndead: ['Abilities', UA_CREATE_UNDEAD],
-  longRange: ['Abilities', UA_LONG_RANGE],
-  nonCorporeal: ['Abilities', UA_NONCORPOREAL],
-  negateFirstStrike: ['Abilities', UA_NEGATE_FIRST_STRIKE],
-  armorPiercing: ['attack_attributes', ATT_ARMOR_PIERCING],
-  firstStrike: ['attack_attributes', ATT_FIRST_STRIKE],
-  doom: ['attack_attributes', ATT_DOOM_DAMAGE],
-  illusion: ['attack_attributes', ATT_ILLUSIONARY],
-});
 
 // --- The hover chains: the write log, read back per displayed stat ---
 //
@@ -147,126 +118,244 @@ function dosStatChains(run, bu, row) {
   return chains;
 }
 
-// The published view of one side at the click.
-function dosCombatUnitView(run, side, translation) {
-  const { g, click } = run;
-  const idx = DOS_CLICK_BATTLE_UNIT[side];
-  const bu = g.BATTLE_UNIT[idx];
-  const unit = g._UNITS[bu.unit_idx];
-  const row = g.unit_types[unit.type];
-  const slotToken = dosRangedTypeToken(bu.ranged_type);
-  const cls = RAT_CLASS(bu.ranged_type);
-  const conventional = bu.ranged_type !== RAT_NONE && cls >= RAT_CLASS_BOULDER
-    && cls <= RAT_CLASS_MAGIC;
-  const thrownOrBreath = bu.ranged_type >= RAT_THROWN && bu.ranged_type <= RAT_LIGHTNING_BREATH;
-  // The shared slot's strength: a Stoning or Death Gaze rolls it as the gaze's conventional
-  // component, and type 104 delivers it as Doom damage (`combat.c` 131:0x9A1E6 -> 0x9A204).
-  const gazeRanged = bu.ranged_type === RAT_STONING_GAZE || bu.ranged_type === RAT_DEATH_GAZE;
-  const doomGaze = bu.ranged_type === RAT_MULTIPLE_GAZE;
-  // The distance penalty of `BU_ProcessAttack`'s ranged channel, which 1.31 applies only on a
-  // ranged attack by a unit whose type is conventional and not magic: `Range_To_Battle_Unit /
-  // MOM_RANGED_DISTANCE_DIVISOR`, one step at most with Long Range (`combat.c` 131:0x99B97..
-  // 0x99BDC). The combat readers take it folded into the published chance.
-  let distancePenalty = 0;
-  if (side === click.attacker && click.ranged
-      && Battle_Unit_Has_Ranged_Attack(g, idx) !== 0
-      && RAT_CLASS(bu.ranged_type) !== RAT_CLASS_MAGIC) {
-    distancePenalty = Math.trunc(Range_To_Battle_Unit(g, DOS_CLICK_BATTLE_UNIT.a,
-      DOS_CLICK_BATTLE_UNIT.b) / MOM_RANGED_DISTANCE_DIVISOR);
-    if ((bu.Abilities & UA_LONG_RANGE) && distancePenalty > 0) {
-      distancePenalty = LONG_RANGE_DISTANCE_PENALTY;
+// --- The attack calls of the click ---
+//
+// The calls `BU_AttackTarget` (`combat.c`:4221) makes for this click, each ported up to its rolls
+// (`BU_ProcessAttack`, `dos_attack.js`), and the Cause Fear checks it makes. Which calls it makes
+// depends on the joint state only through their figure counts, which combat resolution supplies
+// per cell; the calls themselves are the ones listed here:
+//   - a ranged click: the attacker's `am_Ranged` call (131:0x9932C);
+//   - a melee click: the attacker's `am_ThrownOrBreath` call when its `ranged_type` is Thrown or
+//     above (131:0x994A0..0x994C5); the defender's `am_ThrownOrBreath` counterattack when it is
+//     not asleep and its `ranged_type` is a gaze (131:0x99574..0x9962A); the attacker's melee
+//     (131:0x99934, and 131:0x99715 for First Strike); the defender's melee counterattack
+//     (131:0x9981F); and `BU_CauseFear` in both directions (131:0x996CA, 0x997FB, 0x998D6).
+//
+// `SpFx` is 1: `BU_AttackTarget`'s one caller pushes `mov ax, 1; push ax` as its last argument
+// (131:0x9AF2E..0x9AF31, ahead of the call at 0x9AF40), so the Cause Fear and the Life Steal
+// healing the routines gate on it run.
+const DOS_CLICK_SPFX = 1;
+
+const DOS_REALM_NAMES = Object.freeze({ [sbr_NONE]: null, [sbr_Nature]: 'nature',
+  [sbr_Sorcery]: 'sorcery', [sbr_Chaos]: 'chaos', [sbr_Life]: 'life', [sbr_Death]: 'death',
+  [sbr_Arcane]: 'arcane' });
+
+// A chain of one returned figure, read back from the values the routine that computed it logged
+// (`portValue`): the first is the record field it starts from, and each later value that moves
+// the figure is a transform with its site. The shape is the stat chains' (`dosStatChain`).
+function dosValueChain(values) {
+  if (!values.length) throw new Error('dosValueChain: the routine logged no value.');
+  const entries = [];
+  let running = values[0].value;
+  for (const entry of values.slice(1)) {
+    if (entry.value === running) continue;
+    entries.push({ site: entry.site, stack: entry.stack, calls: entry.calls, from: running,
+      to: entry.value });
+    running = entry.value;
+  }
+  return { base: values[0].value, baseLabel: 'Record value', entries, result: running,
+    resultLabel: 'Figure the roll used' };
+}
+
+// The resistance chains of one run of a routine, one per `Combat_Effective_Resistance` call, in
+// call order.
+function dosResistanceChains(values) {
+  const groups = new Map();
+  for (const entry of values) {
+    if (entry.quantity !== 'resistance') continue;
+    const depth = entry.stack.lastIndexOf('Combat_Effective_Resistance');
+    const call = entry.calls[depth];
+    if (!groups.has(call)) groups.set(call, []);
+    groups.get(call).push(entry);
+  }
+  return [...groups.values()].map(dosValueChain);
+}
+
+// One `BU_ProcessAttack` call, with its chains when `trace`: the defense chain on the call, and
+// each roll's resistance chain on the roll. The rolls are listed in the order the routine makes
+// their resistance queries: the gaze kills, the rider blocks, then Poison.
+function dosAttackCall(g, trace, attacker, defender, attack_mode, counterattack) {
+  const { value: call, values } = portCollectValues(trace, () => BU_ProcessAttack(g, attacker,
+    g.BATTLE_UNIT[attacker].Cur_Figures, defender, attack_mode, counterattack, DOS_CLICK_SPFX));
+  const rolls = [...(call.gazeKills || []), ...(call.riders || []),
+    ...(call.poison ? [call.poison] : [])];
+  for (const roll of rolls) roll.realm = DOS_REALM_NAMES[roll.magic_realm];
+  if (trace) {
+    const chains = dosResistanceChains(values);
+    if (chains.length !== rolls.length) {
+      throw new Error(`dosAttackCall: the call made ${chains.length} resistance queries for `
+        + `${rolls.length} rolls.`);
+    }
+    rolls.forEach((roll, k) => {
+      if (chains[k].result !== roll.resistance) {
+        throw new Error(`dosAttackCall: a ${roll.key || 'Poison'} chain ends on `
+          + `${chains[k].result}, and the roll used ${roll.resistance}.`);
+      }
+      roll.chain = { quantity: 'resistance', realm: roll.realm, chain: chains[k] };
+    });
+    const defense = values.filter(entry => entry.quantity === 'defense');
+    if (defense.length) {
+      const chain = dosValueChain(defense);
+      if (chain.result !== call.defense_special) {
+        throw new Error(`dosAttackCall: the defense chain ends on ${chain.result}, and the call `
+          + `used ${call.defense_special}.`);
+      }
+      call.defenseChain = { quantity: 'defense', realm: null, chain };
     }
   }
-  const fantastic = !!(bu.Abilities & UA_FANTASTIC);
-  const templateId = unit.type < dosShippedUnitTypeRows(g.version).length ? unit.type : null;
-  const unitType = dosUnitTypeToken(bu);
-  const damage = unit.Damage;
-  const abilities = {
-    baseRace: DOS_RACE_NAMES[row.race],
-    baseFantastic: !!(row.Abilities & UA_FANTASTIC),
-    liveRace: DOS_RACE_NAMES[bu.race],
-    liveFantastic: fantastic,
-    unitType,
+  return call;
+}
+
+function dosFearCheck(g, trace, source, target) {
+  const { value: fear, values } = portCollectValues(trace, () => BU_CauseFear(g, source, target));
+  if (fear.roll) {
+    fear.roll.realm = DOS_REALM_NAMES[fear.roll.magic_realm];
+    if (trace) {
+      const [chain] = dosResistanceChains(values);
+      fear.roll.chain = { quantity: 'resistance', realm: fear.roll.realm, chain };
+    }
+  }
+  return fear;
+}
+
+// The damage a battle record holds, and a check that its figure count and front-figure damage
+// say the same: the combat readers take the unit's remaining hit points from the one total.
+function dosBattleDamage(bu) {
+  const total = bu.damage.reduce((sum, kind) => sum + (kind & 0xFF), 0);
+  if ((bu.Max_Figures - bu.Cur_Figures) * bu.hits + bu.front_figure_damage !== total
+      || bu.Extra_Hits !== 0) {
+    throw new Error(`dosBattleDamage: the record holds damage ${total} beside ${bu.Cur_Figures} of `
+      + `${bu.Max_Figures} figures, ${bu.front_figure_damage} front-figure damage and `
+      + `${bu.Extra_Hits} extra hits; the readers take one total.`);
+  }
+  return total;
+}
+
+// Both published views at the click: each side's records and the attack calls it makes.
+function dosCombatUnitViews(run) {
+  const { g, click } = run;
+  const trace = run.traced;
+  const A = DOS_CLICK_BATTLE_UNIT.a;
+  const B = DOS_CLICK_BATTLE_UNIT.b;
+  const calls = { a: {}, b: {} };
+  const fear = { a: null, b: null };
+  if (click.ranged) {
+    calls.a.ranged = dosAttackCall(g, trace, A, B, am_Ranged, BU_PA_OWN_ATTACK);
+  } else {
+    if (g.BATTLE_UNIT[A].ranged_type >= RAT_THROWN) {
+      calls.a.shared = dosAttackCall(g, trace, A, B, am_ThrownOrBreath, BU_PA_OWN_ATTACK);
+    }
+    if (!(g.BATTLE_UNIT[B].Combat_Effects & BUE_BLACK_SLEEP)
+        && g.BATTLE_UNIT[B].ranged_type >= RAT_STONING_GAZE) {
+      calls.b.shared = dosAttackCall(g, trace, B, A, am_ThrownOrBreath, BU_PA_COUNTERATTACK);
+    }
+    calls.a.melee = dosAttackCall(g, trace, A, B, am_Melee, BU_PA_OWN_ATTACK);
+    calls.b.melee = dosAttackCall(g, trace, B, A, am_Melee, BU_PA_COUNTERATTACK);
+    fear.a = dosFearCheck(g, trace, A, B);
+    fear.b = dosFearCheck(g, trace, B, A);
+  }
+  const view = side => {
+    const idx = DOS_CLICK_BATTLE_UNIT[side];
+    const bu = g.BATTLE_UNIT[idx];
+    const unit = g._UNITS[bu.unit_idx];
+    const row = g.unit_types[unit.type];
+    const token = dosRangedTypeToken(bu.ranged_type);
+    const cls = RAT_CLASS(bu.ranged_type);
+    const damage = dosBattleDamage(bu);
+    return {
+      figs: bu.Max_Figures,
+      atk: bu.melee,
+      rtb: bu.ranged_type === RAT_NONE ? 0 : bu.ranged,
+      def: bu.defense,
+      res: bu.resist,
+      hp: bu.hits,
+      rangedType: bu.ranged_type !== RAT_NONE && cls >= RAT_CLASS_BOULDER && cls <= RAT_CLASS_MAGIC
+        ? token : 'none',
+      thrownType: bu.ranged_type >= RAT_THROWN && bu.ranged_type <= RAT_LIGHTNING_BREATH
+        ? token : 'none',
+      unitType: dosUnitTypeToken(bu),
+      isHero: false,
+      unittype: unit.type < dosShippedUnitTypeRows(g.version).length ? unit.type : null,
+      dmg: damage,
+      totalDamage: damage,
+      irrecoverableDamage: bu.damage[DMG_IRREVERSIBLE] & 0xFF,
+      undeadDamage: bu.damage[DMG_UNDEATH] & 0xFF,
+      baseBonusHp: 0,
+      // What combat resolution reads of the engine for this side: the attack calls it makes and
+      // the tests `BU_AttackTarget` itself makes on the records (`combat.c`:4221).
+      dos: {
+        calls: calls[side],
+        fear: fear[side],
+        firstStrike: !!(bu.attack_attributes & ATT_FIRST_STRIKE),        // 131:0x9968E
+        negateFirstStrike: !!(bu.Abilities & UA_NEGATE_FIRST_STRIKE),    // 131:0x996A9
+        haste: !!(bu.Combat_Effects & BUE_HASTE),                        // 131:0x99364, 0x99862
+        blackSleep: !!(bu.Combat_Effects & BUE_BLACK_SLEEP),             // 131:0x9975E
+        // `BU_AttackTarget`'s ranged refusal: 1.31 tests the attacker's `ranged` (131:0x99316).
+        rangedRefused: bu.ranged <= 0,
+        invisible: !!((dosMergedEnchantments(g, bu) & UE_INVISIBILITY)
+          || (bu.Abilities & UA_INVISIBILITY)),
+        illusionImmune: !!(bu.Attribs_1 & USA_IMMUNITY_ILLUSION),
+      },
+      modifierTraces: dosStatChains(run, bu, row),
+    };
   };
-  for (const [key, [field, bit]] of Object.entries(DOS_PUBLISHED_ABILITY_BITS)) {
-    if (bu[field] & bit) abilities[key] = true;
-  }
-  // Invisibility: the merged enchantments' bit or the type's (`combat.c` 131:0x99C89..0x99CAD).
-  const enchantments = (unit.enchantments | bu.item_enchantments | bu.enchantments) >>> 0;
-  if ((enchantments & UE_INVISIBILITY) || (bu.Abilities & UA_INVISIBILITY)) {
-    abilities.invisibility = true;
-  }
-  if (unit.mutations & UM_UNDEAD) abilities.undead = true;
-  // The gazes select their kill loops by type and read their modifier off the shared byte.
-  Object.assign(abilities, dosGazeAbilityValues(slotToken, bu.Spec_Att_Attrib));
-  if (doomGaze) abilities.doomGaze = bu.ranged;
-  // `Weapon_Plus1` is the attack's magic-weapon test (`Battle_Unit_Attack_Immunities`, `combat.c`
-  // 131:0x99249, 0x99266): a weapon quality above normal, and every other grant, set it.
-  const quality = unit.mutations & UM_WEAPON_QUALITY_MASK;
-  const weapon = bu.Weapon_Plus1 === 0 ? 'normal' : (quality > 0 ? DOS_WEAPON_TOKENS[quality] : 'magic');
+  return { a: view('a'), b: view('b') };
+}
+
+// The damage each side's battle record holds at the click.
+function dosClickDamage(run) {
   return {
-    figs: bu.Max_Figures,
-    atk: bu.melee,
-    rtb: bu.ranged_type === RAT_NONE ? 0 : bu.ranged,
-    def: bu.defense,
-    displayDef: bu.defense,
-    res: bu.resist,
-    hp: bu.hits,
-    baseAtk: row.Melee, baseRtb: row.Ranged, baseDef: row.Defense, baseRes: row.Resist,
-    baseHP: row.Hits,
-    effectiveGazeRanged: gazeRanged ? bu.ranged : 0,
-    effectiveDoomGaze: doomGaze ? bu.ranged : 0,
-    baseGazeRanged: gazeRanged ? row.Ranged : 0,
-    baseDoomGaze: doomGaze ? row.Ranged : 0,
-    rtbDistPenalty: -10 * distancePenalty,
-    // 30% plus 10% per stored increment: `CMB_AttackRoll` succeeds on a d10 of at least
-    // 8 - to_hit (`combat.c` 131:0x98F84), `CMB_DefenseRoll` blocks on one of at least
-    // 8 - to_block (131:0x98FB5..0x98FBA).
-    toHitMelee: (30 + 10 * (bu.tohit + bu.melee_tohit)) / 100,
-    toHitRtb: (30 + 10 * (bu.tohit + bu.ranged_tohit - distancePenalty)) / 100,
-    toHitImmolation: 0.3,
-    toBlock: Math.max(0, Math.min(1, (30 + 10 * bu.toblock) / 100)),
-    weapon,
-    unitType,
-    isHero: false,
-    generic: false,
-    encMagic: false,
-    encMagicIndependentOfMaterial: false,
-    baseDeathImmunity: !!(row.Attribs_1 & USA_IMMUNITY_DEATH),
-    unittype: templateId,
-    herotype: null,
-    dmg: damage,
-    totalDamage: damage,
-    irrecoverableDamage: 0,
-    undeadDamage: 0,
-    baseBonusHp: 0,
-    noHealing: false,
-    raceNoHeal: false,
-    rangedType: conventional ? slotToken : 'none',
-    thrownType: thrownOrBreath ? slotToken : 'none',
-    cityWallBonus: 0,
-    abilities,
-    dosRiderRecord: {
-      attack_attributes: bu.attack_attributes,
-      Spec_Att_Attrib: bu.Spec_Att_Attrib,
-      Poison_Strength: bu.Poison_Strength,
-    },
-    marionette: null,
-    modifierTraces: dosStatChains(run, bu, row),
+    a: dosBattleDamage(run.g.BATTLE_UNIT[DOS_CLICK_BATTLE_UNIT.a]),
+    b: dosBattleDamage(run.g.BATTLE_UNIT[DOS_CLICK_BATTLE_UNIT.b]),
   };
 }
 
 // The click from card states to both published views: `{ supported: false, unsupported }` or
 // `{ supported: true, a, b, run }`. Every version enters here; a version with no support table
 // is unsupported whole (`dosTranslateClick`).
+//
+// The card states the damage at the click, and the engine's preparation passes can heal before
+// it (a regenerating unit, `Battle_Unit_Heal` at 131:0x6CB4D). So the combat is run from a
+// pre-combat damage, and a side whose record reaches the click holding less than its card states
+// is run again from that much more, until the engine's own passes leave each record at the
+// card's value. A side the passes do not heal is run once, from the card's value.
+const DOS_PRE_COMBAT_DAMAGE_RUNS = 8;
 function portResolveCards(stateA, stateB, globals, options = {}) {
-  const translation = dosTranslateClick(stateA, stateB, globals);
-  if (!translation.supported) return translation;
-  const run = dosRunClick(translation, options);
-  return {
-    supported: true,
-    run,
-    a: dosCombatUnitView(run, 'a', translation),
-    b: dosCombatUnitView(run, 'b', translation),
-  };
+  let preCombat = {};
+  for (let attempt = 0; attempt < DOS_PRE_COMBAT_DAMAGE_RUNS; attempt++) {
+    const translation = dosTranslateClick(stateA, stateB, globals, preCombat);
+    if (!translation.supported) return translation;
+    const run = dosRunClick(translation, options);
+    const at = dosClickDamage(run);
+    const wanted = translation.clickDamage;
+    if (at.a === wanted.a && at.b === wanted.b) {
+      // A unit loads with `Max_Figures - Damage / hits` figures (131:0x8ECD4); one that would
+      // load with none has no `_UNITS` row to be loaded from.
+      const reasons = [];
+      for (const side of ['a', 'b']) {
+        const bu = run.g.BATTLE_UNIT[DOS_CLICK_BATTLE_UNIT[side]];
+        const before = preCombat[side] === undefined ? wanted[side] : preCombat[side];
+        if (Math.trunc(before / bu.hits) >= bu.Max_Figures) {
+          reasons.push(`${side === 'a' ? 'Attacker' : 'Defender'}: Damage Taken ${wanted[side]} `
+            + (before === wanted[side] ? 'leaves no figure standing'
+              : `at the click needs ${before} before the combat, which leaves no figure standing `
+                + 'when the combat loads'));
+        }
+      }
+      if (reasons.length) return { supported: false, unsupported: reasons };
+      return { supported: true, run, ...dosCombatUnitViews(run) };
+    }
+    preCombat = { ...preCombat };
+    for (const side of ['a', 'b']) {
+      const from = preCombat[side] === undefined ? wanted[side] : preCombat[side];
+      if (at[side] > wanted[side]) {
+        throw new Error(`portResolveCards: side ${side} reaches the click holding ${at[side]} `
+          + `damage from ${from} before the combat, more than the ${wanted[side]} its card `
+          + 'states.');
+      }
+      preCombat[side] = from + (wanted[side] - at[side]);
+    }
+  }
+  throw new Error(`portResolveCards: no pre-combat damage within ${DOS_PRE_COMBAT_DAMAGE_RUNS} `
+    + 'runs leaves the records at the damage the cards state.');
 }

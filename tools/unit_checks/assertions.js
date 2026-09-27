@@ -207,10 +207,10 @@ function assertSameKeyList(actual, expected, message) {
   }
 }
 
-// A published unit record as `resolveCombat` reads it, stated directly. The engine port
-// publishes this shape for a DOS click (`dosCombatUnitView`, `Calculator/dos_run.js`); a check of
-// the combat readers states the fields its reader reads and takes a plain unit's values for the
-// rest. A modern unit adds `modernAttacks` (and whatever else its reader reads) in `fields`.
+// A published unit record as the modern combat readers read it, stated directly: a check states
+// the fields its reader reads and takes a plain unit's values for the rest. A modern unit adds
+// `modernAttacks` (and whatever else its reader reads) in `fields`. A DOS unit is published by
+// the engine port instead (`portClick131`), because its readers read the attack calls.
 function publishedUnit(fields = {}) {
   return {
     figs: 1, atk: 0, rtb: 0, def: 0, displayDef: 0, res: 0, hp: 1,
@@ -225,6 +225,54 @@ function publishedUnit(fields = {}) {
   };
 }
 
+// A MoM 1.31 click through the engine port, from compact card fields. Each side is a custom card
+// (`presetDefaultCardState`) with the stated fields over it: numbers as the card's text fields,
+// `abilities` as control values, `dosSpecial` as the special block and `identity` over the
+// card's identity. The click is traced, as the card runs it, so the rider chains are published.
+function portCard131(ctx, prefix, fields = {}) {
+  const state = evalInContext(ctx,
+    `presetDefaultCardState(${JSON.stringify(prefix)}, 'mom_1.31')`);
+  const { abilities, dosSpecial, identity, ...rest } = fields;
+  const card = { ...state, prefix };
+  for (const [key, value] of Object.entries(rest)) card[key] = String(value);
+  card.abilities = { ...state.abilities, ...(abilities || {}) };
+  if (dosSpecial) {
+    card.dosSpecial = { magnitude: dosSpecial.magnitude || 0,
+      flags: { ...state.dosSpecial.flags, ...(dosSpecial.flags || {}) } };
+  }
+  if (identity) card.identity = { ...state.identity, ...identity };
+  return card;
+}
+
+function portGlobals131(overrides = {}) {
+  return {
+    version: 'mom_1.31', nodeAura: 'none', wallOfFire: false, trueLight: false, darkness: false,
+    chaosSurge: '0', rangedCheck: false, rangedDist: '1', warpReality: false,
+    chaosConjunction: false, hurricane: false, poxHost: false, blazingEyes: '0',
+    perSide: { a: { eternalNight: false, eyeOfHeaven: false },
+      b: { eternalNight: false, eyeOfHeaven: false } },
+    ...overrides,
+  };
+}
+
+function portClick131(ctx, aFields, bFields, globals = {}) {
+  const click = ctx.portResolveCards(portCard131(ctx, 'a', aFields), portCard131(ctx, 'b', bFields),
+    portGlobals131(globals), { trace: true });
+  if (!click.supported) {
+    throw new Error(`portClick131: the port does not execute the click: ${click.unsupported.join('; ')}`);
+  }
+  return click;
+}
+
+// `resolveCombat` over a `portClick131` click, as the card calls it.
+function portResolve131(ctx, aFields, bFields, opts = {}) {
+  const isRanged = !!opts.isRanged;
+  const click = portClick131(ctx, aFields, bFields,
+    { rangedCheck: isRanged, rangedDist: String(opts.distance || 1) });
+  return ctx.resolveCombat(click.a, click.b,
+    { version: 'mom_1.31', isRanged, wallOfFire: false, riderChains: opts.riderChains !== false });
+}
+
 // A primitive export would freeze at zero, so the total is read through a function.
 function assertionTotal() {
   return assertionCount;
@@ -235,5 +283,5 @@ module.exports = {
   assert, assertArrayContains, assertClose, assertCloseToPrecision, assertDeepEqual,
   assertDistSumsToOne, assertEqual, assertionTotal, assertIs, assertLength, assertNoConsoleErrors,
   assertNotDeepEqual, assertSameKeyList, assertStrictArrayEqual, assertStringContains,
-  evalInContext, publishedUnit,
+  evalInContext, portCard131, portClick131, portGlobals131, portResolve131, publishedUnit,
 };

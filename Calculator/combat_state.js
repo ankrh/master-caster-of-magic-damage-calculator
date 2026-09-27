@@ -257,11 +257,6 @@ function jointCombatHealingStateMeans(joint, side, unit, meanDamageTaken = 0) {
 const COMBAT_CATEGORY_KEYS = ['regularDamage', 'undeadDamage', 'irreversibleDamage',
   'extraHits', 'healedDamage'];
 
-// The four whose value is certainly zero when nothing books to them. `regularDamage` is not among
-// them and never takes the deterministic default alone.
-const COMBAT_CATEGORY_ZERO_DEFAULT_KEYS = COMBAT_CATEGORY_KEYS.filter(
-  key => key !== 'regularDamage');
-
 // The same distribution with every outcome moved up by a fixed whole number of points. Used for the
 // one quantity whose untracked default is not zero.
 function shiftDistBy(dist, offset, where) {

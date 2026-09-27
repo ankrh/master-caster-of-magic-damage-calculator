@@ -45,11 +45,7 @@ function getBlurChance(defAbilities, atkAbilities, version, modernTacticalDefend
   }
   if (!blurChance) return 0;
 
-  if (isMoM131Version(version)) {
-    if (defAbilities && defAbilities.illusionImmunity) return 0;
-  } else {
-    if (atkAbilities && atkAbilities.illusionImmunity) return 0;
-  }
+  if (atkAbilities && atkAbilities.illusionImmunity) return 0;
   return blurChance;
 }
 
@@ -367,16 +363,6 @@ const DOS_RESISTANCE_WRITES = {
 // exclusivity are carried as context constants below, in the shape
 // `blessBonus` already takes in the Caster.exe lists.
 const DOS_RESISTANCE_STEPS = Object.freeze({
-  'mom_1.31': [
-    DOS_RESISTANCE_WRITES.base,
-    DOS_RESISTANCE_WRITES.charmed,
-    DOS_RESISTANCE_WRITES.magicImmunity,
-    DOS_RESISTANCE_WRITES.righteousness,
-    DOS_RESISTANCE_WRITES.elementalArmor,
-    DOS_RESISTANCE_WRITES.resistElements,
-    DOS_RESISTANCE_WRITES.bless,
-    DOS_RESISTANCE_WRITES.resistMagic,
-  ],
   'mom_cp_1.60.00': [
     DOS_RESISTANCE_WRITES.base,
     DOS_RESISTANCE_WRITES.charmed,
@@ -753,7 +739,7 @@ function computeCasterDefenseProfile(target, attacker, version, chains = null) {
   };
 }
 
-// --- Attack-specific defense sequence (WIZARDS.EXE: MoM 1.31, CP 1.60, CoM 1) ---
+// --- Attack-specific defense sequence (WIZARDS.EXE: CP 1.60, CoM 1) ---
 //
 // `Battle_Unit_Defense_Special`, transcribed as ordered steps in the same shape as
 // `EFFECTIVE_DEFENSE_STEPS`. The routine carries two values at once: a running `defense`, and
@@ -761,10 +747,9 @@ function computeCasterDefenseProfile(target, attacker, version, chains = null) {
 // the engine recognises writes that marker rather than a number, which is why the whole family
 // collapses to one constant — 50 in the MoM builds, 100 in CoM 1.
 //
-// The marker is what makes MoM 1.31's Weapon-Immunity-overwrites-Missile-Immunity bug an
-// ordering fact rather than a special case: 1.31 sets the blanket marker before the Weapon
-// Immunity one (131:0x9A66E then 0x9A68C), so Weapon Immunity wins; CP 1.60 and CoM 1 set them
-// the other way round (160:0x9A66B then 0x9A68C), so the blanket value wins.
+// The marker order is where the builds differ: CP 1.60 and CoM 1 set the Weapon Immunity marker
+// before the blanket one (160:0x9A66B then 0x9A68C), so the blanket value wins over Weapon
+// Immunity.
 //
 // What each incoming attack sets is not decided here: `dosDefenseForAttack` below builds the
 // per-attack descriptor, exactly as `computeCasterDefenseForAttack` does for Caster.exe.
@@ -847,25 +832,10 @@ const DOS_DEFENSE_WRITES = {
     u => u.defenseSpecial === DOS_DEFENSE_FULL),
 };
 
-// One ordered list per engine, written out in full. MoM 1.31 differs from the other two in the
-// order of the two marker writes; CoM 1 differs in the elemental block, in how the Weapon
-// Immunity marker is cashed in, and in having no Righteousness step at all.
+// One ordered list per engine, written out in full. CoM 1 differs from CP 1.60 in the elemental
+// block, in how the Weapon Immunity marker is cashed in, and in having no Righteousness step at
+// all. MoM 1.31 has no list here: its readers read the ported routine (`dos_attack.js`).
 const DOS_DEFENSE_STEPS = Object.freeze({
-  'mom_1.31': [
-    DOS_DEFENSE_WRITES.base,
-    DOS_DEFENSE_WRITES.illusion,
-    DOS_DEFENSE_WRITES.largeShield,
-    DOS_DEFENSE_WRITES.immunityMask,
-    DOS_DEFENSE_WRITES.weaponImmunityMark,
-    DOS_DEFENSE_WRITES.magicImmunity,
-    DOS_DEFENSE_WRITES.bless,
-    DOS_DEFENSE_WRITES.righteousness,
-    DOS_DEFENSE_WRITES.elementalArmor,
-    DOS_DEFENSE_WRITES.resistElements,
-    DOS_DEFENSE_WRITES.armorPiercing,
-    DOS_DEFENSE_WRITES.weaponImmunityFloor,
-    DOS_DEFENSE_WRITES.defenseSpecial,
-  ],
   'mom_cp_1.60.00': [
     DOS_DEFENSE_WRITES.base,
     DOS_DEFENSE_WRITES.illusion,
@@ -962,7 +932,7 @@ function dosDefenseForAttack(target, attacker, version, attackType,
   const aBlazingMarch = blazingMarchMagicWeaponForUnit(attacker.abilities, version);
   const aEldritch = eldritchWeaponActiveForUnit(attacker.abilities, version);
   const wi = weapon => weaponImmunityApplies(
-    target.abilities, weapon, attacker.unitType, version, attacker.generic);
+    target.abilities, weapon, attacker.unitType, version);
 
   let attack;
   if (attackType === 'melee') {
@@ -1011,8 +981,7 @@ function dosDefenseForAttack(target, attacker, version, attackType,
       fireAttack: isFire,
       magicImmunityEligible: (isFire || isLightning) && !isCoM1,
       righteousnessEligible: isFire || isLightning,
-      // MoM 1.31's mask cannot set the Weapon bit for Thrown at all.
-      weaponImmunityEligible: isThrown && !isMoM131Version(version) && wi(attacker.weapon),
+      weaponImmunityEligible: isThrown && wi(attacker.weapon),
     };
   } else if (attackType === 'gaze') {
     attack = {

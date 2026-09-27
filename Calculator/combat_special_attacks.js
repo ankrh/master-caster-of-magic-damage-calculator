@@ -298,24 +298,6 @@ function dosSpecialIsActive(version) {
   return isDOSVersion(version);
 }
 
-// The gazes read the shared byte through the shared `ranged_type`: 103 runs the stoning kill
-// loop, 105 the death loop, and 104 runs both — which is why a unit with two gazes is
-// necessarily 104, and why the two share one modifier. Selecting a non-gaze type therefore
-// removes the gaze outright; the record cannot hold both.
-// PROVENANCE[dosGazeTypeContention]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:23:ba289a70c76622d0c1837f6e | Reference docs/DOS reconstructed/combat.c@span:23:d3690441e61c73a51c7266fd
-function dosGazeAbilityValues(rangedType, magnitude) {
-  const mag = Math.abs(magnitude || 0);
-  const stoning = rangedType === 'gaze_stoning' || rangedType === 'gaze_multiple';
-  const death = rangedType === 'gaze_death' || rangedType === 'gaze_multiple';
-  return {
-    stoningGaze: stoning ? -mag : null,
-    deathGaze: death ? -mag : null,
-    // Doom damage is the shared *strength* slot, not the byte — the engine reads it from
-    // there for type 104 — so the ability value contributes nothing in the DOS versions.
-    doomGaze: 0,
-  };
-}
-
 // --- Gaze realm ---
 // A gaze's damage realm is a property of the single `ranged_type` field, not of the
 // attacker's own realm. MoM 1.31 classifies 103 Stoning Gaze -> Nature, 104 Multi/Doom
@@ -324,9 +306,9 @@ function dosGazeAbilityValues(rangedType, magnitude) {
 // and the death loop on 104 or 105, a unit carrying *both* gazes is necessarily type 104 —
 // which is also what gives Doom Gaze its automatic damage.
 //
-// In the DOS versions the flags below are themselves derived from `ranged_type` (see
-// `dosGazeAbilityValues`), so this reads the type through them rather than treating them as
-// independent inputs: stoning-only is 103, death-only 105, both 104. CoM2 and Warlord keep
+// In the DOS versions the flags below stand for the `ranged_type`, so this reads the type through
+// them rather than treating them as independent inputs: stoning-only is 103, death-only 105, both
+// 104. CoM2 and Warlord keep
 // genuinely independent gaze fields, which is why the inference stays flag-shaped here.
 function gazeRealm(atkAbilities) {
   const stoning = abilDefined(atkAbilities, 'stoningGaze');
@@ -645,36 +627,13 @@ function lifeStealEffective(defRes, defAbilities, modifier) {
   return modifier;
 }
 
-// Whether one selected attack call reaches its touch-rider dispatcher.
-//
-// DOS `BU_ProcessAttack` aborts a call whose *live* strength is 0 just before the dispatcher.
-// MoM 1.31 keeps that abort; CP 1.60 and CoM 1 overwrite its conditional jump with `EB 03`, an
-// unconditional jump past it, so an already-admitted call still dispatches riders at 0 strength.
-//
-// `Caster.exe` tests no strength at all, base or calculated. `ApplyAttack` leaves early only on
-// `figs <= 0` ($005B19D9), and each of its six rider blocks is gated on the attack type, the
-// attacker's rider flags and the defender's immunities alone ($005B2994..$005B2E6F). The
-// per-channel test the modern engine does make lives in the caller and reads the *calculated*
-// value: `PerformMeleeAttack` issues its melee calls unconditionally and gates Thrown and Breath
-// on `Units[au].thrown|firebreath|lightningbreath > 0`, while `PerformRangedAttack` gates only on
-// `ammo > 0`. The calculator carries that channel gate where the engine does — at phase admission,
-// in `modernAttackChannels` (`combat_phases.js`) — so the modern arm here is unconditional, and no
-// arm reads the card's base value.
-// STAT-FORMULA[touchDispatcherAdmission]
-// PROVENANCE[touchDispatcherAdmission]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/combat.c@span:21:cab055592de9a7dcacc5683e | Reference docs/Caster binary/Combat.ApplyAttack.pas@span:12:925a0ecea8452d215c0226e1 | Reference docs/Caster binary/Combat.ApplyAttack.pas@span:27:136dbc9a5a7d34e8fd32dfda | Reference docs/Caster binary/Combat.PerformAttacks.pas@span:36:da1652787ca5b24382ba9800
-function touchAttackFires(effectiveAtk, version) {
-  return isMoM131Version(version) ? effectiveAtk > 0 : true;
-}
-
 // Check whether a gaze attack fires for a given unit.
 // Stoning/Death Gaze are attached to the hidden gaze ranged component (or, for Chaos Spawn,
-// the Doom Gaze) and fire only while that hidden attack strength is > 0. In MoM (1.31 and
-// 1.60) the hidden attack must be present; in later versions (CoM+) gaze always fires.
-// Same effective-vs-base split as touch delivery: MoM 1.31 uses *effective* hidden strength
-// (the v1.31 bug suppresses gaze when reduced to 0); MoM 1.60 uses *base* hidden strength
-// (so reducing the effective value to 0, e.g. via Black Prayer, no longer disables the gaze).
+// the Doom Gaze). In MoM 1.60 the hidden attack must be present, by its *base* strength (so
+// reducing the effective value to 0, e.g. via Black Prayer, does not disable the gaze); in the
+// later versions (CoM+) gaze always fires. A MoM 1.31 gaze is its attack call
+// (`dosClickContext`, `combat_phases.js`).
 function gazeAttackFires(effectiveGazeRanged, effectiveDoomGaze, baseGazeRanged, baseDoomGaze, version) {
-  if (isMoM131Version(version)) return effectiveGazeRanged > 0 || effectiveDoomGaze > 0;
   if (isMoMCPVersion(version)) return (baseGazeRanged || 0) > 0 || (baseDoomGaze || 0) > 0;
   return true;
 }
@@ -744,16 +703,12 @@ function modernAttackIsMagic(attacker, defAbilities, magicranged) {
 // is its own ordered step: `dosEffectiveDefense:weaponImmunityFloor` (MoM, raise to 10),
 // `dosEffectiveDefense:weaponImmunityBonus` (CoM 1, +8) and `effectiveDefense:weaponImmunity`
 // (CoM2 +8, Warlord +10).
-// v1.31 bug: Generic units (Trireme, Galley, Warship, Catapult) bypass WI regardless of attack type.
-function weaponImmunityApplies(defAbilities, atkWeapon, atkUnitType, version, atkGeneric) {
+function weaponImmunityApplies(defAbilities, atkWeapon, atkUnitType, version) {
   if (!hasWeaponImmunityEffect(defAbilities, version)) return false;
   // Ruler of Underworld preserves Weapon Immunity against magical/mithril/adamantium
   // weapons, but still only against normal-unit attacks.
   if (atkWeapon !== 'normal' && !rulerOfUnderworldActiveForUnit(defAbilities, version)) return false;
   if (!isNormalUnitType(atkUnitType)) return false;
-  // MoM 1.31 marks generic hulls as having a magical weapon, so they never set
-  // the attack-side Weapon Immunity flag.
-  if (isMoM131Version(version) && atkGeneric) return false;
   return true;
 }
 
@@ -798,11 +753,11 @@ function immolationStr(version, chaosConjunction = false) {
 // ($005B24D8..$005B253A, `Reference docs/Caster binary/Combat.ApplyAttack.pas`), so the modern
 // Thrown, Breath, Ranged and Gaze calls all skip it. DOS `BU_ProcessAttack` makes no attack-type
 // test: melee, thrown, breath and gaze all carry Immolation in every build, and ranged carries it
-// only in MoM 1.31, the 1.50 patch having removed it there.
-// Reaching the melee call is a separate question, owned by `touchAttackFires` above.
+// only in MoM 1.31, the 1.50 patch having removed it there. A MoM 1.31 click's Immolation is its
+// attack call's, which the port does not execute yet (`BU_ProcessAttack`, `dos_attack.js`).
 function immolationFiresInPhase(version, phase) {
   if (isModernVersion(version)) return phase === 'melee';
-  return phase !== 'ranged' || isMoM131Version(version);
+  return phase !== 'ranged';
 }
 
 // --- Wall of Fire ---

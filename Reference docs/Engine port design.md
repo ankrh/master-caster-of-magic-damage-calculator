@@ -61,7 +61,7 @@ CB:52-286). The port keeps one JS table per record family. Resolve these before 
 | combat unit-enchantment writer (class 1/15) | CB:7522 (F272.3-source, P1.3) | reconstructed for Holy Weapon and the elemental records | Writes B. The MoM continuation rebuilds the target ([P1.1](DOS%20reconstructed/P1.1.evidence.md)) |
 | combat enchantments (Prayer, High Prayer, Black Prayer, Metal Fires, True Light, Darkness, Warp Reality, Mass Invisibility, Blur) | readers at UC:3425-3530, UC:3681-3730 and [MoM binary analysis](MoM%20binary%20analysis.md):1808-1830 | store and continuation not located (G2) | Outside the support table until G2 (D2) |
 | Animate Dead, Raise Dead | — | not located (TASKS C05.b.D, C05.d.D) | Blocked |
-| attack routines | `BU_AttackTarget` CB:4208, `BU_ProcessAttack` CB:4624, `Battle_Unit_Defense_Special` CB:2828, `Combat_Effective_Resistance` CB:2572, `Battle_Unit_Attack_Immunities` CB:2648, `Battle_Unit_Attack_Magic_Realm` CB:2701, `BU_CauseFear` CB:2787, `Check_Wall_Of_Fire_Attack` CB:3066, `BU_ApplyDamage` CB:3296, `Battle_Unit_Heal` CB:3438 | reconstructed (R6.2*) | §2 |
+| attack routines | `BU_AttackTarget` CB:4208, `BU_ProcessAttack` CB:4624, `Battle_Unit_Defense_Special` CB:2828, `Combat_Effective_Resistance` CB:2572, `Battle_Unit_Attack_Immunities` CB:2648, `Battle_Unit_Attack_Magic_Realm` CB:2701, `BU_CauseFear` CB:2787, `Check_Wall_Of_Fire_Attack` CB:3066, `BU_ApplyDamage` CB:3296, `Battle_Unit_Heal` CB:3438 | reconstructed (R6.2*). Ported, 1.31 arm (`dos_attack.js`): the helpers, `BU_CauseFear` and `BU_ProcessAttack` up to their rolls, and `Battle_Unit_Heal`. `BU_AttackTarget` is combat resolution's sequence; the Immolation spell call, `Check_Wall_Of_Fire_Attack` and `BU_ApplyDamage` are not ported | §2 |
 | hero routines | UC:1217, UC:1382, UC:1477, UC:3067 | reconstructed | Ported with the hero rows, last |
 
 ### Gaps for Method B
@@ -130,9 +130,9 @@ All modules are `data-scope="core"` plain scripts at the top level of `Calculato
   bonus/penalty display.
 - **Request order.** The assumed order within immunities, buffs and debuffs is the request list
   (`DOS_REQUEST_ORDER`, `dos_translate.js`).
-- **`steps.js` stays, trimmed.** The kept combat readers run their attack-specific sequences on
-  its step runner and read its version scopes. What remains is that runner and those scopes; it
-  goes when the readers read the ported attack routines (F408).
+- **`steps.js` stays, trimmed.** The CP 1.60, CoM 1 and modern combat readers run their
+  attack-specific sequences on its step runner and read its version scopes; the 1.31 readers read
+  the ported attack routines. It goes when the last of those versions' readers does.
 
 **Where combat resolution reads the records.** The port publishes each side's `_UNITS` row, its
 `BATTLE_UNIT` and the combat globals as they stand at the click. Combat resolution keeps its
@@ -150,9 +150,12 @@ Every per-unit fact it uses comes from the ported attack routines, called on the
 - Wall of Fire (CB:3066).
 
 The engine's random loops are replaced by distributions: `CMB_AttackRoll` (CB:2498),
-`CMB_DefenseRoll` (CB:2520), the resistance rolls and the Blur loop. A rebuild the engine makes
-inside an attack runs in each joint-state cell that reaches it:
-`Battle_Unit_Heal` → `BU_Construct` + battlefield pass (CB:3653-3659).
+`CMB_DefenseRoll` (CB:2520), the resistance rolls and the Blur loop. The 1.31 port publishes, per
+attack call the click makes, `BU_ProcessAttack` run up to its rolls: what each roll is made with,
+and a chain for each defense and resistance (`dosCombatUnitViews`, `dos_run.js`). A rebuild the
+engine makes inside an attack runs in each joint-state cell that reaches it:
+`Battle_Unit_Heal` → `BU_Construct` + battlefield pass (CB:3653-3659). The Life Steal heal does
+not run it yet: the joint cells carry a transcription of its damage arithmetic.
 
 **Measured old read surface.** These counts are `grep` totals over the seven
 `Calculator/combat*.js` files.
@@ -262,7 +265,7 @@ unit filters iterate `_UNITS[].type`.
 | City walls | Three facts: `battlefield->walled`; the two opaque position predicates at CB:5029-5047 (G7) |
 | Level | `_UNITS[].Level` 0..5 (UC:2772, ladder UC:2963) |
 | Weapon Type | `_UNITS[].mutations & 0x03` (UC:2467) |
-| Damage Taken | `_UNITS[].Damage` (UC:2190-2197) |
+| Damage Taken | the damage at the click (CLAUDE.md, *Rulings*): `_UNITS[].Damage` (UC:2190-2197) is stated as the pre-combat value the preparation passes' healing brings to it (`portResolveCards`) |
 
 **Ability controls**
 

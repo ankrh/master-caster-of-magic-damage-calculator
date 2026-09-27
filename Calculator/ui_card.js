@@ -460,10 +460,10 @@ function buildDosFlagCell(prefix, key, label) {
 // output's dynamic trace.
 let refreshVisibleTooltipForElement = () => {};
 
-// The chain presentation. `formatTraceValue` formats a value for both kinds of chain: the card's
-// write-log chains (`formatWriteChainTooltip` below) and the per-rider histograms'
-// effective-resistance / effective-defense chains (`renderRiderPanels`, `ui.js`), which the
-// attack-specific step runner still builds and `formatTraceTooltip` formats (TASKS F408).
+// The chain presentation, for both kinds of chain the engine port publishes: a card stat's, read
+// back from the write log (`dosStatChains`, `dos_run.js`), and a rider histogram's effective
+// resistance or defense, read back from the attack routine that computed it (`dosAttackCall`,
+// `dos_run.js`; `renderRiderPanels`, `ui.js`).
 function formatTraceValue(value, trace) {
   if (trace && trace.unit === 'percent') return String(value) + '%';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
@@ -471,57 +471,13 @@ function formatTraceValue(value, trace) {
   return String(value);
 }
 
-function formatTraceSource(entry) {
-  const source = entry.source || {};
-  const raw = source.label || source.id || entry.id;
-  if (source.label && source.label !== source.id) return source.label;
-  return String(raw)
-    .replace(/:/g, ' ')
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .split(/\s+/)
-    .filter(Boolean)
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
-}
-
-function formatTraceTooltip(trace) {
-  const lines = ['Editable base: ' + formatTraceValue(trace.base, trace)];
-  const callsByRoutine = new Map();
-  for (const entry of trace.entries) {
-    if (!entry.invocation) continue;
-    const { routine, id } = entry.invocation;
-    if (!callsByRoutine.has(routine)) callsByRoutine.set(routine, []);
-    const calls = callsByRoutine.get(routine);
-    if (!calls.includes(id)) calls.push(id);
-  }
-  let previousCall = null;
-  for (const entry of trace.entries) {
-    const calls = entry.invocation && callsByRoutine.get(entry.invocation.routine);
-    if (calls && calls.length > 1 && entry.invocation.id !== previousCall) {
-      lines.push('— ' + entry.invocation.label + ' (call '
-        + (calls.indexOf(entry.invocation.id) + 1) + ') —');
-    }
-    previousCall = entry.invocation ? entry.invocation.id : null;
-    // A boundary entry marks a position the engine crosses rather than a write, so it is
-    // rendered without values: printing `5 → 5` would read as a transform that did nothing.
-    if (entry.boundary) {
-      lines.push('— ' + formatTraceSource(entry) + ' (phase ' + entry.phase + ') —');
-      continue;
-    }
-    lines.push(formatTraceSource(entry) + ' (phase ' + entry.phase + '): '
-      + formatTraceValue(entry.from, trace) + ' → ' + formatTraceValue(entry.to, trace));
-  }
-  lines.push('Displayed result: ' + formatTraceValue(trace.result, trace));
-  return lines.join('\n');
-}
-
-// A card stat's chain, read back from the engine port's write log (`dosStatChains`, `dos_run.js`).
-// Writes are grouped under the calls that made them: the routine path below the calls every
-// write of the chain shares, each routine numbered where the chain holds more than one of its
-// calls. Each write is the reconstruction address its site names, and the stat's value before
-// and after it. The rider chains above still come from the attack-specific step runner.
+// One chain. Writes are grouped under the calls that made them: the routine path below the calls
+// every write of the chain shares, each routine numbered where the chain holds more than one of
+// its calls. Each write is the reconstruction address its site names, and the value before and
+// after it. A stat chain starts from the editable base and ends on the displayed result; a rider
+// chain names its own two ends (`baseLabel`, `resultLabel`).
 function formatWriteChainTooltip(chain) {
-  const lines = ['Editable base: ' + formatTraceValue(chain.base, chain)];
+  const lines = [(chain.baseLabel || 'Editable base') + ': ' + formatTraceValue(chain.base, chain)];
   const routed = chain.entries.filter(entry => !entry.site.startsWith('stated:'));
   let shared = routed.length ? Math.min(...routed.map(entry => entry.calls.length)) - 1 : 0;
   for (let depth = 0; depth < shared; depth++) {
@@ -554,7 +510,8 @@ function formatWriteChainTooltip(chain) {
     }
     lines.push('  ' + entry.site.slice(entry.site.indexOf(':') + 1) + ': ' + change);
   }
-  lines.push('Displayed result: ' + formatTraceValue(chain.result, chain));
+  lines.push((chain.resultLabel || 'Displayed result') + ': '
+    + formatTraceValue(chain.result, chain));
   return lines.join('\n');
 }
 

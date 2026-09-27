@@ -142,7 +142,9 @@ function prepareRealm(startVersion) {
 // port does not execute. `realm` is the caller's own global, which already holds every source.
 function resolvePreset(realm, name, preset, options) {
   const state = realm.presetToCardState(name, preset, options);
-  const click = realm.portResolveCards(state.a, state.b, state.globals);
+  // Traced, as the card runs it (`readCardClick`, `ui_card.js`): the rider chains are read off
+  // the traced attack calls.
+  const click = realm.portResolveCards(state.a, state.b, state.globals, { trace: true });
   if (!click.supported) return { state, pending: click.unsupported };
   // `recalculate()`'s own option list, read off the globals object rather than off the controls
   // the globals were collected from. `riderChains` is on because the card asks for them, so a
