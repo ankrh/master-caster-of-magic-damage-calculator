@@ -3263,7 +3263,7 @@ const MOM_UNITS_DATA = {
     "abilities": [
       "Fantastic",
       "Meld With Node",
-      "Non Corporeal"
+      "Non-Corporeal"
     ],
     "cost": 30,
     "upkeep": 1
@@ -3702,7 +3702,7 @@ const MOM_UNITS_DATA = {
       "Weapon Immunity",
       "Flight",
       "Fantastic",
-      "Non Corporeal",
+      "Non-Corporeal",
       "Illusion Immunity",
       "Cold Immunity",
       "Death Immunity",
@@ -3738,7 +3738,7 @@ const MOM_UNITS_DATA = {
       "Flight",
       "Fantastic",
       "Plane Shift",
-      "Non Corporeal",
+      "Non-Corporeal",
       "Regeneration",
       "Illusion Immunity",
       "Cold Immunity",
@@ -3890,7 +3890,7 @@ const MOM_UNITS_DATA = {
       "Resistance to All",
       "Fantastic",
       "Meld With Node",
-      "Non Corporeal"
+      "Non-Corporeal"
     ],
     "cost": 50,
     "upkeep": 1
@@ -4282,7 +4282,7 @@ const MOM_UNITS_DATA = {
     "moves": 2,
     "abilities": [
       "Fantastic",
-      "Non Corporeal",
+      "Non-Corporeal",
       "Stoning Immunity",
       "Death Immunity",
       "Poison Immunity",
@@ -4309,7 +4309,7 @@ const MOM_UNITS_DATA = {
     "moves": 1,
     "abilities": [
       "Fantastic",
-      "Non Corporeal",
+      "Non-Corporeal",
       "Stoning Immunity",
       "Death Immunity",
       "Poison Immunity",

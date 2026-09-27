@@ -530,8 +530,12 @@ const BU_Apply_Battlefield_Effects = portRoutine('BU_Apply_Battlefield_Effects',
   const darkness = CE[CE_DARKNESS_ATTACKER] !== 0 || CE[CE_DARKNESS_DEFENDER] !== 0;
   if (bu.race === rt_Life) {                                   // 131:0x903A1
     if (trueLight) {                                           // 131:0x903AE
-      if (bu.melee > 0) { add('melee', 1, '0x903CF'); add('Gold_Melee', 1, '0x903DD'); }
-      if (bu.ranged > 0) { add('ranged', 1, '0x903F7'); add('Gold_Ranged', 1, '0x90407'); }
+      if (bu.melee > 0) {                                      // 131:0x903C6
+        add('melee', 1, '0x903CF'); add('Gold_Melee', 1, '0x903DD');
+      }
+      if (bu.ranged > 0) {                                     // 131:0x903ED
+        add('ranged', 1, '0x903F7'); add('Gold_Ranged', 1, '0x90407');
+      }
       add('resist', 1, '0x90417');
       add('Gold_Resist', 1, '0x90427');
       add('defense', 1, '0x90437');
@@ -550,8 +554,12 @@ const BU_Apply_Battlefield_Effects = portRoutine('BU_Apply_Battlefield_Effects',
   }
   if (bu.race === rt_Death) {                                  // 131:0x904EB
     if (darkness) {                                            // 131:0x904F8
-      if (bu.melee > 0) { add('melee', 1, '0x9051A'); add('Gold_Melee', 1, '0x90528'); }
-      if (bu.ranged > 0) { add('ranged', 1, '0x90542'); add('Gold_Ranged', 1, '0x90552'); }
+      if (bu.melee > 0) {                                      // 131:0x90511
+        add('melee', 1, '0x9051A'); add('Gold_Melee', 1, '0x90528');
+      }
+      if (bu.ranged > 0) {                                     // 131:0x90538
+        add('ranged', 1, '0x90542'); add('Gold_Ranged', 1, '0x90552');
+      }
       add('resist', 1, '0x90562');
       add('Gold_Resist', 1, '0x90572');
       add('defense', 1, '0x90582');

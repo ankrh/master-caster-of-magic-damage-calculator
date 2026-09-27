@@ -47,6 +47,34 @@ const DOS_WEAPON_TOKENS = Object.freeze(['normal', 'magic', 'mithril', 'adamanti
 const DOS_RACE_NAMES = Object.freeze(Object.fromEntries(
   Object.entries(DOS_RACE_BYTES).map(([name, byte]) => [byte, name])));
 
+// The ability keys the combat readers ask, each read off the battle record's bit: the record's
+// `Attribs_1`, `Attribs_2`, `Abilities` and `attack_attributes` as the load and the passes left
+// them, which is where the attack routines read them (`combat.c`, `BU_ProcessAttack` and its
+// helpers). The touch riders' magnitudes travel in `dosRiderRecord` instead.
+const DOS_PUBLISHED_ABILITY_BITS = Object.freeze({
+  fireImmunity: ['Attribs_1', USA_IMMUNITY_FIRE],
+  stoningImmunity: ['Attribs_1', USA_IMMUNITY_STONING],
+  missileImmunity: ['Attribs_1', USA_IMMUNITY_MISSILES],
+  illusionImmunity: ['Attribs_1', USA_IMMUNITY_ILLUSION],
+  coldImmunity: ['Attribs_1', USA_IMMUNITY_COLD],
+  magicImmunity: ['Attribs_1', USA_IMMUNITY_MAGIC],
+  deathImmunity: ['Attribs_1', USA_IMMUNITY_DEATH],
+  poisonImmunity: ['Attribs_1', USA_IMMUNITY_POISON],
+  weaponImmunity: ['Attribs_1', USA_IMMUNITY_WEAPON],
+  lucky: ['Attribs_1', USA_LUCKY],
+  immolation: ['Attribs_2', USA2_IMMOLATION],
+  fear: ['Attribs_2', USA2_CAUSE_FEAR],
+  largeShield: ['Abilities', UA_LARGE_SHIELD],
+  createUndead: ['Abilities', UA_CREATE_UNDEAD],
+  longRange: ['Abilities', UA_LONG_RANGE],
+  nonCorporeal: ['Abilities', UA_NONCORPOREAL],
+  negateFirstStrike: ['Abilities', UA_NEGATE_FIRST_STRIKE],
+  armorPiercing: ['attack_attributes', ATT_ARMOR_PIERCING],
+  firstStrike: ['attack_attributes', ATT_FIRST_STRIKE],
+  doom: ['attack_attributes', ATT_DOOM_DAMAGE],
+  illusion: ['attack_attributes', ATT_ILLUSIONARY],
+});
+
 // The published view of one side at the click.
 function dosCombatUnitView(run, side, translation) {
   const { g, click } = run;
@@ -54,8 +82,15 @@ function dosCombatUnitView(run, side, translation) {
   const bu = g.BATTLE_UNIT[idx];
   const unit = g._UNITS[bu.unit_idx];
   const row = g.unit_types[unit.type];
-  const rangedType = dosRangedTypeToken(bu.ranged_type);
-  const conventional = rangedType !== 'none' && bu.ranged > 0;
+  const slotToken = dosRangedTypeToken(bu.ranged_type);
+  const cls = RAT_CLASS(bu.ranged_type);
+  const conventional = bu.ranged_type !== RAT_NONE && cls >= RAT_CLASS_BOULDER
+    && cls <= RAT_CLASS_MAGIC;
+  const thrownOrBreath = bu.ranged_type >= RAT_THROWN && bu.ranged_type <= RAT_LIGHTNING_BREATH;
+  // The shared slot's strength: a Stoning or Death Gaze rolls it as the gaze's conventional
+  // component, and type 104 delivers it as Doom damage (`combat.c` 131:0x9A1E6 -> 0x9A204).
+  const gazeRanged = bu.ranged_type === RAT_STONING_GAZE || bu.ranged_type === RAT_DEATH_GAZE;
+  const doomGaze = bu.ranged_type === RAT_MULTIPLE_GAZE;
   // The distance penalty of `BU_ProcessAttack`'s ranged channel, which 1.31 applies only on a
   // ranged attack by a unit whose type is conventional and not magic: `Range_To_Battle_Unit /
   // MOM_RANGED_DISTANCE_DIVISOR`, one step at most with Long Range (`combat.c` 131:0x99B97..
@@ -74,17 +109,43 @@ function dosCombatUnitView(run, side, translation) {
   const templateId = unit.type < dosShippedUnitTypeRows(g.version).length ? unit.type : null;
   const unitType = dosUnitTypeToken(bu);
   const damage = unit.Damage;
+  const abilities = {
+    baseRace: DOS_RACE_NAMES[row.race],
+    baseFantastic: !!(row.Abilities & UA_FANTASTIC),
+    liveRace: DOS_RACE_NAMES[bu.race],
+    liveFantastic: fantastic,
+    unitType,
+  };
+  for (const [key, [field, bit]] of Object.entries(DOS_PUBLISHED_ABILITY_BITS)) {
+    if (bu[field] & bit) abilities[key] = true;
+  }
+  // Invisibility: the merged enchantments' bit or the type's (`combat.c` 131:0x99C89..0x99CAD).
+  const enchantments = (unit.enchantments | bu.item_enchantments | bu.enchantments) >>> 0;
+  if ((enchantments & UE_INVISIBILITY) || (bu.Abilities & UA_INVISIBILITY)) {
+    abilities.invisibility = true;
+  }
+  if (unit.mutations & UM_UNDEAD) abilities.undead = true;
+  // The gazes select their kill loops by type and read their modifier off the shared byte.
+  Object.assign(abilities, dosGazeAbilityValues(slotToken, bu.Spec_Att_Attrib));
+  if (doomGaze) abilities.doomGaze = bu.ranged;
+  // `Weapon_Plus1` is the attack's magic-weapon test (`Battle_Unit_Attack_Immunities`, `combat.c`
+  // 131:0x99249, 0x99266): a weapon quality above normal, and every other grant, set it.
+  const quality = unit.mutations & UM_WEAPON_QUALITY_MASK;
+  const weapon = bu.Weapon_Plus1 === 0 ? 'normal' : (quality > 0 ? DOS_WEAPON_TOKENS[quality] : 'magic');
   return {
     figs: bu.Max_Figures,
     atk: bu.melee,
-    rtb: conventional ? bu.ranged : 0,
+    rtb: bu.ranged_type === RAT_NONE ? 0 : bu.ranged,
     def: bu.defense,
     displayDef: bu.defense,
     res: bu.resist,
     hp: bu.hits,
     baseAtk: row.Melee, baseRtb: row.Ranged, baseDef: row.Defense, baseRes: row.Resist,
     baseHP: row.Hits,
-    effectiveGazeRanged: 0, effectiveDoomGaze: 0, baseGazeRanged: 0, baseDoomGaze: 0,
+    effectiveGazeRanged: gazeRanged ? bu.ranged : 0,
+    effectiveDoomGaze: doomGaze ? bu.ranged : 0,
+    baseGazeRanged: gazeRanged ? row.Ranged : 0,
+    baseDoomGaze: doomGaze ? row.Ranged : 0,
     rtbDistPenalty: -10 * distancePenalty,
     // 30% plus 10% per stored increment: `CMB_AttackRoll` succeeds on a d10 of at least
     // 8 - to_hit (`combat.c` 131:0x98F84), `CMB_DefenseRoll` blocks on one of at least
@@ -93,7 +154,7 @@ function dosCombatUnitView(run, side, translation) {
     toHitRtb: (30 + 10 * (bu.tohit + bu.ranged_tohit - distancePenalty)) / 100,
     toHitImmolation: 0.3,
     toBlock: Math.max(0, Math.min(1, (30 + 10 * bu.toblock) / 100)),
-    weapon: DOS_WEAPON_TOKENS[unit.mutations & UM_WEAPON_QUALITY_MASK],
+    weapon,
     unitType,
     isHero: false,
     generic: false,
@@ -109,16 +170,10 @@ function dosCombatUnitView(run, side, translation) {
     baseBonusHp: 0,
     noHealing: false,
     raceNoHeal: false,
-    rangedType,
-    thrownType: 'none',
+    rangedType: conventional ? slotToken : 'none',
+    thrownType: thrownOrBreath ? slotToken : 'none',
     cityWallBonus: 0,
-    abilities: {
-      baseRace: DOS_RACE_NAMES[row.race],
-      baseFantastic: !!(row.Abilities & UA_FANTASTIC),
-      liveRace: DOS_RACE_NAMES[bu.race],
-      liveFantastic: fantastic,
-      unitType,
-    },
+    abilities,
     dosRiderRecord: {
       attack_attributes: bu.attack_attributes,
       Spec_Att_Attrib: bu.Spec_Att_Attrib,

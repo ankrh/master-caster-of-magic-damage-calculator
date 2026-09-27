@@ -468,16 +468,32 @@ function runCardStateProjectionChecks(ctx) {
   refused({ toBlkMod: '70' }, {}, /To block/, 'a To block modifier');
   refused({ rtbType: 'missile', rtb: '2', toHitMod: '0', toHitRtbMod: '70' }, {},
     /To hit rng\/thr\/breath/, 'a ranged To-Hit differing from the melee one');
-  refused({ abilities: { ...cardState('a').abilities, firstStrike: true } }, {}, /First Strike/,
-    'an ability control');
+  refused({ abilities: { ...cardState('a').abilities, lightningResist: true } }, {},
+    /Lightning Resist/, 'an ability control with no engine field');
+  refused({ abilities: { ...cardState('a').abilities, bless: true } }, {}, /Bless: .*F405/,
+    'a request, naming the row that ports it');
   refused({ identity: { ...cardState('a').identity, isHero: true } }, {}, /heroes/, 'a hero card');
   refused({}, { trueLight: true }, /Globals: trueLight/, 'a global the port does not execute');
-  refused({ rtbType: 'thrown', rtb: '2' }, {}, /ranged type 'thrown'/, 'a thrown attack');
   refused({ hp: '200' }, {}, /Hits 200 does not fit/, 'a value the engine byte cannot hold');
-  const skyDrake = read("presetToCardState('p', { version: 'mom_1.31', aUnitName: 'Sky Drake' }, {})");
-  const drakeClick = portResolveCards(skyDrake.a, cardState('b'), handBuiltGlobals('mom_1.31'));
-  assert(!drakeClick.supported && drakeClick.unsupported.some(r => /Sky Drake row's Attribs_1/.test(r)),
-    'a roster row carrying bits the port does not execute is unsupported and named');
+  const hydra = read("presetToCardState('p', { version: 'mom_1.31', aUnitName: 'Hydra' }, {})");
+  const hydraClick = portResolveCards(hydra.a, cardState('b'), handBuiltGlobals('mom_1.31'));
+  assert(!hydraClick.supported && hydraClick.unsupported.some(r => /Hydra: Regeneration/.test(r)),
+    'a roster row carrying a bit whose engine path is not ported is unsupported and named');
+  // The innate controls state the row's bits; a roster card's controls must agree with its row.
+  const innate = dosTranslateClick(cardState('a', { abilities: { ...cardState('a').abilities,
+    firstStrike: true, magicImmunity: true, largeShield: true, undead: true } }), cardState('b'),
+  handBuiltGlobals('mom_1.31'));
+  assertEqual(innate.supported, true, 'innate ability controls are inside the support table');
+  const innateRow = innate.g.unit_types[innate.g._UNITS[0].type];
+  assertEqual(innateRow.attack_attributes, 0x0002, 'First Strike states attack_attributes 0x0002');
+  assertEqual(innateRow.Attribs_1, 0x0020, 'Magic Immunity states Attribs_1 0x0020');
+  assertEqual(innateRow.Abilities, 0x0002, 'Large Shield states Abilities 0x0002');
+  assertEqual(innate.g._UNITS[0].mutations, 0x20, 'Undead states _UNITS.mutations 0x20');
+  const paladins = read("presetToCardState('p', { version: 'mom_1.31', aUnitName: 'Paladins' }, {})");
+  const unmarked = portResolveCards({ ...paladins.a, abilities: { ...paladins.a.abilities,
+    firstStrike: false } }, cardState('b'), handBuiltGlobals('mom_1.31'));
+  assert(!unmarked.supported && unmarked.unsupported.some(r => /differs from the Paladins row's/.test(r)),
+    'a roster card whose innate controls differ from its row is unsupported and named');
   const bears = read("presetToCardState('p', { version: 'mom_1.31', aUnitName: 'War Bears' }, {})");
   assertEqual(portResolveCards(bears.a, cardState('b'), handBuiltGlobals('mom_1.31')).supported,
     true, 'a roster row inside the support table is executed');

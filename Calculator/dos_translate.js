@@ -33,6 +33,18 @@ const DOS_RACE_BYTES = Object.freeze({ Barbarian: 0, Beastmen: 1, 'Dark Elf': 2,
   Klackon: 9, Lizardman: 10, Nomad: 11, Orc: 12, Troll: 13, Generic: 14,
   Arcane: 15, Nature: 16, Sorcery: 17, Chaos: 18, Life: 19, Death: 20, 'No Heal': 21 });
 
+// Why a request is not executed: its engine admission, store or continuation is not ported yet,
+// named by the TASKS row that ports it. A marked request is unsupported with this reason.
+const DOS_REQUEST_BLOCKED_131 = Object.freeze({
+  unitEnchantment: 'a unit enchantment request: overland through the target screen G3 (TASKS '
+    + 'F404, F405) or in combat through the class-1/15 writer (TASKS F407)',
+  combatEnchantment: 'a combat enchantment request: its store is G2 (TASKS F402, F403)',
+  curse: 'a combat curse request (TASKS F407)',
+  haste: 'a Haste request (TASKS F407)',
+  chaosChannels: 'a Chaos Channels outcome (TASKS F405)',
+  berserk: 'a Berserk request: its 1.31 store is settled in TASKS F405',
+});
+
 const DOS_SUPPORT_TABLES = Object.freeze({
   'mom_1.31': Object.freeze({
     build: 'mom131',
@@ -40,28 +52,131 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     level: Object.freeze({ normal: 0, regular: 1, veteran: 2, elite: 3, ultra_elite: 4,
       champion: 5 }),
     weapon: Object.freeze({ normal: 0, magic: 1, mithril: 2, adamantium: 3 }),
-    // The shared ranged slot. A custom card states a class and a realm, not a type, so each
-    // token takes one `ranged_type` of its class (`combat.c`:70-83, and the realm the value table
-    // of `Battle_Unit_Attack_Magic_Realm` gives it).
+    // The shared slot's `ranged_type` (`combat.c`:70-89). A custom card states a class and a
+    // realm for a conventional attack, not a type, so each such token takes one `ranged_type` of
+    // its class and of the realm `Battle_Unit_Attack_Magic_Realm`'s value table gives it.
     rtbType: Object.freeze({ none: RAT_NONE, boulder: 10, missile: 20, magic_c: 31,
-      magic_s: 32, magic_n: 37 }),
+      magic_s: 32, magic_n: 37, thrown: RAT_THROWN, fire: RAT_FIRE_BREATH,
+      lightning: RAT_LIGHTNING_BREATH, gaze_stoning: RAT_STONING_GAZE,
+      gaze_multiple: RAT_MULTIPLE_GAZE, gaze_death: RAT_DEATH_GAZE }),
     cityWalls: Object.freeze(['none']),
     armor: Object.freeze(['normal']),
     // `_combat_node_type` 0/1/2 (UC:3336-3346), read off the node table at the combat square.
     nodeAura: Object.freeze({ none: null, sorcery: CMB_NODE_SORCERY, nature: CMB_NODE_NATURE,
       chaos: CMB_NODE_CHAOS }),
-    // Globals the port does not execute yet, each held to its off value.
-    offGlobals: Object.freeze({ trueLight: false, darkness: false, warpReality: false,
-      wallOfFire: false, chaosConjunction: false, hurricane: false, poxHost: false,
-      chaosSurge: 0, blazingEyes: 0 }),
-    // The bits a roster unit's row may carry and still be executed: the port's routines and the
-    // published view handle these and no others. `Attribs_1` 0x8000 is read by no reconstructed
-    // 1.31 routine; Move_Flags other than flying are movement.
-    rowBits: Object.freeze({ Attribs_1: 0x8000, Attribs_2: 0, Abilities: UA_FANTASTIC,
-      attack_attributes: 0, Spec_Att_Attrib: 0 }),
-    rowRefusedMoveFlags: MV_FLYING,
-    // Conventional ranged classes the published view carries: `ranged_type` of class 1..3.
-    rowRangedClasses: Object.freeze([RAT_CLASS_BOULDER, RAT_CLASS_MISSILE, RAT_CLASS_MAGIC]),
+    // Globals the port does not execute yet: each is held to its off value, and a value other
+    // than that is unsupported with the reason given.
+    offGlobals: Object.freeze({
+      trueLight: [false, 'a combat enchantment; its store is G2 (TASKS F402, F403)'],
+      darkness: [false, 'a combat enchantment; its store is G2 (TASKS F402, F403)'],
+      warpReality: [false, 'a combat enchantment; its store is G2 (TASKS F402, F403)'],
+      wallOfFire: [false, 'the battlefield builder states it (TASKS F428, F429)'],
+      chaosConjunction: [false, 'no 1.31 engine field'],
+      hurricane: [false, 'no 1.31 engine field'],
+      poxHost: [false, 'no 1.31 engine field'],
+      // 1.31 reads player 0's Chaos Surge byte alone (UC:2519-2539); a count of wizards does not
+      // say whether player 0 is one of them.
+      chaosSurge: [0, "a count of wizards, where 1.31 reads player 0's byte (TASKS F410)"],
+      blazingEyes: [0, 'no 1.31 engine field'],
+    }),
+    // Innate ability controls, each the `unit_types` row bit it states (Engine port design §7;
+    // `unitcalc.c`:68-94, `combat.c`:93-133). A custom card's row carries the marked ones; a
+    // roster card's controls must agree with its row.
+    innate: Object.freeze({
+      fireImmunity: ['Attribs_1', USA_IMMUNITY_FIRE],
+      stoningImmunity: ['Attribs_1', USA_IMMUNITY_STONING],
+      missileImmunity: ['Attribs_1', USA_IMMUNITY_MISSILES],
+      illusionImmunity: ['Attribs_1', USA_IMMUNITY_ILLUSION],
+      coldImmunity: ['Attribs_1', USA_IMMUNITY_COLD],
+      magicImmunity: ['Attribs_1', USA_IMMUNITY_MAGIC],
+      deathImmunity: ['Attribs_1', USA_IMMUNITY_DEATH],
+      poisonImmunity: ['Attribs_1', USA_IMMUNITY_POISON],
+      weaponImmunity: ['Attribs_1', USA_IMMUNITY_WEAPON],
+      lucky: ['Attribs_1', USA_LUCKY],
+      immolation: ['Attribs_2', USA2_IMMOLATION],
+      fear: ['Attribs_2', USA2_CAUSE_FEAR],
+      largeShield: ['Abilities', UA_LARGE_SHIELD],
+      invisibility: ['Abilities', UA_INVISIBILITY],
+      createUndead: ['Abilities', UA_CREATE_UNDEAD],
+      longRange: ['Abilities', UA_LONG_RANGE],
+      nonCorporeal: ['Abilities', UA_NONCORPOREAL],
+      negateFirstStrike: ['Abilities', UA_NEGATE_FIRST_STRIKE],
+      armorPiercing: ['attack_attributes', ATT_ARMOR_PIERCING],
+      firstStrike: ['attack_attributes', ATT_FIRST_STRIKE],
+      doom: ['attack_attributes', ATT_DOOM_DAMAGE],
+      illusion: ['attack_attributes', ATT_ILLUSIONARY],
+      dispelEvil: ['attack_attributes', ATT_DISPEL_EVIL],
+    }),
+    // The DOS special block's consumers: each flag's bit beside the shared `Spec_Att_Attrib`
+    // byte the block's magnitude states (CB:4958-4984, CB:3775-3790; UC:2140-2147 for Poison).
+    specialFlags: Object.freeze({
+      stoningTouch: ['attack_attributes', ATT_STONING_TOUCH],
+      deathTouch: ['attack_attributes', ATT_DEATH_TOUCH],
+      lifeSteal: ['attack_attributes', ATT_LIFE_STEAL],
+      poison: ['attack_attributes', ATT_POISON],
+      holyBonus: ['Attribs_2', BU_ATTRIBS2_HOLY_BONUS],
+      resistanceToAll: ['Attribs_2', BU_ATTRIBS2_RESIST_ALL],
+    }),
+    // Row bits whose engine path is not ported. `UA_REGENERATION` makes the preparation pass call
+    // `Battle_Unit_Heal` (`dos_combat.js`, 131:0x6CAB1..0x6CB4D).
+    rowRefused: Object.freeze([
+      ['Abilities', UA_REGENERATION, 'Regeneration: the preparation pass calls Battle_Unit_Heal, '
+        + 'which is not ported'],
+    ]),
+    // A persistent mutation stated on `_UNITS[].mutations` (UC:126, read in Specials at UC:763).
+    mutations: Object.freeze({ undead: UM_UNDEAD }),
+    // Conditions of the side's owning wizard, stated on `players[owner].Globals[]` (UC:297-303):
+    // Holy Arms (UC:2607), Charm of Life (UC:1622), Eternal Night (CB:3692-3712).
+    wizardGlobals: Object.freeze({ holyArms: OE_HOLY_ARMS, charmOfLife: OE_CHARM_OF_LIFE,
+      eternalNight: OE_ETERNAL_NIGHT }),
+    // Card controls the port does not execute, with the reason.
+    unsupportedControls: Object.freeze({
+      // The gazes are the shared slot's types; type 104's Doom Gaze strength is the slot's.
+      doomGaze: "a Doom Gaze value (the shared slot's gaze_multiple states Doom Gaze)",
+      // UC:78-79: two bits where the card has one control; only `mana_max` reads them.
+      caster: 'one control where the engine has two bits (USA_CASTER_20, USA_CASTER_40)',
+      lightningResist: 'no 1.31 engine field located (G6, TASKS F412)',
+      // `combat_special_attacks.js`, `destructionInVersion`: the readers model no DOS arm.
+      destruction: 'the DOS Destruction path is not modelled (TASKS M3)',
+      charmed: 'a hero template ability (hero rows, TASKS F41)',
+      // `combat.c`:105-106: attack_attributes 0x2000 carries two names.
+      supernatural: 'attack_attributes 0x2000 carries two names (ATT_SUPERNATURAL, '
+        + 'ATT_DAMAGE_LIMIT) and its 1.31 reading is not settled',
+      combatSummoned: 'no 1.31 engine field (TASKS F410)',
+      enchantment_holyBonus: "a side maximum over the side's other units; the click loads "
+        + 'one unit per side',
+      enchantment_resistanceToAll: "a side maximum over the side's other units; the click "
+        + 'loads one unit per side',
+      animated: 'no 1.31 writer located (TASKS C05.b.D)',
+      raiseDead: 'no 1.31 writer located (TASKS C05.d.D)',
+    }),
+    // Marked requests, by card control: why each is not executed yet.
+    requestBlocked: Object.freeze({
+      prayer: DOS_REQUEST_BLOCKED_131.combatEnchantment,
+      highPrayer: DOS_REQUEST_BLOCKED_131.combatEnchantment,
+      blackPrayer: DOS_REQUEST_BLOCKED_131.combatEnchantment,
+      metalFires: DOS_REQUEST_BLOCKED_131.combatEnchantment,
+      blur: DOS_REQUEST_BLOCKED_131.combatEnchantment,
+      weakness: DOS_REQUEST_BLOCKED_131.curse,
+      blackSleep: DOS_REQUEST_BLOCKED_131.curse,
+      vertigo: DOS_REQUEST_BLOCKED_131.curse,
+      mindStorm: DOS_REQUEST_BLOCKED_131.curse,
+      shatter: DOS_REQUEST_BLOCKED_131.curse,
+      warpAttack: DOS_REQUEST_BLOCKED_131.curse,
+      warpDefense: DOS_REQUEST_BLOCKED_131.curse,
+      warpResist: DOS_REQUEST_BLOCKED_131.curse,
+      haste: DOS_REQUEST_BLOCKED_131.haste,
+      ccDefense: DOS_REQUEST_BLOCKED_131.chaosChannels,
+      ccFireBreath: DOS_REQUEST_BLOCKED_131.chaosChannels,
+      ccFlight: DOS_REQUEST_BLOCKED_131.chaosChannels,
+      berserk: DOS_REQUEST_BLOCKED_131.berserk,
+      ...Object.fromEntries(['resistElements', 'elementalArmor', 'trueSight', 'bless',
+        'invulnerability', 'holyWeapon', 'lionheart', 'holyArmor', 'enchantment_fear',
+        'wraithForm', 'enchantment_immolation', 'flameBlade', 'ironSkin',
+        'enchantment_invisibility', 'enchantment_magicImmunity', 'guardianWind', 'resistMagic',
+        'righteousness', 'blackChannels', 'eldritchWeapon', 'giantStrength', 'stoneSkin']
+        .map(key => [key, DOS_REQUEST_BLOCKED_131.unitEnchantment])),
+    }),
   }),
 });
 
@@ -69,7 +184,8 @@ const DOS_SUPPORT_TABLES = Object.freeze({
 // them — immunities, then buffs, then debuffs. The calculator has no cast history, so the order
 // within each group is an assumed cast order, declared here once and treated as a ruling rather
 // than a derivation (CLAUDE.md, *Architecture*). Keys are the effects' calc keys. The port
-// executes no request yet: the support table admits no marked effect.
+// executes no request yet: every marked request is unsupported, with the reason and the TASKS
+// row the support table's `requestBlocked` names.
 const DOS_REQUEST_ORDER = Object.freeze({
   'mom_1.31': Object.freeze({
     immunities: Object.freeze(['magicImmunity', 'guardianWind']),
@@ -81,10 +197,16 @@ const DOS_REQUEST_ORDER = Object.freeze({
   }),
 });
 
-// The card's shared-slot token for a conventional `ranged_type`: its class, and for a magic
-// attack the realm `Battle_Unit_Attack_Magic_Realm` gives it (`combat.c` 131:0x9A7A9..0x9A84D).
+// The card's shared-slot token for a `ranged_type`: for a conventional attack its class, and for
+// a magic attack the realm `Battle_Unit_Attack_Magic_Realm` gives it (`combat.c`
+// 131:0x9A7A9..0x9A84D); Thrown, the two Breaths and the three gazes by type (`combat.c`:84-89).
+const DOS_SPECIAL_RANGED_TOKENS = Object.freeze({ [RAT_THROWN]: 'thrown',
+  [RAT_FIRE_BREATH]: 'fire', [RAT_LIGHTNING_BREATH]: 'lightning',
+  [RAT_STONING_GAZE]: 'gaze_stoning', [RAT_MULTIPLE_GAZE]: 'gaze_multiple',
+  [RAT_DEATH_GAZE]: 'gaze_death' });
 function dosRangedTypeToken(rangedType) {
   if (rangedType === RAT_NONE) return 'none';
+  if (rangedType in DOS_SPECIAL_RANGED_TOKENS) return DOS_SPECIAL_RANGED_TOKENS[rangedType];
   const cls = RAT_CLASS(rangedType);
   if (cls === RAT_CLASS_BOULDER) return 'boulder';
   if (cls === RAT_CLASS_MISSILE) return 'missile';
@@ -123,31 +245,71 @@ function dosFitsField(layout, name, value) {
   return field.sign === 's' ? value >= -span / 2 && value < span / 2 : value >= 0 && value < span;
 }
 
-// The card's ability controls that are not at their off value, as `{key, label}`.
+// The card's ability controls that are not at their off value, as `{uiKey, key, label}`. The
+// DOS special block's consumers and the gazes are left out: the block and the shared slot state
+// them (`dosSpecial`, `rtbType`).
 function dosMarkedControls(state) {
+  const carried = new Set([...DOS_SPECIAL_CONSUMERS.map(([key]) => key), ...DOS_GAZE_KEYS]);
   const marked = [];
   for (const def of abilityUiDefs()) {
     const uiKey = cardStateAbilityUiKey(def);
     if (!(uiKey in state.abilities)) continue;
     if (state.abilities[uiKey] === versionGatedClearedValue(def)) continue;
-    marked.push({ key: uiKey, label: def.label || uiKey });
+    if (def.source === 'ability' && carried.has(def.key) && def.key !== 'doomGaze') continue;
+    marked.push({ uiKey, key: def.calcKey || def.key, label: def.label || uiKey });
   }
   return marked;
 }
 
-// One card's unit: its `unit_types` row bytes and its `_UNITS` statement, or the reasons it is
-// unsupported.
+// The row fields a card's innate controls and DOS special block state: `{ field: bits }` over
+// the fields the support table maps, and the special byte.
+function dosStatedRowBits(state, table, innateKeys) {
+  const bits = { Attribs_1: 0, Attribs_2: 0, Abilities: 0, attack_attributes: 0 };
+  for (const key of innateKeys) {
+    const [field, bit] = table.innate[key];
+    bits[field] |= bit;
+  }
+  const special = state.dosSpecial;
+  const magnitude = dosInteger(special.magnitude, 'the DOS special magnitude');
+  if (magnitude < 0 || magnitude > 0xFF) {
+    throw new Error(`dosTranslateClick: the DOS special magnitude ${magnitude} is not a byte.`);
+  }
+  for (const [key, on] of Object.entries(special.flags || {})) {
+    if (!on) continue;
+    if (!table.specialFlags[key]) {
+      throw new Error(`dosTranslateClick: the DOS special block states flag '${key}', which `
+        + 'names no consumer the support table maps.');
+    }
+    const [field, bit] = table.specialFlags[key];
+    bits[field] |= bit;
+  }
+  // The block's magnitude is the byte; the row's field is signed (F398).
+  return { bits, Spec_Att_Attrib: magnitude >= 0x80 ? magnitude - 0x100 : magnitude };
+}
+
+// The fields and bits the translation states, for comparing a roster row with its card.
+function dosMappedRowMask(table) {
+  const mask = { Attribs_1: 0, Attribs_2: 0, Abilities: 0, attack_attributes: 0 };
+  for (const [field, bit] of [...Object.values(table.innate), ...Object.values(table.specialFlags)]) {
+    mask[field] |= bit;
+  }
+  return mask;
+}
+
+// One card's unit: its `unit_types` row bytes, its `_UNITS` statement and its owning wizard's
+// `Globals[]`, or the reasons it is unsupported.
 function dosTranslateCard(state, table, version, side) {
   const reasons = [];
   const label = side === 'a' ? 'Attacker' : 'Defender';
   const unsupported = text => reasons.push(`${label}: ${text}`);
   const identity = state.identity || {};
-  if (identity.isHero) unsupported('heroes');
+  if (identity.isHero) unsupported('heroes (hero rows, TASKS F41)');
   if (identity.specialUnit && identity.specialUnit !== 'none') {
     unsupported(`special unit '${identity.specialUnit}'`);
   }
-  if (state.generic) unsupported('generic unit');
-  if (!table.cityWalls.includes(state.cityWalls)) unsupported(`city walls '${state.cityWalls}'`);
+  if (!table.cityWalls.includes(state.cityWalls)) {
+    unsupported(`city walls '${state.cityWalls}' (TASKS F429)`);
+  }
   if (!table.armor.includes(state.armor)) unsupported(`armor '${state.armor}'`);
   if (!(state.level in table.level)) {
     throw new Error(`dosTranslateClick: side ${side} states level ${JSON.stringify(state.level)}, `
@@ -157,22 +319,36 @@ function dosTranslateCard(state, table, version, side) {
     throw new Error(`dosTranslateClick: side ${side} states weapon ${JSON.stringify(state.weapon)}, `
       + `which is none of ${Object.keys(table.weapon).join(', ')}.`);
   }
-  for (const control of dosMarkedControls(state)) unsupported(control.label);
-  const special = state.dosSpecial;
-  if (special && (dosInteger(special.magnitude, 'the DOS special magnitude') !== 0
-      || Object.values(special.flags || {}).some(Boolean))) {
-    unsupported('DOS special attack value');
+  if (!(state.rtbType in table.rtbType)) {
+    throw new Error(`dosTranslateClick: side ${side} states ranged type `
+      + `${JSON.stringify(state.rtbType)}, which is none of ${Object.keys(table.rtbType).join(', ')}.`);
   }
+
+  // The marked controls, by what the engine state makes of each.
+  const innateKeys = [];
+  let mutations = 0;
+  const wizardGlobals = [];
+  for (const control of dosMarkedControls(state)) {
+    if (control.uiKey in table.innate) innateKeys.push(control.uiKey);
+    else if (control.uiKey in table.mutations) mutations |= table.mutations[control.uiKey];
+    else if (control.uiKey in table.wizardGlobals) wizardGlobals.push(table.wizardGlobals[control.uiKey]);
+    else if (control.uiKey in table.unsupportedControls) {
+      unsupported(`${control.label}: ${table.unsupportedControls[control.uiKey]}`);
+    } else if (control.uiKey in table.requestBlocked) {
+      unsupported(`${control.label}: ${table.requestBlocked[control.uiKey]}`);
+    } else {
+      throw new Error(`dosTranslateClick: side ${side} marks '${control.uiKey}', which the `
+        + `${version} support table does not name.`);
+    }
+  }
+  const stated = dosStatedRowBits(state, table, innateKeys);
+
   const toBlk = dosInteger(state.toBlkMod, `side ${side} To block`);
   if (toBlk !== 0) unsupported('To block modifier (no engine field; TASKS F410)');
   const toHit = dosInteger(state.toHitMod, `side ${side} To hit melee`);
   const toHitRtb = dosInteger(state.toHitRtbMod, `side ${side} To hit rng/thr/breath`);
   if (toHit % 10 !== 0) unsupported(`To hit ${toHit}% is not a whole To_Hit step`);
-  const roster = identity.templateId !== null && identity.templateId !== undefined;
-  // A roster card's attack is its row's, which is checked with the row below.
-  if (!roster && !(state.rtbType in table.rtbType)) {
-    unsupported(`ranged type '${state.rtbType}'`);
-  } else if (state.rtbType !== 'none' && toHitRtb !== toHit) {
+  if (state.rtbType !== 'none' && toHitRtb !== toHit) {
     // One To_Hit byte serves both attacks (UC:2308); the card's two controls state it once.
     unsupported('To hit rng/thr/breath differs from To hit melee (one engine field; TASKS F410)');
   }
@@ -181,6 +357,7 @@ function dosTranslateCard(state, table, version, side) {
     throw new Error(`dosTranslateClick: side ${side} states Damage Taken ${damage}.`);
   }
 
+  const roster = identity.templateId !== null && identity.templateId !== undefined;
   const templateId = identity.templateId;
   let row = null;
   let type;
@@ -193,31 +370,47 @@ function dosTranslateCard(state, table, version, side) {
     type = templateId;
     row = Uint8Array.from(shipped.bytes);
     const decoded = dosDecodeUnitTypeRow(row);
-    for (const [field, allowed] of Object.entries(table.rowBits)) {
-      const outside = (decoded[field] & 0xFFFF) & ~allowed;
-      if (outside) {
-        unsupported(`the ${shipped.name} row's ${field} 0x${outside.toString(16).toUpperCase()}`);
-      }
-    }
-    if (decoded.Move_Flags & table.rowRefusedMoveFlags) unsupported(`${shipped.name} flies`);
-    if (decoded.ranged_type !== RAT_NONE
-        && !table.rowRangedClasses.includes(RAT_CLASS(decoded.ranged_type))) {
-      unsupported(`${shipped.name}'s ranged type ${decoded.ranged_type}`);
-    } else if (dosRangedTypeToken(decoded.ranged_type) !== state.rtbType) {
+    // A roster card states its row; a card differing from it would be a different unit.
+    if (dosRangedTypeToken(decoded.ranged_type) !== state.rtbType) {
       unsupported(`ranged type '${state.rtbType}' differs from the ${shipped.name} row's `
         + `${decoded.ranged_type}`);
     }
-    // A roster card states the row; its numbers differing from it would be a different unit.
-    const stated = {
+    const numbers = {
       Figures: dosInteger(state.figs, 'Figures'), Melee: dosInteger(state.atk, 'Melee'),
       Ranged: dosInteger(state.rtb, 'Ranged'), Defense: dosInteger(state.def, 'Defense'),
       Resist: dosInteger(state.res, 'Resistance'), Hits: dosInteger(state.hp, 'Hit Points'),
       To_Hit: toHit / 10,
     };
-    for (const [field, value] of Object.entries(stated)) {
+    for (const [field, value] of Object.entries(numbers)) {
       if (decoded[field] !== value) {
         unsupported(`${field} ${value} differs from the ${shipped.name} row's ${decoded[field]}`);
       }
+    }
+    for (const [field, bit, why] of table.rowRefused) {
+      if (decoded[field] & bit) unsupported(`${shipped.name}: ${why}`);
+    }
+    const mask = dosMappedRowMask(table);
+    for (const [field, bits] of Object.entries(stated.bits)) {
+      const differs = ((decoded[field] & 0xFFFF) ^ bits) & mask[field];
+      if (differs) {
+        unsupported(`the card's ${field} 0x${bits.toString(16).toUpperCase()} differs from the `
+          + `${shipped.name} row's in 0x${differs.toString(16).toUpperCase()}`);
+      }
+    }
+    // The special byte, as its readers read it. The touch riders and the gazes read
+    // `-abs((int8_t)Spec_Att_Attrib)` (CB:4958-4984, CB:5160-5215), so only its magnitude
+    // matters to them; Poison copies it and the side maxima compare it signed (UC:2140-2147,
+    // CB:3789-3803).
+    const signedReaders = (stated.bits.attack_attributes & ATT_POISON)
+      || (stated.bits.Attribs_2 & (BU_ATTRIBS2_HOLY_BONUS | BU_ATTRIBS2_RESIST_ALL));
+    const magnitudeReaders = (stated.bits.attack_attributes
+      & (ATT_STONING_TOUCH | ATT_DEATH_TOUCH | ATT_LIFE_STEAL))
+      || decoded.ranged_type >= RAT_STONING_GAZE;
+    if ((signedReaders && stated.Spec_Att_Attrib !== decoded.Spec_Att_Attrib)
+        || (magnitudeReaders
+          && Math.abs(stated.Spec_Att_Attrib) !== Math.abs(decoded.Spec_Att_Attrib))) {
+      unsupported(`the DOS special magnitude differs from the ${shipped.name} row's byte `
+        + `${decoded.Spec_Att_Attrib}`);
     }
   } else {
     const shippedCount = dosShippedUnitTypeRows(version).length;
@@ -229,11 +422,14 @@ function dosTranslateCard(state, table, version, side) {
     }
     const values = {
       Melee: dosInteger(state.atk, 'Melee'), Ranged: dosInteger(state.rtb, 'Ranged'),
-      ranged_type: table.rtbType[state.rtbType] === undefined ? RAT_NONE : table.rtbType[state.rtbType],
+      ranged_type: table.rtbType[state.rtbType],
       To_Hit: toHit / 10, Defense: dosInteger(state.def, 'Defense'),
       Resist: dosInteger(state.res, 'Resistance'), race: DOS_RACE_BYTES[identity.baseRace],
       Hits: dosInteger(state.hp, 'Hit Points'), Figures: dosInteger(state.figs, 'Figures'),
-      Abilities: identity.baseFantastic ? UA_FANTASTIC : 0,
+      Abilities: (identity.baseFantastic ? UA_FANTASTIC : 0) | stated.bits.Abilities,
+      Attribs_1: stated.bits.Attribs_1, Attribs_2: stated.bits.Attribs_2,
+      attack_attributes: stated.bits.attack_attributes,
+      Spec_Att_Attrib: stated.Spec_Att_Attrib,
     };
     row = new Uint8Array(layout.stride);
     for (const [name, value] of Object.entries(values)) {
@@ -257,9 +453,10 @@ function dosTranslateCard(state, table, version, side) {
     row,
     unit: {
       level: table.level[state.level],
-      mutations: table.weapon[state.weapon],
+      mutations: table.weapon[state.weapon] | mutations,
       damage,
     },
+    wizardGlobals,
   };
 }
 
@@ -275,10 +472,10 @@ function dosTranslateClick(stateA, stateB, globals) {
     return { supported: false, unsupported: [`${version} is not ported yet`] };
   }
   const reasons = [];
-  for (const [field, off] of Object.entries(table.offGlobals)) {
+  for (const [field, [off, why]] of Object.entries(table.offGlobals)) {
     const value = globals[field];
     const isOff = typeof off === 'number' ? dosInteger(value, field) === off : value === off;
-    if (!isOff) reasons.push(`Globals: ${field}`);
+    if (!isOff) reasons.push(`Globals: ${field}: ${why}`);
   }
   if (!(globals.nodeAura in table.nodeAura)) {
     throw new Error(`dosTranslateClick: node aura ${JSON.stringify(globals.nodeAura)} is none of `
@@ -286,7 +483,7 @@ function dosTranslateClick(stateA, stateB, globals) {
   }
   for (const side of ['a', 'b']) {
     const cross = (globals.perSide || {})[side] || {};
-    if (cross.eternalNight || cross.eyeOfHeaven) reasons.push(`Globals: side ${side} cross-side enchantment`);
+    if (cross.eyeOfHeaven) reasons.push(`Globals: side ${side} Eye of Heaven: no 1.31 engine field`);
   }
   const cards = {
     a: dosTranslateCard(stateA, table, version, 'a'),
@@ -313,8 +510,12 @@ function dosTranslateClick(stateA, stateB, globals) {
     putStated(unit, 'type', card.type, side === 'a' ? 'card a:unit' : 'card b:unit');
     putStated(unit, 'Hero_Slot', HERO_SLOT_NONE, 'card:hero');
     putStated(unit, 'Level', card.unit.level, `card ${side}:level`);
-    putStated(unit, 'mutations', card.unit.mutations, `card ${side}:weapon`);
+    putStated(unit, 'mutations', card.unit.mutations, `card ${side}:weapon and undead`);
     putStated(unit, 'Damage', card.unit.damage, `card ${side}:damage taken`);
+    // The side's wizard is the unit's owner, player `i` (convention above).
+    for (const index of card.wizardGlobals) {
+      putStated(g.players[i], 'Globals', 1, `card ${side}:owning wizard`, index);
+    }
   }
   const node = table.nodeAura[globals.nodeAura];
   if (node !== null) {

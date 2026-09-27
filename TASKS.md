@@ -17,9 +17,9 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F401** | 1.31 requests through `DOS_REQUEST_ORDER`, the 1.31 support table widened to what the ported routines execute, and the F391 acceptance decisions. Category: faithfulness. |
+| 1 | **F401** | The signedness of the 1.31 `Gold_*`/`Grey_*` accumulators, settled before anything reads them (F391 acceptance item 4). Category: faithfulness. |
 | 2 | **F409** | The hover chain built from the write log, and the write-site citation check. Category: other. |
-| 3 | **F408** | The 1.31 combat readers read record fields from the ported attack routines. Needs F401. Category: faithfulness. |
+| 3 | **F408** | The 1.31 combat readers read record fields from the ported attack routines. Category: faithfulness. |
 | 4 | **F419** | DOS dice follow `Random(n)`'s 9-bit residue weighting. Needs F408. Category: faithfulness. |
 | 5 | **F420** | Check four 1.31 attack-time disagreements found by the attack instrument. Needs F408. Category: faithfulness. |
 | 6 | **F413** | G7: what the in-city and wall-square tests read. Method B. Needed for city walls (F429). Category: binary reconstruction. |
@@ -30,11 +30,11 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 | 11 | **F432** | Remove the audit of deleted code from `CoM2 binary - unit recalculation.md`, keeping its binary-only findings. Category: documentation. |
 | 12 | **F433** | Re-point or trim the fixture `desc` strings and tool text that name deleted code. Low priority. Category: documentation. |
 | 13 | **F406** | G4: does record 88 (Shatter) divert before the common tail? From the existing F322 evidence. Category: documentation. |
-| 14 | **F407** | 1.31 combat curses, Warp, Haste and the combat unit-enchantment writer, through the human player's target screen. Needs F401, F406. Category: faithfulness. |
+| 14 | **F407** | 1.31 combat curses, Warp, Haste and the combat unit-enchantment writer, through the human player's target screen. Needs F406. Category: faithfulness. |
 | 15 | **F402** | G2: the 1.31 combat-enchantment store and the rebuild it triggers. Method B. Category: binary reconstruction. |
-| 16 | **F403** | 1.31 combat enchantments as cast requests through the G2 store. Needs F401, F402. Category: faithfulness. |
+| 16 | **F403** | 1.31 combat enchantments as cast requests through the G2 store. Needs F402. Category: faithfulness. |
 | 17 | **F404** | G3: the 1.31 player target screen for an overland unit enchantment. Method B. Category: binary reconstruction. |
-| 18 | **F405** | 1.31 overland requests and the Chaos Channels outcomes; Berserk's cast store settled. Needs F401, F404. Category: faithfulness. |
+| 18 | **F405** | 1.31 overland requests and the Chaos Channels outcomes; Berserk's cast store settled. Needs F404. Category: faithfulness. |
 | 19 | **F410** | The 1.31 control changes C1–C5. Category: faithfulness. |
 | 20 | **F411** | The F391 oracle extended to skipped abilities, cast admission, CP 1.60 and CoM 1. Category: other. |
 | 21 | **F421** | Extend the 1.31 attack instrument to Immolation, Wall of Fire, gazes, First Strike, Blur, ranged refusal and the Haste index bug. Category: other. |
@@ -150,21 +150,13 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 | 131 | **C05.d.D** | MoM 131/160 `enchantment:raiseDead`. **Blocked, source gap**: no located 131/160 writer or admission (CoM 1's is `CMB_Raise_Dead`, `combat.c`). The calculator models it inert, which is consistent but unevidenced either way. Split out of C05.D. |
 | 132 | **F307** | Locate the Caster-line poison save modifier in the binaries. `poisonFailProb` (`combat_special_attacks.js`:55-62) applies a universal -1 to the target's resistance on every `com*` build - CoM 1 6.08, CoM2 and Warlord - so the fail probability is `(11 - res)/10` against the MoM line's `(10 - res)/10`. The rule is carried by a code comment with no `PROVENANCE` anchor and no located address, unlike the neighbouring Stoning and Death Gaze paths in the same file, and every existing fixture was authored to agree with it, so none would catch it being wrong. Note the split is MoM line versus Caster line, not DOS versus modern: CoM 1 is a DOS build and takes the -1. Category: binary reconstruction. |
 
-## F401 — 1.31 unit enchantments, level, hit points and battlefield pass
+## F401 — 1.31 `Gold_*`/`Grey_*` signedness
 
-Approved 2026-09-26 by the user in conversation. Category: **faithfulness**.
-`Reference docs/Engine port design.md` §1 (*Routines*) and §7. Port `BU_Apply_Specials`,
-`BU_Apply_Level_Bonus`, `BU_HitPoints`/`BU_Recompute_Hit_Points`, `BU_Apply_Battlefield_Effects`
-and `Calc_Battlefield_Bonuses`, each checked against the oracle. Acceptance includes the F391
-findings: (1) Chaos Surge reads the race left by the combat-start recompute; (2) the True Light
-Life bonus is gated on melee > 0 (131:0x903C6) and ranged > 0 (0x903ED), and the Darkness Death
-bonus likewise (0x90511/0x90538); (3) resist can be stored negative, so decide what readers see; (4) settle the signedness of the
-`Gold_*`/`Grey_*` accumulators (`F398.records.evidence.md`) before anything reads them.
-Re-scoped 2026-09-27 by the user, from the F400 closing block: F400 already ported these routines
-and checked them against the oracle (343 of 343 oracle specs, run outside the support table). This
-row adds the requests (`DOS_REQUEST_ORDER` in `Calculator/dos_translate.js`, through each effect's
-engine admission and continuation), widens the 1.31 support table to every input the ported
-routines and requests execute, and settles acceptance items (1)-(4).
+Approved 2026-09-26 by the user in conversation. Category: **faithfulness**. The remainder of
+F401 after its 2026-09-27 implementation: F391 acceptance item (4), settle the signedness of the
+`Gold_*`/`Grey_*` accumulators (`F398.records.evidence.md`) before anything reads them. Every
+access the F398 census reaches is a byte read-modify-write, which is sign-agnostic, so a reader
+that decides it lies outside the census. No port code reads them yet.
 
 ## F409 — hover chain from the write log
 
@@ -179,7 +171,7 @@ the user approving their exact text at that time.
 Approved 2026-09-26 by the user in conversation. Category: **faithfulness**.
 `Reference docs/Engine port design.md` §2 (*Where combat resolution reads the records*). Re-point
 the 1.31 combat readers (the `hasAbil(` reads in `Calculator/combat_*.js`) to record fields
-produced by the ported deterministic parts of `BU_ProcessAttack` and its helpers. Needs F401.
+produced by the ported deterministic parts of `BU_ProcessAttack` and its helpers.
 Also in scope (user, 2026-09-27): replace F400's interim `dosCombatUnitView`, and delete the dead
 code F400 left: `RANGED_TYPES` in `data.js` (and the comment leaning on it), the `touchFlagRecords`
 branches in `combat_phases.js`, `unitIdentityForDerivation`, `isAbilityDisabled`,
@@ -228,7 +220,7 @@ tests at 0x822ED..0x8235D divert record 88 (Shatter) before the common tail?
 Approved 2026-09-26 by the user in conversation. Category: **faithfulness**.
 `Reference docs/Engine port design.md` §1 (*Routines*) and §7. Port the combat curses, Warp, Haste
 and the combat unit-enchantment writer, admitted through the human player's target screen
-(CLAUDE.md ruling). Needs F401 and F406.
+(CLAUDE.md ruling). Needs F406.
 
 ## F402 — 1.31 combat-enchantment store
 
@@ -242,7 +234,7 @@ which units the rebuild they trigger covers. Start from the resolver class dispa
 Approved 2026-09-26 by the user in conversation. Category: **faithfulness**.
 `Reference docs/Engine port design.md` §1 (*Routines*) and §7. Prayer, High Prayer, Black Prayer,
 Metal Fires, True Light, Darkness, Warp Reality, Blur and the others the design lists, as cast
-requests through the G2 store. Needs F401 and F402.
+requests through the G2 store. Needs F402.
 
 ## F404 — 1.31 overland unit-enchantment target screen
 
@@ -257,7 +249,7 @@ Approved 2026-09-26 by the user in conversation. Category: **faithfulness**.
 overland cast (CLAUDE.md ruling). These requests go through the overland unit-enchantment writer
 and the G3 admission, together with the Chaos Channels outcomes. Also settle Berserk (F391
 finding): establish what SPELLDAT eligibility −2 means and where Berserk's cast is stored in 1.31,
-then re-expect `berserkDoublesBeforeHighPrayer` from that source. Needs F401 and F404.
+then re-expect `berserkDoublesBeforeHighPrayer` from that source. Needs F404.
 
 ## F410 — 1.31 control changes
 

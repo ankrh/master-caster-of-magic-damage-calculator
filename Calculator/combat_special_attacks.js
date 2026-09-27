@@ -44,6 +44,12 @@ function createUndeadReachesDamage(defAbilities, version) {
     && (isMoM131Version(version) || !hasAbil(defAbilities, 'deathImmunity'));
 }
 
+// A resistance total below 1 fails every roll. The DOS readers see the battle record's
+// resistance as a signed byte (`Combat_Effective_Resistance`, MOV/CBW at `combat.c`
+// 131:0x9903C..0x99040), and `Combat_Resistance_Check` adds the modifier (131:0x98FE8) and
+// fails on `roll > resistance` for a d10 roll (131:0x98FFB), so each fail probability below is
+// bounded to [0, 1].
+
 // --- Poison Touch ---
 // Compute probability of failing a single poison resistance roll.
 // MoM: d10, success if roll ≤ Resistance. pFail = max(0, (10 - res) / 10).
@@ -58,7 +64,7 @@ function poisonFailProb(defRes, defAbilities, version) {
   const penalty = isCoM ? 1 : 0;
   const effectiveRes = defRes - penalty;
   if (effectiveRes >= 10) return 0;
-  return Math.max(0, (10 - effectiveRes) / 10);
+  return Math.min(1, Math.max(0, (10 - effectiveRes) / 10));
 }
 
 // --- Stoning Touch ---
@@ -72,7 +78,7 @@ function stoningFailProb(defRes, defAbilities, modifier) {
   if (!stoningTouchReachesRoll(defAbilities)) return 0;
   const effectiveRes = defRes + modifier;
   if (effectiveRes >= 10) return 0;
-  return Math.max(0, (10 - effectiveRes) / 10);
+  return Math.min(1, Math.max(0, (10 - effectiveRes) / 10));
 }
 
 // --- Death Touch ---
@@ -86,7 +92,7 @@ function deathTouchFailProb(defRes, defAbilities, modifier) {
   if (!deathTouchReachesRoll(defAbilities)) return 0;
   const effectiveRes = defRes + modifier;
   if (effectiveRes >= 10) return 0;
-  return Math.max(0, (10 - effectiveRes) / 10);
+  return Math.min(1, Math.max(0, (10 - effectiveRes) / 10));
 }
 
 // --- Dispel Evil / Exorcise (shared) ---
@@ -249,7 +255,7 @@ function deathGazeFailProb(defRes, defAbilities, modifier) {
   if (!deathTouchReachesRoll(defAbilities)) return 0;
   const effectiveRes = defRes + modifier;
   if (effectiveRes >= 10) return 0;
-  return Math.max(0, (10 - effectiveRes) / 10);
+  return Math.min(1, Math.max(0, (10 - effectiveRes) / 10));
 }
 
 // --- The DOS shared special-value byte ---

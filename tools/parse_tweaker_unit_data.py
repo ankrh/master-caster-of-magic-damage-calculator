@@ -189,7 +189,7 @@ ABILITY_MAP = {
     'Large Shield':        'Large Shield',
     'Long Range':          'Long Range',
     'Meld With Node':      'Meld With Node',
-    'Non Corporeal':       'Non Corporeal',
+    'Non Corporeal':       'Non-Corporeal',
     'Plane Shift':         'Plane Shift',
     'Create Outpost':      'Create Outpost',
     'Create Undead':       'Create Undead',

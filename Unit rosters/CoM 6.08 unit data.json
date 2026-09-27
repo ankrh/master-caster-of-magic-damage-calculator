@@ -3556,7 +3556,7 @@
     "abilities": [
       "Fantastic",
       "Meld With Node",
-      "Non Corporeal",
+      "Non-Corporeal",
       "Poison Immunity"
     ],
     "cost": 30,
@@ -4006,7 +4006,7 @@
       "Weapon Immunity",
       "Flight",
       "Fantastic",
-      "Non Corporeal",
+      "Non-Corporeal",
       "Illusion Immunity",
       "Cold Immunity",
       "Death Immunity",
@@ -4042,7 +4042,7 @@
       "Flight",
       "Fantastic",
       "Plane Shift",
-      "Non Corporeal",
+      "Non-Corporeal",
       "Regeneration",
       "Illusion Immunity",
       "Cold Immunity",
@@ -4074,7 +4074,7 @@
       "Weapon Immunity",
       "Flight",
       "Fantastic",
-      "Non Corporeal",
+      "Non-Corporeal",
       "Illusion Immunity",
       "Cold Immunity",
       "Death Immunity",
@@ -4198,7 +4198,7 @@
       "Resistance to All",
       "Fantastic",
       "Meld With Node",
-      "Non Corporeal",
+      "Non-Corporeal",
       "Poison Immunity"
     ],
     "cost": 55,
@@ -4605,7 +4605,7 @@
     "moves": 2,
     "abilities": [
       "Fantastic",
-      "Non Corporeal",
+      "Non-Corporeal",
       "Stoning Immunity",
       "Death Immunity",
       "Poison Immunity",
@@ -4632,7 +4632,7 @@
     "moves": 2,
     "abilities": [
       "Fantastic",
-      "Non Corporeal",
+      "Non-Corporeal",
       "Stoning Immunity",
       "Death Immunity",
       "Poison Immunity",
@@ -4692,7 +4692,7 @@
       "Flight",
       "Fantastic",
       "Invisibility",
-      "Non Corporeal",
+      "Non-Corporeal",
       "Stoning Immunity",
       "Poison Immunity",
       "Armor Piercing"

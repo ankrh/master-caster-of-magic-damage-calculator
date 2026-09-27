@@ -307,7 +307,7 @@ const ovl91_0x6C5C7 = portRoutine('ovl91_0x6C5C7', (g) => {
     if (bu.Combat_Effects & 0x02) portNotPorted('the pass\'s Confusion roll (131:0x6CA0B..0x6CAAD)');
     if ((bu.enchantments & UE_REGENERATION) || (bu.item_enchantments & UE_REGENERATION)
         || (g._UNITS[bu.unit_idx].enchantments & UE_REGENERATION)
-        || (bu.Abilities & 0x2000)) {                          // 131:0x6CAB1..0x6CB2F
+        || (bu.Abilities & UA_REGENERATION)) {                          // 131:0x6CAB1..0x6CB2F
       if (bu.status === 0) portNotPorted('Battle_Unit_Heal (131:0x6CB45..0x6CB4D)');
     }
   }

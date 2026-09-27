@@ -44,7 +44,8 @@ const RACES = {
   Generic: 14, Nature: 16, Sorcery: 17, Chaos: 18, Life: 19, Death: 20,
 };
 const RANGED_TYPES = { none: 0xFF, boulder: 10, missile: 20, magic_c: 31, magic_s: 32,
-  magic_n: 37, thrown: 100, fire: 101, lightning: 102 };
+  magic_n: 37, thrown: 100, fire: 101, lightning: 102, gaze_stoning: 103, gaze_multiple: 104,
+  gaze_death: 105 };
 const LEVELS = { normal: 0, regular: 1, veteran: 2, elite: 3, ultra_elite: 4, champion: 5 };
 const WEAPONS = { normal: 0, magic: 1, mithril: 2, adamantium: 3 };
 
@@ -57,8 +58,10 @@ const INNATE = {
   weaponImmunity: ['Attribs_1', 0x0100], lucky: ['Attribs_1', 0x0400],
   immolation: ['Attribs_2', 0x08], fear: ['Attribs_2', 0x20],
   invisibility: ['Abilities', 0x0040], nonCorporeal: ['Abilities', 0x0800],
-  createUndead: ['Abilities', 0x0080],
-  armorPiercing: ['attack_attributes', 0x0001], doom: ['attack_attributes', 0x0010],
+  createUndead: ['Abilities', 0x0080], largeShield: ['Abilities', 0x0002],
+  longRange: ['Abilities', 0x0100], negateFirstStrike: ['Abilities', 0x8000],
+  armorPiercing: ['attack_attributes', 0x0001], firstStrike: ['attack_attributes', 0x0002],
+  doom: ['attack_attributes', 0x0010], destruction: ['attack_attributes', 0x0020],
   illusion: ['attack_attributes', 0x0040], dispelEvil: ['attack_attributes', 0x0800],
 };
 const DOS_SPECIAL = {
@@ -85,7 +88,7 @@ const MUTATIONS = { ccDefense: 0x04, ccFlight: 0x08, ccFireBreath: 0x10, undead:
 // [attacker-cast index, defender-cast index]
 const OWN_SIDE_SPELLS = { metalFires: [0x0A, 0x0B], prayer: [0x0C, 0x0D], highPrayer: [0x0E, 0x0F] };
 const ENEMY_SIDE_SPELLS = { blackPrayer: [0x06, 0x07] };   // indexed by the caster's side
-const PLAYER_GLOBALS = { holyArms: 19, charmOfLife: 21 };
+const PLAYER_GLOBALS = { eternalNight: 0, holyArms: 19, charmOfLife: 21 };
 const IGNORED = new Set(['marionettePrimary']);
 const NODES = { none: -1, sorcery: 0, nature: 1, chaos: 2 };
 
@@ -164,6 +167,8 @@ function specFor(state) {
     }
     const innate = markedKeys(c, 'ability');
     const marked = markedKeys(c, 'enchantment').filter(k => !IGNORED.has(k) && !innate.includes(k));
+    // Undead is a mutation of the permanent record (UM_UNDEAD), on a roster card as on a custom one.
+    for (const k of innate) if (k in MUTATIONS) unit.mutations |= MUTATIONS[k];
     if (id.templateId !== null && id.templateId !== undefined) {
       unit.type = int(id.templateId, 'templateId');
     } else {
@@ -179,6 +184,7 @@ function specFor(state) {
         Move_Flags: 0 };
       for (const k of innate) {
         if (k in DOS_SPECIAL && c.dosSpecial.flags[k]) continue;   // carried by dosSpecial below
+        if (k in MUTATIONS) continue;                                // stated above
         if (!(k in INNATE)) return skip(`${side}: innate ${k}`);
         const [field, bit] = INNATE[k];
         row[field] |= bit;
