@@ -124,7 +124,8 @@ function dosStatChains(run, bu, row) {
 // (`BU_ProcessAttack`, `dos_attack.js`), and the Cause Fear checks it makes. Which calls it makes
 // depends on the joint state only through their figure counts, which combat resolution supplies
 // per cell; the calls themselves are the ones listed here:
-//   - a ranged click: the attacker's `am_Ranged` call (131:0x9932C);
+//   - a ranged click: the attacker's `am_Ranged` call (131:0x9932C), unless the ranged gate
+//     refuses the click (`dosRangedRefusal`);
 //   - a melee click: the attacker's `am_ThrownOrBreath` call when its `ranged_type` is Thrown or
 //     above (131:0x994A0..0x994C5); the defender's `am_ThrownOrBreath` counterattack when it is
 //     not asleep and its `ranged_type` is a gaze (131:0x99574..0x9962A); the attacker's melee
@@ -231,6 +232,33 @@ function dosBattleDamage(bu) {
   return total;
 }
 
+// `BU_AttackTarget`'s ranged gate (`combat.c`:4251-4270): a ranged click whose attacker has no
+// `ranged` strength, or which `Check_Attack_Ranged` does not report visible, is refused before any
+// attack call (131:0x992EF, 0x992F9; the return at 0x99489). The engine books
+// `RANGED_ATTACK_REFUSED` into the defender's damage kinds on that return; a refused attack deals
+// no damage to either side (CLAUDE.md, *Rulings*). Returns the refusal with the test that made
+// it, or null.
+const DOS_CHECK_RANGED_REASONS = Object.freeze({
+  [CHECK_RANGED_INVISIBLE]: 'the defender is invisible, and the attacker has neither True Sight '
+    + 'nor Illusion Immunity',
+  [CHECK_RANGED_DARKNESS]: 'Wall of Darkness hides the defender',
+});
+function dosRangedRefusal(attacker, ranged_attack_check) {
+  if (attacker.ranged <= 0) {
+    return { test: 'BU_AttackTarget', site: 'BU_AttackTarget@mom131:0x992EF',
+      message: 'Attack refused by BU_AttackTarget (131:0x992EF): the attacker has no ranged '
+        + 'strength.' };
+  }
+  if (ranged_attack_check === CHECK_RANGED_VISIBLE) return null;
+  const why = DOS_CHECK_RANGED_REASONS[ranged_attack_check];
+  if (!why) {
+    throw new Error(`dosRangedRefusal: Check_Attack_Ranged returned ${ranged_attack_check}.`);
+  }
+  return { test: 'Check_Attack_Ranged', site: 'BU_AttackTarget@mom131:0x992F9',
+    message: `Attack refused by Check_Attack_Ranged (131:0x876C0, tested by BU_AttackTarget at `
+      + `131:0x992F9): ${why}.` };
+}
+
 // Both published views at the click: each side's records and the attack calls it makes.
 function dosCombatUnitViews(run) {
   const { g, click } = run;
@@ -239,8 +267,13 @@ function dosCombatUnitViews(run) {
   const B = DOS_CLICK_BATTLE_UNIT.b;
   const calls = { a: {}, b: {} };
   const fear = { a: null, b: null };
+  // `BU_AttackTarget` asks `Check_Attack_Ranged` on every click (131:0x992CF) and tests it on a
+  // ranged one alone.
+  const ranged_attack_check = Check_Attack_Ranged(g, A, B);
+  let refusal = null;
   if (click.ranged) {
-    calls.a.ranged = dosAttackCall(g, trace, A, B, am_Ranged, BU_PA_OWN_ATTACK);
+    refusal = dosRangedRefusal(g.BATTLE_UNIT[A], ranged_attack_check);
+    if (!refusal) calls.a.ranged = dosAttackCall(g, trace, A, B, am_Ranged, BU_PA_OWN_ATTACK);
   } else {
     if (g.BATTLE_UNIT[A].ranged_type >= RAT_THROWN) {
       calls.a.shared = dosAttackCall(g, trace, A, B, am_ThrownOrBreath, BU_PA_OWN_ATTACK);
@@ -290,16 +323,44 @@ function dosCombatUnitViews(run) {
         negateFirstStrike: !!(bu.Abilities & UA_NEGATE_FIRST_STRIKE),    // 131:0x996A9
         haste: !!(bu.Combat_Effects & BUE_HASTE),                        // 131:0x99364, 0x99862
         blackSleep: !!(bu.Combat_Effects & BUE_BLACK_SLEEP),             // 131:0x9975E
-        // `BU_AttackTarget`'s ranged refusal: 1.31 tests the attacker's `ranged` (131:0x99316).
-        rangedRefused: bu.ranged <= 0,
-        invisible: !!((dosMergedEnchantments(g, bu) & UE_INVISIBILITY)
-          || (bu.Abilities & UA_INVISIBILITY)),
-        illusionImmune: !!(bu.Attribs_1 & USA_IMMUNITY_ILLUSION),
+        // The attacker's refused click, which makes no attack call (`dosRangedRefusal`).
+        refusal: side === 'a' ? refusal : null,
       },
       modifierTraces: dosStatChains(run, bu, row),
     };
   };
   return { a: view('a'), b: view('b') };
+}
+
+// The routines between the human player's click and `BU_AttackTarget` are not reconstructed
+// (TASKS F442): the click handler `0x6D1AB` and `Battle_Unit_Attack` `0x9AD04`, which calls
+// `BU_AttackTarget` at 0x9AF40. The port runs the click from `BU_AttackTarget` and leaves
+// unsupported the clicks those routines are reported to decide otherwise (F442's leads): a
+// ranged click at adjacency, where the attack routine chooses the attack; a melee click by a
+// unit with a ranged attack (`Battle_Unit_Has_Ranged_Attack`, its call at 0x9AE5C), likewise; and
+// a melee click whose own melee call takes `BU_ProcessAttack`'s flying-defender exit, which the
+// click handler's test `0x7645F` is reported to refuse.
+function dosClickPathUnsupported(run, views) {
+  const { g, click } = run;
+  const A = DOS_CLICK_BATTLE_UNIT.a;
+  const reasons = [];
+  if (click.ranged) {
+    if (click.distance <= 1) {
+      reasons.push('Click: a ranged click at distance 1. At adjacency Battle_Unit_Attack '
+        + '(0x9AD04), which is not reconstructed, chooses the attack (TASKS F442)');
+    }
+    return reasons;
+  }
+  if (Battle_Unit_Has_Ranged_Attack(g, A) !== 0) {
+    reasons.push('Click: a melee click by a unit with a ranged attack. Battle_Unit_Attack '
+      + '(0x9AD04), which is not reconstructed, chooses the attack (TASKS F442)');
+  }
+  if (views.a.dos.calls.melee.exit === BU_PA_EXIT_FLYING_DEFENDER) {
+    reasons.push('Click: a melee click on a flying defender the attacker cannot reach '
+      + '(BU_ProcessAttack, 131:0x99D2F). Whether the game lets it be made is decided by the '
+      + 'click handler 0x6D1AB, which is not reconstructed (TASKS F442)');
+  }
+  return reasons;
 }
 
 // The damage each side's battle record holds at the click.
@@ -343,7 +404,10 @@ function portResolveCards(stateA, stateB, globals, options = {}) {
         }
       }
       if (reasons.length) return { supported: false, unsupported: reasons };
-      return { supported: true, run, ...dosCombatUnitViews(run) };
+      const views = dosCombatUnitViews(run);
+      const unreached = dosClickPathUnsupported(run, views);
+      if (unreached.length) return { supported: false, unsupported: unreached };
+      return { supported: true, run, ...views };
     }
     preCombat = { ...preCombat };
     for (const side of ['a', 'b']) {

@@ -1969,7 +1969,7 @@ definePresets({
     desc: 'Lucky To Hit Ranged: missile 1 atk, base 30% + Lucky +10% = 40% hit vs 0 def → 0.4',
     a: { race: 'Barbarian', rtbType:'missile', rtb:1, hp:10, abilities: { lucky: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490 },
   },
   luckyToBlock: {
@@ -1996,7 +1996,7 @@ definePresets({
     version: V_MOM_131,
     a: { race: 'Barbarian', rtbType:'missile', rtb:1, hp:10 },
     b: { race: 'Barbarian', hp:10, abilities: { lucky: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
     vacuity: {
       'every-feature-inert':

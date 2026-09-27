@@ -63,7 +63,7 @@ function resolveCombat(a, b, opts) {
   const aMinDamageFromHits = supernaturalMinDamageFn(a.abilities, ver);
   const bMinDamageFromHits = supernaturalMinDamageFn(b.abilities, ver);
 
-  const toHitContext = D ? { a, b, aCanSeeB: D.aCanSeeB } : applyPairToHitModifiers(a, b, ver);
+  const toHitContext = D ? { a, b, aCanSeeB: null } : applyPairToHitModifiers(a, b, ver);
   a = toHitContext.a;
   b = toHitContext.b;
   const { aCanSeeB } = toHitContext;
@@ -1316,12 +1316,15 @@ function resolveCombat(a, b, opts) {
 
   if (isRanged) {
     // --- Ranged: attacker shoots, no counter-attack ---
-    // Invisible defender cannot be targeted by ranged attacks (unless attacker has Illusions
-    // Immunity). This eligibility check is separate from, and earlier than, MoM's To Hit
-    // penalty for the same state; both are `PROVENANCE[pairToHitModifiers]`
-    // (`combat_phases.js`), which computes the `aCanSeeB` this reads.
-    if (!aCanSeeB || (D && D.aRangedRefused)) {
+    // A MoM 1.31 click reads the refusal the engine port publishes (`dosRangedRefusal`,
+    // `dos_run.js`). Otherwise an invisible defender cannot be targeted by ranged attacks (unless
+    // attacker has Illusions Immunity). This eligibility check is separate from, and earlier
+    // than, MoM's To Hit penalty for the same state; both are `PROVENANCE[pairToHitModifiers]`
+    // (`combat_phases.js`), which computes the `aCanSeeB` this reads. A refused click deals no
+    // damage to either side (CLAUDE.md, *Rulings*).
+    if (D ? D.refusal : !aCanSeeB) {
       return {
+        refusal: D ? D.refusal : null,
         phases: null,
         totalDmgToA: [1], totalDmgToB: [1],
         aPostCombatStateMean: initialCombatHealingStateMeans(a),

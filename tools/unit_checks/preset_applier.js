@@ -197,7 +197,9 @@ function runPresetApplierChecks() {
   // (2) The ranged-mode assert is live, in both directions. The corpus reaches it only on the
   // clicks the port executes; a direction no such fixture reaches is probed with a MoM 1.31
   // custom fixture inside the port's slice, whose side a has no ranged attack.
-  const withdrawnProbe = `{ version: 'mom_1.31', rangedCheck: true, rangedModeWithdrawn: true }`;
+  // It stands two squares off: the port does not execute a ranged click at adjacency (TASKS F442).
+  const withdrawnProbe = `{ version: 'mom_1.31', rangedCheck: true, rangedDist: 2,
+    rangedModeWithdrawn: true }`;
   const withdrawnCases = summary.withdrawn.map(name => [name, `PRESETS[${JSON.stringify(name)}]`]);
   if (!withdrawnCases.length) withdrawnCases.push(['probe', withdrawnProbe]);
   assertEqual(evalInContext(context,
@@ -226,11 +228,11 @@ function runPresetApplierChecks() {
 
   // The declared-but-not-true form, and the caller's own exemption.
   assert((halts(context,
-    `__apply('probe', { rangedCheck: true, rangedModeWithdrawn: 'false' })`) || '')
+    `__apply('probe', { rangedCheck: true, rangedDist: 2, rangedModeWithdrawn: 'false' })`) || '')
     .includes('and the only value it takes is true'),
     'A rangedModeWithdrawn that is not `true` halts rather than being coerced');
   assertEqual(halts(context,
-    `__apply('probe', { rangedCheck: true }, { origin: 'ablation-probe' })`), null,
+    `__apply('probe', { rangedCheck: true, rangedDist: 2 }, { origin: 'ablation-probe' })`), null,
     'An ablation probe is exempt from the ranged-mode assert');
   assert((halts(context, `__apply('probe', {}, { origin: 'harness' })`) || '')
     .includes('names no caller context this build defines'),

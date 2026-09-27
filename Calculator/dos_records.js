@@ -479,6 +479,14 @@ const PLAYER0_CHAOS_SURGE_PLAYER = 0;
 const MOM_RANGED_DISTANCE_DIVISOR = 3;
 const LONG_RANGE_DISTANCE_PENALTY = 1;
 
+// `combat.c`:30-31 and 220-222: the engine's boolean words, and what `Check_Attack_Ranged`
+// returns.
+const ST_FALSE = 0;
+const ST_TRUE = 1;
+const CHECK_RANGED_VISIBLE = 0;
+const CHECK_RANGED_INVISIBLE = 1;
+const CHECK_RANGED_DARKNESS = 2;
+
 // `combat.c`:50-54: `BU_ProcessAttack`'s attack mode and counterattack flag.
 const am_Melee = 0;
 const am_ThrownOrBreath = 1;

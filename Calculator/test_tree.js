@@ -48,6 +48,7 @@ const TEST_TREE = [
       { name: 'Illusion', keys: ['illusionMelee', 'illusionRanged', 'illusionThrown', 'illusionCounter', 'illusionImmunityNegates', 'illusionCityWalls', 'illusionOverridesWeaponImmunity', 'illusionDoesNotOverrideImmolationDefense'] },
       { name: 'Immolation', keys: ['immolationMelee', 'immolationAreaMultiFig', 'immolationNoOverflow', 'immolationMagicImmunity', 'immolationRighteousness', 'immolationFireImmunity', 'immolationArmorPiercingIgnored', 'immolationBothSides', 'immolationRangedMoM', 'immolationWithThrown', 'immolationAtkZeroNoFire'] },
       { name: 'Invisibility', keys: ['invisibilityMelee', 'invisibilityRangedBlocked', 'invisibilityRangedIllusionImmune', 'invisibilityCounter', 'invisibilityIllusionImmuneNoPenalty', 'invisibilityDoomIgnores',
+        'invisibleRangedRefusedMoM131', 'invisibleRangedIllusionImmuneMoM131',
         'invisibilityCastCoM2', 'invisibilityCastBlurWarlord', 'invisibilityCastRangedBlockedCoM2',
         'marionetteAscensionInvisibilityWarlord'] },
       { name: 'Magic Immunity (cast)', keys: ['magicImmunityCastMagicRangedCoM2',

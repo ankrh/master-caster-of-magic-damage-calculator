@@ -102,11 +102,11 @@ definePresets({
     },
   },
   predefLongbowmenVsOrcSpears: {
-    desc: 'Longbowmen vs Orc Spearmen: ranged missile matchup at range 1',
+    desc: 'Longbowmen vs Orc Spearmen: ranged missile matchup at range 2',
     aUnitName: 'Longbowmen',
     bUnitName: 'Orc Spearmen',
     rangedCheck: true,
-    rangedDist: 1,
+    rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.929, sdDmgToB: 1.671, regDmgToB: 3.937, sdRegDmgToB: 1.693 },
     vacuity: {
       'no-ablatable-feature':

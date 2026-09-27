@@ -242,10 +242,12 @@ function predefinedMatrixUnitRows(prefix, enchantmentRows) {
 }
 
 // One cell: the click of the attacker row's card on the defender column's card, through the
-// engine port. A click the port does not execute is a cell with no number and the reasons.
+// engine port. A click the port does not execute is a cell with no number and the reasons; a
+// click the engine refuses keeps its number, and the test that refused it is the cell's tooltip.
 function matrixCellClick(attacker, defender, globals) {
   const click = portResolveCards(attacker.state, defender.state, globals);
-  return click.supported ? { a: click.a, b: click.b } : { unsupported: click.unsupported };
+  if (!click.supported) return { unsupported: click.unsupported };
+  return { a: click.a, b: click.b, refusal: click.a.dos.refusal };
 }
 
 let matrixCache = null;
@@ -391,6 +393,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
 
   const rowRatios = new Array(attackers.length);
   const rowReasons = attackers.map(() => new Array(defenders.length).fill(null));
+  const rowRefusals = attackers.map(() => new Array(defenders.length).fill(null));
 
   // No attackers (e.g. a ranged matrix where nothing has a ranged attack): with zero
   // workers the completion promise below would never settle, hanging the modal.
@@ -421,7 +424,8 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
       const pairs = defenders.map((defender, defenderIndex) => {
         const click = matrixCellClick(attackers[rowIndex], defender, globals);
         if (click.unsupported) rowReasons[rowIndex][defenderIndex] = click.unsupported;
-        return click;
+        if (click.refusal) rowRefusals[rowIndex][defenderIndex] = click.refusal.message;
+        return { a: click.a, b: click.b };
       });
       worker.postMessage({ pairs, opts, rowIndex });
       return true;
@@ -455,6 +459,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
       defenderIndex,
       ratio: rowRatios[attackerIndex][defenderIndex],
       unsupported: rowReasons[attackerIndex][defenderIndex],
+      refusal: rowRefusals[attackerIndex][defenderIndex],
     })),
   }));
 
@@ -519,7 +524,8 @@ function renderMatrixTable() {
         continue;
       }
       const color = cellColorFn(cell.ratio);
-      parts.push(`<td class="matrix-cell" data-atk-idx="${atkRow.attackerIndex}" data-def-idx="${defCol.defenderIndex}" style="background-color:${color.background};color:${color.textColor}">${escHtmlAttr(formatMatrixRatioValue(cell.ratio, matrixCache.mode))}</td>`);
+      const tooltip = cell.refusal ? ` data-tooltip="${escHtmlAttr(cell.refusal)}"` : '';
+      parts.push(`<td class="matrix-cell" data-atk-idx="${atkRow.attackerIndex}" data-def-idx="${defCol.defenderIndex}"${tooltip} style="background-color:${color.background};color:${color.textColor}">${escHtmlAttr(formatMatrixRatioValue(cell.ratio, matrixCache.mode))}</td>`);
     }
     parts.push('</tr>');
   }

@@ -413,7 +413,7 @@ definePresets({
     desc: 'Illusion Ranged: missile 5 atk 30% hit vs def 6 → def becomes 0, E[dmg] = 5×0.3 = 1.5',
     a: { race: 'Barbarian', rtbType:'missile', rtb:5, hp:10, abilities: { illusion: true } },
     b: { race: 'Barbarian', def:6, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.025 },
   },
   illusionThrown: {
@@ -634,6 +634,25 @@ definePresets({
       'b.ability.invisibility':
         'Keep, and the absence is the rule under test: an attacker carrying Illusion Immunity satisfies aCanSeeB whatever the defender has (combat_phases.js:276), so the ranged early return at combat.js:1147 is not taken and the MoM To Hit penalty is not applied (combat_phases.js:278). Invisibility has to be on the card for that to be what is measured. invisibilityRangedBlocked is the same card without the attacker\'s immunity and pins 0 against this 1.500.',
     },
+  },
+  // F438. MoM 1.31's ranged click on an invisible defender, through the engine port: the
+  // attack instrument runs `BU_AttackTarget`, which asks `Check_Attack_Ranged` itself
+  // (131:0x992CF) and refuses the shot on its answer (131:0x992F9).
+  invisibleRangedRefusedMoM131: {
+    desc: 'F438. Longbowmen shoot at Nightblades two squares off. Nightblades carry innate Invisibility and the Longbowmen neither True Sight nor Illusion Immunity, so Check_Attack_Ranged (combat.c:4090, 131:0x876C0) returns CHECK_RANGED_INVISIBLE, and BU_AttackTarget refuses the shot before any attack call (131:0x992F9, return at 0x99489). A refused attack deals no damage to either side (CLAUDE.md, Rulings), so both sides take 0. The attack instrument runs BU_AttackTarget, not the click handler 0x6D1AB or Battle_Unit_Attack 0x9AD04 before it (TASKS F442): the zero rests on the reconstruction of Check_Attack_Ranged and the gate of BU_AttackTarget at those addresses.',
+    version: V_MOM_131,
+    aUnitName: 'Longbowmen',
+    bUnitName: 'Nightblades',
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  invisibleRangedIllusionImmuneMoM131: {
+    desc: 'F438. The same shot by a custom missile unit with innate Illusion Immunity: Check_Attack_Ranged returns CHECK_RANGED_VISIBLE on the Attribs_1 test of the attacker (131:0x877AC) before it asks about the defender, so BU_AttackTarget makes the ranged call; the attack instrument (tools/mom131_attack_compare.js) gives 0.653 to the Nightblades. Without the immunity the shot is refused and both sides take 0 (invisibleRangedRefusedMoM131).',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', rtbType: 'missile', rtb: 5, hp: 10, abilities: { illusionImmunity: true } },
+    bUnitName: 'Nightblades',
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.653, sdDmgToB: 0.713 },
   },
   // C01.M.b. The modern cast half of `enchantment:invisibility`, stated through the enchantment
   // control alone (`enchantment_invisibility`), so the innate `invisible` field stays off and the

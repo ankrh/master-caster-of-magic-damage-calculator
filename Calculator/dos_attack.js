@@ -37,6 +37,32 @@ function dosMergedEnchantments(g, bu) {
   return (g._UNITS[bu.unit_idx].enchantments | bu.enchantments | bu.item_enchantments) >>> 0;
 }
 
+// --- Check_Attack_Ranged(attacker, defender) -- combat.c:4090 [R6.2f] ---
+// Whether the attacker can see the defender to shoot it. The Wall of Darkness arm asks the two
+// in-city tests (`overlay_03E0_0052`, opaque: G7); `battlefield->wall_of_darkness` is tested
+// first, so with it clear they are not reached.
+const Check_Attack_Ranged = portRoutine('Check_Attack_Ranged', (g, attacker_idx, defender_idx) => {
+  dosAssertBuild(g, 'Check_Attack_Ranged');
+  const D = g.BATTLE_UNIT[defender_idx];
+  const A = g.BATTLE_UNIT[attacker_idx];
+  const defender_enchantments = dosMergedEnchantments(g, D);       // 131:0x876CE..0x87726
+  const attacker_enchantments = dosMergedEnchantments(g, A);       // 131:0x87729..0x87781
+  let result = CHECK_RANGED_VISIBLE;
+  if ((attacker_enchantments & UE_TRUE_SIGHT)                      // 131:0x87797
+      || (A.Attribs_1 & USA_IMMUNITY_ILLUSION)) {                  // 131:0x877AC
+    result = CHECK_RANGED_VISIBLE;
+  } else if ((defender_enchantments & UE_INVISIBILITY)             // 131:0x877C4
+             || (D.Abilities & UA_INVISIBILITY)) {                 // 131:0x877D9
+    result = CHECK_RANGED_INVISIBLE;
+  }
+  if (g.battlefield.wall_of_darkness === ST_TRUE                   // 131:0x877EA
+      && !(attacker_enchantments & UE_TRUE_SIGHT)) {               // 131:0x877FA
+    portNotPorted('Check_Attack_Ranged\'s in-city tests overlay_03E0_0052 (131:0x877FD, 0x87809; '
+      + 'G7, TASKS F413)');
+  }
+  return result;
+});
+
 // --- Combat_Effective_Resistance(target, magic_realm) -- combat.c:2585 [R6.2d] ---
 // The engine passes the target by value; nothing here writes it.
 const Combat_Effective_Resistance = portRoutine('Combat_Effective_Resistance',
@@ -227,6 +253,7 @@ const Battle_Unit_Defense_Special = portRoutine('Battle_Unit_Defense_Special',
 // figures and, per rider block the per-figure loop reaches, the roll it makes. The Immolation
 // spell call it makes first (131:0x99D5F) is not ported; the translation's support table
 // refuses the Immolation ability, and reaching it halts.
+const BU_PA_EXIT_FLYING_DEFENDER = 'a flying defender out of reach (131:0x99D2F)';
 const BU_ProcessAttack = portRoutine('BU_ProcessAttack',
   (g, attacker_idx, Figs, defender_idx, attack_mode, counterattack_flag, SpFx) => {
     dosAssertBuild(g, 'BU_ProcessAttack');
@@ -284,7 +311,7 @@ const BU_ProcessAttack = portRoutine('BU_ProcessAttack',
         && !(A.Move_Flags & MV_FLYING)
         && counterattack_flag !== BU_PA_COUNTERATTACK
         && A.ranged_type < RAT_THROWN) {                           // 131:0x99D28..0x99D2D
-      return { ...call, exit: 'a flying defender out of reach (131:0x99D2F)' };
+      return { ...call, exit: BU_PA_EXIT_FLYING_DEFENDER };
     }
     const gazeKills = [];
     if (!(D.Attribs_1 & USA_IMMUNITY_MAGIC)) {                     // 131:0x99D3F..0x99D47

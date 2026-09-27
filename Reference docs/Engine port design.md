@@ -225,7 +225,8 @@ D5 fixes when this happens.
   the pending count and inputs per version. A supported fixture that throws or misses fails.
   "Nothing checked halts" stays, so the first cutover commit must carry a passing 1.31 slice.
   Resolved-version counts are 424 for mom_1.31, 53 for 1.60, 139 for CoM 1, 277 for CoM2 and
-  532 for Warlord. Coverage shrinks only by an edit to a support table, which shows in the diff.
+  532 for Warlord. Coverage shrinks only by an edit to a support table, or to the 1.31 click-path
+  scope `dosClickPathUnsupported` (`dos_run.js`), which shows in the diff.
 - **Expected blocks are not edited to match the port.** When a fixture and the port disagree, the
   reconstruction decides, or the F391 oracle if it lands. A changed expectation cites that source.
 - **Page (INV-5).** When the version or any stated input is unsupported, the results area names

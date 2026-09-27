@@ -572,6 +572,15 @@ function renderUnsupportedClick(unsupported) {
   if (grid) grid.innerHTML = message;
 }
 
+// The results area when the engine refuses the click: the test that refused it. The totals
+// above it are the refused attack's, no damage to either side.
+function renderRefusedClick(refusal) {
+  const grid = document.getElementById('breakdownGrid');
+  if (grid) {
+    grid.innerHTML = `<div class="unsupported-click">${escHtmlAttr(refusal.message)}</div>`;
+  }
+}
+
 function recalculate() {
   const click = readCardClick();
   if (!click.supported) {
@@ -624,7 +633,8 @@ function recalculate() {
   const bFirstFigRem = b.hp > 0 && b.dmg % b.hp !== 0 ? b.hp - (b.dmg % b.hp) : b.hp;
 
   renderBreakdownGrid(result.phases);
-  if (!result.phases) renderRangedRiderGrid(result);
+  if (result.refusal) renderRefusedClick(result.refusal);
+  else if (!result.phases) renderRangedRiderGrid(result);
   renderDistPanel(document.getElementById('distA'), 'Mean damage to attacker', result.totalDmgToA, result.aHP, result.aAlive,
     { showSkulls: true, firstFigRem: aFirstFigRem, pDestroy: result.aDestroyPct });
   renderDistPanel(document.getElementById('distB'), 'Mean damage to defender', result.totalDmgToB, result.bHP, result.bAlive,

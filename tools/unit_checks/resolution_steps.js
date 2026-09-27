@@ -6,7 +6,7 @@
 
 const {
   assert, assertEqual, assertClose, assertCloseToPrecision, assertDeepEqual, assertIs,
-  evalInContext, portClick131, publishedUnit,
+  evalInContext, portCard131, portClick131, portGlobals131, publishedUnit,
 } = require('./assertions');
 
 function runResolutionStepChecks(ctx) {
@@ -279,7 +279,7 @@ function runResolutionStepChecks(ctx) {
 function runPortAttackCallChecks(ctx) {
   const ranged = (aFields, bFields) => portClick131(ctx,
     { atk: 1, hp: 4, rtbType: 'missile', rtb: 4, ...aFields }, { hp: 4, ...bFields },
-    { rangedCheck: true, rangedDist: '1' }).a.dos.calls.ranged;
+    { rangedCheck: true, rangedDist: '2' }).a.dos.calls.ranged;
   // 1.31 writes the blanket marker first (131:0x9A66E) and the Weapon Immunity one after it
   // (0x9A68C), so Weapon Immunity overwrites Missile Immunity and its floor of 10 stands.
   assertEqual(ranged({}, { def: 4, abilities: { missileImmunity: true, weaponImmunity: true } })
@@ -303,6 +303,31 @@ function runPortAttackCallChecks(ctx) {
     'MoM 1.31: the defender\'s Lucky To Block and Invisibility each cost the melee To Hit 1');
   assertEqual(melee.b.dos.calls.melee.counterattack_flag, 1,
     'MoM 1.31: the defender\'s melee call is its counterattack');
+
+  // F438: `BU_AttackTarget` refuses a ranged click `Check_Attack_Ranged` does not report visible
+  // (131:0x992F9) before any attack call, and the refusal names the test; the attacker's Illusion
+  // Immunity lets the shot through (131:0x877AC).
+  const unseen = portClick131(ctx, { atk: 1, hp: 4, rtbType: 'missile', rtb: 4 },
+    { hp: 4, abilities: { invisibility: true } }, { rangedCheck: true, rangedDist: '2' });
+  assert(!unseen.a.dos.calls.ranged && unseen.a.dos.refusal
+    && unseen.a.dos.refusal.test === 'Check_Attack_Ranged'
+    && /Check_Attack_Ranged/.test(unseen.a.dos.refusal.message),
+  'MoM 1.31: a shot at an invisible defender is refused by Check_Attack_Ranged, with no call');
+  const refused = ctx.resolveCombat(unseen.a, unseen.b,
+    { version: 'mom_1.31', isRanged: true, wallOfFire: false });
+  assert(refused.refusal === unseen.a.dos.refusal
+    && refused.totalDmgToA.length === 1 && refused.totalDmgToB.length === 1,
+  'MoM 1.31: the refused click publishes its refusal and no damage to either side');
+  const seeing = portClick131(ctx,
+    { atk: 1, hp: 4, rtbType: 'missile', rtb: 4, abilities: { illusionImmunity: true } },
+    { hp: 4, abilities: { invisibility: true } }, { rangedCheck: true, rangedDist: '2' });
+  assert(seeing.a.dos.calls.ranged && !seeing.a.dos.refusal,
+    'MoM 1.31: Illusion Immunity lets the attacker shoot an invisible defender');
+  // A click whose path the port does not execute is unsupported, naming F442.
+  const adjacent = ctx.portResolveCards(portCard131(ctx, 'a', { hp: 4, rtbType: 'missile', rtb: 4 }),
+    portCard131(ctx, 'b', { hp: 4 }), portGlobals131({ rangedCheck: true, rangedDist: '1' }));
+  assert(!adjacent.supported && adjacent.unsupported.some(reason => /F442/.test(reason)),
+    'MoM 1.31: a ranged click at adjacency is unsupported, naming F442');
 }
 
 function runModernWeaponImmunityMappingChecks(ctx) {

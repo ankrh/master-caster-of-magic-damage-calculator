@@ -264,11 +264,13 @@ function portClick131(ctx, aFields, bFields, globals = {}) {
   return click;
 }
 
-// `resolveCombat` over a `portClick131` click, as the card calls it.
+// `resolveCombat` over a `portClick131` click, as the card calls it. A ranged click stands two
+// squares off by default: the port does not execute one at adjacency (TASKS F442), and 1.31's
+// distance penalty is nil below three squares.
 function portResolve131(ctx, aFields, bFields, opts = {}) {
   const isRanged = !!opts.isRanged;
   const click = portClick131(ctx, aFields, bFields,
-    { rangedCheck: isRanged, rangedDist: String(opts.distance || 1) });
+    { rangedCheck: isRanged, rangedDist: String(opts.distance || (isRanged ? 2 : 1)) });
   return ctx.resolveCombat(click.a, click.b,
     { version: 'mom_1.31', isRanged, wallOfFire: false, riderChains: opts.riderChains !== false });
 }

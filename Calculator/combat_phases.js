@@ -1341,7 +1341,7 @@ function dosClickContext(a, b, isRanged, wantChains) {
     // A's fear on B's figures, and B's on A's: `BU_CauseFear(source, target)`'s per-figure roll.
     bPFear: fearChance(a.dos.fear),
     aPFear: fearChance(b.dos.fear),
-    aCanSeeB: !b.dos.invisible || a.dos.illusionImmune,
-    aRangedRefused: a.dos.rangedRefused,
+    // The attacker's refused click: the test that refused it, and no attack call made.
+    refusal: a.dos.refusal,
   };
 }
