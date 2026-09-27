@@ -39,70 +39,6 @@ function assertDistSumsToOne(dist, message) {
   assertClose(sum, 1, `${message}: probability sum`);
 }
 
-// The default probe unit. `version` must be one of the five real calculator versions: every
-// engine-version predicate is exact somewhere (Calculator/steps.js ENGINE_VERSIONS, and the
-// `version === 'com2_1.05.11'` tests in combat_fear_and_touch.js / combat_phases.js), so a
-// synthetic string silently probes a build that does not exist.
-// A CoM2/Warlord record states its attacks on the four named `modernAttacks` channels, and a
-// record that states no attack is four empty channels, never a missing record (`SPEC.md`,
-// *Attack channels on the card*). The default probe unit states no attack, so a modern probe gets
-// the empty record beside the empty shared slot. A probe that does state one through the DOS
-// shared slot has to say which channel it means: the projection is not derivable here — the same
-// slot carries conventional ranged, Thrown, both Breath strengths and the gazes, and on a modern
-// record the gazes are not channels at all — so an unstated one halts rather than being guessed
-// (`SPEC.md`, *Out-of-range values stop the run*).
-function baseUnitInput(overrides = {}) {
-  const version = overrides.version || 'com2_1.05.11';
-  const statesSharedAttack = (Number(overrides.rtb) || 0) > 0
-    || (overrides.rtbType && overrides.rtbType !== 'none');
-  if (version.startsWith('com2') && !('modernAttacks' in overrides)) {
-    if (statesSharedAttack) {
-      throw new Error(`baseUnitInput: ${version} probe states the shared slot as `
-        + `${JSON.stringify(overrides.rtbType || 'none')} at strength ${overrides.rtb || 0} but `
-        + 'names no modernAttacks channel. State the record\'s ranged, thrown, fireBreath or '
-        + 'lightningBreath channel, or `modernAttacks: {}` where the slot carries a gaze.');
-    }
-    overrides = { ...overrides, modernAttacks: {} };
-  }
-  // The ability input boundary carries its source (F252.1): `innateAbilities` is what the unit
-  // was built with, `markedAbilities` what the card marks. Empty probes state both halves.
-  return {
-    prefix: 'a',
-    version: 'com2_1.05.11',
-    innateAbilities: {}, markedAbilities: {},
-    level: 'normal',
-    weapon: 'normal',
-    armor: 'normal',
-    rtbType: 'none',
-    unitType: 'normal',
-    figs: 1,
-    atk: 1,
-    rtb: 0,
-    def: 1,
-    res: 1,
-    hp: 1,
-    dmg: 0,
-    toHitMod: 0,
-    toHitRtbMod: 0,
-    hitChance: 0,
-    hitMelee: 0,
-    hitRanged: 0,
-    hitThrown: 0,
-    hitBreath: 0,
-    toBlkMod: 0,
-    cityWalls: 'none',
-    nodeAura: 'none',
-    trueLight: false,
-    darkness: false,
-    enemyEternalNight: false,
-    rangedCheck: false,
-    rangedDist: 1,
-    warpReality: false,
-    chaosChannels: 'none',
-    ...overrides,
-  };
-}
-
 // --- Helpers for suites migrated out of Playwright (F268) ---
 //
 // A migrated check must make the *same* claim at the *same strength* as the `expect` it replaces,
@@ -271,85 +207,22 @@ function assertSameKeyList(actual, expected, message) {
   }
 }
 
-// The one home for "this probe's shared-slot attack, stated as the record a CoM2/Warlord unit
-// really has". A sweep whose axis is (shape x version) cannot state the modern record literally
-// at each site, so the projection is written once here rather than per suite: the slot's token
-// names the record field — `RANGED_TYPES` the Ranged channel, `thrown`/`fire`/`lightning` the
-// Thrown and the two Breath ones — while a gaze token names no channel at all, because a modern
-// unit's gazes are stated through `abilities`. The Ranged channel exists at zero strength (its
-// projectile type is what states it) and the other three do not (`SPEC.md`, *Attack channels on
-// the card*). Probes that name one attack outright state `modernAttacks` at the call site
-// instead; this is only for the version-parameterised sweeps.
-const rangedTokenCache = new Map();
-function modernRecordForSharedSlot(ctx, rtbType, rtb) {
-  if (!rangedTokenCache.has(ctx)) {
-    rangedTokenCache.set(ctx, new Set(evalInContext(ctx, 'RANGED_TYPES')));
-  }
-  const strength = Number(rtb) || 0;
-  const type = rtbType || 'none';
-  if (rangedTokenCache.get(ctx).has(type)) return { ranged: { strength, type } };
-  if (strength <= 0) return {};
-  if (type === 'thrown') return { thrown: { strength, type } };
-  if (type === 'fire') return { fireBreath: { strength, type } };
-  if (type === 'lightning') return { lightningBreath: { strength, type } };
-  return {};
-}
-
-// The entries of a projected chain that are writes. A projection also carries the `a:baseCopy`
-// boundary marker, which moves no value, so a check about "the first modifier" reads this rather
-// than `entries[0]`.
-function traceWrites(projected) {
-  return ((projected && projected.entries) || []).filter(entry => !entry.boundary);
-}
-
-// Whether `seedNonStatRecordFields` will refuse a stated key in this version: the key is one of
-// the record's non-stat fields and stating it reaches nothing, so the seed halts rather than
-// erasing it. A sweep that states the whole control surface asks this first, because a key in
-// this position is not part of the version's input surface at all — no control offers it either.
-//
-// Two refusals, one question. F253.1's is "the origin table gives the key no row in this build";
-// F253.2's is "it gives rows, but every one of them is admitted by a different input key, so the
-// statement gates no write". `abilityKeyAdmitsOwnWrite` (`Calculator/stats_origins.js`) answers
-// the second and is the halt's own test, so this cannot drift from it.
-const SEED_SURFACE_BY_CONTEXT = new WeakMap();
-function seedRefusesKeyIn(ctx, key, version) {
-  if (!SEED_SURFACE_BY_CONTEXT.has(ctx)) {
-    SEED_SURFACE_BY_CONTEXT.set(ctx, {
-      seeded: new Set(evalInContext(ctx, '[...SEEDED_NON_STAT_KEYS, ...Object.keys(UNIT_ENCHANTMENT_FIELDS)]')),
-      rows: evalInContext(ctx, 'ABILITY_KEY_ORIGINS'),
-      admitsOwnWrite: evalInContext(ctx, 'abilityKeyAdmitsOwnWrite'),
-    });
-  }
-  const { seeded, rows, admitsOwnWrite } = SEED_SURFACE_BY_CONTEXT.get(ctx);
-  if (!seeded.has(key)) return false;
-  if (!(rows[key] || []).some(row => row.versions.includes(version))) return true;
-  return !admitsOwnWrite(key, version);
-}
-
-// The same map with those keys dropped, for a probe that states every control at once.
-function abilitiesStatableIn(ctx, version, abilities) {
-  return Object.fromEntries(Object.entries(abilities)
-    .filter(([key]) => !seedRefusesKeyIn(ctx, key, version)));
-}
-
-// The record seed's refusal, asserted rather than described. A key whose statement this version
-// cannot hear cannot be stated on a card: `seedNonStatRecordFields` halts instead of erasing it,
-// so a check that used to state the key and ask what the record did with it now states it and
-// asks that the run stopped. The message is matched, not just the throw, so an unrelated failure
-// inside the derivation cannot pass as the refusal — and either halt satisfies it, because the
-// two are the same claim over disjoint key sets (F253.1 no row at all, F253.2 no row this key
-// admits).
-function assertSeedRefusesKey(run, message) {
-  let halted = null;
-  try {
-    run();
-  } catch (error) {
-    halted = String((error && error.message) || error);
-  }
-  const refusal = /no row in that version at all|admitted by a different input key/;
-  assert(halted !== null && refusal.test(halted),
-    `${message} — the seed halts on a key this version's origin table cannot hear `
-    + `(F253.1, F253.2); got ${halted === null ? 'no halt at all' : JSON.stringify(halted.slice(0, 160))}`);
+// A published unit record as `resolveCombat` reads it, stated directly. The engine port
+// publishes this shape for a DOS click (`dosCombatUnitView`, `Calculator/dos_run.js`); a check of
+// the combat readers states the fields its reader reads and takes a plain unit's values for the
+// rest. A modern unit adds `modernAttacks` (and whatever else its reader reads) in `fields`.
+function publishedUnit(fields = {}) {
+  return {
+    figs: 1, atk: 0, rtb: 0, def: 0, displayDef: 0, res: 0, hp: 1,
+    effectiveGazeRanged: 0, effectiveDoomGaze: 0, baseGazeRanged: 0, baseDoomGaze: 0,
+    rtbDistPenalty: 0, toHitMelee: 0.3, toHitRtb: 0.3, toHitImmolation: 0.3, toBlock: 0.3,
+    weapon: 'normal', unitType: 'normal', isHero: false, generic: false, encMagic: false,
+    encMagicIndependentOfMaterial: false, baseDeathImmunity: false, unittype: null, herotype: null,
+    dmg: 0, totalDamage: 0, irrecoverableDamage: 0, undeadDamage: 0, baseBonusHp: 0,
+    noHealing: false, raceNoHeal: false, rangedType: 'none', thrownType: 'none', cityWallBonus: 0,
+    abilities: {}, marionette: null, modifierTraces: {},
+    ...fields,
+  };
 }
 
 // A primitive export would freeze at zero, so the total is read through a function.
@@ -362,6 +235,5 @@ module.exports = {
   assert, assertArrayContains, assertClose, assertCloseToPrecision, assertDeepEqual,
   assertDistSumsToOne, assertEqual, assertionTotal, assertIs, assertLength, assertNoConsoleErrors,
   assertNotDeepEqual, assertSameKeyList, assertStrictArrayEqual, assertStringContains,
-  abilitiesStatableIn, assertSeedRefusesKey, seedRefusesKeyIn,
-  baseUnitInput, evalInContext, modernRecordForSharedSlot, traceWrites,
+  evalInContext, publishedUnit,
 };

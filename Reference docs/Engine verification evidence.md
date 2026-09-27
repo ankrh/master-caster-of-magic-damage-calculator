@@ -75,8 +75,7 @@ reads in the real recompute (`unitcalc.c`:3361-3403, com1:0x900C5..0x9019E). The
 about this one branch's reach, not the routine's.
 
 **What would overturn it:** a located writer of `DS:0xC520` showing the word set to 1 on the
-tactical path. The calculator's single home for the finding is the `card:CityWalls` comment in
-`Calculator/cast_execution.js`.
+tactical path.
 
 ## B. DOS/shared-formula claims
 
@@ -233,8 +232,8 @@ it: node aura is both temporary and positional, so either property alone explain
 assignment for every modifier source requires reading the display path in `Caster.exe` rather than
 extrapolating from two points.
 
-Note that the tier is a *display* classification and need not follow the transform sequence in
-`stats_sequence.js` — two effects writing the same stat at the same phase may still render differently.
+Note that the tier is a *display* classification and need not follow the order of the stat
+writes — two effects writing the same stat at the same phase may still render differently.
 
 ### D37. Does `ApplyHeroBonus` fold `HALucky` into `U.Lucky`?
 
@@ -265,10 +264,9 @@ declared inference.
 
 ### D38. Warlord race-building eligibility
 
-Warlord 1.5.12.9. The seven unit-race comparisons in `Calculator/stats.js` substitute the
-unit's template race for the training city's building eligibility. They are retained in this
-evidence pass; a city-exclusive building alone does not prove that substitution for every unit.
-The six positioned Sancta Basilica training grants share that retained High Men comparison
+Warlord 1.5.12.9. Seven unit-race comparisons substitute the unit's template race for the
+training city's building eligibility. A city-exclusive building alone does not prove that substitution for every unit.
+The six positioned Sancta Basilica training grants share that High Men comparison
 with the common Resistance step. Hero terms are assessed separately below.
 
 | Building / calculator race | Training block in `CreateUnit.CAS` | Version-matched prose |
@@ -434,8 +432,7 @@ set calculated CC flag (`SPTAlreadyHasBuff`, later and winning) with the shipped
 cast runs the helper, then `RecalculateUnit`, then the `OverlandSpellEffect` (`OLSpell`) hook.
 
 The calculator's modern card offers `ccDefense`, `ccFlight` and `ccFireBreath` as three independent
-marks and forms `ChaosChannel(u)` from any of them (`Calculator/stats.js`, `chaosChannelFlag`). No
-Doom Mastery control exists.
+marks. No Doom Mastery control exists.
 
 Script leads, now read against F346: Warlord's creation hook sets all three base generic flags
 under Chaos' Blessing with Doom Mastery and still calls the command afterwards
@@ -506,8 +503,7 @@ admitted before the next recalculation, and the calculator has no such history. 
 `$5CB1A1` is unreachable for spell 93 with the shipped `CastingLocation=1`. Warlord's creation hook
 (three generic flags plus the helper) is a different record and is outside this decision.
 
-**C04.M implementation (2026-09-23), partial.** The three marks are native [93] requests on both
-modern builds (`Calculator/cast_execution.js`, `modernC04*`). Two findings qualify the E02.a
+**C04.M implementation (2026-09-23), partial.** Two findings qualify the E02.a
 decision above, which C04.M implements pending the user's answer:
 
 - *The Destiny pair does not coexist in base CoM2.* Slot 229's continuation calls
@@ -578,19 +574,14 @@ Per question:
    Neither the tail nor any supplied pre-tail arm that slot 89 executes tests realm, Chaos or unit
    kind. Admission reads the calculated `Units.EnchantmentFlags[6..8]` (all three set gives
    `SPTAlreadyHasBuff`); the effect uses the base combat layer.
-3. **The calculated immunity bytes on the native record.** Measured on the cast path
-   (2026-09-23, `selectUnitCastExecution` / `executeCastRequests`, High Men template 50):
-   - a marked Undead (native) gives calculated `EncUndead` but no calculated
-     `illusionImmunity`. The engine sets it in recalculation
-     (`Caster binary/Units.RecalculateUnits.pas`:1645-1653); the calculator applies it at combat
-     time (`Calculator/combat_effects.js` `applyUndeadImmunities`).
-   - Warlord Hierophany (native) leaves calculated `illusionImmunity`/`magicImmunity` set. The
-     script clears both on the calculated record in `UnitCalc.CAS`'s Hierophany block
-     (`UnitCalc.CAS!NOEPIPHANY!-17..-11 "SETSTAT(U,AIllusionImmunity,0,0)" "SETSTAT(U,AMagicImmunity,0,0)"`); the calculator stripped them after the chain.
-   - The migrated modern curse handlers read Magic Immunity from the permanent record
-     (`Calculator/cast_execution.js`, `curseRefusedByImmunity(permanent, ...)`), so Warlord
-     Hierophany followed by Black Sleep or Shatter on an innately Magic-Immune target is refused
-     (measured), where the engine's calculated read would admit it under the manifest's order.
+3. **The calculated immunity bytes on the native record.**
+   - Undead: the engine sets calculated `illusionImmunity` in recalculation
+     (`Caster binary/Units.RecalculateUnits.pas`:1645-1653).
+   - Warlord Hierophany: the script clears calculated `illusionImmunity` and `magicImmunity` in
+     `UnitCalc.CAS`'s Hierophany block
+     (`UnitCalc.CAS!NOEPIPHANY!-17..-11 "SETSTAT(U,AIllusionImmunity,0,0)" "SETSTAT(U,AMagicImmunity,0,0)"`).
+   - Curses: the engine reads Magic Immunity from the calculated record, so Warlord Hierophany
+     followed by Black Sleep or Shatter on an innately Magic-Immune target is admitted.
    - **C01.M.c (2026-09-23) put the first two on the calculated record**: `c:undead:immunities`
      (modern, $0059FBD0) and `d:hierophany:immunities` (Warlord, the `NOEPIPHANY` block). The third
      is F348's, done the same day: the modern C02 handler asks `modernUnitCurseImmunityRefusal`

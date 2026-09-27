@@ -40,10 +40,13 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 
 - Command: `node tools/preset_checks.js`
 - Only it can fail: a wrong number anywhere in the fixture corpus, headlessly. For each
-  fixture it runs `presetToCardState` -> `cardStateToDerivationInput` -> `deriveUnitStats` ->
-  `resolveCombat` and compares each side's total-damage mean and standard deviation, rounded as
-  `renderDistPanel` publishes them, against the fixture's `expected` block at tolerance 0.002, plus the per-damage-category and healing moments where a fixture states them.
-  A fixture stating a mean without its spread halts; a corpus in which nothing is checked halts.
+  fixture it runs `presetToCardState`, the translation into engine state, the engine port and
+  `resolveCombat`. It compares each side's total-damage mean and standard deviation, rounded as
+  `renderDistPanel` publishes them, against the fixture's `expected` block at tolerance 0.002,
+  plus the per-damage-category and healing moments where a fixture states them. A fixture whose
+  inputs its version's support table does not cover is pending: listed and counted, neither
+  passed nor failed. A fixture stating a mean without its spread halts; a corpus in which nothing
+  is checked halts.
 - **What the corpus cannot see.** It compares two moments, so: two distributions with the same first
   two moments are indistinguishable to it; a zero spread means determinism only to three decimals;
   and skew, multimodality and the joint across the two sides are invisible. A claim needing any of
@@ -54,36 +57,28 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 ## 2. node-unit-checks
 
 - Command: `node tools/node_unit_checks.js`; `--only <suite>` runs one hosted suite alone.
-- Only it can fail: `deriveUnitStats` and the engine/combat helpers in isolation, headless, in a
-  `vm` context built from `index.html`'s script manifest — the claims about internal structure that
-  no published number reaches. It evaluates no preset itself.
+- Only it can fail: the engine port's records and translation and the combat helpers in
+  isolation, headless, in a `vm` context built from `index.html`'s script manifest — the claims
+  about internal structure that no published number reaches. It evaluates no preset itself.
 - **The families are named individually, one row per file.** An aggregate entry cannot see its own
   contents grow.
 
 | Family file | What only it can fail |
 |---|---|
-| `ability_inputs` | which abilities reach `deriveUnitStats` at all |
-| `ability_origins` | the origin table against the code it classifies |
+| `card_state_projection` | the translation of card state into engine state, and the support table, in the headless core context |
+| `engine_records` | record field widths and wrap, and the write log the hover chain reads back |
 | `backlog_checks` | the behaviour each settled backlog item fixed |
-| `card_state_projection` | `cardStateToDerivationInput` in the headless core context |
-| `derivation_stages` | the To-Block chance ledger, staged records, and cast execution record ownership, admission, invocation arguments and reset/carry structure |
-| `derive_unit_stats` | per-ability, per-enchantment and per-version stat values, five engines |
-| `hidden_control_gating` | INV-2's derivation half: a hidden control cannot move a number |
-| `identity` | roster identities, ordered conversions, the live unit-type projection |
-| `identity_record_choice` | which record each identity read takes |
+| `hidden_control_gating` | INV-2's translation half: a hidden control cannot move what the engine port returns |
 | `phases` | each phase builder's distribution, and INV-1 on every one it publishes |
 | `preset_applier` | `presetToCardState` over the corpus, control-free |
 | `resolution_steps` | attack-specific sequences and the Weapon Immunity attack-to-weapon map |
-| `step_traces` | step construction and the modifier trace the UI reads back |
 | `version_gating` | `abilityVersionGated` as the one gating test, and `applyVersionGating` as the one implementation of the clearing |
-| `version_scope` | the canonical engine-version scope table stays current |
-| `warlord_abilities` | script-granted packages and the building grants only 1.5.12.9 makes |
 | `damage_spell_f35_f37` | the Area iteration's HP cap; Magic Immunity before Black Sleep |
 | `exorcise_f43` | CoM's common `0x0800` maps to the literal Exorcise consumer |
 | `phase_order_f29` | modern opening-phase order, casualties recomputed between phases |
 
-Four hosted suites have no file of their own — `source-order-f20` (every b/c/d step in source
-order), `modern-gaze-riders-f25` (gaze types excluded from the touch-rider dispatcher),
+Three hosted suites have no file of their own — `modern-gaze-riders-f25` (gaze types excluded
+from the touch-rider dispatcher),
 `range-level-f33-f56` (modern hero ranged-distance exemption) and `defense-cap-bless-f32-f34` (the
 to-block split after die 15 at an ordinary block probability, and Bless's realm gate). Each is a
 function inside the family its subject belongs to, registered in `MIGRATED_SUITES` so its `--only`
@@ -114,14 +109,14 @@ anchor stays runnable.
 ## 5. preset-equivalence-gate
 
 - Command: `npx playwright test tests/preset-equivalence-gate.spec.js`
-- Only it can fail: **the numbers the shipped page renders.** Everything after the derivation input
-  is built — `readUnitStats`, `recalculate`, `resolveCombat`, `renderDistPanel` — is reached by no
-  Node runner, and a defect there moves a number while every input field still matches. It applies
-  and recalculates all fixtures, reads the rendered moments off the `.avg` span, and compares
-  them to the same `expected` blocks. It also compares the derivation inputs the page and Node build
-  from each fixture, field by field, and carries the page's own preset harness over the derived
-  control-path sample (`tools/preset_control_path_sample.js`, which derives the sample rather than
-  listing it and halts if the vocabulary goes uncovered).
+- Only it can fail: **the numbers the shipped page renders.** Everything after the card states are
+  collected — `readCardClick`, `recalculate`, `resolveCombat`, `renderDistPanel` — is reached by
+  no Node runner, and a defect there moves a number while every card-state field still matches. It
+  applies and recalculates all fixtures, reads the rendered moments off the `.avg` span, and
+  compares them to the same `expected` blocks. It also compares the card states and globals the
+  page and Node build from each fixture, field by field, and carries the page's own preset harness
+  over the derived control-path sample (`tools/preset_control_path_sample.js`, which derives the
+  sample rather than listing it and halts if the vocabulary goes uncovered).
 - What no suite can fail: a wrong rule inside `Calculator/card_state.js`, which both realms run and
   which moves both equally. The fixtures' authored means are the authority; no suite is.
 

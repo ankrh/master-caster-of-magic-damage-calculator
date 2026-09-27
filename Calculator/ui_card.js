@@ -1,7 +1,7 @@
 // --- UI Layer: the stat card ---
 // Reads the panel controls into a card state, renders the modern and DOS special-value blocks
 // beside them, and writes the derived stats back onto the card. Turning a card state into
-// derivation input is `card_state.js`, which is `data-scope="core"` and touches no DOM.
+// engine state is `dosTranslateClick` (`dos_translate.js`), which touches no DOM.
 
 
 // --- The card's DOM read ---
@@ -9,10 +9,10 @@
 // values lives in `card_state.js`, which holds no DOM reference and is `data-scope="core"`.
 
 // Read one side's controls into a card state — one entry per control, nothing merged, both
-// engine families' fields present. What the controls hold, not what the derivation wants.
+// engine families' fields present. What the controls hold, not what the engine translation wants.
 function collectCardState(prefix) {
   const el = id => document.getElementById(id);
-  // A card stat the derivation always needs: a card missing one is a broken page, not a default.
+  // A card stat the calculation always needs: a card missing one is a broken page, not a default.
   const required = suffix => {
     const node = el(prefix + suffix);
     if (!node) {
@@ -68,8 +68,7 @@ function collectCardState(prefix) {
     dmg: required('Dmg'),
     toBlkMod: required('ToBlkMod'),
     cityWalls: required('CityWalls'),
-    // The DOS shared slot's type select. Absent on a card that has none, which is what
-    // `cardStateSharedSlotRangedType` treats as no type stated.
+    // The DOS shared slot's type select. Absent on a card that has none, which states no type.
     rtbType: optional('RtbType'),
     // The modern card's four channels, raw. The projection nulls the whole record for a DOS
     // version and halts there on a field a modern version needs and the card does not carry.
@@ -276,16 +275,13 @@ function writeGlobalsToControls(globals) {
   }
 }
 
-// Read DOM inputs and compute all effective stats for a unit.
-// Returns a stat object suitable for both display and resolveCombat.
-//
-// Two steps with one home each: `collectCardState`/`collectGlobals` read the controls, and
-// `cardStateToDerivationInput` (`card_state.js`, `data-scope="core"`) turns what they hold into
-// the derivation's input. Production runs that projection, so a caller that builds a card state
-// without controls reaches the same one rather than a second translation beside it.
-function readUnitStats(prefix, overrides) {
-  return deriveUnitStats(
-    cardStateToDerivationInput(collectCardState(prefix), collectGlobals(overrides)));
+// The click the two cards and the globals state, through the engine port: `{ supported: false,
+// unsupported }`, or both sides' published records. Two steps with one home each:
+// `collectCardState`/`collectGlobals` read the controls, and `portResolveCards` (`dos_run.js`,
+// `data-scope="core"`) translates and runs what they hold, as a caller that builds the card
+// states without controls does.
+function readCardClick(overrides) {
+  return portResolveCards(collectCardState('a'), collectCardState('b'), collectGlobals(overrides));
 }
 
 // `hasConventionalRangedAttack` moved to `card_state.js` (`data-scope="core"`) with the preset
@@ -522,8 +518,7 @@ function formatTraceTooltip(trace) {
 // authoritative for both the displayed result and its explanation: the UI only formats the
 // existing ordered chain and never rebuilds modifier mechanics from controls.
 function updateModifiedDisplay(prefix, stats) {
-  const s = stats || readUnitStats(prefix);
-  const traces = s.modifierTraces || {};
+  const traces = (stats && stats.modifierTraces) || {};
 
   function showTrace(id, trace) {
     const el = document.getElementById(id);

@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 
-// R9's durable stat-formula provenance audit. The calculator uses three constructors for
-// source-authored stat transforms: statStep(), getAbilityStatSteps()'s emit(), and
-// attackSpecificStep(). Every literal formula ID at those construction sites must have exactly one
-// adjacent PROVENANCE comment. Direct formulas which cannot use one of those constructors are
+// R9's durable stat-formula provenance audit. The combat readers use two constructors for
+// source-authored transforms: statStep() and attackSpecificStep(). Every literal formula ID at
+// those construction sites must have exactly one adjacent PROVENANCE comment. Direct formulas which cannot use one of those constructors are
 // declared with STAT-FORMULA and are checked by the same machinery.
 //
 // Reviewed source excerpts may use `path@span:<line-count>:<sha256-prefix>`. The digest locates
@@ -27,11 +26,6 @@ const verifiedManifestPath = path.join(__dirname, 'provenance_verified_anchors.j
 // be excluded below or matched by the generated-set pattern in runAudit(), which fails loudly on
 // an unclassified file.
 const calculatorFiles = [
-  'Calculator/stats_identity.js',
-  'Calculator/stats_sequence.js',
-  'Calculator/cast_execution.js',
-  'Calculator/dos_stat_schedule.js',
-  'Calculator/stats.js',
   'Calculator/combat_abilities.js',
   'Calculator/combat_special_attacks.js',
   'Calculator/combat_fear_and_touch.js',
@@ -52,16 +46,17 @@ const excludedJavaScript = new Map([
   ['Calculator/unit_types_mom131.js', 'generated raw MoM 1.31 unit_types rows'],
   ['Calculator/engine.js', 'generic probability and damage-distribution math'],
   ['Calculator/lz-string.min.js', 'vendored compression library'],
-  ['Calculator/steps.js', 'ordered-step runner and the canonical step version-scope table'],
-  ['Calculator/stats_manifests.js', 'per-version execution chains, carrying no stat formula'],
-  // The origin table names engine writes, but as mentions: the anchor for each lives on the step
-  // that reads the flag or the transform that makes it, which are formula-bearing sources above.
-  ['Calculator/stats_origins.js', 'ability-key origin classification, carrying no stat formula'],
-  // The projection marshals control state into derivation input. Every rule it applies is cited
-  // where it lives — `mergeAbilityCalcValue` and `dosSpecialAbilityValues` in the formula-bearing
-  // sources above — and the file itself states no formula. It carried the same content while it
-  // was part of `ui_card.js`, excluded below.
-  ['Calculator/card_state.js', 'card control state and its projection into derivation input'],
+  ['Calculator/steps.js', 'version scopes and the attack-specific step runner'],
+  ['Calculator/card_state.js', 'card control state, unit identity and version gating'],
+  // The engine port. Each record write is cited at its `put` site, `<routine>@<build>:<address>`,
+  // the reconstruction's own annotation, rather than by a PROVENANCE comment.
+  ['Calculator/dos_records.js', 'engine port: DOS record layouts (F398) and constants'],
+  ['Calculator/port_trace.js', 'engine port: the write recorder'],
+  ['Calculator/dos_unitcalc.js', 'engine port: unitcalc.c routines, cited at their write sites'],
+  ['Calculator/dos_combat.js', 'engine port: combat.c routines, cited at their write sites'],
+  ['Calculator/dos_attack.js', 'engine port: combat.c attack helpers'],
+  ['Calculator/dos_translate.js', 'engine port: card state into engine state, the support table'],
+  ['Calculator/dos_run.js', 'engine port: one click, and the published view'],
   ['Calculator/ui.js', 'UI rendering, formatting, and page wiring'],
   ['Calculator/ui_abilities.js', 'UI ability controls and version gating'],
   ['Calculator/ui_units.js', 'UI unit selection and identity controls'],
@@ -84,26 +79,10 @@ const directFormulaPattern = /STAT-FORMULA\[([^\]]+)\]/g;
 const stableSpanPrefixLength = 24;
 const sourceSnapshotCache = new Map();
 const directFunctionIds = new Map([
-  ['resetModernUnitProjection', 'castModernResetMerge'],
-  ['modernUnitInRecalculation', 'castModernUnitFilter'],
-  ['runDosBattlefield', 'castDosBattlefieldArguments'],
-  ['runDosConstructor', 'castDosConstructorArguments'],
-  ['importDosRegularDamage', 'castDosRegularDamage'],
-  ['prepareDosBattleProjection', 'castDosLoadProjection'],
-  ['mergeAbilityCalcValue', 'abilityCalcKeyMerge'],
   ['clampPct', 'clampPct'],
   ['woundedTopFigHP', 'woundedTopFigureHp'],
-  ['getLevelBonuses', 'levelBonusDispatch'],
-  ['supremeLightActiveForUnit', 'supremeLightEligibility'],
-  ['survivalInstinctActiveForUnit', 'survivalInstinctEligibility'],
-  ['landLinkingActiveForUnit', 'landLinkingEligibility'],
-  ['innerPowerActiveForUnit', 'innerPowerEligibility'],
-  ['misleadActiveForUnit', 'misleadEligibility'],
   ['destinyActiveForUnit', 'destinyEligibility'],
-  ['deriveMarionettePackage', 'marionettePackage'],
-  ['curseRefusedByImmunity', 'curseImmunityRefusal'],
   ['dosCombatSummonPredicateMatches', 'dosCombatSummonPredicate'],
-  ['combatSummonPermanentFantastic', 'combatSummonedPermanent'],
   ['supernaturalMinDamageForHits', 'supernaturalMinimumDamage'],
   ['distancePenalty', 'distancePenalty'],
   ['applyRage', 'rageEffectiveAttack'],
@@ -114,7 +93,6 @@ const directFunctionIds = new Map([
   ['dispelEvilFailProb', 'dispelEvilTouchRider'],
   ['exorciseFailProb', 'exorciseTouchRider'],
   ['dosGazeAbilityValues', 'dosGazeTypeContention'],
-  ['dosSpecialAbilityValues', 'dosSharedSpecialByte'],
   ['immolationStr', 'immolationStrength'],
   ['wallOfFireStr', 'wallOfFireStrength'],
   ['applyDamageSpellAmplifier', 'applyDamageSpellAmplifier'],
@@ -123,16 +101,8 @@ const directFunctionIds = new Map([
   ['wallOfFireSingleFigure', 'wallOfFireAreaShape'],
   ['wallOfFireEligible', 'wallOfFireEligibility'],
   ['wallOfFireAmplified', 'wallOfFireAmplifierProjection'],
-  ['applyUndeadImmunities', 'undeadImmunityDerivation'],
-  ['applyAnimatedEffects', 'animatedEffectDerivation'],
-  ['applyBlackChannelsEffects', 'blackChannelsEffectDerivation'],
-  ['applyRebuildEffects', 'rebuildEffectDerivation'],
-  ['applyBloodLustEffects', 'bloodLustAbilityDerivation'],
-  ['applyVampirismEffects', 'vampirismAbilityDerivation'],
-  ['applyRevenantEffects', 'revenantAbilityDerivation'],
   ['bloodLustMeleeAttack', 'bloodLustMeleeAttack'],
   ['computeDefenseProfile', 'dosEffectiveDefenseProfile'],
-  ['applyDoomUAHalving', 'doomAttackStrengthModifiers'],
   ['applyPairToHitModifiers', 'pairToHitModifiers'],
   ['buildToBlockContext', 'resolutionToBlockContext'],
 ]);

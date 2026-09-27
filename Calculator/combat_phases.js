@@ -68,8 +68,8 @@ function placedTouchValue(self, key, record, ver) {
   }
   if (!values.length) return null;
   // `@Combat@mergeflags` **adds** the two Poison values where both records carry one, and that
-  // is not what `max` does — but no record other than `global` is ever given poison
-  // (`applyWarlordTouchFlagPlacement`, `combat_effects.js`), so `values` holds one entry here
+  // is not what `max` does — but no record other than `global` is ever given poison, so `values`
+  // holds one entry here
   // and the two rules cannot be distinguished. A channel-specific poison would need the sum.
   if (key === 'poison') return Math.max(...values);
   if (key === 'dispelEvil') return values.some(Boolean);
@@ -331,67 +331,27 @@ function gazeKillProbs(self, selfStoningActive, selfDeathActive, other, ver, wan
   };
 }
 
-// Doom damage deals exactly 1 damage per 2 points of attack strength (rounded
-// down), so affected strengths are halved before their exact-damage phase.
-// Intrinsic Doom affects every conventional attack; Warlord Energy Weaponry is
-// melee-only and Energy Cannon is ranged-only. Gaze has its own explicit Doom
-// strength. Black Sleep's damage→Doom conversion uses full strength.
-// PROVENANCE[doomAttackStrengthModifiers]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/combat.c@span:23:b0c6213a0d9c2c2e5d3f54ec | Reference docs/Caster binary/Combat.ApplyAttack.pas@span:34:935a71829ffc2ed26b56056c | Reference docs/Caster binary/Combat.ApplyAttack.pas@span:30:b0c2bd6060999b364362d31d | Reference docs/Caster binary/Combat.ApplyAttack.pas@span:8:ede4f7dc06908e75ecaa412b | Reference docs/Caster binary/Combat.ApplyAttack.pas@span:8:02e6fff5e548271398f1d598 | Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:9:d4b5090bf579662a98cef0d9 | Reference docs/Script source/Warlord 1.5.12.9/CreateUnit.CAS@span:10:57c912964ac8750b69987067 | TABLE=Reference docs/Script source/CoM2 1.05.11 base/MODDING.INI@span:1:21fdd7af4a50407f32527bbf | TABLE=Reference docs/Script source/Warlord 1.5.12.9/MODDING.INI@span:1:21fdd7af4a50407f32527bbf
-// STAT-FORMULA[doomAttackStrengthModifiers]
-function applyDoomUAHalving(unit, version) {
-  const allDoom = hasAbil(unit.abilities, 'doom');
-  const meleeDoom = allDoom || hasAbil(unit.abilities, 'energyWeaponry');
-  const rangedDoom = allDoom || hasAbil(unit.abilities, 'energyCannon');
-  if (!meleeDoom && !rangedDoom) return unit;
-  const modernAttacks = unit.modernAttacks && Object.fromEntries(
-    Object.entries(unit.modernAttacks).map(([key, channel]) => [key,
-      channel && (allDoom || (rangedDoom && key === 'ranged'))
-        ? { ...channel, strength: Math.floor((channel.strength || 0) / 2) }
-        : channel,
-    ]),
-  );
-  return Object.assign({}, unit, {
-    atk: meleeDoom ? Math.floor((unit.atk || 0) / 2) : unit.atk,
-    rtb: rangedDoom ? Math.floor((unit.rtb || 0) / 2) : unit.rtb,
-    ...(modernAttacks ? { modernAttacks } : {}),
-  });
-}
-
-// Calculator orchestration over individually classified source-authored transforms; this wrapper
-// is not itself an engine formula. It no longer rewrites `unitType`: the ordered identity
-// conversions own the realm and Fantastic writes, and `unitType` reaches here already projected
-// from the finished live identity (M7).
+// The combat-time fields `resolveCombat` adds to each unit before its phases run: the version it
+// resolves under, the permanent Death Immunity flag, and the healing state's starting values.
+// Calculator orchestration, not an engine routine.
 function normalizeCombatUnit(unit, version) {
-  // Derived calculator records carry the raw BaseUnits flag explicitly. Plain resolver callers
-  // predate that boundary, so an omitted marker means their supplied Death Immunity is intrinsic.
   const baseDeathImmunity = unit.baseDeathImmunity == null
     ? hasAbil(unit.abilities, 'deathImmunity')
     : !!unit.baseDeathImmunity;
-  let normalized = applyBloodLustEffects(unit, version);
-  normalized = applyVampirismEffects(normalized, version);
-  normalized = applyRevenantEffects(normalized, version);
-  normalized = applyAnimatedEffects(normalized, version);
-  normalized = applyUndeadImmunities(normalized, version);
-  normalized = applyBlackChannelsEffects(normalized, version);
-  normalized = applyRebuildEffects(normalized, version);
-  normalized = applyDoomUAHalving(normalized, version);
-  const extraHitsCap = isCoMPlusVersion(version)
-    ? 90 : 255;
-  const modernBonusHp = Math.min(extraHitsCap,
-    Math.max(0, Math.trunc(Number(normalized.baseBonusHp) || 0)));
-  const withType = Object.assign({}, normalized, {
+  const extraHitsCap = isCoMPlusVersion(version) ? 90 : 255;
+  const bonusHp = Math.min(extraHitsCap, Math.max(0, Math.trunc(Number(unit.baseBonusHp) || 0)));
+  return Object.assign({}, unit, {
     combatVersion: version,
     baseDeathImmunity,
-    combatBaseHp: normalized.combatBaseHp || normalized.hp,
-    baseBonusHp: modernBonusHp,
-    hp: normalized.hp + modernBonusHp,
-    noHealing: !!normalized.noHealing
-      || hasAbil(normalized.abilities, 'undead')
-      || hasAbil(normalized.abilities, 'animated')
+    combatBaseHp: unit.combatBaseHp || unit.hp,
+    baseBonusHp: bonusHp,
+    hp: unit.hp + bonusHp,
+    noHealing: !!unit.noHealing
+      || hasAbil(unit.abilities, 'undead')
+      || hasAbil(unit.abilities, 'animated')
       || (combatEffectInVersion('resolution:mysticSurge', version)
-        && hasAbil(normalized.abilities, 'mysticSurge')),
+        && hasAbil(unit.abilities, 'mysticSurge')),
   });
-  return applyWarlordTouchFlagPlacement(withType, version);
 }
 
 function combatHealStateFromUnit(unit, additionalDamage = 0) {
@@ -518,8 +478,7 @@ function modernAttackUnit(unit, channel) {
 }
 
 // The secondary channels of a CoM2/Warlord record, in resolution order. Every modern unit has
-// the record — `deriveUnitStats` halts on an input without one — so there is no absent-record
-// arm here: a unit with no secondary attack answers with an empty list, not a missing one.
+// the record, so there is no absent-record arm here: a unit with no secondary attack answers with an empty list, not a missing one.
 function modernAttackChannels(unit) {
   return ['lightningBreath', 'fireBreath', 'thrown'].map(key => {
     const attack = unit.modernAttacks[key];

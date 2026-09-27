@@ -307,8 +307,8 @@ function updateGlobalEnchantmentVisibility(version) {
   }
 }
 
-// Which of the level/weapon/armor selects the engine disregards for the current unit
-// (see deriveUnitStats): fantastic units lock all three — except Zombies' weapons and,
+// Which of the level/weapon/armor selects the engine disregards for the current unit:
+// fantastic units lock all three — except Zombies' weapons and,
 // in Warlord, level while Spirit Link is active — heroes lock level+weapon, and armor
 // additionally doesn't exist in MoM versions.
 // The rule itself is `cardStateLoadoutLocks` (`card_state.js`, `data-scope="core"`), so the page
@@ -422,7 +422,10 @@ function updateTypeVisibility() {
   // `updateGlobalEnchantmentVisibility` above.
   updateGlobalEnchantmentVisibility(version);
 
-  const hasRanged = hasConventionalRangedAttack(readUnitStats('a'));
+  // The attacker's published record decides; a click the port does not execute publishes none,
+  // and then the control stays as the user left it.
+  const click = readCardClick();
+  const hasRanged = !click.supported || hasConventionalRangedAttack(click.a);
   const rangedCheckLabel = document.getElementById('rangedCheckLabel');
   const rangedCheck = document.getElementById('rangedCheck');
   const rangedDist = document.getElementById('rangedDist');

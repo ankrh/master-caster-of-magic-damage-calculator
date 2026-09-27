@@ -1,96 +1,98 @@
 // Combat phase builders in isolation: the distributions each phase returns and the
-// invariants they must keep.
+// invariants they must keep. Every unit here is a published unit object (`publishedUnit`)
+// stating the fields the combat readers read.
 
 'use strict';
 
 const {
   evalInContext, assert, assertEqual, assertClose, assertDistSumsToOne, assertSameKeyList,
-  assertCloseToPrecision, assertGreaterThan, assertIs, assertStrictArrayEqual, baseUnitInput,
-  assertSeedRefusesKey, seedRefusesKeyIn,
+  assertCloseToPrecision, assertGreaterThan, assertIs, assertStrictArrayEqual, publishedUnit,
 } = require('./assertions');
 
+// A modern attack channel as the published record carries it: its live and base strength, its
+// attack type, and the To Hit chance it rolls at.
+function attackChannel(type, strength, toHit) {
+  return { strength, baseStrength: strength, type, toHit };
+}
+
+// A published unit for `version`. Every CoM2/Warlord unit carries the modern channel map, empty
+// where it states no secondary attack.
+function unitFor(version, fields) {
+  return publishedUnit({ ...(version.startsWith('com2') ? { modernAttacks: {} } : {}), ...fields });
+}
+
 function runPhaseChecks(ctx) {
-  // F22: Caster.exe doubles only the selected melee/Thrown scratch strength. The
-  // finished derived channels remain unchanged, and CoM 1 retains melee-only behavior.
-  const bloodLustTarget = ctx.deriveUnitStats(baseUnitInput({
-    version: 'com2_1.05.11', atk: 0, def: 0, hp: 40, unitType: 'normal',
-  }));
+  // F22: Caster.exe doubles only the selected melee/Thrown scratch strength, and CoM 1
+  // retains melee-only behavior. A CoM2 Blood Lust unit publishes as a Death-realm Fantastic
+  // unit with Cold Immunity and No Healing; the Warlord one keeps its realm.
+  const bloodLustTarget = unitFor('com2_1.05.11', { hp: 40 });
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
-    const attacker = ctx.deriveUnitStats(baseUnitInput({
-      version, atk: 0, def: 0, hp: 10, unitType: 'normal',
-      hitRanged: 70, hitThrown: 70, hitBreath: 70,
-      innateAbilities: { doomGaze: 4 }, markedAbilities: { bloodLust: true },
+    const com2 = version === 'com2_1.05.11';
+    const attacker = publishedUnit({
+      hp: 10, toHitRtb: 1, baseRtb: 0, noHealing: true,
+      effectiveDoomGaze: 4, baseDoomGaze: 4,
+      ...(com2 ? { unitType: 'fantastic_death' } : {}),
+      abilities: { bloodLust: true, ...(com2 ? { coldImmunity: true } : {}) },
       modernAttacks: {
-        thrown: { strength: 3, type: 'thrown' },
-        fireBreath: { strength: 3, type: 'fire' },
-        lightningBreath: { strength: 3, type: 'lightning' },
+        thrown: attackChannel('thrown', 3, 1),
+        fireBreath: attackChannel('fire', 3, 1),
+        lightningBreath: attackChannel('lightning', 3, 1),
       },
-    }));
+    });
     const result = ctx.resolveCombat(attacker, bloodLustTarget,
       { version, isRanged: false, wallOfFire: false, distance: 1 });
     assertEqual(result.totalDmgToB[16], 1,
       `${version}: Blood Lust doubles only Thrown while both Breaths and Doom Gaze stay undoubled`);
     assertEqual(attacker.modernAttacks.thrown.strength, 3,
-      `${version}: Blood Lust does not write the doubled Thrown strength into derived stats`);
+      `${version}: resolveCombat does not write the doubled Thrown strength back into the unit`);
     assertEqual(attacker.modernAttacks.fireBreath.strength, 3,
       `${version}: the resolution scratch does not leak into a later channel`);
   }
 
-  const fantasticTarget = ctx.deriveUnitStats(baseUnitInput({
-    version: 'com2_1.05.11', atk: 0, def: 0, hp: 20,
-    identity: ctx.createCustomUnitIdentity('com2_1.05.11', {
-      isHero: false, baseRace: 'Nature', baseFantastic: true,
-    }),
-  }));
-  const fantasticAttacker = ctx.deriveUnitStats(baseUnitInput({
-    version: 'com2_1.05.11', atk: 1, def: 0, hp: 10, hitChance: 70,
-    markedAbilities: { bloodLust: true },
-    modernAttacks: { thrown: { strength: 3, type: 'thrown' } },
-  }));
+  const fantasticTarget = unitFor('com2_1.05.11', { hp: 20, unitType: 'fantastic_nature' });
+  const fantasticAttacker = publishedUnit({
+    atk: 1, toHitMelee: 1, toHitRtb: 1, hp: 10, baseRtb: 0, noHealing: true,
+    unitType: 'fantastic_death', abilities: { bloodLust: true, coldImmunity: true },
+    modernAttacks: { thrown: attackChannel('thrown', 3, 1) },
+  });
   const fantasticResult = ctx.resolveCombat(fantasticAttacker, fantasticTarget,
     { version: 'com2_1.05.11', isRanged: false, wallOfFire: false, distance: 1 });
   assertEqual(fantasticResult.totalDmgToB[4], 1,
     'Modern Blood Lust does not double melee or Thrown against a Fantastic defender');
 
-  const com1Attacker = ctx.deriveUnitStats(baseUnitInput({
-    version: 'com_6.08', atk: 1, rtb: 3, rtbType: 'thrown', def: 0, hp: 10,
-    toHitMod: 70, toHitRtbMod: 70, markedAbilities: { bloodLust: true },
-  }));
-  const com1Target = ctx.deriveUnitStats(baseUnitInput({
-    version: 'com_6.08', atk: 0, def: 0, hp: 20, unitType: 'normal',
-  }));
+  const com1Attacker = publishedUnit({
+    atk: 1, rtb: 3, baseRtb: 3, thrownType: 'thrown', toHitMelee: 1, toHitRtb: 1, hp: 10,
+    unitType: 'fantastic_death', weapon: 'magic', abilities: { bloodLust: true },
+  });
+  const com1Target = publishedUnit({ hp: 20 });
   const com1Result = ctx.resolveCombat(com1Attacker, com1Target,
     { version: 'com_6.08', isRanged: false, wallOfFire: false, distance: 1 });
   assertEqual(com1Result.totalDmgToB[5], 1,
     'CoM 1 Blood Lust doubles melee but leaves Thrown undoubled');
 
   for (const type of ['missile', 'magic']) {
-    const rangedAttacker = ctx.deriveUnitStats(baseUnitInput({
-      version: 'com2_1.05.11', atk: 0, def: 0, hp: 10,
-      hitRanged: 70, hitThrown: 70, hitBreath: 70,
-      markedAbilities: { bloodLust: true },
-      modernAttacks: { ranged: { strength: 3, type } },
-    }));
+    const rangedAttacker = publishedUnit({
+      hp: 10, toHitRtb: 1, baseRtb: 0, noHealing: true, unitType: 'fantastic_death',
+      abilities: { bloodLust: true },
+      modernAttacks: { ranged: attackChannel(type, 3, 1) },
+    });
     const rangedResult = ctx.resolveCombat(rangedAttacker, bloodLustTarget,
       { version: 'com2_1.05.11', isRanged: true, wallOfFire: false, distance: 1 });
     assertEqual(rangedResult.totalDmgToB[3], 1,
       `Modern Blood Lust does not double ${type === 'missile' ? 'physical' : 'magical'} conventional ranged`);
   }
 
-  // R3.3: Caster.exe's independent attack fields must survive the card's single shared
-  // RTB projection. Three deterministic coexisting channels produce three separate attacks.
-  const modernChannels = ctx.deriveUnitStats(baseUnitInput({
-    version: 'com2_1.05.11', atk: 1, rtb: 0, rtbType: 'none', def: 0, hp: 10,
-    hitRanged: 70, hitThrown: 70, hitBreath: 70,
+  // R3.3: Caster.exe's independent attack fields each resolve, rather than one shared RTB
+  // slot. Three deterministic coexisting channels produce three separate attacks.
+  const modernChannels = publishedUnit({
+    atk: 1, toHitRtb: 1, hp: 10, baseRtb: 0,
     modernAttacks: {
-      thrown: { strength: 1, type: 'thrown' },
-      fireBreath: { strength: 1, type: 'fire' },
-      lightningBreath: { strength: 1, type: 'lightning' },
+      thrown: attackChannel('thrown', 1, 1),
+      fireBreath: attackChannel('fire', 1, 1),
+      lightningBreath: attackChannel('lightning', 1, 1),
     },
-  }));
-  const channelTarget = ctx.deriveUnitStats(baseUnitInput({
-    version: 'com2_1.05.11', atk: 1, rtb: 0, rtbType: 'none', def: 0, hp: 10,
-  }));
+  });
+  const channelTarget = unitFor('com2_1.05.11', { atk: 1, res: 1, hp: 10 });
   const channelCombat = ctx.resolveCombat(modernChannels, channelTarget,
     { version: 'com2_1.05.11', isRanged: false, wallOfFire: false });
   assertClose(channelCombat.totalDmgToB[3], 0.7,
@@ -98,32 +100,31 @@ function runPhaseChecks(ctx) {
   assertEqual(channelCombat.phases.filter(p => /Breath|Thrown/.test(p.label)).length, 3,
     'Modern coexistence produces one phase per independent channel');
 
-  // R3.4: cover the complete modern roster boundary, not just a hand-authored fixture.
-  // Every source channel must make it through derivation; every non-ranged channel must
-  // surface as a melee phase, and a conventional ranged channel must remain selectable.
+  // R3.4: cover the complete modern roster boundary, not just a hand-authored fixture. Every
+  // non-ranged channel of a multi-channel roster unit surfaces as a melee phase, and a
+  // conventional ranged channel remains selectable.
   const typeMap = { Missile: 'missile', Boulder: 'boulder', Magic: 'magic', 'Magic-lightning': 'magic_lightning' };
   const warlordRoster = Object.values(evalInContext(ctx, 'WARLORD_UNITS_DATA'));
   const multiChannelRoster = warlordRoster.filter(unit =>
     ['ranged', 'thrown', 'fire_breath', 'lightning_breath'].filter(key => Number(unit[key]) > 0).length > 1);
-  // 1.5.12.9 added Aerial Support Drones [364], the 30th: Thrown 7 alongside Ranged 9.
+  // 1.5.12.9 has 30: Aerial Support Drones [364] is Thrown 7 alongside Ranged 9.
   assertEqual(multiChannelRoster.length, 30, 'Warlord roster contains the expected multi-channel units');
   for (const unit of multiChannelRoster) {
     const records = {
-      ranged: unit.ranged ? { strength: unit.ranged, type: typeMap[unit.ranged_type] } : null,
-      thrown: unit.thrown ? { strength: unit.thrown, type: 'thrown' } : null,
-      fireBreath: unit.fire_breath ? { strength: unit.fire_breath, type: 'fire' } : null,
-      lightningBreath: unit.lightning_breath ? { strength: unit.lightning_breath, type: 'lightning' } : null,
+      ranged: unit.ranged ? attackChannel(typeMap[unit.ranged_type], unit.ranged, 1) : null,
+      thrown: unit.thrown ? attackChannel('thrown', unit.thrown, 1) : null,
+      fireBreath: unit.fire_breath ? attackChannel('fire', unit.fire_breath, 1) : null,
+      lightningBreath: unit.lightning_breath
+        ? attackChannel('lightning', unit.lightning_breath, 1) : null,
     };
     const projection = records.ranged || records.thrown || records.fireBreath || records.lightningBreath;
-    const attacker = ctx.deriveUnitStats(baseUnitInput({
-      version: 'com2_warlord_1.5.12.9', figs: unit.figures, atk: unit.melee,
-      rtb: projection.strength, rtbType: projection.type, def: unit.defense,
-      res: unit.resist, hp: unit.hp, modernAttacks: records,
-      hitRanged: 70, hitThrown: 70, hitBreath: 70,
-    }));
+    const attacker = publishedUnit({
+      figs: unit.figures, atk: unit.melee, def: unit.defense, res: unit.resist, hp: unit.hp,
+      rtb: projection.strength, baseRtb: projection.strength,
+      rangedType: records.ranged ? records.ranged.type : 'none', toHitRtb: 1,
+      modernAttacks: Object.fromEntries(Object.entries(records).filter(([, record]) => record)),
+    });
     const expectedKeys = Object.keys(records).filter(key => records[key]);
-    assertEqual(Object.keys(attacker.modernAttacks).length, expectedKeys.length,
-      `${unit.name} retains every source attack channel during derivation`);
     const melee = ctx.resolveCombat(attacker, channelTarget,
       { version: 'com2_warlord_1.5.12.9', isRanged: false, wallOfFire: false });
     const expectedMeleeChannels = expectedKeys.filter(key => key !== 'ranged').length;
@@ -139,37 +140,35 @@ function runPhaseChecks(ctx) {
 
   // B7: DOS uses the ranged attack-attribute record for every non-melee call. These
   // normalized record-only fixtures isolate placement from the common roster flags.
-  const routedDosTouch = ({ version = 'mom_cp_1.60.00', atk = 1, rtb = 0,
-                            rtbType = 'none', isRanged = false, record = 'ranged' }) => {
-    const dosTouchTarget = ctx.deriveUnitStats(baseUnitInput({
-      version, prefix: 'b', figs: 1, atk: 0, def: 1, res: 0,
-      hp: 10, toBlkMod: 70, innateAbilities: { deathImmunity: true },
-    }));
-    const attacker = ctx.deriveUnitStats(baseUnitInput({
-      version, atk, rtb, rtbType, def: 0, hp: 10,
-      toHitMod: 70, toHitRtbMod: 70,
-    }));
-    attacker.touchFlagRecords = {
-      global: {}, melee: {}, ranged: {},
-    };
-    attacker.touchFlagRecords[record].stoningTouch = -10;
+  const routedDosTouch = ({ version, channel = {}, isRanged = false, record }) => {
+    const dosTouchTarget = publishedUnit({
+      def: 1, hp: 10, toBlock: 1, abilities: { deathImmunity: true },
+    });
+    const attacker = publishedUnit({
+      atk: 1, hp: 10, toHitMelee: 1, toHitRtb: 1, ...channel,
+      touchFlagRecords: { global: {}, melee: {}, ranged: {}, [record]: { stoningTouch: -10 } },
+    });
     return ctx.resolveCombat(attacker, dosTouchTarget, {
       version, isRanged, wallOfFire: false, distance: 1,
     });
   };
+  // The DOS channels as the shared slot publishes them: a strength of 1 on the ranged, Thrown or
+  // Breath type, or a gaze's conventional component, or type 104's Doom strength.
+  const dosChannel = fields => ({ rtb: 1, baseRtb: 1, ...fields });
   for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
     assertEqual(routedDosTouch({ version, record: 'melee' }).totalDmgToB[10], 1,
       `B7 ${version} melee call merges the melee touch record`);
     assertEqual(routedDosTouch({ version, record: 'ranged' }).totalDmgToB[0], 1,
       `B7 ${version} melee call excludes a ranged-only touch record`);
     for (const scenario of [
-      { label: 'ordinary ranged', rtb: 1, rtbType: 'missile', isRanged: true },
-      { label: 'Thrown', rtb: 1, rtbType: 'thrown' },
-      { label: 'Fire Breath', rtb: 1, rtbType: 'fire' },
-      { label: 'Lightning Breath', rtb: 1, rtbType: 'lightning' },
-      { label: 'Stoning Gaze', rtb: 1, rtbType: 'gaze_stoning' },
-      { label: 'Multiple Gaze', rtb: 1, rtbType: 'gaze_multiple' },
-      { label: 'Death Gaze', rtb: 1, rtbType: 'gaze_death' },
+      { label: 'ordinary ranged', channel: dosChannel({ rangedType: 'missile' }), isRanged: true },
+      { label: 'Thrown', channel: dosChannel({ thrownType: 'thrown' }) },
+      { label: 'Fire Breath', channel: dosChannel({ thrownType: 'fire' }) },
+      { label: 'Lightning Breath', channel: dosChannel({ thrownType: 'lightning' }) },
+      { label: 'Stoning or Death Gaze',
+        channel: dosChannel({ effectiveGazeRanged: 1, baseGazeRanged: 1 }) },
+      { label: 'Multiple Gaze', channel: dosChannel({
+        effectiveDoomGaze: 1, baseDoomGaze: 1, abilities: { doomGaze: 1 } }) },
     ]) {
       const result = routedDosTouch({ version, ...scenario, record: 'ranged' });
       // The claim is that the Stoning Touch fired, i.e. that the target's one 10-HP figure
@@ -184,14 +183,11 @@ function runPhaseChecks(ctx) {
 
   const dosChannelModifier = key => {
     const version = 'mom_cp_1.60.00';
-    const attacker = ctx.deriveUnitStats(baseUnitInput({
-      version, atk: 1, def: 0, hp: 10, toHitMod: 70,
-    }));
-    attacker.touchFlagRecords = { global: {}, melee: {}, ranged: {} };
-    attacker.touchFlagRecords.melee[key] = 0;
-    const target = ctx.deriveUnitStats(baseUnitInput({
-      version, prefix: 'b', atk: 0, def: 1, res: 9, hp: 10, toBlkMod: 70,
-    }));
+    const attacker = publishedUnit({
+      atk: 1, hp: 10, toHitMelee: 1,
+      touchFlagRecords: { global: {}, melee: { [key]: 0 }, ranged: {} },
+    });
+    const target = publishedUnit({ def: 1, res: 9, hp: 10, toBlock: 1 });
     return ctx.resolveCombat(attacker, target,
       { version, isRanged: false, wallOfFire: false, distance: 1 });
   };
@@ -200,16 +196,13 @@ function runPhaseChecks(ctx) {
   assertClose(dosChannelModifier('deathTouch').totalDmgToB[10], 0.4,
     'B7 DOS channel-carried Death Touch receives an additional -3 save modifier');
 
+  // A Thrown channel whose base strength is 1 and whose live strength is 0.
   const zeroStrengthThrownTouch = version => {
-    const attacker = ctx.deriveUnitStats(baseUnitInput({
-      version, atk: 1, rtb: 1, rtbType: 'thrown', def: 0, hp: 10,
-      toHitMod: 70, toHitRtbMod: 70,
-    }));
-    attacker.rtb = 0;
-    attacker.touchFlagRecords = { global: {}, melee: {}, ranged: { stoningTouch: -10 } };
-    const target = ctx.deriveUnitStats(baseUnitInput({
-      version, prefix: 'b', atk: 0, def: 1, res: 0, hp: 10, toBlkMod: 70,
-    }));
+    const attacker = publishedUnit({
+      atk: 1, rtb: 0, baseRtb: 1, thrownType: 'thrown', hp: 10, toHitMelee: 1, toHitRtb: 1,
+      touchFlagRecords: { global: {}, melee: {}, ranged: { stoningTouch: -10 } },
+    });
+    const target = publishedUnit({ def: 1, hp: 10, toBlock: 1 });
     return ctx.resolveCombat(attacker, target,
       { version, isRanged: false, wallOfFire: false, distance: 1 });
   };
@@ -224,14 +217,13 @@ function runPhaseChecks(ctx) {
   // combat for a zero-melee attacker; CP then dispatches the common touch on both calls,
   // while 1.31 discards the zero-strength melee call's rider.
   const zeroMeleeGazeTouch = version => {
-    const attacker = ctx.deriveUnitStats(baseUnitInput({
-      version, atk: 0, rtb: 1, rtbType: 'gaze_death', def: 0, hp: 10,
-      toHitRtbMod: 70, innateAbilities: { stoningTouch: -10 },
-    }));
-    const target = ctx.deriveUnitStats(baseUnitInput({
-      version, prefix: 'b', figs: 2, atk: 0, def: 1, res: 0, hp: 10,
-      toBlkMod: 70, innateAbilities: { deathImmunity: true },
-    }));
+    const attacker = publishedUnit({
+      rtb: 1, baseRtb: 1, effectiveGazeRanged: 1, baseGazeRanged: 1, hp: 10, toHitRtb: 1,
+      abilities: { stoningTouch: -10 },
+    });
+    const target = publishedUnit({
+      figs: 2, def: 1, hp: 10, toBlock: 1, abilities: { deathImmunity: true },
+    });
     return ctx.resolveCombat(attacker, target,
       { version, isRanged: false, wallOfFire: false, distance: 1 });
   };
@@ -315,9 +307,9 @@ function runPhaseChecks(ctx) {
   assertDistSumsToOne(hastedThrownResult.dist, 'Hasted thrown doom distribution');
   assertEqual(hastedThrownResult.dist[4], 1, 'Hasted thrown self-convolves damage');
 
-  // F223 renamed the builder's Life Steal resistance parameter, which travels with the rider
-  // that queried it. Both cases above pass `aLifeStealModT: null`, so neither reads it; this one
-  // activates the rider so a wrong or missing name shows up as a wrong drain rather than passing.
+  // The builder's Life Steal resistance parameter travels with the rider that queried it. Both
+  // cases above pass `aLifeStealModT: null`, so neither reads it; this one activates the rider so
+  // a wrong or missing name shows up as a wrong drain rather than passing.
   const drainingThrown = ctx.buildThrownPhase(true, {
     a: { rtb: 1, hp: 1, figs: 2, dmg: 0, toHitImmolation: 0.3, combatVersion: 'mom_1.31' },
     b: { hp: 3 },
@@ -355,18 +347,17 @@ function runPhaseChecks(ctx) {
 function runRiderHistogramChecks(ctx) {
   const mean = dist => dist.reduce((total, p, damage) => total + p * damage, 0);
   const sum = dist => dist.reduce((total, p) => total + p, 0);
-  const resolve = (version, aOverrides, bOverrides, opts = {}) => ctx.resolveCombat(
-    ctx.deriveUnitStats(baseUnitInput({ version, ...aOverrides })),
-    ctx.deriveUnitStats(baseUnitInput({ version, prefix: 'b', ...bOverrides })),
+  const resolve = (version, aFields, bFields, opts = {}) => ctx.resolveCombat(
+    unitFor(version, aFields), unitFor(version, bFields),
     { version, isRanged: false, wallOfFire: false, distance: 1, ...opts });
 
   // Haste is only here to force a breakdown row: a bare melee exchange with no other phase
   // leaves `phases` null, and the rider histograms hang off the rows.
+  const modernMelee = { atk: 4, def: 1, toHitMelee: 1, toHitRtb: 1, hp: 10 };
   const modernAttacker = {
-    atk: 4, hitChance: 70, hp: 10, figs: 2,
-    innateAbilities: { stoningTouch: -3, poison: 2 }, markedAbilities: { haste: true },
+    ...modernMelee, figs: 2, abilities: { stoningTouch: -3, poison: 2, haste: true },
   };
-  const modernTarget = { figs: 3, def: 0, toBlkMod: 0, res: 5, hp: 6 };
+  const modernTarget = { figs: 3, atk: 1, res: 5, hp: 6 };
 
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
     const result = resolve(version, modernAttacker, modernTarget);
@@ -401,9 +392,7 @@ function runRiderHistogramChecks(ctx) {
 
     // R5: presence is the placement gate, not the value. A rider the attacker does not carry
     // emits no key; a placed one whose roll can never succeed emits with all its mass at 0.
-    const plain = resolve(version,
-      { atk: 4, hitChance: 70, hp: 10, markedAbilities: { haste: true } },
-      { figs: 3, def: 0, toBlkMod: 0, res: 5, hp: 6 });
+    const plain = resolve(version, { ...modernMelee, abilities: { haste: true } }, modernTarget);
     for (const phase of plain.phases || []) {
       for (const rider of phase.riders || []) {
         assertEqual(rider.key, 'melee',
@@ -411,8 +400,8 @@ function runRiderHistogramChecks(ctx) {
       }
     }
     const resistant = resolve(version,
-      { atk: 4, hitChance: 70, hp: 10, innateAbilities: { stoningTouch: 0 }, markedAbilities: { haste: true } },
-      { figs: 3, def: 0, toBlkMod: 0, res: 10, hp: 6 });
+      { ...modernMelee, abilities: { stoningTouch: 0, haste: true } },
+      { ...modernTarget, res: 10 });
     const stoningRows = (resistant.phases || []).flatMap(
       phase => (phase.riders || []).filter(rider => rider.key === 'stoningTouch'));
     assert(stoningRows.length > 0,
@@ -425,23 +414,17 @@ function runRiderHistogramChecks(ctx) {
     // The other half of that pair: an immunity that skips the block outright is a false gate,
     // so it emits nothing at all rather than an empty panel. `ApplyAttack` tests
     // `not magicimmunity` before every one of these rolls.
-    for (const immunitySource of ['innateAbilities', 'markedAbilities']) {
-      const immune = resolve(version,
-        { atk: 4,
-          hitChance: 70,
-          hp: 10,
-          innateAbilities: { stoningTouch: 0, deathTouch: 0, exorcise: 0, destruction: 0, lifeSteal: 0, poison: 2 }, markedAbilities: { haste: true } },
-        { figs: 3, def: 0, toBlkMod: 0, res: 5, hp: 6, unitType: 'fantastic_death',
-          innateAbilities: { poisonImmunity: true,
-            ...(immunitySource === 'innateAbilities' ? { magicImmunity: true } : {}) },
-          markedAbilities: immunitySource === 'markedAbilities' ? { magicImmunity: true } : {} });
-      for (const phase of immune.phases || []) {
-        for (const rider of phase.riders || []) {
-          assertEqual(rider.key, 'melee',
-            `[${immunitySource}] ` + (`F222 ${version} an immunity that skips the block emits no key in ${phase.label}`));
-        }
+    const immune = resolve(version,
+      { ...modernMelee, abilities: { stoningTouch: 0, deathTouch: 0, exorcise: 0,
+        destruction: 0, lifeSteal: 0, poison: 2, haste: true } },
+      { ...modernTarget, unitType: 'fantastic_death',
+        abilities: { poisonImmunity: true, magicImmunity: true } });
+    for (const phase of immune.phases || []) {
+      for (const rider of phase.riders || []) {
+        assertEqual(rider.key, 'melee',
+          `F222 ${version} an immunity that skips the block emits no key in ${phase.label}`);
       }
-  }
+    }
   }
 
   // F222.3: the same emission from the three DOS resolvers. The rider set differs — no
@@ -504,30 +487,33 @@ function runRiderHistogramChecks(ctx) {
   };
   // A DOS gaze is a ranged type, not a bare ability, so its fixture states the channel the
   // build reads; a modern gaze is its own record field and needs nothing else.
-  const dosGazeChannel = { rtb: 1, rtbType: 'gaze_stoning', toHitRtbMod: 7 };
+  const dosGazeChannel = {
+    rtb: 1, baseRtb: 1, effectiveGazeRanged: 1, baseGazeRanged: 1, toHitRtb: 0.37,
+  };
+  // Each family states To Hit on its own fields: 100% on the modern melee record, 37% on the DOS.
+  const toHitOf = version => (version.startsWith('com2')
+    ? { toHitMelee: 1, toHitRtb: 1 } : { toHitMelee: 0.37 });
+  const compositionTarget = { figs: 4, atk: 1, res: 5, hp: 10 };
   const nonNormalRiders = [
     ['stoningTouch', { stoningTouch: -3 }, {}, 'irrec',
       ['mom_1.31', 'com_6.08', 'com2_1.05.11']],
     ['lifeSteal', { lifeSteal: -3 }, {}, 'undead',
       ['mom_1.31', 'com_6.08', 'com2_1.05.11']],
     ['destruction', { destruction: 0 }, {}, 'irrec', ['com2_1.05.11']],
-    // Both families, since F225.2. `combat.c:4419` writes the DOS stoning gaze's kill into
-    // `local_damage[2]`, the irreversible bucket (index 0 is regular and index 1 is undead —
-    // `combat.c:4934/4936`, the Create Undead branch), exactly as `Combat.ApplyAttack.pas:405`
-    // does. The DOS arm of `buildAttackerGazePhase` used to pass no `baseDamageCategory` and
-    // book the whole gaze as regular damage, which is healable where the engine's is not
-    // (`healable = damage[DMG_UNDEATH] + damage[DMG_REGULAR]`, `0x7FCC5`). It now routes that
-    // one loop through the rider channel with its own bucket, which is what these three
-    // versions assert.
+    // Both families. `combat.c:4419` writes the DOS stoning gaze's kill into `local_damage[2]`,
+    // the irreversible bucket (index 0 is regular and index 1 is undead — `combat.c:4934/4936`,
+    // the Create Undead branch), exactly as `Combat.ApplyAttack.pas:405` does; booking it as
+    // regular damage would make it healable where the engine's is not
+    // (`healable = damage[DMG_UNDEATH] + damage[DMG_REGULAR]`, `0x7FCC5`).
     ['stoningGaze', { stoningGaze: 0 }, dosGazeChannel, 'irrec',
       ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08', 'com2_1.05.11']],
   ];
   for (const [name, abilities, dosChannel, bucket, versions] of nonNormalRiders) {
     for (const version of versions) {
       const composition = compositionOf(resolve(version,
-        { figs: 2, atk: 2, hp: 10, ...(version.startsWith('com2')
-          ? { hitChance: 100 } : { toHitMod: 7, ...dosChannel }), innateAbilities: abilities },
-        { figs: 4, def: 0, toBlkMod: 0, res: 5, hp: 10 }), 'b');
+        { figs: 2, atk: 2, def: 1, hp: 10, ...toHitOf(version),
+          ...(version.startsWith('com2') ? {} : dosChannel), abilities },
+        compositionTarget), 'b');
       assert(composition[bucket] > 0,
         `F222 ${version} ${name} reaches the post-combat composition as ${bucket} damage `
         + `(got irrec ${composition.irrec}, undead ${composition.undead}, `
@@ -535,14 +521,12 @@ function runRiderHistogramChecks(ctx) {
     }
   }
   // A DOS gaze carries the touch group, so a Stoning Touch can reach the irrecoverable bucket
-  // with no melee or thrown placement at all. That is the shape that used to slip past the
-  // joint's tracking gate and report the wound as wholly regular.
+  // with no melee or thrown placement at all, a shape the joint's tracking gate must still see.
   for (const version of ['mom_1.31', 'com_6.08']) {
     const composition = compositionOf(resolve(version,
-      { figs: 1, atk: 0, hp: 10, toHitMod: 7, rtb: 1, rtbType: 'gaze_death', toHitRtbMod: 7,
-        innateAbilities: { deathGaze: 0, stoningTouch: -10 } },
-      { figs: 2, def: 0, toBlkMod: 0, res: 0, hp: 10,
-        innateAbilities: { deathImmunity: true } }), 'b');
+      { hp: 10, def: 1, toHitMelee: 0.37, ...dosGazeChannel,
+        abilities: { deathGaze: 0, stoningTouch: -10 } },
+      { figs: 2, atk: 1, hp: 10, abilities: { deathImmunity: true } }), 'b');
     assert(composition.irrec > 0,
       `F222 ${version} a gaze-carried Stoning Touch reaches the composition as irrecoverable `
       + `damage (got irrec ${composition.irrec}, regular ${composition.regular})`);
@@ -551,9 +535,8 @@ function runRiderHistogramChecks(ctx) {
   // And the converse: a rider that writes the normal bucket must not colour the composition.
   for (const version of ['mom_1.31', 'com2_1.05.11']) {
     const composition = compositionOf(resolve(version,
-      { figs: 2, atk: 2, hp: 10, ...(version.startsWith('com2')
-        ? { hitChance: 100 } : { toHitMod: 7 }), innateAbilities: { deathTouch: -3 } },
-      { figs: 4, def: 0, toBlkMod: 0, res: 5, hp: 10 }), 'b');
+      { figs: 2, atk: 2, def: 1, hp: 10, ...toHitOf(version), abilities: { deathTouch: -3 } },
+      compositionTarget), 'b');
     assertEqual(composition.irrec, 0,
       `F222 ${version} Death Touch writes no irrecoverable damage`);
     assertEqual(composition.undead, 0, `F222 ${version} Death Touch writes no undead damage`);
@@ -562,8 +545,8 @@ function runRiderHistogramChecks(ctx) {
 
   // INV-1 on what a phase publishes, not just on what a rider does. Every distribution the
   // breakdown draws is a PMF, including a row for a strike a build suppresses: CoM 1 omits the
-  // Haste repeat against a top figure above 24 HP, and that row used to publish `[0]` — mass
-  // dropped rather than folded in — so it summed to 0 while every rider on it summed to 1.
+  // Haste repeat against a top figure above 24 HP, and that row must fold its mass in at 0
+  // rather than publish `[0]`.
   const phaseDistSums = (result, label) => {
     for (const phase of result.phases || []) {
       for (const [side, dist] of [['atk', phase.atkDist], ['def', phase.defDist]]) {
@@ -574,13 +557,14 @@ function runRiderHistogramChecks(ctx) {
   };
   for (const [version, target] of [
     // The CoM 1 suppression arm, and the same package where First Strike is not suppressed.
-    ['com_6.08', { figs: 1, def: 0, toBlkMod: 0, res: 5, hp: 30 }],
-    ['com_6.08', { figs: 2, def: 0, toBlkMod: 0, res: 5, hp: 6 }],
-    ['mom_1.31', { figs: 1, def: 0, toBlkMod: 0, res: 5, hp: 30 }],
+    ['com_6.08', { figs: 1, atk: 1, res: 5, hp: 30 }],
+    ['com_6.08', { figs: 2, atk: 1, res: 5, hp: 6 }],
+    ['mom_1.31', { figs: 1, atk: 1, res: 5, hp: 30 }],
   ]) {
     phaseDistSums(
       resolve(version,
-        { figs: 2, atk: 3, toHitMod: 3, hp: 10, innateAbilities: { firstStrike: true }, markedAbilities: { haste: true } },
+        { figs: 2, atk: 3, def: 1, toHitMelee: 0.33, hp: 10,
+          abilities: { firstStrike: true, haste: true } },
         target),
       `F222 ${version} hp${target.hp} FS+Haste`);
   }
@@ -589,11 +573,10 @@ function runRiderHistogramChecks(ctx) {
   // clip is the identity here, so the riders partition the published total exactly. Every
   // other rider fixture can overkill and so can only assert the bound.
   for (const version of ['com2_1.05.11', 'mom_1.31']) {
-    // Each family states To Hit on its own fields (`SPEC.md`, *Attack channels on the card*).
-    const toHit = version.startsWith('com2') ? { hitChance: 100 } : { toHitMod: 7 };
     const small = resolve(version,
-      { figs: 1, atk: 2, hp: 10, ...toHit, innateAbilities: { poison: 2 }, markedAbilities: { haste: true } },
-      { figs: 4, def: 0, toBlkMod: 0, res: 4, hp: 20 });
+      { figs: 1, atk: 2, def: 1, hp: 10, ...toHitOf(version),
+        abilities: { poison: 2, haste: true } },
+      { figs: 4, atk: 1, res: 4, hp: 20 });
     let partitioned = 0;
     for (const phase of small.phases || []) {
       const rows = (phase.riders || [])
@@ -611,19 +594,16 @@ function runRiderHistogramChecks(ctx) {
   // Dispel Evil / Exorcise is eligible and neither Death Touch nor Life Steal is turned off by
   // a Death immunity. Life Steal is not on this card: a DOS drain is wide and
   // `repeatTouchAttack` squares the outcome list per joint cell, so it gets its own
-  // single-figure fixture below rather than riding this one.
-  // The two Life-realm rider names are **not** both on this card any more (F253.1). `exorcise` has
-  // no origin row at all in either MoM build, so stating it there is now a halt at the input
-  // boundary rather than a key the resolver quietly declines to name; `dispelEvil` is not a seeded
-  // record field in any build, so the CoM 1 half of the claim is unchanged and still supplied
-  // below. The MoM half is discharged by asserting the halt, which is the same INV-2 statement one
-  // layer earlier.
-  const dosRiders = {
-    stoningTouch: -3, deathTouch: -3, poison: 2, destruction: 0,
+  // single-figure fixture below rather than riding this one. Both Life-realm rider names are on
+  // the card, so the version's scope is what decides which one the resolver names.
+  const riders = {
+    stoningTouch: -3, deathTouch: -3, poison: 2, destruction: 0, dispelEvil: true, exorcise: -1,
   };
-  const dosTarget = {
-    figs: 2, def: 0, toBlkMod: 0, res: 5, hp: 6, unitType: 'fantastic_chaos',
-  };
+  const dosTarget = { figs: 2, atk: 1, res: 5, hp: 6, unitType: 'fantastic_chaos' };
+  // The DOS attacker: 33% To Hit on both records, and the shared slot as the Thrown or ranged
+  // type it names.
+  const dosAttacker = { atk: 4, def: 1, toHitMelee: 0.33, toHitRtb: 0.33, hp: 10, figs: 2 };
+  const dosThrown = { rtb: 3, baseRtb: 3, thrownType: 'thrown' };
   // Which name each build gives the one Life-realm rider slot, and which riders it has at all.
   // `TOUCH_KEY_SCOPE_IDS` -> `COMBAT_VERSION_SCOPES` owns that fact; this asserts the resolver
   // reads it, so INV-2 holds at the histogram: a rider a version does not carry emits no key.
@@ -636,23 +616,9 @@ function runRiderHistogramChecks(ctx) {
   for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
     const lifeRider = dosLifeRiderKey[version];
     const otherLifeRider = lifeRider === 'dispelEvil' ? 'exorcise' : 'dispelEvil';
-    // The version's own Life rider, plus the other name wherever the input boundary still admits
-    // it. In CoM 1 that is `dispelEvil`, and the assertions below are what say the resolver
-    // declines to name it; in the two MoM builds `exorcise` is refused by the seed instead.
-    const lifeRiders = { dispelEvil: true,
-      ...(seedRefusesKeyIn(ctx, 'exorcise', version) ? {} : { exorcise: -1 }) };
-    if (seedRefusesKeyIn(ctx, 'exorcise', version)) {
-      assertSeedRefusesKey(() => resolve(version, { atk: 4, toHitMod: 3, hp: 10, figs: 2,
-        innateAbilities: { ...dosRiders, ...lifeRiders, exorcise: -1 } }, dosTarget),
-      `F222 ${version} refuses an 'exorcise' input outright rather than dropping it`);
-    }
-    const riders = { ...dosRiders, ...lifeRiders };
     // A Thrown attack gives the run a second row without Haste, and it is the DOS shared
     // ranged flag record — `touchRecordForPhase` sends every non-melee DOS call to it.
-    const dos = resolve(version,
-      { atk: 4, toHitMod: 3, hp: 10, figs: 2,
-        rtb: 3, rtbType: 'thrown', toHitRtbMod: 3, innateAbilities: riders },
-      dosTarget);
+    const dos = resolve(version, { ...dosAttacker, ...dosThrown, abilities: riders }, dosTarget);
     const dosRows = (dos.phases || []).filter(phase => (phase.riders || []).length);
     assert(dosRows.length >= 2,
       `F222 ${version} emits rider histograms on both the Thrown and the melee row`);
@@ -679,9 +645,8 @@ function runRiderHistogramChecks(ctx) {
     // The DOS gaze places the touch riders: `BU_ProcessAttack` merges the ranged flag record
     // into every non-melee call, so unlike a modern gaze the group is not jumped past.
     const dosGaze = resolve(version,
-      { atk: 4, toHitMod: 3, hp: 10, figs: 2,
-        rtb: 1, rtbType: 'gaze_stoning', toHitRtbMod: 3,
-        innateAbilities: { stoningGaze: 0, ...riders } },
+      { ...dosAttacker, rtb: 1, baseRtb: 1, effectiveGazeRanged: 1, baseGazeRanged: 1,
+        abilities: { stoningGaze: 0, ...riders } },
       dosTarget);
     const gazeRow = (dosGaze.phases || []).find(phase => /Gaze/.test(phase.label));
     assert(!!gazeRow, `F222 ${version} deals an attacker gaze row`);
@@ -699,8 +664,7 @@ function runRiderHistogramChecks(ctx) {
     // read off the outcome accumulators rather than off a joint traversal — so it gets the same
     // PMF and sum-to-total checks, against `totalDmgToB`, which is that volley's own total.
     const dosVolley = resolve(version,
-      { atk: 4, toHitMod: 3, hp: 10, figs: 2,
-        rtb: 3, rtbType: 'missile', toHitRtbMod: 3, innateAbilities: riders },
+      { ...dosAttacker, rtb: 3, baseRtb: 3, rangedType: 'missile', abilities: riders },
       dosTarget, { isRanged: true });
     const volleyKeys = (dosVolley.riders || []).map(rider => rider.key);
     for (const key of [lifeRider, 'stoningTouch', 'deathTouch', 'poison', 'melee']) {
@@ -718,8 +682,7 @@ function runRiderHistogramChecks(ctx) {
     // R5, first half: a placed rider whose roll can never succeed still draws, at 0. A
     // Resistance of 10 leaves `stoningFailProb` no margin, and the block is still entered.
     const dosResistant = resolve(version,
-      { atk: 4, toHitMod: 3, hp: 10, figs: 2,
-        rtb: 3, rtbType: 'thrown', toHitRtbMod: 3, innateAbilities: { stoningTouch: 0 } },
+      { ...dosAttacker, ...dosThrown, abilities: { stoningTouch: 0 } },
       { ...dosTarget, res: 10 });
     const dosStoningRows = (dosResistant.phases || []).flatMap(
       phase => (phase.riders || []).filter(rider => rider.key === 'stoningTouch'));
@@ -736,23 +699,17 @@ function runRiderHistogramChecks(ctx) {
     // `!(Attribs_1 & USA_IMMUNITY_MAGIC)` guard that opens the rider group — so none of them
     // emits. Poison sits outside that gate, at `0x9A2D8` behind its own Poison-Immunity test,
     // and still does.
-    for (const immunitySource of ['innateAbilities', 'markedAbilities']) {
     const dosImmune = resolve(version,
-      { atk: 4, toHitMod: 3, hp: 10, figs: 2,
-        rtb: 3, rtbType: 'thrown', toHitRtbMod: 3,
-        innateAbilities: { ...riders, lifeSteal: -3 } },
-      { ...dosTarget, innateAbilities: {}, markedAbilities: {},
-        [immunitySource]: { magicImmunity: true } });
+      { ...dosAttacker, ...dosThrown, abilities: { ...riders, lifeSteal: -3 } },
+      { ...dosTarget, abilities: { magicImmunity: true } });
     const immuneKeys = new Set((dosImmune.phases || [])
       .flatMap(phase => (phase.riders || []).map(rider => rider.key)));
     for (const key of [lifeRider, 'stoningTouch', 'deathTouch', 'lifeSteal', 'lifeStealHeal']) {
       assert(!immuneKeys.has(key),
-        `[${immunitySource}] ` + (`F222 ${version} the DOS Magic-Immunity gate leaves ${key} with no histogram`));
+        `F222 ${version} the DOS Magic-Immunity gate leaves ${key} with no histogram`);
     }
     assert(immuneKeys.has('poison'),
-      `[${immunitySource}] ` + (`F222 ${version} Poison is outside the DOS Magic-Immunity gate and still emits`));
-
-    }
+      `F222 ${version} Poison is outside the DOS Magic-Immunity gate and still emits`);
 
     // Life Steal is the one DOS rider with a source-side histogram (R2), and it runs the DOS
     // healing record rather than the modern one (`calcDosLifeStealHealOutcomes`). One attacking
@@ -760,9 +717,9 @@ function runRiderHistogramChecks(ctx) {
     // without Haste, and in `com_6.08` it also takes the DOS-only `isCoM1Only` arm of
     // `applyFsBlockNoHaste` — the 24-HP top-figure test, here satisfied so the strike is dealt.
     const dosDrain = resolve(version,
-      { atk: 4, toHitMod: 3, hp: 10, figs: 1,
-        innateAbilities: { lifeSteal: -3, firstStrike: true } },
-      { figs: 2, def: 0, toBlkMod: 0, res: 5, hp: 6 });
+      { atk: 4, def: 1, toHitMelee: 0.33, hp: 10, figs: 1,
+        abilities: { lifeSteal: -3, firstStrike: true } },
+      { figs: 2, atk: 1, res: 5, hp: 6 });
     const drainRow = (dosDrain.phases || []).find(
       phase => (phase.riders || []).some(rider => rider.key === 'lifeSteal'));
     assert(!!drainRow, `F222 ${version} emits a DOS Life Steal drain histogram`);
@@ -781,8 +738,8 @@ function runRiderHistogramChecks(ctx) {
     // is above 24 HP and falls through to a simultaneous main/counter pair, an arm no other
     // build reaches. Its rider tally is a separate code path from the dealt-strike arm above.
     const dosBigTarget = resolve(version,
-      { atk: 4, toHitMod: 3, hp: 10, figs: 2,
-        innateAbilities: { ...riders, firstStrike: true } },
+      { atk: 4, def: 1, toHitMelee: 0.33, hp: 10, figs: 2,
+        abilities: { ...riders, firstStrike: true } },
       { ...dosTarget, figs: 1, hp: 30 });
     const bigRows = (dosBigTarget.phases || []).filter(phase => (phase.riders || []).length);
     assert(bigRows.length > 0,
@@ -813,44 +770,52 @@ function runRiderHistogramChecks(ctx) {
   // and the resolver is where the field is written. The fixtures carry no touch riders: the
   // base slot is present on every damage row regardless, and a rider stack makes the DOS
   // resolutions slow.
+  // `aModern`/`bModern` replace the DOS shared slot where the modern record states the attack
+  // on a named channel or as a bare gaze ability instead. The DOS gaze publishes its
+  // conventional component on the shared slot.
+  const dosStoningGaze = {
+    rtb: 1, baseRtb: 1, effectiveGazeRanged: 1, baseGazeRanged: 1,
+    abilities: { stoningGaze: -3 },
+  };
   const labelShapes = [
-    // `aModern` replaces the DOS shared slot where a modern record states the attack on a named
-    // channel instead. A modern gaze is not a channel, so the gaze shapes keep the shared slot.
     { name: 'Thrown', match: /^Thrown/, sides: { def: 'Thrown' },
-      a: { atk: 4, hp: 10, rtb: 3, rtbType: 'thrown' },
-      aModern: { atk: 4, hp: 10, modernAttacks: { thrown: { strength: 3, type: 'thrown' } } } },
+      a: { atk: 4, hp: 10, rtb: 3, baseRtb: 3, thrownType: 'thrown' },
+      aModern: toHit => ({ atk: 4, hp: 10,
+        modernAttacks: { thrown: attackChannel('thrown', 3, toHit) } }) },
     { name: 'Fire Breath', match: /^Fire Breath/, sides: { def: 'Fire Breath' },
-      a: { atk: 4, hp: 10, rtb: 3, rtbType: 'fire' },
-      aModern: { atk: 4, hp: 10, modernAttacks: { fireBreath: { strength: 3, type: 'fire' } } } },
+      a: { atk: 4, hp: 10, rtb: 3, baseRtb: 3, thrownType: 'fire' },
+      aModern: toHit => ({ atk: 4, hp: 10,
+        modernAttacks: { fireBreath: attackChannel('fire', 3, toHit) } }) },
     { name: 'attacker gaze', match: /Gaze/, sides: { def: 'Stoning Gaze' },
-      a: { atk: 4, hp: 10, rtb: 1, rtbType: 'gaze_stoning', innateAbilities: { stoningGaze: -3 } } },
+      a: { atk: 4, hp: 10, ...dosStoningGaze },
+      aModern: () => ({ atk: 4, hp: 10, baseRtb: 1, abilities: { stoningGaze: -3 } }) },
     { name: 'defender gaze', match: /Gaze/, sides: { atk: 'Stoning Gaze' },
       a: { atk: 4, hp: 10 },
-      b: { rtb: 1, rtbType: 'gaze_stoning', innateAbilities: { stoningGaze: -3 } } },
+      b: dosStoningGaze,
+      bModern: { abilities: { stoningGaze: -3 } } },
     { name: 'First Strike', match: /^First Strike/, sides: { def: 'First Strike' },
-      a: { atk: 4, hp: 10, innateAbilities: { firstStrike: true } } },
+      a: { atk: 4, hp: 10, abilities: { firstStrike: true } } },
     { name: 'Hasted 2nd Strike', match: /^Hasted 2nd Strike/,
       sides: { def: 'Hasted 2nd Strike', atk: 'Counter-attack' },
-      a: { atk: 4, hp: 10, innateAbilities: { firstStrike: true }, markedAbilities: { haste: true } } },
+      a: { atk: 4, hp: 10, abilities: { firstStrike: true, haste: true } } },
     { name: 'Hasted Melee', match: /^Hasted Melee/,
       sides: { def: 'Hasted Melee', atk: 'Counter-attack' },
-      a: { atk: 4, hp: 10, markedAbilities: { haste: true } } },
+      a: { atk: 4, hp: 10, abilities: { haste: true } } },
     { name: 'Wall of Fire', match: /^Wall of Fire/, sides: {},
       a: { atk: 4, hp: 10 }, opts: { wallOfFire: true } },
   ];
   for (const version of
     ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08', 'com2_1.05.11', 'com2_warlord_1.5.12.9']) {
     const modern = version.startsWith('com2');
-    // The DOS To Hit record has no `hitChance` and the modern one has no `toHitMod`; a modern
-    // probe that states the shared slot must also name its `modernAttacks` channel, and a gaze
-    // is not a channel, so it names the empty record.
-    const toHit = modern ? { hitChance: 50 } : { toHitMod: 0 };
-    const channels = modern ? { modernAttacks: {} } : {};
+    // 80% To Hit on the modern records; the DOS records keep the 30% base.
+    const toHitChance = modern ? 0.8 : 0.3;
+    const toHit = { toHitMelee: toHitChance, toHitRtb: toHitChance };
     for (const shape of labelShapes) {
+      const aShape = (modern && shape.aModern) ? shape.aModern(toHitChance) : shape.a;
+      const bShape = (modern && shape.bModern) || shape.b || {};
       const result = resolve(version,
-        { figs: 2, ...toHit, ...channels, ...((modern && shape.aModern) || shape.a) },
-        { figs: 2, def: 0, toBlkMod: 0, res: 5, hp: 6, atk: 3, ...toHit, ...channels,
-          ...(shape.b || {}) },
+        { figs: 2, def: 1, res: 1, ...toHit, ...aShape },
+        { figs: 2, res: 5, hp: 6, atk: 3, ...toHit, ...bShape },
         shape.opts || {});
       const rows = result.phases || [];
       const row = rows.find(phase => shape.match.test(phase.label));
@@ -872,9 +837,9 @@ function runRiderHistogramChecks(ctx) {
     // The ranged volley has no phase rows and carries the array at the top level, so its name
     // rides on the result itself.
     const volley = resolve(version,
-      { figs: 2, ...toHit, hp: 10, rtb: 3, rtbType: 'missile',
-        ...(modern ? { modernAttacks: { ranged: { strength: 3, type: 'missile' } } } : {}) },
-      { figs: 2, def: 0, toBlkMod: 0, res: 5, hp: 6, ...toHit, ...channels },
+      { figs: 2, atk: 1, def: 1, ...toHit, hp: 10, rtb: 3, baseRtb: 3, rangedType: 'missile',
+        ...(modern ? { modernAttacks: { ranged: attackChannel('missile', 3, toHitChance) } } : {}) },
+      { figs: 2, atk: 1, res: 5, hp: 6, ...toHit },
       { isRanged: true });
     assert((volley.riders || []).some(rider => rider.key === 'melee'),
       `F222 ${version} the ranged volley emits its base-roll slot`);
@@ -917,11 +882,6 @@ function runRiderHistogramChecks(ctx) {
     1e-12);
 }
 
-// The step runner (Calculator/steps.js) — R1's single stat-derivation mechanism.
-// Asserted directly rather than only through the stats it will carry, because the
-// migration relies on three of its properties: phase order, stable within-phase order,
-// and the write check that catches a step writing a field it did not declare.
-
 // F222.5: the hover chain each rider histogram carries. The claim under test is not that a
 // chain exists but that it is the one the query that produced the rider's number built — so
 // every assertion below re-derives the figure from the same routine the resolver called and
@@ -929,9 +889,8 @@ function runRiderHistogramChecks(ctx) {
 // names (`Combat.ApplyAttack.pas:485`/`:494`/`:502`/`:511`/`:521`/`:533` and
 // `combat.c:4556`/`:4617`/`:4641`/`:4672`/`:4686`/`:4905`, transcribed in `combat_effects.js`).
 function runRiderChainChecks(ctx) {
-  const resolve = (version, aOverrides, bOverrides, opts = {}) => ctx.resolveCombat(
-    ctx.deriveUnitStats(baseUnitInput({ version, ...aOverrides })),
-    ctx.deriveUnitStats(baseUnitInput({ version, prefix: 'b', ...bOverrides })),
+  const resolve = (version, aFields, bFields, opts = {}) => ctx.resolveCombat(
+    unitFor(version, aFields), unitFor(version, bFields),
     { version, isRanged: false, wallOfFire: false, distance: 1, ...opts });
   const allRiders = result => [
     ...(result.phases || []).flatMap(phase => (phase.riders || []).map(
@@ -962,14 +921,14 @@ function runRiderChainChecks(ctx) {
   // One figure a side, and no Haste. Six riders on one exchange is the stack F222.2 measured
   // at tens of seconds for a multi-figure card, and nothing here needs more than one path per
   // rider: the claim is about the chains, and the histograms themselves are covered above.
+  const modernMelee = { atk: 4, def: 1, toHitMelee: 1, toHitRtb: 1, hp: 4, figs: 1 };
   const attacker = {
-    atk: 4, hitChance: 70, hp: 4, figs: 1,
-    innateAbilities: { stoningTouch: -3, deathTouch: -2, lifeSteal: -1, destruction: -1, exorcise: -2, poison: 1 },
+    ...modernMelee,
+    abilities: { stoningTouch: -3, deathTouch: -2, lifeSteal: -1, destruction: -1, exorcise: -2, poison: 1 },
   };
   const target = {
-    figs: 1, def: 4, toBlkMod: 0, res: 8, hp: 4, unitType: 'fantastic_chaos',
-    // Resist Elements is an independent marked enchantment in every version.
-    markedAbilities: { bless: true, resistElements: true, resistMagic: true },
+    figs: 1, atk: 1, def: 4, res: 8, hp: 4, unitType: 'fantastic_chaos',
+    abilities: { bless: true, resistElements: true, resistMagic: true },
   };
 
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
@@ -1016,7 +975,7 @@ function runRiderChainChecks(ctx) {
       // The chain is the projection of the trace the query produced, so it must end on the
       // figure that query returns for this target and realm, and start from the record value
       // its seeding step reads.
-      const defender = ctx.deriveUnitStats(baseUnitInput({ version, prefix: 'b', ...target }));
+      const defender = unitFor(version, target);
       assertEqual(record.trace.base, defender.res, `${label} chain starts at the record's Resistance`);
       // "Emitted by the computing path" is a structural property and cannot be asserted
       // directly. What can be: the chain is the whole ordered list of steps that fired in that
@@ -1057,8 +1016,7 @@ function runRiderChainChecks(ctx) {
     // Poison passes realm 0, so not one realm-conditional term of the query reaches it — not
     // Magic Immunity, not Resist Magic, not Bless, not Resist Elements — and it therefore
     // stands at the record's own Resistance while every named realm has moved off it.
-    assertEqual(byRealm.get('null'),
-      ctx.deriveUnitStats(baseUnitInput({ version, prefix: 'b', ...target })).res,
+    assertEqual(byRealm.get('null'), target.res,
       `F222.5 ${version} the realm-less Poison roll takes no realm-conditional term`);
     assert(byRealm.get('life') > byRealm.get('null'),
       `F222.5 ${version} a named realm does take them`);
@@ -1066,25 +1024,18 @@ function runRiderChainChecks(ctx) {
 
   // The DOS families run their own routine, and no chain may name a modern step. Dispel Evil
   // stands in for Exorcise in the two MoM builds; Destruction is not placed in any DOS build.
+  // Both Life-realm rider names are on the card; the version's scope places one of them.
+  const dosAttacker = {
+    atk: 4, def: 1, toHitMelee: 0.31, hp: 4, figs: 1,
+    abilities: { stoningTouch: -3, deathTouch: -2, poison: 1, dispelEvil: true, exorcise: -1 },
+  };
+  const dosTarget = {
+    figs: 1, atk: 1, def: 5, res: 8, hp: 4, unitType: 'fantastic_chaos', weapon: 'magic',
+    abilities: { bless: true, resistElements: true },
+  };
   for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
-    // `exorcise` is stated only where the origin table gives the key a row: in the two MoM builds
-    // it has none, and stating it there is a halt at the input boundary since F253.1 rather than a
-    // key the DOS routine declines to place. `dispelEvil` is on every card here — it is not a
-    // seeded record field in any build — and is the Life rider the MoM routine does place.
-    const dosAttacker = {
-      atk: 4, toHitMod: 1, hp: 4, figs: 1,
-      innateAbilities: {
-        stoningTouch: -3, deathTouch: -2, poison: 1, dispelEvil: true,
-        ...(seedRefusesKeyIn(ctx, 'exorcise', version) ? {} : { exorcise: -1 }),
-      },
-    };
-    const dosTarget = {
-      figs: 1, def: 5, toBlkMod: 0, res: 8, hp: 4, unitType: 'fantastic_chaos',
-      markedAbilities: { bless: true, resistElements: true },
-    };
     const result = resolve(version, dosAttacker, dosTarget, { riderChains: true });
-    const defender = ctx.deriveUnitStats(
-      baseUnitInput({ version, prefix: 'b', ...dosTarget }));
+    const defender = unitFor(version, dosTarget);
     let sawResistanceChain = false;
     for (const { phase, rider } of allRiders(result)) {
       const label = `F222.5 ${version} ${phase} rider ${rider.key}`;
@@ -1121,12 +1072,9 @@ function runRiderChainChecks(ctx) {
 
   // A gaze row is one `ApplyAttack` call in the modern builds and names one kill roll, so its
   // base-roll slot must not carry the other roll's chain.
-  const gazer = {
-    atk: 4, hitChance: 70, hp: 4, figs: 1,
-    innateAbilities: { stoningGaze: -2, deathGaze: -1 },
-  };
-  const gazed = { figs: 1, def: 4, toBlkMod: 0, res: 8, hp: 4,
-    markedAbilities: { bless: true, resistElements: true } };
+  const gazer = { ...modernMelee, abilities: { stoningGaze: -2, deathGaze: -1 } };
+  const gazed = { figs: 1, atk: 1, def: 4, res: 8, hp: 4,
+    abilities: { bless: true, resistElements: true } };
   const gazeResult = resolve('com2_1.05.11', gazer, gazed, { riderChains: true });
   const gazeRows = (gazeResult.phases || []).filter(phase => /Gaze/.test(phase.label));
   assert(gazeRows.length >= 2, 'F222.5 the modern gazer emits a row per kill gaze');
@@ -1143,12 +1091,16 @@ function runRiderChainChecks(ctx) {
   // F225.2: a DOS combined gaze splits its stoning kill into a rider of its own, so the roll
   // that produced it heads that rider rather than the row's base-roll slot — which keeps the
   // death roll, whose `hits` are still part of the base distribution. Both halves are asserted,
-  // because moving the record to the wrong slot passes either one alone.
+  // because moving the record to the wrong slot passes either one alone. Type 104 publishes both
+  // gaze modifiers and its shared-slot strength as the Doom strength.
+  const dosCombinedGazer = {
+    atk: 1, def: 1, toHitRtb: 0.33, hp: 10, figs: 1,
+    rtb: 1, baseRtb: 1, effectiveDoomGaze: 1, baseDoomGaze: 1,
+    abilities: { stoningGaze: -3, deathGaze: -3, doomGaze: 1 },
+  };
+  const dosGazed = { figs: 4, atk: 1, res: 5, hp: 10 };
   for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
-    const dosGaze = resolve(version,
-      { rtbType: 'gaze_multiple', rtb: 1, toHitRtbMod: 3, hp: 10, figs: 1,
-        innateAbilities: { stoningGaze: -3, deathGaze: -3 } },
-      { figs: 4, def: 0, toBlkMod: 0, res: 5, hp: 10 }, { riderChains: true });
+    const dosGaze = resolve(version, dosCombinedGazer, dosGazed, { riderChains: true });
     const row = (dosGaze.phases || []).find(phase => /Gaze/.test(phase.label));
     assert(!!row, `F225.2 ${version} deals a DOS combined gaze row`);
     const stoningRow = (row.riders || []).find(rider => rider.key === 'stoningGaze');
@@ -1166,11 +1118,8 @@ function runRiderChainChecks(ctx) {
       `F225.2 ${version} the base-roll slot keeps the death roll and only the death roll`);
     // And the placement gate: an immunity that skips the loop outright emits no key at all,
     // rather than a row of zeroes claiming a roll the engine never made (0x99D8F).
-    const immune = resolve(version,
-      { rtbType: 'gaze_multiple', rtb: 1, toHitRtbMod: 3, hp: 10, figs: 1,
-        innateAbilities: { stoningGaze: -3, deathGaze: -3 } },
-      { figs: 4, def: 0, toBlkMod: 0, res: 5, hp: 10,
-        innateAbilities: { stoningImmunity: true } }, { riderChains: true });
+    const immune = resolve(version, dosCombinedGazer,
+      { ...dosGazed, abilities: { stoningImmunity: true } }, { riderChains: true });
     const immuneRow = (immune.phases || []).find(phase => /Gaze/.test(phase.label));
     assert(!(immuneRow.riders || []).some(rider => rider.key === 'stoningGaze'),
       `F225.2 ${version} Stoning Immunity skips the loop and draws no histogram`);
@@ -1179,8 +1128,8 @@ function runRiderChainChecks(ctx) {
   // A rider whose roll is made and cannot succeed draws at zero, and shows the chain that says
   // why: the figure the roll had to beat is in it.
   const hopeless = resolve('com2_1.05.11',
-    { atk: 4, hitChance: 70, hp: 4, figs: 1, innateAbilities: { stoningTouch: 0 } },
-    { figs: 1, def: 0, toBlkMod: 0, res: 10, hp: 4, markedAbilities: { resistElements: true } },
+    { ...modernMelee, abilities: { stoningTouch: 0 } },
+    { figs: 1, atk: 1, res: 10, hp: 4, abilities: { resistElements: true } },
     { riderChains: true });
   const zeroRows = allRiders(hopeless).filter(({ rider }) => rider.key === 'stoningTouch');
   assert(zeroRows.length > 0, 'F222.5 a rider that cannot land still emits a row');
@@ -1196,7 +1145,7 @@ function runRiderChainChecks(ctx) {
   // gaze row's base-roll slot always draws, so an immunity that makes the engine skip the kill
   // roll must take the chain with it rather than leave a figure nothing was rolled against.
   const skipped = resolve('com2_1.05.11', gazer,
-    { ...gazed, innateAbilities: { ...gazed.innateAbilities, stoningImmunity: true } },
+    { ...gazed, abilities: { ...gazed.abilities, stoningImmunity: true } },
     { riderChains: true });
   const skippedRows = (skipped.phases || []).filter(phase => /Stoning Gaze/.test(phase.label));
   assert(skippedRows.length > 0, 'F222.5 the skipped gaze still draws its row');
@@ -1217,8 +1166,9 @@ function runRiderChainChecks(ctx) {
   // The positive arm, on the shared DOS slot, which is where a conventional gaze component
   // lives: that component *is* rolled against Defense, so the same slot must claim it.
   const conventionalGaze = resolve('mom_1.31',
-    { rtbType: 'gaze_stoning', rtb: 10, toHitRtbMod: 70, hp: 10, figs: 1 },
-    { figs: 1, def: 4, toBlkMod: 0, res: 8, hp: 20 }, { riderChains: true });
+    { atk: 1, def: 1, rtb: 10, baseRtb: 10, effectiveGazeRanged: 10, baseGazeRanged: 10,
+      toHitRtb: 1, hp: 10, figs: 1 },
+    { figs: 1, atk: 1, def: 4, res: 8, hp: 20 }, { riderChains: true });
   const conventionalRows = (conventionalGaze.phases || [])
     .filter(phase => /Gaze/.test(phase.label));
   assert(conventionalRows.length > 0, 'F222.5 the conventional gazer emits its rows');
@@ -1228,38 +1178,31 @@ function runRiderChainChecks(ctx) {
       `F222.5 ${phase.label} does carry the Defense its conventional component rolled against`);
   }
 
-  // The Immolation consumer reads no Defense on either early-return arm. Its enabling
-  // flag is tested independently as an innate property and a marked effect.
-  for (const immolationSource of ['innateAbilities', 'markedAbilities']) {
-    const immolator = { atk: 4, hitChance: 70, hp: 4, figs: 1,
-      innateAbilities: { stoningTouch: -3,
-        ...(immolationSource === 'innateAbilities' ? { immolation: true } : {}) },
-      markedAbilities: immolationSource === 'markedAbilities' ? { immolation: true } : {} };
-    const immolationDefense = (sourceInput) => {
-      const result = resolve('com2_1.05.11', immolator,
-        { figs: 1, def: 4, toBlkMod: 0, res: 8, hp: 4, ...sourceInput },
-        { riderChains: true });
-      return allRiders(result).filter(({ rider }) => rider.key === 'immolation')
-        .map(({ rider }) => (rider.chains || []).length);
-    };
-    const rolled = immolationDefense({});
-    assert(rolled.length > 0 && rolled.every(count => count === 1),
-      `[${immolationSource}] ` + ('F222.5 an Immolation that rolls against Defense carries that chain'));
-    for (const [name, sourceInput] of [
-      ['innate Magic Immunity', { innateAbilities: { magicImmunity: true } }],
-      ['cast Magic Immunity', { markedAbilities: { magicImmunity: true } }],
-      ['Black Sleep', { markedAbilities: { blackSleep: true } }]]) {
-      const counts = immolationDefense(sourceInput);
-      assert(counts.length > 0, `[${immolationSource}] ` + (`F222.5 Immolation still draws under ${name}`));
-      assert(counts.every(count => count === 0),
-        `[${immolationSource}] ` + (`F222.5 and claims no Defense chain under ${name}`));
-    }
+  // The Immolation consumer reads no Defense on either early-return arm.
+  const immolator = { ...modernMelee, abilities: { stoningTouch: -3, immolation: true } };
+  const immolationDefense = targetAbilities => {
+    const result = resolve('com2_1.05.11', immolator,
+      { figs: 1, atk: 1, def: 4, res: 8, hp: 4, abilities: targetAbilities },
+      { riderChains: true });
+    return allRiders(result).filter(({ rider }) => rider.key === 'immolation')
+      .map(({ rider }) => (rider.chains || []).length);
+  };
+  const rolled = immolationDefense({});
+  assert(rolled.length > 0 && rolled.every(count => count === 1),
+    'F222.5 an Immolation that rolls against Defense carries that chain');
+  for (const [name, targetAbilities] of [
+    ['Magic Immunity', { magicImmunity: true }],
+    ['Black Sleep', { blackSleep: true }]]) {
+    const counts = immolationDefense(targetAbilities);
+    assert(counts.length > 0, `F222.5 Immolation still draws under ${name}`);
+    assert(counts.every(count => count === 0),
+      `F222.5 and claims no Defense chain under ${name}`);
   }
   // The DOS defense chain: continuous, and carrying the City Walls bonus its own routine adds
   // after the sequence rather than losing it or double-counting it.
   const walled = resolve('mom_cp_1.60.00',
-    { atk: 6, toHitMod: 1, hp: 4, figs: 1, innateAbilities: { stoningTouch: -3 } },
-    { figs: 1, def: 5, toBlkMod: 0, res: 8, hp: 4, cityWalls: '3' },
+    { atk: 6, def: 1, toHitMelee: 0.31, hp: 4, figs: 1, abilities: { stoningTouch: -3 } },
+    { figs: 1, atk: 1, def: 5, res: 8, hp: 4, cityWallBonus: 3 },
     { riderChains: true });
   const walledBase = allRiders(walled).map(({ rider }) => rider)
     .find(rider => rider.key === 'melee' && rider.side === 'def');
@@ -1314,11 +1257,11 @@ function runRiderChainChecks(ctx) {
 // `destructionPerAttackerFigureCoM2`, while the matrix-worker/main-thread parity it asserted is
 // asserted twice more, by `identity-r8.4` on the ranged branch (verified by mutation: a 1.5x
 // divergence fails it at `identity-r8.4.spec.js:390`) and by `chaos-conjunction-f39` on the melee
-// one.  Also dropped: the DOS control, which `runRiderChainChecks`' B7 cases above already make
+// one.  Also dropped: the DOS control, which `runPhaseChecks`' B7 cases above already make
 // over every DOS channel including both gazes; the Dispel Evil pair, whose claim is that
-// `dispelEvil` is MoM-scoped and is made over the whole key set by `version_scope.js`; and the
-// rider tooltips' "never on Gaze" wording, which no other check makes — see the F268.4 report's
-// coverage-given-up paragraph.
+// `dispelEvil` is MoM-scoped, which `runRiderHistogramChecks` asserts for the three DOS builds; and
+// the rider tooltips' "never on Gaze" wording, which no other check makes — see the F268.4
+// report's coverage-given-up paragraph.
 
 const F25_RIDER_ABILITIES = {
   poison: 2,
@@ -1330,19 +1273,19 @@ const F25_RIDER_ABILITIES = {
 };
 
 // Stoning and Death Gaze carry a *signed resistance modifier*, negative being stronger
-// (`effectiveRes = defRes + modifier`).  Doom Gaze is a positive damage value instead.
+// (`effectiveRes = defRes + modifier`).  Doom Gaze is a positive damage value instead, published
+// as the unit's Doom Gaze strength.
 const F25_GAZE_CASES = [
-  ['Stoning Gaze', { stoningGaze: -3 }],
-  ['Death Gaze', { deathGaze: -3 }],
-  ['Doom Gaze', { doomGaze: 3 }],
+  ['Stoning Gaze', { abilities: { stoningGaze: -3 } }],
+  ['Death Gaze', { abilities: { deathGaze: -3 } }],
+  ['Doom Gaze', { effectiveDoomGaze: 3, baseDoomGaze: 3, abilities: {} }],
 ];
 
-function f25Unit(ctx, version, prefix, overrides = {}) {
-  return ctx.deriveUnitStats(baseUnitInput({
-    prefix, version, atk: 0, def: 0, res: 0, hp: 10, toBlkMod: 70,
-    ...(version.startsWith('com2') ? { hitChance: 70 } : { toHitMod: 70, toHitRtbMod: 70 }),
-    ...overrides,
-  }));
+// 100% To Hit and To Block, ten HP.
+function f25Unit(fields = {}) {
+  return publishedUnit({
+    hp: 10, toHitMelee: 1, toHitRtb: 1, toBlock: 1, modernAttacks: {}, ...fields,
+  });
 }
 
 function runModernRidersF25Checks(ctx) {
@@ -1350,15 +1293,12 @@ function runModernRidersF25Checks(ctx) {
     && x.defDestroyPct === y.defDestroyPct;
 
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
-    const target = f25Unit(ctx, version, 'b', {
-      figs: 4, res: 5, hp: 10, unitType: 'fantastic_nature',
-    });
+    const target = f25Unit({ figs: 4, res: 5, unitType: 'fantastic_nature' });
     for (const [name, gaze] of F25_GAZE_CASES) {
       const opts = { version, isRanged: false, wallOfFire: false, distance: 1 };
-      const baseline = ctx.resolveCombat(
-        f25Unit(ctx, version, 'a', { innateAbilities: gaze }), target, opts);
+      const baseline = ctx.resolveCombat(f25Unit(gaze), target, opts);
       const actual = ctx.resolveCombat(
-        f25Unit(ctx, version, 'a', { innateAbilities: { ...gaze, ...F25_RIDER_ABILITIES } }),
+        f25Unit({ ...gaze, abilities: { ...gaze.abilities, ...F25_RIDER_ABILITIES } }),
         target, opts);
       const gazeOf = result => result.phases.find(phase => phase.label.includes(name));
       const meleeOf = result => result.phases.find(phase => phase.label.startsWith('Melee'));
@@ -1386,18 +1326,15 @@ function runModernRidersF25Checks(ctx) {
   // The non-gaze control: the same flags stay live on an admitted magical ranged call, so the
   // exclusion is the gaze call's alone and not the riders being inert in the modern engine.
   const version = 'com2_1.05.11';
-  const rangedTarget = f25Unit(ctx, version, 'b', {
-    figs: 4, def: 1, res: 5, hp: 10, unitType: 'fantastic_nature',
-  });
+  const rangedTarget = f25Unit({ figs: 4, def: 1, res: 5, unitType: 'fantastic_nature' });
   const rangedChannel = {
-    rtb: 1, rtbType: 'magic', modernAttacks: { ranged: { strength: 1, type: 'magic' } },
+    rtb: 1, baseRtb: 1, rangedType: 'magic',
+    modernAttacks: { ranged: attackChannel('magic', 1, 1) },
   };
   const rangedOpts = { version, isRanged: true, wallOfFire: false, distance: 1 };
-  const baseRanged = ctx.resolveCombat(
-    f25Unit(ctx, version, 'a', rangedChannel), rangedTarget, rangedOpts);
+  const baseRanged = ctx.resolveCombat(f25Unit(rangedChannel), rangedTarget, rangedOpts);
   const richRanged = ctx.resolveCombat(
-    f25Unit(ctx, version, 'a', { ...rangedChannel, innateAbilities: F25_RIDER_ABILITIES }),
-    rangedTarget, rangedOpts);
+    f25Unit({ ...rangedChannel, abilities: F25_RIDER_ABILITIES }), rangedTarget, rangedOpts);
   // [F25-4]
   assert(JSON.stringify(richRanged.totalDmgToB) !== JSON.stringify(baseRanged.totalDmgToB),
     'The same touch riders do move an admitted modern magical ranged call');
@@ -1439,33 +1376,12 @@ function runModernRidersF25Checks(ctx) {
 // Black Sleep rows — removing the Black-Sleeping source's early return moved none of the retired
 // spec's own assertions, so those rows asserted nothing that a wrong implementation breaks.
 function runHasteGazeFearF30F31Checks(ctx) {
-  const makeUnit = (version, prefix, overrides = {}) => ctx.deriveUnitStats({
-    prefix,
-    version,
-    innateAbilities: {}, markedAbilities: {},
-    level: 'normal',
-    weapon: 'normal',
-    armor: 'normal',
-    rtbType: 'none',
-    unitType: 'normal',
-    figs: 1,
-    atk: 0,
-    rtb: 0,
-    modernAttacks: {},
-    def: 0,
-    res: 5,
-    hp: 10,
-    dmg: 0,
-    hitChance: 70,
-    toBlkMod: -30,
-    cityWalls: 'none',
-    nodeAura: 'none',
-    trueLight: false,
-    darkness: false,
-    rangedCheck: false,
-    rangedDist: 1,
-    ...overrides,
+  // 100% To Hit, 0% To Block, Resistance 5, ten HP.
+  const makeUnit = (fields = {}) => publishedUnit({
+    res: 5, hp: 10, toHitMelee: 1, toHitRtb: 1, toBlock: 0, modernAttacks: {}, ...fields,
   });
+  // A modern Doom Gaze is published as the unit's Doom Gaze strength.
+  const doomGaze = strength => ({ effectiveDoomGaze: strength, baseDoomGaze: strength });
   const opts = version => ({ version, isRanged: false, wallOfFire: false, distance: 1 });
   const MODERN = ['com2_1.05.11', 'com2_warlord_1.5.12.9'];
   const countLabel = (result, label) =>
@@ -1475,16 +1391,16 @@ function runHasteGazeFearF30F31Checks(ctx) {
     .map(phase => ({ label: phase.label, atkDist: phase.atkDist, defDist: phase.defDist }));
 
   for (const version of MODERN) {
-    const target = makeUnit(version, 'b');
+    const target = makeUnit();
     const gazeResult = gaze => ctx.resolveCombat(
-      makeUnit(version, 'a', { innateAbilities: gaze, markedAbilities: { haste: true } }), target, opts(version));
+      makeUnit({ ...gaze, abilities: { ...gaze.abilities, haste: true } }), target, opts(version));
 
     // [HGF-1] F30 — Haste repeats each *initiating* modern gaze.  `combat.js:877` is the site
     // (`const repeats = aHaste ? 2 : 1`), and pinning it to 1 passes the corpus and every other
     // Node family: no fixture pairs a modern gaze with Haste.  Both the row count and the
     // resulting PMF are asserted, because a repeat that emitted two rows while resolving one
     // call would satisfy the count alone.
-    const stoning = gazeResult({ stoningGaze: 0 });
+    const stoning = gazeResult({ abilities: { stoningGaze: 0 } });
     assertIs(countLabel(stoning, 'Attacker Stoning Gaze'), 2,
       `[HGF-1] F30 ${version} Haste repeats the initiating Stoning Gaze`);
     assertCloseToPrecision(stoning.totalDmgToB[0], 0.25, 12,
@@ -1492,7 +1408,7 @@ function runHasteGazeFearF30F31Checks(ctx) {
     assertCloseToPrecision(stoning.totalDmgToB[10], 0.75, 12,
       `[HGF-1] F30 ${version} either Stoning Gaze call kills the one-figure target`);
 
-    const death = gazeResult({ deathGaze: 0 });
+    const death = gazeResult({ abilities: { deathGaze: 0 } });
     assertIs(countLabel(death, 'Attacker Death Gaze'), 2,
       `[HGF-2] F30 ${version} Haste repeats the initiating Death Gaze`);
     assertCloseToPrecision(death.totalDmgToB[0], 0.25, 12,
@@ -1500,7 +1416,7 @@ function runHasteGazeFearF30F31Checks(ctx) {
     assertCloseToPrecision(death.totalDmgToB[10], 0.75, 12,
       `[HGF-2] F30 ${version} either Death Gaze call kills the one-figure target`);
 
-    const doom = gazeResult({ doomGaze: 1 });
+    const doom = gazeResult(doomGaze(1));
     assertIs(countLabel(doom, 'Attacker Doom Gaze'), 2,
       `[HGF-3] F30 ${version} Haste repeats the initiating Doom Gaze`);
     assertCloseToPrecision(doom.totalDmgToB[2], 1, 12,
@@ -1509,8 +1425,8 @@ function runHasteGazeFearF30F31Checks(ctx) {
     // [HGF-4] F30 — the *retaliation* gaze stays single.  `applyDefenderGazePhase` is called once
     // per defender gaze whatever the attacker's Haste, and repeating it there is caught by
     // nothing: it moves only the opening row order, which no fixture reads.
-    const retaliation = ctx.resolveCombat(makeUnit(version, 'a', { atk: 1 }),
-      makeUnit(version, 'b', { innateAbilities: { doomGaze: 1 }, markedAbilities: { haste: true } }), opts(version));
+    const retaliation = ctx.resolveCombat(makeUnit({ atk: 1 }),
+      makeUnit({ ...doomGaze(1), abilities: { haste: true } }), opts(version));
     assertIs(countLabel(retaliation, 'Defender Doom Gaze'), 1,
       `[HGF-4] F30 ${version} a Hasted defender's retaliation gaze still resolves once`);
     assertCloseToPrecision(retaliation.totalDmgToA[1], 1, 12,
@@ -1518,11 +1434,10 @@ function runHasteGazeFearF30F31Checks(ctx) {
 
     // [HGF-5] F30 — the opening row order: both repeats of every attacker gaze precede every
     // defender gaze, rather than the two sides interleaving.
+    const everyGaze = { ...doomGaze(1), abilities: { stoningGaze: 10, deathGaze: 10 } };
     const ordered = ctx.resolveCombat(
-      makeUnit(version, 'a', {
-        innateAbilities: { stoningGaze: 10, deathGaze: 10, doomGaze: 1 }, markedAbilities: { haste: true },
-      }),
-      makeUnit(version, 'b', { innateAbilities: { stoningGaze: 10, deathGaze: 10, doomGaze: 1 } }),
+      makeUnit({ ...everyGaze, abilities: { ...everyGaze.abilities, haste: true } }),
+      makeUnit(everyGaze),
       opts(version));
     assertStrictArrayEqual(ordered.phases.map(phase => phase.label).slice(0, 9), [
       'Attacker Stoning Gaze', 'Attacker Stoning Gaze',
@@ -1531,51 +1446,44 @@ function runHasteGazeFearF30F31Checks(ctx) {
       'Defender Stoning Gaze', 'Defender Death Gaze', 'Defender Doom Gaze',
     ], `[HGF-5] F30 ${version} both gaze repeats precede the retaliation gazes`);
 
-    for (const fearSource of ['innateAbilities', 'markedAbilities']) {
-      // [HGF-6] F31 — Each modern melee ApplyAttack call runs its own Cause Fear loop, so the two
-      // Hasted strikes make *independent* samples and a two-figure attacker's total is
-      // Binomial(4, 1/2).  The DOS-style shared sample gives 2 x Binomial(2, 1/2) —
-      // `[0.25, 0, 0.5, 0, 0.25]`, the same mean, a different spread.  Since
-      // `hasteIndependentFearSampleCoM2` the corpus sees that for `firstStrike = false`; the
-      // `firstStrike = true` arm below is a different code path (see the header) and is carried
-      // only here.
-      const independent = [0.0625, 0.25, 0.375, 0.25, 0.0625];
-      for (const firstStrike of [false, true]) {
-        const result = ctx.resolveCombat(
-          makeUnit(version, 'a', {
-            figs: 2, atk: 1, res: 8,
-            innateAbilities: firstStrike ? { firstStrike: true } : {}, markedAbilities: { haste: true },
-          }),
-          makeUnit(version, 'b', { res: 8, hp: 10, [fearSource]: { fear: true } }),
-          opts(version));
-        independent.forEach((probability, damage) => {
-          assertCloseToPrecision(result.totalDmgToB[damage], probability, 12,
-            `[${fearSource}] ` + (`[HGF-6] F31 ${version} firstStrike=${firstStrike} damage=${damage}: the two Hasted `
-            + 'melee calls sample Cause Fear independently'));
-        });
-      }
-
-      // [HGF-7] F58 — the second call's sample is published as its own row.  Dropping the Haste
-      // row leaves the totals untouched, so only a row-level assertion sees it.
-      for (const attackerFearSource of ['innateAbilities', 'markedAbilities']) {
-        const feared = ctx.resolveCombat(
-          makeUnit(version, 'a', { figs: 2, atk: 1, res: 8, innateAbilities: attackerFearSource === 'innateAbilities' ? { fear: true } : {},
-            markedAbilities: { haste: true, ...(attackerFearSource === 'markedAbilities' ? { fear: true } : {}) } }),
-          makeUnit(version, 'b', { figs: 2, atk: 1, res: 8, [fearSource]: { fear: true } }),
-          opts(version));
-        const rows = fearRows(feared);
-        assertStrictArrayEqual(rows.map(row => row.label),
-          ['Main Cause Fear', 'Haste Cause Fear', 'Counter Cause Fear'],
-          `[${fearSource}/${attackerFearSource}] ` + (`[HGF-7] F58 ${version} each modern melee ApplyAttack call publishes its own Cause Fear row`));
-        const twoFigures = [0.25, 0.5, 0.25];
-        assertStrictArrayEqual(rows[0].atkDist, twoFigures,
-          `[${fearSource}/${attackerFearSource}] ` + (`[HGF-7] F58 ${version} the first call's feared-count sample is Binomial(2, 1/2)`));
-        assertStrictArrayEqual(rows[1].atkDist, twoFigures,
-          `[${fearSource}/${attackerFearSource}] ` + (`[HGF-7] F58 ${version} the Haste call's sample is its own draw of the same shape`));
-        assertStrictArrayEqual(rows[2].defDist, twoFigures,
-          `[${fearSource}/${attackerFearSource}] ` + (`[HGF-7] F58 ${version} the counter call samples the defender's Cause Fear`));
+    // [HGF-6] F31 — Each modern melee ApplyAttack call runs its own Cause Fear loop, so the two
+    // Hasted strikes make *independent* samples and a two-figure attacker's total is
+    // Binomial(4, 1/2).  The DOS-style shared sample gives 2 x Binomial(2, 1/2) —
+    // `[0.25, 0, 0.5, 0, 0.25]`, the same mean, a different spread.  Since
+    // `hasteIndependentFearSampleCoM2` the corpus sees that for `firstStrike = false`; the
+    // `firstStrike = true` arm below is a different code path (see the header) and is carried
+    // only here.
+    const independent = [0.0625, 0.25, 0.375, 0.25, 0.0625];
+    for (const firstStrike of [false, true]) {
+      const result = ctx.resolveCombat(
+        makeUnit({ figs: 2, atk: 1, res: 8,
+          abilities: { haste: true, ...(firstStrike ? { firstStrike: true } : {}) } }),
+        makeUnit({ res: 8, abilities: { fear: true } }),
+        opts(version));
+      independent.forEach((probability, damage) => {
+        assertCloseToPrecision(result.totalDmgToB[damage], probability, 12,
+          `[HGF-6] F31 ${version} firstStrike=${firstStrike} damage=${damage}: the two Hasted `
+          + 'melee calls sample Cause Fear independently');
+      });
     }
-  }
+
+    // [HGF-7] F58 — the second call's sample is published as its own row.  Dropping the Haste
+    // row leaves the totals untouched, so only a row-level assertion sees it.
+    const feared = ctx.resolveCombat(
+      makeUnit({ figs: 2, atk: 1, res: 8, abilities: { haste: true, fear: true } }),
+      makeUnit({ figs: 2, atk: 1, res: 8, abilities: { fear: true } }),
+      opts(version));
+    const rows = fearRows(feared);
+    assertStrictArrayEqual(rows.map(row => row.label),
+      ['Main Cause Fear', 'Haste Cause Fear', 'Counter Cause Fear'],
+      `[HGF-7] F58 ${version} each modern melee ApplyAttack call publishes its own Cause Fear row`);
+    const twoFigures = [0.25, 0.5, 0.25];
+    assertStrictArrayEqual(rows[0].atkDist, twoFigures,
+      `[HGF-7] F58 ${version} the first call's feared-count sample is Binomial(2, 1/2)`);
+    assertStrictArrayEqual(rows[1].atkDist, twoFigures,
+      `[HGF-7] F58 ${version} the Haste call's sample is its own draw of the same shape`);
+    assertStrictArrayEqual(rows[2].defDist, twoFigures,
+      `[HGF-7] F58 ${version} the counter call samples the defender's Cause Fear`);
   }
 
   // The remaining three are Warlord-only in the retired spec and stay that way: each turns on the
@@ -1586,43 +1494,43 @@ function runHasteGazeFearF30F31Checks(ctx) {
   // Cause Fear loop.  `ApplyAttack` returns early on zero *source* figures, not on a dead target,
   // so `cap = 0` still carries a real feared-count sample; returning `[1]` there instead is caught
   // by nothing, because a suppressed sample changes no damage.
-  for (const fearSource of ['innateAbilities', 'markedAbilities']) {
-    const deadTarget = fearRows(ctx.resolveCombat(
-      makeUnit(warlord, 'a', { figs: 2, atk: 1, res: 8, innateAbilities: { doomGaze: 10 }, markedAbilities: { haste: true } }),
-      makeUnit(warlord, 'b', { figs: 2, atk: 1, res: 8, [fearSource]: { fear: true } }),
-      opts(warlord)));
-    assertStrictArrayEqual(deadTarget.map(row => row.label),
-      ['Main Cause Fear', 'Haste Cause Fear', 'Counter Cause Fear'],
-      `[${fearSource}] ` + ('[HGF-8] F58 a dead target still leaves all three modern Cause Fear rows'));
-    assertStrictArrayEqual(deadTarget[0].atkDist, [0.25, 0.5, 0.25],
-      `[${fearSource}] ` + ('[HGF-8] F58 the melee call against a dead target still samples Cause Fear'));
-    assertStrictArrayEqual(deadTarget[1].atkDist, [0.25, 0.5, 0.25],
-      `[${fearSource}] ` + ('[HGF-8] F58 so does its Haste repeat'));
+  const deadTarget = fearRows(ctx.resolveCombat(
+    makeUnit({ figs: 2, atk: 1, res: 8, ...doomGaze(10), abilities: { haste: true } }),
+    makeUnit({ figs: 2, atk: 1, res: 8, abilities: { fear: true } }),
+    opts(warlord)));
+  assertStrictArrayEqual(deadTarget.map(row => row.label),
+    ['Main Cause Fear', 'Haste Cause Fear', 'Counter Cause Fear'],
+    '[HGF-8] F58 a dead target still leaves all three modern Cause Fear rows');
+  assertStrictArrayEqual(deadTarget[0].atkDist, [0.25, 0.5, 0.25],
+    '[HGF-8] F58 the melee call against a dead target still samples Cause Fear');
+  assertStrictArrayEqual(deadTarget[1].atkDist, [0.25, 0.5, 0.25],
+    '[HGF-8] F58 so does its Haste repeat');
 
-    // [HGF-9] F31 — the defender snapshot is frozen across the pending pair.  Both Hasted calls
-    // precede all three tail `Dealdamage` calls, so the second one still sees the live one-HP
-    // defender and its positive result still triggers Bloodsucker.  Skipping the second call once
-    // the first call's damage would have killed the target passes the corpus and the whole Node
-    // tree, and halves the healing benefit.
-    const snapshot = ({ firstStrike = false, fear = false } = {}) => ctx.resolveCombat(
-      makeUnit(warlord, 'a', {
-        res: 8, atk: 1, dmg: 9,
-        innateAbilities: { bloodSucker: true, ...(firstStrike ? { firstStrike: true } : {}) }, markedAbilities: { haste: true },
-      }),
-      makeUnit(warlord, 'b', { res: 8, hp: 1, [fearSource]: fear ? { fear: true } : {} }),
-      opts(warlord));
-    assertCloseToPrecision(snapshot().aLifeStealExpected, 4, 12,
-      `[${fearSource}] ` + ('[HGF-9] F31 both Hasted calls see the live one-HP defender, so both heal 2'));
-    const independentFear = snapshot({ fear: true });
-    assertCloseToPrecision(independentFear.aAppliedHealingBenefitDist[0], 0.25, 12,
-      `[${fearSource}] ` + ('[HGF-9] F31 neither call triggers when both fear samples fail'));
-    assertCloseToPrecision(independentFear.aAppliedHealingBenefitDist[2], 0.5, 12,
-      `[${fearSource}] ` + ('[HGF-9] F31 exactly one of the two independent fear samples admits a trigger'));
-    assertCloseToPrecision(independentFear.aAppliedHealingBenefitDist[4], 0.25, 12,
-      `[${fearSource}] ` + ('[HGF-9] F31 pending first-call damage does not suppress the two-success outcome'));
-    assertCloseToPrecision(snapshot({ firstStrike: true }).aLifeStealExpected, 2, 12,
-      `[${fearSource}] ` + ('[HGF-9] F31 an admitted First Strike is dealt at once, so only its own trigger remains'));
-  }
+  // [HGF-9] F31 — the defender snapshot is frozen across the pending pair.  Both Hasted calls
+  // precede all three tail `Dealdamage` calls, so the second one still sees the live one-HP
+  // defender and its positive result still triggers Bloodsucker.  Skipping the second call once
+  // the first call's damage would have killed the target passes the corpus and the whole Node
+  // tree, and halves the healing benefit.  The attacker enters on one current HP of ten.
+  const woundedBloodSucker = (firstStrike, res) => makeUnit({
+    res, atk: 1, dmg: 9, totalDamage: 9,
+    abilities: { bloodSucker: true, haste: true, ...(firstStrike ? { firstStrike: true } : {}) },
+  });
+  const snapshot = ({ firstStrike = false, fear = false } = {}) => ctx.resolveCombat(
+    woundedBloodSucker(firstStrike, 8),
+    makeUnit({ res: 8, hp: 1, abilities: fear ? { fear: true } : {} }),
+    opts(warlord));
+  assertCloseToPrecision(snapshot().aLifeStealExpected, 4, 12,
+    '[HGF-9] F31 both Hasted calls see the live one-HP defender, so both heal 2');
+  const independentFear = snapshot({ fear: true });
+  assertCloseToPrecision(independentFear.aAppliedHealingBenefitDist[0], 0.25, 12,
+    '[HGF-9] F31 neither call triggers when both fear samples fail');
+  assertCloseToPrecision(independentFear.aAppliedHealingBenefitDist[2], 0.5, 12,
+    '[HGF-9] F31 exactly one of the two independent fear samples admits a trigger');
+  assertCloseToPrecision(independentFear.aAppliedHealingBenefitDist[4], 0.25, 12,
+    '[HGF-9] F31 pending first-call damage does not suppress the two-success outcome');
+  assertCloseToPrecision(snapshot({ firstStrike: true }).aLifeStealExpected, 2, 12,
+    '[HGF-9] F31 an admitted First Strike is dealt at once, so only its own trigger remains');
+
   // [HGF-10] F31 — Haste healing stays correlated while melee damage is still pending.  Both
   // initiating calls heal 2 before the counter is computed, so the counter reads the *revised*
   // source record (five current HP) and lands all three of its deterministic damage, even though
@@ -1630,13 +1538,8 @@ function runHasteGazeFearF30F31Checks(ctx) {
   // `outcomeB.state || path.aState`; reading `path.aState` instead — the frozen pre-attack record
   // — is caught by nothing.
   for (const firstStrike of [false, true]) {
-    const healed = ctx.resolveCombat(
-      makeUnit(warlord, 'a', {
-        res: 10, atk: 1, dmg: 9,
-        innateAbilities: { bloodSucker: true, ...(firstStrike ? { firstStrike: true } : {}) },
-        markedAbilities: { haste: true },
-      }),
-      makeUnit(warlord, 'b', { res: 10, atk: 3, hp: 100 }), opts(warlord));
+    const healed = ctx.resolveCombat(woundedBloodSucker(firstStrike, 10),
+      makeUnit({ res: 10, atk: 3, hp: 100 }), opts(warlord));
     assertCloseToPrecision(healed.totalDmgToA[3], 1, 12,
       `[HGF-10] F31 firstStrike=${firstStrike}: the counter reads the healed record and lands all `
       + 'three damage');
@@ -1781,22 +1684,18 @@ function runLifeStealHealingChecks(ctx) {
   // back to one frozen simultaneous exchange, which also drops the Haste second strike.  There
   // are two sites, the DOS-healing path and the Haste path, and each needs its own probe: moving
   // one cutoff leaves the other's result standing.
-  const com1Unit = (prefix, overrides = {}) => ctx.deriveUnitStats({
-    prefix, version: 'com_6.08', innateAbilities: {}, markedAbilities: {}, level: 'normal', weapon: 'normal',
-    armor: 'normal', rtbType: 'none', unitType: 'normal', figs: 1, atk: 0, rtb: 0,
-    def: 0, res: 0, hp: 10, dmg: 0, irrecoverableDamage: 0, undeadDamage: 0, baseBonusHp: 0,
-    toHitMod: 70, toHitRtbMod: 70, toBlkMod: 70, cityWalls: 'none', nodeAura: 'none',
-    wallOfFire: false, trueLight: false, darkness: false, rangedCheck: false, rangedDist: 1,
-    ...overrides,
+  // 100% To Hit and To Block. A Doom unit's published melee strength is the halved figure its
+  // exact-damage phase deals: 1 damage per 2 points of attack strength, rounded down.
+  const com1Unit = fields => publishedUnit({
+    hp: 10, toHitMelee: 1, toHitRtb: 1, toBlock: 1, ...fields,
   });
   for (const haste of [false, true]) {
     const suppressed = ctx.resolveCombat(
-      com1Unit('a', {
-        atk: 60,
-        innateAbilities: { doom: true, firstStrike: true, lifeSteal: -20 },
-        markedAbilities: haste ? { haste: true } : {},
+      com1Unit({
+        atk: 30,
+        abilities: { doom: true, firstStrike: true, lifeSteal: -20, ...(haste ? { haste: true } : {}) },
       }),
-      com1Unit('b', { atk: 10, hp: 30, innateAbilities: { doom: true } }),
+      com1Unit({ atk: 5, hp: 30, abilities: { doom: true } }),
       { version: 'com_6.08', isRanged: false, wallOfFire: false });
     assertCloseToPrecision(suppressed.totalDmgToA[5], 1, 12,
       `[LSH-10] F57 CoM 1 haste=${haste}: a 30-HP front figure suppresses First Strike, so the `

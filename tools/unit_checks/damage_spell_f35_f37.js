@@ -1,77 +1,25 @@
 // F35 / F37 — modern damage-spell resolution: the Area iteration's HP cap, and the order in
 // which Magic Immunity and Black Sleep are inspected.
 //
-// Tag: regression.  Anchor: F35, F37.  TESTS.md keeps this suite's own section; the command
-// there names this family, not the Playwright file it came from.
-//
-// **F38 was retired by F268.4 as corpus-reachable.** Its claim was that a Black-Sleeping attacker
-// resolves no phases and deals and takes nothing, in all five engines. Letting that attacker act
-// (`if (aBlackSleep)` in `combat.js`) fails the preset fixture
-// `blackSleepAttackerCannotInitiateMelee`, which is therefore load-bearing for it and must not be
-// retired blind.
-//
-// **F35 and F37 stayed, because nothing else reaches them.** Giving the modern Area spell the
-// wounded-top cap, and inspecting Black Sleep before Magic Immunity in `damageSpellArm`, were
-// each measured against the whole tree: all 1,161 fixtures stayed green on all four moments and
-// all ten damage-category moments, as did the other 29,664 Node assertions. This family was the
-// only thing that failed.
-//
-// Migrated from `tests/damage-spell-f35-f37-f38.spec.js` by F268.2 (file renamed by F268.4 when
-// F38 was retired). That spec used Chrome purely
-// as a JavaScript runtime: two `page.evaluate` blocks built `deriveUnitStats` inputs by hand,
-// called `calcDamageSpellDist`, `calcAreaDamageDist`, `buildWallOfFirePhase` and `resolveCombat`,
-// returned a plain report and asserted on it. It touched no DOM, so the browser bought nothing the
-// `vm` context does not. Every function it called is `data-scope="core"`.
-//
-// Each assertion is marked `[F35-N]` / `[F37-N]` below. The two retired tests'
-// `expectNoConsoleErrors` tails became `assertNoConsoleErrors`, one per test, because that tail
-// also caught errors the spec's own probes raised (`assertions.js`).
-//
-// The helpers used are the matcher-faithful ones (`assertions.js`, F268 section), not the
-// nearest-looking general ones. Every `toEqual` here compares a whole distribution, so it is
-// `assertStrictArrayEqual` rather than `assertSameKeyList`, whose `join(', ')` erases element
-// type; every `toBe` is `assertIs`, which is the matcher's own `Object.is` and so rejects a `-0`
-// where `0` was demanded.
+// Tag: regression.  Anchor: F35, F37.  Each assertion is marked `[F35-N]` / `[F37-N]` below.
+// Every distribution comparison is `assertStrictArrayEqual` and every scalar one `assertIs`
+// (`Object.is`, which rejects a `-0` where `0` was demanded).
 
 'use strict';
 
 const {
-  assertIs, assertNoConsoleErrors, assertNotDeepEqual, assertStrictArrayEqual,
+  assertIs, assertNoConsoleErrors, assertNotDeepEqual, assertStrictArrayEqual, publishedUnit,
 } = require('./assertions');
 
 const MODERN = ['com2_1.05.11', 'com2_warlord_1.5.12.9'];
 const DOS = ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08'];
 
-// The spec's own probe builder, carried over verbatim rather than rebased onto `baseUnitInput`.
-// The shared builder's defaults differ from this one's in the fields these checks are about —
-// `hp`, `res` and the to-hit fields — so rebasing would have changed the inputs while the
-// assertions stayed still, which is the silent weakening F268 exists to prevent.
-function makeUnit(ctx, version, prefix, overrides = {}) {
-  return ctx.deriveUnitStats({
-    prefix,
-    version,
-    innateAbilities: {}, markedAbilities: {},
-    level: 'normal',
-    weapon: 'normal',
-    armor: 'normal',
-    rtbType: 'none',
-    unitType: 'normal',
-    figs: 1,
-    atk: 1,
-    rtb: 0,
-    modernAttacks: {},
-    def: 0,
-    res: 10,
-    hp: 20,
-    dmg: 0,
-    ...(version.startsWith('com2') ? { hitChance: 70 } : { toHitMod: 70, toHitRtbMod: 70 }),
-    toBlkMod: 0,
-    cityWalls: 'none',
-    nodeAura: 'none',
-    trueLight: false,
-    darkness: false,
-    rangedCheck: false,
-    rangedDist: 1,
+// A published modern unit: one figure of 20 HP, Resistance 10, a certain To Hit and the
+// default 30% To Block, with an empty attack-channel record — the fields `resolveCombat` reads.
+function makeUnit(overrides = {}) {
+  return publishedUnit({
+    figs: 1, atk: 1, def: 0, displayDef: 0, res: 10, hp: 20,
+    toHitMelee: 1, toHitRtb: 1, modernAttacks: {},
     ...overrides,
   });
 }
@@ -100,7 +48,7 @@ function runAreaHpCapChecks(ctx) {
   }
 }
 
-// The modern half of F37/F38, one version at a time. Every probe is the spec's, verbatim.
+// The modern half of F37, one version at a time.
 function runModernOrderChecksFor(ctx, version) {
   const area = version === 'com2_1.05.11';
   const wall = abilities => ctx.buildWallOfFirePhase(true, {
@@ -115,15 +63,14 @@ function runModernOrderChecksFor(ctx, version) {
     version,
   }).compute(2, 2, 17).dist;
 
-  const target = makeUnit(ctx, version, 'b', { figs: 2, def: 100 });
-
+  const target = makeUnit({ figs: 2, def: 100, displayDef: 100 });
 
   const noImmolationImmune = ctx.resolveCombat(
-    makeUnit(ctx, version, 'a'), { ...target, abilities: { magicImmunity: true } },
+    makeUnit(), { ...target, abilities: { magicImmunity: true } },
     { version, isRanged: false, wallOfFire: false, distance: 1 },
   ).totalDmgToB;
   const noImmolationBoth = ctx.resolveCombat(
-    makeUnit(ctx, version, 'a'),
+    makeUnit(),
     { ...target, abilities: { magicImmunity: true, blackSleep: true } },
     { version, isRanged: false, wallOfFire: false, distance: 1 },
   ).totalDmgToB;
@@ -158,33 +105,30 @@ function runModernOrderChecksFor(ctx, version) {
   // [F37-7] and against a Magic Immune one it does nothing.
   assertStrictArrayEqual(wall({ magicImmunity: true }), [1],
     `${version}: Wall of Fire does nothing to a Magic Immune target`);
-  for (const source of ['innateAbilities', 'markedAbilities']) {
-  const attacker = makeUnit(ctx, version, 'a', { [source]: { immolation: true } });
+  const attacker = makeUnit({ abilities: { immolation: true } });
   const resolveAgainst = abilities => ctx.resolveCombat(attacker, { ...target, abilities }, {
     version, isRanged: false, wallOfFire: false, distance: 1,
   }).totalDmgToB;
   // [F37-8] Immolation against a Black Sleeping target is Doom damage.
   assertIs(resolveAgainst({ blackSleep: true })[21], 1,
-    `[${source}] ` + (`${version}: Immolation against a Black Sleeping target is Doom damage`));
+    `${version}: Immolation against a Black Sleeping target is Doom damage`);
   // [F37-9] Immolation against a Magic Immune target is exactly the no-Immolation result.
   assertStrictArrayEqual(resolveAgainst({ magicImmunity: true }), noImmolationImmune,
-    `[${source}] ` + (`${version}: Immolation adds nothing against a Magic Immune target`));
+    `${version}: Immolation adds nothing against a Magic Immune target`);
   // [F37-10] and Black Sleep beside the immunity does not change that.
   assertStrictArrayEqual(resolveAgainst({ magicImmunity: true, blackSleep: true }),
     noImmolationBoth,
-    `[${source}] ` + (`${version}: Magic Immunity is ordered before Black Sleep in the Immolation path`));
-  }
+    `${version}: Magic Immunity is ordered before Black Sleep in the Immolation path`);
 }
 
 function runOrderChecks(ctx) {
   for (const version of MODERN) runModernOrderChecksFor(ctx, version);
 }
 
-// One `assertNoConsoleErrors` per retired test, wrapping exactly the calls that test made.
 function runDamageSpellF35F37Checks(ctx) {
-  // [F35-7] the first retired test's error tail
+  // [F35-7]
   assertNoConsoleErrors(ctx, 'F35 modern Area spell HP cap', () => runAreaHpCapChecks(ctx));
-  // [F37-11] the second retired test's error tail
+  // [F37-11]
   assertNoConsoleErrors(ctx, 'F37 Magic Immunity before Black Sleep',
     () => runOrderChecks(ctx));
 }

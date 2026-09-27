@@ -114,9 +114,9 @@ function isRangedMatrixAttacker(matrixMode, prefix) {
   return matrixMode === 'ranged' && prefix === 'a';
 }
 
-// The battlefield the matrix states, in the shape the projection takes. `perSide` carries the two
-// cross-side enchantments for **both** sides, because that is where `cardStateToDerivationInput`
-// reads the enemy's copy from; the ranged pair is per-side, since only side a shoots.
+// The battlefield the matrix states, in the shape the card's globals take. `perSide` carries the
+// two cross-side enchantments for **both** sides; the ranged pair is per-side, since only side a
+// shoots.
 function matrixGlobalsForSide(prefix, matrixMode, version) {
   const rangedMatrixAttacker = isRangedMatrixAttacker(matrixMode, prefix);
   const crossSide = side => ({
@@ -130,9 +130,8 @@ function matrixGlobalsForSide(prefix, matrixMode, version) {
     trueLight: !!matrixGlobalValue('trueLight'),
     darkness: !!matrixGlobalValue('darkness'),
     // The numeric globals are stringified because that is what the card's controls hold and
-    // what `collectGlobals` and `presetGlobals` therefore state. `deriveUnitStats` parses either
-    // (`parseInt`), so nothing moves; what it buys is that a matrix globals object and a card one
-    // agree field for field, so a comparison of the two can be exact.
+    // what `collectGlobals` and `presetGlobals` therefore state, so a matrix globals object and a
+    // card one agree field for field.
     chaosSurge: String(matrixGlobalValue('chaosSurge')),
     rangedCheck: rangedMatrixAttacker,
     rangedDist: String(rangedMatrixAttacker ? matrixGlobalValue('rangedDist') : 1),
@@ -179,25 +178,9 @@ function matrixRosterCardState(prefix, unit, enchantmentRows, version) {
   }, version);
 }
 
-function buildMatrixUnitStats(prefix, unit, enchantmentRows, matrixMode) {
-  const version = document.getElementById('gameVersion').value;
-  return deriveUnitStats(cardStateToDerivationInput(
-    matrixRosterCardState(prefix, unit, enchantmentRows, version),
-    matrixGlobalsForSide(prefix, matrixMode, version)));
-}
-
-function buildMatrixDefenderStats(unit, enchantmentRows, matrixMode) {
-  return buildMatrixUnitStats('b', unit, enchantmentRows, matrixMode);
-}
-
-function buildMatrixAttackerStats(unit, enchantmentRows, matrixMode) {
-  return buildMatrixUnitStats('a', unit, enchantmentRows, matrixMode);
-}
-
-// Read stats for the user-customized custom unit row in the matrix.
-// Innate abilities and base numeric stats come from the main panel; level,
-// weapon, armor, enchantments, and global options come from matrix state.
-function readMatrixCustomUnitStats(prefix, matrixMode) {
+// The card state of the user-customized row: innate abilities and base numeric stats come from
+// the main panel; level, weapon, armor, enchantments and global options come from matrix state.
+function readMatrixCustomCardState(prefix) {
   const version = document.getElementById('gameVersion').value;
   const state = collectCardState(prefix);
   const abilities = { ...state.abilities };
@@ -207,7 +190,7 @@ function readMatrixCustomUnitStats(prefix, matrixMode) {
     if (def.source === 'enchantment') delete abilities[cardStateAbilityUiKey(def)];
   }
   Object.assign(abilities, matrixEnchantmentRows(prefix));
-  const matrixState = applyVersionGating({
+  return applyVersionGating({
     ...state,
     abilities,
     level: matrixSideSetting(prefix, 'level'),
@@ -216,46 +199,53 @@ function readMatrixCustomUnitStats(prefix, matrixMode) {
     cityWalls: String(matrixSideSetting(prefix, 'cityWalls')),
     dmg: String(matrixSideSetting(prefix, 'damageTaken')),
   }, version);
-  return deriveUnitStats(cardStateToDerivationInput(
-    matrixState, matrixGlobalsForSide(prefix, matrixMode, version)));
 }
 
-function selectedMatrixUnitRow(prefix, matrixMode) {
-  const stats = readMatrixCustomUnitStats(prefix, matrixMode);
+// A row's display facts, off the identity its card states.
+function matrixIdentityTags(state) {
+  const unitType = legacyUnitTypeFromIdentity(state.identity);
+  const classTag = state.identity.isHero ? 'Hero'
+    : state.identity.baseFantastic ? 'Fantastic' : 'Normal';
+  return { classTag, realmClass: matrixRealmClassForUnitType(unitType) };
+}
+
+function selectedMatrixUnitRow(prefix) {
+  const state = readMatrixCustomCardState(prefix);
   const label = selectedUnitLabel(prefix);
-  const classTag = stats.unitType === 'hero' ? 'Hero'
-                 : String(stats.unitType || '').startsWith('fantastic_') ? 'Fantastic'
-                 : 'Normal';
+  const { classTag, realmClass } = matrixIdentityTags(state);
   return {
     label,
     matchText: [label, classTag].filter(Boolean).join(' '),
-    realmClass: matrixRealmClassForUnitType(stats.unitType),
+    realmClass,
     unitId: null,
-    stats,
+    state,
   };
 }
 
-function predefinedMatrixUnitRows(prefix, enchantmentRows, matrixMode) {
+function predefinedMatrixUnitRows(prefix, enchantmentRows) {
   const version = document.getElementById('gameVersion').value;
   const unitsById = new Map((unitDatabases[version] || []).map(unit => [String(unit.id), unit]));
   return (unitComboboxData[prefix] || [])
     .map(entry => unitsById.get(entry.id))
     .filter(Boolean)
     .map(unit => {
-      const stats = prefix === 'a'
-        ? buildMatrixAttackerStats(unit, enchantmentRows, matrixMode)
-        : buildMatrixDefenderStats(unit, enchantmentRows, matrixMode);
-      const classTag = stats.isHero ? 'Hero'
-                     : stats.abilities.liveFantastic ? 'Fantastic'
-                     : 'Normal';
+      const state = matrixRosterCardState(prefix, unit, enchantmentRows, version);
+      const { classTag, realmClass } = matrixIdentityTags(state);
       return {
         label: unit.name,
         matchText: [unit.name, unit.category, unit.race, classTag].filter(Boolean).join(' '),
-        realmClass: matrixRealmClassForUnitType(stats.unitType),
+        realmClass,
         unitId: String(unit.id),
-        stats,
+        state,
       };
     });
+}
+
+// One cell: the click of the attacker row's card on the defender column's card, through the
+// engine port. A click the port does not execute is a cell with no number and the reasons.
+function matrixCellClick(attacker, defender, globals) {
+  const click = portResolveCards(attacker.state, defender.state, globals);
+  return click.supported ? { a: click.a, b: click.b } : { unsupported: click.unsupported };
 }
 
 let matrixCache = null;
@@ -276,10 +266,11 @@ function distExpectedValue(dist) {
   return ev;
 }
 self.onmessage = function(e) {
-  const { attackerStats, allDefenderStats, opts, rowIndex } = e.data;
+  const { pairs, opts, rowIndex } = e.data;
   const isRanged = opts.isRanged;
-  const ratios = allDefenderStats.map(defenderStats => {
-    const result = resolveCombat(attackerStats, defenderStats, opts);
+  const ratios = pairs.map(pair => {
+    if (!pair.a) return null;
+    const result = resolveCombat(pair.a, pair.b, opts);
     if (isRanged) {
       return result.bRemHP > 0 ? distExpectedValue(result.totalDmgToB) / result.bRemHP : 0;
     }
@@ -302,6 +293,12 @@ function matrixWorkerSource() {
   return `importScripts(${urls.map(url => JSON.stringify(url)).join(', ')});\n${MATRIX_WORKER_HANDLER}`;
 }
 
+// A cell the port does not execute has no ratio; the sort keys and means read the numbered
+// cells only.
+function numberedRatios(values) {
+  return values.filter(value => value !== null);
+}
+
 function cappedLog10Ratio(value) {
   if (value <= 0) return -2;
   if (!Number.isFinite(value)) return 2;
@@ -316,14 +313,16 @@ function meleeMatrixSortKey(values) {
 }
 
 function meleeMatrixAttackerSortKey(cells, defenderIndexes) {
-  return meleeMatrixSortKey(defenderIndexes.map(defenderIndex => cells[defenderIndex].ratio));
+  return meleeMatrixSortKey(numberedRatios(
+    defenderIndexes.map(defenderIndex => cells[defenderIndex].ratio)));
 }
 
 function meleeMatrixDefenderSortKey(rows, defenderIndex) {
-  return meleeMatrixSortKey(rows.map(row => {
+  return meleeMatrixSortKey(numberedRatios(rows.map(row => {
     const attackerRatio = row.cells[defenderIndex].ratio;
+    if (attackerRatio === null) return null;
     return attackerRatio > 0 ? 1 / attackerRatio : Infinity;
-  }));
+  })));
 }
 
 function meanMatrixCellValue(values) {
@@ -332,11 +331,12 @@ function meanMatrixCellValue(values) {
 }
 
 function rangedMatrixAttackerMeanDamage(cells, defenderIndexes) {
-  return meanMatrixCellValue(defenderIndexes.map(defenderIndex => cells[defenderIndex].ratio));
+  return meanMatrixCellValue(numberedRatios(
+    defenderIndexes.map(defenderIndex => cells[defenderIndex].ratio)));
 }
 
 function rangedMatrixDefenderMeanDamage(rows, defenderIndex) {
-  return meanMatrixCellValue(rows.map(row => row.cells[defenderIndex].ratio));
+  return meanMatrixCellValue(numberedRatios(rows.map(row => row.cells[defenderIndex].ratio)));
 }
 
 function compareMeleeMatrixSortKeys(a, b) {
@@ -350,6 +350,7 @@ function compareMeleeMatrixSortKeys(a, b) {
 }
 
 function numericMeleeMatrixCsvValue(ratio) {
+  if (ratio === null) return '';
   if (Number.isFinite(ratio)) return ratio.toPrecision(3);
   return '1e99';
 }
@@ -372,18 +373,24 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   const opts = matrixCombatOptions(matrixMode);
   const { version } = opts;
   const isRangedMatrix = matrixMode === 'ranged';
-  const allAttackers = predefinedMatrixUnitRows('a', attackerEnchantments, matrixMode)
-    .filter(info => !isRangedMatrix || hasConventionalRangedAttack(info.stats));
-  const allDefenders = predefinedMatrixUnitRows('b', defenderEnchantments, matrixMode);
-  const selectedAttacker = selectedMatrixUnitRow('a', matrixMode);
-  const selectedDefender = selectedMatrixUnitRow('b', matrixMode);
-  const attackers = (!isRangedMatrix || hasConventionalRangedAttack(selectedAttacker.stats))
-    ? [...allAttackers, selectedAttacker]
-    : [...allAttackers];
+  const globals = matrixGlobalsForSide('a', matrixMode, version);
+  const allDefenders = predefinedMatrixUnitRows('b', defenderEnchantments);
+  const selectedAttacker = selectedMatrixUnitRow('a');
+  const selectedDefender = selectedMatrixUnitRow('b');
   const defenders = [...allDefenders, selectedDefender];
+  // A ranged matrix fires only from an attacker whose published record carries a conventional
+  // ranged attack, read off its click against the page's own defender. A click the port does not
+  // execute keeps the row, whose cells then carry the reasons.
+  const shoots = info => {
+    if (!isRangedMatrix) return true;
+    const click = matrixCellClick(info, selectedDefender, globals);
+    return !click.a || hasConventionalRangedAttack(click.a);
+  };
+  const allAttackers = predefinedMatrixUnitRows('a', attackerEnchantments).filter(shoots);
+  const attackers = shoots(selectedAttacker) ? [...allAttackers, selectedAttacker] : [...allAttackers];
 
-  const allDefenderStats = defenders.map(d => d.stats);
   const rowRatios = new Array(attackers.length);
+  const rowReasons = attackers.map(() => new Array(defenders.length).fill(null));
 
   // No attackers (e.g. a ranged matrix where nothing has a ranged attack): with zero
   // workers the completion promise below would never settle, hanging the modal.
@@ -411,7 +418,12 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
     function dispatchNext(worker) {
       if (nextRow >= attackers.length) return false;
       const rowIndex = nextRow++;
-      worker.postMessage({ attackerStats: attackers[rowIndex].stats, allDefenderStats, opts, rowIndex });
+      const pairs = defenders.map((defender, defenderIndex) => {
+        const click = matrixCellClick(attackers[rowIndex], defender, globals);
+        if (click.unsupported) rowReasons[rowIndex][defenderIndex] = click.unsupported;
+        return click;
+      });
+      worker.postMessage({ pairs, opts, rowIndex });
       return true;
     }
 
@@ -439,7 +451,11 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
   const rows = attackers.map((attackerInfo, attackerIndex) => ({
     attackerIndex,
     info: attackerInfo,
-    cells: defenders.map((_, defenderIndex) => ({ defenderIndex, ratio: rowRatios[attackerIndex][defenderIndex] })),
+    cells: defenders.map((_, defenderIndex) => ({
+      defenderIndex,
+      ratio: rowRatios[attackerIndex][defenderIndex],
+      unsupported: rowReasons[attackerIndex][defenderIndex],
+    })),
   }));
 
   return {
@@ -495,9 +511,15 @@ function renderMatrixTable() {
     const rc = atkRow.info.realmClass ? ` class="${escHtmlAttr(atkRow.info.realmClass)}"` : '';
     parts.push(`<tr><th scope="row"><span${rc}>${escHtmlAttr(atkRow.info.label)}</span></th>`);
     for (const defCol of matrixCols) {
-      const ratio = atkRow.cells[defCol.defenderIndex].ratio;
-      const color = cellColorFn(ratio);
-      parts.push(`<td class="matrix-cell" data-atk-idx="${atkRow.attackerIndex}" data-def-idx="${defCol.defenderIndex}" style="background-color:${color.background};color:${color.textColor}">${escHtmlAttr(formatMatrixRatioValue(ratio, matrixCache.mode))}</td>`);
+      const cell = atkRow.cells[defCol.defenderIndex];
+      if (cell.ratio === null) {
+        // Not executed by the engine port yet: a dash, with the inputs that kept it out on hover.
+        const reason = 'Not computed: ' + (cell.unsupported || []).join('; ');
+        parts.push(`<td class="matrix-cell matrix-cell-unsupported" data-atk-idx="${atkRow.attackerIndex}" data-def-idx="${defCol.defenderIndex}" data-tooltip="${escHtmlAttr(reason)}">&#8212;</td>`);
+        continue;
+      }
+      const color = cellColorFn(cell.ratio);
+      parts.push(`<td class="matrix-cell" data-atk-idx="${atkRow.attackerIndex}" data-def-idx="${defCol.defenderIndex}" style="background-color:${color.background};color:${color.textColor}">${escHtmlAttr(formatMatrixRatioValue(cell.ratio, matrixCache.mode))}</td>`);
     }
     parts.push('</tr>');
   }

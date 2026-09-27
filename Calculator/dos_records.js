@@ -1,0 +1,438 @@
+// --- DOS engine records: layouts and constants ---
+//
+// The engine's own records under the reconstructions' field names, and the per-build constants
+// the ported routines test. The MoM 1.31 layouts are the F398 collation
+// (`Reference docs/DOS reconstructed/F398.records.evidence.md`); a field that collation marks
+// unresolved is absent here, so a write to it halts in `put` (`port_trace.js`). This file is the
+// single code home for those layouts: `tools/mom131_oracle.py` and `tools/scan_mom_binary.py` read
+// the block between the two `DOS-RECORD-LAYOUTS` markers below as JSON, so it stays JSON.
+//
+// A field states its offset, its width in bytes, its signedness and, for an array, its count.
+// Signedness is F398's column: `s` signed, `u` unsigned, `bits` a flag set (unsigned), and `null`
+// where the census leaves it unresolved. `put` wraps a value to the stated width, and for an
+// unresolved signedness it halts on any value the two readings would disagree about.
+//
+// Four record families F398 does not collate carry the provenance of their own rows:
+// `DGROUP` (the words the combat-start path reads, from F399 and F424), the combat-enchantment
+// byte block and the three per-side arrays (`combat_enchantments`, `holy_bonus`,
+// `resistance_to_all`, `leadership_bonus`: allocations and clears in F424, element width from
+// `Calc_Battlefield_Bonuses`, `combat.c` 131:0x9A93B..0x9A959), and the two stated tables the
+// combat-entry routines read by raw offset (`grid`, `nodes`; F424).
+
+const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
+  "binary": "mom131",
+  "BATTLE_UNIT": {
+    "stride": "0x6E", "pointer": "0x922A",
+    "fields": [
+      {"name": "melee", "offset": "0x00", "width": 1, "sign": "s"},
+      {"name": "ranged", "offset": "0x01", "width": 1, "sign": "s"},
+      {"name": "ranged_type", "offset": "0x02", "width": 1, "sign": "s"},
+      {"name": "ammo", "offset": "0x03", "width": 1, "sign": "s"},
+      {"name": "tohit", "offset": "0x04", "width": 1, "sign": "s"},
+      {"name": "defense", "offset": "0x05", "width": 1, "sign": "s"},
+      {"name": "resist", "offset": "0x06", "width": 1, "sign": "s"},
+      {"name": "movement_points", "offset": "0x07", "width": 1, "sign": "s"},
+      {"name": "unknown_08", "offset": "0x08", "width": 2, "sign": "s"},
+      {"name": "upkeep", "offset": "0x0A", "width": 1, "sign": "s"},
+      {"name": "race", "offset": "0x0B", "width": 1, "sign": "s"},
+      {"name": "Cur_Figures", "offset": "0x0D", "width": 1, "sign": "s"},
+      {"name": "bufpi", "offset": "0x0E", "width": 2, "sign": "s"},
+      {"name": "hits", "offset": "0x10", "width": 1, "sign": "s"},
+      {"name": "UNKNOWN_12", "offset": "0x12", "width": 1, "sign": "s"},
+      {"name": "Max_Figures", "offset": "0x13", "width": 1, "sign": "s"},
+      {"name": "unknown_14", "offset": "0x14", "width": 1, "sign": "s"},
+      {"name": "Spec_Att_Attrib", "offset": "0x15", "width": 1, "sign": "s"},
+      {"name": "Move_Flags", "offset": "0x16", "width": 1, "sign": "bits"},
+      {"name": "Attribs_1", "offset": "0x18", "width": 2, "sign": "bits"},
+      {"name": "Attribs_2", "offset": "0x1A", "width": 1, "sign": "bits"},
+      {"name": "Abilities", "offset": "0x1C", "width": 2, "sign": "bits"},
+      {"name": "attack_attributes", "offset": "0x1E", "width": 2, "sign": "bits"},
+      {"name": "Combat_Effects", "offset": "0x22", "width": 2, "sign": "bits"},
+      {"name": "melee_tohit", "offset": "0x24", "width": 1, "sign": "s"},
+      {"name": "ranged_tohit", "offset": "0x25", "width": 1, "sign": "s"},
+      {"name": "toblock", "offset": "0x26", "width": 1, "sign": "s"},
+      {"name": "Weapon_Plus1", "offset": "0x27", "width": 1, "sign": "s"},
+      {"name": "melee_attack_attributes", "offset": "0x28", "width": 2, "sign": "bits"},
+      {"name": "ranged_attack_attributes", "offset": "0x2A", "width": 2, "sign": "bits"},
+      {"name": "item_enchantments", "offset": "0x2C", "width": 4, "sign": "bits"},
+      {"name": "unit_idx", "offset": "0x30", "width": 2, "sign": null},
+      {"name": "Extra_Hits", "offset": "0x32", "width": 1, "sign": "s"},
+      {"name": "Web_HP", "offset": "0x33", "width": 1, "sign": "s"},
+      {"name": "status", "offset": "0x34", "width": 1, "sign": "s"},
+      {"name": "controller_idx", "offset": "0x35", "width": 1, "sign": "s"},
+      {"name": "damage", "offset": "0x36", "width": 1, "sign": "u", "count": 3},
+      {"name": "front_figure_damage", "offset": "0x39", "width": 1, "sign": "s"},
+      {"name": "enchantments", "offset": "0x3A", "width": 4, "sign": "bits"},
+      {"name": "Suppression", "offset": "0x3E", "width": 1, "sign": "s"},
+      {"name": "mana_max", "offset": "0x3F", "width": 1, "sign": "u"},
+      {"name": "mana", "offset": "0x40", "width": 1, "sign": "u"},
+      {"name": "Item_Charges", "offset": "0x41", "width": 1, "sign": "s"},
+      {"name": "Poison_Strength", "offset": "0x42", "width": 1, "sign": "s"},
+      {"name": "target_battle_unit_idx", "offset": "0x43", "width": 1, "sign": "s"},
+      {"name": "cgx", "offset": "0x44", "width": 2, "sign": "s"},
+      {"name": "cgy", "offset": "0x46", "width": 2, "sign": "s"},
+      {"name": "target_cgx", "offset": "0x48", "width": 2, "sign": "s"},
+      {"name": "target_cgy", "offset": "0x4A", "width": 2, "sign": "s"},
+      {"name": "move_anim_ctr", "offset": "0x4C", "width": 2, "sign": null},
+      {"name": "Atk_FigLoss", "offset": "0x4E", "width": 2, "sign": null},
+      {"name": "outline_magic_realm", "offset": "0x50", "width": 2, "sign": null},
+      {"name": "Moving", "offset": "0x52", "width": 2, "sign": null},
+      {"name": "action", "offset": "0x54", "width": 2, "sign": null},
+      {"name": "Confusion_State", "offset": "0x56", "width": 1, "sign": null},
+      {"name": "gibs", "offset": "0x58", "width": 2, "sign": null},
+      {"name": "Unknown_5A", "offset": "0x5A", "width": 2, "sign": null},
+      {"name": "Always_Animate", "offset": "0x5C", "width": 2, "sign": null},
+      {"name": "Melee_Anim", "offset": "0x5E", "width": 2, "sign": null},
+      {"name": "Image_Effect", "offset": "0x60", "width": 2, "sign": null},
+      {"name": "Move_Bob", "offset": "0x62", "width": 2, "sign": null},
+      {"name": "Gold_Melee", "offset": "0x64", "width": 1, "sign": null},
+      {"name": "Gold_Ranged", "offset": "0x65", "width": 1, "sign": null},
+      {"name": "Gold_Defense", "offset": "0x66", "width": 1, "sign": null},
+      {"name": "Gold_Resist", "offset": "0x67", "width": 1, "sign": null},
+      {"name": "Gold_Hits", "offset": "0x68", "width": 1, "sign": null},
+      {"name": "Grey_Melee", "offset": "0x69", "width": 1, "sign": null},
+      {"name": "Grey_Ranged", "offset": "0x6A", "width": 1, "sign": null},
+      {"name": "Grey_Defense", "offset": "0x6B", "width": 1, "sign": null},
+      {"name": "Grey_Resist", "offset": "0x6C", "width": 1, "sign": null}
+    ]
+  },
+  "_UNITS": {
+    "stride": "0x20", "pointer": "0x9EC2",
+    "fields": [
+      {"name": "wx", "offset": "0x00", "width": 1, "sign": "s"},
+      {"name": "wy", "offset": "0x01", "width": 1, "sign": "s"},
+      {"name": "wp", "offset": "0x02", "width": 1, "sign": "s"},
+      {"name": "owner_idx", "offset": "0x03", "width": 1, "sign": "s"},
+      {"name": "moves2_max", "offset": "0x04", "width": 1, "sign": "s"},
+      {"name": "type", "offset": "0x05", "width": 1, "sign": "u"},
+      {"name": "Hero_Slot", "offset": "0x06", "width": 1, "sign": "s"},
+      {"name": "Finished", "offset": "0x07", "width": 1, "sign": null},
+      {"name": "moves2", "offset": "0x08", "width": 1, "sign": "s"},
+      {"name": "dst_wx", "offset": "0x09", "width": 1, "sign": "s"},
+      {"name": "dst_wy", "offset": "0x0A", "width": 1, "sign": "s"},
+      {"name": "Status", "offset": "0x0B", "width": 1, "sign": "s"},
+      {"name": "Level", "offset": "0x0C", "width": 1, "sign": "s"},
+      {"name": "XP", "offset": "0x0E", "width": 2, "sign": null},
+      {"name": "Move_Failed", "offset": "0x10", "width": 1, "sign": "u"},
+      {"name": "Damage", "offset": "0x11", "width": 1, "sign": "s"},
+      {"name": "Draw_Priority", "offset": "0x12", "width": 1, "sign": "s"},
+      {"name": "in_tower", "offset": "0x14", "width": 2, "sign": null},
+      {"name": "Sight_Range", "offset": "0x16", "width": 1, "sign": "s"},
+      {"name": "mutations", "offset": "0x17", "width": 1, "sign": "bits"},
+      {"name": "enchantments", "offset": "0x18", "width": 4, "sign": "bits"},
+      {"name": "Rd_Constr_Left", "offset": "0x1C", "width": 1, "sign": "s"}
+    ]
+  },
+  "unit_types": {
+    "stride": "0x24", "base": "0x019C", "rows": 198,
+    "fields": [
+      {"name": "name", "offset": "0x00", "width": 2, "sign": null},
+      {"name": "Melee", "offset": "0x02", "width": 1, "sign": "s"},
+      {"name": "Ranged", "offset": "0x03", "width": 1, "sign": "s"},
+      {"name": "ranged_type", "offset": "0x04", "width": 1, "sign": "s"},
+      {"name": "ammo", "offset": "0x05", "width": 1, "sign": "s"},
+      {"name": "To_Hit", "offset": "0x06", "width": 1, "sign": "s"},
+      {"name": "Defense", "offset": "0x07", "width": 1, "sign": "s"},
+      {"name": "Resist", "offset": "0x08", "width": 1, "sign": "s"},
+      {"name": "Move_Halves", "offset": "0x09", "width": 1, "sign": "s"},
+      {"name": "unknown_0A", "offset": "0x0A", "width": 2, "sign": "s"},
+      {"name": "unknown_0C", "offset": "0x0C", "width": 1, "sign": "s"},
+      {"name": "race", "offset": "0x0D", "width": 1, "sign": "s"},
+      {"name": "unknown_0E", "offset": "0x0E", "width": 1, "sign": "u"},
+      {"name": "unknown_0F", "offset": "0x0F", "width": 1, "sign": "u"},
+      {"name": "unknown_10", "offset": "0x10", "width": 2, "sign": null},
+      {"name": "Hits", "offset": "0x12", "width": 1, "sign": "s"},
+      {"name": "Sight", "offset": "0x13", "width": 1, "sign": "s"},
+      {"name": "Transport", "offset": "0x14", "width": 1, "sign": "s"},
+      {"name": "Figures", "offset": "0x15", "width": 1, "sign": "s"},
+      {"name": "unknown_16", "offset": "0x16", "width": 1, "sign": "s"},
+      {"name": "Spec_Att_Attrib", "offset": "0x17", "width": 1, "sign": "s"},
+      {"name": "Move_Flags", "offset": "0x18", "width": 1, "sign": "bits"},
+      {"name": "Attribs_1", "offset": "0x1A", "width": 2, "sign": "bits"},
+      {"name": "Attribs_2", "offset": "0x1C", "width": 1, "sign": "bits"},
+      {"name": "Abilities", "offset": "0x1E", "width": 2, "sign": "bits"},
+      {"name": "attack_attributes", "offset": "0x20", "width": 2, "sign": "bits"},
+      {"name": "unknown_22", "offset": "0x22", "width": 1, "sign": "u"}
+    ]
+  },
+  "players": {
+    "stride": "0x4C8", "base": "0x9ECA", "rows": 6,
+    "fields": [
+      {"name": "warlord", "offset": "0x065", "width": 1, "sign": "s"},
+      {"name": "famous", "offset": "0x071", "width": 1, "sign": "s"},
+      {"name": "Globals", "offset": "0x482", "width": 1, "sign": "s", "count": 24}
+    ]
+  },
+  "battlefield": {
+    "pointer": "0x9274",
+    "fields": [
+      {"name": "walled", "offset": "0x1556", "width": 2, "sign": "s"},
+      {"name": "walls", "offset": "0x1558", "width": 2, "sign": null, "count": 16},
+      {"name": "wall_of_fire", "offset": "0x1578", "width": 2, "sign": "s"},
+      {"name": "wall_of_darkness", "offset": "0x157A", "width": 2, "sign": "s"},
+      {"name": "city_enchantments", "offset": "0x157E", "width": 1, "sign": "s", "count": 30}
+    ]
+  },
+  "combat_enchantments": {
+    "pointer": "0x922E",
+    "fields": [
+      {"name": "CE", "offset": "0x00", "width": 1, "sign": null, "count": 30}
+    ]
+  },
+  "holy_bonus": {
+    "pointer": "0xC89E",
+    "fields": [{"name": "value", "offset": "0x00", "width": 2, "sign": null, "count": 7}]
+  },
+  "resistance_to_all": {
+    "pointer": "0xC89A",
+    "fields": [{"name": "value", "offset": "0x00", "width": 2, "sign": null, "count": 7}]
+  },
+  "leadership_bonus": {
+    "pointer": "0xC896",
+    "fields": [{"name": "value", "offset": "0x00", "width": 2, "sign": null, "count": 7}]
+  },
+  "DGROUP": {
+    "fields": [
+      {"name": "g_9284", "offset": "0x9284", "width": 2, "sign": null},
+      {"name": "g_9286", "offset": "0x9286", "width": 2, "sign": null},
+      {"name": "num_players", "offset": "0xBD9C", "width": 2, "sign": "s"},
+      {"name": "g_BD8C", "offset": "0xBD8C", "width": 2, "sign": "s"},
+      {"name": "g_BD92", "offset": "0xBD92", "width": 2, "sign": "s"},
+      {"name": "g_C408", "offset": "0xC408", "width": 2, "sign": null},
+      {"name": "g_C430", "offset": "0xC430", "width": 2, "sign": null},
+      {"name": "g_C432", "offset": "0xC432", "width": 2, "sign": null},
+      {"name": "g_C434", "offset": "0xC434", "width": 2, "sign": "s"},
+      {"name": "g_C436", "offset": "0xC436", "width": 2, "sign": "s"},
+      {"name": "g_C43E", "offset": "0xC43E", "width": 2, "sign": "s"},
+      {"name": "g_C47C", "offset": "0xC47C", "width": 2, "sign": "s"},
+      {"name": "g_C47E", "offset": "0xC47E", "width": 2, "sign": "s"},
+      {"name": "g_C480", "offset": "0xC480", "width": 2, "sign": "s"},
+      {"name": "g_C51C", "offset": "0xC51C", "width": 2, "sign": "s"},
+      {"name": "g_C520", "offset": "0xC520", "width": 2, "sign": "s"},
+      {"name": "g_C582", "offset": "0xC582", "width": 2, "sign": "s"},
+      {"name": "_combat_defender_player", "offset": "0xC584", "width": 2, "sign": "s"},
+      {"name": "_combat_attacker_player", "offset": "0xC586", "width": 2, "sign": "s"},
+      {"name": "_combat_total_unit_count", "offset": "0xC588", "width": 2, "sign": "s"},
+      {"name": "_combat_node_type", "offset": "0xC7C2", "width": 2, "sign": "s"},
+      {"name": "g_C8B0", "offset": "0xC8B0", "width": 2, "sign": null}
+    ]
+  },
+  "grid": {
+    "pointer": "0x9CDC",
+    "fields": [{"name": "square", "offset": "0x00", "width": 2, "sign": "u"}]
+  },
+  "nodes": {
+    "pointer": "0x9CCC", "stride": "0x30",
+    "fields": [
+      {"name": "wp", "offset": "0x02", "width": 1, "sign": "s"},
+      {"name": "count", "offset": "0x04", "width": 1, "sign": "s"},
+      {"name": "wx", "offset": "0x05", "width": 1, "sign": "s", "count": 20},
+      {"name": "wy", "offset": "0x19", "width": 1, "sign": "s", "count": 20},
+      {"name": "node_type", "offset": "0x2D", "width": 1, "sign": "s"}
+    ]
+  }
+} /* DOS-RECORD-LAYOUTS:END */;
+
+// The layouts with their hex strings read once into numbers, keyed by field name.
+const DOS_LAYOUTS = (() => {
+  const out = {};
+  for (const [family, layout] of Object.entries(DOS_RECORD_LAYOUTS)) {
+    if (family === 'binary') continue;
+    const fields = {};
+    for (const field of layout.fields) {
+      if (fields[field.name]) {
+        throw new Error(`DOS_RECORD_LAYOUTS: ${family} names the field '${field.name}' twice.`);
+      }
+      if (![1, 2, 4].includes(field.width)) {
+        throw new Error(`DOS_RECORD_LAYOUTS: ${family}.${field.name} has width ${field.width}.`);
+      }
+      fields[field.name] = Object.freeze({ ...field, offset: parseInt(field.offset, 16) });
+    }
+    out[family] = Object.freeze({ family, fields: Object.freeze(fields),
+      stride: layout.stride ? parseInt(layout.stride, 16) : null });
+  }
+  return Object.freeze(out);
+})();
+
+// A zeroed record of one family. The layout travels on the record as a non-enumerable member, so
+// `put` can check a field against it and a copy made with a spread does not carry it silently.
+function dosNewRecord(family) {
+  const layout = DOS_LAYOUTS[family];
+  if (!layout) throw new Error(`dosNewRecord: no record family '${family}'.`);
+  const rec = {};
+  for (const field of Object.values(layout.fields)) {
+    rec[field.name] = field.count ? new Array(field.count).fill(0) : 0;
+  }
+  Object.defineProperty(rec, '__layout', { value: layout, enumerable: false });
+  return rec;
+}
+
+// One field's value from raw little-endian bytes, at its width and signedness. An unresolved
+// signedness is read unsigned; `put` guards the range where that choice would matter.
+function dosDecodeField(bytes, base, field) {
+  let value = 0;
+  for (let i = field.width - 1; i >= 0; i--) value = value * 256 + bytes[base + i];
+  if (field.sign === 's') {
+    const span = 2 ** (8 * field.width);
+    if (value >= span / 2) value -= span;
+  }
+  return value;
+}
+
+// A `unit_types` row as a read-only record, decoded from the raw 0x24-byte row.
+function dosDecodeUnitTypeRow(bytes) {
+  const layout = DOS_LAYOUTS.unit_types;
+  if (!bytes || bytes.length !== layout.stride) {
+    throw new Error(`dosDecodeUnitTypeRow: a unit_types row is ${layout.stride} bytes, not `
+      + `${bytes && bytes.length}.`);
+  }
+  const rec = {};
+  for (const field of Object.values(layout.fields)) rec[field.name] = dosDecodeField(bytes, field.offset, field);
+  Object.defineProperty(rec, '__layout', { value: layout, enumerable: false });
+  return Object.freeze(rec);
+}
+
+// --- Constants, with the reconstructions' names and raw values ---
+// `unitcalc.c`:26-160 and `combat.c`:52-300 unless noted.
+
+const UE_IMMOLATION = 0x00000001;
+const UE_GUARDIAN_WIND = 0x00000002;
+const UE_BERSERK = 0x00000004;
+const UE_BLACK_CHANNELS = 0x00000010;
+const UE_WRAITH_FORM = 0x00000020;
+const UE_REGENERATION = 0x00000040;
+const UE_WATER_WALKING = 0x00000100;
+const UE_STONE_SKIN = 0x00000800;
+const UE_IRON_SKIN = 0x00001000;
+const UE_INVISIBILITY = 0x00008000;
+const UE_FLIGHT = 0x00020000;
+const UE_MAGIC_IMMUNITY = 0x00080000;
+const UE_FLAME_BLADE = 0x00100000;
+const UE_ELDRITCH_WEAPON = 0x00200000;
+const UE_TRUE_SIGHT = 0x00400000;
+const UE_HOLY_WEAPON = 0x00800000;
+const UE_HEROISM = 0x01000000;
+const UE_LION_HEART = 0x04000000;
+const UE_GIANT_STRENGTH = 0x08000000;
+const UE_HOLY_ARMOR = 0x20000000;
+const UE_INVULNERABILITY = 0x80000000;
+
+const USA_IMMUNITY_MISSILES = 0x0004;
+const USA_IMMUNITY_ILLUSION = 0x0008;
+const USA_IMMUNITY_COLD = 0x0010;
+const USA_IMMUNITY_MAGIC = 0x0020;
+const USA_IMMUNITY_DEATH = 0x0040;
+const USA_IMMUNITY_POISON = 0x0080;
+const USA_IMMUNITY_WEAPON = 0x0100;
+const USA_LUCKY = 0x0400;
+const USA_CASTER_20 = 0x2000;
+const USA_CASTER_40 = 0x4000;
+
+const USA2_IMMOLATION = 0x08;
+const BU_ATTRIBS2_RESIST_ALL = 0x40;
+const BU_ATTRIBS2_HOLY_BONUS = 0x80;
+
+const UA_FANTASTIC = 0x0001;
+const UA_LONG_RANGE = 0x0100;
+const UA_NONCORPOREAL = 0x0800;
+
+const MV_SWIMMING = 0x0004;
+const MV_FLYING = 0x0008;
+
+const BUE_VERTIGO = 0x0001;
+const BUE_MIND_STORM = 0x0008;
+const BUE_SHATTER = 0x0010;
+const BUE_WEAKNESS = 0x0020;
+const BUE_BLACK_SLEEP = 0x0040;
+const BUE_WARPED_ATTACK = 0x0080;
+const BUE_WARPED_DEFENSE = 0x0100;
+const BUE_WARPED_RESIST = 0x0200;
+const BUE_UNKNOWN_0400 = 0x0400;
+const BUE_HASTE = 0x0800;
+const BUE_WEB = 0x1000;
+
+const UM_WEAPON_QUALITY_MASK = 0x03;
+const UM_CHAOS_CHANNELS_ARMOR = 0x04;
+const UM_CHAOS_CHANNELS_WINGS = 0x08;
+const UM_CHAOS_CHANNELS_BREATH = 0x10;
+const UM_UNDEAD = 0x20;
+
+const ATT_POISON = 0x0004;
+const ATT_ELDRITCH_WEAPON = 0x4000;
+
+const rt_Generic = 0x0E;
+const RACE_FIRST_FANTASTIC = 0x0F;
+const rt_Nature = 0x10;
+const rt_Sorcery = 0x11;
+const rt_Chaos = 0x12;
+const rt_Life = 0x13;
+const rt_Death = 0x14;
+
+// `unitcalc.c`:162-176. A stored `ranged_type` of 0xFF (-1) is no ranged attack (F398, *RAT_NONE*).
+const RAT_NONE = -1;
+const RAT_CLASS_BOULDER = 1;
+const RAT_CLASS_MISSILE = 2;
+const RAT_CLASS_MAGIC = 3;
+const RAT_THROWN = 100;
+const RAT_FIRE_BREATH = 101;
+const RAT_MULTIPLE_GAZE = 104;
+// `combat.c`:69, the floor `Battle_Unit_Has_Ranged_Attack` compares against.
+const RAT_RANGED_FLOOR = 0;
+// Borland's signed `idiv` truncates toward zero, which is what `RAT_CLASS(value) ((value) / 10)`
+// computes on the signed byte.
+function RAT_CLASS(value) { return Math.trunc(value / 10); }
+
+const HERO_SLOT_NONE = -1;
+const bus_Active = 0;
+const BU_TARGET_NONE = -1;
+const BU_PICTURE_UNASSIGNED = -1;
+const BATTLE_UNIT_TYPE_COPY_BYTES = 0x24;
+const BATTLE_DAMAGE_KIND_COUNT = 3;
+
+const CMB_NODE_SORCERY = 0;
+const CMB_NODE_NATURE = 1;
+const CMB_NODE_CHAOS = 2;
+
+const CE_TRUE_LIGHT_ATTACKER = 0x00;
+const CE_TRUE_LIGHT_DEFENDER = 0x01;
+const CE_DARKNESS_ATTACKER = 0x02;
+const CE_DARKNESS_DEFENDER = 0x03;
+const CE_WARP_REALITY_ATTACKER = 0x04;
+const CE_WARP_REALITY_DEFENDER = 0x05;
+const CE_BLACK_PRAYER_ATTACKER = 0x06;
+const CE_BLACK_PRAYER_DEFENDER = 0x07;
+const CE_METAL_FIRES_ATTACKER = 0x0A;
+const CE_METAL_FIRES_DEFENDER = 0x0B;
+const CE_PRAYER_ATTACKER = 0x0C;
+const CE_PRAYER_DEFENDER = 0x0D;
+const CE_HIGH_PRAYER_ATTACKER = 0x0E;
+const CE_HIGH_PRAYER_DEFENDER = 0x0F;
+const CE_MASS_INVISIBILITY_ATTACKER = 0x16;
+const CE_MASS_INVISIBILITY_DEFENDER = 0x17;
+const CE_PRAYER_ON = 1;
+const COMBAT_ENCHANTMENT_FROM_CITY = 0x02;
+const COMBAT_ENCHANTMENT_FROM_GLOBAL = 0x03;
+// `combat.c`, the F424 block: the bytes `0x7AB77` clears (131:0x7ACA5).
+const CE_CLEARED_BYTES = 0x1E;
+
+const CITY_ENCHANT_CLOUD_OF_SHADOW = 0x06;
+const CITY_ENCHANT_HEAVENLY_LIGHT = 0x15;
+const COMBAT_STRUCTURE_CITY = 0x0001;
+const BATTLEFIELD_BONUS_SLOTS = 7;
+
+const OE_ETERNAL_NIGHT = 0x00;
+const OE_CHAOS_SURGE = 0x0A;
+const OE_CRUSADE = 0x11;
+const OE_HOLY_ARMS = 0x13;
+const OE_CHARM_OF_LIFE = 0x15;
+
+// `unitcalc.c`:392 — MoM 1.31's unindexed Chaos Surge read is player 0's `Globals[0x0A]`:
+// DS:0xA356 is the player table 0x9ECA + 0x48C (F398, *Player record*).
+const PLAYER0_CHAOS_SURGE_PLAYER = 0;
+
+// `combat.c`:226-228, the MoM ranged distance divisor and the Long Range penalty.
+const MOM_RANGED_DISTANCE_DIVISOR = 3;
+const LONG_RANGE_DISTANCE_PENALTY = 1;
+
+// The battle-unit array's size: the loader marks 36 slots (`combat.c` 131:0x75D98..0x75DC5).
+const DOS_BATTLE_UNIT_SLOTS = 36;

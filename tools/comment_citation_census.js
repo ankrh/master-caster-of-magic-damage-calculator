@@ -64,15 +64,14 @@ const POINTER = new RegExp(
   [/Reference docs\/|Unit rosters\/|SPEC\.md|BACKLOG\.md|PROVENANCE\[|STAT-FORMULA\[|\.(?:pas|CAS|INI|c)\b/.source,
     ADDRESS.source].join('|'));
 
-// The thirteen censused sources: `provenance_audit.js`'s `calculatorFiles`, which owns
-// "which sources carry source-authored stat formulas", plus the three that order and classify
-// them: `steps.js` (the step runner and version-scope table), `stats_manifests.js` (the per-version
-// chains) and `stats_origins.js` (the ability-key origin table). All three are excluded from the
-// audit for carrying no formula of their own, but all three state engine behavior in prose, which
-// is what this census is about.
+// The censused sources: `provenance_audit.js`'s `calculatorFiles`, which owns "which sources
+// carry source-authored stat formulas", plus `steps.js` (the version scopes and the attack-specific
+// step runner) and the engine port's routine and translation sources, which carry no PROVENANCE
+// formula but state engine behavior in prose, which is what this census is about.
 const SOURCES = require('./provenance_audit.js').calculatorFiles
   .map((p) => p.replace(/^Calculator\//, ''))
-  .concat(['steps.js', 'stats_manifests.js', 'stats_origins.js']);
+  .concat(['steps.js', 'dos_records.js', 'port_trace.js', 'dos_unitcalc.js', 'dos_combat.js',
+    'dos_attack.js', 'dos_translate.js', 'dos_run.js']);
 
 function scan(file) {
   const lines = fs.readFileSync(path.join(repoRoot, 'Calculator', file), 'utf8').split(/\r?\n/);

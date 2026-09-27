@@ -67,8 +67,7 @@ function resolveCombat(a, b, opts) {
   // the defensive half is a live-stat write; the modern pair is `Reference docs/Caster binary/
   // CoM2 binary - unit recalculation.md`, the `+0x0B4D6` row.
   // Once Vertigo stands on the resolved record, later immunity flags do not erase its combat
-  // penalties. Cast-time refusal/resistance is handled before this reader, where that path is
-  // qualified; the temporary flat path retains the calculator's assumed cast order.
+  // penalties. Cast-time refusal/resistance is handled before this reader.
   const {
     isCoM,
     aToHitMeleeVert,

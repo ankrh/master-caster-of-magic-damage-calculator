@@ -110,6 +110,12 @@ Where the calculator cannot know what happened before the click, these rulings d
   crossing into the city, which burns the attacking side. The per-unit `wallOfFireBoost` mark states
   that the unit is a non-Fantastic defender of a Wall of Fire city and carries that block's +1
   melee, +1 physical ranged, +1 thrown and magic weapon.
+- The combat reaches the click. An engine test before the first action that would end the combat
+  or make a side retreat (the MoM 1.31 end-of-combat test's `0x9F7B8` arm) is taken as not firing.
+- The combat square is ordinary open ground: an engine test of the square's terrain class (MoM
+  1.31 `0xED6A5` and `0x9E8C0`) takes the answer that selects no special rule, and no unit on it
+  is set aside by the loader's unit-type test (the word at far `[0x912C]+0x62C`, whose value is
+  not established).
 
 ## Deliberate deviations
 
@@ -175,6 +181,11 @@ Fail-loud on out-of-range values. This is a code-design principle, verified by
 inspection; individual halt sites are not each a test. What it prevents is unjustified clamping or
 defaulting of values.
 
+An input the port does not execute yet is unsupported, not invalid. One support table per
+version declares what is executed; a version without one executes nothing. The page names an
+unsupported input and shows no result for it, and the matrix shows a dash with the reason. The
+fixture runner lists a fixture with an unsupported input as pending.
+
 Compatibility-only code is not kept. A second code path that exists solely so an older call shape,
 input map or stored value keeps working is deleted in the change that finishes the migration that
 introduced it.
@@ -195,45 +206,29 @@ the single source manifest, and each tag's scope marks whether the source is cal
 generators under `tools/`. A wrong value is fixed in the generator or in its source data, never in
 the output.
 
-### Current stat derivation (replaced by the engine port)
+An effect is applied by calling the routine the engine applies it with, followed by the
+continuation that routine's caller runs in that version. A continuation that is not
+reconstructed blocks the faithful effect; it is not replaced by a full recalculation pass.
 
-Until the cutover, the existing code follows these rules. The port replaces them.
-
-For each effect or spell application, establish the applicable version's engine recalculation
-calls and their order, reusing existing reconstruction first. Assess whether replacing that
-sequence with a full calculator recalculation pass preserves calculated results, persistent
-state changes and subsequent effect eligibility. Prefer the shared full pass where equivalence
-is established; otherwise preserve the required sequence and record the specific difference
-or unresolved evidence that prevents simplification.
-
-Before attempted effects, the calculator starts from a fresh unit prepared from the supplied
-innate/template and training inputs and an initial calculation, preserving the supplied damage
-and external context. Selected cast-origin effects are requests, not preloaded record flags;
-apply them after that baseline in the existing assumed order. This is a starting-state
-convention, not an inferred cast history. Use evidenced version-specific initialization and
+Before attempted effects, the calculator states the persistent unit from the supplied template,
+training, damage and external inputs. Overland requests are applied to it. The combat then
+loads the battle units with the version's initial recalculation, and after that the combat
+requests run. Selected cast-origin effects are requests, not preloaded record flags. This is a
+starting-state convention, not an inferred cast history. Use evidenced version-specific initialization and
 reset/retain rules; do not invent a default for required retained state whose source is not
 established. Required state means a demonstrated dependency of a modelled result, persistent
 effect or later admission claim; an out-of-scope engine read alone is not a blocker.
 
-Stat derivation is an ordered list of individually cited steps, not formulas. Each engine write is its own step carrying its provenance citation, and the citations are checked mechanically.
+Stat derivation is the ported routines running on the engine records. Every record write goes
+through one recorder with its site: the routine and the reconstruction's address annotation for
+that build, or the script label and line. A value the translation states on a record is recorded
+with the card control or convention it comes from.
 
-Each step in the sequence of calculating unit stats carries a **phase**: which region of the engine makes that write. Phase is a provenance label — it records where the evidence for the write was found. The chain is stored in the calculator code and for the most part corresponds to the order in which effects are applied in the binaries.
-
-| Phase | Where it runs |
-|---|---|
-| **template** | Basic roster data |
-| **training** | When the unit is trained |
-| **immunities** | Cast-origin immunity requests are attempted before buffs and debuffs, using the applicable version's admission record and write destination at that time. Innate immunities belong to template preparation |
-| **buffs** | Cast-origin beneficial enchantments and conditions are attempted in the assumed order; admission and writes use the applicable records as earlier execution left them. Recalculation-produced writes retain their source phase labels and execute at their evidenced invocation sites, rather than being replayed cast requests |
-| **debuffs** | The same for curses and detrimental conditions, after every buff, so a marked immunity or an identity-changing buff is in place when the debuff's own test runs |
-| **a** | precalc, in the binary |
-| **b** | precalc, in the early script hook |
-| **c** | magic calc, in the binary |
-| **d** | magic calc, in the late script hook |
-| **e** | the binary's post-hook tail: the clamps, the aura pass, and the effects after them |
-| **attack-specific** | not a part of calculating the unit stats shown in the UI, but steps that are conditionally run within each attack phase |
-
-The calculator has no cast history, so the order within **buffs** and within **debuffs** is an assumed cast order, declared once in the chain manifest and treated as a ruling rather than a derivation.
+A write's provenance is the stack of routines that made it, not a phase label. Requests run in
+three groups: immunities, then buffs, then debuffs. That way a marked immunity or an
+identity-changing buff is in place when a debuff's own admission runs. The calculator has no
+cast history, so the order within each group is an assumed cast order. It is declared once in
+the request list and treated as a ruling rather than a derivation.
 
 ## Input/output contract
 
@@ -255,9 +250,9 @@ consider as attackers and defenders, and which enchantments and conditions are a
 the attacker, defender, and globally. The matrices then show how each matchup would fare.
 
 Every enchantment and condition the selected version has is specifiable on every unit, whether or
-not that unit could have received it. Eligibility is gated internally by the **buffs** and **debuffs** phases: the effect is marked, and
-its step writes the record only where the engine's own test, read against the record as the
-earlier steps left it, would have admitted it. The matrix view is why the rule is this way round
+not that unit could have received it. Eligibility is gated internally: the effect is marked, and its request writes engine state only
+where the engine's own admission, read against the records as earlier requests left them, would
+have admitted it. The matrix view is why the rule is this way round
 rather than the other: one enchantment is attempted across a whole filter, and it must land on the
 eligible units and not the rest, which a disabled control could not express. The only controls
 disabled are those a roster unit selection locks.

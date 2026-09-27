@@ -1,16 +1,10 @@
 'use strict';
 
-// The card-state projection, exercised in the headless core context.
-//
-// `cardStateToDerivationInput` (`Calculator/card_state.js`) is `data-scope="core"`, but *loading*
-// there is not the same as *running* there: until F260.2 the projection reached out to three
-// page-scope symbols (`abilityUiDefs`, `MODERN_SPECIAL_FIELDS`, `modernAttackRecord`) and threw a
-// bare `ReferenceError` on the modern versions, which no suite noticed because nothing called it
-// outside a browser. This does call it — one hand-built card state, every version — so a symbol
-// moving back into page scope fails here rather than in F260.9's preset evaluation.
-//
-// The state is built by hand rather than read from a card on purpose: the point is that the
-// projection needs no DOM and no page collector.
+// The translation of card state into engine state, and the support table, exercised in the
+// headless core context: `portResolveCards` and `dosTranslateClick` (`Calculator/dos_run.js`,
+// `dos_translate.js`, `data-scope="core"`) run on hand-built card states with no DOM and no page
+// collector. The matrix's roster rows are also held here to the card's own roster statement,
+// because the translation takes a card state and the matrix is a second author of one.
 
 const fs = require('fs');
 const path = require('path');
@@ -37,7 +31,7 @@ function handBuiltCardState(prefix, modernSpecialKeys) {
     } },
     level: 'normal', weapon: 'normal', armor: 'normal',
     figs: 6, atk: 6, rtb: 0, def: 4, res: 6, hp: 4, dmg: 0,
-    toBlkMod: 70, cityWalls: 'none', rtbType: 'none',
+    toBlkMod: 0, cityWalls: 'none', rtbType: 'none',
     modernAttacks: {
       ranged: 0, rangedType: 'none', thrown: 0, fireBreath: 0, lightningBreath: 0,
     },
@@ -66,30 +60,11 @@ function handBuiltGlobals(version) {
 
 // --- The matrix's roster row is the card's roster statement (F269.2) ---
 //
-// `buildMatrixUnitStats` (`ui_matrix.js`) used to hand-assemble a third derivation input from the
-// roster record and the matrix's own property state. It never applied the DOS shared
-// `spec_att_attrib` byte and never gated the innate ability rows, so **53 roster records computed
-// a different unit in the matrix than on the card** — MoM 1.31 Wraiths with Life Steal 0 against
-// the card's -3, Great Wyrm with Poison Touch 1 against 15, CoM2 ships carrying a Warlord-only
-// Sailing row. It now composes `applyRosterUnit` -> the matrix's own settings ->
-// `applyVersionGating` -> `cardStateToDerivationInput`, and this is what holds it there.
-//
-// The claim is matrix-reader-only, so it cannot be a preset fixture: a preset states a card, and
-// the card was never the side that was wrong. It runs inside this family rather than in a suite of
-// its own because this family already owns the projection.
-//
-// **What it compares against is not a second copy of the matrix's own composition.**
-// `presetToCardState` (`card_state.js`) reaches a roster card by a different route — clear, unit,
-// enchantment overlay, loadout reset, identity, gating, ranged-mode withdrawal — and
-// `tests/preset-equivalence-gate.spec.js` ties that route to the real page's own finished card: it
-// walks the corpus through `presetToCardState` in Node and through the controls in the page and
-// requires the two derivation inputs equal. The chain asserted here is therefore
-// matrix == preset applier == page card.
-//
-// It compares the projected **derivation input**, not the derived stats: `deriveUnitStats` is a
-// pure function of it, so equal inputs are the stronger statement and cost one derivation rather
-// than two. The named records below take the whole `buildMatrixUnitStats` call as well, which is
-// what witnesses that the reader wires its own two halves together.
+// `matrixRosterCardState` (`ui_matrix.js`) composes a roster row's card state from the record and
+// the matrix's own settings: `applyRosterUnit` -> the settings -> `applyVersionGating`. It is held
+// here to `presetToCardState`, which reaches a roster card by a different route, over every roster
+// record of every version. The card states are compared whole: the translation is a pure function
+// of the card state and the globals, so equal states are the stronger statement.
 
 // The stub DOM the two matrix page sources need. They read exactly one element — the version
 // select — plus the drawer state, which is set to "no rows" so every side setting and global falls
@@ -122,18 +97,19 @@ function matrixReaderContext() {
   return { context, state };
 }
 
-// The records whose unit the old reader got wrong, one per mechanism, named so a regression says
-// which one came back rather than only that a count moved.
+// The records whose unit a matrix reader once stated differently from the card, one per
+// mechanism, named so a regression says which one came back: [version, name, field reader,
+// expected]. Each reads the matrix row's card state.
 const F269_2_WITNESS_RECORDS = [
-  ['mom_1.31', 'Wraiths', 'lifeSteal', -3],
-  ['mom_1.31', 'Great Wyrm', 'poison', 15],
-  ['mom_1.31', 'Cockatrices', 'stoningTouch', -3],
-  ['mom_1.31', 'Basilisk', 'stoningGaze', -1],
-  ['mom_1.31', 'Arch Angel', 'holyBonus', 2],
-  ['mom_1.31', 'Unicorns', 'resistanceToAll', 2],
-  ['com_6.08', 'Necromancer', 'lifeSteal', -3],
-  ['com_6.08', 'Night Stalker', 'deathGaze', -3],
-  ['com2_1.05.11', 'Trireme', 'sailing', false],
+  ['mom_1.31', 'Wraiths', s => [s.dosSpecial.magnitude, s.dosSpecial.flags.lifeSteal], [3, true]],
+  ['mom_1.31', 'Great Wyrm', s => [s.dosSpecial.magnitude, s.dosSpecial.flags.poison], [15, true]],
+  ['mom_1.31', 'Cockatrices', s => [s.dosSpecial.magnitude, s.dosSpecial.flags.stoningTouch], [3, true]],
+  ['mom_1.31', 'Basilisk', s => [s.rtbType, s.dosSpecial.magnitude], ['gaze_stoning', 1]],
+  ['mom_1.31', 'Arch Angel', s => [s.dosSpecial.magnitude, s.dosSpecial.flags.holyBonus], [2, true]],
+  ['mom_1.31', 'Unicorns', s => [s.dosSpecial.magnitude, s.dosSpecial.flags.resistanceToAll], [2, true]],
+  ['com_6.08', 'Necromancer', s => [s.dosSpecial.magnitude, s.dosSpecial.flags.lifeSteal], [3, true]],
+  ['com_6.08', 'Night Stalker', s => [s.rtbType, s.dosSpecial.magnitude], ['gaze_death', 3]],
+  ['com2_1.05.11', 'Trireme', s => [s.abilities.sailing], [false]],
 ];
 
 function firstDifferingFields(a, b) {
@@ -154,19 +130,13 @@ function firstDifferingFields(a, b) {
   return differing;
 }
 
-// The enchantment overlay's own case. The sweep above runs with an empty drawer, which never
-// exercises the shape the rows arrive in — and that shape is exactly where the old reader lost the
-// innate half: `enchantment_holyBonus` is a *different control* from the record's own `holyBonus`,
-// and a map keyed by `calcKey` would overwrite one with the other instead of letting the two
-// contend at the derivation boundary (F252.1). Five rows, chosen for the distinctions that can be
-// lost: a plain bool, a numeric enchantment whose `uiKey` differs from its `calcKey` and whose
-// calc key a DOS roster record also states, a select, a Warlord-only row, and one half of a
-// Warlord rename pair. The gated ones stay in the list on purpose — the matrix reader refuses them
-// and `applyVersionGating` clears them, and the two must land in the same place.
-//
-// The preset side names the def's key except for the Holy Bonus enchantment: its distinct uiKey
-// addresses only the marked control, leaving the DOS innate special byte and flag independent.
-// Independent elemental casts must survive identity selection.
+// The enchantment overlay's own case: the drawer rows arrive keyed by `uiKey`, and
+// `enchantment_holyBonus` is a different control from the record's own Holy Bonus, so a map keyed
+// by `calcKey` would overwrite one with the other. Seven rows: a plain bool, a numeric
+// enchantment whose `uiKey` differs from its `calcKey`, a select, a Warlord-only row, one half of
+// a Warlord rename pair, and two elemental casts that must survive identity selection. The gated
+// ones stay in the list on purpose: the matrix reader refuses them and `applyVersionGating`
+// clears them, and the two must land in the same place.
 const F269_2_ENCHANTMENT_ROWS = [
   { uiKey: 'haste', presetKey: 'haste', value: true },
   { uiKey: 'enchantment_holyBonus', presetKey: 'enchantment_holyBonus', value: 2 },
@@ -177,24 +147,19 @@ const F269_2_ENCHANTMENT_ROWS = [
   { uiKey: 'resistElements', presetKey: 'resistElements', value: true },
 ];
 
-// The versions whose Golem identity derives Resist Elements, and the record it belongs to. Named so
-// the stride pass cannot silently stop reaching the case: the stride visits every 25th record and
-// Golem is not guaranteed to be one of them.
+// The versions with a Golem special unit, named so the stride pass cannot silently stop reaching
+// the case: the stride visits every 25th record and Golem is not guaranteed to be one of them.
 const F269_2_GOLEM_VERSIONS = ['com_6.08', 'com2_1.05.11', 'com2_warlord_1.5.12.9'];
 
 function runMatrixRosterParityChecks() {
   const { context, state } = matrixReaderContext();
   const read = expression => evalInContext(context, expression);
-  const buildMatrixUnitStats = read('buildMatrixUnitStats');
   const matrixInput = read(`(function (prefix, unit, version) {
-    return cardStateToDerivationInput(
-      matrixRosterCardState(prefix, unit, matrixEnchantmentRows(prefix), version),
-      matrixGlobalsForSide(prefix, 'melee', version));
+    return matrixRosterCardState(prefix, unit, matrixEnchantmentRows(prefix), version);
   })`);
   const cardInput = read(`(function (unitName, version) {
-    const applied = presetToCardState('the matrix roster parity probe',
-      { version, aUnitName: unitName }, {});
-    return cardStateToDerivationInput(applied.a, applied.globals);
+    return presetToCardState('the matrix roster parity probe',
+      { version, aUnitName: unitName }, {}).a;
   })`);
   const versionData = read('VERSION_DATA');
 
@@ -205,8 +170,8 @@ function runMatrixRosterParityChecks() {
       const fromMatrix = matrixInput('a', unit, version);
       const fromCard = cardInput(unit.name, version);
       if (JSON.stringify(fromMatrix) !== JSON.stringify(fromCard)) {
-        // Name the differing fields: the input carries ~200 keys and two JSON blobs say nothing a
-        // reader can act on.
+        // Name the differing fields: the state carries hundreds of keys and two JSON blobs say
+        // nothing a reader can act on.
         throw new Error(`${version} roster record '${unit.name}': the matrix states a different `
           + `unit than the card — ${firstDifferingFields(fromMatrix, fromCard).join('; ')}`);
       }
@@ -226,9 +191,8 @@ function runMatrixRosterParityChecks() {
   const presetAbilities = Object.fromEntries(
     F269_2_ENCHANTMENT_ROWS.map(row => [row.presetKey, row.value]));
   const cardInputWithEnchantments = read(`(function (unitName, version, abilities) {
-    const applied = presetToCardState('the matrix roster parity probe',
-      { version, aUnitName: unitName, a: { abilities } }, {});
-    return cardStateToDerivationInput(applied.a, applied.globals);
+    return presetToCardState('the matrix roster parity probe',
+      { version, aUnitName: unitName, a: { abilities } }, {}).a;
   })`);
   let overlaid = 0;
   for (const version of read('ENGINE_VERSIONS')) {
@@ -253,7 +217,7 @@ function runMatrixRosterParityChecks() {
       .find(record => read('rosterCardIdentity')(record, version).specialUnit === 'golem');
     assert(!!golem, `${version} ships the Golem roster record this check names`);
     const fromMatrix = matrixInput('a', golem, version);
-    assertEqual(fromMatrix.markedAbilities.elementalArmor, true,
+    assertEqual(fromMatrix.abilities.elementalArmor, true,
       `${version} Golem: the matrix Elemental Armor request survives Golem identity`);
     if (JSON.stringify(fromMatrix) !== JSON.stringify(cardInputWithEnchantments(
       golem.name, version, presetAbilities))) {
@@ -268,15 +232,14 @@ function runMatrixRosterParityChecks() {
     + `(${overlaid} records)`);
   vm.runInContext('matrixPropertyState = { a: [], b: [], global: [], _seeded: true };', context);
 
-  // The named witnesses, through `buildMatrixUnitStats` itself rather than through its two halves,
-  // and asserted on the value the old reader got wrong.
-  for (const [version, name, calcKey, expected] of F269_2_WITNESS_RECORDS) {
+  // The named witnesses, through the matrix's own row statement.
+  for (const [version, name, field, expected] of F269_2_WITNESS_RECORDS) {
     state.version = version;
     const unit = Object.values(versionData[version]).find(record => record.name === name);
     assert(!!unit, `${version} ships the roster record '${name}' this check names`);
-    const stats = buildMatrixUnitStats('a', unit, {}, 'melee');
-    assertEqual(stats.abilities[calcKey], expected,
-      `${version} ${name}: the matrix row carries ${calcKey} from the card's own roster statement`);
+    const stated = field(matrixInput('a', unit, version));
+    assertEqual(JSON.stringify(stated), JSON.stringify(expected),
+      `${version} ${name}: the matrix row states the card's own roster statement`);
   }
 
   runBlazingEyesGlobalChecks(context, state);
@@ -361,7 +324,7 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
 // F339: Blazing Eyes / Chaos Embrace left the unit card for the globals-frame holder count
 // `blazingEyes`. Three headless halves of that move, in this family because it already owns the
 // matrix reader's context; the page restore itself (`applyState`) needs a page and is not run here.
-//   1. A matrix global row states the same derivation input as a fixture's top-level count.
+//   1. A matrix global row states the same card state and globals as a fixture's top-level count.
 //   2. A saved matrix state carrying the retired side rows migrates to one global holder.
 //   3. A saved page state or share link carrying the retired card ids migrates the same way
 //      (`migrateRetiredBlazingEyesMarks`, `ui_state.js`, loaded alone: it reads no other symbol).
@@ -376,14 +339,15 @@ function runBlazingEyesGlobalChecks(context, state) {
     a: [], b: [], global: [{ key: 'blazingEyes', enabled: true, value: 2 }], _seeded: true,
   }) + ';', context);
   const fromMatrix = read(`(function (prefix, unit, version) {
-    return cardStateToDerivationInput(
-      matrixRosterCardState(prefix, unit, matrixEnchantmentRows(prefix), version),
-      matrixGlobalsForSide(prefix, 'melee', version));
+    return {
+      state: matrixRosterCardState(prefix, unit, matrixEnchantmentRows(prefix), version),
+      blazingEyes: matrixGlobalsForSide(prefix, 'melee', version).blazingEyes,
+    };
   })`)('a', unit, version);
   const fromCard = read(`(function (unitName, version) {
     const applied = presetToCardState('the Blazing Eyes global probe',
       { version, aUnitName: unitName, blazingEyes: 2 }, {});
-    return cardStateToDerivationInput(applied.a, applied.globals);
+    return { state: applied.a, blazingEyes: applied.globals.blazingEyes };
   })`)(unit.name, version);
   assertEqual(fromMatrix.blazingEyes, '2', 'the matrix global row states two Blazing Eyes holders');
   if (JSON.stringify(fromMatrix) !== JSON.stringify(fromCard)) {
@@ -426,119 +390,109 @@ function runBlazingEyesGlobalChecks(context, state) {
     'a state carrying no retired id is untouched');
 }
 
+// Whether `run` halts with a message matching `pattern`.
+function haltsWith(run, pattern) {
+  try {
+    run();
+  } catch (error) {
+    return pattern.test(String((error && error.message) || error));
+  }
+  return false;
+}
+
 function runCardStateProjectionChecks(ctx) {
   // `const` declarations in a vm script live in the context's lexical scope, not on the context
   // object, so every symbol below is read by evaluating its name.
   const read = expression => evalInContext(ctx, expression);
-  const cardStateToDerivationInput = read('cardStateToDerivationInput');
-  const deriveUnitStats = read('deriveUnitStats');
+  const portResolveCards = read('portResolveCards');
+  const dosTranslateClick = read('dosTranslateClick');
 
-  // The symbols F260.2 moved, named individually so a partial regression says which one.
+  // The symbols the translation reads, named individually so a partial regression says which.
   for (const symbol of ['abilityUiDefs', 'modernAttackRecord', 'abilityVersionGated',
-    'subgroupAllowedForVersion', 'globalEnchantmentAllowedForVersion']) {
+    'subgroupAllowedForVersion', 'globalEnchantmentAllowedForVersion', 'versionGatedClearedValue',
+    'portResolveCards', 'dosTranslateClick']) {
     assertEqual(read(`typeof ${symbol}`), 'function',
-      `${symbol} is callable in the core context (Calculator/ability_gating.js, data-scope="core")`);
+      `${symbol} is callable in the core context (data-scope="core")`);
   }
-  const modernSpecialFields = read('MODERN_SPECIAL_FIELDS');
-  const modernSpecialKeys = modernSpecialFields.map(([key]) => key);
-  const cardState = prefix => handBuiltCardState(prefix, modernSpecialKeys);
-  assert(Array.isArray(modernSpecialFields) && modernSpecialFields.length === 9,
-    'MODERN_SPECIAL_FIELDS is in the core context and names the nine modern special values');
+  const modernSpecialKeys = read('MODERN_SPECIAL_FIELDS').map(([key]) => key);
+  const cardState = (prefix, overrides = {}) => ({
+    ...handBuiltCardState(prefix, modernSpecialKeys), ...overrides,
+  });
+  const shipped = read('MOM131_UNIT_TYPES').length;
 
+  // Every version either executes the click or names why not, and MoM 1.31 executes this one.
   for (const version of read('ENGINE_VERSIONS')) {
-    const modern = version.startsWith('com2');
-    const globals = handBuiltGlobals(version);
-    const input = cardStateToDerivationInput(cardState('a'), globals);
-    assertEqual(input.version, version,
-      `cardStateToDerivationInput carries the version through (${version})`);
-    assertEqual(input.prefix, 'a',
-      `cardStateToDerivationInput carries the side through (${version})`);
-    assert(!!input.identity,
-      `cardStateToDerivationInput resolves an identity without controls (${version})`);
-    assertEqual(input.modernAttacks === null, !modern,
-      `cardStateToDerivationInput states a modern attack record exactly for a modern version (${version})`);
-    // The projection's output is derivation input, so the only proof it is well formed is that
-    // the derivation takes it.
-    const stats = deriveUnitStats(input);
-    assertEqual(stats.hp, 4, `the projected input derives (${version})`);
-    // G03.M. `chaosConjunction` is a `REQUIRED_GLOBAL_FIELDS` member the projection deliberately
-    // does not carry: `resolveCombat` takes it as an option (`combat.js`, `immolationStr`) and no
-    // unit-stat routine in either engine family reads it — the engine's own reads are
-    // `inferred_ChaosConjunction_State` in `Spells.DamageSpells.pas`, the spell-damage scaling.
-    // That absence is what makes the migration plan's `global:chaosConjunction` cell need no cast
-    // admission, and it is load-bearing rather than incidental. The guard is **not**
-    // `unitCastDomain`, whose context loop is a fixed literal list that would never see the key and
-    // would push no reason: it is `castInputCells`, which mints an `input:` cell for every key on
-    // the derivation input, against `qualifyUnitCastInputs`' `inputRoots` set, which does not hold
-    // `chaosConjunction`. So the day the projection starts carrying it, the cell lands
-    // `unresolved` and every modern run stating Chaos Conjunction silently falls back to flat.
-    assert(!('chaosConjunction' in input),
-      `cardStateToDerivationInput does not carry chaosConjunction into the derivation (${version})`);
+    const click = portResolveCards(cardState('a'), cardState('b'), handBuiltGlobals(version));
+    if (version === 'mom_1.31') {
+      assertEqual(click.supported, true, 'a plain custom click is inside the MoM 1.31 support table');
+      assertEqual(click.a.hp, 4, "the published attacker carries the card's hit points");
+      assertEqual(click.b.def, 4, 'side b translates and publishes as well as side a');
+    } else {
+      assertEqual(click.supported, false, `${version} has no support table yet`);
+      assertEqual(JSON.stringify(click.unsupported), JSON.stringify([`${version} is not ported yet`]),
+        `${version}'s click names the version as the unsupported input`);
+    }
   }
 
-  // Content, not just shape. The loop above only proves the projection *runs*; the F260.2 review
-  // demonstrated that it still passed with `modernAttackRecord` replaced by a stub fabricating a
-  // 9-strength missile attack, which is exactly the "computes a different unit, suite still green"
-  // failure F260 exists to prevent. So the values the state states are asserted where they land.
-  const armed = cardState('a');
-  armed.modernAttacks = {
-    ranged: 5, rangedType: 'magic', thrown: 3, fireBreath: 0, lightningBreath: 2,
+  // Content, not just shape: each stated value lands in the engine field the translation names.
+  const stated = cardState('a', {
+    atk: '5', def: '3', res: '7', hp: '9', figs: '4', rtbType: 'missile', rtb: '2',
+    toHitMod: '30', toHitRtbMod: '30', level: 'veteran', weapon: 'mithril', dmg: '3',
+    identity: { templateId: null, heroTypeId: null, isHero: false, baseRace: 'Nature',
+      baseFantastic: true, specialUnit: 'none' },
+  });
+  const translation = dosTranslateClick(stated, cardState('b'), handBuiltGlobals('mom_1.31'));
+  assertEqual(translation.supported, true, 'the stated card is inside the MoM 1.31 support table');
+  const unit = translation.g._UNITS[0];
+  const row = translation.g.unit_types[unit.type];
+  assertEqual(unit.type, shipped, 'a custom card is the first unit_types row beyond the shipped ones');
+  assertEqual(translation.g._UNITS[1].type, shipped + 1, "side b's custom card is the second");
+  for (const [field, expected] of [['Melee', 5], ['Defense', 3], ['Resist', 7], ['Hits', 9],
+    ['Figures', 4], ['Ranged', 2], ['ranged_type', 20], ['To_Hit', 3], ['race', 16],
+    ['Abilities', 0x0001]]) {
+    assertEqual(row[field], expected, `the stated card's unit_types.${field}`);
+  }
+  assertEqual(unit.Level, 2, 'Veteran states _UNITS.Level 2');
+  assertEqual(unit.mutations, 2, 'Mithril states weapon quality 2 in _UNITS.mutations');
+  assertEqual(unit.Damage, 3, 'Damage Taken states _UNITS.Damage');
+  assertEqual(unit.owner_idx, 0, "card a is player 0's unit");
+  assertEqual(translation.g._UNITS[1].owner_idx, 1, "card b is player 1's unit");
+
+  // The support table: an input outside it is listed, not thrown.
+  const refused = (overrides, globals, pattern, what) => {
+    const click = portResolveCards(cardState('a', overrides), cardState('b'),
+      { ...handBuiltGlobals('mom_1.31'), ...globals });
+    assert(!click.supported && click.unsupported.some(reason => pattern.test(reason)),
+      `${what} is unsupported and named (${JSON.stringify(click.unsupported)})`);
   };
-  armed.modernSpecial.deathGaze = { on: true, value: -2 };
-  armed.atk = 9;
-  armed.abilities.firstStrike = true;
-  const armedInput = cardStateToDerivationInput(armed, handBuiltGlobals('com2_1.05.11'));
-  const channels = armedInput.modernAttacks;
-  assertEqual(channels.ranged.strength, 5, "the projected Ranged channel carries the state's strength");
-  assertEqual(channels.ranged.type, 'magic', "the projected Ranged channel carries the state's type");
-  assertEqual(channels.thrown.strength, 3, "the projected Thrown channel carries the state's strength");
-  assertEqual(channels.fireBreath, null, 'a zero Fire Breath states no channel');
-  assertEqual(channels.lightningBreath.strength, 2,
-    "the projected Lightning Breath channel carries the state's strength");
-  // The innate half: what the unit was built with. The modern special block and the ability
-  // controls are both innate statements, and since F252.1 the projection states them apart from
-  // the enchantment half rather than folded into one map.
-  assertEqual(armedInput.abilities, undefined,
-    'the projection states the two ability halves, not one merged map');
-  assertEqual(armedInput.innateAbilities.deathGaze, -2,
-    'a ticked modern special value reaches the derivation input at its stated value');
-  assertEqual(armedInput.innateAbilities.firstStrike, true,
-    'an ability control reaches the derivation input under its calc key');
-  assertEqual(armedInput.markedAbilities.firstStrike, undefined,
-    'an ability control does not reach the marked half');
-  assertEqual(armedInput.atk, 9, 'the projection carries a card scalar through unchanged');
-  // `magic` deliberately: the shared-slot type is taken from the Ranged selector only where that
-  // selector names a projectile the DOS-shaped slot has no token for. A `missile` Ranged record
-  // would leave the shared slot alone, so asserting on it would prove nothing.
-  assertEqual(armedInput.rtbType, 'magic',
-    'a modern card takes its shared-slot type from the Ranged selector where the vocabularies diverge');
-  // The same state under a DOS version: no modern record at all, and the untouched modern
-  // selector must not leak into the DOS shared slot.
-  const dosInput = cardStateToDerivationInput(armed, handBuiltGlobals('mom_1.31'));
-  assertEqual(dosInput.modernAttacks, null, 'a DOS version states no modern attack record');
-  assertEqual(dosInput.rtbType, 'none', "a DOS card's shared slot comes from its own select");
-  // Not `undefined`: under a DOS version the nine-value block contributes nothing, and what
-  // `deathGaze` holds instead comes from the shared special byte, which projects an unticked
-  // consumer as `null`. The point of the assertion is that the modern block's -2 did not survive.
-  assertEqual(dosInput.innateAbilities.deathGaze, null,
-    'the modern special block contributes nothing under a DOS version');
-  assertEqual(dosInput.toHitMod, 0, 'a DOS projection carries the DOS To-Hit pair');
-  assertEqual(dosInput.hitChance, undefined, 'a DOS projection states no modern hit chance');
+  refused({ toBlkMod: '70' }, {}, /To block/, 'a To block modifier');
+  refused({ rtbType: 'missile', rtb: '2', toHitMod: '0', toHitRtbMod: '70' }, {},
+    /To hit rng\/thr\/breath/, 'a ranged To-Hit differing from the melee one');
+  refused({ abilities: { ...cardState('a').abilities, firstStrike: true } }, {}, /First Strike/,
+    'an ability control');
+  refused({ identity: { ...cardState('a').identity, isHero: true } }, {}, /heroes/, 'a hero card');
+  refused({}, { trueLight: true }, /Globals: trueLight/, 'a global the port does not execute');
+  refused({ rtbType: 'thrown', rtb: '2' }, {}, /ranged type 'thrown'/, 'a thrown attack');
+  refused({ hp: '200' }, {}, /Hits 200 does not fit/, 'a value the engine byte cannot hold');
+  const skyDrake = read("presetToCardState('p', { version: 'mom_1.31', aUnitName: 'Sky Drake' }, {})");
+  const drakeClick = portResolveCards(skyDrake.a, cardState('b'), handBuiltGlobals('mom_1.31'));
+  assert(!drakeClick.supported && drakeClick.unsupported.some(r => /Sky Drake row's Attribs_1/.test(r)),
+    'a roster row carrying bits the port does not execute is unsupported and named');
+  const bears = read("presetToCardState('p', { version: 'mom_1.31', aUnitName: 'War Bears' }, {})");
+  assertEqual(portResolveCards(bears.a, cardState('b'), handBuiltGlobals('mom_1.31')).supported,
+    true, 'a roster row inside the support table is executed');
+  const edited = portResolveCards({ ...bears.a, atk: '9' }, cardState('b'),
+    handBuiltGlobals('mom_1.31'));
+  assert(!edited.supported && edited.unsupported.some(r => /Melee 9 differs/.test(r)),
+    'a roster card whose numbers differ from its row is unsupported and named');
 
-  // The enemy side reads the other card's cross-side entry, so both sides must project.
-  const globals = handBuiltGlobals('com2_warlord_1.5.12.9');
-  const b = cardStateToDerivationInput(cardState('b'), globals);
-  assertEqual(b.prefix, 'b', 'cardStateToDerivationInput projects side b as well as side a');
-
-  // Fail-loud: globals missing a required field must name the field rather than derive from
-  // `undefined` (`CLAUDE.md`, *Architecture*).
+  // Fail-loud: a value outside what its control offers halts rather than reading as unsupported.
+  assert(haltsWith(() => portResolveCards(cardState('a', { level: 'legendary' }), cardState('b'),
+    handBuiltGlobals('mom_1.31')), /level "legendary"/), 'an unknown level halts');
   const broken = handBuiltGlobals('mom_1.31');
-  delete broken.nodeAura;
-  let threw = null;
-  try { cardStateToDerivationInput(cardState('a'), broken); }
-  catch (error) { threw = error.message; }
-  assert(threw !== null && threw.includes('nodeAura'),
-    'cardStateToDerivationInput halts naming the missing global field');
+  delete broken.version;
+  assert(haltsWith(() => portResolveCards(cardState('a'), cardState('b'), broken), /no version/),
+    'globals stating no version halt');
 
   runMatrixRosterParityChecks();
 }

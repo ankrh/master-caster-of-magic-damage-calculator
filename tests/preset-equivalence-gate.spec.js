@@ -35,17 +35,15 @@ const pageWalk = ({ names, walkSource }) => {
     const b = collectCardState('b');
     // The rendered means, read where `runTests` reads them. `applyPreset` has just recalculated,
     // so this costs nothing here and closes what comparing *inputs* cannot see: everything the
-    // page does after building the input — `readUnitStats` handing it to `deriveUnitStats`,
-    // `recalculate` wiring the combat arguments, `resolveCombat`, and `renderDistPanel` computing
-    // the mean it prints. Node reaches none of that, and a defect in it moves a number while every
-    // field of every derivation input still matches (GPT review of F260.10, finding 1: forcing
-    // `abilities.longRange = false` inside `readUnitStats` moves `longRangeMissile` 0.900 -> 0.700
-    // with the gate's field comparison green).
+    // page does after collecting the card states — `readCardClick` handing them to the engine
+    // port, `recalculate` wiring the combat arguments, `resolveCombat`, and `renderDistPanel`
+    // computing the mean it prints. A defect there moves a number while every card-state field
+    // still matches.
     const panels = document.querySelectorAll('.dist-header .avg');
     out[name] = {
       version: document.getElementById('gameVersion').value,
-      a: JSON.stringify(flattenFields(cardStateToDerivationInput(a, globals))),
-      b: JSON.stringify(flattenFields(cardStateToDerivationInput(b, globals))),
+      a: JSON.stringify(flattenFields({ state: a, globals })),
+      b: JSON.stringify(flattenFields({ state: b, globals })),
       state: JSON.stringify(flattenFields({ a, b, globals })),
       rendered: [parseFloat(panels[0].textContent), parseFloat(panels[1].textContent),
         parseFloat(panels[0].dataset.sd), parseFloat(panels[1].dataset.sd)],
@@ -92,8 +90,8 @@ const pageWriteWalk = ({ names, states, walkSource }) => {
     const b = collectCardState('b');
     out[name] = {
       version: versionSel.value,
-      a: JSON.stringify(flattenFields(cardStateToDerivationInput(a, globals))),
-      b: JSON.stringify(flattenFields(cardStateToDerivationInput(b, globals))),
+      a: JSON.stringify(flattenFields({ state: a, globals })),
+      b: JSON.stringify(flattenFields({ state: b, globals })),
       state: JSON.stringify(flattenFields({ a, b, globals })),
     };
   }

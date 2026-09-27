@@ -1,39 +1,24 @@
-// --- Card state and its projection into derivation input ---
+// --- Card state ---
 //
 // The card state is a plain object holding **what the controls hold**: one entry per control,
-// keyed by the def's `uiKey`, with both engine families' fields present and nothing merged. It is
-// deliberately not derivation input. `collectCardState` (`ui_card.js`) is the only place the DOM
-// is read; everything in this file is pure and `data-scope="core"`, so one projection turns a card
-// state into the object `deriveUnitStats` takes, whether that state came from the page's controls
-// or was built without them.
+// keyed by the def's `uiKey`, with both engine families' fields present and nothing merged.
+// `collectCardState` (`ui_card.js`) is the only place the DOM is read; everything in this file is
+// pure and `data-scope="core"`, so a card state built without the page is the same object the
+// page builds. The translation of a card state into engine state is the engine port's
+// (`dos_translate.js`).
 //
-// Version is not part of the state. It arrives with `globals`, so the same state projects under
+// Version is not part of the state. It arrives with `globals`, so the same state is read under
 // whichever version is asked for and the gating pass can take it as a parameter.
 //
-// The file holds three things: the projection, the version-gating pass, and the roster record's
-// statement of a card (`applyRosterUnit`) — one per section, all of them state transforms the page
-// routes its own writes through rather than restating beside them.
-//
-// Every symbol this file reads is `data-scope="core"`: `abilityUiDefs`, `MODERN_SPECIAL_FIELDS`
-// and `modernAttackRecord` live in `ability_gating.js`, and the rest were already core. The
-// projection therefore *loads and runs* in a headless core context, which `node_unit_checks.js`
-// asserts by calling it for every version. It touches no DOM API of its own and never will.
+// The file holds the unit identity a card states, the version-gating pass, and the roster
+// record's statement of a card (`applyRosterUnit`) — one per section, all of them state
+// transforms the page routes its own writes through rather than restating beside them.
 
 // The enchantments whose control sits on one side's panel but whose effect the opposing side
-// reads. They are the single place a side's derivation input depends on the other card, so they
-// travel in `globals.perSide` — keyed by the side that owns them — rather than in either card's
-// state, and the projection picks the enemy's entry.
+// reads. They travel in `globals.perSide`, keyed by the side that owns them.
 const CROSS_SIDE_ENCHANTMENT_KEYS = ['eternalNight', 'eyeOfHeaven'];
 
-// The battlefield-wide fields every projection needs. Named here so a globals object built
-// without the page (F260.6) fails on the missing field rather than deriving a unit from
-// `undefined`.
-// `chaosConjunction` is here although `cardStateToDerivationInput` does not read it: it is a
-// battlefield enchantment `resolveCombat` takes as an option (`combat.js`, `immolationStr`), and
-// it was the one such enchantment this list omitted. The omission was not free — `collectGlobals`
-// left it out, so `applyGlobalVersionGating` never gated it and a globals object built without the
-// page could not state it at all (F260.6 review, finding 1). The page gated it anyway in
-// `updateGlobalEnchantmentVisibility`, so nothing moved; what it cost was the guarantee.
+// The battlefield-wide fields every globals object states.
 const REQUIRED_GLOBAL_FIELDS = [
   'version', 'nodeAura', 'wallOfFire', 'trueLight', 'darkness', 'chaosSurge',
   'rangedCheck', 'rangedDist', 'warpReality', 'chaosConjunction', 'hurricane', 'poxHost',
@@ -50,36 +35,10 @@ const REQUIRED_CARD_STATE_FIELDS = [
 const MODERN_TO_HIT_FIELDS = ['hitChance', 'hitMelee', 'hitRanged', 'hitThrown', 'hitBreath'];
 const DOS_TO_HIT_FIELDS = ['toHitMod', 'toHitRtbMod'];
 
-// The modern Ranged/Thrown/Breath channel controls, raw as the card holds them.
-const MODERN_ATTACK_FIELDS = ['ranged', 'rangedType', 'thrown', 'fireBreath', 'lightningBreath'];
-
-function cardStateIsModernVersion(version) {
-  return isModernVersion(version);
-}
-
 // The `uiKey` under which a def's control state is stored. One entry per control: an ability and
-// its enchantment twin are distinct controls with distinct saved state, and merging them onto a
-// shared `calcKey` is the projection's job, not the state's.
+// its enchantment twin are distinct controls with distinct saved state.
 function cardStateAbilityUiKey(def) {
   return def.uiKey || def.key;
-}
-
-function cardStateSide(state) {
-  const prefix = state && state.prefix;
-  if (prefix !== 'a' && prefix !== 'b') {
-    throw new Error('cardStateToDerivationInput: the card state names side '
-      + JSON.stringify(prefix) + ", which is not one of 'a', 'b'.");
-  }
-  return prefix;
-}
-
-function assertCardStateFields(state, fields, what) {
-  for (const field of fields) {
-    if (state[field] === undefined) {
-      throw new Error(`cardStateToDerivationInput: the card state for side '${state.prefix}' `
-        + `carries no ${what} field '${field}'.`);
-    }
-  }
 }
 
 // The defs the cross-side enchantments name. Resolved through `abilityUiDefs` rather than by
@@ -96,144 +55,168 @@ function crossSideEnchantmentDefs() {
   return found;
 }
 
-// The `calcKey` fold, **within one source**. Every control the state carries whose def comes
-// from `source` is folded onto its def's calc key by `mergeAbilityCalcValue`, which is where the
-// combining rule and its citation live; a control the card does not have is absent from the
-// state and contributes nothing, exactly as a missing DOM element did.
+// --- Unit identity ---
 //
-// The fold no longer crosses the two sources. `'ability'` is what the unit was built with and
-// `'enchantment'` is what the card marks — two engine writes at two moments — and the two halves
-// reach `deriveUnitStats` separately (F252.1). The uiKey injectivity check below still runs over
-// the whole def list, because a collision between an ability and an enchantment is exactly the
-// case it exists to catch.
-//
-// The state addresses controls by `uiKey`, so the whole model rests on `uiKey` being injective
-// over `abilityUiDefs()`. It is today — an enchantment sharing a key with an ability is prefixed
-// `enchantment_` exactly when both lists carry the key — but nothing enforced it, and a collision
-// would not fail: the second def would silently read the first's stored value and be interpreted
-// under its own type. That is precisely the failure this item exists to prevent, a path that
-// computes a *different unit* without saying so, so it halts instead (F260.1 review, risk 2).
-function cardStateAbilityCalcValues(state, source) {
-  if (source !== 'ability' && source !== 'enchantment') {
-    throw new Error("cardStateAbilityCalcValues: source is " + JSON.stringify(source)
-      + ", which is neither 'ability' (what the unit was built with) nor 'enchantment' "
-      + '(what the card marks). The fold runs within one source (F252.1).');
+// What a card states about which unit it is: the roster template and hero-type ids where a
+// roster record states the card, the base race and Fantastic flag, the hero flag, and the
+// special-unit key. `createUnitIdentity` is the one constructor; the roster and custom wrappers
+// below state the two ways a card comes to have one.
+
+// The special-unit vocabulary: the `Special unit` selector's rows and their version scope.
+const SPECIAL_UNIT_DEFS = [
+  { key: 'golem', label: 'Golem', versions: ['com_', 'com2_'] },
+  { key: 'chosen', label: 'Chosen / Avatar', versions: ['com2_'] },
+  { key: 'zombies', label: 'Zombies', versions: ['com_6.08'] },
+  { key: 'catapult', label: 'Catapult', versions: ['com_6.08'] },
+  { key: 'nightGoblins', label: 'Night Goblins', versions: ['com2_warlord'] },
+];
+
+// The unit-type id each special-unit key names in a version. Each row is a version prefix; a
+// version takes every matching row, more specific rows last. Ids and the engine sites that
+// compare them: Golem 81 (`Units.RecalculateUnits.pas:768`; CoM 1 `COM1_UT_GOLEM`,
+// `unitcalc.c`:183), Chosen 34 (`MODDING.INI` `ChosenUnitID=34`), Zombies 174 (`COM1_UT_ZOMBIES`
+// 0xAE, `unitcalc.c`:184), Catapult 37 (`COM1_UT_CATAPULT` 0x25, `unitcalc.c`:181; base CoM2
+// `spells.ini` `[12]` `SummonedUnit=37`), Night Goblins 356 (Warlord `UnitCalcPre.CAS`, the
+// `GetStat(U,STypeID,1)<>356` term).
+const UNITTYPE_IDS = [
+  { prefix: 'com_6.08', ids: { golem: 81, zombies: 174, catapult: 37 } },
+  { prefix: 'com2_', ids: { golem: 81, chosen: 34, catapult: 37 } },
+  { prefix: 'com2_warlord', ids: { nightGoblins: 356 } },
+];
+
+function unittypeIdsForVersion(version) {
+  const out = {};
+  for (const row of UNITTYPE_IDS) {
+    if (!String(version || '').startsWith(row.prefix)) continue;
+    Object.assign(out, row.ids);
   }
-  const result = {};
-  const seen = new Map();
-  for (const abil of abilityUiDefs()) {
-    const uiKey = cardStateAbilityUiKey(abil);
-    const prior = seen.get(uiKey);
-    if (prior) {
-      throw new Error(`cardStateAbilityCalcValues: two ability definitions claim the control key `
-        + `'${uiKey}' — ${prior.source}:${prior.key} and ${abil.source}:${abil.key}. A card state `
-        + 'addresses one control per uiKey, so the second would read the first\'s value.');
-    }
-    seen.set(uiKey, abil);
-    if (abil.source !== source) continue;
-    const val = state.abilities[uiKey];
-    if (val === undefined) continue;
-    const calcKey = abil.calcKey || abil.key;
-    result[calcKey] = mergeAbilityCalcValue(abil, result[calcKey], val);
-  }
-  return result;
+  return out;
 }
 
-// The modern card's nine-value block. `null` (absent) and 0 (present, save modifier -0) are
-// different states for the numcheck entries — the engine tests `!= null` — so an unticked box
-// projects to `null`, not 0. An entry whose def carries no tick box states `on: null` and its
-// value always counts.
-function cardStateModernSpecialValues(state, version) {
-  if (!cardStateIsModernVersion(version)) return {};
-  const block = state.modernSpecial || {};
-  return Object.fromEntries(MODERN_SPECIAL_FIELDS.map(([key]) => {
-    const entry = block[key];
-    if (!entry) {
-      throw new Error(`cardStateToDerivationInput: the card state for side '${state.prefix}' `
-        + `carries no modern special-value entry for '${key}'.`);
-    }
-    if (entry.on === false) return [key, null];
-    if (typeof entry.value !== 'number') {
-      throw new Error(`cardStateToDerivationInput: the modern special value '${key}' on side `
-        + `'${state.prefix}' is ${JSON.stringify(entry.value)}, which is not a number.`);
-    }
-    return [key, entry.value];
-  }));
+// Which of the defined keys the selected version offers.
+function specialUnitScopedToVersion(version, def) {
+  return !!def && def.versions.some(prefix => String(version || '').startsWith(prefix));
 }
 
-// The DOS shared special byte, marshalled only: state in, `dosSpecialAbilityValues` decides.
-// This is what the unit *provides*, and it is the innate half alone. What it *receives* — the
-// enchantment controls naming the same calc key, `Received holy bonus` against `Holy bonus` — is
-// the marked half, and the two now contend at the boundary under the same
-// `mergeAbilityCalcValue` rule instead of being folded in here (F252.1). That is what retired
-// `cardStateDosReceivedValue` and the `withReceived` parameter, which the matrix already passed
-// false.
-function cardStateDosSpecialValues(state, version) {
-  if (!dosSpecialIsActive(version)) return {};
-  const block = state.dosSpecial;
-  if (!block || !Number.isInteger(block.magnitude)
-      || block.magnitude < 0 || block.magnitude > 255) {
-    throw new Error(`cardStateToDerivationInput: the DOS special value on side '${state.prefix}' `
-      + `is ${JSON.stringify(block && block.magnitude)}, which is not an unsigned byte.`);
+// Absent and `none` both state "no special unit"; anything else must name a defined key, and a
+// key this build does not define halts.
+function specialUnitDef(key, context) {
+  if (!key || key === 'none') return null;
+  const def = SPECIAL_UNIT_DEFS.find(item => item.key === key);
+  if (!def) {
+    throw new TypeError(
+      `${context || 'Special unit'} names '${key}', which this build does not define `
+      + `(offered: none, ${SPECIAL_UNIT_DEFS.map(item => item.key).join(', ')}). `
+      + `Retiring a key obliges the build to state a migration for states that still carry it.`);
   }
-  const flags = block.flags;
-  if (!flags || DOS_SPECIAL_CONSUMERS.some(([key]) => typeof flags[key] !== 'boolean')) {
-    throw new Error(`cardStateToDerivationInput: the DOS special flags on side '${state.prefix}' `
-      + 'must state a boolean for every consumer.');
+  return def;
+}
+
+// A value rendered for an error message. `JSON.stringify` renders `NaN` and both infinities as
+// `null` and throws on a BigInt, so it is not used alone.
+function describeStatedValue(value) {
+  if (typeof value === 'number') return String(value);
+  if (typeof value === 'bigint') return `${value}n`;
+  if (typeof value === 'symbol' || typeof value === 'function') return String(value);
+  try {
+    const text = JSON.stringify(value);
+    return text === undefined ? String(value) : text;
+  } catch (err) {
+    return Object.prototype.toString.call(value);
   }
-  const consumers = [];
-  for (const [key, , sign] of DOS_SPECIAL_CONSUMERS) {
-    const def = abilityDefByKey(key);
-    const checked = flags[key];
-    if (!def) continue;
-    consumers.push({ def, sign, checked });
+}
+
+// An id a caller states, or the honest absence. A present value that is not an integer halts.
+function statedUnitId(value, field, context) {
+  if (value === undefined || value === null || value === '') return null;
+  if (!Number.isInteger(value)) {
+    throw new TypeError(
+      `${context || 'Unit identity'} states ${field} ${describeStatedValue(value)}, which is not `
+      + 'an integer. A unit that names no such id states null or nothing at all.');
   }
-  return dosSpecialAbilityValues({
+  return value;
+}
+
+// Absent takes `DEFAULT_BASE_RACE` (`data.js`); an explicit `''`, the retired
+// 'None / unaligned' value, halts, because racelessness is not a state either engine family has.
+function statedBaseRace(value, source) {
+  if (value === undefined || value === null) return DEFAULT_BASE_RACE;
+  if (typeof value !== 'string') {
+    throw new TypeError(
+      `${source || 'Base identity'} states base race ${JSON.stringify(value)}, which is not a `
+      + `string. A unit states the name of a race or realm, or nothing at all.`);
+  }
+  if (value === '') {
+    throw new TypeError(
+      `${source || 'Base identity'} states base race '', the retired 'None / unaligned' value. `
+      + `Racelessness is not an engine state; a unit with no race of its own states `
+      + `'${DEFAULT_BASE_RACE}' or nothing at all.`);
+  }
+  return value;
+}
+
+// The input shape: what a caller states about a unit. `version` is the error context only.
+function createUnitIdentity(values = {}) {
+  const version = typeof values.version === 'string' && values.version ? values.version : null;
+  const context = `Unit identity for ${version || 'an unstated version'}`;
+  const integerOrNull = (value, field) => statedUnitId(value, field, context);
+  return {
+    templateId: integerOrNull(values.templateId, 'templateId'),
+    heroTypeId: integerOrNull(values.heroTypeId, 'heroTypeId'),
+    isHero: !!values.isHero,
+    baseRace: statedBaseRace(values.baseRace, context),
+    baseFantastic: !!values.baseFantastic,
+    specialUnit: specialUnitDef(values.specialUnit, context) ? values.specialUnit : 'none',
+  };
+}
+
+// The special-unit key a roster template states: the key whose id the version's table names for
+// that template, where the version's selector offers the key.
+function specialUnitForRoster(version, unit) {
+  const templateId = unit && unit.templateId;
+  if (!Number.isInteger(templateId)) return 'none';
+  const ids = unittypeIdsForVersion(version);
+  for (const def of SPECIAL_UNIT_DEFS) {
+    if (!specialUnitScopedToVersion(version, def)) continue;
+    if (ids[def.key] === templateId) return def.key;
+  }
+  return 'none';
+}
+
+function createRosterUnitIdentity(version, unit) {
+  return createUnitIdentity({
     version,
-    magnitude: block.magnitude,
-    rangedType: cardStateSharedSlotRangedType(state, version),
-    consumers,
+    templateId: unit && unit.templateId,
+    heroTypeId: unit && unit.heroTypeId,
+    isHero: !!(unit && unit.isHero),
+    baseRace: unit && unit.baseRace,
+    baseFantastic: !!(unit && unit.baseFantastic),
+    specialUnit: specialUnitForRoster(version, unit),
   });
 }
 
-// The DOS-shaped shared slot's type, as the derivation input wants it.
-//
-// In the DOS versions the shared-slot select *is* that slot and its value is the answer. In the
-// modern versions it is not a control at all: it is hidden, and the card's real projectile
-// statement is the Ranged record's own selector. Since the two engine families' vocabularies
-// diverged (`CLAUDE.md`, *Deliberate deviations*) the shared-slot select cannot even hold the
-// modern tokens, so a modern Ranged record typed `magic` or `magic_lightning` would reach the
-// derivation as the empty string — and the record-level reads that ask what projectile the unit
-// carries, Alumni of Academy among them, would see no type. Where the modern selector names a
-// projectile the shared slot cannot, that is the projection; a Thrown or Breath statement, which
-// only the shared-slot select carries on a modern card, still comes from it.
-function cardStateSharedSlotRangedType(state, version) {
-  const dosValue = state.rtbType;
-  if (!cardStateIsModernVersion(version)) return dosValue;
-  const modernValue = (state.modernAttacks || {}).rangedType;
-  return (MODERN_RANGED_TYPES.includes(modernValue) && !DOS_RANGED_TYPES.includes(modernValue))
-    ? modernValue : dosValue;
+// A custom unit never has a source roster template or hero-type id.
+function createCustomUnitIdentity(version, values = {}) {
+  return createUnitIdentity({
+    version,
+    templateId: null,
+    heroTypeId: null,
+    isHero: values.isHero,
+    baseRace: values.baseRace,
+    baseFantastic: values.baseFantastic,
+    specialUnit: values.specialUnit,
+  });
 }
 
-// The four modern channels. A DOS version has no modern record at all, which is a different
-// statement from a record with four empty channels — see `modernAttackRecord`.
-function cardStateModernAttacks(state, version) {
-  if (!cardStateIsModernVersion(version)) return null;
-  const fields = state.modernAttacks || {};
-  for (const field of MODERN_ATTACK_FIELDS) {
-    if (fields[field] === undefined) {
-      throw new Error(`cardStateToDerivationInput: the card state for side '${state.prefix}' `
-        + `carries no modern attack field '${field}'; ${version} needs all of `
-        + `${MODERN_ATTACK_FIELDS.join(', ')}.`);
-    }
-  }
-  return modernAttackRecord({
-    ranged: fields.ranged,
-    rangedType: fields.rangedType,
-    thrown: fields.thrown,
-    fireBreath: fields.fireBreath,
-    lightningBreath: fields.lightningBreath,
-  });
+// The compact unit-type token the page's realm styling and legacy controls use.
+function legacyUnitTypeFromIdentity(identity) {
+  if (!identity) return 'normal';
+  if (!identity.baseFantastic) return identity.isHero ? 'hero' : 'normal';
+  const realm = {
+    Life: 'life', Death: 'death', Chaos: 'chaos', Nature: 'nature',
+    Sorcery: 'sorcery', Arcane: 'arcane', 'No Heal': 'unaligned',
+  }[identity.baseRace] || 'arcane';
+  return 'fantastic_' + realm;
 }
 
 // Identity, from the state's own `identity` field. The state carries one identity, not two raw
@@ -266,8 +249,8 @@ function cardStateIdentity(state, version) {
 
 // A base race a caller states. A value that is *present* and not a string is a broken fixture: the
 // DOM path used to write it to the `<select>`, which coerced it — an object arrived as the literal
-// string `[object Object]`, was added to the option list by `ensureBaseRaceOption` and reached the
-// derivation as a race no version has. Halting names the fixture instead (F260.5, found by the GPT
+// string `[object Object]`, was added to the option list by `ensureBaseRaceOption` and stated a
+// race no version has. Halting names the fixture instead (F260.5, found by the GPT
 // review of this subtask).
 //
 // The identity a caller states with the four editable identity fields and nothing else: no source
@@ -300,10 +283,9 @@ function customCardIdentity(values, version, source) {
 // (`ui_units.js`) applies to a v1 saved state. The compact token never overwrites an explicit R8
 // identity.
 //
-// It lives here rather than beside the identity constructors in `stats_identity.js` because what
-// it produces is a *card state* identity: the clamp `customCardIdentity` applies is this file's
-// rule, and applying it here is what makes a fixture resolve without controls exactly as the
-// control path resolves it.
+// It lives in this file because what it produces is a *card state* identity: the clamp
+// `customCardIdentity` applies is this file's rule, and applying it here is what makes a fixture
+// resolve without controls exactly as the control path resolves it.
 //
 // The fixture's display name travels with the identity. On the DOM path it did not: `applyPreset`
 // wrote it onto `unitIdentity[prefix]` in a separate pass after `setUnit`, so the *end* state
@@ -353,16 +335,10 @@ function presetIdentity(fixture, version, source) {
 // `updateTypeVisibility` writes back whatever this pass changed (`ui_abilities.js`), so the two
 // paths cannot disagree — which is the property F260.3 established and this keeps.
 //
-// **The numeric pair used to be left alone (F253.1).** `applyDisabled` clears a checkbox and resets
-// a select, and touched neither a `num` input nor a `numcheck` pair, so a version-hidden numeric
-// control kept its value in the card state; the value reached `deriveUnitStats` and was ignored
-// there, which is why it cost nothing. It stopped being free when `seedNonStatRecordFields` began
-// halting on a stated key the version's origin table names nowhere: `exorcise` is a `numcheck`
-// hidden in both MoM builds and named by no MoM origin row, so setting it in CoM 1 and switching
-// to MoM 1.31 handed the derivation a key it had to refuse. Clearing it is also what INV-2 says —
-// a control hidden for the active version cannot move a number, and a value left in the state is
-// a number waiting to move. An unticked numcheck is `null` and an empty num is `0`
-// (`presetAbilityValues` below, and `setAbilityControlValue` in `ui_abilities.js`).
+// **The numeric pair is cleared too.** Clearing it is what INV-2 says — a control hidden for the
+// active version cannot move a number, and a value left in the state is a number waiting to move.
+// An unticked numcheck is `null` and an empty num is `0` (`presetAbilityValues` below, and
+// `setAbilityControlValue` in `ui_abilities.js`).
 function versionGatedClearedValue(abil) {
   if (abil.type === 'bool') return false;
   if (abil.type === 'select') {
@@ -431,102 +407,6 @@ function applyGlobalVersionGating(globals) {
   return gated;
 }
 
-// The projection. Pure: one card state, one globals object, out comes exactly the object
-// `deriveUnitStats` takes.
-function cardStateToDerivationInput(state, globals) {
-  const prefix = cardStateSide(state);
-  if (!globals || typeof globals !== 'object') {
-    throw new Error('cardStateToDerivationInput: globals is '
-      + JSON.stringify(globals) + ', which states none of ' + REQUIRED_GLOBAL_FIELDS.join(', ') + '.');
-  }
-  for (const field of REQUIRED_GLOBAL_FIELDS) {
-    if (globals[field] === undefined) {
-      throw new Error(`cardStateToDerivationInput: globals carries no '${field}'.`);
-    }
-  }
-  const version = globals.version;
-  if (typeof version !== 'string' || !version) {
-    throw new Error('cardStateToDerivationInput: globals name game version '
-      + JSON.stringify(version) + ', which is not a version string.');
-  }
-  const modern = cardStateIsModernVersion(version);
-  assertCardStateFields(state, REQUIRED_CARD_STATE_FIELDS, 'stat');
-  assertCardStateFields(state, modern ? MODERN_TO_HIT_FIELDS : DOS_TO_HIT_FIELDS, 'To-Hit');
-  if (!state.abilities || typeof state.abilities !== 'object') {
-    throw new Error(`cardStateToDerivationInput: the card state for side '${prefix}' carries no `
-      + 'ability control map.');
-  }
-  const enemyPrefix = prefix === 'a' ? 'b' : 'a';
-  const enemy = (globals.perSide || {})[enemyPrefix];
-  if (!enemy) {
-    throw new Error(`cardStateToDerivationInput: globals.perSide carries no entry for side `
-      + `'${enemyPrefix}', which is where side '${prefix}' reads `
-      + CROSS_SIDE_ENCHANTMENT_KEYS.join(' and ') + '.');
-  }
-  return {
-    prefix,
-    version,
-    // The two halves of the ability input, kept apart at the boundary (F252.1). The unit was
-    // *built* with the innate half — the ability controls, and the version's own special-value
-    // block, which states what this unit provides — and the card *marks* the enchantment half.
-    // `deriveUnitStats` preserves their source for the positioned writes in its current sequence.
-    innateAbilities: {
-      ...cardStateAbilityCalcValues(state, 'ability'),
-      ...cardStateModernSpecialValues(state, version),
-      ...cardStateDosSpecialValues(state, version),
-    },
-    markedAbilities: cardStateAbilityCalcValues(state, 'enchantment'),
-    identity: cardStateIdentity(state, version),
-    name: (state.identity || {}).name,
-    level: state.level,
-    weapon: state.weapon,
-    armor: state.armor,
-    rtbType: cardStateSharedSlotRangedType(state, version),
-    figs: state.figs,
-    atk: state.atk,
-    rtb: state.rtb,
-    modernAttacks: cardStateModernAttacks(state, version),
-    def: state.def,
-    res: state.res,
-    hp: state.hp,
-    dmg: state.dmg,
-    // The card exposes only aggregate starting damage. Category/bonus state starts at
-    // zero, remains exact internally during combat, and is reported as output.
-    irrecoverableDamage: 0,
-    undeadDamage: 0,
-    baseBonusHp: 0,
-    noHealing: false,
-    // The card states the To Hit record its version has, and only that one: the DOS melee /
-    // shared-secondary pair, or the modern common `hitchance` plus its four channel modifiers.
-    ...(modern ? {
-      hitChance: state.hitChance,
-      hitMelee: state.hitMelee,
-      hitRanged: state.hitRanged,
-      hitThrown: state.hitThrown,
-      hitBreath: state.hitBreath,
-    } : {
-      toHitMod: state.toHitMod,
-      toHitRtbMod: state.toHitRtbMod,
-    }),
-    toBlkMod: state.toBlkMod,
-    cityWalls: state.cityWalls,
-    nodeAura: globals.nodeAura,
-    wallOfFire: globals.wallOfFire,
-    trueLight: globals.trueLight,
-    darkness: globals.darkness,
-    enemyEternalNight: !!enemy.eternalNight,
-    enemyEyeOfHeaven: !!enemy.eyeOfHeaven,
-    chaosSurge: globals.chaosSurge,
-    rangedCheck: globals.rangedCheck,
-    rangedDist: globals.rangedDist,
-    warpReality: globals.warpReality,
-    hurricane: globals.hurricane,
-    poxHost: globals.poxHost,
-    blazingEyes: globals.blazingEyes,
-    generic: !!state.generic,
-  };
-}
-
 // --- The roster record's statement of a card ---
 //
 // A roster selection is a card state: one record in, one whole card out. `applyUnit`
@@ -538,8 +418,8 @@ function cardStateToDerivationInput(state, globals) {
 // which touched the DOM.
 //
 // F136's rule is what the shape preserves: the record is stated exactly once, at selection. The
-// card holds pre-level stats and the level ladder is a transform step in `deriveUnitStats`
-// (`stats_sequence.js`, statStep 'level'), so nothing here applies a level bonus and a level
+// card holds pre-level stats and the level ladder is the engine's own write
+// (`BU_Apply_Level_Bonus`, `dos_unitcalc.js`), so nothing here applies a level bonus and a level
 // change re-states nothing.
 
 function rosterRecordLabel(unit) {
@@ -573,8 +453,7 @@ function predefinedUnitRtbType(unit) {
 }
 
 // Caster.exe keeps these attacks in separate fields, so a roster record states all four. The
-// card and the matrix both read a roster unit through here and hand the result to the same
-// `deriveUnitStats` boundary (`SPEC.md`, *UI contract*), and `modernAttackRecord` is where the
+// card and the matrix both read a roster unit through here, and `modernAttackRecord` is where the
 // shape they share is decided — including the empty case, which is a record with four empty
 // fields rather than no record. Off the modern versions there is no such record at all, which
 // is the answer `modernCardAttacks` gives for the same version.
@@ -633,13 +512,13 @@ function parseAbilitiesFromUnit(unit) {
 // range and halts (`SPEC.md`, *Out-of-range values stop the run*): it can only come from a state
 // blob, share link or fixture written against a vocabulary this build has since changed, and
 // answering `none` restores a unit whose special template the caller did state. That check and
-// the vocabulary it reads are `specialUnitDef` and `SPECIAL_UNIT_DEFS` (`stats_identity.js`), so
+// the vocabulary it reads are `specialUnitDef` and `SPECIAL_UNIT_DEFS` (above), so
 // the page and the core identity boundary share one list. A key that is defined but not allowed
 // in the selected version is version scope, not retirement — the version select really can move a
 // `chosen` card to MoM — so that one still clamps, and that question is the page's own.
 function specialUnitAllowed(version, key, context) {
   const def = specialUnitDef(key, context);
-  // The scope test itself is `specialUnitScopedToVersion` (`stats_identity.js`), beside the table
+  // The scope test itself is `specialUnitScopedToVersion` (above), beside the table
   // it reads, because `specialUnitForRoster` asks the same question of the same rows (F267.3).
   return def ? specialUnitScopedToVersion(version, def) : true;
 }
@@ -648,11 +527,11 @@ function specialUnitAllowed(version, key, context) {
 // applied by reading the select's own `<option>` list, stated instead against the vocabulary that
 // list is built from: the slot carries the DOS spellings, and where the modern selector names a
 // projectile the slot cannot, the slot says `none` and the modern Ranged record carries the
-// statement (`cardStateSharedSlotRangedType` reads it back that way). A token neither family has
+// statement. A token neither family has
 // is a caller error rather than something to write blank.
 function sharedSlotTypeForToken(token, version, source) {
   if (DOS_SLOT_ATTACK_TYPES.includes(token)) return token;
-  const modern = cardStateIsModernVersion(version);
+  const modern = isModernVersion(version);
   if (modern && MODERN_RANGED_TYPES.includes(token)) return 'none';
   throw new Error(
     `${source}: attack type '${token}' names no type the shared slot offers `
@@ -847,10 +726,7 @@ function migrateRetiredDosSpecialIds(ids, version) {
 // clamped by one rule rather than two.
 //
 // The clamp is inert on the roster — every answer `specialUnitForRoster` gives is guarded by a
-// version test at least as narrow as that key's own `versions` entry — and
-// `runIdentityChecks` (`tools/unit_checks/identity.js`) asserts that over every record in every
-// version, so a future key whose roster map is wider than its version scope fails there rather
-// than quietly changing what a roster card derives.
+// version test at least as narrow as that key's own `versions` entry.
 function rosterStoredIdentity(unit, version) {
   return { ...createRosterUnitIdentity(version, unit), name: unit.name };
 }
@@ -880,7 +756,7 @@ function rosterOptionalNumber(unit, field, value, fallback) {
 
 // A stat the record must state. The card's number inputs hold strings, so the state holds strings
 // too: writing this state to the controls and reading it back is then a fixpoint. A record missing
-// one of these is out of range and halts naming the record, rather than reaching the derivation as
+// one of these is out of range and halts naming the record, rather than being carried on as
 // the `"undefined"` an `<input>` assignment would have made of it.
 function rosterCardNumber(unit, field, value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
@@ -957,7 +833,7 @@ function applyRosterUnit(state, unit, version) {
   const rangedToken = (modernAttacks && modernAttacks.ranged) ? modernAttacks.ranged.type : 'none';
   // The modern selector's own vocabulary, checked here for the reason the writer checks the
   // control's option list (F181): a record or fixture typo in the projectile must halt naming its
-  // source rather than leave the channel typeless one layer before `deriveUnitStats` looks.
+  // source rather than leave the channel typeless.
   if (rangedToken !== 'none' && !MODERN_RANGED_TYPES.includes(rangedToken)) {
     throw new Error(`${source}: the modern Ranged channel states projectile type `
       + `${JSON.stringify(rangedToken)}, which names no type the control offers `
@@ -1096,10 +972,9 @@ function cardStateLoadoutLocks(identity, spiritLinkOn, version) {
 // may not reach a page symbol.
 //
 // The two engine families keep the answer in different fields, and which family a record belongs
-// to is readable off the record itself: `deriveUnitStats` halts on a modern input that supplies no
-// `modernAttacks`, so a derived record carries the four channels exactly when its version is a
-// modern one. Modern reads the Ranged channel; DOS reads the shared slot, which is a conventional
-// ranged attack only while its type says so, because the same byte also carries the gazes.
+// to is readable off the record itself: only a modern record carries `modernAttacks`. Modern
+// reads the Ranged channel; DOS reads the shared slot, which is a conventional ranged attack only
+// while its type says so, because the same byte also carries the gazes.
 function hasConventionalRangedAttack(stats) {
   return stats.modernAttacks
     ? !!(stats.modernAttacks.ranged && stats.modernAttacks.ranged.strength > 0)
@@ -1123,7 +998,7 @@ const MODERN_ONLY_FIXTURE_FIELDS = ['hitChance', 'hitMelee', 'hitRanged', 'hitTh
   'hitBreath', 'modernAttacks'];
 
 function assertFixtureMatchesVersionRecord(name, prefix, side, version) {
-  const modern = cardStateIsModernVersion(version);
+  const modern = isModernVersion(version);
   const foreign = (modern ? DOS_ONLY_FIXTURE_FIELDS : MODERN_ONLY_FIXTURE_FIELDS)
     .filter(field => Object.prototype.hasOwnProperty.call(side, field));
   if (foreign.length === 0) return;
@@ -1168,8 +1043,8 @@ function assertFixtureMatchesVersionRecord(name, prefix, side, version) {
 // that decision — on the page the checkbox as `updateTypeVisibility` left it, in the pure applier
 // `declared && hasConventionalRangedAttack(sideA)`, which is the same thing because the tail wrote
 // the fixture's own value immediately before the withdrawal ran. `describeSideA` is a thunk,
-// called only on the failing branch, so naming the record that lost the control costs no
-// derivation on a passing one.
+// called only on the failing branch, so naming the record that lost the control costs nothing on
+// a passing one.
 const PRESET_ORIGINS = ['authored', 'ablation-probe'];
 
 function assertPresetRangedMode(name, preset, origin, { held, describeSideA }) {
@@ -1283,8 +1158,8 @@ function applyPresetEnchantmentOverlay(abilities, values, source) {
 //
 //  - `modernAttacks`, on a **custom** side under a **DOS** version. `applyPreset` writes the modern
 //    channels solely in a modern run, so there a DOS preset inherits whatever the previous unit
-//    left. Nothing reads it — `cardStateToDerivationInput` nulls the whole record off the modern
-//    versions — so it moves no number, but it is a real state difference. A roster side is not
+//    left. Nothing reads it — the DOS engine translation (`dos_translate.js`) reads no modern
+//    record — so it moves no number, but it is a real state difference. A roster side is not
 //    affected: `applyRosterUnit` states all four channels in every version.
 //  - `level`, `weapon` and `armor`, on a **roster** side whose fixture names none of them and
 //    whose loadout the identity does not lock. `applyRosterUnit` does not state the three, and the
@@ -1349,7 +1224,7 @@ function presetCustomCardState(state, name, prefix, fixture, version) {
   // nothing here at all, so the base state's channels stand — see `presetDefaultCardState`.
   const channels = s.modernAttacks || {};
   const strength = key => String((channels[key] && channels[key].strength) || 0);
-  const modernAttacks = cardStateIsModernVersion(version) ? {
+  const modernAttacks = isModernVersion(version) ? {
     ranged: strength('ranged'),
     rangedType: presetModernRangedToken(
       channels.ranged ? channels.ranged.type : 'none', source),
@@ -1605,16 +1480,16 @@ function presetToCardState(name, preset, options = {}) {
   };
   const globals = applyGlobalVersionGating(presetGlobals(preset, version, gated));
 
-  // The ranged-mode withdrawal and the two asserts. Side a is derived under the globals as the
+  // The ranged-mode withdrawal and the two asserts. The click is run under the globals as the
   // fixture stated them — which is the record `updateTypeVisibility` asks — and the tick survives
-  // only if that record carries a conventional ranged attack.
-  const sideA = deriveUnitStats(cardStateToDerivationInput(gated.a, globals));
-  const held = globals.rangedCheck && hasConventionalRangedAttack(sideA);
-  globals.rangedCheck = held;
-  assertPresetRangedMode(name, preset, origin, {
-    held,
-    describeSideA: () => deriveUnitStats(cardStateToDerivationInput(gated.a, globals)),
-  });
+  // only if side a's published record carries a conventional ranged attack. A click the port
+  // does not execute publishes no record, so its tick stays as stated and it is not asserted.
+  const click = portResolveCards(gated.a, gated.b, globals);
+  if (click.supported) {
+    const held = globals.rangedCheck && hasConventionalRangedAttack(click.a);
+    globals.rangedCheck = held;
+    assertPresetRangedMode(name, preset, origin, { held, describeSideA: () => click.a });
+  }
 
   return { version, a: gated.a, b: gated.b, globals };
 }

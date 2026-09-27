@@ -44,22 +44,22 @@ CB:52-286). The port keeps one JS table per record family. Resolve these before 
 | `Create_Unit` | UC:540 (B9) | reconstructed | Not called in 1.31, because the card states `_UNITS` Level and weapon quality directly (§7) |
 | `Apply_Chaos_Channels` | UC:405 (F6) | reconstructed | Its rejection tests refuse a marked outcome. The marked outcome replaces the random pick (ruling) |
 | overland unit-enchantment writer | overland.c ([F250.3](DOS%20reconstructed/F250.3.overland.evidence.md)) | writer reconstructed; player admission is not (G3) | ORs the spell record's mask words into P (D1) |
-| `Load_Battle_Unit` | UC:1995 (D41) | reconstructed | Runs once per unit when the combat loads |
-| `BU_Construct` | UC:2276 (R6.1b) | reconstructed | Called by Load and by every rebuild. The 1.31 Holy Weapon block is inline at UC:2602-2636 |
-| `BU_Apply_Level_Bonus` | UC:2756 (R6.1f) | reconstructed | |
-| `BU_Apply_Specials` | UC:732 (R6.1a) | reconstructed | Two calls: from the constructor with (P\|I, M) at UC:2646, and from the battlefield pass with (B & ~P, M) at UC:3831-3842 |
-| `BU_HitPoints`, `BU_Recompute_Hit_Points` | UC:1518, UC:1654 (R6.1e/g) | reconstructed | |
-| `BU_Apply_Battlefield_Effects` | UC:3318 (R6.1c/d) | reconstructed | |
-| `Calc_Battlefield_Bonuses` | CB:3665 (R6.5d) | reconstructed; 1.31 callers 0x6B25A and 0x6C65C ([F399](DOS%20reconstructed/F399.combat-start.evidence.md)) and 0x7EB8E ([F424](DOS%20reconstructed/F424.combat-entry.evidence.md)) | Computes the side maxima and imports Darkness and True Light. The city +3 branch is not taken (A34) |
+| `Load_Battle_Unit` | UC:1995 (D41) | ported, 1.31 arm (`dos_unitcalc.js`) | Runs once per unit when the combat loads |
+| `BU_Construct` | UC:2276 (R6.1b) | ported, 1.31 arm | Called by Load and by every rebuild. The 1.31 Holy Weapon block is inline at UC:2602-2636 |
+| `BU_Apply_Level_Bonus` | UC:2756 (R6.1f) | ported, 1.31 arm | |
+| `BU_Apply_Specials` | UC:732 (R6.1a) | ported, 1.31 arm | Two calls: from the constructor with (P\|I, M) at UC:2646, and from the battlefield pass with (B & ~P, M) at UC:3831-3842 |
+| `BU_HitPoints`, `BU_Recompute_Hit_Points` | UC:1518, UC:1654 (R6.1e/g) | ported, 1.31 arm; hero arms not ported | |
+| `BU_Apply_Battlefield_Effects` | UC:3318 (R6.1c/d) | ported, 1.31 arm; hero item loop not ported | |
+| `Calc_Battlefield_Bonuses` | CB:3665 (R6.5d) | ported, 1.31 arm (`dos_combat.js`); hero block not ported. 1.31 callers 0x6B25A and 0x6C65C ([F399](DOS%20reconstructed/F399.combat-start.evidence.md)) and 0x7EB8E ([F424](DOS%20reconstructed/F424.combat-entry.evidence.md)) | Computes the side maxima and imports Darkness and True Light. The city +3 branch is not taken (A34) |
 | `BU_UnitLoadToBattle` | CB:2355 (R9-G1a-R1) | reconstructed | Its 1.31 arm makes no battlefield call (CB:2490) |
-| combat-start schedule | [F399](DOS%20reconstructed/F399.combat-start.evidence.md); its combat-entry writers in [F424](DOS%20reconstructed/F424.combat-entry.evidence.md) and the battlefield builder in [F425](DOS%20reconstructed/F425.battlefield-builder.evidence.md) and [F426](DOS%20reconstructed/F426.battlefield-walls.evidence.md) | reconstructed; the first action itself and several callees open | Interim schedule: D2 |
+| combat-start schedule | [F399](DOS%20reconstructed/F399.combat-start.evidence.md); its combat-entry writers in [F424](DOS%20reconstructed/F424.combat-entry.evidence.md) and the battlefield builder in [F425](DOS%20reconstructed/F425.battlefield-builder.evidence.md) and [F426](DOS%20reconstructed/F426.battlefield-walls.evidence.md) | ported (`dos_combat.js`): the entry to the loop, the loader, the pass, the non-input turn and the F424 writers; the first action itself and several callees open | D2 |
 | class-13 curses (Weakness, Black Sleep) | CB:1829-1976 (F322, F323); store CB:1778 (A32) | reconstructed | Admission, then store, then continuation. The continuation runs `BU_Construct` and the battlefield pass on the target (CB:1880-1906) |
 | Vertigo; Mind Storm (class 14) | CB:1979-2031 (F324); CB:2032-2093 (F325) | reconstructed | |
 | Shatter (class 16) | CB:1764-1800 (A32) | admission and store reconstructed; continuation for record 88 unconfirmed (G4) | |
 | Warp Creature | CB:6354-6800 ([F250.3 warp](DOS%20reconstructed/F250.3.warp.evidence.md)) | machine notation; the named binding depends on the runtime index | The marked mask replaces the random pick (ruling) |
 | Haste | CB:8088 (F313.D) | reconstructed | Sets `Combat_Effects` 0x0800 |
 | combat unit-enchantment writer (class 1/15) | CB:7522 (F272.3-source, P1.3) | reconstructed for Holy Weapon and the elemental records | Writes B. The MoM continuation rebuilds the target ([P1.1](DOS%20reconstructed/P1.1.evidence.md)) |
-| combat enchantments (Prayer, High Prayer, Black Prayer, Metal Fires, True Light, Darkness, Warp Reality, Mass Invisibility, Blur) | readers at UC:3425-3530, UC:3681-3730 and [MoM binary analysis](MoM%20binary%20analysis.md):1808-1830 | store and continuation not located (G2) | Interim: D2 |
+| combat enchantments (Prayer, High Prayer, Black Prayer, Metal Fires, True Light, Darkness, Warp Reality, Mass Invisibility, Blur) | readers at UC:3425-3530, UC:3681-3730 and [MoM binary analysis](MoM%20binary%20analysis.md):1808-1830 | store and continuation not located (G2) | Outside the support table until G2 (D2) |
 | Animate Dead, Raise Dead | — | not located (TASKS C05.b.D, C05.d.D) | Blocked |
 | attack routines | `BU_AttackTarget` CB:4208, `BU_ProcessAttack` CB:4624, `Battle_Unit_Defense_Special` CB:2828, `Combat_Effective_Resistance` CB:2572, `Battle_Unit_Attack_Immunities` CB:2648, `Battle_Unit_Attack_Magic_Realm` CB:2701, `BU_CauseFear` CB:2787, `Check_Wall_Of_Fire_Attack` CB:3066, `BU_ApplyDamage` CB:3296, `Battle_Unit_Heal` CB:3438 | reconstructed (R6.2*) | §2 |
 | hero routines | UC:1217, UC:1382, UC:1477, UC:3067 | reconstructed | Ported with the hero rows, last |
@@ -91,9 +91,10 @@ The example is a High Men Swordsmen with Holy Weapon, Lionheart, Prayer and Shat
    - `BU_Apply_Specials(P|I, M)` applies Lionheart: melee +3 and resist +3 (UC:869-882).
    - `BU_HitPoints` adds Lionheart's +3 hits from P (UC:1538-1539).
 
-   After the load, `Calc_Battlefield_Bonuses` runs, then `BU_Apply_Battlefield_Effects`. The
+   After the load, `Calc_Battlefield_Bonuses` runs, then each preparation pass runs
+   `Calc_Battlefield_Bonuses` and `BU_Construct` and `BU_Apply_Battlefield_Effects` per unit. The
    battlefield pass's Prayer block reads the unit's side slot (UC:3452-3462).
-3. Under D2, Prayer is a slot value set before step 2. Its store is G2.
+3. Prayer's store is G2: before the first action the slot is zero (D2).
 4. Shatter runs in three stages:
    - Admission (CB:1764-1776): the target must not be player 0's unit, and its race must be below 0x0F.
    - Its resistance roll is taken as failed (CLAUDE.md). The store sets `Combat_Effects |= 0x10` (CB:1791).
@@ -127,8 +128,11 @@ All modules are `data-scope="core"` plain scripts at the top level of `Calculato
   `unit_types` value the card states and ends at the final field. Tracing is off in the matrix,
   which runs the same functions. The `Gold_*`/`Grey_*` accumulators feed the card's
   bonus/penalty display.
-- **Request order.** The assumed order within immunities, buffs and debuffs moves from
-  `stats_manifests.js` (1.31: :134-168) into the request list before that file is deleted.
+- **Request order.** The assumed order within immunities, buffs and debuffs is the request list
+  (`DOS_REQUEST_ORDER`, `dos_translate.js`).
+- **`steps.js` stays, trimmed.** The kept combat readers run their attack-specific sequences on
+  its step runner and read its version scopes. What remains is that runner and those scopes; it
+  goes when the readers read the ported attack routines (F408).
 
 **Where combat resolution reads the records.** The port publishes each side's `_UNITS` row, its
 `BATTLE_UNIT` and the combat globals as they stand at the click. Combat resolution keeps its
@@ -193,7 +197,7 @@ D5 fixes when this happens.
 
 | Deleted | Detail |
 |---|---|
-| `Calculator/stats.js`, `stats_sequence.js`, `stats_manifests.js`, `stats_origins.js`, `stats_identity.js`, `steps.js`, `cast_execution.js`, `dos_stat_schedule.js` | The flat path, the whole-run selection, the qualification ledgers and the duplicate field sets with their copying code (e.g. `modern:nativeRecordProjection`, `projectDosNativeAbilityFields`). The special-unit table in `stats_identity.js` moves to the translator first |
+| `Calculator/stats.js`, `stats_sequence.js`, `stats_manifests.js`, `stats_origins.js`, `stats_identity.js`, `cast_execution.js`, `dos_stat_schedule.js`; `steps.js` down to the readers' step runner (§2) | The flat path, the whole-run selection, the qualification ledgers and the duplicate field sets with their copying code (e.g. `modern:nativeRecordProjection`, `projectDosNativeAbilityFields`). The card's unit identity and the special-unit table moved to `card_state.js` |
 | stat-writing code in combat modules | combat_abilities.js:719-1747; combat_effects.js:64-281; the stat writes in combat_phases.js:341-393 |
 | `card_state.js` derivation projection | `cardStateToDerivationInput` and its helpers. Card state, persistence, `presetToCardState` and the version-gating pass stay |
 | instruments | `tools/derivation_equivalence.js`, `derivation_equivalence_diff.js`, `bench_derive_unit_stats.js`, `ability_read_census.js` |
@@ -349,7 +353,7 @@ The drafts are in `PROPOSALS.md`, appended on 2026-09-24 under F390.
 | # | Decision | Recommendation |
 |---|---|---|
 | D1 | A marked unit enchantment whose spell can be cast overland is an overland cast into P, applied before the combat loads | yes |
-| D2 | Interim until G1 and G2 land: the combat loads with `Load_Battle_Unit` per unit, then `Calc_Battlefield_Bonuses`, then the battlefield pass per unit. Combat-enchantment controls write their slot before the load. This is a named deviation | yes |
+| D2 | The combat loads through the 1.31 combat-start schedule ([F399](DOS%20reconstructed/F399.combat-start.evidence.md), [F424](DOS%20reconstructed/F424.combat-entry.evidence.md)): the loader's `Load_Battle_Unit` per unit, `Calc_Battlefield_Bonuses` at 0x6B25A, the preparation pass, and with the attacker the player in `g_BD8C` the defender's non-input turn and a second pass before the click. Before the first action the combat enchantments are zero except `CE[1..3]`, so the pass's enchantment-gated branches do not run in passes 1 and 2. Until G2 lands the combat-enchantment controls are outside the support table; no interim slot write is made | resolved by F399 and F424-F426 for the load; G2 open |
 | D3 | DOS routines are ported once with the reconstruction's `BUILD` branches, rather than as one body per build | yes |
 | D4 | Each DOS request is admitted through the human (player 0) target screen, relative to the side the spell addresses | yes |
 | D5 | Delete-first cutover: the commit that deletes the old derivation also wires the port and carries a passing 1.31 slice. The alternative is to build beside the old code and delete at 1.31 parity, which keeps two paths for the duration | yes, delete-first |

@@ -1,25 +1,20 @@
 'use strict';
 
-// The headless half of F260.8's equivalence gate: every preset turned into a `deriveUnitStats`
-// input **in Node**, through `presetToCardState` -> `cardStateToDerivationInput` and nothing else.
+// The headless half of the preset equivalence gate: every preset turned into the engine port's
+// input **in Node** — each side's card state and the globals — through `presetToCardState` and
+// nothing else.
 //
-// The browser half is `tests/preset-equivalence-gate-f260.8.spec.js`, which walks the same corpus
-// in the same order through `applyPreset` and projects the card the page ends up holding. The two
-// are compared field by field. That comparison is the whole point of the item: F260.9 evaluates
-// the corpus in Node and F260.10 makes that evaluation the numeric authority, and neither may take
-// that authority until the Node path is known to state the same unit the page states.
+// The browser half is `tests/preset-equivalence-gate.spec.js`, which walks the same corpus in the
+// same order through `applyPreset` and reads back the card the page ends up holding. The two are
+// compared field by field, so the Node evaluation (`tools/preset_checks.js`) is known to state the
+// same click the page states. What the comparison sees is anything that differs between the two
+// realms: a core source that reaches a page-scope symbol, the fresh-page state Node has to model
+// rather than read, the TEST_TREE version map, and the roster the page reads through its own
+// cache.
 //
-// Why the comparison is not the one `tests/preset-applier-f260.6.spec.js` already makes: that spec
-// runs *both* paths inside the page, so it compares the pure applier against itself plus the
-// control writer. What it cannot see is anything that differs between the two **realms** — a core
-// source that reaches a page-scope symbol (the `modernAttackRecord` ReferenceError F260.1 found is
-// exactly this class), the fresh-page state Node has to model rather than read, the TEST_TREE
-// version map, and the roster the page reads through its own cache. Those are what this file
-// supplies and what the spec measures.
-//
-// Nothing here evaluates a preset: it builds derivation *inputs*. Equal inputs give equal numbers
-// by construction, and equal numbers can hide two wrong inputs that happen to derive the same, so
-// the input is what the gate compares.
+// Nothing here evaluates a preset: it builds the port's *input*. Equal inputs give equal numbers
+// by construction, and equal numbers can hide two wrong inputs that happen to resolve the same,
+// so the input is what the gate compares.
 
 const fs = require('fs');
 const path = require('path');
@@ -184,7 +179,7 @@ function syntheticFixtures(context) {
     }
     const versions = Object.keys(VERSION_DATA);
     for (const version of versions) {
-      const modern = cardStateIsModernVersion(version);
+      const modern = isModernVersion(version);
       for (const variant of variantList) {
         const abilitiesFor = side => {
           const values = {};
@@ -206,7 +201,7 @@ function syntheticFixtures(context) {
           // The attack sizes are kept small on purpose. These fixtures state every ability at
           // once, and the page applies them through applyPreset, which recalculates: with 8
           // figures, 40 hit points and 17-dice channels the whole synthetic leg does not finish.
-          // What the gate reads is the derivation *input*, so the size of the numbers is free —
+          // What the gate reads is the port's *input*, so the size of the numbers is free —
           // only that each field carries its own sequence of them is not.
           const small = seed => 1 + ((variant * 5 + seed * 3 + index * 7) % 5);
           const record = modern ? {
@@ -313,7 +308,7 @@ function runInContext(context, expression) {
 // loadout reset and the four fields no fixture restates, so a walk that restarted from the default
 // state for each fixture would compare a different sequence from the one the browser runs.
 //
-// Returns, per preset, the two derivation inputs as flattened JSON. Strings rather than objects
+// Returns, per preset, each side's port input as flattened JSON. Strings rather than objects
 // because the whole corpus is held at once and the spec compares chunk by chunk.
 // `base` is the card the walk starts from. The caller states it, because Node cannot read it: a
 // fresh page does **not** hold `presetDefaultCardState` — `resetCalculatorState` (`ui_state.js`)
@@ -363,10 +358,8 @@ function presetDerivationInputs({ names, fixtures, base, chain = true } = {}) {
         };
         cases[name] = {
           version: applied.version,
-          a: JSON.stringify(flattenFields(
-            cardStateToDerivationInput(applied.a, applied.globals))),
-          b: JSON.stringify(flattenFields(
-            cardStateToDerivationInput(applied.b, applied.globals))),
+          a: JSON.stringify(flattenFields({ state: applied.a, globals: applied.globals })),
+          b: JSON.stringify(flattenFields({ state: applied.b, globals: applied.globals })),
           state: JSON.stringify(flattenFields({
             a: applied.a, b: applied.b, globals: applied.globals })),
         };

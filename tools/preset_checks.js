@@ -9,39 +9,20 @@
 // it, are within 0.002 of the stated numbers. The evaluation both runners share lives in
 // `tools/preset_evaluation.js`.
 //
-// ## Why a Node script may do this now
+// ## Pending fixtures
 //
-// `tools/node_unit_checks.js` used to carry a standing prohibition: never reconstruct the
-// `applyPreset` -> `readUnitStats` -> `resolveCombat` path in Node, because a reconstruction skips
-// the DOM/calcKey layer and yields false failures. That prohibition was right, and it is not being
-// waived here — it has been **satisfied by construction**, by F260.1 to F260.8:
-//
-//   * There is no reconstruction left to get wrong. `presetToCardState` and
-//     `cardStateToDerivationInput` (`Calculator/card_state.js`, `data-scope="core"`) *are* the
-//     translation, and the page runs them too: `applyPreset` (`ui_state.js`) is
-//     `presetToCardState` plus a control writer, and `readUnitStats` (`ui_card.js`) is literally
-//     `deriveUnitStats(cardStateToDerivationInput(collectCardState(p), collectGlobals()))`. One
-//     translation, two callers — not two translations.
-//   * That the two callers really do build the same input is measured, not assumed:
-//     `tests/preset-equivalence-gate-f260.8.spec.js` compares the Node derivation input against
-//     the page's, field by field, for every fixture in the corpus.
-//
-// What this suite therefore still cannot speak for is what both realms share: a wrong rule *inside*
-// `card_state.js` moves both sides equally, so the gate's field comparison would not notice it —
-// the fixtures' own `expected` blocks are what stands against that, and they are authored
-// independently of the code. Which suite carries which claim is `TESTS.md`'s to state, section
-// *The preset corpus*; it is not restated here.
+// A fixture runs through `presetToCardState`, the engine port (`portResolveCards`) and
+// `resolveCombat`, the calls the page makes (`tools/preset_evaluation.js`). A fixture whose inputs
+// its version's support table does not cover is **pending**: listed and counted per version with
+// the inputs that kept it out, neither passed nor failed. Coverage shrinks only by an edit to a
+// support table (`Calculator/dos_translate.js`).
 //
 // ## Execution model
 //
 // Each preset is applied **independently**, over the applier's own starting card rather than over
 // the previous fixture's finished one, which is what lets the corpus be split across cores.
-// F260.8's report measured what that costs: 138 of the 1,161 fixtures end on a different card
-// state, every difference being `modernAttacks` on a custom side under a DOS version, which
-// `cardStateToDerivationInput` nulls off those versions — so **no difference reaches a derivation
-// input**. `tests/preset-equivalence-gate-f260.8.spec.js` test 2 is the standing guard on that and
-// fails naming the fixture and field if a fifth field ever becomes base-reachable. `--chained`
-// below re-runs the corpus the page's way, so the claim is re-checkable here in ~20 s.
+// `--chained` below re-runs the corpus the page's way, one fixture over the previous one's card,
+// and `--compare-chained` compares the two walks' numbers.
 //
 // Independent application also removes the ordering question grouping would otherwise raise: a
 // worker starts clean, every fixture starts from the same card and the declared start version, and
@@ -113,6 +94,20 @@ const SELF_FAIL_FIXTURE = {
 //     side actually compared, a fixture is `checked` when it compared anything, and the run halts
 //     if the corpus makes no comparison at all.
 function judge(name, preset, evaluated, error, readExpectation) {
+  if (evaluated && evaluated.pending) {
+    // The fixture's text is still read, so the corpus-shape guards in `report` see its block.
+    const stated = preset && preset.expected ? readExpectation(name, preset) : null;
+    return {
+      name, pass: true, checked: false, pending: evaluated.pending,
+      version: evaluated.state.version, comparisons: 0,
+      comparedA: !!(stated && stated.comparedA), comparedB: !!(stated && stated.comparedB),
+      hasExpectedBlock: Boolean(preset && preset.expected),
+      categoryComparisons: 0,
+      categoryStated: stated ? stated.categoryStated : 0,
+      categoryStatedFields: stated ? stated.categoryStatedFields : [],
+      categoryFailures: [],
+    };
+  }
   if (error) {
     return {
       name, pass: false, checked: true, comparedA: false, comparedB: false, comparisons: 0, error,
@@ -656,7 +651,8 @@ function report(names, results, timings, options, elapsedMs, workerCount, wholeC
   });
 
   const checked = ordered.filter(result => result.checked);
-  const unchecked = ordered.filter(result => !result.checked);
+  const pending = ordered.filter(result => result.pending);
+  const unchecked = ordered.filter(result => !result.checked && !result.pending);
   // Every result, not only the `checked` ones. `checked` means "this fixture compared a total", and
   // a fixture can compare no total and still make — and fail — sixteen category comparisons. The
   // first version filtered failures by `checked`, so an `expected: {}` block was enough to make a
@@ -776,9 +772,29 @@ function report(names, results, timings, options, elapsedMs, workerCount, wholeC
       + `but not checked: ${unchecked.map(result => result.name).join(', ')}`);
   }
 
+  // The pending count and inputs per version: which fixtures the port does not execute yet, and
+  // how many of them each unsupported input keeps out.
+  const pendingByVersion = {};
+  for (const result of pending) {
+    const entry = pendingByVersion[result.version]
+      || (pendingByVersion[result.version] = { fixtures: 0, inputs: {} });
+    entry.fixtures += 1;
+    for (const input of result.pending) entry.inputs[input] = (entry.inputs[input] || 0) + 1;
+  }
+  const pendingCounts = Object.fromEntries(Object.entries(pendingByVersion)
+    .map(([version, entry]) => [version, entry.fixtures]));
+  if (pending.length) {
+    for (const [version, entry] of Object.entries(pendingByVersion)) {
+      const inputs = Object.entries(entry.inputs).sort((x, y) => y[1] - x[1])
+        .map(([input, count]) => `${count} ${input}`);
+      console.error(`${version}: ${entry.fixtures} pending; inputs: ${inputs.join('; ')}`);
+    }
+  }
+
   const summary = {
     allPassed,
     total: checked.length,
+    pending: pendingCounts,
     comparisons,
     categoryComparisons,
     categoryStated,
@@ -801,8 +817,8 @@ function report(names, results, timings, options, elapsedMs, workerCount, wholeC
     console.log(JSON.stringify(summary));
   } else {
     console.log(JSON.stringify({
-      allPassed, total: summary.total, comparisons, categoryComparisons, categoryStated,
-      evaluated: summary.evaluated, elapsedMs, mode: summary.mode, failures: summary.failures,
+      allPassed, total: summary.total, pending: pendingCounts, comparisons, categoryComparisons,
+      categoryStated, evaluated: summary.evaluated, elapsedMs, mode: summary.mode, failures: summary.failures,
     }));
   }
   if (!allPassed) {

@@ -21,7 +21,7 @@ definePresets({
 
   // Qualified elemental cast execution; authored means, generated spread snapshots.
   elementalCastmom131Resist: {
-    desc: 'F272.3 qualified elemental cast: Resist, 3 eligible defense dice. Source: Reference docs/F272.3.elemental-casts.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(3,0.3),0)] = 2.161144. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
+    desc: 'F272.3 qualified elemental cast: Resist, 3 eligible defense dice. Source: Reference docs/DOS reconstructed/F272.3-source.evidence.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(3,0.3),0)] = 2.161144. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
     version: 'mom_1.31',
     a: { race: 'Barbarian', rtbType: 'magic_n', rtb: 10, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { resistElements: true } },
@@ -29,7 +29,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.161, sdDmgToB: 1.545 },
   },
   elementalCastmom131Armor: {
-    desc: 'F272.3 qualified elemental cast: Armor, 10 eligible defense dice. Source: Reference docs/F272.3.elemental-casts.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(10,0.3),0)] = 0.803354. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
+    desc: 'F272.3 qualified elemental cast: Armor, 10 eligible defense dice. Source: Reference docs/DOS reconstructed/F272.3-source.evidence.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(10,0.3),0)] = 0.803354. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
     version: 'mom_1.31',
     a: { race: 'Barbarian', rtbType: 'magic_n', rtb: 10, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { elementalArmor: true } },
@@ -37,7 +37,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.803, sdDmgToB: 1.206 },
   },
   elementalCastmom131Both: {
-    desc: 'F272.3 qualified elemental cast: Both, 10 eligible defense dice. Source: Reference docs/F272.3.elemental-casts.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(10,0.3),0)] = 0.803354. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
+    desc: 'F272.3 qualified elemental cast: Both, 10 eligible defense dice. Source: Reference docs/DOS reconstructed/F272.3-source.evidence.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(10,0.3),0)] = 0.803354. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
     version: 'mom_1.31',
     a: { race: 'Barbarian', rtbType: 'magic_n', rtb: 10, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { resistElements: true, elementalArmor: true } },
@@ -45,7 +45,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.803, sdDmgToB: 1.206 },
   },
   elementalCastcp160Resist: {
-    desc: 'F272.3 qualified elemental cast: Resist, 3 eligible defense dice. Source: Reference docs/F272.3.elemental-casts.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(3,0.3),0)] = 2.161144. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
+    desc: 'F272.3 qualified elemental cast: Resist, 3 eligible defense dice. Source: Reference docs/DOS reconstructed/F272.3-source.evidence.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(3,0.3),0)] = 2.161144. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
     version: 'mom_cp_1.60.00',
     a: { race: 'Barbarian', rtbType: 'magic_n', rtb: 10, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { resistElements: true } },
@@ -53,7 +53,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.161, sdDmgToB: 1.545 },
   },
   elementalCastcp160Armor: {
-    desc: 'F272.3 qualified elemental cast: Armor, 10 eligible defense dice. Source: Reference docs/F272.3.elemental-casts.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(10,0.3),0)] = 0.803354. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
+    desc: 'F272.3 qualified elemental cast: Armor, 10 eligible defense dice. Source: Reference docs/DOS reconstructed/F272.3-source.evidence.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(10,0.3),0)] = 0.803354. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
     version: 'mom_cp_1.60.00',
     a: { race: 'Barbarian', rtbType: 'magic_n', rtb: 10, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { elementalArmor: true } },
@@ -61,7 +61,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.803, sdDmgToB: 1.206 },
   },
   elementalCastcp160Both: {
-    desc: 'F272.3 qualified elemental cast: Both, 10 eligible defense dice. Source: Reference docs/F272.3.elemental-casts.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(10,0.3),0)] = 0.803354. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
+    desc: 'F272.3 qualified elemental cast: Both, 10 eligible defense dice. Source: Reference docs/DOS reconstructed/F272.3-source.evidence.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(10,0.3),0)] = 0.803354. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
     version: 'mom_cp_1.60.00',
     a: { race: 'Barbarian', rtbType: 'magic_n', rtb: 10, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { resistElements: true, elementalArmor: true } },
@@ -69,7 +69,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.803, sdDmgToB: 1.206 },
   },
   elementalCastcom1Resist: {
-    desc: 'F272.3 qualified Resist cast on Boars (source roster defense 5, HP 5). Eligible defense 9; four attack dice cannot cross the first figure HP. Source: Reference docs/F272.3.elemental-casts.md. Independent E[max(Binomial(4,0.3)-Binomial(9,0.3),0)] = 0.143582.',
+    desc: 'F272.3 qualified Resist cast on Boars (source roster defense 5, HP 5). Eligible defense 9; four attack dice cannot cross the first figure HP. Source: Reference docs/DOS reconstructed/F272.3-source.evidence.md. Independent E[max(Binomial(4,0.3)-Binomial(9,0.3),0)] = 0.143582.',
     version: 'com_6.08',
     bUnitName: 'Boars',
     a: { race: 'Barbarian', rtbType: 'magic_n', rtb: 4, hp: 30 },
@@ -78,7 +78,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.144, sdDmgToB: 0.449 },
   },
   elementalCastcom1Armor: {
-    desc: 'F272.3 qualified Armor cast on Boars (source roster defense 5, HP 5). Eligible defense 17; four attack dice cannot cross the first figure HP. Source: Reference docs/F272.3.elemental-casts.md. Independent E[max(Binomial(4,0.3)-Binomial(17,0.3),0)] = 0.016594.',
+    desc: 'F272.3 qualified Armor cast on Boars (source roster defense 5, HP 5). Eligible defense 17; four attack dice cannot cross the first figure HP. Source: Reference docs/DOS reconstructed/F272.3-source.evidence.md. Independent E[max(Binomial(4,0.3)-Binomial(17,0.3),0)] = 0.016594.',
     version: 'com_6.08',
     bUnitName: 'Boars',
     a: { race: 'Barbarian', rtbType: 'magic_n', rtb: 4, hp: 30 },
@@ -87,7 +87,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.017, sdDmgToB: 0.152 },
   },
   elementalCastcom1Both: {
-    desc: 'F272.3 qualified Both cast on Boars (source roster defense 5, HP 5). Eligible defense 21; four attack dice cannot cross the first figure HP. Source: Reference docs/F272.3.elemental-casts.md. Independent E[max(Binomial(4,0.3)-Binomial(21,0.3),0)] = 0.005334.',
+    desc: 'F272.3 qualified Both cast on Boars (source roster defense 5, HP 5). Eligible defense 21; four attack dice cannot cross the first figure HP. Source: Reference docs/DOS reconstructed/F272.3-source.evidence.md. Independent E[max(Binomial(4,0.3)-Binomial(21,0.3),0)] = 0.005334.',
     version: 'com_6.08',
     bUnitName: 'Boars',
     a: { race: 'Barbarian', rtbType: 'magic_n', rtb: 4, hp: 30 },
@@ -96,7 +96,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.005, sdDmgToB: 0.085 },
   },
   elementalCastcom2Resist: {
-    desc: 'F272.3 qualified elemental cast: Resist, 4 eligible defense dice. Source: Reference docs/F272.3.elemental-casts.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(4,0.3),0)] = 1.910770. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
+    desc: 'F272.3 qualified elemental cast: Resist, 4 eligible defense dice. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(4,0.3),0)] = 1.910770. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
     version: 'com2_1.05.11',
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength: 10, type: 'magic' } }, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { resistElements: true } },
@@ -104,7 +104,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.911, sdDmgToB: 1.536 },
   },
   elementalCastcom2Armor: {
-    desc: 'F272.3 qualified elemental cast: Armor, 12 eligible defense dice. Source: Reference docs/F272.3.elemental-casts.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(12,0.3),0)] = 0.576814. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
+    desc: 'F272.3 qualified elemental cast: Armor, 12 eligible defense dice. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(12,0.3),0)] = 0.576814. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
     version: 'com2_1.05.11',
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength: 10, type: 'magic' } }, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { elementalArmor: true } },
@@ -112,7 +112,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.577, sdDmgToB: 1.050 },
   },
   elementalCastcom2Both: {
-    desc: 'F272.3 qualified elemental cast: Both, 16 eligible defense dice. Source: Reference docs/F272.3.elemental-casts.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(16,0.3),0)] = 0.282114. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
+    desc: 'F272.3 qualified elemental cast: Both, 16 eligible defense dice. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(16,0.3),0)] = 0.282114. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
     version: 'com2_1.05.11',
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength: 10, type: 'magic' } }, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { resistElements: true, elementalArmor: true } },
@@ -120,7 +120,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.282, sdDmgToB: 0.752 },
   },
   elementalCastwarlordResist: {
-    desc: 'F272.3 qualified elemental cast: Resist, 4 eligible defense dice. Source: Reference docs/F272.3.elemental-casts.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(4,0.3),0)] = 1.910770. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
+    desc: 'F272.3 qualified elemental cast: Resist, 4 eligible defense dice. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(4,0.3),0)] = 1.910770. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
     version: 'com2_warlord_1.5.12.9',
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength: 10, type: 'magic' } }, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { resistElements: true } },
@@ -128,7 +128,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.911, sdDmgToB: 1.536 },
   },
   elementalCastwarlordArmor: {
-    desc: 'F272.3 qualified elemental cast: Armor, 12 eligible defense dice. Source: Reference docs/F272.3.elemental-casts.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(12,0.3),0)] = 0.576814. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
+    desc: 'F272.3 qualified elemental cast: Armor, 12 eligible defense dice. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(12,0.3),0)] = 0.576814. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
     version: 'com2_warlord_1.5.12.9',
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength: 10, type: 'magic' } }, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { elementalArmor: true } },
@@ -136,7 +136,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.577, sdDmgToB: 1.050 },
   },
   elementalCastwarlordBoth: {
-    desc: 'F272.3 qualified elemental cast: Both, 16 eligible defense dice. Source: Reference docs/F272.3.elemental-casts.md. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(16,0.3),0)] = 0.282114. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
+    desc: 'F272.3 qualified elemental cast: Both, 16 eligible defense dice. Independent arithmetic E[max(Binomial(10,0.3)-Binomial(16,0.3),0)] = 0.282114. Friendly Fantastic target bypasses the Holy Weapon kind gate.',
     version: 'com2_warlord_1.5.12.9',
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength: 10, type: 'magic' } }, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { resistElements: true, elementalArmor: true } },

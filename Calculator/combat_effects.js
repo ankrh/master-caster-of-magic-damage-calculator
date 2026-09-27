@@ -53,146 +53,6 @@ function getBlurChance(defAbilities, atkAbilities, version, modernTacticalDefend
   return blurChance;
 }
 
-// Apply immunities granted by the Undead / Animate Dead state.
-// MoM 1.31 grants only Death Immunity; CP 1.60 grants all four immunities.
-// CoM 1, CoM2, and Warlord grant Death, Cold, and Illusion Immunity, but not Poison.
-// MoM grants these off a *race* test rather than the undead flag, which is also how Black
-// Channels inherits them there: `Reference docs/MoM binary analysis.md`, *Undead immunities
-// are a race gate in MoM, a mutation gate in CoM 1*.
-// STAT-FORMULA[undeadImmunityDerivation]
-// PROVENANCE[undeadImmunityDerivation]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:9:b0b100600e12a7776e6f6705 | Reference docs/DOS reconstructed/unitcalc.c@span:7:4f777961fd94cbdfe370ee1c | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:12:f913c873848cd66c2e8a77bf
-function applyUndeadImmunities(unit, version) {
-  if (!hasAbil(unit.abilities, 'undead') && !hasAbil(unit.abilities, 'animated')) return unit;
-  const extra = { deathImmunity: true };
-  if (!isMoM131Version(version)) {
-    extra.illusionImmunity = true;
-    extra.coldImmunity = true;
-  }
-  // Poison Immunity from the Undead status: MoM (post-1.31) grants it (base design,
-  // restored by the post-1.31 fix). CoM removed it in v5.45 as a balance change
-  // ("undead gain Death, Cold and Illusion immunity, but not Poison"), and CoM2 and
-  // Warlord inherit the removal. So the undead *status* grants Poison only in MoM;
-  // units that carry Poison Immunity as an explicit unit ability keep it regardless.
-  if (isMoMCPVersion(version)) {
-    extra.poisonImmunity = true;
-  }
-  return Object.assign({}, unit, {
-    abilities: Object.assign({}, unit.abilities, extra),
-  });
-}
-
-// STAT-FORMULA[animatedEffectDerivation]
-// PROVENANCE[animatedEffectDerivation]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:16:ae07dbabe0a67cb84ddd5b15 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:25:808c1e69f457f734b2c8e8a8
-function applyAnimatedEffects(unit, version) {
-  if (!hasAbil(unit.abilities, 'animated')) return unit;
-  const isCoMPlus = isCoMPlusVersion(version);
-  if (!isCoMPlus) return unit;
-  return Object.assign({}, unit, {
-    abilities: Object.assign({}, unit.abilities, { weaponImmunity: true }),
-  });
-}
-
-// Apply immunities from Black Channels.
-// In both supported MoM builds it grants Cold, Illusion, Poison, and Death Immunity
-// (unlike the Undead attribute, which grants only Death Immunity in v1.31).
-// STAT-FORMULA[blackChannelsEffectDerivation]
-// PROVENANCE[blackChannelsEffectDerivation]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/unitcalc.c@span:20:d70b30ff5120b7a9057ab7e3 | Reference docs/DOS reconstructed/unitcalc.c@span:7:641fa01e4a1f0fb71d4d0402
-function applyBlackChannelsEffects(unit, version) {
-  // Bit 0x00000010 is Black Channels in MoM and Animated in CoM 1, so the immunity grant exists
-  // in the two MoM builds only (`COMBAT_VERSION_SCOPES`, `steps.js`). Without the gate a hidden
-  // Black Channels control granted Cold/Illusion/Poison/Death Immunity in all three CoM engines.
-  if (!combatEffectInVersion('resolution:blackChannelsEffectDerivation', version)) return unit;
-  if (!hasAbil(unit.abilities, 'blackChannels')) return unit;
-  const extra = {
-    coldImmunity: true,
-    illusionImmunity: true,
-    poisonImmunity: true,
-    deathImmunity: true,
-  };
-  return Object.assign({}, unit, {
-    abilities: Object.assign({}, unit.abilities, extra),
-  });
-}
-
-// Warlord Rebuild (Arcane unit enchantment): the unit gains Death Immunity, Illusion Immunity
-// and Armor Piercing, and a non-hero also becomes Mechanical. Stat bonuses are
-// applied by getAbilityStatSteps.
-// The Mechanical flag is the one write the two branches do not share: `SETSTAT(TU,SCustomAttribute,1,1)`
-// (OLSpell.CAS!NOTMARKOFCONQUEROR!+8 "SETSTAT(TU,SCustomAttribute,1,1);") is inside `IF (ISHERO(TU)=0)` and writes the permanent record, while the hero
-// branch's `SETSTAT(U,SCustomAttribute,0,1)` (UnitCalcPre.CAS!NOHEROAUGMENT!+5 "SETSTAT(U,SCustomAttribute,0,1);") writes the calculated record,
-// which no script line reads for value 1 (F217.3). The other three are written by both branches
-// (OLSpell.CAS!NOTMARKOFCONQUEROR!+11..+13 "SETSTAT(TU,AFArmorPiercing,1,1,1);" "SETSTAT(TU,ADeathImmunity,1,1);", UnitCalcPre.CAS!NOHEROAUGMENT!+8..+10 "SETSTAT(U,AFArmorPiercing,0,1,1);" "SETSTAT(U,ADeathImmunity,0,1);") and are ungated here.
-// STAT-FORMULA[rebuildEffectDerivation]
-// PROVENANCE[rebuildEffectDerivation]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/OLSpell.CAS@span:14:4bf7fbd36a952469a8d78b9b | Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:8:ff5769532c07ec8df9389ec0
-function applyRebuildEffects(unit, version) {
-  if (!isWarlordVersion(version) || !hasAbil(unit.abilities, 'rebuild')) return unit;
-  // C12.M: a native (cast-mode) unit already carries the package — OLSpell's permanent writes
-  // (`rebuild:script:*`, `cast_execution.js`) are on the record it publishes. This combat-time
-  // re-derivation is the temporary flat path's alone; F279.5 removes it.
-  if (unit.modernRiderRecords) return unit;
-  const isHero = !!(unit.isHero || unit.unitType === 'hero');
-  return Object.assign({}, unit, {
-    abilities: Object.assign({}, unit.abilities, {
-      ...(isHero ? {} : { mechanical: true }),
-      deathImmunity: true,
-      illusionImmunity: true,
-      armorPiercing: true,
-    }),
-  });
-}
-
-// CoM/CoM2: Blood Lust grants the undead state; the realm write is the ordered identity step
-// `c:bloodLust`. Warlord: Bloodlust no longer turns the unit undead
-// (only doubled melee vs normals/heroes is retained), so this becomes a no-op.
-// STAT-FORMULA[bloodLustAbilityDerivation]
-// PROVENANCE[bloodLustAbilityDerivation]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/unitcalc.c@span:12:4291d05361823ad272e4e04f | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:10:e894ef880a35e8ad7d3f714b | Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:8:32ea534d834bbcec63f4826a
-function applyBloodLustEffects(unit, version) {
-  // Bit 0x00000004 is Berserk in MoM and Blood Lust from CoM 1 on, so the undead grant does not
-  // exist in either MoM build (`COMBAT_VERSION_SCOPES`, `steps.js`). Without the gate a hidden
-  // Blood Lust control made a MoM unit undead, and with it Death-immune.
-  if (!combatEffectInVersion('resolution:bloodLustAbilityDerivation', version)) return unit;
-  if (!hasAbil(unit.abilities, 'bloodLust')) return unit;
-  if (isWarlordVersion(version)) return unit;
-  return Object.assign({}, unit, {
-    abilities: Object.assign({}, unit.abilities, { undead: true }),
-  });
-}
-
-// Warlord Vampirism (Death very rare unit enchantment): unit becomes undead. Immunities follow
-// from the granted `undead` flag via applyUndeadImmunities. The thrown/breath -> melee strength
-// transfer, Create Undead and Blood Sucker are written at their UnitCalc positions in
-// stats_sequence.js. C06.M.d: a native (cast-mode) unit publishes Undead from the permanent
-// EncUndead OLSpell and late UnitCalc stored, so this combat-time grant is the temporary flat
-// path's alone; F279.5 removes it.
-// STAT-FORMULA[vampirismAbilityDerivation]
-// PROVENANCE[vampirismAbilityDerivation]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/UnitCalc.CAS@span:13:6359ba6a575e608e160b3466
-function applyVampirismEffects(unit, version) {
-  if (!isWarlordVersion(version) || !hasAbil(unit.abilities, 'vampirism')) return unit;
-  if (unit.modernRiderRecords) return unit;
-  return Object.assign({}, unit, {
-    abilities: Object.assign({}, unit.abilities, { undead: true }),
-  });
-}
-
-// Warlord Revenant (Death uncommon unit enchantment): unit becomes undead and gains
-// melee Death Touch 0. Immunities follow from the
-// granted `undead` flag via applyUndeadImmunities. Death Touch fires per attacking
-// figure on melee and Thrown. Regeneration has no bearing on single-combat damage.
-// STAT-FORMULA[revenantAbilityDerivation]
-// PROVENANCE[revenantAbilityDerivation]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Script source/Warlord 1.5.12.9/COSpell.CAS@span:3:6d47f9da2fa86fd972f40ae4 | Reference docs/Script source/Warlord 1.5.12.9/UnitCalcPre.CAS@span:7:76f065dbf8571714ba992fd1
-function applyRevenantEffects(unit, version) {
-  if (!isWarlordVersion(version) || !hasAbil(unit.abilities, 'revenant')) return unit;
-  // C06.M.c: a native (cast-mode) unit already carries the package — `b:revenant:deathTouch` on
-  // its AttackFlagsT records and Undead published from the permanent EncUndead COSpell stored.
-  // This combat-time re-derivation is the temporary flat path's alone; F279.5 removes it.
-  if (unit.modernRiderRecords) return unit;
-  return Object.assign({}, unit, {
-    // UnitCalcPre.CAS writes the touch value unconditionally, so Revenant replaces
-    // an intrinsic stronger Death Touch rather than preserving it.
-    abilities: Object.assign({}, unit.abilities, { undead: true, deathTouch: 0 }),
-  });
-}
-
 // The touch-rider vocabulary, and each rider's engine-version scope. Both facts live in one
 // table because a rider the calculator can place is a rider some engine must have: adding a key
 // without stating where it exists is what let Dispel Evil — a MoM rider — fire in CoM 1, CoM2 and
@@ -226,60 +86,6 @@ function touchKeyInVersion(key, version) {
   return id === null || combatEffectInVersion(id, version);
 }
 
-const WARLORD_RELOCATED_TOUCH_KEYS = ['stoningTouch', 'deathTouch'];
-function applyWarlordTouchFlagPlacement(unit, version) {
-  if (!isWarlordVersion(version)) return unit;
-  const records = { global: {}, melee: {}, ranged: {} };
-  for (const key of PLACED_TOUCH_KEYS) {
-    if (!touchKeyInVersion(key, version)) continue;
-    if (abilDefined(unit.abilities, key)) records.global[key] = unit.abilities[key];
-  }
-
-  // C06.M.c: a native (cast-mode) unit brings its finished channel records. Region-b writes such
-  // as `b:revenant:deathTouch` land there, so they seed the placement the arms below continue.
-  const native = unit.modernRiderRecords;
-  if (native) {
-    for (const key of PLACED_TOUCH_KEYS) {
-      const fields = MODERN_NATIVE_RIDER_FIELDS[key];
-      if (!fields || !touchKeyInVersion(key, version)) continue;
-      for (const channel of ['melee', 'ranged']) {
-        if (native[channel][fields[0]]) records[channel][key] = native[channel][fields[1]];
-      }
-    }
-  }
-
-  // UnitCalcPre.CAS writes Death Touch 0 to melee and clears the general/ranged
-  // copies. This intentionally overwrites any stronger intrinsic Death Touch. A native unit
-  // already carries that write on its records (above); this arm is the flat path's (F279.5).
-  if (!native && hasAbil(unit.abilities, 'revenant')) {
-    delete records.global.deathTouch;
-    delete records.ranged.deathTouch;
-    records.melee.deathTouch = 0;
-  }
-
-  // UnitCalc.CAS saves each existing general touch value, clears general/ranged,
-  // and writes the saved value to melee. Thrown shares melee flags in ApplyAttack.
-  if (hasAbil(unit.abilities, 'focusMagic')) {
-    for (const key of WARLORD_RELOCATED_TOUCH_KEYS) {
-      if (records.global[key] == null) continue;
-      const value = records.global[key];
-      delete records.global[key];
-      delete records.ranged[key];
-      records.melee[key] = value;
-    }
-  }
-
-  // Energy Cannon's UnitCalc.CAS write targets attack record 3, not the general
-  // record. Preserve any independent general Destruction while routing this derived
-  // modifier only to conventional ranged ApplyAttack calls.
-  if (hasAbil(unit.abilities, 'energyCannon')
-      && abilDefined(unit.abilities, 'energyCannonDestruction')) {
-    records.ranged.destruction = unit.abilities.energyCannonDestruction;
-  }
-
-  return Object.assign({}, unit, { touchFlagRecords: records });
-}
-
 // PROVENANCE[bloodLustMeleeAttack]: VERIFIED versions=com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/combat.c@span:7:28677485bcd26d6205a27127 | Reference docs/Caster binary/Combat.ApplyAttack.pas@span:4:ac0c26ac4b856f2574b214d5
 // STAT-FORMULA[bloodLustMeleeAttack]
 function bloodLustMeleeAttack(atkUnit, defUnit, attackStrength = atkUnit.atk) {
@@ -298,7 +104,7 @@ function bloodLustMeleeAttack(atkUnit, defUnit, attackStrength = atkUnit.atk) {
 }
 
 // --- Attack-specific stat sequences (Caster.exe: CoM2 and Warlord) ---
-// These use the same step type and runner as derivation, but on a scratch copy which
+// These run on the step runner in `steps.js`, on a scratch copy which
 // is discarded after one incoming attack. They therefore never change the displayed
 // stat block. Order follows @Units@GetEffectiveResistance and
 // @Units@EffectiveDefense; see CoM2 binary analysis, "Resolution-time modifiers".
@@ -1142,10 +948,9 @@ function dosDefenseForAttack(target, attacker, version, attackType,
   const isCoM1 = isCoM1Version(version);
   const aArmorPiercing = hasAbil(attacker.abilities, 'armorPiercing');
   const aIllusion = hasAbil(attacker.abilities, 'illusion');
-  // Spirit Link is Warlord's alone (`PROVENANCE[spiritLink]`, `stats_identity.js`), and every
-  // `com2*` version leaves this function by `computeDefenseProfile`'s first branch, so no
-  // Spirit Link term belongs here. Warlord strips the fantastic targeting status in the
-  // `d:spiritLink` step, before resolution sees the unit at all.
+  // Spirit Link is Warlord's alone, and every `com2*` version leaves this function by
+  // `computeDefenseProfile`'s first branch, so no Spirit Link term belongs here. Warlord strips
+  // the fantastic targeting status in its recalculation, before resolution sees the unit at all.
   const aIsDC = attacker.unitType === 'fantastic_death' || attacker.unitType === 'fantastic_chaos';
   // The gaze's own realm, not the attacker's unit type, is what the defence specials key off.
   const aGazeRealm = gazeRealm(attacker.abilities);
@@ -1286,8 +1091,7 @@ function computeDefenseProfile(target, attacker, version, chains = null) {
     ? target.cityWallBonus : 0;
   // The bonus is applied after the sequence has run rather than by a step of it, so the chain
   // takes it as its own final transform. One expression produces both the returned figure and
-  // the chain's last line, so the two cannot come to disagree — the same shape
-  // `appendProjectedTraceEntry` already serves for the displayed Vertigo penalty (`stats.js`).
+  // the chain's last line, so the two cannot come to disagree.
   // Caster.exe reaches the same total through `extradef` inside its seed, which is why only the
   // DOS chains need this. Immolation is deliberately absent: the spell path never adds it.
   //
@@ -1296,7 +1100,6 @@ function computeDefenseProfile(target, attacker, version, chains = null) {
   // operations, as "Behind City Walls (Damaged): Add Defense +3 (+1)". The DOS builds' other city
   // defense term, in `Calc_Battlefield_Bonuses`, is the **strategic-combat** siege bonus
   // (Insecticide IW084) and is out of scope; it does not stack onto this one in a tactical attack.
-  // The `card:CityWalls` comment in `cast_execution.js` is that finding's single home.
   const walled = (value, key) => {
     const total = value + cityWallBonus;
     const record = chains && chains[key];

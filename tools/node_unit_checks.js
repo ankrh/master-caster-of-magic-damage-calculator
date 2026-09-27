@@ -1,26 +1,10 @@
-// Scope: asserts on deriveUnitStats and engine/combat HELPERS in isolation
-// (stat derivation, buildToBlockContext, phase builders). Run: node tools/node_unit_checks.js
+// Scope: asserts on the engine port's records and translation, and on the combat helpers in
+// isolation (phase builders, the attack-specific steps, the To-Block context).
+// Run: node tools/node_unit_checks.js
 //
-// This file still does not evaluate PRESETS, and the caution that kept it that way is worth
-// keeping in the form that is now true. What it used to say was: never reconstruct the
-// applyPreset → readUnitStats → resolveCombat path in any Node script, because a reconstruction
-// skips the DOM/calcKey layer and yields false failures. That was right, and the prohibition has
-// not been waived — it has been satisfied by construction (F260.1–F260.8). There is no longer a
-// path to reconstruct: `presetToCardState` and `cardStateToDerivationInput`
-// (`Calculator/card_state.js`, data-scope="core") are the one translation, and the page runs the
-// same two functions — `applyPreset` is `presetToCardState` plus a control writer, `readUnitStats`
-// is `deriveUnitStats(cardStateToDerivationInput(collectCardState(p), collectGlobals()))`. That
-// the two callers build the same derivation input is measured over the whole corpus by
-// `tests/preset-equivalence-gate-f260.8.spec.js`.
-//
-// So a Node script may evaluate a preset — through those functions and no other way.
-// `tools/preset_checks.js` is the one that evaluates a preset (F260.9). Reconstructing the
-// translation a second time, here or anywhere, is still prohibited, and so is reading the card off
-// anything but a card state.
-//
-// Which suite carries which claim over the corpus is `TESTS.md`'s to say, and asking there rather
-// than restating it here is deliberate: the claim used to have five homes in the code and drifted
-// (F260.10).
+// It does not evaluate PRESETS: `tools/preset_checks.js` does, through the same calls the page
+// makes (`presetToCardState`, `portResolveCards`, `resolveCombat`). Which suite carries which
+// claim over the corpus is `TESTS.md`'s to say.
 //
 // The suites themselves live one per check family in tools/unit_checks/; this entry point owns
 // the manifest checks, the shared calculator context, and the run order.
@@ -35,35 +19,21 @@ const {
 const {
   assert, assertEqual, assertionTotal, assertSameKeyList, evalInContext,
 } = require('./unit_checks/assertions');
-const { runAbilityInputChecks } = require('./unit_checks/ability_inputs');
-const { runIdentityChecks } = require('./unit_checks/identity');
-const {
-  runCrossBoundaryIdentityReadChecks, runLandedCorrectionChecks,
-} = require('./unit_checks/identity_record_choice');
-const {
-  runDeriveUnitStatsChecks, runRangeLevelF33F56Checks,
-} = require('./unit_checks/derive_unit_stats');
-const { runToBlockChecks, runDerivationStageChecks } = require('./unit_checks/derivation_stages');
-const { runWarlordUnitAbilityChecks } = require('./unit_checks/warlord_abilities');
 const {
   runPhaseChecks, runRiderHistogramChecks, runRiderChainChecks, runModernRidersF25Checks,
   runHasteGazeFearF30F31Checks, runLifeStealHealingChecks,
 } = require('./unit_checks/phases');
 const {
-  runStatStepChecks, runModifierTraceChecks, runChannelAttributionChecks,
-  runSourceOrderF20Checks,
-} = require('./unit_checks/step_traces');
-const {
   runResolutionStepChecks, runModernWeaponImmunityMappingChecks, runDefenseCapBlessF32F34Checks,
+  runRangeLevelF33F56Checks,
 } = require('./unit_checks/resolution_steps');
 const {
-  runF19Checks, runF23Checks, runF50F51F53Checks, runR9G1eChecks, runF259Checks,
+  runF23Checks, runR9G1eChecks,
   runPriorityPrerequisitesChecks,
 } = require('./unit_checks/backlog_checks');
-const { runCanonicalVersionScopeChecks } = require('./unit_checks/version_scope');
 const { runHiddenControlGatingChecks } = require('./unit_checks/hidden_control_gating');
-const { runAbilityOriginChecks } = require('./unit_checks/ability_origins');
 const { runCardStateProjectionChecks } = require('./unit_checks/card_state_projection');
+const { runEngineRecordChecks } = require('./unit_checks/engine_records');
 const { runVersionGateDivergenceChecks } = require('./unit_checks/version_gating');
 const { runPresetApplierChecks } = require('./unit_checks/preset_applier');
 const { runPhaseOrderF29Checks } = require('./unit_checks/phase_order_f29');
@@ -94,7 +64,6 @@ const MIGRATED_SUITES = {
   // `regression` suite whose only command is `node tools/node_unit_checks.js` has had its anchor
   // absorbed into the `scaffolding`-tagged `node-unit-checks` entry (F268.1's finding), and that
   // is a loss whether or not the claim keeps a file.
-  'source-order-f20': runSourceOrderF20Checks,
   'modern-gaze-riders-f25': runModernRidersF25Checks,
   'range-level-f33-f56': runRangeLevelF33F56Checks,
   'defense-cap-bless-f32-f34': runDefenseCapBlessF32F34Checks,
@@ -145,7 +114,6 @@ function runPresetGroupingChecks() {
     }
   };
   collect(evalInContext(context, 'TEST_TREE'));
-  runLandedCorrectionChecks(presetKeys, treeKeys);
   const ungrouped = [...presetKeys].filter(key => !treeKeys.has(key)).sort();
   const orphaned = [...treeKeys].filter(key => !presetKeys.has(key)).sort();
   assert(ungrouped.length === 0 && orphaned.length === 0,
@@ -202,41 +170,24 @@ function main() {
     return;
   }
   runSourceManifestChecks();
-  // The manifest's other half: what the *worker* can see. This one runs its executed half in a
-  // child process, so it is placed with the manifest checks rather than among the suites that
-  // share `ctx`.
-  runCrossBoundaryIdentityReadChecks();
   runPresetGroupingChecks();
   const ctx = loadCalculatorContext();
-  // Every deriveUnitStats call below runs the step runner's write check (steps.js).
+  // Every attack-specific step list below runs the step runner's write check (steps.js).
   ctx.setStatStepDebug(true);
-  runStatStepChecks(ctx);
-  runModifierTraceChecks(ctx);
-  runChannelAttributionChecks(ctx);
+  runEngineRecordChecks(ctx);
   runResolutionStepChecks(ctx);
   runModernWeaponImmunityMappingChecks(ctx);
-  runIdentityChecks(ctx);
-  runAbilityInputChecks(ctx);
-  runDeriveUnitStatsChecks(ctx);
-  runDerivationStageChecks(ctx);
-  runWarlordUnitAbilityChecks(ctx);
-  runToBlockChecks(ctx);
   runPhaseChecks(ctx);
   runRiderHistogramChecks(ctx);
   runRiderChainChecks(ctx);
-  runF19Checks(ctx);
   runF23Checks(ctx);
-  runF50F51F53Checks(ctx);
   runR9G1eChecks(ctx);
-  runF259Checks(ctx);
-  runCanonicalVersionScopeChecks(ctx);
   runHiddenControlGatingChecks(ctx);
   runCardStateProjectionChecks(ctx);
   runVersionGateDivergenceChecks(ctx);
   // Its own context: the applier reads the fixture corpus, which is `data-scope="page"` data and
   // so lives in `loadPresetContext`'s context rather than the core one every suite above shares.
   runPresetApplierChecks();
-  runAbilityOriginChecks(ctx);
   for (const run of Object.values(MIGRATED_SUITES)) run(ctx);
   console.log(JSON.stringify({ allPassed: true, total: assertionTotal(), failures: [] }));
 }

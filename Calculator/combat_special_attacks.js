@@ -97,10 +97,9 @@ function deathTouchFailProb(defRes, defAbilities, modifier) {
 // The realm-targeting and penalty values differ per effect (see callers below).
 //
 // **Neither caller tests the defender's Spirit Link, and neither may.** Spirit Link is Warlord's
-// alone (`PROVENANCE[spiritLink]`, `stats_identity.js`), and the engine's write is a derivation
+// alone, and the engine's write is a recalculation
 // one: `UnitCalc.CAS!NOTICEAGE!+2..+3 ": Effect of Sentience, enchanted fantastic unit could not be targeted by fantastic-only spell and gain +2 resistance :" "IF GETENCHANTMENTFLAG(U,EncSpiritLink,1) THEN { SETSTAT(U,AFantastic,0,0); }"` clears the calculated `Fantastic` flag at the tail of the
-// recalculation, which the `d:spiritLink` step models and which is the last write of that field
-// in the Warlord chain. A spirit-linked target therefore reaches these functions projected as
+// recalculation, the last write of that field in the Warlord chain. A spirit-linked target therefore reaches these functions projected as
 // `normal_*` and falls out on each caller's own unit-type test, with nothing left for a second
 // test to do. A defender-side `spiritLink` read here was that second copy, and because the key
 // exists in no other engine it turned the rider off outright in `mom_1.31`, `mom_cp_1.60.00`,
@@ -270,8 +269,7 @@ function deathGazeFailProb(defRes, defAbilities, modifier) {
 // The gazes read the same byte but are selected by `ranged_type` (103/104/105) rather than by a
 // flag of their own, so they take no entry here; the shared strength/type slot selects them.
 // Holy Bonus and Resistance to All are this unit's *provided* value; the received side is a
-// separate control, and since F252.1 the two are the innate and the marked half of the derivation
-// input, contending at that boundary under `mergeAbilityCalcValue`.
+// separate control, and the two are the innate and the marked half of the card's ability input.
 const DOS_SPECIAL_CONSUMERS = [
   ['stoningTouch', 'Stoning Touch', -1],
   ['deathTouch', 'Death Touch', -1],
@@ -306,35 +304,10 @@ function dosGazeAbilityValues(rangedType, magnitude) {
   return {
     stoningGaze: stoning ? -mag : null,
     deathGaze: death ? -mag : null,
-    // Doom damage is the shared *strength* slot, not the byte — `deriveUnitStats` reads it from
+    // Doom damage is the shared *strength* slot, not the byte — the engine reads it from
     // there for type 104 — so the ability value contributes nothing in the DOS versions.
     doomGaze: 0,
   };
-}
-
-// The DOS read side. Consumer values are derived from the one byte and its flags rather than
-// from per-effect inputs, so the record's contention holds however the state was reached —
-// roster, preset, share link or hand edit. `consumers` is marshalled by the caller: each entry
-// names the ability definition the byte feeds, the sign it carries, and whether its flag is set.
-// This is the *provided* side alone — the innate half. What the same calc key receives from an
-// enchantment control is the marked half and contends with this at the derivation boundary
-// (`mergeAbilitySourceHalves`, F252.1), which is what retired the `received` entry field.
-// PROVENANCE[dosSharedSpecialByte]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:20:058c9ea7d6c14be3d698e06a | Reference docs/DOS reconstructed/combat.c@span:22:cfb3908957e79fe942a78119 | Reference docs/DOS reconstructed/combat.c@span:19:2479e7f72df0edd5cef33c89
-function dosSpecialAbilityValues({ version, magnitude, rangedType, consumers }) {
-  if (!dosSpecialIsActive(version)) return {};
-  const mag = Math.abs(magnitude || 0);
-  const out = {};
-  for (const { def, sign, checked } of consumers) {
-    const calcKey = def.calcKey || def.key;
-    // `null` (absent) and 0 (present, modifier −0) are different states for a numcheck: the
-    // engine tests the flag, so an unset flag must read back as null rather than 0.
-    if (def.type === 'numcheck') {
-      out[calcKey] = checked ? sign * mag : null;
-    } else {
-      out[calcKey] = mergeAbilityCalcValue(def, undefined, checked ? sign * mag : 0);
-    }
-  }
-  return { ...out, ...dosGazeAbilityValues(rangedType, mag) };
 }
 
 // --- Gaze realm ---
@@ -729,8 +702,7 @@ function eldritchWeaponActiveForUnit(abilities, version) {
 // CE_METAL_FIRES_ATTACKER` — and each engine compiles its own block for it: CoM 1's sets
 // `Weapon_Plus1` at `com1:0x9048B`, and its whole block reads `131:—  160:—`, so neither MoM
 // build contains it. MoM's block for the same slot is Metal Fires (`131:0x9065F..0x9072B`),
-// whose own `Weapon_Plus1` write the calculator already carries as `metalFiresActive`
-// (`stats.js`). A Blazing March read firing in MoM is therefore the same engine write under a
+// which makes its own `Weapon_Plus1` write. A Blazing March read firing in MoM is therefore the same engine write under a
 // second name, exactly as an Eldritch Weapon read firing in CoM 1 would be. CoM2 and Warlord
 // grant it instead through the calculated `EncMagic` flag, which never reaches this DOS path.
 // STAT-FORMULA[blazingMarchMagicWeapon]

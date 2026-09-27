@@ -1529,15 +1529,11 @@ realm `0x13`, or `mana_max != 0` — which is the calculator's "Life creature or
 CoM 1 reads Chaos Surge at `−0x5CAA` (`0x8F0F9`), 0x425 bytes away, while the Guardian retort is
 three bytes later at `−0x60CC` (`0x90589`). The hero test is `_UNITS[].Hero_Slot >= 0`
 (`0x90ACB`, stride 32, `Hero_Slot` at +6 per ReMoM's `MOM_DAT.h`), and the ranged half is gated
-on `ranged_type > −1` (`0x90AE5`). The magnitudes match `getAbilityStatSteps`'s Tactician
-exactly — non-heroes +1 defence, heroes +2 defence / +2 resistance / +2 to every attack
+on `ranged_type > −1` (`0x90AE5`). The magnitudes are non-heroes +1 defence, heroes +2 defence / +2 resistance / +2 to every attack
 strength, the hero's second defence point coming from re-entering the same `inc`.
 
 Two consequences. Tactician participates in the ordering above, so CoM 1 adds it *after*
-halving. And the write lives in the recompute, not the precalc, which argues its phase is **c**
-rather than the **a** the calculator assigns it — left alone because re-attributing it would
-change what Upgraded Explosive's fire-breath doubling reads, and that is a Warlord question with
-no evidence yet.
+halving. And the write lives in the recompute, not the precalc, which argues its phase is **c**.
 
 ### Prayer and High Prayer are identical in MoM and CoM 1, and both run before Warp
 
@@ -1548,8 +1544,7 @@ no evidence yet.
 
 Both builds emit the same thing: Prayer is +1 tohit, +1 toblock, +1 resist; High Prayer is those
 three plus, gated on `melee > 0`, `melee += 2`, `resist += 2`, `defense += 2`. So High Prayer
-totals **+2 melee, +2 defence, +3 resistance, +10% to hit, +10% to block** — exactly what
-`getAbilityStatSteps` already carries.
+totals **+2 melee, +2 defence, +3 resistance, +10% to hit, +10% to block**.
 
 Two structural details fall out of the same read. High Prayer's block ends in a `jmp` past
 Prayer's (`0x9032D` in MoM, `0x90304` in CoM 1), which is the mechanism behind

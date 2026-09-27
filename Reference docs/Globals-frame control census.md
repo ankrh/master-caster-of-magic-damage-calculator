@@ -120,8 +120,7 @@ binary/`, `.CAS` files in `Script source/Warlord 1.5.12.9/`.
 
 - **Range 0..11.** `CreateUnit.CAS~"FAITH=0"`, then eleven `FAITH=FAITH+1` terms (`CreateUnit.CAS!NOPILLAROFFAITH!-17..-7 "IF CITYENCHANT(C,CEHeavenlyLight)>-1 THEN { FAITH=FAITH+1; }" "IF ISBUILT(C,BBasilica) THEN { FAITH=FAITH+1; }"`), then
   `CreateUnit.CAS~"SETSTAT(U,SResist,ABase,RESIST+FAITH);"`. The `pillarOfFaithRes` control offers any
-  non-negative integer (`enchantments.js:133` has no `max`; `stats.js:1494`
-  `Math.max(0, parseInt(abilities.pillarOfFaithRes) || 0)`), and its tooltip says the script has
+  non-negative integer (`enchantments.js:131` has no `max`), and its tooltip says the script has
   no cap. The script caps the count at 11; it does not cap the resulting Resistance.
 - **Floor.** Four of the terms are unique buildings the card can also state:
   `ISBUILT(C,BAltarOfStorm)` (`CreateUnit.CAS~"IF ISBUILT(C,BAltarOfStorm) THEN { FAITH=FAITH+1; }"`; control `lightningBlade`, block `CreateUnit.CAS!NOBARAY!+11 "IF ISBUILT(C,BAltarOfStorm) THEN {"`),
@@ -130,8 +129,7 @@ binary/`, `.CAS` files in `Script source/Warlord 1.5.12.9/`.
   holding k of them has `FAITH >= k`. The terms test `ISBUILT` directly, so the floor holds
   whether or not the unique-building chain reached its own block. Heavenly Light (`CreateUnit.CAS~"IF CITYENCHANT(C,CEHeavenlyLight)>-1 THEN { FAITH=FAITH+1; }"`) is the
   training city's enchantment; the `heavenlyLight` control states the combat location, so it sets
-  no floor. The current T02 refusal (`Calculator/cast_execution.js:1879-1886`) checks only
-  Moon and Basilica, and only `>= 1`.
+  no floor.
 
 Not bounded here; filed with the report.
 

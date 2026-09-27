@@ -24,13 +24,12 @@ const sample = [
   '// STAT-FORMULA[chance-projection]',
   'const chanceSteps = chanceContributions.map(item => statStep({',
   'function clampPct(base, mod) { return base + mod; }',
-  'function getLevelBonuses(level, version) { return { level, version }; }',
 ].join('\n');
 assert.deepStrictEqual(
   discoverFormulaSites('synthetic.js', sample).map(site => site.id).sort(),
   [
     'ability-step', 'base-prep', 'chance-event', 'chance-literal', 'chance-projection',
-    'clampPct', 'dynamic-emit', 'levelBonusDispatch', 'literal-step',
+    'clampPct', 'dynamic-emit', 'literal-step',
     'resolution-step', 'table-case',
   ],
   'all supported source-authored formula declarations must be discovered',
@@ -152,14 +151,14 @@ assert.strictEqual(result.formulas, result.verified + result.unverified);
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, 'provenance_verified_anchors.json'), 'utf8'));
 const validBinding = computeVerifiedBinding(
   ['com2_1.05.11', 'com2_warlord_1.5.12.9'],
-  ['Reference docs/Caster binary/Units.RecalculateUnits.pas@span:7:63976f145f718df520e80186'],
+  ['Reference docs/Caster binary/Units.RecalculateUnits.pas@span:19:e90777a680ce0ccd0df5ea87'],
 );
-assert.strictEqual(validBinding, manifest.innerPowerEligibility, 'reviewed formula binding must match');
+assert.strictEqual(validBinding, manifest.destinyEligibility, 'reviewed formula binding must match');
 const unrelatedBinding = computeVerifiedBinding(
   ['com2_1.05.11', 'com2_warlord_1.5.12.9'],
   ['Reference docs/Caster binary/Units.RecalculateUnits.pas@span:10:43a163f18b24d003ce1baa22'],
 );
-assert.notStrictEqual(unrelatedBinding, manifest.innerPowerEligibility,
+assert.notStrictEqual(unrelatedBinding, manifest.destinyEligibility,
   'wrong-but-code-shaped source range must fail the formula-specific binding');
 
 assert.throws(() => discoverFormulaSites('synthetic.js', "abilityStep(id, 'c', {});"),

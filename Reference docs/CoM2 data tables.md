@@ -75,8 +75,7 @@ Three structural points the diff also settles:
 
 - `MissileRanged` and `MagicRanged` are **identical** throughout both `[Normal]` sections, so the
   calculator's single `ranged` field loses nothing. They diverge only in `[Hero]`.
-- `Breath` and `Thrown` are likewise identical throughout both, so routing breath through
-  `lvl.thrown` (`stats_sequence.js`) is correct.
+- `Breath` and `Thrown` are likewise identical throughout both.
 - `Todefend1..6=0` everywhere — level grants no To Block, as the calculator has it.
 
 **What it does not settle — the hero ladder (D27).** `getLevelBonuses` takes no unit type, so

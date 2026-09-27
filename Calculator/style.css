@@ -1093,6 +1093,10 @@ select:disabled[data-tooltip] {
   outline: 2px solid var(--accent, #1d2438);
   outline-offset: -2px;
 }
+.matrix-table td.matrix-cell-unsupported {
+  color: var(--muted);
+  font-weight: 400;
+}
 .modal-placeholder {
   color: var(--muted);
   font-size: 0.95rem;
@@ -1207,6 +1211,14 @@ select:disabled[data-tooltip] {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+}
+.unsupported-click {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.unsupported-click ul {
+  margin: 0.25rem 0 0 1.25rem;
+  padding: 0;
 }
 .breakdown-phase-row {
   display: flex;

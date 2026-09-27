@@ -11,25 +11,38 @@ the resident segment table, and execution continues in the body. Nothing else
 of the game runs: no startup code, no file I/O, no screen. Any other interrupt
 halts the run.
 
+Record layouts (offsets, widths, signedness, strides, far-pointer words) are the
+F398 collation, read from their single code home `Calculator/dos_records.js`
+(`tools/dos_record_layouts.py`).
+
 The engine state is crafted, so a result is only as good as the state stated:
 
-* The unit-type table is the EXE's own initialised data (dseg 0x19C, stride
-  0x24). A custom unit overwrites one row (`row` overrides on a base `type`).
+* The unit-type table is the EXE's own initialised data (unit_types base, stride
+  0x24). A custom unit overwrites one row (`row` overrides on a base `type`),
+  keyed by the unit_types field names.
 * `_UNITS`, battle units, combat enchantments, battlefield, hero table, items
   and the three side-maxima arrays are zeroed far allocations whose pointers
-  are written into DGROUP. Player global-enchantment bytes live at dseg
-  0xA34C + player * 0x4C8 + index. The combat node word (dseg 0xC7C2) is -1
-  unless stated; 0 would mean a Sorcery node.
+  are written into DGROUP. Player global-enchantment bytes are the player
+  record's `Globals[]`. The combat node word is -1 unless stated; 0 would mean
+  a Sorcery node.
 * Heroes and items are not supported (Hero_Slot is always -1).
 
-Protocol, the one the combat turn loop at 131:0x6C658..0x6C6C0 follows:
-  1. `Load_Battle_Unit(i, &bu[i])` (0x8EAB9) for every unit; it calls
-     `BU_Construct` itself;
+Protocol. The calls the MoM 1.31 combat-start schedule makes on the stat path
+before the first action (`Reference docs/DOS reconstructed/F399.combat-start.evidence.md`):
+  1. the unit loader's `Load_Battle_Unit(i, &bu[i])` (0x8EAB9) for every unit;
+     it calls `BU_Construct` itself;
   2. the stated battle-time state is OR-ed in (bu enchantments, Combat_Effects)
-     and the combat enchantments are written;
-  3. `Calc_Battlefield_Bonuses(structure)` (0x9A8AB);
-  4. for every unit, `BU_Construct` (0x8EDFD) then
-     `BU_Apply_Battlefield_Effects` (0x8FF09).
+     and the combat enchantments are written. This step is the oracle's own
+     convention for stating requests: the combat-start path writes no combat
+     enchantment but CE[1..3] before the first action (F399, *Census*);
+  3. `Calc_Battlefield_Bonuses(structure)` (0x9A8AB), the call at 0x6B25A;
+  4. the preparation pass, `passes` times (default 2: F399's case A, where the
+     attacker is the player in `g_BD8C` and its first action follows two passes):
+     `Calc_Battlefield_Bonuses(structure)` (0x6C65C), then for every unit
+     `BU_Construct` (0x8EDFD, called at 0x6C6A7) and `BU_Apply_Battlefield_Effects`
+     (0x8FF09, called at 0x6C6C0). The pass's other calls are gated on combat
+     enchantments that are zero there (F399, *Census*) or write movement and
+     action state the stat routines do not read.
 Combat-time rules outside these routines (to-hit assembly, the defender To
 Block penalty, damage) are not run; `to_hit_*` below are only the stored
 fields.
@@ -41,9 +54,9 @@ A JSON list of specs runs as a batch and prints a list of results.
 
 Spec (JSON; integers may be given as "0x.." strings):
     {"combat": {"attacker": 0, "defender": 1, "structure": 0, "node_type": -1,
-                "combat_enchantments": {"0x0E": 1}},
+                "combat_enchantments": {"0x0E": 1}, "passes": 2},
      "players": [{"globals": {"10": 1}}, {}],
-     "units": [{"type": 39, "row": {"melee": 7, "race": 0, "to_hit": 7},
+     "units": [{"type": 39, "row": {"Melee": 7, "race": 0, "To_Hit": 7},
                 "owner": 0, "level": 0, "weapon": 0, "mutations": 0,
                 "enchantments": 0, "damage": 0,
                 "battle": {"enchantments": 0, "combat_effects": 0}}]}
@@ -67,6 +80,7 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_CS, UC_X
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from resolve_dos_overlays import Overlays  # noqa: E402
+import dos_record_layouts  # noqa: E402
 
 BINARIES_DOC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Reference docs',
                             'MoM binary analysis.md')
@@ -93,41 +107,40 @@ BU_CONSTRUCT = 0x8EDFD
 BU_APPLY_BATTLEFIELD_EFFECTS = 0x8FF09
 CALC_BATTLEFIELD_BONUSES = 0x9A8AB
 
-# DGROUP offsets.
-DS_ITEMS, DS_BATTLE_UNITS, DS_COMBAT_ENCH, DS_HEROES = 0x9136, 0x922A, 0x922E, 0x9232
-DS_BATTLEFIELD, DS_UNITS = 0x9274, 0x9EC2
-DS_PLAYER_GLOBALS, PLAYER_STRIDE = 0xA34C, 0x4C8
-DS_NUM_PLAYERS, DS_DEFENDER, DS_ATTACKER, DS_BU_COUNT = 0xBD9C, 0xC584, 0xC586, 0xC588
-DS_NODE_TYPE = 0xC7C2
-DS_LEADERSHIP, DS_RESIST_PRAYER, DS_HOLY_BONUS = 0xC896, 0xC89A, 0xC89E
-DS_UNIT_TYPES, UNIT_TYPE_STRIDE, UNIT_TYPE_COUNT = 0x19C, 0x24, 198
-BU_STRIDE, UNIT_STRIDE = 0x6E, 0x20
+LAYOUTS = dos_record_layouts.load()
+_BU, _UNITS_L, _UT = LAYOUTS['BATTLE_UNIT'], LAYOUTS['_UNITS'], LAYOUTS['unit_types']
+_PL, _BF, _DG = LAYOUTS['players'], LAYOUTS['battlefield'], LAYOUTS['DGROUP']
 
-# unit_types[] record: (offset, size)
-ROW_FIELDS = {
-    'melee': (0x02, 1), 'ranged': (0x03, 1), 'ranged_type': (0x04, 1), 'ammo': (0x05, 1),
-    'to_hit': (0x06, 1), 'defense': (0x07, 1), 'resist': (0x08, 1), 'moves': (0x09, 1),
-    'upkeep': (0x0C, 1), 'race': (0x0D, 1), 'hits': (0x12, 1), 'figures': (0x15, 1),
-    'spec_att': (0x17, 1), 'move_flags': (0x18, 2), 'attribs_1': (0x1A, 2),
-    'attribs_2': (0x1C, 2), 'abilities': (0x1E, 2), 'attack_attributes': (0x20, 2),
-}
-# BATTLE_UNIT fields reported: (offset, size, signed)
-BU_FIELDS = {
-    'melee': (0x00, 1, True), 'ranged': (0x01, 1, True), 'ranged_type': (0x02, 1, True),
-    'ammo': (0x03, 1, True), 'tohit': (0x04, 1, True), 'defense': (0x05, 1, True),
-    'resist': (0x06, 1, True), 'movement_points': (0x07, 1, True), 'race': (0x0B, 1, True),
-    'Cur_Figures': (0x0D, 1, True), 'hits': (0x10, 1, False), 'Max_Figures': (0x13, 1, True),
-    'Spec_Att_Attrib': (0x15, 1, True), 'Move_Flags': (0x16, 2, False),
-    'Attribs_1': (0x18, 2, False), 'Attribs_2': (0x1A, 2, False), 'Abilities': (0x1C, 2, False),
-    'attack_attributes': (0x1E, 2, False), 'Combat_Effects': (0x22, 2, False),
-    'melee_tohit': (0x24, 1, True), 'ranged_tohit': (0x25, 1, True), 'toblock': (0x26, 1, True),
-    'Weapon_Plus1': (0x27, 1, True), 'melee_attack_attributes': (0x28, 2, False),
-    'ranged_attack_attributes': (0x2A, 2, False), 'item_enchantments': (0x2C, 4, False),
-    'Extra_Hits': (0x32, 1, True), 'status': (0x34, 1, False), 'controller_idx': (0x35, 1, True),
-    'damage': (0x36, 1, False), 'front_figure_damage': (0x39, 1, True),
-    'enchantments': (0x3A, 4, False), 'mana_max': (0x3F, 1, True),
-    'Poison_Strength': (0x42, 1, True),
-}
+# DGROUP offsets: the far-pointer words and scalar words the layouts state, and the two tables
+# F398 does not collate (items, heroes).
+DS_ITEMS, DS_HEROES = 0x9136, 0x9232
+DS_BATTLE_UNITS, DS_COMBAT_ENCH = _BU['pointer'], LAYOUTS['combat_enchantments']['pointer']
+DS_BATTLEFIELD, DS_UNITS = _BF['pointer'], _UNITS_L['pointer']
+DS_PLAYER_GLOBALS = _PL['base'] + _PL['fields']['Globals'][0]
+PLAYER_STRIDE = _PL['stride']
+DS_NUM_PLAYERS = _DG['fields']['num_players'][0]
+DS_DEFENDER = _DG['fields']['_combat_defender_player'][0]
+DS_ATTACKER = _DG['fields']['_combat_attacker_player'][0]
+DS_BU_COUNT = _DG['fields']['_combat_total_unit_count'][0]
+DS_NODE_TYPE = _DG['fields']['_combat_node_type'][0]
+DS_LEADERSHIP = LAYOUTS['leadership_bonus']['pointer']
+DS_RESIST_PRAYER = LAYOUTS['resistance_to_all']['pointer']
+DS_HOLY_BONUS = LAYOUTS['holy_bonus']['pointer']
+DS_UNIT_TYPES, UNIT_TYPE_STRIDE, UNIT_TYPE_COUNT = _UT['base'], _UT['stride'], _UT['rows']
+BU_STRIDE, UNIT_STRIDE = _BU['stride'], _UNITS_L['stride']
+CITY_ENCHANTMENTS = _BF['fields']['city_enchantments'][0]
+
+# unit_types[] record: name -> (offset, size), every field the layout states but the name pointer.
+ROW_FIELDS = {name: (off, width) for name, (off, width, _sign, _count) in _UT['fields'].items()
+              if name != 'name'}
+# BATTLE_UNIT fields reported: name -> (offset, size, signed), per element for an array. A field
+# whose signedness F398 leaves unresolved is read unsigned.
+BU_FIELDS = {}
+for _name, (_off, _width, _sign, _count) in _BU['fields'].items():
+    for _k in range(_count):
+        BU_FIELDS[_name if _count == 1 else f'{_name}[{_k}]'] = (
+            _off + _k * _width, _width, _sign == 's')
+UNIT_FIELD = {name: (off, width) for name, (off, width, _s, _c) in _UNITS_L['fields'].items()}
 
 
 def num(v):
@@ -291,7 +304,7 @@ def prepare(spec, exe, machine=Machine):
         for idx, v in player.get('globals', {}).items():
             m.w8(m.ds(DS_PLAYER_GLOBALS + p * PLAYER_STRIDE + num(idx)), num(v))
     for idx, v in combat.get('city_enchantments', {}).items():
-        m.w8(bf + 0x157E + num(idx), num(v))
+        m.w8(bf + CITY_ENCHANTMENTS + num(idx), num(v))
 
     rows_written = {}
     for i, u in enumerate(units):
@@ -309,33 +322,39 @@ def prepare(spec, exe, machine=Machine):
                 off, size = ROW_FIELDS[name]
                 (m.w8 if size == 1 else m.w16)(row + off, num(v))
         rec = unit_base + UNIT_STRIDE * i
-        m.w8(rec + 0x03, num(u.get('owner', 0)))
-        m.w8(rec + 0x05, t)
-        m.w8(rec + 0x06, 0xFF)                      # Hero_Slot -1
-        m.w8(rec + 0x0C, num(u.get('level', 0)))
-        m.w8(rec + 0x11, num(u.get('damage', 0)))
-        m.w8(rec + 0x17, num(u.get('mutations', 0)) | num(u.get('weapon', 0)))
-        m.w32(rec + 0x18, num(u.get('enchantments', 0)))
+        m.w8(rec + UNIT_FIELD['owner_idx'][0], num(u.get('owner', 0)))
+        m.w8(rec + UNIT_FIELD['type'][0], t)
+        m.w8(rec + UNIT_FIELD['Hero_Slot'][0], 0xFF)   # Hero_Slot -1
+        m.w8(rec + UNIT_FIELD['Level'][0], num(u.get('level', 0)))
+        m.w8(rec + UNIT_FIELD['Damage'][0], num(u.get('damage', 0)))
+        m.w8(rec + UNIT_FIELD['mutations'][0], num(u.get('mutations', 0)) | num(u.get('weapon', 0)))
+        m.w32(rec + UNIT_FIELD['enchantments'][0], num(u.get('enchantments', 0)))
 
     trace = []
     for i in range(len(units)):
         m.call(LOAD_BATTLE_UNIT, i, *far(bu_base + BU_STRIDE * i))
     trace.append('Load_Battle_Unit x%d' % len(units))
+    ench_off = _BU['fields']['enchantments'][0]
+    effects_off = _BU['fields']['Combat_Effects'][0]
     for i, u in enumerate(units):
         bu = bu_base + BU_STRIDE * i
         battle = u.get('battle', {})
-        cur = struct.unpack('<I', m.mu.mem_read(bu + 0x3A, 4))[0]
-        m.w32(bu + 0x3A, cur | num(battle.get('enchantments', 0)))
-        cur = m.r16(bu + 0x22)
-        m.w16(bu + 0x22, cur | num(battle.get('combat_effects', 0)))
+        cur = struct.unpack('<I', m.mu.mem_read(bu + ench_off, 4))[0]
+        m.w32(bu + ench_off, cur | num(battle.get('enchantments', 0)))
+        cur = m.r16(bu + effects_off)
+        m.w16(bu + effects_off, cur | num(battle.get('combat_effects', 0)))
     for idx, v in combat.get('combat_enchantments', {}).items():
         m.w8(ce + num(idx), num(v))
-    m.call(CALC_BATTLEFIELD_BONUSES, num(combat.get('structure', 0)))
+    structure = num(combat.get('structure', 0))
+    m.call(CALC_BATTLEFIELD_BONUSES, structure)
     trace.append('Calc_Battlefield_Bonuses')
-    for i in range(len(units)):
-        m.call(BU_CONSTRUCT, *far(bu_base + BU_STRIDE * i))
-        m.call(BU_APPLY_BATTLEFIELD_EFFECTS, *far(bu_base + BU_STRIDE * i))
-    trace.append('BU_Construct + BU_Apply_Battlefield_Effects x%d' % len(units))
+    for _ in range(num(combat.get('passes', 2))):
+        m.call(CALC_BATTLEFIELD_BONUSES, structure)
+        for i in range(len(units)):
+            m.call(BU_CONSTRUCT, *far(bu_base + BU_STRIDE * i))
+            m.call(BU_APPLY_BATTLEFIELD_EFFECTS, *far(bu_base + BU_STRIDE * i))
+        trace.append('pass: Calc_Battlefield_Bonuses, then BU_Construct and '
+                     'BU_Apply_Battlefield_Effects x%d' % len(units))
     return m, bu_base, trace
 
 
@@ -346,7 +365,6 @@ def read_battle_unit(m, bu):
     for name, (off, size, signed) in BU_FIELDS.items():
         fmt = {1: 'b', 2: 'h', 4: 'i'}[size]
         rec[name] = struct.unpack_from('<' + (fmt if signed else fmt.upper()), raw, off)[0]
-    rec['damage'] = list(raw[0x36:0x39])
     rec['_raw'] = raw.hex()
     return rec
 

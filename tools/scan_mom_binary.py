@@ -4,8 +4,8 @@ WIZARDS.EXE is Borland C++ 1991 with VROOMM overlays and no symbol table. For co
 whose call operand is not yet known, the way in is that struct field offsets are
 stable and rare: find instructions that touch a known displacement, cluster
 co-occurrences, then disassemble. `resolve_dos_overlays.py` handles known far-call
-operands. Field offsets come from ReMoM's `MoX/src/MOM_DAT.h` (see
-`Reference docs/MoM binary analysis.md`).
+operands. Field offsets and record anchors come from the F398 layouts in
+`Calculator/dos_records.js`, read through `dos_record_layouts.py`.
 
 Usage:
     scan_mom_binary.py find  WIZARDS.EXE 0x04 0x24 0x25   # co-occurrence clusters
@@ -22,31 +22,31 @@ import re
 import struct
 import sys
 
-# BATTLE_UNIT is 0x6E bytes; the array base pointer lives at [0x922a] in WIZARDS.EXE.
-FIELDS = {
-    0x00: 'melee', 0x01: 'ranged', 0x02: 'ranged_type / s_UNIT.wp',
-    0x03: 'ammo', 0x04: 'tohit', 0x05: 'defense', 0x06: 'resist',
-    0x07: 'movement_points', 0x0B: 'race / s_UNIT.Status',
-    0x0C: 's_UNIT.Level', 0x0D: 'Cur_Figures', 0x10: 'hits',
-    0x15: 'Spec_Att_Attrib', 0x16: 'Move_Flags',
-    0x17: 'Move_Flags high byte / s_UNIT.mutations',
-    0x18: 'Attribs_1', 0x19: 'Attribs_1 high byte', 0x1A: 'Attribs_2',
-    0x1C: 'Abilities', 0x1E: 'attack_attributes', 0x22: 'Combat_Effects',
-    0x24: 'melee_tohit', 0x25: 'ranged_tohit', 0x26: 'toblock',
-    0x27: 'Weapon_Plus1', 0x28: 'melee_atk_attrs', 0x2A: 'ranged_atk_attrs',
-    0x2C: 'item_enchantments byte 0', 0x2D: 'item_enchantments byte 1',
-    0x2E: 'item_enchantments byte 2', 0x2F: 'item_enchantments byte 3',
-    0x30: 'unit_idx', 0x34: 'status', 0x35: 'controller_idx',
-    0x36: 'damage[0]', 0x37: 'damage[1]', 0x38: 'damage[2]',
-    0x39: 'front_figure_damage', 0x3A: 'enchantments',
-    0x3C: 'enchantments byte 2', 0x3D: 'enchantments byte 3',
-    0x3E: 'Suppression', 0x3F: 'mana_max', 0x40: 'mana',
-    0x42: 'Poison_Strength',
-    0x64: 'Gold_Melee', 0x65: 'Gold_Ranged', 0x66: 'Gold_Defense',
-    0x67: 'Gold_Resist', 0x68: 'Gold_Hits', 0x69: 'Grey_Melee',
-    0x6A: 'Grey_Ranged', 0x6B: 'Grey_Defense', 0x6C: 'Grey_Resist',
-    0x6D: 'Grey_Hits',
-}
+sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
+import dos_record_layouts  # noqa: E402
+
+# Record layouts (F398), from their single code home `Calculator/dos_records.js`.
+LAYOUTS = dos_record_layouts.load()
+
+
+def _field_names(family):
+    """{byte offset: name} for every byte a family's stated fields cover."""
+    out = {}
+    for name, (off, width, _sign, count) in LAYOUTS[family]['fields'].items():
+        for k in range(count):
+            for byte in range(width):
+                label = name if count == 1 else f'{name}[{k}]'
+                out[off + k * width + byte] = label if byte == 0 else f'{label} byte {byte}'
+    return out
+
+
+# The `dis` annotation for a `[reg+disp]` displacement: the BATTLE_UNIT field at that offset,
+# and the _UNITS field where one shares it (both records are addressed the same way).
+_BU_NAMES, _UNIT_NAMES = _field_names('BATTLE_UNIT'), _field_names('_UNITS')
+FIELDS = {disp: ' / '.join(n for n in (_BU_NAMES.get(disp),
+                                       _UNIT_NAMES.get(disp) and f's_UNIT.{_UNIT_NAMES[disp]}')
+                           if n)
+          for disp in sorted(set(_BU_NAMES) | set(_UNIT_NAMES))}
 
 # Byte-operand opcodes with an r/m operand. mod=01 (disp8) with rm>=4 covers the
 # [si]/[di]/[bp]/[bx] bases Borland uses for struct pointers.
@@ -128,8 +128,12 @@ def dis(data, start, length):
 # MoM 1.31 record contexts for `census`. A far-pointer record is addressed by `les bx,[ptr]`
 # followed by `es:[bx+disp]`; the DS-resident tables by `[reg+base+disp]` after a multiply by
 # their stride. The record bases are the anchors in `Reference docs/MoM binary analysis.md`.
-CENSUS_FAR = {0x922A: 'BU', 0x9EC2: 'UNITS', 0x9274: 'BF'}
-CENSUS_DS = {'UT': (0x19C, 0x24, '0x24'), 'PL': (0x9ECA, 0x4C8, '0x4c8')}
+CENSUS_FAR = {LAYOUTS['BATTLE_UNIT']['pointer']: 'BU', LAYOUTS['_UNITS']['pointer']: 'UNITS',
+              LAYOUTS['battlefield']['pointer']: 'BF'}
+CENSUS_DS = {'UT': (LAYOUTS['unit_types']['base'], LAYOUTS['unit_types']['stride'],
+                    hex(LAYOUTS['unit_types']['stride'])),
+             'PL': (LAYOUTS['players']['base'], LAYOUTS['players']['stride'],
+                    hex(LAYOUTS['players']['stride']))}
 # Routines taking a far BATTLE_UNIT* argument: (start, end, [bp+n] of the pointer).
 CENSUS_BU_ARG = [
     (0x8DBD0, 0x8E039, 8), (0x8E039, 0x8E4C4, 8), (0x8E850, 0x8EAB9, 6), (0x8EAB9, 0x8EDFD, 8),
@@ -225,11 +229,13 @@ def census_report(data, path, want, sites):
 # [0xC896]/[0xC89A]/[0xC89E]; a write through `es:[reg+disp]` is attributed to the record the same
 # register was last `les`-loaded from. Every other read of a record pointer word is listed for
 # inspection, since a pointer copied to a local or passed as an argument is not followed.
-WRITES_FAR = {0x922A: 'BU', 0x922E: 'CE', 0x9EC2: 'UNITS', 0x9274: 'BF',
-              0xC896: 'C896', 0xC89A: 'C89A', 0xC89E: 'C89E'}
+WRITES_FAR = {**CENSUS_FAR, LAYOUTS['combat_enchantments']['pointer']: 'CE',
+              LAYOUTS['leadership_bonus']['pointer']: 'C896',
+              LAYOUTS['resistance_to_all']['pointer']: 'C89A',
+              LAYOUTS['holy_bonus']['pointer']: 'C89E'}
 WRITES_GLOBALS = {0xC582: 'g_C582', 0xC584: 'g_C584', 0xC586: 'g_C586', 0xC588: 'g_C588',
                   0xC434: 'g_C434', 0xC436: 'g_C436', 0xC7C2: 'g_C7C2', 0xBD9C: 'g_BD9C'}
-WRITES_DS = {'PL': (0x9ECA, 0x4C8), 'UT': (0x19C, 0x24)}
+WRITES_DS = {rec: (base, stride) for rec, (base, stride, _imm) in CENSUS_DS.items()}
 WRITE_MNEMONICS = {'mov', 'add', 'sub', 'inc', 'dec', 'or', 'and', 'xor', 'neg', 'not', 'shl',
                    'shr', 'sar', 'sal', 'adc', 'sbb', 'pop', 'xchg', 'rol', 'ror', 'rcl', 'rcr'}
 

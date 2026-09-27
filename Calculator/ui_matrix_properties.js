@@ -174,8 +174,7 @@ function matrixPropertyCandidates(box) {
     { key: 'damageTaken', label: 'Damage taken' },
   ];
   // Armor quality doesn't exist in MoM: `versionHasArmorQuality` (`ability_gating.js`) is the
-  // rule's one home, shared with the card's row hiding, `applyVersionGating` and
-  // `deriveUnitStats`'s `armorExists`.
+  // rule's one home, shared with the card's row hiding and `applyVersionGating`.
   if (versionHasArmorQuality(version)) list.push({ key: 'armor', label: 'Armor type' });
   for (const abil of abilityUiDefs()) {
     if (abil.source !== 'enchantment') continue;
@@ -297,7 +296,7 @@ function matrixGlobalValue(key) {
   return row.value;
 }
 
-// The one place a matrix enchantment row becomes a derivation value. Both readers below go
+// The one place a matrix enchantment row becomes a card-state value. Both readers below go
 // through it, so they cannot disagree about whether a row is active.
 //
 // The version filter has to live here rather than in the stored state. Switching version hides a
@@ -320,8 +319,7 @@ function matrixEnchantmentValue(prefix, abil, version) {
 // The matrix's enchantment rows in the shape a **card state's ability map** takes: one entry per
 // control, keyed by `uiKey`, holding what the control would hold. Both roster and custom rows
 // overlay this onto their source-preserving card state (F269.2, F271.4). It is deliberately not folded
-// onto `calcKey`: folding is `cardStateAbilityCalcValues`'s job, and a map keyed by `calcKey`
-// cannot hold both the record's own value and the marked one for a key two controls name.
+// onto `calcKey`: a map keyed by `calcKey` cannot hold both the record's own value and the marked one for a key two controls name.
 //
 // One value reader serves both shapes: `matrixEnchantmentValue` decides whether a row is active
 // and what it holds, so this and `matrixAppliedEnchantments` below cannot disagree about a row.

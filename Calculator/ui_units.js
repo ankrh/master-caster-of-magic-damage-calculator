@@ -6,7 +6,7 @@
 const unitDatabases = {};
 const unitBaseStats = {};
 // Base identity of the selected unit per side. Predefined records include their active
-// version-scoped source IDs; custom records are materialized at each derivation with null IDs.
+// version-scoped source IDs; custom records are materialized at each calculation with null IDs.
 // Display name remains alongside the identity because a few existing Warlord building gates
 // still use it pending the template-based R8.3 conversion.
 const unitIdentity = {};
@@ -345,7 +345,7 @@ function populateSpecialUnitOptions(prefix, version, preferred) {
 }
 
 // The card's identity, read from the page into the one field the card state carries. Which of
-// the two sources speaks is decided here rather than at derivation time: a stored record naming a
+// the two sources speaks is decided here rather than at calculation time: a stored record naming a
 // template is a roster pick and is authoritative, and without one the unit is custom and the four
 // editable controls state it. That choice is the DOM half of `rosterCardIdentity` and
 // `customCardIdentity` (`card_state.js`), which is what a caller with no controls writes instead.
@@ -430,9 +430,8 @@ function modernCardAttacks(prefix) {
 // The writer counterpart to `modernCardAttacks`, and the modern card's half of the boundary
 // `setSharedSlotRangedType` (`ui_card.js`) already holds for the DOS shared slot. The projectile
 // is assigned to a `<select>`, so a token the control does not offer left it holding `''` and
-// `modernAttackRecord` read that back as `'none'` — the caller's statement erased, one layer
-// before `deriveUnitStats`'s own vocabulary boundary could see it. That put the halt F181 added
-// out of reach of the producer the item was filed about: a fixture typo in a preset's
+// `modernAttackRecord` read that back as `'none'` — the caller's statement erased. That put the
+// halt F181 added out of reach of the producer the item was filed about: a fixture typo in a preset's
 // `modernAttacks`. So the token is checked here, against the control's own option list, with the
 // caller's source named (F181).
 function applyModernAttackFields(prefix, attacks, source) {

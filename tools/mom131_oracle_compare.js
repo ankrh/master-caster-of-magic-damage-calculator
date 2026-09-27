@@ -1,31 +1,32 @@
-// INSTRUMENT: MoM 1.31 fixture derived stats against the game's own routines (tools/mom131_oracle.py). Read by whoever checks the MoM 1.31 fixture corpus against the binary.
+// INSTRUMENT: MoM 1.31 battle records, the engine port's beside WIZARDS.EXE's own routines (tools/mom131_oracle.py). Read by whoever checks the MoM 1.31 port against the binary.
 'use strict';
 
 // For every fixture whose version resolves to mom_1.31, map each card onto a MoM 1.31 engine
 // state, run WIZARDS.EXE's own Load_Battle_Unit / Calc_Battlefield_Bonuses / BU_Construct /
-// BU_Apply_Battlefield_Effects over it (tools/mom131_oracle.py), and set the result beside the
-// calculator's `deriveUnitStats` for the same card. It reports; it asserts nothing.
+// BU_Apply_Battlefield_Effects over it (tools/mom131_oracle.py), and set each battle record beside
+// the one the engine port (`portResolveCards`, `Calculator/dos_run.js`) leaves at the click,
+// field by field. It reports; it asserts nothing.
 //
-// The mapping below is this instrument's own reading of the card, not the calculator's: it is
-// built from the reconstruction's field constants (`Reference docs/DOS reconstructed/unitcalc.c`
+// The mapping below is this instrument's own reading of the card, not the port's translation: it
+// is built from the reconstruction's field constants (`Reference docs/DOS reconstructed/unitcalc.c`
 // `UE_*`, `USA_*`, `BUE_*`, `CE_*`, `UM_*`, `ATT_*`) and never from calculator tables, so a
-// disagreement can come from the calculator, from the fixture, or from this mapping. Read each
-// one before believing it. A card using anything the mapping does not state is skipped, and the
-// skip reason is printed.
+// disagreement can come from the port, from the fixture, or from this mapping. Read each one
+// before believing it. A card using anything the mapping does not state is skipped, and the
+// skip reason is printed. A fixture the port does not execute (its translation is unsupported)
+// is listed as pending with the port's reasons; `--oracle-only` still runs the oracle over the
+// fixtures this mapping covers.
 //
 // Conventions the mapping adopts (each is a choice, not a derivation):
 //   - card a belongs to the tactical attacker (player 0), card b to the defender (player 1);
 //   - a custom card is one unit-type row (a on row 39, b on row 40) with the card's numbers;
-//     `toHitMod` is the row's To_Hit; `toHitRtbMod` and `toBlkMod` have no engine field, so the
-//     to-hit and to-block comparisons subtract the card's base modifiers from the calculator's
-//     published chance and compare the remainder with the engine's stored increments;
+//     `toHitMod` is the row's To_Hit; `toHitRtbMod` and `toBlkMod` have no engine field;
 //   - a roster card is its own unexpanded row (`templateId` is the type index);
 //   - a marked unit enchantment is an overland enchantment on the permanent record, except
 //     Berserk, a combat spell, which goes on the battle record;
 //   - a marked curse is a Combat_Effects bit; a side spell (Prayer, High Prayer, Metal Fires) is
 //     cast by the marked unit's side, Black Prayer by the other side.
 //
-// Usage: node tools/mom131_oracle_compare.js [fixtureName ...] [--all] [--json]
+// Usage: node tools/mom131_oracle_compare.js [fixtureName ...] [--all] [--json] [--oracle-only]
 //   default prints disagreements and a skip census; --all prints every compared fixture.
 // Requires python with unicorn on PATH (see tools/mom131_oracle.py).
 
@@ -49,29 +50,29 @@ const WEAPONS = { normal: 0, magic: 1, mithril: 2, adamantium: 3 };
 
 // Innate (template) abilities: [row field, bit].
 const INNATE = {
-  fireImmunity: ['attribs_1', 0x0001], stoningImmunity: ['attribs_1', 0x0002],
-  missileImmunity: ['attribs_1', 0x0004], illusionImmunity: ['attribs_1', 0x0008],
-  coldImmunity: ['attribs_1', 0x0010], magicImmunity: ['attribs_1', 0x0020],
-  deathImmunity: ['attribs_1', 0x0040], poisonImmunity: ['attribs_1', 0x0080],
-  weaponImmunity: ['attribs_1', 0x0100], lucky: ['attribs_1', 0x0400],
-  immolation: ['attribs_2', 0x08], fear: ['attribs_2', 0x20],
-  invisibility: ['abilities', 0x0040], nonCorporeal: ['abilities', 0x0800],
-  createUndead: ['abilities', 0x0080],
+  fireImmunity: ['Attribs_1', 0x0001], stoningImmunity: ['Attribs_1', 0x0002],
+  missileImmunity: ['Attribs_1', 0x0004], illusionImmunity: ['Attribs_1', 0x0008],
+  coldImmunity: ['Attribs_1', 0x0010], magicImmunity: ['Attribs_1', 0x0020],
+  deathImmunity: ['Attribs_1', 0x0040], poisonImmunity: ['Attribs_1', 0x0080],
+  weaponImmunity: ['Attribs_1', 0x0100], lucky: ['Attribs_1', 0x0400],
+  immolation: ['Attribs_2', 0x08], fear: ['Attribs_2', 0x20],
+  invisibility: ['Abilities', 0x0040], nonCorporeal: ['Abilities', 0x0800],
+  createUndead: ['Abilities', 0x0080],
   armorPiercing: ['attack_attributes', 0x0001], doom: ['attack_attributes', 0x0010],
   illusion: ['attack_attributes', 0x0040], dispelEvil: ['attack_attributes', 0x0800],
 };
 const DOS_SPECIAL = {
   poison: ['attack_attributes', 0x0004], lifeSteal: ['attack_attributes', 0x0008],
   stoningTouch: ['attack_attributes', 0x0080], deathTouch: ['attack_attributes', 0x0200],
-  resistanceToAll: ['attribs_2', 0x40], holyBonus: ['attribs_2', 0x80],
+  resistanceToAll: ['Attribs_2', 0x40], holyBonus: ['Attribs_2', 0x80],
 };
 // Requests. UE_* on the permanent record unless noted.
 const UNIT_ENCHANTMENTS = {
-  enchantment_immolation: 0x00000001, guardianWind: 0x00000002, enchantment_fear: 0x00000008,
+  immolation: 0x00000001, guardianWind: 0x00000002, fear: 0x00000008,
   blackChannels: 0x00000010, wraithForm: 0x00000020, resistElements: 0x00000200,
   elementalArmor: 0x00000400, stoneSkin: 0x00000800, ironSkin: 0x00001000,
-  enchantment_invisibility: 0x00008000, resistMagic: 0x00040000,
-  enchantment_magicImmunity: 0x00080000, flameBlade: 0x00100000, eldritchWeapon: 0x00200000,
+  invisibility: 0x00008000, resistMagic: 0x00040000,
+  magicImmunity: 0x00080000, flameBlade: 0x00100000, eldritchWeapon: 0x00200000,
   trueSight: 0x00400000, holyWeapon: 0x00800000, bless: 0x02000000, lionheart: 0x04000000,
   giantStrength: 0x08000000, holyArmor: 0x20000000, righteousness: 0x40000000,
   invulnerability: 0x80000000,
@@ -88,10 +89,41 @@ const PLAYER_GLOBALS = { holyArms: 19, charmOfLife: 21 };
 const IGNORED = new Set(['marionettePrimary']);
 const NODES = { none: -1, sorcery: 0, nature: 1, chaos: 2 };
 
+// The BATTLE_UNIT fields compared: the stat and attack fields the stat routines write, and their
+// accumulators. Movement, upkeep, positions and the display fields are not compared.
+const COMPARED = ['melee', 'ranged', 'ranged_type', 'ammo', 'tohit', 'defense', 'resist', 'race',
+  'Cur_Figures', 'hits', 'Max_Figures', 'Spec_Att_Attrib', 'Move_Flags', 'Attribs_1', 'Attribs_2',
+  'Abilities', 'attack_attributes', 'Combat_Effects', 'melee_tohit', 'ranged_tohit', 'toblock',
+  'Weapon_Plus1', 'melee_attack_attributes', 'ranged_attack_attributes', 'item_enchantments',
+  'Extra_Hits', 'controller_idx', 'damage', 'front_figure_damage', 'enchantments', 'mana_max',
+  'Poison_Strength', 'Gold_Melee', 'Gold_Ranged', 'Gold_Defense', 'Gold_Resist', 'Gold_Hits',
+  'Grey_Melee', 'Grey_Ranged', 'Grey_Defense', 'Grey_Resist'];
+
 function int(v, what) {
   const n = Number(v);
   if (!Number.isInteger(n)) throw new Error(`${what} is ${JSON.stringify(v)}`);
   return n;
+}
+
+let realmRef = null;
+// The prepared realm, and the three card-state readers the mapping needs beside its bindings.
+function useRealm(realm) {
+  const vm = require('vm');
+  realmRef = { ...realm, ...vm.runInThisContext(
+    '({ abilityUiDefs, cardStateAbilityUiKey, versionGatedClearedValue })') };
+}
+
+// The card's ability controls that are on, by source, as calc keys.
+function markedKeys(card, source) {
+  const out = [];
+  for (const def of realmRef.abilityUiDefs()) {
+    if (def.source !== source) continue;
+    const uiKey = realmRef.cardStateAbilityUiKey(def);
+    const value = card.abilities[uiKey];
+    if (value === undefined || value === realmRef.versionGatedClearedValue(def)) continue;
+    out.push(def.calcKey || def.key);
+  }
+  return out;
 }
 
 // Returns { spec } or { skip: reason }.
@@ -99,7 +131,7 @@ function specFor(state) {
   const g = state.globals;
   const skip = (why) => ({ skip: why });
   const spec = { combat: { attacker: 0, defender: 1, structure: 0, node_type: -1,
-    combat_enchantments: {} }, players: [{ globals: {} }, { globals: {} }], units: [] };
+    combat_enchantments: {}, passes: 2 }, players: [{ globals: {} }, { globals: {} }], units: [] };
   if (g.nodeAura && g.nodeAura !== 'none') {
     if (!(g.nodeAura in NODES)) return skip(`nodeAura ${g.nodeAura}`);
     spec.combat.node_type = NODES[g.nodeAura];
@@ -130,11 +162,8 @@ function specFor(state) {
     if (unit.level === undefined || unit.weapon === undefined) {
       return skip(`${side}: level ${c.level} / weapon ${c.weapon}`);
     }
-    const input = cardInput(state, side);
-    const innate = Object.keys(input.innateAbilities).filter(k => input.innateAbilities[k]);
-    const marked = Object.keys(input.markedAbilities)
-      .filter(k => input.markedAbilities[k] && input.markedAbilities[k] !== 'none'
-        && !IGNORED.has(k) && !innate.includes(k));
+    const innate = markedKeys(c, 'ability');
+    const marked = markedKeys(c, 'enchantment').filter(k => !IGNORED.has(k) && !innate.includes(k));
     if (id.templateId !== null && id.templateId !== undefined) {
       unit.type = int(id.templateId, 'templateId');
     } else {
@@ -142,12 +171,12 @@ function specFor(state) {
       if (!(c.rtbType in RANGED_TYPES)) return skip(`${side}: rtbType ${c.rtbType}`);
       const toHit = int(c.toHitMod, 'toHitMod');
       if (toHit % 10) return skip(`${side}: toHitMod ${toHit}`);
-      const row = { melee: int(c.atk, 'atk'), ranged: int(c.rtb, 'rtb'),
-        ranged_type: RANGED_TYPES[c.rtbType], ammo: 0, to_hit: toHit / 10,
-        defense: int(c.def, 'def'), resist: int(c.res, 'res'), hits: int(c.hp, 'hp'),
-        figures: int(c.figs, 'figs'), race: RACES[id.baseRace], spec_att: 0, attribs_1: 0,
-        attribs_2: 0, abilities: id.baseFantastic ? 0x0001 : 0, attack_attributes: 0,
-        move_flags: 0 };
+      const row = { Melee: int(c.atk, 'atk'), Ranged: int(c.rtb, 'rtb'),
+        ranged_type: RANGED_TYPES[c.rtbType], ammo: 0, To_Hit: toHit / 10,
+        Defense: int(c.def, 'def'), Resist: int(c.res, 'res'), Hits: int(c.hp, 'hp'),
+        Figures: int(c.figs, 'figs'), race: RACES[id.baseRace], Spec_Att_Attrib: 0, Attribs_1: 0,
+        Attribs_2: 0, Abilities: id.baseFantastic ? 0x0001 : 0, attack_attributes: 0,
+        Move_Flags: 0 };
       for (const k of innate) {
         if (k in DOS_SPECIAL && c.dosSpecial.flags[k]) continue;   // carried by dosSpecial below
         if (!(k in INNATE)) return skip(`${side}: innate ${k}`);
@@ -156,7 +185,7 @@ function specFor(state) {
       }
       const ds = c.dosSpecial;
       if (int(ds.magnitude, 'magnitude')) {
-        row.spec_att = int(ds.magnitude, 'magnitude');
+        row.Spec_Att_Attrib = int(ds.magnitude, 'magnitude');
         for (const [k, on] of Object.entries(ds.flags)) {
           if (!on) continue;
           const [field, bit] = DOS_SPECIAL[k];
@@ -166,12 +195,8 @@ function specFor(state) {
       unit.type = ROWS[side];
       unit.row = row;
     }
-    const landed = realmRef.deriveUnitStats(input).abilities;
+    // The oracle runs no cast admission: a marked request is written as landed.
     for (const k of marked) {
-      const v = input.markedAbilities[k];
-      // The oracle runs no cast admission. A request the calculator refused is dropped from the
-      // engine state and the fixture is labelled, so what is compared is the stat routines alone.
-      if (landed[k] === false) { (spec.refused = spec.refused || []).push(`${side}:${k}`); continue; }
       if (k in UNIT_ENCHANTMENTS) unit.enchantments = (unit.enchantments | UNIT_ENCHANTMENTS[k]) >>> 0;
       else if (k in BATTLE_ENCHANTMENTS) unit.battle.enchantments |= BATTLE_ENCHANTMENTS[k];
       else if (k in COMBAT_EFFECTS) unit.battle.combat_effects |= COMBAT_EFFECTS[k];
@@ -179,50 +204,29 @@ function specFor(state) {
       else if (k in OWN_SIDE_SPELLS) spec.combat.combat_enchantments[OWN_SIDE_SPELLS[k][OWNER[side]]] = 1;
       else if (k in ENEMY_SIDE_SPELLS) spec.combat.combat_enchantments[ENEMY_SIDE_SPELLS[k][1 - OWNER[side]]] = 1;
       else if (k in PLAYER_GLOBALS) spec.players[OWNER[side]].globals[PLAYER_GLOBALS[k]] = 1;
-      else return skip(`${side}: request ${k}=${JSON.stringify(v)}`);
+      else return skip(`${side}: request ${k}`);
     }
     spec.units.push(unit);
   }
   return { spec };
 }
 
-let realmRef = null;
-function useRealm(realm) { realmRef = realm; }
-function cardInput(state, side) {
-  return realmRef.cardStateToDerivationInput(state[side], state.globals);
+// The port's battle record for side `side` at the click, as the oracle names its fields.
+function portRecord(click, side) {
+  const bu = click.run.g.BATTLE_UNIT[side === 'a' ? 0 : 1];
+  const out = {};
+  for (const field of COMPARED) {
+    if (Array.isArray(bu[field])) bu[field].forEach((v, k) => { out[`${field}[${k}]`] = v; });
+    else out[field] = bu[field];
+  }
+  return out;
 }
 
-const clip = (p) => Math.max(0, Math.min(1, p));
-const near = (x, y) => Math.abs(x - y) < 1e-9;
-
-function compareSide(c, d, e) {
+function compareSide(port, engine) {
   const rows = [];
-  const cmp = (what, calc, engine) => rows.push({ what, calc, engine, ok: calc === engine });
-  cmp('figures', d.figs, e.Max_Figures);
-  cmp('melee', d.atk, e.melee);
-  cmp('ranged', d.rtb, e.ranged);
-  cmp('defense', d.def, e.defense);
-  cmp('resist', d.res, e.resist);
-  cmp('hits', d.hp, e.hits);
-  // To hit and to block: the card's base modifiers are removed from the calculator side; the
-  // engine side is 30% plus 10% per stored increment (the card's toHitMod is already in tohit).
-  // Clamping of a chance belongs to combat-time assembly, which the oracle does not run, so a
-  // chance the engine's increments put outside [0.1, 1] is shown but not compared.
-  const hitM = 0.3 + (e.tohit + e.melee_tohit) / 10;
-  const hitR = 0.3 + (e.tohit - int(c.toHitMod, 'toHitMod') / 10) / 10
-    + int(c.toHitRtbMod, 'toHitRtbMod') / 100 + e.ranged_tohit / 10
-    // The distance penalty is combat-time; the calculator folds it into the published chance.
-    + (d.rtbDistPenalty || 0) / 100;
-  const block = 0.3 + int(c.toBlkMod, 'toBlkMod') / 100 + e.toblock / 10;
-  const chance = (what, calc, engine) => {
-    const inRange = engine >= 0.1 - 1e-9 && engine <= 1 + 1e-9;
-    rows.push({ what, calc, engine: Math.round(engine * 1e6) / 1e6,
-      ok: inRange ? near(calc, engine) : true, note: inRange ? undefined : 'not compared: outside [0.1, 1]' });
-  };
-  chance('toHitMelee', d.toHitMelee, hitM);
-  // A Doom attack publishes no to-hit chance on the calculator side.
-  if ((d.rtb > 0 || e.ranged > 0) && !(e.attack_attributes & 0x0010)) chance('toHitRanged', d.toHitRtb, hitR);
-  chance('toBlock', d.toBlock, block);
+  for (const [field, value] of Object.entries(port)) {
+    rows.push({ what: field, port: value, engine: engine[field], ok: value === engine[field] });
+  }
   return rows;
 }
 
@@ -230,6 +234,7 @@ function main() {
   const args = process.argv.slice(2);
   const all = args.includes('--all');
   const asJson = args.includes('--json');
+  const oracleOnly = args.includes('--oracle-only');
   const only = args.filter(a => !a.startsWith('--'));
   const { realm, presetVersions } = prepareRealm(VERSION);
   useRealm(realm);
@@ -238,48 +243,53 @@ function main() {
 
   const jobs = [];
   const skipped = {};
+  const pending = [];
   for (const name of names) {
     const state = realm.presetToCardState(name, realm.PRESETS[name], { origin: ORIGIN, version: VERSION });
+    const click = realm.portResolveCards(state.a, state.b, state.globals);
+    if (!click.supported && !oracleOnly) { pending.push({ name, reasons: click.unsupported }); continue; }
     const r = specFor(state);
     if (r.skip) { (skipped[r.skip] = skipped[r.skip] || []).push(name); continue; }
-    jobs.push({ name, state, spec: r.spec });
+    jobs.push({ name, click, spec: r.spec });
   }
-  const out = execFileSync('python', [path.join(__dirname, 'mom131_oracle.py'), '-'],
-    { input: JSON.stringify(jobs.map(j => j.spec)), maxBuffer: 1 << 28 }).toString();
+  const out = jobs.length ? execFileSync('python', [path.join(__dirname, 'mom131_oracle.py'), '-'],
+    { input: JSON.stringify(jobs.map(j => j.spec)), maxBuffer: 1 << 28 }).toString() : '[]';
   const results = JSON.parse(out);
 
   const report = [];
   jobs.forEach((job, i) => {
     const res = results[i];
     if (res.error) { report.push({ name: job.name, error: res.error }); return; }
+    if (!job.click.supported) { report.push({ name: job.name, oracle: res.units }); return; }
     const sides = {};
-    ['a', 'b'].forEach((side, k) => {
-      const d = realm.deriveUnitStats(cardInput(job.state, side));
-      sides[side] = compareSide(job.state[side], d, res.units[k]);
-    });
-    report.push({ name: job.name, spec: job.spec, sides, refused: job.spec.refused,
+    ['a', 'b'].forEach((side, k) => { sides[side] = compareSide(portRecord(job.click, side), res.units[k]); });
+    report.push({ name: job.name, spec: job.spec, sides,
       agree: Object.values(sides).every(rows => rows.every(r => r.ok)) });
   });
 
-  if (asJson) { console.log(JSON.stringify({ report, skipped }, null, 1)); return; }
-  const bad = report.filter(r => r.error || !r.agree);
-  console.log(`MoM 1.31 fixtures: ${names.length}; compared ${jobs.length}; `
-    + `agree ${report.filter(r => r.agree).length}; disagree ${bad.length}; `
-    + `skipped ${names.length - jobs.length}`);
+  if (asJson) { console.log(JSON.stringify({ report, skipped, pending }, null, 1)); return; }
+  const compared = report.filter(r => r.sides);
+  const bad = report.filter(r => r.error || (r.sides && !r.agree));
+  console.log(`MoM 1.31 fixtures: ${names.length}; port-supported and compared ${compared.length}; `
+    + `agree ${compared.filter(r => r.agree).length}; disagree ${bad.length}; `
+    + `pending ${pending.length}; skipped by the oracle mapping ${Object.values(skipped).flat().length}`);
   for (const r of (all ? report : bad)) {
     if (r.error) { console.log(`\n${r.name}: ORACLE ERROR ${r.error}`); continue; }
+    if (!r.sides) continue;
     console.log(`\n${r.name}: ${r.agree ? 'agree' : 'DISAGREE'}`);
     for (const [side, rows] of Object.entries(r.sides)) {
       const shown = all ? rows : rows.filter(x => !x.ok);
       if (shown.length) {
-        console.log(`  ${side}: ` + shown.map(x => `${x.what} calc ${x.calc} engine ${x.engine}`
-          + (x.ok ? '' : ' <<') + (x.note ? ` (${x.note})` : '')).join('; '));
+        console.log(`  ${side}: ` + shown.map(x => `${x.what} port ${x.port} engine ${x.engine}`
+          + (x.ok ? '' : ' <<')).join('; '));
       }
     }
   }
-  console.log('\nskipped, by first unmapped feature:');
-  for (const [why, list] of Object.entries(skipped).sort((x, y) => y[1].length - x[1].length)) {
-    console.log(`  ${list.length}  ${why}`);
+  if (Object.keys(skipped).length) {
+    console.log('\nskipped by the oracle mapping, by first unmapped feature:');
+    for (const [why, list] of Object.entries(skipped).sort((x, y) => y[1].length - x[1].length)) {
+      console.log(`  ${list.length}  ${why}`);
+    }
   }
 }
 

@@ -4,7 +4,9 @@
 // For each named MoM 1.31 fixture, map both cards onto an engine state with
 // tools/mom131_oracle_compare.js's mapping (`specFor`, whose conventions and skips apply here
 // unchanged), run the game's own attack over it, and set the total damage each side takes beside
-// the calculator's `totalDmgToA` / `totalDmgToB`. It reports; it asserts nothing.
+// the calculator's `totalDmgToA` / `totalDmgToB` (the engine port's records through
+// `resolveCombat`). A fixture the port does not execute yet is skipped as pending. It reports; it
+// asserts nothing.
 //
 // The engine's totals are uncapped; they are capped here at the HP the target had entering the
 // attack, read off the engine's battle record (Cur_Figures * hits - front_figure_damage), which is
@@ -113,7 +115,9 @@ function main() {
     const preset = realm.PRESETS[name];
     if (!preset) throw new Error(`no fixture ${name}`);
     if ((preset.version || presetVersions[name]) !== VERSION) throw new Error(`${name} is not ${VERSION}`);
-    const { state, result } = resolvePreset(realm, name, preset, { origin: ORIGIN, version: VERSION });
+    const { state, result, pending } = resolvePreset(realm, name, preset,
+      { origin: ORIGIN, version: VERSION });
+    if (pending) { report.push({ name, skip: `pending: ${pending.join('; ')}` }); continue; }
     const r = specFor(state);
     if (r.skip) { report.push({ name, skip: r.skip }); continue; }
     const why = attackState(state, r.spec);
@@ -144,7 +148,7 @@ function main() {
       sides.toB.gameMean = mean(capped(out.game['defender total'].pmf, remaining(ub)));
       sides.toA.gameMean = mean(capped(out.game['attacker total'].pmf, remaining(ua)));
     }
-    report.push({ name, spec: r.spec, refused: r.spec.refused, runs: out.runs, sides,
+    report.push({ name, spec: r.spec, runs: out.runs, sides,
       agree: Object.values(sides).every(x => x.worst < limit), engineDetail: pmfs });
   }
   if (args.includes('--json')) { console.log(JSON.stringify(report, null, 1)); return; }
@@ -157,8 +161,7 @@ function main() {
     if (r.error) { console.log(`${r.name}: ORACLE ERROR ${r.error.split(String.fromCharCode(10)).pop()}`); continue; }
     if (all && r.agree) continue;
     console.log(`${r.name}: ${r.agree ? 'agree' : 'DISAGREE'}, ${mode}`
-      + `${r.runs ? `, ${r.runs} runs` : `, ${samples} samples`}`
-      + (r.refused ? `; refused requests dropped: ${r.refused.join(', ')}` : ''));
+      + `${r.runs ? `, ${r.runs} runs` : `, ${samples} samples`}`);
     for (const [side, s] of Object.entries(r.sides)) {
       console.log(`  ${side}: mean calc ${s.calcMean.toFixed(4)} engine ${s.engineMean.toFixed(4)}`
         + (s.gameMean !== undefined ? ` (game-weighted dice ${s.gameMean.toFixed(4)})` : '')

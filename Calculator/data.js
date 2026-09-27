@@ -22,24 +22,12 @@ const RANGED_TYPE_NORMALIZE = {
 const MODERN_RANGED_TYPES = ['missile', 'boulder', 'magic', 'magic_lightning'];
 const DOS_RANGED_TYPES = ['missile', 'boulder', 'magic_c', 'magic_n', 'magic_s'];
 
-// The union. `stats.js` asks only which record field a slot's token names — Ranged, Thrown or
-// gaze — and that question is the same in every version, so it reads this rather than a
-// version-scoped list. Reads that decide *behaviour* from the token use a predicate instead:
-// `isMagicalRangedType` (`combat_abilities.js`), which spans both vocabularies too.
+// The union of both vocabularies. Reads that decide *behaviour* from the token use a predicate
+// instead: `isMagicalRangedType` (`combat_abilities.js`), which spans both vocabularies too.
 const RANGED_TYPES = [...MODERN_RANGED_TYPES,
   ...DOS_RANGED_TYPES.filter(type => !MODERN_RANGED_TYPES.includes(type))];
 const THROWN_TYPES = ['thrown', 'fire', 'lightning'];
 const GAZE_TYPES = ['gaze_stoning', 'gaze_multiple', 'gaze_death'];
-
-// Everything a derivation slot's `type` may say, which is the three vocabularies above plus the
-// one token that states no attack at all. `none` is that token in every version: the DOS card's
-// shared slot offers it as an `<option>`, `modernAttackRecord` seeds a typeless modern channel
-// with it, and `predefinedUnitRtbType` returns it for a roster record with no projectile — so a
-// modern record with no shared slot is spelled `none` like any other, not blank and not absent.
-// `buildSlotContext` (`stats.js`) validates against this, and the version-scope sweep
-// (`tools/unit_checks/version_scope.js`) enumerates its axis from it, so neither carries a
-// transcribed copy that can drift from the vocabularies.
-const SLOT_ATTACK_TYPES = ['none', ...RANGED_TYPES, ...THROWN_TYPES, ...GAZE_TYPES];
 
 // What the shared slot itself can hold, which is narrower than the union above: the DOS
 // projectile vocabulary, the thrown/breath tokens and the gazes, plus `none`. The modern-only
@@ -121,10 +109,10 @@ const UNIT_NAME_ALIASES = {
 // engine family has — a DOS record carries a race byte from creation and `DOS_RACE_BYTES` encodes
 // no unset value — so the `Base race / realm` select offers no empty option and no *card state*
 // may state one: `statedBaseRace` halts on it (F308), and since F320 `createUnitIdentity`
-// (`stats_identity.js`) applies that same rule, so no layer below the card produces the retired
+// (`card_state.js`) applies that same rule, so no layer below the card produces the retired
 // value either. Barbarian is the substitute because it is inert: DOS byte 0, outside every
 // `baseUnitRace ===` name gate and every realm-name equality, and below every realm-byte
-// threshold including `mom_1.31`'s 14 at `cast_execution.js`. This is the one home for that
+// threshold including `mom_1.31`'s 14. This is the one home for that
 // choice — the retired-value migration in `ui_state.js`, the card defaults in `ui_units.js` and
 // the ablation defaults in `tools/preset_vacuity_sweep.js` all read it.
 const DEFAULT_BASE_RACE = 'Barbarian';

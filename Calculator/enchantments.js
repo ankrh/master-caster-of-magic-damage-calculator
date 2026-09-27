@@ -173,7 +173,7 @@ const ENCHANTMENT_DEFS = [
     // Warlord's Flame Blade is an arcane unit ability rather than the wizard spell above, but it
     // sets the same record flag and runs the same block, so the two controls — disjoint by
     // version, one visible in each — name one `calcKey`, as `disciplineWarlord` does. A second
-    // key would make the spell's control a Warlord derivation input it is not (F118).
+    // key would make the spell's control a Warlord input it is not (F118).
     { key: 'flameBladeWarlord', calcKey: 'flameBlade', label: 'Flame Blade', type: 'bool', match: 'FlameBlade', group: 'Enchantments', subgroup: 'Warlord only', realm: 'arcane', tooltip: 'Versions: Warlord\nArcane unit ability, not a wizard spell.\nBypasses Weapon Immunity.\n+3 melee, +2 missile/thrown, +1 fire breath.\nStacks with Fiery Blade or Fiery Fury — shared bonuses do not double; the only added bonus is +1 fire breath.' },
     { key: 'rebuild', label: 'Rebuild', type: 'bool', match: 'Rebuild', group: 'Enchantments', subgroup: 'Warlord only', realm: 'arcane', tooltip: 'Versions: Warlord\nA non-hero becomes Mechanical, which ends Clergy; a hero does not,\nbecause the hero branch writes only the calculated record.\n+2 melee, +2 armor.\nGrants Death Immunity, Illusion Immunity, and Armor Piercing.\nA non-hero\'s Death Immunity is permanent, so Cause Fear skips it.' },
     { key: 'spiritLink', label: 'Spirit Link', type: 'bool', match: 'SpiritLink', group: 'Enchantments', subgroup: 'Warlord only', realm: 'arcane', tooltip: "Versions: Warlord\n+2 Resistance.\nSet fantastic near the start of the stat recalculation and cleared\nagain near the end of it.\nAnything read in between sees a fantastic creature, so a regular unit\ngains the fantastic-creature bonuses of Nature Link, Survival Instinct\nand Xenoveterinary, and Nausea does not apply to it.\nAnything read afterwards sees a non-fantastic one: Exorcise cannot\nbanish it and a fantastic creature can earn experience levels (not\nunder Apotheosis), while Liability, Rust and an enemy's Blood Lust\nreach it and the Leadership aura replaces the Soul Linker aura.\nEither way its attacks bypass Weapon Immunity: the magic-weapon flag is\nset while the unit is fantastic and the clearing write does not undo it." },
@@ -206,9 +206,7 @@ const ENCHANTMENT_DEFS = [
     // `EnchantmentID=69`, `SpellTypeGroup=15` — the group that refuses a permanently Fantastic
     // target. Warlord alone: the base CoM2 script set names `EncTransmuteEquipment` nowhere and
     // its `spells.ini` has no such spell. `DisAbil.CAS` prints the hero result as "Body
-    // Augmented", which is why the label names both. The cast's own write and the seven other
-    // engine grant paths for the same permanent flag are enumerated once, on the
-    // `transmuteEquipment` entry in `stats_origins.js`.
+    // Augmented", which is why the label names both.
     { key: 'transmuteEquipment', label: 'Transmute Equipment', type: 'bool', group: 'Enchantments', subgroup: 'Warlord only', realm: 'nature', tooltip: 'Versions: Warlord\nDoes not affect permanently fantastic units.\nHeroes gain Body Augmented: +2 melee, +2 ranged, +2 armor,\nand +1 Resistance.\nEvery other unit is re-equipped instead: Adamantium weapons\nand Orihalcon armor, replacing the materials it carried.\nNot modeled: overland recast and dispel protection.' },
     { key: 'coal', label: 'Natural Sel.: Coal', type: 'bool', match: 'NaturalSelectionCoal', group: 'Enchantments', subgroup: 'Warlord only', realm: 'nature', tooltip: 'Versions: Warlord\nApplies to normal units only.\n+1 melee attack.' },
     { key: 'iron', label: 'Natural Sel.: Iron', type: 'bool', match: 'NaturalSelectionIron', group: 'Enchantments', subgroup: 'Warlord only', realm: 'nature', tooltip: 'Versions: Warlord\nApplies to normal units only.\n+1 Armor.' },

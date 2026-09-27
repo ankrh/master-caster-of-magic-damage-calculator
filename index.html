@@ -574,7 +574,8 @@
 <div id="tt" class="tt"></div>
 <!-- Source manifest. These tags are the single home for the calculator's file list and its load
      order: units (data blobs) -> data and definitions (constants) -> engine (math) ->
-     steps/combat/stats (logic) -> presets (test fixtures) -> ui (DOM). Node reads them through
+     steps/combat (resolution) -> the engine port and card state -> presets (test fixtures) ->
+     ui (DOM). Node reads them through
      tools/calculator_sources.js and the matrix worker reads them from the DOM, so adding or
      splitting a source file is one edit here. The ui_*.js sources declare only; ui.js carries
      every top-level statement in the UI layer and so must stay last.
@@ -602,13 +603,13 @@
 <script src="Calculator/combat_state.js" data-scope="core" data-worker></script>
 <script src="Calculator/combat_phases.js" data-scope="core" data-worker></script>
 <script src="Calculator/combat.js" data-scope="core" data-worker></script>
-<script src="Calculator/stats_manifests.js" data-scope="core"></script>
-<script src="Calculator/stats_origins.js" data-scope="core"></script>
-<script src="Calculator/stats_identity.js" data-scope="core"></script>
-<script src="Calculator/stats_sequence.js" data-scope="core"></script>
-<script src="Calculator/cast_execution.js" data-scope="core"></script>
-<script src="Calculator/dos_stat_schedule.js" data-scope="core"></script>
-<script src="Calculator/stats.js" data-scope="core"></script>
+<script src="Calculator/dos_records.js" data-scope="core"></script>
+<script src="Calculator/port_trace.js" data-scope="core"></script>
+<script src="Calculator/dos_unitcalc.js" data-scope="core"></script>
+<script src="Calculator/dos_combat.js" data-scope="core"></script>
+<script src="Calculator/dos_attack.js" data-scope="core"></script>
+<script src="Calculator/dos_translate.js" data-scope="core"></script>
+<script src="Calculator/dos_run.js" data-scope="core"></script>
 <script src="Calculator/card_state.js" data-scope="core"></script>
 <script src="Calculator/presets.js" data-scope="page"></script>
 <script src="Calculator/presets_ranged_and_haste.js" data-scope="page"></script>

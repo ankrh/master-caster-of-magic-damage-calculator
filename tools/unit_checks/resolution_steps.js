@@ -5,7 +5,7 @@
 
 const {
   assert, assertEqual, assertClose, assertCloseToPrecision, assertDeepEqual, assertIs,
-  baseUnitInput, evalInContext,
+  evalInContext, publishedUnit,
 } = require('./assertions');
 
 function runResolutionStepChecks(ctx) {
@@ -49,22 +49,7 @@ function runResolutionStepChecks(ctx) {
   assert(!Object.prototype.hasOwnProperty.call(defenseTarget, 'effectiveDefense'),
     'EffectiveDefense runs on a discarded scratch copy');
 
-  const cityWallTarget = ctx.deriveUnitStats(baseUnitInput({
-    prefix: 'b',
-    version: 'com2_1.05.11',
-    def: 9,
-    cityWalls: '3',
-  }));
-  assertEqual(cityWallTarget.def, 9,
-    'City Walls is not included in the finished CoM2 unit Defense stat');
-  const attackerCardCityWallTarget = ctx.deriveUnitStats(baseUnitInput({
-    prefix: 'a',
-    version: 'com2_1.05.11',
-    def: 9,
-    cityWalls: '3',
-  }));
-  assertEqual(attackerCardCityWallTarget.cityWallBonus, 3,
-    'City Walls position is card-independent so an inside card-A unit can use it on a counterattack');
+  const cityWallTarget = publishedUnit({ def: 9, cityWallBonus: 3 });
   assertEqual(ctx.effectiveDefense(cityWallTarget, 'com2_1.05.11', {
     extraDefense: cityWallTarget.cityWallBonus,
     armorPiercing: true,
@@ -102,9 +87,7 @@ function runResolutionStepChecks(ctx) {
     unitType: 'normal',
     abilities: {},
   }, 'com2_1.05.11', {}), 4,
-  'Modern EffectiveDefense copies the finished Defense. F311 deleted the vertigoDefPenalty '
-  + 'argument this used to pass: Vertigo is a recalculation write on every build that has '
-  + 'one, so no resolution-time subtraction exists to be absent.');
+  'Modern EffectiveDefense copies the finished Defense');
 
   const illusionDef = ctx.effectiveDefense({
     def: 9,
@@ -278,27 +261,6 @@ function runResolutionStepChecks(ctx) {
   assert(dosDefenseTrace.length > 0,
     'Battle_Unit_Defense_Special emits an ordered trace, which the inline form could not');
 
-  const energyDoom = ctx.applyDoomUAHalving({
-    atk: 5,
-    rtb: 7,
-    abilities: { energyWeaponry: true, energyCannon: true },
-    modernAttacks: {
-      ranged: { strength: 7 },
-      thrown: { strength: 5 },
-      fireBreath: { strength: 3 },
-    },
-  }, 'com2_warlord_1.5.12.9');
-  assertEqual(energyDoom.atk, 2,
-    'Warlord Energy Weaponry applies configured 50% Doom damage to odd melee strength');
-  assertEqual(energyDoom.rtb, 3,
-    'Warlord Energy Cannon applies configured 50% Doom damage to odd ranged projection');
-  assertEqual(energyDoom.modernAttacks.ranged.strength, 3,
-    'Warlord Energy Cannon applies configured 50% Doom damage to independent Ranged');
-  assertEqual(energyDoom.modernAttacks.thrown.strength, 5,
-    'Warlord Energy Weaponry does not convert independent Thrown to Doom');
-  assertEqual(energyDoom.modernAttacks.fireBreath.strength, 3,
-    'Warlord Energy Weaponry does not convert independent Breath to Doom');
-
   const paired = ctx.applyPairToHitModifiers(
     { toHitMelee: 0.5, toHitRtb: 0.5, abilities: { prayer: true } },
     { toHitMelee: 0.5, toHitRtb: 0.5, abilities: { lucky: true, invisibility: true } },
@@ -316,144 +278,44 @@ function runResolutionStepChecks(ctx) {
 function runModernWeaponImmunityMappingChecks(ctx) {
   const com2 = 'com2_1.05.11';
   const warlord = 'com2_warlord_1.5.12.9';
-  const derive = overrides => ctx.deriveUnitStats(baseUnitInput({ version: com2, ...overrides }));
-  const deriveWarlord = overrides => ctx.deriveUnitStats(baseUnitInput({ version: warlord, ...overrides }));
-  const identity = (version, values) => ctx.createUnitIdentity({ version, ...values });
-  // A modern probe states the record's own Ranged channel beside the shared slot the card keeps
-  // as its projection (`SPEC.md`, *Attack channels on the card*).
-  const rangedProbe = type => ({
-    rtb: 2, rtbType: type, modernAttacks: { ranged: { strength: 2, type } },
-  });
+  // The attacker fields `computeCasterDefenseForAttack` reads: the published EncMagic pair, the
+  // ranged and thrown types, and the global Armor Piercing flag.
+  const attacker = fields => publishedUnit(fields);
+  const encMagicMaterial = { encMagic: true, encMagicIndependentOfMaterial: false };
+  const encMagicIndependent = { encMagic: true, encMagicIndependentOfMaterial: true };
 
-  const chosen = derive({
-    identity: identity(com2, { templateId: 34, isHero: true, baseRace: 'Dwarf',
-      baseFantastic: false, specialUnit: 'chosen' }),
-  });
-  const constructCatapult = derive({
-    markedAbilities: { combatSummoned: true },
-    identity: identity(com2, { templateId: 37, baseRace: 'Special', baseFantastic: false }),
-  });
-  const callToArmsPaladins = derive({
-    markedAbilities: { combatSummoned: true },
-    identity: identity(com2, { templateId: 113, baseRace: 'High Men', baseFantastic: false }),
-  });
-  assert(chosen.identityTrace.some(t => t.id === 'chosen'),
-    'Focused Weapon Immunity coverage reaches the Chosen conversion');
-  assert(constructCatapult.castExecution.executionTrace.some(t => t.id === 'combatSummoned:realm'),
-    'Focused Weapon Immunity coverage reaches the Construct Catapult conversion');
-  assert(callToArmsPaladins.castExecution.executionTrace.some(t => t.id === 'combatSummoned:realm'),
-    'Focused Weapon Immunity coverage reaches the Call to Arms Paladins conversion');
-
-  const encMagicCases = [
-    ['ordinary normal unit', derive({}), false],
-    ['magic weapon material', derive({ weapon: 'magic' }), true],
-    ['mithril weapon material', derive({ weapon: 'mithril' }), true],
-    ['adamantium weapon material', derive({ weapon: 'adamantium' }), true],
-    ['hero standing grant', derive({ unitType: 'hero' }), true],
-    ['natural Fantastic standing grant', derive({ unitType: 'fantastic_nature' }), true],
-    ['Combat Summoned conversion', derive({ markedAbilities: { combatSummoned: true } }), true],
-    ['Chosen conversion', chosen, true],
-    ['Construct Catapult conversion', constructCatapult, true],
-    ['Call to Arms Paladins conversion', callToArmsPaladins, true],
-    ['Chaos Channels Fire Breath conversion', derive({ markedAbilities: { ccFireBreath: true } }), true],
-    ['Chaos Channels Flight conversion', derive({ markedAbilities: { ccFlight: true } }), true],
-    ['Chaos Channels Defense conversion', derive({ markedAbilities: { ccDefense: true } }), true],
-    ['Destiny conversion', derive({ markedAbilities: { destiny: true } }), true],
-    ['Warlord Apotheosis conversion', deriveWarlord({ markedAbilities: { destiny: true } }), true],
-    ['Blood Lust conversion', derive({ markedAbilities: { bloodLust: true } }), true],
-    ['Undead conversion', derive({ innateAbilities: { undead: true } }), true],
-    ['Animated conversion', derive({ markedAbilities: { animated: true } }), true],
-    ['Mystic Surge conversion', derive({ markedAbilities: { mysticSurge: true } }), true],
-    ['Raise Dead conversion', derive({ markedAbilities: { raiseDead: true } }), true],
-    ['Flame Blade', derive({ markedAbilities: { flameBlade: true } }), true],
-    ['Holy Weapon', derive({ markedAbilities: { holyWeapon: true } }), true],
-    ['Wraith Form', derive({ markedAbilities: { wraithForm: true } }), true],
-    ['Ruler of Underworld', derive({ markedAbilities: { rulerOfUnderworld: true } }), true],
-    ['Blazing March', derive({ markedAbilities: { blazingMarch: true } }), true],
-    ['Warlord Flame Blade', deriveWarlord({ markedAbilities: { flameBlade: true } }), true],
-    // Stated through the control the card offers, not the granted key: since F244.3c the Fiery
-    // Blade flag reaches the record only through `training:lavaSmelter:flameBlade`, so a raw
-    // `fieryBlade` mark writes nothing and this arm would pass on an empty case.
-    ['Warlord Fiery Blade',
-      deriveWarlord({ markedAbilities: { lavaSmelterFieryBlade: true } }), true],
-    ['Warlord Fiery Fury', deriveWarlord({ markedAbilities: { fieryFury: true } }), true],
-    ['Warlord Wall of Fire garrison', deriveWarlord({ markedAbilities: { wallOfFireBoost: true } }), true],
-    ['Warlord Artificer Mechanical', deriveWarlord({ innateAbilities: { mechanical: true }, markedAbilities: { artificer: true } }), true],
-    ['Warlord Sanctify Clergy', deriveWarlord({ innateAbilities: { clergy: true }, markedAbilities: { sanctify: true } }), true],
-    ['Warlord Sanctify non-clergy', deriveWarlord({ markedAbilities: { sanctify: true } }), false],
-    ['Warlord Blood Lust without conversion', deriveWarlord({ markedAbilities: { bloodLust: true } }), false],
-  ];
-  for (const [label, unit, expected] of encMagicCases) {
-    assertEqual(unit.encMagic, expected, `${label} maps to calculated EncMagic`);
-  }
-
-  const spiritLinked = deriveWarlord({
-    unitType: 'fantastic_chaos',
-    markedAbilities: { spiritLink: true },
-  });
-  assertEqual(spiritLinked.abilities.liveFantastic, false,
-    'Spirit Link clears calculated Fantastic in phase d');
-  assertEqual(spiritLinked.encMagic, true,
-    'Spirit Link preserves the EncMagic already granted by the phase-c Fantastic rule');
-  assertEqual(spiritLinked.encMagicIndependentOfMaterial, true,
-    'Spirit Link EncMagic survives enemy weapon-material suppression');
-
-  const spiritLinkedNormalInput = deriveWarlord({ markedAbilities: { spiritLink: true } });
-  assertEqual(spiritLinkedNormalInput.abilities.liveFantastic, false,
-    'Spirit Link leaves a calculator-reachable normal input non-fantastic after phase d');
-  assertEqual(spiritLinkedNormalInput.encMagic, true,
-    'Spirit Link phase b makes even that input Fantastic when the standing EncMagic rule runs');
-
-  const wiTarget = derive({
-    prefix: 'b', def: 0, innateAbilities: { weaponImmunity: true },
-  });
-  assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, derive({}), com2, 'melee'), 8,
+  const wiTarget = publishedUnit({ def: 0, abilities: { weaponImmunity: true } });
+  assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, attacker({}), com2, 'melee'), 8,
     'Ordinary modern physical melee receives the CoM2 Weapon Immunity bonus');
-  assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, spiritLinked, warlord, 'melee'), 0,
-    'Spirit-linked physical melee still bypasses Weapon Immunity through persisted EncMagic');
+  assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, attacker(encMagicIndependent), warlord,
+    'melee'), 0, 'Physical melee with EncMagic bypasses Weapon Immunity');
+  assertEqual(ctx.computeCasterDefenseForAttack(wiTarget,
+    attacker({ thrownType: 'thrown', ...encMagicMaterial }), com2, 'thrown'), 0,
+  'EncMagic reaches Thrown');
 
-  const blazingThrown = derive({
-    atk: 0, rtb: 2, rtbType: 'thrown',
-    modernAttacks: { thrown: { strength: 2, type: 'thrown' } },
-    markedAbilities: { blazingMarch: true },
-  });
-  assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, blazingThrown, com2, 'thrown'), 0,
-    'CoM2 Blazing March EncMagic reaches Thrown even though the strength bonus does not');
-
-  const magicRanged = derive({
-    atk: 0, rtb: 2, rtbType: 'magic',
-    modernAttacks: { ranged: { strength: 2, type: 'magic' } },
-  });
-  assertEqual(magicRanged.encMagic, false,
-    'Innate magical ranged type does not invent the unit-level EncMagic flag');
+  const magicRanged = attacker({ rtb: 2, rangedType: 'magic' });
   assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, magicRanged, com2, 'ranged'), 0,
-    'ApplyAttack magicranged independently bypasses Weapon Immunity');
+    'ApplyAttack magicranged independently bypasses Weapon Immunity, without EncMagic');
 
   const attackLocalMagicCases = [
-    ['Magical ranged', derive(rangedProbe('magic')), 'ranged'],
-    ['Magical lightning ranged', derive(rangedProbe('magic_lightning')), 'ranged'],
-    ['Warlord beam-energy ranged', deriveWarlord(rangedProbe('magic')), 'ranged'],
-    ['Fire Breath', derive({ rtb: 2, rtbType: 'fire',
-      modernAttacks: { fireBreath: { strength: 2, type: 'fire' } } }), 'thrown'],
-    ['Lightning Breath', derive({ rtb: 2, rtbType: 'lightning',
-      modernAttacks: { lightningBreath: { strength: 2, type: 'lightning' } } }), 'thrown'],
-    ['Doom Gaze', derive({ innateAbilities: { doomGaze: 2 } }), 'gaze'],
-    ['Death Gaze', derive({ innateAbilities: { deathGaze: 0 } }), 'gaze'],
-    ['Stoning Gaze', derive({ innateAbilities: { stoningGaze: 0 } }), 'gaze'],
+    ['Magical ranged', attacker({ rtb: 2, rangedType: 'magic' }), 'ranged'],
+    ['Magical lightning ranged', attacker({ rtb: 2, rangedType: 'magic_lightning' }), 'ranged'],
+    ['Fire Breath', attacker({ thrownType: 'fire' }), 'thrown'],
+    ['Lightning Breath', attacker({ thrownType: 'lightning' }), 'thrown'],
+    ['Gaze', attacker({}), 'gaze'],
   ];
-  for (const [label, attacker, attackType] of attackLocalMagicCases) {
-    assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, attacker, com2, attackType), 0,
+  for (const [label, unit, attackType] of attackLocalMagicCases) {
+    assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, unit, com2, attackType), 0,
       `${label} maps to ApplyAttack magicranged and bypasses Weapon Immunity`);
   }
 
   const attackLocalPhysicalCases = [
-    ['physical missile ranged', derive(rangedProbe('missile')), 'ranged'],
-    ['physical boulder ranged', derive(rangedProbe('boulder')), 'ranged'],
-    ['Thrown', derive({ rtb: 2, rtbType: 'thrown',
-      modernAttacks: { thrown: { strength: 2, type: 'thrown' } } }), 'thrown'],
+    ['physical missile ranged', attacker({ rtb: 2, rangedType: 'missile' }), 'ranged'],
+    ['physical boulder ranged', attacker({ rtb: 2, rangedType: 'boulder' }), 'ranged'],
+    ['Thrown', attacker({ thrownType: 'thrown' }), 'thrown'],
   ];
-  for (const [label, attacker, attackType] of attackLocalPhysicalCases) {
-    assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, attacker, com2, attackType), 8,
+  for (const [label, unit, attackType] of attackLocalPhysicalCases) {
+    assertEqual(ctx.computeCasterDefenseForAttack(wiTarget, unit, com2, attackType), 8,
       `${label} leaves ApplyAttack magicranged false and receives Weapon Immunity`);
   }
 
@@ -465,8 +327,8 @@ function runModernWeaponImmunityMappingChecks(ctx) {
   // calculator models is the global `attackflags` one — the roster's `ArmorPiercing=Yes` byte and
   // the script grants, all `AFArmorPiercing` with selector 1, "Global" (`Scripts.TXT:642-643`).
   // The expected numbers are the engine's: an unhalved 8 against a halved 4.
-  const lightningResistTarget = { def: 8, unitType: 'normal', abilities: { lightningResist: true } };
-  const plainTarget = { def: 8, unitType: 'normal', abilities: {} };
+  const lightningResistTarget = publishedUnit({ def: 8, abilities: { lightningResist: true } });
+  const plainTarget = publishedUnit({ def: 8 });
   const rosterLightningAttackers = [
     // CoM2 [33] Chaos Warrior (Warrax) and Warlord [301] Sky Lantern: `UNITS.INI` RangedType 30
     // with the roster's own Armor Piercing. Both rosters are read for the record, not restated.
@@ -479,109 +341,55 @@ function runModernWeaponImmunityMappingChecks(ctx) {
       `${dataName}[${templateId}] ${record.name} carries the id-30 projectile`);
     assert((record.abilities || []).includes('Armor Piercing'),
       `${dataName}[${templateId}] ${record.name} carries roster Armor Piercing`);
-    const attacker = ctx.deriveUnitStats(baseUnitInput({
-      version, figs: record.figures, atk: record.melee, def: record.defense,
-      res: record.resist, hp: record.hp, rtb: record.ranged, rtbType: 'magic_lightning',
-      modernAttacks: { ranged: { strength: record.ranged, type: 'magic_lightning' } },
-      innateAbilities: { armorPiercing: true },
-    }));
-    assertEqual(ctx.computeCasterDefenseForAttack(lightningResistTarget, attacker, version, 'ranged'), 8,
+    const lightning = attacker({ rtb: record.ranged, rangedType: 'magic_lightning',
+      abilities: { armorPiercing: true } });
+    assertEqual(ctx.computeCasterDefenseForAttack(lightningResistTarget, lightning, version, 'ranged'), 8,
       `${record.name} id-30 ranged sets islightning, so Lightning Resist clears Armor Piercing`);
-    assertEqual(ctx.computeCasterDefenseForAttack(plainTarget, attacker, version, 'ranged'), 4,
+    assertEqual(ctx.computeCasterDefenseForAttack(plainTarget, lightning, version, 'ranged'), 4,
       `${record.name} id-30 ranged still halves a defender without Lightning Resist`);
-    const magicAttacker = ctx.deriveUnitStats(baseUnitInput({
-      version, figs: record.figures, atk: record.melee, def: record.defense,
-      res: record.resist, hp: record.hp, rtb: record.ranged, rtbType: 'magic',
-      modernAttacks: { ranged: { strength: record.ranged, type: 'magic' } },
-      innateAbilities: { armorPiercing: true },
-    }));
-    assertEqual(ctx.computeCasterDefenseForAttack(lightningResistTarget, magicAttacker, version, 'ranged'), 4,
+    const magic = attacker({ rtb: record.ranged, rangedType: 'magic',
+      abilities: { armorPiercing: true } });
+    assertEqual(ctx.computeCasterDefenseForAttack(lightningResistTarget, magic, version, 'ranged'), 4,
       `${record.name} retyped to a plain magical projectile leaves islightning false, so Armor Piercing still halves`);
   }
 
-  const rulerTarget = derive({
-    prefix: 'b', def: 0, markedAbilities: { rulerOfUnderworld: true },
-  });
-  for (const material of ['magic', 'mithril', 'adamantium']) {
+  // King/Ruler of Underworld suppresses only the ApplyMagicWeapons material grant; an EncMagic
+  // written independently of the weapon material survives it (`modernAttackIsMagic`).
+  const rulerTarget = publishedUnit({ def: 0, abilities: { rulerOfUnderworld: true } });
+  for (const [version, bonus] of [[com2, 8], [warlord, 10]]) {
     assertEqual(ctx.computeCasterDefenseForAttack(
-      rulerTarget, derive({ weapon: material }), com2, 'melee'), 8,
-      `Enemy Ruler of Underworld suppresses the ${material} ApplyMagicWeapons grant`);
+      rulerTarget, attacker(encMagicMaterial), version, 'melee'), bonus,
+    `${version}: enemy Ruler of Underworld suppresses a material-only EncMagic`);
+    assertEqual(ctx.computeCasterDefenseForAttack(
+      rulerTarget, attacker(encMagicIndependent), version, 'melee'), 0,
+    `${version}: an EncMagic independent of weapon material survives Ruler of Underworld`);
   }
-  assertEqual(ctx.computeCasterDefenseForAttack(
-    rulerTarget,
-    deriveWarlord({ innateAbilities: { mechanical: true }, markedAbilities: { artificer: true } }),
-    warlord, 'melee'), 10,
-    'Enemy Ruler of Underworld suppresses Artificer\'s derived material grant');
-  assertEqual(ctx.computeCasterDefenseForAttack(
-    rulerTarget, derive({ markedAbilities: { flameBlade: true } }), com2, 'melee'), 0,
-    'A later Flame Blade EncMagic write survives enemy Ruler of Underworld suppression');
-  assertEqual(ctx.computeCasterDefenseForAttack(
-    rulerTarget, deriveWarlord({ markedAbilities: { wallOfFireBoost: true } }), warlord, 'melee'), 0,
-    'The earlier Warlord Wall of Fire EncMagic write also survives material suppression');
 }
 
-// --- F34: Bless's Defense bonus reaches a spell and no unit attack ---
-//
-// Tag: regression.  Anchor: F34.  All that survives of `defense-cap-bless-f32-f34`, which F268.4
-// reduced from 216 assertions to these.  It keeps its own `--only bless-spell-only-f34` command
-// through `MIGRATED_SUITES`; the file it came from is gone.
-//
-// **F32 was retired outright as corpus-reachable.**  Its claim was the modern defense-dice split:
-// the first 15 dice roll at the uncapped chance and the rest at the capped one.  Three separate
-// wrong implementations - `capDice: 30`, no split at all, and a capped chance equal to the
-// uncapped one - each fail the same two preset fixtures,
-// `weaponImmunityAfterMissileImmunityCoM2` and `lavaSmelterProtectionsStackWarlord`.  **Those two
-// are load-bearing for the whole split and are named for other subjects, so a later pass must not
-// retire them blind.**  Two fixtures is a thin margin, and F268.4 says so in its report rather
-// than papering over it.
-//
-// **Most of F34 went the same way.**  Letting Bless reach any attack at all fails five fixtures
-// (`spiritLinkBlessNoBonusWarlord`, `blessMeleeFromDeathCoM2`, `blessMeleeFromChaosCoM2`,
-// `blessMagicRangedNoDefCoM2`, `blessMagicRangedNoDefWarlord`), and disabling its Resistance half
-// fails four (`destructionBlessCoM2`, `destructionBlessWarlord`, `blessResistBonusCoM2`,
-// `blessResistBonusWarlord`).
-//
-// **The `spellId > 0` term is the one part nothing else reaches.**  Dropping it alone - so the
-// bonus applies to anything `magicImmunityEligible`, which every unit attack channel is - left all
-// 1,161 fixtures green on all four moments and all ten damage-category moments, and the other
-// 29,664 Node assertions with them.  That term is what makes the bonus spell-only, and it is the
-// `EncBless` block's own `spellid > 0` guard at `Caster.exe` `0x5966B8`-`0x596703`.
+// --- F32 and F34: the modern defense-dice split, and Bless's Defense bonus reaching a spell and
+// no unit attack ---
 
 const F34_MODERN = ['com2_1.05.11', 'com2_warlord_1.5.12.9'];
 
-// [F32-1..F32-5] The modern defense-dice split, at an **ordinary** block probability.
-//
-// F268.4 first deleted F32 whole, on the strength of three mutations that all failed
-// `weaponImmunityAfterMissileImmunityCoM2` and `lavaSmelterProtectionsStackWarlord`.  Its review
-// broke that with a fourth: applying the split only when the chance is already 1 --
-// `if (chance < 1) return binomialPMF(defStr, chance);` at the head of `defenseBlockPMF` -- moves
-// the mean blocks over 20 dice from **10.5 to 12** and is caught by **nothing**: not the corpus,
-// not the rest of the Node checks.  Both of those fixtures roll their first 15 dice at 100%, so
-// neither exercises the split at an ordinary probability, and the whole claim rested on them.
-// Reproduced before restoring.  The lesson recorded in the journal: a fixture that catches three
-// mutations of a rule can still be blind to the rule's ordinary case.
+// [F32-1..F32-5] The modern defense-dice split at an ordinary block probability: the first 15
+// dice roll at the uncapped chance and the rest at the capped one. The corpus fixtures that reach
+// the split roll their first 15 dice at 100%, so the ordinary case is asserted here.
 function runDefenseSplitF32Checks(ctx) {
-  const makeUnit = (version, prefix, overrides = {}) => ctx.deriveUnitStats(baseUnitInput({
-    prefix, version, atk: 0, def: 0, res: 10, hp: 100, toBlkMod: 0,
-    ...(version.startsWith('com2') ? { hitChance: 70 } : { toHitMod: 70, toHitRtbMod: 70 }),
-    ...overrides,
-  }));
+  // `buildToBlockContext` reads the defender's published To Block and the attacker's ranged and
+  // thrown types.
+  const makeUnit = (overrides = {}) => publishedUnit(overrides);
   const mean = dist => dist.reduce((sum, p, value) => sum + p * value, 0);
 
   for (const version of ['com2_1.05.11', 'com2_warlord_1.5.12.9']) {
-    const attacker = makeUnit(version, 'a', {
-      rtb: 20, rtbType: 'missile',
-      modernAttacks: { ranged: { strength: 20, type: 'missile' } },
-    });
-    const defender = makeUnit(version, 'b', { def: 20, toBlkMod: 30 });
+    const attacker = makeUnit({ rtb: 20, rangedType: 'missile' });
+    const defender = makeUnit({ def: 20, toBlock: 0.6 });
     const profile = ctx.buildToBlockContext(attacker, defender, 0, 0, version)
       .bToBlockVsARangedEW;
 
     // The profile the to-block context builds: 60% for the first 15 dice, 30% after.
     assertDeepEqual(profile, { chance: 0.6, capDice: 15, cappedChance: 0.3 },
       `${version}: the modern to-block profile splits after die 15`);
-    // 15 x 0.6 + 5 x 0.3.  This is the assertion the review's counter-example needs: it reads the
-    // split at an ordinary chance, where the two surviving fixtures read it only at 100%.
+    // 15 x 0.6 + 5 x 0.3.
     assertCloseToPrecision(mean(ctx.defenseBlockPMF(20, profile)), 10.5, 12,
       `${version}: mean blocks over 20 dice at 60% then 30%`);
     // Exactly 15 dice never reach the cap, so the same profile means a flat 60% there.
@@ -603,7 +411,7 @@ function runDefenseSplitF32Checks(ctx) {
   // Without it "10.5" could be read as arithmetic rather than as the modern engine's own rule.
   for (const version of ['mom_1.31', 'mom_cp_1.60.00', 'com_6.08']) {
     const chance = ctx.buildToBlockContext(
-      makeUnit(version, 'a'), makeUnit(version, 'b', { def: 20, toBlkMod: 30 }), 0, 0, version,
+      makeUnit(), makeUnit({ def: 20, toBlock: 0.6 }), 0, 0, version,
     ).bToBlockVsAMelee;
     assertIs(chance, 0.6, `${version}: the DOS block chance is a bare number, not a profile`);
     assertCloseToPrecision(mean(ctx.defenseBlockPMF(20, chance)), 12, 12,
@@ -651,11 +459,8 @@ function runBlessSpellOnlyF34Checks(ctx) {
     assertIs(ctx.effectiveDefense(target(true), version, {
       spellId: 0, spellRealm: 'chaos', magicImmunityEligible: true,
     }), 4, `${version}: Bless does not apply at spell id 0`);
-    // [F34-7] The Death realm is the second admitted one and needs a case of its own.  F268.4's
-    // review dropped `|| ctx.spellRealm === 'death'` from the gate and **nothing** failed - not
-    // the corpus, not the rest of the Node checks - because every fixture carrying the realm gate
-    // exercises the Chaos arm.  Reproduced (defense 9 -> 4 in CoM2, 11 -> 4 in Warlord) and
-    // restored on that counter-example.
+    // [F34-7] The Death realm is the second admitted one; every fixture carrying the realm gate
+    // exercises the Chaos arm.
     assertIs(ctx.effectiveDefense(target(true), version, {
       spellId: 1, spellRealm: 'death', magicImmunityEligible: true,
     }), 4 + defenseBonus, `${version}: Bless applies against a death spell too`);
@@ -672,7 +477,25 @@ function runDefenseCapBlessF32F34Checks(ctx) {
   runBlessSpellOnlyF34Checks(ctx);
 }
 
+// ---- F33: CoM2 and Warlord exempt heroes from physical ranged distance penalties ----
+// The rule at its own function, on both physical ranged types. `distancePenalty`'s hero arm is
+// CoM-plus, so this is its modern half.
+const F33_MODERN = ['com2_1.05.11', 'com2_warlord_1.5.12.9'];
+
+function runRangeLevelF33F56Checks(ctx) {
+  for (const version of F33_MODERN) {
+    assertIs(ctx.distancePenalty(8, 'missile', false, version, true), 0,
+      `${version}: a hero takes no missile distance penalty`);
+    assertIs(ctx.distancePenalty(8, 'missile', false, version, false), -22,
+      `${version}: a non-hero takes the full missile distance penalty`);
+    assertIs(ctx.distancePenalty(8, 'boulder', false, version, true), 0,
+      `${version}: a hero takes no boulder distance penalty`);
+    assertIs(ctx.distancePenalty(8, 'boulder', false, version, false), -22,
+      `${version}: a non-hero takes the full boulder distance penalty`);
+  }
+}
+
 module.exports = {
   runResolutionStepChecks, runModernWeaponImmunityMappingChecks,
-  runDefenseCapBlessF32F34Checks,
+  runDefenseCapBlessF32F34Checks, runRangeLevelF33F56Checks,
 };

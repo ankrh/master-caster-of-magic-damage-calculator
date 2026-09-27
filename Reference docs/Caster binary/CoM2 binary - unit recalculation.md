@@ -20,8 +20,7 @@ The script identities are read, not inferred — `@Init@GameInitialize` loads th
 | `0x708F68` | `UnitRecalculate` | `UnitCalc` | `0x5A65D7` (+0x0CCB7) |
 | `0x709AF8` | `UnitRecalculateEnabled` | 0, at `0x6355CD` | guards both |
 
-This confirms the phase model in `CLAUDE.md` (*Current stat derivation*) — and extends
-it. The routine has **five** regions, not four:
+The routine has **five** regions:
 
 | Region | Offsets | Bytes | Direct literal unit-field writes | Distinct literal fields |
 |---|---|---|---|---|
@@ -1140,9 +1139,7 @@ Four calculator-facing differences are now binary-confirmed — the Chosen's Fan
 recorded with the rule itself in *Unit enchantment effects* above, and these three here:
 
 - **Vertigo:** CoM2 is **−25 To Hit / −7 To Block**. Combat resolution already uses those
-  values in `buildVertigoContext`, and the tooltip is correct. The displayed modifier
-  calculation in `Calculator/stats.js`, however, selected −30 / −10 for every
-  `version.startsWith('com')`, so CoM2/Warlord's red displayed modifiers used CoM 1's values.
+  values in `buildVertigoContext`, and the tooltip is correct.
 
   **Warlord inherits these values unchanged.** `EncVertigo` appears
   exactly twice in the Warlord stat scripts, both at `UnitCalcPre.CAS!NOCHAOSEMBRACE!+32..+33 "IF GETCOMBATENCHANTMENTFLAG(U,EncVertigo,0) THEN {" "SETENCHANTMENTFLAG(U,EncVertigo,1,1);"`, and the pair is
@@ -1363,13 +1360,12 @@ against the binary and each resolves to the named enchantment and effect, but fi
 outside those blocks — chiefly inside the item loop — remain unassigned. The table is in address
 order, and while its monotonic sequence reads as a coherent pipeline, each block's complete
 incoming control flow has not been traced. That matters most for
-the claim that level and weapon bonuses land in `c` when `Calculator/stats.js` books them to
-`a`. Region `e` and the three aura-table helpers have complete source-shaped coverage.
+the claim that level and weapon bonuses land in `c`. Region `e` and the three aura-table helpers have complete source-shaped coverage.
 
 ## Calculator sequential-transform audit (2026-07-30)
 
-This section compares every calculator-relevant write identified above with the ordered lists in
-`Calculator/stats.js` and `Calculator/combat.js`. It is a **calculator audit**, not new binary
+This section compares every calculator-relevant write identified above with the calculator's
+ordered lists as of 2026-07-30. It is a **calculator audit**, not new binary
 research: the engine positions and effects remain owned by the per-region sections above. The
 audit reached the end of this document, including both resolution-time sequences.
 
@@ -1385,7 +1381,7 @@ GetEffectiveResistance / EffectiveDefense: separate per-attack scratch sequences
 The three Warps followed by Shatter, Tactician after them, Colossal Strength before the
 post-magic Outlander effects, Blaze of Glory -> Beat of Swiftness -> Hierophany, and the two
 resolution-time routines all occupy the right relative positions. The requirement that every stat
-write be its own ordered step (`CLAUDE.md`, *Current stat derivation*) was not yet met.
+write be its own ordered step (the old derivation's rule) was not yet met.
 
 ### Confirmed list omissions and wrong positions
 
@@ -1404,7 +1400,6 @@ Iron Skin +5, Land Link +2. **Not** yet run: Orihalcon, Holy Weapon, every globa
 global (High Prayer +2, Breakthrough, Black Prayer −1), Entangle, and the whole curse tail
 including Warp Defense `div 3`. Any member of the second list placed before Holy Armor flips the
 branch; none of them may be.
-| Charm of Life | `c` +0x08AE5; add 25% of the HP current there, minimum 1 | **Closed (F16).** `c:charmOfLife` (`stats_sequence.js`) reads live `u.hp` and is ranked after Endurance and Lionheart, which is what the block does. The row's description of a magnitude precomputed from `calcBaseHP` is the pre-F16 state and no longer describes the code; `:949` above states the binary behaviour and agrees with it | — |
 | Warlord Vampirism | `d` `UnitCalc.CAS!NOCOLOSSALSTRENGTH!+2..+15 ", unit becomes undead and gain bloodsuck and create undead :" "IF ((GetStat(U,SLightningBreath,0))>0) THEN { SETSTAT(U,SLightningBreath,0,1); }"`, after Colossal Strength: add integer part of `(Thrown/2) + ((Fire Breath + Lightning Breath)/2)`, then reduce each present source channel to 1 | Runs before the sequence and uses `source strength - 1` | Both position and magnitude disagree with the executable script |
 | Warlord combat-cast Flame Blade's Fire Breath point | `d` `UnitCalc.CAS!NOTZEAL!+7..+10 ": Combat cast Flame Blade now nolonger buff rock type range attack but give fire breath+1 :" "}"`, before Colossal Strength | Folded into the region-`c` Flame Blade secondary-attack term | Warp can halve the point even though Warlord adds it after Warp |
 

@@ -25,7 +25,7 @@ const ORIGIN = 'authored';
 // global object, which would silently see `undefined` for half of them.
 const REALM_BINDINGS = [
   'PRESETS', 'TEST_TREE', 'VERSION_DATA', 'presetVersionsFromTestTree', 'presetToCardState',
-  'cardStateToDerivationInput', 'deriveUnitStats', 'resolveCombat', 'setStatStepDebug',
+  'portResolveCards', 'resolveCombat', 'setStatStepDebug',
   // The corpus's expectation reader, shared with the page's `runTests` (`Calculator/presets.js`).
   'presetExpectation',
   // The second moment, shared with the page's `renderDistPanel` (`Calculator/engine.js`).
@@ -138,16 +138,16 @@ function prepareRealm(startVersion) {
   return preparedRealm;
 }
 
-// One fixture, from the fixture object to `resolveCombat`'s result. `realm` is the caller's own
-// global, which already holds every calculator source.
+// One fixture, from the fixture object to `resolveCombat`'s result, or to the list of inputs the
+// port does not execute. `realm` is the caller's own global, which already holds every source.
 function resolvePreset(realm, name, preset, options) {
   const state = realm.presetToCardState(name, preset, options);
-  const a = realm.deriveUnitStats(realm.cardStateToDerivationInput(state.a, state.globals));
-  const b = realm.deriveUnitStats(realm.cardStateToDerivationInput(state.b, state.globals));
+  const click = realm.portResolveCards(state.a, state.b, state.globals);
+  if (!click.supported) return { state, pending: click.unsupported };
   // `recalculate()`'s own option list, read off the globals object rather than off the controls
   // the globals were collected from. `riderChains` is on because the card asks for them, so a
   // chain that throws is a failure here exactly as it is a console error there.
-  const result = realm.resolveCombat(a, b, {
+  const result = realm.resolveCombat(click.a, click.b, {
     isRanged: state.globals.rangedCheck,
     version: state.globals.version,
     wallOfFire: state.globals.wallOfFire,
@@ -157,9 +157,11 @@ function resolvePreset(realm, name, preset, options) {
   return { state, result };
 }
 
-// One fixture, from the fixture object to the four numbers the page would publish.
+// One fixture, from the fixture object to the four numbers the page would publish, or its
+// pending inputs.
 function evaluatePreset(realm, name, preset, options) {
-  const { state, result } = resolvePreset(realm, name, preset, options);
+  const { state, result, pending } = resolvePreset(realm, name, preset, options);
+  if (pending) return { state, pending };
   return {
     state,
     dmgToA: renderedMean(realm, result.totalDmgToA),

@@ -976,13 +976,21 @@ function runTests(tolerance, names) {
   // they are not zero.
   let categoryComparisons = 0;
   let categoryStated = 0;
-  // Run the whole suite with the step runner's write check on: a step that writes a stat
-  // it did not declare is a migration bug the damage numbers may not reveal (steps.js).
+  // A fixture whose click the engine port does not execute is pending: listed, neither passed
+  // nor failed (`tools/preset_checks.js` is the Node twin).
+  const pending = [];
+  // Run the whole suite with the step runner's write check on: an attack-specific step that
+  // writes a field it did not declare is a bug the damage numbers may not reveal (steps.js).
   setStatStepDebug(true);
   try {
     for (const name of presetNamesToRun(names)) {
       const preset = PRESETS[name];
       applyPreset(name);
+      const click = readCardClick();
+      if (!click.supported) {
+        pending.push({ name, unsupported: click.unsupported });
+        continue;
+      }
       const panels = document.querySelectorAll('.dist-header .avg');
       const dmgToA = parseFloat(panels[0].textContent);
       const dmgToB = parseFloat(panels[1].textContent);
@@ -1061,6 +1069,9 @@ function runTests(tolerance, names) {
     throw new Error(`runTests: ${results.length} preset(s) ran and 0 numbers were compared, so `
       + 'this run reported a pass while checking nothing.');
   }
+  if (pending.length) {
+    console.log(`${pending.length} preset(s) pending: the engine port does not execute their inputs.`);
+  }
   if (allPassed) {
     console.log(`All ${results.length} tests passed (${comparisons} numbers compared, plus `
       + `${categoryComparisons} category numbers of which ${categoryStated} pairs are stated).`);
@@ -1068,7 +1079,7 @@ function runTests(tolerance, names) {
     console.error(`${failures.length}/${results.length} tests FAILED:`);
     failures.forEach(f => console.error(`  ${f.name}: A=${f.dmgToA} (exp ${f.expectedA}, err ${f.errA}), B=${f.dmgToB} (exp ${f.expectedB}, err ${f.errB}), sdA=${f.sdToA} (exp ${f.expectedSdA}, err ${f.errSdA}), sdB=${f.sdToB} (exp ${f.expectedSdB}, err ${f.errSdB})${f.categoryFailures.length ? '; ' + f.categoryFailures.join('; ') : ''}`));
   }
-  return { allPassed, total: results.length, comparisons, categoryComparisons, categoryStated,
-    failures };
+  return { allPassed, total: results.length, pending, comparisons, categoryComparisons,
+    categoryStated, failures };
 }
 

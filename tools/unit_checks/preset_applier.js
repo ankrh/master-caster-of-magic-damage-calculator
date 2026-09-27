@@ -7,16 +7,12 @@
 // *same* card states and globals, field for field — is `tests/preset-applier-f260.6.spec.js`,
 // which needs a page. What this suite adds is the half a page cannot show cheaply:
 //
-//  1. every fixture in the corpus resolves, projects and derives with no DOM at all;
-//  2. the two fail-loud asserts halt on exactly the fixtures they halt on today, which is **none**
-//     of them, and are nonetheless *live* on the corpus rather than vacuous: a fixture that
-//     declares the ranged-mode withdrawal halts when the declaration is taken away, and one that
-//     does not declare it halts when the declaration is added;
+//  1. every fixture in the corpus applies and resolves through the engine port
+//     (`portResolveCards`) with no DOM at all, and leaves both gating passes run;
+//  2. the ranged-mode withdrawal and its fail-loud asserts, which read side a's published record
+//     and so run only on a click the port executes: live in both directions, on the corpus where
+//     it reaches them and on a probe fixture where it does not;
 //  3. every halt the applier states is reachable, with the message it states.
-//
-// (2) is the assertion with teeth. `assertPresetRangedMode` reads side a's *derived* record, so it
-// is the one rule in the applier that can only be checked after a full projection — and an applier
-// that ordered its steps wrongly would still run, still derive, and simply stop noticing.
 
 const { assert, assertEqual, evalInContext } = require('./assertions');
 const { loadPresetContext, defaultSelectedVersion } = require('../calculator_sources');
@@ -53,15 +49,13 @@ function runPresetApplierChecks() {
   assert(names.length > 1000,
     `The preset corpus is ${names.length} fixtures, which is too few to be the shipped one`);
 
-  // (1) Every fixture, applied and both sides derived, with no DOM.
+  // (1) Every fixture, applied and its click resolved, with no DOM.
   const summary = evalInContext(context, `(() => {
-    const report = { applied: 0, failures: [], versions: {}, roster: 0, withdrawn: [], ticked: [] };
+    const report = { applied: 0, failures: [], versions: {}, roster: 0, supported: 0,
+      withdrawn: [], ticked: [] };
     for (const [name, preset] of Object.entries(PRESETS)) {
       try {
         const state = __apply(name, preset);
-        for (const side of ['a', 'b']) {
-          deriveUnitStats(cardStateToDerivationInput(state[side], state.globals));
-        }
         // The globals gating pass really ran: nothing the version disallows is left on.
         for (const field of Object.keys(state.globals)) {
           if (field === 'version' || field === 'perSide') continue;
@@ -76,9 +70,6 @@ function runPresetApplierChecks() {
         for (const side of ['a', 'b']) {
           for (const abil of abilityUiDefs()) {
             if (!abilityVersionGated(abil, state.version)) continue;
-            // Every control type has an off value since F253.1 - the undefined skip that used
-            // to stand here was the numeric pair's exemption, and it is gone with it. (No
-            // backticks in this block: it is inside a template literal.)
             const cleared = versionGatedClearedValue(abil);
             const held = state[side].abilities[abil.uiKey || abil.key];
             if (held !== cleared) {
@@ -87,19 +78,23 @@ function runPresetApplierChecks() {
             }
           }
         }
-        // Ranged mode never survives a record with no conventional ranged attack.
-        const sideA = deriveUnitStats(cardStateToDerivationInput(state.a, state.globals));
-        if (state.globals.rangedCheck && !hasConventionalRangedAttack(sideA)) {
-          report.failures.push(name + ': ranged mode survived the withdrawal');
-        }
-        // And it is on exactly where the fixture asked for it and the record allows it.
-        if (state.globals.rangedCheck !== (!!preset.rangedCheck && hasConventionalRangedAttack(sideA))) {
-          report.failures.push(name + ': ranged mode disagrees with the fixture and the record');
+        // The click the applier left. On one the port executes, ranged mode is on exactly where
+        // the fixture asked for it and side a's published record carries a conventional ranged
+        // attack; on one it does not, the fixture's tick stands as stated.
+        const click = portResolveCards(state.a, state.b, state.globals);
+        if (click.supported) {
+          report.supported++;
+          if (state.globals.rangedCheck
+              !== (!!preset.rangedCheck && hasConventionalRangedAttack(click.a))) {
+            report.failures.push(name + ': ranged mode disagrees with the fixture and the record');
+          }
+          if (preset.rangedModeWithdrawn === true) report.withdrawn.push(name);
+          else if (preset.rangedCheck) report.ticked.push(name);
+        } else if (state.globals.rangedCheck !== !!preset.rangedCheck) {
+          report.failures.push(name + ': ranged mode moved on a click the port does not execute');
         }
         report.versions[state.version] = (report.versions[state.version] || 0) + 1;
         if (preset.aUnitName || preset.bUnitName) report.roster++;
-        if (preset.rangedModeWithdrawn === true) report.withdrawn.push(name);
-        else if (preset.rangedCheck) report.ticked.push(name);
         report.applied++;
       } catch (err) {
         report.failures.push(name + ': ' + String(err.message || err));
@@ -109,10 +104,11 @@ function runPresetApplierChecks() {
   })()`);
 
   assertEqual(summary.failures.length, 0,
-    `Every shipped fixture applies, projects and derives headlessly: ${summary.failures.slice(0, 5).join(' | ')}`);
+    `Every shipped fixture applies and resolves headlessly: ${summary.failures.slice(0, 5).join(' | ')}`);
   assertEqual(summary.applied, names.length,
     'Every fixture in the corpus was applied');
   assert(summary.roster > 0, 'The corpus exercises the roster-unit path');
+  assert(summary.supported > 0, 'Some fixture resolves to a click the engine port executes');
   assert(Object.keys(summary.versions).length === 5,
     `The corpus exercises all five versions, not ${Object.keys(summary.versions).join(', ')}`);
 
@@ -127,13 +123,10 @@ function runPresetApplierChecks() {
     const roster = __apply('dos-roster-block', { version, aUnitName: 'Hell Hounds',
       a: { dosSpecial: block } });
     const unstated = __apply('dos-unstated', { version, a: {} });
-    const projected = cardStateToDerivationInput(custom.a, custom.globals);
     return {
       customMagnitude: custom.a.dosSpecial.magnitude,
       customDeathFlag: custom.a.dosSpecial.flags.deathTouch,
       customPoisonFlag: custom.a.dosSpecial.flags.poison,
-      projectedDeath: projected.innateAbilities.deathTouch,
-      projectedPoison: projected.innateAbilities.poison,
       rosterMagnitude: roster.a.dosSpecial.magnitude,
       rosterDeathFlag: roster.a.dosSpecial.flags.deathTouch,
       unstatedMagnitude: unstated.a.dosSpecial.magnitude,
@@ -143,8 +136,6 @@ function runPresetApplierChecks() {
   assertEqual(dosBlock.customMagnitude, 7, 'A custom preset keeps its stated DOS byte');
   assertEqual(dosBlock.customDeathFlag, true, 'A custom preset keeps its stated DOS flag');
   assertEqual(dosBlock.customPoisonFlag, false, 'A stated DOS flag overrides the ability row');
-  assertEqual(dosBlock.projectedDeath, -7, 'The derivation reads the stated DOS byte and flag');
-  assertEqual(dosBlock.projectedPoison, 0, 'The derivation reads the unticked DOS flag');
   assertEqual(dosBlock.rosterMagnitude, 7, 'A roster preset may override the roster byte');
   assertEqual(dosBlock.rosterDeathFlag, true, 'A roster preset keeps its stated DOS flag');
   assertEqual(dosBlock.unstatedMagnitude, 0, 'An unstated custom DOS byte is zero');
@@ -203,18 +194,24 @@ function runPresetApplierChecks() {
     .includes('conflicting special magnitudes'),
     'Conflicting legacy magnitudes halt rather than taking key order');
 
-  // (2) The ranged-mode assert is live on the corpus, in both directions.
-  assert(summary.withdrawn.length > 0,
-    'Some fixture declares rangedModeWithdrawn, or this direction proves nothing');
-  assert(summary.ticked.length > 0,
-    'Some fixture states rangedCheck without the withdrawal, or this direction proves nothing');
-  for (const name of summary.withdrawn) {
+  // (2) The ranged-mode assert is live, in both directions. The corpus reaches it only on the
+  // clicks the port executes; a direction no such fixture reaches is probed with a MoM 1.31
+  // custom fixture inside the port's slice, whose side a has no ranged attack.
+  const withdrawnProbe = `{ version: 'mom_1.31', rangedCheck: true, rangedModeWithdrawn: true }`;
+  const withdrawnCases = summary.withdrawn.map(name => [name, `PRESETS[${JSON.stringify(name)}]`]);
+  if (!withdrawnCases.length) withdrawnCases.push(['probe', withdrawnProbe]);
+  assertEqual(evalInContext(context,
+    `__apply('probe', ${withdrawnProbe}).globals.rangedCheck`), false,
+    'A supported click whose side a has no conventional ranged attack withdraws ranged mode');
+  for (const [name, fixture] of withdrawnCases) {
     const message = halts(context,
-      `(() => { const p = Object.assign({}, PRESETS[${JSON.stringify(name)}]);
+      `(() => { const p = Object.assign({}, ${fixture});
         delete p.rangedModeWithdrawn; return __apply(${JSON.stringify(name)}, p); })()`);
     assert(message !== null && message.includes('carries no conventional ranged attack'),
       `'${name}' declares the withdrawal, so dropping the declaration must halt (got ${message})`);
   }
+  assert(summary.ticked.length > 0,
+    'Some supported fixture states rangedCheck without the withdrawal, or this direction proves nothing');
   for (const name of summary.ticked) {
     const message = halts(context,
       `__apply(${JSON.stringify(name)}, Object.assign({}, PRESETS[${JSON.stringify(name)}],
@@ -222,6 +219,10 @@ function runPresetApplierChecks() {
     assert(message !== null && message.includes('rangedModeWithdrawn: true, but'),
       `'${name}' keeps ranged mode, so claiming the withdrawal must halt (got ${message})`);
   }
+  // A click the port does not execute publishes no record, so neither assert runs on it.
+  assertEqual(halts(context, `__apply('probe', { version: 'com2_1.05.11', rangedCheck: true,
+    rangedModeWithdrawn: true })`), null,
+    'The ranged-mode asserts do not run on a click the engine port does not execute');
 
   // The declared-but-not-true form, and the caller's own exemption.
   assert((halts(context,
@@ -416,11 +417,9 @@ function runPresetApplierChecks() {
   assertEqual(rule.com2Plain.armor, false, 'and is free for an ordinary modern unit');
   assertEqual(rule.momPlain.level, false, 'A normal MoM unit still takes the experience ladder');
 
-  // `chaosConjunction` is a globals field the derivation does not read — `resolveCombat` takes it
-  // as an option — and it was missing from the globals model altogether until F260.6, so neither
-  // the page's own producer nor the pure one stated it and nothing noticed (F260.6 review,
-  // finding 1). It is asserted here in both directions, including the version gating a globals
-  // field only gets by being on the required list.
+  // `chaosConjunction` is a globals field `resolveCombat` takes as an option. It is asserted in
+  // both directions, including the version gating a globals field only gets by being on the
+  // required list.
   assertEqual(evalInContext(context,
     `__apply('probe', { version: 'com2_1.05.11', chaosConjunction: true })
       .globals.chaosConjunction`), true,

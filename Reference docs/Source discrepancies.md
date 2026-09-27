@@ -187,8 +187,7 @@ is at index 1 (`ABase`), so it is baked into the unit's base permanently rather 
 `CreateUnit.CAS!NOLOGISTIC!+8 "IF RETORT(W,Artificer) %AND (GetStat(U,SCustomAttribute,1)=1) THEN {"` is the mod's only Artificer stat grant and no other `SCustomAttribute=1`
 gate adjusts resistance, so nothing compensates elsewhere.
 
-**Calculator:** applied. [combat_abilities.js](../Calculator/combat_abilities.js) `getAbilityStatSteps` grants
-+2, and the `artificerMechanicalResistanceWarlord` preset pins the magnitude by damage
+**Calculator:** the `artificerMechanicalResistanceWarlord` preset pins the +2 by damage
 (`node_unit_checks.js` only pins Artificer's stage). The shipped helptext now agrees
 (`#Retort Artificer` and `#UA ARTIFICER UPGRADE` both say +2), so the `artificer` tooltip states
 the effect without noting a divergence.

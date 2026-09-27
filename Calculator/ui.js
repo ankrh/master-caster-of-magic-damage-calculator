@@ -558,9 +558,30 @@ function applyPanelRealmClass(panelId, unitType) {
   el.classList.add('panel-realm-' + realm);
 }
 
+// The results area when the engine port does not execute the click: the inputs that kept it
+// out, and no distribution.
+function renderUnsupportedClick(unsupported) {
+  const message = '<div class="unsupported-click"><strong>Not computed yet.</strong> '
+    + 'The engine port does not execute these inputs:<ul>'
+    + unsupported.map(reason => `<li>${escHtmlAttr(reason)}</li>`).join('') + '</ul></div>';
+  for (const id of ['distA', 'distB']) {
+    const panel = document.getElementById(id);
+    if (panel) panel.innerHTML = '';
+  }
+  const grid = document.getElementById('breakdownGrid');
+  if (grid) grid.innerHTML = message;
+}
+
 function recalculate() {
-  const a = readUnitStats('a');
-  const b = readUnitStats('b');
+  const click = readCardClick();
+  if (!click.supported) {
+    updateModifiedDisplay('a', null);
+    updateModifiedDisplay('b', null);
+    renderUnsupportedClick(click.unsupported);
+    if (!_restoring) scheduleSaveState();
+    return;
+  }
+  const { a, b } = click;
 
   applyPanelRealmClass('panelA', a.unitType);
   applyPanelRealmClass('panelB', b.unitType);
@@ -570,7 +591,7 @@ function recalculate() {
   updateModifiedDisplay('b', b);
 
   // The ranged-mode control follows the attacker's derived ranged attack: `updateTypeVisibility`
-  // withdraws it in the same interaction as any edit that leaves the derivation without one, and
+  // withdraws it in the same interaction as any edit that leaves the attacker without one, and
   // every `recalculate()` call site runs it first. A tick surviving to here means that withdrawal
   // regressed, and the exchange is one line from being resolved out of a state the UI contract
   // forbids. Both resolutions manufacture a number: as melee it silently drops what the user
@@ -725,8 +746,8 @@ document.getElementById('bUnit').addEventListener('change', () => {
 initUnitCombobox('a');
 initUnitCombobox('b');
 
-// The level ladder is an ordinary transform step in deriveUnitStats, so a level change
-// re-states no card field: these handlers only refresh and recalculate (F136).
+// The level ladder is the engine's own (`BU_Apply_Level_Bonus`), so a level change re-states no
+// card field: these handlers only refresh and recalculate (F136).
 document.getElementById('aLevel').addEventListener('change', () => {
   refreshAbilityFieldVisibility();
   recalculate();

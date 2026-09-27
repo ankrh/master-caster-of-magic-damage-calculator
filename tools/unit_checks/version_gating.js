@@ -1,27 +1,16 @@
 'use strict';
 
-// Version gating as state: one gating test, and `applyVersionGating` as the one implementation of
-// the clearing the page used to do inline (F260.3).
+// Version gating as state: `abilityVersionGated` is the one gating test, and `applyVersionGating`
+// the one implementation of the clearing.
 //
-// Two things are asserted here that nothing else can see:
+//   1. **There is exactly one gating test, and the matrix uses it**: no second gating function
+//      exists, no registry selects between gates, `applyVersionGating` takes no gate parameter,
+//      and the three matrix sites call `abilityVersionGated` and nothing weaker. The CoM2-named
+//      halves of the Warlord renames are asserted gated by name, with their Warlord twins ungated.
 //
-//   1. **There is exactly one gating test, and the matrix uses it.** Until F261 the matrix asked a
-//      weaker question than the card — subgroup alone, plus a `blur` exception — and admitted six
-//      `com2_warlord_1.5.12.9` enchantments the card hides, which was INV-2 in the matrix. The
-//      worklist that carried those six is gone with them. What replaces it is the *structural*
-//      claim, because that is what a seventh entry would have to get past: no second gating
-//      function exists, no registry selects between gates, `applyVersionGating` takes no gate
-//      parameter, and the three matrix sites call `abilityVersionGated` and nothing weaker. The
-//      six are then re-asserted by name as gated, with their Warlord twins ungated beside them.
-//
-//   2. **The pure clearing writes what the page wrote.** `applyVersionGating` reproduces the old
-//      `applyDisabled` exactly, including what it did *not* do — a `num` input and a `numcheck`
-//      pair keep their values. A stricter clear would be a better page and a *worse* F260: the
-//      pure path would compute a different unit from the one the page computes, which is the
-//      failure this item exists to prevent. The looseness costs nothing today only because
-//      `hidden_control_gating.js` shows no gated `calcKey` reaches a derived stat, and the last
-//      assertions below re-state that at the projection boundary for the values that *are*
-//      cleared.
+//   2. **The pure clearing writes what the page writes**, on full and sparse states alike.
+//      `hidden_control_gating.js` carries the consequence: a cleared control cannot move the
+//      engine port's result.
 
 const fs = require('fs');
 const path = require('path');
@@ -123,7 +112,6 @@ function runVersionGateDivergenceChecks(ctx) {
   const versionHasArmorQuality = read('versionHasArmorQuality');
   const applyVersionGating = read('applyVersionGating');
   const applyGlobalVersionGating = read('applyGlobalVersionGating');
-  const cardStateToDerivationInput = read('cardStateToDerivationInput');
   const uiKeyOf = read('cardStateAbilityUiKey');
 
   // --- 1. One gating test, and the matrix uses it ---
@@ -204,11 +192,7 @@ function runVersionGateDivergenceChecks(ctx) {
           `a gated select clears to its first option (${version}|${uiKey})`);
         clearedSelects += 1;
       } else {
-        // The looseness F260.3 recorded here is closed (F253.1): a gated number control is cleared
-        // like every other, an unticked `numcheck` being `null` and an empty `num` being `0`. It
-        // was harmless only while `deriveUnitStats` ignored a key the version cannot carry; the
-        // seed halts on one now, and `exorcise` — hidden in both MoM builds and named by no MoM
-        // origin row — is the pair that made the carried value reachable from the card.
+        // An unticked `numcheck` is `null` and an empty `num` is `0`.
         assertEqual(value, def.type === 'numcheck' ? null : 0,
           `a gated number control clears to its own off value (${version}|${uiKey})`);
         carriedNumerics += 1;
@@ -222,30 +206,9 @@ function runVersionGateDivergenceChecks(ctx) {
     // The armor reset the card performs in `updateLoadoutLocks`, on the state.
     assertEqual(gated.armor, versionHasArmorQuality(version) ? 'orihalcon' : 'normal',
       `applyVersionGating resets armor exactly where the version has no armor quality (${version})`);
-
-    // INV-2 at the projection boundary: nothing the pass cleared is active in the derivation
-    // input, and the projected input still derives.
-    const input = cardStateToDerivationInput(gated, globalsWithEveryEnchantmentOn(version));
-    for (const def of abilityUiDefs()) {
-      if (!abilityVersionGated(def, version)) continue;
-      if (def.type !== 'bool' && def.type !== 'select') continue;
-      const calcKey = def.calcKey || def.key;
-      // A `calcKey` several controls share is only clear when *every* control naming it is gated;
-      // an ungated sibling legitimately keeps it active.
-      const siblings = abilityUiDefs().filter(other => (other.calcKey || other.key) === calcKey);
-      if (!siblings.every(other => abilityVersionGated(other, version))) continue;
-      // Since F252.1 the projection states the two halves apart, so a def is looked up in the
-      // half its own source writes.
-      const half = def.source === 'ability' ? input.innateAbilities : input.markedAbilities;
-      const value = half[calcKey];
-      assert(value === false || value === undefined || value === null
-        || value === (def.type === 'select' ? def.options[0][0] : false),
-        `a gated ${def.type} reaches the derivation input inactive (${version}|${calcKey}), `
-        + `got ${JSON.stringify(value)}`);
-    }
   }
 
-  // --- 2b. Sparse states, and inactive numeric values (GPT review of F260.3) ---
+  // --- 2b. Sparse states, and inactive numeric values ---
   //
   // Every state above carries every control at an *active* value, and two wrong implementations
   // survive that. The first **adds** an entry for a control the state does not carry: a card state

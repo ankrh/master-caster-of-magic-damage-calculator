@@ -93,11 +93,8 @@ the field the ported attack routine produces.
 
 ### phase
 
-**1. A combat phase** — thrown, breath, gaze, melee and the rest of one attack (`CLAUDE.md`,
-*Architecture*).
-
-**2. A stat-derivation phase label** — template, training, buffs, `a`–`e` — from `CLAUDE.md`'s
-*Current stat derivation*. It describes the old derivation and goes with it at the cutover.
+A combat phase — thrown, breath, gaze, melee and the rest of one attack (`CLAUDE.md`,
+*Architecture*). A write's provenance is its routine stack, not a phase label.
 
 ### support table, unsupported, pending
 
@@ -131,7 +128,7 @@ the members move together, not which grouping is meant.
 ### old derivation
 
 The code the cutover deletes (design §4): `stats.js`, `cast_execution.js` and their siblings.
-Agents still call its two modes the **flat path** and the **cast path** until it is gone.
+Its two modes are the **flat path** and the **cast path**.
 
 ## Work words
 
