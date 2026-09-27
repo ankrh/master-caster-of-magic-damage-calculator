@@ -521,10 +521,12 @@ const MOM_RESIST_ELEMENTS_DEFENSE = 3;
 // `combat.c`:122: the 1.31 Attribs_1 bit that keeps Create Undead's damage regular.
 const USA_CREATE_UNDEAD_BLOCK_131 = USA_IMMUNITY_MAGIC;
 
-// `combat.c`:40-45: the battle record's damage kinds, and `Battle_Unit_Heal`'s temp-hits argument.
+// `combat.c`:40-45: the battle record's damage kinds, the value `BU_ApplyDamage` saturates each
+// at, and `Battle_Unit_Heal`'s temp-hits argument.
 const DMG_REGULAR = 0;
 const DMG_UNDEATH = 1;
 const DMG_IRREVERSIBLE = 2;
+const BU_DAMAGE_CEILING = 200;
 const TEMP_HITS_DISABLED = 0;
 
 // The battle-unit array's size: the loader marks 36 slots (`combat.c` 131:0x75D98..0x75DC5).

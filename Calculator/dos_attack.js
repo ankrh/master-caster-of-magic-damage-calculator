@@ -484,3 +484,38 @@ const Battle_Unit_Heal = portRoutine('Battle_Unit_Heal', (g, idx, healing, temp_
   BU_Construct(g, bu);                                             // 131:0x7FEF7..0x7FF10
   BU_Apply_Battlefield_Effects(g, bu);                             // 131:0x7FF10..0x7FF29
 });
+
+// --- BU_ApplyDamage(battle_unit_idx, damage_types) -- combat.c:3296 [R6.2f] ---
+// Up to the return of a unit left with a figure standing. The tail that eliminates a unit
+// (131:0x8751B..0x876B5: `Eliminated_Opponent`, the summon test and the status by damage kind)
+// is not ported.
+const BU_ApplyDamage = portRoutine('BU_ApplyDamage', (g, idx, damage_types) => {
+  dosAssertBuild(g, 'BU_ApplyDamage');
+  const S = 'BU_ApplyDamage@mom131:';
+  const bu = g.BATTLE_UNIT[idx];
+  let total = 0;
+  for (let i = 0; i < BATTLE_DAMAGE_KIND_COUNT; ++i) total += damage_types[i]; // 131:0x873AF
+  if (total <= 0) return;                                          // 131:0x873B7
+  if (bu.status !== bus_Active) return;                            // 131:0x873CE
+  for (let i = 0; i < BATTLE_DAMAGE_KIND_COUNT; ++i) {             // 131:0x87447
+    if ((bu.damage[i] & 0xFF) + damage_types[i] > BU_DAMAGE_CEILING) { // 131:0x873F8
+      put(bu, 'damage', BU_DAMAGE_CEILING, S + '0x87409', i);
+    } else {
+      put(bu, 'damage', ((bu.damage[i] & 0xFF) + (damage_types[i] & 0xFF)) & 0xFF, S + '0x8743F', i);
+    }
+  }
+  total += bu.front_figure_damage;
+  if (total > 0) {                                                 // 131:0x87464
+    if (bu.hits <= 0) {
+      throw new Error(`BU_ApplyDamage: the record's hits is ${bu.hits}, and the engine divides by `
+        + 'it (131:0x8747E).');
+    }
+    // Two signed divide idioms, `cwd / idiv`: C's truncating `/` and `%`.
+    let figures_lost = Math.trunc(total / bu.hits);                // 131:0x8747E
+    if (bu.Cur_Figures < figures_lost) figures_lost = bu.Cur_Figures;
+    put(bu, 'Cur_Figures', bu.Cur_Figures - figures_lost, S + '0x874D3');
+    put(bu, 'front_figure_damage', total % bu.hits, S + '0x87500');
+  }
+  if (bu.Cur_Figures > 0) return;                                  // 131:0x87518
+  portNotPorted('BU_ApplyDamage\'s elimination tail (131:0x8751B..0x876B5)');
+});

@@ -1947,11 +1947,19 @@ definePresets({
     },
   },
   regenerationDamageAtClickMoM131: {
-    desc: 'Damage Taken is the damage at the click (CLAUDE.md, *Rulings*). Trolls regenerate: each preparation pass heals them 1 (`Battle_Unit_Heal(si, 1, 0)`, combat.c 131:0x6CB4D), and the card’s 13 is what the Troll Spearmen hold when the attack lands: one figure standing, with 3 of its 4 hit points. Melee 5 at 100% against Defense 2 deals 3 to 5, capped at those 3 → 3.0; the one figure counterattacks with 3 dice at 30% → 0.9. Stating the 13 before the combat instead would leave the passes healing it to 11 and 5 hit points standing, for 4.4. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, uniform dice).',
+    desc: 'Damage Taken is the damage at the click (CLAUDE.md, *Rulings*). Trolls regenerate, but the unit enters the combat undamaged, so each preparation pass’s heal (`Battle_Unit_Heal(si, 1, 0)`, combat.c 131:0x6CB4D) finds nothing to heal, and `BU_ApplyDamage` applies the card’s 13 after the passes: it is what the Troll Spearmen hold when the attack lands, one figure standing, with 3 of its 4 hit points. Melee 5 at 100% against Defense 2 deals 3 to 5, capped at those 3 → 3.0; the one figure counterattacks with 3 dice at 30% → 0.9. Stating the 13 before the combat instead would leave the passes healing it to 11 and 5 hit points standing, for 4.4. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, uniform dice).',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:5, toHitMod:70, toHitRtbMod:70, hp:10 },
     bUnitName: 'Troll Spearmen',
     b: { dmg: 13 },
     expected: { dmgToA: 0.900, sdDmgToA: 0.794, dmgToB: 3.000, sdDmgToB: 0.000, regDmgToB: 16.000, sdRegDmgToB: 0.000 },
+  },
+  regenerationMaxHpMinusOneMoM131: {
+    desc: 'Damage Taken is the damage at the click: the unit enters the combat undamaged and takes the card’s damage after the combat-start passes (CLAUDE.md, *Rulings*). The Hydra (9 figures of 10) regenerates, so each preparation pass’s `Battle_Unit_Heal(si, 1, 0)` (combat.c 131:0x6CB4D) runs, finds nothing to heal, and `BU_ApplyDamage` (131:0x87389) then applies the 89: one figure standing with 1 hit point. Melee 3 at 100% against Defense 4 is all blocked with probability 4·0.3³·0.7 + 0.3⁴ = 0.0837, and otherwise kills that figure for its 1 → 0.9163; the one figure counterattacks with 6 dice at 40% → 2.4. Stating the 89 before the combat, with the passes healing down to it, would need 91, which loads no figure. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, uniform dice).',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk:3, toHitMod:70, toHitRtbMod:70, hp:10 },
+    bUnitName: 'Hydra',
+    b: { dmg: 89 },
+    expected: { dmgToA: 2.400, sdDmgToA: 1.200, dmgToB: 0.916, sdDmgToB: 0.277, regDmgToB: 89.916, sdRegDmgToB: 0.277 },
   },
 });

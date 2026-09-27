@@ -4,8 +4,8 @@
 // (`dos_translate.js`): the combat routine's entry, its loader, both preparation passes and the
 // non-input side's turn, as F399 schedules them for this click. The attacker's side is player 0
 // and the human (`g_BD8C`), which is F399's case A: the defender's side gets a non-input turn
-// between the passes and the click is the attacker's first action. The records as they stand
-// then are the click's state.
+// between the passes and the click is the attacker's first action. Each card's Damage Taken is
+// then applied to its unit, and the records as they stand are the click's state.
 //
 // `dosCombatUnitViews` publishes each side at the click for combat resolution: its records'
 // figures, and the attack calls the click makes, ported up to their rolls (`dos_attack.js`).
@@ -22,6 +22,29 @@ function dosRunClick(translation, options = {}) {
   portTraceBegin(!!options.trace);
   ovl90_0x6B110(g, args.L, args.S, args.list, args.list.length,
     args.square.wx, args.square.wy, args.square.wp);
+  // Damage Taken is the damage the unit has at the click: it entered the combat undamaged and
+  // received the card's damage during the combat, after the combat-start passes and before the
+  // click (CLAUDE.md, *Rulings*). It is applied as regular damage through the engine's own
+  // `BU_ApplyDamage`. Damage that leaves no figure standing would take the routine into its
+  // elimination tail, which is not ported: the unit could not make or receive the click.
+  const unsupported = [];
+  for (const side of ['a', 'b']) {
+    const idx = DOS_CLICK_BATTLE_UNIT[side];
+    const bu = g.BATTLE_UNIT[idx];
+    const damage = translation.clickDamage[side];
+    if (damage >= bu.Cur_Figures * bu.hits - bu.front_figure_damage) {       // 131:0x8747E, 0x87518
+      unsupported.push(`${side === 'a' ? 'Attacker' : 'Defender'}: Damage Taken ${damage} `
+        + 'leaves no figure standing');
+      continue;
+    }
+    const damage_types = [0, 0, 0];
+    damage_types[DMG_REGULAR] = damage;
+    BU_ApplyDamage(g, idx, damage_types);
+    if (dosBattleDamage(bu) !== damage) {
+      throw new Error(`dosRunClick: BU_ApplyDamage left side ${side}'s record holding `
+        + `${dosBattleDamage(bu)} damage, and its card states ${damage}.`);
+    }
+  }
   // The click. Movement is out of scope, so the two units stand where the click's distance puts
   // them: the attacker at the origin, the defender `distance` squares along x.
   const attacker = g.BATTLE_UNIT[DOS_CLICK_BATTLE_UNIT.a];
@@ -30,7 +53,7 @@ function dosRunClick(translation, options = {}) {
   putStated(defender, 'cgx', click.distance, 'card:ranged attack distance');
   const log = portTraceLog();
   portTraceBegin(false);
-  return { g, click, log, traced: !!options.trace };
+  return { g, click, log, traced: !!options.trace, unsupported };
 }
 
 // The page's realm token for a battle record: `race` and the Fantastic bit (`applyPanelRealmClass`,
@@ -363,63 +386,16 @@ function dosClickPathUnsupported(run, views) {
   return reasons;
 }
 
-// The damage each side's battle record holds at the click.
-function dosClickDamage(run) {
-  return {
-    a: dosBattleDamage(run.g.BATTLE_UNIT[DOS_CLICK_BATTLE_UNIT.a]),
-    b: dosBattleDamage(run.g.BATTLE_UNIT[DOS_CLICK_BATTLE_UNIT.b]),
-  };
-}
-
 // The click from card states to both published views: `{ supported: false, unsupported }` or
 // `{ supported: true, a, b, run }`. Every version enters here; a version with no support table
 // is unsupported whole (`dosTranslateClick`).
-//
-// The card states the damage at the click, and the engine's preparation passes can heal before
-// it (a regenerating unit, `Battle_Unit_Heal` at 131:0x6CB4D). So the combat is run from a
-// pre-combat damage, and a side whose record reaches the click holding less than its card states
-// is run again from that much more, until the engine's own passes leave each record at the
-// card's value. A side the passes do not heal is run once, from the card's value.
-const DOS_PRE_COMBAT_DAMAGE_RUNS = 8;
 function portResolveCards(stateA, stateB, globals, options = {}) {
-  let preCombat = {};
-  for (let attempt = 0; attempt < DOS_PRE_COMBAT_DAMAGE_RUNS; attempt++) {
-    const translation = dosTranslateClick(stateA, stateB, globals, preCombat);
-    if (!translation.supported) return translation;
-    const run = dosRunClick(translation, options);
-    const at = dosClickDamage(run);
-    const wanted = translation.clickDamage;
-    if (at.a === wanted.a && at.b === wanted.b) {
-      // A unit loads with `Max_Figures - Damage / hits` figures (131:0x8ECD4); one that would
-      // load with none has no `_UNITS` row to be loaded from.
-      const reasons = [];
-      for (const side of ['a', 'b']) {
-        const bu = run.g.BATTLE_UNIT[DOS_CLICK_BATTLE_UNIT[side]];
-        const before = preCombat[side] === undefined ? wanted[side] : preCombat[side];
-        if (Math.trunc(before / bu.hits) >= bu.Max_Figures) {
-          reasons.push(`${side === 'a' ? 'Attacker' : 'Defender'}: Damage Taken ${wanted[side]} `
-            + (before === wanted[side] ? 'leaves no figure standing'
-              : `at the click needs ${before} before the combat, which leaves no figure standing `
-                + 'when the combat loads'));
-        }
-      }
-      if (reasons.length) return { supported: false, unsupported: reasons };
-      const views = dosCombatUnitViews(run);
-      const unreached = dosClickPathUnsupported(run, views);
-      if (unreached.length) return { supported: false, unsupported: unreached };
-      return { supported: true, run, ...views };
-    }
-    preCombat = { ...preCombat };
-    for (const side of ['a', 'b']) {
-      const from = preCombat[side] === undefined ? wanted[side] : preCombat[side];
-      if (at[side] > wanted[side]) {
-        throw new Error(`portResolveCards: side ${side} reaches the click holding ${at[side]} `
-          + `damage from ${from} before the combat, more than the ${wanted[side]} its card `
-          + 'states.');
-      }
-      preCombat[side] = from + (wanted[side] - at[side]);
-    }
-  }
-  throw new Error(`portResolveCards: no pre-combat damage within ${DOS_PRE_COMBAT_DAMAGE_RUNS} `
-    + 'runs leaves the records at the damage the cards state.');
+  const translation = dosTranslateClick(stateA, stateB, globals);
+  if (!translation.supported) return translation;
+  const run = dosRunClick(translation, options);
+  if (run.unsupported.length) return { supported: false, unsupported: run.unsupported };
+  const views = dosCombatUnitViews(run);
+  const unreached = dosClickPathUnsupported(run, views);
+  if (unreached.length) return { supported: false, unsupported: unreached };
+  return { supported: true, run, ...views };
 }

@@ -454,7 +454,8 @@ function runCardStateProjectionChecks(ctx) {
   }
   assertEqual(unit.Level, 2, 'Veteran states _UNITS.Level 2');
   assertEqual(unit.mutations, 2, 'Mithril states weapon quality 2 in _UNITS.mutations');
-  assertEqual(unit.Damage, 3, 'Damage Taken states _UNITS.Damage');
+  assertEqual(unit.Damage, 0, 'the unit enters the combat undamaged');
+  assertEqual(translation.clickDamage.a, 3, 'Damage Taken is the damage at the click');
   assertEqual(unit.owner_idx, 0, "card a is player 0's unit");
   assertEqual(translation.g._UNITS[1].owner_idx, 1, "card b is player 1's unit");
 
@@ -477,21 +478,25 @@ function runCardStateProjectionChecks(ctx) {
   refused({ hp: '200' }, {}, /Hits 200 does not fit/, 'a value the engine byte cannot hold');
   refused({ abilities: { ...cardState('a').abilities, immolation: true } }, {},
     /Immolation: the Immolation spell-damage call/, 'an ability whose attack call is not ported');
-  // Damage Taken is the damage at the click. A regenerating unit is healed 1 by each of the two
-  // preparation passes before it (`Battle_Unit_Heal`, 131:0x6CB4D), so the translation states the
-  // pre-combat damage those passes bring to the card's value.
+  // Damage Taken is the damage at the click (CLAUDE.md, *Rulings*): the unit loads undamaged, the
+  // preparation passes' Regeneration heal (`Battle_Unit_Heal`, 131:0x6CB4D) finds nothing to
+  // heal, and `BU_ApplyDamage` then applies the card's damage.
   const hydra = read("presetToCardState('p', { version: 'mom_1.31', aUnitName: 'Hydra' }, {})");
-  const hydraClick = portResolveCards({ ...hydra.a, dmg: '5' }, cardState('b'),
+  const hydraClick = portResolveCards({ ...hydra.a, dmg: '89' }, cardState('b'),
     handBuiltGlobals('mom_1.31'), { trace: true });
-  assertEqual(hydraClick.supported, true, 'a regenerating roster row is executed');
-  assertEqual(hydraClick.run.g._UNITS[0].Damage, 7,
-    "the pre-combat damage is the card's 5 plus the two passes' healing");
-  assertEqual(hydraClick.a.dmg, 5, "the record holds the card's Damage Taken at the click");
-  assertEqual(hydraClick.run.log.filter(entry => entry.site === 'Battle_Unit_Heal@mom131:0x7FD73'
-    && entry.index === 0).map(entry => `${entry.before}>${entry.after}`).join(), '7>6,6>5',
-    "each pass's heal is a logged write of the ported routine");
-  const hydraFresh = portResolveCards(hydra.a, cardState('b'), handBuiltGlobals('mom_1.31'));
-  assertEqual(hydraFresh.run.g._UNITS[0].Damage, 0, 'an unwounded regenerating unit loads unwounded');
+  assertEqual(hydraClick.supported, true, 'a regenerating unit at maximum HP - 1 is executed');
+  assertEqual(hydraClick.run.g._UNITS[0].Damage, 0, 'the unit enters the combat undamaged');
+  const hydraBu = hydraClick.run.g.BATTLE_UNIT[0];
+  assertEqual(`${hydraBu.Cur_Figures}/${hydraBu.front_figure_damage}/${hydraClick.a.dmg}`, '1/9/89',
+    "the record holds the card's Damage Taken at the click: one figure with 1 hit point");
+  assertEqual(hydraClick.run.log.filter(entry => entry.record === hydraBu && entry.field === 'damage'
+    && entry.index === 0 && entry.before !== entry.after)
+    .map(entry => `${entry.site} ${entry.before}>${entry.after}`).join(),
+  'BU_ApplyDamage@mom131:0x8743F 0>89', 'the one damage write is the ported BU_ApplyDamage');
+  refused({ figs: '2', hp: '5', dmg: '10' }, {}, /Attacker: Damage Taken 10 leaves no figure standing/,
+    'Damage Taken of the whole unit');
+  refused({ figs: '9', hp: '30', dmg: '201' }, {}, /Damage Taken 201 is more than the 200/,
+    "Damage Taken beyond the battle record's damage byte");
   // The innate controls state the row's bits; a roster card's controls must agree with its row.
   const innate = dosTranslateClick(cardState('a', { abilities: { ...cardState('a').abilities,
     firstStrike: true, magicImmunity: true, largeShield: true, undead: true } }), cardState('b'),

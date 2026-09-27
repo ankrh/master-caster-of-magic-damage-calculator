@@ -112,6 +112,7 @@ const TEST_TREE = [
           'predefPhantomWarriorsVsPaladins',
           'predefPhantomWarriorsVsGreatDrakeCoM',
           'regenerationDamageAtClickMoM131',
+          'regenerationMaxHpMinusOneMoM131',
         ],
       },
     ],
