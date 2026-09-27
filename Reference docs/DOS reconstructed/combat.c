@@ -277,6 +277,8 @@
 #define CITY_WALL_BOX_CGX_LAST          8
 #define CITY_WALL_BOX_CGY_FIRST         10
 #define CITY_WALL_BOX_CGY_LAST          13
+#define WALLS_CELL_UNKNOWN_1            1   /* walls[] raw 1, the only value 0x9F09F accepts;
+                                               0, 1 and 2 are written (F413) */
 #define MOM_WALL_OF_FIRE_STRENGTH       0
 #define COM1_WALL_OF_FIRE_STRENGTH      10
 #define NUM_NODES                       30
@@ -369,8 +371,10 @@ extern int16_t __far Combat_Effective_Resistance(struct s_BATTLE_UNIT target,
                                                   int16_t realm);
 extern int16_t __far BU_CauseFear(int16_t source_battle_unit_idx,
                                   int16_t target_battle_unit_idx);
-extern int16_t __far overlay_03E0_0052(int16_t battle_unit_idx);
-extern int16_t __far overlay_03E0_0057(int16_t cgx, int16_t cgy);
+/* Far 03E0:0052 and 03E0:0057 are overlay 124's thunks 10 and 11, words 0x0B03 and 0x0B66 over
+ * body base 0x9E4E0: Battle_Unit_In_City_Wall_Box 0x9EFE3 and Combat_Grid_Cell_Has_City_Wall
+ * 0x9F046 (F413). */
+extern int16_t __far Combat_Grid_Cell_Has_City_Wall(int16_t cgx, int16_t cgy);
 extern void __far Battle_Unit_Heal(int16_t battle_unit_idx, int16_t amount,
                                    int16_t temp_hits);
 extern void __far BU_Construct(struct s_BATTLE_UNIT __far *bu);
@@ -4125,10 +4129,10 @@ int16_t __far Check_Attack_Ranged(int16_t attacker_battle_unit_idx,
         && !(_battle_units[attacker_battle_unit_idx].Attribs_1 & USA_IMMUNITY_ILLUSION)
                                       /* 75 1C ->0x8781A at 160:0x877FC  com1:0x877FC */
 #endif
-        && overlay_03E0_0052(defender_battle_unit_idx) == ST_TRUE
+        && Battle_Unit_In_City_Wall_Box(defender_battle_unit_idx) == ST_TRUE
                                       /* 9A 52 00 E0 03; 131:0x877FD
                                          160:0x877FF  com1:0x877FF */
-        && overlay_03E0_0052(attacker_battle_unit_idx) == ST_FALSE) {
+        && Battle_Unit_In_City_Wall_Box(attacker_battle_unit_idx) == ST_FALSE) {
                                       /* 9A 52 00 E0 03; 131:0x87809
                                          160:0x8780B  com1:0x8780B */
         result = CHECK_RANGED_DARKNESS;
@@ -4190,7 +4194,7 @@ int16_t __far Combat_Grid_Cell_Has_City_Wall(int16_t cgx, int16_t cgy)
              && (cgy == WALL_PATCH_Y_FIRST || cgy == WALL_PATCH_Y_LAST))
                                       /* JE ->0x9F0AA at 131:0x9F080/0x9F085  160:=  com1:= */
         && battlefield->walls[cgy - CITY_WALL_BOX_CGY_FIRST]
-                             [cgx - CITY_WALL_BOX_CGX_FIRST] == ST_TRUE) {
+                             [cgx - CITY_WALL_BOX_CGX_FIRST] == WALLS_CELL_UNKNOWN_1) {
                                       /* row stride 8, column stride 2; JNE ->0x9F0AA at
                                          131:0x9F087..0x9F0A5  160:=  com1:= */
         result = ST_TRUE;
@@ -5040,15 +5044,15 @@ if (attack_flags & ATT_ELDRITCH_WEAPON) {
     --defender_to_block;              /* FF 4E E2; 131:0x99EF6 160:= com1:= */
 }
 
-if (overlay_03E0_0052(defender_battle_unit_idx) == 1
+if (Battle_Unit_In_City_Wall_Box(defender_battle_unit_idx) == 1
                                       /* lcall 03E0:0052 at 131:0x99EFA 160:= com1:=;
                                          JNE ->0x99F52, outer-loop init, at 131:0x99F03 160:= com1:= */
-    && overlay_03E0_0052(attacker_battle_unit_idx) == 0
+    && Battle_Unit_In_City_Wall_Box(attacker_battle_unit_idx) == 0
                                       /* lcall 03E0:0052 at 131:0x99F06 160:= com1:=;
                                          JNE ->0x99F52 at 131:0x99F0E 160:= com1:= */
 #if BUILD == MOM131
     && battlefield->walled != 0) {    /* 83 BF 56 15 00; JE ->0x99F52 at 131:0x99F14..0x99F1A */
-    if (overlay_03E0_0057(
+    if (Combat_Grid_Cell_Has_City_Wall(
             _battle_units[defender_battle_unit_idx].cgx,
             _battle_units[defender_battle_unit_idx].cgy) != 0) {
                                       /* coordinate pushes 131:0x99F1C..0x99F3A;
@@ -5069,7 +5073,7 @@ if (overlay_03E0_0052(defender_battle_unit_idx) == 1
          && (wall_y == WALL_PATCH_Y_FIRST || wall_y == WALL_PATCH_Y_LAST))
                                       /* conditional island 131:- 160:0x99F7C..0x99F8E com1:=;
                                          matching coordinates jump to the +3 arm at 0x99F48 */
-        || overlay_03E0_0057(wall_x, wall_y) != 0) {
+        || Combat_Grid_Cell_Has_City_Wall(wall_x, wall_y) != 0) {
                                       /* pushes/NOPs 131:- 160:0x99F33..0x99F3C com1:=;
                                          lcall 03E0:0057 at 131:- 160:0x99F3D com1:=;
                                          JE ->0x99F4E, the +1 arm, at 131:- 160:0x99F46 com1:= */

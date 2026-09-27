@@ -39,6 +39,7 @@ vocabulary matches.
 | `F399.combat-start.evidence.md` | MoM 1.31 combat start: the unit loader, the all-unit preparation pass, each side's first turn and pass count; the write census of the path's callees; ledgers (source in `combat.c`) |
 | `F424.combat-entry.evidence.md` | MoM 1.31 combat-entry writers: the battle-memory setup and `combat_enchantments` clear, the `g_C520` classifier, the per-side status pass, the `g_C7C2` lookup and their square predicate; ledgers (source in `combat.c`) |
 | `F425.battlefield-builder.evidence.md` | MoM 1.31 battlefield builder `0xD89F0`: battlefield `+0x157E` clear and copy, `+0x157C`, the twelve words for `0xD8FC8`, the square-seeded generator bracket, and its eight overlay-161 square predicates; ledgers (source in `combat.c`) |
+| `F413.city-wall-tests.evidence.md` | MoM 1.31 far calls `03E0:0052`/`03E0:0057` resolved to the city-box test `0x9EFE3` and the wall-cell test `0x9F046`; `BU_ProcessAttack`'s city-wall defence decision; the writers of `walled` and `walls[]`; ledger (source in `combat.c`) |
 | `F426.battlefield-walls.evidence.md` | MoM 1.31 `0xD8FC8`: battlefield `walled`, `walls[]`, `wall_of_fire`, `wall_of_darkness` and `+0x14F2`, the slot list and three byte grids, and the battlefield-write check of its callees; ledger (source in `combat.c`) |
 
 The `.c` files are shared across items and grow as items land. Reconstruction bodies go in the

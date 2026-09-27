@@ -76,7 +76,7 @@ WIZARDS.EXE 1.31, identified in [MoM binary analysis](MoM%20binary%20analysis.md
 | G4 | `0x822E9..0x82384`, already in the F322 packet | Do the sibling spell-id tests at `0x822ED..0x8235D` divert record 88 (Shatter) before the common tail? | Shatter continuation |
 | G5 | collated in [F398](DOS%20reconstructed/F398.records.evidence.md) | The bytes and signedness it marks unresolved; the player and battlefield fields it does not collate | a port read of any of them |
 | G6 | unknown | Is there a 1.31 engine field for Lightning Resist? UC and CB have none | the `lightningResist` control |
-| G7 | opaque `03E0:0052` and `03E0:0057` (CB:5029-5047) | What do the in-city test and the wall-square test read? | the City walls mapping |
+| G7 | `03E0:0052` → `0x9EFE3`, `03E0:0057` → `0x9F046` (CB:5029-5047); reconstructed in [F413](DOS%20reconstructed/F413.city-wall-tests.evidence.md), whose open questions remain | What do the in-city test and the wall-square test read? | the City walls mapping |
 
 ### One click, re-derived
 
@@ -267,7 +267,7 @@ unit filters iterate `_UNITS[].type`.
 | To hit melee | `unit_types` To_Hit (UC:2308) |
 | To hit rng/thr/breath | **none**: `ranged_tohit` is zeroed at load and in the constructor (UC:2011, UC:2313) |
 | To block | **none**: `toblock` is zeroed (UC:2015, UC:2316). In 1.31 only Lucky (UC:2424) and Prayer (UC:3425-3467) raise it |
-| City walls | Three facts: `battlefield->walled`; the two opaque position predicates at CB:5029-5047 (G7) |
+| City walls | `battlefield->walled`, the defender's `walls[]` word, and both units' current squares ([F413](DOS%20reconstructed/F413.city-wall-tests.evidence.md)): +3 defence when the defender stands on one of the twelve ring squares of 5..8 × 10..13 with its word 1 and `walled` 1, +1 on the inner four or another word, nothing when either unit's square takes it out (CB:5029-5047) |
 | Level | `_UNITS[].Level` 0..5 (UC:2772, ladder UC:2963) |
 | Weapon Type | `_UNITS[].mutations & 0x03` (UC:2467) |
 | Damage Taken | the damage at the click (CLAUDE.md, *Rulings*): `_UNITS[].Damage` (UC:2190-2197) is stated 0, and the card's damage is applied as regular damage through `BU_ApplyDamage` (CB:3296) after the combat-start passes (`dosRunClick`) |
@@ -332,7 +332,7 @@ unit filters iterate `_UNITS[].type`.
   - the two DOS To hit controls feed one To_Hit
   - Caster is a boolean where the engine has two bits (only mana_max reads them in 1.31, UC:2387-2390)
   - Chaos Surge is a count where 1.31 reads one boolean, player 0's
-  - City walls is one number per card where the engine has three facts
+  - City walls is one number per card where the engine reads `walled`, a `walls[]` word and two squares
   - Warp's three bits and Chaos Channels' three mutations each come from one random spell; the controls state the outcome
   - Received holy bonus is one number where the engine takes a side maximum
 - **Grouping departs from where the engine keeps the fact:**
