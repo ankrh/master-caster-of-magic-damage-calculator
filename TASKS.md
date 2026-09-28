@@ -17,7 +17,7 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F444** | Audit the 1.31 engine reads that treat player 0 (or `g_BD8C`) specially, and bring each to the user to decide. Category: binary reconstruction (data collation). |
+| 1 | **F444** | The user decides each case of the player-0 audit (P1-P10). Category: binary reconstruction (data collation). |
 | 2 | **F431** | Re-point the four paused Playwright specs (matrix, modifier-traces, roster-smoke, version-gating) to `readCardClick`/`portResolveCards`. Category: other. |
 | 3 | **F432** | Remove the audit of deleted code from `CoM2 binary - unit recalculation.md`, keeping its binary-only findings. Category: documentation. |
 | 4 | **F433** | Re-point or trim the fixture `desc` strings and tool text that name deleted code. Low priority. Category: documentation. |
@@ -159,7 +159,7 @@ Approved 2026-09-28 by the user in conversation, from the F429 review. Category:
 
 ## F444 — reads of player 0
 
-Approved 2026-09-28 by the user in conversation, from the F429 review. Category: **binary reconstruction** (data collation). The user: "the target-screen Ruling should not force unit A to literally be considered the human player's unit (player 0)… If there are combat mechanics that are specific to player 0, we need to consider those on a case by case basis." List every 1.31 engine read that treats player 0 or `g_BD8C` specially, and bring each to the user to decide. Leads: Chaos Surge's unindexed read of player 0's `Globals[0x0A]` (131:0x8F11C); the combat-start schedule, whose passes before the click depend on whether the strategic attacker is `g_BD8C` (F399, *Cases*; 131:0x6B33C, 0x6B3D0, 0x6B407, the loader's `g_C436`/`g_C434` at 0x76086); the loader's `_UNITS` `Status`/`Rd_Constr_Left` writes for units not of `g_BD8C` (131:0x75E8B, 0x75F56..0x75F93) and `g_C43E` (0x75EF3, 0x7606A); the end-of-combat test's `g_C434` arms (0x7B805, 0x7B81D); the target screen.
+Approved 2026-09-28 by the user in conversation, from the F429 review. Category: **binary reconstruction** (data collation). The user: "the target-screen Ruling should not force unit A to literally be considered the human player's unit (player 0)… If there are combat mechanics that are specific to player 0, we need to consider those on a case by case basis." The audit is `Reference docs/DOS reconstructed/F444.player-zero.evidence.md`; the user decides each case: P1/P2 active unit (131:0x6B33F, 0x6B397, 0x6B40A); P3 the loader's `g_C436`/`g_C434` and the combat-start schedule (0x76089); P4 `_UNITS` `Status`/`Rd_Constr_Left` (0x75E9E, 0x75F81); P5 `g_C43E` (0x75EF6, 0x7606D); P6 Chaos Surge (0x8F11C); P7 upkeep (0x962F7); P8 `g_C8B0 = -1` (0x9AD1F); P9 ranged-refusal messages (0x9AD99, 0x9ADE8); P10 the target screen (0x859A9, 0x85F0F).
 
 ## F431 — paused Playwright specs on the port
 
