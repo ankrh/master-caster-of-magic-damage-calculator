@@ -16,7 +16,8 @@
 // section *City record*, and the DGROUP word `g_C8B0` in its section *`g_C8B0`*.
 //
 // Five record families F398 does not collate carry the provenance of their own rows:
-// `DGROUP` (the words the combat-start path reads, from F399, F424 and F425), the
+// `DGROUP` (the words the combat-start path reads, from F399, F424 and F425, and the target
+// screen's target-type word `g_C8A6`, from F322 and F313.D), the
 // combat-enchantment byte block and the three per-side arrays (`combat_enchantments`,
 // `holy_bonus`, `resistance_to_all`, `leadership_bonus`: allocations and clears in F424, element
 // width from `Calc_Battlefield_Bonuses`, `combat.c` 131:0x9A93B..0x9A959), and the two stated
@@ -235,6 +236,7 @@ const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
       {"name": "_combat_attacker_player", "offset": "0xC586", "width": 2, "sign": "s"},
       {"name": "_combat_total_unit_count", "offset": "0xC588", "width": 2, "sign": "s"},
       {"name": "_combat_node_type", "offset": "0xC7C2", "width": 2, "sign": "s"},
+      {"name": "g_C8A6", "offset": "0xC8A6", "width": 2, "sign": null},
       {"name": "g_C8B0", "offset": "0xC8B0", "width": 2, "sign": "s"}
     ]
   },
@@ -594,3 +596,36 @@ const TEMP_HITS_DISABLED = 0;
 
 // The battle-unit array's size: the loader marks 36 slots (`combat.c` 131:0x75D98..0x75DC5).
 const DOS_BATTLE_UNIT_SLOTS = 36;
+
+// --- `SPELLDAT.LBX` records the ported cast routines read (MoM 1.31) ---
+//
+// The live table is the LBX's records, stride 0x24, at the far pointer DS:0x912C (F322,
+// *Named record and live-table binding*). Each record here states the bytes the cast routines
+// read: the class (`type`, +0x15), the realm (+0x17) and the effect words (+0x20, +0x22). A byte
+// no ported read of that record needs is `null`, and reading it halts.
+//   - 67, Mind Storm: F250.3.mind-truesight.evidence.md, *Packet* (the MoM 1.31 record's bytes).
+//   - 70, Haste: F313.D.evidence.md, *Result* (the record and its effect words, which the Haste
+//     path does not read) and `combat.c` section F313.D (`SPELLDAT_CLASS_UNKNOWN_01`, its class).
+const SPELL_MIND_STORM = 0x43;
+const SPELL_HASTE_131 = 0x46;
+const SPELL_CLASS_UNIT_ENCHANTMENT = 0x01;
+const SPELL_CLASS_MENTAL_CURSE = 0x0E;
+const DOS_SPELL_DATA_131 = Object.freeze({
+  [SPELL_MIND_STORM]: Object.freeze({ name: 'Mind Storm', type: SPELL_CLASS_MENTAL_CURSE,
+    magic_realm: sbr_Sorcery, effect_lo: 0x0008, effect_hi: 0x0000 }),
+  [SPELL_HASTE_131]: Object.freeze({ name: 'Haste', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: null, effect_lo: 0x0800, effect_hi: 0x0000 }),
+});
+
+// One byte of a stated record, as the engine reads it through `_SPELL_DATA[spell_idx]`.
+function dosSpellField(g, spell_idx, field) {
+  if (g.build !== 'mom131') throw new Error(`dosSpellField: no SPELLDAT table for ${g.build}.`);
+  const record = DOS_SPELL_DATA_131[spell_idx];
+  if (!record) throw new Error(`dosSpellField: SPELLDAT record ${spell_idx} is not stated.`);
+  const value = record[field];
+  if (value === null || value === undefined) {
+    throw new Error(`dosSpellField: ${record.name}'s ${field} is not stated: no ported read of `
+      + 'that record needed it.');
+  }
+  return value;
+}

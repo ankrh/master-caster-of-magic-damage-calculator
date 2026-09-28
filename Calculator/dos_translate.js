@@ -91,11 +91,17 @@ const DOS_RACE_BYTES = Object.freeze({ Barbarian: 0, Beastmen: 1, 'Dark Elf': 2,
 // Why a request is not executed: its engine admission, store or continuation is not ported yet,
 // named by the TASKS row that ports it. A marked request is unsupported with this reason.
 const DOS_REQUEST_BLOCKED_131 = Object.freeze({
-  unitEnchantment: 'a unit enchantment request: overland through the target screen G3 (TASKS '
-    + 'F404, F405) or in combat through the class-1/15 writer (TASKS F407)',
+  unitEnchantment: 'a unit enchantment request: an overland cast goes through the target screen '
+    + 'G3, and whether its SPELLDAT record admits one is settled with it (TASKS F404, F405)',
   combatEnchantment: 'a combat enchantment request: its store is G2 (TASKS F402, F403)',
-  curse: 'a combat curse request (TASKS F407)',
-  haste: 'a Haste request (TASKS F407)',
+  // The class-13/16 resolver rolls resistance against `Spell_Resistance_Modifier` (131:0x84DF8,
+  // read at 0x82299), which is not reconstructed.
+  curse: 'a combat curse request: its resistance check reads Spell_Resistance_Modifier '
+    + '(131:0x84DF8), which is not reconstructed (TASKS F470, F407)',
+  // Warp Creature is a class-5 spell: its target type (131:0x85C8E) is not reconstructed either.
+  warp: 'a Warp Creature outcome: its resistance check reads Spell_Resistance_Modifier '
+    + '(131:0x84DF8) and its target type is set by the class-5 body 131:0x85C8E, neither of which '
+    + 'is reconstructed (TASKS F470, F471, F407)',
   chaosChannels: 'a Chaos Channels outcome (TASKS F405)',
   berserk: 'a Berserk request: its 1.31 store is settled in TASKS F405',
 });
@@ -211,6 +217,13 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       animated: 'no 1.31 writer located (TASKS C05.b.D)',
       raiseDead: 'no 1.31 writer located (TASKS C05.d.D)',
     }),
+    // Marked requests the port executes, by card control: the SPELLDAT record cast (dos_records.js)
+    // and whether the spell addresses its caster's own side (a beneficial spell) or the enemy's
+    // (a curse; CLAUDE.md, *Rulings*: the target screen).
+    requests: Object.freeze({
+      haste: Object.freeze({ spell: SPELL_HASTE_131, beneficial: true }),
+      mindStorm: Object.freeze({ spell: SPELL_MIND_STORM, beneficial: false }),
+    }),
     // Marked requests, by card control: why each is not executed yet.
     requestBlocked: Object.freeze({
       prayer: DOS_REQUEST_BLOCKED_131.combatEnchantment,
@@ -221,12 +234,10 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       weakness: DOS_REQUEST_BLOCKED_131.curse,
       blackSleep: DOS_REQUEST_BLOCKED_131.curse,
       vertigo: DOS_REQUEST_BLOCKED_131.curse,
-      mindStorm: DOS_REQUEST_BLOCKED_131.curse,
       shatter: DOS_REQUEST_BLOCKED_131.curse,
-      warpAttack: DOS_REQUEST_BLOCKED_131.curse,
-      warpDefense: DOS_REQUEST_BLOCKED_131.curse,
-      warpResist: DOS_REQUEST_BLOCKED_131.curse,
-      haste: DOS_REQUEST_BLOCKED_131.haste,
+      warpAttack: DOS_REQUEST_BLOCKED_131.warp,
+      warpDefense: DOS_REQUEST_BLOCKED_131.warp,
+      warpResist: DOS_REQUEST_BLOCKED_131.warp,
       ccDefense: DOS_REQUEST_BLOCKED_131.chaosChannels,
       ccFireBreath: DOS_REQUEST_BLOCKED_131.chaosChannels,
       ccFlight: DOS_REQUEST_BLOCKED_131.chaosChannels,
@@ -244,9 +255,10 @@ const DOS_SUPPORT_TABLES = Object.freeze({
 // The request list: the marked effects a click attempts, in the groups and the order it attempts
 // them — immunities, then buffs, then debuffs. The calculator has no cast history, so the order
 // within each group is an assumed cast order, declared here once and treated as a ruling rather
-// than a derivation (CLAUDE.md, *Architecture*). Keys are the effects' calc keys. The port
-// executes no request yet: every marked request is unsupported, with the reason and the TASKS
-// row the support table's `requestBlocked` names.
+// than a derivation (CLAUDE.md, *Architecture*). Keys are the effects' calc keys. Where both
+// cards mark one effect, card a's request comes first; that too is an assumed order. The support
+// table's `requests` are the ones the port executes; a marked request it does not execute is
+// unsupported, with the reason and the TASKS row its `requestBlocked` names.
 const DOS_REQUEST_ORDER = Object.freeze({
   'mom_1.31': Object.freeze({
     immunities: Object.freeze(['magicImmunity', 'guardianWind']),
@@ -423,8 +435,10 @@ function dosTranslateCard(state, table, version, side) {
   let caster = false;
   let mutations = 0;
   const wizardGlobals = [];
+  const requests = [];
   for (const control of dosMarkedControls(state)) {
     if (control.uiKey in table.innate) innateKeys.push(control.uiKey);
+    else if (control.uiKey in table.requests) requests.push(control);
     else if (control.uiKey === 'caster') caster = true;
     else if (control.uiKey in table.mutations) mutations |= table.mutations[control.uiKey];
     else if (control.uiKey in table.wizardGlobals) wizardGlobals.push(table.wizardGlobals[control.uiKey]);
@@ -566,7 +580,30 @@ function dosTranslateCard(state, table, version, side) {
       damage,
     },
     wizardGlobals,
+    requests,
   };
+}
+
+// The click's requests, in the request list's order: `{ key, side, spell, beneficial }`.
+function dosOrderedRequests(version, table, cards) {
+  const order = DOS_REQUEST_ORDER[version];
+  const listed = [...order.immunities, ...order.buffs, ...order.debuffs];
+  const requests = [];
+  for (const side of ['a', 'b']) {
+    for (const control of cards[side].requests) {
+      if (!listed.includes(control.key)) {
+        throw new Error(`dosTranslateClick: the ${version} request list does not place `
+          + `'${control.key}'.`);
+      }
+    }
+  }
+  for (const key of listed) {
+    for (const side of ['a', 'b']) {
+      const control = cards[side].requests.find(marked => marked.key === key);
+      if (control) requests.push({ key, side, ...table.requests[control.uiKey] });
+    }
+  }
+  return requests;
 }
 
 // The click's translation: `{ supported: false, unsupported: [...] }`, or the engine state and
@@ -694,6 +731,7 @@ function dosTranslateClick(stateA, stateB, globals) {
       // The loader places the strategic attacker's unit first (F399).
       units: { a: attackerPlayer === 0 ? 0 : 1, b: attackerPlayer === 0 ? 1 : 0 } },
     clickDamage: { a: cards.a.unit.damage, b: cards.b.unit.damage },
+    requests: dosOrderedRequests(version, table, cards),
   };
 }
 

@@ -5,8 +5,12 @@
 // non-input side's turn, as F399 schedules them for this click. Card a's unit is player 0's and
 // `g_BD8C` is 0 (a convention, `Reference docs/DOS reconstructed/F444.player-zero.evidence.md`):
 // with card b's side the strategic defender that is F399's case A, two passes with the defender's non-input turn between them; with card a's side
-// the strategic defender, one pass, and the click is still card a's first action. Each card's
-// Damage Taken is then applied to its unit, and the records as they stand are the click's state.
+// the strategic defender, one pass, and the click is still card a's first action. The marked
+// requests run next (`dosRunRequests`), then each card's Damage Taken is applied to its unit,
+// and the records as they stand are the click's state. Which of the requests and the damage
+// comes first is a convention: both fall after the combat start and before the click (CLAUDE.md,
+// *Architecture* and *Rulings*), and taking the damage last leaves the unit with the card's damage
+// at the click.
 //
 // The click is card a's unit clicking card b's square, through the click handler
 // (`Combat_Click_Grid_Square`, `dos_attack.js`), whose tests decide whether an attack is made and
@@ -30,6 +34,7 @@ function dosRunClick(translation, options = {}) {
       + `(0x7B750, called at 131:0x6B3EE) ends the combat, won by ${winner} side, before the first `
       + 'action, so no click is made'] };
   }
+  const requests = dosRunRequests(g, translation.requests, click);
   // Damage Taken is the damage the unit has at the click: it entered the combat undamaged and
   // received the card's damage during the combat, after the combat-start passes and before the
   // click (CLAUDE.md, *Rulings*). It is applied as regular damage through the engine's own
@@ -123,7 +128,27 @@ function dosRunClick(translation, options = {}) {
   if (clickable && !unsupported.length) attack = clickOn();
   const log = portTraceLog();
   portTraceBegin(false);
-  return { g, click, squares, attack, log, traced: !!options.trace, unsupported };
+  return { g, click, squares, attack, requests, log, traced: !!options.trace, unsupported };
+}
+
+// --- The requests: each marked cast through the engine's target screen and resolver ---
+//
+// A request is a cast by one side's wizard on one card's unit, in the request list's order
+// (`dos_translate.js`). The caster is the target's own side for a beneficial spell and the other
+// side for a curse, and the target screen is read with the caster's side as its player (CLAUDE.md,
+// *Rulings*: the target screen). A wizard casts: the resolver's caster argument is 0x14 plus its
+// player (131:0x81DCC). A request the screen refuses writes nothing, and its outcome names the
+// site that left the screen's validity clear; one the resolver refuses stores nothing.
+function dosRunRequests(g, requests, click) {
+  return requests.map(request => {
+    const target = click.units[request.side];
+    const other = click.units[request.side === 'a' ? 'b' : 'a'];
+    const caster = g.BATTLE_UNIT[request.beneficial ? target : other].controller_idx;
+    const screen = Combat_Spell_Target_Screen(g, request.spell, target, caster);
+    if (screen.refused) return { ...request, caster, refused: screen.refused };
+    const stored = Spell_Resolve(g, request.spell, screen.target, DOS_CASTER_WIZARD_BASE + caster);
+    return { ...request, caster, stored };
+  });
 }
 
 // `Image_Effect` 5 keeps a unit's index off its grid square (`0x6D3EE`, 131:0x6D61B; F442).

@@ -780,3 +780,247 @@ const ovl90_0x6B110 = portRoutine('ovl90_0x6B110', (g, p6, p8, pA, pC, pE, p10, 
   dosOpaqueCall('screen setup');
   return { ended: -1 };
 });
+
+// --- A player's combat cast on one battle unit: the target screen and the resolver ---
+//
+// A request (`dosRunRequests`, `dos_run.js`) is one cast by a side's wizard on one battle unit.
+// The player's target screen (overlay 113, body 131:0x858B0) decides whether the target is valid,
+// and the resolver (`Spell_Resolve`, 131:0x81DBE) stores the effect and runs the continuation
+// its class's island runs. The screen is read with the caster's side as its player (CLAUDE.md,
+// *Rulings*: the target screen): its test of the target's `controller_idx` against player 0
+// (131:0x85F0F) is the test against the caster's player. The classes ported are the two the
+// support table admits: class 1 for Haste (F313.D) and class 14 for Mind Storm (F250.3, F325).
+//
+// The calls these paths make that write nothing the port reads are no-ops. A writes census
+// (F322.evidence.md, *Census of the cast paths' calls*) finds that the three calls every
+// continuation makes (00E0:001A 0x1278A, 0318:0020 0x767A0, 0008:0503 0x6DC3), the cast exit's
+// two (131:0x82F61, 0x82F66), the resolver prefix's callees and the screen's calls write no
+// field a ported routine reads except the redraw's `Image_Effect`, which the combat start's
+// redraws write as well (F399, *Census of the path's callees*), and that
+// `Spell_Resistance_Modifier` (0380:0020, 131:0x84DF8) and `Battle_Unit_Moves2` (03E0:003E,
+// 131:0x9F12D) write nothing.
+
+// The resolver's caster argument for a wizard's cast: player `p` is `0x14 + p` (131:0x81DCC,
+// 0x81DD2); a smaller value is a battle unit casting.
+const DOS_CASTER_WIZARD_BASE = 0x14;
+
+// The target types the class table's bodies store (`combat.c` sections F313.D, P1.3, A32).
+const TARGET_TYPE_ENEMY_EFFECT = 0x0A;
+const TARGET_TYPE_ENEMY_NORMAL = 0x0B;
+const TARGET_TYPE_OWN_UNIT = 0x14;
+
+// `Battle_Unit_Moves2(idx)` (03E0:003E, 131:0x9F12D) is not reconstructed. Movement is out of
+// scope, so what it returns is taken to be some movement left (CLAUDE.md, *Rulings*: the
+// attacker has movement left), as the preparation pass's store of it is (`ovl91_0x6C5C7`).
+function dosBattleUnitMoves2() {
+  return DOS_MOVEMENT_LEFT;
+}
+
+// --- The class table's target-type bodies -- combat.c, sections F272.3 and F325 ---
+// The screen dispatches on the spell's class through the word table at 131:0x86959
+// (131:0x85C29..0x85C47); each body stores the target type in `g_C8A6`.
+const F272_3_supplied_class1_producer = portRoutine('F272_3_supplied_class1_producer', (g) => {
+  put(g.DGROUP, 'g_C8A6', TARGET_TYPE_OWN_UNIT, 'F272_3_supplied_class1_producer@mom131:0x85C67');
+});
+const F325_class14_target_type = portRoutine('F325_class14_target_type', (g) => {
+  put(g.DGROUP, 'g_C8A6', TARGET_TYPE_ENEMY_EFFECT, 'F325_class14_target_type@mom131:0x85C4C');
+});
+
+// --- Combat_Spell_Target_Screen(spell_idx, selected, screen_player) ---
+// The player's target screen from its class dispatch to its return, `combat.c` sections F250.4,
+// P1.3 and F313.D (`F250_4_supplied_player_target_slices`, `F313_player_selector_fragments`),
+// for the classes ported. The screen's input loop (131:0x85D0E..0x85E82) is not ported: the
+// square the player clicks holds the request's target, `selected`. The screen writes no record
+// but the target type; its validity is the live register DI, clear on entry (P1.3, *Result*).
+// Returns `{ target }` when the screen returns the target, or `{ refused }`, the site that left
+// DI clear.
+const Combat_Spell_Target_Screen = portRoutine('Combat_Spell_Target_Screen',
+  (g, spell_idx, selected, screen_player) => {
+    dosAssertBuild(g, 'Combat_Spell_Target_Screen');
+    const D = g.DGROUP;
+    const type = dosSpellField(g, spell_idx, 'type');            // 131:0x85C29..0x85C3A
+    if (type === SPELL_CLASS_UNIT_ENCHANTMENT) {                 // table slot 1 -> 0x85C67
+      F272_3_supplied_class1_producer(g);
+    } else if (type === SPELL_CLASS_MENTAL_CURSE) {              // table slot 14 -> 0x85C4C
+      F325_class14_target_type(g);
+    } else {
+      portNotPorted(`the target screen's class ${type} body (131:0x85C47)`);
+    }
+    let DI = ST_FALSE;
+    let refused = '131:0x8692E';
+    const clear = site => { DI = ST_FALSE; refused = site; };
+    if (!(selected >= 0)) {                                      // 131:0x85E9A..0x85E9E
+      portNotPorted('the target screen\'s empty-square branch (131:0x8675F)');
+    }
+    const bu = g.BATTLE_UNIT[selected];
+    // 131:0x85EA3..0x85EFE: the merged enchantment words into [bp-0x10]/[bp-0x12], read only by
+    // the class-1/15 presence test (131:0x86468), which no ported spell reaches.
+    const T = D.g_C8A6;
+    if (bu.controller_idx !== screen_player) {                   // 131:0x85F0F..0x85F14
+      if (T === TARGET_TYPE_ENEMY_EFFECT || T === 0x02 || T === 0x1E) DI = ST_TRUE; // 0x85F2E
+      if (T === TARGET_TYPE_ENEMY_NORMAL && bu.race < RACE_FIRST_FANTASTIC) {      // 0x85F46
+        DI = ST_TRUE;                                            // 131:0x85F4D
+      }
+      if ([0x49, 0x40, 0x7A, 0x05, 0x51].includes(spell_idx)) {  // 131:0x85F50..0x860DD
+        portNotPorted(`the target screen's spell ${spell_idx} probe body (131:0x85F55..0x86127)`);
+      }
+      if (type === 0x0D || type === 0x10 || type === 0x0E) {     // 131:0x86128..0x86162
+        if (spell_idx === 0x05) portNotPorted('the target screen\'s spell 5 body (131:0x8616C)');
+        // 131:0x861DE..0x8620C: the word is sign-extended (CWD) against the record's two words.
+        const effects = bu.Combat_Effects;
+        const high = effects & 0x8000 ? 0xFFFF : 0;
+        if ((effects & dosSpellField(g, spell_idx, 'effect_lo'))
+            | (high & dosSpellField(g, spell_idx, 'effect_hi'))) {
+          clear('131:0x8620E');
+        } else {
+          const realm = dosSpellField(g, spell_idx, 'magic_realm');
+          if (realm === sbr_Sorcery && (bu.Attribs_1 & USA_IMMUNITY_ILLUSION)) { // 0x86278, 0x8628D
+            clear('131:0x86295');
+          }
+          if (realm === sbr_Death && (bu.Attribs_1 & USA_IMMUNITY_DEATH)) {     // 0x862CD, 0x862E2
+            clear('131:0x862EA');
+          }
+        }
+      }
+    } else {
+      if (T === TARGET_TYPE_OWN_UNIT || T === 0x02 || T === 0x1E) DI = ST_TRUE;  // 131:0x8630E
+      if (T === 0x15 && bu.race < RACE_FIRST_FANTASTIC) DI = ST_TRUE;          // 131:0x8632D
+      if (T === 0x17 && g._UNITS[bu.unit_idx].Hero_Slot > HERO_SLOT_NONE) DI = ST_TRUE; // 0x8635A
+      if (spell_idx === 0x7D) {                                  // 131:0x8635D
+        portNotPorted('the target screen\'s spell 0x7D body (131:0x86362..0x863C5)');
+      }
+      if (type === SPELL_CLASS_UNIT_ENCHANTMENT || type === 0x0F) { // 131:0x863C5..0x863ED
+        if (spell_idx !== SPELL_HASTE_131) {                     // 131:0x863F0
+          portNotPorted('the class-1/15 presence test and its spell probes (131:0x86468..0x8675B)');
+        }
+        if (bu.Combat_Effects & BUE_HASTE) clear('131:0x8640B'); // 131:0x86403
+      }
+    }
+    // 131:0x8675C -> 0x868C9: the refusal calls when DI is clear; 131:0x8692E retests DI and
+    // returns to the input loop (131:0x85D68), where the player picks again or cancels.
+    if (DI === ST_FALSE) return { refused };
+    return { target: selected };                                 // 131:0x86935..0x8694E
+  });
+
+// --- Spell_Resolve_Prefix(a0, a1, spell_idx, a3, a4, a5) -- combat.c, section F313.D ---
+// The resolver prefix 0418:0043 (131:0xAAE11). Its body writes nothing; its callees write only
+// display fields (the census above). The classes and spells it sends to its tail
+// (131:0xAAF27..0xAB03A, not reconstructed) are not ported. 1.31 returns early when `a4`, the
+// resolver's `arg_12`, is 0 (131:0xAAE73); that argument's value is not established, and either
+// way the prefix returns having written nothing the port reads.
+const Spell_Resolve_Prefix = portRoutine('Spell_Resolve_Prefix', (g, spell_idx) => {
+  const type = dosSpellField(g, spell_idx, 'type');
+  if (type === 0x0A || type === 0x15 || type === 0x13              // 131:0xAAE29, 0xAAE40, 0xAAE57
+      || spell_idx === 0x89 || spell_idx === 0xC3) {               // 131:0xAAE61, 0xAAE6A
+    portNotPorted('the resolver prefix\'s tail (131:0xAAF27..0xAB03A)');
+  }
+  dosOpaqueCall('the prefix\'s animation callees (131:0xAAE7E..0xAAF1A)');
+});
+
+// --- F250_MT_fragment_notation: the class-14 island -- combat.c, section F250.3 ---
+// The resolver's class-14 body (131:0x82451..0x8262D) and its old-build tail, entered from the
+// resolver's class table with DI the spell and SI the target. `F250_MT_fragment_notation` is the
+// reconstruction's wrapper around this island and the class-1/15 one; the port enters it only at
+// the class-14 entry, since the island's store and tail sites are annotated there. Returns
+// whether the effect was stored.
+const F250_MT_fragment_notation = portRoutine('F250_MT_fragment_notation',
+  (g, spell_idx, target_idx) => {
+    const S = 'F250_MT_fragment_notation@mom131:';
+    const bu = g.BATTLE_UNIT[target_idx];
+    let accepted = true;
+    if ((bu.Attribs_1 & USA_IMMUNITY_MAGIC) && spell_idx !== 0x05) { // 131:0x8245E..0x82469
+      accepted = false;                                          // 131:0x8246B
+    } else {
+      const realm = dosSpellField(g, spell_idx, 'magic_realm');
+      if (realm === sbr_Chaos || realm === sbr_Death) {          // 131:0x8247B..0x82494
+        // 131:0x82496..0x824A6 reads the resolver's merged word [bp-0xC], which 1.31 builds over
+        // the battle record indexed by [bp-4] before [bp-4] is written (F313.D, *Additional
+        // findings*).
+        portNotPorted('the class-14 Chaos/Death guard (131:0x82496..0x824A6)');
+      }
+      if (realm === sbr_Sorcery && (bu.Attribs_1 & USA_IMMUNITY_ILLUSION)) { // 0x824B6..0x824D0
+        accepted = false;                                        // 131:0x824D2
+      }
+    }
+    if (!accepted) {
+      dosOpaqueCall('131:0x8261B..0x82625');                     // 00E0:001A, 0318:0020, 0008:0503
+      return false;                                              // 131:0x8262A -> 0x82F61
+    }
+    Spell_Resolve_Prefix(g, spell_idx);                          // 131:0x824D5..0x824EA
+    put(bu, 'Combat_Effects', bu.Combat_Effects | dosSpellField(g, spell_idx, 'effect_lo'),
+      S + '0x82520');                                            // 131:0x824FA..0x8251F
+    if (spell_idx === 0x05) {                                    // 131:0x82524..0x82527
+      portNotPorted('the class-14 spell-5 stores (131:0x82529..0x8255B)');
+    }
+    dosOpaqueCall('131:0x82560..0x8256A');                       // 00E0:001A, 0318:0020, 0008:0503
+    // The old-build tail (131:0x8256F..0x82619): byte +0x07 kept around the rebuild.
+    let local_16 = dosBattleUnitMoves2(g, target_idx);          // 131:0x82570, 0x82576
+    let local_18 = 0;                                            // 131:0x82579
+    if (bu.movement_points === local_16) {                       // 131:0x8258B..0x82593
+      local_18 = 1;                                              // 131:0x82595
+    } else {
+      local_16 = bu.movement_points;                             // 131:0x825A9..0x825AE
+    }
+    BU_Construct(g, bu);                                         // 131:0x825C3
+    BU_Apply_Battlefield_Effects(g, bu);                         // 131:0x825DC
+    if (local_18 === 1) {                                        // 131:0x825E3..0x825E7
+      put(bu, 'movement_points', dosBattleUnitMoves2(g, target_idx), S + '0x825FF'); // 0x825EA
+    } else {
+      put(bu, 'movement_points', local_16, S + '0x82615');
+    }
+    return true;                                                 // 131:0x82619 -> 0x8262A
+  });
+
+// --- Spell_Resolve(spell_idx, target_idx, arg_0A, ...) -- combat.c, section F313.D ---
+// The resolver 0378:0048 (131:0x81DBE): its prologue, class dispatch, class-1 island for Haste
+// and cast exit. `arg_0A` is the caster (`DOS_CASTER_WIZARD_BASE` plus a player); the other
+// arguments feed only the prefix's opaque animation and are not taken. Returns whether the
+// effect was stored.
+const Spell_Resolve = portRoutine('Spell_Resolve', (g, spell_idx, target_idx, arg_0A) => {
+  dosAssertBuild(g, 'Spell_Resolve');
+  const S = 'Spell_Resolve@mom131:';
+  if (arg_0A < DOS_CASTER_WIZARD_BASE) {                         // 131:0x81DCC..0x81DD0
+    portNotPorted('a battle unit\'s cast (131:0x81DDA)');
+  }
+  // 131:0x81DD2: ctrl_idx = arg_0A - 0x14, which only the prefix's arguments read.
+  // 131:0x81DF0..0x81E4A: the merged enchantment words [bp-0xC]/[bp-0xE], which 1.31 builds over
+  // the battle record indexed by [bp-4] before writing [bp-4] (F313.D). Only the class-14
+  // Chaos/Death guard reads them, and the port halts there.
+  // 131:0x81E4D..0x81E54: [bp-0xA] = Spell_Resistance_Modifier(spell_idx) (0380:0020,
+  // 131:0x84DF8), which is not reconstructed. No ported class reads [bp-0xA]; the class-13/16
+  // resistance check that does (131:0x82299) is not ported.
+  // 131:0x81E57..0x81E5B: a wizard's cast (arg_0A >= 0x13) skips the hero-item spell-save loop.
+  const type = dosSpellField(g, spell_idx, 'type');              // 131:0x81F4C..0x81F5D
+  const bu = g.BATTLE_UNIT[target_idx];
+  let stored = false;
+  if (type > 0x17) {                                             // 131:0x81F60..0x81F63
+    // 131:0x81F65: the class is past the table, and the resolver goes to its exit.
+  } else if (type === SPELL_CLASS_UNIT_ENCHANTMENT) {                   // table word 0x82F73 -> 0x8262D
+    Spell_Resolve_Prefix(g, spell_idx);                          // 131:0x8262D..0x82642
+    if (spell_idx !== SPELL_HASTE_131) {                         // 131:0x82645..0x82648
+      portNotPorted('the class-1/15 enchantment store (131:0x82673..0x826B6)');
+    }
+    put(bu, 'Combat_Effects', bu.Combat_Effects | BUE_HASTE, S + '0x8266D'); // 0x82657, 0x8265B
+    dosOpaqueCall('131:0x826BA..0x826C4');                       // 00E0:001A, 0318:0020, 0008:0503
+    let local_16 = dosBattleUnitMoves2(g, target_idx);          // 131:0x826C9
+    let local_18 = ST_FALSE;                                     // 131:0x826D3
+    if (bu.movement_points === local_16) {                       // 131:0x826E5
+      local_18 = ST_TRUE;                                        // 131:0x826EF
+    } else {
+      local_16 = bu.movement_points;                             // 131:0x826F6
+    }
+    BU_Construct(g, bu);                                         // 131:0x8270B
+    BU_Apply_Battlefield_Effects(g, bu);                         // 131:0x82724
+    // 131:0x8273D clears the flag before its test at 0x82742, so the reload branch
+    // (131:0x82748) never runs and the saved byte is written back: a game bug, kept.
+    local_18 = ST_FALSE;
+    if (local_18 !== ST_TRUE) put(bu, 'movement_points', local_16, S + '0x82764');
+    stored = true;
+  } else if (type === SPELL_CLASS_MENTAL_CURSE) {                // table slot 14 -> 0x82451
+    stored = F250_MT_fragment_notation(g, spell_idx, target_idx);
+  } else {
+    portNotPorted(`the resolver's class ${type} island (131:0x81F6A)`);
+  }
+  dosOpaqueCall('131:0x82F61, 0x82F66');                         // 0318:0020, 0008:0503
+  return stored;
+});

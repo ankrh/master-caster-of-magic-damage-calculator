@@ -735,6 +735,14 @@ definePresets({
     b: { race: 'Barbarian', def: 0, hp: 50 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 24.000, sdDmgToB: 3.098 },
   },
+  mindStormTargetScreenRefusedIllusionImmunityMoM131: {
+    desc: 'F407. The player target screen refuses Mind Storm (Sorcery) on an Illusion-Immune target before the resolver runs (combat.c 131:0x86295), so B keeps its melee 6 and its counter deals 6 at 100% against no defence; A deals 1. With the curse stored, B would strike for 1. Expectations from tools/mom131_attack_compare.js (WIZARDS.EXE\'s own BU_AttackTarget, uniform dice) over the same cards without the cast, since the instrument states a marked curse as its stored bit and runs no admission.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk: 1, toHitMod: 70, def: 0, hp: 20 },
+    b: { race: 'Barbarian', atk: 6, toHitMod: 70, def: 0, hp: 20,
+      abilities: { illusionImmunity: true, mindStorm: true } },
+    expected: { dmgToA: 6.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
   mindStormMeleePenaltyMoM: {
     desc: 'Mind Storm MoM: 8 atk − 5 = 3, 100% hit vs 0 def → 3 dmg',
     a: { race: 'Barbarian', atk:8, toHitMod:70, hp:10, abilities: { mindStorm: true } },
