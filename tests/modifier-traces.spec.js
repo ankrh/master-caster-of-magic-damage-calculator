@@ -518,7 +518,8 @@ async function configureRiderCards(page) {
       version: 'com2_1.05.11',
       a: { atk: 4, hitChance: 70, hp: 10, figs: 1,
         abilities: { stoningTouch: -3, deathTouch: -2, destruction: -1, poison: 1 } },
-      b: { figs: 2, def: 4, toBlkMod: 0, res: 8, hp: 6, cityWalls: '3',
+      cityWalls: 'intact',
+      b: { figs: 2, def: 4, toBlkMod: 0, res: 8, hp: 6, cityPosition: 'wall',
         abilities: { bless: true, resistMagic: true, resistElements: true } },
       expected: { dmgToA: 0, dmgToB: 0 },
     };

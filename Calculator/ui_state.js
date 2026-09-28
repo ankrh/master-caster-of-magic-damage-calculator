@@ -60,7 +60,7 @@ function resetUnitFields(prefix) {
   document.getElementById(prefix + 'HitBreath').value = s.hitBreath;
   document.getElementById(prefix + 'ToBlkMod').value = s.toBlkMod;
   document.getElementById(prefix + 'HP').value = s.hp;
-  document.getElementById(prefix + 'CityWalls').value = s.cityWalls;
+  document.getElementById(prefix + 'CityPosition').value = s.cityPosition;
   document.getElementById(prefix + 'Dmg').value = s.dmg;
   document.getElementById(prefix + 'Weapon').value = s.weapon;
   document.getElementById(prefix + 'Armor').value = s.armor;
@@ -87,6 +87,12 @@ function resetGlobalOptions() {
   document.getElementById('darkness').checked = false;
   document.getElementById('chaosSurge').value = 0;
   document.getElementById('wallOfFire').checked = false;
+  document.getElementById('wallOfDarkness').checked = false;
+  document.getElementById('cityWalls').value = 'none';
+  document.getElementById('strategicDefender').value = 'b';
+  document.getElementById('realmWard').value = 'none';
+  document.getElementById('spellWard').value = 'none';
+  document.getElementById('heavenlyLight').checked = false;
   document.getElementById('warpReality').checked = false;
   document.getElementById('chaosConjunction').checked = false;
   document.getElementById('hurricane').checked = false;
@@ -668,13 +674,8 @@ function migrateRetiredControlIds(ids, fallbackVersion = '') {
       delete migrated[prefix + suffix];
     }
   }
-  // The retired global selector always affected card B. Carry old saved states and share
-  // links forward without guessing that card A was inside the walls.
-  if (Object.prototype.hasOwnProperty.call(migrated, 'cityWalls')
-      && !Object.prototype.hasOwnProperty.call(migrated, 'bCityWalls')) {
-    migrated.bCityWalls = migrated.cityWalls;
-  }
-  delete migrated.cityWalls;
+  Object.assign(migrated, migrateRetiredCityWalls(migrated));
+  Object.assign(migrated, migrateRetiredCityEnchantmentMarks(migrated));
   // F24 briefly stored modern army Blur in three global controls. Card A is always the
   // tactical attacker and Card B the tactical defender now, so translate the persistent
   // army flags through the old initiating-side mapping. The retired representation wins
@@ -725,6 +726,66 @@ function migrateRetiredControlIds(ids, fallbackVersion = '') {
     delete migrated[prefix + 'IdentityPreGolemElemArmor'];
   }
   return migrateRetiredDosSpecialIds(migrateRetiredBlazingEyesMarks(migrated), version);
+}
+
+// F429 retired the per-card `City walls` select (`aCityWalls`, `bCityWalls`: `none`, `1`, `3`) and,
+// before it, a global `cityWalls` select with those values that stated card B's. Its values
+// named a defense bonus; the replacements state the facts the engine reads: each card's
+// `<side>CityPosition` and the globals' `cityWalls` (None / Damaged / Intact). The migration
+// (`CLAUDE.md`, *Input/output contract*): `3` is a wall square with the walls intact, `1` a wall
+// square with the walls damaged, `none` outside. Where one card said `3` and the other `1`, the
+// walls are intact: both units are then inside, where the engine gives neither a bonus, and
+// intact is the larger value either card stated. An old global of those values is card B's.
+// A payload carrying the current ids keeps them. Shared by the saved state and the share link.
+const RETIRED_CITY_WALLS_VALUES = Object.freeze(['none', '1', '3']);
+function migrateRetiredCityWalls(ids) {
+  const migrated = {};
+  const oldGlobal = RETIRED_CITY_WALLS_VALUES.includes(ids.cityWalls) ? ids.cityWalls : undefined;
+  const old = { a: ids.aCityWalls, b: ids.bCityWalls !== undefined ? ids.bCityWalls : oldGlobal };
+  const walls = new Set();
+  for (const prefix of ['a', 'b']) {
+    if (old[prefix] === undefined) continue;
+    if (!RETIRED_CITY_WALLS_VALUES.includes(old[prefix])) {
+      throw new TypeError(`Saved card ${prefix}: cityWalls='${old[prefix]}'; expected none, 1, 3`);
+    }
+    if (old[prefix] !== 'none') walls.add(old[prefix] === '3' ? 'intact' : 'damaged');
+    if (!Object.prototype.hasOwnProperty.call(ids, prefix + 'CityPosition')) {
+      migrated[prefix + 'CityPosition'] = old[prefix] === 'none' ? 'outside' : 'wall';
+    }
+  }
+  delete ids.aCityWalls;
+  delete ids.bCityWalls;
+  if (oldGlobal !== undefined) delete ids.cityWalls;
+  if (walls.size && !Object.prototype.hasOwnProperty.call(ids, 'cityWalls')) {
+    migrated.cityWalls = walls.has('intact') ? 'intact' : 'damaged';
+  }
+  return migrated;
+}
+
+// F429 moved the defending city's enchantments from the cards to the globals frame: Realm Ward
+// (CoM 1), Spell Ward (CoM2, Warlord) and Heavenly Light (`<side>Abil_realmWard`,
+// `<side>Abil_spellWard`, `<side>Abil_heavenlyLight`). They are the city's, so a card's marking
+// states the global: a ward is card B's where both cards name one (the old default defending
+// card), and Heavenly Light is on where either card had it. Old Heavenly Light meant a unit of
+// the defending army; the strategic defender is left as it was stated. A payload carrying the
+// global keeps it.
+function migrateRetiredCityEnchantmentMarks(ids) {
+  const migrated = {};
+  for (const key of ['realmWard', 'spellWard']) {
+    const values = ['b', 'a'].map(prefix => ids[prefix + 'Abil_' + key])
+      .filter(value => value !== undefined && value !== 'none');
+    if (values.length && !Object.prototype.hasOwnProperty.call(ids, key)) migrated[key] = values[0];
+    delete ids['aAbil_' + key];
+    delete ids['bAbil_' + key];
+  }
+  const light = ['a', 'b'].map(prefix => ids[prefix + 'Abil_heavenlyLight'])
+    .filter(value => value !== undefined);
+  if (light.length && !Object.prototype.hasOwnProperty.call(ids, 'heavenlyLight')) {
+    migrated.heavenlyLight = light.some(value => value === true);
+  }
+  delete ids.aAbil_heavenlyLight;
+  delete ids.bAbil_heavenlyLight;
+  return migrated;
 }
 
 // F339 retired the per-card Blazing Eyes (CoM2) and Chaos Embrace (Warlord) checkboxes

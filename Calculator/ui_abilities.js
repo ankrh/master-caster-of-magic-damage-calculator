@@ -295,7 +295,7 @@ function updateGlobalEnchantmentVisibility(version) {
   for (const id of GLOBAL_ENCHANTMENT_CONTROL_IDS) {
     const el = document.getElementById(id);
     if (!el) continue;
-    // A tick sits in a `.check-label`; a count (`GLOBAL_COUNT_CONTROL_OFF_VALUES`) is a number
+    // A tick sits in a `.check-label`; a count (`GLOBAL_VALUE_CONTROL_OFF_VALUES`) is a number
     // input in a `.field-group` beside its label.
     const wrapper = el.closest('.check-label') || el.closest('.field-group') || el;
     const allowed = globalEnchantmentAllowedForVersion(id, version);

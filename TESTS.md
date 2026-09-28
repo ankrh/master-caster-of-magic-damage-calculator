@@ -43,9 +43,9 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
   fixture it runs `presetToCardState`, the translation into engine state, the engine port and
   `resolveCombat`. It compares each side's total-damage mean and standard deviation, rounded as
   `renderDistPanel` publishes them, against the fixture's `expected` block at tolerance 0.002,
-  plus the per-damage-category and healing moments where a fixture states them. A fixture whose
-  inputs its version's support table does not cover is pending: listed and counted, neither
-  passed nor failed. A fixture stating a mean without its spread halts; a corpus in which nothing
+  plus the per-damage-category and healing moments where a fixture states them. A fixture the engine
+  port does not execute (`portResolveCards` returns it unsupported: its version's support table,
+  the translation or the click) is pending: listed and counted, neither passed nor failed. A fixture stating a mean without its spread halts; a corpus in which nothing
   is checked halts.
 - **What the corpus cannot see.** It compares two moments, so: two distributions with the same first
   two moments are indistinguishable to it; a zero spread means determinism only to three decimals;

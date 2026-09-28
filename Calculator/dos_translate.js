@@ -12,17 +12,53 @@
 //
 // Translation conventions — statements the card cannot make and the engine needs, each a choice
 // named here rather than a derivation:
-//   - card a is player 0's unit and the combat's attacker (`_combat_attacker_player`), card b is
-//     player 1's and the defender (CLAUDE.md, *Rulings*: player 0 is the human, and a unit's
-//     controller is the side the card states). `g_BD8C` is 0, its only stored value (F399,
-//     *Extraction*).
-//   - a custom card is a `unit_types` row beyond the shipped ones (side a the first, side b the
+//   - card a's unit is `_UNITS[0]`, owned by player 0, and card b's is `_UNITS[1]`, owned by
+//     player 1. The indices mean nothing: an engine read that treats player 0 (or `g_BD8C`, which
+//     is 0, its only stored value; F399, *Extraction*) specially is decided case by case
+//     (CLAUDE.md, *Rulings*; TASKS F444). Card a's unit makes the click, as the tactical attacker.
+//     The strategic sides are the globals' Strategic defender: `_combat_attacker_player` and
+//     `_combat_defender_player` are the players of its other side and of it. The combat
+//     routine's list is the strategic attacker's unit, and the loader finds the strategic
+//     defender's on the square (F399, terms L and S), so the battle units are in that order;
+////   - a custom card is a `unit_types` row beyond the shipped ones (side a the first, side b the
 //     second; rows 198 and 199 in 1.31), so no type-id test in the engine matches it;
-//   - the combat square's grid word is 1: `0xED6A5` answers 0 for it and `0x9E8C0` classifies
-//     it 0 (F424), so neither the per-side status pass nor the city arm runs. The residue
-//     classes' meaning is not established;
-//   - the combat is not in a city: `num_cities` is 0, so the battlefield builder `0xD89F0`
-//     matches no city record (F425);
+//   - the combat square's grid word is 1: `0xED6A5` answers 0 for it and `0x9E8C0`'s residue
+//     tests match none of 0xA8..0xAA (F424), so the per-side status pass does not run (CLAUDE.md,
+//     *Rulings*). The residue classes' meaning is not established;
+//   - a city is on the combat square when a control states one (CLAUDE.md, *Rulings*): a card's
+//     City position inside, the City walls global other than None, or a city enchantment global
+//     (in 1.31: Wall of Fire, Wall of Darkness). Otherwise `num_cities` and `g_9284` are 0: the
+//     battlefield builder `0xD89F0` matches no city record (F425), and `0x9E8C0`'s city arm does
+//     not run;
+//   - with a city, the combat is the one the strategic attacker's overland move into the city
+//     starts: `g_9284` is 1 and `g_9286` the city's index, as the move writes them
+//     (131:0x73AC2, 0x73AC5; F398, *City record*). The city belongs to the strategic defender;
+//     no ported routine reads its owner byte. It is `_CITIES` record 0, the one record below
+//     `num_cities`, on the combat square. Its byte `+0x14` is 1: the builder takes its first arm,
+//     which never walls the battlefield, when the byte is 0 (131:0xD8A96), and 1..25 are the
+//     values the city growth pass holds once it leaves 0 (131:0xBDA43, 0xBDAFC); no ported
+//     routine reads which. Its walls byte `+0x42` is 1 when City walls is Damaged or Intact and
+//     -1 for None: the value one located writer stores (131:0xADBFF) and the one the record
+//     constructor clears it to (131:0x3E25A..0x3E277). Its Wall of Fire and Wall of Darkness
+//     bytes are 1 when those globals are on, which the builder tests `!= 0` (131:0xD8B7A,
+//     0xD8BA0); every other enchantment byte is 0. No row of the builder's per-player `[0x9CC8]`
+//     table names the square (the table holds no record, below), so the builder takes case 2 of
+//     `0xD8FC8` rather than case 3 (131:0xD8AA4, 0xD8B07). The two cases write `walled` and
+//     `walls[]` alike (F413) and differ only in stores the port does not make (F426), so no
+//     ported read depends on which. Damaged walls are the twelve outer `walls[]` words 2, Wall
+//     Crusher's damage (CLAUDE.md, *Rulings*), which `dosRunClick` states after the combat start
+//     leaves them 1;
+//   - positions (CLAUDE.md, *Rulings*): with no city, the attacker stands at (0, 0) and the
+//     defender `distance` squares along x, outside the city's 4x4 (cgx 5..8, cgy 10..13). In a
+//     city each unit stands on a square of the kind its card's City position names: outside the
+//     4x4, one of its twelve outer squares, or one of its inner four. The two stand on the first
+//     pair of such squares, in row order over the combat grid (the defender's first), at the
+//     click's distance (`dosCitySquares`). Only the 4x4 tests (`Battle_Unit_In_City_Wall_Box`,
+//     `Combat_Grid_Cell_Has_City_Wall`) and `Range_To_Battle_Unit` read the squares, so any two
+//     squares of those kinds at that distance give the same click. Where no pair exists, the
+//     click is refused and deals no damage to either side (`dos_run.js`). The engine's own
+//     placement (`0x87823`, which reads battlefield `+0x14F2`, 131:0x87A24) is not ported. The
+//     attacker's target square is the defender's: the click is on the defender;
 //   - the builder's location tables at far [0x9CC0], [0x9CC4] and [0x9CC8] hold no record, and
 //     the node the node aura states is not on the combat square: its row's `+0x00`/`+0x01`,
 //     which the builder compares with the square's x and y (131:0xD8C72, 0xD8C87), are 0. The
@@ -72,7 +108,13 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       magic_s: 32, magic_n: 37, thrown: RAT_THROWN, fire: RAT_FIRE_BREATH,
       lightning: RAT_LIGHTNING_BREATH, gaze_stoning: RAT_STONING_GAZE,
       gaze_multiple: RAT_MULTIPLE_GAZE, gaze_death: RAT_DEATH_GAZE }),
-    cityWalls: Object.freeze(['none']),
+    // The globals' City walls: `null` for none, else the word every outer `walls[]` square holds
+    // at the click, 1 intact or 2 damaged by Wall Crusher (conventions above; F413). A card's
+    // City position: outside the city's 4x4, one of its twelve outer squares, one of its inner
+    // four. The Strategic defender: the card whose side it is.
+    cityWalls: Object.freeze({ none: null, damaged: 2, intact: WALLS_CELL_UNKNOWN_1 }),
+    cityPosition: Object.freeze(['outside', 'wall', 'inner']),
+    strategicDefender: Object.freeze(['a', 'b']),
     armor: Object.freeze(['normal']),
     // `_combat_node_type` 0/1/2 (UC:3336-3346), read off the node table at the combat square.
     nodeAura: Object.freeze({ none: null, sorcery: CMB_NODE_SORCERY, nature: CMB_NODE_NATURE,
@@ -83,7 +125,6 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       trueLight: [false, 'a combat enchantment; its store is G2 (TASKS F402, F403)'],
       darkness: [false, 'a combat enchantment; its store is G2 (TASKS F402, F403)'],
       warpReality: [false, 'a combat enchantment; its store is G2 (TASKS F402, F403)'],
-      wallOfFire: [false, 'a city enchantment; the city translation states it (TASKS F429)'],
       chaosConjunction: [false, 'no 1.31 engine field'],
       hurricane: [false, 'no 1.31 engine field'],
       poxHost: [false, 'no 1.31 engine field'],
@@ -91,6 +132,9 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       // say whether player 0 is one of them.
       chaosSurge: [0, "a count of wizards, where 1.31 reads player 0's byte (TASKS F410)"],
       blazingEyes: [0, 'no 1.31 engine field'],
+      realmWard: ['none', 'not a 1.31 city enchantment'],
+      spellWard: ['none', 'not a 1.31 city enchantment'],
+      heavenlyLight: [false, 'not a 1.31 control'],
     }),
     // Innate ability controls, each the `unit_types` row bit it states (Engine port design §7;
     // `unitcalc.c`:68-94, `combat.c`:93-133). A custom card's row carries the marked ones; a
@@ -230,6 +274,39 @@ function dosRangedTypeToken(rangedType) {
   throw new Error(`dosRangedTypeToken: ranged_type ${rangedType} has no card token.`);
 }
 
+// The squares of a city combat (conventions above): the first pair, in row order over the combat
+// grid of the defender's square and then of the attacker's, of the kinds the cards' City positions
+// name, whose `Range_To_Battle_Unit` distance is the click's. `a` is null when there is none.
+const DOS_CITY_POSITION_NAMES = Object.freeze({ outside: 'outside the city',
+  wall: 'on a wall square', inner: 'on an inner square' });
+
+function dosCitySquareKind(cgx, cgy) {
+  if (cgx < CITY_WALL_BOX_CGX_FIRST || cgx > CITY_WALL_BOX_CGX_LAST
+      || cgy < CITY_WALL_BOX_CGY_FIRST || cgy > CITY_WALL_BOX_CGY_LAST) return 'outside';
+  if ((cgx === WALL_PATCH_X_FIRST || cgx === WALL_PATCH_X_LAST)
+      && (cgy === WALL_PATCH_Y_FIRST || cgy === WALL_PATCH_Y_LAST)) return 'inner';
+  return 'wall';
+}
+
+function dosCitySquares(attackerPosition, defenderPosition, distance) {
+  const squares = kind => {
+    const out = [];
+    for (let cgy = 0; cgy < COMBAT_GRID_ROWS; cgy++) {
+      for (let cgx = 0; cgx < COMBAT_GRID_WIDTH; cgx++) {
+        if (dosCitySquareKind(cgx, cgy) === kind) out.push([cgx, cgy]);
+      }
+    }
+    return out;
+  };
+  const attackerSquares = squares(attackerPosition);
+  for (const b of squares(defenderPosition)) {
+    const a = attackerSquares.find(([cgx, cgy]) =>
+      Math.max(Math.abs(cgx - b[0]), Math.abs(cgy - b[1])) === distance);
+    if (a) return { a, b };
+  }
+  return { a: null, b: null };
+}
+
 function dosSupportTable(version) {
   return DOS_SUPPORT_TABLES[version] || null;
 }
@@ -317,8 +394,9 @@ function dosTranslateCard(state, table, version, side) {
   if (identity.specialUnit && identity.specialUnit !== 'none') {
     unsupported(`special unit '${identity.specialUnit}'`);
   }
-  if (!table.cityWalls.includes(state.cityWalls)) {
-    unsupported(`city walls '${state.cityWalls}' (TASKS F429)`);
+  if (!table.cityPosition.includes(state.cityPosition)) {
+    throw new Error(`dosTranslateClick: side ${side} states city position `
+      + `${JSON.stringify(state.cityPosition)}, which is none of ${table.cityPosition.join(', ')}.`);
   }
   if (!table.armor.includes(state.armor)) unsupported(`armor '${state.armor}'`);
   if (!(state.level in table.level)) {
@@ -451,6 +529,12 @@ function dosTranslateCard(state, table, version, side) {
     if (values.Hits < 1) unsupported(`Hit Points ${values.Hits}`);
     if (values.Figures < 1) unsupported(`Figures ${values.Figures}`);
   }
+  // A unit whose row carries the sailing bit fights only in water battles, which the port does
+  // not model (TASKS F443). The rows carrying it are the ships (Trireme, Galley, Warship,
+  // Floating Island); the loader tests the same bit on a city combat (131:0x761FE).
+  if (dosDecodeUnitTypeRow(row).Move_Flags & MV_SAILING) {
+    unsupported('a sailing unit fights only in water battles (TASKS F443)');
+  }
   // `BU_ApplyDamage` saturates the regular-damage byte at 200 and still takes the figures off the
   // whole amount (131:0x873F8, 0x8747E), and the combat readers take the unit's damage from the
   // one total.
@@ -496,6 +580,18 @@ function dosTranslateClick(stateA, stateB, globals) {
     const cross = (globals.perSide || {})[side] || {};
     if (cross.eyeOfHeaven) reasons.push(`Globals: side ${side} Eye of Heaven: no 1.31 engine field`);
   }
+  if (!(globals.cityWalls in table.cityWalls)) {
+    throw new Error(`dosTranslateClick: city walls ${JSON.stringify(globals.cityWalls)} is none `
+      + `of ${Object.keys(table.cityWalls).join(', ')}.`);
+  }
+  if (!table.strategicDefender.includes(globals.strategicDefender)) {
+    throw new Error(`dosTranslateClick: strategic defender ${JSON.stringify(globals.strategicDefender)} `
+      + `is none of ${table.strategicDefender.join(', ')}.`);
+  }
+  // The city, inferred from the controls that state one (conventions above).
+  const wallsWord = table.cityWalls[globals.cityWalls];
+  const inCity = stateA.cityPosition !== 'outside' || stateB.cityPosition !== 'outside'
+    || wallsWord !== null || !!globals.wallOfFire || !!globals.wallOfDarkness;
   const cards = {
     a: dosTranslateCard(stateA, table, version, 'a'),
     b: dosTranslateCard(stateB, table, version, 'b'),
@@ -503,9 +599,18 @@ function dosTranslateClick(stateA, stateB, globals) {
   reasons.push(...cards.a.reasons, ...cards.b.reasons);
   const ranged = !!globals.rangedCheck;
   const distance = ranged ? Math.max(1, dosInteger(globals.rangedDist, 'Ranged attack distance')) : 1;
+  const squares = inCity
+    ? dosCitySquares(stateA.cityPosition, stateB.cityPosition, distance) : null;
+  // No pair of squares of the stated kinds lies at the click's distance: the click is refused.
+  const positionRefusal = squares && !squares.a
+    ? `no square ${DOS_CITY_POSITION_NAMES[stateA.cityPosition]} lies ${distance} `
+      + `square${distance === 1 ? '' : 's'} from one ${DOS_CITY_POSITION_NAMES[stateB.cityPosition]}`
+    : null;
   if (reasons.length) return { supported: false, unsupported: reasons };
 
   const g = dosNewEngineState(table.build, version, [cards.a, cards.b]);
+  const defenderPlayer = globals.strategicDefender === 'a' ? 0 : 1;
+  const attackerPlayer = 1 - defenderPlayer;
   // The combat square and the two units standing on it. The attacker's unit is the combat
   // routine's list; the defender's is found by the loader on the square (F399, terms L and S).
   const square = { wx: 10, wy: 10, wp: 0 };
@@ -540,11 +645,38 @@ function dosTranslateClick(stateA, stateB, globals) {
     putStated(row, 'unknown_01', 0, 'convention:the node is not on the combat square');
     g.nodes.push(row);
   }
+  if (!inCity) {
+    putStated(g.DGROUP, 'g_9284', 0, 'convention:no control states a city');
+    putStated(g.DGROUP, 'num_cities', 0, 'convention:no control states a city');
+  } else {
+    const city = dosNewRecord('_CITIES');
+    putStated(city, 'wx', square.wx, 'convention:the city is on the combat square');
+    putStated(city, 'wy', square.wy, 'convention:the city is on the combat square');
+    putStated(city, 'wp', square.wp, 'convention:the city is on the combat square');
+    putStated(city, 'unknown_14', 1, 'convention:the city record\'s byte +0x14 is 1');
+    putStated(city, 'city_walls', wallsWord === null ? -1 : 1, 'globals:city walls');
+    for (let k = 0; k < city.city_enchantments.length; k++) {
+      if (k === CITY_ENCHANT_WALL_OF_FIRE) {
+        putStated(city, 'city_enchantments', globals.wallOfFire ? 1 : 0, 'globals:wall of fire', k);
+      } else if (k === CITY_ENCHANT_WALL_OF_DARKNESS) {
+        putStated(city, 'city_enchantments', globals.wallOfDarkness ? 1 : 0,
+          'globals:wall of darkness', k);
+      } else {
+        putStated(city, 'city_enchantments', 0, 'convention:the city has no other enchantment', k);
+      }
+    }
+    g._CITIES.push(city);
+    putStated(g.DGROUP, 'num_cities', 1, 'convention:the city is on the combat square');
+    putStated(g.DGROUP, 'g_9284', 1, 'convention:an overland move into an enemy city');
+    putStated(g.DGROUP, 'g_9286', 0, 'convention:an overland move into an enemy city');
+  }
   return {
     supported: true,
     g,
-    args: { L: 0, S: 1, list: [0], square },
-    click: { attacker: 'a', ranged, distance },
+    args: { L: attackerPlayer, S: defenderPlayer, list: [attackerPlayer], square },
+    click: { attacker: 'a', ranged, distance, squares, positionRefusal, wallsWord,
+      // The loader places the strategic attacker's unit first (F399).
+      units: { a: attackerPlayer === 0 ? 0 : 1, b: attackerPlayer === 0 ? 1 : 0 } },
     clickDamage: { a: cards.a.unit.damage, b: cards.b.unit.damage },
   };
 }
@@ -607,8 +739,6 @@ function dosNewEngineState(build, version, cards) {
   };
   putStated(g.DGROUP, 'num_players', 2, 'convention:two players');
   putStated(g.DGROUP, 'g_BD92', 2, 'convention:two units');
-  putStated(g.DGROUP, 'g_9284', 0, 'convention:not a city combat');
-  putStated(g.DGROUP, 'num_cities', 0, 'convention:not a city combat');
   putStated(g.DGROUP, 'g_709C', 0, 'convention:g_709C holds its file-image 0');
   putStated(g.battlefield, 'walled', 0, 'convention:walled is 0 before the battlefield builder');
   return g;

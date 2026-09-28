@@ -67,7 +67,7 @@ function collectCardState(prefix) {
     hp: required('HP'),
     dmg: required('Dmg'),
     toBlkMod: required('ToBlkMod'),
-    cityWalls: required('CityWalls'),
+    cityPosition: required('CityPosition'),
     // The DOS shared slot's type select. Absent on a card that has none, which states no type.
     rtbType: optional('RtbType'),
     // The modern card's four channels, raw. The projection nulls the whole record for a DOS
@@ -111,6 +111,12 @@ function collectGlobals(overrides) {
     version: el('gameVersion').value,
     nodeAura: el('nodeAura').value,
     wallOfFire: !!el('wallOfFire').checked,
+    wallOfDarkness: !!el('wallOfDarkness').checked,
+    cityWalls: el('cityWalls').value,
+    strategicDefender: el('strategicDefender').value,
+    realmWard: el('realmWard').value,
+    spellWard: el('spellWard').value,
+    heavenlyLight: !!el('heavenlyLight').checked,
     trueLight: !!el('trueLight').checked,
     darkness: !!el('darkness').checked,
     chaosSurge: el('chaosSurge').value,
@@ -157,7 +163,7 @@ function setSharedSlotRangedType(prefix, token, source) {
 // and halt on a field it has no control for.
 const CARD_CONTROL_SUFFIX = {
   level: 'Level', weapon: 'Weapon', armor: 'Armor', figs: 'Figs', atk: 'Atk', rtb: 'Rtb',
-  def: 'Def', res: 'Res', hp: 'HP', dmg: 'Dmg', toBlkMod: 'ToBlkMod', cityWalls: 'CityWalls',
+  def: 'Def', res: 'Res', hp: 'HP', dmg: 'Dmg', toBlkMod: 'ToBlkMod', cityPosition: 'CityPosition',
   toHitMod: 'ToHitMod', toHitRtbMod: 'ToHitRtbMod', hitChance: 'HitChance', hitMelee: 'HitMelee',
   hitRanged: 'HitRanged', hitThrown: 'HitThrown', hitBreath: 'HitBreath',
 };

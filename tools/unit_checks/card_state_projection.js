@@ -31,7 +31,7 @@ function handBuiltCardState(prefix, modernSpecialKeys) {
     } },
     level: 'normal', weapon: 'normal', armor: 'normal',
     figs: 6, atk: 6, rtb: 0, def: 4, res: 6, hp: 4, dmg: 0,
-    toBlkMod: 0, cityWalls: 'none', rtbType: 'none',
+    toBlkMod: 0, cityPosition: 'outside', rtbType: 'none',
     modernAttacks: {
       ranged: 0, rangedType: 'none', thrown: 0, fireBreath: 0, lightningBreath: 0,
     },
@@ -50,7 +50,8 @@ function handBuiltGlobals(version) {
     version,
     nodeAura: 'none', wallOfFire: false, trueLight: false, darkness: false, chaosSurge: 0,
     rangedCheck: false, rangedDist: 1, warpReality: false, chaosConjunction: false,
-    hurricane: false, poxHost: false, blazingEyes: '0',
+    hurricane: false, poxHost: false, blazingEyes: '0', cityWalls: 'none', wallOfDarkness: false,
+    strategicDefender: 'b', realmWard: 'none', spellWard: 'none', heavenlyLight: false,
     perSide: {
       a: { eternalNight: false, eyeOfHeaven: false },
       b: { eternalNight: false, eyeOfHeaven: false },
@@ -140,7 +141,7 @@ function firstDifferingFields(a, b) {
 const F269_2_ENCHANTMENT_ROWS = [
   { uiKey: 'haste', presetKey: 'haste', value: true },
   { uiKey: 'enchantment_holyBonus', presetKey: 'enchantment_holyBonus', value: 2 },
-  { uiKey: 'realmWard', presetKey: 'realmWard', value: 'death' },
+  { uiKey: 'breakthrough', presetKey: 'breakthrough', value: 'melee' },
   { uiKey: 'planewalking', presetKey: 'planewalking', value: true },
   { uiKey: 'apotheosis', presetKey: 'apotheosis', value: true },
   { uiKey: 'elementalArmor', presetKey: 'elementalArmor', value: true },
@@ -294,8 +295,12 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
   assertEqual(withheld.sort().join(' '), [
     'blazingEyes@com_6.08', 'blazingEyes@mom_1.31', 'blazingEyes@mom_cp_1.60.00',
     'chaosConjunction@com_6.08', 'chaosConjunction@mom_1.31', 'chaosConjunction@mom_cp_1.60.00',
+    'heavenlyLight@mom_1.31', 'heavenlyLight@mom_cp_1.60.00',
     'hurricane@com2_1.05.11', 'hurricane@com_6.08', 'hurricane@mom_1.31', 'hurricane@mom_cp_1.60.00',
     'poxHost@com2_1.05.11', 'poxHost@com_6.08', 'poxHost@mom_1.31', 'poxHost@mom_cp_1.60.00',
+    'realmWard@com2_1.05.11', 'realmWard@com2_warlord_1.5.12.9', 'realmWard@mom_1.31',
+    'realmWard@mom_cp_1.60.00', 'spellWard@com_6.08', 'spellWard@mom_1.31',
+    'spellWard@mom_cp_1.60.00',
     'trueLight@com2_1.05.11', 'trueLight@com_6.08',
   ].join(' '), 'the matrix withholds exactly the global/version cells the card rule withholds');
 
@@ -314,7 +319,7 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
   assertEqual(read("matrixGlobalValue('hurricane')"), true,
     'the restored Hurricane row reads on again under Warlord');
   let unknownKeyHalted = false;
-  try { read("matrixGlobalValue('cityWalls')"); } catch (err) { unknownKeyHalted = true; }
+  try { read("matrixGlobalValue('cityPosition')"); } catch (err) { unknownKeyHalted = true; }
   assert(unknownKeyHalted, 'the matrix global reader halts on a key no global def names');
   vm.runInContext('localStorage.getItem = () => null;', context);
   vm.runInContext('matrixPropertyState = { a: [], b: [], global: [], _seeded: true };', context);
@@ -388,6 +393,36 @@ function runBlazingEyesGlobalChecks(context, state) {
     JSON.stringify({ blazingEyes: '3' }), 'a payload already carrying the count keeps it');
   assertEqual(migrateIds({ y: 2 }), JSON.stringify({ y: 2 }),
     'a state carrying no retired id is untouched');
+
+  // F429's retired card `City walls` values and card city enchantments (`ui_state.js`).
+  const migrateWith = name => ids => {
+    const copy = { ...ids };
+    const added = evalInContext(pageContext, name)(copy);
+    return JSON.stringify({ ...copy, ...added });
+  };
+  const walls = migrateWith('migrateRetiredCityWalls');
+  assertEqual(walls({ bCityWalls: '3', x: 1 }),
+    JSON.stringify({ x: 1, bCityPosition: 'wall', cityWalls: 'intact' }),
+    'an old +3 card stands on a wall square, and the walls are intact');
+  assertEqual(walls({ aCityWalls: '1', bCityWalls: 'none' }),
+    JSON.stringify({ aCityPosition: 'wall', bCityPosition: 'outside', cityWalls: 'damaged' }),
+    'an old +1 card stands on a wall square of damaged walls, and an old none card outside');
+  assertEqual(walls({ aCityWalls: '1', bCityWalls: '3' }),
+    JSON.stringify({ aCityPosition: 'wall', bCityPosition: 'wall', cityWalls: 'intact' }),
+    'old +1 and +3 cards resolve to intact walls');
+  assertEqual(walls({ cityWalls: '3' }), JSON.stringify({ bCityPosition: 'wall', cityWalls: 'intact' }),
+    'the older global select was card B\'s');
+  assertEqual(walls({ cityWalls: 'damaged', aCityPosition: 'inner' }),
+    JSON.stringify({ cityWalls: 'damaged', aCityPosition: 'inner' }),
+    'a payload carrying the current ids is untouched');
+  assert(haltsWith(() => evalInContext(pageContext, 'migrateRetiredCityWalls')({ bCityWalls: '2' }),
+    /cityWalls='2'/), 'a value the retired select never offered halts');
+  const marks = migrateWith('migrateRetiredCityEnchantmentMarks');
+  assertEqual(marks({ aAbil_spellWard: 'chaos', bAbil_spellWard: 'life', aAbil_heavenlyLight: true }),
+    JSON.stringify({ spellWard: 'life', heavenlyLight: true }),
+    'card city enchantments become the globals, card B\'s ward first');
+  assertEqual(marks({ aAbil_realmWard: 'none', spellWard: 'death', bAbil_spellWard: 'life' }),
+    JSON.stringify({ spellWard: 'death' }), 'a payload carrying the global keeps it');
 }
 
 // Whether `run` halts with a message matching `pattern`.

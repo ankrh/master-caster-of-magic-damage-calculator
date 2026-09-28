@@ -287,37 +287,41 @@ definePresets({
   },
   realmWardCoM: {
     desc: 'CoM 1 matching Chaos Realm Ward removes 3 Defense: 8 certain hits against 3 certain blocks deal 5.',
+    realmWard: 'chaos',
     version: V_COM,
     a: { race: 'Barbarian', atk:8, toHitMod:70, hp:10 },
-    b: { atk:0, def:6, res:7, toBlkMod:70, hp:10, unitType:'fantastic_chaos', abilities: { realmWard:'chaos' } },
+    b: { atk:0, def:6, res:7, toBlkMod:70, hp:10, unitType:'fantastic_chaos' },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5, sdDmgToB: 0.000 },
   },
 
   // --- CoM 2 Spell Ward ---
   spellWardFantasticCoM2: {
     desc: 'CoM2 matching Chaos Spell Ward removes 3 Defense through the IsChaosUnit arm of the block at Units.RecalculateUnits.pas $005A5D36: def 6 becomes 3, so 8 certain hits against 3 certain blocks deal 5.',
+    spellWard: 'chaos',
     version: V_COM2,
     a: { race: 'Barbarian', atk:8, hitChance:70, hp:10 },
-    b: { atk:0, def:6, res:7, toBlkMod:70, hp:10, unitType:'fantastic_chaos', abilities: { spellWard:'chaos' } },
+    b: { atk:0, def:6, res:7, toBlkMod:70, hp:10, unitType:'fantastic_chaos' },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5, sdDmgToB: 0.000 },
   },
   spellWardNonFantasticCoM2: {
     desc: 'Spell Ward reaches a non-Fantastic unit of the ward realm: the block at $005A5D36 is a settlement guard over five realm arms and nothing else, and Q31 shows IsChaosUnit is `(race = RCChaos) or (ChaosChannel and EncUndead)` with no Fantastic term. Chaos-race non-Fantastic def 6 becomes 3, so 8 certain hits against 3 certain blocks deal 5.',
+    spellWard: 'chaos',
     version: V_COM2,
     a: { race: 'Barbarian', atk:8, hitChance:70, hp:10 },
-    b: { atk:0, def:6, res:7, toBlkMod:70, hp:10, identity: { baseFantastic:false, baseRace:'Chaos' }, abilities: { spellWard:'chaos' } },
+    b: { atk:0, def:6, res:7, toBlkMod:70, hp:10, identity: { baseFantastic:false, baseRace:'Chaos' } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5, sdDmgToB: 0.000 },
   },
   spellWardWrongRealmCoM2: {
     desc: 'Spell Ward is a realm test and nothing else: a Nature ward leaves the same Chaos Fantastic unit at Defense 6, so 8 certain hits against 6 certain blocks deal 2.',
+    spellWard: 'nature',
     version: V_COM2,
     a: { race: 'Barbarian', atk:8, hitChance:70, hp:10 },
-    b: { atk:0, def:6, res:7, toBlkMod:70, hp:10, unitType:'fantastic_chaos', abilities: { spellWard:'nature' } },
+    b: { atk:0, def:6, res:7, toBlkMod:70, hp:10, unitType:'fantastic_chaos' },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: the assertion is that a ward of the wrong realm charges nothing, and every ablation available also charges nothing - dropping the ward leaves no ward, and dropping the Chaos realm leaves a unit no ward arm names.',
-      'b.ability.spellWard':
+      'combat.spellWard':
         'Keep, and the absence is the rule under test: the block at $005A5D36 pairs each realm arm with its own city byte, so a Nature ward never reaches a Chaos unit. spellWardFantasticCoM2 differs only in spellWard nature -> chaos and pins 5.000 against this 2.000.',
     },
   },
@@ -326,9 +330,10 @@ definePresets({
   // scalar `race` no longer states; Nature, Life and Sorcery compare `U.race` and recover nothing.
   spellWardChaosReachesChaosChannelsUndeadCoM2: {
     desc: 'The Chaos ward arm calls IsChaosUnit(i) at $005A5E51, and the helper is `(race = RCChaos) or (ChaosChannel(u) and EncUndead)` at $00594FE4, so a Chaos-Channelled unit that `c:undead` re-tagged Death is still Chaos to the ward. Defense 6 + 3 Chaos Channels armor = 9, ward -3 = 6, so 12 certain hits against 6 certain blocks deal 6.000. Reading the scalar realm alone sees Death, the ward stays shut at Defense 9, and the card deals 3.000.',
+    spellWard: 'chaos',
     version: V_COM2,
     a: { race: 'Barbarian', atk:12, hitChance:70, hp:10 },
-    b: { race: 'Barbarian', atk:0, def:6, res:9, toBlkMod:70, hp:10, abilities: { ccDefense: true, undead: true, spellWard:'chaos' } },
+    b: { race: 'Barbarian', atk:0, def:6, res:9, toBlkMod:70, hp:10, abilities: { ccDefense: true, undead: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.undead':
@@ -339,9 +344,10 @@ definePresets({
   },
   spellWardDeathRecoversRaisedChaosChannelsUndeadCoM2: {
     desc: 'The Death ward arm calls IsDeathUnit(i) at $005A5E0F; the helper is at $0059504C and its second arm is the same `ChaosChannel(u) and EncUndead` as IsChaosUnit\'s, so it recovers Death after a later conversion overwrote it: Raise Dead writes race No Heal over the Death that `c:undead` wrote, the scalar realm names neither ward, and the helper still answers Death. Defense 6 + 3 Chaos Channels armor = 9, ward -3 = 6, so 12 certain hits against 6 certain blocks deal 6.000; on the scalar alone the ward stays shut at Defense 9 for 3.000.',
+    spellWard: 'death',
     version: V_COM2,
     a: { race: 'Barbarian', atk:12, hitChance:70, hp:10 },
-    b: { race: 'Barbarian', atk:0, def:6, res:9, toBlkMod:70, hp:10, abilities: { ccDefense: true, undead: true, raiseDead: true, spellWard:'death' } },
+    b: { race: 'Barbarian', atk:0, def:6, res:9, toBlkMod:70, hp:10, abilities: { ccDefense: true, undead: true, raiseDead: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.raiseDead':
@@ -352,12 +358,13 @@ definePresets({
   },
   spellWardLifeStaysScalarUnderUndeadCoM2: {
     desc: 'The Life ward arm is a direct `cmp race,$13` at $005A5DCC, not a classifier call, so a Life unit that `c:undead` re-tagged Death is not Life to the ward even though the ladder overwrote Life exactly as it overwrites Chaos (Q31.evidence.md, the ward table\'s loose end). Defense 6 stays 6, so 8 certain hits against 6 certain blocks deal 2.000; a recovery clause on this arm would take Defense to 3 for 5.000.',
+    spellWard: 'life',
     version: V_COM2,
     a: { race: 'Barbarian', atk:8, hitChance:70, hp:10 },
-    b: { atk:0, def:6, res:7, toBlkMod:70, hp:10, unitType:'fantastic_life', abilities: { undead: true, spellWard:'life' } },
+    b: { atk:0, def:6, res:7, toBlkMod:70, hp:10, unitType:'fantastic_life', abilities: { undead: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2, sdDmgToB: 0.000 },
     vacuity: {
-      'b.ability.spellWard':
+      'combat.spellWard':
         'Keep, and the absence is the rule under test: the claim is that the Life arm does not recover a Life realm the Undead conversion overwrote, so removing the ward changes nothing. b.ability.undead is the live half at delta 3: without it the unit is Life again and the ward fires for 5.000.',
       'b.unitType=fantastic_life':
         'Keep, and the absence is the rule under test: the Life realm is what the Undead conversion overwrites, and a unit that never had it is no more Life to the scalar arm than one that lost it. Both read 2.000.',
@@ -871,7 +878,7 @@ definePresets({
     desc: 'MoM Vertigo directly reduces defense against Wall of Fire: strength 5 at 30% To Hit vs 0 defense = 1.5 dmg',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:1, toHitMod:70, def:1, toBlkMod:70, hp:20, abilities: { vertigo: true } },
-    b: { race: 'Barbarian', def:1, toBlkMod:70, hp:20 },
+    b: { cityPosition: 'wall', race: 'Barbarian', def:1, toBlkMod:70, hp:20 },
     wallOfFire: true,
     expected: { dmgToA: 1.500, sdDmgToA: 1.025, dmgToB: 0, sdDmgToB: 0.000 },
   },
@@ -879,7 +886,7 @@ definePresets({
     desc: 'CoM Vertigo directly reduces Wall of Fire To Block to 90%: strength 10 at 30% To Hit vs 1 defense = 2.125 dmg',
     version: V_COM,
     a: { race: 'Barbarian', atk:1, toHitMod:70, def:1, toBlkMod:70, hp:20, abilities: { vertigo: true } },
-    b: { race: 'Barbarian', def:1, toBlkMod:70, hp:20 },
+    b: { cityPosition: 'wall', race: 'Barbarian', def:1, toBlkMod:70, hp:20 },
     wallOfFire: true,
     expected: { dmgToA: 2.125, sdDmgToA: 1.434, dmgToB: 0, sdDmgToB: 0.000 },
   },

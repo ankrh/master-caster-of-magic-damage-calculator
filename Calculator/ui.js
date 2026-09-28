@@ -845,9 +845,11 @@ document.querySelectorAll('.abil-item').forEach(item => {
     const out = [];
     if (preset.rangedCheck) out.push('ranged');
     for (const side of ['a', 'b']) {
-      const cityWalls = preset[side] && preset[side].cityWalls;
-      if (cityWalls && cityWalls !== 'none') out.push(side, 'city walls', cityWalls);
+      const position = preset[side] && preset[side].cityPosition;
+      if (position && position !== 'outside') out.push(side, 'city position', position);
     }
+    if (preset.cityWalls && preset.cityWalls !== 'none') out.push('city walls', preset.cityWalls);
+    if (preset.strategicDefender === 'a') out.push('strategic defender a');
     if (preset.nodeAura && preset.nodeAura !== 'none') {
       out.push('node aura', preset.nodeAura);
     }

@@ -96,14 +96,14 @@ test('custom matrix keeps flags, special records, aliases and matrix settings th
           { key: key('liability'), enabled: true, value: true },
           { key: key('elementalArmor'), enabled: true, value: true },
           ...Object.entries({ level: 'veteran', weapon: 'mithril', armor: 'orihalcon',
-            cityWalls: '3', damageTaken: 4 }).map(([key, value]) => ({ key, value, enabled: true })),
+            cityPosition: 'wall', damageTaken: 4 }).map(([key, value]) => ({ key, value, enabled: true })),
         ], global: [{ key: 'wallOfFire', enabled: true, value: true }] };
         const input = readMatrixCustomUnitStats('b', 'ranged');
         return { innate: input.innateAbilities.magicImmunity,
           marked: !!input.markedAbilities.magicImmunity, alias: input.markedAbilities.mislead,
           elements: input.markedAbilities.elementalArmor, gaze: input.innateAbilities.stoningGaze,
           channels: input.modernAttacks, level: input.level, weapon: input.weapon,
-          armor: input.armor, walls: input.cityWalls, damage: input.dmg, wallOfFire: input.wallOfFire };
+          armor: input.armor, walls: input.cityPosition, damage: input.dmg, wallOfFire: input.wallOfFire };
       });
     } finally { deriveUnitStats = original; }
   });
@@ -111,7 +111,7 @@ test('custom matrix keeps flags, special records, aliases and matrix settings th
     innate: index === 0, marked: index !== 0, alias: true, elements: true, gaze: -2,
     channels: { ranged: { strength: 6, type: 'magic' }, thrown: { strength: 3, type: 'thrown' },
       fireBreath: { strength: 4, type: 'fire' }, lightningBreath: { strength: 2, type: 'lightning' } },
-    level: 'veteran', weapon: 'mithril', armor: 'orihalcon', walls: '3', damage: '4', wallOfFire: true,
+    level: 'veteran', weapon: 'mithril', armor: 'orihalcon', walls: 'wall', damage: '4', wallOfFire: true,
   });
   expectNoConsoleErrors(errors);
 });

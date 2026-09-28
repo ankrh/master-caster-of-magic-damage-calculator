@@ -60,8 +60,8 @@ function runPresetApplierChecks() {
         for (const field of Object.keys(state.globals)) {
           if (field === 'version' || field === 'perSide') continue;
           if (globalEnchantmentAllowedForVersion(field, state.version)) continue;
-          const off = Object.prototype.hasOwnProperty.call(GLOBAL_COUNT_CONTROL_OFF_VALUES, field)
-            ? GLOBAL_COUNT_CONTROL_OFF_VALUES[field] : false;
+          const off = Object.prototype.hasOwnProperty.call(GLOBAL_VALUE_CONTROL_OFF_VALUES, field)
+            ? GLOBAL_VALUE_CONTROL_OFF_VALUES[field] : false;
           if (state.globals[field] !== off) {
             report.failures.push(name + ': global ' + field + ' survived the gating pass');
           }
@@ -273,11 +273,11 @@ function runPresetApplierChecks() {
       `A preset that ${what} halts naming it (got ${JSON.stringify(message)})`);
   }
 
-  // Three branches of `applyPreset`'s globals tail no shipped fixture reaches: the legacy
-  // `enchLightDark` single-select, the fixture-level `cityWalls` that side b falls back to, and
-  // the `eternalNight` side token. Measured over the corpus, all three are dead — so the
-  // browser comparison spec cannot speak for them at all, and a wrong translation would ship
-  // silently until the first fixture used one. They are exercised here instead.
+  // Two branches of `applyPreset`'s globals tail no shipped fixture reaches: the legacy
+  // `enchLightDark` single-select and the `eternalNight` side token. Measured over the corpus,
+  // both are dead — so the browser comparison spec cannot speak for them at all, and a wrong
+  // translation would ship silently until the first fixture used one. They are exercised here
+  // instead.
   const light = evalInContext(context,
     `__apply('probe', { enchLightDark: 'trueLight' }).globals`);
   assertEqual(light.trueLight, true, 'The legacy enchLightDark token still lights the battlefield');
@@ -288,13 +288,6 @@ function runPresetApplierChecks() {
   assertEqual(evalInContext(context,
     `__apply('probe', { trueLight: true, enchLightDark: 'darkness' }).globals.trueLight`), true,
     'and never clears an explicit trueLight beside it');
-
-  const walls = evalInContext(context, `__apply('probe', { cityWalls: '3' })`);
-  assertEqual(walls.b.cityWalls, '3', 'A fixture-level cityWalls is the defender\'s');
-  assertEqual(walls.a.cityWalls, 'none', 'and never the attacker\'s');
-  assertEqual(evalInContext(context,
-    `__apply('probe', { cityWalls: '3', b: { cityWalls: '1' } }).b.cityWalls`), '1',
-    'and side b\'s own statement outranks it');
 
   // Eternal Night's control sits on one side's panel, so the token picks a card, not a global.
   // `mom_1.31` is used because the ability gate admits the control in every version.

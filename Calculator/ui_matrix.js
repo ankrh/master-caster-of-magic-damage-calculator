@@ -127,6 +127,12 @@ function matrixGlobalsForSide(prefix, matrixMode, version) {
     version,
     nodeAura: matrixGlobalValue('nodeAura'),
     wallOfFire: !!matrixGlobalValue('wallOfFire'),
+    wallOfDarkness: !!matrixGlobalValue('wallOfDarkness'),
+    cityWalls: matrixGlobalValue('cityWalls'),
+    strategicDefender: matrixGlobalValue('strategicDefender'),
+    realmWard: matrixGlobalValue('realmWard'),
+    spellWard: matrixGlobalValue('spellWard'),
+    heavenlyLight: !!matrixGlobalValue('heavenlyLight'),
     trueLight: !!matrixGlobalValue('trueLight'),
     darkness: !!matrixGlobalValue('darkness'),
     // The numeric globals are stringified because that is what the card's controls hold and
@@ -173,7 +179,7 @@ function matrixRosterCardState(prefix, unit, enchantmentRows, version) {
     level: matrixSideSetting(prefix, 'level'),
     weapon: matrixSideSetting(prefix, 'weapon'),
     armor: matrixSideSetting(prefix, 'armor'),
-    cityWalls: String(matrixSideSetting(prefix, 'cityWalls')),
+    cityPosition: String(matrixSideSetting(prefix, 'cityPosition')),
     dmg: String(matrixSideSetting(prefix, 'damageTaken')),
   }, version);
 }
@@ -196,7 +202,7 @@ function readMatrixCustomCardState(prefix) {
     level: matrixSideSetting(prefix, 'level'),
     weapon: matrixSideSetting(prefix, 'weapon'),
     armor: matrixSideSetting(prefix, 'armor'),
-    cityWalls: String(matrixSideSetting(prefix, 'cityWalls')),
+    cityPosition: String(matrixSideSetting(prefix, 'cityPosition')),
     dmg: String(matrixSideSetting(prefix, 'damageTaken')),
   }, version);
 }
@@ -585,8 +591,13 @@ function applyMatrixCellToMain(attackerIndex, defenderIndex) {
   const rangedDistEl = document.getElementById('rangedDist');
   if (rangedDistEl) rangedDistEl.value = isRanged ? matrixGlobalValue('rangedDist') : 1;
 
-  document.getElementById('aCityWalls').value = matrixSideSetting('a', 'cityWalls');
-  document.getElementById('bCityWalls').value = matrixSideSetting('b', 'cityWalls');
+  document.getElementById('aCityPosition').value = matrixSideSetting('a', 'cityPosition');
+  document.getElementById('bCityPosition').value = matrixSideSetting('b', 'cityPosition');
+  for (const id of ['cityWalls', 'strategicDefender', 'realmWard', 'spellWard']) {
+    document.getElementById(id).value = matrixGlobalValue(id);
+  }
+  document.getElementById('wallOfDarkness').checked = !!matrixGlobalValue('wallOfDarkness');
+  document.getElementById('heavenlyLight').checked = !!matrixGlobalValue('heavenlyLight');
   document.getElementById('nodeAura').value   = matrixGlobalValue('nodeAura')   || 'none';
   document.getElementById('trueLight').checked   = !!matrixGlobalValue('trueLight');
   document.getElementById('darkness').checked    = !!matrixGlobalValue('darkness');

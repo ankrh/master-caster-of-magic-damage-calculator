@@ -198,10 +198,12 @@ function installSweep() {
     trueLight: false, darkness: false, wallOfFire: false, warpReality: false,
     chaosConjunction: false, hurricane: false, poxHost: false,
     chaosSurge: 0, nodeAura: 'none', enchLightDark: 'none', cityWalls: 'none',
+    wallOfDarkness: false, strategicDefender: 'b', realmWard: 'none', spellWard: 'none',
+    heavenlyLight: false,
     eternalNight: undefined,
   };
   const UNIT_FIELD_DEFAULTS = {
-    weapon: 'normal', armor: 'normal', level: 'normal', cityWalls: 'none',
+    weapon: 'normal', armor: 'normal', level: 'normal', cityPosition: 'outside',
     unitType: 'normal', specialUnit: 'none', race: DEFAULT_BASE_RACE,
   };
   // Both race defaults, because a card states its race in either place: the flat `race` field a

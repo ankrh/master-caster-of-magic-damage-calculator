@@ -5,7 +5,7 @@
 const MATRIX_LEVEL_OPTIONS  = [['normal','Normal'],['regular','Regular'],['veteran','Veteran'],['elite','Elite'],['ultra_elite','Ultra Elite'],['champion','Champion']];
 const MATRIX_WEAPON_OPTIONS = [['normal','Normal'],['magic','Magic'],['mithril','Mithril'],['adamantium','Adamantium']];
 const MATRIX_ARMOR_OPTIONS  = [['normal','Normal'],['orihalcon','Orihalcon']];
-const MATRIX_CITY_WALL_OPTIONS = [['none','Outside / none'],['1','Inside (+1 def)'],['3','Inside (+3 def)']];
+const MATRIX_CITY_POSITION_OPTIONS = [['outside','Outside the city'],['wall','Inside, wall square'],['inner','Inside, inner square']];
 
 // The version a global is offered in is not stated here: `globalEnchantmentAllowedForVersion`
 // (`ability_gating.js`), the card's rule, answers it for every key below, and the candidate list,
@@ -15,6 +15,14 @@ const MATRIX_GLOBAL_DEFS = [
   { key: 'trueLight',   label: 'True Light',    type: 'bool' },
   { key: 'darkness',    label: 'Darkness',      type: 'bool' },
   { key: 'wallOfFire',  label: 'Wall of Fire',  type: 'bool' },
+  { key: 'wallOfDarkness', label: 'Wall of Darkness', type: 'bool' },
+  { key: 'heavenlyLight', label: 'Heavenly Light', type: 'bool' },
+  { key: 'cityWalls',   label: 'City walls', type: 'select',
+    options: [['none','None'],['damaged','Damaged'],['intact','Intact']] },
+  { key: 'strategicDefender', label: 'Strategic defender', type: 'select',
+    options: [['b',"Card B's side"],['a',"Card A's side"]] },
+  { key: 'realmWard',   label: 'Realm Ward', type: 'select', options: [['none','None'],['nature','Nature'],['sorcery','Sorcery'],['chaos','Chaos'],['life','Life'],['death','Death']] },
+  { key: 'spellWard',   label: 'Spell Ward', type: 'select', options: [['none','None'],['nature','Nature'],['sorcery','Sorcery'],['chaos','Chaos'],['life','Life'],['death','Death']] },
   { key: 'warpReality', label: 'Warp Reality',  type: 'bool' },
   { key: 'chaosConjunction', label: 'Chaos Conjunction', type: 'bool' },
   { key: 'hurricane',   label: 'Hurricane',     type: 'bool' },
@@ -41,11 +49,39 @@ function loadMatrixPropertyStateFromStorage() {
     const a = Array.isArray(parsed.a) ? parsed.a : [];
     const b = Array.isArray(parsed.b) ? parsed.b : [];
     const global = Array.isArray(parsed.global) ? parsed.global : [];
-    // City Walls used to be a global property implicitly attached to card B. Preserve that
-    // saved meaning once, then expose the migrated row in the Defender settings box.
-    const retiredCityWalls = global.find(row => row.key === 'cityWalls');
-    if (retiredCityWalls && !b.some(row => row.key === 'cityWalls')) {
-      b.push({ ...retiredCityWalls });
+    // F429 moved the city's facts to the global box: a side `cityWalls` row (`none`, `1`, `3`,
+    // and before it a global row of those values that meant card B's) becomes a side
+    // `cityPosition` row and the global `cityWalls` row, and a side Realm Ward, Spell Ward or
+    // Heavenly Light row becomes that global's row, as the card state's migrations do
+    // (`migrateRetiredCityWalls`, `migrateRetiredCityEnchantmentMarks`, `ui_state.js`).
+    const oldValues = ['none', '1', '3'];
+    const retiredGlobalWalls = global.find(row => row.key === 'cityWalls' && oldValues.includes(row.value));
+    if (retiredGlobalWalls) {
+      if (!b.some(row => row.key === 'cityWalls')) b.push({ ...retiredGlobalWalls });
+      global.splice(global.indexOf(retiredGlobalWalls), 1);
+    }
+    const retiredWalls = new Set();
+    for (const [side, rows] of [['a', a], ['b', b]]) {
+      for (const old of rows.filter(row => row.key === 'cityWalls')) {
+        if (!oldValues.includes(old.value)) {
+          throw new TypeError(`Saved matrix ${side}: cityWalls='${old.value}'; expected none, 1, 3`);
+        }
+        if (old.enabled && old.value !== 'none') retiredWalls.add(old.value === '3' ? 'intact' : 'damaged');
+        if (!rows.some(row => row.key === 'cityPosition')) {
+          rows.push({ key: 'cityPosition', enabled: old.enabled,
+            value: old.value === 'none' ? 'outside' : 'wall' });
+        }
+      }
+      rows.splice(0, rows.length, ...rows.filter(row => row.key !== 'cityWalls'));
+    }
+    if (retiredWalls.size && !global.some(row => row.key === 'cityWalls')) {
+      global.push({ key: 'cityWalls', enabled: true,
+        value: retiredWalls.has('intact') ? 'intact' : 'damaged' });
+    }
+    for (const key of ['realmWard', 'spellWard', 'heavenlyLight']) {
+      const olds = [...b, ...a].filter(row => row.key === key);
+      if (olds.length && !global.some(row => row.key === key)) global.push({ ...olds[0] });
+      for (const rows of [a, b]) rows.splice(0, rows.length, ...rows.filter(row => row.key !== key));
     }
     // Migrate F24's retired global army controls to card-owned army context. The old turn
     // selector said which persistent army contained tactical attacker Card A; Card B was
@@ -109,7 +145,7 @@ function loadMatrixPropertyStateFromStorage() {
     return {
       a: a.filter(row => !retiredSideRows.has(row.key)),
       b: b.filter(row => !retiredSideRows.has(row.key)),
-      global: global.filter(row => row.key !== 'cityWalls' && !retiredBlurKeys.has(row.key)),
+      global: global.filter(row => !retiredBlurKeys.has(row.key)),
       _seeded: true,
     };
   } catch (err) {
@@ -141,7 +177,7 @@ function matrixPropertyDef(box, key) {
   if (key === 'level')  return { key: 'level',  label: 'Unit level',  type: 'select', options: MATRIX_LEVEL_OPTIONS };
   if (key === 'weapon') return { key: 'weapon', label: 'Weapon type', type: 'select', options: MATRIX_WEAPON_OPTIONS };
   if (key === 'armor')  return { key: 'armor',  label: 'Armor type',  type: 'select', options: MATRIX_ARMOR_OPTIONS };
-  if (key === 'cityWalls') return { key: 'cityWalls', label: 'City walls', type: 'select', options: MATRIX_CITY_WALL_OPTIONS };
+  if (key === 'cityPosition') return { key: 'cityPosition', label: 'City position', type: 'select', options: MATRIX_CITY_POSITION_OPTIONS };
   if (key === 'damageTaken') return { key, label: 'Damage taken', type: 'num', min: 0, max: 999 };
   const abil = abilityUiDefs().find(a => a.source === 'enchantment' && a.uiKey === key);
   if (!abil) return null;
@@ -170,7 +206,7 @@ function matrixPropertyCandidates(box) {
   const list = [
     { key: 'level',  label: 'Unit level' },
     { key: 'weapon', label: 'Weapon type' },
-    { key: 'cityWalls', label: 'City walls' },
+    { key: 'cityPosition', label: 'City position' },
     { key: 'damageTaken', label: 'Damage taken' },
   ];
   // Armor quality doesn't exist in MoM: `versionHasArmorQuality` (`ability_gating.js`) is the
@@ -207,11 +243,11 @@ function seedMatrixPropertyStateFromDOM() {
     const levelEl  = document.getElementById(prefix + 'Level');
     const weaponEl = document.getElementById(prefix + 'Weapon');
     const armorEl  = document.getElementById(prefix + 'Armor');
-    const cityWallsEl = document.getElementById(prefix + 'CityWalls');
+    const cityPositionEl = document.getElementById(prefix + 'CityPosition');
     if (levelEl  && levelEl.value  !== 'normal') rows[prefix].push({ key: 'level',  enabled: true, value: levelEl.value });
     if (weaponEl && weaponEl.value !== 'normal') rows[prefix].push({ key: 'weapon', enabled: true, value: weaponEl.value });
     if (armorEl  && armorEl.value  !== 'normal') rows[prefix].push({ key: 'armor',  enabled: true, value: armorEl.value });
-    if (cityWallsEl && cityWallsEl.value !== 'none') rows[prefix].push({ key: 'cityWalls', enabled: true, value: cityWallsEl.value });
+    if (cityPositionEl && cityPositionEl.value !== 'outside') rows[prefix].push({ key: 'cityPosition', enabled: true, value: cityPositionEl.value });
     const damageTaken = parseInt(document.getElementById(prefix + 'Dmg').value, 10) || 0;
     if (damageTaken) rows[prefix].push({ key: 'damageTaken', enabled: true, value: damageTaken });
     for (const abil of abilityUiDefs()) {

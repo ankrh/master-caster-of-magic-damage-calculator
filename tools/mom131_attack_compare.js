@@ -42,13 +42,49 @@ const { VERSION, specFor, useRealm } = require('./mom131_oracle_compare');
 //     (combat.c BU_ProcessAttack, 131:0x99C21..0x99C41); the card's toBlkMod is a block-chance
 //     modifier only, so the opposing unit's melee_tohit is raised by the same amount to cancel it;
 //   - a custom missile or boulder row carries ammunition (8), the calculator's reading of an
-//     ammunition-based ranged type (project CLAUDE.md, *Deliberate deviations*).
+//     ammunition-based ranged type (project CLAUDE.md, *Deliberate deviations*);
+//   - a city is stated when a card's `cityPosition` is inside, the `cityWalls` global is not
+//     `none`, or Wall of Fire or Wall of Darkness is on. Its battlefield is the wall words as the
+//     combat start leaves them (F413, *Writers of `walled` and `walls[]`*): with walls, `walled` 1
+//     with the twelve outer words of the 4x4 1 (2 for `damaged`, a segment Wall Crusher damaged)
+//     and the inner four 0; without, `walled` 0 and every word 0. Wall of Fire and Wall of
+//     Darkness are `wall_of_fire` and `wall_of_darkness` 1 (F426). The units' squares are the
+//     first pair, in row order over the 21x22 grid (the defender's first), of the kinds the cards'
+//     positions name (outside the 4x4 at cgx 5..8, cgy 10..13; one of its twelve outer squares;
+//     one of its inner four) at the click's distance, as the port states them
+//     (`dos_translate.js`, conventions); only their kinds and distance are read. A pair that
+//     does not exist is a click the port refuses, which this instrument does not run.
 // Returns a skip reason, or nothing.
 function attackState(state, spec) {
   const ranged = !!state.globals.rangedCheck;
   const dist = ranged ? Number(state.globals.rangedDist) : 1;
   if (!Number.isInteger(dist)) return `rangedDist ${state.globals.rangedDist}`;
-  spec.attack = { attacker: 0, defender: 1, ranged: ranged ? 1 : 0, cells: [[0, 0], [dist, 0]] };
+  const gl = state.globals;
+  const word = { none: null, damaged: 2, intact: 1 }[gl.cityWalls || 'none'];
+  if (word === undefined) return `cityWalls ${gl.cityWalls}`;
+  let cells = [[0, 0], [dist, 0]];
+  if (state.a.cityPosition !== 'outside' || state.b.cityPosition !== 'outside' || word !== null
+      || gl.wallOfFire || gl.wallOfDarkness) {
+    const kind = (x, y) => {
+      if (x < 5 || x > 8 || y < 10 || y > 13) return 'outside';
+      return (x === 6 || x === 7) && (y === 11 || y === 12) ? 'inner' : 'wall';
+    };
+    const grid = [];
+    for (let y = 0; y < 22; y++) for (let x = 0; x < 21; x++) grid.push([x, y]);
+    let pair = null;
+    for (const b of grid.filter(([x, y]) => kind(x, y) === state.b.cityPosition)) {
+      const a = grid.find(([x, y]) => kind(x, y) === state.a.cityPosition
+        && Math.max(Math.abs(x - b[0]), Math.abs(y - b[1])) === dist);
+      if (a) { pair = [a, b]; break; }
+    }
+    if (!pair) return `no squares of the positions at distance ${dist}: a refused click`;
+    cells = pair;
+    const w = word || 0;
+    spec.battlefield = { walled: word === null ? 0 : 1,
+      walls: [w, w, w, w, w, 0, 0, w, w, 0, 0, w, w, w, w, w],
+      wall_of_fire: gl.wallOfFire ? 1 : 0, wall_of_darkness: gl.wallOfDarkness ? 1 : 0 };
+  }
+  spec.attack = { attacker: 0, defender: 1, ranged: ranged ? 1 : 0, cells };
   for (const [k, side] of [[0, 'a'], [1, 'b']]) {
     const adjust = {};
     const rtbDelta = state[side].rtbType === 'none' ? 0
@@ -64,7 +100,6 @@ function attackState(state, spec) {
     const blk = spec.units[other].adjust.toblock;
     if (blk) spec.units[k].adjust.melee_tohit = blk;
   }
-  if (state.globals.wallOfFire) return 'wallOfFire (battlefield wall state is not mapped)';
   for (const u of spec.units) {
     if (u.row && Math.floor(u.row.ranged_type / 10) >= 1 && Math.floor(u.row.ranged_type / 10) <= 2) u.row.ammo = 8;
   }

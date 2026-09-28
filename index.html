@@ -57,8 +57,14 @@
     <label class="check-label" data-tooltip="Death units: +1 to positive attacks, defense, and resistance.&#10;Life units: &#8722;1 to attacks, defense, and resistance.&#10;CoM 2 &amp; Warlord: Life penalties affect only positive channels.&#10;CoM 2 &amp; Warlord: Gaze attacks are separate and unchanged.">
       <input type="checkbox" id="darkness"> <span class="realm-death">Darkness</span>
     </label>
-    <label class="check-label" data-tooltip="Checking this asserts that Card B's unit belongs to the persistent defending army and is inside a city enchanted with Wall of Fire, while Card A's unit belongs to the attacking army and is outside.&#10;Defender-side fire attack on the attacker, before the melee phase.&#10;Only in melee combat (not ranged).&#10;Magical fire. Opponents with Fire Immunity, Magic Immunity, or&#10;Righteousness are unaffected.&#10;CoM2/Warlord: Teleporting or Merging attackers are unaffected.&#10;MoM 1.31 &amp; 1.60: strength 5, 30% To Hit, hits every figure.&#10;CoM 1 &amp; 2: strength 10, 30% To Hit, hits every figure.&#10;Warlord: one strength-12, 60%-To-Hit non-Area attack; damage&#10;spills across figures with fresh defense and Invulnerability rolls.">
+    <label class="check-label" data-tooltip="The city on the combat square has Wall of Fire.&#10;It hits an attacker that stands outside the city and attacks a unit&#10;inside, before the melee. Only in melee combat (not ranged).&#10;Magical fire. Opponents with Fire Immunity, Magic Immunity, or&#10;Righteousness are unaffected.&#10;MoM 1.31 &amp; 1.60, CoM 1: Flying, Teleporting, Merging attackers unaffected.&#10;CoM 2 &amp; Warlord: Teleporting or Merging attackers are unaffected.&#10;MoM 1.31 &amp; 1.60: strength 5, 30% To Hit, hits every figure.&#10;CoM 1 &amp; 2: strength 10, 30% To Hit, hits every figure.&#10;Warlord: one strength-12, 60%-To-Hit non-Area attack; damage&#10;spills across figures with fresh defense and Invulnerability rolls.&#10;MoM 1.31: the fire is not calculated yet; such an attack shows no result.">
       <input type="checkbox" id="wallOfFire"> <span class="realm-chaos">Wall of Fire</span>
+    </label>
+    <label class="check-label" data-tooltip="The city on the combat square has Wall of Darkness.&#10;A ranged attack from outside the city on a unit inside it is refused.&#10;MoM 1.31: an attacker with True Sight sees through it.&#10;MoM 1.60 &amp; CoM 1: an attacker with Illusion Immunity sees through it.&#10;CoM 2 &amp; Warlord: not calculated yet.">
+      <input type="checkbox" id="wallOfDarkness"> <span class="realm-death">Wall of Darkness</span>
+    </label>
+    <label class="check-label" data-tooltip="Versions: CoM 1 &amp; 2 &amp; Warlord&#10;The city on the combat square has Heavenly Light; it applies to the&#10;units of the defending army (Strategic defender).&#10;CoM 1: city combat only, and only for the defending side.&#10;+1 Defense and Resistance; +1 to a positive melee attack and to a&#10;positive shared ranged/thrown/breath/gaze attack.&#10;Grants Magic Weapon. A unit carrying no weapon material also gains&#10;+10% To Hit on melee, and on a positive missile, boulder or Thrown&#10;attack when its persistent template type is below 151. Custom units&#10;use the Fantastic flag because they have no template id.&#10;CoM 2 &amp; Warlord: +1 Defense and Resistance; +1 existing base melee&#10;and current conventional ranged. Grants Magic Weapon. Eligible&#10;normal units also gain +10% To Hit on melee, physical ranged, and&#10;Thrown.&#10;Not modeled: the Guardian Spirit node path.">
+      <input type="checkbox" id="heavenlyLight"> <span class="realm-life">Heavenly Light</span>
     </label>
     <label class="check-label" data-tooltip="Non-Chaos units: &#8722;20% To Hit (melee, ranged, thrown, breath).&#10;Chaos units (including via Chaos Channels) are unaffected.">
       <input type="checkbox" id="warpReality"> <span class="realm-chaos">Warp Reality</span>
@@ -81,6 +87,43 @@
     <span class="field-group" id="rangedDistLabel">
       <label for="rangedDist" data-tooltip="Missile and boulder only. Magic ranged ignores distance.&#10;CoM 1, CoM 2 &amp; Warlord: Heroes ignore distance penalties.&#10;MoM 1.31 &amp; 1.60: &#8722;10% per full 3 tiles.&#10;CoM 1: &#8722;10% per full 4 tiles.&#10;CoM 2 &amp; Warlord: &#8722;10% at 4 tiles, then &#8722;3% per additional tile.&#10;Long Range caps penalty at &#8722;10%.">Ranged attack distance:</label>
       <input type="number" id="rangedDist" min="1" max="99" value="1" data-tooltip="Missile and boulder only. Magic ranged ignores distance.&#10;CoM 1, CoM 2 &amp; Warlord: Heroes ignore distance penalties.&#10;MoM 1.31 &amp; 1.60: &#8722;10% per full 3 tiles.&#10;CoM 1: &#8722;10% per full 4 tiles.&#10;CoM 2 &amp; Warlord: &#8722;10% at 4 tiles, then &#8722;3% per additional tile.&#10;Long Range caps penalty at &#8722;10%.">
+    </span>
+    <span class="field-group">
+      <label for="cityWalls" data-tooltip="The walls of the city on the combat square.&#10;A unit inside gets a defense bonus against an attacker outside;&#10;each card's City position says where that unit stands.&#10;MoM 1.31: intact wall segment +3 defense; damaged segment or&#10;inner area +1.&#10;MoM 1.60, CoM 1 &amp; 2, Warlord: intact segment or inner area +3;&#10;damaged segment +1.&#10;Damaged: every segment was damaged by Wall Crusher.">City walls:</label>
+      <select id="cityWalls" class="enchant-row-select" data-tooltip="The walls of the city on the combat square.&#10;A unit inside gets a defense bonus against an attacker outside;&#10;each card's City position says where that unit stands.&#10;MoM 1.31: intact wall segment +3 defense; damaged segment or&#10;inner area +1.&#10;MoM 1.60, CoM 1 &amp; 2, Warlord: intact segment or inner area +3;&#10;damaged segment +1.&#10;Damaged: every segment was damaged by Wall Crusher.">
+        <option value="none" selected>None</option>
+        <option value="damaged">Damaged</option>
+        <option value="intact">Intact</option>
+      </select>
+    </span>
+    <span class="field-group">
+      <label for="strategicDefender" data-tooltip="Which card's unit belongs to the army defending the combat square;&#10;the other card's belongs to the attacking army.&#10;A city on the square belongs to the defending army.&#10;Card A always makes the attack being calculated.">Strategic defender:</label>
+      <select id="strategicDefender" class="enchant-row-select" data-tooltip="Which card's unit belongs to the army defending the combat square;&#10;the other card's belongs to the attacking army.&#10;A city on the square belongs to the defending army.&#10;Card A always makes the attack being calculated.">
+        <option value="b" selected>Card B's side</option>
+        <option value="a">Card A's side</option>
+      </select>
+    </span>
+    <span class="field-group">
+      <label for="realmWard" data-tooltip="Versions: CoM 1&#10;The ward of the defending city.&#10;A matching Fantastic creature loses 20% To Hit,&#10;3 Defense, and 3 Resistance.">Realm Ward:</label>
+      <select id="realmWard" class="enchant-row-select" data-tooltip="Versions: CoM 1&#10;The ward of the defending city.&#10;A matching Fantastic creature loses 20% To Hit,&#10;3 Defense, and 3 Resistance.">
+        <option value="none" selected>None</option>
+        <option value="nature">Nature</option>
+        <option value="sorcery">Sorcery</option>
+        <option value="chaos">Chaos</option>
+        <option value="life">Life</option>
+        <option value="death">Death</option>
+      </select>
+    </span>
+    <span class="field-group">
+      <label for="spellWard" data-tooltip="Versions: CoM 2 &amp; Warlord&#10;The ward of the defending city.&#10;Applies to a unit of the ward's realm, Fantastic or not.&#10;A matching unit loses 20% To Hit, 3 defense, and 3 resistance.">Spell Ward:</label>
+      <select id="spellWard" class="enchant-row-select" data-tooltip="Versions: CoM 2 &amp; Warlord&#10;The ward of the defending city.&#10;Applies to a unit of the ward's realm, Fantastic or not.&#10;A matching unit loses 20% To Hit, 3 defense, and 3 resistance.">
+        <option value="none" selected>None</option>
+        <option value="nature">Nature</option>
+        <option value="sorcery">Sorcery</option>
+        <option value="chaos">Chaos</option>
+        <option value="life">Life</option>
+        <option value="death">Death</option>
+      </select>
     </span>
     <label class="abil-check" data-tooltip="Applies to units of the node's realm, Fantastic or not.&#10;MoM 1.31 &amp; 1.60 and CoM 1: +2 melee, ranged, defense and resistance.&#10;CoM 2 &amp; Warlord: +2 defense, resistance, melee, ranged and each breath.">Node aura:
       <select id="nodeAura" class="enchant-row-select">
@@ -247,11 +290,11 @@
       <input type="number" id="aHP" min="1" max="99" value="1">
       <span class="mod-val" id="aHPMod"></span>
 
-      <label for="aCityWalls" data-tooltip="This unit's position relative to the city walls.&#10;The bonus applies only when this unit is inside and its attacker is outside.&#10;MoM 1.31: Intact wall: +3 defense; destroyed wall or inner area: +1.&#10;MoM CP 1.60, CoM 1, CoM 2 &amp; Warlord: intact wall or inner area: +3; destroyed wall: +1.">City walls</label>
-      <select id="aCityWalls" data-tooltip="This unit's position relative to the city walls.&#10;The bonus applies only when this unit is inside and its attacker is outside.">
-        <option value="none" selected>Outside / none</option>
-        <option value="1">Inside (+1 def)</option>
-        <option value="3">Inside (+3 def)</option>
+      <label for="aCityPosition" data-tooltip="Where this unit stands: outside the city or on one of its 4×4 squares.&#10;The 12 outer squares carry the walls; the inner 4 do not.&#10;A unit inside gets a wall defense bonus only when its attacker is outside.&#10;No square outside the city is next to an inner square; an attack&#10;the positions do not allow deals no damage to either side.&#10;Not modeled: exact squares (the calculator picks squares of these kinds).">City position</label>
+      <select id="aCityPosition" data-tooltip="Where this unit stands: outside the city or on one of its 4×4 squares.&#10;The 12 outer squares carry the walls; the inner 4 do not.&#10;A unit inside gets a wall defense bonus only when its attacker is outside.&#10;No square outside the city is next to an inner square; an attack&#10;the positions do not allow deals no damage to either side.&#10;Not modeled: exact squares (the calculator picks squares of these kinds).">
+        <option value="outside" selected>Outside the city</option>
+        <option value="wall">Inside, wall square</option>
+        <option value="inner">Inside, inner square</option>
       </select>
       <span class="mod-val"></span>
 
@@ -444,11 +487,11 @@
       <input type="number" id="bHP" min="1" max="99" value="1">
       <span class="mod-val" id="bHPMod"></span>
 
-      <label for="bCityWalls" data-tooltip="This unit's position relative to the city walls.&#10;The bonus applies only when this unit is inside and its attacker is outside.&#10;MoM 1.31: Intact wall: +3 defense; destroyed wall or inner area: +1.&#10;MoM CP 1.60, CoM 1, CoM 2 &amp; Warlord: intact wall or inner area: +3; destroyed wall: +1.">City walls</label>
-      <select id="bCityWalls" data-tooltip="This unit's position relative to the city walls.&#10;The bonus applies only when this unit is inside and its attacker is outside.">
-        <option value="none" selected>Outside / none</option>
-        <option value="1">Inside (+1 def)</option>
-        <option value="3">Inside (+3 def)</option>
+      <label for="bCityPosition" data-tooltip="Where this unit stands: outside the city or on one of its 4×4 squares.&#10;The 12 outer squares carry the walls; the inner 4 do not.&#10;A unit inside gets a wall defense bonus only when its attacker is outside.&#10;No square outside the city is next to an inner square; an attack&#10;the positions do not allow deals no damage to either side.&#10;Not modeled: exact squares (the calculator picks squares of these kinds).">City position</label>
+      <select id="bCityPosition" data-tooltip="Where this unit stands: outside the city or on one of its 4×4 squares.&#10;The 12 outer squares carry the walls; the inner 4 do not.&#10;A unit inside gets a wall defense bonus only when its attacker is outside.&#10;No square outside the city is next to an inner square; an attack&#10;the positions do not allow deals no damage to either side.&#10;Not modeled: exact squares (the calculator picks squares of these kinds).">
+        <option value="outside" selected>Outside the city</option>
+        <option value="wall">Inside, wall square</option>
+        <option value="inner">Inside, inner square</option>
       </select>
       <span class="mod-val"></span>
 

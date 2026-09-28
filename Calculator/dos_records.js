@@ -370,8 +370,13 @@ const UA_NONCORPOREAL = 0x0800;
 const UA_REGENERATION = 0x2000;
 const UA_NEGATE_FIRST_STRIKE = 0x8000;
 
+// `Move_Flags` bit 0x02: the rows carrying it are the ships (Trireme, Galley, Warship, Floating
+// Island), and the loader's city rule tests it (`combat.c` 131:0x761FE).
+const MV_SAILING = 0x0002;
 const MV_SWIMMING = 0x0004;
 const MV_FLYING = 0x0008;
+const MV_TELEPORT = 0x0010;
+const MV_MERGING = 0x0080;
 
 const BUE_VERTIGO = 0x0001;
 const BUE_MIND_STORM = 0x0008;
@@ -480,10 +485,32 @@ const COMBAT_ENCHANTMENT_FROM_GLOBAL = 0x03;
 // `combat.c`, the F424 block: the bytes `0x7AB77` clears (131:0x7ACA5).
 const CE_CLEARED_BYTES = 0x1E;
 
+// `city_enchantments[]` index 0x00, whose byte `0xD89F0` turns into the battlefield's
+// `wall_of_fire` (F398, *City record*).
+const CITY_ENCHANT_WALL_OF_FIRE = 0x00;
 const CITY_ENCHANT_CLOUD_OF_SHADOW = 0x06;
 const CITY_ENCHANT_HEAVENLY_LIGHT = 0x15;
+// Index 0x17, whose byte `0xD89F0` turns into the battlefield's `wall_of_darkness` (F398).
+const CITY_ENCHANT_WALL_OF_DARKNESS = 0x17;
 const COMBAT_STRUCTURE_CITY = 0x0001;
 const BATTLEFIELD_BONUS_SLOTS = 7;
+
+// `combat.c`:256-259 and 276-281: the city's 4x4 of squares the in-city test
+// `Battle_Unit_In_City_Wall_Box` accepts, its inner four, which `Combat_Grid_Cell_Has_City_Wall`
+// rejects, and the one `walls[]` word value it accepts (F413).
+const CITY_WALL_BOX_CGX_FIRST = 5;
+const CITY_WALL_BOX_CGX_LAST = 8;
+const CITY_WALL_BOX_CGY_FIRST = 10;
+const CITY_WALL_BOX_CGY_LAST = 13;
+const WALL_PATCH_X_FIRST = 6;
+const WALL_PATCH_X_LAST = 7;
+const WALL_PATCH_Y_FIRST = 11;
+const WALL_PATCH_Y_LAST = 12;
+const WALLS_CELL_UNKNOWN_1 = 1;
+// The combat grid: `combat.c`:201's row length, and the column 0..0x14 and row 0..0x15 a
+// battlefield grid writer clamps to (F426, *Callee battlefield writes*, 131:0xDB876..0xDB890).
+const COMBAT_GRID_WIDTH = 21;
+const COMBAT_GRID_ROWS = 22;
 
 const OE_ETERNAL_NIGHT = 0x00;
 const OE_CHAOS_SURGE = 0x0A;

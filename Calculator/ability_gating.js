@@ -84,13 +84,15 @@ function abilityVersionGated(abil, version) {
 // rule below answers `true` for in every version are deliberately not here: this names the
 // controls a version can take away, not every global there is.
 const GLOBAL_ENCHANTMENT_CONTROL_IDS = ['trueLight', 'chaosConjunction', 'hurricane', 'poxHost',
-  'blazingEyes'];
+  'blazingEyes', 'realmWard', 'spellWard', 'heavenlyLight'];
 
-// The globals among those whose value is a count rather than a tick, with the count that states
-// "none". `applyGlobalVersionGating` (`card_state.js`) clears a withheld count to this, and the
-// page's visibility pass writes it back to the number input. `blazingEyes` is the number of
-// wizards holding the Blazing Eyes global (Chaos Embrace in Warlord), F339.
-const GLOBAL_COUNT_CONTROL_OFF_VALUES = Object.freeze({ blazingEyes: '0' });
+// The globals among those whose value is a count or a select rather than a tick, with the value
+// that states "none". `applyGlobalVersionGating` (`card_state.js`) clears a withheld one to this,
+// and the page's visibility pass writes it back to the control. `blazingEyes` is the number of
+// wizards holding the Blazing Eyes global (Chaos Embrace in Warlord), F339; the wards are the
+// defending city's.
+const GLOBAL_VALUE_CONTROL_OFF_VALUES = Object.freeze({ blazingEyes: '0', realmWard: 'none',
+  spellWard: 'none' });
 
 function globalEnchantmentAllowedForVersion(elementId, version) {
   const isMoM = isMoMVersion(version);
@@ -101,6 +103,9 @@ function globalEnchantmentAllowedForVersion(elementId, version) {
     case 'blazingEyes': return isModernVersion(version);
     case 'hurricane': return isWarlord;
     case 'poxHost':   return isWarlord;
+    case 'realmWard': return isCoM1Version(version);
+    case 'spellWard': return isModernVersion(version);
+    case 'heavenlyLight': return isCoM1Version(version) || isModernVersion(version);
     case 'darkness':        return true;
     case 'chaosSurge':      return true;
     case 'wallOfFire':      return true;
@@ -108,6 +113,9 @@ function globalEnchantmentAllowedForVersion(elementId, version) {
     case 'rangedCheck':     return true;
     case 'rangedDist':      return true;
     case 'nodeAura':        return true;
+    case 'cityWalls':       return true;
+    case 'wallOfDarkness':  return true;
+    case 'strategicDefender': return true;
     default: throw new Error(
       `globalEnchantmentAllowedForVersion: control '${elementId}' has no version rule.`);
   }

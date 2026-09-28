@@ -103,7 +103,16 @@ const ovl124_0x9E8C0 = portRoutine('ovl124_0x9E8C0', (g, a, b, c, d) => {
   let r = 0;                                                   // 131:0x9E8C5
   if (ovl161_0xED6A5(g, a, b, c) !== 0) r = 6;                 // 131:0x9E8C7..0x9E8DC
   if (D.g_9284 === 1) {                                        // 131:0x9E8DF..0x9E8E4
-    portNotPorted('ovl124_0x9E8C0\'s city arm (131:0x9E8E6..0x9E928)');
+    const city = dosCity(g, D.g_9286);
+    if (city.city_enchantments[CITY_ENCHANT_HEAVENLY_LIGHT] > 0) { // 131:0x9E8E6..0x9E8F9
+      put(g.combat_enchantments, 'CE', COMBAT_ENCHANTMENT_FROM_CITY,
+        'ovl124_0x9E8C0@mom131:0x9E8FF', CE_TRUE_LIGHT_DEFENDER);
+    }
+    if (city.city_enchantments[CITY_ENCHANT_CLOUD_OF_SHADOW] > 0) { // 131:0x9E904..0x9E917
+      put(g.combat_enchantments, 'CE', COMBAT_ENCHANTMENT_FROM_CITY,
+        'ovl124_0x9E8C0@mom131:0x9E91D', CE_DARKNESS_DEFENDER);
+    }
+    if (d === 1) r = 1;                                        // 131:0x9E922..0x9E928
   }
   const t = dosCombatSquareWord(g, a, b, c) % 0x2FA;           // 131:0x9E92B..0x9E954
   if (t === 0xA8) r = 2;                                       // 131:0x9E956..0x9E95C
@@ -141,8 +150,8 @@ const ovl124_0x9E979 = portRoutine('ovl124_0x9E979', (g, p) => {
 
 // --- ovl113_0x87823(side): read only in F399; its one call on the ported path is 0x9E979 ---
 // Its direct writes are the positions +0x44..+0x4A (F399, schedule row 2). Positions are not
-// modelled on the combat-start path: the click's distance is the one position fact the port
-// reads, and the click states it (`dos_run.js`).
+// modelled on the combat-start path: the click states them (`dos_run.js`) from the cards' City
+// walls, Wall of Fire and the click's distance (`dos_translate.js`, conventions).
 const ovl113_0x87823 = portRoutine('ovl113_0x87823', (g, side) => {
   ovl124_0x9E979(g, side);                                     // 131:0x8782E
 });
@@ -246,8 +255,11 @@ const ovl98_0x75D93 = portRoutine('ovl98_0x75D93', (g, count, list) => {
     put(bu, 'Melee_Anim', 0, S + '0x7619C');
     put(bu, 'Image_Effect', 0, S + '0x761AF');
     put(bu, 'Move_Bob', 0, S + '0x761C2');
-    if (D.g_9284 === 1) {                                      // 131:0x761C8..0x761CD
-      portNotPorted('ovl98_0x75D93\'s city boat rule (131:0x761CF..0x76233)');
+    if (D.g_9284 === 1                                         // 131:0x761C8..0x761CD
+        && g.unit_types[g._UNITS[bu.unit_idx].type].Transport > 0 // 131:0x761CF..0x761FC
+        && (bu.Move_Flags & MV_SAILING)                        // 131:0x761FE..0x76210
+        && !(bu.Move_Flags & MV_FLYING)) {                     // 131:0x76212..0x76224
+      put(bu, 'status', 3, S + '0x76233');
     }
   }
   ovl113_0x87823(g, D._combat_attacker_player);                // 131:0x76242..0x76246
@@ -747,10 +759,10 @@ const ovl90_0x6B110 = portRoutine('ovl90_0x6B110', (g, p6, p8, pA, pC, pE, p10, 
     put(D, 'g_C430', 1, S + '0x6B3E8');
   }
   const l_2E = ovl105_0x7B750(g);                              // 131:0x6B3EE
-  if (l_2E !== -1) {
-    throw new Error('ovl90_0x6B110: the end-of-combat test ends the combat before the first '
-      + `action (it returns side ${l_2E}), so there is no click to resolve.`);
-  }
+  // When the test names a side, `l_4 = -1` (131:0x6B3FC) and the loop the click happens in
+  // (`while (l_4 == 0)`, 131:0x6C2F6..0x6C2FC) never runs: there is no click. The port stops here
+  // and returns that side.
+  if (l_2E !== -1) return { ended: l_2E };
   if (D._combat_attacker_player === D.g_BD8C) {                // 131:0x6B407..0x6B40E
     ovl103_0x7A80A(g, D.g_BD8C);                               // 131:0x6B410..0x6B419
   } else {
@@ -758,4 +770,5 @@ const ovl90_0x6B110 = portRoutine('ovl90_0x6B110', (g, p6, p8, pA, pC, pE, p10, 
   }
   // 131:0x6B428..0x6B44B: redraw, 0x6D3EE, 0x1FC82, 0x744A0, 0x1A147, 0x7B617.
   dosOpaqueCall('screen setup');
+  return { ended: -1 };
 });

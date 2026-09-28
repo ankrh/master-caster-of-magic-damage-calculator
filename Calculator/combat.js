@@ -299,7 +299,9 @@ function resolveCombat(a, b, opts) {
   // Teleporting or Merging attackers; the older engines retain their independent behavior.
   // Strength, To Hit, area shape and this eligibility gate are the four `PROVENANCE[wallOfFire*]`
   // anchors in `combat_special_attacks.js`.
-  const wallOfFireActive = !!opts.wallOfFire && !isRanged
+  // The MoM 1.31 Wall of Fire is the port's: `Check_Wall_Of_Fire_Attack` (`dos_attack.js`) decides
+  // it, and a click that reaches its Fireball call is unsupported (`dosClickPathUnsupported`).
+  const wallOfFireActive = !D && !!opts.wallOfFire && !isRanged
     && wallOfFireEligible(ver, a.abilities);
   const wofStr = wallOfFireActive ? wallOfFireStr(ver) : 0;
   // Wall of Fire is cast at 30% base To Hit (standard spell To Hit, like immolation);
@@ -372,6 +374,26 @@ function resolveCombat(a, b, opts) {
     aImmolation: !isRanged && aHasImm,
     bImmolation: wallOfFireActive || (!isRanged && bHasImm),
   }, wantChains);
+
+  // A refused click deals no damage to either side (CLAUDE.md, *Rulings*): the result of one.
+  const refusedClick = (refusal, what) => ({
+    refusal,
+    phases: null,
+    totalDmgToA: [1], totalDmgToB: [1],
+    aPostCombatStateMean: initialCombatHealingStateMeans(a),
+    bPostCombatStateMean: initialCombatHealingStateMeans(b),
+    aPostCombatCategoryDists: deterministicCombatCategoryDists(
+      { ...initialCombatHealingStateMeans(a), healedDamage: 0 }, `${what}, for the attacker,`),
+    bPostCombatCategoryDists: deterministicCombatCategoryDists(
+      { ...initialCombatHealingStateMeans(b), healedDamage: 0 }, `${what}, for the defender,`),
+    aPostElimination: dosPostEliminationState(a),
+    bPostElimination: dosPostEliminationState(b),
+    aRemHP, aHP: aTotalHP, aAlive,
+    bRemHP, bHP: bTotalHP, bAlive,
+  });
+  // A MoM 1.31 click reads the refusal the engine port publishes (`dosRangedRefusal`, and the
+  // city positions no two squares allow, `dos_run.js`), on a melee click as on a ranged one.
+  if (D && D.refusal) return refusedClick(D.refusal, 'the refused click');
 
   if (!isRanged) {
     // There is deliberately no melee-initiation guard here: no build admits or refuses the
@@ -1316,31 +1338,11 @@ function resolveCombat(a, b, opts) {
 
   if (isRanged) {
     // --- Ranged: attacker shoots, no counter-attack ---
-    // A MoM 1.31 click reads the refusal the engine port publishes (`dosRangedRefusal`,
-    // `dos_run.js`). Otherwise an invisible defender cannot be targeted by ranged attacks (unless
-    // attacker has Illusions Immunity). This eligibility check is separate from, and earlier
-    // than, MoM's To Hit penalty for the same state; both are `PROVENANCE[pairToHitModifiers]`
-    // (`combat_phases.js`), which computes the `aCanSeeB` this reads. A refused click deals no
-    // damage to either side (CLAUDE.md, *Rulings*).
-    if (D ? D.refusal : !aCanSeeB) {
-      return {
-        refusal: D ? D.refusal : null,
-        phases: null,
-        totalDmgToA: [1], totalDmgToB: [1],
-        aPostCombatStateMean: initialCombatHealingStateMeans(a),
-        bPostCombatStateMean: initialCombatHealingStateMeans(b),
-        aPostCombatCategoryDists: deterministicCombatCategoryDists(
-          { ...initialCombatHealingStateMeans(a), healedDamage: 0 },
-          'the volley an unseen defender refuses, for the attacker,'),
-        bPostCombatCategoryDists: deterministicCombatCategoryDists(
-          { ...initialCombatHealingStateMeans(b), healedDamage: 0 },
-          'the volley an unseen defender refuses, for the defender,'),
-        aPostElimination: dosPostEliminationState(a),
-        bPostElimination: dosPostEliminationState(b),
-        aRemHP, aHP: aTotalHP, aAlive,
-        bRemHP, bHP: bTotalHP, bAlive,
-      };
-    }
+    // An invisible defender cannot be targeted by ranged attacks (unless attacker has Illusions
+    // Immunity). This eligibility check is separate from, and earlier than, MoM's To Hit penalty
+    // for the same state; both are `PROVENANCE[pairToHitModifiers]` (`combat_phases.js`), which
+    // computes the `aCanSeeB` this reads.
+    if (!D && !aCanSeeB) return refusedClick(null, 'the volley an unseen defender refuses');
     // A modern attacker always carries the record, so the volley reads the Ranged channel rather
     // than the DOS-shaped shared slot (`SPEC.md`, *Attack channels on the card*).
     const rangedChannel = isCoM2 && a.modernAttacks.ranged;

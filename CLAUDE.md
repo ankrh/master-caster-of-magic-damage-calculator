@@ -97,25 +97,30 @@ Where the calculator cannot know what happened before the click, these rulings d
   computer-controlled, in auto combat or has Targeting Aid on (`Immunitycheck`) is taken as true,
   so a target's calculated Magic and Illusion Immunity refuse the spells whose target tail reaches
   them.
-- A DOS request is admitted through the human player's target screen. The caster is player 0, and
-  the target is on the side the spell addresses: its caster's own side for a beneficial spell, and
-  the enemy side for a curse. Every other read of a unit's controller uses the side the card states.
+- A DOS request's admission uses the engine's player target screen to decide whether the target
+  is valid, with the caster's side as the screen's player; the target is on the side the spell
+  addresses: its caster's own side for a beneficial spell, and the enemy side for a curse. Every
+  other read of a unit's controller uses the side the card states. An engine read that treats
+  player 0 specially is decided case by case.
 - A grant made when a unit is built in a city applies only if some city could have built both the
   unit and the granting building: a city of the unit's race, or of any race for a generic unit,
   where neither the unit's required buildings nor the granting building, nor any of their
   prerequisites, is forbidden to that race. The version's own race and building data decide this.
   Where a script tests a unit's type id, a custom card is matched by its type id, not its name.
-- Warlord's Wall of Fire is one city enchantment with two separately stated effects, and the page
-  offers a control for each. The `wallOfFire` global states that this click is a melee attack
-  crossing into the city, which burns the attacking side. The per-unit `wallOfFireBoost` mark states
-  that the unit is a non-Fantastic defender of a Wall of Fire city and carries that block's +1
-  melee, +1 physical ranged, +1 thrown and magic weapon.
+- The `wallOfFire` global states that the city on the combat square has Wall of Fire; whether
+  the click crosses the wall and burns the attacker is the engine's own test of the units'
+  squares. Warlord's Wall of Fire has a second, separately stated effect: the per-unit
+  `wallOfFireBoost` mark states that the unit is a non-Fantastic defender of a Wall of Fire city
+  and carries that block's +1 melee, +1 physical ranged, +1 thrown and magic weapon.
 - The combat reaches the click. An engine test before the first action that would end the combat
   or make a side retreat (the MoM 1.31 end-of-combat test's `0x9F7B8` arm) is taken as not firing.
-- The combat square is ordinary open ground: an engine test of the square's terrain class (MoM
-  1.31 `0xED6A5` and `0x9E8C0`) takes the answer that selects no special rule, and no unit on it
-  is set aside by the loader's unit-type test (the word at far `[0x912C]+0x62C`, whose value is
-  not established).
+- The combat square's terrain selects no special rule: an engine test of the square's terrain
+  class (MoM 1.31 `0xED6A5`, and `0x9E8C0`'s tests of the square's grid word) takes the answer
+  that selects none, and no unit on it is set aside by the loader's unit-type test (the word at
+  far `[0x912C]+0x62C`, whose value is not established). The square holds a city exactly when a
+  control states one: a card standing inside the city, city walls other than None, or a city
+  enchantment. A city combat is the one the strategic attacker's overland move into the city
+  starts (MoM 1.31: `g_9284` 1, `g_9286` the city's index).
 - Damage Taken is the damage the unit has when the click is made. Healing the engine applies
   before the click, such as MoM 1.31's preparation-pass Regeneration (`Battle_Unit_Heal` at
   `0x6CB4D`), does not reduce it. The unit is taken to enter the combat undamaged and to have
@@ -123,6 +128,17 @@ Where the calculator cannot know what happened before the click, these rulings d
 - A click the game would not let the player make is still modelled: the engine's own targeting
   tests decide whether the attack can be made, and a refused attack deals no damage to either
   side and names the test that refused it.
+- Each card states where its unit stands: outside the city, on one of the twelve wall squares of
+  the city's 4x4, or on one of its four inner squares. The two units stand on squares of those
+  kinds at the click's distance; which squares is not in scope. A combination no two such
+  squares allow, such as a melee attack between a square outside and an inner square, is a
+  refused click: it deals no damage to either side and names why.
+- A city wall segment the engine marks damaged (MoM 1.31 `walls[]` value 2) was damaged by Wall
+  Crusher. Damaged city walls are walls whose every segment is damaged.
+- Card A's unit makes the click and is the tactical attacker; card B's is the tactical
+  defender. Which side is the strategic attacker and which the strategic defender is stated by
+  the globals' Strategic defender control, and a city on the combat square belongs to the
+  strategic defender.
 
 ## Deliberate deviations
 
@@ -265,7 +281,9 @@ eligible units and not the rest, which a disabled control could not express. The
 disabled are those a roster unit selection locks.
 
 A condition that always applies equally to both sides, or always to the tactical attacker, or always
-to the tactical defender, is a control in the globals frame, not on the unit card.
+to the tactical defender, or that is a condition of the combat itself (its city, the city's walls
+and enchantments, which side is the strategic defender), is a control in the globals frame, not on
+the unit card.
 
 Every ability and enchantment control carries a tooltip describing its modelled effect.
 

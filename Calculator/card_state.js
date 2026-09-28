@@ -22,13 +22,14 @@ const CROSS_SIDE_ENCHANTMENT_KEYS = ['eternalNight', 'eyeOfHeaven'];
 const REQUIRED_GLOBAL_FIELDS = [
   'version', 'nodeAura', 'wallOfFire', 'trueLight', 'darkness', 'chaosSurge',
   'rangedCheck', 'rangedDist', 'warpReality', 'chaosConjunction', 'hurricane', 'poxHost',
-  'blazingEyes',
+  'blazingEyes', 'cityWalls', 'wallOfDarkness', 'strategicDefender', 'realmWard', 'spellWard',
+  'heavenlyLight',
 ];
 
 // The card's own scalar controls, read by both engine families.
 const REQUIRED_CARD_STATE_FIELDS = [
   'level', 'weapon', 'armor', 'figs', 'atk', 'rtb', 'def', 'res', 'hp', 'dmg',
-  'toBlkMod', 'cityWalls',
+  'toBlkMod', 'cityPosition',
 ];
 
 // The two To-Hit records, one per engine family. The card states its version's and only that one.
@@ -381,7 +382,7 @@ function applyVersionGating(state, version) {
 // The same for the battlefield-wide controls, whose rule is `globalEnchantmentAllowedForVersion`.
 // The page clears a disallowed global enchantment in one place (`updateGlobalEnchantmentVisibility`
 // and `updateTypeVisibility`); this is the state twin the preset path needs. Every field the rule
-// disallows must be a boolean or a count named in `GLOBAL_COUNT_CONTROL_OFF_VALUES`
+// disallows must be a boolean or a count named in `GLOBAL_VALUE_CONTROL_OFF_VALUES`
 // (`ability_gating.js`), because there is no other stated "off" for a global — anything else
 // halts rather than being guessed at.
 function applyGlobalVersionGating(globals) {
@@ -393,8 +394,8 @@ function applyGlobalVersionGating(globals) {
   for (const field of REQUIRED_GLOBAL_FIELDS) {
     if (field === 'version') continue;
     if (globalEnchantmentAllowedForVersion(field, globals.version)) continue;
-    if (Object.prototype.hasOwnProperty.call(GLOBAL_COUNT_CONTROL_OFF_VALUES, field)) {
-      gated[field] = GLOBAL_COUNT_CONTROL_OFF_VALUES[field];
+    if (Object.prototype.hasOwnProperty.call(GLOBAL_VALUE_CONTROL_OFF_VALUES, field)) {
+      gated[field] = GLOBAL_VALUE_CONTROL_OFF_VALUES[field];
       continue;
     }
     if (typeof gated[field] !== 'boolean') {
@@ -1166,7 +1167,7 @@ function applyPresetEnchantmentOverlay(abilities, values, source) {
 //    only writes over them are the lock reset and the fixture's own. A custom side is not
 //    affected: `presetCustomCardState` restates all three from `UNIT_DEFAULTS`.
 //
-// Everything else — every stat, every ability row, both special blocks, the identity, `cityWalls`,
+// Everything else — every stat, every ability row, both special blocks, the identity, `cityPosition`,
 // `dmg`, `generic` and all of `globals` — is written unconditionally by the sequence below.
 //
 // Measured, those four differ on **no** shipped fixture: `tests/preset-applier-f260.6.spec.js`
@@ -1193,7 +1194,7 @@ function presetDefaultCardState(prefix, version) {
     hp: String(s.hp),
     dmg: String(s.dmg),
     toBlkMod: String(s.toBlkMod),
-    cityWalls: String(s.cityWalls),
+    cityPosition: String(s.cityPosition),
     rtbType: String(s.rtbType),
     modernAttacks: {
       ranged: '0', rangedType: 'none', thrown: '0', fireBreath: '0', lightningBreath: '0',
@@ -1260,7 +1261,7 @@ function presetCustomCardState(state, name, prefix, fixture, version) {
     hitBreath: String(s.hitBreath),
     toBlkMod: String(s.toBlkMod),
     hp: String(s.hp),
-    cityWalls: String(s.cityWalls),
+    cityPosition: String(s.cityPosition),
     dmg: String(s.dmg),
     weapon: String(s.weapon),
     armor: String(s.armor || 'normal'),
@@ -1290,6 +1291,12 @@ function presetGlobals(preset, version, states) {
     version,
     nodeAura: String(preset.nodeAura || 'none'),
     wallOfFire: !!preset.wallOfFire,
+    wallOfDarkness: !!preset.wallOfDarkness,
+    cityWalls: String(preset.cityWalls || 'none'),
+    strategicDefender: String(preset.strategicDefender || 'b'),
+    realmWard: String(preset.realmWard || 'none'),
+    spellWard: String(preset.spellWard || 'none'),
+    heavenlyLight: !!preset.heavenlyLight,
     trueLight: !!preset.trueLight || legacyLightDark === 'trueLight',
     darkness: !!preset.darkness || legacyLightDark === 'darkness',
     chaosSurge: String(preset.chaosSurge || 0),
@@ -1460,10 +1467,9 @@ function presetToCardState(name, preset, options = {}) {
     if (fixture && fixture.dmg !== undefined) states[prefix].dmg = String(fixture.dmg);
   }
 
-  // City walls are a card field, not a global, and side b's falls back to the fixture-level
-  // `cityWalls` the older fixtures state.
-  states.a.cityWalls = String((preset.a && preset.a.cityWalls) || 'none');
-  states.b.cityWalls = String((preset.b && preset.b.cityWalls) || preset.cityWalls || 'none');
+  // A unit's city position is a card field; the city's walls are a global (`presetGlobals`).
+  states.a.cityPosition = String((preset.a && preset.a.cityPosition) || 'outside');
+  states.b.cityPosition = String((preset.b && preset.b.cityPosition) || 'outside');
 
   // Eternal Night is a battlefield enchantment whose control sits on one side's panel, so the
   // fixture's side token writes that side's ability row. The page only ever sets it, never clears

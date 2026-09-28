@@ -44,7 +44,7 @@ const MATRIX_GATE_SITE_COUNT = 3;
 
 // The globals whose availability is version-dependent. Named rather than derived so a global
 // silently losing its restriction is visible here.
-const GATED_GLOBAL_FIELDS = ['trueLight', 'hurricane', 'poxHost'];
+const GATED_GLOBAL_FIELDS = ['trueLight', 'hurricane', 'poxHost', 'heavenlyLight'];
 
 // An active value for each control type, so a gated def has something to be cleared *from*.
 function activeValueFor(def) {
@@ -71,7 +71,7 @@ function stateWithEveryControlActive(ctx, prefix) {
       evalInContext(ctx, 'DOS_SPECIAL_CONSUMERS').map(([key]) => [key, false])) },
     level: 'normal', weapon: 'normal', armor: 'orihalcon',
     figs: 6, atk: 6, rtb: 0, def: 4, res: 6, hp: 4, dmg: 0,
-    toBlkMod: 70, cityWalls: 'none', rtbType: 'none',
+    toBlkMod: 70, cityPosition: 'outside', rtbType: 'none',
     modernAttacks: {
       ranged: 0, rangedType: 'none', thrown: 0, fireBreath: 0, lightningBreath: 0,
     },
@@ -90,7 +90,8 @@ function globalsWithEveryEnchantmentOn(version) {
     version,
     nodeAura: 'none', wallOfFire: true, trueLight: true, darkness: true, chaosSurge: 0,
     rangedCheck: false, rangedDist: 1, warpReality: true, chaosConjunction: true,
-    hurricane: true, poxHost: true, blazingEyes: '2',
+    hurricane: true, poxHost: true, blazingEyes: '2', cityWalls: 'intact', wallOfDarkness: true,
+    strategicDefender: 'a', realmWard: 'chaos', spellWard: 'chaos', heavenlyLight: true,
     perSide: {
       a: { eternalNight: false, eyeOfHeaven: false },
       b: { eternalNight: false, eyeOfHeaven: false },
@@ -302,6 +303,10 @@ function runVersionGateDivergenceChecks(ctx) {
     // A count global is cleared to its stated none, not to `false` (F339).
     assertEqual(gated.blazingEyes, globalEnchantmentAllowedForVersion('blazingEyes', version)
       ? '2' : '0', `the Blazing Eyes holder count survives exactly where the version has it (${version})`);
+    for (const ward of ['realmWard', 'spellWard']) {
+      assertEqual(gated[ward], globalEnchantmentAllowedForVersion(ward, version) ? 'chaos' : 'none',
+        `a city ward survives exactly where the version has it (${version}|${ward})`);
+    }
     assertEqual(gated.wallOfFire, true,
       `an all-version global enchantment is untouched (${version})`);
     assertEqual(gated.nodeAura, 'none',

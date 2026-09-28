@@ -31,6 +31,40 @@ const Battle_Unit_Has_Ranged_Attack = portRoutine('Battle_Unit_Has_Ranged_Attack
   return 0;                                                    // 131:0x9BB0A, 0x9BB37
 });
 
+// --- Battle_Unit_In_City_Wall_Box(battle_unit_idx) -- combat.c:3063 [F413] ---
+// Whether the unit's current square is in the city's 4x4. `overlay_03E0_0052` resolves to it.
+const Battle_Unit_In_City_Wall_Box = portRoutine('Battle_Unit_In_City_Wall_Box', (g, idx) => {
+  const bu = g.BATTLE_UNIT[idx];
+  if (bu.cgx < CITY_WALL_BOX_CGX_FIRST) return 0;              // 131:0x9EFF6..0x9EFFB
+  if (bu.cgy < CITY_WALL_BOX_CGY_FIRST) return 0;              // 131:0x9EFFD..0x9F00F
+  if (bu.cgx > CITY_WALL_BOX_CGX_LAST) return 0;               // 131:0x9F011..0x9F023
+  if (bu.cgy > CITY_WALL_BOX_CGY_LAST) return 0;               // 131:0x9F025..0x9F037
+  return 1;                                                    // 131:0x9F039..0x9F045
+});
+
+// --- Combat_Grid_Cell_Has_City_Wall(cgx, cgy) -- combat.c:4178 [F413] ---
+// Whether a square of the 4x4 other than the inner four carries an intact wall.
+// `overlay_03E0_0057` resolves to it.
+const Combat_Grid_Cell_Has_City_Wall = portRoutine('Combat_Grid_Cell_Has_City_Wall',
+  (g, cgx, cgy) => {
+    const bf = g.battlefield;
+    if (bf.walled !== ST_TRUE) return ST_FALSE;                // 131:0x9F05D
+    if (cgx < CITY_WALL_BOX_CGX_FIRST || cgx > CITY_WALL_BOX_CGX_LAST) { // 131:0x9F062, 0x9F067
+      return ST_FALSE;
+    }
+    if (cgy < CITY_WALL_BOX_CGY_FIRST || cgy > CITY_WALL_BOX_CGY_LAST) { // 131:0x9F06C, 0x9F071
+      return ST_FALSE;
+    }
+    if ((cgx === WALL_PATCH_X_FIRST || cgx === WALL_PATCH_X_LAST)      // 131:0x9F076, 0x9F07B
+        && (cgy === WALL_PATCH_Y_FIRST || cgy === WALL_PATCH_Y_LAST)) { // 131:0x9F080, 0x9F085
+      return ST_FALSE;
+    }
+    // Row stride 8 bytes, column stride 2 (131:0x9F087..0x9F0A5).
+    const word = bf.walls[dosWallIndex(cgy - CITY_WALL_BOX_CGY_FIRST,
+      cgx - CITY_WALL_BOX_CGX_FIRST)];
+    return word === WALLS_CELL_UNKNOWN_1 ? ST_TRUE : ST_FALSE;  // 131:0x9F09F..0x9F0AA
+  });
+
 // The merged 32-bit enchantment set the attack routines test: the persistent unit record's,
 // the battle unit's own and its item enchantments.
 function dosMergedEnchantments(g, bu) {
@@ -38,9 +72,7 @@ function dosMergedEnchantments(g, bu) {
 }
 
 // --- Check_Attack_Ranged(attacker, defender) -- combat.c:4090 [R6.2f] ---
-// Whether the attacker can see the defender to shoot it. The Wall of Darkness arm asks the two
-// in-city tests (`overlay_03E0_0052`, opaque: G7); `battlefield->wall_of_darkness` is tested
-// first, so with it clear they are not reached.
+// Whether the attacker can see the defender to shoot it.
 const Check_Attack_Ranged = portRoutine('Check_Attack_Ranged', (g, attacker_idx, defender_idx) => {
   dosAssertBuild(g, 'Check_Attack_Ranged');
   const D = g.BATTLE_UNIT[defender_idx];
@@ -56,9 +88,10 @@ const Check_Attack_Ranged = portRoutine('Check_Attack_Ranged', (g, attacker_idx,
     result = CHECK_RANGED_INVISIBLE;
   }
   if (g.battlefield.wall_of_darkness === ST_TRUE                   // 131:0x877EA
-      && !(attacker_enchantments & UE_TRUE_SIGHT)) {               // 131:0x877FA
-    portNotPorted('Check_Attack_Ranged\'s in-city tests overlay_03E0_0052 (131:0x877FD, 0x87809; '
-      + 'G7, TASKS F413)');
+      && !(attacker_enchantments & UE_TRUE_SIGHT)                  // 131:0x877FA
+      && Battle_Unit_In_City_Wall_Box(g, defender_idx) === ST_TRUE  // 131:0x877FD
+      && Battle_Unit_In_City_Wall_Box(g, attacker_idx) === ST_FALSE) { // 131:0x87809
+    result = CHECK_RANGED_DARKNESS;
   }
   return result;
 });
@@ -340,12 +373,16 @@ const BU_ProcessAttack = portRoutine('BU_ProcessAttack',
     let defense_special = portValue('defense', Battle_Unit_Defense_Special(g, defender_idx,
       attack_ranged_type, attack_immunities, attack_flags, attack_magic_realm), S + '0x99EEC');
     if (attack_flags & ATT_ELDRITCH_WEAPON) --defender_to_block;   // 131:0x99EEF, 0x99EF6
-    // The city-wall bonus (131:0x99EFA..0x99F4F) is a conjunction of the defender's and the
-    // attacker's in-city tests (`overlay_03E0_0052`, opaque: G7) and `battlefield->walled`. The
-    // two tests read state and write none, so with `walled` 0 the conjunction is false whatever
-    // they answer; with it set, their answers decide, and they are not reconstructed.
-    if (g.battlefield.walled !== 0) {
-      portNotPorted('the in-city tests overlay_03E0_0052 and overlay_03E0_0057 (G7, TASKS F413)');
+    // The city-wall bonus: each point is one more defence draw, added after the helper's floors
+    // (F413, *The call site in `BU_ProcessAttack`*).
+    if (Battle_Unit_In_City_Wall_Box(g, defender_idx) === 1        // 131:0x99EFA, 0x99F03
+        && Battle_Unit_In_City_Wall_Box(g, attacker_idx) === 0     // 131:0x99F06, 0x99F0E
+        && g.battlefield.walled !== 0) {                           // 131:0x99F14..0x99F1A
+      if (Combat_Grid_Cell_Has_City_Wall(g, D.cgx, D.cgy) !== 0) { // 131:0x99F3E, 0x99F47
+        defense_special = portValue('defense', defense_special + 3, S + '0x99F49');
+      } else {
+        defense_special = portValue('defense', defense_special + 1, S + '0x99F4F');
+      }
     }
     // The per-figure loop (131:0x99F52..0x9A57E). Its deterministic content, figure by figure:
     // the rider blocks the defender's Magic Immunity gate admits, each with its roll; then either
@@ -483,6 +520,25 @@ const Battle_Unit_Heal = portRoutine('Battle_Unit_Heal', (g, idx, healing, temp_
   // rebuild. Movement is out of scope and the ported rebuild does not store it.
   BU_Construct(g, bu);                                             // 131:0x7FEF7..0x7FF10
   BU_Apply_Battlefield_Effects(g, bu);                             // 131:0x7FF10..0x7FF29
+});
+
+// --- Check_Wall_Of_Fire_Attack(battle_unit_idx) -- combat.c:3083 [R6.2e] ---
+// Ported up to its Fireball call: it returns null where the routine returns without burning the
+// unit, and the call it would make otherwise (131:0x9EE6C), which is not ported
+// (`Apply_Battle_Unit_Damage_From_Spell` and SPELLDAT's Fireball record, as for Immolation).
+const Check_Wall_Of_Fire_Attack = portRoutine('Check_Wall_Of_Fire_Attack', (g, idx) => {
+  dosAssertBuild(g, 'Check_Wall_Of_Fire_Attack');
+  if (g.battlefield.wall_of_fire <= 0) return null;                // 131:0x9EDB1..0x9EDC0
+  const bu = g.BATTLE_UNIT[idx];
+  if (bu.Move_Flags & MV_FLYING) return null;                      // 131:0x9EDD0..0x9EDD7
+  if (bu.Move_Flags & MV_TELEPORT) return null;                    // 131:0x9EDDA..0x9EDEE
+  if (bu.Move_Flags & MV_MERGING) return null;                     // 131:0x9EDF1..0x9EE03
+  if (Battle_Unit_In_City_Wall_Box(g, idx) !== 0) return null;     // 131:0x9EE08..0x9EE0E
+  if (bu.target_cgx < CITY_WALL_BOX_CGX_FIRST) return null;        // 131:0x9EE10..0x9EE22
+  if (bu.target_cgx > CITY_WALL_BOX_CGX_LAST) return null;         // 131:0x9EE24..0x9EE36
+  if (bu.target_cgy < CITY_WALL_BOX_CGY_FIRST) return null;        // 131:0x9EE38..0x9EE4A
+  if (bu.target_cgy > CITY_WALL_BOX_CGY_LAST) return null;         // 131:0x9EE4C..0x9EE5E
+  return { spell: 'Fireball', site: 'Check_Wall_Of_Fire_Attack@mom131:0x9EE6C' };
 });
 
 // --- BU_ApplyDamage(battle_unit_idx, damage_types) -- combat.c:3296 [R6.2f] ---

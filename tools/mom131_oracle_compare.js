@@ -17,14 +17,20 @@
 // fixtures this mapping covers.
 //
 // Conventions the mapping adopts (each is a choice, not a derivation):
-//   - card a belongs to the tactical attacker (player 0), card b to the defender (player 1);
+//   - card a's unit is player 0's and card b's player 1's; the strategic attacker and defender
+//     (`combat.attacker`, `combat.defender`) are the players the globals' Strategic defender
+//     names, and the preparation passes before the click are F399's for that case with player 0
+//     as `g_BD8C`: two when the strategic attacker is player 0, one when it is the defender;
 //   - a custom card is one unit-type row (a on row 39, b on row 40) with the card's numbers;
 //     `toHitMod` is the row's To_Hit; `toHitRtbMod` and `toBlkMod` have no engine field;
 //   - a roster card is its own unexpanded row (`templateId` is the type index);
 //   - a marked unit enchantment is an overland enchantment on the permanent record, except
 //     Berserk, a combat spell, which goes on the battle record;
 //   - a marked curse is a Combat_Effects bit; a side spell (Prayer, High Prayer, Metal Fires) is
-//     cast by the marked unit's side, Black Prayer by the other side.
+//     cast by the marked unit's side, Black Prayer by the other side;
+//   - the city, its walls and enchantments and the cards' city positions are not stated: the stat
+//     protocol runs no routine that reads them (`Calc_Battlefield_Bonuses` takes structure 0, which the F399 path passes; F424).
+//     `tools/mom131_attack_compare.js` states them for the attack.
 //
 // Usage: node tools/mom131_oracle_compare.js [fixtureName ...] [--all] [--json] [--oracle-only]
 //   default prints disagreements and a skip census; --all prints every compared fixture.
@@ -133,8 +139,10 @@ function markedKeys(card, source) {
 function specFor(state) {
   const g = state.globals;
   const skip = (why) => ({ skip: why });
-  const spec = { combat: { attacker: 0, defender: 1, structure: 0, node_type: -1,
-    combat_enchantments: {}, passes: 2 }, players: [{ globals: {} }, { globals: {} }], units: [] };
+  const defenderIsA = (g.strategicDefender || 'b') === 'a';
+  const spec = { combat: { attacker: defenderIsA ? 1 : 0, defender: defenderIsA ? 0 : 1,
+    structure: 0, node_type: -1, combat_enchantments: {}, passes: defenderIsA ? 1 : 2 },
+    players: [{ globals: {} }, { globals: {} }], units: [] };
   if (g.nodeAura && g.nodeAura !== 'none') {
     if (!(g.nodeAura in NODES)) return skip(`nodeAura ${g.nodeAura}`);
     spec.combat.node_type = NODES[g.nodeAura];
@@ -156,7 +164,6 @@ function specFor(state) {
     const c = state[side];
     const id = c.identity;
     if (id.isHero) return skip(`${side}: hero`);
-    if (c.cityWalls !== 'none') return skip(`${side}: cityWalls`);
     if (c.armor !== 'normal') return skip(`${side}: armor ${c.armor}`);
     if (c.generic) return skip(`${side}: generic`);
     const unit = { owner: OWNER[side], level: LEVELS[c.level], weapon: WEAPONS[c.weapon],
@@ -219,7 +226,7 @@ function specFor(state) {
 
 // The port's battle record for side `side` at the click, as the oracle names its fields.
 function portRecord(click, side) {
-  const bu = click.run.g.BATTLE_UNIT[side === 'a' ? 0 : 1];
+  const bu = click.run.g.BATTLE_UNIT[click.run.click.units[side]];
   const out = {};
   for (const field of COMPARED) {
     if (Array.isArray(bu[field])) bu[field].forEach((v, k) => { out[`${field}[${k}]`] = v; });

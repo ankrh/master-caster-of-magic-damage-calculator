@@ -61,7 +61,7 @@ CB:52-286). The port keeps one JS table per record family. Resolve these before 
 | combat unit-enchantment writer (class 1/15) | CB:7522 (F272.3-source, P1.3) | reconstructed for Holy Weapon and the elemental records | Writes B. The MoM continuation rebuilds the target ([P1.1](DOS%20reconstructed/P1.1.evidence.md)) |
 | combat enchantments (Prayer, High Prayer, Black Prayer, Metal Fires, True Light, Darkness, Warp Reality, Mass Invisibility, Blur) | readers at UC:3425-3530, UC:3681-3730 and [MoM binary analysis](MoM%20binary%20analysis.md):1808-1830 | store and continuation not located (G2) | Outside the support table until G2 (D2) |
 | Animate Dead, Raise Dead | — | not located (TASKS C05.b.D, C05.d.D) | Blocked |
-| attack routines | `BU_AttackTarget` CB:4208, `BU_ProcessAttack` CB:4624, `Battle_Unit_Defense_Special` CB:2828, `Combat_Effective_Resistance` CB:2572, `Battle_Unit_Attack_Immunities` CB:2648, `Battle_Unit_Attack_Magic_Realm` CB:2701, `BU_CauseFear` CB:2787, `Check_Wall_Of_Fire_Attack` CB:3066, `BU_ApplyDamage` CB:3296, `Battle_Unit_Heal` CB:3438 | reconstructed (R6.2*). Ported, 1.31 arm (`dos_attack.js`): the helpers, `BU_CauseFear` and `BU_ProcessAttack` up to their rolls, and `Battle_Unit_Heal`, and `BU_ApplyDamage` up to its elimination tail. `BU_AttackTarget` is combat resolution's sequence; the Immolation spell call and `Check_Wall_Of_Fire_Attack` are not ported | §2 |
+| attack routines | `BU_AttackTarget` CB:4208, `BU_ProcessAttack` CB:4624, `Battle_Unit_Defense_Special` CB:2828, `Combat_Effective_Resistance` CB:2572, `Battle_Unit_Attack_Immunities` CB:2648, `Battle_Unit_Attack_Magic_Realm` CB:2701, `BU_CauseFear` CB:2787, `Check_Wall_Of_Fire_Attack` CB:3066, `BU_ApplyDamage` CB:3296, `Battle_Unit_Heal` CB:3438 | reconstructed (R6.2*). Ported, 1.31 arm (`dos_attack.js`): the helpers, the in-city tests `Battle_Unit_In_City_Wall_Box` and `Combat_Grid_Cell_Has_City_Wall`, `BU_CauseFear` and `BU_ProcessAttack` up to their rolls, `Check_Wall_Of_Fire_Attack` up to its Fireball call, `Battle_Unit_Heal`, and `BU_ApplyDamage` up to its elimination tail. `BU_AttackTarget` is combat resolution's sequence; the Immolation and Wall of Fire spell calls are not ported | §2 |
 | hero routines | UC:1217, UC:1382, UC:1477, UC:3067 | reconstructed | Ported with the hero rows, last |
 
 ### Gaps for Method B
@@ -76,7 +76,7 @@ WIZARDS.EXE 1.31, identified in [MoM binary analysis](MoM%20binary%20analysis.md
 | G4 | `0x822E9..0x82384`, already in the F322 packet | Do the sibling spell-id tests at `0x822ED..0x8235D` divert record 88 (Shatter) before the common tail? | Shatter continuation |
 | G5 | collated in [F398](DOS%20reconstructed/F398.records.evidence.md) | The bytes and signedness it marks unresolved; the player and battlefield fields it does not collate | a port read of any of them |
 | G6 | unknown | Is there a 1.31 engine field for Lightning Resist? UC and CB have none | the `lightningResist` control |
-| G7 | `03E0:0052` → `0x9EFE3`, `03E0:0057` → `0x9F046` (CB:5029-5047); reconstructed in [F413](DOS%20reconstructed/F413.city-wall-tests.evidence.md), whose open questions remain | What do the in-city test and the wall-square test read? | the City walls mapping |
+| G7 | `03E0:0052` → `0x9EFE3`, `03E0:0057` → `0x9F046` (CB:5029-5047); reconstructed in [F413](DOS%20reconstructed/F413.city-wall-tests.evidence.md), whose open questions remain | What do the in-city test and the wall-square test read? | nothing: both are ported (`dos_attack.js`) |
 
 ### One click, re-derived
 
@@ -267,7 +267,7 @@ unit filters iterate `_UNITS[].type`.
 | To hit melee | `unit_types` To_Hit (UC:2308) |
 | To hit rng/thr/breath | **none**: `ranged_tohit` is zeroed at load and in the constructor (UC:2011, UC:2313) |
 | To block | **none**: `toblock` is zeroed (UC:2015, UC:2316). In 1.31 only Lucky (UC:2424) and Prayer (UC:3425-3467) raise it |
-| City walls | `battlefield->walled`, the defender's `walls[]` word, and both units' current squares ([F413](DOS%20reconstructed/F413.city-wall-tests.evidence.md)): +3 defence when the defender stands on one of the twelve ring squares of 5..8 × 10..13 with its word 1 and `walled` 1, +1 on the inner four or another word, nothing when either unit's square takes it out (CB:5029-5047) |
+| City position | the unit's current square (`cgx`, `cgy`): outside the 4×4 at 5..8 × 10..13, one of its twelve outer squares, or one of its inner four. The translation picks squares of those kinds at the click's distance (`dosCitySquares`), and refuses the click where none exist; the engine's placement is not ported. `BU_ProcessAttack` adds +3 defence draws when the defender stands on an outer square whose `walls[]` word is 1 and `walled` is 1, +1 on the inner four or another word, and nothing unless the defender is inside and the attacker outside ([F413](DOS%20reconstructed/F413.city-wall-tests.evidence.md), CB:5029-5047) |
 | Level | `_UNITS[].Level` 0..5 (UC:2772, ladder UC:2963) |
 | Weapon Type | `_UNITS[].mutations & 0x03` (UC:2467) |
 | Damage Taken | the damage at the click (CLAUDE.md, *Rulings*): `_UNITS[].Damage` (UC:2190-2197) is stated 0, and the card's damage is applied as regular damage through `BU_ApplyDamage` (CB:3296) after the combat-start passes (`dosRunClick`) |
@@ -308,7 +308,9 @@ unit filters iterate `_UNITS[].type`.
 | Control | Engine state |
 |---|---|
 | True Light, Darkness, Warp Reality | the attacker and defender slots, which the readers OR (UC:3474, UC:3490, UC:3711) |
-| Wall of Fire | `battlefield->wall_of_fire` and positions; `Check_Wall_Of_Fire_Attack` (CB:3066) |
+| City walls | the city record's walls byte `+0x42` (1 for Damaged or Intact, −1 for None), which the builder turns into `walled` and `walls[]` (F413, *Writers*); Damaged states every outer word 2, Wall Crusher's damage |
+| Wall of Fire, Wall of Darkness | the city record's enchantment bytes 0x00 and 0x17, which the builder turns into `battlefield->wall_of_fire` and `wall_of_darkness` (F426); `Check_Wall_Of_Fire_Attack` (CB:3066) and `Check_Attack_Ranged` (CB:4090) read them with the units' squares |
+| Strategic defender | `_combat_attacker_player` and `_combat_defender_player`: the players of the other card's side and of this one. A city belongs to it. A city is stated on the combat square (a `_CITIES` record, `g_9284` 1 and `g_9286` its index; [F398](DOS%20reconstructed/F398.records.evidence.md), *City record*) whenever a card stands inside, the walls are not None, or a city enchantment is set |
 | Chaos Surge enchantments (count) | 1.31: player 0's byte only (UC:2519-2539) |
 | Node aura | `_combat_node_type` 0/1/2 (UC:3336-3346) |
 | Ranged attack; Ranged attack distance | which routine the click runs (CB:4077); `Range_To_Battle_Unit` from positions (CB:2763) |
@@ -322,9 +324,8 @@ unit filters iterate `_UNITS[].type`.
   - lightningResist (not located)
 - **Engine inputs no control states:**
   - Heroism (`UE_HEROISM`: level floor UC:2778-2785, hits UC:1529)
-  - the strategic attacker, `_combat_attacker_player` (it selects slots at UC:3425-3467 and UC:3681-3730)
   - which side is player 0: admission (CB:1764-1772, CB:1851-1852) and 1.31 Chaos Surge (UC:2523). See D4
-  - Cloud of Shadow and Heavenly Light (CB:3673-3682)
+  - Cloud of Shadow and Heavenly Light: city enchantment bytes the translation states 0 (CB:3673-3682, `0x9E8C0`)
   - Mass Invisibility (UC:3703-3708)
   - `Combat_Effects & 0x0400`, meaning unknown (UC:3733-3739)
   - item and hero state
@@ -332,7 +333,6 @@ unit filters iterate `_UNITS[].type`.
   - the two DOS To hit controls feed one To_Hit
   - Caster is a boolean where the engine has two bits (only mana_max reads them in 1.31, UC:2387-2390)
   - Chaos Surge is a count where 1.31 reads one boolean, player 0's
-  - City walls is one number per card where the engine reads `walled`, a `walls[]` word and two squares
   - Warp's three bits and Chaos Channels' three mutations each come from one random spell; the controls state the outcome
   - Received holy bonus is one number where the engine takes a side maximum
 - **Grouping departs from where the engine keeps the fact:**

@@ -249,6 +249,8 @@ function portGlobals131(overrides = {}) {
     version: 'mom_1.31', nodeAura: 'none', wallOfFire: false, trueLight: false, darkness: false,
     chaosSurge: '0', rangedCheck: false, rangedDist: '1', warpReality: false,
     chaosConjunction: false, hurricane: false, poxHost: false, blazingEyes: '0',
+    cityWalls: 'none', wallOfDarkness: false, strategicDefender: 'b', realmWard: 'none',
+    spellWard: 'none', heavenlyLight: false,
     perSide: { a: { eternalNight: false, eyeOfHeaven: false },
       b: { eternalNight: false, eyeOfHeaven: false } },
     ...overrides,

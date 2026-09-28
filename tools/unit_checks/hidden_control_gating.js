@@ -42,7 +42,7 @@ function runHiddenControlGatingChecks(ctx) {
   const globalEnchantmentAllowedForVersion = read('globalEnchantmentAllowedForVersion');
   const versionHasArmorQuality = read('versionHasArmorQuality');
   const globalFields = read('REQUIRED_GLOBAL_FIELDS').filter(field => field !== 'version');
-  const countOffValues = read('GLOBAL_COUNT_CONTROL_OFF_VALUES');
+  const countOffValues = read('GLOBAL_VALUE_CONTROL_OFF_VALUES');
 
   // A card's ability key is hidden when every def stating it is gated.
   const defsByUiKey = new Map();

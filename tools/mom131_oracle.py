@@ -22,7 +22,9 @@ The engine state is crafted, so a result is only as good as the state stated:
   keyed by the unit_types field names.
 * `_UNITS`, battle units, combat enchantments, battlefield, hero table, items
   and the three side-maxima arrays are zeroed far allocations whose pointers
-  are written into DGROUP. Player global-enchantment bytes are the player
+  are written into DGROUP. The optional "battlefield" block states the city-wall
+  words (F398 names; `walls` is the 16 words of the 4x4, row by row), which the
+  battlefield builder would otherwise write; the builder itself is not run. Player global-enchantment bytes are the player
   record's `Globals[]`. The combat node word is -1 unless stated; 0 would mean
   a Sorcery node.
 * Heroes and items are not supported (Hero_Slot is always -1).
@@ -56,6 +58,8 @@ Spec (JSON; integers may be given as "0x.." strings):
     {"combat": {"attacker": 0, "defender": 1, "structure": 0, "node_type": -1,
                 "combat_enchantments": {"0x0E": 1}, "passes": 2},
      "players": [{"globals": {"10": 1}}, {}],
+     "battlefield": {"walled": 1, "walls": [1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1],
+                     "wall_of_fire": 0, "wall_of_darkness": 0},
      "units": [{"type": 39, "row": {"Melee": 7, "race": 0, "To_Hit": 7},
                 "owner": 0, "level": 0, "weapon": 0, "mutations": 0,
                 "enchantments": 0, "damage": 0,
@@ -129,6 +133,9 @@ DS_HOLY_BONUS = LAYOUTS['holy_bonus']['pointer']
 DS_UNIT_TYPES, UNIT_TYPE_STRIDE, UNIT_TYPE_COUNT = _UT['base'], _UT['stride'], _UT['rows']
 BU_STRIDE, UNIT_STRIDE = _BU['stride'], _UNITS_L['stride']
 CITY_ENCHANTMENTS = _BF['fields']['city_enchantments'][0]
+# The battlefield words a spec's "battlefield" block may state, by F398 name.
+BF_WORDS = {name: _BF['fields'][name] for name in ('walled', 'walls', 'wall_of_fire',
+                                                    'wall_of_darkness')}
 
 # unit_types[] record: name -> (offset, size), every field the layout states but the name pointer.
 ROW_FIELDS = {name: (off, width) for name, (off, width, _sign, _count) in _UT['fields'].items()
@@ -305,6 +312,15 @@ def prepare(spec, exe, machine=Machine):
             m.w8(m.ds(DS_PLAYER_GLOBALS + p * PLAYER_STRIDE + num(idx)), num(v))
     for idx, v in combat.get('city_enchantments', {}).items():
         m.w8(bf + CITY_ENCHANTMENTS + num(idx), num(v))
+    for name, v in spec.get('battlefield', {}).items():
+        if name not in BF_WORDS:
+            raise SystemExit(f'battlefield word {name!r} not in {sorted(BF_WORDS)}')
+        off, width, _sign, count = BF_WORDS[name]
+        values = v if isinstance(v, list) else [v]
+        if len(values) != count or width != 2:
+            raise SystemExit(f'battlefield {name}: {count} word(s) expected, got {v!r}')
+        for k, value in enumerate(values):
+            m.w16(bf + off + 2 * k, num(value) & 0xFFFF)
 
     rows_written = {}
     for i, u in enumerate(units):

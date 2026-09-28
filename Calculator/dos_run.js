@@ -1,18 +1,16 @@
 // --- One click through the DOS engine port ---
 //
 // `dosRunClick` runs the combat from its entry to the click on a translation
-// (`dos_translate.js`): the combat routine's entry, its loader, both preparation passes and the
-// non-input side's turn, as F399 schedules them for this click. The attacker's side is player 0
-// and the human (`g_BD8C`), which is F399's case A: the defender's side gets a non-input turn
-// between the passes and the click is the attacker's first action. Each card's Damage Taken is
-// then applied to its unit, and the records as they stand are the click's state.
+// (`dos_translate.js`): the combat routine's entry, its loader, the preparation passes and any
+// non-input side's turn, as F399 schedules them for this click. Card a's unit is player 0's and
+// `g_BD8C` is 0 (a convention, TASKS F444): with card b's side the strategic defender that is
+// F399's case A, two passes with the defender's non-input turn between them; with card a's side
+// the strategic defender, one pass, and the click is still card a's first action. Each card's
+// Damage Taken is then applied to its unit, and the records as they stand are the click's state.
 //
 // `dosCombatUnitViews` publishes each side at the click for combat resolution: its records'
 // figures, and the attack calls the click makes, ported up to their rolls (`dos_attack.js`).
 
-// The two battle units of a click, by card side: the loader places the attacker's list first
-// and then the units it finds on the square (F399, terms L and S).
-const DOS_CLICK_BATTLE_UNIT = Object.freeze({ a: 0, b: 1 });
 
 function dosRunClick(translation, options = {}) {
   if (!translation || !translation.supported) {
@@ -20,8 +18,15 @@ function dosRunClick(translation, options = {}) {
   }
   const { g, args, click } = translation;
   portTraceBegin(!!options.trace);
-  ovl90_0x6B110(g, args.L, args.S, args.list, args.list.length,
+  const start = ovl90_0x6B110(g, args.L, args.S, args.list, args.list.length,
     args.square.wx, args.square.wy, args.square.wp);
+  if (start.ended !== -1) {
+    portTraceBegin(false);
+    const winner = start.ended === args.L ? 'the attacker\'s' : 'the defender\'s';
+    return { g, click, log: [], traced: false, unsupported: [`Click: the end-of-combat test `
+      + `(0x7B750, called at 131:0x6B3EE) ends the combat, won by ${winner} side, before the first `
+      + 'action, so no click is made'] };
+  }
   // Damage Taken is the damage the unit has at the click: it entered the combat undamaged and
   // received the card's damage during the combat, after the combat-start passes and before the
   // click (CLAUDE.md, *Rulings*). It is applied as regular damage through the engine's own
@@ -29,7 +34,7 @@ function dosRunClick(translation, options = {}) {
   // elimination tail, which is not ported: the unit could not make or receive the click.
   const unsupported = [];
   for (const side of ['a', 'b']) {
-    const idx = DOS_CLICK_BATTLE_UNIT[side];
+    const idx = click.units[side];
     const bu = g.BATTLE_UNIT[idx];
     const damage = translation.clickDamage[side];
     if (damage >= bu.Cur_Figures * bu.hits - bu.front_figure_damage) {       // 131:0x8747E, 0x87518
@@ -45,12 +50,36 @@ function dosRunClick(translation, options = {}) {
         + `${dosBattleDamage(bu)} damage, and its card states ${damage}.`);
     }
   }
-  // The click. Movement is out of scope, so the two units stand where the click's distance puts
-  // them: the attacker at the origin, the defender `distance` squares along x.
-  const attacker = g.BATTLE_UNIT[DOS_CLICK_BATTLE_UNIT.a];
-  const defender = g.BATTLE_UNIT[DOS_CLICK_BATTLE_UNIT.b];
-  putStated(attacker, 'cgx', 0, 'card:ranged attack distance');
-  putStated(defender, 'cgx', click.distance, 'card:ranged attack distance');
+  // The click. Movement is out of scope, so the two units stand where the translation's
+  // conventions put them (`dos_translate.js`): with no city, the attacker at the origin and the
+  // defender `distance` squares along x; in a city, on the squares the cards' City positions name,
+  // unless no pair of such squares exists, when the click is refused (`dosCombatUnitViews`) and
+  // nothing reads a square. Damaged walls are the outer `walls[]` words 2, Wall Crusher's damage
+  // (CLAUDE.md, *Rulings*), which the combat start leaves 1.
+  const attacker = g.BATTLE_UNIT[click.units.a];
+  const defender = g.BATTLE_UNIT[click.units.b];
+  if (!click.squares) {
+    putStated(attacker, 'cgx', 0, 'card:ranged attack distance');
+    putStated(defender, 'cgx', click.distance, 'card:ranged attack distance');
+  } else if (click.squares.a) {
+    for (const side of ['a', 'b']) {
+      const [cgx, cgy] = click.squares[side];
+      const bu = g.BATTLE_UNIT[click.units[side]];
+      putStated(bu, 'cgx', cgx, 'cards:city positions and attack distance');
+      putStated(bu, 'cgy', cgy, 'cards:city positions and attack distance');
+    }
+    putStated(attacker, 'target_cgx', defender.cgx, 'click:the attacker targets the defender');
+    putStated(attacker, 'target_cgy', defender.cgy, 'click:the attacker targets the defender');
+  }
+  if (click.wallsWord === 2) {
+    for (let row = 0; row < 4; row++) {
+      for (let col = 0; col < 4; col++) {
+        if (g.battlefield.walls[dosWallIndex(row, col)] !== WALLS_CELL_UNKNOWN_1) continue;
+        putStated(g.battlefield, 'walls', 2, 'globals:city walls (damaged by Wall Crusher)',
+          dosWallIndex(row, col));
+      }
+    }
+  }
   const log = portTraceLog();
   portTraceBegin(false);
   return { g, click, log, traced: !!options.trace, unsupported };
@@ -154,6 +183,8 @@ function dosStatChains(run, bu, row) {
 //     not asleep and its `ranged_type` is a gaze (131:0x99574..0x9962A); the attacker's melee
 //     (131:0x99934, and 131:0x99715 for First Strike); the defender's melee counterattack
 //     (131:0x9981F); and `BU_CauseFear` in both directions (131:0x996CA, 0x997FB, 0x998D6).
+//     Between the gaze counterattack and the melee it calls `Check_Wall_Of_Fire_Attack` on the
+//     attacker (131:0x99670), which is ported up to its Fireball call.
 //
 // `SpFx` is 1: `BU_AttackTarget`'s one caller pushes `mov ax, 1; push ax` as its last argument
 // (131:0x9AF2E..0x9AF31, ahead of the call at 0x9AF40), so the Cause Fear and the Life Steal
@@ -413,15 +444,19 @@ function dosRangedRefusal(attacker, ranged_attack_check) {
 function dosCombatUnitViews(run) {
   const { g, click } = run;
   const trace = run.traced;
-  const A = DOS_CLICK_BATTLE_UNIT.a;
-  const B = DOS_CLICK_BATTLE_UNIT.b;
+  const A = click.units.a;
+  const B = click.units.b;
   const calls = { a: {}, b: {} };
   const fear = { a: null, b: null };
-  // `BU_AttackTarget` asks `Check_Attack_Ranged` on every click (131:0x992CF) and tests it on a
-  // ranged one alone.
-  const ranged_attack_check = Check_Attack_Ranged(g, A, B);
+  // `BU_AttackTarget` asks `Check_Attack_Ranged` on every click it makes (131:0x992CF) and tests
+  // it on a ranged one alone; a click the positions refuse never reaches it.
+  const ranged_attack_check = click.positionRefusal ? null : Check_Attack_Ranged(g, A, B);
   let refusal = null;
-  if (click.ranged) {
+  let wallOfFire = null;
+  if (click.positionRefusal) {
+    refusal = { test: 'city positions', site: null,
+      message: `Attack refused: ${click.positionRefusal} (CLAUDE.md, *Rulings*: positions).` };
+  } else if (click.ranged) {
     refusal = dosRangedRefusal(g.BATTLE_UNIT[A], ranged_attack_check);
     if (!refusal) calls.a.ranged = dosAttackCall(g, trace, A, B, am_Ranged, BU_PA_OWN_ATTACK);
   } else {
@@ -432,13 +467,14 @@ function dosCombatUnitViews(run) {
         && g.BATTLE_UNIT[B].ranged_type >= RAT_STONING_GAZE) {
       calls.b.shared = dosAttackCall(g, trace, B, A, am_ThrownOrBreath, BU_PA_COUNTERATTACK);
     }
+    wallOfFire = Check_Wall_Of_Fire_Attack(g, A);                  // 131:0x99669..0x99670
     calls.a.melee = dosAttackCall(g, trace, A, B, am_Melee, BU_PA_OWN_ATTACK);
     calls.b.melee = dosAttackCall(g, trace, B, A, am_Melee, BU_PA_COUNTERATTACK);
     fear.a = dosFearCheck(g, trace, A, B);
     fear.b = dosFearCheck(g, trace, B, A);
   }
   const view = side => {
-    const idx = DOS_CLICK_BATTLE_UNIT[side];
+    const idx = click.units[side];
     const bu = g.BATTLE_UNIT[idx];
     const unit = g._UNITS[bu.unit_idx];
     const row = g.unit_types[unit.type];
@@ -475,6 +511,8 @@ function dosCombatUnitViews(run) {
         blackSleep: !!(bu.Combat_Effects & BUE_BLACK_SLEEP),             // 131:0x9975E
         // The attacker's refused click, which makes no attack call (`dosRangedRefusal`).
         refusal: side === 'a' ? refusal : null,
+        // The Fireball call `Check_Wall_Of_Fire_Attack` makes on the attacker, or null.
+        wallOfFire: side === 'a' ? wallOfFire : null,
         // The record combat resolution carries per joint cell, and the port's heals of it.
         record: dosHealRecordOf(bu),
         lifeStealHeal: dosLifeStealHealTable(g, idx, calls[side], !!(bu.Combat_Effects & BUE_HASTE)),
@@ -495,7 +533,7 @@ function dosCombatUnitViews(run) {
 // click handler's test `0x7645F` is reported to refuse.
 function dosClickPathUnsupported(run, views) {
   const { g, click } = run;
-  const A = DOS_CLICK_BATTLE_UNIT.a;
+  const A = click.units.a;
   const reasons = [];
   if (click.ranged) {
     if (click.distance <= 1) {
@@ -507,6 +545,13 @@ function dosClickPathUnsupported(run, views) {
   if (Battle_Unit_Has_Ranged_Attack(g, A) !== 0) {
     reasons.push('Click: a melee click by a unit with a ranged attack. Battle_Unit_Attack '
       + '(0x9AD04), which is not reconstructed, chooses the attack (TASKS F442)');
+  }
+  // A melee click the positions refuse makes no attack call, so nothing below is reached.
+  if (click.positionRefusal) return reasons;
+  if (views.a.dos.wallOfFire) {
+    reasons.push('Click: Wall of Fire burns the attacker, and its Fireball call '
+      + `(${views.a.dos.wallOfFire.site}; Apply_Battle_Unit_Damage_From_Spell and SPELLDAT's `
+      + 'Fireball record) is not ported (TASKS F421, F437)');
   }
   if (views.a.dos.calls.melee.exit === BU_PA_EXIT_FLYING_DEFENDER) {
     reasons.push('Click: a melee click on a flying defender the attacker cannot reach '
