@@ -145,7 +145,7 @@ function dispelEvilReachesRoll(defAbilities, defUnitType) {
 // firing in CoM 1 would be. Scope is per touch key, routed by `TOUCH_KEY_SCOPE_IDS`
 // (`combat_effects.js`); this formula id is its MoM entry.
 // STAT-FORMULA[dispelEvilTouchRider]
-// PROVENANCE[dispelEvilTouchRider]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/combat.c@span:29:a622cfdbc42ac471b8aeb63d
+// PROVENANCE[dispelEvilTouchRider]: VERIFIED versions=mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/combat.c@span:29:a622cfdbc42ac471b8aeb63d
 function dispelEvilFailProb(defRes, defAbilities, defUnitType) {
   if (!dispelEvilReachesRoll(defAbilities, defUnitType)) return 0;
   return fantasticResistKillFailProb(defRes, defAbilities,
@@ -400,7 +400,7 @@ function calcDoomDist(figs, str) {
 // The tests are strictly ordered and mutually exclusive, so one positive record gains exactly
 // one point even if more than one field is positive. A wholly non-positive record is unchanged.
 // STAT-FORMULA[applyDamageSpellAmplifier]
-// PROVENANCE[applyDamageSpellAmplifier]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Spells.DamageSpells.pas@span:10:7409aeb6eaa969da9307bc69 | Reference docs/Caster binary/Combat.AmplifiedDamage.pas@span:26:1f64b59e444155839ce664c8
+// PROVENANCE[applyDamageSpellAmplifier]: VERIFIED versions=com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Spells.DamageSpells.pas@span:10:7409aeb6eaa969da9307bc69 | Reference docs/Caster binary/Combat.AmplifiedDamage.pas@span:26:1f64b59e444155839ce664c8
 function applyDamageSpellAmplifier(damageRecord, amplified) {
   const adjusted = {
     normal: damageRecord.normal,
@@ -438,7 +438,7 @@ function damageSpellConsultsDefense(version, targetAbilities, nonmagic = false) 
 // ordinary attack spill loop: the wounded top figure supplies the first boundary, and every
 // crossed boundary rerolls Defense and reapplies Invulnerability before the remainder continues.
 // STAT-FORMULA[damageSpellResolution]
-// PROVENANCE[damageSpellResolution]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Spells.DamageSpells.pas@span:8:678a9503cf9c8ef4b13b7642 | Reference docs/Caster binary/Spells.DamageSpells.pas@span:23:c169d74794484ec3c2d57202 | Reference docs/Caster binary/Spells.DamageSpells.pas@span:34:6c7e183574c858090c5884e5 | Reference docs/Caster binary/Spells.DamageSpells.pas@span:10:7409aeb6eaa969da9307bc69 | Reference docs/Caster binary/Combat.AmplifiedDamage.pas@span:26:1f64b59e444155839ce664c8
+// PROVENANCE[damageSpellResolution]: VERIFIED versions=mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Spells.DamageSpells.pas@span:8:678a9503cf9c8ef4b13b7642 | Reference docs/Caster binary/Spells.DamageSpells.pas@span:23:c169d74794484ec3c2d57202 | Reference docs/Caster binary/Spells.DamageSpells.pas@span:34:6c7e183574c858090c5884e5 | Reference docs/Caster binary/Spells.DamageSpells.pas@span:10:7409aeb6eaa969da9307bc69 | Reference docs/Caster binary/Combat.AmplifiedDamage.pas@span:26:1f64b59e444155839ce664c8
 function calcDamageSpellDist(targetFigs, atkStr, toHit, defStr, toBlock, hp,
   invulnBonus, minDamageFromHits, topFigHP, version, targetAbilities,
   area = true, nonmagic = false, amplified = false) {
@@ -647,7 +647,7 @@ function rulerOfUnderworldActiveForUnit(abilities, version) {
 // block. So CoM 1's -10pp To Block is real and is Mystic Surge's; an Eldritch Weapon read firing
 // there would double the same engine write under a second name.
 // STAT-FORMULA[eldritchWeaponEligibility]
-// PROVENANCE[eldritchWeaponEligibility]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/unitcalc.c@span:9:aa0a43e91e01a69c33497368
+// PROVENANCE[eldritchWeaponEligibility]: VERIFIED versions=mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/unitcalc.c@span:9:aa0a43e91e01a69c33497368
 function eldritchWeaponActiveForUnit(abilities, version) {
   return combatEffectInVersion('resolution:eldritchWeaponEligibility', version)
     && hasAbil(abilities, 'eldritchWeapon');
@@ -732,7 +732,7 @@ function applyRage(baseAtk, unit, aliveNow) {
 // was established is `Reference docs/MoM binary analysis.md`, *Immolation and Wall of Fire are
 // both Fireball*.
 // STAT-FORMULA[immolationStrength]
-// PROVENANCE[immolationStrength]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/combat.c@span:38:88b87d43f6f27bfce4600ec3 | Reference docs/DOS reconstructed/combat.c@span:9:932433dee123be7e2cfc4a2c | Reference docs/Caster binary/Combat.ApplyAttack.pas@span:6:61977524faa49301ba9b8fa3 | Reference docs/Caster binary/Spells.DamageSpells.pas@span:3:d7f972d281da4e1635757ec7 | TABLE=Reference docs/Script source/CoM2 1.05.11 base/spells.ini@span:3:5caa7f065c55dac1ccd2d5c1 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/spells.ini@span:3:5caa7f065c55dac1ccd2d5c1
+// PROVENANCE[immolationStrength]: VERIFIED versions=mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/combat.c@span:38:88b87d43f6f27bfce4600ec3 | Reference docs/DOS reconstructed/combat.c@span:9:932433dee123be7e2cfc4a2c | Reference docs/Caster binary/Combat.ApplyAttack.pas@span:6:61977524faa49301ba9b8fa3 | Reference docs/Caster binary/Spells.DamageSpells.pas@span:3:d7f972d281da4e1635757ec7 | TABLE=Reference docs/Script source/CoM2 1.05.11 base/spells.ini@span:3:5caa7f065c55dac1ccd2d5c1 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/spells.ini@span:3:5caa7f065c55dac1ccd2d5c1
 function immolationStr(version, chaosConjunction = false) {
   const modern = isModernVersion(version);
   const base = isCoMPlusVersion(version) ? 10 : 4;
@@ -770,7 +770,7 @@ function immolationFiresInPhase(version, phase) {
 // *Immolation and Wall of Fire are both Fireball*; `Reference docs/CoM2 data tables.md`,
 // *Wall of Fire*.
 // STAT-FORMULA[wallOfFireStrength]
-// PROVENANCE[wallOfFireStrength]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/combat.c@span:7:ff40688656520f07bf1f3557 | Reference docs/DOS reconstructed/combat.c@span:9:932433dee123be7e2cfc4a2c | Reference docs/DOS reconstructed/spelldat.c@span:30:33d3c975302b2b73b0595bca | TABLE=Reference docs/Script source/CoM2 1.05.11 base/SPELLS.INI@span:12:85344419a06ccdd501b45c67 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/SPELLS.INI@span:17:760d893e17440a46164523c2
+// PROVENANCE[wallOfFireStrength]: VERIFIED versions=mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/combat.c@span:7:ff40688656520f07bf1f3557 | Reference docs/DOS reconstructed/combat.c@span:9:932433dee123be7e2cfc4a2c | Reference docs/DOS reconstructed/spelldat.c@span:30:33d3c975302b2b73b0595bca | TABLE=Reference docs/Script source/CoM2 1.05.11 base/SPELLS.INI@span:12:85344419a06ccdd501b45c67 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/SPELLS.INI@span:17:760d893e17440a46164523c2
 function wallOfFireStr(version) {
   if (isWarlordVersion(version)) return 12;
   if (isCoMPlusVersion(version)) return 10;
@@ -779,14 +779,14 @@ function wallOfFireStr(version) {
 
 // Wall of Fire To Hit: standard 30% spell To Hit, except Warlord raises it to 60%.
 // STAT-FORMULA[wallOfFireToHit]
-// PROVENANCE[wallOfFireToHit]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=TABLE=Reference docs/Script source/CoM2 1.05.11 base/SPELLS.INI@span:12:85344419a06ccdd501b45c67 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/SPELLS.INI@span:17:760d893e17440a46164523c2
+// PROVENANCE[wallOfFireToHit]: VERIFIED versions=mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=TABLE=Reference docs/Script source/CoM2 1.05.11 base/SPELLS.INI@span:12:85344419a06ccdd501b45c67 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/SPELLS.INI@span:17:760d893e17440a46164523c2
 function wallOfFireToHit(version) {
   return isWarlordVersion(version) ? 0.6 : 0.3;
 }
 
 // Warlord removes Wall of Fire's Area flag, selecting one ordinary spill-capable attack.
 // STAT-FORMULA[wallOfFireAreaShape]
-// PROVENANCE[wallOfFireAreaShape]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=TABLE=Reference docs/Script source/CoM2 1.05.11 base/SPELLS.INI@span:12:85344419a06ccdd501b45c67 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/SPELLS.INI@span:17:760d893e17440a46164523c2
+// PROVENANCE[wallOfFireAreaShape]: VERIFIED versions=mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=TABLE=Reference docs/Script source/CoM2 1.05.11 base/SPELLS.INI@span:12:85344419a06ccdd501b45c67 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/SPELLS.INI@span:17:760d893e17440a46164523c2
 function wallOfFireSingleFigure(version) {
   return isWarlordVersion(version);
 }

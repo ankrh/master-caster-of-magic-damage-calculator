@@ -13,6 +13,13 @@
 // the adjacent calculator implementation with the source. Reviewers compare that implementation
 // with the cited passage; preset fixtures check the behavior their cases cover. Code changes do
 // not invalidate a source binding merely because the implementation text changed.
+//
+// `versions=` states calculator use: the versions whose calculator path runs the annotated code
+// and uses what it produces (user, 2026-09-28). A version whose path reaches the code only to be
+// turned away by a version test does not count. Source applicability is not stated here; the
+// reconstructions' per-build annotations state it. A version whose click the engine port does
+// not yet run (no `dosSupportTable`, `dos_translate.js`) counts by the reader it had before the
+// cutover, which is still in these sources, so its names stay until its port retires that reader.
 
 const fs = require('fs');
 const path = require('path');

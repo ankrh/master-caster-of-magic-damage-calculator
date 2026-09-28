@@ -318,41 +318,41 @@ function effectiveDefense(target, version, attack, trace = null) {
 // consumer left it out of the value that consumer hands on, and `Combat_Resistance_Check`
 // returns `roll - resistance` — the margin Life Steal spends as drain (F104).
 const DOS_RESISTANCE_WRITES = {
-  // PROVENANCE[dosEffectiveResistance:base]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:14:bfc0a231fc99e42b7d605b4e
+  // PROVENANCE[dosEffectiveResistance:base]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:14:bfc0a231fc99e42b7d605b4e
   base: attackSpecificStep('dosEffectiveResistance:base', ['effectiveResistance'],
     u => { u.effectiveResistance = u.res; }),
-  // PROVENANCE[dosEffectiveResistance:charmed]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:10:74ef0dc0feb25f1dee8657e4
+  // PROVENANCE[dosEffectiveResistance:charmed]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:10:74ef0dc0feb25f1dee8657e4
   charmed: attackSpecificStep('dosEffectiveResistance:charmed', ['effectiveResistance'],
     u => { u.effectiveResistance += 30; },
     u => (u.isHero || u.unitType === 'hero') && hasAbil(u.abilities, 'charmed')),
-  // PROVENANCE[dosEffectiveResistance:magicImmunity]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:4:1a301c9fa03a6936a7e8bf35
+  // PROVENANCE[dosEffectiveResistance:magicImmunity]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:4:1a301c9fa03a6936a7e8bf35
   magicImmunity: attackSpecificStep('dosEffectiveResistance:magicImmunity', ['effectiveResistance'],
     u => { u.effectiveResistance += 30; },
     (u, ctx) => ctx.realm !== null && hasAbil(u.abilities, 'magicImmunity')),
   // CoM 1 keeps this write but repurposes the `UE_RIGHTEOUSNESS` bit as Shadow Attack, an
   // enchantment the calculator has no control for, so the step is absent from that engine's
   // list below rather than predicated on a name it no longer means there.
-  // PROVENANCE[dosEffectiveResistance:righteousness]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/combat.c@span:6:4a90488718a822fc09095678
+  // PROVENANCE[dosEffectiveResistance:righteousness]: VERIFIED versions=mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/combat.c@span:6:4a90488718a822fc09095678
   righteousness: attackSpecificStep('dosEffectiveResistance:righteousness', ['effectiveResistance'],
     u => { u.effectiveResistance += 30; },
     (u, ctx) => (ctx.realm === 'chaos' || ctx.realm === 'death')
       && hasAbil(u.abilities, 'righteousness')),
   // MoM's branch skips Resist Elements after Elemental Armor; CoM 1 removes the
   // Armor write entirely, leaving its Nature-only Resist Elements test.
-  // PROVENANCE[dosEffectiveResistance:elementalArmor]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/combat.c@span:22:123b893c305519061ccb5408
+  // PROVENANCE[dosEffectiveResistance:elementalArmor]: VERIFIED versions=mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/combat.c@span:22:123b893c305519061ccb5408
   elementalArmor: attackSpecificStep('dosEffectiveResistance:elementalArmor', ['effectiveResistance'],
     u => { u.effectiveResistance += 10; },
     (u, ctx) => ctx.elementalRealms.includes(ctx.realm) && hasElementalArmorEffect(u.abilities)),
-  // PROVENANCE[dosEffectiveResistance:resistElements]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:22:123b893c305519061ccb5408
+  // PROVENANCE[dosEffectiveResistance:resistElements]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:22:123b893c305519061ccb5408
   resistElements: attackSpecificStep('dosEffectiveResistance:resistElements', ['effectiveResistance'],
     (u, ctx) => { u.effectiveResistance += ctx.resistElementsBonus; },
     (u, ctx) => ctx.elementalRealms.includes(ctx.realm) && hasResistElementsEffect(u.abilities)
       && (!ctx.elementalExclusive || !hasElementalArmorEffect(u.abilities))),
-  // PROVENANCE[dosEffectiveResistance:bless]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:11:f46c042d7316f5bcefb5255e
+  // PROVENANCE[dosEffectiveResistance:bless]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:11:f46c042d7316f5bcefb5255e
   bless: attackSpecificStep('dosEffectiveResistance:bless', ['effectiveResistance'],
     (u, ctx) => { u.effectiveResistance += ctx.blessBonus; },
     (u, ctx) => (ctx.realm === 'chaos' || ctx.realm === 'death') && hasAbil(u.abilities, 'bless')),
-  // PROVENANCE[dosEffectiveResistance:resistMagic]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:9:59769ac406c13cba485cb093
+  // PROVENANCE[dosEffectiveResistance:resistMagic]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:9:59769ac406c13cba485cb093
   resistMagic: attackSpecificStep('dosEffectiveResistance:resistMagic', ['effectiveResistance'],
     u => { u.effectiveResistance += 5; },
     (u, ctx) => ctx.realm !== null && hasAbil(u.abilities, 'resistMagic')),
@@ -528,40 +528,40 @@ const MODERN_GAZE_KILL_RESISTANCE_STEPS = [
 // `BU_ProcessAttack` runs the same six touch riders in the same order, each with its own
 // `Combat_Resistance_Check`. The realms match Caster.exe rider for rider.
 const DOS_TOUCH_RIDER_RESISTANCE_STEPS = [
-  // PROVENANCE[dosTouchRiderResistance:lifeRider]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:24:8ab477152e0455ef995958b5 | Reference docs/DOS reconstructed/combat.c@span:36:bdb2231ea72390a1c3155fd2
+  // PROVENANCE[dosTouchRiderResistance:lifeRider]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:24:8ab477152e0455ef995958b5 | Reference docs/DOS reconstructed/combat.c@span:36:bdb2231ea72390a1c3155fd2
   attackSpecificStep('dosTouchRiderResistance:lifeRider', ['lifeRiderRes'],
     (u, ctx) => { riderResistanceQuery(u, ctx, 'lifeRiderRes', 'life'); },
     (u, ctx) => ctx.fires && (ctx.values.exorcise != null || !!ctx.values.dispelEvil)),
-  // PROVENANCE[dosTouchRiderResistance:stoningTouch]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:18:be3dda0220c030afd07c091e
+  // PROVENANCE[dosTouchRiderResistance:stoningTouch]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:18:be3dda0220c030afd07c091e
   attackSpecificStep('dosTouchRiderResistance:stoningTouch', ['stoningTouchRes'],
     (u, ctx) => { riderResistanceQuery(u, ctx, 'stoningTouchRes', 'nature'); },
     (u, ctx) => ctx.fires && ctx.values.stoningTouch != null),
-  // PROVENANCE[dosTouchRiderResistance:deathTouch]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:17:9a6dea6299656c757d809d2c
+  // PROVENANCE[dosTouchRiderResistance:deathTouch]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:17:9a6dea6299656c757d809d2c
   attackSpecificStep('dosTouchRiderResistance:deathTouch', ['deathTouchRes'],
     (u, ctx) => { riderResistanceQuery(u, ctx, 'deathTouchRes', 'death'); },
     (u, ctx) => ctx.fires && ctx.values.deathTouch != null),
-  // PROVENANCE[dosTouchRiderResistance:lifeSteal]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:23:898b6c294e889a5630a37458
+  // PROVENANCE[dosTouchRiderResistance:lifeSteal]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:23:898b6c294e889a5630a37458
   attackSpecificStep('dosTouchRiderResistance:lifeSteal', ['lifeStealRes'],
     (u, ctx) => { riderResistanceQuery(u, ctx, 'lifeStealRes', 'death'); },
     (u, ctx) => ctx.fires && ctx.values.lifeSteal != null),
   // The Chaos query is live in all three DOS builds even though no DOS rider consumes it today:
   // `destructionFailProb` answers 0 outside `com2_`, but the realm the roll is made in is a
   // property of the rider, not of the engine that happens to run it.
-  // PROVENANCE[dosTouchRiderResistance:destruction]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:7:2b8acc05c0fab09086d1bea7
+  // PROVENANCE[dosTouchRiderResistance:destruction]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:7:2b8acc05c0fab09086d1bea7
   attackSpecificStep('dosTouchRiderResistance:destruction', ['destructionRes'],
     (u, ctx) => { riderResistanceQuery(u, ctx, 'destructionRes', 'chaos'); },
     (u, ctx) => ctx.fires && ctx.values.destruction != null),
   // MoM and CP push realm 0; CoM 1 pushes -1 for both realm and modifier. Neither is a named
   // realm, and `dosEffectiveResistance` gates its realm-conditional terms on `realm !== null`
   // and on membership of `elementalRealms`, so both builds reduce to the same realm-less query.
-  // PROVENANCE[dosTouchRiderResistance:poison]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:24:8533b165e73266ae95fc8853
+  // PROVENANCE[dosTouchRiderResistance:poison]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:24:8533b165e73266ae95fc8853
   attackSpecificStep('dosTouchRiderResistance:poison', ['poisonRes'],
     (u, ctx) => { riderResistanceQuery(u, ctx, 'poisonRes', null); },
     (u, ctx) => ctx.fires && (ctx.values.poison || 0) > 0),
 ];
 
 const DOS_FEAR_RIDER_RESISTANCE_STEPS = [
-  // PROVENANCE[dosFearRiderResistance:fear]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:19:2227bee04b83947e54cfe777
+  // PROVENANCE[dosFearRiderResistance:fear]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:19:2227bee04b83947e54cfe777
   attackSpecificStep('dosFearRiderResistance:fear', ['fearRes'],
     (u, ctx) => { riderResistanceQuery(u, ctx, 'fearRes', 'death'); },
     (u, ctx) => !!ctx.values.fear),
@@ -573,11 +573,11 @@ const DOS_FEAR_RIDER_RESISTANCE_STEPS = [
 // riders on it; what does ride a DOS gaze is the touch group, because `BU_ProcessAttack` merges
 // its ranged flag record into every non-melee call.
 const DOS_GAZE_KILL_RESISTANCE_STEPS = [
-  // PROVENANCE[dosGazeKillResistance:stoningGaze]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:23:ba289a70c76622d0c1837f6e
+  // PROVENANCE[dosGazeKillResistance:stoningGaze]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:23:ba289a70c76622d0c1837f6e
   attackSpecificStep('dosGazeKillResistance:stoningGaze', ['stoningGazeRes'],
     (u, ctx) => { riderResistanceQuery(u, ctx, 'stoningGazeRes', 'nature'); },
     (u, ctx) => !!ctx.values.stoningGaze),
-  // PROVENANCE[dosGazeKillResistance:deathGaze]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:23:b67032bc1211a705e54c6871
+  // PROVENANCE[dosGazeKillResistance:deathGaze]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:23:b67032bc1211a705e54c6871
   attackSpecificStep('dosGazeKillResistance:deathGaze', ['deathGazeRes'],
     (u, ctx) => { riderResistanceQuery(u, ctx, 'deathGazeRes', 'death'); },
     (u, ctx) => !!ctx.values.deathGaze),
@@ -758,7 +758,7 @@ const DOS_DEFENSE_WEAPON_IMMUNITY = 'weapon';
 const DOS_DEFENSE_FULL = 'full';
 
 const DOS_DEFENSE_WRITES = {
-  // PROVENANCE[dosEffectiveDefense:base]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:26:23dc90c22f1178554f615524
+  // PROVENANCE[dosEffectiveDefense:base]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:26:23dc90c22f1178554f615524
   base: attackSpecificStep('dosEffectiveDefense:base', ['effectiveDefense', 'defenseSpecial'],
     (u, ctx) => {
       // F311: the record already carries Vertigo's `defense--` from the recalculation, so the
@@ -767,58 +767,58 @@ const DOS_DEFENSE_WRITES = {
       u.effectiveDefense = Math.max(0, u.def);
       u.defenseSpecial = DOS_DEFENSE_NONE;
     }, null),
-  // PROVENANCE[dosEffectiveDefense:illusion]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:8:07e4721467f2127b94284e57
+  // PROVENANCE[dosEffectiveDefense:illusion]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:8:07e4721467f2127b94284e57
   illusion: attackSpecificStep('dosEffectiveDefense:illusion', ['effectiveDefense'],
     u => { u.effectiveDefense = 0; return HALT; },
     (u, ctx) => ctx.illusion && !hasAbil(u.abilities, 'illusionImmunity')),
-  // PROVENANCE[dosEffectiveDefense:largeShield]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:10:4e3701cd2480a40282ff12df
+  // PROVENANCE[dosEffectiveDefense:largeShield]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:10:4e3701cd2480a40282ff12df
   largeShield: attackSpecificStep('dosEffectiveDefense:largeShield', ['effectiveDefense'],
     (u, ctx) => { u.effectiveDefense += ctx.largeShieldBonus; },
     (u, ctx) => ctx.isRanged && hasAbil(u.abilities, 'largeShield')),
   // The blanket marker: any immunity bit the attack's `ranged_type` sets that the target also
   // carries. Missile and Fire are the two the mask builder derives from the type; Magic is
   // tested directly by the separate step below, which is how a gaze reaches it at all.
-  // PROVENANCE[dosEffectiveDefense:immunityMask]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:4:7631b0118223ca1089ef4ce6 | Reference docs/DOS reconstructed/combat.c@span:3:88dfe5adc853afc5bfed6290 | Reference docs/DOS reconstructed/combat.c@span:25:658b857bd14f23f9608834be
+  // PROVENANCE[dosEffectiveDefense:immunityMask]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:4:7631b0118223ca1089ef4ce6 | Reference docs/DOS reconstructed/combat.c@span:3:88dfe5adc853afc5bfed6290 | Reference docs/DOS reconstructed/combat.c@span:25:658b857bd14f23f9608834be
   immunityMask: attackSpecificStep('dosEffectiveDefense:immunityMask', ['defenseSpecial'],
     u => { u.defenseSpecial = DOS_DEFENSE_FULL; },
     (u, ctx) => ctx.isRanged
       && ((ctx.missileAttack && hasAbil(u.abilities, 'missileImmunity'))
         || (ctx.fireAttack && hasAbil(u.abilities, 'fireImmunity')))),
-  // PROVENANCE[dosEffectiveDefense:weaponImmunityMark]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:25:3a05783701e4dc0bb3997f01 | Reference docs/DOS reconstructed/combat.c@span:25:658b857bd14f23f9608834be
+  // PROVENANCE[dosEffectiveDefense:weaponImmunityMark]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:25:3a05783701e4dc0bb3997f01 | Reference docs/DOS reconstructed/combat.c@span:25:658b857bd14f23f9608834be
   weaponImmunityMark: attackSpecificStep('dosEffectiveDefense:weaponImmunityMark', ['defenseSpecial'],
     u => { u.defenseSpecial = DOS_DEFENSE_WEAPON_IMMUNITY; },
     (u, ctx) => ctx.weaponImmunityEligible),
-  // PROVENANCE[dosEffectiveDefense:magicImmunity]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:17:221933391440a882151de1b1
+  // PROVENANCE[dosEffectiveDefense:magicImmunity]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:17:221933391440a882151de1b1
   magicImmunity: attackSpecificStep('dosEffectiveDefense:magicImmunity', ['defenseSpecial'],
     u => { u.defenseSpecial = DOS_DEFENSE_FULL; },
     (u, ctx) => ctx.magicImmunityEligible && hasAbil(u.abilities, 'magicImmunity')),
-  // PROVENANCE[dosEffectiveDefense:bless]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:14:4528b739bd15b90fdb0a0e12
+  // PROVENANCE[dosEffectiveDefense:bless]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:14:4528b739bd15b90fdb0a0e12
   bless: attackSpecificStep('dosEffectiveDefense:bless', ['effectiveDefense'],
     (u, ctx) => { u.effectiveDefense += ctx.blessBonus; },
     (u, ctx) => ctx.blessEligible && hasAbil(u.abilities, 'bless')),
   // CoM 1 replaces this whole block with an 87-byte NOP field (com1:0x9A6DC..0x9A732) and
   // repurposes the `UE_RIGHTEOUSNESS` bit itself as Shadow Attack, so the step is absent from
   // that engine's list below rather than gated per channel.
-  // PROVENANCE[dosEffectiveDefense:righteousness]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/combat.c@span:10:2df0843fd3eb1f405c9e8ae1 | Reference docs/DOS reconstructed/combat.c@span:8:f4335c268696632fbce82e14
+  // PROVENANCE[dosEffectiveDefense:righteousness]: VERIFIED versions=mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/combat.c@span:10:2df0843fd3eb1f405c9e8ae1 | Reference docs/DOS reconstructed/combat.c@span:8:f4335c268696632fbce82e14
   righteousness: attackSpecificStep('dosEffectiveDefense:righteousness', ['defenseSpecial'],
     u => { u.defenseSpecial = DOS_DEFENSE_FULL; },
     (u, ctx) => ctx.righteousnessEligible && hasAbil(u.abilities, 'righteousness')),
   // MoM's jump at 0x9A753 skips Resist Elements when Armor fired. CoM 1
   // replaces that jump with NOPs, so the same two writes become independent.
-  // PROVENANCE[dosEffectiveDefense:elementalArmor]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:30:e380abdb3ebd4d88ec0a42a5
+  // PROVENANCE[dosEffectiveDefense:elementalArmor]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:30:e380abdb3ebd4d88ec0a42a5
   elementalArmor: attackSpecificStep('dosEffectiveDefense:elementalArmor', ['effectiveDefense'],
     (u, ctx) => { u.effectiveDefense += ctx.elementalArmorBonus; },
     (u, ctx) => ctx.elementalEligible && hasElementalArmorEffect(u.abilities)),
-  // PROVENANCE[dosEffectiveDefense:resistElements]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:30:e380abdb3ebd4d88ec0a42a5
+  // PROVENANCE[dosEffectiveDefense:resistElements]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:30:e380abdb3ebd4d88ec0a42a5
   resistElements: attackSpecificStep('dosEffectiveDefense:resistElements', ['effectiveDefense'],
     (u, ctx) => { u.effectiveDefense += ctx.resistElementsBonus; },
     (u, ctx) => ctx.elementalEligible && hasResistElementsEffect(u.abilities)
       && (!ctx.elementalExclusive || !hasElementalArmorEffect(u.abilities))),
-  // PROVENANCE[dosEffectiveDefense:armorPiercing]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:7:654e34cd21930e64d987422a
+  // PROVENANCE[dosEffectiveDefense:armorPiercing]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:7:654e34cd21930e64d987422a
   armorPiercing: attackSpecificStep('dosEffectiveDefense:armorPiercing', ['effectiveDefense'],
     u => { u.effectiveDefense = Math.trunc(u.effectiveDefense / 2); },
     (u, ctx) => ctx.armorPiercing),
-  // PROVENANCE[dosEffectiveDefense:weaponImmunityFloor]: VERIFIED versions=mom_1.31,mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/combat.c@span:9:091e1f3c04458619a8eb1828
+  // PROVENANCE[dosEffectiveDefense:weaponImmunityFloor]: VERIFIED versions=mom_cp_1.60.00; sources=Reference docs/DOS reconstructed/combat.c@span:9:091e1f3c04458619a8eb1828
   weaponImmunityFloor: attackSpecificStep('dosEffectiveDefense:weaponImmunityFloor', ['effectiveDefense'],
     u => { u.effectiveDefense = Math.max(u.effectiveDefense, 10); },
     u => u.defenseSpecial === DOS_DEFENSE_WEAPON_IMMUNITY),
@@ -826,7 +826,7 @@ const DOS_DEFENSE_WRITES = {
   weaponImmunityBonus: attackSpecificStep('dosEffectiveDefense:weaponImmunityBonus', ['effectiveDefense'],
     u => { u.effectiveDefense += 8; },
     u => u.defenseSpecial === DOS_DEFENSE_WEAPON_IMMUNITY),
-  // PROVENANCE[dosEffectiveDefense:defenseSpecial]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:7:3ca39d47d348cb2363d68c06
+  // PROVENANCE[dosEffectiveDefense:defenseSpecial]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:7:3ca39d47d348cb2363d68c06
   defenseSpecial: attackSpecificStep('dosEffectiveDefense:defenseSpecial', ['effectiveDefense'],
     (u, ctx) => { u.effectiveDefense = ctx.defenseSpecialValue; },
     u => u.defenseSpecial === DOS_DEFENSE_FULL),
@@ -1031,7 +1031,7 @@ function dosDefenseForAttack(target, attacker, version, attackType,
 //   target: defender unit (provides def, abilities, cityWallBonus, weapon, unitType)
 //   attacker: attacking unit (provides weapon, unitType, rangedType, thrownType, abilities, generic)
 // Returns: { vsMelee, vsRanged, vsThrown, vsGaze, vsImmolation }
-// PROVENANCE[dosEffectiveDefenseProfile]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:39:60864cf70ade0b4f0a7ba295 | Reference docs/DOS reconstructed/combat.c@span:22:e75af0ad84433181ba29fac1 | Reference docs/DOS reconstructed/combat.c@span:39:87871cadde938ca420e0159a
+// PROVENANCE[dosEffectiveDefenseProfile]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:39:60864cf70ade0b4f0a7ba295 | Reference docs/DOS reconstructed/combat.c@span:22:e75af0ad84433181ba29fac1 | Reference docs/DOS reconstructed/combat.c@span:39:87871cadde938ca420e0159a
 // STAT-FORMULA[dosEffectiveDefenseProfile]
 // `chains`, when supplied, is filled with the hover chain each of the five sequences produced,
 // under the same key as its value.

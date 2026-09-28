@@ -119,9 +119,10 @@ const STEP_VERSION_SCOPES = Object.freeze({
 
 // --- Resolution-time reads (F130) ---
 //
-// An effect implemented purely in combat resolution has no step, so its version scope lives
-// here, keyed `resolution:<id>` where `<id>` is the formula id whose `PROVENANCE versions=`
-// backs it. The DOS engines repurpose enchantment bits between builds, so one bit is two named
+// An effect implemented purely in combat resolution has no step, so its version scope (the
+// versions whose engine has the effect) lives here, keyed `resolution:<id>` where `<id>` is the
+// formula id whose `PROVENANCE` cites it. That entry's `versions=` states calculator use, which
+// can be narrower (`tools/provenance_audit.js`). The DOS engines repurpose enchantment bits between builds, so one bit is two named
 // effects: `0x00200000` guards Eldritch Weapon in both MoM builds and Mystic Surge in CoM 1;
 // `0x00000004` is Berserk in MoM and Blood Lust in CoM 1
 // (`Reference docs/DOS reconstructed/R6.1a.evidence.md`, guard-mask table).
@@ -141,7 +142,7 @@ function combatEffectInVersion(id, version) {
   const scope = COMBAT_VERSION_SCOPES[id];
   if (!scope) {
     throw new Error(`combatEffectInVersion: '${id}' has no COMBAT_VERSION_SCOPES entry. `
-      + 'Add it with the versions its PROVENANCE names.');
+      + 'Add it with the versions whose engine has the effect.');
   }
   if (!version) {
     throw new Error(`combatEffectInVersion: '${id}' needs a version; got ${JSON.stringify(version)}.`);
