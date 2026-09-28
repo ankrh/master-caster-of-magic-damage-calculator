@@ -339,7 +339,7 @@ unit filters iterate `_UNITS[].type`.
 - **Grouping departs from where the engine keeps the fact:**
   - side slots on the unit card: Prayer, High Prayer, Black Prayer, Metal Fires, Blur. This is equivalent with one unit per side
   - wizard facts on the card: Holy Arms, Charm of Life. The contract counts these as conditions of the owning wizard
-  - a both-sides global on the card: Eternal Night. F379 moves it
+  - a both-sides global on the card: Eternal Night. F379 folds it into the Darkness global
   - a persistent mutation among the template abilities: undead
   - side maxima on the card: the two Received controls
 

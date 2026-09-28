@@ -147,7 +147,8 @@ Where the calculator cannot know what happened before the click, these rulings d
   side and names the test that refused it.
 - Each card states where its unit stands: outside the city, on one of the twelve wall squares of
   the city's 4x4, or on one of its four inner squares. The two units stand on squares of those
-  kinds at the click's distance; which squares is not in scope. A combination no two such
+  kinds at the click's distance, on a pair on which the engine lets the click be made wherever
+  such a pair exists; which pair beyond that is not in scope. A combination no two such
   squares allow, such as a melee attack between a square outside and an inner square, is a
   refused click: it deals no damage to either side and names why.
 - A city wall segment the engine marks damaged (MoM 1.31 `walls[]` value 2) was damaged by Wall

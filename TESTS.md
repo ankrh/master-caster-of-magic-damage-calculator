@@ -120,6 +120,9 @@ anchor stays runnable.
   page and Node build from each fixture, field by field, and carries the page's own preset harness
   over the derived control-path sample (`tools/preset_control_path_sample.js`, which derives the
   sample rather than listing it and halts if the vocabulary goes uncovered).
+  A fixture the engine port does not execute is pending, as in entry 1: the page renders no
+  moments for it, and the gate checks that it renders moments for exactly the fixtures
+  `portResolveCards` executes in Node, and compares those.
 - What no suite can fail: a wrong rule inside `Calculator/card_state.js`, which both realms run and
   which moves both equally. The fixtures' authored means are the authority; no suite is.
 
