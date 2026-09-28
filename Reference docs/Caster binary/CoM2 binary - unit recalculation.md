@@ -1,6 +1,6 @@
 # CoM2 / Warlord binary analysis — unit recalculation
 
-The five-region calculated-unit pipeline, its two script hooks, field identities, aura processing, and the calculator transform audit.
+The five-region calculated-unit pipeline, its two script hooks, field identities, and aura processing.
 
 Addresses refer to the pinned `Caster.exe` build. See the [analysis index](./CoM2%20binary%20analysis.md) for binary identity, method, and the subsystem map.
 
@@ -490,12 +490,6 @@ for non-negative stats the two agree, so this is a code difference and not a beh
 And **Shatter opens by reading the melee penalty word and adding current melee** (+0xBF94–+0xBFC1),
 reconstructing the pre-Warp value — which only makes sense if Warp has already run, independently
 corroborating the ordering established from the enchantment table.
-
-**All three Warps match the calculator's Warp steps exactly for CoM2/Warlord**: melee `/2`
-plus `rtb /2` (the calculator's `rtb` carries ranged, thrown and breath in one slot), defense
-`/3`, resistance `= 0`, gaze untouched. The magnitudes need no change. **The position does**;
-the downstream consequences are recorded below in *Associating a block with its enchantment* and
-*Calculator sequential-transform audit*.
 
 Two practical notes for anyone extending this. **2,634 of the routine's 2,740 direct calls are
 Delphi `@System@@BoundErr` / `@System@@IntOver` range-check stubs** — only ~106 are real, so the
@@ -1361,89 +1355,3 @@ outside those blocks — chiefly inside the item loop — remain unassigned. The
 order, and while its monotonic sequence reads as a coherent pipeline, each block's complete
 incoming control flow has not been traced. That matters most for
 the claim that level and weapon bonuses land in `c`. Region `e` and the three aura-table helpers have complete source-shaped coverage.
-
-## Calculator sequential-transform audit (2026-07-30)
-
-This section compares every calculator-relevant write identified above with the calculator's
-ordered lists as of 2026-07-30. It is a **calculator audit**, not new binary
-research: the engine positions and effects remain owned by the per-region sections above. The
-audit reached the end of this document, including both resolution-time sequences.
-
-The broad spine is represented correctly:
-
-```
-base -> a -> b -> c -> d -> e
-                         clamp -> aura pass -> Supreme Light
-
-GetEffectiveResistance / EffectiveDefense: separate per-attack scratch sequences after e
-```
-
-The three Warps followed by Shatter, Tactician after them, Colossal Strength before the
-post-magic Outlander effects, Blaze of Glory -> Beat of Swiftness -> Hierophany, and the two
-resolution-time routines all occupy the right relative positions. The requirement that every stat
-write be its own ordered step (the old derivation's rule) was not yet met.
-
-### Confirmed list omissions and wrong positions
-
-| Effect | Engine position/effect | Calculator state on 2026-07-30 | Consequence |
-|---|---|---|---|
-| Destiny, Chaos Channels Breath, Focus Magic conversion, Vampirism, Shadow Strike | `a`/`c`/`d`, at the exact sites above | Strength and type are still mutated in the pre-sequence `calcBase*` chain | The sequence cannot reproduce which transformations see Warp, Colossal Strength or Destiny; the single `rtb` projection named here as the common blocker is F80, with the surviving pre-sequence type flips under F81–F83 (F12 closed the ordered-transform half) |
-| Upgraded Explosive | `UnitCalcPre.CAS!NOMAGITEKENGINE!+6..+18 "IF (SPELLSTATE(W,STExplosive)<>2) THEN { GOTO" "}"`, before Ballistics, Xenopsychology, Radio and every later combat-global/city block in `b` | `upgradedExplosive:fireBreath` is the last `b` step | Later Fire Breath additions such as True Light and Lucky Star can be doubled although the script adds them after the doubling |
-| Misfortune (the landed result exposed as Mislead) | Aura type 10 in `e`, after `UnitCalc` and the initial clamps | `mislead`/`mislead:ranged` are in `c`, before Holy Armor, Warp and all of `d` | Warp can reduce its penalty, and Blaze of Glory can consume its Defense penalty; neither happens in the engine |
-| Holy Armor | `c` +0x07407, after the earlier unit-enchantment blocks but before the global-enchantment and combat-global blocks | Inserted after the whole `abilByPhase.c` spread | Its `Defense > 5` read incorrectly sees later effects including High Prayer, Survival Instinct, Inner Power, Black Prayer and Mind Storm |
-
-**Exact defence writers on each side of Holy Armor's threshold** (the fix criterion for F15). The
-branch at +0x07439 reads live `defense`. Already run: the item loop's `IPDefense1..6`, Plate Mail
-and Chain Mail, Heavenly Light +1, Discipline +1/+2, CC Armor +3, Animated +1, Mystic Surge +2,
-Iron Skin +5, Land Link +2. **Not** yet run: Orihalcon, Holy Weapon, every global enchantment
-(Survival Instinct +1), the node aura +2, Bad/Good Moon, Nature Conjunction +2, every combat
-global (High Prayer +2, Breakthrough, Black Prayer −1), Entangle, and the whole curse tail
-including Warp Defense `div 3`. Any member of the second list placed before Holy Armor flips the
-branch; none of them may be.
-| Warlord Vampirism | `d` `UnitCalc.CAS!NOCOLOSSALSTRENGTH!+2..+15 ", unit becomes undead and gain bloodsuck and create undead :" "IF ((GetStat(U,SLightningBreath,0))>0) THEN { SETSTAT(U,SLightningBreath,0,1); }"`, after Colossal Strength: add integer part of `(Thrown/2) + ((Fire Breath + Lightning Breath)/2)`, then reduce each present source channel to 1 | Runs before the sequence and uses `source strength - 1` | Both position and magnitude disagree with the executable script |
-| Warlord combat-cast Flame Blade's Fire Breath point | `d` `UnitCalc.CAS!NOTZEAL!+7..+10 ": Combat cast Flame Blade now nolonger buff rock type range attack but give fire breath+1 :" "}"`, before Colossal Strength | Folded into the region-`c` Flame Blade secondary-attack term | Warp can halve the point even though Warlord adds it after Warp |
-
-The `abilByPhase.b`, `.c` and `.d` spreads also do not preserve the mapped source order in
-general. Most displaced neighbours are additive and commute today, but the list is not
-isomorphic to `UnitCalcPre.CAS`, the region-`c` address map or `UnitCalc.CAS`, and the scaling
-cases above prove that this is not only a trace-display concern. Rust is one concrete atomicity
-violation: its melee and ranged writes are emitted by separate steps with other work allowed
-between them, although `UnitCalc.CAS!NOTCITY!+10..+22 "unit loses 1/2 of melee/physical range/thrown strength :" "!NOTRUST!"` is one effect block.
-
-### To-Hit/To-Block writes use the derivation sequence
-
-The calculator's ordered record now carries the common and channel-specific To Hit writes plus
-To Block through the source-shaped steps. Modern region `e` first clamps common To Hit, then
-normalizes each common-plus-channel sum. Modern To Defend remains signed in the record because
-the engine does not clamp it here; combat resolution naturally bounds its effective probability.
-
-### Attack-channel overreach
-
-`Caster.exe` has separate conventional ranged, Thrown, Fire Breath, Lightning Breath and gaze
-fields. The calculator's shared `rtb` projection still makes some represented effects reach
-channels their engine write does not:
-
-- Mind Storm has no Fire- or Lightning-Breath write in CoM2 or Warlord.
-- Tactician's hero block writes conventional ranged, not Thrown, Breath or gaze.
-- Warlord True Light writes melee and conventional ranged, not every secondary attack or gaze.
-- The native node aura gates melee on persistent/base Attack, writes positive current conventional
-  Ranged and both Breath fields, and does not write Thrown or any Gaze.
-- The Warlord combat-cast Flame Blade point is Fire Breath only and belongs in `d`, as above.
-
-These are output defects, not merely missing trace detail. They are another reason the
-engine-shaped attack record (F80) is prerequisite work.
-
-### Calculator-relevant effects with no transform/control
-
-The audit also found binary/script effects capable of changing this calculator's damage output
-but absent from its transform inventory: Dark Force; Guardian Spirit/Heavenly Light; Bad Moon;
-Good Moon; Nature Conjunction; Spell Ward; and the Guiding Beacon, Prayermaster, Divine Barrier,
-Soul Linker and Leadership auras. Golem Resist Elements and the Chosen's Fantastic rule were
-already tracked as F3/F4. Item-loop Attack, Defense, Resistance, HP and To-Hit powers are likewise
-not represented as distinct transforms; the UI exposes only its coarser weapon/armor loadout.
-
-Effects which only change movement, ammo, healing, regeneration, overland state, ownership or
-display labels do not need a damage-stat transform unless their flag is consumed by an
-in-scope attack rule. Haste, immunities and gaze dispatch can therefore remain in combat
-resolution or normalization when they make no stat write; this audit does not require every
-named block in the phase index to become a derivation step.
