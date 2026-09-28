@@ -84,6 +84,11 @@ Where the calculator cannot know what happened before the click, these rulings d
   fails. Resistance rolls that are part of an attack (Poison Touch, Stoning, Death Gaze, Life Steal)
   are modelled exactly, and resistance granted or imposed by a landed effect still modifies the
   stat.
+- A spell whose effect is one of several outcomes drawn at random (MoM 1.31 Warp Creature, Chaos
+  Channels) is stated by the control for its outcome, which is assumed drawn. An outcome the
+  engine's draw can never produce for the unit, such as Chaos Channels' Wings on a flying unit, is
+  refused, as the engine's own reroll would refuse it. Marking two outcomes of one spell states two
+  casts, each admitted against the records the earlier one left.
 - A spell that can be cast in combat but not overland is modelled as a combat cast.
 - A spell that can also be cast overland is modelled as an overland cast, stored on the
   persistent unit record before the combat loads.
