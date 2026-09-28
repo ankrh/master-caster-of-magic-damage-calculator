@@ -651,8 +651,6 @@ const Battle_Unit_Attack = portRoutine('Battle_Unit_Attack', (g, attacker_idx, d
   dosAssertBuild(g, 'Battle_Unit_Attack');
   const S = 'Battle_Unit_Attack@mom131:';
   const A = g.BATTLE_UNIT[attacker_idx];
-  // Any other controller writes -1 to a word whose signedness F398 leaves open, which `put`
-  // halts on. The translation makes card a's unit player 0's (TASKS F444).
   if (A.controller_idx !== HUMAN_PLAYER_IDX) {                       // 131:0x9AD1F
     put(g.DGROUP, 'g_C8B0', -1, S + '0x9AD26');
   }

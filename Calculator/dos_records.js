@@ -13,7 +13,7 @@
 // unresolved signedness it halts on any value the two readings would disagree about.
 //
 // The city table `_CITIES` and the DGROUP word `num_cities` are collated in the same document,
-// section *City record*.
+// section *City record*, and the DGROUP word `g_C8B0` in its section *`g_C8B0`*.
 //
 // Five record families F398 does not collate carry the provenance of their own rows:
 // `DGROUP` (the words the combat-start path reads, from F399, F424 and F425), the
@@ -235,7 +235,7 @@ const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
       {"name": "_combat_attacker_player", "offset": "0xC586", "width": 2, "sign": "s"},
       {"name": "_combat_total_unit_count", "offset": "0xC588", "width": 2, "sign": "s"},
       {"name": "_combat_node_type", "offset": "0xC7C2", "width": 2, "sign": "s"},
-      {"name": "g_C8B0", "offset": "0xC8B0", "width": 2, "sign": null}
+      {"name": "g_C8B0", "offset": "0xC8B0", "width": 2, "sign": "s"}
     ]
   },
   "grid": {
