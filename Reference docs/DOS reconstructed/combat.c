@@ -1892,8 +1892,8 @@ static int16_t F322_player_weakness_admission_fragment(int16_t battle_unit_idx)
     return ST_TRUE;
 }
 
-/* Called only after A32's successful Combat_Effects OR at 0x822E5. Weakness
- * matches none of the neighboring spell-specific branches. */
+/* Called only after A32's successful Combat_Effects OR at 0x822E5. Weakness and
+ * Shatter (0x58) match none of the neighboring spell-specific branches (F322). */
 static void F322_F323_after_successful_class13_common_tail(int16_t battle_unit_idx)
 {
 #if BUILD == MOM131 || BUILD == CP160

@@ -55,7 +55,7 @@ CB:52-286). The port keeps one JS table per record family. Resolve these before 
 | combat-start schedule | [F399](DOS%20reconstructed/F399.combat-start.evidence.md); its combat-entry writers in [F424](DOS%20reconstructed/F424.combat-entry.evidence.md) and the battlefield builder in [F425](DOS%20reconstructed/F425.battlefield-builder.evidence.md) and [F426](DOS%20reconstructed/F426.battlefield-walls.evidence.md) | ported (`dos_combat.js`): the entry to the loop, the loader, the pass, the non-input turn, the F424 writers and the battlefield builder; the first action itself and several callees open | D2 |
 | class-13 curses (Weakness, Black Sleep) | CB:1829-1976 (F322, F323); store CB:1778 (A32) | reconstructed | Admission, then store, then continuation. The continuation runs `BU_Construct` and the battlefield pass on the target (CB:1880-1906) |
 | Vertigo; Mind Storm (class 14) | CB:1979-2031 (F324); CB:2032-2093 (F325) | reconstructed | |
-| Shatter (class 16) | CB:1764-1800 (A32) | admission and store reconstructed; continuation for record 88 unconfirmed (G4) | |
+| Shatter (class 16) | CB:1764-1800 (A32); continuation CB:1895-1929 (F322) | reconstructed | Admission, then store, then the class-13 common tail: record 88 takes no sibling branch (G4) |
 | Warp Creature | CB:6354-6800 ([F250.3 warp](DOS%20reconstructed/F250.3.warp.evidence.md)) | machine notation; the named binding depends on the runtime index | The marked mask replaces the random pick (ruling) |
 | Haste | CB:8088 (F313.D) | reconstructed | Sets `Combat_Effects` 0x0800 |
 | combat unit-enchantment writer (class 1/15) | CB:7522 (F272.3-source, P1.3) | reconstructed for Holy Weapon and the elemental records | Writes B. The MoM continuation rebuilds the target ([P1.1](DOS%20reconstructed/P1.1.evidence.md)) |
@@ -74,7 +74,7 @@ WIZARDS.EXE 1.31, identified in [MoM binary analysis](MoM%20binary%20analysis.md
 | G1 | `0x6B110..0x6B459` and its callees; reconstructed in [F399](DOS%20reconstructed/F399.combat-start.evidence.md), whose open questions remain | What does 1.31 run between loading the battle units and the first action: which calls, in what order, and for which units? | the faithful initial recalculation |
 | G2 | unknown. Start from the resolver class dispatch `0x81F4C..0x81F6F` and the `combat_enchantments` base at DS:0x922E | Where are the listed combat enchantments stored, and which units does the continuation rebuild? | faithful combat-enchantment requests |
 | G3 | unknown. It lies before the overland.c splice, which was entered with `DI=131` | What is the player target screen for an overland unit enchantment? | overland admission (D1) |
-| G4 | `0x822E9..0x82384`, already in the F322 packet | Do the sibling spell-id tests at `0x822ED..0x8235D` divert record 88 (Shatter) before the common tail? | Shatter continuation |
+| G4 | `0x822E9..0x82384`; answered in [F322](DOS%20reconstructed/F322.evidence.md), *Shatter (record 88) takes the same continuation* | Do the sibling spell-id tests at `0x822ED..0x8235D` divert record 88 (Shatter) before the common tail? No | nothing |
 | G5 | collated in [F398](DOS%20reconstructed/F398.records.evidence.md) | The bytes and signedness it marks unresolved; the player and battlefield fields it does not collate | a port read of any of them |
 | G6 | unknown | Is there a 1.31 engine field for Lightning Resist? UC and CB have none | the `lightningResist` control |
 | G7 | `03E0:0052` → `0x9EFE3`, `03E0:0057` → `0x9F046` (CB:5029-5047); reconstructed in [F413](DOS%20reconstructed/F413.city-wall-tests.evidence.md), whose open questions remain | What do the in-city test and the wall-square test read? | nothing: both are ported (`dos_attack.js`) |
@@ -99,7 +99,7 @@ The example is a High Men Swordsmen with Holy Weapon, Lionheart, Prayer and Shat
 4. Shatter runs in three stages:
    - Admission (CB:1764-1776): the target must not be player 0's unit, and its race must be below 0x0F.
    - Its resistance roll is taken as failed (CLAUDE.md). The store sets `Combat_Effects |= 0x10` (CB:1791).
-   - The continuation rebuilds the target with `BU_Construct` and the battlefield pass (CB:1880-1906, G4). That pass sets melee and ranged above 1 to 1 (UC:3888-3898).
+   - The continuation rebuilds the target with `BU_Construct` and the battlefield pass (CB:1895-1929, G4). That pass sets melee and ranged above 1 to 1 (UC:3888-3898).
 
 The sketch had a separate step 5. That step does not exist: the battlefield pass runs inside the
 load and inside each continuation.
