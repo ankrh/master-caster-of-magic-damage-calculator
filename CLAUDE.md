@@ -114,6 +114,11 @@ Where the calculator cannot know what happened before the click, these rulings d
   and carries that block's +1 melee, +1 physical ranged, +1 thrown and magic weapon.
 - The combat reaches the click. An engine test before the first action that would end the combat
   or make a side retreat (the MoM 1.31 end-of-combat test's `0x9F7B8` arm) is taken as not firing.
+- The attacker has movement left at the click. Movement is out of scope, so an engine store of a
+  unit's movement points whose routine is not reconstructed (MoM 1.31 `Battle_Unit_Moves2`,
+  `0x9F12D`, stored by the preparation pass at `0x6C6C7`) is taken to leave some, and the click
+  handler's test of them (MoM 1.31 `0x6D299`) passes unless a ported store leaves none, such as
+  the preparation pass's store for a unit in Black Sleep (`0x6C9CF`).
 - The combat square's terrain selects no special rule: an engine test of the square's terrain
   class (MoM 1.31 `0xED6A5`, and `0x9E8C0`'s tests of the square's grid word) takes the answer
   that selects none, and no unit on it is set aside by the loader's unit-type test (the word at
@@ -283,7 +288,7 @@ disabled are those a roster unit selection locks.
 A condition that always applies equally to both sides, or always to the tactical attacker, or always
 to the tactical defender, or that is a condition of the combat itself (its city, the city's walls
 and enchantments, which side is the strategic defender), is a control in the globals frame, not on
-the unit card.
+the unit card. Warlord's per-unit `wallOfFireBoost` mark is the one exception, until Warlord is ported.
 
 Every ability and enchantment control carries a tooltip describing its modelled effect.
 

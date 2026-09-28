@@ -1,17 +1,13 @@
 <!-- Tier: channel. Agents append; only the user merges, edits or deletes. -->
 
 Document: CLAUDE.md
-Section: Input/output contract — appended to the paragraph beginning "A condition that always applies equally to both sides"
+Section: Rulings — new bullet after the target-screen Ruling
 Change: addition
 Text:
-Warlord's per-unit `wallOfFireBoost` mark is the one exception, until Warlord is ported.
-
-Document: CLAUDE.md
-Section: Rulings — new bullet after the one beginning "The combat reaches the click."
-Change: addition
-Text:
-- The attacker has movement left at the click. Movement is out of scope, so an engine store of a
-  unit's movement points whose routine is not reconstructed (MoM 1.31 `Battle_Unit_Moves2`,
-  `0x9F12D`, stored by the preparation pass at `0x6C6C7`) is taken to leave some, and the click
-  handler's test of them (MoM 1.31 `0x6D299`) passes unless a ported store leaves none, such as
-  the preparation pass's store for a unit in Black Sleep (`0x6C9CF`).
+- In the DOS versions card A's side is player 0, the human player. An engine read that tests
+  whether a unit, or the strategic attacker, is the human's takes card A's side as the human's
+  (MoM 1.31: the active unit and the combat-start passes on `g_BD8C`, `Battle_Unit_Attack`'s
+  `0x9AD1F`); the target screen follows the target-screen Ruling instead. The Chaos Surge control
+  states that player 0 has Chaos Surge, since MoM 1.31 reads player 0's flag for units of both
+  sides (`0x8F11C`). The other reads of player 0 change nothing the calculator publishes and are
+  not modelled beyond the ported routines (`Reference docs/DOS reconstructed/F444.player-zero.evidence.md`).
