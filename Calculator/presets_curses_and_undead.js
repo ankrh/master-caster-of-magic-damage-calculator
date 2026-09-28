@@ -18,12 +18,12 @@ definePresets({
   // replaced by Righteousness. Refusing the admission returns this row to 3.000/1.449, the value
   // the same card carries with no write at all.
   //
-  // The `castMarks` clear is required by the request-not-a-preloaded-flag contract, not by any
+  // Clearing the card mark is required by the request-not-a-preloaded-flag contract, not by any
   // measurement: removing it alone moves nothing, because the record-to-ability projection
   // re-derives the flag from the carrier either way. No card distinguishes the two, so no fixture
   // claims to.
   righteousnessCastAdmittedMoM131: {
-    desc: 'Righteousness through a qualified cast (mode: cast), not a card mark: vs magic_c ranged the full defense special writes defense 50 (131:0x9A728). The card carries no to-block modifier, so those 50 dice roll at the ordinary 30% and the block is very nearly rather than exactly total. Independent arithmetic E[max(Binomial(10,0.3) - Binomial(50,0.3), 0)] = 0.000115, sd = 0.013572, P(dmg>0) = 0.000088. The sd is what makes the row bite: a total block would give sd 0.000, so the 0.014 pins a finite 50-dice block rather than an absolute one.',
+    desc: 'Righteousness through the admitted cast handler\'s write, not a preloaded flag: vs magic_c ranged the full defense special writes defense 50 (131:0x9A728). The card carries no to-block modifier, so those 50 dice roll at the ordinary 30% and the block is very nearly rather than exactly total. Independent arithmetic E[max(Binomial(10,0.3) - Binomial(50,0.3), 0)] = 0.000115, sd = 0.013572, P(dmg>0) = 0.000088. The sd is what makes the row bite: a total block would give sd 0.000, so the 0.014 pins a finite 50-dice block rather than an absolute one.',
     version: 'mom_1.31',
     a: { race: 'Barbarian', rtbType: 'magic_c', rtb: 10, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { righteousness: true } },
@@ -329,7 +329,7 @@ definePresets({
   // call the classifiers, whose second arm `ChaosChannel(u) and EncUndead` recovers a realm the
   // scalar `race` no longer states; Nature, Life and Sorcery compare `U.race` and recover nothing.
   spellWardChaosReachesChaosChannelsUndeadCoM2: {
-    desc: 'The Chaos ward arm calls IsChaosUnit(i) at $005A5E51, and the helper is `(race = RCChaos) or (ChaosChannel(u) and EncUndead)` at $00594FE4, so a Chaos-Channelled unit that `c:undead` re-tagged Death is still Chaos to the ward. Defense 6 + 3 Chaos Channels armor = 9, ward -3 = 6, so 12 certain hits against 6 certain blocks deal 6.000. Reading the scalar realm alone sees Death, the ward stays shut at Defense 9, and the card deals 3.000.',
+    desc: 'The Chaos ward arm calls IsChaosUnit(i) at $005A5E51, and the helper is `(race = RCChaos) or (ChaosChannel(u) and EncUndead)` at $00594FE4, so a Chaos-Channelled unit that the Undead normalization ($0059FBD0) re-tagged Death is still Chaos to the ward. Defense 6 + 3 Chaos Channels armor = 9, ward -3 = 6, so 12 certain hits against 6 certain blocks deal 6.000. Reading the scalar realm alone sees Death, the ward stays shut at Defense 9, and the card deals 3.000.',
     spellWard: 'chaos',
     version: V_COM2,
     a: { race: 'Barbarian', atk:12, hitChance:70, hp:10 },
@@ -343,7 +343,7 @@ definePresets({
     },
   },
   spellWardDeathRecoversRaisedChaosChannelsUndeadCoM2: {
-    desc: 'The Death ward arm calls IsDeathUnit(i) at $005A5E0F; the helper is at $0059504C and its second arm is the same `ChaosChannel(u) and EncUndead` as IsChaosUnit\'s, so it recovers Death after a later conversion overwrote it: Raise Dead writes race No Heal over the Death that `c:undead` wrote, the scalar realm names neither ward, and the helper still answers Death. Defense 6 + 3 Chaos Channels armor = 9, ward -3 = 6, so 12 certain hits against 6 certain blocks deal 6.000; on the scalar alone the ward stays shut at Defense 9 for 3.000.',
+    desc: 'The Death ward arm calls IsDeathUnit(i) at $005A5E0F; the helper is at $0059504C and its second arm is the same `ChaosChannel(u) and EncUndead` as IsChaosUnit\'s, so it recovers Death after a later conversion overwrote it: Raise Dead writes race No Heal over the Death that the Undead normalization ($0059FBD0) wrote, the scalar realm names neither ward, and the helper still answers Death. Defense 6 + 3 Chaos Channels armor = 9, ward -3 = 6, so 12 certain hits against 6 certain blocks deal 6.000; on the scalar alone the ward stays shut at Defense 9 for 3.000.',
     spellWard: 'death',
     version: V_COM2,
     a: { race: 'Barbarian', atk:12, hitChance:70, hp:10 },
@@ -357,7 +357,7 @@ definePresets({
     },
   },
   spellWardLifeStaysScalarUnderUndeadCoM2: {
-    desc: 'The Life ward arm is a direct `cmp race,$13` at $005A5DCC, not a classifier call, so a Life unit that `c:undead` re-tagged Death is not Life to the ward even though the ladder overwrote Life exactly as it overwrites Chaos (Q31.evidence.md, the ward table\'s loose end). Defense 6 stays 6, so 8 certain hits against 6 certain blocks deal 2.000; a recovery clause on this arm would take Defense to 3 for 5.000.',
+    desc: 'The Life ward arm is a direct `cmp race,$13` at $005A5DCC, not a classifier call, so a Life unit that the Undead normalization ($0059FBD0) re-tagged Death is not Life to the ward even though the ladder overwrote Life exactly as it overwrites Chaos (Q31.evidence.md, the ward table\'s loose end). Defense 6 stays 6, so 8 certain hits against 6 certain blocks deal 2.000; a recovery clause on this arm would take Defense to 3 for 5.000.',
     spellWard: 'life',
     version: V_COM2,
     a: { race: 'Barbarian', atk:8, hitChance:70, hp:10 },
@@ -375,7 +375,7 @@ definePresets({
   // Node Aura's fixtures normally live in presets_ranged_and_haste.js; these two sit here beside
   // Spell Ward because both blocks split the same way and were corrected in the same change.
   nodeAuraChaosReachesChaosChannelsUndeadCoM2: {
-    desc: 'The node block at $005A25F0 dispatches its Chaos arm through IsChaosUnit(i) at $005A272B, so a Chaos-Channelled unit that `c:undead` re-tagged Death still takes the Chaos aura through the helper\'s `ChaosChannel(u) and EncUndead` arm. The CoM2 aura adds +2 melee when the base record has an attack: atk 5 -> 7, 100% To Hit against Defense 0 -> 7.000. Reading the scalar realm alone sees Death, the aura passes the unit by, and the card deals 5.000.',
+    desc: 'The node block at $005A25F0 dispatches its Chaos arm through IsChaosUnit(i) at $005A272B, so a Chaos-Channelled unit that the Undead normalization ($0059FBD0) re-tagged Death still takes the Chaos aura through the helper\'s `ChaosChannel(u) and EncUndead` arm. The CoM2 aura adds +2 melee when the base record has an attack: atk 5 -> 7, 100% To Hit against Defense 0 -> 7.000. Reading the scalar realm alone sees Death, the aura passes the unit by, and the card deals 5.000.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:5, hitChance:70, hp:10, abilities: { ccDefense: true, undead: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -387,7 +387,7 @@ definePresets({
     },
   },
   nodeAuraNatureStaysScalarUnderUndeadCoM2: {
-    desc: 'The node block\'s Nature arm is `case 1: U.race = 16` at $005A26E9, a scalar compare with no classifier, so a Nature unit that `c:undead` re-tagged Death takes no Nature aura: atk 5 stays 5, 100% To Hit against Defense 0 -> 5.000. A recovery clause on this arm would make it 7.000.',
+    desc: 'The node block\'s Nature arm is `case 1: U.race = 16` at $005A26E9, a scalar compare with no classifier, so a Nature unit that the Undead normalization ($0059FBD0) re-tagged Death takes no Nature aura: atk 5 stays 5, 100% To Hit against Defense 0 -> 5.000. A recovery clause on this arm would make it 7.000.',
     version: V_COM2,
     a: { atk:5, hitChance:70, hp:10, unitType:'fantastic_nature', abilities: { undead: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -482,15 +482,12 @@ definePresets({
     b: { race: 'Barbarian', atk:0, def:0, toBlkMod:70, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
-  // C02.D. The pair below is what makes the DOS Shatter migration falsifiable, and the corpus had
-  // nothing that could have done it: `shatterBeforeSupremeLightCoM` above is the only other DOS
-  // Shatter card, it states a To Hit override (so its run stays flat) and its unit carries no
-  // established race, so neither the cast route nor the target class was witnessed anywhere.
-  // Neither card here carries a To Hit or To Block override, for the reason
-  // `blackChannelsCastUndeadDispelEvilMoM131` states: a stated threshold leaves the DOS cast
-  // closure unqualified and the run falls back to flat.
+  // C02.D. The pair below witnesses the DOS Shatter cast and its target class:
+  // `shatterBeforeSupremeLightCoM` above is the only other DOS Shatter card, and it states a To
+  // Hit override and carries no established race. Neither card here carries a To Hit or To Block
+  // override.
   shatterCastAdmittedMoM131: {
-    desc: 'C02.D. Shatter through a qualified cast (mode: cast), not a card mark: the admitted handler ORs BUE_SHATTER 0x0010 into BATTLE_UNIT.Combat_Effects, the store the class-13/16 resolver writes at 131:0x822E5, and the recompute block at 131:0x90AD1 caps melee 5 at 1 off that bit alone. High Men is a mundane race, byte 8, which is what the class-16 human target type 11 admits (combat.c:1753-1764; the compare is signed). One attack die at the ordinary 30% To Hit against a defender with 0 defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the row to the unshattered 5 dice, E = 1.500 at sd 1.025, which is the sibling row below.',
+    desc: 'C02.D. Shatter through the admitted cast handler\'s write, not a preloaded flag: the admitted handler ORs BUE_SHATTER 0x0010 into BATTLE_UNIT.Combat_Effects, the store the class-13/16 resolver writes at 131:0x822E5, and the recompute block at 131:0x90AD1 caps melee 5 at 1 off that bit alone. High Men is a mundane race, byte 8, which is what the class-16 human target type 11 admits (combat.c:1753-1764; the compare is signed). One attack die at the ordinary 30% To Hit against a defender with 0 defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the row to the unshattered 5 dice, E = 1.500 at sd 1.025, which is the sibling row below.',
     version: V_MOM_131,
     a: { atk: 5, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { shatter: true } },
@@ -498,21 +495,18 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
   shatterCastRefusedRealmRaceMoM131: {
-    desc: 'C02.D. The same card with a realm race and the Fantastic flag still clear. The engine\'s class-16 target test is the race byte, not the Fantastic flag - `bu->race < RACE_FIRST_FANTASTIC` at 131:0x85F46..0x85F50 - and Life is byte 0x13, so the cast is refused and no BUE_SHATTER bit is written. Melee stays 5: five dice at the ordinary 30% To Hit against 0 defence dice, E = 1.500, sd = sqrt(5*0.3*0.7) = 1.025. This is a changed answer rather than a changed spelling: the term this row replaces read the Fantastic flag through `isNormalUnitType(unitTypeAt(u))` and admitted a non-Fantastic realm race, capping the same card at 0.300.',
+    desc: 'C02.D. The same card with a realm race and the Fantastic flag still clear. The engine\'s class-16 target test is the race byte, not the Fantastic flag - `bu->race < RACE_FIRST_FANTASTIC` at 131:0x85F46..0x85F50 - and Life is byte 0x13, so the cast is refused and no BUE_SHATTER bit is written. Melee stays 5: five dice at the ordinary 30% To Hit against 0 defence dice, E = 1.500, sd = sqrt(5*0.3*0.7) = 1.025. A test of the Fantastic flag instead would admit this non-Fantastic realm race and cap the same card at 0.300.',
     version: V_MOM_131,
     a: { atk: 5, hp: 10, identity: { baseRace: 'Life', baseFantastic: false },
       abilities: { shatter: true } },
     b: { race: 'Barbarian', def: 0, hp: 10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.025 },
   },
-  // C03.D. The three rows below are what makes the DOS Warp Creature migration falsifiable, and
-  // the corpus had nothing that could have done it: every other DOS Warp card states a To Hit or
-  // To Block override, which leaves the DOS cast closure unqualified and keeps its run flat, and
-  // none of them carries an established race either. So the cast route and the three
-  // `Combat_Effects` bits were witnessed nowhere. None of these three states a threshold, for
-  // that reason.
+  // C03.D. The three rows below witness the DOS Warp Creature cast and its three
+  // `Combat_Effects` bits: every other DOS Warp card states a To Hit or To Block override and
+  // carries no established race. None of these three states a threshold.
   warpAttackCastAdmittedMoM131: {
-    desc: 'C03.D. Warp Attack through a qualified cast (mode: cast), not a card mark: the admitted handler ORs BUE_WARPED_ATTACK 0x0080 into BATTLE_UNIT.Combat_Effects, the word the writer at 0xAE020 ORs (F250.3.warp.evidence.md), and the recompute block at 131:0x90A26 halves melee off that bit alone - `bu->melee -= (bu->melee + 1) / 2`, so 6 becomes 3. Three attack dice at the ordinary 30% To Hit against a defender with 0 defence dice: E = 3*0.3 = 0.900, sd = sqrt(3*0.3*0.7) = 0.794. Losing the bit returns the row to the unwarped 6 dice, E = 1.800 at sd 1.122.',
+    desc: 'C03.D. Warp Attack through the admitted cast handler\'s write, not a preloaded flag: the admitted handler ORs BUE_WARPED_ATTACK 0x0080 into BATTLE_UNIT.Combat_Effects, the word the writer at 0xAE020 ORs (F250.3.warp.evidence.md), and the recompute block at 131:0x90A26 halves melee off that bit alone - `bu->melee -= (bu->melee + 1) / 2`, so 6 becomes 3. Three attack dice at the ordinary 30% To Hit against a defender with 0 defence dice: E = 3*0.3 = 0.900, sd = sqrt(3*0.3*0.7) = 0.794. Losing the bit returns the row to the unwarped 6 dice, E = 1.800 at sd 1.122.',
     version: V_MOM_131,
     a: { atk: 6, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { warpAttack: true } },
@@ -538,7 +532,7 @@ definePresets({
     expected: { dmgToA: 0.900, sdDmgToA: 0.794, dmgToB: 1.200, sdDmgToB: 0.917 },
   },
   warpCastRefusedMagicImmunityMoM131: {
-    desc: 'C03.D. The refusal arm, which no DOS card had. A *marked* Magic Immunity keeps the whole DOS run flat (C01.D owns that cell), so the witness has to be innate: the MoM 1.31 Sky Drake carries Magic Immunity on its roster template, and the card reaches mode: cast with the request refused. Melee 20 and the Lightning Breath rider 20 both survive unwarped, and both roll in the melee phase at 60% To Hit - the base 30% plus the template To Hit 30 - against 0 defence dice: 40 dice, E = 24.000, sd = sqrt(40*0.6*0.4) = 3.098. Admitting the request would halve the melee alone, MoM Warp Attack not reaching a ranged stat, leaving 10 + 20 = 30 dice and E = 18.000. **This number is not a single-mutation witness and is not claimed as one**, for the reason shatterCastRefusedMagicImmunityWarlord states: the handler admission and the `when` of debuffs:warpAttack:cast apply the same predicate to the same record, so removing either alone leaves 24.000 standing.',
+    desc: 'C03.D. The refusal arm, which no DOS card had. The witness is an innate Magic Immunity: the MoM 1.31 Sky Drake carries it on its roster template, and the request is refused. Melee 20 and the Lightning Breath rider 20 both survive unwarped, and both roll in the melee phase at 60% To Hit - the base 30% plus the template To Hit 30 - against 0 defence dice: 40 dice, E = 24.000, sd = sqrt(40*0.6*0.4) = 3.098. Admitting the request would halve the melee alone, MoM Warp Attack not reaching a ranged stat, leaving 10 + 20 = 30 dice and E = 18.000. **This number is not a single-mutation witness and is not claimed as one**, for the reason shatterCastRefusedMagicImmunityWarlord states.',
     version: V_MOM_131,
     aUnitName: 'Sky Drake',
     a: { abilities: { warpAttack: true } },
@@ -893,7 +887,7 @@ definePresets({
 
   // --- Undead ---
   chaosSurgeReachesChaosChannelsUndeadCoM2: {
-    desc: 'Chaos Surge (CoM2) still pays a Chaos-Channelled unit that a later Undead conversion re-tagged Death. The block gates on `IsChaosUnit(i)` at $005A1274, and the helper is `(race = RCChaos) or (ChaosChannel(u) and EncUndead)` at $00594FE4, so the Chaos realm `c:chaosChannels:armor:race` wrote and `c:undead` then overwrote is recovered by the second arm. One copy is +3 melee in CoM2: atk 5 -> 8, 100% To Hit against Defense 0 -> 8.000. Reading the scalar realm alone sees Death, the surge pays nothing, and the card deals 5.000.',
+    desc: 'Chaos Surge (CoM2) still pays a Chaos-Channelled unit that a later Undead conversion re-tagged Death. The block gates on `IsChaosUnit(i)` at $005A1274, and the helper is `(race = RCChaos) or (ChaosChannel(u) and EncUndead)` at $00594FE4, so the Chaos realm the Chaos Channels armor arm wrote and the Undead normalization ($0059FBD0) then overwrote is recovered by the second arm. One copy is +3 melee in CoM2: atk 5 -> 8, 100% To Hit against Defense 0 -> 8.000. Reading the scalar realm alone sees Death, the surge pays nothing, and the card deals 5.000.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:5, hitChance:70, hp:10, abilities: { ccDefense: true, undead: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -1061,13 +1055,13 @@ definePresets({
   // --- Blazing March ---
   // G03.D. CoM 1's Blazing March had no fixture at all before this row — every Blazing March card
   // in the corpus is CoM2's or Warlord's — so the com1:0x903C4..0x90490 block the DOS schedule
-  // positions in `battlefieldBeforeMutation` was carried by nothing. The card *was* roster-backed
-  // because CoM 1's cast closure then needed the permanent unit-type byte, which only a template
+  // positions in `BU_Apply_Battlefield_Effects` was carried by nothing. The card *was* roster-backed
+  // because CoM 1's cast then needed the permanent unit-type byte, which only a template
   // supplied; F309.2 lifted that, so the Galley is kept for the reason that still holds — it is
   // the CoM 1 roster's single-figure unit with a melee attack and no abilities of its own to
   // interfere.
   blazingMarchMeleeCoM1: {
-    desc: 'G03.D. Blazing March on CoM 1, through a qualified DOS run (mode: cast on A). The block at com1:0x903C4 tests combat_enchantments[CE_BLAZING_MARCH_ATTACKER/DEFENDER] — the side, never a unit record — and adds 3 to a positive melee, so the Galley\'s 14 becomes 17. Seventeen dice at the ordinary 30% To Hit against 0 defence dice: E = 17*0.3 = 5.100. Without the block the same card is 14 dice at E = 4.200.',
+    desc: 'G03.D. Blazing March on CoM 1, cast on A\'s side. The block at com1:0x903C4 tests combat_enchantments[CE_BLAZING_MARCH_ATTACKER/DEFENDER] — the side, never a unit record — and adds 3 to a positive melee, so the Galley\'s 14 becomes 17. Seventeen dice at the ordinary 30% To Hit against 0 defence dice: E = 17*0.3 = 5.100. Without the block the same card is 14 dice at E = 4.200.',
     version: V_COM,
     aUnitName: 'Galley',
     a: { abilities: { blazingMarch: true } },
@@ -1362,7 +1356,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 40.000, sdDmgToB: 0.000 },
   },
   bombsGrenadesAfterCombatConversionWarlord: {
-    desc: 'The enclosing gate is `IF (BASEFANTASTIC(U)>0) %AND (GETSTAT(U,SMultiLabel,1)<>14) THEN { GOTO "NOTSAPIENS"; }` (UnitCalcPre.CAS!NOMAGITEKENGINE!+2..+4 "IF (BASEFANTASTIC(U)>0)" "THEN { GOTO") — both terms read the permanent record, as the sibling grants under the same label already do (firstFourEligible, stats_identity.js). Raise Dead makes the unit fantastic during combat and the grant still lands: Thrown 6 plus melee 1 over 4 figures at 100% hit = 28.0, the same as the sibling bombsGrenadesWarlord. Reading the combat-converted identity instead withheld the whole Thrown channel and left melee alone at 4.0.',
+    desc: 'The enclosing gate is `IF (BASEFANTASTIC(U)>0) %AND (GETSTAT(U,SMultiLabel,1)<>14) THEN { GOTO "NOTSAPIENS"; }` (UnitCalcPre.CAS!NOMAGITEKENGINE!+2..+4 "IF (BASEFANTASTIC(U)>0)" "THEN { GOTO") — both terms read the permanent record, as the sibling grants under the same label already do. Raise Dead makes the unit fantastic during combat and the grant still lands: Thrown 6 plus melee 1 over 4 figures at 100% hit = 28.0, the same as the sibling bombsGrenadesWarlord. Reading the combat-converted identity instead would withhold the whole Thrown channel and leave melee alone at 4.0.',
     version: V_WARLORD,
     a: { race: 'Barbarian', figs:4, atk:1, hitChance:70, hp:10,
       abilities: { outlanderWizard: true, explosive: true, raiseDead: true } },
@@ -1509,7 +1503,7 @@ definePresets({
     },
   },
   pneumaFieldStacksLifeStealWarlord: {
-    desc: 'Pneuma Reactor over an existing Life Steal -1: `UnitCalc.CAS!COMBATOVERRIDE!+19..+25 "IF (SPELLSTATE(W,STMagitekPneumaReactor)=2) THEN {" "SETSTAT(U,AFLifeSteal,0,PNEUMA,1);"` takes the value already on the global attack flag record when it is not above 0, so -1 - %I(5/2) = -3: resistance 5 - 3 = 2, d10 above it steals 1..8, mean 36/10 = 3.6 (pneumaFieldWarlord, without the -1, reads 2.8). On the native path that record is `attackflags`, which the rider is published from (T04).',
+    desc: 'Pneuma Reactor over an existing Life Steal -1: `UnitCalc.CAS!COMBATOVERRIDE!+19..+25 "IF (SPELLSTATE(W,STMagitekPneumaReactor)=2) THEN {" "SETSTAT(U,AFLifeSteal,0,PNEUMA,1);"` takes the value already on the global attack flag record when it is not above 0, so -1 - %I(5/2) = -3: resistance 5 - 3 = 2, d10 above it steals 1..8, mean 36/10 = 3.6 (pneumaFieldWarlord, without the -1, reads 2.8). That record is `attackflags`, which the rider is published from (T04).',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, res:5, hp:10, abilities: { lifeSteal: -1, outlanderWizard: true, pneumaReactor: true } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:20 },
@@ -1558,7 +1552,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.500, sdDmgToB: 0.500 },
   },
   militaryDrillingReadsFantasticAtItsOwnRankWarlord: {
-    desc: 'Military Drilling’s permanent Discipline is written under a `BASEFANTASTIC(U)` test (OverlandEndTurn.CAS!NOMAGITEKSCI!+2 "IF (BASEFANTASTIC(U)>0) THEN { GOTO"), and `training:militaryDrilling` reads it off the record at its own rank rather than off the projection the permanent phases leave. A `training` step ranks ahead of `buffs:destiny`, so the record it reads is the one the unit was created with and Apotheosis has not written it yet: the grant lands, Discipline adds +1 Armor, and Armor 1 + Discipline 1 + Apotheosis 4 = 6 against atk 10 at 100% hit and a 100% block chance for 10 - 6 = 4.0. Reading the finished permanent record instead closed the grant and gave 5.0, which is this fixture’s predecessor militaryDrillingSkipsApotheosisPermanentFantasticWarlord. The two entrances genuinely disagree for an Apotheosised unit — the creation one grants, the every-turn OverlandEndTurn upgrade pass refuses — and the calculator models the creation position (F245, on the user’s ruling).',
+    desc: 'Military Drilling’s permanent Discipline is written under a `BASEFANTASTIC(U)` test (OverlandEndTurn.CAS!NOMAGITEKSCI!+2 "IF (BASEFANTASTIC(U)>0) THEN { GOTO"), and the creation entrance reads the record the unit was created with, before Apotheosis has written it: the grant lands, Discipline adds +1 Armor, and Armor 1 + Discipline 1 + Apotheosis 4 = 6 against atk 10 at 100% hit and a 100% block chance for 10 - 6 = 4.0. Reading the finished permanent record instead would close the grant and give 5.0. The two entrances genuinely disagree for an Apotheosised unit — the creation one grants, the every-turn OverlandEndTurn upgrade pass refuses — and the calculator models the creation position (F245, on the user’s ruling).',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10 },
     b: { race: 'Barbarian', def:1, toBlkMod:70, hp:60,
@@ -1772,33 +1766,27 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   zombiesToBlockByUnitTypeCoM: {
-    desc: 'CoM 1 Zombies (roster template 174, `COM1_UT_ZOMBIES` 0xAE): the constructor patch at com1:0x8EE28 starts To Block one D10 step low, which the calculator carries as `template:zombies:toBlock` (-10 percentage points). The gate is the record’s own `u.unittype = 174` compare against the version-scoped id table (F267.3), so this is the corpus’s witness that 174 is what CoM 1 calls Zombies: a wrong id leaves the six figures blocking at the unpenalised rate and drops the melee mean to 4.282.',
+    desc: 'CoM 1 Zombies (roster template 174, `COM1_UT_ZOMBIES` 0xAE): the constructor patch at com1:0x8EE28 starts To Block one D10 step low (-10 percentage points). The gate is the record’s own unit type compared against 174, so this is the corpus’s witness that 174 is what CoM 1 calls Zombies: a wrong id leaves the six figures blocking at the unpenalised rate and drops the melee mean to 4.282.',
     version: V_COM,
     a: { race: 'Barbarian', figs:1, atk:6, toHitMod:70, hp:20 },
     bUnitName: 'Zombies',
     expected: { dmgToA: 9.600, sdDmgToA: 2.400, dmgToB: 4.819, sdDmgToB: 0.933 },
   },
-  // F308.3: both Catapult cards state a base race, which F308.1 left to this row. Why a blank
-  // race stopped being available at all is at `unitCastDomain` (`cast_execution.js`), where the
-  // seed is read. The value is `Generic`, the race this build's CoM 1 roster gives unit type 37
-  // (`Unit rosters/CoM 6.08 unit data.txt`:39), so a custom card imitating a Catapult states
-  // what selecting the roster Catapult would.
+  // F308.3: both Catapult cards state a base race. The value is `Generic`, the race this build's
+  // CoM 1 roster gives unit type 37 (`Unit rosters/CoM 6.08 unit data.txt`:39), so a custom card
+  // imitating a Catapult states what selecting the roster Catapult would.
   //
   // It moves no number on either card, but not for the same reason on both. On the Shatter card
-  // `a:constructCatapult` overwrites it with Nature in region `a`, ahead of every reader. On the
-  // hero card no conversion writes the race at all - `isConstructCatapultUnit` excludes heroes
-  // and `a:summonBranch` writes a race only at unit type 113 or 54 - so `Generic` is what every
-  // reader sees for the whole run. It is inert there because every CoM 1 race gate is a `>= 15`
-  // threshold (`combat_abilities.js`, `stats.js`, `stats_identity.js`, and the non-1.31 arm of
-  // `fantastic:weapon` in `cast_execution.js`), which 14 is below, as are Barbarian's 0 and the
-  // absent byte; the one `>= 14` compare is that step's mom_1.31 arm, so re-pinning either card
-  // to 1.31 would have to re-ask this. Both means below are identical at a raceless, Generic and
-  // Barbarian seed.
-  //
-  // Consequently `tools/preset_vacuity_sweep.js` now reports `identity.baseRace` vacuous on both,
-  // its `IDENTITY_DEFAULTS.baseRace` still being `''`; F308.2 clears that with the control.
+  // the Construct Catapult rewrite overwrites it with Nature at load (com1:0x75D65,
+  // `Reference docs/DOS reconstructed/R9-G1a-R1.evidence.md` finding 1), ahead of every reader.
+  // On the hero card no conversion writes the race at all - the rewrite is modelled as excluding
+  // heroes, and the summon branch writes a race only at unit type 113 or 54 (finding 2) - so
+  // `Generic` is what every reader sees for the whole run. It is inert there because every CoM 1
+  // race gate is a `>= 15` threshold, which 14 is below, as are Barbarian's 0 and the absent
+  // byte; a 1.31 compare at `>= 14` would see it, so re-pinning either card to 1.31 would have to
+  // re-ask this. Both means below are identical at a Generic and a Barbarian seed.
   constructCatapultRefusedOnHeroCoM: {
-    desc: 'CoM 1 Construct Catapult, refused on a hero. `isConstructCatapultUnit` (`stats_identity.js`) is one predicate over the record: Combat Summoned, the version\u2019s block, `u.unittype` = the `catapult` id \u2014 and `not u.ishero`, the term this fixture is the only witness of. A combat-summoned CoM 1 hero stating the Catapult type therefore takes `a:summonBranch` instead and keeps a normal weapon, so its melee rolls at the base 30% for 1.800; admit the hero and it takes `a:constructCatapult` with Magic Weapons\u2019 +10 percentage points and the mean rises to 2.400. Both arms leave the unit Fantastic, which is why the weapon and not the conversion is what the number reads.',
+    desc: 'CoM 1 Construct Catapult, refused on a hero. The Construct Catapult rewrite (com1:0x75D65, Reference docs/DOS reconstructed/R9-G1a-R1.evidence.md finding 1) is modelled as one predicate over the record: Combat Summoned, the Catapult unit type \u2014 and not a hero, the term this fixture is the only witness of. A combat-summoned CoM 1 hero stating the Catapult type therefore takes the ordinary summon branch instead and keeps a normal weapon, so its melee rolls at the base 30% for 1.800; admit the hero and it takes the Catapult rewrite with Magic Weapons\u2019 +10 percentage points and the mean rises to 2.400. Both arms leave the unit Fantastic, which is why the weapon and not the conversion is what the number reads.',
     version: V_COM,
     a: { figs:1, atk:6, toHitMod:0, hp:20, unitType:'hero',
       identity: { specialUnit:'catapult', baseRace:'Generic', isHero:true },
@@ -1807,14 +1795,14 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
   },
   // C02.D / F308.4. The record the DOS target class is read on, which no other card states.
-  // `a:constructCatapult` writes `u.race = 'Nature'` and the Fantastic flag during region `a`, and
+  // The Construct Catapult rewrite writes race Nature (com1:0x75D65) and the Fantastic flag (0x75D6C) at load, and
   // the seed race is `Generic` = 14, below the threshold - so the two records answer differently
   // and this card is the one witness that says which the engine reads. It is the converted one:
   // the engine writes a summoned unit's race at summon time and reads it once at cast time. The
   // term now lives at the cast, and on the cast path that read is of the record the initial
   // load/constructor/battlefield pass left, which is already Nature.
   shatterRefusedOnSummonedCatapultCoM1: {
-    desc: 'C02.D. CoM 1 Construct Catapult, marked Shatter, unaffected. The class-16 target test is `(int8_t)bu->race < RACE_FIRST_FANTASTIC` (combat.c:1753-1764) and the summon conversion `a:constructCatapult` has already written race Nature, byte 16, by the time the recompute block at com1:0x907DC would cap the attack - so melee stays 6 rather than dropping to 1. The sibling row constructCatapultRefusedOnHeroCoM is the same card as a hero, which takes a:summonBranch and keeps a normal weapon for 1.800; this one is not a hero, so it takes a:constructCatapult with Magic Weapons and rolls 6 dice at 40%: E = 2.400, sd = sqrt(6*0.4*0.6) = 1.200. The test is made at the cast, not at the recompute block, which A32 finding 6 says carries no race test at all; on the cast path the request is attempted after the initial load/constructor/battlefield pass, so the race it reads is already Nature and the admission refuses. Reading the seed race `Generic` = 14 instead would admit the cast and leave 1 die at 40%, E = 0.400.',
+    desc: 'C02.D. CoM 1 Construct Catapult, marked Shatter, unaffected. The class-16 target test is `(int8_t)bu->race < RACE_FIRST_FANTASTIC` (combat.c:1753-1764) and the Construct Catapult rewrite (com1:0x75D65) has already written race Nature, byte 16, by the time the recompute block at com1:0x907DC would cap the attack - so melee stays 6 rather than dropping to 1. The sibling row constructCatapultRefusedOnHeroCoM is the same card as a hero, which takes the ordinary summon branch and keeps a normal weapon for 1.800; this one is not a hero, so it takes the Catapult rewrite with Magic Weapons and rolls 6 dice at 40%: E = 2.400, sd = sqrt(6*0.4*0.6) = 1.200. The test is made at the cast, not at the recompute block, which A32 finding 6 says carries no race test at all; on the cast path the request is attempted after the initial load/constructor/battlefield pass, so the race it reads is already Nature and the admission refuses. Reading the seed race `Generic` = 14 instead would admit the cast and leave 1 die at 40%, E = 0.400.',
     version: V_COM,
     a: { figs:1, atk:6, toHitMod:0, hp:20,
       identity: { specialUnit:'catapult', baseRace:'Generic' },
@@ -1823,18 +1811,18 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 1.200 },
   },
   // F309.2 / C02.D. C02.D built the DOS Shatter cast for all three DOS builds but could witness
-  // only two of them: every CoM 1 run was refused whole by `unitCastDomain` for want of a
+  // only two of them: every CoM 1 run was refused whole for want of a
   // permanent type byte, so its CoM 1 arm was carried by structural checks alone. These two rows
   // are that arm, in both directions, on a custom card naming no special unit.
   shatterCustomCastCoM1: {
-    desc: 'C02.D on CoM 1, reachable since F309.2. A marked Shatter on a custom card now takes the cast path: the class-16 target test `(int8_t)bu->race < RACE_FIRST_FANTASTIC` (combat.c:1753-1764) reads Barbarian, byte 0, admits, and `c:shatter` caps melee 6 at 1. One die at the ordinary 30% against a defender with no defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the card to its 6 dice for 1.800, which is the sibling row below. `shatterRefusedOnSummonedCatapultCoM1` reaches the same handler through a stated `specialUnit` byte; this pair is the first to reach it with no byte at all.',
+    desc: 'C02.D on CoM 1. A marked Shatter on a custom card takes the cast path: the class-16 target test `(int8_t)bu->race < RACE_FIRST_FANTASTIC` (combat.c:1753-1764) reads Barbarian, byte 0, admits, and the Shatter recompute caps melee 6 at 1. One die at the ordinary 30% against a defender with no defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the card to its 6 dice for 1.800, which is the sibling row below. `shatterRefusedOnSummonedCatapultCoM1` reaches the same handler through a stated `specialUnit` byte; this pair is the first to reach it with no byte at all.',
     version: V_COM,
     a: { race: 'Barbarian', atk:6, hp:20, abilities: { shatter: true } },
     b: { race: 'Barbarian', hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
   shatterCustomUndeadRefusedCoM1: {
-    desc: 'The same card with Undead marked. `c:undead` writes `race = Death` on the calculated record during the initial load/constructor/battlefield pass, so by the time the Shatter request is attempted the class-16 test reads byte 16 and refuses: melee stays 6 at 30%, E = 1.800, sd = 1.122. Beyond stating C02.D\'s CoM 1 refusal this row is what makes `holyWeaponCustomUndeadReadsPermanentCoM1` a measurement rather than an assertion - it is the witness that the calculated record really has turned Fantastic/Death on that identical card, which is why Holy Weapon still being admitted there shows its own gate reading the permanent record instead.',
+    desc: 'The same card with Undead marked. The Undead conversion writes race Death on the calculated record during the initial load/constructor/battlefield pass, so by the time the Shatter request is attempted the class-16 test reads byte 16 and refuses: melee stays 6 at 30%, E = 1.800, sd = 1.122. Beyond stating C02.D\'s CoM 1 refusal this row is what makes `holyWeaponCustomUndeadReadsPermanentCoM1` a measurement rather than an assertion - it is the witness that the calculated record really has turned Fantastic/Death on that identical card, which is why Holy Weapon still being admitted there shows its own gate reading the permanent record instead.',
     version: V_COM,
     a: { race: 'Barbarian', atk:6, hp:20, abilities: { undead: true, shatter: true } },
     b: { race: 'Barbarian', hp:20 },
@@ -1843,17 +1831,17 @@ definePresets({
   // F309.2 / C03.D. The same gap on Warp Creature: its CoM 1 handler existed and no CoM 1 card
   // could reach it.
   warpAttackCustomCastCoM1: {
-    desc: 'C03.D on CoM 1, reachable since F309.2. Warp Creature\'s attack request is admitted - the immunity refusal is its only term, class 5 having no reconstructed target-class predicate - and `c:warpAttack` halves melee 6 to 3. Three dice at the ordinary 30%: E = 0.900, sd = sqrt(3*0.3*0.7) = 0.794. Losing the write leaves 6 dice for 1.800. `warpAttackCastAdmittedMoM131` states the same handler on 1.31; this is the third build, whose arm C03.D could only check structurally.',
+    desc: 'C03.D on CoM 1. Warp Creature\'s attack request is admitted - the immunity refusal is its only term, class 5 having no reconstructed target-class predicate - and the Warp Attack recompute halves melee 6 to 3. Three dice at the ordinary 30%: E = 0.900, sd = sqrt(3*0.3*0.7) = 0.794. Losing the write leaves 6 dice for 1.800. `warpAttackCastAdmittedMoM131` states the same handler on 1.31; this is the third build, whose arm C03.D could only check structurally.',
     version: V_COM,
     a: { race: 'Barbarian', atk:6, hp:20, abilities: { warpAttack: true } },
     b: { race: 'Barbarian', hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
   },
-  // C02.D.b. Weakness is a qualified DOS cast on all three builds. The two MoM engines subtract
+  // C02.D.b. Weakness is a DOS cast on all three builds. The two MoM engines subtract
   // 2; CoM 1 subtracts 3. The immunity pair pins the source's deliberate version split: record
   // 162 takes the Death-Immunity refusal in 1.31/1.60 and bypasses it in CoM 1.
   weaknessCastAdmittedMoM131: {
-    desc: 'C02.D.b. MoM 1.31 Weakness through qualified cast execution: SPELLDAT record 162 writes BUE_WEAKNESS 0x0020 into BATTLE_UNIT.Combat_Effects, and unitcalc.c:3777-3806 subtracts 2 from melee 5. Three dice at 30% against no defence: mean 0.900, sd sqrt(3*0.3*0.7)=0.794.',
+    desc: 'C02.D.b. MoM 1.31 Weakness through cast execution: SPELLDAT record 162 writes BUE_WEAKNESS 0x0020 into BATTLE_UNIT.Combat_Effects, and unitcalc.c:3777-3806 subtracts 2 from melee 5. Three dice at 30% against no defence: mean 0.900, sd sqrt(3*0.3*0.7)=0.794.',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk: 5, hp: 10, abilities: { weakness: true } },
     b: { race: 'Barbarian', def: 0, hp: 10 },
@@ -1889,8 +1877,7 @@ definePresets({
     b: { race: 'Barbarian', def: 0, hp: 10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.648 },
   },
-  // C02.D.c. MoM 1.31's Black Sleep group above now reaches the qualified cast path. These two
-  // rows cover the other DOS builds, whose immediate continuations differ even though all three
+  // C02.D.c. MoM 1.31's Black Sleep group above states the 1.31 cast. These two rows cover the other DOS builds, whose immediate continuations differ even though all three
   // publish the same battle bit directly to combat.
   blackSleepCastAdmittedMoM160: {
     desc: 'C02.D.c. CP 1.60 record 165 writes BUE_BLACK_SLEEP 0x0040, then runs its local constructor/battlefield continuation. The published bit makes strength 5 exact Doom damage through Defense 5 and suppresses the sleeper counterattack.',
@@ -1913,15 +1900,11 @@ definePresets({
     b: { race: 'Barbarian', def: 100, hp: 10, abilities: { blackSleep: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
-  // C02.M. The four rows below are what make the *modern* Shatter migration falsifiable, and the
-  // corpus had nothing that could have done it: `magicImmunityGatesShatter`
-  // (`presets_warlord_effects.js`) was the only CoM2 Shatter card, its run stays flat - for two
-  // reasons rather than one, its stated To Hit override and its *marked* Magic Immunity, which
-  // C01.M's unbuilt cell leaves `unresolved` - and its Shatter is the refused half in any case,
-  // while Warlord had no Shatter card of any kind. So CoM2's positive Shatter, Warlord's Shatter, the carrier the cast
-  // writes and the per-build spell record were all unwitnessed. None of these four states a To Hit
-  // or To Block override, for the reason the DOS rows above give: a stated threshold leaves the
-  // cast closure unqualified and the run falls back to flat.
+  // C02.M. The four rows below witness CoM2's positive Shatter, Warlord's Shatter, the carrier the
+  // cast writes and the per-build spell record. `magicImmunityGatesShatter`
+  // (`presets_warlord_effects.js`) is the only other CoM2 Shatter card, and it states a To Hit
+  // override and a *marked* Magic Immunity, and its Shatter is the refused half. None of these
+  // four states a To Hit or To Block override.
   weaknessCastAdmittedCoM2: {
     desc: 'C02.M.b. Base CoM2 Weakness [162], group 13, writes EncWeakness=13 to the combat layer. Recalculation merges it and subtracts 3 from melee 5, leaving 2 dice at 30% against 0 defence dice: mean 0.600, standard deviation 0.648. Without the cast, mean is 1.500.',
     version: V_COM2,
@@ -1951,35 +1934,35 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   blackSleepRefusedDeathImmuneCoM2: {
-    desc: 'F370. Base CoM2 Black Sleep [165] is group 13 with Death=True (spells.ini:2883), so the target tail\'s T6 ($0053E821..$0053E87C, F347) and `CombatSpellEffect`\'s Death guard ($5C9CA5, F250.2) both refuse it on the calculated Death Immunity byte this innate Death-Immune defender carries (`modernUnitCurseImmunityRefusal`). No EncBlackSleep is written, so the defender blocks and counterattacks: five 30% swings against five 30% blocks give 0.558 (sd 0.860), and its counter gives 1.500 (sd 1.025). blackSleepCastAdmittedCoM2 is this card without Death Immunity, at 5.000 and 0.',
+    desc: 'F370. Base CoM2 Black Sleep [165] is group 13 with Death=True (spells.ini:2883), so the target tail\'s T6 ($0053E821..$0053E87C, F347) and `CombatSpellEffect`\'s Death guard ($5C9CA5, F250.2) both refuse it on the calculated Death Immunity byte this innate Death-Immune defender carries. No EncBlackSleep is written, so the defender blocks and counterattacks: five 30% swings against five 30% blocks give 0.558 (sd 0.860), and its counter gives 1.500 (sd 1.025). blackSleepCastAdmittedCoM2 is this card without Death Immunity, at 5.000 and 0.',
     version: V_COM2,
     a: { race: 'Barbarian', atk: 5, hp: 10 },
     b: { race: 'Barbarian', atk: 5, def: 5, hp: 10, abilities: { deathImmunity: true, blackSleep: true } },
     expected: { dmgToA: 1.500, sdDmgToA: 1.025, dmgToB: 0.558, sdDmgToB: 0.860 },
   },
   blackSleepRefusedByCalculatedUndeadWarlord: {
-    desc: 'F370. Warlord Black Sleep [165] is group 13 with Death=True (spells.ini:3216). This defender is innately Undead, and the Undead normalization ($0059FBD0, `c:undead:immunities`) writes Death Immunity onto the calculated record, which the target tail\'s T6 and `CombatSpellEffect`\'s $5C9CA5 read, so the curse is refused and the defender blocks and counterattacks: 0.558 (sd 0.860) and 1.500 (sd 1.025). blackSleepCastAdmittedWarlord is this card without Undead, at 5.000 and 0.',
+    desc: 'F370. Warlord Black Sleep [165] is group 13 with Death=True (spells.ini:3216). This defender is innately Undead, and the Undead normalization ($0059FBD0) writes Death Immunity onto the calculated record, which the target tail\'s T6 and `CombatSpellEffect`\'s $5C9CA5 read, so the curse is refused and the defender blocks and counterattacks: 0.558 (sd 0.860) and 1.500 (sd 1.025). blackSleepCastAdmittedWarlord is this card without Undead, at 5.000 and 0.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk: 5, hp: 10 },
     b: { race: 'Barbarian', atk: 5, def: 5, hp: 10, abilities: { undead: true, blackSleep: true } },
     expected: { dmgToA: 1.500, sdDmgToA: 1.025, dmgToB: 0.558, sdDmgToB: 0.860 },
   },
   vertigoRefusedByCalculatedUndeadCoM2: {
-    desc: 'C03.M. Base CoM2 Vertigo [53] is group 13 with Illusion=True, and its native admission asks `CombatSpellEffect`\'s Illusion guard ($5C9C43) of the calculated record, where the Undead normalization ($0059FBD0, `c:undead:immunities`) has set Illusion Immunity on this innately Undead attacker. The curse is refused and melee 10 keeps its 30% To Hit: 3.000. The tail\'s T8 refuses the same target first (the CLAUDE.md Immunitycheck ruling runs the tail), so the refusal would stand without it. Read the permanent record, which carries no Illusion Immunity, and Vertigo lands at 10%: 1.000.',
+    desc: 'C03.M. Base CoM2 Vertigo [53] is group 13 with Illusion=True, and its native admission asks `CombatSpellEffect`\'s Illusion guard ($5C9C43) of the calculated record, where the Undead normalization ($0059FBD0) has set Illusion Immunity on this innately Undead attacker. The curse is refused and melee 10 keeps its 30% To Hit: 3.000. The tail\'s T8 refuses the same target first (the CLAUDE.md Immunitycheck ruling runs the tail), so the refusal would stand without it. Read the permanent record, which carries no Illusion Immunity, and Vertigo lands at 10%: 1.000.',
     version: V_COM2,
     a: { race: 'Barbarian', atk: 10, hp: 10, abilities: { undead: true, vertigo: true } },
     b: { race: 'Barbarian', def: 0, hp: 20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.449 },
   },
   warpDefenseCastAdmittedCoM2: {
-    desc: 'C03.M. A base CoM2 Warp Creature [89] cast whose `Random(3)` draw landed on index 7: `WarpCreatureEffect` sets `BaseUnits[].CombatEnchantmentFlags[EncWarpDefense]`, the merge folds it into the aggregate and `c:warpDefense` reads that flag, so Defense 6 becomes 2. Ten 70% swings against 2 defence dice at 30%: 9.400, sd 0.648. Without the flag read Defense 6 stands: 8.200.',
+    desc: 'C03.M. A base CoM2 Warp Creature [89] cast whose `Random(3)` draw landed on index 7: `WarpCreatureEffect` sets `BaseUnits[].CombatEnchantmentFlags[EncWarpDefense]`, the merge folds it into the aggregate and the recalculation\'s Warp Defense arm reads that flag (Units.RecalculateUnits.pas), so Defense 6 becomes 2. Ten 70% swings against 2 defence dice at 30%: 9.400, sd 0.648. Without the flag read Defense 6 stands: 8.200.',
     version: V_COM2,
     a: { race: 'Barbarian', atk: 10, hitChance: 70, hp: 10 },
     b: { race: 'Barbarian', def: 6, hp: 20, abilities: { warpDefense: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.400, sdDmgToB: 0.648 },
   },
   shatterCastAdmittedCoM2: {
-    desc: 'C02.M. Shatter through a qualified cast (mode: cast), not a card mark: the admitted handler writes EncShatter = 11 into BaseUnits[].CombatEnchantmentFlags, the layer the spells.ini of both builds forces with CastingLocation=255 (combat only), `a:modernEnchantmentMerge` folds it into the calculated EnchantmentFlags, and `if U.EnchantmentFlags[EncShatter] then` (Units.RecalculateUnits.pas:2341) caps melee 5 at 1 off that flag alone. A normal unit is what the [88] SpellTypeGroup=16 record of base CoM2 admits. One attack die at the ordinary 30% To Hit against a defender with 0 defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the row to the unshattered 5 dice, E = 1.500, which is the sibling row below.',
+    desc: 'C02.M. Shatter through the admitted cast handler\'s write, not a preloaded flag: the admitted handler writes EncShatter = 11 into BaseUnits[].CombatEnchantmentFlags, the layer the spells.ini of both builds forces with CastingLocation=255 (combat only), the recalculation\'s enchantment merge folds it into the calculated EnchantmentFlags, and `if U.EnchantmentFlags[EncShatter] then` (Units.RecalculateUnits.pas:2341) caps melee 5 at 1 off that flag alone. A normal unit is what the [88] SpellTypeGroup=16 record of base CoM2 admits. One attack die at the ordinary 30% To Hit against a defender with 0 defence dice: E = 0.300, sd = sqrt(0.3*0.7) = 0.458. Refusing the admission returns the row to the unshattered 5 dice, E = 1.500, which is the sibling row below.',
     version: V_COM2,
     a: { race: 'Barbarian', atk: 5, hp: 10, unitType: 'normal', abilities: { shatter: true } },
     b: { race: 'Barbarian', def: 0, hp: 10 },
@@ -1993,14 +1976,14 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.025 },
   },
   shatterCastAdmittedFantasticWarlord: {
-    desc: 'C02.M. The Fantastic card again, on Warlord, where it is capped rather than refused. Warlord moves Shatter to spells.ini [272] with SpellTypeGroup=13 and gives [88] to Rust, so the spell never reaches the group-16 normal-unit arm at all (F264.1, *The group-16 spell set*, which states this outright). That is what the Warlord disjunct of the calculator at `c:shatter` had been carrying on the helptext alone. Melee 5 caps to 1: one die at 30% against 0 defence dice, E = 0.300, sd = 0.458. Giving Warlord the [88] record of base CoM2 instead would restore the group-16 gate and return this row to the refused 1.500.',
+    desc: 'C02.M. The Fantastic card again, on Warlord, where it is capped rather than refused. Warlord moves Shatter to spells.ini [272] with SpellTypeGroup=13 and gives [88] to Rust, so the spell never reaches the group-16 normal-unit arm at all (F264.1, *The group-16 spell set*, which states this outright). Melee 5 caps to 1: one die at 30% against 0 defence dice, E = 0.300, sd = 0.458. Giving Warlord the [88] record of base CoM2 instead would restore the group-16 gate and return this row to the refused 1.500.',
     version: V_WARLORD,
     a: { atk: 5, hp: 10, unitType: 'fantastic_chaos', abilities: { shatter: true } },
     b: { race: 'Barbarian', def: 0, hp: 10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
   shatterCastRefusedMagicImmunityWarlord: {
-    desc: 'C02.M. The only modern Shatter card that reaches cast execution with an immunity standing on the target, and the only Warlord one of any kind. A *marked* Magic Immunity keeps the whole run flat (C01.M owns that cell), so the witness has to be innate: the Warlord Sky Drake carries it on its roster template, and Warlord is the build where the target class does not refuse first, [272] being SpellTypeGroup=13. Measured mode: cast, admission refused. Melee 28 and lightning breath 21 both survive unshattered: 49 dice at 60% To Hit - the base 30% plus the to_hit 30 the template states - against 0 defence dice, E = 29.400, sd = sqrt(49*0.6*0.4) = 3.429. **This number is not a single-mutation witness and is not claimed as one.** The admission of the handler and the `when` of the `debuffs:shatter:cast` step apply the same predicate to the same record, so removing either alone leaves 29.400 standing; only removing both moves it, to 2 dice at 60% = 1.200. What distinguishes an admitted request that writes nothing from a refused one is structural rather than numeric, and `derivation_stages` asserts it directly.',
+    desc: 'C02.M. The only modern Shatter card that reaches cast execution with an immunity standing on the target, and the only Warlord one of any kind. The witness is an innate Magic Immunity: the Warlord Sky Drake carries it on its roster template, and Warlord is the build where the target class does not refuse first, [272] being SpellTypeGroup=13. The admission is refused. Melee 28 and lightning breath 21 both survive unshattered: 49 dice at 60% To Hit - the base 30% plus the to_hit 30 the template states - against 0 defence dice, E = 29.400, sd = sqrt(49*0.6*0.4) = 3.429. **This number is not a single-mutation witness and is not claimed as one.** Admitting the request would shatter both, to 2 dice at 60% = 1.200. What distinguishes an admitted request that writes nothing from a refused one is structural rather than numeric.',
     version: V_WARLORD,
     aUnitName: 'Sky Drake',
     a: { abilities: { shatter: true } },

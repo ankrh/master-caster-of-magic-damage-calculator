@@ -107,9 +107,9 @@ function deathTouchFailProb(defRes, defAbilities, modifier) {
 // one: `UnitCalc.CAS!NOTICEAGE!+2..+3 ": Effect of Sentience, enchanted fantastic unit could not be targeted by fantastic-only spell and gain +2 resistance :" "IF GETENCHANTMENTFLAG(U,EncSpiritLink,1) THEN { SETSTAT(U,AFantastic,0,0); }"` clears the calculated `Fantastic` flag at the tail of the
 // recalculation, the last write of that field in the Warlord chain. A spirit-linked target therefore reaches these functions projected as
 // `normal_*` and falls out on each caller's own unit-type test, with nothing left for a second
-// test to do. A defender-side `spiritLink` read here was that second copy, and because the key
-// exists in no other engine it turned the rider off outright in `mom_1.31`, `mom_cp_1.60.00`,
-// `com_6.08` and `com2_1.05.11` (`SPEC.md`, *Versions*, invariant 4; F168 deleted both).
+// test to do. A defender-side `spiritLink` read here would be a second copy, and because the key
+// exists in no other engine it would turn the rider off outright in `mom_1.31`, `mom_cp_1.60.00`,
+// `com_6.08` and `com2_1.05.11` (INV-2).
 // Magic Immunity is not tested here: it belongs to the two callers' reachability predicates,
 // `dispelEvilReachesRoll` and `exorciseReachesRoll`, which both run before this.
 function fantasticResistKillFailProb(defRes, defAbilities, penalty) {

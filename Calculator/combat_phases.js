@@ -516,9 +516,9 @@ function buildVertigoContext(a, b, version) {
   return {
     isCoM,
     // F311: nothing of Vertigo is resolution-time state any more. All three of the engine's
-    // writes - To Hit, To Block and, on the MoM line, Defense - are recalculation writes, and
-    // all three are `c:vertigo`'s. The `-1` Defense projection that stood here re-applied a
-    // decrement the record already carried, on a gate of its own.
+    // writes - To Hit, To Block and, on the MoM line, Defense - are recalculation writes, so no
+    // Defense projection belongs here: it would re-apply a decrement the record already
+    // carries, on a gate of its own.
     aToHitMeleeVert: a.toHitMelee,
     bToHitMeleeVert: b.toHitMelee,
     aToHitRtbVert: a.toHitRtb,
@@ -538,9 +538,8 @@ function remainingUnitState(unit) {
 }
 
 // Caster.exe keeps conventional ranged, Thrown, Fire Breath and Lightning Breath in
-// independent fields.  The card still carries the shared slot the modern engine does not have
-// (`SPEC.md`, *Deliberate deviations from the engine*), but combat must never recover a modern
-// channel from that lossy display value.
+// independent fields. The card still carries the shared slot the modern engine does not have
+// for display, but combat must never recover a modern channel from that lossy display value.
 function modernAttackUnit(unit, channel) {
   if (!channel) return null;
   const ranged = channel.key === 'ranged';

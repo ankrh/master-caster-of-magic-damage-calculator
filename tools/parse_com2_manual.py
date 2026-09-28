@@ -2,7 +2,7 @@
 """Parse the CoM2 manual HTML export into structured JSON.
 
 Source of truth: ``Reference docs/CoM2manual.html`` (OpenOffice export, Shift_JIS).
-See ``Manual/SPEC.md`` for the contract this implements.
+The rules this implements are stated below where each applies.
 
 The export carries no <h1>-<h6> tags; document hierarchy is encoded purely in font
 size plus bold/underline. Heading markup is *not* uniform -- observed variants:
@@ -48,7 +48,7 @@ OUT_JSON = REPO / "Manual" / "manual_com2.json"
 # collide with document text.
 BR = "\x00"
 
-# The changelog is out of scope (Manual/SPEC.md, non-goals). Everything from this
+# The changelog is out of scope. Everything from this
 # chapter heading onward is discarded.
 CHANGELOG_HEADING = "version history"
 
@@ -86,9 +86,8 @@ ENTITY_CHAPTERS = {
     "Item Powers", "Spells",
 }
 
-# Expected entity counts. These are assertions, not thresholds -- see
-# Manual/SPEC.md, "Extraction contract". If one fails, the parser or the count is
-# wrong. Fix the defect; never relax the number.
+# Expected entity counts. These are assertions, not thresholds. If one fails, the parser or the
+# count is wrong. Fix the defect; never relax the number.
 #
 # Every count below was confirmed by a second, structurally different method --
 # see the note beside each.
@@ -122,8 +121,8 @@ EXPECTED = {
     # the stat-line count stays a real signal.
     "common_unit_stat_lines": 12,
     "common_units": 13,
-    # 42 "Name (cost, building) :" lines. Corroborated by the collision SPEC.md
-    # calls out independently: "Priests" resolves to exactly four racial units
+    # 42 "Name (cost, building) :" lines. Corroborated independently by a name
+    # collision: "Priests" resolves to exactly four racial units
     # (High Men, Nomad, Beastmen, Dark Elf).
     "racial_units": 42,
     "hero_abilities": 24,        # New 10 + Old 14, each with a "Type :" field
@@ -204,7 +203,7 @@ ABILITY_CORRECTIONS = {
 # Named in the manual -- five races list it among their permitted common units and
 # Builder's Hall unlocks it -- but the Common Units chapter has no entry for it.
 # Included by name so those cross-links resolve, with no stats, because the manual
-# states none (SPEC.md, source authority: where the manual is silent, so is the page).
+# states none (where the manual is silent, so is the page).
 UNDESCRIBED_COMMON_UNITS = ["Engineers"]
 
 # Unit stat vocabulary. A stat token is written number-first ("7 Melee"); an
@@ -312,7 +311,7 @@ class Para:
 
     def strike_texts(self) -> list[str]:
         """Struck-through fragments. In the Races chapter these mean
-        'this race cannot build this' (Manual/SPEC.md)."""
+        'this race cannot build this'."""
         out, cur = [], []
         for r in self.runs:
             if r.strike:
@@ -1346,7 +1345,7 @@ def build(annotated) -> dict:
 def unclaimed(annotated, claimed: set) -> list[dict]:
     """Body text an entity-bearing chapter failed to attach to any entity.
 
-    Manual/SPEC.md requires this to be empty: a silent drop is a defect. This is
+    This has to be empty: a silent drop is a defect. This is
     the check that would have caught the missing "Lightning" item power -- its
     effect text had no owner.
 

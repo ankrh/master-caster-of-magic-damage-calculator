@@ -45,8 +45,10 @@ def parse(path):
 
 
 def main():
-    # The .LBX is not in the repo -- pass a path to the one beside a game install.
-    src = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REFDIR, 'CoM helptext.LBX')
+    # The .LBX is not in the repo: pass the path of the one beside a game install.
+    if len(sys.argv) < 2:
+        sys.exit('usage: parse_lbx_helptext.py <HELP.LBX> [out.txt]')
+    src = sys.argv[1]
     dst = sys.argv[2] if len(sys.argv) > 2 else os.path.join(REFDIR, 'CoM helptext.txt')
     entries = parse(src)
     with open(dst, 'w', encoding='utf-8') as f:

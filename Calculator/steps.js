@@ -7,8 +7,8 @@
 // over a disposable copy of a unit, with the trace the rider chains are projected from.
 //
 // The ported engine routines (`dos_unitcalc.js`, `dos_combat.js`) write the records through `put`
-// rather than through these steps. What remains here is what the combat readers run on until they
-// read the ported attack routines (TASKS F408).
+// rather than through these steps. What remains here is what the combat readers still run on; its
+// deletion is part of TASKS F414.
 //
 // No DOM dependencies; loaded before the combat_*.js sources.
 

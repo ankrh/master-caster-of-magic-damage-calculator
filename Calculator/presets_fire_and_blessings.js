@@ -325,7 +325,7 @@ definePresets({
     },
   },
   immolationAtkZeroNoFire: {
-    desc: 'Immolation does not fire when melee atk=0 (touchAttackFires check)',
+    desc: 'Immolation does not fire when melee atk=0',
     a: { race: 'Barbarian', atk:0, hp:10, abilities: { immolation: true } },
     b: { race: 'Barbarian', def:0, hp:10 },
     expected: { dmgToB: 0, sdDmgToB: 0.000 },
@@ -518,7 +518,7 @@ definePresets({
     expected: { dmgToA: 0.000, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.unitType=hero':
-        'Keep, and the inertness is the claim: the sweep ablates unitType to \'normal\' (UNIT_FIELD_DEFAULTS, tools/preset_vacuity_sweep.js:204), and \'normal\' is precisely the identity a hero is asserted to answer alike. The block\'s only eligibility test is BASEFANTASTIC(U) (UnitCalcPre.CAS!NOLUCKYSTAR!+15 "IF (BASEFANTASTIC(U)>0) THEN { GOTO"), so the gate is `!runCtx.base.fantastic` (`wofDefenderBonusActiveAt`, stats.js) and admits both; no ablation between the two can move a number. a.ability.wallOfFireBoost is the live half at delta 1, and wallOfFireWarlordBoostOnAttacker pins the same 6.000 on the normal identity.',
+        'Keep, and the inertness is the claim: the sweep ablates unitType to \'normal\' (UNIT_FIELD_DEFAULTS, tools/preset_vacuity_sweep.js), and \'normal\' is precisely the identity a hero is asserted to answer alike. The block\'s only eligibility test is BASEFANTASTIC(U) (UnitCalcPre.CAS!NOLUCKYSTAR!+15 "IF (BASEFANTASTIC(U)>0) THEN { GOTO"), so the gate admits both; no ablation between the two can move a number. a.ability.wallOfFireBoost is the live half at delta 1, and wallOfFireWarlordBoostOnAttacker pins the same 6.000 on the normal identity.',
     },
   },
   wallOfFireWarlordBoostBoulder: {
@@ -647,7 +647,7 @@ definePresets({
     },
   },
   warpRealityChaosChannelsUndeadExemptCoM2: {
-    desc: 'Warp Reality (CoM2) still exempts a Chaos-Channelled attacker that a later Undead conversion re-tagged Death. The block is `(ownCG or oppCG) and (not IsChaosUnit(i))` at $005A3E33, and the helper\'s second arm, `ChaosChannel(u) and EncUndead` at $00594FE4, recovers the Chaos realm `c:undead` overwrote - so the -20% is never charged and 1 atk keeps the unmodified 30% To Hit against Defense 0 -> 0.300. The compact `fantastic_chaos` token this used to read sees fantastic_death, charges the penalty, and gives 1 atk at 10% -> 0.100.',
+    desc: 'Warp Reality (CoM2) still exempts a Chaos-Channelled attacker that a later Undead conversion re-tagged Death. The block is `(ownCG or oppCG) and (not IsChaosUnit(i))` at $005A3E33, and the helper\'s second arm, `ChaosChannel(u) and EncUndead` at $00594FE4, recovers the Chaos realm the Undead normalization ($0059FBD0) overwrote - so the -20% is never charged and 1 atk keeps the unmodified 30% To Hit against Defense 0 -> 0.300. Reading the scalar realm alone sees Death, charges the penalty, and gives 1 atk at 10% -> 0.100.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hp:10, abilities: { ccDefense: true, undead: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -692,7 +692,7 @@ definePresets({
     },
   },
   warpRealityChaosExemptAtBlockWarlord: {
-    desc: 'Warp Reality reads its Chaos exemption at its own block, not against the record the recalculation leaves. Spirit Link asserts Fantastic at region b (UnitCalcPre.CAS!NOSPIRITLINK!-16..-13 "IF GETENCHANTMENTFLAG(U,EncDummyArmor,1) THEN { SETOLENCHANTMENTFLAG(U,EncHolyArmor,0,1); }" "IF (GetEnchantmentFlag(U,EncSpiritLink,1)=0) THEN { GOTO") and clears it again at region d (UnitCalc.CAS!NOTICEAGE!+2..+3 ": Effect of Sentience, enchanted fantastic unit could not be targeted by fantastic-only spell and gain +2 resistance :" "IF GETENCHANTMENTFLAG(U,EncSpiritLink,1) THEN { SETSTAT(U,AFantastic,0,0); }"), and `c:warpReality` is #111 of the Warlord chain against `d:spiritLink` #135 — so a spirit-linked Chaos creature is still Chaos where the block stands and keeps its 30% to hit: 1 atk vs 0 def → 0.3. Reading the record the recalculation leaves instead sees normal_chaos, applies the -20% and gives 0.1.',
+    desc: 'Warp Reality reads its Chaos exemption at its own block, not against the record the recalculation leaves. Spirit Link asserts Fantastic in the early script hook (UnitCalcPre.CAS!NOSPIRITLINK!-16..-13 "IF GETENCHANTMENTFLAG(U,EncDummyArmor,1) THEN { SETOLENCHANTMENTFLAG(U,EncHolyArmor,0,1); }" "IF (GetEnchantmentFlag(U,EncSpiritLink,1)=0) THEN { GOTO") and clears it again in the late script hook (UnitCalc.CAS!NOTICEAGE!+2..+3 ": Effect of Sentience, enchanted fantastic unit could not be targeted by fantastic-only spell and gain +2 resistance :" "IF GETENCHANTMENTFLAG(U,EncSpiritLink,1) THEN { SETSTAT(U,AFantastic,0,0); }"), and the Warp Reality block ($005A3E33) is compiled into the magic calculation, which runs between the two hooks — so a spirit-linked Chaos creature is still Chaos where the block stands and keeps its 30% to hit: 1 atk vs 0 def → 0.3. Reading the record the recalculation leaves instead sees normal_chaos, applies the -20% and gives 0.1.',
     version: V_WARLORD,
     a: { atk:1, hp:10, unitType:'fantastic_chaos', abilities: { spiritLink: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -700,16 +700,13 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
     vacuity: {
       'combat.warpReality':
-        'Keep, and the absence is the rule under test: the exemption holds, so the -20% is never charged. The claim is positional - c:warpReality is #111 of the Warlord chain against d:spiritLink #135, so the block reads a still-Chaos record even though the recalculation later leaves normal_chaos. The realm is the live half at delta 0.2, and a.abilities.spiritLink is inert exactly because its clearing of Fantastic comes too late to be seen. Reading the record the recalculation leaves gives 0.100. version-dead holds across Warlord - the two Warlord presets configuring warpReality are this one and warpRealityDoesNotReachImmolationWarlord, and both deliberately make the key inert: this one because the Chaos exemption holds, that one because Immolation does not read a unit To Hit field. The Immolation fixture this one used to be paired with went with F190, which deleted the unsourced Immolation To Hit arm the pair shared.',
+        'Keep, and the absence is the rule under test: the exemption holds, so the -20% is never charged. The claim is positional - the compiled Warp Reality block ($005A3E33) runs before the late script hook clears Spirit Link\'s Fantastic, so the block reads a still-Chaos record even though the recalculation later leaves normal_chaos. The realm is the live half at delta 0.2, and a.abilities.spiritLink is inert exactly because its clearing of Fantastic comes too late to be seen. Reading the record the recalculation leaves gives 0.100. version-dead holds across Warlord - the two Warlord presets configuring warpReality are this one and warpRealityDoesNotReachImmolationWarlord, and both deliberately make the key inert: this one because the Chaos exemption holds, that one because Immolation does not read a unit To Hit field.',
     },
   },
-  // `warpRealityChaosExemptAtBlockImmolationWarlord` stood here. Its subject was Warp Reality's
-  // second consumer, the Immolation To Hit arm, which F190 deleted for having no source: the
-  // modern damage-spell roll reads `SpellTable[sp].hitchance`, not `U.hitchance`. Its own T2
-  // vacuity declaration said the fixture goes with the arm, and it has. The *unit* To Hit half of
-  // the same positional claim is still asserted, by `warpRealityChaosExemptAtBlockWarlord` above.
-  // What follows is the assertion F190 put in its place: the deletion moved 1816 derivations, and
-  // nothing else pinned the value it moved them to.
+  // Warp Reality has no Immolation To Hit consumer: the modern damage-spell roll reads
+  // `SpellTable[sp].hitchance`, not `U.hitchance`. The *unit* To Hit half of the positional claim
+  // is asserted by `warpRealityChaosExemptAtBlockWarlord` above; the fixture below pins that
+  // Immolation takes the spell table's chance.
   warpRealityDoesNotReachImmolationWarlord: {
     desc: 'Warp Reality does not reach Immolation. Its write is `Dec(U.hitchance,20)`, and the melee Immolation delivered by `DamageSpell` (Combat.ApplyAttack.pas:378-383, SImmolation = 99) rolls `AttackRoll(str, SpellTable[sp].hitchance)` at $005C1696..$005C16FF — the spell table\'s chance, never the unit\'s. Spell 99 sets no HitChance in either spells.ini, so it takes the documented 30% default. The attacker is non-Chaos, so the unit-side −20% is charged in full and has no melee strength to charge it against: Immolation 10 at 30% vs 0 def → 3.0. Charging the −20% to Immolation as well would give 1.0.',
     version: V_WARLORD,
@@ -907,14 +904,14 @@ definePresets({
     },
   },
   raiseDeadRefusedOnPermanentFantasticCoM: {
-    desc: 'C05.c.D, the CoM 1 race refusal: `CMB_Raise_Dead` skips any candidate whose `bu->race >= RACE_FIRST_FANTASTIC` (com1:0xAB0A3), so a permanently Fantastic unit could never have been raised and `training:raiseDead` refuses it. The card keeps its Death realm, and CoM 1 reads that realm scalar twice: the Eternal Night enemy-resistance block is `bu->race != rt_Death` at com1:0x90B2A, so a Death unit is exempt and keeps res 5; the Darkness block is `bu->race == rt_Death` at com1:0x908F0 and pays it +1 Attack, +1 Defense and +1 Resistance. So res 5 + 1 = 6, and Poison 4 at CoM\'s -1 save gives 4 x (11 - 6)/10 = 2.000. Melee 1 against Defense 1 + 1 (Darkness) behind a 100% To Block adds nothing. Without the refusal the unit would be re-tagged No Heal, lose the exemption and the Darkness bonus, and pay 4 x (11 - 4)/10 = 2.800 - which is what eternalNightEnemyResistanceStaysScalarChaosChannelsUndeadNoHealCoM measures on a card whose realm is not permanent. The delta this fixture pins is 0.800.',
+    desc: 'C05.c.D, the CoM 1 race refusal: `CMB_Raise_Dead` skips any candidate whose `bu->race >= RACE_FIRST_FANTASTIC` (com1:0xAB0A3), so a permanently Fantastic unit could never have been raised and the request is refused. The card keeps its Death realm, and CoM 1 reads that realm scalar twice: the Eternal Night enemy-resistance block is `bu->race != rt_Death` at com1:0x90B2A, so a Death unit is exempt and keeps res 5; the Darkness block is `bu->race == rt_Death` at com1:0x908F0 and pays it +1 Attack, +1 Defense and +1 Resistance. So res 5 + 1 = 6, and Poison 4 at CoM\'s -1 save gives 4 x (11 - 6)/10 = 2.000. Melee 1 against Defense 1 + 1 (Darkness) behind a 100% To Block adds nothing. Without the refusal the unit would be re-tagged No Heal, lose the exemption and the Darkness bonus, and pay 4 x (11 - 4)/10 = 2.800 - which is what eternalNightEnemyResistanceStaysScalarChaosChannelsUndeadNoHealCoM measures on a card whose realm is not permanent. The delta this fixture pins is 0.800.',
     version: V_COM,
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { eternalNight: true}, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:1, toBlkMod:70, res:5, hp:10, unitType:'fantastic_death', abilities: { raiseDead: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
     vacuity: {
       'b.ability.raiseDead':
-        'Keep, and the absence is the rule under test: the refusal makes a marked Raise Dead inert on a permanently Fantastic CoM 1 card, so ablating the mark must not move the number. The live halves are a.ability.eternalNight and a.dosSpecial.poison; dropping the refusal term from `training:raiseDead` moves this card to 2.800.',
+        'Keep, and the absence is the rule under test: the refusal makes a marked Raise Dead inert on a permanently Fantastic CoM 1 card, so ablating the mark must not move the number. The live halves are a.ability.eternalNight and a.dosSpecial.poison; dropping the race refusal (com1:0xAB0A3) moves this card to 2.800.',
     },
   },
   raiseDeadDoesNotOverrideUndeadMoM: {

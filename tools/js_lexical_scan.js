@@ -1,8 +1,8 @@
 'use strict';
 
-// Shared lexical scaffold for the source-drift diagnostics (`control_write_census.js`,
-// `drift_class_sweep.js`). One home for the brace walk, so a scan that desynchronizes is fixed
-// once rather than in each sweep — five private copies of a lexer is the same "one fact, more
+// Shared lexical scaffold for the source scans (`drift_class_sweep.js`, `port_site_audit.js`).
+// One home for the brace walk, so a scan that desynchronizes is fixed once rather than in each
+// scan — five private copies of a lexer is the same "one fact, more
 // than one home" shape those sweeps exist to measure.
 //
 // This is a lexer, not a parser. It blanks comments and string bodies so brace and paren walks

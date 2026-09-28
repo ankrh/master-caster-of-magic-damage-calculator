@@ -277,12 +277,8 @@ function calcResistDmgDist(numRolls, pFail) {
 // Blocked by Death Immunity, Magic Immunity, effective_res ≥ 10 (checked by caller).
 // Returns damage distribution array where dist[d] = P(exactly d total damage).
 //
-// No longer a step in the resolution pipeline: every version runs the correlated outcome
-// enumeration in `combat_fear_and_touch.js` and derives its displayed marginal from execution
-// (F160 deleted the last caller). What the pair keeps is the other job — the independent
-// reference model `tests/life-steal-healing.spec.js` measures that enumeration against, so a
-// stateful path that convolved its repeated ApplyAttack calls wrongly could not agree with it.
-// It stays in a `data-scope="core"` source because the browser spec calls it by name.
+// Nothing calls this: every version runs the correlated outcome enumeration in
+// `combat_fear_and_touch.js` and derives its displayed marginal from execution.
 function calcLifeStealDmgDist(numFigs, defRes, modifier) {
   if (numFigs <= 0) return [1];
   const effRes = defRes + modifier;

@@ -617,7 +617,7 @@ function recalculate() {
   // regressed, and the exchange is one line from being resolved out of a state the UI contract
   // forbids. Both resolutions manufacture a number: as melee it silently drops what the user
   // asked for, as ranged it fires a volley from an attack the record does not have. So it halts
-  // (`SPEC.md`, *Out-of-range values stop the run*) rather than picking one.
+  // (CLAUDE.md, *Architecture*: fail loud on out-of-range values) rather than picking one.
   const isRanged = document.getElementById('rangedCheck').checked;
   if (isRanged && !hasConventionalRangedAttack(a)) {
     const carried = a.modernAttacks
@@ -625,7 +625,7 @@ function recalculate() {
       : `shared slot type ${JSON.stringify(a.rangedType)} strength ${a.rtb}`;
     throw new Error('recalculate: ranged mode is ticked while the attacker\'s derived record '
       + `carries no conventional ranged attack (${carried}). The control is expected to have been `
-      + 'cleared and disabled by updateTypeVisibility before this point (SPEC.md, UI contract).');
+      + 'cleared and disabled by updateTypeVisibility before this point.');
   }
   const version = document.getElementById('gameVersion').value;
   const wallOfFire = document.getElementById('wallOfFire').checked;

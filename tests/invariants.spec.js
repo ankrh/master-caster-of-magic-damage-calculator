@@ -7,7 +7,7 @@
 const { test, expect } = require('@playwright/test');
 const { expectNoConsoleErrors, openCalculator, setValue } = require('./helpers');
 
-// --- from result-invariants.spec.js ---
+// --- Result invariants ---
 async function selectCustom(page) {
   await page.evaluate(() => {
     for (const p of ['a', 'b']) {
@@ -104,7 +104,7 @@ test('swap button is involutive and exchanges the two sides', async ({ page }) =
   expectNoConsoleErrors(errors);
 });
 
-// --- from persistence.spec.js ---
+// --- Persistence ---
 async function openPersistent(page, path = '/') {
   const errors = [];
   page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
@@ -226,10 +226,10 @@ function reloadWithSavedValue(page, version, edits, retiredId, retiredValue) {
 
 // A saved state naming an option the build has since removed must halt, not restore a control
 // the user never chose. `magic_c` on the modern ranged select and `beam` on the DOS shared-slot
-// select are real selections from before F93 (HISTORY.md) collapsed the modern projectile
+// select are real selections from before F93 collapsed the modern projectile
 // vocabulary and removed `beam` from both families' lists. `el.value = x` with no matching
 // <option> clears the selection instead of failing, so the page came back silently disagreeing
-// with the state it was restoring (SPEC.md, *Out-of-range values stop the run*).
+// with the state it was restoring (CLAUDE.md, *Input/output contract*).
 for (const [label, version, edits, retiredId, retiredValue] of [
   ['modern ranged projectile', 'com2_1.05.11',
     { aModernRangedType: 'missile', aModernRanged: '5' }, 'aModernRangedType', 'magic_c'],
@@ -304,7 +304,7 @@ test('retired Warlord version ids migrate to 1.5.12.7', async ({ page }) => {
 // DEFAULT_GAME_VERSION, and the blob's default-diff was then expanded against that version's
 // defaults — so every other id came back under a rule set the user never selected. That is a
 // wider substitution than the single control value F123 stopped, and it halts for the same
-// reason (SPEC.md, *Out-of-range values stop the run*).
+// reason (CLAUDE.md, *Input/output contract*).
 test('a saved version id this build neither offers nor renames halts the restore', async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -377,7 +377,7 @@ test('an undefined special-unit key throws while a version-disallowed one still 
   expectNoConsoleErrors(errors);
 });
 
-// --- from share-link.spec.js ---
+// --- Share link ---
 test('share link restores the full calculator state', async ({ page, context }) => {
   const errors = await openCalculator(page);
 

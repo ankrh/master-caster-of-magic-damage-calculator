@@ -232,8 +232,8 @@ function resolveCombat(a, b, opts) {
   // `bResFear` by the resistance transform — `+30` in the DOS builds
   // (`PROVENANCE[dosEffectiveResistance:magicImmunity]`) and an assignment to 100 in the modern
   // ones (`PROVENANCE[effectiveResistance:magicImmunity]`, both `combat_effects.js`) — which
-  // clears `fearFailProb`'s `>= 10` threshold. That split is the rule in `SPEC.md`,
-  // *Combat resolution contract*: an immunity the engine enforces inside its resistance
+  // clears `fearFailProb`'s `>= 10` threshold. That split follows the engine:
+  // an immunity the engine enforces inside its resistance
   // transform is a step of that transform, never an addition at the consumer.
   const bFearedByA = aFear; // A can fear B (all versions; immune B shows phase with 0 feared)
   const aFearedByB = bFear && !isMoM131Version(opts.version); // B can fear A (not v1.31: bug #1)
@@ -314,8 +314,8 @@ function resolveCombat(a, b, opts) {
 
   // --- Melee phase pipeline ---
   // All non-ranged combat runs through a single joint-state engine. Both orderings, and the
-  // rule that each opening phase is dealt before the next reads living figures, are stated once
-  // in `SPEC.md`, *Combat resolution contract*; the modern order is transcribed from
+  // rule that each opening phase is dealt before the next reads living figures (CLAUDE.md,
+  // *Architecture*), follow the engine; the modern order is transcribed from
   // `PerformMeleeAttack` `$005B35C3..$005B3BEE` (`Reference docs/Caster binary/CoM2 binary -
   // combat flow.md`, *Ranged and melee attack dispatch*), the DOS order from `BU_AttackTarget`
   // (`Reference docs/DOS reconstructed/combat.c`). This file implements them at the version
@@ -341,7 +341,7 @@ function resolveCombat(a, b, opts) {
   const bGazeActiveP = !bBlackSleep && (bStoningGazeActiveP || bDeathGazeActiveP || bGazeDoomStrP > 0 || bGazeRangedActiveP);
 
   // Caster.exe evaluates EffectiveDefense for the incoming attack only — the per-attack
-  // scratch-copy transform specified in `SPEC.md`, *Attack-specific sequences*, whose steps
+  // scratch-copy transform (CLAUDE.md, *Architecture*, the attack-specific phase), whose steps
   // are the `PROVENANCE[effectiveDefense:*]` list in `combat_effects.js`. The DOS path keeps
   // its existing aggregate profile (`PROVENANCE[dosEffectiveDefenseProfile]`, same file),
   // while CoM2/Warlord skip sequences for attack types which cannot fire in this exchange.
@@ -1019,8 +1019,8 @@ function resolveCombat(a, b, opts) {
     // dealt phase: the only early return ahead of the fear loop is the `figs <= 0` test at
     // `$005B19D9`, which a zero-figure or Black-Sleeping source trips (`Reference docs/Caster
     // binary/Combat.ApplyAttack.pas`; `Reference docs/Caster binary/CoM2 binary - combat
-    // flow.md`, *Ranged and melee attack dispatch*). The per-call presentation this feeds is
-    // `SPEC.md`, *Combat resolution contract*, Fear presentation.
+    // flow.md`, *Ranged and melee attack dispatch*). The per-call presentation this feeds is the
+    // figures-removed plot (CLAUDE.md, *Input/output contract*).
     const modernFearCallDist = (j, sourceSide, pFear) => {
       const sourceUnit = sourceSide === 'a' ? a : b;
       const result = new Array(sourceUnit.figs + 1).fill(0);
@@ -1058,7 +1058,6 @@ function resolveCombat(a, b, opts) {
       // record rather than from pending same-exchange damage (`Reference docs/MoM binary
       // analysis.md`, *First Strike's 24-HP cutoff and Haste repeats*), which is why the test
       // is per joint cell in `combat_state.js` and not a whole-exchange flag.
-      // The row order these emit is `SPEC.md`, *Combat resolution contract*.
 
       // Step 5: Defender Cause Fear row (B's fear on A only; aFearBug fires after FS).
       if (isCoM2 && (aFear || bFear)) {
@@ -1346,7 +1345,7 @@ function resolveCombat(a, b, opts) {
     // computes the `aCanSeeB` this reads.
     if (!D && !aCanSeeB) return refusedClick(null, 'the volley an unseen defender refuses');
     // A modern attacker always carries the record, so the volley reads the Ranged channel rather
-    // than the DOS-shaped shared slot (`SPEC.md`, *Attack channels on the card*).
+    // than the DOS-shaped shared slot.
     const rangedChannel = isCoM2 && a.modernAttacks.ranged;
     const rangedAttacker = rangedChannel ? modernAttackUnit(a, { key: 'ranged', ...rangedChannel }) : a;
     const rangedDefSink = rangedChannel && wantChains ? {} : null;

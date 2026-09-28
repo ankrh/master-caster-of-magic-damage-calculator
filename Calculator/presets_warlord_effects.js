@@ -15,20 +15,20 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
   },
   berserkSetsDefToZero: {
-    desc: 'Berserk drives own def to -20, which `e:clamp` floors to 0: Berserked unit has def=5 but effective def=0 → all atk hits land, E[dmg]=4.0',
+    desc: 'Berserk drives own def to -20, which the end-of-recalculation clamp floors to 0: Berserked unit has def=5 but effective def=0 → all atk hits land, E[dmg]=4.0',
     a: { race: 'Barbarian', atk:4, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', def:5, hp:10, abilities: { berserk: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   berserkNegativeDefenseAbsorbsHighPrayer: {
-    desc: 'Berserk stores defense -20 (0xEC, 131:0x8F879, 160:0x8F876), not 0, and the floor is `e:clamp` at the end of the chain. `c:highPrayer` stands behind `c:berserk` in both MoM chains, so its +2 lands on -20 and leaves -18, which clamps to 0: missile 4 at 100% hit vs def 5 → -20 → -18 → 0, 100% block over 0 dice → 4−0 = 4.0. A flat def=0 write would give 0+2 = 2 and 4−2 = 2.0. The attack is missile because 1.31 alone gives High Prayer a −10% To Hit against enemy *melee*, which would make the melee form 3.6 on 1.31 and 4.0 on CP 1.60; the defense write under test is the same on both.',
+    desc: 'Berserk stores defense -20 (0xEC, 131:0x8F879, 160:0x8F876), not 0, and the floor is the clamp at the end of the recalculation. High Prayer\'s block (131:0x902CF) stands behind Berserk\'s in both MoM builds, so its +2 lands on -20 and leaves -18, which clamps to 0: missile 4 at 100% hit vs def 5 → -20 → -18 → 0, 100% block over 0 dice → 4−0 = 4.0. A flat def=0 write would give 0+2 = 2 and 4−2 = 2.0. The attack is missile because 1.31 alone gives High Prayer a −10% To Hit against enemy *melee*, which would make the melee form 3.6 on 1.31 and 4.0 on CP 1.60; the defense write under test is the same on both.',
     a: { race: 'Barbarian', rtbType:'missile', rtb:4, toHitRtbMod:70, hp:10 },
     b: { race: 'Barbarian', def:5, toBlkMod:70, hp:20, abilities: { berserk: true, highPrayer: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.highPrayer':
-        'Keep, and the absence of movement is the rule under test. Ablating High Prayer leaves 4.000 because def 5 → -20 clamps to 0 with or without its +2; that the +2 cannot show through is exactly the claim. The mutation that makes it bite is the defence write itself: under a flat `u.def = 0` in place of `u.def = -20` (`PROVENANCE[berserk]`, stats_sequence.js), the same card gives 0+2 = 2 and 4−2 = 2.0, and this fixture alone goes red. What the fixture pins is that the write is negative enough to absorb every bonus standing behind `c:berserk`, not the constant: no MoM chain can add ≥21 defence after it (High Prayer +2, node aura +2), so `u.def = -3` passes the whole corpus and no card can falsify the constant.',
+        'Keep, and the absence of movement is the rule under test. Ablating High Prayer leaves 4.000 because def 5 → -20 clamps to 0 with or without its +2; that the +2 cannot show through is exactly the claim. The mutation that makes it bite is the defence write itself: under a flat defense 0 in place of -20 (131:0x8F879), the same card gives 0+2 = 2 and 4−2 = 2.0, and this fixture alone goes red. What the fixture pins is that the write is negative enough to absorb every bonus standing behind Berserk, not the constant: no MoM build can add ≥21 defence after it (High Prayer +2, node aura +2), so a write of -3 passes the whole corpus and no card can falsify the constant.',
     },
   },
   berserkIronSkinOverridden: {
@@ -38,7 +38,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.ironSkin':
-        'Keep, and the absence is the rule under test. Berserk writes an absolute `u.def = -20` (stats_sequence.js:1901), floored to 0 by `e:clamp`, and `c:ironSkin` stands ahead of `c:berserk` in the MoM 1.31 chain (stats_manifests.js:165 and :169), so the `u.def += 5` in Iron Skin\'s `abilityStep(\'ironSkin\', \'c\', …)` (combat_abilities.js:1099) is overwritten rather than added and cannot reach the block roll. Berserk is the live half. berserkSetsDefToZero is the nearest control at the same 4.0, but not a one-value sibling: it carries b.def 5 in place of the Iron Skin grant.',
+        'Keep, and the absence is the rule under test. Berserk writes an absolute defense of -20 (131:0x8F879), floored to 0 by the end-of-recalculation clamp, and Iron Skin\'s block (131:0x8F4F9) stands ahead of Berserk\'s (131:0x8F860) in MoM 1.31, so Iron Skin\'s +5 is overwritten rather than added and cannot reach the block roll. Berserk is the live half. berserkSetsDefToZero is the nearest control at the same 4.0, but not a one-value sibling: it carries b.def 5 in place of the Iron Skin grant.',
     },
   },
 
@@ -55,7 +55,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   transmuteEquipmentHeroRangedWarlord: {
-    desc: 'Transmute Equipment (Warlord): the same block\'s `SETSTAT(U,SRanged,0,(GetStat(U,SRanged,0)+2))` carries no strength and no type test, so a hero missile 3 becomes 5 at 100% → 5 dmg. Until F256.2 that write was gated on a Marionette-branch slot flag, so it vanished for every hero the cast reached.',
+    desc: 'Transmute Equipment (Warlord): the same block\'s `SETSTAT(U,SRanged,0,(GetStat(U,SRanged,0)+2))` carries no strength and no type test, so a hero missile 3 becomes 5 at 100% → 5 dmg. Gating that write on a slot flag would make it vanish for every hero the cast reached.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:0, modernAttacks: { ranged: { strength:3, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10, unitType:'hero', abilities: { transmuteEquipment: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -84,7 +84,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.transmuteEquipment':
-        'Keep, and the absence is the rule under test: the claim is exactly that the cast does not land on a permanently Fantastic target, so the mark is expected to move nothing. The gate is the `!u.fantastic` term on `buffs:transmuteEquipment:cast` (stats_identity.js), read off the running record in the permanent-record phase, and a.unitType=fantastic_chaos is the live half - drop it and the same mark takes the hero augmentation or the material re-equip and the total goes from 1.000 to 3.000 (transmuteEquipmentHeroMeleeWarlord pins that value on the hero arm).',
+        'Keep, and the absence is the rule under test: the claim is exactly that the cast does not land on a permanently Fantastic target, so the mark is expected to move nothing. The cast refuses a Fantastic target, and a.unitType=fantastic_chaos is the live half - drop it and the same mark takes the hero augmentation or the material re-equip and the total goes from 1.000 to 3.000 (transmuteEquipmentHeroMeleeWarlord pins that value on the hero arm).',
     },
   },
 
@@ -141,19 +141,19 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.nausea':
-        'Keep, and the absence is the rule under test. `b:spiritLink` stands ahead of `b:nausea` in the Warlord chain (stats_manifests.js:260 and :267), so the defender is already Fantastic in the record `b:nausea`\'s own gate reads — `!u.fantastic` at stats_sequence.js:502 — and the -10% To Hit / To Defend never lands. nauseaMinus10ToDefend differs only in b.abilities.spiritLink and pins 0.100 against this 0; Spirit Link is the live half.',
+        'Keep, and the absence is the rule under test. Spirit Link\'s Fantastic assertion (ending at UnitCalcPre.CAS!NOSPIRITLINK!) stands ahead of the Nausea block in the early script hook, so the defender is already Fantastic where Nausea\'s `IF FANTASTIC(U)` (UnitCalcPre.CAS!NOBERSERK!+5 "IF FANTASTIC(U) THEN {") reads it — and the -10% To Hit / To Defend never lands. nauseaMinus10ToDefend differs only in b.abilities.spiritLink and pins 0.100 against this 0; Spirit Link is the live half.',
     },
   },
 
   nauseaReachesHeroWarlord: {
-    desc: 'The branch is `IF FANTASTIC(U)` at UnitCalcPre.CAS!NOBERSERK!+5 "IF FANTASTIC(U) THEN {" and the -10% To Hit / To Defend pair is its ELSE arm, which the block hands to every unit it does not send to creature binding — a hero included, there being no hero test anywhere in the block. So a hero defender takes the penalty exactly as a normal one does: def=1 at 100%-10% = 90% block against atk=1 at 100% hit gives 0.1, the same as the sibling nauseaMinus10ToDefend. The gate used to read isNormalUnitType(unitTypeAt(u)), which is false for `hero` as well as for Fantastic, and left 0 (F175).',
+    desc: 'The branch is `IF FANTASTIC(U)` at UnitCalcPre.CAS!NOBERSERK!+5 "IF FANTASTIC(U) THEN {" and the -10% To Hit / To Defend pair is its ELSE arm, which the block hands to every unit it does not send to creature binding — a hero included, there being no hero test anywhere in the block. So a hero defender takes the penalty exactly as a normal one does: def=1 at 100%-10% = 90% block against atk=1 at 100% hit gives 0.1, the same as the sibling nauseaMinus10ToDefend. A gate that excluded heroes as well as Fantastic units would leave 0 (F175).',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10 },
     b: { race: 'Barbarian', def:1, toBlkMod:70, hp:20, unitType:'hero', abilities: { nausea: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.100, sdDmgToB: 0.300 },
     vacuity: {
       'b.unitType=hero':
-        'Keep, and the inertness is the claim: the sweep ablates unitType to \'normal\' (UNIT_FIELD_DEFAULTS, tools/preset_vacuity_sweep.js:204), and \'normal\' is precisely the identity a hero is asserted to answer alike. The ELSE arm of `IF FANTASTIC(U)` (UnitCalcPre.CAS!NOBERSERK!+5 "IF FANTASTIC(U) THEN {") carries no hero test, so the gate is `!u.fantastic` (stats_sequence.js:502) and admits both; no ablation between the two can move a number. b.ability.nausea is the live half, and nauseaMinus10ToDefend pins the same 0.100 on the normal identity.',
+        'Keep, and the inertness is the claim: the sweep ablates unitType to \'normal\' (UNIT_FIELD_DEFAULTS, tools/preset_vacuity_sweep.js), and \'normal\' is precisely the identity a hero is asserted to answer alike. The ELSE arm of `IF FANTASTIC(U)` (UnitCalcPre.CAS!NOBERSERK!+5 "IF FANTASTIC(U) THEN {") carries no hero test, so the gate admits both; no ablation between the two can move a number. b.ability.nausea is the live half, and nauseaMinus10ToDefend pins the same 0.100 on the normal identity.',
     },
   },
 
@@ -169,7 +169,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.weakness':
-        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written. Since C01.M.c this card runs native: the modern handler refuses at T9 of the target tail and at `CombatSpellEffect`\'s $5C9D2D guard, both on the calculated Magic Immunity byte (`modernUnitCurseImmunityRefusal`, cast_execution.js), after the [69] request that the same innate byte refuses (F368 C18). On the flat path the same refusal is `curseRefusedByImmunity` at `debuffs:<curse>:cast`, where `weakness` is a member of MAGIC_IMMUNITY_GATED_CURSES (stats_identity.js), so the curse the fixture configures is gone before any step could read it. Magic Immunity is the live half — ablating it lets Weakness land and the melee falls to 7.',
+        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written: the modern handler refuses at T9 of the target tail and at `CombatSpellEffect`\'s $5C9D2D guard, both on the calculated Magic Immunity byte, after the [69] request that the same innate byte refuses (F368 C18), so the curse the fixture configures is gone before any block could read it. Magic Immunity is the live half — ablating it lets Weakness land and the melee falls to 7.',
     },
   },
   magicImmunityGatesBlackSleep: {
@@ -180,7 +180,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.449 },
     vacuity: {
       'b.ability.blackSleep':
-        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written. Since C01.M.c this card runs native: the modern handler refuses at T9 of the target tail and at `CombatSpellEffect`\'s $5C9D2D guard, both on the calculated Magic Immunity byte (`modernUnitCurseImmunityRefusal`, cast_execution.js), after the [69] request that the same innate byte refuses (F368 C18). On the flat path the same refusal is `curseRefusedByImmunity` at `debuffs:<curse>:cast`, where `blackSleep` is a member of MAGIC_IMMUNITY_GATED_CURSES (stats_identity.js), so the defender rolls normally instead of taking doom-style assigned damage. Magic Immunity is the live half. version-dead is literally true and uninformative: this is the only preset in Calculator/presets_*.js that runs blackSleep at com2_1.05.11 — the eight in presets_curses_and_undead.js all sit under TEST_TREE\'s mom_1.31 group (test_tree.js:8, :14) — so CoM2\'s positive Black Sleep behaviour is unasserted.',
+        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written: the modern handler refuses at T9 of the target tail and at `CombatSpellEffect`\'s $5C9D2D guard, both on the calculated Magic Immunity byte, after the [69] request that the same innate byte refuses (F368 C18), so the defender rolls normally instead of taking doom-style assigned damage. Magic Immunity is the live half. version-dead is literally true and uninformative: this is the only preset in Calculator/presets_*.js that runs blackSleep at com2_1.05.11 — the eight in presets_curses_and_undead.js all sit under TEST_TREE\'s mom_1.31 group (test_tree.js) — so CoM2\'s positive Black Sleep behaviour is unasserted.',
     },
   },
   magicImmunityGatesShatter: {
@@ -191,7 +191,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.shatter':
-        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written (on the flat path through `curseRefusedByImmunity`, where `shatter` is a member of MAGIC_IMMUNITY_GATED_CURSES, stats_identity.js), so the melee is never capped at 1. Magic Immunity is the live half. Since C01.M.c qualified the marked Magic Immunity cell this card runs native, so the refusal it witnesses is the migrated Shatter handler\'s tail T9 and $5C9D2D guard on the calculated Magic Immunity byte (`modernUnitCurseImmunityRefusal`, cast_execution.js), not the `debuffs:shatter:cast` step gate. CoM2\'s positive Shatter behaviour is no longer unasserted — shatterCastAdmittedCoM2 and shatterCastRefusedFantasticCoM2 (presets_curses_and_undead.js) carry it on the cast path.',
+        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written, so the melee is never capped at 1. Magic Immunity is the live half. The refusal it witnesses is the Shatter handler\'s tail T9 and $5C9D2D guard on the calculated Magic Immunity byte. CoM2\'s positive Shatter behaviour is asserted elsewhere — shatterCastAdmittedCoM2 and shatterCastRefusedFantasticCoM2 (presets_curses_and_undead.js) carry it on the cast path.',
     },
   },
   magicImmunityGatesVertigo: {
@@ -202,7 +202,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.vertigo':
-        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written. Since C01.M.c this card runs native: the modern handler refuses at T9 of the target tail and at `CombatSpellEffect`\'s $5C9D2D guard, both on the calculated Magic Immunity byte (`modernUnitCurseImmunityRefusal`, cast_execution.js), after the [69] request that the same innate byte refuses (F368 C18). On the flat path the same refusal is `curseRefusedByImmunity` at `debuffs:<curse>:cast`, where `vertigo` is a member of MAGIC_IMMUNITY_GATED_CURSES (stats_identity.js), so the -25% To Hit never lands. Magic Immunity is the live half — ablating it drops the hit chance to 75% and the total to 7.5.',
+        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written: the modern handler refuses at T9 of the target tail and at `CombatSpellEffect`\'s $5C9D2D guard, both on the calculated Magic Immunity byte, after the [69] request that the same innate byte refuses (F368 C18), so the -25% To Hit never lands. Magic Immunity is the live half — ablating it drops the hit chance to 75% and the total to 7.5.',
     },
   },
   magicImmunityGatesWarpAttack: {
@@ -213,7 +213,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.warpAttack':
-        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written. Since C01.M.c this card runs native: the modern handler refuses at T9 of the target tail and at `CombatSpellEffect`\'s $5C9D2D guard, both on the calculated Magic Immunity byte (`modernUnitCurseImmunityRefusal`, cast_execution.js), after the [69] request that the same innate byte refuses (F368 C18). On the flat path the same refusal is `curseRefusedByImmunity` at `debuffs:<curse>:cast`, where `warpAttack` is a member of MAGIC_IMMUNITY_GATED_CURSES (stats_identity.js), so the melee halving never runs. Magic Immunity is the live half — ablating it halves the melee to 5.',
+        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written: the modern handler refuses at T9 of the target tail and at `CombatSpellEffect`\'s $5C9D2D guard, both on the calculated Magic Immunity byte, after the [69] request that the same innate byte refuses (F368 C18), so the melee halving never runs. Magic Immunity is the live half — ablating it halves the melee to 5.',
     },
   },
   magicImmunityGatesMindStorm: {
@@ -224,7 +224,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.mindStorm':
-        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written, so the -3 melee never lands. Since the C03.M remainder this card runs native: Mind Storm [67] is group 14, which `CombatSpellEffect`\'s $5C9D2D guard skips, so the refusal is the target tail\'s T9 alone, on the calculated Magic Immunity byte (`modernUnitCurseImmunityRefusal`, cast_execution.js), under the CLAUDE.md Immunitycheck ruling. On the flat path the same refusal is `curseRefusedByImmunity` at `debuffs:<curse>:cast`, where `mindStorm` is a member of MAGIC_IMMUNITY_GATED_CURSES (stats_identity.js). Magic Immunity is the live half — ablating it drops the melee to 7. illusionImmunityGatesMindStorm is the Illusion arm (tail T8).',
+        'Keep, and the absence is the rule under test. The curse is refused and its flag is never written, so the -3 melee never lands. Mind Storm [67] is group 14, which `CombatSpellEffect`\'s $5C9D2D guard skips, so the refusal is the target tail\'s T9 alone, on the calculated Magic Immunity byte, under the CLAUDE.md Immunitycheck ruling. Magic Immunity is the live half — ablating it drops the melee to 7. illusionImmunityGatesMindStorm is the Illusion arm (tail T8).',
     },
   },
   illusionImmunityGatesMindStorm: {
@@ -235,7 +235,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.mindStorm':
-        'Keep, and the absence is the rule under test. `mindStorm` is one of the two members of ILLUSION_IMMUNITY_GATED_CURSES (stats_identity.js), which `curseRefusedByImmunity` refuses whenever `illusionImmunity`, `trueSight` or Warlord\'s Eye of Heaven stands. That is the flat path\'s gate; since C03.M this card runs native, where the admission asks the target tail\'s T8 and then `CombatSpellEffect`\'s Illusion guard ($5C9C43) of the calculated record (`modernUnitCurseImmunityRefusal`), so the handler refuses and the -3 melee never lands. Illusion Immunity is the live half — ablating it drops the melee to 7.',
+        'Keep, and the absence is the rule under test. Mind Storm\'s admission asks the target tail\'s T8 and then `CombatSpellEffect`\'s Illusion guard ($5C9C43) of the calculated record, so the handler refuses and the -3 melee never lands. Illusion Immunity is the live half — ablating it drops the melee to 7.',
     },
   },
   illusionImmunityGatesVertigo: {
@@ -246,7 +246,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.vertigo':
-        'Keep, and the absence is the rule under test. `vertigo` is the other member of ILLUSION_IMMUNITY_GATED_CURSES (stats_identity.js), so `curseRefusedByImmunity`\'s Illusion arm refuses it on the flat path; since C03.M this card runs native and `CombatSpellEffect`\'s Illusion guard ($5C9C43) refuses the admission instead, so the -25% To Hit never lands. Illusion Immunity is the live half — ablating it drops the hit chance to 75% and the total to 7.5.',
+        'Keep, and the absence is the rule under test. `CombatSpellEffect`\'s Illusion guard ($5C9C43) refuses Vertigo\'s admission on the calculated Illusion Immunity, so the -25% To Hit never lands. Illusion Immunity is the live half — ablating it drops the hit chance to 75% and the total to 7.5.',
     },
   },
   magicImmunityGatesNausea: {
@@ -257,7 +257,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.nausea':
-        'Keep, and the absence is the rule under test. `nausea` is a member of MAGIC_IMMUNITY_GATED_CURSES (`MAGIC_IMMUNITY_GATED_CURSES`, stats_identity.js), so `curseRefusedByImmunity` refuses the cast at `debuffs:<curse>:cast` and the flag is never written, so `b:nausea`\'s -10% To Hit (stats_sequence.js:500-503) never fires. Magic Immunity is the live half — ablating it drops the hit chance to 90% and the total to 9. This is the one member whose gating is inferred rather than read: the comment at stats_identity.js:609-611 records that nausea is a UnitCalcPre.CAS effect with no spells.ini record, so no `NonMagic` flag decides it.',
+        'Keep, and the absence is the rule under test. Nausea is refused on Magic Immunity and the flag is never written, so the Nausea block\'s -10% To Hit (the ELSE arm of UnitCalcPre.CAS!NOBERSERK!+5 "IF FANTASTIC(U) THEN {") never fires. Magic Immunity is the live half — ablating it drops the hit chance to 90% and the total to 9. This refusal is inferred rather than read: Nausea is a UnitCalcPre.CAS effect with no spells.ini record, so no `NonMagic` flag decides it.',
     },
   },
   temporalTwistBypassesMagicImmunity: {
@@ -270,7 +270,7 @@ definePresets({
       'a.ability.magicImmunity':
         'Keep, and the absence of its effect is the rule under test: the immunity must not reach Temporal Twist, so ablating it changes nothing. It did until 2026-09-03, when `temporalTwist` left MAGIC_IMMUNITY_GATED_CURSES — before that the strip cleared the Twist here, First Strike stood and dmgToA was 0. a.ability.temporalTwist is the live half: ablating it leaves First Strike in place and A kills B before the counter. The sibling assertion for a combat global that was never gated is blackPrayerBypassesMagicImmunity.',
       'a.ability.firstStrike':
-        'Keep. Inert as a consequence of the assertion, exactly as in temporalTwistStripsFirstStrikeWarlord: `d:temporalTwist` clears the flag before the melee gate reads it, so removing it from the fixture as well changes nothing.',
+        'Keep. Inert as a consequence of the assertion, exactly as in temporalTwistStripsFirstStrikeWarlord: the Temporal Twist block (ending at UnitCalc.CAS!NOTEMPORALTWIST!) clears the flag before the melee exchange reads it, so removing it from the fixture as well changes nothing.',
     },
   },
   // The corpus was blind to the grant/strip combination: every fixture above states its immunity
@@ -285,7 +285,7 @@ definePresets({
     vacuity:{'a.ability.weakness':'Keep: the training Magic Immunity refuses this curse, which is the absence asserted.'},
   },
   marionetteRegionBGrantDoesNotRefuseMindStormWarlord: {
-    desc: 'A region-`b` grant is made too late to refuse a curse, and this is the case that shows it. A Channeler-owned Marionette with three Life books receives Illusion Immunity from `b:marionette:books:illusionImmunity`, two phases after `debuffs:mindStorm:cast` has already written the flag - only `a` stands between them, so Mind Storm lands and the Wanderer attacks at melee 5-3 = 2 on its roster 40% To Hit for 0.8. Until F244.3g all thirty-one owned-branch grants were merged into the ability map before the sequence ran, which put Illusion Immunity on the record ahead of every `debuffs` write and refused the curse for 2.0; the pre-sequence hoist was the only thing making that true. A *stated* Illusion Immunity still refuses it - illusionImmunityGatesMindStorm and illusionImmunityGatesVertigo are that arm - because the card\'s own mark rides the template seed.',
+    desc: 'An early-script-hook grant is made too late to refuse a curse, and this is the case that shows it. A Channeler-owned Marionette with three Life books receives Illusion Immunity from the Marionette books grant in `UnitCalcPre.CAS`, in the recalculation after Mind Storm has already been cast, so Mind Storm lands and the Wanderer attacks at melee 5-3 = 2 on its roster 40% To Hit for 0.8. A grant standing before the cast would refuse the curse for 2.0. A *stated* Illusion Immunity still refuses it - illusionImmunityGatesMindStorm and illusionImmunityGatesVertigo are that arm - because the card\'s own mark rides the template seed.',
     version: V_WARLORD,
     aUnitName: 'Wanderer',
     a: { abilities: { channeler: true, marionetteBaseSkill: 0, marionettePrimary: 'life',
@@ -301,7 +301,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.magicImmunity':
-        'Keep, and the absence is the rule under test. `blackPrayer` is deliberately not a member of MAGIC_IMMUNITY_GATED_CURSES (stats_identity.js), so it has no `debuffs:<curse>:cast` write for an immunity to refuse and the immunity moves no number. The comment above the list gives the mechanism: Black Prayer is a combat global gated on a side-indexed global rather than a flag on the unit, so no per-unit resistance roll is ever made for the immunity to close. Black Prayer is the live half at melee 10 -> 9.',
+        'Keep, and the absence is the rule under test. Black Prayer has no per-unit cast for an immunity to refuse, so the immunity moves no number: Black Prayer is a combat global gated on a side-indexed global rather than a flag on the unit, so no per-unit resistance roll is ever made for the immunity to close. Black Prayer is the live half at melee 10 -> 9.',
     },
   },
 
@@ -321,7 +321,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.unitType=hero':
-        'Keep, and the absence is the rule under test. The sweep ablates unitType to \'normal\' (UNIT_FIELD_DEFAULTS, tools/preset_vacuity_sweep.js:204), which is the claim itself: `bloodLustMeleeAttack` tests `isNormalUnitType(defUnit.unitType) || defUnit.unitType === \'hero\'` (combat_effects.js:356-357), so hero and normal are meant to answer alike and no ablation can separate them. The arm is still load-bearing — `isNormalUnitType` excludes heroes (combat_abilities.js:373-376), so dropping the `=== \'hero\'` half turns this 6.000 into 3.000. Blood Lust is the live half.',
+        'Keep, and the absence is the rule under test. The sweep ablates unitType to \'normal\' (UNIT_FIELD_DEFAULTS, tools/preset_vacuity_sweep.js), which is the claim itself: `bloodLustMeleeAttack` tests `isNormalUnitType(defUnit.unitType) || defUnit.unitType === \'hero\'` (combat_effects.js), so hero and normal are meant to answer alike and no ablation can separate them. The arm is still load-bearing — `isNormalUnitType` excludes heroes, so dropping the `=== \'hero\'` half turns this 6.000 into 3.000. Blood Lust is the live half.',
     },
   },
   bloodLustDoublesThrownCoM2: {
@@ -408,7 +408,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Warlord Blood Lust does not reach the conventional ranged channel, so the only feature the fixture adds cannot move the magical shot of 3.',
       'a.ability.bloodLust':
-        'Keep, and the absence is the rule under test. `bloodLustMeleeAttack` has three call sites in Calculator/: the melee pair at combat.js:28-29, and the pre-melee channel loop at combat.js:676, which reaches it only where `channel.key === \'thrown\'` (combat.js:675). The conventional ranged phase calls none of them, and the version scope is not what withholds the doubling here — `resolution:bloodLustMeleeAttack` is SCOPE_COM_PLUS (steps.js:380), so Warlord is inside it. bloodLustPhysicalRangedUndoubledCoM2 makes the same claim at CoM2; it is not a one-value sibling, differing in `version` and in the ranged `type`.',
+        'Keep, and the absence is the rule under test. `bloodLustMeleeAttack` has three call sites in Calculator/: the melee pair in combat.js, and the pre-melee channel loop in combat.js, which reaches it only for the thrown channel. The conventional ranged phase calls none of them, and the version scope is not what withholds the doubling here — `resolution:bloodLustMeleeAttack` is SCOPE_COM_PLUS (steps.js), so Warlord is inside it. bloodLustPhysicalRangedUndoubledCoM2 makes the same claim at CoM2; it is not a one-value sibling, differing in `version` and in the ranged `type`.',
     },
   },
   bloodLustDoomGazeUndoubledCoM2: {
@@ -445,7 +445,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.400, sdDmgToB: 0.648 },
     vacuity: {
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test. `c:bloodLust` writes `u.fantastic = true` (stats_identity.js:357) and stands ahead of `c:chaosSurge` in the CoM2 chain (stats_manifests.js:220 and :223), so the Fantastic arm of EncMagic, which is read off the record at that rank, is set (stats.js:2167-2168). `modernAttackIsMagic` then answers true (combat_special_attacks.js:585), the melee eligibility `wi(false)` is false (combat_effects.js:646-647 and :656), and `effectiveDefense:weaponImmunity` never adds its bonus (combat_effects.js:474, amount at :499). The defender\'s Weapon Immunity therefore has no defense to contribute. bloodLustDoesNotBypassWeaponImmunityWarlord differs only in `version` and pins 6.400 against this 9.400; Blood Lust is the live half.',
+        'Keep, and the absence is the rule under test. Blood Lust\'s compiled block ($0059F5DC) makes the unit Fantastic ahead of the Chaos Surge block, so the Fantastic arm of EncMagic, read there, is set. `modernAttackIsMagic` then answers true (combat_special_attacks.js), Weapon Immunity does not apply, and `effectiveDefense:weaponImmunity` never adds its bonus (combat_effects.js). The defender\'s Weapon Immunity therefore has no defense to contribute. bloodLustDoesNotBypassWeaponImmunityWarlord differs only in `version` and pins 6.400 against this 9.400; Blood Lust is the live half.',
     },
   },
   bloodLustVulnerableToExorciseCoM2: {
@@ -465,7 +465,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that neither half can act. Warlord Blood Lust leaves the defender a normal unit, so the Exorcise the attacker carries has no fantastic target, and the 1.000 is the bare melee hit that remains.',
       'b.ability.bloodLust':
-        'Keep, and the absence is the rule under test. `c:bloodLust` is scoped SCOPE_COM1_COM2 (steps.js:198, the scope itself at steps.js:97), so it appears only in the CoM 1 and CoM2 chains (stats_manifests.js:188 and :220) and never runs here; `applyBloodLustEffects` likewise returns the unit untouched on a Warlord version before it can add the `undead` flag (combat_effects.js:208). The defender stays non-fantastic and `exorciseFailProb` returns 0 on its unit-type gate (combat_special_attacks.js:121). bloodLustVulnerableToExorciseCoM2 differs only in `version` and pins 8.000 against this 1.000.',
+        'Keep, and the absence is the rule under test. Warlord\'s Blood Lust is written by the late script hook (ending at UnitCalc.CAS!NOTFRENZY!), which "no longer turn unit undead", after the compiled Blood Lust block ($0059F5DC) that makes a CoM2 unit Undead and Fantastic has run. The defender stays non-fantastic and `exorciseFailProb` returns 0 on its Fantastic gate (combat_special_attacks.js). bloodLustVulnerableToExorciseCoM2 differs only in `version` and pins 8.000 against this 1.000.',
     },
   },
   bloodLustDoesNotBypassWeaponImmunityWarlord: {
@@ -487,7 +487,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A pure tokenisation artefact. The fixture\'s one candidate is the `bloodSucker` ability, whose terms are its key and its label \'Blood Sucker\' (tools/preset_vacuity_sweep.js:260; abilities.js:59); both tokenise to \'blood sucker\', while the preset key tokenises to \'bloodsucker basic melee warlord\', where the ability is one unsplittable token, so `containsRun` cannot match it (tools/preset_vacuity_sweep.js:40-47 and :49-59, read at :428). The candidate itself is live: the block adds its 2 to any outcome whose damage is above zero (combat_fear_and_touch.js:243-244, :247, :252).',
+        'Keep. A pure tokenisation artefact. The fixture\'s one candidate is the `bloodSucker` ability, whose terms are its key and its label \'Blood Sucker\' (tools/preset_vacuity_sweep.js; abilities.js); both tokenise to \'blood sucker\', while the preset key tokenises to \'bloodsucker basic melee warlord\', where the ability is one unsplittable token, so `containsRun` cannot match it (tools/preset_vacuity_sweep.js). The candidate itself is live: the block adds its 2 to any outcome whose damage is above zero (combat_fear_and_touch.js).',
     },
   },
   bloodsuckerMultiFigCapWarlord: {
@@ -498,7 +498,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A pure tokenisation artefact: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js:260; label at abilities.js:59), and the key tokenises to \'bloodsucker multi fig cap warlord\', in which the ability is one unsplittable token (tools/preset_vacuity_sweep.js:40-47, :49-59, :428). The candidate is live, and the fixture pins the once-per-call rule: the block maps over the finished outcome list of a single ApplyAttack (combat_fear_and_touch.js:245-257), so four attacking figures still add 2 once rather than 4x2. bloodsuckerBasicMeleeWarlord is the one-figure control at the same 2, differing in a.figs, a.atk and a.hp.',
+        'Keep. A pure tokenisation artefact: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js; label in abilities.js), and the key tokenises to \'bloodsucker multi fig cap warlord\', in which the ability is one unsplittable token (tools/preset_vacuity_sweep.js). The candidate is live, and the fixture pins the once-per-call rule: the block maps over the finished outcome list of a single ApplyAttack (combat_fear_and_touch.js), so four attacking figures still add 2 once rather than 4x2. bloodsuckerBasicMeleeWarlord is the one-figure control at the same 2, differing in a.figs, a.atk and a.hp.',
     },
   },
   bloodsuckerArmorBlocksAllNoTriggerWarlord: {
@@ -511,7 +511,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the trigger guard `if (outcome.damage <= 0) return outcome;` (combat_fear_and_touch.js:247) is the assertion itself, so with the armor blocking every point the one feature the fixture adds cannot move the zero.',
       'name-binds-nothing':
-        'Keep, and the absence is the rule under test. A tokenisation artefact as well: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js:260; label at abilities.js:59), and the key tokenises to \'bloodsucker armor blocks all no trigger warlord\', where the ability is one unsplittable token (tools/preset_vacuity_sweep.js:40-47, :49-59, :428). bloodsuckerBasicMeleeWarlord is the positive arm at 7.000; it differs in a.atk, b.def and b.hp.',
+        'Keep, and the absence is the rule under test. A tokenisation artefact as well: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js; label in abilities.js), and the key tokenises to \'bloodsucker armor blocks all no trigger warlord\', where the ability is one unsplittable token (tools/preset_vacuity_sweep.js). bloodsuckerBasicMeleeWarlord is the positive arm at 7.000; it differs in a.atk, b.def and b.hp.',
     },
   },
   bloodsuckerThrownMeleeDoubleTriggerWarlord: {
@@ -522,7 +522,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A pure tokenisation artefact: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js:260; label at abilities.js:59), and the key tokenises to \'bloodsucker thrown melee double trigger warlord\', in which the ability is one unsplittable token (tools/preset_vacuity_sweep.js:40-47, :49-59, :428). The candidate is live, and the fixture pins the per-phase multiplicity: the Thrown phase and the melee phase each pass the flag into their own touch call (combat_phases.js:582 in buildThrownPhase and :655 in buildMeleePhase), so the 2 is added twice.',
+        'Keep. A pure tokenisation artefact: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js; label in abilities.js), and the key tokenises to \'bloodsucker thrown melee double trigger warlord\', in which the ability is one unsplittable token (tools/preset_vacuity_sweep.js). The candidate is live, and the fixture pins the per-phase multiplicity: the Thrown phase and the melee phase each pass the flag into their own touch call (buildThrownPhase and buildMeleePhase, combat_phases.js), so the 2 is added twice.',
     },
   },
   bloodsuckerHasteDoublesWarlord: {
@@ -541,7 +541,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A pure tokenisation artefact: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js:260; label at abilities.js:59), and the key tokenises to \'bloodsucker ranged warlord\', in which the ability is one unsplittable token (tools/preset_vacuity_sweep.js:40-47, :49-59, :428). The candidate is live, and the fixture pins the ranged channel: the ranged touch spec carries the flag at combat.js:1204, so the 2 lands on a missile shot as well as in melee.',
+        'Keep. A pure tokenisation artefact: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js; label in abilities.js), and the key tokenises to \'bloodsucker ranged warlord\', in which the ability is one unsplittable token (tools/preset_vacuity_sweep.js). The candidate is live, and the fixture pins the ranged channel: the ranged touch spec carries the flag (combat.js), so the 2 lands on a missile shot as well as in melee.',
     },
   },
   bloodsuckerCapAtRemHPWarlord: {
@@ -552,7 +552,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6, sdDmgToB: 0.000, regDmgToB: 7.000, sdRegDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A pure tokenisation artefact: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js:260; label at abilities.js:59), and the key tokenises to \'bloodsucker cap at rem hp warlord\', in which the ability is one unsplittable token (tools/preset_vacuity_sweep.js:40-47, :49-59, :428). The candidate is live, and the fixture pins where the clamp is: the block adds its damage as `outcome.damage + bloodsucker.damage`, so 5 + 2 is 7 inside the phase, clipped when the phase publishes it to the target\'s remaining 6.',
+        'Keep. A pure tokenisation artefact: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js; label in abilities.js), and the key tokenises to \'bloodsucker cap at rem hp warlord\', in which the ability is one unsplittable token (tools/preset_vacuity_sweep.js). The candidate is live, and the fixture pins where the clamp is: the block adds its damage as `outcome.damage + bloodsucker.damage`, so 5 + 2 is 7 inside the phase, clipped when the phase publishes it to the target\'s remaining 6.',
     },
   },
   bloodsuckerCounterAttackWarlord: {
@@ -563,7 +563,7 @@ definePresets({
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A pure tokenisation artefact: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js:260; label at abilities.js:59), and the key tokenises to \'bloodsucker counter attack warlord\', in which the ability is one unsplittable token (tools/preset_vacuity_sweep.js:40-47, :49-59, :428). The candidate is live, and the fixture pins the side: buildCounterPhase reads the defender\'s own flag (combat_phases.js:721), so the 2 rides B\'s counterattack for dmgToA 5.000 while A\'s melee, which carries no Blood Sucker, stays at dmgToB 1.000.',
+        'Keep. A pure tokenisation artefact: `containsRun` looks for \'blood sucker\', the tokens of both terms the one candidate offers (tools/preset_vacuity_sweep.js; label in abilities.js), and the key tokenises to \'bloodsucker counter attack warlord\', in which the ability is one unsplittable token (tools/preset_vacuity_sweep.js). The candidate is live, and the fixture pins the side: buildCounterPhase reads the defender\'s own flag (combat_phases.js), so the 2 rides B\'s counterattack for dmgToA 5.000 while A\'s melee, which carries no Blood Sucker, stays at dmgToB 1.000.',
     },
   },
 
@@ -583,7 +583,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   vampirismUndeadNormalizationEnablesDarknessWarlord: {
-    desc: 'A landed Vampirism cast stores permanent EncUndead before recalculation, so Undead normalization writes Death realm and Darkness raises melee 1 to 2. Blood Sucker adds 2, for 4.0 at 100% hit against Defense 0; before F235 the normalization ignored the cast mark and dealt 3.0.',
+    desc: 'A landed Vampirism cast stores permanent EncUndead before recalculation, so Undead normalization writes Death realm and Darkness raises melee 1 to 2. Blood Sucker adds 2, for 4.0 at 100% hit against Defense 0; a normalization that ignored the cast mark would deal 3.0.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { vampirism: true } },
     b: { race: 'Barbarian', def:0, toBlkMod:70, hp:20 },
@@ -633,7 +633,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that the melee-only Death Touch does not join a ranged attack, and the magic 1 is fully blocked by def 1, so the one feature the fixture adds cannot move the zero.',
       'a.ability.revenant':
-        'Keep, and the absence is the rule under test. The admitted Revenant cast leaves `b:revenant:deathTouch` to clear the general and ranged AttackFlagsT Death Touch and set melee to 0 (`stats_sequence.js`), and the Warlord placement seeds its channel records from those (`applyWarlordTouchFlagPlacement`, `combat_effects.js`). A ranged phase asks for the \'ranged\' record, `placedTouchValue` finds neither a global nor a ranged entry and returns null (`combat_phases.js`), and `touchParams` then leaves `deathTouchFail` at 0 on its `deathTouch != null` guard. revenantDeathTouchOnThrownWarlord is the positive arm at 7.500, where Warlord Thrown is redirected to the melee record (combat_phases.js:61); it is not a one-value sibling, differing in a.atk, in the channel, and in the rangedCheck/rangedDist pair.',
+        'Keep, and the absence is the rule under test. The admitted Revenant cast leaves the early script hook\'s Revenant block to clear the general and ranged AttackFlagsT Death Touch and set melee to 0 (`UnitCalcPre.CAS`), and the Warlord placement seeds its channel records from those (`combat_effects.js`). A ranged phase asks for the \'ranged\' record, `placedTouchValue` finds neither a global nor a ranged entry and returns null (`combat_phases.js`), and `touchParams` then leaves `deathTouchFail` at 0 on its `deathTouch != null` guard. revenantDeathTouchOnThrownWarlord is the positive arm at 7.500, where Warlord Thrown is redirected to the melee record (combat_phases.js); it is not a one-value sibling, differing in a.atk, in the channel, and in the rangedCheck/rangedDist pair.',
     },
   },
   revenantOverwritesStrongerDeathTouchWarlord: {
@@ -644,7 +644,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 5.000 },
     vacuity: {
       'a.ability.deathTouch':
-        'Keep, and the absence is the rule under test. `b:revenant:deathTouch` clears the general AttackFlagsT Death Touch the intrinsic -3 was seeded into and sets the melee record to 0 (`stats_sequence.js`), and publication then drops the input map\'s -3 because the native general flag is clear (`stats.js`), so the -3 can never reach `touchParams`. That the ablation changes nothing is the assertion: revenantGrantsDeathTouchWarlord differs only in a.abilities.deathTouch and pins the same 5.000. The discriminating control is Revenant itself, which the sweep measures as live — remove it and the intrinsic -3 survives into the melee call.',
+        'Keep, and the absence is the rule under test. the early script hook\'s Revenant block clears the general AttackFlagsT Death Touch the intrinsic -3 was seeded into and sets the melee record to 0 (`UnitCalcPre.CAS`), so the -3 can never reach `touchParams`. That the ablation changes nothing is the assertion: revenantGrantsDeathTouchWarlord differs only in a.abilities.deathTouch and pins the same 5.000. The discriminating control is Revenant itself, which the sweep measures as live — remove it and the intrinsic -3 survives into the melee call.',
     },
   },
   revenantClearsIntrinsicRangedDeathTouchWarlord: {
@@ -690,7 +690,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Exorcise cannot touch a non-fantastic defender, and the melee 1 is fully blocked by def 1, so the one feature the fixture adds cannot move the zero.',
       'a.ability.exorcise':
-        'Keep, and the absence is the rule under test. `exorciseFailProb` returns 0 on its first line for any defender whose unit type does not begin `fantastic_` (combat_special_attacks.js:121), and this fixture leaves b.unitType at the default \'normal\' (UNIT_DEFAULTS, data.js:110), so there is no banish roll for the ablation to remove. exorciseFantasticWarlord differs only in b.unitType and pins 8.000 against this 0; b.unitType is the live half.',
+        'Keep, and the absence is the rule under test. `exorciseFailProb` returns 0 for any defender that is not Fantastic (combat_special_attacks.js), and this fixture leaves b.unitType at the default \'normal\' (UNIT_DEFAULTS, data.js), so there is no banish roll for the ablation to remove. exorciseFantasticWarlord differs only in b.unitType and pins 8.000 against this 0; b.unitType is the live half.',
     },
   },
   exorciseUndeadExtraPenaltyWarlord: {
@@ -786,7 +786,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 20.000, sdDmgToB: 20.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 75.000, sdIrrDmgToB: 75.000 },
     vacuity: {
       'b.ability.deathImmunity':
-        'Keep, and the absence is the rule under test. `destructionFailProb` tests only the engine version, Magic Immunity and the effective resistance (combat_special_attacks.js:145-151); it has no Death Immunity arm, unlike the next function down, `deathGazeFailProb`, which skips its roll on `deathImmunity` at combat_special_attacks.js:157. Destruction is the live half. destructionWholeUnitCoM2 differs only in b.abilities.deathImmunity and pins the same 20.000, which is the assertion. The `version-dead` label is literally true and uninformative: this is the only preset in Calculator/presets_*.js that configures deathImmunity at com2_1.05.11. The seven others are all named in subs of TEST_TREE\'s mom_1.31 group, whose version is set at test_tree.js:5-8 and whose membership lists carry them at test_tree.js:15 (two), :18, :25, :26, :52 and :60, so CoM2\'s positive Death Immunity behaviour is unasserted.',
+        'Keep, and the absence is the rule under test. `destructionFailProb` tests only the engine version, Magic Immunity and the effective resistance (combat_special_attacks.js); it has no Death Immunity arm, unlike the next function down, `deathGazeFailProb`, which skips its roll on `deathImmunity`. Destruction is the live half. destructionWholeUnitCoM2 differs only in b.abilities.deathImmunity and pins the same 20.000, which is the assertion. The `version-dead` label is literally true and uninformative: this is the only preset in Calculator/presets_*.js that configures deathImmunity at com2_1.05.11. The seven others are all named in subs of TEST_TREE\'s mom_1.31 group, (test_tree.js), so CoM2\'s positive Death Immunity behaviour is unasserted.',
     },
   },
   destructionNotInMoM: {
@@ -818,7 +818,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 4.899, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 6.000, sdIrrDmgToB: 4.899 },
   },
   angelicGuardiansLifeHeroTierWarlord: {
-    desc: 'The Life tier reached by a hero, which is the only shape where the compact unit-type token cannot answer the realm: `legacyUnitTypeFromLiveRecord` returns `hero` for any non-Fantastic hero whatever its race (stats_identity.js), so `realmOfUnitType` has to read the race the record itself carries in `race` (combat_abilities.js). A Life-race hero therefore gains Exorcise -1 rather than the regular -0: vs fantastic Res 5, effRes 4 -> pFail 0.6 x 10 = 6.0. Read the realm off the token alone and it is 5.0. angelicGuardiansLifeTierWarlord pins the same 6.000 through Sanctify, whose `normal_life` token answers without the record read; this fixture is that claim with the token blinded.',
+    desc: 'The Life tier reached by a hero: the Angelic Guardians block reads the race the calculated record carries (UnitCalc.CAS!NOANGELICGUARDIAN!), whatever the unit type. A Life-race hero therefore gains Exorcise -1 rather than the regular -0: vs fantastic Res 5, effRes 4 -> pFail 0.6 x 10 = 6.0. Read the realm off the unit type alone and it is 5.0. angelicGuardiansLifeTierWarlord pins the same 6.000 through Sanctify, whose `normal_life` unit type answers without the race read; this fixture is that claim with the unit type blinded.',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, hp:10, identity: { isHero:true, baseRace:'Life', baseFantastic:false }, abilities: { angelicGuardians: true } },
     b: { def:1, toBlkMod:70, res:5, hp:10, unitType:'fantastic_nature' },
@@ -839,7 +839,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.angelicGuardians':
-        'Keep, and the absence is the rule under test. With no Exorcise already on the record, `d:angelicGuardians` (stats_sequence.js) writes nothing whenever the base record is Fantastic and the calculated race is not Life. A fixture that states `unitType: \'fantastic_chaos\'` and no identity gets `baseFantastic` true (stats_identity.js:136) and realm \'chaos\' (combat_abilities.js:364), so the enchantment writes nothing and the ablation has nothing to take away. a.unitType=fantastic_chaos is the live half, which the sweep measures: angelicGuardiansGrantsExorciseRegularWarlord differs only in carrying no a.unitType at all — defaulting to \'normal\' (UNIT_DEFAULTS, data.js:110, spread at ui_state.js:362), which is also the value the ablation writes (tools/preset_vacuity_sweep.js:204, assigned at :300) — and pins 5.000 against this 0.',
+        'Keep, and the absence is the rule under test. With no Exorcise already on the record, the Angelic Guardians block (UnitCalc.CAS!NOANGELICGUARDIAN!) writes nothing whenever the base record is Fantastic and the calculated race is not Life. A fixture that states `unitType: \'fantastic_chaos\'` is base-Fantastic with realm Chaos, so the enchantment writes nothing and the ablation has nothing to take away. a.unitType=fantastic_chaos is the live half, which the sweep measures: angelicGuardiansGrantsExorciseRegularWarlord differs only in carrying no a.unitType at all — defaulting to \'normal\' (UNIT_DEFAULTS, data.js), which is also the value the ablation writes (tools/preset_vacuity_sweep.js) — and pins 5.000 against this 0.',
     },
   },
   angelicGuardiansImprovesExistingExorciseOnChaosWarlord: {
@@ -857,7 +857,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   angelicGuardiansInquisitorsNativeWarlord: {
-    desc: 'Angelic Guardians over a Sancta Basilica Inquisitor, on the native path (G07.a). Template 231 writes Sanctify and Exorcise -3 at creation (CreateUnit.CAS); Sanctify makes the calculated race Life in combat, so `d:angelicGuardians` lowers the existing -3 by 2 + 1 to -6 (UnitCalc.CAS!NOANGELICGUARDIAN!). Four Inquisitors each test Fantastic Res 9: effective 3, fail 70%, so the target survives with 0.3^4 and the damage is 10*(1-0.0081) = 9.919, sd 10*sqrt(0.9919*0.0081) = 0.896. Without the global, -3 gives effective 6 and 10*(1-0.6^4) = 8.704; a -2 regular tier would give -5, effective 4 and 10*(1-0.4^4) = 9.744. The Exorcise rider total is uncapped: 4 * 0.7 * 10 = 28, sd 10*sqrt(4*0.7*0.3) = 9.165. Defense blocks every melee hit.',
+    desc: 'Angelic Guardians over a Sancta Basilica Inquisitor (G07.a). Template 231 writes Sanctify and Exorcise -3 at creation (CreateUnit.CAS); Sanctify makes the calculated race Life in combat, so the Angelic Guardians block lowers the existing -3 by 2 + 1 to -6 (UnitCalc.CAS!NOANGELICGUARDIAN!). Four Inquisitors each test Fantastic Res 9: effective 3, fail 70%, so the target survives with 0.3^4 and the damage is 10*(1-0.0081) = 9.919, sd 10*sqrt(0.9919*0.0081) = 0.896. Without the global, -3 gives effective 6 and 10*(1-0.6^4) = 8.704; a -2 regular tier would give -5, effective 4 and 10*(1-0.4^4) = 9.744. The Exorcise rider total is uncapped: 4 * 0.7 * 10 = 28, sd 10*sqrt(4*0.7*0.3) = 9.165. Defense blocks every melee hit.',
     version: V_WARLORD, aUnitName: 'High Men Inquisitors',
     a: { abilities: { sanctaBasilica: true, angelicGuardians: true } },
     b: { atk:0, def:100, toBlkMod:70, res:9, hp:10, unitType:'fantastic_nature' },
@@ -953,14 +953,14 @@ definePresets({
   },
 
   soulFlayRefusedByApotheosisPermanentFantasticWarlord: {
-    desc: 'Soul Flay targets a "regular unit" (`Unit rosters/Warlord mod unit data/HELP.TXT:3824`), and targeting reads the permanent record, which the Apotheosis cast (Warlord renames Destiny to Apotheosis, `enchantments.js`) writes Fantastic at $0059A390 ahead of `a:baseCopy`. Negative claim, the absence being the rule under test: Elite melee 4 + 2 (Elite level bonus) doubled by Apotheosis is 8 at 100% hit vs def 0 -> 8.0, exactly what the same card without Soul Flay gives. Reading the training-time flag instead applied the Recruit-rank penalty that the `B.level := 1` write of the same cast leaves, for 6.000.',
+    desc: 'Soul Flay targets a "regular unit" (`Unit rosters/Warlord mod unit data/HELP.TXT:3824`), and targeting reads the permanent record, which the Apotheosis cast (Warlord renames Destiny to Apotheosis, `enchantments.js`) writes Fantastic at $0059A390 on that permanent record. Negative claim, the absence being the rule under test: Elite melee 4 + 2 (Elite level bonus) doubled by Apotheosis is 8 at 100% hit vs def 0 -> 8.0, exactly what the same card without Soul Flay gives. Reading the training-time flag instead would apply the Recruit-rank penalty that the `B.level := 1` write of the same cast leaves, for 6.000.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:4, level:'elite', hitChance:70, hp:10, abilities: { apotheosis: true, soulFlay: true } },
     b: { race: 'Barbarian', def:0, toBlkMod:70, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.soulFlay':
-        'Keep, and the absence is the rule under test: the curse has to be on the card for the exclusion to be what is measured. `soulFlayActiveAt` carries `!runCtx.base.fantastic` (stats.js), so `b:soulFlay` refuses and ablating the curse leaves the same 8.000. a.ability.apotheosis is the live half, doubling the Elite melee and taking the level back to Recruit; soulFlayMeleeScalesEliteWarlord is the same curse on a card without it and pins a moved number.',
+        'Keep, and the absence is the rule under test: the curse has to be on the card for the exclusion to be what is measured. Soul Flay targets a regular unit and the permanent record is Fantastic, so the Soul Flay block (UnitCalcPre.CAS!NOSOULFLAY!) never runs and ablating the curse leaves the same 8.000. a.ability.apotheosis is the live half, doubling the Elite melee and taking the level back to Recruit; soulFlayMeleeScalesEliteWarlord is the same curse on a card without it and pins a moved number.',
     },
   },
   soulFlayReachesSpiritLinkedFantasticWarlord: {
@@ -1021,7 +1021,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A pure tokenisation artefact. The fixture\'s one candidate is the top-level `poxHost` flag, whose terms are the field name and its value (tools/preset_vacuity_sweep.js:290), so `containsRun` looks for \'pox host\'; the key tokenises to \'goblin pox non goblin melee warlord\', which spells the effect by its in-game name and never puts \'host\' after \'pox\' (tools/preset_vacuity_sweep.js:40-47, :49-59). The candidate is live — it is the only one the fixture offers and the sweep reports no `every-feature-inert` — and it is what takes melee 8 to 5: `goblinPoxAtkMod` is -3 for a non-Goblin (stats.js:789) and `b:goblinPox` adds it to `u.atk` (stats_sequence.js:595). goblinPoxGoblinMilderWarlord differs only in carrying a.race \'Goblin\' and pins 7.000.',
+        'Keep. A pure tokenisation artefact. The fixture\'s one candidate is the top-level `poxHost` flag, whose terms are the field name and its value (tools/preset_vacuity_sweep.js), so `containsRun` looks for \'pox host\'; the key tokenises to \'goblin pox non goblin melee warlord\', which spells the effect by its in-game name and never puts \'host\' after \'pox\' (tools/preset_vacuity_sweep.js). The candidate is live — it is the only one the fixture offers and the sweep reports no `every-feature-inert` — and it is what takes melee 8 to 5: the Goblin Pox block\'s ELSE arm takes 3 off `SAttack` for a non-Goblin (ending at UnitCalcPre.CAS!NOGOBLINPOX!). goblinPoxGoblinMilderWarlord differs only in carrying a.race \'Goblin\' and pins 7.000.',
     },
   },
   goblinPoxNonGoblinArmorWarlord: {
@@ -1033,7 +1033,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. The same tokenisation artefact: the one candidate is the top-level `poxHost` flag, whose terms are the field name and its value (tools/preset_vacuity_sweep.js:290), while the key tokenises to \'goblin pox non goblin armor warlord\', in which \'host\' never follows \'pox\' (tools/preset_vacuity_sweep.js:40-47, :49-59). The candidate is live — the fixture offers no other and the sweep reports no `every-feature-inert` — and this is the fixture that pins the channel split: `b:goblinPox` takes `goblinPoxDefMod` -3 off the defender\'s armor (stats.js:790, written at stats_sequence.js:595) while its strength arm reaches only a slot `isConventionalRangedSlot` admits, which for a channel record is `channelKey === \'ranged\'` alone (combat_abilities.js:258, applied at stats_sequence.js:599), so the attacker\'s Thrown 3 arrives undiminished.',
+        'Keep. The same tokenisation artefact: the one candidate is the top-level `poxHost` flag, whose terms are the field name and its value (tools/preset_vacuity_sweep.js), while the key tokenises to \'goblin pox non goblin armor warlord\', in which \'host\' never follows \'pox\' (tools/preset_vacuity_sweep.js). The candidate is live — the fixture offers no other and the sweep reports no `every-feature-inert` — and this is the fixture that pins the channel split: the Goblin Pox block takes 3 off the defender\'s `SDefense` while its strength arm writes `SRanged` alone (ending at UnitCalcPre.CAS!NOGOBLINPOX!), so the attacker\'s Thrown 3 arrives undiminished.',
     },
   },
   goblinPoxNonGoblinRangedWarlord: {
@@ -1046,7 +1046,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. The same tokenisation artefact: the one candidate is the top-level `poxHost` flag, whose terms are the field name and its value (tools/preset_vacuity_sweep.js:290), and the key tokenises to \'goblin pox non goblin ranged warlord\', where \'host\' never follows \'pox\' (tools/preset_vacuity_sweep.js:40-47, :49-59). The candidate is live — the fixture offers no other and the sweep reports no `every-feature-inert` — and it is what takes the missile 8 to 5: the non-Goblin branch subtracts 3 from every conventional ranged slot (stats_sequence.js:599). goblinPoxGoblinRangedMilderWarlord differs only in carrying a.race \'Goblin\' and pins 7.000.',
+        'Keep. The same tokenisation artefact: the one candidate is the top-level `poxHost` flag, whose terms are the field name and its value (tools/preset_vacuity_sweep.js), and the key tokenises to \'goblin pox non goblin ranged warlord\', where \'host\' never follows \'pox\' (tools/preset_vacuity_sweep.js). The candidate is live — the fixture offers no other and the sweep reports no `every-feature-inert` — and it is what takes the missile 8 to 5: the non-Goblin branch subtracts 3 from `SRanged` (ending at UnitCalcPre.CAS!NOGOBLINPOX!). goblinPoxGoblinRangedMilderWarlord differs only in carrying a.race \'Goblin\' and pins 7.000.',
     },
   },
   goblinPoxNonGoblinResistanceWarlord: {
@@ -1058,7 +1058,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 4.899 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A pure tokenisation artefact, and here neither candidate is named. `poxHost`\'s terms are the top-level field name and its value (tools/preset_vacuity_sweep.js:290), so `containsRun` looks for \'pox host\'; Death Touch\'s are its key and its label \'Death Touch\' (tools/preset_vacuity_sweep.js:260; abilities.js:9), so it looks for \'death touch\'. The key tokenises to \'goblin pox non goblin resistance warlord\' and carries neither run (tools/preset_vacuity_sweep.js:40-47, :49-59). The fixture pins the resistance asymmetry, the one of the three stat mods whose Goblin branch is zero rather than -1: `goblinPoxResMod` is -1 for a non-Goblin and 0 for a Goblin (stats.js:791), beside -1/-3 for melee and armor (stats.js:789-790), all written at stats_sequence.js:595. goblinPoxGoblinResistanceWarlord differs only in carrying b.race \'Goblin\' and pins 5.000 against this 6.000.',
+        'Keep. A pure tokenisation artefact, and here neither candidate is named. `poxHost`\'s terms are the top-level field name and its value (tools/preset_vacuity_sweep.js), so `containsRun` looks for \'pox host\'; Death Touch\'s are its key and its label \'Death Touch\' (tools/preset_vacuity_sweep.js; abilities.js), so it looks for \'death touch\'. The key tokenises to \'goblin pox non goblin resistance warlord\' and carries neither run (tools/preset_vacuity_sweep.js). The fixture pins the resistance asymmetry, the one of the three stat mods whose Goblin branch is zero rather than -1: the Goblin Pox block takes 1 Resistance from a non-Goblin and none from a Goblin, beside -1/-3 for melee and armor (ending at UnitCalcPre.CAS!NOGOBLINPOX!). goblinPoxGoblinResistanceWarlord differs only in carrying b.race \'Goblin\' and pins 5.000 against this 6.000.',
     },
   },
   goblinPoxGoblinMilderWarlord: {
@@ -1119,7 +1119,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Great Unbinding does not reach a non-fantastic unit, so the one feature the fixture adds cannot move the melee 10.',
       'a.ability.greatUnbinding':
-        'Keep, and the absence is the rule under test. `greatUnbindingActive` requires one of the script\'s eligibility terms — live Fantastic, Undead, Revenant, Vampirism or a Chaos Channels flag (`UnitCalcPre.CAS!NOETERNALNIGHT!+7..+14 "IF FANTASTIC(U)" "%OR (GETENCHANTMENTFLAG(U,EncVampirism,0)>0)"`) — and this fixture states `unitType: \'normal\'` with none of those abilities, so the step\'s three writes never run. The discriminator is a.unitType, which cannot be an ablation candidate here because it is already stated at the value the sweep would ablate it to, and a field equal to its default is skipped (tools/preset_vacuity_sweep.js:204 and :268). greatUnbindingToHitWarlord differs only in a.unitType \'fantastic_chaos\' and pins 8.000 against this 10.000.',
+        'Keep, and the absence is the rule under test. Great Unbinding requires one of the script\'s eligibility terms — live Fantastic, Undead, Revenant, Vampirism or a Chaos Channels flag (`UnitCalcPre.CAS!NOETERNALNIGHT!+7..+14 "IF FANTASTIC(U)" "%OR (GETENCHANTMENTFLAG(U,EncVampirism,0)>0)"`) — and this fixture states `unitType: \'normal\'` with none of those abilities, so the block\'s three writes never run. The discriminator is a.unitType, which cannot be an ablation candidate here because it is already stated at the value the sweep would ablate it to, and a field equal to its default is skipped (tools/preset_vacuity_sweep.js). greatUnbindingToHitWarlord differs only in a.unitType \'fantastic_chaos\' and pins 8.000 against this 10.000.',
     },
   },
   greatUnbindingSpiritLinkExemptWarlord: {
@@ -1218,7 +1218,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Wild game does not reach the Thrown channel, so the one feature the fixture adds cannot move the thrown 7 less the defender\'s armor 2.',
       'a.ability.wildGame':
-        'Keep, and the absence is the rule under test. `naturalSelectionWildGameActive` is gated on `naturalSelectionWildGameRangedSlot`, which for a channel record is `channelKey === \'ranged\'` and nothing else (stats.js:1266-1270), and the step increments only a channel carrying that flag (stats_sequence.js:283), so the fixture\'s Thrown field is out of the write\'s reach and the ablation has nothing to take away. naturalSelectionWildGameWarlord is the positive arm on the conventional ranged channel at 6.000 and naturalSelectionWildGameMagicRangedWarlord the magical one at the same 6.000; neither is a one-value sibling of this fixture.',
+        'Keep, and the absence is the rule under test. The Natural Selection wild-game grant raises the ranged attack alone (`CreateUnit.CAS`, under `OREINRANGE(C,OreWildgame)`), so the fixture\'s Thrown field is out of the write\'s reach and the ablation has nothing to take away. naturalSelectionWildGameWarlord is the positive arm on the conventional ranged channel at 6.000 and naturalSelectionWildGameMagicRangedWarlord the magical one at the same 6.000; neither is a one-value sibling of this fixture.',
     },
   },
   naturalSelectionNightshadeWarlord: {
@@ -1259,7 +1259,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 1.449 },
     vacuity: {
       'b.ability.survivalInstinctToBlock':
-        'Keep, and the absence is the rule under test. `survivalInstinctToBlkBonus` is gated on `isNormalUnitType(baseUnitType)` (stats.js:1278) — the *base* identity, because `CreateUnit.CAS!NOTARCHMAGE!+5..+6 "IF HASGLOBAL(W,GESurvivalInstinct) %AND (OREGUILED>0) THEN {" "SETSTAT(U,SToDefend,ABase,((GETSTAT(U,SToDefend,ABase))+OREGUILED));"` makes this a permanent training-time write, as the comment at stats.js:1260-1277 sets out. The fixture\'s `unitType: \'fantastic_chaos\'` makes `baseFantastic` true (stats_identity.js:352) and so `baseUnitType` \'fantastic_chaos\' (stats.js:130; stats_identity.js:311), leaving the bonus 0 and the step\'s `u.toBlk +=` a no-op (stats_sequence.js:644). b.unitType=fantastic_chaos is the live half — it is the fixture\'s only other candidate and the sweep reports no `every-feature-inert` — and survivalInstinctToBlockNormalWarlord differs only in b.unitType \'normal\', pinning 3.000 against this 7.000.',
+        'Keep, and the absence is the rule under test. The Survival Instinct bonus is gated on the *base* identity, because `CreateUnit.CAS!NOTARCHMAGE!+5..+6 "IF HASGLOBAL(W,GESurvivalInstinct) %AND (OREGUILED>0) THEN {" "SETSTAT(U,SToDefend,ABase,((GETSTAT(U,SToDefend,ABase))+OREGUILED));"` makes this a permanent training-time write. The fixture\'s `unitType: \'fantastic_chaos\'` makes the unit base-Fantastic, leaving the bonus 0. b.unitType=fantastic_chaos is the live half — it is the fixture\'s only other candidate and the sweep reports no `every-feature-inert` — and survivalInstinctToBlockNormalWarlord differs only in b.unitType \'normal\', pinning 3.000 against this 7.000.',
     },
   },
   survivalInstinctToBlockSurvivesCombatConversionWarlord: {
@@ -1280,7 +1280,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   // F350. FirewallEffect reads the attacker's calculated Teleporting and Merging
-  // (`wallOfFireEligible`), and Hierophany's block clears both (`d:hierophany:abilityStrip`).
+  // (`wallOfFireEligible`), and Hierophany's block clears both (ending at UnitCalc.CAS!NOEPIPHANY!).
   wallOfFireSkipsTeleportingWarlord: {
     desc: 'A Teleporting attacker (Planewalking) crosses the Wall of Fire without being burned: melee 1 at 100% vs def 0 → 1 to B, 0 to A.',
     version: V_WARLORD,
@@ -1313,7 +1313,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test. `d:hierophany:abilityStrip` writes `weaponImmunity = false` on a cursed Warlord unit\'s record (stats_sequence.js), which the finished unit\'s ability map reads back (`POSITIONED_GRANT_WRITES`, stats.js). So the flag the fixture states is already gone where the melee arm reads it (`wi(false)` at combat_effects.js:656, reading the target\'s abilities at :647), and the Warlord Weapon Immunity bonus of 10 (combat_effects.js:499) is never added to the effective defense (:474). Hierophany is the live half, which the sweep measures: it is the fixture\'s other named candidate and is not reported inert.',
+        'Keep, and the absence is the rule under test. The Hierophany block clears `AWeaponImmunity` on a cursed Warlord unit (`SETSTAT(U,AWeaponImmunity,0,0)`, ending at UnitCalc.CAS!NOEPIPHANY!). So the flag the fixture states is already gone where the melee arm reads it, and the Warlord Weapon Immunity bonus of 10 (combat_effects.js) is never added to the effective defense. Hierophany is the live half, which the sweep measures: it is the fixture\'s other named candidate and is not reported inert.',
     },
   },
   hierophanyStripsMagicImmunityWarlord: {
@@ -1325,11 +1325,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.magicImmunity':
-        'Keep, and the absence is the rule under test. The same script block clears Magic Immunity, and since C01.M.c that clear is the record step `d:hierophany:immunities` (stats_sequence.js), at that block rank, from which the published ability set reads the field, so the step that would set `u.effectiveDefense = 100` on a magic-immune target (combat_effects.js:469) finds no flag to read — its eligibility term is satisfied here, the ranged branch setting `magicImmunityEligible` from the magical ranged type at combat_effects.js:680. Hierophany is the live half, which the sweep measures: it is the fixture\'s other named candidate and is not reported inert.',
+        'Keep, and the absence is the rule under test. The same script block clears Magic Immunity (`SETSTAT(U,AMagicImmunity,0,0)`, ending at UnitCalc.CAS!NOEPIPHANY!), so the step that would set the effective defense to 100 on a magic-immune target (combat_effects.js) finds no flag to read — its eligibility term is satisfied here, the ranged branch setting `magicImmunityEligible` from the magical ranged type. Hierophany is the live half, which the sweep measures: it is the fixture\'s other named candidate and is not reported inert.',
     },
   },
   hierophanyAdmitsBlackSleepMagicImmuneWarlord: {
-    desc: 'F348. Hierophany, then Black Sleep, on an innately Magic-Immune Warlord unit. The Hierophany request is admitted first (`CAST_REQUEST_CHAINS`) and `d:hierophany:immunities` clears calculated Magic Immunity; Black Sleep is group 13, and its admission reads that calculated byte as the `CombatSpellEffect` guard at $5C9D2D does, so it lands: 10 at 30% against defense 0 becomes doom-style 10.000. Read the permanent record instead and it is refused: 3.000.',
+    desc: 'F348. Hierophany, then Black Sleep, on an innately Magic-Immune Warlord unit. The Hierophany request is admitted first (the assumed cast order) and its block (ending at UnitCalc.CAS!NOEPIPHANY!) clears calculated Magic Immunity; Black Sleep is group 13, and its admission reads that calculated byte as the `CombatSpellEffect` guard at $5C9D2D does, so it lands: 10 at 30% against defense 0 becomes doom-style 10.000. Read the permanent record instead and it is refused: 3.000.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:10, hp:10 },
     b: { race: 'Barbarian', def:0, hp:20, abilities: { magicImmunity: true, enchantment_magicImmunity: false, hierophany: true, blackSleep: true } },
@@ -1343,28 +1343,28 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   hierophanyAdmitsWeaknessMagicImmuneWarlord: {
-    desc: 'F348. Hierophany, then Weakness ([162], group 14 on Warlord), on an innately Magic-Immune attacker. With calculated Magic Immunity cleared neither $5C9D2D (which skips group 14) nor T9 of the target tail can refuse it, and the card runs native: melee 10 falls to 7.000. Without Hierophany T9 refuses it (magicImmunityRefusesWeaknessCastWarlord). Read the permanent record and the curse is refused: 10.000.',
+    desc: 'F348. Hierophany, then Weakness ([162], group 14 on Warlord), on an innately Magic-Immune attacker. With calculated Magic Immunity cleared neither $5C9D2D (which skips group 14) nor T9 of the target tail can refuse it, so melee 10 falls to 7.000. Without Hierophany T9 refuses it (magicImmunityRefusesWeaknessCastWarlord). Read the permanent record and the curse is refused: 10.000.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false, hierophany: true, weakness: true } },
     b: { race: 'Barbarian', def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   magicImmunityRefusesWeaknessCastWarlord: {
-    desc: 'F348. Warlord Weakness is [162] group 14, which the `CombatSpellEffect` Magic Immunity guard $5C9D2D skips. The `ValidUnitSpellTarget` target tail runs (CLAUDE.md: `Immunitycheck` is taken as true), selects group 14 and its T9 ($0053E958..$0053E9B3) refuses on calculated Magic Immunity with no group exemption, so on an innately Magic-Immune card the curse is refused natively: melee 10 at 100% against defense 0 stays 10.000. Drop T9 and Weakness lands for melee 7: 7.000. The base CoM2 group-13 row is refused by $5C9D2D instead (magicImmunityRefusesWeaknessCastCoM2).',
+    desc: 'F348. Warlord Weakness is [162] group 14, which the `CombatSpellEffect` Magic Immunity guard $5C9D2D skips. The `ValidUnitSpellTarget` target tail runs (CLAUDE.md: `Immunitycheck` is taken as true), selects group 14 and its T9 ($0053E958..$0053E9B3) refuses on calculated Magic Immunity with no group exemption, so on an innately Magic-Immune card the curse is refused: melee 10 at 100% against defense 0 stays 10.000. Drop T9 and Weakness lands for melee 7: 7.000. The base CoM2 group-13 row is refused by $5C9D2D instead (magicImmunityRefusesWeaknessCastCoM2).',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false, weakness: true } },
     b: { race: 'Barbarian', def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   hierophanyAdmitsWarpAttackMagicImmuneWarlord: {
-    desc: 'C03.M. Hierophany, then a Warp Creature [89] cast drawn on Attack, on an innately Magic-Immune attacker. Hierophany\'s request comes first (`CAST_REQUEST_CHAINS`) and `d:hierophany:immunities` clears calculated Magic Immunity, which is what `CombatSpellEffect`\'s $5C9D2D guard (slot 89 is in its gate) and the tail\'s T9 both read, so Warp lands and melee 10 halves to 5: 1.500. Read the permanent record and the cast is refused: 3.000.',
+    desc: 'C03.M. Hierophany, then a Warp Creature [89] cast drawn on Attack, on an innately Magic-Immune attacker. Hierophany\'s request comes first (the assumed cast order) and its block (ending at UnitCalc.CAS!NOEPIPHANY!) clears calculated Magic Immunity, which is what `CombatSpellEffect`\'s $5C9D2D guard (slot 89 is in its gate) and the tail\'s T9 both read, so Warp lands and melee 10 halves to 5: 1.500. Read the permanent record and the cast is refused: 3.000.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk: 10, hp: 10, abilities: { magicImmunity: true, enchantment_magicImmunity: false, hierophany: true, warpAttack: true } },
     b: { race: 'Barbarian', def: 0, hp: 20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.025 },
   },
   hierophanyAdmitsMindStormIllusionImmuneWarlord: {
-    desc: 'C03.M. Hierophany, then Mind Storm [67] (group 14, Illusion=True), on an innately Illusion-Immune attacker. `d:hierophany:immunities` clears calculated Illusion Immunity, which `CombatSpellEffect`\'s $5C9C43 guard and the tail\'s T8 read, so Mind Storm lands and melee 10 falls to 7: 2.100. Read the permanent record and it is refused: 3.000.',
+    desc: 'C03.M. Hierophany, then Mind Storm [67] (group 14, Illusion=True), on an innately Illusion-Immune attacker. Hierophany\'s block (ending at UnitCalc.CAS!NOEPIPHANY!) clears calculated Illusion Immunity, which `CombatSpellEffect`\'s $5C9C43 guard and the tail\'s T8 read, so Mind Storm lands and melee 10 falls to 7: 2.100. Read the permanent record and it is refused: 3.000.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk: 10, hp: 10, abilities: { illusionImmunity: true, hierophany: true, mindStorm: true } },
     b: { race: 'Barbarian', def: 0, hp: 20 },
@@ -1408,7 +1408,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
   },
   pillarOfFaithLuckyFantasticWarlord: {
-    desc: 'Negative claim, and the absence is the rule under test: Fantastic units cannot be built in a city (CLAUDE.md, F341), and the Air Support Doctrine summon clears AFantastic before its own Pillar block, so neither the faith Resistance nor the landed Lucky reaches a permanently Fantastic card, which runs native. Poison 4 (CoM -1) vs res 5 -> pFail 0.6 over 4 dice = 2.4. pillarOfFaithLuckyPositiveFaithWarlord is the normal card with faith 3 and Lucky (res 9, 0.8); Lucky alone, the pre-F341 reading here, gave res 6 and 2.0.',
+    desc: 'Negative claim, and the absence is the rule under test: Fantastic units cannot be built in a city (CLAUDE.md, F341), and the Air Support Doctrine summon clears AFantastic before its own Pillar block, so neither the faith Resistance nor the landed Lucky reaches a permanently Fantastic card. Poison 4 (CoM -1) vs res 5 -> pFail 0.6 over 4 dice = 2.4. pillarOfFaithLuckyPositiveFaithWarlord is the normal card with faith 3 and Lucky (res 9, 0.8); Lucky alone would give res 6 and 2.0.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities:{poison:4} },
     b: { unitType:'fantastic_nature',def:1,toBlkMod:70,res:5,hp:10,abilities:{pillarOfFaithLucky:true,pillarOfFaithRes:3} },
@@ -1429,7 +1429,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.200, sdDmgToB: 0.917 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A pure tokenisation artefact. Both terms the Pillar of Faith candidate offers — its key `pillarOfFaithRes` and its label \'Pillar of Faith: +Res\' (tools/preset_vacuity_sweep.js:260; enchantments.js:122) — tokenise to \'pillar of faith res\', while the key tokenises to \'pillar of faith resistance warlord\', so `containsRun` matches the first three tokens and breaks on the fourth (tools/preset_vacuity_sweep.js:40-47, :49-59). The other candidate, Poison Touch, is not named either: its terms are its key and the label \'Poison Touch\' (abilities.js:12), neither of which appears in the key. The fixture pins the per-building sum: the count is read whole with a lower bound only (stats.js:934) and added whole to resistance (stats_sequence.js:294), so 3 buildings give +3.',
+        'Keep. A pure tokenisation artefact. Both terms the Pillar of Faith candidate offers — its key `pillarOfFaithRes` and its label \'Pillar of Faith: +Res\' (tools/preset_vacuity_sweep.js; enchantments.js) — tokenise to \'pillar of faith res\', while the key tokenises to \'pillar of faith resistance warlord\', so `containsRun` matches the first three tokens and breaks on the fourth (tools/preset_vacuity_sweep.js). The other candidate, Poison Touch, is not named either: its terms are its key and the label \'Poison Touch\' (abilities.js), neither of which appears in the key. The fixture pins the per-building sum: the stated count is added whole to resistance, so 3 buildings give +3.',
     },
   },
   pillarOfFaithResistanceUncappedWarlord: {
@@ -1440,7 +1440,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. The same tokenisation artefact: both of the candidate\'s terms reduce to \'pillar of faith res\' (tools/preset_vacuity_sweep.js:260; enchantments.js:122) while the key reads \'pillar of faith resistance uncapped warlord\' (tools/preset_vacuity_sweep.js:40-47, :49-59), and Poison Touch is not named either (abilities.js:12). The absence the key claims is in the code rather than in the fixture, and it is what the number asserts: `Math.max(0, parseInt(...) || 0)` bounds the count below and not above (stats.js:934) and the whole of it is added to resistance (stats_sequence.js:294), so 12 buildings give +12 and `poisonFailProb` returns 0 on `effectiveRes >= 10` (combat_special_attacks.js:18) after the CoM save modifier of 1 has been taken off.',
+        'Keep. The same tokenisation artefact: both of the candidate\'s terms reduce to \'pillar of faith res\' (tools/preset_vacuity_sweep.js; enchantments.js) while the key reads \'pillar of faith resistance uncapped warlord\' (tools/preset_vacuity_sweep.js), and Poison Touch is not named either (abilities.js). The absence the key claims is of an upper bound, and it is what the number asserts: the whole count is added to resistance, so 12 buildings give +12 and `poisonFailProb` returns 0 on `effectiveRes >= 10` (combat_special_attacks.js) after the CoM save modifier of 1 has been taken off.',
     },
   },
 
@@ -1496,7 +1496,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.blazeOfGlory':
-        'Keep, and the absence is the rule under test: the transfer carrying nothing is what the 6.000 asserts. `d:blazeOfGlory` adds the record\'s Ranged field into the Thrown field (stats_sequence.js:1726), and that field stands at exactly 0 here — `c:lionheart` puts +3 on a Ranged slot that is still typeless, which `isNonMagicalRangedFieldSlot` admits (stats_sequence.js:1046-1048; combat_abilities.js:271-272), and `c:weakness` takes the same 3 back off it (stats_sequence.js:1143, magnitude at stats.js:996, the slot admitted through `isRangedFieldSlot` at stats.js:1881 and combat_abilities.js:646), in that order and both ahead of the transfer in the Warlord chain (stats_manifests.js:282, :289, :298). The block\'s other writes have nothing to act on either: a.def is 0, so `u.atk += u.def` and `u.def = 0` change nothing (stats_sequence.js:1711-1712); the Wall Crusher the block grants (:1708) reaches no resolver in any fixture, since wall breaking is unmodelled (F206); the Armor Piercing the block grants (:1709) reaches a defender armor already at 0, and the halving it drives is `u.effectiveDefense = Math.floor(u.effectiveDefense / 2)` on the assignment line of `effectiveDefense:armorPiercing` (combat_effects.js:453, the step spanning :452-455); and the fixture carries no First Strike to clear (:1710). Weakness is the live half, which the sweep measures.',
+        'Keep, and the absence is the rule under test: the transfer carrying nothing is what the 6.000 asserts. The Blaze of Glory block adds the Ranged field into the Thrown field (`UnitCalc.CAS!IMMUNETOROT!+18 "BLAZETHROWN=GetStat(U,SRanged,0);"`), and that field stands at exactly 0 here — Lionheart\'s compiled block puts +3 on a non-magical Ranged field (`if not Ismagicalranged(U.rangedtype)`, Units.RecalculateUnits.pas) and Weakness takes the same 3 back off it, both ahead of the late script hook\'s transfer. The block\'s other writes have nothing to act on either: a.def is 0, so moving Armor into Melee changes nothing; the Wall Crusher the block grants reaches no resolver in any fixture, since wall breaking is unmodelled (F206); the Armor Piercing the block grants reaches a defender armor already at 0, halved by `effectiveDefense:armorPiercing` (combat_effects.js); and the fixture carries no First Strike to clear. Weakness is the live half, which the sweep measures.',
     },
   },
   blazeOfGloryCarriesMindStormRangedPenaltyWarlord: {
@@ -1530,20 +1530,17 @@ definePresets({
     b: { race: 'Barbarian', def:0, toBlkMod:70, hp:30 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.800, sdDmgToB: 1.697 },
   },
-  // F131 removed `blazeOfGloryThrownTakesNoDistancePenaltyWarlord` from this group rather than
-  // rewording it. `d:blazeOfGlory` sets `rangedType` to `none` on every ranged-field slot
-  // (`UnitCalc.CAS!IMMUNETOROT!+18..+24 "BLAZETHROWN=GetStat(U,SRanged,0);" "SETSTAT(U,SRanged,0,((GetStat(U,SRanged,0))-BLAZETHROWN));"`, `stats_sequence.js`) and no later step writes a ranged type, so no
-  // channel can report under the `ranged` output key (`stats.js`, the output-key rule reads the
-  // resolved type). A Blaze of Glory attacker therefore never carries a conventional ranged attack
-  // at the end of the sequence: the page withdraws ranged mode, `distancePenaltyFor` returns 0 on
-  // `!input.rangedCheck` before it reads any type, and the fixture's counterfactual — that reading
-  // the permanent missile type would charge −16% — could not fire in either direction. The claim
-  // is not observable on this ability at all. The distance penalty's
-  // finished-type read is asserted instead where a retyped attack stays live:
-  // `focusMagicRetypeSkipsDistancePenaltyCoM2` (`presets_ranged_and_haste.js`). What Blaze of
-  // Glory does to the Ranged field is `blazeOfGloryRangedToThrownWarlord` and, through the two
-  // region-`e` auras that then find nothing to add to, `supremeLightSkipsBlazedRangedWarlord`
-  // and `guidingBeaconSkipsBlazedRangedWarlord`.
+  // No fixture here asserts Blaze of Glory against the distance penalty (F131). The block empties
+  // the Ranged field (`UnitCalc.CAS!IMMUNETOROT!+18..+24 "BLAZETHROWN=GetStat(U,SRanged,0);" "SETSTAT(U,SRanged,0,((GetStat(U,SRanged,0))-BLAZETHROWN));"`)
+  // and nothing later refills it, so a Blaze of Glory attacker never carries a conventional ranged
+  // attack at the end of the recalculation: the page withdraws ranged mode and the distance
+  // penalty is never asked, so a claim about which projectile type it reads is not observable on
+  // this ability at all. The distance penalty's finished-type read is asserted instead where a
+  // retyped attack stays live: `focusMagicRetypeSkipsDistancePenaltyCoM2`
+  // (`presets_ranged_and_haste.js`). What Blaze of Glory does to the Ranged field is
+  // `blazeOfGloryRangedToThrownWarlord` and, through the two post-hook auras that then find
+  // nothing to add to, `supremeLightSkipsBlazedRangedWarlord` and
+  // `guidingBeaconSkipsBlazedRangedWarlord`.
   blazeOfGloryHeroUnaffectedWarlord: {
     desc: 'Blaze of Glory targets a non-hero unit, so a hero is unaffected: no Armor→Melee transfer. Hero melee 2, Armor 6 → melee stays 2 vs def 0 → 2.0. (If wrongly applied, melee 2+6 = 8.)',
     version: V_WARLORD,
@@ -1552,7 +1549,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.blazeOfGlory':
-        'Keep, and the absence is the rule under test. `buffs:blazeOfGlory:cast` refuses a hero (`!u.ishero`, the stand-in for the record\'s `NonHero=True`), and `unitType: \'hero\'` sets that flag, so the record never carries `EncBlazeOfGlory`, the `when` of `d:blazeOfGlory` is false, and none of the Wall Crusher and Armor Piercing grants, the First Strike clear, the Armor-into-Melee move or the Ranged-into-Thrown transfer runs. a.unitType=hero is the live half, which the sweep measures: blazeOfGloryArmorToMeleeWarlord differs only in carrying no a.unitType at all — defaulting to \'normal\' (UNIT_DEFAULTS, data.js:110, spread at ui_state.js:362), which is also the value the ablation writes (tools/preset_vacuity_sweep.js:204, assigned at :300) — and pins 8.000 against this 2.000.',
+        'Keep, and the absence is the rule under test. The Blaze of Glory cast refuses a hero (the spell record\'s `NonHero=True`), and `unitType: \'hero\'` makes the unit one, so the record never carries `EncBlazeOfGlory` and none of the Wall Crusher and Armor Piercing grants, the First Strike clear, the Armor-into-Melee move or the Ranged-into-Thrown transfer runs. a.unitType=hero is the live half, which the sweep measures: blazeOfGloryArmorToMeleeWarlord differs only in carrying no a.unitType at all — defaulting to \'normal\' (UNIT_DEFAULTS, data.js), which is also the value the ablation writes (tools/preset_vacuity_sweep.js) — and pins 8.000 against this 2.000.',
     },
   },
   // C14.a: two orders among the three offensive casts, both now native. Each reader asks the
@@ -1611,7 +1608,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.dosSpecial.poison':
-        'Keep, and the absence is the rule under test. `applyBlackChannelsEffects` writes `poisonImmunity: true` onto the defender (combat_effects.js:101) behind a version gate it reads through `combatEffectInVersion` (:96); that gate\'s scope is `COMBAT_VERSION_SCOPES`, which maps `resolution:blackChannelsEffectDerivation` to `SCOPE_MOM` (steps.js:377), and `SCOPE_MOM` names its two members outright, `mom_1.31` and `mom_cp_1.60.00` (steps.js:89). And `poisonFailProb` returns 0 on that flag before the resistance is read at all (combat_special_attacks.js:15), so the Poison Touch 4 the fixture arms makes no roll for the ablation to remove; the melee 1 is separately stopped by the defender\'s armor at a full 100% To Block. b.ability.blackChannels is the live half, which the sweep measures.',
+        'Keep, and the absence is the rule under test. Black Channels grants the MoM defender Poison Immunity (131:0x8F4BE, the `UE_BLACK_CHANNELS` block of `Reference docs/DOS reconstructed/unitcalc.c`), and `poisonFailProb` returns 0 on that flag before the resistance is read at all (combat_special_attacks.js), so the Poison Touch 4 the fixture arms makes no roll for the ablation to remove; the melee 1 is separately stopped by the defender\'s armor at a full 100% To Block. b.ability.blackChannels is the live half, which the sweep measures.',
     },
   },
   blackChannelsDeathImmune: {
@@ -1633,7 +1630,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   blackChannelsCastUndeadDispelEvilMoM131: {
-    desc: 'C04.D. The Black Channels cast writes UM_UNDEAD 0x20 into the permanent mutation byte (131:0xB374F..0xB3762), and MoM Dispel Evil reads that byte: -4 for a Chaos or Death target, a further -5 when the mutation is set (131:0x99FA4..0x99FCB), so this defender resists at -9 rather than -4. That is the number the row pins, and it is only reachable through a qualified cast (mode: cast for side B), because the mutation byte is what the executor publishes. Independent arithmetic: Black Channels gives res 10+1=11, def 0+1=1, hp 10+1=11 on one figure. Dispel Evil fail probability is (10 - (11 - 9))/10 = 0.8, against 0.3 at the unmutated -4. A kill takes the whole 11 hp, so the melee half only contributes in the 0.2 where the target survives: 1 die at the ordinary 30% To Hit past 1 defence die at the ordinary 30% To Block is 0.3*0.7 = 0.21. E = 0.8*11 + 0.2*0.21 = 8.842. E[X^2] = 0.8*121 + 0.2*0.21 = 96.842, so sd = sqrt(96.842 - 8.842^2) = 4.320. Without the mutation write the same card gives 0.3*11 + 0.7*0.21 = 3.447 at sd 4.956. Neither side carries a To Hit or To Block override, because a stated threshold leaves the DOS cast closure unqualified and the run falls back to flat, where the mutation byte is not published. The two category rows are the uncapped per-category accumulators rather than a split of the 8.842: the kill books 0.8*11 = 8.800 irreversible at sd 11*sqrt(0.16) = 4.400, and the melee books its whole 0.21 regular at sd sqrt(0.21*0.79) = 0.407, because a rider histogram is not capped and the riders bound the phase total rather than summing to it.',
+    desc: 'C04.D. The Black Channels cast writes UM_UNDEAD 0x20 into the permanent mutation byte (131:0xB374F..0xB3762), and MoM Dispel Evil reads that byte: -4 for a Chaos or Death target, a further -5 when the mutation is set (131:0x99FA4..0x99FCB), so this defender resists at -9 rather than -4. That is the number the row pins, and it is reachable only through the cast on side B, because the mutation byte is what the cast writes. Independent arithmetic: Black Channels gives res 10+1=11, def 0+1=1, hp 10+1=11 on one figure. Dispel Evil fail probability is (10 - (11 - 9))/10 = 0.8, against 0.3 at the unmutated -4. A kill takes the whole 11 hp, so the melee half only contributes in the 0.2 where the target survives: 1 die at the ordinary 30% To Hit past 1 defence die at the ordinary 30% To Block is 0.3*0.7 = 0.21. E = 0.8*11 + 0.2*0.21 = 8.842. E[X^2] = 0.8*121 + 0.2*0.21 = 96.842, so sd = sqrt(96.842 - 8.842^2) = 4.320. Without the mutation write the same card gives 0.3*11 + 0.7*0.21 = 3.447 at sd 4.956. Neither side carries a To Hit or To Block override. The two category rows are the uncapped per-category accumulators rather than a split of the 8.842: the kill books 0.8*11 = 8.800 irreversible at sd 11*sqrt(0.16) = 4.400, and the melee books its whole 0.21 regular at sd sqrt(0.21*0.79) = 0.407, because a rider histogram is not capped and the riders bound the phase total rather than summing to it.',
     a: { race: 'Barbarian', atk:1, hp:10, abilities: { dispelEvil: true } },
     b: { res:10, hp:10, identity: { templateId: 50, baseRace: 'High Men', baseFantastic: false },
       abilities: { blackChannels: true } },

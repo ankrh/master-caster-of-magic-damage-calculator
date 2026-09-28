@@ -152,7 +152,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.raiseDead':
-        'Keep, and the movement is the rule under test: CoM 1 Raise Dead writes bu->race at the resurrection site before the created unit enters the combat recalculation, so c:landLinking sees Fantastic. Removing Raise Dead leaves the ordinary unit without the +2 melee.',
+        'Keep, and the movement is the rule under test: CoM 1 Raise Dead writes bu->race at the resurrection site before the created unit enters the combat recalculation, so the Land Link block (com1:0x8F75C, `bu->race >= RACE_FIRST_FANTASTIC`) sees Fantastic. Removing Raise Dead leaves the ordinary unit without the +2 melee.',
       'a.ability.landLinking':
         'Keep, and the +2 melee is the live rider: without Land Linking the raised unit remains at melee 1 and deals 1.000.',
     },
@@ -167,7 +167,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that the CoM 1 order denies this unit the Land Linking package, so neither of the two abilities the fixture adds can move the number. Mystic Surge\'s own writes land where nothing reads them - its +2 Defence and -2 Resistance sit on the attacker in a one-way exchange, and its opponent To Defend reduction has no defence dice to act on against a Defence-0 target.',
       'a.ability.landLinking':
-        'Keep, and the absence is the rule under test: the +2 melee is gated on the *calculated* Fantastic identity (stats.js:547, combat_abilities.js:325), and the CoM 1 chain ranks `c:landLinking` ahead of `c:mysticSurge:race` (stats_manifests.js:190-191), so the conversion at stats_identity.js:377 is not yet visible. Swap those two rows and the unit is fantastic at the block, taking atk 1 -> 3 for 3.000. version-dead is expected: this fixture states an absence, as landLinkingRangedCoM does. CoM 1\'s positive arm is raiseDeadBeforeLandLinkingCoM, where Raise Dead has already written the Fantastic identity by the time the block reads it and the +2 melee lands for 3.000.',
+        'Keep, and the absence is the rule under test: the +2 melee is gated on the *calculated* race, `bu->race >= RACE_FIRST_FANTASTIC` (com1:0x8F765, `Reference docs/DOS reconstructed/unitcalc.c`), and the Land Link block runs before Mystic Surge\'s race write, so the conversion is not yet visible. Run the two the other way round and the unit is fantastic at the block, taking atk 1 -> 3 for 3.000. version-dead is expected: this fixture states an absence, as landLinkingRangedCoM does. CoM 1\'s positive arm is raiseDeadBeforeLandLinkingCoM, where Raise Dead has already written the Fantastic identity by the time the block reads it and the +2 melee lands for 3.000.',
       'a.ability.mysticSurge':
         'Keep. Inert as a consequence of the assertion: Mystic Surge is here only to make the unit fantastic *after* the block that would have used it, so by construction it moves nothing. C10.d.D now gives CoM 1 a positive companion fixture, mysticSurgeDefenseBonusCoM1; this row remains the order witness while that row carries the fixed package through the admitted native cast path.',
     },
@@ -203,7 +203,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that a normal unit is outside Land Linking\'s eligibility altogether, so the only feature the fixture adds cannot move the number.',
       'a.ability.landLinking':
-        'Keep, and the absence is the rule under test: the record half of eligibility is `unitType.startsWith(\'fantastic_\')` and nothing else (combat_abilities.js:359-363), so CoM 2 grants a normal unit no combat stat. landLinkingFantasticMeleeCoM2 is this card with `unitType: \'fantastic_nature\'` added and nothing else changed, and pins 3.000 against this 1.000. The Warlord rename is where a normal unit does gain something - the +1 Resistance written by `b:natureLink` (stats_sequence.js:1268-1273) that natureLinkNormalResistanceWarlord pins - and that arm is deliberately absent in CoM 2.',
+        'Keep, and the absence is the rule under test: the record half of eligibility is the Fantastic identity and nothing else, so CoM 2 grants a normal unit no combat stat. landLinkingFantasticMeleeCoM2 is this card with `unitType: \'fantastic_nature\'` added and nothing else changed, and pins 3.000 against this 1.000. The Warlord rename is where a normal unit does gain something - the +1 Resistance written by the Nature Link block (ending at UnitCalcPre.CAS!NOTNATURELINK!) that natureLinkNormalResistanceWarlord pins - and that arm is deliberately absent in CoM 2.',
     },
   },
   landLinkingRangedCoM: {
@@ -217,7 +217,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that the Land Linking package never reaches a ranged slot, so neither the enchantment nor the fantastic unitType that admits it can move a missile number.',
       'a.ability.landLinking':
-        'Keep, and the absence is the rule under test: the block\'s attack-strength half is gated on `slotHasBreath` (stats_sequence.js:1709-1713), so a Missile slot is outside it, and the melee half has no melee attack to take. Drop the breath test and missile 2 becomes 4 for 4.000. version-dead is expected: this fixture states an absence, as landLinkingBeforeMysticSurgeRealmCoM does. CoM 1 does have a positive Land Linking fixture - raiseDeadBeforeLandLinkingCoM, where the +2 melee lands for 3.000.',
+        'Keep, and the absence is the rule under test: the block\'s attack-strength half is gated on a breath attack, so a Missile slot is outside it, and the melee half has no melee attack to take. Drop the breath test and missile 2 becomes 4 for 4.000. version-dead is expected: this fixture states an absence, as landLinkingBeforeMysticSurgeRealmCoM does. CoM 1 does have a positive Land Linking fixture - raiseDeadBeforeLandLinkingCoM, where the +2 melee lands for 3.000.',
     },
   },
   landLinkingRangedCoM2: {
@@ -231,7 +231,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that the Land Linking package never reaches a ranged slot, so neither the enchantment nor the fantastic unitType that admits it can move a missile number.',
       'a.ability.landLinking':
-        'Keep, and the absence is the rule under test: the attack-strength half is gated on `slotHasBreath` (stats_sequence.js:1709-1713), so the modern Ranged channel is outside it. Its two positive arms are landLinkingFantasticBreathCoM2, where the same +2 does reach a Fire Breath channel for 7.000, and landLinkingFantasticMeleeCoM2 for the melee half at 3.000; drop the breath test here and missile 2 becomes 4 for 4.000.',
+        'Keep, and the absence is the rule under test: the attack-strength half is gated on a breath attack, so the modern Ranged channel is outside it. Its two positive arms are landLinkingFantasticBreathCoM2, where the same +2 does reach a Fire Breath channel for 7.000, and landLinkingFantasticMeleeCoM2 for the melee half at 3.000; drop the breath test here and missile 2 becomes 4 for 4.000.',
     },
   },
 
@@ -244,7 +244,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.spiritLink':
-        'Keep, and the absence is the rule under test: Spirit Link makes two writes to the same field - `b:spiritLink` asserting Fantastic (stats_identity.js:300-302) and `d:spiritLink` clearing it (stats_identity.js:385-387) - and the claim is that the clear lands too late to take the +2 melee back. Ablating the enchantment removes both writes, so it can never show that; the chain position is what does. `d:spiritLink` follows `c:landLinking` (stats_manifests.js:282, :297), and ranking it ahead clears the Fantastic Mystic Surge wrote before the block reads it, dropping this to 1.000. natureLinkSpiritLinkAssertsFantasticWarlord is this card without Mystic Surge, where the b-write is the only source of Fantastic and Spirit Link is the live half.',
+        'Keep, and the absence is the rule under test: Spirit Link makes two writes to the same field - the early script hook asserting Fantastic (ending at UnitCalcPre.CAS!NOSPIRITLINK!) and the late script hook clearing it (UnitCalc.CAS!NOTICEAGE!+3 "IF GETENCHANTMENTFLAG(U,EncSpiritLink,1) THEN { SETSTAT(U,AFantastic,0,0); }") - and the claim is that the clear lands too late to take the +2 melee back. Ablating the enchantment removes both writes, so it can never show that; the position is what does. The late hook follows the compiled Land Linking block, and a clear ahead of it would clear the Fantastic Mystic Surge wrote before the block reads it, dropping this to 1.000. natureLinkSpiritLinkAssertsFantasticWarlord is this card without Mystic Surge, where the early-hook write is the only source of Fantastic and Spirit Link is the live half.',
     },
   },
   natureLinkSpiritLinkAssertsFantasticWarlord: {
@@ -374,11 +374,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.unitType=hero':
-        'Keep, and the absence is the rule under test: the eligibility gate is `!liveFantastic` and nothing else (combat_abilities.js:343-346), so a hero takes the same four penalties a normal unit does. misleadMisfortuneNormalMeleeCoM2 is this fixture with the unitType line removed and pins the same 0.000, which is the control; add a hero exemption to the gate and atk 1 survives for 1.000. Mislead is the live half.',
+        'Keep, and the absence is the rule under test: the eligibility gate is the calculated Fantastic flag and nothing else, so a hero takes the same four penalties a normal unit does. misleadMisfortuneNormalMeleeCoM2 is this fixture with the unitType line removed and pins the same 0.000, which is the control; add a hero exemption to the gate and atk 1 survives for 1.000. Mislead is the live half.',
     },
   },
   misleadRefusedDeathImmuneCoM2: {
-    desc: 'F377. Base CoM2 Mislead [230] is group 16 with Death=True (spells.ini:3820), so the target tail\'s T6 and `CombatSpellEffect`\'s Death guard ($5C9CA5) refuse it on this card\'s calculated Death Immunity (`modernUnitCurseImmunityRefusal`). No EncMisfortune is written and melee 1 survives: one certain hit, 1.000. misleadMisfortuneNormalMeleeCoM2 is this card without Death Immunity, at 0.000.',
+    desc: 'F377. Base CoM2 Mislead [230] is group 16 with Death=True (spells.ini:3820), so the target tail\'s T6 and `CombatSpellEffect`\'s Death guard ($5C9CA5) refuse it on this card\'s calculated Death Immunity. No EncMisfortune is written and melee 1 survives: one certain hit, 1.000. misleadMisfortuneNormalMeleeCoM2 is this card without Death Immunity, at 0.000.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { mislead: true, deathImmunity: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -415,7 +415,7 @@ definePresets({
 
   // --- Mystic Surge ---
   mysticSurgeDefenseBonusCoM1: {
-    desc: 'C10.d.D. CoM 1 Mystic Surge through its qualified cast route: the opaque random-grant helper is not sampled, then the fixed battle high-word 0x0020 is stored and the bounded continuation reaches the native +2 Defense consumer. Five certain hits against two 30% defense dice deal 4.4 damage.',
+    desc: 'C10.d.D. CoM 1 Mystic Surge through its cast route: the opaque random-grant helper is not sampled, then the fixed battle high-word 0x0020 is stored and the bounded continuation reaches the +2 Defense consumer. Five certain hits against two 30% defense dice deal 4.4 damage.',
     version: V_COM,
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { mysticSurge: true } },
@@ -429,14 +429,14 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.400, sdDmgToB: 0.648 },
   },
   mysticSurgeDefenseBonusWarlord: {
-    desc: 'C10.d.M. Warlord Mystic Surge through its qualified cast (mode: cast): the [94] group-1 store writes EncMysticSurge = 32 into BaseUnits[].CombatEnchantmentFlags, the draw loop writes nothing (the named deviation), the Transmute tail finds no Adamant/Orihalcon pair, and the recalculation Mystic Surge block gives +2 Defense (Units.RecalculateUnits.pas, $005A016D). Five certain hits against two 30% defense dice deal 4.4 damage; without the block, 5.000 at sd 0.',
+    desc: 'C10.d.M. Warlord Mystic Surge through its cast: the [94] group-1 store writes EncMysticSurge = 32 into BaseUnits[].CombatEnchantmentFlags, the draw loop writes nothing (the named deviation), the Transmute tail finds no Adamant/Orihalcon pair, and the recalculation Mystic Surge block gives +2 Defense (Units.RecalculateUnits.pas, $005A016D). Five certain hits against two 30% defense dice deal 4.4 damage; without the block, 5.000 at sd 0.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { mysticSurge: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.400, sdDmgToB: 0.648 },
   },
   mysticSurgeBesideChaosChannelsDefenseWarlord: {
-    desc: 'F371. Warlord Mystic Surge beside a Chaos Channels Defense outcome, now through the cast path (mode: cast). The overland [93] request leads the chain and writes EncCCArmor; Mystic Surge then stores EncMysticSurge, and the Doom Mastery completion in its script tail (`SpellMysticSurge.CAS~",GEDoomMastery)>0)"`) is false under the CLAUDE.md Doom Mastery ruling, so no other outcome is added. Defense 0 + 3 (Chaos Channels) + 2 (Mystic Surge) = 5: five certain hits against five 30% defense dice deal 3.5. Either write alone gives 4.4 (mysticSurgeDefenseBonusWarlord) or 4.1.',
+    desc: 'F371. Warlord Mystic Surge beside a Chaos Channels Defense outcome, through the cast path. The overland [93] request comes first in the assumed cast order and writes EncCCArmor; Mystic Surge then stores EncMysticSurge, and the Doom Mastery completion in its script tail (`SpellMysticSurge.CAS~",GEDoomMastery)>0)"`) is false under the CLAUDE.md Doom Mastery ruling, so no other outcome is added. Defense 0 + 3 (Chaos Channels) + 2 (Mystic Surge) = 5: five certain hits against five 30% defense dice deal 3.5. Either write alone gives 4.4 (mysticSurgeDefenseBonusWarlord) or 4.1.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:5, hitChance:70, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { mysticSurge: true, ccDefense: true } },
@@ -475,7 +475,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that CoM 1 preserves the roster trait but runs no live test on it, so the only feature the fixture adds cannot move the number.',
       'a.ability.supernatural':
-        'Keep, and the absence is the rule under test: the version test is made twice, independently. `supernaturalMinDamageFn` returns no callback outside `com2_` (combat_abilities.js:408), and `supernaturalMinDamageForHits` computes the minimum only for `com2_` and otherwise returns 0 (combat_abilities.js:399-404), so CoM 1 has no blocked-attack minimum and all 9 blocked hits deal 0. Widening either guard alone still leaves this at 0; widen both and the same fixture reads Round(9 x 34/100) = 3 for 3.000. version-dead is expected - this is the only com_6.08 preset that configures Supernatural, its three live arms all being com2_1.05.11: supernaturalFormulaCoM2, supernaturalMagicImmunityRangedCoM2 and supernaturalFireBreathFireImmunityCoM2.',
+        'Keep, and the absence is the rule under test: the version test is made twice, independently. `supernaturalMinDamageFn` returns no callback outside `com2_`, and `supernaturalMinDamageForHits` computes the minimum only for `com2_` and otherwise returns 0 (both combat_abilities.js), so CoM 1 has no blocked-attack minimum and all 9 blocked hits deal 0. Widening either guard alone still leaves this at 0; widen both and the same fixture reads Round(9 x 34/100) = 3 for 3.000. version-dead is expected - this is the only com_6.08 preset that configures Supernatural, its three live arms all being com2_1.05.11: supernaturalFormulaCoM2, supernaturalMagicImmunityRangedCoM2 and supernaturalFireBreathFireImmunityCoM2.',
     },
   },
   supernaturalFormulaCoM2: {
@@ -536,7 +536,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
     vacuity: {
       'b.ability.resistMagic':
-        'Keep, and the absence is the rule under test: the +5 is gated on `ctx.realm !== null` (combat_effects.js:560-562), and Poison is the realm-less roll, passed as null at combat_phases.js:374-375. Drop that term and res 5 + 5 = 10 puts Poison 4 out of reach for 0. resistMagicBlocks is the same defender against a realm-carrying Stoning Touch and pins 3.000, so the write itself is live in this version. Poison is the live half here.',
+        'Keep, and the absence is the rule under test: the +5 is gated on `ctx.realm !== null` (combat_effects.js), and Poison is the realm-less roll, passed as null by combat_phases.js. Drop that term and res 5 + 5 = 10 puts Poison 4 out of reach for 0. resistMagicBlocks is the same defender against a realm-carrying Stoning Touch and pins 3.000, so the write itself is live in this version. Poison is the live half here.',
     },
   },
 
@@ -545,7 +545,7 @@ definePresets({
   // uncovered. Each build gets its own row because each ships its own `spells.ini` [41], and the
   // handler re-asserts that row before admitting.
   resistMagicBlocksCoM2: {
-    desc: 'Resist Magic through a qualified cast on CoM 2 (mode: cast), reaching the +5 at Combat.ResolutionHelpers.pas:128 ($00595C9D..$00595CD8) through the native EncResistMagic carrier rather than a card flag: res 5+5=10, stoningTouch -3 → effectiveRes 7, so the d10 fails on 8-10, 30% → the single 10 hp figure is stoned, E=3.000, sd=sqrt(100*0.3*0.7)=4.583. Melee is 1 die at 100% against 1 block die at 100%, so it contributes nothing. Refuse the cast and res stays 5, effectiveRes 2, 80% → 8.000. resistMagicBlocks is the same claim on MoM 1.31, where the key is still on its scalar route (C01.D).',
+    desc: 'Resist Magic through a cast on CoM 2, reaching the +5 at Combat.ResolutionHelpers.pas:128 ($00595C9D..$00595CD8) through the EncResistMagic carrier rather than a card flag: res 5+5=10, stoningTouch -3 → effectiveRes 7, so the d10 fails on 8-10, 30% → the single 10 hp figure is stoned, E=3.000, sd=sqrt(100*0.3*0.7)=4.583. Melee is 1 die at 100% against 1 block die at 100%, so it contributes nothing. Refuse the cast and res stays 5, effectiveRes 2, 80% → 8.000. resistMagicBlocks is the same claim on MoM 1.31.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { stoningTouch: -3 } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { resistMagic: true } },
@@ -563,14 +563,14 @@ definePresets({
   // Warlord's Hierophany, which clears the calculated byte later and leaves the permanent one,
   // lets a number see whether the cast was admitted.
   resistMagicRefusedByInnateMagicImmunityWarlord: {
-    desc: 'F369. Resist Magic [41] on an innately Magic-Immune defender, then Hierophany. The arm refuses Resist Magic on the permanent BaseUnits Magic Immunity byte (SPTAlreadyHasMaxResistance, F368 C13), and Hierophany, a later debuff request, clears only the calculated byte (`d:hierophany:immunities`), so Stoning Touch reaches the unit at res 5: effectiveRes 2, fails 80%. Hierophany also halves defense 1 to 0, so the one melee die always lands. E = 0.8*10 + 0.2*1 = 8.200, sd = sqrt(0.8*100 + 0.2*1 - 8.2^2) = 3.600; the melee rider is 1 in every cell and the stoning rider 10 at 80%, which bound the capped total rather than sum to it. Admitting Resist Magic gives res 10, effectiveRes 7, 30%: 3.700, sd 4.124.',
+    desc: 'F369. Resist Magic [41] on an innately Magic-Immune defender, then Hierophany. The arm refuses Resist Magic on the permanent BaseUnits Magic Immunity byte (SPTAlreadyHasMaxResistance, F368 C13), and Hierophany, a later debuff request, clears only the calculated byte (its `UnitCalc.CAS` block), so Stoning Touch reaches the unit at res 5: effectiveRes 2, fails 80%. Hierophany also halves defense 1 to 0, so the one melee die always lands. E = 0.8*10 + 0.2*1 = 8.200, sd = sqrt(0.8*100 + 0.2*1 - 8.2^2) = 3.600; the melee rider is 1 in every cell and the stoning rider 10 at 80%, which bound the capped total rather than sum to it. Admitting Resist Magic gives res 10, effectiveRes 7, 30%: 3.700, sd 4.124.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { stoningTouch: -3 } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { resistMagic: true, hierophany: true, magicImmunity: true, enchantment_magicImmunity: false } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.200, sdDmgToB: 3.600, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
   },
   magitekScienceResistMagicWarlord: {
-    desc: 'Resist Magic from Magitek Material Science rather than from a cast: the two spans on PROVENANCE[magitekScience] (combat_abilities.js) both write SETENCHANTMENTFLAG(U,EncResistMagic,...,1), the permanent selector, on an Armorclad unit. C01.M moved training:magitekScience onto that carrier, and this row is what makes the move falsifiable — the corpus had no Magitek fixture at all, so leaving the step on the scalar would have deleted the grant in silence once the modern projection began reading the carrier. res 5+5=10, stoningTouch -3 → effectiveRes 7, 30% → 3.000, sd 4.583. Drop the Magitek reform and res stays 5 → 8.000. The unit is Mechanical and Armorclad, so its defense is 1+6=7, which the 1-die melee cannot reach either way.',
+    desc: 'Resist Magic from Magitek Material Science rather than from a cast: the Magitek Material Science block writes SETENCHANTMENTFLAG(U,EncResistMagic,...,1), the permanent selector, on an Armorclad unit. res 5+5=10, stoningTouch -3 → effectiveRes 7, 30% → 3.000, sd 4.583. Drop the Magitek reform and res stays 5 → 8.000. The unit is Mechanical and Armorclad, so its defense is 1+6=7, which the 1-die melee cannot reach either way.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { stoningTouch: -3 } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10,
@@ -578,7 +578,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 4.583, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 3.000, sdIrrDmgToB: 4.583 },
   },
   marionetteSorceryBooksResistMagicWarlord: {
-    desc: 'The third modern writer of EncResistMagic, and the one that converted itself: marionetteOwnedGrantStep reads UNIT_ENCHANTMENT_FIELDS, so the moment C01.M gave the key an entry this grant stopped writing the scalar and began writing the carrier - with no fixture in the corpus to notice either way. A Channeler-owned Wanderer (res 10, hp 12, defense 5, one figure) with 5 Sorcery books takes the UnitCalcPre.CAS BOOKS(W,Sorcery)>4 arm. Stoning Touch at -8: with the grant, effectiveRes 10+5-8=7, the d10 fails on 8-10, 30% of 12 hp → irreversible 3.600, sd 12*sqrt(0.21)=5.499; without it, effectiveRes 2, 80% → 9.600 and sd 4.800. The melee half is the same either way: 1 die at 100% hit against 5 defense dice at the ordinary 30% gives P(unblocked)=0.7^5=0.168, sd sqrt(0.168*0.832)=0.374. The two halves are not independent, because the stoned figure caps the total at its 12 hp: E = 0.3*12 + 0.7*0.168 = 3.718, E[X^2] = 0.3*144 + 0.7*0.168 = 43.318, sd = sqrt(43.318 - 3.718^2) = 5.431. The Wanderer counterattacks with its roster melee 5 on its roster 40% To Hit against the attacker defense 0, which is 5*0.4 = 2.000 and sd sqrt(5*0.4*0.6) = 1.095.',
+    desc: 'The third modern writer of EncResistMagic, the Marionette grant. A Channeler-owned Wanderer (res 10, hp 12, defense 5, one figure) with 5 Sorcery books takes the UnitCalcPre.CAS BOOKS(W,Sorcery)>4 arm. Stoning Touch at -8: with the grant, effectiveRes 10+5-8=7, the d10 fails on 8-10, 30% of 12 hp → irreversible 3.600, sd 12*sqrt(0.21)=5.499; without it, effectiveRes 2, 80% → 9.600 and sd 4.800. The melee half is the same either way: 1 die at 100% hit against 5 defense dice at the ordinary 30% gives P(unblocked)=0.7^5=0.168, sd sqrt(0.168*0.832)=0.374. The two halves are not independent, because the stoned figure caps the total at its 12 hp: E = 0.3*12 + 0.7*0.168 = 3.718, E[X^2] = 0.3*144 + 0.7*0.168 = 43.318, sd = sqrt(43.318 - 3.718^2) = 5.431. The Wanderer counterattacks with its roster melee 5 on its roster 40% To Hit against the attacker defense 0, which is 5*0.4 = 2.000 and sd sqrt(5*0.4*0.6) = 1.095.',
     version: V_WARLORD,
     bUnitName: 'Wanderer',
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { stoningTouch: -8 } },
@@ -633,7 +633,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.500, sdDmgToB: 1.025 },
     vacuity: {
       'b.ability.stoneSkin':
-        'Keep, and the absence is the rule under test: MoM compiles the two writes as one `if` / `else if` - 131:0x8F4F9 is `jmp 0x8F52C` - and since C09.a.D the calculator carries that else-arm as the Stone Skin step\'s own gate, which fires only where Iron Skin is absent (`combat_abilities.js`, the `c:stoneSkin` step). So Iron Skin supersedes Stone Skin rather than stacking with it. ironSkinDef is this fixture with Stone Skin removed and pins the same 3.500, which is the control; make them independent writes and def 6 drops this to 3.200. The +1 is not inert in general - holyArmorStacksWithStoneSkin has it stack with Holy Armor for def 3.',
+        'Keep, and the absence is the rule under test: MoM compiles the two writes as one `if` / `else if` - 131:0x8F4F9 is `jmp 0x8F52C` - and Stone Skin\'s write is that else-arm, which runs only where Iron Skin is absent (`Reference docs/DOS reconstructed/unitcalc.c`, the `UE_IRON_SKIN` block). So Iron Skin supersedes Stone Skin rather than stacking with it. ironSkinDef is this fixture with Stone Skin removed and pins the same 3.500, which is the control; make them independent writes and def 6 drops this to 3.200. The +1 is not inert in general - holyArmorStacksWithStoneSkin has it stack with Holy Armor for def 3.',
     },
   },
 
@@ -770,7 +770,7 @@ definePresets({
     },
   },
   holyWeaponPilotmom131Admitted: {
-    desc: 'F315 re-authored this mean, and with it the pair below. The marked control is an overland cast on the permanent carrier, so 1.31\'s inline consumer - which tests `ench_hi = _UNITS[si].enchantments_hi | bu->item_enchantments_hi` (`unitcalc.c`:2451-2452, tested at :2614) - does receive the mask. Melee 1 at the base 30% + 10% = 0.400. The previous 0.300 was the battle carrier\'s, which that mask does not include, so writing `calculated` instead of `persistent` still gives it: that is the discrimination. High Men is below 0x0F so the class-15 kind gate admits, and `holyWeaponPilotmom131Refused` is the same card with a Nature base race. The pair only became discriminating here - before F315 both arms reached 0.300 whatever the gate answered.',
+    desc: 'The marked control is an overland cast on the permanent carrier, so 1.31\'s inline consumer - which tests `ench_hi = _UNITS[si].enchantments_hi | bu->item_enchantments_hi` (`unitcalc.c`:2451-2452, tested at :2614) - does receive the mask. Melee 1 at the base 30% + 10% = 0.400. The previous 0.300 was the battle carrier\'s, which that mask does not include, so writing `calculated` instead of `persistent` still gives it: that is the discrimination. High Men is below 0x0F so the class-15 kind gate admits, and `holyWeaponPilotmom131Refused` is the same card with a Nature base race. Both arms reaching 0.300 would mean the gate went unread.',
     version: 'mom_1.31',
     a: { atk:1, hp:10, identity: { templateId:50, baseRace:'High Men', baseFantastic:true }, abilities: { holyWeapon:true } },
     b: { race: 'Barbarian', hp:10 },
@@ -845,19 +845,19 @@ definePresets({
   // --- F309.2: the CoM 1 class-15 kind gate on a *custom* card -------------------------------
   //
   // The two pilot rows above take the gate through a stated permanent type byte - High Men
-  // Spearmen below 0x97 and Boars above it. A custom card states no byte at all, and until F309.2
-  // `unitCastDomain` refused the whole run for it, so the derived half of the gate had no witness.
+  // Spearmen below 0x97 and Boars above it. A custom card states no byte at all, which left the
+  // derived half of the gate without a witness.
   // The three rows below are it: `type < 0x97` reduces to `!fantastic` on the **permanent**
   // record, which is the only record that answers the engine's question.
   holyWeaponCustomNormalCastCoM1: {
-    desc: 'CoM 1 Holy Weapon on a custom card naming no special unit. The class-15 kind gate is `type < 0x97` on the permanent record (`unitcalc.c`:2797/:2815 and the class-15 entry), and a custom card has no type byte to compare - shape (b) gives it none, because the byte\'s value *is* a roster row and stating one would contradict every stat the same card states beside it. The predicate reduces to `!fantastic`: over the 192 CoM 6.08 roster rows every template below 0x97 is non-Fantastic and every one above it is Fantastic, with no row at 0x97 (Settlers is not on the combat roster). This card is non-Fantastic, so the cast is admitted and the +10 percentage points land: 6 dice at 40%, E = 2.400, sd = sqrt(6*0.4*0.6) = 1.200. Refusing it would leave the base 30% and 1.800, which is the sibling row below. Before F309.2 the run fell to the flat path, which applied Holy Weapon without asking the gate at all.',
+    desc: 'CoM 1 Holy Weapon on a custom card naming no special unit. The class-15 kind gate is `type < 0x97` on the permanent record (`unitcalc.c`:2797/:2815 and the class-15 entry), and a custom card has no type byte to compare - shape (b) gives it none, because the byte\'s value *is* a roster row and stating one would contradict every stat the same card states beside it. The predicate reduces to `!fantastic`: over the 192 CoM 6.08 roster rows every template below 0x97 is non-Fantastic and every one above it is Fantastic, with no row at 0x97 (Settlers is not on the combat roster). This card is non-Fantastic, so the cast is admitted and the +10 percentage points land: 6 dice at 40%, E = 2.400, sd = sqrt(6*0.4*0.6) = 1.200. Refusing it would leave the base 30% and 1.800, which is the sibling row below.',
     version: V_COM,
     a: { race: 'Barbarian', atk:6, hp:20, abilities: { holyWeapon: true } },
     b: { race: 'Barbarian', hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 1.200 },
   },
   holyWeaponCustomFantasticRefusedCoM1: {
-    desc: 'The other side of the same cut. A permanently Fantastic custom card answers the derived `!fantastic` false, so the class-15 gate refuses and melee stays at the base 30%: 6 dice, E = 1.800, sd = sqrt(6*0.3*0.7) = 1.122. `holyWeaponPilotcom1Refused` states the same refusal through a stated byte (Boars, above 0x97); this one is the only statement of it where no byte exists. The magic weapon it still shows comes from `fantastic:weapon`, not from the refused cast. The flat path this row replaces applied Holy Weapon here for 2.400, so the number moves towards the binary.',
+    desc: 'The other side of the same cut. A permanently Fantastic custom card answers the derived `!fantastic` false, so the class-15 gate refuses and melee stays at the base 30%: 6 dice, E = 1.800, sd = sqrt(6*0.3*0.7) = 1.122. `holyWeaponPilotcom1Refused` states the same refusal through a stated byte (Boars, above 0x97); this one is the only statement of it where no byte exists. The magic weapon it still shows comes from its Fantastic identity, not from the refused cast. Applying Holy Weapon without the gate would give 2.400.',
     version: V_COM,
     a: { atk:6, hp:20, identity: { baseRace:'Chaos', baseFantastic:true },
       abilities: { holyWeapon: true } },
@@ -865,7 +865,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
   },
   holyWeaponCustomUndeadReadsPermanentCoM1: {
-    desc: 'Which record the derived gate reads, discriminated rather than inspected. The engine test is purely `type < 0x97` on the permanent record, so a unit whose *battle* record gained Fantastic stays eligible. `c:undead` writes `race = Death` and `fantastic = true` on the calculated record during the initial pass, before any cast request is attempted - the sibling fixture `shatterCustomUndeadRefusedCoM1` is the witness that it really has, since Shatter\'s class-16 test refuses on that same calculated race. Holy Weapon is nevertheless admitted here, because its gate reads the permanent flag, which is still false: 6 dice at 40%, E = 2.400, sd = 1.200. Reading the calculated flag instead refuses the cast and gives 1.800 (measured by flipping the read).',
+    desc: 'Which record the derived gate reads, discriminated rather than inspected. The engine test is purely `type < 0x97` on the permanent record, so a unit whose *battle* record gained Fantastic stays eligible. The Undead conversion writes race Death and the Fantastic flag on the calculated record during the initial pass, before any cast request is attempted - the sibling fixture `shatterCustomUndeadRefusedCoM1` is the witness that it really has, since Shatter\'s class-16 test refuses on that same calculated race. Holy Weapon is nevertheless admitted here, because its gate reads the permanent flag, which is still false: 6 dice at 40%, E = 2.400, sd = 1.200. Reading the calculated flag instead refuses the cast and gives 1.800 (measured by flipping the read).',
     version: V_COM,
     a: { race: 'Barbarian', atk:6, hp:20, abilities: { undead: true, holyWeapon: true } },
     b: { race: 'Barbarian', hp:20 },
@@ -879,17 +879,13 @@ definePresets({
   // holyWeaponBypassesWI - state which channels Holy Weapon's +10% reaches and that its magic
   // weapon bypasses Weapon Immunity.
   //
-  // F308.1 pinned six of them to CP 1.60 because on 1.31 the cast wrote the battle carrier, and
-  // 1.31's only consumer, inlined in the constructor, reads
-  // `_UNITS[si].enchantments_hi | bu->item_enchantments_hi` and not that carrier. **F315 removed
-  // that reason**: the marked control is an overland cast on the permanent carrier, which every
-  // DOS build reads at the constructor's Specials mask. holyWeaponMelee, holyWeaponNotFireBreath
-  // and holyWeaponBypassesWI are unpinned back to the group's mom_1.31 accordingly, at unchanged
-  // means and spreads - holyWeaponBypassesWI states mom_1.31 again, which is what it stated
-  // before F308.1 moved it.
+  // The marked control is an overland cast on the permanent carrier, which every DOS build reads
+  // at the constructor's Specials mask (1.31's consumer, inlined in the constructor, reads
+  // `_UNITS[si].enchantments_hi | bu->item_enchantments_hi`), so holyWeaponMelee,
+  // holyWeaponNotFireBreath and holyWeaponBypassesWI state the group's mom_1.31.
   //
-  // holyWeaponMissile, holyWeaponBoulder and holyWeaponNotMagicRanged stay on CP 1.60, and the
-  // reason is now F319 rather than F308.1. The four secondary-slot rows are one paired family:
+  // holyWeaponMissile, holyWeaponBoulder and holyWeaponNotMagicRanged stay on CP 1.60 (F319).
+  // The four secondary-slot rows are one paired family:
   // each is described as another with only `rtbType` changed, and holyWeaponNotStoningGaze's own
   // claim is CP-specific - it exercises the widened `RAT_CLASS(ranged_type) <= RAT_CLASS_MISSILE`
   // gate and the `RAT_NONE` normalization that follows it, neither of which 1.31 has. Moving the
@@ -953,31 +949,24 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Holy Weapon reaches no part of a magical ranged attack, and the fixture leaves it nothing else to touch - the card carries no melee for the To Hit half, and the defender no Weapon Immunity for the bypass - so the only feature the fixture adds cannot move the number.',
       'a.ability.holyWeapon':
-        'Keep, and the absence is the rule under test: the secondary threshold is picked per channel, and its ranged arm is gated on `isNonMagicalRangedFieldSlot` (stats_sequence.js:1450-1457, wired at stats.js:1737-1738), so a magic_c type takes nothing. holyWeaponMissile and holyWeaponBoulder are this card with only rtbType changed and both pin 0.400 against this 0.300, the difference being the +10% this fixture denies.',
+        'Keep, and the absence is the rule under test: the secondary threshold is picked per channel, and its ranged arm admits missile, boulder and thrown only, so a magic_c type takes nothing. holyWeaponMissile and holyWeaponBoulder are this card with only rtbType changed and both pin 0.400 against this 0.300, the difference being the +10% this fixture denies.',
     },
   },
   holyWeaponNotFireBreath: {
     desc: 'Holy Weapon does NOT boost fire breath: melee 1 @ 40% + fire rtb 1 @ 30% = 0.4+0.3=0.7',
-    // F308.1: pinned to CP 1.60; see the family note above holyWeaponMelee.
     a: { race: 'Barbarian', atk:1, rtbType:'fire', rtb:1, hp:10, abilities: { holyWeapon: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.700, sdDmgToB: 0.671 },
   },
-  // F315 re-authored this mean, for the second time. F308.1 had taken it to 0.600 on the finding
-  // that 1.31's combat-cast carrier reaches no consumer; the overland carrier does, so both
-  // channels gain and the mean is 0.800. What this fixture states is therefore **1.31's own
-  // secondary arm**, which names its three admitted types outright -
-  // `ranged_type == RAT_THROWN || RAT_CLASS(ranged_type) == RAT_CLASS_BOULDER ||
+  // The overland carrier reaches 1.31's consumer, so both channels gain and the mean is 0.800.
+  // What this fixture states is **1.31's own secondary arm**, which names its three admitted
+  // types outright - `ranged_type == RAT_THROWN || RAT_CLASS(ranged_type) == RAT_CLASS_BOULDER ||
   // RAT_CLASS(ranged_type) == RAT_CLASS_MISSILE`, 131:0x8F1FF/0x8F214/0x8F227 - against
   // holyWeaponThrownPatched's 1.60 arm, which reaches the same 0.800 through the widened
   // `RAT_CLASS(ranged_type) <= RAT_CLASS_MISSILE` (160:0x8F1FB) and the normalization block 1.31
   // does not have. Two builds, two sites, one value: the pair states that the widening did not
   // change the answer for Thrown, which is what the original "MoM 1.31 bug" claim denied and the
   // reconstruction does not support.
-  //
-  // The 0.700 this fixture carried before F308.1 is still reachable, but only off the migrated
-  // executor: the flat step's picker withholds the thrown 10 on 1.31 (`holyWeaponHitPick`,
-  // `stats.js`:2354). F316 owns that term.
   holyWeaponThrownMoM: {
     desc: 'Holy Weapon vs Thrown (MoM 1.31), through 1.31\'s own `== RAT_THROWN` arm: melee 1 @ 30% + 10% and thrown 1 @ 30% + 10% = 0.4 + 0.4 = 0.8.',
     version: V_MOM_131,
@@ -992,24 +981,13 @@ definePresets({
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.800, sdDmgToB: 0.693 },
   },
-  // F316. The same channel on the **other execution path**. holyWeaponThrownMoM above runs on the
-  // migrated executor, where the write is `holyWeapon:secondary`; this card sets a To Block
-  // modifier, which `unitCastDomain` refuses ("input:toBlkMod"), so the whole run falls to the
-  // flat calculation and the write is `c:holyWeapon` through `holyWeaponHitPick` (`stats.js`).
-  // That picker carried `version !== 'mom_1.31'` until F316 and published 0.300 here while the
-  // cast path published 0.400 - a flat/cast divergence on one build, with the cast side faithful.
-  // No other fixture reaches the picker's 1.31 arm, because every other 1.31 Holy Weapon card
-  // qualifies for the executor and never asks it.
-  //
-  // The To Block modifier is deliberately inert in the number: the defender states no attack, so
-  // the attacker never blocks, and it is present only to select the executor. One thrown die at
-  // the base 30% + 10% = 40% at strength 1: E = 0.400, sd = sqrt(0.4*0.6) = 0.490. Withholding
-  // the channel gives 0.300, which is what this row pins against.
-  //
-  // **Scheduled for deletion with the flat path (F279.5).** When the temporary whole-run
-  // execution selection goes, so does the path this states and so does this fixture.
+  // F316. The same 1.31 thrown channel on a card that also states a To Block modifier. The
+  // modifier is inert in the number: the defender states no attack, so the attacker never
+  // blocks. One thrown die at the base 30% + 10% = 40% at strength 1: E = 0.400,
+  // sd = sqrt(0.4*0.6) = 0.490. Withholding the channel gives 0.300, which is what this row pins
+  // against.
   holyWeaponThrownFlatPathMoM131: {
-    desc: 'Holy Weapon vs Thrown on MoM 1.31 through the flat calculation, not the migrated executor: thrown 1 @ 30% + 10% = 0.400. The To Block modifier only selects the path. Paired with holyWeaponThrownMoM, which is the same channel on the cast path.',
+    desc: 'Holy Weapon vs Thrown on MoM 1.31 with an inert To Block modifier stated: thrown 1 @ 30% + 10% = 0.400. Paired with holyWeaponThrownMoM, the same channel without the modifier.',
     version: V_MOM_131,
     a: { race: 'Barbarian', rtbType:'thrown', rtb:1, hp:10, toBlkMod:30,
       abilities: { holyWeapon: true } },
@@ -1017,7 +995,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490 },
     vacuity: {
       'a.toBlkMod':
-        'Keep, and its inertness in the number is the point: it is the disqualifier that routes the run to the flat calculation, which is the path under test. Removing it makes the card qualify for the migrated executor, where holyWeaponThrownMoM already states the same channel, and this row stops testing anything the corpus does not already cover.',
+        'Keep, and its inertness in the number is the point: the attacker never blocks, so the To Block modifier cannot move the number. Removing it makes this card holyWeaponThrownMoM, which already states the same channel.',
     },
   },
   holyWeaponBypassesWI: {
@@ -1052,11 +1030,11 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that the CoM 2 block writes the Ranged and Thrown channels only, so on a Fire Breath card the enchantment has no channel left to reach; its +1 Defence and +1 Resistance sit on the attacker in a one-way exchange, and its melee arm reads a base melee this card does not have.',
       'combat.heavenlyLight':
-        'Keep, and the absence is the rule under test: the modern strength half is gated on `isConventionalRangedSlot` (stats_sequence.js:956-960), and the To Hit half answers for kinds ranged and thrown only, returning 0 for anything else (stats_sequence.js:1450-1457). heavenlyLightRangedCoM2 is the same card with a missile Ranged channel instead and pins 1.200; the 0.800 and 0.900 the desc names are what a Breath arm on either half would give here.',
+        'Keep, and the absence is the rule under test: the modern strength half is gated on a conventional ranged attack, and the To Hit half answers for ranged and thrown only. heavenlyLightRangedCoM2 is the same card with a missile Ranged channel instead and pins 1.200; the 0.800 and 0.900 the desc names are what a Breath arm on either half would give here.',
     },
   },
   heavenlyLightTailRefusedByApotheosisWarlord: {
-    desc: 'The material tail is `not B.Fantastic and not B.ishero` (Units.RecalculateUnits.pas:1447-1448) — the `B.` selector, so the permanent record, which the Apotheosis cast (Warlord renames Destiny to Apotheosis, `enchantments.js`) writes Fantastic at $0059A390 ahead of `a:baseCopy`. The strength half has no such gate and still lands: melee 2 doubled by that cast is 4, +1 from the block is 5, and the To Hit stays at the base 30% -> 1.500. Negative claim on the tail alone; reading the training-time flag instead granted the +10% for 5 at 40% = 2.000.',
+    desc: 'The material tail is `not B.Fantastic and not B.ishero` (Units.RecalculateUnits.pas:1447-1448) — the `B.` selector, so the permanent record, which the Apotheosis cast (Warlord renames Destiny to Apotheosis, `enchantments.js`) writes Fantastic at $0059A390 on that permanent record. The strength half has no such gate and still lands: melee 2 doubled by that cast is 4, +1 from the block is 5, and the To Hit stays at the base 30% -> 1.500. Negative claim on the tail alone; reading the training-time flag instead would grant the +10% for 5 at 40% = 2.000.',
     heavenlyLight: true,
     strategicDefender: 'a',
     version: V_WARLORD,
@@ -1079,7 +1057,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.200, sdDmgToB: 0.849 },
   },
   heavenlyLightRangedTailRefusedByApotheosisWarlord: {
-    desc: 'The secondary To Hit half of the same tail, which takes a different picker path from the melee one (`makeSecondaryHitPick`, stats_sequence.js): the Ranged threshold is withheld on an Apotheosis unit for the same `not B.Fantastic` reason. Missile 2 doubled by that cast is 4, +1 from the block is 5, at the base 30% -> 1.500, against the 2.000 the granted threshold gives. Paired with heavenlyLightTailRefusedByApotheosisWarlord, the melee half of the same claim.',
+    desc: 'The secondary To Hit half of the same tail, : the Ranged threshold is withheld on an Apotheosis unit for the same `not B.Fantastic` reason. Missile 2 doubled by that cast is 4, +1 from the block is 5, at the base 30% -> 1.500, against the 2.000 the granted threshold gives. Paired with heavenlyLightTailRefusedByApotheosisWarlord, the melee half of the same claim.',
     heavenlyLight: true,
     strategicDefender: 'a',
     version: V_WARLORD,
@@ -1259,7 +1237,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction. The material To Hit is withheld by the magical-ranged gate, which is the claim; the Outlander pair is present to give the fixture a second material gate - the Thrown one, which passes - on a channel the ranged exchange never fires, and the asserted 0.900 is exactly ranged 3 at 30% with nothing else in it.',
       'a.weapon=magic':
-        'Keep, and the absence is the rule under test: ApplyMagicWeapons\' Ranged To Hit write is gated on `isNonMagicalRangedFieldSlot` (stats.js:1765-1766), and the modern branch answers the Ranged field from that gate alone rather than summing both halves the way the DOS shared slot does (stats.js:1777-1785), so a magical ranged type keeps its 30%. weaponToHitReadsOwnRangedChannelWarlord is this fixture with the ranged type changed from magic to missile and nothing else, and pins 1.200.',
+        'Keep, and the absence is the rule under test: ApplyMagicWeapons\' Ranged To Hit write is gated on a non-magical ranged type, and the modern branch answers the Ranged field from that gate alone rather than summing both halves the way the DOS shared slot does, so a magical ranged type keeps its 30%. weaponToHitReadsOwnRangedChannelWarlord is this fixture with the ranged type changed from magic to missile and nothing else, and pins 1.200.',
     },
   },
   weaponMaterialRangedHasNoStrengthGateWarlord: {
@@ -1279,7 +1257,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 44.000, sdDmgToB: 0.000 },
   },
   weaponMaterialDosThrownHasNoStrengthGateMoM: {
-    desc: 'The DOS material body admits the shared slot by type alone — `RAT_CLASS(bu->ranged_type) == RAT_CLASS_MISSILE || RAT_CLASS_BOULDER || bu->ranged_type == RAT_THROWN` (`unitcalc.c`, 131:0x8F089/0x8F09C/0x8F0A4) — and the `bu->ranged += quality - 1` inside it (131:0x8F0BA) makes no strength test, so adamantium\'s +2 lands on a Thrown slot whose input strength is 0. One figure at 100%: the Thrown phase deals 0 + 2 and the melee 3 + 2, for 7.0. (Gating the write on the slot\'s input strength, as the calculator did before F109, leaves the Thrown attack at 0 for 5.0; mithril is quality 2 and reaches 5.0; a magic weapon is quality 1 and adds nothing, 3.0; no material at all is 3.0.)',
+    desc: 'The DOS material body admits the shared slot by type alone — `RAT_CLASS(bu->ranged_type) == RAT_CLASS_MISSILE || RAT_CLASS_BOULDER || bu->ranged_type == RAT_THROWN` (`unitcalc.c`, 131:0x8F089/0x8F09C/0x8F0A4) — and the `bu->ranged += quality - 1` inside it (131:0x8F0BA) makes no strength test, so adamantium\'s +2 lands on a Thrown slot whose input strength is 0. One figure at 100%: the Thrown phase deals 0 + 2 and the melee 3 + 2, for 7.0. (Gating the write on the slot\'s input strength would leave the Thrown attack at 0 for 5.0; mithril is quality 2 and reaches 5.0; a magic weapon is quality 1 and adds nothing, 3.0; no material at all is 3.0.)',
     version: V_MOM_131,
     a: { race: 'Barbarian', figs:1, atk:3, def:0, hp:20, rtbType:'thrown', rtb:0, weapon:'adamantium',
       toHitMod:70, toHitRtbMod:70 },
@@ -1312,7 +1290,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.weapon=adamantium':
-        'Keep, and the absence is the rule under test: the DOS melee half is gated on the *calculated* record, `u.atk > 0` (stats.js:1801), and this card enters the block with melee 0, so the material is withheld and only Supreme Light\'s +2 lands. Drop the gate and the material\'s +2 joins it for 4.000. The material\'s other two arms are deliberately out of reach here - its Defence write is on the attacker in a one-way exchange, and the DOS secondary body admits Missile, Boulder and Thrown only, not the magic_s slot this card carries. weaponMaterialDosThrownHasNoStrengthGateCoM1 is the same engine with melee 3 > 0, where the material\'s +2 melee does land.',
+        'Keep, and the absence is the rule under test: the DOS melee half is gated on the *calculated* melee being positive, and this card enters the block with melee 0, so the material is withheld and only Supreme Light\'s +2 lands. Drop the gate and the material\'s +2 joins it for 4.000. The material\'s other two arms are deliberately out of reach here - its Defence write is on the attacker in a one-way exchange, and the DOS secondary body admits Missile, Boulder and Thrown only, not the magic_s slot this card carries. weaponMaterialDosThrownHasNoStrengthGateCoM1 is the same engine with melee 3 > 0, where the material\'s +2 melee does land.',
     },
   },
   weaponMaterialMeleeGateReadsPermanentRecordWarlord: {
@@ -1349,7 +1327,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.wraithForm':
-        'Keep, and the absence is the rule under test: the bypass disjunct is gated on `version.startsWith(\'com\')` (stats.js:1031-1034), so MoM 1.31 leaves the weapon normal and enemy Weapon Immunity still raises the defence. wraithFormBypassesWICoM2 is the same card in CoM 2 and pins 10.000, which is what widening that version test would give here. The enchantment is not dead in this version - its defensive half is live at combat_special_attacks.js:571-572, which wraithFormGrantsWeaponImmunity pins. Weapon Immunity is the live half here.',
+        'Keep, and the absence is the rule under test: the bypass is a CoM-family rule, so MoM 1.31 leaves the weapon normal and enemy Weapon Immunity still raises the defence. wraithFormBypassesWICoM2 is the same card in CoM 2 and pins 10.000, which is what widening that version test would give here. The enchantment is not dead in this version - its defensive half is live (combat_special_attacks.js), which wraithFormGrantsWeaponImmunity pins. Weapon Immunity is the live half here.',
     },
   },
   wraithFormBypassesWICoM2: {
@@ -1374,7 +1352,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.weapon=magic':
-        'Keep, and the absence is the rule under test: the claim is that a material-only Magic Weapon grant cannot bypass a Ruler of Underworld defender, so the material has to be inert. `modernAttackIsMagic` answers a Ruler-of-Underworld defender from `encMagicIndependentOfMaterial` alone (combat_special_attacks.js:582-584), and this attacker\'s only EncMagic source is the material (`modernEncMagicFromMaterial`, stats.js:1062; none of the independent terms enumerated beside it at stats.js:1066-1070 is present on this card), so the attack stays non-magical either way, `wi` holds (combat_effects.js:646-647) and CoM 2\'s +8 (combat_effects.js:499) leaves 10 - 8 = 2.000. Delete that Ruler branch and the helper falls through to `encMagic` (combat_special_attacks.js:585), the material is admitted and this reads 10.000. version-dead is arithmetic rather than a second finding: this is the only com2_1.05.11 preset in the suite that sets a weapon material on either side.',
+        'Keep, and the absence is the rule under test: the claim is that a material-only Magic Weapon grant cannot bypass a Ruler of Underworld defender, so the material has to be inert. `modernAttackIsMagic` answers a Ruler-of-Underworld defender from `encMagicIndependentOfMaterial` alone (combat_special_attacks.js), and this attacker\'s only EncMagic source is the material (`BaseUnits[i].EnchantmentFlags[EncMagic] or EncMithril or EncAdamant`, $00598D91), so the attack stays non-magical either way, Weapon Immunity holds and CoM 2\'s +8 (combat_effects.js) leaves 10 - 8 = 2.000. Delete that Ruler branch and the helper falls through to `encMagic` (combat_special_attacks.js), the material is admitted and this reads 10.000. version-dead is arithmetic rather than a second finding: this is the only com2_1.05.11 preset in the suite that sets a weapon material on either side.',
     },
   },
 
@@ -1392,7 +1370,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.metalFires':
-        'Keep, and the absence is the rule under test: `c:metalFires` is gated on `!u.fantastic` (combat_abilities.js:996), so a Fantastic card takes neither the melee +1 (combat_abilities.js:999) nor the secondary +1 (combat_abilities.js:1003), and ablating the enchantment must leave 1.000. The live candidate is the unitType: metalFiresMelee is this fixture with `unitType: \'fantastic_chaos\'` removed and nothing else changed, and pins 2.000. The block states the same exclusion a second time for the magic-weapon upgrade (`metalFiresActiveAt`, stats.js), but that arm cannot move this number - the defender has no Weapon Immunity.',
+        'Keep, and the absence is the rule under test: Metal Fires is gated on a non-Fantastic unit, so a Fantastic card takes neither the melee +1 nor the secondary +1, and ablating the enchantment must leave 1.000. The live candidate is the unitType: metalFiresMelee is this fixture with `unitType: \'fantastic_chaos\'` removed and nothing else changed, and pins 2.000. The block states the same exclusion a second time for the magic-weapon upgrade, but that arm cannot move this number - the defender has no Weapon Immunity.',
     },
   },
   metalFiresFantasticMissileUnaffected: {
@@ -1404,7 +1382,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.metalFires':
-        'Keep, and the absence is the rule under test: the same `!u.fantastic` gate (combat_abilities.js:996) withholds the whole block, so the secondary write that would admit a `missile` slot (combat_abilities.js:1001-1003) never runs and ablating the enchantment must leave 1.000. metalFiresMissile is this fixture with `unitType: \'fantastic_chaos\'` removed and nothing else changed, and pins 2.000; the unitType is the live candidate.',
+        'Keep, and the absence is the rule under test: the same non-Fantastic gate withholds the whole block, so the secondary write that would admit a missile attack never runs and ablating the enchantment must leave 1.000. metalFiresMissile is this fixture with `unitType: \'fantastic_chaos\'` removed and nothing else changed, and pins 2.000; the unitType is the live candidate.',
     },
   },
   metalFiresFantasticThrownUnaffected: {
@@ -1415,7 +1393,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.metalFires':
-        'Keep, and the absence is the rule under test: the `!u.fantastic` gate (combat_abilities.js:996) withholds both halves at once, so melee 1 and Thrown 1 each stay where they are and ablating the enchantment must leave 2.000. metalFiresThrown is this fixture with `unitType: \'fantastic_chaos\'` removed and nothing else changed, and pins 4.000 - the two-channel spread is what separates this fixture from metalFiresFantasticUnaffected and metalFiresFantasticMissileUnaffected, which pin the halves singly.',
+        'Keep, and the absence is the rule under test: the non-Fantastic gate withholds both halves at once, so melee 1 and Thrown 1 each stay where they are and ablating the enchantment must leave 2.000. metalFiresThrown is this fixture with `unitType: \'fantastic_chaos\'` removed and nothing else changed, and pins 4.000 - the two-channel spread is what separates this fixture from metalFiresFantasticUnaffected and metalFiresFantasticMissileUnaffected, which pin the halves singly.',
     },
   },
   metalFiresMissile: {
@@ -1435,7 +1413,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the enchantment is the only feature the fixture configures, and the claim is that it does not reach a boulder slot.',
       'a.ability.metalFires':
-        'Keep, and the absence is the rule under test: this card is not Fantastic, so `c:metalFires` does fire (combat_abilities.js:996), but its secondary write admits `missile` and `thrown` alone (combat_abilities.js:1001-1002) and boulder is neither. The melee half beside it (combat_abilities.js:999) writes into an `atk` left at the default 0 (UNIT_DEFAULTS, data.js:103) on a fixture that resolves a range-1 ranged exchange, so only that type test can move a number here. Widen it to boulder and the attack becomes 1 + 1 for 2.000, which metalFiresMissile - this fixture with `rtbType: \'missile\'` in place of `\'boulder\'` and nothing else changed - pins.',
+        'Keep, and the absence is the rule under test: this card is not Fantastic, so Metal Fires does fire, but its secondary write admits missile and thrown alone and boulder is neither. The melee half beside it writes into an `atk` left at the default 0 (UNIT_DEFAULTS, data.js) on a fixture that resolves a range-1 ranged exchange, so only that type test can move a number here. Widen it to boulder and the attack becomes 1 + 1 for 2.000, which metalFiresMissile - this fixture with `rtbType: \'missile\'` in place of `\'boulder\'` and nothing else changed - pins.',
     },
   },
   metalFiresThrown: {
@@ -1472,14 +1450,14 @@ definePresets({
   // F309.2. Flame Blade is SPELLDAT class 15 too, so it takes Holy Weapon's kind gate through its
   // own call site, and these two rows are that site's witnesses on a custom CoM 1 card.
   flameBladeCustomNormalCastCoM1: {
-    desc: 'CoM 1 Flame Blade through the cast path on a custom card naming no special unit. Class 15 is Holy Weapon\'s dispatcher entry, so Flame Blade inherits its kind gate, which on CoM 1 is `type < 0x97` on the permanent record and on a card stating no byte reduces to `!fantastic`. Admitted on this non-Fantastic card, CoM 1\'s block adds +3 melee (the two MoM builds add +2): 9 dice at the ordinary 30%, E = 2.700, sd = sqrt(9*0.3*0.7) = 1.375. `flameBladeMelee` states the MoM +2 through the flat path; this is the first CoM 1 statement of the +3 made through the gate that decides it.',
+    desc: 'CoM 1 Flame Blade through the cast path on a custom card naming no special unit. Class 15 is Holy Weapon\'s dispatcher entry, so Flame Blade inherits its kind gate, which on CoM 1 is `type < 0x97` on the permanent record and on a card stating no byte reduces to `!fantastic`. Admitted on this non-Fantastic card, CoM 1\'s block adds +3 melee (the two MoM builds add +2): 9 dice at the ordinary 30%, E = 2.700, sd = sqrt(9*0.3*0.7) = 1.375. `flameBladeMelee` states the MoM +2; this is the CoM 1 statement of the +3 made through the gate that decides it.',
     version: V_COM,
     a: { race: 'Barbarian', atk:6, hp:20, abilities: { flameBlade: true } },
     b: { race: 'Barbarian', hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.700, sdDmgToB: 1.375 },
   },
   flameBladeCustomFantasticRefusedCoM1: {
-    desc: 'The same card permanently Fantastic. The derived `!fantastic` answers false, the class-15 gate refuses, and no melee point is written: 6 dice at 30%, E = 1.800, sd = 1.122. This is a second call site of the same predicate, not a restatement of the Holy Weapon pair - the Flame Blade handler asks it in its own `admit`. The flat path this row replaces applied the +3 to a Fantastic CoM 1 unit for 2.700, so the number moves towards the binary.',
+    desc: 'The same card permanently Fantastic. The derived `!fantastic` answers false, the class-15 gate refuses, and no melee point is written: 6 dice at 30%, E = 1.800, sd = 1.122. This is a second call site of the same predicate, not a restatement of the Holy Weapon pair - the Flame Blade handler asks it in its own `admit`. Applying the +3 without the gate would give 2.700.',
     version: V_COM,
     a: { atk:6, hp:20, identity: { baseRace:'Chaos', baseFantastic:true },
       abilities: { flameBlade: true } },
@@ -1493,7 +1471,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.metalFires':
-        'Keep, and the absence is the rule under test: `c:metalFires` will not fire while Flame Blade is on the card - `!(hasAbil(abilities, \'flameBlade\') || ...)` (combat_abilities.js:997) - so only Flame Blade\'s +2 lands and the melee stays 3. Drop that disjunct and Metal Fires\' +1 joins it for 4.000. flameBladeMelee is this fixture without Metal Fires and pins the same 3.000; metalFiresMelee is this fixture without Flame Blade and pins 2.000, so the pair brackets the non-stacking from both sides. `metalFiresActiveAt` states the same exclusion again for the magic-weapon upgrade (stats.js), but that arm cannot move this number - the defender has no Weapon Immunity.',
+        'Keep, and the absence is the rule under test: Metal Fires does not apply while Flame Blade is on the card, so only Flame Blade\'s +2 lands and the melee stays 3. Drop that disjunct and Metal Fires\' +1 joins it for 4.000. flameBladeMelee is this fixture without Metal Fires and pins the same 3.000; metalFiresMelee is this fixture without Flame Blade and pins 2.000, so the pair brackets the non-stacking from both sides. The block states the same exclusion again for the magic-weapon upgrade, but that arm cannot move this number - the defender has no Weapon Immunity.',
     },
   },
   flameBladeMeleeCoM2: {
@@ -1545,7 +1523,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the enchantment is the only feature the fixture configures, and the claim is that it does not reach a boulder channel.',
       'a.ability.flameBladeWarlord':
-        'Keep, and the absence is the rule under test: the phase-c blade step admits `missile` and `thrown` alone on its Warlord arm (stats.js:1923), so a boulder Ranged channel takes nothing. Its melee half is gated on a melee attack existing (stats.js:1917) and this card\'s `atk` is the default 0 (UNIT_DEFAULTS, data.js:103), and the region-d +1 (stats_sequence.js:1522-1530) lands on the Fire Breath channel - that is what `warlordFlameBladeOwnsSlot` selects (stats.js:1713-1715) - which a range-1 ranged exchange never fires - so the type test is the only thing left that could move the number. Widen it to boulder and the attack becomes 1 + 2 for 3.000, which flameBladeMissileWarlord - this fixture with `type: \'missile\'` in place of `\'boulder\'` and nothing else changed - pins. fieryFuryBoulderWarlord is the same card with Fiery Fury in place of Flame Blade, and reaches 3.000 on a boulder because that effect\'s test is the wider `slotHasPhysicalRanged` (stats.js:1907-1908).',
+        'Keep, and the absence is the rule under test: the compiled Flame Blade block admits missile and thrown alone on Warlord, so a boulder Ranged channel takes nothing. Its melee half is gated on a melee attack existing and this card\'s `atk` is the default 0 (UNIT_DEFAULTS, data.js), and the late script hook\'s +1 lands on Fire Breath (`UnitCalc.CAS`, "Combat cast Flame Blade now nolonger buff rock type range attack but give fire breath+1"), which a range-1 ranged exchange never fires - so the type test is the only thing left that could move the number. Widen it to boulder and the attack becomes 1 + 2 for 3.000, which flameBladeMissileWarlord - this fixture with `type: \'missile\'` in place of `\'boulder\'` and nothing else changed - pins. fieryFuryBoulderWarlord is the same card with Fiery Fury in place of Flame Blade, and reaches 3.000 on a boulder because that effect\'s test admits every physical ranged type.',
     },
   },
   flameBladeThrownWarlord: {
@@ -1577,7 +1555,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. The gap is in the naming, not the fixture: the control is registered as `lavaSmelterFieryBlade`, label "Lava Smelter: Fiery Blade" (enchantments.js:110), and the sweep binds a feature only when the whole token run `lava smelter fiery blade` appears in the key, while this key names the effect without its Lava Smelter source. The feature is live all the same - `training:lavaSmelter:flameBlade` writes `fieryBlade` onto the record (stats_identity.js), `hasWarlordBladeAt` reads it back off the record at each consumer (stats.js) and the phase-c blade step adds the modern melee bonus of 3, taking atk 1 to 4. The other candidate, `race: \'Dwarf\'`, is not read by that grant: the step\'s admission test is the mineral-pair mark and the permanent unitType (stats_identity.js, the caller passing `baseUnitType` through the sequence context), and it reads the five Lava Smelter ability flags and the legacy selector. No race test appears anywhere in the block.',
+        'Keep. The gap is in the naming, not the fixture: the control is registered as `lavaSmelterFieryBlade`, label "Lava Smelter: Fiery Blade" (enchantments.js:110), and the sweep binds a feature only when the whole token run `lava smelter fiery blade` appears in the key, while this key names the effect without its Lava Smelter source. The feature is live all the same - the Lava Smelter retrain writes the Flame Blade flag onto the unit (`OverlandEndTurn.CAS`) and the compiled Flame Blade block adds the modern melee bonus of 3, taking atk 1 to 4. The other candidate, `race: \'Dwarf\'`, is not read by that grant: the retrain\'s admission test is the mineral pair and the permanent Fantastic flag, and no race test appears anywhere in the block.',
     },
   },
   fieryBladeNoFireBreathWarlord: {
@@ -1588,7 +1566,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. Same naming gap as fieryBladeMeleeWarlord - the control is `lavaSmelterFieryBlade` / "Lava Smelter: Fiery Blade" (enchantments.js:110) and the key names only the effect, so no candidate\'s token run appears in it. The claim itself is live and negative at once: the +1 Fire Breath is a region-d write gated on `warlordCombatFlameBlade` (stats_sequence.js), which is `isWarlord && !!abilities.flameBlade` (stats.js) and so reads the combat-cast enchantment rather than the Lava Smelter grant, leaving breath 1 beside the melee 1 + 3 that the phase-c step does land. Widen that gate to the grant and this reads 6.000, which flameBladeFireBreathWarlord pins - it is this card with the combat-cast Flame Blade in place of the grant, and stating Barbarian rather than this card\'s Dwarf. Ablating the grant leaves `fieryBlade` unwritten on the record and with it `hasWarlordBladeAt` false (stats.js), which is the blade step\'s own gate, so the melee +3 goes and the candidate is not inert.',
+        'Keep. Same naming gap as fieryBladeMeleeWarlord - the control is `lavaSmelterFieryBlade` / "Lava Smelter: Fiery Blade" (enchantments.js:110) and the key names only the effect, so no candidate\'s token run appears in it. The claim itself is live and negative at once: the +1 Fire Breath is a late-script-hook write gated on `GETCOMBATENCHANTMENTFLAG(U,EncFlameBlade,0)` (`UnitCalc.CAS`) and so reads the combat-cast enchantment rather than the Lava Smelter grant, leaving breath 1 beside the melee 1 + 3 that the compiled block does land. Widen that gate to the grant and this reads 6.000, which flameBladeFireBreathWarlord pins - it is this card with the combat-cast Flame Blade in place of the grant, and stating Barbarian rather than this card\'s Dwarf. Ablating the grant leaves the Flame Blade flag unwritten, which is the compiled block\'s own gate, so the melee +3 goes and the candidate is not inert.',
     },
   },
   fieryFuryMeleeWarlord: {
@@ -1647,7 +1625,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   // F350. Fiery Fury's First Strike is the THEN arm's own write in UnitCalcPre.CAS, so Temporal
-  // Twist's clear in UnitCalc.CAS removes it. A grant made after the chain would survive the clear
+  // Twist's clear in UnitCalc.CAS removes it. A grant made after the clear would survive it
   // (dmgToA 0).
   fieryFuryFantasticFirstStrikeStrippedByTemporalTwistWarlord: {
     desc: 'Warlord Fiery Fury on a fantastic unit sets First Strike (UnitCalcPre.CAS!NOTHERO!+7 "SETSTAT(U,AFirstStrike,0,1);"), and Temporal Twist, in UnitCalc.CAS, clears it (UnitCalc.CAS!NOHURRICANE!+5 "SETSTAT(U,AFirstStrike,0,0);"). Without First Strike B counters: atk 5 at 100% vs def 0 → dmgToA 5, and A\'s 5 takes B\'s 5 HP → dmgToB 5.',
@@ -1673,7 +1651,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.fieryFury':
-        'Keep. Both of the enchantment\'s arms are already answered on this card, so ablating it cannot move the number: the stat package needs `!runCtx.base.fantastic` (`ffRegularBonusAt`, stats.js) and this unit is base-Fantastic, while the Chaos realm its THEN arm writes at `b:fieryFury:race` (stats_identity.js:311-314) is overwritten by `c:undead`\'s `u.race = \'Death\'` (stats_identity.js:367-369), which ranks after it (stats_manifests.js:262, :280), so `chaosSurgeCount` finds no Chaos realm and returns 0 (stats.js:600-602). The live half is the Undead flag, which is what the fixture measures. Rank `b:fieryFury:race` after `c:undead` and the Chaos Surge melee bonus lands for 4.000 - the value fieryFuryFantasticChaosConversion pins on a base-Fantastic card that does reach the Chaos realm, differing from this one in two fields: `unitType` fantastic_nature rather than fantastic_death, and no `undead`.',
+        'Keep. Both of the enchantment\'s arms are already answered on this card, so ablating it cannot move the number: the stat package needs a non-Fantastic permanent record and this unit is base-Fantastic, while the Chaos realm its THEN arm writes in the early script hook (ending at UnitCalcPre.CAS!NOFIERYFURY!) is overwritten by the Undead normalization\'s race Death ($0059FBD0), which runs after it, so Chaos Surge finds no Chaos unit and pays nothing. The live half is the Undead flag, which is what the fixture measures. Run the race write after the Undead normalization and the Chaos Surge melee bonus lands for 4.000 - the value fieryFuryFantasticChaosConversion pins on a base-Fantastic card that does reach the Chaos realm, differing from this one in two fields: `unitType` fantastic_nature rather than fantastic_death, and no `undead`.',
     },
   },
   fieryFurySanctifyNoChaosConversionWarlord: {
@@ -1685,7 +1663,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.fieryFury':
-        'Keep. Same shape as fieryFuryUndeadNoChaosConversion, with the override coming from the other source: the stat package needs `!runCtx.base.fantastic` (`ffRegularBonusAt`, stats.js) and this unit is base-Fantastic, while the Chaos realm `b:fieryFury:race` writes (stats_identity.js:311-314) is replaced by `b:sanctify`\'s `u.race = \'Life\'` (stats_identity.js:338), which ranks later inside the same region (stats_manifests.js:262, :267), so `chaosSurgeCount` returns 0 (stats.js:600-602). Ablating Fiery Fury changes neither answer; Sanctify is the live half, and fieryFuryFantasticChaosConversion is this fixture with Sanctify removed and nothing else changed, pinning 4.000.',
+        'Keep. Same shape as fieryFuryUndeadNoChaosConversion, with the override coming from the other source: the stat package needs a non-Fantastic permanent record and this unit is base-Fantastic, while the Chaos realm the Fiery Fury block writes (ending at UnitCalcPre.CAS!NOFIERYFURY!) is replaced by Sanctify\'s race Life, written later, so Chaos Surge finds no Chaos unit and pays nothing. Ablating Fiery Fury changes neither answer; Sanctify is the live half, and fieryFuryFantasticChaosConversion is this fixture with Sanctify removed and nothing else changed, pinning 4.000.',
     },
   },
   fieryFuryFieryBladeNoStack: {
@@ -1696,7 +1674,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
-        'Inert by construction, and the inertness is the whole assertion: the claim is that the two sources supply one +3 melee between them, so removing either has to leave 4.000. The third candidate, `race: \'Dwarf\'`, is not read by the Lava Smelter grant: the step\'s admission test is the mineral-pair mark and the permanent unitType (stats_identity.js, the caller passing `baseUnitType` through the sequence context), and it reads the five Lava Smelter ability flags and the legacy selector. No race test appears anywhere in the block.',
+        'Inert by construction, and the inertness is the whole assertion: the claim is that the two sources supply one +3 melee between them, so removing either has to leave 4.000. The third candidate, `race: \'Dwarf\'`, is not read by the Lava Smelter grant: the retrain\'s admission test is the mineral pair and the permanent Fantastic flag, and no race test appears anywhere in the block.',
       'a.ability.fieryFury':
         'Keep: Fiery Fury writes calculated EncFlameBlade for a non-Fantastic target. The compiled Flame Blade consumer applies the one melee bonus, so an existing permanent or combat blade does not stack another bonus. The Fantastic branch does not write this flag.',
     },
@@ -1709,7 +1687,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: the defender\'s flag has to be unable to add anything, or there is no bypass. `ffRegularBonusAt(runCtx)` is one of `modernEncMagicOtherTermsAt`\' disjuncts (stats.js), so `modernAttackIsMagic` is true (combat_special_attacks.js), `wi` is false (combat_effects.js) and no Weapon Immunity bonus is ever added - the melee 4 + 3 lands whole. Remove that disjunct and Warlord\'s +10 Weapon Immunity Defence bonus (`effectiveDefense:weaponImmunity`, combat_effects.js) meets a 7-strength attack against Defence 0, the same pairing rustStripsMagicWeaponWarlord asserts at 0.000. Fiery Fury is the live candidate.',
+        'Keep, and the absence is the rule under test: the defender\'s flag has to be unable to add anything, or there is no bypass. Fiery Fury\'s regular package grants EncMagic, so `modernAttackIsMagic` is true (combat_special_attacks.js), `wi` is false (combat_effects.js) and no Weapon Immunity bonus is ever added - the melee 4 + 3 lands whole. Remove that grant and Warlord\'s +10 Weapon Immunity Defence bonus (`effectiveDefense:weaponImmunity`, combat_effects.js) meets a 7-strength attack against Defence 0, the same pairing rustStripsMagicWeaponWarlord asserts at 0.000. Fiery Fury is the live candidate.',
     },
   },
 
@@ -1722,7 +1700,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.exorcise':
-        'Keep, and the absence is the rule under test: `exorciseFailProb` returns 0 on its first line for any defender whose unit type does not begin `fantastic_` (combat_special_attacks.js:121), and the type it is handed is the finished one (combat_phases.js:88 passes `other.unitType`, which is `finishedUnitType`, the unit type the stat run left, stats.js). `d:spiritLink` clears Fantastic at the tail of the derivation (`stats_identity.js`), which is the identity a combat-time classification reads, and `legacyUnitTypeFromLiveRecord` then answers `normal_death` (stats_identity.js), so there is no banish roll for the ablation to remove and only the physical melee 1 lands. Spirit Link is the live half: without it the base fantastic_death survives to that read and the -4 fires.',
+        'Keep, and the absence is the rule under test: `exorciseFailProb` returns 0 for any defender that is not Fantastic (combat_special_attacks.js), and the identity it is handed is the finished one. Spirit Link clears Fantastic in the late script hook (UnitCalc.CAS!NOTICEAGE!+3 "IF GETENCHANTMENTFLAG(U,EncSpiritLink,1) THEN { SETSTAT(U,AFantastic,0,0); }"), which is the identity a combat-time classification reads, so there is no banish roll for the ablation to remove and only the physical melee 1 lands. Spirit Link is the live half: without it the base fantastic_death survives to that read and the -4 fires.',
     },
   },
   spiritLinkWeaponImmunityBypassWarlord: {
@@ -1733,9 +1711,9 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
-        'Inert by construction: the claim is about *when* the EncMagic flag is read, and no feature the fixture could give up moves that read. The attacker is Fantastic where the flag is taken either way - it is base-Fantastic through `unitType`, and dropping that to normal leaves `b:spiritLink`\'s own assertion (stats_identity.js:302) standing in its place - so both attacker-side candidates leave 10.000, and the defender\'s Weapon Immunity has nothing to add once the flag is set.',
+        'Inert by construction: the claim is about *when* the EncMagic flag is read, and no feature the fixture could give up moves that read. The attacker is Fantastic where the flag is taken either way - it is base-Fantastic through `unitType`, and dropping that to normal leaves Spirit Link\'s own early-hook assertion (ending at UnitCalcPre.CAS!NOSPIRITLINK!) standing in its place - so both attacker-side candidates leave 10.000, and the defender\'s Weapon Immunity has nothing to add once the flag is set.',
       'a.ability.spiritLink':
-        'Keep, and the ordering is the rule under test: EncMagic\'s Fantastic arm is read off the record standing at `c:chaosSurge` (stats.js:2167, folded into the flag at :2168), and `d:spiritLink`\'s clearing write (stats_identity.js:387) is ranked past it (stats_manifests.js:283 then :297), so `modernAttackIsMagic` answers from a Fantastic unit (combat_special_attacks.js:585). Ablating the enchantment removes the clear along with the assertion and can never show that; the rank is what does. Take the flag from the finished identity instead and the attack is no longer magical, `wi(false)` holds (combat_effects.js:646-647, :656) and Warlord\'s +10 (combat_effects.js:499, added at :474) meets a 10-strength attack against Defence 0 at a 100% block chance. Spirit Link is not the source of the Fantastic this read finds, only of the later clear; spiritLinkExorciseImmuneWarlord is where the same `d:spiritLink` write is the live half.',
+        'Keep, and the ordering is the rule under test: EncMagic\'s Fantastic arm is read in the compiled magic calculation, and Spirit Link\'s clearing write (UnitCalc.CAS!NOTICEAGE!+3 "IF GETENCHANTMENTFLAG(U,EncSpiritLink,1) THEN { SETSTAT(U,AFantastic,0,0); }") comes after it in the late script hook, so `modernAttackIsMagic` answers from a Fantastic unit (combat_special_attacks.js). Ablating the enchantment removes the clear along with the assertion and can never show that; the position is what does. Take the flag from the finished identity instead and the attack is no longer magical, Weapon Immunity holds and Warlord\'s +10 (combat_effects.js) meets a 10-strength attack against Defence 0 at a 100% block chance. Spirit Link is not the source of the Fantastic this read finds, only of the later clear; spiritLinkExorciseImmuneWarlord is where the same clearing write is the live half.',
       'b.ability.weaponImmunity':
         'Keep, and the absence is the rule under test: the defender\'s flag has to be unable to add anything, or there is no bypass. `modernAttackIsMagic` is true, so `wi` is false (combat_effects.js:646-647) and `effectiveDefense:weaponImmunity` never fires (combat_effects.js:474-475), leaving the melee 10 whole. Removing the flag reaches the same 10.000 through the other term of that conjunction instead, `hasWeaponImmunityEffect` answering false (combat_special_attacks.js:570-574).',
     },
@@ -1760,34 +1738,34 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 4.899, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 6.000, sdIrrDmgToB: 4.899 },
   },
   spiritLinkCastResetsLevelWarlord: {
-    desc: 'Spirit Link’s cast puts a fantastic creature back to Recruit: `SETSTAT(TU,ALevel,1,1)` at OLSpell.CAS!NOTAIRSUPPORT!+10 "SETSTAT(TU,ALevel,1,1);", under the same `IF BASEFANTASTIC(TU)` as the Fantastic clear, and writing the base level "also sets experience to the amount required for that level" (MASTER.CAS~"ALevel=26;"). A marked enchantment is a cast that landed, so the stated Elite is the pre-cast record and `buffs:spiritLink:level` discards it — the shape `debuffs:rust:material` already has for the weapon control. atk 1, 100% hit vs def 0 → 1.0, where the same card without the enchantment reaches 1.0 by the other route, `c:level:fantastic` (F245).',
+    desc: 'Spirit Link’s cast puts a fantastic creature back to Recruit: `SETSTAT(TU,ALevel,1,1)` at OLSpell.CAS!NOTAIRSUPPORT!+10 "SETSTAT(TU,ALevel,1,1);", under the same `IF BASEFANTASTIC(TU)` as the Fantastic clear, and writing the base level "also sets experience to the amount required for that level" (MASTER.CAS~"ALevel=26;"). A marked enchantment is a cast that landed, so the stated Elite is the pre-cast record and the cast discards it, as Rust discards the weapon control\'s material. atk 1, 100% hit vs def 0 → 1.0, where the same card without the enchantment reaches 1.0 by the other route, the level ladder\'s Fantastic exclusion (F245).',
     version: V_WARLORD,
     a: { atk:1, hitChance:70, hp:10, level:'elite', unitType: 'fantastic_nature', abilities: { spiritLink: true } },
     b: { race: 'Barbarian', def:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.spiritLink':
-        'Keep, and the inertness is the rule under test: the two routes to Recruit meet on this card. With the enchantment the cast’s own `buffs:spiritLink:level` writes it (stats_sequence.js); without it the permanent record stays Fantastic and `c:level:fantastic` writes it instead (stats_sequence.js). Ablating the enchantment therefore cannot move the number, and that it cannot is the claim — before F245 this same card read 3.000, the widening having suppressed `c:level:fantastic` while nothing replaced it. a.unitType is the live half: dropped to normal, neither route fires and the Elite ladder row survives for 3.000.',
+        'Keep, and the inertness is the rule under test: the two routes to Recruit meet on this card. With the enchantment the cast’s own level write does it; without it the permanent record stays Fantastic and the level ladder\'s Fantastic exclusion does it instead. Ablating the enchantment therefore cannot move the number, and that it cannot is the claim. a.unitType is the live half: dropped to normal, neither route fires and the Elite ladder row survives for 3.000.',
       'a.level=elite':
         'Keep for the same reason and from the other side: the field is what the cast discards, so ablating it to normal reaches the same 1.000 by construction. Its presence is what makes the discard visible at all — with the card already at Recruit the step would write the value that stands there. The cast’s Fantastic clear is the live half of badMoonSkipsDestinyPermanentFantasticCoM2’s Warlord sibling and of rustAppliesToSpiritLinkedFantasticWarlord; it is not the loadout gate’s, which reads the record four phases earlier (F262).',
     },
   },
   apotheosisKeepsWeaponMaterialWarlord: {
-    desc: 'The material is a stored flag the training city writes once, and no block in either engine family gates the read on Fantastic: `Caster.exe` reads `BaseUnits[i].EnchantmentFlags[EncMagic] or EncMithril or EncAdamant` ($00598D91) and the DOS builds `_UNITS[si].mutations & UM_WEAPON_QUALITY_MASK`. Destiny’s permanent identity write, `B.race := 19; B.Fantastic := True` ($0059A390), touches no material flag, so a normal unit that was equipped when it was built stays equipped after the cast: `training:weaponQuality` reads `u.fantastic` at its own `training` rank, four phases ahead of `buffs:destiny` (F262). `c:destiny` doubles the melee first (atk 1 → 2) and `c:weapon` adds adamantium’s +2 behind it (→ 4), the Warlord chain ranking `c:destiny` at 126 and `c:weapon` at 128: 100% hit vs def 0 → 4.0. Both named features are live — without Destiny the same card reaches 3.0, without the material 2.0. Until F262 the gate was an end-of-`buffs` snapshot and this card read 2.0, the cast having discarded a material it never writes.',
+    desc: 'The material is a stored flag the training city writes once, and no block in either engine family gates the read on Fantastic: `Caster.exe` reads `BaseUnits[i].EnchantmentFlags[EncMagic] or EncMithril or EncAdamant` ($00598D91) and the DOS builds `_UNITS[si].mutations & UM_WEAPON_QUALITY_MASK`. Destiny’s permanent identity write, `B.race := 19; B.Fantastic := True` ($0059A390), touches no material flag, so a normal unit that was equipped when it was built stays equipped after the cast: the material is written when the unit is built, before Destiny (F262). Destiny doubles the melee first (atk 1 → 2) and the weapon material adds adamantium’s +2 behind it (→ 4): 100% hit vs def 0 → 4.0. Both named features are live — without Destiny the same card reaches 3.0, without the material 2.0. A gate read after the cast would give 2.0, discarding a material the cast never writes.',
     version: V_WARLORD,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, weapon:'adamantium', abilities: { apotheosis: true } },
     b: { race: 'Barbarian', def:0, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   spiritLinkApotheosisKeepsPermanentFantasticWarlord: {
-    desc: 'The two permanent identity writes on one card, and the chain order between them is what the number measures. Spirit Link’s cast clears the flag once — `SETSTAT(TU,AFantastic,1,0)` (OLSpell.CAS!NOTAIRSUPPORT!+9 "SETSTAT(TU,AFantastic,1,0);") — while Apotheosis’ `B.race := 19; B.Fantastic := True` ($0059A390) is a write the recalculation re-makes on every pass, so `buffs:destiny` stands behind `buffs:spiritLink:fantastic` and the record `a:baseCopy` publishes is Fantastic. Bad Moon is the probe: its `(not B.Fantastic)` arm ($005A273C) therefore refuses the unit and the −3 Resistance is never written. res 6 + 2 (Spirit Link’s cast) + 4 (Apotheosis) = 12, Stoning Gaze −3 → effRes 9 → pFail 0.1 against hp 10 × 2 (Apotheosis) = 20 → 2.0. Ranking the two writes the other way round would leave the copied record non-Fantastic, Bad Moon would land for res 9 → effRes 6 → 0.4 → 8.0, and this is the only fixture in the corpus that marks both (F262).',
+    desc: 'The two permanent identity writes on one card, and the order between them is what the number measures. Spirit Link’s cast clears the flag once — `SETSTAT(TU,AFantastic,1,0)` (OLSpell.CAS!NOTAIRSUPPORT!+9 "SETSTAT(TU,AFantastic,1,0);") — while Apotheosis’ `B.race := 19; B.Fantastic := True` ($0059A390) is a write the recalculation re-makes on every pass, so it stands behind Spirit Link\'s clear and the permanent record the recalculation reads is Fantastic. Bad Moon is the probe: its `(not B.Fantastic)` arm ($005A273C) therefore refuses the unit and the −3 Resistance is never written. res 6 + 2 (Spirit Link’s cast) + 4 (Apotheosis) = 12, Stoning Gaze −3 → effRes 9 → pFail 0.1 against hp 10 × 2 (Apotheosis) = 20 → 2.0. Ordering the two writes the other way round would leave the permanent record non-Fantastic, Bad Moon would land for res 9 → effRes 6 → 0.4 → 8.0, and this is the only fixture in the corpus that marks both (F262).',
     version: V_WARLORD,
     a: { race: 'Barbarian', hp:10, abilities: { stoningGaze: -3 } },
     b: { res:6, hp:10, unitType: 'fantastic_nature', abilities: { spiritLink: true, apotheosis: true, badMoon: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 6.000, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 2.000, sdIrrDmgToB: 6.000 },
     vacuity: {
       'b.ability.badMoon':
-        'Keep, and the absence is the rule under test: `badMoonActiveAt` carries `&& !runCtx.base.fantastic` (stats.js), and Apotheosis’ permanent write re-asserts that flag behind Spirit Link’s clear, so the step’s `when` refuses it and the −3 Resistance is never written (stats_sequence.js). Bad Moon has to be on the card for the exclusion to be what is measured, and it is what makes the chain order observable at all: swap `buffs:spiritLink:fantastic` and `buffs:destiny` in CHAIN_COM2_WARLORD_1_5_12_9 (stats_manifests.js) and this fixture reads 8.000. Both other marks are live — without Spirit Link’s +2 Resistance the card reads 6.000, and without Apotheosis the clear stands, Bad Moon lands, and it reads 8.000 by the other route.',
+        'Keep, and the absence is the rule under test: Bad Moon\'s block carries `(not B.Fantastic)` ($005A273C, Units.RecalculateUnits.pas), and Apotheosis’ permanent write re-asserts that flag behind Spirit Link’s clear, so the −3 Resistance is never written. Bad Moon has to be on the card for the exclusion to be what is measured, and it is what makes the order of the two writes observable at all: swap them and this fixture reads 8.000. Both other marks are live — without Spirit Link’s +2 Resistance the card reads 6.000, and without Apotheosis the clear stands, Bad Moon lands, and it reads 8.000 by the other route.',
     },
   },
 
@@ -1800,7 +1778,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A pure tokenisation artefact - the version suffix carries no capital to break on, so camelTokens splits the key into `cc`/`defense131` and the candidate\'s `cc`/`defense` is not a contiguous run inside it. The feature is live: the bug is `version === \'mom_1.31\' ? 6 : 3` (combat_abilities.js:1070), written at :1072, and ccDefenseFixed is this fixture with `version` alone changed to CP 1.60, pinning the patched 4.000 against this 1.000.',
+        'Keep. A pure tokenisation artefact - the version suffix carries no capital to break on, so camelTokens splits the key into `cc`/`defense131` and the candidate\'s `cc`/`defense` is not a contiguous run inside it. The feature is live: ccDefenseFixed is this fixture with `version` alone changed to CP 1.60, pinning the patched 4.000 against this 1.000.',
     },
   },
   ccDefenseFixed: {
@@ -1874,7 +1852,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   ccFireBreathCoexistsWithGazeCoM2: {
-    // F44's replacement for `ccFireBreathReplacesGazeCoM2`, which asserted that the gaze
+    // F44: an earlier fixture asserted that the gaze
     // suppressed the breath. Nothing supports that; the fabricated overwrite is gone. Defender
     // Resistance 20 against a −3 gaze puts the kill roll out of reach, so this isolates the
     // grant: melee 1 + fire breath 4 = 5.000, where the old suppression gave melee 1 alone.
@@ -1891,7 +1869,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.001 },
     vacuity: {
       'a.ability.ccFireBreath':
-        'Keep. Inert as a consequence of the assertion: Fire Immunity has already closed the channel the grant writes, so removing the grant cannot move the number. The grant sets the shared slot\'s type to `fire` (stats_sequence.js:351) at the MoM strength 2 (stats.js:392), the defender\'s immunity then raises the blanket marker on any fire-typed ranged attack (combat_effects.js:779, gated at :780-782), and the tail step cashes that in as Defence 50 (combat_effects.js:834, value at :906) - the breath contributes 0 either way and only the melee 1 lands. Fire Immunity is the live half: ccFireBreathBasic states the same two units without it (spelling `version: V_MOM_131` where this fixture inherits mom_1.31 from its group) and pins 3.000.',
+        'Keep. Inert as a consequence of the assertion: Fire Immunity has already closed the channel the grant writes, so removing the grant cannot move the number. The grant sets the shared slot\'s type to fire at the MoM strength 2 (the `UM_CHAOS_CHANNELS_BREATH` block, `Reference docs/DOS reconstructed/unitcalc.c`), the defender\'s immunity then raises the blanket marker on any fire-typed ranged attack, and the tail step cashes that in as Defence 50 (the DOS effective-defense list, combat_effects.js) - the breath contributes 0 either way and only the melee 1 lands. Fire Immunity is the live half: ccFireBreathBasic states the same two units without it (spelling `version: V_MOM_131` where this fixture inherits mom_1.31 from its group) and pins 3.000.',
     },
   },
   ccBypassWeaponImmunity: {
@@ -1901,7 +1879,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: the defender\'s flag has to be unable to add anything, or there is no bypass. `weaponImmunityApplies` refuses a non-normal attacker outright (combat_special_attacks.js:602), and `c:chaosChannels:armor:race` has made this attacker a Chaos fantastic creature (stats_identity.js:350), so `dosEffectiveDefense:weaponImmunityMark` never fires (combat_effects.js:785-786) and 1.31\'s floor of 10 (combat_effects.js:826) never runs - Defence stays 0 and the melee 3 lands whole. Removing the flag reaches the same 3.000 by the function\'s first line instead (combat_special_attacks.js:598). Chaos Channels is the live half here; its own +6 Defence lands on the attacker, which never has to defend on this card.',
+        'Keep, and the absence is the rule under test: the defender\'s flag has to be unable to add anything, or there is no bypass. `weaponImmunityApplies` refuses a non-normal attacker outright (combat_special_attacks.js), and the Chaos Channels armor block has made this attacker a Chaos creature (`bu->race = rt_Chaos`, 131:0x8F6FE), so the Weapon Immunity marker of the DOS effective-defense list never fires and 1.31\'s floor of 10 (combat_effects.js) never runs - Defence stays 0 and the melee 3 lands whole. Removing the flag reaches the same 3.000 by the function\'s own Weapon Immunity test instead. Chaos Channels is the live half here; its own +6 Defence lands on the attacker, which never has to defend on this card.',
     },
   },
   ccNodeAuraChaos: {
@@ -1963,7 +1941,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   ccDefenseBeforeFireBreathCoM2: {
-    desc: 'C04.M. Two outcomes marked together: one [93] cast writes one flag, and once it is in the calculated record spell 93 refuses the next (`SPTAlreadyHasBuff`, F346 $0053E408). The request order is the manifest\'s ruling, Defense first, so Breath is refused and the unit deals melee 1 at 100% = 1. Both landing would deal 5.',
+    desc: 'C04.M. Two outcomes marked together: one [93] cast writes one flag, and once it is in the calculated record spell 93 refuses the next (`SPTAlreadyHasBuff`, F346 $0053E408). The request order is the assumed cast order (CLAUDE.md, *Current stat derivation*), Defense first, so Breath is refused and the unit deals melee 1 at 100% = 1. Both landing would deal 5.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { ccDefense: true, ccFireBreath: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -2026,7 +2004,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
     vacuity: {
       'every-feature-inert':
-        'Inert by construction: the claim is that the 1.31 enemy penalty is melee-only, and the defender\'s Lucky is the only feature the fixture adds. Its own three writes (combat_abilities.js:833) have nothing to act on here either - the defender never attacks, its Defence 0 rolls no blocking dice, and the fixture makes no resistance roll.',
+        'Inert by construction: the claim is that the 1.31 enemy penalty is melee-only, and the defender\'s Lucky is the only feature the fixture adds. Its own three writes (131:0x8EF6F, `Reference docs/DOS reconstructed/unitcalc.c`) have nothing to act on here either - the defender never attacks, its Defence 0 rolls no blocking dice, and the fixture makes no resistance roll.',
       'b.ability.lucky':
         'Keep, and the absence is the rule under test: the 1.31 block writes the opponent\'s `toHitMelee` and nothing else (combat_phases.js:255), where the Invisibility block below it writes `toHitMelee` and `toHitRtb` together (combat_phases.js:280-281), so a missile attacker is outside it and the 30% base To Hit stands. Give the block the shared secondary slot as well and this reads 0.200 - the value its melee twin luckyEnemyMeleePenalty131 pins against the same Lucky defender.',
     },
@@ -2039,9 +2017,9 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
     vacuity: {
       'every-feature-inert':
-        'Inert by construction: the claim is that CP 1.60 removed the enemy penalty, so the defender\'s Lucky has to move nothing. Its own three writes (combat_abilities.js:833) have nothing to act on here either - the defender never attacks, its Defence 0 rolls no blocking dice, and the fixture makes no resistance roll.',
+        'Inert by construction: the claim is that CP 1.60 removed the enemy penalty, so the defender\'s Lucky has to move nothing. Its own three writes (131:0x8EF6F, `Reference docs/DOS reconstructed/unitcalc.c`) have nothing to act on here either - the defender never attacks, its Defence 0 rolls no blocking dice, and the fixture makes no resistance roll.',
       'b.ability.lucky':
-        'Keep, and the absence is the fix under test: the whole enemy-penalty block sits inside `if (version === \'mom_1.31\')` (combat_phases.js:253), so no CP 1.60 attacker takes the -10 written at :255 and the 30% base To Hit stands. luckyEnemyMeleePenalty131 is this fixture with `version` alone changed and pins 0.200. version-dead is a coverage fact rather than a second claim: this is the only mom_cp_1.60.00 preset in the suite that configures `lucky`, the other seven being luckyToHit, luckyToHitRanged, luckyToBlock, luckyResistance, luckyEnemyMeleePenalty131 and luckyEnemyPenaltyNotRanged131 on mom_1.31 and luckyStarEnchantedUnitWarlord on Warlord.',
+        'Keep, and the absence is the fix under test: the whole enemy-penalty block sits inside `if (version === \'mom_1.31\')` (combat_phases.js), so no CP 1.60 attacker takes its -10 and the 30% base To Hit stands. luckyEnemyMeleePenalty131 is this fixture with `version` alone changed and pins 0.200. version-dead is a coverage fact rather than a second claim: this is the only mom_cp_1.60.00 preset in the suite that configures `lucky`, the other seven being luckyToHit, luckyToHitRanged, luckyToBlock, luckyResistance, luckyEnemyMeleePenalty131 and luckyEnemyPenaltyNotRanged131 on mom_1.31 and luckyStarEnchantedUnitWarlord on Warlord.',
     },
   },
 
@@ -2054,7 +2032,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000, regDmgToB: 3.000, sdRegDmgToB: 0.000 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. Nothing to ablate by construction, because the rule is a numeric state rather than a feature: the fixture states only figs/atk/toHitMod/def/hp/dmg/toBlkMod, and none of those is an ability, one of `candidates()`\' unit or identity fields, or a combat global (tools/preset_vacuity_sweep.js:196-206, enumerated at :256-292). What decides the number is `b`\'s `dmg: 1` against a 2x2 pool. The DOS engines are handed no top-figure threshold - `isCoM2 ? woundedTopFigHP(cap, b.hp) : undefined` (combat_phases.js:654, and again at :565, :720 and :781 for the other channels and the other side) - so the chain rolls over at the full 2 HP (engine.js:116-119): 3 hits less 1 block is exactly 2, the boundary is reached with nothing left to carry, and the total is 2. defRolloverWoundedCoM2 states the same units on CoM 2, with `hitChance` for `toHitMod` as ui_state.js:304-306 requires, and pins 1.000.',
+        'Keep. Nothing to ablate by construction, because the rule is a numeric state rather than a feature: the fixture states only figs/atk/toHitMod/def/hp/dmg/toBlkMod, and none of those is an ability, one of `candidates()`\' unit or identity fields, or a combat global (tools/preset_vacuity_sweep.js). What decides the number is `b`\'s `dmg: 1` against a 2x2 pool. The DOS engines are handed no top-figure threshold - `isCoM2 ? woundedTopFigHP(cap, b.hp) : undefined` (combat_phases.js, for every channel and both sides) - so the chain rolls over at the full 2 HP (engine.js): 3 hits less 1 block is exactly 2, the boundary is reached with nothing left to carry, and the total is 2. defRolloverWoundedCoM2 states the same units on CoM 2, with `hitChance` for `toHitMod` as ui_state.js requires, and pins 1.000.',
     },
   },
   defRolloverWoundedCoM2: {
@@ -2065,7 +2043,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000, regDmgToB: 2.000, sdRegDmgToB: 0.000 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep, and nothing to ablate for the same reason as its DOS half defRolloverWoundedCoM: the fixture states only numeric fields, none of which `candidates()` enumerates (tools/preset_vacuity_sweep.js:196-206, :256-292). Here `isCoM2` supplies the threshold (combat_phases.js:654), `woundedTopFigHP` of the defender\'s remaining 3 HP over 2 HP per figure is 1 (combat_abilities.js:54), and the shallower first boundary sends the excess into a fresh Defence roll (engine.js:132, chained at :139-146) which a 100% block chance takes - 1.000 against the DOS 2.000.',
+        'Keep, and nothing to ablate for the same reason as its DOS half defRolloverWoundedCoM: the fixture states only numeric fields, none of which `candidates()` enumerates (tools/preset_vacuity_sweep.js). Here `isCoM2` supplies the threshold (combat_phases.js), `woundedTopFigHP` of the defender\'s remaining 3 HP over 2 HP per figure is 1 (combat_abilities.js), and the shallower first boundary sends the excess into a fresh Defence roll (engine.js) which a 100% block chance takes - 1.000 against the DOS 2.000.',
     },
   },
 
@@ -2131,20 +2109,16 @@ definePresets({
     b: { race: 'Barbarian', def:0, hp:100, abilities: { blur: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.083, sdDmgToB: 0.834 },
   },
-  // G03.D. `blurBasicMoM131` with the two things a DOS run needs to qualify added and nothing
-  // else: an established base race on each card, and the shared To Hit threshold stated on both
-  // halves so the pair describes one template `To_Hit` byte. Every one of the corpus's twelve DOS
-  // Blur cards fails one of those, so the side that carries Blur was never derived on the native
-  // path and this fixture is the only witness of it.
+  // G03.D. `blurBasicMoM131` with an established base race on each card and the shared To Hit
+  // threshold stated on both halves, so the pair describes one template `To_Hit` byte.
   //
   // The number is `blurBasicMoM131`'s, unchanged, and that is the claim: Blur is *side* state in
   // the DOS engines — `combat_enchantments[BLUR_DFNDR]`, read at `BU_ProcessAttack` and nowhere in
-  // any recalculation routine (`combat.c`) — so the native run must carry the mark through to the
-  // published ability map untouched, exactly as the flat run does. A migration that gave the key a
-  // record carrier, or cleared the mark in `castMarks` the way an admitted cast's key is cleared,
+  // any recalculation routine (`combat.c`) — so the mark must reach the attack untouched. Giving
+  // the key a record carrier, or clearing the card mark the way an admitted cast's key is cleared,
   // would delete the Blur and leave all ten hits standing at 10.000.
   blurCastAdmittedMoM131: {
-    desc: 'G03.D. Blur on a MoM 1.31 card whose DOS closure qualifies (mode: cast on both sides). 10 attack dice at the stated 100% To Hit against 0 defence dice; B\'s side carries Blur, so each landed hit is negated at 10% under 1.31\'s skip-on-success bug, E[negated] = 0.9174 by the DP recurrence and E[surviving] = 9.083. Deleting the mark on the native path — a carrier the key does not have, or a `castMarks` clear — returns the row to 10.000.',
+    desc: 'G03.D. Blur on a MoM 1.31 card with an established race and a stated To Hit on both sides. 10 attack dice at the stated 100% To Hit against 0 defence dice; B\'s side carries Blur, so each landed hit is negated at 10% under 1.31\'s skip-on-success bug, E[negated] = 0.9174 by the DP recurrence and E[surviving] = 9.083. Deleting the mark — a carrier the key does not have, or a clear of the card mark — returns the row to 10.000.',
     version: V_MOM_131,
     a: { atk:10, toHitMod:70, toHitRtbMod:70, hp:10,
       identity: { baseRace: 'High Men', baseFantastic: false } },
@@ -2217,7 +2191,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.blur':
-        'Keep, and the absence is the rule under test: a Doom strike never reaches the Blur filter. `calcMeleeTouchOutcome` routes it to `calcDoomDist` (combat_fear_and_touch.js:413-414), which takes neither To Hit nor blur and returns the exact total (combat_special_attacks.js:313-317); only the ordinary branch below passes `blurChance` on (combat_fear_and_touch.js:416). The 10% is computed for this defender and then never consulted, and the number is `applyDoomUAHalving`\'s floor(10 / 2) (combat_phases.js:169). Doom is the live half: blurBasicMoM131 is this fixture with it removed and pins 9.083.',
+        'Keep, and the absence is the rule under test: a Doom strike never reaches the Blur filter. `calcMeleeTouchOutcome` routes it to `calcDoomDist` (combat_fear_and_touch.js), which takes neither To Hit nor blur and returns the exact total (combat_special_attacks.js); only the ordinary branch passes `blurChance` on. The 10% is computed for this defender and then never consulted, and the number is the Doom halving\'s floor(10 / 2) (combat_phases.js). Doom is the live half: blurBasicMoM131 is this fixture with it removed and pins 9.083.',
     },
   },
   invisToHitMoM: {
@@ -2239,7 +2213,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 1.265 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. The same tokenisation artefact - camelTokens gives `blur`/`invis`/`co`/`m` against the candidate\'s `invisibility`/`Invisibility` (enchantments.js:40), and the key\'s `blur` names the modelled effect rather than a second feature, since the fixture sets no Blur. The feature is live, and this is the other side of invisToHitMoM: `invisGivesBlur` is true for a `com` version (combat_effects.js:19, :26), so Invisibility alone takes the 20% rate (combat_effects.js:27, :35-36) while the MoM To-Hit penalty is skipped (combat_phases.js:273, :278), giving 8.000 where MoM gives 9.000. The `CoM` suffix is com_6.08, matching the fixture\'s `version`; blurPlusInvisCoM is the same version\'s Blur+Invisibility arm and blurPlusInvisCoM2v2 the actual CoM 2 one.',
+        'Keep. The same tokenisation artefact - camelTokens gives `blur`/`invis`/`co`/`m` against the candidate\'s `invisibility`/`Invisibility` (enchantments.js), and the key\'s `blur` names the modelled effect rather than a second feature, since the fixture sets no Blur. The feature is live, and this is the other side of invisToHitMoM: `invisGivesBlur` is true for a `com` version (combat_effects.js), so Invisibility alone takes the 20% rate while the MoM To-Hit penalty is skipped (combat_phases.js), giving 8.000 where MoM gives 9.000. The `CoM` suffix is com_6.08, matching the fixture\'s `version`; blurPlusInvisCoM is the same version\'s Blur+Invisibility arm and blurPlusInvisCoM2v2 the actual CoM 2 one.',
     },
   },
   blurPlusInvisCoM: {

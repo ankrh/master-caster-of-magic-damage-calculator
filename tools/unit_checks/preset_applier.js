@@ -4,7 +4,7 @@
 //
 // `presetToCardState` (`Calculator/card_state.js`, `data-scope="core"`) is the control-free twin of
 // `applyPreset` (`ui_state.js`). The browser side of the comparison — that the two produce the
-// *same* card states and globals, field for field — is `tests/preset-applier-f260.6.spec.js`,
+// *same* card states and globals, field for field — is `tests/preset-equivalence-gate.spec.js`,
 // which needs a page. What this suite adds is the half a page cannot show cheaply:
 //
 //  1. every fixture in the corpus applies and resolves through the engine port

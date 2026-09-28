@@ -1,10 +1,9 @@
-// INSTRUMENT: the four drift classes (predicates, readers, enums, writeonly). Read by the TASKS rows it produced - F146 is its `readers` class.
+// INSTRUMENT: the four drift classes (predicates, readers, enums, writeonly). Read by whoever triages a drift class into a TASKS row.
 'use strict';
 
 // Drift-class sweep (T13, step two). Diagnostic, not part of `npm test`.
 //
-// `control_write_census.js` measures one drift class — a card statement split across two
-// functions. This measures the other classes T13 named, each modelled on a defect already found
+// This measures four of the drift classes T13 named, each modelled on a defect already found
 // by hand, so a class that is empty is empty *by measurement* rather than by nobody looking:
 //
 //   predicates   one fact re-derived over a different receiver              (F132's shape)
@@ -41,7 +40,7 @@ function readAll(files) {
 
 // ------------------------------------------------------------------- predicates (F132's shape)
 
-// F132's three copies differ only in the receiver — `a`, `aStats`, `info.stats` — so the
+// F132's copies differed only in the receiver (`a.x` against `info.stats.x`), so the
 // normalizer strips the member-access root shared by every access and leaves property names,
 // string literals and local names verbatim. Two predicates differing in THOSE are two different
 // facts, not two copies of one; abstracting them collapses unrelated version tests together.
@@ -266,9 +265,7 @@ function enums(scans) {
 
 // A name written onto the abilities map and named nowhere else in the repository. Counted over
 // the whole repo, not just Calculator/, because the Node checks and Playwright suites read
-// derived flags by name. `luckyPhaseA` was the standing example until F244.3b deleted
-// `markIntrinsicLucky` and `luckyPhaseB` the next until F244.3g deleted the Marionette grant that
-// wrote it; `luckyPhaseBase` is the one that remains.
+// derived flags by name.
 function writeonly(scans) {
   const candidates = new Map();
   for (const sc of scans) {
@@ -340,7 +337,7 @@ function main() {
 
   const out = { sources: files.length, desync };
   if (run.includes('predicates')) out.predicates = predicates(scans);
-  if (run.includes('readers')) out.readers = readers(scans, ['deriveUnitStats']);
+  if (run.includes('readers')) out.readers = readers(scans, ['createUnitIdentity']);
   if (run.includes('enums')) out.enums = enums(scans);
   if (run.includes('writeonly')) out.writeonly = writeonly(scans);
 

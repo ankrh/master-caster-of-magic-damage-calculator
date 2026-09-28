@@ -1510,10 +1510,9 @@ function runRiderChainChecks(ctx) {
 
 // --- F25: the modern gaze call runs no touch rider ---
 //
-// Tag: regression.  Anchor: F25.  Migrated out of `tests/modern-riders.spec.js` by F268.4 and
-// reduced there under that item's deletion default.  Kept its own `--only modern-gaze-riders-f25`
-// through `MIGRATED_SUITES` so the anchor stays runnable; folded into this file rather than given
-// one of its own, because the rider-routing checks it belongs beside are already here.
+// Tag: regression.  Anchor: F25.  Kept its own `--only modern-gaze-riders-f25` through
+// `MIGRATED_SUITES` so the anchor stays runnable; folded into this file rather than given one of
+// its own, because the rider-routing checks it belongs beside are already here.
 //
 // The claim: modern `ApplyAttack` attack types 6..8 jump past all six rider blocks
 // (`Reference docs/Caster binary/Combat.ApplyAttack.R5.2c.evidence.md`), so adding every rider an
@@ -1521,32 +1520,15 @@ function runRiderChainChecks(ctx) {
 // visibly move that attacker's melee call against the same defender, or they are inert for
 // reasons of their own and the equality proves nothing.
 //
-// Corpus-unreachable, measured: forcing the modern gaze to build rider parameters
-// (`modernGazeSkipsRiders = false`, `combat_phases.js`) left all 1,161 fixtures green on all four
-// moments and all ten damage-category moments, and the other 29,664 Node assertions with them.
+// The live mechanism is the modern gaze phase builder's `commonSpec`, which hard-codes every
+// rider probability to zero. Wiring those to the touch values the DOS gaze wires moves damage and
+// is caught here; the fixture corpus does not reach it.
 //
-// **The exclusion is enforced three times over, and two of the three are not the live one.**
-// Flipping `modernGazeSkipsRiders`, and separately giving the modern gaze the melee touch record,
-// each leave the gaze row's *damage* exactly as it was, so neither the retired spec nor these
-// checks fail on them; the review's qualification is that the first of those does add zero-valued
-// rider entries to the row's published rider output, which is a change in what the phase reports
-// but not in what it deals.  The live mechanism is the modern gaze phase builder's `commonSpec`,
-// which hard-codes every rider probability to zero.  Wiring those to the touch values the DOS
-// gaze wires — with the upstream flag flipped as well — *does* move damage, and is caught here
-// and by the retired spec.  That is what establishes these assertions are not vacuous, and it
-// took four mutations to find; the first two would have retired the claim on false evidence.
-//
-// What F268.4 dropped from the retired spec, having shown it covered elsewhere: the whole F26
-// half — Destruction's flat 150 payload is pinned by nine fixtures (`destructionWholeUnitCoM2`
-// and the eight beside it) and its independent per-surviving-figure attempts by
-// `destructionPerAttackerFigureCoM2`, while the matrix-worker/main-thread parity it asserted is
-// asserted twice more, by `identity-r8.4` on the ranged branch (verified by mutation: a 1.5x
-// divergence fails it at `identity-r8.4.spec.js:390`) and by `chaos-conjunction-f39` on the melee
-// one.  Also dropped: the DOS control, which `runPhaseChecks`' B7 cases above already make
-// over every DOS channel including both gazes; the Dispel Evil pair, whose claim is that
-// `dispelEvil` is MoM-scoped, which `runRiderHistogramChecks` asserts for the three DOS builds; and
-// the rider tooltips' "never on Gaze" wording, which no other check makes — see the F268.4
-// report's coverage-given-up paragraph.
+// Destruction's flat 150 payload is pinned by nine fixtures (`destructionWholeUnitCoM2` and the
+// eight beside it) and its independent per-surviving-figure attempts by
+// `destructionPerAttackerFigureCoM2`. The DOS control is `runPhaseChecks`' B7 cases above, over
+// every DOS channel including both gazes; Dispel Evil's MoM scope is asserted by
+// `runRiderHistogramChecks` for the three DOS builds.
 
 const F25_RIDER_ABILITIES = {
   poison: 2,

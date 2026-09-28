@@ -9,7 +9,7 @@ let assertionCount = 0;
 
 // `const`/`let` at the top level of a script are global *lexical* bindings, not properties
 // of the context object — later scripts see them, but `ctx.NAME` does not. Reach those
-// (HALT, STEP_PHASES, …) through the context's own evaluator.
+// (HALT, …) through the context's own evaluator.
 function evalInContext(context, expression) {
   return vm.runInContext(expression, context);
 }

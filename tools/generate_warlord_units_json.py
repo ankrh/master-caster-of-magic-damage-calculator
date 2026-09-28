@@ -123,7 +123,7 @@ def ini_value(u, key):
     All 364 `[n]` sections carry Race, Name, Figures, HP, Attack, Defense, Resistance, Hit,
     Moves, Cost and Upkeep, so a missing one means the roster is not the file this generator
     was written against. Substituting a plausible stat would ship a unit whose numbers no
-    source produced -- `Calculator/SPEC.md`, *Out-of-range values stop the run*.
+    source produced -- CLAUDE.md, *Architecture*: fail loud on out-of-range values.
     """
     if key not in u:
         raise ValueError(
@@ -236,8 +236,8 @@ def ini_unit_to_record(u):
 
     # Match `to_hit`: the roster schema stores the percentage-point delta above 30%,
     # while UNITS.INI stores the absolute To Defend chance. `ToDefend` is absent from 334 of
-    # the 364 records and 30 is the engine's stated base To Block chance (`statRecord.toBlk`
-    # in `Calculator/stats.js`), so reading a missing key as 30 is transcription.
+    # the 364 records and 30 is the engine's stated base To Block chance, so reading a missing
+    # key as 30 is transcription.
     to_defend = int(u.get('ToDefend', 30)) - 30
     if to_defend != 0:
         record['to_block'] = to_defend
@@ -245,8 +245,7 @@ def ini_unit_to_record(u):
     # Innate To Hit bonus. The INI stores the absolute To Hit chance (default 30%);
     # the app schema stores the modifier above the 30% base, matching the MoM/CoM
     # convention (e.g. Hit=40 -> to_hit 10 = +10%). `Hit=30` is the engine's stated base To
-    # Hit, so reading a missing key as 30 is transcription -- `SPEC.md`, *Out-of-range values
-    # stop the run*, names this case.
+    # Hit, so reading a missing key as 30 is transcription, not a fallback (CLAUDE.md, *Architecture*: fail loud on out-of-range values).
     to_hit = int(u.get('Hit', 30)) - 30
     if to_hit != 0:
         record['to_hit'] = to_hit

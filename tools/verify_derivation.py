@@ -33,7 +33,7 @@ right meaning to it. All five errors found in the R5.1b comparison (2026-08-02)
 passed it cleanly: a mis-read branch target, a rider placed outside the gate
 that encloses it, and an arithmetic idiom read without its correction all cite
 exactly the addresses they should. Zero counts here are necessary, not
-sufficient. See DERIVATION-REVIEW-PROTOCOL.md, "Derivation completion gate".
+sufficient.
 
 Requires: pip install capstone
 """

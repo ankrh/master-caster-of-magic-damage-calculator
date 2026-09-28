@@ -3,8 +3,8 @@
 // `dosRunClick` runs the combat from its entry to the click on a translation
 // (`dos_translate.js`): the combat routine's entry, its loader, the preparation passes and any
 // non-input side's turn, as F399 schedules them for this click. Card a's unit is player 0's and
-// `g_BD8C` is 0 (a convention, TASKS F444): with card b's side the strategic defender that is
-// F399's case A, two passes with the defender's non-input turn between them; with card a's side
+// `g_BD8C` is 0 (a convention, `Reference docs/DOS reconstructed/F444.player-zero.evidence.md`):
+// with card b's side the strategic defender that is F399's case A, two passes with the defender's non-input turn between them; with card a's side
 // the strategic defender, one pass, and the click is still card a's first action. Each card's
 // Damage Taken is then applied to its unit, and the records as they stand are the click's state.
 //
@@ -149,7 +149,7 @@ const DOS_RACE_NAMES = Object.freeze(Object.fromEntries(
 // every logged write to those fields of that record, in execution order, each with the value the
 // stat held before and after it; a write that leaves the stat where it was is not a transform and
 // is left out. It ends on the value the record holds at the click, which is the displayed result.
-// The `Gold_*`/`Grey_*` accumulators are read by no chain: their signedness is open (TASKS F401).
+// The `Gold_*`/`Grey_*` accumulators are read by no chain: their signedness is not established.
 const DOS_STAT_CHAINS = Object.freeze({
   figures: { fields: ['Max_Figures'], read: r => r.Max_Figures, base: row => row.Figures },
   melee: { fields: ['melee'], read: r => r.melee, base: row => row.Melee },

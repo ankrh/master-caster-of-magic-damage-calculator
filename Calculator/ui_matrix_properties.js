@@ -340,7 +340,7 @@ function matrixGlobalValue(key) {
 // the next and stays readable. The card needs no such filter because `applyVersionGating`
 // (`card_state.js`) clears version-hidden controls, and a cleared checkbox reads unchecked; the
 // matrix has no equivalent cleaning step, and inheriting the card's assumption without its
-// cleaning is how a Warlord-only `enemyEyeOfHeaven` reached DOS matrix runs against INV-2.
+// cleaning would let a Warlord-only row reach DOS matrix runs, against INV-2.
 //
 // `abilityValueIsActive` is the card's own predicate, so routing through it also makes the two
 // views agree on what "active" means rather than restating it a third time.
@@ -371,7 +371,7 @@ function matrixEnchantmentRows(prefix) {
   return rows;
 }
 
-// Build the same shape as activeNonInnateUnitEnchantments for the "open this matchup on the
+// Build the card's enchantment-row shape for the "open this matchup on the
 // card" action (`ui_matrix.js`). Both matrix calculation paths use `matrixEnchantmentRows`
 // above, retaining control sources until the shared card projection.
 function matrixAppliedEnchantments(prefix) {

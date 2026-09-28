@@ -98,7 +98,7 @@ function runSourceManifestChecks() {
     'The data-worker sources are core sources, in manifest order');
 }
 
-// Calculator/CLAUDE.md, *Presets* requires every preset to appear in TEST_TREE. The two files are
+// Every preset has to appear in TEST_TREE. The two files are
 // authored independently — the `presets_*.js` parts by ability family, `test_tree.js` by browser
 // grouping — so neither derives the other and a key can fall out of either silently: a preset in no
 // group is unreachable from the browser, and a TEST_TREE key naming no preset is skipped without a
@@ -124,7 +124,7 @@ function runPresetGroupingChecks() {
 
 // `--only <name>` runs exactly one migrated suite, which is what its `TESTS.md` command names.
 // An unknown name halts naming the value and the set that was expected rather than running
-// nothing and reporting green (`SPEC.md`, *Out-of-range values stop the run*).
+// nothing and reporting green (CLAUDE.md, *Architecture*: fail loud on out-of-range values).
 // Every argument is consumed and checked, not just the first `--only`. Reading only the first
 // occurrence let `--only phase-order-f29 --only bogus` exit green having run one suite, and a
 // trailing `--only` with no name be ignored outright (found in the F268.1 review): a run that

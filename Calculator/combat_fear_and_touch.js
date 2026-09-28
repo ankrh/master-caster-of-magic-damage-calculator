@@ -235,7 +235,7 @@ function convolveTouchAttacks(dist, atkFigs, p) {
     if (dist[damage] < 1e-15) continue;
     // An attack that names no category deals normal damage; the two gaze specs that name one
     // name `irrecoverableDamage`. A fourth spelling would silently become normal damage and
-    // heal off (`SPEC.md`, *Out-of-range values stop the run*).
+    // heal off (CLAUDE.md, *Architecture*: fail loud on out-of-range values).
     const baseCategory = p.baseDamageCategory === undefined || p.baseDamageCategory === null
       ? 'normalDamage' : p.baseDamageCategory;
     if (!DAMAGE_CATEGORIES.includes(baseCategory)) {

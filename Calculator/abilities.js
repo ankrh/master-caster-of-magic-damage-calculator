@@ -65,11 +65,11 @@ const ABILITY_DEFS = [
     // is Favored Terrain (`UnitCalc.CAS!NOTANGLINGROOT!`), which fires only on a unit carrying one.
     { key: 'forester', label: 'Forester', type: 'bool', match: 'Forester', group: 'Abilities', subgroup: 'Warlord', tooltip: 'Versions: Warlord\nWith Favored Terrain: its bonus applies on forest and pine tiles.\nAlso granted by Wild game, Nature Link and Marionette Nature books.' },
     // F351. `UNITS.INI` `Custom2`, which `MASTER.CAS` names `SLordOfStorm` (stat 101). Its one
-    // modelled reader is the Hurricane block's skip (`d:hurricane`).
+    // modelled reader is the Hurricane block's skip (`UnitCalc.CAS`, ending at UnitCalc.CAS!NOHURRICANE!).
     { key: 'lordOfStorm', label: 'Lord of Storm', type: 'bool', match: 'LordofStorm', group: 'Abilities', subgroup: 'Warlord', tooltip: 'Versions: Warlord\nHurricane does not affect this unit.' },
     // Artificer's resistance write is `GetStat(U,SResist,1)+2` (CreateUnit.CAS!NOLOGISTIC!+13 "SETSTAT(U,SResist,1,(GetStat(U,SResist,1)+2));"), not the +1
     // this tooltip used to state; the Magic Weapons half is the `SETENCHANTMENTFLAG(U,EncMagic,1,1)`
-    // at `CreateUnit.CAS!NOLOGISTIC!+9 "SETENCHANTMENTFLAG(U,EncMagic,1,1);"`, modelled as `training:artificer`'s `weaponMaterial` write (combat_abilities.js). The rank is the F208 ruling:
+    // at `CreateUnit.CAS!NOLOGISTIC!+9 "SETENCHANTMENTFLAG(U,EncMagic,1,1);"`, the weapon material the unit is built with. The rank is the F208 ruling:
     // CreateUnit.CAS runs when the city builds the unit, so it cannot see the cast-time flag
     // Rebuild writes (F196).
     { key: 'mechanical', label: 'Mechanical', type: 'bool', match: 'Mechanical', group: 'Abilities', subgroup: 'Warlord', tooltip: 'Versions: Warlord\nBuffed by Artificer (+1 melee, +1 ranged, +1 armor, +2 resistance,\nMagic Weapons) and Mechanical Expert (+20% To Hit, +10% To Block).\nRebuild grants this flag to non-heroes, but too late for Artificer:\nthat buff lands when the unit is trained. On a hero Rebuild writes\nonly the calculated record, which no reader asks for, so a Rebuilt\nhero is not Mechanical.' },

@@ -300,7 +300,7 @@ function introduction(rel, citationText) {
   // left boundary stops a citation of one script matching inside a longer filename that ends in
   // the same characters (`UnitCalc` inside `OtherUnitCalc`).
   const re = new RegExp('(?<![A-Za-z0-9_])' + escRe(citationText) + '(?![0-9-])(?!,[0-9])', 'i');
-  // The *current* run, not the first appearance ever: `Calculator/stats.js` has a citation that
+  // The *current* run, not the first appearance ever: a source can carry a citation that
   // was removed and later written again, and dating it from the first appearance would attribute
   // it to a script set that was gone by the time it was written back. So walk newest to oldest
   // and stop at the first revision that does not carry it.

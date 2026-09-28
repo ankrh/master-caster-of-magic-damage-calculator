@@ -19,8 +19,8 @@ let _restoring = false;
 // Version dispatch for the roster. `VERSION_DATA` names all five engine versions, and
 // `normalizeGameVersion` is what maps a retired or foreign id forward before anything reaches
 // here. Returning an empty roster for an unmapped id used to leave the symptom as an empty
-// unit dropdown with every other control still computing — `SPEC.md`, *Out-of-range values
-// stop the run*.
+// unit dropdown with every other control still computing (CLAUDE.md, *Architecture*: fail loud
+// on out-of-range values).
 // The records themselves are `rosterRecordsForVersion` (`card_state.js`, `data-scope="core"`), so
 // the page and a caller with no controls read one roster for a version; this is the page's cache
 // over it.
@@ -74,7 +74,7 @@ function populateUnitDropdown(selectId, units) {
 
   // A bucket `categoryOrder` does not name used to be skipped by the emit loop below, which
   // removed its units from this combobox and from the matrix rows built off the same flat list,
-  // with nothing raised — `SPEC.md`, *Out-of-range values stop the run*. The DOS roster's
+  // with nothing raised — CLAUDE.md, *Architecture*: fail loud on out-of-range values. The DOS roster's
   // category is the source's race column copied verbatim (`tools/parse_tweaker_unit_data.py`),
   // so this is the only place an unenumerated category is checked at all.
   const unordered = Object.keys(groups).filter(cat => !categoryOrder.includes(cat));
@@ -491,7 +491,7 @@ function applyUnit(prefix, unitIndex) {
   // One writer for both statements a card can carry. `applyRosterUnit` spreads the state it was
   // given, so the fields a roster selection does not decide — the loadout, city walls and the
   // enchantment rows — are written back at the values the card already held, which is why the
-  // narrower `writeRosterCardState` this replaced could skip them without disagreeing.
+  // card and the state never disagree about them.
   writeCardStateToControls(prefix, state, rosterRecordLabel(unit));
 
   clearUnitInnateLocks(prefix);

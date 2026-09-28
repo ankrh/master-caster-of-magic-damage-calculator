@@ -9,7 +9,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.700, sdDmgToB: 0.458 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rtbType, which candidates() does not enumerate. It is the missile arm of the gate at combat_abilities.js:428; rangedMagicBasic differs only in rtbType and pins 1.000.',
+        'Keep. The discriminator is rtbType, which candidates() does not enumerate. It is the missile arm of the gate in `distancePenalty` (combat_abilities.js); rangedMagicBasic differs only in rtbType and pins 1.000.',
     },
   },
   rangedBoulderBasic: {
@@ -20,7 +20,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.700, sdDmgToB: 0.458 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rtbType, which candidates() does not enumerate. It is the boulder arm of the gate at combat_abilities.js:428; rangedMagicBasic differs only in rtbType and pins 1.000. longRangeBoulder also carries boulder, so this is not the only fixture that would catch the arm being dropped.',
+        'Keep. The discriminator is rtbType, which candidates() does not enumerate. It is the boulder arm of the gate in `distancePenalty` (combat_abilities.js); rangedMagicBasic differs only in rtbType and pins 1.000. longRangeBoulder also carries boulder, so this is not the only fixture that would catch the arm being dropped.',
     },
   },
   rangedMagicBasic: {
@@ -31,7 +31,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep, and the absence is the subject. The discriminator is rtbType, which candidates() does not enumerate. Magic ranged fails the missile/boulder gate at combat_abilities.js:428 and takes no distance penalty at all; rangedMissileBasic and rangedBoulderBasic differ only in rtbType and pin 0.700.',
+        'Keep, and the absence is the subject. The discriminator is rtbType, which candidates() does not enumerate. Magic ranged fails the missile/boulder gate in `distancePenalty` (combat_abilities.js) and takes no distance penalty at all; rangedMissileBasic and rangedBoulderBasic differ only in rtbType and pin 0.700.',
     },
   },
   magicImmunityMagicRanged: {
@@ -65,7 +65,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction. At range 2 the MoM ladder gives -10 * floor(2/3) = 0, so the cap has nothing to clamp and the assertion is that the value stays at 1.000.',
       'a.ability.longRange':
-        'Keep, and the only fixture that pins the cap at combat_abilities.js:438 as conditional. Written flat as `if (longRange) penalty = -10` it returns 0.900 here; longRangeMissile is unmoved by that error, and longRangeMidRange, which was also unmoved by it, was deleted as redundant under T2.',
+        'Keep, and the only fixture that pins the long-range cap in `distancePenalty` (combat_abilities.js) as conditional. Written flat as `if (longRange) penalty = -10` it returns 0.900 here; longRangeMissile is unmoved by that error.',
     },
   },
   // --- Ranged distance penalty version differences ---
@@ -78,7 +78,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.300 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the MoM 3-tile divisor at combat_abilities.js:436 at its first step; distPenaltyMoM12 differs only in rangedDist and pins 0.600.',
+        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the MoM 3-tile divisor in `distancePenalty` (combat_abilities.js) at its first step; distPenaltyMoM12 differs only in rangedDist and pins 0.600.',
     },
   },
   distPenaltyMoM12: {
@@ -90,7 +90,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.490 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the MoM ladder as uncapped at four steps (combat_abilities.js:436); distPenaltyMoM3 differs only in rangedDist and pins 0.900.',
+        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the MoM ladder as uncapped at four steps (`distancePenalty`, combat_abilities.js); distPenaltyMoM3 differs only in rangedDist and pins 0.900.',
     },
   },
   distPenaltyCoM3: {
@@ -102,7 +102,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM threshold as 4 rather than MoM\'s 3 (combat_abilities.js:434): floor(3/4) = 0, so range 3 costs nothing. distPenaltyCoM6, CoM12 and CoM16 differ only in rangedDist and pin 0.900, 0.700 and 0.600.',
+        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM threshold as 4 rather than MoM\'s 3 (`distancePenalty`, combat_abilities.js): floor(3/4) = 0, so range 3 costs nothing. distPenaltyCoM6, CoM12 and CoM16 differ only in rangedDist and pin 0.900, 0.700 and 0.600.',
     },
   },
   distPenaltyCoM12: {
@@ -114,7 +114,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.700, sdDmgToB: 0.458 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM ladder\'s third step (combat_abilities.js:434); its three rangedDist siblings pin 1.000, 0.900 and 0.600.',
+        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM ladder\'s third step (`distancePenalty`, combat_abilities.js); its three rangedDist siblings pin 1.000, 0.900 and 0.600.',
     },
   },
   distPenaltyHeroMoM12: {
@@ -128,7 +128,7 @@ definePresets({
       'every-feature-inert':
         'Inert by design: MoM grants no hero exemption, so the hero takes the full -40. distPenaltyMoM12 differs only in a.unitType and pins the same 0.600.',
       'a.unitType=hero':
-        'Keep, and the absence is the rule under test. The exemption at combat_abilities.js:429 is gated on version.startsWith(\'com\'), and this is its MoM arm. distPenaltyHeroCoM12 is the positive arm: the same fixture in CoM pins 1.000 against distPenaltyCoM12\'s 0.700. version-dead is expected here - no other mom_cp_1.60.00 preset makes hero move a number.',
+        'Keep, and the absence is the rule under test. The hero exemption in `distancePenalty` (combat_abilities.js) is gated on version.startsWith(\'com\'), and this is its MoM arm. distPenaltyHeroCoM12 is the positive arm: the same fixture in CoM pins 1.000 against distPenaltyCoM12\'s 0.700. version-dead is expected here - no other mom_cp_1.60.00 preset makes hero move a number.',
     },
   },
   distPenaltyHeroCoM12: {
@@ -149,7 +149,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.300 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM ladder\'s first step (combat_abilities.js:434); its three rangedDist siblings pin 1.000, 0.700 and 0.600.',
+        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM ladder\'s first step (`distancePenalty`, combat_abilities.js); its three rangedDist siblings pin 1.000, 0.700 and 0.600.',
     },
   },
   distPenaltyCoM2_6: {
@@ -161,7 +161,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.840, sdDmgToB: 0.367 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM2 ladder as -10 - 3*(d-4) rather than a per-tier step (combat_abilities.js:432); distPenaltyCoM2_16 differs only in rangedDist and pins 0.540, and the two together fix both the intercept and the slope.',
+        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM2 ladder as -10 - 3*(d-4) rather than a per-tier step (`distancePenalty`, combat_abilities.js); distPenaltyCoM2_16 differs only in rangedDist and pins 0.540, and the two together fix both the intercept and the slope.',
     },
   },
   // Which projectile type the penalty asks about: the finished one, not the permanent one. F131
@@ -169,9 +169,9 @@ definePresets({
   // ranged mode before any type is read; Focus Magic is the retype that leaves the attack live.
   focusMagicRetypeSkipsDistancePenaltyCoM2: {
     desc: 'The distance penalty is a resolution-time read of the **finished** projectile type '
-      + '(distancePenaltyFor, stats.js). Focus Magic finds a live conventional Ranged attack '
+      + '(`distancePenalty`, combat_abilities.js). Focus Magic finds a live conventional Ranged attack '
       + 'whose permanent type is not already magical and retypes it in place to shot type 34, '
-      + 'IsMagic (Units.RecalculateUnits.pas:873-910, `c:focusMagic`), leaving strength 1 in a '
+      + 'IsMagic ($0059A63B, Units.RecalculateUnits.pas:873-910), leaving strength 1 in a '
       + 'Ranged field that is neither missile nor boulder — so nothing is charged at range 6 and '
       + 'the volley lands at 30+70 = 100% for 1.0. distPenaltyCoM2_6 is the same unit without '
       + 'Focus Magic: still a missile at range 6, and it pays CoM2\'s −10 − 3×(6−4) = −16% for '
@@ -194,7 +194,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.490 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM ladder as uncapped at four steps (combat_abilities.js:434); its three rangedDist siblings pin 1.000, 0.900 and 0.700.',
+        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM ladder as uncapped at four steps (`distancePenalty`, combat_abilities.js); its three rangedDist siblings pin 1.000, 0.900 and 0.700.',
     },
   },
   distPenaltyCoM2_16: {
@@ -206,7 +206,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.540, sdDmgToB: 0.498 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. The far end of the CoM2 ladder (combat_abilities.js:432), and with distPenaltyCoM2_6 it fixes both the intercept and the slope.',
+        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. The far end of the CoM2 ladder (`distancePenalty`, combat_abilities.js), and with distPenaltyCoM2_6 it fixes both the intercept and the slope.',
     },
   },
 
@@ -839,7 +839,7 @@ definePresets({
   // whatever an earlier write put in the byte, and the delivery path reads that same byte
   // (`attack_strength = bu->ranged`, 131:0x99B0B). The pair below raises it two different ways.
   hiddenGazeLevelLadderNeedsStrength: {
-    desc: 'Exclusion the engine makes: every ranged step of MoM\'s level ladder is `if (bu->ranged > 0) bu->ranged++` — 131:0x8FA8E, 0x8FAD4, 0x8FB21 on the six-step normal ladder and 0x8F8FB, 0x8F935, 0x8F961, 0x8F994, 0x8F9C7 on the nine-step hero one — so Champion\'s +3 never reaches a gaze template that ships strength 0, and 1.31\'s effective-strength gaze test then suppresses the gaze outright: 0. `doomGazeLevelLadderMoM` is the positive twin, where the same ladder does reach a gaze whose byte carries strength. Applying the ladder ungated, as the gaze arm did before F135, gives 3.',
+    desc: 'Exclusion the engine makes: every ranged step of MoM\'s level ladder is `if (bu->ranged > 0) bu->ranged++` — 131:0x8FA8E, 0x8FAD4, 0x8FB21 on the six-step normal ladder and 0x8F8FB, 0x8F935, 0x8F961, 0x8F994, 0x8F9C7 on the nine-step hero one — so Champion\'s +3 never reaches a gaze template that ships strength 0, and 1.31\'s effective-strength gaze test then suppresses the gaze outright: 0. `doomGazeLevelLadderMoM` is the positive twin, where the same ladder does reach a gaze whose byte carries strength. Applying the ladder ungated would give 3.',
     a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:0, atk:0, hp:10, level:'champion', toHitRtbMod:70, abilities: {  } },
     b: { race: 'Barbarian', atk:0, def:0, res:50, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
@@ -860,7 +860,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000 },
   },
   hiddenGazeTakesBlackPrayerUngatedCoM: {
-    desc: 'CoM 1: Focus Magic\'s arm 1 raises the strength-0 gaze template\'s shared byte to 3 (com1:0x8F82D), then Black Prayer\'s `bu->ranged--` (com1:0x9054A) reaches it with no strength or type test at all, leaving 2 hidden damage at 100% To Hit vs Defense 0. Res 50 puts the petrify roll out of reach. The two views of that one byte disagreed before F135 — the decrement reached the ranged projection and not the gaze one — for 3.',
+    desc: 'CoM 1: Focus Magic\'s arm 1 raises the strength-0 gaze template\'s shared byte to 3 (com1:0x8F82D), then Black Prayer\'s `bu->ranged--` (com1:0x9054A) reaches it with no strength or type test at all, leaving 2 hidden damage at 100% To Hit vs Defense 0. Res 50 puts the petrify roll out of reach. A decrement that reached the ranged projection and not the gaze one would give 3.',
     version: V_COM,
     a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:0, atk:0, hp:10, toHitRtbMod:70, abilities: { focusMagic: true, blackPrayer: true } },
     b: { race: 'Barbarian', atk:0, def:0, res:50, hp:10 },
@@ -1204,12 +1204,10 @@ definePresets({
     b: { race: 'Barbarian', atk:0, def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
-  // C10.a.D. The two rows below are what makes the DOS Haste migration falsifiable, and the
-  // corpus had nothing that could have done it: all sixteen DOS sides that mark Haste state a To
-  // Hit or To Block override, which leaves the DOS cast closure unqualified and keeps the run
-  // flat, and none carries an established race either. So the cast route and `BUE_HASTE` `0x0800`
-  // in `BATTLE_UNIT.Combat_Effects` were witnessed nowhere. Neither of these states a threshold,
-  // for that reason, and both therefore roll at the ordinary 30%.
+  // C10.a.D. The two rows below witness the DOS Haste cast and `BUE_HASTE` `0x0800` in
+  // `BATTLE_UNIT.Combat_Effects`: the other DOS sides that mark Haste state a To Hit or To Block
+  // override and carry no established race. Neither of these states a threshold, and both therefore roll at the
+  // ordinary 30%.
   //
   // There is deliberately **no refusal fixture beside them**, and the reason is that no card can
   // reach the refusal: the handler's two terms are ownership, which every cast record the
@@ -1219,7 +1217,7 @@ definePresets({
   // unreachable arm is stated in the handler's comment rather than pinned by a fixture that would
   // have to lie about how it got there.
   hasteCastAdmittedMoM131: {
-    desc: 'C10.a.D. Haste through a qualified cast (mode: cast), not a card mark: the admitted handler ORs BUE_HASTE 0x0800 into BATTLE_UNIT.Combat_Effects, the word every DOS Haste consumer tests, and the attacker melee repeat at 131:0x9996C (combat.c:4066) reads that bit alone. Four melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice: 8 dice, E = 8*0.3 = 2.400, sd = sqrt(8*0.3*0.7) = 1.296. Losing the bit leaves the single strike, E = 1.200 at sd 0.917. The defender has no attack, so nothing else rolls.',
+    desc: 'C10.a.D. Haste through the admitted cast handler\'s write, not a preloaded flag: the admitted handler ORs BUE_HASTE 0x0800 into BATTLE_UNIT.Combat_Effects, the word every DOS Haste consumer tests, and the attacker melee repeat at 131:0x9996C (combat.c:4066) reads that bit alone. Four melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice: 8 dice, E = 8*0.3 = 2.400, sd = sqrt(8*0.3*0.7) = 1.296. Losing the bit leaves the single strike, E = 1.200 at sd 0.917. The defender has no attack, so nothing else rolls.',
     version: V_MOM_131,
     a: { atk: 4, def: 0, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { haste: true } },
@@ -1227,7 +1225,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 1.296 },
   },
   hasteCastAdmittedRangedMoM160: {
-    desc: 'C10.a.D. The same cast on a second build and a second consumer channel. It does NOT witness the slot allocation - both builds read the one DOS_COMBAT_EFFECT_FIELDS.haste entry, so no fixture could, and the single-slot claim is unitcalc.c:107-118\'s. What it pins is that CP 1.60 takes the migrated route, through a consumer the melee fixture never reaches: the ranged repeat at 160:0x9935C (combat.c:3743). Three missile dice at the ordinary 30%, fired twice: 6 dice, E = 1.800, sd = sqrt(6*0.3*0.7) = 1.122. Losing the bit leaves one volley, E = 0.900 at sd 0.794. CoM 1 is the third build the handler covers; F309.2 lifted the whole-run refusal that kept it unwitnessed, and hasteCustomCastCoM1 below is its fixture.',
+    desc: 'C10.a.D. The same cast on a second build and a second consumer channel. It does NOT witness the slot allocation - both builds use the one BUE_HASTE bit, so no fixture could, and the single-slot claim is unitcalc.c:107-118\'s. What it pins is that CP 1.60 takes the cast route, through a consumer the melee fixture never reaches: the ranged repeat at 160:0x9935C (combat.c:3743). Three missile dice at the ordinary 30%, fired twice: 6 dice, E = 1.800, sd = sqrt(6*0.3*0.7) = 1.122. Losing the bit leaves one volley, E = 0.900 at sd 0.794. CoM 1 is the third build the handler covers, and hasteCustomCastCoM1 below is its fixture.',
     version: V_MOM_CP,
     a: { rtbType: 'missile', rtb: 3, hp: 10,
       identity: { baseRace: 'High Men', baseFantastic: false },
@@ -1236,41 +1234,36 @@ definePresets({
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
   },
-  // F309.2 / C10.a.D. The third build the DOS Haste handler covers, unreachable until F309.2
-  // narrowed `unitCastDomain`'s type-byte refusal.
+  // F309.2 / C10.a.D. The third build the DOS Haste handler covers, on a custom card with no
+  // stated type byte.
   hasteCustomCastCoM1: {
-    desc: 'C10.a.D on CoM 1, reachable since F309.2 on a custom card naming no special unit. The admitted handler ORs BUE_HASTE into BATTLE_UNIT.Combat_Effects and the attacker melee repeat reads that bit alone: 6 melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice - 12 dice, E = 3.600, sd = sqrt(12*0.3*0.7) = 1.587. Losing the bit leaves the single strike, E = 1.800 at sd 1.122. hasteCastAdmittedMoM131 and hasteCastAdmittedRangedMoM160 state the other two builds; this row is the one C10.a.D named as unwritable, and it needs no stated unit type to get there.',
+    desc: 'C10.a.D on CoM 1, on a custom card naming no special unit. The admitted handler ORs BUE_HASTE into BATTLE_UNIT.Combat_Effects and the attacker melee repeat reads that bit alone: 6 melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice - 12 dice, E = 3.600, sd = sqrt(12*0.3*0.7) = 1.587. Losing the bit leaves the single strike, E = 1.800 at sd 1.122. hasteCastAdmittedMoM131 and hasteCastAdmittedRangedMoM160 state the other two builds; this row is the one C10.a.D named as unwritable, and it needs no stated unit type to get there.',
     version: V_COM,
     a: { race: 'Barbarian', atk: 6, hp: 20, abilities: { haste: true } },
     b: { race: 'Barbarian', hp: 20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.600, sdDmgToB: 1.587 },
   },
-  // C10.a.M. The two rows below are what make the *modern* Haste migration falsifiable, and the
-  // corpus could not have done it: exactly four modern sides touch Haste at all, and before this
-  // row all four ran flat. Two of them (`hasteIndependentFearSampleCoM2`,
-  // `bloodsuckerHasteDoublesWarlord`) reach `mode: 'cast'` after it and are therefore no longer
-  // silent about the cast route - but neither states the repeat as its own claim, and neither
-  // could have caught the migration landing the flag in the wrong record, since every layer
-  // projects back to the same published ability. The other two are the `training:temporalDrive`
-  // grant and stay flat, which is where that writer's conversion is witnessed.
+  // C10.a.M. The two rows below state the modern Haste cast's melee repeat as their own claim.
+  // `hasteIndependentFearSampleCoM2` and `bloodsuckerHasteDoublesWarlord` also reach the cast, but
+  // neither states the repeat, and every layer projects back to the same published ability.
   //
-  // Neither row below states a To Hit or To Block override or an innate kill gaze, all of which
-  // leave the modern cast closure unqualified; both therefore roll at the ordinary 30%.
+  // Neither row below states a To Hit or To Block override or an innate kill gaze; both therefore
+  // roll at the ordinary 30%.
   //
   // There is deliberately **no refusal fixture beside them**, for the DOS sibling's reason: both
   // admission terms are unreachable. Ownership holds by construction, and neither permanent cast
-  // layer can carry `EncHaste` before this rank - `training:temporalDrive` writes the base layer,
+  // layer can carry `EncHaste` before the cast - the Temporal Drive grant writes the base layer,
   // not the overland or combat one the admission reads, and the only other modern producers are a
-  // hero item's power and the Power of Sorcery / Mystic Surge scripts C10.d owns.
+  // hero item's power and the Power of Sorcery / Mystic Surge scripts.
   hasteCastAdmittedCoM2: {
-    desc: 'C10.a.M. Haste through a qualified cast (mode: cast), not a card mark: the admitted handler writes EncHaste = 15 into BaseUnits[].CombatEnchantmentFlags, the layer the base CoM2 spells.ini [77] forces with CastingLocation=255 (combat only), `a:modernEnchantmentMerge` folds it into the calculated EnchantmentFlags, and `if Units[au].EnchantmentFlags[EncHaste] then j := 2` (Combat.PerformAttacks.pas:152, $005B3772) repeats the attacker melee off that flag alone. Four melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice: 8 dice, E = 2.400, sd = sqrt(8*0.3*0.7) = 1.296. Losing the flag leaves the single strike, E = 1.200 at sd 0.917. The defender has no attack, and the modern counter is single in any case. What this row does NOT pin is that the run took the cast path: the flat placement writes the same carrier, so dropping the execution-selection term leaves 2.400 standing. No published number can see which path ran; derivation_stages asserts the selection directly instead.',
+    desc: 'C10.a.M. Haste through the admitted cast handler\'s write, not a preloaded flag: the admitted handler writes EncHaste = 15 into BaseUnits[].CombatEnchantmentFlags, the layer the base CoM2 spells.ini [77] forces with CastingLocation=255 (combat only), the recalculation\'s enchantment merge folds it into the calculated EnchantmentFlags, and `if Units[au].EnchantmentFlags[EncHaste] then j := 2` (Combat.PerformAttacks.pas:152, $005B3772) repeats the attacker melee off that flag alone. Four melee dice at the ordinary 30% To Hit against 0 defence dice, struck twice: 8 dice, E = 2.400, sd = sqrt(8*0.3*0.7) = 1.296. Losing the flag leaves the single strike, E = 1.200 at sd 0.917. The defender has no attack, and the modern counter is single in any case.',
     version: V_COM2,
     a: { race: 'Barbarian', atk: 4, def: 0, hp: 10, unitType: 'normal', abilities: { haste: true } },
     b: { race: 'Barbarian', def: 0, hp: 20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 1.296 },
   },
   hasteCastAdmittedRangedWarlord: {
-    desc: 'C10.a.M. The second modern build and a second consumer channel: the ranged repeat at Combat.PerformAttacks.pas:95 ($005B33E2), which the melee row above never reaches, reading the same calculated EnchantmentFlags[EncHaste] the migrated cast supplies. Three missile dice at the ordinary 30%, fired twice: 6 dice, E = 1.800, sd = sqrt(6*0.3*0.7) = 1.122. Un-forking the modern cast body back onto the retired scalar, or removing the modern granted-ability projection, each takes this to the single volley E = 0.900 at sd 0.794. Three things it does NOT pin, each measured GREEN against this corpus, because the flat placement writes the same carrier and no published number can distinguish the paths: that Warlord is in the migrated scope at all, that the run took the cast path, and the per-build [77] CastingLocation (6 here against the base CoM2 255). The first two are asserted in derivation_stages instead. The third is asserted NOWHERE and cannot be until the runtime spells table is parsed from spells.ini rather than spread from the same frozen constant the handler compares it against.',
+    desc: 'C10.a.M. The second modern build and a second consumer channel: the ranged repeat at Combat.PerformAttacks.pas:95 ($005B33E2), which the melee row above never reaches, reading the same calculated EnchantmentFlags[EncHaste] the cast supplies. Three missile dice at the ordinary 30%, fired twice: 6 dice, E = 1.800, sd = sqrt(6*0.3*0.7) = 1.122. Losing the flag takes this to the single volley E = 0.900 at sd 0.794. It does not pin the per-build [77] CastingLocation (6 here against the base CoM2 255), which no published number can see.',
     version: V_WARLORD,
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength: 3, type: 'missile' } }, hp: 10, unitType: 'normal',
       abilities: { haste: true } },
@@ -1652,7 +1645,7 @@ definePresets({
     expected: { dmgToA: 0.323, sdDmgToA: 0.609, dmgToB: 1.033, sdDmgToB: 1.024 },
   },
   darknessDeathArmReachesChaosChannelsUndeadNoHealCoM2: {
-    desc: 'Darkness (CoM2) still pays a Chaos-Channelled Undead unit that Raise Dead re-tagged No Heal. The Death arm gates on `IsDeathUnit(i)` at $005A45EF, and the helper is `(race = RCDeath) or (ChaosChannel(u) and EncUndead)` at $0059504C, so the Death realm `c:undead` wrote and `c:noHealConversion` then overwrote with No Heal is recovered by the second arm. One Darkness copy is +1 melee: atk 1 -> 2, 100% To Hit against Defense 0 -> 2.000. Reading the scalar realm alone sees No Heal, the arm pays nothing, and the card deals 1.000.',
+    desc: 'Darkness (CoM2) still pays a Chaos-Channelled Undead unit that Raise Dead re-tagged No Heal. The Death arm gates on `IsDeathUnit(i)` at $005A45EF, and the helper is `(race = RCDeath) or (ChaosChannel(u) and EncUndead)` at $0059504C, so the Death realm the Undead normalization ($0059FBD0) wrote and the No Heal conversion ($005A0420) then overwrote with No Heal is recovered by the second arm. One Darkness copy is +1 melee: atk 1 -> 2, 100% To Hit against Defense 0 -> 2.000. Reading the scalar realm alone sees No Heal, the arm pays nothing, and the card deals 1.000.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { ccDefense: true, undead: true, raiseDead: true } },
     b: { race: 'Barbarian', atk:0, hp:10 },
@@ -1835,7 +1828,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.200, sdDmgToB: 0.800 },
   },
   eternalNightDoubleDarknessReachesChaosChannelsUndeadNoHealCoM2: {
-    desc: 'Eternal Night (CoM2) still doubles Darkness for a Chaos-Channelled Undead unit that Raise Dead re-tagged No Heal. The doubling is the `for j := 1 to k` loop inside the `IsDeathUnit(i)` branch at $005A45EF, so it reads the same helper as the arm, and the helper\'s `ChaosChannel(u) and EncUndead` term recovers the Death realm `c:noHealConversion` overwrote with No Heal. atk 1 + 2 = 3, 100% To Hit against Defense 0 -> 3.000. Reading the scalar realm alone sees No Heal and the card deals 1.000.',
+    desc: 'Eternal Night (CoM2) still doubles Darkness for a Chaos-Channelled Undead unit that Raise Dead re-tagged No Heal. The doubling is the `for j := 1 to k` loop inside the `IsDeathUnit(i)` branch at $005A45EF, so it reads the same helper as the arm, and the helper\'s `ChaosChannel(u) and EncUndead` term recovers the Death realm the No Heal conversion ($005A0420) overwrote with No Heal. atk 1 + 2 = 3, 100% To Hit against Defense 0 -> 3.000. Reading the scalar realm alone sees No Heal and the card deals 1.000.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { ccDefense: true, undead: true, raiseDead: true, eternalNight: true } },
     b: { race: 'Barbarian', atk:0, hp:10 },
@@ -1846,7 +1839,7 @@ definePresets({
     },
   },
   eternalNightEnemyResistanceExemptsChaosChannelsUndeadNoHealCoM2: {
-    desc: 'Eternal Night (CoM2) exempts a Chaos-Channelled Undead unit that Raise Dead re-tagged No Heal from the enemy -1 Resistance. The block gates on `not IsDeathUnit(i)` at $005A22D9, and the helper\'s `ChaosChannel(u) and EncUndead` term recovers the Death realm `c:noHealConversion` overwrote with No Heal, so the unit is Death to it. The same helper then pays Darkness\'s Death arm at $005A45EF, whose Resistance sits outside the doubling loop: res 5 + 1 = 6. Poison 4 at CoM\'s -1 save: 4 x (11 - 6)/10 = 2.000. Melee 1 against Defense 1 + 3 (Chaos Channels) + 2 (doubled Darkness) at 100% To Block adds nothing. Reading the scalar realm alone charges the -1 and pays no arm: res 4, 4 x 0.7 = 2.800.',
+    desc: 'Eternal Night (CoM2) exempts a Chaos-Channelled Undead unit that Raise Dead re-tagged No Heal from the enemy -1 Resistance. The block gates on `not IsDeathUnit(i)` at $005A22D9, and the helper\'s `ChaosChannel(u) and EncUndead` term recovers the Death realm the No Heal conversion ($005A0420) overwrote with No Heal, so the unit is Death to it. The same helper then pays Darkness\'s Death arm at $005A45EF, whose Resistance sits outside the doubling loop: res 5 + 1 = 6. Poison 4 at CoM\'s -1 save: 4 x (11 - 6)/10 = 2.000. Melee 1 against Defense 1 + 3 (Chaos Channels) + 2 (doubled Darkness) at 100% To Block adds nothing. Reading the scalar realm alone charges the -1 and pays no arm: res 4, 4 x 0.7 = 2.800.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { eternalNight: true, poison:4 } },
     b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { ccDefense: true, undead: true, raiseDead: true } },

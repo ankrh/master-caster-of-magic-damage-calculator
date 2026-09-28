@@ -1,16 +1,14 @@
 // INSTRUMENT: presets where a configured feature can be removed without moving a number. Read by TASKS T2, which exists to adjudicate its output.
 'use strict';
 
-// Preset vacuity sweep — the feature-ablation harness for Calculator/BACKLOG.md, F61.
+// Preset vacuity sweep — the feature-ablation harness (F61).
 //
 // Why it exists: a green PRESETS suite proves the expectations still hold, not that any preset
-// still exercises the rule its name claims. Calculator/CLAUDE.md, *Presets* states the real
-// standard — "prove the expected result changes when the feature is removed; otherwise the preset
-// is not a regression test" — and nothing enforced it. This runs that control for every preset:
-// remove one configured feature at a time, re-measure, and record whether the number moved.
+// still exercises the rule its name claims. A preset is a regression test only if its expected
+// result changes when the feature is removed. This runs that control for every preset: remove one
+// configured feature at a time, re-measure, and record whether the number moved.
 //
-// It drives the browser, because Calculator/CLAUDE.md fixes runTests() as the only sanctioned way
-// to evaluate a preset: applyPreset() drives the real controls and the rendered averages are read
+// It drives the browser: applyPreset() drives the real controls and the rendered averages are read
 // back out, so the DOM and calcKey layers are inside the measurement. Ablated variants are
 // registered under one throwaway PRESETS key and applied through that same path, so an ablation
 // run and a suite run differ only in the fixture. Node never reconstructs the calculation.
@@ -148,8 +146,9 @@ function versionDifferenceGroups(presets, tree) {
 }
 
 // A roster-selected side takes its abilities from the roster; applyPreset reapplies only the
-// enchantment-source entries (`applyPresetEnchantments`). Any other ability the preset lists for
-// that side is written and then overwritten, so it never reaches the calculation at all.
+// enchantment-source entries (`applyPresetEnchantmentOverlay`, `card_state.js`). Any other
+// ability the preset lists for that side is written and then overwritten, so it never reaches
+// the calculation at all.
 function rosterShadowedAbilities(presets, enchantmentKeys) {
   const findings = [];
   for (const [key, preset] of Object.entries(presets)) {

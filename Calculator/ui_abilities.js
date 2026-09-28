@@ -94,7 +94,7 @@ function buildAbilitiesUI(prefix) {
     if (abil.subgroup && abil.subgroup !== currentSubgroup) {
       currentSubgroup = abil.subgroup;
       // Enchantments render as one flat list: the subgroup is retained on each item (it still
-      // drives version gating via subgroupAllowed), but we don't split into separate grids or
+      // drives version gating via subgroupAllowedForVersion), but we don't split into separate grids or
       // emit "All versions / Warlord only / ..." subgroup headers.
       if (currentGroup !== 'Enchantments') {
         gridDiv = null;

@@ -4,7 +4,7 @@
 const { test, expect } = require('@playwright/test');
 const { expectNoConsoleErrors, openCalculator } = require('./helpers');
 
-// --- from matrix-drawers.spec.js ---
+// --- Matrix drawers ---
 const MATRIX_ROSTER_LIMIT = 40;
 
 // The custom row's card state is what the matrix hands the engine port (`matrixCellClick`,
@@ -320,7 +320,7 @@ test('scrolling the modal hides the header while the close stays visible and cli
   expectNoConsoleErrors(errors);
 });
 
-// --- from exorcise-f43-matrix.spec.js ---
+// --- Spell Lock as a matrix defender property (F43) ---
 test('F43 offers Spell Lock as a matrix defender property in exactly the gated versions', async ({ page }) => {
   const errors = await openCalculator(page);
   const matrixSpellLock = await page.evaluate(() => {

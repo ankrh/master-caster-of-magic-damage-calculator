@@ -24,7 +24,7 @@
 //   * **anchored** — a citation line falls within `WINDOW` lines of it, above its first line or
 //     below its last. `npm run provenance` hashes that citation, so the claim is checked.
 //   * **pointer** — no anchor in range, but the prose names where the claim lives: a
-//     `Reference docs/` path, an anchor id, `SPEC.md`, a `BACKLOG.md` question, or an executable
+//     `Reference docs/` path, an anchor id, or an executable
 //     address the root `CLAUDE.md` ranks above prose. A reader can check it; the audit still
 //     cannot.
 //   * **unsourced** — neither. This count is an upper bound on the real gap: a block that
@@ -35,7 +35,7 @@
 //   node tools/comment_citation_census.js                    per-file totals
 //   node tools/comment_citation_census.js --list             every unsourced block
 //   node tools/comment_citation_census.js --list --pointer   every pointer block too
-//   node tools/comment_citation_census.js --list stats.js    one source
+//   node tools/comment_citation_census.js --list combat.js   one source
 
 const fs = require('fs');
 const path = require('path');
@@ -61,7 +61,7 @@ const CITATION_LINE = /^\s*(?:\/\/|\*)?\s*(?:PROVENANCE\[[^\]]+\]:|STAT-FORMULA\
 // fewer (`0xff`, `0x0800`) or a zero-padded 8 (`0x00200000`).
 const ADDRESS = /\b0x[0-9A-Fa-f]{5,6}\b|\$[0-9A-Fa-f]{6,8}\b/;
 const POINTER = new RegExp(
-  [/Reference docs\/|Unit rosters\/|SPEC\.md|BACKLOG\.md|PROVENANCE\[|STAT-FORMULA\[|\.(?:pas|CAS|INI|c)\b/.source,
+  [/Reference docs\/|Unit rosters\/|PROVENANCE\[|STAT-FORMULA\[|\.(?:pas|CAS|INI|c)\b/.source,
     ADDRESS.source].join('|'));
 
 // The censused sources: `provenance_audit.js`'s `calculatorFiles`, which owns "which sources

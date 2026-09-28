@@ -343,7 +343,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.fireImmunity':
-        'Keep, and the absence is the rule under test: the Illusion step zeroes the defense and stops the sequence - u.effectiveDefense = 0; return HALT (combat_effects.js:768), which runStatSteps breaks on (steps.js:750) - and every DOS list places it ahead of the immunity mask (combat_effects.js:844 before 846, :858 before 861, :872 before 875), so Fire Immunity never reaches a write of its own. The immunity has to be on the card for the override to be what is measured; a.ability.illusion is the live half.',
+        'Keep, and the absence is the rule under test: the Illusion step zeroes the defense and stops the sequence (`return HALT` in combat_effects.js, which runStatSteps in steps.js breaks on) - and every DOS effective-defense list in combat_effects.js places it ahead of the immunity mask, so Fire Immunity never reaches a write of its own. The immunity has to be on the card for the override to be what is measured; a.ability.illusion is the live half.',
     },
   },
 
@@ -445,7 +445,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.illusion':
-        'Keep, and the absence is the rule under test: True Sight sets Illusion Immunity in region c - u.illusionImmunity = true (stats_sequence.js:991) - and the Illusion step is gated on the target not carrying it (combat_effects.js:769), so the zeroing at combat_effects.js:768 never runs and the defender keeps its own 6 behind a 100% To Block. What this card adds over illusionImmunityNegates is the grant rather than the gate; b.ability.trueSight is the live half.',
+        'Keep, and the absence is the rule under test: True Sight grants Illusion Immunity, and the Illusion step of the effective-defense sequence (combat_effects.js) is gated on the target not carrying it, so the zeroing never runs and the defender keeps its own 6 behind a 100% To Block. What this card adds over illusionImmunityNegates is the grant rather than the gate; b.ability.trueSight is the live half.',
     },
   },
   trueSightRangedToHitWarlord: {
@@ -460,7 +460,7 @@ definePresets({
   // `BaseUnits` Illusion Immunity byte. Warlord's region-d To-Hit is the one number the cast's
   // admission moves on a target that already has the immunity, so the pair below is Warlord's.
   trueSightRefusedByInnateIllusionImmunityWarlord: {
-    desc: 'F369. True Sight [131] on an attacker with innate Illusion Immunity: the slot\'s own arm refuses a target whose permanent record already carries the byte (SPTAlreadyHasAbility, F368 C21), so EncTrueSight is never stored and `d:trueSight` adds no 5 points of ranged To Hit. Ranged 1 at the base 30% against defense 0 → 0.300. Admitting the cast gives 0.350, the trueSightRangedToHitWarlord number.',
+    desc: 'F369. True Sight [131] on an attacker with innate Illusion Immunity: the slot\'s own arm refuses a target whose permanent record already carries the byte (SPTAlreadyHasAbility, F368 C21), so EncTrueSight is never stored and the True Sight block of `UnitCalc.CAS` adds no 5 points of ranged To Hit. Ranged 1 at the base 30% against defense 0 → 0.300. Admitting the cast gives 0.350, the trueSightRangedToHitWarlord number.',
     version: V_WARLORD,
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength:1, type:'magic' } }, hp:10, abilities: { trueSight: true, illusionImmunity: true } },
     b: { race: 'Barbarian', atk:0, def:0, hp:10 },
@@ -468,7 +468,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
   trueSightAdmittedBesideCalculatedUndeadWarlord: {
-    desc: 'F369. The layer the arm reads. Innate Undead gives the calculated record Illusion Immunity (`c:undead:immunities`), and that byte stands when True Sight is attempted, but [131]\'s arm reads the permanent BaseUnits byte, which is clear, so the cast is admitted and `d:trueSight` adds its 5: ranged 1 at 35% → 0.350. Reading the calculated record would refuse it and give 0.300. vertigoRefusedByCalculatedUndeadCoM2 is the curse whose admission reads that calculated byte.',
+    desc: 'F369. The layer the arm reads. Innate Undead gives the calculated record Illusion Immunity (the Undead normalization, $0059FBD0), and that byte stands when True Sight is attempted, but [131]\'s arm reads the permanent BaseUnits byte, which is clear, so the cast is admitted and the True Sight block of `UnitCalc.CAS` adds its 5: ranged 1 at 35% → 0.350. Reading the calculated record would refuse it and give 0.300. vertigoRefusedByCalculatedUndeadCoM2 is the curse whose admission reads that calculated byte.',
     version: V_WARLORD,
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength:1, type:'magic' } }, hp:10, abilities: { trueSight: true, undead: true } },
     b: { race: 'Barbarian', atk:0, def:0, hp:10 },
@@ -486,7 +486,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Warlord\'s True Sight bonus does not reach the Breath channel, so the only feature the fixture adds cannot move the number. The discriminator is which channels the attacker owns, which candidates() does not enumerate.',
       'a.ability.trueSight':
-        'Keep, and the absence is the rule under test: d:trueSight adds its 5 only where the target field\'s kind is ranged (stats_sequence.js:1515), and a Fire Breath channel takes the breath kind (stats.js:1439-1442), whose field is toHitBreath (stats.js:1429-1430) - a field kindAt reports as breath rather than ranged (stats.js:1470); the step names no melee field at all. So both attacks on this card stay at 30%. The expectation is what catches a bonus that reached the breath - it would hit at 35% and give 0.650.',
+        'Keep, and the absence is the rule under test: the True Sight block writes `SToRanged` alone (`SETSTAT(U,SToRanged,0,(GetStat(U,SToRanged,0)+5))` in `UnitCalc.CAS`), and a Fire Breath channel rolls on the breath To Hit, `SToBreath`; the block names no melee field at all. So both attacks on this card stay at 30%. The expectation is what catches a bonus that reached the breath - it would hit at 35% and give 0.650.',
     },
   },
   trueSightThrownUnaffectedWarlord: {
@@ -500,7 +500,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Warlord\'s True Sight bonus does not reach the Thrown channel, so the only feature the fixture adds cannot move the number. The discriminator is which channels the attacker owns, which candidates() does not enumerate.',
       'a.ability.trueSight':
-        'Keep, and the absence is the rule under test: d:trueSight adds its 5 only where the target field\'s kind is ranged (stats_sequence.js:1515), and a Thrown channel takes the thrown kind (stats.js:1439-1442), whose field is toHitThrown (stats.js:1429-1430) - a field kindAt reports as thrown rather than ranged (stats.js:1470); the step names no melee field at all. So both attacks on this card stay at 30%. The expectation is what catches a bonus that reached the thrown attack - it would hit at 35% and give 0.650.',
+        'Keep, and the absence is the rule under test: the True Sight block writes `SToRanged` alone (`SETSTAT(U,SToRanged,0,(GetStat(U,SToRanged,0)+5))` in `UnitCalc.CAS`), and a Thrown channel rolls on the thrown To Hit, `SToThrown`; the block names no melee field at all. So both attacks on this card stay at 30%. The expectation is what catches a bonus that reached the thrown attack - it would hit at 35% and give 0.650.',
     },
   },
   eyeOfHeavenNegatesIllusion: {
@@ -511,7 +511,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.illusion':
-        'Keep, and the absence is the rule under test: Eye of Heaven\'s whole write on its own unit is the True Sight flag - u.trueSight = true (stats_sequence.js:674) - which c:trueSight turns into Illusion Immunity (stats_sequence.js:991); the modern Illusion step is gated on the target not carrying that immunity (combat_effects.js:432), so its zeroing and HALT (combat_effects.js:431) never run and the defender keeps its own 6. b.ability.eyeOfHeaven is the live half.',
+        'Keep, and the absence is the rule under test: Eye of Heaven\'s whole write on its own unit is the True Sight flag, which the recalculation turns into Illusion Immunity; the modern Illusion step of the effective-defense sequence (combat_effects.js) is gated on the target not carrying that immunity, so its zeroing and HALT never run and the defender keeps its own 6. b.ability.eyeOfHeaven is the live half.',
     },
   },
   eyeOfHeavenDisablesEnemyGaze: {
@@ -691,7 +691,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
-        'Keep, and the absence is the rule under test: the Illusion step zeroes the defense and stops the sequence (combat_effects.js:768, broken on at steps.js:750), and every DOS list places it ahead of the Weapon Immunity marker (combat_effects.js:844 before 847, :858 before 860, :872 before 874), so the marker is never set and the floor at combat_effects.js:826 never runs. The immunity has to be on the card for the override to be what is measured; a.ability.illusion is the live half.',
+        'Keep, and the absence is the rule under test: the Illusion step zeroes the defense and stops the sequence (combat_effects.js, broken on by runStatSteps in steps.js), and every DOS effective-defense list in combat_effects.js places it ahead of the Weapon Immunity marker, so the marker is never set and the Weapon Immunity floor never runs. The immunity has to be on the card for the override to be what is measured; a.ability.illusion is the live half.',
     },
   },
   illusionDoesNotOverrideImmolationDefense: {
@@ -794,7 +794,7 @@ definePresets({
   // [62] handler admits the request (group-1 tests and F368's C23 arm, both clear here), writes the
   // combat layer, and region c derives the field.
   invisibilityCastCoM2: {
-    desc: 'C01.M.b. Invisibility through the cast half on CoM 2, with the innate control off (mode: cast): the admitted [62] request (group 1, with the permanent `invisible` byte F368 C23 reads clear) writes EncInvisibility = 28 into CombatEnchantmentFlags, `a:modernEnchantmentMerge` folds it into the aggregate, and `if U.EnchantmentFlags[EncInvisibility] then U.invisible := True` (Units.RecalculateUnits.pas:1485, $0059E7B6) sets the field `if Units[du].invisible` reads in Combat.ApplyAttack.pas:570. With no Blur the reduction is MODDING.INI InvisibilitydamageReduction=20: 10 attack dice at 100% To Hit against 0 defence, each hit negated 20% → Binomial(10,0.8), E = 8.000, sd = sqrt(10*0.8*0.2) = 1.265. Drop the region-c derivation, or leave the cast step on the retired scalar with no reader, and all ten land: 10.000 at sd 0.',
+    desc: 'C01.M.b. Invisibility through the cast half on CoM 2, with the innate control off: the admitted [62] request (group 1, with the permanent `invisible` byte F368 C23 reads clear) writes EncInvisibility = 28 into CombatEnchantmentFlags, the recalculation\'s enchantment merge folds it into the aggregate, and `if U.EnchantmentFlags[EncInvisibility] then U.invisible := True` (Units.RecalculateUnits.pas:1485, $0059E7B6) sets the field `if Units[du].invisible` reads in Combat.ApplyAttack.pas:570. With no Blur the reduction is MODDING.INI InvisibilitydamageReduction=20: 10 attack dice at 100% To Hit against 0 defence, each hit negated 20% → Binomial(10,0.8), E = 8.000, sd = sqrt(10*0.8*0.2) = 1.265. Without the `U.invisible` write all ten land: 10.000 at sd 0.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10 },
     b: { race: 'Barbarian', def:0, hp:100, abilities: { enchantment_invisibility: true } },
@@ -816,7 +816,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   marionetteAscensionInvisibilityWarlord: {
-    desc: 'C01.M.b. The third modern writer of EncInvisibility, and like the Resist Magic Marionette grant it converted itself: marionetteOwnedGrantStep reads UNIT_ENCHANTMENT_FIELDS, so giving the key an entry moved `b:marionette:ascension:invisibility` from the scalar onto the flag `UnitCalcPre.CAS!ENDOFMARIONETTESPELLSELECT!+96 "SETENCHANTMENTFLAG(U,EncInvisibility,1,1);"` names, and only `c:invisibility:enchantment` now turns that flag into the ability. The corpus had no fixture reaching the grant. A Channeler-owned Wanderer (hp 12, defense 5, one figure) with Ascension, a Sorcery primary and 5 Sorcery books takes the BOOKS(W,Sorcery)>4 ascension arm. 10 attack dice at 100% To Hit, each negated 20% (MODDING.INI InvisibilitydamageReduction=20, no Blur), against 5 defence dice at 30%: E = 10*0.8 - 5*0.3 = 6.500 (the floor at 0 moves it by under 1e-4), sd = sqrt(10*0.8*0.2 + 5*0.3*0.7) = sqrt(2.65) = 1.628. At 4 books the arm is closed and the Wanderer is visible: 8.500 at sd 1.025. The Wanderer counterattacks with its roster melee 5 at its roster 40% against defence 0: 2.000, sd sqrt(5*0.4*0.6) = 1.095. This card runs flat (the Marionette package is not a migrated domain), so what it pins is the carrier write and its region-c reader on the flat placement, which is the path the grant takes today.',
+    desc: 'C01.M.b. The third modern writer of EncInvisibility: the Marionette ascension grant sets the flag `UnitCalcPre.CAS!ENDOFMARIONETTESPELLSELECT!+96 "SETENCHANTMENTFLAG(U,EncInvisibility,1,1);"` names, and the recalculation\'s `if U.EnchantmentFlags[EncInvisibility] then U.invisible := True` (Units.RecalculateUnits.pas) turns that flag into the ability. The corpus had no fixture reaching the grant. A Channeler-owned Wanderer (hp 12, defense 5, one figure) with Ascension, a Sorcery primary and 5 Sorcery books takes the BOOKS(W,Sorcery)>4 ascension arm. 10 attack dice at 100% To Hit, each negated 20% (MODDING.INI InvisibilitydamageReduction=20, no Blur), against 5 defence dice at 30%: E = 10*0.8 - 5*0.3 = 6.500 (the floor at 0 moves it by under 1e-4), sd = sqrt(10*0.8*0.2 + 5*0.3*0.7) = sqrt(2.65) = 1.628. At 4 books the arm is closed and the Wanderer is visible: 8.500 at sd 1.025. The Wanderer counterattacks with its roster melee 5 at its roster 40% against defence 0: 2.000, sd sqrt(5*0.4*0.6) = 1.095. What it pins is the carrier write and its compiled reader.',
     version: V_WARLORD,
     bUnitName: 'Wanderer',
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10 },
@@ -824,7 +824,7 @@ definePresets({
     expected: { dmgToA: 2.000, sdDmgToA: 1.095, dmgToB: 6.500, sdDmgToB: 1.628 },
   },
   magicImmunityCastMagicRangedCoM2: {
-    desc: 'C01.M.c. Magic Immunity through the cast half on CoM 2, with the innate control off (mode: cast): the admitted [69] request (group 1, with the permanent `magicimmunity` byte F368 C18 reads clear) runs `immunities:magicImmunity:marked`, which writes EncMagicImmunity = 30 into CombatEnchantmentFlags, `a:modernEnchantmentMerge` folds it into the aggregate, and `if U.EnchantmentFlags[EncMagicImmunity] then U.magicimmunity := True` (Units.RecalculateUnits.pas:1667, $0059FDED) sets the field the magic-ranged defense read asks. 3 magic ranged dice at 100% against defense 0 are all stopped: 0.000. Drop the region-c derivation and the field is never set: 3.000 at sd 0.',
+    desc: 'C01.M.c. Magic Immunity through the cast half on CoM 2, with the innate control off: the admitted [69] request (group 1, with the permanent `magicimmunity` byte F368 C18 reads clear) writes EncMagicImmunity = 30 into CombatEnchantmentFlags, the recalculation\'s enchantment merge folds it into the aggregate, and `if U.EnchantmentFlags[EncMagicImmunity] then U.magicimmunity := True` (Units.RecalculateUnits.pas:1667, $0059FDED) sets the field the magic-ranged defense read asks. 3 magic ranged dice at 100% against defense 0 are all stopped: 0.000. Without that write the field is never set: 3.000 at sd 0.',
     version: V_COM2,
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength:3, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
     b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { enchantment_magicImmunity: true } },
@@ -839,21 +839,21 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   magicImmunityCastGatesMindStormCoM2: {
-    desc: 'C03.M. A cast Magic Immunity alone refuses Mind Storm natively. The [69] request is admitted (no permanent byte), region c writes the calculated magicimmunity, and the target tail T9 refuses Mind Storm [67] on that calculated byte; `$5C9D2D` skips group 14. magicImmunityGatesMindStorm is the innate-immunity counterpart. Melee 10 at 100% against defense 0 stays 10.000; if Mind Storm landed, melee 7: 7.000.',
+    desc: 'C03.M. A cast Magic Immunity alone refuses Mind Storm. The [69] request is admitted (no permanent byte), region c writes the calculated magicimmunity, and the target tail T9 refuses Mind Storm [67] on that calculated byte; `$5C9D2D` skips group 14. magicImmunityGatesMindStorm is the innate-immunity counterpart. Melee 10 at 100% against defense 0 stays 10.000; if Mind Storm landed, melee 7: 7.000.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { enchantment_magicImmunity: true, mindStorm: true } },
     b: { race: 'Barbarian', def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   magicImmunityRefusesWeaknessCastCoM2: {
-    desc: 'F348. Base CoM2 Weakness is [162] group 13, so the `CombatSpellEffect` Magic Immunity guard at $5C9D2D refuses it on the calculated record and so does T9 of the target tail, and the innate-only card runs native. Melee 10 at 100% against defense 0 stays 10.000; drop both and Weakness lands for melee 7: 7.000. The Warlord group-14 row is the contrast: $5C9D2D skips it and only T9 refuses it (magicImmunityRefusesWeaknessCastWarlord).',
+    desc: 'F348. Base CoM2 Weakness is [162] group 13, so the `CombatSpellEffect` Magic Immunity guard at $5C9D2D refuses it on the calculated record and so does T9 of the target tail, and the innate-only card is refused. Melee 10 at 100% against defense 0 stays 10.000; drop both and Weakness lands for melee 7: 7.000. The Warlord group-14 row is the contrast: $5C9D2D skips it and only T9 refuses it (magicImmunityRefusesWeaknessCastWarlord).',
     version: V_COM2,
     a: { race: 'Barbarian', atk:10, hitChance:70, hp:10, abilities: { magicImmunity: true, enchantment_magicImmunity: false, weakness: true } },
     b: { race: 'Barbarian', def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
   },
   hierophanyStripsCastMagicImmunityWarlord: {
-    desc: 'C01.M.c. The order of the two record writes: the cast half sets Magic Immunity at region c ($0059FDED) and Hierophany clears it at its UnitCalc.CAS block, `SETSTAT(U,AMagicImmunity,0,0)` (`d:hierophany:immunities`), which runs later in the same recalculation. So sorcery magic ranged is not blocked: 3 dice at 100% against defense 0 → 3.000. Without the region-d clear the field stands and the 3 dice are stopped: 0.000. hierophanyStripsMagicImmunityWarlord is the innate half of the same claim.',
+    desc: 'C01.M.c. The order of the two record writes: the cast half sets Magic Immunity in the compiled magic calculation ($0059FDED) and Hierophany clears it at its UnitCalc.CAS block, `SETSTAT(U,AMagicImmunity,0,0)`, which runs later in the same recalculation. So sorcery magic ranged is not blocked: 3 dice at 100% against defense 0 → 3.000. Without the late-hook clear the field stands and the 3 dice are stopped: 0.000. hierophanyStripsMagicImmunityWarlord is the innate half of the same claim.',
     version: V_WARLORD,
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength:3, type:'magic' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
     b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { enchantment_magicImmunity: true, hierophany: true } },
@@ -950,7 +950,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that MoM\'s Holy Bonus has no ranged half at all, so the only feature the fixture adds cannot move the number. The discriminator is the version, which the sweep resolves for the fixture rather than enumerating as a candidate.',
       'a.dosSpecial.holyBonus':
-        'Keep, and the absence is the rule under test: MoM falls to the third arm of the Holy Bonus block (combat_abilities.js:723), whose apply writes melee, Defense and Resistance and nothing else (combat_abilities.js:724). It has no counterpart to CoM 1\'s rangedStrength write at combat_abilities.js:720 or CoM2\'s persistentRanged write at combat_abilities.js:711, so the missile keeps its base 1. The three writes the arm does make are unobservable on this card: the attacker has no melee attack, and the defender never strikes, so its Defense and Resistance are never read.',
+        'Keep, and the absence is the rule under test: the MoM Holy Bonus writes melee, Defense and Resistance and nothing else (the `holy_bonus` block of `Reference docs/DOS reconstructed/unitcalc.c`); it has no counterpart to CoM 1\'s ranged write or CoM2\'s `B.ranged > 0` arm, so the missile keeps its base 1. The three writes the arm does make are unobservable on this card: the attacker has no melee attack, and the defender never strikes, so its Defense and Resistance are never read.',
     },
   },
   holyBonusRangedCoM2: {
@@ -995,7 +995,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that a plain normal unit meets none of Supreme Light\'s eligibility arms, so the only feature the fixture adds cannot move the number. The discriminator is what the card omits - a Life realm, a Caster flag, a magical ranged type - and candidates() enumerates only what a fixture sets.',
       'a.ability.supremeLight':
-        'Keep, and the absence is the rule under test: the CoM2 return asks for a magical live ranged type, a fantastic_life or normal_life unit type, the Caster flag, or a magical base ranged type (combat_abilities.js:301-305), and this attacker answers no to all four. The step\'s own `when` is that predicate over the record and every channel (stats_sequence.js:1853-1855), so neither the melee +2 at stats_sequence.js:1859 nor the per-channel +2 at stats_sequence.js:1864 ever runs and the attack stays at 1.',
+        'Keep, and the absence is the rule under test: the CoM2 eligibility asks for a magical live ranged type, a Life unit, the Caster flag, or a magical base ranged type, and this attacker answers no to all four, so neither the melee +2 nor the ranged +2 is written and the attack stays at 1.',
     },
   },
 
@@ -1036,11 +1036,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.breakthrough':
-        'Keep, and the absence is the rule under test: the enchantment has to be on the card for the exclusion to be what is measured. `c:breakthrough:normal` is composed unconditionally now and refuses at its own `when`, `!combatSummoned && !ctx.base.fantastic` (combat_abilities.js), so ablating Breakthrough leaves the same 2.000. a.ability.destiny is the live half, doubling melee 1 to 2; breakthroughMeleeCoM2 is this card without Destiny and pins 2.000 from base 1 + 1 instead.',
+        'Keep, and the absence is the rule under test: the enchantment has to be on the card for the exclusion to be what is measured. Breakthrough\'s normal package refuses at its own gate, `(not U.combatsummoned) and (not B.Fantastic)` ($005A376D, Units.RecalculateUnits.pas), so ablating Breakthrough leaves the same 2.000. a.ability.destiny is the live half, doubling melee 1 to 2; breakthroughMeleeCoM2 is this card without Destiny and pins 2.000 from base 1 + 1 instead.',
     },
   },
   breakthroughReachesSpiritLinkedFantasticWarlord: {
-    desc: 'The positive direction of the same permanent-record read: Spirit Link clears the permanent flag with `SETSTAT(TU,AFantastic,1,0)`, and that clear stands ahead of `a:baseCopy`, so a base-Fantastic unit passes `not B.Fantastic` and takes the normal package. melee 1 + 1 = 2 at 100% hit vs def 0 -> 2.0; reading the training-time flag instead refused it for 1.000, which is what the same card without Breakthrough gives.',
+    desc: 'The positive direction of the same permanent-record read: Spirit Link clears the permanent flag with `SETSTAT(TU,AFantastic,1,0)`, and that clear stands on the permanent record the recalculation reads as `B`, so a base-Fantastic unit passes `not B.Fantastic` ($005A376D) and takes the normal package. melee 1 + 1 = 2 at 100% hit vs def 0 -> 2.0; reading the training-time flag instead would refuse it for 1.000, which is what the same card without Breakthrough gives.',
     version: V_WARLORD,
     a: { unitType: 'fantastic_nature', atk:1, hitChance:70, hp:10,
       abilities: { spiritLink: true, breakthrough: 'melee' } },
@@ -1057,12 +1057,12 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that the `+1mel/+1def` label cannot hand a permanent normal unit the defense half, so the only feature the fixture adds cannot move the number. The discriminator is the defender\'s identity - not combat-summoned, not permanently Fantastic, not Non-Corporeal - which is what the card omits rather than sets.',
       'b.ability.breakthrough':
-        'Keep, and the absence is the rule under test: the selector value is read only to decide that Breakthrough is present at all (combat_abilities.js:1024); which package is granted is derived from identity, and the +1 defense belongs to the Non-Corporeal and combat-summoned packages alone (combat_abilities.js:1046, 1051). This defender is neither, so it takes the normal package (combat_abilities.js:1038), whose single write is the melee +1 at combat_abilities.js:1041 - and that write passes the melee slot gate at combat_abilities.js:528, which is `runCtx.base.atk > 0` (stats.js:977), a test a defender with no attack fails. Defense therefore stays 0 and the one hit deals 1.',
+        'Keep, and the absence is the rule under test: the selector value is read only to decide that Breakthrough is present at all; which package is granted is derived from identity ($005A376D, Units.RecalculateUnits.pas), and the +1 defense belongs to the Non-Corporeal and combat-summoned packages alone. This defender is neither, so it takes the normal package, whose melee +1 is gated on `B.attack > 0`, a test a defender with no attack fails. Defense therefore stays 0 and the one hit deals 1.',
     },
   },
 
   // G08. The Non-Corporeal package reads the calculated record at its own position, and the normal
-  // package's `not B.Fantastic` refusal, both on the native path.
+  // package's `not B.Fantastic` refusal.
   breakthroughNonCorporealAttackWarlord: {
     desc: 'The Breakthrough packages are independent ($005A376D..$005A3DDE): a permanent normal Non-Corporeal unit takes the normal +1 melee and the `if U.noncorporeal then` +1 melee as well. atk 1 + 1 + 1 = 3 at 100% hit vs def 0 -> 3.0; breakthroughMeleeCoM2 is the same card without Non-Corporeal at 2.0.',
     version: V_WARLORD,
@@ -1098,14 +1098,14 @@ definePresets({
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.firstStrike':
-        'Keep, and the absence is the rule under test: Combat Discipline at level rank 3 or better fires `c:discipline:negateFirstStrike`, which reads the experience level at its own rank (stats_sequence.js) and writes negateFirstStrike on the record the unit\'s combat ability set reads back, and the exchange grants the pre-emptive strike only while the defender lacks that flag (combat.js:87). So the attacker\'s First Strike is cancelled and both sides trade, which is why dmgToA is not 0. It has to be on the card for the cancellation to be what is measured. b.ability.discipline and b.level=elite are the two live halves - that test needs both.',
+        'Keep, and the absence is the rule under test: Combat Discipline at level rank 3 or better writes Negate First Strike ($0059F2A8), and the exchange grants the pre-emptive strike only while the defender lacks that flag. So the attacker\'s First Strike is cancelled and both sides trade, which is why dmgToA is not 0. It has to be on the card for the cancellation to be what is measured. b.ability.discipline and b.level=elite are the two live halves - that test needs both.',
     },
   },
   // F350. Combat Discipline's Negate First Strike is the compiled region-c write ($0059F2A8), so
   // Warlord Hierophany's later clear removes it. Its sibling without Hierophany is
   // combatDisciplineEliteNegatesFirstStrikeCoM2's shape: there the Negate stands and dmgToA is 5.
   combatDisciplineNegateSavesFromLethalFirstStrikeCoM2: {
-    desc: 'Combat Discipline at Elite writes Negate First Strike ($0059F2A8, `c:discipline:negateFirstStrike`), so A\'s First Strike is cancelled: A\'s 11 illusion damage at 100% still takes B\'s 11 HP, but simultaneously, and B counters with 2 (+1 Elite Discipline melee) at 100% vs def 0 → dmgToA 5. Without the Negate, B dies before the counter → dmgToA 0.',
+    desc: 'Combat Discipline at Elite writes Negate First Strike ($0059F2A8), so A\'s First Strike is cancelled: A\'s 11 illusion damage at 100% still takes B\'s 11 HP, but simultaneously, and B counters with 2 (+1 Elite Discipline melee) at 100% vs def 0 → dmgToA 5. Without the Negate, B dies before the counter → dmgToA 0.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:11, hitChance:70, hp:10, abilities: { firstStrike: true, illusion: true } },
     b: { race: 'Barbarian', atk:2, hitChance:70, hp:10, level:'elite', abilities: { discipline: 'combat' } },
@@ -1158,11 +1158,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.discipline':
-        'Keep, and the absence is the rule under test: the Discipline step\'s ranged half is `if (isNonMagicalRangedFieldSlot(u, c)) u[c.strengthField] += 1` (stats_sequence.js:1008), and for a modern Ranged channel that predicate resolves to `!isMagicalRangedType(...)` (combat_abilities.js:271-272), so a magic-typed shot is refused and the attack stays at base 1 plus veteran 2. The step\'s other writes are Defense and melee on the attacker (stats_sequence.js:1005), and a ranged-only exchange against a defender that never strikes can show neither. a.level=veteran is the live half twice over: it is the +2 inside the 3, and it is the `levelRankOf(u.level) >= 2` gate in `c:discipline` (stats_sequence.js) that admits the ranged half at all.',
+        'Keep, and the absence is the rule under test: Discipline\'s ranged half ($0059EE76, Units.RecalculateUnits.pas) raises a non-magical ranged attack only, so a magic-typed shot is refused and the attack stays at base 1 plus veteran 2. Its other writes are Defense and melee on the attacker, and a ranged-only exchange against a defender that never strikes can show neither. a.level=veteran is the live half twice over: it is the +2 inside the 3, and it is the level gate that admits the ranged half at all.',
     },
   },
 
-  // The cast's target gate (F254.2). `buffs:discipline:cast` (`stats_identity.js`) is where the
+  // The cast's target gate (F254.2). The target screen is where the
   // exclusion lives: `Units.RecalculateUnits.pas` applies the stat package with no identity term,
   // and `@Spelltargeting@ValidUnitSpellTarget` refuses the target instead. Each fixture below is
   // one arm of that gate, on `overlandDisciplineDefenseNormalCoM2`'s card — the same 2-missile
@@ -1205,7 +1205,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   disciplineCastPrecedesDestinyCoM2: {
-    desc: 'Discipline (CoM2): the Fantastic read is positional, not final. buffs:destiny sets fantastic and ranks after buffs:discipline:cast in both modern manifests (stats_manifests.js), which is the chain’s declared cast order, so a Discipline cast that precedes Destiny lands: def 0 + Destiny 4 + Discipline 1 = 5, blocking five of the six hits. Reading the finished record instead would refuse the cast for def 4 and 2.000.',
+    desc: 'Discipline (CoM2): the Fantastic read is positional, not final. Destiny sets Fantastic and comes after Discipline in the assumed cast order (CLAUDE.md, *Current stat derivation*), so a Discipline cast that precedes Destiny lands: def 0 + Destiny 4 + Discipline 1 = 5, blocking five of the six hits. Reading the finished record instead would refuse the cast for def 4 and 2.000.',
     version: V_COM2,
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength:6, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp:10 },
     b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { discipline: 'overland', destiny: true } },
@@ -1286,7 +1286,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 9.165 },
     vacuity: {
       'b.ability.badMoon':
-        'Keep, and the absence is the rule under test: Destiny writes the permanent Fantastic flag (`buffs:destiny`, stats_identity.js), and `badMoonActiveAt` carries `&& !runCtx.base.fantastic` (stats.js), so the step\'s `when` refuses it and the -3 Resistance is never written (stats_sequence.js:1959-1960). Bad Moon has to be on the card for that exclusion to be what is measured. destinyResistanceAndHpCoM2 is the same card without b.abilities.badMoon and pins the same 6.000; b.ability.destiny is the live half, at +4 Resistance and doubled HP (stats_sequence.js:1379).',
+        'Keep, and the absence is the rule under test: Destiny writes the permanent Fantastic flag, and Bad Moon\'s block is `(inferred_BadMoon_State <> 0) and B.incombat and (not B.Fantastic)` ($005A273C, Units.RecalculateUnits.pas), so the -3 Resistance is never written. Bad Moon has to be on the card for that exclusion to be what is measured. destinyResistanceAndHpCoM2 is the same card without b.abilities.badMoon and pins the same 6.000; b.ability.destiny is the live half, at +4 Resistance and doubled HP.',
     },
   },
   goodMoonSkipsDestinyPermanentFantasticCoM2: {
@@ -1297,7 +1297,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   natureConjunctionSeesDestinyPermanentFantasticCoM2: {
-    desc: 'Nature Conjunction is the positive arm of the same permanent test — `(inferred_NatureConjunction_State <> 0) and B.Fantastic` at $005A2BB6 — so Destiny\'s permanent write admits a unit trained as a regular one. `c:destiny` doubles melee 1 to 2 and the event then adds its +2 (the block\'s own `if U.attack > 0` reads the doubled value), for 4 at 100% hit vs def 0 → 4.0. Reading the training-time flag instead left the event inert at 2.0.',
+    desc: 'Nature Conjunction is the positive arm of the same permanent test — `(inferred_NatureConjunction_State <> 0) and B.Fantastic` at $005A2BB6 — so Destiny\'s permanent write admits a unit trained as a regular one. Destiny doubles melee 1 to 2 and the event then adds its +2 (the block\'s own `if U.attack > 0` reads the doubled value), for 4 at 100% hit vs def 0 → 4.0. Reading the training-time flag instead would leave the event inert at 2.0.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:1, hitChance:70, hp:10, abilities: { destiny: true, natureConjunction: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -1387,7 +1387,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.level=champion':
-        'Keep, and the absence is the rule under test: the CoM2 arm of the level ladder selects its ranged table from `base[c.rangedTypeField]` (stats_sequence.js:786, 791) and gates its melee step on hasMeleeAttackAt (stats_sequence.js:747) - both reads of the permanent record, which `a:baseCopy` publishes at the head of region `a` (stats_sequence.js, precalcBinaryStatSteps). Focus Magic writes only the calculated record - this fixture takes the creation arm, `u[target.strengthField] = 3` with its type pair (stats_sequence.js:915-917) - so an attack-less unit\'s created field is outside every arm of the ladder. The ladder\'s remaining writes cannot show either: its Resistance, Defense and HP land on an attacker nothing strikes, and its To Hit step cannot raise a shot the card already fires at 100%. Note the number does not in fact turn on the two steps\' order (level at stats_sequence.js:733, Focus Magic at :848) - the gates read `base`, which no region-c step can move.',
+        'Keep, and the absence is the rule under test: the CoM2 level ladder (`ApplyLevelBonus`, Units.RecalculateUnits.pas) selects its ranged table from the permanent record\'s ranged type and gates its melee step on the permanent melee. Focus Magic writes only the calculated record - this fixture takes the creation arm, `U.ranged := 3` with `U.rangedtype := 34` ($0059A63B) - so an attack-less unit\'s created field is outside every arm of the ladder. The ladder\'s remaining writes cannot show either: its Resistance, Defense and HP land on an attacker nothing strikes, and its To Hit step cannot raise a shot the card already fires at 100%. The number does not turn on the order of the two blocks (the ladder runs first, at $0059A633) - the gates read the permanent record, which neither block writes.',
     },
   },
   focusMagicDoomGazeBoostCoM2: {
@@ -1428,7 +1428,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.doomGaze':
-        'Keep, and the absence is the rule under test: CoM2 runs the gaze clause `if (u.doomGaze > 0) u.doomGaze += 3` (stats_sequence.js:879) and the four-way ranged branch (stats_sequence.js:898-922) as independent tests, so carrying a doom gaze costs the unit nothing - it still takes the created strength-3 magic ranged attack. The raised gaze itself cannot appear in this number, because the gaze phase is `!isRanged && aGazeActiveP` (combat.js:296) and the fixture measures a ranged exchange; that invisibility is exactly what makes the 3.0 a statement about the branch. CoM 1 is the contrast - its arm 1 takes the +3 and `continue`s past the creation (stats_sequence.js:863-869) - and focusMagicDoomGazeCoM is that engine on the same unit.',
+        'Keep, and the absence is the rule under test: CoM2 runs Focus Magic\'s gaze clause `if U.doomgaze > 0 then Inc(U.doomgaze, 3)` and its ranged branch ($0059A63B, Units.RecalculateUnits.pas) as independent tests, so carrying a doom gaze costs the unit nothing - it still takes the created strength-3 magic ranged attack. The raised gaze itself cannot appear in this number, because the gaze phase runs only in melee (combat.js) and the fixture measures a ranged exchange; that invisibility is exactly what makes the 3.0 a statement about the branch. CoM 1 is the contrast - its gaze arm takes the +3 and skips the creation - and focusMagicDoomGazeCoM is that engine on the same unit.',
     },
   },
   focusMagicDoomGazeRangedBranchCoM2: {
@@ -1460,7 +1460,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   focusMagicConvertsZeroThrownCoM: {
-    desc: 'C10.b.D Focus Magic through the qualified CoM 1 player cast (mode: cast): F326 admits this controller-zero target with an empty permanent/item/battle union, writes UE_FOCUS_MAGIC 0x0800 to the battle enchantment layer, and the bounded constructor-before-battlefield continuation reaches the existing consumer. A Thrown template is excluded from arm 1 by `base_rt <> RAT_THROWN` (com1:0x8F829) and from arm 2 by `> RAT_THROWN` (com1:0x8F839), so it falls to arm 3 whatever its strength — retyped to shot type 34 and floored at 3 (com1:0x8F840, com1:0x8F84C). Ranged mode at 100% To Hit → 3.0. Gating the conversion on positive Thrown strength leaves the unit with no ranged attack for 0.0, which is also what removing Focus Magic gives. Existing-carrier refusals and the Haste/Focus/Bless request ruling are structural checks because neither has a distinct published numeric result.',
+    desc: 'C10.b.D Focus Magic through the CoM 1 player cast: F326 admits this controller-zero target with an empty permanent/item/battle union, writes UE_FOCUS_MAGIC 0x0800 to the battle enchantment layer, and the bounded constructor-before-battlefield continuation reaches the existing consumer. A Thrown template is excluded from arm 1 by `base_rt <> RAT_THROWN` (com1:0x8F829) and from arm 2 by `> RAT_THROWN` (com1:0x8F839), so it falls to arm 3 whatever its strength — retyped to shot type 34 and floored at 3 (com1:0x8F840, com1:0x8F84C). Ranged mode at 100% To Hit → 3.0. Gating the conversion on positive Thrown strength leaves the unit with no ranged attack for 0.0, which is also what removing Focus Magic gives. Existing-carrier refusals and the Haste/Focus/Bless request ruling are structural checks because neither has a distinct published numeric result.',
     version: V_COM,
     a: { race: 'Barbarian', rtbType:'thrown', rtb:0, toHitRtbMod:70, hp:10, abilities: { focusMagic: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -1502,7 +1502,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   blazingEyesReachesChaosChannelsUndeadCoM2: {
-    desc: 'Blazing Eyes (CoM2) still reaches a Chaos-Channelled unit that a later Undead conversion re-tagged Death. The block at $005A1E16 gates on `IsChaosUnit(i)`, which is `(race = RCChaos) or (ChaosChannel(u) and EncUndead)` at $00594FE4, so the second arm recovers the Chaos realm `c:chaosChannels:armor:race` wrote and `c:undead` overwrote. The conjured Doom Gaze 3 is the card\'s only attack, for 3 exact damage -> 3.000. Reading the compact `fantastic_chaos` token instead sees fantastic_death, conjures no gaze, and gives 0.000 - and that token is narrower on a second count as well, since `IsChaosUnit` tests no Fantastic flag.',
+    desc: 'Blazing Eyes (CoM2) still reaches a Chaos-Channelled unit that a later Undead conversion re-tagged Death. The block at $005A1E16 gates on `IsChaosUnit(i)`, which is `(race = RCChaos) or (ChaosChannel(u) and EncUndead)` at $00594FE4, so the second arm recovers the Chaos realm the Chaos Channels armor arm wrote and the Undead normalization ($0059FBD0) overwrote. The conjured Doom Gaze 3 is the card\'s only attack, for 3 exact damage -> 3.000. Reading the scalar realm alone sees Death, conjures no gaze, and gives 0.000; `IsChaosUnit` tests no Fantastic flag either.',
     version: V_COM2,
     blazingEyes: 1,
     a: { race: 'Barbarian', hp:10, abilities: { ccDefense: true, undead: true } },
@@ -1522,7 +1522,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.focusMagic':
-        'Keep, and the absence is the rule under test: Focus Magic\'s doom-gaze clause is `if (u.doomGaze > 0) u.doomGaze += 3` (stats_sequence.js, `c:focusMagic`), and Blazing Eyes conjures the field later in the same region with `u.doomGaze += u.doomGaze === 0 ? 3 : 1` (stats_sequence.js, `c:blazingEyes`), so at Focus Magic\'s position there is no gaze to find and the unit ends at 3. Focus Magic\'s other product, the created strength-3 magic ranged attack, cannot fire either: this is melee mode and the ranged phase is `ranged: isRanged` (combat.js). combat.blazingEyes and a.unitType=fantastic_chaos are the live halves - the grant needs both, a nonzero holder count and `unitInRealmAt(u, \'chaos\')` (stats.js, `blazingEyesActive`).',
+        'Keep, and the absence is the rule under test: Focus Magic\'s doom-gaze clause is `if U.doomgaze > 0 then Inc(U.doomgaze, 3)` ($0059A63B), and Blazing Eyes conjures the field later in the same recalculation, a zero gaze becoming 3 ($005A1E16), so at Focus Magic\'s position there is no gaze to find and the unit ends at 3. Focus Magic\'s other product, the created strength-3 magic ranged attack, cannot fire either: this is melee mode and the ranged phase does not run. combat.blazingEyes and a.unitType=fantastic_chaos are the live halves - the grant needs both, a nonzero holder count and `IsChaosUnit(i)` ($005A1E16).',
     },
   },
   chaosEmbraceLandsAfterFocusMagicWarlord: {
@@ -1534,7 +1534,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.focusMagic':
-        'Keep, and the absence is the rule under test: Chaos Embrace is the Warlord name for the same global - `spells.ini` [227] keeps `EnchantmentID=32` - and both builds state it as the one globals-frame count `blazingEyes`, so the conjuring at `c:blazingEyes` again lands after Focus Magic\'s `if (u.doomGaze > 0) u.doomGaze += 3` (`c:focusMagic`) and finds no gaze to raise; the unit ends at 3. Melee mode, so the created strength-3 magic ranged attack does not fire either. combat.blazingEyes and a.unitType=fantastic_chaos are the live halves, on the same two-term gate (stats.js, `blazingEyesActive`).',
+        'Keep, and the absence is the rule under test: Chaos Embrace is the Warlord name for the same global - `spells.ini` [227] keeps `EnchantmentID=32` - and both builds state it as the one globals-frame count `blazingEyes`, so the conjuring at $005A1E16 again lands after Focus Magic\'s `if U.doomgaze > 0` clause ($0059A63B) and finds no gaze to raise; the unit ends at 3. Melee mode, so the created strength-3 magic ranged attack does not fire either. combat.blazingEyes and a.unitType=fantastic_chaos are the live halves, on the same two-term gate.',
     },
   },
   blazingEyesNonChaosNoUpgradeCoM2: {
@@ -1546,7 +1546,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
     vacuity: {
       'combat.blazingEyes':
-        'Keep, and the absence is the rule under test: the grant carries a nonzero holder count and `unitInRealmAt(u, \'chaos\')` (stats.js, `blazingEyesActive`) over the positional identity, so a Nature creature never reaches `u.doomGaze += u.doomGaze === 0 ? 3 : 1` (stats_sequence.js, `c:blazingEyes`) and the gaze stays at the 4 the card gave it. blazingEyesChaosCreatureUpgradesDoomGazeCoM2 differs only in a.unitType and pins 5.000 against this 4.000. Note the unit-type field cannot be measured live here either: ablation rewrites it to \'normal\' (tools/preset_vacuity_sweep.js:204, :300), which is equally outside the Chaos gate. a.ability.doomGaze is the live half - it is the only damage on the card.',
+        'Keep, and the absence is the rule under test: the grant carries a nonzero holder count and `IsChaosUnit(i)` ($005A1E16), so a Nature creature never reaches the gaze write and the gaze stays at the 4 the card gave it. blazingEyesChaosCreatureUpgradesDoomGazeCoM2 differs only in a.unitType and pins 5.000 against this 4.000. Note the unit-type field cannot be measured live here either: ablation rewrites it to \'normal\' (tools/preset_vacuity_sweep.js), which is equally outside the Chaos gate. a.ability.doomGaze is the live half - it is the only damage on the card.',
     },
   },
 
@@ -1618,11 +1618,11 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Inner Power grants nothing to a unit carrying neither Fire Immunity nor Lightning Resist, so the only feature the fixture adds cannot move the number. The discriminator is the *absence* of those two flags, and candidates() enumerates only what a preset configures (tools/preset_vacuity_sweep.js:250-293).',
       'a.ability.innerPower':
-        'Keep, and the absence is the rule under test: the step\'s `when` is `innerPowerActiveForUnit` (combat_abilities.js:930), which is `!!record.fireImmunity || !!record.lightningResist` read on the record at this step\'s own rank (combat_abilities.js:337-339). With neither flag set the `apply` never runs, so the +3 melee at combat_abilities.js:932 is not written and atk 1 stays 1. innerPowerFireImmunityMeleeCoM2 is this card with `fireImmunity` added to the same ability map and pins 4.000 against this 1.000.',
+        'Keep, and the absence is the rule under test: Inner Power\'s block is gated on `(U.Fireimmunity or U.lightningresist)` on the calculated record ($005A1957, Units.RecalculateUnits.pas). With neither flag set the block never runs, so its +3 melee is not written and atk 1 stays 1. innerPowerFireImmunityMeleeCoM2 is this card with `fireImmunity` added to the same ability map and pins 4.000 against this 1.000.',
     },
   },
   innerPowerBreathNotThrownCoM2: {
-    desc: 'Exclusion the engine makes: the block\'s three secondary writes are `U.ranged`, `U.firebreath` and `U.lightningbreath`, each on its own `> 0` test, and its decode note says in as many words that it does not alter Thrown (Units.RecalculateUnits.pas:1877-1884). Fire Breath 5 → 8 while Thrown 3 stays 3, so 3 + 8 = 11.000 at 100% hit vs def 0. A grant reaching every channel, as this block made before F139, gives 6 + 8 = 14.000.',
+    desc: 'Exclusion the engine makes: the block\'s three secondary writes are `U.ranged`, `U.firebreath` and `U.lightningbreath`, each on its own `> 0` test, and its decode note says in as many words that it does not alter Thrown (Units.RecalculateUnits.pas:1877-1884). Fire Breath 5 → 8 while Thrown 3 stays 3, so 3 + 8 = 11.000 at 100% hit vs def 0. A grant reaching every channel would give 6 + 8 = 14.000.',
     version: V_COM2,
     a: { race: 'Barbarian', atk:0, modernAttacks: { thrown: { strength: 3, type: 'thrown' },
       fireBreath: { strength: 5, type: 'fire' } },
@@ -1639,7 +1639,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.innerPower':
-        'Keep, and the absence is the rule under test: the block\'s `apply` names melee, Defense, Resistance and the `rangedOrBreath` slot (combat_abilities.js:932-933), and that slot gate is `isModernSecondarySlot`, which admits the ranged, fireBreath and lightningBreath channels (combat_abilities.js:279-285) - no gaze among them. The step also declares `attackWrites`, the strength fields alone (combat_abilities.js:929), rather than the `rtbWrites` shape that carries `gaze` and `doomGaze` beside them (combat_abilities.js:657-658), so `u.doomGaze` is outside its write set and the gaze stays at 5. The card is built so nothing else the block writes can surface: base melee is 0, so the melee gate `hasMeleeAttackAt`, `runCtx.base.atk > 0` (stats.js:977, consulted at combat_abilities.js:528), refuses the +3; and B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js:103), so A\'s Defense and Resistance are never scored against. This is melee mode, so the gaze does fire - `aGaze: !isRanged && aGazeActiveP` (combat.js:296). a.ability.doomGaze is the live half.',
+        'Keep, and the absence is the rule under test: Inner Power\'s block writes melee, Defense, Resistance, ranged, Fire Breath and Lightning Breath ($005A1957, Units.RecalculateUnits.pas) - no gaze among them - so the gaze stays at 5. The card is built so nothing else the block writes can surface: base melee is 0, so the melee gate `B.attack > 0` refuses the +3; and B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js), so A\'s Defense and Resistance are never scored against. This is melee mode, so the gaze does fire. a.ability.doomGaze is the live half.',
     },
   },
 
@@ -1670,7 +1670,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Orihalcon\'s +2 does not reach a non-magical shot, so the only feature the fixture adds cannot move the number. The discriminator is the type inside a.modernAttacks.ranged, which candidates() does not enumerate - it reaches the ability maps, the seven UNIT_FIELD_DEFAULTS fields, the identity fields and the top-level combat fields (tools/preset_vacuity_sweep.js:250-293).',
       'a.armor=orihalcon':
-        'Keep, and the absence is the rule under test: the strength write is gated on `slotHasMagicalRanged(u, c)` (stats_sequence.js:1071), which is `isMagicalRangedType(u[channel.rangedTypeField])` (combat_abilities.js:221-222), and that predicate lists the five magic tokens with \'missile\' among none of them (combat_abilities.js:202-205). The step\'s other write, `u.res += 1` (stats_sequence.js:1069), cannot show on this card: B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js:103) and no phase rolls against A\'s Resistance. The armor token gates that one step: `training:armorQuality` writes it onto the record and `orihalconActive` is `u.armorMaterial === \'orihalcon\'` read there (stats.js). orihalconMagicRangedBonusCoM2 differs only in the ranged type and pins 4.000 against this 2.000.',
+        'Keep, and the absence is the rule under test: Orihalcon\'s strength write is gated on `Ismagicalranged(U.rangedtype)` ($005A0E4B, Units.RecalculateUnits.pas), and a missile is not a magical ranged type. Its other write, +1 Resistance, cannot show on this card: B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js) and no phase rolls against A\'s Resistance. orihalconMagicRangedBonusCoM2 differs only in the ranged type and pins 4.000 against this 2.000.',
     },
   },
   orihalconFocusMagicConvertedCoM2: {
@@ -1709,7 +1709,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that Reinforce Magic\'s +2 does not reach a non-magical shot, so the only feature the fixture adds cannot move the number. The discriminator is the type inside a.modernAttacks.ranged, which candidates() does not enumerate (tools/preset_vacuity_sweep.js:250-293).',
       'a.ability.reinforceMagic':
-        'Keep, and the absence is the rule under test: the strength write is gated on `slotHasMagicalRanged(u, c)` (stats_sequence.js:1114), which reads the slot\'s live ranged type through `isMagicalRangedType` (combat_abilities.js:221-222), and \'missile\' is not one of the five magic tokens that predicate lists (combat_abilities.js:202-205). The step\'s unconditional `u.res += 2` (stats_sequence.js:1112) cannot show on this card: B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js:103) and no phase rolls against A\'s Resistance. reinforceMagicMagicRangedCoM2 differs only in the ranged type and pins 4.000 against this 2.000.',
+        'Keep, and the absence is the rule under test: Reinforce Magic\'s strength write is gated on `Ismagicalranged(U.rangedtype)` ($005A1F12, Units.RecalculateUnits.pas), and a missile is not a magical ranged type. Its unconditional +2 Resistance cannot show on this card: B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js) and no phase rolls against A\'s Resistance. reinforceMagicMagicRangedCoM2 differs only in the ranged type and pins 4.000 against this 2.000.',
     },
   },
   reinforceMagicFocusConvertedCoM2: {
@@ -1790,7 +1790,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.ccDefense':
-        'Keep, and the absence is the rule under test: the claim is that a Chaos Channels conversion must not change which Tactician arm runs, so the spell is expected to move nothing. The branch reads `isHeroUnit` (combat_abilities.js:1188), which is `!!identityPredicates.isHero` (combat_abilities.js:677), handed in once as `!!identity.isHero` (stats.js:1603) and set at the input boundary from `input.unitType === \'hero\'` (stats_identity.js:134). The ccDefense control has two stat-affecting emission sites in `Calculator/`: the +3 Defense at combat_abilities.js:1068-1072, which nothing scores against because B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js:103), and the identity step whose declared `writes` are `[\'race\', \'fantastic\']` (stats_identity.js:347-350) - the token under test, and not the hero flag. So the hero arm\'s `addToSlot(u, ctx, \'melee\', 2)` (combat_abilities.js:1192) runs either way and atk 1 ends at 3. a.ability.tactician and a.unitType=hero are the live halves: without the retort no step writes the +2, and the non-hero arm writes Defense alone (combat_abilities.js:1212-1213), leaving 1.',
+        'Keep, and the absence is the rule under test: the claim is that a Chaos Channels conversion must not change which Tactician arm runs, so the spell is expected to move nothing. The Tactician block branches on `U.ishero` ($005A6135, Units.RecalculateUnits.pas), and Chaos Channels writes +3 Defense, which nothing scores against because B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js), and the race and Fantastic flag - not the hero flag. So the hero arm\'s +2 melee runs either way and atk 1 ends at 3. a.ability.tactician and a.unitType=hero are the live halves: without the retort nothing writes the +2, and the non-hero arm writes Defense alone, leaving 1.',
     },
   },
   tacticianHeroCcDefenseCoM: {
@@ -1801,7 +1801,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.ccDefense':
-        'Keep, and the absence is the rule under test: the CoM 1 arm takes the same branch test the CoM2 member of this pair does - `isHeroUnit` (combat_abilities.js:1188), `!!identityPredicates.isHero` (combat_abilities.js:677), set from `input.unitType === \'hero\'` at the input boundary (stats_identity.js:134) - and the version chooses only which secondary shape the arm writes through (`rangedTyped`, combat_abilities.js:1196). Chaos Channels cannot reach that flag: its two stat-affecting emission sites in `Calculator/` are the +3 Defense at combat_abilities.js:1068-1072, unscored here because B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js:103), and the identity step declaring `writes: [\'race\', \'fantastic\']` (stats_identity.js:347-350). So `addToSlot(u, ctx, \'melee\', 2)` (combat_abilities.js:1192) runs and atk 1 ends at 3; the arm\'s ranged half writes nothing because A\'s shared slot carries no type and no gaze, which is what `dosSharedSlotTyped` asks (combat_abilities.js:583-588). a.ability.tactician and a.unitType=hero are the live halves - the non-hero arm writes Defense alone (combat_abilities.js:1212-1213), leaving 1.',
+        'Keep, and the absence is the rule under test: the CoM 1 arm takes the same hero branch test the CoM2 member of this pair does. Chaos Channels cannot reach the hero flag: it writes +3 Defense, unscored here because B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js), and the race and Fantastic flag. So the hero arm\'s +2 melee runs and atk 1 ends at 3; the arm\'s ranged half writes nothing because A\'s shared slot carries no type and no gaze. a.ability.tactician and a.unitType=hero are the live halves - the non-hero arm writes Defense alone, leaving 1.',
     },
   },
   tacticianHeroCcDefenseWarpAttackWarlord: {
@@ -1812,7 +1812,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.ccDefense':
-        'Keep, and the absence is the rule under test: the branch test is again `isHeroUnit` (combat_abilities.js:1188), `!!identityPredicates.isHero` (combat_abilities.js:677) from `input.unitType === \'hero\'` (stats_identity.js:134), and Chaos Channels writes neither term - its two stat-affecting emission sites in `Calculator/` are the +3 Defense at combat_abilities.js:1068-1072, unscored here because B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js:103), and the identity step declaring `writes: [\'race\', \'fantastic\']` (stats_identity.js:347-350). What makes the branch visible on this card is the rescaling between the hero path\'s two halves: `b:tactician`\'s `u.atk -= 2` (combat_abilities.js:1205-1207) runs first, Warp Attack halves in region `c` (stats_sequence.js:1362), and the region-`c` grant\'s `addToSlot(u, ctx, \'melee\', 2)` (combat_abilities.js:1192) is spliced after it - the Warlord manifest order `b:tactician` (stats_manifests.js:262), `c:warpAttack` (:289), `c:tactician` (:290). That is unchanged by the conversion, so 6 stays 4. a.ability.tactician, a.ability.warpAttack and a.unitType=hero are the live halves; the non-hero arm writes Defense alone (combat_abilities.js:1212-1213) and halves 6 to 3.',
+        'Keep, and the absence is the rule under test: the branch test is again `U.ishero` ($005A6135, Units.RecalculateUnits.pas), and Chaos Channels does not write it - it writes +3 Defense, unscored here because B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js), and the race and Fantastic flag. What makes the branch visible on this card is the rescaling between the hero path\'s two halves: the early script hook\'s Tactician clawback (`UnitCalcPre.CAS!NOTTACTICIANHERO!`) takes 2 first, Warp Attack halves in the compiled magic calculation, and the compiled hero grant\'s +2 melee ($005A6135) comes after it. That is unchanged by the conversion, so 6 stays 4. a.ability.tactician, a.ability.warpAttack and a.unitType=hero are the live halves; the non-hero arm writes Defense alone and halves 6 to 3.',
     },
   },
   tacticianHeroRangedCoM2: {
@@ -1834,9 +1834,9 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that the hero package\'s +2 does not reach a Thrown channel, so neither feature the fixture adds can move the number. The discriminator is the thrown entry in a.modernAttacks, which candidates() does not enumerate (tools/preset_vacuity_sweep.js:250-293).',
       'a.ability.tactician':
-        'Keep, and the absence is the rule under test: the hero arm\'s secondary write is `addToSlot(u, ctx, \'ranged\', 2, strength => strength > 0)` (combat_abilities.js:1198), and the `ranged` gate is `isLiveSlot(u, channel) && u[channel.rangedTypeField] !== \'none\'` (combat_abilities.js:555). The thrown channel\'s ranged-type field is `rangedTypeThrown` (steps.js:805), and a `type: \'thrown\'` attack leaves it at \'none\' because the token is a THROWN_TYPES member and lands in the thrown-type field instead (stats.js:1154-1155), so the gate refuses and Thrown 1 stays 1. The arm\'s other writes cannot show either: the melee +2 is refused by `hasMeleeAttackAt`, `runCtx.base.atk > 0` (stats.js:977, consulted at combat_abilities.js:528) with base melee 0, and A\'s Defense and Resistance are never scored against because B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js:103).',
+        'Keep, and the absence is the rule under test: the hero arm\'s secondary write is `if U.ranged > 0 then Inc(U.ranged, 2)` ($005A6135, Units.RecalculateUnits.pas), and a thrown attack is `U.thrown`, not `U.ranged`, so Thrown 1 stays 1. The arm\'s other writes cannot show either: the melee +2 is refused by `B.attack > 0` with base melee 0, and A\'s Defense and Resistance are never scored against because B carries no attack (`atk` defaults to 0, UNIT_DEFAULTS, data.js).',
       'a.unitType=hero':
-        'Keep, and the absence is the rule under test: the hero flag is what selects the arm whose exclusion is being measured (`isHeroUnit`, combat_abilities.js:1188, from `input.unitType === \'hero\'`, stats_identity.js:134), so it has to stand on the card for the +2 to be attempted at all - but ablating it only substitutes the non-hero arm, whose single write is `u.def += 1` (combat_abilities.js:1213), and nothing scores against A\'s Defense here. Either arm leaves Thrown at 1.',
+        'Keep, and the absence is the rule under test: the hero flag is what selects the arm whose exclusion is being measured (`U.ishero`, $005A6135), so it has to stand on the card for the +2 to be attempted at all - but ablating it only substitutes the non-hero arm, whose single write is +1 Defense, and nothing scores against A\'s Defense here. Either arm leaves Thrown at 1.',
     },
   },
   tacticianHeroDefenseCoM2: {
@@ -1861,7 +1861,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.unitType=hero':
-        'Keep, and the absence is the rule under test: Warlord reaches its flat +1 by subtracting from the compiled hero grant rather than replacing it, so the hero path is `u.def += 2` in region `c` (combat_abilities.js:1192) with `u.def -= 1` in region `b` (combat_abilities.js:1205-1207), while the non-hero path is the single `u.def += 1` (combat_abilities.js:1213). The two nets agree, which is what this version\'s Tactician tooltip states in as many words (enchantments.js:62), so hero-ness cannot move the number here. What the 4.000 does pin is that net: drop the clawback and the hero stands at Defense 2, blocking 2 of the 5 hits for 3.000. tacticianHeroDefenseCoM2 is this card with only `version` changed and pins exactly that 3.000, where the hero grant stands unreduced. b.ability.tactician is the live half.',
+        'Keep, and the absence is the rule under test: Warlord reaches its flat +1 by subtracting from the compiled hero grant rather than replacing it, so the hero path is the compiled +2 Defense ($005A6135) with the early script hook\'s -1 (`UnitCalcPre.CAS!NOTTACTICIANHERO!`), while the non-hero path is the single compiled +1. The two nets agree, which is what this version\'s Tactician tooltip states in as many words (enchantments.js), so hero-ness cannot move the number here. What the 4.000 does pin is that net: drop the clawback and the hero stands at Defense 2, blocking 2 of the 5 hits for 3.000. tacticianHeroDefenseCoM2 is this card with only `version` changed and pins exactly that 3.000, where the hero grant stands unreduced. b.ability.tactician is the live half.',
     },
   },
   tacticianTeleportingFirstStrikeWarlord: {
@@ -1879,7 +1879,7 @@ definePresets({
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.firstStrike':
-        'Keep, and the absence is the rule under test: the exchange takes the First Strike path only on `!isRanged && hasAbil(a.abilities, \'firstStrike\') && !hasAbil(b.abilities, \'negateFirstStrike\')` (combat.js:85-87, branch at :889), so a negated First Strike and an absent one make that term false the same way and ablating A\'s flag cannot move anything - that equivalence is the claim. The 5.000 to A is what witnesses it: A\'s 10 at 100% takes B\'s whole 9-point pool, so on the First Strike path B is gone before the counter and dmgToA is 0. Both of B\'s features are live halves: `d:tactician:strikeFlags` does not fire without the retort and reaches `negateFirstStrike` here only through `hasNonCorporealEffect` (stats_sequence.js), whose first term is `nonCorporeal` (combat_special_attacks.js:610-613).',
+        'Keep, and the absence is the rule under test: the melee exchange takes the First Strike path only when the defender lacks Negate First Strike, so a negated First Strike and an absent one make that term false the same way and ablating A\'s flag cannot move anything - that equivalence is the claim. The 5.000 to A is what witnesses it: A\'s 10 at 100% takes B\'s whole 9-point pool, so on the First Strike path B is gone before the counter and dmgToA is 0. Both of B\'s features are live halves: the Tactician block (UnitCalc.CAS!TACTICIANEFFECT!) does not run without the retort and reaches `ANegateFirstStrike` here only through its `ANoncorporeal` test.',
     },
   },
   tacticianWraithFormNegateFirstStrikeWarlord: {
@@ -1890,7 +1890,7 @@ definePresets({
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.firstStrike':
-        'Keep, and the absence is the rule under test: `hasFirstStrike` is `!isRanged && hasAbil(a.abilities, \'firstStrike\') && !hasAbil(b.abilities, \'negateFirstStrike\')` (combat.js:85-87, branch at :889), so the negation and an absent flag close the same term and A\'s First Strike is expected to move nothing - that is the claim. The 5.000 to A carries it: A\'s 12 at 100% empties B\'s 1-point pool, so on the First Strike path the counter never happens and dmgToA is 0. This member pins the second term of `hasNonCorporealEffect`, `wraithForm` (combat_special_attacks.js:610-613), read by `d:tactician:strikeFlags` (stats_sequence.js) under its retort gate; b.ability.tactician and b.ability.wraithForm are the live halves.',
+        'Keep, and the absence is the rule under test: the melee exchange takes the First Strike path only when the defender lacks Negate First Strike, so the negation and an absent flag close the same term and A\'s First Strike is expected to move nothing - that is the claim. The 5.000 to A carries it: A\'s 12 at 100% empties B\'s 1-point pool, so on the First Strike path the counter never happens and dmgToA is 0. This member pins Wraith Form, which makes the unit Non-Corporeal for the Tactician block\'s `ANoncorporeal` test (UnitCalc.CAS!TACTICIANEFFECT!) under its retort gate; b.ability.tactician and b.ability.wraithForm are the live halves.',
     },
   },
   tacticianRulerNegateFirstStrikeWarlord: {
@@ -1901,13 +1901,13 @@ definePresets({
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.firstStrike':
-        'Keep, and the absence is the rule under test: `hasFirstStrike` is `!isRanged && hasAbil(a.abilities, \'firstStrike\') && !hasAbil(b.abilities, \'negateFirstStrike\')` (combat.js:85-87, branch at :889), so the negation makes that term false exactly as an absent flag would and ablating A\'s First Strike cannot move the number - the claim itself. The 5.000 to A witnesses it: A\'s 12 at 100% empties B\'s 1-point pool, so on the First Strike path there is no counter and dmgToA is 0. This member pins the third term of `hasNonCorporealEffect`, `rulerOfUnderworldActiveForUnit` (combat_special_attacks.js:613), which carries a version gate of its own (:537-539) beside the ability test; b.ability.tactician is the live half at the retort gate `d:tactician:strikeFlags` makes (stats_sequence.js).',
+        'Keep, and the absence is the rule under test: the melee exchange takes the First Strike path only when the defender lacks Negate First Strike, so the negation makes that term false exactly as an absent flag would and ablating A\'s First Strike cannot move the number - the claim itself. The 5.000 to A witnesses it: A\'s 12 at 100% empties B\'s 1-point pool, so on the First Strike path there is no counter and dmgToA is 0. This member pins Ruler of the Underworld, which makes the unit Non-Corporeal for the Tactician block\'s `ANoncorporeal` test; b.ability.tactician is the live half at the block\'s retort gate (UnitCalc.CAS!TACTICIANEFFECT!).',
     },
   },
 
   // F350. Tactician's strike-flag writes (`UnitCalc.CAS!TACTICIANEFFECT!`) against the two later
   // clears in the same file, Blaze of Glory's First Strike and Hierophany's Negate First Strike and
-  // Teleporting. While Tactician ran after the chain the three cards measured dmgToA 5, 0 and 5.
+  // Teleporting. Tactician run after both clears would give the three cards dmgToA 5, 0 and 5.
   tacticianTeleportingFirstStrikeSurvivesHierophanyWarlord: {
     desc: 'Tactician grants First Strike to a Teleporting unit (UnitCalc.CAS!TACTICIANEFFECT!+13 "IF (GETSTAT(U,ATeleporting,0)>0)") before Hierophany clears Teleporting (UnitCalc.CAS!NOEPIPHANY!-2 "SETSTAT(U,ATeleporting,0,0)"); Hierophany does not clear First Strike, so A (Planewalking) keeps it and kills B (10 at 100% vs def 0, 10 HP) before the counter → dmgToA 0. Tactician reading the stripped Teleporting would leave a simultaneous exchange → dmgToA 5.',
     version: V_WARLORD,
@@ -1974,7 +1974,7 @@ definePresets({
     expected: { dmgToA: 5.000, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.firstStrike':
-        'Keep, and the absence is the rule under test: `hasFirstStrike` is `!isRanged && hasAbil(a.abilities, \'firstStrike\') && !hasAbil(b.abilities, \'negateFirstStrike\')` (combat.js:85-87, branch at :889), so A\'s flag and its negation cancel to the same path and the ablation is expected to be inert. The claim rides on dmgToA, not dmgToB: the doubled terrain bonus puts B at Defense 2 (`u.def += 1 * mult` with `mult` 2 under the retort, combat_abilities.js:1223, 1226), which still leaves A\'s 20 enough to take the whole 10-point pool, so dmgToB is at the pool either way while the 5.000 to A is what a lost negation would drop to 0. This member pins the favoredTerrain arm, which grants both flags together (`d:tactician:strikeFlags`, stats_sequence.js) rather than going through `hasNonCorporealEffect`; b.ability.favoredTerrain and b.ability.tactician are the live halves, the retort being the function\'s own guard (combat_effects.js:132).',
+        'Keep, and the absence is the rule under test: the melee exchange takes the First Strike path only when the defender lacks Negate First Strike, so A\'s flag and its negation cancel to the same path and the ablation is expected to be inert. The claim rides on dmgToA, not dmgToB: the doubled terrain bonus puts B at Defense 2 (the Tactician arm\'s +2 Defense in place of +1, UnitCalc.CAS!TACTICIANEFFECT!), which still leaves A\'s 20 enough to take the whole 10-point pool, so dmgToB is at the pool either way while the 5.000 to A is what a lost negation would drop to 0. This member pins the favored-terrain arm, which grants both flags together (UnitCalc.CAS!TACTICIANEFFECT!) rather than going through the Non-Corporeal test; b.ability.favoredTerrain and b.ability.tactician are the live halves, the retort being the block\'s own guard.',
     },
   },
 
@@ -2067,7 +2067,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   fortificationRestoresRustedLargeShieldWarlord: {
-    desc: 'Rust clears the flag with `SETSTAT(U,ALargeShield,0,0)` at `UnitCalc.CAS!NOTCITY!+16 "SETSTAT(U,ALargeShield,0,0);"` and Fortification reads it 576 lines later at `UnitCalc.CAS!NOHILLFORT!+7 "IF (GETSTAT(U,ALargeShield,0)>0) THEN { SETSTAT(U,AMissileImmunity,0,1); } ELSE { SETSTAT(U,ALargeShield,0,1); }"`, so the shielded unit ends the block with plain Large Shield rather than Missile Immunity: missile 12 vs def 2+3 blocked at 100% is 7. With the clear taken after the chain instead, Fortification saw the innate shield, granted Missile Immunity, and the strip then removed the shield too, for 0 (F200).',
+    desc: 'Rust clears the flag with `SETSTAT(U,ALargeShield,0,0)` at `UnitCalc.CAS!NOTCITY!+16 "SETSTAT(U,ALargeShield,0,0);"` and Fortification reads it 576 lines later at `UnitCalc.CAS!NOHILLFORT!+7 "IF (GETSTAT(U,ALargeShield,0)>0) THEN { SETSTAT(U,AMissileImmunity,0,1); } ELSE { SETSTAT(U,ALargeShield,0,1); }"`, so the shielded unit ends the block with plain Large Shield rather than Missile Immunity: missile 12 vs def 2+3 blocked at 100% is 7. With the clear taken after Fortification instead, Fortification would see the innate shield and grant Missile Immunity, and the strip would then remove the shield too, for 0 (F200).',
     version: V_WARLORD,
     a: { race: 'Barbarian', modernAttacks: { ranged: { strength:12, type:'missile' } }, hitRanged:70, hitThrown:70, hitBreath:70, hp: 10 },
     b: { race: 'Barbarian', def: 2, toBlkMod: 70, hp: 20,
@@ -2076,7 +2076,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.largeShield':
-        'Keep, and the absence is the rule under test: `d:rust` clears the flag with `u.largeShield = false` (stats.js:1622) and `d:fortification` reads what stands there - `if (u.largeShield) u.missileImmunity = true; else u.largeShield = true;` (stats_sequence.js:1566-1567) - with the Warlord manifest putting `d:rust` (stats_manifests.js:294) ahead of `d:fortification` (:295). So the innate shield is already gone at the read, and the card with it and the card without it both end holding plain Large Shield, worth +3 effective Defense against the shot (combat_effects.js:434-436): 12 - (2+3) = 7. The shield still has to stand on the card, because it is the thing the two orderings disagree about - answer Fortification from before the clear and the innate shield selects the Missile Immunity arm instead, for 0. fortificationLargeShieldUpgradeWarlord is this card without `rust` and pins that 0. b.ability.rust is the live half.',
+        'Keep, and the absence is the rule under test: the Rust block clears the flag (UnitCalc.CAS!NOTCITY!+16 "SETSTAT(U,ALargeShield,0,0);") and the later Fortification block reads what stands there - Large Shield becomes Missile Immunity, otherwise the unit gains Large Shield (`UnitCalc.CAS`, the block ending at UnitCalc.CAS!NOFORTIFICATION!). So the innate shield is already gone at the read, and the card with it and the card without it both end holding plain Large Shield, worth +3 effective Defense against the shot (combat_effects.js): 12 - (2+3) = 7. The shield still has to stand on the card, because it is the thing the two orderings disagree about - answer Fortification from before the clear and the innate shield selects the Missile Immunity arm instead, for 0. fortificationLargeShieldUpgradeWarlord is this card without `rust` and pins that 0. b.ability.rust is the live half.',
     },
   },
   regenerationDamageAtClickMoM131: {

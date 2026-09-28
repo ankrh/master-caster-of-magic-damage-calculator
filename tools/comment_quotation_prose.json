@@ -12,10 +12,6 @@
     "quote": "Effective Resistance Resist Magic"
   },
   {
-    "file": "combat_effects.js",
-    "quote": "Immunities skip rolls"
-  },
-  {
     "file": "combat_state.js",
     "quote": "this value is certain"
   },

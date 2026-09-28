@@ -1,6 +1,9 @@
 """
 Generate a human-readable Markdown overview of unit stats.
 Shows CoM2 stats. Where a stat differs from the MoM equivalent, annotates as `MoM → CoM2`.
+
+Run from `Unit rosters/`: it reads the two roster JSONs there and writes
+`MoM CoM2 unit comparison.md` beside them. The repository does not keep that output.
 """
 import json
 

@@ -5,8 +5,8 @@
 // The two engine families classify a projectile differently, so their rosters speak different
 // vocabularies and this map covers both. The DOS engines carry a real realm table —
 // `Battle_Unit_Attack_Magic_Realm`, 21 entries, 131:0x9A7A9 — so their records keep
-// `Magic(C)`/`Magic(N)`/`Magic(S)`. `Caster.exe` attaches no realm to a projectile at all
-// (`SPEC.md`, *Deliberate deviations*), so the modern rosters carry one magical token,
+// `Magic(C)`/`Magic(N)`/`Magic(S)`. `Caster.exe` attaches no realm to a projectile at all,
+// so the modern rosters carry one magical token,
 // `Magic`, plus `Magic-lightning` for id 30, the lightning-bolt projectile.
 const RANGED_TYPE_NORMALIZE = {
   'Missile': 'missile', 'Boulder': 'boulder',
@@ -34,7 +34,7 @@ const DOS_SLOT_ATTACK_TYPES = ['none', ...DOS_RANGED_TYPES, ...THROWN_TYPES, ...
 
 // --- Definition layout helpers ---
 // ABILITY_DEFS (abilities.js) and ENCHANTMENT_DEFS (enchantments.js) are authored through
-// these; see Calculator/CLAUDE.md for the column order each one has to produce.
+// these.
 function twoColumnMajor(items) {
   const leftColumnLength = Math.ceil(items.length / 2);
   const leftColumn = items.slice(0, leftColumnLength);
@@ -106,7 +106,7 @@ const UNIT_NAME_ALIASES = {
 // may state one: `statedBaseRace` halts on it (F308), and since F320 `createUnitIdentity`
 // (`card_state.js`) applies that same rule, so no layer below the card produces the retired
 // value either. Barbarian is the substitute because it is inert: DOS byte 0, outside every
-// `baseUnitRace ===` name gate and every realm-name equality, and below every realm-byte
+// race-name gate and every realm-name equality, and below every realm-byte
 // threshold including `mom_1.31`'s 14. This is the one home for that
 // choice — the retired-value migration in `ui_state.js`, the card defaults in `ui_units.js` and
 // the ablation defaults in `tools/preset_vacuity_sweep.js` all read it.

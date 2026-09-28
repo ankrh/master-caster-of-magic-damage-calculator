@@ -462,8 +462,8 @@ function collectFullState() {
 // matching `<option>` clears the selection instead of failing, so the page came back with a
 // blank control the user never chose and re-persisted the blank on the next save; readers keyed
 // on the control carried on with it — `modernCardAttacks` (`ui_units.js`) asks the ranged select
-// whether the Ranged record exists at all. Halting is the contract (`SPEC.md`, *Out-of-range
-// values stop the run*), and `tryApplyState` already turns a throw here into clean defaults, a
+// whether the Ranged record exists at all. Halting is the contract (CLAUDE.md,
+// *Architecture*: fail loud on out-of-range values), and `tryApplyState` already turns a throw here into clean defaults, a
 // console report and discarding the offending blob. F93 retired four projectile tokens and any
 // later option removal makes more, so the check is general rather than a list of them: a build
 // that wants a retired value carried forward states the migration, as `RENAMED_GAME_VERSIONS`
@@ -854,7 +854,7 @@ function applyState(blob) {
     throw new TypeError('Unsupported page-state version');
   }
   // A saved id this build neither offers nor renames halts, for the same reason an unofferable
-  // control value does (`SPEC.md`, *Out-of-range values stop the run*) and more so: the version
+  // control value does (CLAUDE.md, *Architecture*: fail loud on out-of-range values) and more so: the version
   // selects which default set the blob's diff expands against, so substituting one reinterprets
   // every other id in the state under a rule set the user never chose. Carrying an id forward is
   // `RENAMED_GAME_VERSIONS`' job. A blob that names no version at all is a different case — a

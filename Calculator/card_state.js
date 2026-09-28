@@ -288,12 +288,9 @@ function customCardIdentity(values, version, source) {
 // `customCardIdentity` applies is this file's rule, and applying it here is what makes a fixture
 // resolve without controls exactly as the control path resolves it.
 //
-// The fixture's display name travels with the identity. On the DOM path it did not: `applyPreset`
-// wrote it onto `unitIdentity[prefix]` in a separate pass after `setUnit`, so the *end* state
-// carried it and the translation did not. Producing it here is what lets F260.6 use this function
-// as the whole preset identity rather than merging the name beside it — a second assembly rule
-// (GPT review of F260.5). Inert on the DOM path: `setIdentityControls` and
-// `populateSpecialUnitOptions` read no `name`.
+// The fixture's display name travels with the identity, so this function is the whole preset
+// identity rather than one half merged with the name beside it. Inert on the DOM path:
+// `setIdentityControls` and `populateSpecialUnitOptions` read no `name`.
 function presetIdentity(fixture, version, source) {
   const stated = fixture || {};
   const named = block => (typeof block.name === 'string' && block.name)
@@ -436,7 +433,7 @@ function predefinedUnitRtb(unit) {
 // The roster writes `ranged_type` in the display spelling `RANGED_TYPE_NORMALIZE` keys, and
 // `thrown_breath_type` already in the calculator's own lowercase token. A third spelling is a
 // projectile class the card has no field for, and passing it through unrecognized is how it
-// would reach the resolver looking derived (`SPEC.md`, *Out-of-range values stop the run*).
+// would reach the resolver looking derived (CLAUDE.md, *Architecture*: fail loud on out-of-range values).
 function predefinedUnitRtbType(unit) {
   const rawRtb = (unit.ranged_type && unit.ranged_type !== 'none') ? unit.ranged_type
     : (unit.thrown_breath_type && unit.thrown_breath_type !== 'none') ? unit.thrown_breath_type
@@ -510,7 +507,7 @@ function parseAbilitiesFromUnit(unit) {
 }
 
 // Two different questions used to share one `false`. A key this build does not define is out of
-// range and halts (`SPEC.md`, *Out-of-range values stop the run*): it can only come from a state
+// range and halts (CLAUDE.md, *Architecture*: fail loud on out-of-range values): it can only come from a state
 // blob, share link or fixture written against a vocabulary this build has since changed, and
 // answering `none` restores a unit whose special template the caller did state. That check and
 // the vocabulary it reads are `specialUnitDef` and `SPECIAL_UNIT_DEFS` (above), so
@@ -968,7 +965,7 @@ function cardStateLoadoutLocks(identity, spiritLinkOn, version) {
 
 // Does this derived record carry a conventional ranged attack? One question with four askers —
 // the ranged-mode control, the ranged matrix's attacker filter, the guard at resolution
-// (`SPEC.md`, UI contract) and `assertPresetRangedMode` below — so it is derived once, here. It
+// and `assertPresetRangedMode` below — so it is derived once, here. It
 // moved out of `ui_card.js` for the fourth asker: the preset applier is `data-scope="core"` and
 // may not reach a page symbol.
 //
@@ -987,7 +984,7 @@ function hasConventionalRangedAttack(stats) {
 // melee/shared To Hit pair against the modern record's four named channels and its common
 // `hitchance` with four channel modifiers — and naming the other family's field wrote a hidden
 // control nothing reads. That silent no-op is what let the modern To-Hit projection gap survive
-// unnoticed, so it halts the run instead (`SPEC.md`, *Out-of-range values stop the run*).
+// unnoticed, so it halts the run instead (CLAUDE.md, *Architecture*: fail loud on out-of-range values).
 //
 // The attack channels joined this reject in F127. A modern fixture used to be allowed to state
 // one channel through the DOS pair, which `applyPreset` projected onto the card; what that also
@@ -1151,8 +1148,8 @@ function applyPresetEnchantmentOverlay(abilities, values, source) {
 // than assumed, and by a comparison that contrasts exactly those two cards:
 // `node tools/preset_checks.js --compare-base` walks the corpus from this card and then from the
 // page's own (Hell Hounds and War Bears), and reports any fixture whose two damage averages
-// differ. 0 of 1,161 do. (`tests/preset-equivalence-gate-f260.8.spec.js` test 2 does *not* settle
-// this: it hands the page's card to both of its walks and varies the chaining instead.)
+// differ. 0 of 1,161 do. (`tests/preset-equivalence-gate.spec.js`'s chaining test does *not*
+// settle this: it hands the page's card to both of its walks and varies the chaining instead.)
 //
 // A preset restates every field of both cards except four, so this is the whole surface on which
 // `options.base` can change the answer:
@@ -1170,7 +1167,7 @@ function applyPresetEnchantmentOverlay(abilities, values, source) {
 // Everything else — every stat, every ability row, both special blocks, the identity, `cityPosition`,
 // `dmg`, `generic` and all of `globals` — is written unconditionally by the sequence below.
 //
-// Measured, those four differ on **no** shipped fixture: `tests/preset-applier-f260.6.spec.js`
+// Measured, those four differ on **no** shipped fixture: `tests/preset-equivalence-gate.spec.js`
 // compares the page's finished card against this applier's for the whole corpus, base included,
 // with no exemption for them. They are named here as the surface a caller's `base` can reach, not
 // as a known disagreement.
@@ -1211,10 +1208,9 @@ function presetDefaultCardState(prefix, version) {
   };
 }
 
-// One side's card state as the fixture's own stat block states it — the state half of `setUnit`
-// (`ui_state.js`), in the order `setUnit` writes it. The card's number inputs hold strings, so
-// every scalar is stringified: writing this state to the controls and reading it back is then a
-// fixpoint.
+// One side's card state as the fixture's own stat block states it. The card's number inputs hold
+// strings, so every scalar is stringified: writing this state to the controls and reading it back
+// is then a fixpoint.
 function presetCustomCardState(state, name, prefix, fixture, version) {
   const source = `Preset '${name}' side ${prefix}`;
   assertFixtureMatchesVersionRecord(name, prefix, fixture, version);

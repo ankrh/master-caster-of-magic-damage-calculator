@@ -10,7 +10,7 @@ from pathlib import Path
 # Every RangedType string the three shipped Tweaker exports contain. A blank column is the
 # record stating no shared special value; anything else this function does not recognize is a
 # projectile class the calculator has never been checked against, and guessing one silently
-# produces wrong damage -- `Calculator/SPEC.md`, *Out-of-range values stop the run*.
+# produces wrong damage -- CLAUDE.md, *Architecture*: fail loud on out-of-range values.
 def parse_ranged_type(ranged_type_str: str) -> dict:
     """Parse the DOS shared ranged/throw/breath/gaze type, or raise."""
     result = {}
@@ -254,7 +254,7 @@ def parse_int(val, default=0, column=''):
     A blank cell is the export's way of writing the field's zero -- 105 of the 198 MoM rows
     leave `Ra` blank -- so `default` is transcription of that convention. A cell holding
     something that is not a number is not: substituting a plausible stat there ships a unit
-    whose numbers no source produced (`Calculator/SPEC.md`, *Out-of-range values stop the run*).
+    whose numbers no source produced (CLAUDE.md, *Architecture*: fail loud on out-of-range values).
     """
     if not val or not val.strip():
         return default
@@ -494,8 +494,7 @@ def main():
         # template id, an identity field that did not survive, an unrecognized RangedType and
         # a non-numeric stat cell; swallowing those into a printed line and continuing would
         # write a roster past the very checks that exist to stop it, and leave the previous
-        # file in place looking generated (`Calculator/SPEC.md`, *Out-of-range values stop the
-        # run*).
+        # file in place looking generated (CLAUDE.md, *Architecture*: fail loud on out-of-range values).
         units, unmatched = process_unit_file(input_file)
 
         output_file = Path(get_output_filename(input_file))

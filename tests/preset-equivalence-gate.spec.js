@@ -4,7 +4,7 @@
 const { test, expect } = require('@playwright/test');
 const { expectNoConsoleErrors, openCalculator } = require('./helpers');
 
-// --- from preset-equivalence-gate-f260.8.spec.js ---
+// --- Card states: Node against the page ---
 const {
   FIELD_WALK_SOURCE, syntheticFixtures,
   presetDerivationInputs, censusUnvariedFields, UNSTATEABLE_FIELDS, loadPresetContext,
@@ -98,8 +98,7 @@ const pageWriteWalk = ({ names, states, walkSource }) => {
   return out;
 };
 
-// Every differing field of every differing preset, in the reporting style
-// `tools/derivation_equivalence_diff.js` uses: the case, then the exact field path with both
+// Every differing field of every differing preset: the case, then the exact field path with both
 // values, so a divergence names the stat rather than the file.
 function diffCases(expected, actual) {
   const differing = [];
@@ -187,9 +186,8 @@ async function runGate(page, { fixtures, names, viaWriter }) {
 }
 
 // The numeric half, over the whole corpus and in the browser. `tools/preset_checks.js` makes the
-// same comparison headlessly and `tests/presets.spec.js` makes it over a sample; this is the only
-// place the *shipped page's* own number is compared to the fixture's expectation for all 1,161, and
-// it is what the F260.10 authority transfer rests on. Tolerance and rounding are `runTests`'.
+// same comparison headlessly; this is the only place the *shipped page's* own number is compared
+// to the fixture's expectation for the whole corpus. Tolerance and rounding are `runTests`'.
 //
 // Two moments per side since F268.3, both read off the same `.avg` element: its text is the mean
 // and its `data-sd` is the standard deviation, so a panel cannot contribute one moment from this
@@ -399,7 +397,7 @@ test('no card-state or globals field is compared at one single value', () => {
   }
 });
 
-// --- from presets.spec.js ---
+// --- The control-path sample ---
 const { controlPathSample } = require('../tools/preset_control_path_sample');
 
 test('the control-path sample holds through the real controls', async ({ page }) => {

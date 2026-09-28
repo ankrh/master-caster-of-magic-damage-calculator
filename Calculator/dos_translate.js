@@ -15,7 +15,7 @@
 //   - card a's unit is `_UNITS[0]`, owned by player 0, and card b's is `_UNITS[1]`, owned by
 //     player 1. The indices mean nothing: an engine read that treats player 0 (or `g_BD8C`, which
 //     is 0, its only stored value; F399, *Extraction*) specially is decided case by case
-//     (CLAUDE.md, *Rulings*; TASKS F444). Card a's unit makes the click, as the tactical attacker.
+//     (CLAUDE.md, *Rulings*). Card a's unit makes the click, as the tactical attacker.
 //     The strategic sides are the globals' Strategic defender: `_combat_attacker_player` and
 //     `_combat_defender_player` are the players of its other side and of it. The combat
 //     routine's list is the strategic attacker's unit, and the loader finds the strategic

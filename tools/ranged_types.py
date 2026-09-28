@@ -24,7 +24,7 @@ both and is deliberately absent here.
 
 Nothing in this module falls back. An id the shipped table does not define is a roster or
 mod the calculator has never been checked against, and guessing a class for it silently
-produces wrong damage -- see `SPEC.md`, *Out-of-range values stop the run*.
+produces wrong damage -- see CLAUDE.md, *Architecture*: fail loud on out-of-range values.
 """
 
 # Ids 10-14 carry no flag; 20-22 are IsMissile; 30-38 and 40 are IsMagic.

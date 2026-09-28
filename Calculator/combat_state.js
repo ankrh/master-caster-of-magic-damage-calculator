@@ -19,7 +19,8 @@
 // the resulting damage into the appropriate dimension. Per-phase 1D damage marginals
 // are accumulated for the breakdown UI.
 //
-// In FS+Haste configurations, a single 'firstStrikeBlock' phase replaces phases 5-8b.
+// In First Strike configurations, a first-strike block (`applyFsBlockHaste` or
+// `applyFsBlockNoHaste`, below) replaces the melee and counterattack phases.
 // The DOS engines retain their shared fear sample; modern Caster ApplyAttack calls
 // sample Cause Fear independently for First Strike and the Haste strike.
 

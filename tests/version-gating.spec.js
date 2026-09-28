@@ -190,11 +190,9 @@ test('the matrix reader gates on exceptVersions, not the subgroup alone (F261)',
     ['mislead', 'liability'],
   ];
 
-  // The breadth the retired `KNOWN_GATE_DIVERGENCES` worklist had, restated as behaviour rather
-  // than as a list (GPT review of F261, P3). Six named pairs witness the six that were wrong; this
-  // witnesses every enchantment def in every version, in both directions — a def the matrix hides
-  // while the card offers it is as much a failure as the reverse — and it is what makes a *seventh*
-  // def acquiring an `exceptVersions` need no edit here. Each def is enabled alone, so a twin
+  // The pairs above witness the renamed twins; this loop witnesses every enchantment def in every
+  // version, in both directions — a def the matrix hides while the card offers it is as much a
+  // failure as the reverse — and it is what makes a *further* def acquiring an `exceptVersions` need no edit here. Each def is enabled alone, so a twin
   // cannot mask it through their shared `calcKey`.
   for (const version of VERSIONS) {
     await setValue(page, 'gameVersion', version);

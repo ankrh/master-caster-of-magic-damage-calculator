@@ -7,10 +7,8 @@
 // `tools/preset_checks.js` by F268.3 because a second consumer arrived — the generator that writes
 // the standard deviations into the fixture files (`tools/generate_preset_stdev.js`) — and a
 // generator with its own copy of the translation would write values the checker never computes.
-// The prohibition F260 satisfied by construction ("never reconstruct the applyPreset ->
-// readUnitStats -> resolveCombat path in Node") is satisfied the same way here and for the same
-// reason: `presetToCardState` and `cardStateToDerivationInput` are shipped sources, not a
-// reconstruction, and this module only calls them.
+// It never reconstructs the page's preset path in Node: `presetToCardState`, `portResolveCards`
+// and `resolveCombat` are shipped sources, not a reconstruction, and this module only calls them.
 
 const {
   loadPresetSourcesIntoRealm,

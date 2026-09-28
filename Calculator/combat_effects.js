@@ -312,7 +312,7 @@ function effectiveDefense(target, version, attack, trace = null) {
 // `EFFECTIVE_RESISTANCE_STEPS`.
 //
 // The `USA_IMMUNITY_MAGIC` and `UE_RIGHTEOUSNESS` +30 writes are steps here, not consumer-side
-// bonuses. Magic Immunity is *also* a skip (SPEC.md, "Immunities skip rolls"), but only at the
+// bonuses. Magic Immunity is *also* a skip, but only at the
 // consuming sites that jump past the whole touch/gaze group; Cause Fear reaches the roll and
 // takes the bonus, and Righteousness is never a skip in any build. Keeping either write at a
 // consumer left it out of the value that consumer hands on, and `Combat_Resistance_Check`
@@ -761,7 +761,7 @@ const DOS_DEFENSE_WRITES = {
   // PROVENANCE[dosEffectiveDefense:base]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:26:23dc90c22f1178554f615524
   base: attackSpecificStep('dosEffectiveDefense:base', ['effectiveDefense', 'defenseSpecial'],
     (u, ctx) => {
-      // F311: the record already carries Vertigo's `defense--` from `c:vertigo`, so the
+      // F311: the record already carries Vertigo's `defense--` from the recalculation, so the
       // seed is the finished Defense and nothing is subtracted here. The floor stays:
       // it is the engine's own terminal clamp, not a term of this step.
       u.effectiveDefense = Math.max(0, u.def);

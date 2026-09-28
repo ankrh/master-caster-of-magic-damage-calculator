@@ -99,11 +99,10 @@ function loadCalculatorContext() {
 }
 
 // The preset fixtures are data-scope="page" because the page is their only consumer, but they are
-// plain data and need no DOM, so the core context can load them. Selected by the names
-// Calculator/CLAUDE.md, *Presets* already fixes — the `presets*.js` parts and `test_tree.js` — so a
-// new part file added to the manifest is picked up without a second list. This exposes PRESETS and
-// TEST_TREE both for key-level checks and, since F260.9, for evaluating a fixture headlessly
-// (`tools/preset_checks.js`); the browser's runTests() is no longer the only way to run one. What
+// plain data and need no DOM, so the core context can load them. Selected by name — the
+// `presets*.js` parts and `test_tree.js` — so a new part file added to the manifest is picked up
+// without a second list. This exposes PRESETS and TEST_TREE both for key-level checks and for
+// evaluating a fixture headlessly (`tools/preset_checks.js`). What
 // each runner's result is taken to prove is `TESTS.md`'s to state, not this loader's.
 const FIXTURE_SOURCE = /^Calculator\/(presets[^/]*|test_tree)\.js$/;
 

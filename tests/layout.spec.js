@@ -3,7 +3,7 @@
 const { test, expect } = require('@playwright/test');
 const { expectNoConsoleErrors, gameVersions, openCalculator, setValue, warmDefaultStateCache } = require('./helpers');
 
-// --- from layout-invariants.spec.js ---
+// --- Layout invariants ---
 const VERSIONS = gameVersions();
 const REALM_RANK = { '': 0, arcane: 1, life: 2, death: 3, chaos: 4, nature: 5, sorcery: 6 };
 
@@ -37,7 +37,7 @@ for (const version of VERSIONS) {
   });
 }
 
-// --- from mobile-layout.spec.js ---
+// --- Mobile layout ---
 async function childBoxes(page) {
   return page.evaluate(() => {
     // results-area has no id — grab it as the middle flex child.
@@ -90,7 +90,7 @@ test('main calculator is responsive across viewport widths', async ({ page }) =>
   expectNoConsoleErrors(errors);
 });
 
-// --- from touch-tooltips.spec.js ---
+// --- Touch tooltips ---
 
 test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 

@@ -49,7 +49,7 @@ function subgroupAllowedForVersion(subgroup, version) {
   // The unrestricted labels, named rather than defaulted: a subgroup that is only the `_`
   // marker, and the two headings that mean "every version". A misspelt restriction would
   // otherwise resolve to "allowed everywhere" and show a control in versions whose engine has
-  // no such effect (`SPEC.md`, *Out-of-range values stop the run*).
+  // no such effect (CLAUDE.md, *Architecture*: fail loud on out-of-range values).
   if (sg === '' || sg === 'All versions' || sg === 'All versions bools') return true;
   throw new Error(
     `subgroupAllowedForVersion: subgroup '${subgroup}' is not a known version restriction. `
@@ -76,7 +76,7 @@ function abilityVersionGated(abil, version) {
 // driven by ABILITY_DEFS), so they need their own version gating. Each entry maps a control
 // element id to the versions in which it's valid; a control valid everywhere still needs a
 // case saying so, because a control this function has never heard of is a wiring mistake, not
-// a universal enchantment (`SPEC.md`, *Out-of-range values stop the run*). When a control is
+// a universal enchantment (CLAUDE.md, *Architecture*: fail loud on out-of-range values). When a control is
 // hidden it's also reset (unchecked) so a hidden enchantment can't silently keep affecting the
 // calculation.
 // The battlefield-wide enchantments a version can withhold, which is the list both the page's
@@ -162,8 +162,7 @@ function modernAttackRecord(fields) {
   // The Ranged record's existence is stated by its projectile type, not by its strength: the
   // record ships with a type and no strength (Warlord [362] Wanderer), and the engine writes
   // that read the permanent type land on it regardless. The Thrown and Breath fields have no
-  // type of their own, so for them strength is the only statement of existence
-  // (`SPEC.md`, *Attack channels on the card*).
+  // type of their own, so for them strength is the only statement of existence.
   const rangedType = fields.rangedType || 'none';
   return {
     ranged: (ranged || rangedType !== 'none') ? { strength: ranged, type: rangedType } : null,
