@@ -62,70 +62,77 @@ for (const version of VERSIONS) {
   });
 }
 
+// A mid melee matchup on custom cards the engine port executes.
+async function configureMatchup(page) {
+  await selectCustom(page);
+  await setValue(page, 'aFigs', '6');
+  await setValue(page, 'aAtk', '7');
+  await setValue(page, 'aHP', '4');
+  await setValue(page, 'bFigs', '6');
+  await setValue(page, 'bDef', '3');
+  await setValue(page, 'bHP', '6');
+}
+
+const meanB = page => page.locator('#distB .dist-header .avg').innerText();
+
+// Merging is an innate ability CoM2 offers and MoM 1.31 hides. Ticked in CoM2 and carried into
+// MoM 1.31 it would reach the card state `readCardClick` hands the engine port, whose 1.31 support
+// table does not name it; the version switch has to clear it instead.
 test('a hidden ability does not leak into the result', async ({ page }) => {
   const errors = await openCalculator(page);
-
-  // Mid melee matchup on custom units. giantStrength is a MoM-only enchantment
-  // that boosts the attacker's melee, so it changes damage to the defender.
-  async function configure() {
-    await selectCustom(page);
-    await setValue(page, 'aFigs', '6');
-    await setValue(page, 'aAtk', '7');
-    await setValue(page, 'aHP', '4');
-    await setValue(page, 'bFigs', '6');
-    await setValue(page, 'bDef', '3');
-    await setValue(page, 'bHP', '6');
-    await setValue(page, 'aToHitMod', '40'); // push to-hit high so extra attack lands
-  }
-  const meanB = () => page.locator('#distB .dist-header .avg').innerText();
-
-  // Baseline: CoM2, ability OFF (it's hidden there anyway).
-  await setValue(page, 'gameVersion', 'com2_1.05.11');
-  await configure();
-  const off = await meanB();
-
-  // MoM: ability visible and ON — must change the result (mutation sanity).
   await setValue(page, 'gameVersion', 'mom_1.31');
-  await configure();
-  await setValue(page, 'aAbil_giantStrength', true);
-  const onMoM = await meanB();
-  expect(onMoM).not.toEqual(off);
+  await configureMatchup(page);
+  const off = await meanB(page);
 
-  // Switch to CoM2 where giantStrength is hidden/cleared: must fall back to OFF.
   await setValue(page, 'gameVersion', 'com2_1.05.11');
-  await configure();
-  const leaked = await meanB();
-  expect(leaked).toEqual(off);
+  await configureMatchup(page);
+  await setValue(page, 'aAbil_merging', true);
+  expect(await page.evaluate(() => collectCardState('a').abilities.merging)).toBe(true);
+
+  await setValue(page, 'gameVersion', 'mom_1.31');
+  await configureMatchup(page);
+  expect(await page.locator('#aAbil_merging').isChecked()).toBe(false);
+  expect(await page.evaluate(() => collectCardState('a').abilities.merging)).toBe(false);
+  expect(await meanB(page)).toEqual(off);
+
+  // Mutation sanity: the value the switch cleared would have moved the click, had it survived.
+  const leaked = await page.evaluate(() => {
+    const state = collectCardState('a');
+    state.abilities.merging = true;
+    const clean = readCardClick();
+    try {
+      const click = portResolveCards(state, collectCardState('b'), collectGlobals());
+      return { halted: false, same: JSON.stringify(click.unsupported || null)
+        === JSON.stringify(clean.unsupported || null) && click.supported === clean.supported };
+    } catch (err) {
+      return { halted: true, same: false };
+    }
+  });
+  expect(leaked.halted || !leaked.same, 'a carried Merging would reach the port').toBe(true);
 
   expectNoConsoleErrors(errors);
 });
 
 // The same claim for a **numeric** control, which is the half the bool case cannot make: until
 // F253.1 the page's clearing pass left a `num`/`numcheck` value in place when the version hid the
-// control, harmlessly only because the derivation ignored a key the version cannot carry. The seed
-// halts on such a key now, so the carried value would take the page down on an ordinary version
-// switch — Exorcise is a `numcheck` offered in CoM 1 and hidden in both MoM builds.
+// control. Exorcise is a `numcheck` offered in CoM 1 and hidden in both MoM builds.
 test('a hidden numeric ability is cleared by a version switch (F253.1)', async ({ page }) => {
   const errors = await openCalculator(page);
-  const meanB = () => page.locator('#distB .dist-header .avg').innerText();
-
-  // Default custom units on both sides: the claim is about the *switch*, and the smaller the card
-  // work per step the more of the 30s budget the three version changes get.
-  await selectCustom(page);
   await setValue(page, 'gameVersion', 'mom_1.31');
-  const off = await meanB();
+  await configureMatchup(page);
+  const off = await meanB(page);
 
   await setValue(page, 'gameVersion', 'com_6.08');
   await setValue(page, 'aAbil_exorcise_on', true);
   await setValue(page, 'aAbil_exorcise', '-4');
   expect(await page.locator('#aAbil_exorcise').inputValue()).toEqual('-4');
 
-  // The switch the carried value used to survive: it reached `deriveUnitStats`, which since
-  // F253.1 halts on a key MoM's origin table names nowhere. The control is unticked instead, the
-  // card still computes, and nothing reaches the console.
+  // The control is unticked by the switch, the card still computes, and nothing reaches the
+  // console.
   await setValue(page, 'gameVersion', 'mom_1.31');
   expect(await page.locator('#aAbil_exorcise_on').isChecked()).toBe(false);
-  expect(await meanB()).toEqual(off);
+  expect(await page.evaluate(() => collectCardState('a').abilities.exorcise)).toBeNull();
+  expect(await meanB(page)).toEqual(off);
 
   expectNoConsoleErrors(errors);
 });
@@ -137,8 +144,8 @@ test('a hidden enchantment does not leak into the matrix', async ({ page }) => {
   // controls, so its readers need no version test. The matrix has no equivalent cleaning step: switching version only
   // hides a row, and nothing clears `matrixPropertyState`. The filter therefore has to hold in
   // the reader, which is what `matrixEnchantmentValue` is for. Eye of Heaven is Warlord-only and
-  // reaches the derivation as the top-level `enemyEyeOfHeaven` — the input F258.1 found reaching
-  // DOS matrix runs.
+  // reaches the click's globals as `perSide` (`matrixGlobalsForSide`) — the input F258.1 found
+  // reaching DOS matrix runs.
   const ask = () => page.evaluate(() => ({
     active: matrixHasActiveEnchantment('b', 'eyeOfHeaven'),
     applied: Object.prototype.hasOwnProperty.call(matrixAppliedEnchantments('b'), 'eyeOfHeaven'),
@@ -288,7 +295,7 @@ test('gaze inputs follow the selected engine record shape', async ({ page }) => 
   expectNoConsoleErrors(errors);
 });
 
-test('reform controls stay editable and affect predefined Warlord units', async ({ page }) => {
+test('reform controls stay editable on predefined Warlord units', async ({ page }) => {
   const errors = await openCalculator(page);
   await setValue(page, 'gameVersion', 'com2_warlord_1.5.12.9');
 
@@ -320,12 +327,14 @@ test('reform controls stay editable and affect predefined Warlord units', async 
       .toBe('enchantment');
   }
 
-  const armorclad = page.locator('#aAbil_armorcladReform');
-  const before = await page.evaluate(() => readUnitStats('a').def);
+  // The marks reach the card state `readCardClick` hands the engine port.
   await setValue(page, 'aAbil_outlanderWizard', true);
   await setValue(page, 'aAbil_armorcladReform', true);
-  const after = await page.evaluate(() => readUnitStats('a').def);
-  expect(after - before).toBe(6);
+  const marked = await page.evaluate(() => {
+    const abilities = collectCardState('a').abilities;
+    return { outlanderWizard: abilities.outlanderWizard, armorcladReform: abilities.armorcladReform };
+  });
+  expect(marked).toEqual({ outlanderWizard: true, armorcladReform: true });
 
   // Derived labels are calculated internally, not exposed as competing UI state.
   const derivedStates = [

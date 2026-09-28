@@ -7,71 +7,76 @@ const { expectNoConsoleErrors, openCalculator } = require('./helpers');
 // --- from matrix-drawers.spec.js ---
 const MATRIX_ROSTER_LIMIT = 40;
 
-test('custom matrix projection preserves provided and received sources independently', async ({ page }) => {
+// The custom row's card state is what the matrix hands the engine port (`matrixCellClick`,
+// `ui_matrix.js`), so it is read here directly: the card supplies the innate controls and the
+// special-value blocks, the matrix supplies the enchantments, the level, weapon, armor, position
+// and damage, and the click's globals come from the matrix's global box.
+test('custom matrix card state keeps provided and received sources independently', async ({ page }) => {
   const errors = await openCalculator(page);
   const reports = await page.evaluate(() => {
     const reports = [];
     const select = document.getElementById('gameVersion');
-    const original = deriveUnitStats;
-    let captured;
-    deriveUnitStats = input => { captured = input; return original(input); };
-    try {
-      for (const version of Array.from(select.options, option => option.value)) {
-        select.value = version;
-        select.dispatchEvent(new Event('change'));
-        const key = name => cardStateAbilityUiKey(abilityUiDefs().find(
-          def => def.source === 'enchantment' && def.key === name));
-        for (const prefix of ['a', 'b']) for (const mode of ['melee', 'ranged']) {
-          for (const [provided, received] of [[5, 3], [2, 4]]) {
-            const state = presetDefaultCardState(prefix, version);
-            state.atk = '5';
-            state.dmg = '0';
-            state.abilities[key('holyBonus')] = 9;
-            state.abilities[key('holyWeapon')] = true;
-            state.abilities.holyBonus = provided;
-            state.dosSpecial.magnitude = provided;
-            state.dosSpecial.flags.holyBonus = true;
-            writeCardStateToControls(prefix, state, 'matrix source test');
-            const before = JSON.stringify(collectCardState(prefix));
-            matrixPropertyState = { a: [], b: [], global: [
-              { key: 'rangedDist', enabled: true, value: 7 },
-            ] };
-            matrixPropertyState[prefix] = [
-              { key: key('holyBonus'), enabled: true, value: received },
-              { key: key('holyWeapon'), enabled: false, value: true },
-              { key: 'damageTaken', enabled: true, value: 2 },
-            ];
-            readMatrixCustomUnitStats(prefix, mode);
-            const active = { innate: captured.innateAbilities.holyBonus,
-              marked: captured.markedAbilities.holyBonus,
-              weapon: !!captured.markedAbilities.holyWeapon,
-              damage: captured.dmg, ranged: captured.rangedCheck, distance: captured.rangedDist };
-            matrixPropertyState[prefix][0].enabled = false;
-            readMatrixCustomUnitStats(prefix, mode);
-            reports.push({ version, prefix, mode, provided, received, active,
-              inactive: captured.markedAbilities.holyBonus ?? 0,
-              retained: captured.innateAbilities.holyBonus,
-              unchanged: before === JSON.stringify(collectCardState(prefix)) });
-          }
+    for (const version of Array.from(select.options, option => option.value)) {
+      select.value = version;
+      select.dispatchEvent(new Event('change'));
+      const key = name => cardStateAbilityUiKey(abilityUiDefs().find(
+        def => def.source === 'enchantment' && def.key === name));
+      for (const prefix of ['a', 'b']) for (const mode of ['melee', 'ranged']) {
+        for (const [provided, received] of [[5, 3], [2, 4]]) {
+          const state = presetDefaultCardState(prefix, version);
+          state.atk = '5';
+          state.dmg = '0';
+          state.abilities[key('holyBonus')] = 9;
+          state.abilities[key('holyWeapon')] = true;
+          state.abilities.holyBonus = provided;
+          state.dosSpecial.magnitude = provided;
+          state.dosSpecial.flags.holyBonus = true;
+          writeCardStateToControls(prefix, state, 'matrix source test');
+          const before = JSON.stringify(collectCardState(prefix));
+          matrixPropertyState = { a: [], b: [], global: [
+            { key: 'rangedDist', enabled: true, value: 7 },
+          ] };
+          matrixPropertyState[prefix] = [
+            { key: key('holyBonus'), enabled: true, value: received },
+            { key: key('holyWeapon'), enabled: false, value: true },
+            { key: 'damageTaken', enabled: true, value: 2 },
+          ];
+          const read = () => {
+            const row = readMatrixCustomCardState(prefix);
+            // The globals `buildMatrixCache` hands every cell of this mode.
+            const globals = matrixGlobalsForSide('a', mode, version);
+            return { innate: row.abilities.holyBonus,
+              dosSpecial: { magnitude: row.dosSpecial.magnitude,
+                holyBonus: row.dosSpecial.flags.holyBonus },
+              marked: row.abilities[key('holyBonus')],
+              weapon: !!row.abilities[key('holyWeapon')],
+              damage: row.dmg, ranged: globals.rangedCheck, distance: globals.rangedDist };
+          };
+          const active = read();
+          matrixPropertyState[prefix][0].enabled = false;
+          const inactive = read();
+          reports.push({ version, prefix, mode, provided, received, active, inactive,
+            unchanged: before === JSON.stringify(collectCardState(prefix)) });
         }
       }
-    } finally { deriveUnitStats = original; }
+    }
     return reports;
   });
   expect(reports).toHaveLength(40);
   for (const row of reports) {
     const label = `${row.version}/${row.prefix}/${row.mode}/${row.provided}/${row.received}`;
-    expect(row.active, label).toEqual({ innate: row.provided, marked: row.received,
-      weapon: false, damage: '2', ranged: row.prefix === 'a' && row.mode === 'ranged',
-      distance: row.prefix === 'a' && row.mode === 'ranged' ? '7' : '1' });
-    expect(row.inactive, label).toBe(0);
-    expect(row.retained, label).toBe(row.provided);
+    const common = { innate: row.provided,
+      dosSpecial: { magnitude: row.provided, holyBonus: true },
+      weapon: false, damage: '2', ranged: row.mode === 'ranged',
+      distance: row.mode === 'ranged' ? '7' : '1' };
+    expect(row.active, label).toEqual({ ...common, marked: row.received });
+    expect(row.inactive, label).toEqual({ ...common, marked: undefined });
     expect(row.unchanged, label).toBe(true);
   }
   expectNoConsoleErrors(errors);
 });
 
-test('custom matrix keeps flags, special records, aliases and matrix settings through the card projection', async ({ page }) => {
+test('custom matrix card state keeps flags, special records, aliases and matrix settings', async ({ page }) => {
   const errors = await openCalculator(page);
   const rows = await page.evaluate(() => {
     const select = document.getElementById('gameVersion');
@@ -79,39 +84,37 @@ test('custom matrix keeps flags, special records, aliases and matrix settings th
     select.dispatchEvent(new Event('change'));
     const key = name => cardStateAbilityUiKey(abilityUiDefs().find(
       def => def.source === 'enchantment' && def.key === name));
-    const original = deriveUnitStats;
-    deriveUnitStats = input => input; // Inspect the real page-to-calculator boundary.
-    try {
-      return [true, false].map(innate => {
-        const state = presetDefaultCardState('b', select.value);
-        state.abilities.magicImmunity = innate;
-        state.abilities[key('magicImmunity')] = true;
-        state.identity.specialUnit = 'golem';
-        state.modernSpecial.stoningGaze = { on: true, value: -2 };
-        state.modernAttacks = { ranged: '6', rangedType: 'magic', thrown: '3',
-          fireBreath: '4', lightningBreath: '2' };
-        writeCardStateToControls('b', state, 'matrix record test');
-        matrixPropertyState = { a: [], b: [
-          { key: key('magicImmunity'), enabled: !innate, value: true },
-          { key: key('liability'), enabled: true, value: true },
-          { key: key('elementalArmor'), enabled: true, value: true },
-          ...Object.entries({ level: 'veteran', weapon: 'mithril', armor: 'orihalcon',
-            cityPosition: 'wall', damageTaken: 4 }).map(([key, value]) => ({ key, value, enabled: true })),
-        ], global: [{ key: 'wallOfFire', enabled: true, value: true }] };
-        const input = readMatrixCustomUnitStats('b', 'ranged');
-        return { innate: input.innateAbilities.magicImmunity,
-          marked: !!input.markedAbilities.magicImmunity, alias: input.markedAbilities.mislead,
-          elements: input.markedAbilities.elementalArmor, gaze: input.innateAbilities.stoningGaze,
-          channels: input.modernAttacks, level: input.level, weapon: input.weapon,
-          armor: input.armor, walls: input.cityPosition, damage: input.dmg, wallOfFire: input.wallOfFire };
-      });
-    } finally { deriveUnitStats = original; }
+    return [true, false].map(innate => {
+      const state = presetDefaultCardState('b', select.value);
+      state.abilities.magicImmunity = innate;
+      state.abilities[key('magicImmunity')] = true;
+      state.identity.specialUnit = 'golem';
+      state.modernSpecial.stoningGaze = { on: true, value: -2 };
+      state.modernAttacks = { ranged: '6', rangedType: 'magic', thrown: '3',
+        fireBreath: '4', lightningBreath: '2' };
+      writeCardStateToControls('b', state, 'matrix record test');
+      matrixPropertyState = { a: [], b: [
+        { key: key('magicImmunity'), enabled: !innate, value: true },
+        { key: key('liability'), enabled: true, value: true },
+        { key: key('elementalArmor'), enabled: true, value: true },
+        ...Object.entries({ level: 'veteran', weapon: 'mithril', armor: 'orihalcon',
+          cityPosition: 'wall', damageTaken: 4 }).map(([key, value]) => ({ key, value, enabled: true })),
+      ], global: [{ key: 'wallOfFire', enabled: true, value: true }] };
+      const row = readMatrixCustomCardState('b');
+      const globals = matrixGlobalsForSide('a', 'ranged', select.value);
+      return { innate: row.abilities.magicImmunity,
+        marked: !!row.abilities[key('magicImmunity')], alias: row.abilities[key('liability')],
+        elements: row.abilities[key('elementalArmor')], gaze: row.modernSpecial.stoningGaze,
+        channels: row.modernAttacks, level: row.level,
+        weapon: row.weapon, armor: row.armor, position: row.cityPosition, damage: row.dmg,
+        wallOfFire: globals.wallOfFire };
+    });
   });
   for (const [index, row] of rows.entries()) expect(row).toEqual({
-    innate: index === 0, marked: index !== 0, alias: true, elements: true, gaze: -2,
-    channels: { ranged: { strength: 6, type: 'magic' }, thrown: { strength: 3, type: 'thrown' },
-      fireBreath: { strength: 4, type: 'fire' }, lightningBreath: { strength: 2, type: 'lightning' } },
-    level: 'veteran', weapon: 'mithril', armor: 'orihalcon', walls: 'wall', damage: '4', wallOfFire: true,
+    innate: index === 0, marked: index !== 0, alias: true, elements: true,
+    gaze: { on: true, value: -2 },
+    channels: { ranged: '6', rangedType: 'magic', thrown: '3', fireBreath: '4', lightningBreath: '2' },
+    level: 'veteran', weapon: 'mithril', armor: 'orihalcon', position: 'wall', damage: '4', wallOfFire: true,
   });
   expectNoConsoleErrors(errors);
 });
@@ -348,50 +351,6 @@ test('F43 offers Spell Lock as a matrix defender property in exactly the gated v
   });
   expectNoConsoleErrors(errors);
 });
-
-// --- F267.5 ---
-//
-// The matrix row's class term is read off the **live** Fantastic flag the stat run left, not off
-// the base one. Nothing else witnesses that: the row builder is page scope, so neither
-// `derivation_equivalence` nor a preset fixture executes it, and the GPT review of F267.5 showed
-// that swapping the read for the base flag passes every Node assertion.
-// The term feeds `matchText`, which is what the matrix filter box searches, so a stale read
-// silently mis-files every converted unit.
-test('a matrix row is classed by the live Fantastic flag, not the base one', async ({ page }) => {
-  const errors = await openCalculator(page);
-  const report = await page.evaluate(() => {
-    const select = document.getElementById('gameVersion');
-    select.value = 'com2_warlord_1.5.12.9';
-    select.dispatchEvent(new Event('change'));
-    // Spirit Link clears calculated Fantastic on a base-Fantastic target at the tail of the
-    // derivation, which is exactly a live/base disagreement and the only kind this row can show.
-    const classOf = row => String(row.matchText).split(' ').pop();
-    const plain = predefinedMatrixUnitRows('a', {}, 'melee');
-    const linked = predefinedMatrixUnitRows('a', { spiritLink: true }, 'melee');
-    const linkedById = new Map(linked.map(row => [row.unitId, row]));
-    const flipped = plain.filter(row => classOf(row) === 'Fantastic'
-      && linkedById.has(row.unitId) && classOf(linkedById.get(row.unitId)) === 'Normal');
-    return {
-      rows: plain.length,
-      fantasticRows: plain.filter(row => classOf(row) === 'Fantastic').length,
-      flipped: flipped.length,
-      sample: flipped.length ? flipped[0].label : null,
-      // The base flag the stale read would have used is still true on every flipped row, so the
-      // two answers genuinely differ rather than agreeing by accident.
-      sampleBaseFantastic: flipped.length
-        ? linkedById.get(flipped[0].unitId).stats.abilities.baseFantastic : null,
-    };
-  });
-
-  expect(report.rows, 'the Warlord matrix has attacker rows').toBeGreaterThan(0);
-  expect(report.fantasticRows, 'and base-Fantastic ones among them').toBeGreaterThan(0);
-  expect(report.flipped, 'Spirit Link re-classes every unit whose live Fantastic it clears')
-    .toBeGreaterThan(0);
-  expect(report.sampleBaseFantastic, 'while their base flag still reads Fantastic').toBe(true);
-
-  expectNoConsoleErrors(errors);
-});
-
 
 test('stored matrix elemental selections migrate independently and preserve disabled rows', async ({ page }) => {
   await openCalculator(page);

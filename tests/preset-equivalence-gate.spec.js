@@ -178,7 +178,7 @@ async function runGate(page, { fixtures, names, viaWriter }) {
     }
   }
   // The rendered means travel beside the field maps and are lifted out before the field
-  // comparison, which knows only about derivation-input fields.
+  // comparison, which knows only about card-state and globals fields.
   const rendered = {};
   for (const [name, entry] of Object.entries(actual)) {
     if (entry.rendered) { rendered[name] = entry.rendered; delete entry.rendered; }
@@ -240,7 +240,7 @@ function expectAgreement(result, { minimum }) {
     + report).toBe(0);
 }
 
-test('every shipped preset builds the same derivation input in Node as on the page, and the page renders the mean its fixture states',
+test('every shipped preset builds the same card states in Node as on the page, and the page renders the mean its fixture states',
   async ({ page }) => {
     test.setTimeout(900_000);
     const errors = await openCalculator(page);
@@ -258,12 +258,13 @@ test('every shipped preset builds the same derivation input in Node as on the pa
 // still reach (`modernAttacks` on a custom DOS side, and `level`/`weapon`/`armor` on an unlocked
 // roster side whose fixture states none), so the difference is not obviously empty.
 //
-// It is not empty: 138 of the 1,161 shipped fixtures finish on a different **card state** when
-// applied independently. What this asserts is the part that decides whether F260.9 may
-// parallelise — that no such difference reaches a **derivation input**, because
-// `cardStateToDerivationInput` nulls the modern attack record off the DOS versions, which is where
-// every one of them lives. A fixture that made one reach the input would be a fixture whose number
-// depends on what was applied before it, and this fails naming it.
+// It is not empty: some shipped fixtures finish on a different **card state** when applied
+// independently. What this asserts is the part that decides whether F260.9 may parallelise — that
+// no such difference reaches what the engine port publishes for the click: `portResolveCards`
+// (`dos_run.js`) is run in Node on both finished states of every differing fixture, and its
+// outcome (the published records, or the reasons the click is not executed) must be the same. A
+// fixture whose outcome differed would be a fixture whose number depends on what was applied
+// before it, and this fails naming it.
 //
 // This replaces a weaker check. Comparing two *chained* walks with different starting cards, as
 // the first version of this spec did, cannot see the difference at all: the first preset overwrites
@@ -279,40 +280,58 @@ test('a preset states the same unit applied on its own as applied after the othe
     const chained = presetDerivationInputs({ base });
     const independent = presetDerivationInputs({ base, chain: false });
 
-    const inputDiffs = [];
     const stateFields = new Map();
-    let differingPresets = 0;
+    const differing = [];
     for (const name of Object.keys(chained.cases)) {
       const one = chained.cases[name];
       const other = independent.cases[name];
       let differs = one.version !== other.version;
-      if (differs) inputDiffs.push(`${name}: version ${one.version} -> ${other.version}`);
       for (const part of ['a', 'b', 'state']) {
         if (one[part] === other[part]) continue;
         differs = true;
+        if (part !== 'state') continue;
         const chainedFlat = JSON.parse(one[part]);
         const aloneFlat = JSON.parse(other[part]);
         for (const field of new Set([...Object.keys(chainedFlat), ...Object.keys(aloneFlat)])) {
           if (chainedFlat[field] === aloneFlat[field]) continue;
-          if (part === 'state') {
-            stateFields.set(field, (stateFields.get(field) || 0) + 1);
-          } else if (inputDiffs.length < 40) {
-            inputDiffs.push(`${name} input.${part}.${field}: chained ${chainedFlat[field]}`
-              + ` -> alone ${aloneFlat[field]}`);
-          }
+          stateFields.set(field, (stateFields.get(field) || 0) + 1);
         }
       }
-      if (differs) differingPresets += 1;
+      if (differs) differing.push(name);
     }
+    const differingPresets = differing.length;
+
+    // The port's outcome for both finished states of each differing fixture, in one Node realm.
+    // The states cross into it as JSON, so every object the port reads is that realm's own.
+    const realm = loadPresetContext();
+    realm.__gateStates = JSON.stringify(Object.fromEntries(differing.map(name =>
+      [name, { chained: chained.states[name], alone: independent.states[name] }])));
+    const outcomeDiffs = require('vm').runInContext(`(() => {
+      const outcome = st => {
+        const click = portResolveCards(st.a, st.b, st.globals);
+        return JSON.stringify(click.supported ? { a: click.a, b: click.b }
+          : { unsupported: click.unsupported });
+      };
+      const diffs = [];
+      for (const [name, pair] of Object.entries(JSON.parse(__gateStates))) {
+        const chained = outcome(pair.chained);
+        const alone = outcome(pair.alone);
+        if (chained !== alone) {
+          diffs.push(name + ': chained ' + chained.slice(0, 200) + ' -> alone ' + alone.slice(0, 200));
+        }
+      }
+      return diffs;
+    })()`, realm);
 
     // Non-vacuity: the two models really are different runs. If this ever becomes zero the
     // assertion below stops meaning anything and the corpus has changed, not the code.
     expect(differingPresets,
       'the chained and the independent walk must differ somewhere, or this proves nothing')
       .toBeGreaterThan(0);
-    // The whole content: no difference reaches a derivation input, so the numbers are the same.
-    expect(inputDiffs, `a preset's derivation input depends on what was applied before it:\n  `
-      + inputDiffs.join(`\n  `)).toEqual([]);
+    // The whole content: no difference reaches what the port publishes, so the numbers are the
+    // same.
+    expect(outcomeDiffs, `a preset's port outcome depends on what was applied before it:\n  `
+      + outcomeDiffs.slice(0, MAX_REPORTED_PRESETS).join(`\n  `)).toEqual([]);
     // And the card-state differences stay inside the fields `presetDefaultCardState` documents as
     // base-reachable. A fifth field appearing here is a new inheritance, and F260.9 has to know.
     const unexpected = [...stateFields.keys()]

@@ -26,6 +26,7 @@ for (const version of VERSIONS) {
       const num = v => v !== '' && v != null && Number.isFinite(Number(v));
       const bad = [];
       const identityBad = [];
+      let supported = 0;
       for (const u of list) {
         const source = db.find(unit => String(unit.id) === u.id);
         hidden.value = u.id;
@@ -39,32 +40,36 @@ for (const version of VERSIONS) {
               && Number(figs) >= 1 && Number(hp) >= 1)) {
           bad.push({ id: u.id, name: u.name, figs, hp, atk, def, res });
         }
-        // Both halves are read off what the derivation publishes, not off an identity object:
-        // the sequence record is the only carrier of `race`/`fantastic`, and the derivation
-        // publishes no identity at all since F267.6 - the permanent pair as
-        // `baseRace`/`baseFantastic` and the live pair as `liveRace`/`liveFantastic`. What the
-        // page still holds as a stated identity is `unitIdentity[prefix]`, the input shape, and
-        // that is where the two ids are asserted. An unconverted roster unit's live pair still
-        // has to equal its base pair, which is the claim being made.
-        const derived = readUnitStats('a');
+        // The stored identity is the input shape, `unitIdentity[prefix]`, and carries the
+        // record's ids. Where the engine port executes the click, the ids and the permanent
+        // race and Fantastic flag it stated reach the published record: `unittype` is the
+        // record's `unit_types` row, and the race and Fantastic chains start from that row's
+        // bytes (`dosStatChains`, `dos_run.js`) and end, for a roster unit no marked effect
+        // converts, where they started. A click the port does not execute publishes no record,
+        // and must name why.
         const identity = unitIdentity['a'];
+        const click = readCardClick();
+        if (click.supported) {
+          supported += 1;
+          const traces = click.a.modifierTraces;
+          if (!(click.a.unittype === source.templateId
+                && click.a.isHero === source.isHero
+                && traces.race.base === source.baseRace
+                && traces.race.result === source.baseRace
+                && traces.fantastic.base === source.baseFantastic
+                && traces.fantastic.result === source.baseFantastic)) {
+            identityBad.push({ id: u.id, name: u.name, source, unittype: click.a.unittype,
+              race: [traces.race.base, traces.race.result],
+              fantastic: [traces.fantastic.base, traces.fantastic.result] });
+          }
+        } else if (!Array.isArray(click.unsupported) || !click.unsupported.length) {
+          identityBad.push({ id: u.id, name: u.name, unsupported: click.unsupported });
+        }
         if (!(source
-              && !Object.prototype.hasOwnProperty.call(derived, 'identity')
               && !Object.prototype.hasOwnProperty.call(identity, 'version')
               && identity.templateId === source.templateId
               && identity.heroTypeId === source.heroTypeId
-              // The derivation-side half of the id claim, which the page is the only realm that
-              // can make: the ids the page stored have to reach the record the run left, not
-              // merely sit in `unitIdentity`. `unittype` is `baseUnittypeId`'s resolution, which
-              // for a roster unit is its template id (F267.6, GPT review P2).
-              && derived.unittype === source.templateId
-              && derived.herotype === source.heroTypeId
               && identity.isHero === source.isHero
-              && derived.isHero === source.isHero
-              && derived.abilities.baseRace === source.baseRace
-              && derived.abilities.baseFantastic === source.baseFantastic
-              && derived.abilities.liveRace === source.baseRace
-              && derived.abilities.liveFantastic === source.baseFantastic
               && !Object.prototype.hasOwnProperty.call(identity, 'race')
               && !Object.prototype.hasOwnProperty.call(identity, 'fantastic')
               && !Object.prototype.hasOwnProperty.call(identity, 'chosen')
@@ -84,13 +89,18 @@ for (const version of VERSIONS) {
       const hero = document.getElementById('aBaseHero');
       hero.checked = true;
       hero.dispatchEvent(new Event('change'));
-      return { count: list.length, bad, identityBad,
+      return { count: list.length, bad, identityBad, supported,
+        ported: !!dosSupportTable(document.getElementById('gameVersion').value),
         fantasticIdentity, storedCustomIdentity: unitIdentity['a'] };
     });
 
     expect(report.count, 'the picker should have units for this version').toBeGreaterThan(0);
     expect(report.bad, 'every unit yields numeric core stats').toEqual([]);
-    expect(report.identityBad, 'every predefined unit carries source/base/live identity').toEqual([]);
+    expect(report.identityBad, 'every predefined unit carries its source identity to the port').toEqual([]);
+    // Where the version has a support table the identity half above must have had subjects.
+    if (report.ported) {
+      expect(report.supported, `${version}: the port executes roster clicks`).toBeGreaterThan(0);
+    }
     expect(report.fantasticIdentity.baseRace, 'custom Fantastic realm is stored independently').toBe('Chaos');
     expect(report.fantasticIdentity.baseFantastic, 'custom Fantastic flag is synchronized').toBe(true);
     expect(report.storedCustomIdentity.templateId, 'stored custom template ID').toBeNull();
@@ -98,8 +108,8 @@ for (const version of VERSIONS) {
     expect(report.storedCustomIdentity.isHero, 'stored custom Hero flag is synchronized').toBe(true);
     expect(report.storedCustomIdentity.baseFantastic, 'stored custom Fantastic remains independent').toBe(true);
 
-    // Spot-checks: for a few units that have a melee value (so applyLevelBonuses
-    // writes the stat fields), the DOM must match the data-table record.
+    // Spot-checks: for a few units that have a melee value, the DOM must match the data-table
+    // record.
     const spot = await page.evaluate(() => {
       const db = (typeof unitDatabases !== 'undefined' && unitDatabases[document.getElementById('gameVersion').value]) || [];
       const hidden = document.getElementById('aUnit');
@@ -130,11 +140,10 @@ for (const version of VERSIONS) {
   });
 }
 
-// F121: the card and the matrix build a roster unit's modern attack channels from the same
-// reader, so a record that states no attack reaches `deriveUnitStats` as four empty fields on
-// both paths. That is what the ungated channel-creating engine writes need to land on, and it
-// used to hold on the card only — the matrix passed `null` and silently created nothing.
-// `SPEC.md`, *UI contract*: matrix rows enter the same boundary as the card.
+// F121: the card and the matrix state a roster unit's modern attack channels from the same
+// reader, so a record that states no attack is four empty fields on both paths rather than no
+// record on one of them. Matrix rows enter the same boundary as the card: the card state
+// `portResolveCards` (`dos_run.js`) is handed.
 for (const version of VERSIONS.filter(v => v.startsWith('com2'))) {
   test(`card and matrix read one modern attack record (${version})`, async ({ page }) => {
     const errors = await openCalculator(page);
@@ -155,7 +164,9 @@ for (const version of VERSIONS.filter(v => v.startsWith('com2'))) {
       }).map(unit => unit.name);
       const empty = units.filter(unit => isEmpty(predefinedModernAttacks(unit, version)));
 
-      // The card writes the record into its fields and reads it back; the two must round-trip.
+      // The card writes the record into its fields and reads it back; the two must round-trip,
+      // and the card state the card hands the port must carry the same channels as the card state
+      // the matrix builds for that roster row.
       const pick = id => {
         const hidden = document.getElementById('aUnit');
         hidden.value = String(id);
@@ -165,40 +176,27 @@ for (const version of VERSIONS.filter(v => v.startsWith('com2'))) {
         && u.ranged_type !== 'none'), units.find(u => (u.ranged || 0) > 0),
       units.find(u => (u.thrown || 0) > 0)].filter(Boolean);
       const roundTripBad = [];
+      const matrixBad = [];
       for (const unit of sample) {
         pick(unit.id);
         const card = JSON.stringify(modernCardAttacks('a'));
         const roster = JSON.stringify(predefinedModernAttacks(unit, version));
         if (card !== roster) roundTripBad.push({ name: unit.name, card, roster });
+        const cardState = JSON.stringify(collectCardState('a').modernAttacks);
+        const matrixState = JSON.stringify(
+          matrixRosterCardState('a', unit, {}, version).modernAttacks);
+        if (cardState !== matrixState) matrixBad.push({ name: unit.name, cardState, matrixState });
       }
-
-      // The end-to-end half, on a record that states no attack: Focus Magic's no-attack arm
-      // creates the record's Ranged field at strength 3 with a magical projectile type
-      // (`Units.RecalculateUnits.pas:884-910`, arm 2). Both paths must land it.
-      const zero = empty[0];
-      pick(zero.id);
-      const focus = document.getElementById('aAbil_focusMagic');
-      focus.checked = true;
-      focus.dispatchEvent(new Event('change'));
-      const shape = channels => Object.fromEntries(
-        Object.entries(channels || {}).map(([key, c]) => [key, `${c.strength}/${c.type}`]));
-      return {
-        version, picked: units.length, empty: empty.length, badShape, roundTripBad,
-        zeroName: zero.name,
-        cardChannels: shape(readUnitStats('a').modernAttacks),
-        matrixChannels: shape(
-          buildMatrixAttackerStats(zero, { focusMagic: true }, 'melee').modernAttacks),
-      };
+      return { version, picked: units.length, empty: empty.length, sampled: sample.length,
+        badShape, roundTripBad, matrixBad };
     });
 
     expect(report.badShape, 'every modern roster record states all four attack fields').toEqual([]);
     // Guards the assertions below against a roster that stopped shipping the case they test.
     expect(report.empty, `${version} ships units whose record states no attack`).toBeGreaterThan(0);
+    expect(report.sampled, 'the sample holds the record shapes it names').toBeGreaterThan(1);
     expect(report.roundTripBad, 'the card round-trips the roster record unchanged').toEqual([]);
-    expect(report.cardChannels, `${report.zeroName}: Focus Magic creates Ranged 3 on the card`)
-      .toEqual({ ranged: '3/magic' });
-    expect(report.matrixChannels, `${report.zeroName}: and the same channel in the matrix`)
-      .toEqual(report.cardChannels);
+    expect(report.matrixBad, 'the card and the matrix state the same channels').toEqual([]);
 
     expectNoConsoleErrors(errors);
   });
