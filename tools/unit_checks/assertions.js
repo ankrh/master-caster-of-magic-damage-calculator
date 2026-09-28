@@ -267,8 +267,8 @@ function portClick131(ctx, aFields, bFields, globals = {}) {
 }
 
 // `resolveCombat` over a `portClick131` click, as the card calls it. A ranged click stands two
-// squares off by default: the port does not execute one at adjacency (TASKS F442), and 1.31's
-// distance penalty is nil below three squares.
+// squares off by default: at adjacency the engine chooses the exchange (`Battle_Unit_Attack`),
+// and 1.31's distance penalty is nil below three squares.
 function portResolve131(ctx, aFields, bFields, opts = {}) {
   const isRanged = !!opts.isRanged;
   const click = portClick131(ctx, aFields, bFields,

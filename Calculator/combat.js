@@ -14,7 +14,8 @@
 //     projection is `PROVENANCE[resolutionToBlockContext]` (`combat_phases.js`). A MoM 1.31 side
 //     is the engine port's published view instead: its figures and the attack calls it makes
 //     (`dosCombatUnitViews`, `dos_run.js`), read through `dosClickContext` (`combat_phases.js`).
-//   opts: { isRanged, distance }
+//   opts: { isRanged, distance }. A MoM 1.31 click's exchange is the engine's, not `isRanged`
+//     (`dosClickIsRanged`, `combat_phases.js`).
 //
 // Returns:
 //   { phases, totalDmgToA, totalDmgToB,
@@ -41,8 +42,8 @@ function dosCombatSummonPredicateMatches(version, unittype) {
 }
 
 function resolveCombat(a, b, opts) {
-  const isRanged = opts.isRanged;
   const ver = opts.version;
+  const isRanged = isMoM131Version(ver) ? dosClickIsRanged(a) : opts.isRanged;
   // The rider histograms' hover chains are collected by the queries that compute the figures,
   // so they cost a trace array per query and are asked for only by the caller that renders
   // them. The matrix draws no histogram and does not ask (`Calculator/ui_matrix.js`).
@@ -300,7 +301,7 @@ function resolveCombat(a, b, opts) {
   // Strength, To Hit, area shape and this eligibility gate are the four `PROVENANCE[wallOfFire*]`
   // anchors in `combat_special_attacks.js`.
   // The MoM 1.31 Wall of Fire is the port's: `Check_Wall_Of_Fire_Attack` (`dos_attack.js`) decides
-  // it, and a click that reaches its Fireball call is unsupported (`dosClickPathUnsupported`).
+  // it, and a click that reaches its Fireball call is unsupported (`dosWallOfFireUnsupported`).
   const wallOfFireActive = !D && !!opts.wallOfFire && !isRanged
     && wallOfFireEligible(ver, a.abilities);
   const wofStr = wallOfFireActive ? wallOfFireStr(ver) : 0;
@@ -391,8 +392,9 @@ function resolveCombat(a, b, opts) {
     aRemHP, aHP: aTotalHP, aAlive,
     bRemHP, bHP: bTotalHP, bAlive,
   });
-  // A MoM 1.31 click reads the refusal the engine port publishes (`dosRangedRefusal`, and the
-  // city positions no two squares allow, `dos_run.js`), on a melee click as on a ranged one.
+  // A MoM 1.31 click reads the refusal the engine port publishes: the click routines' and
+  // `BU_AttackTarget`'s tests, and the city positions no two squares allow (`dosCombatUnitViews`,
+  // `dos_run.js`).
   if (D && D.refusal) return refusedClick(D.refusal, 'the refused click');
 
   if (!isRanged) {

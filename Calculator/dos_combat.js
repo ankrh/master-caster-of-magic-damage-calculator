@@ -276,6 +276,10 @@ const ovl91_0x6D18C = portRoutine('ovl91_0x6D18C', (g, idx) => {
   put(D, 'g_C582', idx, 'ovl91_0x6D18C@mom131:0x6D1A6');
 });
 
+// The movement points the preparation pass states for `Battle_Unit_Moves2`'s store: a positive
+// half-point count, of which only the sign is read.
+const DOS_MOVEMENT_LEFT = 1;
+
 // --- ovl91_0x6C5C7() -- combat.c, section F399: the all-unit preparation pass ---
 const ovl91_0x6C5C7 = portRoutine('ovl91_0x6C5C7', (g) => {
   const D = g.DGROUP;
@@ -300,8 +304,12 @@ const ovl91_0x6C5C7 = portRoutine('ovl91_0x6C5C7', (g) => {
     if (bu.status !== 0) continue;                             // 131:0x6C67E..0x6C692
     BU_Construct(g, bu);                                       // 131:0x6C695..0x6C6A7
     BU_Apply_Battlefield_Effects(g, bu);                       // 131:0x6C6AE..0x6C6C0
-    // 131:0x6C6C7..0x6C6DD: `movement_points = Battle_Unit_Moves2(si)`. Movement is out of
-    // scope; the store is not made.
+    // 131:0x6C6C7..0x6C6DD: `movement_points = Battle_Unit_Moves2(si)`, whose 1.31 body
+    // (0x9F12D) is not reconstructed. Movement is out of scope (CLAUDE.md, *Purpose and scope*),
+    // and the click handler's test that the attacker has movement left (131:0x6D299) is the one
+    // read of the store on the ported path, so the store is stated as leaving some.
+    putStated(bu, 'movement_points', DOS_MOVEMENT_LEFT,
+      'scope:movement is out of scope; the unit has movement left');
     put(bu, 'action', 0, S + '0x6C6EE');
     if ((CE[0x10] !== 0 && bu.controller_idx === D._combat_defender_player)
         || (CE[0x11] !== 0 && bu.controller_idx === D._combat_attacker_player)) { // 131:0x6C6F4..0x6C73B
@@ -314,7 +322,7 @@ const ovl91_0x6C5C7 = portRoutine('ovl91_0x6C5C7', (g) => {
     if (bu.Web_HP > 0) portNotPorted('the pass\'s web reduction (131:0x6C874..0x6C9A2)');
     if (bu.Combat_Effects & BUE_BLACK_SLEEP) {                 // 131:0x6C9A7..0x6C9BA
       put(bu, 'action', 4, S + '0x6C9C9');
-      // 131:0x6C9CF..0x6C9DC: `movement_points = 0`; movement is out of scope.
+      put(bu, 'movement_points', 0, S + '0x6C9CF');
     }
     put(bu, 'Confusion_State', 0, S + '0x6C9EE');
     if (bu.Combat_Effects & 0x02) portNotPorted('the pass\'s Confusion roll (131:0x6CA0B..0x6CAAD)');

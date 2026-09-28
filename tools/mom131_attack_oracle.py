@@ -10,10 +10,23 @@ at the thunk, so only a handful of addresses are hooked.
 
 After the stat protocol this does what the one caller (0x9AD04, call at 0x9AF40) does just
 before the call: it writes the defender's cell into the attacker's target cell (+0x48/+0x4A,
-0x9AEE6..0x9AF2A) and pushes SpFx = 1 (0x9AF2E). The ranged flag is the spec's; the caller's
-own choice of it (0x9AE2B..0x9AEE1) is not run. Nothing after the call is run either: the
-result is the pair of damage arrays `BU_AttackTarget` fills, before the caller applies them.
-Values are the engine's, uncapped.
+0x9AEE6..0x9AF2A) and pushes SpFx = 1 (0x9AF2E). The ranged flag is the spec's, unless the spec
+asks for the click: then the game's own click handler (0x6D1AB) is run for the attacker on the
+defender's square, through its tests and `Battle_Unit_Attack` (0x9AD04), up to the entry of the
+`BU_AttackTarget` call it makes, and the ranged flag that call passes is used; a click that makes
+no such call deals no damage to either side. The state is restored after that run. Nothing
+after `BU_AttackTarget` is run: the result is the pair of damage arrays it fills, before the
+caller applies them. Values are the engine's, uncapped.
+
+The click's conventions: the handler reads the combat grid through the near row pointers at
+DS:0xC524. Its filler 0x6D3EE is not run; the grid is stated as it leaves the cells the click
+reads (F442 evidence, *The click handler*): 0xFE everywhere, and each unit's index on its square
+where its status is 0 and its Image_Effect is not 5. The wall cells (0x63, written only for a
+Wall Crusher, which a unit's index overwrites anyway) and the move targets (0xFF, from a word
+grid not established) are not stated. The rows sit at DS:0xE000, below the stack. g_C432 is 1,
+which suppresses only the two ranged-refusal messages `Battle_Unit_Attack` would load from
+MESSAGE.LBX (0x9AD99..0x9AE19). The attacker's movement points are what `BU_Construct` stores
+(0x8F2B2, `Unit_Moves2`); the preparation pass's `Battle_Unit_Moves2` store is not run.
 
 Every die is `Random(faces)` (resident, file 0xFFA8; `lcall 00B0:00D8` in the overlays). It
 returns (9-bit LFSR output mod faces) + 1 (0xFFC7..0x10029), so the game's own dice are not
@@ -42,8 +55,9 @@ Usage:
         [--samples N] [--seed S] [--max-runs N] [--no-merge] [--exe WIZARDS.EXE]
 
 Spec: `mom131_oracle.py`'s, plus
-    "attack": {"attacker": 0, "defender": 1, "ranged": 0,
+    "attack": {"attacker": 0, "defender": 1, "ranged": 0, "click": 0,
                "cells": [[cgx, cgy], [cgx, cgy]]}      # optional; every cell defaults to (0, 0)
+("click": 1 runs the click handler and ignores "ranged")
 and, per unit, an optional "adjust": {"toblock": 7} added to one-byte battle-record fields
 (BU_FIELDS names) after the stat protocol: a stated modifier the engine has no input for.
 
@@ -66,6 +80,12 @@ from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_CS, UC_X
 import mom131_oracle as oracle
 
 BU_ATTACK_TARGET = 0x99292
+COMBAT_CLICK_GRID_SQUARE = 0x6D1AB
+GRID_ROW_POINTERS = 0xC524     # DGROUP near pointers to the combat grid's rows (F442)
+GRID_ROWS, GRID_WIDTH = 22, 21
+GRID_BASE = 0xE000             # the stated rows, below the stack
+GRID_EMPTY = 0xFE              # 0x6D3EE's first write to every cell (0x6D56C)
+G_C432 = 0xC432                # 1 suppresses Battle_Unit_Attack's two messages (F442)
 BU_PROCESS_ATTACK = 0x999C9
 RANDOM = 0xFFA8
 RANDOM_RETF = 0x10037
@@ -112,6 +132,8 @@ class AttackMachine(oracle.Machine):
         self.hook_at(self.lin(RANDOM_RETF), self._random_return)
         self.null_reads = set()
         self.mu.hook_add(UC_HOOK_MEM_READ, self._null_read, None, 0, NULL_PAGE - 1)
+        self.catching = False       # stop at BU_AttackTarget's entry (the click run)
+        self.caught = None
 
     def _null_read(self, mu, access, addr, size, value, _):
         self.null_reads.add(addr)
@@ -204,6 +226,39 @@ class AttackMachine(oracle.Machine):
         self.current = None
         self.phases[k]['damage'] = list(struct.unpack('<3h', self.mu.mem_read(self.ds(ptr), 6)))
 
+    def _attack_target_entry(self):
+        if not self.catching:
+            return
+        _, self.caught = self.stack_words(6)
+        self.paused = True
+        self.mu.emu_stop()
+
+    def click(self, att, dfn, bu_base, n_units):
+        """Run the click handler for unit `att` on unit `dfn`'s square, to the entry of the
+        BU_AttackTarget call it makes; return that call's ranged flag, or None when it makes
+        none. The state is restored afterwards."""
+        snap = snapshot(self)
+        for r in range(GRID_ROWS):
+            row = GRID_BASE + GRID_WIDTH * r
+            self.w16(self.ds(GRID_ROW_POINTERS + 2 * r), row)
+            self.mu.mem_write(self.ds(row), bytes([GRID_EMPTY]) * GRID_WIDTH)
+        for i in range(n_units):
+            u = oracle.read_battle_unit(self, bu_base + oracle.BU_STRIDE * i)
+            if u['status'] == 0 and u['Image_Effect'] != 5:          # 0x6D606, 0x6D61B
+                self.w8(self.ds(GRID_BASE + GRID_WIDTH * u['cgy'] + u['cgx']), i)
+        self.w16(self.ds(G_C432), 1)
+        d = oracle.read_battle_unit(self, bu_base + oracle.BU_STRIDE * dfn)
+        self.hook_at(self.lin(BU_ATTACK_TARGET), self._attack_target_entry)
+        self.catching, self.caught = True, None
+        try:
+            self.run_from(self.enter(COMBAT_CLICK_GRID_SQUARE, att, d['cgx'], d['cgy']),
+                          what='the click handler')
+        finally:
+            self.catching = False
+        caught = self.caught
+        restore(self, snap)
+        return None if caught is None else caught[4]
+
     def watch_attack(self):
         self.hook_at(self.lin(BU_PROCESS_ATTACK), self._process_attack_entry)
         for site in PHASE_SITES:
@@ -251,12 +306,22 @@ def setup(spec, exe):
                 raise SystemExit(f'unit {i}: adjust {name!r} is not a one-byte field')
             lin = bu_base + oracle.BU_STRIDE * i + off
             m.w8(lin, m.mu.mem_read(lin, 1)[0] + oracle.num(delta))
+    ranged = oracle.num(a.get('ranged', 0))
+    if oracle.num(a.get('click', 0)):
+        ranged = m.click(att, dfn, bu_base, len(spec['units']))
     m.watch_attack()
     units = [oracle.read_battle_unit(m, bu_base + oracle.BU_STRIDE * i)
              for i in range(len(spec['units']))]
     for u in units:
         u.pop('_raw')
-    return m, (att, dfn, oracle.num(a.get('ranged', 0))), units, trace, bu_base
+    return m, (att, dfn, ranged), units, trace, bu_base
+
+
+def no_attack(m):
+    """The damage arrays of a click that makes no BU_AttackTarget call: none to either side."""
+    m.reset_log()
+    for off in (OUT_DEFENDER, OUT_ATTACKER):
+        m.mu.mem_write(m.ds(off), b'\0' * 6)
 
 
 # -- state snapshots ------------------------------------------------------------------------
@@ -406,6 +471,8 @@ def census(m, bu_base, n_units):
 
 def run_log(spec, exe, seed):
     m, (att, dfn, ranged), units, trace, bu_base = setup(spec, exe)
+    if ranged is None:
+        return {'protocol': trace, 'units': units, 'click': 'no BU_AttackTarget call'}
     m.w32(m.ds(SEED), seed)
     seen, hooks = census(m, bu_base, len(spec['units']))
     r = m.attack(att, dfn, ranged)
@@ -425,7 +492,7 @@ def run_log(spec, exe, seed):
 
 def run_enumerate(spec, exe, max_runs, merge):
     m, (att, dfn, ranged), units, trace, bu_base = setup(spec, exe)
-    begin = m.enter_attack(att, dfn, ranged)
+    begin = None if ranged is None else m.enter_attack(att, dfn, ranged)
     pmfs = {w: defaultdict(lambda: defaultdict(float)) for w in ('uniform', 'game')}
     runs, draws_deep, most_states = 0, 0, 1
 
@@ -443,7 +510,11 @@ def run_enumerate(spec, exe, max_runs, merge):
         if runs > max_runs:
             raise SystemExit(f'enumeration exceeds --max-runs {max_runs}')
 
-    if merge:
+    if ranged is None:
+        no_attack(m)
+        count_run()
+        leaf(1.0, 1.0)
+    elif merge:
         # A layer holds the distinct states paused at the entry of one more Random call.
         m.merge = True
         m.set_script([])
@@ -504,7 +575,8 @@ def run_enumerate(spec, exe, max_runs, merge):
     total = sum(pmfs['uniform']['defender total'].values())
     if abs(total - 1) > 1e-9:
         raise RuntimeError(f'enumerated uniform mass {total}, not 1')
-    return {'protocol': trace, 'units': units, 'runs': runs, 'merge': merge,
+    return {'protocol': trace, 'units': units, 'click_ranged': ranged, 'runs': runs,
+            'merge': merge,
             'most_draws_on_a_path': draws_deep, 'most_distinct_states_at_one_draw': most_states,
             'uniform': publish(pmfs['uniform']), 'game': publish(pmfs['game'])}
 
@@ -516,13 +588,18 @@ def run_sample(spec, exe, samples, seed):
     for _ in range(samples):
         restore(m, start)
         m.w32(m.ds(SEED), seed)
-        r = m.attack(att, dfn, ranged)
+        if ranged is None:
+            no_attack(m)
+            r = {'defender': [0, 0, 0], 'attacker': [0, 0, 0], 'phases': []}
+        else:
+            r = m.attack(att, dfn, ranged)
         seed = struct.unpack('<I', m.mu.mem_read(m.ds(SEED), 4))[0]
         hist = [(p['site'], p['damage']) for p in r['phases']]
         keys = outcome_keys(r['defender'], r['attacker'], hist)
         keys.update(record_keys(m, bu_base, att, dfn))
         add(pmfs, keys, 1 / samples)
-    return {'protocol': trace, 'units': units, 'samples': samples, 'final_seed': seed,
+    return {'protocol': trace, 'units': units, 'click_ranged': ranged, 'samples': samples,
+            'final_seed': seed,
             'note': 'each pmf entry is [p, standard error sqrt(p(1-p)/N)]',
             'sampled': publish(pmfs, samples)}
 

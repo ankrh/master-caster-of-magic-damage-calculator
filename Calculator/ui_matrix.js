@@ -250,10 +250,15 @@ function predefinedMatrixUnitRows(prefix, enchantmentRows) {
 // One cell: the click of the attacker row's card on the defender column's card, through the
 // engine port. A click the port does not execute is a cell with no number and the reasons; a
 // click the engine refuses keeps its number, and the test that refused it is the cell's tooltip.
+// So is the engine's choice of exchange where it is not the matrix's mode (`dosClickExchange`,
+// `dos_run.js`): at distance 1 a MoM 1.31 click shoots or strikes as `Battle_Unit_Attack` decides.
 function matrixCellClick(attacker, defender, globals) {
   const click = portResolveCards(attacker.state, defender.state, globals);
   if (!click.supported) return { unsupported: click.unsupported };
-  return { a: click.a, b: click.b, refusal: click.a.dos.refusal };
+  const { refusal, exchange } = click.a.dos;
+  const note = refusal ? refusal.message
+    : exchange && exchange.ranged !== !!globals.rangedCheck ? exchange.message : null;
+  return { a: click.a, b: click.b, note };
 }
 
 let matrixCache = null;
@@ -399,7 +404,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
 
   const rowRatios = new Array(attackers.length);
   const rowReasons = attackers.map(() => new Array(defenders.length).fill(null));
-  const rowRefusals = attackers.map(() => new Array(defenders.length).fill(null));
+  const rowNotes = attackers.map(() => new Array(defenders.length).fill(null));
 
   // No attackers (e.g. a ranged matrix where nothing has a ranged attack): with zero
   // workers the completion promise below would never settle, hanging the modal.
@@ -430,7 +435,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
       const pairs = defenders.map((defender, defenderIndex) => {
         const click = matrixCellClick(attackers[rowIndex], defender, globals);
         if (click.unsupported) rowReasons[rowIndex][defenderIndex] = click.unsupported;
-        if (click.refusal) rowRefusals[rowIndex][defenderIndex] = click.refusal.message;
+        if (click.note) rowNotes[rowIndex][defenderIndex] = click.note;
         return { a: click.a, b: click.b };
       });
       worker.postMessage({ pairs, opts, rowIndex });
@@ -465,7 +470,7 @@ async function buildMatrixCache(attackerEnchantments, defenderEnchantments, matr
       defenderIndex,
       ratio: rowRatios[attackerIndex][defenderIndex],
       unsupported: rowReasons[attackerIndex][defenderIndex],
-      refusal: rowRefusals[attackerIndex][defenderIndex],
+      note: rowNotes[attackerIndex][defenderIndex],
     })),
   }));
 
@@ -530,7 +535,7 @@ function renderMatrixTable() {
         continue;
       }
       const color = cellColorFn(cell.ratio);
-      const tooltip = cell.refusal ? ` data-tooltip="${escHtmlAttr(cell.refusal)}"` : '';
+      const tooltip = cell.note ? ` data-tooltip="${escHtmlAttr(cell.note)}"` : '';
       parts.push(`<td class="matrix-cell" data-atk-idx="${atkRow.attackerIndex}" data-def-idx="${defCol.defenderIndex}"${tooltip} style="background-color:${color.background};color:${color.textColor}">${escHtmlAttr(formatMatrixRatioValue(cell.ratio, matrixCache.mode))}</td>`);
     }
     parts.push('</tr>');

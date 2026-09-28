@@ -581,6 +581,18 @@ function renderRefusedClick(refusal) {
   }
 }
 
+// The results area's note when the exchange the engine makes is not the one the card states: at
+// distance 1 a MoM 1.31 click's exchange is `Battle_Unit_Attack`'s choice (`dosClickExchange`,
+// `dos_run.js`), shown above the phases it produced.
+function renderEngineExchangeNote(exchange, isRanged) {
+  const grid = document.getElementById('breakdownGrid');
+  if (!grid || !exchange || exchange.ranged === isRanged) return;
+  const note = document.createElement('div');
+  note.className = 'unsupported-click engine-exchange-note';
+  note.textContent = exchange.message;
+  grid.prepend(note);
+}
+
 function recalculate() {
   const click = readCardClick();
   if (!click.supported) {
@@ -635,6 +647,7 @@ function recalculate() {
   renderBreakdownGrid(result.phases);
   if (result.refusal) renderRefusedClick(result.refusal);
   else if (!result.phases) renderRangedRiderGrid(result);
+  if (a.dos) renderEngineExchangeNote(a.dos.exchange, isRanged);
   renderDistPanel(document.getElementById('distA'), 'Mean damage to attacker', result.totalDmgToA, result.aHP, result.aAlive,
     { showSkulls: true, firstFigRem: aFirstFigRem, pDestroy: result.aDestroyPct });
   renderDistPanel(document.getElementById('distB'), 'Mean damage to defender', result.totalDmgToB, result.bHP, result.bAlive,

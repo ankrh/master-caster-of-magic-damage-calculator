@@ -1283,6 +1283,16 @@ function buildDefenderGazePhase(active, params) {
 // and shared-slot strengths and To Hit, and a gaze's conventional and Doom components. The rest
 // are the per-call defenses, To Blocks, rider groups, gaze kill loops and fear checks, under the
 // names `resolveCombat` gives them.
+// The exchange a MoM 1.31 click makes: the engine's (`dosClickExchange`, `dos_run.js`), not the
+// card's, since at distance 1 `Battle_Unit_Attack` chooses it. A refused click makes none.
+function dosClickIsRanged(a) {
+  if (!a.dos) {
+    throw new Error('dosClickIsRanged: a DOS unit reaches combat resolution without the click '
+      + 'the engine port publishes (`portResolveCards`).');
+  }
+  return !!(a.dos.exchange && a.dos.exchange.ranged);
+}
+
 function dosClickContext(a, b, isRanged, wantChains) {
   if (!a.dos || !b.dos) {
     throw new Error('dosClickContext: a DOS unit reaches combat resolution without the attack '

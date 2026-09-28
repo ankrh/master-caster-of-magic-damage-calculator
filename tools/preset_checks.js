@@ -15,8 +15,8 @@
 // `resolveCombat`, the calls the page makes (`tools/preset_evaluation.js`). A fixture whose inputs
 // its version's support table does not cover is **pending**: listed and counted per version with
 // the inputs that kept it out, neither passed nor failed. Coverage shrinks only by an edit to a
-// support table (`Calculator/dos_translate.js`) or to the 1.31 click-path scope
-// (`dosClickPathUnsupported`, `Calculator/dos_run.js`).
+// support table (`Calculator/dos_translate.js`) or to the reasons the run adds after it
+// (`portResolveCards`, `Calculator/dos_run.js`).
 //
 // ## Execution model
 //

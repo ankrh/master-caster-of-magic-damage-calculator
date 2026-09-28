@@ -197,7 +197,8 @@ function runPresetApplierChecks() {
   // (2) The ranged-mode assert is live, in both directions. The corpus reaches it only on the
   // clicks the port executes; a direction no such fixture reaches is probed with a MoM 1.31
   // custom fixture inside the port's slice, whose side a has no ranged attack.
-  // It stands two squares off: the port does not execute a ranged click at adjacency (TASKS F442).
+  // It stands two squares off, where the exchange is ranged whatever the engine's choice at
+  // adjacency would be.
   const withdrawnProbe = `{ version: 'mom_1.31', rangedCheck: true, rangedDist: 2,
     rangedModeWithdrawn: true }`;
   const withdrawnCases = summary.withdrawn.map(name => [name, `PRESETS[${JSON.stringify(name)}]`]);

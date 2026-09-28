@@ -575,3 +575,191 @@ const BU_ApplyDamage = portRoutine('BU_ApplyDamage', (g, idx, damage_types) => {
   if (bu.Cur_Figures > 0) return;                                  // 131:0x87518
   portNotPorted('BU_ApplyDamage\'s elimination tail (131:0x8751B..0x876B5)');
 });
+
+// --- The click on a combat square: combat.c, section F442 ---
+//
+// The click handler, the tests it asks whether an attack can be made, and `Battle_Unit_Attack`
+// up to its `BU_AttackTarget` call. The handler returns nothing and ignores what
+// `Battle_Unit_Attack` returns, so each port returns the path it took instead:
+// `Combat_Click_Grid_Square` the `Battle_Unit_Attack` call it made, or the test after which it
+// made none; `Battle_Unit_Attack` the ranged flag it passes `BU_AttackTarget` with the statement
+// that set it, or its refusal. `BU_AttackTarget` is combat resolution's (`dosCombatUnitViews`,
+// `dos_run.js`).
+
+// --- Battle_Unit_Is_Flying(battle_unit_idx, unused_arg) -- combat.c, section F442 ---
+// The second argument is never read; both callers push 1.
+const Battle_Unit_Is_Flying = portRoutine('Battle_Unit_Is_Flying', (g, idx, unused_arg) => {
+  dosAssertBuild(g, 'Battle_Unit_Is_Flying');
+  const bu = g.BATTLE_UNIT[idx];
+  let flying = ST_FALSE;                                             // 131:0x7635B
+  const enchantments = dosMergedEnchantments(g, bu);                 // 131:0x7636A..0x763B5
+  if (enchantments & UE_WIND_WALKING) flying = ST_TRUE;              // 131:0x763BE, 0x763C8
+  if (enchantments & UE_FLIGHT) flying = ST_TRUE;                    // 131:0x763D1, 0x763DB
+  if (g.unit_types[g._UNITS[bu.unit_idx].type].Move_Flags & MV_FLYING) { // 131:0x76406
+    flying = ST_TRUE;                                                // 131:0x7640D
+  }
+  if (bu.Move_Flags & MV_FLYING) flying = ST_TRUE;                   // 131:0x7641D, 0x76424
+  if (bu.Combat_Effects & BUE_WEB) flying = ST_FALSE;                // 131:0x76434, 0x7643C
+  if (bu.Combat_Effects & BUE_BLACK_SLEEP) flying = ST_FALSE;        // 131:0x7644B, 0x76453
+  return flying;                                                     // 131:0x76455
+});
+
+// --- BU_Can_Reach_Target(attacker_idx, defender_idx) -- combat.c, section F442 ---
+const BU_Can_Reach_Target = portRoutine('BU_Can_Reach_Target', (g, attacker_idx, defender_idx) => {
+  dosAssertBuild(g, 'BU_Can_Reach_Target');
+  const unused_arg = 1;
+  const attacker_flying = Battle_Unit_Is_Flying(g, attacker_idx, unused_arg); // 131:0x76472
+  const defender_flying = Battle_Unit_Is_Flying(g, defender_idx, unused_arg); // 131:0x76482
+  if (attacker_flying === ST_TRUE) return ST_TRUE;                   // 131:0x7648A, 0x76490
+  if (defender_flying === ST_TRUE) {                                 // 131:0x76495
+    if (g.BATTLE_UNIT[attacker_idx].ranged_type > 0) return ST_TRUE; // 131:0x764A8, 0x764AF
+    return ST_FALSE;                                                 // 131:0x764B4
+  }
+  return ST_TRUE;                                                    // 131:0x764B8
+});
+
+// --- BU_Can_Melee_Across_City_Wall(attacker_idx, defender_idx) -- combat.c, section F442 ---
+// ST_FALSE for one conjunction alone: a walled city; an attacker whose own `Move_Flags` (not
+// `Battle_Unit_Is_Flying`) neither fly, teleport nor merge, and which is not Non Corporeal, outside
+// the city's 4x4; and a defender inside it, other than at (8,12), on a square with an intact wall.
+const BU_Can_Melee_Across_City_Wall = portRoutine('BU_Can_Melee_Across_City_Wall',
+  (g, attacker_idx, defender_idx) => {
+    dosAssertBuild(g, 'BU_Can_Melee_Across_City_Wall');
+    const A = g.BATTLE_UNIT[attacker_idx];
+    const D = g.BATTLE_UNIT[defender_idx];
+    if (g.battlefield.walled !== ST_TRUE) return ST_TRUE;            // 131:0x87D3C, 0x87D44
+    if (A.Move_Flags & MV_FLYING) return ST_TRUE;                    // 131:0x87D54, 0x87D5B
+    if (A.Move_Flags & MV_TELEPORT) return ST_TRUE;                  // 131:0x87D6B, 0x87D72
+    if (A.Move_Flags & MV_MERGING) return ST_TRUE;                   // 131:0x87D82, 0x87D89
+    if (A.Abilities & UA_NONCORPOREAL) return ST_TRUE;               // 131:0x87D99, 0x87D9F
+    if (Battle_Unit_In_City_Wall_Box(g, defender_idx) !== ST_TRUE) return ST_TRUE; // 131:0x87DA2
+    if (Battle_Unit_In_City_Wall_Box(g, attacker_idx) !== ST_FALSE) return ST_TRUE; // 131:0x87DAE
+    if (D.cgx === CITY_WALL_EXEMPT_CGX && D.cgy === CITY_WALL_EXEMPT_CGY) { // 131:0x87DC5, 0x87DD9
+      return ST_TRUE;                                                // 131:0x87DDE
+    }
+    if (Combat_Grid_Cell_Has_City_Wall(g, D.cgx, D.cgy) !== ST_TRUE) return ST_TRUE; // 131:0x87E02
+    return ST_FALSE;                                                 // 131:0x87E0E
+  });
+
+// --- Battle_Unit_Attack(attacker_idx, defender_idx, cgx, cgy) -- combat.c, section F442 ---
+// To its `BU_AttackTarget` call (131:0x9AF40). Returns `{ refused, ranged_block }`, the return
+// that makes no call, or `{ ranged_attack, decided }`: the call's ranged flag (its argument 5)
+// and the statement that decided it. The call's SpFx is 1 (`DOS_CLICK_SPFX`, `dos_run.js`).
+const Battle_Unit_Attack = portRoutine('Battle_Unit_Attack', (g, attacker_idx, defender_idx,
+  cgx, cgy) => {
+  dosAssertBuild(g, 'Battle_Unit_Attack');
+  const S = 'Battle_Unit_Attack@mom131:';
+  const A = g.BATTLE_UNIT[attacker_idx];
+  // Any other controller writes -1 to a word whose signedness F398 leaves open, which `put`
+  // halts on. The translation makes card a's unit player 0's (TASKS F444).
+  if (A.controller_idx !== HUMAN_PLAYER_IDX) {                       // 131:0x9AD1F
+    put(g.DGROUP, 'g_C8B0', -1, S + '0x9AD26');
+  }
+  if (defender_idx === CMB_GRID_WALL_CELL) {                         // 131:0x9AD2C
+    portNotPorted('Battle_Unit_Attack\'s wall arm (0x9B1F4, jumped to at 131:0x9AD31)');
+  }
+  const D = g.BATTLE_UNIT[defender_idx];
+  cgx = D.cgx;                                                       // 131:0x9AD41
+  cgy = D.cgy;                                                       // 131:0x9AD55
+  const ranged_block = Check_Attack_Ranged(g, attacker_idx, defender_idx); // 131:0x9AD5E
+  let ranged_attack = Range_To_Battle_Unit(g, attacker_idx, defender_idx); // 131:0x9AD6C
+  let decided;
+  if (ranged_attack > 1) {                                           // 131:0x9AD74
+    if (ranged_block === CHECK_RANGED_VISIBLE) {                     // 131:0x9AD7D
+      ranged_attack = ST_TRUE;
+      decided = S + '0x9AE23';
+    } else if (ranged_block === CHECK_RANGED_INVISIBLE               // 131:0x9AD86
+               || ranged_block === CHECK_RANGED_DARKNESS) {          // 131:0x9ADD5
+      // Player 0's message while g_C432 is 0 (MESSAGE.LBX record 3 or 4, 131:0x9ADBE..0x9ADCA,
+      // 0x9AE0D..0x9AE19) writes nothing the click reads.
+      if (A.controller_idx === HUMAN_PLAYER_IDX && g.DGROUP.g_C432 === 0) { // 131:0x9AD99, 0x9ADE8
+        dosOpaqueCall('LBX_Load_Data_Static and Message_Box_CF622');
+      }
+      return { refused: S + '0x9ADD0', ranged_block };
+    } else {
+      throw new Error(`Battle_Unit_Attack: Check_Attack_Ranged returned ${ranged_block}, which `
+        + 'none of its returns can (131:0x9AE21 is unreachable).');
+    }
+  } else if (A.ranged > Math.trunc(A.melee / 2)                      // 131:0x9AE55
+             && Battle_Unit_Has_Ranged_Attack(g, attacker_idx) !== ST_FALSE) { // 131:0x9AE5C
+    if (RAT_CLASS(A.ranged_type) === RAT_CLASS_MISSILE               // 131:0x9AE7C
+        && (D.Attribs_1 & USA_IMMUNITY_MISSILES)) {                  // 131:0x9AE8E
+      ranged_attack = ST_FALSE;
+      decided = S + '0x9AE8E';
+    } else if (RAT_CLASS(A.ranged_type) === RAT_CLASS_MAGIC          // 131:0x9AEAE
+               && (D.Attribs_1 & USA_IMMUNITY_MAGIC)) {              // 131:0x9AEC0
+      ranged_attack = ST_FALSE;
+      decided = S + '0x9AEC0';
+    } else {
+      ranged_attack = ST_TRUE;
+      decided = S + '0x9AECF';
+    }
+  } else {
+    ranged_attack = ST_FALSE;                                        // 131:0x9AED6
+    decided = A.ranged > Math.trunc(A.melee / 2) ? S + '0x9AE5C' : S + '0x9AE55';
+  }
+  if (ranged_block > CHECK_RANGED_VISIBLE) {                         // 131:0x9AEDB
+    if (ranged_attack !== ST_FALSE) decided = S + '0x9AEE1';
+    ranged_attack = ST_FALSE;                                        // 131:0x9AEE1
+  }
+  put(A, 'target_cgx', D.cgx, S + '0x9AF06');
+  put(A, 'target_cgy', D.cgy, S + '0x9AF2A');
+  return { ranged_attack, decided };                                 // 131:0x9AF40
+});
+
+// --- Combat_Click_Grid_Square(battle_unit_idx, cgx, cgy) -- combat.c, section F442 ---
+// Returns `{ attack }`, what its `Battle_Unit_Attack` call returned, or `{ attack: null, stopped }`,
+// the test after which it made no call.
+const Combat_Click_Grid_Square = portRoutine('Combat_Click_Grid_Square',
+  (g, battle_unit_idx, cgx, cgy) => {
+    dosAssertBuild(g, 'Combat_Click_Grid_Square');
+    const S = 'Combat_Click_Grid_Square@mom131:';
+    const A = g.BATTLE_UNIT[battle_unit_idx];
+    const target_idx = g.combat_grid[cgy].cell[cgx];                // 131:0x6D1B6
+    if (!Number.isInteger(target_idx)) {
+      throw new Error(`Combat_Click_Grid_Square: the grid cell (${cgx},${cgy}) is not stated, and `
+        + '0x6D3EE, which fills the grid, is not reconstructed.');
+    }
+    const rangedClassFires = () => {
+      const ranged_class = RAT_CLASS(A.ranged_type);
+      return ranged_class === RAT_CLASS_BOULDER || ranged_class === RAT_CLASS_MISSILE
+        || ranged_class === RAT_CLASS_MAGIC;
+    };
+    if (target_idx !== CMB_GRID_WALL_CELL) {                         // 131:0x6D1C7
+      if (target_idx < 0) {                                          // 131:0x6D1CC
+        if (target_idx === CMB_GRID_MOVE_TARGET && A.movement_points > 0) { // 131:0x6D3C1, 0x6D3D3
+          portNotPorted('the move routine 0x6CC78 (131:0x6D3E2)');
+        }
+        return { attack: null, stopped: S + '0x6D3C1' };
+      }
+      const T = g.BATTLE_UNIT[target_idx];
+      if (T.controller_idx === A.controller_idx) return { attack: null, stopped: S + '0x6D1F3' };
+      if (T.status !== bus_Active) return { attack: null, stopped: S + '0x6D209' };
+    }
+    const wall_cell = target_idx === CMB_GRID_WALL_CELL;
+    const target_cgx = wall_cell ? cgx : g.BATTLE_UNIT[target_idx].cgx; // 131:0x6D218, 0x6D230
+    const target_cgy = wall_cell ? cgy : g.BATTLE_UNIT[target_idx].cgy; // 131:0x6D21E, 0x6D244
+    const dist_x = Math.abs(target_cgx - A.cgx);                     // 131:0x6D260
+    const dist_y = Math.abs(target_cgy - A.cgy);                     // 131:0x6D27E
+    const adjacent = dist_x <= 1 && dist_y <= 1;
+    if (!(A.movement_points > 0)) return { attack: null, stopped: S + '0x6D299' };
+    const attack = () => ({ attack: Battle_Unit_Attack(g, battle_unit_idx, target_idx,
+      target_cgx, target_cgy) });
+    if (wall_cell) {                                                 // 131:0x6D2A3
+      if (adjacent) return attack();                                 // 131:0x6D2A8, 0x6D2BC
+      if (rangedClassFires()) return attack();                       // 131:0x6D2E1..0x6D2ED, 0x6D2FB
+      return { attack: null, stopped: S + '0x6D2ED' };
+    }
+    if (BU_Can_Reach_Target(g, battle_unit_idx, target_idx) !== ST_TRUE) { // 131:0x6D308
+      return { attack: null, stopped: S + '0x6D30F' };
+    }
+    if (adjacent) {                                                  // 131:0x6D317
+      if (BU_Can_Melee_Across_City_Wall(g, battle_unit_idx, target_idx) === ST_TRUE) { // 131:0x6D325
+        return attack();                                             // 131:0x6D339
+      }
+      if (rangedClassFires()) return attack();                       // 131:0x6D35E..0x6D36A, 0x6D378
+      return { attack: null, stopped: S + '0x6D36A' };
+    }
+    if (rangedClassFires()) return attack();                         // 131:0x6D39D..0x6D3A9, 0x6D3B7
+    return { attack: null, stopped: S + '0x6D3A9' };
+  });

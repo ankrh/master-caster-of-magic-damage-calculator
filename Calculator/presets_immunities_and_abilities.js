@@ -537,11 +537,19 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   cityWallIntact131: {
-    desc: 'MoM 1.31 city walls: the defender stands on a wall square of intact walls and the attacker outside, so BU_ProcessAttack adds 3 defence draws (131:0x99F49): 5 draws against 6 attacks',
+    desc: 'MoM 1.31 city walls: the defender stands on a wall square of intact walls and the attacker shoots from outside, two squares off, so BU_ProcessAttack adds 3 defence draws (131:0x99F49): 5 draws against 6 missiles. A melee click there is refused (cityWallMeleeRefused131)',
+    cityWalls: 'intact',
+    a: { race: 'Barbarian', rtbType:'missile', rtb:6, hp:10 },
+    b: { race: 'Barbarian', def:2, hp:10, cityPosition: 'wall' },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.7485, sdDmgToB: 1.008 },
+  },
+  cityWallMeleeRefused131: {
+    desc: 'MoM 1.31 city walls: a melee unit outside intact walls clicks a defender on a wall square next to it. BU_Can_Melee_Across_City_Wall (131:0x87D2D) answers 0 for an attacker that neither flies, teleports, merges nor is Non Corporeal, and the attacker has no boulder, missile or magic attack to shoot with, so the click handler makes no attack (131:0x6D36A) and neither side takes damage',
     cityWalls: 'intact',
     a: { race: 'Barbarian', atk:6, hp:10 },
-    b: { race: 'Barbarian', def:2, hp:10, cityPosition: 'wall' },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.7485, sdDmgToB: 1.008 },
+    b: { race: 'Barbarian', atk:6, def:2, hp:10, cityPosition: 'wall' },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   cityWallDamaged131: {
     desc: 'MoM 1.31 city walls: Wall Crusher damaged every segment (walls[] words 2), so Combat_Grid_Cell_Has_City_Wall answers 0 on the defender\'s wall square and BU_ProcessAttack adds 1 defence draw (131:0x99F4F)',
@@ -594,10 +602,11 @@ definePresets({
     expected: { dmgToA: 0.7485, sdDmgToA: 1.008, dmgToB: 1.2978, sdDmgToB: 1.147 },
   },
   cityWallIllusion131: {
-    desc: 'MoM 1.31 city walls under Illusion: Battle_Unit_Defense_Special returns 0 for an illusionary attack (131:0x9A62F), and the 3 wall draws are added after it (131:0x99EEC, 0x99F49), so only they defend',
+    desc: 'MoM 1.31 city walls under Illusion: an illusionary missile volley from outside, two squares off, on a defender on a wall square. Battle_Unit_Defense_Special returns 0 for an illusionary attack (131:0x9A62F), and the 3 wall draws are added after it (131:0x99EEC, 0x99F49), so only they defend',
     cityWalls: 'intact',
-    a: { race: 'Barbarian', atk:6, hp:10, abilities: { illusion: true } },
+    a: { race: 'Barbarian', rtbType:'missile', rtb:6, hp:10, abilities: { illusion: true } },
     b: { race: 'Barbarian', def:4, hp:10, cityPosition: 'wall' },
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.0881, sdDmgToB: 1.117 },
   },
   cityWallOfFireFlyingAttacker131: {
@@ -721,11 +730,10 @@ definePresets({
         'Keep, and the absence is the rule under test: an attacker carrying Illusion Immunity satisfies aCanSeeB whatever the defender has (combat_phases.js:276), so the ranged early return at combat.js:1147 is not taken and the MoM To Hit penalty is not applied (combat_phases.js:278). Invisibility has to be on the card for that to be what is measured. invisibilityRangedBlocked is the same card without the attacker\'s immunity and pins 0 against this 1.500.',
     },
   },
-  // F438. MoM 1.31's ranged click on an invisible defender, through the engine port: the
-  // attack instrument runs `BU_AttackTarget`, which asks `Check_Attack_Ranged` itself
-  // (131:0x992CF) and refuses the shot on its answer (131:0x992F9).
+  // MoM 1.31's ranged click on an invisible defender: `Battle_Unit_Attack` asks
+  // `Check_Attack_Ranged` (131:0x9AD5E) and returns on its answer (131:0x9ADD0).
   invisibleRangedRefusedMoM131: {
-    desc: 'F438. Longbowmen shoot at Nightblades two squares off. Nightblades carry innate Invisibility and the Longbowmen neither True Sight nor Illusion Immunity, so Check_Attack_Ranged (combat.c:4090, 131:0x876C0) returns CHECK_RANGED_INVISIBLE, and BU_AttackTarget refuses the shot before any attack call (131:0x992F9, return at 0x99489). A refused attack deals no damage to either side (CLAUDE.md, Rulings), so both sides take 0. The attack instrument runs BU_AttackTarget, not the click handler 0x6D1AB or Battle_Unit_Attack 0x9AD04 before it (TASKS F442): the zero rests on the reconstruction of Check_Attack_Ranged and the gate of BU_AttackTarget at those addresses.',
+    desc: 'Longbowmen shoot at Nightblades two squares off. Nightblades carry innate Invisibility and the Longbowmen neither True Sight nor Illusion Immunity, so Check_Attack_Ranged (131:0x876C0) returns CHECK_RANGED_INVISIBLE, and Battle_Unit_Attack returns before its BU_AttackTarget call (131:0x9ADD0). A refused attack deals no damage to either side (CLAUDE.md, Rulings), so both sides take 0; the attack instrument, which runs the click handler, agrees.',
     version: V_MOM_131,
     aUnitName: 'Longbowmen',
     bUnitName: 'Nightblades',
@@ -733,12 +741,51 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   invisibleRangedIllusionImmuneMoM131: {
-    desc: 'F438. The same shot by a custom missile unit with innate Illusion Immunity: Check_Attack_Ranged returns CHECK_RANGED_VISIBLE on the Attribs_1 test of the attacker (131:0x877AC) before it asks about the defender, so BU_AttackTarget makes the ranged call; the attack instrument (tools/mom131_attack_compare.js) gives 0.653 to the Nightblades. Without the immunity the shot is refused and both sides take 0 (invisibleRangedRefusedMoM131).',
+    desc: 'The same shot by a custom missile unit with innate Illusion Immunity: Check_Attack_Ranged returns CHECK_RANGED_VISIBLE on the Attribs_1 test of the attacker (131:0x877AC) before it asks about the defender, so Battle_Unit_Attack calls BU_AttackTarget with the ranged flag and it makes the ranged call; the attack instrument (tools/mom131_attack_compare.js) gives 0.653 to the Nightblades. Without the immunity the shot is refused and both sides take 0 (invisibleRangedRefusedMoM131).',
     version: V_MOM_131,
     a: { race: 'Barbarian', rtbType: 'missile', rtb: 5, hp: 10, abilities: { illusionImmunity: true } },
     bUnitName: 'Nightblades',
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.653, sdDmgToB: 0.713 },
+  },
+  // MoM 1.31's click at distance 1: the engine, not the card, chooses the exchange
+  // (`Battle_Unit_Attack`, 131:0x9AE2B..0x9AEE1), and the click handler refuses a melee click on
+  // a flier it cannot reach (131:0x6D30F).
+  adjacentShotChosenMoM131: {
+    desc: 'The card states a melee click, but at distance 1 Battle_Unit_Attack shoots: the attacker\'s ranged 6 exceeds half its melee 2, its missile attack is a ranged type (0 < 20 < 100), the defender has no Missiles Immunity and is visible (131:0x9AECF). The ranged exchange has no counterattack, so the attacker takes nothing',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk:2, rtbType:'missile', rtb:6, hp:10 },
+    b: { race: 'Barbarian', atk:6, def:2, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.2978, sdDmgToB: 1.147 },
+  },
+  adjacentMeleeChosenMoM131: {
+    desc: 'The card states a ranged click at distance 1, but Battle_Unit_Attack makes it a melee exchange: the attacker\'s ranged 2 does not exceed half its melee 6 (131:0x9AE55). The defender strikes back',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk:6, rtbType:'missile', rtb:2, def:2, hp:10 },
+    b: { race: 'Barbarian', atk:3, def:2, hp:10 },
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0.5455, sdDmgToA: 0.732, dmgToB: 1.2978, sdDmgToB: 1.147 },
+  },
+  adjacentMissileImmunityMeleeMoM131: {
+    desc: 'adjacentShotChosenMoM131 against a defender with Missiles Immunity: at distance 1 Battle_Unit_Attack makes it a melee exchange instead (131:0x9AE8E), and the defender strikes back',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk:2, rtbType:'missile', rtb:6, def:2, hp:10 },
+    b: { race: 'Barbarian', atk:6, def:2, hp:10, abilities: { missileImmunity: true } },
+    expected: { dmgToA: 1.2978, sdDmgToA: 1.147, dmgToB: 0.3318, sdDmgToB: 0.557 },
+  },
+  flierOutOfReachMoM131: {
+    desc: 'A melee unit that does not fly clicks Griffins. BU_Can_Reach_Target (131:0x7645F) finds the defender flying and the attacker neither flying nor with a ranged type above 0, so the click handler makes no attack (131:0x6D30F) and neither side takes damage',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk:6, hp:10 },
+    bUnitName: 'Griffins',
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
+  flierMeleeByShooterMoM131: {
+    desc: 'A unit with a weak missile attack clicks Griffins next to it. Its ranged type lets BU_Can_Reach_Target pass (131:0x764A8), and Battle_Unit_Attack makes it a melee exchange (ranged 2 is not above half of melee 6, 131:0x9AE55). BU_ProcessAttack then returns without hits for the attacker\'s melee on a defender whose Move_Flags fly (131:0x99D2F), while the Griffins\' counterattack lands',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk:6, rtbType:'missile', rtb:2, def:2, hp:10 },
+    bUnitName: 'Griffins',
+    expected: { dmgToA: 4.8196, sdDmgToA: 2.001, dmgToB: 0, sdDmgToB: 0.000 },
   },
   // C01.M.b. The modern cast half of `enchantment:invisibility`, stated through the enchantment
   // control alone (`enchantment_invisibility`), so the innate `invisible` field stays off and the

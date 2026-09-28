@@ -304,15 +304,15 @@ function runPortAttackCallChecks(ctx) {
   assertEqual(melee.b.dos.calls.melee.counterattack_flag, 1,
     'MoM 1.31: the defender\'s melee call is its counterattack');
 
-  // F438: `BU_AttackTarget` refuses a ranged click `Check_Attack_Ranged` does not report visible
-  // (131:0x992F9) before any attack call, and the refusal names the test; the attacker's Illusion
+  // `Battle_Unit_Attack` refuses a shot `Check_Attack_Ranged` does not report visible
+  // (131:0x9ADD0) before any attack call, and the refusal names the test; the attacker's Illusion
   // Immunity lets the shot through (131:0x877AC).
   const unseen = portClick131(ctx, { atk: 1, hp: 4, rtbType: 'missile', rtb: 4 },
     { hp: 4, abilities: { invisibility: true } }, { rangedCheck: true, rangedDist: '2' });
   assert(!unseen.a.dos.calls.ranged && unseen.a.dos.refusal
-    && unseen.a.dos.refusal.test === 'Check_Attack_Ranged'
+    && unseen.a.dos.refusal.test === 'Battle_Unit_Attack'
     && /Check_Attack_Ranged/.test(unseen.a.dos.refusal.message),
-  'MoM 1.31: a shot at an invisible defender is refused by Check_Attack_Ranged, with no call');
+  'MoM 1.31: a shot at an invisible defender is refused on Check_Attack_Ranged, with no call');
   const refused = ctx.resolveCombat(unseen.a, unseen.b,
     { version: 'mom_1.31', isRanged: true, wallOfFire: false });
   assert(refused.refusal === unseen.a.dos.refusal
@@ -323,11 +323,12 @@ function runPortAttackCallChecks(ctx) {
     { hp: 4, abilities: { invisibility: true } }, { rangedCheck: true, rangedDist: '2' });
   assert(seeing.a.dos.calls.ranged && !seeing.a.dos.refusal,
     'MoM 1.31: Illusion Immunity lets the attacker shoot an invisible defender');
-  // A click whose path the port does not execute is unsupported, naming F442.
-  const adjacent = ctx.portResolveCards(portCard131(ctx, 'a', { hp: 4, rtbType: 'missile', rtb: 4 }),
-    portCard131(ctx, 'b', { hp: 4 }), portGlobals131({ rangedCheck: true, rangedDist: '1' }));
-  assert(!adjacent.supported && adjacent.unsupported.some(reason => /F442/.test(reason)),
-    'MoM 1.31: a ranged click at adjacency is unsupported, naming F442');
+  // At adjacency the engine chooses the exchange, and the view names the statement that did.
+  const adjacent = portClick131(ctx, { atk: 6, hp: 4, rtbType: 'missile', rtb: 2 }, { hp: 4 },
+    { rangedCheck: true, rangedDist: '1' });
+  assert(!adjacent.a.dos.exchange.ranged && adjacent.a.dos.calls.melee
+    && adjacent.a.dos.exchange.site === 'Battle_Unit_Attack@mom131:0x9AE55',
+  'MoM 1.31: a ranged click at adjacency is the melee exchange Battle_Unit_Attack chooses');
 }
 
 function runModernWeaponImmunityMappingChecks(ctx) {

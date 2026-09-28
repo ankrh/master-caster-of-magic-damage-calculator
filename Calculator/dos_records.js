@@ -15,13 +15,16 @@
 // The city table `_CITIES` and the DGROUP word `num_cities` are collated in the same document,
 // section *City record*.
 //
-// Four record families F398 does not collate carry the provenance of their own rows:
+// Five record families F398 does not collate carry the provenance of their own rows:
 // `DGROUP` (the words the combat-start path reads, from F399, F424 and F425), the
 // combat-enchantment byte block and the three per-side arrays (`combat_enchantments`,
 // `holy_bonus`, `resistance_to_all`, `leadership_bonus`: allocations and clears in F424, element
 // width from `Calc_Battlefield_Bonuses`, `combat.c` 131:0x9A93B..0x9A959), and the two stated
 // tables the combat-entry routines read by raw offset (`grid`, `nodes`; F424, and the node
-// table's `+0x00` and `+0x01`, which the battlefield builder compares with the square, F425).
+// table's `+0x00` and `+0x01`, which the battlefield builder compares with the square, F425),
+// and the combat grid the click handler reads (`combat_grid`: one record per row, each reached
+// through its near row pointer at DS:0xC524, its byte read sign-extended; F442, *The click
+// handler*).
 
 const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
   "binary": "mom131",
@@ -239,6 +242,10 @@ const DOS_RECORD_LAYOUTS = /* DOS-RECORD-LAYOUTS:BEGIN */ {
     "pointer": "0x9CDC",
     "fields": [{"name": "square", "offset": "0x00", "width": 2, "sign": "u"}]
   },
+  "combat_grid": {
+    "rows": 22,
+    "fields": [{"name": "cell", "offset": "0x00", "width": 1, "sign": "s", "count": 21}]
+  },
   "nodes": {
     "pointer": "0x9CCC", "stride": "0x30",
     "fields": [
@@ -328,6 +335,7 @@ const UE_ELEMENTAL_ARMOR = 0x00000400;
 const UE_STONE_SKIN = 0x00000800;
 const UE_IRON_SKIN = 0x00001000;
 const UE_INVISIBILITY = 0x00008000;
+const UE_WIND_WALKING = 0x00010000;
 const UE_FLIGHT = 0x00020000;
 const UE_RESIST_MAGIC = 0x00040000;
 const UE_MAGIC_IMMUNITY = 0x00080000;
@@ -533,6 +541,14 @@ const ST_TRUE = 1;
 const CHECK_RANGED_VISIBLE = 0;
 const CHECK_RANGED_INVISIBLE = 1;
 const CHECK_RANGED_DARKNESS = 2;
+
+// `combat.c`, section F442: the click handler's grid bytes, the player whose clicks show the
+// ranged-refusal messages, and the square `BU_Can_Melee_Across_City_Wall` exempts.
+const CMB_GRID_WALL_CELL = 0x63;
+const CMB_GRID_MOVE_TARGET = -1;
+const HUMAN_PLAYER_IDX = 0;
+const CITY_WALL_EXEMPT_CGX = 8;
+const CITY_WALL_EXEMPT_CGY = 12;
 
 // `combat.c`:50-54: `BU_ProcessAttack`'s attack mode and counterattack flag.
 const am_Melee = 0;

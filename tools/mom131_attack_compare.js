@@ -34,6 +34,9 @@ const { VERSION, specFor, useRealm } = require('./mom131_oracle_compare');
 // The attack-time state `specFor` does not state. Each line is a convention of this instrument:
 //   - a is the attacker (unit 0), b the defender (unit 1); b stands `rangedDist` cells away on a
 //     ranged attack (Range_To_Battle_Unit is the larger coordinate difference) and 1 otherwise;
+//   - the attack is the click: the game's own click handler decides whether it is made and which
+//     exchange it is (the oracle's `click`, with its conventions), and a click that makes no
+//     attack deals no damage to either side;
 //   - a card's `toHitRtbMod` is its whole ranged to-hit, whose To_Hit part `toHitMod` already
 //     states (`specFor`), and `toBlkMod` has no engine input; the excess of `toHitRtbMod` over
 //     `toHitMod` on a card with a ranged type, and `toBlkMod`, are added, in tenths, to the
@@ -84,7 +87,7 @@ function attackState(state, spec) {
       walls: [w, w, w, w, w, 0, 0, w, w, 0, 0, w, w, w, w, w],
       wall_of_fire: gl.wallOfFire ? 1 : 0, wall_of_darkness: gl.wallOfDarkness ? 1 : 0 };
   }
-  spec.attack = { attacker: 0, defender: 1, ranged: ranged ? 1 : 0, cells };
+  spec.attack = { attacker: 0, defender: 1, click: 1, cells };
   for (const [k, side] of [[0, 'a'], [1, 'b']]) {
     const adjust = {};
     const rtbDelta = state[side].rtbType === 'none' ? 0

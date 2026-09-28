@@ -8,8 +8,11 @@
 // the strategic defender, one pass, and the click is still card a's first action. Each card's
 // Damage Taken is then applied to its unit, and the records as they stand are the click's state.
 //
-// `dosCombatUnitViews` publishes each side at the click for combat resolution: its records'
-// figures, and the attack calls the click makes, ported up to their rolls (`dos_attack.js`).
+// The click is card a's unit clicking card b's square, through the click handler
+// (`Combat_Click_Grid_Square`, `dos_attack.js`), whose tests decide whether an attack is made and
+// which exchange it is. `dosCombatUnitViews` publishes each side at the click for combat
+// resolution: its records' figures, and the attack calls the click makes, ported up to their
+// rolls.
 
 
 function dosRunClick(translation, options = {}) {
@@ -50,7 +53,7 @@ function dosRunClick(translation, options = {}) {
         + `${dosBattleDamage(bu)} damage, and its card states ${damage}.`);
     }
   }
-  // The click. Movement is out of scope, so the two units stand where the translation's
+  // The squares. Movement is out of scope, so the two units stand where the translation's
   // conventions put them (`dos_translate.js`): with no city, the attacker at the origin and the
   // defender `distance` squares along x; in a city, on the squares the cards' City positions name,
   // unless no pair of such squares exists, when the click is refused (`dosCombatUnitViews`) and
@@ -68,8 +71,6 @@ function dosRunClick(translation, options = {}) {
       putStated(bu, 'cgx', cgx, 'cards:city positions and attack distance');
       putStated(bu, 'cgy', cgy, 'cards:city positions and attack distance');
     }
-    putStated(attacker, 'target_cgx', defender.cgx, 'click:the attacker targets the defender');
-    putStated(attacker, 'target_cgy', defender.cgy, 'click:the attacker targets the defender');
   }
   if (click.wallsWord === 2) {
     for (let row = 0; row < 4; row++) {
@@ -80,10 +81,33 @@ function dosRunClick(translation, options = {}) {
       }
     }
   }
+  // The click on the defender's square (CLAUDE.md, *Rulings*: card A's unit makes the click).
+  // The handler reads the square's grid byte. `0x6D3EE` writes it and is not reconstructed; F442
+  // reads it as writing each unit's index on its square when the unit's `status` is 0 and its
+  // `Image_Effect` is not 5 (131:0x6D606, 0x6D61B, write 0x6D653), after the wall cells and before
+  // the move targets, whose word grid is not established (F442, *Open questions* 1). The
+  // defender's cell is stated as that write leaves it; a defender it does not write leaves the
+  // cell unknown.
+  let attack = null;
+  if (!click.positionRefusal && !unsupported.length) {
+    if (defender.status !== bus_Active
+        || defender.Image_Effect === DOS_GRID_UNWRITTEN_IMAGE_EFFECT) {
+      unsupported.push(`Click: a defender with status ${defender.status} and Image_Effect `
+        + `${defender.Image_Effect} is not written on its grid square by 0x6D3EE, which is not `
+        + 'reconstructed (F442)');
+    } else {
+      putStated(g.combat_grid[defender.cgy], 'cell', click.units.b,
+        'convention:0x6D3EE writes the defender\'s index on its square', defender.cgx);
+      attack = Combat_Click_Grid_Square(g, click.units.a, defender.cgx, defender.cgy);
+    }
+  }
   const log = portTraceLog();
   portTraceBegin(false);
-  return { g, click, log, traced: !!options.trace, unsupported };
+  return { g, click, attack, log, traced: !!options.trace, unsupported };
 }
+
+// `Image_Effect` 5 keeps a unit's index off its grid square (`0x6D3EE`, 131:0x6D61B; F442).
+const DOS_GRID_UNWRITTEN_IMAGE_EFFECT = 5;
 
 // The page's realm token for a battle record: `race` and the Fantastic bit (`applyPanelRealmClass`,
 // `ui.js`). A race byte of 15 and above is a realm (`RACE_FIRST_FANTASTIC`); a Fantastic unit of a
@@ -175,10 +199,11 @@ function dosStatChains(run, bu, row) {
 // The calls `BU_AttackTarget` (`combat.c`:4221) makes for this click, each ported up to its rolls
 // (`BU_ProcessAttack`, `dos_attack.js`), and the Cause Fear checks it makes. Which calls it makes
 // depends on the joint state only through their figure counts, which combat resolution supplies
-// per cell; the calls themselves are the ones listed here:
-//   - a ranged click: the attacker's `am_Ranged` call (131:0x9932C), unless the ranged gate
-//     refuses the click (`dosRangedRefusal`);
-//   - a melee click: the attacker's `am_ThrownOrBreath` call when its `ranged_type` is Thrown or
+// per cell; the calls themselves are the ones listed here, for the ranged flag
+// `Battle_Unit_Attack` passes (`dosClickExchange`):
+//   - a ranged exchange: the attacker's `am_Ranged` call (131:0x9932C), unless the ranged gate
+//     refuses it (`dosAttackTargetRangedGate`);
+//   - a melee exchange: the attacker's `am_ThrownOrBreath` call when its `ranged_type` is Thrown or
 //     above (131:0x994A0..0x994C5); the defender's `am_ThrownOrBreath` counterattack when it is
 //     not asleep and its `ranged_type` is a gaze (131:0x99574..0x9962A); the attacker's melee
 //     (131:0x99934, and 131:0x99715 for First Strike); the defender's melee counterattack
@@ -413,18 +438,89 @@ function dosLifeStealHealTable(g, idx, calls, haste) {
   return { amounts, depth, records, next, loss, halt };
 }
 
-// `BU_AttackTarget`'s ranged gate (`combat.c`:4251-4270): a ranged click whose attacker has no
-// `ranged` strength, or which `Check_Attack_Ranged` does not report visible, is refused before any
-// attack call (131:0x992EF, 0x992F9; the return at 0x99489). The engine books
-// `RANGED_ATTACK_REFUSED` into the defender's damage kinds on that return; a refused attack deals
-// no damage to either side (CLAUDE.md, *Rulings*). Returns the refusal with the test that made
-// it, or null.
+// Why `Check_Attack_Ranged` (131:0x876C0) does not report the defender visible.
 const DOS_CHECK_RANGED_REASONS = Object.freeze({
   [CHECK_RANGED_INVISIBLE]: 'the defender is invisible, and the attacker has neither True Sight '
     + 'nor Illusion Immunity',
   [CHECK_RANGED_DARKNESS]: 'Wall of Darkness hides the defender',
 });
-function dosRangedRefusal(attacker, ranged_attack_check) {
+
+// Why the click handler made no `Battle_Unit_Attack` call, by the test after which it stopped
+// (`Combat_Click_Grid_Square`, `dos_attack.js`).
+const DOS_CLICK_STOPPED_REASONS = Object.freeze({
+  'Combat_Click_Grid_Square@mom131:0x6D3C1': 'the clicked cell holds no unit',
+  'Combat_Click_Grid_Square@mom131:0x6D1F3': 'the clicked unit is on the attacker\'s side',
+  'Combat_Click_Grid_Square@mom131:0x6D209': 'the clicked unit\'s battle status is not 0',
+  'Combat_Click_Grid_Square@mom131:0x6D299': 'the attacker has no movement points left',
+  'Combat_Click_Grid_Square@mom131:0x6D2ED': 'the clicked wall square is not adjacent, and the '
+    + 'attacker has no boulder, missile or magic ranged attack',
+  'Combat_Click_Grid_Square@mom131:0x6D30F': 'BU_Can_Reach_Target (131:0x7645F) finds the '
+    + 'defender flying, and the attacker neither flying nor with any ranged, thrown, breath or '
+    + 'gaze attack',
+  'Combat_Click_Grid_Square@mom131:0x6D36A': 'BU_Can_Melee_Across_City_Wall (131:0x87D2D) finds '
+    + 'the defender on an intact city wall the attacker cannot strike across from outside, and '
+    + 'the attacker has no boulder, missile or magic ranged attack to shoot with',
+  'Combat_Click_Grid_Square@mom131:0x6D3A9': 'the defender is not adjacent, and the attacker has '
+    + 'no boulder, missile or magic ranged attack',
+});
+
+// Which exchange `Battle_Unit_Attack` passes `BU_AttackTarget`, by the statement that decided it.
+const DOS_EXCHANGE_DECIDED = Object.freeze({
+  'Battle_Unit_Attack@mom131:0x9AE23': 'the defender is more than one square away',
+  'Battle_Unit_Attack@mom131:0x9AECF': 'at distance 1 the attacker shoots, since its ranged '
+    + 'strength exceeds half its melee strength, its attack is a boulder, missile or magic one, '
+    + 'and the defender is neither immune to it nor unseen',
+  'Battle_Unit_Attack@mom131:0x9AE55': 'at distance 1 the attacker\'s ranged strength does not '
+    + 'exceed half its melee strength',
+  'Battle_Unit_Attack@mom131:0x9AE5C': 'at distance 1 the attacker has no boulder, missile or '
+    + 'magic ranged attack',
+  'Battle_Unit_Attack@mom131:0x9AE8E': 'at distance 1 the defender has Missiles Immunity',
+  'Battle_Unit_Attack@mom131:0x9AEC0': 'at distance 1 the defender has Magic Immunity',
+  'Battle_Unit_Attack@mom131:0x9AEE1': 'at distance 1 Check_Attack_Ranged does not report the '
+    + 'defender visible',
+});
+
+// A site's address as the messages cite it: `131:0x6D30F`.
+function dosSiteAddress(site) { return site.slice(site.indexOf('@') + 1).replace(/^mom/, ''); }
+
+// The refused click, when the click reaches no `BU_AttackTarget` call: the handler's test, or
+// `Battle_Unit_Attack`'s refusal. Null when it reaches the call.
+function dosClickRefusal(attack) {
+  if (!attack.attack) {
+    const why = DOS_CLICK_STOPPED_REASONS[attack.stopped];
+    if (!why) throw new Error(`dosClickRefusal: no reason is stated for ${attack.stopped}.`);
+    return { test: 'Combat_Click_Grid_Square', site: attack.stopped,
+      message: 'Attack refused by the click handler Combat_Click_Grid_Square '
+        + `(${dosSiteAddress(attack.stopped)}): ${why}.` };
+  }
+  if (attack.attack.refused) {
+    const why = DOS_CHECK_RANGED_REASONS[attack.attack.ranged_block];
+    return { test: 'Battle_Unit_Attack', site: attack.attack.refused,
+      message: `Attack refused by Battle_Unit_Attack (${dosSiteAddress(attack.attack.refused)}), `
+        + `testing Check_Attack_Ranged (131:0x876C0): ${why}.` };
+  }
+  return null;
+}
+
+// The exchange the click makes: `Battle_Unit_Attack`'s ranged flag, and why.
+function dosClickExchange(attack) {
+  const { ranged_attack, decided } = attack.attack;
+  const why = DOS_EXCHANGE_DECIDED[decided];
+  if (!why) throw new Error(`dosClickExchange: no reason is stated for ${decided}.`);
+  const ranged = ranged_attack === ST_TRUE;
+  return { ranged, site: decided,
+    message: `The engine makes this a ${ranged ? 'ranged' : 'melee'} attack, not the player: `
+      + `Battle_Unit_Attack (${dosSiteAddress(decided)}) chooses it because ${why}.` };
+}
+
+// `BU_AttackTarget`'s ranged gate (`combat.c`:4251-4270): a ranged exchange whose attacker has no
+// `ranged` strength, or which `Check_Attack_Ranged` does not report visible, returns before any
+// attack call (131:0x992EF, 0x992F9; the return at 0x99489). The engine books
+// `RANGED_ATTACK_REFUSED` into the defender's damage kinds on that return; a refused attack deals
+// no damage to either side (CLAUDE.md, *Rulings*). `Battle_Unit_Attack` passes a ranged flag only
+// where `Check_Attack_Ranged` reports the defender visible, so a click never meets the second
+// test. Returns the refusal with the test that made it, or null.
+function dosAttackTargetRangedGate(attacker, ranged_attack_check) {
   if (attacker.ranged <= 0) {
     return { test: 'BU_AttackTarget', site: 'BU_AttackTarget@mom131:0x992EF',
       message: 'Attack refused by BU_AttackTarget (131:0x992EF): the attacker has no ranged '
@@ -433,10 +529,10 @@ function dosRangedRefusal(attacker, ranged_attack_check) {
   if (ranged_attack_check === CHECK_RANGED_VISIBLE) return null;
   const why = DOS_CHECK_RANGED_REASONS[ranged_attack_check];
   if (!why) {
-    throw new Error(`dosRangedRefusal: Check_Attack_Ranged returned ${ranged_attack_check}.`);
+    throw new Error(`dosAttackTargetRangedGate: Check_Attack_Ranged returned ${ranged_attack_check}.`);
   }
   return { test: 'Check_Attack_Ranged', site: 'BU_AttackTarget@mom131:0x992F9',
-    message: `Attack refused by Check_Attack_Ranged (131:0x876C0, tested by BU_AttackTarget at `
+    message: 'Attack refused by Check_Attack_Ranged (131:0x876C0, tested by BU_AttackTarget at '
       + `131:0x992F9): ${why}.` };
 }
 
@@ -448,17 +544,24 @@ function dosCombatUnitViews(run) {
   const B = click.units.b;
   const calls = { a: {}, b: {} };
   const fear = { a: null, b: null };
-  // `BU_AttackTarget` asks `Check_Attack_Ranged` on every click it makes (131:0x992CF) and tests
-  // it on a ranged one alone; a click the positions refuse never reaches it.
-  const ranged_attack_check = click.positionRefusal ? null : Check_Attack_Ranged(g, A, B);
-  let refusal = null;
+  let refusal = click.positionRefusal
+    ? { test: 'city positions', site: null,
+      message: `Attack refused: ${click.positionRefusal} (CLAUDE.md, *Rulings*: positions).` }
+    : dosClickRefusal(run.attack);
+  let exchange = null;
   let wallOfFire = null;
-  if (click.positionRefusal) {
-    refusal = { test: 'city positions', site: null,
-      message: `Attack refused: ${click.positionRefusal} (CLAUDE.md, *Rulings*: positions).` };
-  } else if (click.ranged) {
-    refusal = dosRangedRefusal(g.BATTLE_UNIT[A], ranged_attack_check);
-    if (!refusal) calls.a.ranged = dosAttackCall(g, trace, A, B, am_Ranged, BU_PA_OWN_ATTACK);
+  if (!refusal) {
+    exchange = dosClickExchange(run.attack);
+    // `BU_AttackTarget` asks `Check_Attack_Ranged` on every call (131:0x992CF), and tests it on a
+    // ranged exchange alone.
+    const ranged_attack_check = Check_Attack_Ranged(g, A, B);
+    if (exchange.ranged) refusal = dosAttackTargetRangedGate(g.BATTLE_UNIT[A], ranged_attack_check);
+    if (refusal) exchange = null;
+  }
+  if (refusal) {
+    // The click makes no attack call.
+  } else if (exchange.ranged) {
+    calls.a.ranged = dosAttackCall(g, trace, A, B, am_Ranged, BU_PA_OWN_ATTACK);
   } else {
     if (g.BATTLE_UNIT[A].ranged_type >= RAT_THROWN) {
       calls.a.shared = dosAttackCall(g, trace, A, B, am_ThrownOrBreath, BU_PA_OWN_ATTACK);
@@ -509,8 +612,10 @@ function dosCombatUnitViews(run) {
         negateFirstStrike: !!(bu.Abilities & UA_NEGATE_FIRST_STRIKE),    // 131:0x996A9
         haste: !!(bu.Combat_Effects & BUE_HASTE),                        // 131:0x99364, 0x99862
         blackSleep: !!(bu.Combat_Effects & BUE_BLACK_SLEEP),             // 131:0x9975E
-        // The attacker's refused click, which makes no attack call (`dosRangedRefusal`).
+        // The attacker's click: refused, with no attack call (`dosClickRefusal`,
+        // `dosAttackTargetRangedGate`), or the exchange the engine makes of it (`dosClickExchange`).
         refusal: side === 'a' ? refusal : null,
+        exchange: side === 'a' ? exchange : null,
         // The Fireball call `Check_Wall_Of_Fire_Attack` makes on the attacker, or null.
         wallOfFire: side === 'a' ? wallOfFire : null,
         // The record combat resolution carries per joint cell, and the port's heals of it.
@@ -523,42 +628,13 @@ function dosCombatUnitViews(run) {
   return { a: view('a'), b: view('b') };
 }
 
-// The routines between the human player's click and `BU_AttackTarget` are not reconstructed
-// (TASKS F442): the click handler `0x6D1AB` and `Battle_Unit_Attack` `0x9AD04`, which calls
-// `BU_AttackTarget` at 0x9AF40. The port runs the click from `BU_AttackTarget` and leaves
-// unsupported the clicks those routines are reported to decide otherwise (F442's leads): a
-// ranged click at adjacency, where the attack routine chooses the attack; a melee click by a
-// unit with a ranged attack (`Battle_Unit_Has_Ranged_Attack`, its call at 0x9AE5C), likewise; and
-// a melee click whose own melee call takes `BU_ProcessAttack`'s flying-defender exit, which the
-// click handler's test `0x7645F` is reported to refuse.
-function dosClickPathUnsupported(run, views) {
-  const { g, click } = run;
-  const A = click.units.a;
-  const reasons = [];
-  if (click.ranged) {
-    if (click.distance <= 1) {
-      reasons.push('Click: a ranged click at distance 1. At adjacency Battle_Unit_Attack '
-        + '(0x9AD04), which is not reconstructed, chooses the attack (TASKS F442)');
-    }
-    return reasons;
-  }
-  if (Battle_Unit_Has_Ranged_Attack(g, A) !== 0) {
-    reasons.push('Click: a melee click by a unit with a ranged attack. Battle_Unit_Attack '
-      + '(0x9AD04), which is not reconstructed, chooses the attack (TASKS F442)');
-  }
-  // A melee click the positions refuse makes no attack call, so nothing below is reached.
-  if (click.positionRefusal) return reasons;
-  if (views.a.dos.wallOfFire) {
-    reasons.push('Click: Wall of Fire burns the attacker, and its Fireball call '
-      + `(${views.a.dos.wallOfFire.site}; Apply_Battle_Unit_Damage_From_Spell and SPELLDAT's `
-      + 'Fireball record) is not ported (TASKS F421, F437)');
-  }
-  if (views.a.dos.calls.melee.exit === BU_PA_EXIT_FLYING_DEFENDER) {
-    reasons.push('Click: a melee click on a flying defender the attacker cannot reach '
-      + '(BU_ProcessAttack, 131:0x99D2F). Whether the game lets it be made is decided by the '
-      + 'click handler 0x6D1AB, which is not reconstructed (TASKS F442)');
-  }
-  return reasons;
+// A click on which Wall of Fire burns the attacker reaches `Check_Wall_Of_Fire_Attack`'s Fireball
+// call, which is not ported.
+function dosWallOfFireUnsupported(views) {
+  if (!views.a.dos.wallOfFire) return [];
+  return ['Click: Wall of Fire burns the attacker, and its Fireball call '
+    + `(${views.a.dos.wallOfFire.site}; Apply_Battle_Unit_Damage_From_Spell and SPELLDAT's `
+    + 'Fireball record) is not ported (TASKS F421, F437)'];
 }
 
 // A heal that takes hit points or Extra Hits away (`dosLifeStealHealTable`) is the engine's, and
@@ -592,7 +668,7 @@ function portResolveCards(stateA, stateB, globals, options = {}) {
   const run = dosRunClick(translation, options);
   if (run.unsupported.length) return { supported: false, unsupported: run.unsupported };
   const views = dosCombatUnitViews(run);
-  const unreached = [...dosClickPathUnsupported(run, views), ...dosHealUnsupported(views)];
+  const unreached = [...dosWallOfFireUnsupported(views), ...dosHealUnsupported(views)];
   if (unreached.length) return { supported: false, unsupported: unreached };
   return { supported: true, run, ...views };
 }

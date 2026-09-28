@@ -597,8 +597,10 @@ function dosTranslateClick(stateA, stateB, globals) {
     b: dosTranslateCard(stateB, table, version, 'b'),
   };
   reasons.push(...cards.a.reasons, ...cards.b.reasons);
-  const ranged = !!globals.rangedCheck;
-  const distance = ranged ? Math.max(1, dosInteger(globals.rangedDist, 'Ranged attack distance')) : 1;
+  // The card's ranged tick states the click's distance, and a melee click is at distance 1. Which
+  // exchange the click makes is the engine's (`Battle_Unit_Attack`, `dos_attack.js`).
+  const distance = globals.rangedCheck
+    ? Math.max(1, dosInteger(globals.rangedDist, 'Ranged attack distance')) : 1;
   const squares = inCity
     ? dosCitySquares(stateA.cityPosition, stateB.cityPosition, distance) : null;
   // No pair of squares of the stated kinds lies at the click's distance: the click is refused.
@@ -674,7 +676,7 @@ function dosTranslateClick(stateA, stateB, globals) {
     supported: true,
     g,
     args: { L: attackerPlayer, S: defenderPlayer, list: [attackerPlayer], square },
-    click: { attacker: 'a', ranged, distance, squares, positionRefusal, wallsWord,
+    click: { attacker: 'a', distance, squares, positionRefusal, wallsWord,
       // The loader places the strategic attacker's unit first (F399).
       units: { a: attackerPlayer === 0 ? 0 : 1, b: attackerPlayer === 0 ? 1 : 0 } },
     clickDamage: { a: cards.a.unit.damage, b: cards.b.unit.damage },
@@ -704,6 +706,17 @@ function dosUnitTypeTable(version) {
   return DOS_UNIT_TYPE_TABLES[version];
 }
 
+// The combat grid the click handler reads, with every cell unstated: `0x6D3EE` fills it (F442,
+// *The click handler*) and is not reconstructed, so a cell holds a value only where the click
+// states one (`dosRunClick`, `dos_run.js`).
+function dosNewCombatGrid() {
+  return Array.from({ length: COMBAT_GRID_ROWS }, () => {
+    const row = dosNewRecord('combat_grid');
+    row.cell.fill(null);
+    return row;
+  });
+}
+
 function dosNewEngineState(build, version, cards) {
   const stride = DOS_LAYOUTS.unit_types.stride;
   const table = dosUnitTypeTable(version);
@@ -730,6 +743,7 @@ function dosNewEngineState(build, version, cards) {
     resistance_to_all: dosNewRecord('resistance_to_all'),
     leadership_bonus: dosNewRecord('leadership_bonus'),
     grid: dosNewRecord('grid'),
+    combat_grid: dosNewCombatGrid(),
     nodes: [],
     _CITIES: [],
     table_9CC0: [],

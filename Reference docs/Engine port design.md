@@ -62,7 +62,7 @@ CB:52-286). The port keeps one JS table per record family. Resolve these before 
 | combat enchantments (Prayer, High Prayer, Black Prayer, Metal Fires, True Light, Darkness, Warp Reality, Mass Invisibility, Blur) | readers at UC:3425-3530, UC:3681-3730 and [MoM binary analysis](MoM%20binary%20analysis.md):1808-1830 | store and continuation not located (G2) | Outside the support table until G2 (D2) |
 | Animate Dead, Raise Dead | — | not located (TASKS C05.b.D, C05.d.D) | Blocked |
 | attack routines | `BU_AttackTarget` CB:4208, `BU_ProcessAttack` CB:4624, `Battle_Unit_Defense_Special` CB:2828, `Combat_Effective_Resistance` CB:2572, `Battle_Unit_Attack_Immunities` CB:2648, `Battle_Unit_Attack_Magic_Realm` CB:2701, `BU_CauseFear` CB:2787, `Check_Wall_Of_Fire_Attack` CB:3066, `BU_ApplyDamage` CB:3296, `Battle_Unit_Heal` CB:3438 | reconstructed (R6.2*). Ported, 1.31 arm (`dos_attack.js`): the helpers, the in-city tests `Battle_Unit_In_City_Wall_Box` and `Combat_Grid_Cell_Has_City_Wall`, `BU_CauseFear` and `BU_ProcessAttack` up to their rolls, `Check_Wall_Of_Fire_Attack` up to its Fireball call, `Battle_Unit_Heal`, and `BU_ApplyDamage` up to its elimination tail. `BU_AttackTarget` is combat resolution's sequence; the Immolation and Wall of Fire spell calls are not ported | §2 |
-| click on a combat square | `Combat_Click_Grid_Square` CB:9987, `Battle_Unit_Is_Flying` CB:9914, `BU_Can_Reach_Target` CB:9939, `BU_Can_Melee_Across_City_Wall` CB:9959, `Battle_Unit_Attack` CB:10062 ([F442](DOS%20reconstructed/F442.click-handler.evidence.md)) | reconstructed; `Battle_Unit_Attack` only up to its `BU_AttackTarget` call. Not ported (F438) | Decides whether a click attacks and whether the exchange is ranged or melee |
+| click on a combat square | `Combat_Click_Grid_Square` CB:9987, `Battle_Unit_Is_Flying` CB:9914, `BU_Can_Reach_Target` CB:9939, `BU_Can_Melee_Across_City_Wall` CB:9959, `Battle_Unit_Attack` CB:10062 ([F442](DOS%20reconstructed/F442.click-handler.evidence.md)) | reconstructed; `Battle_Unit_Attack` only up to its `BU_AttackTarget` call. Ported, 1.31 arm (`dos_attack.js`), and every 1.31 click runs through the handler (`dosRunClick`): the grid cell it reads is stated, since its filler `0x6D3EE` is not reconstructed, and so are the movement points it tests, since `Battle_Unit_Moves2` (1.31 `0x9F12D`) is not; the wall arm and the move routine are not ported | Decides whether a click attacks and whether the exchange is ranged or melee |
 | hero routines | UC:1217, UC:1382, UC:1477, UC:3067 | reconstructed | Ported with the hero rows, last |
 
 ### Gaps for Method B
@@ -230,8 +230,8 @@ D5 fixes when this happens.
   the pending count and inputs per version. A supported fixture that throws or misses fails.
   "Nothing checked halts" stays, so the first cutover commit must carry a passing 1.31 slice.
   Resolved-version counts are 424 for mom_1.31, 53 for 1.60, 139 for CoM 1, 277 for CoM2 and
-  532 for Warlord. Coverage shrinks only by an edit to a support table, or to the 1.31 click-path
-  scope `dosClickPathUnsupported` (`dos_run.js`), which shows in the diff.
+  532 for Warlord. Coverage shrinks only by an edit to a support table, or to the reasons the
+  1.31 run adds after it (`portResolveCards`, `dos_run.js`), which shows in the diff.
 - **Expected blocks are not edited to match the port.** When a fixture and the port disagree, the
   reconstruction decides, or the F391 oracle if it lands. A changed expectation cites that source.
 - **Page (INV-5).** When the version or any stated input is unsupported, the results area names
@@ -314,7 +314,7 @@ unit filters iterate `_UNITS[].type`.
 | Strategic defender | `_combat_attacker_player` and `_combat_defender_player`: the players of the other card's side and of this one. A city belongs to it. A city is stated on the combat square (a `_CITIES` record, `g_9284` 1 and `g_9286` its index; [F398](DOS%20reconstructed/F398.records.evidence.md), *City record*) whenever a card stands inside, the walls are not None, or a city enchantment is set |
 | Chaos Surge enchantments (count) | 1.31: player 0's byte only (UC:2519-2539) |
 | Node aura | `_combat_node_type` 0/1/2 (UC:3336-3346) |
-| Ranged attack; Ranged attack distance | which routine the click runs: at distance 1 `Battle_Unit_Attack` chooses the ranged or the melee exchange (CB:10062-10131, [F442](DOS%20reconstructed/F442.click-handler.evidence.md)); `Range_To_Battle_Unit` from positions (CB:2763) |
+| Ranged attack; Ranged attack distance | the click's distance, 1 for a melee click; the exchange is the engine's: at distance 1 `Battle_Unit_Attack` chooses the ranged or the melee exchange whatever the card states (CB:10062-10131, [F442](DOS%20reconstructed/F442.click-handler.evidence.md)); `Range_To_Battle_Unit` from positions (CB:2763) |
 
 **Findings**
 
