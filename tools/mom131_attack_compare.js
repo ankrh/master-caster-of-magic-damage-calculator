@@ -13,14 +13,16 @@
 // the cap the project CLAUDE.md states for a published total.
 //
 // enumerate (default) compares exactly, with the dice weighted 1/faces as the calculator weighs
-// them; the game's own 9-bit-residue weighting is shown beside it as a mean. sample compares with
-// each bin's z = (sampled - calc) / sqrt(calc(1 - calc) / N).
+// them; the game's own 9-bit-residue weighting is shown beside it as a mean. sample runs the
+// oracle's uniform dice (`--dice uniform`, the same weighting) and compares with each bin's
+// z = (sampled - calc) / sqrt(calc(1 - calc) / N), and the mean's z = (sampled - calc) /
+// sqrt(calc variance / N).
 //
-// A side agrees when every bin is within 1e-9 (enumerate) or |z| < 4 (sample); --all runs every
-// MoM 1.31 fixture and prints the bins of the disagreeing ones only. Apart from the totals, each
-// side's record as the attack leaves it (the oracle's `record_keys`) is set beside the
-// calculator's post-combat means, and an enumerated mean more than 1e-9 off is reported as a
-// records disagreement.
+// A side agrees when every bin is within 1e-9 (enumerate) or every bin's and the mean's |z| < 4
+// (sample); --all runs every MoM 1.31 fixture and prints the bins of the disagreeing ones only.
+// Apart from the totals, each side's record as the attack leaves it (the oracle's `record_keys`)
+// is set beside the calculator's post-combat means, and an enumerated mean more than 1e-9 off is
+// reported as a records disagreement.
 //
 // Usage: node tools/mom131_attack_compare.js fixtureName ... | --all  [--mode enumerate|sample]
 //          [--samples N] [--seed S] [--max-runs N] [--json]
@@ -142,7 +144,15 @@ function compareSide(calc, engine, mode, samples) {
     }
     rows.push(row);
   }
-  return { rows, worst, calcMean: mean(calc), engineMean: mean(engine) };
+  const out = { rows, worst, calcMean: mean(calc), engineMean: mean(engine) };
+  if (mode === 'sample') {
+    const variance = calc.reduce((s, p, v) => s + p * (v - out.calcMean) ** 2, 0);
+    const se = Math.sqrt(variance / samples);
+    out.meanZ = se > 0 ? (out.engineMean - out.calcMean) / se
+      : (out.engineMean === out.calcMean ? 0 : Infinity);
+    out.worst = Math.max(out.worst, Math.abs(out.meanZ));
+  }
+  return out;
 }
 
 // Each side's record as the attack leaves it, beside the calculator's post-combat means: the
@@ -191,6 +201,7 @@ function main() {
     const why = attackState(state, r.spec);
     if (why) { report.push({ name, skip: why }); continue; }
     const py = [path.join(__dirname, 'mom131_attack_oracle.py'), '-', '--mode', mode];
+    if (mode === 'sample') py.push('--dice', 'uniform');
     for (const k of ['--samples', '--seed', '--max-runs']) {
       const v = option(args, k, k === '--samples' ? String(samples) : undefined);
       if (v !== undefined) py.push(k, v);
@@ -238,6 +249,7 @@ function main() {
     for (const [side, s] of Object.entries(r.sides)) {
       console.log(`  ${side}: mean calc ${s.calcMean.toFixed(4)} engine ${s.engineMean.toFixed(4)}`
         + (s.gameMean !== undefined ? ` (game-weighted dice ${s.gameMean.toFixed(4)})` : '')
+        + (s.meanZ !== undefined ? ` (z ${s.meanZ.toFixed(2)})` : '')
         + `; ${mode === 'sample' ? 'max |z|' : 'max |dp|'} ${s.worst.toExponential(2)}`);
       console.log('    ' + s.rows.filter(x => x.calc || x.engine).map(x => `${x.dmg}: ${x.calc} / ${x.engine}`
         + (x.z !== undefined ? ` (z ${x.z})` : '')).join('   '));

@@ -43,8 +43,10 @@ Modes:
              merged (see `state_key`), so the cost is the number of distinct states at each
              draw times its faces, not the product of all faces. --no-merge instead replays
              every whole draw sequence from the start (a check on the merge).
-  sample     --samples runs of the game's own LFSR from --seed, state restored between runs,
-             the seed carried over. Each probability carries its standard error.
+  sample     --samples runs, state restored between runs. --dice game (the default) runs the
+             game's own LFSR from --seed, the seed carried over; --dice uniform answers each
+             Random(faces) call with a uniform draw from Python's generator seeded by --seed,
+             the dice the calculator weighs. Each probability carries its standard error.
 
 Every mode keys results per BU_ProcessAttack call site in BU_AttackTarget (PHASE_SITES).
 The enumerate and sample modes also key each side's battle record as the attack leaves it
@@ -52,7 +54,8 @@ The enumerate and sample modes also key each side's battle record as the attack 
 
 Usage:
     python tools/mom131_attack_oracle.py spec.json|- [--mode log|enumerate|sample]
-        [--samples N] [--seed S] [--max-runs N] [--no-merge] [--exe WIZARDS.EXE]
+        [--samples N] [--seed S] [--dice game|uniform] [--max-runs N] [--no-merge]
+        [--exe WIZARDS.EXE]
 
 Spec: `mom131_oracle.py`'s, plus
     "attack": {"attacker": 0, "defender": 1, "ranged": 0, "click": 0,
@@ -71,6 +74,7 @@ import argparse
 import hashlib
 import json
 import math
+import random
 import struct
 import sys
 from collections import defaultdict
@@ -126,6 +130,7 @@ class AttackMachine(oracle.Machine):
         self.mu.hook_del(self.step_hook)
         self.stack = (self.dgroup, STACK_TOP)
         self.script = None          # None: the game's LFSR; else a list of answers
+        self.patched = False        # Random's entry is `int RANDOM_INT; retf`
         self.merge = False          # pause at every Random entry
         self.resuming = False       # the next Random entry is the one a paused state stopped at
         self.reset_log()
@@ -186,17 +191,29 @@ class AttackMachine(oracle.Machine):
             mu.emu_stop()
         elif intno == RANDOM_INT and cs * 16 + ip == self.random_lin + 2:
             k = len(self.draws) - 1                     # recorded by the entry hook
-            value = self.script[k] if k < len(self.script) else 1
-            if not 1 <= value <= self.draws[-1]['faces']:
-                raise RuntimeError(f'scripted draw {k} = {value} outside 1..{self.draws[-1]["faces"]}')
+            faces = self.draws[-1]['faces']
+            if callable(self.script):
+                value = self.script(faces)
+            else:
+                value = self.script[k] if k < len(self.script) else 1
+            if not 1 <= value <= faces:
+                raise RuntimeError(f'scripted draw {k} = {value} outside 1..{faces}')
             self.draws[-1]['value'] = value
             mu.reg_write(UC_X86_REG_AX, value)         # the patched `retf` follows
         else:
             super()._intr(mu, intno, data)
 
     def set_script(self, script):
-        """None runs the game's own Random; a list answers the draws in order (then 1s)."""
+        """None runs the game's own Random; a list answers the draws in order (then 1s); a
+        function answers each draw with its value for the draw's faces.
+
+        The code is rewritten only when it changes between the two: unicorn 2.1.4 crashes with an
+        access violation in emu_start after about 950,000 rounds of rewriting this code, flushing
+        its translation and running it again, which an enumeration reaches."""
         self.script = script
+        if self.patched == (script is not None):
+            return
+        self.patched = script is not None
         self.mu.mem_write(self.random_lin, self.random_code if script is None
                           else bytes([0xCD, RANDOM_INT, 0xCB]))   # int RANDOM_INT; retf
         self.mu.ctl_remove_cache(self.random_lin, self.random_lin + 3)
@@ -438,16 +455,20 @@ def add(pmfs, keys, w):
 
 
 def publish(pmfs, se_n=None):
+    """Weights as probabilities; with `se_n`, the weights are counts out of se_n runs, each
+    divided once here so a probability is never an accumulated sum of 1/se_n (which can exceed 1
+    by a rounding error), and each carries its standard error."""
     out = {}
     for k, pmf in pmfs.items():
         joint = isinstance(next(iter(pmf)), tuple)
         rows = {}
         for v in sorted(pmf):
-            p = pmf[v]
+            p = pmf[v] / se_n if se_n else pmf[v]
             rows[','.join(map(str, v)) if joint else str(v)] = (
                 [p, math.sqrt(p * (1 - p) / se_n)] if se_n else p)
-        out[k] = {'pmf': rows} if joint else {'mean': sum(v * p for v, p in pmf.items()),
-                                              'pmf': rows}
+        out[k] = {'pmf': rows} if joint else {
+            'mean': sum(v * n for v, n in pmf.items()) / se_n if se_n
+            else sum(v * p for v, p in pmf.items()), 'pmf': rows}
     return out
 
 
@@ -603,25 +624,30 @@ def run_enumerate(spec, exe, max_runs, merge):
             'uniform': publish(pmfs['uniform']), 'game': publish(pmfs['game'])}
 
 
-def run_sample(spec, exe, samples, seed):
+def run_sample(spec, exe, samples, seed, dice):
     m, (att, dfn, ranged), units, trace, bu_base, cells = setup(spec, exe)
+    if dice == 'uniform':
+        rng = random.Random(seed)
+        m.set_script(lambda faces: rng.randint(1, faces))
     start = snapshot(m)
-    pmfs = defaultdict(lambda: defaultdict(float))
+    pmfs = defaultdict(lambda: defaultdict(int))      # counts; `publish` divides
     for _ in range(samples):
         restore(m, start)
-        m.w32(m.ds(SEED), seed)
+        if dice == 'game':
+            m.w32(m.ds(SEED), seed)
         if ranged is None:
             no_attack(m)
             r = {'defender': [0, 0, 0], 'attacker': [0, 0, 0], 'phases': []}
         else:
             r = m.attack(att, dfn, ranged)
-        seed = struct.unpack('<I', m.mu.mem_read(m.ds(SEED), 4))[0]
+        if dice == 'game':
+            seed = struct.unpack('<I', m.mu.mem_read(m.ds(SEED), 4))[0]
         hist = [(p['site'], p['damage']) for p in r['phases']]
         keys = outcome_keys(r['defender'], r['attacker'], hist)
         keys.update(record_keys(m, bu_base, att, dfn))
-        add(pmfs, keys, 1 / samples)
+        add(pmfs, keys, 1)
     return {'protocol': trace, 'units': units, 'cells': cells, 'click_ranged': ranged, 'samples': samples,
-            'final_seed': seed,
+            'dice': dice, 'final_seed': seed if dice == 'game' else None,
             'note': 'each pmf entry is [p, standard error sqrt(p(1-p)/N)]',
             'sampled': publish(pmfs, samples)}
 
@@ -632,6 +658,7 @@ def main():
     ap.add_argument('--mode', choices=('log', 'enumerate', 'sample'), default='log')
     ap.add_argument('--samples', type=int, default=2000)
     ap.add_argument('--seed', type=lambda s: int(s, 0), default=0x12345678)
+    ap.add_argument('--dice', choices=('game', 'uniform'), default='game')
     ap.add_argument('--max-runs', type=int, default=200000)
     ap.add_argument('--no-merge', action='store_true')
     ap.add_argument('--exe', help='default: the MoM 1.31 path in the binaries table')
@@ -643,7 +670,7 @@ def main():
     elif a.mode == 'enumerate':
         res = run_enumerate(spec, exe, a.max_runs, not a.no_merge)
     else:
-        res = run_sample(spec, exe, a.samples, a.seed)
+        res = run_sample(spec, exe, a.samples, a.seed, a.dice)
     print(json.dumps(res, indent=1))
 
 
