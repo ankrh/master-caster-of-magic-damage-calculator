@@ -23,6 +23,8 @@
 //     as `g_BD8C`: two when the strategic attacker is player 0, one when it is the defender;
 //   - a custom card is one unit-type row (a on row 39, b on row 40) with the card's numbers;
 //     `toHitMod` is the row's To_Hit; `toHitRtbMod` and `toBlkMod` have no engine field;
+//   - a custom card's Caster is `USA_CASTER_20` (0x2000), the bit two of the three 1.31 Caster
+//     rows carry; the card has one control where the engine has two bits;
 //   - a roster card is its own unexpanded row (`templateId` is the type index);
 //   - a marked unit enchantment is an overland enchantment on the permanent record, except
 //     Berserk, a combat spell, which goes on the battle record;
@@ -62,6 +64,7 @@ const INNATE = {
   coldImmunity: ['Attribs_1', 0x0010], magicImmunity: ['Attribs_1', 0x0020],
   deathImmunity: ['Attribs_1', 0x0040], poisonImmunity: ['Attribs_1', 0x0080],
   weaponImmunity: ['Attribs_1', 0x0100], lucky: ['Attribs_1', 0x0400],
+  caster: ['Attribs_1', 0x2000],
   immolation: ['Attribs_2', 0x08], fear: ['Attribs_2', 0x20],
   invisibility: ['Abilities', 0x0040], nonCorporeal: ['Abilities', 0x0800],
   createUndead: ['Abilities', 0x0080], largeShield: ['Abilities', 0x0002],

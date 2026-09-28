@@ -22,6 +22,10 @@
 //     defender's on the square (F399, terms L and S), so the battle units are in that order;
 ////   - a custom card is a `unit_types` row beyond the shipped ones (side a the first, side b the
 //     second; rows 198 and 199 in 1.31), so no type-id test in the engine matches it;
+//   - a custom card's Caster control is the row bit `USA_CASTER_20` (UC:78), the bit two of the
+//     1.31 roster's three Caster rows carry (Efreet and Djinn; Arch Angel carries `USA_CASTER_40`).
+//     The card has one control where the engine has two bits. Which bit a unit carries moves only
+//     its `mana_max` (UC:2387-2392) and the `mana` copied from it, which no ported attack reads;
 //   - the combat square's grid word is 1: `0xED6A5` answers 0 for it and `0x9E8C0`'s residue
 //     tests match none of 0xA8..0xAA (F424), so the per-side status pass does not run (CLAUDE.md,
 //     *Rulings*). The residue classes' meaning is not established;
@@ -177,6 +181,9 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     }),
     // A persistent mutation stated on `_UNITS[].mutations` (UC:126, read in Specials at UC:763).
     mutations: Object.freeze({ undead: UM_UNDEAD }),
+    // The Caster control: a roster card marking it names a row carrying either bit (UC:78-79),
+    // and a custom card's row carries `custom` (conventions above).
+    caster: Object.freeze({ bits: USA_CASTER_20 | USA_CASTER_40, custom: USA_CASTER_20 }),
     // Conditions of the side's owning wizard, stated on `players[owner].Globals[]` (UC:297-303):
     // Holy Arms (UC:2607), Charm of Life (UC:1622), Eternal Night (CB:3692-3712).
     wizardGlobals: Object.freeze({ holyArms: OE_HOLY_ARMS, charmOfLife: OE_CHARM_OF_LIFE,
@@ -185,8 +192,6 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     unsupportedControls: Object.freeze({
       // The gazes are the shared slot's types; type 104's Doom Gaze strength is the slot's.
       doomGaze: "a Doom Gaze value (the shared slot's gaze_multiple states Doom Gaze)",
-      // UC:78-79: two bits where the card has one control; only `mana_max` reads them.
-      caster: 'one control where the engine has two bits (USA_CASTER_20, USA_CASTER_40)',
       lightningResist: 'no 1.31 engine field located (G6, TASKS F412)',
       // `combat_special_attacks.js`, `destructionInVersion`: the readers model no DOS arm.
       destruction: 'the DOS Destruction path is not modelled (TASKS M3)',
@@ -415,10 +420,12 @@ function dosTranslateCard(state, table, version, side) {
 
   // The marked controls, by what the engine state makes of each.
   const innateKeys = [];
+  let caster = false;
   let mutations = 0;
   const wizardGlobals = [];
   for (const control of dosMarkedControls(state)) {
     if (control.uiKey in table.innate) innateKeys.push(control.uiKey);
+    else if (control.uiKey === 'caster') caster = true;
     else if (control.uiKey in table.mutations) mutations |= table.mutations[control.uiKey];
     else if (control.uiKey in table.wizardGlobals) wizardGlobals.push(table.wizardGlobals[control.uiKey]);
     else if (control.uiKey in table.unsupportedControls) {
@@ -483,6 +490,11 @@ function dosTranslateCard(state, table, version, side) {
           + `${shipped.name} row's in 0x${differs.toString(16).toUpperCase()}`);
       }
     }
+    // Only a marked control is compared: the roster records of the rows carrying a bit state
+    // `Caster 20 MP` or `Caster 40 MP`, which the roster statement does not mark the control for.
+    if (caster && !(decoded.Attribs_1 & table.caster.bits)) {
+      unsupported(`Caster is marked and the ${shipped.name} row carries neither Caster bit`);
+    }
     // The special byte, as its readers read it. The touch riders and the gazes read
     // `-abs((int8_t)Spec_Att_Attrib)` (CB:4958-4984, CB:5160-5215), so only its magnitude
     // matters to them; Poison copies it and the side maxima compare it signed (UC:2140-2147,
@@ -513,7 +525,8 @@ function dosTranslateCard(state, table, version, side) {
       Resist: dosInteger(state.res, 'Resistance'), race: DOS_RACE_BYTES[identity.baseRace],
       Hits: dosInteger(state.hp, 'Hit Points'), Figures: dosInteger(state.figs, 'Figures'),
       Abilities: (identity.baseFantastic ? UA_FANTASTIC : 0) | stated.bits.Abilities,
-      Attribs_1: stated.bits.Attribs_1, Attribs_2: stated.bits.Attribs_2,
+      Attribs_1: stated.bits.Attribs_1 | (caster ? table.caster.custom : 0),
+      Attribs_2: stated.bits.Attribs_2,
       attack_attributes: stated.bits.attack_attributes,
       Spec_Att_Attrib: stated.Spec_Att_Attrib,
     };

@@ -1293,6 +1293,14 @@ definePresets({
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
+  casterCustomMagicRangedMoM131: {
+    desc: 'MoM 1.31: a custom Caster unit\'s magical ranged attack, its row carrying USA_CASTER_20 by the translation convention → 2.0 damage',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', toHitMod:20, toHitRtbMod:20, rtbType:'magic_c', rtb:4, hp:10, abilities: { caster: true } },
+    b: { race: 'Barbarian', hp:10 },
+    rangedCheck: true, rangedDist: 3,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
+  },
   hasteMagicRangedHeroNoRepeatMoM131: {
     desc: 'MoM 1.31: a hero\'s mana-pool magical ranged attack is not repeated by Haste (1.31\'s repeat gate recognises only the Caster 20/40 unit flags, so the hero falls to the ammunition branch and has none) → 1.0 damage',
     version: V_MOM_131,
