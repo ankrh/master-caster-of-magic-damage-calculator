@@ -9,16 +9,16 @@
  * effect-setter path, F322/F323/F324/F325's named Weakness, Black Sleep, Vertigo and Mind Storm player-cast bindings
  * and successful-store tails, D35's CoM 1 Raise Dead routine and dispatcher case, and D37's
  * complete CoM 6.08 post-combat result-materialization routine, F399's MoM 1.31 combat start,
- * F424's MoM 1.31 combat-entry writers, F425's MoM 1.31 battlefield builder, and F426's
- * MoM 1.31 battlefield wall and layout writer.
+ * F424's MoM 1.31 combat-entry writers, F425's battlefield builder, F426's battlefield wall
+ * and layout writer, and F442's click handler and Battle_Unit_Attack up to BU_AttackTarget.
  *
  * Conventions (C vocabulary, fixed 131/160/com1 address order, symbolic constants and
  * per-build ledgers) are in README.md. Coverage, branch/call inventories and findings live in
  * R6.2a.evidence.md through R6.2f.evidence.md, R6.5a/b/d.evidence.md, and
  * A32.evidence.md, F322.evidence.md, F323.evidence.md, D28.evidence.md, D35.evidence.md,
  * D37.evidence.md, D39.evidence.md, F399.combat-start.evidence.md,
- * F424.combat-entry.evidence.md, F425.battlefield-builder.evidence.md, and
- * F426.battlefield-walls.evidence.md. Overlay operands
+ * F424.combat-entry.evidence.md, F425.battlefield-builder.evidence.md,
+ * F426.battlefield-walls.evidence.md, and F442.click-handler.evidence.md. Overlay operands
  * can be mapped to file offsets using byte-backed VROOMM metadata (tools/resolve_dos_overlays.py).
  * Each evidence unit records the targets it verifies; a resolved address alone does not establish
  * the callee's behavior. Older semantic overlay-entry names remain ReMoM attributions unless separately verified.
@@ -9858,4 +9858,274 @@ void ovl154_0xD8FC8(int arg06, int arg08, int *arg0A, int arg0C, int arg0E,
         ovl154_0xD994E(arg0E, arg06);                              /* 131:0xD990F */ /* 131:0xD9917 */
         ovl154_0xD9D83(arg0E, arg06);                              /* 131:0xD991C */ /* 131:0xD9924 */
     }
+}
+
+/* ===========================================================================
+ * F442 -- MoM 1.31 click on a combat square: the handler 0x6D1AB (overlay 91 slot 5,
+ * far 02D8:0039, called at 0x6BA4C with g_C582, g_9280, g_927E), its flying test 0x76350
+ * and the tests 0x7645F (far 0310:007A) and 0x87D2D (far 0388:0052), and
+ * Battle_Unit_Attack 0x9AD04 (far 03D0:0052) from its entry to its BU_AttackTarget call
+ * (0x9AF40, cleanup 0x9AF43) plus its epilogue [0x9B506,0x9B50C). [0x9AF46,0x9B506),
+ * including the wall arm at 0x9B1F4, is not reconstructed. Only MoM 1.31 was examined, so
+ * each annotation carries only its 131 field. Not standalone compilable C. Findings, the
+ * callee evidence, open questions and ledgers: F442.click-handler.evidence.md.
+ * ======================================================================== */
+#define CMB_GRID_WALL_CELL          0x63   /* 0x6D3EE writes it where 0x9F046 = 1 for a Wall
+                                              Crusher of side g_C586 (0x6D57E..0x6D5DF);
+                                              0x9AD04 sends it to its wall arm 0x9B1F4 */
+#define CMB_GRID_MOVE_TARGET        (-1)   /* byte 0xFF, written by 0x6D3EE at 0x6D6FD where
+                                              0xDC12F's word grid [0xD144] is 1; a click on it
+                                              calls the move routine 0x6CC78 */
+#define BU_STATUS_UNKNOWN_0         0      /* status +0x34 compared with 0 at 0x6D209 */
+#define CLICK_LOCAL_UNKNOWN_FFFE    (-2)   /* raw 0xFFFE; dead store at 0x6D287 */
+#define UE_WIND_WALKING             0x00010000UL /* exe name->mask record 0x2D1DE */
+#define UE_FLIGHT                   0x00020000UL /* exe name->mask record 0x2D1E8 */
+#define UT_MOVE_FLYING              0x0008 /* unit_types[].Move_Flags (+0x18; DS 0x19C+0x18 = 0x1B4) */
+#define BUE_WEB                     0x1000 /* exe name->mask record 0x2D2F6 */
+#define RAT_CLASS_BOULDER           1
+#define RAT_CLASS_MISSILE           2
+#define BF_WALLED_TRUE              1      /* battlefield->walled holds 0 or 1 (evidence, Writers) */
+#define CITY_WALL_EXEMPT_CGX        8      /* 0x87DC5; why this square is exempt is open */
+#define CITY_WALL_EXEMPT_CGY        12     /* raw 0x0C; 0x87DD9 */
+#define G_C432_UNKNOWN_0            0
+#define G_C8B0_UNKNOWN_FFFF         (-1)   /* raw 0xFFFF; 0x9AD26 */
+#define FLY_TEST_ARG2_UNKNOWN_1     1      /* pushed at 0x7646C, 0x7647A; 0x76350 never reads it */
+#define ATTACK_TARGET_ARG6_UNKNOWN_1 1     /* pushed at 0x9AF2E (evidence, open question 6) */
+#define MESSAGE_LBX_NAME            0x5E9E /* DS string "message" */
+#define MESSAGE_LBX_ENTRY           0
+#define MESSAGE_REC_INVISIBLE       3      /* "Units that are invisible may not be targeted at range" */
+#define MESSAGE_REC_WALL_OF_DARKNESS 4     /* "Units may not fire through a Wall of Darkness" */
+#define MESSAGE_REC_COUNT           1
+#define MESSAGE_REC_SIZE            0x96
+#define MESSAGE_BUFFER              0xC7FC
+
+extern int8_t *_combat_grid_rows[];        /* near row pointers at DS:0xC524, 22 rows of 21 bytes */
+extern int16_t g_C432, g_C8B0;
+extern void __far LBX_Load_Data_Static(int16_t name, int16_t entry, int16_t buffer,
+                                        int16_t first_rec, int16_t num_recs,
+                                        int16_t rec_size);          /* 0050:09FF -> 0x08C3F */
+extern void __far Message_Box_CF622(int16_t text);                   /* 04A8:002A -> 0xCF622 */
+extern void Battle_Unit_Move_6CC78(int16_t battle_unit_idx, int16_t cgx, int16_t cgy);
+                                                                     /* near, overlay 91 */
+extern int16_t Battle_Unit_Attack_Wall_Arm_9B1F4();  /* named continuation, not reconstructed */
+extern int16_t Battle_Unit_Attack_Tail_9AF46();      /* named continuation, not reconstructed */
+
+/* near-called from 0x76472 and 0x76482 */
+int16_t __far Battle_Unit_Is_Flying(int16_t battle_unit_idx, int16_t unused_arg)
+{
+    uint32_t enchantments;                                        /* [bp-4] low, [bp-2] high */
+    int16_t flying = ST_FALSE;                                    /* 131:0x7635B */
+
+    enchantments = _battle_units[battle_unit_idx].enchantments    /* 131:0x7636A */
+        | _UNITS[_battle_units[battle_unit_idx].unit_idx].enchantments      /* 131:0x76390 */
+        | _battle_units[battle_unit_idx].item_enchantments;       /* 131:0x763AA..0x763B5 */
+    if (enchantments & UE_WIND_WALKING)          /* high word & 1; 131:0x763BE, JE 0x763C6 */
+        flying = ST_TRUE;                                         /* 131:0x763C8 */
+    if (enchantments & UE_FLIGHT)                /* high word & 2; 131:0x763D1, JE 0x763D9 */
+        flying = ST_TRUE;                                         /* 131:0x763DB */
+    if (unit_types[(uint8_t)_UNITS[_battle_units[battle_unit_idx].unit_idx].type].Move_Flags
+        & UT_MOVE_FLYING)                        /* test byte [bx+0x1B4],8; 131:0x76406 */
+        flying = ST_TRUE;                                         /* 131:0x7640D */
+    if (_battle_units[battle_unit_idx].Move_Flags & MV_FLYING)    /* 131:0x7641D */
+        flying = ST_TRUE;                                         /* 131:0x76424 */
+    if (_battle_units[battle_unit_idx].Combat_Effects & BUE_WEB)  /* 131:0x76434 */
+        flying = ST_FALSE;                                        /* 131:0x7643C */
+    if (_battle_units[battle_unit_idx].Combat_Effects & BUE_BLACK_SLEEP) /* 131:0x7644B */
+        flying = ST_FALSE;                                        /* 131:0x76453 */
+    return flying;                                                /* 131:0x76455 */
+}
+
+/* far 0310:007A; called at 0x6D308 */
+int16_t __far BU_Can_Reach_Target(int16_t attacker_idx, int16_t defender_idx)
+{
+    int16_t attacker_flying, defender_flying;
+    int16_t result = ST_FALSE;                                    /* 131:0x7646A */
+
+    attacker_flying = Battle_Unit_Is_Flying(attacker_idx, FLY_TEST_ARG2_UNKNOWN_1); /* 131:0x76472 */
+    defender_flying = Battle_Unit_Is_Flying(defender_idx, FLY_TEST_ARG2_UNKNOWN_1); /* 131:0x76482 */
+    if (attacker_flying == ST_TRUE)                               /* 131:0x7648A */
+        result = ST_TRUE;                                         /* 131:0x76490 */
+    else if (defender_flying == ST_TRUE) {                        /* 131:0x76495 */
+        if ((int8_t)_battle_units[attacker_idx].ranged_type > 0)  /* signed, JLE; 131:0x764A8 */
+            result = ST_TRUE;                                     /* 131:0x764AF */
+        else
+            result = ST_FALSE;                                    /* 131:0x764B4 */
+    } else
+        result = ST_TRUE;                                         /* 131:0x764B8 */
+    return result;                                                /* 131:0x764BB */
+}
+
+/* far 0388:0052; called at 0x6D325. Returns ST_FALSE for exactly one conjunction. */
+int16_t __far BU_Can_Melee_Across_City_Wall(int16_t attacker_idx, int16_t defender_idx)
+{
+    if (battlefield->walled != BF_WALLED_TRUE)                    /* 131:0x87D3C */
+        return ST_TRUE;                                           /* 131:0x87D44 */
+    if (_battle_units[attacker_idx].Move_Flags & MV_FLYING)       /* 131:0x87D54 */
+        return ST_TRUE;                                           /* 131:0x87D5B */
+    if (_battle_units[attacker_idx].Move_Flags & MV_TELEPORT)     /* 131:0x87D6B */
+        return ST_TRUE;                                           /* 131:0x87D72 */
+    if (_battle_units[attacker_idx].Move_Flags & MV_MERGING)      /* 131:0x87D82 */
+        return ST_TRUE;                                           /* 131:0x87D89 */
+    if (_battle_units[attacker_idx].Abilities & UA_NONCORPOREAL)  /* 131:0x87D99 */
+        return ST_TRUE;                                           /* 131:0x87D9F */
+    if (Battle_Unit_In_City_Wall_Box(defender_idx) != ST_TRUE)    /* 131:0x87DA2, cmp 0x87DA8 */
+        return ST_TRUE;
+    if (Battle_Unit_In_City_Wall_Box(attacker_idx) != ST_FALSE)   /* 131:0x87DAE, 0x87DB4 */
+        return ST_TRUE;
+    if (_battle_units[defender_idx].cgx == CITY_WALL_EXEMPT_CGX   /* 131:0x87DC5 */
+        && _battle_units[defender_idx].cgy == CITY_WALL_EXEMPT_CGY) /* 131:0x87DD9 */
+        return ST_TRUE;                                           /* 131:0x87DDE */
+    if (Combat_Grid_Cell_Has_City_Wall(_battle_units[defender_idx].cgx,
+                                       _battle_units[defender_idx].cgy) != ST_TRUE)
+                                                                  /* 131:0x87E02, cmp 0x87E09 */
+        return ST_TRUE;                          /* every ST_TRUE: mov ax,1 at 131:0x87E14 */
+    return ST_FALSE;                                              /* 131:0x87E0E */
+    /* 131:0x87E12 (jmp 0x87E19) is unreachable: 0x87E10 jumps to the same target. */
+}
+
+/* far 02D8:0039; called at 0x6BA4C as (g_C582, g_9280, g_927E). Callers ignore AX. */
+void __far Combat_Click_Grid_Square(int16_t battle_unit_idx, int16_t cgx, int16_t cgy)
+{
+    int16_t target_idx;                                           /* di */
+    int16_t target_cgx, target_cgy;                               /* [bp-0xA], [bp-0xC] */
+    int16_t dist_x, dist_y;                                       /* [bp-2], [bp-4] */
+    int16_t unused_06;                                            /* [bp-6], never read */
+    int16_t ranged_class;                                         /* [bp-8] */
+
+    target_idx = (int8_t)_combat_grid_rows[cgy][cgx];             /* byte, cbw; 131:0x6D1B6 */
+
+    if (target_idx == CMB_GRID_WALL_CELL                          /* 131:0x6D1C7 */
+        || (target_idx >= 0                                       /* signed JGE; 131:0x6D1CC */
+            && _battle_units[target_idx].controller_idx
+               != _battle_units[battle_unit_idx].controller_idx   /* 131:0x6D1F3 */
+            && _battle_units[target_idx].status == BU_STATUS_UNKNOWN_0)) { /* 131:0x6D209 */
+        if (target_idx == CMB_GRID_WALL_CELL) {                   /* 131:0x6D213 */
+            target_cgx = cgx;                                     /* 131:0x6D218 */
+            target_cgy = cgy;                                     /* 131:0x6D21E */
+        } else {
+            target_cgx = _battle_units[target_idx].cgx;           /* 131:0x6D230 */
+            target_cgy = _battle_units[target_idx].cgy;           /* 131:0x6D244 */
+        }
+        dist_x = abs(target_cgx - _battle_units[battle_unit_idx].cgx); /* 0000:02C8; 131:0x6D260 */
+        dist_y = abs(target_cgy - _battle_units[battle_unit_idx].cgy); /* 131:0x6D27E */
+        unused_06 = CLICK_LOCAL_UNKNOWN_FFFE;                     /* 131:0x6D287 */
+
+        if ((int8_t)_battle_units[battle_unit_idx].movement_points > 0) { /* JG; 131:0x6D299 */
+            if (target_idx == CMB_GRID_WALL_CELL) {               /* 131:0x6D2A3 */
+                if (dist_x <= 1 && dist_y <= 1)                   /* signed; 131:0x6D2A8 */
+                    Battle_Unit_Attack(battle_unit_idx, target_idx, target_cgx, target_cgy);
+                                                                  /* 131:0x6D2BC */
+                else {
+                    ranged_class = RAT_CLASS((int8_t)_battle_units[battle_unit_idx].ranged_type);
+                                                                  /* idiv 10; 131:0x6D2DE */
+                    if (ranged_class == RAT_CLASS_BOULDER         /* 131:0x6D2E1 */
+                        || ranged_class == RAT_CLASS_MISSILE      /* 131:0x6D2E7 */
+                        || ranged_class == RAT_CLASS_MAGIC)       /* 131:0x6D2ED */
+                        Battle_Unit_Attack(battle_unit_idx, target_idx, target_cgx, target_cgy);
+                                                                  /* 131:0x6D2FB */
+                }
+            } else if (BU_Can_Reach_Target(battle_unit_idx, target_idx) /* 131:0x6D308 */
+                       == ST_TRUE) {                              /* cmp ax,1; 131:0x6D30F */
+                if (dist_x <= 1 && dist_y <= 1) {                 /* 131:0x6D317 */
+                    if (BU_Can_Melee_Across_City_Wall(battle_unit_idx, target_idx) /* 131:0x6D325 */
+                        == ST_TRUE)                               /* 131:0x6D32C */
+                        Battle_Unit_Attack(battle_unit_idx, target_idx, target_cgx, target_cgy);
+                                                                  /* 131:0x6D339 */
+                    else {
+                        ranged_class = RAT_CLASS((int8_t)_battle_units[battle_unit_idx].ranged_type);
+                                                                  /* 131:0x6D35B */
+                        if (ranged_class == RAT_CLASS_BOULDER     /* 131:0x6D35E */
+                            || ranged_class == RAT_CLASS_MISSILE  /* 131:0x6D364 */
+                            || ranged_class == RAT_CLASS_MAGIC)   /* 131:0x6D36A */
+                            Battle_Unit_Attack(battle_unit_idx, target_idx,
+                                               target_cgx, target_cgy); /* 131:0x6D378 */
+                    }
+                } else {
+                    ranged_class = RAT_CLASS((int8_t)_battle_units[battle_unit_idx].ranged_type);
+                                                                  /* 131:0x6D39A */
+                    if (ranged_class == RAT_CLASS_BOULDER         /* 131:0x6D39D */
+                        || ranged_class == RAT_CLASS_MISSILE      /* 131:0x6D3A3 */
+                        || ranged_class == RAT_CLASS_MAGIC)       /* 131:0x6D3A9 */
+                        Battle_Unit_Attack(battle_unit_idx, target_idx, target_cgx, target_cgy);
+                                                                  /* 131:0x6D3B7 */
+                }
+            }
+        }
+        /* 0x6D303 and 0x6D380 jmp 0x6D3BF; 0x6D3BF jmp 0x6D3E8. */
+    } else if (target_idx == CMB_GRID_MOVE_TARGET                 /* 131:0x6D3C1 */
+               && (int8_t)_battle_units[battle_unit_idx].movement_points > 0) /* JLE; 131:0x6D3D3 */
+        Battle_Unit_Move_6CC78(battle_unit_idx, cgx, cgy);        /* push cs; call; 131:0x6D3E2 */
+}
+
+/* far 03D0:0052. Reconstructed to its BU_AttackTarget call; AX is meaningful only on the two
+   refusals, and the click handler ignores it. */
+int16_t __far Battle_Unit_Attack(int16_t attacker_idx, int16_t defender_idx,
+                                 int16_t cgx, int16_t cgy)
+{
+    int16_t ranged_block;                                         /* [bp-0x16] */
+    int16_t ranged_attack;          /* [bp-0x14]: the distance, then BU_AttackTarget's arg 5 */
+    int16_t from_defender[NUM_DAMAGE_TYPES];                      /* [bp-0x12] */
+    int16_t from_attacker[NUM_DAMAGE_TYPES];                      /* [bp-0x0C] */
+
+    if (_battle_units[attacker_idx].controller_idx != HUMAN_PLAYER_IDX) /* 131:0x9AD1F */
+        g_C8B0 = G_C8B0_UNKNOWN_FFFF;                             /* 131:0x9AD26 */
+
+    if (defender_idx == CMB_GRID_WALL_CELL)                       /* 131:0x9AD2C */
+        return Battle_Unit_Attack_Wall_Arm_9B1F4(attacker_idx, defender_idx, cgx, cgy);
+                                     /* jmp 0x9B1F4 at 131:0x9AD31; excluded, no 0x99292 call */
+
+    cgx = _battle_units[defender_idx].cgx;                        /* 131:0x9AD41 */
+    cgy = _battle_units[defender_idx].cgy;                        /* 131:0x9AD55 */
+    ranged_block = Check_Attack_Ranged(attacker_idx, defender_idx);  /* 0388:0043; 131:0x9AD5E */
+    ranged_attack = Range_To_Battle_Unit(attacker_idx, defender_idx); /* 131:0x9AD6C */
+
+    if (ranged_attack > 1) {                                      /* signed JG; 131:0x9AD74 */
+        if (ranged_block == CHECK_RANGED_VISIBLE)                 /* 131:0x9AD7D */
+            ranged_attack = ST_TRUE;                              /* 131:0x9AE23 */
+        else if (ranged_block == CHECK_RANGED_INVISIBLE) {        /* 131:0x9AD86 */
+            if (_battle_units[attacker_idx].controller_idx == HUMAN_PLAYER_IDX /* 131:0x9AD99 */
+                && g_C432 == G_C432_UNKNOWN_0) {                  /* 131:0x9ADA0 */
+                LBX_Load_Data_Static(MESSAGE_LBX_NAME, MESSAGE_LBX_ENTRY, MESSAGE_BUFFER,
+                                     MESSAGE_REC_INVISIBLE, MESSAGE_REC_COUNT,
+                                     MESSAGE_REC_SIZE);           /* 131:0x9ADBE */
+                Message_Box_CF622(MESSAGE_BUFFER);                /* 131:0x9ADCA */
+            }
+            return 0;                                             /* 131:0x9ADD0, jmp 0x9B506 */
+        } else if (ranged_block == CHECK_RANGED_DARKNESS) {       /* 131:0x9ADD5 */
+            if (_battle_units[attacker_idx].controller_idx == HUMAN_PLAYER_IDX /* 131:0x9ADE8 */
+                && g_C432 == G_C432_UNKNOWN_0) {                  /* 131:0x9ADEF */
+                LBX_Load_Data_Static(MESSAGE_LBX_NAME, MESSAGE_LBX_ENTRY, MESSAGE_BUFFER,
+                                     MESSAGE_REC_WALL_OF_DARKNESS, MESSAGE_REC_COUNT,
+                                     MESSAGE_REC_SIZE);           /* 131:0x9AE0D */
+                Message_Box_CF622(MESSAGE_BUFFER);                /* 131:0x9AE19 */
+            }
+            return 0;                                             /* jmp 0x9ADD0 at 131:0x9AE1F */
+        }
+        /* 131:0x9AE21 jmp 0x9AE28 -> 0x9AEDB leaves the distance in ranged_attack. Unreachable:
+           Check_Attack_Ranged returns only 0, 1 or 2. */
+    } else if ((int8_t)_battle_units[attacker_idx].ranged
+               > (int8_t)_battle_units[attacker_idx].melee / 2    /* signed; 131:0x9AE55 */
+               && Battle_Unit_Has_Ranged_Attack(attacker_idx)     /* 131:0x9AE5C */
+                  != ST_FALSE) {                                  /* or ax,ax; 131:0x9AE60 */
+        if ((RAT_CLASS((int8_t)_battle_units[attacker_idx].ranged_type) == RAT_CLASS_MISSILE /* 131:0x9AE7C */
+             && (_battle_units[defender_idx].Attribs_1 & USA_IMMUNITY_MISSILES))  /* 131:0x9AE8E */
+            || (RAT_CLASS((int8_t)_battle_units[attacker_idx].ranged_type) == RAT_CLASS_MAGIC /* 131:0x9AEAE */
+                && (_battle_units[defender_idx].Attribs_1 & USA_IMMUNITY_MAGIC)))  /* 131:0x9AEC0 */
+            ranged_attack = ST_FALSE;                             /* 131:0x9AEC8 */
+        else
+            ranged_attack = ST_TRUE;                              /* 131:0x9AECF */
+    } else
+        ranged_attack = ST_FALSE;                                 /* 131:0x9AED6 */
+
+    if (ranged_block > CHECK_RANGED_VISIBLE)                      /* signed JLE; 131:0x9AEDB */
+        ranged_attack = ST_FALSE;                                 /* 131:0x9AEE1 */
+
+    _battle_units[attacker_idx].target_cgx = _battle_units[defender_idx].cgx; /* 131:0x9AF06 */
+    _battle_units[attacker_idx].target_cgy = _battle_units[defender_idx].cgy; /* 131:0x9AF2A */
+    BU_AttackTarget(attacker_idx, defender_idx, from_attacker, from_defender,
+                    ranged_attack, ATTACK_TARGET_ARG6_UNKNOWN_1); /* 131:0x9AF40; add sp,0xC */
+
+    return Battle_Unit_Attack_Tail_9AF46(attacker_idx, defender_idx, cgx, cgy,
+                                         from_attacker, from_defender, ranged_attack);
+                                     /* falls into excluded 0x9AF46; epilogue 131:0x9B506 */
 }

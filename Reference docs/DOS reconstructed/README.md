@@ -41,6 +41,7 @@ vocabulary matches.
 | `F425.battlefield-builder.evidence.md` | MoM 1.31 battlefield builder `0xD89F0`: battlefield `+0x157E` clear and copy, `+0x157C`, the twelve words for `0xD8FC8`, the square-seeded generator bracket, and its eight overlay-161 square predicates; ledgers (source in `combat.c`) |
 | `F413.city-wall-tests.evidence.md` | MoM 1.31 far calls `03E0:0052`/`03E0:0057` resolved to the city-box test `0x9EFE3` and the wall-cell test `0x9F046`; `BU_ProcessAttack`'s city-wall defence decision; the writers of `walled` and `walls[]`; ledger (source in `combat.c`) |
 | `F426.battlefield-walls.evidence.md` | MoM 1.31 `0xD8FC8`: battlefield `walled`, `walls[]`, `wall_of_fire`, `wall_of_darkness` and `+0x14F2`, the slot list and three byte grids, and the battlefield-write check of its callees; ledger (source in `combat.c`) |
+| `F442.click-handler.evidence.md` | MoM 1.31 click on a combat square: the handler `0x6D1AB` and which clicks call `Battle_Unit_Attack`, the flying test `0x76350`, the tests `0x7645F` and `0x87D2D`, and `Battle_Unit_Attack` `0x9AD04` up to `BU_AttackTarget` (the invisibility and Wall of Darkness refusals, the ranged-or-melee choice); callee evidence; ledgers (source in `combat.c`) |
 
 The `.c` files are shared across items and grow as items land. Reconstruction bodies go in the
 `.c`; ledgers and prose go in the evidence markdown.
