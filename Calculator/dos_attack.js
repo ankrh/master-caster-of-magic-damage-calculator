@@ -621,7 +621,8 @@ const BU_Can_Reach_Target = portRoutine('BU_Can_Reach_Target', (g, attacker_idx,
 // --- BU_Can_Melee_Across_City_Wall(attacker_idx, defender_idx) -- combat.c, section F442 ---
 // ST_FALSE for one conjunction alone: a walled city; an attacker whose own `Move_Flags` (not
 // `Battle_Unit_Is_Flying`) neither fly, teleport nor merge, and which is not Non Corporeal, outside
-// the city's 4x4; and a defender inside it, other than at (8,12), on a square with an intact wall.
+// the city's 4x4; and a defender inside it, other than on the gate (8,12), on a square with an
+// intact wall.
 const BU_Can_Melee_Across_City_Wall = portRoutine('BU_Can_Melee_Across_City_Wall',
   (g, attacker_idx, defender_idx) => {
     dosAssertBuild(g, 'BU_Can_Melee_Across_City_Wall');
@@ -634,7 +635,7 @@ const BU_Can_Melee_Across_City_Wall = portRoutine('BU_Can_Melee_Across_City_Wall
     if (A.Abilities & UA_NONCORPOREAL) return ST_TRUE;               // 131:0x87D99, 0x87D9F
     if (Battle_Unit_In_City_Wall_Box(g, defender_idx) !== ST_TRUE) return ST_TRUE; // 131:0x87DA2
     if (Battle_Unit_In_City_Wall_Box(g, attacker_idx) !== ST_FALSE) return ST_TRUE; // 131:0x87DAE
-    if (D.cgx === CITY_WALL_EXEMPT_CGX && D.cgy === CITY_WALL_EXEMPT_CGY) { // 131:0x87DC5, 0x87DD9
+    if (D.cgx === CITY_GATE_CGX && D.cgy === CITY_GATE_CGY) {       // 131:0x87DC5, 0x87DD9
       return ST_TRUE;                                                // 131:0x87DDE
     }
     if (Combat_Grid_Cell_Has_City_Wall(g, D.cgx, D.cgy) !== ST_TRUE) return ST_TRUE; // 131:0x87E02

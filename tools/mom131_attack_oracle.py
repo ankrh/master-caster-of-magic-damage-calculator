@@ -57,7 +57,10 @@ Usage:
 Spec: `mom131_oracle.py`'s, plus
     "attack": {"attacker": 0, "defender": 1, "ranged": 0, "click": 0,
                "cells": [[cgx, cgy], [cgx, cgy]]}      # optional; every cell defaults to (0, 0)
-("click": 1 runs the click handler and ignores "ranged")
+("click": 1 runs the click handler and ignores "ranged"). With "click": 1, "cell_candidates"
+may replace "cells": a list of cell lists, each tried in turn, and the units stand on the first
+on which the click handler reaches a BU_AttackTarget call, or on the first when none does. The
+result's "cells" are the cells the attack ran on.
 and, per unit, an optional "adjust": {"toblock": 7} added to one-byte battle-record fields
 (BU_FIELDS names) after the stat protocol: a stated modifier the engine has no input for.
 
@@ -292,13 +295,8 @@ def setup(spec, exe):
     m, bu_base, trace = oracle.prepare(spec, exe, AttackMachine)
     a = spec.get('attack', {})
     att, dfn = oracle.num(a.get('attacker', 0)), oracle.num(a.get('defender', 1))
-    for i, cell in enumerate(a.get('cells', [])):
-        bu = bu_base + oracle.BU_STRIDE * i
-        m.w16(bu + 0x44, oracle.num(cell[0]))
-        m.w16(bu + 0x46, oracle.num(cell[1]))
     bu_att, bu_def = (bu_base + oracle.BU_STRIDE * i for i in (att, dfn))
-    m.w16(bu_att + 0x48, m.r16(bu_def + 0x44))       # 0x9AEE6..0x9AF2A
-    m.w16(bu_att + 0x4A, m.r16(bu_def + 0x46))
+
     for i, u in enumerate(spec['units']):
         for name, delta in u.get('adjust', {}).items():
             off, size, _ = oracle.BU_FIELDS[name]
@@ -306,15 +304,39 @@ def setup(spec, exe):
                 raise SystemExit(f'unit {i}: adjust {name!r} is not a one-byte field')
             lin = bu_base + oracle.BU_STRIDE * i + off
             m.w8(lin, m.mu.mem_read(lin, 1)[0] + oracle.num(delta))
+
+    def place(cells):
+        for i, cell in enumerate(cells):
+            bu = bu_base + oracle.BU_STRIDE * i
+            m.w16(bu + 0x44, oracle.num(cell[0]))
+            m.w16(bu + 0x46, oracle.num(cell[1]))
+        m.w16(bu_att + 0x48, m.r16(bu_def + 0x44))   # 0x9AEE6..0x9AF2A
+        m.w16(bu_att + 0x4A, m.r16(bu_def + 0x46))
+    click = oracle.num(a.get('click', 0))
+    candidates = a.get('cell_candidates')
+    if candidates is None:
+        candidates = [a.get('cells', [])]
+    elif 'cells' in a or not click or not candidates:
+        raise SystemExit('attack: cell_candidates needs click 1, no cells, and a candidate')
     ranged = oracle.num(a.get('ranged', 0))
-    if oracle.num(a.get('click', 0)):
+    cells = candidates[0]
+    for c in candidates:
+        place(c)
+        if not click:
+            break
+        ranged = m.click(att, dfn, bu_base, len(spec['units']))
+        if ranged is not None:
+            cells = c
+            break
+    if cells is not c:
+        place(cells)
         ranged = m.click(att, dfn, bu_base, len(spec['units']))
     m.watch_attack()
     units = [oracle.read_battle_unit(m, bu_base + oracle.BU_STRIDE * i)
              for i in range(len(spec['units']))]
     for u in units:
         u.pop('_raw')
-    return m, (att, dfn, ranged), units, trace, bu_base
+    return m, (att, dfn, ranged), units, trace, bu_base, cells
 
 
 def no_attack(m):
@@ -470,9 +492,9 @@ def census(m, bu_base, n_units):
 
 
 def run_log(spec, exe, seed):
-    m, (att, dfn, ranged), units, trace, bu_base = setup(spec, exe)
+    m, (att, dfn, ranged), units, trace, bu_base, cells = setup(spec, exe)
     if ranged is None:
-        return {'protocol': trace, 'units': units, 'click': 'no BU_AttackTarget call'}
+        return {'protocol': trace, 'units': units, 'cells': cells, 'click': 'no BU_AttackTarget call'}
     m.w32(m.ds(SEED), seed)
     seen, hooks = census(m, bu_base, len(spec['units']))
     r = m.attack(att, dfn, ranged)
@@ -484,14 +506,14 @@ def run_log(spec, exe, seed):
     for p in r['phases']:
         p['site'] = f"{p['site']:#x}"
     sort = lambda s: sorted(s, key=lambda x: (len(x), x))  # noqa: E731
-    return {'protocol': trace, 'units': units, 'defender': r['defender'],
+    return {'protocol': trace, 'units': units, 'cells': cells, 'defender': r['defender'],
             'attacker': r['attacker'], 'phases': r['phases'], 'draws': r['draws'],
             'census': {kind: {k: sort(v) for k, v in sorted(t.items())}
                        for kind, t in seen.items()}}
 
 
 def run_enumerate(spec, exe, max_runs, merge):
-    m, (att, dfn, ranged), units, trace, bu_base = setup(spec, exe)
+    m, (att, dfn, ranged), units, trace, bu_base, cells = setup(spec, exe)
     begin = None if ranged is None else m.enter_attack(att, dfn, ranged)
     pmfs = {w: defaultdict(lambda: defaultdict(float)) for w in ('uniform', 'game')}
     runs, draws_deep, most_states = 0, 0, 1
@@ -575,14 +597,14 @@ def run_enumerate(spec, exe, max_runs, merge):
     total = sum(pmfs['uniform']['defender total'].values())
     if abs(total - 1) > 1e-9:
         raise RuntimeError(f'enumerated uniform mass {total}, not 1')
-    return {'protocol': trace, 'units': units, 'click_ranged': ranged, 'runs': runs,
+    return {'protocol': trace, 'units': units, 'cells': cells, 'click_ranged': ranged, 'runs': runs,
             'merge': merge,
             'most_draws_on_a_path': draws_deep, 'most_distinct_states_at_one_draw': most_states,
             'uniform': publish(pmfs['uniform']), 'game': publish(pmfs['game'])}
 
 
 def run_sample(spec, exe, samples, seed):
-    m, (att, dfn, ranged), units, trace, bu_base = setup(spec, exe)
+    m, (att, dfn, ranged), units, trace, bu_base, cells = setup(spec, exe)
     start = snapshot(m)
     pmfs = defaultdict(lambda: defaultdict(float))
     for _ in range(samples):
@@ -598,7 +620,7 @@ def run_sample(spec, exe, samples, seed):
         keys = outcome_keys(r['defender'], r['attacker'], hist)
         keys.update(record_keys(m, bu_base, att, dfn))
         add(pmfs, keys, 1 / samples)
-    return {'protocol': trace, 'units': units, 'click_ranged': ranged, 'samples': samples,
+    return {'protocol': trace, 'units': units, 'cells': cells, 'click_ranged': ranged, 'samples': samples,
             'final_seed': seed,
             'note': 'each pmf entry is [p, standard error sqrt(p(1-p)/N)]',
             'sampled': publish(pmfs, samples)}

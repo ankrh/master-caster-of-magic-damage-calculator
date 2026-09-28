@@ -51,14 +51,16 @@
 //   - positions (CLAUDE.md, *Rulings*): with no city, the attacker stands at (0, 0) and the
 //     defender `distance` squares along x, outside the city's 4x4 (cgx 5..8, cgy 10..13). In a
 //     city each unit stands on a square of the kind its card's City position names: outside the
-//     4x4, one of its twelve outer squares, or one of its inner four. The two stand on the first
-//     pair of such squares, in row order over the combat grid (the defender's first), at the
-//     click's distance (`dosCitySquares`). Only the 4x4 tests (`Battle_Unit_In_City_Wall_Box`,
-//     `Combat_Grid_Cell_Has_City_Wall`) and `Range_To_Battle_Unit` read the squares, so any two
-//     squares of those kinds at that distance give the same click. Where no pair exists, the
-//     click is refused and deals no damage to either side (`dos_run.js`). The engine's own
-//     placement (`0x87823`, which reads battlefield `+0x14F2`, 131:0x87A24) is not ported. The
-//     attacker's target square is the defender's: the click is on the defender;
+//     4x4, one of its twelve outer squares, or one of its inner four. The pairs of such squares
+//     at the click's distance are taken in row order over the combat grid, the defender's square
+//     first and then the attacker's (`dosCitySquarePairs`), and the two stand on the first pair
+//     on which the engine's click handler reaches its `BU_AttackTarget` call, or on the first
+//     pair when none does (`dosRunClick`, `dos_run.js`). The handler's wall test exempts the
+//     gate (8,12) (`BU_Can_Melee_Across_City_Wall`, 131:0x87DC5), so a melee from outside on a
+//     defender on a wall square is made there. Where no pair exists, the click is refused and
+//     deals no damage to either side (`dos_run.js`). The engine's own placement (`0x87823`,
+//     which reads battlefield `+0x14F2`, 131:0x87A24) is not ported. The attacker's target
+//     square is the defender's: the click is on the defender;
 //   - the builder's location tables at far [0x9CC0], [0x9CC4] and [0x9CC8] hold no record, and
 //     the node the node aura states is not on the combat square: its row's `+0x00`/`+0x01`,
 //     which the builder compares with the square's x and y (131:0xD8C72, 0xD8C87), are 0. The
@@ -274,9 +276,9 @@ function dosRangedTypeToken(rangedType) {
   throw new Error(`dosRangedTypeToken: ranged_type ${rangedType} has no card token.`);
 }
 
-// The squares of a city combat (conventions above): the first pair, in row order over the combat
-// grid of the defender's square and then of the attacker's, of the kinds the cards' City positions
-// name, whose `Range_To_Battle_Unit` distance is the click's. `a` is null when there is none.
+// The pairs of squares of a city combat (conventions above): `{ a, b }`, in row order over the
+// combat grid of the defender's square and then of the attacker's, of the kinds the cards' City
+// positions name, whose `Range_To_Battle_Unit` distance is the click's.
 const DOS_CITY_POSITION_NAMES = Object.freeze({ outside: 'outside the city',
   wall: 'on a wall square', inner: 'on an inner square' });
 
@@ -288,7 +290,7 @@ function dosCitySquareKind(cgx, cgy) {
   return 'wall';
 }
 
-function dosCitySquares(attackerPosition, defenderPosition, distance) {
+function* dosCitySquarePairs(attackerPosition, defenderPosition, distance) {
   const squares = kind => {
     const out = [];
     for (let cgy = 0; cgy < COMBAT_GRID_ROWS; cgy++) {
@@ -300,11 +302,10 @@ function dosCitySquares(attackerPosition, defenderPosition, distance) {
   };
   const attackerSquares = squares(attackerPosition);
   for (const b of squares(defenderPosition)) {
-    const a = attackerSquares.find(([cgx, cgy]) =>
-      Math.max(Math.abs(cgx - b[0]), Math.abs(cgy - b[1])) === distance);
-    if (a) return { a, b };
+    for (const a of attackerSquares) {
+      if (Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) === distance) yield { a, b };
+    }
   }
-  return { a: null, b: null };
 }
 
 function dosSupportTable(version) {
@@ -601,10 +602,10 @@ function dosTranslateClick(stateA, stateB, globals) {
   // exchange the click makes is the engine's (`Battle_Unit_Attack`, `dos_attack.js`).
   const distance = globals.rangedCheck
     ? Math.max(1, dosInteger(globals.rangedDist, 'Ranged attack distance')) : 1;
-  const squares = inCity
-    ? dosCitySquares(stateA.cityPosition, stateB.cityPosition, distance) : null;
+  const positions = inCity ? { a: stateA.cityPosition, b: stateB.cityPosition } : null;
   // No pair of squares of the stated kinds lies at the click's distance: the click is refused.
-  const positionRefusal = squares && !squares.a
+  const positionRefusal = positions
+    && dosCitySquarePairs(positions.a, positions.b, distance).next().done
     ? `no square ${DOS_CITY_POSITION_NAMES[stateA.cityPosition]} lies ${distance} `
       + `square${distance === 1 ? '' : 's'} from one ${DOS_CITY_POSITION_NAMES[stateB.cityPosition]}`
     : null;
@@ -676,7 +677,7 @@ function dosTranslateClick(stateA, stateB, globals) {
     supported: true,
     g,
     args: { L: attackerPlayer, S: defenderPlayer, list: [attackerPlayer], square },
-    click: { attacker: 'a', distance, squares, positionRefusal, wallsWord,
+    click: { attacker: 'a', distance, positions, positionRefusal, wallsWord,
       // The loader places the strategic attacker's unit first (F399).
       units: { a: attackerPlayer === 0 ? 0 : 1, b: attackerPlayer === 0 ? 1 : 0 } },
     clickDamage: { a: cards.a.unit.damage, b: cards.b.unit.damage },

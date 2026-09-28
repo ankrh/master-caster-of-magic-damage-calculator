@@ -51,12 +51,13 @@ const { VERSION, specFor, useRealm } = require('./mom131_oracle_compare');
 //     combat start leaves them (F413, *Writers of `walled` and `walls[]`*): with walls, `walled` 1
 //     with the twelve outer words of the 4x4 1 (2 for `damaged`, a segment Wall Crusher damaged)
 //     and the inner four 0; without, `walled` 0 and every word 0. Wall of Fire and Wall of
-//     Darkness are `wall_of_fire` and `wall_of_darkness` 1 (F426). The units' squares are the
-//     first pair, in row order over the 21x22 grid (the defender's first), of the kinds the cards'
-//     positions name (outside the 4x4 at cgx 5..8, cgy 10..13; one of its twelve outer squares;
-//     one of its inner four) at the click's distance, as the port states them
-//     (`dos_translate.js`, conventions); only their kinds and distance are read. A pair that
-//     does not exist is a click the port refuses, which this instrument does not run.
+//     Darkness are `wall_of_fire` and `wall_of_darkness` 1 (F426). The units' squares are, of
+//     the pairs of squares of the kinds the cards' positions name (outside the 4x4 at cgx 5..8,
+//     cgy 10..13; one of its twelve outer squares; one of its inner four) at the click's distance,
+//     taken in row order over the 21x22 grid (the defender's square first), the first on which
+//     the game's click handler reaches a BU_AttackTarget call, or the first when none does (the
+//     oracle's `cell_candidates`), as the port's conventions state them (`dos_translate.js`). A
+//     pair that does not exist is a click the port refuses, which this instrument does not run.
 // Returns a skip reason, or nothing.
 function attackState(state, spec) {
   const ranged = !!state.globals.rangedCheck;
@@ -65,7 +66,8 @@ function attackState(state, spec) {
   const gl = state.globals;
   const word = { none: null, damaged: 2, intact: 1 }[gl.cityWalls || 'none'];
   if (word === undefined) return `cityWalls ${gl.cityWalls}`;
-  let cells = [[0, 0], [dist, 0]];
+  const cells = [[0, 0], [dist, 0]];
+  let candidates = null;
   if (state.a.cityPosition !== 'outside' || state.b.cityPosition !== 'outside' || word !== null
       || gl.wallOfFire || gl.wallOfDarkness) {
     const kind = (x, y) => {
@@ -74,20 +76,21 @@ function attackState(state, spec) {
     };
     const grid = [];
     for (let y = 0; y < 22; y++) for (let x = 0; x < 21; x++) grid.push([x, y]);
-    let pair = null;
+    const pairs = [];
     for (const b of grid.filter(([x, y]) => kind(x, y) === state.b.cityPosition)) {
-      const a = grid.find(([x, y]) => kind(x, y) === state.a.cityPosition
-        && Math.max(Math.abs(x - b[0]), Math.abs(y - b[1])) === dist);
-      if (a) { pair = [a, b]; break; }
+      for (const a of grid.filter(([x, y]) => kind(x, y) === state.a.cityPosition
+        && Math.max(Math.abs(x - b[0]), Math.abs(y - b[1])) === dist)) pairs.push([a, b]);
     }
-    if (!pair) return `no squares of the positions at distance ${dist}: a refused click`;
-    cells = pair;
+    if (!pairs.length) return `no squares of the positions at distance ${dist}: a refused click`;
+    candidates = pairs;
     const w = word || 0;
     spec.battlefield = { walled: word === null ? 0 : 1,
       walls: [w, w, w, w, w, 0, 0, w, w, 0, 0, w, w, w, w, w],
       wall_of_fire: gl.wallOfFire ? 1 : 0, wall_of_darkness: gl.wallOfDarkness ? 1 : 0 };
   }
-  spec.attack = { attacker: 0, defender: 1, click: 1, cells };
+  spec.attack = { attacker: 0, defender: 1, click: 1 };
+  if (candidates) spec.attack.cell_candidates = candidates;
+  else spec.attack.cells = cells;
   for (const [k, side] of [[0, 'a'], [1, 'b']]) {
     const adjust = {};
     const rtbDelta = state[side].rtbType === 'none' ? 0
@@ -215,7 +218,7 @@ function main() {
     }
     // The means are compared at the enumeration's tolerance; a sampled mean is not exact.
     const records = compareRecords(result, pmfs);
-    report.push({ name, spec: r.spec, runs: out.runs, sides, records,
+    report.push({ name, spec: r.spec, runs: out.runs, cells: out.cells, sides, records,
       agree: Object.values(sides).every(x => x.worst < limit),
       recordsAgree: mode === 'sample' || records.worst < 1e-9, engineDetail: pmfs });
   }
@@ -230,7 +233,8 @@ function main() {
     if (all && r.agree && r.recordsAgree) continue;
     console.log(`${r.name}: ${r.agree ? 'agree' : 'DISAGREE'}`
       + `${r.recordsAgree ? '' : ', RECORDS DISAGREE'}, ${mode}`
-      + `${r.runs ? `, ${r.runs} runs` : `, ${samples} samples`}`);
+      + `${r.runs ? `, ${r.runs} runs` : `, ${samples} samples`}`
+      + `; squares a (${r.cells[0]}), b (${r.cells[1]})`);
     for (const [side, s] of Object.entries(r.sides)) {
       console.log(`  ${side}: mean calc ${s.calcMean.toFixed(4)} engine ${s.engineMean.toFixed(4)}`
         + (s.gameMean !== undefined ? ` (game-weighted dice ${s.gameMean.toFixed(4)})` : '')

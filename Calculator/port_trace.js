@@ -20,6 +20,7 @@ const PORT_TRACE = {
   serial: 0,
   log: [],
   values: null,
+  undo: null,
 };
 
 // Tracing is switched per run, and the log restarts with it.
@@ -32,6 +33,29 @@ function portTraceBegin(enabled) {
 }
 
 function portTraceLog() { return PORT_TRACE.log.slice(); }
+
+// Runs `fn` and returns what it returns, then takes back every store it made, so the records are
+// as they were before it: a trial the translation's conventions make, not a step of the engine.
+// Nothing it stores or computes is logged.
+function portDryRun(fn) {
+  if (PORT_TRACE.undo) throw new Error('portDryRun: a dry run is already in progress.');
+  const saved = { enabled: PORT_TRACE.enabled, values: PORT_TRACE.values };
+  PORT_TRACE.enabled = false;
+  PORT_TRACE.values = null;
+  PORT_TRACE.undo = [];
+  try {
+    return fn();
+  } finally {
+    for (let i = PORT_TRACE.undo.length - 1; i >= 0; i--) {
+      const { rec, fieldName, index, before } = PORT_TRACE.undo[i];
+      if (index === undefined) rec[fieldName] = before;
+      else rec[fieldName][index] = before;
+    }
+    PORT_TRACE.undo = null;
+    PORT_TRACE.enabled = saved.enabled;
+    PORT_TRACE.values = saved.values;
+  }
+}
 
 // A ported routine: `fn` under the routine's engine name, which it pushes on the routine stack
 // for the duration of the call.
@@ -167,6 +191,7 @@ function portStore(rec, fieldName, value, site, index) {
     before = rec[fieldName];
     rec[fieldName] = after;
   }
+  if (PORT_TRACE.undo) PORT_TRACE.undo.push({ rec, fieldName, index, before });
   if (PORT_TRACE.enabled) {
     PORT_TRACE.log.push({
       stack: PORT_TRACE.stack.slice(), calls: PORT_TRACE.calls.slice(), record: rec, family: layout.family, field: fieldName,

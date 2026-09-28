@@ -9885,8 +9885,8 @@ void ovl154_0xD8FC8(int arg06, int arg08, int *arg0A, int arg0C, int arg0E,
 #define RAT_CLASS_BOULDER           1
 #define RAT_CLASS_MISSILE           2
 #define BF_WALLED_TRUE              1      /* battlefield->walled holds 0 or 1 (evidence, Writers) */
-#define CITY_WALL_EXEMPT_CGX        8      /* 0x87DC5; why this square is exempt is open */
-#define CITY_WALL_EXEMPT_CGY        12     /* raw 0x0C; 0x87DD9 */
+#define CITY_GATE_CGX               8      /* 0x87DC5; (8,12) is the city's gate, as the user identified it (2026-09-28) */
+#define CITY_GATE_CGY               12     /* raw 0x0C; 0x87DD9 */
 #define G_C432_UNKNOWN_0            0
 #define G_C8B0_UNKNOWN_FFFF         (-1)   /* raw 0xFFFF; 0x9AD26 */
 #define FLY_TEST_ARG2_UNKNOWN_1     1      /* pushed at 0x7646C, 0x7647A; 0x76350 never reads it */
@@ -9972,8 +9972,8 @@ int16_t __far BU_Can_Melee_Across_City_Wall(int16_t attacker_idx, int16_t defend
         return ST_TRUE;
     if (Battle_Unit_In_City_Wall_Box(attacker_idx) != ST_FALSE)   /* 131:0x87DAE, 0x87DB4 */
         return ST_TRUE;
-    if (_battle_units[defender_idx].cgx == CITY_WALL_EXEMPT_CGX   /* 131:0x87DC5 */
-        && _battle_units[defender_idx].cgy == CITY_WALL_EXEMPT_CGY) /* 131:0x87DD9 */
+    if (_battle_units[defender_idx].cgx == CITY_GATE_CGX          /* 131:0x87DC5 */
+        && _battle_units[defender_idx].cgy == CITY_GATE_CGY)      /* 131:0x87DD9 */
         return ST_TRUE;                                           /* 131:0x87DDE */
     if (Combat_Grid_Cell_Has_City_Wall(_battle_units[defender_idx].cgx,
                                        _battle_units[defender_idx].cgy) != ST_TRUE)

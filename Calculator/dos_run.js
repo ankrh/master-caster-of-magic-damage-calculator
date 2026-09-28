@@ -55,23 +55,14 @@ function dosRunClick(translation, options = {}) {
   }
   // The squares. Movement is out of scope, so the two units stand where the translation's
   // conventions put them (`dos_translate.js`): with no city, the attacker at the origin and the
-  // defender `distance` squares along x; in a city, on the squares the cards' City positions name,
-  // unless no pair of such squares exists, when the click is refused (`dosCombatUnitViews`) and
+  // defender `distance` squares along x; in a city, on the first pair of squares of the kinds the
+  // cards' City positions name on which the click handler reaches its `BU_AttackTarget` call, each
+  // pair tried on the records as they stand and then taken back (`portDryRun`), or on the first
+  // pair when none does. Where no pair exists the click is refused (`dosCombatUnitViews`) and
   // nothing reads a square. Damaged walls are the outer `walls[]` words 2, Wall Crusher's damage
   // (CLAUDE.md, *Rulings*), which the combat start leaves 1.
   const attacker = g.BATTLE_UNIT[click.units.a];
   const defender = g.BATTLE_UNIT[click.units.b];
-  if (!click.squares) {
-    putStated(attacker, 'cgx', 0, 'card:ranged attack distance');
-    putStated(defender, 'cgx', click.distance, 'card:ranged attack distance');
-  } else if (click.squares.a) {
-    for (const side of ['a', 'b']) {
-      const [cgx, cgy] = click.squares[side];
-      const bu = g.BATTLE_UNIT[click.units[side]];
-      putStated(bu, 'cgx', cgx, 'cards:city positions and attack distance');
-      putStated(bu, 'cgy', cgy, 'cards:city positions and attack distance');
-    }
-  }
   if (click.wallsWord === 2) {
     for (let row = 0; row < 4; row++) {
       for (let col = 0; col < 4; col++) {
@@ -81,29 +72,58 @@ function dosRunClick(translation, options = {}) {
       }
     }
   }
-  // The click on the defender's square (CLAUDE.md, *Rulings*: card A's unit makes the click).
   // The handler reads the square's grid byte. `0x6D3EE` writes it and is not reconstructed; F442
   // reads it as writing each unit's index on its square when the unit's `status` is 0 and its
   // `Image_Effect` is not 5 (131:0x6D606, 0x6D61B, write 0x6D653), after the wall cells and before
   // the move targets, whose word grid is not established (F442, *Open questions* 1). The
   // defender's cell is stated as that write leaves it; a defender it does not write leaves the
   // cell unknown.
-  let attack = null;
-  if (!click.positionRefusal && !unsupported.length) {
-    if (defender.status !== bus_Active
-        || defender.Image_Effect === DOS_GRID_UNWRITTEN_IMAGE_EFFECT) {
-      unsupported.push(`Click: a defender with status ${defender.status} and Image_Effect `
-        + `${defender.Image_Effect} is not written on its grid square by 0x6D3EE, which is not `
-        + 'reconstructed (F442)');
-    } else {
-      putStated(g.combat_grid[defender.cgy], 'cell', click.units.b,
-        'convention:0x6D3EE writes the defender\'s index on its square', defender.cgx);
-      attack = Combat_Click_Grid_Square(g, click.units.a, defender.cgx, defender.cgy);
-    }
+  const clickable = !click.positionRefusal && !unsupported.length;
+  if (clickable && (defender.status !== bus_Active
+      || defender.Image_Effect === DOS_GRID_UNWRITTEN_IMAGE_EFFECT)) {
+    unsupported.push(`Click: a defender with status ${defender.status} and Image_Effect `
+      + `${defender.Image_Effect} is not written on its grid square by 0x6D3EE, which is not `
+      + 'reconstructed (F442)');
   }
+  // The click on the defender's square (CLAUDE.md, *Rulings*: card A's unit makes the click).
+  const place = pair => {
+    for (const side of ['a', 'b']) {
+      const [cgx, cgy] = pair[side];
+      const bu = g.BATTLE_UNIT[click.units[side]];
+      putStated(bu, 'cgx', cgx, 'cards:city positions and attack distance');
+      putStated(bu, 'cgy', cgy, 'cards:city positions and attack distance');
+    }
+  };
+  const clickOn = () => {
+    putStated(g.combat_grid[defender.cgy], 'cell', click.units.b,
+      'convention:0x6D3EE writes the defender\'s index on its square', defender.cgx);
+    return Combat_Click_Grid_Square(g, click.units.a, defender.cgx, defender.cgy);
+  };
+  let squares = null;
+  if (!click.positions) {
+    putStated(attacker, 'cgx', 0, 'card:ranged attack distance');
+    putStated(defender, 'cgx', click.distance, 'card:ranged attack distance');
+  } else if (!click.positionRefusal) {
+    for (const pair of dosCitySquarePairs(click.positions.a, click.positions.b, click.distance)) {
+      if (!squares) squares = pair;
+      if (!clickable) break;
+      const reached = portDryRun(() => {
+        place(pair);
+        const trial = clickOn();
+        return !!trial.attack && !trial.attack.refused;
+      });
+      if (reached) {
+        squares = pair;
+        break;
+      }
+    }
+    place(squares);
+  }
+  let attack = null;
+  if (clickable && !unsupported.length) attack = clickOn();
   const log = portTraceLog();
   portTraceBegin(false);
-  return { g, click, attack, log, traced: !!options.trace, unsupported };
+  return { g, click, squares, attack, log, traced: !!options.trace, unsupported };
 }
 
 // `Image_Effect` 5 keeps a unit's index off its grid square (`0x6D3EE`, 131:0x6D61B; F442).

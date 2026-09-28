@@ -537,19 +537,19 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   cityWallIntact131: {
-    desc: 'MoM 1.31 city walls: the defender stands on a wall square of intact walls and the attacker shoots from outside, two squares off, so BU_ProcessAttack adds 3 defence draws (131:0x99F49): 5 draws against 6 missiles. A melee click there is refused (cityWallMeleeRefused131)',
+    desc: 'MoM 1.31 city walls: the defender stands on a wall square of intact walls and the attacker shoots from outside, two squares off, so BU_ProcessAttack adds 3 defence draws (131:0x99F49): 5 draws against 6 missiles. A melee click from outside is made on the gate (cityWallGateMelee131)',
     cityWalls: 'intact',
     a: { race: 'Barbarian', rtbType:'missile', rtb:6, hp:10 },
     b: { race: 'Barbarian', def:2, hp:10, cityPosition: 'wall' },
     rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.7485, sdDmgToB: 1.008 },
   },
-  cityWallMeleeRefused131: {
-    desc: 'MoM 1.31 city walls: a melee unit outside intact walls clicks a defender on a wall square next to it. BU_Can_Melee_Across_City_Wall (131:0x87D2D) answers 0 for an attacker that neither flies, teleports, merges nor is Non Corporeal, and the attacker has no boulder, missile or magic attack to shoot with, so the click handler makes no attack (131:0x6D36A) and neither side takes damage',
+  cityWallGateMelee131: {
+    desc: 'MoM 1.31 city walls: a melee unit outside intact walls attacks a defender on a wall square. BU_Can_Melee_Across_City_Wall (131:0x87D2D) refuses a melee from outside onto every wall square but the gate (8,12) (131:0x87DC5, 0x87DD9), so the two stand at the gate. Combat_Grid_Cell_Has_City_Wall counts the gate as a wall square, so BU_ProcessAttack adds 3 defence draws (131:0x99F49): 5 draws against 6 attacks. The attacker, outside, gets none against the counterattack',
     cityWalls: 'intact',
     a: { race: 'Barbarian', atk:6, hp:10 },
     b: { race: 'Barbarian', atk:6, def:2, hp:10, cityPosition: 'wall' },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    expected: { dmgToA: 1.8, sdDmgToA: 1.122, dmgToB: 0.7485, sdDmgToB: 1.008 },
   },
   cityWallDamaged131: {
     desc: 'MoM 1.31 city walls: Wall Crusher damaged every segment (walls[] words 2), so Combat_Grid_Cell_Has_City_Wall answers 0 on the defender\'s wall square and BU_ProcessAttack adds 1 defence draw (131:0x99F4F)',

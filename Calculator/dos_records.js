@@ -543,12 +543,12 @@ const CHECK_RANGED_INVISIBLE = 1;
 const CHECK_RANGED_DARKNESS = 2;
 
 // `combat.c`, section F442: the click handler's grid bytes, the player whose clicks show the
-// ranged-refusal messages, and the square `BU_Can_Melee_Across_City_Wall` exempts.
+// ranged-refusal messages, and the city's gate, the square `BU_Can_Melee_Across_City_Wall` exempts.
 const CMB_GRID_WALL_CELL = 0x63;
 const CMB_GRID_MOVE_TARGET = -1;
 const HUMAN_PLAYER_IDX = 0;
-const CITY_WALL_EXEMPT_CGX = 8;
-const CITY_WALL_EXEMPT_CGY = 12;
+const CITY_GATE_CGX = 8;
+const CITY_GATE_CGY = 12;
 
 // `combat.c`:50-54: `BU_ProcessAttack`'s attack mode and counterattack flag.
 const am_Melee = 0;
