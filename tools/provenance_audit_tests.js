@@ -23,14 +23,14 @@ const sample = [
   'addChanceContribution(`chance:${event.id}`, event.source, event.phase, event.order, deltas);',
   '// STAT-FORMULA[chance-projection]',
   'const chanceSteps = chanceContributions.map(item => statStep({',
-  'function clampPct(base, mod) { return base + mod; }',
+  'function woundedTopFigHP(remHP, hpPerFig) { return remHP % hpPerFig || hpPerFig; }',
 ].join('\n');
 assert.deepStrictEqual(
   discoverFormulaSites('synthetic.js', sample).map(site => site.id).sort(),
   [
     'ability-step', 'base-prep', 'chance-event', 'chance-literal', 'chance-projection',
-    'clampPct', 'dynamic-emit', 'literal-step',
-    'resolution-step', 'table-case',
+    'dynamic-emit', 'literal-step',
+    'resolution-step', 'table-case', 'woundedTopFigureHp',
   ],
   'all supported source-authored formula declarations must be discovered',
 );

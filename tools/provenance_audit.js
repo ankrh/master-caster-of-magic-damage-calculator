@@ -79,7 +79,6 @@ const directFormulaPattern = /STAT-FORMULA\[([^\]]+)\]/g;
 const stableSpanPrefixLength = 24;
 const sourceSnapshotCache = new Map();
 const directFunctionIds = new Map([
-  ['clampPct', 'clampPct'],
   ['woundedTopFigHP', 'woundedTopFigureHp'],
   ['destinyActiveForUnit', 'destinyEligibility'],
   ['dosCombatSummonPredicateMatches', 'dosCombatSummonPredicate'],

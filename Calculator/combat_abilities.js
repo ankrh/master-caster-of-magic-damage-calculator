@@ -7,14 +7,6 @@ function hasAbil(ab, key) { return !!(ab && ab[key]); }
 function abilVal(ab, key, def) { return (ab && ab[key] != null) ? ab[key] : def; }
 function abilDefined(ab, key) { return ab != null && ab[key] != null; }
 
-// Compatibility 10%-100% To-Hit clamp for isolated calculations such as Energy Cannon.
-// Ordered unit thresholds and modern common-then-channel normalization are region-e steps
-// PROVENANCE[clampPct]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/combat.c@span:20:cb4fa9e7501e8b1aefe9a152 | Reference docs/Caster binary/Units.RecalculateUnits.pas@span:26:68e7e2b7c0ba44df6f0af0aa
-// STAT-FORMULA[clampPct]
-function clampPct(base, mod) {
-  return Math.min(1.0, Math.max(0.1, (base + mod) / 100));
-}
-
 // CoM2: remaining HP of the wounded top figure in a stack.
 // If remHP is an exact multiple of hpPerFig, all figures are at full HP → return hpPerFig.
 // STAT-FORMULA[woundedTopFigureHp]

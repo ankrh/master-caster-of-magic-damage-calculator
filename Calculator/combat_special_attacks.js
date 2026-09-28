@@ -35,15 +35,6 @@ function lifeStealReachesRoll(defAbilities) {
   return !hasAbil(defAbilities, 'deathImmunity') && !hasAbil(defAbilities, 'magicImmunity');
 }
 
-// Create Undead's category gate, reserved for the F226.2 damage consumers.
-// DOS combat.c USA_CREATE_UNDEAD_BLOCK_131 / USA_CREATE_UNDEAD_BLOCK_LATER;
-// modern Combat.ApplyAttack.pas $005B31FA. Righteousness is not a blocker.
-function createUndeadReachesDamage(defAbilities, version) {
-  if (!ENGINE_VERSIONS.includes(version)) throw new Error(`createUndeadReachesDamage: unknown version '${version}'`);
-  return !hasAbil(defAbilities, 'magicImmunity')
-    && (isMoM131Version(version) || !hasAbil(defAbilities, 'deathImmunity'));
-}
-
 // A resistance total below 1 fails every roll. The DOS readers see the battle record's
 // resistance as a signed byte (`Combat_Effective_Resistance`, MOV/CBW at `combat.c`
 // 131:0x9903C..0x99040), and `Combat_Resistance_Check` adds the modifier (131:0x98FE8) and
