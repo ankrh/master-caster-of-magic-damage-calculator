@@ -8,7 +8,7 @@
 //
 // The ported engine routines (`dos_unitcalc.js`, `dos_combat.js`) write the records through `put`
 // rather than through these steps. What remains here is what the combat readers still run on; its
-// deletion is part of TASKS F414.
+// deletion is part of TASKS F467.
 //
 // No DOM dependencies; loaded before the combat_*.js sources.
 
