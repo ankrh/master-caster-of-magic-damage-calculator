@@ -102,6 +102,13 @@ Where the calculator cannot know what happened before the click, these rulings d
   addresses: its caster's own side for a beneficial spell, and the enemy side for a curse. Every
   other read of a unit's controller uses the side the card states. An engine read that treats
   player 0 specially is decided case by case.
+- In the DOS versions card A's side is player 0, the human player. An engine read that tests
+  whether a unit, or the strategic attacker, is the human's takes card A's side as the human's
+  (MoM 1.31: the active unit and the combat-start passes on `g_BD8C`, `Battle_Unit_Attack`'s
+  `0x9AD1F`); the target screen follows the target-screen Ruling instead. The Chaos Surge control
+  states that player 0 has Chaos Surge, since MoM 1.31 reads player 0's flag for units of both
+  sides (`0x8F11C`). The other reads of player 0 change nothing the calculator publishes and are
+  not modelled beyond the ported routines (`Reference docs/DOS reconstructed/F444.player-zero.evidence.md`).
 - A grant made when a unit is built in a city applies only if some city could have built both the
   unit and the granting building: a city of the unit's race, or of any race for a generic unit,
   where neither the unit's required buildings nor the granting building, nor any of their

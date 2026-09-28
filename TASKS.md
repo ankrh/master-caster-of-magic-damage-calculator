@@ -17,9 +17,9 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F444** | The user decides each case of the player-0 audit (P1-P10). Category: binary reconstruction (data collation). |
-| 2 | **F445** | The 1.31 square picker puts a wall-square defender on the gate (8,12) where that lets the click be made; name the gate in the reconstruction. Category: faithfulness. |
-| 3 | **F446** | Record `g_C8B0` as signed in the 1.31 record layouts. Category: binary reconstruction (data collation). |
+| 1 | **F445** | The 1.31 square picker puts a wall-square defender on the gate (8,12) where that lets the click be made; name the gate in the reconstruction. Category: faithfulness. |
+| 2 | **F446** | Record `g_C8B0` as signed in the 1.31 record layouts. Category: binary reconstruction (data collation). |
+| 3 | **F447** | Swap exchanges the strategic sides too: the Strategic defender global flips with the cards. Category: other. |
 | 4 | **F431** | Re-point the four paused Playwright specs (matrix, modifier-traces, roster-smoke, version-gating) to `readCardClick`/`portResolveCards`. Category: other. |
 | 5 | **F432** | Remove the audit of deleted code from `CoM2 binary - unit recalculation.md`, keeping its binary-only findings. Category: documentation. |
 | 6 | **F433** | Re-point or trim the fixture `desc` strings and tool text that name deleted code. Low priority. Category: documentation. |
@@ -159,10 +159,6 @@ Approved 2026-09-26 by the user in conversation, from the sequence 2026-09-26 cl
 
 Approved 2026-09-28 by the user in conversation, from the F429 review. Category: **decision**. Low priority; moved near the bottom of the list by the user on 2026-09-28, to be investigated and decided later. How to model water combat: a battlefield for naval units, which units can take part, and what the calculator offers. Sailing units can only fight in water battles, where many other units cannot take part (user, 2026-09-28). Until this row lands, every sailing unit is unsupported, naming F443.
 
-## F444 — reads of player 0
-
-Approved 2026-09-28 by the user in conversation, from the F429 review. Category: **binary reconstruction** (data collation). The user: "the target-screen Ruling should not force unit A to literally be considered the human player's unit (player 0)… If there are combat mechanics that are specific to player 0, we need to consider those on a case by case basis." The audit is `Reference docs/DOS reconstructed/F444.player-zero.evidence.md`; the user decides each case: P1/P2 active unit (131:0x6B33F, 0x6B397, 0x6B40A); P3 the loader's `g_C436`/`g_C434` and the combat-start schedule (0x76089); P4 `_UNITS` `Status`/`Rd_Constr_Left` (0x75E9E, 0x75F81); P5 `g_C43E` (0x75EF6, 0x7606D); P6 Chaos Surge (0x8F11C); P7 upkeep (0x962F7); P8 `g_C8B0 = -1` (0x9AD1F); P9 ranged-refusal messages (0x9AD99, 0x9ADE8); P10 the target screen (0x859A9, 0x85F0F). User decisions, 2026-09-28 (all as the audit recommended): P1–P3 and P8 card A's side is the human (player 0); P4, P5, P7 and P9 not modelled, since nothing published changes; P6 the Chaos Surge control states that player 0 has it (implemented in F410); P10 covered by the target-screen Ruling. What remains is the Ruling recording these, proposed in `PROPOSALS.md`; delete this row when it is merged.
-
 ## F445 — the city gate
 
 Approved 2026-09-28 by the user in conversation. Category: **faithfulness**. The user identified square (8,12) as the city's gate. F442 found `BU_Can_Melee_Across_City_Wall` (131:0x87D2D) exempts it, while the builder (F426) gives it wall word 1 and `Combat_Grid_Cell_Has_City_Wall` (F413, 0x9F046) counts it as a wall square, so in 1.31 a unit outside can melee a defender on the gate and the defender gets +3. F429's square picker ("the first pair in row order") picks another ring square, so the click handler refuses that melee, although the positions Ruling makes a combination a refused click only when no two squares of those kinds allow it. Make the picker prefer a pair that lets the click be made (for a wall-square defender and a melee attacker outside: the gate), re-check `cityWallMeleeRefused131` (its claim is now wrong) and the fixtures F438 moved to ranged, with expectations from the attack instrument; name (8,12) as the gate in `combat.c` and the F442 evidence, citing the user's identification.
@@ -170,6 +166,10 @@ Approved 2026-09-28 by the user in conversation. Category: **faithfulness**. The
 ## F446 — `g_C8B0` signed
 
 Approved 2026-09-28 by the user in conversation. Category: **binary reconstruction** (data collation). F444 found `g_C8B0` read signed (`cmp …,3; jle` at 131:0x89742/0x89747); record it as signed in `Reference docs/DOS reconstructed/F398.records.evidence.md` and `Calculator/dos_records.js`, so `Battle_Unit_Attack`'s store at 0x9AD26 no longer halts.
+
+## F447 — swap and the strategic sides
+
+Approved 2026-09-28 by the user in conversation: "the "swap" button needs to change which side is considered the strategic defender". Category: **other**. INV-3 says one swap exchanges sides and two restore the original state. Make Swap flip the Strategic defender global (card A's side ↔ card B's side) along with the cards, on the card view and in the matrix's saved side settings if Swap acts there. Check every other global that names a side for the same need (Chaos Surge's "player 0 has it" affects Chaos units of both sides alike, so it needs none; say so if that holds). Cover it where INV-3 is already checked, as a fixture or in the existing unit-check family, not a new suite.
 
 ## F431 — paused Playwright specs on the port
 
