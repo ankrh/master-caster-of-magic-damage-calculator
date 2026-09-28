@@ -69,18 +69,29 @@ test('swap button is involutive and exchanges the two sides', async ({ page }) =
   await setValue(page, 'bDef', '6');
   await setValue(page, 'bHP', '12');
   await setValue(page, 'aAbil_firstStrike', true);
+  await setValue(page, 'aCityPosition', 'wall');
+  await setValue(page, 'aDosSpecial', '3');
+  await setValue(page, 'aDosFlag_poison', true);
 
   const before = await page.evaluate(() => collectState());
   const aAtk0 = await page.locator('#aAtk').inputValue();
   const bDef0 = await page.locator('#bDef').inputValue();
+  await expect(page.locator('#strategicDefender')).toHaveValue('b');
 
   await page.click('#swapBtn');
 
-  // One swap actually exchanges sides: firstStrike moved to defender, stats swapped.
+  // One swap actually exchanges sides: firstStrike moved to defender, stats swapped, and the
+  // strategic defender is still the side card B's unit was on.
   await expect(page.locator('#bAbil_firstStrike')).toBeChecked();
   await expect(page.locator('#aAbil_firstStrike')).not.toBeChecked();
   expect(await page.locator('#bAtk').inputValue()).toBe(aAtk0);
   expect(await page.locator('#aDef').inputValue()).toBe(bDef0);
+  await expect(page.locator('#bCityPosition')).toHaveValue('wall');
+  await expect(page.locator('#aCityPosition')).toHaveValue('outside');
+  await expect(page.locator('#bDosSpecial')).toHaveValue('3');
+  await expect(page.locator('#bDosFlag_poison')).toBeChecked();
+  await expect(page.locator('#aDosFlag_poison')).not.toBeChecked();
+  await expect(page.locator('#strategicDefender')).toHaveValue('a');
 
   const once = await page.evaluate(() => collectState());
   expect(once, 'a single swap changes state').not.toEqual(before);

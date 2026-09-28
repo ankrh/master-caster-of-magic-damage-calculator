@@ -142,7 +142,7 @@ function swapAttackerDefender() {
   aUnitSel.value = bUnitSel.value;
   bUnitSel.value = tmp;
 
-  const simpleFields = ['Figs', 'Atk', 'RtbType', 'Rtb', 'ModernRangedType', 'ModernRanged', 'ModernThrown', 'ModernFireBreath', 'ModernLightningBreath', 'ToHitMod', 'ToHitRtbMod', 'HitChance', 'HitMelee', 'HitRanged', 'HitThrown', 'HitBreath', 'ToBlkMod', 'Def', 'Res', 'HP', 'Dmg', 'Level', 'Weapon', 'Armor'];
+  const simpleFields = ['Figs', 'Atk', 'RtbType', 'Rtb', 'ModernRangedType', 'ModernRanged', 'ModernThrown', 'ModernFireBreath', 'ModernLightningBreath', 'ToHitMod', 'ToHitRtbMod', 'HitChance', 'HitMelee', 'HitRanged', 'HitThrown', 'HitBreath', 'ToBlkMod', 'Def', 'Res', 'HP', 'Dmg', 'Level', 'Weapon', 'Armor', 'CityPosition', 'DosSpecial'];
   for (const f of simpleFields) {
     const aEl = document.getElementById('a' + f);
     const bEl = document.getElementById('b' + f);
@@ -151,6 +151,19 @@ function swapAttackerDefender() {
     aEl.value = bEl.value;
     bEl.value = tmp;
   }
+  // The DOS special block's flags are card state of their own (`collectCardState`, `ui_card.js`).
+  for (const [key] of DOS_SPECIAL_CONSUMERS) {
+    const aEl = document.getElementById('aDosFlag_' + key);
+    const bEl = document.getElementById('bDosFlag_' + key);
+    if (!aEl || !bEl) continue;
+    const checked = aEl.checked;
+    aEl.checked = bEl.checked;
+    bEl.checked = checked;
+  }
+  // The Strategic defender names a card, and the side it names follows its unit to the other
+  // card. The city on the square is that side's, so the city globals stay as they are.
+  const strategicDefender = document.getElementById('strategicDefender');
+  strategicDefender.value = strategicDefender.value === 'a' ? 'b' : 'a';
 
   for (const abil of abilityUiDefs()) {
     // unitType is a derived compatibility projection, not side-owned state.
