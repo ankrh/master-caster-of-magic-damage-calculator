@@ -42,9 +42,9 @@ An "attack" is the result of one mouse click in the game on an enemy unit: one a
 defender, through a sequence of attack phases such as breath, thrown, gaze, melee and
 counterattack.
 
-Out of scope: movement, ammo (the binaries' ammo tests are treated as tests for an ammo-based ranged
-type), multi-round combat, positioning, army resolution, overland play, and regeneration. Hero
-equipment comes after everything else works.
+Out of scope: movement, ammunition spent across clicks (what a card carries at the click is stated
+by the Rulings), multi-round combat, positioning, army resolution, overland play, and regeneration.
+Hero equipment comes after everything else works.
 
 Game bugs are reproduced faithfully, except where a deliberate deviation below says otherwise. The source of truth for formulas and sequence is the binaries, `WIZARDS.EXE` and `CASTER.EXE`. Gaps in the reconstructed source are filled as `TASKS.md` rows under Method B.
 
@@ -175,8 +175,6 @@ At a fork between a binary-faithful implementation and one that is not, the fait
 preferred, even when it is the more expensive of the two. A choice made against it is a deviation,
 named as one when it is proposed, and listed here.
 
-- **Some checks for whether a unit has ammo are replaced with a check for whether the unit has an ammo based ranged type.**
-- **MoM 1.31's hero magical-ranged repeat is modelled as the common case.** 1.31's gate recognises only the Caster unit flags, so a hero falls through to the ammunition branch and gets no repeat; CP 1.60 added the missing hero test.
 - **Only total Damage Taken is a starting-state input.** Irrecoverable/Irreversible Damage, Undeath Damage and Bonus HP/Extra Hits are exact internal state but are not exposed on the card or matrix, which start from Regular damage with zero bonus and no explicit override.
 - **Wall Crusher is not applied to the city-wall defense bonus.** In CoM2 a Wall-Crusher attacker calls `CrushWall` before its own attack resolves, so an intact segment's +3 becomes +1 within the same click. The calculator does not model that transition.
 - **Rust's two resistance rolls are represented as a single control despite being two independent conditions in the binary.**
