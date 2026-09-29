@@ -468,6 +468,16 @@ const RAT_RANGED_FLOOR = 0;
 function RAT_CLASS(value) { return Math.trunc(value / 10); }
 
 const HERO_SLOT_NONE = -1;
+// `unitcalc.c`, section F486 (`Calc_Unit_Level`, F486.calc-unit-level.evidence.md): the
+// experience thresholds at DS 0x1D74 (`TBL_Experience`, the file image's words; no instruction
+// writes them), the end of a normal unit's and of a hero's threshold loop, the level Heroism
+// raises a unit to, the level cap, and the unit type the Crusade test compares below.
+const TBL_EXPERIENCE = Object.freeze([0, 20, 60, 120, 200, 300, 450, 600, 1000]);
+const UNIT_LEVEL_NORMAL_XP_END = 4;
+const UNIT_LEVEL_HERO_XP_END = 9;
+const UNIT_LEVEL_HEROISM = 3;
+const UNIT_LEVEL_MAX = 8;
+const UT_MAGIC_SPIRIT = 0x9A;
 const bus_Active = 0;
 const BU_TARGET_NONE = -1;
 const BU_PICTURE_UNASSIGNED = -1;
@@ -647,6 +657,9 @@ const DOS_BATTLE_UNIT_SLOTS = 36;
 //   - 96, Fireball: `spelldat.c` (D22.evidence.md). The spell-damage routine reads its realm and
 //     its direct-damage bytes by name: `strength` (+0x20), `immunities` (+0x21) and
 //     `attributes` (+0x22), which are the effect words' bytes; no ported path reads the words.
+//   - 130, Heroism, and 201, Magic Spirit: F486.calc-unit-level.evidence.md, *Data*. The level
+//     routine reads only Magic Spirit's word +0x20 (`effect_lo` here), as the bound its unit-type
+//     test compares below (131:0x97654).
 // `eligibility` is the byte the spellbook builder tests (F405.spell-eligibility.evidence.md, *The
 // spellbook builder*): a record is in the overland book when it is 0..4 and not 5, and in the
 // combat book when it is not 1 or 5.
@@ -687,6 +700,7 @@ const SPELL_HOLY_WEAPON = 0x7C;
 const SPELL_HOLY_ARMOR = 0x7E;
 const SPELL_HEROISM = 0x82;
 const SPELL_TRUE_SIGHT = 0x83;
+const SPELL_MAGIC_SPIRIT = 0xC9;
 const SPELL_PLANAR_TRAVEL = 0x8A;
 const SPELL_LIONHEART = 0x8D;
 const SPELL_INVULNERABILITY = 0x8F;
@@ -769,6 +783,10 @@ const DOS_SPELL_DATA_131 = Object.freeze({
     magic_realm: sbr_Life, eligibility: 0, effect_lo: 0x0000, effect_hi: 0x0080 }),
   [SPELL_HOLY_ARMOR]: Object.freeze({ name: 'Holy Armor', type: SPELL_CLASS_UNKNOWN_0F,
     magic_realm: sbr_Life, eligibility: 0, effect_lo: 0x0000, effect_hi: 0x2000 }),
+  [SPELL_HEROISM]: Object.freeze({ name: 'Heroism', type: SPELL_CLASS_UNKNOWN_0F,
+    magic_realm: sbr_Life, eligibility: 0, effect_lo: 0x0000, effect_hi: 0x0100 }),
+  [SPELL_MAGIC_SPIRIT]: Object.freeze({ name: 'Magic Spirit', type: null,
+    magic_realm: null, eligibility: null, effect_lo: 0x009A, effect_hi: null }),
   [SPELL_TRUE_SIGHT]: Object.freeze({ name: 'True Sight', type: SPELL_CLASS_UNIT_ENCHANTMENT,
     magic_realm: sbr_Life, eligibility: 2, effect_lo: 0x0000, effect_hi: 0x0040 }),
   [SPELL_LIONHEART]: Object.freeze({ name: 'Lionheart', type: SPELL_CLASS_UNIT_ENCHANTMENT,

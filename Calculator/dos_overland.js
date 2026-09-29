@@ -189,7 +189,8 @@ const overland_writer_splice = portRoutine('overland_writer_splice', (g, spell_i
     | (dosSpellField(g, spell_idx, 'effect_hi') << 16)) >>> 0;   // 131:0xB36FE..0xB3710
   put(unit, 'enchantments', (unit.enchantments | mask) >>> 0, S + '0xB3718');
   if (spell_idx === SPELL_HEROISM) {                             // 131:0xB371C
-    portNotPorted('Heroism\'s level call 0x9761F (131:0xB3725)');
+    // The call's AX, stored as its low byte (131:0xB3725, 0xB3738).
+    put(unit, 'Level', Calc_Unit_Level(g, unit_idx), S + '0xB3738');
   }
   if (spell_idx === SPELL_BLACK_CHANNELS) {                      // 131:0xB373C
     put(unit, 'mutations', unit.mutations | UM_UNDEAD, S + '0xB3762');

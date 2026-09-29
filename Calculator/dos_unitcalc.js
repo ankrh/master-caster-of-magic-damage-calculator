@@ -747,3 +747,44 @@ const Apply_Chaos_Channels = portRoutine('Apply_Chaos_Channels', (g, unit_idx, d
   put(unit, 'mutations', unit.mutations | bit, S + '0xA4EBA');
   return null;
 });
+
+// --- Calc_Unit_Level(unit_idx) -- unitcalc.c, section F486 ---
+// Overlay 120 entry 22 (far 03C0:008E, 131:0x9761F). Returns the unit's level from its XP, and
+// clamps the XP and clears Heroism on the persistent record. The caller stores the return in
+// `_UNITS[].Level`. A unit type at or above Magic Spirit's word +0x20 (0x9A) keeps its stored
+// level (131:0x9765B).
+const Calc_Unit_Level = portRoutine('Calc_Unit_Level', (g, unit_idx) => {
+  dosAssertBuild(g, 'Calc_Unit_Level');
+  const S = 'Calc_Unit_Level@mom131:';
+  const unit = g._UNITS[unit_idx];
+  let level = unit.Level;                                      // 131:0x97636..0x9763B
+  if (unit.type < dosSpellField(g, SPELL_MAGIC_SPIRIT, 'effect_lo')) { // 131:0x9764A..0x97659
+    for (let i = 0; i < UNIT_LEVEL_NORMAL_XP_END; i++) {       // 131:0x9765E..0x9768D
+      if (unit.XP >= TBL_EXPERIENCE[i]) level = i;             // 131:0x97671..0x97683
+    }
+    if (unit.Hero_Slot > HERO_SLOT_NONE) {                     // 131:0x9769B
+      for (let i = UNIT_LEVEL_NORMAL_XP_END; i < UNIT_LEVEL_HERO_XP_END; i++) { // 131:0x976A2..0x976D1
+        if (unit.XP >= TBL_EXPERIENCE[i]) level = i;           // 131:0x976B5..0x976C7
+      }
+      const cap = TBL_EXPERIENCE[UNIT_LEVEL_HERO_XP_END - 1];
+      if (unit.XP >= cap) put(unit, 'XP', cap, S + '0x976F8'); // 131:0x976DF..0x976E7
+    } else {
+      const cap = TBL_EXPERIENCE[UNIT_LEVEL_NORMAL_XP_END - 1];
+      if (unit.XP >= cap) put(unit, 'XP', cap, S + '0x97723'); // 131:0x9770A..0x97712
+    }
+    if (level >= UNIT_LEVEL_HEROISM && (unit.enchantments & UE_HEROISM)) { // 131:0x97727..0x97749
+      put(unit, 'enchantments', (unit.enchantments ^ UE_HEROISM) >>> 0, S + '0x97775');
+    }
+    if ((unit.enchantments & UE_HEROISM) && level < UNIT_LEVEL_HEROISM) { // 131:0x97785..0x9779B
+      level = UNIT_LEVEL_HEROISM;                              // 131:0x9779D
+    }
+    if (g.players[unit.owner_idx].warlord > 0) level++;        // 131:0x977BA, 0x977C1
+    if (g.players[unit.owner_idx].Globals[OE_CRUSADE] > 0      // 131:0x977DC
+        && unit.type < UT_MAGIC_SPIRIT                         // 131:0x977EF
+        && !(unit.mutations & UM_UNDEAD)) {                    // 131:0x97802
+      level++;                                                 // 131:0x97809
+    }
+  }
+  if (level > UNIT_LEVEL_MAX) level = UNIT_LEVEL_MAX;          // 131:0x9780C..0x97812
+  return level;                                                // 131:0x97817
+});

@@ -26,7 +26,19 @@
 //     routine's list is the strategic attacker's unit, and the loader finds the strategic
 //     defender's on the square (F399, terms L and S), so the battle units are in that order;
 ////   - a custom card is a `unit_types` row beyond the shipped ones (side a the first, side b the
-//     second; rows 198 and 199 in 1.31), so no type-id test in the engine matches it;
+//     second; rows 198 and 199 in 1.31), so no type-id test in the engine matches it. A test of a
+//     type range can: `Calc_Unit_Level`'s two (131:0x97654, 0x977EF) read rows 198 and 199 as
+//     types at or above Magic Spirit's, whose level no XP moves. Which answer a custom card
+//     gives there is not decided, so a Heroism mark on a custom card, whose writer calls that
+//     routine, is unsupported;
+//   - the unit's XP is `TBL_Experience[level]` for the levels Normal to Elite: the least XP of
+//     the level the card states, the value `Create_Unit` gives a unit built at that level
+//     (`unitcalc.c`, 131:0x97D6D..0x97DD1). `Calc_Unit_Level` is the one ported reader of XP and
+//     reads only which threshold band the XP is in, so every XP of the band gives its result. No
+//     XP gives a non-hero Ultra Elite or Champion, which the game reaches only through its
+//     owner's Warlord retort or Crusade: a card at those levels states no XP, and a Heroism mark
+//     on it is unsupported;
+//   - each owner's `warlord` byte is 0: a 1.31 card states no Warlord retort;
 //   - a custom card's Caster control is the row bit `USA_CASTER_20` (UC:78), the bit two of the
 //     1.31 roster's three Caster rows carry (Efreet and Djinn; Arch Angel carries `USA_CASTER_40`).
 //     The card has one control where the engine has two bits. Which bit a unit carries moves only
@@ -197,9 +209,6 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       // `combat.c`:105-106: attack_attributes 0x2000 carries two names.
       supernatural: 'attack_attributes 0x2000 carries two names (ATT_SUPERNATURAL, '
         + 'ATT_DAMAGE_LIMIT) and its 1.31 reading is not settled',
-      // The overland writer calls `Calc_Unit_Level` for Heroism (`overland_writer_splice`,
-      // `dos_overland.js`), which is not reconstructed.
-      heroism: "Heroism's level call 0x9761F (131:0xB3725) is not ported",
       enchantment_holyBonus: "a side maximum over the side's other units; the click loads "
         + 'one unit per side',
       enchantment_resistanceToAll: "a side maximum over the side's other units; the click "
@@ -239,6 +248,7 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       invulnerability: Object.freeze({ spell: SPELL_INVULNERABILITY, beneficial: true }),
       holyWeapon: Object.freeze({ spell: SPELL_HOLY_WEAPON, beneficial: true }),
       lionheart: Object.freeze({ spell: SPELL_LIONHEART, beneficial: true }),
+      heroism: Object.freeze({ spell: SPELL_HEROISM, beneficial: true }),
       holyArmor: Object.freeze({ spell: SPELL_HOLY_ARMOR, beneficial: true }),
       enchantment_fear: Object.freeze({ spell: SPELL_CLOAK_OF_FEAR, beneficial: true }),
       enchantment_immolation: Object.freeze({ spell: SPELL_IMMOLATION, beneficial: true }),
@@ -283,7 +293,7 @@ const DOS_REQUEST_ORDER = Object.freeze({
     immunities: Object.freeze(['magicImmunity', 'guardianWind']),
     buffs: Object.freeze(['flameBlade', 'eldritchWeapon', 'immolation', 'holyWeapon',
       'trueSight', 'resistMagic', 'resistElements', 'elementalArmor', 'haste', 'bless', 'holyArmor',
-      'invulnerability', 'ironSkin', 'lionheart', 'invisibility', 'wraithForm', 'fear',
+      'invulnerability', 'ironSkin', 'lionheart', 'heroism', 'invisibility', 'wraithForm', 'fear',
       'stoneSkin', 'giantStrength', 'righteousness', 'ccDefense', 'ccFireBreath', 'ccFlight',
       'blackChannels', 'berserk', 'prayer', 'highPrayer', 'metalFires', 'blur', 'trueLight',
       'darkness']),
@@ -608,12 +618,27 @@ function dosTranslateCard(state, table, version, side) {
     unsupported(`Damage Taken ${damage} is more than the ${BU_DAMAGE_CEILING} a battle record's `
       + 'damage byte holds (BU_ApplyDamage, 131:0x873F8)');
   }
+  // The XP the card's level states (conventions above), and Heroism, whose writer recomputes the
+  // level from it (`overland_writer_splice`, `dos_overland.js`).
+  const level = table.level[state.level];
+  const xp = level < UNIT_LEVEL_NORMAL_XP_END ? TBL_EXPERIENCE[level] : null;
+  if (requests.some(control => control.uiKey === 'heroism')) {
+    if (!roster) {
+      unsupported("Heroism: Calc_Unit_Level's unit-type range tests (131:0x97654, 0x977EF) "
+        + "have no decided answer for a custom card's row");
+    } else if (xp === null) {
+      unsupported(`Heroism: Calc_Unit_Level recomputes the level from XP, and no XP gives a `
+        + `non-hero level ${level} without the owner's Warlord retort or Crusade, which a `
+        + '1.31 card does not state');
+    }
+  }
   return {
     reasons,
     type,
     row,
     unit: {
-      level: table.level[state.level],
+      level,
+      xp,
       mutations: table.weapon[state.weapon] | mutations,
       damage,
     },
@@ -729,6 +754,8 @@ function dosTranslateClick(stateA, stateB, globals) {
     putStated(unit, 'type', card.type, side === 'a' ? 'card a:unit' : 'card b:unit');
     putStated(unit, 'Hero_Slot', HERO_SLOT_NONE, 'card:hero');
     putStated(unit, 'Level', card.unit.level, `card ${side}:level`);
+    if (card.unit.xp !== null) putStated(unit, 'XP', card.unit.xp, `card ${side}:level`);
+    putStated(g.players[i], 'warlord', 0, 'convention:a 1.31 card states no Warlord retort');
     putStated(unit, 'mutations', card.unit.mutations, `card ${side}:weapon and undead`);
     putStated(unit, 'Damage', 0, 'ruling:the unit enters the combat undamaged');
     // The side's wizard is the unit's owner, player `i` (convention above).

@@ -105,7 +105,7 @@ const SPELLS = {
   resistMagic: ['Resist Magic', OWN], magicImmunity: ['Magic Immunity', OWN],
   flameBlade: ['Flame Blade', OWN], eldritchWeapon: ['Eldritch Weapon', OWN],
   trueSight: ['True Sight', OWN], holyWeapon: ['Holy Weapon', OWN], bless: ['Bless', OWN],
-  lionheart: ['Lionheart', OWN], giantStrength: ['Giant Strength', OWN],
+  lionheart: ['Lionheart', OWN], heroism: ['Heroism', OWN], giantStrength: ['Giant Strength', OWN],
   holyArmor: ['Holy Armor', OWN], righteousness: ['Righteousness', OWN],
   invulnerability: ['Invulnerability', OWN], berserk: ['Berserk', OWN], haste: ['Haste', OWN],
   vertigo: ['Vertigo', ENEMY], mindStorm: ['Mind Storm', ENEMY], shatter: ['Shatter', ENEMY],

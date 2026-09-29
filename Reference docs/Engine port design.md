@@ -304,7 +304,7 @@ unit filters iterate `_UNITS[].type`.
 | eternalNight | not offered (C7): its one stat read sets the Darkness slots (CB:3692-3712, 131:0x9A8E1), and `Globals[OE_ETERNAL_NIGHT]` is stated 0. `scan_mom_binary.py census PL` finds eleven other 1.31 accesses of `+0x482`: two in the combat routine's call closure (root 0x6B110), both display (the enchantment icon list 0x7A10C and the icon count 0x7A36B, read at 0x6B5C6 and 0x771D7 to pick a picture), and nine outside it |
 | ccDefense, ccFlight, ccFireBreath | `_UNITS[].mutations` 0x04/0x08/0x10 (UC:123-125), admitted by `Apply_Chaos_Channels`' rejection tests |
 | Received holy bonus, Received res. to all | a contributor to the side maxima that `Calc_Battlefield_Bonuses` computes (CB:3775-3790) and `BU_Apply_Battlefield_Effects` reads (UC:3381-3403) |
-| heroism (C4) | `UE_HEROISM` (UC:54), an overland cast: the writer's `Calc_Unit_Level` call (0x9761F, 131:0xB3725) is not ported, so the control is unsupported |
+| heroism (C4) | `UE_HEROISM` (UC:54), an overland cast whose writer stores `Calc_Unit_Level`'s return in `_UNITS[].Level` (131:0xB3725, 0xB3738; F486). Unsupported on a custom card and at Ultra Elite or Champion (`dos_translate.js`, conventions) |
 | animated, raiseDead | not located |
 | combatSummoned (C3) | not offered: in 1.31, "summoned" is a unit-type predicate (CB:4188-4205) |
 
@@ -347,7 +347,7 @@ unit filters iterate `_UNITS[].type`.
 | C1 | DOS: one "To hit" control replaces To hit melee and To hit rng/thr/breath (template To_Hit) | faithfulness | Equal values migrate. Unequal values halt, naming both |
 | C2 | DOS: the base To block control goes; the modern record's is hidden and stated 0 | faithfulness | 0 is dropped. Any other value halts |
 | C3 | 1.31: combatSummoned is not offered | other | The version-gating pass clears it |
-| C4 | 1.31: a Heroism control, unsupported until `Calc_Unit_Level` (0x9761F) is ported | faithfulness | New id. An older state reads it as off |
+| C4 | 1.31: a Heroism control | faithfulness | New id. An older state reads it as off |
 | C5 | 1.31: Chaos Surge is stated as "player 0 holds Chaos Surge" (`chaosSurgeHeld`); the count is not offered | faithfulness | A count above 0 migrates to true; the matrix adds the row |
 | C6 | 1.31: Doom Damage is not offered | faithfulness | The version-gating pass clears it |
 | C7 | 1.31: Eternal Night is not offered; the Darkness global states the end state | other | A marked Eternal Night on either card migrates to Darkness unless Heavenly Light is on (131:0x9A8F1); the matrix migrates side rows when it loads under 1.31 |

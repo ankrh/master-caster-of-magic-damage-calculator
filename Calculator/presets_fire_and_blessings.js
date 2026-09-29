@@ -961,6 +961,24 @@ definePresets({
     },
   },
 
+  // --- Heroism ---
+  heroismAttackerMoM131: {
+    desc: 'MoM 1.31 Heroism on a Normal (XP 0) Barbarian Spearmen: the overland writer stores Calc_Unit_Level\'s return in _UNITS.Level (131:0xB3738). The XP gives level 0, and the kept Heroism bit raises it to 3 (131:0x9779D), so the unit fights with the Elite level bonuses: its battle record carries melee 3, thrown 3 and tohit 1, as the game\'s does. The attack instrument agrees (enumerated).',
+    version: V_MOM_131,
+    aUnitName: 'Barbarian Spearmen',
+    a: { abilities: { heroism: true } },
+    b: { race: 'Barbarian', def: 0, hp: 50 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 19.125, sdDmgToB: 3.392 },
+  },
+  heroismDefenderVeteranMoM131: {
+    desc: 'MoM 1.31 Heroism on a Veteran (XP 60) High Men Spearmen defender: Calc_Unit_Level gives level 2 from the XP and raises it to 3 (131:0x9779D), so the Elite level bonuses and the +1 hit replace the Veteran ones (melee 2 to 3, resistance 6 to 7, hits 1 to 2). The attack instrument agrees (enumerated).',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', figs: 4, atk: 4, toHitMod: 20, hp: 10 },
+    bUnitName: 'High Men Spearmen',
+    b: { level: 'veteran', abilities: { heroism: true } },
+    expected: { dmgToA: 9.563, sdDmgToA: 2.398, dmgToB: 4.525, sdDmgToB: 1.882 },
+  },
+
   // --- Bless ---
   blessMeleeFromDeath: {
     desc: 'Bless +3 def vs Death Fantastic melee: 5 atk 100% hit vs def 0+3=3 at 30% block → 5 − 0.9 = 4.1',

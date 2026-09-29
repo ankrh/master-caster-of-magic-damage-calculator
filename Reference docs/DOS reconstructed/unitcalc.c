@@ -487,6 +487,77 @@ void __far Apply_Chaos_Channels(int16_t unit_idx)
 }
 
 /* ===========================================================================================
+ * Calc_Unit_Level(unit_idx)                                                               [F486]
+ *
+ * MoM 1.31 only (F486.calc-unit-level.evidence.md). Overlay 120 entry 22, far 03C0:008E, raw
+ * extent 0x9761F..0x97822. Returns the unit's level; it writes the XP clamp and clears Heroism on
+ * the persistent record, and its callers store the return's low byte in `_UNITS[].Level`.
+ * =========================================================================================== */
+
+/* The unit-type bound: word +0x20 of SPELLDAT record 201, Magic Spirit (raw displacement
+ * 0x1C64 = 201*0x24 + 0x20 at 131:0x97654; shipped value 0x009A). */
+#define SPL_MAGIC_SPIRIT                 201
+#define SPELLDAT_OFF_PARAMETER_0         0x20
+extern uint8_t far *spell_data_table;              /* DS:0x912C (segment DS:0x912E) */
+#define SPELLDAT_WORD(rec, off) \
+    (*(int16_t far *)(spell_data_table + (rec) * 0x24 + (off)))
+#define UT_MAGIC_SPIRIT                  0x9A      /* immediate at 131:0x977EF */
+#define UL_NORMAL_XP_END                 4         /* 131:0x97689 */
+#define UL_HERO_XP_END                   9         /* 131:0x976CD */
+#define UL_HEROISM_FLOOR                 3         /* 131:0x97727, 0x97797, 0x9779D */
+#define UL_MAX                           8         /* 131:0x9780C, 0x97812 */
+extern int16_t TBL_Experience[UL_HERO_XP_END];     /* DS:0x1D74: 0,20,60,120,200,300,450,600,1000 */
+
+int16_t far Calc_Unit_Level(int16_t unit_idx)      /* 131:0x9761F, retf 0x97821; arg -> DI 0x97627 */
+{
+    int16_t level;                                 /* [bp-2] */
+    int16_t itr;                                   /* [bp-4] */
+
+    level = _UNITS[unit_idx].Level;                /* 131:0x97636..0x9763B */
+
+    /* Zero-extended type, signed word compare; else `jmp 0x9780C` at 131:0x9765B. */
+    if ((int16_t)_UNITS[unit_idx].type
+        < SPELLDAT_WORD(SPL_MAGIC_SPIRIT, SPELLDAT_OFF_PARAMETER_0)) {  /* 131:0x9764A, 0x97654, 0x97659 */
+        for (itr = 0; itr < UL_NORMAL_XP_END; itr++) {                  /* 131:0x9765E, 0x97663, 0x97686, 0x97689 */
+            if (_UNITS[unit_idx].XP >= TBL_Experience[itr])             /* 131:0x97671, 0x9767A, 0x9767E */
+                level = itr;                                            /* 131:0x97680..0x97683 */
+        }
+
+        if (_UNITS[unit_idx].Hero_Slot > HERO_SLOT_NONE) {              /* 131:0x9769B, 0x976A0 */
+            for (itr = UL_NORMAL_XP_END; itr < UL_HERO_XP_END; itr++) { /* 131:0x976A2, 0x976A7, 0x976CA, 0x976CD */
+                if (_UNITS[unit_idx].XP >= TBL_Experience[itr])         /* 131:0x976B5, 0x976BE, 0x976C2 */
+                    level = itr;                                        /* 131:0x976C4..0x976C7 */
+            }
+            if (_UNITS[unit_idx].XP >= TBL_Experience[UL_HERO_XP_END - 1])     /* 131:0x976DF, 0x976E3, 0x976E7 */
+                _UNITS[unit_idx].XP = TBL_Experience[UL_HERO_XP_END - 1];      /* 131:0x976F5, 0x976F8 */
+        } else {                                                        /* 131:0x976FC */
+            if (_UNITS[unit_idx].XP >= TBL_Experience[UL_NORMAL_XP_END - 1])   /* 131:0x9770A, 0x9770E, 0x97712 */
+                _UNITS[unit_idx].XP = TBL_Experience[UL_NORMAL_XP_END - 1];    /* 131:0x97720, 0x97723 */
+        }
+
+        if (level >= UL_HEROISM_FLOOR                                   /* 131:0x97727, 0x9772B */
+            && (_UNITS[unit_idx].enchantments & UE_HEROISM) != 0)       /* 131:0x97739, 0x97744, 0x97749 */
+            _UNITS[unit_idx].enchantments ^= UE_HEROISM;  /* xor 0x0100 hi, 0 lo: 131:0x97762, 0x97771, 0x97775 */
+
+        if ((_UNITS[unit_idx].enchantments & UE_HEROISM) != 0           /* 131:0x97785, 0x97790, 0x97795 */
+            && level < UL_HEROISM_FLOOR)                                /* 131:0x97797, 0x9779B */
+            level = UL_HEROISM_FLOOR;                                   /* 131:0x9779D */
+
+        if (players[(int8_t)_UNITS[unit_idx].owner_idx].warlord > 0)    /* [bx-0x60D1]: 131:0x977AE, 0x977BA, 0x977BF */
+            level++;                                                    /* 131:0x977C1 */
+
+        if (players[(int8_t)_UNITS[unit_idx].owner_idx].Globals[OE_CRUSADE] > 0  /* [bx-0x5CA3]: 131:0x977D0, 0x977DC, 0x977E1 */
+            && _UNITS[unit_idx].type < UT_MAGIC_SPIRIT                  /* unsigned: 131:0x977EF, 0x977F4 */
+            && (_UNITS[unit_idx].mutations & UM_UNDEAD) == 0)           /* 131:0x97802, 0x97807 */
+            level++;                                                    /* 131:0x97809 */
+    }
+
+    if (level > UL_MAX)                                                 /* 131:0x9780C, 0x97810 */
+        level = UL_MAX;                                                 /* 131:0x97812 */
+    return level;                                                       /* 131:0x97817; epilogue 0x9781A..0x97821 */
+}
+
+/* ===========================================================================================
  * Create_Unit(unit_type, owner_idx, wx, wy, wp, city_or_seed)                             [B9]
  *
  * Overlay 121 entry 0, raw extent 0x97B30..0x9801A. Appends one 0x20-byte `_UNITS[]` record

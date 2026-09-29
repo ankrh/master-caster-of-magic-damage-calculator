@@ -538,6 +538,7 @@ function runCardStateProjectionChecks(ctx) {
     assertEqual(row[field], expected, `the stated card's unit_types.${field}`);
   }
   assertEqual(unit.Level, 2, 'Veteran states _UNITS.Level 2');
+  assertEqual(unit.XP, 60, "Veteran states _UNITS.XP 60, its band's least (TBL_Experience[2])");
   assertEqual(unit.mutations, 2, 'Mithril states weapon quality 2 in _UNITS.mutations');
   assertEqual(unit.Damage, 0, 'the unit enters the combat undamaged');
   assertEqual(translation.clickDamage.a, 3, 'Damage Taken is the damage at the click');
@@ -555,7 +556,8 @@ function runCardStateProjectionChecks(ctx) {
     /Attacker: To block modifier 70: no DOS card states it/,
     'a fixture input no DOS card states');
   refused({ abilities: { ...cardState('a').abilities, heroism: true } }, {},
-    /Heroism's level call 0x9761F/, 'Heroism, whose overland writer calls an unported routine');
+    /Heroism: Calc_Unit_Level's unit-type range tests/,
+    "Heroism on a custom card, whose row the level routine's type-range tests read");
   // Player 0 is card a's side; 1.31 reads its Chaos Surge byte for both sides' units.
   const surge = dosTranslateClick(cardState('a'), cardState('b'),
     { ...handBuiltGlobals('mom_1.31'), chaosSurgeHeld: true });
