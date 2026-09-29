@@ -5,7 +5,9 @@
 // round-trip. A feature that could break one of these in a way these checks
 // cannot see is a gap here, to be widened here.
 const { test, expect } = require('@playwright/test');
-const { expectNoConsoleErrors, openCalculator, setValue } = require('./helpers');
+const {
+  expectClickExecuted, expectNoConsoleErrors, openCalculator, setValue,
+} = require('./helpers');
 
 // --- Result invariants ---
 async function selectCustom(page) {
@@ -18,8 +20,10 @@ async function selectCustom(page) {
   });
 }
 
+// On a version whose support table executes a custom melee matchup: a click the port does not
+// execute renders no distribution to check.
 async function midMatchup(page) {
-  await setValue(page, 'gameVersion', 'com2_1.05.11');
+  await setValue(page, 'gameVersion', 'mom_1.31');
   await selectCustom(page);
   await setValue(page, 'aFigs', '6');
   await setValue(page, 'aAtk', '7');
@@ -42,6 +46,7 @@ async function distProbs(page, panelId) {
 test('rendered distribution is a valid probability distribution', async ({ page }) => {
   const errors = await openCalculator(page);
   await midMatchup(page);
+  await expectClickExecuted(page, 'the custom mid-size matchup');
 
   for (const panelId of ['distA', 'distB']) {
     const probs = await distProbs(page, panelId);

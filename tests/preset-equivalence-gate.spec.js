@@ -1,6 +1,8 @@
 // The preset corpus through the page: the shipped page's own rendered moments
-// for all 1,161 fixtures, the field-by-field input comparison against the Node
-// realm, and the page's own preset harness over the derived control-path sample.
+// for every fixture the engine port executes, the field-by-field input comparison
+// against the Node realm, and the page's own preset harness over the derived
+// control-path sample. A fixture the port does not execute is pending, as in
+// `tools/preset_checks.js`: the page renders no moments for it.
 const { test, expect } = require('@playwright/test');
 const { expectNoConsoleErrors, openCalculator } = require('./helpers');
 
@@ -39,14 +41,21 @@ const pageWalk = ({ names, walkSource }) => {
     // port, `recalculate` wiring the combat arguments, `resolveCombat`, and `renderDistPanel`
     // computing the mean it prints. A defect there moves a number while every card-state field
     // still matches.
+    // A click the port does not execute renders no damage panel (`renderUnsupportedClick`), so
+    // its entry carries `null`, and the gate checks that set against Node's.
     const panels = document.querySelectorAll('.dist-header .avg');
+    if (panels.length !== 0 && panels.length !== 2) {
+      throw new Error(`pageWalk: '${name}' rendered ${panels.length} damage panel(s); a click `
+        + 'renders two, or none when the engine port does not execute it.');
+    }
     out[name] = {
       version: document.getElementById('gameVersion').value,
       a: JSON.stringify(flattenFields({ state: a, globals })),
       b: JSON.stringify(flattenFields({ state: b, globals })),
       state: JSON.stringify(flattenFields({ a, b, globals })),
-      rendered: [parseFloat(panels[0].textContent), parseFloat(panels[1].textContent),
-        parseFloat(panels[0].dataset.sd), parseFloat(panels[1].dataset.sd)],
+      rendered: panels.length === 0 ? null
+        : [parseFloat(panels[0].textContent), parseFloat(panels[1].textContent),
+          parseFloat(panels[0].dataset.sd), parseFloat(panels[1].dataset.sd)],
     };
   }
   return out;
@@ -180,9 +189,35 @@ async function runGate(page, { fixtures, names, viaWriter }) {
   // comparison, which knows only about card-state and globals fields.
   const rendered = {};
   for (const [name, entry] of Object.entries(actual)) {
-    if (entry.rendered) { rendered[name] = entry.rendered; delete entry.rendered; }
+    if ('rendered' in entry) { rendered[name] = entry.rendered; delete entry.rendered; }
   }
   return { built, pageOrder, rendered, diff: diffCases(built.cases, actual) };
+}
+
+// The names, among the finished states a Node walk returns, whose click the engine port executes:
+// `portResolveCards` (`dos_run.js`) run on each state in one Node realm, the call `readCardClick`
+// makes on the page. The states cross into the realm as JSON, so every object the port reads is
+// that realm's own.
+function nodeExecutedPresets(states) {
+  const realm = loadPresetContext();
+  realm.__gateStates = JSON.stringify(states);
+  return new Set(require('vm').runInContext(`Object.entries(JSON.parse(__gateStates))
+    .filter(([, st]) => portResolveCards(st.a, st.b, st.globals).supported)
+    .map(([name]) => name)`, realm));
+}
+
+// The first fixture satisfying `stated` whose click the port executes when it is applied over the
+// fresh page's card, which is how the single-fixture `runTests` probes below apply it. A pending
+// source would be run as pending, compare nothing, and fail the probe on the wrong claim.
+async function executedProbeSource(page, stated) {
+  const base = await page.evaluate(() => ({
+    a: collectCardState('a'), b: collectCardState('b'),
+  }));
+  const corpus = require('vm').runInContext('PRESETS', loadPresetContext());
+  const candidates = Object.keys(corpus).filter(name => stated(corpus[name].expected));
+  const executed = nodeExecutedPresets(
+    presetDerivationInputs({ names: candidates, base, chain: false }).states);
+  return candidates.find(name => executed.has(name)) || null;
 }
 
 // The numeric half, over the whole corpus and in the browser. `tools/preset_checks.js` makes the
@@ -194,12 +229,25 @@ async function runGate(page, { fixtures, names, viaWriter }) {
 // render and the other from the render before it.
 const RENDER_TOLERANCE = 0.002;
 
-function expectRenderedMoments(result) {
+const MOMENT_FIELDS = ['dmgToA', 'dmgToB', 'sdDmgToA', 'sdDmgToB'];
+
+function expectRenderedMoments(result, executed) {
   const context = loadPresetContext();
   const PRESETS = require('vm').runInContext('PRESETS', context);
+
+  // The page renders moments for exactly the fixtures the port executes in Node, and for no
+  // pending one.
+  const renderedNames = Object.keys(result.rendered).filter(name => result.rendered[name]);
+  const unrendered = [...executed].filter(name => !result.rendered[name]);
+  const extra = renderedNames.filter(name => !executed.has(name));
+  expect(unrendered, 'fixtures the port executes in Node for which the page rendered no moments')
+    .toEqual([]);
+  expect(extra, 'fixtures pending in Node for which the page rendered moments').toEqual([]);
+
   const failures = [];
   let compared = 0;
-  for (const [name, [dmgToA, dmgToB, sdToA, sdToB]] of Object.entries(result.rendered)) {
+  for (const name of renderedNames) {
+    const [dmgToA, dmgToB, sdToA, sdToB] = result.rendered[name];
     const expected = (PRESETS[name] || {}).expected;
     if (!expected) continue;
     for (const [field, actual] of [['dmgToA', dmgToA], ['dmgToB', dmgToB],
@@ -213,13 +261,14 @@ function expectRenderedMoments(result) {
       }
     }
   }
-  // A run that compared nothing passes vacuously, which is the failure mode that looks green.
-  // 4,612 for the shipped corpus: a mean and a standard deviation for each of 1,145 attacker and
-  // 1,161 defender expectations. The floor is below that because the corpus grows, and far above
-  // half of it because a leg that had quietly gone back to comparing only the means would
-  // otherwise look green (F268.3).
-  expect(compared, 'the gate compared no rendered moment against a fixture expectation')
-    .toBeGreaterThan(4000);
+  // A run that compared nothing passes vacuously, which is the failure mode that looks green. The
+  // count is recomputed from the executed set and the fixtures' own blocks rather than floored, so
+  // a leg that had quietly gone back to comparing only the means fails it (F268.3).
+  const stated = [...executed].reduce((total, name) => total
+    + MOMENT_FIELDS.filter(field => ((PRESETS[name] || {}).expected || {})[field] != null).length, 0);
+  expect(stated, 'the executed fixtures state no moment to compare').toBeGreaterThan(0);
+  expect(compared, `the gate compared ${compared} rendered moments and the executed fixtures `
+    + `state ${stated}`).toBe(stated);
   expect(failures.length,
     `${failures.length} rendered moment(s) differ from the fixture's expectation:\n  `
     + failures.slice(0, MAX_REPORTED_PRESETS).join('\n  ')).toBe(0);
@@ -246,7 +295,7 @@ test('every shipped preset builds the same card states in Node as on the page, a
     expect(result.pageOrder, 'the page and Node read the same preset corpus, in the same order')
       .toEqual(result.built.order);
     expectAgreement(result, { minimum: 1000 });
-    expectRenderedMoments(result);
+    expectRenderedMoments(result, nodeExecutedPresets(result.built.states));
     expectNoConsoleErrors(errors);
   });
 
@@ -436,23 +485,41 @@ test('the control-path sample holds through the real controls', async ({ page })
 
   const errors = await openCalculator(page);
 
+  // Which sampled fixtures the port executes, from the Node walk `runTests` makes on the page:
+  // the sample in corpus order, chained from the fresh page's card.
+  const base = await page.evaluate(() => ({
+    a: collectCardState('a'), b: collectCardState('b'),
+  }));
+  const sampled = new Set(sample.names);
+  const sampleOrder = Object.keys(require('vm').runInContext('PRESETS', loadPresetContext()))
+    .filter(name => sampled.has(name));
+  const executed = nodeExecutedPresets(
+    presetDerivationInputs({ names: sampleOrder, base }).states);
+  const expectedPending = sampleOrder.filter(name => !executed.has(name));
+
   const result = await page.evaluate(names => runTests(undefined, names), sample.names);
 
-  // A zero-length run passes vacuously, which is the one failure mode that looks green. Every
-  // sampled fixture states an `expected` block, so the page must have evaluated all of them —
-  // an inequality here means `runTests` skipped one silently.
-  expect(result.total, `runTests evaluated ${result.total} of ${sample.names.length} sampled presets`)
-    .toBe(sample.names.length);
+  // Every sampled fixture states an `expected` block, so the page must have evaluated each of them
+  // or listed it pending, and listed pending exactly the ones Node does: an inequality here means
+  // `runTests` skipped one silently or judged a pending one.
+  expect(result.pending.map(entry => entry.name),
+    'runTests lists pending exactly the sampled fixtures the port does not execute in Node')
+    .toEqual(expectedPending);
+  expect(result.total, `runTests evaluated ${result.total} of the `
+    + `${sample.names.length - expectedPending.length} executed sampled presets`)
+    .toBe(sample.names.length - expectedPending.length);
+  // A zero-length run passes vacuously, which is the one failure mode that looks green.
+  expect(result.total, 'the sample holds no fixture the port executes').toBeGreaterThan(0);
 
   // ...and that it compared what those fixtures state. `total` counts fixtures run, which is not
   // the same claim: since F268.3 each stated side is a mean *and* a standard deviation, and a
   // runner that silently stopped comparing one of the two would keep `total` right. The expected
   // count is recomputed from the corpus in a separate evaluate, so the number `runTests` reports
-  // answers to something other than itself.
+  // answers to something other than itself. A pending fixture compares nothing.
   const statedComparisons = await page.evaluate(names => names.reduce((total, name) => {
     const expected = PRESETS[name].expected;
     return total + (expected.dmgToA != null ? 2 : 0) + (expected.dmgToB != null ? 2 : 0);
-  }, 0), sample.names);
+  }, 0), sampleOrder.filter(name => executed.has(name)));
   expect(statedComparisons,
     'the sampled fixtures state no expectation to compare').toBeGreaterThan(2 * result.total);
   expect(result.comparisons,
@@ -537,11 +604,11 @@ test('runTests with no filter still selects the whole corpus', async ({ page }) 
 // to fail.
 test('runTests can fail on either spread, not only on the means', async ({ page }) => {
   await openCalculator(page);
+  const source = await executedProbeSource(page,
+    expected => expected && expected.dmgToA != null && expected.dmgToB != null);
+  expect(source, 'no shipped fixture the port executes states both sides').toBeTruthy();
 
-  const verdicts = await page.evaluate(() => {
-    const source = Object.keys(PRESETS).find(name => PRESETS[name].expected
-      && PRESETS[name].expected.dmgToA != null && PRESETS[name].expected.dmgToB != null);
-    if (!source) throw new Error('no shipped fixture states both sides');
+  const verdicts = await page.evaluate(source => {
     const out = { source };
     const probe = (label, move) => {
       const base = PRESETS[source];
@@ -564,7 +631,7 @@ test('runTests can fail on either spread, not only on the means', async ({ page 
     probe('sdDmgToB', expected => { expected.sdDmgToB += 0.5; });
     probe('dmgToB', expected => { expected.dmgToB += 0.5; });
     return out;
-  });
+  }, source);
 
   // The control: the unmodified fixture passes, and it compares four numbers rather than two.
   expect(verdicts.unmoved.allPassed,
@@ -596,11 +663,11 @@ test('runTests can fail on either spread, not only on the means', async ({ page 
 // fixture first puts the page on the right version, exactly as the whole-corpus run does.
 test('runTests compares the category pairs a fixture states and the ones it omits', async ({ page }) => {
   await openCalculator(page);
+  const source = await executedProbeSource(page,
+    expected => expected && expected.irrDmgToB != null);
+  expect(source, 'no shipped fixture the port executes states irrDmgToB').toBeTruthy();
 
-  const verdicts = await page.evaluate(() => {
-    const source = Object.keys(PRESETS).find(name => PRESETS[name].expected
-      && PRESETS[name].expected.irrDmgToB != null);
-    if (!source) throw new Error('no shipped fixture states irrDmgToB');
+  const verdicts = await page.evaluate(source => {
     const out = { source };
     const probe = (label, move) => {
       const base = PRESETS[source];
@@ -639,7 +706,7 @@ test('runTests compares the category pairs a fixture states and the ones it omit
       delete expected.sdIrrDmgToB;
     });
     return out;
-  });
+  }, source);
 
   expect(verdicts.unmoved.allPassed,
     `the unmodified fixture '${verdicts.source}' and its clone did not pass`).toBe(true);
