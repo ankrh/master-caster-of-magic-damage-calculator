@@ -28,12 +28,31 @@
 // is set beside the calculator's post-combat means, and an enumerated mean more than 1e-9 off is
 // reported as a records disagreement.
 //
+//
+// Each oracle result is cached, one file per key, in one directory outside the repository that
+// every worktree shares: --cache DIR, else $MOM131_ORACLE_CACHE, else
+// ~/.cache/mom131-attack-oracle; --no-cache neither reads nor writes it. The key is the sha256 of
+// the spec JSON, the oracle's arguments as passed (mode, --seconds, --max-runs, --samples, --seed,
+// and for a sample the --jobs its parts are split by), and the oracle's --fingerprint (its
+// Python sources, the record layouts, the WIZARDS.EXE and SPELLDAT.LBX md5s, unicorn's version).
+// Calculator sources are not in it: the calculator side is recomputed on every run. An
+// enumeration and a sample of one spec are different keys and coexist, and a sample is reused
+// only for the same samples, seed and jobs. An enumeration that exceeds --seconds is cached as
+// that outcome, so auto goes straight to its sample; no other oracle error is cached. Each entry
+// is written as soon as its oracle run returns, to a temporary file renamed into place, so an
+// interrupted sweep loses at most the fixture in flight and a rerun resumes from the cache. Each
+// entry records the run's wall time, which the per-fixture progress lines on stderr repeat for a
+// cached result too.
+//
 // Usage: node tools/mom131_attack_compare.js fixtureName ... | --all
 //          [--mode auto|enumerate|sample] [--samples N] [--seconds S] [--seed S] [--max-runs N]
-//          [--json]
+//          [--cache DIR | --no-cache] [--json]
 // Requires python with unicorn on PATH (see tools/mom131_oracle.py).
 
 const { execFileSync } = require('child_process');
+const crypto = require('crypto');
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { prepareRealm, resolvePreset, ORIGIN } = require('./preset_evaluation');
 const { VERSION, specFor, useRealm } = require('./mom131_oracle_compare');
@@ -193,10 +212,40 @@ function compareSide(calc, engine, mode, samples) {
   return out;
 }
 
-// Run the oracle over `spec` by `method`; its parsed output, or { error }.
-function runOracle(spec, method, args, samples, seconds) {
-  const py = [path.join(__dirname, 'mom131_attack_oracle.py'), '-', '--mode', method];
-  if (method === 'sample') py.push('--dice', 'game', '--samples', String(samples));
+const ORACLE = path.join(__dirname, 'mom131_attack_oracle.py');
+const CACHE_FORMAT = 1;
+const TIMEOUT = 'enumeration exceeds --seconds';   // the oracle's run_enumerate
+let fingerprint = null;
+
+// The cache directory, or null for --no-cache (see the header).
+function cacheDir(args) {
+  if (args.includes('--no-cache')) return null;
+  return option(args, '--cache', process.env.MOM131_ORACLE_CACHE
+    || path.join(os.homedir(), '.cache', 'mom131-attack-oracle'));
+}
+
+// The cached entry for `key` in `dir`, or null.
+function cacheRead(dir, key) {
+  const file = path.join(dir, `${key}.json`);
+  if (!fs.existsSync(file)) return null;
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
+}
+
+function cacheWrite(dir, key, entry) {
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, `${key}.json`);
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(entry));
+  fs.renameSync(tmp, file);
+}
+
+// Run the oracle over `spec` by `method`, through the cache; { out, seconds, cached }, where
+// `out` is its parsed output or { error } and `seconds` the oracle's wall time when it ran.
+function runOracle(name, spec, method, args, samples, seconds) {
+  const py = ['-', '--mode', method];
+  if (method === 'sample') {
+    py.push('--dice', 'game', '--samples', String(samples), '--jobs', String(os.cpus().length));
+  }
   if (method === 'enumerate') {
     if (seconds !== undefined) py.push('--seconds', String(seconds));
     const maxRuns = option(args, '--max-runs', seconds !== undefined ? '0' : undefined);
@@ -204,12 +253,31 @@ function runOracle(spec, method, args, samples, seconds) {
   }
   const seed = option(args, '--seed', undefined);
   if (seed !== undefined) py.push('--seed', seed);
+  const dir = cacheDir(args);
+  let key = null;
+  if (dir) {
+    if (!fingerprint) {
+      fingerprint = JSON.parse(execFileSync('python', [ORACLE, '--fingerprint']).toString());
+    }
+    key = crypto.createHash('sha256').update(JSON.stringify(
+      { format: CACHE_FORMAT, spec, argv: py, fingerprint })).digest('hex');
+    const hit = cacheRead(dir, key);
+    if (hit) return { out: hit.result, seconds: hit.seconds, cached: true };
+  }
+  const started = process.hrtime.bigint();
+  let out;
   try {
-    return JSON.parse(execFileSync('python', py, { input: JSON.stringify(spec),
+    out = JSON.parse(execFileSync('python', [ORACLE, ...py], { input: JSON.stringify(spec),
       maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'pipe'] }).toString());
   } catch (err) {       // a halted run is reported, not hidden
-    return { error: String(err.stderr || err.message).trim() };
+    out = { error: String(err.stderr || err.message).trim() };
   }
+  const took = Number(process.hrtime.bigint() - started) / 1e9;
+  if (dir && (!out.error || out.error.includes(TIMEOUT))) {
+    cacheWrite(dir, key, { format: CACHE_FORMAT, fixture: name, argv: py, seconds: took,
+      recorded: new Date().toISOString(), result: out });
+  }
+  return { out, seconds: took, cached: false };
 }
 
 // Each side's record as the attack leaves it, beside the calculator's post-combat means: the
@@ -238,7 +306,7 @@ function main() {
   if (!['auto', 'enumerate', 'sample'].includes(mode)) throw new Error(`--mode ${mode}`);
   const samples = Number(option(args, '--samples', mode === 'auto' ? AUTO_SAMPLES : 20000));
   const seconds = option(args, '--seconds', mode === 'auto' ? String(SECONDS) : undefined);
-  const valued = new Set(['--mode', '--samples', '--seconds', '--seed', '--max-runs']);
+  const valued = new Set(['--mode', '--samples', '--seconds', '--seed', '--max-runs', '--cache']);
   const all = args.includes('--all');
   const { realm, presetVersions } = prepareRealm(VERSION);
   useRealm(realm);
@@ -259,12 +327,21 @@ function main() {
     const why = attackState(state, r.spec);
     if (why) { report.push({ name, skip: why }); continue; }
     let method = mode === 'sample' ? 'sample' : 'enumerate';
-    let out = runOracle(r.spec, method, args, samples, seconds);
-    if (mode === 'auto' && out.error && out.error.includes('enumeration exceeds --seconds')) {
+    const calls = [runOracle(name, r.spec, method, args, samples, seconds)];
+    if (mode === 'auto' && calls[0].out.error && calls[0].out.error.includes(TIMEOUT)) {
       method = 'sample';
-      out = runOracle(r.spec, method, args, samples);
+      calls.push(runOracle(name, r.spec, method, args, samples));
     }
-    if (out.error) { report.push({ name, error: out.error }); continue; }
+    const out = calls[calls.length - 1].out;
+    const timing = { seconds: calls.reduce((s, c) => s + c.seconds, 0),
+      emulated: calls.filter(c => !c.cached).length, cached: calls.filter(c => c.cached).length };
+    const progress = (what) => {
+      if (all) {
+        process.stderr.write(`[${report.length}/${names.length}] ${name}: ${what}, ${method}, `
+          + `${timing.seconds.toFixed(1)} s oracle, ${timing.emulated ? 'emulated' : 'cached'}\n`);
+      }
+    };
+    if (out.error) { report.push({ name, error: out.error, timing }); progress('error'); continue; }
     const pmfs = method === 'sample' ? out.sampled : out.game;
     const remaining = (u) => u.Cur_Figures * u.hits - u.front_figure_damage;
     const [ua, ub] = out.units;
@@ -278,13 +355,19 @@ function main() {
     const records = compareRecords(result, pmfs);
     report.push({ name, method, spec: r.spec, runs: out.runs, cells: out.cells, sides, records,
       agree: Object.values(sides).every(x => !x.fail),
-      recordsAgree: method === 'sample' || records.worst < 1e-9, engineDetail: pmfs });
+      recordsAgree: method === 'sample' || records.worst < 1e-9, engineDetail: pmfs, timing });
+    const last = report[report.length - 1];
+    progress(`${last.agree ? 'agree' : 'DISAGREE'}${last.recordsAgree ? '' : ', RECORDS DISAGREE'}`);
   }
   if (args.includes('--json')) { console.log(JSON.stringify(report, null, 1)); return; }
   const count = (f) => report.filter(f).length;
   console.log(`MoM 1.31 fixtures: ${names.length}; agree ${count(r => r.agree)}; `
     + `disagree ${count(r => r.sides && !r.agree)}; oracle errors ${count(r => r.error)}; `
     + `skipped ${count(r => r.skip)}; records disagree ${count(r => r.sides && !r.recordsAgree)}`);
+  const timed = report.filter(r => r.timing);
+  const sum = (f) => timed.reduce((s, r) => s + f(r.timing), 0);
+  console.log(`oracle: ${sum(t => t.emulated)} runs emulated, ${sum(t => t.cached)} from the cache `
+    + `(${cacheDir(args) || 'no cache'}); ${sum(t => t.seconds).toFixed(0)} s of oracle wall time as recorded when each ran`);
   for (const r of report) {
     if (r.skip) { if (!all) console.log(`${r.name}: skipped (${r.skip})`); continue; }
     if (r.error) { console.log(`${r.name}: ORACLE ERROR ${r.error.split(String.fromCharCode(10)).pop()}`); continue; }

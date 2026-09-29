@@ -78,6 +78,12 @@ Usage:
         [--samples N] [--seed S] [--dice game|uniform] [--max-runs N] [--seconds S]
         [--no-merge] [--jobs N]
         [--exe WIZARDS.EXE]
+    python tools/mom131_attack_oracle.py --fingerprint
+
+--fingerprint prints what a result depends on beside the spec and the arguments: the sha256 of
+each Python source under tools/ this process has imported, of the record layouts as
+`dos_record_layouts.load()` returns them, the md5 of the default WIZARDS.EXE and SPELLDAT.LBX,
+and unicorn's version. `tools/mom131_attack_compare.js` keys its result cache on it.
 
 Spec: `mom131_oracle.py`'s, plus
     "attack": {"attacker": 0, "defender": 1, "ranged": 0, "click": 0,
@@ -953,9 +959,27 @@ def run_sample(spec, exe, samples, seed, dice, jobs):
             'sampled': publish(pmfs, samples)}
 
 
+def fingerprint():
+    """What a result depends on beside the spec and the arguments (the module docstring)."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    sha = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731
+    sources = {}
+    for mod in list(sys.modules.values()):
+        f = getattr(mod, '__file__', None)
+        if f and os.path.dirname(os.path.abspath(f)) == here:
+            sources[os.path.basename(f)] = sha(open(f, 'rb').read())
+    md5 = lambda p: hashlib.md5(open(p, 'rb').read()).hexdigest()  # noqa: E731
+    return {'sources': dict(sorted(sources.items())),
+            'record layouts': sha(json.dumps(oracle.LAYOUTS, sort_keys=True).encode()),
+            'WIZARDS.EXE md5': md5(oracle.mom131_binary()[0]),
+            'SPELLDAT.LBX md5': md5(oracle.binaries_row('MoM 1.31 spell table')[0]),
+            'unicorn': sys.modules['unicorn'].__version__}
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('spec')
+    ap.add_argument('spec', nargs='?')
+    ap.add_argument('--fingerprint', action='store_true')
     ap.add_argument('--mode', choices=('log', 'enumerate', 'sample'), default='log')
     ap.add_argument('--samples', type=int, default=2000)
     ap.add_argument('--seed', type=lambda s: int(s, 0), default=0x12345678)
@@ -967,6 +991,11 @@ def main():
                     help='processes for a merged enumeration or a sample run (default: one per CPU)')
     ap.add_argument('--exe', help='default: the MoM 1.31 path in the binaries table')
     a = ap.parse_args()
+    if a.fingerprint:
+        print(json.dumps(fingerprint(), indent=1))
+        return
+    if a.spec is None:
+        ap.error('a spec is required')
     exe = a.exe or oracle.mom131_binary()[0]
     spec = json.load(sys.stdin if a.spec == '-' else open(a.spec))
     if a.mode == 'log':

@@ -33,3 +33,16 @@ by the Rulings), multi-round combat, positioning, army resolution, overland play
 Hero equipment comes after everything else works.
 
 (F476. Replaces the paragraph deleted above; only the ammunition clause changes.)
+
+Document: AGENT_WORKFLOW.md
+Section: Game evidence for a MoM 1.31 fixture
+Change: addition
+Text:
+The instrument caches each game result outside the repository, in the directory its header
+names, and writes each entry as soon as that fixture's oracle run returns. A sweep with `--all`
+is resumable: an interrupted run loses at most the fixture in flight, and rerunning the same
+command emulates only what the cache lacks. It is an instrument, not a suite: launch a sweep in
+the background, keep its task ID, wait for its completion notification, and never start a second
+sweep while one is in flight.
+
+(F496. Appended after the section's list and its closing sentence.)
