@@ -35,7 +35,7 @@ definePresets({
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_n', rtb:3, hp:10 },
     b: { race: 'Barbarian', def:2, hp:10, abilities: { righteousness: true } },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 0.648 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.402, sdDmgToB: 0.647 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: the claim is that Righteousness does not reach this realm, so the only feature the fixture adds cannot move the number.',
@@ -47,19 +47,19 @@ definePresets({
     desc: 'Righteousness vs Fire Breath: def→50 blocks breath; melee 5 @100% vs def 2 @30% block → 4.4',
     a: { race: 'Barbarian', atk:5, rtbType:'fire', rtb:5, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', atk:0, def:2, hp:10, abilities: { righteousness: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.400, sdDmgToB: 0.648 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.403, sdDmgToB: 0.648 },
   },
   righteousnessLightningBreath: {
     desc: 'Righteousness vs Lightning Breath: AP halves def then →50; melee 5 @100% vs def 2 @30% block → 4.4',
     a: { race: 'Barbarian', atk:5, rtbType:'lightning', rtb:5, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', atk:0, def:2, hp:10, abilities: { righteousness: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.400, sdDmgToB: 0.648 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.403, sdDmgToB: 0.648 },
   },
   righteousnessPhysicalThrownNotBlocked: {
     desc: 'Righteousness does NOT block physical Thrown: 5 thrown @100% vs def 2 @30% block → 4.4, + melee 4.4 = 8.8',
     a: { race: 'Barbarian', atk:5, rtbType:'thrown', rtb:5, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', atk:0, def:2, hp:10, abilities: { righteousness: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.800, sdDmgToB: 0.917 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.805, sdDmgToB: 0.915 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: the claim is that Righteousness does not reach a physical Thrown attack, so the only feature the fixture adds cannot move the number.',
@@ -72,7 +72,7 @@ definePresets({
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:3, hp:10 },
     b: { race: 'Barbarian', def:2, hp:10, abilities: { righteousness: true } },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 0.648 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.402, sdDmgToB: 0.647 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: the claim is that Righteousness does not reach a missile, so the only feature the fixture adds cannot move the number.',
@@ -104,7 +104,7 @@ definePresets({
     desc: 'Righteousness vs Life Steal −30: the +30 is inside the resistance the drain is a margin over, so Res 5 → 35 − 30 = 5 drains 1.500 beside the melee 1 (100% hit vs def 0), 2.500 in all; an unbonused −25 would drain 30.500',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 30, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk:0, def:0, res:5, hp:60, abilities: { righteousness: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.500, sdDmgToB: 1.803, bonusHpToA: 1.500, sdBonusHpToA: 1.803, healToA: 1.500, sdHealToA: 1.803, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 1.500, sdUndDmgToB: 1.803 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.494, sdDmgToB: 1.802, bonusHpToA: 1.494, sdBonusHpToA: 1.802, healToA: 1.494, sdHealToA: 1.802, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 1.494, sdUndDmgToB: 1.802 },
   },
   righteousnessLifeStealDrain160: {
     desc: 'MoM 1.60 makes the same Righteousness write as 1.31: Life Steal −30 vs Res 5 drains 1.500',
@@ -127,7 +127,7 @@ definePresets({
     desc: 'Righteousness does NOT block Stoning Gaze (Nature realm): same behavior as baseline',
     a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10, abilities: { righteousness: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.060, sdDmgToB: 3.885, regDmgToB: 0.300, sdRegDmgToB: 0.458, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.029, sdDmgToB: 3.908, regDmgToB: 0.299, sdRegDmgToB: 0.458, irrDmgToB: 7.969, sdIrrDmgToB: 4.023 },
     vacuity: {
       'b.ability.righteousness':
         'Keep, and the absence is the rule under test: a Stoning Gaze is Nature realm, outside the Chaos/Death gate that righteousnessDeathGaze measures. stoningGazeBasic differs only in this ability and pins the same 8.060, which is the control; the gaze half is live.',
@@ -429,7 +429,7 @@ definePresets({
     desc: 'Warp Defense MoM: def 9 → floor(9/2)=4, atk 5 100% hit vs 4 dice at 30% block → 5 − 1.2 = 3.8',
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', def:9, hp:10, abilities: { warpDefense: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.800, sdDmgToB: 0.917 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.805, sdDmgToB: 0.915 },
   },
   warpDefenseThirdCoM: {
     desc: 'Warp Defense CoM: def 9 → floor(9/3)=3, atk 5 100% hit 100% block → 5−3=2 dmg',
@@ -488,7 +488,7 @@ definePresets({
     a: { atk: 5, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { shatter: true } },
     b: { race: 'Barbarian', def: 0, hp: 10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   shatterCastRefusedRealmRaceMoM131: {
     desc: 'C02.D. The same card with a realm race and the Fantastic flag still clear. The engine\'s class-16 target test is the race byte, not the Fantastic flag - `bu->race < RACE_FIRST_FANTASTIC` at 131:0x85F46..0x85F50 - and Life is byte 0x13, so the cast is refused and no BUE_SHATTER bit is written. Melee stays 5: five dice at the ordinary 30% To Hit against 0 defence dice, E = 1.500, sd = sqrt(5*0.3*0.7) = 1.025. A test of the Fantastic flag instead would admit this non-Fantastic realm race and cap the same card at 0.300.',
@@ -496,7 +496,7 @@ definePresets({
     a: { atk: 5, hp: 10, identity: { baseRace: 'Life', baseFantastic: false },
       abilities: { shatter: true } },
     b: { race: 'Barbarian', def: 0, hp: 10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.025 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.494, sdDmgToB: 1.024 },
   },
   // C03.D. The three rows below witness the DOS Warp Creature cast and its three
   // `Combat_Effects` bits: every other DOS Warp card states a To Hit or To Block override and
@@ -507,7 +507,7 @@ definePresets({
     a: { atk: 6, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { warpAttack: true } },
     b: { race: 'Barbarian', def: 0, hp: 10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.896, sdDmgToB: 0.793 },
   },
   warpResistCastAdmittedMoM131: {
     desc: 'C03.D. The Resistance choice, on its own bit: the handler ORs BUE_WARPED_RESIST 0x0200 and the recompute block at 131:0x90AB0 zeroes `bu->resist` off it. The Resistance 6 becomes 0, so the attacking Stoning Touch at strength 0 faces a roll it cannot pass and the figure is stoned every time - 10 HP, irreversibly, E = 10.000 at sd 0. The melee die own 0.300 is inside that cap rather than added to it. A wrong or missing bit leaves Resistance at 6, and the same card falls to E = 4.180.',
@@ -517,7 +517,7 @@ definePresets({
     b: { def: 0, res: 6, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { warpResist: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000,
-      regDmgToB: 0.300, sdRegDmgToB: 0.458, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
+      regDmgToB: 0.299, sdRegDmgToB: 0.458, irrDmgToB: 10.000, sdIrrDmgToB: 0.000 },
   },
   warpAttackAndDefenseCastOneRecordMoM131: {
     desc: 'C03.D. Two of the three choices on one record, which is what states that the stores are an OR of distinct bits rather than one carrier being assigned. The engine writer picks one mask per cast - 1.31 by a retrying 1/2/3 map - so two marks state two casts, and both bits must stand afterwards. B is warped in Attack and in Defense: BUE_WARPED_ATTACK takes its melee 6 to 3 (131:0x90A26) and BUE_WARPED_DEFENSE takes its defence 1 to 0 (131:0x90A69, `bu->defense -= (bu->defense + 1) / 2`). The attacker four dice then meet no defence die at all, E = 4*0.3 = 1.200 at sd = sqrt(4*0.3*0.7) = 0.917, and the counterattack is three dice against 0 defence, E = 0.900 at sd 0.794. The defender cannot die first, so the counterattack always happens. Keeping only the Attack bit gives 0.972 against 0.900; keeping only the Defense bit gives 1.200 against 1.800.',
@@ -525,7 +525,7 @@ definePresets({
     a: { atk: 4, def: 0, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
     b: { atk: 6, def: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { warpAttack: true, warpDefense: true } },
-    expected: { dmgToA: 0.900, sdDmgToA: 0.794, dmgToB: 1.200, sdDmgToB: 0.917 },
+    expected: { dmgToA: 0.896, sdDmgToA: 0.793, dmgToB: 1.195, sdDmgToB: 0.915 },
   },
   warpCastRefusedMagicImmunityMoM131: {
     desc: 'C03.D. The refusal arm, which no DOS card had. The witness is an innate Magic Immunity: the MoM 1.31 Sky Drake carries it on its roster template, and the request is refused. Melee 20 and the Lightning Breath rider 20 both survive unwarped, and both roll in the melee phase at 60% To Hit - the base 30% plus the template To Hit 30 - against 0 defence dice: 40 dice, E = 24.000, sd = sqrt(40*0.6*0.4) = 3.098. Admitting the request would halve the melee alone, MoM Warp Attack not reaching a ranged stat, leaving 10 + 20 = 30 dice and E = 18.000. **This number is not a single-mutation witness and is not claimed as one**, for the reason shatterCastRefusedMagicImmunityWarlord states.',
@@ -533,7 +533,7 @@ definePresets({
     aUnitName: 'Sky Drake',
     a: { abilities: { warpAttack: true } },
     b: { race: 'Barbarian', def: 0, hp: 50 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 24.000, sdDmgToB: 3.098 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 23.906, sdDmgToB: 3.101 },
   },
   warpDarknessOrderMoM: {
     desc: 'MoM runs Warp Creature last in the recompute (0x90A63), so Darkness\'s +1 on a Death creature is already in the melee it halves: floor((4+1)/2)=2.',
@@ -729,7 +729,7 @@ definePresets({
     aUnitName: 'Sky Drake',
     a: { abilities: { mindStorm: true } },
     b: { race: 'Barbarian', def: 0, hp: 50 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 24.000, sdDmgToB: 3.098 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 23.906, sdDmgToB: 3.101 },
   },
   mindStormTargetScreenRefusedIllusionImmunityMoM131: {
     desc: 'F407. The player target screen refuses Mind Storm (Sorcery) on an Illusion-Immune target before the resolver runs (combat.c 131:0x86295), so B keeps its melee 6 and its counter deals 6 at 100% against no defence; A deals 1. With the curse stored, B would strike for 1. The attack instrument (tools/mom131_attack_compare.js), which casts the curse through WIZARDS.EXE\'s own target screen and resolver, agrees.',
@@ -756,7 +756,7 @@ definePresets({
     desc: 'Mind Storm MoM: -5 def. Defender 6 def reduced to 1, so 1 guaranteed hit vs 1 die at 30% block → 0.7',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', def:6, hp:10, abilities: { mindStorm: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.700, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.701, sdDmgToB: 0.458 },
   },
   mindStormMeleePenaltyCoM2: {
     desc: 'Mind Storm CoM2: 8 atk − 3 = 5, 100% hit vs 0 def → 5 dmg',
@@ -773,7 +773,7 @@ definePresets({
     a: { atk: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false } },
     b: { def: 1, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { vertigo: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   vertigoLandsAfterBlackPrayerMoM131: {
     desc: 'F407. The request order casts the resistance reducers before the curses that roll against resistance (user condition, 2026-09-29). B has Resistance 10, and Vertigo\'s modifier is 0 (FUN_0380_0020, 131:0x84E78), so alone no d10 face exceeds it and the curse is refused, as the no-roll-can-land Ruling says. Black Prayer is cast first: its all-unit rebuild takes 2 from B\'s resistance (131:0x90800), 8 leaves the top face landing, and Vertigo stores BUE_VERTIGO. B\'s melee 4 loses 1 to Black Prayer (131:0x907E2), and its To Hit +7 loses 2 to Vertigo (131:0x908A6): the counter is 3 dice at 80% against no defence, 2.400. A\'s one 100% die meets no defence either way. With Vertigo refused the counter would be 3.000. The attack instrument (tools/mom131_attack_compare.js) agrees.',
@@ -782,7 +782,7 @@ definePresets({
     b: { atk: 4, toHitMod: 70, def: 0, res: 10, hp: 10,
       identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { blackPrayer: true, vertigo: true } },
-    expected: { dmgToA: 2.400, sdDmgToA: 0.693, dmgToB: 1.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 2.391, sdDmgToA: 0.697, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   vertigoLandsAfterDarknessMoM131: {
     desc: 'F403. The globals-frame Darkness is a combat enchantment player 0 casts, before every debuff in the request order. B is a Life creature with Resistance 10, so Vertigo alone (modifier 0, 131:0x84E78) has no d10 face that lands and is refused. The all-unit rebuild after the Darkness store takes 1 from a Life unit resistance (131:0x904AB), and 9 lets Vertigo store BUE_VERTIGO. Darkness also takes 1 from the melee 4 of B (131:0x9046D), and Vertigo 2 from its To Hit +7 (131:0x908A6): the counter is 3 dice at 80% against no defence, 2.400; with Vertigo refused it would be 3.000. The one 100% die of A meets no defence either way. The attack instrument (tools/mom131_attack_compare.js) agrees, with the cast made by either player.',
@@ -791,7 +791,7 @@ definePresets({
     a: { race: 'High Men', atk: 1, toHitMod: 70, def: 0, hp: 10 },
     b: { figs: 1, atk: 4, toHitMod: 70, def: 0, res: 10, hp: 10, unitType: 'fantastic_life',
       abilities: { vertigo: true } },
-    expected: { dmgToA: 2.400, sdDmgToA: 0.693, dmgToB: 1.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 2.391, sdDmgToA: 0.697, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   vertigoCastDefenseCP160: {
     desc: 'C03.D.b. CP 1.60 reads the same BUE_VERTIGO battle bit and removes the sole defense die: one 30% attack die deals 0.300 damage on average.',
@@ -815,14 +815,14 @@ definePresets({
     aUnitName: 'Sky Drake',
     a: { abilities: { vertigo: true } },
     b: { race: 'Barbarian', def: 0, hp: 50 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 24.000, sdDmgToB: 3.098 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 23.906, sdDmgToB: 3.101 },
   },
   vertigoMeleeHitMoM: {
     desc: 'MoM Vertigo: -20% to hit on melee. Base 50% hit becomes 30%, so 1 atk vs 0 def → 0.3 dmg',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:1, toHitMod:20, hp:10, abilities: { vertigo: true } },
     b: { race: 'Barbarian', hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   vertigoMeleeHitCoM2: {
     desc: 'CoM2 Vertigo: -25% to hit on melee. Base 50% hit becomes 25%, so 1 atk vs 0 def → 0.25 dmg',
@@ -844,7 +844,7 @@ definePresets({
     a: { race: 'Barbarian', rtbType:'missile', rtb:1, toHitMod:20, hp:10, abilities: { vertigo: true } },
     b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   vertigoRangedHitCoM2: {
     desc: 'CoM2 Vertigo: -25% To Hit on ranged attacks. Both To Hit fields are lifted by 20, putting the common hitchance field at 50 so the penalty is subtracted above the 10% floor the modern clamp applies to that field before the per-channel sum (Units.RecalculateUnits.pas:2456-2480): 50 - 25 = 25, so missile 1 vs 0 def → 0.25 dmg; without Vertigo the same shot deals 0.5. Left at the default 30 the floor absorbs MoM\'s -20, CoM2\'s -25 and CoM 1\'s -30 alike and all three print 0.3. Probability is the subject here, so the +70% determinism convention deliberately does not apply.',
@@ -888,7 +888,7 @@ definePresets({
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { immolation: true } },
     b: { race: 'Barbarian', def:1, hp:20, abilities: { vertigo: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.200, sdDmgToB: 0.917 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.195, sdDmgToB: 0.915 },
   },
   vertigoWallOfFireDefenseMoM: {
     desc: 'MoM Vertigo directly reduces defense against Wall of Fire: strength 5 at 30% To Hit vs 0 defense = 1.5 dmg',
@@ -943,7 +943,7 @@ definePresets({
     version: V_MOM_131,
     a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10, abilities: { undead: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   undeadPoisonImmunityPatched: {
     desc: 'Undead grants Poison Immunity (patched): Poison blocked, only physical 1 atk hits',
@@ -972,7 +972,7 @@ definePresets({
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10, abilities: { undead: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.500, sdDmgToB: 0.866 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.494, sdDmgToB: 0.866 },
     vacuity: {
       'b.ability.undead':
         'Keep, and the absence is the rule under test: 1.31 grants no Poison Immunity with Undead, so the status changes nothing here. The poison half is live at delta 1.5, and undeadPoisonImmunityPatched is the patched CP arm at 1.000.',
@@ -1173,13 +1173,13 @@ definePresets({
     desc: 'Charm of Life +1 HP (base ≤ 7): hp 4→5 per figure; 6 hits (100%) vs def 1 at 30% block across the 2 figures → E[dmg] = 5.49 (WIZARDS.EXE, tools/mom131_attack_compare.js)',
     a: { race: 'Barbarian', atk:6, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', figs:2, def:1, hp:4, abilities: { charmOfLife: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.490, sdDmgToB: 0.500 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.492, sdDmgToB: 0.500 },
   },
   charmOfLifeHpHigh: {
     desc: 'Charm of Life +25% HP (base ≥ 8): hp 8+floor(8×0.25)=10 per figure; 12 hits (100%) vs def 2 at 30% block across the 2 figures → E[dmg] = 10.892 (WIZARDS.EXE, tools/mom131_attack_compare.js)',
     a: { race: 'Barbarian', atk:12, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', figs:2, def:2, hp:8, abilities: { charmOfLife: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.892, sdDmgToB: 0.759 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.895, sdDmgToB: 0.760 },
   },
   charmOfLifeReadsLiveHpCoM2: {
     desc: 'Charm of Life reads live HP after Endurance: hp 7+4=11, then +floor(11×0.25)=2 → 13 HP.',
@@ -1241,7 +1241,7 @@ definePresets({
     desc: 'Dispel Evil vs fantastic_death res:5 — pFail=0.9, 1 roll → E[dispel]=9, E[phys]=1 → 10.0',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
     b: { figs:2, def:0, res:5, hp:10, unitType: 'fantastic_death' },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 3.000, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 9.000, sdIrrDmgToB: 3.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.984, sdDmgToB: 3.021, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 8.984, sdIrrDmgToB: 3.021 },
   },
   dispelEvilUndead: {
     desc: 'Dispel Evil vs undead res:7 — -9 penalty, pFail=1.0 → E[dispel]=10, E[phys]=1 → 11.0',
@@ -1287,32 +1287,32 @@ definePresets({
     desc: 'Dispel Evil vs Chaos Channeled (fire breath) normal res:5 — pFail=0.9 → 10.0',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
     b: { race: 'Barbarian', figs:2, def:0, res:5, hp:10, unitType: 'normal', abilities: { ccFireBreath: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 3.000, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 9.000, sdIrrDmgToB: 3.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.984, sdDmgToB: 3.021, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 8.984, sdIrrDmgToB: 3.021 },
   },
   dispelEvilChaos: {
     desc: 'Dispel Evil vs fantastic_chaos res:5 — pFail=0.9 → 10.0',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
     b: { figs:2, def:0, res:5, hp:10, unitType: 'fantastic_chaos' },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 3.000, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 9.000, sdIrrDmgToB: 3.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.984, sdDmgToB: 3.021, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 8.984, sdIrrDmgToB: 3.021 },
   },
   dispelEvilMultiFig: {
     desc: 'Dispel Evil 2-fig attacker vs 4-fig fantastic_death res:5 — 2 rolls pFail=0.9 → E[dispel]=18, E[phys]=2 → 20.0',
     a: { race: 'Barbarian', figs:2, atk:1, toHitMod:70, hp:10, abilities: { dispelEvil: true } },
     b: { figs:4, def:0, res:5, hp:10, unitType: 'fantastic_death' },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 20.000, sdDmgToB: 4.243, regDmgToB: 2.000, sdRegDmgToB: 0.000, irrDmgToB: 18.000, sdIrrDmgToB: 4.243 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 19.969, sdDmgToB: 4.272, regDmgToB: 2.000, sdRegDmgToB: 0.000, irrDmgToB: 17.969, sdIrrDmgToB: 4.272 },
   },
   dispelEvilThrown: {
     desc: 'Dispel Evil on thrown vs 2-fig fantastic_death res:5: thrown 1 and melee 1 (100% hit vs def 0) and a dispel roll on each, pFail 0.9 → E[dmg] = 9.38',
     a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:1, hp:10, abilities: { dispelEvil: true } },
     b: { figs:2, def:0, res:5, hp:5, unitType: 'fantastic_death' },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.380, sdDmgToB: 1.370, regDmgToB: 2.000, sdRegDmgToB: 0.000, irrDmgToB: 9.000, sdIrrDmgToB: 2.121 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.370, sdDmgToB: 1.380, regDmgToB: 2.000, sdRegDmgToB: 0.000, irrDmgToB: 8.984, sdIrrDmgToB: 2.136 },
   },
   dispelEvilRanged: {
     desc: 'Dispel Evil on ranged missile vs fantastic_death res:5 — missile 1 (100% hit vs def 0) plus the dispel roll, pFail 0.9 → 0.9 × 10 + 0.1 × 1 = 9.1',
     a: { toHitMod: 70, race: 'Barbarian', atk:0, rtbType:'missile', rtb:1, hp:10, abilities: { dispelEvil: true } },
     b: { def:0, res:5, hp:10, unitType: 'fantastic_death' },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.100, sdDmgToB: 2.700, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 9.000, sdIrrDmgToB: 3.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.086, sdDmgToB: 2.719, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 8.984, sdIrrDmgToB: 3.021 },
   },
 
   // --- Warlord v1.5.12.7 Outlander-derived unit abilities ---
@@ -1867,7 +1867,7 @@ definePresets({
     version: V_MOM_131,
     a: { race: 'Barbarian', atk: 5, hp: 10, abilities: { weakness: true } },
     b: { race: 'Barbarian', def: 0, hp: 10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.794 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.896, sdDmgToB: 0.793 },
   },
   weaknessCastAdmittedMoM160: {
     desc: 'C02.D.b. CP 1.60 uses the same record-162 Combat_Effects 0x0020 store and the same melee -2 consumer as 1.31. Melee 5 becomes 3 dice at 30%: mean 0.900, sd 0.794.',
@@ -1889,7 +1889,7 @@ definePresets({
     a: { race: 'Barbarian', atk: 5, hp: 10,
       abilities: { weakness: true, deathImmunity: true } },
     b: { race: 'Barbarian', def: 0, hp: 10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.025 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.494, sdDmgToB: 1.024 },
   },
   weaknessDeathImmunityBypassedCoM1: {
     desc: 'C02.D.b. CoM 1 explicitly skips the realm-immunity blocks for spell 0xA2, so Death Immunity does not refuse Weakness. The admitted 0x0020 bit subtracts 3 from melee 5: mean 0.600, sd 0.648.',

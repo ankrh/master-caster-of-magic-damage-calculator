@@ -18,7 +18,6 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F419** | 1.31 dice follow `Random(n)`'s 9-bit residue weighting. Postponed until after the 1.31 attack rows (F407, F403). Category: faithfulness. |
 | 2 | **F473** | Stop offering the Doom control on MoM 1.31, and restate the 1.31 Doom fixtures as the engine's own Doom sources. Category: faithfulness. |
 | 3 | **F474** | The matrix shows the Strategic defender row if and only if another selected control depends on it. Category: other. |
 | 4 | **F475** | Chaos Channels' Armor outcome in 1.31: the fandom wiki's "+6 defense bug" against the reconstruction's +3; do the Gold/Grey fields reach any reader? Category: binary reconstruction. |
@@ -174,10 +173,6 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 | 154 | **F443** | How to model water combat: a battlefield for naval units, which units can take part, and what the calculator offers. Low priority. Category: decision. |
 | 155 | **F307** | Locate the Caster-line poison save modifier in the binaries. `poisonFailProb` (`combat_special_attacks.js`:55-62) applies a universal -1 to the target's resistance on every `com*` build - CoM 1 6.08, CoM2 and Warlord - so the fail probability is `(11 - res)/10` against the MoM line's `(10 - res)/10`. The rule is carried by a code comment with no `PROVENANCE` anchor and no located address, unlike the neighbouring Stoning and Death Gaze paths in the same file, and every existing fixture was authored to agree with it, so none would catch it being wrong. Note the split is MoM line versus Caster line, not DOS versus modern: CoM 1 is a DOS build and takes the -1. Category: binary reconstruction. |
 
-## F419 — DOS dice weighting
-
-Approved 2026-09-26 by the user in conversation, from the sequence 2026-09-26 closing block. Category: **faithfulness**. F397 found that 1.31 `Random(n)` returns a 9-bit LFSR value mod n, plus 1 (`0xFFC7..0x10029`), so faces are not uniform (d10: P(1) = P(2) = 52/512, the others 51/512). The user chose the faithful fork over a deviation. Replace the uniform die in the MoM 1.31 combat resolution with the residue weighting. CP 1.60 and CoM 1 are checked for the same `Random` shape in F452 and F455, and the modern `Caster.exe` generator in F460 (user, 2026-09-28). Check with `tools/mom131_attack_compare.js`. Postponed by the user on 2026-09-27 until after the 1.31 attack rows (F407, F403), so fixture expectations move once; until then the attack instrument's comparisons use uniform weighting.
-
 ## F443 — water combat
 
 Approved 2026-09-28 by the user in conversation, from the F429 review. Category: **decision**. Low priority; moved near the bottom of the list by the user on 2026-09-28, to be investigated and decided later. How to model water combat: a battlefield for naval units, which units can take part, and what the calculator offers. Sailing units can only fight in water battles, where many other units cannot take part (user, 2026-09-28). Until this row lands, every sailing unit is unsupported, naming F443.
@@ -311,7 +306,7 @@ Approved 2026-09-28 by the user in conversation, from the F414 split. Category: 
 
 ## F452 — CP 1.60 stat side
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. `Reference docs/Engine port design.md` §3. Give the ported routines their `CP160` branches on the modelled path (D3), add the 1.60 constant aliases to `dos_records.js`, and add a `mom_1.60` support table in `dos_translate.js`, which today has one for 1.31 only. Extend the F391 stat oracle to CP 1.60 and check with it. Establish whether 1.60's `Random` has 1.31's residue shape (F419) and weight its dice to match. Needs F448, F449, F450.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. `Reference docs/Engine port design.md` §3. Give the ported routines their `CP160` branches on the modelled path (D3), add the 1.60 constant aliases to `dos_records.js`, and add a `mom_1.60` support table in `dos_translate.js`, which today has one for 1.31 only. Extend the F391 stat oracle to CP 1.60 and check with it. Establish whether 1.60's `Random` has 1.31's residue shape (`mom131RandomFaceChance`, `Calculator/engine.js`) and weight its dice to match. Needs F448, F449, F450.
 
 ## F453 — CP 1.60 combat readers
 
@@ -349,7 +344,7 @@ Approved 2026-09-28 by the user in conversation. Category: **binary reconstructi
 
 ## F460 — modern records and translator
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. `Reference docs/Engine port design.md` §3. The modern records (`unitT`, `BaseUnits`/`Units`, `WizardT`, `CombatdataT`; `Reference docs/Script source/CAS reference/Typedec.pas`), the INI constants as data tables, a modern translator and a CoM2 support table admitting a plain-unit click. The rosters stay on `UNITS.INI`. Establish whether `Caster.exe`'s random generator has a bias like 1.31's `Random` (F419) and weight the modern dice to match. Needs F459.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. `Reference docs/Engine port design.md` §3. The modern records (`unitT`, `BaseUnits`/`Units`, `WizardT`, `CombatdataT`; `Reference docs/Script source/CAS reference/Typedec.pas`), the INI constants as data tables, a modern translator and a CoM2 support table admitting a plain-unit click. The rosters stay on `UNITS.INI`. Establish whether `Caster.exe`'s random generator has a bias like 1.31's `Random` (`mom131RandomFaceChance`, `Calculator/engine.js`) and weight the modern dice to match. Needs F459.
 
 ## F415 — modern city-build rule
 

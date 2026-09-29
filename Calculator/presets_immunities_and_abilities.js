@@ -21,7 +21,7 @@ definePresets({
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:10, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { weaponImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 1.449 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.012, sdDmgToB: 1.448 },
   },
   weaponImmunityMagicWeapon: {
     desc: 'Weapon Immunity bypassed by magic weapon: 10 hits vs 0 def → full damage',
@@ -57,21 +57,21 @@ definePresets({
     desc: 'Weapon Immunity on attacker: A has WI (def 0→10); A 1 atk hits B (def 0) for 1; B normal counter 10 atk vs def 10 at 30% block → 7.0',
     a: { race: 'Barbarian', atk:1, toHitMod:70, def:0, hp:10, abilities: { weaponImmunity: true } },
     b: { race: 'Barbarian', atk:10, toHitMod:70, def:0, hp:10 },
-    expected: { dmgToA: 7.000, sdDmgToA: 1.449, dmgToB: 1, sdDmgToB: 0.000 },
+    expected: { dmgToA: 7.012, sdDmgToA: 1.448, dmgToB: 1, sdDmgToB: 0.000 },
   },
   weaponImmunityThrown131: {
     desc: 'Weapon Immunity vs Thrown (MoM 1.31): bug — thrown ignores WI → def stays 0, all 10 thrown hits land; the melee 1 meets WI def 10 at 30% block and lands with 0.7^10 → 10.028',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:10, hp:10 },
     b: { race: 'Barbarian', atk:0, def:0, hp:20, abilities: { weaponImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.028, sdDmgToB: 0.166 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.029, sdDmgToB: 0.167 },
   },
   weaponImmunityRangedMissile: {
     desc: 'Weapon Immunity applies to ranged missile: def 0→10, 10 hits vs 10 dice at 30% block → 7.0',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:10, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { weaponImmunity: true } },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 1.449 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.012, sdDmgToB: 1.448 },
   },
   weaponImmunityRangedMagic: {
     desc: 'Weapon Immunity does not apply to ranged magic: 10 hits vs 0 def → full damage',
@@ -142,7 +142,7 @@ definePresets({
     aUnitName: 'Catapult',
     b: { race: 'Barbarian', atk:0, def:0, hp:10, abilities: { weaponImmunity: true } },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.449 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.988, sdDmgToB: 1.448 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: the claim is that a generic hull bypasses Weapon Immunity in 1.31 on the ranged path too, so the only feature the fixture adds cannot move the number. The discriminator is aUnitName, which candidates() does not reach.',
@@ -172,7 +172,7 @@ definePresets({
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'boulder', rtb:3, hp:10 },
     b: { race: 'Barbarian', def:2, hp:10, abilities: { missileImmunity: true } },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 0.648 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.402, sdDmgToB: 0.647 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: the claim is that Missile Immunity does not cover a boulder, so the only feature the fixture adds cannot move the number. The discriminator is a.rtbType, which candidates() does not enumerate.',
@@ -275,7 +275,7 @@ definePresets({
     desc: 'Fire Immunity vs Fire Breath: breath 5 at 100% vs FI def 50 → blocked; melee 5 at 100% vs def 2 at 30% block → 4.4',
     a: { race: 'Barbarian', atk:5, rtbType:'fire', rtb:5, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', atk:0, def:2, hp:10, abilities: { fireImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.400, sdDmgToB: 0.648 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.403, sdDmgToB: 0.648 },
   },
   fireImmunityNotMelee: {
     desc: 'Fire Immunity does NOT apply to melee: def stays 0, 3 atk 100% hit → 3 dmg',
@@ -341,7 +341,7 @@ definePresets({
     version: V_MOM_131,
     a: { race: 'Barbarian', figs:4, atk:3, toHitMod:70, hp:10, abilities: { fear: true } },
     b: { race: 'Barbarian', atk:3, toHitMod:70, hp:20, def:0, res:5 },
-    expected: { dmgToA: 1.500, sdDmgToA: 1.500, dmgToB: 10.500, sdDmgToB: 1.500 },
+    expected: { dmgToA: 1.506, sdDmgToA: 1.500, dmgToB: 10.506, sdDmgToB: 1.500 },
   },
   fearDefenderNoop: {
     desc: 'Cause Fear Defender (MoM 1.31): bug — defending Fear has no effect. Both do 5 dmg normally',
@@ -395,32 +395,32 @@ definePresets({
     desc: 'Illusion Melee: 5 atk 30% hit vs def 6 → def becomes 0, E[dmg] = 5×0.3 = 1.5',
     a: { race: 'Barbarian', atk:5, hp:10, abilities: { illusion: true } },
     b: { race: 'Barbarian', def:6, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.025 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.494, sdDmgToB: 1.024 },
   },
   illusionRanged: {
     desc: 'Illusion Ranged: missile 5 atk 30% hit vs def 6 → def becomes 0, E[dmg] = 5×0.3 = 1.5',
     a: { race: 'Barbarian', rtbType:'missile', rtb:5, hp:10, abilities: { illusion: true } },
     b: { race: 'Barbarian', def:6, hp:10 },
     rangedCheck: true, rangedDist: 2,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.025 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.494, sdDmgToB: 1.024 },
   },
   illusionThrown: {
     desc: 'Illusion Thrown: thrown 5 + melee 1, 30% hit vs def 6 → def becomes 0, E[dmg] = 6×0.3 = 1.8',
     a: { race: 'Barbarian', atk:1, rtbType:'thrown', rtb:5, hp:10, abilities: { illusion: true } },
     b: { race: 'Barbarian', atk:0, def:6, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.793, sdDmgToB: 1.121 },
   },
   illusionCounter: {
     desc: 'Illusion on defender: B counter ignores A def 6. A 1 atk (100% hit vs B def 0) → 1; B 5 atk 30% hit → E[counter] = 1.5',
     a: { race: 'Barbarian', atk:1, toHitMod:70, def:6, hp:10 },
     b: { race: 'Barbarian', atk:5, def:0, hp:10, abilities: { illusion: true } },
-    expected: { dmgToA: 1.500, sdDmgToA: 1.025, dmgToB: 1.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 1.494, sdDmgToA: 1.024, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   illusionImmunityNegates: {
     desc: 'Illusion Immunity: 5 atk 30% hit vs def 6 + Illusion Immunity → def stays 6, normal damage',
     a: { race: 'Barbarian', atk:5, hp:10, abilities: { illusion: true } },
     b: { race: 'Barbarian', def:6, hp:10, abilities: { illusionImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.449, sdDmgToB: 0.790 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.448, sdDmgToB: 0.789 },
     vacuity: {
       'a.ability.illusion':
         'Keep, and the absence is the rule under test: the Illusion step is gated on the target not carrying Illusion Immunity (combat_effects.js:769), so the zeroing at combat_effects.js:768 never runs and the defender keeps its own 6. illusionMelee is the same card without the immunity and pins 1.500 against this 0.449.',
@@ -430,7 +430,7 @@ definePresets({
     desc: 'True Sight grants Illusion Immunity: 5 atk 100% hit vs def 6 + True Sight → def stays 6 at 30% block → 3.201 (would be 5 if True Sight didn\'t grant immunity)',
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10, abilities: { illusion: true } },
     b: { race: 'Barbarian', def:6, hp:10, abilities: { trueSight: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.201, sdDmgToB: 1.120 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.208, sdDmgToB: 1.119 },
     vacuity: {
       'a.ability.illusion':
         'Keep, and the absence is the rule under test: True Sight grants Illusion Immunity, and the Illusion step of the effective-defense sequence (combat_effects.js) is gated on the target not carrying it, so the zeroing never runs and the defender keeps its own 6. What this card adds over illusionImmunityNegates is the grant rather than the gate; b.ability.trueSight is the live half.',
@@ -522,7 +522,7 @@ definePresets({
     cityWalls: 'intact',
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10, abilities: { illusion: true } },
     b: { race: 'Barbarian', def:3, hp:10, cityPosition: 'wall' },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.100, sdDmgToB: 0.794 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.104, sdDmgToB: 0.793 },
   },
   cityWallIntact131: {
     desc: 'MoM 1.31 city walls: the defender stands on a wall square of intact walls and the attacker shoots from outside, two squares off, so BU_ProcessAttack adds 3 defence draws (131:0x99F49): 5 draws against 6 missiles. A melee click from outside is made on the gate (cityWallGateMelee131)',
@@ -530,21 +530,21 @@ definePresets({
     a: { race: 'Barbarian', rtbType:'missile', rtb:6, hp:10 },
     b: { race: 'Barbarian', def:2, hp:10, cityPosition: 'wall' },
     rangedCheck: true, rangedDist: 2,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.7485, sdDmgToB: 1.008 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.747, sdDmgToB: 1.006 },
   },
   cityWallGateMelee131: {
     desc: 'MoM 1.31 city walls: a melee unit outside intact walls attacks a defender on a wall square. BU_Can_Melee_Across_City_Wall (131:0x87D2D) refuses a melee from outside onto every wall square but the gate (8,12) (131:0x87DC5, 0x87DD9), so the two stand at the gate. Combat_Grid_Cell_Has_City_Wall counts the gate as a wall square, so BU_ProcessAttack adds 3 defence draws (131:0x99F49): 5 draws against 6 attacks. The attacker, outside, gets none against the counterattack',
     cityWalls: 'intact',
     a: { race: 'Barbarian', atk:6, hp:10 },
     b: { race: 'Barbarian', atk:6, def:2, hp:10, cityPosition: 'wall' },
-    expected: { dmgToA: 1.8, sdDmgToA: 1.122, dmgToB: 0.7485, sdDmgToB: 1.008 },
+    expected: { dmgToA: 1.793, sdDmgToA: 1.121, dmgToB: 0.747, sdDmgToB: 1.006 },
   },
   cityWallDamaged131: {
     desc: 'MoM 1.31 city walls: Wall Crusher damaged every segment (walls[] words 2), so Combat_Grid_Cell_Has_City_Wall answers 0 on the defender\'s wall square and BU_ProcessAttack adds 1 defence draw (131:0x99F4F)',
     cityWalls: 'damaged',
     a: { race: 'Barbarian', atk:6, hp:10 },
     b: { race: 'Barbarian', def:2, hp:10, cityPosition: 'wall' },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.0881, sdDmgToB: 1.117 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.085, sdDmgToB: 1.115 },
   },
   cityWallInnerSquareRanged131: {
     desc: 'MoM 1.31 city walls: a defender on an inner square of intact walls, shot from outside at distance 2, gets 1 defence draw (131:0x99F4F), since the inner four carry no wall word',
@@ -552,7 +552,7 @@ definePresets({
     a: { race: 'Barbarian', rtbType:'missile', rtb:6, hp:10 },
     b: { race: 'Barbarian', def:2, hp:10, cityPosition: 'inner' },
     rangedCheck: true, rangedDist: 2,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.0881, sdDmgToB: 1.117 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.085, sdDmgToB: 1.115 },
   },
   cityWallInnerSquareMeleeRefused131: {
     desc: 'MoM 1.31 city positions: no square outside the city is next to an inner square, so a melee attack from outside on one is a refused click and deals no damage to either side',
@@ -566,20 +566,20 @@ definePresets({
     cityWalls: 'intact',
     a: { race: 'Barbarian', atk:6, def:2, hp:10, cityPosition: 'wall' },
     b: { race: 'Barbarian', atk:6, def:2, hp:10, cityPosition: 'wall' },
-    expected: { dmgToA: 1.2978, sdDmgToA: 1.147, dmgToB: 1.2978, sdDmgToB: 1.147 },
+    expected: { dmgToA: 1.293, sdDmgToA: 1.146, dmgToB: 1.293, sdDmgToB: 1.146 },
   },
   cityWallUnwalledCity131: {
     desc: 'MoM 1.31 city without walls: the defender stands inside, but the city record\'s walls byte is -1, so battlefield walled is 0 (0xD8FC8 case 2) and no bonus is added (131:0x99F14)',
     a: { race: 'Barbarian', atk:6, hp:10 },
     b: { race: 'Barbarian', def:2, hp:10, cityPosition: 'wall' },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.2978, sdDmgToB: 1.147 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.293, sdDmgToB: 1.146 },
   },
   cityWallCounterattack131: {
     desc: 'MoM 1.31 city walls: an attacker on a wall square strikes out at a defender outside, which gets no bonus; the counterattack finds its target inside and its source outside, so the attacker gets 3 defence draws',
     cityWalls: 'intact',
     a: { race: 'Barbarian', atk:6, def:2, hp:10, cityPosition: 'wall' },
     b: { race: 'Barbarian', atk:6, def:2, hp:10 },
-    expected: { dmgToA: 0.7485, sdDmgToA: 1.008, dmgToB: 1.2978, sdDmgToB: 1.147 },
+    expected: { dmgToA: 0.747, sdDmgToA: 1.006, dmgToB: 1.293, sdDmgToB: 1.146 },
   },
   cityWallStrategicDefenderA131: {
     desc: 'MoM 1.31 city walls with card A\'s side as the strategic defender, owning the city: card A inside on a wall square strikes out at card B outside, and card B\'s counterattack meets 3 wall draws. The strategic attacker is player 1, so the combat start is F399\'s one-pass case',
@@ -587,7 +587,7 @@ definePresets({
     strategicDefender: 'a',
     a: { race: 'Barbarian', atk:6, def:2, hp:10, cityPosition: 'wall' },
     b: { race: 'Barbarian', atk:6, def:2, hp:10 },
-    expected: { dmgToA: 0.7485, sdDmgToA: 1.008, dmgToB: 1.2978, sdDmgToB: 1.147 },
+    expected: { dmgToA: 0.747, sdDmgToA: 1.006, dmgToB: 1.293, sdDmgToB: 1.146 },
   },
   cityWallIllusion131: {
     desc: 'MoM 1.31 city walls under Illusion: an illusionary missile volley from outside, two squares off, on a defender on a wall square. Battle_Unit_Defense_Special returns 0 for an illusionary attack (131:0x9A62F), and the 3 wall draws are added after it (131:0x99EEC, 0x99F49), so only they defend',
@@ -595,14 +595,14 @@ definePresets({
     a: { race: 'Barbarian', rtbType:'missile', rtb:6, hp:10, abilities: { illusion: true } },
     b: { race: 'Barbarian', def:4, hp:10, cityPosition: 'wall' },
     rangedCheck: true, rangedDist: 2,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.0881, sdDmgToB: 1.117 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.085, sdDmgToB: 1.115 },
   },
   cityWallOfFireFlyingAttacker131: {
     desc: 'MoM 1.31 Wall of Fire: Check_Wall_Of_Fire_Attack returns for a flying attacker (131:0x9EDD0) before its Fireball call, so Griffins attacking a unit inside the city are not burned; the city has no walls, so no bonus either',
     wallOfFire: true,
     aUnitName: 'Griffins',
     b: { race: 'Barbarian', def:2, hp:20, cityPosition: 'wall' },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.8242, sdDmgToB: 2.015 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.806, sdDmgToB: 2.012 },
   },
   cityWallOfDarknessRanged131: {
     desc: 'MoM 1.31 Wall of Darkness: Check_Attack_Ranged refuses a ranged attack from outside the city on a unit inside it (131:0x877EA..0x87809), so the click deals no damage to either side',
@@ -698,7 +698,7 @@ definePresets({
     desc: 'Invisible defender melee: 5 atk 30% hit − 10% invis penalty = 20% hit vs def 0, E[dmg] = 5×0.2 = 1.0',
     a: { race: 'Barbarian', atk:5, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { invisibility: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.894 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.996, sdDmgToB: 0.893 },
   },
   invisibilityRangedBlocked: {
     desc: 'Invisible defender cannot be targeted by ranged: 0 damage regardless of attacker stats',
@@ -712,7 +712,7 @@ definePresets({
     a: { race: 'Barbarian', rtbType:'missile', rtb:5, hp:10, abilities: { illusionImmunity: true } },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { invisibility: true } },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.025 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.494, sdDmgToB: 1.024 },
     vacuity: {
       'b.ability.invisibility':
         'Keep, and the absence is the rule under test: an attacker carrying Illusion Immunity satisfies aCanSeeB whatever the defender has (combat_phases.js:276), so the ranged early return at combat.js:1147 is not taken and the MoM To Hit penalty is not applied (combat_phases.js:278). Invisibility has to be on the card for that to be what is measured. invisibilityRangedBlocked is the same card without the attacker\'s immunity and pins 0 against this 1.500.',
@@ -734,7 +734,7 @@ definePresets({
     a: { race: 'Barbarian', rtbType: 'missile', rtb: 5, hp: 10, abilities: { illusionImmunity: true } },
     bUnitName: 'Nightblades',
     rangedCheck: true, rangedDist: 2,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.653, sdDmgToB: 0.713 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.652, sdDmgToB: 0.713 },
   },
   // MoM 1.31's click at distance 1: the engine, not the card, chooses the exchange
   // (`Battle_Unit_Attack`, 131:0x9AE2B..0x9AEE1), and the click handler refuses a melee click on
@@ -744,7 +744,7 @@ definePresets({
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:2, rtbType:'missile', rtb:6, hp:10 },
     b: { race: 'Barbarian', atk:6, def:2, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.2978, sdDmgToB: 1.147 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.293, sdDmgToB: 1.146 },
   },
   adjacentMeleeChosenMoM131: {
     desc: 'The card states a ranged click at distance 1, but Battle_Unit_Attack makes it a melee exchange: the attacker\'s ranged 2 does not exceed half its melee 6 (131:0x9AE55). The defender strikes back',
@@ -752,14 +752,14 @@ definePresets({
     a: { race: 'Barbarian', atk:6, rtbType:'missile', rtb:2, def:2, hp:10 },
     b: { race: 'Barbarian', atk:3, def:2, hp:10 },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0.5455, sdDmgToA: 0.732, dmgToB: 1.2978, sdDmgToB: 1.147 },
+    expected: { dmgToA: 0.544, sdDmgToA: 0.731, dmgToB: 1.293, sdDmgToB: 1.146 },
   },
   adjacentMissileImmunityMeleeMoM131: {
     desc: 'adjacentShotChosenMoM131 against a defender with Missiles Immunity: at distance 1 Battle_Unit_Attack makes it a melee exchange instead (131:0x9AE8E), and the defender strikes back',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:2, rtbType:'missile', rtb:6, def:2, hp:10 },
     b: { race: 'Barbarian', atk:6, def:2, hp:10, abilities: { missileImmunity: true } },
-    expected: { dmgToA: 1.2978, sdDmgToA: 1.147, dmgToB: 0.3318, sdDmgToB: 0.557 },
+    expected: { dmgToA: 1.293, sdDmgToA: 1.146, dmgToB: 0.331, sdDmgToB: 0.556 },
   },
   flierOutOfReachMoM131: {
     desc: 'A melee unit that does not fly clicks Griffins. BU_Can_Reach_Target (131:0x7645F) finds the defender flying and the attacker neither flying nor with a ranged type above 0, so the click handler makes no attack (131:0x6D30F) and neither side takes damage',
@@ -773,7 +773,7 @@ definePresets({
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:6, rtbType:'missile', rtb:2, def:2, hp:10 },
     bUnitName: 'Griffins',
-    expected: { dmgToA: 4.8196, sdDmgToA: 2.001, dmgToB: 0, sdDmgToB: 0.000 },
+    expected: { dmgToA: 4.801, sdDmgToA: 1.999, dmgToB: 0, sdDmgToB: 0.000 },
   },
   // C01.M.b. The modern cast half of `enchantment:invisibility`, stated through the enchantment
   // control alone (`enchantment_invisibility`), so the innate `invisible` field stays off and the
@@ -852,13 +852,13 @@ definePresets({
     desc: 'Invisible attacker: B counter gets −10% to hit penalty. A: 1×0.3=0.3; B counter: 5×0.2=1.0',
     a: { race: 'Barbarian', atk:1, def:0, hp:10, abilities: { invisibility: true } },
     b: { race: 'Barbarian', atk:5, def:0, hp:10 },
-    expected: { dmgToA: 1.000, sdDmgToA: 0.894, dmgToB: 0.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0.996, sdDmgToA: 0.893, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   invisibilityIllusionImmuneNoPenalty: {
     desc: 'Illusion Immune attacker ignores invisibility: full 30% hit, E[dmg] = 5×0.3 = 1.5',
     a: { race: 'Barbarian', atk:5, hp:10, abilities: { illusionImmunity: true } },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { invisibility: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.500, sdDmgToB: 1.025 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.494, sdDmgToB: 1.024 },
     vacuity: {
       'b.ability.invisibility':
         'Keep, and the absence is the rule under test: an attacker carrying Illusion Immunity satisfies aCanSeeB (combat_phases.js:276), so the ten-point melee penalty at combat_phases.js:280 is skipped and the attack stays at its base 30%. invisibilityMelee is the same card without the attacker\'s immunity and pins 1.000 against this 1.500.',
@@ -919,13 +919,13 @@ definePresets({
     desc: 'Holy Bonus Defense: 2 atk 100% hit vs base def 1 + HB 2 → effective 3 def at 30% block → 2 − E[min(blocks, 2)] = 1.127',
     a: { race: 'Barbarian', atk:2, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', def:1, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: false } } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.127, sdDmgToB: 0.737 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.130, sdDmgToB: 0.736 },
   },
   holyBonusRes: {
     desc: 'Holy Bonus Resistance: melee 1 (100% hit) vs def 0 + HB 2 at 30% block → 0.49; Poison 4 vs base res 5 + HB 2 → effective res 7, pFail 30% → 1.2; total 1.69',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: false } } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.690, sdDmgToB: 1.044 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.687, sdDmgToB: 1.043 },
   },
   holyBonusRangedMoM: {
     desc: 'Holy Bonus Ranged (MoM 1.31): HB does NOT boost ranged atk. rtb 1 + HB 2 → still 1 hit',
@@ -2068,19 +2068,19 @@ definePresets({
     },
   },
   regenerationDamageAtClickMoM131: {
-    desc: 'Damage Taken is the damage at the click (CLAUDE.md, *Rulings*). Trolls regenerate, but the unit enters the combat undamaged, so each preparation pass’s heal (`Battle_Unit_Heal(si, 1, 0)`, combat.c 131:0x6CB4D) finds nothing to heal, and `BU_ApplyDamage` applies the card’s 13 after the passes: it is what the Troll Spearmen hold when the attack lands, one figure standing, with 3 of its 4 hit points. Melee 5 at 100% against Defense 2 deals 3 to 5, capped at those 3 → 3.0; the one figure counterattacks with 3 dice at 30% → 0.9. Stating the 13 before the combat instead would leave the passes healing it to 11 and 5 hit points standing, for 4.4. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, uniform dice).',
+    desc: 'Damage Taken is the damage at the click (CLAUDE.md, *Rulings*). Trolls regenerate, but the unit enters the combat undamaged, so each preparation pass’s heal (`Battle_Unit_Heal(si, 1, 0)`, combat.c 131:0x6CB4D) finds nothing to heal, and `BU_ApplyDamage` applies the card’s 13 after the passes: it is what the Troll Spearmen hold when the attack lands, one figure standing, with 3 of its 4 hit points. Melee 5 at 100% against Defense 2 deals 3 to 5, capped at those 3 → 3.0; the one figure counterattacks with 3 dice at 30% → 0.9. Stating the 13 before the combat instead would leave the passes healing it to 11 and 5 hit points standing, for 4.4. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them).',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10 },
     bUnitName: 'Troll Spearmen',
     b: { dmg: 13 },
-    expected: { dmgToA: 0.900, sdDmgToA: 0.794, dmgToB: 3.000, sdDmgToB: 0.000, regDmgToB: 16.000, sdRegDmgToB: 0.000 },
+    expected: { dmgToA: 0.896, sdDmgToA: 0.793, dmgToB: 3.000, sdDmgToB: 0.000, regDmgToB: 16.000, sdRegDmgToB: 0.000 },
   },
   regenerationMaxHpMinusOneMoM131: {
-    desc: 'Damage Taken is the damage at the click: the unit enters the combat undamaged and takes the card’s damage after the combat-start passes (CLAUDE.md, *Rulings*). The Hydra (9 figures of 10) regenerates, so each preparation pass’s `Battle_Unit_Heal(si, 1, 0)` (combat.c 131:0x6CB4D) runs, finds nothing to heal, and `BU_ApplyDamage` (131:0x87389) then applies the 89: one figure standing with 1 hit point. Melee 3 at 100% against Defense 4 is all blocked with probability 4·0.3³·0.7 + 0.3⁴ = 0.0837, and otherwise kills that figure for its 1 → 0.9163; the one figure counterattacks with 6 dice at 40% → 2.4. Stating the 89 before the combat, with the passes healing down to it, would need 91, which loads no figure. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, uniform dice).',
+    desc: 'Damage Taken is the damage at the click: the unit enters the combat undamaged and takes the card’s damage after the combat-start passes (CLAUDE.md, *Rulings*). The Hydra (9 figures of 10) regenerates, so each preparation pass’s `Battle_Unit_Heal(si, 1, 0)` (combat.c 131:0x6CB4D) runs, finds nothing to heal, and `BU_ApplyDamage` (131:0x87389) then applies the 89: one figure standing with 1 hit point. Melee 3 at 100% against Defense 4 is all blocked with probability 4·0.3³·0.7 + 0.3⁴ = 0.0837, and otherwise kills that figure for its 1 → 0.9163; the one figure counterattacks with 6 dice at 40% → 2.4. Stating the 89 before the combat, with the passes healing down to it, would need 91, which loads no figure. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them).',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10 },
     bUnitName: 'Hydra',
     b: { dmg: 89 },
-    expected: { dmgToA: 2.400, sdDmgToA: 1.200, dmgToB: 0.916, sdDmgToB: 0.277, regDmgToB: 89.916, sdRegDmgToB: 0.277 },
+    expected: { dmgToA: 2.391, sdDmgToA: 1.199, dmgToB: 0.917, sdDmgToB: 0.276, regDmgToB: 89.917, sdRegDmgToB: 0.276 },
   },
 });

@@ -6,7 +6,7 @@ definePresets({
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:1, hp:10 },
     b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 9,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.700, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.697, sdDmgToB: 0.459 },
     vacuity: {
       'no-ablatable-feature':
         'Keep. The discriminator is rtbType, which candidates() does not enumerate. It is the missile arm of the gate in `distancePenalty` (combat_abilities.js); rangedMagicBasic differs only in rtbType and pins 1.000.',
@@ -17,7 +17,7 @@ definePresets({
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'boulder', rtb:1, hp:10 },
     b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 9,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.700, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.697, sdDmgToB: 0.459 },
     vacuity: {
       'no-ablatable-feature':
         'Keep. The discriminator is rtbType, which candidates() does not enumerate. It is the boulder arm of the gate in `distancePenalty` (combat_abilities.js); rangedMagicBasic differs only in rtbType and pins 1.000. longRangeBoulder also carries boulder, so this is not the only fixture that would catch the arm being dropped.',
@@ -46,14 +46,14 @@ definePresets({
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:1, hp:10, abilities: { longRange: true } },
     b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 9,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.300 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.898, sdDmgToB: 0.302 },
   },
   longRangeBoulder: {
     desc: 'Long Range Boulder: 100% base to hit, range 6 → penalty capped at −10% → 90% effective',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'boulder', rtb:1, hp:10, abilities: { longRange: true } },
     b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 6,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.300 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.898, sdDmgToB: 0.302 },
   },
   longRangeClose: {
     desc: 'Long Range at range 2: no penalty anyway, Long Range has no effect',
@@ -304,7 +304,7 @@ definePresets({
     desc: 'Level+Weapon Bonus: Champion+Adamantium (base 1atk/2def/1hp) matches defender with equivalent effective stats',
     a: { race: 'Barbarian', figs:8, atk:1, def:2, res:5, hp:1, level:'champion', weapon:'adamantium' },
     b: { race: 'Barbarian', figs:8, atk:6, toHitMod:40, def:6, res:10, hp:3 },
-    expected: { dmgToA: 17.375, sdDmgToA: 3.250, dmgToB: 17.375, sdDmgToB: 3.250 },
+    expected: { dmgToA: 17.328, sdDmgToA: 3.257, dmgToB: 17.328, sdDmgToB: 3.257 },
   },
 
   // --- Warlord experience bonuses (Ultra Elite / Champion differ from CoM2) ---
@@ -535,13 +535,13 @@ definePresets({
     desc: 'Poison Touch: 1 atk (100% hit vs 0 def) + Poison 4 vs Res 5 — 1 + 4 rolls × 50% fail = 3.0',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.992, sdDmgToB: 1.000 },
   },
   poisonPlusMelee: {
     desc: 'Poison + Melee: 1 atk 100% hit + Poison 2, vs 0 def Res 5 — 1.0 melee + 1.0 poison',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.707 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.996, sdDmgToB: 0.707 },
   },
   poisonImmunity: {
     desc: 'Poison Immunity: 1 atk (100% hit vs 0 def) + Poison 4 vs Poison Immune — the melee 1 only',
@@ -557,7 +557,7 @@ definePresets({
     desc: 'Magic Immunity does NOT block poison (poison is not a magical effect): melee 1 (100% hit vs 0 def) + 4 rolls × Res 5 (50% fail) = 1 + 2.0',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10, abilities: { magicImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.992, sdDmgToB: 1.000 },
     vacuity: {
       'b.ability.magicImmunity':
         'Keep, and the absence is the rule under test: poison is realm-less, so Magic Immunity does not reach it. poisonTouchBasic differs only in this ability and pins the same 3.0, which is the control; the poison half is live at delta 2.',
@@ -602,13 +602,13 @@ definePresets({
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:1, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10 },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.707 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.996, sdDmgToB: 0.707 },
   },
   poisonThrown: {
     desc: 'Poison + Thrown + Melee: 1 thrown + 1 melee (100% hit, 0 def) + Poison 2 × 2 phases vs Res 5 — 2 + 2 poison',
     a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:1, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 1.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.992, sdDmgToB: 1.000 },
   },
   chaosSpawnPoisonGazeMom: {
     desc: 'DOS roster Chaos Spawn keeps Poison 4 in the common attack flags, so its Multiple Gaze carries four realm-less saves. Weakness suppresses its 1.31 melee call; gaze immunities and Defense 50 leave the unavoidable Doom Gaze 4 plus 2.0 poison EV.',
@@ -617,7 +617,7 @@ definePresets({
     a: { abilities: { weakness: true } },
     b: { race: 'Barbarian', atk:0, figs:1, def:50, res:5, hp:100,
       abilities: { stoningImmunity: true, deathImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 1.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.992, sdDmgToB: 1.000 },
     vacuity: {
       'name-binds-nothing':
         'Keep. A tokenisation artefact: the key names the roster record, its Poison 4 and its Multiple Gaze, none of which candidates() reaches through aUnitName. All three features it does enumerate are live - weakness at delta 2, and each immunity at delta 84.6.',
@@ -627,7 +627,7 @@ definePresets({
     desc: 'Stoning Touch: 1 atk (100% hit vs 0 def) + Stoning -3 vs Res 5 — pFail 80% stones the 10 HP figure, otherwise the melee 1 → 0.8 × 10 + 0.2 × 1 = 8.2',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.200, sdDmgToB: 3.600, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.172, sdDmgToB: 3.621, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 7.969, sdIrrDmgToB: 4.023 },
   },
   stoningImmunity: {
     desc: 'Stoning Immunity: 1 atk (100% hit vs 0 def) + Stoning -3 vs Stoning Immune — the melee 1 only',
@@ -657,7 +657,7 @@ definePresets({
     desc: 'Stoning Multi-fig: 4 figs × 1 atk (100% hit vs 0 def) + Stoning -1 vs Res 5 (pFail 60%) on 4 figs of 5 hp → E[dmg] = 15.482 (WIZARDS.EXE, tools/mom131_attack_compare.js)',
     a: { race: 'Barbarian', figs:4, atk:1, toHitMod:70, hp:5, dosSpecial: { magnitude: 1, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:4, def:0, res:5, hp:5 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 15.482, sdDmgToB: 4.185, regDmgToB: 4.000, sdRegDmgToB: 0.000, irrDmgToB: 12.000, sdIrrDmgToB: 4.899 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 15.443, sdDmgToB: 4.197, regDmgToB: 4.000, sdRegDmgToB: 0.000, irrDmgToB: 11.953, sdIrrDmgToB: 4.904 },
     vacuity: {
       'name-binds-nothing':
         'Keep. A pure tokenisation artefact - containsRun looks for \'stoning touch\' and the key says \'stoning multi fig\'. The feature is live, and the discriminators the key does name, a.figs and b.figs, are outside candidates().',
@@ -668,7 +668,7 @@ definePresets({
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:2, toHitMod:30, hp:5, dosSpecial: { magnitude: 4, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { atk:1, def:1, res:0, hp:3, figs:2, unitType:'normal_life', abilities: { eternalNight: true } },
-    expected: { dmgToA: 0.600, sdDmgToA: 0.648, dmgToB: 3.948, sdDmgToB: 0.744, regDmgToB: 0.948, sdRegDmgToB: 0.744, irrDmgToB: 3.000, sdIrrDmgToB: 0.000 },
+    expected: { dmgToA: 0.598, sdDmgToA: 0.647, dmgToB: 3.945, sdDmgToB: 0.744, regDmgToB: 0.945, sdRegDmgToB: 0.744, irrDmgToB: 3.000, sdIrrDmgToB: 0.000 },
   },
   stoningTouchMeleeAtkZeroMoM: {
     desc: 'Touch riders at melee strength 0 (MoM 1.31): BU_ProcessAttack aborts the call before its '
@@ -703,25 +703,25 @@ definePresets({
     desc: 'Stoning Gaze: Gaze -3 + 1 ranged vs 1 fig Res 5, 10 hp — stoning 0.8×10 = 8.0 plus the physical 1 at 30% = 0.3, clipped at the 10 HP pool, = 8.06',
     a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.060, sdDmgToB: 3.885, regDmgToB: 0.300, sdRegDmgToB: 0.458, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.029, sdDmgToB: 3.908, regDmgToB: 0.299, sdRegDmgToB: 0.458, irrDmgToB: 7.969, sdIrrDmgToB: 4.023 },
   },
   stoningGazeMultiFig: {
     desc: 'Stoning Gaze Multi-fig: Gaze -1 + 1 ranged vs 4 figs Res 5, 5hp — stoning 4×0.6×5 = 12.0 plus the physical 0.3, clipped at the 20 HP pool, = 12.261',
     a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:4, res:5, hp:5 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.261, sdDmgToB: 4.855, regDmgToB: 0.300, sdRegDmgToB: 0.458, irrDmgToB: 12.000, sdIrrDmgToB: 4.899 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.214, sdDmgToB: 4.861, regDmgToB: 0.299, sdRegDmgToB: 0.458, irrDmgToB: 11.953, sdIrrDmgToB: 4.904 },
   },
   stoningGazeBilateral: {
     desc: 'Bilateral Gaze: both -3 + 1 ranged, Res 5 — A gaze 8.06; B gaze fires on B\'s 20% survival for 0.2×8.06 = 1.612',
     a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, res:5, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, res:5, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
-    expected: { dmgToA: 1.612, sdDmgToA: 3.662, dmgToB: 8.060, sdDmgToB: 3.885, regDmgToA: 0.060, sdRegDmgToA: 0.237, irrDmgToA: 1.600, sdIrrDmgToA: 3.666, regDmgToB: 0.300, sdRegDmgToB: 0.458, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
+    expected: { dmgToA: 1.631, sdDmgToA: 3.680, dmgToB: 8.029, sdDmgToB: 3.908, regDmgToA: 0.061, sdRegDmgToA: 0.239, irrDmgToA: 1.619, sdIrrDmgToA: 3.683, regDmgToB: 0.299, sdRegDmgToB: 0.458, irrDmgToB: 7.969, sdIrrDmgToB: 4.023 },
   },
   stoningGazeImmunity: {
     desc: 'Stoning Gaze vs Stoning Immunity — stoning blocked, but physical 1 ranged still hits (0.3)',
     a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10, abilities: { stoningImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
     vacuity: {
       'a.dosSpecial.magnitude':
         'Keep. Inert as a consequence of the assertion: Stoning Immunity removes the kill roll, leaving only the hidden physical gaze 0.300, which the gaze modifier does not size. The immunity is the live half - stoningGazeBasic differs only in that ability and pins 8.060.',
@@ -741,19 +741,19 @@ definePresets({
     desc: 'Death Gaze: Gaze -3 + 1 ranged vs 1 fig Res 5, 10 hp — death 8.0 + physical 0.06 = 8.06',
     a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.060, sdDmgToB: 3.885 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.029, sdDmgToB: 3.908 },
   },
   deathGazeMultiFig: {
     desc: 'Death Gaze Multi-fig: Gaze -1 + 1 ranged vs 4 figs Res 5, 5hp — death 12.0 + physical ~0.26',
     a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:4, res:5, hp:5 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.261, sdDmgToB: 4.855 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.214, sdDmgToB: 4.861 },
   },
   deathGazeDeathImmunity: {
     desc: 'Death Gaze vs Death Immunity — death blocked, but physical 1 ranged still hits (0.3)',
     a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10, abilities: { deathImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
     vacuity: {
       'a.dosSpecial.magnitude':
         'Keep. Inert as a consequence of the assertion: Death Immunity removes the kill roll, leaving only the hidden physical gaze 0.300, which the gaze modifier does not size. The immunity is live at delta 7.76.',
@@ -773,7 +773,7 @@ definePresets({
     desc: 'Stoning Immunity does NOT block Death Gaze — full effect (8.0 + 0.06)',
     a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10, abilities: { stoningImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.060, sdDmgToB: 3.885 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.029, sdDmgToB: 3.908 },
     vacuity: {
       'b.ability.stoningImmunity':
         'Keep, and the absence is the rule under test: the two kill loops take separate immunities, so Stoning Immunity does not reach a death gaze. deathGazeBasic differs only in this ability and pins the same 8.060, which is the control; the gaze half is live at delta 2.91.',
@@ -783,7 +783,7 @@ definePresets({
     desc: 'Death Gaze vs High Res: Death Gaze -3 vs Res 13 (effective 10) — kill blocked, physical 0.3 (unreduced)',
     a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:13, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: Res 13 against a -3 modifier leaves effective Res 10, so no kill roll can fail and only the hidden physical 0.300 remains.',
@@ -795,13 +795,13 @@ definePresets({
     desc: 'Chaos-Spawn-style combined gaze: type 104, strength 1, special value 3 vs Res 5, 10 hp — effective Res 2, so each kill roll fails 80% of the time. The two loops are independent and both charge the figure\'s full 10 hp, into different buckets (F225.1), so the phase-internal total is 1 + 10·S + 10·D with S,D ~ Bernoulli(0.8): 1 at p=0.04, 11 at p=0.32, 21 at p=0.64, expectation 1 + 8 + 8 = 17, split irreversible 8 / regular 9. Published clipped at the 10 HP pool: 0.04×1 + 0.96×10 = 9.640. NOT a guard on the double charge — the clip absorbs it, and a one-charge-per-figure model publishes the same 9.640. combinedStoningDeathGazeUnclipped below is the fixture that pins it.',
     a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.640, sdDmgToB: 1.764, regDmgToB: 9.000, sdRegDmgToB: 4.000, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.629, sdDmgToB: 1.790, regDmgToB: 8.969, sdRegDmgToB: 4.023, irrDmgToB: 7.969, sdIrrDmgToB: 4.023 },
   },
   combinedStoningDeathGazeUnclipped: {
     desc: 'The guard on the double charge (F225.2): the same combined type-104 gaze as combinedStoningDeathGaze, moved to a pool the clip cannot hide it in. Special value 3 vs Res 12 leaves effective Res 9, so each loop fails 10% per defending figure, and 8 figures × 10 hp is an 80 HP pool. Both loops run 0..Cur_Figures−1 over the same unreduced 8, so S,D ~ Binomial(8, 0.1) independently: the stoning loop charges 10·S into irreversible (mean 8) and the death loop 10·D into regular, alongside the doom 1 (mean 9). Total 1 + 10·(S+D) with S+D ~ Binomial(16, 0.1) = 1 + 16 = 17.000; only 6.1e-5 of the mass reaches the 80 pool, costing 0.000125. One charge per figure — 1−0.9² = 0.19 per figure, 8 × 0.19 × 10 + 1 — would publish 16.20.',
     a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:8, res:12, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 17.000, sdDmgToB: 11.999, regDmgToB: 9.000, sdRegDmgToB: 8.485, irrDmgToB: 8.000, sdIrrDmgToB: 8.485 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 16.937, sdDmgToB: 11.978, regDmgToB: 8.969, sdRegDmgToB: 8.471, irrDmgToB: 7.969, sdIrrDmgToB: 8.471 },
   },
   hiddenGazePerAttackerFigure: {
     desc: 'The hidden gaze component is rolled once per ATTACKING figure (it sits inside BU_ProcessAttack\'s per-figure loop): 4 figs × 3 str × 100% hit vs Defense 0 = 12. Would be 3 if it fired only once.',
@@ -938,7 +938,7 @@ definePresets({
     desc: 'Chaos Spawn gaze suite: type 104 with strength 4 and special value 4 — doom exact 4; effective Res 8, so stoning and death each fail 20% per defending figure. The two loops are sequential and mutually blind, both bounded by the same unreduced 4 figures, so a figure failing both is charged twice (F225.1): S,D ~ Binomial(4, 0.2) independently, 5·S into irreversible (mean 4) and 4 + 5·D into regular (mean 8). Total 4 + 5·N with N = S + D ~ Binomial(8, 0.2): 4 at 0.16777, 9 at 0.33554, 14 at 0.29360, 19 at 0.14680, and 0.05628 of the mass at 24 or more, published clipped at the 20 HP pool. E = 11.716.',
     a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:4, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:4, res:12, hp:5 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.716, sdDmgToB: 5.064, regDmgToB: 8.000, sdRegDmgToB: 4.000, irrDmgToB: 4.000, sdIrrDmgToB: 4.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 11.689, sdDmgToB: 5.062, regDmgToB: 7.984, sdRegDmgToB: 3.994, irrDmgToB: 3.984, sdIrrDmgToB: 3.994 },
   },
   // The doom damage's figure bound is the sharpest MoM/CoM2 divergence in the gaze block, so the
   // three presets below are one paired set: the DOS builds assign `hits = attack_strength` inside
@@ -978,7 +978,7 @@ definePresets({
     desc: 'Life Steal: 1 atk (100% hit vs 0 def) + Life Steal -3 vs Res 5 — effective res 2, 1 + sum(1..8)/10 = 1 + 3.6 = 4.6',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.600, sdDmgToB: 2.728, bonusHpToA: 3.600, sdBonusHpToA: 2.728, healToA: 3.600, sdHealToA: 2.728, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 3.600, sdUndDmgToB: 2.728 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.586, sdDmgToB: 2.732, bonusHpToA: 3.586, sdBonusHpToA: 2.732, healToA: 3.586, sdHealToA: 2.732, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 3.586, sdUndDmgToB: 2.732 },
   },
   lifeStealDeathImmune: {
     desc: 'Life Steal vs Death Immunity: 1 atk (100% hit vs 0 def) + Life Steal -3 vs Death Immune — the melee 1 only',
@@ -1022,34 +1022,34 @@ definePresets({
     desc: 'Life Steal -3 vs Res 0: 1 atk (100% hit vs 0 def) + effective res -3, so every roll drains 4..13 equally; E[dmg] = 1 + 8.5 = 9.5',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:0, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.500, sdDmgToB: 2.872, bonusHpToA: 8.500, sdBonusHpToA: 2.872, healToA: 8.500, sdHealToA: 2.872, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 8.500, sdUndDmgToB: 2.872 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.484, sdDmgToB: 2.878, bonusHpToA: 8.484, sdBonusHpToA: 2.878, healToA: 8.484, sdHealToA: 2.878, regDmgToB: 1.000, sdRegDmgToB: 0.000, undDmgToB: 8.484, sdUndDmgToB: 2.878 },
   },
   lifeStealFirstStrikeExtraHitsMoM131: {
-    desc: 'The heal reaches the counterattack. A’s First Strike melee (`BU_AttackTarget`, combat.c 131:0x9972A) drains each of its two figures’ margin over B’s Death resistance 2 at −3, 2..11 per roll, and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on the undamaged record as Extra Hits, i/2 per heal rounded down, which the rebuild adds to A’s hits. When B survives, its counter (131:0x99823) kills an A figure with Death Touch (A’s Resistance 0 at −4 always fails) worth A’s hits as the heals left them, 5 plus the Extra Hits: 7..10 against A’s 10. Read at the click’s 5 hits instead, it would be 0.927. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, uniform dice): the totals, the damage kinds and Extra Hits of the records it leaves, and the healing as the hit points A’s record gained.',
+    desc: 'The heal reaches the counterattack. A’s First Strike melee (`BU_AttackTarget`, combat.c 131:0x9972A) drains each of its two figures’ margin over B’s Death resistance 2 at −3, 2..11 per roll, and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on the undamaged record as Extra Hits, i/2 per heal rounded down, which the rebuild adds to A’s hits. When B survives, its counter (131:0x99823) kills an A figure with Death Touch (A’s Resistance 0 at −4 always fails) worth A’s hits as the heals left them, 5 plus the Extra Hits: 7..10 against A’s 10. Read at the click’s 5 hits instead, it would be 0.927. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them): the totals, the damage kinds and Extra Hits of the records it leaves, and the healing as the hit points A’s record gained.',
     version: V_MOM_131,
     a: { race: 'Barbarian', figs:2, atk:1, hp:5, res:0, abilities: { firstStrike: true }, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk:1, def:0, res:2, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
-    expected: { dmgToA: 1.468, sdDmgToA: 3.210, dmgToB: 9.561, sdDmgToB: 1.120, bonusHpToA: 6.000, sdBonusHpToA: 2.000, healToA: 12.000, sdHealToA: 4.000, regDmgToB: 0.600, sdRegDmgToB: 0.648, undDmgToB: 13.000, sdUndDmgToB: 4.062 },
+    expected: { dmgToA: 1.489, sdDmgToA: 3.226, dmgToB: 9.552, sdDmgToB: 1.131, bonusHpToA: 5.984, sdBonusHpToA: 2.004, healToA: 11.969, sdHealToA: 4.008, regDmgToB: 0.598, sdRegDmgToB: 0.647, undDmgToB: 12.969, sdUndDmgToB: 4.070 },
   },
   lifeStealCounterExtraHitsMoM131: {
-    desc: 'The defender’s heal reaches the attacker’s melee. MoM 1.31 makes B’s counter (`BU_AttackTarget`, combat.c 131:0x99823) before A’s melee (131:0x99939). The counter’s three figures drain from A (Resistance 5 at −3, 1..8 per roll) and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on B’s undamaged record as Extra Hits, i/3 per heal rounded down. A’s melee then kills a B figure with Death Touch (B’s Resistance 0 at −4 always fails) worth B’s hits as the heals left them, 5 plus the Extra Hits. Read at the click’s 5 hits instead, it would be 5.3. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, uniform dice): the totals, the damage kinds and Extra Hits of the records it leaves, and the healing as the hit points B’s record gained.',
+    desc: 'The defender’s heal reaches the attacker’s melee. MoM 1.31 makes B’s counter (`BU_AttackTarget`, combat.c 131:0x99823) before A’s melee (131:0x99939). The counter’s three figures drain from A (Resistance 5 at −3, 1..8 per roll) and `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) banks each on B’s undamaged record as Extra Hits, i/3 per heal rounded down. A’s melee then kills a B figure with Death Touch (B’s Resistance 0 at −4 always fails) worth B’s hits as the heals left them, 5 plus the Extra Hits. Read at the click’s 5 hits instead, it would be 5.3. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them): the totals, the damage kinds and Extra Hits of the records it leaves, and the healing as the hit points B’s record gained.',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:1, res:5, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:3, atk:1, def:0, res:0, hp:5, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
-    expected: { dmgToA: 8.805, sdDmgToA: 2.127, dmgToB: 8.000, sdDmgToB: 1.510, regDmgToA: 0.900, sdRegDmgToA: 0.794, undDmgToA: 10.800, sdUndDmgToA: 4.724, bonusHpToB: 2.700, sdBonusHpToB: 1.439, healToB: 8.100, sdHealToB: 4.316 },
+    expected: { dmgToA: 8.786, sdDmgToA: 2.145, dmgToB: 7.988, sdDmgToB: 1.510, regDmgToA: 0.896, sdRegDmgToA: 0.793, undDmgToA: 10.758, sdUndDmgToA: 4.731, bonusHpToB: 2.689, sdBonusHpToB: 1.439, healToB: 8.068, sdHealToB: 4.318 },
   },
   lifeStealRestoresFigureMoM131: {
-    desc: 'A heal that restores a figure. A holds Damage Taken 5 at the click: two of its three 4-hit figures standing, the front one down 1. Its First Strike melee drains 1..6 per roll (B’s Resistance 6 at −2), and `Battle_Unit_Heal(attacker, i, 1)` (combat.c 131:0x9A196) heals A’s record: the regular damage first, then, as the front figure’s damage goes below zero, the dead figure comes back (131:0x7FE00) and what is left over is banked as Extra Hits. B’s counter (131:0x99823) kills an A figure with Death Touch worth A’s hits as the heals left them. Read at the click’s record instead, A would take 3.599. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, uniform dice): the totals, the damage kinds and Extra Hits of the records it leaves, and the healing as the hit points A’s record gained.',
+    desc: 'A heal that restores a figure. A holds Damage Taken 5 at the click: two of its three 4-hit figures standing, the front one down 1. Its First Strike melee drains 1..6 per roll (B’s Resistance 6 at −2), and `Battle_Unit_Heal(attacker, i, 1)` (combat.c 131:0x9A196) heals A’s record: the regular damage first, then, as the front figure’s damage goes below zero, the dead figure comes back (131:0x7FE00) and what is left over is banked as Extra Hits. B’s counter (131:0x99823) kills an A figure with Death Touch worth A’s hits as the heals left them. Read at the click’s record instead, A would take 3.599. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them): the totals, the damage kinds and Extra Hits of the records it leaves, and the healing as the hit points A’s record gained.',
     version: V_MOM_131,
     a: { race: 'Barbarian', figs:3, atk:1, hp:4, res:2, dmg:5, abilities: { firstStrike: true }, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk:1, def:1, res:6, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
-    expected: { dmgToA: 3.790, sdDmgToA: 1.746, dmgToB: 4.553, sdDmgToB: 2.977, regDmgToA: 5.490, sdRegDmgToA: 2.770, bonusHpToA: 0.310, sdBonusHpToA: 0.523, healToA: 4.230, sdHealToA: 2.745, regDmgToB: 0.420, sdRegDmgToB: 0.576, undDmgToB: 4.200, sdUndDmgToB: 3.063 },
+    expected: { dmgToA: 3.785, sdDmgToA: 1.747, dmgToB: 4.536, sdDmgToB: 2.977, regDmgToA: 5.495, sdRegDmgToA: 2.772, bonusHpToA: 0.308, sdBonusHpToA: 0.522, healToA: 4.215, sdHealToA: 2.747, regDmgToB: 0.419, sdRegDmgToB: 0.576, undDmgToB: 4.184, sdUndDmgToB: 3.062 },
   },
   deathTouchBasic: {
     desc: 'Death Touch: 1 atk (100% hit vs 0 def) + Death Touch -3 vs Res 5 — pFail 80% kills the 10 HP figure, otherwise the melee 1 → 0.8 × 10 + 0.2 × 1 = 8.2',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.200, sdDmgToB: 3.600 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.172, sdDmgToB: 3.621 },
   },
   deathTouchDeathImmune: {
     desc: 'Death Touch vs Death Immunity: 1 atk (100% hit vs 0 def) + Death Touch -3 vs Death Immune — the melee 1 only',
@@ -1087,7 +1087,7 @@ definePresets({
     desc: 'Stoning Immunity does NOT block Death Touch — full effect: 0.8 × 10 + 0.2 × the melee 1 = 8.2',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10, abilities: { stoningImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.200, sdDmgToB: 3.600 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.172, sdDmgToB: 3.621 },
     vacuity: {
       'b.ability.stoningImmunity':
         'Keep, and the absence is the rule under test: the petrify and death kill loops take separate immunities, so Stoning Immunity does not reach Death Touch. deathTouchBasic differs only in this ability and pins the same 8.2, which is the control; the touch half is live at delta 7.2.',
@@ -1097,7 +1097,7 @@ definePresets({
     desc: 'Death Touch Multi-fig: 4 figs × 1 atk (100% hit vs 0 def) + Death Touch -1 vs Res 5 (pFail 60%) on 4 figs of 5 hp → E[dmg] = 15.482 (WIZARDS.EXE, tools/mom131_attack_compare.js)',
     a: { race: 'Barbarian', figs:4, atk:1, toHitMod:70, hp:5, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:4, def:0, res:5, hp:5 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 15.482, sdDmgToB: 4.185 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 15.443, sdDmgToB: 4.197 },
   },
   deathTouchRighteousness: {
     desc: 'Death Touch vs Righteousness (+30 res): Death Touch -3 vs Res 5 → effective 32 — immune, the melee 1 (100% hit vs 0 def) only',
@@ -1222,7 +1222,7 @@ definePresets({
     a: { atk: 4, def: 0, hp: 10, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { haste: true } },
     b: { race: 'Barbarian', def: 0, hp: 20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 1.296 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.391, sdDmgToB: 1.295 },
   },
   hasteCastAdmittedRangedMoM160: {
     desc: 'C10.a.D. The same cast on a second build and a second consumer channel. It does NOT witness the slot allocation - both builds use the one BUE_HASTE bit, so no fixture could, and the single-slot claim is unitcalc.c:107-118\'s. What it pins is that CP 1.60 takes the cast route, through a consumer the melee fixture never reaches: the ranged repeat at 160:0x9935C (combat.c:3743). Three missile dice at the ordinary 30%, fired twice: 6 dice, E = 1.800, sd = sqrt(6*0.3*0.7) = 1.122. Losing the bit leaves one volley, E = 0.900 at sd 0.794. CoM 1 is the third build the handler covers, and hasteCustomCastCoM1 below is its fixture.',
@@ -1299,7 +1299,7 @@ definePresets({
     a: { race: 'Barbarian', toHitMod:20, rtbType:'magic_c', rtb:4, hp:10, abilities: { caster: true } },
     b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 3,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.992, sdDmgToB: 1.000 },
   },
   hasteMagicRangedHeroNoRepeatMoM131: {
     desc: 'MoM 1.31: a hero\'s mana-pool magical ranged attack is not repeated by Haste (1.31\'s repeat gate recognises only the Caster 20/40 unit flags, so the hero falls to the ammunition branch and has none) → 1.0 damage',
@@ -1335,7 +1335,7 @@ definePresets({
     desc: 'Haste does NOT double gaze: expected damage matches stoningGazeBasic (8.06)',
     a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, abilities: { haste: true }, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.060, sdDmgToB: 3.885, regDmgToB: 0.300, sdRegDmgToB: 0.458, irrDmgToB: 8.000, sdIrrDmgToB: 4.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.029, sdDmgToB: 3.908, regDmgToB: 0.299, sdRegDmgToB: 0.458, irrDmgToB: 7.969, sdIrrDmgToB: 4.023 },
     vacuity: {
       'a.ability.haste':
         'Keep, and the absence is the rule under test: Haste does not repeat a gaze, so the result equals stoningGazeBasic\'s 8.060 with or without it. The gaze half is live, which shows the fixture is otherwise wired up.',
@@ -1384,7 +1384,7 @@ definePresets({
     a: { race: 'Barbarian', atk:1, rtbType:'thrown', rtb:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { cityPosition: 'wall', race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { haste:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     wallOfFire: true,
-    expected: { dmgToA: 6.900, sdDmgToA: 3.243, dmgToB: 8.100, sdDmgToB: 3.250 },
+    expected: { dmgToA: 6.891, sdDmgToA: 3.238, dmgToB: 8.091, sdDmgToB: 3.244 },
   },
   hasteComplexThrownDefenderGaze160: {
     desc: 'Haste FS+Thrown vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM 1.60)',
@@ -1400,7 +1400,7 @@ definePresets({
     a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { cityPosition: 'wall', race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     wallOfFire: true,
-    expected: { dmgToA: 6.900, sdDmgToA: 3.243, dmgToB: 5.400, sdDmgToB: 3.077 },
+    expected: { dmgToA: 6.891, sdDmgToA: 3.238, dmgToB: 5.397, sdDmgToB: 3.072 },
   },
   hasteComplexBilateralGaze160: {
     desc: 'Haste FS+Gaze vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM 1.60)',
@@ -1415,14 +1415,14 @@ definePresets({
     a: { figs:1, atk:4, def:2, res:5, hp:10, unitType:'fantastic_chaos' },
     b: { race: 'Barbarian', figs:1, def:0, res:0, hp:10 },
     nodeAura: 'chaos',
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.793, sdDmgToB: 1.121 },
   },
   nodeAuraNonFantastic: {
     desc: 'Node Aura reaches a non-Fantastic unit of the node realm: the block gates on race alone. MoM 1.31 unitcalc.c:3336-3344 tests bu->race == rt_Chaos with no Fantastic term (131:0x8FF42), and CoM2 Units.RecalculateUnits.pas $005A25F0 dispatches on race 16/17 and IsChaosUnit alike. Chaos-race non-Fantastic 4atk/2def in a Chaos node -> 6 atk, 30% hit -> 1.800',
     a: { figs:1, atk:4, def:2, res:5, hp:10, identity: { baseFantastic:false, baseRace:'Chaos' } },
     b: { race: 'Barbarian', figs:1, def:0, res:0, hp:10 },
     nodeAura: 'chaos',
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.793, sdDmgToB: 1.121 },
   },
   nodeAuraNonFantasticNatureCoM2: {
     desc: 'Node Aura reaches a non-Fantastic unit in CoM 2: the Nature arm is a plain race test. Units.RecalculateUnits.pas $005A25F0 dispatches `1: if U.race = 16`, with no Fantastic term. Nature-race non-Fantastic 4 atk in a Nature node -> 6 atk, 30% hit -> 1.800',
@@ -1437,7 +1437,7 @@ definePresets({
     a: { figs:1, atk:4, def:2, res:5, hp:10, unitType:'fantastic_chaos' },
     b: { race: 'Barbarian', figs:1, def:0, res:0, hp:10 },
     nodeAura: 'nature',
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.200, sdDmgToB: 0.917 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.195, sdDmgToB: 0.915 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: the assertion is that no bonus is granted, and every ablation available also grants no bonus - dropping the realm makes the unit non-Fantastic, dropping the aura makes the node neutral.',
@@ -1539,7 +1539,7 @@ definePresets({
     chaosSurgeHeld: true,
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { def:0, res:5, hp:10, unitType:'fantastic_chaos' },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.992, sdDmgToB: 1.000 },
     vacuity: {
       'combat.chaosSurgeHeld':
         'Keep, and the absence is the rule under test: MoM\'s surge has no resistance arm, so the poison saves are unchanged. chaosSurgeResistanceCoM2 is the same shape in CoM2, where the +2 Resistance exists, and pins 1.600 against the 2.0 of poison in this 3.000. The poison half is live at delta 2.',
@@ -1640,7 +1640,7 @@ definePresets({
     a: { figs:1, atk:4, def:3, res:5, hp:10, unitType:'fantastic_death' },
     b: { figs:1, atk:4, def:3, res:5, hp:10, unitType:'fantastic_life' },
     darkness: true,
-    expected: { dmgToA: 0.323, sdDmgToA: 0.609, dmgToB: 1.033, sdDmgToB: 1.024 },
+    expected: { dmgToA: 0.323, sdDmgToA: 0.608, dmgToB: 1.030, sdDmgToB: 1.023 },
   },
   darknessDeathArmReachesChaosChannelsUndeadNoHealCoM2: {
     desc: 'Darkness (CoM2) still pays a Chaos-Channelled Undead unit that Raise Dead re-tagged No Heal. The Death arm gates on `IsDeathUnit(i)` at $005A45EF, and the helper is `(race = RCDeath) or (ChaosChannel(u) and EncUndead)` at $0059504C, so the Death realm the Undead normalization ($0059FBD0) wrote and the No Heal conversion ($005A0420) then overwrote with No Heal is recovered by the second arm. One Darkness copy is +1 melee: atk 1 -> 2, 100% To Hit against Defense 0 -> 2.000. Reading the scalar realm alone sees No Heal, the arm pays nothing, and the card deals 1.000.',
@@ -1671,7 +1671,7 @@ definePresets({
     a: { figs:1, atk:4, def:3, res:5, hp:10, unitType:'fantastic_death' },
     b: { figs:1, atk:4, def:3, res:5, hp:10, unitType:'fantastic_life' },
     trueLight: true,
-    expected: { dmgToA: 1.033, sdDmgToA: 1.024, dmgToB: 0.323, sdDmgToB: 0.609 },
+    expected: { dmgToA: 1.030, sdDmgToA: 1.023, dmgToB: 0.323, sdDmgToB: 0.608 },
   },
   trueLightDeathVsLifeWarlord: {
     desc: 'True Light (Warlord): re-enabled in Warlord. Death atk6→5/def2→1, Life atk6→7/def2→3, 100% hit/block: A=7-1=6, B=5-3=2',
@@ -1747,7 +1747,7 @@ definePresets({
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { eternalNight: true}, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.992, sdDmgToB: 1.000 },
     vacuity: {
       'a.ability.eternalNight':
         'Keep, and the absence is the rule under test: MoM\'s Eternal Night carries no enemy-only Resistance penalty, so the poison saves are unchanged at 2.0 beside the melee 1. The poison half is live at delta 2.',
@@ -1931,26 +1931,26 @@ definePresets({
     desc: 'Armor Piercing Melee: 2 atk 100% hit vs def 3 — AP halves and rounds down def to 1, one die at 30% block → 2 − 0.3 = 1.7',
     a: { race: 'Barbarian', atk:2, toHitMod:70, hp:10, abilities: { armorPiercing: true } },
     b: { race: 'Barbarian', def:3, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.700, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.701, sdDmgToB: 0.458 },
   },
   armorPiercingRanged: {
     desc: 'Armor Piercing Ranged: missile rtb 2 100% hit vs def 3 — AP halves and rounds down def to 1, one die at 30% block → 1.7',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:2, hp:10, abilities: { armorPiercing: true } },
     b: { race: 'Barbarian', def:3, hp:10 },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.700, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.701, sdDmgToB: 0.458 },
   },
   armorPiercingThrown: {
     desc: 'Armor Piercing Thrown: thrown 2 + melee 1 (100% hit) vs def 2 — AP halves to 1 (30% block): thrown 2 − 0.3 + melee 1 − 0.3 = 2.4',
     a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:2, hp:10, abilities: { armorPiercing: true } },
     b: { race: 'Barbarian', atk:0, def:2, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 0.648 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.402, sdDmgToB: 0.647 },
   },
   armorPiercingLightningNoDoubleHalve: {
     desc: 'AP + Lightning Breath: def 2 halved once (not twice) to 1 at 30% block. Breath 2 − 0.3 + melee 1 − 0.3 = 2.4 (3.0 if halved twice)',
     a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'lightning', rtb:2, hp:10, abilities: { armorPiercing: true } },
     b: { race: 'Barbarian', atk:0, def:2, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 0.648 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.402, sdDmgToB: 0.647 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: the claim is that the second source of Armor Piercing adds nothing, so removing it leaves the number where it was.',
@@ -1962,6 +1962,6 @@ definePresets({
     desc: 'Defender Armor Piercing: A 1 atk vs B def 1 at 30% block → 0.7; B 2 atk counter halves A def 2→1 → 2 − 0.3 = 1.7',
     a: { race: 'Barbarian', atk:1, toHitMod:70, def:2, hp:10 },
     b: { race: 'Barbarian', atk:2, toHitMod:70, def:1, hp:10, abilities: { armorPiercing: true } },
-    expected: { dmgToA: 1.700, sdDmgToA: 0.458, dmgToB: 0.700, sdDmgToB: 0.458 },
+    expected: { dmgToA: 1.701, sdDmgToA: 0.458, dmgToB: 0.701, sdDmgToB: 0.458 },
   },
 });

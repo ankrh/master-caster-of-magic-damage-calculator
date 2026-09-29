@@ -11,28 +11,24 @@
 // resistance roll with its rider, save modifier, realm and the target's effective resistance.
 // What the helpers below add is only the distribution of each roll.
 
+// Each die is a d10 weighed as 1.31's `Random` weighs it (`mom131RandomFaceChance`, `engine.js`).
+//
 // `CMB_AttackRoll` counts a die of at least `8 - to_hit`, and a 10 always (`combat.c`
 // 131:0x98F84, 0x98F8A). The chance one d10 hits.
 function dosHitChance(to_hit) {
-  let faces = 0;
-  for (let die = 1; die <= 10; die++) if (die >= 8 - to_hit || die === 10) faces++;
-  return faces / 10;
+  return mom131RandomChance(10, die => die >= 8 - to_hit || die === 10);
 }
 
 // `CMB_DefenseRoll` counts a die of at least `8 - to_block` (`combat.c` 131:0x98FB5..0x98FBA).
 function dosBlockChance(to_block) {
-  let faces = 0;
-  for (let die = 1; die <= 10; die++) if (die >= 8 - to_block) faces++;
-  return faces / 10;
+  return mom131RandomChance(10, die => die >= 8 - to_block);
 }
 
 // `Combat_Resistance_Check` fails a d10 above the effective resistance plus the modifier
 // (`combat.c` 131:0x98FE8, 0x98FFB). The chance one roll fails.
 function dosResistanceFailChance(roll) {
   const threshold = roll.resistance + roll.save_modifier;
-  let faces = 0;
-  for (let die = 1; die <= 10; die++) if (die > threshold) faces++;
-  return faces / 10;
+  return mom131RandomChance(10, die => die > threshold);
 }
 
 // The damage one `Apply_Battle_Unit_Damage_From_Spell` call books (`dos_attack.js`), on the
@@ -1445,8 +1441,8 @@ function dosClickContext(a, b, isRanged, wantChains) {
     aInvulnBonus: callsOnA && callsOnA.invulnerability ? 2 : 0,
     bInvulnBonus: callsOnB && callsOnB.invulnerability ? 2 : 0,
     // 1.31's Blur loop removes a hit on `Random(10) == 10` (131:0x9A28D..0x9A29C).
-    aBlurChance: callsOnA && callsOnA.blur ? 0.1 : 0,
-    bBlurChance: callsOnB && callsOnB.blur ? 0.1 : 0,
+    aBlurChance: callsOnA && callsOnA.blur ? mom131RandomFaceChance(10, 10) : 0,
+    bBlurChance: callsOnB && callsOnB.blur ? mom131RandomFaceChance(10, 10) : 0,
     bToBlockVsAMelee: block(aMelee),
     bToBlockVsAShared: block(aShared),
     aToBlockVsBMelee: block(bMelee),

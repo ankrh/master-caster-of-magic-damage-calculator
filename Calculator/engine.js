@@ -10,6 +10,28 @@ function binomCoeff(n, k) {
   return result;
 }
 
+// --- MoM 1.31 dice ---
+// Every die of the 1.31 attack is `Random(faces)` (131 file 0xFFA8..0x10037). It shifts nine bits
+// out of its 32-bit LFSR at DS:0x7846 into a word (0xFFCF..0x10009) and returns that word mod
+// faces, plus 1 (0x10022..0x10029). The word is taken uniform over 0..511, so a face's chance is
+// the number of words of its residue over 512, and a die whose face count does not divide 512
+// favours its low faces: a d10's 1 and 2 are 52/512 each, its other faces 51/512.
+const MOM131_RANDOM_WORDS = 512;
+
+function mom131RandomFaceChance(face, faces) {
+  if (!Number.isInteger(faces) || faces < 1 || !Number.isInteger(face) || face < 1 || face > faces) {
+    throw new Error(`mom131RandomFaceChance: ${face} is not a face of Random(${faces}).`);
+  }
+  return (Math.floor((MOM131_RANDOM_WORDS - face) / faces) + 1) / MOM131_RANDOM_WORDS;
+}
+
+// The chance one `Random(faces)` draw shows a face `test` accepts.
+function mom131RandomChance(faces, test) {
+  let chance = 0;
+  for (let face = 1; face <= faces; face++) if (test(face)) chance += mom131RandomFaceChance(face, faces);
+  return chance;
+}
+
 function binomialPMF(n, p) {
   const pmf = new Array(n + 1);
   for (let k = 0; k <= n; k++)
@@ -650,8 +672,9 @@ function dosLifeStealHealTransition(inputState, requestedAmount) {
 }
 
 // Life Steal's heal, one `Battle_Unit_Heal` call per attacking figure's roll, over the roll's
-// ten faces. A MoM 1.31 cell heals through the port (`mom131CellLifeStealHeal`); CP 1.60 and
-// CoM 1 through the transcription above.
+// ten faces. A MoM 1.31 cell heals through the port (`mom131CellLifeStealHeal`) and weighs each
+// face as 1.31's `Random` does (`mom131RandomFaceChance`); CP 1.60 and CoM 1 heal through the
+// transcription above, their faces uniform.
 function calcDosLifeStealHealOutcomes(numFigs, defRes, modifier, inputState) {
   let paths = new Map();
   const mom131 = isMoM131CellState(inputState);
@@ -669,7 +692,7 @@ function calcDosLifeStealHealOutcomes(numFigs, defRes, modifier, inputState) {
         const raw = Math.max(0, roll - effRes);
         const healed = heal(path.state, raw);
         const value = {
-          probability: path.probability / 10,
+          probability: path.probability * (mom131 ? mom131RandomFaceChance(roll, 10) : 1 / 10),
           state: healed.state,
           rawDrain: path.rawDrain + raw,
           healedDamage: path.healedDamage + healed.healedDamage,

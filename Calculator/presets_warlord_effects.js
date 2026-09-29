@@ -1587,13 +1587,13 @@ definePresets({
     desc: 'Black Channels +1 def: 4 atk 100% hit vs def 0+1=1 (30% block) → E[dmg]=3.7',
     a: { race: 'Barbarian', atk:4, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', hp:10, abilities: { blackChannels: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.700, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.701, sdDmgToB: 0.458 },
   },
   blackChannelsResBonus: {
     desc: 'Black Channels +1 res: melee 1 (100% hit) vs def 0+1 (30% block) + Stoning -1 vs res 5+1=6 (effective 5, pFail 0.5) on hp 10+1=11 → 0.5 × 11 + 0.5 × 0.7 = 5.85',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10, abilities: { blackChannels: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.850, sdDmgToB: 5.160, regDmgToB: 0.700, sdRegDmgToB: 0.458, irrDmgToB: 5.500, sdIrrDmgToB: 5.500 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.830, sdDmgToB: 5.160, regDmgToB: 0.701, sdRegDmgToB: 0.458, irrDmgToB: 5.479, sdIrrDmgToB: 5.500 },
   },
   blackChannelsHpBonus: {
     desc: 'Black Channels +1 HP: 1-fig unit hp=1+1=2; 3 atk 100% hit 0 def → damage capped at remHP=2',
@@ -1605,7 +1605,7 @@ definePresets({
     desc: 'Black Channels grants Poison Immunity: poison 4 does nothing; melee 1 (100% hit) vs def 0+1 at 30% block → 0.7',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10, abilities: { blackChannels: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.700, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.701, sdDmgToB: 0.458 },
     vacuity: {
       'a.dosSpecial.poison':
         'Keep, and the absence is the rule under test. Black Channels grants the MoM defender Poison Immunity (131:0x8F4BE, the `UE_BLACK_CHANNELS` block of `Reference docs/DOS reconstructed/unitcalc.c`), and `poisonFailProb` returns 0 on that flag before the resistance is read at all (combat_special_attacks.js), so the Poison Touch 4 the fixture arms makes no roll for the ablation to remove; the melee 1 meets the defender\'s Defense 1 at 30% To Block. b.ability.blackChannels is the live half, which the sweep measures.',
@@ -1615,13 +1615,13 @@ definePresets({
     desc: 'Black Channels grants Death Immunity: Cause Fear does not affect BC unit → 3 atk land (minus BC +1 def at 30% block → E[dmg]=2.7)',
     a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10, abilities: { fear: true } },
     b: { race: 'Barbarian', res:0, hp:10, abilities: { blackChannels: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.700, sdDmgToB: 0.458 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.701, sdDmgToB: 0.458 },
   },
   blackChannelsFantasticDeath: {
     desc: 'Black Channels → fantastic_death: triggers opponent Bless (+3 def vs death) → melee 1+2 = 3 (100% hit) vs def 3 at 30% block → 2.1',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { blackChannels: true } },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { bless: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.100, sdDmgToB: 0.794 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.104, sdDmgToB: 0.793 },
   },
   blackChannelsThrownBonus: {
     desc: 'Black Channels +1 thrown: atk 1+2=3, thrown 1+1=2, 100% hit vs 0 def → E[dmg]=5.0 (thrown+melee)',
@@ -1634,6 +1634,6 @@ definePresets({
     a: { race: 'Barbarian', atk:1, hp:10, abilities: { dispelEvil: true } },
     b: { res:10, hp:10, identity: { templateId: 50, baseRace: 'High Men', baseFantastic: false },
       abilities: { blackChannels: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.842, sdDmgToB: 4.320, regDmgToB: 0.210, sdRegDmgToB: 0.407, irrDmgToB: 8.800, sdIrrDmgToB: 4.400 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.808, sdDmgToB: 4.345, regDmgToB: 0.210, sdRegDmgToB: 0.407, irrDmgToB: 8.766, sdIrrDmgToB: 4.426 },
   },
 });
