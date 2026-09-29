@@ -773,7 +773,7 @@ definePresets({
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:6, rtbType:'missile', rtb:2, def:2, hp:10 },
     bUnitName: 'Griffins',
-    expected: { dmgToA: 4.801, sdDmgToA: 1.999, dmgToB: 0, sdDmgToB: 0.000 },
+    expected: { dmgToA: 4.801, sdDmgToA: 1.999, dmgToB: 0, sdDmgToB: 0.000, regDmgToA: 4.806, sdRegDmgToA: 2.012 },
   },
   // C01.M.b. The modern cast half of `enchantment:invisibility`, stated through the enchantment
   // control alone (`enchantment_invisibility`), so the innate `invisible` field stays off and the
@@ -2073,7 +2073,7 @@ definePresets({
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10 },
     bUnitName: 'Troll Spearmen',
     b: { dmg: 13 },
-    expected: { dmgToA: 0.896, sdDmgToA: 0.793, dmgToB: 3.000, sdDmgToB: 0.000, regDmgToB: 16.000, sdRegDmgToB: 0.000 },
+    expected: { dmgToA: 0.896, sdDmgToA: 0.793, dmgToB: 3.000, sdDmgToB: 0.000, regDmgToB: 17.152, sdRegDmgToB: 0.555 },
   },
   regenerationMaxHpMinusOneMoM131: {
     desc: 'Damage Taken is the damage at the click: the unit enters the combat undamaged and takes the card’s damage after the combat-start passes (CLAUDE.md, *Rulings*). The Hydra (9 figures of 10) regenerates, so each preparation pass’s `Battle_Unit_Heal(si, 1, 0)` (combat.c 131:0x6CB4D) runs, finds nothing to heal, and `BU_ApplyDamage` (131:0x87389) then applies the 89: one figure standing with 1 hit point. Melee 3 at 100% against Defense 4 is all blocked with probability 4·0.3³·0.7 + 0.3⁴ = 0.0837, and otherwise kills that figure for its 1 → 0.9163; the one figure counterattacks with 6 dice at 40% → 2.4. Stating the 89 before the combat, with the passes healing down to it, would need 91, which loads no figure. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, its dice weighted as `Random` weighs them).',
@@ -2081,6 +2081,6 @@ definePresets({
     a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10 },
     bUnitName: 'Hydra',
     b: { dmg: 89 },
-    expected: { dmgToA: 2.391, sdDmgToA: 1.199, dmgToB: 0.917, sdDmgToB: 0.276, regDmgToB: 89.917, sdRegDmgToB: 0.276 },
+    expected: { dmgToA: 2.391, sdDmgToA: 1.199, dmgToB: 0.917, sdDmgToB: 0.276, regDmgToB: 90.813, sdRegDmgToB: 0.895 },
   },
 });

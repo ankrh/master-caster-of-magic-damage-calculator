@@ -304,7 +304,7 @@ definePresets({
     desc: 'Level+Weapon Bonus: Champion+Adamantium (base 1atk/2def/1hp) matches defender with equivalent effective stats',
     a: { race: 'Barbarian', figs:8, atk:1, def:2, res:5, hp:1, level:'champion', weapon:'adamantium' },
     b: { race: 'Barbarian', figs:8, atk:6, toHitMod:40, def:6, res:10, hp:3 },
-    expected: { dmgToA: 17.328, sdDmgToA: 3.257, dmgToB: 17.328, sdDmgToB: 3.257 },
+    expected: { dmgToA: 17.328, sdDmgToA: 3.257, dmgToB: 17.328, sdDmgToB: 3.257, regDmgToA: 17.346, sdRegDmgToA: 3.297, regDmgToB: 17.346, sdRegDmgToB: 3.297 },
   },
 
   // --- Warlord experience bonuses (Ultra Elite / Champion differ from CoM2) ---
@@ -741,13 +741,13 @@ definePresets({
     desc: 'Death Gaze: Gaze -3 + 1 ranged vs 1 fig Res 5, 10 hp — death 8.0 + physical 0.06 = 8.06',
     a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.029, sdDmgToB: 3.908 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.029, sdDmgToB: 3.908, regDmgToB: 8.268, sdRegDmgToB: 4.049 },
   },
   deathGazeMultiFig: {
     desc: 'Death Gaze Multi-fig: Gaze -1 + 1 ranged vs 4 figs Res 5, 5hp — death 12.0 + physical ~0.26',
     a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:4, res:5, hp:5 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.214, sdDmgToB: 4.861 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.214, sdDmgToB: 4.861, regDmgToB: 12.252, sdRegDmgToB: 4.925 },
   },
   deathGazeDeathImmunity: {
     desc: 'Death Gaze vs Death Immunity — death blocked, but physical 1 ranged still hits (0.3)',
@@ -773,7 +773,7 @@ definePresets({
     desc: 'Stoning Immunity does NOT block Death Gaze — full effect (8.0 + 0.06)',
     a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10, abilities: { stoningImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.029, sdDmgToB: 3.908 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.029, sdDmgToB: 3.908, regDmgToB: 8.268, sdRegDmgToB: 4.049 },
     vacuity: {
       'b.ability.stoningImmunity':
         'Keep, and the absence is the rule under test: the two kill loops take separate immunities, so Stoning Immunity does not reach a death gaze. deathGazeBasic differs only in this ability and pins the same 8.060, which is the control; the gaze half is live at delta 2.91.',
@@ -1049,7 +1049,7 @@ definePresets({
     desc: 'Death Touch: 1 atk (100% hit vs 0 def) + Death Touch -3 vs Res 5 — pFail 80% kills the 10 HP figure, otherwise the melee 1 → 0.8 × 10 + 0.2 × 1 = 8.2',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.172, sdDmgToB: 3.621 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.172, sdDmgToB: 3.621, regDmgToB: 8.969, sdRegDmgToB: 4.023 },
   },
   deathTouchDeathImmune: {
     desc: 'Death Touch vs Death Immunity: 1 atk (100% hit vs 0 def) + Death Touch -3 vs Death Immune — the melee 1 only',
@@ -1087,7 +1087,7 @@ definePresets({
     desc: 'Stoning Immunity does NOT block Death Touch — full effect: 0.8 × 10 + 0.2 × the melee 1 = 8.2',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', def:0, res:5, hp:10, abilities: { stoningImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.172, sdDmgToB: 3.621 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.172, sdDmgToB: 3.621, regDmgToB: 8.969, sdRegDmgToB: 4.023 },
     vacuity: {
       'b.ability.stoningImmunity':
         'Keep, and the absence is the rule under test: the petrify and death kill loops take separate immunities, so Stoning Immunity does not reach Death Touch. deathTouchBasic differs only in this ability and pins the same 8.2, which is the control; the touch half is live at delta 7.2.',
@@ -1097,7 +1097,7 @@ definePresets({
     desc: 'Death Touch Multi-fig: 4 figs × 1 atk (100% hit vs 0 def) + Death Touch -1 vs Res 5 (pFail 60%) on 4 figs of 5 hp → E[dmg] = 15.482 (WIZARDS.EXE, tools/mom131_attack_compare.js)',
     a: { race: 'Barbarian', figs:4, atk:1, toHitMod:70, hp:5, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', figs:4, def:0, res:5, hp:5 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 15.443, sdDmgToB: 4.197 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 15.443, sdDmgToB: 4.197, regDmgToB: 15.953, sdRegDmgToB: 4.904 },
   },
   deathTouchRighteousness: {
     desc: 'Death Touch vs Righteousness (+30 res): Death Touch -3 vs Res 5 → effective 32 — immune, the melee 1 (100% hit vs 0 def) only',

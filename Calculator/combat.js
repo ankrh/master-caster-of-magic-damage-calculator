@@ -813,7 +813,12 @@ function resolveCombat(a, b, opts) {
         }];
 
     // Run the version-specific opening, then the shared fear/First Strike/melee tail.
-    const trackModernHealing = (
+    // A MoM 1.31 joint always carries each cell's battle record: the post-click record is the
+    // one `BU_ApplyDamage` leaves when it applies the click's damage per kind, uncapped up to its
+    // 200 saturation (131:0x9B1E1 for the defender, 0x9B1ED for the attacker; `mom131CellApplied`,
+    // `engine.js`). Its Immolation and Wall of Fire calls read and move that record as well
+    // (`dosSpellDamageDist`, `buildWallOfFirePhase`).
+    const trackModernHealing = !!D || (
       aLifeStealModM !== null || bLifeStealModM !== null
       || thrownPhases.some(({ touch }) => touch.lifeStealMod !== null)
       || aLifeStealWithGaze || bLifeStealWithGaze
@@ -834,11 +839,7 @@ function resolveCombat(a, b, opts) {
       // (`BU_ProcessAttack` merges the ranged flag record into every non-melee call). Without
       // this term the joint carries no per-path damage state for that exchange and the
       // post-combat composition reports the wound as wholly regular.
-      || aStoningWithGaze || bStoningWithGaze
-      // A MoM 1.31 Immolation reads the target's record as the cell carries it, and Wall of
-      // Fire's burn moves the attacker's record (`dosSpellDamageDist`, `buildWallOfFirePhase`).
-      || (!!D && (aImmWithThrown || aImmWithGaze || bImmWithGaze || aImmWithMelee
-        || bImmWithMelee || wallOfFireActive)));
+      || aStoningWithGaze || bStoningWithGaze);
     let joint = makeJoint2D(aRemHP, bRemHP,
       trackModernHealing ? { a, b } : null);
     let lifeStealEV_a = 0, lifeStealEV_b = 0;

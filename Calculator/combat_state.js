@@ -244,9 +244,9 @@ function initialCombatHealingStateMeans(unit) {
   return combatHealingStateMetrics(combatHealStateFromUnit(unit));
 }
 
-// `meanDamageTaken` is only read when the joint carries no healing paths, and it is booked as
-// regular damage. That rests on `trackModernHealing` (`combat.js`) naming every rider that can
-// write a non-normal category, which is checked by `runRiderHistogramChecks` rather than
+// `meanDamageTaken` is only read when the joint carries no healing paths, which a MoM 1.31 joint
+// always does (`resolveCombat`, `combat.js`), and it is booked as regular damage. That rests on
+// `trackModernHealing` (`combat.js`) naming every rider that can write a non-normal category, which is checked by `runRiderHistogramChecks` rather than
 // asserted here — a missed rider does not fail, it silently reports a partly permanent wound
 // as wholly regular.
 //

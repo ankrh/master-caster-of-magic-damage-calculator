@@ -19,7 +19,6 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F473** | Stop offering the Doom control on MoM 1.31, and restate the 1.31 Doom fixtures as the engine's own Doom sources. Category: faithfulness. |
-| 3 | **F493** | The 1.31 post-click record carries the engine's uncapped per-kind damage in every combat state. Category: faithfulness. |
 | 4 | **F494** | The 1.31 First Strike attacking-figure count follows the engine's per-kind floor without the front figure. Category: faithfulness. |
 | 5 | **F480** | Rebuild Swap on `collectCardState`/`writeCardStateToControls` instead of a hand-kept field list. Category: other. |
 | 6 | **F481** | Delete the legacy `cityWallBonus` path in `combat_effects.js`. Category: other. |
@@ -175,10 +174,6 @@ Also (user, 2026-09-29): decide here whether a click after a combat that has alr
 ## F473 — no Doom control on 1.31
 
 Approved 2026-09-29 by the user in conversation. Category: **faithfulness**. User: "Agree to remove the doom control from 1.31". In MoM 1.31 `BU_ProcessAttack` sets Doom damage (`ATT_DOOM_DAMAGE`) only for a multiple gaze (131:0x99B55) and against a defender in Black Sleep (131:0x99EBD); no 1.31 `unit_types` row carries the Doom attack bit (F397's scan of all 198 rows). Stop offering the card's Doom control on 1.31 (version gating, as F410 did for combatSummoned), with the saved-state consequence stated per `CLAUDE.md` (a true value on 1.31 either migrates or halts — choose and say which). Restate the 1.31 Doom fixtures (`doomDamage*`, `invisibilityDoomIgnores`, `invulnerabilityNotDoom` and any other; F403 and F410 list them) as Chaos Spawn's multiple gaze or a Black Sleep defender where the claim survives, or move them to a version with Doom units; expectations from the attack instrument.
-
-## F493 — The 1.31 post-click record carries the engine's uncapped per-kind damage in every combat state
-
-Approved 2026-09-29 by the user in conversation. Category: **faithfulness**. F421 (`37ee50a`): 1.31 applies the click's damage to each record per kind, uncapped up to the 200 ceiling, through `BU_ApplyDamage` at 131:0x9B1E1 (defender) and 0x9B1ED (attacker), from the arrays `BU_AttackTarget` fills. The 1.31 cell states (`mom131CellApplied`) already do this, but when a joint tracks no healing paths `jointCombatHealingStateMeans` (`Calculator/combat_state.js` ~244-249) books the capped published mean, contrary to `CLAUDE.md` *Architecture* ("the per-category accumulators … carry the engine's uncapped figures"). Carry the per-kind 1.31 cell state on every 1.31 joint (the user chose the uncapped record, 2026-09-29), so the post-combat state summary (`renderCombatStateSummary`, `Calculator/ui.js`) and its fixture fields show the engine's record; phase and rider histograms do not change. The 17 "records disagree" fixtures of the attack instrument should then agree; re-expect their record fields from it.
 
 ## F494 — The 1.31 First Strike attacking-figure count follows the engine's per-kind floor without the front figure
 
