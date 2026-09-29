@@ -1272,21 +1272,21 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
   },
   hasteRangedDoubles: {
-    desc: 'Haste doubles missile ranged: 1 rtb 100% hit → 2.0 damage',
+    desc: 'Haste doubles missile ranged: 1 rtb 100% hit → 2.0 damage. MoM 1.31 repeats the volley on the ammunition branch, ammo 4 > 1 (131:0x993F3); the custom row carries 4 ammunition by the Ruling, and with none the volley would not repeat.',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:1, hp:10, abilities: { haste: true } },
     b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   hasteMagicRangedDoublesNoCaster: {
-    desc: 'Haste doubles magic ranged when attacker is not Caster → 2.0 damage',
-    a: { race: 'Barbarian', toHitRtbMod:70, rtbType:'magic_c', rtb:1, hp:10, abilities: { haste: true } },
+    desc: 'Haste doubles magic ranged when attacker is not Caster → 2.0 damage. MoM 1.31 takes the ammunition branch (131:0x993F3), slot 3 read as not magic by the Ruling, and the custom row carries 4 ammunition.',
+    a: { race: 'Barbarian', toHitMod:70, rtbType:'magic_c', rtb:1, hp:10, abilities: { haste: true } },
     b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   hasteMagicRangedDoublesForCaster: {
-    desc: 'MoM: Haste doubles magical ranged for Caster units when mana is available → 2.0 damage',
+    desc: 'MoM: Haste doubles magical ranged for Caster units when mana is available → 2.0 damage. The Caster bit takes the 1.31 mana branch, mana 20 > 6 (131:0x993AB).',
     version: V_MOM_131,
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_c', rtb:1, hp:10, abilities: { haste: true, caster: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -1310,7 +1310,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.haste':
-        'Keep, and the absence is the rule under test: the claim is that Haste does not repeat this attack, so ablating Haste is expected to leave the single 1.0 standing. The live half is a.unitType=hero at delta 1, which is the gate combat.js:1225 actually tests, and hasteMagicRangedHeroRepeatsMoM160 runs the same card in CP 1.60 to 2.0.',
+        'Keep, and the absence is the rule under test: the claim is that Haste does not repeat this attack, so ablating Haste is expected to leave the single 1.0 standing. The live half is a.unitType=hero: a hero row carries no Caster bit and 0 ammunition, so the engine repeat gate (dosHasteRangedRepeat) takes the ammunition branch and fails; and hasteMagicRangedHeroRepeatsMoM160 runs the same card in CP 1.60 to 2.0.',
     },
   },
   hasteMagicRangedHeroRepeatsMoM160: {

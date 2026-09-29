@@ -19,7 +19,6 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 1 | **F473** | Stop offering the Doom control on MoM 1.31, and restate the 1.31 Doom fixtures as the engine's own Doom sources. Category: faithfulness. |
-| 2 | **F476** | 1.31 ammunition stated on custom cards and the Haste repeat's slot-3 read, per the new Rulings; the port's "available shot" assumption goes. Category: faithfulness. |
 | 3 | **F493** | The 1.31 post-click record carries the engine's uncapped per-kind damage in every combat state. Category: faithfulness. |
 | 4 | **F494** | The 1.31 First Strike attacking-figure count follows the engine's per-kind floor without the front figure. Category: faithfulness. |
 | 5 | **F480** | Rebuild Swap on `collectCardState`/`writeCardStateToControls` instead of a hand-kept field list. Category: other. |
@@ -176,10 +175,6 @@ Also (user, 2026-09-29): decide here whether a click after a combat that has alr
 ## F473 — no Doom control on 1.31
 
 Approved 2026-09-29 by the user in conversation. Category: **faithfulness**. User: "Agree to remove the doom control from 1.31". In MoM 1.31 `BU_ProcessAttack` sets Doom damage (`ATT_DOOM_DAMAGE`) only for a multiple gaze (131:0x99B55) and against a defender in Black Sleep (131:0x99EBD); no 1.31 `unit_types` row carries the Doom attack bit (F397's scan of all 198 rows). Stop offering the card's Doom control on 1.31 (version gating, as F410 did for combatSummoned), with the saved-state consequence stated per `CLAUDE.md` (a true value on 1.31 either migrates or halts — choose and say which). Restate the 1.31 Doom fixtures (`doomDamage*`, `invisibilityDoomIgnores`, `invulnerabilityNotDoom` and any other; F403 and F410 list them) as Chaos Spawn's multiple gaze or a Black Sleep defender where the claim survives, or move them to a version with Doom units; expectations from the attack instrument.
-
-## F476 — ammunition and the Haste repeat gate
-
-Approved 2026-09-29 by the user in conversation, with two Rulings merged into `CLAUDE.md` the same day ("A custom card's unit that has a ranged attack and no Caster flag is stated with 4 ammunition…" and "The MoM 1.31 Haste repeat's stale read of battle unit 3's ranged type (`131:0x9936C`) is taken as not magic…"). Category: **faithfulness**. State a custom card's ammunition per the first Ruling (roster rows keep their own; Caster-flagged units use mana, which the engine fills at load); port 1.31's Haste repeat gate (`combat.c`:4315-4333) as written, with slot 3 read as not magic; delete the "available shot" assumption and the hero special case in `Calculator/combat.js` (~1408-1429) that the engine now decides. Re-admit `hasteMagicRangedDoublesNoCaster` and the other Haste ranged fixtures, with expectations from the attack instrument given the same stated ammunition and slot-3 reading. The hero deviation in `CLAUDE.md` and the ammo deviation and scope line may no longer apply to the DOS port: establish where each is still used (modern versions) and propose their rewording or removal through `PROPOSALS.md`.
 
 ## F493 — The 1.31 post-click record carries the engine's uncapped per-kind damage in every combat state
 

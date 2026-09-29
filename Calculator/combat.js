@@ -1424,28 +1424,13 @@ function resolveCombat(a, b, opts) {
     };
     let tR = convolveTouchAttacks(dmgToB, aAlive, rangedTouchSpec);
 
-    // Haste doubles ranged attacks, including mana-pool magical ranged from Caster
-    // *units* (Djinn, Efreet). The DOS engines require 7 mana in 1.31 or 6 in CP 1.60
-    // and spend 3 on the extra shot; resources are outside this one-round damage model,
-    // so an available shot is assumed.
-    //
-    // MoM 1.31 exception, heroes only. Its repeat gate (WIZARDS.EXE 0x99396) tests just
-    // Attribs_1 & 0x6000 — the Caster 20/40 unit flags — with no hero test, unlike the
-    // routine that charges the *first* shot (0x9B027, `Hero_Slot >= 0 || 0x6000`). A
-    // magical-ranged hero therefore falls through to the ammunition branch, and every
-    // such hero ships with 0 ammo, so the second shot never fires. CP 1.60 added the
-    // missing hero test, which is why this is 1.31-only.
-    // Modelled as the common case: 1.31's real gate also ORs in a stale read of
-    // battle_units[3].ranged_type, so an unrelated unit can flip the outcome either way.
-    // See `Reference docs/MoM binary analysis.md`, *First Strike's 24-HP cutoff and
-    // Haste repeats*.
-    const momHeroManaRanged = isMoM131Version(ver)
-      && (a.isHero || a.unitType === 'hero')
-      && (a.rangedType === 'magic_c' || a.rangedType === 'magic_n' || a.rangedType === 'magic_s');
+    // Haste repeats the volley where the engine's repeat gate makes the second call: in MoM
+    // 1.31 `BU_AttackTarget`'s mana and ammunition tests on the records (`dosHasteRangedRepeat`,
+    // `dos_run.js`). The versions not yet ported repeat every Hasted volley.
     // Self-convolving captures both the main ranged damage and all touch + immolation
     // effects folded in above.
-    const hasteDoublesRanged = aHaste && rangedAttacker.rtb > 0 && aAlive > 0 && bRemHP > 0
-      && !momHeroManaRanged;
+    const hasteDoublesRanged = (D ? D.aHasteRangedRepeat : aHaste)
+      && rangedAttacker.rtb > 0 && aAlive > 0 && bRemHP > 0;
     if (hasteDoublesRanged) {
       tR = repeatTouchAttack(tR, dmgToB, aAlive, rangedTouchSpec);
     }

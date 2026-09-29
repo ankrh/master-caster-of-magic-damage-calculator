@@ -1431,6 +1431,7 @@ function dosClickContext(a, b, isRanged, wantChains) {
     hasFirstStrike: !isRanged && a.dos.firstStrike && !b.dos.negateFirstStrike,
     aHaste: a.dos.haste,
     bHaste: b.dos.haste,
+    aHasteRangedRepeat: a.dos.hasteRangedRepeat,
     aBlackSleep: a.dos.blackSleep,
     bBlackSleep: b.dos.blackSleep,
     aMeleeDoomsB: dosCallAutomatic(aMelee),
