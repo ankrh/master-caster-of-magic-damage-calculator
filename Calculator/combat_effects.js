@@ -208,11 +208,11 @@ function effectiveResistance(target, version, realm, isRoll = true, trace = null
 
 const EFFECTIVE_DEFENSE_STEPS = [
   // PROVENANCE[effectiveDefense:base]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Combat.ResolutionHelpers.pas@span:16:a817f716eaa0bf5bc9a83904
-  // The seed reads the record's Defense and folds in `extradef`, which on this path is City
-  // Walls and nothing else (`computeCasterDefenseForAttack` below is its only writer). The
-  // chain's base is the record value, so the entry this step contributes is exactly that
-  // bonus — which is what the label names. A second `extradef` term would have to be labelled
-  // separately rather than inherit this one.
+  // The seed reads the record's Defense and folds in `extradef`, which Combat@ApplyAttack
+  // supplies as City Walls (+3 intact, +1 damaged, when the target is inside and the attacker
+  // outside) and DamageSpell as 0. No caller in this tree states it yet, so `attack.extraDefense`
+  // is absent on every call made here. The chain's base is the record value, so the entry this
+  // step contributes is exactly that bonus — which is what the label names.
   attackSpecificStep('effectiveDefense:base', ['effectiveDefense'],
     (u, ctx) => { u.effectiveDefense = u.def + ctx.extraDefense; }, null, 'City Walls'),
   // PROVENANCE[effectiveDefense:illusion]: VERIFIED versions=com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/Caster binary/Combat.ResolutionHelpers.pas@span:6:73589286bdb2cf542120a0a1
@@ -710,12 +710,6 @@ function computeCasterDefenseForAttack(target, attacker, version, attackType,
   } else {
     throw new Error(`Unknown Caster.exe defense attack type: ${attackType}`);
   }
-  // Combat@ApplyAttack supplies City Walls as EffectiveDefense's `extradef`: +3 intact, +1
-  // damaged, only when the target is inside and this particular attacker is outside. Card
-  // exchange role and army membership do not participate. DamageSpell passes 0 instead.
-  if (attackType !== 'immolation' && !(attacker.cityWallBonus > 0)) {
-    attack.extraDefense = target.cityWallBonus || 0;
-  }
   const trace = chainSink ? [] : null;
   return fillDefenseChain(chainSink, target,
     effectiveDefense(target, version, attack, trace), trace, 'effectiveDefense:base');
@@ -1027,8 +1021,8 @@ function dosDefenseForAttack(target, attacker, version, attackType,
 // The defender's effective defense against each attack type the attacker can make, for the
 // DOS engines; `com2` versions hand off to the Caster.exe profile above. Each entry is one
 // `Battle_Unit_Defense_Special` call over the ordered `DOS_DEFENSE_STEPS` list, on a scratch
-// copy of the finished record, plus the City Walls bonus its caller adds afterwards.
-//   target: defender unit (provides def, abilities, cityWallBonus, weapon, unitType)
+// copy of the finished record.
+//   target: defender unit (provides def, abilities, weapon, unitType)
 //   attacker: attacking unit (provides weapon, unitType, rangedType, thrownType, abilities, generic)
 // Returns: { vsMelee, vsRanged, vsThrown, vsGaze, vsImmolation }
 // PROVENANCE[dosEffectiveDefenseProfile]: VERIFIED versions=mom_cp_1.60.00,com_6.08; sources=Reference docs/DOS reconstructed/combat.c@span:39:60864cf70ade0b4f0a7ba295 | Reference docs/DOS reconstructed/combat.c@span:22:e75af0ad84433181ba29fac1 | Reference docs/DOS reconstructed/combat.c@span:39:87871cadde938ca420e0159a
@@ -1047,44 +1041,13 @@ function computeDefenseProfile(target, attacker, version, chains = null) {
     if (slot) chains[key] = slot.chain;
     return value;
   };
-  const vsMelee = defense('melee', 'vsMelee');
-  const vsRanged = defense('ranged', 'vsRanged');
-  const vsThrown = defense('thrown', 'vsThrown');
-  const vsGaze = defense('gaze', 'vsGaze');
-  const vsImmolation = defense('immolation', 'vsImmolation');
-
-  // BU_Apply_Attack's inside-target/outside-source block follows the defense-special call, so
-  // Armor Piercing, every immunity and an unresisted Illusion all resolve before this unhalved
-  // addition. The separate spell-damage path never adds it, which is why Immolation is absent.
-  const cityWallBonus = target.cityWallBonus > 0 && !(attacker.cityWallBonus > 0)
-    ? target.cityWallBonus : 0;
-  // The bonus is applied after the sequence has run rather than by a step of it, so the chain
-  // takes it as its own final transform. One expression produces both the returned figure and
-  // the chain's last line, so the two cannot come to disagree.
-  // Caster.exe reaches the same total through `extradef` inside its seed, which is why only the
-  // DOS chains need this. Immolation is deliberately absent: the spell path never adds it.
-  //
-  // This is the whole of the city wall bonus that tactical combat has, and F312 corroborated it
-  // outside this codebase: the Fandom Defense article lists it once, at step 13 of its order of
-  // operations, as "Behind City Walls (Damaged): Add Defense +3 (+1)". The DOS builds' other city
-  // defense term, in `Calc_Battlefield_Bonuses`, is the **strategic-combat** siege bonus
-  // (Insecticide IW084) and is out of scope; it does not stack onto this one in a tactical attack.
-  const walled = (value, key) => {
-    const total = value + cityWallBonus;
-    const record = chains && chains[key];
-    if (record) {
-      appendProjectedTraceEntry(record.trace, {
-        id: 'dosEffectiveDefense:cityWalls', sourceId: 'cityWalls', sourceLabel: 'City Walls',
-        phase: 'attackSpecific', order: 0,
-      }, record.trace.result, total);
-    }
-    return total;
-  };
+  // BU_Apply_Attack's City Walls addition after the defense-special call is not made here: the
+  // port decides city walls through the engine's own tests of the units' squares.
   return {
-    vsMelee: walled(vsMelee, 'vsMelee'),
-    vsRanged: walled(vsRanged, 'vsRanged'),
-    vsThrown: walled(vsThrown, 'vsThrown'),
-    vsGaze: walled(vsGaze, 'vsGaze'),
-    vsImmolation,
+    vsMelee: defense('melee', 'vsMelee'),
+    vsRanged: defense('ranged', 'vsRanged'),
+    vsThrown: defense('thrown', 'vsThrown'),
+    vsGaze: defense('gaze', 'vsGaze'),
+    vsImmolation: defense('immolation', 'vsImmolation'),
   };
 }

@@ -1466,29 +1466,24 @@ function runRiderChainChecks(ctx) {
     assert(counts.every(count => count === 0),
       `F222.5 and claims no Defense chain under ${name}`);
   }
-  // The DOS defense chain: continuous, and carrying the City Walls bonus its own routine adds
-  // after the sequence rather than losing it or double-counting it.
-  const walled = resolve('mom_cp_1.60.00',
+  // The DOS defense chain: continuous from the record Defense to its own result.
+  const dosResult = resolve('mom_cp_1.60.00',
     { atk: 6, def: 1, toHitMelee: 0.31, hp: 4, figs: 1, abilities: { stoningTouch: -3 } },
-    { figs: 1, atk: 1, def: 5, res: 8, hp: 4, cityWallBonus: 3 },
+    { figs: 1, atk: 1, def: 5, res: 8, hp: 4 },
     { riderChains: true });
-  const walledBase = allRiders(walled).map(({ rider }) => rider)
+  const dosBase = allRiders(dosResult).map(({ rider }) => rider)
     .find(rider => rider.key === 'melee' && rider.side === 'def');
-  assert(walledBase && walledBase.chains, 'F222.5 the DOS melee row carries its Defense chain');
-  const walledChain = walledBase.chains.find(record => record.quantity === 'defense');
-  assert(walledChain, 'F222.5 that chain is a Defense chain');
-  assertEqual(walledChain.trace.base, 5, 'F222.5 it starts at the record Defense');
-  assertEqual(walledChain.trace.result, 8, 'F222.5 and ends on 5 + the intact-wall 3');
-  let dosRunning = walledChain.trace.base;
-  for (const entry of walledChain.trace.entries) {
+  assert(dosBase && dosBase.chains, 'F222.5 the DOS melee row carries its Defense chain');
+  const dosChain = dosBase.chains.find(record => record.quantity === 'defense');
+  assert(dosChain, 'F222.5 that chain is a Defense chain');
+  assertEqual(dosChain.trace.base, 5, 'F222.5 it starts at the record Defense');
+  let dosRunning = dosChain.trace.base;
+  for (const entry of dosChain.trace.entries) {
     assertEqual(entry.from, dosRunning, `F222.5 DOS Defense chain is continuous at ${entry.id}`);
     dosRunning = entry.to;
   }
-  assertEqual(dosRunning, walledChain.trace.result,
+  assertEqual(dosRunning, dosChain.trace.result,
     'F222.5 DOS Defense chain reaches its own result');
-  assertEqual(walledChain.trace.entries.filter(
-    entry => entry.id === 'dosEffectiveDefense:cityWalls').length, 1,
-  'F222.5 the wall bonus is one entry, not none and not two');
   // The MoM 1.31 defense chain: continuous, and carrying each write
   // `Battle_Unit_Defense_Special` makes at its site. Large Shield adds 2 against any attack but
   // melee (131:0x9A64F), so a ranged volley shows it.

@@ -50,38 +50,11 @@ function runResolutionStepChecks(ctx) {
   assert(!Object.prototype.hasOwnProperty.call(defenseTarget, 'effectiveDefense'),
     'EffectiveDefense runs on a discarded scratch copy');
 
-  const cityWallTarget = publishedUnit({ def: 9, cityWallBonus: 3 });
-  assertEqual(ctx.effectiveDefense(cityWallTarget, 'com2_1.05.11', {
-    extraDefense: cityWallTarget.cityWallBonus,
+  assertEqual(ctx.effectiveDefense(publishedUnit({ def: 9 }), 'com2_1.05.11', {
+    extraDefense: 3,
     armorPiercing: true,
   }), 6,
-  'City Walls enters EffectiveDefense before Armor Piercing: floor((9 + 3) / 2)');
-
-  const dosWallTarget = {
-    def: 9, cityWallBonus: 3, unitType: 'normal', abilities: {},
-  };
-  const dosOutsideArmorPiercing = {
-    cityWallBonus: 0, weapon: 'normal', unitType: 'normal', generic: false,
-    rangedType: 'none', thrownType: 'none', abilities: { armorPiercing: true },
-  };
-  const dosOutsideIllusion = {
-    ...dosOutsideArmorPiercing,
-    abilities: { illusion: true },
-  };
-  for (const version of ['mom_cp_1.60.00', 'com_6.08']) {
-    const armorPiercingWall = ctx.computeDefenseProfile(
-      dosWallTarget, dosOutsideArmorPiercing, version);
-    assertEqual(armorPiercingWall.vsMelee, 7,
-      `${version}: DOS City Walls adds after Armor Piercing: trunc(9 / 2) + 3`);
-    assertEqual(armorPiercingWall.vsImmolation, 9,
-      `${version}: DOS City Walls does not enter Immolation or Wall of Fire spell defense`);
-    const illusionWall = ctx.computeDefenseProfile(
-      dosWallTarget, dosOutsideIllusion, version);
-    assertEqual(illusionWall.vsMelee, 3,
-      `${version}: DOS City Walls adds after Illusion zeroes defense-special output`);
-    assertEqual(illusionWall.vsImmolation, 9,
-      `${version}: DOS spell defense remains independent of Illusion and City Walls`);
-  }
+  'EffectiveDefense folds `extradef` in before Armor Piercing: floor((9 + 3) / 2)');
 
   assertEqual(ctx.effectiveDefense({
     def: 4,
@@ -481,7 +454,6 @@ function runBlessSpellOnlyF34Checks(ctx) {
     res: 0,
     unitType: 'normal',
     abilities: blessed ? { bless: true } : {},
-    cityWallBonus: 0,
   });
   // One attacker per channel the engine can deal an attack on, because `spellid` is 0 for every
   // one of them and the bonus must reach none.

@@ -219,7 +219,7 @@ function publishedUnit(fields = {}) {
     weapon: 'normal', unitType: 'normal', isHero: false, generic: false, encMagic: false,
     encMagicIndependentOfMaterial: false, baseDeathImmunity: false, unittype: null, herotype: null,
     dmg: 0, totalDamage: 0, irrecoverableDamage: 0, undeadDamage: 0, baseBonusHp: 0,
-    noHealing: false, raceNoHeal: false, rangedType: 'none', thrownType: 'none', cityWallBonus: 0,
+    noHealing: false, raceNoHeal: false, rangedType: 'none', thrownType: 'none',
     abilities: {}, marionette: null, modifierTraces: {},
     ...fields,
   };

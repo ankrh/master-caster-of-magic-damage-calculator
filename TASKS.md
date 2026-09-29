@@ -21,10 +21,7 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 | 2 | **F476** | 1.31 ammunition stated on custom cards and the Haste repeat's slot-3 read, per the new Rulings; the port's "available shot" assumption goes. Category: faithfulness. |
 | 3 | **F493** | The 1.31 post-click record carries the engine's uncapped per-kind damage in every combat state. Category: faithfulness. |
 | 4 | **F494** | The 1.31 First Strike attacking-figure count follows the engine's per-kind floor without the front figure. Category: faithfulness. |
-| 5 | **F480** | Rebuild Swap on `collectCardState`/`writeCardStateToControls` instead of a hand-kept field list. Category: other. |
-| 6 | **F481** | Delete the legacy `cityWallBonus` path in `combat_effects.js`. Category: other. |
 | 7 | **F482** | State in code that the card-to-record path assumes card A is player 0. Category: other. |
-| 8 | **F483** | Re-read the CP 1.60 / CoM 1 fixture descriptions that contrast with 1.31 claims corrected in F410. Category: other. |
 | 9 | **F484** | The DOS roster parse recognises "Caster 20 MP" / "Caster 40 MP". Category: faithfulness. |
 | 10 | **F485** | City-enchantment controls for 1.31 (Cloud of Shadow, Heavenly Light and the other city bytes the engine reads). Category: faithfulness. |
 | 11 | **F486** | Method B on 1.31 `Calc_Unit_Level` (0x9761F), then port Heroism's overland call. Category: binary reconstruction. |
@@ -184,21 +181,9 @@ Approved 2026-09-29 by the user in conversation. Category: **faithfulness**. F42
 
 Approved 2026-09-29 by the user in conversation. Category: **faithfulness**. F437 (`ada970c`): 1.31's First Strike block counts dead figures as the sum over damage kinds of floor(pending damage of that kind / hits) (131:0x996D2..0x996FF), ignoring the front figure's existing damage; the calculator counts from the record with the pending damage applied. Port the engine's count and add a fixture where it differs (front-figure damage plus pending damage, or damage split across kinds), expectation from the attack instrument.
 
-## F480 — Rebuild Swap on `collectCardState`/`writeCardStateToControls` instead of a hand-kept field list
-
-Approved 2026-09-29 by the user in conversation, from the overnight and F437 closing blocks. Category: **other**. F447: the hand-kept list in `swapAttackerDefender` (`Calculator/ui_state.js`) had already missed three controls. Carry the roster selection, `unitBaseStats` and lock state across the rebuild (`writeCardStateToControls` resets `unitBaseStats[prefix]` and clamps special units). Keep INV-3.
-
-## F481 — Delete the legacy `cityWallBonus` path in `combat_effects.js`
-
-Approved 2026-09-29 by the user in conversation, from the overnight and F437 closing blocks. Category: **other**. F429: only unit checks feed it; the port decides city walls through the engine's own tests.
-
 ## F482 — State in code that the card-to-record path assumes card A is player 0
 
 Approved 2026-09-29 by the user in conversation, from the overnight and F437 closing blocks. Category: **other**. F446's scratch run: with card A not player 0, 11 ranged fixtures throw in `presetToCardState` ("side a's derived record carries no conventional ranged attack"). The player-0 Ruling makes card A player 0; make the path's reliance explicit (a stated convention or a fail-loud check naming the Ruling), not implicit.
-
-## F483 — Re-read the CP 1.60 / CoM 1 fixture descriptions that contrast with 1.31 claims corrected in F410
-
-Approved 2026-09-29 by the user in conversation, from the overnight and F437 closing blocks. Category: **other**. F410: the 1.31 Missile Immunity "overwrite", Black Sleep vs Missile Immunity and Chaos Surge on Chaos-Channelled units claims were wrong; CP 1.60 / CoM 1 counterparts (e.g. `missileImmunityWIOverwriteFixed`) still describe the old 1.31 behaviour. Correct the descriptions; do not change their expectations (F452/F455 check them).
 
 ## F484 — The DOS roster parse recognises "Caster 20 MP" / "Caster 40 MP"
 
@@ -351,7 +336,7 @@ Approved 2026-09-28 by the user in conversation, from the F414 split. Category: 
 
 ## F467 — Warlord combat readers and the step runner
 
-Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. As F463 for Warlord. The step runner goes with this last reader family: `projectStatTrace` and `appendProjectedTraceEntry` (`Calculator/steps.js`) and whatever of `steps.js` nothing then reads. Needs F466.
+Approved 2026-09-28 by the user in conversation, from the F414 split. Category: **faithfulness**. As F463 for Warlord. The step runner goes with this last reader family: `projectStatTrace` (`Calculator/steps.js`) and whatever of `steps.js` nothing then reads. Needs F466.
 
 ## F318 — two UI specs red on clean `main`
 

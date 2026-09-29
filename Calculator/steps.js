@@ -287,13 +287,3 @@ function projectStatTrace(trace, field, base, result, options = {}) {
   }
   return { field, ...(options.unit ? { unit: options.unit } : {}), base, entries, result };
 }
-
-// Append a transform applied after the chain's own steps. A no-op transform stays absent.
-function appendProjectedTraceEntry(projected, step, from, to) {
-  if (!projected || from === to) return projected;
-  projected.entries.push({
-    id: step.id, source: traceSourceForStep(step), phase: step.phase, order: step.order, from, to,
-  });
-  projected.result = to;
-  return projected;
-}

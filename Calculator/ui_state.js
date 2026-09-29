@@ -135,99 +135,35 @@ function resetCalculatorState(version) {
   recalculate();
 }
 
+// A swap moves each card's whole state to the other side through the card's own reader and writer
+// (`collectCardState`/`writeCardStateToControls`, `ui_card.js`), so every control the reader
+// carries is swapped without a second list of controls to keep in step. What the card state does
+// not carry moves beside it: the roster selection, and `unitBaseStats`, which the writer resets to
+// the `generic` flag alone. The lock styling is then rebuilt for each side's new selection without
+// re-applying roster values (`refreshUnitLockDom`), since a swap exchanges hand-edited fields too.
 function swapAttackerDefender() {
-  const aUnitSel = document.getElementById('aUnit');
-  const bUnitSel = document.getElementById('bUnit');
-  let tmp = aUnitSel.value;
-  aUnitSel.value = bUnitSel.value;
-  bUnitSel.value = tmp;
+  const states = { a: collectCardState('a'), b: collectCardState('b') };
+  const selections = {
+    a: document.getElementById('aUnit').value,
+    b: document.getElementById('bUnit').value,
+  };
+  const baseStats = { a: unitBaseStats['a'], b: unitBaseStats['b'] };
 
-  const simpleFields = ['Figs', 'Atk', 'RtbType', 'Rtb', 'ModernRangedType', 'ModernRanged', 'ModernThrown', 'ModernFireBreath', 'ModernLightningBreath', 'ToHitMod', 'HitChance', 'HitMelee', 'HitRanged', 'HitThrown', 'HitBreath', 'ToBlkMod', 'Def', 'Res', 'HP', 'Dmg', 'Level', 'Weapon', 'Armor', 'CityPosition', 'DosSpecial'];
-  for (const f of simpleFields) {
-    const aEl = document.getElementById('a' + f);
-    const bEl = document.getElementById('b' + f);
-    if (!aEl || !bEl) continue;
-    tmp = aEl.value;
-    aEl.value = bEl.value;
-    bEl.value = tmp;
+  for (const [to, from] of [['a', 'b'], ['b', 'a']]) {
+    document.getElementById(to + 'Unit').value = selections[from];
+    writeCardStateToControls(to, states[from], `Swap of side ${from} onto side ${to}`);
+    if (baseStats[from] === undefined) delete unitBaseStats[to];
+    else unitBaseStats[to] = baseStats[from];
+    refreshUnitLockDom(to);
+    syncUnitDisplay(to);
   }
-  // The DOS special block's flags are card state of their own (`collectCardState`, `ui_card.js`).
-  for (const [key] of DOS_SPECIAL_CONSUMERS) {
-    const aEl = document.getElementById('aDosFlag_' + key);
-    const bEl = document.getElementById('bDosFlag_' + key);
-    if (!aEl || !bEl) continue;
-    const checked = aEl.checked;
-    aEl.checked = bEl.checked;
-    bEl.checked = checked;
-  }
+
   // The Strategic defender names a card, and the side it names follows its unit to the other
   // card. The city on the square is that side's, so the city globals stay as they are.
   const strategicDefender = document.getElementById('strategicDefender');
   strategicDefender.value = strategicDefender.value === 'a' ? 'b' : 'a';
 
-  for (const abil of abilityUiDefs()) {
-    // unitType is a derived compatibility projection, not side-owned state.
-    if (abil.key === 'unitType') continue;
-    const aEl = document.getElementById(abilityControlId('a', abil));
-    const bEl = document.getElementById(abilityControlId('b', abil));
-    if (!aEl || !bEl) continue;
-    if (abil.type === 'bool') {
-      const tmpC = aEl.checked;
-      aEl.checked = bEl.checked;
-      bEl.checked = tmpC;
-    } else if (abil.type === 'numcheck') {
-      const aChk = document.getElementById(abilityControlId('a', abil) + '_on');
-      const bChk = document.getElementById(abilityControlId('b', abil) + '_on');
-      if (aChk && bChk) {
-        const tmpC = aChk.checked;
-        aChk.checked = bChk.checked;
-        bChk.checked = tmpC;
-      }
-      tmp = aEl.value;
-      aEl.value = bEl.value;
-      bEl.value = tmp;
-    } else {
-      tmp = aEl.value;
-      aEl.value = bEl.value;
-      bEl.value = tmp;
-    }
-  }
-
-  for (const field of ['BaseHero', 'BaseFantastic', 'BaseRace', 'SpecialUnit']) {
-    const aEl = document.getElementById('a' + field);
-    const bEl = document.getElementById('b' + field);
-    if (!aEl || !bEl) continue;
-    if (aEl.type === 'checkbox') {
-      const checked = aEl.checked;
-      aEl.checked = bEl.checked;
-      bEl.checked = checked;
-    } else {
-      tmp = aEl.value;
-      aEl.value = bEl.value;
-      bEl.value = tmp;
-    }
-  }
-
-  tmp = unitBaseStats['a'];
-  unitBaseStats['a'] = unitBaseStats['b'];
-  unitBaseStats['b'] = tmp;
-
-  tmp = unitIdentity['a'];
-  unitIdentity['a'] = unitIdentity['b'];
-  unitIdentity['b'] = tmp;
-
-  syncUnitDisplay('a');
-  syncUnitDisplay('b');
-  // Rebuild roster source IDs and lock styling without re-applying roster values. A swap
-  // exchanges hand-edited fields too; applying the selection here would clobber them.
-  updateUnitLock('a', false);
-  updateUnitLock('b', false);
-  syncLegacyUnitTypeControl('a');
-  syncLegacyUnitTypeControl('b');
-  syncModernSpecialCard('a');
-  syncModernSpecialCard('b');
-  updateTypeVisibility();
-  updateAbilityVisibility();
+  refreshAbilityFieldVisibility();
   recalculate();
 }
 

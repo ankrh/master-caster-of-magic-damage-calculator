@@ -222,7 +222,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
   },
   missileImmunityWIOverwriteFixed: {
-    desc: 'WI+MI vs Missile (MoM CP 1.60): fix — MI wins, def=50. 15 hits all blocked',
+    desc: 'WI+MI vs Missile (MoM CP 1.60): Missile Immunity holds beside Weapon Immunity, def=50, and 15 hits are all blocked. MoM 1.31 blocks them too (missileImmunityWIOverwrite131, WIZARDS.EXE), so this is not a CP fix of a 1.31 overwrite.',
     version: V_MOM_CP,
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:15, hp:10 },
     b: { race: 'Barbarian', def:0, toBlkMod:70, hp:20, abilities: { weaponImmunity: true, missileImmunity: true } },
