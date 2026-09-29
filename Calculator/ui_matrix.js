@@ -753,16 +753,11 @@ async function swapMatrixSides() {
   const tmpRows = matrixPropertyState.a;
   matrixPropertyState.a = matrixPropertyState.b;
   matrixPropertyState.b = tmpRows;
-  // The Strategic defender follows its side, as on the card (`swapAttackerDefender`). The flipped
-  // value is stated as an enabled row, since no row reads as card B's side.
-  const strategicDefender = matrixGlobalValue('strategicDefender') === 'a' ? 'b' : 'a';
+  // The Strategic defender follows its side, as on the card (`swapAttackerDefender`). Its row
+  // exists only while the matrix states a city, which a swap leaves as it was, so a swap adds or
+  // drops no row (`syncMatrixDependentRows`).
   const strategicRow = matrixPropertyRow('global', 'strategicDefender');
-  if (strategicRow) {
-    strategicRow.enabled = true;
-    strategicRow.value = strategicDefender;
-  } else {
-    matrixPropertyState.global.push({ key: 'strategicDefender', enabled: true, value: strategicDefender });
-  }
+  if (strategicRow) strategicRow.value = strategicRow.value === 'a' ? 'b' : 'a';
   saveMatrixPropertyState();
   updateMatrixDrawerBadges();
   await renderMatrixSnapshot();

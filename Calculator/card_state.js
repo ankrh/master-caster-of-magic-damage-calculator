@@ -410,6 +410,16 @@ function applyGlobalVersionGating(globals) {
   return gated;
 }
 
+// Whether the controls state a city on the combat square (CLAUDE.md, *Rulings*: a card standing
+// inside the city, city walls other than None, or a city enchantment), from version-gated globals
+// and the two cards' City positions. The city belongs to the strategic defender, so this is also
+// what the matrix's Strategic defender row depends on (`matrixStrategicDefenderShown`).
+function globalsStateCity(globals, positionA, positionB) {
+  return positionA !== 'outside' || positionB !== 'outside' || globals.cityWalls !== 'none'
+    || !!globals.wallOfFire || !!globals.wallOfDarkness || !!globals.heavenlyLight
+    || globals.realmWard !== 'none' || globals.spellWard !== 'none';
+}
+
 // --- The roster record's statement of a card ---
 //
 // A roster selection is a card state: one record in, one whole card out. `applyUnit`

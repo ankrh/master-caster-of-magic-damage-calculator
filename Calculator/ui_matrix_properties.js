@@ -10,7 +10,9 @@ const MATRIX_CITY_POSITION_OPTIONS = [['outside','Outside the city'],['wall','In
 // The version a global is offered in is not stated here: `globalEnchantmentAllowedForVersion`
 // (`ability_gating.js`), the card's rule, answers it for every key below, and the candidate list,
 // the reader and the rendering all ask it (U02). `rangedOnly` is a matrix-mode rule, not a
-// version rule.
+// version rule. `shownWhen` marks a row the user does not add: it is stored and shown exactly
+// while the predicate holds, starts at the off value, and is dropped when the predicate fails
+// (`syncMatrixDependentRows`), so a hidden one carries no stored value.
 const MATRIX_GLOBAL_DEFS = [
   { key: 'trueLight',   label: 'True Light',    type: 'bool' },
   { key: 'darkness',    label: 'Darkness',      type: 'bool' },
@@ -20,7 +22,8 @@ const MATRIX_GLOBAL_DEFS = [
   { key: 'cityWalls',   label: 'City walls', type: 'select',
     options: [['none','None'],['damaged','Damaged'],['intact','Intact']] },
   { key: 'strategicDefender', label: 'Strategic defender', type: 'select',
-    options: [['b',"Card B's side"],['a',"Card A's side"]] },
+    options: [['b',"Card B's side"],['a',"Card A's side"]],
+    shownWhen: () => matrixStrategicDefenderShown() },
   { key: 'realmWard',   label: 'Realm Ward', type: 'select', options: [['none','None'],['nature','Nature'],['sorcery','Sorcery'],['chaos','Chaos'],['life','Life'],['death','Death']] },
   { key: 'spellWard',   label: 'Spell Ward', type: 'select', options: [['none','None'],['nature','Nature'],['sorcery','Sorcery'],['chaos','Chaos'],['life','Life'],['death','Death']] },
   { key: 'warpReality', label: 'Warp Reality',  type: 'bool' },
@@ -165,7 +168,10 @@ function loadMatrixPropertyStateFromStorage() {
   }
 }
 
+// Every edit of the matrix state saves through here, so the dependent rows are brought in line
+// with the edit before it is stored.
 function saveMatrixPropertyState() {
+  syncMatrixDependentRows();
   try {
     localStorage.setItem(MATRIX_STATE_KEY, JSON.stringify({
       a: matrixPropertyState.a,
@@ -209,6 +215,7 @@ function matrixPropertyCandidates(box) {
     const isRanged = activeMatrixMode === 'ranged';
     const version = document.getElementById('gameVersion').value;
     return MATRIX_GLOBAL_DEFS
+      .filter(d => !d.shownWhen)
       .filter(d => !d.rangedOnly || isRanged)
       .filter(d => globalEnchantmentAllowedForVersion(d.key, version))
       .map(d => ({ key: d.key, label: d.label }));
@@ -291,8 +298,37 @@ function ensureMatrixPropertyStateLoaded() {
   const loaded = loadMatrixPropertyStateFromStorage();
   if (loaded) {
     matrixPropertyState = loaded;
+    syncMatrixDependentRows();
   } else {
     seedMatrixPropertyStateFromDOM();
+  }
+}
+
+// The Strategic defender row is shown when the matrix states a city, which belongs to the
+// strategic defender (`globalsStateCity`, CLAUDE.md, *Rulings*), under the active version.
+function matrixStrategicDefenderShown() {
+  const globals = {};
+  for (const key of ['cityWalls', 'wallOfFire', 'wallOfDarkness', 'heavenlyLight', 'realmWard',
+    'spellWard']) {
+    globals[key] = matrixGlobalValue(key);
+  }
+  return globalsStateCity(globals, matrixSideSetting('a', 'cityPosition'),
+    matrixSideSetting('b', 'cityPosition'));
+}
+
+// Adds a `shownWhen` row, at its off value, where its predicate holds and it has none, and drops
+// it where the predicate fails.
+function syncMatrixDependentRows() {
+  const version = document.getElementById('gameVersion').value;
+  for (const def of MATRIX_GLOBAL_DEFS) {
+    if (!def.shownWhen) continue;
+    const shown = globalEnchantmentAllowedForVersion(def.key, version) && def.shownWhen();
+    const rows = matrixPropertyState.global;
+    const row = rows.find(r => r.key === def.key);
+    if (shown && !row) rows.push({ key: def.key, enabled: true, value: matrixGlobalOffValue(def) });
+    // A disabled row read as the off value; a shown one is required, so it states that value.
+    if (shown && row && !row.enabled) Object.assign(row, { enabled: true, value: matrixGlobalOffValue(def) });
+    if (!shown && row) rows.splice(rows.indexOf(row), 1);
   }
 }
 
@@ -327,8 +363,10 @@ function matrixGlobalOffValue(def) {
 // version to test against, so a row for a global the active version withholds is kept, neither
 // dropped nor a halt: its key is one this build has and its value is one the control offers in
 // the versions that have it. It is read here as the off value and not rendered
-// (`matrixPropertyRowShown`), and it comes back when a version offering it is chosen. A key no
-// def names halts rather than reading as off.
+// (`matrixPropertyRowShown`), and it comes back when a version offering it is chosen. A
+// `shownWhen` row is the exception: it is derived, not restored, and follows its predicate under
+// the active version (`syncMatrixDependentRows`). A key no def names halts rather than reading as
+// off.
 function matrixGlobalValue(key) {
   const def = MATRIX_GLOBAL_DEFS.find(d => d.key === key);
   if (!def) {
@@ -422,7 +460,8 @@ function ensureRequiredMatrixRows(box) {
 }
 
 function isMatrixRowRequired(box, def) {
-  return box === 'global' && def.requiredInRanged && activeMatrixMode === 'ranged';
+  return box === 'global'
+    && (!!def.shownWhen || (def.requiredInRanged && activeMatrixMode === 'ranged'));
 }
 
 // Whether a stored row is drawn in its box under `version`. The version rules are the ones the
@@ -444,6 +483,7 @@ function matrixPropertyRowShown(box, row, version) {
 // Render the editable list for one box.
 function renderMatrixPropList(box) {
   ensureRequiredMatrixRows(box);
+  if (box === 'global') syncMatrixDependentRows();
   const listId = box === 'a' ? 'matrixAttackerSettings'
               : box === 'b' ? 'matrixDefenderSettings'
               : 'matrixGlobalOptions';

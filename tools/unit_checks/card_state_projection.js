@@ -276,7 +276,8 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
     for (const def of defs) {
       const ok = allowed(def.key, version);
       if (!ok) withheld.push(`${def.key}@${version}`);
-      assertEqual(offered.has(def.key), ok,
+      // A `shownWhen` row is never offered: it appears by itself while its predicate holds.
+      assertEqual(offered.has(def.key), ok && !def.shownWhen,
         `the matrix offers global '${def.key}' in ${version} exactly where the card rule does`);
       assertEqual(JSON.stringify(read(`matrixGlobalValue(${JSON.stringify(def.key)})`)),
         JSON.stringify(ok ? activeValue(def) : read('matrixGlobalOffValue')(def)),
@@ -324,6 +325,21 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
   let unknownKeyHalted = false;
   try { read("matrixGlobalValue('cityPosition')"); } catch (err) { unknownKeyHalted = true; }
   assert(unknownKeyHalted, 'the matrix global reader halts on a key no global def names');
+  // F474: the Strategic defender row is stored exactly while the matrix states a city, at card
+  // B's side when it appears, and a save drops it once no city is stated.
+  const syncedStrategic = globalRows => {
+    vm.runInContext('matrixPropertyState = ' + JSON.stringify({
+      a: [], b: [], global: globalRows, _seeded: true }) + '; saveMatrixPropertyState();', context);
+    return JSON.stringify(read("matrixPropertyRow('global', 'strategicDefender')"));
+  };
+  state.version = 'mom_1.31';
+  assertEqual(syncedStrategic([{ key: 'strategicDefender', enabled: true, value: 'a' }]), 'null',
+    'a Strategic defender row with no city stated is dropped');
+  assertEqual(syncedStrategic([{ key: 'heavenlyLight', enabled: true, value: true }]), 'null',
+    'a city enchantment the version withholds states no city for the Strategic defender row');
+  assertEqual(syncedStrategic([{ key: 'cityWalls', enabled: true, value: 'intact' }]),
+    JSON.stringify({ key: 'strategicDefender', enabled: true, value: 'b' }),
+    'city walls bring the Strategic defender row, at card B\'s side');
   vm.runInContext('localStorage.getItem = () => null;', context);
   vm.runInContext('matrixPropertyState = { a: [], b: [], global: [], _seeded: true };', context);
   vm.runInContext("activeMatrixMode = 'melee';", context);

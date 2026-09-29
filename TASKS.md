@@ -20,7 +20,6 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 |---|---|---|
 | 1 | **F419** | 1.31 dice follow `Random(n)`'s 9-bit residue weighting. Postponed until after the 1.31 attack rows (F407, F403). Category: faithfulness. |
 | 2 | **F473** | Stop offering the Doom control on MoM 1.31, and restate the 1.31 Doom fixtures as the engine's own Doom sources. Category: faithfulness. |
-| 3 | **F474** | The matrix shows the Strategic defender row if and only if another selected control depends on it. Category: other. |
 | 4 | **F475** | Chaos Channels' Armor outcome in 1.31: the fandom wiki's "+6 defense bug" against the reconstruction's +3; do the Gold/Grey fields reach any reader? Category: binary reconstruction. |
 | 5 | **F476** | 1.31 ammunition stated on custom cards and the Haste repeat's slot-3 read, per the new Rulings; the port's "available shot" assumption goes. Category: faithfulness. |
 | 6 | **F493** | The 1.31 post-click record carries the engine's uncapped per-kind damage in every combat state. Category: faithfulness. |
@@ -186,10 +185,6 @@ Also (user, 2026-09-29): decide here whether a click after a combat that has alr
 ## F473 — no Doom control on 1.31
 
 Approved 2026-09-29 by the user in conversation. Category: **faithfulness**. User: "Agree to remove the doom control from 1.31". In MoM 1.31 `BU_ProcessAttack` sets Doom damage (`ATT_DOOM_DAMAGE`) only for a multiple gaze (131:0x99B55) and against a defender in Black Sleep (131:0x99EBD); no 1.31 `unit_types` row carries the Doom attack bit (F397's scan of all 198 rows). Stop offering the card's Doom control on 1.31 (version gating, as F410 did for combatSummoned), with the saved-state consequence stated per `CLAUDE.md` (a true value on 1.31 either migrates or halts — choose and say which). Restate the 1.31 Doom fixtures (`doomDamage*`, `invisibilityDoomIgnores`, `invulnerabilityNotDoom` and any other; F403 and F410 list them) as Chaos Spawn's multiple gaze or a Black Sleep defender where the claim survives, or move them to a version with Doom units; expectations from the attack instrument.
-
-## F474 — matrix Strategic defender row
-
-Approved 2026-09-29 by the user in conversation. Category: **other**. User: "I would like for the strategic defender row to be shown automatically if and only if another enchantment depends on it". Show the matrix's Strategic defender global row exactly when another selected control depends on which side is the strategic defender (per version: in MoM 1.31 the city controls, whose city belongs to the strategic defender; F403 found the globals-frame combat enchantments' caster changes no 1.31 number); otherwise hide it and let it default. Keep INV-3 and INV-6: a hidden row carries no stored value, so a matrix swap cannot leave one behind (F447's open point).
 
 ## F475 — Chaos Channels' Armor outcome and the Gold/Grey fields
 
