@@ -1095,9 +1095,7 @@ region `c` closes a loop region `a` opened; the defender and attacker tests use 
 Retort byte `+0x21` is Tactician (ID 6): heroes receive +2 melee, ranged, Defense and Resistance;
 non-heroes receive +1 Defense. `ishero` is read from the **calculated** record, melee is gated on
 **base** attack and ranged on **current** `ranged`, and **neither Thrown nor either breath is
-written** — which is the binary confirmation of the *Calculator-facing discrepancy* note below
-that the calculator's unified `+2 rtbMod` over-applies. The region then sets script variable `U`
-and calls `UnitCalc`.
+written**. The region then sets script variable `U` and calls `UnitCalc`.
 
 #### No single "has a ranged attack" predicate
 
@@ -1127,29 +1125,16 @@ displacements is exhaustive — 33 references, no more:
 Only those three sources — item To Hit powers, Magic/Mithril/Adamant, and Holy Weapon — can make
 the two clamps disagree, and the Breath-specific channel is never written before `UnitCalc`.
 
-#### Calculator-facing discrepancy found during the region-`c` pass
+#### Script hooks add no Vertigo or Mind Storm magnitude
 
-Four calculator-facing differences are now binary-confirmed — the Chosen's Fantastic flag is
-recorded with the rule itself in *Unit enchantment effects* above, and these three here:
-
-- **Vertigo:** CoM2 is **−25 To Hit / −7 To Block**. Combat resolution already uses those
-  values in `buildVertigoContext`, and the tooltip is correct.
-
-  **Warlord inherits these values unchanged.** `EncVertigo` appears
-  exactly twice in the Warlord stat scripts, both at `UnitCalcPre.CAS!NOCHAOSEMBRACE!+32..+33 "IF GETCOMBATENCHANTMENTFLAG(U,EncVertigo,0) THEN {" "SETENCHANTMENTFLAG(U,EncVertigo,1,1);"`, and the pair is
-  a flag copy from the combat layer to the unit layer — the same shape applied to Weakness, Mind
-  Storm, Web, Black Sleep, Hierophany and Soul Flay in the surrounding block. No magnitude is
-  written. The search is exhaustive rather than sampled: all 190 enchantment-flag calls across
-  `UnitCalc.CAS` and `UnitCalcPre.CAS` reference their enchantment by `Enc*` constant and none by
-  raw ID, so a name-based grep cannot miss one.
-- **Mind Storm:** the compiled CoM2 block writes −5 to ranged and Thrown but never writes Fire
-  Breath or Lightning Breath. The shipped `UnitCalc.CAS` hook does not add a breath penalty.
-  Calculator paths which apply its unified `rtbMod` to breath therefore need correction.
-- **Tactician heroes:** the compiled block adds 2 only to melee and the unit's ranged field,
-  not to Thrown or breath. The calculator currently expresses this as a unified +2 `rtbMod`,
-  and its tooltip says “all attack strengths.”
-
-These are implementation/documentation defects, not unresolved binary questions.
+Warlord inherits the compiled Vertigo magnitudes (−25 To Hit, −7 To Block) unchanged. `EncVertigo`
+appears exactly twice in the Warlord stat scripts, both at `UnitCalcPre.CAS!NOCHAOSEMBRACE!+32..+33 "IF GETCOMBATENCHANTMENTFLAG(U,EncVertigo,0) THEN {" "SETENCHANTMENTFLAG(U,EncVertigo,1,1);"`, and the pair is
+a flag copy from the combat layer to the unit layer — the same shape applied to Weakness, Mind
+Storm, Web, Black Sleep, Hierophany and Soul Flay in the surrounding block. No magnitude is
+written. The search is exhaustive rather than sampled: all 190 enchantment-flag calls across
+`UnitCalc.CAS` and `UnitCalcPre.CAS` reference their enchantment by `Enc*` constant and none by
+raw ID, so a name-based grep cannot miss one. Neither build's `UnitCalc.CAS` names Mind Storm, so
+no script adds the breath penalty its compiled block omits.
 
 #### Region-`c` residuals
 
