@@ -3,7 +3,7 @@
 // `dosRunClick` runs the combat from its entry to the click on a translation
 // (`dos_translate.js`): the combat routine's entry, its loader, the preparation passes and any
 // non-input side's turn, as F399 schedules them for this click. Card a's unit is player 0's and
-// `g_BD8C` is 0 (a convention, `Reference docs/DOS reconstructed/F444.player-zero.evidence.md`):
+// `g_BD8C` is 0 (CLAUDE.md, *Rulings*; `Reference docs/DOS reconstructed/F444.player-zero.evidence.md`):
 // with card b's side the strategic defender that is F399's case A, two passes with the defender's non-input turn between them; with card a's side
 // the strategic defender, one pass, and the click is still card a's first action. The marked
 // overland requests run before the combat routine's entry (`dosRunOverlandRequests`), on the
