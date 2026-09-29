@@ -20,7 +20,7 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 |---|---|---|
 | 1 | **F403** | 1.31 True Light, Darkness and Warp Reality globals as cast requests, once the user settles which wizard casts them. Category: faithfulness. |
 | 2 | **F419** | 1.31 dice follow `Random(n)`'s 9-bit residue weighting. Postponed until after the 1.31 attack rows (F407, F403). Category: faithfulness. |
-| 3 | **F404** | G3: the 1.31 player target screen for an overland unit enchantment. Method B. Category: binary reconstruction. |
+| 3 | **F404** | G3's remaining subunit: the 1.31 overland target picker `0x50200` and which units it offers the screen. Method B. Category: binary reconstruction. |
 | 4 | **F405** | 1.31 overland requests and the Chaos Channels outcomes; Berserk's cast store settled. Needs F404. Category: faithfulness. |
 | 5 | **F407** | 1.31: the curse Ruling's open case (a user decision) and the class-1/15 store (after F405); Haste, Mind Storm, the class-13/16 curses and Warp Creature are ported. Category: faithfulness. |
 | 6 | **F410** | The 1.31 control changes C1–C5. Category: faithfulness. |
@@ -203,7 +203,12 @@ proposed in `PROPOSALS.md`. Then add the three to the support table's requests a
 
 Approved 2026-09-26 by the user in conversation. Category: **binary reconstruction** (Method B).
 Gap G3 of `Reference docs/Engine port design.md` §1: the 1.31 player target screen for an overland
-unit enchantment. It lies before the `overland.c` splice that is entered with DI=131.
+unit enchantment. Its first subunit is reconstructed
+([F404](Reference%20docs/DOS%20reconstructed/F404.target-screen.evidence.md)): the tests the
+overland cast routine and the Chaos Channels routine run on the chosen unit. What remains is the
+picker both call, far `0230:0020` → `0x50200` (to its `retf` at `0x50A84`, about 770 instructions),
+called with first argument 0: which units it offers or refuses, whether it tests the chosen unit's
+owner, what it returns besides 1, and what it writes through its other four out-parameters.
 
 ## F405 — 1.31 overland requests
 
@@ -213,6 +218,24 @@ overland cast (CLAUDE.md ruling). These requests go through the overland unit-en
 and the G3 admission, together with the Chaos Channels outcomes. Also settle Berserk (F391
 finding): establish what SPELLDAT eligibility −2 means and where Berserk's cast is stored in 1.31,
 then re-expect `berserkDoublesBeforeHighPrayer` from that source. Needs F404.
+
+The screen's tests (MoM 1.31, [F404](Reference%20docs/DOS%20reconstructed/F404.target-screen.evidence.md),
+verified by the F404 coordinator against the disassembly): for every SPELLDAT record of class byte 1
+or 15, the unit is refused when `_UNITS[].enchantments & SPELLDAT+0x20` is nonzero (0xB30B0), so a
+second marked enchantment sharing a mask bit is refused, Haste (record 0x46) and Stone Skin (0x07)
+among them, both mask 0x800. Further refusals: Stone Skin on Iron Skin (0xB311D); Resist Elements on
+Elemental Armor (0xB317A); Resist Magic on enchantment bit 0x20, Wraith Form (0xB31D7, a game bug:
+the message names Magic Immunity); class-15 records (Eldritch Weapon, Flame Blade, Holy Weapon, Holy
+Armor, Heroism) on a unit whose type has `Abilities & 0x0001` or whose `mutations & 0x20` (helper
+0x986BD); Immolation, Cloak of Fear on type `Attribs_2 & 0x08`, `& 0x20` (0xB32A4, 0xB3303); True
+Sight, Magic Immunity on type `Attribs_1 & 0x08`, `& 0x20` (0xB3362, 0xB33C1); Planar Travel,
+Invisibility, Wraith Form, Wind Walking, Regeneration on type `Abilities & 0x04`, `0x40`, `0x800`,
+`0x1000`, `0x2000` (0xB3421..0xB359E); Black Channels on a unit the helper refuses unless its
+`mutations & 0x20` (0xB35DE). Chaos Channels (record 0x5D, class 5, 0xA4EEE) refuses a type with
+`Abilities & 0x0001` or `mutations & 0x3C` (0xA4F9A), so a second Chaos Channels outcome is refused.
+Every refusal re-picks; a refused request writes nothing. Three loops before the screen can cancel
+any cast when another wizard has Suppress Magic, Tranquility or Life Force (0xB2A31..0xB2C5D); the
+calculator states no other wizard's globals, so whether to model them is a decision for this row.
 
 Verified against WIZARDS.EXE 1.31 (F420), with the attack instrument giving both outcomes: a
 Berserk bit on the permanent record doubles melee in `BU_Construct`'s `BU_Apply_Specials` call

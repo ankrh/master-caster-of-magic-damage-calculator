@@ -46,6 +46,7 @@ vocabulary matches.
 | `F470.spell-adjustment.evidence.md` | The routine at `0x84DF8` (far `0380:0020`) in all three builds: its per-SPELLDAT-record return, the build differences, and what its call sites pass; ledgers (source in `combat.c`) |
 | `F471.warp-target-type.evidence.md` | MoM 1.31 Warp Creature: the target type the player target screen's class-5 body stores, the path that type takes through the validity region, and the resolver's class-5 case; ledgers (source in `combat.c`) |
 | `F402.combat-enchantment-store.evidence.md` | MoM 1.31 combat-enchantment store: the resolver's class-`0x0A`/`0x15` case (the `combat_enchantments` slot and value per SPELLDAT record, the side rule, the all-unit rebuild and its movement save), the prefix tail those classes run, the resolver's callers and the array's allocation and other writers; ledgers (source in `combat.c`) |
+| `F404.target-screen.evidence.md` | MoM 1.31 player target screen for an overland unit enchantment: the class-1/15 case of the overland cast routine `0xB29D4` (the own-mask test and fourteen spell-specific tests, each forcing a re-pick), the normal-unit helper `0x986BD`, and the Chaos Channels routine `0xA4EEE`; ledgers (source in `overland.c`) |
 
 The `.c` files are shared across items and grow as items land. Reconstruction bodies go in the
 `.c`; ledgers and prose go in the evidence markdown.

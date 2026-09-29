@@ -43,7 +43,7 @@ CB:52-286). The port keeps one JS table per record family. Resolve these before 
 |---|---|---|---|
 | `Create_Unit` | UC:540 (B9) | reconstructed | Not called in 1.31, because the card states `_UNITS` Level and weapon quality directly (§7) |
 | `Apply_Chaos_Channels` | UC:405 (F6) | reconstructed | Its rejection tests refuse a marked outcome. The marked outcome replaces the random pick (ruling) |
-| overland unit-enchantment writer | overland.c ([F250.3](DOS%20reconstructed/F250.3.overland.evidence.md)) | writer reconstructed; player admission is not (G3) | ORs the spell record's mask words into P (D1) |
+| overland unit-enchantment writer | overland.c ([F250.3](DOS%20reconstructed/F250.3.overland.evidence.md)); its target screen, overland.c section F404 ([F404](DOS%20reconstructed/F404.target-screen.evidence.md)) | writer and screen reconstructed; the picker `0x50200` the screen calls is not (G3) | Admission by the screen's tests, then ORs the spell record's mask words into P (D1) |
 | `Load_Battle_Unit` | UC:1995 (D41) | ported, 1.31 arm (`dos_unitcalc.js`) | Runs once per unit when the combat loads |
 | `BU_Construct` | UC:2276 (R6.1b) | ported, 1.31 arm | Called by Load and by every rebuild. The 1.31 Holy Weapon block is inline at UC:2602-2636 |
 | `BU_Apply_Level_Bonus` | UC:2756 (R6.1f) | ported, 1.31 arm | |
@@ -73,7 +73,7 @@ WIZARDS.EXE 1.31, identified in [MoM binary analysis](MoM%20binary%20analysis.md
 |---|---|---|---|
 | G1 | `0x6B110..0x6B459` and its callees; reconstructed in [F399](DOS%20reconstructed/F399.combat-start.evidence.md), whose open questions remain | What does 1.31 run between loading the battle units and the first action: which calls, in what order, and for which units? | the faithful initial recalculation |
 | G2 | `[0x8277B,0x828E3)` and the prefix tail `[0xAAF27,0xAB03A)`; reconstructed in [F402](DOS%20reconstructed/F402.combat-enchantment-store.evidence.md), whose open questions remain | Where are the listed combat enchantments stored, and which units does the continuation rebuild? `CE[+0x20]` of the SPELLDAT record, plus 1 when the caster's player is not `g_C586`, is set to 1; then every status-0 battle unit of both sides is rebuilt by `BU_Construct` and `BU_Apply_Battlefield_Effects`, its movement points kept | nothing: ported (`dos_combat.js`) |
-| G3 | unknown. It lies before the overland.c splice, which was entered with `DI=131` | What is the player target screen for an overland unit enchantment? | overland admission (D1) |
+| G3 | the class-1/15 case `[0xB3041,0xB36D9)` of the overland cast routine `0xB29D4` and the Chaos Channels routine `0xA4EEE`; reconstructed in [F404](DOS%20reconstructed/F404.target-screen.evidence.md), whose open questions remain. The picker `0x50200` they call is not (TASKS F404) | What is the player target screen for an overland unit enchantment? A re-pick loop: the unit must not carry the spell's own mask bits, and fourteen spell-specific tests refuse an existing ability or incompatible enchantment, a Fantastic or Undead unit for the class-15 records, and a Fantastic or Chaos Channelled unit for Chaos Channels | the units the picker offers (D1) |
 | G4 | `0x822E9..0x82384`; answered in [F322](DOS%20reconstructed/F322.evidence.md), *Shatter (record 88) takes the same continuation* | Do the sibling spell-id tests at `0x822ED..0x8235D` divert record 88 (Shatter) before the common tail? No | nothing |
 | G5 | collated in [F398](DOS%20reconstructed/F398.records.evidence.md) | The bytes and signedness it marks unresolved; the player and battlefield fields it does not collate | a port read of any of them |
 | G6 | unknown | Is there a 1.31 engine field for Lightning Resist? UC and CB have none | the `lightningResist` control |
@@ -86,7 +86,7 @@ WIZARDS.EXE 1.31, identified in [MoM binary analysis](MoM%20binary%20analysis.md
 The example is a High Men Swordsmen with Holy Weapon, Lionheart, Prayer and Shatter.
 
 1. Under D1, the overland writer ORs Holy Weapon (0x00800000) and Lionheart (0x04000000) into P.
-   Admission for this step is G3.
+   Admission for this step is the G3 screen: neither unit carries either spell's mask bits.
 2. The combat loads under D2. For each unit, `Load_Battle_Unit` calls `BU_Construct`:
    - To_Hit is set (UC:2308).
    - The weapon quality block runs (UC:2467).
@@ -363,7 +363,7 @@ The drafts are in `PROPOSALS.md`, appended on 2026-09-24 under F390.
 
 | # | Decision | Recommendation |
 |---|---|---|
-| D1 | A marked unit enchantment whose spell can be cast overland is an overland cast into P, applied before the combat loads | yes |
+| D1 | A marked unit enchantment whose spell can be cast overland is an overland cast into P, applied before the combat loads, admitted by the player target screen ([F404](DOS%20reconstructed/F404.target-screen.evidence.md), G3) | yes |
 | D2 | The combat loads through the 1.31 combat-start schedule ([F399](DOS%20reconstructed/F399.combat-start.evidence.md), [F424](DOS%20reconstructed/F424.combat-entry.evidence.md)): the loader's `Load_Battle_Unit` per unit, `Calc_Battlefield_Bonuses` at 0x6B25A, the preparation pass, and with the attacker the player in `g_BD8C` the defender's non-input turn and a second pass before the click. Before the first action the combat enchantments are zero except `CE[1..3]`, so the pass's enchantment-gated branches do not run in passes 1 and 2. A combat-enchantment control is a request through the F402 store after the combat start, never a slot write | resolved by F399 and F424-F426 for the load; the store by F402 (G2), ported; the three globals open (F403) |
 | D3 | DOS routines are ported once with the reconstruction's `BUILD` branches, rather than as one body per build | yes |
 | D4 | Each DOS request is admitted through the human (player 0) target screen, relative to the side the spell addresses | yes |
