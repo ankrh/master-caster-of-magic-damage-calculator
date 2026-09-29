@@ -44,6 +44,7 @@ vocabulary matches.
 | `F442.click-handler.evidence.md` | MoM 1.31 click on a combat square: the handler `0x6D1AB` and which clicks call `Battle_Unit_Attack`, the flying test `0x76350`, the tests `0x7645F` and `0x87D2D`, and `Battle_Unit_Attack` `0x9AD04` up to `BU_AttackTarget` (the invisibility and Wall of Darkness refusals, the ranged-or-melee choice); callee evidence; ledgers (source in `combat.c`) |
 | `F444.player-zero.evidence.md` | MoM 1.31 reads of player 0 and `g_BD8C` on the port's path (combat start, unit records, click, target screen), what each changes, and measurements with the convention flipped |
 | `F470.spell-adjustment.evidence.md` | The routine at `0x84DF8` (far `0380:0020`) in all three builds: its per-SPELLDAT-record return, the build differences, and what its call sites pass; ledgers (source in `combat.c`) |
+| `F471.warp-target-type.evidence.md` | MoM 1.31 Warp Creature: the target type the player target screen's class-5 body stores, the path that type takes through the validity region, and the resolver's class-5 case; ledgers (source in `combat.c`) |
 
 The `.c` files are shared across items and grow as items land. Reconstruction bodies go in the
 `.c`; ledgers and prose go in the evidence markdown.

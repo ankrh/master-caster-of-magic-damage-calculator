@@ -10,8 +10,9 @@
  * and successful-store tails, D35's CoM 1 Raise Dead routine and dispatcher case, and D37's
  * complete CoM 6.08 post-combat result-materialization routine, F399's MoM 1.31 combat start,
  * F424's MoM 1.31 combat-entry writers, F425's battlefield builder, F426's battlefield wall
- * and layout writer, F442's click handler and Battle_Unit_Attack up to BU_AttackTarget, and
- * F470's routine 0x84DF8.
+ * and layout writer, F442's click handler and Battle_Unit_Attack up to BU_AttackTarget,
+ * F470's routine 0x84DF8, and F471's Warp Creature target-screen bodies and resolver
+ * class-5 case.
  *
  * Conventions (C vocabulary, fixed 131/160/com1 address order, symbolic constants and
  * per-build ledgers) are in README.md. Coverage, branch/call inventories and findings live in
@@ -19,8 +20,8 @@
  * A32.evidence.md, F322.evidence.md, F323.evidence.md, D28.evidence.md, D35.evidence.md,
  * D37.evidence.md, D39.evidence.md, F399.combat-start.evidence.md,
  * F424.combat-entry.evidence.md, F425.battlefield-builder.evidence.md,
- * F426.battlefield-walls.evidence.md, F442.click-handler.evidence.md, and
- * F470.spell-adjustment.evidence.md. Overlay operands
+ * F426.battlefield-walls.evidence.md, F442.click-handler.evidence.md,
+ * F470.spell-adjustment.evidence.md, and F471.warp-target-type.evidence.md. Overlay operands
  * can be mapped to file offsets using byte-backed VROOMM metadata (tools/resolve_dos_overlays.py).
  * Each evidence unit records the targets it verifies; a resolved address alone does not establish
  * the callee's behavior. Older semantic overlay-entry names remain ReMoM attributions unless separately verified.
@@ -10326,3 +10327,242 @@ int far FUN_0380_0020(int spell_idx)
      * citation is the exit (pop bp; retf). */
     return adjustment;                                /* 131:0x84EA7  160:0x84EAB  com1:0x84EAB */
 }
+
+/* ===========================================================================
+ * F471 -- MoM 1.31 Warp Creature (record 89, class 5): the player target screen's class-0
+ * and class-5 bodies [0x85C79,0x85D0E) (screen 0x85BF7, overlay body 0x858B0, word table
+ * 0x86959 slots 0 and 5), the two statements of its validity region [0x85E82,0x86959) that
+ * a record-89 click executes outside the F250.4/P1.3 splice ([0x85F0F,0x85F19) and
+ * [0x85F31,0x85F50)), and the resolver's class-5 case [0x82B84,0x82EFF) (resolver 0x81DBE,
+ * table word slot 5 at 0x82F7B). The resolver case restates F250.3's machine-notation Warp
+ * slices in [0x82B84,0x82BB2), the three sibling heads and [0x82D59,0x82E53). Fragments of
+ * the two routines, as switch cases; only MoM 1.31 was examined, so each annotation carries
+ * only its 131 field. Not standalone compilable C. Findings, paths, open questions and
+ * ledger: F471.warp-target-type.evidence.md.
+ * ======================================================================== */
+/* ---- DGROUP globals (names are address-derived) ---- */
+#define G_C8A6_UNKNOWN_00  0x00  /* image value of DS:0xC8A6 (file 0x35D46, addendum 2); the runtime
+                                    value on first entry is unresolved. No test in 0x85E82..0x86959
+                                    compares with it */
+int16_t g_C8A6 = G_C8A6_UNKNOWN_00; /* DS:0xC8A6; every direct [0xC8A6] write found by the A4 lower-bound
+                                       sweep is in 0x85BF7 (0x85C20..0x85D06); indirect writes not excluded */
+extern int16_t  g_C586;   /* DS:0xC586; word-compared with controller_idx (0x82D2D) and with 0
+                             (0x85C79, 0x85CA5); its low byte is stored to controller_idx (0x82D52) */
+extern uint8_t  g_C584;   /* DS:0xC584; only a byte read is supplied (0x82D40); signedness unresolved */
+extern BATTLE_UNIT far *battle_units;             /* DS:0x922A, stride 0x6E (F398) */
+extern struct s_UNIT far *_UNITS;                 /* DS:0x9EC2, stride 0x20 (F398) */
+extern struct s_SPELL_DATA far *spell_data_table; /* DS:0x912C, stride 0x24 (packet §4) */
+
+/* ---- SPELLDAT +0x15 class byte (dispatch index at 0x85C36 and 0x81F59); meaning unresolved ---- */
+#define SPELL_CLASS_UNKNOWN_00  0x00  /* table slot 0: screen word 0x03C9 -> 0x85C79 */
+#define SPELL_CLASS_UNKNOWN_05  0x05  /* table slot 5: screen word 0x03DE -> 0x85C8E; resolver 0x2854 -> 0x82B84 */
+
+/* ---- g_C8A6 values: meaning unresolved. Each comment gives only the local effect at the
+        cited site; later tests in the same pass can clear DI again. ---- */
+#define G_C8A6_UNKNOWN_01  0x01  /* 0x8675F: no-unit arm sets DI = 1, [bp-0xC] = 0x63 (0x8676D) */
+#define G_C8A6_UNKNOWN_02  0x02  /* 0x85F20 / 0x86300 / 0x86766: sets DI = 1 on the controller != 0,
+                                    controller == 0 and no-unit arms */
+#define G_C8A6_UNKNOWN_03  0x03  /* 0x85E12: DI = 1 and exit if 03E0:0057(square) != 0 */
+#define G_C8A6_UNKNOWN_04  0x04  /* 0x8681F: no-unit arm, *[bp+8] >= 11 -> DI = 1 before the unit scan */
+#define G_C8A6_UNKNOWN_05  0x05  /* 0x86775: no-unit arm, *[bp+8] < 11 -> DI = 1 before the unit scan */
+#define G_C8A6_UNKNOWN_0A  0x0A  /* 0x85F19: sets DI = 1 on the controller_idx != 0 arm, subject to
+                                    the later SI and class tests */
+#define G_C8A6_UNKNOWN_0B  0x0B  /* 0x85F31: controller_idx != 0 arm, race < 0x0F -> DI = 1 */
+#define G_C8A6_UNKNOWN_14  0x14  /* 0x862F9: sets DI = 1 on the controller_idx == 0 arm, subject to
+                                    later tests */
+#define G_C8A6_UNKNOWN_15  0x15  /* 0x86311: controller_idx == 0 arm, race < 0x0F -> DI = 1 */
+#define G_C8A6_UNKNOWN_17  0x17  /* 0x86330: controller_idx == 0 arm, _UNITS +6 > -1 -> DI = 1 */
+#define G_C8A6_UNKNOWN_1E  0x1E  /* 0x85E34 square scan; 0x85F27 / 0x86307 set DI = 1 */
+#define G_C586_UNKNOWN_0000 0x0000 /* compared at 0x85C79 and 0x85CA5 */
+
+/* ---- SPELLDAT record indices. Names are the record name bytes as tabulated in packet §4;
+        record n lies at file 0x224 + 0x24*n. Only record 89's raw bytes were supplied. ---- */
+#define SPL_EARTH_TO_MUD       0x01  /* rec 1 @0x248;   cmp 0x85CCF, 0x82E86 */
+#define SPL_WALL_OF_STONE      0x03  /* rec 3 @0x290;   cmp 0x82B84, 0x82BAD */
+#define SPL_CRACKS_CALL        0x0B  /* rec 11 @0x3B0;  cmp 0x85CD4, 0x82E98 */
+#define SPL_WORD_OF_RECALL     0x2F  /* rec 47 @0x8C0;  cmp 0x85D01, 0x82E59 */
+#define SPL_CREATURE_BINDING   0x49  /* rec 73 @0xC68;  cmp 0x85CBF, 0x82CAB; class 13 (A3) */
+#define SPL_WARP_WOOD          0x51  /* rec 81 @0xD88;  cmp 0x85CC4, 0x82BC0 */
+#define SPL_DISRUPT            0x52  /* rec 82 @0xDAC;  cmp 0x85CEA, 0x82EAA */
+#define SPL_WARP_CREATURE      0x59  /* rec 89 @0xEA8 (raw bytes supplied); cmp 0x85CBA, 0x82D59 */
+#define SPL_MAGIC_VORTEX       0x69  /* rec 105 @0x10E8; cmp 0x85CDF, 0x82E70 */
+#define SPL_HEALING            0x7D  /* rec 125 @0x13B8; cmp 0x85C8E, 0x82C96 */
+#define SPL_RAISE_DEAD         0x89  /* rec 137 @0x1568; cmp 0x85C99, 0x82B89, 0x82ED0 */
+#define SPL_ANIMATE_DEAD       0xC3  /* rec 195 @0x1D90; cmp 0x85C9F, 0x82B8F, 0x82EEA */
+#define SPL_RECALL_HERO        0xCD  /* rec 205 @0x1EF8; cmp 0x85CF5, 0x82E53 */
+
+/* ---- field values ---- */
+#define CONTROLLER_IDX_PLAYER_0      0x00   /* 0x85F0F cmp byte +0x35, 0; the index value 0 only */
+#define BU_RACE_UNKNOWN_0F           0x0F   /* 0x85F46 cmp byte +0x0B, 0x0F / jge */
+#define BU_STATUS_UNKNOWN_01         0x01   /* status (+0x34) store at 0x82E6B */
+#define COMBAT_EFFECTS_UNKNOWN_2000  0x2000 /* or ax, 0x2000 at 0x82D05 */
+#define BF_WALLS_UNKNOWN_02          0x02   /* word store at battlefield +0x1558 + ..., 0x82EC9 */
+#define BF_WALLS_CGX_BASE            5      /* 0x82EC2 add 0xFFFB; F398 walls[cgy-10][cgx-5] */
+#define BF_WALLS_CGY_BASE            10     /* 0x82EB2 add 0xFFF6 */
+#define SPELL_OFF_UNKNOWN_17         0x17   /* record byte +0x17 (0x82CC0, 0x82D6E); record 89 holds 0x02 */
+#define UNKNOWN_0428_003E_ARG1       0x03   /* 0x82BB5 mov ax, 3; equals SPL_WALL_OF_STONE, relation unresolved */
+#define UNKNOWN_0370_002A_ARG2       0x05   /* 0x82C9E mov ax, 5 */
+#define UNKNOWN_0370_002A_ARG3       0x00   /* 0x82C9B xor ax, ax */
+
+/* Target screen 0x85BF7, class dispatch (context 0x85C29..0x85C47), cases 0 and 5. */
+    switch (spell_data_table[spell_idx].class_id /* +0x15 */) {    /* context: 131:0x85C29 */
+    /* other slots: read-only context; slots 2,3,6-11,17,19-21 store nothing */
+
+    case SPELL_CLASS_UNKNOWN_00:                                   /* table slot 0 -> 0x85C79 */
+        if (g_C586 == G_C586_UNKNOWN_0000)                         /* 131:0x85C79 */
+            g_C8A6 = G_C8A6_UNKNOWN_04;                            /* 131:0x85C80 (jmp 0x85C8E at 0x85C86) */
+        else
+            g_C8A6 = G_C8A6_UNKNOWN_05;                            /* 131:0x85C88 */
+        /* falls through into the class-5 tests */
+
+    case SPELL_CLASS_UNKNOWN_05:                                   /* table slot 5 -> 0x85C8E */
+        /* An untested record leaves g_C8A6 at its runtime value on entry
+           (the image value is G_C8A6_UNKNOWN_00; the first-run value is unresolved). */
+        if (spell_idx == SPL_HEALING)                              /* 131:0x85C8E */
+            g_C8A6 = G_C8A6_UNKNOWN_14;                            /* 131:0x85C93 */
+
+        if (spell_idx == SPL_RAISE_DEAD                            /* 131:0x85C99 */
+         || spell_idx == SPL_ANIMATE_DEAD)                         /* 131:0x85C9F */
+        {
+            if (g_C586 == G_C586_UNKNOWN_0000)                     /* 131:0x85CA5 */
+                g_C8A6 = G_C8A6_UNKNOWN_04;                        /* 131:0x85CAC */
+            else
+                g_C8A6 = G_C8A6_UNKNOWN_05;                        /* 131:0x85CB4 */
+        }
+
+        if (spell_idx == SPL_WARP_CREATURE                         /* 131:0x85CBA */
+         || spell_idx == SPL_CREATURE_BINDING                      /* 131:0x85CBF  (record is class 13) */
+         || spell_idx == SPL_WARP_WOOD)                            /* 131:0x85CC4 */
+            g_C8A6 = G_C8A6_UNKNOWN_0A;                            /* 131:0x85CC9 */
+
+        if (spell_idx == SPL_EARTH_TO_MUD                          /* 131:0x85CCF */
+         || spell_idx == SPL_CRACKS_CALL)                          /* 131:0x85CD4 */
+            g_C8A6 = G_C8A6_UNKNOWN_02;                            /* 131:0x85CD9 */
+
+        if (spell_idx == SPL_MAGIC_VORTEX)                         /* 131:0x85CDF */
+            g_C8A6 = G_C8A6_UNKNOWN_01;                            /* 131:0x85CE4 */
+
+        if (spell_idx == SPL_DISRUPT)                              /* 131:0x85CEA */
+            g_C8A6 = G_C8A6_UNKNOWN_03;                            /* 131:0x85CEF */
+
+        if (spell_idx == SPL_RECALL_HERO)                          /* 131:0x85CF5 */
+            g_C8A6 = G_C8A6_UNKNOWN_17;                            /* 131:0x85CFB */
+
+        if (spell_idx == SPL_WORD_OF_RECALL)                       /* 131:0x85D01 */
+            g_C8A6 = G_C8A6_UNKNOWN_14;                            /* 131:0x85D06 */
+        break;                                                     /* 131:0x85D0C (jmp 0x85D0E) */
+    }
+
+/* Target screen 0x85BF7, validity region: statements outside the F250.4/P1.3 splice. */
+    /* ... [0x85E82,0x85F0F): set S ... */
+
+    if (battle_units[unit].controller_idx != CONTROLLER_IDX_PLAYER_0)   /* 131:0x85F0F */
+    {
+        /* ... [0x85F19,0x85F31): set S (0x0A / 0x02 / 0x1E -> done = 1) ... */
+
+        if (g_C8A6 == G_C8A6_UNKNOWN_0B                                 /* 131:0x85F31 */
+         && battle_units[unit].race < BU_RACE_UNKNOWN_0F)               /* 131:0x85F46 */
+            done = 1;                                                   /* 131:0x85F4D */
+
+        /* ... [0x85F50,0x862F9): set S ... */
+    }
+    else                                                                /* 131:0x85F16 (jmp 0x862F9) */
+    {
+        /* ... [0x862F9,0x8675C): set S ... */
+    }
+
+/* Resolver 0x81DBE, class dispatch (context 0x81F4C..0x81F6A), case 5. */
+    case SPELL_CLASS_UNKNOWN_05:                                        /* table slot 5 -> 0x82B84 */
+        if (spell_idx != SPL_WALL_OF_STONE                              /* 131:0x82B84 */
+         && spell_idx != SPL_RAISE_DEAD                                 /* 131:0x82B89 */
+         && spell_idx != SPL_ANIMATE_DEAD)                              /* 131:0x82B8F */
+            OVL131_AAE11(cgx, cgy, spell_idx, l_06, arg_12, arg_0A);    /* 131:0x82B95 */
+
+        if (spell_idx == SPL_WALL_OF_STONE)                             /* 131:0x82BAD */
+            OVL133_AE656(UNKNOWN_0428_003E_ARG1, arg_0A);               /* 131:0x82BB2,0x82BB9 */
+
+        if (spell_idx == SPL_WARP_WOOD)                                 /* 131:0x82BC0 */
+        {
+            battle_units[target_idx].ammo = 0;                          /* 131:0x82BC8 */
+            battle_units[target_idx].ranged_type = RAT_NONE;            /* 131:0x82BDA */
+            moves = OVL124_9F12D(target_idx);                           /* 131:0x82BEC,0x82BED */
+            full = 0;                                                   /* 131:0x82BF6 */
+            if (battle_units[target_idx].movement_points == moves)      /* 131:0x82BFB,0x82C10 */
+                full = 1;                                               /* 131:0x82C12 */
+            else
+                moves = battle_units[target_idx].movement_points;       /* 131:0x82C19 */
+            OVL116_8EDFD(&battle_units[target_idx]);                    /* 131:0x82C2E,0x82C40 */
+            OVL116_8FF09(&battle_units[target_idx]);                    /* 131:0x82C47,0x82C59 */
+            if (full == 1)                                              /* 131:0x82C60 */
+                battle_units[target_idx].movement_points =
+                    (int8_t)OVL124_9F12D(target_idx);                   /* 131:0x82C66,0x82C67 */
+            else
+                battle_units[target_idx].movement_points = (int8_t)moves; /* 131:0x82C82 */
+        }
+
+        if (spell_idx == SPL_HEALING)                                   /* 131:0x82C96 */
+            OVL110_7FCBA(target_idx, UNKNOWN_0370_002A_ARG2,
+                         UNKNOWN_0370_002A_ARG3);                       /* 131:0x82C9B,0x82CA3 */
+
+        if (spell_idx == SPL_CREATURE_BINDING)                          /* 131:0x82CAB  (record is class 13) */
+        {
+            r = OVL122_98FCB(battle_units[target_idx] /* by value, 0x6E bytes via 0000:0787 */,
+                  l_0A,
+                  (int8_t)spell_data_table[spell_idx].bytes[SPELL_OFF_UNKNOWN_17]); /* 131:0x82CB3,0x82CDE,0x82CE3 */
+            if (r > 0)                                                  /* 131:0x82CEE */
+            {
+                battle_units[target_idx].Combat_Effects |=
+                    COMBAT_EFFECTS_UNKNOWN_2000;                        /* 131:0x82CF4 */
+                if (battle_units[target_idx].controller_idx == g_C586)  /* 131:0x82D1B,0x82D31 */
+                    battle_units[target_idx].controller_idx = g_C584;   /* 131:0x82D33  byte copy */
+                else
+                    battle_units[target_idx].controller_idx = (int8_t)g_C586; /* 131:0x82D45  low byte */
+                                                                        /* store: 131:0x82D55 */
+            }
+        }
+
+        if (spell_idx == SPL_WARP_CREATURE)                             /* 131:0x82D59 */
+        {
+            r = OVL122_98FCB(battle_units[target_idx] /* by value */,
+                  l_0A,
+                  (int8_t)spell_data_table[spell_idx].bytes[SPELL_OFF_UNKNOWN_17]); /* 131:0x82D61 */
+            if (r > 0)                                                  /* 131:0x82D9C */
+                OVL133_AE020(target_idx);                               /* 131:0x82DA2 */
+            moves = OVL124_9F12D(target_idx);                           /* 131:0x82DA9 */
+            full = 0;                                                   /* 131:0x82DB3 */
+            if (battle_units[target_idx].movement_points == moves)      /* 131:0x82DB8 */
+                full = 1;                                               /* 131:0x82DCF */
+            else
+                moves = battle_units[target_idx].movement_points;       /* 131:0x82DD6 */
+            OVL116_8EDFD(&battle_units[target_idx]);                    /* 131:0x82DEB */
+            OVL116_8FF09(&battle_units[target_idx]);                    /* 131:0x82E04 */
+            if (full == 1)                                              /* 131:0x82E1D */
+                battle_units[target_idx].movement_points =
+                    (int8_t)OVL124_9F12D(target_idx);                   /* 131:0x82E23 */
+            else
+                battle_units[target_idx].movement_points = (int8_t)moves; /* 131:0x82E3F */
+        }
+
+        if (spell_idx == SPL_RECALL_HERO                                /* 131:0x82E53 */
+         || spell_idx == SPL_WORD_OF_RECALL)                            /* 131:0x82E59 */
+            battle_units[target_idx].status = BU_STATUS_UNKNOWN_01;     /* 131:0x82E5E */
+
+        if (spell_idx == SPL_MAGIC_VORTEX)                              /* 131:0x82E70 */
+            FAR_0428_0070(l_06, cgx, cgy);                              /* 131:0x82E75,0x82E7E */
+
+        if (spell_idx == SPL_EARTH_TO_MUD)                              /* 131:0x82E86 */
+            FAR_04D0_0057(cgx, cgy);                                    /* 131:0x82E8B,0x82E91 */
+
+        if (spell_idx == SPL_CRACKS_CALL)                               /* 131:0x82E98 */
+            FAR_0418_002A(cgx, cgy);                                    /* 131:0x82E9D,0x82EA3 */
+
+        if (spell_idx == SPL_DISRUPT)                                   /* 131:0x82EAA */
+            battlefield->walls[cgy - BF_WALLS_CGY_BASE]
+                              [cgx - BF_WALLS_CGX_BASE] = BF_WALLS_UNKNOWN_02; /* 131:0x82EAF */
+
+        if (spell_idx == SPL_RAISE_DEAD)                                /* 131:0x82ED0 */
+            FAR_0418_0048(l_06, arg_0A, cgx, cgy);                      /* 131:0x82ED6,0x82EE2 */
+
+        if (spell_idx == SPL_ANIMATE_DEAD)                              /* 131:0x82EEA */
+            FAR_0418_004D(l_06, arg_0A);                                /* 131:0x82EF0,0x82EF6 */
+        break;                                                          /* 131:0x82EFD (jmp 0x82F61, common exit) */
