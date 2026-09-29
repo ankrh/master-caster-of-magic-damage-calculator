@@ -3,6 +3,8 @@
  * Evidence and coverage: F250.3.overland.evidence.md. The F404 section near the end of this file
  * holds the MoM 1.31 player target screen that precedes the writer (F404.target-screen.evidence.md),
  * and the F404b section after it the picker that screen calls (F404b.target-picker.evidence.md).
+ * The F405 section after those holds the MoM 1.31 spellbook lists the overland and combat casts
+ * are chosen from (F405.spell-eligibility.evidence.md).
  * Only requested entry DI=131 is bound here; admission/loading remain outside this splice.
  * Existing unitcalc.c joins DS:9EC2 to _UNITS, stride0x20, enchantments+0x18,
  * type+0x05, Status+0x0B, mutations+0x17. Raw state is retained rather than
@@ -1829,4 +1831,788 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
     *out_screen_x = g_pick_cell_col * F404B_GRID_CELL_W;          /* 131:0x50A5D */
     *out_screen_y = g_pick_cell_row * F404B_GRID_CELL_H + F404B_GRID_TOP; /* 131:0x50A6A */
     return result;                                                /* 131:0x50A7A */
+}
+
+
+/* ========================================================================
+ * F405 -- MoM 1.31 spellbook lists: the list builder 0x90C20 (seg 117, far 03A8:0020) and its
+ * realm variant 0x90D4E, the section tally 0x90DA1, the overland/research book builder 0x90E8B
+ * (far 03A8:002F), the cost ratio 0x91158, the combat book builder 0x9122D (far 03A8:0034), and
+ * the page builders 0x92D88 and 0x92F8D. The overland book (mode 0) is built from 0xB0748 in
+ * seg 134, whose pick 0xB0F84 stores in player +0x52 before calling the overland cast routine
+ * 0xB29D4 (the F404 section above); the combat book (mode 1) from 0x83312 in 0x831CB.
+ * Source-shaped C, not standalone compilable. Only MoM 1.31 was examined, so each annotation
+ * carries only its 131 field. The record structs are this section's byte-exact views of the
+ * F398 layouts (s_F405_*, and _UNITS_F405 for the _UNITS far pointer DS 0x9EC2), kept apart from
+ * the F404 section's s_UNIT and s_SPELL_DATA; abs is the F404b section's rt_abs (0x02CC8).
+ * Findings, ledgers and open questions: F405.spell-eligibility.evidence.md.
+ * ======================================================================== */
+
+/* ---- counts, bounds and arithmetic quantities ---- */
+#define NUM_MAGIC_REALMS          6      /* raw 6:    131:0x90D40, 131:0x90F57 */
+#define SPELLS_PER_REALM          40     /* raw 0x28: 131:0x90C36, 131:0x90D37 */
+#define PERCENT                   100    /* raw 0x64: 131:0x90F28, 131:0x90F70, 131:0x91196 */
+#define PLAYER_IDX_0              0      /* literal player row 0 (DGROUP 0x9ECA) */
+#define CASTER_PLAYER_BASE        20     /* raw 0x14: 131:0x91291 (cmp 0x13/jle), 131:0x91306, 131:0x91525 (add 0xFFEC) */
+#define COMBAT_BOOK_PER_PAGE      6      /* raw 6: 131:0x916FA, 131:0x9179F, 131:0x917AF */
+#define BOOK_EXTRA_PAGES          3      /* raw 3: 131:0x91029, 131:0x91098, 131:0x917A8 */
+#define BOOK_PER_PAGE_UNKNOWN_4   4      /* raw 4: 131:0x910A6, 131:0x92F16; the mode-2 callers' page size,
+                                            screen not identified */
+#define WIZ_LIST_34_3C_LEN        4      /* raw 4: 131:0x910E6, 131:0x91135, 131:0x910F4, 131:0x91143 */
+#define BOOK_PAGES_PER_SPREAD     2      /* raw 2: 131:0x92E63, 131:0x930E6 (odd page = right page) */
+#define BOOK_PAGE_BACKSTEP        2      /* raw add 0xFFFE: 131:0x917CF */
+#define COST_CAP_RATIO_CAP_ZERO   999    /* raw 0x3E7: 131:0x91218; returned when the cap is 0 */
+#define COMBAT_CAP_25C_MULTIPLIER 10L    /* raw 0x0A: 131:0x912B5, 131:0x912D9 */
+#define BOOK_LIST_ALLOC_UNKNOWN_0D 0x0D  /* raw 0x0D: 131:0x90E96, 131:0x91244 */
+#define BU_UNKNOWN_0B_BIAS        0x10   /* raw add 0xFFF0: 131:0x91338 */
+
+/* ---- 0x90C20 list modes ---- */
+#define BOOK_LIST_OVERLAND        0      /* raw 0: 131:0x90C44 */
+#define BOOK_LIST_COMBAT          1      /* raw 1: 131:0x90C48 */
+#define BOOK_LIST_NONZERO_STATUS  2      /* raw 2: 131:0x90C4D; screen not identified */
+
+/* ---- admission code (di) ---- */
+#define ADMIT_NONE                0      /* raw 0: 131:0x90C32 */
+#define ADMIT_AS_POSITIVE         1      /* raw 1: 131:0x90C94, 131:0x90CD5, 131:0x90CFE */
+#define ADMIT_AS_NEGATIVE         2      /* raw 2: 131:0x90D03 */
+
+/* ---- 0x92D88 section key ---- */
+#define BOOK_SECTION_ANY          (-1)   /* raw 0xFFFF: 131:0x92DED, 131:0x92E21; passed at 131:0x910F0, 131:0x9113F */
+
+/* ---- player spells_list status (+0x264, signed byte) ---- */
+#define SLS_NONE                  0      /* raw 0: 131:0x90CE5 (cmp 0 / jle) */
+#define SLS_UNKNOWN_2             2      /* raw 2: 131:0x90C63, 131:0x90CA4, 131:0x90CF7.
+                                            ReMoM orientation and the task premise read it as "known";
+                                            no writer of the byte is in evidence. */
+
+/* ---- SPELLDAT +0x18 Eligibility (signed byte) ---- */
+#define ELIG_COMBAT_ONLY_MAX      (-1)   /* raw 0xFF: 131:0x90C78 (cmp byte,0xFF / jle).
+                                            Values <= -1: excluded by mode 0, admitted by mode 1 and 0x90D4E */
+#define ELIG_OVERLAND_ONLY        1      /* raw 1: 131:0x90CB9, 131:0x90D7E.
+                                            Admitted by mode 0, excluded by mode 1 and 0x90D4E */
+#define ELIG_UNKNOWN_5            5      /* raw 5: 131:0x90C8D, 131:0x90CCE.
+                                            Excluded by modes 0 and 1; admitted by mode 2 and 0x90D4E */
+
+/* ---- SPELLDAT +0x15 type ---- */
+#define SPELL_TYPE_SUMMON         0      /* raw 0: 131:0x91558, 131:0x9165B */
+
+/* ---- SPELLDAT +0x16 book category (0x90DA1 table 0x90E7F; 0x92F8D keys).
+ *      Title string lengths (next string start minus this one) fit
+ *      Special/Summoning/Enchantment/City/Unit/Combat; the strings were not extracted. */
+#define SBC_UNKNOWN_0 0   /* title 0x5D57, 15 bytes */
+#define SBC_UNKNOWN_1 1   /* title 0x5D4D, 10 bytes */
+#define SBC_UNKNOWN_2 2   /* title 0x5D72, 12 bytes */
+#define SBC_UNKNOWN_3 3   /* title 0x5D66, 12 bytes */
+#define SBC_UNKNOWN_4 4   /* title 0x5D7E, 12 bytes */
+#define SBC_UNKNOWN_5 5   /* title 0x5D8A, 14 bytes */
+
+/* ---- SPELLDAT +0x17 realm; from record blocks 1-40, 41-80, ...; 0x92F8D emits them
+ *      in the order 5,2,4,3,0,1 with titles of 7,6,6,5,7 bytes (Arcane, Chaos, Death, Life, Nature) */
+#define REALM_NATURE  0
+#define REALM_SORCERY 1
+#define REALM_CHAOS   2
+#define REALM_LIFE    3
+#define REALM_DEATH   4
+#define REALM_ARCANE  5
+
+/* ---- other categorical values ---- */
+#define UNKNOWN_BDBA_1            1      /* raw 1: 131:0x90DA5, 131:0x92DBE, 131:0x92E71, 131:0x92F94 */
+#define UNKNOWN_C520_6            6      /* raw 6: 131:0x9155F, 131:0x915D7, 131:0x91662, 131:0x916DA */
+#define BU_UNKNOWN_18_6000        0x6000 /* raw 0x6000: 131:0x9131D */
+#define DS_TBL_UNKNOWN_1B4_08     0x08   /* raw 8:     131:0x9158F, 131:0x91692 */
+#define DS_TBL_UNKNOWN_1BA_0800   0x0800 /* raw 0x800: 131:0x915BF, 131:0x916C2 */
+#define spl_Cracks_Call           11     /* raw 0x0B: 131:0x915D1, 131:0x916D4 */
+
+/* ---- fixed DGROUP table indexed by SPELLDAT +0x20 (near, stride 0x24) ---- */
+#define DS_TBL_UNKNOWN_1B4        0x1B4  /* raw [bx+0x1B4]: 131:0x9158F, 131:0x91692 */
+#define DS_TBL_UNKNOWN_1BA        0x1BA  /* raw [bx+0x1BA]: 131:0x915BF, 131:0x916C2 */
+#define DS_TBL_UNKNOWN_STRIDE     0x24   /* raw 0x24: 131:0x91588, 131:0x915B8 */
+#define DS_TBL_1B4_BYTE(ut)  (*(uint8_t  *)(DS_TBL_UNKNOWN_1B4 + DS_TBL_UNKNOWN_STRIDE * (ut)))
+#define DS_TBL_1BA_WORD(ut)  (*(uint16_t *)(DS_TBL_UNKNOWN_1BA + DS_TBL_UNKNOWN_STRIDE * (ut)))
+
+/* ---- fixed DGROUP strings ---- */
+#define DS_STR_5D1C  ((char *)0x5D1C)    /* 1 byte: empty title */
+#define DS_STR_5D1D  ((char *)0x5D1D)
+#define DS_STR_5D26  ((char *)0x5D26)
+#define DS_STR_5D4D  ((char *)0x5D4D)
+#define DS_STR_5D57  ((char *)0x5D57)
+#define DS_STR_5D66  ((char *)0x5D66)
+#define DS_STR_5D72  ((char *)0x5D72)
+#define DS_STR_5D7E  ((char *)0x5D7E)
+#define DS_STR_5D8A  ((char *)0x5D8A)
+#define DS_STR_5D98  ((char *)0x5D98)
+#define DS_STR_5D9F  ((char *)0x5D9F)
+#define DS_STR_5DA5  ((char *)0x5DA5)
+#define DS_STR_5DAB  ((char *)0x5DAB)
+#define DS_STR_5DB0  ((char *)0x5DB0)
+#define DS_STR_5DB7  ((char *)0x5DB7)
+
+/* ---- records (byte-exact) ---- */
+#pragma pack(push, 1)
+struct s_F405_SPELL_DATA {                       /* [0x912C] far, stride 0x24 (131:0x9154D) */
+    char     name[0x13];                    /* +0x00 */
+    int8_t   unk_13, unk_14;                /* +0x13 */
+    int8_t   type;                          /* +0x15 */
+    int8_t   spell_book_category;           /* +0x16 */
+    int8_t   magic_realm;                   /* +0x17 */
+    int8_t   Eligibility;                   /* +0x18 */
+    int8_t   unk_19;                        /* +0x19 */
+    int16_t  casting_cost;                  /* +0x1A */
+    int16_t  unk_1C, unk_1E;                /* +0x1C */
+    int16_t  unit_type;                     /* +0x20 (summons) */
+    int8_t   unk_22[2];                     /* +0x22 */
+};
+struct s_F405_BATTLE_UNIT {                      /* [0x922A] far, stride 0x6E (131:0x912F2) */
+    uint8_t  pad_00[0x0B];                  /* +0x00 */
+    int8_t   unk_0B;                        /* +0x0B (cbw, 131:0x91337) */
+    uint8_t  pad_0C[0x0C];                  /* +0x0C */
+    uint16_t unk_18;                        /* +0x18 (131:0x9131D) */
+    uint8_t  pad_1A[0x16];                  /* +0x1A */
+    int16_t  unit_idx;                      /* +0x30 (131:0x9136F) */
+    uint8_t  pad_32[0x03];                  /* +0x32 */
+    int8_t   owner_idx;                     /* +0x35 (cbw, 131:0x91464) */
+    uint8_t  pad_36[0x0A];                  /* +0x36 */
+    uint8_t  mana;                          /* +0x40 (zero-extended, 131:0x912FD) */
+    int8_t   unk_41;                        /* +0x41 (signed jg, 131:0x91429) */
+    uint8_t  pad_42[0x2C];                  /* +0x42 .. +0x6D */
+};
+struct s_F405_UNIT {                             /* [0x9EC2] far, stride 0x20 (shl 5, 131:0x91375) */
+    uint8_t  pad_00[5];
+    uint8_t  unk_05;                        /* +5 (zero-extended, 131:0x9137D) */
+    int8_t   unk_06;                        /* +6 (cbw, 131:0x9144F) */
+    uint8_t  pad_07[0x19];                  /* +7 .. +0x1F */
+};
+struct s_F405_TBL_9232 {                         /* [0x9232] far, stride 0x0C (131:0x91391) */
+    uint8_t  pad_00[7];
+    int8_t   spell[4];                      /* +7 + si (131:0x9139E, cbw 131:0x913C3) */
+    uint8_t  pad_0B;
+};
+struct s_F405_TBL_9136 {                         /* [0x9136] far, stride 0x32 (131:0x9147D) */
+    uint8_t  pad_00[0x2B];
+    uint8_t  spell;                         /* +0x2B (zero-extended, 131:0x91488) */
+    uint8_t  pad_2C[6];
+};
+/* player +0x86 rows: stride 0x1C (131:0x91471), word 0 read at
+ * DGROUP -0x60B0 = 0x9F50 = 0x9ECA + 0x86 (131:0x91479). Row count not
+ * established, so the area is raw bytes and read through an accessor.     */
+#define WIZ_ROW_86_OFFSET         0x86
+#define WIZ_ROW_86_STRIDE         0x1C
+#define WIZ_ROW_86_W0(p, n) \
+    (*(int16_t *)((uint8_t *)(p) + WIZ_ROW_86_OFFSET + WIZ_ROW_86_STRIDE * (n)))
+struct s_F405_WIZARD {                           /* DGROUP 0x9ECA, stride 0x4C8 (131:0x9116D) */
+    uint8_t  pad_000[0x26];                 /* +0x000 */
+    int16_t  unk_26;                        /* +0x026 (0x9EF0) */
+    uint8_t  pad_028[0x03];
+    int8_t   unk_2B;                        /* +0x02B (0x9EF5) */
+    uint8_t  pad_02C[0x08];
+    int16_t  unk_34[4];                     /* +0x034 (0x9EFE, 131:0x910C1) */
+    int16_t  unk_3C[4];                     /* +0x03C (0x9F06, 131:0x91110) */
+    uint8_t  pad_044[0x08];
+    int16_t  unk_4C;                        /* +0x04C (0x9F16) */
+    uint8_t  pad_04E[0x04];
+    int16_t  casting_spell;                 /* +0x052 (0x9F1C): written 0xB0F84 (0xB0FA0); read 0xB29D4 (0xB2A03) */
+    int16_t  unk_54;                        /* +0x054 */
+    int16_t  unk_56;                        /* +0x056 (0x9F20) */
+    uint8_t  pad_058[0x2E];
+    uint8_t  area_86[0x25C - 0x86];         /* +0x086 rows, see WIZ_ROW_86_W0 */
+    int16_t  unk_25C;                       /* +0x25C (0xA126) */
+    uint8_t  pad_25E[0x06];
+    int8_t   spells_list[NUM_MAGIC_REALMS * SPELLS_PER_REALM]; /* +0x264 (0xA12E) .. +0x353 */
+    uint8_t  pad_354[0x4C8 - 0x354];        /* .. +0x4C7 */
+};
+struct s_F405_BOOK_PAGE {                        /* stride 0x1E (131:0x9102F) 131:0x91035 */
+    char     title[0x10];                   /* +0x00 */
+    int16_t  spell[6];                      /* +0x10 raw list entries, sign kept (0x92F60) */
+    int8_t   spell_count;                   /* +0x1C (0x92E54, 0x92F80) */
+    uint8_t  unk_1D;
+};
+#pragma pack(pop)
+_Static_assert(sizeof(struct s_F405_SPELL_DATA)  == 0x24,  "SPELLDAT stride");
+_Static_assert(sizeof(struct s_F405_BATTLE_UNIT) == 0x6E,  "battle-unit stride");
+_Static_assert(sizeof(struct s_F405_UNIT)        == 0x20,  "_UNITS stride");
+_Static_assert(sizeof(struct s_F405_TBL_9232)    == 0x0C,  "[0x9232] stride");
+_Static_assert(sizeof(struct s_F405_TBL_9136)    == 0x32,  "[0x9136] stride");
+_Static_assert(sizeof(struct s_F405_WIZARD)      == 0x4C8, "player stride");
+_Static_assert(sizeof(struct s_F405_BOOK_PAGE)   == 0x1E,  "book page stride");
+
+/* ---- globals ---- */
+extern struct s_F405_SPELL_DATA  far *spell_data_table;   /* [0x912C] */
+extern struct s_F405_BATTLE_UNIT far *battle_units;       /* [0x922A] */
+extern struct s_F405_TBL_9232    far *g_9232;             /* [0x9232] */
+extern struct s_F405_TBL_9136    far *g_9136;             /* [0x9136] */
+extern struct s_F405_UNIT        far *_UNITS_F405;             /* [0x9EC2] */
+extern struct s_F405_WIZARD      _players[6];             /* 0x9ECA */
+extern int16_t far *g_book_list;                     /* [0xC910]:[0xC912] */
+extern int16_t  g_book_list_count;                   /* [0xC926] */
+extern int16_t  g_count_C916, g_count_C918, g_count_C91A,
+                g_count_C91C, g_count_C91E, g_count_C920;
+extern int16_t  g_book_page_count;                   /* [0xC914] */
+extern int16_t  g_UNKNOWN_C924;                      /* [0xC924]: 0x92D88 writes a within-page slot;
+                                                        0xB0748 writes and reads a page index */
+extern int16_t  g_cast_cap;                          /* [0xC90A] */
+extern int16_t *g_realm_values;                      /* [0xC90C] near */
+extern int16_t  g_C90E;
+extern struct s_F405_BOOK_PAGE *g_book_pages;             /* [0xC8FA] near */
+extern struct s_F405_BOOK_PAGE *g_D144;                   /* [0xD144] */
+extern int16_t  g_998E, g_BDBA, g_C520, g_9448, g_944C;
+
+char   *strcpy(char *, const char *);                /* 0x06637 (verified) */
+void    fn_07AAB(void);  void fn_07CC2(int16_t);  void fn_07CF0(int16_t);
+int16_t fn_07D1E(int16_t, int16_t);  int16_t fn_07E1C(int16_t, int16_t);
+void far *fn_07F20(int16_t);  void *fn_07AD2(int16_t);  void *fn_07B09(int16_t);
+int16_t fn_84EAD(int16_t);  void fn_95E3B(void);
+void    fn_96F84(int16_t *, int16_t *, int16_t *, int16_t);
+int16_t fn_972A8(int16_t, int16_t);  int16_t fn_966A2(int16_t);
+int16_t fn_9801A(int16_t);  int16_t fn_9807C(int16_t, int16_t, int16_t);
+int16_t fn_BDED6(int16_t);
+
+/* ================= 0x90C20 (seg 117 stub+0x20) ================= */
+void Build_Spell_List(int16_t mode, int16_t far *list)
+{
+    int16_t realm;      /* cx */
+    int16_t slot;       /* si */
+    int16_t admit;      /* di */
+    int16_t spell_idx;  /* [bp-2] */
+
+    for (realm = 0; realm < NUM_MAGIC_REALMS; realm++)                  /* 131:0x90C28 */
+    {
+        for (slot = 0; slot < SPELLS_PER_REALM; slot++)                  /* 131:0x90C2D */
+        {
+            admit = ADMIT_NONE;                                          /* 131:0x90C32 */
+            spell_idx = realm * SPELLS_PER_REALM + slot + 1;             /* 131:0x90C34 */
+            switch (mode)                                                /* 131:0x90C41 */
+            {
+            case BOOK_LIST_OVERLAND:
+                if (_players[PLAYER_IDX_0].spells_list[realm * SPELLS_PER_REALM + slot]
+                        == SLS_UNKNOWN_2                                 /* 131:0x90C58 */
+                 && spell_data_table[spell_idx].Eligibility
+                        > ELIG_COMBAT_ONLY_MAX                           /* 131:0x90C6A */
+                 && spell_data_table[spell_idx].Eligibility
+                        != ELIG_UNKNOWN_5)                               /* 131:0x90C7F */
+                {
+                    admit = ADMIT_AS_POSITIVE;                           /* 131:0x90C94 */
+                }
+                break;                                                   /* 131:0x90C97 */
+            case BOOK_LIST_COMBAT:
+                if (_players[PLAYER_IDX_0].spells_list[realm * SPELLS_PER_REALM + slot]
+                        == SLS_UNKNOWN_2                                 /* 131:0x90C99 */
+                 && spell_data_table[spell_idx].Eligibility
+                        != ELIG_OVERLAND_ONLY                            /* 131:0x90CAB */
+                 && spell_data_table[spell_idx].Eligibility
+                        != ELIG_UNKNOWN_5)                               /* 131:0x90CC0 */
+                {
+                    admit = ADMIT_AS_POSITIVE;                           /* 131:0x90CD5 */
+                }
+                break;                                                   /* 131:0x90CD8 */
+            case BOOK_LIST_NONZERO_STATUS:
+                if (_players[PLAYER_IDX_0].spells_list[realm * SPELLS_PER_REALM + slot]
+                        > SLS_NONE)                                      /* 131:0x90CDA */
+                {
+                    if (_players[PLAYER_IDX_0].spells_list[realm * SPELLS_PER_REALM + slot]
+                            == SLS_UNKNOWN_2)                            /* 131:0x90CEC */
+                    {
+                        admit = ADMIT_AS_POSITIVE;                       /* 131:0x90CFE */
+                    }
+                    else
+                    {
+                        admit = ADMIT_AS_NEGATIVE;                       /* 131:0x90D03 */
+                    }
+                }
+                break;                                                   /* 131:0x90D06 */
+            }
+            if (admit > ADMIT_NONE)                                      /* 131:0x90D08 */
+            {
+                if (admit == ADMIT_AS_POSITIVE)                          /* 131:0x90D0C */
+                {
+                    list[g_book_list_count] = spell_idx;                 /* 131:0x90D11 */
+                }
+                else
+                {
+                    list[g_book_list_count] = -spell_idx;                /* 131:0x90D20 */
+                }
+                g_book_list_count++;                                     /* 131:0x90D32 */
+            }
+        }                                                                /* 131:0x90D36 */
+    }                                                                    /* 131:0x90D3F */
+}
+
+/* ================= 0x90D4E (seg 117 stub+0x25) ================= */
+void Build_Realm_Spell_List(int16_t far *list, int16_t realm)
+{
+    int16_t realm_copy;   /* [bp-2] */
+    int16_t unused_4;     /* [bp-4], written only */
+    int16_t slot;         /* cx */
+    int16_t spell_idx;    /* si */
+
+    realm_copy = realm;                                                  /* 131:0x90D55 */
+    for (slot = 0; slot < SPELLS_PER_REALM; slot++)                      /* 131:0x90D5B */
+    {
+        unused_4 = 0;                                                    /* 131:0x90D5F */
+        spell_idx = realm_copy * SPELLS_PER_REALM + slot + 1;            /* 131:0x90D64 */
+        if (spell_data_table[spell_idx].Eligibility != ELIG_OVERLAND_ONLY) /* 131:0x90D71 */
+        {
+            list[g_book_list_count] = spell_idx;                         /* 131:0x90D85 */
+            g_book_list_count++;                                         /* 131:0x90D92 */
+        }
+    }                                                                    /* 131:0x90D96 */
+}
+
+/* ================= 0x90DA1 (seg 117 stub+0x2A) ================= */
+void Tally_Book_Sections(void)
+{
+    int16_t i;   /* si */
+
+    if (g_BDBA == UNKNOWN_BDBA_1)                                        /* 131:0x90DA5 */
+    {
+        for (i = 0; i < g_book_list_count; i++)                          /* 131:0x90DAC */
+        {
+            switch (spell_data_table[rt_abs(g_book_list[i])].spell_book_category) /* 131:0x90DB0 131:0x90DD8 131:0x90DBD */
+            {
+            case SBC_UNKNOWN_0: g_count_C91E++; break;                   /* 131:0x90DE7 */
+            case SBC_UNKNOWN_1: g_count_C920++; break;                   /* 131:0x90DE1 */
+            case SBC_UNKNOWN_2: g_count_C918++; break;                   /* 131:0x90DF3 */
+            case SBC_UNKNOWN_3: g_count_C91C++; break;                   /* 131:0x90DED */
+            case SBC_UNKNOWN_4: g_count_C91A++; break;                   /* 131:0x90DF9 */
+            case SBC_UNKNOWN_5: g_count_C916++; break;                   /* 131:0x90DFF */
+            }
+        }                                                                /* 131:0x90E07 */
+    }
+    else
+    {
+        for (i = 0; i < g_book_list_count; i++)                          /* 131:0x90E10 */
+        {
+            switch (spell_data_table[rt_abs(g_book_list[i])].magic_realm)   /* 131:0x90E14 131:0x90E3C 131:0x90E21 */
+            {
+            case REALM_NATURE:  g_count_C91A++; break;                   /* 131:0x90E5D */
+            case REALM_SORCERY: g_count_C916++; break;                   /* 131:0x90E63 */
+            case REALM_CHAOS:   g_count_C91E++; break;                   /* 131:0x90E4B */
+            case REALM_LIFE:    g_count_C918++; break;                   /* 131:0x90E57 */
+            case REALM_DEATH:   g_count_C91C++; break;                   /* 131:0x90E51 */
+            case REALM_ARCANE:  g_count_C920++; break;                   /* 131:0x90E45 */
+            }
+        }                                                                /* 131:0x90E69 */
+    }
+}
+
+/* forward declarations for the page builders below */
+void Book_Add_Section(int16_t count, int16_t key, char *title, int16_t per_page);
+void Book_Build_Pages(int16_t per_page);
+
+/* ================= 0x90E8B (seg 117 stub+0x2F) ================= */
+void Build_Spellbook_Pages(int16_t mode, int16_t per_page)
+{
+    int16_t v2;        /* [bp-2] */
+    int16_t v4;        /* [bp-4]; later the page total */
+    int16_t j;         /* [bp-6]; later the skipped count */
+    int16_t extra;     /* [bp-8] */
+    int16_t si;
+
+    g_book_list = (int16_t far *)fn_07F20(fn_07D1E(g_998E, BOOK_LIST_ALLOC_UNKNOWN_0D)); /* 131:0x90E96 131:0x90E9E 131:0x90EA6 */
+    g_realm_values = (int16_t *)fn_07AD2(NUM_MAGIC_REALMS * sizeof(int16_t)); /* raw 0x0C; 131:0x90EB3 131:0x90EB7 */
+    g_count_C91C = 0;                                                    /* 131:0x90EC0 */
+    g_count_C91E = 0;                                                    /* 131:0x90EC6 */
+    g_count_C920 = 0;                                                    /* 131:0x90ECC */
+    g_count_C918 = 0;                                                    /* 131:0x90ED2 */
+    g_count_C91A = 0;                                                    /* 131:0x90ED8 */
+    g_count_C916 = 0;                                                    /* 131:0x90EDE */
+    g_book_list_count = 0;                                               /* 131:0x90EE4 */
+    g_book_page_count = 0;                                               /* 131:0x90EEA */
+    fn_95E3B();                                                          /* 131:0x90EF0 */
+    fn_96F84(&v4, &v4, &v2, 0);                                          /* 131:0x90EF5 131:0x90F04 */
+    for (si = 0; si < NUM_MAGIC_REALMS; si++)                            /* 131:0x90F0C */
+    {
+        v4 = fn_972A8(PLAYER_IDX_0, si * SPELLS_PER_REALM + 1);          /* 131:0x90F10 131:0x90F1C */
+        g_realm_values[si] = v2 + (int16_t)(((long)v4 * (long)v2) / PERCENT); /* 131:0x90F26 131:0x90F39 131:0x90F40 */
+    }                                                                    /* 131:0x90F56 */
+    _players[PLAYER_IDX_0].unk_56 = fn_9801A(PLAYER_IDX_0);              /* 131:0x90F5C 131:0x90F5F */
+    g_C90E = (_players[PLAYER_IDX_0].unk_2B * _players[PLAYER_IDX_0].unk_26) / PERCENT
+             - fn_966A2(PLAYER_IDX_0);                                   /* 131:0x90F68 131:0x90F7A */
+    extra = fn_BDED6(PLAYER_IDX_0);                                      /* 131:0x90F87 131:0x90F8A */
+    if (g_C90E + _players[PLAYER_IDX_0].unk_25C
+            > _players[PLAYER_IDX_0].unk_56 + extra)                     /* 131:0x90F93 */
+    {
+        g_cast_cap = _players[PLAYER_IDX_0].unk_56 + extra;              /* 131:0x90FA5 */
+    }
+    else if (g_C90E + _players[PLAYER_IDX_0].unk_25C > 0)                /* 131:0x90FB0 */
+    {
+        g_cast_cap = g_C90E + _players[PLAYER_IDX_0].unk_25C;           /* 131:0x90FB9 */
+    }
+    else
+    {
+        g_cast_cap = 0;                                                  /* 131:0x90FC5 */
+    }
+    Build_Spell_List(mode, g_book_list);                                 /* 131:0x90FCB 131:0x90FD7 */
+    Tally_Book_Sections();                                               /* 131:0x90FDD 131:0x90FDE */
+    v4  = (g_count_C91C + per_page - 1) / per_page;                      /* 131:0x90FE1 */
+    v4 += (g_count_C91E + per_page - 1) / per_page;                      /* 131:0x90FED */
+    v4 += (g_count_C920 + per_page - 1) / per_page;                      /* 131:0x90FF9 */
+    v4 += (g_count_C918 + per_page - 1) / per_page;                      /* 131:0x91005 */
+    v4 += (g_count_C91A + per_page - 1) / per_page;                      /* 131:0x91011 */
+    v4 += (g_count_C916 + per_page - 1) / per_page;                      /* 131:0x9101D */
+    g_book_pages = (struct s_F405_BOOK_PAGE *)fn_07B09((v4 + BOOK_EXTRA_PAGES)
+                       * sizeof(struct s_F405_BOOK_PAGE));   /* raw 0x1E; 131:0x91029 */
+    for (si = 0; v4 + BOOK_EXTRA_PAGES > si; si++)                       /* 131:0x9103E */
+    {
+        g_book_pages[si].spell_count = 0;                                /* 131:0x91042 */
+        strcpy(g_book_pages[si].title, DS_STR_5D1C);                     /* 131:0x91053 131:0x91065 */
+        for (j = 0; j < per_page; j++)                                   /* 131:0x9106C */
+        {
+            g_book_pages[si].spell[j] = 0;                               /* 131:0x91073 */
+        }                                                                /* 131:0x9108C */
+    }                                                                    /* 131:0x91094 */
+    Book_Build_Pages(per_page);                                          /* 131:0x9109F 131:0x910A2 */
+    if (per_page == BOOK_PER_PAGE_UNKNOWN_4)                             /* 131:0x910A6 */
+    {
+        g_9448 = g_book_page_count;                                      /* 131:0x910AE */
+        j = 0;                                                           /* 131:0x910B4 */
+        for (si = 0; si < WIZ_LIST_34_3C_LEN; si++)                      /* 131:0x910B9 */
+        {
+            if (_players[PLAYER_IDX_0].unk_34[si] > 0)                   /* 131:0x910BD */
+            {
+                g_book_list[si - j] = _players[PLAYER_IDX_0].unk_34[si]; /* 131:0x910C8 */
+            }
+            else
+            {
+                j++;                                                     /* 131:0x910E2 */
+            }
+        }                                                                /* 131:0x910E5 */
+        Book_Add_Section(WIZ_LIST_34_3C_LEN - j, BOOK_SECTION_ANY, DS_STR_5D1D, per_page); /* 131:0x910EB 131:0x910FD */
+        j = 0;                                                           /* 131:0x91103 */
+        for (si = 0; si < WIZ_LIST_34_3C_LEN; si++)                      /* 131:0x91108 */
+        {
+            if (_players[PLAYER_IDX_0].unk_3C[si] > 0)                   /* 131:0x9110C */
+            {
+                g_book_list[si - j] = _players[PLAYER_IDX_0].unk_3C[si]; /* 131:0x91117 */
+            }
+            else
+            {
+                j++;                                                     /* 131:0x91131 */
+            }
+        }                                                                /* 131:0x91134 */
+        Book_Add_Section(WIZ_LIST_34_3C_LEN - j, BOOK_SECTION_ANY, DS_STR_5D26, per_page); /* 131:0x9113A 131:0x9114C */
+    }
+}
+
+/* ================= 0x91158 (seg 117 stub+0x39) ================= */
+int16_t Spell_Cost_Over_Cap(int16_t player_idx, int16_t spell_idx)
+{
+    int16_t cost;     /* [bp-2]: 0x9807C result */
+    int16_t income;   /* [bp-4] */
+    int16_t cap;      /* di */
+
+    _players[player_idx].unk_56 = fn_9801A(player_idx);                  /* 131:0x91163 131:0x91164 */
+    income = (_players[player_idx].unk_2B * _players[player_idx].unk_26) / PERCENT
+             - fn_966A2(player_idx);                                     /* 131:0x91179 131:0x9119E */
+    if (income + _players[player_idx].unk_25C > _players[player_idx].unk_56) /* 131:0x911AA 131:0x911C9 */
+    {
+        cap = _players[player_idx].unk_56;                               /* 131:0x911CB */
+    }
+    else if (income + _players[player_idx].unk_25C > 0)                  /* 131:0x911DA */
+    {
+        cap = income + _players[player_idx].unk_25C;                     /* 131:0x911EC */
+    }
+    else
+    {
+        cap = 0;                                                         /* 131:0x91200 */
+    }
+    cost = fn_9807C(player_idx, spell_idx, 0);                           /* 131:0x91202 131:0x91209 */
+    if (cap == 0)                                                        /* 131:0x91214 */
+    {
+        return COST_CAP_RATIO_CAP_ZERO;                                  /* 131:0x91218 */
+    }
+    return cost / cap;                                                   /* 131:0x9121F */
+}
+
+/* ================= 0x9122D (seg 117 stub+0x34) ================= */
+int16_t Build_Combat_Spellbook(int16_t caster_idx)
+{
+    int16_t ratio_d;    /* di in the cap block */
+    int16_t n;          /* di: _UNITS +5 row / +6 row / page total */
+    int16_t found;      /* [bp-8] */
+    int16_t j;          /* [bp-6]; [bp-2] in the page loop */
+    int16_t item_spell; /* [bp-0xA] */
+    int16_t any;        /* [bp-4] */
+    int16_t si;
+
+    fn_07AAB();                                                          /* 131:0x91235 */
+    fn_07CC2(g_998E);                                                    /* 131:0x9123A 131:0x9123E */
+    g_book_list = (int16_t far *)fn_07F20(fn_07E1C(g_998E, BOOK_LIST_ALLOC_UNKNOWN_0D)); /* 131:0x91244 131:0x9124C 131:0x91254 */
+    g_count_C91C = 0;                                                    /* 131:0x91261 */
+    g_count_C91E = 0;                                                    /* 131:0x91267 */
+    g_count_C920 = 0;                                                    /* 131:0x9126D */
+    g_count_C918 = 0;                                                    /* 131:0x91273 */
+    g_count_C91A = 0;                                                    /* 131:0x91279 */
+    g_count_C916 = 0;                                                    /* 131:0x9127F */
+    g_book_list_count = 0;                                               /* 131:0x91285 */
+    g_book_page_count = 0;                                               /* 131:0x9128B */
+
+    if (caster_idx >= CASTER_PLAYER_BASE)                                /* 131:0x91291 */
+    {
+        ratio_d = fn_84EAD(PLAYER_IDX_0);                                /* 131:0x91297 131:0x9129A */
+        g_cast_cap = _players[PLAYER_IDX_0].unk_4C;                      /* 131:0x912A2 */
+        if ((int16_t)((COMBAT_CAP_25C_MULTIPLIER * _players[PLAYER_IDX_0].unk_25C)
+                      / (long)ratio_d) < g_cast_cap)                     /* 131:0x912A8 131:0x912CA 131:0x912BA 131:0x912C1 */
+        {
+            g_cast_cap = (int16_t)((COMBAT_CAP_25C_MULTIPLIER
+                          * _players[PLAYER_IDX_0].unk_25C) / (long)ratio_d); /* 131:0x912CC 131:0x912DE 131:0x912E5 */
+        }
+    }
+    else
+    {
+        g_cast_cap = battle_units[caster_idx].mana;                      /* 131:0x912EF */
+    }
+
+    if (caster_idx < CASTER_PLAYER_BASE)                                 /* 131:0x91306 */
+    {
+        if (battle_units[caster_idx].unk_18 & BU_UNKNOWN_18_6000)        /* 131:0x9130F */
+        {
+            Build_Realm_Spell_List(g_book_list,
+                battle_units[caster_idx].unk_0B - BU_UNKNOWN_0B_BIAS);   /* 131:0x91325 131:0x91345 */
+        }
+        else
+        {
+            Build_Spell_List(BOOK_LIST_COMBAT, g_book_list);             /* 131:0x9134E 131:0x9135B */
+            n = _UNITS_F405[battle_units[caster_idx].unit_idx].unk_05;        /* 131:0x91361 */
+            for (si = 0; si < 4; si++)                                   /* 131:0x91385 */
+            {
+                found = 0;                                               /* 131:0x9138A */
+                if (!(g_9232[n].spell[si] > 0))                          /* 131:0x9138F */
+                {
+                    break;                                               /* 131:0x913A5 */
+                }
+                for (j = 0; j < g_book_list_count; j++)                  /* 131:0x913A9 */
+                {
+                    if (g_9232[n].spell[si] == g_book_list[j])           /* 131:0x913B0 */
+                    {
+                        found = 1;                                       /* 131:0x913D4 */
+                    }
+                }                                                        /* 131:0x913D9 */
+                if (found == 0)                                          /* 131:0x913E5 */
+                {
+                    g_book_list[g_book_list_count] = g_9232[n].spell[si]; /* 131:0x913EB */
+                    g_book_list_count++;                                 /* 131:0x9140E */
+                }
+            }                                                            /* 131:0x91412 */
+            if (battle_units[caster_idx].unk_41 > 0)                     /* 131:0x9141B */
+            {
+                n = _UNITS_F405[battle_units[caster_idx].unit_idx].unk_06;    /* 131:0x91433 */
+                item_spell = g_9136[WIZ_ROW_86_W0(
+                                 &_players[battle_units[caster_idx].owner_idx], n)]
+                             .spell;                                     /* 131:0x91456 */
+                if (item_spell > 0)                                      /* 131:0x91491 */
+                {
+                    found = 0;                                           /* 131:0x91497 */
+                    for (j = 0; j < g_book_list_count; j++)              /* 131:0x9149C */
+                    {
+                        if (g_book_list[j] == item_spell)                /* 131:0x914A3 131:0x914B4 */
+                        {
+                            found = 1;                                   /* 131:0x914B6 */
+                        }
+                    }                                                    /* 131:0x914BB */
+                    if (found == 0)                                      /* 131:0x914C7 */
+                    {
+                        g_book_list[g_book_list_count] = item_spell;     /* 131:0x914CD */
+                        g_book_list_count++;                             /* 131:0x914DE */
+                    }
+                }
+            }
+        }
+    }
+    else
+    {
+        Build_Spell_List(BOOK_LIST_COMBAT, g_book_list);                 /* 131:0x914E4 131:0x914F1 */
+    }
+
+    any = 0;                                                             /* 131:0x914F7 */
+    if (caster_idx >= CASTER_PLAYER_BASE)                                /* 131:0x914FC */
+    {
+        for (si = 0; si < g_book_list_count; si++)                       /* 131:0x91505 */
+        {
+            if (fn_9807C(caster_idx - CASTER_PLAYER_BASE,
+                         rt_abs(g_book_list[si]), 1) > g_cast_cap)          /* 131:0x9150A 131:0x9151B 131:0x91529 */
+            {
+                continue;                                                /* 131:0x91537 */
+            }
+            if (spell_data_table[rt_abs(g_book_list[si])].type == SPELL_TYPE_SUMMON /* 131:0x9153A 131:0x91547 */
+             && g_C520 == UNKNOWN_C520_6                                 /* 131:0x9155F */
+             && !(DS_TBL_1B4_BYTE(spell_data_table[rt_abs(g_book_list[si])].unit_type)
+                  & DS_TBL_UNKNOWN_1B4_08)                               /* 131:0x91566 131:0x91573 */
+             && !(DS_TBL_1BA_WORD(spell_data_table[rt_abs(g_book_list[si])].unit_type)
+                  & DS_TBL_UNKNOWN_1BA_0800))                            /* 131:0x91596 131:0x915A3 */
+            {
+                continue;                                                /* 131:0x915C5 */
+            }
+            if (g_book_list[si] != spl_Cracks_Call                       /* 131:0x915C7 */
+             || g_C520 != UNKNOWN_C520_6)                                /* 131:0x915D7 */
+            {
+                any = 1;                                                 /* 131:0x915DE */
+            }
+        }                                                                /* 131:0x915E3 */
+    }
+    else if (battle_units[caster_idx].unk_41 > 0)                        /* 131:0x915F0 131:0x91603 */
+    {
+        any = 1;                                                         /* 131:0x91605 */
+    }
+    else
+    {
+        for (si = 0; si < g_book_list_count; si++)                       /* 131:0x9160D */
+        {
+            if (spell_data_table[rt_abs(g_book_list[si])].casting_cost > g_cast_cap) /* 131:0x91612 131:0x91638 131:0x9161F */
+            {
+                continue;                                                /* 131:0x9163A */
+            }
+            if (spell_data_table[rt_abs(g_book_list[si])].type == SPELL_TYPE_SUMMON /* 131:0x9163D 131:0x9164A */
+             && g_C520 == UNKNOWN_C520_6                                 /* 131:0x91662 */
+             && !(DS_TBL_1B4_BYTE(spell_data_table[rt_abs(g_book_list[si])].unit_type)
+                  & DS_TBL_UNKNOWN_1B4_08)                               /* 131:0x91669 131:0x91676 */
+             && !(DS_TBL_1BA_WORD(spell_data_table[rt_abs(g_book_list[si])].unit_type)
+                  & DS_TBL_UNKNOWN_1BA_0800))                            /* 131:0x91699 131:0x916A6 */
+            {
+                continue;                                                /* 131:0x916C8 */
+            }
+            if (g_book_list[si] != spl_Cracks_Call                       /* 131:0x916CA */
+             || g_C520 != UNKNOWN_C520_6)                                /* 131:0x916DA */
+            {
+                any = 1;                                                 /* 131:0x916E1 */
+            }
+        }                                                                /* 131:0x916E6 */
+    }
+
+    Tally_Book_Sections();                                               /* 131:0x916F0 131:0x916F1 */
+    n  = (g_count_C91C + COMBAT_BOOK_PER_PAGE - 1) / COMBAT_BOOK_PER_PAGE; /* 131:0x916F4 */
+    n += (g_count_C91E + COMBAT_BOOK_PER_PAGE - 1) / COMBAT_BOOK_PER_PAGE; /* 131:0x91702 */
+    n += (g_count_C920 + COMBAT_BOOK_PER_PAGE - 1) / COMBAT_BOOK_PER_PAGE; /* 131:0x91710 */
+    n += (g_count_C918 + COMBAT_BOOK_PER_PAGE - 1) / COMBAT_BOOK_PER_PAGE; /* 131:0x9171E */
+    n += (g_count_C91A + COMBAT_BOOK_PER_PAGE - 1) / COMBAT_BOOK_PER_PAGE; /* 131:0x9172C */
+    n += (g_count_C916 + COMBAT_BOOK_PER_PAGE - 1) / COMBAT_BOOK_PER_PAGE; /* 131:0x9173A */
+    g_book_pages = g_D144;                                               /* 131:0x91748 */
+    for (si = 0; n + BOOK_EXTRA_PAGES > si; si++)                        /* 131:0x9174E */
+    {
+        g_book_pages[si].spell_count = 0;                                /* 131:0x91752 */
+        strcpy(g_book_pages[si].title, DS_STR_5D1C);                     /* 131:0x91763 131:0x91775 */
+        for (j = 0; j < COMBAT_BOOK_PER_PAGE; j++)                       /* 131:0x9177C */
+        {
+            g_book_pages[si].spell[j] = 0;                               /* 131:0x91783 */
+        }                                                                /* 131:0x9179C */
+    }                                                                    /* 131:0x917A5 */
+    Book_Build_Pages(COMBAT_BOOK_PER_PAGE);                              /* 131:0x917AF 131:0x917B5 */
+    fn_07CF0(g_998E);                                                    /* 131:0x917B9 131:0x917BD */
+    if (g_944C > g_book_page_count)                                      /* 131:0x917C3 */
+    {
+        g_944C = g_book_page_count - BOOK_PAGE_BACKSTEP;                 /* 131:0x917CC */
+    }
+    return any;                                                          /* 131:0x917D5 */
+}
+
+/* ================= 0x92D88 (seg 117 stub+0x57) ================= */
+void Book_Add_Section(int16_t count, int16_t key, char *title, int16_t per_page)
+{
+    int16_t i;       /* [bp-2]  index into g_book_list */
+    int16_t slot;    /* [bp-4]  entries on the current page */
+    int16_t match;   /* [bp-6] */
+
+    slot = 0;                                                            /* 131:0x92D93 */
+    strcpy(g_book_pages[g_book_page_count].title, title);                /* 131:0x92D98 131:0x92DAA */
+    for (i = 0; count > 0; i++)                                          /* 131:0x92DB1 */
+    {
+        match = 0;                                                       /* 131:0x92DB9 */
+        if (g_BDBA == UNKNOWN_BDBA_1)                                    /* 131:0x92DBE */
+        {
+            if (spell_data_table[rt_abs(g_book_list[i])].spell_book_category == key /* 131:0x92DC5 131:0x92DEB 131:0x92DD3 */
+             || key == BOOK_SECTION_ANY)                                 /* 131:0x92DED */
+            {
+                match = 1;                                               /* 131:0x92DF2 */
+            }
+        }
+        else
+        {
+            if (spell_data_table[rt_abs(g_book_list[i])].magic_realm == key /* 131:0x92DF9 131:0x92E1F 131:0x92E07 */
+             || key == BOOK_SECTION_ANY)                                 /* 131:0x92E21 */
+            {
+                match = 1;                                               /* 131:0x92E26 */
+            }
+        }
+        if (match == 1)                                                  /* 131:0x92E2B */
+        {
+            slot++;                                                      /* 131:0x92E34 */
+            if (slot == per_page + 1)                                    /* 131:0x92E37 */
+            {
+                g_book_pages[g_book_page_count].spell_count = per_page;  /* 131:0x92E43 */
+                slot = 1;                                                /* 131:0x92E57 */
+                g_book_page_count++;                                     /* 131:0x92E5C */
+                if (g_book_page_count % BOOK_PAGES_PER_SPREAD == 1)      /* 131:0x92E60 */
+                {
+                    if (g_BDBA == UNKNOWN_BDBA_1)                        /* 131:0x92E71 */
+                    {
+                        if (spell_data_table[g_book_pages[g_book_page_count - 1].spell[0]]
+                                .spell_book_category != key)             /* 131:0x92E78 131:0x92E9C */
+                        {
+                            strcpy(g_book_pages[g_book_page_count].title, title); /* 131:0x92E9E 131:0x92EB0 */
+                        }
+                    }
+                    else
+                    {
+                        if (spell_data_table[g_book_pages[g_book_page_count - 1].spell[0]]
+                                .magic_realm != key)                     /* 131:0x92EB9 131:0x92EDD */
+                        {
+                            strcpy(g_book_pages[g_book_page_count].title, title); /* 131:0x92EDF 131:0x92EF1 */
+                        }
+                    }
+                }
+                else
+                {
+                    strcpy(g_book_pages[g_book_page_count].title, title); /* 131:0x92EFA 131:0x92F0C */
+                }
+            }
+            count--;                                                     /* 131:0x92F13 */
+            if (per_page != BOOK_PER_PAGE_UNKNOWN_4                      /* 131:0x92F16 */
+             && rt_abs(g_book_list[i]) == _players[PLAYER_IDX_0].casting_spell) /* 131:0x92F1C 131:0x92F34 131:0x92F2A */
+            {
+                g_UNKNOWN_C924 = slot;          /* within-page slot, not a page; 131:0x92F36 */
+            }
+            g_book_pages[g_book_page_count].spell[slot - 1] = g_book_list[i]; /* 131:0x92F3C */
+        }
+    }                                                                    /* 131:0x92F63 */
+    g_book_pages[g_book_page_count].spell_count = slot;                  /* 131:0x92F6F */
+    g_book_page_count++;                                                 /* 131:0x92F83 */
+}
+
+/* ================= 0x92F8D (seg 117 stub+0x5C) ================= */
+void Book_Build_Pages(int16_t per_page)
+{
+    if (g_BDBA == UNKNOWN_BDBA_1)                                        /* 131:0x92F94 */
+    {
+        if (g_count_C920 > 0)                                            /* 131:0x92F9E */
+            Book_Add_Section(g_count_C920, SBC_UNKNOWN_1, DS_STR_5D4D, per_page); /* 131:0x92FA5 131:0x92FB3 */
+        if (g_count_C91E > 0)                                            /* 131:0x92FB9 */
+            Book_Add_Section(g_count_C91E, SBC_UNKNOWN_0, DS_STR_5D57, per_page); /* 131:0x92FC0 131:0x92FCD */
+        if (g_count_C91C > 0)                                            /* 131:0x92FD3 */
+            Book_Add_Section(g_count_C91C, SBC_UNKNOWN_3, DS_STR_5D66, per_page); /* 131:0x92FDA 131:0x92FE8 */
+        if (g_count_C918 > 0)                                            /* 131:0x92FEE */
+            Book_Add_Section(g_count_C918, SBC_UNKNOWN_2, DS_STR_5D72, per_page); /* 131:0x92FF5 131:0x93003 */
+        if (g_count_C91A > 0)                                            /* 131:0x93009 */
+            Book_Add_Section(g_count_C91A, SBC_UNKNOWN_4, DS_STR_5D7E, per_page); /* 131:0x93010 131:0x9301E */
+        if (g_count_C916 > 0)                                            /* 131:0x93024 */
+            Book_Add_Section(g_count_C916, SBC_UNKNOWN_5, DS_STR_5D8A, per_page); /* 131:0x9302B 131:0x93039 */
+    }
+    else
+    {
+        if (g_count_C920 > 0)                                            /* 131:0x93042 */
+            Book_Add_Section(g_count_C920, REALM_ARCANE, DS_STR_5D98, per_page);  /* 131:0x93049 131:0x93057 */
+        if (g_count_C91E > 0)                                            /* 131:0x9305D */
+            Book_Add_Section(g_count_C91E, REALM_CHAOS, DS_STR_5D9F, per_page);   /* 131:0x93064 131:0x93072 */
+        if (g_count_C91C > 0)                                            /* 131:0x93078 */
+            Book_Add_Section(g_count_C91C, REALM_DEATH, DS_STR_5DA5, per_page);   /* 131:0x9307F 131:0x9308D */
+        if (g_count_C918 > 0)                                            /* 131:0x93093 */
+            Book_Add_Section(g_count_C918, REALM_LIFE, DS_STR_5DAB, per_page);    /* 131:0x9309A 131:0x930A8 */
+        if (g_count_C91A > 0)                                            /* 131:0x930AE */
+            Book_Add_Section(g_count_C91A, REALM_NATURE, DS_STR_5DB0, per_page);  /* 131:0x930B5 131:0x930C2 */
+        if (g_count_C916 > 0)                                            /* 131:0x930C8 */
+            Book_Add_Section(g_count_C916, REALM_SORCERY, DS_STR_5DB7, per_page); /* 131:0x930CF 131:0x930DD */
+    }
+    if (g_book_page_count % BOOK_PAGES_PER_SPREAD == 1)                  /* 131:0x930E3 */
+    {
+        g_book_pages[g_book_page_count].spell_count = 0;                 /* 131:0x930F1 */
+        g_book_page_count++;                                             /* 131:0x93103 */
+    }
 }
