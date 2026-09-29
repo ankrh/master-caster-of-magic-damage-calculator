@@ -530,10 +530,13 @@ function dosTranslateCard(state, table, version, side) {
           + `${shipped.name} row's in 0x${differs.toString(16).toUpperCase()}`);
       }
     }
-    // Only a marked control is compared: the roster records of the rows carrying a bit state
-    // `Caster 20 MP` or `Caster 40 MP`, which the roster statement does not mark the control for.
+    // The Caster control against the row, both ways: the roster statement marks it for a row
+    // carrying either bit (`parseAbilitiesFromUnit`, the caster def's `rosterTokens`).
     if (caster && !(decoded.Attribs_1 & table.caster.bits)) {
       unsupported(`Caster is marked and the ${shipped.name} row carries neither Caster bit`);
+    }
+    if (!caster && (decoded.Attribs_1 & table.caster.bits)) {
+      unsupported(`Caster is not marked and the ${shipped.name} row carries a Caster bit`);
     }
     // The special byte, as its readers read it. The touch riders and the gazes read
     // `-abs((int8_t)Spec_Att_Attrib)` (CB:4958-4984, CB:5160-5215), so only its magnitude

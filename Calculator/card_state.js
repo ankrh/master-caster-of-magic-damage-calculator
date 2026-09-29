@@ -497,7 +497,8 @@ function parseAbilitiesFromUnit(unit) {
   const normalized = abilities.map(a => a.replace(/ /g, ''));
   for (const abil of ABILITY_DEFS) {
     if (abil.type === 'bool') {
-      result[abil.key] = normalized.some(a => a === abil.match || a.startsWith(abil.match + '='));
+      result[abil.key] = normalized.some(a => a === abil.match || a.startsWith(abil.match + '='))
+        || (abil.rosterTokens || []).some(token => abilities.includes(token));
     } else if (abil.type === 'numcheck') {
       const found = normalized.find(a => a.startsWith(abil.match + '='));
       if (found) {
