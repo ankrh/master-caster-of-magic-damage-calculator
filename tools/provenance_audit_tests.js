@@ -12,9 +12,6 @@ const {
 const sample = [
   "statStep({ id: 'literal-step', apply: u => { u.def += 1; } });",
   "attackSpecificStep('resolution-step', true, () => {});",
-  "abilityStep('ability-step', 'c', { writes: ['atk'], apply: u => { u.atk += 2; } });",
-  '// STAT-FORMULA[dynamic-emit]',
-  "abilityStep(id, 'c', { writes: ['def'], apply: u => { u.def += 1; } });",
   "traceBasePreparation('base-prep', 'Base prep', before, after);",
   "addChanceDelta('chance-literal', source, 'c', 1, fields, 10);",
   '// STAT-FORMULA[table-case]',
@@ -28,8 +25,7 @@ const sample = [
 assert.deepStrictEqual(
   discoverFormulaSites('synthetic.js', sample).map(site => site.id).sort(),
   [
-    'ability-step', 'base-prep', 'chance-event', 'chance-literal', 'chance-projection',
-    'dynamic-emit', 'literal-step',
+    'base-prep', 'chance-event', 'chance-literal', 'chance-projection', 'literal-step',
     'resolution-step', 'table-case', 'woundedTopFigureHp',
   ],
   'all supported source-authored formula declarations must be discovered',
@@ -161,9 +157,7 @@ const unrelatedBinding = computeVerifiedBinding(
 assert.notStrictEqual(unrelatedBinding, manifest.destinyEligibility,
   'wrong-but-code-shaped source range must fail the formula-specific binding');
 
-assert.throws(() => discoverFormulaSites('synthetic.js', "abilityStep(id, 'c', {});"),
-  /dynamic ability step needs an adjacent STAT-FORMULA id/);
 assert.throws(() => discoverFormulaSites('synthetic.js', "case 'elite': return { atk: 2 };"),
   /stat-table case needs an adjacent STAT-FORMULA id/);
 
-console.log(`Provenance tooling checks passed: 41 assertions; ${result.formulas} repository formulas.`);
+console.log(`Provenance tooling checks passed: 40 assertions; ${result.formulas} repository formulas.`);

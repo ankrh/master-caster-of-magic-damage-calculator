@@ -27,7 +27,6 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 | 7 | **F494** | The 1.31 First Strike attacking-figure count follows the engine's per-kind floor without the front figure. Category: faithfulness. |
 | 8 | **F477** | Make the paused Playwright specs that drive fixtures handle pending fixtures before the pause lifts. Category: other. |
 | 9 | **F478** | Delete `distancePenalty` and `calcLifeStealDmgDist`, which no calculator path calls. Category: other. |
-| 10 | **F479** | Delete the dead step-API patterns in `tools/provenance_audit.js` and their cases. Category: other. |
 | 11 | **F480** | Rebuild Swap on `collectCardState`/`writeCardStateToControls` instead of a hand-kept field list. Category: other. |
 | 12 | **F481** | Delete the legacy `cityWallBonus` path in `combat_effects.js`. Category: other. |
 | 13 | **F482** | State in code that the card-to-record path assumes card A is player 0. Category: other. |
@@ -214,10 +213,6 @@ Approved 2026-09-29 by the user in conversation, from the overnight and F437 clo
 ## F478 — Delete `distancePenalty` and `calcLifeStealDmgDist`, which no calculator path calls
 
 Approved 2026-09-29 by the user in conversation, from the overnight and F437 closing blocks. Category: **other**. F440: `distancePenalty` has no caller in `Calculator/` since the cutover (only `tools/unit_checks/resolution_steps.js` calls it); delete it with those checks, its PROVENANCE entry and anchor. F433: `calcLifeStealDmgDist` in `Calculator/engine.js` has no caller.
-
-## F479 — Delete the dead step-API patterns in `tools/provenance_audit.js` and their cases
-
-Approved 2026-09-29 by the user in conversation, from the overnight and F437 closing blocks. Category: **other**. F433: `nativeStep`, `castRecordOperation`, `constructorBase`, `abilityStep` and their cases in `tools/provenance_audit_tests.js` serve only the deleted step API (compatibility-only code, `CLAUDE.md` *Architecture*).
 
 ## F480 — Rebuild Swap on `collectCardState`/`writeCardStateToControls` instead of a hand-kept field list
 
