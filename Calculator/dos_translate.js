@@ -675,8 +675,7 @@ function dosTranslateClick(stateA, stateB, globals) {
   }
   // The city, inferred from the controls that state one (conventions above).
   const wallsWord = table.cityWalls[globals.cityWalls];
-  const inCity = stateA.cityPosition !== 'outside' || stateB.cityPosition !== 'outside'
-    || wallsWord !== null || !!globals.wallOfFire || !!globals.wallOfDarkness;
+  const inCity = globalsStateCity(globals, stateA.cityPosition, stateB.cityPosition);
   const cards = {
     a: dosTranslateCard(stateA, table, version, 'a'),
     b: dosTranslateCard(stateB, table, version, 'b'),
