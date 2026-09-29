@@ -75,7 +75,8 @@ The enumerate and sample modes also key each side's battle record as the attack 
 
 Usage:
     python tools/mom131_attack_oracle.py spec.json|- [--mode log|enumerate|sample]
-        [--samples N] [--seed S] [--dice game|uniform] [--max-runs N] [--no-merge] [--jobs N]
+        [--samples N] [--seed S] [--dice game|uniform] [--max-runs N] [--seconds S]
+        [--no-merge] [--jobs N]
         [--exe WIZARDS.EXE]
 
 Spec: `mom131_oracle.py`'s, plus
@@ -781,9 +782,11 @@ def _expand(items):
     return _worker.expand(items)
 
 
-def run_enumerate(spec, exe, max_runs, merge, jobs):
+def run_enumerate(spec, exe, max_runs, merge, jobs, seconds=None):
+    """`max_runs` 0 bounds nothing; `seconds` bounds the wall time, checked as runs return."""
     pmfs = {w: defaultdict(lambda: defaultdict(float)) for w in ('uniform', 'game')}
     runs, draws_deep, most_states = 0, 0, 1
+    started = time.monotonic()
     if merge:
         e = Enumerator(spec, exe)
         m, att, dfn, ranged = e.m, e.att, e.dfn, e.ranged
@@ -794,8 +797,10 @@ def run_enumerate(spec, exe, max_runs, merge, jobs):
     def count_runs(n):
         nonlocal runs
         runs += n
-        if runs > max_runs:
+        if max_runs and runs > max_runs:
             raise SystemExit(f'enumeration exceeds --max-runs {max_runs}')
+        if seconds is not None and time.monotonic() - started > seconds:
+            raise SystemExit(f'enumeration exceeds --seconds {seconds}')
 
     def leaf(wu, wg):
         keys = leaf_keys(m, bu_base, att, dfn)
@@ -830,15 +835,16 @@ def run_enumerate(spec, exe, max_runs, merge, jobs):
                       file=sys.stderr, flush=True)
                 items = list(layer.values())
                 layer = None
+                n = min(len(items), jobs * 16)
+                cuts = [len(items) * i // n for i in range(n + 1)]
+                chunks = (items[a:b] for a, b in zip(cuts, cuts[1:]))
                 if jobs > 1 and len(items) > 1:
                     if pool is None:
                         pool = multiprocessing.Pool(jobs, _start_worker,
                                                     (spec, exe, e.base_digest))
-                    n = min(len(items), jobs * 16)
-                    cuts = [len(items) * i // n for i in range(n + 1)]
-                    results = pool.imap(_expand, (items[a:b] for a, b in zip(cuts, cuts[1:])))
+                    results = pool.imap(_expand, chunks)
                 else:
-                    results = [e.expand(items)]
+                    results = map(e.expand, chunks)
                 following = {}
                 for reached, part, n in results:
                     count_runs(n)
@@ -954,7 +960,8 @@ def main():
     ap.add_argument('--samples', type=int, default=2000)
     ap.add_argument('--seed', type=lambda s: int(s, 0), default=0x12345678)
     ap.add_argument('--dice', choices=('game', 'uniform'), default='game')
-    ap.add_argument('--max-runs', type=int, default=200000)
+    ap.add_argument('--max-runs', type=int, default=200000, help='0: no bound')
+    ap.add_argument('--seconds', type=float, help='bound an enumeration by wall time')
     ap.add_argument('--no-merge', action='store_true')
     ap.add_argument('--jobs', type=int, default=os.cpu_count(),
                     help='processes for a merged enumeration or a sample run (default: one per CPU)')
@@ -965,7 +972,7 @@ def main():
     if a.mode == 'log':
         res = run_log(spec, exe, a.seed)
     elif a.mode == 'enumerate':
-        res = run_enumerate(spec, exe, a.max_runs, not a.no_merge, a.jobs)
+        res = run_enumerate(spec, exe, a.max_runs, not a.no_merge, a.jobs, a.seconds)
     else:
         res = run_sample(spec, exe, a.samples, a.seed, a.dice, a.jobs)
     print(json.dumps(res, indent=1))

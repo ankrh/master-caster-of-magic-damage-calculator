@@ -13,20 +13,24 @@
 // attack, read off the engine's battle record (Cur_Figures * hits - front_figure_damage), which is
 // the cap the project CLAUDE.md states for a published total.
 //
-// enumerate (default) compares exactly, with the dice weighted 1/faces as the calculator weighs
-// them; the game's own 9-bit-residue weighting is shown beside it as a mean. sample runs the
-// oracle's uniform dice (`--dice uniform`, the same weighting) and compares with each bin's
-// z = (sampled - calc) / sqrt(calc(1 - calc) / N), and the mean's z = (sampled - calc) /
-// sqrt(calc variance / N).
+// enumerate compares exactly, with each die weighted by its 9-bit residue count (the oracle's
+// 'game' weighting), as the calculator weighs 1.31's dice. sample runs the game's own LFSR
+// (`--dice game`) and compares with each bin's z = (sampled - calc) / sqrt(calc(1 - calc) / N), or,
+// where the calculator expects fewer than RARE_COUNT samples in the bin, with the exact Poisson
+// two-sided p of the sampled count; and the mean's z = (sampled - calc) / sqrt(calc variance / N).
+// auto (default) enumerates, bounded by --seconds (600) instead of a run count, and samples
+// (--samples, 1000000 in auto) a fixture whose enumeration does not finish in that time.
 //
-// A side agrees when every bin is within 1e-9 (enumerate) or every bin's and the mean's |z| < 4
-// (sample); --all runs every MoM 1.31 fixture and prints the bins of the disagreeing ones only.
+// A side agrees when every bin is within 1e-9 (enumerate), or every bin's and the mean's |z| < 4
+// and every rare bin's p is at least the two-sided p of |z| = 4 (sample); --all runs every MoM 1.31
+// fixture and prints the bins of the disagreeing ones only.
 // Apart from the totals, each side's record as the attack leaves it (the oracle's `record_keys`)
 // is set beside the calculator's post-combat means, and an enumerated mean more than 1e-9 off is
 // reported as a records disagreement.
 //
-// Usage: node tools/mom131_attack_compare.js fixtureName ... | --all  [--mode enumerate|sample]
-//          [--samples N] [--seed S] [--max-runs N] [--json]
+// Usage: node tools/mom131_attack_compare.js fixtureName ... | --all
+//          [--mode auto|enumerate|sample] [--samples N] [--seconds S] [--seed S] [--max-runs N]
+//          [--json]
 // Requires python with unicorn on PATH (see tools/mom131_oracle.py).
 
 const { execFileSync } = require('child_process');
@@ -115,18 +119,55 @@ function capped(pmf, cap) {
 
 const mean = (dist) => dist.reduce((s, p, v) => s + v * p, 0);
 
+const Z_LIMIT = 4;
+const P_LIMIT = 6.334e-5;                 // two-sided p of |z| = 4
+const RARE_COUNT = 10;                    // expected samples below which a bin takes the exact test
+const SECONDS = 600;                      // auto: the enumeration's wall-time bound
+const AUTO_SAMPLES = 1000000;             // auto: the samples of a fixture that does not enumerate
+
+// ln k! for an integer k >= 0.
+function logFactorial(k) {
+  let s = 0;
+  for (let i = 2; i <= k; i++) s += Math.log(i);
+  return s;
+}
+
+// The exact two-sided p of a count `k` where a Poisson count of mean `lambda` is expected.
+function poissonTwoSided(k, lambda) {
+  if (lambda === 0) return k === 0 ? 1 : 0;
+  const pmf = (i) => Math.exp(i * Math.log(lambda) - lambda - logFactorial(i));
+  let tail = 0;
+  if (k >= lambda) {
+    for (let i = k; ; i++) {
+      const p = pmf(i);
+      tail += p;
+      if (i > lambda && p < tail * 1e-12) break;
+    }
+  } else {
+    for (let i = 0; i <= k; i++) tail += pmf(i);
+  }
+  return Math.min(1, 2 * tail);
+}
+
+// `fail` is whether the side disagrees; `worst` is the largest |dp| (enumerate) or |z| (sample).
 function compareSide(calc, engine, mode, samples) {
   const n = Math.max(calc.length, engine.length);
   const rows = [];
   let worst = 0;
+  let fail = false;
   for (let v = 0; v < n; v++) {
     const c = calc[v] || 0;
     const e = engine[v] || 0;
     const row = { dmg: v, calc: +c.toFixed(6), engine: +e.toFixed(6) };
     if (mode === 'sample') {
-      const se = Math.sqrt(c * (1 - c) / samples);
-      row.z = se > 0 ? +((e - c) / se).toFixed(2) : (e === c ? 0 : Infinity);
-      worst = Math.max(worst, Math.abs(row.z));
+      if (c * samples < RARE_COUNT) {
+        row.p = poissonTwoSided(Math.round(e * samples), c * samples);
+        fail = fail || row.p < P_LIMIT;
+      } else {
+        const se = Math.sqrt(c * (1 - c) / samples);
+        row.z = +((e - c) / se).toFixed(2);
+        worst = Math.max(worst, Math.abs(row.z));
+      }
     } else {
       worst = Math.max(worst, Math.abs(e - c));
     }
@@ -139,8 +180,30 @@ function compareSide(calc, engine, mode, samples) {
     out.meanZ = se > 0 ? (out.engineMean - out.calcMean) / se
       : (out.engineMean === out.calcMean ? 0 : Infinity);
     out.worst = Math.max(out.worst, Math.abs(out.meanZ));
+    out.fail = fail || out.worst >= Z_LIMIT;
+  } else {
+    out.fail = worst >= 1e-9;
   }
   return out;
+}
+
+// Run the oracle over `spec` by `method`; its parsed output, or { error }.
+function runOracle(spec, method, args, samples, seconds) {
+  const py = [path.join(__dirname, 'mom131_attack_oracle.py'), '-', '--mode', method];
+  if (method === 'sample') py.push('--dice', 'game', '--samples', String(samples));
+  if (method === 'enumerate') {
+    if (seconds !== undefined) py.push('--seconds', String(seconds));
+    const maxRuns = option(args, '--max-runs', seconds !== undefined ? '0' : undefined);
+    if (maxRuns !== undefined) py.push('--max-runs', maxRuns);
+  }
+  const seed = option(args, '--seed', undefined);
+  if (seed !== undefined) py.push('--seed', seed);
+  try {
+    return JSON.parse(execFileSync('python', py, { input: JSON.stringify(spec),
+      maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'pipe'] }).toString());
+  } catch (err) {       // a halted run is reported, not hidden
+    return { error: String(err.stderr || err.message).trim() };
+  }
 }
 
 // Each side's record as the attack leaves it, beside the calculator's post-combat means: the
@@ -165,9 +228,11 @@ function compareRecords(result, pmfs) {
 
 function main() {
   const args = process.argv.slice(2);
-  const mode = option(args, '--mode', 'enumerate');
-  const samples = Number(option(args, '--samples', 20000));
-  const valued = new Set(['--mode', '--samples', '--seed', '--max-runs']);
+  const mode = option(args, '--mode', 'auto');
+  if (!['auto', 'enumerate', 'sample'].includes(mode)) throw new Error(`--mode ${mode}`);
+  const samples = Number(option(args, '--samples', mode === 'auto' ? AUTO_SAMPLES : 20000));
+  const seconds = option(args, '--seconds', mode === 'auto' ? String(SECONDS) : undefined);
+  const valued = new Set(['--mode', '--samples', '--seconds', '--seed', '--max-runs']);
   const all = args.includes('--all');
   const { realm, presetVersions } = prepareRealm(VERSION);
   useRealm(realm);
@@ -175,7 +240,6 @@ function main() {
     ? Object.keys(realm.PRESETS).filter(n => (realm.PRESETS[n].version || presetVersions[n]) === VERSION)
     : args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1]));
   if (!names.length) throw new Error('name at least one MoM 1.31 fixture, or pass --all');
-  const limit = mode === 'sample' ? 4 : 1e-9;
   const report = [];
   for (const name of names) {
     const preset = realm.PRESETS[name];
@@ -188,38 +252,27 @@ function main() {
     if (r.skip) { report.push({ name, skip: r.skip }); continue; }
     const why = attackState(state, r.spec);
     if (why) { report.push({ name, skip: why }); continue; }
-    const py = [path.join(__dirname, 'mom131_attack_oracle.py'), '-', '--mode', mode];
-    if (mode === 'sample') py.push('--dice', 'uniform');
-    for (const k of ['--samples', '--seed', '--max-runs']) {
-      const v = option(args, k, k === '--samples' ? String(samples) : undefined);
-      if (v !== undefined) py.push(k, v);
+    let method = mode === 'sample' ? 'sample' : 'enumerate';
+    let out = runOracle(r.spec, method, args, samples, seconds);
+    if (mode === 'auto' && out.error && out.error.includes('enumeration exceeds --seconds')) {
+      method = 'sample';
+      out = runOracle(r.spec, method, args, samples);
     }
-    let out;
-    try {
-      out = JSON.parse(execFileSync('python', py, { input: JSON.stringify(r.spec),
-        maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'pipe'] }).toString());
-    } catch (err) {       // a halted run is reported, not hidden
-      report.push({ name, error: String(err.stderr || err.message).trim() });
-      continue;
-    }
-    const pmfs = mode === 'sample' ? out.sampled : out.uniform;
+    if (out.error) { report.push({ name, error: out.error }); continue; }
+    const pmfs = method === 'sample' ? out.sampled : out.game;
     const remaining = (u) => u.Cur_Figures * u.hits - u.front_figure_damage;
     const [ua, ub] = out.units;
     const sides = {
       toB: compareSide(result.totalDmgToB, capped(pmfs['defender total'].pmf, remaining(ub)),
-        mode, samples),
+        method, samples),
       toA: compareSide(result.totalDmgToA, capped(pmfs['attacker total'].pmf, remaining(ua)),
-        mode, samples),
+        method, samples),
     };
-    if (mode !== 'sample') {
-      sides.toB.gameMean = mean(capped(out.game['defender total'].pmf, remaining(ub)));
-      sides.toA.gameMean = mean(capped(out.game['attacker total'].pmf, remaining(ua)));
-    }
     // The means are compared at the enumeration's tolerance; a sampled mean is not exact.
     const records = compareRecords(result, pmfs);
-    report.push({ name, spec: r.spec, runs: out.runs, cells: out.cells, sides, records,
-      agree: Object.values(sides).every(x => x.worst < limit),
-      recordsAgree: mode === 'sample' || records.worst < 1e-9, engineDetail: pmfs });
+    report.push({ name, method, spec: r.spec, runs: out.runs, cells: out.cells, sides, records,
+      agree: Object.values(sides).every(x => !x.fail),
+      recordsAgree: method === 'sample' || records.worst < 1e-9, engineDetail: pmfs });
   }
   if (args.includes('--json')) { console.log(JSON.stringify(report, null, 1)); return; }
   const count = (f) => report.filter(f).length;
@@ -231,16 +284,16 @@ function main() {
     if (r.error) { console.log(`${r.name}: ORACLE ERROR ${r.error.split(String.fromCharCode(10)).pop()}`); continue; }
     if (all && r.agree && r.recordsAgree) continue;
     console.log(`${r.name}: ${r.agree ? 'agree' : 'DISAGREE'}`
-      + `${r.recordsAgree ? '' : ', RECORDS DISAGREE'}, ${mode}`
+      + `${r.recordsAgree ? '' : ', RECORDS DISAGREE'}, ${r.method}`
       + `${r.runs ? `, ${r.runs} runs` : `, ${samples} samples`}`
       + `; squares a (${r.cells[0]}), b (${r.cells[1]})`);
     for (const [side, s] of Object.entries(r.sides)) {
       console.log(`  ${side}: mean calc ${s.calcMean.toFixed(4)} engine ${s.engineMean.toFixed(4)}`
-        + (s.gameMean !== undefined ? ` (game-weighted dice ${s.gameMean.toFixed(4)})` : '')
         + (s.meanZ !== undefined ? ` (z ${s.meanZ.toFixed(2)})` : '')
-        + `; ${mode === 'sample' ? 'max |z|' : 'max |dp|'} ${s.worst.toExponential(2)}`);
+        + `; ${r.method === 'sample' ? 'max |z|' : 'max |dp|'} ${s.worst.toExponential(2)}`);
       console.log('    ' + s.rows.filter(x => x.calc || x.engine).map(x => `${x.dmg}: ${x.calc} / ${x.engine}`
-        + (x.z !== undefined ? ` (z ${x.z})` : '')).join('   '));
+        + (x.z !== undefined ? ` (z ${x.z})` : '') + (x.p !== undefined ? ` (p ${x.p.toPrecision(2)})` : ''))
+        .join('   '));
     }
     console.log('  records, calc / engine mean: ' + r.records.rows.map(x => `${x.side} ${x.metric} `
       + `${x.calc.toFixed(4)} / ${x.engine.toFixed(4)}`).join('; '));
