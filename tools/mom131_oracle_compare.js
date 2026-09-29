@@ -219,14 +219,17 @@ function specFor(state) {
         const [field, bit] = INNATE[k];
         row[field] |= bit;
       }
+      // A present special attack is stated whatever its number. Stoning Touch, Death Touch and
+      // Life Steal roll resistance at -abs(Spec_Att_Attrib) with no test on the number
+      // (`combat.c`, 131:0x9A010..0x9A091, 0x9A094..0x9A11A, 0x9A11D..0x9A154); at 0, Poison's
+      // loop runs no roll (131:0x9A370..0x9A385) and Holy Bonus and Resistance to All raise no
+      // side maximum from 0 (131:0x9A9E7, 0x9AA3B), so stating them changes only the flag bits.
       const ds = c.dosSpecial;
-      if (int(ds.magnitude, 'magnitude')) {
-        row.Spec_Att_Attrib = int(ds.magnitude, 'magnitude');
-        for (const [k, on] of Object.entries(ds.flags)) {
-          if (!on) continue;
-          const [field, bit] = DOS_SPECIAL[k];
-          row[field] |= bit;
-        }
+      row.Spec_Att_Attrib = int(ds.magnitude, 'magnitude');
+      for (const [k, on] of Object.entries(ds.flags)) {
+        if (!on) continue;
+        const [field, bit] = DOS_SPECIAL[k];
+        row[field] |= bit;
       }
       unit.type = ROWS[side];
       unit.row = row;
