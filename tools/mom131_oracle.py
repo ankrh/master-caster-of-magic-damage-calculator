@@ -8,8 +8,9 @@ relocations applied. Overlays are loaded on first use: each VROOMM stub's
 `INT 3Fh` is intercepted, the overlay body is copied into a pool, its fixup
 list (`segment index * 8` words, see `resolve_dos_overlays.py`) is resolved to
 the resident segment table, and execution continues in the body. Nothing else
-of the game runs: no startup code, no file I/O, no screen. Any other interrupt
-halts the run.
+of the game runs: no startup code, no file I/O, no screen; the screens a cast
+request runs through are scripted and their draw, input and message calls
+stubbed (*Cast requests*, below). Any other interrupt halts the run.
 
 Record layouts (offsets, widths, signedness, strides, far-pointer words) are the
 F398 collation, read from their single code home `Calculator/dos_records.js`
@@ -28,15 +29,17 @@ The engine state is crafted, so a result is only as good as the state stated:
   record's `Globals[]`. The combat node word is -1 unless stated; 0 would mean
   a Sorcery node.
 * Heroes and items are not supported (Hero_Slot is always -1).
+* With "requests", SPELLDAT.LBX's records are the spell table (*Cast requests*).
 
 Protocol. The calls the MoM 1.31 combat-start schedule makes on the stat path
 before the first action (`Reference docs/DOS reconstructed/F399.combat-start.evidence.md`):
+  0. the overland requests, each through the overland cast routine;
   1. the unit loader's `Load_Battle_Unit(i, &bu[i])` (0x8EAB9) for every unit;
      it calls `BU_Construct` itself;
   2. the stated battle-time state is OR-ed in (bu enchantments, Combat_Effects)
      and the combat enchantments are written. This step is the oracle's own
-     convention for stating requests: the combat-start path writes no combat
-     enchantment but CE[1..3] before the first action (F399, *Census*);
+     convention for stating state no request makes: the combat-start path writes
+     no combat enchantment but CE[1..3] before the first action (F399, *Census*);
   3. `Calc_Battlefield_Bonuses(structure)` (0x9A8AB), the call at 0x6B25A;
   4. the preparation pass, `passes` times (default 2: F399's case A, where the
      attacker is the player in `g_BD8C` and its first action follows two passes):
@@ -44,7 +47,8 @@ before the first action (`Reference docs/DOS reconstructed/F399.combat-start.evi
      `BU_Construct` (0x8EDFD, called at 0x6C6A7) and `BU_Apply_Battlefield_Effects`
      (0x8FF09, called at 0x6C6C0). The pass's other calls are gated on combat
      enchantments that are zero there (F399, *Census*) or write movement and
-     action state the stat routines do not read.
+     action state the stat routines do not read;
+  5. the combat requests, each through the target screen and the resolver.
 Combat-time rules outside these routines (to-hit assembly, the defender To
 Block penalty, damage) are not run; `to_hit_*` below are only the stored
 fields.
@@ -63,7 +67,12 @@ Spec (JSON; integers may be given as "0x.." strings):
      "units": [{"type": 39, "row": {"Melee": 7, "race": 0, "To_Hit": 7},
                 "owner": 0, "level": 0, "weapon": 0, "mutations": 0,
                 "enchantments": 0, "damage": 0,
-                "battle": {"enchantments": 0, "combat_effects": 0}}]}
+                "battle": {"enchantments": 0, "combat_effects": 0}}],
+     "requests": [{"spell": "Holy Weapon", "target": 0, "caster": 0},
+                  {"spell": "Warp Creature", "target": 0, "caster": 1, "draw": 2}]}
+Each result's "casts" gives every request's outcome: "refused" is null for a cast
+the screens admitted, else "target screen", "pick cancelled", "no pick" or
+"reroll" (*Cast requests*).
 
 Requires: pip install unicorn (measured with unicorn 2.1.4). Two quirks of that
 version shape the code: without a per-instruction hook, the CS:IP written by
@@ -78,7 +87,7 @@ import os
 import struct
 import sys
 
-from unicorn import Uc, UC_ARCH_X86, UC_MODE_16, UC_HOOK_INTR, UC_HOOK_CODE
+from unicorn import Uc, UC_ARCH_X86, UC_MODE_16, UC_HOOK_INTR, UC_HOOK_CODE, UC_HOOK_MEM_READ
 from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_CS, UC_X86_REG_DS,
                                UC_X86_REG_ES, UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS)
 
@@ -90,13 +99,18 @@ BINARIES_DOC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'R
                             'MoM binary analysis.md')
 
 
-def mom131_binary():
-    """(path, md5) of MoM 1.31 WIZARDS.EXE, read from its single home, the binaries table."""
+def binaries_row(name):
+    """(path, md5) of the binaries table's row `name`, the single home of both."""
     for line in open(BINARIES_DOC, encoding='utf-8'):
         cells = [c.strip().strip('`') for c in line.split('|')]
-        if len(cells) > 3 and cells[1] == 'MoM 1.31':
+        if len(cells) > 3 and cells[1] == name:
             return cells[2], cells[3]
-    raise SystemExit(f'{BINARIES_DOC}: no `MoM 1.31` row in the binaries table')
+    raise SystemExit(f'{BINARIES_DOC}: no `{name}` row in the binaries table')
+
+
+def mom131_binary():
+    """(path, md5) of MoM 1.31 WIZARDS.EXE."""
+    return binaries_row('MoM 1.31')
 
 LS = 0x1000          # load segment
 DGROUP_REL = 0x26AA  # `mov dx, 0x26AA` at the entry point
@@ -284,6 +298,369 @@ class Machine:
             raise RuntimeError(f'{what} did not return within {limit} instructions')
         return mu.reg_read(UC_X86_REG_AX)
 
+    # -- code hooks -----------------------------------------------------------
+    def hook_at(self, lin, fn):
+        return self.mu.hook_add(UC_HOOK_CODE, lambda mu, addr, size, _: fn(), None, lin, lin)
+
+    def lin(self, fa):
+        seg, off = self.code_address(fa)
+        return seg * 16 + off
+
+    def file_address(self, lin):
+        """The file offset of the code at linear address `lin`."""
+        for k, seg in self.ovl_seg.items():
+            base, size = self.ov.body(k)
+            if seg * 16 <= lin < seg * 16 + size:
+                return base + lin - seg * 16
+        return lin - LS * 16 + self.ov.hdr
+
+    def far_return(self, ax):
+        """From a far routine's entry, return to its caller with `ax`, running none of it."""
+        mu = self.mu
+        ss, sp = mu.reg_read(UC_X86_REG_SS), mu.reg_read(UC_X86_REG_SP)
+        ip, cs = struct.unpack('<HH', mu.mem_read(ss * 16 + sp, 4))
+        mu.reg_write(UC_X86_REG_SP, sp + 4)
+        mu.reg_write(UC_X86_REG_AX, ax & 0xFFFF)
+        self.restart_at = (cs, ip)
+        mu.emu_stop()
+
+    def return_site(self):
+        """At a far routine's entry, the file offset its caller returns to."""
+        ss, sp = self.mu.reg_read(UC_X86_REG_SS), self.mu.reg_read(UC_X86_REG_SP)
+        ip, cs = struct.unpack('<HH', self.mu.mem_read(ss * 16 + sp, 4))
+        return self.file_address(cs * 16 + ip)
+
+    def entry_args(self, n):
+        """At a far routine's entry, its first `n` argument words."""
+        ss, sp = self.mu.reg_read(UC_X86_REG_SS), self.mu.reg_read(UC_X86_REG_SP)
+        return list(struct.unpack('<%dh' % n, self.mu.mem_read(ss * 16 + sp + 4, 2 * n)))
+
+
+# -- Cast requests ------------------------------------------------------------------------------
+#
+# A spec's "requests" are casts, each run through the game's own admission and store, in the
+# spec's order: {"spell": record index or SPELLDAT name, "target": unit index (omitted for a
+# combat enchantment), "caster": the casting player, "draw": the face a Random(3) the cast draws
+# is answered with (Warp Creature's outcome, Chaos Channels' option)}. The spell table is
+# SPELLDAT.LBX's records, loaded at the far pointer DS:0x912C as the game's loader leaves it
+# (F322, *Named record and live-table binding*; path and md5 from the binaries table).
+#
+# Rulings (project CLAUDE.md), each read here as the statement it makes:
+#   - a spell that can also be cast overland is an overland cast, stored on the persistent record
+#     before the combat loads: a request is overland when its signed SPELLDAT byte +0x18 `e` has
+#     `e > -1 && e != 5` (the overland spellbook builder's test, F405), and every other request
+#     is a combat cast, made after the preparation passes;
+#   - the cast is admitted through the human player's target screen: the caster is player 0, so
+#     the overland routine takes the player argument 0 (its human branch, 131:0xB3041), the player
+#     0 word 0x9F1C holds the spell (0xB2A03, and the picker's copy at 0x5020E), and the combat
+#     caster routine's human screen is the one called (131:0x83C69). The target is on the side
+#     the spell addresses: while the screen runs, the byte its owner test reads (the picker's
+#     `_UNITS[].owner_idx` against `g_BD8C`, 131:0x50410; the combat screen's
+#     `controller_idx == 0`, 131:0x85F0F) is stated 0 when the caster's player is the target's
+#     and 1 otherwise, and the card's value is written back after. Every other read of a unit's
+#     owner or controller reads the card's; the resolver's caster argument is 0x14 plus the
+#     casting player (131:0x81DCC);
+#   - a unit curse is assumed to have succeeded its resistance roll: the resolver's Random(10) is
+#     answered 10, the face on which the curse lands whenever any face does. It fails only where
+#     no face lands it, which the engine decides;
+#   - a spell whose effect is drawn states its outcome: the cast's first Random(3) is answered
+#     with the request's draw. A second Random(3) in the same cast is the writer's reroll, which
+#     means the stated outcome is one the writer refuses: the cast is refused, and every write it
+#     made is taken back. Before the reroll an overland cast has written only its routines' own
+#     words, and a combat cast nothing a stat routine reads; the port's Warp writer then stores
+#     nothing and its caller rebuilds the target from the state the last rebuild left.
+# Any other Random call during a cast halts: no request the port makes draws one.
+#
+# The human-UI loops are scripted, as the click mode states the grid (tools/mom131_attack_oracle.py):
+#   - the combat screen `0x85BF7` (far 0388:002A, called as the caster routine calls it at
+#     131:0x83C69 with the spell and near pointers to the clicked square). Its field-creation calls
+#     return two distinct field ids (1E187 for the grid, 1DB79 for Cancel), its event read
+#     (1FC38) answers the grid field first and Cancel on every later read, and the square the two
+#     mouse-to-square calls return (DB9DC, DBA05) is the target's, whose cell in the combat grid
+#     (near row pointers at DS 0xC524, as the click mode states it) holds the target's index. A
+#     screen that refuses the target loops to the event read and is cancelled, returning 0x3E7,
+#     which the caster routine takes as no cast (131:0x83CCE);
+#   - the picker `0x50200` (far 0230:0020, mode 0, called by the overland routine and by Chaos
+#     Channels). Its field ids are stated distinct (DS 0x9740 the map, 0xC174 Cancel, 0xC072 and
+#     0x973E two it never answers), the clicked map cell (DS 0x974E row, 0x9750 column) holds the
+#     target's index in the cell table DS 0x964C, its event read answers the map field first and
+#     Cancel on every later read, and the unit-stack popup (5EC80) returns the target: the row the
+#     player clicks. A pick the picker refuses (the owner test) loops and is cancelled; a pick the
+#     overland routine's tests refuse re-picks, and that pick is cancelled. Either returns 0, and
+#     the routine writes nothing.
+# Stubbed calls: each returns 0 at its entry and runs none of its body. Every one is a draw,
+# sound, message, text-load, field or input call of the screens (F404, F404b, P1.3), or the
+# resolver prefix and the redraws whose writes F313.D, F322 and F402 find to be display fields
+# only; no stat, attack or admission routine reads what they write. A stub answers only a call
+# made from the cast routines listed in CAST_ROUTINES; a call from anywhere else halts.
+
+SPELL_DATA_POINTER = 0x912C       # DS far pointer to the live SPELLDAT records
+SPELLDAT_FIRST = 0x224            # record 0 in SPELLDAT.LBX (entry 0 at 0x220, its 4-byte header)
+SPELLDAT_COUNT, SPELLDAT_STRIDE = 0xD7, 0x24
+SPELL_NAME_LEN = 0x13
+SPELL_CLASS, SPELL_ELIGIBILITY = 0x15, 0x18
+ELIGIBILITY_NO_BOOK = 5
+NO_TARGET_CLASSES = (0x0A, 0x15)  # the caster routine skips the screen (131:0x83C01..0x83C1F)
+NO_TARGET = 0x63                  # its target for them (131:0x83CBF)
+SCREEN_CANCELLED = 0x3E7          # the screen's return on Cancel (131:0x85DCE)
+CASTER_WIZARD_BASE = 0x14         # the resolver's caster argument for a player (131:0x81DCC)
+RANDOM = 0xFFA8                   # Random(faces), resident
+CURSE_DIE = 10                    # the curse Ruling's face
+
+OVERLAND_CAST = 0xB29D4           # far 0438:0034
+TARGET_SCREEN = 0x85BF7           # far 0388:002A
+SPELL_RESOLVE = 0x81DBE           # far 0378:0048
+DS_PLAYER_SPELL = 0x9F1C          # player word: the spell being cast (131:0xB2A03)
+DS_GRID_ROWS = 0xC524             # the combat grid's near row pointers (F442)
+GRID_ROWS, GRID_WIDTH, GRID_EMPTY = 22, 21, 0xFE
+REQUEST_STACK_TOP = 0xFF00        # the stack in DGROUP, as the game's (SS = DS)
+REQUEST_GRID = 0xE000             # the stated grid rows, below the stack
+REQUEST_SQUARE = 0xFF10           # the screen's two out-words, the clicked square
+# The picker's stated fields and cell (F404b, *Argument 0*).
+PICKER_FIELDS = {0x9740: 0x21, 0xC174: 0x22, 0xC072: 0x23, 0x973E: 0x24}
+PICKER_MAP_FIELD, PICKER_CANCEL_FIELD = 0x21, 0x22
+PICKER_CELL_TABLE, PICKER_ROW, PICKER_COL, PICKER_CELL = 0x964C, 0x974E, 0x9750, (5, 6)
+SCREEN_GRID_FIELD, SCREEN_CANCEL_FIELD = 0x31, 0x32
+
+# The routines a cast runs through, [start, end) file offsets: only a call from one of these is
+# answered by a stub.
+CAST_ROUTINES = {
+    'overland cast routine': (0xB29D4, 0xB48BC), 'Chaos Channels': (0xA4EEE, 0xA5052),
+    'picker': (0x50200, 0x50A85), 'target screen': (0x85BF7, 0x86958),
+    'resolver': (0x81DBE, 0x82F70),
+}
+# Stubbed callees, by file offset (far selector, or the near call site in the picker's segment).
+STUBS = {
+    # shared by the screens: redraw, refresh, delay, text load into DS 0xC7FC, message boxes
+    0x224B9: '0120:9459', 0x22515: '0120:94B5', 0x1E9D3: '0120:5973', 0x1A147: '0120:10E7',
+    0x1FC82: '0120:6C22', 0x1BDB9: '0120:2D59', 0x07246: '0010:0006', 0x0726C: '0010:002C',
+    0x06DC3: '0008:0503', 0x071FF: '0008:093F', 0x08C3F: '0050:09FF', 0x181FC: '0118:006C',
+    0x0B2A7: '0070:0217', 0x07CC2: '0040:0222', 0x07CF0: '0040:0250',
+    0xCF622: '04A8:002A', 0xCF636: '04A8:002F',
+    # the combat screen's redraw (near call at 131:0x8691C)
+    0x85B59: '0x85B59',
+    # the resolver: its prefix (animation; its result is ignored at every call site) and the
+    # redraws after a store (F313.D, F322, *Census of the cast paths' calls*; F402)
+    0xAAE11: '0418:0043', 0x1278A: '00E0:001A', 0x767A0: '0318:0020',
+    # the overland routine and Chaos Channels: the refusal and post-pick display calls (F404)
+    0x4A5D0: '0200:0020', 0xB16B3: '0430:0039', 0xB1D29: '0430:0052', 0xB1A03: '0430:004D',
+    0xB1D9F: '0430:0057',
+    # the picker: view, field and cell-table builders, draws (F404b); the cell table and the
+    # field ids are stated instead
+    0x4D9D7: '0218:002A', 0x4E310: '0218:0057', 0x4DCE7: '0218:0048 Build_Cell_Entities',
+    0x0C62F: '0088:00EF', 0xD24E0: '04B0:0020', 0x4A5FE: '0200:002A', 0x7B57E: '0340:0075',
+    0x50AB2: '0x50AB2 fields', 0x50B84: '0x50B84', 0x50CC9: '0x50CC9', 0x50CFA: '0x50CFA',
+    0x50F0A: '0x50F0A',
+}
+NULL_PAGE = 0x10000               # linear 0..0xFFFF: below the load module
+PICKER_COLUMNS = 12               # the cell table's row: 12 words (F404b, 10x12)
+
+
+def spelldat(path=None):
+    """SPELLDAT.LBX's records, the md5 checked."""
+    p, expected = binaries_row('MoM 1.31 spell table')
+    raw = open(path or p, 'rb').read()
+    if hashlib.md5(raw).hexdigest() != expected:
+        raise SystemExit(f'{path or p}: md5 {hashlib.md5(raw).hexdigest()}, expected {expected}')
+    return raw[SPELLDAT_FIRST:SPELLDAT_FIRST + SPELLDAT_COUNT * SPELLDAT_STRIDE]
+
+
+def spell_index(records, spell):
+    if not isinstance(spell, str):
+        return num(spell)
+    for i in range(SPELLDAT_COUNT):
+        name = records[i * SPELLDAT_STRIDE:i * SPELLDAT_STRIDE + SPELL_NAME_LEN].split(b'\0')[0]
+        if name.decode('latin-1') == spell:
+            return i
+    raise SystemExit(f'no SPELLDAT record named {spell!r}')
+
+
+class Casts:
+    """The spec's requests, each through the game's own admission and store (see above)."""
+
+    def __init__(self, m, requests, unit_base, bu_base, n_units):
+        self.m, self.unit_base, self.bu_base, self.n_units = m, unit_base, bu_base, n_units
+        records = spelldat()
+        m.mu.mem_write(m.alloc(len(records), SPELL_DATA_POINTER), records)
+        self.requests = []
+        for k, r in enumerate(requests):
+            s = spell_index(records, r['spell'])
+            rec = records[s * SPELLDAT_STRIDE:(s + 1) * SPELLDAT_STRIDE]
+            eligibility = struct.unpack_from('<b', rec, SPELL_ELIGIBILITY)[0]
+            target = r.get('target')
+            if target is not None and not 0 <= num(target) < n_units:
+                raise SystemExit(f'request {k}: target {target} is not a unit')
+            self.requests.append({
+                'spell': s, 'name': rec[:SPELL_NAME_LEN].split(b'\0')[0].decode('latin-1'),
+                'class': rec[SPELL_CLASS], 'target': None if target is None else num(target),
+                'caster': num(r['caster']), 'draw': r.get('draw'),
+                'overland': eligibility > -1 and eligibility != ELIGIBILITY_NO_BOOK})
+        self.outcomes = [None] * len(requests)
+        # Scripted callees: file offset -> the answer, given the cast in progress.
+        self.scripts = {
+            0x1E187: lambda: SCREEN_GRID_FIELD, 0x1DB79: lambda: SCREEN_CANCEL_FIELD,
+            0xDB9DC: lambda: self.square[0], 0xDBA05: lambda: self.square[1],
+            0x1FC38: self.event, 0x5EC80: lambda: self.cast['target'],
+        }
+
+    # -- hooks ----------------------------------------------------------------------------------
+    def install(self):
+        m = self.m
+        self.hooks = [m.hook_at(m.lin(RANDOM), self.random)]
+        for fa in list(STUBS) + list(self.scripts):
+            self.hooks.append(m.hook_at(m.lin(fa), lambda fa=fa: self.answer(fa)))
+        self.null_reads = set()
+        self.hooks.append(m.mu.hook_add(UC_HOOK_MEM_READ,
+                                        lambda mu, acc, addr, size, v, _: self.null_reads.add(addr),
+                                        None, 0, NULL_PAGE - 1))
+
+    def remove(self):
+        for h in self.hooks:
+            self.m.mu.hook_del(h)
+
+    def answer(self, fa):
+        m = self.m
+        site = m.return_site()
+        if not any(lo <= site < hi for lo, hi in CAST_ROUTINES.values()):
+            raise RuntimeError(f'{fa:#x} called from {site:#x}, outside the cast routines: '
+                               'its stub or script does not answer it')
+        self.cast['calls'].append(f'{fa:#x}<-{site:#x}')
+        m.far_return(self.scripts[fa]() if fa in self.scripts else 0)
+
+    def event(self):
+        """The event read: the first answers the cast's field, every later one Cancel."""
+        self.cast['events'] += 1
+        if self.cast['events'] == 1:
+            return self.first_event
+        return self.cancel_event
+
+    def random(self):
+        m = self.m
+        faces = m.entry_args(1)[0]
+        cast = self.cast
+        cast['randoms'].append(f'Random({faces})<-{m.return_site():#x}')
+        if faces == CURSE_DIE:
+            value = CURSE_DIE
+        elif faces == 3 and cast['draw'] is not None and not cast['drawn']:
+            value, cast['drawn'] = num(cast['draw']), True
+        elif faces == 3 and cast['drawn']:
+            cast['reroll'] = True                     # the writer rejected the stated outcome
+            m.paused = True
+            m.mu.emu_stop()
+            return
+        else:
+            raise RuntimeError(f'{cast["name"]}: Random({faces}) is no draw a request states')
+        m.far_return(value)
+
+    # -- state ----------------------------------------------------------------------------------
+    def snapshot(self):
+        m = self.m
+        return [(lin, bytes(m.mu.mem_read(lin, n))) for lin, n in
+                ((m.ds(0), 0x10000), (HEAP * 16, m.heap_next - HEAP * 16))]
+
+    def restore(self, snap):
+        for lin, data in snap:
+            self.m.mu.mem_write(lin, data)
+
+    def stated_side(self, lin, caster):
+        """The owner or controller byte at `lin` as the screen reads it (the target-screen
+        Ruling); returns the card's value, to write back."""
+        card = struct.unpack('<b', self.m.mu.mem_read(lin, 1))[0]
+        self.m.w8(lin, 0 if card == caster else 1)
+        return card
+
+    def call(self, fa, *words):
+        m = self.m
+        ax = m.call(fa, *words)
+        if self.null_reads:
+            raise RuntimeError(f'{self.cast["name"]}: read through a null far pointer at linear '
+                               + ', '.join(f'{a:#x}' for a in sorted(self.null_reads)))
+        return ax
+
+    # -- the casts ------------------------------------------------------------------------------
+    def run(self, overland):
+        m = self.m
+        trace = []
+        stack, m.stack = m.stack, (m.dgroup, REQUEST_STACK_TOP)
+        self.install()
+        try:
+            for k, r in enumerate(self.requests):
+                if r['overland'] != overland:
+                    continue
+                self.cast = dict(r, events=0, randoms=[], calls=[], drawn=False, reroll=False)
+                snap = self.snapshot()
+                refused = (self.overland if overland else self.combat)()
+                if self.cast['reroll']:
+                    self.restore(snap)
+                    refused = 'reroll'
+                out = {key: self.cast[key] for key in ('spell', 'name', 'overland', 'target',
+                                                       'caster', 'draw', 'events', 'randoms',
+                                                       'calls')}
+                out['refused'] = refused
+                self.outcomes[k] = out
+                trace.append(f"{'overland' if overland else 'combat'} cast {r['name']}: "
+                             + (f'refused ({refused})' if refused else 'admitted'))
+        finally:
+            self.remove()
+            m.stack = stack
+        return trace
+
+    def overland(self):
+        """The overland cast routine for player 0; the target is the unit the player picks."""
+        m, cast = self.m, self.cast
+        if cast['target'] is None:
+            raise SystemExit(f'{cast["name"]}: an overland request names its target')
+        owner = self.unit_base + UNIT_STRIDE * cast['target'] + UNIT_FIELD['owner_idx'][0]
+        for off, v in PICKER_FIELDS.items():
+            m.w16(m.ds(off), v)
+        row, col = PICKER_CELL
+        m.w16(m.ds(PICKER_ROW), row)
+        m.w16(m.ds(PICKER_COL), col)
+        m.w16(m.ds(PICKER_CELL_TABLE + row * 2 * PICKER_COLUMNS + col * 2), cast['target'])
+        m.w16(m.ds(DS_PLAYER_SPELL), cast['spell'])          # player 0's word
+        self.first_event, self.cancel_event = PICKER_MAP_FIELD, PICKER_CANCEL_FIELD
+        card = self.stated_side(owner, cast['caster'])
+        try:
+            self.call(OVERLAND_CAST, 0)
+        finally:
+            m.w8(owner, card)
+        if cast['reroll']:
+            return None
+        if cast['events'] != 1:
+            return 'pick cancelled' if cast['events'] else 'no pick'
+        return None
+
+    def combat(self):
+        """The combat target screen, unless the spell has none, then the resolver."""
+        m, cast = self.m, self.cast
+        if cast['class'] in NO_TARGET_CLASSES:
+            target, square = NO_TARGET, (0, 0)
+        else:
+            if cast['target'] is None:
+                raise SystemExit(f'{cast["name"]}: a unit-targeted request names its target')
+            bu = self.bu_base + BU_STRIDE * cast['target']
+            self.square = square = (m.r16(bu + BU_FIELDS['cgx'][0]), m.r16(bu + BU_FIELDS['cgy'][0]))
+            for r in range(GRID_ROWS):
+                row = REQUEST_GRID + GRID_WIDTH * r
+                m.w16(m.ds(DS_GRID_ROWS + 2 * r), row)
+                m.mu.mem_write(m.ds(row), bytes([GRID_EMPTY]) * GRID_WIDTH)
+            m.w8(m.ds(REQUEST_GRID + GRID_WIDTH * square[1] + square[0]), cast['target'])
+            self.first_event, self.cancel_event = SCREEN_GRID_FIELD, SCREEN_CANCEL_FIELD
+            controller = bu + BU_FIELDS['controller_idx'][0]
+            card = self.stated_side(controller, cast['caster'])
+            try:
+                target = self.call(TARGET_SCREEN, cast['spell'], REQUEST_SQUARE, REQUEST_SQUARE + 2)
+            finally:
+                m.w8(controller, card)
+            if target == SCREEN_CANCELLED:
+                return 'target screen'
+            if target != cast['target']:
+                raise RuntimeError(f'{cast["name"]}: the screen returned {target}')
+            square = (m.r16(m.ds(REQUEST_SQUARE)), m.r16(m.ds(REQUEST_SQUARE + 2)))
+        self.call(SPELL_RESOLVE, cast['spell'], target, CASTER_WIZARD_BASE + cast['caster'],
+                  square[0], square[1], 0, 1)
+        return None
+
 
 def prepare(spec, exe, machine=Machine):
     """Build the stated engine state and run the stat protocol; returns (machine, bu_base, trace)."""
@@ -347,6 +724,10 @@ def prepare(spec, exe, machine=Machine):
         m.w32(rec + UNIT_FIELD['enchantments'][0], num(u.get('enchantments', 0)))
 
     trace = []
+    casts = None
+    if spec.get('requests'):
+        casts = Casts(m, spec['requests'], unit_base, bu_base, len(units))
+        trace.extend(casts.run(overland=True))
     for i in range(len(units)):
         m.call(LOAD_BATTLE_UNIT, i, *far(bu_base + BU_STRIDE * i))
     trace.append('Load_Battle_Unit x%d' % len(units))
@@ -371,6 +752,9 @@ def prepare(spec, exe, machine=Machine):
             m.call(BU_APPLY_BATTLEFIELD_EFFECTS, *far(bu_base + BU_STRIDE * i))
         trace.append('pass: Calc_Battlefield_Bonuses, then BU_Construct and '
                      'BU_Apply_Battlefield_Effects x%d' % len(units))
+    if casts:
+        trace.extend(casts.run(overland=False))
+        m.casts = casts.outcomes
     return m, bu_base, trace
 
 
@@ -391,7 +775,10 @@ def run(spec, exe):
     out = []
     for i in range(len(units)):
         out.append(read_battle_unit(m, bu_base + BU_STRIDE * i))
-    return {'protocol': trace, 'overlays_loaded': sorted(m.ovl_seg), 'units': out}
+    res = {'protocol': trace, 'overlays_loaded': sorted(m.ovl_seg), 'units': out}
+    if spec.get('requests'):
+        res['casts'] = m.casts
+    return res
 
 
 def main():

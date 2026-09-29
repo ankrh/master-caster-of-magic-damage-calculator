@@ -777,7 +777,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490 },
   },
   holyWeaponPilotmom131Refused: {
-    desc: 'MoM 1.31 Holy Weapon on a Fantastic row is refused by the overland target screen\'s class-15 test (helper 0x986BD, refusal 131:0xB323B; F404), so it writes nothing and melee 1 stays at 30%: 0.300. The attack instrument states the enchantment as a stored bit and gives 0.400 here, so this number rests on the port\'s admission.',
+    desc: 'MoM 1.31 Holy Weapon on a Fantastic row is refused by the overland target screen\'s class-15 test (helper 0x986BD, refusal 131:0xB323B; F404), so it writes nothing and melee 1 stays at 30%: 0.300. The attack instrument (tools/mom131_attack_compare.js), which casts it through WIZARDS.EXE\'s own overland screen, agrees.',
     version: 'mom_1.31',
     a: { atk:1, hp:10, identity: { templateId:50, baseRace:'High Men', baseFantastic:true }, abilities: { holyWeapon:true } },
     b: { race: 'Barbarian', hp:10 },
@@ -2358,14 +2358,14 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
   },
   ccSecondOutcomeRefusedMoM131: {
-    desc: 'Two Chaos Channels outcomes marked on one MoM 1.31 unit are two casts (CLAUDE.md, *Rulings*): Armor lands first in the request order, and the second cast\'s screen refuses a unit whose `mutations` carry any Chaos Channels outcome (131:0xA4F9A), so Fire Breath is not written and the attacker deals its melee 1 alone. The attack instrument states both outcomes as stored bits and gives 3.0, so this number rests on the port\'s admission.',
+    desc: 'Two Chaos Channels outcomes marked on one MoM 1.31 unit are two casts (CLAUDE.md, *Rulings*): Armor lands first in the request order, and the second cast\'s screen refuses a unit whose `mutations` carry any Chaos Channels outcome (131:0xA4F9A), so Fire Breath is not written and the attacker deals its melee 1 alone. The attack instrument (tools/mom131_attack_compare.js), which casts both through WIZARDS.EXE\'s own overland screen, agrees.',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { ccDefense: true, ccFireBreath: true } },
     b: { race: 'Barbarian', def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   ccFireBreathRefusedOnMissileUnitMoM131: {
-    desc: 'Chaos Channels\' Fire Breath stated on a MoM 1.31 unit with a missile attack: `Apply_Chaos_Channels`\' reroll rejects Fire Breath for a type whose ranged_type is neither none nor thrown (131:0xA4E71), so the draw can never produce it and the request is refused (CLAUDE.md, *Rulings*): the unit keeps its melee 1. The attack instrument states the outcome as a stored bit and gives 3.0, so this number rests on the port\'s admission.',
+    desc: 'Chaos Channels\' Fire Breath stated on a MoM 1.31 unit with a missile attack: `Apply_Chaos_Channels`\' reroll rejects Fire Breath for a type whose ranged_type is neither none nor thrown (131:0xA4E71), so the draw can never produce it and the request is refused (CLAUDE.md, *Rulings*): the unit keeps its melee 1. The attack instrument (tools/mom131_attack_compare.js), which casts it through WIZARDS.EXE\'s own overland screen and writer, agrees.',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'missile', rtb:1, hp:10, abilities: { ccFireBreath: true } },
     b: { race: 'Barbarian', def:0, hp:20 },

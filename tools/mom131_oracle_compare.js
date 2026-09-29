@@ -9,12 +9,20 @@
 //
 // The mapping below is this instrument's own reading of the card, not the port's translation: it
 // is built from the reconstruction's field constants (`Reference docs/DOS reconstructed/unitcalc.c`
-// `UE_*`, `USA_*`, `BUE_*`, `CE_*`, `UM_*`, `ATT_*`) and never from calculator tables, so a
-// disagreement can come from the port, from the fixture, or from this mapping. Read each one
-// before believing it. A card using anything the mapping does not state is skipped, and the
-// skip reason is printed. A fixture the port does not execute (its translation is unsupported)
-// is listed as pending with the port's reasons; `--oracle-only` still runs the oracle over the
-// fixtures this mapping covers.
+// `USA_*`, `UM_*`, `ATT_*`) and SPELLDAT.LBX's record names, and never from calculator tables,
+// so a disagreement can come from the port, from the fixture, or from this mapping. Read each one
+// before believing it. The one binding it takes from the calculator is the request order
+// (`DOS_REQUEST_ORDER`, `Calculator/dos_translate.js`), an assumed cast order the project
+// CLAUDE.md makes a ruling, whose single home that is. A card using anything the mapping does not
+// state is skipped, and the skip reason is printed. A fixture the port does not execute (its
+// translation is unsupported) is listed as pending with the port's reasons; `--oracle-only`
+// still runs the oracle over the fixtures this mapping covers.
+//
+// Each marked spell is a request the oracle casts through the game's own admission and store
+// (tools/mom131_oracle.py, *Cast requests*): an overland cast before the combat loads, or a
+// combat cast after the preparation passes, as the spell's SPELLDAT record decides. Beside the
+// records, each request's admission is compared: whether the port's screens refused it and the
+// engine's did.
 //
 // Conventions the mapping adopts (each is a choice, not a derivation):
 //   - card a's unit is player 0's and card b's player 1's; the strategic attacker and defender
@@ -26,11 +34,10 @@
 //   - a custom card's Caster is `USA_CASTER_20` (0x2000), the bit two of the three 1.31 Caster
 //     rows carry; the card has one control where the engine has two bits;
 //   - a roster card is its own unexpanded row (`templateId` is the type index);
-//   - a marked unit enchantment is an overland enchantment on the permanent record, except
-//     Berserk, a combat spell, which goes on the battle record;
-//   - a marked curse is a Combat_Effects bit; a side spell (Prayer, High Prayer, Metal Fires,
-//     Blur) is cast by the marked unit's side, Black Prayer by the other side, and it is stated as
-//     the byte the cast stores, without running the cast;
+//   - a marked unit enchantment, Haste, Chaos Channels outcome, Prayer, High Prayer, Metal Fires
+//     or Blur is cast by the marked unit's own player, and a marked curse or Black Prayer by the
+//     other player; a unit spell targets the marked unit;
+//   - where both cards mark one spell, card a's request comes first;
 //   - the city, its walls and enchantments and the cards' city positions are not stated: the stat
 //     protocol runs no routine that reads them (`Calc_Battlefield_Bonuses` takes structure 0, which the F399 path passes; F424).
 //     `tools/mom131_attack_compare.js` states them for the attack.
@@ -46,6 +53,7 @@ const { prepareRealm, ORIGIN } = require('./preset_evaluation');
 const VERSION = 'mom_1.31';
 const ROWS = { a: 39, b: 40 };
 const OWNER = { a: 0, b: 1 };
+const UNIT = { a: 0, b: 1 };   // each card's index in the spec's units
 
 const RACES = {
   Barbarian: 0, Beastmen: 1, 'Dark Elf': 2, Draconian: 3, Dwarven: 4, Gnoll: 5, Halfling: 6,
@@ -79,27 +87,35 @@ const DOS_SPECIAL = {
   stoningTouch: ['attack_attributes', 0x0080], deathTouch: ['attack_attributes', 0x0200],
   resistanceToAll: ['Attribs_2', 0x40], holyBonus: ['Attribs_2', 0x80],
 };
-// Requests. UE_* on the permanent record unless noted.
-const UNIT_ENCHANTMENTS = {
-  immolation: 0x00000001, guardianWind: 0x00000002, fear: 0x00000008,
-  blackChannels: 0x00000010, wraithForm: 0x00000020, resistElements: 0x00000200,
-  elementalArmor: 0x00000400, stoneSkin: 0x00000800, ironSkin: 0x00001000,
-  invisibility: 0x00008000, resistMagic: 0x00040000,
-  magicImmunity: 0x00080000, flameBlade: 0x00100000, eldritchWeapon: 0x00200000,
-  trueSight: 0x00400000, holyWeapon: 0x00800000, bless: 0x02000000, lionheart: 0x04000000,
-  giantStrength: 0x08000000, holyArmor: 0x20000000, righteousness: 0x40000000,
-  invulnerability: 0x80000000,
+// Requests: the SPELLDAT.LBX record cast (by its name there, 1.31's spelling), whether it
+// addresses the marked unit's own side or the enemy's, and the Random(3) face it is answered with
+// where the effect is drawn: Warp Creature's writer stores Warped Attack, Defense, Resistance on
+// 1, 2, 3 (`combat.c` F250_W_writer_notation, 131:0xAE03C..0xAE04B), and Chaos Channels takes
+// `Random(3) - 1` as Wings, Breath, Armor (`unitcalc.c`:133-136, Apply_Chaos_Channels).
+const OWN = 'own';
+const ENEMY = 'enemy';
+const SPELLS = {
+  immolation: ['Immolation', OWN], guardianWind: ['Guardian Wind', OWN],
+  fear: ['Cloak of Fear', OWN], blackChannels: ['Black Channels', OWN],
+  wraithForm: ['Wraith Form', OWN], resistElements: ['Resist Elements', OWN],
+  elementalArmor: ['Elemental Armor', OWN], stoneSkin: ['Stone Skin', OWN],
+  ironSkin: ['Iron Skin', OWN], invisibility: ['Invisiblity', OWN],
+  resistMagic: ['Resist Magic', OWN], magicImmunity: ['Magic Immunity', OWN],
+  flameBlade: ['Flame Blade', OWN], eldritchWeapon: ['Eldritch Weapon', OWN],
+  trueSight: ['True Sight', OWN], holyWeapon: ['Holy Weapon', OWN], bless: ['Bless', OWN],
+  lionheart: ['Lionheart', OWN], giantStrength: ['Giant Strength', OWN],
+  holyArmor: ['Holy Armor', OWN], righteousness: ['Righteousness', OWN],
+  invulnerability: ['Invulnerability', OWN], berserk: ['Berserk', OWN], haste: ['Haste', OWN],
+  vertigo: ['Vertigo', ENEMY], mindStorm: ['Mind Storm', ENEMY], shatter: ['Shatter', ENEMY],
+  weakness: ['Weakness', ENEMY], blackSleep: ['Black Sleep', ENEMY],
+  warpAttack: ['Warp Creature', ENEMY, 1], warpDefense: ['Warp Creature', ENEMY, 2],
+  warpResist: ['Warp Creature', ENEMY, 3],
+  ccFlight: ['Chaos Channels', OWN, 1], ccFireBreath: ['Chaos Channels', OWN, 2],
+  ccDefense: ['Chaos Channels', OWN, 3],
+  metalFires: ['Metal Fires', OWN], prayer: ['Prayer', OWN], highPrayer: ['High Prayer', OWN],
+  blur: ['Blur', OWN], blackPrayer: ['Black Prayer', ENEMY],
 };
-const BATTLE_ENCHANTMENTS = { berserk: 0x00000004 };
-const COMBAT_EFFECTS = { vertigo: 0x0001, mindStorm: 0x0008, shatter: 0x0010, weakness: 0x0020,
-  blackSleep: 0x0040, warpAttack: 0x0080, warpDefense: 0x0100, warpResist: 0x0200,
-  haste: 0x0800 };
-const MUTATIONS = { ccDefense: 0x04, ccFlight: 0x08, ccFireBreath: 0x10, undead: 0x20 };
-// [index when the caster is the strategic attacker, index otherwise] (F402: the store's odd byte
-// is taken when the caster's player is not g_C586)
-const OWN_SIDE_SPELLS = { metalFires: [0x0A, 0x0B], prayer: [0x0C, 0x0D], highPrayer: [0x0E, 0x0F],
-  blur: [0x1C, 0x1D] };
-const ENEMY_SIDE_SPELLS = { blackPrayer: [0x06, 0x07] };
+const MUTATIONS = { undead: 0x20 };
 const PLAYER_GLOBALS = { eternalNight: 0, holyArms: 19, charmOfLife: 21 };
 const IGNORED = new Set(['marionettePrimary']);
 const NODES = { none: -1, sorcery: 0, nature: 1, chaos: 2 };
@@ -121,11 +137,12 @@ function int(v, what) {
 }
 
 let realmRef = null;
-// The prepared realm, and the three card-state readers the mapping needs beside its bindings.
+// The prepared realm, the three card-state readers the mapping needs beside its bindings, and the
+// request order (the one binding the mapping takes from the calculator; see the header).
 function useRealm(realm) {
   const vm = require('vm');
   realmRef = { ...realm, ...vm.runInThisContext(
-    '({ abilityUiDefs, cardStateAbilityUiKey, versionGatedClearedValue })') };
+    '({ abilityUiDefs, cardStateAbilityUiKey, versionGatedClearedValue, DOS_REQUEST_ORDER })') };
 }
 
 // The card's ability controls that are on, by source, as calc keys.
@@ -164,12 +181,12 @@ function specFor(state) {
   for (const k of ['hurricane', 'poxHost', 'chaosConjunction']) if (g[k]) return skip(`global ${k}`);
   if (int(g.blazingEyes || 0, 'blazingEyes')) return skip('global blazingEyes');
 
+  const marks = { a: [], b: [] };
   for (const side of ['a', 'b']) {
     const c = state[side];
     const id = c.identity;
     if (id.isHero) return skip(`${side}: hero`);
     if (c.armor !== 'normal') return skip(`${side}: armor ${c.armor}`);
-    if (c.generic) return skip(`${side}: generic`);
     const unit = { owner: OWNER[side], level: LEVELS[c.level], weapon: WEAPONS[c.weapon],
       mutations: 0, enchantments: 0, damage: int(c.dmg, 'dmg'),
       battle: { enchantments: 0, combat_effects: 0 } };
@@ -177,7 +194,7 @@ function specFor(state) {
       return skip(`${side}: level ${c.level} / weapon ${c.weapon}`);
     }
     const innate = markedKeys(c, 'ability');
-    const marked = markedKeys(c, 'enchantment').filter(k => !IGNORED.has(k) && !innate.includes(k));
+    const marked = markedKeys(c, 'enchantment').filter(k => !IGNORED.has(k));
     // Undead is a mutation of the permanent record (UM_UNDEAD), on a roster card as on a custom one.
     for (const k of innate) if (k in MUTATIONS) unit.mutations |= MUTATIONS[k];
     if (id.templateId !== null && id.templateId !== undefined) {
@@ -212,22 +229,34 @@ function specFor(state) {
       unit.type = ROWS[side];
       unit.row = row;
     }
-    // The oracle runs no cast admission: a marked request is written as landed.
     for (const k of marked) {
-      if (k in UNIT_ENCHANTMENTS) unit.enchantments = (unit.enchantments | UNIT_ENCHANTMENTS[k]) >>> 0;
-      else if (k in BATTLE_ENCHANTMENTS) unit.battle.enchantments |= BATTLE_ENCHANTMENTS[k];
-      else if (k in COMBAT_EFFECTS) unit.battle.combat_effects |= COMBAT_EFFECTS[k];
+      if (k in SPELLS) marks[side].push(k);
       else if (k in MUTATIONS) unit.mutations |= MUTATIONS[k];
-      else if (k in OWN_SIDE_SPELLS) {
-        spec.combat.combat_enchantments[OWN_SIDE_SPELLS[k][OWNER[side] === spec.combat.attacker ? 0 : 1]] = 1;
-      } else if (k in ENEMY_SIDE_SPELLS) {
-        spec.combat.combat_enchantments[ENEMY_SIDE_SPELLS[k][1 - OWNER[side] === spec.combat.attacker ? 0 : 1]] = 1;
-      }
       else if (k in PLAYER_GLOBALS) spec.players[OWNER[side]].globals[PLAYER_GLOBALS[k]] = 1;
       else return skip(`${side}: request ${k}`);
     }
     spec.units.push(unit);
   }
+  // Each marked spell is a cast the oracle runs through the game's own admission and store, in
+  // the request order (see the header).
+  const order = realmRef.DOS_REQUEST_ORDER[VERSION];
+  const listed = [...order.immunities, ...order.buffs, ...order.debuffs];
+  for (const side of ['a', 'b']) {
+    const unplaced = marks[side].filter(k => !listed.includes(k));
+    if (unplaced.length) return skip(`${side}: request ${unplaced[0]} has no place in the order`);
+  }
+  const requests = [];
+  for (const k of listed) {
+    for (const side of ['a', 'b']) {
+      if (!marks[side].includes(k)) continue;
+      const [spell, addresses, draw] = SPELLS[k];
+      const request = { spell, target: UNIT[side],
+        caster: addresses === OWN ? OWNER[side] : 1 - OWNER[side], key: k, side };
+      if (draw !== undefined) request.draw = draw;
+      requests.push(request);
+    }
+  }
+  if (requests.length) spec.requests = requests;
   return { spec };
 }
 
@@ -248,6 +277,23 @@ function compareSide(port, engine) {
     rows.push({ what: field, port: value, engine: engine[field], ok: value === engine[field] });
   }
   return rows;
+}
+
+// Each request's admission, the port's (`dosRunRequests`, `dosRunOverlandRequests`) beside the
+// engine's: whether a screen, picker or overland test refused it. A combat writer's reroll is not
+// an admission refusal: the port reports it as a cast that stored nothing, as it does a failed
+// resistance roll, and the records show which.
+function compareCasts(portRequests, requests, casts) {
+  return requests.map((request, k) => {
+    const port = portRequests.find(r => r.key === request.key && r.side === request.side);
+    const cast = casts[k];
+    const portText = port.refused ? `refused at ${port.refused}`
+      : (port.stored === false ? 'stored nothing' : 'stored');
+    const engineRefused = !!cast.refused && (cast.overland || cast.refused !== 'reroll');
+    return { what: `${request.key} on ${request.side}`, port: portText,
+      engine: cast.refused ? `refused: ${cast.refused}` : 'cast',
+      ok: !!port.refused === engineRefused };
+  });
 }
 
 function main() {
@@ -283,6 +329,7 @@ function main() {
     if (!job.click.supported) { report.push({ name: job.name, oracle: res.units }); return; }
     const sides = {};
     ['a', 'b'].forEach((side, k) => { sides[side] = compareSide(portRecord(job.click, side), res.units[k]); });
+    if (job.spec.requests) sides.casts = compareCasts(job.click.run.requests, job.spec.requests, res.casts);
     report.push({ name: job.name, spec: job.spec, sides,
       agree: Object.values(sides).every(rows => rows.every(r => r.ok)) });
   });

@@ -2,9 +2,9 @@
 'use strict';
 
 // For each named MoM 1.31 fixture, map both cards onto an engine state with
-// tools/mom131_oracle_compare.js's mapping (`specFor`, whose conventions and skips apply here
-// unchanged), run the game's own attack over it, and set the total damage each side takes beside
-// the calculator's `totalDmgToA` / `totalDmgToB` (the engine port's records through
+// tools/mom131_oracle_compare.js's mapping (`specFor`, whose conventions, skips and cast requests
+// apply here unchanged), run the game's own attack over it, and set the total damage each side
+// takes beside the calculator's `totalDmgToA` / `totalDmgToB` (the engine port's records through
 // `resolveCombat`). A fixture the port does not execute yet is skipped as pending. It reports; it
 // asserts nothing.
 //

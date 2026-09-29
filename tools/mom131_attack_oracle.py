@@ -1,7 +1,8 @@
 # INSTRUMENT: MoM 1.31 attack damage (draw log, exact enumeration, seeded sampling) computed by WIZARDS.EXE's own BU_AttackTarget under CPU emulation. Read by whoever implements a new kind of MoM 1.31 damage and checks its PMF against the game.
 """Run MoM 1.31's own attack resolution, `BU_AttackTarget` (0x99292), over a stated state.
 
-The engine state and the stat protocol are `mom131_oracle.py`'s (`prepare`), run on a machine
+The engine state and the stat protocol, with its cast requests, are `mom131_oracle.py`'s
+(`prepare`), run on a machine
 that differs in two ways. The stack is in DGROUP (SS = DS), as in the game: `BU_AttackTarget`
 passes near pointers to its stack locals to `BU_ProcessAttack`, which writes through DS. And
 there is no per-instruction hook: when an overlay is first entered its stub's 5-byte `INT 3Fh`
@@ -79,7 +80,7 @@ import struct
 import sys
 from collections import defaultdict
 
-from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_READ, UC_HOOK_MEM_WRITE
+from unicorn import UC_HOOK_MEM_READ, UC_HOOK_MEM_WRITE
 from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_CS, UC_X86_REG_DI,
                                UC_X86_REG_DS, UC_X86_REG_ES, UC_X86_REG_IP, UC_X86_REG_SI,
                                UC_X86_REG_SP, UC_X86_REG_SS)
@@ -155,21 +156,6 @@ class AttackMachine(oracle.Machine):
 
     def reset_log(self):
         self.draws, self.phases, self.pending, self.current = [], [], {}, None
-
-    def hook_at(self, lin, fn):
-        self.mu.hook_add(UC_HOOK_CODE, lambda mu, addr, size, _: fn(), None, lin, lin)
-
-    def lin(self, fa):
-        seg, off = self.code_address(fa)
-        return seg * 16 + off
-
-    def file_address(self, lin):
-        """The file offset of the code at linear address `lin`."""
-        for k, seg in self.ovl_seg.items():
-            base, size = self.ov.body(k)
-            if seg * 16 <= lin < seg * 16 + size:
-                return base + lin - seg * 16
-        return lin - oracle.LS * 16 + self.ov.hdr
 
     def stack_words(self, n):
         """(return linear address, n argument words) at a far routine's entry."""
