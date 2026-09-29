@@ -475,16 +475,22 @@ def record_keys(m, bu_base, att, dfn):
     return keys
 
 
-def refused(defender, history):
+def refused(defender, called):
     """BU_AttackTarget's ranged refusal: no attack call, and RANGED_ATTACK_REFUSED in each of the
     defender's kinds (0x99480)."""
-    return not history and defender == [RANGED_ATTACK_REFUSED] * len(DAMAGE_TYPES)
+    return not called and defender == [RANGED_ATTACK_REFUSED] * len(DAMAGE_TYPES)
 
 
-def outcome_keys(defender, attacker, history, wall_of_fire):
+def phase_key(site, n):
+    """The key of the call at `site` that follows `n` earlier calls there."""
+    return f"phase {site:#x}{'#%d' % n if n else ''} {PHASE_SITES.get(site, 'unknown')}"
+
+
+def outcome_keys(defender, attacker, history, wall_of_fire, called=None):
     """The damage each side takes on the click, by kind: a refused attack none, and the
-    attacker's Wall of Fire damage added to its own."""
-    no_attack = refused(defender, history)
+    attacker's Wall of Fire damage added to its own; and each BU_ProcessAttack call's in
+    `history`. `called` says whether any call was made, when `history` is not all of them."""
+    no_attack = refused(defender, bool(history) if called is None else called)
     if no_attack:
         defender = [0] * len(DAMAGE_TYPES)
     attacker = [a + w for a, w in zip(attacker, wall_of_fire)]
@@ -497,7 +503,7 @@ def outcome_keys(defender, attacker, history, wall_of_fire):
     for site, damage in history:
         n = seen[site]
         seen[site] += 1
-        keys[f"phase {site:#x}{'#%d' % n if n else ''} {PHASE_SITES.get(site, 'unknown')}"] = sum(damage)
+        keys[phase_key(site, n)] = sum(damage)
     keys['joint (to defender, to attacker)'] = (sum(defender), sum(attacker))
     return keys
 
@@ -584,18 +590,19 @@ def run_log(spec, exe, seed):
     sort = lambda s: sorted(s, key=lambda x: (len(x), x))  # noqa: E731
     return {'protocol': trace, 'units': units, 'cells': cells, 'defender': r['defender'],
             'attacker': r['attacker'], 'wall_of_fire': r['wall_of_fire'],
-            'refused': refused(r['defender'], r['phases']),
+            'refused': refused(r['defender'], bool(r['phases'])),
             'phases': r['phases'], 'draws': r['draws'],
             'census': {kind: {k: sort(v) for k, v in sorted(t.items())}
                        for kind, t in seen.items()}}
 
 
-def leaf_keys(m, bu_base, att, dfn):
-    """The keys of a finished attack: its outcome and each side's battle record."""
+def leaf_keys(m, bu_base, att, dfn, called=None):
+    """The keys of a finished attack: its outcome, each BU_ProcessAttack call in `m.phases`,
+    and each side's battle record."""
     if m.pending:
         raise RuntimeError('a BU_ProcessAttack call did not return')
     keys = outcome_keys(*m.outputs(), [(p['site'], p['damage']) for p in m.phases],
-                        m.wall_of_fire)
+                        m.wall_of_fire, called)
     keys.update(record_keys(m, bu_base, att, dfn))
     return keys
 
@@ -604,7 +611,12 @@ class Enumerator:
     """One process's machine in a merged enumeration. Every process builds its own from the
     spec, so all hold the same writable memory at BU_AttackTarget's entry (`base`), and a state
     paused at a Random entry travels between them as its CPU context, the bytes in which its
-    memory differs from `base`, and its phase bookkeeping."""
+    memory differs from `base`, and its phase bookkeeping.
+
+    A BU_ProcessAttack call's result is booked when the call returns, weighted by the path that
+    reached it (`book_phases`), and a state keeps only the call in progress and the number of
+    calls made at each site, so paths that differ only in how earlier calls split their damage
+    merge. What is published is unchanged: each call's own distribution, never a joint."""
 
     def __init__(self, spec, exe):
         m, (self.att, self.dfn, self.ranged), *self.info = setup(spec, exe)
@@ -616,6 +628,28 @@ class Enumerator:
         m.set_script([])
         self.base = self.memory()
         self.base_digest = hashlib.blake2b(self.base.tobytes()).digest()
+        self.counts = {}                     # site -> BU_ProcessAttack calls booked on this path
+
+    def book_phases(self, pmfs, wu, wg):
+        """Book each returned BU_ProcessAttack call of the path so far with its weights, and
+        keep only the call in progress."""
+        m = self.m
+        keep, index = [], {}
+        for k, p in enumerate(m.phases):
+            if 'damage' in p:
+                n = self.counts.get(p['site'], 0)
+                self.counts[p['site']] = n + 1
+                key, v = phase_key(p['site'], n), sum(p['damage'])
+                pmfs['uniform'][key][v] += wu
+                pmfs['game'][key][v] += wg
+            else:
+                index[k] = len(keep)
+                keep.append(p)
+        m.phases = keep
+        m.pending = {ret: (ptr, index[k]) for ret, (ptr, k) in m.pending.items()}
+
+    def finished_keys(self):
+        return leaf_keys(self.m, self.bu_base, self.att, self.dfn, called=bool(self.counts))
 
     def memory(self):
         return np.frombuffer(b''.join(bytes(self.m.mu.mem_read(lin, n))
@@ -639,20 +673,22 @@ class Enumerator:
             live &= (at < bp + slot) | (at >= bp + slot + 2)
         k_at = at[live]
         h = hashlib.blake2b(repr(([(p['site'], p.get('damage')) for p in m.phases],
-                                  m.wall_of_fire)).encode())
+                                  m.wall_of_fire, sorted(self.counts.items()))).encode(),
+                            digest_size=16)
         h.update(struct.pack('<8H', *regs))
         h.update(k_at.tobytes())
         h.update(mem[k_at].tobytes())
-        book = ([dict(p) for p in m.phases], dict(m.pending), m.current, list(m.wall_of_fire))
-        return h.digest(), (zlib.compress(pickle.dumps(m.mu.context_save()), 1), at.tobytes(),
-                            mem[at].tobytes(),
-                            book, resume_point(m))
+        book = (m.phases, m.pending, m.current, m.wall_of_fire, self.counts)
+        packed = zlib.compress(pickle.dumps((m.mu.context_save(), book, resume_point(m))), 1)
+        return h.digest(), (packed, at.tobytes(), mem[at].tobytes())
 
     def resume(self, state, value):
         """Run the paused `state` on with its Random call answered `value`."""
         m = self.m
-        ctx, at, vals, (phases, pending, current, wall_of_fire), point = state
-        m.mu.context_restore(pickle.loads(zlib.decompress(ctx)))
+        packed, at, vals = state
+        ctx, book, point = pickle.loads(zlib.decompress(packed))
+        phases, pending, current, wall_of_fire, self.counts = book
+        m.mu.context_restore(ctx)
         mem = self.base.copy()
         mem[np.frombuffer(at, np.uint32)] = np.frombuffer(vals, np.uint8)
         off = 0
@@ -660,18 +696,17 @@ class Enumerator:
             m.mu.mem_write(lin, mem[off:off + n].tobytes())
             off += n
         m.reset_log()
-        m.phases, m.pending, m.current = [dict(p) for p in phases], dict(pending), current
-        m.wall_of_fire = list(wall_of_fire)
+        m.phases, m.pending, m.current, m.wall_of_fire = phases, pending, current, wall_of_fire
         m.resuming = True
         m.set_script([value])
         m.run_from(point, what='BU_AttackTarget')
 
     def expand(self, items):
         """Run every face of each [state, uniform weight, game weight] in `items`. Returns the
-        paused states reached, in order, as (key, state, weights), the finished attacks' weights
-        by key, and the number of runs."""
+        distinct paused states reached, in the order first reached, as (key, [state, weights]),
+        the finished attacks' weights by key, and the number of runs."""
         m = self.m
-        reached, runs = [], 0
+        reached, runs = {}, 0
         pmfs = {w: defaultdict(lambda: defaultdict(float)) for w in ('uniform', 'game')}
         for state, wu0, wg0 in items:
             value, faces = 1, None
@@ -680,14 +715,21 @@ class Enumerator:
                 runs += 1
                 faces = m.draws[0]['faces']
                 wu, wg = wu0 / faces, wg0 * game_weight(value, faces)
+                self.book_phases(pmfs, wu, wg)
                 if m.paused:
-                    reached.append((*self.paused_state(), wu, wg))
+                    key, nxt = self.paused_state()
+                    if key in reached:
+                        reached[key][1] += wu
+                        reached[key][2] += wg
+                    else:
+                        reached[key] = [nxt, wu, wg]
                 else:
-                    keys = leaf_keys(m, self.bu_base, self.att, self.dfn)
+                    keys = self.finished_keys()
                     add(pmfs['uniform'], keys, wu)
                     add(pmfs['game'], keys, wg)
                 value += 1
-        return reached, {w: {k: dict(v) for k, v in p.items()} for w, p in pmfs.items()}, runs
+        return (list(reached.items()), {w: {k: dict(v) for k, v in p.items()} for w, p in pmfs.items()},
+                runs)
 
 
 _worker = None
@@ -731,35 +773,41 @@ def run_enumerate(spec, exe, max_runs, merge, jobs):
         leaf(1.0, 1.0)
     elif merge:
         # A layer holds the distinct states paused at the entry of one more Random call. Its
-        # states are run in contiguous chunks, one process each, and the states they reach are
-        # merged in the layer's order; --max-runs is checked after each layer.
+        # states are run in contiguous chunks by the processes, and each chunk's states, merged
+        # within the chunk, are merged into the next layer in the layer's order as it returns.
+        # Each layer's size goes to stderr.
         m.run_from(e.begin, what='BU_AttackTarget')
         count_runs(1)
+        e.book_phases(pmfs, 1.0, 1.0)
         layer = {}
         if m.paused:
             key, state = e.paused_state()
             layer[key] = [state, 1.0, 1.0]
         else:
-            leaf(1.0, 1.0)
+            add(pmfs['uniform'], e.finished_keys(), 1.0)
+            add(pmfs['game'], e.finished_keys(), 1.0)
         pool = None
         try:
             while layer:
                 draws_deep += 1
                 most_states = max(most_states, len(layer))
+                print(f'draw {draws_deep}: {len(layer)} states, {runs} runs so far',
+                      file=sys.stderr, flush=True)
                 items = list(layer.values())
+                layer = None
                 if jobs > 1 and len(items) > 1:
                     if pool is None:
                         pool = multiprocessing.Pool(jobs, _start_worker,
                                                     (spec, exe, e.base_digest))
-                    n = min(len(items), jobs * 4)
+                    n = min(len(items), jobs * 16)
                     cuts = [len(items) * i // n for i in range(n + 1)]
-                    results = pool.map(_expand, [items[a:b] for a, b in zip(cuts, cuts[1:])])
+                    results = pool.imap(_expand, (items[a:b] for a, b in zip(cuts, cuts[1:])))
                 else:
                     results = [e.expand(items)]
                 following = {}
                 for reached, part, n in results:
                     count_runs(n)
-                    for key, state, wu, wg in reached:
+                    for key, (state, wu, wg) in reached:
                         if key in following:
                             following[key][1] += wu
                             following[key][2] += wg
@@ -769,6 +817,7 @@ def run_enumerate(spec, exe, max_runs, merge, jobs):
                         for k, pmf in p.items():
                             for v, x in pmf.items():
                                 pmfs[w][k][v] += x
+                items = None
                 layer = following
         finally:
             if pool is not None:
