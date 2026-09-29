@@ -213,7 +213,6 @@ const DOS_SUPPORT_TABLES = Object.freeze({
         + 'one unit per side',
       enchantment_resistanceToAll: "a side maximum over the side's other units; the click "
         + 'loads one unit per side',
-      raiseDead: 'no 1.31 writer located (TASKS C05.d.D)',
     }),
     // Marked requests the port executes, by card control: the SPELLDAT record cast (dos_records.js)
     // and whether the spell addresses its caster's own side (a beneficial spell) or the enemy's
