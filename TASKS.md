@@ -21,7 +21,6 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 | 1 | **F419** | 1.31 dice follow `Random(n)`'s 9-bit residue weighting. Postponed until after the 1.31 attack rows (F407, F403). Category: faithfulness. |
 | 2 | **F473** | Stop offering the Doom control on MoM 1.31, and restate the 1.31 Doom fixtures as the engine's own Doom sources. Category: faithfulness. |
 | 3 | **F474** | The matrix shows the Strategic defender row if and only if another selected control depends on it. Category: other. |
-| 4 | **F475** | Chaos Channels' Armor outcome in 1.31: the fandom wiki's "+6 defense bug" against the reconstruction's +3; do the Gold/Grey fields reach any reader? Category: binary reconstruction. |
 | 5 | **F476** | 1.31 ammunition stated on custom cards and the Haste repeat's slot-3 read, per the new Rulings; the port's "available shot" assumption goes. Category: faithfulness. |
 | 6 | **F493** | The 1.31 post-click record carries the engine's uncapped per-kind damage in every combat state. Category: faithfulness. |
 | 7 | **F494** | The 1.31 First Strike attacking-figure count follows the engine's per-kind floor without the front figure. Category: faithfulness. |
@@ -190,10 +189,6 @@ Approved 2026-09-29 by the user in conversation. Category: **faithfulness**. Use
 ## F474 — matrix Strategic defender row
 
 Approved 2026-09-29 by the user in conversation. Category: **other**. User: "I would like for the strategic defender row to be shown automatically if and only if another enchantment depends on it". Show the matrix's Strategic defender global row exactly when another selected control depends on which side is the strategic defender (per version: in MoM 1.31 the city controls, whose city belongs to the strategic defender; F403 found the globals-frame combat enchantments' caster changes no 1.31 number); otherwise hide it and let it default. Keep INV-3 and INV-6: a hidden row carries no stored value, so a matrix swap cannot leave one behind (F447's open point).
-
-## F475 — Chaos Channels' Armor outcome and the Gold/Grey fields
-
-Approved 2026-09-29 by the user in conversation. Category: **binary reconstruction**. The fixture `ccDefense131`'s description claims a 1.31 "+6 def bug", as the Fandom wiki pages state; the reconstruction shows `Apply_Chaos_Channels`'s Armor outcome adding +3 to `defense` at 131:0x8F6E2 and +3 to `Gold_Defense`. The user asks: "Could it be that the gold or grey icons are read by something after all?" Census every read of the `Gold_*`/`Grey_*` battle-unit fields in 1.31 (F398's census found only read-modify-write accesses on the path it covered — extend to the whole binary, including the attack routines and any display-to-stat path), establish what the Armor outcome does to the defence the attack rolls (the attack instrument, run on a Chaos-Channelled Armor defender), and settle the fixture and the wiki claim with addresses. Method B for any routine the answer needs that is not reconstructed.
 
 ## F476 — ammunition and the Haste repeat gate
 
