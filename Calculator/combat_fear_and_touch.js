@@ -590,7 +590,11 @@ function calcMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit,
                                bloodsucker, version, sourceState,
                                independentFearProbability = null,
                                touchPlaced = null) {
-  if (remHP <= 0 || maxFigs <= 0) return { damageDist: [1], lifeStealEV: 0 };
+  // A MoM 1.31 call is made against a target already left with no hit points
+  // (`callSkipsSpentTarget`, `combat_state.js`).
+  if ((remHP <= 0 && !isMoM131Version(version)) || maxFigs <= 0) {
+    return { damageDist: [1], lifeStealEV: 0 };
+  }
   const result = [0];
   let lifeStealEV = 0;
   let ridersPresent = [];

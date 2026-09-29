@@ -795,13 +795,16 @@ function buildThrownPhase(active, params) {
     consumesFear: false,
     compute: (sAlive, tAlive, cap, _fearDist, context = {}) => {
       const tgt = cellTarget(b, context);
-      if (sAlive <= 0 || cap <= 0 || aBlackSleep) return { dist: [1], lifeStealEV: 0 };
+      if (sAlive <= 0 || (cap <= 0 && callSkipsSpentTarget(context.targetState)) || aBlackSleep) {
+        return { dist: [1], lifeStealEV: 0 };
+      }
+      const tFigs = callTargetFigures(tAlive, context.targetState);
       let dist = a.rtb > 0
         ? (aDoomsB ? calcDoomDist(sAlive, a.rtb)
           : calcTotalDamageDist(sAlive, a.rtb, aToHitRtbVert, bDefForThrown, bToBlockVsAThrEW, tgt.hp, bInvulnBonus, bBlurChance, blurBuggy,
               isCoM2 ? woundedTopFigHP(cap, tgt.hp) : undefined, aMinDamageFromHits))
         : [1];
-      const aImmTDist = !(aImmWithThrown && tAlive > 0) ? null
+      const aImmTDist = !(aImmWithThrown && tFigs > 0) ? null
         : aImmSpell ? dosSpellDamageDist(aImmSpell, context.targetState)
         : calcDamageSpellDist(tAlive, immStr, a.toHitImmolation, bDefForImm,
           bToBlockVsAAll, tgt.hp, bInvulnBonus, aMinDamageFromHits,
@@ -871,19 +874,21 @@ function buildMeleePhase(params) {
     consumesFear: false,
     compute: (sAlive, tAlive, cap, _fearDist, context = {}) => {
       const tgt = cellTarget(b, context);
-      const fearD = aFearForCell(sAlive, tAlive);
+      const tFigs = callTargetFigures(tAlive, context.targetState);
+      const fearD = aFearForCell(sAlive, tFigs);
       // ApplyAttack sets a Black-Sleeping source's caller-supplied `figs := 0` before its Cause
       // Fear loop (`Reference docs/Caster binary/Combat.ApplyAttack.R5.2a-b.evidence.md`,
       // `$005B19D6`). A dead target does not suppress the call or that loop; only zero source
       // figures do, so cap=0 still carries a real feared-count sample.
       const firstFearedDist = aBlackSleep ? [1] : fearedCountDist(fearD, sAlive);
-      if (sAlive <= 0 || cap <= 0 || (isCoM2 && aBlackSleep)) {
+      if (sAlive <= 0 || (cap <= 0 && callSkipsSpentTarget(context.targetState))
+          || (isCoM2 && aBlackSleep)) {
         return { dist: [1], lifeStealEV: 0,
         fearSamples: aHaste
           ? [firstFearedDist, firstFearedDist]
           : [firstFearedDist] };
       }
-      const aImmMDist = !(aImmWithMelee && tAlive > 0) ? null
+      const aImmMDist = !(aImmWithMelee && tFigs > 0) ? null
         : aImmSpell ? dosSpellDamageDist(aImmSpell, context.targetState)
         : calcDamageSpellDist(tAlive, immStr, a.toHitImmolation, bDefForImm,
           bToBlockVsAAll, tgt.hp, bInvulnBonus, aMinDamageFromHits,
@@ -949,10 +954,12 @@ function buildCounterPhase(params) {
       const tgt = cellTarget(a, context);
       const fearD = bFearForCell(sAlive);
       const fearedDist = bBlackSleep ? [1] : fearedCountDist(fearD, sAlive);
-      if (sAlive <= 0 || cap <= 0 || (isCoM2 && bBlackSleep)) {
+      if (sAlive <= 0 || (cap <= 0 && callSkipsSpentTarget(context.targetState))
+          || (isCoM2 && bBlackSleep)) {
         return { dist: [1], lifeStealEV: 0, fearSamples: [fearedDist] };
       }
-      const bImmMDist = !(bImmWithMelee && tAlive > 0) ? null
+      const bImmMDist = !(bImmWithMelee && callTargetFigures(tAlive, context.targetState) > 0)
+        ? null
         : bImmSpell ? dosSpellDamageDist(bImmSpell, context.targetState)
         : calcDamageSpellDist(tAlive, immStr, b.toHitImmolation, aDefForImm,
           aToBlockVsBAll, tgt.hp, aInvulnBonus, bMinDamageFromHits,
@@ -1009,12 +1016,14 @@ function buildFirstStrikeComputes(params) {
   // fear PMF over A's unfeared count, or null for no fear.
   const makeAStrike = (fearFor) => (sAlive, tAlive, cap, _fearDist, context = {}) => {
     const tgt = cellTarget(b, context);
-    const fearDist = fearFor(sAlive, tAlive);
+    const tFigs = callTargetFigures(tAlive, context.targetState);
+    const fearDist = fearFor(sAlive, tFigs);
     const fearedDist = aBlackSleep ? [1] : fearedCountDist(fearDist, sAlive);
-    if (sAlive <= 0 || cap <= 0 || (isCoM2 && aBlackSleep)) {
+    if (sAlive <= 0 || (cap <= 0 && callSkipsSpentTarget(context.targetState))
+        || (isCoM2 && aBlackSleep)) {
       return { dist: [1], lifeStealEV: 0, fearSamples: [fearedDist] };
     }
-    const aImmMDist = !(aImmWithMelee && tAlive > 0) ? null
+    const aImmMDist = !(aImmWithMelee && tFigs > 0) ? null
       : aImmSpell ? dosSpellDamageDist(aImmSpell, context.targetState)
       : calcDamageSpellDist(tAlive, immStr, a.toHitImmolation, bDefForImm,
         bToBlockVsAAll, tgt.hp, bInvulnBonus, aMinDamageFromHits,

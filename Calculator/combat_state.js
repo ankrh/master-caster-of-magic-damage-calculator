@@ -543,6 +543,30 @@ function shownDamage(damage, cap) {
   return Math.min(Math.max(0, damage || 0), Math.max(0, cap || 0));
 }
 
+// Whether a call against a target the click has already left with no hit points is folded
+// rather than made. A MoM 1.31 call is made whatever the target's damage: `BU_AttackTarget`
+// tests no target's damage before any call it makes — the melee call at 131:0x99939 has no gate
+// at all, and the counterattack is gated on the counterattacker's own living figures
+// (131:0x99803) — and `BU_ProcessAttack` returns early only on its own figures (131:0x99A89). The
+// call reads the target's record, which the click's damage, pending in `BU_AttackTarget`'s
+// arrays, has not reached, so its damage and riders are booked uncapped (`BU_ApplyDamage`
+// saturates each kind at 200, 131:0x873F8; `mom131CellApplied`, `engine.js`) and a rider such as
+// Life Steal's heal of the attacker (131:0x9A196) lands. What the phase publishes stays capped
+// (`shownDamage`). The same holds of Wall of Fire's burn, which is applied to the record at once
+// (`buildWallOfFirePhase`, `combat_phases.js`).
+function callSkipsSpentTarget(targetState) {
+  return !isMoM131CellState(targetState);
+}
+
+// The target figures a call reads. A MoM 1.31 call reads them off the target's record, the
+// click's pending damage not taken off: `BU_ProcessAttack`'s gaze kill loops (131:0x99D97,
+// 0x99E35) and its Immolation call count `Cur_Figures`, and so does `BU_CauseFear`'s loop over
+// its target (131:0x9BBE5..0x9BC33), which is the defender in 1.31's two self-fear calls
+// (131:0x996CA, 0x998D6). Elsewhere it is the living figures the caller counted.
+function callTargetFigures(targetAlive, targetState) {
+  return isMoM131CellState(targetState) ? targetState.record.Cur_Figures : targetAlive;
+}
+
 // Fold every bin past `remHP` into `remHP` itself. Used where a total is published without
 // having passed through the joint traversal that would already have clipped it.
 function clipDistAtRemainingHp(dist, remHP) {
@@ -676,9 +700,7 @@ function applyDamagePhaseWithHealing(joint, phase, pendingFear, units, targetTot
         // HP or add bonus HP. Later ApplyAttack calls must use that revised
         // capacity, not the already-clipped display coordinate.
         const cap = healingStateRemainingHp(targetState);
-        // A phase applied to the record at once reads the record, which damage still pending
-        // beside it has not yet emptied: it lands on the record with nothing to show.
-        if (cap <= 0 && !phase.appliesToRecord) {
+        if (cap <= 0 && callSkipsSpentTarget(targetState)) {
           addHealingPath(newJoint[cumA][cumB], { ...path });
           marginal[0] += path.probability;
           continue;
@@ -1329,7 +1351,8 @@ function applyFsBlockHasteCoupledWithHealing(joint, computes, ctx) {
         const bAlive = healingStateAlive(path.bState);
         const capA = healingStateRemainingHp(path.aState);
         const capB = healingStateRemainingHp(path.bState);
-        const fearKDist = ctx.aFearForCell(aAlive, bAlive) || fearedNoneDist(aAlive);
+        const fearKDist = ctx.aFearForCell(aAlive, callTargetFigures(bAlive, path.bState))
+          || fearedNoneDist(aAlive);
         for (let k = 0; k <= aAlive; k++) {
           const pK = fearKDist[k];
           if (pK < 1e-15) continue;
@@ -1356,11 +1379,13 @@ function applyFsBlockHasteCoupledWithHealing(joint, computes, ctx) {
             // is the revised one, not the one it entered the block with.
             const capAAfterFs = healingStateRemainingHp(postFsPath.aState);
             const aAliveAfterFs = healingStateAlive(postFsPath.aState);
-            const counterOut = capAAfterFs > 0 && bAliveAfterFs > 0
+            const counterOut = bAliveAfterFs > 0
+                && (capAAfterFs > 0 || !callSkipsSpentTarget(postFsPath.aState))
               ? computes.counter(bAliveAfterFs, aAliveAfterFs, capAAfterFs, null,
                 { sourceState: postFsPath.bState, targetState: postFsPath.aState })
               : { dist: [1], lifeStealEV: 0 };
-            const secondOut = k > 0 && capBAfterFs > 0
+            const secondOut = k > 0
+                && (capBAfterFs > 0 || !callSkipsSpentTarget(postFsPath.bState))
               ? computes.aStrikeNoFear(k, bAliveAfterFs, capBAfterFs, null,
                 { sourceState: postFsPath.aState, targetState: postFsPath.bState })
               : { dist: [1], lifeStealEV: 0 };

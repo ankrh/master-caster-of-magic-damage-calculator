@@ -211,30 +211,30 @@ definePresets({
   },
 
   thrownBasic: {
-    desc: 'Thrown: 100% to hit thrown, B dies before melee/counter fires',
+    desc: 'Thrown: 100% to hit thrown, B dies before its counter; the melee call still books 1 on its record',
     a: { toHitMod: 70, race: 'Barbarian', atk:1, rtbType:'thrown', rtb:1, def:0, hp:1 },
     b: { race: 'Barbarian', atk:1, toHitMod:70, def:0, hp:1 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000, regDmgToB: 2.000, sdRegDmgToB: 0.000 },
     vacuity: {
       'no-ablatable-feature':
         'Keep. The discriminator is rtbType, which candidates() does not enumerate. dmgToA 0 is the claim: the thrown channel resolves before melee, so B dies without ever countering. Lose the channel and B survives to counter for 1.',
     },
   },
   fireBreathBasic: {
-    desc: 'Fire Breath: 100% to hit breath, B dies before melee/counter fires',
+    desc: 'Fire Breath: 100% to hit breath, B dies before its counter; the melee call still books 1 on its record',
     a: { toHitMod: 70, race: 'Barbarian', atk:1, rtbType:'fire', rtb:1, def:0, hp:1 },
     b: { race: 'Barbarian', atk:1, toHitMod:70, def:0, hp:1 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000, regDmgToB: 2.000, sdRegDmgToB: 0.000 },
     vacuity: {
       'no-ablatable-feature':
         'Keep. The discriminator is rtbType, which candidates() does not enumerate. thrownBasic differs only in rtbType and pins the same 0/1, which is the assertion: fire breath resolves on the same pre-melee channel as thrown. Lose the channel and B survives to counter for 1.',
     },
   },
   lightningBreathBasic: {
-    desc: 'Lightning Breath: 100% to hit breath, B dies despite 1 defense (lightning is AP)',
+    desc: 'Lightning Breath: 100% to hit breath, B dies despite 1 defense (lightning is AP); the melee call still books its damage on the record',
     a: { toHitMod: 70, race: 'Barbarian', atk:1, rtbType:'lightning', rtb:1, def:0, hp:1 },
     b: { race: 'Barbarian', atk:1, toHitMod:70, def:1, hp:1 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000, regDmgToB: 1.701, sdRegDmgToB: 0.458 },
     vacuity: {
       'no-ablatable-feature':
         'Keep. The discriminator is rtbType, which candidates() does not enumerate. B holds def 1, so a non-AP breath 1 can be blocked and B counters; lightning\'s own AP arm at combat_effects.js:997 halves def to 0 for the kill. No one-value sibling exists - fireBreathBasic differs in b.def as well.',
