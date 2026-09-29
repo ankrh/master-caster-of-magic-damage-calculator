@@ -41,10 +41,6 @@ function dosRunClick(translation, options = {}) {
   }
   const requests = dosRunRequests(g,
     translation.requests.filter(request => !dosRequestIsOverland(g, request.spell)), click);
-  if (requests.unsupported.length) {
-    portTraceBegin(false);
-    return { g, click, log: [], traced: false, unsupported: requests.unsupported };
-  }
   // Damage Taken is the damage the unit has at the click: it entered the combat undamaged and
   // received the card's damage during the combat, after the combat-start passes and before the
   // click (CLAUDE.md, *Rulings*). It is applied as regular damage through the engine's own
@@ -138,7 +134,7 @@ function dosRunClick(translation, options = {}) {
   if (clickable && !unsupported.length) attack = clickOn();
   const log = portTraceLog();
   portTraceBegin(false);
-  return { g, click, squares, attack, requests: [...overland, ...requests.outcomes], log,
+  return { g, click, squares, attack, requests: [...overland, ...requests], log,
     traced: !!options.trace, unsupported };
 }
 
@@ -178,9 +174,7 @@ function dosRunOverlandRequests(g, requests, unitRecords) {
 // routine skips the screen and passes the resolver the target 0x63 (131:0x83C01..0x83C1F,
 // 0x83CBF), and the side it addresses is the caster's own or the enemy's as for a unit target.
 // A request the screen refuses writes nothing, and its outcome names the site that left the
-// screen's validity clear; one the resolver refuses stores nothing. A request whose outcome no
-// Ruling settles (`DosUnsettledRequest`, `dos_combat.js`) ends the requests:
-// `{ outcomes, unsupported }` names it, and the click is not made.
+// screen's validity clear; one the resolver refuses stores nothing.
 const DOS_NO_TARGET = 0x63;
 function dosRunRequests(g, requests, click) {
   const outcomes = [];
@@ -196,18 +190,11 @@ function dosRunRequests(g, requests, click) {
       outcomes.push({ ...request, caster, refused: screen.refused });
       continue;
     }
-    const label = `${request.side === 'a' ? 'Attacker' : 'Defender'}: ${request.label}`;
-    let stored;
-    try {
-      stored = Spell_Resolve(g, request.spell, screen.target, DOS_CASTER_WIZARD_BASE + caster,
-        request.draw, label);
-    } catch (e) {
-      if (e instanceof DosUnsettledRequest) return { outcomes, unsupported: [e.message] };
-      throw e;
-    }
+    const stored = Spell_Resolve(g, request.spell, screen.target,
+      DOS_CASTER_WIZARD_BASE + caster, request.draw);
     outcomes.push({ ...request, caster, stored });
   }
-  return { outcomes, unsupported: [] };
+  return outcomes;
 }
 
 // `Image_Effect` 5 keeps a unit's index off its grid square (`0x6D3EE`, 131:0x6D61B; F442).

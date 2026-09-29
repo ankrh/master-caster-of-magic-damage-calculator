@@ -823,28 +823,16 @@ function dosBattleUnitMoves2() {
   return DOS_MOVEMENT_LEFT;
 }
 
-// A request no Ruling settles the outcome of. It halts the requests, and the click is unsupported
-// with its reason (`dosRunRequests`, `dos_run.js`).
-class DosUnsettledRequest extends Error {}
-
 // The die the curse Ruling states for a cast's resistance roll (CLAUDE.md, *Rulings*: a unit curse
 // is assumed to have succeeded its resistance roll and landed, except where an immunity guarantees
-// the unit cannot have been affected). `target` is the curse's target and `magic_realm` the realm
-// the roll asks. Where some face exceeds the resistance the curse landed: the die is the top face,
-// and which landing face it is does not matter, since the callers read only whether the margin is
-// above 0 (131:0x822A9..0x822AD, 0x82D9C..0x82DA0). Where no face does and Magic Immunity's +30
-// is in the resistance (`Combat_Effective_Resistance`, 131:0x990AE..0x990B6), the immunity
-// guarantees the curse failed, and every face fails it. Where no face does and no immunity is the
-// cause, the Ruling does not say whether the curse landed, and the request is unsupported.
-function dosCurseRoll(target, magic_realm, label) {
-  return resistance => {
-    if (resistance < D10_SIDES) return D10_SIDES;
-    if ((target.Attribs_1 & USA_IMMUNITY_MAGIC) && magic_realm >= sbr_Nature) return D10_SIDES;
-    throw new DosUnsettledRequest(`${label}: no resistance roll can land (the effective `
-      + `resistance plus the spell's modifier is ${resistance}, and a d10 needs it below 10) and `
-      + 'no immunity is the cause; whether the curse Ruling takes such a curse as landed or as '
-      + 'refused is an open question for the user (TASKS F407)');
-  };
+// the unit cannot have been affected; and a curse whose resistance roll no die can pass fails as it
+// does against an immunity). The callers read only whether the margin is above 0
+// (131:0x822A9..0x822AD, 0x82D9C..0x82DA0), so the die is the top face: where some face exceeds
+// the effective resistance plus the spell's modifier, it does and the curse landed; where none
+// does, whether Magic Immunity's +30 (`Combat_Effective_Resistance`, 131:0x990AE..0x990B6) or
+// anything else put the resistance there, no face does and the curse is refused.
+function dosCurseRoll() {
+  return () => D10_SIDES;
 }
 
 // --- The class table's target-type bodies -- combat.c, sections F272.3, F325, F322, A32, F471 ---
@@ -1141,12 +1129,12 @@ const FUN_0380_0020 = portRoutine('FUN_0380_0020', (g, spell_idx) => {
 // on a failed check it runs the three calls at 131:0x8243F..0x82449 and exits (0x822AF), storing
 // nothing. Returns whether the effect was stored.
 const A32_apply_class_16_effect = portRoutine('A32_apply_class_16_effect',
-  (g, spell_idx, target_idx, resistance_modifier, label) => {
+  (g, spell_idx, target_idx, resistance_modifier) => {
     const target = g.BATTLE_UNIT[target_idx];
     Spell_Resolve_Prefix(g, spell_idx);                          // 131:0x82256..0x8226E
     const realm = dosSpellField(g, spell_idx, 'magic_realm');    // 131:0x8226E..0x8227F
     const margin = Combat_Resistance_Check(g, target, resistance_modifier, realm,
-      dosCurseRoll(target, realm, label));                       // 131:0x82280..0x822A6
+      dosCurseRoll());                                           // 131:0x82280..0x822A6
     if (!(margin > 0)) {                                         // 131:0x822A9..0x822AD
       dosOpaqueCall('131:0x8243F..0x82449');                     // 00E0:001A, 0318:0020, 0008:0503
       return false;
@@ -1193,7 +1181,7 @@ const F323_after_successful_black_sleep_store = portRoutine(
 // the rebuild with byte +0x07 kept around it, which runs either way (F471, *The resolver's class-5
 // case*). `draw` is the writer's die (`F250_W_writer_notation`). Returns whether the writer stored.
 const F250_W_class5_fragment_notation = portRoutine('F250_W_class5_fragment_notation',
-  (g, spell_idx, target_idx, resistance_modifier, draw, label) => {
+  (g, spell_idx, target_idx, resistance_modifier, draw) => {
     const S = 'F250_W_class5_fragment_notation@mom131:';
     const bu = g.BATTLE_UNIT[target_idx];
     if (spell_idx === 0x03 || spell_idx === 0x89 || spell_idx === 0xC3) { // 131:0x82B84..0x82B8F
@@ -1205,7 +1193,7 @@ const F250_W_class5_fragment_notation = portRoutine('F250_W_class5_fragment_nota
     }
     const realm = dosSpellField(g, spell_idx, 'magic_realm');    // 131:0x82D61..0x82D72
     const margin = Combat_Resistance_Check(g, bu, resistance_modifier, realm,
-      dosCurseRoll(bu, realm, label));                           // 131:0x82D73..0x82D99
+      dosCurseRoll());                                           // 131:0x82D73..0x82D99
     let stored = false;
     if (margin > 0) {                                            // 131:0x82D9C..0x82DA0
       stored = F250_W_writer_notation(g, target_idx, draw);      // 131:0x82DA2..0x82DA8
@@ -1261,10 +1249,8 @@ const F250_W_writer_notation = portRoutine('F250_W_writer_notation', (g, target_
 // (`DOS_CASTER_WIZARD_BASE` plus a player). The other arguments are not taken: they feed the
 // prefix's opaque animation or Counter Magic's store, which is not ported, and `arg_12` is
 // `DOS_RESOLVER_ARG_12`. `draw` is the Warp writer's die, which the random-outcome Ruling states
-// (`F250_W_writer_notation`), and `label` names the request in a reason. Returns whether the
-// effect was stored.
-const Spell_Resolve = portRoutine('Spell_Resolve', (g, spell_idx, target_idx, arg_0A, draw,
-  label) => {
+// (`F250_W_writer_notation`). Returns whether the effect was stored.
+const Spell_Resolve = portRoutine('Spell_Resolve', (g, spell_idx, target_idx, arg_0A, draw) => {
   dosAssertBuild(g, 'Spell_Resolve');
   const S = 'Spell_Resolve@mom131:';
   if (arg_0A < DOS_CASTER_WIZARD_BASE) {                         // 131:0x81DCC..0x81DD0
@@ -1312,7 +1298,7 @@ const Spell_Resolve = portRoutine('Spell_Resolve', (g, spell_idx, target_idx, ar
     stored = F250_MT_fragment_notation(g, spell_idx, target_idx);
   } else if (type === SPELL_CLASS_SPECIAL_CURSE
       || type === SPELL_CLASS_MUNDANE_CURSE) {                   // table slots 13, 16 -> 0x82256
-    stored = A32_apply_class_16_effect(g, spell_idx, target_idx, local_0A, label);
+    stored = A32_apply_class_16_effect(g, spell_idx, target_idx, local_0A);
     if (stored) {
       if (spell_idx === 0xAC || spell_idx === 0x49) {            // 131:0x822E9..0x822F2
         portNotPorted('the class-13/16 controller block (131:0x822F4..0x82353)');
@@ -1324,7 +1310,7 @@ const Spell_Resolve = portRoutine('Spell_Resolve', (g, spell_idx, target_idx, ar
       }
     }
   } else if (type === SPELL_CLASS_UNKNOWN_05) {                  // table slot 5 -> 0x82B84
-    stored = F250_W_class5_fragment_notation(g, spell_idx, target_idx, local_0A, draw, label);
+    stored = F250_W_class5_fragment_notation(g, spell_idx, target_idx, local_0A, draw);
   } else if (type === SPELL_CLASS_UNKNOWN_0A
       || type === SPELL_CLASS_UNKNOWN_15) {                      // table slots 10, 21 -> 0x8277B
     stored = F402_Resolve_Combat_Enchantment(g, spell_idx, arg_0A - DOS_CASTER_WIZARD_BASE);

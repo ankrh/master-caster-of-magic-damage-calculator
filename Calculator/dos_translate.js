@@ -282,8 +282,13 @@ const DOS_REQUEST_ORDER = Object.freeze({
       'invulnerability', 'ironSkin', 'lionheart', 'invisibility', 'wraithForm', 'fear',
       'stoneSkin', 'giantStrength', 'righteousness', 'ccDefense', 'ccFireBreath', 'ccFlight',
       'blackChannels', 'berserk', 'prayer', 'highPrayer', 'metalFires', 'blur']),
-    debuffs: Object.freeze(['weakness', 'blackSleep', 'shatter', 'vertigo', 'warpAttack',
-      'warpDefense', 'warpResist', 'mindStorm', 'blackPrayer']),
+    // The user's condition on the no-roll-can-land curse Ruling (2026-09-29): "approve B, but we
+    // need to make sure that all resistance-reducing curses land first". The debuffs that lower
+    // a unit's resistance come first: Black Prayer (-2, 131:0x90800) and Mind Storm (-5,
+    // 0x9096E), which roll no resistance check, then Warp Creature's Resistance outcome (0,
+    // 0x90AC9), which rolls one; then the curses whose admission rolls against resistance.
+    debuffs: Object.freeze(['blackPrayer', 'mindStorm', 'warpResist', 'weakness', 'blackSleep',
+      'shatter', 'vertigo', 'warpAttack', 'warpDefense']),
   }),
 });
 
@@ -603,7 +608,7 @@ function dosTranslateCard(state, table, version, side) {
   };
 }
 
-// The click's requests, in the request list's order: `{ key, side, label, spell, beneficial }`,
+// The click's requests, in the request list's order: `{ key, side, spell, beneficial }`,
 // and `draw` for a Warp Creature outcome.
 function dosOrderedRequests(version, table, cards) {
   const order = DOS_REQUEST_ORDER[version];
@@ -621,7 +626,7 @@ function dosOrderedRequests(version, table, cards) {
     for (const side of ['a', 'b']) {
       const control = cards[side].requests.find(marked => marked.key === key);
       if (control) {
-        requests.push({ key, side, label: control.label, ...table.requests[control.uiKey] });
+        requests.push({ key, side, ...table.requests[control.uiKey] });
       }
     }
   }
