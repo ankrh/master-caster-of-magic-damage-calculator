@@ -25,7 +25,7 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 | 6 | **F493** | The 1.31 post-click record carries the engine's uncapped per-kind damage in every combat state. Category: faithfulness. |
 | 7 | **F494** | The 1.31 First Strike attacking-figure count follows the engine's per-kind floor without the front figure. Category: faithfulness. |
 | 8 | **F477** | Make the paused Playwright specs that drive fixtures handle pending fixtures before the pause lifts. Category: other. |
-| 9 | **F478** | Delete `distancePenalty` and `calcLifeStealDmgDist`, which no calculator path calls. Category: other. |
+| 9 | **F478** | Delete `distancePenalty`, which no calculator path calls. Category: other. |
 | 11 | **F480** | Rebuild Swap on `collectCardState`/`writeCardStateToControls` instead of a hand-kept field list. Category: other. |
 | 12 | **F481** | Delete the legacy `cityWallBonus` path in `combat_effects.js`. Category: other. |
 | 13 | **F482** | State in code that the card-to-record path assumes card A is player 0. Category: other. |
@@ -205,9 +205,9 @@ Approved 2026-09-29 by the user in conversation. Category: **faithfulness**. F43
 
 Approved 2026-09-29 by the user in conversation, from the overnight and F437 closing blocks. Category: **other**. F431's report: `preset-equivalence-gate` (`pageWalk` reads `panels[0]` on pending fixtures; the 4000-moment floor; the control-path total; the two `runTests` probes), `invariants.spec.js` (INV-1 on `com2_1.05.11`, unsupported), `rider-histograms.spec.js` and `layout.spec.js` (shipped presets that may be pending). Fix by inspection and syntax load; the specs stay paused and unvalidated until the user lifts the pause.
 
-## F478 — Delete `distancePenalty` and `calcLifeStealDmgDist`, which no calculator path calls
+## F478 — Delete `distancePenalty`, which no calculator path calls
 
-Approved 2026-09-29 by the user in conversation, from the overnight and F437 closing blocks. Category: **other**. F440: `distancePenalty` has no caller in `Calculator/` since the cutover (only `tools/unit_checks/resolution_steps.js` calls it); delete it with those checks, its PROVENANCE entry and anchor. F433: `calcLifeStealDmgDist` in `Calculator/engine.js` has no caller.
+Approved 2026-09-29 by the user in conversation, from the overnight and F437 closing blocks. Category: **other**. F440: `distancePenalty` has no caller in `Calculator/` since the cutover (only `tools/unit_checks/resolution_steps.js` calls it); delete it with those checks, its PROVENANCE entry and anchor.
 
 ## F480 — Rebuild Swap on `collectCardState`/`writeCardStateToControls` instead of a hand-kept field list
 

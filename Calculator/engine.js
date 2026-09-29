@@ -291,44 +291,6 @@ function calcResistDmgDist(numRolls, pFail) {
   return dist;
 }
 
-// The closed-form Life Steal drain distribution: N independent d10 rolls, convolved.
-// Each attacking figure forces a single d10 roll on the target.
-// effective_res = defRes + modifier (modifier is typically negative).
-// If roll > effective_res: damage = roll - effective_res.
-// If roll ≤ effective_res: no damage.
-// Blocked by Death Immunity, Magic Immunity, effective_res ≥ 10 (checked by caller).
-// Returns damage distribution array where dist[d] = P(exactly d total damage).
-//
-// Nothing calls this: every version runs the correlated outcome enumeration in
-// `combat_fear_and_touch.js` and derives its displayed marginal from execution.
-function calcLifeStealDmgDist(numFigs, defRes, modifier) {
-  if (numFigs <= 0) return [1];
-  const effRes = defRes + modifier;
-  if (effRes >= 10) return [1];
-
-  // Single figure distribution:
-  // - for effRes >= 0: P(0) = effRes/10, P(d) = 1/10 for d=1..(10-effRes)
-  // - for effRes < 0: every d10 roll deals damage in the range (1-effRes)..(10-effRes)
-  const minSingleDmg = Math.max(1 - effRes, 1);
-  const maxSingleDmg = 10 - effRes;  // could be >10 if effRes < 0
-  const single = new Array(maxSingleDmg + 1).fill(0);
-  single[0] = Math.max(0, effRes) / 10;
-  for (let d = minSingleDmg; d <= maxSingleDmg; d++) {
-    single[d] = 1 / 10;
-  }
-
-  // Convolve across all attacking figures
-  let result = [1];
-  let base = single;
-  let n = numFigs;
-  while (n > 0) {
-    if (n & 1) result = convolveDists(result, base);
-    n >>= 1;
-    if (n > 0) base = convolveDists(base, base);
-  }
-  return result;
-}
-
 // Persistent Combatheal state used by the modern Life Steal/Bloodsucker model.
 // `hp` excludes base bonus HP; HpPerFigure is hp + bonusHp.
 function normalizeCombatHealState(state) {
