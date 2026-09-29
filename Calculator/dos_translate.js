@@ -153,7 +153,6 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       negateFirstStrike: ['Abilities', UA_NEGATE_FIRST_STRIKE],
       armorPiercing: ['attack_attributes', ATT_ARMOR_PIERCING],
       firstStrike: ['attack_attributes', ATT_FIRST_STRIKE],
-      doom: ['attack_attributes', ATT_DOOM_DAMAGE],
       illusion: ['attack_attributes', ATT_ILLUSIONARY],
       dispelEvil: ['attack_attributes', ATT_DISPEL_EVIL],
     }),

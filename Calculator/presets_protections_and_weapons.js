@@ -671,13 +671,13 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.091, sdDmgToB: 0.314 },
   },
   invulnerabilityNotDoom: {
-    desc: 'Invulnerability does not reduce doom damage. The card\'s Doom is the unit-type row\'s attack_attributes bit, and 1.31 halves automatic damage only when the channel\'s own attack attributes carry it (131:0x9A1E6..0x9A1FE), so the strike is the full 6 and lands in full against Invulnerability, an overland cast on the permanent record. The attack instrument (tools/mom131_attack_compare.js) agrees.',
-    a: { race: 'Barbarian', atk:6, hp:10, abilities: { doom: true } },
-    b: { race: 'Barbarian', hp:10, abilities: { invulnerability: true } },
+    desc: 'Invulnerability does not reduce automatic damage. Against a defender in Black Sleep 1.31 makes the strike automatic (131:0x99EBD..0x99ECB), so atk 6 lands in full against Invulnerability, an overland cast on the permanent record.',
+    a: { race: 'Barbarian', atk:6, hp:10 },
+    b: { race: 'Barbarian', hp:10, abilities: { invulnerability: true, blackSleep: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.invulnerability':
-        'Keep, and the absence is the rule under test: a Doom strike\'s automatic damage takes no defence roll, so Invulnerability\'s -2 on the defence roll has nothing to reduce. invulnerabilityMelee is the same defender against a conventional melee and shows the -2 live. Doom is the live half here.',
+        'Keep, and the absence is the rule under test: automatic damage takes no defence roll, so Invulnerability\'s -2 on the defence roll has nothing to reduce. invulnerabilityMelee is the same defender against a conventional melee and shows the -2 live. Black Sleep is the live half here.',
     },
   },
   invulnerabilityMultiFigOverflow: {
@@ -2180,14 +2180,14 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 0.949 },
   },
   blurVsDoom: {
-    desc: 'Blur does not apply to Doom damage: 10 atk doom, B has blur — doom bypasses blur, E[dmg]=10. The card\'s Doom is the unit-type row\'s attack_attributes bit, and 1.31 halves automatic damage only when the channel\'s own attack attributes carry it (131:0x9A1E6..0x9A1FE), so the strike is the full 10; the attack instrument (tools/mom131_attack_compare.js, with Blur stated as its side byte) agrees',
+    desc: 'Blur does not apply to automatic damage: against a defender in Black Sleep 1.31 makes the strike automatic (131:0x99EBD..0x99ECB), so atk 10 lands the full 10 although B has Blur.',
     version: V_MOM_131,
-    a: { race: 'Barbarian', atk:10, toHitMod:70, hp:10, abilities: { doom: true } },
-    b: { race: 'Barbarian', def:0, hp:100, abilities: { blur: true } },
+    a: { race: 'Barbarian', atk:10, toHitMod:70, hp:10 },
+    b: { race: 'Barbarian', def:0, hp:100, abilities: { blur: true, blackSleep: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.blur':
-        'Keep, and the absence is the rule under test: Blur is cast into its side byte and read for the defender (`dos_attack.js`, 131:0x9A223..0x9A284), but a Doom strike\'s automatic damage is not filtered by it, so the total is the full strike of 10. Doom is the live half: blurBasicMoM131 is this fixture with it removed and pins 9.083.',
+        'Keep, and the absence is the rule under test: Blur is cast into its side byte and read for the defender (`dos_attack.js`, 131:0x9A223..0x9A284), but automatic damage is not filtered by it, so the total is the full strike of 10. Black Sleep is the live half: blurBasicMoM131 is this fixture with it removed and pins 9.086.',
     },
   },
   invisToHitMoM: {

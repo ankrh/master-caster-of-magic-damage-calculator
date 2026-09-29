@@ -18,7 +18,6 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F473** | Stop offering the Doom control on MoM 1.31, and restate the 1.31 Doom fixtures as the engine's own Doom sources. Category: faithfulness. |
 | 2 | **F476** | 1.31 ammunition stated on custom cards and the Haste repeat's slot-3 read, per the new Rulings; the port's "available shot" assumption goes. Category: faithfulness. |
 | 3 | **F493** | The 1.31 post-click record carries the engine's uncapped per-kind damage in every combat state. Category: faithfulness. |
 | 4 | **F494** | The 1.31 First Strike attacking-figure count follows the engine's per-kind floor without the front figure. Category: faithfulness. |
@@ -172,10 +171,6 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 
 Approved 2026-09-28 by the user in conversation, from the F429 review. Category: **decision**. Low priority; moved near the bottom of the list by the user on 2026-09-28, to be investigated and decided later. How to model water combat: a battlefield for naval units, which units can take part, and what the calculator offers. Sailing units can only fight in water battles, where many other units cannot take part (user, 2026-09-28). Until this row lands, every sailing unit is unsupported, naming F443.
 Also (user, 2026-09-29): decide here whether a click after a combat that has already ended (the 1.31 loader's city ship rule can empty a side) stays unsupported or becomes a refused click.
-
-## F473 — no Doom control on 1.31
-
-Approved 2026-09-29 by the user in conversation. Category: **faithfulness**. User: "Agree to remove the doom control from 1.31". In MoM 1.31 `BU_ProcessAttack` sets Doom damage (`ATT_DOOM_DAMAGE`) only for a multiple gaze (131:0x99B55) and against a defender in Black Sleep (131:0x99EBD); no 1.31 `unit_types` row carries the Doom attack bit (F397's scan of all 198 rows). Stop offering the card's Doom control on 1.31 (version gating, as F410 did for combatSummoned), with the saved-state consequence stated per `CLAUDE.md` (a true value on 1.31 either migrates or halts — choose and say which). Restate the 1.31 Doom fixtures (`doomDamage*`, `invisibilityDoomIgnores`, `invulnerabilityNotDoom` and any other; F403 and F410 list them) as Chaos Spawn's multiple gaze or a Black Sleep defender where the claim survives, or move them to a version with Doom units; expectations from the attack instrument.
 
 ## F476 — ammunition and the Haste repeat gate
 

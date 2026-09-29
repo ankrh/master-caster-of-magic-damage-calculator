@@ -283,8 +283,9 @@ unit filters iterate `_UNITS[].type`.
 | lucky; caster | Attribs_1 `USA_LUCKY` (UC:77); `USA_CASTER_20` or `USA_CASTER_40` (UC:78-79) |
 | fear, immolation | Attribs_2 0x20, 0x08 (UC:84-85) |
 | holyBonus, resistanceToAll | Attribs_2 0x80, 0x40 (CB:285-286), with the magnitude in `Spec_Att_Attrib` |
-| armorPiercing, firstStrike, poison, lifeSteal, doom, destruction, illusion, stoningTouch, deathTouch, dispelEvil, supernatural | attack_attributes `ATT_*` (UC:141-153, CB:80-95) |
-| stoningGaze, deathGaze, doomGaze | ranged_type 103/105/104 (CB:74-76). Multiple Gaze sets Doom (CB:4741-4743) |
+| armorPiercing, firstStrike, poison, lifeSteal, destruction, illusion, stoningTouch, deathTouch, dispelEvil, supernatural | attack_attributes `ATT_*` (UC:141-153, CB:80-95) |
+| stoningGaze, deathGaze, doomGaze | ranged_type 103/105/104 (CB:74-76). Multiple Gaze sets Doom (CB:4768-4770) |
+| doom (C6) | not offered: no 1.31 `unit_types` row carries `ATT_DOOM_DAMAGE`. The engine sets it for the multiple gaze (CB:4768-4770), against a defender in Black Sleep (CB:5022-5024), and from a hero item's Chaos power (UC:1489-1490) |
 | largeShield, longRange, negateFirstStrike, nonCorporeal, invisibility, createUndead | Abilities `UA_*` (UC:89-94, CB:113-118) |
 | undead | `_UNITS[].mutations` `UM_UNDEAD` (UC:126), read in Specials at UC:763 |
 | charmed | hero template `HSA_CHARMED` (CB:216). Hero rows |
@@ -349,6 +350,7 @@ unit filters iterate `_UNITS[].type`.
 | C3 | 1.31: combatSummoned is not offered | other | The version-gating pass clears it |
 | C4 | 1.31: a Heroism control, unsupported until `Calc_Unit_Level` (0x9761F) is ported | faithfulness | New id. An older state reads it as off |
 | C5 | 1.31: Chaos Surge is stated as "player 0 holds Chaos Surge" (`chaosSurgeHeld`); the count is not offered | faithfulness | A count above 0 migrates to true; the matrix adds the row |
+| C6 | 1.31: Doom Damage is not offered | faithfulness | The version-gating pass clears it |
 
 ## 8. Contract changes
 

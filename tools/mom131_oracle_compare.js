@@ -81,7 +81,7 @@ const INNATE = {
   createUndead: ['Abilities', 0x0080], largeShield: ['Abilities', 0x0002],
   longRange: ['Abilities', 0x0100], negateFirstStrike: ['Abilities', 0x8000],
   armorPiercing: ['attack_attributes', 0x0001], firstStrike: ['attack_attributes', 0x0002],
-  doom: ['attack_attributes', 0x0010], destruction: ['attack_attributes', 0x0020],
+  destruction: ['attack_attributes', 0x0020],
   illusion: ['attack_attributes', 0x0040], dispelEvil: ['attack_attributes', 0x0800],
 };
 const DOS_SPECIAL = {

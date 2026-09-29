@@ -865,45 +865,36 @@ definePresets({
     },
   },
   invisibilityDoomIgnores: {
-    desc: 'Doom bypasses to-hit so invisibility penalty is irrelevant: floor(5/2) = 2 damage',
-    a: { race: 'Barbarian', atk:5, hp:10, abilities: { doom: true } },
-    b: { race: 'Barbarian', def:5, toBlkMod:70, hp:10, abilities: { invisibility: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
+    desc: 'Against a defender in Black Sleep, 1.31 makes the strike automatic damage (131:0x99EBD..0x99ECB sets ATT_DOOM_DAMAGE), which takes no To Hit roll, so Invisibility\'s penalty to the attacker\'s To Hit has nothing to act on: atk 5 lands 5 against def 5.',
+    a: { race: 'Barbarian', atk:5, hp:10 },
+    b: { race: 'Barbarian', def:5, hp:10, abilities: { invisibility: true, blackSleep: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.invisibility':
-        'Keep, and the absence is the rule under test: the penalty is genuinely applied here - 1.31 is not the CoM branch, so the gate at combat_phases.js:278 opens and the attacker\'s melee To Hit drops ten points at combat_phases.js:280 - but a Doom attack builds its distribution from calcDoomDist(k, atk, remHP) at combat_fear_and_touch.js:414, which is handed no To Hit at all. doomDamageMelee is the same card without b.abilities.invisibility, in the same version group of the tree, and pins the same 2.000; the equality is the claim.',
+        'Keep, and the absence is the rule under test: automatic damage takes no To Hit roll, so the penalty Invisibility puts on the attacker\'s To Hit moves nothing. blackSleepIgnoresDef is the same click without Invisibility and pins the same 5.',
     },
   },
 
   // --- Doom Damage ---
-  doomDamageMelee: {
-    desc: 'Doom Damage Melee: 1 fig 5 atk doom vs 5 def — bypasses to-hit and defense, floor(5/2) = 2 damage',
-    a: { race: 'Barbarian', atk:5, hp:10, abilities: { doom: true } },
-    b: { race: 'Barbarian', def:5, toBlkMod:70, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
-  },
-  doomDamageMultiFig: {
-    desc: 'Doom Damage Multi-fig: 4 figs × floor(2/2)=1 atk doom vs 5 def — exact 4 damage, ignores defense',
-    a: { race: 'Barbarian', figs:4, atk:2, hp:10, abilities: { doom: true } },
-    b: { race: 'Barbarian', def:5, toBlkMod:70, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
-  },
+  // No 1.31 unit type carries the Doom attack bit; 1.31's automatic damage here is the one it
+  // makes against a defender in Black Sleep (131:0x99EBD).
   doomDamageRanged: {
-    desc: 'Doom Damage Ranged: 1 fig 5 missile doom vs 5 def — floor(5/2) = 2 damage, no distance penalty',
-    a: { race: 'Barbarian', rtbType:'missile', rtb:5, hp:10, abilities: { doom: true } },
-    b: { race: 'Barbarian', def:5, toBlkMod:70, hp:10 },
+    desc: 'Automatic damage on a ranged attack: 1 fig missile 5 at distance 9 against a defender in Black Sleep (131:0x99EBD) lands 5 through def 5, with no To Hit roll for the distance penalty to reduce.',
+    a: { race: 'Barbarian', rtbType:'missile', rtb:5, hp:10 },
+    b: { race: 'Barbarian', def:5, hp:10, abilities: { blackSleep: true } },
     rangedCheck: true, rangedDist: 9,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   doomDamageThrownAffected: {
-    desc: 'Doom Damage applies to thrown + melee: 2 thrown doom + 4 melee doom vs 5 def, 20 hp — floor(4/2) + floor(2/2) = 2 + 1 = 3',
-    a: { race: 'Barbarian', atk:4, rtbType:'thrown', rtb:2, hp:10, abilities: { doom: true } },
-    b: { race: 'Barbarian', def:5, toBlkMod:70, hp:20 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
+    desc: 'Automatic damage on the thrown and the melee strike: thrown 2 and melee 4 against a defender in Black Sleep (131:0x99EBD) with def 5 and 20 hp land 2 + 4 = 6.',
+    a: { race: 'Barbarian', atk:4, rtbType:'thrown', rtb:2, hp:10 },
+    b: { race: 'Barbarian', def:5, hp:20, abilities: { blackSleep: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
-  doomDamageCounter: {
-    desc: 'Doom Damage Counter: defender 5 atk doom vs attacker 5 def — counter is floor(5/2) = 2 damage',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, def:5, toBlkMod:70, hp:10 },
+  doomDamageCounterCoM1: {
+    desc: 'Doom Damage Counter (CoM 1, whose roster has a Doom unit): defender 5 atk doom vs attacker 5 def — counter is floor(5/2) = 2 damage. Pending until CoM 1 has a support table; the expectation is re-derived from CoM 1\'s executable when it runs.',
+    version: V_COM,
+    a: { race: 'Barbarian', atk:1, toHitMod:70, def:5, hp:10 },
     b: { race: 'Barbarian', atk:5, hp:10, abilities: { doom: true } },
     expected: { dmgToA: 2.000, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
