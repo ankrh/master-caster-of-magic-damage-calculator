@@ -291,10 +291,10 @@ function runPresetApplierChecks() {
     'and never clears an explicit trueLight beside it');
 
   // Eternal Night's control sits on one side's panel, so the token picks a card, not a global.
-  // `mom_1.31` is used because the ability gate admits the control in every version.
+  // CoM 1 is used because MoM 1.31 does not offer the control (the Darkness global states it).
   for (const [token, owner, other] of [['attacker', 'a', 'b'], ['defender', 'b', 'a']]) {
     const night = evalInContext(context,
-      `__apply('probe', { eternalNight: ${JSON.stringify(token)} })`);
+      `__apply('probe', { version: 'com_6.08', eternalNight: ${JSON.stringify(token)} })`);
     assertEqual(night[owner].abilities.eternalNight, true,
       `eternalNight: '${token}' ticks side ${owner}`);
     assertEqual(night[other].abilities.eternalNight, false,

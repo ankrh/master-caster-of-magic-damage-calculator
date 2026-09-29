@@ -664,10 +664,11 @@ definePresets({
     },
   },
   stoningTouchNegativeResistMoM131: {
-    desc: 'A resistance below 0 (MoM 1.31): Eternal Night\'s Darkness takes the Life defender\'s resistance 0 to -1, which the resistance check reads signed (131:0x9903C) and which fails every d10 roll (131:0x98FFB), so each Stoning -4 roll kills at probability 1, not the 1.5 the unbounded formula gives',
+    desc: 'A resistance below 0 (MoM 1.31): Darkness takes the Life defender\'s resistance 0 to -1, which the resistance check reads signed (131:0x9903C) and which fails every d10 roll (131:0x98FFB), so each Stoning -4 roll kills at probability 1, not the 1.5 the unbounded formula gives',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:2, toHitMod:30, hp:5, dosSpecial: { magnitude: 4, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
-    b: { atk:1, def:1, res:0, hp:3, figs:2, unitType:'normal_life', abilities: { eternalNight: true } },
+    b: { atk:1, def:1, res:0, hp:3, figs:2, unitType:'normal_life' },
+    darkness: true,
     expected: { dmgToA: 0.598, sdDmgToA: 0.647, dmgToB: 3.945, sdDmgToB: 0.744, regDmgToB: 0.945, sdRegDmgToB: 0.744, irrDmgToB: 3.000, sdIrrDmgToB: 0.000 },
   },
   stoningTouchMeleeAtkZeroMoM: {
@@ -1728,25 +1729,20 @@ definePresets({
     trueLight: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
-  eternalNightDarknessMoM: {
-    desc: 'Eternal Night (MoM): Death unit gets normal Darkness melee bonus. atk 1 -> 2',
+  darknessZeroMeleeMoM131: {
+    desc: 'Darkness (MoM 1.31): the Death unit\'s Darkness melee bonus is gated on melee > 0 (BU_Apply_Battlefield_Effects, 131:0x90511), so a 0-melee Death attacker stays at 0 and deals nothing',
     version: V_MOM_131,
-    a: { atk:1, toHitMod:70, hp:10, unitType:'fantastic_death', abilities: { eternalNight: true } },
+    a: { atk:0, toHitMod:70, hp:10, unitType:'fantastic_death' },
     b: { race: 'Barbarian', atk:0, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
-  },
-  eternalNightDarknessZeroMeleeMoM131: {
-    desc: 'Eternal Night (MoM 1.31): the Death unit\'s Darkness melee bonus is gated on melee > 0 (BU_Apply_Battlefield_Effects, 131:0x90511), so a 0-melee Death attacker stays at 0 and deals nothing',
-    version: V_MOM_131,
-    a: { atk:0, toHitMod:70, hp:10, unitType:'fantastic_death', abilities: { eternalNight: true } },
-    b: { race: 'Barbarian', atk:0, hp:10 },
+    darkness: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
-  eternalNightDarknessZeroThrownMoM131: {
-    desc: 'Eternal Night (MoM 1.31): the Death unit\'s Darkness ranged bonus is gated on ranged > 0 (131:0x90538), so a Thrown 0 stays 0 and throws nothing; melee 2 -> 3',
+  darknessZeroThrownMoM131: {
+    desc: 'Darkness (MoM 1.31): the Death unit\'s Darkness ranged bonus is gated on ranged > 0 (131:0x90538), so a Thrown 0 stays 0 and throws nothing; melee 2 -> 3',
     version: V_MOM_131,
-    a: { atk:2, rtb:0, rtbType:'thrown', toHitMod:70, hp:10, unitType:'fantastic_death', abilities: { eternalNight: true } },
+    a: { atk:2, rtb:0, rtbType:'thrown', toHitMod:70, hp:10, unitType:'fantastic_death' },
     b: { race: 'Barbarian', atk:0, hp:10 },
+    darkness: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   cloudOfShadowDarknessMoM131: {
@@ -1764,25 +1760,6 @@ definePresets({
     b: { race: 'Barbarian', atk:0, hp:10 },
     heavenlyLight: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
-  },
-  heavenlyLightStopsEternalNightMoM131: {
-    desc: "Heavenly Light (MoM 1.31): a city True Light stops Eternal Night's Darkness (131:0x9A8F1), so a Death unit takes True Light's -1 alone: melee 2 -> 1, not the 2 both would leave",
-    version: V_MOM_131,
-    a: { atk:2, toHitMod:70, hp:10, unitType:'fantastic_death', abilities: { eternalNight: true } },
-    b: { race: 'Barbarian', atk:0, hp:10 },
-    heavenlyLight: true,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
-  },
-  eternalNightNoEnemyResistanceMoM: {
-    desc: 'Eternal Night (MoM): no enemy-only resistance penalty. Melee 1 (100% hit vs 0 def) + Poison 4 vs res 5 = 1 + 2.0',
-    version: V_MOM_131,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { eternalNight: true}, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
-    b: { race: 'Barbarian', def:0, res:5, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.992, sdDmgToB: 1.000 },
-    vacuity: {
-      'a.ability.eternalNight':
-        'Keep, and the absence is the rule under test: MoM\'s Eternal Night carries no enemy-only Resistance penalty, so the poison saves are unchanged at 2.0 beside the melee 1. The poison half is live at delta 2.',
-    },
   },
   eternalNightDarknessCoM: {
     desc: 'Eternal Night (CoM): Death unit gets normal Darkness melee bonus, not doubled. atk 1 -> 2',

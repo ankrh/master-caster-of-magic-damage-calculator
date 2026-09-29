@@ -834,6 +834,25 @@ function migrateRetiredDosChanceControls(merged, ids, defaults, version) {
   return migrated;
 }
 
+// MoM 1.31 offers no per-card Eternal Night (`<side>Abil_eternalNight`): the Darkness global
+// states whether Darkness holds, however it was reached. The migration (`CLAUDE.md`, *Input/output
+// contract*): a state that marked Eternal Night on either card had Darkness unless the city's
+// Heavenly Light stopped it (`Calc_Battlefield_Bonuses`, 131:0x9A8F1), so it states Darkness
+// there, and the retired marks are cleared. Other versions keep the control. It runs on the
+// merged map, where the Heavenly Light the state carries has already been migrated.
+function migrateRetiredMoM131EternalNight(merged, version) {
+  if (!isMoM131Version(version)) return merged;
+  const migrated = { ...merged };
+  const marked = ['a', 'b'].some(prefix => migrated[prefix + 'Abil_eternalNight'] === true);
+  if (marked && migrated.heavenlyLight !== true) migrated.darkness = true;
+  for (const prefix of ['a', 'b']) {
+    if (Object.prototype.hasOwnProperty.call(migrated, prefix + 'Abil_eternalNight')) {
+      migrated[prefix + 'Abil_eternalNight'] = false;
+    }
+  }
+  return migrated;
+}
+
 // Restore a blob from collectState(): re-expand the default-diff against the blob version's
 // defaults, then apply the full map. Tolerant of full (undiffed) blobs too — legacy
 // localStorage and older share links merge cleanly since their ids already cover everything.
@@ -859,9 +878,9 @@ function applyState(blob) {
   const migratedIds = migrateRetiredControlIds(blob.ids, version);
   const migratedIdentity = migrateRetiredIdentityBaseRace(blob);
   const defaults = getDefaultIds(version);
-  const merged = migrateRetiredDosChanceControls(migrateRetiredMarkedUndead(
-    { ...defaults, ...migratedIds, gameVersion: version }, version), migratedIds, defaults,
-  version);
+  const merged = migrateRetiredMoM131EternalNight(migrateRetiredDosChanceControls(
+    migrateRetiredMarkedUndead({ ...defaults, ...migratedIds, gameVersion: version }, version),
+    migratedIds, defaults, version), version);
   applyFullState({
     v: blob.v,
     ids: merged,

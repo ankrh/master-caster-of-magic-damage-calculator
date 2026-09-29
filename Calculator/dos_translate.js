@@ -182,9 +182,10 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     // and a custom card's row carries `custom` (conventions above).
     caster: Object.freeze({ bits: USA_CASTER_20 | USA_CASTER_40, custom: USA_CASTER_20 }),
     // Conditions of the side's owning wizard, stated on `players[owner].Globals[]` (UC:297-303):
-    // Holy Arms (UC:2607), Charm of Life (UC:1622), Eternal Night (CB:3692-3712).
-    wizardGlobals: Object.freeze({ holyArms: OE_HOLY_ARMS, charmOfLife: OE_CHARM_OF_LIFE,
-      eternalNight: OE_ETERNAL_NIGHT }),
+    // Holy Arms (UC:2607), Charm of Life (UC:1622). Eternal Night, whose one stat read sets the
+    // Darkness slots (CB:3692-3712, 131:0x9A8E1), is not offered: the Darkness global states that
+    // end state however it was reached, so `Globals[OE_ETERNAL_NIGHT]` is stated 0.
+    wizardGlobals: Object.freeze({ holyArms: OE_HOLY_ARMS, charmOfLife: OE_CHARM_OF_LIFE }),
     // Card controls the port does not execute, with the reason.
     unsupportedControls: Object.freeze({
       // The gazes are the shared slot's types; type 104's Doom Gaze strength is the slot's.

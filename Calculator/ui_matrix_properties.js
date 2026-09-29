@@ -151,6 +151,21 @@ function loadMatrixPropertyStateFromStorage() {
     if (surgeRow && Number(surgeRow.value) > 0 && !global.some(row => row.key === 'chaosSurgeHeld')) {
       global.push({ key: 'chaosSurgeHeld', enabled: surgeRow.enabled, value: true });
     }
+    // MoM 1.31 offers no side Eternal Night row: the Darkness global states whether Darkness
+    // holds, with the card state's migration (`migrateRetiredMoM131EternalNight`, `ui_state.js`).
+    // The side rows are version-independent and the other versions keep the control, so this runs
+    // only when the state loads under MoM 1.31: an active side row there states Darkness unless
+    // the Heavenly Light global stopped it (131:0x9A8F1), and the side rows are dropped.
+    if (isMoM131Version(document.getElementById('gameVersion').value)) {
+      const active = row => !!row && row.enabled && row.value === true;
+      const night = [...a, ...b].some(row => row.key === 'eternalNight' && active(row));
+      if (night && !active(global.find(row => row.key === 'heavenlyLight'))) {
+        const darkness = global.find(row => row.key === 'darkness');
+        if (darkness) Object.assign(darkness, { enabled: true, value: true });
+        else global.push({ key: 'darkness', enabled: true, value: true });
+      }
+      for (const rows of [a, b]) rows.splice(0, rows.length, ...rows.filter(row => row.key !== 'eternalNight'));
+    }
     // F337 retired the marked Undead enchantment. Undead is innate, and the matrix states no
     // innate abilities (the roster record and the card do), so a saved row is dropped.
     const retiredSideRows = new Set([

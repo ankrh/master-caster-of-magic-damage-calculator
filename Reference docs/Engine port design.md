@@ -254,7 +254,7 @@ These are recommendations; the user decides. They were applied to `TASKS.md` on 
 
 ## 7. Controls mapped to engine state, MoM 1.31
 
-The offered set is 86 definition rows (38 ability, 48 enchantment), plus the card base rows and
+The offered set is 84 definition rows (37 ability, 47 enchantment), plus the card base rows and
 the globals frame. It was evaluated headlessly through `abilityUiDefs()` and
 `abilityVersionGated()`. The matrix drawers use the same definitions and the same mapping. Its
 unit filters iterate `_UNITS[].type`.
@@ -301,7 +301,7 @@ unit filters iterate `_UNITS[].type`.
 | blackPrayer | the enemy side's slot (UC:3717-3730) |
 | holyArms | `players[owner].holy_arms` (UC:2607) |
 | charmOfLife | `Globals[OE_CHARM_OF_LIFE]` (UC:303, UC:1622) |
-| eternalNight | `Globals[OE_ETERNAL_NIGHT]`, which sets the Darkness slots of both sides (CB:3692-3712) |
+| eternalNight | not offered (C7): its one stat read sets the Darkness slots (CB:3692-3712, 131:0x9A8E1), and `Globals[OE_ETERNAL_NIGHT]` is stated 0. `scan_mom_binary.py census PL` finds eleven other 1.31 accesses of `+0x482`: two in the combat routine's call closure (root 0x6B110), both display (the enchantment icon list 0x7A10C and the icon count 0x7A36B, read at 0x6B5C6 and 0x771D7 to pick a picture), and nine outside it |
 | ccDefense, ccFlight, ccFireBreath | `_UNITS[].mutations` 0x04/0x08/0x10 (UC:123-125), admitted by `Apply_Chaos_Channels`' rejection tests |
 | Received holy bonus, Received res. to all | a contributor to the side maxima that `Calc_Battlefield_Bonuses` computes (CB:3775-3790) and `BU_Apply_Battlefield_Effects` reads (UC:3381-3403) |
 | heroism (C4) | `UE_HEROISM` (UC:54), an overland cast: the writer's `Calc_Unit_Level` call (0x9761F, 131:0xB3725) is not ported, so the control is unsupported |
@@ -312,7 +312,7 @@ unit filters iterate `_UNITS[].type`.
 
 | Control | Engine state |
 |---|---|
-| True Light, Darkness, Warp Reality | the attacker and defender slots, which the readers OR (UC:3474, UC:3490, UC:3711) |
+| True Light, Darkness, Warp Reality | the attacker and defender slots, which the readers OR (UC:3474, UC:3490, UC:3711). True Light and Darkness each state that end state however it was reached (Darkness: the spell, Eternal Night, Cloud of Shadow; True Light: the spell, Heavenly Light) |
 | City walls | the city record's walls byte `+0x42` (1 for Damaged or Intact, −1 for None), which the builder turns into `walled` and `walls[]` (F413, *Writers*); Damaged states every outer word 2, Wall Crusher's damage |
 | Wall of Fire, Wall of Darkness | the city record's enchantment bytes 0x00 and 0x17, which the builder turns into `battlefield->wall_of_fire` and `wall_of_darkness` (F426); `Check_Wall_Of_Fire_Attack` (CB:3066) and `Check_Attack_Ranged` (CB:4090) read them with the units' squares |
 | Strategic defender | `_combat_attacker_player` and `_combat_defender_player`: the players of the other card's side and of this one. A city belongs to it. A city is stated on the combat square (a `_CITIES` record, `g_9284` 1 and `g_9286` its index; [F398](DOS%20reconstructed/F398.records.evidence.md), *City record*) whenever a card stands inside, the walls are not None, or a city enchantment is set |
@@ -337,7 +337,6 @@ unit filters iterate `_UNITS[].type`.
 - **Grouping departs from where the engine keeps the fact:**
   - side slots on the unit card: Prayer, High Prayer, Black Prayer, Metal Fires, Blur. This is equivalent with one unit per side
   - wizard facts on the card: Holy Arms, Charm of Life. The contract counts these as conditions of the owning wizard
-  - a both-sides global on the card: Eternal Night. F379 folds it into the Darkness global
   - a persistent mutation among the template abilities: undead
   - side maxima on the card: the two Received controls
 
@@ -351,6 +350,7 @@ unit filters iterate `_UNITS[].type`.
 | C4 | 1.31: a Heroism control, unsupported until `Calc_Unit_Level` (0x9761F) is ported | faithfulness | New id. An older state reads it as off |
 | C5 | 1.31: Chaos Surge is stated as "player 0 holds Chaos Surge" (`chaosSurgeHeld`); the count is not offered | faithfulness | A count above 0 migrates to true; the matrix adds the row |
 | C6 | 1.31: Doom Damage is not offered | faithfulness | The version-gating pass clears it |
+| C7 | 1.31: Eternal Night is not offered; the Darkness global states the end state | other | A marked Eternal Night on either card migrates to Darkness unless Heavenly Light is on (131:0x9A8F1); the matrix migrates side rows when it loads under 1.31 |
 
 ## 8. Contract changes
 

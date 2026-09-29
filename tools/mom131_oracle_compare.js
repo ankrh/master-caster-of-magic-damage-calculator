@@ -121,7 +121,7 @@ const SPELLS = {
 const GLOBAL_SPELLS = { trueLight: 'True Light', darkness: 'Darkness', warpReality: 'Warp Reality' };
 const GLOBAL_CASTER = 0;
 const MUTATIONS = { undead: 0x20 };
-const PLAYER_GLOBALS = { eternalNight: 0, holyArms: 19, charmOfLife: 21 };
+const PLAYER_GLOBALS = { holyArms: 19, charmOfLife: 21 };
 const IGNORED = new Set(['marionettePrimary']);
 const NODES = { none: -1, sorcery: 0, nature: 1, chaos: 2 };
 
@@ -177,7 +177,6 @@ function specFor(state) {
   }
   if (g.chaosSurgeHeld) spec.players[0].globals[10] = 1;   // player 0 holds Chaos Surge
   for (const side of ['a', 'b']) {
-    if (g.perSide[side].eternalNight) spec.players[OWNER[side]].globals[0] = 1;
     if (g.perSide[side].eyeOfHeaven) return skip(`${side}: eyeOfHeaven`);
   }
   for (const k of ['hurricane', 'poxHost', 'chaosConjunction']) if (g[k]) return skip(`global ${k}`);
