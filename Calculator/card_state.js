@@ -410,14 +410,21 @@ function applyGlobalVersionGating(globals) {
   return gated;
 }
 
+// The globals that state a city on the combat square (CLAUDE.md, *Rulings*: city walls other than
+// None, or a city enchantment), each with the value that states none. `globalsStateCity` and the
+// matrix's Strategic defender row (`matrixStrategicDefenderShown`) both read this list.
+const CITY_STATING_GLOBALS = Object.freeze({
+  cityWalls: 'none', wallOfFire: false, wallOfDarkness: false, heavenlyLight: false,
+  cloudOfShadow: false, realmWard: 'none', spellWard: 'none',
+});
+
 // Whether the controls state a city on the combat square (CLAUDE.md, *Rulings*: a card standing
-// inside the city, city walls other than None, or a city enchantment), from version-gated globals
-// and the two cards' City positions. The city belongs to the strategic defender, so this is also
-// what the matrix's Strategic defender row depends on (`matrixStrategicDefenderShown`).
+// inside the city, or a `CITY_STATING_GLOBALS` global other than its none value), from
+// version-gated globals and the two cards' City positions.
 function globalsStateCity(globals, positionA, positionB) {
-  return positionA !== 'outside' || positionB !== 'outside' || globals.cityWalls !== 'none'
-    || !!globals.wallOfFire || !!globals.wallOfDarkness || !!globals.heavenlyLight
-    || !!globals.cloudOfShadow || globals.realmWard !== 'none' || globals.spellWard !== 'none';
+  if (positionA !== 'outside' || positionB !== 'outside') return true;
+  return Object.entries(CITY_STATING_GLOBALS).some(([key, none]) =>
+    (none === false ? !!globals[key] : globals[key] !== none));
 }
 
 // --- The roster record's statement of a card ---

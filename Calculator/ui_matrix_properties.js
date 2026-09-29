@@ -309,8 +309,7 @@ function ensureMatrixPropertyStateLoaded() {
 // strategic defender (`globalsStateCity`, CLAUDE.md, *Rulings*), under the active version.
 function matrixStrategicDefenderShown() {
   const globals = {};
-  for (const key of ['cityWalls', 'wallOfFire', 'wallOfDarkness', 'heavenlyLight',
-    'cloudOfShadow', 'realmWard', 'spellWard']) {
+  for (const key of Object.keys(CITY_STATING_GLOBALS)) {
     globals[key] = matrixGlobalValue(key);
   }
   return globalsStateCity(globals, matrixSideSetting('a', 'cityPosition'),
