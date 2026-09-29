@@ -102,6 +102,7 @@ import pickle
 import random
 import struct
 import sys
+import zlib
 from collections import defaultdict
 
 import numpy as np
@@ -643,14 +644,15 @@ class Enumerator:
         h.update(k_at.tobytes())
         h.update(mem[k_at].tobytes())
         book = ([dict(p) for p in m.phases], dict(m.pending), m.current, list(m.wall_of_fire))
-        return h.digest(), (pickle.dumps(m.mu.context_save()), at.tobytes(), mem[at].tobytes(),
+        return h.digest(), (zlib.compress(pickle.dumps(m.mu.context_save()), 1), at.tobytes(),
+                            mem[at].tobytes(),
                             book, resume_point(m))
 
     def resume(self, state, value):
         """Run the paused `state` on with its Random call answered `value`."""
         m = self.m
         ctx, at, vals, (phases, pending, current, wall_of_fire), point = state
-        m.mu.context_restore(pickle.loads(ctx))
+        m.mu.context_restore(pickle.loads(zlib.decompress(ctx)))
         mem = self.base.copy()
         mem[np.frombuffer(at, np.uint32)] = np.frombuffer(vals, np.uint8)
         off = 0
