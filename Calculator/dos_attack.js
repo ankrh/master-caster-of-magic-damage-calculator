@@ -132,6 +132,25 @@ const Combat_Effective_Resistance = portRoutine('Combat_Effective_Resistance',
     return resistance;                                             // 131:0x99146
   });
 
+// --- Combat_Resistance_Check(target, resistance_modifier, magic_realm) -- combat.c:2576 ---
+// The engine's d10 (`Random(D10_SIDES)`, 00B0:00D8 at 131:0x98FF1) is the caller's: `roll` is a
+// function of the resistance the check reaches, returning the die the caller states. The
+// attack's rolls do not come here; combat resolution takes their distributions over
+// `Combat_Effective_Resistance` directly. A cast's roll is the curse Ruling's (`dosCurseRoll`,
+// `dos_combat.js`). Returns the roll's margin over the resistance, 0 when it does not exceed it.
+const Combat_Resistance_Check = portRoutine('Combat_Resistance_Check',
+  (g, target, resistance_modifier, magic_realm, roll) => {
+    dosAssertBuild(g, 'Combat_Resistance_Check');
+    let resistance = Combat_Effective_Resistance(g, target, magic_realm); // 131:0x98FDB, 0x98FE2
+    resistance += resistance_modifier;                             // 131:0x98FE8
+    const die = roll(resistance);                                  // 131:0x98FF1
+    if (!Number.isInteger(die) || die < 1 || die > D10_SIDES) {
+      throw new Error(`Combat_Resistance_Check: the stated die ${die} is not a d10 face.`);
+    }
+    if (die > resistance) return die - resistance;                 // 131:0x98FFB..0x99001
+    return 0;                                                      // 131:0x99005
+  });
+
 // --- Battle_Unit_Attack_Immunities(battle_unit_idx, attack_mode) -- combat.c:2661 [R6.2d] ---
 const Battle_Unit_Attack_Immunities = portRoutine('Battle_Unit_Attack_Immunities',
   (g, idx, attack_mode) => {

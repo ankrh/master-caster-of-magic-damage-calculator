@@ -788,17 +788,21 @@ const ovl90_0x6B110 = portRoutine('ovl90_0x6B110', (g, p6, p8, pA, pC, pE, p10, 
 // and the resolver (`Spell_Resolve`, 131:0x81DBE) stores the effect and runs the continuation
 // its class's island runs. The screen is read with the caster's side as its player (CLAUDE.md,
 // *Rulings*: the target screen): its test of the target's `controller_idx` against player 0
-// (131:0x85F0F) is the test against the caster's player. The classes ported are the two the
-// support table admits: class 1 for Haste (F313.D) and class 14 for Mind Storm (F250.3, F325).
+// (131:0x85F0F) is the test against the caster's player. The classes ported are the ones the
+// support table admits: class 1 for Haste (F313.D), class 14 for Mind Storm (F250.3, F325),
+// classes 13 and 16 for Weakness, Black Sleep, Vertigo and Shatter (A32, F322, F323, F324), and
+// class 5 for Warp Creature (F250.3 warp, F471).
 //
 // The calls these paths make that write nothing the port reads are no-ops. A writes census
 // (F322.evidence.md, *Census of the cast paths' calls*) finds that the three calls every
 // continuation makes (00E0:001A 0x1278A, 0318:0020 0x767A0, 0008:0503 0x6DC3), the cast exit's
 // two (131:0x82F61, 0x82F66), the resolver prefix's callees and the screen's calls write no
 // field a ported routine reads except the redraw's `Image_Effect`, which the combat start's
-// redraws write as well (F399, *Census of the path's callees*), and that
-// `Spell_Resistance_Modifier` (0380:0020, 131:0x84DF8) and `Battle_Unit_Moves2` (03E0:003E,
-// 131:0x9F12D) write nothing.
+// redraws write as well (F399, *Census of the path's callees*), and that `FUN_0380_0020`
+// (0380:0020, 131:0x84DF8) and `Battle_Unit_Moves2` (03E0:003E, 131:0x9F12D) write nothing.
+// The helper `0000:0787` (0x3187) the resistance calls go through copies the battle record onto
+// the stack (F471, *The resolver's class-5 case*): `Combat_Resistance_Check` reads a copy, and
+// the port hands it the record, which it does not write.
 
 // The resolver's caster argument for a wizard's cast: player `p` is `0x14 + p` (131:0x81DCC,
 // 0x81DD2); a smaller value is a battle unit casting.
@@ -816,7 +820,31 @@ function dosBattleUnitMoves2() {
   return DOS_MOVEMENT_LEFT;
 }
 
-// --- The class table's target-type bodies -- combat.c, sections F272.3 and F325 ---
+// A request no Ruling settles the outcome of. It halts the requests, and the click is unsupported
+// with its reason (`dosRunRequests`, `dos_run.js`).
+class DosUnsettledRequest extends Error {}
+
+// The die the curse Ruling states for a cast's resistance roll (CLAUDE.md, *Rulings*: a unit curse
+// is assumed to have succeeded its resistance roll and landed, except where an immunity guarantees
+// the unit cannot have been affected). `target` is the curse's target and `magic_realm` the realm
+// the roll asks. Where some face exceeds the resistance the curse landed: the die is the top face,
+// and which landing face it is does not matter, since the callers read only whether the margin is
+// above 0 (131:0x822A9..0x822AD, 0x82D9C..0x82DA0). Where no face does and Magic Immunity's +30
+// is in the resistance (`Combat_Effective_Resistance`, 131:0x990AE..0x990B6), the immunity
+// guarantees the curse failed, and every face fails it. Where no face does and no immunity is the
+// cause, the Ruling does not say whether the curse landed, and the request is unsupported.
+function dosCurseRoll(target, magic_realm, label) {
+  return resistance => {
+    if (resistance < D10_SIDES) return D10_SIDES;
+    if ((target.Attribs_1 & USA_IMMUNITY_MAGIC) && magic_realm >= sbr_Nature) return D10_SIDES;
+    throw new DosUnsettledRequest(`${label}: no resistance roll can land (the effective `
+      + `resistance plus the spell's modifier is ${resistance}, and a d10 needs it below 10) and `
+      + 'no immunity is the cause; whether the curse Ruling takes such a curse as landed or as '
+      + 'refused is an open question for the user (TASKS F407)');
+  };
+}
+
+// --- The class table's target-type bodies -- combat.c, sections F272.3, F325, F322, A32, F471 ---
 // The screen dispatches on the spell's class through the word table at 131:0x86959
 // (131:0x85C29..0x85C47); each body stores the target type in `g_C8A6`.
 const F272_3_supplied_class1_producer = portRoutine('F272_3_supplied_class1_producer', (g) => {
@@ -824,6 +852,24 @@ const F272_3_supplied_class1_producer = portRoutine('F272_3_supplied_class1_prod
 });
 const F325_class14_target_type = portRoutine('F325_class14_target_type', (g) => {
   put(g.DGROUP, 'g_C8A6', TARGET_TYPE_ENEMY_EFFECT, 'F325_class14_target_type@mom131:0x85C4C');
+});
+// Class 13's table word enters the same body as class 14's (F322, *Player target dispatch*).
+const F322_F323_class13_target_type = portRoutine('F322_F323_class13_target_type', (g) => {
+  put(g.DGROUP, 'g_C8A6', TARGET_TYPE_ENEMY_EFFECT, 'F322_F323_class13_target_type@mom131:0x85C4C');
+});
+const A32_class16_target_type = portRoutine('A32_class16_target_type', (g) => {
+  put(g.DGROUP, 'g_C8A6', TARGET_TYPE_ENEMY_NORMAL, 'A32_class16_target_type@mom131:0x85C55');
+});
+// The class-5 body (131:0x85C8E): independent tests on the record, each storing a type; a record
+// none of them tests leaves `g_C8A6` as it was (F471, *The class-5 body*), which the port does not
+// state, so only the tested records are ported.
+const F471_screen_class_bodies = portRoutine('F471_screen_class_bodies', (g, spell_idx) => {
+  if (spell_idx !== SPELL_WARP_CREATURE) {                       // 131:0x85CBA
+    portNotPorted(`the target screen's class-5 body for record ${spell_idx} (131:0x85C8E..0x85D0C)`);
+  }
+  // Records 125, 137 and 195 fail their tests (131:0x85C8E, 0x85C99, 0x85C9F).
+  put(g.DGROUP, 'g_C8A6', TARGET_TYPE_ENEMY_EFFECT, 'F471_screen_class_bodies@mom131:0x85CC9');
+  // Records 1, 11, 105, 82, 205 and 47 fail theirs (131:0x85CCF..0x85D01).
 });
 
 // --- Combat_Spell_Target_Screen(spell_idx, selected, screen_player) ---
@@ -843,6 +889,12 @@ const Combat_Spell_Target_Screen = portRoutine('Combat_Spell_Target_Screen',
       F272_3_supplied_class1_producer(g);
     } else if (type === SPELL_CLASS_MENTAL_CURSE) {              // table slot 14 -> 0x85C4C
       F325_class14_target_type(g);
+    } else if (type === SPELL_CLASS_SPECIAL_CURSE) {             // table slot 13 -> 0x85C4C
+      F322_F323_class13_target_type(g);
+    } else if (type === SPELL_CLASS_MUNDANE_CURSE) {             // table slot 16 -> 0x85C55
+      A32_class16_target_type(g);
+    } else if (type === SPELL_CLASS_UNKNOWN_05) {                // table slot 5 -> 0x85C8E
+      F471_screen_class_bodies(g, spell_idx);
     } else {
       portNotPorted(`the target screen's class ${type} body (131:0x85C47)`);
     }
@@ -864,7 +916,8 @@ const Combat_Spell_Target_Screen = portRoutine('Combat_Spell_Target_Screen',
       if ([0x49, 0x40, 0x7A, 0x05, 0x51].includes(spell_idx)) {  // 131:0x85F50..0x860DD
         portNotPorted(`the target screen's spell ${spell_idx} probe body (131:0x85F55..0x86127)`);
       }
-      if (type === 0x0D || type === 0x10 || type === 0x0E) {     // 131:0x86128..0x86162
+      if (type === SPELL_CLASS_SPECIAL_CURSE || type === SPELL_CLASS_MUNDANE_CURSE
+          || type === SPELL_CLASS_MENTAL_CURSE) {                // 131:0x86128..0x86162
         if (spell_idx === 0x05) portNotPorted('the target screen\'s spell 5 body (131:0x8616C)');
         // 131:0x861DE..0x8620C: the word is sign-extended (CWD) against the record's two words.
         const effects = bu.Combat_Effects;
@@ -971,12 +1024,169 @@ const F250_MT_fragment_notation = portRoutine('F250_MT_fragment_notation',
     return true;                                                 // 131:0x82619 -> 0x8262A
   });
 
+// --- FUN_0380_0020(spell_idx) -- combat.c, section F470 ---
+// The per-record resistance modifier at 131:0x84DF8, which A32's section declares as
+// `Spell_Resistance_Modifier`. Twenty independent tests, each storing its record's value; any
+// other record returns 0. The MoM 1.31 values.
+const DOS_SPELL_ADJUSTMENTS_131 = Object.freeze([
+  [SPELL_SHATTER, 0],          // 131:0x84E00, 0x84E05
+  [SPELL_WARP_CREATURE, -1],   // 131:0x84E07, 0x84E0C
+  [SPELL_WEAKNESS, -2],        // 131:0x84E0F, 0x84E15
+  [SPELL_BLACK_SLEEP, -2],     // 131:0x84E18, 0x84E1E
+  [0xAC, -1],                  // 131:0x84E21, 0x84E27 Possession
+  [0xBB, -1],                  // 131:0x84E2A, 0x84E30 Black Wind
+  [0xA8, 1],                   // 131:0x84E33, Terror
+  [0xB6, 1],                   // 131:0x84E3C, Wrack
+  [0xC0, -5],                  // 131:0x84E45, Word of Death
+  [0xC2, -2],                  // 131:0x84E4E, Death Spell
+  [0xC7, 0],                   // 131:0x84E57, Death Wish
+  [0x86, -4],                  // 131:0x84E5F, Dispel Evil
+  [0x96, -2],                  // 131:0x84E68, Holy Word
+  [0x16, 0],                   // 131:0x84E71, Petrify
+  [SPELL_VERTIGO, 0],          // 131:0x84E78
+  [0x40, -3],                  // 131:0x84E7F, Banish
+  [0x2E, -4],                  // 131:0x84E87, Confusion
+  [0x44, -5],                  // 131:0x84E8F, Stasis
+  [0x49, -2],                  // 131:0x84E97, Creature Binding
+  [0x4B, -3],                  // 131:0x84E9F, Great Unsummoning
+]);
+const FUN_0380_0020 = portRoutine('FUN_0380_0020', (g, spell_idx) => {
+  dosAssertBuild(g, 'FUN_0380_0020');
+  let adjustment = 0;                                            // 131:0x84DFE
+  for (const [record, value] of DOS_SPELL_ADJUSTMENTS_131) {
+    if (spell_idx === record) adjustment = value;
+  }
+  return adjustment;                                             // 131:0x84EA7
+});
+
+// --- The class-13/16 island -- combat.c, sections A32, F322, F323 and F324 ---
+// The resolver's shared island for classes 13 and 16 (both table words 0x1F26 -> 131:0x82256;
+// F322, *Resolver join*). `A32_apply_class_16_effect` is its prefix, resistance check and store;
+// on a failed check it runs the three calls at 131:0x8243F..0x82449 and exits (0x822AF), storing
+// nothing. Returns whether the effect was stored.
+const A32_apply_class_16_effect = portRoutine('A32_apply_class_16_effect',
+  (g, spell_idx, target_idx, resistance_modifier, label) => {
+    const target = g.BATTLE_UNIT[target_idx];
+    Spell_Resolve_Prefix(g, spell_idx);                          // 131:0x82256..0x8226E
+    const realm = dosSpellField(g, spell_idx, 'magic_realm');    // 131:0x8226E..0x8227F
+    const margin = Combat_Resistance_Check(g, target, resistance_modifier, realm,
+      dosCurseRoll(target, realm, label));                       // 131:0x82280..0x822A6
+    if (!(margin > 0)) {                                         // 131:0x822A9..0x822AD
+      dosOpaqueCall('131:0x8243F..0x82449');                     // 00E0:001A, 0318:0020, 0008:0503
+      return false;
+    }
+    put(target, 'Combat_Effects', target.Combat_Effects | dosSpellField(g, spell_idx, 'effect_lo'),
+      'A32_apply_class_16_effect@mom131:0x822E5');               // 131:0x822B2..0x822E5
+    return true;
+  });
+
+// The common tail after a class-13/16 store (131:0x82384..0x8244E): the three calls, then the
+// rebuild with byte +0x07 kept around it.
+const F322_F323_after_successful_class13_common_tail = portRoutine(
+  'F322_F323_after_successful_class13_common_tail', (g, target_idx) => {
+    const S = 'F322_F323_after_successful_class13_common_tail@mom131:';
+    const bu = g.BATTLE_UNIT[target_idx];
+    dosOpaqueCall('131:0x82384..0x8238E');                       // 00E0:001A, 0318:0020, 0008:0503
+    let saved_movement = dosBattleUnitMoves2(g, target_idx);     // 131:0x82393..0x8239A
+    const was_at_full_movement = bu.movement_points === saved_movement; // 131:0x8239D..0x823BE
+    if (!was_at_full_movement) saved_movement = bu.movement_points; // 131:0x823C0..0x823D2
+    BU_Construct(g, bu);                                         // 131:0x823E7
+    BU_Apply_Battlefield_Effects(g, bu);                         // 131:0x82400
+    if (was_at_full_movement) {                                  // 131:0x82407..0x8240B
+      put(bu, 'movement_points', dosBattleUnitMoves2(g, target_idx), S + '0x82423');
+    } else {
+      put(bu, 'movement_points', saved_movement, S + '0x82439');
+    }
+  });
+
+// Black Sleep's stores before the common tail. The reconstruction names word +0x54 `status`; the
+// record layout (F398) names it `action`, and `status` is byte +0x34 (F323.evidence.md, *Result*,
+// gives the raw offsets).
+const F323_after_successful_black_sleep_store = portRoutine(
+  'F323_after_successful_black_sleep_store', (g, target_idx) => {
+    const S = 'F323_after_successful_black_sleep_store@mom131:';
+    const bu = g.BATTLE_UNIT[target_idx];
+    put(bu, 'action', 4, S + '0x8236C');                         // 131:0x8235F..0x8236C
+    put(bu, 'movement_points', 0, S + '0x8237F');                // 131:0x82372..0x8237F
+    F322_F323_after_successful_class13_common_tail(g, target_idx); // 131:0x82384..0x8244E
+  });
+
+// --- The class-5 case for Warp Creature -- combat.c, sections F250.3 (warp) and F471 ---
+// `F250_W_class5_fragment_notation` is the resolver's class-5 case (131:0x82B84) as far as record
+// 89 runs it: the prefix, the resistance check, the writer when the check's margin is above 0, and
+// the rebuild with byte +0x07 kept around it, which runs either way (F471, *The resolver's class-5
+// case*). `draw` is the writer's die (`F250_W_writer_notation`). Returns whether the writer stored.
+const F250_W_class5_fragment_notation = portRoutine('F250_W_class5_fragment_notation',
+  (g, spell_idx, target_idx, resistance_modifier, draw, label) => {
+    const S = 'F250_W_class5_fragment_notation@mom131:';
+    const bu = g.BATTLE_UNIT[target_idx];
+    if (spell_idx === 0x03 || spell_idx === 0x89 || spell_idx === 0xC3) { // 131:0x82B84..0x82B8F
+      portNotPorted(`the resolver's class-5 case for record ${spell_idx} (131:0x82BAD)`);
+    }
+    Spell_Resolve_Prefix(g, spell_idx);                          // 131:0x82B95..0x82BAA
+    if (spell_idx !== SPELL_WARP_CREATURE) {                     // 131:0x82BC0..0x82D5E
+      portNotPorted(`the resolver's class-5 case for record ${spell_idx} (131:0x82BC0..0x82EFD)`);
+    }
+    const realm = dosSpellField(g, spell_idx, 'magic_realm');    // 131:0x82D61..0x82D72
+    const margin = Combat_Resistance_Check(g, bu, resistance_modifier, realm,
+      dosCurseRoll(bu, realm, label));                           // 131:0x82D73..0x82D99
+    let stored = false;
+    if (margin > 0) {                                            // 131:0x82D9C..0x82DA0
+      stored = F250_W_writer_notation(g, target_idx, draw);      // 131:0x82DA2..0x82DA8
+    }
+    let moves = dosBattleUnitMoves2(g, target_idx);              // 131:0x82DA9..0x82DB0
+    let full = 0;                                                // 131:0x82DB3
+    if (bu.movement_points === moves) {                          // 131:0x82DB8..0x82DCD
+      full = 1;                                                  // 131:0x82DCF
+    } else {
+      moves = bu.movement_points;                                // 131:0x82DD6..0x82DE8
+    }
+    BU_Construct(g, bu);                                         // 131:0x82DFD
+    BU_Apply_Battlefield_Effects(g, bu);                         // 131:0x82E16
+    if (full === 1) {                                            // 131:0x82E1D..0x82E21
+      put(bu, 'movement_points', dosBattleUnitMoves2(g, target_idx), S + '0x82E39');
+    } else {
+      put(bu, 'movement_points', moves, S + '0x82E4F');
+    }
+    // Records 205, 47, 105, 1, 11, 82, 137 and 195 fail their tests (131:0x82E53..0x82EEA), and
+    // the case ends at the resolver's exit (131:0x82EFD).
+    return stored;
+  });
+
+// --- F250_W_writer_notation(target_idx) -- combat.c, section F250.3 (warp) ---
+// The Warp writer 0428:002A (131:0xAE020). 1.31 draws `Random(3)` (00B0:00D8 at 131:0xAE032)
+// until it draws an outcome whose bit the unit does not carry, and stores that bit. The draw is
+// the random-outcome Ruling's (CLAUDE.md, *Rulings*): `draw` is the outcome the request's control
+// states, 1 Warped Attack, 2 Warped Defense, 3 Warped Resistance, assumed drawn. An outcome whose
+// bit the unit already carries is one the loop can never store; the engine's own reroll refuses
+// it, and so does the port, storing nothing. Returns whether the writer stored.
+const F250_W_writer_notation = portRoutine('F250_W_writer_notation', (g, target_idx, draw) => {
+  dosAssertBuild(g, 'F250_W_writer_notation');
+  const S = 'F250_W_writer_notation@mom131:';
+  const bu = g.BATTLE_UNIT[target_idx];
+  const outcomes = {
+    1: [BUE_WARPED_ATTACK, '0xAE08E'],                           // 131:0xAE03C..0xAE064
+    2: [BUE_WARPED_DEFENSE, '0xAE0D2'],                          // 131:0xAE041..0xAE0A8
+    3: [BUE_WARPED_RESIST, '0xAE115'],                           // 131:0xAE046..0xAE0EB
+  };
+  if (!(draw in outcomes)) {
+    throw new Error(`F250_W_writer_notation: the stated draw ${draw} is not a face of Random(3).`);
+  }
+  const [bit, site] = outcomes[draw];
+  if (bu.Combat_Effects & bit) return false;                     // 131:0xAE066, 0xAE0AA, 0xAE0ED
+  put(bu, 'Combat_Effects', bu.Combat_Effects | bit, S + site);
+  return true;                                                   // 131:0xAE11B..0xAE125
+});
+
 // --- Spell_Resolve(spell_idx, target_idx, arg_0A, ...) -- combat.c, section F313.D ---
-// The resolver 0378:0048 (131:0x81DBE): its prologue, class dispatch, class-1 island for Haste
-// and cast exit. `arg_0A` is the caster (`DOS_CASTER_WIZARD_BASE` plus a player); the other
-// arguments feed only the prefix's opaque animation and are not taken. Returns whether the
-// effect was stored.
-const Spell_Resolve = portRoutine('Spell_Resolve', (g, spell_idx, target_idx, arg_0A) => {
+// The resolver 0378:0048 (131:0x81DBE): its prologue, class dispatch, the class-1 island for
+// Haste, the class-13/16 island, the class-14 island, the class-5 case for Warp Creature and the
+// cast exit. `arg_0A` is the caster (`DOS_CASTER_WIZARD_BASE` plus a player); the other arguments
+// feed only the prefix's opaque animation and are not taken. `draw` is the Warp writer's die,
+// which the random-outcome Ruling states (`F250_W_writer_notation`), and `label` names the request
+// in a reason. Returns whether the effect was stored.
+const Spell_Resolve = portRoutine('Spell_Resolve', (g, spell_idx, target_idx, arg_0A, draw,
+  label) => {
   dosAssertBuild(g, 'Spell_Resolve');
   const S = 'Spell_Resolve@mom131:';
   if (arg_0A < DOS_CASTER_WIZARD_BASE) {                         // 131:0x81DCC..0x81DD0
@@ -986,10 +1196,9 @@ const Spell_Resolve = portRoutine('Spell_Resolve', (g, spell_idx, target_idx, ar
   // 131:0x81DF0..0x81E4A: the merged enchantment words [bp-0xC]/[bp-0xE], which 1.31 builds over
   // the battle record indexed by [bp-4] before writing [bp-4] (F313.D). Only the class-14
   // Chaos/Death guard reads them, and the port halts there.
-  // 131:0x81E4D..0x81E54: [bp-0xA] = Spell_Resistance_Modifier(spell_idx) (0380:0020,
-  // 131:0x84DF8), which is not reconstructed. No ported class reads [bp-0xA]; the class-13/16
-  // resistance check that does (131:0x82299) is not ported.
-  // 131:0x81E57..0x81E5B: a wizard's cast (arg_0A >= 0x13) skips the hero-item spell-save loop.
+  const local_0A = FUN_0380_0020(g, spell_idx);                  // 131:0x81E4D..0x81E54
+  // 131:0x81E57..0x81E5B: a wizard's cast (arg_0A >= 0x13) skips the hero-item spell-save loop
+  // (131:0x81E7C..0x81F2B), the one site that lowers [bp-0xA] before the dispatch (0x81F1F).
   const type = dosSpellField(g, spell_idx, 'type');              // 131:0x81F4C..0x81F5D
   const bu = g.BATTLE_UNIT[target_idx];
   let stored = false;
@@ -1018,6 +1227,21 @@ const Spell_Resolve = portRoutine('Spell_Resolve', (g, spell_idx, target_idx, ar
     stored = true;
   } else if (type === SPELL_CLASS_MENTAL_CURSE) {                // table slot 14 -> 0x82451
     stored = F250_MT_fragment_notation(g, spell_idx, target_idx);
+  } else if (type === SPELL_CLASS_SPECIAL_CURSE
+      || type === SPELL_CLASS_MUNDANE_CURSE) {                   // table slots 13, 16 -> 0x82256
+    stored = A32_apply_class_16_effect(g, spell_idx, target_idx, local_0A, label);
+    if (stored) {
+      if (spell_idx === 0xAC || spell_idx === 0x49) {            // 131:0x822E9..0x822F2
+        portNotPorted('the class-13/16 controller block (131:0x822F4..0x82353)');
+      }
+      if (spell_idx === SPELL_BLACK_SLEEP) {                     // 131:0x82359..0x8235D
+        F323_after_successful_black_sleep_store(g, target_idx);
+      } else {
+        F322_F323_after_successful_class13_common_tail(g, target_idx);
+      }
+    }
+  } else if (type === SPELL_CLASS_UNKNOWN_05) {                  // table slot 5 -> 0x82B84
+    stored = F250_W_class5_fragment_notation(g, spell_idx, target_idx, local_0A, draw, label);
   } else {
     portNotPorted(`the resolver's class ${type} island (131:0x81F6A)`);
   }

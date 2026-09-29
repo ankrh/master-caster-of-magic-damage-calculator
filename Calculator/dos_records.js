@@ -606,15 +606,39 @@ const DOS_BATTLE_UNIT_SLOTS = 36;
 //   - 67, Mind Storm: F250.3.mind-truesight.evidence.md, *Packet* (the MoM 1.31 record's bytes).
 //   - 70, Haste: F313.D.evidence.md, *Result* (the record and its effect words, which the Haste
 //     path does not read) and `combat.c` section F313.D (`SPELLDAT_CLASS_UNKNOWN_01`, its class).
+//   - 162, Weakness: F322.evidence.md, *Named record and live-table binding*.
+//   - 165, Black Sleep: F323.evidence.md (class, realm and mask table).
+//   - 53, Vertigo: F324.evidence.md (the record at 0x998).
+//   - 88, Shatter: A32.evidence.md, *Data binding*.
+//   - 89, Warp Creature: F250.3.warp.evidence.md, *Named routing and scope* (class 5, realm byte
+//     2). No ported path reads its effect words.
+const SPELL_VERTIGO = 0x35;
 const SPELL_MIND_STORM = 0x43;
 const SPELL_HASTE_131 = 0x46;
+const SPELL_SHATTER = 0x58;
+const SPELL_WARP_CREATURE = 0x59;
+const SPELL_WEAKNESS = 0xA2;
+const SPELL_BLACK_SLEEP = 0xA5;
 const SPELL_CLASS_UNIT_ENCHANTMENT = 0x01;
+const SPELL_CLASS_UNKNOWN_05 = 0x05;
+const SPELL_CLASS_SPECIAL_CURSE = 0x0D;
 const SPELL_CLASS_MENTAL_CURSE = 0x0E;
+const SPELL_CLASS_MUNDANE_CURSE = 0x10;
 const DOS_SPELL_DATA_131 = Object.freeze({
+  [SPELL_VERTIGO]: Object.freeze({ name: 'Vertigo', type: SPELL_CLASS_SPECIAL_CURSE,
+    magic_realm: sbr_Sorcery, effect_lo: 0x0001, effect_hi: 0x0000 }),
   [SPELL_MIND_STORM]: Object.freeze({ name: 'Mind Storm', type: SPELL_CLASS_MENTAL_CURSE,
     magic_realm: sbr_Sorcery, effect_lo: 0x0008, effect_hi: 0x0000 }),
   [SPELL_HASTE_131]: Object.freeze({ name: 'Haste', type: SPELL_CLASS_UNIT_ENCHANTMENT,
     magic_realm: null, effect_lo: 0x0800, effect_hi: 0x0000 }),
+  [SPELL_SHATTER]: Object.freeze({ name: 'Shatter', type: SPELL_CLASS_MUNDANE_CURSE,
+    magic_realm: sbr_Chaos, effect_lo: 0x0010, effect_hi: 0x0000 }),
+  [SPELL_WARP_CREATURE]: Object.freeze({ name: 'Warp Creature', type: SPELL_CLASS_UNKNOWN_05,
+    magic_realm: sbr_Chaos, effect_lo: null, effect_hi: null }),
+  [SPELL_WEAKNESS]: Object.freeze({ name: 'Weakness', type: SPELL_CLASS_SPECIAL_CURSE,
+    magic_realm: sbr_Death, effect_lo: 0x0020, effect_hi: 0x0000 }),
+  [SPELL_BLACK_SLEEP]: Object.freeze({ name: 'Black Sleep', type: SPELL_CLASS_SPECIAL_CURSE,
+    magic_realm: sbr_Death, effect_lo: 0x0040, effect_hi: 0x0000 }),
 });
 
 // One byte of a stated record, as the engine reads it through `_SPELL_DATA[spell_idx]`.

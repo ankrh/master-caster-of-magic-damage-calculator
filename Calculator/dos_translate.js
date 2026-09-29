@@ -94,14 +94,6 @@ const DOS_REQUEST_BLOCKED_131 = Object.freeze({
   unitEnchantment: 'a unit enchantment request: an overland cast goes through the target screen '
     + 'G3, and whether its SPELLDAT record admits one is settled with it (TASKS F404, F405)',
   combatEnchantment: 'a combat enchantment request: its store is G2 (TASKS F402, F403)',
-  // The class-13/16 resolver rolls resistance against `Spell_Resistance_Modifier` (131:0x84DF8,
-  // read at 0x82299), which is not reconstructed.
-  curse: 'a combat curse request: its resistance check reads Spell_Resistance_Modifier '
-    + '(131:0x84DF8), which is not reconstructed (TASKS F470, F407)',
-  // Warp Creature is a class-5 spell: its target type (131:0x85C8E) is not reconstructed either.
-  warp: 'a Warp Creature outcome: its resistance check reads Spell_Resistance_Modifier '
-    + '(131:0x84DF8) and its target type is set by the class-5 body 131:0x85C8E, neither of which '
-    + 'is reconstructed (TASKS F470, F471, F407)',
   chaosChannels: 'a Chaos Channels outcome (TASKS F405)',
   berserk: 'a Berserk request: its 1.31 store is settled in TASKS F405',
 });
@@ -220,9 +212,18 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     // Marked requests the port executes, by card control: the SPELLDAT record cast (dos_records.js)
     // and whether the spell addresses its caster's own side (a beneficial spell) or the enemy's
     // (a curse; CLAUDE.md, *Rulings*: the target screen).
+    // A Warp Creature outcome also states the writer's `Random(3)` face it assumes drawn
+    // (CLAUDE.md, *Rulings*: a spell whose effect is drawn at random; `F250_W_writer_notation`).
     requests: Object.freeze({
       haste: Object.freeze({ spell: SPELL_HASTE_131, beneficial: true }),
       mindStorm: Object.freeze({ spell: SPELL_MIND_STORM, beneficial: false }),
+      weakness: Object.freeze({ spell: SPELL_WEAKNESS, beneficial: false }),
+      blackSleep: Object.freeze({ spell: SPELL_BLACK_SLEEP, beneficial: false }),
+      vertigo: Object.freeze({ spell: SPELL_VERTIGO, beneficial: false }),
+      shatter: Object.freeze({ spell: SPELL_SHATTER, beneficial: false }),
+      warpAttack: Object.freeze({ spell: SPELL_WARP_CREATURE, beneficial: false, draw: 1 }),
+      warpDefense: Object.freeze({ spell: SPELL_WARP_CREATURE, beneficial: false, draw: 2 }),
+      warpResist: Object.freeze({ spell: SPELL_WARP_CREATURE, beneficial: false, draw: 3 }),
     }),
     // Marked requests, by card control: why each is not executed yet.
     requestBlocked: Object.freeze({
@@ -231,13 +232,6 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       blackPrayer: DOS_REQUEST_BLOCKED_131.combatEnchantment,
       metalFires: DOS_REQUEST_BLOCKED_131.combatEnchantment,
       blur: DOS_REQUEST_BLOCKED_131.combatEnchantment,
-      weakness: DOS_REQUEST_BLOCKED_131.curse,
-      blackSleep: DOS_REQUEST_BLOCKED_131.curse,
-      vertigo: DOS_REQUEST_BLOCKED_131.curse,
-      shatter: DOS_REQUEST_BLOCKED_131.curse,
-      warpAttack: DOS_REQUEST_BLOCKED_131.warp,
-      warpDefense: DOS_REQUEST_BLOCKED_131.warp,
-      warpResist: DOS_REQUEST_BLOCKED_131.warp,
       ccDefense: DOS_REQUEST_BLOCKED_131.chaosChannels,
       ccFireBreath: DOS_REQUEST_BLOCKED_131.chaosChannels,
       ccFlight: DOS_REQUEST_BLOCKED_131.chaosChannels,
@@ -584,7 +578,8 @@ function dosTranslateCard(state, table, version, side) {
   };
 }
 
-// The click's requests, in the request list's order: `{ key, side, spell, beneficial }`.
+// The click's requests, in the request list's order: `{ key, side, label, spell, beneficial }`,
+// and `draw` for a Warp Creature outcome.
 function dosOrderedRequests(version, table, cards) {
   const order = DOS_REQUEST_ORDER[version];
   const listed = [...order.immunities, ...order.buffs, ...order.debuffs];
@@ -600,7 +595,9 @@ function dosOrderedRequests(version, table, cards) {
   for (const key of listed) {
     for (const side of ['a', 'b']) {
       const control = cards[side].requests.find(marked => marked.key === key);
-      if (control) requests.push({ key, side, ...table.requests[control.uiKey] });
+      if (control) {
+        requests.push({ key, side, label: control.label, ...table.requests[control.uiKey] });
+      }
     }
   }
   return requests;

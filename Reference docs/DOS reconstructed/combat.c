@@ -1777,7 +1777,12 @@ static int16_t A32_ai_shatter_candidate(int16_t spell_idx, int16_t battle_unit_i
 }
 
 /* Combat_Spell_Target_Screen class dispatch is 131:0x85C29..0x85C4C 160:= com1:=;
-   class-16 blocks are 131:0x85C55..0x85C5E, 160:0x85C50..0x85C70, com1:=. */
+   the class-16 body (ledger row "human class-16 target type") stores type 11. */
+static int16_t A32_class16_target_type(void)
+{
+    return COMBAT_TARGET_ENEMY_NORMAL;             /* 131:0x85C55..0x85C5E 160:0x85C50..0x85C70 com1:= */
+}
+
 /* Shatter-only projection under its dispatched type 11, not a generic target
  * predicate for arbitrary target_type. P1.3's address entries below own the full
  * controller splice, including CP's signed JL at 0x85F36 and earlier AL exit. */
@@ -10404,7 +10409,10 @@ extern struct s_SPELL_DATA far *spell_data_table; /* DS:0x912C, stride 0x24 (pac
 #define UNKNOWN_0370_002A_ARG2       0x05   /* 0x82C9E mov ax, 5 */
 #define UNKNOWN_0370_002A_ARG3       0x00   /* 0x82C9B xor ax, ax */
 
-/* Target screen 0x85BF7, class dispatch (context 0x85C29..0x85C47), cases 0 and 5. */
+/* Target screen 0x85BF7, class dispatch (context 0x85C29..0x85C47), cases 0 and 5. The
+ * function name is notation, naming the fragment; the screen is one routine. */
+static void F471_screen_class_bodies(int16_t spell_idx)
+{
     switch (spell_data_table[spell_idx].class_id /* +0x15 */) {    /* context: 131:0x85C29 */
     /* other slots: read-only context; slots 2,3,6-11,17,19-21 store nothing */
 
@@ -10452,6 +10460,7 @@ extern struct s_SPELL_DATA far *spell_data_table; /* DS:0x912C, stride 0x24 (pac
             g_C8A6 = G_C8A6_UNKNOWN_14;                            /* 131:0x85D06 */
         break;                                                     /* 131:0x85D0C (jmp 0x85D0E) */
     }
+}
 
 /* Target screen 0x85BF7, validity region: statements outside the F250.4/P1.3 splice. */
     /* ... [0x85E82,0x85F0F): set S ... */

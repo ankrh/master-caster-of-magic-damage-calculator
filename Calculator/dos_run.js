@@ -35,6 +35,10 @@ function dosRunClick(translation, options = {}) {
       + 'action, so no click is made'] };
   }
   const requests = dosRunRequests(g, translation.requests, click);
+  if (requests.unsupported.length) {
+    portTraceBegin(false);
+    return { g, click, log: [], traced: false, unsupported: requests.unsupported };
+  }
   // Damage Taken is the damage the unit has at the click: it entered the combat undamaged and
   // received the card's damage during the combat, after the combat-start passes and before the
   // click (CLAUDE.md, *Rulings*). It is applied as regular damage through the engine's own
@@ -128,7 +132,8 @@ function dosRunClick(translation, options = {}) {
   if (clickable && !unsupported.length) attack = clickOn();
   const log = portTraceLog();
   portTraceBegin(false);
-  return { g, click, squares, attack, requests, log, traced: !!options.trace, unsupported };
+  return { g, click, squares, attack, requests: requests.outcomes, log, traced: !!options.trace,
+    unsupported };
 }
 
 // --- The requests: each marked cast through the engine's target screen and resolver ---
@@ -138,17 +143,32 @@ function dosRunClick(translation, options = {}) {
 // side for a curse, and the target screen is read with the caster's side as its player (CLAUDE.md,
 // *Rulings*: the target screen). A wizard casts: the resolver's caster argument is 0x14 plus its
 // player (131:0x81DCC). A request the screen refuses writes nothing, and its outcome names the
-// site that left the screen's validity clear; one the resolver refuses stores nothing.
+// site that left the screen's validity clear; one the resolver refuses stores nothing. A request
+// whose outcome no Ruling settles (`DosUnsettledRequest`, `dos_combat.js`) ends the requests:
+// `{ outcomes, unsupported }` names it, and the click is not made.
 function dosRunRequests(g, requests, click) {
-  return requests.map(request => {
+  const outcomes = [];
+  for (const request of requests) {
     const target = click.units[request.side];
     const other = click.units[request.side === 'a' ? 'b' : 'a'];
     const caster = g.BATTLE_UNIT[request.beneficial ? target : other].controller_idx;
     const screen = Combat_Spell_Target_Screen(g, request.spell, target, caster);
-    if (screen.refused) return { ...request, caster, refused: screen.refused };
-    const stored = Spell_Resolve(g, request.spell, screen.target, DOS_CASTER_WIZARD_BASE + caster);
-    return { ...request, caster, stored };
-  });
+    if (screen.refused) {
+      outcomes.push({ ...request, caster, refused: screen.refused });
+      continue;
+    }
+    const label = `${request.side === 'a' ? 'Attacker' : 'Defender'}: ${request.label}`;
+    let stored;
+    try {
+      stored = Spell_Resolve(g, request.spell, screen.target, DOS_CASTER_WIZARD_BASE + caster,
+        request.draw, label);
+    } catch (e) {
+      if (e instanceof DosUnsettledRequest) return { outcomes, unsupported: [e.message] };
+      throw e;
+    }
+    outcomes.push({ ...request, caster, stored });
+  }
+  return { outcomes, unsupported: [] };
 }
 
 // `Image_Effect` 5 keeps a unit's index off its grid square (`0x6D3EE`, 131:0x6D61B; F442).

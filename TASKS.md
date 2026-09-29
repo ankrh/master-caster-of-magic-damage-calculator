@@ -18,7 +18,7 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F407** | 1.31 combat curses and Warp Creature through the human player's target screen; Haste and Mind Storm are ported. Category: faithfulness. |
+| 1 | **F407** | 1.31: the curse Ruling's open case (a user decision) and the class-1/15 store (after F405); Haste, Mind Storm, the class-13/16 curses and Warp Creature are ported. Category: faithfulness. |
 | 2 | **F402** | G2: the 1.31 combat-enchantment store and the rebuild it triggers. Method B. Category: binary reconstruction. |
 | 3 | **F403** | 1.31 combat enchantments as cast requests through the G2 store. Needs F402. Category: faithfulness. |
 | 4 | **F419** | 1.31 dice follow `Random(n)`'s 9-bit residue weighting. Postponed until after the 1.31 attack rows (F407, F403). Category: faithfulness. |
@@ -176,21 +176,11 @@ Approved 2026-09-26 by the user in conversation. Category: **faithfulness**.
 and the combat unit-enchantment writer, admitted through the human player's target screen
 (CLAUDE.md ruling).
 
-What remains:
-- Weakness, Black Sleep, Vertigo and Shatter: the class-13/16 resolver's resistance roll adds
-  `[bp-0xA]` (pushed at `0x82281`), which the resolver sets from `0x84DF8` at `0x81E54` and
-  lowers at `0x81F1F`, in its loop `0x81E8E..0x81F2B`. In 1.31 `0x84DF8` returns Weakness −2,
-  Black Sleep −2, Vertigo 0, Shatter 0 and Warp Creature −1
-  ([F470](Reference%20docs/DOS%20reconstructed/F470.spell-adjustment.evidence.md)). Before
-  porting the roll, settle with the user how the curse Ruling reads when no roll can land and no
-  immunity is the cause (effective resistance plus the modifier at 10 or more).
-- Warp Creature's three outcomes. The screen's class-5 body stores target type `0x0A` for record
-  89 (`0x85CC9`), the class-13 curses' type; the validity region then runs, outside the ported
-  splice, only the `controller_idx` test (`0x85F0F`) and the type-`0x0B` test (`0x85F31`). The
-  resolver's class-5 case reaches the Warp writer through F250.3's slices alone, after
-  `0418:0043` (`0xAAE11`) and the roll `03D0:002A` (`0x98FCB`), which receives the battle unit by
-  value, `[bp-0xA]` and record byte `+0x17`
-  ([F471](Reference%20docs/DOS%20reconstructed/F471.warp-target-type.evidence.md)).
+What remains, and nothing else:
+- The curse Ruling's open case. A class-13/16 curse or Warp Creature whose resistance roll no die
+  can pass (effective resistance plus `FUN_0380_0020`'s modifier at 10 or more) and where no
+  immunity is the cause is unsupported (`dosCurseRoll`, `Calculator/dos_combat.js`) until the user
+  settles how the Ruling reads there; the two readings are in `PROPOSALS.md`.
 - The class-1/15 enchantment store (`0x82673..0x826B6`) and the screen's presence test
   (`0x86468`) wait for a request that reaches them: F405 settles which unit enchantments are
   combat casts.
