@@ -1562,7 +1562,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   chaosSurgeChaosChannelsBreathCoM: {
-    desc: 'Chaos Surge (CoM 1): Chaos Channels Fire Breath IS boosted (the constructor runs Chaos Surge after BU_Apply_Specials, unlike MoM). melee 1 -> 4, breath 4 -> 6',
+    desc: 'Chaos Surge (CoM 1): Chaos Channels Fire Breath IS boosted (the constructor runs Chaos Surge after BU_Apply_Specials). melee 1 -> 4, breath 4 -> 6. MoM 1.31 boosts a Chaos-Channelled unit too (chaosSurgeChaosChannelsBreathMoM, WIZARDS.EXE), so this outcome does not contrast with MoM.',
     version: V_COM,
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { ccFireBreath: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -1578,7 +1578,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   chaosSurgeChaosChannelsArmorCP: {
-    desc: 'Chaos Surge (CP 1.60): same ordering as 1.31 — realm test 160:0x8F138, realm writes inside the BU_Apply_Specials call at 160:0x8F2A2 — so melee 5 stays 5. The armor fix that separates CP from 1.31 touches Defense, not this gate.',
+    desc: 'Chaos Surge (CP 1.60) on a unit Chaos Channels\' demon-skin armor made Chaos: melee 5 stays 5 on the reading that the realm test at 160:0x8F138 runs before the realm writes inside the BU_Apply_Specials call at 160:0x8F2A2 and so sees a non-Chaos unit. The same reading at the same MoM 1.31 addresses is contradicted by WIZARDS.EXE, which lands the surge (chaosSurgeChaosChannelsArmorMoM, 7), so this expectation is unchecked against the CP executable. The armor fix that separates CP from 1.31 touches Defense, not this gate.',
     version: V_MOM_CP,
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10, abilities: { ccDefense: true } },
     b: { race: 'Barbarian', hp:10 },
@@ -1588,11 +1588,11 @@ definePresets({
       'every-feature-inert':
         'Inert by construction: the claim is that the surge cannot see the realm Chaos Channels grants, so neither the grant nor the surge alone can move the melee 5.',
       'combat.chaosSurge':
-        'Keep, and the absence is the rule under test: CP 1.60 keeps 1.31\'s ordering - realm test at 160:0x8F138, realm writes inside the BU_Apply_Specials call at 160:0x8F2A2 - and the CP armor fix touches Defense, not this gate. chaosSurgeChaosChannelsArmorCoM pins 8.000 on the same card in CoM 1. version-dead is literally true and uninformative here: this is the only mom_cp_1.60.00 preset that configures chaosSurge at all, so CP\'s positive melee bonus is unasserted.',
+        'Keep, and the absence is the rule under test as the expectation reads it: the realm test at 160:0x8F138 running before the realm writes inside the BU_Apply_Specials call at 160:0x8F2A2 (a reading WIZARDS.EXE contradicts at the same MoM 1.31 addresses; see the description), and the CP armor fix touches Defense, not this gate. chaosSurgeChaosChannelsArmorCoM pins 8.000 on the same card in CoM 1. version-dead is literally true and uninformative here: this is the only mom_cp_1.60.00 preset that configures chaosSurge at all, so CP\'s positive melee bonus is unasserted.',
     },
   },
   chaosSurgeChaosChannelsArmorCoM: {
-    desc: 'Chaos Surge (CoM 1): the same fixture is boosted, because CoM 1 calls BU_Apply_Specials at com1:0x8F0E8 before its Chaos Surge block at com1:0x8F110. melee 5 -> 8',
+    desc: 'Chaos Surge (CoM 1): the demon-skin armor card is boosted; CoM 1 calls BU_Apply_Specials at com1:0x8F0E8 before its Chaos Surge block at com1:0x8F110. melee 5 -> 8. MoM 1.31 boosts the same card too (chaosSurgeChaosChannelsArmorMoM, WIZARDS.EXE), so this outcome does not contrast with MoM 1.31.',
     version: V_COM,
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10, abilities: { ccDefense: true } },
     b: { race: 'Barbarian', hp:10 },
