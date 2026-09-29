@@ -22,7 +22,6 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 | 2 | **F476** | 1.31 ammunition stated on custom cards and the Haste repeat's slot-3 read, per the new Rulings; the port's "available shot" assumption goes. Category: faithfulness. |
 | 3 | **F493** | The 1.31 post-click record carries the engine's uncapped per-kind damage in every combat state. Category: faithfulness. |
 | 4 | **F494** | The 1.31 First Strike attacking-figure count follows the engine's per-kind floor without the front figure. Category: faithfulness. |
-| 5 | **F480** | Rebuild Swap on `collectCardState`/`writeCardStateToControls` instead of a hand-kept field list. Category: other. |
 | 6 | **F481** | Delete the legacy `cityWallBonus` path in `combat_effects.js`. Category: other. |
 | 7 | **F482** | State in code that the card-to-record path assumes card A is player 0. Category: other. |
 | 8 | **F483** | Re-read the CP 1.60 / CoM 1 fixture descriptions that contrast with 1.31 claims corrected in F410. Category: other. |
@@ -188,10 +187,6 @@ Approved 2026-09-29 by the user in conversation. Category: **faithfulness**. F42
 ## F494 — The 1.31 First Strike attacking-figure count follows the engine's per-kind floor without the front figure
 
 Approved 2026-09-29 by the user in conversation. Category: **faithfulness**. F437 (`ada970c`): 1.31's First Strike block counts dead figures as the sum over damage kinds of floor(pending damage of that kind / hits) (131:0x996D2..0x996FF), ignoring the front figure's existing damage; the calculator counts from the record with the pending damage applied. Port the engine's count and add a fixture where it differs (front-figure damage plus pending damage, or damage split across kinds), expectation from the attack instrument.
-
-## F480 — Rebuild Swap on `collectCardState`/`writeCardStateToControls` instead of a hand-kept field list
-
-Approved 2026-09-29 by the user in conversation, from the overnight and F437 closing blocks. Category: **other**. F447: the hand-kept list in `swapAttackerDefender` (`Calculator/ui_state.js`) had already missed three controls. Carry the roster selection, `unitBaseStats` and lock state across the rebuild (`writeCardStateToControls` resets `unitBaseStats[prefix]` and clamps special units). Keep INV-3.
 
 ## F481 — Delete the legacy `cityWallBonus` path in `combat_effects.js`
 
