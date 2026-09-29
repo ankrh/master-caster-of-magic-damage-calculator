@@ -180,11 +180,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   blackSleepIgnoresMissileImmunity: {
-    desc: 'Black Sleep vs Missile Immunity: the sleeping target\'s Missile Immunity still stops the shot — 4 figs missile rtb 2 deal 0 (WIZARDS.EXE, tools/mom131_attack_compare.js, and the port agrees). The earlier reading — Black Sleep\'s automatic damage bypassing the immunity for 8 — is contradicted by the executable.',
+    desc: 'Black Sleep vs Missile Immunity (MoM 1.31): Black Sleep\'s automatic damage bypasses the sleeping target\'s Missile Immunity, so 4 figs missile rtb 2 deal 8 (WIZARDS.EXE, tools/mom131_attack_compare.js). At distance 1 the click handler turns a shot at a Missile Immune defender into melee (Battle_Unit_Attack, 131:0x9AE7C..0x9AEC8), so the fixture stands two squares away.',
     a: { toHitMod: 70, race: 'Barbarian', figs:4, rtbType:'missile', rtb:2, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { blackSleep: true, missileImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
   },
 
   // --- Melee-exchange admission (the contrast to Black Sleep's refusal above) ---

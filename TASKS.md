@@ -21,6 +21,7 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 | 2 | **F476** | 1.31 ammunition stated on custom cards and the Haste repeat's slot-3 read, per the new Rulings; the port's "available shot" assumption goes. Category: faithfulness. |
 | 3 | **F493** | The 1.31 post-click record carries the engine's uncapped per-kind damage in every combat state. Category: faithfulness. |
 | 4 | **F494** | The 1.31 First Strike attacking-figure count follows the engine's per-kind floor without the front figure. Category: faithfulness. |
+| 5 | **F495** | Ranged fixtures at distance 1 move to distance 2 unless the ranged/melee switch is their claim. Category: other. |
 | 11 | **F486** | Method B on 1.31 `Calc_Unit_Level` (0x9761F), then port Heroism's overland call. Category: binary reconstruction. |
 | 12 | **F487** | Retire duplicated reconstructions and ledgers: F250.3's machine-notation Warp section, F413's copies of R6.2e/R6.2f ledgers. Category: documentation. |
 | 13 | **F488** | One name for 0x84DF8 and the other doubly named DOS globals. Category: documentation. |
@@ -178,6 +179,9 @@ Approved 2026-09-29 by the user in conversation. Category: **faithfulness**. F42
 
 Approved 2026-09-29 by the user in conversation. Category: **faithfulness**. F437 (`ada970c`): 1.31's First Strike block counts dead figures as the sum over damage kinds of floor(pending damage of that kind / hits) (131:0x996D2..0x996FF), ignoring the front figure's existing damage; the calculator counts from the record with the pending damage applied. Port the engine's count and add a fixture where it differs (front-figure damage plus pending damage, or damage split across kinds), expectation from the attack instrument.
 
+## F495 — Ranged fixtures at distance 1 move to distance 2 unless the ranged/melee switch is their claim
+
+Approved 2026-09-29 by the user in conversation. Category: **other**. At distance 1, 1.31's `Battle_Unit_Attack` makes the click ranged only when the attacker's ranged strength exceeds half its melee, it has a ranged attack, and the defender is not immune to that ranged class (Missile Immunity against missiles, Magic Immunity against magic); otherwise it melees (`Reference docs/DOS reconstructed/combat.c`, 131:0x9AE55..0x9AED6). F410's corrections to the Weapon-over-Missile-Immunity overwrite and to Black Sleep against Missile Immunity rested on distance-1 fixtures that melee'd, and were reversed on 2026-09-29 by restating them at distance 2. Review every fixture with `rangedDist: 1` on every version: move it to distance 2 unless the fixture exists to test the switch itself. Take each 1.31 expectation from the attack instrument. For the other versions, confirm that version's own distance-1 test before relying on it.
 
 ## F486 — Method B on 1.31 `Calc_Unit_Level` (0x9761F), then port Heroism's overland call
 
