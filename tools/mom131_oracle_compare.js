@@ -92,7 +92,7 @@ const DOS_SPECIAL = {
 // Requests: the SPELLDAT.LBX record cast (by its name there, 1.31's spelling), whether it
 // addresses the marked unit's own side or the enemy's, and the Random(3) face it is answered with
 // where the effect is drawn: Warp Creature's writer stores Warped Attack, Defense, Resistance on
-// 1, 2, 3 (`combat.c` F250_W_writer_notation, 131:0xAE03C..0xAE04B), and Chaos Channels takes
+// 1, 2, 3 (`combat.c` Warp_Creature_Writer, 131:0xAE03C..0xAE04B), and Chaos Channels takes
 // `Random(3) - 1` as Wings, Breath, Armor (`unitcalc.c`:133-136, Apply_Chaos_Channels).
 const OWN = 'own';
 const ENEMY = 'enemy';

@@ -1175,14 +1175,14 @@ const F323_after_successful_black_sleep_store = portRoutine(
     F322_F323_after_successful_class13_common_tail(g, target_idx); // 131:0x82384..0x8244E
   });
 
-// --- The class-5 case for Warp Creature -- combat.c, sections F250.3 (warp) and F471 ---
-// `F250_W_class5_fragment_notation` is the resolver's class-5 case (131:0x82B84) as far as record
+// --- F471_Resolve_Class5 -- combat.c, section F471 (the Warp Creature arm: F250.3 warp) ---
+// `F471_Resolve_Class5` is the resolver's class-5 case (131:0x82B84) as far as record
 // 89 runs it: the prefix, the resistance check, the writer when the check's margin is above 0, and
 // the rebuild with byte +0x07 kept around it, which runs either way (F471, *The resolver's class-5
-// case*). `draw` is the writer's die (`F250_W_writer_notation`). Returns whether the writer stored.
-const F250_W_class5_fragment_notation = portRoutine('F250_W_class5_fragment_notation',
+// case*). `draw` is the writer's die (`Warp_Creature_Writer`). Returns whether the writer stored.
+const F471_Resolve_Class5 = portRoutine('F471_Resolve_Class5',
   (g, spell_idx, target_idx, resistance_modifier, draw) => {
-    const S = 'F250_W_class5_fragment_notation@mom131:';
+    const S = 'F471_Resolve_Class5@mom131:';
     const bu = g.BATTLE_UNIT[target_idx];
     if (spell_idx === 0x03 || spell_idx === 0x89 || spell_idx === 0xC3) { // 131:0x82B84..0x82B8F
       portNotPorted(`the resolver's class-5 case for record ${spell_idx} (131:0x82BAD)`);
@@ -1196,7 +1196,7 @@ const F250_W_class5_fragment_notation = portRoutine('F250_W_class5_fragment_nota
       dosCurseRoll());                                           // 131:0x82D73..0x82D99
     let stored = false;
     if (margin > 0) {                                            // 131:0x82D9C..0x82DA0
-      stored = F250_W_writer_notation(g, target_idx, draw);      // 131:0x82DA2..0x82DA8
+      stored = Warp_Creature_Writer(g, target_idx, draw);        // 131:0x82DA2..0x82DA8
     }
     let moves = dosBattleUnitMoves2(g, target_idx);              // 131:0x82DA9..0x82DB0
     let full = 0;                                                // 131:0x82DB3
@@ -1217,16 +1217,16 @@ const F250_W_class5_fragment_notation = portRoutine('F250_W_class5_fragment_nota
     return stored;
   });
 
-// --- F250_W_writer_notation(target_idx) -- combat.c, section F250.3 (warp) ---
+// --- Warp_Creature_Writer(target_idx) -- combat.c, section F250.3 (warp) ---
 // The Warp writer 0428:002A (131:0xAE020). 1.31 draws `Random(3)` (00B0:00D8 at 131:0xAE032)
 // until it draws an outcome whose bit the unit does not carry, and stores that bit. The draw is
 // the random-outcome Ruling's (CLAUDE.md, *Rulings*): `draw` is the outcome the request's control
 // states, 1 Warped Attack, 2 Warped Defense, 3 Warped Resistance, assumed drawn. An outcome whose
 // bit the unit already carries is one the loop can never store; the engine's own reroll refuses
 // it, and so does the port, storing nothing. Returns whether the writer stored.
-const F250_W_writer_notation = portRoutine('F250_W_writer_notation', (g, target_idx, draw) => {
-  dosAssertBuild(g, 'F250_W_writer_notation');
-  const S = 'F250_W_writer_notation@mom131:';
+const Warp_Creature_Writer = portRoutine('Warp_Creature_Writer', (g, target_idx, draw) => {
+  dosAssertBuild(g, 'Warp_Creature_Writer');
+  const S = 'Warp_Creature_Writer@mom131:';
   const bu = g.BATTLE_UNIT[target_idx];
   const outcomes = {
     1: [BUE_WARPED_ATTACK, '0xAE08E'],                           // 131:0xAE03C..0xAE064
@@ -1234,7 +1234,7 @@ const F250_W_writer_notation = portRoutine('F250_W_writer_notation', (g, target_
     3: [BUE_WARPED_RESIST, '0xAE115'],                           // 131:0xAE046..0xAE0EB
   };
   if (!(draw in outcomes)) {
-    throw new Error(`F250_W_writer_notation: the stated draw ${draw} is not a face of Random(3).`);
+    throw new Error(`Warp_Creature_Writer: the stated draw ${draw} is not a face of Random(3).`);
   }
   const [bit, site] = outcomes[draw];
   if (bu.Combat_Effects & bit) return false;                     // 131:0xAE066, 0xAE0AA, 0xAE0ED
@@ -1249,7 +1249,7 @@ const F250_W_writer_notation = portRoutine('F250_W_writer_notation', (g, target_
 // (`DOS_CASTER_WIZARD_BASE` plus a player). The other arguments are not taken: they feed the
 // prefix's opaque animation or Counter Magic's store, which is not ported, and `arg_12` is
 // `DOS_RESOLVER_ARG_12`. `draw` is the Warp writer's die, which the random-outcome Ruling states
-// (`F250_W_writer_notation`). Returns whether the effect was stored.
+// (`Warp_Creature_Writer`). Returns whether the effect was stored.
 const Spell_Resolve = portRoutine('Spell_Resolve', (g, spell_idx, target_idx, arg_0A, draw) => {
   dosAssertBuild(g, 'Spell_Resolve');
   const S = 'Spell_Resolve@mom131:';
@@ -1310,7 +1310,7 @@ const Spell_Resolve = portRoutine('Spell_Resolve', (g, spell_idx, target_idx, ar
       }
     }
   } else if (type === SPELL_CLASS_UNKNOWN_05) {                  // table slot 5 -> 0x82B84
-    stored = F250_W_class5_fragment_notation(g, spell_idx, target_idx, local_0A, draw);
+    stored = F471_Resolve_Class5(g, spell_idx, target_idx, local_0A, draw);
   } else if (type === SPELL_CLASS_UNKNOWN_0A
       || type === SPELL_CLASS_UNKNOWN_15) {                      // table slots 10, 21 -> 0x8277B
     stored = F402_Resolve_Combat_Enchantment(g, spell_idx, arg_0A - DOS_CASTER_WIZARD_BASE);

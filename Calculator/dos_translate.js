@@ -212,7 +212,7 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     // combat cast is its record's (`dosRequestIsOverland`, `dos_run.js`).
     // A Warp Creature or Chaos Channels outcome also states the `Random(3)` face its writer draws,
     // assumed drawn (CLAUDE.md, *Rulings*: a spell whose effect is drawn at random;
-    // `F250_W_writer_notation`, `Apply_Chaos_Channels`).
+    // `Warp_Creature_Writer`, `Apply_Chaos_Channels`).
     requests: Object.freeze({
       haste: Object.freeze({ spell: SPELL_HASTE_131, beneficial: true }),
       mindStorm: Object.freeze({ spell: SPELL_MIND_STORM, beneficial: false }),
