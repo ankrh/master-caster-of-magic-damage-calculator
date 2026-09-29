@@ -6,11 +6,13 @@
 // `g_BD8C` is 0 (a convention, `Reference docs/DOS reconstructed/F444.player-zero.evidence.md`):
 // with card b's side the strategic defender that is F399's case A, two passes with the defender's non-input turn between them; with card a's side
 // the strategic defender, one pass, and the click is still card a's first action. The marked
-// requests run next (`dosRunRequests`), then each card's Damage Taken is applied to its unit,
-// and the records as they stand are the click's state. Which of the requests and the damage
-// comes first is a convention: both fall after the combat start and before the click (CLAUDE.md,
-// *Architecture* and *Rulings*), and taking the damage last leaves the unit with the card's damage
-// at the click.
+// overland requests run before the combat routine's entry (`dosRunOverlandRequests`), on the
+// persistent records the combat loads from. The combat requests run after the combat start
+// (`dosRunRequests`), then each card's Damage Taken is applied to its unit, and the records as
+// they stand are the click's state. Which of the combat requests and the damage comes first is a
+// convention: both fall after the combat start and before the click (CLAUDE.md, *Architecture*
+// and *Rulings*), and taking the damage last leaves the unit with the card's damage at the
+// click.
 //
 // The click is card a's unit clicking card b's square, through the click handler
 // (`Combat_Click_Grid_Square`, `dos_attack.js`), whose tests decide whether an attack is made and
@@ -25,6 +27,9 @@ function dosRunClick(translation, options = {}) {
   }
   const { g, args, click } = translation;
   portTraceBegin(!!options.trace);
+  const overland = dosRunOverlandRequests(g,
+    translation.requests.filter(request => dosRequestIsOverland(g, request.spell)),
+    translation.unitRecords);
   const start = ovl90_0x6B110(g, args.L, args.S, args.list, args.list.length,
     args.square.wx, args.square.wy, args.square.wp);
   if (start.ended !== -1) {
@@ -34,7 +39,8 @@ function dosRunClick(translation, options = {}) {
       + `(0x7B750, called at 131:0x6B3EE) ends the combat, won by ${winner} side, before the first `
       + 'action, so no click is made'] };
   }
-  const requests = dosRunRequests(g, translation.requests, click);
+  const requests = dosRunRequests(g,
+    translation.requests.filter(request => !dosRequestIsOverland(g, request.spell)), click);
   if (requests.unsupported.length) {
     portTraceBegin(false);
     return { g, click, log: [], traced: false, unsupported: requests.unsupported };
@@ -132,11 +138,37 @@ function dosRunClick(translation, options = {}) {
   if (clickable && !unsupported.length) attack = clickOn();
   const log = portTraceLog();
   portTraceBegin(false);
-  return { g, click, squares, attack, requests: requests.outcomes, log, traced: !!options.trace,
-    unsupported };
+  return { g, click, squares, attack, requests: [...overland, ...requests.outcomes], log,
+    traced: !!options.trace, unsupported };
 }
 
-// --- The requests: each marked cast through the engine's target screen and resolver ---
+// --- The overland requests: each marked cast through the overland target screen and writer ---
+//
+// A spell that can also be cast overland is an overland cast, stored on the persistent unit
+// record before the combat loads (CLAUDE.md, *Rulings*): a request is one when its record is in
+// the overland spellbook, eligibility 0..4 and not 5 (F405.spell-eligibility.evidence.md, *The
+// spellbook builder*). The caster is the target's own side for a beneficial spell and the other
+// side for a curse, and the screen's player is the caster's (`OverlandCast_B29D4`,
+// `dos_overland.js`). A refused request writes nothing, and its outcome names the refusing site.
+const DOS_ELIGIBILITY_NO_BOOK = 5;
+function dosRequestIsOverland(g, spell) {
+  const eligibility = dosSpellField(g, spell, 'eligibility');
+  return eligibility >= 0 && eligibility !== DOS_ELIGIBILITY_NO_BOOK;
+}
+
+function dosRunOverlandRequests(g, requests, unitRecords) {
+  const outcomes = [];
+  for (const request of requests) {
+    const target = unitRecords[request.side];
+    const other = unitRecords[request.side === 'a' ? 'b' : 'a'];
+    const caster = g._UNITS[request.beneficial ? target : other].owner_idx;
+    const result = OverlandCast_B29D4(g, request.spell, target, caster, request.draw);
+    outcomes.push({ ...request, caster, overland: true, ...result });
+  }
+  return outcomes;
+}
+
+// --- The combat requests: each marked cast through the engine's target screen and resolver ---
 //
 // A request is a cast by one side's wizard on one card's unit, in the request list's order
 // (`dos_translate.js`). The caster is the target's own side for a beneficial spell and the other

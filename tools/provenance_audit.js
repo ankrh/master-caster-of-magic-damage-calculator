@@ -61,6 +61,7 @@ const excludedJavaScript = new Map([
   ['Calculator/port_trace.js', 'engine port: the write recorder'],
   ['Calculator/dos_unitcalc.js', 'engine port: unitcalc.c routines, cited at their write sites'],
   ['Calculator/dos_combat.js', 'engine port: combat.c routines, cited at their write sites'],
+  ['Calculator/dos_overland.js', 'engine port: overland.c routines, cited at their write sites'],
   ['Calculator/dos_attack.js', 'engine port: combat.c attack helpers'],
   ['Calculator/dos_translate.js', 'engine port: card state into engine state, the support table'],
   ['Calculator/dos_run.js', 'engine port: one click, and the published view'],

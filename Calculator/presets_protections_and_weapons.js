@@ -671,13 +671,13 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.0918, sdDmgToB: 0.316 },
   },
   invulnerabilityNotDoom: {
-    desc: 'Invulnerability does not reduce doom damage: 6 atk doom → floor(6/2)=3 lands in full vs invuln',
+    desc: 'Invulnerability does not reduce doom damage. The card\'s Doom is the unit-type row\'s attack_attributes bit, and 1.31 halves automatic damage only when the channel\'s own attack attributes carry it (131:0x9A1E6..0x9A1FE), so the strike is the full 6 and lands in full against Invulnerability, an overland cast on the permanent record. The attack instrument (tools/mom131_attack_compare.js) agrees.',
     a: { race: 'Barbarian', atk:6, hp:10, abilities: { doom: true } },
     b: { race: 'Barbarian', hp:10, abilities: { invulnerability: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.invulnerability':
-        'Keep, and the absence is the rule under test: the -2 is an argument to `calcTotalDamageDist`, and the doom arm beside it calls `calcDoomDist` with neither a defence roll nor a reduction to pass (combat_fear_and_touch.js:411-417). Route the doom arm through the same reduction and floor(6/2) = 3 becomes 1. invulnerabilityMelee is the same defender against a conventional melee 5 and pins 3.000 against the 5 it would otherwise take, so the write is live in this version. Doom is the live half here.',
+        'Keep, and the absence is the rule under test: a Doom strike\'s automatic damage takes no defence roll, so Invulnerability\'s -2 on the defence roll has nothing to reduce. invulnerabilityMelee is the same defender against a conventional melee and shows the -2 live. Doom is the live half here.',
     },
   },
   invulnerabilityMultiFigOverflow: {
@@ -770,16 +770,16 @@ definePresets({
     },
   },
   holyWeaponPilotmom131Admitted: {
-    desc: 'The marked control is an overland cast on the permanent carrier, so 1.31\'s inline consumer - which tests `ench_hi = _UNITS[si].enchantments_hi | bu->item_enchantments_hi` (`unitcalc.c`:2451-2452, tested at :2614) - does receive the mask. Melee 1 at the base 30% + 10% = 0.400. The previous 0.300 was the battle carrier\'s, which that mask does not include, so writing `calculated` instead of `persistent` still gives it: that is the discrimination. High Men is below 0x0F so the class-15 kind gate admits, and `holyWeaponPilotmom131Refused` is the same card with a Nature base race. Both arms reaching 0.300 would mean the gate went unread.',
+    desc: 'MoM 1.31 Holy Weapon is an overland cast onto the permanent record (SPELLDAT eligibility 0), admitted by the overland target screen: its class-15 test refuses only a Fantastic type or an Undead-mutated unit (helper 0x986BD, F404), and this card is neither, so the inline consumer (131:0x8F1C9) raises melee_tohit: melee 1 at 30% + 10% = 0.400. holyWeaponPilotmom131Refused is the same card on a Fantastic row.',
     version: 'mom_1.31',
-    a: { atk:1, hp:10, identity: { templateId:50, baseRace:'High Men', baseFantastic:true }, abilities: { holyWeapon:true } },
+    a: { atk:1, hp:10, identity: { templateId:50, baseRace:'Nature', baseFantastic:false }, abilities: { holyWeapon:true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490 },
   },
   holyWeaponPilotmom131Refused: {
-    desc: 'MoM 1.31 Holy Weapon is refused by the current race gate and remains absent; melee mean 0.3. Since F315 this is a live refusal rather than an inert one: its admitted sibling above now reaches 0.400, so admitting this card would move this number too.',
+    desc: 'MoM 1.31 Holy Weapon on a Fantastic row is refused by the overland target screen\'s class-15 test (helper 0x986BD, refusal 131:0xB323B; F404), so it writes nothing and melee 1 stays at 30%: 0.300. The attack instrument states the enchantment as a stored bit and gives 0.400 here, so this number rests on the port\'s admission.',
     version: 'mom_1.31',
-    a: { atk:1, hp:10, identity: { templateId:50, baseRace:'Nature', baseFantastic:false }, abilities: { holyWeapon:true } },
+    a: { atk:1, hp:10, identity: { templateId:50, baseRace:'High Men', baseFantastic:true }, abilities: { holyWeapon:true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
@@ -968,11 +968,11 @@ definePresets({
   // change the answer for Thrown, which is what the original "MoM 1.31 bug" claim denied and the
   // reconstruction does not support.
   holyWeaponThrownMoM: {
-    desc: 'Holy Weapon vs Thrown (MoM 1.31), through 1.31\'s own `== RAT_THROWN` arm: melee 1 @ 30% + 10% and thrown 1 @ 30% + 10% = 0.4 + 0.4 = 0.8.',
+    desc: 'Holy Weapon vs Thrown (MoM 1.31): 1.31\'s `== RAT_THROWN` arm (131:0x8F1FF) raises ranged_tohit, which a thrown attack does not read: `BU_ProcessAttack` adds ranged_tohit to a ranged attack and melee_tohit to melee only. Melee 1 @ 30% + 10% and thrown 1 @ 30% = 0.4 + 0.3 = 0.7; the attack instrument (tools/mom131_attack_compare.js) agrees.',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:1, rtbType:'thrown', rtb:1, hp:10, abilities: { holyWeapon: true } },
     b: { race: 'Barbarian', hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.800, sdDmgToB: 0.693 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.700, sdDmgToB: 0.671 },
   },
   holyWeaponThrownPatched: {
     desc: 'Holy Weapon vs Thrown (MoM CP 1.60+), through the widened `RAT_CLASS <= RAT_CLASS_MISSILE` arm and the normalization after it: melee 1 @ 40% + thrown 1 @ 40% = 0.8. Its 1.31 pair above reaches the same value through a different site.',
@@ -2320,5 +2320,59 @@ definePresets({
     a: { race: 'Barbarian', atk:10, toHitMod:70, hp:10, res:5, abilities: { firstStrike: true, fear: true } },
     b: { race: 'Barbarian', atk:10, toHitMod:70, hp:10, def:0, res:5, abilities: { fear: true } },
     expected: { dmgToA: 2.500, sdDmgToA: 4.330, dmgToB: 5.000, sdDmgToB: 5.000 },
+  },
+
+  // --- MoM 1.31 overland unit enchantments (F405) ---
+  // Each is an overland cast onto the permanent record, admitted by the overland target screen
+  // (overland.c, section F404), stated through the enchantment control alone.
+  resistMagicCastMoM131: {
+    desc: 'Resist Magic cast overland on MoM 1.31 (SPELLDAT eligibility 2, F405.spell-eligibility.evidence.md) and admitted by the overland target screen (F404): the writer ORs 0x00040000 into the permanent record, and `Combat_Effective_Resistance` adds its +5 (131:0x9913B). Res 5 + 5 = 10, Stoning Touch -3 → 7, so the d10 fails on 8-10: melee 1 at 100% plus 30% × the remaining 9 hp = 3.7 (without the cast: res 2, 80%, 8.2). The attack instrument (tools/mom131_attack_compare.js) agrees.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
+    b: { race: 'Barbarian', def:0, res:5, hp:10, abilities: { resistMagic: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.700, sdDmgToB: 4.124, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 3.000, sdIrrDmgToB: 4.583 },
+  },
+  invisibilityCastMeleeMoM131: {
+    desc: 'Invisibility cast overland on MoM 1.31 through the enchantment control alone (the innate control off), onto the permanent record: `BU_ProcessAttack` reads the enchantment bit and takes 10% off the melee To Hit (131:0x99CC4), 60% → 50%: 10 × 0.5 = 5.0 (without the cast: 6.0). The attack instrument (tools/mom131_attack_compare.js) agrees.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk:10, toHitMod:30, hp:10 },
+    b: { race: 'Barbarian', def:0, hp:100, abilities: { enchantment_invisibility: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 1.581 },
+  },
+  magicImmunityCastMagicRangedMoM131: {
+    desc: 'Magic Immunity cast overland on MoM 1.31 through the enchantment control alone: the writer ORs 0x00080000 into the permanent record, `BU_Apply_Specials` turns it into the battle record\'s Attribs_1 Magic Immunity (131:0x8F564), and the magic ranged attack of 6 lands nothing. The attack instrument (tools/mom131_attack_compare.js) agrees.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', rtbType:'magic_c', rtb:6, toHitMod:70, toHitRtbMod:70, hp:10 },
+    b: { race: 'Barbarian', def:2, hp:20, abilities: { enchantment_magicImmunity: true } },
+    rangedCheck: true, rangedDist: 1,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
+  },
+  cloakOfFearCastMoM131: {
+    desc: 'Cloak of Fear cast overland on MoM 1.31 through the enchantment control alone, on the attacker: `BU_CauseFear` reads the permanent record\'s bit (131:0x9BBCE), and each of the defender\'s four figures (res 2) is frightened on 8 of 10 faces, so the counterattack of 4 × 2 at 100% falls to 1.6. The attack instrument (tools/mom131_attack_compare.js) agrees on both sides.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:100, abilities: { enchantment_fear: true } },
+    b: { race: 'Barbarian', figs:4, atk:2, toHitMod:70, def:0, res:2, hp:5 },
+    expected: { dmgToA: 1.600, sdDmgToA: 1.600, dmgToB: 0.002, sdDmgToB: 0.040 },
+  },
+  ccFlightCastMoM131: {
+    desc: 'Chaos Channels\' Wings on MoM 1.31, stated as the drawn outcome (CLAUDE.md, *Rulings*): the cast writes `mutations` 0x08 on the permanent record (`Apply_Chaos_Channels`, 131:0xA4EBA), the defender flies, and the click handler\'s `BU_Can_Reach_Target` test (131:0x6D308) refuses the ground attacker\'s melee click, so nothing is dealt (without the cast: 3.0). The attack instrument (tools/mom131_attack_compare.js) agrees.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10 },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { ccFlight: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
+  },
+  ccSecondOutcomeRefusedMoM131: {
+    desc: 'Two Chaos Channels outcomes marked on one MoM 1.31 unit are two casts (CLAUDE.md, *Rulings*): Armor lands first in the request order, and the second cast\'s screen refuses a unit whose `mutations` carry any Chaos Channels outcome (131:0xA4F9A), so Fire Breath is not written and the attacker deals its melee 1 alone. The attack instrument states both outcomes as stored bits and gives 3.0, so this number rests on the port\'s admission.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { ccDefense: true, ccFireBreath: true } },
+    b: { race: 'Barbarian', def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
+  ccFireBreathRefusedOnMissileUnitMoM131: {
+    desc: 'Chaos Channels\' Fire Breath stated on a MoM 1.31 unit with a missile attack: `Apply_Chaos_Channels`\' reroll rejects Fire Breath for a type whose ranged_type is neither none nor thrown (131:0xA4E71), so the draw can never produce it and the request is refused (CLAUDE.md, *Rulings*): the unit keeps its melee 1. The attack instrument states the outcome as a stored bit and gives 3.0, so this number rests on the port\'s admission.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'missile', rtb:1, toHitRtbMod:70, hp:10, abilities: { ccFireBreath: true } },
+    b: { race: 'Barbarian', def:0, hp:20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
 });

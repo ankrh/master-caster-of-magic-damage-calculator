@@ -81,6 +81,9 @@
 //     combat undamaged (CLAUDE.md, *Rulings*): `_UNITS[].Damage` is 0, and `dosRunClick`
 //     (`dos_run.js`) applies the card's damage after the combat-start passes.
 
+// Each card's `_UNITS` index, which is also its owner's player (conventions above).
+const DOS_CARD_UNIT = Object.freeze({ a: 0, b: 1 });
+
 // Race names the card offers, as `unit_types.race` bytes (`unitcalc.c`:176-190 for the realms;
 // the mundane races are the Tweaker roster's order, `Unit rosters/MoM 1.31 unit data.txt`).
 const DOS_RACE_BYTES = Object.freeze({ Barbarian: 0, Beastmen: 1, 'Dark Elf': 2,
@@ -88,14 +91,11 @@ const DOS_RACE_BYTES = Object.freeze({ Barbarian: 0, Beastmen: 1, 'Dark Elf': 2,
   Klackon: 9, Lizardman: 10, Nomad: 11, Orc: 12, Troll: 13, Generic: 14,
   Arcane: 15, Nature: 16, Sorcery: 17, Chaos: 18, Life: 19, Death: 20, 'No Heal': 21 });
 
-// Why a request is not executed: its engine admission, store or continuation is not ported yet,
-// named by the TASKS row that ports it. A marked request is unsupported with this reason.
-const DOS_REQUEST_BLOCKED_131 = Object.freeze({
-  unitEnchantment: 'a unit enchantment request: an overland cast goes through the target screen '
-    + 'G3, and whether its SPELLDAT record admits one is settled with it (TASKS F404, F405)',
-  chaosChannels: 'a Chaos Channels outcome (TASKS F405)',
-  berserk: 'a Berserk request: its 1.31 store is settled in TASKS F405',
-});
+// The Immolation spell-damage call, which a unit with the Immolation ability or enchantment
+// reaches: `BU_ProcessAttack` calls it (131:0x99D5F), and neither that routine nor SPELLDAT's
+// Fireball record, which it reads, is ported.
+const DOS_IMMOLATION_UNPORTED_131 = 'the Immolation spell-damage call '
+  + "(Apply_Battle_Unit_Damage_From_Spell and SPELLDAT's Fireball record) is not ported";
 
 // A combat enchantment the globals frame states is a combat cast (CLAUDE.md, *Rulings*), and the
 // store puts it in its caster's side slot (F402), but the control names no caster.
@@ -197,10 +197,8 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       lightningResist: 'no 1.31 engine field located (G6, TASKS F412)',
       // `combat_special_attacks.js`, `destructionInVersion`: the readers model no DOS arm.
       destruction: 'the DOS Destruction path is not modelled (TASKS M3)',
-      // `BU_ProcessAttack` calls the spell-damage routine for it (131:0x99D5F), and neither that
-      // routine nor SPELLDAT's Fireball record, which it reads, is ported.
-      immolation: 'the Immolation spell-damage call (Apply_Battle_Unit_Damage_From_Spell and '
-        + "SPELLDAT's Fireball record) is not ported",
+      immolation: DOS_IMMOLATION_UNPORTED_131,
+      enchantment_immolation: DOS_IMMOLATION_UNPORTED_131,
       charmed: 'a hero template ability (hero rows, TASKS F41)',
       // `combat.c`:105-106: attack_attributes 0x2000 carries two names.
       supernatural: 'attack_attributes 0x2000 carries two names (ATT_SUPERNATURAL, '
@@ -215,9 +213,11 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     }),
     // Marked requests the port executes, by card control: the SPELLDAT record cast (dos_records.js)
     // and whether the spell addresses its caster's own side (a beneficial spell) or the enemy's
-    // (a curse; CLAUDE.md, *Rulings*: the target screen).
-    // A Warp Creature outcome also states the writer's `Random(3)` face it assumes drawn
-    // (CLAUDE.md, *Rulings*: a spell whose effect is drawn at random; `F250_W_writer_notation`).
+    // (a curse; CLAUDE.md, *Rulings*: the target screen). Whether a request is an overland or a
+    // combat cast is its record's (`dosRequestIsOverland`, `dos_run.js`).
+    // A Warp Creature or Chaos Channels outcome also states the `Random(3)` face its writer draws,
+    // assumed drawn (CLAUDE.md, *Rulings*: a spell whose effect is drawn at random;
+    // `F250_W_writer_notation`, `Apply_Chaos_Channels`).
     requests: Object.freeze({
       haste: Object.freeze({ spell: SPELL_HASTE_131, beneficial: true }),
       mindStorm: Object.freeze({ spell: SPELL_MIND_STORM, beneficial: false }),
@@ -235,19 +235,33 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       metalFires: Object.freeze({ spell: SPELL_METAL_FIRES, beneficial: true }),
       blur: Object.freeze({ spell: SPELL_BLUR, beneficial: true }),
       blackPrayer: Object.freeze({ spell: SPELL_BLACK_PRAYER, beneficial: false }),
-    }),
-    // Marked requests, by card control: why each is not executed yet.
-    requestBlocked: Object.freeze({
-      ccDefense: DOS_REQUEST_BLOCKED_131.chaosChannels,
-      ccFireBreath: DOS_REQUEST_BLOCKED_131.chaosChannels,
-      ccFlight: DOS_REQUEST_BLOCKED_131.chaosChannels,
-      berserk: DOS_REQUEST_BLOCKED_131.berserk,
-      ...Object.fromEntries(['resistElements', 'elementalArmor', 'trueSight', 'bless',
-        'invulnerability', 'holyWeapon', 'lionheart', 'holyArmor', 'enchantment_fear',
-        'wraithForm', 'enchantment_immolation', 'flameBlade', 'ironSkin',
-        'enchantment_invisibility', 'enchantment_magicImmunity', 'guardianWind', 'resistMagic',
-        'righteousness', 'blackChannels', 'eldritchWeapon', 'giantStrength', 'stoneSkin']
-        .map(key => [key, DOS_REQUEST_BLOCKED_131.unitEnchantment])),
+      // Unit enchantments, each on its caster's own unit.
+      resistElements: Object.freeze({ spell: SPELL_RESIST_ELEMENTS, beneficial: true }),
+      elementalArmor: Object.freeze({ spell: SPELL_ELEMENTAL_ARMOR, beneficial: true }),
+      trueSight: Object.freeze({ spell: SPELL_TRUE_SIGHT, beneficial: true }),
+      bless: Object.freeze({ spell: SPELL_BLESS, beneficial: true }),
+      invulnerability: Object.freeze({ spell: SPELL_INVULNERABILITY, beneficial: true }),
+      holyWeapon: Object.freeze({ spell: SPELL_HOLY_WEAPON, beneficial: true }),
+      lionheart: Object.freeze({ spell: SPELL_LIONHEART, beneficial: true }),
+      holyArmor: Object.freeze({ spell: SPELL_HOLY_ARMOR, beneficial: true }),
+      enchantment_fear: Object.freeze({ spell: SPELL_CLOAK_OF_FEAR, beneficial: true }),
+      wraithForm: Object.freeze({ spell: SPELL_WRAITH_FORM, beneficial: true }),
+      flameBlade: Object.freeze({ spell: SPELL_FLAME_BLADE, beneficial: true }),
+      ironSkin: Object.freeze({ spell: SPELL_IRON_SKIN, beneficial: true }),
+      enchantment_invisibility: Object.freeze({ spell: SPELL_INVISIBILITY, beneficial: true }),
+      enchantment_magicImmunity: Object.freeze({ spell: SPELL_MAGIC_IMMUNITY, beneficial: true }),
+      guardianWind: Object.freeze({ spell: SPELL_GUARDIAN_WIND, beneficial: true }),
+      resistMagic: Object.freeze({ spell: SPELL_RESIST_MAGIC, beneficial: true }),
+      righteousness: Object.freeze({ spell: SPELL_RIGHTEOUSNESS, beneficial: true }),
+      blackChannels: Object.freeze({ spell: SPELL_BLACK_CHANNELS, beneficial: true }),
+      eldritchWeapon: Object.freeze({ spell: SPELL_ELDRITCH_WEAPON, beneficial: true }),
+      giantStrength: Object.freeze({ spell: SPELL_GIANT_STRENGTH, beneficial: true }),
+      stoneSkin: Object.freeze({ spell: SPELL_STONE_SKIN, beneficial: true }),
+      berserk: Object.freeze({ spell: SPELL_BERSERK, beneficial: true }),
+      // Chaos Channels' options: `Random(3) - 1` is 0 Wings, 1 Fire Breath, 2 Armor (UC:133-136).
+      ccFlight: Object.freeze({ spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 1 }),
+      ccFireBreath: Object.freeze({ spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 2 }),
+      ccDefense: Object.freeze({ spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 3 }),
     }),
   }),
 });
@@ -255,17 +269,18 @@ const DOS_SUPPORT_TABLES = Object.freeze({
 // The request list: the marked effects a click attempts, in the groups and the order it attempts
 // them — immunities, then buffs, then debuffs. The calculator has no cast history, so the order
 // within each group is an assumed cast order, declared here once and treated as a ruling rather
-// than a derivation (CLAUDE.md, *Architecture*). Keys are the effects' calc keys. Where both
-// cards mark one effect, card a's request comes first; that too is an assumed order. The support
-// table's `requests` are the ones the port executes; a marked request it does not execute is
-// unsupported, with the reason and the TASKS row its `requestBlocked` names.
+// than a derivation (CLAUDE.md, *Architecture*). The overland requests run before the combat
+// loads and the combat requests after it, each in this order. Keys are the effects' calc keys.
+// Where both cards mark one effect, card a's request comes first; that too is an assumed order.
+// The support table's `requests` are the ones the port executes.
 const DOS_REQUEST_ORDER = Object.freeze({
   'mom_1.31': Object.freeze({
     immunities: Object.freeze(['magicImmunity', 'guardianWind']),
-    buffs: Object.freeze(['flameBlade', 'trueSight', 'resistMagic', 'resistElements',
-      'elementalArmor', 'haste', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'lionheart',
-      'invisibility', 'stoneSkin', 'giantStrength', 'righteousness', 'blackChannels', 'prayer',
-      'highPrayer', 'metalFires', 'blur']),
+    buffs: Object.freeze(['flameBlade', 'eldritchWeapon', 'holyWeapon', 'trueSight',
+      'resistMagic', 'resistElements', 'elementalArmor', 'haste', 'bless', 'holyArmor',
+      'invulnerability', 'ironSkin', 'lionheart', 'invisibility', 'wraithForm', 'fear',
+      'stoneSkin', 'giantStrength', 'righteousness', 'ccDefense', 'ccFireBreath', 'ccFlight',
+      'blackChannels', 'berserk', 'prayer', 'highPrayer', 'metalFires', 'blur']),
     debuffs: Object.freeze(['weakness', 'blackSleep', 'shatter', 'vertigo', 'warpAttack',
       'warpDefense', 'warpResist', 'mindStorm', 'blackPrayer']),
   }),
@@ -445,8 +460,6 @@ function dosTranslateCard(state, table, version, side) {
     else if (control.uiKey in table.wizardGlobals) wizardGlobals.push(table.wizardGlobals[control.uiKey]);
     else if (control.uiKey in table.unsupportedControls) {
       unsupported(`${control.label}: ${table.unsupportedControls[control.uiKey]}`);
-    } else if (control.uiKey in table.requestBlocked) {
-      unsupported(`${control.label}: ${table.requestBlocked[control.uiKey]}`);
     } else {
       throw new Error(`dosTranslateClick: side ${side} marks '${control.uiKey}', which the `
         + `${version} support table does not name.`);
@@ -673,7 +686,7 @@ function dosTranslateClick(stateA, stateB, globals) {
   const square = { wx: 10, wy: 10, wp: 0 };
   g.combat_square = square;
   putStated(g.grid, 'square', 1, 'convention:combat square');
-  for (const [i, side] of [[0, 'a'], [1, 'b']]) {
+  for (const [side, i] of Object.entries(DOS_CARD_UNIT)) {
     const unit = g._UNITS[i];
     const card = cards[side];
     putStated(unit, 'wx', square.wx, 'convention:combat square');
@@ -734,6 +747,7 @@ function dosTranslateClick(stateA, stateB, globals) {
     click: { attacker: 'a', distance, positions, positionRefusal, wallsWord,
       // The loader places the strategic attacker's unit first (F399).
       units: { a: attackerPlayer === 0 ? 0 : 1, b: attackerPlayer === 0 ? 1 : 0 } },
+    unitRecords: DOS_CARD_UNIT,
     clickDamage: { a: cards.a.unit.damage, b: cards.b.unit.damage },
     requests: dosOrderedRequests(version, table, cards),
   };

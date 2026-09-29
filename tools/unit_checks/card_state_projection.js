@@ -506,8 +506,8 @@ function runCardStateProjectionChecks(ctx) {
     /To hit rng\/thr\/breath/, 'a ranged To-Hit differing from the melee one');
   refused({ abilities: { ...cardState('a').abilities, lightningResist: true } }, {},
     /Lightning Resist/, 'an ability control with no engine field');
-  refused({ abilities: { ...cardState('a').abilities, bless: true } }, {}, /Bless: .*F405/,
-    'a request, naming the row that ports it');
+  refused({ abilities: { ...cardState('a').abilities, enchantment_immolation: true } }, {},
+    /Immolation: the Immolation spell-damage call/, 'a request whose attack call is not ported');
   refused({ identity: { ...cardState('a').identity, isHero: true } }, {}, /heroes/, 'a hero card');
   refused({}, { trueLight: true }, /Globals: trueLight/, 'a global the port does not execute');
   refused({ hp: '200' }, {}, /Hits 200 does not fit/, 'a value the engine byte cannot hold');

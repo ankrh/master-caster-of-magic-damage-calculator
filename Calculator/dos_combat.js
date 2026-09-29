@@ -908,8 +908,10 @@ const Combat_Spell_Target_Screen = portRoutine('Combat_Spell_Target_Screen',
       portNotPorted('the target screen\'s empty-square branch (131:0x8675F)');
     }
     const bu = g.BATTLE_UNIT[selected];
-    // 131:0x85EA3..0x85EFE: the merged enchantment words into [bp-0x10]/[bp-0x12], read only by
-    // the class-1/15 presence test (131:0x86468), which no ported spell reaches.
+    // 131:0x85EA3..0x85EFE: the merged enchantment words into [bp-0x10]/[bp-0x12], the unit's
+    // persistent, item and battle enchantments, read by the class-1/15 presence test (0x86468).
+    const merged = (g._UNITS[bu.unit_idx].enchantments | bu.item_enchantments
+      | bu.enchantments) >>> 0;
     const T = D.g_C8A6;
     if (bu.controller_idx !== screen_player) {                   // 131:0x85F0F..0x85F14
       if (T === TARGET_TYPE_ENEMY_EFFECT || T === 0x02 || T === 0x1E) DI = ST_TRUE; // 0x85F2E
@@ -945,11 +947,16 @@ const Combat_Spell_Target_Screen = portRoutine('Combat_Spell_Target_Screen',
       if (spell_idx === 0x7D) {                                  // 131:0x8635D
         portNotPorted('the target screen\'s spell 0x7D body (131:0x86362..0x863C5)');
       }
-      if (type === SPELL_CLASS_UNIT_ENCHANTMENT || type === 0x0F) { // 131:0x863C5..0x863ED
-        if (spell_idx !== SPELL_HASTE_131) {                     // 131:0x863F0
-          portNotPorted('the class-1/15 presence test and its spell probes (131:0x86468..0x8675B)');
+      if (type === SPELL_CLASS_UNIT_ENCHANTMENT || type === SPELL_CLASS_UNKNOWN_0F) { // 0x863C5..0x863ED
+        if (spell_idx === SPELL_HASTE_131) {                     // 131:0x863F0
+          if (bu.Combat_Effects & BUE_HASTE) clear('131:0x8640B'); // 131:0x86403
+        } else if ((merged & dosSpellField(g, spell_idx, 'effect_lo'))
+            | ((merged >>> 16) & dosSpellField(g, spell_idx, 'effect_hi'))) { // 131:0x86475..0x86485
+          clear('131:0x86487');
+        } else if ([0x63, 0xA4, 0x83, 0x45, 0x8A, 0x3E, 0xB5, 0x3F, 0x1F].includes(spell_idx)) {
+          // 131:0x864E4..0x86719: each record's probe body, which is not reconstructed.
+          portNotPorted(`the target screen's spell ${spell_idx} probe body (131:0x864E4..0x8675B)`);
         }
-        if (bu.Combat_Effects & BUE_HASTE) clear('131:0x8640B'); // 131:0x86403
       }
     }
     // 131:0x8675C -> 0x868C9: the refusal calls when DI is clear; 131:0x8692E retests DI and
@@ -1248,8 +1255,8 @@ const F250_W_writer_notation = portRoutine('F250_W_writer_notation', (g, target_
 });
 
 // --- Spell_Resolve(spell_idx, target_idx, arg_0A, ...) -- combat.c, section F313.D ---
-// The resolver 0378:0048 (131:0x81DBE): its prologue, class dispatch, the class-1 island for
-// Haste, the class-13/16 island, the class-14 island, the class-5 case for Warp Creature, the
+// The resolver 0378:0048 (131:0x81DBE): its prologue, class dispatch, the class-1 island (Haste's
+// store and the enchantment store), the class-13/16 island, the class-14 island, the class-5 case for Warp Creature, the
 // class-0x0A/0x15 case (F402) and the cast exit. `arg_0A` is the caster
 // (`DOS_CASTER_WIZARD_BASE` plus a player). The other arguments are not taken: they feed the
 // prefix's opaque animation or Counter Magic's store, which is not ported, and `arg_12` is
@@ -1278,10 +1285,14 @@ const Spell_Resolve = portRoutine('Spell_Resolve', (g, spell_idx, target_idx, ar
     // 131:0x81F65: the class is past the table, and the resolver goes to its exit.
   } else if (type === SPELL_CLASS_UNIT_ENCHANTMENT) {                   // table word 0x82F73 -> 0x8262D
     Spell_Resolve_Prefix(g, spell_idx);                          // 131:0x8262D..0x82642
-    if (spell_idx !== SPELL_HASTE_131) {                         // 131:0x82645..0x82648
-      portNotPorted('the class-1/15 enchantment store (131:0x82673..0x826B6)');
+    if (spell_idx === SPELL_HASTE_131) {                         // 131:0x82645..0x82648
+      put(bu, 'Combat_Effects', bu.Combat_Effects | BUE_HASTE, S + '0x8266D'); // 0x82657, 0x8265B
+    } else {
+      // 131:0x82673..0x826B6: the record's mask words ORed into the battle record's enchantments.
+      const mask = (dosSpellField(g, spell_idx, 'effect_lo')
+        | (dosSpellField(g, spell_idx, 'effect_hi') << 16)) >>> 0;
+      put(bu, 'enchantments', (bu.enchantments | mask) >>> 0, S + '0x82673');
     }
-    put(bu, 'Combat_Effects', bu.Combat_Effects | BUE_HASTE, S + '0x8266D'); // 0x82657, 0x8265B
     dosOpaqueCall('131:0x826BA..0x826C4');                       // 00E0:001A, 0318:0020, 0008:0503
     let local_16 = dosBattleUnitMoves2(g, target_idx);          // 131:0x826C9
     let local_18 = ST_FALSE;                                     // 131:0x826D3

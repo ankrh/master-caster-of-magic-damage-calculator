@@ -71,7 +71,7 @@ const POINTER = new RegExp(
 const SOURCES = require('./provenance_audit.js').calculatorFiles
   .map((p) => p.replace(/^Calculator\//, ''))
   .concat(['steps.js', 'dos_records.js', 'port_trace.js', 'dos_unitcalc.js', 'dos_combat.js',
-    'dos_attack.js', 'dos_translate.js', 'dos_run.js']);
+    'dos_overland.js', 'dos_attack.js', 'dos_translate.js', 'dos_run.js']);
 
 function scan(file) {
   const lines = fs.readFileSync(path.join(repoRoot, 'Calculator', file), 'utf8').split(/\r?\n/);

@@ -711,3 +711,39 @@ const BU_Recompute_Hit_Points = portRoutine('BU_Recompute_Hit_Points', (g, bu) =
   put(bu, 'Gold_Hits', bu.Gold_Hits + (bu.Extra_Hits & 0xFF), S + '0x8EAA1');
   return hits;                                                 // 131:0x8EAAF
 });
+
+// --- Apply_Chaos_Channels(unit_idx) -- unitcalc.c:404 [F6] ---
+// Overlay 129 entry 7 (131:0xA4DEF). It draws `Random(3) - 1` until the option passes the
+// reroll's tests, then ORs the option's bit into the persistent record's `mutations`. The draw is
+// the random-outcome Ruling's (CLAUDE.md, *Rulings*): `draw` is the `Random(3)` face the request's
+// control states, assumed drawn: 1 Wings, 2 Fire Breath, 3 Armor. An option the reroll rejects
+// for the unit's type is one the loop can never store; the port refuses it, storing nothing.
+// Returns null when the routine stored, or the site whose rejection refuses the stated draw.
+const CHAOS_CHANNELS_OPTION_WINGS = 0;
+const CHAOS_CHANNELS_OPTION_BREATH = 1;
+const CHAOS_CHANNELS_OPTION_ARMOR = 2;
+const MOM131_CHAOS_BREATH_RANGED_MAX = 3;
+const Apply_Chaos_Channels = portRoutine('Apply_Chaos_Channels', (g, unit_idx, draw) => {
+  dosAssertBuild(g, 'Apply_Chaos_Channels');
+  const S = 'Apply_Chaos_Channels@mom131:';
+  if (![1, 2, 3].includes(draw)) {
+    throw new Error(`Apply_Chaos_Channels: the stated draw ${draw} is not a face of Random(3).`);
+  }
+  const unit = g._UNITS[unit_idx];
+  const type = dosUnitType(g, unit.type);                      // 131:0xA4DFD
+  const option = draw - 1;                                     // 131:0xA4E14..0xA4E18
+  if (option === CHAOS_CHANNELS_OPTION_WINGS) {                // 131:0xA4E21
+    if (type.Move_Flags & MV_FLYING) return '131:0xA4E25';     // -> 0xA4E47
+    if (type.Move_Flags & MV_SAILING) return '131:0xA4E36';    // -> 0xA4E47
+  }
+  if (option === CHAOS_CHANNELS_OPTION_BREATH) {               // 131:0xA4E4A
+    if (type.Ranged > MOM131_CHAOS_BREATH_RANGED_MAX) return '131:0xA4E5E'; // 0xA4E4F -> 0xA4E82
+    if (type.ranged_type !== RAT_NONE                          // 131:0xA4E60
+        && type.ranged_type !== RAT_THROWN) return '131:0xA4E71'; // -> 0xA4E82
+  }
+  const bit = { [CHAOS_CHANNELS_OPTION_WINGS]: UM_CHAOS_CHANNELS_WINGS,
+    [CHAOS_CHANNELS_OPTION_BREATH]: UM_CHAOS_CHANNELS_BREATH,
+    [CHAOS_CHANNELS_OPTION_ARMOR]: UM_CHAOS_CHANNELS_ARMOR }[option]; // 131:0xA4E8A
+  put(unit, 'mutations', unit.mutations | bit, S + '0xA4EBA');
+  return null;
+});

@@ -378,6 +378,10 @@ const UA_CREATE_UNDEAD = 0x0080;
 const UA_LONG_RANGE = 0x0100;
 const UA_NONCORPOREAL = 0x0800;
 const UA_REGENERATION = 0x2000;
+// The overland target screen's Planar Travel and Wind Walking tests (F404.target-screen.evidence.md,
+// *Tests per record*; the executable's Abilities table rows 0x2CFB0, 0x2D000).
+const UA_PLANE_SHIFT = 0x0004;
+const UA_WIND_WALKING = 0x1000;
 const UA_NEGATE_FIRST_STRIKE = 0x8000;
 
 // `Move_Flags` bit 0x02: the rows carrying it are the ships (Trireme, Galley, Warship, Floating
@@ -523,6 +527,12 @@ const COMBAT_GRID_WIDTH = 21;
 const COMBAT_GRID_ROWS = 22;
 
 const OE_ETERNAL_NIGHT = 0x00;
+// The byte the overland cast's common exit scans, DS 0xA354 in the player stride
+// (F404.target-screen.evidence.md, *Context*), is `Globals[8]` of the `players` layout above. Its
+// name is inferred, not established: bytes 5, 15 and 16 are the ones F404's pre-screen loops
+// test beside the strings Suppress Magic, Tranquility and Life Force, and 8 in that order is
+// Nature's Wrath.
+const OE_NATURES_WRATH = 0x08;
 const OE_CHAOS_SURGE = 0x0A;
 const OE_CRUSADE = 0x11;
 const OE_HOLY_ARMS = 0x13;
@@ -601,8 +611,8 @@ const DOS_BATTLE_UNIT_SLOTS = 36;
 //
 // The live table is the LBX's records, stride 0x24, at the far pointer DS:0x912C (F322,
 // *Named record and live-table binding*). Each record here states the bytes the cast routines
-// read: the class (`type`, +0x15), the realm (+0x17) and the effect words (+0x20, +0x22). A byte
-// no ported read of that record needs is `null`, and reading it halts.
+// read: the class (`type`, +0x15), the realm (+0x17), the eligibility byte (+0x18) and the effect
+// words (+0x20, +0x22). A byte no ported read of that record needs is `null`, and reading it halts.
 //   - 67, Mind Storm: F250.3.mind-truesight.evidence.md, *Packet* (the MoM 1.31 record's bytes).
 //   - 70, Haste: F313.D.evidence.md, *Result* (the record and its effect words, which the Haste
 //     path does not read) and `combat.c` section F313.D (`SPELLDAT_CLASS_UNKNOWN_01`, its class).
@@ -616,6 +626,12 @@ const DOS_BATTLE_UNIT_SLOTS = 36;
 //     F402.combat-enchantment-store.evidence.md, *The store* (class 0x0A and the word +0x20, which
 //     the store reads as the record's `combat_enchantments[]` slot). The prefix's tail reads
 //     their realm byte only to choose its display calls' arguments, which the port does not make.
+//   - The unit enchantments the card offers, Chaos Channels (93), and every record's
+//     eligibility: F405.spell-eligibility.evidence.md, *Records* (read from SPELLDAT.LBX; the
+//     class and mask agree with F404.target-screen.evidence.md, *Tests per record*).
+// `eligibility` is the byte the spellbook builder tests (F405.spell-eligibility.evidence.md, *The
+// spellbook builder*): a record is in the overland book when it is 0..4 and not 5, and in the
+// combat book when it is not 1 or 5.
 const SPELL_VERTIGO = 0x35;
 const SPELL_MIND_STORM = 0x43;
 const SPELL_HASTE_131 = 0x46;
@@ -628,8 +644,37 @@ const SPELL_METAL_FIRES = 0x66;
 const SPELL_PRAYER = 0x8C;
 const SPELL_HIGH_PRAYER = 0x97;
 const SPELL_BLACK_PRAYER = 0xAE;
+const SPELL_RESIST_ELEMENTS = 0x02;
+const SPELL_GIANT_STRENGTH = 0x04;
+const SPELL_STONE_SKIN = 0x07;
+const SPELL_REGENERATION = 0x1F;
+const SPELL_ELEMENTAL_ARMOR = 0x15;
+const SPELL_IRON_SKIN = 0x18;
+const SPELL_RESIST_MAGIC = 0x29;
+const SPELL_GUARDIAN_WIND = 0x2C;
+const SPELL_INVISIBILITY = 0x3E;
+const SPELL_WIND_WALKING = 0x3F;
+const SPELL_MAGIC_IMMUNITY = 0x45;
+const SPELL_ELDRITCH_WEAPON = 0x56;
+const SPELL_CHAOS_CHANNELS = 0x5D;
+const SPELL_FLAME_BLADE = 0x5E;
+const SPELL_IMMOLATION = 0x63;
+const SPELL_BLESS = 0x79;
+const SPELL_HOLY_WEAPON = 0x7C;
+const SPELL_HOLY_ARMOR = 0x7E;
+const SPELL_HEROISM = 0x82;
+const SPELL_TRUE_SIGHT = 0x83;
+const SPELL_PLANAR_TRAVEL = 0x8A;
+const SPELL_LIONHEART = 0x8D;
+const SPELL_INVULNERABILITY = 0x8F;
+const SPELL_RIGHTEOUSNESS = 0x90;
+const SPELL_CLOAK_OF_FEAR = 0xA4;
+const SPELL_BLACK_CHANNELS = 0xAF;
+const SPELL_BERSERK = 0xB3;
+const SPELL_WRAITH_FORM = 0xB5;
 const SPELL_CLASS_UNIT_ENCHANTMENT = 0x01;
 const SPELL_CLASS_UNKNOWN_05 = 0x05;
+const SPELL_CLASS_UNKNOWN_0F = 0x0F;
 const SPELL_CLASS_UNKNOWN_0A = 0x0A;
 const SPELL_CLASS_UNKNOWN_15 = 0x15;
 const SPELL_CLASS_SPECIAL_CURSE = 0x0D;
@@ -637,29 +682,75 @@ const SPELL_CLASS_MENTAL_CURSE = 0x0E;
 const SPELL_CLASS_MUNDANE_CURSE = 0x10;
 const DOS_SPELL_DATA_131 = Object.freeze({
   [SPELL_VERTIGO]: Object.freeze({ name: 'Vertigo', type: SPELL_CLASS_SPECIAL_CURSE,
-    magic_realm: sbr_Sorcery, effect_lo: 0x0001, effect_hi: 0x0000 }),
+    magic_realm: sbr_Sorcery, eligibility: -1, effect_lo: 0x0001, effect_hi: 0x0000 }),
   [SPELL_MIND_STORM]: Object.freeze({ name: 'Mind Storm', type: SPELL_CLASS_MENTAL_CURSE,
-    magic_realm: sbr_Sorcery, effect_lo: 0x0008, effect_hi: 0x0000 }),
+    magic_realm: sbr_Sorcery, eligibility: -1, effect_lo: 0x0008, effect_hi: 0x0000 }),
   [SPELL_HASTE_131]: Object.freeze({ name: 'Haste', type: SPELL_CLASS_UNIT_ENCHANTMENT,
-    magic_realm: null, effect_lo: 0x0800, effect_hi: 0x0000 }),
+    magic_realm: null, eligibility: -1, effect_lo: 0x0800, effect_hi: 0x0000 }),
   [SPELL_SHATTER]: Object.freeze({ name: 'Shatter', type: SPELL_CLASS_MUNDANE_CURSE,
-    magic_realm: sbr_Chaos, effect_lo: 0x0010, effect_hi: 0x0000 }),
+    magic_realm: sbr_Chaos, eligibility: -1, effect_lo: 0x0010, effect_hi: 0x0000 }),
   [SPELL_WARP_CREATURE]: Object.freeze({ name: 'Warp Creature', type: SPELL_CLASS_UNKNOWN_05,
-    magic_realm: sbr_Chaos, effect_lo: null, effect_hi: null }),
+    magic_realm: sbr_Chaos, eligibility: -1, effect_lo: null, effect_hi: null }),
   [SPELL_WEAKNESS]: Object.freeze({ name: 'Weakness', type: SPELL_CLASS_SPECIAL_CURSE,
-    magic_realm: sbr_Death, effect_lo: 0x0020, effect_hi: 0x0000 }),
+    magic_realm: sbr_Death, eligibility: -1, effect_lo: 0x0020, effect_hi: 0x0000 }),
   [SPELL_BLACK_SLEEP]: Object.freeze({ name: 'Black Sleep', type: SPELL_CLASS_SPECIAL_CURSE,
-    magic_realm: sbr_Death, effect_lo: 0x0040, effect_hi: 0x0000 }),
+    magic_realm: sbr_Death, eligibility: -1, effect_lo: 0x0040, effect_hi: 0x0000 }),
   [SPELL_BLUR]: Object.freeze({ name: 'Blur', type: SPELL_CLASS_UNKNOWN_0A,
-    magic_realm: null, effect_lo: 0x001C, effect_hi: null }),
+    magic_realm: null, eligibility: -2, effect_lo: 0x001C, effect_hi: null }),
   [SPELL_METAL_FIRES]: Object.freeze({ name: 'Metal Fires', type: SPELL_CLASS_UNKNOWN_0A,
-    magic_realm: null, effect_lo: 0x000A, effect_hi: null }),
+    magic_realm: null, eligibility: -1, effect_lo: 0x000A, effect_hi: null }),
   [SPELL_PRAYER]: Object.freeze({ name: 'Prayer', type: SPELL_CLASS_UNKNOWN_0A,
-    magic_realm: null, effect_lo: 0x000C, effect_hi: null }),
+    magic_realm: null, eligibility: -1, effect_lo: 0x000C, effect_hi: null }),
   [SPELL_HIGH_PRAYER]: Object.freeze({ name: 'High Prayer', type: SPELL_CLASS_UNKNOWN_0A,
-    magic_realm: null, effect_lo: 0x000E, effect_hi: null }),
+    magic_realm: null, eligibility: -1, effect_lo: 0x000E, effect_hi: null }),
   [SPELL_BLACK_PRAYER]: Object.freeze({ name: 'Black Prayer', type: SPELL_CLASS_UNKNOWN_0A,
-    magic_realm: null, effect_lo: 0x0006, effect_hi: null }),
+    magic_realm: null, eligibility: -1, effect_lo: 0x0006, effect_hi: null }),
+  [SPELL_RESIST_ELEMENTS]: Object.freeze({ name: 'Resist Elements', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Nature, eligibility: 2, effect_lo: 0x0200, effect_hi: 0x0000 }),
+  [SPELL_GIANT_STRENGTH]: Object.freeze({ name: 'Giant Strength', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Nature, eligibility: 0, effect_lo: 0x0000, effect_hi: 0x0800 }),
+  [SPELL_STONE_SKIN]: Object.freeze({ name: 'Stone Skin', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Nature, eligibility: 0, effect_lo: 0x0800, effect_hi: 0x0000 }),
+  [SPELL_ELEMENTAL_ARMOR]: Object.freeze({ name: 'Elemental Armor', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Nature, eligibility: 2, effect_lo: 0x0400, effect_hi: 0x0000 }),
+  [SPELL_IRON_SKIN]: Object.freeze({ name: 'Iron Skin', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Nature, eligibility: 0, effect_lo: 0x1000, effect_hi: 0x0000 }),
+  [SPELL_RESIST_MAGIC]: Object.freeze({ name: 'Resist Magic', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Sorcery, eligibility: 2, effect_lo: 0x0000, effect_hi: 0x0004 }),
+  [SPELL_GUARDIAN_WIND]: Object.freeze({ name: 'Guardian Wind', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Sorcery, eligibility: 2, effect_lo: 0x0002, effect_hi: 0x0000 }),
+  [SPELL_INVISIBILITY]: Object.freeze({ name: 'Invisiblity', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Sorcery, eligibility: 0, effect_lo: 0x8000, effect_hi: 0x0000 }),
+  [SPELL_MAGIC_IMMUNITY]: Object.freeze({ name: 'Magic Immunity', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Sorcery, eligibility: 2, effect_lo: 0x0000, effect_hi: 0x0008 }),
+  [SPELL_ELDRITCH_WEAPON]: Object.freeze({ name: 'Eldritch Weapon', type: SPELL_CLASS_UNKNOWN_0F,
+    magic_realm: sbr_Chaos, eligibility: 0, effect_lo: 0x0000, effect_hi: 0x0020 }),
+  [SPELL_CHAOS_CHANNELS]: Object.freeze({ name: 'Chaos Channels', type: SPELL_CLASS_UNKNOWN_05,
+    magic_realm: sbr_Chaos, eligibility: 1, effect_lo: 0x0000, effect_hi: 0x0000 }),
+  [SPELL_FLAME_BLADE]: Object.freeze({ name: 'Flame Blade', type: SPELL_CLASS_UNKNOWN_0F,
+    magic_realm: sbr_Chaos, eligibility: 0, effect_lo: 0x0000, effect_hi: 0x0010 }),
+  [SPELL_BLESS]: Object.freeze({ name: 'Bless', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Life, eligibility: 2, effect_lo: 0x0000, effect_hi: 0x0200 }),
+  [SPELL_HOLY_WEAPON]: Object.freeze({ name: 'Holy Weapon', type: SPELL_CLASS_UNKNOWN_0F,
+    magic_realm: sbr_Life, eligibility: 0, effect_lo: 0x0000, effect_hi: 0x0080 }),
+  [SPELL_HOLY_ARMOR]: Object.freeze({ name: 'Holy Armor', type: SPELL_CLASS_UNKNOWN_0F,
+    magic_realm: sbr_Life, eligibility: 0, effect_lo: 0x0000, effect_hi: 0x2000 }),
+  [SPELL_TRUE_SIGHT]: Object.freeze({ name: 'True Sight', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Life, eligibility: 2, effect_lo: 0x0000, effect_hi: 0x0040 }),
+  [SPELL_LIONHEART]: Object.freeze({ name: 'Lionheart', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Life, eligibility: 0, effect_lo: 0x0000, effect_hi: 0x0400 }),
+  [SPELL_INVULNERABILITY]: Object.freeze({ name: 'Invulnerability', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Life, eligibility: 0, effect_lo: 0x0000, effect_hi: 0x8000 }),
+  [SPELL_RIGHTEOUSNESS]: Object.freeze({ name: 'Righteousness', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Life, eligibility: 2, effect_lo: 0x0000, effect_hi: 0x4000 }),
+  [SPELL_CLOAK_OF_FEAR]: Object.freeze({ name: 'Cloak of Fear', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Death, eligibility: 0, effect_lo: 0x0008, effect_hi: 0x0000 }),
+  [SPELL_BLACK_CHANNELS]: Object.freeze({ name: 'Black Channels', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Death, eligibility: 1, effect_lo: 0x0010, effect_hi: 0x0000 }),
+  [SPELL_BERSERK]: Object.freeze({ name: 'Berserk', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Death, eligibility: -2, effect_lo: 0x0004, effect_hi: 0x0000 }),
+  [SPELL_WRAITH_FORM]: Object.freeze({ name: 'Wraith Form', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Death, eligibility: 0, effect_lo: 0x0020, effect_hi: 0x0000 }),
 });
 
 // One byte of a stated record, as the engine reads it through `_SPELL_DATA[spell_idx]`.
