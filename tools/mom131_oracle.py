@@ -465,6 +465,15 @@ def spelldat(path=None):
     return raw[SPELLDAT_FIRST:SPELLDAT_FIRST + SPELLDAT_COUNT * SPELLDAT_STRIDE]
 
 
+def load_spell_table(m):
+    """SPELLDAT.LBX's records at the far pointer DS:0x912C, once; returns them."""
+    records = spelldat()
+    if m.r16(m.ds(SPELL_DATA_POINTER)) or m.r16(m.ds(SPELL_DATA_POINTER + 2)):
+        return records
+    m.mu.mem_write(m.alloc(len(records), SPELL_DATA_POINTER), records)
+    return records
+
+
 def spell_index(records, spell):
     if not isinstance(spell, str):
         return num(spell)
@@ -480,8 +489,7 @@ class Casts:
 
     def __init__(self, m, requests, unit_base, bu_base, n_units):
         self.m, self.unit_base, self.bu_base, self.n_units = m, unit_base, bu_base, n_units
-        records = spelldat()
-        m.mu.mem_write(m.alloc(len(records), SPELL_DATA_POINTER), records)
+        records = load_spell_table(m)
         self.requests = []
         for k, r in enumerate(requests):
             s = spell_index(records, r['spell'])
@@ -662,15 +670,17 @@ class Casts:
         return None
 
 
-def prepare(spec, exe, machine=Machine):
-    """Build the stated engine state and run the stat protocol; returns (machine, bu_base, trace)."""
+def prepare(spec, exe, machine=Machine, bu_slots=1):
+    """Build the stated engine state and run the stat protocol; returns (machine, bu_base, trace).
+    The battle-unit table has room for at least `bu_slots` records; the ones past the spec's
+    units are zero and outside `_combat_total_unit_count`."""
     m = machine(exe)
     units = spec['units']
     combat = spec.get('combat', {})
     players = spec.get('players', [{}, {}])
     far = lambda lin: (lin & 0xF, lin >> 4)  # noqa: E731  (offset, segment) push order
 
-    bu_base = m.alloc(BU_STRIDE * max(len(units), 1), DS_BATTLE_UNITS)
+    bu_base = m.alloc(BU_STRIDE * max(len(units), bu_slots), DS_BATTLE_UNITS)
     ce = m.alloc(0x40, DS_COMBAT_ENCH)
     m.alloc(0x100, DS_HEROES)
     bf = m.alloc(0x1600, DS_BATTLEFIELD)

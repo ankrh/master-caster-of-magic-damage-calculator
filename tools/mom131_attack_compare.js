@@ -8,7 +8,8 @@
 // `resolveCombat`). A fixture the port does not execute yet is skipped as pending. It reports; it
 // asserts nothing.
 //
-// The engine's totals are uncapped; they are capped here at the HP the target had entering the
+// The engine's totals are uncapped (the attacker's with its Wall of Fire damage, and a refused
+// attack's none: the oracle's header); they are capped here at the HP the target had entering the
 // attack, read off the engine's battle record (Cur_Figures * hits - front_figure_damage), which is
 // the cap the project CLAUDE.md states for a published total.
 //
@@ -39,8 +40,12 @@ const { VERSION, specFor, useRealm } = require('./mom131_oracle_compare');
 //   - the attack is the click: the game's own click handler decides whether it is made and which
 //     exchange it is (the oracle's `click`, with its conventions), and a click that makes no
 //     attack deals no damage to either side;
-//   - a custom missile or boulder row carries ammunition (8), the calculator's reading of an
-//     ammunition-based ranged type (project CLAUDE.md, *Deliberate deviations*);
+//   - a custom row with a ranged attack (`Battle_Unit_Has_Ranged_Attack`'s test, a ranged_type
+//     above 0 and below Thrown, `combat.c`:2805-2807) and no Caster flag (USA_CASTER_20 |
+//     USA_CASTER_40, `combat.c`:137-138) carries 4 ammunition, and every other custom row none
+//     (the project CLAUDE.md's Ruling on a custom card's ammunition); a roster row keeps its own;
+//   - 1.31's Haste repeat gate reads battle unit 3's ranged type; the oracle states that slot
+//     not magic (its header, and the project CLAUDE.md's Ruling on that read);
 //   - a city is stated when a card's `cityPosition` is inside, the `cityWalls` global is not
 //     `none`, or Wall of Fire or Wall of Darkness is on. Its battlefield is the wall words as the
 //     combat start leaves them (F413, *Writers of `walled` and `walls[]`*): with walls, `walled` 1
@@ -54,6 +59,9 @@ const { VERSION, specFor, useRealm } = require('./mom131_oracle_compare');
 //     oracle's `cell_candidates`), as the port's conventions state them (`dos_translate.js`). A
 //     pair that does not exist is a click the port refuses, which this instrument does not run.
 // Returns a skip reason, or nothing.
+const RAT_THROWN = 100;                    // combat.c RAT_THROWN
+const USA_CASTER_MASK = 0x2000 | 0x4000;  // combat.c USA_CASTER_20 | USA_CASTER_40
+const CUSTOM_AMMO = 4;                    // project CLAUDE.md, *Rulings*
 function attackState(state, spec) {
   const ranged = !!state.globals.rangedCheck;
   const dist = ranged ? Number(state.globals.rangedDist) : 1;
@@ -87,7 +95,9 @@ function attackState(state, spec) {
   if (candidates) spec.attack.cell_candidates = candidates;
   else spec.attack.cells = cells;
   for (const u of spec.units) {
-    if (u.row && Math.floor(u.row.ranged_type / 10) >= 1 && Math.floor(u.row.ranged_type / 10) <= 2) u.row.ammo = 8;
+    if (!u.row) continue;
+    const ranged = u.row.ranged_type > 0 && u.row.ranged_type < RAT_THROWN;
+    u.row.ammo = ranged && !(u.row.Attribs_1 & USA_CASTER_MASK) ? CUSTOM_AMMO : 0;
   }
   return null;
 }

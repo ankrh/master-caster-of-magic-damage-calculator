@@ -734,7 +734,7 @@ function dosWallOfFireUnsupported(views) {
   if (!views.a.dos.wallOfFire) return [];
   return ['Click: Wall of Fire burns the attacker, and its Fireball call '
     + `(${views.a.dos.wallOfFire.site}; Apply_Battle_Unit_Damage_From_Spell and SPELLDAT's `
-    + 'Fireball record) is not ported (TASKS F421, F437)'];
+    + 'Fireball record) is not ported (TASKS F437)'];
 }
 
 // A heal that takes hit points or Extra Hits away (`dosLifeStealHealTable`) is the engine's, and

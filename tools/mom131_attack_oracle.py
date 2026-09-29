@@ -19,6 +19,24 @@ no such call deals no damage to either side. The state is restored after that ru
 after `BU_AttackTarget` is run: the result is the pair of damage arrays it fills, before the
 caller applies them. Values are the engine's, uncapped.
 
+Beside the two arrays:
+  - a ranged exchange `BU_AttackTarget` refuses (the attacker has no `ranged` strength, or
+    `Check_Attack_Ranged` does not report the defender visible; 131:0x992EF, 0x992F9) makes no
+    `BU_ProcessAttack` call and books RANGED_ATTACK_REFUSED (-5) into each of the defender's damage
+    kinds (0x99480). Such a run is keyed "refused" and deals no damage to either side, which is
+    also what the caller's `BU_ApplyDamage` makes of it (its `total <= 0` return, 131:0x873B7);
+  - Wall of Fire: `Check_Wall_Of_Fire_Attack` (0x9EDAA, called at 0x99670) applies its Fireball
+    damage to the attacker's record itself, through `BU_ApplyDamage` (far 0388:003E, the call at
+    0x9EE79), not through the attacker's array. That array is read at the call and counted in the
+    attacker's damage ("attacker wall of fire");
+  - the spell table: SPELLDAT.LBX's records are always loaded at DGROUP 0x912C
+    (`mom131_oracle.load_spell_table`), as Immolation's and Wall of Fire's Fireball calls
+    (`Apply_Battle_Unit_Damage_From_Spell`, 0x87036) read them.
+
+1.31's Haste repeat gate reads battle unit 3's `ranged_type` (131:0x9936C, the index the damage
+loop leaves). The battle-unit table has four slots, and slot 3, past the spec's units, is stated
+with `ranged_type` RAT_NONE: not magic, the project CLAUDE.md's Ruling on that read.
+
 The click's conventions: the handler reads the combat grid through the near row pointers at
 DS:0xC524. Its filler 0x6D3EE is not run; the grid is stated as it leaves the cells the click
 reads (F442 evidence, *The click handler*): 0xFE everywhere, and each unit's index on its square
@@ -68,8 +86,7 @@ result's "cells" are the cells the attack ran on.
 and, per unit, an optional "adjust": {"toblock": 7} added to one-byte battle-record fields
 (BU_FIELDS names) after the stat protocol: a stated modifier the engine has no input for.
 
-A read through a null far pointer (a table the state does not allocate, such as the spell
-table at DGROUP 0x912C) halts the run.
+A read through a null far pointer (a table the state does not allocate) halts the run.
 """
 import argparse
 import hashlib
@@ -106,6 +123,12 @@ STACK_TOP = 0xFF00
 OUT_DEFENDER, OUT_ATTACKER = 0xFF00, 0xFF08
 DAMAGE_TYPES = ('regular', 'undeath', 'irreversible')   # combat.c DMG_*
 BU_DAMAGE_CEILING = 200                                # combat.c BU_DAMAGE_CEILING
+BUS_ACTIVE = 0                                         # combat.c BUS_ACTIVE
+RANGED_ATTACK_REFUSED = -5                             # combat.c RANGED_ATTACK_REFUSED
+RAT_NONE = -1                                          # combat.c RAT_NONE
+WALL_OF_FIRE_APPLY = 0x9EE79   # Check_Wall_Of_Fire_Attack's BU_ApplyDamage(attacker, &damage) call
+BU_SLOTS = 4                   # the Haste gate's stale index 3 (131:0x9936C) is a slot
+HASTE_STALE_SLOT = 3
 
 # BU_ProcessAttack call sites in BU_AttackTarget (combat.c R6.2a addresses, MoM 1.31).
 PHASE_SITES = {
@@ -156,6 +179,7 @@ class AttackMachine(oracle.Machine):
 
     def reset_log(self):
         self.draws, self.phases, self.pending, self.current = [], [], {}, None
+        self.wall_of_fire = [0, 0, 0]
 
     def stack_words(self, n):
         """(return linear address, n argument words) at a far routine's entry."""
@@ -232,6 +256,12 @@ class AttackMachine(oracle.Machine):
         self.current = None
         self.phases[k]['damage'] = list(struct.unpack('<3h', self.mu.mem_read(self.ds(ptr), 6)))
 
+    def _wall_of_fire_apply(self):
+        """At 0x9EE79, `lcall 0388:003E` with (battle unit, near &damage) on the stack."""
+        _, ptr = struct.unpack('<hH', self.mu.mem_read(self.dgroup * 16
+                                                       + self.mu.reg_read(UC_X86_REG_SP), 4))
+        self.wall_of_fire = list(struct.unpack('<3h', self.mu.mem_read(self.ds(ptr), 6)))
+
     def _attack_target_entry(self):
         if not self.catching:
             return
@@ -269,6 +299,7 @@ class AttackMachine(oracle.Machine):
         self.hook_at(self.lin(BU_PROCESS_ATTACK), self._process_attack_entry)
         for site in PHASE_SITES:
             self.hook_at(self.lin(site + 3), self._process_attack_return)
+        self.hook_at(self.lin(WALL_OF_FIRE_APPLY), self._wall_of_fire_apply)
 
     def outputs(self):
         rd = lambda off: list(struct.unpack('<3h', self.mu.mem_read(self.ds(off), 6)))  # noqa: E731
@@ -285,7 +316,7 @@ class AttackMachine(oracle.Machine):
         if self.pending:
             raise RuntimeError('a BU_ProcessAttack call did not return')
         defender, attacker = self.outputs()
-        return {'defender': defender, 'attacker': attacker,
+        return {'defender': defender, 'attacker': attacker, 'wall_of_fire': self.wall_of_fire,
                 'phases': self.phases, 'draws': self.draws}
 
 
@@ -295,7 +326,13 @@ def far_pointer(m, ds_off):
 
 
 def setup(spec, exe):
-    m, bu_base, trace = oracle.prepare(spec, exe, AttackMachine)
+    if len(spec['units']) > HASTE_STALE_SLOT:
+        raise SystemExit(f'unit {HASTE_STALE_SLOT} would be the Haste gate\'s stale slot, which '
+                         'this instrument states')
+    m, bu_base, trace = oracle.prepare(spec, exe, AttackMachine, bu_slots=BU_SLOTS)
+    oracle.load_spell_table(m)
+    m.w8(bu_base + oracle.BU_STRIDE * HASTE_STALE_SLOT + oracle.BU_FIELDS['ranged_type'][0],
+         RAT_NONE)
     a = spec.get('attack', {})
     att, dfn = oracle.num(a.get('attacker', 0)), oracle.num(a.get('defender', 1))
     bu_att, bu_def = (bu_base + oracle.BU_STRIDE * i for i in (att, dfn))
@@ -357,26 +394,28 @@ def regions(m):
 
 def snapshot(m):
     """CPU context, writable memory, and the phase bookkeeping of the run so far."""
-    book = ([dict(p) for p in m.phases], dict(m.pending), m.current)
+    book = ([dict(p) for p in m.phases], dict(m.pending), m.current, list(m.wall_of_fire))
     return (m.mu.context_save(), [(lin, bytes(m.mu.mem_read(lin, n))) for lin, n in regions(m)],
             book)
 
 
 def restore(m, snap):
-    ctx, mem, (phases, pending, current) = snap
+    ctx, mem, (phases, pending, current, wall_of_fire) = snap
     m.mu.context_restore(ctx)
     for lin, data in mem:
         m.mu.mem_write(lin, data)
     m.reset_log()
     m.phases, m.pending, m.current = [dict(p) for p in phases], dict(pending), current
+    m.wall_of_fire = list(wall_of_fire)
 
 
 def state_key(m, snap):
     """Equal keys continue identically, and identically in what is reported: the live
     registers, the memory with the dead stack below SP and the call site's DEAD_SLOTS zeroed,
-    and every BU_ProcessAttack call so far with its result."""
-    _, mem, (phases, _, _) = snap
-    h = hashlib.blake2b(repr([(p['site'], p.get('damage')) for p in phases]).encode())
+    and every BU_ProcessAttack call so far with its result, and the Wall of Fire array."""
+    _, mem, (phases, _, _, wall_of_fire) = snap
+    h = hashlib.blake2b(repr(([(p['site'], p.get('damage')) for p in phases],
+                              wall_of_fire)).encode())
     regs = [m.mu.reg_read(r) for r in KEY_REGS]
     h.update(struct.pack('<8H', *regs))
     sp, bp = regs[0], regs[1]
@@ -403,26 +442,44 @@ def game_weight(value, faces):
 
 
 def record_keys(m, bu_base, att, dfn):
-    """Each side's battle record as the attack leaves it, beside the damage it collected: its
-    damage kinds with that damage applied as BU_ApplyDamage applies it (each kind saturated at
-    BU_DAMAGE_CEILING, 0x873F8), its Extra_Hits, and its remaining hit points before the damage,
-    Cur_Figures * hits - front_figure_damage. A Life Steal heal (Battle_Unit_Heal, 0x9A196) is
-    the one write the attack makes to a record."""
+    """Each side's battle record as the click leaves it: its damage kinds once the caller has
+    applied the two arrays, its Extra_Hits, and its remaining hit points before that,
+    Cur_Figures * hits - front_figure_damage. The caller applies the arrays as filled,
+    `BU_ApplyDamage(defender, &[bp-0xC])` then `BU_ApplyDamage(attacker, &[bp-0x12])` (0x9B1E1,
+    0x9B1ED, the arrays passed to the call at 0x9AF40); `BU_ApplyDamage` does nothing when the
+    array's total is not positive (0x873B7) or the record is not active (0x873CE), and otherwise
+    adds each kind, saturated at BU_DAMAGE_CEILING (0x873F8). The attack's own writes to a record
+    are already in it: a Life Steal heal (Battle_Unit_Heal, 0x9A196) and Wall of Fire's damage."""
     defender, attacker = m.outputs()
     keys = {}
     for side, idx, damage in (('attacker', att, attacker), ('defender', dfn, defender)):
         r = oracle.read_battle_unit(m, bu_base + oracle.BU_STRIDE * idx)
+        applies = sum(damage) > 0 and r['status'] == BUS_ACTIVE
         for k, t in enumerate(DAMAGE_TYPES):
             kind = r[f'damage[{k}]'] & 0xFF
-            keys[f'{side} record {t} after the damage'] = min(kind + damage[k], BU_DAMAGE_CEILING)
+            keys[f'{side} record {t} after the damage'] = (
+                min(kind + damage[k], BU_DAMAGE_CEILING) if applies else kind)
         keys[f'{side} record Extra_Hits'] = r['Extra_Hits']
         keys[f'{side} record remaining hits'] = (r['Cur_Figures'] * r['hits']
                                                  - r['front_figure_damage'])
     return keys
 
 
-def outcome_keys(defender, attacker, history):
-    keys = {'defender total': sum(defender), 'attacker total': sum(attacker)}
+def refused(defender, history):
+    """BU_AttackTarget's ranged refusal: no attack call, and RANGED_ATTACK_REFUSED in each of the
+    defender's kinds (0x99480)."""
+    return not history and defender == [RANGED_ATTACK_REFUSED] * len(DAMAGE_TYPES)
+
+
+def outcome_keys(defender, attacker, history, wall_of_fire):
+    """The damage each side takes on the click, by kind: a refused attack none, and the
+    attacker's Wall of Fire damage added to its own."""
+    no_attack = refused(defender, history)
+    if no_attack:
+        defender = [0] * len(DAMAGE_TYPES)
+    attacker = [a + w for a, w in zip(attacker, wall_of_fire)]
+    keys = {'defender total': sum(defender), 'attacker total': sum(attacker),
+            'refused': int(no_attack), 'attacker wall of fire': sum(wall_of_fire)}
     for side, arr in (('defender', defender), ('attacker', attacker)):
         for t, v in zip(DAMAGE_TYPES, arr):
             keys[f'{side} {t}'] = v
@@ -461,7 +518,8 @@ def publish(pmfs, se_n=None):
 # -- modes ------------------------------------------------------------------------------------
 def census(m, bu_base, n_units):
     """Label every non-stack byte the attack reads or writes by table and field."""
-    tables = [('battle unit', bu_base, oracle.BU_STRIDE * n_units, oracle.BU_STRIDE),
+    tables = [('battle unit', bu_base, oracle.BU_STRIDE * max(n_units, BU_SLOTS),
+               oracle.BU_STRIDE),
               ('_UNITS', far_pointer(m, oracle.DS_UNITS), oracle.UNIT_STRIDE * n_units,
                oracle.UNIT_STRIDE),
               ('combat_enchantments', far_pointer(m, oracle.DS_COMBAT_ENCH), 0x40, 0),
@@ -514,7 +572,9 @@ def run_log(spec, exe, seed):
         p['site'] = f"{p['site']:#x}"
     sort = lambda s: sorted(s, key=lambda x: (len(x), x))  # noqa: E731
     return {'protocol': trace, 'units': units, 'cells': cells, 'defender': r['defender'],
-            'attacker': r['attacker'], 'phases': r['phases'], 'draws': r['draws'],
+            'attacker': r['attacker'], 'wall_of_fire': r['wall_of_fire'],
+            'refused': refused(r['defender'], r['phases']),
+            'phases': r['phases'], 'draws': r['draws'],
             'census': {kind: {k: sort(v) for k, v in sorted(t.items())}
                        for kind, t in seen.items()}}
 
@@ -528,7 +588,8 @@ def run_enumerate(spec, exe, max_runs, merge):
     def leaf(wu, wg):
         if m.pending:
             raise RuntimeError('a BU_ProcessAttack call did not return')
-        keys = outcome_keys(*m.outputs(), [(p['site'], p['damage']) for p in m.phases])
+        keys = outcome_keys(*m.outputs(), [(p['site'], p['damage']) for p in m.phases],
+                            m.wall_of_fire)
         keys.update(record_keys(m, bu_base, att, dfn))
         add(pmfs['uniform'], keys, wu)
         add(pmfs['game'], keys, wg)
@@ -623,13 +684,14 @@ def run_sample(spec, exe, samples, seed, dice):
             m.w32(m.ds(SEED), seed)
         if ranged is None:
             no_attack(m)
-            r = {'defender': [0, 0, 0], 'attacker': [0, 0, 0], 'phases': []}
+            r = {'defender': [0, 0, 0], 'attacker': [0, 0, 0], 'wall_of_fire': [0, 0, 0],
+                 'phases': []}
         else:
             r = m.attack(att, dfn, ranged)
         if dice == 'game':
             seed = struct.unpack('<I', m.mu.mem_read(m.ds(SEED), 4))[0]
         hist = [(p['site'], p['damage']) for p in r['phases']]
-        keys = outcome_keys(r['defender'], r['attacker'], hist)
+        keys = outcome_keys(r['defender'], r['attacker'], hist, r['wall_of_fire'])
         keys.update(record_keys(m, bu_base, att, dfn))
         add(pmfs, keys, 1)
     return {'protocol': trace, 'units': units, 'cells': cells, 'click_ranged': ranged, 'samples': samples,
