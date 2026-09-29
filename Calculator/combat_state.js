@@ -193,6 +193,14 @@ function healingStateAlive(state) {
     : Math.max(0, combatHealLivingFigures(state));
 }
 
+// The attacker's figures a First Strike block's strikes are made with: in MoM 1.31 the block's
+// own count (`mom131FirstStrikeFigures`, `engine.js`), where a count of zero or less makes no
+// attack (131:0x99A89); elsewhere the living figures.
+function firstStrikeFigures(state) {
+  if (isMoM131CellState(state)) return Math.max(0, mom131FirstStrikeFigures(state));
+  return healingStateAlive(state);
+}
+
 function healingStateRemainingHp(state) {
   if (isMoM131CellState(state)) return mom131CellRemainingHp(state);
   if (isDosCombatHealState(state)) return dosCombatHealRemainingHp(state);
@@ -244,9 +252,9 @@ function initialCombatHealingStateMeans(unit) {
   return combatHealingStateMetrics(combatHealStateFromUnit(unit));
 }
 
-// `meanDamageTaken` is only read when the joint carries no healing paths, and it is booked as
-// regular damage. That rests on `trackModernHealing` (`combat.js`) naming every rider that can
-// write a non-normal category, which is checked by `runRiderHistogramChecks` rather than
+// `meanDamageTaken` is only read when the joint carries no healing paths, which a MoM 1.31 joint
+// always does (`resolveCombat`, `combat.js`), and it is booked as regular damage. That rests on
+// `trackModernHealing` (`combat.js`) naming every rider that can write a non-normal category, which is checked by `runRiderHistogramChecks` rather than
 // asserted here — a missed rider does not fail, it silently reports a partly permanent wound
 // as wholly regular.
 //
@@ -660,7 +668,7 @@ function applyDamagePhaseWithHealing(joint, phase, pendingFear, units, targetTot
       for (const path of joint[cumA][cumB].values()) {
         const sourceState = path[phase.source + 'State'];
         const targetState = path[phase.target + 'State'];
-        const sourceAlive = healingStateAlive(sourceState);
+        const sourceAlive = (phase.sourceFigures || healingStateAlive)(sourceState);
         const targetAlive = healingStateAlive(targetState);
         const targetCum = phase.target === 'a' ? cumA : cumB;
         // The displayed cumulative-damage axis remains capped at the target's
@@ -809,7 +817,8 @@ function applySimultaneousPairWithHealing(joint, subA, subB, pendingFear, units,
             tallyRiderOutcome(riderTallyA, outcomeA, path.probability * outcomeA.probability);
             const meleeTarget = outcomeA.state || path.bState;
             const capBAfterCounter = healingStateRemainingHp(meleeTarget);
-            const outB = subB.compute(aAlive, healingStateAlive(meleeTarget), capBAfterCounter,
+            const outB = subB.compute((subB.sourceFigures || healingStateAlive)(path.aState),
+              healingStateAlive(meleeTarget), capBAfterCounter,
               fearB, { sourceState: path.aState, targetState: meleeTarget });
             addWeightedFearSamples(fearSamplesB, outB.fearSamples,
               path.probability * outcomeA.probability);
@@ -1003,7 +1012,7 @@ function applyFsBlockNoHasteWithHealing(joint, computes, ctx) {
   if (!ctx.isCoM1Only) {
     const pendingFear = { aFearDist: null, bFearDist: null };
     const fsPhase = { source: 'a', target: 'b', consumesFear: false,
-      compute: computes.fsStrike };
+      compute: computes.fsStrike, sourceFigures: firstStrikeFigures };
     const counterPhase = { source: 'b', target: 'a', consumesFear: false,
       compute: computes.counter };
     const fs = applyDamagePhaseWithHealing(joint, fsPhase, pendingFear,
@@ -1316,7 +1325,7 @@ function applyFsBlockHasteCoupledWithHealing(joint, computes, ctx) {
           }
           continue;
         }
-        const aAlive = healingStateAlive(path.aState);
+        const aAlive = firstStrikeFigures(path.aState);
         const bAlive = healingStateAlive(path.bState);
         const capA = healingStateRemainingHp(path.aState);
         const capB = healingStateRemainingHp(path.bState);
@@ -1412,11 +1421,11 @@ function applyFsBlockHasteWithHealing(joint, computes, ctx) {
   }
   const pendingFear = { aFearDist: null, bFearDist: null };
   const fsPhase = { source: 'a', target: 'b', consumesFear: false,
-    compute: computes.fsStrike };
+    compute: computes.fsStrike, sourceFigures: firstStrikeFigures };
   const counterPhase = { source: 'b', target: 'a', consumesFear: false,
     compute: computes.counter };
   const secondPhase = { source: 'a', target: 'b', consumesFear: false,
-    compute: computes.secondStrike };
+    compute: computes.secondStrike, sourceFigures: firstStrikeFigures };
   const fs = applyDamagePhaseWithHealing(joint, fsPhase, pendingFear,
     { a: ctx.a, b: ctx.b }, ctx.bRemHP);
   const pair = applySimultaneousPairWithHealing(fs.joint, counterPhase, secondPhase,

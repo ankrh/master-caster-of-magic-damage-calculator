@@ -688,6 +688,22 @@ function dosAttackTargetRangedGate(attacker, ranged_attack_check) {
       + `131:0x992F9): ${why}.` };
 }
 
+// `BU_AttackTarget`'s 1.31 Haste repeat gate on a ranged exchange (`combat.c`:4309-4333): whether
+// the second `BU_ProcessAttack` call (131:0x9944B) is made. The magic test reads battle unit 3's
+// `ranged_type`, the index the damage loop leaves (131:0x9936C), which is taken as not magic
+// (CLAUDE.md, *Rulings*), so the attacker's Caster bits choose the mana branch (131:0x99389)
+// and the rest the ammunition branch. The first volley's call reads neither field, so the gate
+// reads the records as the click finds them. Its stores, `mana -= 3` (131:0x993BF..0x993D4) and
+// `--ammo` (131:0x99405..0x9941A), are not made: nothing in the click reads either field again.
+function dosHasteRangedRepeat(attacker) {
+  if (!(attacker.Combat_Effects & BUE_HASTE)) return false;                  // 131:0x9935C
+  const slot3Magic = false;                                                  // 131:0x9936C
+  if (slot3Magic || (attacker.Attribs_1 & USA_CASTER_MASK)) {                // 131:0x99389..0x9939C
+    return (attacker.mana & 0xFF) > MOM_HASTE_MANA_FLOOR;                    // 131:0x993AB
+  }
+  return attacker.ammo > 1;                                                  // 131:0x993F3
+}
+
 // Both published views at the click: each side's records and the attack calls it makes.
 function dosCombatUnitViews(run) {
   const { g, click } = run;
@@ -768,6 +784,8 @@ function dosCombatUnitViews(run) {
         firstStrike: !!(bu.attack_attributes & ATT_FIRST_STRIKE),        // 131:0x9968E
         negateFirstStrike: !!(bu.Abilities & UA_NEGATE_FIRST_STRIKE),    // 131:0x996A9
         haste: !!(bu.Combat_Effects & BUE_HASTE),                        // 131:0x99364, 0x99862
+        // Whether the attacker's ranged exchange repeats (`dosHasteRangedRepeat`).
+        hasteRangedRepeat: side === 'a' && !!exchange && exchange.ranged && dosHasteRangedRepeat(bu),
         blackSleep: !!(bu.Combat_Effects & BUE_BLACK_SLEEP),             // 131:0x9975E
         // The attacker's click: refused, with no attack call (`dosClickRefusal`,
         // `dosAttackTargetRangedGate`), or the exchange the engine makes of it (`dosClickExchange`).

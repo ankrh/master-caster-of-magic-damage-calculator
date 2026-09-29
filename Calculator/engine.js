@@ -530,6 +530,17 @@ function mom131CellApplyDamage(record, kinds) {
   return mom131CellApplied({ record, pending: kinds });
 }
 
+// The figures 1.31's First Strike block strikes with, before Cause Fear: `Cur_Figures` less, for
+// each damage kind, the pending damage of that kind over `hits`, truncated per kind; the front
+// figure's damage is not counted (131:0x996D2..0x996FF, `combat.c`:4509-4513). May be zero or
+// less, which `BU_ProcessAttack` returns on without an attack (131:0x99A89).
+function mom131FirstStrikeFigures(state) {
+  const { record, pending } = state;
+  let lost = 0;
+  for (const kind of pending) lost += Math.trunc(kind / record.hits);
+  return record.Cur_Figures - lost;
+}
+
 function mom131CellAlive(state) {
   return mom131CellApplied(state).Cur_Figures;
 }

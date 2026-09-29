@@ -30,7 +30,8 @@
 //   - a custom card's Caster control is the row bit `USA_CASTER_20` (UC:78), the bit two of the
 //     1.31 roster's three Caster rows carry (Efreet and Djinn; Arch Angel carries `USA_CASTER_40`).
 //     The card has one control where the engine has two bits. Which bit a unit carries moves only
-//     its `mana_max` (UC:2387-2392) and the `mana` copied from it, which no ported attack reads;
+//     its `mana_max` (UC:2387-2392) and the `mana` copied from it, which the one ported read,
+//     the Haste ranged repeat's `mana > 6` (`dosHasteRangedRepeat`), passes at either;
 //   - the combat square's grid word is 1: `0xED6A5` answers 0 for it and `0x9E8C0`'s residue
 //     tests match none of 0xA8..0xAA (F424), so the per-side status pass does not run (CLAUDE.md,
 //     *Rulings*). The residue classes' meaning is not established;
@@ -90,6 +91,9 @@
 
 // Each card's `_UNITS` index, which is also its owner's player (conventions above).
 const DOS_CARD_UNIT = Object.freeze({ a: 0, b: 1 });
+
+// The ammunition a custom card's shot-using row carries (CLAUDE.md, *Rulings*).
+const DOS_CUSTOM_AMMO = 4;
 
 // Race names the card offers, as `unit_types.race` bytes (`unitcalc.c`:176-190 for the realms;
 // the mundane races are the Tweaker roster's order, `Unit rosters/MoM 1.31 unit data.txt`).
@@ -573,6 +577,10 @@ function dosTranslateCard(state, table, version, side) {
       attack_attributes: stated.bits.attack_attributes,
       Spec_Att_Attrib: stated.Spec_Att_Attrib,
     };
+    // A ranged attack is `Battle_Unit_Has_Ranged_Attack`'s (`combat.c`:2802-2807); without a
+    // Caster bit the row carries 4 ammunition (CLAUDE.md, *Rulings*), and otherwise none.
+    values.ammo = values.ranged_type > RAT_RANGED_FLOOR && values.ranged_type < RAT_THROWN
+      && !(values.Attribs_1 & USA_CASTER_MASK) ? DOS_CUSTOM_AMMO : 0;
     row = new Uint8Array(layout.stride);
     for (const [name, value] of Object.entries(values)) {
       if (!dosFitsField(layout, name, value)) {

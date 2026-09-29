@@ -95,7 +95,7 @@ definePresets({
     desc: 'Barbarian Swordsmen vs Barbarian Spearmen: basic normal-vs-normal melee',
     aUnitName: 'Barbarian Swordsmen',
     bUnitName: 'Barbarian Spearmen',
-    expected: { dmgToA: 1.046, sdDmgToA: 0.953, dmgToB: 3.755, sdDmgToB: 1.728 },
+    expected: { dmgToA: 1.046, sdDmgToA: 0.953, dmgToB: 3.755, sdDmgToB: 1.728, regDmgToB: 3.764, sdRegDmgToB: 1.755 },
     vacuity: {
       'no-ablatable-feature':
         'Keep. A roster-integration fixture: everything under test comes through aUnitName and bUnitName, which candidates() does not reach. Both records are asserted, so it is red if either roster entry drifts.',
@@ -138,7 +138,7 @@ definePresets({
     aUnitName: 'Death Knights',
     bUnitName: 'Paladins',
     b: { level: 'ultra_elite', weapon: 'adamantium' },
-    expected: { dmgToA: 7.672, sdDmgToA: 4.180, dmgToB: 14.796, sdDmgToB: 2.983 },
+    expected: { dmgToA: 7.672, sdDmgToA: 4.180, dmgToB: 14.796, sdDmgToB: 2.983, regDmgToB: 14.829, sdRegDmgToB: 3.052 },
     vacuity: {
       'name-binds-nothing':
         'Keep. A tokenisation artefact - containsRun looks for \'weapon adamantium\' and \'level ultra elite\' and the key names the two units. Both are live, at delta 5.499 and 6.058, and the rest of the fixture comes through aUnitName and bUnitName.',
@@ -178,7 +178,7 @@ definePresets({
     desc: 'Phantom Warriors vs Paladins (MoM 1.31): roster Illusion zeroes defense → 6 figs x 3 melee x 30% = 5.400 (1.129 if the roster token fails to match)',
     aUnitName: 'Phantom Warriors',
     bUnitName: 'Paladins',
-    expected: { dmgToB: 5.379, sdDmgToB: 1.942, regDmgToA: 5.815, sdRegDmgToA: 0.585 },
+    expected: { dmgToB: 5.379, sdDmgToB: 1.942, regDmgToA: 8.367, sdRegDmgToA: 2.422 },
     vacuity: {
       'no-ablatable-feature':
         'Keep. F47\'s roster-wiring coverage: the claim is that the roster\'s Illusion token reaches the ability, which nothing else tested because a custom-stat preset passes with the token broken. The discriminator is aUnitName, which candidates() does not reach; a failed match gives 1.129 against this 5.400.',
@@ -1082,7 +1082,7 @@ definePresets({
     desc: 'Bless vs Death Gaze −3 (hidden ranged 1 so gaze fires in v1.31): +3 res → effRes=5+3−3=5, fail=0.5 → 5.0 death. Bless also grants +3 def against the gaze itself, since a Death Gaze is Death-realm regardless of the attacker\'s unit type, so the hidden 1 adds 0.5×0.3×0.7³=0.051',
     a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk:0, def:0, res:5, hp:10, abilities: { bless: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.032, sdDmgToB: 4.953 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.032, sdDmgToB: 4.953, regDmgToB: 5.083, sdRegDmgToB: 5.009 },
   },
   blessMagicRangedDefMoM: {
     desc: 'MoM Bless +3 def vs Chaos magic ranged: 7 hits vs 3 dice at 30% block → 7 − 0.9 = 6.1',
@@ -1125,7 +1125,7 @@ definePresets({
     version: V_MOM_131,
     a: { race: 'Barbarian', rtbType:'gaze_death', rtb:1, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', atk:0, def:0, res:5, hp:10, abilities: { bless: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.032, sdDmgToB: 4.953 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.032, sdDmgToB: 4.953, regDmgToB: 5.083, sdRegDmgToB: 5.009 },
   },
   blessResistBonusCoM2: {
     desc: 'CoM2 Bless +5 res vs Death Gaze −3: effRes=5+5−3=7, pFail=0.3 → 3.0. No hidden gaze strength: CoM2 stores stoning/death/doom gaze as three independent stats with no attack-strength slot, and the gaze fires without one.',

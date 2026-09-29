@@ -365,6 +365,7 @@ const USA_IMMUNITY_WEAPON = 0x0100;
 const USA_LUCKY = 0x0400;
 const USA_CASTER_20 = 0x2000;
 const USA_CASTER_40 = 0x4000;
+const USA_CASTER_MASK = USA_CASTER_20 | USA_CASTER_40;
 
 const USA2_IMMOLATION = 0x08;
 const USA2_CAUSE_FEAR = 0x20;
@@ -545,6 +546,9 @@ const PLAYER0_CHAOS_SURGE_PLAYER = 0;
 // `combat.c`:226-228, the MoM ranged distance divisor and the Long Range penalty.
 const MOM_RANGED_DISTANCE_DIVISOR = 3;
 const LONG_RANGE_DISTANCE_PENALTY = 1;
+
+// `combat.c`:142, the mana 1.31's Haste ranged repeat needs more than (131:0x993AB).
+const MOM_HASTE_MANA_FLOOR = 6;
 
 // `combat.c`:30-31 and 220-222: the engine's boolean words, and what `Check_Attack_Ranged`
 // returns.
