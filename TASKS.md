@@ -18,12 +18,12 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F407** | 1.31: the curse Ruling's open case (a user decision) and the class-1/15 store (after F405); Haste, Mind Storm, the class-13/16 curses and Warp Creature are ported. Category: faithfulness. |
-| 2 | **F402** | G2: the 1.31 combat-enchantment store and the rebuild it triggers. Method B. Category: binary reconstruction. |
-| 3 | **F403** | 1.31 combat enchantments as cast requests through the G2 store. Needs F402. Category: faithfulness. |
-| 4 | **F419** | 1.31 dice follow `Random(n)`'s 9-bit residue weighting. Postponed until after the 1.31 attack rows (F407, F403). Category: faithfulness. |
-| 5 | **F404** | G3: the 1.31 player target screen for an overland unit enchantment. Method B. Category: binary reconstruction. |
-| 6 | **F405** | 1.31 overland requests and the Chaos Channels outcomes; Berserk's cast store settled. Needs F404. Category: faithfulness. |
+| 1 | **F402** | G2: the 1.31 combat-enchantment store and the rebuild it triggers. Method B. Category: binary reconstruction. |
+| 2 | **F403** | 1.31 combat enchantments as cast requests through the G2 store. Needs F402. Category: faithfulness. |
+| 3 | **F419** | 1.31 dice follow `Random(n)`'s 9-bit residue weighting. Postponed until after the 1.31 attack rows (F407, F403). Category: faithfulness. |
+| 4 | **F404** | G3: the 1.31 player target screen for an overland unit enchantment. Method B. Category: binary reconstruction. |
+| 5 | **F405** | 1.31 overland requests and the Chaos Channels outcomes; Berserk's cast store settled. Needs F404. Category: faithfulness. |
+| 6 | **F407** | 1.31: the curse Ruling's open case (a user decision) and the class-1/15 store (after F405); Haste, Mind Storm, the class-13/16 curses and Warp Creature are ported. Category: faithfulness. |
 | 7 | **F410** | The 1.31 control changes C1–C5. Category: faithfulness. |
 | 8 | **F411** | The F391 oracle extended to the abilities it skips and to cast admission, on 1.31. Category: other. |
 | 9 | **F421** | Extend the 1.31 attack instrument to Immolation, Wall of Fire, gazes, First Strike, Blur, ranged refusal and the Haste index bug. Category: other. |
