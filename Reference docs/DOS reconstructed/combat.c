@@ -11,8 +11,9 @@
  * complete CoM 6.08 post-combat result-materialization routine, F399's MoM 1.31 combat start,
  * F424's MoM 1.31 combat-entry writers, F425's battlefield builder, F426's battlefield wall
  * and layout writer, F442's click handler and Battle_Unit_Attack up to BU_AttackTarget,
- * F470's routine 0x84DF8, and F471's Warp Creature target-screen bodies and resolver
- * class-5 case.
+ * F470's routine 0x84DF8, F471's Warp Creature target-screen bodies and resolver
+ * class-5 case, and F402's resolver class-0x0A/0x15 case (the combat-enchantment store) and
+ * its prefix tail.
  *
  * Conventions (C vocabulary, fixed 131/160/com1 address order, symbolic constants and
  * per-build ledgers) are in README.md. Coverage, branch/call inventories and findings live in
@@ -21,7 +22,8 @@
  * D37.evidence.md, D39.evidence.md, F399.combat-start.evidence.md,
  * F424.combat-entry.evidence.md, F425.battlefield-builder.evidence.md,
  * F426.battlefield-walls.evidence.md, F442.click-handler.evidence.md,
- * F470.spell-adjustment.evidence.md, and F471.warp-target-type.evidence.md. Overlay operands
+ * F470.spell-adjustment.evidence.md, F471.warp-target-type.evidence.md, and
+ * F402.combat-enchantment-store.evidence.md. Overlay operands
  * can be mapped to file offsets using byte-backed VROOMM metadata (tools/resolve_dos_overlays.py).
  * Each evidence unit records the targets it verifies; a resolved address alone does not establish
  * the callee's behavior. Older semantic overlay-entry names remain ReMoM attributions unless separately verified.
@@ -10575,3 +10577,173 @@ static void F471_screen_class_bodies(int16_t spell_idx)
         if (spell_idx == SPL_ANIMATE_DEAD)                              /* 131:0x82EEA */
             FAR_0418_004D(l_06, arg_0A);                                /* 131:0x82EF0,0x82EF6 */
         break;                                                          /* 131:0x82EFD (jmp 0x82F61, common exit) */
+
+/* ===========================================================================
+ * F402 -- MoM 1.31 combat-enchantment store: the resolver's case for SPELLDAT class bytes
+ * 0x0A and 0x15 [0x8277B,0x828E3) (resolver 0x81DBE, far 0378:0048; table words for slots
+ * 10 and 21 at 0x82F85 and 0x82F9B, both 0x244B -> 0x8277B), and the resolver prefix's tail
+ * [0xAAF27,0xAB03A) (prefix 0xAAE11, far 0418:0043; entered from 0xAAE30 for class 0x0A and
+ * 0xAAE47 for class 0x15). Fragments, as a switch case and a function tail; only MoM 1.31
+ * was examined, so each annotation carries only its 131 field. Not standalone compilable C.
+ * Findings, callers, open questions and ledger: F402.combat-enchantment-store.evidence.md.
+ * ======================================================================== */
+/* ---- SPELLDAT record indices tested here (record n at file 0x224 + 0x24*n) ---- */
+#define F402_SPL_COUNTER_MAGIC   0x30  /* rec 48;  cmp 0x827DE */
+#define F402_SPL_FLAME_STRIKE    0x6D  /* rec 109; cmp 0x82793, 0xAAF27 */
+#define F402_SPL_CALL_CHAOS      0x73  /* rec 115; cmp 0x827AD, 0xAAF38 */
+#define F402_SPL_MASS_HEALING    0x95  /* rec 149; cmp 0x827B5, 0xAAF3D */
+#define F402_SPL_HOLY_WORD       0x96  /* rec 150; cmp 0x8279B, 0xAAF2C */
+#define F402_SPL_DEATH_SPELL     0xC2  /* rec 194; cmp 0x827A4, 0xAAF32 */
+
+/* ---- SPELLDAT +0x15 class byte; meaning unresolved ---- */
+#define F402_SPELL_CLASS_UNKNOWN_0A  0x0A  /* resolver table slot 10; prefix test 0xAAE29 */
+#define F402_SPELL_CLASS_UNKNOWN_15  0x15  /* resolver table slot 21; prefix test 0xAAE40 */
+
+/* ---- SPELLDAT +0x17 byte, the prefix's jump-table index (table file 0xAB041); meaning
+        unresolved. Class-0x0A/0x15 records carry 0..4; none carries 5 ---- */
+#define F402_REALM_UNKNOWN_0     0
+#define F402_REALM_UNKNOWN_1     1
+#define F402_REALM_UNKNOWN_2     2
+#define F402_REALM_UNKNOWN_3     3
+#define F402_REALM_UNKNOWN_4     4
+#define F402_REALM_UNKNOWN_5     5
+#define F402_REALM_TABLE_MAX     5     /* cmp bx,5 / ja 0xAAFC3 at 0xAAF74 */
+
+/* ---- combat_enchantments[] (far byte array: offset DS:0x922E, segment DS:0x9230; 3
+        paragraphs = 0x30 bytes allocated, [0,0x1E) cleared, F424 0x7AB77) ---- */
+#define F402_CE_SIDE_NOT_C586    1     /* inc [bp-2] at 0x827DB */
+#define F402_CE_UNKNOWN_1        1     /* byte store at 0x827F9; other writers store 2 and 3 */
+
+/* ---- resolver locals and prefix values ---- */
+#define F402_MOVES_MATCHED_NO    0     /* [bp-0x18] at 0x8281D */
+#define F402_MOVES_MATCHED_YES   1     /* 0x82846; cmp 0x82897 */
+#define F402_PREFIX_ARG_UNKNOWN_0    0 /* cmp [bp+0xE],0 at 0xAAF57 */
+#define F402_PREFIX_RESULT_UNKNOWN_0 0 /* xor ax,ax at 0xAAE79 */
+#define F402_COMPONENT_UNKNOWN_00    0x00
+#define F402_COMPONENT_UNKNOWN_3F    0x3F
+#define F402_STEP_COUNT              0x14  /* cmp di,0x14 at 0xAB006; mov di,0x14 at 0xAB00B */
+#define F402_DOWN_LOOP_END           (-1)  /* cmp di,-1 at 0xAB035 */
+#define F402_0F3BB_ARG0_UNKNOWN_00   0x00  /* pushed at 0xAAFE5 / 0xAB014 */
+#define F402_0F3BB_ARG1_UNKNOWN_FF   0xFF  /* pushed at 0xAAFE1 / 0xAB010 */
+
+/* spell_data_table[].+0x20 is read as a signed word only here, as the CE index
+   (es:[bx+0x20] at 0x827CB); written below as .ce_base. BUS_ACTIVE (0) is this file's
+   existing status symbol; the store's test is the raw cmp byte +0x34, 0 at 0x82813. */
+extern int16_t g_C588;                          /* DS:0xC588, battle-unit count (F399) */
+int16_t far FUN_9F12D(int16_t bu_idx);          /* 03E0:003E; summarised in the evidence */
+void    far BU_Construct_8EDFD(BATTLE_UNIT far *bu);         /* 03A0:003E */
+void    far BU_Apply_Battlefield_Effects_8FF09(BATTLE_UNIT far *bu); /* 03A0:0052 */
+int16_t     FUN_AA6DD(int16_t caster_player, int16_t spell_idx,
+                      int16_t arg_0E, int16_t caster_idx);   /* near, push cs */
+void    far FUN_1278A(void);                    /* 00E0:001A */
+void    far FUN_767A0(void);                    /* 0318:0020 */
+void    far FUN_88174(int16_t caster_idx, int16_t spell_idx); /* 0388:005C */
+int16_t far FUN_06DC3(void);                    /* 0008:0503 */
+void    far FUN_0F3BB(int16_t a0, int16_t a1);  /* 00A0:022B */
+int16_t far FUN_0F95C(int16_t step2, int16_t c4, int16_t c6, int16_t c8); /* 00A8:017C */
+
+/* Resolver 0x81DBE frame (prologue 0x81DBE..0x81DED, context): spell_idx = DI = [bp+6];
+ * arg_08 [bp+8]; caster_idx [bp+0xA]; arg_0C, arg_0E, arg_10, arg_12 [bp+0xC..0x12];
+ * caster_player [bp-6] = caster_idx >= 0x14 ? caster_idx - 0x14
+ *                                           : battle_units[caster_idx].controller_idx.
+ * Locals of this case: slot [bp-2], i [bp-4], saved_moves [bp-0x16], moves_matched [bp-0x18]. */
+    case F402_SPELL_CLASS_UNKNOWN_0A:                           /* table slot 10, word at 0x82F85 */
+    case F402_SPELL_CLASS_UNKNOWN_15:                           /* table slot 21, word at 0x82F9B */
+        F402_Prefix_Tail(arg_0C, arg_0E, spell_idx, caster_player, arg_12, caster_idx);
+                                                                /* 131:0x8277B (lcall 0418:0043 at 0x8278B; AX ignored) */
+        if (spell_idx == F402_SPL_FLAME_STRIKE) goto Resolve_Exit;  /* 131:0x82793 */
+        if (spell_idx == F402_SPL_HOLY_WORD)    goto Resolve_Exit;  /* 131:0x8279B */
+        if (spell_idx == F402_SPL_DEATH_SPELL)  goto Resolve_Exit;  /* 131:0x827A4 */
+        if (spell_idx == F402_SPL_CALL_CHAOS)   goto Resolve_Exit;  /* 131:0x827AD */
+        if (spell_idx == F402_SPL_MASS_HEALING) goto Resolve_Exit;  /* 131:0x827B5 */
+
+        slot = spell_data_table[spell_idx].ce_base;             /* 131:0x827BE */
+        if (caster_player != g_C586)                            /* 131:0x827D2 */
+            slot += F402_CE_SIDE_NOT_C586;                      /* 131:0x827DB */
+
+        if (spell_idx == F402_SPL_COUNTER_MAGIC)                /* 131:0x827DE */
+            combat_enchantments[slot] = (int8_t)arg_10;         /* 131:0x827E3 */
+        else
+            combat_enchantments[slot] = F402_CE_UNKNOWN_1;      /* 131:0x827F2 */
+
+        for (i = 0; i < g_C588; i++) {                          /* 131:0x827FD init; 0x828D1 inc; 0x828D4 test */
+            if (battle_units[i].status != BUS_ACTIVE)           /* 131:0x82805, 0x82813 */
+                continue;                                       /* 131:0x8281A */
+            moves_matched = F402_MOVES_MATCHED_NO;              /* 131:0x8281D */
+            saved_moves = FUN_9F12D(i);                         /* 131:0x82822, call 0x82825 */
+            if (battle_units[i].movement_points == saved_moves) /* 131:0x8282E, 0x82841 */
+                moves_matched = F402_MOVES_MATCHED_YES;         /* 131:0x82846 */
+            else
+                saved_moves = battle_units[i].movement_points;  /* 131:0x8284D */
+            BU_Construct_8EDFD(&battle_units[i]);               /* 131:0x82863, call 0x82876 */
+            BU_Apply_Battlefield_Effects_8FF09(&battle_units[i]); /* 131:0x8287D, call 0x82890 */
+            if (moves_matched == F402_MOVES_MATCHED_YES)        /* 131:0x82897 */
+                battle_units[i].movement_points = (int8_t)FUN_9F12D(i); /* 131:0x8289D, call 0x828A0 */
+            else
+                battle_units[i].movement_points = (int8_t)saved_moves;  /* 131:0x828BC */
+        }
+        goto Resolve_Exit;                                      /* 131:0x828E0 (jmp 0x82F61, common exit) */
+
+/* Prefix 0xAAE11 frame: arg_06 [bp+6] = resolver arg_0C; arg_08 [bp+8] = resolver arg_0E;
+ * spell_idx = SI = [bp+0xA]; caster_player [bp+0xC]; arg_0E [bp+0xE] = resolver arg_12;
+ * caster_idx [bp+0x10]; c4 [bp-4], c6 [bp-6], c8 [bp-8]; step = DI. Returns AX. */
+int16_t F402_Prefix_Tail(int16_t arg_06, int16_t arg_08, int16_t spell_idx,
+                         int16_t caster_player, int16_t arg_0E, int16_t caster_idx)
+{
+    int16_t c4, c6, c8, step, result;
+
+    if (spell_idx == F402_SPL_FLAME_STRIKE                     /* 131:0xAAF27 */
+     || spell_idx == F402_SPL_HOLY_WORD                        /* 131:0xAAF2C */
+     || spell_idx == F402_SPL_DEATH_SPELL                      /* 131:0xAAF32 */
+     || spell_idx == F402_SPL_CALL_CHAOS                       /* 131:0xAAF38 */
+     || spell_idx == F402_SPL_MASS_HEALING)                    /* 131:0xAAF3D */
+        return FUN_AA6DD(caster_player, spell_idx, arg_0E, caster_idx);
+                                                               /* 131:0xAAF43 (call 0xAAF4E; jmp 0xAB03A) */
+    if (arg_0E == F402_PREFIX_ARG_UNKNOWN_0)                   /* 131:0xAAF57 */
+        return F402_PREFIX_RESULT_UNKNOWN_0;                   /* 131:0xAAF5D (jmp 0xAAE79) */
+
+    switch (spell_data_table[spell_idx].magic_realm) {         /* 131:0xAAF60; bound 0xAAF74; jmp 0xAAF7B */
+    case F402_REALM_UNKNOWN_0:
+        c4 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAF80 */
+        c6 = F402_COMPONENT_UNKNOWN_3F;                        /* 131:0xAAF85 */
+        c8 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAF8A */
+        break;                                                 /* 131:0xAAF8F */
+    case F402_REALM_UNKNOWN_2:                                 /* shares 0xAAFAB, 0xAAF8A by jmp 0xAAF96, 0xAAFB0 */
+        c4 = F402_COMPONENT_UNKNOWN_3F;                        /* 131:0xAAF91 */
+        c6 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAFAB */
+        c8 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAF8A */
+        break;                                                 /* 131:0xAAF8F */
+    case F402_REALM_UNKNOWN_1:                                 /* shares 0xAAFBC by jmp 0xAAFA2 */
+        c4 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAF98 */
+        c6 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAF9D */
+        c8 = F402_COMPONENT_UNKNOWN_3F;                        /* 131:0xAAFBC */
+        break;                                                 /* 131:0xAAFC1 */
+    case F402_REALM_UNKNOWN_4:                                 /* shares 0xAAF8A by jmp 0xAAFB0 */
+        c4 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAFA6 */
+        c6 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAFAB */
+        c8 = F402_COMPONENT_UNKNOWN_00;                        /* 131:0xAAF8A */
+        break;                                                 /* 131:0xAAF8F */
+    case F402_REALM_UNKNOWN_3:                                 /* 131:0xAAFA4 (jmp 0xAAFB2) */
+    case F402_REALM_UNKNOWN_5:
+        c4 = F402_COMPONENT_UNKNOWN_3F;                        /* 131:0xAAFB2 */
+        c6 = F402_COMPONENT_UNKNOWN_3F;                        /* 131:0xAAFB7 */
+        c8 = F402_COMPONENT_UNKNOWN_3F;                        /* 131:0xAAFBC */
+        break;                                                 /* 131:0xAAFC1 */
+    /* above F402_REALM_TABLE_MAX: ja 0xAAFC3 at 0xAAF77, c4/c6/c8 left uninitialised */
+    }
+
+    FUN_1278A();                                               /* 131:0xAAFC3 */
+    FUN_767A0();                                               /* 131:0xAAFC8 */
+    FUN_88174(caster_idx, spell_idx);                          /* 131:0xAAFCD, call 0xAAFD1 */
+    FUN_06DC3();                                               /* 131:0xAAFD8 */
+    for (step = 0; step < F402_STEP_COUNT; step++) {           /* 131:0xAAFDD init; 0xAB005 inc; 0xAB006 test */
+        FUN_0F3BB(F402_0F3BB_ARG0_UNKNOWN_00, F402_0F3BB_ARG1_UNKNOWN_FF); /* 131:0xAAFE1, call 0xAAFE8 */
+        result = FUN_0F95C(step * 2, c4, c6, c8);              /* 131:0xAAFEF, call 0xAAFFD */
+    }
+    for (step = F402_STEP_COUNT; step > F402_DOWN_LOOP_END; step--) {
+                                                               /* 131:0xAB00B init; 0xAB034 dec; 0xAB035 test */
+        FUN_0F3BB(F402_0F3BB_ARG0_UNKNOWN_00, F402_0F3BB_ARG1_UNKNOWN_FF); /* 131:0xAB010, call 0xAB017 */
+        result = FUN_0F95C(step * 2, c4, c6, c8);              /* 131:0xAB01E, call 0xAB02C */
+    }
+    return result;                                             /* 131:0xAB038 (falls into the epilogue 0xAB03A) */
+}
