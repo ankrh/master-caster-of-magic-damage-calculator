@@ -10,7 +10,8 @@
  * and successful-store tails, D35's CoM 1 Raise Dead routine and dispatcher case, and D37's
  * complete CoM 6.08 post-combat result-materialization routine, F399's MoM 1.31 combat start,
  * F424's MoM 1.31 combat-entry writers, F425's battlefield builder, F426's battlefield wall
- * and layout writer, and F442's click handler and Battle_Unit_Attack up to BU_AttackTarget.
+ * and layout writer, F442's click handler and Battle_Unit_Attack up to BU_AttackTarget, and
+ * F470's routine 0x84DF8.
  *
  * Conventions (C vocabulary, fixed 131/160/com1 address order, symbolic constants and
  * per-build ledgers) are in README.md. Coverage, branch/call inventories and findings live in
@@ -18,7 +19,8 @@
  * A32.evidence.md, F322.evidence.md, F323.evidence.md, D28.evidence.md, D35.evidence.md,
  * D37.evidence.md, D39.evidence.md, F399.combat-start.evidence.md,
  * F424.combat-entry.evidence.md, F425.battlefield-builder.evidence.md,
- * F426.battlefield-walls.evidence.md, and F442.click-handler.evidence.md. Overlay operands
+ * F426.battlefield-walls.evidence.md, F442.click-handler.evidence.md, and
+ * F470.spell-adjustment.evidence.md. Overlay operands
  * can be mapped to file offsets using byte-backed VROOMM metadata (tools/resolve_dos_overlays.py).
  * Each evidence unit records the targets it verifies; a resolved address alone does not establish
  * the callee's behavior. Older semantic overlay-entry names remain ReMoM attributions unless separately verified.
@@ -10128,4 +10130,199 @@ int16_t __far Battle_Unit_Attack(int16_t attacker_idx, int16_t defender_idx,
     return Battle_Unit_Attack_Tail_9AF46(attacker_idx, defender_idx, cgx, cgy,
                                          from_attacker, from_defender, ranged_attack);
                                      /* falls into excluded 0x9AF46; epilogue 131:0x9B506 */
+}
+
+/* ===========================================================================
+ * F470 -- the routine at file 0x84DF8 (far 0380:0020: VROOMM entry 112, overlay body
+ * 0x83180, thunk slot 0) in all three builds, [0x84DF8,0x84EAD). One int argument at
+ * [bp+6], a SPELLDAT record index at every direct call site; returns a signed per-record
+ * value, 0 for every index it does not test. Every test is an independent if, and the 20
+ * tested indices are distinct. Callers: 0x8071D and 0x80CB5 (function 0x80330, far
+ * 0378:0020), the resolver 0x81E4E (result to [bp-0xA]), and in CoM 1 also 0x80DD5 and
+ * 0xB9C83. What the callers use the value for is not established here. A32's section above
+ * declares the same routine as Spell_Resistance_Modifier (a ReMoM attribution). Findings, call-site
+ * evidence, open questions and ledgers: F470.spell-adjustment.evidence.md.
+ * ======================================================================== */
+/* SPELLDAT record indices tested at 0x84E00..0x84EA3 (raw = cmp immediate). CoM 1
+ * renames seven of these records; the selectors below carry that naming-only difference. */
+#define SPELL_WARP_CREATURE         0x59   /* 89 */
+#define SPELL_POSSESSION            0xAC   /* 172 */
+#define SPELL_BLACK_WIND            0xBB   /* 187 */
+#define SPELL_TERROR                0xA8   /* 168 */
+#define SPELL_WRACK                 0xB6   /* 182 */
+#define SPELL_WORD_OF_DEATH         0xC0   /* 192 */
+#define SPELL_DEATH_SPELL           0xC2   /* 194 */
+#define SPELL_DEATH_WISH            0xC7   /* 199 */
+#define SPELL_DISPEL_EVIL           0x86   /* 134 */
+#define SPELL_HOLY_WORD             0x96   /* 150 */
+#define SPELL_PETRIFY               0x16   /* 22 */
+#define SPELL_BANISH                0x40   /* 64 */
+#define SPELL_CONFUSION             0x2E   /* 46 */
+#define SPELL_STASIS                0x44   /* 68 */
+#define SPELL_CREATURE_BINDING      0x49   /* 73 */
+#define SPELL_GREAT_UNSUMMONING     0x4B   /* 75 */
+#define SPELL_COM1_WAVE_OF_DESPAIR  SPELL_BLACK_WIND      /* raw 0xBB */
+#define SPELL_COM1_WRAITH_FORM      SPELL_TERROR          /* raw 0xA8 */
+#define SPELL_COM1_GATE_OF_HADES    SPELL_WRACK           /* raw 0xB6 */
+#define SPELL_COM1_ANNIHILATE       SPELL_WORD_OF_DEATH   /* raw 0xC0 */
+#define SPELL_COM1_MASSACRE         SPELL_DEATH_SPELL     /* raw 0xC2 */
+#define SPELL_COM1_FINAL_WAVE       SPELL_DEATH_WISH      /* raw 0xC7 */
+#define SPELL_COM1_EXORCISE         SPELL_DISPEL_EVIL     /* raw 0x86 */
+#if BUILD == COM1
+#define SPELL_REC_187  SPELL_COM1_WAVE_OF_DESPAIR
+#define SPELL_REC_168  SPELL_COM1_WRAITH_FORM
+#define SPELL_REC_182  SPELL_COM1_GATE_OF_HADES
+#define SPELL_REC_192  SPELL_COM1_ANNIHILATE
+#define SPELL_REC_194  SPELL_COM1_MASSACRE
+#define SPELL_REC_199  SPELL_COM1_FINAL_WAVE
+#define SPELL_REC_134  SPELL_COM1_EXORCISE
+#else
+#define SPELL_REC_187  SPELL_BLACK_WIND
+#define SPELL_REC_168  SPELL_TERROR
+#define SPELL_REC_182  SPELL_WRACK
+#define SPELL_REC_192  SPELL_WORD_OF_DEATH
+#define SPELL_REC_194  SPELL_DEATH_SPELL
+#define SPELL_REC_199  SPELL_DEATH_WISH
+#define SPELL_REC_134  SPELL_DISPEL_EVIL
+#endif
+
+/* mom131 keeps the value in DX (zeroes as xor dx,dx) and ends mov ax,dx; jmp; mom160 and
+ * com1 keep it in AX (zeroes as mov ax,0). The routine ends at 0x84EAD in all three. */
+int far FUN_0380_0020(int spell_idx)
+{
+    int adjustment;
+
+    adjustment = 0;                                   /* 131:0x84DFE  160:=  com1:= */
+
+    /* 131:0x84E00  160:=  com1:= */
+    if (spell_idx == SPELL_SHATTER)
+#if BUILD == MOM131 || BUILD == CP160
+        adjustment = 0;                               /* 131:0x84E05  160:=  com1:— */
+#elif BUILD == COM1
+        adjustment = -2;                              /* 131:—  160:—  com1:0x84E05 */
+#endif
+
+    /* 131:0x84E07  160:0x84E08  com1:0x84E08 */
+    if (spell_idx == SPELL_WARP_CREATURE)
+#if BUILD == MOM131 || BUILD == CP160
+        adjustment = -1;                              /* 131:0x84E0C  160:0x84E0D  com1:— */
+#elif BUILD == COM1
+        adjustment = -5;                              /* 131:—  160:—  com1:0x84E0D */
+#endif
+
+    /* 131:0x84E0F  160:0x84E10  com1:0x84E10 */
+    if (spell_idx == SPELL_WEAKNESS)
+#if BUILD == MOM131 || BUILD == CP160
+        adjustment = -2;                              /* 131:0x84E15  160:0x84E16  com1:— */
+#elif BUILD == COM1
+        adjustment = -7;                              /* 131:—  160:—  com1:0x84E16 */
+#endif
+
+    /* 131:0x84E18  160:0x84E19  com1:0x84E19 */
+    if (spell_idx == SPELL_BLACK_SLEEP)
+        adjustment = -2;                              /* 131:0x84E1E  160:0x84E1F  com1:0x84E1F */
+
+    /* 131:0x84E21  160:0x84E22  com1:0x84E22 */
+    if (spell_idx == SPELL_POSSESSION)
+#if BUILD == MOM131 || BUILD == CP160
+        adjustment = -1;                              /* 131:0x84E27  160:0x84E28  com1:— */
+#elif BUILD == COM1
+        adjustment = -3;                              /* 131:—  160:—  com1:0x84E28 */
+#endif
+
+    /* 131:0x84E2A  160:0x84E2B  com1:0x84E2B */
+    if (spell_idx == SPELL_REC_187)
+        adjustment = -1;                              /* 131:0x84E30  160:0x84E31  com1:0x84E31 */
+
+    /* 131:0x84E33  160:0x84E34  com1:0x84E34 */
+    if (spell_idx == SPELL_REC_168)
+#if BUILD == MOM131 || BUILD == CP160
+        adjustment = 1;                               /* 131:0x84E39  160:0x84E3A  com1:— */
+#elif BUILD == COM1
+        adjustment = -2;                              /* 131:—  160:—  com1:0x84E3A */
+#endif
+
+    /* 131:0x84E3C  160:0x84E3D  com1:0x84E3D */
+    if (spell_idx == SPELL_REC_182)
+#if BUILD == MOM131 || BUILD == CP160
+        adjustment = 1;                               /* 131:0x84E42  160:0x84E43  com1:— */
+#elif BUILD == COM1
+        adjustment = 0;                               /* 131:—  160:—  com1:0x84E43 */
+#endif
+
+    /* 131:0x84E45  160:0x84E46  com1:0x84E46 */
+    if (spell_idx == SPELL_REC_192)
+        adjustment = -5;                              /* 131:0x84E4B  160:0x84E4C  com1:0x84E4C */
+
+    /* 131:0x84E4E  160:0x84E4F  com1:0x84E4F */
+    if (spell_idx == SPELL_REC_194)
+        adjustment = -2;                              /* 131:0x84E54  160:0x84E55  com1:0x84E55 */
+
+    /* 131:0x84E57  160:0x84E58  com1:0x84E58 */
+    if (spell_idx == SPELL_REC_199)
+        adjustment = 0;                               /* 131:0x84E5D  160:0x84E5E  com1:0x84E5E */
+
+    /* 131:0x84E5F  160:0x84E61  com1:0x84E61 */
+    if (spell_idx == SPELL_REC_134)
+#if BUILD == MOM131 || BUILD == CP160
+        adjustment = -4;                              /* 131:0x84E65  160:0x84E67  com1:— */
+#elif BUILD == COM1
+        adjustment = -1;                              /* 131:—  160:—  com1:0x84E67 */
+#endif
+
+    /* 131:0x84E68  160:0x84E6A  com1:0x84E6A */
+    if (spell_idx == SPELL_HOLY_WORD)
+        adjustment = -2;                              /* 131:0x84E6E  160:0x84E70  com1:0x84E70 */
+
+    /* 131:0x84E71  160:0x84E73  com1:0x84E73 */
+    if (spell_idx == SPELL_PETRIFY)
+#if BUILD == MOM131 || BUILD == CP160
+        adjustment = 0;                               /* 131:0x84E76  160:0x84E78  com1:— */
+#elif BUILD == COM1
+        adjustment = -3;                              /* 131:—  160:—  com1:0x84E78 */
+#endif
+
+    /* 131:0x84E78  160:0x84E7B  com1:0x84E7B */
+    if (spell_idx == SPELL_VERTIGO)
+#if BUILD == MOM131 || BUILD == CP160
+        adjustment = 0;                               /* 131:0x84E7D  160:0x84E80  com1:— */
+#elif BUILD == COM1
+        adjustment = -4;                              /* 131:—  160:—  com1:0x84E80 */
+#endif
+
+    /* 131:0x84E7F  160:0x84E83  com1:0x84E83 */
+    if (spell_idx == SPELL_BANISH)
+#if BUILD == MOM131 || BUILD == CP160
+        adjustment = -3;                              /* 131:0x84E84  160:0x84E88  com1:— */
+#elif BUILD == COM1
+        adjustment = -4;                              /* 131:—  160:—  com1:0x84E88 */
+#endif
+
+    /* 131:0x84E87  160:0x84E8B  com1:0x84E8B */
+    if (spell_idx == SPELL_CONFUSION)
+#if BUILD == MOM131 || BUILD == CP160
+        adjustment = -4;                              /* 131:0x84E8C  160:0x84E90  com1:— */
+#elif BUILD == COM1
+        adjustment = -2;                              /* 131:—  160:—  com1:0x84E90 */
+#endif
+
+    /* 131:0x84E8F  160:0x84E93  com1:0x84E93 */
+    if (spell_idx == SPELL_STASIS)
+        adjustment = -5;                              /* 131:0x84E94  160:0x84E98  com1:0x84E98 */
+
+    /* 131:0x84E97  160:0x84E9B  com1:0x84E9B */
+    if (spell_idx == SPELL_CREATURE_BINDING)
+#if BUILD == MOM131 || BUILD == CP160
+        adjustment = -2;                              /* 131:0x84E9C  160:0x84EA0  com1:— */
+#elif BUILD == COM1
+        adjustment = -4;                              /* 131:—  160:—  com1:0x84EA0 */
+#endif
+
+    /* 131:0x84E9F  160:0x84EA3  com1:0x84EA3 */
+    if (spell_idx == SPELL_GREAT_UNSUMMONING)
+        adjustment = -3;                              /* 131:0x84EA4  160:0x84EA8  com1:0x84EA8 */
+
+    /* mom131 moves DX to AX; mom160/com1 hold the result in AX already, so their
+     * citation is the exit (pop bp; retf). */
+    return adjustment;                                /* 131:0x84EA7  160:0x84EAB  com1:0x84EAB */
 }
