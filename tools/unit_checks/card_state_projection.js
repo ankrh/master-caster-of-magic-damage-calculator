@@ -549,7 +549,15 @@ function runCardStateProjectionChecks(ctx) {
   refused({ abilities: { ...cardState('a').abilities, enchantment_immolation: true } }, {},
     /Immolation: the Immolation spell-damage call/, 'a request whose attack call is not ported');
   refused({ identity: { ...cardState('a').identity, isHero: true } }, {}, /heroes/, 'a hero card');
-  refused({}, { trueLight: true }, /Globals: trueLight/, 'a global the port does not execute');
+  refused({}, { hurricane: true }, /Globals: hurricane/, 'a global the port does not execute');
+  // A globals-frame combat enchantment is cast by player 0, card a's wizard (CLAUDE.md,
+  // *Rulings*): the store takes the odd byte when that player is not the attacker (131:0x827DB).
+  for (const [defender, slots] of [['b', '1/0'], ['a', '0/1']]) {
+    const lit = portResolveCards(cardState('a'), cardState('b'),
+      { ...handBuiltGlobals('mom_1.31'), trueLight: true, strategicDefender: defender });
+    assertEqual(`${lit.run.g.combat_enchantments.CE[0]}/${lit.run.g.combat_enchantments.CE[1]}`,
+      slots, `True Light with card ${defender} the strategic defender fills player 0's byte`);
+  }
   refused({ hp: '200' }, {}, /Hits 200 does not fit/, 'a value the engine byte cannot hold');
   refused({ abilities: { ...cardState('a').abilities, immolation: true } }, {},
     /Immolation: the Immolation spell-damage call/, 'an ability whose attack call is not ported');

@@ -97,11 +97,6 @@ const DOS_RACE_BYTES = Object.freeze({ Barbarian: 0, Beastmen: 1, 'Dark Elf': 2,
 const DOS_IMMOLATION_UNPORTED_131 = 'the Immolation spell-damage call '
   + "(Apply_Battle_Unit_Damage_From_Spell and SPELLDAT's Fireball record) is not ported";
 
-// A combat enchantment the globals frame states is a combat cast (CLAUDE.md, *Rulings*), and the
-// store puts it in its caster's side slot (F402), but the control names no caster.
-const DOS_GLOBAL_CAST_UNSETTLED_131 = 'a combat enchantment the globals frame states with no '
-  + 'caster; which wizard casts it is not settled (TASKS F403)';
-
 const DOS_SUPPORT_TABLES = Object.freeze({
   'mom_1.31': Object.freeze({
     build: 'mom131',
@@ -130,9 +125,6 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     // Globals the port does not execute yet: each is held to its off value, and a value other
     // than that is unsupported with the reason given.
     offGlobals: Object.freeze({
-      trueLight: [false, DOS_GLOBAL_CAST_UNSETTLED_131],
-      darkness: [false, DOS_GLOBAL_CAST_UNSETTLED_131],
-      warpReality: [false, DOS_GLOBAL_CAST_UNSETTLED_131],
       chaosConjunction: [false, 'no 1.31 engine field'],
       hurricane: [false, 'no 1.31 engine field'],
       poxHost: [false, 'no 1.31 engine field'],
@@ -264,6 +256,14 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       ccFireBreath: Object.freeze({ spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 2 }),
       ccDefense: Object.freeze({ spell: SPELL_CHAOS_CHANNELS, beneficial: true, draw: 3 }),
     }),
+    // Marked globals the port executes as requests: the combat enchantments the globals frame
+    // states for the whole battlefield, each cast by player 0, the wizard of card a's side
+    // (CLAUDE.md, *Rulings*), through the store (`F402_Resolve_Combat_Enchantment`).
+    globalRequests: Object.freeze({
+      trueLight: Object.freeze({ spell: SPELL_TRUE_LIGHT, caster: 0 }),
+      darkness: Object.freeze({ spell: SPELL_DARKNESS, caster: 0 }),
+      warpReality: Object.freeze({ spell: SPELL_WARP_REALITY, caster: 0 }),
+    }),
   }),
 });
 
@@ -273,7 +273,7 @@ const DOS_SUPPORT_TABLES = Object.freeze({
 // than a derivation (CLAUDE.md, *Architecture*). The overland requests run before the combat
 // loads and the combat requests after it, each in this order. Keys are the effects' calc keys.
 // Where both cards mark one effect, card a's request comes first; that too is an assumed order.
-// The support table's `requests` are the ones the port executes.
+// The support table's `requests` and `globalRequests` are the ones the port executes.
 const DOS_REQUEST_ORDER = Object.freeze({
   'mom_1.31': Object.freeze({
     immunities: Object.freeze(['magicImmunity', 'guardianWind']),
@@ -281,14 +281,17 @@ const DOS_REQUEST_ORDER = Object.freeze({
       'resistMagic', 'resistElements', 'elementalArmor', 'haste', 'bless', 'holyArmor',
       'invulnerability', 'ironSkin', 'lionheart', 'invisibility', 'wraithForm', 'fear',
       'stoneSkin', 'giantStrength', 'righteousness', 'ccDefense', 'ccFireBreath', 'ccFlight',
-      'blackChannels', 'berserk', 'prayer', 'highPrayer', 'metalFires', 'blur']),
+      'blackChannels', 'berserk', 'prayer', 'highPrayer', 'metalFires', 'blur', 'trueLight',
+      'darkness']),
     // The user's condition on the no-roll-can-land curse Ruling (2026-09-29): "approve B, but we
     // need to make sure that all resistance-reducing curses land first". The debuffs that lower
     // a unit's resistance come first: Black Prayer (-2, 131:0x90800) and Mind Storm (-5,
     // 0x9096E), which roll no resistance check, then Warp Creature's Resistance outcome (0,
     // 0x90AC9), which rolls one; then the curses whose admission rolls against resistance.
+    // True Light and Darkness, which lower a Death or a Life unit's resistance (0x905F5,
+    // 0x904AB), are buffs and come before every debuff.
     debuffs: Object.freeze(['blackPrayer', 'mindStorm', 'warpResist', 'weakness', 'blackSleep',
-      'shatter', 'vertigo', 'warpAttack', 'warpDefense']),
+      'shatter', 'vertigo', 'warpAttack', 'warpDefense', 'warpReality']),
   }),
 });
 
@@ -608,21 +611,24 @@ function dosTranslateCard(state, table, version, side) {
   };
 }
 
-// The click's requests, in the request list's order: `{ key, side, spell, beneficial }`,
-// and `draw` for a Warp Creature outcome.
-function dosOrderedRequests(version, table, cards) {
+// The click's requests, in the request list's order: a card's `{ key, side, spell, beneficial }`,
+// with `draw` for a Warp Creature outcome, and a marked global's `{ key, side: null, spell,
+// caster }`.
+function dosOrderedRequests(version, table, cards, globalKeys) {
   const order = DOS_REQUEST_ORDER[version];
   const listed = [...order.immunities, ...order.buffs, ...order.debuffs];
   const requests = [];
-  for (const side of ['a', 'b']) {
-    for (const control of cards[side].requests) {
-      if (!listed.includes(control.key)) {
-        throw new Error(`dosTranslateClick: the ${version} request list does not place `
-          + `'${control.key}'.`);
-      }
+  const marked = [...globalKeys, ...cards.a.requests.map(control => control.key),
+    ...cards.b.requests.map(control => control.key)];
+  for (const key of marked) {
+    if (!listed.includes(key)) {
+      throw new Error(`dosTranslateClick: the ${version} request list does not place '${key}'.`);
     }
   }
   for (const key of listed) {
+    if (globalKeys.includes(key)) {
+      requests.push({ key, side: null, ...table.globalRequests[key] });
+    }
     for (const side of ['a', 'b']) {
       const control = cards[side].requests.find(marked => marked.key === key);
       if (control) {
@@ -650,6 +656,13 @@ function dosTranslateClick(stateA, stateB, globals) {
     const isOff = typeof off === 'number' ? dosInteger(value, field) === off : value === off;
     if (!isOff) reasons.push(`Globals: ${field}: ${why}`);
   }
+  const globalKeys = Object.keys(table.globalRequests).filter(field => {
+    if (typeof globals[field] !== 'boolean') {
+      throw new Error(`dosTranslateClick: global ${field} is ${JSON.stringify(globals[field])}, `
+        + 'not a boolean.');
+    }
+    return globals[field];
+  });
   if (!(globals.nodeAura in table.nodeAura)) {
     throw new Error(`dosTranslateClick: node aura ${JSON.stringify(globals.nodeAura)} is none of `
       + `${Object.keys(table.nodeAura).join(', ')}.`);
@@ -769,7 +782,7 @@ function dosTranslateClick(stateA, stateB, globals) {
       units: { a: attackerPlayer === 0 ? 0 : 1, b: attackerPlayer === 0 ? 1 : 0 } },
     unitRecords: DOS_CARD_UNIT,
     clickDamage: { a: cards.a.unit.damage, b: cards.b.unit.damage },
-    requests: dosOrderedRequests(version, table, cards),
+    requests: dosOrderedRequests(version, table, cards, globalKeys),
   };
 }
 

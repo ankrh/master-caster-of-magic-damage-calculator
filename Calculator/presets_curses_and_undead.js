@@ -784,6 +784,15 @@ definePresets({
       abilities: { blackPrayer: true, vertigo: true } },
     expected: { dmgToA: 2.400, sdDmgToA: 0.693, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
+  vertigoLandsAfterDarknessMoM131: {
+    desc: 'F403. The globals-frame Darkness is a combat enchantment player 0 casts, before every debuff in the request order. B is a Life creature with Resistance 10, so Vertigo alone (modifier 0, 131:0x84E78) has no d10 face that lands and is refused. The all-unit rebuild after the Darkness store takes 1 from a Life unit resistance (131:0x904AB), and 9 lets Vertigo store BUE_VERTIGO. Darkness also takes 1 from the melee 4 of B (131:0x9046D), and Vertigo 2 from its To Hit +7 (131:0x908A6): the counter is 3 dice at 80% against no defence, 2.400; with Vertigo refused it would be 3.000. The one 100% die of A meets no defence either way. The attack instrument (tools/mom131_attack_compare.js) agrees, with the cast made by either player.',
+    version: V_MOM_131,
+    darkness: true,
+    a: { race: 'High Men', atk: 1, toHitMod: 70, def: 0, hp: 10 },
+    b: { figs: 1, atk: 4, toHitMod: 70, def: 0, res: 10, hp: 10, unitType: 'fantastic_life',
+      abilities: { vertigo: true } },
+    expected: { dmgToA: 2.400, sdDmgToA: 0.693, dmgToB: 1.000, sdDmgToB: 0.000 },
+  },
   vertigoCastDefenseCP160: {
     desc: 'C03.D.b. CP 1.60 reads the same BUE_VERTIGO battle bit and removes the sole defense die: one 30% attack die deals 0.300 damage on average.',
     version: V_MOM_CP,

@@ -622,8 +622,8 @@ const DOS_BATTLE_UNIT_SLOTS = 36;
 //   - 88, Shatter: A32.evidence.md, *Data binding*.
 //   - 89, Warp Creature: F250.3.warp.evidence.md, *Named routing and scope* (class 5, realm byte
 //     2). No ported path reads its effect words.
-//   - 51 Blur, 102 Metal Fires, 140 Prayer, 151 High Prayer, 174 Black Prayer:
-//     F402.combat-enchantment-store.evidence.md, *The store* (class 0x0A and the word +0x20, which
+//   - 51 Blur, 102 Metal Fires, 140 Prayer, 151 High Prayer, 174 Black Prayer, 128 True Light,
+//     169 Darkness, 108 Warp Reality: F402.combat-enchantment-store.evidence.md, *The store* (class 0x0A and the word +0x20, which
 //     the store reads as the record's `combat_enchantments[]` slot). The prefix's tail reads
 //     their realm byte only to choose its display calls' arguments, which the port does not make.
 //   - The unit enchantments the card offers, Chaos Channels (93), and every record's
@@ -644,6 +644,9 @@ const SPELL_METAL_FIRES = 0x66;
 const SPELL_PRAYER = 0x8C;
 const SPELL_HIGH_PRAYER = 0x97;
 const SPELL_BLACK_PRAYER = 0xAE;
+const SPELL_TRUE_LIGHT = 0x80;
+const SPELL_DARKNESS = 0xA9;
+const SPELL_WARP_REALITY = 0x6C;
 const SPELL_RESIST_ELEMENTS = 0x02;
 const SPELL_GIANT_STRENGTH = 0x04;
 const SPELL_STONE_SKIN = 0x07;
@@ -705,6 +708,12 @@ const DOS_SPELL_DATA_131 = Object.freeze({
     magic_realm: null, eligibility: -1, effect_lo: 0x000E, effect_hi: null }),
   [SPELL_BLACK_PRAYER]: Object.freeze({ name: 'Black Prayer', type: SPELL_CLASS_UNKNOWN_0A,
     magic_realm: null, eligibility: -1, effect_lo: 0x0006, effect_hi: null }),
+  [SPELL_TRUE_LIGHT]: Object.freeze({ name: 'True Light', type: SPELL_CLASS_UNKNOWN_0A,
+    magic_realm: null, eligibility: -1, effect_lo: 0x0000, effect_hi: null }),
+  [SPELL_DARKNESS]: Object.freeze({ name: 'Darkness', type: SPELL_CLASS_UNKNOWN_0A,
+    magic_realm: null, eligibility: -1, effect_lo: 0x0002, effect_hi: null }),
+  [SPELL_WARP_REALITY]: Object.freeze({ name: 'Warp Reality', type: SPELL_CLASS_UNKNOWN_0A,
+    magic_realm: null, eligibility: -1, effect_lo: 0x0004, effect_hi: null }),
   [SPELL_RESIST_ELEMENTS]: Object.freeze({ name: 'Resist Elements', type: SPELL_CLASS_UNIT_ENCHANTMENT,
     magic_realm: sbr_Nature, eligibility: 2, effect_lo: 0x0200, effect_hi: 0x0000 }),
   [SPELL_GIANT_STRENGTH]: Object.freeze({ name: 'Giant Strength', type: SPELL_CLASS_UNIT_ENCHANTMENT,

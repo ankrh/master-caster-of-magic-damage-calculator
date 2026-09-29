@@ -37,6 +37,8 @@
 //   - a marked unit enchantment, Haste, Chaos Channels outcome, Prayer, High Prayer, Metal Fires
 //     or Blur is cast by the marked unit's own player, and a marked curse or Black Prayer by the
 //     other player; a unit spell targets the marked unit;
+//   - a marked True Light, Darkness or Warp Reality global is cast by player 0 (the project
+//     CLAUDE.md's Ruling on the globals frame's combat enchantments);
 //   - where both cards mark one spell, card a's request comes first;
 //   - the city, its walls and enchantments and the cards' city positions are not stated: the stat
 //     protocol runs no routine that reads them (`Calc_Battlefield_Bonuses` takes structure 0, which the F399 path passes; F424).
@@ -115,6 +117,9 @@ const SPELLS = {
   metalFires: ['Metal Fires', OWN], prayer: ['Prayer', OWN], highPrayer: ['High Prayer', OWN],
   blur: ['Blur', OWN], blackPrayer: ['Black Prayer', ENEMY],
 };
+// The globals cast as combat enchantments, by player 0.
+const GLOBAL_SPELLS = { trueLight: 'True Light', darkness: 'Darkness', warpReality: 'Warp Reality' };
+const GLOBAL_CASTER = 0;
 const MUTATIONS = { undead: 0x20 };
 const PLAYER_GLOBALS = { eternalNight: 0, holyArms: 19, charmOfLife: 21 };
 const IGNORED = new Set(['marionettePrimary']);
@@ -171,9 +176,6 @@ function specFor(state) {
     spec.combat.node_type = NODES[g.nodeAura];
   }
   if (g.chaosSurgeHeld) spec.players[0].globals[10] = 1;   // player 0 holds Chaos Surge
-  if (g.trueLight) spec.combat.combat_enchantments[0x00] = 1;
-  if (g.darkness) spec.combat.combat_enchantments[0x02] = 1;
-  if (g.warpReality) spec.combat.combat_enchantments[0x04] = 1;
   for (const side of ['a', 'b']) {
     if (g.perSide[side].eternalNight) spec.players[OWNER[side]].globals[0] = 1;
     if (g.perSide[side].eyeOfHeaven) return skip(`${side}: eyeOfHeaven`);
@@ -247,6 +249,9 @@ function specFor(state) {
   }
   const requests = [];
   for (const k of listed) {
+    if (k in GLOBAL_SPELLS && g[k]) {
+      requests.push({ spell: GLOBAL_SPELLS[k], caster: GLOBAL_CASTER, key: k, side: null });
+    }
     for (const side of ['a', 'b']) {
       if (!marks[side].includes(k)) continue;
       const [spell, addresses, draw] = SPELLS[k];
@@ -290,7 +295,8 @@ function compareCasts(portRequests, requests, casts) {
     const portText = port.refused ? `refused at ${port.refused}`
       : (port.stored === false ? 'stored nothing' : 'stored');
     const engineRefused = !!cast.refused && (cast.overland || cast.refused !== 'reroll');
-    return { what: `${request.key} on ${request.side}`, port: portText,
+    return { what: request.side === null ? `${request.key} (global)`
+      : `${request.key} on ${request.side}`, port: portText,
       engine: cast.refused ? `refused: ${cast.refused}` : 'cast',
       ok: !!port.refused === engineRefused };
   });

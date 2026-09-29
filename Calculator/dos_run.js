@@ -173,18 +173,27 @@ function dosRunOverlandRequests(g, requests, unitRecords) {
 // player (131:0x81DCC). A combat enchantment, class 0x0A or 0x15, has no target: the caster's
 // routine skips the screen and passes the resolver the target 0x63 (131:0x83C01..0x83C1F,
 // 0x83CBF), and the side it addresses is the caster's own or the enemy's as for a unit target.
+// A marked global's request (`side` null) is a combat enchantment its caster player casts.
 // A request the screen refuses writes nothing, and its outcome names the site that left the
 // screen's validity clear; one the resolver refuses stores nothing.
 const DOS_NO_TARGET = 0x63;
 function dosRunRequests(g, requests, click) {
   const outcomes = [];
   for (const request of requests) {
-    const target = click.units[request.side];
-    const other = click.units[request.side === 'a' ? 'b' : 'a'];
-    const caster = g.BATTLE_UNIT[request.beneficial ? target : other].controller_idx;
     const type = dosSpellField(g, request.spell, 'type');
-    const screen = type === SPELL_CLASS_UNKNOWN_0A || type === SPELL_CLASS_UNKNOWN_15
-      ? { target: DOS_NO_TARGET }
+    const enchantment = type === SPELL_CLASS_UNKNOWN_0A || type === SPELL_CLASS_UNKNOWN_15;
+    let caster = request.caster;
+    let target = null;
+    if (request.side === null) {
+      if (!enchantment) {
+        throw new Error(`dosRunRequests: the global '${request.key}' is not a combat enchantment.`);
+      }
+    } else {
+      target = click.units[request.side];
+      const other = click.units[request.side === 'a' ? 'b' : 'a'];
+      caster = g.BATTLE_UNIT[request.beneficial ? target : other].controller_idx;
+    }
+    const screen = enchantment ? { target: DOS_NO_TARGET }
       : Combat_Spell_Target_Screen(g, request.spell, target, caster);
     if (screen.refused) {
       outcomes.push({ ...request, caster, refused: screen.refused });
