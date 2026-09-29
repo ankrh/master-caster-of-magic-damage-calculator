@@ -1,7 +1,8 @@
 /* F250.3: local overland enchantment writer and supplied post-store tails.
  * MoM 1.31 / CP 1.60 / CoM 6.08; source-shaped machine notation, not executable calculator code.
- * Evidence and coverage: F250.3.overland.evidence.md. The F404 section at the end of this file
- * holds the MoM 1.31 player target screen that precedes the writer (F404.target-screen.evidence.md).
+ * Evidence and coverage: F250.3.overland.evidence.md. The F404 section near the end of this file
+ * holds the MoM 1.31 player target screen that precedes the writer (F404.target-screen.evidence.md),
+ * and the F404b section after it the picker that screen calls (F404b.target-picker.evidence.md).
  * Only requested entry DI=131 is bound here; admission/loading remain outside this splice.
  * Existing unitcalc.c joins DS:9EC2 to _UNITS, stride0x20, enchantments+0x18,
  * type+0x05, Status+0x0B, mutations+0x17. Raw state is retained rather than
@@ -587,7 +588,8 @@ void overland_writer_com1(Machine *m)
  * [0xB36D9,0xB3766) that follows the screen is the F250.3 splice above.
  * Source-shaped C, not the machine notation above, and not standalone compilable; its constants
  * carry the F404_ prefix. Only MoM 1.31 was examined, so each annotation carries only its 131
- * field. The picker 0x50200 (far 0230:0020) is opaque (TASKS F404).
+ * field. The picker 0x50200 (far 0230:0020) is called here as far_0230_0020; its body is the
+ * F404b section below (Overland_Target_Picker).
  * Findings, context, open questions and ledgers: F404.target-screen.evidence.md.
  * ======================================================================== */
 /* ===== Types (layouts: F398.records.evidence.md); explicit padding places every field at its offset ===== */
@@ -595,10 +597,14 @@ struct s_UNIT {                          /* _UNITS[], far ptr DS 0x9EC2, stride 
     signed char   wx;                    /* +0x00  131:0xB36C7 */
     signed char   wy;                    /* +0x01  131:0xB36B4 */
     signed char   wp;                    /* +0x02  131:0xB36A1 */
-    signed char   owner_idx;             /* +0x03  (not read here) */
+    signed char   owner_idx;             /* +0x03  F404b: 131:0x50410, 0x5ED06, 0x453BD, 0x4DD30 */
     signed char   moves2_max;            /* +0x04  (not read here) */
     unsigned char type;                  /* +0x05  131:0xB3297 */
-    unsigned char pad_06[0x11];          /* +0x06..+0x16 (Level +0x0C etc.; not read here) */
+    unsigned char pad_06[0x0C];          /* +0x06..+0x11 (Level +0x0C etc.; not read here) */
+    signed char   Draw_Priority;         /* +0x12  F398 name; F404b: signed rank of a map cell's occupant 131:0x4DE36, 0x4DE65, 0x4DE95 */
+    unsigned char pad_13;                /* +0x13 */
+    int           in_tower;              /* +0x14  F398 name; F404b: 131:0x5ED70, 0x4DD92 */
+    unsigned char pad_16;                /* +0x16 */
     unsigned char mutations;             /* +0x17  131:0x986F5, 0xB35FE, 0xA4F9A */
     unsigned long enchantments;          /* +0x18 lo / +0x1A hi  131:0xB309C, 0xB3098 */
     unsigned char pad_1C[4];             /* +0x1C..+0x1F */
@@ -704,7 +710,7 @@ extern char str_66ED[];  /* DS 0x66ED "Chaos Channels"                          
 
 /* ===== Opaque callees: far operand -> file target (tools/resolve_dos_overlays.py); behaviour not reconstructed ===== */
 int  far far_0230_0020(int a0, int *out_unit_idx, int *o3, int *o4, int *o5, int *o6,
-                       char *name);                          /* 0230:0020 -> 0x50200; AX stored */
+                       char *name);                          /* 0230:0020 -> 0x50200 (F404b Overland_Target_Picker); AX stored */
 int  far far_04E0_00ED(int a0, int *out_unit_idx, int spell_idx,
                        int player_idx);                      /* 04E0:00ED -> 0xE1330; AX stored */
 void far far_0200_0020(void);                                /* 0200:0020 -> 0x4A5D0; AX not read */
@@ -1012,4 +1018,815 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
     /* other cases and default: context */
     }
     /* context [0xB480A,0xB48BC): common exit (evidence, *Context*) */
+}
+
+/* ========================================================================
+ * F404b -- MoM 1.31 overland target picker 0x50200 (far 0230:0020), the routine the F404 screen
+ * calls with first argument 0, and what it calls to decide the pick: the map-cell table builder
+ * 0x4DCE7 (far 0218:0048), the stack popup 0x5EC80 (far 0278:0020) with its field builder
+ * 0x5F637, the city collector 0x4533A (far 01D8:002A), the picker segment's result helpers
+ * [0x50DE8,0x50F0A) and abs 0x02CC8 (far 0000:02C8).
+ * Source-shaped C, not standalone compilable; constants carry the F404B_ prefix and each
+ * annotation only its 131 field. It shares struct s_UNIT and _UNITS with the F404 section above.
+ * Findings, open questions and ledgers: F404b.target-picker.evidence.md.
+ * ======================================================================== */
+
+/* ---- sentinels, entity codes ---- */
+#define F404B_NONE                    (-1)    /* raw 0xFFFF: 0x50236, 0x503AB, 0x505D3, 0x5ECAB, 0x4DD0A */
+#define F404B_FIELD_NONE              (-1000) /* raw 0xFC18: 0x502E7, 0x50AB5, 0x5F64D */
+#define F404B_ENTITY_CITY_BASE        1000    /* raw 0x03E8: 0x503FE, 0x507B7, 0x4E0F2; subtracted as 0xFC18 at 0x5045B, 0x508F3 */
+#define F404B_ENTITY_UNKNOWN7_BASE    1100    /* raw 0x044C: 0x503B0, 0x50450, 0x508E6; subtracted as 0xFBB4 at 0x50527 */
+#define F404B_OWNER_NONE              (-1)    /* raw byte 0xFF: cmp es:[bx+3],0xff at 0x4DD30 */
+#define F404B_6D9A2_PASS              1       /* cmp ax,1 at 0x4DD68 */
+#define F404B_51E69_EXCLUDE           1       /* cmp ax,1 at 0x5EDCD */
+#define F404B_9442_NONE               (-1)    /* raw 0xFFFF: 0x4DE9C, 0x4DF85 */
+#define F404B_CITY_WP_UNKNOWN_2       2       /* cmp es:[bx+0x11],2 at 0x4DFDA; meaning unknown */
+
+/* ---- picker modes (first argument); "OWN" = owner equals g_BD8C ---- */
+#define F404B_PICK_OWN_UNIT_STACK     0  /* both supplied callers: 0xB3074, 0xA4F56 */
+#define F404B_PICK_OWN_UNIT_DIRECT    1
+#define F404B_PICK_OTHER_UNIT_STACK   2
+#define F404B_PICK_OTHER_UNIT_DIRECT  3
+#define F404B_PICK_MAP_SQUARE         4
+#define F404B_PICK_OWN_CITY           5
+#define F404B_PICK_OTHER_CITY         6
+#define F404B_PICK_UNKNOWN_7          7  /* entity source 0x457A2; meaning unknown */
+
+#define F404B_DONE_NO                 0
+#define F404B_DONE_PICKED             1     /* 0x50591, 0x505DA, 0x50672 */
+#define F404B_DONE_CANCEL             (-1)  /* raw 0xFFFF: 0x50319 */
+#define F404B_RESULT_CANCEL           0     /* 0x50314 */
+#define F404B_RESULT_DEFAULT          1     /* 0x50231 */
+#define F404B_ADMITTED                1     /* 0x5052F, 0x5097C */
+#define F404B_REDRAWN                 1     /* 0x5062B … 0x509CF */
+#define F404B_LEAVE_C010_FIELD        1     /* 0x5EEF8 */
+#define F404B_LEAVE_ROW               (-1)  /* raw 0xFFFF: 0x5EF1F */
+#define F404B_IN_VIEW                 1     /* 0x4E0B2, 0x4E0D6, tested 0x4E0DB */
+
+/* ---- records ---- */
+#define F404B_UNIT_STRIDE             0x20  /* shl 5: 0x50406, 0x5ECFE, 0x4535A, 0x4DD26 */
+#define F404B_CITY_STRIDE             0x72  /* 0x50475, 0x45349, 0x4DFB8 */
+#define F404B_9F1C_STRIDE             0x4C8 /* 0x50211 */
+#define F404B_IN_TOWER_SET            1     /* 0x5ED70, 0x4DD92 */
+#define F404B_STACK_MAX               9     /* 0x5EDEC, 0x453EA, 0x5F652 */
+#define F404B_STACK_LIST_BYTES        0x12  /* 0x5ECDF, 0x5ECEC */
+
+/* ---- map grid / world ---- */
+#define F404B_GRID_CELL_W             20    /* 0x14 */
+#define F404B_GRID_CELL_H             18    /* 0x12 */
+#define F404B_GRID_TOP                20    /* 0x14 */
+#define F404B_GRID_COLS               12    /* 0x0C: 0x50B00, 0x4DD11, 0x4DDEA; row stride 0x18 bytes */
+#define F404B_GRID_ROWS               10    /* 0x0A: 0x50AFC, 0x4DD19, 0x4DDBE */
+#define F404B_GRID_COL_FIRST          0
+#define F404B_GRID_COL_LAST           11    /* 0x0B: 0x5054E */
+#define F404B_GRID_ROW_FIRST          0
+#define F404B_GRID_ROW_LAST           9     /* 0x50564 */
+#define F404B_GRID_HALF_COLS          6     /* 0x5071D, 0x509D9 (as 0xFFFA) */
+#define F404B_GRID_HALF_ROWS          5     /* 0x50716, 0x509E3 (as 0xFFFB) */
+#define F404B_WORLD_WIDTH             60    /* 0x3C: 0x5039A, 0x50EA4, 0x4DEC1, 0x4E014 */
+#define F404B_WORLD_HEIGHT            40    /* 0x28: 0x5038C */
+#define F404B_MAP_9CB0_PLANE_BYTES    0x960 /* 0x50EC5, 0x4DFF6 */
+#define F404B_MAP_9CB0_EMPTY          0     /* 0x50EDE, 0x4E030 */
+#define F404B_C13E_UNKNOWN_0A         0x0A  /* 0x50EE4 */
+
+/* ---- UI arguments (opaque callees) ---- */
+#define F404B_REDRAW_CB_OFF           0x2A  /* 0230:002A pushed to 0x224B9: 0x50275 */
+#define F404B_REDRAW_CB_SEG           0x230
+#define F404B_POPUP_CB_OFF            0x25  /* 0x5EE9A */
+#define F404B_POPUP_CB_SEG            0x278
+#define F404B_UNKNOWN_224B9_1         1
+#define F404B_UNKNOWN_1FC82_4         4     /* 0x502C6 */
+#define F404B_UNKNOWN_1FC82_1         1     /* 0x5EEA6 */
+#define F404B_UNKNOWN_181FC_1         1     /* 0x50A21, 0x5ECBA */
+#define F404B_UNKNOWN_181FC_EE        0xEE  /* 0x50A1D, 0x5ECB6 */
+#define F404B_UNKNOWN_0726C_1         1     /* 0x50A05, 0x5EF42 */
+#define F404B_UNKNOWN_0C62F_0         0     /* 0x5025F */
+#define F404B_UNKNOWN_4E61C_3A        0x3A  /* 0x5070F */
+#define F404B_UNKNOWN_4E61C_1E        0x1E  /* 0x5070B */
+#define F404B_POPUP_WITH_ROWS         1     /* 0x505C3, 0x5F65D */
+#define F404B_POPUP_VIEW_ONLY         0     /* 0x5080C, 0x50892 */
+#define F404B_9C8E_PICKER_ENTRY       0     /* 0x50208 */
+#define F404B_9C8E_POPUP_EXIT         3     /* 0x5EF58 */
+#define F404B_UNKNOWN_07AD2_100       0x64  /* 0x5ECC5 */
+#define F404B_UNKNOWN_07B09_100       0x64  /* 0x5ECD2 */
+#define F404B_UNKNOWN_07D1E_1         1     /* 0x5EE3B */
+#define F404B_UNKNOWN_1DF57_49E6      0x49E6 /* 0x5EED2 */
+#define F404B_POPUP_LEFT              0x2D  /* 0x5EDF6 */
+#define F404B_POPUP_TOP_INIT          0     /* 0x5EDFC */
+#define F404B_POPUP_ROW_INSET_X       8     /* 0x5EE02 */
+#define F404B_POPUP_ROW_INSET_Y       0x18  /* 0x5EE08 */
+#define F404B_POPUP_ROW_H             0x13  /* 0x5EE11, 0x5F6A7 */
+#define F404B_POPUP_CENTRE_Y          0x61  /* 0x5EE28 */
+#define F404B_POPUP_W                 0xEE  /* 0x5EE79 */
+#define F404B_POPUP_BOTTOM_PAD        5     /* 0x5EE72 */
+#define F404B_POPUP_ANCHOR_W          0x13  /* 0x5EE65 */
+#define F404B_POPUP_ANCHOR_H          0x10  /* 0x5EE5E */
+#define F404B_UNKNOWN_D1167_1         1     /* 0x5EE57 */
+#define F404B_POPUP_ROW_FIELD_W       0xDE  /* 0x5F68B */
+#define F404B_POPUP_ROW_FIELD_H       0x12  /* 0x5F684 */
+#define F404B_POPUP_BOX_FIELD_W       0xED  /* 0x5F6C3 */
+#define F404B_POPUP_BOX_FIELD_PAD     4     /* 0x5F6BC */
+#define F404B_UNKNOWN_1DCC9_49E7      0x49E7 /* 0x5F67E, 0x5F6B5 */
+#define F404B_UNKNOWN_1DCC9_4A0A      0x4A0A /* 0x5F6DE */
+#define F404B_UNKNOWN_1DCC9_FFFF      (-1)   /* 0x5F67A, 0x5F6B1, 0x5F6DA */
+#define F404B_C010_FIELD_RIGHT        0x13F  /* 0x5F6E6; "screen edge" is inferred */
+#define F404B_C010_FIELD_BOTTOM       0xC7   /* 0x5F6E2; "screen edge" is inferred */
+
+/* ---- records used ---- */
+/* struct s_UNIT: the F404 definition above, whose +0x03, +0x12 and +0x14 fields F404b reads */
+struct s_CITY {                /* stride 0x72 at far [0x9CBC] (F398 l.256) */
+    uint8_t _00[0x0F];
+    int8_t  wx;                /* +0x0F  0x45378, 0x4E028 */
+    int8_t  wy;                /* +0x10  0x4539B, 0x4E00F */
+    int8_t  wp;                /* +0x11  0x45354, 0x4DFC3 */
+    int8_t  UNKNOWN_12;        /* +0x12  compared with g_BD8C (0x50480 …) and with _UNITS[].owner_idx (0x453D1) */
+    uint8_t _13[0x5F];
+};
+struct s_9F1C { int16_t UNKNOWN_00; uint8_t _02[F404B_9F1C_STRIDE - 2]; }; /* DS 0x9F1C: 0x50218 */
+
+/* ---- globals (DGROUP offsets) ---- */
+extern struct s_CITY far *_CITIES;         /* [0x9CBC] */
+extern uint8_t far *g_9CB0_map;            /* [0x9CB0] bytes [plane][y][x]; meaning unknown */
+extern struct s_9F1C g_9F1C[];             /* DS 0x9F1C */
+extern int16_t g_BD8C;                     /* compared with owners; census E11: only stores are 0 (0x6EB1, 0xEC682) */
+extern int16_t g_BD92;                     /* bound of the _UNITS loops: 0x5EDE6, 0x453E4, 0x4DFA8 */
+extern int16_t g_BD94;                     /* num_cities (F398 l.259): 0x4E0FD */
+extern int16_t g_9442;                     /* UNKNOWN: 0x4DE9C */
+extern int16_t g_view_plane;               /* [0xBD86] */
+extern int16_t g_view_y;                   /* [0xBD88] */
+extern int16_t g_view_x;                   /* [0xBD8A] */
+extern int16_t g_grid_col;                 /* [0x9750] */
+extern int16_t g_grid_row;                 /* [0x974E] */
+extern int16_t g_964C_cell_entity[F404B_GRID_ROWS][F404B_GRID_COLS]; /* DS 0x964C */
+extern int16_t g_9644;                     /* 0x50981 */
+extern int16_t g_pick_map_field;           /* [0x9740] (0x50B1B) */
+extern int16_t g_pick_field_973E;          /* [0x973E] (0x50B5C) */
+extern int16_t g_pick_cancel_field;        /* [0xC174] (0x50B7F) */
+extern int16_t g_C072;                     /* 7th field id built by 0x446DA (0x447CF) */
+extern int16_t g_974C, g_974A, g_9744, g_9742; /* UNKNOWN */
+extern int16_t g_9C8E, g_C13E, g_C170, g_C172, g_C144, g_C142, g_C140; /* UNKNOWN */
+extern int16_t g_pick_mode;                /* [0xC164] */
+extern int16_t g_pick_index;               /* [0xC16A] */
+extern int16_t g_pick_map_y;               /* [0xC168] */
+extern int16_t g_pick_map_plane;           /* [0xC166] */
+extern int16_t g_pick_cell_col;            /* [0xC162] */
+extern int16_t g_pick_cell_row;            /* [0xC160] */
+extern int16_t g_popup_unit;               /* [0xC2CC] */
+extern int16_t g_popup_owner;              /* [0xC2C2] */
+extern int16_t g_popup_count;              /* [0xC2C6] */
+extern int16_t *g_popup_units;             /* [0xC2CA] */
+extern int16_t *g_popup_row_fields;        /* [0xC2C8] */
+extern int16_t g_popup_left, g_popup_top;  /* [0xC2D4], [0xC2D2] */
+extern int16_t g_popup_row_inset_x, g_popup_row_inset_y; /* [0xC2D0], [0xC2CE] */
+extern int16_t g_popup_bottom;             /* [0xC2C0] */
+extern int16_t g_popup_box_field;          /* [0xC00E] */
+extern int16_t g_popup_field_C010;         /* [0xC010]: field over raw rect (0,0)-(0x13F,0xC7) */
+extern int16_t g_BFBC, g_BFBA, g_9756, g_998E; /* UNKNOWN */
+
+/* ================= rt_abs  far 0000:02C8 = 0x02CC8 ================= */
+int16_t rt_abs(int16_t v)
+{
+    if (v < 0)                                                    /* 131:0x02CCB 131:0x02CD0 */
+        v = (int16_t)(0u - (uint16_t)v);                          /* 131:0x02CD2  16-bit neg: 0x8000 stays 0x8000 */
+    return v;
+}
+
+/* ================= Build_Cell_Entities  far 0218:0048 = 0x4DCE7 ================= */
+void Build_Cell_Entities(int16_t view_x, int16_t view_y, int16_t plane)
+{
+    int16_t row;         /* bp-0x2 */
+    int16_t col_map;     /* bp-0x4 */
+    int16_t row_map;     /* bp-0x6 */
+    int16_t in_view;     /* bp-0x8 */
+    int16_t occupant;    /* bp-0xA */
+    int16_t i;           /* di */
+
+    for (row = 0; row < F404B_GRID_ROWS; row++)                   /* 131:0x4DCEF 131:0x4DD19 131:0x4DD16 */
+        for (i = 0; i < F404B_GRID_COLS; i++)                     /* 131:0x4DCF6 131:0x4DD11 131:0x4DD10 */
+            g_964C_cell_entity[row][i] = F404B_NONE;              /* 131:0x4DCFA */
+
+    for (i = 0; i < g_BD92; i++) {                                /* 131:0x4DD1F 131:0x4DFA8 131:0x4DFA7 */
+        if (_UNITS[i].owner_idx == F404B_OWNER_NONE)              /* 131:0x4DD24 131:0x4DD35 */
+            continue;
+        if (far_6D9A2(_UNITS[i].wx, _UNITS[i].wy, plane)          /* 131:0x4DD3A 131:0x4DD60  02E0:0025 */
+            != F404B_6D9A2_PASS)                                  /* 131:0x4DD68 131:0x4DD6B */
+            continue;
+        if (_UNITS[i].wp != plane                                 /* 131:0x4DD70 131:0x4DD84 */
+         && _UNITS[i].in_tower != F404B_IN_TOWER_SET)             /* 131:0x4DD86 131:0x4DD97 */
+            continue;
+        row_map = _UNITS[i].wy;                                   /* 131:0x4DD9C */
+        if (row_map < view_y)                                     /* 131:0x4DDB0 */
+            continue;
+        if (view_y + F404B_GRID_ROWS <= row_map)                  /* 131:0x4DDBB */
+            continue;
+        col_map = _UNITS[i].wx;                                   /* 131:0x4DDC9 */
+        if (col_map >= view_x                                     /* 131:0x4DDDC */
+         && view_x + F404B_GRID_COLS > col_map) {                 /* 131:0x4DDE7 */
+            occupant = g_964C_cell_entity[row_map - view_y][col_map - view_x]; /* 131:0x4DDF5 */
+            if (occupant != F404B_NONE) {                         /* 131:0x4DE13 */
+                if (_UNITS[i].Draw_Priority > _UNITS[occupant].Draw_Priority)       /* 131:0x4DE19 131:0x4DE3A */
+                    g_964C_cell_entity[row_map - view_y][col_map - view_x] = i; /* 131:0x4DE3C */
+            } else if (_UNITS[i].Draw_Priority > 0) {                /* 131:0x4DE59 131:0x4DE6A */
+                g_964C_cell_entity[row_map - view_y][col_map - view_x] = i;   /* 131:0x4DE6C */
+            } else if (_UNITS[i].Draw_Priority == 0                  /* 131:0x4DE89 131:0x4DE9A */
+                    && g_9442 == F404B_9442_NONE) {               /* 131:0x4DE9C */
+                g_964C_cell_entity[row_map - view_y][col_map - view_x] = i;   /* 131:0x4DEA3 */
+            }
+        } else {
+            col_map += F404B_WORLD_WIDTH;                         /* 131:0x4DEC1 */
+            if (col_map < view_x)                                 /* 131:0x4DEC5 */
+                continue;
+            if (view_x + F404B_GRID_COLS <= col_map)              /* 131:0x4DED0 */
+                continue;
+            occupant = g_964C_cell_entity[row_map - view_y][col_map - view_x]; /* 131:0x4DEDE */
+            if (occupant != F404B_NONE) {                         /* 131:0x4DEFC */
+                if (_UNITS[i].Draw_Priority > _UNITS[occupant].Draw_Priority)       /* 131:0x4DF02 131:0x4DF23 */
+                    g_964C_cell_entity[row_map - view_y][col_map - view_x] = i; /* 131:0x4DF25 */
+            } else if (_UNITS[i].Draw_Priority > 0) {                /* 131:0x4DF42 131:0x4DF53 */
+                g_964C_cell_entity[row_map - view_y][col_map - view_x] = i;   /* 131:0x4DF55 */
+            } else if (_UNITS[i].Draw_Priority == 0                  /* 131:0x4DF72 131:0x4DF83 */
+                    && g_9442 == F404B_9442_NONE) {               /* 131:0x4DF85 */
+                g_964C_cell_entity[row_map - view_y][col_map - view_x] = i;   /* 131:0x4DF8C */
+            }
+        }
+    }
+
+    for (i = 0; i < g_BD94; i++) {                                /* 131:0x4DFB1 131:0x4E0FD 131:0x4E0FC */
+        if (_CITIES[i].wp != plane                                /* 131:0x4DFB6 131:0x4DFCB */
+         && _CITIES[i].wp != F404B_CITY_WP_UNKNOWN_2)             /* 131:0x4DFCD 131:0x4DFDF */
+            continue;
+        if (g_9CB0_map[_CITIES[i].wp * F404B_MAP_9CB0_PLANE_BYTES /* 131:0x4DFE4 */
+                       + _CITIES[i].wy * F404B_WORLD_WIDTH + _CITIES[i].wx]
+            == F404B_MAP_9CB0_EMPTY)                              /* 131:0x4E030 131:0x4E034 */
+            continue;
+        row_map = _CITIES[i].wy;                                  /* 131:0x4E039 */
+        if (row_map < view_y)                                     /* 131:0x4E04E */
+            continue;
+        if (view_y + F404B_GRID_ROWS <= row_map)                  /* 131:0x4E059 */
+            continue;
+        in_view = 0;                                              /* 131:0x4E067 */
+        row_map = _CITIES[i].wy - view_y;                         /* 131:0x4E06C */
+        col_map = _CITIES[i].wx;                                  /* 131:0x4E084 */
+        if (col_map >= view_x                                     /* 131:0x4E099 */
+         && view_x + F404B_GRID_COLS > col_map) {                 /* 131:0x4E0A1 */
+            col_map -= view_x;                                    /* 131:0x4E0AC */
+            in_view = F404B_IN_VIEW;                              /* 131:0x4E0B2 */
+        } else {
+            col_map += F404B_WORLD_WIDTH;                         /* 131:0x4E0B9 */
+            if (col_map >= view_x                                 /* 131:0x4E0BD */
+             && view_x + F404B_GRID_COLS > col_map) {             /* 131:0x4E0C5 */
+                col_map -= view_x;                                /* 131:0x4E0D0 */
+                in_view = F404B_IN_VIEW;                          /* 131:0x4E0D6 */
+            }
+        }
+        if (in_view == F404B_IN_VIEW)                             /* 131:0x4E0DB */
+            g_964C_cell_entity[row_map][col_map] = i + F404B_ENTITY_CITY_BASE; /* 131:0x4E0E1 */
+    }
+}
+
+/* ================= City_Square_Units  far 01D8:002A = 0x4533A ================= */
+void City_Square_Units(int16_t city, int16_t *count, int16_t *units)
+{
+    int16_t n;
+    int16_t i;
+
+    n = 0;                                                        /* 131:0x4533F */
+    for (i = 0;                                                   /* 131:0x45341 */
+         i < g_BD92 && n < F404B_STACK_MAX;                       /* 131:0x453E4 131:0x453EA */
+         i++) {                                                   /* 131:0x453E3 */
+        if (_CITIES[city].wp == _UNITS[i].wp                      /* 131:0x45346 131:0x45368 */
+         && _CITIES[city].wx == _UNITS[i].wx                      /* 131:0x4536A 131:0x4538B */
+         && _CITIES[city].wy == _UNITS[i].wy                      /* 131:0x4538D 131:0x453AF */
+         && _UNITS[i].owner_idx == _CITIES[city].UNKNOWN_12) {    /* 131:0x453B1 131:0x453D5 */
+            units[n] = i;                                         /* 131:0x453D7 */
+            n++;                                                  /* 131:0x453E2 */
+        }
+    }
+    *count = n;                                                   /* 131:0x453F2 */
+}
+
+/* ================= Popup_Fields  0x5F637 (push cs; near call) ================= */
+void Popup_Fields(int16_t with_rows)
+{
+    int16_t left;   /* bp-2 */
+    int16_t i;      /* si */
+    int16_t top;    /* di */
+
+    for (i = 0; i < F404B_STACK_MAX; i++)                         /* 131:0x5F63F 131:0x5F652 131:0x5F651 */
+        g_popup_row_fields[i] = F404B_FIELD_NONE;                 /* 131:0x5F643 */
+    g_popup_box_field = F404B_FIELD_NONE;                         /* 131:0x5F657 */
+    if (with_rows == F404B_POPUP_WITH_ROWS) {                     /* 131:0x5F65D */
+        left = g_popup_left + g_popup_row_inset_x;                /* 131:0x5F663 */
+        top = g_popup_top + g_popup_row_inset_y;                  /* 131:0x5F66D */
+        for (i = 0; i < g_popup_count; i++) {                     /* 131:0x5F676 131:0x5F6AB 131:0x5F6AA */
+            g_popup_row_fields[i] = far_1DCC9(left, top,          /* 131:0x5F67A 131:0x5F693  0120:4C69 */
+                left + F404B_POPUP_ROW_FIELD_W, top + F404B_POPUP_ROW_FIELD_H,
+                F404B_UNKNOWN_1DCC9_49E7, F404B_UNKNOWN_1DCC9_FFFF);
+            top += F404B_POPUP_ROW_H;                             /* 131:0x5F6A7 */
+        }
+        g_popup_box_field = far_1DCC9(g_popup_left, g_popup_top,  /* 131:0x5F6B1 131:0x5F6CF */
+            g_popup_left + F404B_POPUP_BOX_FIELD_W, g_popup_bottom + F404B_POPUP_BOX_FIELD_PAD,
+            F404B_UNKNOWN_1DCC9_49E7, F404B_UNKNOWN_1DCC9_FFFF);
+    }
+    g_popup_field_C010 = far_1DCC9(0, 0, F404B_C010_FIELD_RIGHT,  /* 131:0x5F6DA 131:0x5F6F0 */
+        F404B_C010_FIELD_BOTTOM, F404B_UNKNOWN_1DCC9_4A0A, F404B_UNKNOWN_1DCC9_FFFF);
+}
+
+/* ================= Unit_Stack_Popup  far 0278:0020 = 0x5EC80 ================= */
+int16_t Unit_Stack_Popup(int16_t unit, int16_t with_rows, int16_t anchor_x, int16_t anchor_y)
+{
+    int16_t dead_c;        /* bp-0xC, never read */
+    int16_t dead_a;        /* bp-0xA, never read */
+    int16_t chosen;        /* bp-0x8 */
+    int16_t no_redraw;     /* bp-0x6, first read uninitialised (0x5EF2D) */
+    int16_t dead_4;        /* bp-0x4, never read */
+    int16_t field;         /* bp-0x2 */
+    int16_t i;             /* si */
+    int16_t leave;         /* di */
+
+    far_3A663();                                                  /* 131:0x5EC88  01A0:00BB */
+    far_138DC(g_9756);                                            /* 131:0x5EC8D 131:0x5EC91  00F0:07BC */
+    far_0F818();                                                  /* 131:0x5EC97  00A8:0038 */
+    far_1278A();                                                  /* 131:0x5EC9C  00E0:001A */
+    far_127E3();                                                  /* 131:0x5ECA1  00E0:0073 */
+    far_1291A();                                                  /* 131:0x5ECA6  00E0:01AA */
+    chosen = F404B_NONE;                                          /* 131:0x5ECAB */
+    g_popup_unit = unit;                                          /* 131:0x5ECB0 */
+    far_181FC(F404B_UNKNOWN_181FC_1, F404B_UNKNOWN_181FC_EE);     /* 131:0x5ECB6 131:0x5ECBE  0118:006C */
+    g_BFBC = far_07AD2(F404B_UNKNOWN_07AD2_100);                  /* 131:0x5ECC5 131:0x5ECC9  0040:0032 */
+    g_BFBA = far_07B09(F404B_UNKNOWN_07B09_100);                  /* 131:0x5ECD2 131:0x5ECD6  0040:0069 */
+    g_popup_units = far_07B09(F404B_STACK_LIST_BYTES);            /* 131:0x5ECDF 131:0x5ECE3 */
+    g_popup_row_fields = far_07B09(F404B_STACK_LIST_BYTES);       /* 131:0x5ECEC 131:0x5ECF0 */
+    g_popup_owner = _UNITS[g_popup_unit].owner_idx;               /* 131:0x5ECF9 */
+    g_popup_count = 0;                                            /* 131:0x5ED0E */
+    for (i = 0;                                                   /* 131:0x5ED14 */
+         i < g_BD92 && g_popup_count < F404B_STACK_MAX;           /* 131:0x5EDE6 131:0x5EDEC */
+         i++) {                                                   /* 131:0x5EDE5 */
+        if (_UNITS[i].owner_idx != _UNITS[g_popup_unit].owner_idx) /* 131:0x5ED19 131:0x5ED3B */
+            continue;
+        if (_UNITS[i].wp != _UNITS[g_popup_unit].wp               /* 131:0x5ED40 131:0x5ED62 */
+         && _UNITS[i].in_tower != F404B_IN_TOWER_SET)             /* 131:0x5ED64 131:0x5ED75 */
+            continue;
+        if (_UNITS[i].wx != _UNITS[g_popup_unit].wx)              /* 131:0x5ED77 131:0x5ED97 */
+            continue;
+        if (_UNITS[i].wy != _UNITS[g_popup_unit].wy)              /* 131:0x5ED99 131:0x5EDBB */
+            continue;
+        if (g_popup_owner != g_BD8C                               /* 131:0x5EDBD */
+         && far_51E69(i) == F404B_51E69_EXCLUDE)                  /* 131:0x5EDC6 131:0x5EDC7 131:0x5EDCD  0238:0052 */
+            continue;
+        g_popup_units[g_popup_count] = i;                         /* 131:0x5EDD4 */
+        g_popup_count++;                                          /* 131:0x5EDE1 */
+    }
+    g_popup_left = F404B_POPUP_LEFT;                              /* 131:0x5EDF6 */
+    g_popup_top = F404B_POPUP_TOP_INIT;                           /* 131:0x5EDFC */
+    g_popup_row_inset_x = F404B_POPUP_ROW_INSET_X;                /* 131:0x5EE02 */
+    g_popup_row_inset_y = F404B_POPUP_ROW_INSET_Y;                /* 131:0x5EE08 */
+    g_popup_bottom = g_popup_count * F404B_POPUP_ROW_H + g_popup_row_inset_y; /* 131:0x5EE0E */
+    g_popup_top = F404B_POPUP_CENTRE_Y - g_popup_bottom / 2;      /* 131:0x5EE20 */
+    g_popup_bottom = g_popup_top + g_popup_bottom;                /* 131:0x5EE31 */
+    dead_a = far_07D1E(g_998E, F404B_UNKNOWN_07D1E_1);            /* 131:0x5EE3B 131:0x5EE43  0040:027E */
+    far_1278A();                                                  /* 131:0x5EE4D */
+    Popup_Draw_5EF82();                                           /* 131:0x5EE52 131:0x5EE54  supplied, opaque */
+    far_D1167(g_popup_left, g_popup_top,                          /* 131:0x5EE57 131:0x5EE85  04A8:0066 */
+              g_popup_left + F404B_POPUP_W, g_popup_bottom + F404B_POPUP_BOTTOM_PAD,
+              anchor_x, anchor_y,
+              anchor_x + F404B_POPUP_ANCHOR_W, anchor_y + F404B_POPUP_ANCHOR_H,
+              F404B_UNKNOWN_D1167_1);
+    far_22515();                                                  /* 131:0x5EE8D  0120:94B5 */
+    far_224B9(F404B_POPUP_CB_OFF, F404B_POPUP_CB_SEG, F404B_UNKNOWN_224B9_1); /* 131:0x5EE92 131:0x5EE9E  0120:9459 */
+    far_1FC82(F404B_UNKNOWN_1FC82_1);                             /* 131:0x5EEA6 131:0x5EEAA  0120:6C22 */
+    far_1A147();                                                  /* 131:0x5EEB0  0120:10E7 */
+    far_7B537();                                                  /* 131:0x5EEB5  0340:006B */
+    leave = 0;                                                    /* 131:0x5EEBA */
+    while (leave == 0) {                                          /* 131:0x5EF51 (entered by 0x5EEBC) */
+        far_07246();                                              /* 131:0x5EEBF  0010:0006 */
+        far_1E9D3();                                              /* 131:0x5EEC4  0120:5973 */
+        Popup_Fields(with_rows);                                  /* 131:0x5EEC9 131:0x5EECE */
+        dead_c = far_1DF57(F404B_UNKNOWN_1DF57_49E6);             /* 131:0x5EED2 131:0x5EED6  0120:4EF7 */
+        field = far_1FC38();                                      /* 131:0x5EEDF  0120:6BD8 */
+        dead_4 = far_1BDB9();                                     /* 131:0x5EEE7  0120:2D59 */
+        if (field == g_popup_field_C010)                          /* 131:0x5EEEF */
+            leave = F404B_LEAVE_C010_FIELD;                       /* 131:0x5EEF8 */
+        for (i = 0; i < g_popup_count; i++) {                     /* 131:0x5EEFB 131:0x5EF23 131:0x5EF22 */
+            if (g_popup_row_fields[i] == field) {                 /* 131:0x5EEFF */
+                chosen = g_popup_units[i];                        /* 131:0x5EF10 */
+                leave = F404B_LEAVE_ROW;                          /* 131:0x5EF1F */
+            }
+        }
+        if (leave == 0 && no_redraw == 0) {                       /* 131:0x5EF29 131:0x5EF2D */
+            far_1295D();                                          /* 131:0x5EF33  00E0:01ED */
+            Popup_Draw_5EF82();                                   /* 131:0x5EF38 131:0x5EF3A */
+            far_06DC3();                                          /* 131:0x5EF3D  0008:0503 */
+            far_0726C(F404B_UNKNOWN_0726C_1);                     /* 131:0x5EF42 131:0x5EF46  0010:002C */
+        }
+        no_redraw = 0;                                            /* 131:0x5EF4C */
+    }
+    g_9C8E = F404B_9C8E_POPUP_EXIT;                               /* 131:0x5EF58 */
+    far_22515();                                                  /* 131:0x5EF5E */
+    far_0B2A7();                                                  /* 131:0x5EF63  0070:0217 */
+    far_1E9D3();                                                  /* 131:0x5EF68 */
+    far_1A147();                                                  /* 131:0x5EF6D */
+    far_3A631();                                                  /* 131:0x5EF72  01A0:00B1 */
+    return chosen;                                                /* 131:0x5EF77 */
+}
+
+/* ================= picker out-value helpers 0x50DE8..0x50F0A ================= */
+void Pick_Clear(void)                                             /* 0x50DE8 */
+{
+    g_pick_index = F404B_NONE;                                    /* 131:0x50DEB */
+    g_pick_map_y = F404B_NONE;                                    /* 131:0x50DF1 */
+    g_pick_map_plane = F404B_NONE;                                /* 131:0x50DF7 */
+}
+void Pick_Set_50DFF(int16_t index)                                /* modes 1 */
+{
+    g_pick_index = index;                                         /* 131:0x50E02 */
+    g_pick_map_y = F404B_NONE;                                    /* 131:0x50E08 */
+    g_pick_map_plane = F404B_NONE;                                /* 131:0x50E0E */
+}
+void Pick_Set_50E16(int16_t index)                                /* modes 5, 6 */
+{
+    g_pick_index = index;                                         /* 131:0x50E19 */
+    g_pick_map_y = F404B_NONE;                                    /* 131:0x50E1F */
+    g_pick_map_plane = F404B_NONE;                                /* 131:0x50E25 */
+}
+void Pick_Set_50E2D(int16_t index)                                /* mode 3 */
+{
+    g_pick_index = index;                                         /* 131:0x50E30 */
+    g_pick_map_y = F404B_NONE;                                    /* 131:0x50E36 */
+    g_pick_map_plane = F404B_NONE;                                /* 131:0x50E3C */
+}
+void Pick_Set_50E44(int16_t index)                                /* mode 7 */
+{
+    g_pick_index = index;                                         /* 131:0x50E47 */
+    g_pick_map_y = F404B_NONE;                                    /* 131:0x50E4D */
+    g_pick_map_plane = F404B_NONE;                                /* 131:0x50E53 */
+}
+int16_t Pick_Map_Square(int16_t col, int16_t row)                 /* 0x50E5B, mode 4 */
+{
+    int16_t ok;
+
+    ok = 0;                                                       /* 131:0x50E66 */
+    g_pick_cell_col = col;                                        /* 131:0x50E68 */
+    g_pick_cell_row = row;                                        /* 131:0x50E6C */
+    if (g_pick_cell_col == F404B_GRID_COL_FIRST) g_pick_cell_col++; /* 131:0x50E70 */
+    if (g_pick_cell_col == F404B_GRID_COL_LAST)  g_pick_cell_col--; /* 131:0x50E7B */
+    if (g_pick_cell_row == F404B_GRID_ROW_FIRST) g_pick_cell_row++; /* 131:0x50E86 */
+    if (g_pick_cell_row == F404B_GRID_ROW_LAST)  g_pick_cell_row--; /* 131:0x50E91 */
+    g_pick_index = g_view_x + col;                                /* 131:0x50E9C */
+    if (g_pick_index >= F404B_WORLD_WIDTH)                        /* 131:0x50EA4 */
+        g_pick_index -= F404B_WORLD_WIDTH;                        /* 131:0x50EAB */
+    g_pick_map_y = g_view_y + row;                                /* 131:0x50EB4 */
+    g_pick_map_plane = g_view_plane;                              /* 131:0x50EBC */
+    if (g_9CB0_map[g_pick_map_plane * F404B_MAP_9CB0_PLANE_BYTES  /* 131:0x50EC2 */
+                   + g_pick_map_y * F404B_WORLD_WIDTH + g_pick_index]
+        == F404B_MAP_9CB0_EMPTY                                   /* 131:0x50EDE 131:0x50EE2 */
+     && g_C13E != F404B_C13E_UNKNOWN_0A) {                        /* 131:0x50EE4 */
+        g_pick_index = F404B_NONE;                                /* 131:0x50EEB */
+        g_pick_map_y = F404B_NONE;                                /* 131:0x50EF1 */
+        g_pick_map_plane = F404B_NONE;                            /* 131:0x50EF7 */
+    } else {
+        ok = 1;                                                   /* 131:0x50EFF */
+    }
+    return ok;                                                    /* 131:0x50F02 */
+}
+
+/* ================= Overland_Target_Picker  far 0230:0020 = 0x50200 ================= */
+int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_map_y,
+                               int16_t *out_map_plane, int16_t *out_screen_x,
+                               int16_t *out_screen_y, char *title)
+{
+    int16_t city_units[F404B_STACK_MAX];   /* bp-0x28 */
+    int16_t city_unit_count;               /* bp-0x16 */
+    int16_t dead_14, dead_12, dead_10;     /* never read */
+    int16_t result;                        /* bp-0x0E */
+    int16_t redrawn;                       /* bp-0x0C, first read uninitialised (0x509F5) */
+    int16_t screen_y;                      /* bp-0x0A */
+    int16_t screen_x;                      /* bp-0x08 */
+    int16_t dead_6;                        /* bp-0x06, never read */
+    int16_t field;                         /* bp-0x04 */
+    int16_t done;                          /* bp-0x02 */
+    int16_t entity;                        /* si */
+    int16_t admitted;                      /* di */
+
+    g_9C8E = F404B_9C8E_PICKER_ENTRY;                             /* 131:0x50208 */
+    g_C13E = g_9F1C[g_BD8C].UNKNOWN_00;                           /* 131:0x5020E */
+    g_C170 = 0;                                                   /* 131:0x5021F */
+    g_C172 = 0;                                                   /* 131:0x50225 */
+    g_pick_mode = mode;                                           /* 131:0x5022B */
+    result = F404B_RESULT_DEFAULT;                                /* 131:0x50231 */
+    g_pick_index = F404B_NONE;                                    /* 131:0x50236 */
+    g_pick_map_y = F404B_NONE;                                    /* 131:0x5023C */
+    g_pick_map_plane = F404B_NONE;                                /* 131:0x50242 */
+    g_C144 = 0;                                                   /* 131:0x50248 */
+    g_C142 = 1;                                                   /* 131:0x5024E */
+    g_C140 = g_view_plane;                                        /* 131:0x50254 */
+    far_4D9D7();                                                  /* 131:0x5025A  0218:002A */
+    far_0C62F(F404B_UNKNOWN_0C62F_0);                             /* 131:0x5025F 131:0x50262  0088:00EF */
+    far_22515();                                                  /* 131:0x50268 */
+    far_224B9(F404B_REDRAW_CB_OFF, F404B_REDRAW_CB_SEG, F404B_UNKNOWN_224B9_1); /* 131:0x5026D 131:0x50279 */
+    Pick_Alloc_50CC9();                                           /* 131:0x50282 131:0x50283 */
+    Pick_Title_50CFA(g_pick_mode, title);                         /* 131:0x50286 131:0x5028F */
+    far_4E310();                                                  /* 131:0x50294  0218:0057 */
+    Build_Cell_Entities(g_view_x, g_view_y, g_view_plane);        /* 131:0x50299 131:0x502A5  0218:0048 */
+    Pick_Redraw_50F0A();                                          /* 131:0x502AE 131:0x502AF  supplied, opaque */
+    far_D24E0();                                                  /* 131:0x502B2  04B0:0020 */
+    far_4A5FE();                                                  /* 131:0x502B7  0200:002A */
+    far_1A147();                                                  /* 131:0x502BC */
+    far_7B57E();                                                  /* 131:0x502C1  0340:0075 */
+    far_1FC82(F404B_UNKNOWN_1FC82_4);                             /* 131:0x502C6 131:0x502CA */
+    done = F404B_DONE_NO;                                         /* 131:0x502D0 */
+    while (done == F404B_DONE_NO) {                               /* 131:0x50A14 (entered by 0x502D5) */
+        far_07246();                                              /* 131:0x502D8 */
+        far_1E9D3();                                              /* 131:0x502DD */
+        Pick_Fields_50AB2();                                      /* 131:0x502E3 131:0x502E4 */
+        dead_10 = F404B_FIELD_NONE;                               /* 131:0x502E7 */
+        dead_12 = F404B_FIELD_NONE;                               /* 131:0x502EC */
+        dead_14 = F404B_FIELD_NONE;                               /* 131:0x502F1 */
+        field = far_1FC38();                                      /* 131:0x502F6 */
+        dead_6 = far_1BDB9();                                     /* 131:0x502FE */
+
+        if (field == g_pick_cancel_field) {                       /* 131:0x50306 */
+            far_071FF();                                          /* 131:0x5030F  0008:093F */
+            result = F404B_RESULT_CANCEL;                         /* 131:0x50314 */
+            done = F404B_DONE_CANCEL;                             /* 131:0x50319 */
+        }
+        if (field == g_C072) {                                    /* 131:0x5031E */
+            far_071FF();                                          /* 131:0x50327 */
+            far_45BD4(g_BD8C, &g_view_x, &g_view_y, &g_view_plane); /* 131:0x5032C 131:0x5033C  01D8:0075, opaque */
+            far_D24E0();                                          /* 131:0x50344 */
+            far_4A5FE();                                          /* 131:0x50349 */
+            far_22515();                                          /* 131:0x5034E */
+            far_224B9(F404B_REDRAW_CB_OFF, F404B_REDRAW_CB_SEG, F404B_UNKNOWN_224B9_1); /* 131:0x50353 131:0x5035F */
+            Pick_Redraw_50F0A();                                  /* 131:0x50368 131:0x50369 */
+        }
+
+        if (field == g_pick_map_field) {                          /* 131:0x5036C */
+            admitted = 0;                                         /* 131:0x50378 */
+            if (g_pick_mode == F404B_PICK_UNKNOWN_7) {            /* 131:0x5037A */
+                entity = far_457A2((g_view_x + g_grid_col) % F404B_WORLD_WIDTH, /* 131:0x50381 131:0x503A1  01D8:0052 */
+                                   (g_view_y + g_grid_row) % F404B_WORLD_HEIGHT,
+                                   g_view_plane);
+                if (entity != F404B_NONE)                         /* 131:0x503AB */
+                    entity += F404B_ENTITY_UNKNOWN7_BASE;         /* 131:0x503B0 */
+            } else {
+                entity = g_964C_cell_entity[g_grid_row][g_grid_col]; /* 131:0x503B6 */
+            }
+            if (entity != F404B_NONE) {                           /* 131:0x503CC */
+                far_071FF();                                      /* 131:0x503D4 */
+                entity = rt_abs(entity);                          /* 131:0x503D9 131:0x503DA */
+                if (g_pick_mode == F404B_PICK_MAP_SQUARE) {       /* 131:0x503E2 */
+                    done = Pick_Map_Square(g_grid_col, g_grid_row); /* 131:0x503E9 131:0x503F3 */
+                } else {
+                    if (entity < F404B_ENTITY_CITY_BASE) {        /* 131:0x503FE */
+                        if (_UNITS[entity].owner_idx == g_BD8C) { /* 131:0x50404 131:0x50419 */
+                            if (g_pick_mode == F404B_PICK_OWN_UNIT_STACK    /* 131:0x5041B */
+                             || g_pick_mode == F404B_PICK_OWN_UNIT_DIRECT   /* 131:0x50422 */
+                             || g_pick_mode == F404B_PICK_MAP_SQUARE)       /* 131:0x50429 dead */
+                                admitted = F404B_ADMITTED;        /* 131:0x50430 */
+                        } else {
+                            if (g_pick_mode == F404B_PICK_OTHER_UNIT_DIRECT /* 131:0x50435 */
+                             || g_pick_mode == F404B_PICK_OTHER_UNIT_STACK  /* 131:0x5043C */
+                             || g_pick_mode == F404B_PICK_MAP_SQUARE)       /* 131:0x50443 dead */
+                                admitted = F404B_ADMITTED;        /* 131:0x5044A */
+                        }
+                    } else if (entity < F404B_ENTITY_UNKNOWN7_BASE) { /* 131:0x50450 */
+                        entity -= F404B_ENTITY_CITY_BASE;         /* 131:0x50459 */
+                        switch (g_pick_mode) {                    /* 131:0x50460  table 0x50AA4 */
+                        case F404B_PICK_OWN_UNIT_STACK:
+                        case F404B_PICK_OWN_UNIT_DIRECT:
+                            if (_CITIES[entity].UNKNOWN_12 == g_BD8C) {          /* 131:0x504AE 131:0x504C4 */
+                                City_Square_Units(entity, &city_unit_count, city_units); /* 131:0x504C6 131:0x504CF */
+                                if (city_unit_count > 0) {        /* 131:0x504D7 */
+                                    entity = city_units[0];       /* 131:0x504DD */
+                                    admitted = F404B_ADMITTED;    /* 131:0x504E0 */
+                                }
+                            }
+                            break;
+                        case F404B_PICK_OTHER_UNIT_STACK:
+                        case F404B_PICK_OTHER_UNIT_DIRECT:
+                            if (_CITIES[entity].UNKNOWN_12 != g_BD8C) {          /* 131:0x504E5 131:0x504FB */
+                                City_Square_Units(entity, &city_unit_count, city_units); /* 131:0x504FD 131:0x50506 */
+                                if (city_unit_count > 0) {        /* 131:0x5050E */
+                                    entity = city_units[0];       /* 131:0x50514 */
+                                    admitted = F404B_ADMITTED;    /* 131:0x50517 */
+                                }
+                            }
+                            break;
+                        case F404B_PICK_OWN_CITY:
+                            if (_CITIES[entity].UNKNOWN_12 == g_BD8C)            /* 131:0x50473 131:0x50489 */
+                                admitted = F404B_ADMITTED;        /* 131:0x5048B */
+                            break;
+                        case F404B_PICK_OTHER_CITY:
+                            if (_CITIES[entity].UNKNOWN_12 != g_BD8C)            /* 131:0x50491 131:0x504A7 */
+                                admitted = F404B_ADMITTED;        /* 131:0x504A9 */
+                            break;
+                        default:                                  /* table[4] and > 6: 0x5051C */
+                            break;
+                        }
+                    } else if (g_pick_mode == F404B_PICK_UNKNOWN_7) { /* 131:0x5051E */
+                        entity -= F404B_ENTITY_UNKNOWN7_BASE;     /* 131:0x50525 */
+                        admitted = F404B_ADMITTED;                /* 131:0x5052C */
+                    }
+
+                    if (admitted == F404B_ADMITTED) {             /* 131:0x5052F */
+                        g_pick_cell_col = g_grid_col;             /* 131:0x50537 */
+                        g_pick_cell_row = g_grid_row;             /* 131:0x5053D */
+                        if (g_pick_cell_col == F404B_GRID_COL_FIRST) g_pick_cell_col++; /* 131:0x50543 */
+                        if (g_pick_cell_col == F404B_GRID_COL_LAST)  g_pick_cell_col--; /* 131:0x5054E */
+                        if (g_pick_cell_row == F404B_GRID_ROW_FIRST) g_pick_cell_row++; /* 131:0x50559 */
+                        if (g_pick_cell_row == F404B_GRID_ROW_LAST)  g_pick_cell_row--; /* 131:0x50564 */
+                        switch (g_pick_mode) {                    /* 131:0x5056F  table 0x50A94 */
+                        case F404B_PICK_OWN_UNIT_STACK:
+                            screen_x = g_grid_col * F404B_GRID_CELL_W;                  /* 131:0x505A4 */
+                            screen_y = g_grid_row * F404B_GRID_CELL_H + F404B_GRID_TOP; /* 131:0x505AF */
+                            g_pick_index = Unit_Stack_Popup(entity, F404B_POPUP_WITH_ROWS,
+                                                            screen_x, screen_y);        /* 131:0x505BD 131:0x505C8 */
+                            if (g_pick_index != F404B_NONE) {     /* 131:0x505D3 */
+                                done = F404B_DONE_PICKED;         /* 131:0x505DA */
+                            } else {
+                                far_1A147();                      /* 131:0x505E1 */
+                                Pick_Clear();                     /* 131:0x505E7 131:0x505E8 */
+                                Pick_Alloc_50CC9();               /* 131:0x505EC 131:0x505ED */
+                                Pick_Title_50CFA(g_pick_mode, title); /* 131:0x505F0 131:0x505F9 */
+                                far_224B9(F404B_REDRAW_CB_OFF, F404B_REDRAW_CB_SEG, F404B_UNKNOWN_224B9_1); /* 131:0x505FE 131:0x5060A */
+                                Pick_Redraw_50F0A();              /* 131:0x50613 131:0x50614 */
+                                far_1A147();                      /* 131:0x50617 */
+                                far_7B57E();                      /* 131:0x5061C */
+                                far_D24E0();                      /* 131:0x50621 */
+                                far_4A5FE();                      /* 131:0x50626 */
+                                redrawn = F404B_REDRAWN;          /* 131:0x5062B */
+                            }
+                            break;
+                        case F404B_PICK_OWN_UNIT_DIRECT:
+                            Pick_Set_50DFF(entity);               /* 131:0x50633 131:0x50636 */
+                            done = F404B_DONE_PICKED;             /* 131:0x50591 via 0x506D8 */
+                            break;
+                        case F404B_PICK_OTHER_UNIT_STACK:
+                            screen_x = g_grid_col * F404B_GRID_CELL_W;                  /* 131:0x5063C */
+                            screen_y = g_grid_row * F404B_GRID_CELL_H + F404B_GRID_TOP; /* 131:0x50647 */
+                            g_pick_index = Unit_Stack_Popup(entity, F404B_POPUP_WITH_ROWS,
+                                                            screen_x, screen_y);        /* 131:0x50655 131:0x50660 */
+                            if (g_pick_index != F404B_NONE) {     /* 131:0x5066B */
+                                done = F404B_DONE_PICKED;         /* 131:0x50672 */
+                            } else {
+                                far_1A147();                      /* 131:0x50679 */
+                                Pick_Clear();                     /* 131:0x5067F 131:0x50680 */
+                                Pick_Alloc_50CC9();               /* 131:0x50684 131:0x50685 */
+                                Pick_Title_50CFA(g_pick_mode, title); /* 131:0x50688 131:0x50691 */
+                                far_224B9(F404B_REDRAW_CB_OFF, F404B_REDRAW_CB_SEG, F404B_UNKNOWN_224B9_1); /* 131:0x50696 131:0x506A2 */
+                                Pick_Redraw_50F0A();              /* 131:0x506AB 131:0x506AC */
+                                far_D24E0();                      /* 131:0x506AF */
+                                far_4A5FE();                      /* 131:0x506B4 */
+                                far_1A147();                      /* 131:0x506B9 */
+                                far_7B57E();                      /* 131:0x506BE */
+                                redrawn = F404B_REDRAWN;          /* 131:0x506C3 */
+                            }
+                            break;
+                        case F404B_PICK_OTHER_UNIT_DIRECT:
+                            Pick_Set_50E2D(entity);               /* 131:0x506CA 131:0x506CD */
+                            done = F404B_DONE_PICKED;             /* 131:0x50591 via 0x506D8 */
+                            break;
+                        case F404B_PICK_MAP_SQUARE:               /* unreachable, ledger row 17 */
+                            Pick_Map_Square(g_grid_col, g_grid_row); /* 131:0x50582 131:0x5058C */
+                            done = F404B_DONE_PICKED;             /* 131:0x50591 */
+                            break;
+                        case F404B_PICK_OWN_CITY:
+                        case F404B_PICK_OTHER_CITY:               /* 6 enters by 0x505A2 */
+                            Pick_Set_50E16(entity);               /* 131:0x50599 131:0x5059C */
+                            done = F404B_DONE_PICKED;             /* 131:0x50591 via 0x506D8 */
+                            break;
+                        case F404B_PICK_UNKNOWN_7:
+                            Pick_Set_50E44(entity);               /* 131:0x506D2 131:0x506D5 */
+                            done = F404B_DONE_PICKED;             /* 131:0x50591 via 0x506D8 */
+                            break;
+                        }
+                    }
+                }
+            } else if (g_pick_mode == F404B_PICK_MAP_SQUARE) {    /* 131:0x506DE */
+                done = Pick_Map_Square(g_grid_col, g_grid_row);   /* 131:0x506E5 131:0x506EF */
+            }
+        }
+
+        if (rt_abs(field) == g_pick_field_973E) {                 /* 131:0x506F7 131:0x506FA 131:0x50700 */
+            far_071FF();                                          /* 131:0x50706 */
+            far_4E61C(&screen_x, &screen_y,                       /* 131:0x5070B 131:0x5072F  0220:002A, opaque */
+                      (g_view_x + F404B_GRID_HALF_COLS) % F404B_WORLD_WIDTH,
+                      g_view_y + F404B_GRID_HALF_ROWS,
+                      F404B_UNKNOWN_4E61C_3A, F404B_UNKNOWN_4E61C_1E);
+            g_974C = g_9744 + screen_x;                           /* 131:0x50737 */
+            g_974A = g_9742 + screen_y;                           /* 131:0x50740 */
+            far_4D970();                                          /* 131:0x50749  0218:0025, opaque */
+            far_4E4C0(&g_view_x, &g_view_y, g_974C, g_974A, g_view_plane); /* 131:0x5074E 131:0x50762  0220:0020, opaque */
+            far_4A5FE();                                          /* 131:0x5076A */
+            Pick_Redraw_50F0A();                                  /* 131:0x50770 131:0x50771 */
+            far_D24E0();                                          /* 131:0x50774 */
+            redrawn = F404B_REDRAWN;                              /* 131:0x50779 */
+        }
+
+        if (-g_pick_map_field == field) {                         /* 131:0x5077E */
+            entity = g_964C_cell_entity[g_grid_row][g_grid_col];  /* 131:0x5078B */
+            if (entity == F404B_NONE) {                           /* 131:0x507A1 */
+                g_974C += g_grid_col - F404B_GRID_HALF_COLS;      /* 131:0x509D6 */
+                g_974A += g_grid_row - F404B_GRID_HALF_ROWS;      /* 131:0x509E0 */
+                far_4D970();                                      /* 131:0x509EA */
+            } else {
+                far_071FF();                                      /* 131:0x507A9 */
+                entity = rt_abs(entity);                          /* 131:0x507AE 131:0x507AF */
+                if (entity < F404B_ENTITY_CITY_BASE) {            /* 131:0x507B7 */
+                    if (_UNITS[entity].owner_idx == g_BD8C) {     /* 131:0x507C0 131:0x507D5 */
+                        if (g_pick_mode == F404B_PICK_OWN_UNIT_STACK        /* 131:0x507DA */
+                         || g_pick_mode == F404B_PICK_OWN_UNIT_DIRECT) {    /* 131:0x507E1 */
+                            screen_x = g_grid_col * F404B_GRID_CELL_W;                  /* 131:0x507E8 */
+                            screen_y = g_grid_row * F404B_GRID_CELL_H + F404B_GRID_TOP; /* 131:0x507F3 */
+                            far_1A147();                          /* 131:0x50801 */
+                            Unit_Stack_Popup(entity, F404B_POPUP_VIEW_ONLY, screen_x, screen_y); /* 131:0x50806 131:0x50810 */
+                            far_224B9(F404B_REDRAW_CB_OFF, F404B_REDRAW_CB_SEG, F404B_UNKNOWN_224B9_1); /* 131:0x50818 131:0x50824 */
+                            Pick_Alloc_50CC9();                   /* 131:0x5082D 131:0x5082E */
+                            Pick_Title_50CFA(g_pick_mode, title); /* 131:0x50831 131:0x5083A */
+                            Pick_Redraw_50F0A();                  /* 131:0x50840 131:0x50841 */
+                            far_D24E0();                          /* 131:0x50844 */
+                            far_4A5FE();                          /* 131:0x50849 */
+                            far_1A147();                          /* 131:0x5084E */
+                            far_7B57E();                          /* 131:0x50853 */
+                            redrawn = F404B_REDRAWN;              /* 131:0x50858 */
+                        }
+                    } else if (g_pick_mode == F404B_PICK_OTHER_UNIT_STACK   /* 131:0x50860 */
+                            || g_pick_mode == F404B_PICK_OTHER_UNIT_DIRECT) { /* 131:0x50867 */
+                        screen_x = g_grid_col * F404B_GRID_CELL_W;                      /* 131:0x5086E */
+                        screen_y = g_grid_row * F404B_GRID_CELL_H + F404B_GRID_TOP;     /* 131:0x50879 */
+                        far_1A147();                              /* 131:0x50887 */
+                        Unit_Stack_Popup(entity, F404B_POPUP_VIEW_ONLY, screen_x, screen_y); /* 131:0x5088C 131:0x50896 */
+                        far_224B9(F404B_REDRAW_CB_OFF, F404B_REDRAW_CB_SEG, F404B_UNKNOWN_224B9_1); /* 131:0x5089E 131:0x508AA */
+                        Pick_Alloc_50CC9();                       /* 131:0x508B3 131:0x508B4 */
+                        Pick_Title_50CFA(g_pick_mode, title);     /* 131:0x508B7 131:0x508C0 */
+                        Pick_Redraw_50F0A();                      /* 131:0x508C6 131:0x508C7 */
+                        far_D24E0();                              /* 131:0x508CA */
+                        far_4A5FE();                              /* 131:0x508CF */
+                        far_1A147();                              /* 131:0x508D4 */
+                        far_7B57E();                              /* 131:0x508D9 */
+                        redrawn = F404B_REDRAWN;                  /* 131:0x508DE */
+                    }
+                } else if (entity < F404B_ENTITY_UNKNOWN7_BASE) { /* 131:0x508E6 */
+                    admitted = 0;                                 /* 131:0x508EF */
+                    entity -= F404B_ENTITY_CITY_BASE;             /* 131:0x508F1 */
+                    switch (g_pick_mode) {                        /* 131:0x508F8  table 0x50A86 */
+                    case F404B_PICK_OWN_UNIT_STACK:
+                    case F404B_PICK_OWN_UNIT_DIRECT:
+                        if (_CITIES[entity].UNKNOWN_12 == g_BD8C) /* 131:0x50942 131:0x50958 */
+                            admitted = F404B_ADMITTED;            /* 131:0x5095A */
+                        break;
+                    case F404B_PICK_OTHER_UNIT_STACK:
+                    case F404B_PICK_OTHER_UNIT_DIRECT:
+                        if (_CITIES[entity].UNKNOWN_12 != g_BD8C) /* 131:0x5095F 131:0x50975 */
+                            admitted = F404B_ADMITTED;            /* 131:0x50977 */
+                        break;
+                    case F404B_PICK_OWN_CITY:
+                        if (_CITIES[entity].UNKNOWN_12 == g_BD8C) /* 131:0x50908 131:0x5091E */
+                            admitted = F404B_ADMITTED;            /* 131:0x50920 */
+                        break;
+                    case F404B_PICK_OTHER_CITY:
+                        if (_CITIES[entity].UNKNOWN_12 != g_BD8C) /* 131:0x50925 131:0x5093B */
+                            admitted = F404B_ADMITTED;            /* 131:0x5093D */
+                        break;
+                    default:                                      /* 0x5097C */
+                        break;
+                    }
+                    if (admitted == F404B_ADMITTED) {             /* 131:0x5097C */
+                        g_9644 = entity;                          /* 131:0x50981 */
+                        far_1A147();                              /* 131:0x50985 */
+                        far_3D460();                              /* 131:0x5098A  01B8:0020, opaque */
+                        far_224B9(F404B_REDRAW_CB_OFF, F404B_REDRAW_CB_SEG, F404B_UNKNOWN_224B9_1); /* 131:0x5098F 131:0x5099B */
+                        Pick_Alloc_50CC9();                       /* 131:0x509A4 131:0x509A5 */
+                        Pick_Title_50CFA(g_pick_mode, title);     /* 131:0x509A8 131:0x509B1 */
+                        Pick_Redraw_50F0A();                      /* 131:0x509B7 131:0x509B8 */
+                        far_D24E0();                              /* 131:0x509BB */
+                        far_4A5FE();                              /* 131:0x509C0 */
+                        far_1A147();                              /* 131:0x509C5 */
+                        far_7B57E();                              /* 131:0x509CA */
+                        redrawn = F404B_REDRAWN;                  /* 131:0x509CF */
+                    }
+                }
+            }
+        }
+
+        if (done == F404B_DONE_NO && redrawn == 0) {              /* 131:0x509EF 131:0x509F5 */
+            Pick_Map_Redraw_50B84();                              /* 131:0x509FC 131:0x509FD */
+            far_06DC3();                                          /* 131:0x50A00 */
+            far_0726C(F404B_UNKNOWN_0726C_1);                     /* 131:0x50A05 131:0x50A09 */
+        }
+        redrawn = 0;                                              /* 131:0x50A0F */
+    }
+
+    far_181FC(F404B_UNKNOWN_181FC_1, F404B_UNKNOWN_181FC_EE);     /* 131:0x50A1D 131:0x50A25 */
+    far_1A147();                                                  /* 131:0x50A2C */
+    far_22515();                                                  /* 131:0x50A31 */
+    far_1E9D3();                                                  /* 131:0x50A36 */
+    far_0B2A7();                                                  /* 131:0x50A3B */
+    far_D24E0();                                                  /* 131:0x50A40 */
+    *out_index = g_pick_index;                                    /* 131:0x50A45 */
+    *out_map_y = g_pick_map_y;                                    /* 131:0x50A4D */
+    *out_map_plane = g_pick_map_plane;                            /* 131:0x50A55 */
+    *out_screen_x = g_pick_cell_col * F404B_GRID_CELL_W;          /* 131:0x50A5D */
+    *out_screen_y = g_pick_cell_row * F404B_GRID_CELL_H + F404B_GRID_TOP; /* 131:0x50A6A */
+    return result;                                                /* 131:0x50A7A */
 }
