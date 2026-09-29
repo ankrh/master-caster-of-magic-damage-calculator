@@ -7,7 +7,8 @@ that differs in two ways. The stack is in DGROUP (SS = DS), as in the game: `BU_
 passes near pointers to its stack locals to `BU_ProcessAttack`, which writes through DS. And
 there is no per-instruction hook: when an overlay is first entered its stub's 5-byte `INT 3Fh`
 thunks are overwritten with far jumps (`EA off seg`) into the loaded body and the run restarts
-at the thunk, so only a handful of addresses are hooked.
+at the thunk, so only a handful of addresses are hooked, each where a translation block starts
+(`AttackMachine.hook_at`).
 
 After the stat protocol this does what the one caller (0x9AD04, call at 0x9AF40) does just
 before the call: it writes the defender's cell into the attacker's target cell (+0x48/+0x4A,
@@ -27,7 +28,7 @@ Beside the two arrays:
     also what the caller's `BU_ApplyDamage` makes of it (its `total <= 0` return, 131:0x873B7);
   - Wall of Fire: `Check_Wall_Of_Fire_Attack` (0x9EDAA, called at 0x99670) applies its Fireball
     damage to the attacker's record itself, through `BU_ApplyDamage` (far 0388:003E, the call at
-    0x9EE79), not through the attacker's array. That array is read at the call and counted in the
+    0x9EE79), not through the attacker's array. That array is read before the call and counted in the
     attacker's damage ("attacker wall of fire");
   - the spell table: SPELLDAT.LBX's records are always loaded at DGROUP 0x912C
     (`mom131_oracle.load_spell_table`), as Immolation's and Wall of Fire's Fireball calls
@@ -59,9 +60,10 @@ Modes:
   enumerate  every draw outcome. Each Random call is answered by a scripted value; outcomes
              are weighted 1/faces ('uniform') and by the 9-bit residue counts ('game').
              The run pauses at every Random call and paused states that are equal are
-             merged (see `state_key`), so the cost is the number of distinct states at each
-             draw times its faces, not the product of all faces. --no-merge instead replays
-             every whole draw sequence from the start (a check on the merge).
+             merged (see `Enumerator.paused_state`), so the cost is the number of distinct
+             states at each draw times its faces, not the product of all faces. The states
+             paused at one draw are run by --jobs processes. --no-merge instead replays every
+             whole draw sequence from the start, in one process (a check on the merge).
   sample     --samples runs, state restored between runs. --dice game (the default) runs the
              game's own LFSR from --seed, the seed carried over; --dice uniform answers each
              Random(faces) call with a uniform draw from Python's generator seeded by --seed,
@@ -73,7 +75,7 @@ The enumerate and sample modes also key each side's battle record as the attack 
 
 Usage:
     python tools/mom131_attack_oracle.py spec.json|- [--mode log|enumerate|sample]
-        [--samples N] [--seed S] [--dice game|uniform] [--max-runs N] [--no-merge]
+        [--samples N] [--seed S] [--dice game|uniform] [--max-runs N] [--no-merge] [--jobs N]
         [--exe WIZARDS.EXE]
 
 Spec: `mom131_oracle.py`'s, plus
@@ -87,17 +89,23 @@ and, per unit, an optional "adjust": {"toblock": 7} added to one-byte battle-rec
 (BU_FIELDS names) after the stat protocol: a stated modifier the engine has no input for.
 
 A read through a null far pointer (a table the state does not allocate) halts the run.
+
+Requires numpy, beside `mom131_oracle.py`'s unicorn.
 """
 import argparse
 import hashlib
 import json
 import math
+import multiprocessing
+import os
+import pickle
 import random
 import struct
 import sys
 from collections import defaultdict
 
-from unicorn import UC_HOOK_MEM_READ, UC_HOOK_MEM_WRITE
+import numpy as np
+from unicorn import UC_HOOK_BLOCK, UC_HOOK_MEM_READ, UC_HOOK_MEM_WRITE
 from unicorn.x86_const import (UC_X86_REG_AX, UC_X86_REG_BP, UC_X86_REG_CS, UC_X86_REG_DI,
                                UC_X86_REG_DS, UC_X86_REG_ES, UC_X86_REG_IP, UC_X86_REG_SI,
                                UC_X86_REG_SP, UC_X86_REG_SS)
@@ -113,7 +121,7 @@ GRID_EMPTY = 0xFE              # 0x6D3EE's first write to every cell (0x6D56C)
 G_C432 = 0xC432                # 1 suppresses Battle_Unit_Attack's two messages (F442)
 BU_PROCESS_ATTACK = 0x999C9
 RANDOM = 0xFFA8
-RANDOM_RETF = 0x10037
+RANDOM_EXIT = 0x10032          # the epilogue, which the `jmp` at 0x10030 enters with the result in AX
 SEED = 0x7846                  # DGROUP dword read and written by Random (0xFFC7, 0x10018)
 RANDOM_BITS = 9                # `loop` count at 0xFFCF
 NULL_PAGE = 0x10000            # linear 0..0xFFFF: the interrupt table and below the load module
@@ -126,7 +134,9 @@ BU_DAMAGE_CEILING = 200                                # combat.c BU_DAMAGE_CEIL
 BUS_ACTIVE = 0                                         # combat.c BUS_ACTIVE
 RANGED_ATTACK_REFUSED = -5                             # combat.c RANGED_ATTACK_REFUSED
 RAT_NONE = -1                                          # combat.c RAT_NONE
-WALL_OF_FIRE_APPLY = 0x9EE79   # Check_Wall_Of_Fire_Attack's BU_ApplyDamage(attacker, &damage) call
+# Check_Wall_Of_Fire_Attack: the return from the call at 0x9EE6C that fills its damage array
+# [bp-6], which BU_ApplyDamage(attacker, &[bp-6]) (the call at 0x9EE79) then applies.
+WALL_OF_FIRE_APPLY = 0x9EE71
 BU_SLOTS = 4                   # the Haste gate's stale index 3 (131:0x9936C) is a slot
 HASTE_STALE_SLOT = 3
 
@@ -150,6 +160,7 @@ DEAD_SLOTS = {0x98F72: (-2,)}
 
 class AttackMachine(oracle.Machine):
     def __init__(self, path):
+        self.addresses = {}         # linear -> file address, cleared when an overlay loads
         super().__init__(path)
         self.mu.hook_del(self.step_hook)
         self.stack = (self.dgroup, STACK_TOP)
@@ -161,7 +172,6 @@ class AttackMachine(oracle.Machine):
         self.random_lin = self.lin(RANDOM)
         self.random_code = bytes(self.mu.mem_read(self.random_lin, 3))
         self.hook_at(self.random_lin, self._random_entry)
-        self.hook_at(self.lin(RANDOM_RETF), self._random_return)
         self.null_reads = set()
         self.mu.hook_add(UC_HOOK_MEM_READ, self._null_read, None, 0, NULL_PAGE - 1)
         self.catching = False       # stop at BU_AttackTarget's entry (the click run)
@@ -169,6 +179,27 @@ class AttackMachine(oracle.Machine):
 
     def _null_read(self, mu, access, addr, size, value, _):
         self.null_reads.add(addr)
+
+    def record_values(self):
+        """Record each draw's value as the game's own Random returns it (a scripted draw's is
+        recorded when it is answered)."""
+        self.hook_at(self.lin(RANDOM_EXIT), self._random_return)
+
+    def load_overlay(self, k):
+        self.addresses.clear()
+        return super().load_overlay(k)
+
+    def file_address(self, lin):
+        fa = self.addresses.get(lin)
+        if fa is None:
+            fa = self.addresses[lin] = super().file_address(lin)
+        return fa
+
+    def hook_at(self, lin, fn):
+        """A block hook: every address hooked here starts a translation block (a routine's
+        entry, a jump target, or the return address of a call), and unicorn tests a block hook
+        once per block where it tests a code hook on every instruction."""
+        return self.mu.hook_add(UC_HOOK_BLOCK, lambda mu, addr, size, _: fn(), None, lin, lin)
 
     def run_from(self, begin, limit=5_000_000, what='the run'):
         ax = super().run_from(begin, limit, what)
@@ -257,9 +288,8 @@ class AttackMachine(oracle.Machine):
         self.phases[k]['damage'] = list(struct.unpack('<3h', self.mu.mem_read(self.ds(ptr), 6)))
 
     def _wall_of_fire_apply(self):
-        """At 0x9EE79, `lcall 0388:003E` with (battle unit, near &damage) on the stack."""
-        _, ptr = struct.unpack('<hH', self.mu.mem_read(self.dgroup * 16
-                                                       + self.mu.reg_read(UC_X86_REG_SP), 4))
+        """At 0x9EE71, the damage array [bp-6] as BU_ApplyDamage (0x9EE79) will read it."""
+        ptr = (self.mu.reg_read(UC_X86_REG_BP) - 6) & 0xFFFF
         self.wall_of_fire = list(struct.unpack('<3h', self.mu.mem_read(self.ds(ptr), 6)))
 
     def _attack_target_entry(self):
@@ -409,27 +439,6 @@ def restore(m, snap):
     m.wall_of_fire = list(wall_of_fire)
 
 
-def state_key(m, snap):
-    """Equal keys continue identically, and identically in what is reported: the live
-    registers, the memory with the dead stack below SP and the call site's DEAD_SLOTS zeroed,
-    and every BU_ProcessAttack call so far with its result, and the Wall of Fire array."""
-    _, mem, (phases, _, _, wall_of_fire) = snap
-    h = hashlib.blake2b(repr(([(p['site'], p.get('damage')) for p in phases],
-                              wall_of_fire)).encode())
-    regs = [m.mu.reg_read(r) for r in KEY_REGS]
-    h.update(struct.pack('<8H', *regs))
-    sp, bp = regs[0], regs[1]
-    dgroup = bytearray(mem[0][1])
-    dgroup[STACK_LIMIT:sp] = bytes(sp - STACK_LIMIT)
-    ret, _ = m.stack_words(0)
-    for slot in DEAD_SLOTS.get(m.file_address(ret) - 5, ()):
-        dgroup[bp + slot:bp + slot + 2] = bytes(2)
-    h.update(dgroup)
-    for _, data in mem[1:]:
-        h.update(data)
-    return h.digest()
-
-
 def resume_point(m):
     return m.mu.reg_read(UC_X86_REG_CS) * 16 + m.mu.reg_read(UC_X86_REG_IP)
 
@@ -561,6 +570,7 @@ def run_log(spec, exe, seed):
     if ranged is None:
         return {'protocol': trace, 'units': units, 'cells': cells, 'click': 'no BU_AttackTarget call'}
     m.w32(m.ds(SEED), seed)
+    m.record_values()
     seen, hooks = census(m, bu_base, len(spec['units']))
     r = m.attack(att, dfn, ranged)
     for h in hooks:
@@ -579,77 +589,197 @@ def run_log(spec, exe, seed):
                        for kind, t in seen.items()}}
 
 
-def run_enumerate(spec, exe, max_runs, merge):
-    m, (att, dfn, ranged), units, trace, bu_base, cells = setup(spec, exe)
-    begin = None if ranged is None else m.enter_attack(att, dfn, ranged)
+def leaf_keys(m, bu_base, att, dfn):
+    """The keys of a finished attack: its outcome and each side's battle record."""
+    if m.pending:
+        raise RuntimeError('a BU_ProcessAttack call did not return')
+    keys = outcome_keys(*m.outputs(), [(p['site'], p['damage']) for p in m.phases],
+                        m.wall_of_fire)
+    keys.update(record_keys(m, bu_base, att, dfn))
+    return keys
+
+
+class Enumerator:
+    """One process's machine in a merged enumeration. Every process builds its own from the
+    spec, so all hold the same writable memory at BU_AttackTarget's entry (`base`), and a state
+    paused at a Random entry travels between them as its CPU context, the bytes in which its
+    memory differs from `base`, and its phase bookkeeping."""
+
+    def __init__(self, spec, exe):
+        m, (self.att, self.dfn, self.ranged), *self.info = setup(spec, exe)
+        self.m, self.bu_base = m, self.info[2]
+        if self.ranged is None:
+            return
+        self.begin = m.enter_attack(self.att, self.dfn, self.ranged)
+        m.merge = True
+        m.set_script([])
+        self.base = self.memory()
+        self.base_digest = hashlib.blake2b(self.base.tobytes()).digest()
+
+    def memory(self):
+        return np.frombuffer(b''.join(bytes(self.m.mu.mem_read(lin, n))
+                                      for lin, n in regions(self.m)), np.uint8)
+
+    def paused_state(self):
+        """(key, state) of the state paused at a Random entry. Equal keys continue identically,
+        and identically in what is reported: the live registers, the memory with the dead stack
+        below SP and the call site's DEAD_SLOTS zeroed, every BU_ProcessAttack call so far with
+        its result, and the Wall of Fire array."""
+        m = self.m
+        mem = self.memory()
+        regs = [m.mu.reg_read(r) for r in KEY_REGS]
+        sp, bp = regs[0], regs[1]
+        at = np.flatnonzero(mem != self.base).astype(np.uint32)
+        # The dead bytes are fixed by SP, BP and the return address, which the key holds, so it
+        # takes the differing bytes outside them. DGROUP is the first region: offsets are DS's.
+        live = (at < STACK_LIMIT) | (at >= sp)
+        ret, _ = m.stack_words(0)
+        for slot in DEAD_SLOTS.get(m.file_address(ret) - 5, ()):
+            live &= (at < bp + slot) | (at >= bp + slot + 2)
+        k_at = at[live]
+        h = hashlib.blake2b(repr(([(p['site'], p.get('damage')) for p in m.phases],
+                                  m.wall_of_fire)).encode())
+        h.update(struct.pack('<8H', *regs))
+        h.update(k_at.tobytes())
+        h.update(mem[k_at].tobytes())
+        book = ([dict(p) for p in m.phases], dict(m.pending), m.current, list(m.wall_of_fire))
+        return h.digest(), (pickle.dumps(m.mu.context_save()), at.tobytes(), mem[at].tobytes(),
+                            book, resume_point(m))
+
+    def resume(self, state, value):
+        """Run the paused `state` on with its Random call answered `value`."""
+        m = self.m
+        ctx, at, vals, (phases, pending, current, wall_of_fire), point = state
+        m.mu.context_restore(pickle.loads(ctx))
+        mem = self.base.copy()
+        mem[np.frombuffer(at, np.uint32)] = np.frombuffer(vals, np.uint8)
+        off = 0
+        for lin, n in regions(m):
+            m.mu.mem_write(lin, mem[off:off + n].tobytes())
+            off += n
+        m.reset_log()
+        m.phases, m.pending, m.current = [dict(p) for p in phases], dict(pending), current
+        m.wall_of_fire = list(wall_of_fire)
+        m.resuming = True
+        m.set_script([value])
+        m.run_from(point, what='BU_AttackTarget')
+
+    def expand(self, items):
+        """Run every face of each [state, uniform weight, game weight] in `items`. Returns the
+        paused states reached, in order, as (key, state, weights), the finished attacks' weights
+        by key, and the number of runs."""
+        m = self.m
+        reached, runs = [], 0
+        pmfs = {w: defaultdict(lambda: defaultdict(float)) for w in ('uniform', 'game')}
+        for state, wu0, wg0 in items:
+            value, faces = 1, None
+            while faces is None or value <= faces:
+                self.resume(state, value)
+                runs += 1
+                faces = m.draws[0]['faces']
+                wu, wg = wu0 / faces, wg0 * game_weight(value, faces)
+                if m.paused:
+                    reached.append((*self.paused_state(), wu, wg))
+                else:
+                    keys = leaf_keys(m, self.bu_base, self.att, self.dfn)
+                    add(pmfs['uniform'], keys, wu)
+                    add(pmfs['game'], keys, wg)
+                value += 1
+        return reached, {w: {k: dict(v) for k, v in p.items()} for w, p in pmfs.items()}, runs
+
+
+_worker = None
+
+
+def _start_worker(spec, exe, base_digest):
+    global _worker
+    _worker = Enumerator(spec, exe)
+    if _worker.base_digest != base_digest:
+        raise RuntimeError('a worker built a different machine from the spec')
+
+
+def _expand(items):
+    return _worker.expand(items)
+
+
+def run_enumerate(spec, exe, max_runs, merge, jobs):
     pmfs = {w: defaultdict(lambda: defaultdict(float)) for w in ('uniform', 'game')}
     runs, draws_deep, most_states = 0, 0, 1
+    if merge:
+        e = Enumerator(spec, exe)
+        m, att, dfn, ranged = e.m, e.att, e.dfn, e.ranged
+        units, trace, bu_base, cells = e.info
+    else:
+        m, (att, dfn, ranged), units, trace, bu_base, cells = setup(spec, exe)
 
-    def leaf(wu, wg):
-        if m.pending:
-            raise RuntimeError('a BU_ProcessAttack call did not return')
-        keys = outcome_keys(*m.outputs(), [(p['site'], p['damage']) for p in m.phases],
-                            m.wall_of_fire)
-        keys.update(record_keys(m, bu_base, att, dfn))
-        add(pmfs['uniform'], keys, wu)
-        add(pmfs['game'], keys, wg)
-
-    def count_run():
+    def count_runs(n):
         nonlocal runs
-        runs += 1
+        runs += n
         if runs > max_runs:
             raise SystemExit(f'enumeration exceeds --max-runs {max_runs}')
 
+    def leaf(wu, wg):
+        keys = leaf_keys(m, bu_base, att, dfn)
+        add(pmfs['uniform'], keys, wu)
+        add(pmfs['game'], keys, wg)
+
     if ranged is None:
         no_attack(m)
-        count_run()
+        count_runs(1)
         leaf(1.0, 1.0)
     elif merge:
-        # A layer holds the distinct states paused at the entry of one more Random call.
-        m.merge = True
-        m.set_script([])
-        m.run_from(begin, what='BU_AttackTarget')
-        count_run()
+        # A layer holds the distinct states paused at the entry of one more Random call. Its
+        # states are run in contiguous chunks, one process each, and the states they reach are
+        # merged in the layer's order; --max-runs is checked after each layer.
+        m.run_from(e.begin, what='BU_AttackTarget')
+        count_runs(1)
         layer = {}
         if m.paused:
-            snap = snapshot(m)
-            layer[state_key(m, snap)] = [snap, resume_point(m), 1.0, 1.0]
+            key, state = e.paused_state()
+            layer[key] = [state, 1.0, 1.0]
         else:
             leaf(1.0, 1.0)
-        while layer:
-            draws_deep += 1
-            most_states = max(most_states, len(layer))
-            following = {}
-            for snap, at, wu0, wg0 in layer.values():
-                value, faces = 1, None
-                while faces is None or value <= faces:
-                    restore(m, snap)
-                    m.resuming = True
-                    m.set_script([value])
-                    m.run_from(at, what='BU_AttackTarget')
-                    count_run()
-                    faces = m.draws[0]['faces']
-                    wu, wg = wu0 / faces, wg0 * game_weight(value, faces)
-                    if m.paused:
-                        nxt = snapshot(m)
-                        key = state_key(m, nxt)
+        pool = None
+        try:
+            while layer:
+                draws_deep += 1
+                most_states = max(most_states, len(layer))
+                items = list(layer.values())
+                if jobs > 1 and len(items) > 1:
+                    if pool is None:
+                        pool = multiprocessing.Pool(jobs, _start_worker,
+                                                    (spec, exe, e.base_digest))
+                    n = min(len(items), jobs * 4)
+                    cuts = [len(items) * i // n for i in range(n + 1)]
+                    results = pool.map(_expand, [items[a:b] for a, b in zip(cuts, cuts[1:])])
+                else:
+                    results = [e.expand(items)]
+                following = {}
+                for reached, part, n in results:
+                    count_runs(n)
+                    for key, state, wu, wg in reached:
                         if key in following:
-                            following[key][2] += wu
-                            following[key][3] += wg
+                            following[key][1] += wu
+                            following[key][2] += wg
                         else:
-                            following[key] = [nxt, resume_point(m), wu, wg]
-                    else:
-                        leaf(wu, wg)
-                    value += 1
-            layer = following
+                            following[key] = [state, wu, wg]
+                    for w, p in part.items():
+                        for k, pmf in p.items():
+                            for v, x in pmf.items():
+                                pmfs[w][k][v] += x
+                layer = following
+        finally:
+            if pool is not None:
+                pool.terminate()
     else:
+        begin = m.enter_attack(att, dfn, ranged)
         start = snapshot(m)
         prefix = []
         while True:
             restore(m, start)
             m.set_script(prefix)
             m.run_from(begin, what='BU_AttackTarget')
-            count_run()
+            count_runs(1)
             values = [d['value'] for d in m.draws]
             faces = [d['faces'] for d in m.draws]
             draws_deep = max(draws_deep, len(values))
@@ -709,6 +839,8 @@ def main():
     ap.add_argument('--dice', choices=('game', 'uniform'), default='game')
     ap.add_argument('--max-runs', type=int, default=200000)
     ap.add_argument('--no-merge', action='store_true')
+    ap.add_argument('--jobs', type=int, default=os.cpu_count(),
+                    help='processes for a merged enumeration (default: one per CPU)')
     ap.add_argument('--exe', help='default: the MoM 1.31 path in the binaries table')
     a = ap.parse_args()
     exe = a.exe or oracle.mom131_binary()[0]
@@ -716,7 +848,7 @@ def main():
     if a.mode == 'log':
         res = run_log(spec, exe, a.seed)
     elif a.mode == 'enumerate':
-        res = run_enumerate(spec, exe, a.max_runs, not a.no_merge)
+        res = run_enumerate(spec, exe, a.max_runs, not a.no_merge, a.jobs)
     else:
         res = run_sample(spec, exe, a.samples, a.seed, a.dice)
     print(json.dumps(res, indent=1))
