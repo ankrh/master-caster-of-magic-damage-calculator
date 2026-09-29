@@ -77,12 +77,10 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 | `exorcise_f43` | CoM's common `0x0800` maps to the literal Exorcise consumer |
 | `phase_order_f29` | modern opening-phase order, casualties recomputed between phases |
 
-Three hosted suites have no file of their own — `modern-gaze-riders-f25` (gaze types excluded
-from the touch-rider dispatcher),
-`range-level-f33-f56` (modern hero ranged-distance exemption) and `defense-cap-bless-f32-f34` (the
-to-block split after die 15 at an ordinary block probability, and Bless's realm gate). Each is a
-function inside the family its subject belongs to, registered in `MIGRATED_SUITES` so its `--only`
-anchor stays runnable.
+Two hosted suites have no file of their own — `modern-gaze-riders-f25` (gaze types excluded
+from the touch-rider dispatcher) and `defense-cap-bless-f32-f34` (the to-block split after die 15
+at an ordinary block probability, and Bless's realm gate). Each is a function inside the family its
+subject belongs to, registered in `MIGRATED_SUITES` so its `--only` anchor stays runnable.
 
 ## 3. citations
 

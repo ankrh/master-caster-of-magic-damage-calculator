@@ -9,7 +9,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.697, sdDmgToB: 0.459 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rtbType, which candidates() does not enumerate. It is the missile arm of the gate in `distancePenalty` (combat_abilities.js); rangedMagicBasic differs only in rtbType and pins 1.000.',
+        'Keep. The discriminator is rtbType, which candidates() does not enumerate. Missile is a class `BU_ProcessAttack`\'s distance penalty (`dos_attack.js`) charges, as it charges every ranged class but magic; rangedMagicBasic differs only in rtbType and pins 1.000.',
     },
   },
   rangedBoulderBasic: {
@@ -20,7 +20,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.697, sdDmgToB: 0.459 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rtbType, which candidates() does not enumerate. It is the boulder arm of the gate in `distancePenalty` (combat_abilities.js); rangedMagicBasic differs only in rtbType and pins 1.000. longRangeBoulder also carries boulder, so this is not the only fixture that would catch the arm being dropped.',
+        'Keep. The discriminator is rtbType, which candidates() does not enumerate. Boulder is a class `BU_ProcessAttack`\'s distance penalty (`dos_attack.js`) charges, as it charges every ranged class but magic; rangedMagicBasic differs only in rtbType and pins 1.000. longRangeBoulder also carries boulder, so this is not the only fixture that would catch boulder going uncharged.',
     },
   },
   rangedMagicBasic: {
@@ -31,7 +31,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep, and the absence is the subject. The discriminator is rtbType, which candidates() does not enumerate. Magic ranged fails the missile/boulder gate in `distancePenalty` (combat_abilities.js) and takes no distance penalty at all; rangedMissileBasic and rangedBoulderBasic differ only in rtbType and pin 0.700.',
+        'Keep, and the absence is the subject. The discriminator is rtbType, which candidates() does not enumerate. Magic ranged is the class `BU_ProcessAttack`\'s distance penalty (`dos_attack.js`) skips, so it takes none at all; rangedMissileBasic and rangedBoulderBasic differ only in rtbType and pin 0.700.',
     },
   },
   magicImmunityMagicRanged: {
@@ -65,7 +65,7 @@ definePresets({
       'every-feature-inert':
         'Inert by construction. At range 2 the MoM ladder gives -10 * floor(2/3) = 0, so the cap has nothing to clamp and the assertion is that the value stays at 1.000.',
       'a.ability.longRange':
-        'Keep, and the only fixture that pins the long-range cap in `distancePenalty` (combat_abilities.js) as conditional. Written flat as `if (longRange) penalty = -10` it returns 0.900 here; longRangeMissile is unmoved by that error.',
+        'Keep, and the only fixture that pins the Long Range cap in `BU_ProcessAttack`\'s distance penalty (`dos_attack.js`) as conditional. A cap that applied at every range would give 0.900 here; longRangeMissile is unmoved by that error.',
     },
   },
   // --- Ranged distance penalty version differences ---
@@ -78,7 +78,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.300 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the MoM 3-tile divisor in `distancePenalty` (combat_abilities.js) at its first step; distPenaltyMoM12 differs only in rangedDist and pins 0.600.',
+        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the MoM 3-tile divisor (`Reference docs/MoM binary analysis.md`, *Ranged distance penalty*) at its first step; distPenaltyMoM12 differs only in rangedDist and pins 0.600.',
     },
   },
   distPenaltyMoM12: {
@@ -90,7 +90,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.490 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the MoM ladder as uncapped at four steps (`distancePenalty`, combat_abilities.js); distPenaltyMoM3 differs only in rangedDist and pins 0.900.',
+        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the MoM ladder as uncapped at four steps (`Reference docs/MoM binary analysis.md`, *Ranged distance penalty*); distPenaltyMoM3 differs only in rangedDist and pins 0.900.',
     },
   },
   distPenaltyCoM3: {
@@ -102,7 +102,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM threshold as 4 rather than MoM\'s 3 (`distancePenalty`, combat_abilities.js): floor(3/4) = 0, so range 3 costs nothing. distPenaltyCoM6, CoM12 and CoM16 differ only in rangedDist and pin 0.900, 0.700 and 0.600.',
+        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM threshold as 4 rather than MoM\'s 3 (`Reference docs/MoM binary analysis.md`, *Ranged distance penalty*): floor(3/4) = 0, so range 3 costs nothing. distPenaltyCoM6, CoM12 and CoM16 differ only in rangedDist and pin 0.900, 0.700 and 0.600.',
     },
   },
   distPenaltyCoM12: {
@@ -114,7 +114,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.700, sdDmgToB: 0.458 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM ladder\'s third step (`distancePenalty`, combat_abilities.js); its three rangedDist siblings pin 1.000, 0.900 and 0.600.',
+        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM ladder\'s third step (`Reference docs/MoM binary analysis.md`, *Ranged distance penalty*); its three rangedDist siblings pin 1.000, 0.900 and 0.600.',
     },
   },
   distPenaltyHeroMoM12: {
@@ -128,7 +128,7 @@ definePresets({
       'every-feature-inert':
         'Inert by design: MoM grants no hero exemption, so the hero takes the full -40. distPenaltyMoM12 differs only in a.unitType and pins the same 0.600.',
       'a.unitType=hero':
-        'Keep, and the absence is the rule under test. The hero exemption in `distancePenalty` (combat_abilities.js) is gated on version.startsWith(\'com\'), and this is its MoM arm. distPenaltyHeroCoM12 is the positive arm: the same fixture in CoM pins 1.000 against distPenaltyCoM12\'s 0.700. version-dead is expected here - no other mom_cp_1.60.00 preset makes hero move a number.',
+        'Keep, and the absence is the rule under test. Among the DOS builds the hero exemption is CoM 1\'s alone (`Reference docs/MoM binary analysis.md`, *Ranged distance penalty*), and this is its MoM arm. distPenaltyHeroCoM12 is the positive arm: the same fixture in CoM pins 1.000 against distPenaltyCoM12\'s 0.700. version-dead is expected here - no other mom_cp_1.60.00 preset makes hero move a number.',
     },
   },
   distPenaltyHeroCoM12: {
@@ -149,7 +149,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.900, sdDmgToB: 0.300 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM ladder\'s first step (`distancePenalty`, combat_abilities.js); its three rangedDist siblings pin 1.000, 0.700 and 0.600.',
+        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM ladder\'s first step (`Reference docs/MoM binary analysis.md`, *Ranged distance penalty*); its three rangedDist siblings pin 1.000, 0.700 and 0.600.',
     },
   },
   distPenaltyCoM2_6: {
@@ -161,7 +161,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.840, sdDmgToB: 0.367 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM2 ladder as -10 - 3*(d-4) rather than a per-tier step (`distancePenalty`, combat_abilities.js); distPenaltyCoM2_16 differs only in rangedDist and pins 0.540, and the two together fix both the intercept and the slope.',
+        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM2 ladder as -10 - 3*(d-4) rather than a per-tier step (`Combat.RangedPenalty`, `Reference docs/Caster binary/Combat.ResolutionHelpers.pas`); distPenaltyCoM2_16 differs only in rangedDist and pins 0.540, and the two together fix both the intercept and the slope.',
     },
   },
   // Which projectile type the penalty asks about: the finished one, not the permanent one. F131
@@ -169,7 +169,7 @@ definePresets({
   // ranged mode before any type is read; Focus Magic is the retype that leaves the attack live.
   focusMagicRetypeSkipsDistancePenaltyCoM2: {
     desc: 'The distance penalty is a resolution-time read of the **finished** projectile type '
-      + '(`distancePenalty`, combat_abilities.js). Focus Magic finds a live conventional Ranged attack '
+      + '(`Combat.RangedPenalty`, `Reference docs/Caster binary/Combat.ResolutionHelpers.pas`). Focus Magic finds a live conventional Ranged attack '
       + 'whose permanent type is not already magical and retypes it in place to shot type 34, '
       + 'IsMagic ($0059A63B, Units.RecalculateUnits.pas:873-910), leaving strength 1 in a '
       + 'Ranged field that is neither missile nor boulder — so nothing is charged at range 6 and '
@@ -194,7 +194,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.600, sdDmgToB: 0.490 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM ladder as uncapped at four steps (`distancePenalty`, combat_abilities.js); its three rangedDist siblings pin 1.000, 0.900 and 0.700.',
+        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. Pins the CoM ladder as uncapped at four steps (`Reference docs/MoM binary analysis.md`, *Ranged distance penalty*); its three rangedDist siblings pin 1.000, 0.900 and 0.700.',
     },
   },
   distPenaltyCoM2_16: {
@@ -206,7 +206,7 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.540, sdDmgToB: 0.498 },
     vacuity: {
       'no-ablatable-feature':
-        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. The far end of the CoM2 ladder (`distancePenalty`, combat_abilities.js), and with distPenaltyCoM2_6 it fixes both the intercept and the slope.',
+        'Keep. The discriminator is rangedDist, which candidates() does not enumerate. The far end of the CoM2 ladder (`Combat.RangedPenalty`, `Reference docs/Caster binary/Combat.ResolutionHelpers.pas`), and with distPenaltyCoM2_6 it fixes both the intercept and the slope.',
     },
   },
 

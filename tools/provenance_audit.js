@@ -91,7 +91,6 @@ const directFunctionIds = new Map([
   ['destinyActiveForUnit', 'destinyEligibility'],
   ['dosCombatSummonPredicateMatches', 'dosCombatSummonPredicate'],
   ['supernaturalMinDamageForHits', 'supernaturalMinimumDamage'],
-  ['distancePenalty', 'distancePenalty'],
   ['applyRage', 'rageEffectiveAttack'],
   ['rulerOfUnderworldActiveForUnit', 'rulerOfUnderworldEligibility'],
   ['eldritchWeaponActiveForUnit', 'eldritchWeaponEligibility'],

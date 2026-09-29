@@ -25,7 +25,6 @@ const {
 } = require('./unit_checks/phases');
 const {
   runResolutionStepChecks, runModernWeaponImmunityMappingChecks, runDefenseCapBlessF32F34Checks,
-  runRangeLevelF33F56Checks,
 } = require('./unit_checks/resolution_steps');
 const {
   runF23Checks, runR9G1eChecks,
@@ -65,7 +64,6 @@ const MIGRATED_SUITES = {
   // absorbed into the `scaffolding`-tagged `node-unit-checks` entry (F268.1's finding), and that
   // is a loss whether or not the claim keeps a file.
   'modern-gaze-riders-f25': runModernRidersF25Checks,
-  'range-level-f33-f56': runRangeLevelF33F56Checks,
   'defense-cap-bless-f32-f34': runDefenseCapBlessF32F34Checks,
   // F268.5 additions.  Same pattern as F268.4's: each suite keeps its `TESTS.md` section, its
   // `regression` tag and its anchor, and lives inside an existing `unit_checks/` family rather

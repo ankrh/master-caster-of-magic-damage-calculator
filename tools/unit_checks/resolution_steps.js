@@ -533,25 +533,7 @@ function runDefenseCapBlessF32F34Checks(ctx) {
   runBlessSpellOnlyF34Checks(ctx);
 }
 
-// ---- F33: CoM2 and Warlord exempt heroes from physical ranged distance penalties ----
-// The rule at its own function, on both physical ranged types. `distancePenalty`'s hero arm is
-// CoM-plus, so this is its modern half.
-const F33_MODERN = ['com2_1.05.11', 'com2_warlord_1.5.12.9'];
-
-function runRangeLevelF33F56Checks(ctx) {
-  for (const version of F33_MODERN) {
-    assertIs(ctx.distancePenalty(8, 'missile', false, version, true), 0,
-      `${version}: a hero takes no missile distance penalty`);
-    assertIs(ctx.distancePenalty(8, 'missile', false, version, false), -22,
-      `${version}: a non-hero takes the full missile distance penalty`);
-    assertIs(ctx.distancePenalty(8, 'boulder', false, version, true), 0,
-      `${version}: a hero takes no boulder distance penalty`);
-    assertIs(ctx.distancePenalty(8, 'boulder', false, version, false), -22,
-      `${version}: a non-hero takes the full boulder distance penalty`);
-  }
-}
-
 module.exports = {
   runResolutionStepChecks, runModernWeaponImmunityMappingChecks,
-  runDefenseCapBlessF32F34Checks, runRangeLevelF33F56Checks,
+  runDefenseCapBlessF32F34Checks,
 };

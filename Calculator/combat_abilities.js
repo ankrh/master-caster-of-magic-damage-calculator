@@ -84,31 +84,3 @@ function supernaturalMinDamageFn(abilities, version) {
   return hits => supernaturalMinDamageForHits(hits, version);
 }
 
-// Compute ranged distance penalty for missile/boulder attacks.
-// Returns a negative percentage modifier or 0.
-// MoM: -10% per full 3 tiles.
-// CoM: -10% per full 4 tiles.
-// CoM2: -10% at 4 tiles, then -3% per additional tile.
-// Long Range caps the penalty at -10% in all versions, by clamping the step count to 1 — but
-// only when it is already positive.
-// CoM 1, CoM2, and Warlord exempt heroes entirely.
-// How the DOS divisor and the hero exemption were established:
-// `Reference docs/MoM binary analysis.md`, *Ranged distance penalty*.
-// PROVENANCE[distancePenalty]: VERIFIED versions=mom_1.31,mom_cp_1.60.00,com_6.08,com2_1.05.11,com2_warlord_1.5.12.9; sources=Reference docs/DOS reconstructed/combat.c@span:33:22975a3fffd0f231133eb550 | Reference docs/Caster binary/Combat.ResolutionHelpers.pas@span:21:b13db6265b2feaabf81fb261 | TABLE=Reference docs/Script source/CoM2 1.05.11 base/MODDING.INI@span:6:791acb631b8f903c2812da35 | TABLE=Reference docs/Script source/CoM2 1.05.11 base/MODDING.INI@span:3:fd8ae8fc654e2f8ef8afd276 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/MODDING.INI@span:6:791acb631b8f903c2812da35 | TABLE=Reference docs/Script source/Warlord 1.5.12.9/MODDING.INI@span:3:fd8ae8fc654e2f8ef8afd276
-// STAT-FORMULA[distancePenalty]
-function distancePenalty(distance, rangedType, longRange, version, isHero) {
-  const coMPlus = isCoMPlusVersion(version);
-  const modern = isModernVersion(version);
-  if (rangedType !== 'missile' && rangedType !== 'boulder') return 0;
-  if (coMPlus && isHero) return 0;
-  let penalty = 0;
-  if (modern) {
-    if (distance >= 4) penalty = -10 - 3 * (distance - 4);
-  } else if (coMPlus) {
-    penalty = -10 * Math.floor(distance / 4);
-  } else {
-    penalty = -10 * Math.floor(distance / 3);
-  }
-  if (longRange && penalty < -10) penalty = -10;
-  return penalty;
-}
