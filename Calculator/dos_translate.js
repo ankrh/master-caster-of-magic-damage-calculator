@@ -36,7 +36,7 @@
 //     *Rulings*). The residue classes' meaning is not established;
 //   - a city is on the combat square when a control states one (CLAUDE.md, *Rulings*): a card's
 //     City position inside, the City walls global other than None, or a city enchantment global
-//     (in 1.31: Wall of Fire, Wall of Darkness). Otherwise `num_cities` and `g_9284` are 0: the
+//     (in 1.31: Wall of Fire, Wall of Darkness, Cloud of Shadow, Heavenly Light). Otherwise `num_cities` and `g_9284` are 0: the
 //     battlefield builder `0xD89F0` matches no city record (F425), and `0x9E8C0`'s city arm does
 //     not run;
 //   - with a city, the combat is the one the strategic attacker's overland move into the city
@@ -50,7 +50,9 @@
 //     -1 for None: the value one located writer stores (131:0xADBFF) and the one the record
 //     constructor clears it to (131:0x3E25A..0x3E277). Its Wall of Fire and Wall of Darkness
 //     bytes are 1 when those globals are on, which the builder tests `!= 0` (131:0xD8B7A,
-//     0xD8BA0); every other enchantment byte is 0. No row of the builder's per-player `[0x9CC8]`
+//     0xD8BA0), and so are its Cloud of Shadow and Heavenly Light bytes, which `0x9E8C0` and
+//     `Calc_Battlefield_Bonuses` test `> 0` (131:0x9E8E6, 0x9E904; 0x9A8B3, 0x9A8C8); every other
+//     enchantment byte is 0. No row of the builder's per-player `[0x9CC8]`
 //     table names the square (the table holds no record, below), so the builder takes case 2 of
 //     `0xD8FC8` rather than case 3 (131:0xD8AA4, 0xD8B07). The two cases write `walled` and
 //     `walls[]` alike (F413) and differ only in stores the port does not make (F426), so no
@@ -132,7 +134,6 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       blazingEyes: [0, 'no 1.31 engine field'],
       realmWard: ['none', 'not a 1.31 city enchantment'],
       spellWard: ['none', 'not a 1.31 city enchantment'],
-      heavenlyLight: [false, 'not a 1.31 control'],
     }),
     // Innate ability controls, each the `unit_types` row bit it states (Engine port design §7;
     // `unitcalc.c`:68-94, `combat.c`:93-133). A custom card's row carries the marked ones; a
@@ -772,6 +773,12 @@ function dosTranslateClick(stateA, stateB, globals) {
       } else if (k === CITY_ENCHANT_WALL_OF_DARKNESS) {
         putStated(city, 'city_enchantments', globals.wallOfDarkness ? 1 : 0,
           'globals:wall of darkness', k);
+      } else if (k === CITY_ENCHANT_CLOUD_OF_SHADOW) {
+        putStated(city, 'city_enchantments', globals.cloudOfShadow ? 1 : 0,
+          'globals:cloud of shadow', k);
+      } else if (k === CITY_ENCHANT_HEAVENLY_LIGHT) {
+        putStated(city, 'city_enchantments', globals.heavenlyLight ? 1 : 0,
+          'globals:heavenly light', k);
       } else {
         putStated(city, 'city_enchantments', 0, 'convention:the city has no other enchantment', k);
       }

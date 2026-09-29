@@ -23,7 +23,7 @@ const REQUIRED_GLOBAL_FIELDS = [
   'version', 'nodeAura', 'wallOfFire', 'trueLight', 'darkness', 'chaosSurge', 'chaosSurgeHeld',
   'rangedCheck', 'rangedDist', 'warpReality', 'chaosConjunction', 'hurricane', 'poxHost',
   'blazingEyes', 'cityWalls', 'wallOfDarkness', 'strategicDefender', 'realmWard', 'spellWard',
-  'heavenlyLight',
+  'heavenlyLight', 'cloudOfShadow',
 ];
 
 // The card's own scalar controls. `toBlkMod` is the modern record's To Block: a DOS unit type has
@@ -417,7 +417,7 @@ function applyGlobalVersionGating(globals) {
 function globalsStateCity(globals, positionA, positionB) {
   return positionA !== 'outside' || positionB !== 'outside' || globals.cityWalls !== 'none'
     || !!globals.wallOfFire || !!globals.wallOfDarkness || !!globals.heavenlyLight
-    || globals.realmWard !== 'none' || globals.spellWard !== 'none';
+    || !!globals.cloudOfShadow || globals.realmWard !== 'none' || globals.spellWard !== 'none';
 }
 
 // --- The roster record's statement of a card ---
@@ -1328,6 +1328,7 @@ function presetGlobals(preset, version, states) {
     realmWard: String(preset.realmWard || 'none'),
     spellWard: String(preset.spellWard || 'none'),
     heavenlyLight: !!preset.heavenlyLight,
+    cloudOfShadow: !!preset.cloudOfShadow,
     trueLight: !!preset.trueLight || legacyLightDark === 'trueLight',
     darkness: !!preset.darkness || legacyLightDark === 'darkness',
     chaosSurge: String(preset.chaosSurge || 0),

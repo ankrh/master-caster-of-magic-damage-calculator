@@ -299,7 +299,8 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
     'chaosConjunction@com_6.08', 'chaosConjunction@mom_1.31', 'chaosConjunction@mom_cp_1.60.00',
     'chaosSurge@mom_1.31', 'chaosSurgeHeld@com2_1.05.11', 'chaosSurgeHeld@com2_warlord_1.5.12.9',
     'chaosSurgeHeld@com_6.08', 'chaosSurgeHeld@mom_cp_1.60.00',
-    'heavenlyLight@mom_1.31', 'heavenlyLight@mom_cp_1.60.00',
+    'cloudOfShadow@com2_1.05.11', 'cloudOfShadow@com2_warlord_1.5.12.9', 'cloudOfShadow@com_6.08',
+    'cloudOfShadow@mom_cp_1.60.00', 'heavenlyLight@mom_cp_1.60.00',
     'hurricane@com2_1.05.11', 'hurricane@com_6.08', 'hurricane@mom_1.31', 'hurricane@mom_cp_1.60.00',
     'poxHost@com2_1.05.11', 'poxHost@com_6.08', 'poxHost@mom_1.31', 'poxHost@mom_cp_1.60.00',
     'realmWard@com2_1.05.11', 'realmWard@com2_warlord_1.5.12.9', 'realmWard@mom_1.31',
@@ -335,7 +336,7 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
   state.version = 'mom_1.31';
   assertEqual(syncedStrategic([{ key: 'strategicDefender', enabled: true, value: 'a' }]), 'null',
     'a Strategic defender row with no city stated is dropped');
-  assertEqual(syncedStrategic([{ key: 'heavenlyLight', enabled: true, value: true }]), 'null',
+  assertEqual(syncedStrategic([{ key: 'realmWard', enabled: true, value: 'chaos' }]), 'null',
     'a city enchantment the version withholds states no city for the Strategic defender row');
   assertEqual(syncedStrategic([{ key: 'cityWalls', enabled: true, value: 'intact' }]),
     JSON.stringify({ key: 'strategicDefender', enabled: true, value: 'b' }),

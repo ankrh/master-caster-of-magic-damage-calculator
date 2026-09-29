@@ -51,7 +51,9 @@ const { VERSION, specFor, useRealm } = require('./mom131_oracle_compare');
 //   - 1.31's Haste repeat gate reads battle unit 3's ranged type; the oracle states that slot
 //     not magic (its header, and the project CLAUDE.md's Ruling on that read);
 //   - a city is stated when a card's `cityPosition` is inside, the `cityWalls` global is not
-//     `none`, or Wall of Fire or Wall of Darkness is on. Its battlefield is the wall words as the
+//     `none`, or Wall of Fire, Wall of Darkness, Cloud of Shadow or Heavenly Light is on. Cloud of
+//     Shadow and Heavenly Light are the battlefield's `city_enchantments[]` bytes 0x06 and 0x15,
+//     1, which the builder copies from the city record (F425). Its battlefield is the wall words as the
 //     combat start leaves them (F413, *Writers of `walled` and `walls[]`*): with walls, `walled` 1
 //     with the twelve outer words of the 4x4 1 (2 for `damaged`, a segment Wall Crusher damaged)
 //     and the inner four 0; without, `walled` 0 and every word 0. Wall of Fire and Wall of
@@ -76,7 +78,7 @@ function attackState(state, spec) {
   const cells = [[0, 0], [dist, 0]];
   let candidates = null;
   if (state.a.cityPosition !== 'outside' || state.b.cityPosition !== 'outside' || word !== null
-      || gl.wallOfFire || gl.wallOfDarkness) {
+      || gl.wallOfFire || gl.wallOfDarkness || gl.cloudOfShadow || gl.heavenlyLight) {
     const kind = (x, y) => {
       if (x < 5 || x > 8 || y < 10 || y > 13) return 'outside';
       return (x === 6 || x === 7) && (y === 11 || y === 12) ? 'inner' : 'wall';
@@ -94,6 +96,10 @@ function attackState(state, spec) {
     spec.battlefield = { walled: word === null ? 0 : 1,
       walls: [w, w, w, w, w, 0, 0, w, w, 0, 0, w, w, w, w, w],
       wall_of_fire: gl.wallOfFire ? 1 : 0, wall_of_darkness: gl.wallOfDarkness ? 1 : 0 };
+    const enchantments = {};
+    if (gl.cloudOfShadow) enchantments['0x06'] = 1;
+    if (gl.heavenlyLight) enchantments['0x15'] = 1;
+    spec.combat.city_enchantments = enchantments;
   }
   spec.attack = { attacker: 0, defender: 1, click: 1 };
   if (candidates) spec.attack.cell_candidates = candidates;
