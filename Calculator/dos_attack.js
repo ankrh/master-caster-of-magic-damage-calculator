@@ -299,12 +299,69 @@ const Battle_Unit_Defense_Special = portRoutine('Battle_Unit_Defense_Special',
     return defense;                                                // 131:0x9A793..0x9A79D
   });
 
+// --- Apply_Battle_Unit_Damage_From_Spell(spell_idx, battle_unit_idx, damage_types, strength_override) -- combat.c:3167 [R6.2f] ---
+// `overlay_0388_0039` resolves to it (`R6.version-differences.md`). Ported up to its rolls, as
+// `BU_ProcessAttack` is: the routine clears the caller's three damage kinds (131:0x870B9) and
+// books the total its loop rolls as regular damage (131:0x8737B..0x87381), so it returns, in
+// place of that total, what the rolls are made with. `exit` names an early return, after which
+// the kinds stay 0; otherwise the strength, the flags the loop reads, and the defense and To
+// Block of the target's defense rolls, and whether Invulnerability takes 2 off after each. How
+// many times the loop runs, and the front figure's damage and the `hits` it caps each figure's
+// damage at, are the target record's `Cur_Figures`, `front_figure_damage` and `hits` when the
+// call is made (131:0x8711A..0x8712C, 0x871CB..0x871E2, 0x872B4); combat resolution reads them
+// off the joint cell (`dosSpellDamageDist`, `combat_phases.js`).
+const Apply_Battle_Unit_Damage_From_Spell = portRoutine('Apply_Battle_Unit_Damage_From_Spell',
+  (g, spell_idx, battle_unit_idx, attack_strength_override) => {
+    dosAssertBuild(g, 'Apply_Battle_Unit_Damage_From_Spell');
+    const bu = g.BATTLE_UNIT[battle_unit_idx];
+    const magic_realm = dosSpellField(g, spell_idx, 'magic_realm');
+    const enchantments = dosMergedEnchantments(g, bu);             // 131:0x87048..0x870A0
+    const call = { spell: dosSpellField(g, spell_idx, 'name'), target: battle_unit_idx,
+      damage_kind: DMG_REGULAR, exit: null };
+    if ((enchantments & UE_RIGHTEOUSNESS)                          // 131:0x870D4
+        && (magic_realm === sbr_Chaos || magic_realm === sbr_Death)) { // 131:0x870E9, 0x870FE
+      return { ...call, exit: 'Righteousness against a Chaos or Death spell (131:0x870FE)' };
+    }
+    if (bu.Attribs_1 & USA_IMMUNITY_MAGIC) {                       // 131:0x87113
+      return { ...call, exit: 'Magic Immunity (131:0x87113)' };
+    }
+    let attack_flags = dosSpellField(g, spell_idx, 'attributes');  // 131:0x8712F..0x87141
+    let to_block = bu.toblock;                                     // 131:0x87144..0x87156
+    if (attack_flags & ATT_ELDRITCH_WEAPON) --to_block;            // 131:0x8715E
+    const attack_immunities = dosSpellField(g, spell_idx, 'immunities'); // 131:0x87163..0x87177
+    const attack_strength = attack_strength_override > 0           // 131:0x8717E
+      ? attack_strength_override
+      : dosSpellField(g, spell_idx, 'strength');                   // 131:0x87185..0x87199
+    const defense = Battle_Unit_Defense_Special(g, battle_unit_idx,  // 131:0x871BB
+      SPELL_DAMAGE_RANGED_TYPE_MOM, attack_immunities, attack_flags, magic_realm);
+    // The Area arm counts the target's figures and caps each at its `hits` (131:0x871CB,
+    // 0x871E2); Warp Lightning's counts the strength down, and any other spell makes one attack
+    // that carries over figures (131:0x871F2).
+    if (attack_flags & ATT_AREA) attack_flags |= ATT_DAMAGE_LIMIT; // 131:0x871E2
+    if (bu.Combat_Effects & BUE_BLACK_SLEEP) {                     // 131:0x87214
+      attack_flags |= ATT_AUTOMATIC_DAMAGE;                        // 131:0x87216
+    }
+    return {
+      ...call,
+      attack_strength,
+      attack_flags,
+      // The two flag tests the loop makes (131:0x871CB, 0x8722C, 0x8729E), for combat resolution,
+      // which does not load this file's constants.
+      area: !!(attack_flags & ATT_AREA),
+      automatic: !!(attack_flags & ATT_AUTOMATIC_DAMAGE),
+      defense,
+      to_block,
+      // The 2 after each defense roll (131:0x8725F, 0x872FA).
+      invulnerability: !!(enchantments & UE_INVULNERABILITY),
+    };
+  });
+
 // --- BU_ProcessAttack(attacker, Figs, defender, attack_mode, damage_types, counterattack, SpFx) -- combat.c:4637 [R6.2b, R6.2c] ---
 // Ported up to its rolls (see the header). Returns the attack call: `exit` names the early
-// return the routine takes, if it takes one, and the call deals nothing; otherwise the frame's
-// figures and, per rider block the per-figure loop reaches, the roll it makes. The Immolation
-// spell call it makes first (131:0x99D5F) is not ported; the translation's support table
-// refuses the Immolation ability, and reaching it halts.
+// return the routine takes, if it takes one, and the call deals nothing but what it made before
+// returning; otherwise the frame's figures and, per rider block the per-figure loop reaches, the
+// roll it makes. `immolation` is the Immolation spell call it makes on the defender ahead of the
+// gaze kill loops (131:0x99D5F), or null.
 const BU_PA_EXIT_FLYING_DEFENDER = 'a flying defender out of reach (131:0x99D2F)';
 const BU_ProcessAttack = portRoutine('BU_ProcessAttack',
   (g, attacker_idx, Figs, defender_idx, attack_mode, counterattack_flag, SpFx) => {
@@ -366,9 +423,12 @@ const BU_ProcessAttack = portRoutine('BU_ProcessAttack',
       return { ...call, exit: BU_PA_EXIT_FLYING_DEFENDER };
     }
     const gazeKills = [];
+    let immolation = null;
     if (!(D.Attribs_1 & USA_IMMUNITY_MAGIC)) {                     // 131:0x99D3F..0x99D47
-      if (A.Attribs_2 & USA2_IMMOLATION) {
-        portNotPorted('BU_ProcessAttack\'s Immolation spell call (131:0x99D5F)');
+      if (A.Attribs_2 & USA2_IMMOLATION) {                         // 131:0x99D57..0x99D5C
+        // `local_damage`, which the routine cleared at 131:0x99C7C, is the spell's kinds.
+        immolation = Apply_Battle_Unit_Damage_From_Spell(g, SPELL_FIREBALL, defender_idx,
+          MOM_IMMOLATION_STRENGTH);                                // 131:0x99D5E..0x99D70
       }
       const gazeModifier = -Math.abs(A.Spec_Att_Attrib);
       if (attack_ranged_type === RAT_STONING_GAZE || attack_ranged_type === RAT_MULTIPLE_GAZE) {
@@ -387,7 +447,8 @@ const BU_ProcessAttack = portRoutine('BU_ProcessAttack',
     if (D.Combat_Effects & BUE_BLACK_SLEEP) attack_flags |= ATT_DOOM_DAMAGE; // 131:0x99EBD..0x99ECB
     if (attack_strength <= 0) {                                    // 131:0x99ECE..0x99ED2
       // The gaze kill loops above have run; nothing after them does.
-      return { ...call, attack_ranged_type, gazeKills, exit: 'attack strength 0 (131:0x99ED4)' };
+      return { ...call, attack_ranged_type, immolation, gazeKills,
+        exit: 'attack strength 0 (131:0x99ED4)' };
     }
     let defense_special = portValue('defense', Battle_Unit_Defense_Special(g, defender_idx,
       attack_ranged_type, attack_immunities, attack_flags, attack_magic_realm), S + '0x99EEC');
@@ -480,6 +541,7 @@ const BU_ProcessAttack = portRoutine('BU_ProcessAttack',
       defense_special,
       // The -2 after each defense roll (131:0x9A2B9..0x9A2C9, 0x9A4AF..0x9A4BF).
       invulnerability: !!(defender_all_enchantments & UE_INVULNERABILITY),
+      immolation,
       gazeKills,
       riders,
       automatic_damage,
@@ -542,9 +604,11 @@ const Battle_Unit_Heal = portRoutine('Battle_Unit_Heal', (g, idx, healing, temp_
 });
 
 // --- Check_Wall_Of_Fire_Attack(battle_unit_idx) -- combat.c:3083 [R6.2e] ---
-// Ported up to its Fireball call: it returns null where the routine returns without burning the
-// unit, and the call it would make otherwise (131:0x9EE6C), which is not ported
-// (`Apply_Battle_Unit_Damage_From_Spell` and SPELLDAT's Fireball record, as for Immolation).
+// Returns null where the routine returns without burning the unit, and otherwise its Fireball
+// call (131:0x9EE6C), ported up to its rolls. The routine then applies the call's damage to the
+// unit's record at once, through `BU_ApplyDamage` (`overlay_0388_003E`, 131:0x9EE79), where
+// `BU_AttackTarget` collects the attack calls' damage and applies none of it; combat resolution
+// makes that application on the joint cell's record (`buildWallOfFirePhase`, `combat_phases.js`).
 const Check_Wall_Of_Fire_Attack = portRoutine('Check_Wall_Of_Fire_Attack', (g, idx) => {
   dosAssertBuild(g, 'Check_Wall_Of_Fire_Attack');
   if (g.battlefield.wall_of_fire <= 0) return null;                // 131:0x9EDB1..0x9EDC0
@@ -557,7 +621,8 @@ const Check_Wall_Of_Fire_Attack = portRoutine('Check_Wall_Of_Fire_Attack', (g, i
   if (bu.target_cgx > CITY_WALL_BOX_CGX_LAST) return null;         // 131:0x9EE24..0x9EE36
   if (bu.target_cgy < CITY_WALL_BOX_CGY_FIRST) return null;        // 131:0x9EE38..0x9EE4A
   if (bu.target_cgy > CITY_WALL_BOX_CGY_LAST) return null;         // 131:0x9EE4C..0x9EE5E
-  return { spell: 'Fireball', site: 'Check_Wall_Of_Fire_Attack@mom131:0x9EE6C' };
+  return Apply_Battle_Unit_Damage_From_Spell(g, SPELL_FIREBALL, idx,
+    MOM_WALL_OF_FIRE_STRENGTH);                                    // 131:0x9EE60..0x9EE6C
 });
 
 // --- BU_ApplyDamage(battle_unit_idx, damage_types) -- combat.c:3296 [R6.2f] ---

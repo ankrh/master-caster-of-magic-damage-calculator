@@ -309,7 +309,7 @@ function dosStatChains(run, bu, row) {
 //     (131:0x99934, and 131:0x99715 for First Strike); the defender's melee counterattack
 //     (131:0x9981F); and `BU_CauseFear` in both directions (131:0x996CA, 0x997FB, 0x998D6).
 //     Between the gaze counterattack and the melee it calls `Check_Wall_Of_Fire_Attack` on the
-//     attacker (131:0x99670), which is ported up to its Fireball call.
+//     attacker (131:0x99670), whose Fireball call is ported up to its rolls.
 //
 // `SpFx` is 1: `BU_AttackTarget`'s one caller pushes `mov ax, 1; push ax` as its last argument
 // (131:0x9AF2E..0x9AF31, ahead of the call at 0x9AF40), so the Cause Fear and the Life Steal
@@ -351,12 +351,43 @@ function dosResistanceChains(values) {
   return [...groups.values()].map(dosValueChain);
 }
 
+// The values an `Apply_Battle_Unit_Damage_From_Spell` call logged, and the rest.
+const DOS_SPELL_ROUTINE = 'Apply_Battle_Unit_Damage_From_Spell';
+function dosSplitSpellValues(values) {
+  if (!values) return { spell: null, rest: null };
+  return { spell: values.filter(entry => entry.stack.includes(DOS_SPELL_ROUTINE)),
+    rest: values.filter(entry => !entry.stack.includes(DOS_SPELL_ROUTINE)) };
+}
+
+// A spell call's defense chain, from the values its `Battle_Unit_Defense_Special` call logged.
+// A call that returns before that call has none.
+function dosSpellDefenseChain(spell, values) {
+  const defense = values.filter(entry => entry.quantity === 'defense');
+  if (spell.exit) {
+    if (defense.length) {
+      throw new Error(`dosSpellDefenseChain: the ${spell.spell} call returned early `
+        + `(${spell.exit}) and logged a defense.`);
+    }
+    return;
+  }
+  const chain = dosValueChain(defense);
+  if (chain.result !== spell.defense) {
+    throw new Error(`dosSpellDefenseChain: the ${spell.spell} defense chain ends on `
+      + `${chain.result}, and the call used ${spell.defense}.`);
+  }
+  spell.defenseChain = { quantity: 'defense', realm: null, chain };
+}
+
 // One `BU_ProcessAttack` call, with its chains when `trace`: the defense chain on the call, and
 // each roll's resistance chain on the roll. The rolls are listed in the order the routine makes
-// their resistance queries: the gaze kills, the rider blocks, then Poison.
+// their resistance queries: the gaze kills, the rider blocks, then Poison. The Immolation call's
+// own defense chain is on it.
 function dosAttackCall(g, trace, attacker, defender, attack_mode, counterattack) {
-  const { value: call, values } = portCollectValues(trace, () => BU_ProcessAttack(g, attacker,
-    g.BATTLE_UNIT[attacker].Cur_Figures, defender, attack_mode, counterattack, DOS_CLICK_SPFX));
+  const { value: call, values: collected } = portCollectValues(trace, () => BU_ProcessAttack(g,
+    attacker, g.BATTLE_UNIT[attacker].Cur_Figures, defender, attack_mode, counterattack,
+    DOS_CLICK_SPFX));
+  const { spell: spellValues, rest: values } = dosSplitSpellValues(collected);
+  if (trace && call.immolation) dosSpellDefenseChain(call.immolation, spellValues);
   const rolls = [...(call.gazeKills || []), ...(call.riders || []),
     ...(call.poison ? [call.poison] : [])];
   for (const roll of rolls) roll.realm = DOS_REALM_NAMES[roll.magic_realm];
@@ -480,7 +511,12 @@ function dosRunLifeStealHeal(g, idx, clickRecord, from, amount) {
 // drain above 127 can wrap it into more damage. `halt` is the first heal the port refuses to
 // store, or null: a record store `put` halts on (`portWrapToField`), such as Extra Hits of 128 or
 // more reaching `Gold_Hits`, whose signedness F398 leaves open.
-function dosLifeStealHealTable(g, idx, calls, haste) {
+//
+// `wallOfFire` is the Fireball call `Check_Wall_Of_Fire_Attack` makes on the side, or null. Its
+// `BU_ApplyDamage` moves the record between the side's heals (131:0x9EE79), so the table also
+// holds, for every record a heal before it can leave, each record a burn that leaves a figure
+// standing makes of it (`mom131CellApplyDamage`, `engine.js`), and the heals from those.
+function dosLifeStealHealTable(g, idx, calls, haste, wallOfFire) {
   const healing = Object.values(calls).map(call => call && call.riders
     && call.riders.find(rider => rider.key === 'lifeSteal' && rider.heals)).filter(Boolean);
   if (!healing.length) return null;
@@ -496,44 +532,60 @@ function dosLifeStealHealTable(g, idx, calls, haste) {
   const remaining = record => record.Cur_Figures * record.hits - record.front_figure_damage;
   let loss = null;
   let halt = null;
-  let frontier = [mom131RecordKey(start)];
   let count = 1;
-  for (let heal = 0; heal < depth && frontier.length; heal++) {
-    const following = [];
-    for (const key of frontier) {
-      next[key] = [];
-      for (let amount = 0; amount <= amounts; amount++) {
-        let after;
-        try {
-          after = dosRunLifeStealHeal(g, idx, clickRecord, records[key], amount);
-        } catch (err) {
-          if (!/^put: /.test(err.message)) throw err;
-          if (!halt) halt = { amount, from: key, message: err.message };
-          continue;
-        }
-        const afterKey = mom131RecordKey(after);
-        // A heal of 0 leaves the record as it stands, which is what lets combat resolution make
-        // no heal for a Life Steal roll that cannot drain (`dosTouchParams`, `combat_phases.js`).
-        if (amount === 0 && afterKey !== key) {
-          throw new Error(`dosLifeStealHealTable: a heal of 0 takes the record from ${key} to `
-            + `${afterKey}.`);
-        }
-        next[key][amount] = afterKey;
-        if (!loss && (remaining(after) < remaining(records[key])
-            || after.Extra_Hits < records[key].Extra_Hits)) {
-          loss = { amount, from: key, to: afterKey };
-        }
-        if (!records[afterKey]) {
-          records[afterKey] = after;
-          following.push(afterKey);
-          if (++count > DOS_HEAL_TABLE_LIMIT) {
-            throw new Error(`dosLifeStealHealTable: the side's heals reach more than `
-              + `${DOS_HEAL_TABLE_LIMIT} records.`);
+  const add = (key, record, into) => {
+    if (records[key]) return;
+    records[key] = record;
+    into.push(key);
+    if (++count > DOS_HEAL_TABLE_LIMIT) {
+      throw new Error(`dosLifeStealHealTable: the side's heals reach more than `
+        + `${DOS_HEAL_TABLE_LIMIT} records.`);
+    }
+  };
+  const expand = firstFrontier => {
+    let frontier = firstFrontier;
+    for (let heal = 0; heal < depth && frontier.length; heal++) {
+      const following = [];
+      for (const key of frontier) {
+        next[key] = [];
+        for (let amount = 0; amount <= amounts; amount++) {
+          let after;
+          try {
+            after = dosRunLifeStealHeal(g, idx, clickRecord, records[key], amount);
+          } catch (err) {
+            if (!/^put: /.test(err.message)) throw err;
+            if (!halt) halt = { amount, from: key, message: err.message };
+            continue;
           }
+          const afterKey = mom131RecordKey(after);
+          // A heal of 0 leaves the record as it stands, which is what lets combat resolution
+          // make no heal for a Life Steal roll that cannot drain (`dosTouchParams`,
+          // `combat_phases.js`).
+          if (amount === 0 && afterKey !== key) {
+            throw new Error(`dosLifeStealHealTable: a heal of 0 takes the record from ${key} to `
+              + `${afterKey}.`);
+          }
+          next[key][amount] = afterKey;
+          if (!loss && (remaining(after) < remaining(records[key])
+              || after.Extra_Hits < records[key].Extra_Hits)) {
+            loss = { amount, from: key, to: afterKey };
+          }
+          add(afterKey, after, following);
         }
       }
+      frontier = following;
     }
-    frontier = following;
+  };
+  expand([mom131RecordKey(start)]);
+  if (wallOfFire && !wallOfFire.exit) {
+    const burnt = [];
+    for (const record of Object.values(records)) {
+      for (let amount = 1; amount < remaining(record); amount++) {
+        const after = mom131CellApplyDamage(record, [amount, 0, 0]);
+        add(mom131RecordKey(after), after, burnt);
+      }
+    }
+    expand(burnt);
   }
   return { amounts, depth, records, next, loss, halt };
 }
@@ -670,7 +722,12 @@ function dosCombatUnitViews(run) {
         && g.BATTLE_UNIT[B].ranged_type >= RAT_STONING_GAZE) {
       calls.b.shared = dosAttackCall(g, trace, B, A, am_ThrownOrBreath, BU_PA_COUNTERATTACK);
     }
-    wallOfFire = Check_Wall_Of_Fire_Attack(g, A);                  // 131:0x99669..0x99670
+    const burn = portCollectValues(trace,
+      () => Check_Wall_Of_Fire_Attack(g, A));                     // 131:0x99669..0x99670
+    wallOfFire = burn.value;
+    if (trace && wallOfFire) {
+      dosSpellDefenseChain(wallOfFire, dosSplitSpellValues(burn.values).spell);
+    }
     calls.a.melee = dosAttackCall(g, trace, A, B, am_Melee, BU_PA_OWN_ATTACK);
     calls.b.melee = dosAttackCall(g, trace, B, A, am_Melee, BU_PA_COUNTERATTACK);
     fear.a = dosFearCheck(g, trace, A, B);
@@ -716,25 +773,18 @@ function dosCombatUnitViews(run) {
         // `dosAttackTargetRangedGate`), or the exchange the engine makes of it (`dosClickExchange`).
         refusal: side === 'a' ? refusal : null,
         exchange: side === 'a' ? exchange : null,
-        // The Fireball call `Check_Wall_Of_Fire_Attack` makes on the attacker, or null.
+        // The Fireball call `Check_Wall_Of_Fire_Attack` makes on the attacker, ported up to its
+        // rolls, or null.
         wallOfFire: side === 'a' ? wallOfFire : null,
         // The record combat resolution carries per joint cell, and the port's heals of it.
         record: dosHealRecordOf(bu),
-        lifeStealHeal: dosLifeStealHealTable(g, idx, calls[side], !!(bu.Combat_Effects & BUE_HASTE)),
+        lifeStealHeal: dosLifeStealHealTable(g, idx, calls[side], !!(bu.Combat_Effects & BUE_HASTE),
+          side === 'a' ? wallOfFire : null),
       },
       modifierTraces: dosStatChains(run, bu, row),
     };
   };
   return { a: view('a'), b: view('b') };
-}
-
-// A click on which Wall of Fire burns the attacker reaches `Check_Wall_Of_Fire_Attack`'s Fireball
-// call, which is not ported.
-function dosWallOfFireUnsupported(views) {
-  if (!views.a.dos.wallOfFire) return [];
-  return ['Click: Wall of Fire burns the attacker, and its Fireball call '
-    + `(${views.a.dos.wallOfFire.site}; Apply_Battle_Unit_Damage_From_Spell and SPELLDAT's `
-    + 'Fireball record) is not ported (TASKS F437)'];
 }
 
 // A heal that takes hit points or Extra Hits away (`dosLifeStealHealTable`) is the engine's, and
@@ -768,7 +818,7 @@ function portResolveCards(stateA, stateB, globals, options = {}) {
   const run = dosRunClick(translation, options);
   if (run.unsupported.length) return { supported: false, unsupported: run.unsupported };
   const views = dosCombatUnitViews(run);
-  const unreached = [...dosWallOfFireUnsupported(views), ...dosHealUnsupported(views)];
+  const unreached = dosHealUnsupported(views);
   if (unreached.length) return { supported: false, unsupported: unreached };
   return { supported: true, run, ...views };
 }

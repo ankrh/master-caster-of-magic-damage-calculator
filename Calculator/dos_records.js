@@ -593,6 +593,17 @@ const MOM_BLESS_DEFENSE = 3;
 const MOM_ELEMENTAL_ARMOR_DEFENSE = 10;
 const MOM_RESIST_ELEMENTS_DEFENSE = 3;
 
+// `combat.c`:110-113, 222-229, 287: the spell-damage routine's attack flags, the ranged type it
+// asks `Battle_Unit_Defense_Special` with, the Invulnerability reduction, and the strength
+// overrides Immolation and Wall of Fire pass it (0 keeps the record's own strength).
+const ATT_DAMAGE_LIMIT = 0x2000;
+const ATT_AREA = 0x1000;
+const ATT_WARP_LIGHTNING = 0x8000;
+const SPELL_DAMAGE_RANGED_TYPE_MOM = 0x26;
+const INVULNERABILITY_DAMAGE_REDUCTION = 2;
+const MOM_IMMOLATION_STRENGTH = 4;
+const MOM_WALL_OF_FIRE_STRENGTH = 0;
+
 // `combat.c`:122: the 1.31 Attribs_1 bit that keeps Create Undead's damage regular.
 const USA_CREATE_UNDEAD_BLOCK_131 = USA_IMMUNITY_MAGIC;
 
@@ -629,6 +640,9 @@ const DOS_BATTLE_UNIT_SLOTS = 36;
 //   - The unit enchantments the card offers, Chaos Channels (93), and every record's
 //     eligibility: F405.spell-eligibility.evidence.md, *Records* (read from SPELLDAT.LBX; the
 //     class and mask agree with F404.target-screen.evidence.md, *Tests per record*).
+//   - 96, Fireball: `spelldat.c` (D22.evidence.md). The spell-damage routine reads its realm and
+//     its direct-damage bytes by name: `strength` (+0x20), `immunities` (+0x21) and
+//     `attributes` (+0x22), which are the effect words' bytes; no ported path reads the words.
 // `eligibility` is the byte the spellbook builder tests (F405.spell-eligibility.evidence.md, *The
 // spellbook builder*): a record is in the overland book when it is 0..4 and not 5, and in the
 // combat book when it is not 1 or 5.
@@ -662,6 +676,8 @@ const SPELL_ELDRITCH_WEAPON = 0x56;
 const SPELL_CHAOS_CHANNELS = 0x5D;
 const SPELL_FLAME_BLADE = 0x5E;
 const SPELL_IMMOLATION = 0x63;
+const SPELL_FIREBALL = 0x60;
+const SPELL_CLASS_DIRECT_DAMAGE_VARIABLE = 0x16;
 const SPELL_BLESS = 0x79;
 const SPELL_HOLY_WEAPON = 0x7C;
 const SPELL_HOLY_ARMOR = 0x7E;
@@ -738,6 +754,11 @@ const DOS_SPELL_DATA_131 = Object.freeze({
     magic_realm: sbr_Chaos, eligibility: 1, effect_lo: 0x0000, effect_hi: 0x0000 }),
   [SPELL_FLAME_BLADE]: Object.freeze({ name: 'Flame Blade', type: SPELL_CLASS_UNKNOWN_0F,
     magic_realm: sbr_Chaos, eligibility: 0, effect_lo: 0x0000, effect_hi: 0x0010 }),
+  [SPELL_IMMOLATION]: Object.freeze({ name: 'Immolation', type: SPELL_CLASS_UNIT_ENCHANTMENT,
+    magic_realm: sbr_Chaos, eligibility: 0, effect_lo: 0x0001, effect_hi: 0x0000 }),
+  [SPELL_FIREBALL]: Object.freeze({ name: 'Fireball', type: SPELL_CLASS_DIRECT_DAMAGE_VARIABLE,
+    magic_realm: sbr_Chaos, eligibility: -1, effect_lo: null, effect_hi: null,
+    strength: 5, immunities: USA_IMMUNITY_FIRE | USA_IMMUNITY_MAGIC, attributes: ATT_AREA }),
   [SPELL_BLESS]: Object.freeze({ name: 'Bless', type: SPELL_CLASS_UNIT_ENCHANTMENT,
     magic_realm: sbr_Life, eligibility: 2, effect_lo: 0x0000, effect_hi: 0x0200 }),
   [SPELL_HOLY_WEAPON]: Object.freeze({ name: 'Holy Weapon', type: SPELL_CLASS_UNKNOWN_0F,

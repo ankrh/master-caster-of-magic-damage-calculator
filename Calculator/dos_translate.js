@@ -91,12 +91,6 @@ const DOS_RACE_BYTES = Object.freeze({ Barbarian: 0, Beastmen: 1, 'Dark Elf': 2,
   Klackon: 9, Lizardman: 10, Nomad: 11, Orc: 12, Troll: 13, Generic: 14,
   Arcane: 15, Nature: 16, Sorcery: 17, Chaos: 18, Life: 19, Death: 20, 'No Heal': 21 });
 
-// The Immolation spell-damage call, which a unit with the Immolation ability or enchantment
-// reaches: `BU_ProcessAttack` calls it (131:0x99D5F), and neither that routine nor SPELLDAT's
-// Fireball record, which it reads, is ported.
-const DOS_IMMOLATION_UNPORTED_131 = 'the Immolation spell-damage call '
-  + "(Apply_Battle_Unit_Damage_From_Spell and SPELLDAT's Fireball record) is not ported";
-
 const DOS_SUPPORT_TABLES = Object.freeze({
   'mom_1.31': Object.freeze({
     build: 'mom131',
@@ -150,6 +144,7 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       weaponImmunity: ['Attribs_1', USA_IMMUNITY_WEAPON],
       lucky: ['Attribs_1', USA_LUCKY],
       fear: ['Attribs_2', USA2_CAUSE_FEAR],
+      immolation: ['Attribs_2', USA2_IMMOLATION],
       largeShield: ['Abilities', UA_LARGE_SHIELD],
       invisibility: ['Abilities', UA_INVISIBILITY],
       createUndead: ['Abilities', UA_CREATE_UNDEAD],
@@ -188,8 +183,6 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       lightningResist: 'no 1.31 engine field located (G6, TASKS F412)',
       // `combat_special_attacks.js`, `destructionInVersion`: the readers model no DOS arm.
       destruction: 'the DOS Destruction path is not modelled (TASKS M3)',
-      immolation: DOS_IMMOLATION_UNPORTED_131,
-      enchantment_immolation: DOS_IMMOLATION_UNPORTED_131,
       charmed: 'a hero template ability (hero rows, TASKS F41)',
       // `combat.c`:105-106: attack_attributes 0x2000 carries two names.
       supernatural: 'attack_attributes 0x2000 carries two names (ATT_SUPERNATURAL, '
@@ -238,6 +231,7 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       lionheart: Object.freeze({ spell: SPELL_LIONHEART, beneficial: true }),
       holyArmor: Object.freeze({ spell: SPELL_HOLY_ARMOR, beneficial: true }),
       enchantment_fear: Object.freeze({ spell: SPELL_CLOAK_OF_FEAR, beneficial: true }),
+      enchantment_immolation: Object.freeze({ spell: SPELL_IMMOLATION, beneficial: true }),
       wraithForm: Object.freeze({ spell: SPELL_WRAITH_FORM, beneficial: true }),
       flameBlade: Object.freeze({ spell: SPELL_FLAME_BLADE, beneficial: true }),
       ironSkin: Object.freeze({ spell: SPELL_IRON_SKIN, beneficial: true }),
@@ -277,8 +271,8 @@ const DOS_SUPPORT_TABLES = Object.freeze({
 const DOS_REQUEST_ORDER = Object.freeze({
   'mom_1.31': Object.freeze({
     immunities: Object.freeze(['magicImmunity', 'guardianWind']),
-    buffs: Object.freeze(['flameBlade', 'eldritchWeapon', 'holyWeapon', 'trueSight',
-      'resistMagic', 'resistElements', 'elementalArmor', 'haste', 'bless', 'holyArmor',
+    buffs: Object.freeze(['flameBlade', 'eldritchWeapon', 'immolation', 'holyWeapon',
+      'trueSight', 'resistMagic', 'resistElements', 'elementalArmor', 'haste', 'bless', 'holyArmor',
       'invulnerability', 'ironSkin', 'lionheart', 'invisibility', 'wraithForm', 'fear',
       'stoneSkin', 'giantStrength', 'righteousness', 'ccDefense', 'ccFireBreath', 'ccFlight',
       'blackChannels', 'berserk', 'prayer', 'highPrayer', 'metalFires', 'blur', 'trueLight',

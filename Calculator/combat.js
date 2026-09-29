@@ -286,8 +286,9 @@ function resolveCombat(a, b, opts) {
   // Strength 4 (MoM) / 10 (CoM/CoM2) — `PROVENANCE[immolationStrength]`,
   // `combat_special_attacks.js`.
   // Defense vs immolation is computed in computeDefenseProfile (vsImmolation above).
-  // The DOS Immolation call is not ported: the translation refuses the ability, and a call that
-  // reaches it halts (`BU_ProcessAttack`, `dos_attack.js`).
+  // A MoM 1.31 click's Immolation is the spell call each of its attack calls makes, ported up to
+  // its rolls (`BU_ProcessAttack`, `dos_attack.js`), by the phase the call is dealt in
+  // (`dosClickContext`, `combat_phases.js`); its dice are `dosSpellDamageDist`'s.
   const aHasImm = !D && hasAbil(a.abilities, 'immolation');
   const bHasImm = !D && hasAbil(b.abilities, 'immolation');
   const immStr = (aHasImm || bHasImm)
@@ -301,8 +302,8 @@ function resolveCombat(a, b, opts) {
   // Strength, To Hit, area shape and this eligibility gate are the four `PROVENANCE[wallOfFire*]`
   // anchors in `combat_special_attacks.js`.
   // The MoM 1.31 Wall of Fire is the port's: `Check_Wall_Of_Fire_Attack` (`dos_attack.js`) decides
-  // it, and a click that reaches its Fireball call is unsupported (`dosWallOfFireUnsupported`).
-  const wallOfFireActive = !D && !!opts.wallOfFire && !isRanged
+  // it and makes the Fireball call, ported up to its rolls.
+  const wallOfFireActive = D ? !!D.wallOfFire : !!opts.wallOfFire && !isRanged
     && wallOfFireEligible(ver, a.abilities);
   const wofStr = wallOfFireActive ? wallOfFireStr(ver) : 0;
   // Wall of Fire is cast at 30% base To Hit (standard spell To Hit, like immolation);
@@ -454,11 +455,16 @@ function resolveCombat(a, b, opts) {
       = D ? D.bGazeKill : gazeKillProbs(b, bStoningGazeActiveP, bDeathGazeActiveP, a, ver, wantChains);
 
     // Immolation activation per phase.
-    const aImmWithThrown = aHasImm && !aBlackSleep && immolationFiresInPhase(ver, 'thrown');
-    const aImmWithGaze   = immolationFiresInPhase(ver, 'gaze') && aHasImm && aGazeActiveP;
-    const bImmWithGaze   = immolationFiresInPhase(ver, 'gaze') && bHasImm && bGazeActiveP;
-    const aImmWithMelee  = aHasImm && !aBlackSleep;
-    const bImmWithMelee  = bHasImm && !bBlackSleep;
+    // A MoM 1.31 call makes its Immolation call whenever it is made at all (`BU_AttackTarget`
+    // gates the defender's melee counterattack on its Black Sleep, 131:0x9975E).
+    const aImmWithThrown = D ? !!D.aImm.thrown
+      : aHasImm && !aBlackSleep && immolationFiresInPhase(ver, 'thrown');
+    const aImmWithGaze   = D ? !!D.aImm.gaze
+      : immolationFiresInPhase(ver, 'gaze') && aHasImm && aGazeActiveP;
+    const bImmWithGaze   = D ? !!D.bImm.gaze
+      : immolationFiresInPhase(ver, 'gaze') && bHasImm && bGazeActiveP;
+    const aImmWithMelee  = D ? !!D.aImm.melee : aHasImm && !aBlackSleep;
+    const bImmWithMelee  = D ? !!D.bImm.melee && !bBlackSleep : bHasImm && !bBlackSleep;
 
     // Phase compute closures.
     // Per-cell fear PMF over A's unfeared count. Re-computed per cell because alive
@@ -476,6 +482,7 @@ function resolveCombat(a, b, opts) {
       a,
       b,
       aImmWithMelee,
+      aImmSpell: D ? D.aImm.melee : null,
       immStr,
       bDefForImm,
       bToBlockVsAAll,
@@ -509,6 +516,7 @@ function resolveCombat(a, b, opts) {
       a,
       b,
       bImmWithMelee,
+      bImmSpell: D ? D.bImm.melee : null,
       immStr,
       aDefForImm,
       aToBlockVsBAll,
@@ -538,6 +546,7 @@ function resolveCombat(a, b, opts) {
       version: ver,
     });
     const wofPhase = buildWallOfFirePhase(wallOfFireActive, {
+      wofSpell: D ? D.wallOfFire : null,
       wofStr,
       wofToHit,
       wofSingleFigure,
@@ -578,6 +587,7 @@ function resolveCombat(a, b, opts) {
       bToBlockVsAAll,
       aMinDamageFromHits,
       aImmWithGaze,
+      aImmSpell: D ? D.aImm.gaze : null,
       immStr,
       bDefForImm,
       aPoisonWithGaze,
@@ -618,6 +628,7 @@ function resolveCombat(a, b, opts) {
       aToBlockVsBAll,
       bMinDamageFromHits,
       bImmWithGaze,
+      bImmSpell: D ? D.bImm.gaze : null,
       immStr,
       aDefForImm,
       bPoisonWithGaze,
@@ -762,6 +773,7 @@ function resolveCombat(a, b, opts) {
           isCoM2,
           aMinDamageFromHits,
           aImmWithThrown,
+          aImmSpell: D ? D.aImm.thrown : null,
           immStr,
           bDefForImm,
           bToBlockVsAAll,
@@ -822,7 +834,11 @@ function resolveCombat(a, b, opts) {
       // (`BU_ProcessAttack` merges the ranged flag record into every non-melee call). Without
       // this term the joint carries no per-path damage state for that exchange and the
       // post-combat composition reports the wound as wholly regular.
-      || aStoningWithGaze || bStoningWithGaze);
+      || aStoningWithGaze || bStoningWithGaze
+      // A MoM 1.31 Immolation reads the target's record as the cell carries it, and Wall of
+      // Fire's burn moves the attacker's record (`dosSpellDamageDist`, `buildWallOfFirePhase`).
+      || (!!D && (aImmWithThrown || aImmWithGaze || bImmWithGaze || aImmWithMelee
+        || bImmWithMelee || wallOfFireActive)));
     let joint = makeJoint2D(aRemHP, bRemHP,
       trackModernHealing ? { a, b } : null);
     let lifeStealEV_a = 0, lifeStealEV_b = 0;
@@ -882,9 +898,9 @@ function resolveCombat(a, b, opts) {
     // Immolation is a spell cast: the modern engine returns before reading Defense on Magic
     // Immunity, and Black Sleep turns it into Doom damage, so neither arm was scored against
     // one (`damageSpellConsultsDefense`, `combat_special_attacks.js`).
-    const bImmChain = damageSpellConsultsDefense(ver, b.abilities)
+    const bImmChain = D ? D.bImmChain : damageSpellConsultsDefense(ver, b.abilities)
       ? defChains.bDefForImm : null;
-    const aImmChain = damageSpellConsultsDefense(ver, a.abilities)
+    const aImmChain = D ? D.aImmChain : damageSpellConsultsDefense(ver, a.abilities)
       ? defChains.aDefForImm : null;
 
     const applyAttackerGazePhase = (phase, labelParams) => {
@@ -1059,13 +1075,14 @@ function resolveCombat(a, b, opts) {
       // analysis.md`, *First Strike's 24-HP cutoff and Haste repeats*), which is why the test
       // is per joint cell in `combat_state.js` and not a whole-exchange flag.
 
-      // Step 5: Defender Cause Fear row (B's fear on A only; aFearBug fires after FS).
+      // Step 5: the Cause Fear row before the First Strike: B's fear on A, and MoM 1.31's
+      // self-fear bug, which the First Strike block rolls before its strike (131:0x996CA).
       if (isCoM2 && (aFear || bFear)) {
         breakdown.push({ label: 'First Strike Cause Fear', mode: 'feared',
           atkDist: modernFearCallDist(joint, 'a', aPFear), defDist: [1] });
       } else {
         const survPre = computeSurv(joint);
-        const beforeFear = buildFearPhaseDists(aAlive, bAlive, bPFear, aPFear, aFearedByB, false, false, showFearNoop, survPre.bSurv, survPre.aSurv);
+        const beforeFear = buildFearPhaseDists(aAlive, bAlive, bPFear, aPFear, aFearedByB, aFearBug, false, showFearNoop, survPre.bSurv, survPre.aSurv);
         if (beforeFear) {
           breakdown.push({ label: 'Defender Cause Fear', mode: 'feared',
             atkDist: beforeFear.atkFearedDist, defDist: beforeFear.defFearedDist });
@@ -1076,13 +1093,12 @@ function resolveCombat(a, b, opts) {
         a,
         b,
         aImmWithMelee,
+        aImmSpell: D ? D.aImm.melee : null,
         immStr,
         bDefForImm,
         bToBlockVsAAll,
         bInvulnBonus,
         aMinDamageFromHits,
-        aFearedByB,
-        aPFear,
         aFearForCell,
         aDoomsB: aMeleeDoomsB,
         aBlackSleep,
@@ -1114,11 +1130,11 @@ function resolveCombat(a, b, opts) {
         // and melee attack dispatch*, `$005B3B48..$005B3BEE`). The DOS engines retain their
         // established First-Strike/Haste coupling. Otherwise no fear roll happens on FS,
         // so coupling is moot — fall through to independent path.
-        const coupleKa = !isCoM2 && aFearedByB && aHaste;
+        const coupleKa = !isCoM2 && (aFearedByB || aFearBug) && aHaste;
         fsResult = applyFsBlockHaste(joint,
           { fsStrike: fsStrikeCompute, secondStrike: secondStrikeCompute,
             aStrikeNoFear, counter: counterPhase.compute, fallthroughCounter: counterPhase.compute },
-          { a, b, aRemHP, bRemHP, isCoM1Only, coupleKa, aPFear });
+          { a, b, aRemHP, bRemHP, isCoM1Only, coupleKa, aFearForCell });
       } else {
         fsResult = applyFsBlockNoHaste(joint,
           { fsStrike: fsStrikeCompute, counter: counterPhase.compute },
@@ -1150,7 +1166,7 @@ function resolveCombat(a, b, opts) {
         atkDestroyPct: jointDestroyedProbability(fsResult.postFsJoint, 'a', aMargPostFS, aRemHP),
         defDestroyPct: jointDestroyedProbability(fsResult.postFsJoint, 'b', bMargPostFS, bRemHP) });
 
-      // Step 7: Attacker Cause Fear row (post-FS; includes A's fear on B and v1.31 self-fear bug).
+      // Step 7: Attacker Cause Fear row (post-FS: A's fear on B's counterattack).
       if (isCoM2 && (aFear || bFear)) {
         if (aHaste) {
           breakdown.push({ label: 'Haste Cause Fear', mode: 'feared',
@@ -1162,7 +1178,7 @@ function resolveCombat(a, b, opts) {
           defDist: modernFearCallDist(fsResult.postFsJoint, 'b', bPFear) });
       } else {
         const survPostFS = computeSurv(fsResult.postFsJoint);
-        const afterFear = buildFearPhaseDists(aAlive, bAlive, bPFear, aPFear, false, aFearBug, bFearedByA, false, survPostFS.bSurv, survPostFS.aSurv);
+        const afterFear = buildFearPhaseDists(aAlive, bAlive, bPFear, aPFear, false, false, bFearedByA, false, survPostFS.bSurv, survPostFS.aSurv);
         if (afterFear) {
           breakdown.push({ label: 'Attacker Cause Fear', mode: 'feared',
             atkDist: afterFear.atkFearedDist, defDist: afterFear.defFearedDist });
@@ -1382,12 +1398,15 @@ function resolveCombat(a, b, opts) {
       = D ? D.aTouchShared
         : touchParams(rangedAttacker, b, opts.version, rangedTouchFires,
           touchRecordForPhase(ver, 'ranged'), wantChains);
-    const aImmWithRanged = aHasImm && immolationFiresInPhase(ver, 'ranged') && rangedTouchFires;
-    const aImmDistR = (aImmWithRanged && aAlive > 0 && bAlive > 0 && bRemHP > 0)
-      ? calcDamageSpellDist(bAlive, immStr, a.toHitImmolation, bDefForImm,
-        bToBlockVsAAll, b.hp, bInvulnBonus, aMinDamageFromHits,
-        woundedTopFigHP(bRemHP, b.hp), ver, b.abilities)
-      : null;
+    // A MoM 1.31 volley's Immolation call comes before its strength abort (131:0x99D5F,
+    // 0x99ED2), and reads the defender's record as the click leaves it.
+    const aImmWithRanged = D ? !!D.aImm.ranged
+      : aHasImm && immolationFiresInPhase(ver, 'ranged') && rangedTouchFires;
+    const aImmDistR = !(aImmWithRanged && aAlive > 0 && bAlive > 0 && bRemHP > 0) ? null
+      : D ? dosSpellDamageDist(D.aImm.ranged, combatHealStateFromUnit(b))
+        : calcDamageSpellDist(bAlive, immStr, a.toHitImmolation, bDefForImm,
+          bToBlockVsAAll, b.hp, bInvulnBonus, aMinDamageFromHits,
+          woundedTopFigHP(bRemHP, b.hp), ver, b.abilities);
     const rangedTouchSpec = {
       poisonStr: aPoisonStrR, poisonFail: aPoisonFailR,
       stoningFail: aStoningFailR,
@@ -1447,7 +1466,8 @@ function resolveCombat(a, b, opts) {
       // from, or turns into Doom damage, was scored against no Defense.
       riders: phaseRiderRows(touchOutcomeRiders(tR), 'def', 'atk',
         rowRiderChains(aTouchChainsR, aRangedDoomsB ? null : rangedDefChain,
-          damageSpellConsultsDefense(ver, b.abilities) ? defChains.bDefForImm : null)),
+          D ? D.bImmChain
+            : damageSpellConsultsDefense(ver, b.abilities) ? defChains.bDefForImm : null)),
       attackLabels: { def: hasteDoublesRanged ? 'Hasted Ranged' : 'Ranged' },
       totalDmgToA: [1],
       totalDmgToB: dmgToB,

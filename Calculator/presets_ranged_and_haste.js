@@ -1384,7 +1384,7 @@ definePresets({
     a: { race: 'Barbarian', atk:1, rtbType:'thrown', rtb:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { cityPosition: 'wall', race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { haste:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     wallOfFire: true,
-    expected: { dmgToA: 6.900, sdDmgToA: 3.243, dmgToB: 9.450, sdDmgToB: 2.374 },
+    expected: { dmgToA: 6.900, sdDmgToA: 3.243, dmgToB: 8.100, sdDmgToB: 3.250 },
   },
   hasteComplexThrownDefenderGaze160: {
     desc: 'Haste FS+Thrown vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM 1.60)',
@@ -1400,7 +1400,7 @@ definePresets({
     a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, firstStrike:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { cityPosition: 'wall', race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, atk:1, toHitMod:70, def:0, res:5, hp:20, abilities: { stoningImmunity: true, haste:true, immolation:true, fear:true}, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     wallOfFire: true,
-    expected: { dmgToA: 6.900, sdDmgToA: 3.243, dmgToB: 6.750, sdDmgToB: 2.132 },
+    expected: { dmgToA: 6.900, sdDmgToA: 3.243, dmgToB: 5.400, sdDmgToB: 3.077 },
   },
   hasteComplexBilateralGaze160: {
     desc: 'Haste FS+Gaze vs Hasted Gaze: WoF, Imm, Fear, Poison (MoM 1.60)',

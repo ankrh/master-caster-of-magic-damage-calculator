@@ -170,6 +170,22 @@ function applyOutcomeDamageToState(state, outcome) {
   return normalizeCombatHealState(next);
 }
 
+// A MoM 1.31 phase whose damage `BU_ApplyDamage` applies to the record at once rather than
+// leaving it pending beside it (`mom131CellApplyDamage`, `engine.js`): the Wall of Fire burn.
+function applyOutcomeDamageToRecord(state, outcome) {
+  if (!isMoM131CellState(state)) {
+    throw new Error('applyOutcomeDamageToRecord: only a MoM 1.31 cell carries the record the '
+      + 'damage is applied to.');
+  }
+  const kinds = [outcome.normalDamage || 0, outcome.undeadDamage || 0,
+    outcome.irrecoverableDamage || 0];
+  if (kinds[0] + kinds[1] + kinds[2] !== Math.max(0, outcome.damage || 0)) {
+    throw new Error(`applyOutcomeDamageToRecord: an outcome of ${outcome.damage} damage books `
+      + `${kinds.join('/')} by kind.`);
+  }
+  return mom131CellState(mom131CellApplyDamage(state.record, kinds), state.pending, state.heals);
+}
+
 function healingStateAlive(state) {
   if (isMoM131CellState(state)) return mom131CellAlive(state);
   return isDosCombatHealState(state)
@@ -652,7 +668,9 @@ function applyDamagePhaseWithHealing(joint, phase, pendingFear, units, targetTot
         // HP or add bonus HP. Later ApplyAttack calls must use that revised
         // capacity, not the already-clipped display coordinate.
         const cap = healingStateRemainingHp(targetState);
-        if (cap <= 0) {
+        // A phase applied to the record at once reads the record, which damage still pending
+        // beside it has not yet emptied: it lands on the record with nothing to show.
+        if (cap <= 0 && !phase.appliesToRecord) {
           addHealingPath(newJoint[cumA][cumB], { ...path });
           marginal[0] += path.probability;
           continue;
@@ -670,8 +688,8 @@ function applyDamagePhaseWithHealing(joint, phase, pendingFear, units, targetTot
           nextPath = { ...nextPath, probability,
             [phase.target + 'DamageTaken']:
               nextPath[phase.target + 'DamageTaken'] + shown,
-            [phase.target + 'State']: applyOutcomeDamageToState(
-              nextPath[phase.target + 'State'], outcome) };
+            [phase.target + 'State']: (phase.appliesToRecord ? applyOutcomeDamageToRecord
+              : applyOutcomeDamageToState)(nextPath[phase.target + 'State'], outcome) };
           const newTargetCum = Math.min(targetCum + shown, targetTotalRemHP);
           const newCumA = phase.target === 'a' ? newTargetCum : cumA;
           const newCumB = phase.target === 'b' ? newTargetCum : cumB;
@@ -696,6 +714,10 @@ function applyDamagePhaseWithHealing(joint, phase, pendingFear, units, targetTot
 function applyDamagePhase(joint, phase, pendingFear, units, targetTotalRemHP) {
   if (joint.healingPaths) {
     return applyDamagePhaseWithHealing(joint, phase, pendingFear, units, targetTotalRemHP);
+  }
+  if (phase.appliesToRecord) {
+    throw new Error('applyDamagePhase: a phase that applies its damage to the record needs the '
+      + 'joint to carry each cell record.');
   }
   const newJoint = emptyJointLike(joint);
   const marginal = [0];
@@ -1208,12 +1230,21 @@ function applyFsBlockNoHaste(joint, computes, ctx) {
     fsRiders: finishRiderTally(fsTally), counterRiders: finishRiderTally(counterTally) };
 }
 
+// Every figure attacks: the k_a distribution when no fear reaches A.
+function fearedNoneDist(alive) {
+  const dist = new Array(alive + 1).fill(0);
+  dist[alive] = 1;
+  return dist;
+}
+
 // Apply a First-Strike-with-Haste block: FS strike → (counter + 2nd strike simultaneous).
 // CoM1 fallthrough: simultaneous melee+counter (single strike via fsStrike compute, no Haste 2nd).
 //   computes:   { fsStrike, secondStrike, aStrikeNoFear, counter, fallthroughCounter }
-//   ctx:        { a, b, aRemHP, bRemHP, isCoM1Only, coupleKa, aPFear }
+//   ctx:        { a, b, aRemHP, bRemHP, isCoM1Only, coupleKa, aFearForCell }
 // coupleKa: for the DOS shared-sample path, sample k_a once and use the SAME k_a
-// for both FS strike and 2nd strike. Modern callers leave this false because every
+// for both FS strike and 2nd strike: MoM 1.31's Haste repeat reuses the First Strike's
+// `Feared_Figures` (131:0x9996C..0x9999D). `aFearForCell(aAlive, bAlive)` is the distribution of
+// k_a, or null when no fear reaches A. Modern callers leave this false because every
 // ApplyAttack call samples Cause Fear independently.
 // Returns { joint, postFsJoint, fsMarginal, secondMarginal, counterMarginal, lifeStealEV_a, lifeStealEV_b }.
 function applyFsBlockHasteCoupledWithHealing(joint, computes, ctx) {
@@ -1289,7 +1320,7 @@ function applyFsBlockHasteCoupledWithHealing(joint, computes, ctx) {
         const bAlive = healingStateAlive(path.bState);
         const capA = healingStateRemainingHp(path.aState);
         const capB = healingStateRemainingHp(path.bState);
-        const fearKDist = calcFearDist(aAlive, ctx.aPFear);
+        const fearKDist = ctx.aFearForCell(aAlive, bAlive) || fearedNoneDist(aAlive);
         for (let k = 0; k <= aAlive; k++) {
           const pK = fearKDist[k];
           if (pK < 1e-15) continue;
@@ -1429,7 +1460,7 @@ function applyFsBlockHaste(joint, computes, ctx) {
       if (fsApplies) {
         if (ctx.coupleKa) {
           // Coupled: sample k_a once, use same k_a for FS and 2nd strike.
-          const fearKDist = calcFearDist(aAliveL, ctx.aPFear);
+          const fearKDist = ctx.aFearForCell(aAliveL, bAliveL) || fearedNoneDist(aAliveL);
           for (let k_a = 0; k_a <= aAliveL; k_a++) {
             const pK = fearKDist[k_a];
             if (pK < 1e-15) continue;

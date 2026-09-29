@@ -35,6 +35,44 @@ function dosResistanceFailChance(roll) {
   return faces / 10;
 }
 
+// The damage one `Apply_Battle_Unit_Damage_From_Spell` call books (`dos_attack.js`), on the
+// target record the joint cell carries when the call is made: `BU_AttackTarget` applies none of
+// the click's damage before its calls end, so an Immolation reads the defender's figures as the
+// record holds them, figures the click has already killed included. The Area arm, the only one
+// the calls the port makes reach (Fireball's record, `spelldat.c`), runs once per `Cur_Figures`
+// (131:0x871CB): a figure's damage is its attack roll (`CMB_AttackRoll(strength, 0)`, To Hit 0)
+// less its defense roll and Invulnerability's 2, floored at 0 (131:0x87239..0x87264), or the
+// strength when the attack is automatic (131:0x8722C); the first figure's also carries the front
+// figure's damage (131:0x8726A..0x87274), and each is capped at `hits` (131:0x8729E..0x872BB).
+// The front figure's damage comes off the total again (131:0x87356..0x8736D), so the first
+// figure takes at most its remaining hit points.
+function dosSpellDamageDist(spell, targetState) {
+  if (spell.exit) return [1];
+  if (!isMoM131CellState(targetState)) {
+    throw new Error('dosSpellDamageDist: the joint cell carries no MoM 1.31 record for the '
+      + `${spell.spell} call to read.`);
+  }
+  if (!spell.area) {
+    throw new Error(`dosSpellDamageDist: the ${spell.spell} call takes a non-Area arm, which `
+      + 'combat resolution does not model.');
+  }
+  const { Cur_Figures: figures, front_figure_damage: front, hits } = targetState.record;
+  if (front < 0) {
+    throw new Error(`dosSpellDamageDist: the record's front figure damage is ${front}; the `
+      + 'negative arm (131:0x87282..0x87297) is not modelled.');
+  }
+  if (figures <= 0) return [1];
+  const strength = spell.attack_strength;
+  if (spell.automatic) {
+    const total = Math.min(strength, hits - front) + (figures - 1) * Math.min(strength, hits);
+    const dist = new Array(total + 1).fill(0);
+    dist[total] = 1;
+    return dist;
+  }
+  return calcAreaDamageDist(figures, strength, dosHitChance(0), Math.max(0, spell.defense),
+    dosBlockChance(spell.to_block), hits, spell.invulnerability ? 2 : 0, null, hits - front);
+}
+
 // Whether a call reaches its per-figure loop, and the damage each figure's attack carries there:
 // the automatic damage when the call's flags make it automatic, else the attack strength.
 function dosCallDelivers(call) {
@@ -672,6 +710,7 @@ function buildToBlockContext(a, b, aVertigoBlockPenalty, bVertigoBlockPenalty, v
 function buildWallOfFirePhase(active, params) {
   if (!active) return null;
   const {
+    wofSpell,
     wofStr,
     wofToHit,
     wofSingleFigure,
@@ -684,6 +723,20 @@ function buildWallOfFirePhase(active, params) {
     version,
   } = params;
 
+  // A MoM 1.31 burn is `Check_Wall_Of_Fire_Attack`'s Fireball call, ported up to its rolls, on
+  // the attacker's record as the cell carries it, and its `BU_ApplyDamage` applies the damage to
+  // that record at once (131:0x9EE79; `mom131CellApplyDamage`, `engine.js`).
+  if (wofSpell) {
+    return {
+      kind: 'damage',
+      source: 'a',
+      target: 'a',
+      consumesFear: false,
+      appliesToRecord: true,
+      compute: (_sAlive, _tAlive, _cap, _fearDist, context = {}) => ({
+        dist: dosSpellDamageDist(wofSpell, context.targetState), lifeStealEV: 0 }),
+    };
+  }
   // Wall of Fire damage to A using A's defense profile vs immolation. Touch-free.
   // Warlord makes one non-Area spill-capable attack; all other versions use Area iterations.
   return {
@@ -720,6 +773,7 @@ function buildThrownPhase(active, params) {
     isCoM2,
     aMinDamageFromHits,
     aImmWithThrown,
+    aImmSpell = null,
     immStr,
     bDefForImm,
     bToBlockVsAAll,
@@ -751,11 +805,11 @@ function buildThrownPhase(active, params) {
           : calcTotalDamageDist(sAlive, a.rtb, aToHitRtbVert, bDefForThrown, bToBlockVsAThrEW, tgt.hp, bInvulnBonus, bBlurChance, blurBuggy,
               isCoM2 ? woundedTopFigHP(cap, tgt.hp) : undefined, aMinDamageFromHits))
         : [1];
-      const aImmTDist = (aImmWithThrown && tAlive > 0)
-        ? calcDamageSpellDist(tAlive, immStr, a.toHitImmolation, bDefForImm,
+      const aImmTDist = !(aImmWithThrown && tAlive > 0) ? null
+        : aImmSpell ? dosSpellDamageDist(aImmSpell, context.targetState)
+        : calcDamageSpellDist(tAlive, immStr, a.toHitImmolation, bDefForImm,
           bToBlockVsAAll, tgt.hp, bInvulnBonus, aMinDamageFromHits,
-          woundedTopFigHP(cap, tgt.hp), version, b.abilities)
-        : null;
+          woundedTopFigHP(cap, tgt.hp), version, b.abilities);
       const touchSpec = {
         poisonStr: aPoisonStrT, poisonFail: aPoisonFailT,
         stoningFail: aStoningFailT,
@@ -783,6 +837,7 @@ function buildMeleePhase(params) {
     a,
     b,
     aImmWithMelee,
+    aImmSpell = null,
     immStr,
     bDefForImm,
     bToBlockVsAAll,
@@ -832,11 +887,11 @@ function buildMeleePhase(params) {
           ? [firstFearedDist, firstFearedDist]
           : [firstFearedDist] };
       }
-      const aImmMDist = (aImmWithMelee && tAlive > 0)
-        ? calcDamageSpellDist(tAlive, immStr, a.toHitImmolation, bDefForImm,
+      const aImmMDist = !(aImmWithMelee && tAlive > 0) ? null
+        : aImmSpell ? dosSpellDamageDist(aImmSpell, context.targetState)
+        : calcDamageSpellDist(tAlive, immStr, a.toHitImmolation, bDefForImm,
           bToBlockVsAAll, tgt.hp, bInvulnBonus, aMinDamageFromHits,
-          woundedTopFigHP(cap, tgt.hp), version, b.abilities)
-        : null;
+          woundedTopFigHP(cap, tgt.hp), version, b.abilities);
       const o = calcMeleeTouchOutcome(fearD, sAlive, aDoomsB, aBlackSleep ? 0 : applyRage(aMeleeAtkVsB, a, sAlive), aToHitMeleeVert,
         bDefVsA, bToBlockVsAMelee, tgt.hp, cap,
         aPoisonStrM, aPoisonFailM, aStoningFailM, aDeathTouchFailM, aDispelEvilFailM, aExorciseFailM, aDestructionFailM, aLifeStealModM, lifeStealRes,
@@ -859,6 +914,7 @@ function buildCounterPhase(params) {
     a,
     b,
     bImmWithMelee,
+    bImmSpell = null,
     immStr,
     aDefForImm,
     aToBlockVsBAll,
@@ -900,11 +956,11 @@ function buildCounterPhase(params) {
       if (sAlive <= 0 || cap <= 0 || (isCoM2 && bBlackSleep)) {
         return { dist: [1], lifeStealEV: 0, fearSamples: [fearedDist] };
       }
-      const bImmMDist = (bImmWithMelee && tAlive > 0)
-        ? calcDamageSpellDist(tAlive, immStr, b.toHitImmolation, aDefForImm,
+      const bImmMDist = !(bImmWithMelee && tAlive > 0) ? null
+        : bImmSpell ? dosSpellDamageDist(bImmSpell, context.targetState)
+        : calcDamageSpellDist(tAlive, immStr, b.toHitImmolation, aDefForImm,
           aToBlockVsBAll, tgt.hp, aInvulnBonus, bMinDamageFromHits,
-          woundedTopFigHP(cap, tgt.hp), version, a.abilities)
-        : null;
+          woundedTopFigHP(cap, tgt.hp), version, a.abilities);
       const o = calcMeleeTouchOutcome(fearD, sAlive, bDoomsA, bBlackSleep ? 0 : applyRage(bMeleeAtkVsA, b, sAlive), bToHitMeleeVert,
         aDefVsB, aToBlockVsBMelee, tgt.hp, cap,
         bPoisonStrM, bPoisonFailM, bStoningFailM, bDeathTouchFailM, bDispelEvilFailM, bExorciseFailM, bDestructionFailM, bLifeStealModM, lifeStealRes,
@@ -922,13 +978,12 @@ function buildFirstStrikeComputes(params) {
     a,
     b,
     aImmWithMelee,
+    aImmSpell = null,
     immStr,
     bDefForImm,
     bToBlockVsAAll,
     bInvulnBonus,
     aMinDamageFromHits,
-    aFearedByB,
-    aPFear,
     aFearForCell,
     aDoomsB,
     aBlackSleep,
@@ -963,11 +1018,11 @@ function buildFirstStrikeComputes(params) {
     if (sAlive <= 0 || cap <= 0 || (isCoM2 && aBlackSleep)) {
       return { dist: [1], lifeStealEV: 0, fearSamples: [fearedDist] };
     }
-    const aImmMDist = (aImmWithMelee && tAlive > 0)
-      ? calcDamageSpellDist(tAlive, immStr, a.toHitImmolation, bDefForImm,
+    const aImmMDist = !(aImmWithMelee && tAlive > 0) ? null
+      : aImmSpell ? dosSpellDamageDist(aImmSpell, context.targetState)
+      : calcDamageSpellDist(tAlive, immStr, a.toHitImmolation, bDefForImm,
         bToBlockVsAAll, tgt.hp, bInvulnBonus, aMinDamageFromHits,
-        woundedTopFigHP(cap, tgt.hp), version, b.abilities)
-      : null;
+        woundedTopFigHP(cap, tgt.hp), version, b.abilities);
     const o = calcMeleeTouchOutcome(fearDist, sAlive, aDoomsB, aBlackSleep ? 0 : applyRage(aMeleeAtkVsB, a, sAlive), aToHitMeleeVert,
       bDefVsA, bToBlockVsAMelee, tgt.hp, cap,
       aPoisonStrM, aPoisonFailM, aStoningFailM, aDeathTouchFailM, aDispelEvilFailM, aExorciseFailM, aDestructionFailM, aLifeStealModM, lifeStealRes,
@@ -979,9 +1034,11 @@ function buildFirstStrikeComputes(params) {
   };
 
   return {
-    // FS strike: fear is aFearedByB only (no aFearBug — that fires after FS).
+    // FS strike: the full A-side fear. MoM 1.31's First Strike block takes its feared count
+    // from `BU_CauseFear(attacker, defender)` before the strike (131:0x996CA), so the self-fear
+    // bug (aFearBug) reaches it as it reaches the ordinary melee.
     // Used for both no-Haste FS and FS+Haste FS strike.
-    fsStrikeCompute: makeAStrike((sAlive) => aFearedByB ? calcFearDist(sAlive, aPFear) : null),
+    fsStrikeCompute: makeAStrike((sAlive, tAlive) => aFearForCell(sAlive, tAlive)),
     // Hasted 2nd strike: full A-side fear (aFearForCell, includes aFearBug).
     secondStrikeCompute: makeAStrike((sAlive, tAlive) => aFearForCell(sAlive, tAlive)),
     // No-fear strike: caller passes in k_a as sAlive (fear pre-sampled). Used when
@@ -1010,6 +1067,7 @@ function buildAttackerGazePhase(active, params) {
     bToBlockVsAAll,
     aMinDamageFromHits,
     aImmWithGaze,
+    aImmSpell = null,
     immStr,
     bDefForImm,
     aPoisonWithGaze,
@@ -1113,11 +1171,11 @@ function buildAttackerGazePhase(active, params) {
         ? stoningTouchReachesRoll(b.abilities) : aStoningGazeCallReaches);
       const aStoningGazeKillDist = aStoningGazeReaches
         ? buildGazeKillDist(tgt, tAlive, cap, aStoningGazeFailP) : null;
-      const aImmGDist = (aImmWithGaze && tAlive > 0)
-        ? calcDamageSpellDist(tAlive, immStr, a.toHitImmolation, bDefForImm,
+      const aImmGDist = !(aImmWithGaze && tAlive > 0) ? null
+        : aImmSpell ? dosSpellDamageDist(aImmSpell, context.targetState)
+        : calcDamageSpellDist(tAlive, immStr, a.toHitImmolation, bDefForImm,
           bToBlockVsAAll, tgt.hp, bInvulnBonus, aMinDamageFromHits,
-          woundedTopFigHP(cap, tgt.hp), version, b.abilities)
-        : null;
+          woundedTopFigHP(cap, tgt.hp), version, b.abilities);
       const t = convolveTouchAttacks(dist, sAlive, {
         poisonStr: aPoisonWithGaze ? aPoisonStrG_raw : 0, poisonFail: aPoisonFailG,
         stoningFail: aStoningWithGaze ? aStoningFailG : 0,
@@ -1159,6 +1217,7 @@ function buildDefenderGazePhase(active, params) {
     aToBlockVsBAll,
     bMinDamageFromHits,
     bImmWithGaze,
+    bImmSpell = null,
     immStr,
     aDefForImm,
     bPoisonWithGaze,
@@ -1250,11 +1309,11 @@ function buildDefenderGazePhase(active, params) {
         ? stoningTouchReachesRoll(a.abilities) : bStoningGazeCallReaches);
       const bStoningGazeKillDist = bStoningGazeReaches
         ? buildGazeKillDist(tgt, tAlive, cap, bStoningGazeFailP) : null;
-      const bImmGDist = (bImmWithGaze && tAlive > 0)
-        ? calcDamageSpellDist(tAlive, immStr, b.toHitImmolation, aDefForImm,
+      const bImmGDist = !(bImmWithGaze && tAlive > 0) ? null
+        : bImmSpell ? dosSpellDamageDist(bImmSpell, context.targetState)
+        : calcDamageSpellDist(tAlive, immStr, b.toHitImmolation, aDefForImm,
           aToBlockVsBAll, tgt.hp, aInvulnBonus, bMinDamageFromHits,
-          woundedTopFigHP(cap, tgt.hp), version, a.abilities)
-        : null;
+          woundedTopFigHP(cap, tgt.hp), version, a.abilities);
       const t = convolveTouchAttacks(dist, sAlive, {
         poisonStr: bPoisonWithGaze ? bPoisonStrG_raw : 0, poisonFail: bPoisonFailG,
         stoningFail: bStoningWithGaze ? bStoningFailG : 0,
@@ -1339,7 +1398,37 @@ function dosClickContext(a, b, isRanged, wantChains) {
     }
   }
   const fearChance = fear => (fear && fear.roll ? dosResistanceFailChance(fear.roll) : 0);
+  // The Immolation spell call each attack call makes on its target (`BU_ProcessAttack`,
+  // 131:0x99D5F), by the phase the call is dealt in. Its damage waits in `local_damage` with the
+  // gaze kills', which the routine adds to the call's damage only inside its per-figure loop
+  // (131:0x9A544..0x9A566): a call that returns at its strength abort (131:0x99ED4) books none of
+  // it, so the spell call is made and lands nothing. Every call on one target reads that target's
+  // records alike, so one call's defense chain serves them all.
+  const immolationOf = call => {
+    if (!call || !call.immolation) return null;
+    return dosCallDelivers(call) ? call.immolation : { ...call.immolation, exit: call.exit };
+  };
+  const aThrown = !isRanged && aShared && !aGaze ? aShared : null;
+  const immChain = (...spells) => {
+    if (!wantChains) return null;
+    const spell = spells.find(entry => entry && !entry.exit);
+    if (!spell) return null;
+    if (!spell.defenseChain) {
+      throw new Error('dosClickContext: rider chains were asked of a click the port ran '
+        + 'untraced.');
+    }
+    // An automatic call rolls no defense (131:0x8722C).
+    return spell.automatic ? null : spell.defenseChain;
+  };
+  const aImm = { thrown: immolationOf(aThrown), gaze: immolationOf(aGaze),
+    melee: immolationOf(aMelee), ranged: isRanged ? immolationOf(aShared) : null };
+  const bImm = { gaze: immolationOf(bGaze), melee: immolationOf(bMelee) };
   return {
+    aImm, bImm,
+    bImmChain: immChain(...Object.values(aImm)),
+    aImmChain: immChain(...Object.values(bImm)),
+    // The Fireball call `Check_Wall_Of_Fire_Attack` makes on the attacker, or null.
+    wallOfFire: a.dos.wallOfFire,
     a: unit(a, aMelee, aShared, aGaze),
     b: unit(b, bMelee, bShared, bGaze),
     aShared, aGaze, bGaze,

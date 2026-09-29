@@ -211,22 +211,22 @@ definePresets({
     expected: { dmgToB: 2.200, sdDmgToB: 0.917 },
   },
   immolationAreaMultiFig: {
-    desc: 'Immolation area vs 4fig 1HP 0def: imm(4)@30% per fig capped at 1HP each + melee 1',
+    desc: 'Immolation area vs 4fig 1HP 0def: imm(4)@30% per fig capped at 1HP each + melee 1. The record takes the uncapped sum: an Immolation point on a figure the melee also kills is booked twice, so regular damage exceeds the 4 HP the unit had. The attack instrument agrees.',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { immolation: true } },
     b: { race: 'Barbarian', figs:4, def:0, hp:1 },
-    expected: { dmgToB: 3.706, sdDmgToB: 0.558 },
+    expected: { dmgToB: 3.706, sdDmgToB: 0.558, regDmgToB: 4.040, sdRegDmgToB: 0.854 },
   },
   immolationNoOverflow: {
     desc: 'Immolation no overflow: vs 2fig 2HP 0def, imm(4)@30% per fig capped at 2HP + melee 1',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { immolation: true } },
     b: { race: 'Barbarian', figs:2, def:0, hp:2 },
-    expected: { dmgToB: 3.095, sdDmgToB: 0.910 },
+    expected: { dmgToB: 3.095, sdDmgToB: 0.910, regDmgToB: 3.216, sdRegDmgToB: 1.074 },
   },
   immolationMagicImmunity: {
     desc: 'Immolation blocked by Magic Immunity: melee 1 only, immolation does 0',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { immolation: true } },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { magicImmunity: true } },
-    expected: { dmgToB: 1.000, sdDmgToB: 0.001 },
+    expected: { dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.immolation':
         'Keep. Inert as a consequence of the assertion: Magic Immunity blocks the immolation outright, so its strength cannot move a result the immunity has already emptied down to the melee 1. Magic Immunity is the live half at delta 1.2, which is immolationMelee\'s immolation share.',
@@ -236,7 +236,7 @@ definePresets({
     desc: 'Immolation vs Righteousness: def→50, str 4 @30% all blocked → melee 1 only',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { immolation: true } },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { righteousness: true } },
-    expected: { dmgToB: 1.000, sdDmgToB: 0.001 },
+    expected: { dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.immolation':
         'Keep. Inert as a consequence of the assertion: Righteousness raises Defense to 50 and every immolation point is blocked, so its strength cannot move the melee 1 that is left. Righteousness is the live half at delta 1.2.',
@@ -267,7 +267,8 @@ definePresets({
     desc: 'Both have immolation: A(1fig 1atk) + imm@30% vs B(4fig 1atk 0def 2HP) + imm@30%',
     a: { race: 'Barbarian', atk:1, toHitMod:70, def:0, hp:10, abilities: { immolation: true } },
     b: { race: 'Barbarian', figs:4, atk:1, toHitMod:70, def:0, hp:2, abilities: { immolation: true } },
-    expected: { dmgToA: 5.200, sdDmgToA: 0.917, dmgToB: 5.418, sdDmgToB: 1.489 },
+    expected: { dmgToA: 5.200, sdDmgToA: 0.917, dmgToB: 5.418, sdDmgToB: 1.489,
+      regDmgToB: 5.433, sdRegDmgToB: 1.519 },
   },
   immolationNotRangedCoM: {
     desc: 'Immolation + Ranged (CoM): does NOT fire with ranged → missile only (5 100% hit, 0 def = 5 dmg)',
@@ -325,13 +326,13 @@ definePresets({
     },
   },
   immolationAtkZeroNoFire: {
-    desc: 'Immolation does not fire when melee atk=0',
+    desc: 'MoM 1.31: a melee call with attack 0 makes its Immolation call (131:0x99D5F) and then returns at its strength abort (0x99ED4), before the per-figure loop that adds `local_damage` to the damage of the call (0x9A544..0x9A566), so the Immolation lands nothing. The attack instrument agrees.',
     a: { race: 'Barbarian', atk:0, hp:10, abilities: { immolation: true } },
     b: { race: 'Barbarian', def:0, hp:10 },
     expected: { dmgToB: 0, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
-        'Inert by construction: with no melee attack there is no touch attack to carry the immolation, so the only feature the fixture adds cannot move the zero.',
+        'Inert by construction: the call with no melee strength discards its Immolation damage, so the only feature the fixture adds cannot move the zero.',
       'a.ability.immolation':
         'Keep, and the absence is the rule under test. The discriminator is a.atk 0, which candidates() does not enumerate: immolationMelee is the nearest positive arm at 2.200, though not a one-value sibling - it also sets toHitMod.',
     },
@@ -372,7 +373,7 @@ definePresets({
     a: { race: 'Barbarian', atk:1, toHitMod:70, def:0, hp:10, abilities: { magicImmunity: true } },
     b: { cityPosition: 'wall', race: 'Barbarian', atk:0, def:0, hp:10 },
     wallOfFire: true,
-    expected: { dmgToA: 0, sdDmgToA: 0.002, dmgToB: 1.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'combat.wallOfFire':
         'Keep. Inert as a consequence of the assertion: the attacker\'s Magic Immunity blocks the wall outright, so the wall\'s presence cannot move a dmgToA of zero. Magic Immunity is the live half at delta 1.5, which is wallOfFireBasic\'s number.',
@@ -383,7 +384,7 @@ definePresets({
     a: { race: 'Barbarian', atk:1, toHitMod:70, def:0, hp:10, abilities: { righteousness: true } },
     b: { cityPosition: 'wall', race: 'Barbarian', atk:0, def:0, hp:10 },
     wallOfFire: true,
-    expected: { dmgToA: 0, sdDmgToA: 0.002, dmgToB: 1.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'combat.wallOfFire':
         'Keep. Inert as a consequence of the assertion: Righteousness raises the attacker\'s Defense to 50 and every wall point is blocked. Righteousness is the live half at delta 1.5.',
@@ -571,18 +572,18 @@ definePresets({
     expected: { dmgToA: 3.328, sdDmgToA: 0.748, dmgToB: 4.672, sdDmgToB: 0.748 },
   },
   wallOfFireAfterGazeCounter: {
-    desc: 'WoF sequence: B gaze 3 overflow kills 1 of 2 A figs (2hp each), WoF targets 1 survivor (1hp) → 3.832 to A, 0.168 to B',
+    desc: 'WoF sequence: B gaze 3 overflow kills 1 of 2 A figs (2hp each) as pending damage; WoF reads the record, which still holds both figures, and burns both, so A dies on any wall point (P 0.972) → 3.972 to A, 0.028 to B. When the burn, applied at once, leaves the record with no figure, the pending gaze damage is never applied (131:0x873CE), so the regular damage of A is the burn alone. The attack instrument agrees.',
     a: { race: 'Barbarian', figs:2, atk:1, toHitMod:70, def:0, hp:2, abilities: { stoningImmunity: true } },
     b: { toHitMod: 70, cityPosition: 'wall', race: 'Barbarian', rtbType:'gaze_stoning', rtb:3, atk:0, def:0, hp:20, abilities: {  } },
     wallOfFire: true,
-    expected: { dmgToA: 3.832, sdDmgToA: 0.374, dmgToB: 0.168, sdDmgToB: 0.374 },
+    expected: { dmgToA: 3.972, sdDmgToA: 0.166, dmgToB: 0.028, sdDmgToB: 0.166, regDmgToA: 4.940, sdRegDmgToA: 0.890 },
   },
   wallOfFireAfterThrownAndGaze: {
-    desc: 'WoF sequence: thrown (2×1=2 to B), B gaze overflow (3 kills 1 A fig), WoF on 1 survivor, melee → 3.832 to A, 2.168 to B',
+    desc: 'WoF sequence: thrown (2×1=2 to B), B gaze overflow (3 kills 1 A fig, pending), WoF burns both figures of the record, melee → 3.972 to A, 2.028 to B (wallOfFireAfterGazeCounter). The attack instrument agrees.',
     a: { race: 'Barbarian', figs:2, atk:1, toHitMod:70, rtbType:'thrown', rtb:1, def:0, hp:2, abilities: { stoningImmunity: true } },
     b: { toHitMod: 70, cityPosition: 'wall', race: 'Barbarian', rtbType:'gaze_stoning', rtb:3, atk:0, def:0, hp:20, abilities: {  } },
     wallOfFire: true,
-    expected: { dmgToA: 3.832, sdDmgToA: 0.374, dmgToB: 2.168, sdDmgToB: 0.374 },
+    expected: { dmgToA: 3.972, sdDmgToA: 0.166, dmgToB: 2.028, sdDmgToB: 0.166, regDmgToA: 4.940, sdRegDmgToA: 0.890 },
   },
   wallOfFireBilateralGaze: {
     desc: 'WoF with bilateral gaze: A gaze (2 to B) → B gaze (2 to A) → WoF (1.5 to A) → melee 1 + counter 1',
@@ -590,6 +591,29 @@ definePresets({
     b: { cityPosition: 'wall', race: 'Barbarian', rtbType:'gaze_stoning', rtb:2, atk:1, toHitMod:70, def:0, hp:10, abilities: { stoningImmunity: true } },
     wallOfFire: true,
     expected: { dmgToA: 4.500, sdDmgToA: 1.025, dmgToB: 3.000, sdDmgToB: 0.000 },
+  },
+  wallOfFireLifeStealHealMoM131: {
+    desc: 'MoM 1.31: the Wall of Fire burn is applied to the attacker at once (131:0x9EE79), so the Life Steal heals of its melee right after can take the burn back off. The attack instrument agrees.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', figs: 2, atk: 1, toHitMod: 70, def: 0, hp: 3, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
+    b: { cityPosition: 'wall', race: 'Barbarian', atk: 0, def: 0, res: 0, hp: 10 },
+    wallOfFire: true,
+    expected: { dmgToA: 2.934, sdDmgToA: 1.350, dmgToB: 8.004, sdDmgToB: 2.671,
+      regDmgToA: 0.312, sdRegDmgToA: 1.066, bonusHpToA: 2.823, sdBonusHpToA: 2.479, healToA: 8.269, sdHealToA: 4.479, regDmgToB: 1.356, sdRegDmgToB: 0.532, undDmgToB: 8.815, sdUndDmgToB: 4.809 },
+  },
+  immolationEnchantmentCastMoM131: {
+    desc: 'MoM 1.31 Immolation is an overland cast onto the permanent record (SPELLDAT eligibility 0), admitted by the overland target screen for a unit without the Immolation bit (131:0xB32A4), and BU_Apply_Specials sets it (131:0x8F66C): melee 1 at 100% + imm(4)@30% vs 0def 20HP → 2.2. The attack instrument agrees.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk: 1, toHitMod: 70, hp: 10, abilities: { enchantment_immolation: true } },
+    b: { race: 'Barbarian', def: 0, hp: 20 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.200, sdDmgToB: 0.917 },
+  },
+  doomBatVsBarbarianSpearmenMoM131: {
+    desc: 'MoM 1.31 Doom Bat (roster Immolation) attacks Barbarian Spearmen: its melee call and the counterattack each carry the Immolation call, which reads all eight Spearmen figures as the record holds them. The attack instrument agrees.',
+    version: V_MOM_131,
+    aUnitName: 'Doom Bat',
+    bUnitName: 'Barbarian Spearmen',
+    expected: { dmgToA: 0.403, sdDmgToA: 0.619, dmgToB: 6.368, sdDmgToB: 1.507, regDmgToB: 6.604, sdRegDmgToB: 1.858 },
   },
 
   // --- Warp Reality ---

@@ -546,8 +546,6 @@ function runCardStateProjectionChecks(ctx) {
     "Player 0 holds Chaos Surge states player 0's Globals[OE_CHAOS_SURGE] alone");
   refused({ abilities: { ...cardState('a').abilities, lightningResist: true } }, {},
     /Lightning Resist/, 'an ability control with no engine field');
-  refused({ abilities: { ...cardState('a').abilities, enchantment_immolation: true } }, {},
-    /Immolation: the Immolation spell-damage call/, 'a request whose attack call is not ported');
   refused({ identity: { ...cardState('a').identity, isHero: true } }, {}, /heroes/, 'a hero card');
   refused({}, { hurricane: true }, /Globals: hurricane/, 'a global the port does not execute');
   // A globals-frame combat enchantment is cast by player 0, card a's wizard (CLAUDE.md,
@@ -559,8 +557,6 @@ function runCardStateProjectionChecks(ctx) {
       slots, `True Light with card ${defender} the strategic defender fills player 0's byte`);
   }
   refused({ hp: '200' }, {}, /Hits 200 does not fit/, 'a value the engine byte cannot hold');
-  refused({ abilities: { ...cardState('a').abilities, immolation: true } }, {},
-    /Immolation: the Immolation spell-damage call/, 'an ability whose attack call is not ported');
   // Damage Taken is the damage at the click (CLAUDE.md, *Rulings*): the unit loads undamaged, the
   // preparation passes' Regeneration heal (`Battle_Unit_Heal`, 131:0x6CB4D) finds nothing to
   // heal, and `BU_ApplyDamage` then applies the card's damage.

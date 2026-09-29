@@ -518,6 +518,10 @@ function mom131CellStateKey(state) {
 // 0x8747E, 0x874D3, 0x87500).
 function mom131CellApplied(state) {
   const { record, pending } = state;
+  // A record left with no figure standing was set aside by an earlier application's elimination
+  // tail (`mom131CellApplyDamage`), and `BU_ApplyDamage` returns for a unit whose `status` is not
+  // active (131:0x873CE): the pending damage never reaches it.
+  if (record.Cur_Figures <= 0) return { ...record, damage: record.damage.slice() };
   const damage = record.damage.map((kind, i) => (kind + pending[i] > 200 ? 200
     : kind + pending[i]));
   let Cur_Figures = record.Cur_Figures;
@@ -530,6 +534,16 @@ function mom131CellApplied(state) {
   }
   return { damage, Cur_Figures, front_figure_damage, Extra_Hits: record.Extra_Hits,
     hits: record.hits };
+}
+
+// The record `BU_ApplyDamage` leaves when it applies `kinds` to it at once, where the attack
+// calls' damage waits in `pending`: `Check_Wall_Of_Fire_Attack` applies its burn so
+// (131:0x9EE79). A record left with no figure standing is the one the routine's elimination
+// tail sets aside (131:0x8751B..0x876B5): each of that tail's three status arms leaves the unit's
+// `status` other than active (131:0x875B9, 0x8763C, 0x87650, 0x876B0), and the tail writes
+// nothing else the cell carries but the `Cur_Figures` 0 it already holds (131:0x87528).
+function mom131CellApplyDamage(record, kinds) {
+  return mom131CellApplied({ record, pending: kinds });
 }
 
 function mom131CellAlive(state) {
