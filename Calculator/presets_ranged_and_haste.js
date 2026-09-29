@@ -1115,6 +1115,13 @@ definePresets({
     b: { race: 'Barbarian', atk:5, toHitMod:70, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
   },
+  firstStrikeCountIgnoresFrontFigureMoM131: {
+    desc: 'MoM 1.31 First Strike strikes with Cur_Figures less, per damage kind, the pending damage over hits (131:0x996D2..0x996FF), without the front figure. A: 4 figures of 3 HP, Damage Taken 2 on the front figure; B\'s Chaos Spawn gaze deals its 1 doom damage first. 1/3 truncates to 0, so all 4 figures strike 1 at 100% against Defense 0 → 4 to B. Counting from the record with the pending 1 applied (2 + 1 = 3) would strike with 3 → 3.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', atk:1, toHitMod:70, figs:4, hp:3, dmg:2, res:10, abilities: { firstStrike: true } },
+    b: { race: 'Barbarian', atk:0, def:0, hp:10, rtbType:'gaze_multiple', rtb:1 },
+    expected: { dmgToA: 1, sdDmgToA: 0.000, dmgToB: 4, sdDmgToB: 0.000, regDmgToA: 3.000, sdRegDmgToA: 0.000 },
+  },
   negateFirstStrike: {
     desc: 'Negate First Strike cancels First Strike — simultaneous exchange: A takes 5, B takes 10',
     a: { race: 'Barbarian', atk:10, toHitMod:70, hp:10, abilities: { firstStrike: true } },
