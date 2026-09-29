@@ -281,12 +281,14 @@ class Machine:
         return seg * 16 + off
 
     def run_from(self, begin, limit=5_000_000, what='the run'):
-        """Run until the sentinel and return AX, or return None if a hook paused the run."""
+        """Run until the sentinel and return AX, or return None if a hook paused the run.
+        `limit` None runs without an instruction bound: a bound makes unicorn count every
+        instruction, and a caller that passes None bounds the run itself."""
         mu = self.mu
         self.steps = 0
         self.paused = False
         while True:
-            mu.emu_start(begin, SENT_SEG * 16, count=limit)
+            mu.emu_start(begin, SENT_SEG * 16, count=0 if limit is None else limit)
             if self.restart_at is None:
                 break
             (cs, ip), self.restart_at = self.restart_at, None
@@ -295,7 +297,8 @@ class Machine:
         if self.paused:
             return None
         if mu.reg_read(UC_X86_REG_CS) * 16 + mu.reg_read(UC_X86_REG_IP) != SENT_SEG * 16:
-            raise RuntimeError(f'{what} did not return within {limit} instructions')
+            raise RuntimeError(f'{what} did not return'
+                               + ('' if limit is None else f' within {limit} instructions'))
         return mu.reg_read(UC_X86_REG_AX)
 
     # -- code hooks -----------------------------------------------------------

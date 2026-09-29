@@ -64,10 +64,10 @@ Modes:
              states at each draw times its faces, not the product of all faces. The states
              paused at one draw are run by --jobs processes. --no-merge instead replays every
              whole draw sequence from the start, in one process (a check on the merge).
-  sample     --samples runs, state restored between runs. --dice game (the default) runs the
-             game's own LFSR from --seed, the seed carried over; --dice uniform answers each
-             Random(faces) call with a uniform draw from Python's generator seeded by --seed,
-             the dice the calculator weighs. Each probability carries its standard error.
+  sample     --samples runs, state restored between runs, in --jobs parts (`run_sample`).
+             --dice game (the default) runs the game's own LFSR, the seed carried over within
+             a part; --dice uniform answers each Random(faces) call with a uniform draw from
+             Python's generator. Each probability carries its standard error.
 
 Every mode keys results per BU_ProcessAttack call site in BU_AttackTarget (PHASE_SITES).
 The enumerate and sample modes also key each side's battle record as the attack leaves it
@@ -102,6 +102,8 @@ import pickle
 import random
 import struct
 import sys
+import threading
+import time
 import zlib
 from collections import defaultdict
 
@@ -157,6 +159,7 @@ KEY_REGS = (UC_X86_REG_SP, UC_X86_REG_BP, UC_X86_REG_SI, UC_X86_REG_DI, UC_X86_R
 # Frame slots (BP-relative) dead at a Random call site: written before any read on every path.
 # CMB_AttackRoll keeps the last die in [bp-2], stored at 0x98F78 right after this call.
 DEAD_SLOTS = {0x98F72: (-2,)}
+RUN_SECONDS = 30               # a run that has not returned by then is a runaway (the watchdog)
 
 
 class AttackMachine(oracle.Machine):
@@ -172,19 +175,39 @@ class AttackMachine(oracle.Machine):
         self.reset_log()
         self.random_lin = self.lin(RANDOM)
         self.random_code = bytes(self.mu.mem_read(self.random_lin, 3))
-        self.hook_at(self.random_lin, self._random_entry)
+        self.watching = set()       # the Random hooks installed (`watch_draws`)
         self.null_reads = set()
         self.mu.hook_add(UC_HOOK_MEM_READ, self._null_read, None, 0, NULL_PAGE - 1)
         self.catching = False       # stop at BU_AttackTarget's entry (the click run)
         self.caught = None
+        self.watch_lock = threading.Lock()
+        self.deadline, self.timed_out = None, False
+        threading.Thread(target=self._watchdog, daemon=True).start()
+
+    def _watchdog(self):
+        """Stop a run past its deadline. A run is bounded by this rather than by an
+        instruction count, which makes unicorn count every instruction."""
+        while True:
+            time.sleep(0.25)
+            with self.watch_lock:
+                if self.deadline is not None and time.monotonic() > self.deadline:
+                    self.deadline, self.timed_out = None, True
+                    self.mu.emu_stop()
 
     def _null_read(self, mu, access, addr, size, value, _):
         self.null_reads.add(addr)
 
-    def record_values(self):
-        """Record each draw's value as the game's own Random returns it (a scripted draw's is
-        recorded when it is answered)."""
-        self.hook_at(self.lin(RANDOM_EXIT), self._random_return)
+    def watch_draws(self, values=False):
+        """Log each Random call at its entry, which a scripted answer and a merged
+        enumeration's pause need; with `values`, also each value the game's own Random returns
+        (a scripted draw's is logged when it is answered). The game's own dice need neither, and
+        a run without them calls no Python on a draw."""
+        if 'entry' not in self.watching:
+            self.watching.add('entry')
+            self.hook_at(self.random_lin, self._random_entry)
+        if values and 'exit' not in self.watching:
+            self.watching.add('exit')
+            self.hook_at(self.lin(RANDOM_EXIT), self._random_return)
 
     def load_overlay(self, k):
         self.addresses.clear()
@@ -202,8 +225,18 @@ class AttackMachine(oracle.Machine):
         once per block where it tests a code hook on every instruction."""
         return self.mu.hook_add(UC_HOOK_BLOCK, lambda mu, addr, size, _: fn(), None, lin, lin)
 
-    def run_from(self, begin, limit=5_000_000, what='the run'):
-        ax = super().run_from(begin, limit, what)
+    def run_from(self, begin, limit=None, what='the run'):
+        with self.watch_lock:
+            self.deadline, self.timed_out = time.monotonic() + RUN_SECONDS, False
+        try:
+            ax = super().run_from(begin, limit, what)
+        except RuntimeError:
+            if self.timed_out:
+                raise RuntimeError(f'{what} did not return within {RUN_SECONDS} s') from None
+            raise
+        finally:
+            with self.watch_lock:
+                self.deadline = None
         if self.null_reads:
             raise RuntimeError('read through a null far pointer at linear '
                                + ', '.join(f'{a:#x}' for a in sorted(self.null_reads)))
@@ -253,6 +286,8 @@ class AttackMachine(oracle.Machine):
         access violation in emu_start after about 950,000 rounds of rewriting this code, flushing
         its translation and running it again, which an enumeration reaches."""
         self.script = script
+        if script is not None:
+            self.watch_draws()
         if self.patched == (script is not None):
             return
         self.patched = script is not None
@@ -577,7 +612,7 @@ def run_log(spec, exe, seed):
     if ranged is None:
         return {'protocol': trace, 'units': units, 'cells': cells, 'click': 'no BU_AttackTarget call'}
     m.w32(m.ds(SEED), seed)
-    m.record_values()
+    m.watch_draws(values=True)
     seen, hooks = census(m, bu_base, len(spec['units']))
     r = m.attack(att, dfn, ranged)
     for h in hooks:
@@ -852,7 +887,15 @@ def run_enumerate(spec, exe, max_runs, merge, jobs):
             'uniform': publish(pmfs['uniform']), 'game': publish(pmfs['game'])}
 
 
-def run_sample(spec, exe, samples, seed, dice):
+def sample_seed(seed, part):
+    """The seed of one part of a sample run: `seed` itself for the first."""
+    return (seed + part * 0x9E3779B9) & 0xFFFFFFFF
+
+
+def _sample_part(args):
+    """Run `samples` attacks from the spec's state; the counts by key, and the game's LFSR
+    seed as the part leaves it (None for uniform dice)."""
+    spec, exe, samples, seed, dice = args
     m, (att, dfn, ranged), units, trace, bu_base, cells = setup(spec, exe)
     if dice == 'uniform':
         rng = random.Random(seed)
@@ -875,8 +918,31 @@ def run_sample(spec, exe, samples, seed, dice):
         keys = outcome_keys(r['defender'], r['attacker'], hist, r['wall_of_fire'])
         keys.update(record_keys(m, bu_base, att, dfn))
         add(pmfs, keys, 1)
+    return ({k: dict(v) for k, v in pmfs.items()}, seed if dice == 'game' else None,
+            (units, trace, cells, ranged))
+
+
+def run_sample(spec, exe, samples, seed, dice, jobs):
+    """--samples attacks in `jobs` parts, one process each. Part i runs from
+    `sample_seed(seed, i)` (the game's LFSR, carried over within the part; or Python's
+    generator for uniform dice), so one part is the whole run from --seed."""
+    n = max(1, min(jobs, samples))
+    parts = [(spec, exe, samples // n + (i < samples % n), sample_seed(seed, i), dice)
+             for i in range(n)]
+    if n > 1:
+        with multiprocessing.Pool(n) as pool:
+            results = pool.map(_sample_part, parts)
+    else:
+        results = [_sample_part(parts[0])]
+    pmfs = defaultdict(lambda: defaultdict(int))
+    for part, _, _ in results:
+        for k, pmf in part.items():
+            for v, c in pmf.items():
+                pmfs[k][v] += c
+    units, trace, cells, ranged = results[0][2]
     return {'protocol': trace, 'units': units, 'cells': cells, 'click_ranged': ranged, 'samples': samples,
-            'dice': dice, 'final_seed': seed if dice == 'game' else None,
+            'dice': dice, 'parts': n,
+            'final_seeds': [r[1] for r in results] if dice == 'game' else None,
             'note': 'each pmf entry is [p, standard error sqrt(p(1-p)/N)]',
             'sampled': publish(pmfs, samples)}
 
@@ -891,7 +957,7 @@ def main():
     ap.add_argument('--max-runs', type=int, default=200000)
     ap.add_argument('--no-merge', action='store_true')
     ap.add_argument('--jobs', type=int, default=os.cpu_count(),
-                    help='processes for a merged enumeration (default: one per CPU)')
+                    help='processes for a merged enumeration or a sample run (default: one per CPU)')
     ap.add_argument('--exe', help='default: the MoM 1.31 path in the binaries table')
     a = ap.parse_args()
     exe = a.exe or oracle.mom131_binary()[0]
@@ -901,7 +967,7 @@ def main():
     elif a.mode == 'enumerate':
         res = run_enumerate(spec, exe, a.max_runs, not a.no_merge, a.jobs)
     else:
-        res = run_sample(spec, exe, a.samples, a.seed, a.dice)
+        res = run_sample(spec, exe, a.samples, a.seed, a.dice, a.jobs)
     print(json.dumps(res, indent=1))
 
 
