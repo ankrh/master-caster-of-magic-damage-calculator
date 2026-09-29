@@ -240,20 +240,26 @@ definePresets({
         'Keep. The discriminator is rtbType, which candidates() does not enumerate. B holds def 1, so a non-AP breath 1 can be blocked and B counters; lightning\'s own AP arm at combat_effects.js:997 halves def to 0 for the kill. No one-value sibling exists - fireBreathBasic differs in b.def as well.',
     },
   },
-  lightningResistCancelsAP: {
-    desc: 'Lightning Resist cancels AP: breath 2 (100% hit) vs def 2 (100% block) — AP cancelled, 2−2=0',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'lightning', rtb:2, hp:10 },
+  // MoM 1.31 has no Lightning Resist (Reference docs/DOS reconstructed/F412.lightning-resist.evidence.md):
+  // its Lightning Breath sets Armor Piercing unconditionally (131:0x99B46..0x99B52). The two
+  // breath claims are CoM 2's, pending until CoM 2 has a support table; their expectations are
+  // re-derived from Caster.exe when it runs.
+  lightningResistCancelsAPBreathCoM2: {
+    desc: 'Lightning Resist cancels AP (CoM 2): breath 2 (100% hit) vs def 2 (100% block) — AP cancelled, 2−2=0',
+    version: V_COM2,
+    a: { race: 'Barbarian', atk:1, hitChance:70, modernAttacks: { lightningBreath: { strength:2, type:'lightning' } }, hp:10 },
     b: { race: 'Barbarian', atk:0, def:2, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
-  lightningResistKeepsAbilityAP: {
-    desc: 'Lightning Resist + AP ability: ability AP still halves def 2→1, breath 2−1=1',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'lightning', rtb:2, hp:10, abilities: { armorPiercing: true } },
+  lightningResistKeepsAbilityAPBreathCoM2: {
+    desc: 'Lightning Resist + AP ability (CoM 2): ability AP still halves def 2→1, breath 2−1=1',
+    version: V_COM2,
+    a: { race: 'Barbarian', atk:1, hitChance:70, modernAttacks: { lightningBreath: { strength:2, type:'lightning' } }, hp:10, abilities: { armorPiercing: true } },
     b: { race: 'Barbarian', atk:0, def:2, toBlkMod:70, hp:10, abilities: { lightningResist: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.lightningResist':
-        'Keep, and the absence is the rule under test. combat_effects.js:996-997 makes the thrown path\'s AP `aArmorPiercing || (isLightning && !lightningResist)`, so Lightning Resist cancels only the lightning-derived arm and the ability\'s own AP survives. lightningResistCancelsAP differs only in a.abilities.armorPiercing and pins 0; armorPiercingLightningNoDoubleHalve differs only in this ability and pins the same 1, which is the control.',
+        'Keep, and the absence is the rule under test. combat_effects.js:973-974 makes the thrown channel\'s AP `aArmorPiercing || (isLightning && !lightningResist)`, so Lightning Resist cancels only the lightning-derived arm and the ability\'s own AP survives. lightningResistCancelsAPBreathCoM2 differs only in a.abilities.armorPiercing and pins 0.',
     },
   },
   // `Combat.ApplyAttack.pas:230-231` sets `islightning` on the modern conventional ranged path

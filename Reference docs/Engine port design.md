@@ -76,7 +76,7 @@ WIZARDS.EXE 1.31, identified in [MoM binary analysis](MoM%20binary%20analysis.md
 | G3 | the class-1/15 case `[0xB3041,0xB36D9)` of the overland cast routine `0xB29D4` and the Chaos Channels routine `0xA4EEE`; reconstructed in [F404](DOS%20reconstructed/F404.target-screen.evidence.md); the picker `0x50200` they call with argument 0 in [F404b](DOS%20reconstructed/F404b.target-picker.evidence.md); open questions remain in both | What is the player target screen for an overland unit enchantment? The picker returns only a unit whose `owner_idx` equals `g_BD8C` (`0x50410..0x50419`, carried through the stack popup's same-owner filter `0x5ED3B`), and tests nothing else about it. Then a re-pick loop: the unit must not carry the spell's own mask bits, and fourteen spell-specific tests refuse an existing ability or incompatible enchantment, a Fantastic or Undead unit for the class-15 records, and a Fantastic or Chaos Channelled unit for Chaos Channels | nothing |
 | G4 | `0x822E9..0x82384`; answered in [F322](DOS%20reconstructed/F322.evidence.md), *Shatter (record 88) takes the same continuation* | Do the sibling spell-id tests at `0x822ED..0x8235D` divert record 88 (Shatter) before the common tail? No | nothing |
 | G5 | collated in [F398](DOS%20reconstructed/F398.records.evidence.md) | The bytes and signedness it marks unresolved; the player and battlefield fields it does not collate | a port read of any of them |
-| G6 | unknown | Is there a 1.31 engine field for Lightning Resist? UC and CB have none | the `lightningResist` control |
+| G6 | `0x99150`, `BU_ProcessAttack` `[0x999C9,0x9A587)`, `[0x9A587,0x9A857)`; reconstructed in [F412](DOS%20reconstructed/F412.lightning-resist.evidence.md), whose open questions remain | Is there a 1.31 engine field for Lightning Resist? No: ranged type 102 sets Armor Piercing unconditionally (131:0x99B46..0x99B52), nothing clears it, and the defence routine halves on it with no defender test; no immunity-mask bit is keyed to type 102 | nothing: the control is not offered on 1.31 (C8) |
 | G7 | `03E0:0052` → `0x9EFE3`, `03E0:0057` → `0x9F046` (CB:5029-5047); reconstructed in [F413](DOS%20reconstructed/F413.city-wall-tests.evidence.md), whose open questions remain | What do the in-city test and the wall-square test read? | nothing: both are ported (`dos_attack.js`) |
 | G8 | `0380:0020` → `0x84DF8..0x84EAD`, called at `0x81E4E`; reconstructed in [F470](DOS%20reconstructed/F470.spell-adjustment.evidence.md), whose open questions remain | What does `0x84DF8` return for each spell record? A fixed value for 20 records, 0 for every other | nothing: ported as `Spell_Resistance_Modifier` (`dos_combat.js`) |
 | G9 | the target screen's class-5 body `0x85C8E`; reconstructed in [F471](DOS%20reconstructed/F471.warp-target-type.evidence.md), whose open questions remain | What target type does it store for record 89, and which screen path does that type take? `0x0A`, the class-13 curses' type; outside the F250.4/P1.3 splice the path runs only the `controller_idx` test `0x85F0F` and the type-`0x0B` test `0x85F31` | nothing: ported (`dos_combat.js`) |
@@ -289,7 +289,7 @@ unit filters iterate `_UNITS[].type`.
 | largeShield, longRange, negateFirstStrike, nonCorporeal, invisibility, createUndead | Abilities `UA_*` (UC:89-94, CB:113-118) |
 | undead | `_UNITS[].mutations` `UM_UNDEAD` (UC:126), read in Specials at UC:763 |
 | charmed | hero template `HSA_CHARMED` (CB:216). Hero rows |
-| lightningResist | none located (G6) |
+| lightningResist (C8) | not offered: 1.31 has no such field (G6) |
 
 **Enchantment controls**
 
@@ -352,6 +352,7 @@ unit filters iterate `_UNITS[].type`.
 | C5 | 1.31: Chaos Surge is stated as "player 0 holds Chaos Surge" (`chaosSurgeHeld`); the count is not offered | faithfulness | A count above 0 migrates to true; the matrix adds the row |
 | C6 | 1.31: Doom Damage is not offered | faithfulness | The version-gating pass clears it |
 | C7 | 1.31: Eternal Night is not offered; the Darkness global states the end state | other | A marked Eternal Night on either card migrates to Darkness unless Heavenly Light is on (131:0x9A8F1); the matrix migrates side rows when it loads under 1.31 |
+| C8 | 1.31: Lightning Resist is not offered | faithfulness | The version-gating pass clears it |
 
 ## 8. Contract changes
 

@@ -60,7 +60,6 @@ const TEST_TREE = [
       { name: 'Level & Weapon bonuses', keys: ['levelWeaponBonus'] },
       { name: 'Life steal', keys: ['lifeStealBasic', 'lifeStealDeathImmune', 'lifeStealMagicImmune', 'lifeStealHighRes', 'lifeStealNoMod', 'lifeStealNegativeRes',
         'lifeStealFirstStrikeExtraHitsMoM131', 'lifeStealCounterExtraHitsMoM131', 'lifeStealRestoresFigureMoM131'] },
-      { name: 'Lightning Resist', keys: ['lightningResistCancelsAP', 'lightningResistKeepsAbilityAP'] },
       { name: 'Lionheart', keys: ['lionheartMeleeAtk', 'lionheartRes', 'lionheartMissileBonus', 'lionheartBoulderBonus', 'lionheartNoMagicRangedBonus', 'lionheartThrownBonus'] },
       { name: 'Lucky', keys: ['luckyToHit', 'luckyToHitRanged', 'luckyToBlock', 'luckyResistance', 'luckyEnemyMeleePenalty131', 'luckyEnemyPenaltyNotRanged131'] },
       { name: 'Metal Fires / Flame Blade / Fiery Blade', keys: ['metalFiresMelee', 'metalFiresFantasticUnaffected', 'metalFiresFantasticMissileUnaffected', 'metalFiresFantasticThrownUnaffected', 'metalFiresMissile', 'metalFiresNotBoulder', 'metalFiresThrown', 'metalFiresWeaponUpgrade', 'flameBladeCustomNormalCastCoM1', 'flameBladeCustomFantasticRefusedCoM1', 'flameBladeMelee', 'flameBladeMissile', 'flameBladeThrown', 'flameBladeMetalFiresNoStack', 'flameBladeMeleeCoM2', 'flameBladeThrownNotBoostedCoM2', 'flameBladeMeleeWarlord', 'flameBladeCombatSummonedRefusedWarlord', 'flameBladeMissileWarlord', 'flameBladeBoulderWarlord', 'flameBladeThrownWarlord', 'flameBladeFireBreathWarlord', 'flameBladeCreatesFireBreathWarlord', 'fieryBladeMeleeWarlord', 'fieryBladeNoFireBreathWarlord'] },
@@ -759,6 +758,8 @@ const TEST_TREE = [
       {
         name: 'Lightning Resist',
         keys: [
+          'lightningResistCancelsAPBreathCoM2',
+          'lightningResistKeepsAbilityAPBreathCoM2',
           'lightningResistCancelsAPLightningBoltRangedCoM2',
           'lightningResistKeepsAPMagicRangedCoM2',
           'lightningResistCancelsAPLightningBoltRangedWarlord',

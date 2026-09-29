@@ -202,7 +202,6 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     unsupportedControls: Object.freeze({
       // The gazes are the shared slot's types; type 104's Doom Gaze strength is the slot's.
       doomGaze: "a Doom Gaze value (the shared slot's gaze_multiple states Doom Gaze)",
-      lightningResist: 'no 1.31 engine field located (G6, TASKS F412)',
       // `combat_special_attacks.js`, `destructionInVersion`: the readers model no DOS arm.
       destruction: 'the DOS Destruction path is not modelled (TASKS M3)',
       charmed: 'a hero template ability (hero rows, TASKS F41)',

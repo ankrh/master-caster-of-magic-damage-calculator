@@ -563,8 +563,9 @@ function runCardStateProjectionChecks(ctx) {
     { ...handBuiltGlobals('mom_1.31'), chaosSurgeHeld: true });
   assertEqual(`${surge.g.players[0].Globals[0x0A]}/${surge.g.players[1].Globals[0x0A]}`, '1/0',
     "Player 0 holds Chaos Surge states player 0's Globals[OE_CHAOS_SURGE] alone");
-  refused({ abilities: { ...cardState('a').abilities, lightningResist: true } }, {},
-    /Lightning Resist/, 'an ability control with no engine field');
+  refused({ abilities: { ...cardState('a').abilities, destruction: true } }, {},
+    /Destruction: the DOS Destruction path is not modelled/,
+    'an ability control the port does not execute');
   refused({ identity: { ...cardState('a').identity, isHero: true } }, {}, /heroes/, 'a hero card');
   refused({}, { hurricane: true }, /Globals: hurricane/, 'a global the port does not execute');
   // A globals-frame combat enchantment is cast by player 0, card a's wizard (CLAUDE.md,
