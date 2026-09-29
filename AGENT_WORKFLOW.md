@@ -127,3 +127,10 @@ bounded by 600 seconds, and otherwise samples it 1,000,000 times with the game's
   disagreement is investigated, not re-expected.
 
 A sampled fixture keeps the tolerance of `TESTS.md` entry 1.
+
+The instrument caches each game result outside the repository, in the directory its header
+names, and writes each entry as soon as that fixture's oracle run returns. A sweep with `--all`
+is resumable: an interrupted run loses at most the fixture in flight, and rerunning the same
+command emulates only what the cache lacks. It is an instrument, not a suite: launch a sweep in
+the background, keep its task ID, wait for its completion notification, and never start a second
+sweep while one is in flight.
