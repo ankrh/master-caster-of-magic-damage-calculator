@@ -37,7 +37,7 @@ const LEVELLED_CARDS = {
 const STAT_OUTPUTS = {
   figures: ['FigsMod', 'Figs'], melee: ['AtkMod', 'Atk'], sharedAttack: ['RtbMod', 'Rtb'],
   defense: ['DefMod', 'Def'], resistance: ['ResMod', 'Res'], hits: ['HPMod', 'HP'],
-  toHitMelee: ['ToHitMeleeMod', null], toHitShared: ['ToHitRtbModDisp', null],
+  toHitMelee: ['ToHitMeleeMod', null], toHitShared: ['ToHitRtbDisp', null],
   toBlock: ['ToBlkModDisp', null], race: ['RaceMod', null], fantastic: ['FantasticMod', null],
 };
 

@@ -361,9 +361,9 @@ function updateTypeVisibility() {
   const modern = isModernVersion(version);
   document.querySelectorAll('.dos-special-attack').forEach(el => el.classList.toggle('version-hidden', modern));
   document.querySelectorAll('.modern-attack').forEach(el => el.classList.toggle('version-hidden', !modern));
-  // The two engine families keep different To-Hit records: DOS one melee threshold plus one
-  // shared secondary threshold, modern one common `hitchance` plus four channel modifiers
-  // (Units.RecalculateUnits.pas:203-219). The card shows the record the version has.
+  // The two engine families keep different To-Hit records: DOS the unit type's one To_Hit, modern
+  // one common `hitchance` plus four channel modifiers (Units.RecalculateUnits.pas:203-219), and
+  // only the modern record has a To Block. The card shows the record the version has.
   document.querySelectorAll('.dos-chance').forEach(el => el.classList.toggle('version-hidden', modern));
   document.querySelectorAll('.modern-chance').forEach(el => el.classList.toggle('version-hidden', !modern));
   document.querySelectorAll('.modern-special').forEach(el => el.classList.toggle('version-hidden', !modern));
@@ -415,6 +415,10 @@ function updateTypeVisibility() {
       // Keep a numcheck's on/off checkbox in lockstep with its number input (value preserved).
       const onChk = document.getElementById(abilityControlId(prefix, abil) + '_on');
       if (onChk) onChk.disabled = el.disabled;
+    }
+    // The modern To Block, which a DOS card does not offer: the gating pass states it 0 there.
+    if (gatedState.toBlkMod !== cardState.toBlkMod) {
+      document.getElementById(prefix + 'ToBlkMod').value = gatedState.toBlkMod;
     }
   }
 

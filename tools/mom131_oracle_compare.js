@@ -22,7 +22,7 @@
 //     names, and the preparation passes before the click are F399's for that case with player 0
 //     as `g_BD8C`: two when the strategic attacker is player 0, one when it is the defender;
 //   - a custom card is one unit-type row (a on row 39, b on row 40) with the card's numbers;
-//     `toHitMod` is the row's To_Hit; `toHitRtbMod` and `toBlkMod` have no engine field;
+//     `toHitMod` is the row's To_Hit;
 //   - a custom card's Caster is `USA_CASTER_20` (0x2000), the bit two of the three 1.31 Caster
 //     rows carry; the card has one control where the engine has two bits;
 //   - a roster card is its own unexpanded row (`templateId` is the type index);
@@ -153,9 +153,7 @@ function specFor(state) {
     if (!(g.nodeAura in NODES)) return skip(`nodeAura ${g.nodeAura}`);
     spec.combat.node_type = NODES[g.nodeAura];
   }
-  const surge = int(g.chaosSurge || 0, 'chaosSurge');
-  if (surge) spec.players[0].globals[10] = 1;          // 1.31 tests "any player"; one suffices
-  if (surge > 1) spec.players[1].globals[10] = 1;
+  if (g.chaosSurgeHeld) spec.players[0].globals[10] = 1;   // player 0 holds Chaos Surge
   if (g.trueLight) spec.combat.combat_enchantments[0x00] = 1;
   if (g.darkness) spec.combat.combat_enchantments[0x02] = 1;
   if (g.warpReality) spec.combat.combat_enchantments[0x04] = 1;

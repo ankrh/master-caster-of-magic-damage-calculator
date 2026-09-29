@@ -35,7 +35,7 @@ function handBuiltCardState(prefix, modernSpecialKeys) {
     modernAttacks: {
       ranged: 0, rangedType: 'none', thrown: 0, fireBreath: 0, lightningBreath: 0,
     },
-    toHitMod: 0, toHitRtbMod: 0,
+    toHitMod: 0,
     hitChance: 30, hitMelee: 0, hitRanged: 0, hitThrown: 0, hitBreath: 0,
     identity: {
       templateId: null, heroTypeId: null,
@@ -49,7 +49,8 @@ function handBuiltGlobals(version) {
   return {
     version,
     nodeAura: 'none', wallOfFire: false, trueLight: false, darkness: false, chaosSurge: 0,
-    rangedCheck: false, rangedDist: 1, warpReality: false, chaosConjunction: false,
+    chaosSurgeHeld: false, rangedCheck: false, rangedDist: 1, warpReality: false,
+    chaosConjunction: false,
     hurricane: false, poxHost: false, blazingEyes: '0', cityWalls: 'none', wallOfDarkness: false,
     strategicDefender: 'b', realmWard: 'none', spellWard: 'none', heavenlyLight: false,
     perSide: {
@@ -295,6 +296,8 @@ function runMatrixGlobalAvailabilityChecks(context, state) {
   assertEqual(withheld.sort().join(' '), [
     'blazingEyes@com_6.08', 'blazingEyes@mom_1.31', 'blazingEyes@mom_cp_1.60.00',
     'chaosConjunction@com_6.08', 'chaosConjunction@mom_1.31', 'chaosConjunction@mom_cp_1.60.00',
+    'chaosSurge@mom_1.31', 'chaosSurgeHeld@com2_1.05.11', 'chaosSurgeHeld@com2_warlord_1.5.12.9',
+    'chaosSurgeHeld@com_6.08', 'chaosSurgeHeld@mom_cp_1.60.00',
     'heavenlyLight@mom_1.31', 'heavenlyLight@mom_cp_1.60.00',
     'hurricane@com2_1.05.11', 'hurricane@com_6.08', 'hurricane@mom_1.31', 'hurricane@mom_cp_1.60.00',
     'poxHost@com2_1.05.11', 'poxHost@com_6.08', 'poxHost@mom_1.31', 'poxHost@mom_cp_1.60.00',
@@ -379,7 +382,9 @@ function runBlazingEyesGlobalChecks(context, state) {
   vm.runInContext('localStorage.getItem = () => null;', context);
   vm.runInContext('matrixPropertyState = { a: [], b: [], global: [], _seeded: true };', context);
 
-  const pageContext = vm.createContext({});
+  // The page source alone, with the two core version predicates its migrations read.
+  const pageContext = vm.createContext({ isDOSVersion: read('isDOSVersion'),
+    isMoM131Version: read('isMoM131Version') });
   vm.runInContext(fs.readFileSync(path.join(repoRoot, 'Calculator', 'ui_state.js'), 'utf8'),
     pageContext, { filename: 'Calculator/ui_state.js' });
   const migrateIds = ids => JSON.stringify(
@@ -423,6 +428,34 @@ function runBlazingEyesGlobalChecks(context, state) {
     'card city enchantments become the globals, card B\'s ward first');
   assertEqual(marks({ aAbil_realmWard: 'none', spellWard: 'death', bAbil_spellWard: 'life' }),
     JSON.stringify({ spellWard: 'death' }), 'a payload carrying the global keeps it');
+
+  // F410's DOS To hit, DOS To block and MoM 1.31 Chaos Surge migrations (`ui_state.js`), over a
+  // merged map, the blob's own map and the version's defaults.
+  const chance = (ids, version, defaults = { aToHitMod: '0', bToHitMod: '0', aToBlkMod: '0',
+    bToBlkMod: '0', chaosSurge: '0', chaosSurgeHeld: false }) => JSON.stringify(
+    evalInContext(pageContext, 'migrateRetiredDosChanceControls')({ ...defaults, ...ids }, ids,
+      defaults, version));
+  const base131 = { aToHitMod: '0', bToHitMod: '0', aToBlkMod: '0', bToBlkMod: '0',
+    chaosSurge: '0', chaosSurgeHeld: false };
+  assertEqual(chance({ aToHitMod: '20', aToHitRtbMod: '20' }, 'mom_1.31'),
+    JSON.stringify({ ...base131, aToHitMod: '20' }), 'equal DOS To hit values migrate to one');
+  assert(haltsWith(() => chance({ aToHitMod: '20', aToHitRtbMod: '40' }, 'mom_1.31'),
+    /To hit melee 20 and To hit rng\/thr\/breath 40 differ/), 'unequal DOS To hit values halt');
+  assert(haltsWith(() => chance({ bToHitMod: '20' }, 'com_6.08'),
+    /To hit melee 20 and To hit rng\/thr\/breath 0 differ/),
+  'a To hit melee changed alone left the retired control at its default, and halts');
+  assertEqual(chance({ aToHitRtbMod: '40' }, 'com2_1.05.11'), JSON.stringify(base131),
+    'off the DOS versions the retired control is dropped');
+  assertEqual(chance({ aToBlkMod: '0' }, 'mom_1.31'), JSON.stringify(base131),
+    'a DOS To block of 0 is dropped');
+  assert(haltsWith(() => chance({ bToBlkMod: '20' }, 'mom_cp_1.60.00'), /To block 20/),
+    'a DOS To block other than 0 halts');
+  assertEqual(chance({ aToBlkMod: '20' }, 'com2_1.05.11'),
+    JSON.stringify({ ...base131, aToBlkMod: '20' }), 'the modern To Block is kept');
+  assertEqual(chance({ chaosSurge: '2' }, 'mom_1.31'),
+    JSON.stringify({ ...base131, chaosSurgeHeld: true }), 'a 1.31 Chaos Surge count migrates to true');
+  assertEqual(chance({ chaosSurge: '2' }, 'mom_cp_1.60.00'),
+    JSON.stringify({ ...base131, chaosSurge: '2' }), 'a 1.60 Chaos Surge count is kept');
 }
 
 // Whether `run` halts with a message matching `pattern`.
@@ -472,7 +505,7 @@ function runCardStateProjectionChecks(ctx) {
   // Content, not just shape: each stated value lands in the engine field the translation names.
   const stated = cardState('a', {
     atk: '5', def: '3', res: '7', hp: '9', figs: '4', rtbType: 'missile', rtb: '2',
-    toHitMod: '30', toHitRtbMod: '30', level: 'veteran', weapon: 'mithril', dmg: '3',
+    toHitMod: '30', level: 'veteran', weapon: 'mithril', dmg: '3',
     identity: { templateId: null, heroTypeId: null, isHero: false, baseRace: 'Nature',
       baseFantastic: true, specialUnit: 'none' },
   });
@@ -501,9 +534,16 @@ function runCardStateProjectionChecks(ctx) {
     assert(!click.supported && click.unsupported.some(reason => pattern.test(reason)),
       `${what} is unsupported and named (${JSON.stringify(click.unsupported)})`);
   };
-  refused({ toBlkMod: '70' }, {}, /To block/, 'a To block modifier');
-  refused({ rtbType: 'missile', rtb: '2', toHitMod: '0', toHitRtbMod: '70' }, {},
-    /To hit rng\/thr\/breath/, 'a ranged To-Hit differing from the melee one');
+  refused({ unstatableInputs: ['To block modifier 70'] }, {},
+    /Attacker: To block modifier 70: no DOS card states it/,
+    'a fixture input no DOS card states');
+  refused({ abilities: { ...cardState('a').abilities, heroism: true } }, {},
+    /Heroism's level call 0x9761F/, 'Heroism, whose overland writer calls an unported routine');
+  // Player 0 is card a's side; 1.31 reads its Chaos Surge byte for both sides' units.
+  const surge = dosTranslateClick(cardState('a'), cardState('b'),
+    { ...handBuiltGlobals('mom_1.31'), chaosSurgeHeld: true });
+  assertEqual(`${surge.g.players[0].Globals[0x0A]}/${surge.g.players[1].Globals[0x0A]}`, '1/0',
+    "Player 0 holds Chaos Surge states player 0's Globals[OE_CHAOS_SURGE] alone");
   refused({ abilities: { ...cardState('a').abilities, lightningResist: true } }, {},
     /Lightning Resist/, 'an ability control with no engine field');
   refused({ abilities: { ...cardState('a').abilities, enchantment_immolation: true } }, {},
@@ -556,6 +596,9 @@ function runCardStateProjectionChecks(ctx) {
     'a roster card whose numbers differ from its row is unsupported and named');
 
   // Fail-loud: a value outside what its control offers halts rather than reading as unsupported.
+  assert(haltsWith(() => portResolveCards(cardState('a', { toBlkMod: '70' }), cardState('b'),
+    handBuiltGlobals('mom_1.31')), /To block 70, which no DOS card offers/),
+  'a DOS To block other than the 0 the gating pass states halts');
   assert(haltsWith(() => portResolveCards(cardState('a', { level: 'legendary' }), cardState('b'),
     handBuiltGlobals('mom_1.31')), /level "legendary"/), 'an unknown level halts');
   const broken = handBuiltGlobals('mom_1.31');

@@ -17,16 +17,16 @@ definePresets({
   },
   // --- Weapon Immunity (MoM 1.31) ---
   weaponImmunityMelee: {
-    desc: 'Weapon Immunity Melee (MoM 1.31): normal melee vs WI (def 0→10), 100% block → all 10 hits blocked',
+    desc: 'Weapon Immunity Melee (MoM 1.31): normal melee vs WI (def 0→10), 10 hits vs 10 dice at 30% block → 7.0',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:10, toHitMod:70, hp:10 },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { weaponImmunity: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 1.449 },
   },
   weaponImmunityMagicWeapon: {
     desc: 'Weapon Immunity bypassed by magic weapon: 10 hits vs 0 def → full damage',
     a: { race: 'Barbarian', atk:10, toHitMod:70, hp:10, weapon: 'magic' },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { weaponImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
@@ -36,7 +36,7 @@ definePresets({
   weaponImmunityFantastic: {
     desc: 'Weapon Immunity bypassed by fantastic unit: 10 hits vs 0 def → full damage',
     a: { atk:10, toHitMod:70, hp:10, unitType: 'fantastic_chaos' },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { weaponImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
@@ -46,7 +46,7 @@ definePresets({
   weaponImmunityHero: {
     desc: 'Weapon Immunity bypassed by hero: 10 hits vs 0 def → full damage',
     a: { race: 'Barbarian', atk:10, toHitMod:70, hp:10, unitType: 'hero' },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { weaponImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
@@ -54,29 +54,29 @@ definePresets({
     },
   },
   weaponImmunityCounter: {
-    desc: 'Weapon Immunity on attacker: A has WI (def 0→10), B normal counter 10 atk all blocked',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
-    b: { race: 'Barbarian', atk:10, toHitMod:70, def:0, toBlkMod:70, hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1, sdDmgToB: 0.000 },
+    desc: 'Weapon Immunity on attacker: A has WI (def 0→10); A 1 atk hits B (def 0) for 1; B normal counter 10 atk vs def 10 at 30% block → 7.0',
+    a: { race: 'Barbarian', atk:1, toHitMod:70, def:0, hp:10, abilities: { weaponImmunity: true } },
+    b: { race: 'Barbarian', atk:10, toHitMod:70, def:0, hp:10 },
+    expected: { dmgToA: 7.000, sdDmgToA: 1.449, dmgToB: 1, sdDmgToB: 0.000 },
   },
   weaponImmunityThrown131: {
-    desc: 'Weapon Immunity vs Thrown (MoM 1.31): bug — thrown ignores WI → def stays 0, all 10 thrown hits land; melee 1 hit blocked by WI def 10',
+    desc: 'Weapon Immunity vs Thrown (MoM 1.31): bug — thrown ignores WI → def stays 0, all 10 thrown hits land; the melee 1 meets WI def 10 at 30% block and lands with 0.7^10 → 10.028',
     version: V_MOM_131,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:10, toHitRtbMod:70, hp:10 },
-    b: { race: 'Barbarian', atk:0, def:0, toBlkMod:70, hp:20, abilities: { weaponImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:10, hp:10 },
+    b: { race: 'Barbarian', atk:0, def:0, hp:20, abilities: { weaponImmunity: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.028, sdDmgToB: 0.166 },
   },
   weaponImmunityRangedMissile: {
-    desc: 'Weapon Immunity applies to ranged missile: def 0→10, 100% block → all hits blocked',
-    a: { race: 'Barbarian', rtbType:'missile', rtb:10, toHitRtbMod:70, hp:10 },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
+    desc: 'Weapon Immunity applies to ranged missile: def 0→10, 10 hits vs 10 dice at 30% block → 7.0',
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:10, hp:10 },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { weaponImmunity: true } },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 1.449 },
   },
   weaponImmunityRangedMagic: {
     desc: 'Weapon Immunity does not apply to ranged magic: 10 hits vs 0 def → full damage',
-    a: { race: 'Barbarian', rtbType:'magic_c', rtb:10, toHitRtbMod:70, hp:10 },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_c', rtb:10, hp:10 },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { weaponImmunity: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
     vacuity: {
@@ -90,7 +90,7 @@ definePresets({
   weaponImmunityThrownPatched: {
     desc: 'Weapon Immunity vs Thrown (MoM CP 1.60): fix — thrown triggers WI (def 0→10), 100% block → all thrown + melee blocked',
     version: V_MOM_CP,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:10, toHitRtbMod:70, hp:10 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:10, hp:10 },
     b: { race: 'Barbarian', atk:0, def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
@@ -120,7 +120,7 @@ definePresets({
     desc: 'Weapon Immunity vs Generic unit (MoM 1.31): bug — WI bypassed, def stays 0, 6 atk 30% hit → 1.8 dmg',
     version: V_MOM_131,
     aUnitName: 'Trireme',
-    b: { race: 'Barbarian', atk:0, def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
+    b: { race: 'Barbarian', atk:0, def:0, hp:10, abilities: { weaponImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
     vacuity: {
       'every-feature-inert':
@@ -140,7 +140,7 @@ definePresets({
     desc: 'Weapon Immunity vs Generic Catapult boulder (MoM 1.31): bug — WI bypassed, def stays 0, 10 boulder 30% hit → 3.0 dmg',
     version: V_MOM_131,
     aUnitName: 'Catapult',
-    b: { race: 'Barbarian', atk:0, def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
+    b: { race: 'Barbarian', atk:0, def:0, hp:10, abilities: { weaponImmunity: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.449 },
     vacuity: {
@@ -161,29 +161,29 @@ definePresets({
 
   // --- Missile Immunity ---
   missileImmunityMissile: {
-    desc: 'Missile Immunity vs Missile: def 2→50, 3 atk 100% hit → all blocked (50 def × 100% block)',
-    a: { race: 'Barbarian', rtbType:'missile', rtb:3, toHitRtbMod:70, hp:10 },
-    b: { race: 'Barbarian', def:2, toBlkMod:70, hp:10, abilities: { missileImmunity: true } },
+    desc: 'Missile Immunity vs Missile: def 2→50, 3 atk 100% hit → all blocked',
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:3, hp:10 },
+    b: { race: 'Barbarian', def:2, hp:10, abilities: { missileImmunity: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   missileImmunityBoulder: {
-    desc: 'Missile Immunity does NOT apply to boulder: def stays 2, 3 atk 100% hit → 1 dmg',
-    a: { race: 'Barbarian', rtbType:'boulder', rtb:3, toHitRtbMod:70, hp:10 },
-    b: { race: 'Barbarian', def:2, toBlkMod:70, hp:10, abilities: { missileImmunity: true } },
+    desc: 'Missile Immunity does NOT apply to boulder: def stays 2 (30% block), 3 atk 100% hit → 3 − 0.6 = 2.4',
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'boulder', rtb:3, hp:10 },
+    b: { race: 'Barbarian', def:2, hp:10, abilities: { missileImmunity: true } },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.400, sdDmgToB: 0.648 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: the claim is that Missile Immunity does not cover a boulder, so the only feature the fixture adds cannot move the number. The discriminator is a.rtbType, which candidates() does not enumerate.',
       'b.ability.missileImmunity':
-        'Keep, and the absence is the rule under test: the immunity mask reads missileAttack, which the ranged branch sets from rangedType === \'missile\' alone (combat_effects.js:963, 980), so a boulder never opens the missile arm at combat_effects.js:781 and the defense stays at its own 2. missileImmunityMissile differs only in a.rtbType and pins 0 against this 1.000.',
+        'Keep, and the absence is the rule under test: the immunity mask reads missileAttack, which the ranged branch sets from rangedType === \'missile\' alone (combat_effects.js:963, 980), so a boulder never opens the missile arm at combat_effects.js:781 and the defense stays at its own 2. missileImmunityMissile differs only in a.rtbType and pins 0 against this 2.400.',
     },
   },
   missileImmunityMagic: {
     desc: 'Missile Immunity does NOT apply to magic ranged: def stays 0, 3 atk 100% hit → 3 dmg',
-    a: { race: 'Barbarian', rtbType:'magic_c', rtb:3, toHitRtbMod:70, hp:10 },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { missileImmunity: true } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_c', rtb:3, hp:10 },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { missileImmunity: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -196,7 +196,7 @@ definePresets({
   missileImmunityMelee: {
     desc: 'Missile Immunity does NOT apply to melee: def stays 0, 3 atk 100% hit → 3 dmg',
     a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10, abilities: {} },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { missileImmunity: true } },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { missileImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -207,55 +207,43 @@ definePresets({
   },
   missileImmunityArmorPiercing: {
     desc: 'Missile Immunity after Armor Piercing: AP halves first, then MI raises to 50 → all blocked',
-    a: { race: 'Barbarian', rtbType:'missile', rtb:3, toHitRtbMod:70, hp:10, abilities: { armorPiercing: true } },
-    b: { race: 'Barbarian', def:6, toBlkMod:70, hp:10, abilities: { missileImmunity: true } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:3, hp:10, abilities: { armorPiercing: true } },
+    b: { race: 'Barbarian', def:6, hp:10, abilities: { missileImmunity: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
 
   missileImmunityWIOverwrite131: {
-    desc: 'WI+MI vs Missile (MoM 1.31): bug — WI overwrites MI, def=10 not 50. 15 hits − 10 blocks = 5',
+    desc: 'WI+MI vs Missile (MoM 1.31): Missile Immunity holds beside Weapon Immunity, and 15 missile hits deal 0 (WIZARDS.EXE, tools/mom131_attack_compare.js, and the port agrees). The earlier reading — WI overwriting MI with def 10 — is contradicted by the executable.',
     version: V_MOM_131,
-    a: { race: 'Barbarian', rtbType:'missile', rtb:15, toHitRtbMod:70, hp:10 },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:20, abilities: { weaponImmunity: true, missileImmunity: true } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:15, hp:10 },
+    b: { race: 'Barbarian', def:0, hp:20, abilities: { weaponImmunity: true, missileImmunity: true } },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'b.ability.missileImmunity':
-        'Keep, and the absence is the rule under test: 1.31 runs immunityMask before weaponImmunityMark (combat_effects.js:846-847), and both write the single defenseSpecial slot, so the Weapon marker replaces the Missile one and the immunity\'s 50 is never cashed in - what is left is the floor of 10 (combat_effects.js:853). The immunity has to be on the card for the overwrite to be what is measured. missileImmunityWIOverwriteFixed is the same card in CP 1.60, which orders the two writes the other way (combat_effects.js:860-861), and pins 0 against this 5.000.',
-    },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
   },
   missileImmunityWIOverwriteFixed: {
     desc: 'WI+MI vs Missile (MoM CP 1.60): fix — MI wins, def=50. 15 hits all blocked',
     version: V_MOM_CP,
-    a: { race: 'Barbarian', rtbType:'missile', rtb:15, toHitRtbMod:70, hp:10 },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:15, hp:10 },
     b: { race: 'Barbarian', def:0, toBlkMod:70, hp:20, abilities: { weaponImmunity: true, missileImmunity: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   missileImmunityWraithFormOverwrite131: {
-    desc: 'Wraith Form WI+MI vs Missile (MoM 1.31): WI overwrites MI, def=10. 15 hits − 10 blocks = 5',
+    desc: 'Wraith Form WI+MI vs Missile (MoM 1.31): Missile Immunity holds beside Wraith Form\'s Weapon Immunity, and 15 missile hits deal 0 (WIZARDS.EXE, tools/mom131_attack_compare.js, and the port agrees). The earlier reading — WI overwriting MI with def 10 — is contradicted by the executable.',
     version: V_MOM_131,
-    a: { race: 'Barbarian', rtbType:'missile', rtb:15, toHitRtbMod:70, hp:10 },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:20, abilities: { wraithForm: true, missileImmunity: true } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:15, hp:10 },
+    b: { race: 'Barbarian', def:0, hp:20, abilities: { wraithForm: true, missileImmunity: true } },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'b.ability.missileImmunity':
-        'Keep, and the absence is the rule under test: Wraith Form carries the Weapon Immunity effect (combat_special_attacks.js:570-573), so 1.31\'s marker order (combat_effects.js:846-847) clobbers the Missile marker here exactly as a written-out Weapon Immunity does, and the immunity has to be present for that to be what is measured. missileImmunityWIOverwrite131 differs only in that ability and pins the same 5.000, which is the control.',
-    },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
   },
   missileImmunityInvulnerabilityOverwrite131: {
-    desc: 'Invulnerability WI+MI vs Missile (MoM 1.31): WI overwrites MI, def=10; Invulnerability absorbs 2 of 5 damage',
+    desc: 'Invulnerability WI+MI vs Missile (MoM 1.31): Missile Immunity holds beside Invulnerability\'s Weapon Immunity, and 15 missile hits deal 0 (WIZARDS.EXE, tools/mom131_attack_compare.js, and the port agrees). The earlier reading — WI overwriting MI with def 10, Invulnerability absorbing 2 of 5 — is contradicted by the executable.',
     version: V_MOM_131,
-    a: { race: 'Barbarian', rtbType:'missile', rtb:15, toHitRtbMod:70, hp:10 },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:20, abilities: { invulnerability: true, missileImmunity: true } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:15, hp:10 },
+    b: { race: 'Barbarian', def:0, hp:20, abilities: { invulnerability: true, missileImmunity: true } },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
-    vacuity: {
-      'b.ability.missileImmunity':
-        'Keep, and the absence is the rule under test: Invulnerability carries the Weapon Immunity effect (combat_special_attacks.js:570-573), so 1.31\'s marker order (combat_effects.js:846-847) clobbers the Missile marker as it does for a written-out Weapon Immunity, and the immunity has to be present for that to be what is measured. missileImmunityWIOverwrite131 differs only in that ability and pins 5.000; the 2 between them is Invulnerability\'s own absorption, which is the second half of this fixture.',
-    },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
   },
   missileImmunityGenericKeepsMI131: {
     desc: 'WI+MI vs Generic missile (MoM 1.31): Generic bypasses WI, so MI remains def=50 and blocks the shot',
@@ -267,8 +255,8 @@ definePresets({
   },
   missileImmunityWIMagicWeapon: {
     desc: 'WI+MI vs magic weapon missile → WI bypassed, MI still applies, def=50. All blocked',
-    a: { race: 'Barbarian', rtbType:'missile', rtb:15, toHitRtbMod:70, hp:10, weapon:'magic' },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:20, abilities: { weaponImmunity: true, missileImmunity: true } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:15, hp:10, weapon:'magic' },
+    b: { race: 'Barbarian', def:0, hp:20, abilities: { weaponImmunity: true, missileImmunity: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
@@ -276,23 +264,23 @@ definePresets({
   // --- Guardian Wind ---
   guardianWindBlocksMissile: {
     desc: 'Guardian Wind grants Missile Immunity: missile 3 vs def 2 + Guardian Wind → def raised to 50, all blocked',
-    a: { race: 'Barbarian', rtbType:'missile', rtb:3, toHitRtbMod:70, hp:10 },
-    b: { race: 'Barbarian', def:2, toBlkMod:70, hp:10, abilities: { guardianWind: true } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:3, hp:10 },
+    b: { race: 'Barbarian', def:2, hp:10, abilities: { guardianWind: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
 
   // --- Fire Immunity ---
   fireImmunityFireBreath: {
-    desc: 'Fire Immunity vs Fire Breath: breath 5 at 100% vs FI def 50 → blocked; melee 5 at 100% vs def 2 → 3 dmg',
-    a: { race: 'Barbarian', atk:5, rtbType:'fire', rtb:5, toHitMod:70, toHitRtbMod:70, hp:10 },
-    b: { race: 'Barbarian', atk:0, def:2, toBlkMod:70, hp:10, abilities: { fireImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
+    desc: 'Fire Immunity vs Fire Breath: breath 5 at 100% vs FI def 50 → blocked; melee 5 at 100% vs def 2 at 30% block → 4.4',
+    a: { race: 'Barbarian', atk:5, rtbType:'fire', rtb:5, toHitMod:70, hp:10 },
+    b: { race: 'Barbarian', atk:0, def:2, hp:10, abilities: { fireImmunity: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.400, sdDmgToB: 0.648 },
   },
   fireImmunityNotMelee: {
     desc: 'Fire Immunity does NOT apply to melee: def stays 0, 3 atk 100% hit → 3 dmg',
     a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10 },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { fireImmunity: true } },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { fireImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -303,8 +291,8 @@ definePresets({
   },
   fireImmunityNotThrown: {
     desc: 'Fire Immunity does NOT apply to thrown: def stays 0, 1+3 thrown+melee 100% hit → 4 dmg',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:3, toHitRtbMod:70, hp:10 },
-    b: { race: 'Barbarian', atk:0, def:0, toBlkMod:70, hp:10, abilities: { fireImmunity: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:3, hp:10 },
+    b: { race: 'Barbarian', atk:0, def:0, hp:10, abilities: { fireImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -315,8 +303,8 @@ definePresets({
   },
   fireImmunityNotMissile: {
     desc: 'Fire Immunity does NOT apply to missile ranged: def stays 0, 3 atk 100% hit → 3 dmg',
-    a: { race: 'Barbarian', rtbType:'missile', rtb:3, toHitRtbMod:70, hp:10 },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { fireImmunity: true } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:3, hp:10 },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { fireImmunity: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -328,7 +316,7 @@ definePresets({
   },
   fireImmunityAfterArmorPiercing: {
     desc: 'Fire Immunity after Armor Piercing: AP halves def 6→3, then Fire Immunity assigns 50, so breath 70 deals 20. The assignment is absolute, not a raise — measured, a defender at def 6, 60 or 100 all end at 50 — so removing Armor Piercing leaves 20 as well, and no fixture can make its presence move this number. What the size does prove is the order: Armor Piercing applied *after* Fire Immunity would halve the 50 and the same breath would deal 45, which is what the same shot deals against a plain def 25. The earlier 5-strength breath against a 10 HP defender printed 0 under both orders and could not fail. Armor Piercing is live in the same setup without Fire Immunity: 67 against 64.',
-    a: { race: 'Barbarian', atk:0, rtbType:'fire', rtb:70, toHitRtbMod:70, hp:10, abilities: { armorPiercing: true } },
+    a: { toHitMod: 70, race: 'Barbarian', atk:0, rtbType:'fire', rtb:70, hp:10, abilities: { armorPiercing: true } },
     b: { race: 'Barbarian', atk:0, def:6, toBlkMod:70, hp:200, abilities: { fireImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 20.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -338,8 +326,8 @@ definePresets({
   },
   fireImmunityIllusionOverrides: {
     desc: 'Illusion overrides Fire Immunity: FI sets def to 50, then Illusion sets to 0 → full breath damage',
-    a: { race: 'Barbarian', atk:1, rtbType:'fire', rtb:5, toHitMod:70, toHitRtbMod:70, hp:10, abilities: { illusion: true } },
-    b: { race: 'Barbarian', atk:0, def:0, toBlkMod:70, hp:10, abilities: { fireImmunity: true } },
+    a: { race: 'Barbarian', atk:1, rtbType:'fire', rtb:5, toHitMod:70, hp:10, abilities: { illusion: true } },
+    b: { race: 'Barbarian', atk:0, def:0, hp:10, abilities: { fireImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.fireImmunity':
@@ -390,7 +378,7 @@ definePresets({
   },
   fearNotRanged: {
     desc: 'Cause Fear does not apply to ranged attacks: 5 missile 100% hit → 5 dmg',
-    a: { race: 'Barbarian', rtbType:'missile', rtb:5, toHitRtbMod:70, hp:10, abilities: { fear: true } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:5, hp:10, abilities: { fear: true } },
     b: { race: 'Barbarian', def:0, hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
@@ -423,10 +411,10 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.800, sdDmgToB: 1.122 },
   },
   illusionCounter: {
-    desc: 'Illusion on defender: B counter ignores A def 6. A 1atk all blocked; B 5atk 30% hit → E[counter] = 1.5',
+    desc: 'Illusion on defender: B counter ignores A def 6. A 1 atk (100% hit vs B def 0) → 1; B 5 atk 30% hit → E[counter] = 1.5',
     a: { race: 'Barbarian', atk:1, toHitMod:70, def:6, hp:10 },
-    b: { race: 'Barbarian', atk:5, def:1, toBlkMod:70, hp:10, abilities: { illusion: true } },
-    expected: { dmgToA: 1.500, sdDmgToA: 1.025, dmgToB: 0, sdDmgToB: 0.000 },
+    b: { race: 'Barbarian', atk:5, def:0, hp:10, abilities: { illusion: true } },
+    expected: { dmgToA: 1.500, sdDmgToA: 1.025, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   illusionImmunityNegates: {
     desc: 'Illusion Immunity: 5 atk 30% hit vs def 6 + Illusion Immunity → def stays 6, normal damage',
@@ -439,13 +427,13 @@ definePresets({
     },
   },
   trueSightNegatesIllusion: {
-    desc: 'True Sight grants Illusion Immunity: 5 atk 100% hit vs def 6 + True Sight 100% block → def stays 6, 0 dmg (would be 5 if True Sight didn\'t grant immunity)',
+    desc: 'True Sight grants Illusion Immunity: 5 atk 100% hit vs def 6 + True Sight → def stays 6 at 30% block → 3.201 (would be 5 if True Sight didn\'t grant immunity)',
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10, abilities: { illusion: true } },
-    b: { race: 'Barbarian', def:6, toBlkMod:70, hp:10, abilities: { trueSight: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    b: { race: 'Barbarian', def:6, hp:10, abilities: { trueSight: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.201, sdDmgToB: 1.120 },
     vacuity: {
       'a.ability.illusion':
-        'Keep, and the absence is the rule under test: True Sight grants Illusion Immunity, and the Illusion step of the effective-defense sequence (combat_effects.js) is gated on the target not carrying it, so the zeroing never runs and the defender keeps its own 6 behind a 100% To Block. What this card adds over illusionImmunityNegates is the grant rather than the gate; b.ability.trueSight is the live half.',
+        'Keep, and the absence is the rule under test: True Sight grants Illusion Immunity, and the Illusion step of the effective-defense sequence (combat_effects.js) is gated on the target not carrying it, so the zeroing never runs and the defender keeps its own 6. What this card adds over illusionImmunityNegates is the grant rather than the gate; b.ability.trueSight is the live half.',
     },
   },
   trueSightRangedToHitWarlord: {
@@ -530,11 +518,11 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.350, sdDmgToB: 0.477 },
   },
   illusionCityWalls: {
-    desc: 'Illusion + City Walls: def 3 base + 3 CW = 6, Illusion → only CW survives, def=3',
+    desc: 'Illusion + City Walls: def 3 base + 3 CW = 6, Illusion → only CW survives, def 3 at 30% block → 5 − 0.9 = 4.1',
     cityWalls: 'intact',
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10, abilities: { illusion: true } },
-    b: { race: 'Barbarian', def:3, toBlkMod:70, hp:10, cityPosition: 'wall' },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
+    b: { race: 'Barbarian', def:3, hp:10, cityPosition: 'wall' },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.100, sdDmgToB: 0.794 },
   },
   cityWallIntact131: {
     desc: 'MoM 1.31 city walls: the defender stands on a wall square of intact walls and the attacker shoots from outside, two squares off, so BU_ProcessAttack adds 3 defence draws (131:0x99F49): 5 draws against 6 missiles. A melee click from outside is made on the gate (cityWallGateMelee131)',
@@ -687,7 +675,7 @@ definePresets({
   illusionOverridesWeaponImmunity: {
     desc: 'Illusion overrides Weapon Immunity: WI sets def to 10, then Illusion sets to 0 → full damage',
     a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10, abilities: { illusion: true } },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { weaponImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.weaponImmunity':
@@ -928,21 +916,21 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   holyBonusDef: {
-    desc: 'Holy Bonus Defense: 2 atk 100% hit vs base def 1 + HB 2 → effective 3 def, 100% block → all blocked',
+    desc: 'Holy Bonus Defense: 2 atk 100% hit vs base def 1 + HB 2 → effective 3 def at 30% block → 2 − E[min(blocks, 2)] = 1.127',
     a: { race: 'Barbarian', atk:2, toHitMod:70, hp:10 },
-    b: { race: 'Barbarian', def:1, toBlkMod:70, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: false } } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    b: { race: 'Barbarian', def:1, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: false } } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.127, sdDmgToB: 0.737 },
   },
   holyBonusRes: {
-    desc: 'Holy Bonus Resistance: Poison 4 vs base res 5 + HB 2 → effective res 7, pFail 30%, E[dmg]=1.2',
+    desc: 'Holy Bonus Resistance: melee 1 (100% hit) vs def 0 + HB 2 at 30% block → 0.49; Poison 4 vs base res 5 + HB 2 → effective res 7, pFail 30% → 1.2; total 1.69',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
-    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: false } } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.200, sdDmgToB: 0.917 },
+    b: { race: 'Barbarian', def:0, res:5, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: false } } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.690, sdDmgToB: 1.044 },
   },
   holyBonusRangedMoM: {
     desc: 'Holy Bonus Ranged (MoM 1.31): HB does NOT boost ranged atk. rtb 1 + HB 2 → still 1 hit',
     version: V_MOM_131,
-    a: { race: 'Barbarian', rtbType:'missile', rtb:1, toHitRtbMod:70, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: false } } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:1, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: false } } },
     b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
@@ -1363,7 +1351,7 @@ definePresets({
   focusMagicFollowsLionheartCoM: {
     desc: 'Ordered Focus Magic (CoM 1): Lionheart is com1:0x8F660 and Focus Magic com1:0x8F7E6, so the +3 reads the still-Missile type and lands — missile 2 + 3 = 5 — and the later conversion retypes that 5 to magic_s, which Missile Immunity does not stop: 5.0. Reading the converted type at Lionheart\'s position would leave 2, raised to the branch minimum of 3; without Focus Magic the missile 5 is stopped outright for 0.',
     version: V_COM,
-    a: { race: 'Barbarian', rtbType:'missile', rtb:2, toHitRtbMod:70, hp:10,
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:2, hp:10,
       abilities: { lionheart: true, focusMagic: true } },
     b: { race: 'Barbarian', hp:10, abilities: { missileImmunity: true } },
     rangedCheck: true, rangedDist: 1,
@@ -1407,7 +1395,7 @@ definePresets({
   focusMagicDoomGazeCoM: {
     desc: 'Focus Magic (CoM 1): one three-way branch, and a doom-gaze template takes its first arm — the unit type\'s ranged type 104 satisfies `>= 30 and <> 100` (com1:0x8F825/0x8F829) — so the gaze goes 2 → 5 and **no ranged attack is created**. Ranged mode at 100% To Hit therefore falls back to melee and only the gaze lands, for 5.0. The paired focusMagicDoomGazeCoM2 runs the same unit on the engine whose gaze clause and ranged-creation branch are independent tests, so there the created strength-3 magic attack fires and the gaze does not, for 3.0. Removing Focus Magic leaves 2 here; retyping the slot as arm 3 would leaves the gaze at 2 and fires a created 3.',
     version: V_COM,
-    a: { race: 'Barbarian', rtbType:'gaze_multiple', rtb:2, toHitRtbMod:70, hp:10,
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'gaze_multiple', rtb:2, hp:10,
       abilities: { focusMagic: true } },
     b: { race: 'Barbarian', def:0, res:50, hp:10 },
     // "Ranged mode falls back to melee" is the page withdrawing the control, and the tick is what
@@ -1447,14 +1435,14 @@ definePresets({
   focusMagicStoningGazeCoM: {
     desc: 'Focus Magic (CoM 1): arm 1 admits a gaze template, so a stoning gaze of 2 becomes 5 exact damage. The gaze rides the DOS shared slot, which is the value the +3 lands on (com1:0x8F82D). Removing Focus Magic leaves 2, and so does treating the gaze as arm 3\'s fallback — retyping the slot to a magical ranged attack leaves the gaze itself at 2. Melee mode: gazes do not fire in the ranged sequence. Resistance 50 puts the petrify roll out of reach, so the gaze strength is all that is measured.',
     version: V_COM,
-    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:2, toHitRtbMod:70, hp:10, abilities: { focusMagic: true } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'gaze_stoning', rtb:2, hp:10, abilities: { focusMagic: true } },
     b: { race: 'Barbarian', def:0, res:50, hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   focusMagicBreathIgnoresLiveStrengthCoM: {
     desc: 'Focus Magic (CoM 1): arm 1 makes no strength test at all (com1:0x8F825 straight to the +3 at com1:0x8F82D), so a fire-breath template standing at strength 0 still takes it. Melee 1 at 100% plus the breath raised 0 → 3 deals 4.0; a fabricated `strength > 0` gate on the arm leaves the breath at 0 for 1.0, which is also what removing Focus Magic gives.',
     version: V_COM,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'fire', rtb:0, toHitRtbMod:70, hp:10,
+    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'fire', rtb:0, hp:10,
       abilities: { focusMagic: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
@@ -1462,7 +1450,7 @@ definePresets({
   focusMagicConvertsZeroThrownCoM: {
     desc: 'C10.b.D Focus Magic through the CoM 1 player cast: F326 admits this controller-zero target with an empty permanent/item/battle union, writes UE_FOCUS_MAGIC 0x0800 to the battle enchantment layer, and the bounded constructor-before-battlefield continuation reaches the existing consumer. A Thrown template is excluded from arm 1 by `base_rt <> RAT_THROWN` (com1:0x8F829) and from arm 2 by `> RAT_THROWN` (com1:0x8F839), so it falls to arm 3 whatever its strength — retyped to shot type 34 and floored at 3 (com1:0x8F840, com1:0x8F84C). Ranged mode at 100% To Hit → 3.0. Gating the conversion on positive Thrown strength leaves the unit with no ranged attack for 0.0, which is also what removing Focus Magic gives. Existing-carrier refusals and the Haste/Focus/Bless request ruling are structural checks because neither has a distinct published numeric result.',
     version: V_COM,
-    a: { race: 'Barbarian', rtbType:'thrown', rtb:0, toHitRtbMod:70, hp:10, abilities: { focusMagic: true } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'thrown', rtb:0, hp:10, abilities: { focusMagic: true } },
     b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
@@ -1470,7 +1458,7 @@ definePresets({
   focusMagicFloorsTypelessSlotCoM: {
     desc: 'Focus Magic (CoM 1): arm 3 floors rather than assigns — `if (bu->ranged < 3) bu->ranged = 3` (com1:0x8F845, com1:0x8F84C) — so a typeless slot already carrying 4 keeps 4 after the retype to shot type 34. Ranged mode at 100% To Hit → 4.0; assigning 3 instead cuts it to 3.0, and removing Focus Magic leaves the slot typeless with no ranged attack, for 0.0.',
     version: V_COM,
-    a: { race: 'Barbarian', rtbType:'none', rtb:4, toHitRtbMod:70, hp:10, abilities: { focusMagic: true } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'none', rtb:4, hp:10, abilities: { focusMagic: true } },
     b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
@@ -2082,7 +2070,7 @@ definePresets({
   regenerationDamageAtClickMoM131: {
     desc: 'Damage Taken is the damage at the click (CLAUDE.md, *Rulings*). Trolls regenerate, but the unit enters the combat undamaged, so each preparation pass’s heal (`Battle_Unit_Heal(si, 1, 0)`, combat.c 131:0x6CB4D) finds nothing to heal, and `BU_ApplyDamage` applies the card’s 13 after the passes: it is what the Troll Spearmen hold when the attack lands, one figure standing, with 3 of its 4 hit points. Melee 5 at 100% against Defense 2 deals 3 to 5, capped at those 3 → 3.0; the one figure counterattacks with 3 dice at 30% → 0.9. Stating the 13 before the combat instead would leave the passes healing it to 11 and 5 hit points standing, for 4.4. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, uniform dice).',
     version: V_MOM_131,
-    a: { race: 'Barbarian', atk:5, toHitMod:70, toHitRtbMod:70, hp:10 },
+    a: { race: 'Barbarian', atk:5, toHitMod:70, hp:10 },
     bUnitName: 'Troll Spearmen',
     b: { dmg: 13 },
     expected: { dmgToA: 0.900, sdDmgToA: 0.794, dmgToB: 3.000, sdDmgToB: 0.000, regDmgToB: 16.000, sdRegDmgToB: 0.000 },
@@ -2090,7 +2078,7 @@ definePresets({
   regenerationMaxHpMinusOneMoM131: {
     desc: 'Damage Taken is the damage at the click: the unit enters the combat undamaged and takes the card’s damage after the combat-start passes (CLAUDE.md, *Rulings*). The Hydra (9 figures of 10) regenerates, so each preparation pass’s `Battle_Unit_Heal(si, 1, 0)` (combat.c 131:0x6CB4D) runs, finds nothing to heal, and `BU_ApplyDamage` (131:0x87389) then applies the 89: one figure standing with 1 hit point. Melee 3 at 100% against Defense 4 is all blocked with probability 4·0.3³·0.7 + 0.3⁴ = 0.0837, and otherwise kills that figure for its 1 → 0.9163; the one figure counterattacks with 6 dice at 40% → 2.4. Stating the 89 before the combat, with the passes healing down to it, would need 91, which loads no figure. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, uniform dice).',
     version: V_MOM_131,
-    a: { race: 'Barbarian', atk:3, toHitMod:70, toHitRtbMod:70, hp:10 },
+    a: { race: 'Barbarian', atk:3, toHitMod:70, hp:10 },
     bUnitName: 'Hydra',
     b: { dmg: 89 },
     expected: { dmgToA: 2.400, sdDmgToA: 1.200, dmgToB: 0.916, sdDmgToB: 0.277, regDmgToB: 89.916, sdRegDmgToB: 0.277 },

@@ -20,21 +20,23 @@ const CROSS_SIDE_ENCHANTMENT_KEYS = ['eternalNight', 'eyeOfHeaven'];
 
 // The battlefield-wide fields every globals object states.
 const REQUIRED_GLOBAL_FIELDS = [
-  'version', 'nodeAura', 'wallOfFire', 'trueLight', 'darkness', 'chaosSurge',
+  'version', 'nodeAura', 'wallOfFire', 'trueLight', 'darkness', 'chaosSurge', 'chaosSurgeHeld',
   'rangedCheck', 'rangedDist', 'warpReality', 'chaosConjunction', 'hurricane', 'poxHost',
   'blazingEyes', 'cityWalls', 'wallOfDarkness', 'strategicDefender', 'realmWard', 'spellWard',
   'heavenlyLight',
 ];
 
-// The card's own scalar controls, read by both engine families.
+// The card's own scalar controls. `toBlkMod` is the modern record's To Block: a DOS unit type has
+// none, and the gating pass states it 0 on a DOS version (`applyVersionGating`).
 const REQUIRED_CARD_STATE_FIELDS = [
   'level', 'weapon', 'armor', 'figs', 'atk', 'rtb', 'def', 'res', 'hp', 'dmg',
   'toBlkMod', 'cityPosition',
 ];
 
 // The two To-Hit records, one per engine family. The card states its version's and only that one.
+// A DOS unit type has one To_Hit, which serves every attack (UC:2308).
 const MODERN_TO_HIT_FIELDS = ['hitChance', 'hitMelee', 'hitRanged', 'hitThrown', 'hitBreath'];
-const DOS_TO_HIT_FIELDS = ['toHitMod', 'toHitRtbMod'];
+const DOS_TO_HIT_FIELDS = ['toHitMod'];
 
 // The `uiKey` under which a def's control state is stored. One entry per control: an ability and
 // its enchantment twin are distinct controls with distinct saved state.
@@ -373,6 +375,9 @@ function applyVersionGating(state, version) {
   }
   const gated = { ...state, abilities };
   if (!versionHasArmorQuality(version)) gated.armor = 'normal';
+  // A DOS unit type has no To block (UC:2015, UC:2316 zero the record's `toblock`), so the
+  // modern record's control is hidden there and states 0.
+  if (isDOSVersion(version) && 'toBlkMod' in state) gated.toBlkMod = '0';
   return gated;
 }
 
@@ -839,9 +844,8 @@ function applyRosterUnit(state, unit, version) {
   }
 
   // `UNITS.INI` defines one `Hit=` per record and no per-channel key. That one value seeds the
-  // DOS melee threshold, the DOS shared secondary threshold and, in the modern engines, the
-  // record's one common `hitchance`; the four modern channel modifiers have no roster source and
-  // reset to 0.
+  // DOS unit type's To hit and, in the modern engines, the record's one common `hitchance`; the
+  // four modern channel modifiers have no roster source and reset to 0.
   const toHit = String(rosterOptionalNumber(unit, 'to_hit', unit.to_hit, 0) || 0);
 
   return {
@@ -866,7 +870,6 @@ function applyRosterUnit(state, unit, version) {
       lightningBreath: channel('lightningBreath'),
     },
     toHitMod: toHit,
-    toHitRtbMod: toHit,
     hitChance: toHit,
     hitMelee: '0',
     hitRanged: '0',
@@ -991,9 +994,30 @@ function hasConventionalRangedAttack(stats) {
 // did was fill the modern record's shared slot, and the modern reads that still consulted
 // it answered from a field `Caster.exe` does not have. With every fixture stating `modernAttacks`
 // the slot stays empty in a modern run, so such a read has nothing to find.
+//
+// `toHitRtbMod` and a DOS `toBlkMod` are fixture inputs no DOS card states any longer
+// (`presetUnstatableDosInputs` below), so they stay in the DOS list: a modern fixture naming them
+// still halts here.
 const DOS_ONLY_FIXTURE_FIELDS = ['toHitMod', 'toHitRtbMod', 'rtb', 'rtbType'];
 const MODERN_ONLY_FIXTURE_FIELDS = ['hitChance', 'hitMelee', 'hitRanged', 'hitThrown',
   'hitBreath', 'modernAttacks'];
+
+// The DOS card states one To hit, the unit type's To_Hit, and no To block. A fixture side that
+// states a `toHitRtbMod` or a `toBlkMod` states an input no DOS card has; its claim rests on that
+// input, so the fixture is kept with the input as written and made pending: the inputs are carried
+// on the card state as `unstatableInputs`, which the translation reports as unsupported
+// (`dosTranslateCard`, `dos_translate.js`). The page's card never carries them. The fixtures that
+// use this are the CP 1.60 and CoM 1 claims their ports restate (TASKS F454, F457).
+function presetUnstatableDosInputs(fixture) {
+  const has = field => Object.prototype.hasOwnProperty.call(fixture, field);
+  const inputs = [];
+  if (has('toHitRtbMod')) {
+    inputs.push(`To hit rng/thr/breath ${fixture.toHitRtbMod} beside To hit `
+      + `${has('toHitMod') ? fixture.toHitMod : UNIT_DEFAULTS.toHitMod}`);
+  }
+  if (has('toBlkMod')) inputs.push(`To block modifier ${fixture.toBlkMod}`);
+  return inputs;
+}
 
 function assertFixtureMatchesVersionRecord(name, prefix, side, version) {
   const modern = isModernVersion(version);
@@ -1197,7 +1221,6 @@ function presetDefaultCardState(prefix, version) {
       ranged: '0', rangedType: 'none', thrown: '0', fireBreath: '0', lightningBreath: '0',
     },
     toHitMod: String(s.toHitMod),
-    toHitRtbMod: String(s.toHitRtbMod),
     hitChance: String(s.hitChance),
     hitMelee: String(s.hitMelee),
     hitRanged: String(s.hitRanged),
@@ -1231,8 +1254,10 @@ function presetCustomCardState(state, name, prefix, fixture, version) {
   } : { ...state.modernAttacks };
   // `clearAbilities` then `applyAbilities`, which is one pass over every def.
   const abilities = presetAbilityValues(state.abilities, s.abilities, source);
+  const unstatable = isDOSVersion(version) ? presetUnstatableDosInputs(fixture) : [];
   return {
     ...state,
+    ...(unstatable.length ? { unstatableInputs: unstatable } : {}),
     abilities,
     // The DOS block is stated separately below; ability values cannot seed its byte.
     modernSpecial: { ...(state.modernSpecial || {}), ...cardStateModernSpecialMirror(abilities) },
@@ -1249,7 +1274,6 @@ function presetCustomCardState(state, name, prefix, fixture, version) {
     def: String(s.def),
     res: String(s.res),
     toHitMod: String(s.toHitMod),
-    toHitRtbMod: String(s.toHitRtbMod),
     hitChance: String(s.hitChance),
     hitMelee: String(s.hitMelee),
     hitRanged: String(s.hitRanged),
@@ -1296,6 +1320,7 @@ function presetGlobals(preset, version, states) {
     trueLight: !!preset.trueLight || legacyLightDark === 'trueLight',
     darkness: !!preset.darkness || legacyLightDark === 'darkness',
     chaosSurge: String(preset.chaosSurge || 0),
+    chaosSurgeHeld: !!preset.chaosSurgeHeld,
     rangedCheck: !!preset.rangedCheck,
     rangedDist: String(preset.rangedDist || 1),
     warpReality: !!preset.warpReality,
@@ -1391,8 +1416,10 @@ function presetToCardState(name, preset, options = {}) {
   const states = {};
   for (const prefix of ['a', 'b']) {
     const start = (base && base[prefix]) || presetDefaultCardState(prefix, version);
+    // A previous fixture's unstatable inputs (`presetUnstatableDosInputs`) are that fixture's.
+    const { unstatableInputs: _previousFixtures, ...startFields } = start;
     states[prefix] = {
-      ...start,
+      ...startFields,
       prefix,
       abilities: presetAbilityValues(start.abilities, {}, `Preset '${name}' side ${prefix}`),
     };

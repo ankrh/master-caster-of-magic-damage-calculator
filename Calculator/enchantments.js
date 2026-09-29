@@ -3,8 +3,8 @@
 
 const ENCHANTMENT_DEFS = [
   // All versions: Received bonuses on top, then Chaos Channels.
-  { key: 'combatSummoned', label: 'Combat Summoned', type: 'bool', alwaysVisible: true, group: 'Enchantments', subgroup: '_All versions bools',
-    tooltip: 'Encounter condition: the unit was summoned during combat.\nCoM1/CoM2/Warlord: the live unit is Fantastic.\nCoM1: Paladins become Life; Centaurs and Catapult become Nature.\nCoM2: Paladins become Life (Call to Arms).' },
+  { key: 'combatSummoned', label: 'Combat Summoned', type: 'bool', alwaysVisible: true, group: 'Enchantments', subgroup: '_All versions bools', exceptVersions: ['mom_1.31'],
+    tooltip: 'Versions: MoM 1.60, CoM 1 & 2, Warlord\nEncounter condition: the unit was summoned during combat.\nCoM1/CoM2/Warlord: the live unit is Fantastic.\nCoM1: Paladins become Life; Centaurs and Catapult become Nature.\nCoM2: Paladins become Life (Call to Arms).' },
   { key: 'resistanceToAll', label: 'Received res. to all', type: 'num', match: 'ResistancetoAll', group: 'Enchantments', subgroup: 'All versions', tooltip: '+X resistance.' },
   { key: 'holyBonus', label: 'Received holy bonus', type: 'num', match: 'HolyBonus', group: 'Enchantments', subgroup: 'All versions', tooltip: '+X melee attack, defense, and resistance.\nCoM 1 & 2 & Warlord: Also +X ranged, thrown, and breath attack.' },
   ...realmLinear([
@@ -49,6 +49,7 @@ const ENCHANTMENT_DEFS = [
   ]),
   // Enchantments — MoM only (removed in CoM) — visual order: life → death → chaos → nature
   ...realmLinear([
+    { key: 'heroism', label: 'Heroism', type: 'bool', match: 'Heroism', group: 'Enchantments', subgroup: 'MoM only', exceptVersions: ['mom_cp_'], realm: 'life', tooltip: "Versions: MoM 1.31\nThe unit fights at no less than Elite (level 3): a lower level takes\nthe Elite level bonuses and hit points.\nNot calculated yet: the cast's level call (Calc_Unit_Level, 0x9761F)\nis not ported, so a marked Heroism shows no result." },
     { key: 'righteousness', label: 'Righteousness', type: 'bool', match: 'Righteousness', group: 'Enchantments', subgroup: 'MoM only', realm: 'life', tooltip: 'Versions: MoM 1.31 & 1.60\nImmune to Chaos magical ranged, Fire Breath, Lightning Breath,\nImmolation, and Wall of Fire.\nImmune to Cause Fear, Life Steal, Death Gaze, and Death Touch.' },
     { key: 'berserk', label: 'Berserk (MoM)', type: 'bool', match: 'Berserk', group: 'Enchantments', subgroup: 'MoM only', realm: 'death', tooltip: 'Versions: MoM 1.31 & 1.60\nDoubles melee attack, after every other unit enchantment but\nbefore the combat enchantments (Prayer, Darkness, Metal Fires).\nDrives defense below zero, so no later bonus can raise it;\ndisplayed as 0.' },
     { key: 'blackChannels', label: 'Black Channels', type: 'bool', match: 'BlackChannels', group: 'Enchantments', subgroup: 'MoM only', realm: 'death', tooltip: 'Versions: MoM 1.31 & 1.60\n+2 melee, +1 ranged/thrown/breath/gaze, +1 defense,\n+1 resistance, +1 HP per figure.\nUnit becomes a fantastic Death creature.\nGrants Cold, Illusion, Poison, and Death Immunity.\nThe cast also marks the unit Undead, which Dispel Evil\nreads for a further -5 on the resistance roll.' },

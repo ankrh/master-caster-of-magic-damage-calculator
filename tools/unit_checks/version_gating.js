@@ -44,7 +44,7 @@ const MATRIX_GATE_SITE_COUNT = 3;
 
 // The globals whose availability is version-dependent. Named rather than derived so a global
 // silently losing its restriction is visible here.
-const GATED_GLOBAL_FIELDS = ['trueLight', 'hurricane', 'poxHost', 'heavenlyLight'];
+const GATED_GLOBAL_FIELDS = ['trueLight', 'hurricane', 'poxHost', 'heavenlyLight', 'chaosSurgeHeld'];
 
 // An active value for each control type, so a gated def has something to be cleared *from*.
 function activeValueFor(def) {
@@ -75,7 +75,7 @@ function stateWithEveryControlActive(ctx, prefix) {
     modernAttacks: {
       ranged: 0, rangedType: 'none', thrown: 0, fireBreath: 0, lightningBreath: 0,
     },
-    toHitMod: 0, toHitRtbMod: 0,
+    toHitMod: 0,
     hitChance: 30, hitMelee: 0, hitRanged: 0, hitThrown: 0, hitBreath: 0,
     identity: {
       templateId: null, heroTypeId: null,
@@ -88,8 +88,8 @@ function stateWithEveryControlActive(ctx, prefix) {
 function globalsWithEveryEnchantmentOn(version) {
   return {
     version,
-    nodeAura: 'none', wallOfFire: true, trueLight: true, darkness: true, chaosSurge: 0,
-    rangedCheck: false, rangedDist: 1, warpReality: true, chaosConjunction: true,
+    nodeAura: 'none', wallOfFire: true, trueLight: true, darkness: true, chaosSurge: '2',
+    chaosSurgeHeld: true, rangedCheck: false, rangedDist: 1, warpReality: true, chaosConjunction: true,
     hurricane: true, poxHost: true, blazingEyes: '2', cityWalls: 'intact', wallOfDarkness: true,
     strategicDefender: 'a', realmWard: 'chaos', spellWard: 'chaos', heavenlyLight: true,
     perSide: {
@@ -111,6 +111,7 @@ function runVersionGateDivergenceChecks(ctx) {
   const abilityVersionGated = read('abilityVersionGated');
   const globalEnchantmentAllowedForVersion = read('globalEnchantmentAllowedForVersion');
   const versionHasArmorQuality = read('versionHasArmorQuality');
+  const isDOSVersion = read('isDOSVersion');
   const applyVersionGating = read('applyVersionGating');
   const applyGlobalVersionGating = read('applyGlobalVersionGating');
   const uiKeyOf = read('cardStateAbilityUiKey');
@@ -207,6 +208,9 @@ function runVersionGateDivergenceChecks(ctx) {
     // The armor reset the card performs in `updateLoadoutLocks`, on the state.
     assertEqual(gated.armor, versionHasArmorQuality(version) ? 'orihalcon' : 'normal',
       `applyVersionGating resets armor exactly where the version has no armor quality (${version})`);
+    // The modern record's To Block: a DOS unit type has none (F410).
+    assertEqual(gated.toBlkMod, isDOSVersion(version) ? '0' : 70,
+      `applyVersionGating states To block 0 exactly on the DOS versions (${version})`);
   }
 
   // --- 2b. Sparse states, and inactive numeric values ---
@@ -300,7 +304,9 @@ function runVersionGateDivergenceChecks(ctx) {
       assertEqual(gated[field], globalEnchantmentAllowedForVersion(field, version),
         `a global enchantment survives exactly where the version has it (${version}|${field})`);
     }
-    // A count global is cleared to its stated none, not to `false` (F339).
+    // A count global is cleared to its stated none, not to `false` (F339, F410).
+    assertEqual(gated.chaosSurge, globalEnchantmentAllowedForVersion('chaosSurge', version)
+      ? '2' : '0', `the Chaos Surge holder count survives exactly where the version has it (${version})`);
     assertEqual(gated.blazingEyes, globalEnchantmentAllowedForVersion('blazingEyes', version)
       ? '2' : '0', `the Blazing Eyes holder count survives exactly where the version has it (${version})`);
     for (const ward of ['realmWard', 'spellWard']) {

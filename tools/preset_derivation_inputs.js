@@ -208,7 +208,7 @@ function syntheticFixtures(context) {
           const small = seed => 1 + ((variant * 5 + seed * 3 + index * 7) % 5);
           const record = modern ? {
             hitChance: 20 + num(1), hitMelee: num(2), hitRanged: num(3),
-            hitThrown: num(4), hitBreath: num(5),
+            hitThrown: num(4), hitBreath: num(5), toBlkMod: num(17),
             modernAttacks: {
               // A conventional ranged attack, so a stated ranged mode survives the withdrawal
               // and the ranged-mode tick is compared as true rather than as the false it
@@ -219,13 +219,13 @@ function syntheticFixtures(context) {
               lightningBreath: { strength: small(9) },
             },
           } : {
-            toHitMod: num(10), toHitRtbMod: num(11),
+            toHitMod: num(10),
             rtb: small(12),
             rtbType: other(vocabularies.rtbType.filter(t => t !== 'none'), v),
           };
           return Object.assign({
             figs: 1 + ((variant + index) % 2), atk: small(13), def: num(14), res: num(15),
-            hp: 4 + ((variant * 3 + index) % 5), dmg: (variant + index) % 3, toBlkMod: num(17),
+            hp: 4 + ((variant * 3 + index) % 5), dmg: (variant + index) % 3,
             weapon: other(vocabularies.weapon, v),
             armor: other(vocabularies.armor, v),
             cityPosition: other(vocabularies.cityPosition, v),
@@ -249,6 +249,7 @@ function syntheticFixtures(context) {
           trueLight: variant % 2 === 0,
           darkness: variant % 3 === 1,
           chaosSurge: 1 + (variant % 4),
+          chaosSurgeHeld: variant % 2 === 0,
           warpReality: true,
           chaosConjunction: true,
           hurricane: true,
@@ -276,7 +277,7 @@ function syntheticFixtures(context) {
         fixtures['__gate_rosterb_' + label + '_' + version] = {
           version,
           bUnitName: unit.name,
-          a: { figs: 3, atk: 5, def: 2, res: 4, hp: 6, dmg: 0, toBlkMod: 0 },
+          a: { figs: 3, atk: 5, def: 2, res: 4, hp: 6, dmg: 0 },
           b: {},
         };
       }

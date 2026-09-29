@@ -247,7 +247,7 @@ function portCard131(ctx, prefix, fields = {}) {
 function portGlobals131(overrides = {}) {
   return {
     version: 'mom_1.31', nodeAura: 'none', wallOfFire: false, trueLight: false, darkness: false,
-    chaosSurge: '0', rangedCheck: false, rangedDist: '1', warpReality: false,
+    chaosSurge: '0', chaosSurgeHeld: false, rangedCheck: false, rangedDist: '1', warpReality: false,
     chaosConjunction: false, hurricane: false, poxHost: false, blazingEyes: '0',
     cityWalls: 'none', wallOfDarkness: false, strategicDefender: 'b', realmWard: 'none',
     spellWard: 'none', heavenlyLight: false,

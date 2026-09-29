@@ -84,15 +84,15 @@ function abilityVersionGated(abil, version) {
 // rule below answers `true` for in every version are deliberately not here: this names the
 // controls a version can take away, not every global there is.
 const GLOBAL_ENCHANTMENT_CONTROL_IDS = ['trueLight', 'chaosConjunction', 'hurricane', 'poxHost',
-  'blazingEyes', 'realmWard', 'spellWard', 'heavenlyLight'];
+  'blazingEyes', 'realmWard', 'spellWard', 'heavenlyLight', 'chaosSurge', 'chaosSurgeHeld'];
 
 // The globals among those whose value is a count or a select rather than a tick, with the value
 // that states "none". `applyGlobalVersionGating` (`card_state.js`) clears a withheld one to this,
 // and the page's visibility pass writes it back to the control. `blazingEyes` is the number of
-// wizards holding the Blazing Eyes global (Chaos Embrace in Warlord), F339; the wards are the
-// defending city's.
+// wizards holding the Blazing Eyes global (Chaos Embrace in Warlord), F339, and `chaosSurge` the
+// number holding Chaos Surge; the wards are the defending city's.
 const GLOBAL_VALUE_CONTROL_OFF_VALUES = Object.freeze({ blazingEyes: '0', realmWard: 'none',
-  spellWard: 'none' });
+  spellWard: 'none', chaosSurge: '0' });
 
 function globalEnchantmentAllowedForVersion(elementId, version) {
   const isMoM = isMoMVersion(version);
@@ -107,7 +107,10 @@ function globalEnchantmentAllowedForVersion(elementId, version) {
     case 'spellWard': return isModernVersion(version);
     case 'heavenlyLight': return isCoM1Version(version) || isModernVersion(version);
     case 'darkness':        return true;
-    case 'chaosSurge':      return true;
+    // MoM 1.31 reads player 0's Chaos Surge alone (131:0x8F11C), so it states whether player 0
+    // holds it; the other versions count the wizards holding it.
+    case 'chaosSurge':      return !isMoM131Version(version);
+    case 'chaosSurgeHeld':  return isMoM131Version(version);
     case 'wallOfFire':      return true;
     case 'warpReality':     return true;
     case 'rangedCheck':     return true;

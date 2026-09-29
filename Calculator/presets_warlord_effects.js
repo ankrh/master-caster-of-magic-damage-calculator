@@ -21,9 +21,9 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   berserkNegativeDefenseAbsorbsHighPrayer: {
-    desc: 'Berserk stores defense -20 (0xEC, 131:0x8F879, 160:0x8F876), not 0, and the floor is the clamp at the end of the recalculation. Berserk is a combat cast in 1.31 (SPELLDAT eligibility -2), so its block runs in `BU_Apply_Battlefield_Effects`\' second `BU_Apply_Specials` call (131:0x90A1D), after High Prayer\'s +2 (131:0x902CF), and overwrites it: missile 4 at 100% hit vs def 5 → +2 → -20 → 0, 100% block over 0 dice → 4−0 = 4.0. The attack is missile because 1.31 alone gives High Prayer a −10% To Hit against enemy *melee*.',
-    a: { race: 'Barbarian', rtbType:'missile', rtb:4, toHitRtbMod:70, hp:10 },
-    b: { race: 'Barbarian', def:5, toBlkMod:70, hp:20, abilities: { berserk: true, highPrayer: true } },
+    desc: 'Berserk stores defense -20 (0xEC, 131:0x8F879, 160:0x8F876), not 0, and the floor is the clamp at the end of the recalculation. Berserk is a combat cast in 1.31 (SPELLDAT eligibility -2), so its block runs in `BU_Apply_Battlefield_Effects`\' second `BU_Apply_Specials` call (131:0x90A1D), after High Prayer\'s +2 (131:0x902CF), and overwrites it: missile 4 at 100% hit vs def 5 → +2 → -20 → 0, no defence dice → 4.0. The attack is missile because 1.31 alone gives High Prayer a −10% To Hit against enemy *melee*.',
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:4, hp:10 },
+    b: { race: 'Barbarian', def:5, hp:20, abilities: { berserk: true, highPrayer: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -347,7 +347,7 @@ definePresets({
   bloodLustThrownCoM1MeleeOnly: {
     desc: 'CoM 1 Blood Lust remains melee-only: melee 1 doubles to 2 while Thrown 3 stays 3, for 5 total damage',
     version: V_COM,
-    a: { race: 'Barbarian', atk:1, rtbType:'thrown', rtb:3, toHitMod:70, toHitRtbMod:70, hp:10, unitType:'normal', abilities: { bloodLust: true } },
+    a: { race: 'Barbarian', atk:1, rtbType:'thrown', rtb:3, toHitMod:70, hp:10, unitType:'normal', abilities: { bloodLust: true } },
     b: { race: 'Barbarian', def:0, hp:20, unitType:'normal' },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
@@ -1578,7 +1578,7 @@ definePresets({
   },
   blackChannelsRangedBonus: {
     desc: 'Black Channels +1 ranged: base 2 rtb + BC = 3, 100% hit vs 0 def → E[dmg]=3.0',
-    a: { race: 'Barbarian', rtbType:'missile', rtb:2, toHitRtbMod:70, hp:10, abilities: { blackChannels: true } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:2, hp:10, abilities: { blackChannels: true } },
     b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
@@ -1590,10 +1590,10 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.700, sdDmgToB: 0.458 },
   },
   blackChannelsResBonus: {
-    desc: 'Black Channels +1 res: Stoning -1 vs res 5+1=6; effectiveRes=5, pFail=0.5; hp=10+1=11 → E[dmg]=0.5×11=5.5; melee blocked',
+    desc: 'Black Channels +1 res: melee 1 (100% hit) vs def 0+1 (30% block) + Stoning -1 vs res 5+1=6 (effective 5, pFail 0.5) on hp 10+1=11 → 0.5 × 11 + 0.5 × 0.7 = 5.85',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
-    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { blackChannels: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.500, sdDmgToB: 5.500, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 5.500, sdIrrDmgToB: 5.500 },
+    b: { race: 'Barbarian', def:0, res:5, hp:10, abilities: { blackChannels: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.850, sdDmgToB: 5.160, regDmgToB: 0.700, sdRegDmgToB: 0.458, irrDmgToB: 5.500, sdIrrDmgToB: 5.500 },
   },
   blackChannelsHpBonus: {
     desc: 'Black Channels +1 HP: 1-fig unit hp=1+1=2; 3 atk 100% hit 0 def → damage capped at remHP=2',
@@ -1602,13 +1602,13 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   blackChannelsPoisonImmune: {
-    desc: 'Black Channels grants Poison Immunity: poison 4 and melee both blocked → 0 damage',
+    desc: 'Black Channels grants Poison Immunity: poison 4 does nothing; melee 1 (100% hit) vs def 0+1 at 30% block → 0.7',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
-    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { blackChannels: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    b: { race: 'Barbarian', def:0, res:5, hp:10, abilities: { blackChannels: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.700, sdDmgToB: 0.458 },
     vacuity: {
       'a.dosSpecial.poison':
-        'Keep, and the absence is the rule under test. Black Channels grants the MoM defender Poison Immunity (131:0x8F4BE, the `UE_BLACK_CHANNELS` block of `Reference docs/DOS reconstructed/unitcalc.c`), and `poisonFailProb` returns 0 on that flag before the resistance is read at all (combat_special_attacks.js), so the Poison Touch 4 the fixture arms makes no roll for the ablation to remove; the melee 1 is separately stopped by the defender\'s armor at a full 100% To Block. b.ability.blackChannels is the live half, which the sweep measures.',
+        'Keep, and the absence is the rule under test. Black Channels grants the MoM defender Poison Immunity (131:0x8F4BE, the `UE_BLACK_CHANNELS` block of `Reference docs/DOS reconstructed/unitcalc.c`), and `poisonFailProb` returns 0 on that flag before the resistance is read at all (combat_special_attacks.js), so the Poison Touch 4 the fixture arms makes no roll for the ablation to remove; the melee 1 meets the defender\'s Defense 1 at 30% To Block. b.ability.blackChannels is the live half, which the sweep measures.',
     },
   },
   blackChannelsDeathImmune: {
@@ -1618,14 +1618,14 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.700, sdDmgToB: 0.458 },
   },
   blackChannelsFantasticDeath: {
-    desc: 'Black Channels → fantastic_death: triggers opponent Bless (+3 def at 100% block vs death) → 0 damage',
+    desc: 'Black Channels → fantastic_death: triggers opponent Bless (+3 def vs death) → melee 1+2 = 3 (100% hit) vs def 3 at 30% block → 2.1',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { blackChannels: true } },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { bless: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { bless: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.100, sdDmgToB: 0.794 },
   },
   blackChannelsThrownBonus: {
     desc: 'Black Channels +1 thrown: atk 1+2=3, thrown 1+1=2, 100% hit vs 0 def → E[dmg]=5.0 (thrown+melee)',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:1, toHitRtbMod:70, hp:10, abilities: { blackChannels: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:1, hp:10, abilities: { blackChannels: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },

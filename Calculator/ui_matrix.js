@@ -139,6 +139,7 @@ function matrixGlobalsForSide(prefix, matrixMode, version) {
     // what `collectGlobals` and `presetGlobals` therefore state, so a matrix globals object and a
     // card one agree field for field.
     chaosSurge: String(matrixGlobalValue('chaosSurge')),
+    chaosSurgeHeld: !!matrixGlobalValue('chaosSurgeHeld'),
     rangedCheck: rangedMatrixAttacker,
     rangedDist: String(rangedMatrixAttacker ? matrixGlobalValue('rangedDist') : 1),
     warpReality: !!matrixGlobalValue('warpReality'),
@@ -612,6 +613,7 @@ function applyMatrixCellToMain(attackerIndex, defenderIndex) {
   document.getElementById('hurricane').checked   = !!matrixGlobalValue('hurricane');
   document.getElementById('poxHost').checked     = !!matrixGlobalValue('poxHost');
   document.getElementById('chaosSurge').value    = matrixGlobalValue('chaosSurge') || 0;
+  document.getElementById('chaosSurgeHeld').checked = !!matrixGlobalValue('chaosSurgeHeld');
   document.getElementById('blazingEyes').value   = matrixGlobalValue('blazingEyes') || 0;
   refreshAbilityFieldVisibility();
   updateTypeVisibility();

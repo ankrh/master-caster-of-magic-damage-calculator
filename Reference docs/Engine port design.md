@@ -268,9 +268,8 @@ unit filters iterate `_UNITS[].type`.
 | Fantastic, Base race / realm, Figures, Melee, Defense, Resistance, Hit Points | `unit_types` Abilities `UA_FANTASTIC`, race, Figures, Melee, Defense, Resist, Hits |
 | Rng/Thr/Breath/Gaze type and value | `unit_types` ranged_type and Ranged: one shared slot, as in the engine |
 | DOS special (magnitude and flags) | `Spec_Att_Attrib` plus attack_attributes/Attribs_2 bits (CB:4958-4984, CB:3775-3790). Poison moves the byte to `Poison_Strength` (UC:2140-2147). The card is already engine-shaped here (`card_state.js`:751-770) |
-| To hit melee | `unit_types` To_Hit (UC:2308) |
-| To hit rng/thr/breath | **none**: `ranged_tohit` is zeroed at load and in the constructor (UC:2011, UC:2313) |
-| To block | **none**: `toblock` is zeroed (UC:2015, UC:2316). In 1.31 only Lucky (UC:2424) and Prayer (UC:3425-3467) raise it |
+| To hit (C1) | `unit_types` To_Hit (UC:2308). `ranged_tohit` is zeroed at load and in the constructor (UC:2011, UC:2313); the card shows the melee and the shared chance the record holds at the click |
+| To block (C2) | no control: `toblock` is zeroed (UC:2015, UC:2316), and in 1.31 only Lucky (UC:2424) and Prayer (UC:3425-3467) raise it; the card shows the chance the record holds at the click |
 | City position | the unit's current square (`cgx`, `cgy`): outside the 4×4 at 5..8 × 10..13, one of its twelve outer squares, or one of its inner four. The pairs of squares of those kinds at the click's distance are taken in row order (`dosCitySquarePairs`), and the units stand on the first pair on which the click handler reaches its `BU_AttackTarget` call, or on the first pair when none does (`dosRunClick`); the click is refused where no pair exists. The engine's placement is not ported. `BU_ProcessAttack` adds +3 defence draws when the defender stands on an outer square whose `walls[]` word is 1 and `walled` is 1, +1 on the inner four or another word, and nothing unless the defender is inside and the attacker outside ([F413](DOS%20reconstructed/F413.city-wall-tests.evidence.md), CB:5029-5047) |
 | Level | `_UNITS[].Level` 0..5 (UC:2772, ladder UC:2963) |
 | Weapon Type | `_UNITS[].mutations & 0x03` (UC:2467) |
@@ -304,8 +303,9 @@ unit filters iterate `_UNITS[].type`.
 | eternalNight | `Globals[OE_ETERNAL_NIGHT]`, which sets the Darkness slots of both sides (CB:3692-3712) |
 | ccDefense, ccFlight, ccFireBreath | `_UNITS[].mutations` 0x04/0x08/0x10 (UC:123-125), admitted by `Apply_Chaos_Channels`' rejection tests |
 | Received holy bonus, Received res. to all | a contributor to the side maxima that `Calc_Battlefield_Bonuses` computes (CB:3775-3790) and `BU_Apply_Battlefield_Effects` reads (UC:3381-3403) |
+| heroism (C4) | `UE_HEROISM` (UC:54), an overland cast: the writer's `Calc_Unit_Level` call (0x9761F, 131:0xB3725) is not ported, so the control is unsupported |
 | animated, raiseDead | not located |
-| combatSummoned | **none**: in 1.31, "summoned" is a unit-type predicate (CB:4188-4205) |
+| combatSummoned (C3) | not offered: in 1.31, "summoned" is a unit-type predicate (CB:4188-4205) |
 
 **Globals frame**
 
@@ -315,28 +315,22 @@ unit filters iterate `_UNITS[].type`.
 | City walls | the city record's walls byte `+0x42` (1 for Damaged or Intact, −1 for None), which the builder turns into `walled` and `walls[]` (F413, *Writers*); Damaged states every outer word 2, Wall Crusher's damage |
 | Wall of Fire, Wall of Darkness | the city record's enchantment bytes 0x00 and 0x17, which the builder turns into `battlefield->wall_of_fire` and `wall_of_darkness` (F426); `Check_Wall_Of_Fire_Attack` (CB:3066) and `Check_Attack_Ranged` (CB:4090) read them with the units' squares |
 | Strategic defender | `_combat_attacker_player` and `_combat_defender_player`: the players of the other card's side and of this one. A city belongs to it. A city is stated on the combat square (a `_CITIES` record, `g_9284` 1 and `g_9286` its index; [F398](DOS%20reconstructed/F398.records.evidence.md), *City record*) whenever a card stands inside, the walls are not None, or a city enchantment is set |
-| Chaos Surge enchantments (count) | 1.31: player 0's byte only (UC:2519-2539) |
+| Player 0 holds Chaos Surge (C5) | player 0's `Globals[OE_CHAOS_SURGE]`, which 1.31 reads for the units of both sides (UC:2519-2539); player 0 is card A's side (CLAUDE.md, *Rulings*) |
 | Node aura | `_combat_node_type` 0/1/2 (UC:3336-3346) |
 | Ranged attack; Ranged attack distance | the click's distance, 1 for a melee click; the exchange is the engine's: at distance 1 `Battle_Unit_Attack` chooses the ranged or the melee exchange whatever the card states (CB:10062-10131, [F442](DOS%20reconstructed/F442.click-handler.evidence.md)); `Range_To_Battle_Unit` from positions (CB:2763) |
 
 **Findings**
 
 - **No engine counterpart:**
-  - To hit rng/thr/breath
-  - To block
-  - combatSummoned
   - lightningResist (not located)
 - **Engine inputs no control states:**
-  - Heroism (`UE_HEROISM`: level floor UC:2778-2785, hits UC:1529)
-  - which side is player 0: admission (CB:1764-1772, CB:1851-1852) and 1.31 Chaos Surge (UC:2523). See D4
+  - which side is player 0: admission (CB:1764-1772, CB:1851-1852). See D4
   - Cloud of Shadow and Heavenly Light: city enchantment bytes the translation states 0 (CB:3673-3682, `0x9E8C0`)
   - Mass Invisibility (UC:3703-3708)
   - `Combat_Effects & 0x0400`, meaning unknown (UC:3733-3739)
   - item and hero state
 - **Value sets differ:**
-  - the two DOS To hit controls feed one To_Hit
   - Caster is a boolean where the engine has two bits (only mana_max reads them in 1.31, UC:2387-2390)
-  - Chaos Surge is a count where 1.31 reads one boolean, player 0's
   - Warp's three bits and Chaos Channels' three mutations each come from one random spell; the controls state the outcome
   - Received holy bonus is one number where the engine takes a side maximum
 - **Grouping departs from where the engine keeps the fact:**
@@ -346,15 +340,15 @@ unit filters iterate `_UNITS[].type`.
   - a persistent mutation among the template abilities: undead
   - side maxima on the card: the two Received controls
 
-**Proposed control changes.** Each is a TASKS row for the user.
+**Control changes.** Made on the page, with the saved-state rule each states (`migrateRetiredDosChanceControls`, `ui_state.js`). A fixture side that still states a DOS `toBlkMod` or a `toHitRtbMod` is pending (`presetUnstatableDosInputs`, `card_state.js`).
 
-| Change | Category | Saved-state consequence |
-|---|---|---|
-| DOS: one "To hit" control replaces To hit melee and To hit rng/thr/breath (template To_Hit) | faithfulness | Equal values migrate. Unequal values halt, naming both |
-| DOS: the base To block control goes | faithfulness | 0 is dropped. Any other value halts |
-| 1.31: combatSummoned is not offered | other | The existing version-gating pass clears it |
-| 1.31: a Heroism control | faithfulness | New id. An older state reads it as off |
-| 1.31: Chaos Surge is stated as "player 0 holds Chaos Surge" | faithfulness | A count above 0 migrates to true |
+| # | Change | Category | Saved-state consequence |
+|---|---|---|---|
+| C1 | DOS: one "To hit" control replaces To hit melee and To hit rng/thr/breath (template To_Hit) | faithfulness | Equal values migrate. Unequal values halt, naming both |
+| C2 | DOS: the base To block control goes; the modern record's is hidden and stated 0 | faithfulness | 0 is dropped. Any other value halts |
+| C3 | 1.31: combatSummoned is not offered | other | The version-gating pass clears it |
+| C4 | 1.31: a Heroism control, unsupported until `Calc_Unit_Level` (0x9761F) is ported | faithfulness | New id. An older state reads it as off |
+| C5 | 1.31: Chaos Surge is stated as "player 0 holds Chaos Surge" (`chaosSurgeHeld`); the count is not offered | faithfulness | A count above 0 migrates to true; the matrix adds the row |
 
 ## 8. Contract changes
 

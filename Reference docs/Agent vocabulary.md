@@ -157,7 +157,7 @@ the old derivation and is deleted at the cutover. A **standing** row is unaffect
 ### gap, decision
 
 **G1**–**G7** are the design's source gaps, each a Method B row. **D1**–**D5** are its open
-decisions. **C1**–**C5** are its proposed control changes (F410).
+decisions. **C1**–**C5** are its control changes (§7, *Control changes*).
 
 ### ruling, deviation, interim
 

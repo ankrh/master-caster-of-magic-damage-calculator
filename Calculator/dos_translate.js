@@ -136,9 +136,8 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       chaosConjunction: [false, 'no 1.31 engine field'],
       hurricane: [false, 'no 1.31 engine field'],
       poxHost: [false, 'no 1.31 engine field'],
-      // 1.31 reads player 0's Chaos Surge byte alone (UC:2519-2539); a count of wizards does not
-      // say whether player 0 is one of them.
-      chaosSurge: [0, "a count of wizards, where 1.31 reads player 0's byte (TASKS F410)"],
+      // 1.31 reads player 0's Chaos Surge byte alone (UC:2519-2539): `chaosSurgeHeld` states it.
+      chaosSurge: [0, 'not a 1.31 control'],
       blazingEyes: [0, 'no 1.31 engine field'],
       realmWard: ['none', 'not a 1.31 city enchantment'],
       spellWard: ['none', 'not a 1.31 city enchantment'],
@@ -203,7 +202,9 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       // `combat.c`:105-106: attack_attributes 0x2000 carries two names.
       supernatural: 'attack_attributes 0x2000 carries two names (ATT_SUPERNATURAL, '
         + 'ATT_DAMAGE_LIMIT) and its 1.31 reading is not settled',
-      combatSummoned: 'no 1.31 engine field (TASKS F410)',
+      // The overland writer calls `Calc_Unit_Level` for Heroism (`overland_writer_splice`,
+      // `dos_overland.js`), which is not reconstructed.
+      heroism: "Heroism's level call 0x9761F (131:0xB3725) is not ported",
       enchantment_holyBonus: "a side maximum over the side's other units; the click loads "
         + 'one unit per side',
       enchantment_resistanceToAll: "a side maximum over the side's other units; the click "
@@ -467,15 +468,19 @@ function dosTranslateCard(state, table, version, side) {
   }
   const stated = dosStatedRowBits(state, table, innateKeys);
 
-  const toBlk = dosInteger(state.toBlkMod, `side ${side} To block`);
-  if (toBlk !== 0) unsupported('To block modifier (no engine field; TASKS F410)');
-  const toHit = dosInteger(state.toHitMod, `side ${side} To hit melee`);
-  const toHitRtb = dosInteger(state.toHitRtbMod, `side ${side} To hit rng/thr/breath`);
-  if (toHit % 10 !== 0) unsupported(`To hit ${toHit}% is not a whole To_Hit step`);
-  if (state.rtbType !== 'none' && toHitRtb !== toHit) {
-    // One To_Hit byte serves both attacks (UC:2308); the card's two controls state it once.
-    unsupported('To hit rng/thr/breath differs from To hit melee (one engine field; TASKS F410)');
+  // A DOS unit type has no To block: the gating pass states the modern control 0 here
+  // (`applyVersionGating`, `card_state.js`).
+  if (dosInteger(state.toBlkMod, `side ${side} To block`) !== 0) {
+    throw new Error(`dosTranslateClick: side ${side} states To block ${state.toBlkMod}, which no `
+      + 'DOS card offers.');
   }
+  // A fixture input no DOS card states (`presetUnstatableDosInputs`, `card_state.js`).
+  for (const input of state.unstatableInputs || []) {
+    unsupported(`${input}: no DOS card states it`);
+  }
+  // The card's one To hit is the unit type's To_Hit, which serves every attack (UC:2308).
+  const toHit = dosInteger(state.toHitMod, `side ${side} To hit`);
+  if (toHit % 10 !== 0) unsupported(`To hit ${toHit}% is not a whole To_Hit step`);
   const damage = dosInteger(state.dmg, `side ${side} Damage Taken`);
   if (damage < 0) {
     throw new Error(`dosTranslateClick: side ${side} states Damage Taken ${damage}.`);
@@ -702,6 +707,16 @@ function dosTranslateClick(stateA, stateB, globals) {
     for (const index of card.wizardGlobals) {
       putStated(g.players[i], 'Globals', 1, `card ${side}:owning wizard`, index);
     }
+  }
+  // Player 0 is card a's side (CLAUDE.md, *Rulings*); 1.31 reads its Chaos Surge byte for the
+  // units of both sides (UC:2519-2539).
+  if (typeof globals.chaosSurgeHeld !== 'boolean') {
+    throw new Error(`dosTranslateClick: chaosSurgeHeld is ${JSON.stringify(globals.chaosSurgeHeld)}, `
+      + 'which is not a boolean.');
+  }
+  if (globals.chaosSurgeHeld) {
+    putStated(g.players[PLAYER0_CHAOS_SURGE_PLAYER], 'Globals', 1,
+      'globals:player 0 holds Chaos Surge', OE_CHAOS_SURGE);
   }
   const node = table.nodeAura[globals.nodeAura];
   if (node !== null) {

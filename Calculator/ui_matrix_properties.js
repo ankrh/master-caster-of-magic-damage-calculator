@@ -28,6 +28,8 @@ const MATRIX_GLOBAL_DEFS = [
   { key: 'hurricane',   label: 'Hurricane',     type: 'bool' },
   { key: 'poxHost',     label: 'Pox host present', type: 'bool' },
   { key: 'chaosSurge',  label: 'Chaos Surge enchantments', type: 'num', min: 0, max: 99 },
+  // MoM 1.31: whether player 0 holds Chaos Surge, the globals-frame control of the same id.
+  { key: 'chaosSurgeHeld', label: 'Player 0 holds Chaos Surge', type: 'bool' },
   // F339: a count of holding wizards, the globals-frame control of the same id.
   { key: 'blazingEyes', label: 'Blazing Eyes / Chaos Embrace holders', type: 'num', min: 0,
     max: 14 },
@@ -135,6 +137,15 @@ function loadMatrixPropertyStateFromStorage() {
       global.push({ key: 'blazingEyes',
         enabled: retiredBlazingEyesRows.some(row => row.enabled && row.value === true),
         value: 1 });
+    }
+    // F410 stated MoM 1.31's Chaos Surge as whether player 0 holds it (`chaosSurgeHeld`), with
+    // the card state's migration (`migrateRetiredDosChanceControls`, `ui_state.js`): a saved
+    // count above 0 states that player 0 holds it. A global row is version-independent (see
+    // `matrixGlobalValue`), so the count row is kept for the versions that count, and a saved
+    // `chaosSurgeHeld` row is kept as it is.
+    const surgeRow = global.find(row => row.key === 'chaosSurge');
+    if (surgeRow && Number(surgeRow.value) > 0 && !global.some(row => row.key === 'chaosSurgeHeld')) {
+      global.push({ key: 'chaosSurgeHeld', enabled: surgeRow.enabled, value: true });
     }
     // F337 retired the marked Undead enchantment. Undead is innate, and the matrix states no
     // innate abilities (the roster record and the card do), so a saved row is dropped.

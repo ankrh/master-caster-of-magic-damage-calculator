@@ -209,7 +209,7 @@ definePresets({
   landLinkingRangedCoM: {
     desc: 'Land Linking (CoM): fantastic creature does not get +2 ranged attack. missile 2 stays 2',
     version: V_COM,
-    a: { rtbType:'missile', rtb:2, toHitRtbMod:70, hp:10, unitType: 'fantastic_nature', abilities: { landLinking: true } },
+    a: { toHitMod: 70, rtbType:'missile', rtb:2, hp:10, unitType: 'fantastic_nature', abilities: { landLinking: true } },
     b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
@@ -504,39 +504,39 @@ definePresets({
 
   // --- Resistance to All ---
   resistanceToAllBasic: {
-    desc: 'Resistance to All: Poison 4 vs base res 5 + RTA 2 → effective res 7, pFail 30%, E[dmg]=1.2',
+    desc: 'Resistance to All: melee 1 (100% hit vs 0 def) + Poison 4 vs base res 5 + RTA 2 → effective res 7, pFail 30% → 1 + 1.2 = 2.2',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
-    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: true } } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.200, sdDmgToB: 0.917 },
+    b: { race: 'Barbarian', def:0, res:5, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: true } } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.200, sdDmgToB: 0.917 },
   },
   resistanceToAllCap: {
-    desc: 'Resistance to All caps immunity: Poison 4 vs res 8 + RTA 2 → effective res 10, pFail 0% → immune',
+    desc: 'Resistance to All caps immunity: melee 1 (100% hit vs 0 def) + Poison 4 vs res 8 + RTA 2 → effective res 10, pFail 0% → the melee 1 only',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
-    b: { race: 'Barbarian', def:1, toBlkMod:70, res:8, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: true } } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    b: { race: 'Barbarian', def:0, res:8, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: true } } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   holyBonusPlusResistanceToAll: {
-    desc: 'HB + RTA stacking: Poison 4 vs res 4 + HB 1 + RTA 1 → effective res 6, pFail 40%, E[dmg]=1.6',
+    desc: 'HB + RTA stacking: melee 1 (100% hit) vs def 0 + HB 1 at 30% block → 0.7; Poison 4 vs res 4 + HB 1 + RTA 1 → effective res 6, pFail 40% → 1.6; total 2.3',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
-    b: { race: 'Barbarian', def:1, toBlkMod:70, res:4, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: true } } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.600, sdDmgToB: 0.980 },
+    b: { race: 'Barbarian', def:0, res:4, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: true } } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.300, sdDmgToB: 1.082 },
   },
 
   // --- Resist Magic ---
   resistMagicBlocks: {
-    desc: 'Resist Magic +5 res vs stoning: res 5+5=10, stoningTouch -3 → effectiveRes 7, pFail 30% → E[stoning dmg]=3.0. Without RM pFail=80% → 8.0.',
+    desc: 'Resist Magic +5 res vs stoning: melee 1 (100% hit vs 0 def) + stoningTouch -3 vs res 5+5=10 → effectiveRes 7, pFail 30% → 0.3 × 10 + 0.7 × 1 = 3.7. Without RM pFail=80% → 8.2.',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: true, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
-    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { resistMagic: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 4.583, regDmgToB: 0.000, sdRegDmgToB: 0.000, irrDmgToB: 3.000, sdIrrDmgToB: 4.583 },
+    b: { race: 'Barbarian', def:0, res:5, hp:10, abilities: { resistMagic: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.700, sdDmgToB: 4.124, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 3.000, sdIrrDmgToB: 4.583 },
   },
   resistMagicNotPoison: {
-    desc: 'Resist Magic does not apply to poison: res 5+0=5, poison 4 → pFail 50% → E[poison dmg]=2.0 (would be 0 if RM applied).',
+    desc: 'Resist Magic does not apply to poison: melee 1 (100% hit vs 0 def) + poison 4 vs res 5 → pFail 50% → 1 + 2.0 = 3.0 (1.0 if RM applied).',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
-    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { resistMagic: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 1.000 },
+    b: { race: 'Barbarian', def:0, res:5, hp:10, abilities: { resistMagic: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 1.000 },
     vacuity: {
       'b.ability.resistMagic':
-        'Keep, and the absence is the rule under test: the +5 is gated on `ctx.realm !== null` (combat_effects.js), and Poison is the realm-less roll, passed as null by combat_phases.js. Drop that term and res 5 + 5 = 10 puts Poison 4 out of reach for 0. resistMagicBlocks is the same defender against a realm-carrying Stoning Touch and pins 3.000, so the write itself is live in this version. Poison is the live half here.',
+        'Keep, and the absence is the rule under test: the +5 is gated on `ctx.realm !== null` (combat_effects.js), and Poison is the realm-less roll, passed as null by combat_phases.js. Drop that term and res 5 + 5 = 10 puts Poison 4 out of reach for the melee 1 alone. resistMagicBlocks is the same defender against a realm-carrying Stoning Touch and pins 3.700, so the write itself is live in this version. Poison is the live half here.',
     },
   },
 
@@ -651,14 +651,14 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   invulnerabilityGrantsWeaponImmunity: {
-    desc: 'Invulnerability grants Weapon Immunity (def→10 vs normal weapons): 10 atk 100% hit 100% block → all blocked',
+    desc: 'Invulnerability grants Weapon Immunity (def→10 vs normal weapons): 10 atk 100% hit vs 10 dice at 30% block → 7, less Invulnerability\'s 2 → 5.0',
     a: { race: 'Barbarian', atk:10, toHitMod:70, hp:10 },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { invulnerability: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { invulnerability: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 1.449 },
   },
   invulnerabilityRanged: {
     desc: 'Invulnerability vs ranged missile: 5 rtb 100% hit vs def 0, magic weapon bypasses WI → net 5-2=3',
-    a: { race: 'Barbarian', rtbType:'missile', rtb:5, toHitRtbMod:70, hp:10, weapon:'magic' },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:5, hp:10, weapon:'magic' },
     b: { race: 'Barbarian', hp:10, abilities: { invulnerability: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
@@ -667,7 +667,7 @@ definePresets({
     desc: 'Invulnerability reduces immolation damage by 2 per defense roll',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, weapon:'magic', abilities: { immolation: true } },
-    b: { race: 'Barbarian', figs:1, def:0, toBlkMod:70, hp:10, abilities: { invulnerability: true } },
+    b: { race: 'Barbarian', figs:1, def:0, hp:10, abilities: { invulnerability: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.0918, sdDmgToB: 0.316 },
   },
   invulnerabilityNotDoom: {
@@ -696,7 +696,7 @@ definePresets({
   },
   holyArmorVsRanged: {
     desc: 'Holy Armor applies vs ranged too: 2 rtb 100% hit vs def 0 + Holy Armor → def 2 → E[dmg]=1.4',
-    a: { race: 'Barbarian', rtbType:'missile', rtb:2, toHitRtbMod:70, hp:10 },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:2, hp:10 },
     b: { race: 'Barbarian', hp:10, abilities: { holyArmor: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.400, sdDmgToB: 0.648 },
@@ -987,22 +987,18 @@ definePresets({
   // sd = sqrt(0.4*0.6) = 0.490. Withholding the channel gives 0.300, which is what this row pins
   // against.
   holyWeaponThrownFlatPathMoM131: {
-    desc: 'Holy Weapon vs Thrown on MoM 1.31 with an inert To Block modifier stated: thrown 1 @ 30% + 10% = 0.400. Paired with holyWeaponThrownMoM, the same channel without the modifier.',
+    desc: 'Holy Weapon vs Thrown on MoM 1.31, the thrown attack alone: 1.31\'s `== RAT_THROWN` arm (131:0x8F1FF) raises ranged_tohit, which a thrown attack does not read, so thrown 1 @ 30% = 0.3. holyWeaponThrownMoM is the same channel with a melee 1 beside it (0.7).',
     version: V_MOM_131,
-    a: { race: 'Barbarian', rtbType:'thrown', rtb:1, hp:10, toBlkMod:30,
+    a: { race: 'Barbarian', rtbType:'thrown', rtb:1, hp:10,
       abilities: { holyWeapon: true } },
     b: { race: 'Barbarian', hp:10 },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.400, sdDmgToB: 0.490 },
-    vacuity: {
-      'a.toBlkMod':
-        'Keep, and its inertness in the number is the point: the attacker never blocks, so the To Block modifier cannot move the number. Removing it makes this card holyWeaponThrownMoM, which already states the same channel.',
-    },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.300, sdDmgToB: 0.458 },
   },
   holyWeaponBypassesWI: {
     desc: 'Holy Weapon bypasses Weapon Immunity: 10 atk normal weapon + HW vs WI def 0 → weapon treated as magic, WI does not trigger, 40% hit = E[dmg]=4.0',
     // F308.1: pinned to CP 1.60; see the family note above holyWeaponMelee.
     a: { race: 'Barbarian', atk:10, hp:10, abilities: { holyWeapon: true } },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:20, abilities: { weaponImmunity: true } },
+    b: { race: 'Barbarian', def:0, hp:20, abilities: { weaponImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 1.549 },
   },
 
@@ -1260,33 +1256,33 @@ definePresets({
     desc: 'The DOS material body admits the shared slot by type alone — `RAT_CLASS(bu->ranged_type) == RAT_CLASS_MISSILE || RAT_CLASS_BOULDER || bu->ranged_type == RAT_THROWN` (`unitcalc.c`, 131:0x8F089/0x8F09C/0x8F0A4) — and the `bu->ranged += quality - 1` inside it (131:0x8F0BA) makes no strength test, so adamantium\'s +2 lands on a Thrown slot whose input strength is 0. One figure at 100%: the Thrown phase deals 0 + 2 and the melee 3 + 2, for 7.0. (Gating the write on the slot\'s input strength would leave the Thrown attack at 0 for 5.0; mithril is quality 2 and reaches 5.0; a magic weapon is quality 1 and adds nothing, 3.0; no material at all is 3.0.)',
     version: V_MOM_131,
     a: { race: 'Barbarian', figs:1, atk:3, def:0, hp:20, rtbType:'thrown', rtb:0, weapon:'adamantium',
-      toHitMod:70, toHitRtbMod:70 },
-    b: { race: 'Barbarian', atk:0, def:0, toBlkMod:70, hp:40 },
+      toHitMod:70 },
+    b: { race: 'Barbarian', atk:0, def:0, hp:40 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   weaponMaterialDosMissileHasNoStrengthGateMoM: {
-    desc: 'The Missile half of the same type-only gate (`unitcalc.c`, 131:0x8F089): a Missile slot at input strength 0 takes adamantium\'s +2 and becomes a real ranged attack of 2, fired at range 1 with no counter-attack, for 2.0. (With the fabricated input-strength gate the slot stays at 0, the card offers no ranged attack at all and the exchange silently resolves as melee 3 + 2 = 5.0; without the material it is melee 3.0.) Paired with weaponMaterialDosThrownHasNoStrengthGateMoM, the Thrown half of the same gate.',
+    desc: 'The Missile half of the same type-only gate (`unitcalc.c`, 131:0x8F089): a Missile slot at input strength 0 takes adamantium\'s +2 and becomes a real ranged attack of 2, fired at range 2 with no counter-attack, for 2.0 (at range 1 the engine makes the melee exchange instead: melee 3 + 2 = 5.0). (With the fabricated input-strength gate the slot stays at 0 and the card offers no ranged attack at all.) Paired with weaponMaterialDosThrownHasNoStrengthGateMoM, the Thrown half of the same gate.',
     version: V_MOM_131,
     a: { race: 'Barbarian', figs:1, atk:3, def:0, hp:20, rtbType:'missile', rtb:0, weapon:'adamantium',
-      toHitMod:70, toHitRtbMod:70 },
-    b: { race: 'Barbarian', atk:0, def:0, toBlkMod:70, hp:40 },
-    rangedCheck: true, rangedDist: 1,
+      toHitMod:70 },
+    b: { race: 'Barbarian', atk:0, def:0, hp:40 },
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   weaponMaterialDosThrownHasNoStrengthGateCoM1: {
     desc: 'CoM 1 compiles the same type-only gate at com1:0x8F070/0x8F083/0x8F08B and the same three writes at com1:0x8F0A1/0x8F0A5/0x8F0AF, so the MoM 1.31 result repeats: Thrown 0 + 2 beside melee 3 + 2 = 7.0, against 5.0 with the input-strength gate. It is also the control for weaponMaterialDosSecondarySkippedByFocusMagicCoM1, which is this fixture plus Focus Magic.',
     version: V_COM,
     a: { race: 'Barbarian', figs:1, atk:3, def:0, hp:20, rtbType:'thrown', rtb:0, weapon:'adamantium',
-      toHitMod:70, toHitRtbMod:70 },
-    b: { race: 'Barbarian', atk:0, def:0, toBlkMod:70, hp:40 },
+      toHitMod:70 },
+    b: { race: 'Barbarian', atk:0, def:0, hp:40 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
   weaponMaterialDosMeleeGateIsLiveRecordCoM1: {
     desc: 'The DOS material block gates its melee half on the *calculated* record in front of it: `if (bu->melee > 0)` wraps `bu->melee += quality - 1`, `Gold_Melee` and `melee_tohit++` (`unitcalc.c`, com1:0x8F03A). This unit has melee 0, so adamantium adds nothing to it and only CoM 1\'s Supreme Light does — melee 0 + 2 = 2 for 2.0. (Without the gate the material also lands, for melee 4 and 4.0; Supreme Light is what makes it visible at all, because it is the one CoM 1 effect that widens the terminal slot clamp for a melee-less unit.) Defense stays outside the gate in both engines: 2 from Supreme Light\'s trunc(6/3) plus adamantium\'s 2. The magical ranged 5 + 2 is Supreme Light\'s and moves either way — the DOS material body admits Missile, Boulder and Thrown only.',
     version: V_COM,
     a: { race: 'Barbarian', figs:1, atk:0, def:0, res:6, hp:20, rtbType:'magic_s', rtb:5, weapon:'adamantium',
-      toHitMod:70, toHitRtbMod:70, abilities: { supremeLight: true } },
-    b: { race: 'Barbarian', atk:0, def:0, toBlkMod:70, hp:40 },
+      toHitMod:70, abilities: { supremeLight: true } },
+    b: { race: 'Barbarian', atk:0, def:0, hp:40 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.weapon=adamantium':
@@ -1306,25 +1302,25 @@ definePresets({
     desc: 'Negative claim — the exclusion is the rule under test. CoM 1 alone wraps the whole secondary half of the material block in `if (!(ench_lo & UE_FOCUS_MAGIC))` (`unitcalc.c`, com1:0x8F095), so a Focus Magic unit takes none of its strength, display bonus or threshold even though the block runs before the conversion at com1:0x8F7E6 and the slot still carries its Thrown type. Only the melee half lands: 3 + 2 = 5.0. Its control is weaponMaterialDosThrownHasNoStrengthGateCoM1, the identical fixture without Focus Magic, which reaches 7.0; removing the exclusion from the calculator raises this fixture to 7.0 too, so the inertness is the engine\'s and not the fixture\'s.',
     version: V_COM,
     a: { race: 'Barbarian', figs:1, atk:3, def:0, hp:20, rtbType:'thrown', rtb:0, weapon:'adamantium',
-      toHitMod:70, toHitRtbMod:70, abilities: { focusMagic: true } },
-    b: { race: 'Barbarian', atk:0, def:0, toBlkMod:70, hp:40 },
+      toHitMod:70, abilities: { focusMagic: true } },
+    b: { race: 'Barbarian', atk:0, def:0, hp:40 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
 
   // --- Wraith Form ---
   wraithFormGrantsWeaponImmunity: {
-    desc: 'Wraith Form grants Weapon Immunity: normal melee vs WF unit gets blocked by WI defense',
+    desc: 'Wraith Form grants Weapon Immunity: normal melee 10 (100% hit) vs WI def 10 at 30% block → 7.0',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:10, toHitMod:70, hp:10 },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { wraithForm: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { wraithForm: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 1.449 },
   },
   wraithFormBypassesWIMoM: {
-    desc: 'Wraith Form offense in MoM: no WI bypass yet, so normal unit + WF still gets blocked by enemy WI',
+    desc: 'Wraith Form offense in MoM: no WI bypass yet, so normal unit + WF still meets enemy WI def 10 at 30% block → 7.0',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:10, toHitMod:70, hp:10, abilities: { wraithForm: true } },
-    b: { race: 'Barbarian', def:0, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { weaponImmunity: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 1.449 },
     vacuity: {
       'a.ability.wraithForm':
         'Keep, and the absence is the rule under test: the bypass is a CoM-family rule, so MoM 1.31 leaves the weapon normal and enemy Weapon Immunity still raises the defence. wraithFormBypassesWICoM2 is the same card in CoM 2 and pins 10.000, which is what widening that version test would give here. The enchantment is not dead in this version - its defensive half is live (combat_special_attacks.js), which wraithFormGrantsWeaponImmunity pins. Weapon Immunity is the live half here.',
@@ -1375,7 +1371,7 @@ definePresets({
   },
   metalFiresFantasticMissileUnaffected: {
     desc: 'Metal Fires does not boost a Fantastic unit\'s missile attack: strength 1 stays 1.',
-    a: { rtbType:'missile', rtb:1, toHitRtbMod:70, hp:10,
+    a: { toHitMod: 70, rtbType:'missile', rtb:1, hp:10,
       unitType:'fantastic_chaos', abilities: { metalFires: true } },
     b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 1,
@@ -1387,7 +1383,7 @@ definePresets({
   },
   metalFiresFantasticThrownUnaffected: {
     desc: 'Metal Fires does not boost a Fantastic unit\'s melee or Thrown attacks: strength 1 + 1 deals 2.',
-    a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:1, toHitRtbMod:70, hp:10,
+    a: { atk:1, toHitMod:70, rtbType:'thrown', rtb:1, hp:10,
       unitType:'fantastic_chaos', abilities: { metalFires: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
@@ -1398,14 +1394,14 @@ definePresets({
   },
   metalFiresMissile: {
     desc: 'Metal Fires +1 missile: base 1 + MF → 2 rtb, 100% hit vs 0 def → E[dmg]=2.0',
-    a: { race: 'Barbarian', rtbType:'missile', rtb:1, toHitRtbMod:70, hp:10, abilities: { metalFires: true } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:1, hp:10, abilities: { metalFires: true } },
     b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   metalFiresNotBoulder: {
     desc: 'Metal Fires does NOT boost boulder: base 1 boulder + MF → still 1 rtb → E[dmg]=1.0',
-    a: { race: 'Barbarian', rtbType:'boulder', rtb:1, toHitRtbMod:70, hp:10, abilities: { metalFires: true } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'boulder', rtb:1, hp:10, abilities: { metalFires: true } },
     b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
@@ -1418,14 +1414,14 @@ definePresets({
   },
   metalFiresThrown: {
     desc: 'Metal Fires +1 thrown: atk 1+1=2, thrown 1+1=2, 100% hit vs 0 def → E[dmg]=4.0 (thrown+melee)',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:1, toHitRtbMod:70, hp:10, abilities: { metalFires: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:1, hp:10, abilities: { metalFires: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
   },
   metalFiresWeaponUpgrade: {
-    desc: 'Metal Fires upgrades weapon to magic, bypassing WI: 2+1=3 atk vs WI def=1 100% block → WI skipped, E[dmg]=2.0',
-    a: { race: 'Barbarian', atk:2, toHitMod:70, hp:10, abilities: { metalFires: true } },
-    b: { race: 'Barbarian', def:1, toBlkMod:70, hp:10, abilities: { weaponImmunity: true } },
+    desc: 'Metal Fires upgrades weapon to magic, bypassing WI: 1+1=2 atk (100% hit) vs def 0, WI skipped → E[dmg]=2.0',
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { metalFires: true } },
+    b: { race: 'Barbarian', def:0, hp:10, abilities: { weaponImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   flameBladeMelee: {
@@ -1436,14 +1432,14 @@ definePresets({
   },
   flameBladeMissile: {
     desc: 'Flame Blade +2 missile: base 1 + FB → 3 rtb, 100% hit vs 0 def → E[dmg]=3.0',
-    a: { race: 'Barbarian', rtbType:'missile', rtb:1, toHitRtbMod:70, hp:10, abilities: { flameBlade: true } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:1, hp:10, abilities: { flameBlade: true } },
     b: { race: 'Barbarian', hp:10 },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   flameBladeThrown: {
     desc: 'Flame Blade +2 thrown: atk 1+2=3, thrown 1+2=3, 100% hit vs 0 def → E[dmg]=6.0 (thrown+melee)',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:1, toHitRtbMod:70, hp:10, abilities: { flameBlade: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:1, hp:10, abilities: { flameBlade: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
@@ -1771,14 +1767,14 @@ definePresets({
 
   // --- Chaos Channels ---
   ccDefense131: {
-    desc: 'Chaos Channels Defense (MoM 1.31): +6 def bug → 7 atk 100% hit, def 0+6=6, 100% block → 1 dmg',
+    desc: 'Chaos Channels Defense (MoM 1.31): +6 def bug → 7 atk 100% hit vs def 0+6=6 at 30% block → 7 − 1.8 = 5.2 (6.1 at the intended +3)',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:7, toHitMod:70, hp:10 },
-    b: { race: 'Barbarian', toBlkMod:70, hp:10, abilities: { ccDefense: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+    b: { race: 'Barbarian', hp:10, abilities: { ccDefense: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.200, sdDmgToB: 1.122 },
     vacuity: {
       'name-binds-nothing':
-        'Keep. A pure tokenisation artefact - the version suffix carries no capital to break on, so camelTokens splits the key into `cc`/`defense131` and the candidate\'s `cc`/`defense` is not a contiguous run inside it. The feature is live: ccDefenseFixed is this fixture with `version` alone changed to CP 1.60, pinning the patched 4.000 against this 1.000.',
+        'Keep. A pure tokenisation artefact - the version suffix carries no capital to break on, so camelTokens splits the key into `cc`/`defense131` and the candidate\'s `cc`/`defense` is not a contiguous run inside it. The feature is live: without Chaos Channels the 7 hits meet no defence at all.',
     },
   },
   ccDefenseFixed: {
@@ -1791,35 +1787,35 @@ definePresets({
   ccFireBreathBasic: {
     desc: 'Chaos Channels Fire Breath 2: atk 1 melee + breath 2 (forced), 100% hit → 3 dmg',
     version: V_MOM_131,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, toHitRtbMod:70, hp:10, abilities: { ccFireBreath: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { ccFireBreath: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   ccFireBreathAfterLevelMoM: {
     desc: 'Chaos Channels Fire Breath (MoM 1.31) is written inside BU_Apply_Specials at 0x8F720, after the level bonus, and it assigns the shared slot rather than adding to it — so an elite unit breathes 2, not 2 + the elite ranged bonus. Elite melee 1 + 2 = 3 plus breath 2 → 5 dmg (7 if the assignment ran before the level bonus; a normal-level unit deals 3).',
     version: V_MOM_131,
-    a: { race: 'Barbarian', atk:1, level:'elite', toHitMod:70, toHitRtbMod:70, hp:10, abilities: { ccFireBreath: true } },
+    a: { race: 'Barbarian', atk:1, level:'elite', toHitMod:70, hp:10, abilities: { ccFireBreath: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   ccFireBreathCoM: {
     desc: 'Chaos Channels Fire Breath 4 in CoM: atk 1 melee + breath 4 → 5 dmg',
     version: V_COM,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, toHitRtbMod:70, hp:10, abilities: { ccFireBreath: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { ccFireBreath: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   ccFireBreathReplacesThrown: {
     desc: 'Chaos Channels Fire Breath (MoM 1.31): base Thrown 3 is admitted at the signed ceiling and replaced by Fire Breath 2, so melee 1 + breath 2 = 3 dmg',
     version: V_MOM_131,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:3, toHitRtbMod:70, hp:10, abilities: { ccFireBreath: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:3, hp:10, abilities: { ccFireBreath: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   ccFireBreathRejectsPositiveThrownCP: {
     desc: 'Chaos Channels Fire Breath (CP 1.60): positive base Thrown 3 exceeds the patched ceiling of 0, so the shared slot stays Thrown; Chaos identity still admits the +2 node aura, making melee 3 + Thrown 5 = 8 (7 if wrongly replaced, 4 without Chaos Channels)',
     version: V_MOM_CP,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:3, toHitRtbMod:70, hp:10, abilities: { ccFireBreath: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:3, hp:10, abilities: { ccFireBreath: true } },
     b: { race: 'Barbarian', hp:10 },
     nodeAura: 'chaos',
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 8.000, sdDmgToB: 0.000 },
@@ -1828,7 +1824,7 @@ definePresets({
     desc: 'MoM 1.31 passes the mutations byte whole to the recompute\'s second BU_Apply_Specials call (131:0x90A1D), so the fire-breath block assigns the shared slot a second time, after the Chaos node aura has already raised it. Melee 1 + 2 (aura, on the Chaos identity Chaos Channels grants) = 3, plus breath 2 → 5 dmg; 7 if the second assignment is missing and the aura keeps its +2 on the slot, which is what CP 1.60 does once its zeroed mutations byte stops the repeat.',
     version: V_MOM_131,
     nodeAura: 'chaos',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, toHitRtbMod:70, hp:10, abilities: { ccFireBreath: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { ccFireBreath: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
@@ -1836,7 +1832,7 @@ definePresets({
     desc: 'The same fixture on CP 1.60, which zeroes the mutations byte at the second call so the fire-breath block runs once: the Chaos node aura keeps its +2 on the shared slot, giving melee 3 + breath 4 = 7 dmg against 1.31\'s 5.',
     version: V_MOM_CP,
     nodeAura: 'chaos',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, toHitRtbMod:70, hp:10, abilities: { ccFireBreath: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { ccFireBreath: true } },
     b: { race: 'Barbarian', hp:10 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.000, sdDmgToB: 0.000 },
   },
@@ -1864,7 +1860,7 @@ definePresets({
   },
   ccFireBreathVsFireImmunity: {
     desc: 'CC Fire Breath vs Fire Immunity: breath blocked (def 50) → melee 1 only',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, toHitRtbMod:70, hp:10, abilities: { ccFireBreath: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, abilities: { ccFireBreath: true } },
     b: { race: 'Barbarian', hp:10, abilities: { fireImmunity: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.001 },
     vacuity: {
@@ -1983,10 +1979,10 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.540, sdDmgToB: 0.498 },
   },
   luckyResistance: {
-    desc: 'Lucky Resistance: Poison 4 vs base res 5 + Lucky +1 = res 6, pFail 40%, E[dmg] = 1.6',
+    desc: 'Lucky Resistance: Lucky\'s +1 To Block also comes off the attacker\'s melee To Hit (131:0x99C21..0x99C41), so melee 1 at 90% vs def 0 → 0.9; Poison 4 vs base res 5 + Lucky +1 = res 6, pFail 40% → 1.6; total 2.5',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 4, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
-    b: { race: 'Barbarian', def:1, toBlkMod:70, res:5, hp:10, abilities: { lucky: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.600, sdDmgToB: 0.980 },
+    b: { race: 'Barbarian', def:0, res:5, hp:10, abilities: { lucky: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.500, sdDmgToB: 1.025 },
   },
   luckyEnemyMeleePenalty131: {
     desc: 'Lucky Enemy Melee Penalty (MoM 1.31): bug — B Lucky, A melee 30% → 20%. 1 atk vs 0 def → E[dmg] = 0.2',
@@ -2050,49 +2046,49 @@ definePresets({
   // --- Predefined unit matchups (MoM 1.31) ---
   // --- Large Shield ---
   largeShieldRangedMissile: {
-    desc: 'Large Shield Ranged (MoM 1.31): missile 4 (100% hit) vs def 1+2=3 (100% block) → 4−3=1',
+    desc: 'Large Shield Ranged (MoM 1.31): missile 4 (100% hit) vs def 1+2=3 at 30% block → 4 − 0.9 = 3.1',
     version: V_MOM_131,
-    a: { race: 'Barbarian', rtbType:'missile', rtb:4, toHitRtbMod:70, hp:10 },
-    b: { race: 'Barbarian', def:1, toBlkMod:70, hp:10, abilities: { largeShield: true } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:4, hp:10 },
+    b: { race: 'Barbarian', def:1, hp:10, abilities: { largeShield: true } },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.100, sdDmgToB: 0.794 },
   },
   largeShieldMeleeNoEffect: {
-    desc: 'Large Shield Melee: LS does NOT apply — atk 4 (100% hit) vs def 1 (100% block) → 4−1=3',
+    desc: 'Large Shield Melee: LS does NOT apply — atk 4 (100% hit) vs def 1 at 30% block → 3.7',
     a: { race: 'Barbarian', atk:4, toHitMod:70, hp:10 },
-    b: { race: 'Barbarian', atk:0, def:1, toBlkMod:70, hp:10, abilities: { largeShield: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
+    b: { race: 'Barbarian', atk:0, def:1, hp:10, abilities: { largeShield: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.700, sdDmgToB: 0.458 },
     vacuity: {
       'every-feature-inert':
-        'Inert by construction: the claim is that Large Shield is a ranged-only bonus, so the only feature the fixture adds cannot move the 3.',
+        'Inert by construction: the claim is that Large Shield is a ranged-only bonus, so the only feature the fixture adds cannot move the 3.7.',
       'b.ability.largeShield':
-        'Keep, and the absence is the rule under test: `dosEffectiveDefense:largeShield` is gated on `ctx.isRanged` (combat_effects.js:773), and the melee descriptor is the one branch of `dosDefenseForAttack` that never sets that flag (combat_effects.js:955-961), so Defence stays 1 and 4 - 1 = 3. Drop the `isRanged` term and MoM\'s +2 (combat_effects.js:904) makes it 4 - 3 = 1, which is what its ranged twin largeShieldRangedMissile pins against the same Defence-1 Large Shield defender.',
+        'Keep, and the absence is the rule under test: `dosEffectiveDefense:largeShield` is gated on `ctx.isRanged` (combat_effects.js:773), and the melee descriptor is the one branch of `dosDefenseForAttack` that never sets that flag (combat_effects.js:955-961), so Defence stays 1 and 4 - 0.3 = 3.7. Drop the `isRanged` term and MoM\'s +2 (combat_effects.js:904) makes it three dice, 4 - 0.9 = 3.1, which is what its ranged twin largeShieldRangedMissile pins against the same Defence-1 Large Shield defender.',
     },
   },
   largeShieldThrown: {
-    desc: 'Large Shield Thrown: thrown 4 (100% hit) vs def 1+2=3 (100% block) → 4−3=1; melee 1 vs def 1 (no LS) → 0',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:4, toHitRtbMod:70, hp:10 },
-    b: { race: 'Barbarian', atk:0, def:1, toBlkMod:70, hp:10, abilities: { largeShield: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+    desc: 'Large Shield Thrown: thrown 4 (100% hit) vs def 1+2=3 at 30% block → 3.1; melee 1 vs def 1 (no LS) → 0.7; total 3.8',
+    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:4, hp:10 },
+    b: { race: 'Barbarian', atk:0, def:1, hp:10, abilities: { largeShield: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.800, sdDmgToB: 0.917 },
   },
   largeShieldArmorPiercing: {
-    desc: 'Large Shield + AP Ranged: def 4+2=6 halved to 3 — missile 4 (100% hit) vs 3 (100% block) → 1',
-    a: { race: 'Barbarian', rtbType:'missile', rtb:4, toHitRtbMod:70, hp:10, abilities: { armorPiercing: true } },
-    b: { race: 'Barbarian', def:4, toBlkMod:70, hp:10, abilities: { largeShield: true } },
+    desc: 'Large Shield + AP Ranged: def 4+2=6 halved to 3 — missile 4 (100% hit) vs 3 dice at 30% block → 3.1',
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:4, hp:10, abilities: { armorPiercing: true } },
+    b: { race: 'Barbarian', def:4, hp:10, abilities: { largeShield: true } },
     rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.100, sdDmgToB: 0.794 },
   },
   largeShieldFireBreath: {
-    desc: 'Large Shield Breath: fire breath 4 (100% hit) vs def 1+2=3 (100% block) → 4−3=1; melee 1 vs def 1 (no LS) → 0',
-    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'fire', rtb:4, toHitRtbMod:70, hp:10 },
-    b: { race: 'Barbarian', atk:0, def:1, toBlkMod:70, hp:10, abilities: { largeShield: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
+    desc: 'Large Shield Breath: fire breath 4 (100% hit) vs def 1+2=3 at 30% block → 3.1; melee 1 vs def 1 (no LS) → 0.7; total 3.8',
+    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'fire', rtb:4, hp:10 },
+    b: { race: 'Barbarian', atk:0, def:1, hp:10, abilities: { largeShield: true } },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.800, sdDmgToB: 0.917 },
   },
 
   // --- Large Shield (CoM/CoM2: +3) ---
   largeShieldCom2Ranged: {
     desc: 'Large Shield Ranged (CoM): missile 4 (100% hit) vs def 1+3=4 (100% block) → 0',
-    a: { race: 'Barbarian', rtbType:'missile', rtb:4, toHitRtbMod:70, hp:10 },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:4, hp:10 },
     b: { race: 'Barbarian', def:1, toBlkMod:70, hp:10, abilities: { largeShield: true } },
     rangedCheck: true, rangedDist: 1,
     version: V_COM,
@@ -2120,7 +2116,7 @@ definePresets({
   blurCastAdmittedMoM131: {
     desc: 'G03.D. Blur on a MoM 1.31 card with an established race and a stated To Hit on both sides. 10 attack dice at the stated 100% To Hit against 0 defence dice; B\'s side carries Blur, so each landed hit is negated at 10% under 1.31\'s skip-on-success bug, E[negated] = 0.9174 by the DP recurrence and E[surviving] = 9.083. Deleting the mark — a carrier the key does not have, or a clear of the card mark — returns the row to 10.000.',
     version: V_MOM_131,
-    a: { atk:10, toHitMod:70, toHitRtbMod:70, hp:10,
+    a: { atk:10, toHitMod:70, hp:10,
       identity: { baseRace: 'High Men', baseFantastic: false } },
     b: { def:0, hp:100, identity: { baseRace: 'High Men', baseFantastic: false },
       abilities: { blur: true } },
@@ -2241,7 +2237,7 @@ definePresets({
   blurRangedMissile131: {
     desc: 'Blur applies to ranged missile (v1.31 buggy 10%): rtb=10 100% hit → E[dmg]≈9.083',
     version: V_MOM_131,
-    a: { race: 'Barbarian', rtbType:'missile', rtb:10, toHitRtbMod:70, hp:10 },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:10, hp:10 },
     b: { race: 'Barbarian', def:0, hp:100, abilities: { blur: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.083, sdDmgToB: 0.834 },
@@ -2249,7 +2245,7 @@ definePresets({
   blurBoulder131: {
     desc: 'Blur applies to boulder (v1.31 buggy 10%): rtb=10 100% hit → E[dmg]≈9.083',
     version: V_MOM_131,
-    a: { race: 'Barbarian', rtbType:'boulder', rtb:10, toHitRtbMod:70, hp:10 },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'boulder', rtb:10, hp:10 },
     b: { race: 'Barbarian', def:0, hp:100, abilities: { blur: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.083, sdDmgToB: 0.834 },
@@ -2257,7 +2253,7 @@ definePresets({
   blurMagicRanged131: {
     desc: 'Blur applies to magic ranged (v1.31 buggy 10%): rtb=10 100% hit → E[dmg]≈9.083',
     version: V_MOM_131,
-    a: { race: 'Barbarian', rtbType:'magic_c', rtb:10, toHitRtbMod:70, hp:10 },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_c', rtb:10, hp:10 },
     b: { race: 'Barbarian', def:0, hp:100, abilities: { blur: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.083, sdDmgToB: 0.834 },
@@ -2266,21 +2262,21 @@ definePresets({
   blurThrown131: {
     desc: 'Blur applies to thrown (v1.31 buggy 10%): rtb=10 + atk=1 both 100% hit → E[dmg]≈9.983',
     version: V_MOM_131,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:10, toHitRtbMod:70, hp:10 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'thrown', rtb:10, hp:10 },
     b: { race: 'Barbarian', atk:0, def:0, hp:100, abilities: { blur: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.983, sdDmgToB: 0.886 },
   },
   blurFireBreath131: {
     desc: 'Blur applies to fire breath (v1.31 buggy 10%): rtb=10 + atk=1 both 100% hit → E[dmg]≈9.983',
     version: V_MOM_131,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'fire', rtb:10, toHitRtbMod:70, hp:10 },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'fire', rtb:10, hp:10 },
     b: { race: 'Barbarian', atk:0, def:0, hp:100, abilities: { blur: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.983, sdDmgToB: 0.886 },
   },
   blurGazeRanged131: {
     desc: 'Blur applies to hidden gaze ranged component (v1.31 buggy 10%): shared gaze strength 10 100% hit → E[dmg]≈9.083',
     version: V_MOM_131,
-    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:10, toHitRtbMod:70, hp:10, abilities: {  } },
+    a: { toHitMod: 70, race: 'Barbarian', rtbType:'gaze_stoning', rtb:10, hp:10, abilities: {  } },
     b: { race: 'Barbarian', def:0, hp:100, abilities: { stoningImmunity: true, blur: true } },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.083, sdDmgToB: 0.834 },
   },
@@ -2342,7 +2338,7 @@ definePresets({
   magicImmunityCastMagicRangedMoM131: {
     desc: 'Magic Immunity cast overland on MoM 1.31 through the enchantment control alone: the writer ORs 0x00080000 into the permanent record, `BU_Apply_Specials` turns it into the battle record\'s Attribs_1 Magic Immunity (131:0x8F564), and the magic ranged attack of 6 lands nothing. The attack instrument (tools/mom131_attack_compare.js) agrees.',
     version: V_MOM_131,
-    a: { race: 'Barbarian', rtbType:'magic_c', rtb:6, toHitMod:70, toHitRtbMod:70, hp:10 },
+    a: { race: 'Barbarian', rtbType:'magic_c', rtb:6, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', def:2, hp:20, abilities: { enchantment_magicImmunity: true } },
     rangedCheck: true, rangedDist: 1,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
@@ -2371,7 +2367,7 @@ definePresets({
   ccFireBreathRefusedOnMissileUnitMoM131: {
     desc: 'Chaos Channels\' Fire Breath stated on a MoM 1.31 unit with a missile attack: `Apply_Chaos_Channels`\' reroll rejects Fire Breath for a type whose ranged_type is neither none nor thrown (131:0xA4E71), so the draw can never produce it and the request is refused (CLAUDE.md, *Rulings*): the unit keeps its melee 1. The attack instrument states the outcome as a stored bit and gives 3.0, so this number rests on the port\'s admission.',
     version: V_MOM_131,
-    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'missile', rtb:1, toHitRtbMod:70, hp:10, abilities: { ccFireBreath: true } },
+    a: { race: 'Barbarian', atk:1, toHitMod:70, rtbType:'missile', rtb:1, hp:10, abilities: { ccFireBreath: true } },
     b: { race: 'Barbarian', def:0, hp:20 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },

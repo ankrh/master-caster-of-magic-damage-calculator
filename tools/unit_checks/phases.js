@@ -158,7 +158,7 @@ function runPhaseChecks(ctx) {
   // Immunity) lands its 1 and runs its touch group, killing one figure; the zero-strength melee
   // call's strength abort (131:0x99ED2) discards its own touch group.
   assertEqual(portResolve131(ctx,
-    { atk: 0, hp: 10, rtbType: 'gaze_death', rtb: 1, toHitMod: 70, toHitRtbMod: 70,
+    { atk: 0, hp: 10, rtbType: 'gaze_death', rtb: 1, toHitMod: 70,
       dosSpecial: { magnitude: 10, flags: { stoningTouch: true } } },
     { figs: 2, hp: 10, abilities: { deathImmunity: true } }).totalDmgToB[11], 1,
   'B7 MoM 1.31 zero-strength melee abort leaves only the gaze-carried common touch');
@@ -698,7 +698,7 @@ function runRiderHistogramChecks(ctx) {
   // MoM 1.31: `BU_ProcessAttack` books Stoning Touch and the stoning gaze kill into the
   // irreversible bucket and Life Steal's margin into undeath (`combat.c` 131:0x9A091, 0x99DF7,
   // 0x9A185).
-  const portAttackerBase = { figs: 2, atk: 2, def: 1, hp: 10, toHitMod: 10, toHitRtbMod: 10 };
+  const portAttackerBase = { figs: 2, atk: 2, def: 1, hp: 10, toHitMod: 10 };
   const dosNonNormalRiders = [
     ['stoningTouch', portSpecial(3, 'stoningTouch'), 'irrec'],
     ['lifeSteal', portSpecial(3, 'lifeSteal'), 'undead'],
@@ -743,7 +743,7 @@ function runRiderHistogramChecks(ctx) {
   // The Thrown call is what gives the run a row; Haste is a request the port does not execute yet.
   for (const [label, small] of [
     ['mom_1.31', portResolve131(ctx,
-      { figs: 1, atk: 2, def: 1, hp: 10, toHitMod: 70, toHitRtbMod: 70, rtbType: 'thrown',
+      { figs: 1, atk: 2, def: 1, hp: 10, toHitMod: 70, rtbType: 'thrown',
         rtb: 1, ...portSpecial(2, 'poison') },
       { figs: 4, atk: 1, res: 4, hp: 20 })],
   ]) {
@@ -1434,7 +1434,7 @@ function runRiderChainChecks(ctx) {
   // The positive arm, on the shared DOS slot, which is where a conventional gaze component
   // lives: that component *is* rolled against Defense, so the same slot must claim it.
   const conventionalGaze = portResolve131(ctx,
-    { atk: 1, def: 1, rtbType: 'gaze_stoning', rtb: 10, toHitMod: 70, toHitRtbMod: 70, hp: 10,
+    { atk: 1, def: 1, rtbType: 'gaze_stoning', rtb: 10, toHitMod: 70, hp: 10,
       figs: 1 },
     { figs: 1, atk: 1, def: 4, res: 8, hp: 20 });
   const conventionalRows = (conventionalGaze.phases || [])

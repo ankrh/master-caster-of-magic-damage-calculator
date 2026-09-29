@@ -52,7 +52,6 @@ function resetUnitFields(prefix) {
   document.getElementById(prefix + 'Def').value = s.def;
   document.getElementById(prefix + 'Res').value = s.res;
   document.getElementById(prefix + 'ToHitMod').value = s.toHitMod;
-  document.getElementById(prefix + 'ToHitRtbMod').value = s.toHitRtbMod;
   document.getElementById(prefix + 'HitChance').value = s.hitChance;
   document.getElementById(prefix + 'HitMelee').value = s.hitMelee;
   document.getElementById(prefix + 'HitRanged').value = s.hitRanged;
@@ -86,6 +85,7 @@ function resetGlobalOptions() {
   document.getElementById('trueLight').checked = false;
   document.getElementById('darkness').checked = false;
   document.getElementById('chaosSurge').value = 0;
+  document.getElementById('chaosSurgeHeld').checked = false;
   document.getElementById('wallOfFire').checked = false;
   document.getElementById('wallOfDarkness').checked = false;
   document.getElementById('cityWalls').value = 'none';
@@ -142,7 +142,7 @@ function swapAttackerDefender() {
   aUnitSel.value = bUnitSel.value;
   bUnitSel.value = tmp;
 
-  const simpleFields = ['Figs', 'Atk', 'RtbType', 'Rtb', 'ModernRangedType', 'ModernRanged', 'ModernThrown', 'ModernFireBreath', 'ModernLightningBreath', 'ToHitMod', 'ToHitRtbMod', 'HitChance', 'HitMelee', 'HitRanged', 'HitThrown', 'HitBreath', 'ToBlkMod', 'Def', 'Res', 'HP', 'Dmg', 'Level', 'Weapon', 'Armor', 'CityPosition', 'DosSpecial'];
+  const simpleFields = ['Figs', 'Atk', 'RtbType', 'Rtb', 'ModernRangedType', 'ModernRanged', 'ModernThrown', 'ModernFireBreath', 'ModernLightningBreath', 'ToHitMod', 'HitChance', 'HitMelee', 'HitRanged', 'HitThrown', 'HitBreath', 'ToBlkMod', 'Def', 'Res', 'HP', 'Dmg', 'Level', 'Weapon', 'Armor', 'CityPosition', 'DosSpecial'];
   for (const f of simpleFields) {
     const aEl = document.getElementById('a' + f);
     const bEl = document.getElementById('b' + f);
@@ -846,6 +846,57 @@ function migrateRetiredMarkedUndead(ids, version) {
   return migrated;
 }
 
+// F410 changed four controls for the DOS versions and MoM 1.31 (`Reference docs/Engine port
+// design.md` §7, *Proposed control changes*), each with the saved-state rule stated there:
+//   - DOS: one To hit (`<side>ToHitMod`, the unit type's To_Hit) replaced To hit melee and To hit
+//     rng/thr/breath (`<side>ToHitRtbMod`). Equal values migrate to the one control; unequal
+//     values halt, naming both. Off the DOS versions the retired control was hidden and unread,
+//     and it is dropped;
+//   - DOS: the base To block control (`<side>ToBlkMod`, still the modern record's) went. 0 is
+//     dropped; any other value halts;
+//   - MoM 1.31: the Chaos Surge count (`chaosSurge`) became whether player 0 holds Chaos Surge
+//     (`chaosSurgeHeld`). A count above 0 migrates to true.
+// Combat Summoned (not offered on 1.31) is cleared by the version-gating pass, and Heroism is a
+// new id an older state reads as off. It runs on the merged map, since a value a blob omits is the
+// version's default: `ids` is the blob's own map, which tells a stated value from a default one.
+function migrateRetiredDosChanceControls(merged, ids, defaults, version) {
+  const migrated = { ...merged };
+  const stated = id => Object.prototype.hasOwnProperty.call(ids || {}, id);
+  for (const prefix of ['a', 'b']) {
+    const retired = prefix + 'ToHitRtbMod';
+    const melee = prefix + 'ToHitMod';
+    if (isDOSVersion(version) && stated(retired)) {
+      // The retired control's default was the melee control's: a roster unit seeds both from its
+      // one `to_hit`, and a custom card's are both 0 (`applyRosterUnit`, `UNIT_DEFAULTS`).
+      const rtb = String(ids[retired]);
+      const one = String(migrated[melee]);
+      if (rtb !== one) {
+        throw new TypeError(`Saved card ${prefix}: To hit melee ${one} and To hit rng/thr/breath `
+          + `${rtb} differ; the ${version} card states one To hit.`);
+      }
+    } else if (isDOSVersion(version) && stated(melee)
+        && String(ids[melee]) !== String(defaults[melee])) {
+      // The retired control was left at its default, which was the melee control's default.
+      throw new TypeError(`Saved card ${prefix}: To hit melee ${ids[melee]} and To hit `
+        + `rng/thr/breath ${defaults[melee]} differ; the ${version} card states one To hit.`);
+    }
+    delete migrated[retired];
+    const block = prefix + 'ToBlkMod';
+    if (isDOSVersion(version) && stated(block)) {
+      if (Number(ids[block]) !== 0) {
+        throw new TypeError(`Saved card ${prefix}: To block ${ids[block]}; the ${version} card `
+          + 'has no base To block.');
+      }
+      migrated[block] = defaults[block];
+    }
+  }
+  if (isMoM131Version(version) && stated('chaosSurge')) {
+    if (!stated('chaosSurgeHeld')) migrated.chaosSurgeHeld = Number(ids.chaosSurge) > 0;
+    migrated.chaosSurge = defaults.chaosSurge;
+  }
+  return migrated;
+}
+
 // Restore a blob from collectState(): re-expand the default-diff against the blob version's
 // defaults, then apply the full map. Tolerant of full (undiffed) blobs too — legacy
 // localStorage and older share links merge cleanly since their ids already cover everything.
@@ -870,8 +921,10 @@ function applyState(blob) {
     || loadPersistedGameVersion() || DEFAULT_GAME_VERSION;
   const migratedIds = migrateRetiredControlIds(blob.ids, version);
   const migratedIdentity = migrateRetiredIdentityBaseRace(blob);
-  const merged = migrateRetiredMarkedUndead(
-    { ...getDefaultIds(version), ...migratedIds, gameVersion: version }, version);
+  const defaults = getDefaultIds(version);
+  const merged = migrateRetiredDosChanceControls(migrateRetiredMarkedUndead(
+    { ...defaults, ...migratedIds, gameVersion: version }, version), migratedIds, defaults,
+  version);
   applyFullState({
     v: blob.v,
     ids: merged,

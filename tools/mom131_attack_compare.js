@@ -39,13 +39,6 @@ const { VERSION, specFor, useRealm } = require('./mom131_oracle_compare');
 //   - the attack is the click: the game's own click handler decides whether it is made and which
 //     exchange it is (the oracle's `click`, with its conventions), and a click that makes no
 //     attack deals no damage to either side;
-//   - a card's `toHitRtbMod` is its whole ranged to-hit, whose To_Hit part `toHitMod` already
-//     states (`specFor`), and `toBlkMod` has no engine input; the excess of `toHitRtbMod` over
-//     `toHitMod` on a card with a ranged type, and `toBlkMod`, are added, in tenths, to the
-//     battle record's ranged_tohit and toblock after the stat protocol (spec `adjust`).
-//     MoM 1.31 also subtracts the defender's toblock from the attacker's melee to-hit
-//     (combat.c BU_ProcessAttack, 131:0x99C21..0x99C41); the card's toBlkMod is a block-chance
-//     modifier only, so the opposing unit's melee_tohit is raised by the same amount to cancel it;
 //   - a custom missile or boulder row carries ammunition (8), the calculator's reading of an
 //     ammunition-based ranged type (project CLAUDE.md, *Deliberate deviations*);
 //   - a city is stated when a card's `cityPosition` is inside, the `cityWalls` global is not
@@ -93,21 +86,6 @@ function attackState(state, spec) {
   spec.attack = { attacker: 0, defender: 1, click: 1 };
   if (candidates) spec.attack.cell_candidates = candidates;
   else spec.attack.cells = cells;
-  for (const [k, side] of [[0, 'a'], [1, 'b']]) {
-    const adjust = {};
-    const rtbDelta = state[side].rtbType === 'none' ? 0
-      : Number(state[side].toHitRtbMod || 0) - Number(state[side].toHitMod || 0);
-    for (const [card, field, v] of [['toHitRtbMod', 'ranged_tohit', rtbDelta],
-      ['toBlkMod', 'toblock', Number(state[side].toBlkMod || 0)]]) {
-      if (v % 10) return `${side}: ${card} ${v}`;
-      if (v) adjust[field] = v / 10;
-    }
-    spec.units[k].adjust = adjust;
-  }
-  for (const [k, other] of [[0, 1], [1, 0]]) {
-    const blk = spec.units[other].adjust.toblock;
-    if (blk) spec.units[k].adjust.melee_tohit = blk;
-  }
   for (const u of spec.units) {
     if (u.row && Math.floor(u.row.ranged_type / 10) >= 1 && Math.floor(u.row.ranged_type / 10) <= 2) u.row.ammo = 8;
   }

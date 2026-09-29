@@ -81,7 +81,6 @@ function collectCardState(prefix) {
     },
     // Both To-Hit records; the projection states the version's.
     toHitMod: optional('ToHitMod'),
-    toHitRtbMod: optional('ToHitRtbMod'),
     hitChance: optional('HitChance'),
     hitMelee: optional('HitMelee'),
     hitRanged: optional('HitRanged'),
@@ -120,6 +119,7 @@ function collectGlobals(overrides) {
     trueLight: !!el('trueLight').checked,
     darkness: !!el('darkness').checked,
     chaosSurge: el('chaosSurge').value,
+    chaosSurgeHeld: !!el('chaosSurgeHeld').checked,
     rangedCheck: overrideValues.rangedCheck !== undefined
       ? overrideValues.rangedCheck : !!el('rangedCheck').checked,
     rangedDist: overrideValues.rangedDist !== undefined
@@ -164,7 +164,7 @@ function setSharedSlotRangedType(prefix, token, source) {
 const CARD_CONTROL_SUFFIX = {
   level: 'Level', weapon: 'Weapon', armor: 'Armor', figs: 'Figs', atk: 'Atk', rtb: 'Rtb',
   def: 'Def', res: 'Res', hp: 'HP', dmg: 'Dmg', toBlkMod: 'ToBlkMod', cityPosition: 'CityPosition',
-  toHitMod: 'ToHitMod', toHitRtbMod: 'ToHitRtbMod', hitChance: 'HitChance', hitMelee: 'HitMelee',
+  toHitMod: 'ToHitMod', hitChance: 'HitChance', hitMelee: 'HitMelee',
   hitRanged: 'HitRanged', hitThrown: 'HitThrown', hitBreath: 'HitBreath',
 };
 
@@ -551,10 +551,11 @@ function updateModifiedDisplay(prefix, stats) {
   showTrace(prefix + 'ResMod', traces.resistance);
   showTrace(prefix + 'HPMod', traces.hits);
 
-  // The DOS rows project the shared secondary threshold; the modern rows project the record's
-  // five To-Hit fields, each channel row resolving the common value plus its own modifier.
+  // The DOS rows project the melee and the shared secondary chance, both from the one To hit; the
+  // modern rows project the record's five To-Hit fields, each channel row resolving the common
+  // value plus its own modifier.
   showTrace(prefix + 'ToHitMeleeMod', traces.toHitMelee);
-  showTrace(prefix + 'ToHitRtbModDisp', traces.toHitShared);
+  showTrace(prefix + 'ToHitRtbDisp', traces.toHitShared);
   showTrace(prefix + 'HitChanceDisp', traces.toHitCommon);
   showTrace(prefix + 'HitMeleeDisp', traces.toHitMelee);
   showTrace(prefix + 'HitRangedDisp', traces.toHitRanged);
