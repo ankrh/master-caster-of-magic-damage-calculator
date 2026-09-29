@@ -10583,8 +10583,9 @@ static void F471_screen_class_bodies(int16_t spell_idx)
  * 0x0A and 0x15 [0x8277B,0x828E3) (resolver 0x81DBE, far 0378:0048; table words for slots
  * 10 and 21 at 0x82F85 and 0x82F9B, both 0x244B -> 0x8277B), and the resolver prefix's tail
  * [0xAAF27,0xAB03A) (prefix 0xAAE11, far 0418:0043; entered from 0xAAE30 for class 0x0A and
- * 0xAAE47 for class 0x15). Fragments, as a switch case and a function tail; only MoM 1.31
- * was examined, so each annotation carries only its 131 field. Not standalone compilable C.
+ * 0xAAE47 for class 0x15). Fragments: a switch case in a named wrapper, and a function tail;
+ * only MoM 1.31 was examined, so each annotation carries only its 131 field. Not standalone
+ * compilable C.
  * Findings, callers, open questions and ledger: F402.combat-enchantment-store.evidence.md.
  * ======================================================================== */
 /* ---- SPELLDAT record indices tested here (record n at file 0x224 + 0x24*n) ---- */
@@ -10646,7 +10647,16 @@ int16_t far FUN_0F95C(int16_t step2, int16_t c4, int16_t c6, int16_t c8); /* 00A
  * arg_08 [bp+8]; caster_idx [bp+0xA]; arg_0C, arg_0E, arg_10, arg_12 [bp+0xC..0x12];
  * caster_player [bp-6] = caster_idx >= 0x14 ? caster_idx - 0x14
  *                                           : battle_units[caster_idx].controller_idx.
- * Locals of this case: slot [bp-2], i [bp-4], saved_moves [bp-0x16], moves_matched [bp-0x18]. */
+ * Locals of this case: slot [bp-2], i [bp-4], saved_moves [bp-0x16], moves_matched [bp-0x18].
+ * The wrapper function and its switch are not code of the binary: they give the case a name the
+ * engine port's write sites can cite. Resolve_Exit is the resolver's common exit 0x82F61. */
+static void F402_Resolve_Combat_Enchantment(int16_t spell_idx, int16_t caster_idx,
+                                            int16_t caster_player, int16_t arg_0C,
+                                            int16_t arg_0E, int16_t arg_10, int16_t arg_12)
+{
+    int16_t slot, i, saved_moves, moves_matched;
+
+    switch (spell_data_table[spell_idx].spell_class) {
     case F402_SPELL_CLASS_UNKNOWN_0A:                           /* table slot 10, word at 0x82F85 */
     case F402_SPELL_CLASS_UNKNOWN_15:                           /* table slot 21, word at 0x82F9B */
         F402_Prefix_Tail(arg_0C, arg_0E, spell_idx, caster_player, arg_12, caster_idx);
@@ -10662,9 +10672,9 @@ int16_t far FUN_0F95C(int16_t step2, int16_t c4, int16_t c6, int16_t c8); /* 00A
             slot += F402_CE_SIDE_NOT_C586;                      /* 131:0x827DB */
 
         if (spell_idx == F402_SPL_COUNTER_MAGIC)                /* 131:0x827DE */
-            combat_enchantments[slot] = (int8_t)arg_10;         /* 131:0x827E3 */
+            combat_enchantments[slot] = (int8_t)arg_10;         /* 131:0x827E3, store 0x827ED */
         else
-            combat_enchantments[slot] = F402_CE_UNKNOWN_1;      /* 131:0x827F2 */
+            combat_enchantments[slot] = F402_CE_UNKNOWN_1;      /* 131:0x827F2, store 0x827F9 */
 
         for (i = 0; i < g_C588; i++) {                          /* 131:0x827FD init; 0x828D1 inc; 0x828D4 test */
             if (battle_units[i].status != BUS_ACTIVE)           /* 131:0x82805, 0x82813 */
@@ -10678,11 +10688,15 @@ int16_t far FUN_0F95C(int16_t step2, int16_t c4, int16_t c6, int16_t c8); /* 00A
             BU_Construct_8EDFD(&battle_units[i]);               /* 131:0x82863, call 0x82876 */
             BU_Apply_Battlefield_Effects_8FF09(&battle_units[i]); /* 131:0x8287D, call 0x82890 */
             if (moves_matched == F402_MOVES_MATCHED_YES)        /* 131:0x82897 */
-                battle_units[i].movement_points = (int8_t)FUN_9F12D(i); /* 131:0x8289D, call 0x828A0 */
+                battle_units[i].movement_points = (int8_t)FUN_9F12D(i); /* 131:0x8289D, call 0x828A0, store 0x828B6 */
             else
-                battle_units[i].movement_points = (int8_t)saved_moves;  /* 131:0x828BC */
+                battle_units[i].movement_points = (int8_t)saved_moves;  /* 131:0x828BC, store 0x828CD */
         }
         goto Resolve_Exit;                                      /* 131:0x828E0 (jmp 0x82F61, common exit) */
+    }
+Resolve_Exit:
+    return;
+}
 
 /* Prefix 0xAAE11 frame: arg_06 [bp+6] = resolver arg_0C; arg_08 [bp+8] = resolver arg_0E;
  * spell_idx = SI = [bp+0xA]; caster_player [bp+0xC]; arg_0E [bp+0xE] = resolver arg_12;

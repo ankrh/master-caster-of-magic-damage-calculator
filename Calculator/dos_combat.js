@@ -790,8 +790,11 @@ const ovl90_0x6B110 = portRoutine('ovl90_0x6B110', (g, p6, p8, pA, pC, pE, p10, 
 // *Rulings*: the target screen): its test of the target's `controller_idx` against player 0
 // (131:0x85F0F) is the test against the caster's player. The classes ported are the ones the
 // support table admits: class 1 for Haste (F313.D), class 14 for Mind Storm (F250.3, F325),
-// classes 13 and 16 for Weakness, Black Sleep, Vertigo and Shatter (A32, F322, F323, F324), and
-// class 5 for Warp Creature (F250.3 warp, F471).
+// classes 13 and 16 for Weakness, Black Sleep, Vertigo and Shatter (A32, F322, F323, F324),
+// class 5 for Warp Creature (F250.3 warp, F471), and class 0x0A for the combat enchantments
+// (F402). The caster's routine (131:0x831CB, not reconstructed) sends a class-0x0A or 0x15
+// spell to the resolver without the target screen, with the target argument 0x63
+// (131:0x83C01..0x83C08, 0x83CBF; F402, *Callers and arguments*).
 //
 // The calls these paths make that write nothing the port reads are no-ops. A writes census
 // (F322.evidence.md, *Census of the cast paths' calls*) finds that the three calls every
@@ -955,20 +958,86 @@ const Combat_Spell_Target_Screen = portRoutine('Combat_Spell_Target_Screen',
     return { target: selected };                                 // 131:0x86935..0x8694E
   });
 
+// The resolver's `arg_12`, which it passes to the prefix as `a4`: both callers of the resolver
+// push 1 (131:0x83CD8 before the call at 0x83CEA; F402, *Callers and arguments*).
+const DOS_RESOLVER_ARG_12 = 1;
+
 // --- Spell_Resolve_Prefix(a0, a1, spell_idx, a3, a4, a5) -- combat.c, section F313.D ---
 // The resolver prefix 0418:0043 (131:0xAAE11). Its body writes nothing; its callees write only
-// display fields (the census above). The classes and spells it sends to its tail
-// (131:0xAAF27..0xAB03A, not reconstructed) are not ported. 1.31 returns early when `a4`, the
-// resolver's `arg_12`, is 0 (131:0xAAE73); that argument's value is not established, and either
-// way the prefix returns having written nothing the port reads.
+// display fields (the census above). It sends classes 0x0A and 0x15 to the tail F402
+// reconstructs (`F402_Prefix_Tail`); where it sends the class-0x13 spells and records 0x89 and
+// 0xC3 is not ported. 1.31 returns early when `a4` is 0 (131:0xAAE73), which
+// `DOS_RESOLVER_ARG_12` is not; either way the prefix returns having written nothing the port
+// reads.
 const Spell_Resolve_Prefix = portRoutine('Spell_Resolve_Prefix', (g, spell_idx) => {
   const type = dosSpellField(g, spell_idx, 'type');
-  if (type === 0x0A || type === 0x15 || type === 0x13              // 131:0xAAE29, 0xAAE40, 0xAAE57
-      || spell_idx === 0x89 || spell_idx === 0xC3) {               // 131:0xAAE61, 0xAAE6A
-    portNotPorted('the resolver prefix\'s tail (131:0xAAF27..0xAB03A)');
+  if (type === SPELL_CLASS_UNKNOWN_0A || type === SPELL_CLASS_UNKNOWN_15) { // 131:0xAAE29, 0xAAE40
+    F402_Prefix_Tail(g, spell_idx, DOS_RESOLVER_ARG_12);
+    return;
+  }
+  if (type === 0x13 || spell_idx === 0x89 || spell_idx === 0xC3) { // 131:0xAAE57, 0xAAE61, 0xAAE6A
+    portNotPorted('the resolver prefix\'s class-0x13, 0x89 and 0xC3 arms (131:0xAAE57..0xAAE6A)');
   }
   dosOpaqueCall('the prefix\'s animation callees (131:0xAAE7E..0xAAF1A)');
 });
+
+// --- F402_Prefix_Tail(arg_06, arg_08, spell_idx, caster_player, arg_0E, caster_idx) ---
+// `combat.c`, section F402: the prefix's tail for classes 0x0A and 0x15 (131:0xAAF27..0xAB03A).
+// Five records go to 0xAA6DD, which is not reconstructed. For the others the tail's realm switch
+// chooses the colour arguments of its display calls, and neither the tail nor its callees write
+// a combat record: a `writes` census of 0xAAF27's closure, with 0x767A0 and 0xAA6DD as stops,
+// finds no write (F402, *The prefix tail*; its one unresolved call is `lcall [0xE8A8]` at
+// 131:0x22535), and 0x767A0 writes display fields only (the census above). Its result is
+// ignored (131:0x82790).
+const F402_Prefix_Tail = portRoutine('F402_Prefix_Tail', (g, spell_idx, arg_0E) => {
+  if ([0x6D, 0x96, 0xC2, 0x73, 0x95].includes(spell_idx)) {      // 131:0xAAF27..0xAAF3D
+    portNotPorted(`0xAA6DD for record ${spell_idx} (131:0xAAF43)`);
+  }
+  if (arg_0E === 0) return;                                      // 131:0xAAF57 -> 0xAAE79
+  // The realm switch, 0x1278A, 0x767A0, 0x88174, 0x06DC3 and the 0x0F3BB/0x0F95C loops.
+  dosOpaqueCall('131:0xAAF60..0xAB038');
+});
+
+// --- F402_Resolve_Combat_Enchantment: the resolver's class-0x0A/0x15 case ---
+// `combat.c`, section F402 (131:0x8277B..0x828E3). The store: `combat_enchantments[]` at the
+// record's slot, the odd byte when the caster's player is not `g_C586`
+// (`_combat_attacker_player`), and the rebuild of every status-0 battle unit of both sides with
+// its movement points kept. `caster_player` is the resolver's (131:0x81DCC..0x81DED). Returns
+// whether the effect was stored.
+const F402_Resolve_Combat_Enchantment = portRoutine('F402_Resolve_Combat_Enchantment',
+  (g, spell_idx, caster_player) => {
+    const S = 'F402_Resolve_Combat_Enchantment@mom131:';
+    const D = g.DGROUP;
+    Spell_Resolve_Prefix(g, spell_idx);                          // 131:0x8277B..0x82790
+    if ([0x6D, 0x96, 0xC2, 0x73, 0x95].includes(spell_idx)) {    // 131:0x82793..0x827BB
+      return false;
+    }
+    let slot = dosSpellField(g, spell_idx, 'effect_lo');         // 131:0x827BE..0x827CF
+    if (caster_player !== D._combat_attacker_player) slot += 1;  // 131:0x827D2..0x827DB
+    if (spell_idx === 0x30) {                                    // 131:0x827DE
+      portNotPorted('Counter Magic\'s store of the caller\'s DI (131:0x827E3..0x827ED)');
+    }
+    put(g.combat_enchantments, 'CE', 1, S + '0x827F9', slot);    // 131:0x827F2..0x827F9
+    for (let i = 0; i < D._combat_total_unit_count; i++) {      // 131:0x827FD, 0x828D1..0x828DB
+      const bu = g.BATTLE_UNIT[i];
+      if (bu.status !== bus_Active) continue;                    // 131:0x82805..0x8281A
+      let moves_matched = 0;                                     // 131:0x8281D
+      let saved_moves = dosBattleUnitMoves2(g, i);               // 131:0x82822..0x8282B
+      if (bu.movement_points === saved_moves) {                  // 131:0x8282E..0x82844
+        moves_matched = 1;                                       // 131:0x82846
+      } else {
+        saved_moves = bu.movement_points;                        // 131:0x8284D..0x82860
+      }
+      BU_Construct(g, bu);                                       // 131:0x82876
+      BU_Apply_Battlefield_Effects(g, bu);                       // 131:0x82890
+      if (moves_matched === 1) {                                 // 131:0x82897..0x8289B
+        put(bu, 'movement_points', dosBattleUnitMoves2(g, i), S + '0x828B6');
+      } else {
+        put(bu, 'movement_points', saved_moves, S + '0x828CD');
+      }
+    }
+    return true;                                                 // 131:0x828E0 -> 0x82F61
+  });
 
 // --- F250_MT_fragment_notation: the class-14 island -- combat.c, section F250.3 ---
 // The resolver's class-14 body (131:0x82451..0x8262D) and its old-build tail, entered from the
@@ -1180,11 +1249,13 @@ const F250_W_writer_notation = portRoutine('F250_W_writer_notation', (g, target_
 
 // --- Spell_Resolve(spell_idx, target_idx, arg_0A, ...) -- combat.c, section F313.D ---
 // The resolver 0378:0048 (131:0x81DBE): its prologue, class dispatch, the class-1 island for
-// Haste, the class-13/16 island, the class-14 island, the class-5 case for Warp Creature and the
-// cast exit. `arg_0A` is the caster (`DOS_CASTER_WIZARD_BASE` plus a player); the other arguments
-// feed only the prefix's opaque animation and are not taken. `draw` is the Warp writer's die,
-// which the random-outcome Ruling states (`F250_W_writer_notation`), and `label` names the request
-// in a reason. Returns whether the effect was stored.
+// Haste, the class-13/16 island, the class-14 island, the class-5 case for Warp Creature, the
+// class-0x0A/0x15 case (F402) and the cast exit. `arg_0A` is the caster
+// (`DOS_CASTER_WIZARD_BASE` plus a player). The other arguments are not taken: they feed the
+// prefix's opaque animation or Counter Magic's store, which is not ported, and `arg_12` is
+// `DOS_RESOLVER_ARG_12`. `draw` is the Warp writer's die, which the random-outcome Ruling states
+// (`F250_W_writer_notation`), and `label` names the request in a reason. Returns whether the
+// effect was stored.
 const Spell_Resolve = portRoutine('Spell_Resolve', (g, spell_idx, target_idx, arg_0A, draw,
   label) => {
   dosAssertBuild(g, 'Spell_Resolve');
@@ -1192,7 +1263,8 @@ const Spell_Resolve = portRoutine('Spell_Resolve', (g, spell_idx, target_idx, ar
   if (arg_0A < DOS_CASTER_WIZARD_BASE) {                         // 131:0x81DCC..0x81DD0
     portNotPorted('a battle unit\'s cast (131:0x81DDA)');
   }
-  // 131:0x81DD2: ctrl_idx = arg_0A - 0x14, which only the prefix's arguments read.
+  // 131:0x81DD2: ctrl_idx = arg_0A - 0x14, which the prefix's arguments and the class-0x0A/0x15
+  // store read.
   // 131:0x81DF0..0x81E4A: the merged enchantment words [bp-0xC]/[bp-0xE], which 1.31 builds over
   // the battle record indexed by [bp-4] before writing [bp-4] (F313.D). Only the class-14
   // Chaos/Death guard reads them, and the port halts there.
@@ -1242,6 +1314,9 @@ const Spell_Resolve = portRoutine('Spell_Resolve', (g, spell_idx, target_idx, ar
     }
   } else if (type === SPELL_CLASS_UNKNOWN_05) {                  // table slot 5 -> 0x82B84
     stored = F250_W_class5_fragment_notation(g, spell_idx, target_idx, local_0A, draw, label);
+  } else if (type === SPELL_CLASS_UNKNOWN_0A
+      || type === SPELL_CLASS_UNKNOWN_15) {                      // table slots 10, 21 -> 0x8277B
+    stored = F402_Resolve_Combat_Enchantment(g, spell_idx, arg_0A - DOS_CASTER_WIZARD_BASE);
   } else {
     portNotPorted(`the resolver's class ${type} island (131:0x81F6A)`);
   }

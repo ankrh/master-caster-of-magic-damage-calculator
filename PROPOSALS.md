@@ -17,3 +17,13 @@ Text:
 - A unit curse whose resistance roll no die can pass, because the target's effective resistance
   plus the spell's resistance modifier leaves no face of the die above it, fails as it does
   against an immunity: the unit cannot have been affected, and the curse is refused.
+
+One open case (F403): which wizard casts a combat enchantment the globals frame states.
+
+Document: CLAUDE.md
+Section: Rulings, after the Ruling that begins "In the DOS versions card A's side is player 0"
+Change: addition
+Text:
+- A DOS combat enchantment the globals frame states for the whole battlefield rather than for one
+  card's side (in MoM 1.31: True Light, Darkness and Warp Reality) is cast by player 0, the wizard
+  of card A's side.

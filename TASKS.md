@@ -18,7 +18,7 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 
 | # | Subtask | Next outcome |
 |---|---|---|
-| 1 | **F403** | 1.31 combat enchantments as cast requests through the G2 store. Category: faithfulness. |
+| 1 | **F403** | 1.31 True Light, Darkness and Warp Reality globals as cast requests, once the user settles which wizard casts them. Category: faithfulness. |
 | 2 | **F419** | 1.31 dice follow `Random(n)`'s 9-bit residue weighting. Postponed until after the 1.31 attack rows (F407, F403). Category: faithfulness. |
 | 3 | **F404** | G3: the 1.31 player target screen for an overland unit enchantment. Method B. Category: binary reconstruction. |
 | 4 | **F405** | 1.31 overland requests and the Chaos Channels outcomes; Berserk's cast store settled. Needs F404. Category: faithfulness. |
@@ -187,27 +187,17 @@ What remains, and nothing else:
 ## F403 — 1.31 combat enchantments as requests
 
 Approved 2026-09-26 by the user in conversation. Category: **faithfulness**.
-`Reference docs/Engine port design.md` §1 (*Routines*) and §7. Prayer, High Prayer, Black Prayer,
-Metal Fires, True Light, Darkness, Warp Reality, Blur and the others the design lists, as cast
-requests through the G2 store.
+`Reference docs/Engine port design.md` §1 (*Routines*) and §7.
 
-Verified by the F402 coordinator against the binary; source and addresses in
-`Reference docs/DOS reconstructed/F402.combat-enchantment-store.evidence.md` and `combat.c` §F402:
-- Every class-`0x0A`/`0x15` cast runs the resolver case `0x8277B` (reached from `0x83CEA` only).
-  The store is `combat_enchantments[slot]`, `slot` = SPELLDAT signed word `+0x20` of the record,
-  plus 1 when the caster's player (`[bp-6]`, `0x81DCC..0x81DED`) is not `g_C586` (`0x827D2`,
-  `0x827DB`). The value is 1 (`0x827F9`); Counter Magic (`0x30`) stores the caller's DI instead
-  (`0x827ED`).
-- Base slots: True Light 0, Darkness 2, Warp Reality 4, Black Prayer 6, Metal Fires 10 (`0x0A`),
-  Prayer 12 (`0x0C`), High Prayer 14 (`0x0E`), Mass Invisibility 22 (`0x16`), Blur 28 (`0x1C`);
-  also Wrack 8, Terror 16, Call Lightning 18, Counter Magic 20, Entangle 24, Mana Leak 26. Flame
-  Strike, Call Chaos, Mass Healing, Holy Word and Death Spell store nothing (`0x82793..0x827BB`).
-- The continuation: for every battle unit `i < g_C588` of both sides with `status == 0`
-  (`0x82813`), in index order, `BU_Construct` (`0x8EDFD`) then `BU_Apply_Battlefield_Effects`
-  (`0x8FF09`), with `movement_points` saved before and restored after (set to `0x9F12D(i)`
-  instead when it equalled `0x9F12D(i)` before) (`0x8281D..0x828CD`); then `0x767A0` and
-  `0x06DC3` (`0x82F61`). No `Calc_Battlefield_Bonuses` call.
-- Which of `g_C586`/`g_C584` is the attacker is not established by F402 (its open questions).
+What remains, and nothing else: the globals-frame True Light, Darkness and Warp Reality. The
+resolver's class-`0x0A` store and its all-unit rebuild are ported (`F402_Resolve_Combat_Enchantment`,
+`Calculator/dos_combat.js`), and the card's Prayer, High Prayer, Black Prayer, Metal Fires and Blur
+cast through them. The three globals stay unsupported (`DOS_GLOBAL_CAST_UNSETTLED_131`,
+`Calculator/dos_translate.js`) until the user settles which wizard casts a combat enchantment the
+globals frame states; the store puts it in its caster's side byte (`+0x20` of SPELLDAT records
+`0x80`, `0xA9`, `0x6C`: 0, 2, 4, plus 1 when the caster's player is not `g_C586`). A Ruling is
+proposed in `PROPOSALS.md`. Then add the three to the support table's requests and to
+`DOS_REQUEST_ORDER`, with their SPELLDAT records in `Calculator/dos_records.js`.
 
 ## F404 — 1.31 overland unit-enchantment target screen
 

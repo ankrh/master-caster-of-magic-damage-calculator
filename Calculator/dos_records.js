@@ -612,6 +612,10 @@ const DOS_BATTLE_UNIT_SLOTS = 36;
 //   - 88, Shatter: A32.evidence.md, *Data binding*.
 //   - 89, Warp Creature: F250.3.warp.evidence.md, *Named routing and scope* (class 5, realm byte
 //     2). No ported path reads its effect words.
+//   - 51 Blur, 102 Metal Fires, 140 Prayer, 151 High Prayer, 174 Black Prayer:
+//     F402.combat-enchantment-store.evidence.md, *The store* (class 0x0A and the word +0x20, which
+//     the store reads as the record's `combat_enchantments[]` slot). The prefix's tail reads
+//     their realm byte only to choose its display calls' arguments, which the port does not make.
 const SPELL_VERTIGO = 0x35;
 const SPELL_MIND_STORM = 0x43;
 const SPELL_HASTE_131 = 0x46;
@@ -619,8 +623,15 @@ const SPELL_SHATTER = 0x58;
 const SPELL_WARP_CREATURE = 0x59;
 const SPELL_WEAKNESS = 0xA2;
 const SPELL_BLACK_SLEEP = 0xA5;
+const SPELL_BLUR = 0x33;
+const SPELL_METAL_FIRES = 0x66;
+const SPELL_PRAYER = 0x8C;
+const SPELL_HIGH_PRAYER = 0x97;
+const SPELL_BLACK_PRAYER = 0xAE;
 const SPELL_CLASS_UNIT_ENCHANTMENT = 0x01;
 const SPELL_CLASS_UNKNOWN_05 = 0x05;
+const SPELL_CLASS_UNKNOWN_0A = 0x0A;
+const SPELL_CLASS_UNKNOWN_15 = 0x15;
 const SPELL_CLASS_SPECIAL_CURSE = 0x0D;
 const SPELL_CLASS_MENTAL_CURSE = 0x0E;
 const SPELL_CLASS_MUNDANE_CURSE = 0x10;
@@ -639,6 +650,16 @@ const DOS_SPELL_DATA_131 = Object.freeze({
     magic_realm: sbr_Death, effect_lo: 0x0020, effect_hi: 0x0000 }),
   [SPELL_BLACK_SLEEP]: Object.freeze({ name: 'Black Sleep', type: SPELL_CLASS_SPECIAL_CURSE,
     magic_realm: sbr_Death, effect_lo: 0x0040, effect_hi: 0x0000 }),
+  [SPELL_BLUR]: Object.freeze({ name: 'Blur', type: SPELL_CLASS_UNKNOWN_0A,
+    magic_realm: null, effect_lo: 0x001C, effect_hi: null }),
+  [SPELL_METAL_FIRES]: Object.freeze({ name: 'Metal Fires', type: SPELL_CLASS_UNKNOWN_0A,
+    magic_realm: null, effect_lo: 0x000A, effect_hi: null }),
+  [SPELL_PRAYER]: Object.freeze({ name: 'Prayer', type: SPELL_CLASS_UNKNOWN_0A,
+    magic_realm: null, effect_lo: 0x000C, effect_hi: null }),
+  [SPELL_HIGH_PRAYER]: Object.freeze({ name: 'High Prayer', type: SPELL_CLASS_UNKNOWN_0A,
+    magic_realm: null, effect_lo: 0x000E, effect_hi: null }),
+  [SPELL_BLACK_PRAYER]: Object.freeze({ name: 'Black Prayer', type: SPELL_CLASS_UNKNOWN_0A,
+    magic_realm: null, effect_lo: 0x0006, effect_hi: null }),
 });
 
 // One byte of a stated record, as the engine reads it through `_SPELL_DATA[spell_idx]`.

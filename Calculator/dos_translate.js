@@ -93,10 +93,14 @@ const DOS_RACE_BYTES = Object.freeze({ Barbarian: 0, Beastmen: 1, 'Dark Elf': 2,
 const DOS_REQUEST_BLOCKED_131 = Object.freeze({
   unitEnchantment: 'a unit enchantment request: an overland cast goes through the target screen '
     + 'G3, and whether its SPELLDAT record admits one is settled with it (TASKS F404, F405)',
-  combatEnchantment: 'a combat enchantment request: its store is G2 (TASKS F402, F403)',
   chaosChannels: 'a Chaos Channels outcome (TASKS F405)',
   berserk: 'a Berserk request: its 1.31 store is settled in TASKS F405',
 });
+
+// A combat enchantment the globals frame states is a combat cast (CLAUDE.md, *Rulings*), and the
+// store puts it in its caster's side slot (F402), but the control names no caster.
+const DOS_GLOBAL_CAST_UNSETTLED_131 = 'a combat enchantment the globals frame states with no '
+  + 'caster; which wizard casts it is not settled (TASKS F403)';
 
 const DOS_SUPPORT_TABLES = Object.freeze({
   'mom_1.31': Object.freeze({
@@ -126,9 +130,9 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     // Globals the port does not execute yet: each is held to its off value, and a value other
     // than that is unsupported with the reason given.
     offGlobals: Object.freeze({
-      trueLight: [false, 'a combat enchantment; its store is G2 (TASKS F402, F403)'],
-      darkness: [false, 'a combat enchantment; its store is G2 (TASKS F402, F403)'],
-      warpReality: [false, 'a combat enchantment; its store is G2 (TASKS F402, F403)'],
+      trueLight: [false, DOS_GLOBAL_CAST_UNSETTLED_131],
+      darkness: [false, DOS_GLOBAL_CAST_UNSETTLED_131],
+      warpReality: [false, DOS_GLOBAL_CAST_UNSETTLED_131],
       chaosConjunction: [false, 'no 1.31 engine field'],
       hurricane: [false, 'no 1.31 engine field'],
       poxHost: [false, 'no 1.31 engine field'],
@@ -224,14 +228,16 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       warpAttack: Object.freeze({ spell: SPELL_WARP_CREATURE, beneficial: false, draw: 1 }),
       warpDefense: Object.freeze({ spell: SPELL_WARP_CREATURE, beneficial: false, draw: 2 }),
       warpResist: Object.freeze({ spell: SPELL_WARP_CREATURE, beneficial: false, draw: 3 }),
+      // Combat enchantments: a side spell on the card is its side's (the tooltips of Prayer,
+      // High Prayer, Metal Fires and Blur), and Black Prayer's penalty is the enemy's cast.
+      prayer: Object.freeze({ spell: SPELL_PRAYER, beneficial: true }),
+      highPrayer: Object.freeze({ spell: SPELL_HIGH_PRAYER, beneficial: true }),
+      metalFires: Object.freeze({ spell: SPELL_METAL_FIRES, beneficial: true }),
+      blur: Object.freeze({ spell: SPELL_BLUR, beneficial: true }),
+      blackPrayer: Object.freeze({ spell: SPELL_BLACK_PRAYER, beneficial: false }),
     }),
     // Marked requests, by card control: why each is not executed yet.
     requestBlocked: Object.freeze({
-      prayer: DOS_REQUEST_BLOCKED_131.combatEnchantment,
-      highPrayer: DOS_REQUEST_BLOCKED_131.combatEnchantment,
-      blackPrayer: DOS_REQUEST_BLOCKED_131.combatEnchantment,
-      metalFires: DOS_REQUEST_BLOCKED_131.combatEnchantment,
-      blur: DOS_REQUEST_BLOCKED_131.combatEnchantment,
       ccDefense: DOS_REQUEST_BLOCKED_131.chaosChannels,
       ccFireBreath: DOS_REQUEST_BLOCKED_131.chaosChannels,
       ccFlight: DOS_REQUEST_BLOCKED_131.chaosChannels,
@@ -258,9 +264,10 @@ const DOS_REQUEST_ORDER = Object.freeze({
     immunities: Object.freeze(['magicImmunity', 'guardianWind']),
     buffs: Object.freeze(['flameBlade', 'trueSight', 'resistMagic', 'resistElements',
       'elementalArmor', 'haste', 'bless', 'holyArmor', 'invulnerability', 'ironSkin', 'lionheart',
-      'invisibility', 'stoneSkin', 'giantStrength', 'righteousness', 'blackChannels']),
+      'invisibility', 'stoneSkin', 'giantStrength', 'righteousness', 'blackChannels', 'prayer',
+      'highPrayer', 'metalFires', 'blur']),
     debuffs: Object.freeze(['weakness', 'blackSleep', 'shatter', 'vertigo', 'warpAttack',
-      'warpDefense', 'warpResist', 'mindStorm']),
+      'warpDefense', 'warpResist', 'mindStorm', 'blackPrayer']),
   }),
 });
 

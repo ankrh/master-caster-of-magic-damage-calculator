@@ -28,8 +28,9 @@
 //   - a roster card is its own unexpanded row (`templateId` is the type index);
 //   - a marked unit enchantment is an overland enchantment on the permanent record, except
 //     Berserk, a combat spell, which goes on the battle record;
-//   - a marked curse is a Combat_Effects bit; a side spell (Prayer, High Prayer, Metal Fires) is
-//     cast by the marked unit's side, Black Prayer by the other side;
+//   - a marked curse is a Combat_Effects bit; a side spell (Prayer, High Prayer, Metal Fires,
+//     Blur) is cast by the marked unit's side, Black Prayer by the other side, and it is stated as
+//     the byte the cast stores, without running the cast;
 //   - the city, its walls and enchantments and the cards' city positions are not stated: the stat
 //     protocol runs no routine that reads them (`Calc_Battlefield_Bonuses` takes structure 0, which the F399 path passes; F424).
 //     `tools/mom131_attack_compare.js` states them for the attack.
@@ -94,9 +95,11 @@ const COMBAT_EFFECTS = { vertigo: 0x0001, mindStorm: 0x0008, shatter: 0x0010, we
   blackSleep: 0x0040, warpAttack: 0x0080, warpDefense: 0x0100, warpResist: 0x0200,
   haste: 0x0800 };
 const MUTATIONS = { ccDefense: 0x04, ccFlight: 0x08, ccFireBreath: 0x10, undead: 0x20 };
-// [attacker-cast index, defender-cast index]
-const OWN_SIDE_SPELLS = { metalFires: [0x0A, 0x0B], prayer: [0x0C, 0x0D], highPrayer: [0x0E, 0x0F] };
-const ENEMY_SIDE_SPELLS = { blackPrayer: [0x06, 0x07] };   // indexed by the caster's side
+// [index when the caster is the strategic attacker, index otherwise] (F402: the store's odd byte
+// is taken when the caster's player is not g_C586)
+const OWN_SIDE_SPELLS = { metalFires: [0x0A, 0x0B], prayer: [0x0C, 0x0D], highPrayer: [0x0E, 0x0F],
+  blur: [0x1C, 0x1D] };
+const ENEMY_SIDE_SPELLS = { blackPrayer: [0x06, 0x07] };
 const PLAYER_GLOBALS = { eternalNight: 0, holyArms: 19, charmOfLife: 21 };
 const IGNORED = new Set(['marionettePrimary']);
 const NODES = { none: -1, sorcery: 0, nature: 1, chaos: 2 };
@@ -217,8 +220,11 @@ function specFor(state) {
       else if (k in BATTLE_ENCHANTMENTS) unit.battle.enchantments |= BATTLE_ENCHANTMENTS[k];
       else if (k in COMBAT_EFFECTS) unit.battle.combat_effects |= COMBAT_EFFECTS[k];
       else if (k in MUTATIONS) unit.mutations |= MUTATIONS[k];
-      else if (k in OWN_SIDE_SPELLS) spec.combat.combat_enchantments[OWN_SIDE_SPELLS[k][OWNER[side]]] = 1;
-      else if (k in ENEMY_SIDE_SPELLS) spec.combat.combat_enchantments[ENEMY_SIDE_SPELLS[k][1 - OWNER[side]]] = 1;
+      else if (k in OWN_SIDE_SPELLS) {
+        spec.combat.combat_enchantments[OWN_SIDE_SPELLS[k][OWNER[side] === spec.combat.attacker ? 0 : 1]] = 1;
+      } else if (k in ENEMY_SIDE_SPELLS) {
+        spec.combat.combat_enchantments[ENEMY_SIDE_SPELLS[k][1 - OWNER[side] === spec.combat.attacker ? 0 : 1]] = 1;
+      }
       else if (k in PLAYER_GLOBALS) spec.players[OWNER[side]].globals[PLAYER_GLOBALS[k]] = 1;
       else return skip(`${side}: request ${k}`);
     }

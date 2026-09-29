@@ -142,17 +142,24 @@ function dosRunClick(translation, options = {}) {
 // (`dos_translate.js`). The caster is the target's own side for a beneficial spell and the other
 // side for a curse, and the target screen is read with the caster's side as its player (CLAUDE.md,
 // *Rulings*: the target screen). A wizard casts: the resolver's caster argument is 0x14 plus its
-// player (131:0x81DCC). A request the screen refuses writes nothing, and its outcome names the
-// site that left the screen's validity clear; one the resolver refuses stores nothing. A request
-// whose outcome no Ruling settles (`DosUnsettledRequest`, `dos_combat.js`) ends the requests:
+// player (131:0x81DCC). A combat enchantment, class 0x0A or 0x15, has no target: the caster's
+// routine skips the screen and passes the resolver the target 0x63 (131:0x83C01..0x83C1F,
+// 0x83CBF), and the side it addresses is the caster's own or the enemy's as for a unit target.
+// A request the screen refuses writes nothing, and its outcome names the site that left the
+// screen's validity clear; one the resolver refuses stores nothing. A request whose outcome no
+// Ruling settles (`DosUnsettledRequest`, `dos_combat.js`) ends the requests:
 // `{ outcomes, unsupported }` names it, and the click is not made.
+const DOS_NO_TARGET = 0x63;
 function dosRunRequests(g, requests, click) {
   const outcomes = [];
   for (const request of requests) {
     const target = click.units[request.side];
     const other = click.units[request.side === 'a' ? 'b' : 'a'];
     const caster = g.BATTLE_UNIT[request.beneficial ? target : other].controller_idx;
-    const screen = Combat_Spell_Target_Screen(g, request.spell, target, caster);
+    const type = dosSpellField(g, request.spell, 'type');
+    const screen = type === SPELL_CLASS_UNKNOWN_0A || type === SPELL_CLASS_UNKNOWN_15
+      ? { target: DOS_NO_TARGET }
+      : Combat_Spell_Target_Screen(g, request.spell, target, caster);
     if (screen.refused) {
       outcomes.push({ ...request, caster, refused: screen.refused });
       continue;

@@ -2184,14 +2184,14 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 0.949 },
   },
   blurVsDoom: {
-    desc: 'Blur does not apply to Doom damage: 10 atk doom → floor(10/2)=5, B has blur — doom bypasses blur, E[dmg]=5',
+    desc: 'Blur does not apply to Doom damage: 10 atk doom, B has blur — doom bypasses blur, E[dmg]=10. The card\'s Doom is the unit-type row\'s attack_attributes bit, and 1.31 halves automatic damage only when the channel\'s own attack attributes carry it (131:0x9A1E6..0x9A1FE), so the strike is the full 10; the attack instrument (tools/mom131_attack_compare.js, with Blur stated as its side byte) agrees',
     version: V_MOM_131,
     a: { race: 'Barbarian', atk:10, toHitMod:70, hp:10, abilities: { doom: true } },
     b: { race: 'Barbarian', def:0, hp:100, abilities: { blur: true } },
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.blur':
-        'Keep, and the absence is the rule under test: a Doom strike never reaches the Blur filter. `calcMeleeTouchOutcome` routes it to `calcDoomDist` (combat_fear_and_touch.js), which takes neither To Hit nor blur and returns the exact total (combat_special_attacks.js); only the ordinary branch passes `blurChance` on. The 10% is computed for this defender and then never consulted, and the number is the Doom halving\'s floor(10 / 2) (combat_phases.js). Doom is the live half: blurBasicMoM131 is this fixture with it removed and pins 9.083.',
+        'Keep, and the absence is the rule under test: Blur is cast into its side byte and read for the defender (`dos_attack.js`, 131:0x9A223..0x9A284), but a Doom strike\'s automatic damage is not filtered by it, so the total is the full strike of 10. Doom is the live half: blurBasicMoM131 is this fixture with it removed and pins 9.083.',
     },
   },
   invisToHitMoM: {
