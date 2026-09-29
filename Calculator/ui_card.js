@@ -116,6 +116,7 @@ function collectGlobals(overrides) {
     realmWard: el('realmWard').value,
     spellWard: el('spellWard').value,
     heavenlyLight: !!el('heavenlyLight').checked,
+    cloudOfShadow: !!el('cloudOfShadow').checked,
     trueLight: !!el('trueLight').checked,
     darkness: !!el('darkness').checked,
     chaosSurge: el('chaosSurge').value,

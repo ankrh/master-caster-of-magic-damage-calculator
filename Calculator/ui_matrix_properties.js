@@ -19,6 +19,7 @@ const MATRIX_GLOBAL_DEFS = [
   { key: 'wallOfFire',  label: 'Wall of Fire',  type: 'bool' },
   { key: 'wallOfDarkness', label: 'Wall of Darkness', type: 'bool' },
   { key: 'heavenlyLight', label: 'Heavenly Light', type: 'bool' },
+  { key: 'cloudOfShadow', label: 'Cloud of Shadow', type: 'bool' },
   { key: 'cityWalls',   label: 'City walls', type: 'select',
     options: [['none','None'],['damaged','Damaged'],['intact','Intact']] },
   { key: 'strategicDefender', label: 'Strategic defender', type: 'select',
@@ -308,8 +309,8 @@ function ensureMatrixPropertyStateLoaded() {
 // strategic defender (`globalsStateCity`, CLAUDE.md, *Rulings*), under the active version.
 function matrixStrategicDefenderShown() {
   const globals = {};
-  for (const key of ['cityWalls', 'wallOfFire', 'wallOfDarkness', 'heavenlyLight', 'realmWard',
-    'spellWard']) {
+  for (const key of ['cityWalls', 'wallOfFire', 'wallOfDarkness', 'heavenlyLight',
+    'cloudOfShadow', 'realmWard', 'spellWard']) {
     globals[key] = matrixGlobalValue(key);
   }
   return globalsStateCity(globals, matrixSideSetting('a', 'cityPosition'),

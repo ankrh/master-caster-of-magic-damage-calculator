@@ -84,7 +84,8 @@ function abilityVersionGated(abil, version) {
 // rule below answers `true` for in every version are deliberately not here: this names the
 // controls a version can take away, not every global there is.
 const GLOBAL_ENCHANTMENT_CONTROL_IDS = ['trueLight', 'chaosConjunction', 'hurricane', 'poxHost',
-  'blazingEyes', 'realmWard', 'spellWard', 'heavenlyLight', 'chaosSurge', 'chaosSurgeHeld'];
+  'blazingEyes', 'realmWard', 'spellWard', 'heavenlyLight', 'cloudOfShadow', 'chaosSurge',
+  'chaosSurgeHeld'];
 
 // The globals among those whose value is a count or a select rather than a tick, with the value
 // that states "none". `applyGlobalVersionGating` (`card_state.js`) clears a withheld one to this,
@@ -105,7 +106,9 @@ function globalEnchantmentAllowedForVersion(elementId, version) {
     case 'poxHost':   return isWarlord;
     case 'realmWard': return isCoM1Version(version);
     case 'spellWard': return isModernVersion(version);
-    case 'heavenlyLight': return isCoM1Version(version) || isModernVersion(version);
+    case 'heavenlyLight': return isMoM131Version(version) || isCoM1Version(version)
+      || isModernVersion(version);
+    case 'cloudOfShadow': return isMoM131Version(version);
     case 'darkness':        return true;
     // MoM 1.31 reads player 0's Chaos Surge alone (131:0x8F11C), so it states whether player 0
     // holds it; the other versions count the wizards holding it.

@@ -13,9 +13,14 @@
 // Translation conventions — statements the card cannot make and the engine needs, each a choice
 // named here rather than a derivation:
 //   - card a's unit is `_UNITS[0]`, owned by player 0, and card b's is `_UNITS[1]`, owned by
-//     player 1. The indices mean nothing: an engine read that treats player 0 (or `g_BD8C`, which
-//     is 0, its only stored value; F399, *Extraction*) specially is decided case by case
-//     (CLAUDE.md, *Rulings*). Card a's unit makes the click, as the tactical attacker.
+//     player 1. Card a's index is not arbitrary: card A's side is player 0, the human player
+//     (CLAUDE.md, *Rulings*), and the port's reads of the human player depend on it —
+//     `HUMAN_PLAYER_IDX` (`Battle_Unit_Attack`), `g_BD8C` (0, its only stored value; F399,
+//     *Extraction*) in the combat-start passes, and `PLAYER0_CHAOS_SURGE_PLAYER`; the target
+//     screen follows its own Ruling. With card a on another player those reads take their
+//     branches for a player other than the human, so `dosTranslateClick` halts rather than
+//     translate such a state. Any other read that treats player 0 specially is decided case by case (CLAUDE.md,
+//     *Rulings*). Card a's unit makes the click, as the tactical attacker.
 //     The strategic sides are the globals' Strategic defender: `_combat_attacker_player` and
 //     `_combat_defender_player` are the players of its other side and of it. The combat
 //     routine's list is the strategic attacker's unit, and the loader finds the strategic
@@ -31,7 +36,7 @@
 //     *Rulings*). The residue classes' meaning is not established;
 //   - a city is on the combat square when a control states one (CLAUDE.md, *Rulings*): a card's
 //     City position inside, the City walls global other than None, or a city enchantment global
-//     (in 1.31: Wall of Fire, Wall of Darkness). Otherwise `num_cities` and `g_9284` are 0: the
+//     (in 1.31: Wall of Fire, Wall of Darkness, Cloud of Shadow, Heavenly Light). Otherwise `num_cities` and `g_9284` are 0: the
 //     battlefield builder `0xD89F0` matches no city record (F425), and `0x9E8C0`'s city arm does
 //     not run;
 //   - with a city, the combat is the one the strategic attacker's overland move into the city
@@ -45,7 +50,9 @@
 //     -1 for None: the value one located writer stores (131:0xADBFF) and the one the record
 //     constructor clears it to (131:0x3E25A..0x3E277). Its Wall of Fire and Wall of Darkness
 //     bytes are 1 when those globals are on, which the builder tests `!= 0` (131:0xD8B7A,
-//     0xD8BA0); every other enchantment byte is 0. No row of the builder's per-player `[0x9CC8]`
+//     0xD8BA0), and so are its Cloud of Shadow and Heavenly Light bytes, which `0x9E8C0` and
+//     `Calc_Battlefield_Bonuses` test `> 0` (131:0x9E8E6, 0x9E904; 0x9A8B3, 0x9A8C8); every other
+//     enchantment byte is 0. No row of the builder's per-player `[0x9CC8]`
 //     table names the square (the table holds no record, below), so the builder takes case 2 of
 //     `0xD8FC8` rather than case 3 (131:0xD8AA4, 0xD8B07). The two cases write `walled` and
 //     `walls[]` alike (F413) and differ only in stores the port does not make (F426), so no
@@ -127,7 +134,6 @@ const DOS_SUPPORT_TABLES = Object.freeze({
       blazingEyes: [0, 'no 1.31 engine field'],
       realmWard: ['none', 'not a 1.31 city enchantment'],
       spellWard: ['none', 'not a 1.31 city enchantment'],
-      heavenlyLight: [false, 'not a 1.31 control'],
     }),
     // Innate ability controls, each the `unit_types` row bit it states (Engine port design §7;
     // `unitcalc.c`:68-94, `combat.c`:93-133). A custom card's row carries the marked ones; a
@@ -524,10 +530,13 @@ function dosTranslateCard(state, table, version, side) {
           + `${shipped.name} row's in 0x${differs.toString(16).toUpperCase()}`);
       }
     }
-    // Only a marked control is compared: the roster records of the rows carrying a bit state
-    // `Caster 20 MP` or `Caster 40 MP`, which the roster statement does not mark the control for.
+    // The Caster control against the row, both ways: the roster statement marks it for a row
+    // carrying either bit (`parseAbilitiesFromUnit`, the caster def's `rosterTokens`).
     if (caster && !(decoded.Attribs_1 & table.caster.bits)) {
       unsupported(`Caster is marked and the ${shipped.name} row carries neither Caster bit`);
+    }
+    if (!caster && (decoded.Attribs_1 & table.caster.bits)) {
+      unsupported(`Caster is not marked and the ${shipped.name} row carries a Caster bit`);
     }
     // The special byte, as its readers read it. The touch riders and the gazes read
     // `-abs((int8_t)Spec_Att_Attrib)` (CB:4958-4984, CB:5160-5215), so only its magnitude
@@ -718,8 +727,15 @@ function dosTranslateClick(stateA, stateB, globals) {
       putStated(g.players[i], 'Globals', 1, `card ${side}:owning wizard`, index);
     }
   }
-  // Player 0 is card a's side (CLAUDE.md, *Rulings*); 1.31 reads its Chaos Surge byte for the
-  // units of both sides (UC:2519-2539).
+  // Card A's side is player 0, the human player (CLAUDE.md, *Rulings*; conventions above).
+  const humanUnit = g._UNITS[DOS_CARD_UNIT.a];
+  if (humanUnit.owner_idx !== HUMAN_PLAYER_IDX || g.DGROUP.g_BD8C !== HUMAN_PLAYER_IDX
+      || PLAYER0_CHAOS_SURGE_PLAYER !== HUMAN_PLAYER_IDX) {
+    throw new Error(`dosTranslateClick: card a's unit is player ${humanUnit.owner_idx}'s, g_BD8C `
+      + `is ${g.DGROUP.g_BD8C} and the human player is ${HUMAN_PLAYER_IDX}; the Ruling that card A's `
+      + 'side is player 0, the human player, requires all three to be player 0.');
+  }
+  // 1.31 reads player 0's Chaos Surge byte for the units of both sides (UC:2519-2539).
   if (typeof globals.chaosSurgeHeld !== 'boolean') {
     throw new Error(`dosTranslateClick: chaosSurgeHeld is ${JSON.stringify(globals.chaosSurgeHeld)}, `
       + 'which is not a boolean.');
@@ -756,6 +772,12 @@ function dosTranslateClick(stateA, stateB, globals) {
       } else if (k === CITY_ENCHANT_WALL_OF_DARKNESS) {
         putStated(city, 'city_enchantments', globals.wallOfDarkness ? 1 : 0,
           'globals:wall of darkness', k);
+      } else if (k === CITY_ENCHANT_CLOUD_OF_SHADOW) {
+        putStated(city, 'city_enchantments', globals.cloudOfShadow ? 1 : 0,
+          'globals:cloud of shadow', k);
+      } else if (k === CITY_ENCHANT_HEAVENLY_LIGHT) {
+        putStated(city, 'city_enchantments', globals.heavenlyLight ? 1 : 0,
+          'globals:heavenly light', k);
       } else {
         putStated(city, 'city_enchantments', 0, 'convention:the city has no other enchantment', k);
       }

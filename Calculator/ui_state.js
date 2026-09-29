@@ -93,6 +93,7 @@ function resetGlobalOptions() {
   document.getElementById('realmWard').value = 'none';
   document.getElementById('spellWard').value = 'none';
   document.getElementById('heavenlyLight').checked = false;
+  document.getElementById('cloudOfShadow').checked = false;
   document.getElementById('warpReality').checked = false;
   document.getElementById('chaosConjunction').checked = false;
   document.getElementById('hurricane').checked = false;

@@ -133,6 +133,7 @@ function matrixGlobalsForSide(prefix, matrixMode, version) {
     realmWard: matrixGlobalValue('realmWard'),
     spellWard: matrixGlobalValue('spellWard'),
     heavenlyLight: !!matrixGlobalValue('heavenlyLight'),
+    cloudOfShadow: !!matrixGlobalValue('cloudOfShadow'),
     trueLight: !!matrixGlobalValue('trueLight'),
     darkness: !!matrixGlobalValue('darkness'),
     // The numeric globals are stringified because that is what the card's controls hold and
@@ -604,6 +605,7 @@ function applyMatrixCellToMain(attackerIndex, defenderIndex) {
   }
   document.getElementById('wallOfDarkness').checked = !!matrixGlobalValue('wallOfDarkness');
   document.getElementById('heavenlyLight').checked = !!matrixGlobalValue('heavenlyLight');
+  document.getElementById('cloudOfShadow').checked = !!matrixGlobalValue('cloudOfShadow');
   document.getElementById('nodeAura').value   = matrixGlobalValue('nodeAura')   || 'none';
   document.getElementById('trueLight').checked   = !!matrixGlobalValue('trueLight');
   document.getElementById('darkness').checked    = !!matrixGlobalValue('darkness');
