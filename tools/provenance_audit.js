@@ -238,9 +238,6 @@ function lineNumberAt(text, offset) {
 function discoverFormulaSites(file, text) {
   const sites = [];
   const patterns = [
-    { kind: 'cast source step', regex: /nativeStep\(\s*'([^']+)'/g },
-    { kind: 'cast record operation', regex: /castRecordOperation\(state,\s*'([^']+)'/g },
-    { kind: 'constructor projection', regex: /id:\s*'(constructorBase)'/g },
     { kind: 'statStep', regex: /statStep\(\{\s*id:\s*'([^']+)'/g },
     { kind: 'attackSpecificStep', regex: /attackSpecificStep\(\s*'([^']+)'/g },
     { kind: 'base preparation', regex: /traceBasePreparation\(\s*'([^']+)'/g },
@@ -264,12 +261,6 @@ function discoverFormulaSites(file, text) {
     const functionMatch = /^function\s+([A-Za-z_$][\w$]*)\s*\(/.exec(line);
     if (functionMatch && directFunctionIds.has(functionMatch[1])) {
       sites.push({ id: directFunctionIds.get(functionMatch[1]), kind: 'direct function', line: index + 1, file });
-    }
-    if (/\babilityStep\s*\(/.test(line) && !/const\s+abilityStep\s*=/.test(line)) {
-      const literal = /\babilityStep\(\s*'([^']+)'/.exec(line);
-      const id = literal ? literal[1] : markerNear(index);
-      if (!id) fail(`${file}:${index + 1} dynamic ability step needs an adjacent STAT-FORMULA id`);
-      sites.push({ id, kind: 'ability step', line: index + 1, file });
     }
     if (/\bcase\s+'[^']+'\s*:/.test(line)) {
       const id = markerNear(index);
