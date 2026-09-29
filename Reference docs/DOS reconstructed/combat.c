@@ -420,7 +420,7 @@ extern int16_t __far overlay_04A8_003E(int16_t arg0, int16_t *arg1,
                                        int16_t arg2, char *arg3); /* -> 0xCF89D */
 extern void __far overlay_0428_0066(int16_t arg0, int16_t arg1, int16_t arg2,
                                     int16_t arg3, int16_t arg4); /* -> 0xAF380 */
-extern int8_t *com1_combat_grid_rows[]; /* near row pointers at DS:0xC524 */
+extern int8_t *_combat_grid_rows[];     /* near row pointers at DS:0xC524 */
 extern int16_t com1_ai_raise_dead_target; /* DS:0x4995; producer 0xBB30D */
 #endif
 
@@ -431,14 +431,12 @@ extern int16_t com1_ai_raise_dead_target; /* DS:0x4995; producer 0xBB30D */
  * ======================================================================== */
 
 #if BUILD == MOM131 || BUILD == CP160
-#define ADDR_AUTO_COMBAT_FLAG            0xC432
 #define ADDR_SOUND_SILENCE               0xC41A
 #define ADDR_DEFENDER_SEES_ILLUSIONS     0xC41E
 #define ADDR_ATTACKER_SEES_ILLUSIONS     0xC420
 #define ADDR_COMBAT_DEFENDER_PLAYER      0xC584
 #define ADDR_COMBAT_ATTACKER_PLAYER      0xC586
 #define ADDR_COMBAT_TOTAL_UNIT_COUNT     0xC588
-#define ADDR_AI_IMMOBILE_COUNTER         0xC8B0
 #define ADDR_AI_STAY_IN_CITY             0xC8B2
 #define ADDR_AI_BATTLEFIELD_CITY_WALLS   0xC8B4
 #define ADDR_MOVEMENT_SCRATCH            0x7082
@@ -446,6 +444,8 @@ extern int16_t com1_ai_raise_dead_target; /* DS:0x4995; producer 0xBB30D */
 #define ADDR_MAGIC_SET_MOVE_ANIMATIONS   0xBE7E
 #define ADDR_WORLD_DATA                  0x9D20
 #define ADDR_VORTEX_COUNT                0xD152
+
+extern int16_t g_C432, g_C8B0;   /* DS:0xC432, DS:0xC8B0; meaning open (F442) */
 
 /* Far-pointer slots and the near path-length word consumed by Auto_Move_Unit. */
 struct s_D28_VORTEX {
@@ -499,7 +499,7 @@ int16_t __far Auto_Move_Unit(int16_t battle_unit_idx,
                                       /* local [bp-0x28]; 131:—  160:0x8AD0F  com1:— */
 #endif
 
-    move_anim_speed = (*(int16_t *)ADDR_AUTO_COMBAT_FLAG == ST_TRUE) ? 2 : 1;
+    move_anim_speed = (g_C432 == ST_TRUE) ? 2 : 1;
                                       /* CMP/JNE ->0x8A926, then JMP ->0x8A92B
                                        * 131:0x8A918..0x8A92B  160:=  com1:— */
     Set_Movement_Cost_Map(battle_unit_idx);
@@ -553,7 +553,7 @@ int16_t __far Auto_Move_Unit(int16_t battle_unit_idx,
 
     if ((int8_t)_battle_units[battle_unit_idx].controller_idx != HUMAN_PLAYER_IDX)
                                       /* JE ->0x8AA81  131:0x8AA67..0x8AA79  160:=  com1:— */
-        *(int16_t *)ADDR_AI_IMMOBILE_COUNTER = ST_UNDEFINED;
+        g_C8B0 = ST_UNDEFINED;
                                       /* C7 06 B0 C8 FF FF; 131:0x8AA7B  160:=  com1:— */
 
     origin_x = _battle_units[battle_unit_idx].cgx;
@@ -5858,7 +5858,7 @@ void __far CMB_Raise_Dead(int16_t player_idx, int16_t caster_idx,
             else
                 cgx = 8 + Random(2);             /* call/write 131:—  160:—  com1:0xAB1E8/0xAB1F1 */
             cgy = 8 + Random(3);                 /* call/write 131:—  160:—  com1:0xAB1F8/0xAB201 */
-        } while ((int8_t)com1_combat_grid_rows[cgy][cgx] >= 0);
+        } while ((int8_t)_combat_grid_rows[cgy][cgx] >= 0);
                                                  /* JGE ->0xAB1C7 at 131:—  160:—  com1:0xAB213 */
         raised_battle_unit_idx = com1_ai_raise_dead_target;
                                                  /* 131:—  160:—  com1:0xAB215 */
@@ -6605,7 +6605,7 @@ enum {
     P1_3_UNITS_POINTER      = 0x9EC2,
     P1_3_SPELL_RECORD_SEGMENT_WORD    = 0x912E,
     P1_3_TARGET_TYPE_WORD     = 0xC8A6,
-    P1_3_COORD_TABLE_UNKNOWN_C524     = 0xC524,
+    P1_3_COMBAT_GRID_ROWS     = 0xC524,   /* _combat_grid_rows */
 
     P1_3_FRAME_COORD_ROW_UNKNOWN_0A   = 0x0A,
     P1_3_FRAME_COORD_ADD_UNKNOWN_08   = 0x08,
@@ -7007,7 +7007,7 @@ L85E82:
     BX = P1_3_FRAME(P1_3_FRAME_COORD_ROW_UNKNOWN_0A);  /*131:0x85E82 160:= com1:=*/
     BX = R16(DS, BX);  /*131:0x85E85 160:= com1:=*/
     BX = SHL16(BX, 1);  /*131:0x85E87 160:= com1:=*/
-    AX = R16(DS, BX + P1_3_COORD_TABLE_UNKNOWN_C524);  /*131:0x85E89 160:= com1:=*/
+    AX = R16(DS, BX + P1_3_COMBAT_GRID_ROWS);  /*131:0x85E89 160:= com1:=*/
     BX = P1_3_FRAME(P1_3_FRAME_COORD_ADD_UNKNOWN_08);  /*131:0x85E8D 160:= com1:=*/
     AX = ADD16(AX, R16(DS, BX));  /*131:0x85E90 160:= com1:=*/
     BX = AX;  /*131:0x85E92 160:= com1:=*/
@@ -7630,7 +7630,7 @@ extern int16_t  UNKNOWN_998E, UNKNOWN_C520;
 extern uint8_t  UNKNOWN_9282;
 
 /* ---- opaque callees: parameters are the pushed words only ---- */
-int  far FUN_0380_0020(int w0);                        /* AX -> [bp-0xA] */
+int  far Spell_Resistance_Modifier(int w0);             /* AX -> [bp-0xA] */
 void far FUN_0048_00E1(int w0, int w1, void far *p2);  /* 0x08211 */
 void far FUN_0000_3C37(int w0, int w1);
 void far FUN_0000_3BFE(int w0, int w1);
@@ -7713,7 +7713,7 @@ void far Spell_Resolve(int spell_idx, int target_idx, int arg_0A,
              | F313_battle_units[target_idx].UNKNOWN_2E;             /* 131:—  160:0x81E47  com1:— */
 #endif
 
-    local_0A = FUN_0380_0020(spell_idx);                        /* 131:0x81E4D,0x81E4E  160:=  com1:— */
+    local_0A = Spell_Resistance_Modifier(spell_idx);            /* 131:0x81E4D,0x81E4E  160:=  com1:— */
 
     /* 131:0x81E57  160:=  com1:— */
     if (arg_0A < ARG0A_TABLE_LOOP_LIMIT)
@@ -9998,9 +9998,10 @@ int16_t __far Battle_Unit_Attack(int16_t attacker_idx, int16_t defender_idx,
  * value, 0 for every index it does not test. Every test is an independent if, and the 20
  * tested indices are distinct. Callers: 0x8071D and 0x80CB5 (function 0x80330, far
  * 0378:0020), the resolver 0x81E4E (result to [bp-0xA]), and in CoM 1 also 0x80DD5 and
- * 0xB9C83. What the callers use the value for is not established here. A32's section above
- * declares the same routine as Spell_Resistance_Modifier (a ReMoM attribution). Findings, call-site
- * evidence, open questions and ledgers: F470.spell-adjustment.evidence.md.
+ * 0xB9C83. What the callers use the value for is not established here; the name follows
+ * the resolver, which passes it to the resistance check as its modifier (A32, F471), and
+ * CoM 1's Shatter admission, which adds it to the effective resistance (A32). Findings,
+ * call-site evidence, open questions and ledgers: F470.spell-adjustment.evidence.md.
  * ======================================================================== */
 /* SPELLDAT record indices tested at 0x84E00..0x84EA3 (raw = cmp immediate). CoM 1
  * renames seven of these records; the selectors below carry that naming-only difference. */
@@ -10047,7 +10048,7 @@ int16_t __far Battle_Unit_Attack(int16_t attacker_idx, int16_t defender_idx,
 
 /* mom131 keeps the value in DX (zeroes as xor dx,dx) and ends mov ax,dx; jmp; mom160 and
  * com1 keep it in AX (zeroes as mov ax,0). The routine ends at 0x84EAD in all three. */
-int far FUN_0380_0020(int spell_idx)
+int far Spell_Resistance_Modifier(int spell_idx)
 {
     int adjustment;
 

@@ -801,8 +801,9 @@ const ovl90_0x6B110 = portRoutine('ovl90_0x6B110', (g, p6, p8, pA, pC, pE, p10, 
 // continuation makes (00E0:001A 0x1278A, 0318:0020 0x767A0, 0008:0503 0x6DC3), the cast exit's
 // two (131:0x82F61, 0x82F66), the resolver prefix's callees and the screen's calls write no
 // field a ported routine reads except the redraw's `Image_Effect`, which the combat start's
-// redraws write as well (F399, *Census of the path's callees*), and that `FUN_0380_0020`
-// (0380:0020, 131:0x84DF8) and `Battle_Unit_Moves2` (03E0:003E, 131:0x9F12D) write nothing.
+// redraws write as well (F399, *Census of the path's callees*), and that
+// `Spell_Resistance_Modifier` (0380:0020, 131:0x84DF8) and `Battle_Unit_Moves2` (03E0:003E,
+// 131:0x9F12D) write nothing.
 // The helper `0000:0787` (0x3187) the resistance calls go through copies the battle record onto
 // the stack (F471, *The resolver's class-5 case*): `Combat_Resistance_Check` reads a copy, and
 // the port hands it the record, which it does not write.
@@ -1088,10 +1089,9 @@ const F250_MT_fragment_notation = portRoutine('F250_MT_fragment_notation',
     return true;                                                 // 131:0x82619 -> 0x8262A
   });
 
-// --- FUN_0380_0020(spell_idx) -- combat.c, section F470 ---
-// The per-record resistance modifier at 131:0x84DF8, which A32's section declares as
-// `Spell_Resistance_Modifier`. Twenty independent tests, each storing its record's value; any
-// other record returns 0. The MoM 1.31 values.
+// --- Spell_Resistance_Modifier(spell_idx) -- combat.c, section F470 ---
+// The per-record resistance modifier at 131:0x84DF8. Twenty independent tests, each storing
+// its record's value; any other record returns 0. The MoM 1.31 values.
 const DOS_SPELL_ADJUSTMENTS_131 = Object.freeze([
   [SPELL_SHATTER, 0],          // 131:0x84E00, 0x84E05
   [SPELL_WARP_CREATURE, -1],   // 131:0x84E07, 0x84E0C
@@ -1114,8 +1114,8 @@ const DOS_SPELL_ADJUSTMENTS_131 = Object.freeze([
   [0x49, -2],                  // 131:0x84E97, Creature Binding
   [0x4B, -3],                  // 131:0x84E9F, Great Unsummoning
 ]);
-const FUN_0380_0020 = portRoutine('FUN_0380_0020', (g, spell_idx) => {
-  dosAssertBuild(g, 'FUN_0380_0020');
+const Spell_Resistance_Modifier = portRoutine('Spell_Resistance_Modifier', (g, spell_idx) => {
+  dosAssertBuild(g, 'Spell_Resistance_Modifier');
   let adjustment = 0;                                            // 131:0x84DFE
   for (const [record, value] of DOS_SPELL_ADJUSTMENTS_131) {
     if (spell_idx === record) adjustment = value;
@@ -1261,7 +1261,7 @@ const Spell_Resolve = portRoutine('Spell_Resolve', (g, spell_idx, target_idx, ar
   // 131:0x81DF0..0x81E4A: the merged enchantment words [bp-0xC]/[bp-0xE], which 1.31 builds over
   // the battle record indexed by [bp-4] before writing [bp-4] (F313.D). Only the class-14
   // Chaos/Death guard reads them, and the port halts there.
-  const local_0A = FUN_0380_0020(g, spell_idx);                  // 131:0x81E4D..0x81E54
+  const local_0A = Spell_Resistance_Modifier(g, spell_idx);      // 131:0x81E4D..0x81E54
   // 131:0x81E57..0x81E5B: a wizard's cast (arg_0A >= 0x13) skips the hero-item spell-save loop
   // (131:0x81E7C..0x81F2B), the one site that lowers [bp-0xA] before the dispatch (0x81F1F).
   const type = dosSpellField(g, spell_idx, 'type');              // 131:0x81F4C..0x81F5D
