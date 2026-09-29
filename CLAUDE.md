@@ -137,6 +137,11 @@ Where the calculator cannot know what happened before the click, these rulings d
   `0x9F12D`, stored by the preparation pass at `0x6C6C7`) is taken to leave some, and the click
   handler's test of them (MoM 1.31 `0x6D299`) passes unless a ported store leaves none, such as
   the preparation pass's store for a unit in Black Sleep (`0x6C9CF`).
+- A custom card's unit that has a ranged attack and no Caster flag is stated with 4 ammunition, the
+  number the roster's shot-using units carry; a roster unit keeps its own. The engine's ammunition
+  tests then run as written.
+- The MoM 1.31 Haste repeat's stale read of battle unit 3's ranged type (`131:0x9936C`) is taken
+  as not magic, so the attacker's own Caster flag decides between the mana and ammunition branches.
 - The combat square's terrain selects no special rule: an engine test of the square's terrain
   class (MoM 1.31 `0xED6A5`, and `0x9E8C0`'s tests of the square's grid word) takes the answer
   that selects none, and no unit on it is set aside by the loader's unit-type test (the word at
@@ -171,7 +176,7 @@ preferred, even when it is the more expensive of the two. A choice made against 
 named as one when it is proposed, and listed here.
 
 - **Some checks for whether a unit has ammo are replaced with a check for whether the unit has an ammo based ranged type.**
-- **MoM 1.31's hero magical-ranged repeat is modelled as the common case.** 1.31's gate recognises only the Caster unit flags, so a hero falls through to the ammunition branch and gets no repeat; CP 1.60 added the missing hero test. The real 1.31 gate reads an unrelated battle-unit slot and can flip either way, so the modelled outcome is the common one, not the guaranteed one.
+- **MoM 1.31's hero magical-ranged repeat is modelled as the common case.** 1.31's gate recognises only the Caster unit flags, so a hero falls through to the ammunition branch and gets no repeat; CP 1.60 added the missing hero test.
 - **Only total Damage Taken is a starting-state input.** Irrecoverable/Irreversible Damage, Undeath Damage and Bonus HP/Extra Hits are exact internal state but are not exposed on the card or matrix, which start from Regular damage with zero bonus and no explicit override.
 - **Wall Crusher is not applied to the city-wall defense bonus.** In CoM2 a Wall-Crusher attacker calls `CrushWall` before its own attack resolves, so an intact segment's +3 becomes +1 within the same click. The calculator does not model that transition.
 - **Rust's two resistance rolls are represented as a single control despite being two independent conditions in the binary.**
