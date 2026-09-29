@@ -24,7 +24,7 @@ definePresets({
     desc: 'Berserk stores defense -20 (0xEC, 131:0x8F879, 160:0x8F876), not 0, and the floor is the clamp at the end of the recalculation. Berserk is a combat cast in 1.31 (SPELLDAT eligibility -2), so its block runs in `BU_Apply_Battlefield_Effects`\' second `BU_Apply_Specials` call (131:0x90A1D), after High Prayer\'s +2 (131:0x902CF), and overwrites it: missile 4 at 100% hit vs def 5 → +2 → -20 → 0, no defence dice → 4.0. The attack is missile because 1.31 alone gives High Prayer a −10% To Hit against enemy *melee*.',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:4, hp:10 },
     b: { race: 'Barbarian', def:5, hp:20, abilities: { berserk: true, highPrayer: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.000, sdDmgToB: 0.000 },
     vacuity: {
       'b.ability.highPrayer':
@@ -1580,7 +1580,7 @@ definePresets({
     desc: 'Black Channels +1 ranged: base 2 rtb + BC = 3, 100% hit vs 0 def → E[dmg]=3.0',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:2, hp:10, abilities: { blackChannels: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   blackChannelsDefBonus: {

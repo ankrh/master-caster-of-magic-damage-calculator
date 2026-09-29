@@ -7,7 +7,7 @@ definePresets({
     desc: 'Righteousness vs magic_c ranged: def→50, 3 rtb @100% hit all blocked',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_c', rtb:3, hp:10 },
     b: { race: 'Barbarian', def:2, hp:10, abilities: { righteousness: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.002 },
   },
   // C01.D. The pair above states Righteousness's rule on a *card mark*; this one states it where
@@ -27,14 +27,14 @@ definePresets({
     version: 'mom_1.31',
     a: { race: 'Barbarian', rtbType: 'magic_c', rtb: 10, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { righteousness: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.014 },
   },
   righteousnessMagicNatureNotBlocked: {
     desc: 'Righteousness does NOT block magic_n ranged: 3 rtb @100% hit vs def 2 @30% block → 2.4',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_n', rtb:3, hp:10 },
     b: { race: 'Barbarian', def:2, hp:10, abilities: { righteousness: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.402, sdDmgToB: 0.647 },
     vacuity: {
       'every-feature-inert':
@@ -71,7 +71,7 @@ definePresets({
     desc: 'Righteousness does NOT block missile ranged: 3 rtb @100% hit vs def 2 @30% block → 2.4',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:3, hp:10 },
     b: { race: 'Barbarian', def:2, hp:10, abilities: { righteousness: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.402, sdDmgToB: 0.647 },
     vacuity: {
       'every-feature-inert':
@@ -151,7 +151,7 @@ definePresets({
     desc: 'Black Sleep: 3 figs missile rtb 3 vs sleeping 0 def — Doom: 3×3=9 exact dmg, no to-hit roll',
     a: { toHitMod: 70, race: 'Barbarian', figs:3, rtbType:'missile', rtb:3, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { blackSleep: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.000, sdDmgToB: 0.000 },
   },
   blackSleepIncomingGazeRanged: {
@@ -176,7 +176,7 @@ definePresets({
     desc: 'Black Sleep on attacker: ranged combat never starts — both sides take 0 damage',
     a: { race: 'Barbarian', figs:3, rtbType:'missile', rtb:3, toHitRtbMod:70, hp:10, abilities: { blackSleep: true } },
     b: { race: 'Barbarian', def:0, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   blackSleepIgnoresMissileImmunity: {
@@ -408,7 +408,7 @@ definePresets({
     desc: 'Warp Attack: missile rtb NOT halved in MoM — rtb 5 unchanged, 100% hit → 5 dmg',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:5, hp:10, abilities: { warpAttack: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -602,7 +602,7 @@ definePresets({
     desc: 'Weakness missile ranged: 5 rtb − 2 = 3, 100% hit vs 0 def → 3 dmg',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:5, hp:10, abilities: { weakness: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   weaknessThrownNotAffected131: {
@@ -636,7 +636,7 @@ definePresets({
     desc: 'Weakness boulder: boulder rtb NOT reduced (only missile affected) — 5 rtb 100% vs 0 def → 5 dmg',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'boulder', rtb:5, hp:10, abilities: { weakness: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
   },
   weaknessBoulderNotAffectedMoM: {
@@ -644,7 +644,7 @@ definePresets({
     version: V_MOM_131,
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'boulder', rtb:5, hp:10, abilities: { weakness: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -666,7 +666,7 @@ definePresets({
     version: V_MOM_131,
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_c', rtb:5, hp:10, abilities: { weakness: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -749,7 +749,7 @@ definePresets({
     desc: 'Mind Storm MoM ranged: 8 rtb − 5 = 3, 100% hit vs 0 def → 3 dmg',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:8, hp:10, abilities: { mindStorm: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   mindStormDefPenaltyMoM: {
@@ -843,7 +843,7 @@ definePresets({
     version: V_MOM_131,
     a: { race: 'Barbarian', rtbType:'missile', rtb:1, toHitMod:20, hp:10, abilities: { vertigo: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
   },
   vertigoRangedHitCoM2: {
@@ -1192,21 +1192,21 @@ definePresets({
     desc: 'Lionheart +3 missile rtb: rtb 3+3=6, 100% hit → 6.0',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:3, hp:10, abilities: { lionheart: true } },
     b: { race: 'Barbarian', def:0, hp:100 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   lionheartBoulderBonus: {
     desc: 'Lionheart +3 boulder rtb: rtb 3+3=6, 100% hit → 6.0',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'boulder', rtb:3, hp:10, abilities: { lionheart: true } },
     b: { race: 'Barbarian', def:0, hp:100 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.000, sdDmgToB: 0.000 },
   },
   lionheartNoMagicRangedBonus: {
     desc: 'Lionheart does not boost magic ranged: magic_c rtb 3 stays 3 → 3.0',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_c', rtb:3, hp:10, abilities: { lionheart: true } },
     b: { race: 'Barbarian', def:0, hp:100 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1311,7 +1311,7 @@ definePresets({
     desc: 'Dispel Evil on ranged missile vs fantastic_death res:5 — missile 1 (100% hit vs def 0) plus the dispel roll, pFail 0.9 → 0.9 × 10 + 0.1 × 1 = 9.1',
     a: { toHitMod: 70, race: 'Barbarian', atk:0, rtbType:'missile', rtb:1, hp:10, abilities: { dispelEvil: true } },
     b: { def:0, res:5, hp:10, unitType: 'fantastic_death' },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.086, sdDmgToB: 2.719, regDmgToB: 1.000, sdRegDmgToB: 0.000, irrDmgToB: 8.984, sdIrrDmgToB: 3.021 },
   },
 

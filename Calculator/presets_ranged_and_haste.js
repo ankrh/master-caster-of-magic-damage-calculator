@@ -35,11 +35,11 @@ definePresets({
     },
   },
   magicImmunityMagicRanged: {
-    desc: 'Magic Immunity vs sorcery magic ranged: def raised to 50 → rtb 3 fully blocked → 0 dmg',
+    desc: 'Magic Immunity vs sorcery magic ranged: def raised to 50 → rtb 3 blocked but for P(dmg>0) ≈ 4e-6',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_s', rtb:3, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { magicImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.002 },
   },
   longRangeMissile: {
     desc: 'Long Range Missile: 100% base to hit, range 9 → penalty capped at −10% → 90% effective',
@@ -607,7 +607,7 @@ definePresets({
     desc: 'Poison + Ranged: 1 missile 100% hit + Poison 2 vs 0 def Res 5 — 1.0 ranged + 1.0 poison',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:1, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: true, holyBonus: false, resistanceToAll: false } } },
     b: { race: 'Barbarian', res:5, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.996, sdDmgToB: 0.707 },
   },
   poisonThrown: {
@@ -1161,7 +1161,7 @@ definePresets({
     desc: 'First Strike has no effect on ranged attacks (no counter exists anyway)',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:3, hp:10, abilities: { firstStrike: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1289,14 +1289,14 @@ definePresets({
     desc: 'Haste doubles missile ranged: 1 rtb 100% hit → 2.0 damage. MoM 1.31 repeats the volley on the ammunition branch, ammo 4 > 1 (131:0x993F3); the custom row carries 4 ammunition by the Ruling, and with none the volley would not repeat.',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:1, hp:10, abilities: { haste: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   hasteMagicRangedDoublesNoCaster: {
     desc: 'Haste doubles magic ranged when attacker is not Caster → 2.0 damage. MoM 1.31 takes the ammunition branch (131:0x993F3), slot 3 read as not magic by the Ruling, and the custom row carries 4 ammunition.',
     a: { race: 'Barbarian', toHitMod:70, rtbType:'magic_c', rtb:1, hp:10, abilities: { haste: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   hasteMagicRangedDoublesForCaster: {
@@ -1304,7 +1304,7 @@ definePresets({
     version: V_MOM_131,
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_c', rtb:1, hp:10, abilities: { haste: true, caster: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   casterCustomMagicRangedMoM131: {
@@ -1320,7 +1320,7 @@ definePresets({
     version: V_MOM_131,
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_c', rtb:1, hp:10, unitType:'hero', abilities: { haste: true, caster: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.haste':
@@ -1528,7 +1528,7 @@ definePresets({
     chaosSurgeHeld: true,
     a: { toHitMod:70, rtbType:'missile', rtb:1, hp:10, unitType:'fantastic_chaos' },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   chaosSurgeThrownMoM: {
@@ -1951,7 +1951,7 @@ definePresets({
     desc: 'Armor Piercing Ranged: missile rtb 2 100% hit vs def 3 — AP halves and rounds down def to 1, one die at 30% block → 1.7',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:2, hp:10, abilities: { armorPiercing: true } },
     b: { race: 'Barbarian', def:3, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.701, sdDmgToB: 0.458 },
   },
   armorPiercingThrown: {

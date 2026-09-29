@@ -6,7 +6,7 @@ definePresets({
     version: 'mom_1.31',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_n', rtb:20, hp:30 },
     b: { race: 'Barbarian', def:0, hp:30, abilities: { resistElements:true, elementalArmor:true } },
-    rangedCheck:true, rangedDist:1,
+    rangedCheck:true, rangedDist:2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 17.012, sdDmgToB: 1.448 },
   },
   elementalPairResistanceMoM: {
@@ -289,7 +289,7 @@ definePresets({
     version: V_MOM_131,
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:5, hp:10, abilities: { immolation: true } },
     b: { race: 'Barbarian', def:0, hp:20 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToB: 6.195, sdDmgToB: 0.915 },
   },
   immolationWithThrown: {
@@ -405,7 +405,7 @@ definePresets({
     desc: 'Wall of Fire does NOT fire during ranged attack (attacker does not pass through)',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:1, def:0, hp:10 },
     b: { cityPosition: 'wall', race: 'Barbarian', atk:0, def:0, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     wallOfFire: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
@@ -755,7 +755,7 @@ definePresets({
     desc: 'Warp Reality vs ranged: missile 1 atk, 30%→10% to hit vs 0 def → 0.1 dmg',
     a: { race: 'Barbarian', rtbType:'missile', rtb:1, hp:10 },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     warpReality: true,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.100, sdDmgToB: 0.299 },
   },
@@ -1046,14 +1046,14 @@ definePresets({
     desc: 'Bless +3 def vs Chaos Magic ranged (always Chaos): 5 hits vs def 0+3=3 at 30% block → 4.1',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_c', rtb:5, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { bless: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.104, sdDmgToB: 0.793 },
   },
   blessMissileFromDeathNoBonus: {
     desc: 'Bless does NOT apply vs Missile from a Death Fantastic: a missile is realm-less (ranged_type 20−29), so it never inherits the attacker\'s Death realm. 5 hits vs def 0 → 5 dmg (would be 2 if the realm carried over)',
     a: { toHitMod:70, rtbType:'missile', rtb:5, hp:10, unitType:'fantastic_death' },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { bless: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1107,7 +1107,7 @@ definePresets({
     version: V_MOM_131,
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_c', rtb:7, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { bless: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.104, sdDmgToB: 0.793 },
   },
   blessMagicRangedNoDefCoM: {
@@ -1215,21 +1215,21 @@ definePresets({
     desc: 'Elemental Armor +10 def vs Chaos magic ranged: 10 hits vs def 0+10=10 at 30% block → 7.0',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_c', rtb:10, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { elementalArmor: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.012, sdDmgToB: 1.448 },
   },
   elemArmorMagicNRanged: {
     desc: 'Elemental Armor +10 def vs Nature magic ranged: 10 hits vs def 0+10=10 at 30% block → 7.0',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_n', rtb:10, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { elementalArmor: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.012, sdDmgToB: 1.448 },
   },
   elemArmorNotVsMagicS: {
     desc: 'Elemental Armor does NOT apply to Sorcery ranged: 5 hits vs def 0, 0 blocks → 5 dmg',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_s', rtb:5, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { elementalArmor: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1266,21 +1266,21 @@ definePresets({
     desc: 'Resist Elements +3 def vs Chaos magic ranged: 5 hits vs def 0+3=3 at 30% block → 4.1',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_c', rtb:5, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { resistElements: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.104, sdDmgToB: 0.793 },
   },
   elemArmorNotCumulative: {
     desc: 'Elemental Armor supersedes Resist Elements: 15 hits vs def max(10,3)=10 at 30% block → 12.0 (11.1 if they stacked to 13)',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_c', rtb:15, hp:10 },
     b: { race: 'Barbarian', def:0, hp:20, abilities: { resistElements:true, elementalArmor:true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.012, sdDmgToB: 1.448 },
   },
   resistElementsNotVsMagicSMoM: {
     desc: 'MoM Resist Elements does NOT apply to Sorcery ranged: 5 hits vs def 0 → 5 dmg',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_s', rtb:5, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { resistElements: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1331,7 +1331,7 @@ definePresets({
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:1, hp:10, abilities: { eldritchWeapon: true } },
     b: { race: 'Barbarian', def:1, hp:10 },
     version: V_MOM_131,
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.801, sdDmgToB: 0.399 },
   },
   eldritchWeaponWeaponUpgrade: {
@@ -1353,7 +1353,7 @@ definePresets({
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:5, hp:10, abilities: { eldritchWeapon: true } },
     b: { race: 'Barbarian', def:5, hp:10, abilities: { weaponImmunity: true } },
     version: V_MOM_131,
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.004, sdDmgToB: 0.893 },
   },
 
@@ -1384,7 +1384,7 @@ definePresets({
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:1, hp:10, abilities: { giantStrength: true } },
     b: { race: 'Barbarian', hp:10 },
     version: V_MOM_131,
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1405,7 +1405,7 @@ definePresets({
     desc: 'Prayer To Hit Ranged: missile 1 atk, base 30% + Prayer +10% = 40% hit vs 0 def → 0.4',
     a: { race: 'Barbarian', rtbType:'missile', rtb:1, hp:10, abilities: { prayer: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.398, sdDmgToB: 0.490 },
   },
   prayerToBlock: {
@@ -1440,7 +1440,7 @@ definePresets({
     version: V_MOM_131,
     a: { race: 'Barbarian', rtbType:'missile', rtb:1, hp:10 },
     b: { race: 'Barbarian', hp:10, abilities: { prayer: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.299, sdDmgToB: 0.458 },
     vacuity: {
       'every-feature-inert':
@@ -1474,7 +1474,7 @@ definePresets({
     desc: 'High Prayer Defense: missile 4 100% hit vs base def 1 + HP +2 = 3 at High Prayer\'s 40% block → 4 − 1.2 = 2.8',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:4, hp:10 },
     b: { race: 'Barbarian', def:1, hp:10, abilities: { highPrayer: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.805, sdDmgToB: 0.848 },
   },
   highPrayerResistance: {
@@ -1487,21 +1487,21 @@ definePresets({
     desc: 'High Prayer To Hit: missile 1, base 30% + HP +10% = 40% hit vs 0 def → 0.4 (ranged isolates from +2 melee)',
     a: { race: 'Barbarian', rtbType:'missile', rtb:1, hp:10, abilities: { highPrayer: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.398, sdDmgToB: 0.490 },
   },
   highPrayerToBlock: {
     desc: 'High Prayer To Block: missile 10 100% hit vs def 8 + HP +2 = 10, 40% block → 10−4 = 6.0 (30% would give 7.0)',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:10, hp:10 },
     b: { race: 'Barbarian', def:8, hp:20, abilities: { highPrayer: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.016, sdDmgToB: 1.548 },
   },
   highPrayerMeleeNotRanged: {
     desc: 'High Prayer +2 melee does NOT boost ranged: missile 3, 100% hit, HP → still 3 (not 5)',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:3, hp:10, abilities: { highPrayer: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -1614,7 +1614,7 @@ definePresets({
     desc: 'Black Prayer Ranged Atk: base 2 missile − 1 = 1, 100% hit vs 0 def → 1 dmg',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:2, hp:10, abilities: { blackPrayer: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
   },
   blackPrayerThrownAtk: {

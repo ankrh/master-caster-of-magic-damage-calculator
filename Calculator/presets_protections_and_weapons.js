@@ -25,7 +25,7 @@ definePresets({
     version: 'mom_1.31',
     a: { race: 'Barbarian', rtbType: 'magic_n', rtb: 10, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { resistElements: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.153, sdDmgToB: 1.542 },
   },
   elementalCastmom131Armor: {
@@ -33,7 +33,7 @@ definePresets({
     version: 'mom_1.31',
     a: { race: 'Barbarian', rtbType: 'magic_n', rtb: 10, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { elementalArmor: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.802, sdDmgToB: 1.205 },
   },
   elementalCastmom131Both: {
@@ -41,7 +41,7 @@ definePresets({
     version: 'mom_1.31',
     a: { race: 'Barbarian', rtbType: 'magic_n', rtb: 10, hp: 30 },
     b: { hp: 30, identity: { templateId: 50, baseRace: 'Nature', baseFantastic: true }, abilities: { resistElements: true, elementalArmor: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.802, sdDmgToB: 1.205 },
   },
   elementalCastcp160Resist: {
@@ -660,7 +660,7 @@ definePresets({
     desc: 'Invulnerability vs ranged missile: 5 rtb 100% hit vs def 0, magic weapon bypasses WI → net 5-2=3',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:5, hp:10, weapon:'magic' },
     b: { race: 'Barbarian', hp:10, abilities: { invulnerability: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   invulnerabilityImmolation: {
@@ -698,7 +698,7 @@ definePresets({
     desc: 'Holy Armor applies vs ranged too: 2 rtb 100% hit vs def 0 + Holy Armor → def 2 → E[dmg]=1.4',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:2, hp:10 },
     b: { race: 'Barbarian', hp:10, abilities: { holyArmor: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.402, sdDmgToB: 0.647 },
   },
   holyArmorStacksWithStoneSkin: {
@@ -1374,7 +1374,7 @@ definePresets({
     a: { toHitMod: 70, rtbType:'missile', rtb:1, hp:10,
       unitType:'fantastic_chaos', abilities: { metalFires: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'a.ability.metalFires':
@@ -1396,20 +1396,20 @@ definePresets({
     desc: 'Metal Fires +1 missile: base 1 + MF → 2 rtb, 100% hit vs 0 def → E[dmg]=2.0',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:1, hp:10, abilities: { metalFires: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.000, sdDmgToB: 0.000 },
   },
   metalFiresNotBoulder: {
     desc: 'Metal Fires does NOT boost boulder: base 1 boulder + MF → still 1 rtb → E[dmg]=1.0',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'boulder', rtb:1, hp:10, abilities: { metalFires: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
         'Inert by construction: the enchantment is the only feature the fixture configures, and the claim is that it does not reach a boulder slot.',
       'a.ability.metalFires':
-        'Keep, and the absence is the rule under test: this card is not Fantastic, so Metal Fires does fire, but its secondary write admits missile and thrown alone and boulder is neither. The melee half beside it writes into an `atk` left at the default 0 (UNIT_DEFAULTS, data.js) on a fixture that resolves a range-1 ranged exchange, so only that type test can move a number here. Widen it to boulder and the attack becomes 1 + 1 for 2.000, which metalFiresMissile - this fixture with `rtbType: \'missile\'` in place of `\'boulder\'` and nothing else changed - pins.',
+        'Keep, and the absence is the rule under test: this card is not Fantastic, so Metal Fires does fire, but its secondary write admits missile and thrown alone and boulder is neither. The melee half beside it writes into an `atk` left at the default 0 (UNIT_DEFAULTS, data.js) on a fixture that resolves a range-2 ranged exchange, so only that type test can move a number here. Widen it to boulder and the attack becomes 1 + 1 for 2.000, which metalFiresMissile - this fixture with `rtbType: \'missile\'` in place of `\'boulder\'` and nothing else changed - pins.',
     },
   },
   metalFiresThrown: {
@@ -1434,7 +1434,7 @@ definePresets({
     desc: 'Flame Blade +2 missile: base 1 + FB → 3 rtb, 100% hit vs 0 def → E[dmg]=3.0',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:1, hp:10, abilities: { flameBlade: true } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
   },
   flameBladeThrown: {
@@ -2050,7 +2050,7 @@ definePresets({
     version: V_MOM_131,
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:4, hp:10 },
     b: { race: 'Barbarian', def:1, hp:10, abilities: { largeShield: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.104, sdDmgToB: 0.793 },
   },
   largeShieldMeleeNoEffect: {
@@ -2075,7 +2075,7 @@ definePresets({
     desc: 'Large Shield + AP Ranged: def 4+2=6 halved to 3 — missile 4 (100% hit) vs 3 dice at 30% block → 3.1',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:4, hp:10, abilities: { armorPiercing: true } },
     b: { race: 'Barbarian', def:4, hp:10, abilities: { largeShield: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.104, sdDmgToB: 0.793 },
   },
   largeShieldFireBreath: {
@@ -2239,7 +2239,7 @@ definePresets({
     version: V_MOM_131,
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:10, hp:10 },
     b: { race: 'Barbarian', def:0, hp:100, abilities: { blur: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.086, sdDmgToB: 0.833 },
   },
   blurBoulder131: {
@@ -2247,7 +2247,7 @@ definePresets({
     version: V_MOM_131,
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'boulder', rtb:10, hp:10 },
     b: { race: 'Barbarian', def:0, hp:100, abilities: { blur: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.086, sdDmgToB: 0.833 },
   },
   blurMagicRanged131: {
@@ -2255,7 +2255,7 @@ definePresets({
     version: V_MOM_131,
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_c', rtb:10, hp:10 },
     b: { race: 'Barbarian', def:0, hp:100, abilities: { blur: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 9.086, sdDmgToB: 0.833 },
   },
   // Thrown/fire breath require atk>0 to trigger, so melee fires too: E = thrown blur (9.083) + melee blur (0.9) = 9.983
@@ -2336,12 +2336,12 @@ definePresets({
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 4.980, sdDmgToB: 1.581 },
   },
   magicImmunityCastMagicRangedMoM131: {
-    desc: 'Magic Immunity cast overland on MoM 1.31 through the enchantment control alone: the writer ORs 0x00080000 into the permanent record, `BU_Apply_Specials` turns it into the battle record\'s Attribs_1 Magic Immunity (131:0x8F564), and the magic ranged attack of 6 lands nothing. The attack instrument (tools/mom131_attack_compare.js) agrees.',
+    desc: 'Magic Immunity cast overland on MoM 1.31 through the enchantment control alone: the writer ORs 0x00080000 into the permanent record, `BU_Apply_Specials` turns it into the battle record\'s Attribs_1 Magic Immunity (131:0x8F564), and the magic ranged attack of 6 meets defense 50: 6 hits against 50 dice at 30% block land 0.001. The attack instrument (tools/mom131_attack_compare.js) agrees.',
     version: V_MOM_131,
     a: { race: 'Barbarian', rtbType:'magic_c', rtb:6, toHitMod:70, hp:10 },
     b: { race: 'Barbarian', def:2, hp:20, abilities: { enchantment_magicImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.000, sdDmgToB: 0.000 },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0.001, sdDmgToB: 0.039 },
   },
   cloakOfFearCastMoM131: {
     desc: 'Cloak of Fear cast overland on MoM 1.31 through the enchantment control alone, on the attacker: `BU_CauseFear` reads the permanent record\'s bit (131:0x9BBCE), and each of the defender\'s four figures (res 2) is frightened on 8 of 10 faces, so the counterattack of 4 × 2 at 100% falls to 1.6. The attack instrument (tools/mom131_attack_compare.js) agrees on both sides.',

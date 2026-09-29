@@ -70,14 +70,14 @@ definePresets({
     desc: 'Weapon Immunity applies to ranged missile: def 0→10, 10 hits vs 10 dice at 30% block → 7.0',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:10, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { weaponImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 7.012, sdDmgToB: 1.448 },
   },
   weaponImmunityRangedMagic: {
     desc: 'Weapon Immunity does not apply to ranged magic: 10 hits vs 0 def → full damage',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_c', rtb:10, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { weaponImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 10, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -141,7 +141,7 @@ definePresets({
     version: V_MOM_131,
     aUnitName: 'Catapult',
     b: { race: 'Barbarian', atk:0, def:0, hp:10, abilities: { weaponImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.988, sdDmgToB: 1.448 },
     vacuity: {
       'every-feature-inert':
@@ -161,17 +161,17 @@ definePresets({
 
   // --- Missile Immunity ---
   missileImmunityMissile: {
-    desc: 'Missile Immunity vs Missile: def 2→50, 3 atk 100% hit → all blocked',
+    desc: 'Missile Immunity vs Missile: def 2→50, 3 atk 100% hit vs 50 dice at 30% block → blocked but for P(dmg>0) ≈ 4e-6',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:3, hp:10 },
     b: { race: 'Barbarian', def:2, hp:10, abilities: { missileImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.002 },
   },
   missileImmunityBoulder: {
     desc: 'Missile Immunity does NOT apply to boulder: def stays 2 (30% block), 3 atk 100% hit → 3 − 0.6 = 2.4',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'boulder', rtb:3, hp:10 },
     b: { race: 'Barbarian', def:2, hp:10, abilities: { missileImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 2.402, sdDmgToB: 0.647 },
     vacuity: {
       'every-feature-inert':
@@ -184,7 +184,7 @@ definePresets({
     desc: 'Missile Immunity does NOT apply to magic ranged: def stays 0, 3 atk 100% hit → 3 dmg',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'magic_c', rtb:3, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { missileImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -206,11 +206,11 @@ definePresets({
     },
   },
   missileImmunityArmorPiercing: {
-    desc: 'Missile Immunity after Armor Piercing: AP halves first, then MI raises to 50 → all blocked',
+    desc: 'Missile Immunity after Armor Piercing: AP halves first, then MI raises to 50 → blocked but for P(dmg>0) ≈ 4e-6',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:3, hp:10, abilities: { armorPiercing: true } },
     b: { race: 'Barbarian', def:6, hp:10, abilities: { missileImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.002 },
   },
 
   missileImmunityWIOverwrite131: {
@@ -250,24 +250,24 @@ definePresets({
     version: V_MOM_131,
     aUnitName: 'Galley',
     b: { race: 'Barbarian', def:0, toBlkMod:70, hp:20, abilities: { weaponImmunity: true, missileImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   missileImmunityWIMagicWeapon: {
-    desc: 'WI+MI vs magic weapon missile → WI bypassed, MI still applies, def=50. All blocked',
+    desc: 'WI+MI vs magic weapon missile → WI bypassed, MI still applies, def=50: 15 hits vs 50 dice at 30% block → E[max(15 − Binomial(50,0.3), 0)] = 1.313 (WIZARDS.EXE, tools/mom131_attack_compare.js)',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:15, hp:10, weapon:'magic' },
     b: { race: 'Barbarian', def:0, hp:20, abilities: { weaponImmunity: true, missileImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.313, sdDmgToB: 1.869 },
   },
 
   // --- Guardian Wind ---
   guardianWindBlocksMissile: {
-    desc: 'Guardian Wind grants Missile Immunity: missile 3 vs def 2 + Guardian Wind → def raised to 50, all blocked',
+    desc: 'Guardian Wind grants Missile Immunity: missile 3 vs def 2 + Guardian Wind → def raised to 50, blocked but for P(dmg>0) ≈ 4e-6',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:3, hp:10 },
     b: { race: 'Barbarian', def:2, hp:10, abilities: { guardianWind: true } },
-    rangedCheck: true, rangedDist: 1,
-    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+    rangedCheck: true, rangedDist: 2,
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.002 },
   },
 
   // --- Fire Immunity ---
@@ -305,7 +305,7 @@ definePresets({
     desc: 'Fire Immunity does NOT apply to missile ranged: def stays 0, 3 atk 100% hit → 3 dmg',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:3, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { fireImmunity: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 3.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -380,7 +380,7 @@ definePresets({
     desc: 'Cause Fear does not apply to ranged attacks: 5 missile 100% hit → 5 dmg',
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:5, hp:10, abilities: { fear: true } },
     b: { race: 'Barbarian', def:0, hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 5.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
@@ -704,14 +704,14 @@ definePresets({
     desc: 'Invisible defender cannot be targeted by ranged: 0 damage regardless of attacker stats',
     a: { race: 'Barbarian', rtbType:'missile', rtb:5, hp:10 },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { invisibility: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
   },
   invisibilityRangedIllusionImmune: {
     desc: 'Illusion Immune attacker can target invisible defender at range with no penalty: E[dmg] = 5×0.3 = 1.5',
     a: { race: 'Barbarian', rtbType:'missile', rtb:5, hp:10, abilities: { illusionImmunity: true } },
     b: { race: 'Barbarian', def:0, hp:10, abilities: { invisibility: true } },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.494, sdDmgToB: 1.024 },
     vacuity: {
       'b.ability.invisibility':
@@ -923,7 +923,7 @@ definePresets({
     version: V_MOM_131,
     a: { toHitMod: 70, race: 'Barbarian', rtbType:'missile', rtb:1, hp:10, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: true, resistanceToAll: false } } },
     b: { race: 'Barbarian', hp:10 },
-    rangedCheck: true, rangedDist: 1,
+    rangedCheck: true, rangedDist: 2,
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 1.000, sdDmgToB: 0.000 },
     vacuity: {
       'every-feature-inert':
