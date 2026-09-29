@@ -84,6 +84,9 @@ Where the calculator cannot know what happened before the click, these rulings d
   fails. Resistance rolls that are part of an attack (Poison Touch, Stoning, Death Gaze, Life Steal)
   are modelled exactly, and resistance granted or imposed by a landed effect still modifies the
   stat.
+- A unit curse whose resistance roll no die can pass, because the target's effective resistance
+  plus the spell's resistance modifier leaves no face of the die above it, fails as it does
+  against an immunity: the unit cannot have been affected, and the curse is refused.
 - A spell whose effect is one of several outcomes drawn at random (MoM 1.31 Warp Creature, Chaos
   Channels) is stated by the control for its outcome, which is assumed drawn. An outcome the
   engine's draw can never produce for the unit, such as Chaos Channels' Wings on a flying unit, is
@@ -114,6 +117,9 @@ Where the calculator cannot know what happened before the click, these rulings d
   states that player 0 has Chaos Surge, since MoM 1.31 reads player 0's flag for units of both
   sides (`0x8F11C`). The other reads of player 0 change nothing the calculator publishes and are
   not modelled beyond the ported routines (`Reference docs/DOS reconstructed/F444.player-zero.evidence.md`).
+- A DOS combat enchantment the globals frame states for the whole battlefield rather than for one
+  card's side (in MoM 1.31: True Light, Darkness and Warp Reality) is cast by player 0, the wizard
+  of card A's side.
 - A grant made when a unit is built in a city applies only if some city could have built both the
   unit and the granting building: a city of the unit's race, or of any race for a generic unit,
   where neither the unit's required buildings nor the granting building, nor any of their
