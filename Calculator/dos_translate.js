@@ -13,9 +13,14 @@
 // Translation conventions — statements the card cannot make and the engine needs, each a choice
 // named here rather than a derivation:
 //   - card a's unit is `_UNITS[0]`, owned by player 0, and card b's is `_UNITS[1]`, owned by
-//     player 1. The indices mean nothing: an engine read that treats player 0 (or `g_BD8C`, which
-//     is 0, its only stored value; F399, *Extraction*) specially is decided case by case
-//     (CLAUDE.md, *Rulings*). Card a's unit makes the click, as the tactical attacker.
+//     player 1. Card a's index is not arbitrary: card A's side is player 0, the human player
+//     (CLAUDE.md, *Rulings*), and the port's reads of the human player depend on it —
+//     `HUMAN_PLAYER_IDX` (`Battle_Unit_Attack`), `g_BD8C` (0, its only stored value; F399,
+//     *Extraction*) in the combat-start passes, and `PLAYER0_CHAOS_SURGE_PLAYER`; the target
+//     screen follows its own Ruling. With card a on another player those reads take their
+//     branches for a player other than the human, so `dosTranslateClick` halts rather than
+//     translate such a state. Any other read that treats player 0 specially is decided case by case (CLAUDE.md,
+//     *Rulings*). Card a's unit makes the click, as the tactical attacker.
 //     The strategic sides are the globals' Strategic defender: `_combat_attacker_player` and
 //     `_combat_defender_player` are the players of its other side and of it. The combat
 //     routine's list is the strategic attacker's unit, and the loader finds the strategic
@@ -719,8 +724,15 @@ function dosTranslateClick(stateA, stateB, globals) {
       putStated(g.players[i], 'Globals', 1, `card ${side}:owning wizard`, index);
     }
   }
-  // Player 0 is card a's side (CLAUDE.md, *Rulings*); 1.31 reads its Chaos Surge byte for the
-  // units of both sides (UC:2519-2539).
+  // Card A's side is player 0, the human player (CLAUDE.md, *Rulings*; conventions above).
+  const humanUnit = g._UNITS[DOS_CARD_UNIT.a];
+  if (humanUnit.owner_idx !== HUMAN_PLAYER_IDX || g.DGROUP.g_BD8C !== HUMAN_PLAYER_IDX
+      || PLAYER0_CHAOS_SURGE_PLAYER !== HUMAN_PLAYER_IDX) {
+    throw new Error(`dosTranslateClick: card a's unit is player ${humanUnit.owner_idx}'s, g_BD8C `
+      + `is ${g.DGROUP.g_BD8C} and the human player is ${HUMAN_PLAYER_IDX}; the Ruling that card A's `
+      + 'side is player 0, the human player, requires all three to be player 0.');
+  }
+  // 1.31 reads player 0's Chaos Surge byte for the units of both sides (UC:2519-2539).
   if (typeof globals.chaosSurgeHeld !== 'boolean') {
     throw new Error(`dosTranslateClick: chaosSurgeHeld is ${JSON.stringify(globals.chaosSurgeHeld)}, `
       + 'which is not a boolean.');

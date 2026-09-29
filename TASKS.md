@@ -24,7 +24,6 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 | 4 | **F494** | The 1.31 First Strike attacking-figure count follows the engine's per-kind floor without the front figure. Category: faithfulness. |
 | 5 | **F480** | Rebuild Swap on `collectCardState`/`writeCardStateToControls` instead of a hand-kept field list. Category: other. |
 | 6 | **F481** | Delete the legacy `cityWallBonus` path in `combat_effects.js`. Category: other. |
-| 7 | **F482** | State in code that the card-to-record path assumes card A is player 0. Category: other. |
 | 8 | **F483** | Re-read the CP 1.60 / CoM 1 fixture descriptions that contrast with 1.31 claims corrected in F410. Category: other. |
 | 9 | **F484** | The DOS roster parse recognises "Caster 20 MP" / "Caster 40 MP". Category: faithfulness. |
 | 10 | **F485** | City-enchantment controls for 1.31 (Cloud of Shadow, Heavenly Light and the other city bytes the engine reads). Category: faithfulness. |
@@ -196,10 +195,6 @@ Approved 2026-09-29 by the user in conversation, from the overnight and F437 clo
 ## F481 — Delete the legacy `cityWallBonus` path in `combat_effects.js`
 
 Approved 2026-09-29 by the user in conversation, from the overnight and F437 closing blocks. Category: **other**. F429: only unit checks feed it; the port decides city walls through the engine's own tests.
-
-## F482 — State in code that the card-to-record path assumes card A is player 0
-
-Approved 2026-09-29 by the user in conversation, from the overnight and F437 closing blocks. Category: **other**. F446's scratch run: with card A not player 0, 11 ranged fixtures throw in `presetToCardState` ("side a's derived record carries no conventional ranged attack"). The player-0 Ruling makes card A player 0; make the path's reliance explicit (a stated convention or a fail-loud check naming the Ruling), not implicit.
 
 ## F483 — Re-read the CP 1.60 / CoM 1 fixture descriptions that contrast with 1.31 claims corrected in F410
 
