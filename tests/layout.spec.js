@@ -1,7 +1,10 @@
 // The page renders usably: layout invariants, the mobile breakpoint, and touch
 // tooltip behaviour. Nothing here asserts a number.
 const { test, expect } = require('@playwright/test');
-const { expectNoConsoleErrors, gameVersions, openCalculator, setValue, warmDefaultStateCache } = require('./helpers');
+const {
+  expectClickExecuted, expectNoConsoleErrors, gameVersions, openCalculator, setValue,
+  warmDefaultStateCache,
+} = require('./helpers');
 
 // --- Layout invariants ---
 const VERSIONS = gameVersions();
@@ -179,6 +182,8 @@ test('long-press exposes a rider histogram\'s effective-resistance chain', async
   // The rider chains hang on a span inside a scrolling histogram, which is the one place a
   // touch tooltip could be lost to the panel's own scroll handling rather than shown.
   await page.evaluate(() => { applyPreset('stoningTouchBasic'); });
+  // A fixture the engine port does not execute draws no rider panel to touch.
+  await expectClickExecuted(page, "fixture 'stoningTouchBasic'");
   // The target lives under #breakdownGrid, which the deferred rebuild wipes with
   // `innerHTML = ''`. Take that rebuild now, or it lands between the locator resolving and the
   // scroll acting and the scroll reports `Element is not attached to the DOM` (F241).

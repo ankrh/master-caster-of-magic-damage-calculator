@@ -25,7 +25,6 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 | 5 | **F476** | 1.31 ammunition stated on custom cards and the Haste repeat's slot-3 read, per the new Rulings; the port's "available shot" assumption goes. Category: faithfulness. |
 | 6 | **F493** | The 1.31 post-click record carries the engine's uncapped per-kind damage in every combat state. Category: faithfulness. |
 | 7 | **F494** | The 1.31 First Strike attacking-figure count follows the engine's per-kind floor without the front figure. Category: faithfulness. |
-| 8 | **F477** | Make the paused Playwright specs that drive fixtures handle pending fixtures before the pause lifts. Category: other. |
 | 9 | **F478** | Delete `distancePenalty` and `calcLifeStealDmgDist`, which no calculator path calls. Category: other. |
 | 10 | **F479** | Delete the dead step-API patterns in `tools/provenance_audit.js` and their cases. Category: other. |
 | 11 | **F480** | Rebuild Swap on `collectCardState`/`writeCardStateToControls` instead of a hand-kept field list. Category: other. |
@@ -206,10 +205,6 @@ Approved 2026-09-29 by the user in conversation. Category: **faithfulness**. F42
 ## F494 — The 1.31 First Strike attacking-figure count follows the engine's per-kind floor without the front figure
 
 Approved 2026-09-29 by the user in conversation. Category: **faithfulness**. F437 (`ada970c`): 1.31's First Strike block counts dead figures as the sum over damage kinds of floor(pending damage of that kind / hits) (131:0x996D2..0x996FF), ignoring the front figure's existing damage; the calculator counts from the record with the pending damage applied. Port the engine's count and add a fixture where it differs (front-figure damage plus pending damage, or damage split across kinds), expectation from the attack instrument.
-
-## F477 — Make the paused Playwright specs that drive fixtures handle pending fixtures before the pause lifts
-
-Approved 2026-09-29 by the user in conversation, from the overnight and F437 closing blocks. Category: **other**. F431's report: `preset-equivalence-gate` (`pageWalk` reads `panels[0]` on pending fixtures; the 4000-moment floor; the control-path total; the two `runTests` probes), `invariants.spec.js` (INV-1 on `com2_1.05.11`, unsupported), `rider-histograms.spec.js` and `layout.spec.js` (shipped presets that may be pending). Fix by inspection and syntax load; the specs stay paused and unvalidated until the user lifts the pause.
 
 ## F478 — Delete `distancePenalty` and `calcLifeStealDmgDist`, which no calculator path calls
 

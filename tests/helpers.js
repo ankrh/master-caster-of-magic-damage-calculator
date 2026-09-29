@@ -132,6 +132,19 @@ async function warmDefaultStateCache(page) {
   await page.evaluate(() => { collectState(); });
 }
 
+// The page's current click is one the engine port executes. A click it does not execute renders
+// no distribution, phase row or rider panel (`renderUnsupportedClick`, `ui.js`), so a check that
+// reads any of those would otherwise fail on their absence without naming why. `label` names the
+// fixture or edit that set the card up.
+async function expectClickExecuted(page, label) {
+  const unsupported = await page.evaluate(() => {
+    const click = readCardClick();
+    return click.supported ? null : click.unsupported;
+  });
+  expect(unsupported, `${label}: the engine port does not execute this click, so it renders no `
+    + 'result to check').toBeNull();
+}
+
 // Set an input/select value the way a user would, so the app's input/change
 // listeners fire and state/recalc updates.
 async function setValue(page, id, value) {
@@ -149,5 +162,6 @@ async function setValue(page, id, value) {
 }
 
 module.exports = {
-  openCalculator, expectNoConsoleErrors, setValue, gameVersions, warmDefaultStateCache,
+  openCalculator, expectNoConsoleErrors, expectClickExecuted, setValue, gameVersions,
+  warmDefaultStateCache,
 };

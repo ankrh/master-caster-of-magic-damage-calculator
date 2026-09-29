@@ -17,7 +17,9 @@
 // Fixtures are driven through `applyPreset`, the app's own driver over the real controls, so a
 // control renamed or version-gated fails here rather than being silently bypassed.
 const { test, expect } = require('@playwright/test');
-const { openCalculator, expectNoConsoleErrors, setValue } = require('./helpers');
+const {
+  openCalculator, expectClickExecuted, expectNoConsoleErrors, setValue,
+} = require('./helpers');
 
 async function preset(page, key) {
   const missing = await page.evaluate((k) => {
@@ -26,6 +28,9 @@ async function preset(page, key) {
     return null;
   }, key);
   expect(missing, 'the fixture preset still exists').toBeNull();
+  // A fixture the engine port does not execute draws no rider, so every check below would fail
+  // on an absence rather than on the rule it states.
+  await expectClickExecuted(page, `fixture '${key}'`);
 }
 
 // Read every rider panel the breakdown grid drew, per phase row.
@@ -111,6 +116,7 @@ test('R5: a rider whose gate is false is omitted while a reachable one still dra
   // the two riders differ only in reachability — the omission cannot be blamed on the value.
   await preset(page, 'magicImmunityPoisonTouch');
   await setValue(page, 'aDosFlag_stoningTouch', true);
+  await expectClickExecuted(page, 'magicImmunityPoisonTouch with the Stoning Touch flag');
   const riders = (await riderRows(page)).flatMap(row => row.riders);
   const keys = riders.map(rider => rider.key);
   expect(keys, 'the reachable rider draws').toContain('poison');
@@ -217,6 +223,7 @@ test('a phase that places no rider draws no rider band', async ({ page }) => {
   // Wall of Fire is not an `ApplyAttack` call, so it places no riders in any version.
   await preset(page, 'stoningTouchBasic');
   await setValue(page, 'wallOfFire', true);
+  await expectClickExecuted(page, 'stoningTouchBasic with Wall of Fire');
   const rows = await riderRows(page);
   const wall = rows.find(row => row.label === 'Wall of Fire');
   expect(wall, 'the Wall of Fire row is drawn').toBeTruthy();
