@@ -19,7 +19,6 @@ TESTS.md entries 5-12 remain paused; their placement does not lift that pause.
 | # | Subtask | Next outcome |
 |---|---|---|
 | 2 | **F473** | Stop offering the Doom control on MoM 1.31, and restate the 1.31 Doom fixtures as the engine's own Doom sources. Category: faithfulness. |
-| 4 | **F475** | Chaos Channels' Armor outcome in 1.31: the fandom wiki's "+6 defense bug" against the reconstruction's +3; do the Gold/Grey fields reach any reader? Category: binary reconstruction. |
 | 5 | **F476** | 1.31 ammunition stated on custom cards and the Haste repeat's slot-3 read, per the new Rulings; the port's "available shot" assumption goes. Category: faithfulness. |
 | 6 | **F493** | The 1.31 post-click record carries the engine's uncapped per-kind damage in every combat state. Category: faithfulness. |
 | 7 | **F494** | The 1.31 First Strike attacking-figure count follows the engine's per-kind floor without the front figure. Category: faithfulness. |
@@ -178,10 +177,6 @@ Also (user, 2026-09-29): decide here whether a click after a combat that has alr
 ## F473 — no Doom control on 1.31
 
 Approved 2026-09-29 by the user in conversation. Category: **faithfulness**. User: "Agree to remove the doom control from 1.31". In MoM 1.31 `BU_ProcessAttack` sets Doom damage (`ATT_DOOM_DAMAGE`) only for a multiple gaze (131:0x99B55) and against a defender in Black Sleep (131:0x99EBD); no 1.31 `unit_types` row carries the Doom attack bit (F397's scan of all 198 rows). Stop offering the card's Doom control on 1.31 (version gating, as F410 did for combatSummoned), with the saved-state consequence stated per `CLAUDE.md` (a true value on 1.31 either migrates or halts — choose and say which). Restate the 1.31 Doom fixtures (`doomDamage*`, `invisibilityDoomIgnores`, `invulnerabilityNotDoom` and any other; F403 and F410 list them) as Chaos Spawn's multiple gaze or a Black Sleep defender where the claim survives, or move them to a version with Doom units; expectations from the attack instrument.
-
-## F475 — Chaos Channels' Armor outcome and the Gold/Grey fields
-
-Approved 2026-09-29 by the user in conversation. Category: **binary reconstruction**. The fixture `ccDefense131`'s description claims a 1.31 "+6 def bug", as the Fandom wiki pages state; the reconstruction shows `Apply_Chaos_Channels`'s Armor outcome adding +3 to `defense` at 131:0x8F6E2 and +3 to `Gold_Defense`. The user asks: "Could it be that the gold or grey icons are read by something after all?" Census every read of the `Gold_*`/`Grey_*` battle-unit fields in 1.31 (F398's census found only read-modify-write accesses on the path it covered — extend to the whole binary, including the attack routines and any display-to-stat path), establish what the Armor outcome does to the defence the attack rolls (the attack instrument, run on a Chaos-Channelled Armor defender), and settle the fixture and the wiki claim with addresses. Method B for any routine the answer needs that is not reconstructed.
 
 ## F476 — ammunition and the Haste repeat gate
 

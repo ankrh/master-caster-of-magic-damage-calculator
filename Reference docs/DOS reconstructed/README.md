@@ -21,6 +21,7 @@ vocabulary matches.
 | `combat.c` | Combat dispatch, target admission, spell resolution, `BU_AttackTarget`, and `BU_ProcessAttack` |
 | `overland.c` | Overland spell writer and post-store dispatch continuations |
 | `spelldat.c` | Source-shaped `SPELLDAT.LBX` records materialized by dedicated table-reconstruction items |
+| `unitview.c` | MoM 1.31 unit statistics window: its stat rows and their icon drawers |
 | `<ID>.evidence.md` | One item's coverage ledgers, counts, findings and any `disputed` rows |
 | `R6.version-differences.md` | Merged three-build difference index and overlay-aware call closure |
 | `F250.4.dos.evidence.md` | Player-target Vertigo/Mind Storm Illusion refusal; bounded `combat.c` splice |
@@ -45,6 +46,7 @@ vocabulary matches.
 | `F444.player-zero.evidence.md` | MoM 1.31 reads of player 0 and `g_BD8C` on the port's path (combat start, unit records, click, target screen), what each changes, and measurements with the convention flipped |
 | `F470.spell-adjustment.evidence.md` | The routine at `0x84DF8` (far `0380:0020`) in all three builds: its per-SPELLDAT-record return, the build differences, and what its call sites pass; ledgers (source in `combat.c`) |
 | `F471.warp-target-type.evidence.md` | MoM 1.31 Warp Creature: the target type the player target screen's class-5 body stores, the path that type takes through the validity region, and the resolver's class-5 case; ledgers (source in `combat.c`) |
+| `F475.gold-grey.evidence.md` | MoM 1.31 readers of the `Gold_*`/`Grey_*` battle-record bytes (the unit statistics window's stat rows, `0x52AB9`, and its drawers `0x539B1`/`0x53B82`), the whole-binary census of their accesses, and what Chaos Channels' Armor outcome does to the defence an attack rolls; ledgers (source in `unitview.c`) |
 | `F402.combat-enchantment-store.evidence.md` | MoM 1.31 combat-enchantment store: the resolver's class-`0x0A`/`0x15` case (the `combat_enchantments` slot and value per SPELLDAT record, the side rule, the all-unit rebuild and its movement save), the prefix tail those classes run, the resolver's callers and the array's allocation and other writers; ledgers (source in `combat.c`) |
 | `F404.target-screen.evidence.md` | MoM 1.31 player target screen for an overland unit enchantment: the class-1/15 case of the overland cast routine `0xB29D4` (the own-mask test and fourteen spell-specific tests, each forcing a re-pick), the normal-unit helper `0x986BD`, and the Chaos Channels routine `0xA4EEE`; ledgers (source in `overland.c`) |
 | `F404b.target-picker.evidence.md` | MoM 1.31 overland target picker `0x50200` the F404 screen calls: its owner test against `g_BD8C`, the map-cell table builder `0x4DCE7`, the stack popup `0x5EC80`, the city collector `0x4533A`, what it returns and writes; ledgers (source in `overland.c`) |
