@@ -112,7 +112,7 @@ function stripCasComments(excerpt) {
 }
 
 function hasImplementationWrite(excerpt) {
-  return /:=|\+=|-=|\*=|\/=|<<=|>>=|\|=|&=|\^=|\b[A-Za-z_]\w*\s*=(?!=)|(?:->|\.)[A-Za-z_]\w*\s*(?:=(?!=)|\+\+|--)|\]\s*(?:\+\+|--)|\b(?:Inc|Dec|SetStat|SetUnitStat)\s*\(|\boverlay_0388_0039\s*\(/.test(excerpt)
+  return /:=|\+=|-=|\*=|\/=|<<=|>>=|\|=|&=|\^=|\b[A-Za-z_]\w*\s*=(?!=)|(?:->|\.)[A-Za-z_]\w*\s*(?:=(?!=)|\+\+|--)|\]\s*(?:\+\+|--)|\b(?:Inc|Dec|SetStat|SetUnitStat)\s*\(|\bApply_Battle_Unit_Damage_From_Spell\s*\(/.test(excerpt)
     || casWriteCall.test(excerpt);
 }
 

@@ -207,7 +207,7 @@ const BU_Construct = portRoutine('BU_Construct', (g, bu) => {
     put(bu, 'Move_Flags', bu.Move_Flags | MV_SWIMMING, 'BU_Construct@mom131:0x8F28C');
   }
   BU_Apply_Specials(g, bu, ench, mutations);                   // 131:0x8F2A2
-  // 131:0x8F2A9..0x8F2B2: `bu->movement_points = Sub_03C8_0043(si)`, and 131:0x8F2C2..0x8F2F8,
+  // 131:0x8F2A9..0x8F2B2: `bu->movement_points = Unit_Moves2(si)`, and 131:0x8F2C2..0x8F2F8,
   // the merged-enchantment recompute feeding Flight's `movement_points = 6`. Movement is out of
   // scope; neither store is made.
   put(bu, 'hits', BU_HitPoints(g, si), 'BU_Construct@mom131:0x8F306');

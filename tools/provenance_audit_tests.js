@@ -49,7 +49,7 @@ assert(hasImplementationWrite('if active then U.resistance--;'),
   'reconstructed-C dot-field decrements must count as writes');
 assert(hasImplementationWrite('if (value > 0) ((int8_t far *)bu)[field]--;'),
   'reconstructed-C computed field decrements must count as writes');
-assert(hasImplementationWrite('if (active) overlay_0388_0039(spell, target, local_damage, strength);'),
+assert(hasImplementationWrite('if (active) Apply_Battle_Unit_Damage_From_Spell(spell, target, local_damage, strength);'),
   'the DOS spell helper call must count as its documented damage-array out-parameter write');
 assert(hasImplementationWrite('if (active) defense_special = DEF_SPECIAL_FULL;'),
   'a reconstructed local result assignment must count as formula arithmetic');

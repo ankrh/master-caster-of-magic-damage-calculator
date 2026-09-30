@@ -197,7 +197,7 @@ const ovl98_0x75D93 = portRoutine('ovl98_0x75D93', (g, count, list) => {
     if (g._UNITS[bu.unit_idx].type === g.special_type_word) {  // 131:0x75DF8..0x75E23
       put(bu, 'status', 3, S + '0x75E39');
     }
-    // 131:0x75E3E..0x75E72: `bufpi = f_0xF2D72(type, si)`, the figure picture; not modelled.
+    // 131:0x75E3E..0x75E72: `bufpi = Combat_Figure_Load(type, si)`, the figure picture; not modelled.
     put(bu, 'controller_idx', D._combat_attacker_player, S + '0x75E87');
     if (bu.controller_idx !== D.g_BD8C) {                      // 131:0x75E8B..0x75EA2
       put(g._UNITS[bu.unit_idx], 'Status', 0, S + '0x75EC0');

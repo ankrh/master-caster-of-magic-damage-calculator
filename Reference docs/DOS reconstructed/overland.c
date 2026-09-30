@@ -590,7 +590,7 @@ void overland_writer_com1(Machine *m)
  * [0xB36D9,0xB3766) that follows the screen is the F250.3 splice above.
  * Source-shaped C, not the machine notation above, and not standalone compilable; its constants
  * carry the F404_ prefix. Only MoM 1.31 was examined, so each annotation carries only its 131
- * field. The picker 0x50200 (far 0230:0020) is called here as far_0230_0020; its body is the
+ * field. The picker 0x50200 (far 0230:0020) is called here as Overland_Target_Picker; its body is the
  * F404b section below (Overland_Target_Picker).
  * Findings, context, open questions and ledgers: F404.target-screen.evidence.md.
  * ======================================================================== */
@@ -711,7 +711,7 @@ extern char str_66ED[];  /* DS 0x66ED "Chaos Channels"                          
 #define F404_PICKER_ARG_UNKNOWN_0                 0     /* xor ax,ax push 131:0xB3074, 0xB3664, 0xA4F56, 0xA4FAF */
 
 /* ===== Opaque callees: far operand -> file target (tools/resolve_dos_overlays.py); behaviour not reconstructed ===== */
-int  far far_0230_0020(int a0, int *out_unit_idx, int *o3, int *o4, int *o5, int *o6,
+int  far Overland_Target_Picker(int a0, int *out_unit_idx, int *o3, int *o4, int *o5, int *o6,
                        char *name);                          /* 0230:0020 -> 0x50200 (F404b Overland_Target_Picker); AX stored */
 int  far far_04E0_00ED(int a0, int *out_unit_idx, int spell_idx,
                        int player_idx);                      /* 04E0:00ED -> 0xE1330; AX stored */
@@ -721,13 +721,13 @@ void far far_0430_004D(int spell_idx);                       /* 0430:004D -> 0xB
 void far far_0430_0052(int spell_idx);                       /* 0430:0052 -> 0xB1D29; AX not read */
 void far far_0430_0057(int wx, int wy, int wp);              /* 0430:0057 -> 0xB1D9F; AX not read */
 void far far_04A8_002F(char *buf);                           /* 04A8:002F -> 0xCF636; AX not read */
-void far far_0050_09FF(char *file, int entry, char *buf, int rec, int a4,
+void far LBX_Load_Data_Static(char *file, int entry, char *buf, int rec, int a4,
                        int rec_size);                        /* 0050:09FF -> 0x08C3F; AX not read */
 char *far strcpy(char *dst, const char *src);                /* 0000:3C37 -> 0x06637; AX not read */
 void far far_0000_3BFE(char *dst, char *src);                /* 0000:3BFE -> 0x065FE; AX not read */
-void far far_0040_0222(int);                                 /* 0040:0222 -> 0x07CC2; AX not read */
-void far far_0040_0250(int);                                 /* 0040:0250 -> 0x07CF0; AX not read */
-void far far_A4DEF(int unit_idx);                            /* near "push cs; call 0xA4DEF"; AX not read */
+void far Mark_Block(int);                                    /* 0040:0222 -> 0x07CC2; AX not read */
+void far Release_Block(int);                                 /* 0040:0250 -> 0x07CF0; AX not read */
+void far Apply_Chaos_Channels(int unit_idx);                 /* near "push cs; call 0xA4DEF"; AX not read */
 
 /* ================================================================== */
 /* 0x986BD, far 03C8:0048. Called at 131:0xB3235 and 131:0xB35E7.     */
@@ -755,13 +755,13 @@ int far ChaosChannels_A4EEE(int player_idx)                               /* DI,
         do {
             if (refused_before == 1) {                                     /* 131:0xA4F05 */
                 far_0430_0039();                                           /* 131:0xA4F0B */
-                far_0050_09FF(str_66E5, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
+                LBX_Load_Data_Static(str_66E5, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
                               F404_MSG_ONLY_NORMAL_CHAOS_CHANNELED,
                               F404_MSG_ARG_UNKNOWN_1, F404_MESSAGE_RECORD_SIZE);     /* 131:0xA4F10, 131:0xA4F27 */
                 far_04A8_002F(g_C7FC);                                     /* 131:0xA4F2F, 0xA4F33 */
             }
             refused_before = 1;                                            /* 131:0xA4F39 */
-            result = far_0230_0020(F404_PICKER_ARG_UNKNOWN_0, &unit_idx, &out_6, &out_8,
+            result = Overland_Target_Picker(F404_PICKER_ARG_UNKNOWN_0, &unit_idx, &out_6, &out_8,
                                    &out_A, &out_C, str_66ED);              /* 131:0xA4F3E, 131:0xA4F59, 131:0xA4F61 */
         } while (result == F404_STATUS_CHOSEN                                   /* 131:0xA4F63 */
               && ((unit_types[_UNITS[unit_idx].type].Abilities & F404_UA_FANTASTIC) != 0 /* 131:0xA4F82 */
@@ -776,16 +776,16 @@ int far ChaosChannels_A4EEE(int player_idx)                               /* DI,
     if (result == F404_STATUS_CHOSEN) {                                         /* 131:0xA4FBC */
         if (player_idx == F404_HUMAN_PLAYER_IDX) {                              /* 131:0xA4FC4 */
             far_0200_0020();                                               /* 131:0xA4FC8 */
-            far_0040_0222(g_998E);                                         /* 131:0xA4FCD, 0xA4FD1 */
+            Mark_Block(g_998E);                                            /* 131:0xA4FCD, 0xA4FD1 */
             g_C9F0 = 1;                                                    /* 131:0xA4FD7 */
             far_0430_0052(F404_SPL_CHAOS_CHANNELS);                             /* 131:0xA4FDD, 0xA4FE1 */
             far_0430_004D(F404_SPL_CHAOS_CHANNELS);                             /* 131:0xA4FE7, 0xA4FEB */
             far_0430_0057(_UNITS[unit_idx].wx, _UNITS[unit_idx].wy,
                           _UNITS[unit_idx].wp);                            /* 131:0xA4FF1, 131:0xA5029 */
             far_0430_0039();                                               /* 131:0xA5031 */
-            far_0040_0250(g_998E);                                         /* 131:0xA5036, 0xA503A */
+            Release_Block(g_998E);                                         /* 131:0xA5036, 0xA503A */
         }
-        far_A4DEF(unit_idx);                                               /* 131:0xA5040, 131:0xA5044 */
+        Apply_Chaos_Channels(unit_idx);                                    /* 131:0xA5040, 131:0xA5044 */
     }
     return result;                                                         /* 131:0xA5048 */
 }
@@ -819,7 +819,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
             local_14 = 1;                                                  /* 131:0xB304F */
             while (local_16 == 0 && local_14 == F404_STATUS_CHOSEN) {           /* 131:0xB364B, 131:0xB3651 */
                 local_16 = 1;                                              /* 131:0xB3057 */
-                local_14 = far_0230_0020(F404_PICKER_ARG_UNKNOWN_0, &unit_idx, &local_C, &local_E,
+                local_14 = Overland_Target_Picker(F404_PICKER_ARG_UNKNOWN_0, &unit_idx, &local_C, &local_E,
                                          &local_12, &local_10, local_30);  /* 131:0xB305C, 131:0xB3077, 131:0xB307F */
                 if (local_14 == F404_STATUS_CHOSEN) {                           /* 131:0xB3082 */
                     /* own mask already carried */
@@ -839,7 +839,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                         local_16 = 0;                                      /* 131:0xB3128 */
                         far_0200_0020();                                   /* 131:0xB312D */
                         far_0430_0039();                                   /* 131:0xB3132 */
-                        far_0050_09FF(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
+                        LBX_Load_Data_Static(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
                                       F404_MSG_STONE_SKIN_NOT_WITH_IRON_SKIN,
                                       F404_MSG_ARG_UNKNOWN_1, F404_MESSAGE_RECORD_SIZE); /* 131:0xB3137, 131:0xB314E */
                         far_04A8_002F(g_C7FC);                             /* 131:0xB3156, 0xB315A */
@@ -850,7 +850,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                         local_16 = 0;                                      /* 131:0xB3185 */
                         far_0200_0020();                                   /* 131:0xB318A */
                         far_0430_0039();                                   /* 131:0xB318F */
-                        far_0050_09FF(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
+                        LBX_Load_Data_Static(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
                                       F404_MSG_RESIST_ELEM_NOT_WITH_ELEM_ARMOR,
                                       F404_MSG_ARG_UNKNOWN_1, F404_MESSAGE_RECORD_SIZE); /* 131:0xB3194, 131:0xB31AB */
                         far_04A8_002F(g_C7FC);                             /* 131:0xB31B3, 0xB31B7 */
@@ -861,7 +861,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                         local_16 = 0;                                      /* 131:0xB31E1 */
                         far_0200_0020();                                   /* 131:0xB31E6 */
                         far_0430_0039();                                   /* 131:0xB31EB */
-                        far_0050_09FF(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
+                        LBX_Load_Data_Static(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
                                       F404_MSG_RESIST_MAGIC_NOT_WITH_MAGIC_IMM,
                                       F404_MSG_ARG_UNKNOWN_1, F404_MESSAGE_RECORD_SIZE); /* 131:0xB31F0, 131:0xB3207 */
                         far_04A8_002F(g_C7FC);                             /* 131:0xB320F, 0xB3213 */
@@ -884,7 +884,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                         local_16 = 0;                                      /* 131:0xB32AB */
                         far_0200_0020();                                   /* 131:0xB32B0 */
                         far_0430_0039();                                   /* 131:0xB32B5 */
-                        far_0050_09FF(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
+                        LBX_Load_Data_Static(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
                                       F404_MSG_ALREADY_HAS_SPECIAL_ABILITY,
                                       F404_MSG_ARG_UNKNOWN_1, F404_MESSAGE_RECORD_SIZE); /* 131:0xB32BA, 131:0xB32D1 */
                         far_04A8_002F(g_C7FC);                             /* 131:0xB32D9, 0xB32DD */
@@ -895,7 +895,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                         local_16 = 0;                                      /* 131:0xB330A */
                         far_0200_0020();                                   /* 131:0xB330F */
                         far_0430_0039();                                   /* 131:0xB3314 */
-                        far_0050_09FF(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
+                        LBX_Load_Data_Static(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
                                       F404_MSG_ALREADY_HAS_SPECIAL_ABILITY,
                                       F404_MSG_ARG_UNKNOWN_1, F404_MESSAGE_RECORD_SIZE); /* 131:0xB3319, 131:0xB3330 */
                         far_04A8_002F(g_C7FC);                             /* 131:0xB3338, 0xB333C */
@@ -906,7 +906,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                         local_16 = 0;                                      /* 131:0xB336A */
                         far_0200_0020();                                   /* 131:0xB336F */
                         far_0430_0039();                                   /* 131:0xB3374 */
-                        far_0050_09FF(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
+                        LBX_Load_Data_Static(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
                                       F404_MSG_ALREADY_HAS_SPECIAL_ABILITY,
                                       F404_MSG_ARG_UNKNOWN_1, F404_MESSAGE_RECORD_SIZE); /* 131:0xB3379, 131:0xB3390 */
                         far_04A8_002F(g_C7FC);                             /* 131:0xB3398, 0xB339C */
@@ -917,7 +917,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                         local_16 = 0;                                      /* 131:0xB33C9 */
                         far_0200_0020();                                   /* 131:0xB33CE */
                         far_0430_0039();                                   /* 131:0xB33D3 */
-                        far_0050_09FF(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
+                        LBX_Load_Data_Static(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
                                       F404_MSG_ALREADY_HAS_SPECIAL_ABILITY,
                                       F404_MSG_ARG_UNKNOWN_1, F404_MESSAGE_RECORD_SIZE); /* 131:0xB33D8, 131:0xB33EF */
                         far_04A8_002F(g_C7FC);                             /* 131:0xB33F7, 0xB33FB */
@@ -928,7 +928,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                         local_16 = 0;                                      /* 131:0xB3429 */
                         far_0200_0020();                                   /* 131:0xB342E */
                         far_0430_0039();                                   /* 131:0xB3433 */
-                        far_0050_09FF(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
+                        LBX_Load_Data_Static(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
                                       F404_MSG_ALREADY_HAS_SPECIAL_ABILITY,
                                       F404_MSG_ARG_UNKNOWN_1, F404_MESSAGE_RECORD_SIZE); /* 131:0xB3438, 131:0xB344F */
                         far_04A8_002F(g_C7FC);                             /* 131:0xB3457, 0xB345B */
@@ -939,7 +939,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                         local_16 = 0;                                      /* 131:0xB3488 */
                         far_0200_0020();                                   /* 131:0xB348D */
                         far_0430_0039();                                   /* 131:0xB3492 */
-                        far_0050_09FF(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
+                        LBX_Load_Data_Static(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
                                       F404_MSG_ALREADY_HAS_SPECIAL_ABILITY,
                                       F404_MSG_ARG_UNKNOWN_1, F404_MESSAGE_RECORD_SIZE); /* 131:0xB3497, 131:0xB34AE */
                         far_04A8_002F(g_C7FC);                             /* 131:0xB34B6, 0xB34BA */
@@ -950,7 +950,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                         local_16 = 0;                                      /* 131:0xB34E8 */
                         far_0200_0020();                                   /* 131:0xB34ED */
                         far_0430_0039();                                   /* 131:0xB34F2 */
-                        far_0050_09FF(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
+                        LBX_Load_Data_Static(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
                                       F404_MSG_ALREADY_HAS_SPECIAL_ABILITY,
                                       F404_MSG_ARG_UNKNOWN_1, F404_MESSAGE_RECORD_SIZE); /* 131:0xB34F7, 131:0xB350E */
                         far_04A8_002F(g_C7FC);                             /* 131:0xB3516, 0xB351A */
@@ -961,7 +961,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                         local_16 = 0;                                      /* 131:0xB3547 */
                         far_0200_0020();                                   /* 131:0xB354C */
                         far_0430_0039();                                   /* 131:0xB3551 */
-                        far_0050_09FF(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
+                        LBX_Load_Data_Static(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
                                       F404_MSG_ALREADY_HAS_SPECIAL_ABILITY,
                                       F404_MSG_ARG_UNKNOWN_1, F404_MESSAGE_RECORD_SIZE); /* 131:0xB3556, 131:0xB356D */
                         far_04A8_002F(g_C7FC);                             /* 131:0xB3575, 0xB3579 */
@@ -972,7 +972,7 @@ int far OverlandCast_B29D4(int player_idx)                                /* [bp
                         local_16 = 0;                                      /* 131:0xB35A6 */
                         far_0200_0020();                                   /* 131:0xB35AB */
                         far_0430_0039();                                   /* 131:0xB35B0 */
-                        far_0050_09FF(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
+                        LBX_Load_Data_Static(str_6A5E, F404_MESSAGE_LBX_ENTRY_0, g_C7FC,
                                       F404_MSG_ALREADY_HAS_SPECIAL_ABILITY,
                                       F404_MSG_ARG_UNKNOWN_1, F404_MESSAGE_RECORD_SIZE); /* 131:0xB35B5, 131:0xB35CC */
                         far_04A8_002F(g_C7FC);                             /* 131:0xB35D4, 0xB35D8 */
@@ -1418,7 +1418,7 @@ int16_t Unit_Stack_Popup(int16_t unit, int16_t with_rows, int16_t anchor_x, int1
         if (leave == 0 && no_redraw == 0) {                       /* 131:0x5EF29 131:0x5EF2D */
             far_1295D();                                          /* 131:0x5EF33  00E0:01ED */
             Popup_Draw_5EF82();                                   /* 131:0x5EF38 131:0x5EF3A */
-            far_06DC3();                                          /* 131:0x5EF3D  0008:0503 */
+            PageFlip_FX();                                        /* 131:0x5EF3D  0008:0503 */
             far_0726C(F404B_UNKNOWN_0726C_1);                     /* 131:0x5EF42 131:0x5EF46  0010:002C */
         }
         no_redraw = 0;                                            /* 131:0x5EF4C */
@@ -1813,7 +1813,7 @@ int16_t Overland_Target_Picker(int16_t mode, int16_t *out_index, int16_t *out_ma
 
         if (done == F404B_DONE_NO && redrawn == 0) {              /* 131:0x509EF 131:0x509F5 */
             Pick_Map_Redraw_50B84();                              /* 131:0x509FC 131:0x509FD */
-            far_06DC3();                                          /* 131:0x50A00 */
+            PageFlip_FX();                                        /* 131:0x50A00 */
             far_0726C(F404B_UNKNOWN_0726C_1);                     /* 131:0x50A05 131:0x50A09 */
         }
         redrawn = 0;                                              /* 131:0x50A0F */
@@ -2057,7 +2057,7 @@ extern struct s_F405_BOOK_PAGE *g_D144;                   /* [0xD144] */
 extern int16_t  g_998E, g_BDBA, g_C520, g_9448, g_944C;
 
 char   *strcpy(char *, const char *);                /* 0x06637 (verified) */
-void    fn_07AAB(void);  void fn_07CC2(int16_t);  void fn_07CF0(int16_t);
+void    fn_07AAB(void);  void Mark_Block(int16_t);  void Release_Block(int16_t);
 int16_t fn_07D1E(int16_t, int16_t);  int16_t fn_07E1C(int16_t, int16_t);
 void far *fn_07F20(int16_t);  void *fn_07AD2(int16_t);  void *fn_07B09(int16_t);
 int16_t fn_84EAD(int16_t);  void fn_95E3B(void);
@@ -2335,7 +2335,7 @@ int16_t Build_Combat_Spellbook(int16_t caster_idx)
     int16_t si;
 
     fn_07AAB();                                                          /* 131:0x91235 */
-    fn_07CC2(g_998E);                                                    /* 131:0x9123A 131:0x9123E */
+    Mark_Block(g_998E);                                                  /* 131:0x9123A 131:0x9123E */
     g_book_list = (int16_t far *)fn_07F20(fn_07E1C(g_998E, BOOK_LIST_ALLOC_UNKNOWN_0D)); /* 131:0x91244 131:0x9124C 131:0x91254 */
     g_count_C91C = 0;                                                    /* 131:0x91261 */
     g_count_C91E = 0;                                                    /* 131:0x91267 */
@@ -2496,7 +2496,7 @@ int16_t Build_Combat_Spellbook(int16_t caster_idx)
         }                                                                /* 131:0x9179C */
     }                                                                    /* 131:0x917A5 */
     Book_Build_Pages(COMBAT_BOOK_PER_PAGE);                              /* 131:0x917AF 131:0x917B5 */
-    fn_07CF0(g_998E);                                                    /* 131:0x917B9 131:0x917BD */
+    Release_Block(g_998E);                                               /* 131:0x917B9 131:0x917BD */
     if (g_944C > g_book_page_count)                                      /* 131:0x917C3 */
     {
         g_944C = g_book_page_count - BOOK_PAGE_BACKSTEP;                 /* 131:0x917CC */

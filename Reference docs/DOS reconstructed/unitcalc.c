@@ -627,7 +627,7 @@ extern char g_68A8[];           /* DS:0x68A8, LBX_Load_Data_Static's first argum
 
 /* The by-value battle record: resident 0x03187 reserves cx = 0x6E stack bytes and copies the
  * record from dx:ax (131:0xBF1BA..0xBF1C3); 0xBF1CD pops 0x72. */
-int16_t far f_98FCB(struct s_BATTLE_UNIT bu, int16_t a, int16_t b);
+int16_t far Combat_Resistance_Check(struct s_BATTLE_UNIT bu, int16_t a, int16_t b);
 void    far f_78920(int16_t unit_idx);                               /* stores Level+1 unless Level > 7 */
 void    far f_96E87(int16_t u00, int16_t u01, int16_t u02, int16_t *count, int16_t *list);
 void    far f_B79D0(int16_t player, int16_t spell);
@@ -665,7 +665,7 @@ void far Units_XP_Level_Pass_BF11F(void)                                  /* 131
         if (_UNITS[idx].mutations & UM_UNKNOWN_80)                        /* 131:0xBF19C */
         {
             Load_Battle_Unit(idx, &battle_unit);                          /* 131:0xBF1AA */
-            if (f_98FCB(battle_unit, ARG_98FCB_UNKNOWN_M5,
+            if (Combat_Resistance_Check(battle_unit, ARG_98FCB_UNKNOWN_M5,
                         ARG_98FCB_UNKNOWN_1) == 0)                        /* 131:0xBF1C3 131:0xBF1C8 131:0xBF1D0 */
                 _UNITS[idx].mutations ^= UM_UNKNOWN_80;                   /* 131:0xBF1D4 */
         }
@@ -3053,7 +3053,7 @@ magic_weapon_upgrade:
     /* 131:0x8F2A2  160:= */
     BU_Apply_Specials(bu, ench_lo, ench_hi, mutations);
     /* 131:0x8F2A9  160:= — far call 0x03C8:0x0043, one argument (si) */
-    bu->movement_points = Sub_03C8_0043(si);               /* store 131:0x8F2B2  160:= */
+    bu->movement_points = Unit_Moves2(si);                 /* store 131:0x8F2B2  160:= */
 #endif
 
 #if BUILD == COM1

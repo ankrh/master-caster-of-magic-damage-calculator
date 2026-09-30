@@ -32,7 +32,7 @@ const Battle_Unit_Has_Ranged_Attack = portRoutine('Battle_Unit_Has_Ranged_Attack
 });
 
 // --- Battle_Unit_In_City_Wall_Box(battle_unit_idx) -- combat.c:3063 [F413] ---
-// Whether the unit's current square is in the city's 4x4. `overlay_03E0_0052` resolves to it.
+// Whether the unit's current square is in the city's 4x4. Far `03E0:0052` resolves to it.
 const Battle_Unit_In_City_Wall_Box = portRoutine('Battle_Unit_In_City_Wall_Box', (g, idx) => {
   const bu = g.BATTLE_UNIT[idx];
   if (bu.cgx < CITY_WALL_BOX_CGX_FIRST) return 0;              // 131:0x9EFF6..0x9EFFB
@@ -44,7 +44,7 @@ const Battle_Unit_In_City_Wall_Box = portRoutine('Battle_Unit_In_City_Wall_Box',
 
 // --- Combat_Grid_Cell_Has_City_Wall(cgx, cgy) -- combat.c:4178 [F413] ---
 // Whether a square of the 4x4 other than the inner four carries an intact wall.
-// `overlay_03E0_0057` resolves to it.
+// Far `03E0:0057` resolves to it.
 const Combat_Grid_Cell_Has_City_Wall = portRoutine('Combat_Grid_Cell_Has_City_Wall',
   (g, cgx, cgy) => {
     const bf = g.battlefield;
@@ -300,7 +300,7 @@ const Battle_Unit_Defense_Special = portRoutine('Battle_Unit_Defense_Special',
   });
 
 // --- Apply_Battle_Unit_Damage_From_Spell(spell_idx, battle_unit_idx, damage_types, strength_override) -- combat.c:3167 [R6.2f] ---
-// `overlay_0388_0039` resolves to it (`R6.version-differences.md`). Ported up to its rolls, as
+// Far `0388:0039` resolves to it (`R6.version-differences.md`). Ported up to its rolls, as
 // `BU_ProcessAttack` is: the routine clears the caller's three damage kinds (131:0x870B9) and
 // books the total its loop rolls as regular damage (131:0x8737B..0x87381), so it returns, in
 // place of that total, what the rolls are made with. `exit` names an early return, after which
@@ -606,7 +606,7 @@ const Battle_Unit_Heal = portRoutine('Battle_Unit_Heal', (g, idx, healing, temp_
 // --- Check_Wall_Of_Fire_Attack(battle_unit_idx) -- combat.c:3083 [R6.2e] ---
 // Returns null where the routine returns without burning the unit, and otherwise its Fireball
 // call (131:0x9EE6C), ported up to its rolls. The routine then applies the call's damage to the
-// unit's record at once, through `BU_ApplyDamage` (`overlay_0388_003E`, 131:0x9EE79), where
+// unit's record at once, through `BU_ApplyDamage` (far `0388:003E`, 131:0x9EE79), where
 // `BU_AttackTarget` collects the attack calls' damage and applies none of it; combat resolution
 // makes that application on the joint cell's record (`buildWallOfFirePhase`, `combat_phases.js`).
 const Check_Wall_Of_Fire_Attack = portRoutine('Check_Wall_Of_Fire_Attack', (g, idx) => {

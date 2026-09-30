@@ -192,8 +192,8 @@ ReMoM's `MoM/src/UNITTYPE.h`, confirmed by the branches that consume them:
 | `Calc_Battlefield_Bonuses` — side maxima and combat-enchantment import | `0x9A8AB`–`0x9AD03` in all three builds; exported as `03D0:004D`, with CoM jumping to a relocated continuation at `0x99874`. Full reconstruction: `DOS reconstructed/combat.c`, evidence `DOS reconstructed/R6.5d.evidence.md` |
 | `BU_UnitLoadToBattle` — persistent-unit load, picture-slot selection and CoM identity tail | `0x75C69`–`0x75D93` in all three builds; full reconstruction: `DOS reconstructed/combat.c`, evidence `DOS reconstructed/R9-G1a-R1.evidence.md` |
 | CoM 1 `Battle_Unit_Moves2` | `0x9F12D`–`0x9F2D3`, with private near helpers through `0x9F2F0`; called through far `0x03E0:0x003E` at `0x90BE9`. Full reconstruction: `DOS reconstructed/unitcalc.c`, evidence `DOS reconstructed/R6.1g.evidence.md` |
-| `Distance(bu_a, bu_b)` — Chebyshev, over `+0x44`/`+0x46` | `0x9B50C`–`0x9B58F`; reconstructed in `DOS reconstructed/combat.c`, evidence `DOS reconstructed/R6.2d.evidence.md` |
-| `Has_Ranged_Attack(bu_idx)` — `0 < ranged_type < 100` | `0x9BB03`–`0x9BB3D`; reconstructed in `DOS reconstructed/combat.c`, evidence `DOS reconstructed/R6.2d.evidence.md` |
+| `Range_To_Battle_Unit(bu_a, bu_b)` — Chebyshev, over `+0x44`/`+0x46` | `0x9B50C`–`0x9B58F`; reconstructed in `DOS reconstructed/combat.c`, evidence `DOS reconstructed/R6.2d.evidence.md` |
+| `Battle_Unit_Has_Ranged_Attack(bu_idx)` — `0 < ranged_type < 100` | `0x9BB03`–`0x9BB3D`; reconstructed in `DOS reconstructed/combat.c`, evidence `DOS reconstructed/R6.2d.evidence.md` |
 | `Check_Wall_Of_Fire_Attack` | ends `retf` at `0x9EE84` |
 | `Target_Unit_Value` (AI estimator, *not* a combat path) | `0x9B590`–`0x9BB02`; reconstructed with its reader `0x89ED6` in `DOS reconstructed/combat.c`, evidence `DOS reconstructed/F507.target-score.evidence.md` (`0x89ED6`'s ledger: `F511.units-turn-target.evidence.md`) |
 | Weapon-quality stat block | `0x8F060`–`0x8F0FF` |
@@ -440,7 +440,7 @@ MELEE  0x99C3F  attack_tohit += (melee_tohit - defender.toblock) ; 1.31
 RANGED 0x99B64  cmp attack_mode,2 ; jne → skip to 0x99BE6
        0x99B82  attack_tohit += ranged_tohit
        0x99BDC  attack_tohit -= Range_Penalty
-       0x99BE1  attack_strength = 0              ; only when Has_Ranged_Attack() is false
+       0x99BE1  attack_strength = 0              ; only when Battle_Unit_Has_Ranged_Attack() is false
 ```
 
 1. **Both branches use `+=`.** The base `tohit` is never discarded, so experience level,
@@ -451,7 +451,7 @@ RANGED 0x99B64  cmp attack_mode,2 ; jne → skip to 0x99BE6
    therefore invisible to thrown/breath in 1.31. **This is 1.31-only** — CP 1.60 and CoM 1
    hoist the `+= ranged_tohit` out of the `mode == 2` gate; see *Holy Weapon* below.
 3. **Thrown keeps its attack strength.** The `attack_strength = 0` store is reached only from
-   the `Has_Ranged_Attack` failure, not from the mode test. (`[bp-0x12]` is *also* zeroed at
+   the `Battle_Unit_Has_Ranged_Attack` failure, not from the mode test. (`[bp-0x12]` is *also* zeroed at
    `0x99A4C` on entry, before the phase load — the point is that mode 1 keeps the strength it
    loads from `+0x01` at `0x99B0B`, not that no other zeroing exists.)
 
@@ -479,7 +479,7 @@ in all three builds:
 ```
 0x99B97  ax = attacker.ranged_type (+0x02) / 10
 0x99BA2  cmp ax,3 ; je 0x99BDF          ; magical ranged (30–39) pays nothing
-0x99BAB  ax = Distance(defender, attacker)
+0x99BAB  ax = Range_To_Battle_Unit(defender, attacker)
 0x99BB0  steps = ax / <divisor>
 0x99BC6  if (.Abilities & 0x100 /*Long Range*/ && steps > 0) steps = 1
 0x99BDC  attack_tohit -= steps          ; one step = −10 percentage points
@@ -505,7 +505,7 @@ cmp byte [bx+6], 0xFF ; jg 0x99BE6        ; Hero_Slot >= 0 → skip the whole bl
 Same `Hero_Slot` idiom as `0x9B027`; note `scan_mom_binary.py` mislabels `+6` as `.resist`,
 because `bx` points into `_UNITS[]` rather than a battle unit. Independently stated by
 `CoM manual.txt:14251` — "Hero units are now unaffected by range penalties on their bow
-attacks." The skip also bypasses `Has_Ranged_Attack` (`0x9BB03`, `0 < ranged_type < 100`) and
+attacks." The skip also bypasses `Battle_Unit_Has_Ranged_Attack` (`0x9BB03`, `0 < ranged_type < 100`) and
 its `attack_strength = 0`, which is inert: anything in the ranged phase already passes it.
 
 ### Holy Weapon, and the to-hit normalisation that carries it to thrown
@@ -1988,7 +1988,7 @@ Fear Spell, `0x40` Resistance to All, `0x80` Holy Bonus. ReMoM leaves this field
 ### ReMoM discrepancies found
 
 ReMoM's `BU_ProcessAttack__WIP` renders all three of the above incorrectly — `=` for `+=`, and
-an `else` that merges the mode test with the `Has_Ranged_Attack` failure. Treat `__WIP` and
+an `else` that merges the mode test with the `Battle_Unit_Has_Ranged_Attack` failure. Treat `__WIP` and
 `__NOOP` functions as structurally unreliable, not merely unfinished. Its *sibling*
 `Target_Unit_Value` (an AI estimator) happens to render the `+=` correctly; where two ReMoM
 functions disagree, check the binary rather than picking one.

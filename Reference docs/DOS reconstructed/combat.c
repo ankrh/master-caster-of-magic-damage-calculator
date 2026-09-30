@@ -71,7 +71,7 @@
 /* BU_ProcessAttack's attack_ranged_type key for its melee channel, pushed as 0 at 131:0x99C59
    and stored at 0x99C66; Battle_Unit_Attack_Magic_Realm's value table at 0x9A857 starts with it. */
 #define RAT_MELEE_CHANNEL           0
-/* Has_Ranged_Attack's signed lower bound (`cmp byte [bx+2],0 / jle`, 131:0x9BB19); RAT_NONE
+/* Battle_Unit_Has_Ranged_Attack's signed lower bound (`cmp byte [bx+2],0 / jle`, 131:0x9BB19); RAT_NONE
    and RAT_MELEE_CHANNEL both fail it. */
 #define RAT_RANGED_FLOOR            0
 #define RAT_ROCK                    10
@@ -357,14 +357,14 @@
 #define sbr_LIFE                    sbr_Life
 #define sbr_DEATH                   sbr_Death
 
-/* Exact targets 0388:0043 and 03E0:0043; semantic names attributed by ReMoM. */
-extern int16_t __far overlay_0388_0043(int16_t attacker, int16_t defender);
-extern void __far overlay_0388_0039(int16_t spell_id, int16_t target_battle_unit_idx,
+/* Far 0388:0043, 0388:0039, 0388:003E, 03E0:0043; semantic names attributed by ReMoM. */
+extern int16_t __far Check_Attack_Ranged(int16_t attacker, int16_t defender);
+extern void __far Apply_Battle_Unit_Damage_From_Spell(int16_t spell_id, int16_t target_battle_unit_idx,
                                     int16_t damage_types[NUM_DAMAGE_TYPES],
                                     int16_t strength_override);
-extern void __far overlay_0388_003E(int16_t battle_unit_idx,
+extern void __far BU_ApplyDamage(int16_t battle_unit_idx,
                                     int16_t damage_types[NUM_DAMAGE_TYPES]);
-extern void __far overlay_03E0_0043(int16_t attacker);
+extern void __far Check_Wall_Of_Fire_Attack(int16_t attacker);
 extern int16_t __far Battle_Unit_Attack_Immunities(int16_t battle_unit_idx,
                                                    int16_t attack_mode);
 extern int16_t __far Battle_Unit_Attack_Magic_Realm(int16_t ranged_type_key,
@@ -414,13 +414,13 @@ extern int16_t _combat_structure;     /* absolute word DS:0xC520 */
 extern int16_t __far Calc_Unit_Level(int16_t unit_idx); /* 03C0:008E -> 0x9761F */
 extern void __far overlay_0518_0025(void);             /* -> 0xF2840 */
 extern void __far FUN_00E0_001A(void);                 /* -> 0x1278A */
-extern void __far FUN_0318_0020(void);                 /* -> 0x767A0 */
-extern void __far FUN_0008_0503(void);                 /* -> 0x06DC3 */
+extern void __far Combat_Screen_Draw(void);            /* -> 0x767A0 */
+extern void __far PageFlip_FX(void);                   /* -> 0x06DC3 */
 extern void __far overlay_00E0_0073(void);             /* -> 0x127E3 */
 extern char *__far strcpy(char *dst, const char *src); /* -> 0x06637 */
 extern int16_t __far overlay_04A8_003E(int16_t arg0, int16_t *arg1,
                                        int16_t arg2, char *arg3); /* -> 0xCF89D */
-extern void __far overlay_0428_0066(int16_t arg0, int16_t arg1, int16_t arg2,
+extern void __far F468_Post_Raise(int16_t arg0, int16_t arg1, int16_t arg2,
                                     int16_t arg3, int16_t arg4); /* -> 0xAF380 */
 extern int8_t *_combat_grid_rows[];     /* near row pointers at DS:0xC524 */
 extern int16_t com1_ai_raise_dead_target; /* DS:0x4995; producer 0xBB30D */
@@ -1832,9 +1832,9 @@ extern int16_t __far F322_opaque_0050_0060(uint16_t name_offset, int16_t arg1,
                                             int16_t record_size);
 extern struct s_SPELL_DATA __far *F322_opaque_0040_0480(int16_t opaque_result);
 extern void __far F322_opaque_00E0_001A(void);
-extern void __far F322_opaque_0318_0020(void);
-extern void __far F322_opaque_0008_0503(void);
-extern int16_t __far F322_opaque_03E0_003E(int16_t battle_unit_idx);
+extern void __far Combat_Screen_Draw(void);
+extern void __far PageFlip_FX(void);
+extern int16_t __far Battle_Unit_Moves2(int16_t battle_unit_idx);
 
 static void F322_load_spell_data(void)
 {
@@ -1914,11 +1914,11 @@ static void F322_F323_after_successful_class13_common_tail(int16_t battle_unit_i
     struct s_BATTLE_UNIT __far *bu = &_battle_units[battle_unit_idx];
 
     F322_opaque_00E0_001A();                    /* 131:0x82384 160:0x82384 com1:0x82384 */
-    F322_opaque_0318_0020();                    /* 131:0x82389 160:0x82389 com1:0x82389 */
-    F322_opaque_0008_0503();                    /* 131:0x8238E 160:0x8238E com1:0x8238E */
+    Combat_Screen_Draw();                       /* 131:0x82389 160:0x82389 com1:0x82389 */
+    PageFlip_FX();                              /* 131:0x8238E 160:0x8238E com1:0x8238E */
 
 #if BUILD == MOM131 || BUILD == CP160
-    saved_movement = F322_opaque_03E0_003E(battle_unit_idx);
+    saved_movement = Battle_Unit_Moves2(battle_unit_idx);
                                                     /* 131:0x82393..0x8239A
                                                        160:0x82393..0x8239A com1:-- */
     was_at_full_movement = ((int8_t)bu->movement_points == saved_movement);
@@ -1933,7 +1933,7 @@ static void F322_F323_after_successful_class13_common_tail(int16_t battle_unit_i
     BU_Apply_Battlefield_Effects(bu);              /* 131:0x823EE..0x82406
                                                        160:0x823EE..0x82406 com1:-- */
     bu->movement_points = was_at_full_movement
-        ? (int8_t)F322_opaque_03E0_003E(battle_unit_idx)
+        ? (int8_t)Battle_Unit_Moves2(battle_unit_idx)
         : (int8_t)saved_movement;                  /* 131:0x82407..0x8243D
                                                        160:0x82407..0x8243D com1:-- */
 #endif
@@ -2228,7 +2228,7 @@ static void F327_store_spell_lock(int16_t battle_unit_idx)
 #define F328_TARGET_FRIENDLY_ENCHANTMENT        0x0014
 #define F328_UE_MYSTIC_SURGE                    0x00200000UL
 
-extern int16_t __far F328_opaque_00B0_00D8(uint16_t argument);
+extern int16_t __far Random(uint16_t argument);
 
 static uint16_t F328_x86_shl16(uint16_t value, uint8_t count)
 {
@@ -2258,7 +2258,7 @@ static void F328_mystic_random_grants(uint8_t __far *battle_record)
     int16_t continuation;
 
     do {
-        uint8_t selector = (uint8_t)F328_opaque_00B0_00D8(0x001F) - 1;
+        uint8_t selector = (uint8_t)Random(0x001F) - 1;
                                                 /* 131:— / 160:— / com1:0x80DE3..0x80DF5 */
         if ((int8_t)selector < 15) {
             *(uint16_t __far *)(battle_record + 0x3A)
@@ -2272,7 +2272,7 @@ static void F328_mystic_random_grants(uint8_t __far *battle_record)
             *(uint16_t __far *)(battle_record + 0x3C)
                 |= F328_x86_shl16(1, bit);      /* 131:— / 160:— / com1:0x80E17..0x80E1B */
         }
-        continuation = F328_opaque_00B0_00D8(0x0064);
+        continuation = Random(0x0064);
                                                 /* 131:— / 160:— / com1:0x80E26..0x80E2B */
     } while (continuation <= 0x0046);           /* signed 16-bit; 131:— / 160:— / com1:0x80E2E */
 }
@@ -2371,8 +2371,8 @@ extern void com1_frame_helper_9984B(void);
 extern void com1_frame_helper_9985B(void);
 extern void com1_apply_toblock_cap(void);
 static struct s_BATTLE_UNIT __far *com1_load_battle_unit_address(int16_t index);
-extern void __far overlay_03A0_003E(struct s_BATTLE_UNIT __far *bu);
-extern void __far overlay_03A0_0052(struct s_BATTLE_UNIT __far *bu);
+extern void __far BU_Construct(struct s_BATTLE_UNIT __far *bu);
+extern void __far BU_Apply_Battlefield_Effects(struct s_BATTLE_UNIT __far *bu);
 #endif
 
 /* ===========================================================================
@@ -3238,7 +3238,7 @@ void __far Check_Wall_Of_Fire_Attack(int16_t battle_unit_idx)
         return;
 #endif
 
-    overlay_0388_0039(SPELL_FIREBALL, battle_unit_idx, damage_types,
+    Apply_Battle_Unit_Damage_From_Spell(SPELL_FIREBALL, battle_unit_idx, damage_types,
 #if BUILD == COM1
                       COM1_WALL_OF_FIRE_STRENGTH);
                                       /* push 10, then one NOP at 0x9EE62; com1:0x9EE60 */
@@ -3249,7 +3249,7 @@ void __far Check_Wall_Of_Fire_Attack(int16_t battle_unit_idx)
                                       /* LEA AX,[bp-6] / PUSH AX / PUSH SI / MOV AX,0x60 /
                                          PUSH AX / CALL 0388:0039 / ADD SP,8;
                                          131:0x9EE63..0x9EE73, call at 0x9EE6C  160:=  com1:= */
-    overlay_0388_003E(battle_unit_idx, damage_types);
+    BU_ApplyDamage(battle_unit_idx, damage_types);
                                       /* LEA AX,[bp-6] / PUSH AX / PUSH SI / CALL 0388:003E /
                                          POP CX / POP CX;
                                          131:0x9EE74..0x9EE7F, call at 0x9EE79  160:=  com1:= */
@@ -4211,7 +4211,7 @@ com1_after_spfx_mana_helper:
     }
 
 #if BUILD == COM1
-    goto COM1_RELOCATED_BATTLE_UNIT_TAIL_0x99874;
+    goto com1_relocated_battle_unit_tail;
                                       /* near JMP outside the extent; 131:—  160:—
                                          com1:0x9ACFE */
 #else
@@ -4457,7 +4457,7 @@ void __far BU_AttackTarget(int16_t attacker_battle_unit_idx,
                                       /* 131:0x992BC  160:0x992BC  com1:0x992BC */
     }
     Source_Unit_Damage = 0;           /* 131:0x992C6  160:0x992C6  com1:0x992C6 */
-    ranged_attack_check = overlay_0388_0043(attacker_battle_unit_idx,
+    ranged_attack_check = Check_Attack_Ranged(attacker_battle_unit_idx,
                                              defender_battle_unit_idx);
                                       /* 131:0x992CF  160:0x992CF  com1:0x992CF */
 
@@ -4665,7 +4665,7 @@ com1_ammo_path:
     }
 
     if (SpFx != 0)                  /* 131:0x99669  160:0x99669  com1:0x99669 */
-        overlay_03E0_0043(attacker_battle_unit_idx);
+        Check_Wall_Of_Fire_Attack(attacker_battle_unit_idx);
                                       /* 131:0x99670  160:0x99670  com1:0x99670 */
 
 #if BUILD == COM1
@@ -5118,7 +5118,7 @@ ranged_channel_done:
 #if BUILD == MOM131
         if (_battle_units[attacker_battle_unit_idx].Attribs_2 & USA2_IMMOLATION) {
                                       /* 131:0x99D57..0x99D5C  160:—  com1:— */
-            overlay_0388_0039(SPELL_FIREBALL, defender_battle_unit_idx, local_damage,
+            Apply_Battle_Unit_Damage_From_Spell(SPELL_FIREBALL, defender_battle_unit_idx, local_damage,
                               MOM_IMMOLATION_STRENGTH);
                                       /* 131:0x99D5E..0x99D70  160:—  com1:— */
         }
@@ -5127,7 +5127,7 @@ ranged_channel_done:
         {                             /* 160:0x99D43..0x99D49: seven NOPs */
             if (_battle_units[attacker_battle_unit_idx].Attribs_2 & USA2_IMMOLATION) {
                                       /* 131:—  160:0x99D57..0x99D5C  com1:— */
-                overlay_0388_0039(SPELL_FIREBALL, defender_battle_unit_idx, local_damage,
+                Apply_Battle_Unit_Damage_From_Spell(SPELL_FIREBALL, defender_battle_unit_idx, local_damage,
                                   MOM_IMMOLATION_STRENGTH);
                                       /* 131:—  160:0x99D5E..0x99D70  com1:— */
             }
@@ -5145,7 +5145,7 @@ ranged_channel_done:
                                       /* 131:—  160:—  com1:0x99D43..0x99D47 */
             if (attacker_bu->Attribs_2 & USA2_IMMOLATION)
                                       /* `26 F6 47 1A 08`; 131:—  160:—  com1:0x99D49..0x99D4E */
-                overlay_0388_0039(SPELL_FIREBALL, defender_battle_unit_idx, local_damage,
+                Apply_Battle_Unit_Damage_From_Spell(SPELL_FIREBALL, defender_battle_unit_idx, local_damage,
                                   COM1_IMMOLATION_STRENGTH);
                                       /* args pushed 131:—  160:—  com1:0x99D50..0x99D56,
                                          call com1:0x99D6B, cleanup com1:0x99D70 */
@@ -5155,7 +5155,7 @@ ranged_channel_done:
                                          test com1:0x99D58; the result is discarded because
                                          0x99D5D is an unconditional jmp to 0x99D73 */
             if (0) {                  /* unreachable: nothing branches to 0x99D5F */
-                overlay_0388_0039(COM1_DEAD_SPELL_07, defender_battle_unit_idx, local_damage,
+                Apply_Battle_Unit_Damage_From_Spell(COM1_DEAD_SPELL_07, defender_battle_unit_idx, local_damage,
                                   (int8_t)attacker_bu->Cur_Figures + 2);
                                       /* `26 8A 47 0D` then `04 02`; the spell id is raw 7, not
                                          SPELL_FIREBALL, and the strength override is the
@@ -5951,8 +5951,8 @@ void com1_relocated_battle_unit_tail(void)
     do {
         struct s_BATTLE_UNIT __far *bu = &_battle_units[index];
                                        /* com1:0x99876..0x9987F */
-        overlay_03A0_003E(bu);        /* com1:0x9988B */
-        overlay_03A0_0052(bu);        /* com1:0x99892 */
+        BU_Construct(bu);             /* com1:0x9988B */
+        BU_Apply_Battlefield_Effects(bu); /* com1:0x99892 */
         ++index;                      /* com1:0x99899 */
     } while (index < _combat_total_unit_count);
                                        /* CMP SI,[C588]; JL ->0x99876 at
@@ -5982,8 +5982,8 @@ void __far CMB_Raise_Dead(int16_t player_idx, int16_t caster_idx,
 
     overlay_0518_0025();                         /* 131:—  160:—  com1:0xAB055 */
     FUN_00E0_001A();                             /* 131:—  160:—  com1:0xAB05A */
-    FUN_0318_0020();                             /* 131:—  160:—  com1:0xAB05F */
-    FUN_0008_0503();                             /* 131:—  160:—  com1:0xAB064 */
+    Combat_Screen_Draw();                        /* 131:—  160:—  com1:0xAB05F */
+    PageFlip_FX();                               /* 131:—  160:—  com1:0xAB064 */
     overlay_00E0_0073();                         /* 131:—  160:—  com1:0xAB069 */
     /* JMP ->0xAB073 at 131:—  160:—  com1:0xAB06E; jump-skipped [0xAB070,0xAB073). */
 
@@ -6041,8 +6041,8 @@ void __far CMB_Raise_Dead(int16_t player_idx, int16_t caster_idx,
     /* Dormant [0xAB18E,0xAB19E) pushes 6, names, 1, and the same prompt, then
      * falls into the call. No direct branch/call enters that argument builder. */
     FUN_00E0_001A();                             /* 131:—  160:—  com1:0xAB1A9 */
-    FUN_0318_0020();                             /* 131:—  160:—  com1:0xAB1AE */
-    FUN_0008_0503();                             /* 131:—  160:—  com1:0xAB1B3 */
+    Combat_Screen_Draw();                        /* 131:—  160:—  com1:0xAB1AE */
+    PageFlip_FX();                               /* 131:—  160:—  com1:0xAB1B3 */
     if (selected == RAISE_DEAD_NO_SELECTION)
         goto cleanup;                            /* JNE ->0xAB1C1 at 131:—  160:—  com1:0xAB1BC;
                                                    JMP ->0xAB45F at 131:—  160:—  com1:0xAB1BE */
@@ -6111,15 +6111,15 @@ void __far CMB_Raise_Dead(int16_t player_idx, int16_t caster_idx,
         bu->status = BUS_ACTIVE;                 /* 131:—  160:—  com1:0xAB412 */
         BU_Construct(bu);                        /* 131:—  160:—  com1:0xAB429 */
         BU_Apply_Battlefield_Effects(bu);        /* 131:—  160:—  com1:0xAB442 */
-        overlay_0428_0066(raised_battle_unit_idx, cgx, cgy,
+        F468_Post_Raise(raised_battle_unit_idx, cgx, cgy,
                           SPELL_RAISE_DEAD, caster_idx);
                                                  /* five words; call 131:—  160:—  com1:0xAB457 */
     }
 
 cleanup:
     FUN_00E0_001A();                             /* 131:—  160:—  com1:0xAB45F */
-    FUN_0318_0020();                             /* 131:—  160:—  com1:0xAB464 */
-    FUN_0008_0503();                             /* 131:—  160:—  com1:0xAB469 */
+    Combat_Screen_Draw();                        /* 131:—  160:—  com1:0xAB464 */
+    PageFlip_FX();                               /* 131:—  160:—  com1:0xAB469 */
     return;                                      /* sole RETF at 131:—  160:—  com1:0xAB473 */
 }
 
@@ -7830,10 +7830,10 @@ int  far Spell_Resistance_Modifier(int w0);             /* AX -> [bp-0xA] */
 void far FUN_0048_00E1(int w0, int w1, void far *p2);  /* 0x08211 */
 char *far strcpy(char *dst, const char *src);         /* 0000:3C37 -> 0x06637; AX not read */
 void far FUN_0000_3BFE(int w0, int w1);
-void far FUN_04A8_002A(int w0);                        /* 0xCF622 */
-void far FUN_0050_09FF(int w0, int w1, int w2, int w3, int w4, int w5);
+void far Message_Box_CF622(int w0);                    /* 0xCF622 */
+void far LBX_Load_Data_Static(int w0, int w1, int w2, int w3, int w4, int w5);
 void far FUN_85B59(void);                              /* push cs; call near 0x85B59 */
-void far FUN_0008_0503(void);                          /* 0x06DC3 */
+void far PageFlip_FX(void);                            /* 0x06DC3 */
 void far FUN_0010_002C(int w0);
 void far FUN_0120_5973(void);
 void far FUN_0120_9459(int w0, int w1, int w2);
@@ -7843,16 +7843,16 @@ void far FUN_0428_006B(int w0, int w1, int w2);
 void far FUN_0428_004D(int w0, int w1, int w2);
 void far FUN_0428_0057(int w0, int w1, int w2, int w3, int w4);
 int  far FUN_0430_004D(int w0);                        /* AX -> [bp-2] at 0xAAEE0 */
-void far FUN_0040_0222(int w0);
-int  far FUN_0040_0250(int w0);
+void far Mark_Block(int w0);
+int  far Release_Block(int w0);
 void far FUN_00E0_001A(void);                          /* 0x1278A */
-void far FUN_0318_0020(void);                          /* 0x767A0 */
+void far Combat_Screen_Draw(void);                     /* 0x767A0 */
 int  far Battle_Unit_Moves2(int w0);                   /* 03E0:003E -> 0x9F12D */
-void far BU_Constructor(F313_BATTLE_UNIT far *bu);          /* 03A0:003E -> 0x8EDFD */
-void far F313_BU_Apply_Battlefield_Effects(F313_BATTLE_UNIT far *bu); /* 03A0:0052 -> 0x8FF09 */
-void far F313_Calc_Battlefield_Bonuses(int w0);             /* 03D0:004D -> 0x9A8AB */
+void far BU_Construct(F313_BATTLE_UNIT far *bu);            /* 03A0:003E -> 0x8EDFD */
+void far BU_Apply_Battlefield_Effects(F313_BATTLE_UNIT far *bu); /* 03A0:0052 -> 0x8FF09 */
+void far Calc_Battlefield_Bonuses(int w0);                  /* 03D0:004D -> 0x9A8AB */
 void near FUN_80DEF(void);                             /* com1 call 0x8267D */
-int  far Prefix_Tail_AAF27(void);  /* stands for [0xAAF27,0xAB03A): NOT SUPPLIED */
+int  far F402_Prefix_Tail(void);   /* stands for [0xAAF27,0xAB03A), this frame's tail: section F402 */
 int  far Spell_Resolve_Prefix(int a0, int a1, int spell_idx, int a3, int a4, int a5);
 
 /* ===================================================================== */
@@ -8007,8 +8007,8 @@ void far Spell_Resolve(int spell_idx, int target_idx, int arg_0A,
                                                                 /* 131:0x82673  160:=  com1:0x82680 */
 Class1_Join:
         FUN_00E0_001A();                                        /* 131:0x826BA  160:=  com1:= */
-        FUN_0318_0020();                                        /* 131:0x826BF  160:=  com1:= */
-        FUN_0008_0503();                                        /* 131:0x826C4  160:=  com1:= */
+        Combat_Screen_Draw();                                   /* 131:0x826BF  160:=  com1:= */
+        PageFlip_FX();                                          /* 131:0x826C4  160:=  com1:= */
 
 #if BUILD == MOM131 || BUILD == CP160
         local_16 = Battle_Unit_Moves2(target_idx);              /* 131:0x826C9  160:=  com1:— */
@@ -8022,8 +8022,8 @@ Class1_Join:
         {
             local_16 = F313_battle_units[target_idx].move_byte_07;   /* 131:0x826F6  160:=  com1:— */
         }
-        BU_Constructor(&F313_battle_units[target_idx]);              /* 131:0x8270B  160:=  com1:— */
-        F313_BU_Apply_Battlefield_Effects(&F313_battle_units[target_idx]); /* 131:0x82724  160:=  com1:— */
+        BU_Construct(&F313_battle_units[target_idx]);                /* 131:0x8270B  160:=  com1:— */
+        BU_Apply_Battlefield_Effects(&F313_battle_units[target_idx]); /* 131:0x82724  160:=  com1:— */
         local_18 = ST_FALSE;         /* BUG: flag cleared before its test; 131:0x8273D  160:=  com1:— */
         /* 131:0x82742  160:=  com1:— */
         if (local_18 == ST_TRUE)
@@ -8043,11 +8043,11 @@ Class1_Join:
     }
 
 Resolve_Exit:
-    FUN_0318_0020();                                            /* 131:0x82F61  160:=  com1:= */
-    FUN_0008_0503();                                            /* 131:0x82F66  160:=  com1:= */
+    Combat_Screen_Draw();                                       /* 131:0x82F61  160:=  com1:= */
+    PageFlip_FX();                                              /* 131:0x82F66  160:=  com1:= */
 #if BUILD == COM1
     /* jmp 0x82A9C at com1:0x82F6B */
-    F313_Calc_Battlefield_Bonuses(UNKNOWN_C520);                     /* 131:—  160:—  com1:0x82A9C */
+    Calc_Battlefield_Bonuses(UNKNOWN_C520);                          /* 131:—  160:—  com1:0x82A9C */
 #endif
     return;                                                     /* 131:0x82F6B  160:=  com1:0x82AA6 */
 }
@@ -8074,7 +8074,7 @@ int far Spell_Resolve_Prefix(int a0, int a1, int spell_idx, int a3, int a4, int 
 L_AAE35:  /* island, entered only by jmp 0xAAE35 at 0xAAECF */
     /* 131:—  160:—  com1:0xAAE35 */
     arg_0430 = (spell_idx == SPELL_IDX_UNKNOWN_44) ? SPELL_IDX_UNKNOWN_45 : spell_idx;
-    FUN_0040_0222(UNKNOWN_998E);                      /* 131:—  160:—  com1:0xAAE3F */
+    Mark_Block(UNKNOWN_998E);                         /* 131:—  160:—  com1:0xAAE3F */
                                                       /* push 0xAAE3F; jmp 0xAAE43 -> call 0xAAED3 */
     local_2 = FUN_0430_004D(arg_0430);                /* 131:—  160:—  com1:0xAAEDA */
     goto L_AAEE3;
@@ -8127,11 +8127,11 @@ L_AAE46:  /* NOP filler 0xAAE46..0xAAE4C; ES:BX still the record */
 #if BUILD == COM1
         goto L_AAE35;                                 /* 131:—  160:—  com1:0xAAECF */
 #else
-        FUN_0040_0222(UNKNOWN_998E);                  /* 131:0xAAECF  160:=  com1:— */
+        Mark_Block(UNKNOWN_998E);                     /* 131:0xAAECF  160:=  com1:— */
         local_2 = FUN_0430_004D(spell_idx);           /* 131:0xAAED9  160:=  com1:— */
 #endif
 L_AAEE3:
-        FUN_0040_0250(UNKNOWN_998E);                  /* 131:0xAAEE3  160:=  com1:= */
+        Release_Block(UNKNOWN_998E);                  /* 131:0xAAEE3  160:=  com1:= */
         /* 131:0xAAEED  160:=  com1:= */
         if (spell_idx == SPELL_IDX_UNKNOWN_0B)
         {
@@ -8143,11 +8143,11 @@ L_AAEE3:
         }
     }
     /* AX as left by the opaque callee; the resolver discards it */
-    return FUN_0040_0250(UNKNOWN_998E);               /* 131:0xAAF1A  160:=  com1:= */
+    return Release_Block(UNKNOWN_998E);               /* 131:0xAAF1A  160:=  com1:= */
 
 L_AAF27:
-    /* [0xAAF27,0xAB03A) NOT SUPPLIED; it joins the epilogue at 0xAB03A */
-    return Prefix_Tail_AAF27();
+    /* [0xAAF27,0xAB03A), reconstructed in section F402; it joins the epilogue at 0xAB03A */
+    return F402_Prefix_Tail();
 }
 
 /* ===================================================================== */
@@ -8208,9 +8208,9 @@ Producer_Store:
                 & UNIT_UNKNOWN_17_BIT_20) != 0)               /* 131:0x86393  160:=  com1:— */
         {
             sel_ok = ST_FALSE;                                /* 131:0x8639A  160:=  com1:— */
-            FUN_0050_09FF(STR_UNKNOWN_5B40, 0, DS_UNKNOWN_C7FC,
+            LBX_Load_Data_Static(STR_UNKNOWN_5B40, 0, DS_UNKNOWN_C7FC,
                           ARG_09FF_3, ARG_09FF_4, ARG_09FF_5); /* 131:0x8639C  160:=  com1:— */
-            FUN_04A8_002A(DS_UNKNOWN_C7FC);                   /* 131:0x863BB  160:=  com1:— */
+            Message_Box_CF622(DS_UNKNOWN_C7FC);               /* 131:0x863BB  160:=  com1:— */
         }
     }
 #endif
@@ -8237,9 +8237,9 @@ Producer_Store:
                 & UNIT_UNKNOWN_17_BIT_20) != 0)               /* 131:—  160:—  com1:0x86399 */
         {
             sel_ok = ST_FALSE;                                /* 131:—  160:—  com1:0x863A0 */
-            FUN_0050_09FF(STR_UNKNOWN_5B40, 0, DS_UNKNOWN_C7FC,
+            LBX_Load_Data_Static(STR_UNKNOWN_5B40, 0, DS_UNKNOWN_C7FC,
                           ARG_09FF_3, ARG_09FF_4, ARG_09FF_5); /* 131:—  160:—  com1:0x863A2 */
-            FUN_04A8_002A(DS_UNKNOWN_C7FC);                   /* 131:—  160:—  com1:0x863BB */
+            Message_Box_CF622(DS_UNKNOWN_C7FC);               /* 131:—  160:—  com1:0x863BB */
         }
     }
 #endif
@@ -8262,7 +8262,7 @@ Producer_Store:
             strcpy(DS_UNKNOWN_C7FC, STR_UNKNOWN_5B48);        /* 131:0x8642E  160:=  com1:= */
             FUN_0000_3BFE(DS_UNKNOWN_C7FC, (int)name_buf);    /* 131:0x8643D  160:=  com1:= */
             FUN_0000_3BFE(DS_UNKNOWN_C7FC, STR_UNKNOWN_5B5F); /* 131:0x8644C  160:=  com1:= */
-            FUN_04A8_002A(DS_UNKNOWN_C7FC);                   /* 131:0x8645B  160:=  com1:= */
+            Message_Box_CF622(DS_UNKNOWN_C7FC);               /* 131:0x8645B  160:=  com1:= */
         }
         goto Target_Validity;                                 /* 131:0x86465  160:=  com1:= */
     }
@@ -8281,7 +8281,7 @@ L_868C9:
         FUN_0000_3BFE(DS_UNKNOWN_C7FC, (int)name_buf);        /* 131:0x868FD  160:=  com1:= */
         FUN_0000_3BFE(DS_UNKNOWN_C7FC, STR_UNKNOWN_5B38);     /* 131:0x8690C  160:=  com1:= */
         FUN_85B59();                                          /* 131:0x8691B  160:=  com1:= */
-        FUN_0008_0503();                                      /* 131:0x8691F  160:=  com1:= */
+        PageFlip_FX();                                        /* 131:0x8691F  160:=  com1:= */
         FUN_0010_002C(ARG_0010_002C);                         /* 131:0x86924  160:=  com1:= */
     }
     /* 131:0x8692E  160:=  com1:= */
@@ -8355,13 +8355,13 @@ int ovl90_0x6B110(int p6, int p8, int *pA, int pC, int pE, int p10, int p12, int
     f_0xDBB1E();                                                 /* 131:0x6B260 */
     g_C41A = f_0x8266(0x50E8, 0x6A, g_9D20);                     /* 131:0x6B265..0x6B271, 131:0x6B279 */
     if (g_C43E != 5)                                             /* 131:0x6B27C..0x6B281 */
-        a = f_0xFFA8(2)                                          /* 131:0x6B299..0x6B29D */
+        a = Random(2)                                            /* 131:0x6B299..0x6B29D */
             + *(signed char *)(0x9ECA + g_C43E * 0x4C8) * 2 + 0x46;  /* 131:0x6B283..0x6B298, 131:0x6B2A2..0x6B2AA */
     else
-        a = si = f_0xFFA8(2) + 0x65;                             /* 131:0x6B2AC..0x6B2B0, 131:0x6B2B5..0x6B2BF */
+        a = si = Random(2) + 0x65;                               /* 131:0x6B2AC..0x6B2B0, 131:0x6B2B5..0x6B2BF */
     g_C41C = f_0x8283(0x50F0, a, g_9D20);                        /* 131:0x6B2C0..0x6B2C4, 131:0x6B2CC */
     if (g_BDA0 == 1)                                             /* 131:0x6B2CF..0x6B2D4 */
-        f_0x2467B(g_C41C);                                       /* 131:0x6B2D6..0x6B2DA */
+        Play_Sound(g_C41C);                                      /* 131:0x6B2D6..0x6B2DA */
     g_C406 = 0;                                                  /* 131:0x6B2E0 */
     g_C8B2 = 1;                                                  /* 131:0x6B2E6 */
     g_C58A = -1;                                                 /* 131:0x6B2EC */
@@ -8377,8 +8377,8 @@ int ovl90_0x6B110(int p6, int p8, int *pA, int pC, int pE, int p10, int p12, int
     g_927C = 0;                                                  /* 131:0x6B356 */
     g_9282 = 0;                                                  /* 131:0x6B35C */
     g_C79C = 1;                                                  /* 131:0x6B362 */
-    ovl99_0x767A0();                                             /* 131:0x6B368 */
-    f_0x6DC3();                                                  /* 131:0x6B36D */
+    Combat_Screen_Draw();                                        /* 131:0x6B368 */
+    PageFlip_FX();                                               /* 131:0x6B36D */
     g_C418 = 0;                                                  /* 131:0x6B372 */
     l_4 = 0;                                                     /* 131:0x6B378 */
     g_C79A = 1;                                                  /* 131:0x6B37D */
@@ -8391,8 +8391,8 @@ int ovl90_0x6B110(int p6, int p8, int *pA, int pC, int pE, int p10, int p12, int
     g_927C = 0;                                                  /* 131:0x6B3AE */
     g_9282 = 0;                                                  /* 131:0x6B3B4 */
     g_C79C = 1;                                                  /* 131:0x6B3BA */
-    ovl99_0x767A0();                                             /* 131:0x6B3C0 */
-    f_0x6DC3();                                                  /* 131:0x6B3C5 */
+    Combat_Screen_Draw();                                        /* 131:0x6B3C0 */
+    PageFlip_FX();                                               /* 131:0x6B3C5 */
     g_C430 = 0;                                                  /* 131:0x6B3CA */
     if (_combat_defender_player == g_C434) {                     /* 131:0x6B3D0..0x6B3D7 */
         ovl98_0x7464F(_combat_defender_player);                  /* 131:0x6B3D9..0x6B3DD */
@@ -8408,8 +8408,8 @@ int ovl90_0x6B110(int p6, int p8, int *pA, int pC, int pE, int p10, int p12, int
     else
         ovl91_0x6D18C(_combat_total_unit_count - l_32);          /* 131:0x6B41B..0x6B422 */
     /* shared argument pop */                                    /* 131:0x6B427 */
-    ovl99_0x767A0();                                             /* 131:0x6B428 */
-    f_0x6DC3();                                                  /* 131:0x6B42D */
+    Combat_Screen_Draw();                                        /* 131:0x6B428 */
+    PageFlip_FX();                                               /* 131:0x6B42D */
     ovl91_0x6D3EE();                                             /* 131:0x6B432 */
     f_0x1FC82(3);                                                /* 131:0x6B437..0x6B43B */
     ovl98_0x744A0();                                             /* 131:0x6B441 */
@@ -8505,7 +8505,7 @@ void ovl91_0x6C5C7(void)                                         /* 131:0x6C5C7 
         }
         BU[si].Confusion_State /*+56*/ = 0;                      /* 131:0x6C9E1..0x6C9EE */
         if (BU[si].Combat_Effects & 0x02) {                      /* 131:0x6C9F3..0x6CA06, 131:0x6CA08 */
-            r = f_0xFFA8(4);                                     /* 131:0x6CA0B..0x6CA0F, 131:0x6CA15 */
+            r = Random(4);                                       /* 131:0x6CA0B..0x6CA0F, 131:0x6CA15 */
             if (r == 1) {                                        /* 131:0x6CA18..0x6CA1C */
                 BU[si].action = 4;                               /* 131:0x6CA1E..0x6CA2B */
                 BU[si].movement_points = 0;                      /* 131:0x6CA31..0x6CA3E */
@@ -8624,7 +8624,7 @@ int ovl91_0x6D85B(void)                                          /* 131:0x6D85B 
     for (si = 0; si < _combat_total_unit_count; si++)            /* 131:0x6D86A..0x6D86C, 131:0x6D8AA..0x6D8AF */
         if (BU[si].status == 0                                   /* 131:0x6D86E..0x6D880 */
          && BU[si].controller_idx == _combat_attacker_player     /* 131:0x6D882..0x6D898 */
-         && ovl124_0x9EFE3(si) == 1)                             /* 131:0x6D89A..0x6D89B, 131:0x6D8A0..0x6D8A4 */
+         && Battle_Unit_In_City_Wall_Box(si) == 1)               /* 131:0x6D89A..0x6D89B, 131:0x6D8A0..0x6D8A4 */
             g_C418++;                                            /* 131:0x6D8A6 */
     /* falls off with ax undefined */
 }                                                                /* 131:0x6D8B1..0x6D8B3 */
@@ -8645,7 +8645,7 @@ int ovl98_0x75D93(int count, int *list)                          /* 131:0x75D93 
             g_D382 = 1;                                          /* 131:0x75E25 */
             BU[_combat_total_unit_count].status = 3;             /* 131:0x75E2B..0x75E39 */
         }
-        BU[_combat_total_unit_count].bufpi = f_0xF2D72(_UNITS[list[si]].type, si); /* 131:0x75E3E..0x75E5B, 131:0x75E60..0x75E72 */
+        BU[_combat_total_unit_count].bufpi = Combat_Figure_Load(_UNITS[list[si]].type, si); /* 131:0x75E3E..0x75E5B, 131:0x75E60..0x75E72 */
         BU[_combat_total_unit_count].controller_idx = (char)_combat_attacker_player;  /* 131:0x75E76..0x75E87 */
         if (BU[_combat_total_unit_count].controller_idx != g_BD8C) {  /* 131:0x75E8B..0x75EA2 */
             _UNITS[BU[_combat_total_unit_count].unit_idx].b_0B = 0;  /* 131:0x75EA4..0x75EC0 */
@@ -8668,7 +8668,7 @@ int ovl98_0x75D93(int count, int *list)                          /* 131:0x75D93 
             g_D380 = 1;                                          /* 131:0x75FE1 */
             BU[_combat_total_unit_count].status = 3;             /* 131:0x75FE7..0x75FF5 */
         }
-        BU[_combat_total_unit_count].bufpi = f_0xF2D72(_UNITS[si].type, _combat_total_unit_count);  /* 131:0x75FFA..0x76011, 131:0x76016..0x76028 */
+        BU[_combat_total_unit_count].bufpi = Combat_Figure_Load(_UNITS[si].type, _combat_total_unit_count); /* 131:0x75FFA..0x76011, 131:0x76016..0x76028 */
         BU[_combat_total_unit_count].controller_idx = (char)_combat_defender_player;  /* 131:0x7602C..0x7603D */
         di++;                                                    /* 131:0x76041 */
         _combat_total_unit_count++;                              /* 131:0x76042 */
@@ -9076,10 +9076,10 @@ void ovl103_0x7AB77(void)                                        /* 131:0x7AB77 
         g_924C[si] = f_0x08283(DS_5852_COMPIX,
                                si + F8283_ID_BASE_UNKNOWN_3D, g_998E);  /* 131:0x7AEF8..0x7AF12, 131:0x7AF06 */
     g_C7B0 = f_0x08283(DS_5852_COMPIX, F8283_ID_UNKNOWN_12, g_998E);  /* 131:0x7AF1C..0x7AF30, 131:0x7AF28 */
-    f_0x07CC2(g_998E);                                           /* 131:0x7AF33..0x7AF37 */
+    Mark_Block(g_998E);                                          /* 131:0x7AF33..0x7AF37 */
     for (si = 0; si < AB77_COUNT_C550; si++)                     /* 131:0x7AF3D, 131:0x7AF3F, 131:0x7AF58..0x7AF5C */
         g_C550[si] = f_0x07E1C(g_998E, AB77_PARAS_C550);         /* 131:0x7AF41..0x7AF54, 131:0x7AF49 */
-    f_0x07CF0(g_998E);                                           /* 131:0x7AF5E..0x7AF62 */
+    Release_Block(g_998E);                                       /* 131:0x7AF5E..0x7AF62 */
     ovl103_0x7AF70();                                            /* 131:0x7AF69..0x7AF6A */
 }                                                                /* 131:0x7AF6D..0x7AF6F */
 
@@ -9674,10 +9674,10 @@ void ovl154_0xD8FC8(int arg06, int arg08, int *arg0A, int arg0C, int arg0E,
                         continue;
                     BF_WARR(BF_UNKNOWN_14F6, n) = col + BF_SLOT_COL_ORIGIN;   /* 131:0xD908E */
                     BF_WARR(BF_UNKNOWN_1516, n) = row + BF_SLOT_ROW_ORIGIN;   /* 131:0xD90A3 */
-                    /* bytes call f_0xFFA8 first (0xD90BC), then read arg08 (0xD90C3) */
+                    /* bytes call Random first (0xD90BC), then read arg08 (0xD90C3) */
                     BF_WARR(BF_UNKNOWN_1536, n) =
                         UNKNOWN_CMBTCITY_RETURN[arg08 * CMBTCITY_ROW_LEN
-                                                + f_0xFFA8(CMBTCITY_ROW_LEN)];  /* 131:0xD90B8 */ /* 131:0xD90BC */
+                                                + Random(CMBTCITY_ROW_LEN)];    /* 131:0xD90B8 */ /* 131:0xD90BC */
                     n++;                                          /* 131:0xD90E6 */
                 }
             }
@@ -9685,8 +9685,8 @@ void ovl154_0xD8FC8(int arg06, int arg08, int *arg0A, int arg0C, int arg0E,
         } else {
             BF_W(BF_UNKNOWN_14F4) = 0;                            /* 131:0xD9109 */
             while (BF_W(BF_UNKNOWN_14F4) < arg1A) {               /* 131:0xD9242 */
-                r_col = f_0xFFA8(4) - 1;                            /* 131:0xD9117 */ /* 131:0xD911B */
-                r_row = f_0xFFA8(4) - 1;                            /* 131:0xD9125 */ /* 131:0xD9129 */
+                r_col = Random(4) - 1;                              /* 131:0xD9117 */ /* 131:0xD911B */
+                r_row = Random(4) - 1;                              /* 131:0xD9125 */ /* 131:0xD9129 */
                 col = r_col + BF_SLOT_COL_ORIGIN;                 /* 131:0xD9133 */
                 row = r_row + BF_SLOT_ROW_ORIGIN;                 /* 131:0xD913B */
                 taken = 0;                                        /* 131:0xD9143 */
@@ -9705,7 +9705,7 @@ void ovl154_0xD8FC8(int arg06, int arg08, int *arg0A, int arg0C, int arg0E,
                     BF_WARR(BF_UNKNOWN_1516, BF_W(BF_UNKNOWN_14F4)) = row;    /* 131:0xD91EF */
                     BF_WARR(BF_UNKNOWN_1536, BF_W(BF_UNKNOWN_14F4)) =
                         UNKNOWN_CMBTCITY_RETURN[arg08 * CMBTCITY_ROW_LEN
-                                                + f_0xFFA8(CMBTCITY_ROW_LEN)];  /* 131:0xD9205 */ /* 131:0xD9209 */
+                                                + Random(CMBTCITY_ROW_LEN)];    /* 131:0xD9205 */ /* 131:0xD9209 */
                     BF_W(BF_UNKNOWN_14F4)++;                      /* 131:0xD9239 */
                 }
             }
@@ -9739,7 +9739,7 @@ void ovl154_0xD8FC8(int arg06, int arg08, int *arg0A, int arg0C, int arg0E,
                     BF_WARR(BF_UNKNOWN_1516, n) = row + BF_SLOT_ROW_ORIGIN;   /* 131:0xD932D */
                     BF_WARR(BF_UNKNOWN_1536, n) =
                         UNKNOWN_CMBTCITY_RETURN[arg08 * CMBTCITY_ROW_LEN
-                                                + f_0xFFA8(CMBTCITY_ROW_LEN)];  /* 131:0xD9342 */ /* 131:0xD9346 */
+                                                + Random(CMBTCITY_ROW_LEN)];    /* 131:0xD9342 */ /* 131:0xD9346 */
                     n++;                                          /* 131:0xD9370 */
                 }
             }
@@ -9747,8 +9747,8 @@ void ovl154_0xD8FC8(int arg06, int arg08, int *arg0A, int arg0C, int arg0E,
         } else {
             BF_W(BF_UNKNOWN_14F4) = 0;                            /* 131:0xD9393 */
             while (BF_W(BF_UNKNOWN_14F4) < arg1A) {               /* 131:0xD94DD */
-                r_col = f_0xFFA8(4) - 1;                            /* 131:0xD93A1 */ /* 131:0xD93A5 */
-                r_row = f_0xFFA8(4) - 1;                            /* 131:0xD93AF */ /* 131:0xD93B3 */
+                r_col = Random(4) - 1;                              /* 131:0xD93A1 */ /* 131:0xD93A5 */
+                r_row = Random(4) - 1;                              /* 131:0xD93AF */ /* 131:0xD93B3 */
                 col = r_col + BF_SLOT_COL_ORIGIN;                 /* 131:0xD93BD */
                 row = r_row + BF_SLOT_ROW_ORIGIN;                 /* 131:0xD93C5 */
                 taken = 0;                                        /* 131:0xD93CD */
@@ -9768,7 +9768,7 @@ void ovl154_0xD8FC8(int arg06, int arg08, int *arg0A, int arg0C, int arg0E,
                     BF_WARR(BF_UNKNOWN_1516, BF_W(BF_UNKNOWN_14F4)) = row;    /* 131:0xD948A */
                     BF_WARR(BF_UNKNOWN_1536, BF_W(BF_UNKNOWN_14F4)) =
                         UNKNOWN_CMBTCITY_RETURN[arg08 * CMBTCITY_ROW_LEN
-                                                + f_0xFFA8(CMBTCITY_ROW_LEN)];  /* 131:0xD94A0 */ /* 131:0xD94A4 */
+                                                + Random(CMBTCITY_ROW_LEN)];    /* 131:0xD94A0 */ /* 131:0xD94A4 */
                     BF_W(BF_UNKNOWN_14F4)++;                      /* 131:0xD94D4 */
                 }
             }
@@ -9894,7 +9894,7 @@ void ovl154_0xD8FC8(int arg06, int arg08, int *arg0A, int arg0C, int arg0E,
         if (arg0E == SQCLASS_UNKNOWN_5) clusters_1 = 10;          /* 131:0xD9858  raw 0xA */
         if (arg0E == SQCLASS_UNKNOWN_6) clusters_1 = 5;           /* 131:0xD9863 */
 
-        /* (cell value, clusters, f_0xFFA8 bound for cells per cluster, cells added) */
+        /* (cell value, clusters, Random bound for cells per cluster, cells added) */
         ovl154_0xDB7D5(GRID039C_UNKNOWN_1, clusters_1, 8, 3);      /* 131:0xD986E */ /* 131:0xD987F */
         ovl154_0xDB7D5(GRID039C_UNKNOWN_2, clusters_2, 4, 0);      /* 131:0xD9885 */ /* 131:0xD9895 */
         if (arg0E == SQCLASS_UNKNOWN_1)                           /* 131:0xD989B */
@@ -10557,7 +10557,7 @@ static void F471_Resolve_Class5(int16_t spell_idx, int16_t target_idx, int16_t a
 #endif
          && spell_idx != SPL_RAISE_DEAD                                 /* 131:0x82B89 160:= com1:= */
          && spell_idx != SPL_ANIMATE_DEAD)                              /* 131:0x82B8F 160:= com1:= */
-            OVL131_AAE11(cgx, cgy, spell_idx, l_06, arg_12, arg_0A);
+            Spell_Resolve_Prefix(cgx, cgy, spell_idx, l_06, arg_12, arg_0A);
                 /* pushes, call 0418:0043, cleanup 131:0x82B95..0x82BA2,0x82BA5,0x82BAA 160:= com1:= */
 
 #if BUILD == COM1
@@ -10577,29 +10577,29 @@ static void F471_Resolve_Class5(int16_t spell_idx, int16_t target_idx, int16_t a
         {
             battle_units[target_idx].ammo = 0;                          /* 131:0x82BC8 */
             battle_units[target_idx].ranged_type = RAT_NONE;            /* 131:0x82BDA */
-            moves = OVL124_9F12D(target_idx);                           /* 131:0x82BEC,0x82BED */
+            moves = Battle_Unit_Moves2(target_idx);                     /* 131:0x82BEC,0x82BED */
             full = 0;                                                   /* 131:0x82BF6 */
             if (battle_units[target_idx].movement_points == moves)      /* 131:0x82BFB,0x82C10 */
                 full = 1;                                               /* 131:0x82C12 */
             else
                 moves = battle_units[target_idx].movement_points;       /* 131:0x82C19 */
-            OVL116_8EDFD(&battle_units[target_idx]);                    /* 131:0x82C2E,0x82C40 */
-            OVL116_8FF09(&battle_units[target_idx]);                    /* 131:0x82C47,0x82C59 */
+            BU_Construct(&battle_units[target_idx]);                    /* 131:0x82C2E,0x82C40 */
+            BU_Apply_Battlefield_Effects(&battle_units[target_idx]);    /* 131:0x82C47,0x82C59 */
             if (full == 1)                                              /* 131:0x82C60 */
                 battle_units[target_idx].movement_points =
-                    (int8_t)OVL124_9F12D(target_idx);                   /* 131:0x82C66,0x82C67 */
+                    (int8_t)Battle_Unit_Moves2(target_idx);             /* 131:0x82C66,0x82C67 */
             else
                 battle_units[target_idx].movement_points = (int8_t)moves; /* 131:0x82C82 */
         }
 #endif
 
         if (spell_idx == SPL_HEALING)                                   /* 131:0x82C96 160:= com1:= */
-            OVL110_7FCBA(target_idx, UNKNOWN_0370_002A_ARG2,
+            Battle_Unit_Heal(target_idx, UNKNOWN_0370_002A_ARG2,
                          UNKNOWN_0370_002A_ARG3);                       /* 131:0x82C9B,0x82CA3 */
 
         if (spell_idx == SPL_CREATURE_BINDING)                          /* 131:0x82CAB 160:= com1:=  (record is class 13) */
         {
-            r = OVL122_98FCB(battle_units[target_idx] /* by value, 0x6E bytes via 0000:0787 */,
+            r = Combat_Resistance_Check(battle_units[target_idx] /* by value, 0x6E bytes via 0000:0787 */,
                   l_0A,
                   (int8_t)spell_data_table[spell_idx].bytes[SPELL_OFF_UNKNOWN_17]); /* 131:0x82CB3,0x82CDE,0x82CE3 */
             if (r > 0)                                                  /* 131:0x82CEE */
@@ -10620,7 +10620,7 @@ static void F471_Resolve_Class5(int16_t spell_idx, int16_t target_idx, int16_t a
              * the battle unit copied onto the stack by 0000:0787 with CX = 0x6E; caller cleanup
              * 0x72. Realm byte, l_0A: 131:0x82D61,0x82D72,0x82D73,0x82D74 160:= com1:=
              * Copy setup, call 0000:0787: 131:0x82D77,0x82D89,0x82D8C 160:= com1:= */
-            r = OVL122_98FCB(battle_units[target_idx] /* by value */,
+            r = Combat_Resistance_Check(battle_units[target_idx] /* by value */,
                   l_0A,
                   (int8_t)spell_data_table[spell_idx].bytes[SPELL_OFF_UNKNOWN_17]);
                 /* call 03D0:002A, cleanup, store r: 131:0x82D91,0x82D96,0x82D99 160:= com1:= */
@@ -10630,20 +10630,20 @@ static void F471_Resolve_Class5(int16_t spell_idx, int16_t target_idx, int16_t a
 #if BUILD == COM1
             /* CoM 1 jumps to 0x82E53: no movement save or rebuild. 131:— 160:— com1:0x82DA9 */
 #else
-            moves = OVL124_9F12D(target_idx);
+            moves = Battle_Unit_Moves2(target_idx);
                 /* push SI, call 03E0:003E, store: 131:0x82DA9,0x82DAA,0x82DB0 160:= com1:— */
             full = 0;                                                   /* 131:0x82DB3 160:= com1:— */
             if (battle_units[target_idx].movement_points == moves)      /* 131:0x82DB8..0x82DCD 160:= com1:— */
                 full = 1;                                               /* 131:0x82DCF 160:= com1:— */
             else
                 moves = battle_units[target_idx].movement_points;       /* 131:0x82DD6..0x82DE8 160:= com1:— */
-            OVL116_8EDFD(&battle_units[target_idx]);
+            BU_Construct(&battle_units[target_idx]);
                 /* args, call 03A0:003E, pops: 131:0x82DEB,0x82DFD,0x82E02,0x82E03 160:= com1:— */
-            OVL116_8FF09(&battle_units[target_idx]);
+            BU_Apply_Battlefield_Effects(&battle_units[target_idx]);
                 /* args, call 03A0:0052, pops: 131:0x82E04,0x82E16,0x82E1B,0x82E1C 160:= com1:— */
             if (full == 1)                                              /* 131:0x82E1D,0x82E21 160:= com1:— */
                 battle_units[target_idx].movement_points =
-                    (int8_t)OVL124_9F12D(target_idx);
+                    (int8_t)Battle_Unit_Moves2(target_idx);
                 /* push SI, call 03E0:003E, store, jmp 0x82E53: 131:0x82E23,0x82E24,0x82E39,0x82E3D 160:= com1:— */
             else
                 battle_units[target_idx].movement_points = (int8_t)moves; /* 131:0x82E3F, store 0x82E4F 160:= com1:— */
@@ -10668,10 +10668,10 @@ static void F471_Resolve_Class5(int16_t spell_idx, int16_t target_idx, int16_t a
                               [cgx - BF_WALLS_CGX_BASE] = BF_WALLS_UNKNOWN_02; /* 131:0x82EAF */
 
         if (spell_idx == SPL_RAISE_DEAD)                                /* 131:0x82ED0 */
-            FAR_0418_0048(l_06, arg_0A, cgx, cgy);                      /* 131:0x82ED6,0x82EE2 */
+            F468_Raise_Dead(l_06, arg_0A, cgx, cgy);                    /* 131:0x82ED6,0x82EE2 */
 
         if (spell_idx == SPL_ANIMATE_DEAD)                              /* 131:0x82EEA */
-            FAR_0418_004D(l_06, arg_0A);                                /* 131:0x82EF0,0x82EF6 */
+            F468_Animate_Dead(l_06, arg_0A);                            /* 131:0x82EF0,0x82EF6 */
         break;                                                          /* 131:0x82EFD (jmp 0x82F61, common exit) */
     }
 }
@@ -10730,14 +10730,14 @@ static void F471_Resolve_Class5(int16_t spell_idx, int16_t target_idx, int16_t a
    existing status symbol; the store's test is the raw cmp byte +0x34, 0 at 0x82813. */
 extern int16_t _combat_total_unit_count;        /* DS:0xC588, battle-unit count (F399) */
 int16_t far Battle_Unit_Moves2(int16_t bu_idx); /* 03E0:003E; summarised in the evidence */
-void    far BU_Construct_8EDFD(BATTLE_UNIT far *bu);         /* 03A0:003E */
-void    far BU_Apply_Battlefield_Effects_8FF09(BATTLE_UNIT far *bu); /* 03A0:0052 */
+void    far BU_Construct(BATTLE_UNIT far *bu);               /* 03A0:003E */
+void    far BU_Apply_Battlefield_Effects(BATTLE_UNIT far *bu); /* 03A0:0052 */
 int16_t     FUN_AA6DD(int16_t caster_player, int16_t spell_idx,
                       int16_t arg_0E, int16_t caster_idx);   /* near, push cs */
 void    far FUN_1278A(void);                    /* 00E0:001A */
-void    far FUN_767A0(void);                    /* 0318:0020 */
+void    far Combat_Screen_Draw(void);           /* 0318:0020 */
 void    far FUN_88174(int16_t caster_idx, int16_t spell_idx); /* 0388:005C */
-int16_t far FUN_06DC3(void);                    /* 0008:0503 */
+int16_t far PageFlip_FX(void);                  /* 0008:0503 */
 void    far FUN_0F3BB(int16_t a0, int16_t a1);  /* 00A0:022B */
 int16_t far FUN_0F95C(int16_t step2, int16_t c4, int16_t c6, int16_t c8); /* 00A8:017C */
 
@@ -10783,8 +10783,8 @@ static void F402_Resolve_Combat_Enchantment(int16_t spell_idx, int16_t caster_id
                 moves_matched = F402_MOVES_MATCHED_YES;         /* 131:0x82846 */
             else
                 saved_moves = battle_units[i].movement_points;  /* 131:0x8284D */
-            BU_Construct_8EDFD(&battle_units[i]);               /* 131:0x82863, call 0x82876 */
-            BU_Apply_Battlefield_Effects_8FF09(&battle_units[i]); /* 131:0x8287D, call 0x82890 */
+            BU_Construct(&battle_units[i]);                     /* 131:0x82863, call 0x82876 */
+            BU_Apply_Battlefield_Effects(&battle_units[i]); /* 131:0x8287D, call 0x82890 */
             if (moves_matched == F402_MOVES_MATCHED_YES)        /* 131:0x82897 */
                 battle_units[i].movement_points = (int8_t)Battle_Unit_Moves2(i); /* 131:0x8289D, call 0x828A0, store 0x828B6 */
             else
@@ -10845,9 +10845,9 @@ int16_t F402_Prefix_Tail(int16_t arg_06, int16_t arg_08, int16_t spell_idx,
     }
 
     FUN_1278A();                                               /* 131:0xAAFC3 */
-    FUN_767A0();                                               /* 131:0xAAFC8 */
+    Combat_Screen_Draw();                                      /* 131:0xAAFC8 */
     FUN_88174(caster_idx, spell_idx);                          /* 131:0xAAFCD, call 0xAAFD1 */
-    FUN_06DC3();                                               /* 131:0xAAFD8 */
+    PageFlip_FX();                                             /* 131:0xAAFD8 */
     for (step = 0; step < F402_STEP_COUNT; step++) {           /* 131:0xAAFDD init; 0xAB005 inc; 0xAB006 test */
         FUN_0F3BB(F402_0F3BB_ARG0_UNKNOWN_00, F402_0F3BB_ARG1_UNKNOWN_FF); /* 131:0xAAFE1, call 0xAAFE8 */
         result = FUN_0F95C(step * 2, c4, c6, c8);              /* 131:0xAAFEF, call 0xAAFFD */
@@ -10881,7 +10881,7 @@ int16_t F402_Prefix_Tail(int16_t arg_06, int16_t arg_08, int16_t spell_idx,
 #define F468_RT_DEATH                  0x14   /* cmp byte +0x0B, 0x14 131:0xAB4DF */
 #define F468_USA_IMMUNITY_MAGIC        0x0020 /* test word +0x18, 0x20 131:0xAB4F6 */
 #define F468_HERO_SLOT_NONE            (-1)   /* cmp byte _UNITS +6, 0xFF 131:0xAB533 */
-#define F468_UNITS_WP_UNKNOWN_09       9      /* _UNITS +2; written 131:0x8755B when f_03E0_005C(si) != 0;
+#define F468_UNITS_WP_UNKNOWN_09       9      /* _UNITS +2; written 131:0x8755B when Battle_Unit_Is_Summoned_Creature(si) != 0;
                                                  meaning not established */
 #define F468_UM_UNDEAD                 0x20   /* or al, 0x20 131:0xAB763 */
 #define F468_HUMAN_PLAYER_IDX          0      /* literal 0, not g_BD8C: 131:0xAB15E, 0xAB1C1 */
@@ -10892,7 +10892,7 @@ int16_t F402_Prefix_Tail(int16_t arg_06, int16_t arg_08, int16_t spell_idx,
 #define F468_PICK_ARG3_UNKNOWN_1       1      /* 131:0xAB192, 0xAB5CE */
 #define F468_DS_UNKNOWN_686F           0x686F /* near DS pointer, Raise Dead's list argument 131:0xAB17E */
 #define F468_DS_UNKNOWN_6886           0x6886 /* near DS pointer, Animate Dead's 131:0xAB5BA */
-#define F468_SQUARE_SPAN               3      /* argument to f_0x0FFA8; its range is not established */
+#define F468_SQUARE_SPAN               3      /* argument to Random; its range is not established */
 #define F468_CGX_IF_C586_BASE          14     /* mov dx, 0xE; sub dx, ax 131:0xAB1DA */
 #define F468_CGX_OTHER_BASE            7      /* add ax, 7 131:0xAB1EE */
 #define F468_CGY_BASE                  8      /* add ax, 8 131:0xAB1FE */
@@ -10928,8 +10928,8 @@ void __far F468_Raise_Dead(int16_t player, int16_t caster, int16_t cgx, int16_t 
     /* prologue, sub sp, 0x24: 131:0xAB04D..0xAB054 */
     f_0xF2840();                                                    /* 131:0xAB055 */
     f_0x1278A();                                                    /* 131:0xAB05A */
-    f_0x767A0();                                                    /* 131:0xAB05F */
-    f_0x06DC3();                                                    /* 131:0xAB064 */
+    Combat_Screen_Draw();                                           /* 131:0xAB05F */
+    PageFlip_FX();                                                  /* 131:0xAB064 */
     f_0x127E3();                                                    /* 131:0xAB069 */
     f_0x1291A();                                                    /* 131:0xAB06E */
     count = 0;                                                      /* 131:0xAB073 */
@@ -10958,16 +10958,16 @@ void __far F468_Raise_Dead(int16_t player, int16_t caster, int16_t cgx, int16_t 
                                                                     /* 131:0xAB18E..0xAB1A6 */
     }
     f_0x1278A();                                                    /* 131:0xAB1A9 */
-    f_0x767A0();                                                    /* 131:0xAB1AE */
-    f_0x06DC3();                                                    /* 131:0xAB1B3 */
+    Combat_Screen_Draw();                                           /* 131:0xAB1AE */
+    PageFlip_FX();                                                  /* 131:0xAB1B3 */
     if (pick == F468_PICK_NONE) goto done;                          /* 131:0xAB1B8..0xAB1BE */
     if (player != F468_HUMAN_PLAYER_IDX) {                          /* 131:0xAB1C1..0xAB1C5 */
         do {
             if (player == _combat_attacker_player)                  /* 131:0xAB1C7..0xAB1CE */
-                cgx = F468_CGX_IF_C586_BASE - f_0x0FFA8(F468_SQUARE_SPAN); /* 131:0xAB1D0..0xAB1E2, call 0xAB1D4 */
+                cgx = F468_CGX_IF_C586_BASE - Random(F468_SQUARE_SPAN); /* 131:0xAB1D0..0xAB1E2, call 0xAB1D4 */
             else
-                cgx = f_0x0FFA8(F468_SQUARE_SPAN) + F468_CGX_OTHER_BASE;   /* 131:0xAB1E4..0xAB1F1, call 0xAB1E8 */
-            cgy = f_0x0FFA8(F468_SQUARE_SPAN) + F468_CGY_BASE;      /* 131:0xAB1F4..0xAB201, call 0xAB1F8 */
+                cgx = Random(F468_SQUARE_SPAN) + F468_CGX_OTHER_BASE;      /* 131:0xAB1E4..0xAB1F1, call 0xAB1E8 */
+            cgy = Random(F468_SQUARE_SPAN) + F468_CGY_BASE;         /* 131:0xAB1F4..0xAB201, call 0xAB1F8 */
         } while (combat_grid[cgy][cgx] >= F468_GRID_FIRST_OCCUPANT);/* grid rows DS:0xC524; 131:0xAB204..0xAB213 */
     }
     si = candidates[pick];                                          /* 131:0xAB215..0xAB21F */
@@ -10991,16 +10991,16 @@ void __far F468_Raise_Dead(int16_t player, int16_t caster, int16_t cgx, int16_t 
     battle_units[si].Atk_FigLoss = 0;                               /* 131:0xAB38A..0xAB397 */
     battle_units[si].Moving = 0;                                    /* 131:0xAB39D..0xAB3AA */
     battle_units[si].action = 0;                                    /* 131:0xAB3B0..0xAB3BD */
-    battle_units[si].bufpi = f_0xF2D72(_UNITS[battle_units[si].unit_idx].type,
-                                       f_0x883E4());                /* 131:0xAB3C3..0xAB401, calls 0xAB3C3, 0xAB3EB */
+    battle_units[si].bufpi = Combat_Figure_Load(_UNITS[battle_units[si].unit_idx].type,
+                                       Battle_Unit_Pict_Open());    /* 131:0xAB3C3..0xAB401, calls 0xAB3C3, 0xAB3EB */
     battle_units[si].status = F468_BUS_ACTIVE;                      /* 131:0xAB405..0xAB412 */
     BU_Construct(&battle_units[si]);                                /* 03A0:003E, 131:0xAB417..0xAB42F, call 0xAB429 */
     BU_Apply_Battlefield_Effects(&battle_units[si]);                /* 03A0:0052, 131:0xAB430..0xAB448, call 0xAB442 */
     F468_Post_Raise(si, cgx, cgy, F468_SPELL_RAISE_DEAD, caster);   /* 0428:0066, 131:0xAB449..0xAB45C, call 0xAB457 */
 done:
     f_0x1278A();                                                    /* 131:0xAB45F */
-    f_0x767A0();                                                    /* 131:0xAB464 */
-    f_0x06DC3();                                                    /* 131:0xAB469 */
+    Combat_Screen_Draw();                                           /* 131:0xAB464 */
+    PageFlip_FX();                                                  /* 131:0xAB469 */
     /* epilogue 131:0xAB46E..0xAB473 */
 }
 
@@ -11016,8 +11016,8 @@ void __far F468_Animate_Dead(int16_t player, int16_t caster)
     count = 0;                                                      /* 131:0xAB47C */
     f_0xF2840();                                                    /* 131:0xAB481 */
     f_0x1278A();                                                    /* 131:0xAB486 */
-    f_0x767A0();                                                    /* 131:0xAB48B */
-    f_0x06DC3();                                                    /* 131:0xAB490 */
+    Combat_Screen_Draw();                                           /* 131:0xAB48B */
+    PageFlip_FX();                                                  /* 131:0xAB490 */
     f_0x127E3();                                                    /* 131:0xAB495 */
     f_0x1291A();                                                    /* 131:0xAB49A */
     for (di = 0; di < _combat_total_unit_count; di++) {             /* 131:0xAB49F; 0xAB5AA..0xAB5B1 */
@@ -11043,10 +11043,10 @@ void __far F468_Animate_Dead(int16_t player, int16_t caster)
     if (pick == F468_PICK_NONE) return;                             /* 131:0xAB5E5..0xAB5EB -> 0xAB84A */
     do {
         if (player == _combat_attacker_player)                      /* 131:0xAB5EE..0xAB5F5 */
-            cgx = F468_CGX_IF_C586_BASE - f_0x0FFA8(F468_SQUARE_SPAN); /* 131:0xAB5F7..0xAB609, call 0xAB5FB */
+            cgx = F468_CGX_IF_C586_BASE - Random(F468_SQUARE_SPAN); /* 131:0xAB5F7..0xAB609, call 0xAB5FB */
         else
-            cgx = f_0x0FFA8(F468_SQUARE_SPAN) + F468_CGX_OTHER_BASE;   /* 131:0xAB60B..0xAB618, call 0xAB60F */
-        cgy = f_0x0FFA8(F468_SQUARE_SPAN) + F468_CGY_BASE;          /* 131:0xAB61B..0xAB628, call 0xAB61F */
+            cgx = Random(F468_SQUARE_SPAN) + F468_CGX_OTHER_BASE;      /* 131:0xAB60B..0xAB618, call 0xAB60F */
+        cgy = Random(F468_SQUARE_SPAN) + F468_CGY_BASE;             /* 131:0xAB61B..0xAB628, call 0xAB61F */
     } while (combat_grid[cgy][cgx] >= F468_GRID_FIRST_OCCUPANT);    /* 131:0xAB62B..0xAB63A */
     si = candidates[pick];                                          /* 131:0xAB63C..0xAB646 */
     battle_units[si].controller_idx = (int8_t)player;               /* low byte; 131:0xAB648..0xAB658 */
@@ -11064,8 +11064,8 @@ void __far F468_Animate_Dead(int16_t player, int16_t caster)
     /* _UNITS.owner_idx is not written. */
     battle_units[si].cgx = cgx;                                     /* 131:0xAB786..0xAB796 */
     battle_units[si].cgy = cgy;                                     /* 131:0xAB79A..0xAB7AA */
-    battle_units[si].bufpi = f_0xF2D72(_UNITS[battle_units[si].unit_idx].type,
-                                       f_0x883E4());                /* 131:0xAB7AE..0xAB7EC, calls 0xAB7AE, 0xAB7D6 */
+    battle_units[si].bufpi = Combat_Figure_Load(_UNITS[battle_units[si].unit_idx].type,
+                                       Battle_Unit_Pict_Open());    /* 131:0xAB7AE..0xAB7EC, calls 0xAB7AE, 0xAB7D6 */
     battle_units[si].status = F468_BUS_ACTIVE;                      /* 131:0xAB7F0..0xAB7FD */
     BU_Construct(&battle_units[si]);                                /* 131:0xAB802..0xAB81A, call 0xAB814 */
     BU_Apply_Battlefield_Effects(&battle_units[si]);                /* 131:0xAB81B..0xAB833, call 0xAB82D */
@@ -11085,13 +11085,13 @@ void __far F468_Post_Raise(int16_t bu_idx, int16_t cgx, int16_t cgy, int16_t spe
     l_8 = l_4 - 25;                                                 /* dead store; 131:0xAF3DA..0xAF3E0 */
     l_2 -= 13;                                                      /* 131:0xAF3E3 */
     l_4 -= 27;                                                      /* 131:0xAF3E7 */
-    f_0x07CC2(g_998E);                                              /* 131:0xAF3EB..0xAF3F4, call 0xAF3EF */
+    Mark_Block(g_998E);                                             /* 131:0xAF3EB..0xAF3F4, call 0xAF3EF */
     f_0xB1A03(F468_B1A03_ARG_UNKNOWN_5A);                           /* 131:0xAF3F5..0xAF3FE, call 0xAF3F9 */
     g_D13A = g_9130;                                                /* 131:0xAF3FF..0xAF402 */
     g_708E = F468_G708E_UNKNOWN_1;                                  /* 131:0xAF405 */
-    f_0x07CC2(g_9D20);                                              /* 131:0xAF40B..0xAF414, call 0xAF40F */
+    Mark_Block(g_9D20);                                             /* 131:0xAF40B..0xAF414, call 0xAF40F */
     if (g_BD9E == F468_BD9E_UNKNOWN_1) {                            /* 131:0xAF415..0xAF41A */
-        f_0x2467B(g_C41A);                                          /* 131:0xAF41C..0xAF425, call 0xAF420 */
+        Play_Sound(g_C41A);                                         /* 131:0xAF41C..0xAF425, call 0xAF420 */
         g_9132 = f_0x08283(F468_DS_UNKNOWN_6975, F468_LBX_ENTRY_UNKNOWN_6B, g_9D20); /* 131:0xAF426..0xAF43D, call 0xAF432 */
     } else
         g_9132 = F468_G9132_NONE;                                   /* 131:0xAF43F */
@@ -11103,14 +11103,14 @@ void __far F468_Post_Raise(int16_t bu_idx, int16_t cgx, int16_t cgy, int16_t spe
     f_0x7A50E(bu_idx);                                              /* 0338:003E, 131:0xAF498..0xAF49E, call 0xAF499 */
     battle_units[bu_idx].status = F468_BUS_RAISE_ANIMATION;         /* 131:0xAF49F..0xAF4AC */
     if (g_9132 != F468_G9132_NONE)                                  /* 131:0xAF4B1..0xAF4B6 */
-        f_0x2467B(g_9132);                                          /* 131:0xAF4B8..0xAF4C1, call 0xAF4BC */
+        Play_Sound(g_9132);                                         /* 131:0xAF4B8..0xAF4C1, call 0xAF4BC */
     for (frame = 0; frame < F468_POST_FRAMES; frame++) {            /* 131:0xAF4C2; 0xAF59A..0xAF5A0 */
         g_708A = frame;                                             /* 131:0xAF4C7 */
         f_0x07246();                                                /* 131:0xAF4CB */
         if (frame == F468_POST_ACTIVE_FRAME)                        /* 131:0xAF4D0..0xAF4D3 */
             battle_units[bu_idx].status = F468_BUS_ACTIVE;          /* 131:0xAF4D5..0xAF4E2 */
         f_0x1278A();                                                /* 131:0xAF4E7 */
-        f_0x767A0();                                                /* 131:0xAF4EC */
+        Combat_Screen_Draw();                                       /* 131:0xAF4EC */
         f_0x88174(caster, spell_idx);                               /* 131:0xAF4F1..0xAF4FD, call 0xAF4F7 */
         f_0x13176(F468_DISPLAY_UNKNOWN_2D, F468_DISPLAY_UNKNOWN_2A, g_998C); /* 131:0xAF4FE..0xAF50F, call 0xAF50A */
         f_0x1312F(g_998C, g_C7B2);                                  /* 131:0xAF512..0xAF520, call 0xAF51A */
@@ -11121,15 +11121,15 @@ void __far F468_Post_Raise(int16_t bu_idx, int16_t cgx, int16_t cgy, int16_t spe
             f_0x1530B(l_2, l_4 + 0x15 - (frame - F468_POST_FADE_AFTER) * 3, g_998C); /* 131:0xAF564..0xAF583, call 0xAF57E */
             f_0x0B2A7();                                            /* 131:0xAF586 */
         }
-        f_0x06DC3();                                                /* 131:0xAF58B */
+        PageFlip_FX();                                              /* 131:0xAF58B */
         f_0x0726C(F468_DISPLAY_UNKNOWN_2);                          /* 131:0xAF590..0xAF599, call 0xAF594 */
     }
     f_0x1278A();                                                    /* 131:0xAF5A3 */
-    f_0x767A0();                                                    /* 131:0xAF5A8 */
-    f_0x06DC3();                                                    /* 131:0xAF5AD */
+    Combat_Screen_Draw();                                           /* 131:0xAF5A8 */
+    PageFlip_FX();                                                  /* 131:0xAF5AD */
     g_708E = F468_G708E_UNKNOWN_0;                                  /* 131:0xAF5B2 */
-    f_0x07CF0(g_998E);                                              /* 131:0xAF5B8..0xAF5C1, call 0xAF5BC */
-    f_0x07CF0(g_9D20);                                              /* 131:0xAF5C2..0xAF5CB, call 0xAF5C6 */
+    Release_Block(g_998E);                                          /* 131:0xAF5B8..0xAF5C1, call 0xAF5BC */
+    Release_Block(g_9D20);                                          /* 131:0xAF5C2..0xAF5CB, call 0xAF5C6 */
     /* epilogue 131:0xAF5CC..0xAF5D1 */
 }
 
@@ -11277,7 +11277,7 @@ int far ovl112_0x831CB(int a, int arg2, int arg3, int arg4)
         }
     }
     if (si == 0) {                                                           /* 131:0x83308..0x8330C */
-        l_2 = ovl117_0x9122D(a);                                             /* 131:0x8330F..0x83318, call 0x83312 */
+        l_2 = Build_Combat_Spellbook(a);                                     /* 131:0x8330F..0x83318, call 0x83312 */
         if (l_2 == 0)                                                        /* 131:0x8331B..0x8331F */
             return F423_RET_UNKNOWN_0;                                            /* 131:0x83321..0x83323 */
         do {
@@ -11292,8 +11292,8 @@ int far ovl112_0x831CB(int a, int arg2, int arg3, int arg4)
          || l_1A == F423_L1A_UNKNOWN_1) {                                         /* 131:0x8337B..0x8337F */
             ovl163_0xF2840();                                                /* 131:0x83381 */
             res_0x1278A();                                                   /* 131:0x83386 */
-            ovl99_0x767A0();                                                 /* 131:0x8338B */
-            res_0x06DC3();                                                   /* 131:0x83390 */
+            Combat_Screen_Draw();                                            /* 131:0x8338B */
+            PageFlip_FX();                                                   /* 131:0x83390 */
         }
     }
     goto L_8345D;                                                            /* 131:0x8330C, 0x83395 */
@@ -11339,8 +11339,8 @@ L_8345D:
         F423_G(F423_DSADDR_UNKNOWN_9F1C) = l_4;                                        /* 131:0x83522..0x83525 */
         ovl163_0xF2840();                                                    /* 131:0x83528 */
         res_0x1278A();                                                       /* 131:0x8352D */
-        ovl99_0x767A0();                                                     /* 131:0x83532 */
-        res_0x06DC3();                                                       /* 131:0x83537 */
+        Combat_Screen_Draw();                                                /* 131:0x83532 */
+        PageFlip_FX();                                                       /* 131:0x83537 */
         goto L_8372E;                                                        /* 131:0x8353C, 0x836FE */
     }
 
@@ -11363,9 +11363,9 @@ L_8345D:
     l_14 = F423_W(F423_SP(si) + F423_SP_WORD_UNKNOWN_1A);                                   /* 131:0x8365C..0x8366D */
     l_12 = 0;                                                                /* 131:0x83670 */
     if (si == F423_SPELL_ID_A7 || si == F423_SPELL_ID_40)                              /* 131:0x83675..0x8367E */
-        l_12 = (res_0x0FFA8(di / 5 + 1) - 1) * 5;                            /* 131:0x83680..0x83699, call 0x8368A */
+        l_12 = (Random(di / 5 + 1) - 1) * 5;                                 /* 131:0x83680..0x83699, call 0x8368A */
     else if (si == F423_SPELL_ID_30)                                              /* 131:0x8369B..0x8369E */
-        l_12 = (res_0x0FFA8(di / 5 + 1) - 1) * 5;                            /* 131:0x836A0..0x836B9, call 0x836AA */
+        l_12 = (Random(di / 5 + 1) - 1) * 5;                                 /* 131:0x836A0..0x836B9, call 0x836AA */
     else
         l_12 = di;                                                           /* 131:0x836BB */
     di = l_14 + l_12;                                                        /* 131:0x836BE..0x836C4 */
@@ -11599,7 +11599,7 @@ int16_t f_0xBB9DF(int16_t bu_idx)                                     /* 131:0xB
     strength += f_0x7FF43(battle_units[bu_idx].hits * battle_units[bu_idx].Cur_Figures
                           - battle_units[bu_idx].front_figure_damage,           /* 131:0xBBAA7..0xBBAD8 */
                           battle_units[bu_idx].defense);              /* 131:0xBBA94; lcall 0xBBADB; add 0xBBAE2 */
-    if (f_0x9BB03(bu_idx) != 0)                                       /* 131:0xBBAE4..0xBBAED, lcall 0xBBAE5 */
+    if (Battle_Unit_Has_Ranged_Attack(bu_idx) != 0)                   /* 131:0xBBAE4..0xBBAED, lcall 0xBBAE5 */
         strength += f_0x7FFC2(battle_units[bu_idx].ranged,            /* 131:0xBBB34 */
                               battle_units[bu_idx].Cur_Figures,       /* 131:0xBBB21 */
                               battle_units[bu_idx].attack_attributes
@@ -11710,7 +11710,7 @@ int16_t f_0x800CA(int16_t melee, int16_t magic_ranged, int16_t figures,
 }
 
 /* 0x9BB03(bu_idx): 1 when 0 < ranged_type < 100 */
-int16_t f_0x9BB03(int16_t bu_idx)                                     /* 131:0x9BB03 */
+int16_t Battle_Unit_Has_Ranged_Attack(int16_t bu_idx)                 /* 131:0x9BB03 */
 {
     int16_t result = 0;                                               /* 131:0x9BB0A */
     if (battle_units[bu_idx].ranged_type > F430_RANGED_TYPE_UNKNOWN_0         /* 131:0x9BB19 (signed) */
@@ -11886,11 +11886,11 @@ static const uint16_t F423B_80330_JT[0x18] = {
 };
 
 /* ---- external routines (not reconstructed) ---- */
-int16_t far res_0x02CC8(int16_t v);                  /* |v|; |-32768| = -32768 (0x2CC8..0x2CD5)   */
+int16_t far abs(int16_t v);                          /* |v|; |-32768| = -32768 (0x2CC8..0x2CD5)   */
 long    far res_0x02FFE_lmul(long a, long b);        /* low 32 bits of a*b (far 0000:05FE)       */
 long    far res_0x03034_ldiv(long a, long b);        /* signed a/b (far 0000:0634); b==0 faults
                                                         at 0x30D2                                 */
-int16_t far res_0x0FFA8(int16_t range);              /* 1..range for range 20                     */
+int16_t far Random(int16_t range);                   /* 1..range for range 20                     */
 void    far far02D8_003E_0x6D3EE(void);
 int16_t far ovl111_0x81353(int16_t s);
 int16_t far ovl111_0x82FA1(int16_t p);
@@ -12050,8 +12050,8 @@ int16_t far ovl112_0x84EAD(int16_t p)
     if (F423B_9CC8_B(p, 2) != g_C47C)                                  /* 131:0x84ECE 131:0x84ED3 131:0x84ED7 */
         d = F423B_84EAD_D_MISMATCH_1E;                                 /* 131:0x84ED9 */
     else {
-        a1 = res_0x02CC8(F423B_9CC8_B(p, 1) - g_C47E);                 /* 131:0x84EEB 131:0x84EF5 131:0x84EFB */
-        a0 = res_0x02CC8(F423B_9CC8_B(p, 0) - g_C480);                 /* 131:0x84F0B 131:0x84F14 131:0x84F1A */
+        a1 = abs(F423B_9CC8_B(p, 1) - g_C47E);                         /* 131:0x84EEB 131:0x84EF5 131:0x84EFB */
+        a0 = abs(F423B_9CC8_B(p, 0) - g_C480);                         /* 131:0x84F0B 131:0x84F14 131:0x84F1A */
         if (a0 > F423B_84EAD_WRAP_HALF_1E)                             /* 131:0x84F1C 131:0x84F1F */
             a0 = F423B_84EAD_WRAP_FULL_3C - a0;                        /* 131:0x84F21 */
         if (a0 < a1)                                                   /* 131:0x84F28 131:0x84F2B */
@@ -12140,7 +12140,7 @@ int16_t far ovl139_0xB9C1D(int16_t p, int16_t s, int16_t x /* [bp+0xA]: not read
                    p, s, x, &score, F423B_B9C1D_JT[s - 1]);            /* 131:0xB9DCA */
 tail:                                  /* default target and common tail */
     score = (int16_t)(score + ovl121_0x98189(p, s) / 2);  /* toward zero */ /* 131:0xBB816 131:0xBB81C 131:0xBB828 */
-    score = (int16_t)(score + res_0x0FFA8(F423B_B9C1D_RAND_RANGE));    /* 131:0xBB82B 131:0xBB82F 131:0xBB835 */
+    score = (int16_t)(score + Random(F423B_B9C1D_RAND_RANGE));         /* 131:0xBB82B 131:0xBB82F 131:0xBB835 */
     return score;                                                      /* 131:0xBB838 */
 }
 
@@ -12280,7 +12280,7 @@ int16_t ovl114_0x89AED(int16_t i, int16_t mode)
         a = F511_ACTION_UNKNOWN_0;                                   /* 131:0x89B1F */
     l_8 = battle_units[i].controller_idx;            /* never read */          /* 131:0x89B36 */
     t = F511_TARGET_UNSET;                                           /* 131:0x89B39 */
-    r = f_0x9BB03(i);                                              /* 131:0x89B3F 131:0x89B45 */
+    r = Battle_Unit_Has_Ranged_Attack(i);                          /* 131:0x89B3F 131:0x89B45 */
     t = ovl114_0x89ED6(i, &a, r);                                    /* 131:0x89B52 131:0x89B58 */
 
     if (t > F511_TARGET_UNSET && r == F511_PICK_MODE_1               /* 131:0x89B5B 131:0x89B61 */
@@ -12315,7 +12315,7 @@ int16_t ovl114_0x89AED(int16_t i, int16_t mode)
                 if (battle_units[j].controller_idx == battle_units[i].controller_idx) continue; /* 131:0x89D09 */
                 if (_UNITS[battle_units[t].unit_idx].type != _UNITS[battle_units[j].unit_idx].type) continue; /* 131:0x89D4F */
                 if (battle_units[t].defense != battle_units[j].defense) continue;        /* 131:0x89D76 */
-                if (ovl122_0x9B50C(i, j) < ovl122_0x9B50C(i, t))           /* 131:0x89D7E 131:0x89D8A 131:0x89D92 */
+                if (Range_To_Battle_Unit(i, j) < Range_To_Battle_Unit(i, t)) /* 131:0x89D7E 131:0x89D8A 131:0x89D92 */
                     t = j;                                           /* 131:0x89D96 */
             }
         }
@@ -12361,7 +12361,7 @@ int16_t ovl91_0x6D74C(int16_t u)
         for (k = 0; k < g_C588; k++) {                               /* 131:0x6D804 131:0x6D84B 131:0x6D84A */
             if (battle_units[k].status != F511_STATUS_UNKNOWN_0) continue;     /* 131:0x6D815 */
             if (battle_units[k].controller_idx == ctrl) continue;              /* 131:0x6D82E */
-            d = ovl122_0x9B50C(u, k);                                   /* 131:0x6D837 131:0x6D83E */
+            d = Range_To_Battle_Unit(u, k);                             /* 131:0x6D837 131:0x6D83E */
             if (d < F511_DIST_UNKNOWN_2)                             /* 131:0x6D841 */
                 res = F511_6D74C_RESULT_1;                           /* 131:0x6D847 */
         }
@@ -12426,20 +12426,20 @@ extern int16_t g_C8B4;                 /* bits set by 0x8972C from the battlefie
 #define F507_BF_W(off)   (*(int16_t far *)((char far *)battlefield + (off)))
 #define F507_BF_SB(off)  (*(int8_t  far *)((char far *)battlefield + (off)))
 
-int16_t ovl122_0x99150(int16_t bu, int16_t mode);        /* Battle_Unit_Attack_Immunities */
-int16_t ovl122_0x9A79E(int16_t rt_key, int16_t bu);      /* Battle_Unit_Attack_Magic_Realm */
-int16_t ovl122_0x9A587(int16_t def, int16_t rt, int16_t imm,
-                       int16_t flags, int16_t realm);    /* Battle_Unit_Defense_Special */
-int16_t ovl122_0x9B50C(int16_t a, int16_t b);            /* Range_To_Battle_Unit */
-int16_t ovl122_0x9BB03(int16_t bu);                      /* Battle_Unit_Has_Ranged_Attack */
-int16_t ovl124_0x9EFE3(int16_t bu);                      /* 03E0:0052, Battle_Unit_In_City_Wall_Box */
-int16_t ovl124_0x9F046(int16_t cgx, int16_t cgy);        /* 03E0:0057, Combat_Grid_Cell_Has_City_Wall */
-void    ovl113_0x87036(int16_t spell, int16_t bu, int16_t *dmg /* near, 3 words */,
+int16_t Battle_Unit_Attack_Immunities(int16_t bu, int16_t mode);  /* 0x99150 */
+int16_t Battle_Unit_Attack_Magic_Realm(int16_t rt_key, int16_t bu); /* 0x9A79E */
+int16_t Battle_Unit_Defense_Special(int16_t def, int16_t rt, int16_t imm,
+                       int16_t flags, int16_t realm);    /* 0x9A587 */
+int16_t Range_To_Battle_Unit(int16_t a, int16_t b);      /* 0x9B50C */
+int16_t Battle_Unit_Has_Ranged_Attack(int16_t bu);       /* 0x9BB03 */
+int16_t Battle_Unit_In_City_Wall_Box(int16_t bu);        /* 03E0:0052, 0x9EFE3 */
+int16_t Combat_Grid_Cell_Has_City_Wall(int16_t cgx, int16_t cgy); /* 03E0:0057, 0x9F046 */
+void    Apply_Battle_Unit_Damage_From_Spell(int16_t spell, int16_t bu, int16_t *dmg /* near, 3 words */,
                        int16_t strength);                /* 0388:0039,
-                                                            Apply_Battle_Unit_Damage_From_Spell */
+                                                            0x87036 */
 
 /* ---- 0x9B590(attacker, defender, mode): a score for attacking defender ---- */
-int16_t __far ovl122_0x9B590(int16_t attacker_idx,   /* [bp+6] -> si, 0x9B598 */
+int16_t __far Target_Unit_Value(int16_t attacker_idx, /* [bp+6] -> si, 0x9B598 */
                              int16_t defender_idx,   /* [bp+8] -> di, 0x9B59B */
                              int16_t mode)           /* [bp+0xA] */
 {
@@ -12470,18 +12470,18 @@ int16_t __far ovl122_0x9B590(int16_t attacker_idx,   /* [bp+6] -> si, 0x9B598 */
     to_hit = (int8_t)BU[attacker_idx].tohit;                            /* 131:0x9B645..0x9B657 */
 
     if (mode != F507_MODE_MELEE) {                                      /* 131:0x9B65A..0x9B660 */
-        attack_immunities = ovl122_0x99150(attacker_idx, mode);         /* 131:0x9B663..0x9B66D, call 0x9B668 */
+        attack_immunities = Battle_Unit_Attack_Immunities(attacker_idx, mode); /* 131:0x9B663..0x9B66D, call 0x9B668 */
         attack_flags |= BU[attacker_idx].ranged_attack_attributes;      /* 131:0x9B670..0x9B684 */
         /* No ranged_type 102 or 104 flag is added here, unlike BU_ProcessAttack
            (131:0x99B46..0x99B61); see the evidence, answer 2. */
         attack_strength = (int8_t)BU[attacker_idx].ranged;              /* 131:0x9B687..0x9B699 */
-        attack_magic_realm = ovl122_0x9A79E(
+        attack_magic_realm = Battle_Unit_Attack_Magic_Realm(
             (int8_t)BU[attacker_idx].ranged_type, attacker_idx);        /* 131:0x9B69C..0x9B6B6, call 0x9B6B1 */
         attack_ranged_type = (int8_t)BU[attacker_idx].ranged_type;      /* 131:0x9B6B9..0x9B6CB */
         to_hit += (int8_t)BU[attacker_idx].ranged_tohit;                /* 131:0x9B6CE..0x9B6E0 */
         if ((int8_t)BU[attacker_idx].ranged_type / F507_RAT_CLASS_DIVISOR
                 != F507_RAT_CLASS_MAGIC) {                              /* 131:0x9B6E3..0x9B6FE */
-            distance_penalty = ovl122_0x9B50C(attacker_idx, defender_idx)
+            distance_penalty = Range_To_Battle_Unit(attacker_idx, defender_idx)
                                / F507_RANGE_DIVISOR;                    /* 131:0x9B700..0x9B70E, call 0x9B703 */
             if ((BU[attacker_idx].Abilities & UA_LONG_RANGE)            /* 131:0x9B711..0x9B724 */
              && distance_penalty > 0)                                   /* 131:0x9B726..0x9B72A */
@@ -12489,22 +12489,22 @@ int16_t __far ovl122_0x9B590(int16_t attacker_idx,   /* [bp+6] -> si, 0x9B598 */
             to_hit -= distance_penalty;                                 /* 131:0x9B731..0x9B734 */
         }
     } else {                                                            /* JMP 0x9B7C3 at 131:0x9B737 */
-        attack_immunities = ovl122_0x99150(attacker_idx, mode);         /* 131:0x9B73A..0x9B744, call 0x9B73F */
+        attack_immunities = Battle_Unit_Attack_Immunities(attacker_idx, mode); /* 131:0x9B73A..0x9B744, call 0x9B73F */
         attack_flags |= BU[attacker_idx].melee_attack_attributes;       /* 131:0x9B747..0x9B75B */
         melee_flags_unread = BU[attacker_idx].melee_attack_attributes;  /* 131:0x9B75E..0x9B76F */
         to_hit += (int8_t)BU[attacker_idx].melee_tohit
                 - (int8_t)BU[defender_idx].toblock;                     /* 131:0x9B772..0x9B79A */
         attack_strength = (int8_t)BU[attacker_idx].melee;               /* 131:0x9B79D..0x9B7AE */
-        attack_magic_realm = ovl122_0x9A79E(RAT_MELEE_CHANNEL, attacker_idx); /* 131:0x9B7B1..0x9B7BB, call 0x9B7B6 */
+        attack_magic_realm = Battle_Unit_Attack_Magic_Realm(RAT_MELEE_CHANNEL, attacker_idx); /* 131:0x9B7B1..0x9B7BB, call 0x9B7B6 */
         attack_ranged_type = RAT_MELEE_CHANNEL;                         /* 131:0x9B7BE */
     }
 
-    defense = ovl122_0x9A587(defender_idx, attack_ranged_type,
+    defense = Battle_Unit_Defense_Special(defender_idx, attack_ranged_type,
                              attack_immunities, attack_flags, attack_magic_realm);
                                       /* pushes 131:0x9B7C3..0x9B7CF, call 0x9B7D1, store 0x9B7D7 */
     score = attack_strength - defense;                                  /* 131:0x9B7DA..0x9B7E0 */
 
-    if (ovl122_0x9BB03(defender_idx) != 0)                              /* 131:0x9B7E3..0x9B7EC, call 0x9B7E6 */
+    if (Battle_Unit_Has_Ranged_Attack(defender_idx) != 0)               /* 131:0x9B7E3..0x9B7EC, call 0x9B7E6 */
         score += (int8_t)BU[defender_idx].ranged / 3 + 2;               /* 131:0x9B7EE..0x9B809 */
     if (BU[defender_idx].Combat_Effects & F507_BUE_UNKNOWN_0002)        /* 131:0x9B80C..0x9B81F (TEST/JLE = JE) */
         score -= 10;                                                    /* 131:0x9B821 */
@@ -12530,7 +12530,7 @@ int16_t __far ovl122_0x9B590(int16_t attacker_idx,   /* [bp+6] -> si, 0x9B598 */
      && !(BU[attacker_idx].Abilities & F507_UA_UNKNOWN_0800)            /* 131:0x9B8FA..0x9B90F, je 0x9B90D */
      && !(BU[attacker_idx].Move_Flags & MV_TELEPORT)                    /* 131:0x9B912..0x9B926, je 0x9B924 */
      && !(BU[attacker_idx].Move_Flags & MV_MERGING)) {                  /* 131:0x9B929..0x9B93D, je 0x9B93B */
-        if (ovl124_0x9F046(BU[defender_idx].cgx, BU[defender_idx].cgy) > 0) { /* 131:0x9B940..0x9B96B, lcall 0x9B962 */
+        if (Combat_Grid_Cell_Has_City_Wall(BU[defender_idx].cgx, BU[defender_idx].cgy) > 0) { /* 131:0x9B940..0x9B96B, lcall 0x9B962 */
             if (BU[defender_idx].cgx == F507_CGX_UNKNOWN_8              /* 131:0x9B96D..0x9B97F */
              && BU[defender_idx].cgy == F507_CGY_UNKNOWN_12)            /* 131:0x9B981..0x9B993 */
                 score += 5;                                             /* 131:0x9B99C */
@@ -12550,10 +12550,10 @@ int16_t __far ovl122_0x9B590(int16_t attacker_idx,   /* [bp+6] -> si, 0x9B598 */
      && !(BU[attacker_idx].Move_Flags & MV_FLYING)                      /* 131:0x9BA21..0x9BA33 */
      && !(BU[attacker_idx].Move_Flags & MV_TELEPORT)                    /* 131:0x9BA35..0x9BA47 */
      && !(BU[attacker_idx].Move_Flags & MV_MERGING)                     /* 131:0x9BA49..0x9BA5B */
-     && ovl124_0x9EFE3(defender_idx) == 1                               /* 131:0x9BA5D..0x9BA67, lcall 0x9BA5E */
-     && ovl124_0x9EFE3(attacker_idx) == 0) {                            /* 131:0x9BA69..0x9BA72, lcall 0x9BA6A */
+     && Battle_Unit_In_City_Wall_Box(defender_idx) == 1                 /* 131:0x9BA5D..0x9BA67, lcall 0x9BA5E */
+     && Battle_Unit_In_City_Wall_Box(attacker_idx) == 0) {              /* 131:0x9BA69..0x9BA72, lcall 0x9BA6A */
         /* Fireball damage estimate against the attacker; may advance the random generator. */
-        ovl113_0x87036(SPELL_FIREBALL, attacker_idx, fire_damage, 0);
+        Apply_Battle_Unit_Damage_From_Spell(SPELL_FIREBALL, attacker_idx, fire_damage, 0);
                                       /* pushes 131:0x9BA74..0x9BA7F, lcall 0x9BA80, add sp 0x9BA85 */
         if (fire_damage[0] > 1)                                         /* 131:0x9BA88..0x9BA8C */
             score = F507_SCORE_UNKNOWN_M20;                             /* 131:0x9BA8E */
@@ -12564,7 +12564,7 @@ int16_t __far ovl122_0x9B590(int16_t attacker_idx,   /* [bp+6] -> si, 0x9B598 */
         score += 20;                                                    /* 131:0x9BAAE */
 
     if (mode == F507_MODE_MELEE                                         /* 131:0x9BAB2..0x9BAB6 */
-     && ovl122_0x9B50C(attacker_idx, defender_idx) * 2
+     && Range_To_Battle_Unit(attacker_idx, defender_idx) * 2
           <= (int8_t)BU[attacker_idx].movement_points) {                /* 131:0x9BAB8..0x9BAD8, call 0x9BABB */
         if (BU[defender_idx].Combat_Effects & BUE_BLACK_SLEEP)          /* 131:0x9BADA..0x9BAED */
             score += 20;                                                /* 131:0x9BAEF */
@@ -12628,7 +12628,7 @@ int16_t __far ovl114_0x89ED6(int16_t i,               /* [bp+6] -> di, 0x89EDE *
         spell = SPELL_FIREBALL;                                         /* 131:0x89FF9 */
         pick = ovl111_0x80330(spell, (int8_t)BU[i].controller_idx, &out_10, &out_12); /* 131:0x8A01C 131:0x8A024 */
         if (pick > F511_TARGET_UNSET) {                                 /* 131:0x8A027 */
-            best = F511_SCORE_BASE_10 - ovl122_0x9A587(pick, F511_DEFARG_1F, F511_DEFARG_21,
+            best = F511_SCORE_BASE_10 - Battle_Unit_Defense_Special(pick, F511_DEFARG_1F, F511_DEFARG_21,
                                                        F511_DEFARG_0, F511_DEFARG_2); /* 131:0x8A03F 131:0x8A04C */
             *pa = F511_ACTION_UNKNOWN_69;                               /* 131:0x8A052 */
         }
@@ -12695,8 +12695,8 @@ int16_t __far ovl114_0x89ED6(int16_t i,               /* [bp+6] -> di, 0x89EDE *
         if (mode == F507_MODE_RANGED                                    /* 131:0x8A348..0x8A34C */
          && F507_BF_SB(F507_BF_BYTE_1595) > 0                           /* 131:0x8A34E..0x8A358 */
          && !(BU[i].Attribs_1 & USA_IMMUNITY_ILLUSION)                  /* 131:0x8A35A..0x8A36D */
-         && ovl124_0x9EFE3(i) == F511_9EFE3_RESULT_0                    /* 131:0x8A36F..0x8A378, lcall 0x8A370 */
-         && ovl124_0x9EFE3(k) == F511_9EFE3_RESULT_1)                   /* 131:0x8A37A..0x8A384, lcall 0x8A37B */
+         && Battle_Unit_In_City_Wall_Box(i) == F511_9EFE3_RESULT_0      /* 131:0x8A36F..0x8A378, lcall 0x8A370 */
+         && Battle_Unit_In_City_Wall_Box(k) == F511_9EFE3_RESULT_1)     /* 131:0x8A37A..0x8A384, lcall 0x8A37B */
             continue;                                                   /* 131:0x8A386 */
         if (ovl91_0x6D74C(k) == F511_6D74C_RESULT_0                     /* 131:0x8A389..0x8A392, lcall 0x8A38A */
          && !(BU[k].cgx == F507_CGX_UNKNOWN_8                           /* 131:0x8A394..0x8A3A6 */
@@ -12717,17 +12717,17 @@ int16_t __far ovl114_0x89ED6(int16_t i,               /* [bp+6] -> di, 0x89EDE *
 
         if (g_C8B4 > 0                                                  /* 131:0x8A496..0x8A49B */
          && mode == F507_MODE_MELEE                                     /* 131:0x8A49D..0x8A4A1 */
-         && ovl122_0x9B50C(i, k) != F511_DIST_UNKNOWN_1                 /* 131:0x8A4A3..0x8A4AF, lcall 0x8A4A5 */
+         && Range_To_Battle_Unit(i, k) != F511_DIST_UNKNOWN_1           /* 131:0x8A4A3..0x8A4AF, lcall 0x8A4A5 */
          && (int8_t)BU[i].controller_idx == _combat_defender_player     /* 131:0x8A4B1..0x8A4C7 */
-         && ovl124_0x9EFE3(i) == F511_9EFE3_RESULT_1) {                 /* 131:0x8A4C9..0x8A4D3, lcall 0x8A4CA */
+         && Battle_Unit_In_City_Wall_Box(i) == F511_9EFE3_RESULT_1) {   /* 131:0x8A4C9..0x8A4D3, lcall 0x8A4CA */
             if ((BU[i].cgx == F507_CGX_UNKNOWN_8                        /* 131:0x8A4D5..0x8A4E7 */
                  && BU[i].cgy == F507_CGY_UNKNOWN_12                    /* 131:0x8A4E9..0x8A4FB */
                  && (g_C8B4 & F507_C8B4_WALLED))                        /* 131:0x8A4FD..0x8A503 */
-             || ovl124_0x9EFE3(k) == F511_9EFE3_RESULT_0)               /* 131:0x8A505..0x8A50E, lcall 0x8A506 */
+             || Battle_Unit_In_City_Wall_Box(k) == F511_9EFE3_RESULT_0) /* 131:0x8A505..0x8A50E, lcall 0x8A506 */
                 continue;                                               /* 131:0x8A510 */
         }
 
-        sc = ovl122_0x9B590(i, k, mode);                                /* 131:0x8A513..0x8A520, lcall 0x8A518 */
+        sc = Target_Unit_Value(i, k, mode);                             /* 131:0x8A513..0x8A520, lcall 0x8A518 */
 
         if (mode == F507_MODE_RANGED) {                                 /* 131:0x8A523..0x8A529 */
             if (best - F507_TIE_BAND <= sc                              /* 131:0x8A52C..0x8A537 */
@@ -12783,7 +12783,7 @@ int16_t __far ovl114_0x89ED6(int16_t i,               /* [bp+6] -> di, 0x89EDE *
  * and _combat_total_unit_count are the words at 0xC584, 0xC586 and 0xC588, and
  * _attacker_sees_illusions / _defender_sees_illusions the words at 0xC420 / 0xC41E (section
  * R6.5a). Reused, not repeated: Update_Sees_Illusions 0x7BDA0 (R6.5a), Range_To_Battle_Unit
- * 0x9B50C (R6.2), Combat_Click_Grid_Square 0x6D1AB (F442), res_0x02CC8 (|v|, F423) and the
+ * 0x9B50C (R6.2), Combat_Click_Grid_Square 0x6D1AB (F442), abs (|v|, F423) and the
  * combat routine's code before its loop (F399). Not standalone compilable C. Findings, open
  * questions and ledgers: F509.image-effect.evidence.md.
  * ======================================================================== */
@@ -13028,9 +13028,9 @@ void ovl90_0x6B110_click(void)
 void ovl90_0x6B110_idle(void)
 {
     if (l_4 == 0 && l_6 == 0) {                                   /* 131:0x6C2CC..0x6C2D6 */
-        ovl99_0x767A0();                                          /* 131:0x6C2D8 lcall 0318:0020 */
+        Combat_Screen_Draw();                                     /* 131:0x6C2D8 lcall 0318:0020 */
         ovl98_0x755BB();                                          /* 131:0x6C2DD lcall 0310:004D */
-        f_0x6DC3();                                               /* 131:0x6C2E2 lcall 0008:0503 */
+        PageFlip_FX();                                            /* 131:0x6C2E2 lcall 0008:0503 */
         f_0x726C(1);                                              /* 131:0x6C2E7, call 0x6C2EB lcall 0010:002C, 0x6C2F0 */
     }
     l_6 = 0;                                                      /* 131:0x6C2F1 */

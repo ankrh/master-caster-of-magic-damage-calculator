@@ -124,7 +124,7 @@ All modules are `data-scope="core"` plain scripts at the top level of `Calculato
 - **One function per engine routine**, with the same name, arguments and control flow. A
   reconstruction's `#if BUILD` becomes `if (BUILD === …)` at the same site (D3). An opaque
   callee that nothing modelled depends on becomes a named no-op stub (for example
-  `Sub_03C8_0043`, movement), so the call sequence stays visible.
+  `Unit_Moves2`, movement), so the call sequence stays visible.
 - **Every record write goes through `put`.** Its site is `<routine>@<build>:<address>`, the
   reconstruction's annotation for that statement. `tools/port_site_audit.js`, run by
   `npm run citations`, resolves it. A field outside the schema halts.
