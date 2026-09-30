@@ -26,9 +26,9 @@ lift that pause.
 | 4 | **F511** | F423 continued: the rest of the units' turn, `0x886A0`, `0x89AED`, `0x889E4`. Method B. Category: binary reconstruction. |
 | 5 | **F512** | F423 continued: the combat loop's command handlers. Method B. Category: binary reconstruction. |
 | 6 | **F513** | Decide a Ruling for a side's turn before the click that runs without player input. Needs F423. Category: decision. |
-| 7 | **F515** | Port 1.31 `0x9F7B8` and its callees, and decide whether a retreat before the click is a refused click. Needs F511. Category: faithfulness. |
+| 7 | **F515** | Port 1.31 `0x9F7B8` and its callees under the reach-the-click Ruling: the port evaluates the test and the attack is computed regardless. Needs F511. Category: faithfulness. |
 | 8 | **F503** | The 1.31 counterattack's fear is rolled over the defender's record figures. Low priority. Category: faithfulness. |
-| 9 | **F504** | Decide how a custom card answers the DOS unit-type range tests. Category: decision. |
+| 9 | **F504** | A 1.31 custom card answers the unit-type range tests from its Fantastic control. Category: faithfulness. |
 | 10 | **F505** | Does 1.31 count Crusade twice in hit points? Category: binary reconstruction. |
 | 11 | **F506** | The 1.31 card states base experience, with Heroism, Crusade and the Warlord retort as separate controls. Needs F505. Category: faithfulness. |
 | 12 | **F507** | Reconstruct 1.31's second defence caller at `0x9B590` and what reads its result. Method B. Category: binary reconstruction. |
@@ -201,7 +201,7 @@ Approved 2026-09-30 by the user in conversation, from the parallel-sequence clos
 
 ## F515 — port the retreat decision
 
-Approved 2026-09-30 by the user in conversation, from the parallel-sequence closing block. Category: **faithfulness**. F430 (`F430.retreat-test.evidence.md`) reconstructed `0x9F7B8`: before the first input poll it can fire only at `0x6B3EE`, when card A's side is the strategic attacker and no city is on the square, and then a hero or flagged card B retreats. Port it into `ovl105_0x7B750` (`Calculator/dos_combat.js`), whose comment calls it unreconstructed, once F511 settles the `+0x43` writes, and decide with the user whether that retreat is a refused click.
+Approved 2026-09-30 by the user in conversation, from the parallel-sequence closing block. Category: **faithfulness**. F430 (`F430.retreat-test.evidence.md`) reconstructed `0x9F7B8`: before the first input poll it can fire only at `0x6B3EE`, when card A's side is the strategic attacker and no city is on the square, and then a hero or flagged card B retreats. Port it into `ovl105_0x7B750` (`Calculator/dos_combat.js`), whose comment calls it unreconstructed, once F511 settles the `+0x43` writes, and decide with the user whether that retreat is a refused click. Decided 2026-09-30 by the user: the reach-the-click Ruling stays; a retreat before the click is not a refused click. The port evaluates `0x9F7B8` so the Ruling's use is visible, and the attack is computed regardless.
 
 ## F503 — counterattack fear over record figures
 
@@ -209,7 +209,7 @@ Approved 2026-09-30 by the user in conversation, from the parallel-sequence clos
 
 ## F504 — custom cards and the DOS unit-type range tests
 
-Approved 2026-09-30 by the user in conversation, from the parallel-sequence closing block. Category: **decision**. `Calc_Unit_Level`'s tests at 131:0x97654 and 0x977EF compare the unit's type row with Magic Spirit's (0x9A); custom cards are rows 198/199, so Heroism is unsupported on a custom card. Recommendation (F486): answer from the card's Fantastic control, as the CoM 1 derived-predicate decision does (F309.1), so a non-Fantastic custom card counts as below 0x9A.
+Approved 2026-09-30 by the user in conversation, from the parallel-sequence closing block. Category: **decision**. `Calc_Unit_Level`'s tests at 131:0x97654 and 0x977EF compare the unit's type row with Magic Spirit's (0x9A); custom cards are rows 198/199, so Heroism is unsupported on a custom card. Recommendation (F486): answer from the card's Fantastic control, as the CoM 1 derived-predicate decision does (F309.1), so a non-Fantastic custom card counts as below 0x9A. Decided 2026-09-30 by the user: option 2, the Fantastic control decides (a non-Fantastic custom card counts as a unit below Magic Spirit, a Fantastic one as at or above it). Implement it in the translation so the engine's own range tests run unchanged, and make Heroism supported on custom cards where that follows.
 
 ## F505 — Crusade and the stored level
 
