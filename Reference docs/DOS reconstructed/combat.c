@@ -12186,3 +12186,355 @@ default_arm:
 exit:
     return ret;                                                        /* 131:0x81316 */
 }
+
+/* ===========================================================================
+ * F511 -- MoM 1.31 0x89AED (overlay 114, far 0390:0039) and its target chooser 0x89ED6
+ * (overlay 114, far 0390:003E), the first calls of the units' turn 0x8972C on a unit, and
+ * the candidate test 0x6D74C (overlay 91, far 02D8:0043). 0x89AED is near-called at
+ * 131:0x899CD and 0x89AC1 (0x8972C) and at six sites inside 0x889E4; 0x89ED6 only from
+ * 0x89AED. Only MoM 1.31 was derived, so each annotation carries only its 131 field.
+ * battle_units[] is far [0x922A] (stride 0x6E), _UNITS[] far [0x9EC2] (stride 0x20); g_XXXX
+ * is the DGROUP word at 0xXXXX. Field names are F398's and are names only: no action code,
+ * bit, score or return value here has an established meaning. All arithmetic is signed
+ * 16-bit with wrap; divisions are truncating signed idiv. Not standalone compilable C.
+ * Findings, card B's +0x43 on the modelled path, open questions and ledgers:
+ * F511.units-turn-target.evidence.md.
+ * ======================================================================== */
+extern int16_t g_C584, g_C586, g_C588, g_C8AE, g_C8B4, g_C972, g_BD92, g_C41E, g_C420;
+extern void far *g_9136;               /* far ptr; 0x32-byte records                    */
+extern void far *g_9274;               /* far ptr; the battlefield                        */
+#define F511_FAR_BYTE(p, off)   (*(unsigned char far *)((char far *)(p) + (off)))
+#define F511_DS_WORD(a)         (*(int16_t near *)(a))
+#define F511_TARGET_UNSET              (-1)      /* raw 0xFFFF, initial value of t/pick */
+#define F511_TARGET_UNKNOWN_63         0x63
+#define F511_C972_UNKNOWN_M1           (-1)
+#define F511_MODE_UNKNOWN_1            1
+#define F511_PICK_MODE_0               0         /* r: 0x9BB03 result / retry value */
+#define F511_PICK_MODE_1               1
+#define F511_DONE_NO                   0
+#define F511_DONE_YES                  1
+#define F511_STATUS_UNKNOWN_0          0
+#define F511_HERO_SLOT_NONE            (-1)      /* tests are "> -1" */
+#define F511_C8AE_UNKNOWN_1            1
+#define F511_C420_UNKNOWN_1            1
+#define F511_C41E_UNKNOWN_1            1
+#define F511_9EFE3_RESULT_0            0
+#define F511_9EFE3_RESULT_1            1
+#define F511_6D74C_RESULT_0            0
+#define F511_6D74C_RESULT_1            1
+#define F511_ACTION_UNKNOWN_0          0x0000
+#define F511_ACTION_UNKNOWN_14D        0x014D
+#define F511_ACTION_UNKNOWN_64         0x64
+#define F511_ACTION_UNKNOWN_65         0x65
+#define F511_ACTION_UNKNOWN_66         0x66
+#define F511_ACTION_UNKNOWN_68         0x68
+#define F511_ACTION_UNKNOWN_69         0x69
+#define F511_ACTION_UNKNOWN_6A         0x6A
+#define F511_ACTION_UNKNOWN_6B         0x6B
+#define F511_ACTION_UNKNOWN_6C         0x6C
+#define F511_ACTION_UNKNOWN_6D         0x6D
+#define F511_ACTION_UNKNOWN_6E         0x6E
+#define F511_SPELLDAT_05_WEB           0x05
+#define F511_SPELLDAT_60_FIREBALL      0x60
+#define F511_SPELLDAT_68_DOOM_BOLT     0x68
+#define F511_SPELLDAT_7D_HEALING       0x7D
+#define F511_ATTRIBS_1_UNKNOWN_0004    0x0004
+#define F511_ATTRIBS_1_UNKNOWN_0008    0x0008
+#define F511_ATTRIBS_1_UNKNOWN_1800    0x1800
+#define F511_ATTRIBS_2_UNKNOWN_01      0x01
+#define F511_ATTRIBS_2_UNKNOWN_02      0x02
+#define F511_ATTRIBS_2_UNKNOWN_04      0x04
+#define F511_ATTRIBS_2_UNKNOWN_10      0x10
+#define F511_ENCH_UNKNOWN_00008000     0x00008000UL
+#define F511_ABILITIES_UNKNOWN_0040    0x0040
+#define F511_UNIT_SLOTS                0x24      /* 36 */
+#define F511_BD92_LIMIT                0x3E8     /* 1000 */
+#define F511_SIDE_COUNT_LIMIT          9
+#define F511_SCORE_INIT                (-100)    /* raw 0xFF9C */
+#define F511_SCORE_UNKNOWN_1E          0x1E
+#define F511_SCORE_BASE_10             0x10
+#define F511_DEFARG_1F                 0x1F
+#define F511_DEFARG_21                 0x21
+#define F511_DEFARG_0                  0
+#define F511_DEFARG_2                  2
+#define F511_RANGED_TYPE_DECADE_DIV    10
+#define F511_RANGED_TYPE_DECADE_2      2
+#define F511_RANGED_TYPE_UNKNOWN_64    0x64      /* 100 */
+#define F511_MANA_UNKNOWN_2            2
+#define F511_RANGED_OFFSET_5           5         /* raw add 0xFFFB */
+#define F511_RANDOM_RANGE_15           0x0F
+#define F511_SCORE_BAND_3              3         /* raw add 0xFFFD */
+#define F511_CGX_UNKNOWN_8             8
+#define F511_CGY_UNKNOWN_C             0x0C
+#define F511_C8B4_BIT_UNKNOWN_1        0x0001
+#define F511_DIST_UNKNOWN_1            1
+#define F511_DIST_UNKNOWN_2            2
+#define F511_BF_OFF_UNKNOWN_1595       0x1595    /* far [0x9274] byte */
+#define F511_PLAYER_STRIDE             0x4C8
+#define F511_PLAYER_HERO_WORD          0x9F50    /* raw disp -0x60B0; F398 Heroes[slot].Items[0] */
+#define F511_HERO_SLOT_STRIDE          0x1C
+#define F511_ITEM_STRIDE               0x32      /* far [0x9136] */
+#define F511_ITEM_OFF_UNKNOWN_2B       0x2B
+#define F511_BU_STRIDE                 0x6E
+
+/* ---------------------------------------------------------------- 0x89AED */
+int16_t ovl114_0x89AED(int16_t i, int16_t mode)
+{
+    int16_t t, a, r, l_8, j;
+
+    if (battle_units[i].status != F511_STATUS_UNKNOWN_0)                       /* 131:0x89B05 */
+        return F511_TARGET_UNSET;                                    /* 131:0x89B0C */
+    if (mode == F511_MODE_UNKNOWN_1)                                 /* 131:0x89B12 */
+        a = F511_ACTION_UNKNOWN_14D;                                 /* 131:0x89B18 */
+    else
+        a = F511_ACTION_UNKNOWN_0;                                   /* 131:0x89B1F */
+    l_8 = battle_units[i].controller_idx;            /* never read */          /* 131:0x89B36 */
+    t = F511_TARGET_UNSET;                                           /* 131:0x89B39 */
+    r = f_0x9BB03(i);                                              /* 131:0x89B3F 131:0x89B45 */
+    t = ovl114_0x89ED6(i, &a, r);                                    /* 131:0x89B52 131:0x89B58 */
+
+    if (t > F511_TARGET_UNSET && r == F511_PICK_MODE_1               /* 131:0x89B5B 131:0x89B61 */
+        && battle_units[i].ranged_type / F511_RANGED_TYPE_DECADE_DIV == F511_RANGED_TYPE_DECADE_2 /* 131:0x89B7F */
+        && (battle_units[t].Attribs_1 & F511_ATTRIBS_1_UNKNOWN_0004)           /* 131:0x89B92 */
+        && battle_units[i].melee * 3 >= battle_units[i].ranged * 2)                      /* 131:0x89BC6 */
+        t = F511_TARGET_UNSET;                                       /* 131:0x89BCA */
+
+    if (r == F511_PICK_MODE_1 && t == F511_TARGET_UNSET              /* 131:0x89BCF 131:0x89BD5 */
+        && (a == F511_ACTION_UNKNOWN_0 || a == F511_ACTION_UNKNOWN_14D   /* 131:0x89BDB 131:0x89BE1 */
+            || a == F511_ACTION_UNKNOWN_65 || a == F511_ACTION_UNKNOWN_66)) { /* 131:0x89BE8 131:0x89BEE */
+        r = F511_PICK_MODE_0;                                        /* 131:0x89BF4 */
+        t = ovl114_0x89ED6(i, &a, r);                                /* 131:0x89C03 131:0x89C09 */
+        if (a == F511_ACTION_UNKNOWN_65 || a == F511_ACTION_UNKNOWN_66) /* 131:0x89C0C 131:0x89C12 */
+            a = F511_ACTION_UNKNOWN_64;                              /* 131:0x89C18 */
+    }
+
+    if (a == F511_ACTION_UNKNOWN_0 || a == F511_ACTION_UNKNOWN_14D) {    /* 131:0x89C1D 131:0x89C23 */
+        if (r == F511_PICK_MODE_1)                                   /* 131:0x89C2A */
+            battle_units[i].action = F511_ACTION_UNKNOWN_65;                   /* 131:0x89C3D */
+        else
+            battle_units[i].action = F511_ACTION_UNKNOWN_64;                   /* 131:0x89C52 */
+    } else
+        battle_units[i].action = a;                                            /* 131:0x89C6A */
+
+    if ((battle_units[i].action == F511_ACTION_UNKNOWN_65                      /* 131:0x89C7B */
+         || battle_units[i].action == F511_ACTION_UNKNOWN_64)                  /* 131:0x89C8F */
+        && (battle_units[i].controller_idx == g_C584 || g_C8B4 == 0)) {        /* 131:0x89CAB 131:0x89CB1 */
+        if (t > F511_TARGET_UNSET && t < F511_UNIT_SLOTS) {          /* 131:0x89CBB 131:0x89CC4 */
+            for (j = 0; j < g_C588; j++) {                           /* 131:0x89CCD 131:0x89D9A 131:0x89D99 */
+                if (battle_units[j].status != F511_STATUS_UNKNOWN_0) continue; /* 131:0x89CDF */
+                if (battle_units[j].controller_idx == battle_units[i].controller_idx) continue; /* 131:0x89D09 */
+                if (_UNITS[battle_units[t].unit_idx].type != _UNITS[battle_units[j].unit_idx].type) continue; /* 131:0x89D4F */
+                if (battle_units[t].defense != battle_units[j].defense) continue;        /* 131:0x89D76 */
+                if (ovl122_0x9B50C(i, j) < ovl122_0x9B50C(i, t))           /* 131:0x89D7E 131:0x89D8A 131:0x89D92 */
+                    t = j;                                           /* 131:0x89D96 */
+            }
+        }
+        if (r == F511_PICK_MODE_0) {                                 /* 131:0x89DA3 */
+            for (j = 0; j < i; j++) {                                /* 131:0x89DAC 131:0x89EB5 131:0x89EB4 */
+                if (battle_units[j].status != F511_STATUS_UNKNOWN_0) continue; /* 131:0x89DBE */
+                if (battle_units[j].controller_idx != battle_units[i].controller_idx) continue; /* 131:0x89DE8 */
+                if (_UNITS[battle_units[(int8_t)battle_units[j].target_battle_unit_idx].unit_idx].type
+                    != _UNITS[battle_units[t].unit_idx].type) continue;         /* 131:0x89DFE 131:0x89E3E */
+                if (battle_units[(int8_t)battle_units[j].target_battle_unit_idx].status != F511_STATUS_UNKNOWN_0) continue; /* 131:0x89E61 */
+                if (battle_units[(int8_t)battle_units[j].target_battle_unit_idx].defense
+                    != battle_units[t].defense) continue;                      /* 131:0x89E99 */
+                t = (int8_t)battle_units[j].target_battle_unit_idx;            /* 131:0x89EAC 131:0x89EB1 */
+            }
+        }
+    }
+    battle_units[i].target_battle_unit_idx = (uint8_t)t;                       /* 131:0x89EC9 131:0x89ECC */
+    /* AX left as (low16(i*0x6E) & 0xFF00) | low byte of t; neither 0x8972C caller reads it */
+    return (int16_t)(((uint16_t)(i * F511_BU_STRIDE) & 0xFF00) | (uint8_t)t); /* 131:0x89EBC */
+}
+
+/* ---------------------------------------------------------------- 0x89ED6 */
+int16_t ovl114_0x89ED6(int16_t i, int16_t *pa, int16_t r)
+{
+    int16_t l_2, l_4, best, pick, l_A, done, spell, out_10, out_12, k, tmp;
+
+    best = F511_SCORE_INIT;                                          /* 131:0x89EE1 */
+    pick = F511_TARGET_UNSET;                                        /* 131:0x89EE6 */
+    done = F511_DONE_NO;                                             /* 131:0x89EEB */
+    if (g_C972 != F511_C972_UNKNOWN_M1)                              /* 131:0x89EF0 */
+        return F511_TARGET_UNSET;                                    /* 131:0x89EF7 */
+
+    if ((battle_units[i].Attribs_1 & F511_ATTRIBS_1_UNKNOWN_1800)              /* 131:0x89F0A */
+        && g_C588 < F511_UNIT_SLOTS                                  /* 131:0x89F12 */
+        && g_BD92 < F511_BD92_LIMIT) {                               /* 131:0x89F19 */
+        l_A = 0;                                                     /* 131:0x89F21 */
+        for (k = 0; k < g_C588; k++)                                 /* 131:0x89F26 131:0x89F68 131:0x89F67 */
+            if (battle_units[k].controller_idx == battle_units[i].controller_idx         /* 131:0x89F4A */
+                && battle_units[k].status == F511_STATUS_UNKNOWN_0)            /* 131:0x89F5D */
+                l_A++;                                               /* 131:0x89F64 */
+        if (l_A < F511_SIDE_COUNT_LIMIT) {                           /* 131:0x89F6E */
+            *pa = F511_ACTION_UNKNOWN_6D;                            /* 131:0x89F77 */
+            done = F511_DONE_YES;                                    /* 131:0x89F7B */
+            pick = F511_TARGET_UNKNOWN_63;                           /* 131:0x89F80 */
+        }
+    }
+    if ((battle_units[i].Attribs_2 & F511_ATTRIBS_2_UNKNOWN_04) && done == F511_DONE_NO) { /* 131:0x89F92 131:0x89F99 */
+        spell = F511_SPELLDAT_68_DOOM_BOLT;                          /* 131:0x89F9F */
+        pick = ovl111_0x80330(spell, battle_units[i].controller_idx, &out_10, &out_12); /* 131:0x89FC2 131:0x89FCA */
+        if (pick > F511_TARGET_UNSET) {                              /* 131:0x89FCD */
+            best = F511_SCORE_UNKNOWN_1E;                            /* 131:0x89FD3 */
+            *pa = F511_ACTION_UNKNOWN_68;                            /* 131:0x89FDB */
+        }
+    }
+    if ((battle_units[i].Attribs_2 & F511_ATTRIBS_2_UNKNOWN_02) && done == F511_DONE_NO) { /* 131:0x89FEC 131:0x89FF3 */
+        spell = F511_SPELLDAT_60_FIREBALL;                           /* 131:0x89FF9 */
+        pick = ovl111_0x80330(spell, battle_units[i].controller_idx, &out_10, &out_12); /* 131:0x8A01C 131:0x8A024 */
+        if (pick > F511_TARGET_UNSET) {                              /* 131:0x8A027 */
+            best = F511_SCORE_BASE_10 - ovl122_0x9A587(pick, F511_DEFARG_1F, F511_DEFARG_21,
+                                                    F511_DEFARG_0, F511_DEFARG_2); /* 131:0x8A03F 131:0x8A04C */
+            *pa = F511_ACTION_UNKNOWN_69;                            /* 131:0x8A052 */
+        }
+    }
+    if ((battle_units[i].Attribs_2 & F511_ATTRIBS_2_UNKNOWN_01) && done == F511_DONE_NO) { /* 131:0x8A063 131:0x8A06A */
+        spell = F511_SPELLDAT_7D_HEALING;                            /* 131:0x8A070 */
+        pick = ovl111_0x80330(spell, battle_units[i].controller_idx, &out_10, &out_12); /* 131:0x8A093 131:0x8A09B */
+        if (pick > F511_TARGET_UNSET) {                              /* 131:0x8A09E */
+            done = F511_DONE_YES;                                    /* 131:0x8A0A4 */
+            battle_units[i].Attribs_2 = battle_units[i].Attribs_2 ^ F511_ATTRIBS_2_UNKNOWN_01; /* 131:0x8A0B6 131:0x8A0CB */
+            *pa = F511_ACTION_UNKNOWN_6A;                            /* 131:0x8A0D2 */
+        }
+    }
+    if ((battle_units[i].Attribs_2 & F511_ATTRIBS_2_UNKNOWN_10) && done == F511_DONE_NO) { /* 131:0x8A0E3 131:0x8A0EA */
+        spell = F511_SPELLDAT_05_WEB;                                /* 131:0x8A0F0 */
+        pick = ovl111_0x80330(spell, battle_units[i].controller_idx, &out_10, &out_12); /* 131:0x8A113 131:0x8A11B */
+        if (pick > F511_TARGET_UNSET) {                              /* 131:0x8A11E */
+            done = F511_DONE_YES;                                    /* 131:0x8A124 */
+            *pa = F511_ACTION_UNKNOWN_6E;                            /* 131:0x8A12C */
+        }
+    }
+    if (_UNITS[battle_units[i].unit_idx].Hero_Slot > F511_HERO_SLOT_NONE) {     /* 131:0x8A14B */
+        if (done == F511_DONE_NO) {                                  /* 131:0x8A155 */
+            l_2 = _UNITS[battle_units[i].unit_idx].Hero_Slot;                   /* 131:0x8A179 131:0x8A17E */
+            l_A = (uint8_t)F511_FAR_BYTE(g_9136, F511_ITEM_STRIDE *
+                    F511_DS_WORD(F511_PLAYER_HERO_WORD + battle_units[i].controller_idx * F511_PLAYER_STRIDE
+                            + l_2 * F511_HERO_SLOT_STRIDE) + F511_ITEM_OFF_UNKNOWN_2B); /* 131:0x8A1A4 131:0x8A1B9 */
+            if (l_A > 0 && battle_units[i].Item_Charges > 0) {                 /* 131:0x8A1BC 131:0x8A1CF */
+                spell = l_A;                                         /* 131:0x8A1D9 */
+                pick = ovl111_0x80330(spell, battle_units[i].controller_idx, &out_10, &out_12); /* 131:0x8A1FA 131:0x8A202 */
+                if (pick > F511_TARGET_UNSET) {                      /* 131:0x8A205 */
+                    done = F511_DONE_YES;                            /* 131:0x8A20B */
+                    *pa = F511_ACTION_UNKNOWN_6B;                    /* 131:0x8A213 */
+                }
+            }
+        }
+    }
+    if ((uint8_t)battle_units[i].mana > F511_MANA_UNKNOWN_2 && done == F511_DONE_NO /* 131:0x8A224 131:0x8A22B */
+        && *pa != F511_ACTION_UNKNOWN_14D) {                         /* 131:0x8A234 */
+        tmp = battle_units[i].ranged - F511_RANGED_OFFSET_5;                   /* 131:0x8A247 131:0x8A24C */
+        if (tmp <= Random(F511_RANDOM_RANGE_15)) {                   /* 131:0x8A254 131:0x8A25B */
+            *pa = F511_ACTION_UNKNOWN_6C;                            /* 131:0x8A262 */
+            done = F511_DONE_YES;                                    /* 131:0x8A266 */
+        }
+    }
+    if (done != F511_DONE_NO)                                        /* 131:0x8A26B */
+        return pick;                                                 /* 131:0x8A271 */
+
+    for (k = 0; k < g_C588; k++) {                                   /* 131:0x8A274 131:0x8A6E1 131:0x8A6E0 */
+        if (battle_units[i].controller_idx == battle_units[k].controller_idx) continue;  /* 131:0x8A299 */
+        if (battle_units[k].status != F511_STATUS_UNKNOWN_0) continue;         /* 131:0x8A2AF */
+        if (r == F511_PICK_MODE_1) {                                 /* 131:0x8A2B9 */
+            if ((battle_units[k].enchantments & F511_ENCH_UNKNOWN_00008000)    /* 131:0x8A2CF 131:0x8A2E0 */
+                || (battle_units[k].item_enchantments & F511_ENCH_UNKNOWN_00008000)  /* 131:0x8A2EF 131:0x8A300 */
+                || (_UNITS[battle_units[k].unit_idx].enchantments & F511_ENCH_UNKNOWN_00008000) /* 131:0x8A31D 131:0x8A32E */
+                || (battle_units[k].Abilities & F511_ABILITIES_UNKNOWN_0040))  /* 131:0x8A33D */
+                continue;                                            /* 131:0x8A345 */
+        }
+        if (r == F511_PICK_MODE_1                                    /* 131:0x8A348 */
+            && (int8_t)F511_FAR_BYTE(g_9274, F511_BF_OFF_UNKNOWN_1595) > 0    /* 131:0x8A352 */
+            && !(battle_units[i].Attribs_1 & F511_ATTRIBS_1_UNKNOWN_0008)      /* 131:0x8A367 */
+            && ovl124_0x9EFE3(i) == F511_9EFE3_RESULT_0                 /* 131:0x8A370 131:0x8A376 */
+            && ovl124_0x9EFE3(k) == F511_9EFE3_RESULT_1)                /* 131:0x8A37B 131:0x8A381 */
+            continue;                                                /* 131:0x8A386 */
+        if (ovl91_0x6D74C(k) == F511_6D74C_RESULT_0                  /* 131:0x8A38A 131:0x8A390 */
+            && !(battle_units[k].cgx == F511_CGX_UNKNOWN_8                     /* 131:0x8A3A1 */
+                 && battle_units[k].cgy == F511_CGY_UNKNOWN_C))                /* 131:0x8A3B5 */
+            continue;                                                /* 131:0x8A3BC */
+        if (_UNITS[battle_units[i].unit_idx].Hero_Slot > F511_HERO_SLOT_NONE    /* 131:0x8A3DA */
+            && r == F511_PICK_MODE_0 && g_C8AE != F511_C8AE_UNKNOWN_1) { /* 131:0x8A3E4 131:0x8A3ED */
+            if (battle_units[i].melee < battle_units[k].defense) continue;               /* 131:0x8A416 */
+            if (battle_units[i].defense < battle_units[k].melee * 2 / 3) continue;       /* 131:0x8A449 */
+            if (battle_units[k].ranged_type >= F511_RANGED_TYPE_UNKNOWN_64     /* 131:0x8A45A */
+                && battle_units[i].defense < battle_units[k].ranged * 2 / 3)             /* 131:0x8A48F */
+                continue;                                            /* 131:0x8A493 */
+        }
+        if (g_C8B4 > 0 && r == F511_PICK_MODE_0                      /* 131:0x8A496 131:0x8A49D */
+            && ovl122_0x9B50C(i, k) != F511_DIST_UNKNOWN_1              /* 131:0x8A4A5 131:0x8A4AC */
+            && battle_units[i].controller_idx == g_C584                        /* 131:0x8A4C3 */
+            && ovl124_0x9EFE3(i) == F511_9EFE3_RESULT_1) {              /* 131:0x8A4CA 131:0x8A4D0 */
+            if ((battle_units[i].cgx == F511_CGX_UNKNOWN_8 && battle_units[i].cgy == F511_CGY_UNKNOWN_C   /* 131:0x8A4E2 131:0x8A4F6 */
+                 && (g_C8B4 & F511_C8B4_BIT_UNKNOWN_1))              /* 131:0x8A4FD */
+                || ovl124_0x9EFE3(k) == F511_9EFE3_RESULT_0)            /* 131:0x8A506 131:0x8A50C */
+                continue;                                            /* 131:0x8A510 */
+        }
+        l_A = ovl122_0x9B590(i, k, r);                                  /* 131:0x8A518 131:0x8A520 */
+        if (r == F511_PICK_MODE_1) {                                 /* 131:0x8A523 */
+            if (best - F511_SCORE_BAND_3 > l_A                       /* 131:0x8A532 */
+                || l_A - F511_SCORE_BAND_3 > best                    /* 131:0x8A540 */
+                || pick <= F511_TARGET_UNSET) {                      /* 131:0x8A548 */
+                if (best < l_A) {                                    /* 131:0x8A5FF */
+                    best = l_A;                                      /* 131:0x8A607 */
+                    pick = k;                                        /* 131:0x8A60A */
+                    *pa = F511_ACTION_UNKNOWN_0;                     /* 131:0x8A610 */
+                }
+            } else {
+                l_2 = battle_units[k].Cur_Figures * battle_units[k].hits - battle_units[k].front_figure_damage;          /* 131:0x8A591 */
+                l_4 = battle_units[pick].Cur_Figures * battle_units[pick].hits - battle_units[pick].front_figure_damage; /* 131:0x8A5D7 */
+                if (l_2 < l_4) {                                     /* 131:0x8A5DD */
+                    if (best < l_A)                                  /* 131:0x8A5E5 */
+                        best = l_A;                                  /* 131:0x8A5ED */
+                    pick = k;                                        /* 131:0x8A5F0 */
+                    *pa = F511_ACTION_UNKNOWN_0;                     /* 131:0x8A5F6 */
+                }
+            }
+        } else {
+            if (l_A < best) continue;                                /* 131:0x8A61A */
+            if (l_A != best) {                                       /* 131:0x8A625 */
+                best = l_A;                                          /* 131:0x8A6D3 */
+                pick = k;                                            /* 131:0x8A6D6 */
+                *pa = F511_ACTION_UNKNOWN_0;                         /* 131:0x8A6DC */
+            } else {
+                l_2 = battle_units[k].Cur_Figures * battle_units[k].hits - battle_units[k].front_figure_damage;          /* 131:0x8A66D */
+                l_4 = battle_units[pick].Cur_Figures * battle_units[pick].hits - battle_units[pick].front_figure_damage; /* 131:0x8A6B3 */
+                if (l_2 > l_4) {                                     /* 131:0x8A6B9 */
+                    best = l_A;                                      /* 131:0x8A6C1 */
+                    pick = k;                                        /* 131:0x8A6C4 */
+                    *pa = F511_ACTION_UNKNOWN_0;                     /* 131:0x8A6CA */
+                }
+            }
+        }
+    }
+    return pick;                                                     /* 131:0x8A6EA */
+}
+
+/* ---------------------------------------------------------------- 0x6D74C */
+int16_t ovl91_0x6D74C(int16_t u)
+{
+    int16_t ctrl, res, k, d;
+    uint32_t ench;
+
+    ctrl = battle_units[u].controller_idx;                                     /* 131:0x6D762 131:0x6D767 */
+    ench = battle_units[u].enchantments | _UNITS[battle_units[u].unit_idx].enchantments;  /* 131:0x6D79F 131:0x6D7AB */
+    res = F511_6D74C_RESULT_1;                                       /* 131:0x6D7AE */
+    if ((ench & F511_ENCH_UNKNOWN_00008000) == 0                     /* 131:0x6D7B7 */
+        && !(battle_units[u].Abilities & F511_ABILITIES_UNKNOWN_0040))         /* 131:0x6D7D0 */
+        return res;                                                  /* 131:0x6D851 */
+    res = F511_6D74C_RESULT_0;                                       /* 131:0x6D7D8 */
+    if (ctrl == g_C584 && g_C420 == F511_C420_UNKNOWN_1)             /* 131:0x6D7DD 131:0x6D7E3 */
+        res = F511_6D74C_RESULT_1;                                   /* 131:0x6D7EA */
+    if (ctrl == g_C586 && g_C41E == F511_C41E_UNKNOWN_1)             /* 131:0x6D7F0 131:0x6D7F6 */
+        res = F511_6D74C_RESULT_1;                                   /* 131:0x6D7FD */
+    if (res == F511_6D74C_RESULT_0) {                                /* 131:0x6D800 */
+        for (k = 0; k < g_C588; k++) {                               /* 131:0x6D804 131:0x6D84B 131:0x6D84A */
+            if (battle_units[k].status != F511_STATUS_UNKNOWN_0) continue;     /* 131:0x6D815 */
+            if (battle_units[k].controller_idx == ctrl) continue;              /* 131:0x6D82E */
+            d = ovl122_0x9B50C(u, k);                                   /* 131:0x6D837 131:0x6D83E */
+            if (d < F511_DIST_UNKNOWN_2)                             /* 131:0x6D841 */
+                res = F511_6D74C_RESULT_1;                           /* 131:0x6D847 */
+        }
+    }
+    return res;                                                      /* 131:0x6D851 */
+}
