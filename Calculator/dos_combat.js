@@ -813,7 +813,7 @@ const ovl90_0x6B110 = portRoutine('ovl90_0x6B110', (g, p6, p8, pA, pC, pE, p10, 
 // 0x81DD2); a smaller value is a battle unit casting.
 const DOS_CASTER_WIZARD_BASE = 0x14;
 
-// The target types the class table's bodies store (`combat.c` sections F313.D, P1.3, A32).
+// The target types the class table's bodies store, named as at the top of `combat.c`.
 const TARGET_TYPE_ENEMY_EFFECT = 0x0A;
 const TARGET_TYPE_ENEMY_NORMAL = 0x0B;
 const TARGET_TYPE_OWN_UNIT = 0x14;

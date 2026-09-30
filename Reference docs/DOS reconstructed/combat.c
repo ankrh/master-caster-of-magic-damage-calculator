@@ -179,8 +179,33 @@
 #define SPELL_CLASS_SPECIAL_CURSE   0x0D
 #define SPELL_CLASS_MENTAL_CURSE    0x0E
 #define SPELL_CLASS_MUNDANE_CURSE   0x10
-#define COMBAT_TARGET_ENEMY_EFFECT  0x0A
-#define COMBAT_TARGET_ENEMY_NORMAL  11
+/* g_C8A6 (DS:0xC8A6) target-type codes: the player target screen's class bodies store one
+ * (0x85C20..0x85D06) and its selectors test it (0x85E82..0x86959). Sections A32, F322, F325,
+ * F326..F329, P1.3, F313.D and F471 use these names. The first note on a line gives only the
+ * local effect at the cited MoM 1.31 site (F471); later tests in the same pass can clear DI
+ * again. */
+#define TARGET_TYPE_UNKNOWN_00   0x00  /* image value of DS:0xC8A6 (file 0x35D46, F471 addendum 2);
+                                          the runtime value on first entry is unresolved. No test
+                                          in 0x85E82..0x86959 compares with it */
+#define TARGET_TYPE_UNKNOWN_01   0x01  /* 0x8675F: no-unit arm sets DI = 1, [bp-0xC] = 0x63 (0x8676D) */
+#define TARGET_TYPE_UNKNOWN_02   0x02  /* 0x85F20 / 0x86300 / 0x86766: sets DI = 1 on the
+                                          controller != 0, controller == 0 and no-unit arms */
+#define TARGET_TYPE_UNKNOWN_03   0x03  /* 0x85E12: DI = 1 and exit if 03E0:0057(square) != 0 */
+#define TARGET_TYPE_UNKNOWN_04   0x04  /* 0x8681F: no-unit arm, *[bp+8] >= 11 -> DI = 1 before the
+                                          unit scan */
+#define TARGET_TYPE_UNKNOWN_05   0x05  /* 0x86775: no-unit arm, *[bp+8] < 11 -> DI = 1 before the
+                                          unit scan */
+#define TARGET_TYPE_ENEMY_EFFECT 0x0A  /* 0x85F19: sets DI = 1 on the controller_idx != 0 arm,
+                                          subject to the later SI and class tests */
+#define TARGET_TYPE_ENEMY_NORMAL 0x0B  /* 0x85F31: controller_idx != 0 arm, race < 0x0F -> DI = 1 */
+#define TARGET_TYPE_OWN_UNIT     0x14  /* 0x862F9: sets DI = 1 on the controller_idx == 0 arm,
+                                          subject to later tests;
+                                          131:0x85C67  160/com1:0x85C60; 0x862F9 */
+#define TARGET_TYPE_UNKNOWN_15   0x15  /* 0x86311: controller_idx == 0 arm, race < 0x0F -> DI = 1;
+                                          160/com1 0x85C64; 0x86311 / com1 0x8632D */
+#define TARGET_TYPE_UNKNOWN_17   0x17  /* 0x86330: controller_idx == 0 arm, _UNITS +6 > -1 -> DI = 1;
+                                          0x86330 / com1 0x86345 */
+#define TARGET_TYPE_UNKNOWN_1E   0x1E  /* 0x85E34 square scan; 0x85F27 / 0x86307 set DI = 1 */
 #define BUE_WEAKNESS                0x0020
 #define BUE_VERTIGO                 0x0001
 #define BUE_SHATTER                 0x0010
@@ -215,7 +240,9 @@
 #define MOVE_ANIM_FRAME_FIRST       1
 #define MOVE_ANIM_FRAME_LAST        7
 #define MOVE_ANIM_FRAME_COUNT       8
-#define AI_CITY_WALLS_UNKNOWN_0001  0x0001 /* raw field value; semantics unresolved */
+/* g_C8B4 bits, set by 0x8972C from the battlefield (MoM 1.31 and CP 1.60) */
+#define G_C8B4_WALLED               0x0001 /* 0x897C3..0x897C9: walled == 1 */
+#define G_C8B4_WALL_OF_FIRE         0x0002 /* 0x897ED..0x897F3: wall_of_fire == 1 */
 #define HUMAN_PLAYER_IDX            0
 #define FIGURE_SLOT_MAP_BYTES       0x0012
 #define COM1_DEMON_SLOT_FLOOR       0x0013
@@ -749,7 +776,7 @@ int16_t __far Auto_Move_Unit(int16_t battle_unit_idx,
                 if ((int8_t)_battle_units[battle_unit_idx].controller_idx ==
                         _combat_defender_player &&
                     g_C8B4 ==
-                        AI_CITY_WALLS_UNKNOWN_0001 &&
+                        G_C8B4_WALLED &&
                     !(path_x[path_i] >= CITY_WALL_BOX_CGX_FIRST &&
                       path_x[path_i] <= CITY_WALL_BOX_CGX_LAST &&
                       path_y[path_i] >= CITY_WALL_BOX_CGY_FIRST &&
@@ -1781,7 +1808,7 @@ static int16_t A32_ai_shatter_candidate(int16_t spell_idx, int16_t battle_unit_i
    the class-16 body (ledger row "human class-16 target type") stores type 11. */
 static int16_t A32_class16_target_type(void)
 {
-    return COMBAT_TARGET_ENEMY_NORMAL;             /* 131:0x85C55..0x85C5E 160:0x85C50..0x85C70 com1:= */
+    return TARGET_TYPE_ENEMY_NORMAL;               /* 131:0x85C55..0x85C5E 160:0x85C50..0x85C70 com1:= */
 }
 
 /* Shatter-only projection under its dispatched type 11, not a generic target
@@ -1793,7 +1820,7 @@ static int16_t A32_human_shatter_target(int16_t target_type, int16_t battle_unit
 
     if (bu->controller_idx == 0)
         return ST_FALSE;                            /* 131:0x85F0F..0x85F19 160:= com1:= */
-    if (target_type != COMBAT_TARGET_ENEMY_NORMAL)
+    if (target_type != TARGET_TYPE_ENEMY_NORMAL)
         return ST_FALSE;
     return (int8_t)bu->race < RACE_FIRST_FANTASTIC;
                                                     /* 131:0x85F46..0x85F50 160:= com1:= */
@@ -1859,7 +1886,7 @@ static int16_t F322_F323_class13_target_type(int16_t spell_idx)
                                                        131:0x85C29..0x85C4C
                                                        160:0x85C29..0x85C4C
                                                        com1:0x85C29..0x85C4C */
-    return COMBAT_TARGET_ENEMY_EFFECT;             /* 131:0x85C4C..0x85C52
+    return TARGET_TYPE_ENEMY_EFFECT;               /* 131:0x85C4C..0x85C52
                                                        160:0x85C4C..0x85C4E,0x85C66..0x85C68
                                                        com1:0x85C4C..0x85C4E,0x85C66..0x85C68 */
 }
@@ -1878,7 +1905,7 @@ static int16_t F322_player_weakness_admission_fragment(int16_t battle_unit_idx)
         return F322_ADMISSION_OUTSIDE_FRAGMENT;    /* 131:0x85F0F..0x85F16
                                                        160:0x85F0F..0x85F16
                                                        com1:0x85F0F..0x85F16 */
-    if (F322_F323_class13_target_type(SPELL_WEAKNESS) != COMBAT_TARGET_ENEMY_EFFECT)
+    if (F322_F323_class13_target_type(SPELL_WEAKNESS) != TARGET_TYPE_ENEMY_EFFECT)
         return ST_FALSE;
                                                     /* type-10 sets DI=1:
                                                        131:0x85F19..0x85F2E
@@ -1954,7 +1981,7 @@ static int16_t F323_player_black_sleep_admission_fragment(int16_t battle_unit_id
                                                        160:0x85F0F..0x85F16
                                                        com1:0x85F0F..0x85F16 */
     if (F322_F323_class13_target_type(SPELL_BLACK_SLEEP)
-        != COMBAT_TARGET_ENEMY_EFFECT)
+        != TARGET_TYPE_ENEMY_EFFECT)
         return ST_FALSE;                           /* class dispatch/store:
                                                        131:0x85C29..0x85C52
                                                        160:0x85C29..0x85C4E,0x85C66..0x85C68
@@ -2014,7 +2041,7 @@ static int16_t F324_player_vertigo_admission(int16_t battle_unit_idx)
                                                        160:0x85F0F..0x85F2E,0x862F9..0x86337
                                                        com1:0x85F0F..0x85F2E,0x862F9..0x8634C */
     if (F322_F323_class13_target_type(SPELL_VERTIGO)
-        != COMBAT_TARGET_ENEMY_EFFECT)
+        != TARGET_TYPE_ENEMY_EFFECT)
         return ST_FALSE;                           /* 131:0x85C29..0x85C52
                                                        160:0x85C29..0x85C4E,0x85C66..0x85C68
                                                        com1:0x85C29..0x85C4E,0x85C66..0x85C68 */
@@ -2061,7 +2088,7 @@ static int16_t F325_class14_target_type(int16_t spell_class)
         return -1;                              /* 131:0x85C3D..0x85C42
                                                    160:0x85C3D..0x85C42
                                                    com1:0x85C3D..0x85C42 */
-    return COMBAT_TARGET_ENEMY_EFFECT;          /* 131:0x85C47..0x85C52
+    return TARGET_TYPE_ENEMY_EFFECT;            /* 131:0x85C47..0x85C52
                                                    160:0x85C47..0x85C4E,0x85C66..0x85C68
                                                    com1:0x85C47..0x85C4E,0x85C66..0x85C68 */
 }
@@ -2073,7 +2100,7 @@ static int16_t F325_player_mind_storm_target_screen(int16_t battle_unit_idx)
     /* The class-table word at file 0x86975 is 0x039C; relative to the
      * target-screen body base 0x858B0 it selects the target-type-10 body. */
     if (F325_class14_target_type(A32_spell_class(F325_SPELL_MIND_STORM))
-        != COMBAT_TARGET_ENEMY_EFFECT)
+        != TARGET_TYPE_ENEMY_EFFECT)
         return ST_FALSE;                       /* 131:0x85C29..0x85C52
                                                    160:0x85C29..0x85C68
                                                    com1:0x85C29..0x85C68 */
@@ -2114,14 +2141,13 @@ static int16_t F325_player_mind_storm_target_screen(int16_t battle_unit_idx)
 #if BUILD == COM1
 #define F326_SPELL_FOCUS_MAGIC              0x002F
 #define F326_SPELL_CLASS_UNIT_ENCHANTMENT   0x01
-#define F326_TARGET_FRIENDLY_ENCHANTMENT    0x0014
 #define F326_UE_FOCUS_MAGIC                 0x00000800UL
 
 static int16_t F326_focus_magic_target_type(int16_t spell_class)
 {
     if (spell_class != F326_SPELL_CLASS_UNIT_ENCHANTMENT)
         return -1;                              /* 131:— 160:— com1:0x85C36..0x85C47 */
-    return F326_TARGET_FRIENDLY_ENCHANTMENT;   /* 131:— 160:— com1:0x85C60,0x85C66..0x85C68 */
+    return TARGET_TYPE_OWN_UNIT;               /* 131:— 160:— com1:0x85C60,0x85C66..0x85C68 */
 }
 
 static int16_t F326_player_focus_magic_admission(int16_t battle_unit_idx)
@@ -2137,7 +2163,7 @@ static int16_t F326_player_focus_magic_admission(int16_t battle_unit_idx)
                                                                        com1:0x86128..0x862F6 */
     if (F326_focus_magic_target_type(
             A32_spell_class(F326_SPELL_FOCUS_MAGIC))
-        != F326_TARGET_FRIENDLY_ENCHANTMENT)
+        != TARGET_TYPE_OWN_UNIT)
         return ST_FALSE;                       /* 131:— 160:— com1:0x85C29..0x85C68,
                                                                        com1:0x862F9..0x8630E */
 
@@ -2175,7 +2201,6 @@ static void F326_store_focus_magic(int16_t battle_unit_idx)
 #if BUILD == COM1
 #define F327_SPELL_LOCK                         0x0036
 #define F327_SPELL_CLASS_UNIT_ENCHANTMENT       0x01
-#define F327_TARGET_FRIENDLY_ENCHANTMENT        0x0014
 #define F327_UE_SPELL_LOCK                      0x00004000UL
 
 static int16_t F327_player_spell_lock_admission(int16_t battle_unit_idx)
@@ -2223,7 +2248,6 @@ static void F327_store_spell_lock(int16_t battle_unit_idx)
 #if BUILD == COM1
 #define F328_SPELL_MYSTIC_SURGE                 0x005E
 #define F328_SPELL_CLASS_UNIT_ENCHANTMENT       0x01
-#define F328_TARGET_FRIENDLY_ENCHANTMENT        0x0014
 #define F328_UE_MYSTIC_SURGE                    0x00200000UL
 
 extern int16_t __far Random(uint16_t argument);
@@ -2301,7 +2325,6 @@ static void F328_store_mystic_surge(int16_t battle_unit_idx)
 #if BUILD == COM1
 #define F329_SPELL_BLOOD_LUST                    0x00B3
 #define F329_SPELL_CLASS_UNIT_ENCHANTMENT        0x01
-#define F329_TARGET_FRIENDLY_ENCHANTMENT         0x0014
 #define F329_UE_BLOOD_LUST                       0x00000004UL
 
 static int16_t F329_player_blood_lust_admission(
@@ -6824,16 +6847,7 @@ enum {
     P1_3_HOLY_WEAPON_MASK_WORD_20     = 0x0000,
     P1_3_HOLY_WEAPON_MASK_WORD_22     = 0x0080,
 
-    P1_3_TYPE_UNKNOWN_01              = 0x01,
-    P1_3_TYPE_UNKNOWN_02              = 0x02,
-    P1_3_TYPE_UNKNOWN_04              = 0x04,
-    P1_3_TYPE_UNKNOWN_05              = 0x05,
-    P1_3_TYPE_UNKNOWN_0A              = 0x0A,
-    P1_3_TYPE_UNKNOWN_0B              = 0x0B,
-    P1_3_TYPE_UNKNOWN_14              = 0x14,
-    P1_3_TYPE_UNKNOWN_15              = 0x15,
-    P1_3_TYPE_UNKNOWN_17              = 0x17,
-    P1_3_TYPE_UNKNOWN_1E              = 0x1E,
+    /* g_C8A6 values: TARGET_TYPE_* (top of file) */
     P1_3_SELECTED_REPLACEMENT_UNKNOWN_63 = 0x0063,
     P1_3_SPELL_ID_UNKNOWN_1F = 0x1F,
     P1_3_SPELL_ID_UNKNOWN_3E = 0x3E,
@@ -7182,7 +7196,7 @@ L86953:
 
 #if (BUILD == MOM131)
 L85C70:
-    W16(DS, P1_3_G_C8A6, P1_3_TYPE_UNKNOWN_15);  /*131:0x85C70 160:— com1:—*/
+    W16(DS, P1_3_G_C8A6, TARGET_TYPE_UNKNOWN_15); /*131:0x85C70 160:— com1:—*/
     EXIT_TO(0x85D0E);  /*131:0x85C76 160:— com1:—*/
 #endif
 
@@ -7266,19 +7280,19 @@ L85F0F:
 L85F19:
 #if (BUILD == CP160)
     AX = R16(DS, P1_3_G_C8A6);  /*131:— 160:0x85F19 com1:—*/
-    CMP8(AL, P1_3_TYPE_UNKNOWN_1E);  /*131:— 160:0x85F1C com1:—*/
+    CMP8(AL, TARGET_TYPE_UNKNOWN_1E); /*131:— 160:0x85F1C com1:—*/
     if (ZF) goto L85F2E;  /*131:— 160:0x85F1E com1:—*/
-    CMP8(AL, P1_3_TYPE_UNKNOWN_02);  /*131:— 160:0x85F20 com1:—*/
+    CMP8(AL, TARGET_TYPE_UNKNOWN_02); /*131:— 160:0x85F20 com1:—*/
     if (ZF) goto L85F2E;  /*131:— 160:0x85F22 com1:—*/
-    CMP8(AL, P1_3_TYPE_UNKNOWN_14);  /*131:— 160:0x85F24 com1:—*/
+    CMP8(AL, TARGET_TYPE_OWN_UNIT);  /*131:— 160:0x85F24 com1:—*/
     if ((SF == OF)) goto L868C9; /* signed AL */  /*131:— 160:0x85F26 com1:—*/
-    CMP8(AL, P1_3_TYPE_UNKNOWN_0A);  /*131:— 160:0x85F2A com1:—*/
+    CMP8(AL, TARGET_TYPE_ENEMY_EFFECT); /*131:— 160:0x85F2A com1:—*/
 #else
-    CMP16(R16(DS, P1_3_G_C8A6), P1_3_TYPE_UNKNOWN_0A);  /*131:0x85F19 160:— com1:0x85F19*/
+    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_ENEMY_EFFECT); /*131:0x85F19 160:— com1:0x85F19*/
     if (ZF) goto L85F2E;  /*131:0x85F1E 160:— com1:0x85F1E*/
-    CMP16(R16(DS, P1_3_G_C8A6), P1_3_TYPE_UNKNOWN_02);  /*131:0x85F20 160:— com1:0x85F20*/
+    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_UNKNOWN_02); /*131:0x85F20 160:— com1:0x85F20*/
     if (ZF) goto L85F2E;  /*131:0x85F25 160:— com1:0x85F25*/
-    CMP16(R16(DS, P1_3_G_C8A6), P1_3_TYPE_UNKNOWN_1E);  /*131:0x85F27 160:— com1:0x85F27*/
+    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_UNKNOWN_1E); /*131:0x85F27 160:— com1:0x85F27*/
 #endif
     if (!ZF) goto L85F31;  /*131:0x85F2C 160:= com1:=*/
 L85F2E:
@@ -7286,7 +7300,7 @@ L85F2E:
 
 L85F31:
     /* A32 context supplies the old-build equality gate; CP's JL is P1.3. */
-    CMP16(R16(DS, P1_3_G_C8A6), P1_3_TYPE_UNKNOWN_0B);  /*131:0x85F31 160:= com1:=*/
+    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_ENEMY_NORMAL); /*131:0x85F31 160:= com1:=*/
 #if (BUILD == CP160)
     if ((SF != OF)) goto L85F50; /* signed word */  /*131:— 160:0x85F36 com1:—*/
 #else
@@ -7340,11 +7354,11 @@ L860DA:
     EXIT_TO(0x860DF);
 
 L862F9:
-    CMP16(R16(DS, P1_3_G_C8A6), P1_3_TYPE_UNKNOWN_14);  /*131:0x862F9 160:= com1:=*/
+    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_OWN_UNIT);  /*131:0x862F9 160:= com1:=*/
     if (ZF) goto L8630E;  /*131:0x862FE 160:= com1:=*/
-    CMP16(R16(DS, P1_3_G_C8A6), P1_3_TYPE_UNKNOWN_02);  /*131:0x86300 160:= com1:=*/
+    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_UNKNOWN_02); /*131:0x86300 160:= com1:=*/
     if (ZF) goto L8630E;  /*131:0x86305 160:= com1:=*/
-    CMP16(R16(DS, P1_3_G_C8A6), P1_3_TYPE_UNKNOWN_1E);  /*131:0x86307 160:= com1:=*/
+    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_UNKNOWN_1E); /*131:0x86307 160:= com1:=*/
     if (!ZF) goto L86311;  /*131:0x8630C 160:= com1:=*/
 L8630E:
     DI = 1;  /*131:0x8630E 160:= com1:=*/
@@ -7353,25 +7367,25 @@ L86311:
 #if (BUILD == COM1)
     F250_4_TARGET_VIA_DX();  /*131:— 160:— com1:[0x86311,0x8631F)*/
     P1_3_SELECT_UNIT();  /*131:— 160:— com1:[0x8631F,0x8632D)*/
-    CMP16(R16(DS, P1_3_G_C8A6), P1_3_TYPE_UNKNOWN_15);  /*131:— 160:— com1:0x8632D*/
+    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_UNKNOWN_15); /*131:— 160:— com1:0x8632D*/
     if (!ZF) goto L8633E;  /*131:— 160:— com1:0x86332*/
     CMP8(R8(ES, BX + P1_3_UNIT_TYPE), COM1_UNITTYPE_NORMAL_CEILING);  /*131:— 160:— com1:0x86334*/
     if (!CF) goto L8633E; /* unsigned byte */  /*131:— 160:— com1:0x86339*/
     DI = 1;  /*131:— 160:— com1:0x8633B*/
 L8633E:
     NOP_BYTES(7);  /*131:— 160:— com1:[0x8633E,0x86345)*/
-    CMP16(R16(DS, P1_3_G_C8A6), P1_3_TYPE_UNKNOWN_17);  /*131:— 160:— com1:0x86345*/
+    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_UNKNOWN_17); /*131:— 160:— com1:0x86345*/
     if (!ZF) goto L86356;  /*131:— 160:— com1:0x8634A*/
     EXIT_TO(0x8634C);
 #else
-    CMP16(R16(DS, P1_3_G_C8A6), P1_3_TYPE_UNKNOWN_15);  /*131:0x86311 160:= com1:—*/
+    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_UNKNOWN_15); /*131:0x86311 160:= com1:—*/
     if (!ZF) goto L86330;  /*131:0x86316 160:= com1:—*/
     F250_4_TARGET_VIA_DX();  /*131:[0x86318,0x86326) 160:= com1:—*/
     CMP8(R8(ES, BX + P1_3_BU_RACE), RACE_FIRST_FANTASTIC);  /*131:0x86326 160:= com1:—*/
     if ((SF == OF)) goto L86330; /* signed byte */  /*131:0x8632B 160:= com1:—*/
     DI = 1;  /*131:0x8632D 160:= com1:—*/
 L86330:
-    CMP16(R16(DS, P1_3_G_C8A6), P1_3_TYPE_UNKNOWN_17);  /*131:0x86330 160:= com1:—*/
+    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_UNKNOWN_17); /*131:0x86330 160:= com1:—*/
     if (!ZF) goto L8635D;  /*131:0x86335 160:= com1:—*/
     EXIT_TO(0x86337);
 #endif
@@ -7523,9 +7537,9 @@ L86716:
     EXIT_TO(0x8671B);
 
 L8675F:
-    CMP16(R16(DS, P1_3_G_C8A6), P1_3_TYPE_UNKNOWN_01);  /*131:0x8675F 160:= com1:=*/
+    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_UNKNOWN_01); /*131:0x8675F 160:= com1:=*/
     if (ZF) goto L8676D;  /*131:0x86764 160:= com1:=*/
-    CMP16(R16(DS, P1_3_G_C8A6), P1_3_TYPE_UNKNOWN_02);  /*131:0x86766 160:= com1:=*/
+    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_UNKNOWN_02); /*131:0x86766 160:= com1:=*/
     if (!ZF) goto L86775;  /*131:0x8676B 160:= com1:=*/
 L8676D:
     DI = 1;  /*131:0x8676D 160:= com1:=*/
@@ -7533,20 +7547,20 @@ L8676D:
 
 L86775:
 #if (BUILD == MOM131)
-    CMP16(R16(DS, P1_3_G_C8A6), P1_3_TYPE_UNKNOWN_05);  /*131:0x86775 160:— com1:—*/
+    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_UNKNOWN_05); /*131:0x86775 160:— com1:—*/
     if (ZF) EXIT_TO(0x8677F);  /*131:0x8677A 160:— com1:—*/
     goto L8681F;  /*131:0x8677C 160:— com1:—*/
 #else
-    CMP8(R8(DS, P1_3_G_C8A6), P1_3_TYPE_UNKNOWN_05);  /*131:— 160:0x86775 com1:0x86775*/
+    CMP8(R8(DS, P1_3_G_C8A6), TARGET_TYPE_UNKNOWN_05); /*131:— 160:0x86775 com1:0x86775*/
     if (ZF) EXIT_TO(0x86786);  /*131:— 160:0x8677A com1:0x8677A*/
-    CMP8(R8(DS, P1_3_G_C8A6), P1_3_TYPE_UNKNOWN_04);  /*131:— 160:0x8677C com1:0x8677C*/
+    CMP8(R8(DS, P1_3_G_C8A6), TARGET_TYPE_UNKNOWN_04); /*131:— 160:0x8677C com1:0x8677C*/
     if (ZF) EXIT_TO(0x86791);  /*131:— 160:0x86781 com1:0x86781*/
     goto L86898;  /*131:— 160:0x86783 com1:0x86783*/
 #endif
 
 #if (BUILD == MOM131)
 L8681F:
-    CMP16(R16(DS, P1_3_G_C8A6), P1_3_TYPE_UNKNOWN_04);  /*131:0x8681F 160:— com1:—*/
+    CMP16(R16(DS, P1_3_G_C8A6), TARGET_TYPE_UNKNOWN_04); /*131:0x8681F 160:— com1:—*/
     if (ZF) EXIT_TO(0x86829);  /*131:0x86824 160:— com1:—*/
     goto L868C9;  /*131:0x86826 160:— com1:—*/
 #endif
@@ -7600,11 +7614,11 @@ void F272_3_supplied_class1_producer(void)
      */
 #if (BUILD == MOM131)
 L85C67:
-    W16(DS, P1_3_G_C8A6, P1_3_TYPE_UNKNOWN_14); /*131:0x85C67 160:— com1:—*/
+    W16(DS, P1_3_G_C8A6, TARGET_TYPE_OWN_UNIT); /*131:0x85C67 160:— com1:—*/
     EXIT_TO(0x85D0E); /*131:0x85C6D 160:— com1:—*/
 #else
 L85C60:
-    AL = P1_3_TYPE_UNKNOWN_14; /*131:— 160:0x85C60 com1:0x85C60; AH/flags unchanged*/
+    AL = TARGET_TYPE_OWN_UNIT; /*131:— 160:0x85C60 com1:0x85C60; AH/flags unchanged*/
     EXIT_TO(0x85C66); /*131:— 160:0x85C62 com1:0x85C62; existing shared store tail*/
 #endif
 
@@ -7701,12 +7715,7 @@ L85C60:
 #define SPELL_IDX_UNKNOWN_CC 0xCC       /* com1 0x86357 */
 #define ARG_0430_004D_UNKNOWN_23 0x23   /* mov ax,0x23 0xAAEB2 */
 
-/* ---- DS:C8A6 target-type codes ---- */
-#define TARGET_TYPE_UNKNOWN_02 0x02     /* 0x86300 */
-#define TARGET_TYPE_UNKNOWN_14 0x14     /* 131:0x85C67  160/com1:0x85C60; 0x862F9 */
-#define TARGET_TYPE_UNKNOWN_15 0x15     /* 160/com1 0x85C64; 0x86311 / com1 0x8632D */
-#define TARGET_TYPE_UNKNOWN_17 0x17     /* 0x86330 / com1 0x86345 */
-#define TARGET_TYPE_UNKNOWN_1E 0x1E     /* 0x86307 */
+/* ---- DS:C8A6 target-type codes: TARGET_TYPE_* (top of file) ---- */
 
 /* ---- F313_BATTLE_UNIT.Combat_Effects (+0x22) ---- */
 #define CE_HASTE 0x0800   /* 131:0x8265B  160/com1:0x82657; test 0x86403 */
@@ -8166,9 +8175,9 @@ static int16_t F313_player_selector_fragments(int16_t spell_idx /* SI */)
 
 /* ---- class-1 target-type producer (selector table word CS:10AB) ---- */
 #if BUILD == MOM131
-    g_C8A6 = TARGET_TYPE_UNKNOWN_14;                          /* 131:0x85C67  160:—  com1:— */
+    g_C8A6 = TARGET_TYPE_OWN_UNIT;                            /* 131:0x85C67  160:—  com1:— */
 #else
-    al = TARGET_TYPE_UNKNOWN_14;                              /* 131:—  160:0x85C60  com1:0x85C60 */
+    al = TARGET_TYPE_OWN_UNIT;                                /* 131:—  160:0x85C60  com1:0x85C60 */
     goto Producer_Store;                                      /* 131:—  160:0x85C62  com1:0x85C62 */
 Producer_Entry_85C64:   /* not Haste; which table word targets it is unresolved */
     al = TARGET_TYPE_UNKNOWN_15;                              /* 131:—  160:0x85C64  com1:0x85C64 */
@@ -8179,7 +8188,7 @@ Producer_Store:
     goto Selector_85D0E;                                      /* 131:0x85C6D  160:=  com1:= */
 
 /* ---- admission fragment from 0x862F9 ---- */
-    if (g_C8A6 == TARGET_TYPE_UNKNOWN_14                      /* 131:0x862F9  160:=  com1:= */
+    if (g_C8A6 == TARGET_TYPE_OWN_UNIT                        /* 131:0x862F9  160:=  com1:= */
      || g_C8A6 == TARGET_TYPE_UNKNOWN_02                      /* 131:0x86300  160:=  com1:= */
      || g_C8A6 == TARGET_TYPE_UNKNOWN_1E)                     /* 131:0x86307  160:=  com1:= */
     {
@@ -8865,7 +8874,7 @@ void ovl103_0x7A80A(int side)                                    /* 131:0x7A80A 
 #define T9CCC_OFF_UNKNOWN_05          0x05    /* read at row + k + 5 */
 #define T9CCC_OFF_UNKNOWN_19          0x19    /* read at row + k + 0x19 */
 #define T9CCC_OFF_UNKNOWN_2D          0x2D
-#define C7C2_NONE                     (-1)    /* mov di,0xFFFF: 131:0x7A470; cmp di,-1: 0x7A4F3, 0x7A4FE */
+#define CMB_NODE_NONE                 (-1)    /* mov di,0xFFFF: 131:0x7A470; cmp di,-1: 0x7A4F3, 0x7A4FE */
 
 #define AB77_PARAS_BU                 0xF9    /* 131:0x7AB7B; 0xF90 bytes; 36 * 0x6E = 0xF78 */
 #define AB77_PARAS_SIDE_ARRAY         6       /* 131:0x7AB98, 0x7ABB5, 0x7ABD2 */
@@ -9005,16 +9014,16 @@ void ovl103_0x7A46B(void)                                        /* 131:0x7A46B 
     int found;  /* di */
     signed char far *row;
 
-    found = C7C2_NONE;                                           /* 131:0x7A470 */
+    found = CMB_NODE_NONE;                                       /* 131:0x7A470 */
     for (cx = 0;                                                 /* 131:0x7A473, 131:0x7A475 */
-         cx < T9CCC_LOOP_BOUND_UNKNOWN_1E && found == C7C2_NONE; /* 131:0x7A4F9..0x7A501, 131:0x7A503 */
+         cx < T9CCC_LOOP_BOUND_UNKNOWN_1E && found == CMB_NODE_NONE; /* 131:0x7A4F9..0x7A501, 131:0x7A503 */
          cx++) {                                                 /* 131:0x7A4F8 */
         row = (signed char far *)g_9CCC + cx * T9CCC_STRIDE;     /* 131:0x7A478..0x7A483 */
         if (row[T9CCC_OFF_UNKNOWN_02] != g_C47C)                 /* 131:0x7A485..0x7A48E */
             continue;
         for (si = 0;                                             /* 131:0x7A490, 131:0x7A492 */
              si < row[T9CCC_OFF_UNKNOWN_04]                      /* 131:0x7A4DD..0x7A4F1 */
-             && found == C7C2_NONE;                              /* 131:0x7A4F3..0x7A4F6 */
+             && found == CMB_NODE_NONE;                          /* 131:0x7A4F3..0x7A4F6 */
              si++) {                                             /* 131:0x7A4DC */
             if (row[si + T9CCC_OFF_UNKNOWN_05] == g_C480         /* 131:0x7A494..0x7A4AC */
              && row[si + T9CCC_OFF_UNKNOWN_19] == g_C47E)        /* 131:0x7A4AE..0x7A4C6 */
@@ -10396,10 +10405,7 @@ int far Spell_Resistance_Modifier(int spell_idx)
  * ledger: F471.warp-target-type.evidence.md.
  * ======================================================================== */
 /* ---- DGROUP globals (g_XXXX names are address-derived; the _combat_ names are ReMoM's) ---- */
-#define G_C8A6_UNKNOWN_00  0x00  /* image value of DS:0xC8A6 (file 0x35D46, addendum 2); the runtime
-                                    value on first entry is unresolved. No test in 0x85E82..0x86959
-                                    compares with it */
-int16_t g_C8A6 = G_C8A6_UNKNOWN_00; /* DS:0xC8A6; every direct [0xC8A6] write found by the A4 lower-bound
+int16_t g_C8A6 = TARGET_TYPE_UNKNOWN_00; /* DS:0xC8A6; every direct [0xC8A6] write found by the A4 lower-bound
                                        sweep is in 0x85BF7 (0x85C20..0x85D06); indirect writes not excluded */
 extern int16_t  _combat_attacker_player; /* DS:0xC586; word-compared with controller_idx (0x82D2D) and
                                             with 0 (0x85C79, 0x85CA5); its low byte is stored to
@@ -10413,22 +10419,8 @@ extern struct s_SPELL_DATA far *spell_data_table; /* DS:0x912C, stride 0x24 (pac
 #define SPELL_CLASS_UNKNOWN_00  0x00  /* table slot 0: screen word 0x03C9 -> 0x85C79 */
 #define SPELL_CLASS_UNKNOWN_05  0x05  /* table slot 5: screen word 0x03DE -> 0x85C8E; resolver 0x2854 -> 0x82B84 */
 
-/* ---- g_C8A6 values: meaning unresolved. Each comment gives only the local effect at the
-        cited site; later tests in the same pass can clear DI again. ---- */
-#define G_C8A6_UNKNOWN_01  0x01  /* 0x8675F: no-unit arm sets DI = 1, [bp-0xC] = 0x63 (0x8676D) */
-#define G_C8A6_UNKNOWN_02  0x02  /* 0x85F20 / 0x86300 / 0x86766: sets DI = 1 on the controller != 0,
-                                    controller == 0 and no-unit arms */
-#define G_C8A6_UNKNOWN_03  0x03  /* 0x85E12: DI = 1 and exit if 03E0:0057(square) != 0 */
-#define G_C8A6_UNKNOWN_04  0x04  /* 0x8681F: no-unit arm, *[bp+8] >= 11 -> DI = 1 before the unit scan */
-#define G_C8A6_UNKNOWN_05  0x05  /* 0x86775: no-unit arm, *[bp+8] < 11 -> DI = 1 before the unit scan */
-#define G_C8A6_UNKNOWN_0A  0x0A  /* 0x85F19: sets DI = 1 on the controller_idx != 0 arm, subject to
-                                    the later SI and class tests */
-#define G_C8A6_UNKNOWN_0B  0x0B  /* 0x85F31: controller_idx != 0 arm, race < 0x0F -> DI = 1 */
-#define G_C8A6_UNKNOWN_14  0x14  /* 0x862F9: sets DI = 1 on the controller_idx == 0 arm, subject to
-                                    later tests */
-#define G_C8A6_UNKNOWN_15  0x15  /* 0x86311: controller_idx == 0 arm, race < 0x0F -> DI = 1 */
-#define G_C8A6_UNKNOWN_17  0x17  /* 0x86330: controller_idx == 0 arm, _UNITS +6 > -1 -> DI = 1 */
-#define G_C8A6_UNKNOWN_1E  0x1E  /* 0x85E34 square scan; 0x85F27 / 0x86307 set DI = 1 */
+/* ---- g_C8A6 values: TARGET_TYPE_* (top of file) ---- */
+
 #define COMBAT_ATTACKER_PLAYER_UNKNOWN_0000 0x0000 /* compared at 0x85C79 and 0x85CA5 */
 
 /* ---- SPELLDAT record indices. Names are the record name bytes as tabulated in packet §4;
@@ -10474,46 +10466,46 @@ static void F471_screen_class_bodies(int16_t spell_idx)
 
     case SPELL_CLASS_UNKNOWN_00:                                   /* table slot 0 -> 0x85C79 */
         if (_combat_attacker_player == COMBAT_ATTACKER_PLAYER_UNKNOWN_0000)  /* 131:0x85C79 */
-            g_C8A6 = G_C8A6_UNKNOWN_04;                            /* 131:0x85C80 (jmp 0x85C8E at 0x85C86) */
+            g_C8A6 = TARGET_TYPE_UNKNOWN_04;                       /* 131:0x85C80 (jmp 0x85C8E at 0x85C86) */
         else
-            g_C8A6 = G_C8A6_UNKNOWN_05;                            /* 131:0x85C88 */
+            g_C8A6 = TARGET_TYPE_UNKNOWN_05;                       /* 131:0x85C88 */
         /* falls through into the class-5 tests */
 
     case SPELL_CLASS_UNKNOWN_05:                                   /* table slot 5 -> 0x85C8E */
         /* An untested record leaves g_C8A6 at its runtime value on entry
-           (the image value is G_C8A6_UNKNOWN_00; the first-run value is unresolved). */
+           (the image value is TARGET_TYPE_UNKNOWN_00; the first-run value is unresolved). */
         if (spell_idx == SPL_HEALING)                              /* 131:0x85C8E */
-            g_C8A6 = G_C8A6_UNKNOWN_14;                            /* 131:0x85C93 */
+            g_C8A6 = TARGET_TYPE_OWN_UNIT;                         /* 131:0x85C93 */
 
         if (spell_idx == SPL_RAISE_DEAD                            /* 131:0x85C99 */
          || spell_idx == SPL_ANIMATE_DEAD)                         /* 131:0x85C9F */
         {
             if (_combat_attacker_player == COMBAT_ATTACKER_PLAYER_UNKNOWN_0000)  /* 131:0x85CA5 */
-                g_C8A6 = G_C8A6_UNKNOWN_04;                        /* 131:0x85CAC */
+                g_C8A6 = TARGET_TYPE_UNKNOWN_04;                   /* 131:0x85CAC */
             else
-                g_C8A6 = G_C8A6_UNKNOWN_05;                        /* 131:0x85CB4 */
+                g_C8A6 = TARGET_TYPE_UNKNOWN_05;                   /* 131:0x85CB4 */
         }
 
         if (spell_idx == SPL_WARP_CREATURE                         /* 131:0x85CBA */
          || spell_idx == SPL_CREATURE_BINDING                      /* 131:0x85CBF  (record is class 13) */
          || spell_idx == SPL_WARP_WOOD)                            /* 131:0x85CC4 */
-            g_C8A6 = G_C8A6_UNKNOWN_0A;                            /* 131:0x85CC9 */
+            g_C8A6 = TARGET_TYPE_ENEMY_EFFECT;                     /* 131:0x85CC9 */
 
         if (spell_idx == SPL_EARTH_TO_MUD                          /* 131:0x85CCF */
          || spell_idx == SPL_CRACKS_CALL)                          /* 131:0x85CD4 */
-            g_C8A6 = G_C8A6_UNKNOWN_02;                            /* 131:0x85CD9 */
+            g_C8A6 = TARGET_TYPE_UNKNOWN_02;                       /* 131:0x85CD9 */
 
         if (spell_idx == SPL_MAGIC_VORTEX)                         /* 131:0x85CDF */
-            g_C8A6 = G_C8A6_UNKNOWN_01;                            /* 131:0x85CE4 */
+            g_C8A6 = TARGET_TYPE_UNKNOWN_01;                       /* 131:0x85CE4 */
 
         if (spell_idx == SPL_DISRUPT)                              /* 131:0x85CEA */
-            g_C8A6 = G_C8A6_UNKNOWN_03;                            /* 131:0x85CEF */
+            g_C8A6 = TARGET_TYPE_UNKNOWN_03;                       /* 131:0x85CEF */
 
         if (spell_idx == SPL_RECALL_HERO)                          /* 131:0x85CF5 */
-            g_C8A6 = G_C8A6_UNKNOWN_17;                            /* 131:0x85CFB */
+            g_C8A6 = TARGET_TYPE_UNKNOWN_17;                       /* 131:0x85CFB */
 
         if (spell_idx == SPL_WORD_OF_RECALL)                       /* 131:0x85D01 */
-            g_C8A6 = G_C8A6_UNKNOWN_14;                            /* 131:0x85D06 */
+            g_C8A6 = TARGET_TYPE_OWN_UNIT;                         /* 131:0x85D06 */
         break;                                                     /* 131:0x85D0C (jmp 0x85D0E) */
     }
 }
@@ -10525,7 +10517,7 @@ static void F471_screen_class_bodies(int16_t spell_idx)
     {
         /* ... [0x85F19,0x85F31): set S (0x0A / 0x02 / 0x1E -> done = 1) ... */
 
-        if (g_C8A6 == G_C8A6_UNKNOWN_0B                                 /* 131:0x85F31 */
+        if (g_C8A6 == TARGET_TYPE_ENEMY_NORMAL                          /* 131:0x85F31 */
          && battle_units[unit].race < BU_RACE_UNKNOWN_0F)               /* 131:0x85F46 */
             done = 1;                                                   /* 131:0x85F4D */
 
@@ -10708,7 +10700,7 @@ static void F471_Resolve_Class5(int16_t spell_idx, int16_t target_idx, int16_t a
 
 /* ---- combat_enchantments[] (far byte array: offset DS:0x922E, segment DS:0x9230; 3
         paragraphs = 0x30 bytes allocated, [0,0x1E) cleared, F424 0x7AB77) ---- */
-#define F402_CE_SIDE_NOT_C586    1     /* inc [bp-2] at 0x827DB */
+#define F402_CE_SIDE_NOT_ATTACKER 1     /* inc [bp-2] at 0x827DB */
 #define F402_CE_UNKNOWN_1        1     /* byte store at 0x827F9; other writers store 2 and 3 */
 
 /* ---- resolver locals and prefix values ---- */
@@ -10765,7 +10757,7 @@ static void F402_Resolve_Combat_Enchantment(int16_t spell_idx, int16_t caster_id
 
         slot = spell_data_table[spell_idx].ce_base;             /* 131:0x827BE */
         if (caster_player != _combat_attacker_player)           /* 131:0x827D2 */
-            slot += F402_CE_SIDE_NOT_C586;                      /* 131:0x827DB */
+            slot += F402_CE_SIDE_NOT_ATTACKER;                  /* 131:0x827DB */
 
         if (spell_idx == F402_SPL_COUNTER_MAGIC)                /* 131:0x827DE */
             combat_enchantments[slot] = (int8_t)arg_10;         /* 131:0x827E3, store 0x827ED */
@@ -10891,11 +10883,11 @@ int16_t F402_Prefix_Tail(int16_t arg_06, int16_t arg_08, int16_t spell_idx,
 #define F468_DS_UNKNOWN_686F           0x686F /* near DS pointer, Raise Dead's list argument 131:0xAB17E */
 #define F468_DS_UNKNOWN_6886           0x6886 /* near DS pointer, Animate Dead's 131:0xAB5BA */
 #define F468_SQUARE_SPAN               3      /* argument to Random; its range is not established */
-#define F468_CGX_IF_C586_BASE          14     /* mov dx, 0xE; sub dx, ax 131:0xAB1DA */
+#define F468_CGX_IF_ATTACKER_BASE      14     /* mov dx, 0xE; sub dx, ax 131:0xAB1DA */
 #define F468_CGX_OTHER_BASE            7      /* add ax, 7 131:0xAB1EE */
 #define F468_CGY_BASE                  8      /* add ax, 8 131:0xAB1FE */
 #define F468_GRID_FIRST_OCCUPANT       0      /* cmp byte [bx], 0 / jge 131:0xAB210 */
-#define F468_POST_TARGET_CGX_IF_C586   8      /* 131:0xAF46A */
+#define F468_POST_TARGET_CGX_IF_ATTACKER 8      /* 131:0xAF46A */
 #define F468_POST_TARGET_CGX_OTHER     14     /* 131:0xAF47F */
 #define F468_POST_TARGET_CGY           12     /* 131:0xAF492 */
 #define F468_POST_FRAMES               16     /* cmp di, 0x10 131:0xAF59B */
@@ -10905,7 +10897,6 @@ int16_t F402_Prefix_Tail(int16_t arg_06, int16_t arg_08, int16_t spell_idx,
 #define F468_B1A03_ARG_UNKNOWN_5A      0x5A   /* 131:0xAF3F5 */
 #define F468_G708E_UNKNOWN_1           1      /* 131:0xAF405 */
 #define F468_G708E_UNKNOWN_0           0      /* 131:0xAF5B2 */
-#define F468_BD9E_UNKNOWN_1            1      /* cmp [0xBD9E], 1 131:0xAF415 */
 #define F468_DS_UNKNOWN_6975           0x6975 /* 131:0xAF42E */
 #define F468_LBX_ENTRY_UNKNOWN_6B      0x6B   /* 131:0xAF42A */
 #define F468_G9132_NONE                (-1)   /* graphics-handle sentinel 131:0xAF43F, 0xAF4B1 */
@@ -10962,7 +10953,7 @@ void __far F468_Raise_Dead(int16_t player, int16_t caster, int16_t cgx, int16_t 
     if (player != F468_HUMAN_PLAYER_IDX) {                          /* 131:0xAB1C1..0xAB1C5 */
         do {
             if (player == _combat_attacker_player)                  /* 131:0xAB1C7..0xAB1CE */
-                cgx = F468_CGX_IF_C586_BASE - Random(F468_SQUARE_SPAN); /* 131:0xAB1D0..0xAB1E2, call 0xAB1D4 */
+                cgx = F468_CGX_IF_ATTACKER_BASE - Random(F468_SQUARE_SPAN); /* 131:0xAB1D0..0xAB1E2, call 0xAB1D4 */
             else
                 cgx = Random(F468_SQUARE_SPAN) + F468_CGX_OTHER_BASE;      /* 131:0xAB1E4..0xAB1F1, call 0xAB1E8 */
             cgy = Random(F468_SQUARE_SPAN) + F468_CGY_BASE;         /* 131:0xAB1F4..0xAB201, call 0xAB1F8 */
@@ -11041,7 +11032,7 @@ void __far F468_Animate_Dead(int16_t player, int16_t caster)
     if (pick == F468_PICK_NONE) return;                             /* 131:0xAB5E5..0xAB5EB -> 0xAB84A */
     do {
         if (player == _combat_attacker_player)                      /* 131:0xAB5EE..0xAB5F5 */
-            cgx = F468_CGX_IF_C586_BASE - Random(F468_SQUARE_SPAN); /* 131:0xAB5F7..0xAB609, call 0xAB5FB */
+            cgx = F468_CGX_IF_ATTACKER_BASE - Random(F468_SQUARE_SPAN); /* 131:0xAB5F7..0xAB609, call 0xAB5FB */
         else
             cgx = Random(F468_SQUARE_SPAN) + F468_CGX_OTHER_BASE;      /* 131:0xAB60B..0xAB618, call 0xAB60F */
         cgy = Random(F468_SQUARE_SPAN) + F468_CGY_BASE;             /* 131:0xAB61B..0xAB628, call 0xAB61F */
@@ -11088,13 +11079,13 @@ void __far F468_Post_Raise(int16_t bu_idx, int16_t cgx, int16_t cgy, int16_t spe
     g_D13A = g_9130;                                                /* 131:0xAF3FF..0xAF402 */
     g_708E = F468_G708E_UNKNOWN_1;                                  /* 131:0xAF405 */
     Mark_Block(g_9D20);                                             /* 131:0xAF40B..0xAF414, call 0xAF40F */
-    if (g_BD9E == F468_BD9E_UNKNOWN_1) {                            /* 131:0xAF415..0xAF41A */
+    if (g_BD9E == ST_TRUE) {                                        /* 131:0xAF415..0xAF41A */
         Play_Sound(g_C41A);                                         /* 131:0xAF41C..0xAF425, call 0xAF420 */
         g_9132 = f_0x08283(F468_DS_UNKNOWN_6975, F468_LBX_ENTRY_UNKNOWN_6B, g_9D20); /* 131:0xAF426..0xAF43D, call 0xAF432 */
     } else
         g_9132 = F468_G9132_NONE;                                   /* 131:0xAF43F */
     if ((int8_t)battle_units[bu_idx].controller_idx == _combat_attacker_player)  /* 131:0xAF445..0xAF45B */
-        battle_units[bu_idx].target_cgx = F468_POST_TARGET_CGX_IF_C586; /* 131:0xAF45D..0xAF470 */
+        battle_units[bu_idx].target_cgx = F468_POST_TARGET_CGX_IF_ATTACKER; /* 131:0xAF45D..0xAF470 */
     else
         battle_units[bu_idx].target_cgx = F468_POST_TARGET_CGX_OTHER;   /* 131:0xAF472..0xAF47F */
     battle_units[bu_idx].target_cgy = F468_POST_TARGET_CGY;         /* 131:0xAF485..0xAF492 */
@@ -12193,7 +12184,8 @@ exit:
  * the candidate test 0x6D74C (overlay 91, far 02D8:0043). 0x89AED is near-called at
  * 131:0x899CD and 0x89AC1 (0x8972C) and at six sites inside 0x889E4; 0x89ED6 only from
  * 0x89AED. 0x89ED6 stands whole in section F507, after the target score 0x9B590 it calls,
- * and uses the F511_ symbols below with F507's. Only MoM 1.31 was derived, so each
+ * and uses the F511_ symbols below with F507's; 0x89AED uses F507's mode-word names, and
+ * 0x6D74C this file's UE_, UA_ and ST_ names. Only MoM 1.31 was derived, so each
  * annotation carries only its 131 field. battle_units[] is far [0x922A] (stride 0x6E),
  * _UNITS[] far [0x9EC2] (stride 0x20); g_XXXX is the DGROUP word at 0xXXXX, except
  * that 0xC584..0xC588 and 0xC41E/0xC420 keep sections F399's and R6.5a's names. Field names are
@@ -12210,13 +12202,9 @@ extern int16_t _combat_defender_player, _combat_attacker_player, _combat_total_u
 #define F511_TARGET_UNSET              (-1)      /* raw 0xFFFF, initial value of t/pick */
 #define F511_TARGET_UNKNOWN_63         0x63
 #define F511_MODE_UNKNOWN_1            1
-#define F511_PICK_MODE_0               0         /* r: 0x9BB03 result / retry value */
-#define F511_PICK_MODE_1               1
 #define F511_DONE_NO                   0
 #define F511_DONE_YES                  1
 #define F511_STATUS_UNKNOWN_0          0
-#define F511_C420_UNKNOWN_1            1
-#define F511_C41E_UNKNOWN_1            1
 #define F511_9EFE3_RESULT_0            0
 #define F511_9EFE3_RESULT_1            1
 #define F511_6D74C_RESULT_0            0
@@ -12242,8 +12230,6 @@ extern int16_t _combat_defender_player, _combat_attacker_player, _combat_total_u
 #define F511_ATTRIBS_2_UNKNOWN_02      0x02
 #define F511_ATTRIBS_2_UNKNOWN_04      0x04
 #define F511_ATTRIBS_2_UNKNOWN_10      0x10
-#define F511_ENCH_UNKNOWN_00008000     0x00008000UL
-#define F511_ABILITIES_UNKNOWN_0040    0x0040
 #define F511_UNIT_SLOTS                0x24      /* 36 */
 #define F511_BD92_LIMIT                0x3E8     /* 1000 */
 #define F511_SIDE_COUNT_LIMIT          9
@@ -12283,23 +12269,23 @@ int16_t ovl114_0x89AED(int16_t i, int16_t mode)
     r = Battle_Unit_Has_Ranged_Attack(i);                          /* 131:0x89B3F 131:0x89B45 */
     t = ovl114_0x89ED6(i, &a, r);                                    /* 131:0x89B52 131:0x89B58 */
 
-    if (t > F511_TARGET_UNSET && r == F511_PICK_MODE_1               /* 131:0x89B5B 131:0x89B61 */
+    if (t > F511_TARGET_UNSET && r == F507_MODE_RANGED               /* 131:0x89B5B 131:0x89B61 */
         && battle_units[i].ranged_type / F511_RANGED_TYPE_DECADE_DIV == F511_RANGED_TYPE_DECADE_2 /* 131:0x89B7F */
         && (battle_units[t].Attribs_1 & F511_ATTRIBS_1_UNKNOWN_0004)           /* 131:0x89B92 */
         && battle_units[i].melee * 3 >= battle_units[i].ranged * 2)                      /* 131:0x89BC6 */
         t = F511_TARGET_UNSET;                                       /* 131:0x89BCA */
 
-    if (r == F511_PICK_MODE_1 && t == F511_TARGET_UNSET              /* 131:0x89BCF 131:0x89BD5 */
+    if (r == F507_MODE_RANGED && t == F511_TARGET_UNSET              /* 131:0x89BCF 131:0x89BD5 */
         && (a == F511_ACTION_UNKNOWN_0 || a == F511_ACTION_UNKNOWN_14D   /* 131:0x89BDB 131:0x89BE1 */
             || a == F511_ACTION_UNKNOWN_65 || a == F511_ACTION_UNKNOWN_66)) { /* 131:0x89BE8 131:0x89BEE */
-        r = F511_PICK_MODE_0;                                        /* 131:0x89BF4 */
+        r = F507_MODE_MELEE;                                         /* 131:0x89BF4 */
         t = ovl114_0x89ED6(i, &a, r);                                /* 131:0x89C03 131:0x89C09 */
         if (a == F511_ACTION_UNKNOWN_65 || a == F511_ACTION_UNKNOWN_66) /* 131:0x89C0C 131:0x89C12 */
             a = F511_ACTION_UNKNOWN_64;                              /* 131:0x89C18 */
     }
 
     if (a == F511_ACTION_UNKNOWN_0 || a == F511_ACTION_UNKNOWN_14D) {    /* 131:0x89C1D 131:0x89C23 */
-        if (r == F511_PICK_MODE_1)                                   /* 131:0x89C2A */
+        if (r == F507_MODE_RANGED)                                   /* 131:0x89C2A */
             battle_units[i].action = F511_ACTION_UNKNOWN_65;                   /* 131:0x89C3D */
         else
             battle_units[i].action = F511_ACTION_UNKNOWN_64;                   /* 131:0x89C52 */
@@ -12319,7 +12305,7 @@ int16_t ovl114_0x89AED(int16_t i, int16_t mode)
                     t = j;                                           /* 131:0x89D96 */
             }
         }
-        if (r == F511_PICK_MODE_0) {                                 /* 131:0x89DA3 */
+        if (r == F507_MODE_MELEE) {                                  /* 131:0x89DA3 */
             for (j = 0; j < i; j++) {                                /* 131:0x89DAC 131:0x89EB5 131:0x89EB4 */
                 if (battle_units[j].status != F511_STATUS_UNKNOWN_0) continue; /* 131:0x89DBE */
                 if (battle_units[j].controller_idx != battle_units[i].controller_idx) continue; /* 131:0x89DE8 */
@@ -12349,13 +12335,13 @@ int16_t ovl91_0x6D74C(int16_t u)
     ctrl = battle_units[u].controller_idx;                                     /* 131:0x6D762 131:0x6D767 */
     ench = battle_units[u].enchantments | _UNITS[battle_units[u].unit_idx].enchantments;  /* 131:0x6D79F 131:0x6D7AB */
     res = F511_6D74C_RESULT_1;                                       /* 131:0x6D7AE */
-    if ((ench & F511_ENCH_UNKNOWN_00008000) == 0                     /* 131:0x6D7B7 */
-        && !(battle_units[u].Abilities & F511_ABILITIES_UNKNOWN_0040))         /* 131:0x6D7D0 */
+    if ((ench & UE_INVISIBILITY) == 0                                /* 131:0x6D7B7 */
+        && !(battle_units[u].Abilities & UA_INVISIBILITY))                     /* 131:0x6D7D0 */
         return res;                                                  /* 131:0x6D851 */
     res = F511_6D74C_RESULT_0;                                       /* 131:0x6D7D8 */
-    if (ctrl == _combat_defender_player && _attacker_sees_illusions == F511_C420_UNKNOWN_1) /* 131:0x6D7DD 131:0x6D7E3 */
+    if (ctrl == _combat_defender_player && _attacker_sees_illusions == ST_TRUE) /* 131:0x6D7DD 131:0x6D7E3 */
         res = F511_6D74C_RESULT_1;                                   /* 131:0x6D7EA */
-    if (ctrl == _combat_attacker_player && _defender_sees_illusions == F511_C41E_UNKNOWN_1) /* 131:0x6D7F0 131:0x6D7F6 */
+    if (ctrl == _combat_attacker_player && _defender_sees_illusions == ST_TRUE) /* 131:0x6D7F0 131:0x6D7F6 */
         res = F511_6D74C_RESULT_1;                                   /* 131:0x6D7FD */
     if (res == F511_6D74C_RESULT_0) {                                /* 131:0x6D800 */
         for (k = 0; k < _combat_total_unit_count; k++) {             /* 131:0x6D804 131:0x6D84B 131:0x6D84A */
@@ -12417,9 +12403,7 @@ int16_t ovl91_0x6D74C(int16_t u)
 extern int16_t g_C972;                 /* compared with -1, 0x89EF0 */
 extern int16_t g_C8AE;                 /* compared with 1, 0x8A3ED; 0x8972C stores 0 at 0x89957
                                           and 1 at 0x89A2C */
-extern int16_t g_C8B4;                 /* bits set by 0x8972C from the battlefield: */
-#define F507_C8B4_WALLED                0x0001   /* 0x897C3..0x897C9: walled == 1 */
-#define F507_C8B4_WALL_OF_FIRE          0x0002   /* 0x897ED..0x897F3: wall_of_fire == 1 */
+extern int16_t g_C8B4;                 /* bits G_C8B4_* (top of file) */
 #define F507_C972_NONE                  (-1)
 #define F507_C8AE_UNKNOWN_1             1
 
@@ -12523,7 +12507,7 @@ int16_t __far Target_Unit_Value(int16_t attacker_idx, /* [bp+6] -> si, 0x9B598 *
     if ((int8_t)BU[attacker_idx].target_battle_unit_idx == defender_idx) /* 131:0x9B89A..0x9B8AE */
         score += 10;                                                    /* 131:0x9B8B0 */
 
-    if ((g_C8B4 & F507_C8B4_WALLED)                                     /* 131:0x9B8B4..0x9B8BC */
+    if ((g_C8B4 & G_C8B4_WALLED)                                        /* 131:0x9B8B4..0x9B8BC */
      && mode == F507_MODE_MELEE                                         /* 131:0x9B8BF..0x9B8C5 */
      && (int8_t)BU[attacker_idx].controller_idx == _combat_attacker_player /* 131:0x9B8C8..0x9B8E0, je 0x9B8DE */
      && !(BU[attacker_idx].Move_Flags & MV_FLYING)                      /* 131:0x9B8E3..0x9B8F7, je 0x9B8F5 */
@@ -12544,7 +12528,7 @@ int16_t __far Target_Unit_Value(int16_t attacker_idx, /* [bp+6] -> si, 0x9B598 *
             score = F507_SCORE_UNKNOWN_M20;                             /* 131:0x9B9F0 */
     }
 
-    if ((g_C8B4 & F507_C8B4_WALL_OF_FIRE)                               /* 131:0x9B9F5..0x9B9FD */
+    if ((g_C8B4 & G_C8B4_WALL_OF_FIRE)                                  /* 131:0x9B9F5..0x9B9FD */
      && mode == F507_MODE_MELEE                                         /* 131:0x9BA00..0x9BA06 */
      && (int8_t)BU[attacker_idx].controller_idx == _combat_attacker_player /* 131:0x9BA09..0x9BA1F */
      && !(BU[attacker_idx].Move_Flags & MV_FLYING)                      /* 131:0x9BA21..0x9BA33 */
@@ -12722,7 +12706,7 @@ int16_t __far ovl114_0x89ED6(int16_t i,               /* [bp+6] -> di, 0x89EDE *
          && Battle_Unit_In_City_Wall_Box(i) == F511_9EFE3_RESULT_1) {   /* 131:0x8A4C9..0x8A4D3, lcall 0x8A4CA */
             if ((BU[i].cgx == F507_CGX_UNKNOWN_8                        /* 131:0x8A4D5..0x8A4E7 */
                  && BU[i].cgy == F507_CGY_UNKNOWN_12                    /* 131:0x8A4E9..0x8A4FB */
-                 && (g_C8B4 & F507_C8B4_WALLED))                        /* 131:0x8A4FD..0x8A503 */
+                 && (g_C8B4 & G_C8B4_WALLED))                           /* 131:0x8A4FD..0x8A503 */
              || Battle_Unit_In_City_Wall_Box(k) == F511_9EFE3_RESULT_0) /* 131:0x8A505..0x8A50E, lcall 0x8A506 */
                 continue;                                               /* 131:0x8A510 */
         }

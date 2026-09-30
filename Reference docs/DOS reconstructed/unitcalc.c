@@ -225,8 +225,8 @@
 #define CE_HIGH_PRAYER_DEFENDER         0x0F
 #define CE_MASS_INVISIBILITY_ATTACKER   0x16
 #define CE_MASS_INVISIBILITY_DEFENDER   0x17
-#define CE_ENTANGLE_SIDE_C584           0x18
-#define CE_ENTANGLE_SIDE_C586           0x19
+#define CE_ENTANGLE_ATTACKER            0x18
+#define CE_ENTANGLE_DEFENDER            0x19
 #define CE_PRAYER_ON                    1
 #define CE_SUPREME_LIGHT_ATTACKER       CE_TRUE_LIGHT_ATTACKER /* CoM 1 slot reuse */
 #define CE_SUPREME_LIGHT_DEFENDER       CE_TRUE_LIGHT_DEFENDER /* CoM 1 slot reuse */
@@ -2339,14 +2339,14 @@ int16_t __far Battle_Unit_Moves2(int16_t bu_idx)
 
     {
         int entangled = 0;
-        if (combat_enchantments[CE_ENTANGLE_SIDE_C584] != 0) {
+        if (combat_enchantments[CE_ENTANGLE_ATTACKER] != 0) {
                                                 /* com1:0x9F247/0x9F250 */
             bu = BU_From_DI_0x9F2D4(bu_idx);    /* call com1:0x9F252 */
             if ((int8_t)bu->controller_idx == _combat_defender_player)
                                                 /* com1:0x9F25A/0x9F25E */
                 entangled = 1;
         }
-        if (!entangled && combat_enchantments[CE_ENTANGLE_SIDE_C586] != 0) {
+        if (!entangled && combat_enchantments[CE_ENTANGLE_DEFENDER] != 0) {
                                                 /* com1:0x9F260/0x9F269 */
             bu = BU_From_DI_0x9F2D4(bu_idx);    /* call com1:0x9F26B */
             if ((int8_t)bu->controller_idx == _combat_attacker_player)
