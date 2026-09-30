@@ -215,7 +215,8 @@ const DOS_SUPPORT_TABLES = Object.freeze({
     unsupportedControls: Object.freeze({
       // The gazes are the shared slot's types; type 104's Doom Gaze strength is the slot's.
       doomGaze: "a Doom Gaze value (the shared slot's gaze_multiple states Doom Gaze)",
-      // `combat_special_attacks.js`, `destructionInVersion`: the readers model no DOS arm.
+      // `BU_ProcessAttack` (`dos_attack.js`) lists the Destruction rider, and `dosTouchParams`
+      // (`combat_phases.js`) halts on it: its DOS damage is not modelled.
       destruction: 'the DOS Destruction path is not modelled (TASKS M3)',
       charmed: 'a hero template ability (hero rows, TASKS F41)',
       // `combat.c`:105-106: attack_attributes 0x2000 carries two names.
