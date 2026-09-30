@@ -2854,6 +2854,13 @@ int16_t __far BU_CauseFear(int16_t fear_source_idx, int16_t target_idx)
 
 /* R6.2e defense-special and Wall of Fire helpers. */
 
+/* Returns the defence value the attack resolves against. The result is not
+ * `defense` plus bonuses in every case: DEF_SPECIAL_FULL replaces it outright.
+ *
+ * Frame: sub sp,6 -> [bp-2]/[bp-4] the combined enchantment long, [bp-6] the
+ * override selector. Arguments are pushed by R6.2c at 0x99ED7..0x99EE4 in the
+ * order si, [bp-0xe], [bp-0x18], [bp-0x14], [bp-0x10], so [bp+6] is the
+ * defender index and [bp+0xe] the attack's magic realm. */
 int16_t __far Battle_Unit_Defense_Special(int16_t defender_battle_unit_idx,
                                           int16_t attack_ranged_type,
                                           int16_t attack_immunities,
@@ -2861,34 +2868,51 @@ int16_t __far Battle_Unit_Defense_Special(int16_t defender_battle_unit_idx,
                                           int16_t attack_magic_realm)
 {
     struct s_BATTLE_UNIT __far *bu = &_battle_units[defender_battle_unit_idx];
-                                      /* 131:0x9A58F  160:=  com1:= */
+                                      /* di = [bp+6]; 131:0x9A58F  160:=  com1:= */
     int16_t defense_special = DEF_SPECIAL_NONE;
                                       /* write [bp-6]; 131:0x9A592  160:=  com1:= */
+    /* Permanent unit enchantments, the battle unit's live enchantments and its
+     * item enchantments, ORed into one 32-bit mask. R6.2e's reading note 2
+     * governs which half each OR lands in. */
     uint32_t enchantments =
           _UNITS[bu->unit_idx].enchantments
-                                      /* 131:0x9A597..0x9A5B9  160:=  com1:= */
-        | bu->enchantments            /* half swap 131:0x9A5BA..0x9A5D2  160:=  com1:= */
-        | bu->item_enchantments;      /* half swap 131:0x9A5D3..0x9A5EB  160:=  com1:=;
-                                         stores [bp-2]/[bp-4] at 0x9A5EC/0x9A5EF */
+                                      /* stride 0x20 via [0x9EC2]; +0x18 lo, +0x1A hi;
+                                         131:0x9A597..0x9A5B9  160:=  com1:= */
+        | bu->enchantments            /* +0x3A lo, +0x3C hi; half swap
+                                         131:0x9A5BA..0x9A5D2  160:=  com1:= */
+        | bu->item_enchantments;      /* +0x2C lo, +0x2E hi; half swap
+                                         131:0x9A5D3..0x9A5EB  160:=  com1:=;
+                                         stores [bp-2]/[bp-4] 131:0x9A5EC..0x9A5F1  160:=  com1:= */
     int16_t defense = (int8_t)bu->defense;
-                                      /* 131:0x9A5F2..0x9A605  160:=  com1:= */
+                                      /* into si; 131:0x9A5F2..0x9A605  160:=  com1:= */
 
 #if BUILD == COM1
-    /* Pointer reloads at 0x9A606, 0x9A634, 0x9A652 and 0x9A670 are replaced by
-     * NOPs; ES:BX still addresses this battle unit. */
+    /* com1:0x9A606..0x9A612 are thirteen NOPs. CoM 1 deletes the pointer reload
+     * (`mov ax,di / mov dx,0x6E / imul dx / les bx,[0x922A] / add bx,ax`) here
+     * and at 0x9A634, 0x9A652 and 0x9A670, keeping the ES:BX left by 0x9A5F9.
+     * ES:BX is not written between those points, so every later field read is
+     * still &_battle_units[di]. */
 #endif
 
+    /* Illusionary attack. The caller sets USA_IMMUNITY_ILLUSION in
+     * attack_immunities when the attack carries ATT_ILLUSIONARY; the defender's
+     * own Illusions Immunity clears it again, and anything still set here zeroes
+     * the defence. */
     if (attack_immunities & bu->Attribs_1 & USA_IMMUNITY_ILLUSION) {
                                       /* JE ->0x9A628; 131:0x9A613..0x9A61D  160:=  com1:= */
         attack_immunities ^= USA_IMMUNITY_ILLUSION;
-                                      /* write [bp+0x0A]; 131:0x9A61F..0x9A625  160:=  com1:= */
+                                      /* clears: only reached with the bit set;
+                                         write [bp+0x0A]; 131:0x9A61F..0x9A627  160:=  com1:= */
     }
     if (attack_immunities & USA_IMMUNITY_ILLUSION)
                                       /* JE ->0x9A634; 131:0x9A628..0x9A62D  160:=  com1:= */
-        return 0;                     /* 131:0x9A62F..0x9A633  160:=  com1:= */
+        return 0;                     /* JMP ->0x9A798 (epilogue);
+                                         131:0x9A62F..0x9A633  160:=  com1:= */
 
+    /* Large Shield: non-melee attacks only. */
     if ((bu->Abilities & UA_LARGE_SHIELD) > 0
-                                      /* JLE ->0x9A652; 131:0x9A634..0x9A647  160:=  com1:= */
+                                      /* TEST then JLE, which is JE here; ->0x9A652;
+                                         131:0x9A634..0x9A647  160:=  com1:0x9A641 */
         && attack_ranged_type != RAT_MELEE_CHANNEL) {
                                       /* JE ->0x9A652; 131:0x9A649..0x9A64D  160:=  com1:= */
 #if BUILD == COM1
@@ -2899,6 +2923,9 @@ int16_t __far Battle_Unit_Defense_Special(int16_t defender_battle_unit_idx,
     }
 
 #if BUILD == MOM131
+    /* 1.31 tests the whole attack-immunity mask first and Weapon Immunity second,
+     * so when both hold the later DEF_SPECIAL_WEAPON_IMMUNITY wins. The test is
+     * word-wide, so USA_IMMUNITY_WEAPON in the mask also satisfies it. */
     if ((bu->Attribs_1 & attack_immunities) != 0
                                       /* JE ->0x9A673; 131:0x9A652..0x9A666 */
         && attack_ranged_type != RAT_MELEE_CHANNEL) {
@@ -2910,29 +2937,33 @@ int16_t __far Battle_Unit_Defense_Special(int16_t defender_battle_unit_idx,
         defense_special = DEF_SPECIAL_WEAPON_IMMUNITY; /* write 131:0x9A68C */
     }
 #else
+    /* CP 1.60 and CoM 1 swap the two blocks, Weapon Immunity first and the
+     * general mask second, and narrow the general test to a byte, which puts
+     * USA_IMMUNITY_WEAPON (0x0100) out of its reach. */
     if (attack_immunities & bu->Attribs_1 & USA_IMMUNITY_WEAPON) {
-                                      /* JE ->0x9A670; 160:0x9A65F..0x9A669  com1:= */
+                                      /* JE ->0x9A670; 160:0x9A65F..0x9A669  com1:0x9A65F..0x9A669 */
         defense_special = DEF_SPECIAL_WEAPON_IMMUNITY;
-                                      /* write 160:0x9A66B  com1:= */
+                                      /* write 160:0x9A66B  com1:0x9A66B */
     }
     if (((uint8_t)bu->Attribs_1 & (uint8_t)attack_immunities) != 0
                                       /* byte TEST; JE ->0x9A691;
-                                         160:0x9A67D..0x9A684  com1:= */
+                                         160:0x9A67D..0x9A684  com1:0x9A67D..0x9A684 */
         && attack_ranged_type != RAT_MELEE_CHANNEL) {
-                                      /* JE ->0x9A691; 160:0x9A686..0x9A68A  com1:= */
-        defense_special = DEF_SPECIAL_FULL; /* write 160:0x9A68C  com1:= */
+                                      /* JE ->0x9A691; 160:0x9A686..0x9A68A  com1:0x9A686..0x9A68A */
+        defense_special = DEF_SPECIAL_FULL; /* write 160:0x9A68C  com1:0x9A68C */
     }
 #endif
 
+    /* Magic Immunity, as a defence override rather than as an immunity bit. */
     if ((bu->Attribs_1 & USA_IMMUNITY_MAGIC)
-                                      /* JE ->0x9A6B7; 131:0x9A691..0x9A6A4
-                                         160:=  com1:0x9A691..0x9A697 */
+                                      /* JE ->0x9A6B7; 131:0x9A691..0x9A6A4  160:=
+                                         com1:0x9A691..0x9A697 */
         && attack_magic_realm > sbr_NONE
-                                      /* JLE ->0x9A6B7; 131:0x9A6A6..0x9A6AA
-                                         160:=  com1:0x9A699..0x9A69D */
+                                      /* JLE ->0x9A6B7; 131:0x9A6A6..0x9A6AA  160:=
+                                         com1:0x9A699..0x9A69D */
         && attack_ranged_type != RAT_MELEE_CHANNEL
-                                      /* JE ->0x9A6B7; 131:0x9A6AC..0x9A6B0
-                                         160:=  com1:0x9A69F..0x9A6A3 */
+                                      /* JE ->0x9A6B7; 131:0x9A6AC..0x9A6B0  160:=
+                                         com1:0x9A69F..0x9A6A3 */
 #if BUILD == COM1
         && attack_ranged_type != RAT_LIGHTNING_BREATH
                                       /* JE ->0x9A6B7; com1:0x9A6A5..0x9A6A9 */
@@ -2940,26 +2971,37 @@ int16_t __far Battle_Unit_Defense_Special(int16_t defender_battle_unit_idx,
                                       /* JE ->0x9A6B7; com1:0x9A6AB..0x9A6AF */
 #endif
         )
-        defense_special = DEF_SPECIAL_FULL; /* write 131:0x9A6B2  160:=  com1:= */
+        defense_special = DEF_SPECIAL_FULL; /* write 131:0x9A6B2  160:=  com1:=
+                                               (com1 pads 0x9A6B1 with one NOP) */
 
+    /* Bless. The realm gate is byte-identical in all three builds. */
     if (attack_magic_realm == sbr_Chaos || attack_magic_realm == sbr_Death) {
-                                      /* JE ->0x9A6C3 / JNE ->0x9A72D;
+                                      /* JE ->0x9A6C3 / JNE ->0x9A72D (elemental gate);
                                          131:0x9A6B7..0x9A6C1  160:=  com1:= */
         if (enchantments & UE_BLESS) {
-                                      /* JE ->0x9A6D6 or 0x9A6DC;
+                                      /* JE ->0x9A6D6 (131/160) or ->0x9A6DC (com1);
                                          131:0x9A6C3..0x9A6D1  160:=  com1:= */
 #if BUILD == COM1
             if (attack_ranged_type > RAT_MAGIC_LAST_EXCL - 1)
-                                      /* JLE ->0x9A6DC; com1:0x9A6D3..0x9A6D7 */
+                                      /* raw 0x27, `> 39`; JLE ->0x9A6DC;
+                                         com1:0x9A6D3..0x9A6D7 */
                 defense += COM1_BLESS_DEFENSE; /* com1:0x9A6D9 */
 #else
             defense += MOM_BLESS_DEFENSE;      /* 131:0x9A6D3  160:= */
 #endif
         }
 
+        /* Righteousness is inside the Chaos/Death gate: 0x9A6C1's JNE skips
+         * 0x9A6C3..0x9A72C, which is Bless and the whole Righteousness block, and
+         * lands on the elemental gate at 0x9A72D. */
 #if BUILD == MOM131
+        /* Read twice, from the permanent unit record and from the battle unit's
+         * live enchantments; both test the high-word bit 0x4000, i.e. the long
+         * constant 0x40000000. */
         if ((_UNITS[bu->unit_idx].enchantments & UE_RIGHTEOUSNESS)
-                                      /* JNE ->0x9A722; 131:0x9A6D6..0x9A701 */
+                                      /* pointer reload 0x9A6D6..0x9A6F0;
+                                         JNE ->0x9A722 (shared assignment);
+                                         131:0x9A6D6..0x9A701 */
             || (bu->enchantments & UE_RIGHTEOUSNESS)) {
                                       /* JE ->0x9A72D; 131:0x9A703..0x9A720 */
             if (attack_ranged_type != RAT_MELEE_CHANNEL) {
@@ -2968,6 +3010,8 @@ int16_t __far Battle_Unit_Defense_Special(int16_t defender_battle_unit_idx,
             }
         }
 #elif BUILD == CP160
+        /* CP 1.60 replaces the two record reloads with one test of the combined
+         * mask's high word, and reuses 1.31's tail at 0x9A722 by an explicit jump. */
         if (enchantments & UE_RIGHTEOUSNESS) {
                                       /* JE ->0x9A72D / JMP ->0x9A722;
                                          160:0x9A6D6..0x9A6DE */
@@ -2976,12 +3020,23 @@ int16_t __far Battle_Unit_Defense_Special(int16_t defender_battle_unit_idx,
                 defense_special = DEF_SPECIAL_FULL; /* write 160:0x9A728 */
             }
         }
-        /* 160:0x9A6E0..0x9A721 is an unreachable orphan of the 1.31 block. */
+        /* 160:0x9A6E0..0x9A721 is an unreachable orphan of the 1.31 block: 0x9A6E0
+         * is one NOP and 0x9A6E1..0x9A6E2 the tail of 1.31's `add bx,ax`. An image
+         * scan for E8/E9/EB/Jcc edges into every address in that range returns
+         * nothing. Only 0x9A722 keeps predecessors: 0x9A6DE, and the dead 0x9A701
+         * inside the orphan. The orphan's two dead branches are the 1.31 block's:
+         * 160:0x9A701 (JNE ->0x9A722) and 160:0x9A720 (JE ->0x9A72D). */
 #else
-        /* com1:0x9A6DC..0x9A732 is an 87-byte NOP field: Righteousness removed. */
+        /* com1:0x9A6DC..0x9A732 is an 87-byte NOP field: Righteousness removed.
+         * 0x9A6C1's JNE ->0x9A72D and 0x9A6D1/0x9A6D7's ->0x9A6DC all land in it
+         * and fall through to 0x9A733. */
 #endif
-    }
+    }                                 /* closes the gate opened at 131:0x9A6B7  160:=  com1:= */
 
+    /* Elemental Armor and Resist Elements. The builds differ in structure: MoM
+     * and CP make the two bonuses exclusive, CoM 1 makes them independent. The
+     * difference is the two bytes at 0x9A753, `EB 14` past the Resist Elements
+     * test in MoM/CP and `90 90` in CoM 1. */
 #if BUILD == COM1
     if (attack_ranged_type != RAT_THROWN
                                       /* JE ->0x9A769; com1:0x9A733..0x9A737 */
@@ -2990,7 +3045,8 @@ int16_t __far Battle_Unit_Defense_Special(int16_t defender_battle_unit_idx,
         if (enchantments & UE_ELEMENTAL_ARMOR) {
                                       /* JE ->0x9A755; com1:0x9A73F..0x9A74E */
             defense += COM1_ELEMENTAL_ARMOR_DEFENSE; /* com1:0x9A750 */
-        }
+        }                             /* com1:0x9A753..0x9A754 are two NOPs, so the
+                                         taken arm falls into the test below */
         if (enchantments & UE_RESIST_ELEMENTS) {
                                       /* JE ->0x9A769; com1:0x9A755..0x9A764 */
             defense += COM1_RESIST_ELEMENTS_DEFENSE; /* com1:0x9A766 */
@@ -3006,24 +3062,27 @@ int16_t __far Battle_Unit_Defense_Special(int16_t defender_battle_unit_idx,
                                       /* JE ->0x9A755; 131:0x9A73F..0x9A74E  160:= */
             defense += MOM_ELEMENTAL_ARMOR_DEFENSE; /* 131:0x9A750  160:= */
         } else if (enchantments & UE_RESIST_ELEMENTS) {
-                                      /* JMP ->0x9A769 at 0x9A753; JE ->0x9A769
-                                         at 131:0x9A764  160:= */
+                                      /* JMP ->0x9A769 at 131:0x9A753  160:=;
+                                         JE ->0x9A769; 131:0x9A755..0x9A764  160:= */
             defense += MOM_RESIST_ELEMENTS_DEFENSE; /* 131:0x9A766  160:= */
         }
     }
 #endif
 
+    /* Armor Piercing halves what has accumulated so far. */
     if (attack_flags & ATT_ARMOR_PIERCING) {
                                       /* JE ->0x9A779; 131:0x9A769..0x9A76E  160:=  com1:= */
-        defense = defense / 2;        /* signed truncation toward zero;
-                                         131:0x9A770..0x9A778  160:=  com1:= */
+        defense = defense / 2;        /* cwd / sub ax,dx / sar ax,1: signed, truncating
+                                         toward zero; 131:0x9A770..0x9A778  160:=  com1:= */
     }
 
     if (defense_special == DEF_SPECIAL_WEAPON_IMMUNITY) {
                                       /* JNE ->0x9A787; 131:0x9A779..0x9A77D  160:=  com1:= */
 #if BUILD == COM1
         defense += COM1_WEAPON_IMMUNITY_BONUS;
-                                      /* JMP ->0x9A787; com1:0x9A77F..0x9A783 */
+                                      /* JMP ->0x9A787; com1:0x9A77F..0x9A783.
+                                         com1:0x9A784's `BE 0A 00` survives as three
+                                         dead bytes: no branch targets it */
 #else
         if (defense < MOM_WEAPON_IMMUNITY_FLOOR)
                                       /* JGE ->0x9A787; 131:0x9A77F..0x9A782  160:= */
@@ -3038,32 +3097,42 @@ int16_t __far Battle_Unit_Defense_Special(int16_t defender_battle_unit_idx,
 #else
         return MOM_DEFENSE_SPECIAL_VALUE;  /* 131:0x9A78D  160:= */
 #endif
+                                      /* both arms leave via JMP ->0x9A631, which is
+                                         1.31's JMP ->0x9A798: Borland merged the two
+                                         returns onto the zero-return's jump;
+                                         131:0x9A790  160:=  com1:= */
     }
-    return defense;                  /* 131:0x9A793..0x9A79D  160:=  com1:= */
-}
+    return defense;                  /* then JMP ->0x9A631 ->0x9A798;
+                                         131:0x9A793..0x9A797  160:=  com1:= */
+}                                    /* epilogue 131:0x9A798..0x9A79D  160:=  com1:= */
 
 #if BUILD == COM1
-/* Out-of-line near helper at com1:0x9EDD2..0x9EE20. Its sole caller is
- * 0x9E96F: E8 60 04; Check_Wall_Of_Fire_Attack jumps over this island. */
+/* Out-of-line near helper at com1:0x9EDD2..0x9EE20, not part of
+ * Check_Wall_Of_Fire_Attack's control flow: that routine jumps over it. Its sole
+ * caller is the near call 0x9E96F: E8 60 04; a whole-image scan for E8/E9/EB/Jcc
+ * targets finds no other edge into it. It returns with a near RET, so it is not
+ * a routine of this segment's far-call kind. 0x9EE21..0x9EE28 are eight NOPs. */
 static void __near com1_apply_guardian_node_heavenly_light(void)
 {
     int16_t node_idx = 0;            /* com1:0x9EDD2 */
     while (node_idx < NUM_NODES) {
-                                      /* JL ->0x9EDD4; com1:0x9EE1A..0x9EE1E */
+                                      /* JL ->0x9EDD4; com1:0x9EE1A..0x9EE1F */
         struct s_NODE __far *node = &_NODES[node_idx];
-                                      /* stride 0x30; com1:0x9EDD4..0x9EDE0 */
+                                      /* stride 0x30 via [0x9CCC]; com1:0x9EDD4..0x9EDE0 */
         if ((node->flags & NF_GUARDIAN)
                                       /* JE ->0x9EE1A; com1:0x9EDE1..0x9EDE6 */
             && node->owner_idx == (int8_t)_combat_defender_player
-                                      /* JNE ->0x9EE1A; com1:0x9EDE8..0x9EDF0 */
+                                      /* [0xC584]; JNE ->0x9EE1A; com1:0x9EDE8..0x9EDF0 */
             && node->wx == OVL_Action_XPos
-                                      /* JNE ->0x9EE1A; com1:0x9EDF2..0x9EDF9 */
+                                      /* [0xC480]; JNE ->0x9EE1A; com1:0x9EDF2..0x9EDF9 */
             && node->wy == OVL_Action_YPos
-                                      /* JNE ->0x9EE1A; com1:0x9EDFB..0x9EE03 */
+                                      /* [0xC47E]; JNE ->0x9EE1A; com1:0x9EDFB..0x9EE03 */
             && node->wp == OVL_Action_Plane) {
-                                      /* JNE ->0x9EE1A; com1:0x9EE05..0x9EE0D */
+                                      /* [0xC47C]; JNE ->0x9EE1A; com1:0x9EE05..0x9EE0D */
             battlefield->city_enchantments[CITY_ENCHANT_HEAVENLY_LIGHT] =
-                node->owner_idx + 1; /* sole non-frame write, raw +0x1593;
+                node->owner_idx + 1; /* sole non-frame write, raw +0x1593; CL still
+                                         holds node->owner_idx, which the 0x9EDEC
+                                         compare proved equal to [0xC584];
                                          com1:0x9EE0F..0x9EE19 */
         }
         ++node_idx;                  /* com1:0x9EE1A */
@@ -3072,12 +3141,16 @@ static void __near com1_apply_guardian_node_heavenly_light(void)
 }
 #endif
 
+/* Byte-identical in all three builds. The four tests are ordered cgx>=5,
+ * cgy>=10, cgx<=8, cgy<=13, not as two ranges per axis; Check_Wall_Of_Fire_Attack's
+ * destination test at 0x9EE10/0x9EE3A uses the axis-paired order. */
 int16_t __far Battle_Unit_In_City_Wall_Box(int16_t battle_unit_idx)
 {
     struct s_BATTLE_UNIT __far *bu = &_battle_units[battle_unit_idx];
-                                      /* 131:0x9EFE6..0x9EFF5  160:=  com1:= */
+                                      /* cx = [bp+6]; 131:0x9EFE6..0x9EFF5  160:=  com1:= */
     if (bu->cgx < CITY_WALL_BOX_CGX_FIRST)
-                                      /* JL ->0x9F040; 131:0x9EFF6..0x9EFFB  160:=  com1:= */
+                                      /* JL ->0x9F040 (return zero);
+                                         131:0x9EFF6..0x9EFFB  160:=  com1:= */
         return 0;
     if (bu->cgy < CITY_WALL_BOX_CGY_FIRST)
                                       /* JL ->0x9F040; 131:0x9EFFD..0x9F00F  160:=  com1:= */
@@ -3088,29 +3161,40 @@ int16_t __far Battle_Unit_In_City_Wall_Box(int16_t battle_unit_idx)
     if (bu->cgy > CITY_WALL_BOX_CGY_LAST)
                                       /* JG ->0x9F040; 131:0x9F025..0x9F037  160:=  com1:= */
         return 0;
-    return 1;                         /* jump remnants 0x9F03E/0x9F042;
-                                         131:0x9F039..0x9F045  160:=  com1:= */
-}
+    return 1;                         /* then JMP ->0x9F044;
+                                         131:0x9F039..0x9F03D  160:=  com1:= */
+                                      /* 0x9F03E: JMP ->0x9F044 is a jump-chain remnant
+                                         with no predecessor; the zero arm is XOR AX,AX
+                                         at 0x9F040 then JMP ->0x9F03C;
+                                         131:0x9F03E..0x9F043  160:=  com1:= */
+}                                     /* epilogue 131:0x9F044..0x9F045  160:=  com1:= */
 
+/* Called when a unit is about to move; applies the defender's Wall of Fire to a
+ * unit whose destination is inside the walled footprint while its current square
+ * is not. */
 void __far Check_Wall_Of_Fire_Attack(int16_t battle_unit_idx)
 {
-    int16_t damage_types[NUM_DAMAGE_TYPES]; /* deliberately uninitialized; [bp-6] */
+    int16_t damage_types[NUM_DAMAGE_TYPES]; /* deliberately uninitialized;
+                                               [bp-6], sub sp,6 at 0x9EDAD */
     struct s_BATTLE_UNIT __far *bu;
+                                      /* si = [bp+6]; 131:0x9EDB1  160:=  com1:= */
 
     if (battlefield->wall_of_fire <= 0)
-                                      /* JG ->0x9EDC3; 131:0x9EDB1..0x9EDBE  160:=  com1:= */
-        return;                       /* JMP ->0x9EE80; 131:0x9EDC0  160:=  com1:= */
+                                      /* JG ->0x9EDC3; 131:0x9EDB4..0x9EDBE  160:=  com1:= */
+        return;                       /* JMP ->0x9EE80 (epilogue); 131:0x9EDC0  160:=  com1:= */
     bu = &_battle_units[battle_unit_idx];
                                       /* 131:0x9EDC3..0x9EDCF  160:=  com1:= */
 
 #if BUILD == COM1
-    /* com1:0x9EDD0 jumps over the helper and 0x9EE21..0x9EE28 NOP padding. */
+    /* com1:0x9EDD0 jumps to 0x9EE29, over the out-of-line helper
+     * com1_apply_guardian_node_heavenly_light and the 0x9EE21..0x9EE28 NOP padding. */
     if ((int8_t)bu->controller_idx == (int8_t)_combat_defender_player)
-                                      /* JE ->0x9EDC0; com1:0x9EE29..0x9EE31 */
+                                      /* JE ->0x9EDC0, which is the JMP ->0x9EE80 above;
+                                         com1:0x9EE29..0x9EE31 */
         return;
     if (bu->Move_Flags & (MV_FLYING | MV_TELEPORT | MV_MERGING))
-                                      /* byte TEST raw 0x98; JNE ->0x9EE80;
-                                         com1:0x9EE33..0x9EE38 */
+                                      /* byte TEST raw 0x98 (R6.2e reading note 6);
+                                         JNE ->0x9EE80; com1:0x9EE33..0x9EE38 */
         return;
 #else
     if (bu->Move_Flags & MV_FLYING)
@@ -3123,46 +3207,54 @@ void __far Check_Wall_Of_Fire_Attack(int16_t battle_unit_idx)
                                       /* JNE ->0x9EE80; 131:0x9EDF1..0x9EE03  160:= */
         return;
     if (Battle_Unit_In_City_Wall_Box(battle_unit_idx) != 0)
-                                      /* CALL ->0x9EFE3 at 0x9EE08; JNE ->0x9EE80
-                                         at 131:0x9EE0E  160:= */
+                                      /* PUSH SI / NOP / PUSH CS / CALL ->0x9EFE3 /
+                                         OR AX,AX / JNE ->0x9EE80;
+                                         131:0x9EE05..0x9EE0E, call at 0x9EE08  160:= */
         return;
 #endif
 
     if (bu->target_cgx < CITY_WALL_BOX_CGX_FIRST)
-                                      /* JL ->0x9EE80; 131:0x9EE10..0x9EE22
-                                         160:=  com1:0x9EE3A..0x9EE3F */
+                                      /* JL ->0x9EE80; 131:0x9EE10..0x9EE22  160:=
+                                         com1:0x9EE3A..0x9EE3F */
         return;
     if (bu->target_cgx > CITY_WALL_BOX_CGX_LAST)
-                                      /* JG ->0x9EE80; 131:0x9EE24..0x9EE36
-                                         160:=  com1:0x9EE41..0x9EE46 */
+                                      /* JG ->0x9EE80; 131:0x9EE24..0x9EE36  160:=
+                                         com1:0x9EE41..0x9EE46 */
         return;
     if (bu->target_cgy < CITY_WALL_BOX_CGY_FIRST)
-                                      /* JL ->0x9EE80; 131:0x9EE38..0x9EE4A
-                                         160:=  com1:0x9EE48..0x9EE4D */
+                                      /* JL ->0x9EE80; 131:0x9EE38..0x9EE4A  160:=
+                                         com1:0x9EE48..0x9EE4D */
         return;
     if (bu->target_cgy > CITY_WALL_BOX_CGY_LAST)
-                                      /* JG ->0x9EE80; 131:0x9EE4C..0x9EE5E
-                                         160:=  com1:0x9EE4F..0x9EE54 */
+                                      /* JG ->0x9EE80; 131:0x9EE4C..0x9EE5E  160:=
+                                         com1:0x9EE4F..0x9EE54 */
         return;
 
 #if BUILD == COM1
+    /* CoM 1 moves the "already inside the box" test after the destination box
+     * test instead of before it. */
     if (Battle_Unit_In_City_Wall_Box(battle_unit_idx) != 0)
-                                      /* CALL ->0x9EFE3 at 0x9EE58; JNE ->0x9EE80
-                                         at com1:0x9EE5E */
+                                      /* PUSH SI / PUSH CS / CALL ->0x9EFE3 / OR AX,AX /
+                                         JNE ->0x9EE80; com1:0x9EE56..0x9EE5E, call at 0x9EE58 */
         return;
 #endif
 
     overlay_0388_0039(SPELL_FIREBALL, battle_unit_idx, damage_types,
 #if BUILD == COM1
                       COM1_WALL_OF_FIRE_STRENGTH);
-                                      /* push 10 com1:0x9EE60; CALL 0388:0039 at 0x9EE6C */
+                                      /* push 10, then one NOP at 0x9EE62; com1:0x9EE60 */
 #else
                       MOM_WALL_OF_FIRE_STRENGTH);
-                                      /* push 0 131:0x9EE60; CALL 0388:0039 at 0x9EE6C  160:= */
+                                      /* push 0; 131:0x9EE60  160:= */
 #endif
+                                      /* LEA AX,[bp-6] / PUSH AX / PUSH SI / MOV AX,0x60 /
+                                         PUSH AX / CALL 0388:0039 / ADD SP,8;
+                                         131:0x9EE63..0x9EE73, call at 0x9EE6C  160:=  com1:= */
     overlay_0388_003E(battle_unit_idx, damage_types);
-                                      /* CALL 0388:003E; 131:0x9EE79  160:=  com1:= */
-}
+                                      /* LEA AX,[bp-6] / PUSH AX / PUSH SI / CALL 0388:003E /
+                                         POP CX / POP CX;
+                                         131:0x9EE74..0x9EE7F, call at 0x9EE79  160:=  com1:= */
+}                                     /* epilogue 131:0x9EE80..0x9EE84  160:=  com1:= */
 
 /* R6.2f spell damage and application closure. */
 
@@ -3172,49 +3264,60 @@ void __far Apply_Battle_Unit_Damage_From_Spell(int16_t spell_idx,
                                                 int16_t attack_strength_override)
 {
     struct s_BATTLE_UNIT __far *bu = &_battle_units[battle_unit_idx];
+                                      /* signed IMUL; 131:0x87048..0x87053  160:=  com1:= */
     struct s_SPELL_DATA __far *spell = &_SPELL_DATA[spell_idx];
+                                      /* signed IMUL at each use */
     uint32_t enchantments =
           _UNITS[bu->unit_idx].enchantments
+                                      /* unit_idx load 131:0x87055  160:=  com1:=; unit record
+                                         131:0x87059..0x87061  160:=  com1:= */
         | bu->enchantments
         | bu->item_enchantments;
-                                      /* 131:0x87048..0x870A0  160:=  com1:= */
+                                      /* 131:0x87063..0x870A0  160:=  com1:= */
     int16_t figures_killed = 0;       /* 131:0x87041  160:=  com1:= */
-    int16_t damage_carry = 0;         /* 131:0x87046  160:=  com1:= */
+    int16_t damage_carry = 0;         /* SI zeroed 131:0x87046  160:=  com1:= */
     int16_t total_damage = 0;         /* 131:0x870A3  160:=  com1:= */
     int16_t i;
 
     for (i = 0; i < NUM_DAMAGE_TYPES; ++i)
-                                      /* JL ->0x870AF at 131:0x870C4  160:=  com1:= */
-        damage_types[i] = 0;          /* 131:0x870B9  160:=  com1:= */
+                                      /* init/test/body/inc 131:0x870A8..0x870C4  160:=  com1:=;
+                                         JL ->0x870AF at 131:0x870C4  160:=  com1:= */
+        damage_types[i] = 0;          /* output write 131:0x870AF..0x870B9  160:=  com1:= */
 
     if ((enchantments & UE_RIGHTEOUSNESS)
-                                      /* JE ->0x87100 at 131:0x870D4  160:=  com1:= */
+                                      /* raw high-word mask 0x4000; 131:0x870C6..0x870D4  160:=  com1:=;
+                                         JE ->0x87100 at 131:0x870D4  160:=  com1:= */
         && (spell->magic_realm == sbr_Chaos || spell->magic_realm == sbr_Death))
-                                      /* JE ->0x87115 at 131:0x870E9/0x870FE  160:=  com1:= */
-        return;
+                                      /* realm byte +0x17; 131:0x870D6..0x870FE  160:=  com1:=;
+                                         JE ->0x87115 at 131:0x870E9/0x870FE  160:=  com1:= */
+        return;                       /* shared early exit 131:0x87115..0x87117  160:=  com1:= */
     if (bu->Attribs_1 & USA_IMMUNITY_MAGIC)
-                                      /* JE ->0x8711A at 131:0x87113  160:=  com1:= */
-        return;
+                                      /* 131:0x87100..0x87113  160:=  com1:=;
+                                         JE ->0x8711A at 131:0x87113  160:=  com1:= */
+        return;                       /* 131:0x87115..0x87117  160:=  com1:= */
 
     int16_t figure_damage = (int8_t)bu->front_figure_damage;
                                       /* 131:0x8711A..0x8712C  160:=  com1:= */
     int16_t attack_flags = spell->Params2_3;
-                                      /* 131:0x8712F..0x87141  160:=  com1:= */
+                                      /* word +0x22; 131:0x8712F..0x87141  160:=  com1:= */
     int16_t to_block = (int8_t)bu->toblock;
                                       /* 131:0x87144..0x87156  160:=  com1:= */
     if (attack_flags & ATT_ELDRITCH_WEAPON)
-                                      /* JE ->0x87163 at 131:0x8715E  160:=  com1:= */
-        --to_block;
+                                      /* 131:0x87159..0x8715E  160:=  com1:=;
+                                         JE ->0x87163 at 131:0x8715E  160:=  com1:= */
+        --to_block;                   /* 131:0x87160  160:=  com1:= */
 
     int16_t attack_immunities = (uint8_t)spell->Param1;
-                                      /* 131:0x87163..0x87177  160:=  com1:= */
+                                      /* byte +0x21; 131:0x87163..0x87177  160:=  com1:= */
     int16_t attack_strength;
     if (attack_strength_override > 0)
-                                      /* JLE ->0x87185 at 131:0x8717E  160:=  com1:= */
+                                      /* signed; 131:0x8717A..0x8717E  160:=  com1:=;
+                                         JLE ->0x87185 at 131:0x8717E  160:=  com1:= */
         attack_strength = attack_strength_override;
+                                      /* 131:0x87180  160:=  com1:= */
     else
         attack_strength = (uint8_t)spell->Param0;
-                                      /* 131:0x87185..0x87199  160:=  com1:= */
+                                      /* byte +0x20; 131:0x87185..0x87199  160:=  com1:= */
 
     int16_t defense = Battle_Unit_Defense_Special(
         battle_unit_idx,
@@ -3226,190 +3329,245 @@ void __far Apply_Battle_Unit_Damage_From_Spell(int16_t spell_idx,
                                       /* MOV AX,0x26; 131:0x871B6  160:= */
 #endif
         attack_immunities, attack_flags, (int8_t)spell->magic_realm);
-                                      /* lcall 03D0:0043 at 131:0x871BB  160:=  com1:= */
+                                      /* 131:0x8719C..0x871C3  160:=  com1:=;
+                                         lcall 03D0:0043 at 131:0x871BB  160:=  com1:= */
 
     int16_t attack_count;
     if (attack_flags & ATT_AREA) {
-                                      /* JE ->0x871ED at 131:0x871CB  160:=  com1:= */
+                                      /* 131:0x871C6..0x871CB  160:=  com1:=;
+                                         JE ->0x871ED at 131:0x871CB  160:=  com1:= */
         attack_count = (int8_t)bu->Cur_Figures;
+                                      /* 131:0x871CD..0x871DF  160:=  com1:= */
         attack_flags |= ATT_DAMAGE_LIMIT;
-                                      /* OR raw 0x2000 at 131:0x871E2  160:=  com1:= */
+                                      /* OR raw 0x2000; 131:0x871E2..0x871E8  160:=  com1:= */
     } else if (attack_flags & ATT_WARP_LIGHTNING) {
-                                      /* JE ->0x871FC at 131:0x871F2  160:=  com1:= */
+                                      /* 131:0x871ED..0x871F2  160:=  com1:=;
+                                         JE ->0x871FC at 131:0x871F2  160:=  com1:= */
         attack_count = attack_strength;
+                                      /* 131:0x871F4..0x871F7  160:=  com1:= */
     } else {
-        attack_count = 1;
+        attack_count = 1;             /* 131:0x871FC  160:=  com1:= */
     }
 
     if (bu->Combat_Effects & BUE_BLACK_SLEEP)
-                                      /* JE ->0x8721F at 131:0x87214  160:=  com1:= */
+                                      /* 131:0x87201..0x87214  160:=  com1:=;
+                                         JE ->0x8721F at 131:0x87214  160:=  com1:= */
         attack_flags |= ATT_AUTOMATIC_DAMAGE;
-                                      /* OR raw 0x10 at 131:0x87216  160:=  com1:= */
+                                      /* OR raw 0x10; 131:0x87216..0x8721C  160:=  com1:= */
 
     for (i = 0; i < attack_count; ++i) {
-                                      /* JGE ->0x87356 at 131:0x87351  160:=  com1:= */
+                                      /* init/test 131:0x8721F..0x87224  160:=  com1:=, back edge
+                                         131:0x87348..0x87353  160:=  com1:=; JGE ->0x87356 at
+                                         131:0x87351  160:=  com1:= */
         if (attack_flags & ATT_AUTOMATIC_DAMAGE) {
-                                      /* JE ->0x87233 at 131:0x8722C  160:=  com1:= */
+                                      /* 131:0x87227..0x8722C  160:=  com1:=;
+                                         JE ->0x87233 at 131:0x8722C  160:=  com1:= */
             damage_carry = attack_strength;
+                                      /* 131:0x8722E  160:=  com1:= */
         } else {
             damage_carry += CMB_AttackRoll(attack_strength, 0);
-                                      /* lcall 03D0:0020 at 131:0x87239  160:=  com1:= */
+                                      /* 131:0x87233..0x87240  160:=  com1:=;
+                                         lcall 03D0:0020 at 131:0x87239  160:=  com1:= */
             damage_carry -= CMB_DefenseRoll(defense, to_block);
-                                      /* lcall 03D0:0025 at 131:0x87248  160:=  com1:= */
+                                      /* 131:0x87242..0x8724F  160:=  com1:=;
+                                         lcall 03D0:0025 at 131:0x87248  160:=  com1:= */
             if (enchantments & UE_INVULNERABILITY)
-                                      /* JE ->0x87264 at 131:0x8725F  160:=  com1:= */
+                                      /* raw high-word mask 0x8000; 131:0x87251..0x8725F  160:=  com1:=;
+                                         JE ->0x87264 at 131:0x8725F  160:=  com1:= */
                 damage_carry -= INVULNERABILITY_DAMAGE_REDUCTION;
-            if (damage_carry < 0)
-                damage_carry = 0;
+                                      /* 131:0x87261  160:=  com1:= */
+            if (damage_carry < 0)     /* JGE ->nonnegative join; 131:0x87264..0x87266  160:=  com1:= */
+                damage_carry = 0;     /* 131:0x87268  160:=  com1:= */
         }
 
         if (i == 0 && figure_damage >= 0) {
                                       /* 131:0x8726A..0x87274  160:=  com1:= */
             damage_carry += figure_damage;
-            figure_damage = 0;
+                                      /* 131:0x87276  160:=  com1:= */
+            figure_damage = 0;        /* 131:0x87279  160:=  com1:= */
         }
         if (figure_damage < 0) {
-                                      /* JGE ->0x87299 at 131:0x87282  160:=  com1:= */
+                                      /* 131:0x8727E..0x87282  160:=  com1:=;
+                                         JGE ->0x87299 at 131:0x87282  160:=  com1:= */
             figure_damage += damage_carry;
+                                      /* 131:0x87284  160:=  com1:= */
             if (figure_damage > 0) {
-                                      /* JLE ->0x87297 at 131:0x8728B  160:=  com1:= */
+                                      /* 131:0x87287..0x8728B  160:=  com1:=;
+                                         JLE ->0x87297 at 131:0x8728B  160:=  com1:= */
                 damage_carry = figure_damage;
-                figure_damage = 0;
+                                      /* 131:0x8728D  160:=  com1:= */
+                figure_damage = 0;    /* 131:0x87290  160:=  com1:= */
             } else {
-                damage_carry = 0;
+                damage_carry = 0;     /* 131:0x87297  160:=  com1:= */
             }
         }
 
         if (attack_flags & ATT_DAMAGE_LIMIT) {
-                                      /* JE ->0x872BD at 131:0x8729E  160:=  com1:= */
+                                      /* 131:0x87299..0x8729E  160:=  com1:=;
+                                         JE ->0x872BD at 131:0x8729E  160:=  com1:= */
             if ((int8_t)bu->hits < damage_carry) {
-                                      /* JGE ->0x872BB at 131:0x872B4  160:=  com1:= */
-                ++figures_killed;
-                damage_carry = 0;
+                                      /* signed; 131:0x872A0..0x872B4  160:=  com1:=;
+                                         JGE ->0x872BB at 131:0x872B4  160:=  com1:= */
+                ++figures_killed;     /* 131:0x872B6  160:=  com1:= */
+                damage_carry = 0;     /* SI zeroed 131:0x872B9  160:=  com1:= */
             }
         } else {
             while ((int8_t)bu->hits < damage_carry) {
-                                      /* JL ->0x872BF at 131:0x87313  160:=  com1:= */
-                ++figures_killed;
+                                      /* signed test 131:0x872FF..0x87313  160:=  com1:=;
+                                         JL ->0x872BF at 131:0x87313  160:=  com1:= */
+                ++figures_killed;     /* 131:0x872BF  160:=  com1:= */
                 damage_carry -= (int8_t)bu->hits;
+                                      /* 131:0x872C2..0x872D4  160:=  com1:= */
                 if (!(attack_flags & ATT_AUTOMATIC_DAMAGE)) {
-                                      /* JNE ->0x872FF at 131:0x872DB  160:=  com1:= */
+                                      /* 131:0x872D6..0x872DB  160:=  com1:=;
+                                         JNE ->0x872FF at 131:0x872DB  160:=  com1:= */
                     damage_carry -= CMB_DefenseRoll(defense, to_block);
-                                      /* lcall 03D0:0025 at 131:0x872E3  160:=  com1:= */
+                                      /* 131:0x872DD..0x872EA  160:=  com1:=;
+                                         lcall 03D0:0025 at 131:0x872E3  160:=  com1:= */
                     if (enchantments & UE_INVULNERABILITY)
-                                      /* JE ->0x872FF at 131:0x872FA  160:=  com1:= */
+                                      /* raw high-word mask 0x8000; 131:0x872EC..0x872FA  160:=  com1:=;
+                                         JE ->0x872FF at 131:0x872FA  160:=  com1:= */
                         damage_carry -= INVULNERABILITY_DAMAGE_REDUCTION;
+                                      /* 131:0x872FC  160:=  com1:= */
                 }
             }
-            if (damage_carry < 0)
-                damage_carry = 0;
+            if (damage_carry < 0)     /* JGE ->sum; 131:0x87315..0x87317  160:=  com1:= */
+                damage_carry = 0;     /* 131:0x87319  160:=  com1:= */
         }
 
         total_damage += damage_carry + (int8_t)bu->hits * figures_killed;
                                       /* signed IMUL low word; 131:0x8731B..0x87334  160:=  com1:= */
-        damage_carry = 0;
-        figures_killed = 0;
+        damage_carry = 0;             /* SI zeroed 131:0x87337  160:=  com1:= */
+        figures_killed = 0;           /* 131:0x87339  160:=  com1:= */
         if (attack_flags & ATT_WARP_LIGHTNING)
-                                      /* JE ->0x87348 at 131:0x87343  160:=  com1:= */
-            --attack_strength;
+                                      /* 131:0x8733E..0x87343  160:=  com1:=;
+                                         JE ->0x87348 at 131:0x87343  160:=  com1:= */
+            --attack_strength;        /* 131:0x87345  160:=  com1:= */
     }
 
     total_damage -= (int8_t)bu->front_figure_damage;
-                                      /* 131:0x87356..0x8736D  160:=  com1:= */
-    if (total_damage < 0)
-        total_damage = 0;
+                                      /* reloads the record, not figure_damage;
+                                         131:0x87356..0x8736D  160:=  com1:= */
+    if (total_damage < 0)             /* JGE ->store; 131:0x87370..0x87374  160:=  com1:= */
+        total_damage = 0;             /* 131:0x87376  160:=  com1:= */
     damage_types[DMG_REGULAR] = total_damage;
-                                      /* 131:0x8737B..0x87381  160:=  com1:= */
-}
+                                      /* output word write 131:0x8737B..0x87381  160:=  com1:= */
+}                                     /* epilogue 131:0x87383..0x87388  160:=  com1:= */
 
 void __far BU_ApplyDamage(int16_t battle_unit_idx,
                           int16_t damage_types[NUM_DAMAGE_TYPES])
 {
     struct s_BATTLE_UNIT __far *bu = &_battle_units[battle_unit_idx];
-    int16_t total = 0;
+    int16_t total = 0;                /* 131:0x87394  160:=  com1:= */
     int16_t i;
     for (i = 0; i < NUM_DAMAGE_TYPES; ++i)
-                                      /* JL ->0x8739D at 131:0x873AF  160:=  com1:= */
-        total += damage_types[i];
+                                      /* 131:0x87399..0x873AF  160:=  com1:=;
+                                         JL ->0x8739D at 131:0x873AF  160:=  com1:= */
+        total += damage_types[i];     /* 131:0x8739D..0x873A8  160:=  com1:= */
 
-    if (total <= 0)
+    if (total <= 0)                   /* JG ->status test; 131:0x873B1..0x873B5  160:=  com1:= */
         return;                       /* JMP ->0x876BA at 131:0x873B7  160:=  com1:= */
     if ((int8_t)bu->status != BUS_ACTIVE)
+                                      /* JE ->bucket loop; 131:0x873BA..0x873CC  160:=  com1:= */
         return;                       /* JMP ->0x876BA at 131:0x873CE  160:=  com1:= */
 
     for (i = 0; i < NUM_DAMAGE_TYPES; ++i) {
-                                      /* JL ->0x873D5 at 131:0x87447  160:=  com1:= */
+                                      /* 131:0x873D1..0x87447  160:=  com1:=;
+                                         JL ->0x873D5 at 131:0x87447  160:=  com1:= */
         if ((uint8_t)bu->damage[i] + damage_types[i] > BU_DAMAGE_CEILING)
-                                      /* JLE ->0x87410 at 131:0x873F8  160:=  com1:= */
+                                      /* word compare to raw 0x00C8; 131:0x873D5..0x873F8  160:=  com1:=;
+                                         JLE ->0x87410 at 131:0x873F8  160:=  com1:= */
             bu->damage[i] = BU_DAMAGE_CEILING;
-                                      /* 26 C6 47 36 C8 at 131:0x87409  160:=  com1:= */
+                                      /* byte state write, 26 C6 47 36 C8 at 131:0x87409  160:=  com1:=;
+                                         131:0x873FA..0x87409  160:=  com1:= */
         else
             bu->damage[i] += (uint8_t)damage_types[i];
-                                      /* state write at 131:0x8743F  160:=  com1:= */
+                                      /* byte state write at 131:0x8743F  160:=  com1:=;
+                                         131:0x87410..0x8743F  160:=  com1:= */
     }
 
     total += (int8_t)bu->front_figure_damage;
-    if (total > 0) {
-                                      /* false jump ->0x87504 at 131:0x87464  160:=  com1:= */
+                                      /* 131:0x87449..0x8745B  160:=  com1:= */
+    if (total > 0) {                  /* JG ->division; 131:0x8745E..0x87462  160:=  com1:=; false jump
+                                         ->0x87504 at 131:0x87464  160:=  com1:= */
         int16_t figures_lost = total / (int8_t)bu->hits;
-                                      /* CWD / IDIV at 131:0x8747E  160:=  com1:= */
+                                      /* full CWD / IDIV idiom, IDIV at 131:0x8747E  160:=  com1:=;
+                                         131:0x87467..0x87481  160:=  com1:= */
         if ((int8_t)bu->Cur_Figures < figures_lost)
+                                      /* signed JGE ->subtraction; 131:0x87484..0x87499  160:=  com1:= */
             figures_lost = (int8_t)bu->Cur_Figures;
+                                      /* 131:0x8749B..0x874AD  160:=  com1:= */
         bu->Cur_Figures -= (int8_t)figures_lost;
-                                      /* 131:0x874D3  160:=  com1:= */
+                                      /* byte state write at 131:0x874D3  160:=  com1:=;
+                                         131:0x874B0..0x874D3  160:=  com1:= */
         bu->front_figure_damage = (int8_t)(total % (int8_t)bu->hits);
-                                      /* second CWD / IDIV; state write 131:0x87500  160:=  com1:= */
+                                      /* second CWD / IDIV; byte state write 131:0x87500  160:=  com1:=;
+                                         131:0x874D7..0x87500  160:=  com1:= */
     }
 
-    if ((int8_t)bu->Cur_Figures > 0)
+    if ((int8_t)bu->Cur_Figures > 0)  /* JLE ->death block; 131:0x87504..0x87516  160:=  com1:= */
         return;                       /* JMP ->0x876BA at 131:0x87518  160:=  com1:= */
 
 #if BUILD == CP160 || BUILD == COM1
-    /* Eight NOP bytes at 160:0x8751B..0x87522 and com1:0x8751B..0x87522. */
+    /* Eight NOP bytes at 160:0x8751B..0x87522 and com1:0x8751B..0x87522, where
+     * 1.31 reloads the pointer. The pre-write uses the battle-unit pointer still
+     * valid in ES:BX. */
     bu->status = BUS_DEAD;            /* 26 C6 47 34 04; 160:0x87523  com1:0x87523 */
 #endif
-    bu->Cur_Figures = 0;              /* 131:0x87528  160:=  com1:= */
+    bu->Cur_Figures = 0;              /* byte state write; 131:0x8751B..0x87528
+                                         160:0x87528  com1:0x87528 */
     _combat_winner = Eliminated_Opponent();
-                                      /* call 0x88470 and DS:0xC972 store at 131:0x8752E..0x87532
-                                         160:=  com1:= */
+                                      /* PUSH CS / near call 0x88470 / DS:0xC972 store;
+                                         131:0x8752E..0x87532, call at 0x8752F  160:=  com1:= */
 
 #if BUILD == MOM131 || BUILD == CP160
     if (Battle_Unit_Is_Summoned_Creature(battle_unit_idx) != ST_FALSE)
-                                      /* lcall 03E0:005C; JE ->0x87560 at 131:0x87536..0x8753E
-                                         160:= */
+                                      /* PUSH SI / lcall 03E0:005C / POP CX;
+                                         131:0x87535..0x8753B, call at 0x87536  160:=;
+                                         OR AX,AX / JE ->0x87560; 131:0x8753C..0x8753E  160:= */
         _UNITS[bu->unit_idx].wp = UNIT_WP_GONE;
-                                      /* 26 C6 47 02 09 at 131:0x8755B  160:= */
+                                      /* persistent state write, 26 C6 47 02 09 at
+                                         131:0x8755B; 131:0x87540..0x8755B  160:= */
 #else
     (void)Battle_Unit_Is_Summoned_Creature(battle_unit_idx);
-                                      /* result discarded; com1:0x87536 */
+                                      /* PUSH SI / lcall 03E0:005C / POP CX; the AX result
+                                         has no reader; com1:0x87535..0x8753B, call at 0x87536 */
     Calc_Battlefield_Bonuses(_combat_structure);
-                                      /* FF 36 20 C5 / 9A 4D 00 D0 03;
-                                         com1:0x8753C..0x87545 */
+                                      /* FF 36 20 C5 pushes DS:0xC520 / 9A 4D 00 D0 03;
+                                         com1:0x8753C..0x87545, call at 0x87540 */
     /* Twenty-six NOP bytes at com1:0x87546..0x8755F. */
 #endif
 
     if ((uint8_t)bu->damage[DMG_IRREVERSIBLE] >= (uint8_t)bu->damage[DMG_UNDEATH]
-                                      /* JB ->0x875C1 at 131:0x87584  160:=  com1:= */
+                                      /* unsigned; 131:0x87560..0x87584  160:=  com1:=;
+                                         JB ->0x875C1 at 131:0x87584  160:=  com1:= */
         && (uint8_t)bu->damage[DMG_IRREVERSIBLE] >= (uint8_t)bu->damage[DMG_REGULAR]) {
-                                      /* JB ->0x875C1 at 131:0x875AA  160:=  com1:= */
-        bu->status = BUS_GONE;        /* 131:0x875B9  160:=  com1:= */
+                                      /* unsigned; 131:0x87586..0x875AA  160:=  com1:=;
+                                         JB ->0x875C1 at 131:0x875AA  160:=  com1:= */
+        bu->status = BUS_GONE;        /* state write 131:0x875AC..0x875B9  160:=  com1:= */
     } else if ((uint8_t)bu->damage[DMG_UNDEATH] > (uint8_t)bu->damage[DMG_IRREVERSIBLE]
-                                      /* JBE ->0x87657 at 131:0x875E5  160:=  com1:= */
+                                      /* unsigned; 131:0x875C1..0x875E5  160:=  com1:=;
+                                         JBE ->0x87657 at 131:0x875E5  160:=  com1:= */
                && (uint8_t)bu->damage[DMG_UNDEATH] >= (uint8_t)bu->damage[DMG_REGULAR]) {
-                                      /* JB ->0x87657 at 131:0x8760B  160:=  com1:= */
+                                      /* unsigned; 131:0x875E7..0x8760B  160:=  com1:=;
+                                         JB ->0x87657 at 131:0x8760B  160:=  com1:= */
         if (_UNITS[bu->unit_idx].wp == UNIT_WP_GONE)
-            bu->status = BUS_GONE;    /* 131:0x8763C  160:=  com1:= */
+                                      /* JNE ->drained; 131:0x8760D..0x8762D  160:=  com1:= */
+            bu->status = BUS_GONE;    /* state write 131:0x8762F..0x8763C  160:=  com1:= */
         else
-            bu->status = BUS_DRAINED; /* 131:0x87650  160:=  com1:= */
+            bu->status = BUS_DRAINED; /* state write 131:0x87643..0x87650  160:=  com1:= */
     } else if ((uint8_t)bu->damage[DMG_REGULAR] > (uint8_t)bu->damage[DMG_IRREVERSIBLE]
-                                      /* JBE ->0x876B5 at 131:0x8767B  160:=  com1:= */
+                                      /* unsigned; 131:0x87657..0x8767B  160:=  com1:=;
+                                         JBE ->0x876B5 at 131:0x8767B  160:=  com1:= */
                && (uint8_t)bu->damage[DMG_REGULAR] > (uint8_t)bu->damage[DMG_UNDEATH]) {
-                                      /* JBE ->0x876B5 at 131:0x876A1  160:=  com1:= */
-        bu->status = BUS_DEAD;        /* 131:0x876B0  160:=  com1:= */
+                                      /* unsigned; 131:0x8767D..0x876A1  160:=  com1:=;
+                                         JBE ->0x876B5 at 131:0x876A1  160:=  com1:= */
+        bu->status = BUS_DEAD;        /* state write 131:0x876A3..0x876B0  160:=  com1:= */
     }
 
-    Update_Sees_Illusions();         /* 9A 3E 00 48 03; 131:0x876B5  160:=  com1:= */
-}
+    Update_Sees_Illusions();         /* no argument, no result read;
+                                         9A 3E 00 48 03; 131:0x876B5  160:=  com1:= */
+}                                     /* epilogue 131:0x876BA..0x876BF  160:=  com1:= */
 
 /* Exported target 0348:003E, reconstructed by R6.5a. */
 void __far Update_Sees_Illusions(void)
@@ -4117,122 +4275,158 @@ int16_t __far Check_Attack_Ranged(int16_t attacker_battle_unit_idx,
         | _UNITS[_battle_units[attacker_battle_unit_idx].unit_idx].enchantments;
                                       /* 131:0x87729..0x87781  160:=  com1:= */
     int16_t result = CHECK_RANGED_VISIBLE;
+                                      /* 131:0x87784  160:=  com1:= */
 
     if ((attacker_enchantments & UE_TRUE_SIGHT)
-                                      /* high-word mask 0x0040; JNE ->0x877AE at
-                                         131:0x87797  160:=  com1:= */
+                                      /* high-word mask 0x0040; 131:0x87789..0x87797  160:=  com1:=;
+                                         JNE ->0x877AE at 131:0x87797  160:=  com1:= */
         || (_battle_units[attacker_battle_unit_idx].Attribs_1 & USA_IMMUNITY_ILLUSION)) {
-                                      /* JE ->0x877B5 at 131:0x877AC  160:=  com1:= */
+                                      /* raw 0x0008; 131:0x87799..0x877AC  160:=  com1:=;
+                                         JE ->0x877B5 at 131:0x877AC  160:=  com1:= */
         result = CHECK_RANGED_VISIBLE;
+                                      /* 131:0x877AE  160:=  com1:= */
     } else if ((defender_enchantments & UE_INVISIBILITY)
-                                      /* low-word mask 0x8000; JNE ->0x877DB at
-                                         131:0x877C4  160:=  com1:= */
+                                      /* low-word mask 0x8000; 131:0x877B5..0x877C4  160:=  com1:=;
+                                         JNE ->0x877DB at 131:0x877C4  160:=  com1:= */
                || (_battle_units[defender_battle_unit_idx].Abilities & UA_INVISIBILITY)) {
-                                      /* JE ->0x877E0 at 131:0x877D9  160:=  com1:= */
+                                      /* raw 0x0040; 131:0x877C6..0x877D9  160:=  com1:=;
+                                         JE ->0x877E0 at 131:0x877D9  160:=  com1:= */
         result = CHECK_RANGED_INVISIBLE;
+                                      /* 131:0x877DB  160:=  com1:= */
     }
 
     if (battlefield->wall_of_darkness == ST_TRUE
-                                      /* JNE ->return at 131:0x877EA  160:=  com1:= */
+                                      /* field +0x157A; 131:0x877E0..0x877EA  160:=  com1:=;
+                                         JNE ->return at 131:0x877EA  160:=  com1:= */
 #if BUILD == MOM131
         && !(attacker_enchantments & UE_TRUE_SIGHT)
-                                      /* JNE ->0x87818 at 131:0x877FA */
+                                      /* high-word mask 0x0040; 131:0x877EC..0x877FA;
+                                         JNE ->0x87818 at 131:0x877FA */
 #else
         && !(_battle_units[attacker_battle_unit_idx].Attribs_1 & USA_IMMUNITY_ILLUSION)
-                                      /* 75 1C ->0x8781A at 160:0x877FC  com1:0x877FC */
+                                      /* byte TEST raw 0x08; 160:0x877EC..0x877FC
+                                         com1:0x877EC..0x877FC; 75 1C ->0x8781A at
+                                         160:0x877FC  com1:0x877FC */
 #endif
         && Battle_Unit_In_City_Wall_Box(defender_battle_unit_idx) == ST_TRUE
-                                      /* 9A 52 00 E0 03; 131:0x877FD
-                                         160:0x877FF  com1:0x877FF */
+                                      /* PUSH DI / 9A 52 00 E0 03 / POP CX / CMP AX,1 / JNE;
+                                         131:0x877FC..0x87806, call at 0x877FD
+                                         160:0x877FE..0x87808, call at 0x877FF
+                                         com1:0x877FE..0x87808, call at 0x877FF */
         && Battle_Unit_In_City_Wall_Box(attacker_battle_unit_idx) == ST_FALSE) {
-                                      /* 9A 52 00 E0 03; 131:0x87809
-                                         160:0x8780B  com1:0x8780B */
+                                      /* PUSH SI / 9A 52 00 E0 03 / POP CX / OR AX,AX / JNE;
+                                         131:0x87808..0x87811, call at 0x87809
+                                         160:0x8780A..0x87813, call at 0x8780B
+                                         com1:0x8780A..0x87813, call at 0x8780B */
         result = CHECK_RANGED_DARKNESS;
+                                      /* 131:0x87813  160:0x87815  com1:0x87815 */
     }
-    return result;
-}
+    return result;                    /* 131:0x87818..0x8781D  160:0x8781A..0x8781D
+                                         com1:0x8781A..0x8781D */
+}                                     /* epilogue 131:0x8781D..0x87822  160:=  com1:= */
 
 int16_t __far Eliminated_Opponent(void)
 {
-    int16_t attacker_side = 0;
-    int16_t defender_side = 0;
+    int16_t attacker_side = 0;        /* SI zeroed 131:0x88475  160:=  com1:= */
+    int16_t defender_side = 0;        /* DI zeroed 131:0x88477  160:=  com1:= */
     int16_t i;
 
     for (i = 0; i < _combat_total_unit_count; ++i) {
-                                      /* JL ->0x8847D at 131:0x884F8  160:=  com1:= */
+                                      /* CX; init 131:0x88479  160:=  com1:=, increment/test
+                                         131:0x884F3..0x884F8  160:=  com1:=; JL ->0x8847D at
+                                         131:0x884F8  160:=  com1:= */
         struct s_BATTLE_UNIT __far *bu = &_battle_units[i];
         if ((int8_t)bu->status != BUS_ACTIVE)
+                                      /* 131:0x8847D..0x8848F  160:=  com1:= */
             continue;                 /* JNE ->0x884F3 at 131:0x8848F  160:=  com1:= */
         if ((int8_t)bu->controller_idx == _combat_attacker_player) {
-                                      /* JNE ->0x884C3 at 131:0x884A7  160:=  com1:= */
+                                      /* compare DS:0xC586; 131:0x88491..0x884A7  160:=  com1:=;
+                                         JNE ->0x884C3 at 131:0x884A7  160:=  com1:= */
             if ((uint8_t)bu->Confusion_State == CONFUSION_SWITCHED_SIDES)
-                                      /* JNE ->0x884C0 at 131:0x884BB  160:=  com1:= */
-                ++defender_side;
+                                      /* 131:0x884A9..0x884BB  160:=  com1:=;
+                                         JNE ->0x884C0 at 131:0x884BB  160:=  com1:= */
+                ++defender_side;      /* 131:0x884BD  160:=  com1:= */
             else
-                ++attacker_side;
+                ++attacker_side;      /* 131:0x884C0  160:=  com1:= */
         } else if ((int8_t)bu->controller_idx == _combat_defender_player) {
-                                      /* JNE ->0x884F3 at 131:0x884D9  160:=  com1:= */
+                                      /* compare DS:0xC584; 131:0x884C3..0x884D9  160:=  com1:=;
+                                         JNE ->0x884F3 at 131:0x884D9  160:=  com1:= */
             if ((uint8_t)bu->Confusion_State == CONFUSION_SWITCHED_SIDES)
-                                      /* JNE ->0x884F2 at 131:0x884ED  160:=  com1:= */
-                ++attacker_side;
+                                      /* 131:0x884DB..0x884ED  160:=  com1:=;
+                                         JNE ->0x884F2 at 131:0x884ED  160:=  com1:= */
+                ++attacker_side;      /* 131:0x884EF  160:=  com1:= */
             else
-                ++defender_side;
+                ++defender_side;      /* 131:0x884F2  160:=  com1:= */
         }
     }
 
-    if (attacker_side == 0)
-        return _combat_defender_player; /* 131:0x884FC..0x884FE  160:=  com1:= */
-    if (defender_side == 0)
-        return _combat_attacker_player; /* 131:0x88505..0x88507  160:=  com1:= */
-    return ST_UNDEFINED;              /* 131:0x8850C  160:=  com1:= */
-}
+    if (attacker_side == 0)           /* JNE ->defender-count test; 131:0x884FA..0x884FC  160:=  com1:= */
+        return _combat_defender_player; /* DS:0xC584 load; 131:0x884FC..0x884FE  160:=  com1:= */
+    if (defender_side == 0)           /* JNE ->undefined; 131:0x88503..0x88505  160:=  com1:= */
+        return _combat_attacker_player; /* DS:0xC586 load; 131:0x88505..0x88507  160:=  com1:= */
+    return ST_UNDEFINED;              /* raw 0xFFFF; 131:0x8850C  160:=  com1:= */
+}                                     /* shared return funnel 131:0x88501, 0x8850A..0x88514  160:=  com1:= */
 
 int16_t __far Combat_Grid_Cell_Has_City_Wall(int16_t cgx, int16_t cgy)
 {
-    int16_t result = ST_FALSE;
+    int16_t result = ST_FALSE;        /* DI zeroed 131:0x9F051  160:=  com1:= */
     if (battlefield->walled == ST_TRUE
-                                      /* JNE ->0x9F0AA at 131:0x9F05D  160:=  com1:= */
+                                      /* +0x1556; 131:0x9F053..0x9F05D  160:=  com1:=;
+                                         JNE ->0x9F0AA at 131:0x9F05D  160:=  com1:= */
         && cgx >= CITY_WALL_BOX_CGX_FIRST
-                                      /* JL ->0x9F0AA at 131:0x9F062  160:=  com1:= */
+                                      /* signed; 131:0x9F05F..0x9F062  160:=  com1:=;
+                                         JL ->0x9F0AA at 131:0x9F062  160:=  com1:= */
         && cgx <= CITY_WALL_BOX_CGX_LAST
-                                      /* JG ->0x9F0AA at 131:0x9F067  160:=  com1:= */
+                                      /* signed; 131:0x9F064..0x9F067  160:=  com1:=;
+                                         JG ->0x9F0AA at 131:0x9F067  160:=  com1:= */
         && cgy >= CITY_WALL_BOX_CGY_FIRST
-                                      /* JL ->0x9F0AA at 131:0x9F06C  160:=  com1:= */
+                                      /* signed; 131:0x9F069..0x9F06C  160:=  com1:=;
+                                         JL ->0x9F0AA at 131:0x9F06C  160:=  com1:= */
         && cgy <= CITY_WALL_BOX_CGY_LAST
-                                      /* JG ->0x9F0AA at 131:0x9F071  160:=  com1:= */
+                                      /* signed; 131:0x9F06E..0x9F071  160:=  com1:=;
+                                         JG ->0x9F0AA at 131:0x9F071  160:=  com1:= */
         && !((cgx == WALL_PATCH_X_FIRST || cgx == WALL_PATCH_X_LAST)
-                                      /* JE ->0x9F07D / JNE ->0x9F087 at
-                                         131:0x9F076/0x9F07B  160:=  com1:= */
+                                      /* 131:0x9F073..0x9F07B  160:=  com1:=; JE ->0x9F07D / JNE ->0x9F087
+                                         at 131:0x9F076/0x9F07B  160:=  com1:= */
              && (cgy == WALL_PATCH_Y_FIRST || cgy == WALL_PATCH_Y_LAST))
-                                      /* JE ->0x9F0AA at 131:0x9F080/0x9F085  160:=  com1:= */
+                                      /* 131:0x9F07D..0x9F085  160:=  com1:=; JE ->0x9F0AA at
+                                         131:0x9F080/0x9F085  160:=  com1:= */
         && battlefield->walls[cgy - CITY_WALL_BOX_CGY_FIRST]
                              [cgx - CITY_WALL_BOX_CGX_FIRST] == WALLS_CELL_UNKNOWN_1) {
-                                      /* row stride 8, column stride 2; JNE ->0x9F0AA at
+                                      /* int16_t[4][4] at +0x1558, row stride 8, column
+                                         stride 2; JNE ->0x9F0AA at
                                          131:0x9F087..0x9F0A5  160:=  com1:= */
-        result = ST_TRUE;
+        result = ST_TRUE;             /* 131:0x9F0A7  160:=  com1:= */
     }
-    return result;
-}
+    return result;                    /* 131:0x9F0AA..0x9F0AE  160:=  com1:= */
+}                                     /* epilogue 131:0x9F0AE..0x9F0B1  160:=  com1:= */
 
 int16_t __far Battle_Unit_Is_Summoned_Creature(int16_t battle_unit_idx)
 {
     int16_t unit_type = (uint8_t)_UNITS[_battle_units[battle_unit_idx].unit_idx].type;
-                                      /* 131:0x9F0B6..0x9F0D8  160:=  com1:= */
+                                      /* BATTLE_UNIT +0x30, UNIT +0x05, zero-extended;
+                                         131:0x9F0B6..0x9F0D8  160:=  com1:= */
     if (_SPELL_DATA[SPELL_FIRE_ELEMENTAL].unit_type == unit_type
-                                      /* JNE ->0x9F0EA at 131:0x9F0E3  160:=  com1:= */
+                                      /* record +0xCC8 (= 90*0x24+0x20); 131:0x9F0DA..0x9F0E3  160:=  com1:=;
+                                         JNE ->0x9F0EA at 131:0x9F0E3  160:=  com1:= */
         || _SPELL_DATA[SPELL_EARTH_ELEMENTAL].unit_type == unit_type
-                                      /* JNE ->0x9F0F7 at 131:0x9F0F3  160:=  com1:= */
+                                      /* +0x458 (= 30*0x24+0x20); 131:0x9F0EA..0x9F0F3  160:=  com1:=;
+                                         JNE ->0x9F0F7 at 131:0x9F0F3  160:=  com1:= */
         || _SPELL_DATA[SPELL_PHANTOM_BEAST].unit_type == unit_type
-                                      /* JNE ->0x9F104 at 131:0x9F100  160:=  com1:= */
+                                      /* +0x890 (= 60*0x24+0x20); 131:0x9F0F7..0x9F100  160:=  com1:=;
+                                         JNE ->0x9F104 at 131:0x9F100  160:=  com1:= */
         || _SPELL_DATA[SPELL_PHANTOM_WARRIORS].unit_type == unit_type
-                                      /* JNE ->0x9F111 at 131:0x9F10D  160:=  com1:= */
+                                      /* +0x674 (= 45*0x24+0x20); 131:0x9F104..0x9F10D  160:=  com1:=;
+                                         JNE ->0x9F111 at 131:0x9F10D  160:=  com1:= */
         || _SPELL_DATA[SPELL_AIR_ELEMENTAL].unit_type == unit_type
-                                      /* JNE ->0x9F11E at 131:0x9F11A  160:=  com1:= */
+                                      /* +0x968 (= 66*0x24+0x20); 131:0x9F111..0x9F11A  160:=  com1:=;
+                                         JNE ->0x9F11E at 131:0x9F11A  160:=  com1:= */
         || unit_type == UNIT_TYPE_DEMON)
-                                      /* JNE ->0x9F126 at 131:0x9F122  160:=  com1:= */
-        return ST_TRUE;
-    return ST_FALSE;
-}
+                                      /* raw 0x00A9; 131:0x9F11E..0x9F122  160:=  com1:=;
+                                         JNE ->0x9F126 at 131:0x9F122  160:=  com1:= */
+        return ST_TRUE;               /* common true funnel 131:0x9F0E5..0x9F0E8  160:=  com1:= */
+    return ST_FALSE;                  /* AX zeroed; 131:0x9F126  160:=  com1:= */
+}                                     /* shared return funnel 131:0x9F0E8, 0x9F128..0x9F12C  160:=  com1:= */
 
 void __far BU_AttackTarget(int16_t attacker_battle_unit_idx,
                            int16_t defender_battle_unit_idx,
