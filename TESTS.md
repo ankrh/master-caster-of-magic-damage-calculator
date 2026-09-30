@@ -27,6 +27,9 @@ Select validation from what changed:
 - Executable code, calculation data, or test changes run `npm test`. The `data-scope` a source
   carries selects nothing while the pause holds: page code and core code alike run `npm test`
   and nothing else.
+- A change to the DOS derivation tools (`tools/scan_mom_binary.py`,
+  `tools/verify_dos_derivation.py`, `tools/split_dos_derivation.py`) or to the record layouts they
+  read (`Calculator/dos_records.js`) also runs entry 13. Nothing else runs it.
 - Documentation-only changes do not automatically run either suite. Check the affected text,
   links, references and task dependencies. If the edit changes an input interpreted by a checker,
   run that checker; run a broader suite only when the change can affect what it verifies.
@@ -168,3 +171,15 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
   itself from the version select. `matrixPropertyCandidates` is `data-scope="page"` and no Node
   context loads a page source, so the claim that the list follows the gate lives here while the gate
   itself is asserted in Node.
+
+<!-- Entry 13 is not paused. -->
+
+## 13. dos-derivation-tools
+
+- Command: `python -m unittest tools.test_dos_derivation_tools`
+- Only it can fail: the derivation verifier and citation splitter misreading a derivation, so that a
+  Method B verification reports clean when it is not. It checks that build labels are tokens and an
+  explicit build wins, that build-labelled inventory lines are kept, that R6.2f's explicit call rows
+  do not leak, that the verifier rejects another build's citation of the same address, that a memory
+  source is not a write and a memory destination is, and that every record displacement the
+  reconstructions write has a field name.
