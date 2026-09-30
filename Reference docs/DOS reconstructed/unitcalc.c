@@ -11,7 +11,8 @@
  *                 R6.1h item attack-special helper;
  *                 R6.5c overland Unit_Moves2; R9-G1a-R3 Zombies type-table Abilities binding;
  *                 B9 overland Create_Unit; F6 Apply_Chaos_Channels;
- *                 D41 Load_Battle_Unit
+ *                 D41 Load_Battle_Unit; F486 Calc_Unit_Level;
+ *                 F505 Calc_Unit_Level's Level-storing callers and the Globals clear 0xE0CC8
  */
 
 #include "MOM_DAT.h"
@@ -554,6 +555,346 @@ int16_t far Calc_Unit_Level(int16_t unit_idx)      /* 131:0x9761F, retf 0x97821;
         level = UL_MAX;                                                 /* 131:0x97812 */
     return level;                                                       /* 131:0x97817; epilogue 0x9781A..0x97821 */
 }
+
+/* ===========================================================================================
+ * Calc_Unit_Level's callers that store _UNITS[].Level, and the Globals[0x11] writers    [F505]
+ *
+ * MoM 1.31 only (F505.stored-level.evidence.md). Five extents: the per-unit XP and level pass
+ * 0xBF11F; case 9 of OverlandCast_B29D4's class switch (overland.c, F404); the hero-slot unit
+ * creator 0xAC2B6; two arms of the unreconstructed routine 0xA9746; and the Globals clear
+ * 0xE0CC8. OE_*, UM_UNDEAD, UA_FANTASTIC and HUMAN_PLAYER_IDX are this file's existing names for
+ * the raw values these extents test; the derivations did not establish those meanings.
+ * =========================================================================================== */
+
+/* players[].Globals indices: the SPELLDAT +0x20 word of the class-9 record R2 stores through
+ * (SPELLDAT.LBX, 1.31); the name is that record's. */
+#define OE_EVIL_OMENS                    0x01      /* record 198 */
+#define OE_ZOMBIE_MASTERY                0x02      /* record 188 */
+#define OE_AURA_OF_MAJESTY               0x03      /* record 59 */
+#define OE_SUPPRESS_MAGIC                0x05      /* record 79 */
+#define OE_TIME_STOP                     0x06      /* record 80 */
+#define OE_NATURE_AWARENESS              0x07      /* record 34 */
+#define OE_NATURES_WRATH                 0x08      /* record 40 */
+#define OE_HERB_MASTERY                  0x09      /* record 38; [bx-0x5CAB] at 131:0xBF145 */
+#define OE_CHAOS_SURGE                   0x0A      /* record 116 */
+#define OE_GREAT_WASTING                 0x0C      /* record 114 */
+#define OE_METEOR_STORM                  0x0D      /* record 113 */
+#define OE_ARMAGEDDON                    0x0E      /* record 120 */
+#define OE_TRANQUILITY                   0x0F      /* record 157 */
+#define OE_LIFE_FORCE                    0x10      /* record 156 */
+#define OE_JUST_CAUSE                    0x12      /* record 127 */
+#define OE_HOLY_ARMS                     0x13      /* record 154 */
+#define OE_PLANAR_SEAL                   0x14      /* record 135 */
+#define OE_DETECT_MAGIC                  0x16      /* record 206 */
+#define OE_AWARENESS                     0x17      /* record 209 */
+
+/* SPELLDAT record indices R2 compares `di` with (names from SPELLDAT.LBX). */
+#define SPL_NATURE_AWARENESS             0x22      /* 131:0xB3EDC */
+#define SPL_TIME_STOP                    0x50      /* 131:0xB3ED0 */
+#define SPL_HOLY_ARMS                    0x9A      /* 131:0xB3EEA */
+#define SPL_CRUSADE                      0x9E      /* 131:0xB3EF9 */
+#define SPL_AWARENESS                    0xD1      /* 131:0xB3F43 */
+#define SPL_CLASS_UNKNOWN_9              9         /* +0x15; jump table 0xB48C4 index 9 -> 0xB3E87 */
+
+#define UT_RACE_UNKNOWN_14               0x14      /* unit_types[].race, 131:0xBF165 */
+#define UM_UNKNOWN_40                    0x40      /* 131:0xBF202 */
+#define UM_UNKNOWN_80                    0x80      /* 131:0xBF19C */
+#define UE_BIT_INDEX_HEROISM             0x18      /* bit loop index; 1UL << 0x18 == UE_HEROISM */
+#define PLAYER_HERO_SLOTS                6         /* 131:0xBF343, 0xBF5A6 */
+#define HERO_UNIT_NONE                   (-1)      /* Heroes[].unit_idx, tested > -1 at 131:0xBF376 */
+#define HERO_REC_UNKNOWN_0200            0x00000200UL /* 131:0xBF48B */
+#define HERO_REC_UNKNOWN_0400            0x00000400UL /* 131:0xBF4EC */
+#define HERO_REC_LEVEL_CAP               6         /* 131:0xAC51F, 0xAC538 */
+#define PLAYER_4C4_UNKNOWN_0             0         /* players[] words +0x4C4/+0x4C6, R5 */
+#define PLAYER_4C4_UNKNOWN_2             2
+#define PLAYER_4C4_UNKNOWN_3             3
+#define PLAYER_4C4_UNKNOWN_4             4
+#define ARG_98FCB_UNKNOWN_M5             (-5)      /* raw 0xFFFB, 131:0xBF1B6 */
+#define ARG_98FCB_UNKNOWN_1              1         /* 131:0xBF1B2 */
+#define AC2B6_MODE_UNKNOWN_1             1         /* [bp+0xC], 131:0xAC3BF */
+#define LBX_68A8_ROWS_PER_PLAYER         0x23      /* player*0x23 + type, 131:0xAC442, 0xAC4DD */
+#define LBX_68A8_RECORD_SIZE             0x0D      /* 131:0xAC438, 0xAC4D3 */
+
+/* Globals and tables these extents read (DGROUP offsets; far pointers where marked). */
+extern int16_t g_912A;          /* DS:0x912A: R2 stores caster+1 for record 0x50 (131:0xB3ED9) */
+extern int16_t g_C9F0;          /* DS:0xC9F0 */
+/* _units is DS:0xBD92 and num_players DS:0xBD9C, as elsewhere in this file. */
+extern struct { int8_t b0, b1, b2, b3; } far *g_9CC8;   /* far DS:0x9CC8, stride 4, by player */
+extern struct { char UNKNOWN_00[0x0E]; int16_t UNKNOWN_0E; } far *g_9EC6; /* far DS:0x9EC6, stride 0x10, by type */
+extern struct { int16_t level_00; uint32_t flags_02; uint8_t pad[6]; } far *hero_recs[];
+                                /* far pointers at DS:0x9232 ([si*4-0x6DCE]), stride 0x0C, by type */
+extern char g_68A8[];           /* DS:0x68A8, LBX_Load_Data_Static's first argument */
+
+/* The by-value battle record: resident 0x03187 reserves cx = 0x6E stack bytes and copies the
+ * record from dx:ax (131:0xBF1BA..0xBF1C3); 0xBF1CD pops 0x72. */
+int16_t far f_98FCB(struct s_BATTLE_UNIT bu, int16_t a, int16_t b);
+void    far f_78920(int16_t unit_idx);                               /* stores Level+1 unless Level > 7 */
+void    far f_96E87(int16_t u00, int16_t u01, int16_t u02, int16_t *count, int16_t *list);
+void    far f_B79D0(int16_t player, int16_t spell);
+void    far f_A8ECE(int16_t player);
+void    far f_A8C53(int16_t player);
+void    far f_5C048(int16_t player);
+void    far f_A34FB(int16_t player, int16_t spell, int16_t c);
+void    far f_A66D0(int16_t type, uint8_t *p);
+void    far f_08211(char *dst, int16_t w, char far *src);
+
+/* 0xBF11F, called from 0x957C0 at 0x959CB (after 0xCAB1F at 0x957ED, which runs R2 and R5).
+ * The first loop increments every eligible unit's XP and stores Calc_Unit_Level; the second gives
+ * the non-hero units in a hero's stack the largest hero-record XP award and stores it again. */
+void far Units_XP_Level_Pass_BF11F(void)                                  /* 131:0xBF11F */
+{
+    struct s_BATTLE_UNIT battle_unit;          /* [bp-0x98] */
+    int16_t slot_seen[PLAYER_HERO_SLOTS];      /* [bp-0x2A] */
+    int16_t stack_units[9];                    /* [bp-0x1E]; 9 is the frame gap, not a verified bound */
+    int16_t calc_level;                        /* [bp-0x0C] */
+    int16_t hero_unit;                         /* [bp-0x0A] */
+    int16_t stack_count;                       /* [bp-0x08] */
+    int16_t best_bonus;                        /* [bp-0x06] */
+    int16_t bonus;                             /* [bp-0x04] */
+    int16_t slot;                              /* [bp-0x02] */
+    int16_t idx;                               /* SI: unit index, then player index */
+    int16_t j;                                 /* DI */
+
+    for (idx = 0; idx < _units; idx++)                                    /* 131:0xBF128 131:0xBF31C 131:0xBF31D */
+    {
+        if (players[(int8_t)_UNITS[idx].owner_idx].Globals[OE_HERB_MASTERY] > 0 /* 131:0xBF145 */
+         && unit_types[_UNITS[idx].type].race != UT_RACE_UNKNOWN_14       /* 131:0xBF165 */
+         && (_UNITS[idx].mutations & UM_UNDEAD) == 0)                     /* 131:0xBF178 */
+            _UNITS[idx].Damage = 0;                                       /* 131:0xBF17F */
+
+        if (_UNITS[idx].mutations & UM_UNKNOWN_80)                        /* 131:0xBF19C */
+        {
+            Load_Battle_Unit(idx, &battle_unit);                          /* 131:0xBF1AA */
+            if (f_98FCB(battle_unit, ARG_98FCB_UNKNOWN_M5,
+                        ARG_98FCB_UNKNOWN_1) == 0)                        /* 131:0xBF1C3 131:0xBF1C8 131:0xBF1D0 */
+                _UNITS[idx].mutations ^= UM_UNKNOWN_80;                   /* 131:0xBF1D4 */
+        }
+
+        if (_UNITS[idx].mutations & UM_UNKNOWN_40)                        /* 131:0xBF202 */
+        {
+            _UNITS[idx].mutations |= UM_UNKNOWN_80;                       /* 131:0xBF209 */
+            _UNITS[idx].mutations ^= UM_UNKNOWN_40;                       /* 131:0xBF22B */
+        }
+
+        if (unit_types[_UNITS[idx].type].Abilities & UA_FANTASTIC)        /* 131:0xBF266 */
+            continue;                                                     /* 131:0xBF26E */
+        if (_UNITS[idx].mutations & UM_UNDEAD)                            /* 131:0xBF27D */
+            continue;                                                     /* 131:0xBF284 */
+        if (g_912A != 0                                                   /* 131:0xBF287 */
+         && (int8_t)_UNITS[idx].owner_idx != g_912A - 1)                  /* 131:0xBF29A 131:0xBF2A4 */
+            continue;
+
+        _UNITS[idx].XP++;                                                 /* 131:0xBF2A8 */
+        calc_level = Calc_Unit_Level(idx);                                /* 131:0xBF2B9 131:0xBF2BF */
+        if (_UNITS[idx].Hero_Slot > HERO_SLOT_NONE                        /* 131:0xBF2CE */
+         && _UNITS[idx].owner_idx == HUMAN_PLAYER_IDX                     /* 131:0xBF2E1 */
+         && _UNITS[idx].Level < calc_level)                               /* 131:0xBF2F9 */
+            f_78920(idx);                                                 /* 131:0xBF2FF */
+        _UNITS[idx].Level = (int8_t)Calc_Unit_Level(idx);                 /* 131:0xBF306 131:0xBF318 */
+    }
+
+    for (idx = 0; idx < num_players; idx++)                               /* 131:0xBF326 131:0xBF5AF 131:0xBF5B0 */
+    {
+        for (slot = 0; slot < PLAYER_HERO_SLOTS; slot++)                  /* 131:0xBF32B 131:0xBF340 131:0xBF343 */
+            slot_seen[slot] = 0;                                          /* 131:0xBF332 */
+
+        if (g_912A != 0 && g_912A - 1 != idx)                             /* 131:0xBF349 131:0xBF354 */
+            continue;                                                     /* 131:0xBF358 */
+
+        for (slot = 0; slot < PLAYER_HERO_SLOTS; slot++)                  /* 131:0xBF35B 131:0xBF5A3 131:0xBF5A6 */
+        {
+            if (players[idx].Heroes[slot].unit_idx <= HERO_UNIT_NONE)     /* 131:0xBF376 */
+                continue;                                                 /* 131:0xBF37D */
+            if (slot_seen[slot] != 0)                                     /* 131:0xBF38A */
+                continue;                                                 /* 131:0xBF38F */
+
+            hero_unit  = players[idx].Heroes[slot].unit_idx;              /* 131:0xBF392 */
+            best_bonus = 0;                                               /* 131:0xBF3AC */
+            f_96E87(_UNITS[hero_unit].wx, _UNITS[hero_unit].wy,
+                    _UNITS[hero_unit].wp, &stack_count, stack_units);     /* bytes +0x00..+0x02; 131:0xBF3B1 131:0xBF3F1 */
+            slot_seen[slot] = 1;                                          /* 131:0xBF3F9 */
+
+            for (j = 0; j < stack_count; j++)                             /* 131:0xBF407 131:0xBF528 131:0xBF529 */
+            {
+                bonus = 0;                                                /* 131:0xBF40C */
+                /* Unchecked index: Hero_Slot -1 writes [bp-0x2C], the last word of battle_unit. */
+                slot_seen[_UNITS[stack_units[j]].Hero_Slot] = 1;          /* 131:0xBF411 */
+                if (_UNITS[stack_units[j]].Hero_Slot <= HERO_SLOT_NONE)   /* 131:0xBF44D */
+                    continue;                                             /* 131:0xBF454 */
+
+                if (hero_recs[idx][_UNITS[stack_units[j]].type].flags_02
+                    & HERO_REC_UNKNOWN_0200)                              /* 131:0xBF487 131:0xBF48B */
+                    bonus = (_UNITS[stack_units[j]].Level + 1) * 2;       /* 131:0xBF496 */
+                else if (hero_recs[idx][_UNITS[stack_units[j]].type].flags_02
+                         & HERO_REC_UNKNOWN_0400)                         /* 131:0xBF4E8 131:0xBF4EC */
+                    bonus = (_UNITS[stack_units[j]].Level + 1) * 3;       /* 131:0xBF4F7 */
+
+                if (bonus > best_bonus)                                   /* 131:0xBF51A */
+                    best_bonus = bonus;                                   /* 131:0xBF522 */
+            }
+
+            if (best_bonus > 0)                                           /* 131:0xBF531 */
+                for (j = 0; j < stack_count; j++)                         /* 131:0xBF537 131:0xBF59D 131:0xBF59E */
+                    if (_UNITS[stack_units[j]].Hero_Slot == HERO_SLOT_NONE) /* 131:0xBF550 */
+                    {
+                        _UNITS[stack_units[j]].XP += best_bonus;          /* 131:0xBF557 */
+                        _UNITS[stack_units[j]].Level =
+                            (int8_t)Calc_Unit_Level(stack_units[j]);      /* 131:0xBF573 131:0xBF57E 131:0xBF599 */
+                    }
+        }
+    }
+}                                                                         /* 131:0xBF5B9 */
+
+/* Case 9 of OverlandCast_B29D4's class switch (jump table 0xB48C4, index 9 -> 0xB3E87). In the
+ * enclosing routine `player` is [bp+6], `spell` is DI = players[player] word +0x52 (0xB2A03; zero
+ * returns at 0xB2A0B), and `var_14` is [bp-0x14], which is 1 unless an opposing player's chance
+ * test cleared it (0xB2ABB, 0xB2B7F, 0xB2C43); the switch runs only while it is 1 (0xB2C5D). */
+    case SPL_CLASS_UNKNOWN_9:                                             /* 131:0xB3E87 */
+        g_C9F0 = 1;                                                       /* 131:0xB3E87 */
+        f_B79D0(player, spell);                                           /* 131:0xB3E8D 131:0xB3E91 */
+        var_14 = 1;                                                       /* 131:0xB3E98 */
+        players[player].Globals[SPELLDAT_WORD(spell, SPELLDAT_OFF_PARAMETER_0)]
+            = (int8_t)(player + 1);                                       /* 131:0xB3E9D 131:0xB3EAE 131:0xB3EC2 */
+
+        if (spell == SPL_TIME_STOP)                                       /* 131:0xB3ED0 */
+            g_912A = player + 1;                                          /* 131:0xB3ED5 */
+        if (spell == SPL_NATURE_AWARENESS)                                /* 131:0xB3EDC */
+            f_A8ECE(player);                                              /* 131:0xB3EE4 */
+        if (spell == SPL_HOLY_ARMS)                                       /* 131:0xB3EEA */
+            f_A8C53(player);                                              /* 131:0xB3EF3 */
+        if (spell == SPL_CRUSADE)                                         /* 131:0xB3EF9 */
+        {
+            for (unit = 0; unit < _units; unit++)                         /* 131:0xB3EFF 131:0xB3F37 131:0xB3F3D */
+                if ((int8_t)_UNITS[unit].owner_idx == player)             /* 131:0xB3F06 131:0xB3F18 */
+                    _UNITS[unit].Level = (int8_t)Calc_Unit_Level(unit);   /* 131:0xB3F1D 131:0xB3F20 131:0xB3F33 */
+        }
+        if (spell == SPL_AWARENESS)                                       /* 131:0xB3F43 */
+            f_5C048(player);                                              /* 131:0xB3F4C */
+        f_A34FB(player, spell, 1);                                        /* 131:0xB3F52 131:0xB3F5A */
+        break;                                                            /* jmp 0xB480C: 131:0xB3F62 */
+
+/* 0xAC2B6: creates a unit for a player's hero slot. Create_Unit's return is discarded, so every
+ * `_units - 1` is the new unit only if Create_Unit succeeded (it returns 0 without incrementing
+ * _units at 0x97B4C). Mode 1 for player 0 takes XP from the far table at DS:0x9EC6 and stores
+ * Calc_Unit_Level; the other two arms store a level from hero_recs with no Calc_Unit_Level. */
+int16_t far HeroSlot_Create_Unit_AC2B6(int16_t player, int16_t unit_type,
+                                       int16_t slot, int16_t mode)        /* 131:0xAC2B6 */
+{
+    int16_t k;                                                            /* [bp-2] */
+
+    Create_Unit(unit_type, player, g_9CC8[player].b0, g_9CC8[player].b1,
+                g_9CC8[player].b2, CREATE_UNIT_SEED_NONE);                /* 131:0xAC2C4 131:0xAC2FF */
+    _UNITS[_units - 1].Finished = 0;                                      /* +0x07; 131:0xAC307 */
+    _UNITS[_units - 1].moves2 = _UNITS[_units - 1].moves2_max;            /* +0x08 = +0x04; 131:0xAC31A */
+    _UNITS[_units - 1].Hero_Slot = (int8_t)slot;                          /* 131:0xAC33F */
+    players[player].Heroes[slot].unit_idx = _units - 1;                   /* 131:0xAC354 */
+    f_A66D0(unit_type, players[player].Heroes[slot].UNKNOWN_16);          /* 131:0xAC36F 131:0xAC388 */
+    for (k = 0; k < 3; k++)                                               /* 131:0xAC38F 131:0xAC3B6 131:0xAC3B9 */
+        players[player].Heroes[slot].Items[k] = ITEM_SLOT_EMPTY;          /* 131:0xAC396 */
+
+    if (mode == AC2B6_MODE_UNKNOWN_1)                                     /* 131:0xAC3BF */
+    {
+        if (player == HUMAN_PLAYER_IDX)                                   /* 131:0xAC3C8 */
+        {
+            f_08211(players[HUMAN_PLAYER_IDX].Heroes[slot].UNKNOWN_02, 0,
+                    g_9EC6[unit_type].UNKNOWN_00);                        /* 131:0xAC3CC 131:0xAC3EC */
+            _UNITS[_units - 1].XP = g_9EC6[unit_type].UNKNOWN_0E;         /* 131:0xAC3F4 */
+            _UNITS[_units - 1].Level = (int8_t)Calc_Unit_Level(_units - 1); /* 131:0xAC417 131:0xAC41C 131:0xAC431 */
+        }
+        else
+        {
+            LBX_Load_Data_Static(g_68A8, 0, players[player].Heroes[slot].UNKNOWN_02,
+                                 player * LBX_68A8_ROWS_PER_PLAYER + unit_type,
+                                 1, LBX_68A8_RECORD_SIZE);                /* 131:0xAC438 131:0xAC469 */
+            _UNITS[_units - 1].Level =
+                (int8_t)(abs(hero_recs[player][unit_type].level_00) - 1); /* low byte, dec al: 131:0xAC471 131:0xAC487 131:0xAC49E */
+            _UNITS[_units - 1].XP = TBL_Experience[_UNITS[_units - 1].Level]; /* re-read, cbw: 131:0xAC4A2 */
+        }
+    }
+    else
+    {
+        LBX_Load_Data_Static(g_68A8, 0, players[player].Heroes[slot].UNKNOWN_02,
+                             player * LBX_68A8_ROWS_PER_PLAYER + unit_type,
+                             1, LBX_68A8_RECORD_SIZE);                    /* 131:0xAC4D3 131:0xAC504 */
+        if (hero_recs[player][unit_type].level_00 > HERO_REC_LEVEL_CAP)   /* 131:0xAC51F */
+            hero_recs[player][unit_type].level_00 = HERO_REC_LEVEL_CAP;   /* 131:0xAC525 */
+        _UNITS[_units - 1].Level = (int8_t)hero_recs[player][unit_type].level_00; /* 131:0xAC53D 131:0xAC562 */
+        _UNITS[_units - 1].XP = TBL_Experience[hero_recs[player][unit_type].level_00]; /* 131:0xAC566 */
+    }
+    return 1;                                                             /* 131:0xAC595 */
+}
+
+/* Two arms of 0xA9746 (not reconstructed; called near at 0xA9733 and far at 0x82AC1). Each runs
+ * inside a `for (bit = 0; bit < 31; bit++)` loop after bit `bit` passed a chance test and was
+ * XOR-cleared: the first loop over _UNITS[bu->unit_idx].enchantments (0xA9B50..0xA9DD8), the
+ * second over the battle record's enchantments (0xA9DDB..0xAA095). `bu` is DI's record. */
+        if (bit == UE_BIT_INDEX_HEROISM)                                  /* 131:0xA9C89 */
+            _UNITS[_battle_units[bu].unit_idx].Level =
+                (int8_t)Calc_Unit_Level(_battle_units[bu].unit_idx);      /* 131:0xA9C8F 131:0xA9CA0 131:0xA9CC3 */
+
+        if (bit == UE_BIT_INDEX_HEROISM)                                  /* 131:0xA9F67 */
+            _UNITS[_battle_units[bu].unit_idx].Level =
+                (int8_t)Calc_Unit_Level(_battle_units[bu].unit_idx);      /* 131:0xA9F6D 131:0xA9F7E 131:0xA9FA1 */
+
+/* 0xE0CC8, called only (directly) from 0xCAB1F at 0xCAD1D, for players 1..num_players-1. It
+ * recomputes no unit level. */
+void far Player_Globals_Clear_E0CC8(int16_t player)                       /* 131:0xE0CC8 */
+{
+    if (players[player].Globals[OE_ETERNAL_NIGHT] != 0                    /* 131:0xE0CD7 */
+     && players[player].UNKNOWN_4C4 != PLAYER_4C4_UNKNOWN_4               /* 131:0xE0CE7 */
+     && players[player].UNKNOWN_4C6 != PLAYER_4C4_UNKNOWN_4)              /* 131:0xE0CF7 */
+        players[player].Globals[OE_ETERNAL_NIGHT] = 0;                    /* 131:0xE0CFE */
+
+    if (players[player].Globals[OE_EVIL_OMENS] != 0                       /* 131:0xE0D15 */
+     && (players[player].UNKNOWN_4C4 == PLAYER_4C4_UNKNOWN_3              /* 131:0xE0D25 */
+      || players[player].UNKNOWN_4C6 == PLAYER_4C4_UNKNOWN_3              /* 131:0xE0D35 */
+      || players[player].UNKNOWN_4C4 == PLAYER_4C4_UNKNOWN_0              /* 131:0xE0D45 */
+      || players[player].UNKNOWN_4C6 == PLAYER_4C4_UNKNOWN_0))            /* 131:0xE0D55 */
+        players[player].Globals[OE_EVIL_OMENS] = 0;                       /* 131:0xE0D5C */
+
+    if (players[player].Globals[OE_CHAOS_SURGE] != 0                      /* 131:0xE0D73 */
+     && players[player].UNKNOWN_4C4 != PLAYER_4C4_UNKNOWN_2               /* 131:0xE0D83 */
+     && players[player].UNKNOWN_4C6 != PLAYER_4C4_UNKNOWN_2)              /* 131:0xE0D93 */
+        players[player].Globals[OE_CHAOS_SURGE] = 0;                      /* 131:0xE0D9A */
+
+    if (players[player].Globals[OE_TRANQUILITY] != 0                      /* 131:0xE0DB1 */
+     && (players[player].UNKNOWN_4C4 == PLAYER_4C4_UNKNOWN_2              /* 131:0xE0DC1 */
+      || players[player].UNKNOWN_4C6 == PLAYER_4C4_UNKNOWN_2))            /* 131:0xE0DD1 */
+        players[player].Globals[OE_TRANQUILITY] = 0;                      /* 131:0xE0DD8 */
+
+    if (players[player].Globals[OE_LIFE_FORCE] != 0                       /* 131:0xE0DEF */
+     && (players[player].UNKNOWN_4C4 == PLAYER_4C4_UNKNOWN_4              /* 131:0xE0DFF */
+      || players[player].UNKNOWN_4C6 == PLAYER_4C4_UNKNOWN_4))            /* 131:0xE0E0F */
+        players[player].Globals[OE_LIFE_FORCE] = 0;                       /* 131:0xE0E16 */
+
+    if (players[player].UNKNOWN_25C != 0)                                 /* 131:0xE0E2D */
+        return;                                                           /* 131:0xE0E34 */
+
+    players[player].Globals[OE_ETERNAL_NIGHT]    = 0;                     /* 131:0xE0E37 */
+    players[player].Globals[OE_EVIL_OMENS]       = 0;                     /* 131:0xE0E45 */
+    players[player].Globals[OE_ZOMBIE_MASTERY]   = 0;                     /* 131:0xE0E53 */
+    players[player].Globals[OE_AURA_OF_MAJESTY]  = 0;                     /* 131:0xE0E61 */
+    players[player].Globals[OE_WIND_MASTERY]     = 0;                     /* 131:0xE0E6F */
+    players[player].Globals[OE_SUPPRESS_MAGIC]   = 0;                     /* 131:0xE0E7D */
+    players[player].Globals[OE_TIME_STOP]        = 0;                     /* 131:0xE0E8B */
+    players[player].Globals[OE_NATURE_AWARENESS] = 0;                     /* 131:0xE0E99 */
+    players[player].Globals[OE_NATURES_WRATH]    = 0;                     /* 131:0xE0EA7 */
+    players[player].Globals[OE_HERB_MASTERY]     = 0;                     /* 131:0xE0EB5 */
+    players[player].Globals[OE_CHAOS_SURGE]      = 0;                     /* 131:0xE0EC3 */
+    players[player].Globals[OE_DOOM_MASTERY]     = 0;                     /* 131:0xE0ED1 */
+    players[player].Globals[OE_GREAT_WASTING]    = 0;                     /* 131:0xE0EDF */
+    players[player].Globals[OE_METEOR_STORM]     = 0;                     /* 131:0xE0EED */
+    players[player].Globals[OE_ARMAGEDDON]       = 0;                     /* 131:0xE0EFB */
+    players[player].Globals[OE_TRANQUILITY]      = 0;                     /* 131:0xE0F09 */
+    players[player].Globals[OE_LIFE_FORCE]       = 0;                     /* 131:0xE0F17 */
+    players[player].Globals[OE_CRUSADE]          = 0;                     /* 131:0xE0F25 */
+    players[player].Globals[OE_JUST_CAUSE]       = 0;                     /* 131:0xE0F33 */
+    players[player].Globals[OE_HOLY_ARMS]        = 0;                     /* 131:0xE0F41 */
+    players[player].Globals[OE_PLANAR_SEAL]      = 0;                     /* 131:0xE0F4F */
+    players[player].Globals[OE_CHARM_OF_LIFE]    = 0;                     /* 131:0xE0F5D */
+    players[player].Globals[OE_DETECT_MAGIC]     = 0;                     /* 131:0xE0F6B */
+    players[player].Globals[OE_AWARENESS]        = 0;                     /* 131:0xE0F79 */
+}                                                                         /* 131:0xE0F87 */
 
 /* ===========================================================================================
  * Create_Unit(unit_type, owner_idx, wx, wy, wp, city_or_seed)                             [B9]
