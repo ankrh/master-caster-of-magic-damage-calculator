@@ -71,16 +71,8 @@ Any test file not named here is scaffolding and carries its own scheduled deleti
 | `hidden_control_gating` | INV-2's translation half: a hidden control cannot move what the engine port returns |
 | `phases` | each phase builder's distribution, and INV-1 on every one it publishes |
 | `preset_applier` | `presetToCardState` over the corpus, control-free |
-| `resolution_steps` | attack-specific sequences and the Weapon Immunity attack-to-weapon map |
+| `resolution_steps` | the MoM 1.31 attack calls the engine port publishes, and the refusal combat resolution reads off them |
 | `version_gating` | `abilityVersionGated` as the one gating test, and `applyVersionGating` as the one implementation of the clearing |
-| `damage_spell_f35_f37` | the Area iteration's HP cap; Magic Immunity before Black Sleep |
-| `exorcise_f43` | CoM's common `0x0800` maps to the literal Exorcise consumer |
-| `phase_order_f29` | modern opening-phase order, casualties recomputed between phases |
-
-Two hosted suites have no file of their own — `modern-gaze-riders-f25` (gaze types excluded
-from the touch-rider dispatcher) and `defense-cap-bless-f32-f34` (the to-block split after die 15
-at an ordinary block probability, and Bless's realm gate). Each is a function inside the family its
-subject belongs to, registered in `MIGRATED_SUITES` so its `--only` anchor stays runnable.
 
 ## 3. citations
 
