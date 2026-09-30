@@ -262,15 +262,12 @@ function collapseTouchOutcomes(outcomes, hasLifeSteal, present) {
   const dist = new Array(maxDamage + 1).fill(0);
   for (const outcome of outcomes) dist[outcome.damage] += outcome.probability;
   const lifeStealDist = hasLifeSteal ? outcomeMetricDist(outcomes, 'rawDrain') : null;
-  const healedDamageDist = outcomeMetricDist(outcomes, 'healedDamage');
-  const bonusHpDist = outcomeMetricDist(outcomes, 'bonusHpGain');
   return {
-    dist, outcomes, lifeStealDist,
+    dist, outcomes,
     ridersPresent: ridersPresentList(present),
     sourceRidersPresent: sourceRidersPresentList(present),
     rawDrainEV: expectedDamage(lifeStealDist),
-    healedDamageDist, bonusHpDist,
-    bonusHpEV: expectedDamage(bonusHpDist),
+    healedDamageDist: outcomeMetricDist(outcomes, 'healedDamage'),
   };
 }
 

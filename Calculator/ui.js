@@ -423,17 +423,11 @@ function renderLifeStealSummary(result, version) {
   const el = document.getElementById('lifeStealSummary');
   if (!el) return;
 
-  const aLS = (result.aLifeStealExpected != null)
-    ? result.aLifeStealExpected
-    : expectedDamage(result.aLifeStealDist);
-  const bLS = (result.bLifeStealExpected != null)
-    ? result.bLifeStealExpected
-    : expectedDamage(result.bLifeStealDist);
+  const aLS = result.aLifeStealExpected;
+  const bLS = result.bLifeStealExpected;
   const modernCombatHealing = isModernVersion(version);
-  const aRaw = result.aLifeStealRawExpected != null
-    ? result.aLifeStealRawExpected : expectedDamage(result.aLifeStealRawDist || result.aLifeStealDist);
-  const bRaw = result.bLifeStealRawExpected != null
-    ? result.bLifeStealRawExpected : expectedDamage(result.bLifeStealRawDist || result.bLifeStealDist);
+  const aRaw = result.aLifeStealRawExpected;
+  const bRaw = result.bLifeStealRawExpected;
 
   if (aLS < 0.001 && bLS < 0.001 && aRaw < 0.001 && bRaw < 0.001) {
     el.style.display = 'none';
