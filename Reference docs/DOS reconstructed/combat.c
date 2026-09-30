@@ -11716,3 +11716,473 @@ int16_t f_0x9BB03(int16_t bu_idx)                                     /* 131:0x9
         result = 1;                                                   /* 131:0x9BB34 */
     return result;                                                    /* 131:0x9BB37 */
 }
+
+/* ===========================================================================
+ * F423 subunit 2 -- MoM 1.31 the callees of the spell chooser 0xB9B60 (F423 section above):
+ * the list builder 0xBC1C9 (overlay 139), its cost routines 0x9807C and 0x98189 (overlay 121
+ * slots 2 and 3, far 03C8:002A/002F), the divisor 0x84EAD (overlay 112 slot 1, far 0380:0025),
+ * the scorer 0xB9C1D (overlay 139) up to its switch and from its default target 0xBB816, and
+ * the target picker 0x80330 (overlay 111 slot 0, far 0378:0020): its dispatch, its class
+ * 0x0A/0x15 and 0x13 arms and its default arm. The chooser's third callee 0x9EAAF is the F430
+ * section's. The scorer's cases [0xB9DCF,0xBB816) and 0x80330's other arms are not
+ * reconstructed; each path into them goes to a named placeholder. Only MoM 1.31 was derived,
+ * so each annotation carries only its 131 field. Borland C++ 1991, 16-bit: int is 16 bits,
+ * long 32; (int16_t) casts mark 16-bit wrap points. No meaning is attached to a field or value
+ * the derivations did not establish; "SPELLDAT" for far [0x912C] and the 0x4C8 player stride
+ * are prior findings (F322, F324, F430; F398). Not standalone compilable C. Findings, open
+ * questions and ledgers: F423.chooser.evidence.md.
+ * ======================================================================== */
+/* ---- DGROUP scalars (g_XXXX = DGROUP word at 0xXXXX) ---- */
+extern int16_t g_C926;                 /* entry count written by 0xBC1C9                  */
+extern int16_t g_C586, g_C588, g_BD9C;
+extern int16_t g_C47C, g_C47E, g_C480;
+extern int16_t g_92AC, g_92AE, g_9294, g_9296;
+extern int16_t g_9298, g_92A2;         /* only their addresses are taken here             */
+extern uint8_t far *g_912C;            /* far ptr; SPELLDAT record 0 (prior finding)      */
+extern uint8_t far *g_922A;            /* far ptr; 0x6E-byte records                       */
+extern uint8_t far *g_922E;            /* far ptr: offset word 0x922E, segment word 0x9230;
+                                          Borland far arithmetic wraps the 16-bit offset  */
+extern uint8_t far *g_9232[];          /* far ptrs at 0x9232 + 4*p                         */
+extern uint8_t far *g_9CC8;            /* far ptr; 4-byte records                          */
+extern uint8_t far *g_9EC2;            /* far ptr; 0x20-byte records                       */
+
+/* ---- DGROUP near access ---- */
+#define F423B_DS_S8(a)            (*(int8_t  near *)(a))
+#define F423B_DS_S16(a)           (*(int16_t near *)(a))
+
+/* ---- player-stride DGROUP data, stride 0x4C8 ---- */
+#define F423B_PLR_STRIDE          0x4C8
+#define F423B_PLR(a, p)           ((a) + (p) * F423B_PLR_STRIDE)
+#define F423B_PLR_W9F16(p)        F423B_DS_S16(F423B_PLR(0x9F16, p))
+#define F423B_PLR_W9F24(p, g)     F423B_DS_S16(F423B_PLR(0x9F24, p) + (g) * 2)
+#define F423B_PLR_B9F30(p)        F423B_DS_S8 (F423B_PLR(0x9F30, p))
+#define F423B_PLR_B9F31(p)        F423B_DS_S8 (F423B_PLR(0x9F31, p))
+#define F423B_PLR_B9F32(p)        F423B_DS_S8 (F423B_PLR(0x9F32, p))
+#define F423B_PLR_B9F36(p)        F423B_DS_S8 (F423B_PLR(0x9F36, p))
+#define F423B_PLR_B9F3C(p)        F423B_DS_S8 (F423B_PLR(0x9F3C, p))
+#define F423B_PLR_B9F3D(p)        F423B_DS_S8 (F423B_PLR(0x9F3D, p))
+#define F423B_PLR_B9F3F(p)        F423B_DS_S8 (F423B_PLR(0x9F3F, p))
+#define F423B_PLR_WA126(p)        F423B_DS_S16(F423B_PLR(0xA126, p))
+#define F423B_PLR_BA12E(p, k)     F423B_DS_S8 (F423B_PLR(0xA12E, p) + (k))
+#define F423B_PLR_BA34D(p)        F423B_DS_S8 (F423B_PLR(0xA34D, p))
+#define F423B_A12E_UNKNOWN_2      2
+
+/* ---- SPELLDAT records via far [0x912C], stride 0x24 ---- */
+#define F423B_SPL_STRIDE          0x24
+#define F423B_SPL(s)              (g_912C + (s) * F423B_SPL_STRIDE)
+#define F423B_SPL_B15(s)          (*(int8_t  far *)(F423B_SPL(s) + 0x15))
+#define F423B_SPL_B17(s)          (*(int8_t  far *)(F423B_SPL(s) + 0x17))
+#define F423B_SPL_B18(s)          (*(uint8_t far *)(F423B_SPL(s) + 0x18))
+#define F423B_SPL_W1A(s)          (*(int16_t far *)(F423B_SPL(s) + 0x1A))
+#define F423B_SPL_W20(s)          (*(uint16_t far *)(F423B_SPL(s) + 0x20))
+#define F423B_SPL15_UNKNOWN_00    0x00
+#define F423B_SPL15_UNKNOWN_0B    0x0B
+#define F423B_SPL15_MAX_INDEX     0x17       /* unsigned bound of 0x80330's table */
+#define F423B_SPL17_UNKNOWN_0     0
+#define F423B_SPL17_UNKNOWN_1     1
+#define F423B_SPL17_UNKNOWN_2     2
+#define F423B_SPL17_UNKNOWN_3     3
+#define F423B_SPL17_UNKNOWN_5     5
+#define F423B_SPL18_UNKNOWN_0     0
+#define F423B_SPL18_UNKNOWN_1     1          /* excluded from every 0xBC1C9 list */
+#define F423B_SPL18_UNKNOWN_2     2
+#define F423B_SPL18_UNKNOWN_3     3
+/* record ids, named from their SPELLDAT.LBX name bytes */
+#define F423B_SPELLDAT_80_TRUE_LIGHT   0x80
+#define F423B_SPELLDAT_96_HOLY_WORD    0x96
+#define F423B_SPELLDAT_A9_DARKNESS     0xA9
+
+/* ---- records at far [0x922A], stride 0x6E ---- */
+#define F423B_R922A_STRIDE        0x6E
+#define F423B_R922A(i)            (g_922A + (i) * F423B_R922A_STRIDE)
+#define F423B_R922A_B0B(i)        (*(int8_t   far *)(F423B_R922A(i) + 0x0B))
+#define F423B_R922A_W18(i)        (*(uint16_t far *)(F423B_R922A(i) + 0x18))
+#define F423B_R922A_W30(i)        (*(uint16_t far *)(F423B_R922A(i) + 0x30))
+#define F423B_R922A_B34(i)        (*(uint8_t  far *)(F423B_R922A(i) + 0x34))
+#define F423B_R922A_B35(i)        (*(int8_t   far *)(F423B_R922A(i) + 0x35))
+#define F423B_R922A_B40(i)        (*(uint8_t  far *)(F423B_R922A(i) + 0x40))
+#define F423B_R922A18_UNKNOWN_6000 0x6000
+#define F423B_R922A0B_BIAS_UNKNOWN_10 0x10
+#define F423B_R922A34_UNKNOWN_0   0
+
+/* ---- other far tables ---- */
+#define F423B_9EC2_SHIFT          5          /* record stride 0x20 */
+#define F423B_9EC2_B05(u)         (*(uint8_t far *)(g_9EC2 + (uint16_t)((u) << F423B_9EC2_SHIFT) + 5))
+#define F423B_9232_REC_STRIDE     0x0C
+#define F423B_9232_B07            7
+#define F423B_9232_SLOTS_UNKNOWN_4 4
+#define F423B_9CC8_B(p, k)        (*(int8_t far *)(g_9CC8 + ((p) << 2) + (k)))
+
+/* ---- 0xBC1C9 ---- */
+#define F423B_BC1C9_WHO_SPLIT_13  0x13       /* who <= 0x13: index at [0x922A]; else player  */
+#define F423B_BC1C9_WHO_PLR_BASE_14 0x14     /* p = who - 0x14; also the "who < 0x14" test   */
+#define F423B_BC1C9_SLOT_WHO_EXCL_MAX_13 0x13 /* slot loop only for who < 0x13 (0xBC3BC)     */
+#define F423B_BC1C9_A126_MUL_0A   10L
+#define F423B_GROUP_SPAN          0x28
+#define F423B_GROUP_COUNT         6
+#define F423B_9807C_MODE_UNKNOWN_1 1
+
+/* ---- 0x9807C / 0x98189 ---- */
+#define F423B_9807C_MUL_3         3
+#define F423B_9807C_MUL_5         5
+#define F423B_9807C_DIV_64        100L
+#define F423B_98189_W_BIAS_7      7
+#define F423B_98189_W_MUL_0A      10
+#define F423B_98189_ADD_0F        15
+#define F423B_98189_ADD_32        50
+#define F423B_98189_ADD_19        25
+
+/* ---- 0x84EAD ---- */
+#define F423B_84EAD_ARG_UNKNOWN_5 5
+#define F423B_84EAD_RET_UNKNOWN_1 1
+#define F423B_84EAD_RET_UNKNOWN_5 5
+#define F423B_84EAD_D_MISMATCH_1E 0x1E
+#define F423B_84EAD_WRAP_HALF_1E  0x1E
+#define F423B_84EAD_WRAP_FULL_3C  0x3C
+#define F423B_84EAD_D_OVERRIDE_2  2
+#define F423B_84EAD_BASE_0A       0x0A
+#define F423B_84EAD_STEP_05       5
+#define F423B_84EAD_T1_05         0x05
+#define F423B_84EAD_T2_0A         0x0A
+#define F423B_84EAD_T3_0F         0x0F
+#define F423B_84EAD_T4_14         0x14
+
+/* ---- scorer 0xB9C1D ---- */
+#define F423B_B9C1D_RET_UNKNOWN_M100  (-100)  /* raw 0xFF9C */
+#define F423B_B9C1D_RET_UNKNOWN_M1    (-1)    /* raw 0xFFFF */
+#define F423B_B9C1D_L10_UNKNOWN_1F4   0x1F4
+#define F423B_B9C1D_SWITCH_MAX_INDEX  0xCC
+#define F423B_B9C1D_RAND_RANGE        0x14
+#define F423B_B9C1D_JT_WORD_DEFAULT_1CB6 0x1CB6 /* + 0xB9B60 = 0xBB816 */
+/* jump table at cs:0x1CE5 = file 0xBB845, 205 raw words, index = s - 1 (03-data.md) */
+static const uint16_t F423B_B9C1D_JT[0xCD] = {
+ /*   0 */ 0x03D9,0x026F,0x02D1,0x1CB6,0x036D,0x1CB6,0x02B5,0x1CB6,0x1CB6,0x1CB6,0x04B2,0x1CB6,0x02CB,0x1CB6,0x1CB6,0x1CB6,
+ /*  16 */ 0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x04EB,0x02CE,0x1CB6,0x0532,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x0548,0x0567,0x1CB6,
+ /*  32 */ 0x1CB6,0x1CB6,0x049F,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x0572,0x05BE,0x1CB6,0x07CF,0x0767,0x08BE,0x06AD,0x07A0,
+ /*  48 */ 0x1CB6,0x06AA,0x1CB6,0x198C,0x07CC,0x1CB6,0x1CB6,0x0851,0x1CB6,0x1CB6,0x1CB6,0x08BB,0x1CB6,0x0A37,0x1CB6,0x08B8,
+ /*  64 */ 0x1CB6,0x08C1,0x095C,0x1CB6,0x095F,0x0959,0x1CB6,0x1CB6,0x09AF,0x08C4,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x1CB6,
+ /*  80 */ 0x0DB3,0x0B8C,0x0AD0,0x1CB6,0x1CB6,0x0CFD,0x0C37,0x0BAE,0x0CFA,0x0CDB,0x0B89,0x1CB6,0x1CB6,0x0AD3,0x1CB6,0x0BB1,
+ /*  96 */ 0x1CB6,0x1CB6,0x0DB6,0x1CB6,0x0E37,0x0DC1,0x1CB6,0x0E50,0x0E34,0x1CB6,0x1CB6,0x0E68,0x0E53,0x1CB6,0x1CB6,0x0E3A,
+ /* 112 */ 0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x0F94,0x0FDB,0x1CB6,0x0EDE,0x0FDE,0x0FF0,0x1CB6,0x0FF3,
+ /* 128 */ 0x1CB6,0x1083,0x108E,0x1CB6,0x1CB6,0x125C,0x1CB6,0x1CB6,0x11BD,0x1CB6,0x1CB6,0x10C9,0x1317,0x1CB6,0x1118,0x135E,
+ /* 144 */ 0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x112E,0x125F,0x131A,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x1CB6,
+ /* 160 */ 0x1CB6,0x139B,0x1CB6,0x13A6,0x13A9,0x1CB6,0x149F,0x1567,0x13BB,0x14B5,0x1CB6,0x154D,0x1CB6,0x144B,0x1CB6,0x1CB6,
+ /* 176 */ 0x1CB6,0x1607,0x149C,0x1CB6,0x1686,0x1689,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x1740,
+ /* 192 */ 0x1CB6,0x1752,0x180B,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x1CB6,0x18A0,0x1CB6,0x198C,0x1BEE
+};
+
+/* ---- 0x80330 ---- */
+#define F423B_80330_RET_UNKNOWN_M1    (-1)    /* raw 0xFFFF */
+#define F423B_80330_RET_UNKNOWN_63    0x63
+#define F423B_80330_JT_WORD_810EF     0x0DBF  /* + 0x80330 = 0x810EF (classes 0x0A, 0x15) */
+#define F423B_80330_JT_WORD_8130D     0x0FDD  /* + 0x80330 = 0x8130D (class 0x13)        */
+#define F423B_80330_JT_WORD_DEFAULT_81314 0x0FE4 /* + 0x80330 = 0x81314                  */
+/* jump table at cs:0xFF3 = file 0x81323, 24 raw words, index = cls (03-data.md) */
+static const uint16_t F423B_80330_JT[0x18] = {
+ 0x0F17,0x0485,0x0FE4,0x0FE4,0x0036,0x0E36,0x0FE4,0x0FE4,0x0FE4,0x0FE4,0x0DBF,0x0FE4,
+ 0x0289,0x07BD,0x0BEF,0x067B,0x0A0E,0x0FE4,0x0F08,0x0FDD,0x0FE4,0x0DBF,0x0036,0x0289
+};
+
+/* ---- external routines (not reconstructed) ---- */
+int16_t far res_0x02CC8(int16_t v);                  /* |v|; |-32768| = -32768 (0x2CC8..0x2CD5)   */
+long    far res_0x02FFE_lmul(long a, long b);        /* low 32 bits of a*b (far 0000:05FE)       */
+long    far res_0x03034_ldiv(long a, long b);        /* signed a/b (far 0000:0634); b==0 faults
+                                                        at 0x30D2                                 */
+int16_t far res_0x0FFA8(int16_t range);              /* 1..range for range 20                     */
+void    far far02D8_003E_0x6D3EE(void);
+int16_t far ovl111_0x81353(int16_t s);
+int16_t far ovl111_0x82FA1(int16_t p);
+int16_t far ovl121_0x98189(int16_t p, int16_t s);
+int16_t far ovl121_0x9807C(int16_t p, int16_t s, int16_t mode);
+/* placeholders for unreconstructed code: each returns what the routine returns on that path */
+int16_t far unreconstructed_B9C1D_cases_0xB9DCF_0xBB816(int16_t p, int16_t s, int16_t x,
+            int16_t *score, uint16_t jt_word);       /* may add to *score and re-enter 0xBB816   */
+int16_t far unreconstructed_80330_arm(int16_t s, int16_t p, int16_t *out1, int16_t *out2,
+            int16_t *l02, int16_t *ret, uint16_t jt_word);
+
+/* ================= 0xBC1C9 (overlay 139), whole ================= */
+void far ovl139_0xBC1C9(int16_t who, int16_t *list, int16_t n)
+{
+    int16_t p, g, i, c, k, limit, s;    /* bp-2, bp-4, bp-6, bp-8, bp-0xA, bp-0xC, si */
+
+    g_C926 = 0;                                                        /* 131:0xBC1D4 */
+    if (who > F423B_BC1C9_WHO_SPLIT_13) {                              /* 131:0xBC1DA 131:0xBC1DD */
+        p = who - F423B_BC1C9_WHO_PLR_BASE_14;                         /* 131:0xBC1DF */
+        limit = F423B_PLR_W9F16(p);                                    /* 131:0xBC1E7 */
+        if ((int16_t)res_0x03034_ldiv(                                 /* 131:0xBC21D */
+                res_0x02FFE_lmul(F423B_BC1C9_A126_MUL_0A,
+                                 (long)F423B_PLR_WA126(p)),            /* 131:0xBC216 */
+                (long)n)                                               /* 131:0xBC1F8 */
+            < limit)                                                   /* 131:0xBC222 131:0xBC225 */
+            limit = (int16_t)res_0x03034_ldiv(                         /* 131:0xBC24C 131:0xBC251 */
+                res_0x02FFE_lmul(F423B_BC1C9_A126_MUL_0A,
+                                 (long)F423B_PLR_WA126(p)),            /* 131:0xBC245 */
+                (long)n);                                              /* 131:0xBC227 */
+    } else {
+        p = F423B_R922A_B35(who);                                      /* 131:0xBC256 131:0xBC263 */
+        limit = F423B_R922A_B40(who);                                  /* 131:0xBC26B 131:0xBC278 */
+    }
+
+    if (who < F423B_BC1C9_WHO_PLR_BASE_14                              /* 131:0xBC281 131:0xBC284 */
+        && (F423B_R922A_W18(who) & F423B_R922A18_UNKNOWN_6000)) {      /* 131:0xBC296 131:0xBC29C */
+        for (i = 0; i < F423B_GROUP_SPAN; i++) {                       /* 131:0xBC29E 131:0xBC305 131:0xBC308 131:0xBC30C */
+            s = (F423B_R922A_B0B(who) - F423B_R922A0B_BIAS_UNKNOWN_10)
+                * F423B_GROUP_SPAN + i + 1;                            /* 131:0xBC2A5 131:0xBC2C3 */
+            if (F423B_SPL_B18(s) == F423B_SPL18_UNKNOWN_1)             /* 131:0xBC2D2 131:0xBC2D7 */
+                continue;
+            c = F423B_SPL_W1A(s);                                      /* 131:0xBC2E6 131:0xBC2EA */
+            if (c > limit)                                             /* 131:0xBC2F0 131:0xBC2F3 */
+                continue;
+            list[g_C926] = s;                                          /* 131:0xBC2F5 131:0xBC2FF */
+            g_C926++;                                                  /* 131:0xBC301 */
+        }
+        return;                                                        /* 131:0xBC30E */
+    }
+
+    for (g = 0; g < F423B_GROUP_COUNT; g++)                            /* 131:0xBC311 131:0xBC3B0 131:0xBC3B3 131:0xBC3B7 */
+        for (i = 0; i < F423B_GROUP_SPAN; i++) {                       /* 131:0xBC319 131:0xBC3A4 131:0xBC3A7 131:0xBC3AB */
+            s = g * F423B_GROUP_SPAN + i + 1;                          /* 131:0xBC321 131:0xBC32D */
+            if (F423B_PLR_BA12E(p, g * F423B_GROUP_SPAN + i)
+                != F423B_A12E_UNKNOWN_2)                               /* 131:0xBC346 131:0xBC34B */
+                continue;
+            if (F423B_SPL_B18(s) == F423B_SPL18_UNKNOWN_1)             /* 131:0xBC35A 131:0xBC35F */
+                continue;
+            if (who > F423B_BC1C9_WHO_SPLIT_13)                        /* 131:0xBC361 131:0xBC364 */
+                c = ovl121_0x9807C(p, s, F423B_9807C_MODE_UNKNOWN_1);  /* 131:0xBC366 131:0xBC36E */
+            else
+                c = F423B_SPL_W1A(s);                                  /* 131:0xBC378 131:0xBC385 */
+                                                                       /* c stored: 131:0xBC389 */
+            if (c > limit)                                             /* 131:0xBC38F 131:0xBC392 */
+                continue;
+            list[g_C926] = s;                                          /* 131:0xBC394 131:0xBC39E */
+            g_C926++;                                                  /* 131:0xBC3A0 */
+        }
+
+    if (who >= F423B_BC1C9_SLOT_WHO_EXCL_MAX_13)                       /* 131:0xBC3BC 131:0xBC3BF */
+        return;                                                        /* 131:0xBC3C1 */
+
+    for (k = 0; k < F423B_9232_SLOTS_UNKNOWN_4; k++) {                 /* 131:0xBC3C4 131:0xBC446 131:0xBC449 131:0xBC44D */
+        s = *(int8_t far *)(g_9232[p]
+              + F423B_9EC2_B05(F423B_R922A_W30(who)) * F423B_9232_REC_STRIDE
+              + k + F423B_9232_B07);                                   /* 131:0xBC3CB 131:0xBC401 */
+        if (s <= 0)                                                    /* 131:0xBC408 131:0xBC40A */
+            continue;
+        if (F423B_SPL_B18(s) == F423B_SPL18_UNKNOWN_1)                 /* 131:0xBC419 131:0xBC41E */
+            continue;
+        if (F423B_SPL_W1A(s) > limit)                                  /* 131:0xBC431 131:0xBC434 */
+            continue;
+        list[g_C926] = s;                                              /* 131:0xBC436 131:0xBC440 */
+        g_C926++;                                                      /* 131:0xBC442 */
+    }
+}
+
+/* ================= 0x9807C (overlay 121 slot 2, far 03C8:002A), whole ================= */
+int16_t far ovl121_0x9807C(int16_t p, int16_t s, int16_t mode)
+{
+    int16_t r, any, q, c;               /* bp-6, bp-4, bp-2, si */
+
+    r = ovl121_0x98189(p, s);                                          /* 131:0x98084 131:0x9808D 131:0x98092 */
+    c = F423B_SPL_W1A(s);                                              /* 131:0x980A2 */
+    if (F423B_SPL_B17(s) == F423B_SPL17_UNKNOWN_0                      /* 131:0x980B3 131:0x980B8 */
+        || F423B_SPL_B17(s) == F423B_SPL17_UNKNOWN_3) {                /* 131:0x980C7 131:0x980CC */
+        any = 0;                                                       /* 131:0x980CE */
+        for (q = 0; q < g_BD9C; q++)                                   /* 131:0x980D3 131:0x980F0 131:0x980F6 131:0x980FA */
+            if (F423B_PLR_BA34D(q) > 0)                                /* 131:0x980E4 131:0x980E9 */
+                any = 1;                                               /* 131:0x980EB */
+        if (any == 1)                                                  /* 131:0x980FC 131:0x98100 */
+            c = (int16_t)(c * F423B_9807C_MUL_3) / 2;  /* toward zero */ /* 131:0x98102 131:0x9810E */
+    }
+    if ((F423B_SPL_B18(s) == F423B_SPL18_UNKNOWN_0                     /* 131:0x9811D 131:0x98122 */
+         || F423B_SPL_B18(s) == F423B_SPL18_UNKNOWN_2                  /* 131:0x98131 131:0x98136 */
+         || F423B_SPL_B18(s) == F423B_SPL18_UNKNOWN_3)                 /* 131:0x98145 131:0x9814A */
+        && mode == 0)                                                  /* 131:0x9814C 131:0x98150 */
+        c = (int16_t)(c * F423B_9807C_MUL_5);                          /* 131:0x98152 131:0x98159 */
+    c = (int16_t)(c - (int16_t)res_0x03034_ldiv(                       /* 131:0x98174 */
+            res_0x02FFE_lmul((long)r, (long)c),                        /* 131:0x9816D */
+            F423B_9807C_DIV_64));                                      /* 131:0x9815B 131:0x9817B */
+    return c;                                                          /* 131:0x9817F */
+}
+
+/* ================= 0x98189 (overlay 121 slot 3, far 03C8:002F), whole ================= */
+int16_t far ovl121_0x98189(int16_t p, int16_t s)
+{
+    int16_t w, d, acc;                  /* bp-4, bp-2, cx */
+
+    acc = 0;                                                           /* 131:0x98197 */
+    if (F423B_SPL_B17(s) != F423B_SPL17_UNKNOWN_5)                     /* 131:0x981A6 131:0x981AB */
+        w = F423B_PLR_W9F24(p, F423B_SPL_B17(s));                      /* 131:0x981AD 131:0x981CE */
+    else
+        w = 0;                                                         /* 131:0x981D7 */
+    if (w > F423B_98189_W_BIAS_7) {                                    /* 131:0x981DC 131:0x981E0 */
+        d = w - F423B_98189_W_BIAS_7;                                  /* 131:0x981E2 */
+        acc = (int16_t)(acc + d * F423B_98189_W_MUL_0A);               /* 131:0x981EB 131:0x981F3 */
+    }
+    if (F423B_SPL_B17(s) == F423B_SPL17_UNKNOWN_0                      /* 131:0x98202 131:0x98207 */
+        && F423B_PLR_B9F31(p) > 0)                                     /* 131:0x98212 131:0x98217 */
+        acc = (int16_t)(acc + F423B_98189_ADD_0F);                     /* 131:0x98219 */
+    if (F423B_SPL_B17(s) == F423B_SPL17_UNKNOWN_1                      /* 131:0x98229 131:0x9822E */
+        && F423B_PLR_B9F32(p) > 0)                                     /* 131:0x98239 131:0x9823E */
+        acc = (int16_t)(acc + F423B_98189_ADD_0F);                     /* 131:0x98240 */
+    if (F423B_SPL_B17(s) == F423B_SPL17_UNKNOWN_2                      /* 131:0x98250 131:0x98255 */
+        && F423B_PLR_B9F30(p) > 0)                                     /* 131:0x98260 131:0x98265 */
+        acc = (int16_t)(acc + F423B_98189_ADD_0F);                     /* 131:0x98267 */
+    if (F423B_PLR_B9F3F(p) > 0                                         /* 131:0x98273 131:0x98278 */
+        && F423B_SPL_B15(s) == F423B_SPL15_UNKNOWN_0B)                 /* 131:0x98287 131:0x9828C */
+        acc = (int16_t)(acc + F423B_98189_ADD_32);                     /* 131:0x9828E */
+    if (F423B_PLR_B9F3D(p) > 0                                         /* 131:0x9829A 131:0x9829F */
+        && F423B_SPL_B15(s) == F423B_SPL15_UNKNOWN_00)                 /* 131:0x982AE 131:0x982B3 */
+        acc = (int16_t)(acc + F423B_98189_ADD_19);                     /* 131:0x982B5 */
+    if (F423B_SPL_B17(s) == F423B_SPL17_UNKNOWN_5                      /* 131:0x982C5 131:0x982CA */
+        && F423B_PLR_B9F3C(p) > 0)                                     /* 131:0x982D5 131:0x982DA */
+        acc = (int16_t)(acc + F423B_98189_ADD_19);                     /* 131:0x982DC */
+    return acc;                                                        /* 131:0x982DF */
+}
+
+/* ================= 0x84EAD (overlay 112 slot 1, far 0380:0025), whole ================= */
+int16_t far ovl112_0x84EAD(int16_t p)
+{
+    int16_t a1, a0, d;                  /* bp-2, si, di */
+
+    if (p == F423B_84EAD_ARG_UNKNOWN_5)                                /* 131:0x84EB5 131:0x84EB9 */
+        return F423B_84EAD_RET_UNKNOWN_1;                              /* 131:0x84EBB */
+    if (F423B_9CC8_B(p, 2) != g_C47C)                                  /* 131:0x84ECE 131:0x84ED3 131:0x84ED7 */
+        d = F423B_84EAD_D_MISMATCH_1E;                                 /* 131:0x84ED9 */
+    else {
+        a1 = res_0x02CC8(F423B_9CC8_B(p, 1) - g_C47E);                 /* 131:0x84EEB 131:0x84EF5 131:0x84EFB */
+        a0 = res_0x02CC8(F423B_9CC8_B(p, 0) - g_C480);                 /* 131:0x84F0B 131:0x84F14 131:0x84F1A */
+        if (a0 > F423B_84EAD_WRAP_HALF_1E)                             /* 131:0x84F1C 131:0x84F1F */
+            a0 = F423B_84EAD_WRAP_FULL_3C - a0;                        /* 131:0x84F21 */
+        if (a0 < a1)                                                   /* 131:0x84F28 131:0x84F2B */
+            d = a1;                                                    /* 131:0x84F2D */
+        else
+            d = a0;                                                    /* 131:0x84F32 */
+    }
+    if (d == 0)                                                        /* 131:0x84F34 131:0x84F36 */
+        return F423B_84EAD_RET_UNKNOWN_5;                              /* 131:0x84F38 */
+    if (F423B_PLR_B9F36(p) > 0)                                        /* 131:0x84F49 131:0x84F4E */
+        d = F423B_84EAD_D_OVERRIDE_2;                                  /* 131:0x84F50 */
+    a0 = F423B_84EAD_BASE_0A;                                          /* 131:0x84F53 */
+    if (d > F423B_84EAD_T1_05) a0 += F423B_84EAD_STEP_05;              /* 131:0x84F56 131:0x84F59 131:0x84F5B */
+    if (d > F423B_84EAD_T2_0A) a0 += F423B_84EAD_STEP_05;              /* 131:0x84F5E 131:0x84F61 131:0x84F63 */
+    if (d > F423B_84EAD_T3_0F) a0 += F423B_84EAD_STEP_05;              /* 131:0x84F66 131:0x84F69 131:0x84F6B */
+    if (d > F423B_84EAD_T4_14) a0 += F423B_84EAD_STEP_05;              /* 131:0x84F6E 131:0x84F71 131:0x84F73 */
+    return a0;                                                         /* 131:0x84F76 */
+}
+
+/* ===== 0xB9C1D (overlay 139) scorer — PARTIAL: [0xB9C1D,0xB9DCF) and [0xBB816,0xBB844).
+ * Table words other than 0x1CB6 go to the unreconstructed cases [0xB9DCF,0xBB816) via the
+ * placeholder; its return stands for the scorer's return on that path, including any of the
+ * 46 "jmp 0xBB816" re-entries into the tail (addendum §3). ===== */
+int16_t far ovl139_0xB9C1D(int16_t p, int16_t s, int16_t x /* [bp+0xA]: not read in the extent */)
+{
+    int16_t t[5][6];                    /* bp-0x4C .. bp-0x12; t[j][c] at bp-0x4C+0xC*j+2*c */
+    int16_t l10, r, n_35ne_34z, l0A, l08, l06, score, i; /* bp-0x10,-0xE,-0xC,-0xA,-8,-6,-2, si */
+
+    far02D8_003E_0x6D3EE();                                            /* 131:0xB9C25 */
+    n_35ne_34z = 0;                                                    /* 131:0xB9C2A */
+    for (i = 0; i < g_C588; i++)                                       /* 131:0xB9C2F 131:0xB9C61 131:0xB9C62 131:0xB9C66 */
+        if (F423B_R922A_B35(i) != p                                    /* 131:0xB9C45 131:0xB9C48 */
+            && F423B_R922A_B34(i) == F423B_R922A34_UNKNOWN_0)          /* 131:0xB9C57 131:0xB9C5C */
+            n_35ne_34z++;                                              /* 131:0xB9C5E */
+    if (n_35ne_34z == 0)                                               /* 131:0xB9C68 131:0xB9C6C */
+        return F423B_B9C1D_RET_UNKNOWN_M100;                           /* 131:0xB9C6E */
+
+    /* local table: raw values; nothing in the extent reads it */
+    t[4][0] = 500;   /* 131:0xB9C74 */  t[3][0] = -900; /* 131:0xB9C79 */
+    t[2][0] = -900;  /* 131:0xB9C7E */  t[1][0] = -900; /* 131:0xB9C83 */
+    t[0][0] = 0;     /* 131:0xB9C88 */  t[4][1] = 0;    /* 131:0xB9C8D */
+    t[3][1] = 30;    /* 131:0xB9C92 */  t[2][1] = 10;   /* 131:0xB9C97 */
+    t[1][1] = 30;    /* 131:0xB9C9C */  t[0][1] = 10;   /* 131:0xB9CA1 */
+    t[4][2] = 10;    /* 131:0xB9CA6 */  t[3][2] = 20;   /* 131:0xB9CAB */
+    t[2][2] = 20;    /* 131:0xB9CB0 */  t[1][2] = 35;   /* 131:0xB9CB5 */
+    t[0][2] = 20;    /* 131:0xB9CBA */  t[4][3] = 20;   /* 131:0xB9CBF */
+    t[3][3] = 15;    /* 131:0xB9CC4 */  t[2][3] = 20;   /* 131:0xB9CC9 */
+    t[1][3] = 15;    /* 131:0xB9CCE */  t[0][3] = 25;   /* 131:0xB9CD3 */
+    t[4][4] = 30;    /* 131:0xB9CD8 */  t[3][4] = 10;   /* 131:0xB9CDD */
+    t[2][4] = 20;    /* 131:0xB9CE2 */  t[1][4] = 0;    /* 131:0xB9CE7 */
+    t[0][4] = 10;    /* 131:0xB9CEC */  t[4][5] = 40;   /* 131:0xB9CF1 */
+    t[3][5] = 0;     /* 131:0xB9CF6 */  t[2][5] = 10;   /* 131:0xB9CFB */
+    t[1][5] = 0;     /* 131:0xB9D00 */  t[0][5] = -10;  /* 131:0xB9D05 */
+
+    if (p == g_C586) {                                                 /* 131:0xB9D0A 131:0xB9D11 */
+        l08 = g_92AC;                                                  /* 131:0xB9D13 */
+        l06 = (int16_t)&g_9298;                                        /* 131:0xB9D19 */
+        l0A = g_9294;                                                  /* 131:0xB9D1E */
+        if ((int8_t)g_922E[0x09] > 0                                   /* 131:0xB9D28 131:0xB9D2D */
+            || (int8_t)g_922E[0x1B] > 0                                /* 131:0xB9D33 131:0xB9D38 */
+            || (int8_t)g_922E[0x13] > 0)                               /* 131:0xB9D3E 131:0xB9D43 */
+            l10 = F423B_B9C1D_L10_UNKNOWN_1F4;                         /* 131:0xB9D45 */
+        else
+            l10 = 0;                                                   /* 131:0xB9D4C */
+    } else {
+        l08 = g_92AE;                                                  /* 131:0xB9D53 */
+        l06 = (int16_t)&g_92A2;                                        /* 131:0xB9D59 */
+        l0A = g_9296;                                                  /* 131:0xB9D5E */
+        if ((int8_t)g_922E[0x08] > 0                                   /* 131:0xB9D68 131:0xB9D6D */
+            || (int8_t)g_922E[0x1A] > 0                                /* 131:0xB9D73 131:0xB9D78 */
+            || (int8_t)g_922E[0x12] > 0)                               /* 131:0xB9D7E 131:0xB9D83 */
+            l10 = F423B_B9C1D_L10_UNKNOWN_1F4;                         /* 131:0xB9D85 */
+        else
+            l10 = 0;                                                   /* 131:0xB9D8C */
+    }
+
+    r = ovl111_0x80330(s, p, &score, &score);                          /* 131:0xB9D91 131:0xB9D9F 131:0xB9DA7 */
+    if (r < 0)                                                         /* 131:0xB9DAA 131:0xB9DAE */
+        return F423B_B9C1D_RET_UNKNOWN_M1;                             /* 131:0xB9DB0 */
+    score = 0;                                                         /* 131:0xB9DB6 */
+    if ((uint16_t)(s - 1) > F423B_B9C1D_SWITCH_MAX_INDEX)              /* 131:0xB9DBB 131:0xB9DBF 131:0xB9DC3 */
+        goto tail;                                                     /* 131:0xB9DC5 */
+    /* indirect jmp cs:[2*(s-1) + 0x1CE5]; only word 0x1CB6 lands on 0xBB816 */
+    if (F423B_B9C1D_JT[s - 1] != F423B_B9C1D_JT_WORD_DEFAULT_1CB6)     /* 131:0xB9DC8 131:0xB9DCA */
+        return unreconstructed_B9C1D_cases_0xB9DCF_0xBB816(
+                   p, s, x, &score, F423B_B9C1D_JT[s - 1]);            /* 131:0xB9DCA */
+tail:                                  /* default target and common tail */
+    score = (int16_t)(score + ovl121_0x98189(p, s) / 2);  /* toward zero */ /* 131:0xBB816 131:0xBB81C 131:0xBB828 */
+    score = (int16_t)(score + res_0x0FFA8(F423B_B9C1D_RAND_RANGE));    /* 131:0xBB82B 131:0xBB82F 131:0xBB835 */
+    return score;                                                      /* 131:0xBB838 */
+}
+
+/* ===== 0x80330 (overlay 111 slot 0, far 0378:0020) — PARTIAL: entry, dispatch, arms 0x0A/0x15
+ * (0x810EF), 0x13 (0x8130D) and default (0x81314). Every other table word (arms 0x81247,
+ * 0x807B5, 0x80366, 0x81166, 0x805B9, 0x80AED, 0x80F1F, 0x809AB, 0x80D3E, 0x81238) goes to
+ * the placeholder. ===== */
+int16_t far ovl111_0x80330(int16_t s, int16_t p, int16_t *out1, int16_t *out2)
+{
+    int16_t l02, ret, side, cls;        /* bp-2, bp-6, bp-8, bx */
+
+    l02 = -1;                                                          /* 131:0x80338 */
+    ret = F423B_80330_RET_UNKNOWN_M1;                                  /* 131:0x8033D */
+    cls = (int16_t)F423B_SPL_B15(s);   /* cbw */                       /* 131:0x80342 131:0x80350 131:0x80354 */
+    if ((uint16_t)cls > F423B_SPL15_MAX_INDEX)                         /* 131:0x80357 131:0x8035A */
+        goto default_arm;                                              /* 131:0x8035C */
+    switch (F423B_80330_JT[cls]) {     /* jmp cs:[2*cls + 0xFF3] */    /* 131:0x8035F 131:0x80361 */
+    case F423B_80330_JT_WORD_810EF:
+        if (p == g_C586)                                               /* 131:0x810EF 131:0x810F2 131:0x810F6 */
+            side = 0;                                                  /* 131:0x810F8 */
+        else
+            side = 1;                                                  /* 131:0x810FF */
+        if ((int8_t)g_922E[(uint16_t)(F423B_SPL_W20(s) + side)] > 0)   /* 131:0x81104 131:0x81121 131:0x81125 */
+            return F423B_80330_RET_UNKNOWN_M1;                         /* 131:0x81127 */
+        if (s == F423B_SPELLDAT_80_TRUE_LIGHT                          /* 131:0x8112D 131:0x81132 */
+            || s == F423B_SPELLDAT_A9_DARKNESS)                        /* 131:0x81134 131:0x81139 */
+            ret = ovl111_0x81353(s);                                   /* 131:0x8113B 131:0x81140 131:0x81144 */
+        else if (s == F423B_SPELLDAT_96_HOLY_WORD)                     /* 131:0x81149 131:0x8114E */
+            ret = ovl111_0x82FA1(p);                                   /* 131:0x81150 131:0x81155 131:0x81159 */
+        else
+            ret = F423B_80330_RET_UNKNOWN_63;                          /* 131:0x8115E */
+        break;                                                         /* 131:0x81163 */
+    case F423B_80330_JT_WORD_8130D:
+        ret = F423B_80330_RET_UNKNOWN_63;                              /* 131:0x8130D */
+        break;                                                         /* 131:0x81312 */
+    case F423B_80330_JT_WORD_DEFAULT_81314:
+        goto default_arm;
+    default:                           /* unreconstructed arms */
+        return unreconstructed_80330_arm(s, p, out1, out2, &l02, &ret,
+                                         F423B_80330_JT[cls]);         /* 131:0x80361 */
+    }
+    goto exit;
+default_arm:
+    ;                                  /* ret stays -1 */              /* 131:0x81314 */
+exit:
+    return ret;                                                        /* 131:0x81316 */
+}
