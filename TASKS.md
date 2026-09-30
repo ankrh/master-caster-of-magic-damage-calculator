@@ -8,7 +8,7 @@ Execution order, one row per subtask (CLAUDE.md, *Working on tasks* — a row na
 malformed). Every subtask is sized for one agent prompt; the item bodies below are not a queue. A
 subtask appears here before any subtask that depends on it.
 
-Rows 1-46 are MoM 1.31 and version-independent work. Every row after them is CP 1.60, CoM 1,
+Rows 1-35 are MoM 1.31 and version-independent work. Every row after them is CP 1.60, CoM 1,
 CoM2 or Warlord work and is not started until the user instructs development on those versions
 to start (user, 2026-09-30), unless it blocks or makes awkward something in the 1.31 calculator
 code; such a row is named to the user before it is started. A row with both halves carries only
@@ -24,10 +24,10 @@ lift that pause.
 | 2 | **F510** | F423 continued: `0x831CB`'s cast part. Method B. Needs F423. Category: binary reconstruction. |
 | 3 | **F511** | F423 continued: the rest of the units' turn, `0x886A0`, `0x89AED`, `0x889E4`. Method B. Category: binary reconstruction. |
 | 4 | **F512** | F423 continued: the combat loop's command handlers. Method B. Category: binary reconstruction. |
-| 5 | **F513** | Decide a Ruling for a side's turn before the click that runs without player input. Needs F423. Category: decision. |
-| 6 | **F515** | Port 1.31 `0x9F7B8` and its callees under the reach-the-click Ruling: the port evaluates the test and the attack is computed regardless. Needs F511. Category: faithfulness. |
-| 7 | **F505** | Does 1.31 count Crusade twice in hit points? Category: binary reconstruction. |
-| 8 | **F506** | The 1.31 card states base experience, with Heroism, Crusade and the Warlord retort as separate controls. Needs F505. Category: faithfulness. |
+| 5 | **F515** | Port 1.31 `0x9F7B8` and its callees under the reach-the-click Ruling: the port evaluates the test and the attack is computed regardless. Needs F511. Category: faithfulness. |
+| 6 | **F505** | Does 1.31 count Crusade twice in hit points? Category: binary reconstruction. |
+| 7 | **F506** | The 1.31 card states base experience, with Heroism, Crusade and the Warlord retort as separate controls. Needs F505. Category: faithfulness. |
+| 8 | **F527** | MoM 1.31 custom cards go on rows no roster card can be: Settlers rows below Magic Spirit, and an unoffered row at or above it. Needs F506. Category: other. |
 | 9 | **F516** | Which `[0x912C]` writer is live in 1.31 combat. Optional, low priority. Category: binary reconstruction. |
 | 10 | **F508** | Settle the unresolved 1.31 sites that compare against the lightning attack type. Optional, low priority. Category: binary reconstruction. |
 | 11 | **F509** | The 1.31 `Image_Effect` writers the click can see. Low priority. Category: binary reconstruction. |
@@ -162,6 +162,10 @@ lift that pause.
 | 140 | **F523** | `lightningResistKeepsAbilityAPBreathCoM2` against the modern path. Category: faithfulness. |
 | 141 | **F495** | The other versions' distance-1 ranged fixtures, once each version's own distance-1 test is reconstructed (F449, F521). The MoM 1.31 half is done (`b8dad9e`). Category: other. |
 
+## F527 — custom cards on unoffered rows
+
+Approved 2026-09-30 by the user in conversation. Category: **other**. The 1.31 roster the page offers (`Calculator/units_mom.js`) has no Settlers; their `unit_types` rows (44, 53, 62, 73, 82, 87, 93, 100, 111, 118, 125, 132, 145, 151, from `Calculator/unit_types_mom131.js`) are all below Magic Spirit's (0x9A). Put non-Fantastic custom cards on two Settlers rows in both the port (`DOS_CUSTOM_UNIT_TYPES`, `Calculator/dos_translate.js`) and the attack instrument (`CUSTOM_ROWS`, `tools/mom131_oracle_compare.js`), so no roster card can share a custom card's row and the collision fallback and the instrument's halt go. Find a row at or above 0x9A the roster does not offer for Fantastic cards, or keep 165/166 with the fallback if there is none, and say which. Check that the shipped fields a custom card leaves unwritten on the new rows are the ones the engine reads the same way (Transport, movement, Sight, the name pointer), as F502 did for 41/43. Re-cite the translation's F504 comment to CLAUDE.md, *Rulings*. Re-run the custom-card fixtures through the attack instrument.
+
 ## F524 — 1.31 fixture notes citing deleted code
 
 Approved 2026-09-30 by the user in conversation. Category: **documentation**. From F501: the notes of destructionNotInMoM, blackChannelsPoisonImmune, weaponImmunityHero, fireImmunityIllusionOverrides, trueSightNegatesIllusion, illusionOverridesWeaponImmunity, resistMagicNotPoison, ccFireBreathVsFireImmunity and ccBypassWeaponImmunity cite `combat_effects.js`, `runStatSteps`/`HALT`, `weaponImmunityApplies`, `poisonFailProb` or the Destruction helpers, which no longer exist. Re-cite each to the port routine that makes the test. The other versions' notes wait for their ports.
@@ -177,10 +181,6 @@ Approved 2026-09-30 by the user in conversation, from the parallel-sequence clos
 ## F512 — F423 continued: the loop handlers
 
 Approved 2026-09-30 by the user in conversation, from the parallel-sequence closing block. Category: **binary reconstruction** (Method B). Split from F423: `0x7AAD8`, `0x6D1AB`, `0x7AFEE`, `0x7AAAE`, `0x799B0` and `0x1FC38`, about 769 instructions together.
-
-## F513 — a Ruling for the pre-click AI turn
-
-Approved 2026-09-30 by the user in conversation, from the parallel-sequence closing block. Category: **decision**. No Ruling covers the enemy AI's cast or units' turn before the click; the port's no-op for `ovl98_0x7464F` rests on a code comment. F423 drafted, for the case the chooser can pick a spell: "A side's turn before the click that runs without player input takes no action. In MoM 1.31 its wizard's combat cast (`0x831CB`, which casts when the chooser `0xB9B60` returns a spell) is taken as choosing none, and its units' turn (`0x8972C`) as acting with none. What such a turn could have done is stated by the cards' controls." Decide once F423 settles whether a spell can be chosen.
 
 ## F515 — port the retreat decision
 

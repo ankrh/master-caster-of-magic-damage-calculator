@@ -125,6 +125,10 @@ Where the calculator cannot know what happened before the click, these rulings d
   where neither the unit's required buildings nor the granting building, nor any of their
   prerequisites, is forbidden to that race. The version's own race and building data decide this.
   Where a script tests a unit's type id, a custom card is matched by its type id, not its name.
+- A custom card's unit answers an engine test of its unit-type row against a range of rows
+  (MoM 1.31 `Calc_Unit_Level`'s tests against Magic Spirit's row, `0x97654` and `0x977EF`) from
+  its Fantastic control: a non-Fantastic custom card is below the first summoned creature's row,
+  a Fantastic one at or above it.
 - The `wallOfFire` global states that the city on the combat square has Wall of Fire; whether
   the click crosses the wall and burns the attacker is the engine's own test of the units'
   squares. Warlord's Wall of Fire has a second, separately stated effect: the per-unit
@@ -134,6 +138,13 @@ Where the calculator cannot know what happened before the click, these rulings d
   or make a side retreat (MoM 1.31: `0x7B750`'s call of `0x9F7B8` at `0x7B81D`, which before the
   first input poll is reached only at `0x6B3EE`, when card A's side is the strategic attacker and
   no city is on the combat square) is taken as not firing.
+- The rounds before the click are not simulated: neither the turns that run without player
+  input (in MoM 1.31 the wizard's combat cast `0x831CB`, whose chooser `0xB9B60` can return a
+  spell, and the units' turn `0x8972C`) nor any other action before the click. What was cast or
+  done in them, in whichever round and by whichever side, is stated by the cards' and the
+  globals' controls, and a marked effect is applied as a request after the combat loads. Which
+  side is the computer player is not known, so a restriction the engine places only on the
+  computer's choice of spell or target is not applied; the spell's own admission is.
 - The attacker has movement left at the click. Movement is out of scope, so an engine store of a
   unit's movement points whose routine is not reconstructed (MoM 1.31 `Battle_Unit_Moves2`,
   `0x9F12D`, stored by the preparation pass at `0x6C6C7`) is taken to leave some, and the click
