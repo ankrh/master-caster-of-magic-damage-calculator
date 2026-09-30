@@ -343,6 +343,13 @@ definePresets({
     b: { race: 'Barbarian', atk:3, toHitMod:70, hp:20, def:0, res:5 },
     expected: { dmgToA: 1.506, sdDmgToA: 1.500, dmgToB: 10.506, sdDmgToB: 1.500 },
   },
+  fearCounterRollsRecordFigures: {
+    desc: 'Cause Fear on the counterattack rolls over the defender\'s record figures (MoM 1.31): the thrown 2 kills 2 of B\'s 4 one-HP figures, but that damage is still pending, so `BU_CauseFear` rolls all 4 at Resistance 5 and the failures come off the 2 living (131:0x997FB); with no figure left the counter is not made (131:0x99803). At an even fear chance the counter keeps 2 figures with P 1/16 and 1 with P 4/16, for 6/16; the game\'s dice give 0.379 (attack instrument, enumerated). Rolling over the 2 living instead gives 1.004.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', figs:1, atk:0, rtbType:'thrown', rtb:2, toHitMod:70, def:0, hp:10, abilities: { fear: true } },
+    b: { race: 'Barbarian', figs:4, atk:1, toHitMod:70, def:0, hp:1, res:5 },
+    expected: { dmgToA: 0.379, sdDmgToA: 0.602, dmgToB: 2.000, sdDmgToB: 0.000 },
+  },
   fearDefenderNoop: {
     desc: 'Cause Fear Defender (MoM 1.31): bug — defending Fear has no effect. Both do 5 dmg normally',
     version: V_MOM_131,

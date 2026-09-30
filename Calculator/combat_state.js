@@ -409,8 +409,8 @@ function shownDamage(damage, cap) {
 // The target figures a call reads are therefore the target's record's, the click's pending damage
 // not taken off: `BU_ProcessAttack`'s gaze kill loops (131:0x99D97, 0x99E35) and its Immolation
 // call count `Cur_Figures`, and so does `BU_CauseFear`'s loop over its target
-// (131:0x9BBE5..0x9BC33), which is the defender in 1.31's two self-fear calls (131:0x996CA,
-// 0x998D6).
+// (131:0x9BBE5..0x9BC33), which is the defender in all three of 1.31's calls: the two self-fear
+// calls (131:0x996CA, 0x998D6) and the counterattack's (131:0x997FB).
 function callTargetFigures(targetState) {
   if (!isMoM131CellState(targetState)) {
     throw new Error('callTargetFigures: the call reads no MoM 1.31 target record.');

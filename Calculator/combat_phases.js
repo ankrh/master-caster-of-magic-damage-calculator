@@ -395,7 +395,10 @@ function buildCounterPhase(params) {
       const bImmMDist = !(bImmSpell && callTargetFigures(context.targetState) > 0)
         ? null
         : dosSpellDamageDist(bImmSpell, context.targetState);
-      const o = calcMeleeTouchOutcome(bFearForCell(sAlive), sAlive, bDoomsA,
+      // A's fear on the counter rolls over B's record figures and comes off B's living ones:
+      // `BU_CauseFear(attacker, defender)`, 131:0x997FB. B is the fear call's target.
+      const bFear = bFearForCell(sAlive, callTargetFigures(context.sourceState));
+      const o = calcMeleeTouchOutcome(bFear, sAlive, bDoomsA,
         bBlackSleep ? 0 : b.atk, b.toHitMelee, aDefVsB, aToBlockVsBMelee,
         { ...dosTouchSpec(bTouch), targetHP: tgt.hp, immDist: bImmMDist,
           sourceState: context.sourceState },

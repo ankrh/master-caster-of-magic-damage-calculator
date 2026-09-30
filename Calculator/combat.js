@@ -265,14 +265,15 @@ function resolveCombat(a, b, opts) {
     const bImmWithMelee  = !!D.bImm.melee && !bBlackSleep;
 
     // Phase compute closures.
-    // Per-cell fear PMF over A's unfeared count. Re-computed per cell because alive
-    // counts vary across joint cells. Returns null if A has no incoming fear.
-    function aFearForCell(aAliveLocal, bAliveLocal) {
-      if (aFearBug) return calcFearBugDist(aAliveLocal, bAliveLocal, bPFear);
+    // Per-cell fear PMFs over the attacking side's unfeared count, or null where no fear reaches
+    // it. Each rolls over B's record figures (`calcUnfearedDist`): A's by the self-fear bug, and
+    // B's counterattack figures by A's fear on B (131:0x997FB).
+    function aFearForCell(aAliveLocal, bRecordFigs) {
+      if (aFearBug) return calcUnfearedDist(aAliveLocal, bRecordFigs, bPFear);
       return null;
     }
-    function bFearForCell(bAliveLocal) {
-      return bFearedByA ? calcFearDist(bAliveLocal, bPFear) : null;
+    function bFearForCell(bAliveLocal, bRecordFigs) {
+      return bFearedByA ? calcUnfearedDist(bAliveLocal, bRecordFigs, bPFear) : null;
     }
 
     const meleeStrike = {
@@ -472,21 +473,26 @@ function resolveCombat(a, b, opts) {
     applyDefenderGazePhase(bGazePhase, defenderGazeLabels);
     applyWallOfFirePhase();
 
-    // Survivor-distribution helper.
-    const computeSurv = (j) => {
-      const aSurv = new Array(a.figs + 1).fill(0);
-      const bSurv = new Array(b.figs + 1).fill(0);
+    // B's counts at the counterattack's fear call, per cell: its living figures, which the
+    // failures come off, and its record's figures, which `BU_CauseFear` rolls over
+    // (`bFearForCell`). Merged over equal pairs.
+    const bFearCounts = (j) => {
+      const counts = new Map();
       for (let cumA = 0; cumA < j.length; cumA++) {
         const bRow = j[cumA];
         for (let cumB = 0; cumB < bRow.length; cumB++) {
           for (const path of bRow[cumB].values()) {
             if (path.probability < 1e-15) continue;
-            aSurv[healingStateAlive(path.aState)] += path.probability;
-            bSurv[healingStateAlive(path.bState)] += path.probability;
+            const figs = healingStateAlive(path.bState);
+            const rolledFigs = callTargetFigures(path.bState);
+            const key = `${figs}/${rolledFigs}`;
+            const count = counts.get(key) || { figs, rolledFigs, probability: 0 };
+            count.probability += path.probability;
+            counts.set(key, count);
           }
         }
       }
-      return { aSurv, bSurv };
+      return [...counts.values()];
     };
 
     // The melee labels' touch flags: a rider fires where its roll can fail.
@@ -504,8 +510,7 @@ function resolveCombat(a, b, opts) {
 
       // Step 5: the Cause Fear row before the First Strike: MoM 1.31's self-fear bug, which the
       // First Strike block rolls before its strike (131:0x996CA).
-      const survPre = computeSurv(joint);
-      const beforeFear = buildFearPhaseDists(aAlive, bAlive, bPFear, aFearBug, false, showFearNoop, survPre.bSurv);
+      const beforeFear = buildFearPhaseDists(aAlive, bAlive, bPFear, aFearBug, false, showFearNoop, null);
       if (beforeFear) {
         breakdown.push({ label: 'Defender Cause Fear', mode: 'feared',
           atkDist: beforeFear.atkFearedDist, defDist: beforeFear.defFearedDist });
@@ -546,8 +551,8 @@ function resolveCombat(a, b, opts) {
         defDestroyPct: jointDestroyedProbability(fsResult.postFsJoint, 'b') });
 
       // Step 7: Attacker Cause Fear row (post-FS: A's fear on B's counterattack).
-      const survPostFS = computeSurv(fsResult.postFsJoint);
-      const afterFear = buildFearPhaseDists(aAlive, bAlive, bPFear, false, bFearedByA, false, survPostFS.bSurv);
+      const afterFear = buildFearPhaseDists(aAlive, bAlive, bPFear, false, bFearedByA, false,
+        bFearCounts(fsResult.postFsJoint));
       if (afterFear) {
         breakdown.push({ label: 'Attacker Cause Fear', mode: 'feared',
           atkDist: afterFear.atkFearedDist, defDist: afterFear.defFearedDist });
@@ -593,8 +598,8 @@ function resolveCombat(a, b, opts) {
     } else {
       // Non-FS path: emits a single combined Cause Fear row + simultaneous melee+counter.
       if (bFearedByA || hasDefenderFear) {
-        const surv = computeSurv(joint);
-        const fearRow = buildFearPhaseDists(aAlive, bAlive, bPFear, aFearBug, bFearedByA, showFearNoop, surv.bSurv);
+        const fearRow = buildFearPhaseDists(aAlive, bAlive, bPFear, aFearBug, bFearedByA, showFearNoop,
+          bFearCounts(joint));
         if (fearRow) {
           breakdown.push({ label: simultaneousFearLabel, mode: 'feared',
             atkDist: fearRow.atkFearedDist, defDist: fearRow.defFearedDist });

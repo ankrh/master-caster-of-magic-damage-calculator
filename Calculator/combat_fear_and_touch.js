@@ -3,59 +3,43 @@
 // outcome distributions.
 
 // --- Cause Fear ---
-// Marginal fear display distribution when survivor count is uncertain.
-// survivorDist[k] = P(k figures alive when fear fires); returns dist[j] = P(j figures feared).
-function marginalFearDistFromSurvivors(survivorDist, pFear) {
-  const maxFigs = survivorDist.length - 1;
-  const result = new Array(maxFigs + 1).fill(0);
-  for (let k = 0; k <= maxFigs; k++) {
-    const pK = survivorDist[k];
-    if (pK < 1e-15) continue;
-    if (k === 0 || pFear <= 0) { result[0] += pK; continue; }
-    if (pFear >= 1) { result[k] += pK; continue; }
-    const bd = binomialPMF(k, pFear);
-    for (let j = 0; j < bd.length; j++) result[j] += pK * bd[j];
-  }
-  return result;
-}
+// `BU_CauseFear` rolls once per figure of its target's record (`Cur_Figures`, 131:0x9BBE5..
+// 0x9BC33), the click's pending damage not taken off, and its caller subtracts the failures from
+// a figure count of its own: the counterattack's living figures (131:0x997FB), or, by 1.31's
+// argument order, the attacker's (131:0x996CA, 0x998D6; `Reference docs/MoM binary
+// analysis.md`, *Cause Fear direction and resistance modifier*).
 
-// Distribution of unfeared (active) figures under Cause Fear.
-// Returns array where dist[k] = P(k figures are unfeared).
-// Uses Binomial(numFigs, 1 - pFear).
-function calcFearDist(numFigs, pFear) {
-  if (numFigs <= 0) return [1];
-  if (pFear <= 0) {
-    const d = new Array(numFigs + 1).fill(0);
-    d[numFigs] = 1;
+// dist[k] = P(k of `figs` attack) after `rolledFigs` fear rolls, each failed with probability
+// `pFear`. Failures beyond `figs` leave none: the counterattack's `Figs > 0` (131:0x99803), and
+// `BU_ProcessAttack`'s return on its own figures (131:0x99A89).
+function calcUnfearedDist(figs, rolledFigs, pFear) {
+  if (figs <= 0) return [1];
+  const d = new Array(figs + 1).fill(0);
+  if (pFear <= 0 || rolledFigs <= 0) {
+    d[figs] = 1;
     return d;
   }
-  if (pFear >= 1) {
-    const d = new Array(numFigs + 1).fill(0);
-    d[0] = 1;
-    return d;
-  }
-  return binomialPMF(numFigs, 1 - pFear);
-}
-
-// v1.31 bug: attacker self-fears based on defender's resistance rolls. Defender's figures each
-// roll; each fail fears one attacker figure. Returns dist[k] = P(k attacker figures unfeared).
-// The bug is the caller's argument order, not the helper's: `Reference docs/MoM binary
-// analysis.md`, *Cause Fear direction and resistance modifier*.
-function calcFearBugDist(atkFigs, defFigs, pFear) {
-  if (atkFigs <= 0) return [1];
-  if (pFear <= 0 || defFigs <= 0) {
-    const d = new Array(atkFigs + 1).fill(0);
-    d[atkFigs] = 1;
-    return d;
-  }
-  // Defender fails ~ Binomial(defFigs, pFear)
-  const failsPMF = binomialPMF(defFigs, pFear);
-  const d = new Array(atkFigs + 1).fill(0);
-  for (let f = 0; f <= defFigs; f++) {
+  const failsPMF = binomialPMF(rolledFigs, pFear);
+  for (let f = 0; f <= rolledFigs; f++) {
     if (failsPMF[f] < 1e-15) continue;
-    d[Math.max(atkFigs - f, 0)] += failsPMF[f];
+    d[Math.max(figs - f, 0)] += failsPMF[f];
   }
   return d;
+}
+
+// The figures fear removes from the attacking count, marginalised over the cells: `counts` lists
+// each cell's { figs, rolledFigs, probability }; dist[j] = P(j figures removed).
+function marginalFearRemovedDist(counts, pFear) {
+  const maxFigs = counts.reduce((max, count) => Math.max(max, count.figs), 0);
+  const result = new Array(maxFigs + 1).fill(0);
+  for (const { figs, rolledFigs, probability } of counts) {
+    if (probability < 1e-15) continue;
+    const unfeared = calcUnfearedDist(figs, rolledFigs, pFear);
+    for (let k = 0; k < unfeared.length; k++) {
+      result[Math.max(figs, 0) - k] += probability * unfeared[k];
+    }
+  }
+  return result;
 }
 
 // Convolve a unit's active touch attacks into `dist`. Nothing is truncated: `BU_ProcessAttack`
@@ -416,16 +400,16 @@ function calcMeleeTouchOutcome(fearDist, maxFigs, isDoom, atk, toHit, def, toBlo
 
 // Build feared-count display distributions for the phase breakdown.
 // Returns { atkFearedDist, defFearedDist } or null if no fear is active.
-// defSurvivorDist: the marginal distribution over how many of B's figures survive to the fear
-// check (accounts for prior-phase casualties from gaze/thrown/WoF).
+// defFearCounts: per cell, B's living figures at the counterattack's fear call and the record
+// figures it rolls over ({ figs, rolledFigs, probability }, `marginalFearRemovedDist`).
 // B's Cause Fear on A never reaches A in 1.31 (bug #1, `resolveCombat`); A's feared figures are
 // the self-fear bug's.
 function buildFearPhaseDists(aFigs, bFigs, bPFear, aFearBug, bFearedByA, showNoop,
-                              defSurvivorDist) {
+                              defFearCounts) {
   if (!aFearBug && !bFearedByA) return showNoop ? { atkFearedDist: [1], defFearedDist: [1] } : null;
   // B's feared dist (from A's fear)
   const defFearedDist = bFearedByA && bFigs > 0
-    ? marginalFearDistFromSurvivors(defSurvivorDist, bPFear)
+    ? marginalFearRemovedDist(defFearCounts, bPFear)
     : [1];
   // A's feared dist (from the v1.31 self-fear bug)
   let atkFearedDist;
