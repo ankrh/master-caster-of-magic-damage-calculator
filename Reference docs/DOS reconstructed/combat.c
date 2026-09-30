@@ -12877,3 +12877,268 @@ int16_t __far ovl114_0x89ED6(int16_t bu_idx,          /* [bp+6] -> di, 0x89EDE *
     }
     return best_target;               /* 131:0x8A6EA, JMP 0x89EFA at 0x8A6ED -> JMP 0x8A6F0 */
 }
+
+/* ===========================================================================
+ * F509 -- MoM 1.31 Image_Effect (BATTLE_UNIT +0x60) and the redraw that writes it: the
+ * per-unit redraw pass 0x774FB (near-called from 0x767A0 at 0x767AF), its unit callees
+ * 0x7BE3B (far 0348:0043), 0x7BFC0 (far 0348:0048) and 0x7C12F (far 0348:004D), the six
+ * resident routines of the redraw callback at DS:0xE8A8, [0x224B9,0x2253B), and two fragments
+ * of the combat loop: the click and the pass after it, [0x6B9FF,0x6BA89), and the idle redraw,
+ * [0x6C2CC,0x6C2F6). Only MoM 1.31 was derived, so each annotation carries only its 131 field.
+ * Notation as in section F399: ReMoM's names _combat_defender_player, _combat_attacker_player
+ * and _combat_total_unit_count are the words at 0xC584, 0xC586 and 0xC588, and
+ * _attacker_sees_illusions / _defender_sees_illusions the words at 0xC420 / 0xC41E (section
+ * R6.5a). Reused, not repeated: Update_Sees_Illusions 0x7BDA0 (R6.5a), Range_To_Battle_Unit
+ * 0x9B50C (R6.2), Combat_Click_Grid_Square 0x6D1AB (F442), res_0x02CC8 (|v|, F423) and the
+ * combat routine's code before its loop (F399). Not standalone compilable C. Findings, open
+ * questions and ledgers: F509.image-effect.evidence.md.
+ * ======================================================================== */
+
+/* Image_Effect values, named by the condition under which each is written. What each draws as
+ * (0x7B90E switches on 1..5 through a table at cs:0x290) is not established. */
+#define F509_IE_NONE                    0        /* 131:0x775A0 */
+#define F509_IE_BLACK_SLEEP             1        /* 131:0x7BFE8 */
+#define F509_IE_WARPED                  3        /* 131:0x7C03A */
+#define F509_IE_INVISIBLE_SEEN          4        /* 131:0x7BEF2, 0x7BF1A, 0x7BF3B, 0x7BFAD */
+#define F509_IE_INVISIBLE_HIDDEN        5        /* 131:0x7BF54; the grid fill 0x6D3EE writes no
+                                                    index for a unit with this value (131:0x6D61B) */
+#define F509_BUE_WHIRLWIND              0x0004   /* exe name->mask record 0x2D292 */
+#define F509_BUE_MIND_TWIST             0x0400   /* exe name->mask record 0x2D2E2 */
+#define F509_SEEN_RANGE                 2        /* cmp [bp-8],2 / jge, 131:0x7BF95..0x7BF99 */
+#define F509_FX_NONE                    (-1)     /* 0x7BFC0 with no effect overlay: 131:0x7C127 */
+#define F509_CALLBACK_RATE_DEFAULT      2        /* 131:0x224E1 */
+#define F509_CALLBACK_RATE_LIMIT        10       /* cmp bx,0xA / jge, 131:0x224D6 */
+
+extern int16_t g_C436;      /* _combat_attacker_player if it equals g_BD8C, otherwise
+                               _combat_defender_player (131:0x76086..0x7609D, section F399) */
+extern int16_t g_C582;      /* the unit the click is made for (131:0x6BA48) */
+extern int16_t g_9280, g_927E, g_C406, g_C79C;
+extern uint8_t __far *g_912C;               /* far record; offsets 0x59C, 0xCC8, 0xFBC read here */
+extern uint16_t g_E8A8, g_E8AA;             /* the redraw callback: offset, segment */
+extern uint16_t g_E8A4, g_E8A6;             /* its saved copy: offset, segment */
+extern int16_t g_824A;                      /* nonzero: 0x2252B calls the callback */
+extern int16_t g_825A;                      /* the setter's third argument, 1..9, else 2; its
+                                               reader is not read */
+
+void __far ovl105_0x7BE3B(int16_t bu_idx);
+int16_t __far ovl105_0x7BFC0(int16_t bu_idx);
+void __far ovl105_0x7C12F(int16_t bu_idx);
+
+/* ---------------------------------------------------------------- 0x774FB (overlay 99) */
+void __far ovl99_0x774FB(void)
+{
+    int16_t figs, max_figs, fx;    /* bp-2, bp-4, bp-6 */
+    int16_t si, di;
+
+    f_0xD7E27();                                                  /* 131:0x77503 lcall 04C8:0061 */
+    f_0xD65CA();                                                  /* 131:0x77508 lcall 04C8:0034 */
+    f_0xD663D();                                                  /* 131:0x7750D lcall 04C8:0039 */
+    Update_Sees_Illusions();                                      /* 131:0x77512 lcall 0348:003E */
+    for (si = 0; si < _combat_total_unit_count; si++) {           /* 131:0x77517, 0x77705..0x7770C */
+        if (BU[si].status != BUS_ACTIVE)                          /* 131:0x7751C..0x7752E */
+            continue;                                             /* 131:0x77530 */
+        figs = (int8_t)BU[si].Cur_Figures;                        /* 131:0x77533..0x77545 */
+        max_figs = (int8_t)BU[si].Max_Figures;                    /* 131:0x77548..0x7755A */
+        if ((uint8_t)_UNITS[BU[si].unit_idx].type
+                == *(int16_t __far *)(g_912C + 0xFBC)) {          /* 131:0x7755D..0x77587 */
+            figs = 1;                                             /* 131:0x77589 */
+            max_figs = 1;                                         /* 131:0x7758E */
+        }
+        BU[si].Image_Effect /*+60*/ = F509_IE_NONE;               /* 131:0x77593..0x775A0 */
+        ovl105_0x7B9EA(si);                                       /* 131:0x775A6, call 0x775A7 lcall 0348:0034 */
+        ovl105_0x7C12F(si);                                       /* 131:0x775AD, call 0x775AE */
+        fx = ovl105_0x7BFC0(si);                                  /* 131:0x775B4, call 0x775B5, 0x775BB */
+        ovl105_0x7BE3B(si);                                       /* 131:0x775BE, call 0x775BF */
+        for (di = 0; di < figs; di++)                             /* 131:0x775C5, 0x77696..0x7769C */
+            f_0xD79CA(BU[si].bufpi, BU[si].cgx, BU[si].cgy,       /* 131:0x775CA..0x77693, call 0x7768E lcall 04C8:0057 */
+                      BU[si].target_cgx, BU[si].target_cgy, BU[si].move_anim_ctr,
+                      di, max_figs, (int8_t)BU[si].controller_idx,
+                      BU[si].outline_magic_realm, BU[si].gibs, BU[si].Moving,
+                      BU[si].Atk_FigLoss, 0);
+        if (fx != F509_FX_NONE)                                   /* 131:0x7769F..0x776A3 */
+            f_0xD7D7F(BU[si].cgx, BU[si].cgy, BU[si].target_cgx,  /* 131:0x776A5..0x77702, call 0x776FD lcall 04C8:005C */
+                      BU[si].target_cgy, BU[si].move_anim_ctr, fx);
+    }
+    f_0xD7ED5();                                                  /* 131:0x7770F lcall 04C8:006B */
+    f_0xD78AA();                                                  /* 131:0x77714 lcall 04C8:0052 */
+    f_0xD66B0();                                                  /* 131:0x77719 lcall 04C8:003E */
+    f_0x49897();                                                  /* 131:0x7771E lcall 01F8:002F */
+}
+
+/* ---------------------------------------------------------------- 0x7BE3B (overlay 105 slot 7) */
+/* AX is not set on any path. */
+void __far ovl105_0x7BE3B(int16_t bu_idx)                         /* si = [bp+6], 131:0x7BE43 */
+{
+    int16_t ctrl, seen, dist, di;  /* bp-6, bp-0xA, bp-8 */
+    uint32_t ench;                 /* bp-4 low, bp-2 high */
+
+    ctrl = (int8_t)BU[bu_idx].controller_idx;                     /* 131:0x7BE46..0x7BE58 */
+    ench = BU[bu_idx].enchantments
+         | _UNITS[BU[bu_idx].unit_idx].enchantments;              /* 131:0x7BE5B..0x7BE9A */
+    seen = 1;                                     /* dead store */ /* 131:0x7BE9D */
+    if ((ench & UE_INVISIBILITY) == 0                             /* 131:0x7BEA2..0x7BEB1 */
+     && (BU[bu_idx].Abilities & UA_INVISIBILITY) == 0)            /* 131:0x7BEB3..0x7BEC6 */
+        return;                                                   /* 131:0x7BEC8 */
+    seen = 0;                                                     /* 131:0x7BECB */
+    if (ctrl == _combat_defender_player                           /* 131:0x7BED0..0x7BED7 */
+     && _attacker_sees_illusions == 1) {                          /* 131:0x7BED9..0x7BEDE */
+        seen = 1;                                                 /* 131:0x7BEE0 */
+        BU[bu_idx].Image_Effect = F509_IE_INVISIBLE_SEEN;         /* 131:0x7BEE5..0x7BEF2 */
+    }
+    if (ctrl == _combat_attacker_player                           /* 131:0x7BEF8..0x7BEFF */
+     && _defender_sees_illusions == 1) {                          /* 131:0x7BF01..0x7BF06 */
+        seen = 1;                                                 /* 131:0x7BF08 */
+        BU[bu_idx].Image_Effect = F509_IE_INVISIBLE_SEEN;         /* 131:0x7BF0D..0x7BF1A */
+    }
+    if (ctrl == g_C436) {                                         /* 131:0x7BF20..0x7BF27 */
+        seen = 1;                                                 /* 131:0x7BF29 */
+        BU[bu_idx].Image_Effect = F509_IE_INVISIBLE_SEEN;         /* 131:0x7BF2E..0x7BF3B */
+    }
+    if (seen != 0)                                                /* 131:0x7BF41 */
+        return;                                                   /* 131:0x7BF45 */
+    BU[bu_idx].Image_Effect = F509_IE_INVISIBLE_HIDDEN;           /* 131:0x7BF47..0x7BF54 */
+    for (di = 0; di < _combat_total_unit_count; di++) {           /* 131:0x7BF5A, 0x7BFB3..0x7BFB8 */
+        if (BU[di].status != BUS_ACTIVE)                          /* 131:0x7BF5E..0x7BF6B */
+            continue;                                             /* 131:0x7BF70 */
+        if ((int8_t)BU[di].controller_idx == ctrl)                /* 131:0x7BF72..0x7BF84 */
+            continue;                                             /* 131:0x7BF87 */
+        dist = Range_To_Battle_Unit(bu_idx, di);                  /* 131:0x7BF89, call 0x7BF8B lcall 03D0:0057, 0x7BF92 */
+        if (dist < F509_SEEN_RANGE) {                             /* 131:0x7BF95..0x7BF99, signed */
+            seen = 1;                                             /* 131:0x7BF9B */
+            BU[bu_idx].Image_Effect = F509_IE_INVISIBLE_SEEN;     /* 131:0x7BFA0..0x7BFAD */
+        }
+    }
+}
+
+/* ---------------------------------------------------------------- 0x7BFC0 (overlay 105 slot 8) */
+/* The result is the effect overlay 0x774FB passes to 0xD7D7F; it is never stored in +0x60. */
+int16_t __far ovl105_0x7BFC0(int16_t bu_idx)                      /* cx = [bp+6], 131:0x7BFC3 */
+{
+    if (BU[bu_idx].Combat_Effects & BUE_BLACK_SLEEP)              /* 131:0x7BFC6..0x7BFD9 */
+        BU[bu_idx].Image_Effect = F509_IE_BLACK_SLEEP;            /* 131:0x7BFDB..0x7BFE8 */
+    if ((BU[bu_idx].Combat_Effects & BUE_WARPED_ATTACK)           /* 131:0x7BFEE..0x7C001 */
+     || (BU[bu_idx].Combat_Effects & BUE_WARPED_DEFENSE)          /* 131:0x7C003..0x7C016 */
+     || (BU[bu_idx].Combat_Effects & BUE_WARPED_RESIST))          /* 131:0x7C018..0x7C02B */
+        BU[bu_idx].Image_Effect = F509_IE_WARPED;                 /* 131:0x7C02D..0x7C03A */
+    if (BU[bu_idx].Combat_Effects & BUE_VERTIGO)                  /* 131:0x7C040..0x7C053 */
+        return 0;                                                 /* 131:0x7C055..0x7C057 */
+    if (BU[bu_idx].Combat_Effects & BUE_CONFUSION)                /* 131:0x7C05A..0x7C06D */
+        return 1;                                                 /* 131:0x7C06F..0x7C072 */
+    if (BU[bu_idx].Combat_Effects & F509_BUE_WHIRLWIND)           /* 131:0x7C074..0x7C087 */
+        return 2;                                                 /* 131:0x7C089..0x7C08C */
+    if (BU[bu_idx].Combat_Effects & F325_BUE_MIND_STORM)          /* 131:0x7C08E..0x7C0A1 */
+        return 3;                                                 /* 131:0x7C0A3..0x7C0A6 */
+    if (BU[bu_idx].Combat_Effects & BUE_SHATTER)                  /* 131:0x7C0A8..0x7C0BB */
+        return 4;                                                 /* 131:0x7C0BD..0x7C0C0 */
+    if (BU[bu_idx].Combat_Effects & BUE_WEAKNESS)                 /* 131:0x7C0C2..0x7C0D5 */
+        return 5;                                                 /* 131:0x7C0D7..0x7C0DA */
+    if (BU[bu_idx].Combat_Effects & F509_BUE_MIND_TWIST)          /* 131:0x7C0DD..0x7C0F0 */
+        return 6;                                                 /* 131:0x7C0F2..0x7C0F5 */
+    if ((BU[bu_idx].Combat_Effects & BUE_WEB)                     /* 131:0x7C0F8..0x7C10B */
+     && (int8_t)BU[bu_idx].Web_HP > 0)                            /* 131:0x7C10D..0x7C11F */
+        return 7;                                                 /* 131:0x7C121..0x7C124 */
+    return F509_FX_NONE;                                          /* 131:0x7C127..0x7C12A */
+}
+
+/* ---------------------------------------------------------------- 0x7C12F (overlay 105 slot 9) */
+void __far ovl105_0x7C12F(int16_t bu_idx)                         /* si = [bp+6], 131:0x7C137 */
+{
+    int16_t bob, anim;             /* bp-2, di */
+
+    bob = 0;                                                      /* 131:0x7C13A */
+    anim = 0;                                                     /* 131:0x7C13F */
+    if (BU[bu_idx].Attribs_1 & USA_UNKNOWN_0200) {                /* 131:0x7C141..0x7C154 */
+        bob = 1;                                                  /* 131:0x7C156 */
+        anim = ovl98_0x762FB(bu_idx, 0);                          /* 131:0x7C15B, call 0x7C15F lcall 0310:0070, 0x7C166 */
+    }
+    if ((uint8_t)_UNITS[BU[bu_idx].unit_idx].type
+            == *(int16_t __far *)(g_912C + 0x59C)                 /* 131:0x7C168..0x7C192 */
+     || (uint8_t)_UNITS[BU[bu_idx].unit_idx].type
+            == *(int16_t __far *)(g_912C + 0xCC8))                /* 131:0x7C194..0x7C1BE */
+        anim = 1;                                                 /* 131:0x7C1C0 */
+    BU[bu_idx].Always_Animate /*+5C*/ = anim;                     /* 131:0x7C1C3..0x7C1D0 */
+    BU[bu_idx].Move_Bob /*+62*/ = bob;                            /* 131:0x7C1D4..0x7C1E4 */
+}
+
+/* ---------------------------------------------------------------- [0x224B9,0x2253B), resident */
+/* The redraw callback. The combat routine installs 0318:0020 (0x767A0) at 0x6B207, 0x6B465 (loop
+ * head), 0x6BC9B, 0x6BE50, 0x6BF57, 0x6C000 and 0x6C22F; 0xEBDF8 installs 04F8:0025, the empty
+ * routine 0xEBE7B, between f_0x224E9 (0xEBDE7) and f_0x224FC (0xEBE05). */
+void __far f_0x224B9(uint16_t cb_off, uint16_t cb_seg, int16_t rate)   /* 0120:9459 */
+{
+    g_E8AA = cb_seg;                                              /* 131:0x224BC..0x224C5 */
+    g_E8A8 = cb_off;                                              /* 131:0x224C8 */
+    g_824A = 1;                                                   /* 131:0x224CC */
+    if (rate > 0 && rate < F509_CALLBACK_RATE_LIMIT)              /* 131:0x224D2..0x224D9, signed */
+        g_825A = rate;                                            /* 131:0x224DB */
+    else
+        g_825A = F509_CALLBACK_RATE_DEFAULT;                      /* 131:0x224E1 */
+}
+
+void __far f_0x224E9(void)                                        /* 0120:9489 */
+{
+    g_E8A6 = g_E8AA;                                              /* 131:0x224EC..0x224F3 */
+    g_E8A4 = g_E8A8;                                              /* 131:0x224EF..0x224F6 */
+}
+
+void __far f_0x224FC(void)                                        /* 0120:949C */
+{
+    g_E8AA = g_E8A6;                                              /* 131:0x224FF..0x22506 */
+    g_E8A8 = g_E8A4;                                              /* 131:0x22502..0x22509 */
+    g_824A = 1;                                                   /* 131:0x2250D */
+}
+
+void __far f_0x22515(void)                                        /* 0120:94B5 */
+{
+    g_824A = 0;                                                   /* 131:0x22518 */
+}
+
+void __far f_0x22520(void)                                        /* 0120:94C0; no far caller */
+{
+    g_824A = 1;                                                   /* 131:0x22523 */
+}
+
+void __far f_0x2252B(void)                                        /* 0120:94CB; no far caller */
+{
+    if (g_824A != 0)                                              /* 131:0x2252E..0x22533 */
+        ((void (__far *)(void))MK_FP(g_E8AA, g_E8A8))();          /* 131:0x22535 lcall [0xE8A8] */
+}
+
+/* ---------------------------------------------------------------- combat loop fragments */
+/* Two stretches of the loop body of ovl90_0x6B110 (section F399), shown as functions for
+ * readability. Locals as in the loop: l_2 [bp-2] the poll result, l_4 [bp-4] the exit flag,
+ * l_6 [bp-6] the event flag, l_A / l_C [bp-0xA] / [bp-0xC] the pointer position, l_E [bp-0xE]
+ * the grid field (from 0x1E187 at 0x6B6A9), l_2E [bp-0x2E]. */
+void ovl90_0x6B110_click(void)
+{
+    int16_t si;
+
+    if (l_2 != l_E)                                               /* 131:0x6B9FF..0x6BA05 */
+        return;                                                   /* 131:0x6BA07 jmp 0x6BA89 */
+    g_C406 = 0;                                                   /* 131:0x6BA0A */
+    g_9280 = f_0xDB9DC(l_A + 4, l_C + 4);                         /* 131:0x6BA10, call 0x6BA1E lcall 04D0:005C, 0x6BA25 */
+    g_927E = f_0xDBA05(l_A + 4, l_C + 4);                         /* 131:0x6BA28, call 0x6BA36 lcall 04D0:0061, 0x6BA3D */
+    Combat_Click_Grid_Square(g_C582, g_9280, g_927E);             /* 131:0x6BA40, call 0x6BA4C lcall 02D8:0039, 0x6BA51 */
+    for (si = 0; si < _combat_total_unit_count; si++)             /* 131:0x6BA54..0x6BA56, 0x6BA5F..0x6BA64 */
+        ovl105_0x7BE3B(si);        /* every index: no status test, no reset, no
+                                      Update_Sees_Illusions */    /* 131:0x6BA58, call 0x6BA59 lcall 0348:0043, 0x6BA5E */
+    ovl91_0x6D3EE();                                              /* 131:0x6BA66 */
+    g_C79C = 1;                                                   /* 131:0x6BA6B */
+    l_2E = ovl105_0x7B750();                                      /* 131:0x6BA71..0x6BA76 */
+    if (l_2E != -1) {                                             /* 131:0x6BA79..0x6BA7D */
+        l_4 = -1;                                                 /* 131:0x6BA7F */
+        l_2 = 0;                                                  /* 131:0x6BA84 */
+    }
+}
+
+void ovl90_0x6B110_idle(void)
+{
+    if (l_4 == 0 && l_6 == 0) {                                   /* 131:0x6C2CC..0x6C2D6 */
+        ovl99_0x767A0();                                          /* 131:0x6C2D8 lcall 0318:0020 */
+        ovl98_0x755BB();                                          /* 131:0x6C2DD lcall 0310:004D */
+        f_0x6DC3();                                               /* 131:0x6C2E2 lcall 0008:0503 */
+        f_0x726C(1);                                              /* 131:0x6C2E7, call 0x6C2EB lcall 0010:002C, 0x6C2F0 */
+    }
+    l_6 = 0;                                                      /* 131:0x6C2F1 */
+    /* 0x6C2F6: the loop test, section F399 */
+}
