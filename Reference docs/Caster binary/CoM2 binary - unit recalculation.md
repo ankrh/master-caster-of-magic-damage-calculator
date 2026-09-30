@@ -230,27 +230,21 @@ Pandora's Box budget "refills after each battle", and the base record is the per
 so clearing it outside combat *is* the refill. The current record keeps the copied value for
 this pass. Per-level budgets are `MODDING.INI`'s `PandoraBoxBudget1..9`.
 
-Four calculator-facing results follow directly:
+Four results follow directly:
 
 - **Golems intrinsically receive Resist Elements in compiled code.** `UNITS.INI` does not list
-  it, although the manual does. A roster-only importer will therefore miss the effect unless it
-  adds this hard-coded unit-type rule.
+  it, although the manual does, so the grant is visible only in this hard-coded unit-type rule.
 - **Chaos Channels Fire Breath is an addition, not an assignment, in this routine:**
   `firebreath += 4`. Whether a particular
   spell-targeting path permits `EncCCBreath` on a unit which already has Fire Breath is a
   separate eligibility question; if the flag is present, recalculation adds four.
-- **The same block confirms the type rewrite the calculator already performs.** `EncCCBreath`
-  sets `race := RCChaos` *and* `Fantastic`, which is exactly the calculator's region-`a` identity
-  conversion (`a:chaosChannels:fireBreath:race`) — previously carried on a
-  "reported recalculation order" comment with no source. It covers **only** the Breath variant:
+- **The same block performs the Breath variant's type rewrite.** `EncCCBreath` sets
+  `race := RCChaos` *and* `Fantastic` in region `a`. It covers **only** the Breath variant:
   `EncCCFlight` (34) and `EncCCArmor` (35) are handled in region `c`, at +0x5A34/+0xB3A4 and
-  +0x5BA7, which is where `c:chaosChannels:flight` and `c:chaosChannels:armor:race` now cite
-  them; at the time of this finding those two rewrites were still unsourced. The
-  split also means only the Breath rewrite is visible to `UnitCalcPre`, which is what
-  `BASEFANTASTIC(U)` vs `FANTASTIC(U)` distinguishes in the Warlord scripts.
-- **A unit summoned during combat counts as Fantastic**, and the calculator has no input for
-  that. Probably inert — everything the engine summons into combat is already Fantastic in the
-  roster — so this is recorded rather than modelled.
+  +0x5BA7. The split also means only the Breath rewrite is visible to `UnitCalcPre`, which is
+  what `BASEFANTASTIC(U)` vs `FANTASTIC(U)` distinguishes in the Warlord scripts.
+- **A unit summoned during combat counts as Fantastic.** Probably inert, since everything the
+  engine summons into combat is already Fantastic in the roster.
 
 The three named stat helpers all sit in `c`, after the first hook:
 `@Units@ApplyLevelBonus` (+0xD16), `@Units@ApplyHeroBonus` (+0x139A), and
@@ -556,8 +550,7 @@ enchantment's effect):
 | +0x067EB | Immolation, Mystic Surge | +0x0C371 | Black Sleep |
 
 This establishes the ordering used by D21's later helper reconstruction. CoM2/Warlord run the three Warps late in
-`c` with Shatter immediately after — **MoM's shape, not CoM 1's**, which is what the calculator
-already assumes for `com2*`. Endurance, Discipline, Lionheart, Holy Armor, Haste, Vertigo,
+`c` with Shatter immediately after — **MoM's shape, not CoM 1's**. Endurance, Discipline, Lionheart, Holy Armor, Haste, Vertigo,
 Weakness and Mind Storm all precede the Warps and so land at full value before the reduction.
 
 ### Region `c`, block by block
@@ -916,8 +909,7 @@ rule writes `Units[i].Fantastic` only; `BaseUnits[i].Fantastic` is untouched, so
 
 So the Chosen picks up Land Link and Survival Instinct, is *not* helped by Nature Conjunction, and
 is *not* exempt from either Moon. The Soul Linker, Leadership and Misfortune gates are in region
-`e` and remain unchecked. A roster-only importer will still get this wrong;
-`Calculator/units_com2.js` types the Chosen as a plain `hero`.
+`e` and remain unchecked.
 
 #### Global enchantments and astronomical events
 
@@ -1178,7 +1170,7 @@ when maximum stats changed.
 | `0x5A744B`–`0x5A74FF` / +0x0DB2B–+0x0DBDF | Clamp current unit MP to maximum unit MP | exact |
 | `0x5A74FF`–`0x5A766E` / +0x0DBDF–+0x0DD4E | If recalculation changed maximum combat movement, adjust remaining combat movement proportionally to how much of the unit's action has already been spent; skip Immobile units | high; see residual unknowns |
 | `0x5A766E`–`0x5A76D0` / +0x0DD4E–+0x0DDB0 | Debug-only: when the named `DebugInvis` global is set, clear `UnitInvisible` and `UnitStealth` | exact |
-| `0x5A76D0`–`0x5A7A57` / +0x0DDB0–+0x0E137 | Reconcile total damage with a changed maximum HP while outside combat, preserving excess damage in a deferred-damage field and never letting recalculation alone kill the unit; **not relevant to the damage calculator** | exact behaviour; deferred field's source name unavailable |
+| `0x5A76D0`–`0x5A7A57` / +0x0DDB0–+0x0E137 | Reconcile total damage with a changed maximum HP while outside combat, preserving excess damage in a deferred-damage field and never letting recalculation alone kill the unit; overland state, not combat-stat derivation | exact behaviour; deferred field's source name unavailable |
 | `0x5A7A57`–`0x5A7A63` / +0x0E137–+0x0E143 | Advance the second unit loop and return | exact |
 
 #### The aura pass
@@ -1278,15 +1270,10 @@ The remainder is not unidentified padding:
   attack-specific modifiers as Thrown `+0x54`, Breath `+0x58`, Melee `+0x5C` and Ranged
   `+0x60`. Region `e` first clamps common To Hit to 10–100. It then adjusts each modifier so
   `common + melee`, `common + ranged`, `common + thrown` and `common + breath` are each in
-  10–100. Fire Breath and Lightning Breath share the Breath To Hit channel. This is
-  calculator-relevant final normalization. The calculator collapses the three mutually
-  exclusive secondary-attack channels into its one selected ranged/thrown/breath To Hit value
-  and does enforce the same 10–100 output bounds. Exact ordering still matters at the bounds,
-  however: clamping the combined value once is not generally equivalent to clamping common To
+  10–100. Fire Breath and Lightning Breath share the Breath To Hit channel. The order matters at
+  the bounds: clamping the combined value once is not generally equivalent to clamping common To
   Hit first and then its sum with the channel modifier. For example, common 0 plus Ranged +20
-  becomes 30 in the engine (common first becomes 10), not 20. The calculator's mixed common and
-  attack-specific modifiers therefore need a separate ordering audit before this block can be
-  called fully equivalent.
+  becomes 30 in the engine (common first becomes 10), not 20.
 - `0x6426F42` is current unit MP and `0x6426F40` maximum unit MP; current is capped to maximum.
 - Maximum combat movement is compared with the value saved before recalculation. If it changed,
   remaining combat movement is adjusted by
@@ -1301,14 +1288,12 @@ The remainder is not unidentified padding:
   When maximum HP later rises, as much of that stored overflow as possible is restored to total
   damage while still leaving at least 1 HP. `StreamOfLife` and the relevant full-heal spell clear
   both `Totaldamage` and `Overdamage`. This is
-  overland state preservation, not combat-stat derivation, and is **not relevant to the damage
-  calculator**.
+  overland state preservation, not combat-stat derivation.
 
 The R5.1c-b merge closes the remaining semantic and field-name questions in this tail. The
 three secondary strengths at offsets `+0x2C`, `+0x30` and `+0x34` are `SThrown`,
 `SFireBreath` and `SLightningBreath`; their region-`e` blocks only clamp negative values to
-zero. The final calculator clamp is arithmetically equivalent because no later `e` block
-modifies those strengths. The movement byte is the shipped `combatattacksdone` field, and the
+zero, and no later `e` block modifies those strengths. The movement byte is the shipped `combatattacksdone` field, and the
 deferred-damage word is the shipped `Overdamage` field.
 
 - ~~why Armsmaster is retained as aura type 8~~ **closed 2026-07-28.** The dispatcher is a
