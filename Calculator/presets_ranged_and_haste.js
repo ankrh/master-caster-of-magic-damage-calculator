@@ -1058,6 +1058,13 @@ definePresets({
     b: { race: 'Barbarian', atk:1, def:1, res:6, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
     expected: { dmgToA: 3.785, sdDmgToA: 1.747, dmgToB: 4.536, sdDmgToB: 2.977, regDmgToA: 5.495, sdRegDmgToA: 2.772, bonusHpToA: 0.308, sdBonusHpToA: 0.522, healToA: 4.215, sdHealToA: 2.747, regDmgToB: 0.419, sdRegDmgToB: 0.576, undDmgToB: 4.184, sdUndDmgToB: 3.062 },
   },
+  lifeStealHasteRestoresFigureMoM131: {
+    desc: 'The Haste repeat strikes with the figures the first strike’s heals left. A holds Damage Taken 5 at the click: two of its three 4-hit figures standing, the front one down 1. B has no attack, so its counter deals nothing. A’s melee (`BU_AttackTarget`, combat.c 131:0x99939) hits once per figure and drains 1..7 per roll (B’s Resistance 5 at −2), and each `Battle_Unit_Heal(attacker, i, 1)` (131:0x9A196) heals A’s record; a heal that takes the front figure’s damage below zero brings the dead figure back (131:0x7FE00). The Haste repeat (131:0x9999D) reads `Cur_Figures` again, so it strikes and drains with three figures where a heal restored one: B’s regular damage is 4 plus the chance of that, 0.848. Struck again with the two figures the first strike had, B would take 15.156. Expectations from `tools/mom131_attack_compare.js` (WIZARDS.EXE’s own BU_AttackTarget, enumerated, its dice weighted as `Random` weighs them): the totals, the damage kinds and Extra Hits of the records it leaves, and the healing as the hit points A’s record gained.',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', figs:3, atk:1, toHitMod:70, hp:4, dmg:5, abilities: { haste: true }, dosSpecial: { magnitude: 2, flags: { stoningTouch: false, deathTouch: false, lifeSteal: true, poison: false, holyBonus: false, resistanceToAll: false } } },
+    b: { race: 'Barbarian', atk:0, def:0, res:5, hp:40 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 18.370, sdDmgToB: 6.141, regDmgToA: 0.174, sdRegDmgToA: 0.740, bonusHpToA: 2.184, sdBonusHpToA: 1.583, healToA: 11.377, sdHealToA: 5.008, regDmgToB: 4.848, sdRegDmgToB: 0.359, undDmgToB: 13.521, sdUndDmgToB: 5.940 },
+  },
   deathTouchBasic: {
     desc: 'Death Touch: 1 atk (100% hit vs 0 def) + Death Touch -3 vs Res 5 — pFail 80% kills the 10 HP figure, otherwise the melee 1 → 0.8 × 10 + 0.2 × 1 = 8.2',
     a: { race: 'Barbarian', atk:1, toHitMod:70, hp:10, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: true, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
