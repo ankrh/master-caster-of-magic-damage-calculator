@@ -1166,7 +1166,7 @@ anchor beside it.
 SPEC requires citations for stat-derivation steps; the `combat_*.js` blocks are not steps, so that
 half is quality work rather than a SPEC requirement.
 
-Subtasks: **T8.1** `combat.js`; **T8.2** `combat_special_attacks.js`; **T8.3** `combat_effects.js`;
+Subtasks: **T8.1** `combat.js`; **T8.2** `combat_special_attacks.js`;
 **T8.4** `combat_abilities.js` and `combat_phases.js`; **T8.5** the rest.
 
 ### F270 — The tooltip system is overhauled
