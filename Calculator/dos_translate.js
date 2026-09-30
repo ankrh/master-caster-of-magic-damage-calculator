@@ -25,12 +25,16 @@
 //     `_combat_defender_player` are the players of its other side and of it. The combat
 //     routine's list is the strategic attacker's unit, and the loader finds the strategic
 //     defender's on the square (F399, terms L and S), so the battle units are in that order;
-////   - a custom card is a `unit_types` row beyond the shipped ones (side a the first, side b the
-//     second; rows 198 and 199 in 1.31), so no type-id test in the engine matches it. A test of a
-//     type range can: `Calc_Unit_Level`'s two (131:0x97654, 0x977EF) read rows 198 and 199 as
-//     types at or above Magic Spirit's, whose level no XP moves. Which answer a custom card
-//     gives there is not decided, so a Heroism mark on a custom card, whose writer calls that
-//     routine, is unsupported;
+//   - a custom card is a shipped `unit_types` row overwritten with the card's row
+//     (`DOS_CUSTOM_UNIT_TYPES`), so the engine's tests of the type byte read a real row index.
+//     The engine's tests of a type range answer from the card's Fantastic control (the user's
+//     F504 decision, 2026-09-30): a non-Fantastic card's row is below Magic Spirit's, 0x9A, and a
+//     Fantastic card's at or above it, which is what `Calc_Unit_Level`'s two tests read
+//     (131:0x9764A, 0x977EF). No candidate row is one a ported equality test names: Floating
+//     Island's, the loader's and the per-side status pass's (`special_type_word`, below), or one
+//     of `Battle_Unit_Is_Summoned_Creature`'s (131:0x9F0B6..0x9F122). No candidate is a hero's
+//     or a ship's row. Each kind has two candidates: side a takes the first and side b the
+//     second, unless the other card's row is it, so neither card's row reads the other's numbers;
 //   - the unit's XP is `TBL_Experience[level]` for the levels Normal to Elite: the least XP of
 //     the level the card states, the value `Create_Unit` gives a unit built at that level
 //     (`unitcalc.c`, 131:0x97D6D..0x97DD1). `Calc_Unit_Level` is the one ported reader of XP and
@@ -577,8 +581,8 @@ function dosTranslateCard(state, table, version, side) {
         + `${decoded.Spec_Att_Attrib}`);
     }
   } else {
-    const shippedCount = dosShippedUnitTypeRows(version).length;
-    type = side === 'a' ? shippedCount : shippedCount + 1;
+    // The row index is chosen once both cards are known (`dosCustomUnitTypes`).
+    type = null;
     const layout = DOS_LAYOUTS.unit_types;
     if (!(identity.baseRace in DOS_RACE_BYTES)) {
       throw new Error(`dosTranslateClick: side ${side} states base race `
@@ -630,18 +634,15 @@ function dosTranslateCard(state, table, version, side) {
   // level from it (`overland_writer_splice`, `dos_overland.js`).
   const level = table.level[state.level];
   const xp = level < UNIT_LEVEL_NORMAL_XP_END ? TBL_EXPERIENCE[level] : null;
-  if (requests.some(control => control.uiKey === 'heroism')) {
-    if (!roster) {
-      unsupported("Heroism: Calc_Unit_Level's unit-type range tests (131:0x97654, 0x977EF) "
-        + "have no decided answer for a custom card's row");
-    } else if (xp === null) {
-      unsupported(`Heroism: Calc_Unit_Level recomputes the level from XP, and no XP gives a `
-        + `non-hero level ${level} without the owner's Warlord retort or Crusade, which a `
-        + '1.31 card does not state');
-    }
+  if (requests.some(control => control.uiKey === 'heroism') && xp === null) {
+    unsupported(`Heroism: Calc_Unit_Level recomputes the level from XP, and no XP gives a `
+      + `non-hero level ${level} without the owner's Warlord retort or Crusade, which a `
+      + '1.31 card does not state');
   }
   return {
     reasons,
+    roster,
+    fantastic: !!identity.baseFantastic,
     type,
     row,
     unit: {
@@ -731,6 +732,7 @@ function dosTranslateClick(stateA, stateB, globals) {
     b: dosTranslateCard(stateB, table, version, 'b'),
   };
   reasons.push(...cards.a.reasons, ...cards.b.reasons);
+  dosCustomUnitTypes(version, cards);
   // The card's ranged tick states the click's distance, and a melee click is at distance 1. Which
   // exchange the click makes is the engine's (`Battle_Unit_Attack`, `dos_attack.js`).
   const distance = globals.rangedCheck
@@ -844,18 +846,38 @@ function dosTranslateClick(stateA, stateB, globals) {
   };
 }
 
+// The shipped rows a custom card's row overwrites (conventions above), per Fantastic control:
+// side a's first choice, then side b's. MoM 1.31: Bowmen (41) and Shaman (43) below Magic
+// Spirit's row, Skeletons (165) and Ghouls (166) at or above it.
+const DOS_CUSTOM_UNIT_TYPES = Object.freeze({
+  'mom_1.31': Object.freeze({ normal: Object.freeze([41, 43]), fantastic: Object.freeze([165, 166]) }),
+});
+
+// Gives each custom card its row index (conventions above), side a first.
+function dosCustomUnitTypes(version, cards) {
+  const candidates = DOS_CUSTOM_UNIT_TYPES[version];
+  if (!candidates) {
+    throw new Error(`dosCustomUnitTypes: ${version} names no custom unit_types rows.`);
+  }
+  for (const [side, other] of [['a', 'b'], ['b', 'a']]) {
+    const card = cards[side];
+    if (card.roster) continue;
+    const [first, second] = candidates[card.fantastic ? 'fantastic' : 'normal'];
+    const preferred = side === 'a' ? [first, second] : [second, first];
+    card.type = preferred.find(type => type !== cards[other].type);
+  }
+}
+
 // A fresh engine state for one click: the records the combat-entry routines allocate, zeroed,
 // the `unit_types` table the click reads, and the DGROUP words the path reads before writing.
-// The shipped table, as bytes and as decoded read-only rows, built once per version. The table
-// holds two rows beyond the shipped ones for the custom cards, and one zero row after them for
-// the load's two-byte over-copy.
+// The shipped table, as bytes and as decoded read-only rows, built once per version, with one zero
+// row after it for the load's two-byte over-copy.
 const DOS_UNIT_TYPE_TABLES = {};
-const DOS_CUSTOM_ROWS = 2;
 function dosUnitTypeTable(version) {
   if (!DOS_UNIT_TYPE_TABLES[version]) {
     const stride = DOS_LAYOUTS.unit_types.stride;
     const shipped = dosShippedUnitTypeRows(version);
-    const rowCount = shipped.length + DOS_CUSTOM_ROWS;
+    const rowCount = shipped.length;
     const bytes = new Uint8Array((rowCount + 1) * stride);
     for (const r of shipped) bytes.set(r.bytes, r.type * stride);
     const rows = [];
@@ -881,11 +903,10 @@ function dosNewCombatGrid() {
 function dosNewEngineState(build, version, cards) {
   const stride = DOS_LAYOUTS.unit_types.stride;
   const table = dosUnitTypeTable(version);
-  const shippedCount = dosShippedUnitTypeRows(version).length;
   const bytes = Uint8Array.from(table.bytes);
   const rows = table.rows.slice();
   for (const card of cards) {
-    if (card.type < shippedCount) continue;
+    if (card.roster) continue;
     bytes.set(card.row, card.type * stride);
     rows[card.type] = dosDecodeUnitTypeRow(card.row);
   }

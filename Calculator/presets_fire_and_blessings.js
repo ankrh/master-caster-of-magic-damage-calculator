@@ -978,6 +978,20 @@ definePresets({
     b: { level: 'veteran', abilities: { heroism: true } },
     expected: { dmgToA: 9.563, sdDmgToA: 2.398, dmgToB: 4.525, sdDmgToB: 1.882 },
   },
+  heroismCustomAttackerMoM131: {
+    desc: 'MoM 1.31 Heroism on a Normal (XP 0) non-Fantastic custom card: its row is below Magic Spirit\'s (the user\'s F504 decision), so Calc_Unit_Level recomputes the level from the XP (131:0x9764A) and the kept Heroism bit raises it to 3 (131:0x9779D), as on a roster unit: 6.375 against 2.391 without Heroism. The attack instrument agrees (enumerated).',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', figs: 4, atk: 2, hp: 1, abilities: { heroism: true } },
+    b: { race: 'Barbarian', def: 0, hp: 50 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 6.375, sdDmgToB: 1.958 },
+  },
+  heroismCustomDefenderVeteranMoM131: {
+    desc: 'MoM 1.31 Heroism on a Veteran (XP 60) non-Fantastic custom defender: Calc_Unit_Level gives level 2 from the XP and raises it to 3 (131:0x9779D), so the Elite level bonuses replace the Veteran ones. The attack instrument agrees (enumerated).',
+    version: V_MOM_131,
+    a: { race: 'Barbarian', figs: 4, atk: 4, toHitMod: 20, hp: 10 },
+    b: { race: 'High Men', figs: 4, atk: 1, def: 2, res: 4, hp: 1, level: 'veteran', abilities: { heroism: true } },
+    expected: { dmgToA: 4.781, sdDmgToA: 1.696, dmgToB: 4.501, sdDmgToB: 1.827, regDmgToB: 4.525, sdRegDmgToB: 1.882 },
+  },
 
   // --- Bless ---
   blessMeleeFromDeath: {

@@ -503,7 +503,6 @@ function runCardStateProjectionChecks(ctx) {
   const cardState = (prefix, overrides = {}) => ({
     ...handBuiltCardState(prefix, modernSpecialKeys), ...overrides,
   });
-  const shipped = read('MOM131_UNIT_TYPES').length;
 
   // Every version either executes the click or names why not, and MoM 1.31 executes this one.
   for (const version of read('ENGINE_VERSIONS')) {
@@ -530,8 +529,22 @@ function runCardStateProjectionChecks(ctx) {
   assertEqual(translation.supported, true, 'the stated card is inside the MoM 1.31 support table');
   const unit = translation.g._UNITS[0];
   const row = translation.g.unit_types[unit.type];
-  assertEqual(unit.type, shipped, 'a custom card is the first unit_types row beyond the shipped ones');
-  assertEqual(translation.g._UNITS[1].type, shipped + 1, "side b's custom card is the second");
+  // A custom card overwrites a shipped row on its side of Magic Spirit's (0x9A), by its Fantastic
+  // control (the user's F504 decision), and never the other card's row.
+  assertEqual(unit.type, 165, "side a's Fantastic custom card is on the Skeletons row");
+  assertEqual(translation.g._UNITS[1].type, 43, "side b's non-Fantastic custom card is on the Shaman row");
+  const beside = dosTranslateClick(cardState('a'), cardState('b'), handBuiltGlobals('mom_1.31'));
+  assertEqual(`${beside.g._UNITS[0].type}/${beside.g._UNITS[1].type}`, '41/43',
+    'two non-Fantastic cards take the two rows below Magic Spirit\'s');
+  const bowmen = read("presetToCardState('p', { version: 'mom_1.31', aUnitName: 'Barbarian Bowmen' }, {})");
+  const taken = dosTranslateClick(bowmen.a, cardState('b'), handBuiltGlobals('mom_1.31'));
+  assertEqual(`${taken.g._UNITS[0].type}/${taken.g._UNITS[1].type}`, '41/43',
+    "side b's custom card keeps its row when side a's roster card is on the other");
+  const swapped = dosTranslateClick(cardState('a'), { ...bowmen.a }, handBuiltGlobals('mom_1.31'));
+  assertEqual(`${swapped.g._UNITS[0].type}/${swapped.g._UNITS[1].type}`, '43/41',
+    "side a's custom card takes the other row when side b's roster card is on its first");
+  assertEqual(JSON.stringify(Array.from(swapped.g.unit_types_bytes.subarray(41 * 0x24, 42 * 0x24))),
+    JSON.stringify(read('MOM131_UNIT_TYPES')[41].bytes), "the roster card's row keeps its own bytes");
   for (const [field, expected] of [['Melee', 5], ['Defense', 3], ['Resist', 7], ['Hits', 9],
     ['Figures', 4], ['Ranged', 2], ['ranged_type', 20], ['To_Hit', 3], ['race', 16],
     ['Abilities', 0x0001]]) {
@@ -555,9 +568,6 @@ function runCardStateProjectionChecks(ctx) {
   refused({ unstatableInputs: ['To block modifier 70'] }, {},
     /Attacker: To block modifier 70: no DOS card states it/,
     'a fixture input no DOS card states');
-  refused({ abilities: { ...cardState('a').abilities, heroism: true } }, {},
-    /Heroism: Calc_Unit_Level's unit-type range tests/,
-    "Heroism on a custom card, whose row the level routine's type-range tests read");
   // Player 0 is card a's side; 1.31 reads its Chaos Surge byte for both sides' units.
   const surge = dosTranslateClick(cardState('a'), cardState('b'),
     { ...handBuiltGlobals('mom_1.31'), chaosSurgeHeld: true });

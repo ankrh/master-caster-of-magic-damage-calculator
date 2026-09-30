@@ -770,7 +770,8 @@ function dosCombatUnitViews(run) {
         ? token : 'none',
       unitType: dosUnitTypeToken(bu),
       isHero: false,
-      unittype: unit.type < dosShippedUnitTypeRows(g.version).length ? unit.type : null,
+      // The type byte `Battle_Unit_Is_Summoned_Creature` reads (131:0x9F0B6..0x9F0D8).
+      unittype: unit.type,
       dmg: damage,
       totalDamage: damage,
       irrecoverableDamage: bu.damage[DMG_IRREVERSIBLE] & 0xFF,
