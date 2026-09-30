@@ -29,8 +29,16 @@
 //     (`combat.attacker`, `combat.defender`) are the players the globals' Strategic defender
 //     names, and the preparation passes before the click are F399's for that case with player 0
 //     as `g_BD8C`: two when the strategic attacker is player 0, one when it is the defender;
-//   - a custom card is one unit-type row (a on row 39, b on row 40) with the card's numbers;
-//     `toHitMod` is the row's To_Hit;
+//   - a custom card is one shipped unit-type row (`CUSTOM_ROWS`, one per side and per Fantastic
+//     control) overwritten with the card's numbers; `toHitMod` is the row's To_Hit. The row
+//     answers the engine's tests of the type byte as a unit of that kind does: a non-Fantastic
+//     card sits below Magic Spirit's row (0x9A), which `Calc_Unit_Level` compares it with
+//     (131:0x97654, 0x977EF), and a Fantastic one at or above it. No row is Floating Island's
+//     (190, the loader's and the per-side status pass's test, 131:0x75DF8, 0x75FB4, 0x9E9FA), one
+//     of `Battle_Unit_Is_Summoned_Creature`'s (131:0x9F0B6..0x9F122), a ship or a hero. The fields
+//     the card does not state stay the row's own: on each, Move_Halves 2, Sight 1 and Transport 0
+//     (the loader's city-combat test, 131:0x761CF), with the row's cost, upkeep and building
+//     bytes. A roster card on the other side's custom row halts the mapping;
 //   - a custom card's Caster is `USA_CASTER_20` (0x2000), the bit two of the three 1.31 Caster
 //     rows carry; the card has one control where the engine has two bits;
 //   - a roster card is its own unexpanded row (`templateId` is the type index);
@@ -53,7 +61,9 @@ const path = require('path');
 const { prepareRealm, ORIGIN } = require('./preset_evaluation');
 
 const VERSION = 'mom_1.31';
-const ROWS = { a: 39, b: 40 };
+// The custom rows (see the header): Barbarian Bowmen and Barbarian Shaman, below Magic Spirit's
+// row; Skeletons and Ghouls, at or above it.
+const CUSTOM_ROWS = { a: { normal: 41, fantastic: 165 }, b: { normal: 43, fantastic: 166 } };
 const OWNER = { a: 0, b: 1 };
 const UNIT = { a: 0, b: 1 };   // each card's index in the spec's units
 
@@ -234,7 +244,7 @@ function specFor(state) {
         const [field, bit] = DOS_SPECIAL[k];
         row[field] |= bit;
       }
-      unit.type = ROWS[side];
+      unit.type = CUSTOM_ROWS[side][id.baseFantastic ? 'fantastic' : 'normal'];
       unit.row = row;
     }
     for (const k of marked) {
@@ -244,6 +254,15 @@ function specFor(state) {
       else return skip(`${side}: request ${k}`);
     }
     spec.units.push(unit);
+  }
+  // A custom row overwrites the shipped one, so a roster card of that type would read the other
+  // card's numbers.
+  const [ua, ub] = spec.units;
+  for (const [custom, roster] of [[ua, ub], [ub, ua]]) {
+    if (custom.row && !roster.row && roster.type === custom.type) {
+      throw new Error(`specFor: a roster card is unit type ${roster.type}, the row the other `
+        + 'side\'s custom card overwrites; choose another row in CUSTOM_ROWS');
+    }
   }
   // Each marked spell is a cast the oracle runs through the game's own admission and store, in
   // the request order (see the header).
