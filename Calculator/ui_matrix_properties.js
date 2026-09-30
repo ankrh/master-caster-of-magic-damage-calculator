@@ -173,12 +173,15 @@ function loadMatrixPropertyStateFromStorage() {
       'irrecoverableDamage', 'undeadDamage', 'baseBonusHp', 'noHealing', 'enchantment_undead',
       'blazingEyes', 'chaosEmbrace',
     ]);
-    return {
-      a: a.filter(row => !retiredSideRows.has(row.key)),
-      b: b.filter(row => !retiredSideRows.has(row.key)),
-      global: global.filter(row => !retiredBlurKeys.has(row.key)),
+    const known = box => row => !!matrixPropertyDef(box, row.key);
+    const restored = {
+      a: a.filter(row => !retiredSideRows.has(row.key)).filter(known('a')),
+      b: b.filter(row => !retiredSideRows.has(row.key)).filter(known('b')),
+      global: global.filter(row => !retiredBlurKeys.has(row.key)).filter(known('global')),
       _seeded: true,
     };
+    assertMatrixValuesOffered(restored, 'Saved matrix state');
+    return restored;
   } catch (err) {
     try { localStorage.removeItem(MATRIX_STATE_KEY); } catch (_) { /* Preserve the original error. */ }
     throw err;
@@ -213,9 +216,11 @@ function migrateRetiredMoM131MatrixLevel(state, version) {
 }
 
 // Every edit of the matrix state saves through here, so the dependent rows are brought in line
-// with the edit before it is stored.
+// with the edit before it is stored, and no value its control does not offer is stored: the seed
+// copies the card's fields, which do not check their range.
 function saveMatrixPropertyState() {
   syncMatrixDependentRows();
+  assertMatrixValuesOffered(matrixPropertyState, 'The matrix state');
   try {
     localStorage.setItem(MATRIX_STATE_KEY, JSON.stringify({
       a: matrixPropertyState.a,
@@ -243,15 +248,71 @@ function matrixPropertyDef(box, key) {
   if (key === 'damageTaken') return { key, label: 'Damage taken', type: 'num', min: 0, max: 999 };
   const abil = abilityUiDefs().find(a => a.source === 'enchantment' && a.uiKey === key);
   if (!abil) return null;
+  const numeric = abil.type === 'num' || abil.type === 'numcheck';
   return {
     key: abil.uiKey,
     label: abilityDisplayLabel(abil),
     type: abil.type,
     options: abil.options,
-    min: abil.min,
-    max: abil.max,
+    ...(numeric ? abilityNumberRange(abil) : {}),
     abil,
   };
+}
+
+// Whether a row's control offers `value`: a boolean for a bool row (the checkbox's two states;
+// the elemental migration writes both), one of a select's options, and an integer from `min` to
+// `max` for a number field. The restore, every save and the number field's entry ask this one
+// predicate, so a value one of them refuses cannot reach the state through another.
+function matrixValueOffered(def, value) {
+  if (def.type === 'bool') return typeof value === 'boolean';
+  if (def.type === 'select') return (def.options || []).some(([option]) => option === value);
+  if (def.type === 'num' || def.type === 'numcheck') {
+    if (!Number.isInteger(def.min) || !Number.isInteger(def.max)) {
+      throw new Error(`matrixValueOffered: number row '${def.key}' states no integer min and max.`);
+    }
+    return Number.isInteger(value) && value >= def.min && value <= def.max;
+  }
+  throw new Error(`matrixValueOffered: row '${def.key}' has control type '${def.type}'.`);
+}
+
+function matrixOfferedValuesText(def) {
+  if (def.type === 'bool') return 'true, false';
+  if (def.type === 'select') return (def.options || []).map(([option]) => option).join(', ');
+  return `integers ${def.min} to ${def.max}`;
+}
+
+// The value a number field's entry states, or null where the entry is not one the field offers
+// (empty, not an integer, or outside its range). Nothing is rounded or clamped into the range.
+function matrixNumberEntry(def, text) {
+  const trimmed = String(text).trim();
+  const value = trimmed === '' ? NaN : Number(trimmed);
+  return matrixValueOffered(def, value) ? value : null;
+}
+
+// Halts on a row whose value its control does not offer, or whose enabled flag is not a checkbox
+// state (CLAUDE.md, *Input/output contract*). A row whose key no def names is not checked: the
+// load drops it, as a restore ignores a control id this build no longer has. Level's options are
+// the active version's (`cardLevelOptions`), so the load checks them after its MoM 1.31 level
+// migration.
+function assertMatrixValuesOffered(state, source) {
+  const offenders = [];
+  for (const box of ['a', 'b', 'global']) {
+    for (const row of state[box]) {
+      const def = matrixPropertyDef(box, row.key);
+      if (!def) continue;
+      if (typeof row.enabled !== 'boolean') {
+        offenders.push(`${box} ${row.key}: enabled=${JSON.stringify(row.enabled)} (offered: true, false)`);
+      }
+      if (!matrixValueOffered(def, row.value)) {
+        offenders.push(`${box} ${row.key}=${JSON.stringify(row.value)} `
+          + `(offered: ${matrixOfferedValuesText(def)})`);
+      }
+    }
+  }
+  if (offenders.length) {
+    throw new TypeError(`${source} names ${offenders.length} value${offenders.length === 1 ? '' : 's'} `
+      + `its control does not offer: ${offenders.join('; ')}.`);
+  }
 }
 
 // All selectable properties for a given box (used by the search dropdown).
@@ -334,6 +395,7 @@ function seedMatrixPropertyStateFromDOM() {
       if (n !== seedDefault) rows.global.push({ key: def.key, enabled: true, value: n });
     }
   }
+  assertMatrixValuesOffered(rows, 'The matrix state seeded from the card');
   matrixPropertyState = { ...rows, _seeded: true };
   saveMatrixPropertyState();
 }
@@ -591,15 +653,25 @@ function renderMatrixPropList(box) {
     } else if (def.type === 'num' || def.type === 'numcheck') {
       const num = document.createElement('input');
       num.type = 'number';
-      num.value = row.value != null ? row.value : 0;
-      if (def.min != null) num.min = def.min;
-      if (def.max != null) num.max = def.max;
+      num.value = row.value;
+      num.min = def.min;
+      num.max = def.max;
+      num.step = 1;
+      // An entry the field does not offer is refused: the stored value stands and is shown again.
       const commit = () => {
-        const parsed = parseInt(num.value, 10);
-        row.value = Number.isFinite(parsed) ? parsed : 0;
+        const entered = matrixNumberEntry(def, num.value);
+        if (entered === null) {
+          num.value = row.value;
+          num.setCustomValidity(`Enter a whole number from ${def.min} to ${def.max}.`);
+          num.reportValidity();
+          return;
+        }
+        num.setCustomValidity('');
+        row.value = entered;
         saveMatrixPropertyState();
         void renderMatrixSnapshot();
       };
+      num.addEventListener('input', () => num.setCustomValidity(''));
       num.addEventListener('change', commit);
       li.appendChild(num);
     }

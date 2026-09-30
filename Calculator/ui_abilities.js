@@ -179,8 +179,7 @@ function buildAbilitiesUI(prefix) {
       if (abil.alwaysVisible) row.dataset.alwaysVisible = 'true';
       if (currentSubgroup) row.dataset.abilSubgroup = currentSubgroup;
       if (abil.tooltip) row.dataset.tooltip = abil.tooltip;
-      const min = abil.min != null ? abil.min : -50;
-      const max = abil.max != null ? abil.max : 50;
+      const { min, max } = abilityNumberRange(abil);
       row.innerHTML = `<input type="checkbox" id="${id}_on"><label for="${id}">${labelHtml}</label><input type="number" id="${id}" value="0" min="${min}" max="${max}" step="1">`;
       itemParent.appendChild(row);
     } else {
@@ -194,8 +193,7 @@ function buildAbilitiesUI(prefix) {
       if (currentSubgroup) row.dataset.abilSubgroup = currentSubgroup;
       if (abil.realm) row.dataset.realm = abil.realm;
       if (abil.tooltip) row.dataset.tooltip = abil.tooltip;
-      const min = abil.min != null ? abil.min : -50;
-      const max = abil.max != null ? abil.max : 50;
+      const { min, max } = abilityNumberRange(abil);
       row.innerHTML = `<label for="${id}">${labelHtml}</label><input type="number" id="${id}" value="0" min="${min}" max="${max}" step="1">`;
       itemParent.appendChild(row);
     }

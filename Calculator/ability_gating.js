@@ -142,6 +142,14 @@ function abilityValueIsActive(abil, val) {
   return (val || 0) !== 0;
 }
 
+// The integer range a `num` or `numcheck` def's number field offers: the def's own `min` and
+// `max`, or -50 to 50 where it states none. The card's field (`buildAbilitiesUI`,
+// `ui_abilities.js`) and the matrix row's (`matrixPropertyDef`, `ui_matrix_properties.js`) both
+// carry it.
+function abilityNumberRange(abil) {
+  return { min: abil.min != null ? abil.min : -50, max: abil.max != null ? abil.max : 50 };
+}
+
 // The nine CoM2/Warlord special values that get their own two-column block on the stat card.
 // The ability control stays the stored state; the card block mirrors it.
 const MODERN_SPECIAL_FIELDS = [

@@ -68,9 +68,10 @@ function handBuiltGlobals(version) {
 // record of every version. The card states are compared whole: the translation is a pure function
 // of the card state and the globals, so equal states are the stronger statement.
 
-// The stub DOM the two matrix page sources need. They read exactly one element — the version
+// The stub DOM the matrix page sources need. They read exactly one element — the version
 // select — plus the drawer state, which is set to "no rows" so every side setting and global falls
-// to its own default: the matrix a user who has added no property row sees.
+// to its own default: the matrix a user who has added no property row sees. `ui_abilities.js`
+// supplies the row label `matrixPropertyDef` reads.
 function matrixReaderContext() {
   const state = { version: null };
   const context = {
@@ -81,13 +82,14 @@ function matrixReaderContext() {
       querySelector: () => null,
       querySelectorAll: () => [],
     },
-    localStorage: { getItem: () => null, setItem: () => {} },
+    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
   };
   vm.createContext(context);
   const run = file => vm.runInContext(
     fs.readFileSync(path.join(repoRoot, ...file.split('/')), 'utf8'), context, { filename: file });
   for (const file of calculatorSources().core) run(file);
-  for (const file of ['Calculator/ui_matrix_properties.js', 'Calculator/ui_matrix.js']) {
+  for (const file of ['Calculator/ui_abilities.js', 'Calculator/ui_matrix_properties.js',
+    'Calculator/ui_matrix.js']) {
     if (!calculatorSources().page.includes(file)) {
       throw new Error(`matrixReaderContext: ${file} is no longer a data-scope="page" source in `
         + 'index.html; the matrix reader this check loads has moved.');
@@ -246,6 +248,86 @@ function runMatrixRosterParityChecks() {
 
   runBlazingEyesGlobalChecks(context, state);
   runMatrixGlobalAvailabilityChecks(context, state);
+  runMatrixValueRestoreChecks(context, state);
+}
+
+// F383: the matrix restore halts on a saved value its control does not offer, and discards the
+// blob, as the card's restore does (CLAUDE.md, *Input/output contract*); a row whose key no def
+// names is dropped; every save halts likewise; and the number field's entry refuses an entry
+// outside its range rather than storing it.
+function runMatrixValueRestoreChecks(context, state) {
+  const read = expression => evalInContext(context, expression);
+  const restore = saved => {
+    vm.runInContext(`__removed = 0; localStorage.getItem = () => ${JSON.stringify(JSON.stringify(
+      { a: [], b: [], global: [], _seeded: true, ...saved }))}; localStorage.removeItem = () => {
+      __removed += 1; };`, context);
+    return read('loadMatrixPropertyStateFromStorage()');
+  };
+  const haltsOn = (saved, pattern, what) => {
+    assert(haltsWith(() => restore(saved), pattern), `the matrix restore halts on ${what}`);
+    assertEqual(read('__removed'), 1, `the matrix restore discards the blob stating ${what}`);
+  };
+  state.version = 'com2_1.05.11';
+  haltsOn({ global: [{ key: 'nodeAura', enabled: true, value: 'life' }] },
+    /global nodeAura="life" \(offered: none, chaos, nature, sorcery\)/, 'a Node aura no option names');
+  haltsOn({ global: [{ key: 'chaosSurge', enabled: true, value: 100 }] },
+    /chaosSurge=100 \(offered: integers 0 to 99\)/, 'a count above its max');
+  haltsOn({ global: [{ key: 'rangedDist', enabled: false, value: 0 }] },
+    /rangedDist=0/, 'a disabled row whose number is below its min');
+  haltsOn({ a: [{ key: 'damageTaken', enabled: true, value: 2.5 }] },
+    /a damageTaken=2\.5/, 'a number that is not an integer');
+  haltsOn({ b: [{ key: 'damageTaken', enabled: true, value: '3' }] },
+    /b damageTaken="3"/, 'a number saved as a string');
+  haltsOn({ a: [{ key: 'enchantment_holyBonus', enabled: true, value: 51 }] },
+    /enchantment_holyBonus=51 \(offered: integers -50 to 50\)/,
+    "an enchantment number outside the card field's default range");
+  haltsOn({ b: [{ key: 'breakthrough', enabled: true, value: 'ranged' }] },
+    /b breakthrough="ranged"/, 'an enchantment select value no option names');
+  haltsOn({ a: [{ key: 'haste', enabled: 'yes', value: true }] },
+    /a haste: enabled="yes"/, 'an enabled flag that is not a checkbox state');
+  haltsOn({ a: [{ key: 'haste', enabled: true, value: 1 }] }, /a haste=1/,
+    'a bool row whose value is not a boolean');
+  haltsOn({ a: [{ key: 'level', enabled: true, value: 'legendary' }] }, /a level="legendary"/,
+    'a level no option names');
+  state.version = 'com2_warlord_1.5.12.9';
+  haltsOn({ b: [{ key: 'godsPlayDices', enabled: true, value: -3 }] },
+    /godsPlayDices=-3 \(offered: integers -2 to 2\)/, 'a Warlord number below its min');
+
+  const kept = restore({
+    a: [{ key: 'level', enabled: true, value: 'champion' }, { key: 'noSuchControl', enabled: 1 },
+      { key: 'godsPlayDices', enabled: false, value: -2 }],
+    b: [{ key: 'elementalArmor', enabled: false, value: false }],
+    global: [{ key: 'nodeAura', enabled: true, value: 'chaos' }, { key: 'blazingEyes', enabled: true,
+      value: 14 }, { key: 'noSuchGlobal', enabled: true, value: 'x' }],
+  });
+  assertEqual(read('__removed'), 0, 'a matrix state every control offers is not discarded');
+  assertEqual(JSON.stringify([kept.a.map(row => row.key), kept.global.map(row => row.key)]),
+    JSON.stringify([['level', 'godsPlayDices'], ['nodeAura', 'blazingEyes']]),
+    'the matrix restore drops a row whose key no def names and keeps the others');
+  state.version = 'mom_1.31';
+  const migrated = restore({ a: [{ key: 'level', enabled: true, value: 'champion' }] });
+  assertEqual(migrated.a.find(row => row.key === 'level').value, 'elite',
+    'a MoM 1.31 restore checks the level after its retired-level migration');
+
+  vm.runInContext('matrixPropertyState = ' + JSON.stringify({ a: [], b: [],
+    global: [{ key: 'chaosSurge', enabled: true, value: -1 }], _seeded: true }) + ';', context);
+  assert(haltsWith(() => read('saveMatrixPropertyState()'), /The matrix state names 1 value/),
+    'a save halts on a value its control does not offer');
+
+  const entry = read('(function (box, key, text) { return matrixNumberEntry(matrixPropertyDef(box, key), text); })');
+  state.version = 'com2_warlord_1.5.12.9';
+  for (const [box, key, text, expected] of [
+    ['global', 'chaosSurge', '99', 99], ['global', 'chaosSurge', '100', null],
+    ['global', 'rangedDist', '0', null], ['global', 'rangedDist', '', null],
+    ['a', 'damageTaken', '2.5', null], ['a', 'damageTaken', ' 12 ', 12],
+    ['b', 'godsPlayDices', '-2', -2], ['b', 'godsPlayDices', '-3', null],
+    ['a', 'enchantment_holyBonus', '-50', -50], ['a', 'enchantment_holyBonus', '51', null],
+  ]) {
+    assertEqual(entry(box, key, text), expected,
+      `the matrix number field's entry '${text}' for ${box} ${key} states ${expected}`);
+  }
+  vm.runInContext('localStorage.getItem = () => null; localStorage.removeItem = () => {};', context);
+  vm.runInContext('matrixPropertyState = { a: [], b: [], global: [], _seeded: true };', context);
 }
 
 // U02: the matrix's globals are offered, read and drawn by the card's version rule
