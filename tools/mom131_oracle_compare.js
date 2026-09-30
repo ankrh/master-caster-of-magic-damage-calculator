@@ -45,6 +45,10 @@
 //     custom row halts the mapping;
 //   - a custom card's Caster is `USA_CASTER_20` (0x2000), the bit two of the three 1.31 Caster
 //     rows carry; the card has one control where the engine has two bits;
+//   - a custom row with a ranged attack (`Battle_Unit_Has_Ranged_Attack`'s test, a ranged_type
+//     above 0 and below Thrown, `combat.c`:2802-2807) and no Caster flag (USA_CASTER_20 |
+//     USA_CASTER_40, `combat.c`:139-140) carries 4 ammunition, and every other custom row none
+//     (the project CLAUDE.md's Ruling on a custom card's ammunition); a roster row keeps its own;
 //   - a roster card is its own unexpanded row (`templateId` is the type index);
 //   - the card's Level is the unit's base experience: its XP is the least of that level's band,
 //     `TBL_Experience[level]` (F486, *Data*), and the oracle stores `Calc_Unit_Level`'s return in
@@ -61,9 +65,14 @@
 //   - a marked True Light, Darkness or Warp Reality global is cast by player 0 (the project
 //     CLAUDE.md's Ruling on the globals frame's combat enchantments);
 //   - where both cards mark one spell, card a's request comes first;
-//   - the city, its walls and enchantments and the cards' city positions are not stated: the stat
-//     protocol runs no routine that reads them (`Calc_Battlefield_Bonuses` takes structure 0, which the F399 path passes; F424).
-//     `tools/mom131_attack_compare.js` states them for the attack.
+//   - the square holds a city exactly when a control states one (the project CLAUDE.md's Ruling
+//     on the combat square: a card inside the city, city walls other than None, or a city
+//     enchantment; `cityOnSquare`), and then the battlefield's `city_enchantments[]` are stated:
+//     Cloud of Shadow's byte 0x06 and Heavenly Light's 0x15, 1 when marked, which the builder
+//     copies from the city record (F425). Those two bytes are the only battlefield words the stat
+//     protocol reads (`Calc_Battlefield_Bonuses`, 131:0x9A8B3, 0x9A8C8), and it takes structure
+//     0, which the F399 path passes (F424). The walls, Wall of Fire, Wall of Darkness and the
+//     cards' squares are stated by `tools/mom131_attack_compare.js` for the attack.
 //
 // Usage: node tools/mom131_oracle_compare.js [fixtureName ...] [--all] [--json] [--oracle-only]
 //   default prints disagreements and a skip census; --all prints every compared fixture.
@@ -115,6 +124,11 @@ const DOS_SPECIAL = {
   resistanceToAll: ['Attribs_2', 0x40], holyBonus: ['Attribs_2', 0x80],
 };
 const POSITIVE_ONLY = new Set(['poison', 'holyBonus', 'resistanceToAll']);
+const RAT_THROWN = 100;                    // combat.c RAT_THROWN
+const USA_CASTER_MASK = 0x2000 | 0x4000;  // combat.c USA_CASTER_20 | USA_CASTER_40
+const CUSTOM_AMMO = 4;                    // project CLAUDE.md, *Rulings*
+// The battlefield's city_enchantments[] bytes the globals' city enchantments state (see the header).
+const CITY_ENCHANTMENTS = { cloudOfShadow: '0x06', heavenlyLight: '0x15' };
 // Requests: the SPELLDAT.LBX record cast (by its name there, 1.31's spelling), whether it
 // addresses the marked unit's own side or the enemy's, and the Random(3) face it is answered with
 // where the effect is drawn: Warp Creature's writer stores Warped Attack, Defense, Resistance on
@@ -191,6 +205,14 @@ function markedKeys(card, source) {
   return out;
 }
 
+// Whether a control states a city on the combat square (see the header).
+function cityOnSquare(state) {
+  const g = state.globals;
+  return state.a.cityPosition !== 'outside' || state.b.cityPosition !== 'outside'
+    || (g.cityWalls || 'none') !== 'none' || !!(g.wallOfFire || g.wallOfDarkness
+      || Object.keys(CITY_ENCHANTMENTS).some(k => g[k]));
+}
+
 // Returns { spec } or { skip: reason }.
 function specFor(state) {
   const g = state.globals;
@@ -204,6 +226,11 @@ function specFor(state) {
     spec.combat.node_type = NODES[g.nodeAura];
   }
   if (g.chaosSurgeHeld) spec.players[0].globals[10] = 1;   // player 0 holds Chaos Surge
+  if (cityOnSquare(state)) {
+    const enchantments = {};
+    for (const [k, byte] of Object.entries(CITY_ENCHANTMENTS)) if (g[k]) enchantments[byte] = 1;
+    spec.combat.city_enchantments = enchantments;
+  }
   for (const side of ['a', 'b']) {
     if (g.perSide[side].eyeOfHeaven) return skip(`${side}: eyeOfHeaven`);
   }
@@ -262,6 +289,8 @@ function specFor(state) {
         const [field, bit] = DOS_SPECIAL[k];
         row[field] |= bit;
       }
+      const ranged = row.ranged_type > 0 && row.ranged_type < RAT_THROWN;
+      row.ammo = ranged && !(row.Attribs_1 & USA_CASTER_MASK) ? CUSTOM_AMMO : 0;
       unit.type = CUSTOM_ROWS[side][id.baseFantastic ? 'fantastic' : 'normal'];
       unit.row = row;
     }
@@ -418,6 +447,6 @@ function main() {
 }
 
 // tools/mom131_attack_compare.js reads the same card-to-engine mapping.
-module.exports = { VERSION, specFor, useRealm };
+module.exports = { VERSION, specFor, useRealm, cityOnSquare };
 
 if (require.main === module) main();

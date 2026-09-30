@@ -61,7 +61,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { prepareRealm, resolvePreset, ORIGIN } = require('./preset_evaluation');
-const { VERSION, specFor, useRealm } = require('./mom131_oracle_compare');
+const { VERSION, specFor, useRealm, cityOnSquare } = require('./mom131_oracle_compare');
 
 // The attack-time state `specFor` does not state. Each line is a convention of this instrument:
 //   - a is the attacker (unit 0), b the defender (unit 1); b stands `rangedDist` cells away on a
@@ -69,17 +69,11 @@ const { VERSION, specFor, useRealm } = require('./mom131_oracle_compare');
 //   - the attack is the click: the game's own click handler decides whether it is made and which
 //     exchange it is (the oracle's `click`, with its conventions), and a click that makes no
 //     attack deals no damage to either side;
-//   - a custom row with a ranged attack (`Battle_Unit_Has_Ranged_Attack`'s test, a ranged_type
-//     above 0 and below Thrown, `combat.c`:2805-2807) and no Caster flag (USA_CASTER_20 |
-//     USA_CASTER_40, `combat.c`:137-138) carries 4 ammunition, and every other custom row none
-//     (the project CLAUDE.md's Ruling on a custom card's ammunition); a roster row keeps its own;
 //   - 1.31's Haste repeat gate reads battle unit 3's ranged type; the oracle states that slot
 //     not magic (its header, and the project CLAUDE.md's Ruling on that read);
-//   - a city is stated when a card's `cityPosition` is inside, the `cityWalls` global is not
-//     `none`, or Wall of Fire, Wall of Darkness, Cloud of Shadow or Heavenly Light is on. Cloud of
-//     Shadow and Heavenly Light are the battlefield's `city_enchantments[]` bytes 0x06 and 0x15,
-//     1, which the builder copies from the city record (F425). Its battlefield is the wall words as the
-//     combat start leaves them (F413, *Writers of `walled` and `walls[]`*): with walls, `walled` 1
+//   - where `specFor` states a city on the square (`cityOnSquare`, with its city enchantments),
+//     its battlefield is the wall words as the combat start leaves them (F413, *Writers of
+//     `walled` and `walls[]`*): with walls, `walled` 1
 //     with the twelve outer words of the 4x4 1 (2 for `damaged`, a segment Wall Crusher damaged)
 //     and the inner four 0; without, `walled` 0 and every word 0. Wall of Fire and Wall of
 //     Darkness are `wall_of_fire` and `wall_of_darkness` 1 (F426). The units' squares are, of
@@ -90,9 +84,6 @@ const { VERSION, specFor, useRealm } = require('./mom131_oracle_compare');
 //     oracle's `cell_candidates`), as the port's conventions state them (`dos_translate.js`). A
 //     pair that does not exist is a click the port refuses, which this instrument does not run.
 // Returns a skip reason, or nothing.
-const RAT_THROWN = 100;                    // combat.c RAT_THROWN
-const USA_CASTER_MASK = 0x2000 | 0x4000;  // combat.c USA_CASTER_20 | USA_CASTER_40
-const CUSTOM_AMMO = 4;                    // project CLAUDE.md, *Rulings*
 function attackState(state, spec) {
   const ranged = !!state.globals.rangedCheck;
   const dist = ranged ? Number(state.globals.rangedDist) : 1;
@@ -102,8 +93,7 @@ function attackState(state, spec) {
   if (word === undefined) return `cityWalls ${gl.cityWalls}`;
   const cells = [[0, 0], [dist, 0]];
   let candidates = null;
-  if (state.a.cityPosition !== 'outside' || state.b.cityPosition !== 'outside' || word !== null
-      || gl.wallOfFire || gl.wallOfDarkness || gl.cloudOfShadow || gl.heavenlyLight) {
+  if (cityOnSquare(state)) {
     const kind = (x, y) => {
       if (x < 5 || x > 8 || y < 10 || y > 13) return 'outside';
       return (x === 6 || x === 7) && (y === 11 || y === 12) ? 'inner' : 'wall';
@@ -121,19 +111,10 @@ function attackState(state, spec) {
     spec.battlefield = { walled: word === null ? 0 : 1,
       walls: [w, w, w, w, w, 0, 0, w, w, 0, 0, w, w, w, w, w],
       wall_of_fire: gl.wallOfFire ? 1 : 0, wall_of_darkness: gl.wallOfDarkness ? 1 : 0 };
-    const enchantments = {};
-    if (gl.cloudOfShadow) enchantments['0x06'] = 1;
-    if (gl.heavenlyLight) enchantments['0x15'] = 1;
-    spec.combat.city_enchantments = enchantments;
   }
   spec.attack = { attacker: 0, defender: 1, click: 1 };
   if (candidates) spec.attack.cell_candidates = candidates;
   else spec.attack.cells = cells;
-  for (const u of spec.units) {
-    if (!u.row) continue;
-    const ranged = u.row.ranged_type > 0 && u.row.ranged_type < RAT_THROWN;
-    u.row.ammo = ranged && !(u.row.Attribs_1 & USA_CASTER_MASK) ? CUSTOM_AMMO : 0;
-  }
   return null;
 }
 
