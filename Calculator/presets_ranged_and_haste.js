@@ -718,6 +718,12 @@ definePresets({
     b: { race: 'Barbarian', figs:4, res:5, hp:5 },
     expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 12.214, sdDmgToB: 4.861, regDmgToB: 0.299, sdRegDmgToB: 0.458, irrDmgToB: 11.953, sdIrrDmgToB: 4.904 },
   },
+  stoningGazeStrengthZeroNoKill: {
+    desc: 'MoM 1.31: a gaze call with ranged strength 0 runs its stoning kill loop (131:0x99D97..0x99E0F) into `local_damage` and then returns at its strength abort (0x99ED4), before the per-figure loop that adds `local_damage` to the damage of the call (0x9A544..0x9A566), so the gaze kills nothing. The attack instrument agrees.',
+    a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:0, atk:0, hp:10, dosSpecial: { magnitude: 1, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },
+    b: { race: 'Barbarian', figs:2, atk:0, def:0, res:0, hp:10 },
+    expected: { dmgToA: 0, sdDmgToA: 0.000, dmgToB: 0, sdDmgToB: 0.000 },
+  },
   stoningGazeBilateral: {
     desc: 'Bilateral Gaze: both -3 + 1 ranged, Res 5 — A gaze 8.06; B gaze fires on B\'s 20% survival for 0.2×8.06 = 1.612',
     a: { race: 'Barbarian', rtbType:'gaze_stoning', rtb:1, hp:10, res:5, dosSpecial: { magnitude: 3, flags: { stoningTouch: false, deathTouch: false, lifeSteal: false, poison: false, holyBonus: false, resistanceToAll: false } } },

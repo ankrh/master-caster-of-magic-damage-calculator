@@ -154,12 +154,16 @@ function dosTouchParams(call, wantChains) {
 }
 
 // The gaze kill loops of one call (`BU_ProcessAttack`, 131:0x99D73..0x99EAE): whether the call's
-// type runs each, whether it reaches its rolls, and their chance.
+// type runs each, whether it reaches its rolls, and the chance a roll's kill is booked. The
+// loops add their kills to `local_damage`, which the routine adds to the damage of the call only
+// inside its per-figure loop (131:0x9A544..0x9A566): a call that returns at its strength abort
+// (131:0x99ED4) makes the rolls and books none of them.
 function dosGazeKillParams(call, wantChains) {
   const type = call ? call.attack_ranged_type : null;
   const kill = key => (call && call.gazeKills.find(entry => entry.key === key)) || null;
   const stoning = kill('stoningGaze');
   const death = kill('deathGaze');
+  const booked = entry => (entry && dosCallDelivers(call) ? dosResistanceFailChance(entry) : 0);
   const chainOf = entry => {
     if (!wantChains || !entry) return null;
     if (!entry.chain) {
@@ -172,8 +176,8 @@ function dosGazeKillParams(call, wantChains) {
     stoningActive: type === 103 || type === 104,
     deathActive: type === 104 || type === 105,
     stoningReaches: !!stoning,
-    stoningFail: stoning ? dosResistanceFailChance(stoning) : 0,
-    deathFail: death ? dosResistanceFailChance(death) : 0,
+    stoningFail: booked(stoning),
+    deathFail: booked(death),
     // The stoning loop's `hits` go to their own bucket and draw their own row (F225.2), so its
     // chain heads that row; the death loop's stays on the base-roll slot.
     chains: {
