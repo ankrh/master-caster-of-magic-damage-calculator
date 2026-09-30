@@ -15,9 +15,12 @@ Document: CLAUDE.md
 Section: Rulings, after the bullet beginning "The combat reaches the click."
 Change: addition
 Text:
-- A side's turn before the click that runs without player input takes no action. In MoM 1.31
-  its wizard's combat cast (`0x831CB`, which casts when the chooser `0xB9B60` returns a spell)
-  is taken as choosing none, and its units' turn (`0x8972C`) as acting with none. What such a
-  turn could have done is stated by the cards' controls.
+- The rounds before the click are not simulated: neither the turns that run without player
+  input (in MoM 1.31 the wizard's combat cast `0x831CB`, whose chooser `0xB9B60` can return a
+  spell, and the units' turn `0x8972C`) nor any other action before the click. What was cast or
+  done in them, in whichever round and by whichever side, is stated by the cards' and the
+  globals' controls, and a marked effect is applied as a request after the combat loads. Which
+  side is the computer player is not known, so a restriction the engine places only on the
+  computer's choice of spell or target is not applied; the spell's own admission is.
 
-(F513. F423, `Reference docs/DOS reconstructed/F423.chooser.evidence.md`: the chooser can return a spell at combat start, e.g. Entangle, Blur or Call Chaos, when the wizard's spell-list bytes and mana words the calculator does not state allow it; the engine cannot settle it for a card, so a Ruling must.)
+(F513. F423, `Reference docs/DOS reconstructed/F423.chooser.evidence.md`: the chooser can return a spell; F511, `F511.units-turn-target.evidence.md`: card B's units' turn can act before the click. Which side is the human is a convention (user, 2026-09-30).)

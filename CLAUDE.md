@@ -154,6 +154,9 @@ Where the calculator cannot know what happened before the click, these rulings d
   before the click, such as MoM 1.31's preparation-pass Regeneration (`Battle_Unit_Heal` at
   `0x6CB4D`), does not reduce it. The unit is taken to enter the combat undamaged and to have
   received the card's damage during the combat, after the combat-start passes and before the click.
+- A unit's stored level at the click is `Calc_Unit_Level` of the card's stated base experience,
+  Heroism, Crusade and the owner's Warlord retort (MoM 1.31: the game recomputes it every turn
+  and when Crusade or Heroism is cast), not a level left stale by an earlier state.
 - A click the game would not let the player make is still modelled: the engine's own targeting
   tests decide whether the attack can be made, and a refused attack deals no damage to either
   side and names the test that refused it.
