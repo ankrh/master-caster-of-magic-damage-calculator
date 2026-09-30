@@ -116,6 +116,14 @@ keep their background mode.
 
 The test selection policy remains in `CLAUDE.md` and `TESTS.md`.
 
+## Parallel subtasks
+
+Found when rows ran in parallel git worktrees:
+- A new worktree can start from a stale commit; the agent fast-forwards it to `main` first.
+- A worktree left inside the repository fails the CAS citation audit in the main checkout, so it
+  is removed once its commit is on `main`.
+- Agents in separate worktrees can run the same suite at once; it runs slower, not wrong.
+
 ## Game evidence for a MoM 1.31 fixture
 
 A 1.31 fixture's numbers are checked against the game with

@@ -366,9 +366,12 @@ whose procedure is in `AGENT_WORKFLOW.md`. The preferred agents are Claude Opus 
 effort and GPT-6.1 Sol on medium reasoning.
 
 **Requested sequences.** When the user requests several rows, the main agent runs one background
-subagent per subtask, one at a time, and posts when each starts and finishes. If the platform
-cannot launch subagents, the main agent does the subtasks itself. The sequence runs to completion
-without pausing for input:
+subagent per subtask and posts when each starts and finishes. It may run rows in parallel where
+they do not contend for files, the MoM 1.31 attack instrument or each other's results, and keeps
+`main` at one commit per finished subtask. If the platform cannot launch subagents, the main agent
+does the subtasks itself. The sequence runs to completion without pausing for input:
+- A decision the contract does not settle is raised with the user when it arises; the rows that
+  depend on it wait, and the others continue.
 - Where the contract already decides (the faithful fork wins, an unresolved source gap blocks the
   dependent implementation, suite count is a cost), apply it.
 - A row that turns out blocked is reported as blocked, left open, and passed over.
